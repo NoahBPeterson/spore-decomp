@@ -15,19 +15,26 @@ extern "C" char g_1436ab8[];
 #include <intrin.h>
 #include <new>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
+namespace EA { namespace Allocator {
+struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
+}; } }
+struct AutoRefObj;
+AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct Iter_008de840;
 Iter_008de840 Fn8de840(Iter_008de840, Iter_008de840, Iter_008de840, void*);  // 0x008de840
 struct Iter_008de840;
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 
-extern "C" void RBTreeInsert_impl(void*, void*, void*, int);             // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int) throw(...);             // 0x009216a0
 extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00921580
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
 extern "C" void FUN_008de1c0();                                          // 0x008de1c0
 extern "C" void FUN_0089ed40();                                          // 0x0089ed40
-extern "C" void __cdecl EAOperatorDelete(void* p);                       // 0x00F47380
 extern const wchar_t gEmptyString16[];                                   // 0x01667BAC
 extern char vtbl_Manager[];                                              // 0x1436ae8
 extern char vtbl_ZBase[];                                                // 0x13effb8
@@ -241,7 +248,6 @@ struct WString {
     void* mpEnd;    // +0x04
     void* mpCap;    // +0x08
 
-    WString* assign(const void* pBegin, const void* pEnd);  // 0x00423650
 };
 
 struct KeyNamePair {
@@ -289,7 +295,6 @@ struct DatabaseListImpl {
         uint8 mData2[0x10];
         void Fn926640();                            // 0x00926640
         void ctor(int a, int b, int c, int d, int e, void* f, void* g, int h);  // 0x00926720
-        bool addCore(void* pBlock, unsigned int size);  // 0x00926650
     }                              mFixedAlloc;     // +0x54
 
     DatabaseListImpl(EA::Allocator::ICoreAllocator* a); // 0x008de8e0
@@ -322,7 +327,7 @@ struct CacheRef {
     CacheRes** AsPPTypeParam();                     // 0x00a16f40
 };
 
-extern CacheSrc* Fn8d5d00_src();                    // 0x008d5d00
+extern "C" CacheSrc* FUN_008d5d00() throw(...);                    // 0x008d5d00
 
 struct ResObj {
     virtual void p0(); virtual void p1();
@@ -424,7 +429,6 @@ struct ManagerCacheEntryVec {
     void DestroyRange(ManagerCacheEntry* first, ManagerCacheEntry* last);     // 0x8dede0
 };
 
-void __cdecl MoveDown(ManagerCacheEntry* first, ManagerCacheEntry* last, ManagerCacheEntry* dest); // 0x8defe0
 
 // Local 0x20-byte stack allocator (distinct from 0x24-byte EA::Allocator::StackAllocator).
 struct LocalStackAllocator {
@@ -478,7 +482,7 @@ static void FreeWStringBuffer(void* pBegin, void* pEnd)
 {
     int nBytes = (reinterpret_cast<int>(pEnd) - reinterpret_cast<int>(pBegin)) & ~1;
     if (nBytes > 2 && pBegin != 0)
-        EAOperatorDelete(pBegin);
+        operator delete[](pBegin);
 }
 
 __declspec(noinline) void* __cdecl Fn8de840(void** ppOut, AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest, void* pAlloc);
@@ -486,7 +490,7 @@ AutoRefObj* Fn8de890(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
 void __stdcall Fn8dede0(AutoRefObj* first, AutoRefObj* last);
 AutoRefObj* Fn8def80(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
 AutoRefObj* Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
-AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
+extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest) throw(...);
 
 // @ 0x008de1e0
 bool EA::ResourceMan::Manager::ChangeNotificationInfoCompare::operator()(
@@ -828,7 +832,7 @@ void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
             pNode = head;
             break;
         }
-        if (!mFixedAlloc.addCore(0, 0)) {
+        if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&mFixedAlloc)->AddCore(0, 0)) {
             pNode = 0;
             break;
         }
@@ -857,7 +861,7 @@ char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, void* p2, vo
     void* dst = p2;
     char bl = reinterpret_cast<Slot5>((*reinterpret_cast<void***>(this))[0x14 / 4])(this, key, dst);
     if (!bl) {
-        EA::ResourceMan::CacheSrc* src = EA::ResourceMan::Fn8d5d00_src();
+        EA::ResourceMan::CacheSrc* src = EA::ResourceMan::FUN_008d5d00();
         found = 0;
         if (src) {
             if (src->Lookup(key, &found)) {
@@ -1071,7 +1075,7 @@ void* RbTree::DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag)
         static_cast<uint32*>(payload)[2] = static_cast<uint32*>(pValue)[2];
         static_cast<uint32*>(payload)[3] = static_cast<uint32*>(pValue)[3];
     }
-    RBTreeInsert_impl(node, pPos, &mAnchor, doInsert);
+    RBTreeInsert_009216a0(node, pPos, &mAnchor, doInsert);
     ++mnSize;
     *static_cast<void**>(p2) = node;
     return p2;
@@ -1135,7 +1139,7 @@ AutoRefObj* Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
 }
 
 // @ 0x008df050
-AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
+extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest) throw(...)
 {
     while (last != first) {
         --last;
@@ -1384,7 +1388,7 @@ bool ManagerImpl::SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName)
     const char* pScan  = pBegin;
     while (*reinterpret_cast<const wchar_t*>(pScan) != 0)
         pScan += 2;
-    pStr->assign(pName, pBegin + ((pScan - pBegin) >> 1) * 2);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)pStr)->assign((wchar_t const*)pName, (wchar_t const*)(pBegin + ((pScan - pBegin) >> 1) * 2));
     mNameMutex.Unlock();
     return true;
 }
@@ -1400,7 +1404,7 @@ bool ManagerImpl::RegisterFactory(bool bAdd, ManagerCacheEntryObj* f, int prio)
                 if (_InterlockedExchangeAdd(&it->mp->mRef, 0) == 1)
                     it->mp->OnRemoved();
                 if (it + 1 < mFactories.mpEnd)
-                    MoveDown(it + 1, mFactories.mpEnd, it);
+                    Fn8defe0((AutoRefObj*)(it + 1), (AutoRefObj*)mFactories.mpEnd, (AutoRefObj*)it);
                 --mFactories.mpEnd;
                 ReleaseManagerCacheEntry(mFactories.mpEnd->mp);
                 return true;
@@ -1472,3 +1476,16 @@ ManagerImpl::ManagerImpl(EA::Allocator::ICoreAllocator* alloc) throw()
 {
 
 }
+
+namespace EA { namespace ResourceMan { class Manager; }}
+EA::ResourceMan::Manager* gResourceManager;  // 0x01667aa0
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); }}
+
+// @ 0x008de1a0
+EA::ResourceMan::Manager* EA::ResourceMan::GetManager()
+{
+    return gResourceManager;
+}
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_1436ab8[48] = { -1, -1, -1, -1, 82, 101, 115, 111, 117, 114, 99, 101, 47, 77, 103, 114, 0, 0, 0, 0, 82, 101, 115, 111, 117, 114, 99, 101, 47, 84, 101, 109, 112, 32, 84, 121, 112, 101, 73, 100, 32, 65, 114, 114, 97, 121, 0, 0 };  // 0x01436ab8

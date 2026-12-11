@@ -8,6 +8,15 @@
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
 #include <math.h>
+struct RetailAudioSound {  // defined in SPAudio/AudioSound.cpp
+    unsigned char Is3DFlag();  // 0x00a1af50
+    void SetPropertyInternalImpl(unsigned int, float, bool);  // 0x00a1d9c0
+    int TickInternalImpl(int, float, bool);  // 0x00a1c710
+    void CommitAllPropertiesImpl();  // 0x00a1d080
+};
+struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp
+    bool InitFromConfiguration(void*, unsigned int);  // 0x00a1a9d0
+};
 
 // ---- items of slice s00a40cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define CAT2(a, b) a##b
@@ -23,7 +32,6 @@ struct Sound_s00a4_0cd0 {
     void TickInternal(int a, float b, int c);                    // 0x00a1c710
     void SetPropertyInternal(int key, float v, int arg);         // 0x00a1d9c0
     void Stop(int a, char flags);                                // 0x00a1bba0
-    char BeginTick();                                            // 0x00a1af50
     char Init_1b730();                                           // 0x00a1b730
     char Start_1b8a0(double v);                                  // 0x00a1b8a0
     char Check_ef6410();                                         // 0x00ef6410
@@ -34,13 +42,12 @@ struct Sound_s00a4_0cd0 {
 namespace EA {
 namespace Audio {
 struct ResponseCurve_s00a4_0cd0 {
-    void InitFromConfiguration(void* ps, unsigned key);   // 0x00a1a9d0
 };
 }
 }
 namespace SP {
 namespace Audio {
-int* SPGetSystem();                              // 0x00a421f0
+extern "C" int* SPGetSystem() throw(...);                              // 0x00a421f0
 }
 }
 namespace SP {
@@ -85,7 +92,7 @@ struct cPropertySet {
 static const float kOne = 1.0f;        // 0x01485720
 extern const float kZero;       // 0x01485378
 extern char gEmptyString16[];   // 0x01667bac
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int);
 void operator delete(void*);
 void operator delete[](void*);
@@ -107,7 +114,7 @@ public:
 }
 namespace EA {
 namespace Audio {
-ResponseCurve_s00a4_1c40::~ResponseCurve_s00a4_1c40() throw()
+inline ResponseCurve_s00a4_1c40::~ResponseCurve_s00a4_1c40() throw()
 {
     if (mpData && mpData != mpAllocation)
         operator delete(mpData);
@@ -139,7 +146,7 @@ struct TeString
     }
     ~TeString() throw();
 };
-TeString::~TeString() throw()
+inline TeString::~TeString() throw()
 {
     if ((const char*)mpCapacity - (const char*)mpBegin > 1 && mpBegin)
         operator delete((void*)mpBegin);
@@ -239,8 +246,8 @@ void SP::Audio::cSound::SetPropertyInternal(int key, float value, int arg)
 // @ 0x00a41a70
 void SP::Audio::cSound::TickInternal(int a, float b, int c)
 {
-    ((EA::Audio::Sound_s00a4_0cd0*)this)->TickInternal(a, b, c);
-    if (((EA::Audio::Sound_s00a4_0cd0*)this)->BeginTick()) {
+    ((RetailAudioSound*)this)->TickInternalImpl(a, b, c);
+    if (((RetailAudioSound*)this)->Is3DFlag()) {
         int* s = SP::Audio::SPGetSystem();
         int id = ((int(__thiscall*)(int*))(*((int**)s))[0x210 / 4])(s);
         if (id == *(int*)((char*)this + 0x2ba0) || *(char*)((char*)this + 0x2ba4) != 0) {
@@ -271,18 +278,18 @@ unsigned char SP::Audio::cSound::ConfigureSound()
     ((SP::Audio::cPropertySet*)ps)->Set(0x771119f4, (char*)this + 0x2ba4);
     ((SP::Audio::cPropertySet*)ps)->Set(0x6dbb22a, (char*)this + 0x2ba5);
     if (((SP::Audio::cPropertySet*)ps)->Has(0x64b25f16)) {
-        ((EA::Audio::ResponseCurve_s00a4_0cd0*)((char*)this + 0x1e10))->InitFromConfiguration(ps, 0x64b25f16);
+        ((ResponseCurve_s00a1_a590*)((char*)this + 0x1e10))->InitFromConfiguration(ps, 0x64b25f16);
         *(int*)((char*)this + 0xce4) |= 0x80000;
     }
     if (((SP::Audio::cPropertySet*)ps)->Has(0xbc2614d9)) {
-        ((EA::Audio::ResponseCurve_s00a4_0cd0*)((char*)this + 0x24d8))->InitFromConfiguration(ps, 0xbc2614d9);
+        ((ResponseCurve_s00a1_a590*)((char*)this + 0x24d8))->InitFromConfiguration(ps, 0xbc2614d9);
         *(int*)((char*)this + 0xce4) |= 0x100000;
     }
     if (((SP::Audio::cPropertySet*)ps)->Has(0xf70e571c)) {
-        ((EA::Audio::ResponseCurve_s00a4_0cd0*)((char*)this + 0x283c))->InitFromConfiguration(ps, 0xf70e571c);
+        ((ResponseCurve_s00a1_a590*)((char*)this + 0x283c))->InitFromConfiguration(ps, 0xf70e571c);
         *(int*)((char*)this + 0xce4) |= 0x200000;
     }
-    ((EA::Audio::ResponseCurve_s00a4_0cd0*)((char*)this + 0x2174))->InitFromConfiguration(ps, 0x1e4db1eb);
+    ((ResponseCurve_s00a1_a590*)((char*)this + 0x2174))->InitFromConfiguration(ps, 0x1e4db1eb);
     return 1;
 }
 
@@ -298,28 +305,28 @@ float SP::Audio::cSound_s00a4_1c40::ComputeGainAttenuation(float a, float b, flo
         return 1.0f;
     if (t > d)
         return 0.0f;
-    return mCurve2174.GetOutputValue((t - c) / (d - c));
+    return ((EA::Audio::ResponseCurve*)&mCurve2174)->GetOutputValue((t - c) / (d - c));
 }
 
 // @ 0x00a41d30
 void SP::Audio::cSound_s00a4_1c40::CommitAllProperties()
 {
-    ((EA::Audio::Sound_s00a4_1c40*)this)->CommitAllProperties();
+    ((RetailAudioSound*)this)->CommitAllPropertiesImpl();
     if (mFlags & 0x80000) {
         float v;
         if (((CurveSource*)this)->Slot10(0x39f9e0f, &v)) {
-            float out = mCurve1e10.GetOutputValue(v);
+            float out = ((EA::Audio::ResponseCurve*)&mCurve1e10)->GetOutputValue(v);
             ((Obj44*)mpObj44)->Slot2c(0x82beafe0, out, 1);
         }
     }
     float v2;
     if (((CurveSource*)this)->Slot10(0x39fb000, &v2)) {
         if (mFlags & 0x100000) {
-            float out = mCurve24d8.GetOutputValue(v2);
+            float out = ((EA::Audio::ResponseCurve*)&mCurve24d8)->GetOutputValue(v2);
             ((CurveSource*)this)->Slot0c(0x71bc3009, out, 1);
         }
         if (mFlags & 0x200000) {
-            float out = mCurve283c.GetOutputValue(v2);
+            float out = ((EA::Audio::ResponseCurve*)&mCurve283c)->GetOutputValue(v2);
             ((CurveSource*)this)->Slot0c(0x25df0108, out, 1);
         }
     }

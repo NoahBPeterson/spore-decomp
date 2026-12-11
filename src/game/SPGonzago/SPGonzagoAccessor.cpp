@@ -16,6 +16,15 @@
 #include "SP/cIModelManager.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cRelationshipManager.h"
+class RetailWindow;
+struct WindowMsg;
+struct RetailWindowMgr {  // defined in UTFSpore_Win32/manager2.cpp
+    bool DispatchTree(WindowMsg*, bool);  // 0x009592e0
+    bool DispatchUp(RetailWindow*, WindowMsg*, bool);  // 0x009593d0
+};
+struct cSPPieMenu {  // defined in SPGonzago/_at_00b70000.cpp
+    void* sub_b7c480(void*);  // 0x00b7c480
+};
 namespace SP { class cIModelManager; }
 namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
 typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
@@ -203,9 +212,7 @@ struct WM {
     // @ 0x9592a0
     void __thiscall LinkTickable(Win* w);
     // @ 0x9592e0
-    bool __thiscall DispatchTree(Msg* m, bool flag);
     // @ 0x9593d0
-    bool __thiscall DispatchUp(Win* w, Msg* m, bool flag);
     // @ 0x9594b0
     bool __thiscall PopFocus(IWin* w, IWin* arg);
     // @ 0x959640
@@ -335,7 +342,6 @@ struct SP::cCollidable::Object {
 };
 struct C7C {
     void* f360(void* pFirst, void* pSecond);   // 0x00b7c360 (ret 8)
-    void* f480(void* pObject);                 // 0x00b7c480 (ret 4)
 };
 struct C4F { SP::cRelationshipManager* f(); };    // 0x00c4f030 (ecx = g_167eae4)
 // ---- items of slice s00b3cf00 end
@@ -354,12 +360,12 @@ bool __thiscall WM::SendMsgFull(IWin* src, IWin* win, Msg* m, bool a4, bool a5)
         hook->Notify(0, 0, &msg);
     bool r = false;
     if (a5) {
-        r = DispatchUp(w, &msg, 0);
+        r = ((RetailWindowMgr*)this)->DispatchUp((RetailWindow*)w, (WindowMsg*)&msg, 0);
         f688 = saved;
         return r;
     }
     if (a4) {
-        r = DispatchTree(&msg, 0);
+        r = ((RetailWindowMgr*)this)->DispatchTree((WindowMsg*)&msg, 0);
         f688 = saved;
         return r;
     }
@@ -464,7 +470,7 @@ void* SP::cCollidable::M_d6a0()
         return FUN_00b3d3c0()->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 2:
-        return FUN_00b3d3c0()->f480(pObject);
+        return ((cSPPieMenu*)FUN_00b3d3c0())->sub_b7c480(pObject);
     }
     return 0;
 }
@@ -495,6 +501,7 @@ class cSPSpaceTrading;
 class cSPToolManager;
 class cSPUIEventLog;
 class cStarManager;
+class cTerraformingManager;
 
 // The Gonzago subsystems (member names from the dev build; retail's members past +0x64 are not mapped yet).
 struct cGonzagoSystems {
@@ -524,6 +531,22 @@ struct cGonzagoSystems {
     cSPLivingUniverse* mpSPLivingUniverse;  // +0x5c
     cSPSpaceTrading* mpSPSpaceTrading;  // +0x60
     cSPUIEventLog* mpSPUIEventLog;  // +0x64
+    void* mpAdjectives;  // +0x68
+    void* mpPlantSpeciesManager;  // +0x6c
+    cTerraformingManager* mpTerraformingManager;  // +0x70
+    void* mpFruitManager;  // +0x74
+    void* mpAnimalSpeciesManager;  // +0x78
+    void* mpCastingManager;  // +0x7c
+    void* mpUnmapped80;  // +0x80 (no accessor yet)
+    void* mpCommManager;  // +0x84
+    void* mpUnmapped88;  // +0x88 (no accessor yet)
+    void* mpSpeciesRelationshipManager;  // +0x8c
+    void* mpTribeRelationshipManager;  // +0x90
+    void* mpCinematicManager;  // +0x94
+    void* mpUnmapped98;  // +0x98 (no accessor yet)
+    void* mpMissionUI;  // +0x9c
+    void* mpTimeline;  // +0xa0
+    void* mpVignetteManager;  // +0xa4
 };
 }  // namespace SP
 
@@ -683,4 +706,82 @@ SP::cSPLivingUniverse* SP::LivingUniverse()
 SP::cSPSpaceGfx* SP::SpaceGfx()
 {
     return gGonzagoSystems.mpSPSpaceGfx;
+}
+
+// @ 0x00b3d3f0
+void* SP::MissionUI()
+{
+    return gGonzagoSystems.mpMissionUI;
+}
+
+// @ 0x00b3d400
+void* SP::Timeline()
+{
+    return gGonzagoSystems.mpTimeline;
+}
+
+// @ 0x00b3d410
+void* SP::Adjectives()
+{
+    return gGonzagoSystems.mpAdjectives;
+}
+
+// @ 0x00b3d420
+void* SP::PlantSpeciesManager()
+{
+    return gGonzagoSystems.mpPlantSpeciesManager;
+}
+
+// @ 0x00b3d430
+SP::cTerraformingManager* SP::TerraformingManager()
+{
+    return gGonzagoSystems.mpTerraformingManager;
+}
+
+// @ 0x00b3d440
+void* SP::FruitManager()
+{
+    return gGonzagoSystems.mpFruitManager;
+}
+
+// @ 0x00b3d450
+void* SP::AnimalSpeciesManager()
+{
+    return gGonzagoSystems.mpAnimalSpeciesManager;
+}
+
+// @ 0x00b3d480
+void* SP::CastingManager()
+{
+    return gGonzagoSystems.mpCastingManager;
+}
+
+// @ 0x00b3d4a0
+void* SP::GetCommManager()
+{
+    return gGonzagoSystems.mpCommManager;
+}
+
+// @ 0x00b3d4c0
+void* SP::SpeciesRelationshipManager()
+{
+    return gGonzagoSystems.mpSpeciesRelationshipManager;
+}
+
+// @ 0x00b3d4d0
+void* SP::TribeRelationshipManager()
+{
+    return gGonzagoSystems.mpTribeRelationshipManager;
+}
+
+// @ 0x00b3d4e0
+void* SP::CinematicManager()
+{
+    return gGonzagoSystems.mpCinematicManager;
+}
+
+// @ 0x00b3d4f0
+void* SP::VignetteManager()
+{
+    return gGonzagoSystems.mpVignetteManager;
 }

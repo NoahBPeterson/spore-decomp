@@ -17,11 +17,11 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindSlotByAgent@cActionCircle_s00af_ab70@SP@@QAEHPAVcGameData_s00af_ab70@2@@Z  00afad30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindClosestFreeSlotPtr@cActionCircle_s00af_ab70@SP@@QAEPAVtSlot@12@PBUcSPVector3_s00af_ab70@2@@Z  00afad70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?PushBack@cPtrVec@@QAEXPAPAX@Z  00afc470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afc4b0@@YA_NPAPAX0@Z  00afc4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00af9e20@@YAOMH@Z  00af9e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  _FUN_00afc4b0  00afc4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  _FUN_00af9e20  00af9e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?Clear@tSlot@cActionCircle_s00af_9aa0@SP@@QAEXXZ  00afa0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?ReserveId@tSlot@cActionCircle_s00af_9aa0@SP@@QAEXI@Z  00afa070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afa0c0@@YAXPAUcSPVector3_s00af_9aa0@SP@@PBU12@11@Z  00afa0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  _FUN_00afa0c0  00afa0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?SlotAt@cActionCircle_s00af_9aa0@SP@@QAEPAVtSlot@12@I@Z  00af9ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00af9dd0@@YAOMH@Z  00af9dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?EraseRange@cSlotVec@@QAEPAVtSlot@@PAV2@0@Z  00afc0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

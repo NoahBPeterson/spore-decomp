@@ -13,12 +13,26 @@ extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 #include <math.h>
 #include <new>
+struct IP_005c8480;
+struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
+    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+};
+namespace App { struct intrusive_ptr; }
+namespace Simulator {
+struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+    void SetTargetAngle(float, char);  // 0x0059b2f0
+}; }
+namespace App {
+struct TranslatorVector {  // defined in SPEngine/SPStringDetokenizer.cpp
+    App::intrusive_ptr* erase(App::intrusive_ptr*);  // 0x006b5990
+}; }
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 
 // ---- items of slice s0062ca80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
-Vec3* __cdecl Normalize(Vec3* out, const Vec3* in);                       // 0x436ce0
 Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);      // 0x59aed0
 float __cdecl SignedDot(const Vec3* a, const Vec3* b, const Vec3* axis);  // 0x69b760
 extern const Vec3 kUp;    // 0x15f70e8
@@ -64,8 +78,6 @@ struct AnimData {
   char pad1[0x4c - 0x44];          // +0x44
   float mMovementSpeed;            // +0x4c
   float mRotationSpeed;            // +0x50
-  void SetTargetPosition(const Vec3* p, int a, int b);  // 0x59b0f0
-  void SetTargetAngle(float angle, int b);              // 0x59b2f0
 };
 struct PlayMode {
   char pad[0x7c];
@@ -74,17 +86,11 @@ struct PlayMode {
   void FUN_00628960(AnimCreature* c, unsigned id);  // 0x00628960
 };
 struct CasualPath {
-  void SetPositionOffset(float x, float y);                      // 0x62da00
-  bool FindPath(float x, float y, float tx, float ty);           // 0x62e010
-  void StartPath();                                              // 0x62dbf0
-  bool GetNextPathPoint(Vec3* out);                              // 0x62de30
 };
 struct PathVec {
   ARC<PathT>* mpBegin;
   ARC<PathT>* mpEnd;
   ARC<PathT>* mpCap;
-  void EraseFirst(ARC<PathT>* it);                              // 0x6b5990
-  void PushBack(ARC<PathT>* end, ARC<PathT>* value);            // 0x5c8480
 };
 struct PlayModeCreature : RefCountObj {
   AnimCreature* mAnimCreature;   // +8
@@ -129,7 +135,7 @@ extern const Vec3 kUp;    // 0x15f70e8
 extern const Vec3 kFwd;   // 0x15f7164
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void __fastcall FUN_0062cb90(void* self);  // 0x0062cb90 (stays in the slice: not this object's)
+void __fastcall ClearPathList(void* self);  // 0x0062cb90 (stays in the slice: not this object's)
 
 // ---- items of slice s0062da00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete(void* p);                      // 0x00f47380 (EASTL/EA allocator free)
@@ -210,7 +216,7 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
 {
   PlayModeCreature* c = (PlayModeCreature*)self;
   AnimData* d = c->mData;
-  d->SetTargetPosition(p, 0, 1);
+  ((SP::cSPEditorAnimatedCreatureData*)d)->SetTargetPosition((cSPVector3 const*)((cSPVector3 const*)p), 0, 1);
   Vec3 pos = d->mActualPosition;
   if (p->x == pos.x && p->y == pos.y && p->z == pos.z) return;
   Vec3 fwd;
@@ -222,13 +228,13 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
   dir.y = p->y - pos.y;
   dir.z = p->z - pos.z;
   float angle = -SignedDot(&dir, &fwd, &kUp);
-  d->SetTargetAngle(angle, 0);
+  ((Simulator::cAnimatedData*)d)->SetTargetAngle(angle, 0);
 }
 
 // @ 0x0062ce00
 void PlayModeCreature::AddPathTarget(PathT* p, bool replace)
 {
-  if (replace) FUN_0062cb90(this);
+  if (replace) ClearPathList(this);
   if (Empty(mPathList)) {
     unsigned id;
     void* vt = *(void**)mAnimCreature;
@@ -257,7 +263,7 @@ void PlayModeCreature::AddPathTarget(PathT* p, bool replace)
       if (p != 0) p->AddRef();
     }
   } else {
-    mPathList.PushBack(mPathList.mpEnd, &tmp);
+    ((::V_005c8480*)&mPathList)->f((IP_005c8480*)(mPathList.mpEnd), (*(IP_005c8480 const*)(&tmp)));
   }
   if (tmp.p != 0) tmp.p->Release();
 }
@@ -307,13 +313,13 @@ void __fastcall FUN_0062cef0(void* self, int unused, unsigned int dtMs)
   if (count > 1) {
     FUN_0062cc20(c, 0, &c->mPathList.mpBegin[1].p->mTarget, 0);
     c->mPathList.mpBegin[1].p->mTarget = c->mData->mTargetPosition;
-    c->mPathList.EraseFirst(c->mPathList.mpBegin);
+    ((App::TranslatorVector*)&c->mPathList)->erase((App::intrusive_ptr*)c->mPathList.mpBegin);
     return;
   }
   if (first->mType == 1) c->mWaitAfter = 2.0f;
   c->mPlayMode->StopWalk(c->mAnimCreature, c->mCreatureID);
   c->mPathInWaiting.Reset();
-  c->mPathList.EraseFirst(c->mPathList.mpBegin);
+  ((App::TranslatorVector*)&c->mPathList)->erase((App::intrusive_ptr*)c->mPathList.mpBegin);
 }
 
 // @ 0x0062d0f0
@@ -343,19 +349,19 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     v30.x = v24.x - v18.x;
     v30.y = v24.y - v18.y;
     v30.z = 0.0f;
-    v30 = *Normalize(&v24, &v30);
+    v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v24, (cSPVector3 const*)&v30);
     v24.x = v30.y * kUp.z - kUp.y * v30.z;
     v24.y = kUp.x * v30.z - v30.x * kUp.z;
     v24.z = v30.x * kUp.y - v30.y * kUp.x;
-    v24 = *Normalize(&v30, &v24);
+    v24 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v30, (cSPVector3 const*)&v24);
     v3c = mData->mActualPosition;
     v18.x = v3c.x - v18.x;
     v18.y = v3c.y - v18.y;
     v18.z = 0.0f;
-    v18 = *Normalize(&v30, &v18);
+    v18 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v30, (cSPVector3 const*)&v18);
     v30 = kFwd;
     v30 = *RotateByQuat(&tmp, &v30, &other->mAnimCreature->mRotation);
-    v30 = *Normalize(&tmp, &v30);
+    v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&tmp, (cSPVector3 const*)&v30);
     float dot = SignedDot(&v30, &v18, &kUp);
     float rad = other->mCollisionRadius + mCollisionRadius;
     float ox = v24.x * rad, oy = v24.y * rad, oz = v24.z * rad;
@@ -386,7 +392,7 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
   {
   Vec3 cur = mData->mActualPosition;
   if (Empty(mPathList)) {
-    mData->SetTargetPosition(&cur, 0, 1);
+    ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition((cSPVector3 const*)&cur, 0, 1);
     return mPathInWaiting.p != 0;
   }
   unsigned i = 0;
@@ -402,17 +408,17 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
   unsigned char type = sp->mType;
   unsigned char prio = sp->mPriority;
   float speed = sp->mSpeed;
-  mPath->SetPositionOffset(cur.x, cur.y);
+  ((cSPCasual_Path*)mPath)->SetPositionOffset(cur.x, cur.y);
   BlockOthers();
   sp = mPathList.mpBegin[i].p;
-  if (mPath->FindPath(cur.x, cur.y, sp->mTarget.x, sp->mTarget.y)) {
+  if (((cSPCasual_Path*)mPath)->FindPath(cur.x, cur.y, sp->mTarget.x, sp->mTarget.y)) {
     ClearList(mPathList);
-    mPath->StartPath();
+    ((cSPCasual_Path*)mPath)->StartPath();
     float z = 0.0f;
     bool done;
     do {
       Vec3 pt;
-      done = mPath->GetNextPathPoint(&pt);
+      done = ((cSPCasual_Path*)mPath)->GetNextPathPoint((Vec2*)&pt);
       float px = pt.x, py = pt.y;
       if (px != cur.x || py != cur.y || cur.z != 0.0f) {
         PathT* o = new ("Casual", 0, 0, 0, 0) PathT();
@@ -434,7 +440,7 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     } while (!done);
     return true;
   }
-  mData->SetTargetPosition(&cur, 0, 1);
+  ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition((cSPVector3 const*)&cur, 0, 1);
   mPlayMode->StopWalk(mAnimCreature, mCreatureID);
   if (mPathList.mpBegin[i].p->mPriority == 1) {
     if (mPathInWaiting.p != 0) mPathInWaiting.Reset();

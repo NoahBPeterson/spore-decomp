@@ -8,7 +8,6 @@ extern "C" char g_145c1bc[];
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
 extern "C" void* __cdecl PropertyManager();                                                 // 0x67de30
 extern "C" extern const float g_zero;           // 0x01485378
@@ -43,6 +42,15 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+void operator delete[](void*);  // 0x00f47380
+struct cStrList {  // defined in SPGonzago/SPDisplayStrategy.cpp
+    void DoClear();  // 0x0091a750
+};
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void SetUnits(int);  // 0x0093a1a0
+}; }
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s00af08e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -105,8 +113,6 @@ struct XGonzago
 };
 struct XSPTimer
 {
-    void __thiscall Restart();
-    void __thiscall Start();
 };
 struct XStopwatch
 {
@@ -115,18 +121,14 @@ struct XStopwatch
     u32 pad08;           // +0x08
     u32 pad0c;           // +0x0c
     u32 units;           // +0x10
-    void __thiscall SetUnits(int units);
 };
 struct XList
 {
-    void __thiscall DoClear();
 };
 struct XWString
 {
     void __thiscall Ctor(const void* src);
 };
-extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
-extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
 extern "C" Node* __cdecl RBTreeInc(Node* node);                                             // 0x921580
 extern "C" void __cdecl RBTreeInsert(Node* node, void* parent, void* base, int side);       // 0x9216a0
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
@@ -154,7 +156,6 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
 // ---- items of slice s00af08e0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
 extern "C" Node* __cdecl RBTreeInc(Node* node);                                             // 0x921580
 extern "C" void __cdecl RBTreeInsert(Node* node, void* parent, void* base, int side);       // 0x9216a0
 extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
@@ -172,7 +173,7 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
 // @ 0x00af08e0
 Node* RBTree::NewNode(const Node* src, void* parent)
 {
-    Node* n = (Node*)EAAllocate(0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
+    Node* n = (Node*)operator new[](0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
     if (&n->key)
     {
         u32* d = (u32*)&n->key;
@@ -238,7 +239,7 @@ Node* __thiscall RBTree::Clone(Node* src, void* parent)
     Node* prev = head;
     for (Node* p = src->right; p != 0; p = p->right)
     {
-        Node* n = (Node*)EAAllocate(0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
+        Node* n = (Node*)operator new[](0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
         if (&n->key)
         {
             u32* d = (u32*)&n->key;
@@ -264,18 +265,18 @@ void __thiscall TimerOwner::Dtor()
 {
     vtable = (int)g_145c1bc;
     ((XGonzago*)timer)->Dtor();
-    ((XList*)&head)->DoClear();
+    ((cStrList*)&head)->DoClear();
 }
 
 // @ 0x00af1450
 void __thiscall TimerOwner::Add(const void* wstr)
 {
-    ((XSPTimer*)timer)->Restart();
-    ((XList*)&head)->DoClear();
+    ((SP::cSPTimer*)timer)->Restart();
+    ((cStrList*)&head)->DoClear();
     ListHead* h = &head;
     h->next = (ListNode*)h;
     h->prev = (ListNode*)h;
-    ListNode* n = (ListNode*)EAAllocate(0x18, g_allocName, 0, 0, g_allocFile, 0xd1);
+    ListNode* n = (ListNode*)operator new[](0x18, g_allocName, 0, 0, g_allocFile, 0xd1);
     if (&n->str)
         ((XWString*)&n->str)->Ctor(wstr);
     n->next = (ListNode*)h;
@@ -292,7 +293,7 @@ TimerOwner* __thiscall TimerOwner::Ctor()
     h->next = (ListNode*)h;
     h->prev = (ListNode*)h;
     ((XGonzago*)timer)->Ctor();
-    g_stopwatch.SetUnits(4);
+    ((EA::Stopwatch*)&g_stopwatch)->SetUnits(4);
     if ((g_stopwatch.lo | g_stopwatch.hi) == 0)
     {
         if (g_stopwatch.units == 1)
@@ -300,7 +301,7 @@ TimerOwner* __thiscall TimerOwner::Ctor()
             u64 t = __rdtsc();
             g_stopwatch.hi = (u32)(t >> 32);
             g_stopwatch.lo = (u32)t;
-            ((XSPTimer*)timer)->Start();
+            ((SP::cSPTimer*)timer)->Start();
             return this;
         }
         LI li;
@@ -308,7 +309,7 @@ TimerOwner* __thiscall TimerOwner::Ctor()
         g_stopwatch.lo = li.s.lo;
         g_stopwatch.hi = (u32)li.s.hi;
     }
-    ((XSPTimer*)timer)->Start();
+    ((SP::cSPTimer*)timer)->Start();
     return this;
 }
 
@@ -317,9 +318,9 @@ TimerOwner* __thiscall TimerOwner::Delete(u32 flags)
 {
     vtable = (int)g_145c1bc;
     ((XGonzago*)timer)->Dtor();
-    ((XList*)&head)->DoClear();
+    ((cStrList*)&head)->DoClear();
     if (flags & 1)
-        FreeMem(this);
+        operator delete[](this);
     return this;
 }
 

@@ -10,6 +10,14 @@
 #include "EA/IO/IStream.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Swarm {
+struct cEffectsParser {  // defined in SPEngine/SPAppCloudDescription.cpp
+    __int64 LookupRes(int, char const*);  // 0x00a6ec40
+}; } }
+namespace eastl { class allocator; }
+void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool WriteUint64(::EA::IO::IStream*, unsigned __int64 const*, unsigned int, int); } }  // 0x0093ab10
 namespace EA { namespace IO { class IStream; } }
@@ -44,7 +52,6 @@ extern "C" char kOptGlobal[] = "global";                                      //
 extern "C" char    kVtblTerrainBrushDesc[];                           // 0x0148dec8  cTerrainBrushDescription vtable
 extern "C" char    gEmptyString[];                                    // 0x01667bac
 extern "C" void* __cdecl eastl_vector_insert(void* dst, const void* src, uint32 bytes);  // 0x011e0744
-void* EAAllocate(uint32 size, const char* name, int a, int b, const char* file, int d); // 0x00f473a0
 
 struct BrushString {
     typedef uint32 size_type;
@@ -79,7 +86,7 @@ struct BrushString {
             operator delete[](p);
     }
     char* DoAllocate(size_type n) {
-        return static_cast<char*>(EAAllocate(n, kEASTLName, 0, 0, kAllocatorFile, 0xd1));
+        return static_cast<char*>(operator new[](n, kEASTLName, 0, 0, (char const*)kAllocatorFile, 0xd1));
     }
     void AllocateSelf() {
         mpBegin = gEmptyString;
@@ -219,11 +226,9 @@ struct cTerrainBrushDescription : cTerrainBrushDescriptionBase {
 typedef char sizeof_check_cTerrainBrushDescription[(sizeof(cTerrainBrushDescription) == 0x108) ? 1 : -1];
 
 bool WriteUint32(IStream* s, const void* p, int a, int b);            // 0x0093aa70
-void WriteFloatVector(IStream* s, const void* p);                     // 0x007d0250
-void* EAAllocate(uint32 size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-char  ParseEnum(const char* s, const void* table);                    // 0x00840bb0
-bool  ParseName(const char* s, const void* table, int* out);          // 0x008407c0
-float ParseRangedFloat(void* parser, const char* s, float lo, float hi); // 0x00840d50
+extern "C" char  ParseEnum(const char* s, const void* table) throw(...);                    // 0x00840bb0
+extern "C" bool  LookupName8(const char* s, const void* table, int* out) throw(...);          // 0x008407c0
+extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi) throw(...); // 0x00840d50
 
 // Retail cEffectsParser has one extra vtable slot before ParseBool (+0x94) compared to dev cIParser (+0x90).
 struct cEffectsParser {
@@ -243,7 +248,6 @@ struct cEffectsParser {
     virtual void   v40();                               // +0xa0
     virtual Vec2f* ParseVec2(Vec2f* out, const char* s);// +0xa4
     virtual Vec3f* ParseVec3(Vec3f* out, const char* s);// +0xa8
-    __int64 LookupRes(int a, const char* s);            // 0x00a6ec40
 };
 
 struct cBrushCommandDesc {
@@ -310,8 +314,8 @@ void WriteTerrainBrushDesc(IStream* s, cTerrainBrushDescription* d)
     tmp.u8  = d->mDoGaussian != 0;         EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mGaussianSlope;           WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mLifetime;                WriteUint32(s, &tmp, 1, 0);
-    WriteFloatVector(s, &d->mSizeCurve);
-    WriteFloatVector(s, &d->mIntensityCurve);
+    Ser250(s, (eastl::vector<float, eastl::allocator> const*)&d->mSizeCurve);
+    Ser250(s, (eastl::vector<float, eastl::allocator> const*)&d->mIntensityCurve);
     tmp.u8  = d->mWaterLevelIsZero != 0;   EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mIntensityVary;           WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mSizeVary;                WriteUint32(s, &tmp, 1, 0);
@@ -327,7 +331,7 @@ void WriteTerrainBrushDesc(IStream* s, cTerrainBrushDescription* d)
     tmp.u8  = d->mKernelType;              EA::IO::StreamWrite(s, &tmp, 1);
     tmp.u8  = d->mKernelOp;                EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mDeltaAmount;             WriteUint32(s, &tmp, 1, 0);
-    WriteFloatVector(s, &d->mSpacingCurve);
+    Ser250(s, (eastl::vector<float, eastl::allocator> const*)&d->mSpacingCurve);
     tmp.f32 = d->mSpacingVary;             WriteUint32(s, &tmp, 1, 0);
     tmp.u8  = d->mCondOp;                  EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mCondN1;                  WriteUint32(s, &tmp, 1, 0);
@@ -367,13 +371,13 @@ cTerrainBrushDescription::cTerrainBrushDescription()
     mLifetime = kFive;
 
     mSizeCurve.mpBegin = static_cast<float*>(
-        EAAllocate(4, kEASTLName, 0, 0, reinterpret_cast<int>(kAllocatorFile), 0xd1));
+        operator new[](4, kEASTLName, 0, 0, (char const*)(reinterpret_cast<int>(kAllocatorFile)), 0xd1));
     mSizeCurve.mpCapacity = mSizeCurve.mpBegin + 1;
     *mSizeCurve.mpBegin = 1.0f;
     mSizeCurve.mpEnd = mSizeCurve.mpBegin + 1;
 
     mIntensityCurve.mpBegin = static_cast<float*>(
-        EAAllocate(4, kEASTLName, 0, 0, reinterpret_cast<int>(kAllocatorFile), 0xd1));
+        operator new[](4, kEASTLName, 0, 0, (char const*)(reinterpret_cast<int>(kAllocatorFile)), 0xd1));
     *mIntensityCurve.mpBegin = 1.0f;
     mIntensityCurve.mpCapacity = mIntensityCurve.mpBegin + 1;
     mIntensityCurve.mpEnd = mIntensityCurve.mpBegin + 1;
@@ -474,7 +478,7 @@ void cBrushCommand::Texture(cArguments* args)
     const char* const* a = args->MainArguments(&count, 0, 1);
     mDesc->mDesc.mLevelVary = 0.0f;
     if (count > 0)
-        mDesc->mDesc.mTexture = static_cast<uint64>(mDesc->mParser->LookupRes(0, a[0]));
+        mDesc->mDesc.mTexture = static_cast<uint64>(((EA::Swarm::cEffectsParser*)mDesc->mParser)->LookupRes(0, a[0]));
 
     const char* const* d = args->OptionArguments("draw", &count, 1, 3);
     if (d != 0) {
@@ -525,7 +529,7 @@ void cBrushCommand::Filter(cArguments* args)
         int unused;
         mDesc->mDesc.mDoFiltering = true;
         int skip = 1;
-        if (ParseName(a[0], kTable18, &unused))
+        if (LookupName8(a[0], kTable18, &unused))
             skip = 0;
         mDesc->mDesc.mKernelType = ParseEnum(a[1 - skip], kSmoothTable);
         if (mDesc->mDesc.mKernelType == 0)

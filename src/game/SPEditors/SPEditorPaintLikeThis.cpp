@@ -33,7 +33,10 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s005bfb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -82,7 +85,7 @@ class IWinProc_s005b_fb90 {
 using EA::UTFWin::IWindow_s005b_fb90;
 namespace SP {
 namespace SPUIHelpers {
-void SetWindowImage(IWindow_s005b_fb90* window, const EA::ResourceMan::Key* key, int flags);
+extern "C" void SetWindowImage_00807bb0(IWindow_s005b_fb90* window, const EA::ResourceMan::Key* key, int flags) throw(...);
 }
 }
 namespace SP {
@@ -224,7 +227,6 @@ class IMessageServer {
 }
 namespace EA {
 namespace Messaging {
-void RemoveHandler(IMessageServer* server, IHandler_s005c_0c00* handler, const uint32_t* ids, unsigned int count, int priority);
 }
 }
 namespace EA {
@@ -242,7 +244,7 @@ class AutoHandler_s005c_0c00 {
     if (mpServer) {
       IMessageServer* const pServer = mpServer;
       mpServer = 0;
-      RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+      EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
   }
   void AddHandlers(IMessageServer* server, IHandler_s005c_0c00* handler, const uint32_t* ids, unsigned int count, int priority) {
@@ -530,9 +532,9 @@ void cSPEditorPaintLikeThis_s005b_fb90::SetImage(EA::ResourceMan::Key key)
 {
   key.mType = 0x2f7d0004;
   if (key.mInstance == 0)
-    SPUIHelpers::SetWindowImage(mWinRoot, &mDefaultKey, -1);
+    SPUIHelpers::SetWindowImage_00807bb0(mWinRoot, &mDefaultKey, -1);
   else
-    SPUIHelpers::SetWindowImage(mWinRoot, &key, -1);
+    SPUIHelpers::SetWindowImage_00807bb0(mWinRoot, &key, -1);
   if (mWinRoot)
     mWinRoot->SetFlag(1, true);
 }
@@ -709,3 +711,6 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaintMessage()
   MessageServer()->PostMSG(msg.mID, &msg, 0);
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+namespace SP { char g_SporepediaHintB[940]; }  // 0x015eb84c

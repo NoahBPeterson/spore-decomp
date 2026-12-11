@@ -75,6 +75,10 @@ void __cdecl FUN_00acbb80();
 void __cdecl FUN_00acbba0_0();
 void __cdecl FUN_00acbba0_1();
 void __cdecl FUN_00b1fbf0();
+void __cdecl FUN_00b1fbf0_4();
+void __cdecl FUN_00b1fbf0_6();
+void __cdecl FUN_00b1fbf0_7();
+void __cdecl FUN_00b1fbf0_9();
 void __cdecl FUN_00b6e3a0_0();
 void __cdecl FUN_00b6e3a0_1();
 void __cdecl FUN_00b6f860_0();
@@ -123,7 +127,7 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00ac8750_0; a.writeFunction = (void*)FUN_00ac8780_0;
       a.readTextFunction = (void*)FUN_00693090_0; a.writeTextFunction = (void*)FUN_00694fa0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_0057ce00_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_4; a.toXmlFunction = (void*)FUN_0057ce00_0;
       a.offset = 0x268;
       g_1574258[4] = a; }
     { Simulator::Attribute a;
@@ -139,7 +143,7 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
       a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_6; a.toXmlFunction = (void*)FUN_00acbba0_0;
       a.offset = 0x1c8;
       g_1574258[6] = a; }
     { Simulator::Attribute a;
@@ -147,7 +151,7 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00b6e3a0_1; a.writeFunction = (void*)FUN_00ac88c0_1;
       a.readTextFunction = (void*)FUN_006930f0_1; a.writeTextFunction = (void*)FUN_00695010_1;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbba0_1;
+      a.validateFunction = (void*)FUN_00b1fbf0_7; a.toXmlFunction = (void*)FUN_00acbba0_1;
       a.offset = 0x1d4;
       g_1574258[7] = a; }
     { Simulator::Attribute a;
@@ -163,7 +167,7 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00572810_6; a.writeFunction = (void*)FUN_00572840_0;
       a.readTextFunction = (void*)FUN_00692ff0_0; a.writeTextFunction = (void*)FUN_00694ee0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_0057cde0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_9; a.toXmlFunction = (void*)FUN_0057cde0_0;
       a.offset = 0x1f0;
       g_1574258[9] = a; }
     { Simulator::Attribute a;

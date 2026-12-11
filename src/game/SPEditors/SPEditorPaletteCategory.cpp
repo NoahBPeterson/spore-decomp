@@ -17,13 +17,13 @@
 #include "SP/cString.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #include <new>
 #include <string.h>
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #define PV(n) virtual void pv##n();
 namespace EA {
@@ -88,7 +88,7 @@ class sp_vector {
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T* begin() { return mpBegin; }
@@ -124,7 +124,6 @@ struct Property {
   char pad[0x12];
   unsigned short mType;  // +0x12
   bool* GetBool();       // 0x0041e920
-  uint32_t* GetUInt();   // 0x0041ea00
 };
 namespace SP {
 class cString_s005c_1d70 {
@@ -152,19 +151,18 @@ class IPropertyManager {
 };
 }
 namespace SP {
-IPropertyManager* PropertyManager();
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005c_1d70* list, uint32_t id, uint32_t* result);
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005c_1d70* list, uint32_t id, EA::ResourceMan::Key_s005c_1d70* result);
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_1d70* list, uint32_t id, EA::ResourceMan::Key_s005c_1d70* result) throw(...);
 }
 namespace SP {
 bool GetPropertyKeys(cPropertyList_s005c_1d70* list, uint32_t id, int* count, EA::ResourceMan::Key_s005c_1d70** keys);
 }
 namespace SP {
-bool GetPropertyAsText(cPropertyList_s005c_1d70* list, uint32_t id, cString_s005c_1d70* result);
+extern "C" bool GetPropertyAsText(cPropertyList_s005c_1d70* list, uint32_t id, cString_s005c_1d70* result) throw(...);
 }
 namespace SP {
 uint32_t kDefaultPaletteGroup = 0x406b0100;  // 0x01514dd0
@@ -229,7 +227,7 @@ namespace SP {
 inline bool GetPropUInt(cPropertyList_s005c_1d70* list, uint32_t id, uint32_t& value) {
   Property* prop;
   if (list && list->GetProperty(id, prop) && prop->mType == 10) {
-    value = *prop->GetUInt();
+    value = *((EA::Variant*)prop)->GetUint32();
     return true;
   }
   return false;
@@ -245,7 +243,7 @@ bool cSPPaletteCategory_s005c_1d70::Init(const EA::ResourceMan::Key_s005c_1d70& 
   uint32_t group = key.mGroup;
   if (!group)
     group = kDefaultPaletteGroup;
-  IPropertyManager* pm = PropertyManager();
+  IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
   pm->GetPropertyList(key.mInstance, group, list.AsOutParam());
   if (list) {
   mCategoryId = key.mInstance;
@@ -254,9 +252,9 @@ bool cSPPaletteCategory_s005c_1d70::Init(const EA::ResourceMan::Key_s005c_1d70& 
   GetPropertyAsKeyInstance(list, 0xd20d4636, &mRegionFilter);
   GetPropUInt(list, 0x3e0a564, mSkinPaintIndex);
   EA::ResourceMan::Key_s005c_1d70 parentKey(0, 0, 0);
-  GetPropertyAsKey(list, 0xb35d7835, &parentKey);
+  GetPropertyAsKey_006a1250(list, 0xb35d7835, &parentKey);
   mParentCategory = parentKey.mInstance;
-  GetPropertyAsKey(list, 0xe6a31466, &mButtonImageKey);
+  GetPropertyAsKey_006a1250(list, 0xe6a31466, &mButtonImageKey);
   int numKeys = 0;
   GetPropertyKeys(list, 0x44f6c09, &numKeys, &mpButtonImageKeys);
   GetPropUInt(list, 0x35eeb8b5, mSequenceNumber);

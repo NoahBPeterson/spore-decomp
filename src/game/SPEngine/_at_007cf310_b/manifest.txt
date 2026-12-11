@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_007cf310_b.cpp  ?resize@Vec8@@QAEXI@Z  007cf630  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

@@ -6,7 +6,7 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_one;             // 0x01485720  (1.0f)
+extern "C" float DAT_01485720;             // 0x01485720  (1.0f)
 extern float g_thr;             // 0x01485378
 float g_defR = 0.0f;            // 0x016c5a60
 float g_defG = 0.0f;            // 0x016c5a64
@@ -18,6 +18,25 @@ float g_defB = 0.0f;            // 0x016c5a68
 #include "SP/cSpatialObject.h"
 #include <float.h>
 #include <new>
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP {
+class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+public:
+    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
+}; }
+namespace Simulator {
+struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160
+}; }
+struct cSPVector3;
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cPlanetModel; }
@@ -32,20 +51,16 @@ float g_k13f9428 = 0.001f;        // 0x013f9428
 float g_k13f26dc = 0.33333334f;        // 0x013f26dc
 struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
-void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
 struct PlanetModelOps {
     void* DirectionToSurfacePosition(const void* pDir, const void* pPos);  // 0x00b815a0 (ecx=planet model, ret 8)
 };
 struct GameTimeOps {
-    unsigned __int64 GetTime();  // 0x00b316c0 (ecx=game time manager)
 };
-void* __cdecl FUN_00fd9c60();                                       // 0x00fd9c60
-void* __cdecl FUN_01021300();                                       // 0x01021300
+extern "C" void* __cdecl AppModeSpace() throw(...);                                       // 0x00fd9c60
 struct EmpireOps {
     V3 GetColor();  // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)
 };
 struct ViewerOps {
-    void GetCameraLocationInfo(void* pLoc, void* p1, void* p2, void* p3) const;  // 0x007c3d30 (ret 16)
 };
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct cModel {
@@ -120,7 +135,6 @@ public:
     __declspec(noinline) void BaseInit();       // mirrors ctor 0x00e92af0
 
     void  HandleSimulationUpdate(int a, int b); // 0x00e92ca0
-    void  OnDamageStateChanged(int a, int b);   // 0x00e93160
 
     void  Update_90e00(int a, int b);           // 0x00e90e00
     cSpatialObjectView* MakeView_91060(void* gamedata);  // 0x00e91060
@@ -139,7 +153,7 @@ class cDamageView : public cSpatialObjectView {
 public:
     void HandleSimulationUpdate_91190(int a, int b);
 };
-void cSpatialObjectView::BaseInit()
+inline void cSpatialObjectView::BaseInit()
 {
     uint32_t z = 0;
     *(uint32_t*)((char*)this + 8) = z;
@@ -217,7 +231,7 @@ unsigned __int64 __stdcall FUN_011e0970(unsigned __int64 dividend, unsigned __in
 void cSpatialObjectView::Update_90e00(int a, int b)
 {
     cModel* model = GetModel();
-    float f1c = model ? model->mField18 : g_one;
+    float f1c = model ? model->mField18 : DAT_01485720;
     HandleSimulationUpdate(a, b);
 
     cSpatialObject* o = mpObject;
@@ -228,14 +242,14 @@ void cSpatialObjectView::Update_90e00(int a, int b)
     if (model == 0)
         return;
 
-    float f3c = g_one;
+    float f3c = DAT_01485720;
     if (m->mField648 > g_thr)
         f3c = m->mField648;
 
     float xmm1 = f3c;
     if (m->mbField65d != 0) {
-        float ax = ((float*)FUN_00fd9c60())[0x138 / 4];
-        float ay = ((float*)FUN_00fd9c60())[0x13c / 4];
+        float ax = ((float*)AppModeSpace())[0x138 / 4];
+        float ay = ((float*)AppModeSpace())[0x13c / 4];
         if (m->mField644 > g_thr)
             ay = m->mField644;
 
@@ -244,7 +258,7 @@ void cSpatialObjectView::Update_90e00(int a, int b)
         void* r = ((void*(__thiscall*)(void*))VF(q, 0x1c))(q);
         V3 pv;
         if (r != 0)
-            ((ViewerOps*)r)->GetCameraLocationInfo(&pv, 0, 0, 0);
+            ((SP::cViewer*)r)->GetCameraLocationInfo((cSPVector3*)&pv, 0, 0, 0);
         V3 w;
         w.x = pv.x;
         w.y = pv.y;
@@ -273,7 +287,7 @@ void cSpatialObjectView::Update_90e00(int a, int b)
     model->mField18 = xmm0;
 
     if (m->mField640 != 0) {
-        unsigned __int64 now = ((GameTimeOps*)SP::GameTimeManager())->GetTime();
+        unsigned __int64 now = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame();
         unsigned old = m->mField640;
         unsigned cur = (unsigned)FUN_011e0970(now, 1000);   // 64-bit unsigned divide (the C runtime's _aulldiv)
         if (old < cur) {
@@ -293,9 +307,9 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
     if (v != 0) {
         v->BaseInit();
         V3 c;
-        c.x = g_one;
-        c.y = g_one;
-        c.z = g_one;
+        c.x = DAT_01485720;
+        c.y = DAT_01485720;
+        c.z = DAT_01485720;
         v->mColor = c;
         *(void**)v = (void*)0x14869bc;
     } else {
@@ -316,16 +330,16 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
     p.z = ((float*)pos)[2];
     v->mColor = p;
 
-    void* world = ((void*(__stdcall*)(void*, const void*))SP_GonzagoModelWorld)
+    void* world = ((void*(__stdcall*)(void*, const void*))(void* (__cdecl*)())&SP::GonzagoModelWorld)
                       ((char*)this + 0x18, &p);
     ((void(__thiscall*)(void*, void*, void*))VF(v, 0x28))(v, gamedata, world);
 
     cModel* m = (cModel*)((void*(__thiscall*)(void*))VF(v, 0x2c))(v);
     if (m != 0) {
         m->mField0a++;
-        m->mField18 = g_one;
+        m->mField18 = DAT_01485720;
         m->mFlags |= 4;
-        V3 col = ((EmpireOps*)FUN_01021300())->GetColor();
+        V3 col = ((EmpireOps*)SP::GetPlayerEmpire())->GetColor();
         m->mColor.x = col.x;
         m->mColor.y = col.y;
         m->mColor.z = col.z;
@@ -347,9 +361,9 @@ void cDamageView::HandleSimulationUpdate_91190(int a, int b)
         return;
     float dmgDist = m->mField8c;
     if (dmgDist > g_thr)
-        OnDamageStateChanged(0, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
     else
-        OnDamageStateChanged(1, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
 }
 
 // @ 0x00e911f0
@@ -359,9 +373,9 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
     if (v != 0) {
         v->BaseInit();
         V3 c;
-        c.x = g_one;
-        c.y = g_one;
-        c.z = g_one;
+        c.x = DAT_01485720;
+        c.y = DAT_01485720;
+        c.z = DAT_01485720;
         v->mColor = c;
         *(void**)v = (void*)0x14869f0;
     } else {
@@ -382,14 +396,14 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
     p.z = ((float*)pos)[2];
     v->mColor = p;
 
-    void* world = ((void*(__stdcall*)(void*, const void*))SP_GonzagoModelWorld)
+    void* world = ((void*(__stdcall*)(void*, const void*))(void* (__cdecl*)())&SP::GonzagoModelWorld)
                       ((char*)this + 0x18, &p);
     ((void(__thiscall*)(void*, void*, void*))VF(v, 0x28))(v, gamedata, world);
 
     cModel* m = (cModel*)((void*(__thiscall*)(void*))VF(v, 0x2c))(v);
     if (m != 0) {
         m->mField0a++;
-        m->mField18 = g_one;
+        m->mField18 = DAT_01485720;
         m->mFlags |= 2;
     }
     if (m != 0) {
@@ -403,3 +417,6 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
     }
     return v;
 }
+
+// globals this file uses, with the values the game starts with
+float g_thr = 0.0f;  // 0x01485378

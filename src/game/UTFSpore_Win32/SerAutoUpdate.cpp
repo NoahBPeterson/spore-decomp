@@ -75,8 +75,6 @@ struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+
 };
 struct Mutex {
     char s[0x20];
-    void __thiscall Lock(const char* name);        // 0x9221b0
-    void __thiscall Unlock();                      // 0x922270
     void __thiscall ctor(int a, int b);            // 0x9222a0
     void __thiscall dtor();                        // 0x922130
 };
@@ -123,7 +121,7 @@ struct SerAutoUpdate {
 // @ 0x00998ac0
 void SerAutoUpdate::RemoveEntry(Key3* k, int value)
 {
-    mMutex.Lock(g_mutexName_1446a78);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(g_mutexName_1446a78)));
     HNode* n;
     HNode** bk;
     HNode* end;
@@ -146,19 +144,19 @@ void SerAutoUpdate::RemoveEntry(Key3* k, int value)
             n = *++bk;
         }
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 
 // @ 0x00998b60
 void SerAutoUpdate::AddEntry(Key3* k, int value)
 {
-    mMutex.Lock(g_mutexName_1446a78);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(g_mutexName_1446a78)));
     KV kv;
     kv.k = *k;
     kv.v = (unsigned)value;
     HIter out;
     mFiles.insert(&out, &kv, false_type());
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 
 // @ 0x00998bd0
@@ -170,7 +168,7 @@ void SerAutoUpdate::ProcessChanges()
     mListeners.e = mListeners.e - (last - first);
 
     if (mChanged.count != 0) {
-        mMutex.Lock(g_mutexName_1446a78);
+        ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(g_mutexName_1446a78)));
         HNode** bk = mChanged.buckets;
         HNode* end = bk[mChanged.bcount];
         HNode* n = *bk;
@@ -203,7 +201,7 @@ void SerAutoUpdate::ProcessChanges()
         }
         mChanged.DoFreeNodes(mChanged.buckets, mChanged.bcount);
         mChanged.count = 0;
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
     }
     void** p = mListeners.b;
     if (p != mListeners.e) {

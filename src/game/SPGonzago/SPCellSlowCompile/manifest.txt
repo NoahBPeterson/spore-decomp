@@ -1,13 +1,13 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82690@@YAXHM@Z  00e82690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e826b0@@YAXHHM@Z  00e826b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e82690  00e82690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e826b0  00e826b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e826e0@@YAXH@Z  00e826e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82700@@YAXHPAM@Z  00e82700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82730@@YAPAHH@Z  00e82730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  _GetLayerCamera  00e82730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82760@@YAXXZ  00e82760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e829c0@SP@@YAXI_N@Z  00e829c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82c70@SP@@YAXXZ  00e82c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82cc0@SP@@YAEXZ  00e82cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e82cc0  00e82cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82cd0@SP@@YAEXZ  00e82cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82d10@SP@@YAXI@Z  00e82d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82d30@SP@@YAXXZ  00e82d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -15,7 +15,7 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?Nuke@NukeTree@@QAEXPAUNukeNode@@@Z  00e84940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82cf0@SP@@YAXIII@Z  00e82cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82de0@SP@@YAXII@Z  00e82de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82900@@YA_NHH@Z  00e82900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e82900  00e82900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82be0@SP@@YAXPAX_N@Z  00e82be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e848c0@@YAXI@Z  00e848c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e84b20@@YG_NPAUCellKey@@PAUDeclareParamVector@@@Z  00e84b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -24,12 +24,12 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82970@@YAHXZ  00e82970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82c80@SP@@YAXPAUcEditorState@1@PAIPAE1PAUtLayoutKey@1@@Z  00e82c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83380@SP@@YA_NPAUcLayoutOwner@1@IPAM@Z  00e83380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e831a0@SP@@YAXPAUtLayoutKey@1@II@Z  00e831a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e831a0  00e831a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83430@SP@@YAXPAUcEditorWorld@1@@Z  00e83430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82620@@YAHHPAUcVec3@SP@@@Z  00e82620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82d50@SP@@YAXPAUcVec3@1@H@Z  00e82d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83590@SP@@YAXPAUcRefTriple@1@@Z  00e83590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83640@SP@@YAXPAXIM@Z  00e83640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e833f0@SP@@YAXIII@Z  00e833f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83470@SP@@YAHPAUcEditorWorld@1@H@Z  00e83470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e833f0  00e833f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  _FUN_00e83470  00e83470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e83350@SP@@YAPAUcVec3@1@PAU21@PAUcLayoutOwner@1@@Z  00e83350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

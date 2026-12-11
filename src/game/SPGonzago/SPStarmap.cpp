@@ -23,6 +23,7 @@ extern "C" char g_16e0688[];
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlanetRecord.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cRelationshipManager; }

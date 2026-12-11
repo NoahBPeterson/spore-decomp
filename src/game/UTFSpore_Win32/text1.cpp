@@ -21,6 +21,17 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+struct UIMessage;
+struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool HandleMessage(UIMessage*);  // 0x00950bb0
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
@@ -36,21 +47,19 @@ extern "C" void* g_vtblWinTextIWindow[];     // 0x01445410 (WinText for IWindow)
 extern "C" void* g_vtblWinText[];            // 0x01445530 (WinText for ISerializable)
 extern char g_vtblSubWin0;                   // 0x01414b10
 extern char g_vtblSubWin4;                   // 0x014431f8
-extern char g_vtblMsg0;                      // 0x013eb90c (UI::BehaviorMessage)
-extern char g_vtblMsg1;                      // 0x013eb844
-extern char g_allocTag;                      // 0x013f6b3c (EASTL allocator name)
-extern const float g_calcSizeScale;          // 0x014853bc
-extern const float g_calcSizeMaxBound;       // 0x013f6d90
-extern const float g_calcSizeMinExtent;      // 0x013f7674
-extern const float g_uint32ToFloatAdjust;    // 0x013f4fd0
+extern "C" char vtbl_UI_BehaviorMessage;                      // 0x013eb90c (UI::BehaviorMessage)
+extern "C" char vtbl_SlotMessage;                      // 0x013eb844
+extern "C" char g_allocName_13f6b3c;                      // 0x013f6b3c (EASTL allocator name)
+static const float g_calcSizeScale = 30.0f;          // 0x014853bc
+static const float g_calcSizeMaxBound = 100000.0f;       // 0x013f6d90
+static const float g_calcSizeMinExtent = 14.0f;      // 0x013f7674
+extern "C" const float DAT_013f4fd0;    // 0x013f4fd0
 
 struct TextStyleManager {
     EA::Text::TextStyle* __thiscall GetStyle(uint32_t styleId, void* fallback); // 0x00894670
 };
 
-extern "C" void* __cdecl GetUTFWinAllocator(void);                                     // 0x009512c0
-extern "C" void* __cdecl AllocUTFWin(int size, int align, const char* name, void* al); // 0x009512d0
-extern "C" EA::Messaging::Server* __cdecl GetMessagingServer(void);                    // 0x00883860
+extern "C" void* __cdecl GetDefaultAllocator_009512c0(void) throw(...);                                     // 0x009512c0
 extern "C" TextStyleManager* __cdecl GetTextStyleManager(int createIfMissing);         // 0x00885bd0
 
 class IWindowBase;
@@ -230,8 +239,6 @@ public:
     void __thiscall ConstructWindow();                                 // 0x00962a10 (Window::Window)
     void __thiscall DestroyWindow();                                   // 0x00962740 (Window::~Window)
     void __thiscall BaseOnRebuild(EA::UTFWin::RenderContext* ctx);     // 0x00960310 (Window::OnRebuild)
-    void __thiscall BaseSerUpdate();                                   // 0x009614a0 (Window::SerUpdate)
-    void __thiscall CustomDoMessage(const EA::UTFWin::Message* msg);   // 0x00950bb0 (CustomWindow::DoMessage)
 };
 typedef char sizeof_check_RetailWindow[(sizeof(RetailWindow) == 0x20c) ? 1 : -1];
 
@@ -353,9 +360,9 @@ struct RawSubWin {
 struct SubtitleMsgCtorHelper : public SubtitleMessage {
     SubtitleMsgCtorHelper() {
         mField30 = 0;
-        mVptr = &g_vtblMsg0;
+        mVptr = &vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&mRefCount, 0);
-        mVptr = &g_vtblMsg1;
+        mVptr = &vtbl_SlotMessage;
         mField38 = 0;
     }
 };
@@ -375,7 +382,7 @@ bool Subtitles::SetWindow(IWinTextBase* window)
         Clear();
         mpWindow.Assign(window);
         RetailWindow* subWin = reinterpret_cast<RetailWindow*>(
-            new (AllocUTFWin(sizeof(RetailWindow), 4, "UI/cSPUISubtitles", GetUTFWinAllocator())) RawSubWin());
+            new (AllocAligned(sizeof(RetailWindow), 4, (char const*)("UI/cSPUISubtitles"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()))) RawSubWin());
         mpTextWin.Assign(subWin ? reinterpret_cast<IWindowBase*>(reinterpret_cast<char*>(subWin) + 4) : 0);
         static_cast<IWindowBase*>(mpTextWin.mpObject)->SetShadeColor(0xffffffff);
         static_cast<IWindowBase*>(mpTextWin.mpObject)->SetFlag(0x400, 1);
@@ -426,10 +433,10 @@ bool Subtitles::SetWindow(IWinTextBase* window)
         innerWin->SetPhysicalArea(rc2);
 
         EA::Messaging::IHandlerRC* handler = static_cast<EA::Messaging::IHandlerRC*>(this);
-        GetMessagingServer()->AddHandler(handler, 0x61dd1b7);
-        SubtitleMessage* msg = new (operator new[](sizeof(SubtitleMessage), &g_allocTag, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
+        EA::Messaging::GetServer()->AddHandler(handler, 0x61dd1b7);
+        SubtitleMessage* msg = new (operator new[](sizeof(SubtitleMessage), &g_allocName_13f6b3c, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
         msg->mpOwner = this;
-        EA::Messaging::Server* srv = GetMessagingServer();
+        EA::Messaging::Server* srv = EA::Messaging::GetServer();
         srv->MessagePost(0x61dd1b7, reinterpret_cast<EA::Messaging::IMessageRC*>(msg), 0, 0);
         return true;
     }
@@ -450,7 +457,7 @@ void WinText::DoMessage(const EA::UTFWin::Message* msg)
             Invalidate();
         }
     }
-    CustomDoMessage(msg);
+    ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
 }
 
 // @ 0x00988710
@@ -514,7 +521,7 @@ void WinText::OnRebuild(EA::UTFWin::RenderContext* ctx)
 // @ 0x00988890
 void WinText::SerUpdate()
 {
-    BaseSerUpdate();
+    ((WindowLayout*)this)->SerUpdate();
     mDropShadow.SetSize(mDropShadow.mSize);
     mDropShadow.SetStrength(mDropShadow.mStrength);
 }
@@ -652,7 +659,7 @@ uint8_t WinText::GetCalcSize(EA::RectT<float>* out, uint8_t fitWidth, uint8_t ri
         float right = mArea.mRight;
         float lineCount = static_cast<float>(static_cast<int>(mLineLayout.mLineCount));
         if (static_cast<int>(mLineLayout.mLineCount) < 0) {
-            lineCount += g_uint32ToFloatAdjust;
+            lineCount += DAT_013f4fd0;
         }
         out->mLeft = mArea.mLeft;
         out->mTop = top;
@@ -752,7 +759,7 @@ WinText* WinText::ScalarDeletingDtor(uint8_t flags)
 // @ 0x00989130
 IWinTextBase* WinText::CreateDefault(int color, uint32_t styleId)
 {
-    void* mem = AllocUTFWin(sizeof(WinText), 4, "UTFWin/WinText", GetUTFWinAllocator());
+    void* mem = AllocAligned(sizeof(WinText), 4, (char const*)("UTFWin/WinText"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     if (mem != 0) {
         WinText* text = static_cast<WinText*>(mem)->Construct();
         if (text != 0) {

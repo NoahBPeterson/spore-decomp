@@ -9,6 +9,13 @@
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
+    Handle* Assign(Handle const*);  // 0x00424f70
+};
+void operator delete[](void*);  // 0x00f47380
+struct SpanHolder {  // defined in SPEngine/SPGraphicsMeshRenderware.cpp
+    SpanHolder* Init(int const*);  // 0x0072ac10
+};
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __cdecl FUN_0072f830(unsigned count, void* first, void* aux, void* a3, void* a4);  // 0x0072f830 (stays in the slice: not this object's)
@@ -96,7 +103,6 @@ struct EltArray_s0073_3400
     uint16_t mEltSize;
     uint16_t mEltStride;
     void*    mRC;
-    void Assign(EltArray_s0073_3400* other);   // 0x00424F70 (thiscall, ret 4) — addrefs other->mRC
 };
 struct StreamEntry
 {
@@ -235,8 +241,6 @@ struct Vec
     int    pad1;     // +0x10
     int8_t mFlag;    // +0x14
 
-    void   copyCtor(Vec* src);          // 0x72ac10 (thiscall; builds *this from *src)
-    void   assign(Vec* src);            // 0x7348a0 (thiscall; *this = *src)
     void   FUN_007353c0(Vec* other);    // 0x7353c0 (thiscall; swap-or-assign)
     int*   insertL(int* a, int* b);     // 0x735350
     int*   FUN_00734660(int* a, int* b); // 0x734660 (thiscall helper, ecx = this)
@@ -834,7 +838,7 @@ void FUN_00733e90(int param_1, int param_2, int param_3)
 }
 
 // @ 0x00733ed0
-void FUN_00733ed0(int param_1)
+extern "C" void FUN_00733ed0(int param_1) throw(...)
 {
     int count = (*(int*)(param_1 + 0xc) - *(int*)(param_1 + 8)) >> 5;
     for (int i = 0; i < count; ++i)
@@ -900,7 +904,7 @@ void FUN_00733f20(void* pm)
             e->mField04 = f04;
             e->mFormat = 10;
             e->mField0c = f0c;
-            e->mSrc.Assign(&localSrc);
+            ((Handle*)&e->mSrc)->Assign((Handle const*)&localSrc);
 
             if (localSrc.mRC)
                 RefRelease(localSrc.mRC);
@@ -1027,7 +1031,7 @@ void FUN_00734380(int param_1, int param_2, float fac)
 }
 
 // @ 0x007345c0
-void FUN_007345c0(int param_1)
+extern "C" void FUN_007345c0(int param_1) throw(...)
 {
     FUN_00734380(param_1, 3, 0.5f);
     FUN_00734380(param_1, 2, 0.5f);
@@ -1101,9 +1105,9 @@ void Vec::FUN_007353c0(Vec* other)
         return;
     }
     Vec tmp;
-    tmp.copyCtor(this);
-    this->assign(other);
-    other->assign(&tmp);
+    ((SpanHolder*)&tmp)->Init((int const*)this);
+    ((Vec3Vec*)this)->AssignInts((Vec3Vec*)other);
+    ((Vec3Vec*)other)->AssignInts((Vec3Vec*)&tmp);
     if (tmp.mBegin != 0 && tmp.mBegin != (int*)tmp.mEmptyRef)
         operator delete[](tmp.mBegin);
 }
@@ -1142,7 +1146,7 @@ void RefPtr::Release()
 }
 
 // @ 0x0073a850
-int ScaleMat(const Mat43In* src, Mat44Out* dst)
+extern "C" int ScaleMat(const Mat43In* src, Mat44Out* dst) throw(...)
 {
     const float s = src->scale;
     dst->r[0][0] = src->r[0][0] * s;

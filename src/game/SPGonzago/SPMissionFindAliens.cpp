@@ -8,6 +8,18 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cEmpire.h"
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+    bool IsActive() const;  // 0x00c44c80
+}; }
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c471c0();  // 0x00c471c0
+    void FUN_00c472e0();  // 0x00c472e0
+}; }
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void TriggerUIUpdate();  // 0x00c47d80
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl FUN_00c472e0(void* self);
@@ -27,7 +39,6 @@ class ThisStubs
     void  A();               // 0x00c48e90 cGenericPressureEvent ctor
     void  B();               // 0x00c47680 cSPMission dtor
     bool  Init();            // 0x00c4ad50
-    bool  IsActive();        // 0x00c44c80
     u32   ReadTargetType();  // 0x00c45b40
     void* GetPlanetRec(int); // 0x00c474b0
     float ReadMinRange();    // 0x00c45b80
@@ -172,9 +183,6 @@ struct MissionVt_c4e230 {
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
     void SetSerializer();    // 0x00c2e4e0
-    void TriggerUIUpdate();  // 0x00c47d80
-    void FUN_00c472e0();     // 0x00c472e0
-    void FUN_00c471c0();     // 0x00c471c0
     char pad04[0x1f0 - 4];
     int  mState;             // +0x1f0
 };
@@ -184,13 +192,13 @@ void __fastcall FUN_00c4e1a0(void* ecx_this, void* edx, int which)
 {
     switch (which) {
     case 1:
-        if (((SP::ThisStubs*)ecx_this)->IsActive()) {
+        if (((SP::cSPMission*)ecx_this)->IsActive()) {
             if (((SP::ThisStubs*)ecx_this)->GetTargetPlanet() == (void*)FUN_01021260())
                 FUN_01041c50("SPG_ColonizeMissionPlanet", (int)0xb1a88fd1, 1);
         }
         break;
     case 3:
-        if (((SP::ThisStubs*)ecx_this)->IsActive()) {
+        if (((SP::cSPMission*)ecx_this)->IsActive()) {
             if (((SP::ThisStubs*)ecx_this)->GetTargetPlanet()) {
                 int x = *(int*)((char*)FUN_01021230() + 0x48);
                 if (x == (int)(*(cBioElemSort**)((char*)((SP::ThisStubs*)ecx_this)->GetTargetPlanet() + 0x13c))->SortBanners())
@@ -211,10 +219,10 @@ void __fastcall FUN_00c4e230(void* ecx_this, void* edx)
     m->v6c();
     if (m->mState != 2) {
         m->mState = 2;
-        m->TriggerUIUpdate();
+        ((cSPMission_s00c4_7a10*)m)->TriggerUIUpdate();
     }
-    m->FUN_00c472e0();
-    m->FUN_00c471c0();
+    ((SP::cSPMission_s00c4_6ab0*)m)->FUN_00c472e0();
+    ((SP::cSPMission_s00c4_6ab0*)m)->FUN_00c471c0();
 }
 
 // @ 0x00c552d0
@@ -280,7 +288,7 @@ void cMissionFindAliens::Update(void* pParam)
         }
         if (mnNumAliensToFind != 0) {
             mnNumAliensToFind = 0;
-            ((MissionVt_c4e230*)this)->TriggerUIUpdate();
+            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
         }
         return;
     }
@@ -303,7 +311,7 @@ void cMissionFindAliens::Update(void* pParam)
             return;
     }
     if (SetMissionState(this)) {
-        ((MissionVt_c4e230*)this)->TriggerUIUpdate();
+        ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
 }
 
@@ -315,10 +323,10 @@ void cMissionFindAliens::ReturnForRewards()
     m->v6c();
     if (m->mState != 2) {
         m->mState = 2;
-        m->TriggerUIUpdate();
+        ((cSPMission_s00c4_7a10*)m)->TriggerUIUpdate();
     }
-    m->FUN_00c472e0();
-    m->FUN_00c471c0();
+    ((SP::cSPMission_s00c4_6ab0*)m)->FUN_00c472e0();
+    ((SP::cSPMission_s00c4_6ab0*)m)->FUN_00c471c0();
 }
 
 // 0x00c55540: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c55540/s00c55540.cpp

@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/plugins/SmallFunctions.cpp  _FUN_01138cf0  01138cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/plugins/SmallFunctions.cpp  _FUN_011390a0  011390a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/plugins/SmallFunctions.cpp  ?FUN_0113ab90@@YAIXZ  0113ab90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

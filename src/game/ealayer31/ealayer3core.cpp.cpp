@@ -9,6 +9,12 @@ extern "C" char g_14ce590[];
 #include "rw/audio/core/System.h"
 #include <string.h>
 #include <math.h>
+namespace rw {
+namespace audio {
+namespace core {
+struct CMpegLayer3Base_s0114_6ca0 {  // defined in ealayer31/mpegl3base.cpp.cpp
+    int AllocateHybrid(int);  // 0x01146d20
+}; } } }
 #pragma function(memcpy)
 #pragma function(memmove)
 #pragma intrinsic(sqrtf)
@@ -33,7 +39,6 @@ public:
 class CMpegLayer3Base : public CMpegBase {
 public:
     CMpegLayer3Base();                    // 0x1146ca0 (out of line, in its own translation unit)
-    int AllocateHybrid(int n);            // 0x1146d20 (out of line)
 };
 
 class EALayer3Core;
@@ -77,6 +82,6 @@ EALayer3Core::EALayer3Core(int n)
     // 0x1148cf0: CMpegBase::AllocateSynth(n), inherited from the base class
     AllocateSynth(n);
     // 0x1146d20: CMpegLayer3Base::AllocateHybrid(n), inherited
-    AllocateHybrid(n);
+    ((rw::audio::core::CMpegLayer3Base_s0114_6ca0*)this)->AllocateHybrid(n);
 }
 }}}  // namespace rw::audio::core

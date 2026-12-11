@@ -10,6 +10,13 @@ extern "C" char g_13f5b98[];
 #include <intrin.h>
 #include "game/types.h"
 #include <new>
+namespace EA { namespace Audio { namespace Eapd { struct InitAllocator; } } }
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct FixedPool {  // defined in SPAudio/eapdsystem.cpp
+    bool Init(unsigned int, int, EA::Audio::Eapd::InitAllocator*, EA::Audio::Eapd::InitAllocator*);  // 0x00a53210
+}; } } }
 
 // ---- items of slice s00a65f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct NamedAllocator {
@@ -27,7 +34,6 @@ public:
     void*     mpHead;                    // +0x24
     uint32_t  mnCurrentSize;             // +0x28
     uint32_t  mnPeakSize;                // +0x2c
-    bool Init(uint32_t nodeSize, uint32_t count, void* a1, void* a2);   // 0xa53210
     ~FixedPool();                                                       // 0xa531b0
 };
 class FixedHashtableAllocator : public FixedPool {
@@ -92,7 +98,7 @@ void  PdSymRelease(void* self, uint32_t a);                       // 0xa65cd0
 
 // @ 0x00a65f90
 bool InstanceManager::Init(uint32_t size, uint32_t a2, uint32_t a3)
-{    ((FixedPool*)((char*)this + 8))->Init(0x78, size, (void*)a2, (void*)a3);
+{    ((EA::Audio::Eapd::FixedPool*)((char*)this + 8))->Init(0x78, size, (EA::Audio::Eapd::InitAllocator*)a2, (EA::Audio::Eapd::InitAllocator*)a3);
     ((void (__thiscall*)(void*, void*, void*, void*))PdInletRelease)((char*)this + 0x3c, (void*)size, (void*)a2, (void*)a3);
     ((void (__thiscall*)(void*, void*, void*, void*))PdOutletInit)((char*)this + 0x90, (void*)size, (void*)a2, (void*)a3);
     return true;

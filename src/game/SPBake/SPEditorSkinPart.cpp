@@ -17,6 +17,25 @@ extern "C" char g_13f05a8[];
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
+struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
+    void Free();  // 0x004c0b80
+};
+struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
+    void push_back(unsigned int const&);  // 0x00422380
+};
+struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    void resize(unsigned int);  // 0x0041ee90
+};
+struct ParticleSelectEntry;
+struct SkinnerMesh {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DiscoverCharts();  // 0x0050a0a0
+    void PackAndRescaleCharts(float);  // 0x0050aac0
+};
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
+struct Vector3_s0040_a9c0;
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
@@ -34,7 +53,7 @@ struct cSPMatrix3_s004c_a6e0 {
 };
 cSPVector3_s004c_a6e0 operator+(const cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);              // 0x0041DC10
 cSPVector3_s004c_a6e0 operator*(const cSPVector3_s004c_a6e0& v, const float& s);                   // 0x0041DCA0
-cSPVector3_s004c_a6e0 RotateVector(const cSPVector3_s004c_a6e0& v, const cSPMatrix3_s004c_a6e0& m);           // 0x0041DAF0
+extern "C" cSPVector3_s004c_a6e0 Unchecked_idl0(const cSPVector3_s004c_a6e0& v, const cSPMatrix3_s004c_a6e0& m) throw(...);           // 0x0041DAF0
 cSPVector3_s004c_a6e0& operator+=(cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);                  // 0x0041DDB0
 static inline void AssignVector(cSPVector3_s004c_a6e0* pDst, const cSPVector3_s004c_a6e0& src)
 {
@@ -75,7 +94,7 @@ struct IndexMap {
     {
         for (int* p = mpBegin; p < mpEnd; ++p) {
         }
-        DestroyBase();
+        ((::StrWriter*)this)->Free();
     }
 };
 struct BoneIndexList {  // eastl::fixed_vector<unsigned int, 4>
@@ -101,7 +120,7 @@ struct BoneVector {
     SkinBone* mpBegin; SkinBone* mpEnd; SkinBone* mpCapacity; uint32_t mAlloc;
     void erase(SkinBone* first, SkinBone* last);        // 0x00530C80
     void resize(int n);                                 // 0x004CD440
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     SkinBone* begin() { return mpBegin; }
 };
 struct TransformVector {
@@ -625,7 +644,6 @@ template <class T> struct VectorT {                  // eastl::vector<T> (0x14 b
 };
 struct Vector3 { float x; float y; float z; };
 extern "C" Vector3* FUN_0041db10(Vector3* out, Vector3* a, Vector3* b);  // 0x0041db10 a - b
-extern "C" float    FUN_0040ae50(Vector3* v);                            // 0x0040ae50 VectorLength
 static inline void RenderThreadYield() {
     if (g_01600778 != __readfsdword(0x18)) {
         unsigned int zero = 0;
@@ -634,7 +652,7 @@ static inline void RenderThreadYield() {
 }
 struct VectorU32 {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    bool empty();                                    // 0x00526430
+    bool empty() const;                                    // 0x00526430
 };
 struct BoneEntry { uint32_t f0; uint32_t f4; };      // 8-byte mBones element
 struct MeshElement {                                 // 0x8c-byte skin-mesh element
@@ -688,7 +706,6 @@ struct VectorIF {
     void* mpEnd;                                     // +0x04
     void* mpCapacity;                                // +0x08
     uint32_t mAllocator[2];                          // +0x0c
-    PairIF* FUN_00530c80(PairIF* first, PairIF* last);// 0x00530c80 erase(first, last)
 };
 }
 namespace SP {
@@ -724,8 +741,6 @@ struct MeshPaintTarget {                             // cSkinObject +0x34 (paint
     void FUN_00509450();                             // 0x00509450
     void FUN_005098a0();                             // 0x005098a0
     void FUN_00509b20();                             // 0x00509b20
-    void FUN_0050a0a0();                             // 0x0050a0a0
-    void FUN_0050aac0(float f);                      // 0x0050aac0
     void FUN_00508fd0();                             // 0x00508fd0
     void FUN_005087b0();                             // 0x005087b0 TangentBuilder::BuildTangents
 };
@@ -1016,7 +1031,7 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
         } else if (pBlock->mBlockType == 3) {
             if (i == pBlock->mNodeIndex) {
                 cSPVector3_s004c_a6e0 pos(0.0f, -pBlock->mJointLength, 0.0f);
-                pos = RotateVector(pos, pBlock->mRotation);
+                pos = Unchecked_idl0(pos, pBlock->mRotation);
                 pos += pBlock->mTranslation;
                 nodes[i].mPosition = pos;
             } else {
@@ -1111,7 +1126,7 @@ int SP::cSkinObject_s004c_b340::BuildBones()
 
         Vector3 diff;
         FUN_0041db10(&diff, &e.mPosA, &e.mPosB);      // posA - posB
-        float len = FUN_0040ae50(&diff);
+        float len = VectorLength((Vector3_s0040_a9c0 const*)&diff);
         float d = len * e.mf2c;
 
         int jEnd = (int)e.mf0c + (int)e.mf10;
@@ -1137,17 +1152,17 @@ int SP::cSkinObject_s004c_b340::BuildBones()
         ++partCount;
     }
 
-    mesh->mVec30.FUN_00530c80((PairIF*)mesh->mVec30.mpBegin, (PairIF*)mesh->mVec30.mpEnd);
-    mesh->mVec124.FUN_00530c80((PairIF*)mesh->mVec124.mpBegin, (PairIF*)mesh->mVec124.mpEnd);
+    ((ParticleSelectVector*)&mesh->mVec30)->erase((ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpBegin), (ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpEnd));
+    ((ParticleSelectVector*)&mesh->mVec124)->erase((ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpBegin), (ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpEnd));
 
     if (!mesh->mVec58.empty()) {
         mesh->mState = 2;
-        mesh->FUN_0050a0a0();
+        ((SkinnerMesh*)mesh)->DiscoverCharts();
         mesh->mState = 0;
     }
     RenderThreadYield();
 
-    mesh->FUN_0050aac0(kSkinUVChartPadding);
+    ((SkinnerMesh*)mesh)->PackAndRescaleCharts(kSkinUVChartPadding);
     RenderThreadYield();
     mesh->FUN_005087b0();                             // TangentBuilder::BuildTangents
     RenderThreadYield();

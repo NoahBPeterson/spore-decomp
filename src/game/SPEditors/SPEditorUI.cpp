@@ -35,6 +35,18 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
 #include "EA/Messaging/IHandlerRC.h"
+struct Unknown;
+void* QueryA(Unknown**);  // 0x00421eb0
+namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct UIWindowInterface;
+UIWindowInterface* CreateDefaultWindow(UIWindowInterface*);  // 0x00806370
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 void KillSeti(int);  // 0x004a88d0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 void FUN_00e02c40();  // 0x00e02c40
@@ -117,7 +129,6 @@ using EA::UTFWin::IWindow_s005d_bd20;
 using EA::UTFWin::Message_s005d_bd20;
 namespace EA {
 namespace Messaging {
-void RemoveHandler(void* pServer, void* pHandler, const uint32_t* pIdArray, uint32_t nIdCount, int nPriority);   // 0x00571DB0
 }
 }
 namespace EA {
@@ -171,7 +182,7 @@ struct AutoHandler_s005d_bd20 {
         if (mpServer) {
             IMessageServer* const pServer = mpServer;
             mpServer = 0;
-            RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
         }
     }
 };
@@ -333,10 +344,10 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-extern const EA::ResourceMan::Key kEditorKeyA;                     // 0x01519940
+extern "C" const EA::ResourceMan::Key kEditorKeyA;                     // 0x01519940
 }
 namespace SP {
-extern const EA::ResourceMan::Key kEditorKeyB;                     // 0x0151994C
+extern "C" const EA::ResourceMan::Key kEditorKeyB;                     // 0x0151994C
 }
 namespace SP {
 namespace EditorUtils {
@@ -455,7 +466,7 @@ public:
 };
 }
 namespace SP {
-extern const uint32_t kEditorUIMessageIDs[7];      // 0x013F9240
+extern "C" const uint32_t kEditorUIMessageIDs[7];      // 0x013F9240
 }
 // ---- items of slice s005dbd20 end
 
@@ -751,16 +762,16 @@ cAudioState* AudioState();  // FUN_00401050
 namespace SP {
 }
 namespace SP {
-extern const char kLayoutAllocName[];
+extern "C" const char g_13f6b3c[];  // 0x013f6b3c
 }
 namespace SP {
-extern const EA::ResourceMan::Key kModalLayoutKey;  // 0x151991c
+extern "C" const EA::ResourceMan::Key kModalLayoutKey;  // 0x151991c
 }
 namespace SP {
-extern const DialogDesc kDialogSaveA;               // 0x1519928
+extern "C" const DialogDesc kDialogSaveA;               // 0x1519928
 }
 namespace SP {
-extern const DialogDesc kDialogSaveB;               // 0x1519934
+extern "C" const DialogDesc kDialogSaveB;               // 0x1519934
 }
 namespace SP {
 extern const bitset128 gFlagsA;  // 0x15dab94
@@ -769,7 +780,7 @@ namespace SP {
 extern const bitset128 gFlagsB;  // 0x15da7c4
 }
 namespace SP {
-extern const bitset128 gMask;    // 0x15da7ec
+extern "C" const bitset128 g_mec;    // 0x15da7ec
 }
 namespace SP {
 class cSPUIAssetBrowserCallback_s005d_cd80 {
@@ -990,8 +1001,6 @@ struct TooltipProc {
 };
 void* AllocTooltip(int size, const char* name, int a, void* pool);   // 0x009512d0 (cdecl)
 void* GetTooltipPool();                                // 0x009512c0
-Widget* CreateWindowFor(Widget* parent);               // 0x00806370 (cdecl)
-void SetWindowAlpha(Widget* w, float a);               // 0x00804fc0 (cdecl)
 struct WMgr { virtual void v0(); virtual Widget* GetRoot(); };
 WMgr* WindowManager_s005d_dd60();                                 // 0x0067caa0
 struct LayoutMgr { Widget* GetWorldMainWindow(unsigned id); };    // 0x00810620
@@ -1260,7 +1269,6 @@ ResMgr* __cdecl GetManager();   // 0x67dcd0
 MsgServer* __cdecl GetMessageServer();   // 0x67dcc0
 ConfigMgr* __cdecl GetConfigManager();   // 0x67dd30
 AudioSys* __cdecl GetSystemAT();   // 0xa206f0
-EditorRes* __cdecl interface_cast_EditorRes(Res** r);   // 0x421eb0
 struct Obj67 { void FUN_0067c830(uint32_t id); };
 Obj67* FUN_0067cac0();
 struct Obj45 { void FUN_0045ae10(uint32_t id, int flags); };
@@ -1351,8 +1359,6 @@ class cSPUIGlobalUI { public:
 };
 struct cSPUIBrowser { void Update(); };                                  // 0x0064ab20
 struct cAssetBrowserState { uint32_t pad[0x1c / 4]; bool mbBusy; };       // +1c
-cSPUIBrowser* AssetBrowser();                                            // 0x00401030
-cSPUIBrowser* SporeGuide();                                              // 0x00401040
 struct cMessageServer {
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
     virtual void _v10();
@@ -1401,11 +1407,11 @@ cEditorGlobal* gpEditorGlobal = 0;                                    // 0x016a1
 struct cCalloutTarget { uint32_t pad; };
 extern cCalloutTarget gCalloutTarget;                                    // 0x015a41d4
 extern const ResourceKey kCalloutPublish;                                // 0x015a3860
-extern const ResourceKey kCalloutSave;                                   // 0x015a386c
-extern const ResourceKey kCalloutSaveConfirm;                            // 0x015a3878
-extern const ResourceKey kCalloutExit;                                   // 0x015a3884
-extern const ResourceKey kCalloutError;                                  // 0x015a3890
-extern const ResourceKey kCalloutExitConfirm;                            // 0x015a389c
+extern "C" const ResourceKey kCalloutSave;                                   // 0x015a386c
+extern "C" const ResourceKey kCalloutSaveConfirm;                            // 0x015a3878
+extern "C" const ResourceKey kCalloutExit;                                   // 0x015a3884
+extern "C" const ResourceKey kCalloutError;                                  // 0x015a3890
+extern "C" const ResourceKey kCalloutExitConfirm;                            // 0x015a389c
 void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
 struct cDialogOwner { uint32_t pad[0xc / 4]; void* mpOwner; };           // +0c
 cDialogOwner* FindDialog(void* key);                                     // 0x00de46c0
@@ -1970,7 +1976,7 @@ namespace SP {
 void cSPEditorUI_s005d_cd80::OpenModalLayout()
 {
   CloseModalLayout();
-  mpModalLayout = new (kLayoutAllocName, 0, 0, 0, 0) cSPUILayout_s005d_cd80();
+  mpModalLayout = new (g_13f6b3c, 0, 0, 0, 0) cSPUILayout_s005d_cd80();
   mpModalLayout->Init(kModalLayoutKey, true, 0x5b598fa);
   mpModalLayout->SetVisibility(true);
   IWindow_s005d_cd80* dialog = mpModalLayout->FindWindowByID(0x864a5d3, true);
@@ -2055,8 +2061,8 @@ void cSPEditorUI_s005d_cd80::UpdateUIBasedOnModelSaveability()
 namespace SP {
 uint32_t cSPEditorUI_s005d_cd80::GetWarning(bitset128 flags)
 {
-  bitset128 maskedA = gFlagsA & ~gMask;
-  bitset128 maskedB = gFlagsB & ~gMask;
+  bitset128 maskedA = gFlagsA & ~g_mec;
+  bitset128 maskedB = gFlagsB & ~g_mec;
   bool noA = !BitsetContains(flags, maskedA);
   bool noB = !BitsetContains(flags, maskedB);
   uint32_t id;
@@ -2190,10 +2196,10 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
 
         WindowManager_s005d_dd60();
         Widget* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
-        mClick.Set(CreateWindowFor(world));
+        mClick.Set((Widget*)CreateDefaultWindow((UIWindowInterface*)world));
         mClick.p->SetFlag(0x40, 1);
         mClick.p->SetFlag(2, 1);
-        SetWindowAlpha(mClick.p, 0.0f);
+        SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)mClick.p, 0.0f);
         mClick.p->SetFlag(1, 0);
         mClick.p->SetFlag(0x10, 0);
         float* area = a->GetArea();
@@ -2210,7 +2216,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
 
         ReleaseRef((Widget**)&mBlock);
         ReleaseRef((Widget**)&mBlockProc);
-        mBlock.Set(CreateWindowFor(world));
+        mBlock.Set((Widget*)CreateDefaultWindow((UIWindowInterface*)world));
         mBlock.p->SetFlag(2, 1);
         mBlock.p->SetFlag(1, 0);
         mBlockProc.Set(new ("Editor", 0, 0, 0, 0) BlockerB);
@@ -2427,7 +2433,7 @@ void EUI::FUN_005dec10(uint32_t a)
         ResMgr* mgr = GetManager();
         Res* res = 0;
         if (mgr && mgr->GetResource(&mkey, &res, 0, 0, 0, 0)) {
-            EditorRes* er = interface_cast_EditorRes(&res);
+            EditorRes* er = (EditorRes*)QueryA((Unknown**)&res);
             if (er) {
                 uint32_t cfg = SP::Editor::GetConfigFromModelType(er->mType);
                 if (md0 && app->FUN_00573070(er)) {
@@ -2864,7 +2870,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x44db12e:
         mbAssetBrowserOpen = false;
-        if (pMessage && mbLoginPending && !((cAssetBrowserState*)AssetBrowser())->mbBusy) {
+        if (pMessage && mbLoginPending && !((cAssetBrowserState*)SP::AssetBrowser())->mbBusy) {
             UpdateLoginButton(true);
             mbLoginPending = false;
             OnBrowserClosed();
@@ -2914,11 +2920,11 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         break;
 
     case 0x574f0a6:
-        AssetBrowser()->Update();
+        ((cSPUIBrowser*)SP::AssetBrowser())->Update();
         break;
 
     case 0x5b9ba6c:
-        SporeGuide()->Update();
+        ((cSPUIBrowser*)SP::SporeGuide())->Update();
         break;
 
     case 0x5bd6378:

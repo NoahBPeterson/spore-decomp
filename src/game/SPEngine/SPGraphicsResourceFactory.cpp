@@ -48,9 +48,52 @@
 #include "rw/graphics/IndexBuffer.h"
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
+#include "SP/Accessor.h"
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+};
+struct V_00767760 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void FUN_00767760(unsigned int);  // 0x00767760
+};
+struct CopyTarget {  // defined in SPGonzago/_at_00420000.cpp
+    CopyTarget* Assign(CopyTarget const*);  // 0x00422fd0
+};
+struct CellAccessor {  // defined in SPEngine/_at_00700000.cpp
+    int Get(int*);  // 0x00700360
+};
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
+struct cResourceBase_s006a_be20 {  // defined in SPEngine/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x006abe20
+};
+void operator delete[](void*);  // 0x00f47380
+int FUN_763df0(void*, void*);  // 0x00763df0
+struct EmbeddedStateView;
+struct RasterThing;
+unsigned int EmbeddedStateTextureFixup(EmbeddedStateView*, RasterThing*);  // 0x00763cb0
+void SwapRasterMode(char, int);  // 0x007632f0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct Model;
+struct Stream;
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
+    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
+};
+struct FixedVec4 {  // defined in SPEngine/SPGraphicsAnimationBaker.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
+};
+struct Hash262b00 {  // defined in SPEngine/_at_00760000.cpp
+    int findInsert(unsigned int*);  // 0x00762b00
+};
+namespace SP {
+struct cGraphicsResourceFactory_s0076_89a0 {  // defined in SPEngine/_at_00760000.cpp
+    bool WriteResourceGameModel(Model*, Stream*);  // 0x007689a0
+}; }
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
-void* FUN_00761650(int);  // 0x00761650
-void* FUN_00761840(int);  // 0x00761840
+extern "C" void* FUN_00761650(int) throw(...);  // 0x00761650
+extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 bool SetCachingType(int, void*);  // 0x006ac040
 int tableLookup(unsigned short);  // 0x00778050
@@ -82,10 +125,7 @@ using rw::graphics::Raster;
 // External retail globals & functions
 // ============================================================================
 
-extern "C" void FUN_00762f10();
-extern "C" void FUN_007632f0();
-extern "C" void FUN_00763cb0();
-extern "C" void FUN_00763df0();
+extern "C" void ReleaseViaSlot8() throw(...);
 extern "C" char g_140dfe0[];
 static const float g_14853e0 = 4.0f;
 
@@ -101,35 +141,28 @@ void* g_texStageRaster0 = 0;             // 0x016303f8
 void* g_texStageRaster1 = 0;             // 0x016303fc
 uint32_t g_texStageCreate[3];        // 0x016304d4
 uint32_t g_texStageRasterType[3];    // 0x016304c8
-extern char kRasterRecordTypes[];           // 0x0140e000
+extern "C" char kRasterRecordTypes[];           // 0x0140e000
 static const char g_allocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";            // 0x13ebb38
 extern char g_allocFile_s0076_5f80[];
 extern char g_file[];
-extern unsigned char DAT_015d07a8[];        // 0x15d07a8
+extern "C" unsigned char DAT_015d07a8[];        // 0x15d07a8
 
 extern "C" {
-void __cdecl EA_Delete(void* p);                                                  // 0x00f47380
-void __cdecl operator_delete_(void* p);                                           // 0x00f47380
-void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, const char* g, int line); // 0x00f473a0
-void* __cdecl EA_New_s0076_2d70(uint32_t size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
-bool __cdecl ReadTripletG(IStream* stream, void* dst, int n);                        // 0x00692740
+extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n) throw(...);                        // 0x00692740
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
-void* __cdecl GetGlobal67de80();                                                  // 0x0067de80
-void* __cdecl MaterialManager();                                                  // 0x0067dd70
-void* __cdecl GetManager();                                                       // 0x0067dcd0
+extern "C" void* __cdecl FUN_0067de80() throw(...);                                                  // 0x0067de80
 void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
-void* __cdecl MessageServer();
 void __cdecl RemoveRegistrationCallback(int id, void* cb);                        // 0x006ad070
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
 void* __fastcall F_68c140(const void* key8);                                      // 0x0068c140
 void __fastcall F_68c1b0(const void* key8, unsigned __int64 val);                 // 0x0068c1b0
-void __cdecl F_87cde0(void* stream);
+extern "C" void __cdecl Stream_CtorA(void* stream) throw(...);
 bool __cdecl F_87ce00(void* stream, const char* name);
 bool __cdecl F_87d0b0(void* stream, void* a, void* b);
 void* __cdecl F_87ced0(void* stream, int flags);
 bool __cdecl F_87cf00(void* stream, void* rec, void* dst, int size);
-void __cdecl F_87cef0(void* stream, void* rec);
+extern "C" void __cdecl FUN_0087cef0(void* stream, void* rec) throw(...);
 void __cdecl F_87ce90(void* stream);
 void __cdecl F_87d070(void* stream);
 void* __cdecl F_11e2fe0(void* scope);
@@ -141,10 +174,10 @@ void __cdecl F_11e2690(void* scope);
 void* __cdecl F_11e0744(void* dst, void* src, int n);
 int __cdecl FUN_011f06c0(void* a, void* b);
 void* __cdecl memcpy_t(void* dst, const void* src, uint32_t n);
-void __cdecl sub_6c20b0(void* p);
-void __cdecl sub_6c2060(void* p, int a, int b);
-void __cdecl sub_6c20e0(void* p);
-void __cdecl sub_6ac0a0(int a, void* b);
+extern "C" void __cdecl DestroyRenderObjects(void* p) throw(...);
+extern "C" void __cdecl CreateRenderObjects(void* p, int a, int b) throw(...);
+extern "C" void __cdecl DestroySomeRenderObjects(void* p) throw(...);
+extern "C" void __cdecl FUN_006ac0a0(int a, void* b) throw(...);
 void __cdecl sub_11eff60(void* p);
 void __cdecl cLocalLightInfo_dtor(void* alloc, void* obj);
 char* __cdecl BigMoveBack(char* dst, char* first, char* last, char* src);
@@ -216,7 +249,6 @@ void __cdecl UnionDestroy(void* p, int type);
 void* __stdcall MakeObj762f30(const int* src);
 bool __stdcall CreateByType(void** out, uint32_t type, int sub);
 void* __cdecl ZoneObject_new(int size, const char* name, int a, int b, int c, int d);
-void* __cdecl TaggedNew(uint32_t size, const char* name, int a, int b, int c, int d);
 void __cdecl FreePtrs4(void* p);
 void __cdecl AllocFromDesc(void* dst, const void* desc, int n);
 void __cdecl EAString_sprintf(void* s, const char* fmt, ...);                    // 0x00472fe0
@@ -242,7 +274,6 @@ bool __fastcall TryLockChain(void* self, int, int unused);
 
 namespace SP {
 struct Alloc16c8b44 {
-    void Free(void* p);
     void* allocate(int a, int b, int c, int d, int e, int f, int g, int h);
 };
 }
@@ -265,7 +296,7 @@ struct RefVec {
 struct IObj { virtual void s0(); virtual void s1(); virtual void s2(int); };
 struct Color3 { int r, g, b; };
 struct KeyDef { int a, b; int key; };
-extern Color3 g_colors[];
+extern "C" Color3 g_colors[];  // 0x016304bc
 
 struct HandleMap {
     int mField0; int mField4; int mField8; int mFieldC;
@@ -289,7 +320,6 @@ struct HashTableView {
     void* buckets;
     unsigned int bucketCount;
     void find(HashIter* out, const void* key);
-    int findInsert(unsigned int* key);                                          // 0x00762b00
 };
 
 class EditorResBase {
@@ -309,7 +339,7 @@ public:
     RefVec mRefs;
     EditorRes();
     virtual ~EditorRes();
-    static void operator delete(void* p) throw() { EA_Delete(p); }
+    static void operator delete(void* p) throw() { operator delete[](p); }
 };
 EditorRes::~EditorRes() {}
 
@@ -350,7 +380,6 @@ struct EmbeddedStateView {
     void SetRaster(int stage, void* raster);                                    // 0x011ee6b0
 };
 struct RasterThing {
-    void AddUniqueState(unsigned state);                                        // 0x00763c60
 };
 uint32_t __cdecl EmbeddedStateFixup(EmbeddedStateView* hard, RasterThing* raster); // 0x011ed690
 struct ManagedRaster { void* value; uint8_t flags; };
@@ -427,15 +456,15 @@ struct RasterLoadStateView {
 };
 struct OutRec { uint8_t mHead[0x18]; void* raster; };
 
-struct Cell { void* GetChildID(uint32_t* count); };
+struct Cell { };
 struct ChildPos { uint8_t mHead[8]; T3 v; };
 struct BoneRangeRec { char a[0x38]; char b[0x38]; uint32_t f70; ChildPos* p74; Cell* p78; };
 struct RecSrc { uint8_t mHead[0x108]; char* begin; char* end; };
 
-struct Matrix3 { float m[9]; Matrix3& Assign(const Matrix3& o); };
+struct Matrix3 { float m[9]; };
 struct V3g { float x, y, z; };
-extern V3g g_v3_01630408;
-extern Matrix3 g_mat_01630560;
+V3g g_v3_01630408;
+Matrix3 g_mat_01630560;
 struct TransformBlk {
     uint16_t a, b;
     V3g pos;
@@ -452,7 +481,7 @@ static void InitBlk(TransformBlk* b) {
     b->a = 0; b->b = 0;
     b->pos.x = g_v3_01630408.x; b->pos.y = g_v3_01630408.y; b->pos.z = g_v3_01630408.z;
     b->w = g_one_01485720;
-    b->m.Assign(g_mat_01630560);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&b->m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_mat_01630560)));
 }
 
 struct Slot9 {
@@ -495,12 +524,12 @@ struct Stm {
 struct MemStreamWrap : Stm {
     uint8_t mBody[0x24 - 4];
     MemStreamWrap(SharedBuf* sp, uint32_t size, const char* name);
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d) { return TaggedNew((uint32_t)n, name, a, b, c, d); }
+    static void* operator new(size_t n, const char* name, int a, int b, int c, int d) { return operator new[]((uint32_t)n, name, a, b, (char const*)c, d); }
     static void operator delete(void*, const char*, int, int, int, int) {}
     static void operator delete(void*) {}
 };
 struct AsyncMgr { void RequestComplete(void* req, void* arg); };
-AsyncMgr* __cdecl GetAsyncMgr();
+extern "C" AsyncMgr* __cdecl FUN_0067de70() throw(...);
 
 struct RasterCtx { char Create(void* a, void* b, void* c); };
 struct Ctx63620 { char Load(void* a, void* b, void* c); };
@@ -618,7 +647,7 @@ struct AsyncArenaLoader {
 
 struct MeshRecView { uint8_t mHead[8]; char* recs; };
 struct GameMeshesView { uint8_t mHead[8]; char f8[0x10]; MeshRecView** begin; MeshRecView** end; };
-bool __cdecl WriteMesh(void* s, MeshRecView* m);
+extern "C" bool __cdecl WriteMesh(void* s, MeshRecView* m) throw(...);
 int __cdecl FindEltIndex(MeshRecView* m, int a, int b, int c, int d);
 struct MatRec {
     uint32_t a, b; uint16_t c, d; RefIface* e;
@@ -678,18 +707,13 @@ struct JobView {
     uint8_t mReserved08[0x10];
     uint32_t mFlags;
     void SetCallback(void* f, void* d) { mpCallback = f; mpCallbackData = d; }
-    int AddRef();                                                               // 0x0068f950
-    int Release();                                                              // 0x00690120
-    void Queue();                                                               // 0x006909b0
     void SetOwner(void* o);                                                     // 0x0068f9b0
-    void AddDependency(JobView* other);                                         // 0x00691380
-    void AddWeakDependency(JobView* other);                                     // 0x006913c0
 };
 struct JobRef {
     JobView* p;
     JobRef() : p(0) {}
-    ~JobRef() { if (p) p->Release(); }
-    void Reset() { if (p) { JobView* t = p; p = 0; t->Release(); } }
+    ~JobRef() { if (p) ((SP::cJob*)p)->Release(); }
+    void Reset() { if (p) { JobView* t = p; p = 0; ((SP::cJob*)t)->Release(); } }
 };
 struct JobMgrView {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -712,7 +736,7 @@ struct ReqState {
     uint32_t state;
     __forceinline IRef2** Init() { state = 2; a = 0; IRef2** pb = &b; *pb = 0; return pb; }
 };
-struct DomNode { JobView* Type(); };
+struct DomNode { };
 struct RecInfo { uint32_t f0, f4; };
 struct IKeyObj {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -792,8 +816,8 @@ struct LocalJobLock : LocalRefCountBase {
     uint8_t mBody[0x38];
     LocalJobLock();
 };
-void* operator new(size_t, const char*, int, int, int, int);
-void operator delete(void*, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct GraphicsResourceFactoryCtor : LocalRefCountBase {
     LocalAutoRef<LocalJobLock> mPrestreamMemoryBufferLock;
     GraphicsResourceFactoryCtor();
@@ -836,7 +860,7 @@ struct ArenaResourceImpl : BaseP, SecP {
     void ResetAllocator(int a, int b);
     void FreeDisposable();
 };
-struct RawRes { void* AsInterface(int type); };
+struct RawRes { };
 struct AllocDesc {
     uint32_t size;
     uint32_t type;
@@ -921,7 +945,7 @@ struct PngStr {
     const char* mpCap;
     ~PngStr() {
         if ((int)(mpCap - mpBegin) > 1 && mpBegin != 0)
-            EA_Delete((void*)mpBegin);
+            operator delete[]((void*)mpBegin);
     }
 };
 struct EditorResStub { EditorResStub(); };
@@ -937,7 +961,6 @@ struct VPtr {
     uint32_t* mpEnd;
     uint32_t* mpCap;
     void push_back(const uint32_t& v);
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);
     void Reserve(uint32_t n); // 0x00765a10
 };
 struct V4 {
@@ -979,7 +1002,6 @@ struct IResMgr {
 };
 struct NodeFC { int Type(); };
 struct JobC {
-    void AddWeakDependency(int t);                                              // 0x006913c0
     bool Continuation(void* fn, void* ctx);                                     // 0x0068f9f0
 };
 struct TerrainSphere {
@@ -991,7 +1013,6 @@ struct TerrainSphere {
 };
 struct Vec3Vec {
     void reserve(uint32_t n);
-    void push_back(const int* v);
 };
 struct DecalReader {
     uint8_t mHead[0x28];
@@ -1076,7 +1097,6 @@ struct PreloadKeyVec : PreloadKeyVecBase {
     int m14;
     char m18[0x80];
     PreloadKeyVec(void* arg);
-    void RegisterJob(void* arg);
 };
 struct Tmp7c {
     char raw[0x7c];
@@ -1156,7 +1176,7 @@ struct VecB {
     }
     ~VecB() {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EA_Delete(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct Child : IObjRef {
@@ -1231,7 +1251,7 @@ static void FreeMatNames(MatNamesVec& v) {
     uint32_t* begin = *(uint32_t**)&v;
     uint32_t* inl = *(uint32_t**)((char*)&v + 0x10);
     if (begin != 0 && begin != inl)
-        EA_Delete(begin);
+        operator delete[](begin);
 }
 static void ReleaseVt(void* p) {
     if (!p) return;
@@ -1317,7 +1337,7 @@ int GraphicsHandleMap::erase(unsigned int* key)
         while (*slot != 0 && *key == **(unsigned int**)slot) {
             unsigned int* cur = (unsigned int*)*slot;
             *slot = cur[4];
-            operator_delete_(cur);
+            operator delete[](cur);
             count--;
         }
     }
@@ -1330,20 +1350,20 @@ void __cdecl DestroyVertexBufferEntry(void* p)
     unsigned int key = (unsigned int)p;
     g_map1538ff0.erase(&key);
     FUN_011f3580(p);
-    g_alloc->Free(p);
+    ((::MemPool*)g_alloc)->Release((int)(p));
 }
 
 // @ 0x00762a30
-void __cdecl DestroyIndexBufferEntry(void* p)
+extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...)
 {
     unsigned int key = (unsigned int)p;
     g_map1539010.erase(&key);
     FUN_011f4e90(p);
-    g_alloc->Free(p);
+    ((::MemPool*)g_alloc)->Release((int)(p));
 }
 
 // @ 0x00762b70
-void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
+extern "C" void* __cdecl FUN_00762b70(int a, int b, int c, void* out) throw(...)
 {
     int desc[8];
     FUN_011f51d0(desc, a, b, c);
@@ -1354,7 +1374,7 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
     int zeroKey[3] = { 0, 0, 0 };
     int* src = out ? (int*)out : zeroKey;
     HashTableView* h = (HashTableView*)0x1538ff0;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];
@@ -1362,7 +1382,7 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
 }
 
 // @ 0x00762c60
-void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
+extern "C" void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out) throw(...)
 {
     int desc[8];
     FUN_011f51d0(desc, a, b, c, d, e);
@@ -1373,7 +1393,7 @@ void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
     int zeroKey[3] = { 0, 0, 0 };
     int* src = out ? (int*)out : zeroKey;
     HashTableView* h = (HashTableView*)0x1539010;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];
@@ -1453,10 +1473,10 @@ int __fastcall ReleaseResourceDeferred(void* self)
         _InterlockedExchange((volatile long*)rc, 2);
         int tid = (int)__readfsdword(0x18);
         if (g_flags1630180 != 0 || g_word160077c != tid) {
-            HandleMap* map = (HandleMap*)GetGlobal67de80();
+            HandleMap* map = (HandleMap*)FUN_0067de80();
             int key[2];
             key[0] = (int)p;
-            key[1] = (int)FUN_00762f10;
+            key[1] = (int)ReleaseViaSlot8;
             map->Append(key);
         } else if (p != 0) {
             ((IObj*)p)->s2(1);
@@ -1482,7 +1502,7 @@ void __cdecl SwapRasterMode(char sel, int v)
             void** vt = *(void***)o;
             void* fn = vt[0x6c / 4];
             ((void(__thiscall*)(void*, int))fn)(o, v);
-            void* mm = MaterialManager();
+            void* mm = SP::MaterialManager();
             void** mvt = *(void***)mm;
             void* mfn = mvt[0x50 / 4];
             ((void(__thiscall*)(void*, int))mfn)(mm, v);
@@ -1491,7 +1511,7 @@ void __cdecl SwapRasterMode(char sel, int v)
             void** vt = *(void***)o;
             void* fn = vt[0x70 / 4];
             ((void(__thiscall*)(void*, int))fn)(o, v);
-            void* mm = MaterialManager();
+            void* mm = SP::MaterialManager();
             void** mvt = *(void***)mm;
             void* mfn = mvt[0x54 / 4];
             ((void(__thiscall*)(void*, int))mfn)(mm, v);
@@ -1557,7 +1577,7 @@ unsigned char __cdecl ArenaWrite(void* buf, int n, unsigned total)
 // @ 0x00763520
 bool SP::cGraphicsResourceFactory::Shutdown()
 {
-    RemoveRegistrationCallback(0x2f4e681b, (void*)FUN_007632f0);
+    RemoveRegistrationCallback(0x2f4e681b, (void*)&SwapRasterMode);
     return true;
 }
 
@@ -1593,7 +1613,7 @@ EhHolder::~EhHolder()
 bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadState* s, const char* name, void* unused)
 {
     StreamObj stream;
-    F_87cde0(&stream);
+    Stream_CtorA(&stream);
     if (!F_87ce00(&stream, name)) {
         F_87d070(&stream);
         return false;
@@ -1611,9 +1631,9 @@ bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadSt
         s->mBpp = 0x20;
         s->mPitch = rec->mWidth * 4;
         s->mSize = s->mPitch * s->mHeight;
-        s->mData = (unsigned char*)EA_New_s0076_2d70(s->mSize, (const char*)0x140e02c, 0, 0, 0, 0);
+        s->mData = (unsigned char*)operator new[](s->mSize, (const char*)0x140e02c, 0, 0, 0, 0);
         ok = F_87cf00(&stream, rec, s->mData, s->mSize);
-        F_87cef0(&stream, rec);
+        FUN_0087cef0(&stream, rec);
     }
     F_87ce90(&stream);
     F_87d070(&stream);
@@ -1629,7 +1649,7 @@ bool __stdcall CreateRasterFromState(cGraphicsResourceFactory::cRasterFromGimexL
     if (s->mBpp == 0x20 && s->mData != 0) {
         void* r = SP_CreateRaster(s->mWidth, s->mHeight, 1, 8, 0x15);
         ((RasterMipView*)r)->SetMipLevelData(s->mData, 0);
-        EA_Delete(s->mData);
+        operator delete[](s->mData);
         s->mData = 0;
         out->mData = r;
         return true;
@@ -1809,7 +1829,7 @@ uint32_t __cdecl EmbeddedStateTextureFixup(EmbeddedStateView* hard, RasterThing*
             if ((hard->dirtyBits & bit) == 0)
                 return result;
             if (stage > 0) {
-                raster->AddUniqueState(hard->GetTextureStageState(stage));
+                ((UniqVec*)raster)->AddUnique(hard->GetTextureStageState(stage));
                 void* r = 0;
                 if (stage == 1)
                     r = g_texStageRaster0;
@@ -1884,12 +1904,12 @@ AsyncJobItem::AsyncJobItem()
 // @ 0x007641c0
 bool SP::cGraphicsResourceFactory::Init()
 {
-    SP::AddRegistrationCallback(0x2f4e681b, (void*)FUN_007632f0);
+    SP::AddRegistrationCallback(0x2f4e681b, (void*)&SwapRasterMode);
     void* t = ArenaTypeRegGetType(0x20003);
-    *(void**)((char*)t + 0xc) = (void*)FUN_00763df0;
+    *(void**)((char*)t + 0xc) = (void*)&FUN_763df0;
     t = ArenaTypeRegGetType(0x2000b);
-    *(void**)((char*)t + 0xc) = (void*)FUN_00763cb0;
-    void* m = GetManager();
+    *(void**)((char*)t + 0xc) = (void*)&EmbeddedStateTextureFixup;
+    void* m = SP::ResourceManager();
     ((void(__thiscall*)(void*, int, void*, int))(*(void***)m)[0x24 / 4])(m, 0x2f4e681c, kRasterRecordTypes, 3);
     return true;
 }
@@ -1911,7 +1931,7 @@ unsigned char __stdcall ReadResourceRasterMainThread(RasterLoadStateView* s, voi
         for (uint32_t i = 0; i < s->numFaces; i++) {
             if (s->isCube) r->face = (uint8_t)i;
             r->SetMipLevelData(s->pix[idx], j);
-            EA_Delete(s->pix[idx]);
+            operator delete[](s->pix[idx]);
             s->pix[idx] = 0;
             idx++;
         }
@@ -1947,7 +1967,7 @@ unsigned char __stdcall WriteGameModelBoneRanges(StreamIf* s, RecSrc* o)
         s->Write(&flag, 4);
         if (r->p78) {
             uint32_t n;
-            void* d = r->p78->GetChildID(&n);
+            void* d = ((void*)((::CellAccessor*)r->p78)->Get((int*)&n));
             s->Write(&n, 4);
             s->Write(d, n * 0xa0);
         }
@@ -2026,11 +2046,11 @@ bool AsyncLoader::Complete(char* a)
 {
     p10->v9();
     if (!b334) {
-        GetAsyncMgr()->RequestComplete(r1c, 0);
+        FUN_0067de70()->RequestComplete(r1c, 0);
         return false;
     }
     void* q = p14;
-    GetAsyncMgr()->RequestComplete(r1c, q);
+    FUN_0067de70()->RequestComplete(r1c, q);
     q = p14;
     return FUN_006ae2f0(a, q);
 }
@@ -2156,7 +2176,7 @@ bool __stdcall WriteResourceGameMeshesImpl(GameMeshesView* g, void* s)
         if (idx >= 0) {
             MatRec* r = (MatRec*)(m->recs + idx * 0x20 + 0x10);
             MatRec copy(*r);
-            ((MaterialMgrView*)MaterialManager())->WriteMaterial(copy.a, copy.b, s, g->f8);
+            ((MaterialMgrView*)SP::MaterialManager())->WriteMaterial(copy.a, copy.b, s, g->f8);
         }
     }
     return true;
@@ -2198,7 +2218,7 @@ void AsyncLoader::WrapDf0(int)
 }
 
 // @ 0x00765230
-void __cdecl UninitializedFillRec7c(Rec7c* p, unsigned count, const Rec7c& value)
+extern "C" void __cdecl UninitializedFillRec7c(Rec7c* p, unsigned count, const Rec7c& value) throw(...)
 {
     for (unsigned i = count; i > 0; --i) {
         if (p)
@@ -2237,12 +2257,12 @@ bool AsyncReqRaster::Start(JobRef* out)
     a.p->SetCallback((void*)FUN_764700, this);
     a.p->mFlags = 4;
     a.p->SetOwner(this);
-    a.p->Queue();
+    ((SP::cJob*)a.p)->Resume();
     b.p->SetCallback((void*)FUN_764710, this);
     b.p->mFlags = 1;
     b.p->SetOwner(this);
-    b.p->AddDependency(a.p);
-    b.p->Queue();
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)b.p)->Resume();
     out->p = b.p;
     b.p = 0;
     return true;
@@ -2256,7 +2276,7 @@ GraphicsResourceFactoryCtor::GraphicsResourceFactoryCtor()
 bool FactoryRasterHelper::ReadResourceRasterFromArena(void* a, void* b, void* c)
 {
     DualRefPair d;
-    ResMgrView* mgr = (ResMgrView*)GetManager();
+    ResMgrView* mgr = (ResMgrView*)SP::ResourceManager();
     if (mgr->Get(c, d.ResetB(), 0, a, this, c))
         return CreateRasterFromArena((CreateRasterIn*)&d, 0, (CreateRasterOut*)b);
     return 0;
@@ -2298,10 +2318,10 @@ bool __stdcall WriteMaterialRefs(StreamIf* s, MeshVec* o)
 void HandleVec::grow(unsigned n)
 {
     if (n > (unsigned)(cap - b)) {
-        Node8* newp = n ? (Node8*)EA_New(n * 8, "Graphics", 0, 0, g_allocFile, 0xd1) : 0;
+        Node8* newp = n ? (Node8*)operator new[](n * 8, "Graphics", 0, 0, g_allocFile, 0xd1) : 0;
         DoFreeNodes(b, e, newp);
         if (b && *(int*)((char*)b - 4) != 0)
-            EA_Delete(b);
+            operator delete[](b);
         Node8* oldb = b;
         size_t count = e - oldb;
         b = newp;
@@ -2316,12 +2336,12 @@ PaintLoadBuffers::~PaintLoadBuffers()
     int n = (int)(v78.e - v78.b);
     for (int i = 0; i < n; i++) {
         if (v78.b[i])
-            EA_Delete(v78.b[i]);
+            operator delete[](v78.b[i]);
     }
     if (v78.b && v78.b != v78.inlinebuf)
-        EA_Delete(v78.b);
+        operator delete[](v78.b);
     if (v20.b && v20.b != v20.inlinebuf)
-        EA_Delete(v20.b);
+        operator delete[](v20.b);
 }
 
 // @ 0x00765b30
@@ -2350,12 +2370,12 @@ bool AsyncReqArena::Start(JobRef* out)
     a.p->SetCallback((void*)Job7651a0, this);
     a.p->mFlags = 4;
     a.p->SetOwner(this);
-    a.p->Queue();
+    ((SP::cJob*)a.p)->Resume();
     b.p->SetCallback((void*)Job7651b0, this);
     b.p->mFlags = 1;
     b.p->SetOwner(this);
-    b.p->AddDependency(a.p);
-    b.p->Queue();
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)b.p)->Resume();
     out->p = b.p;
     b.p = 0;
     return true;
@@ -2370,7 +2390,7 @@ bool AsyncReqRasterArena::Start(JobRef* out)
         return false;
     IRef2** pb = st.Init();
     IKeyObj* o = obj;
-    IMgr8* mgr = (IMgr8*)GetManager();
+    IMgr8* mgr = (IMgr8*)SP::ResourceManager();
     uint32_t v = f0c;
     if (*pb) { IRef2* t = *pb; *pb = 0; t->Release(); }
     if (st.a) { IRef2* t = st.a; st.a = 0; t->Release(); }
@@ -2385,13 +2405,13 @@ bool AsyncReqRasterArena::Start(JobRef* out)
         void* x = st.a->Query(0x3a212ac);
         if (x) {
             JobView* jp = job.p;
-            jp->AddDependency(((DomNode*)x)->Type());
+            ((SP::cJob*)jp)->AddDependency((SP::cJob*)(((cSPUILayeredObject*)x)->GetWindow()));
         }
     }
     job.p->SetCallback((void*)Job7651c0, this);
     job.p->mFlags = 1;
     job.p->SetOwner(this);
-    job.p->Queue();
+    ((SP::cJob*)job.p)->Resume();
     out->p = job.p;
     job.p = 0;
     return true;
@@ -2432,7 +2452,7 @@ EditorResView* EditorResView::Delete(unsigned flags)
 {
     this->~EditorResView();
     if (flags & 1)
-        EA_Delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2450,7 +2470,7 @@ void* __fastcall AsInterfaceArena(void* self, int, int type)
     }
     if (type == 0x2f4e681b)
         return self;
-    return ((RawRes*)self)->AsInterface(type);
+    return ((cResourceBase_s006a_be20*)self)->AsInterface(type);
 }
 
 // @ 0x00766070
@@ -2461,14 +2481,14 @@ void ArenaResourceImpl::ResetAllocator(int a, int b)
         arena->Release();
     *(void**)((char*)this - 4) = 0;
     void* p = (char*)this + 4;
-    sub_6c20b0(p);
-    sub_6c2060(p, a, b);
+    DestroyRenderObjects(p);
+    CreateRenderObjects(p, a, b);
 }
 
 // @ 0x007660b0
 void ArenaResourceImpl::FreeDisposable()
 {
-    sub_6c20e0((char*)this + 4);
+    DestroySomeRenderObjects((char*)this + 4);
 }
 
 // @ 0x00766100
@@ -2517,7 +2537,7 @@ void VBig::_insert(char* position, uint32_t n, char* value)
         BigUninitFill(p, n, value);
         char* ne = BigMove(position, mpEnd, p + n * 0xa0);
         if (mpBegin && mpBegin != *(char**)((char*)this + 0x10))
-            EA_Delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = nb;
         mpEnd = ne;
         mpCap = nb + need * 0xa0;
@@ -2573,7 +2593,7 @@ bool __stdcall PNGWriteCallback(PngArg* arg)
     bool wrote = ctx.m87d030(buf, inner->c28, c1c * 4);
     ctx.m87cff0();
     a->obj10->v9();
-    MsgSrv* srv = (MsgSrv*)MessageServer();
+    MsgSrv* srv = (MsgSrv*)SP::MessageServer();
     if (srv && a->p14)
         srv->s6(a->p14, 0, 0, 0);
     ctx.m87d260();
@@ -2587,7 +2607,7 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
     ref.p = 0;
     if (type < 0x2cb4f30) {
         if (type == 0x2cb4f2f) {
-            void* p = EA_New(0x3fe4, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x3fe4, "RenderAsset", 0, 0, 0, 0);
             if (p) {
                 *(void**)p = (void*)0x13ebcdc;
                 _InterlockedExchange((volatile long*)((char*)p + 4), 0);
@@ -2600,18 +2620,18 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
                 ((IRef*)p)->AddRef();
             }
         } else if (type == 0xe6bce5) {
-            void* p = EA_New(0x140, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x140, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) GameModelResStub() : 0;
             SetCachingType(4, ref.p);
         } else if (type == 0x1c135da) {
-            void* p = EA_New(0x2c, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) EditorResStub() : 0;
             SetCachingType(4, ref.p);
         } else {
             return false;
         }
     } else if (type == 0x2f4e681b) {
-        void* p = EA_New(0x30, "RenderAsset", 0, 0, 0, 0);
+        void* p = operator new[](0x30, "RenderAsset", 0, 0, 0, 0);
         if (!p)
             return false;
         void* q = (void*)new (p) ArenaResourceImpl();
@@ -2621,10 +2641,10 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
         ((IRef*)q)->AddRef();
     } else if (type == 0x2f4e681c) {
         if (sub == 0x2f4e681b) {
-            void* p = EA_New(0x20, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x20, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) RasterFromArenaStub(0) : 0;
         } else {
-            void* p = EA_New(0x1c, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x1c, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) RasterResourceImpl() : 0;
         }
     } else {
@@ -2655,7 +2675,7 @@ void __cdecl UnionDestroy(void* p, int type)
     if (type == 1) {
         void* v = *(void**)((char*)p + 0x18);
         if (v)
-            EA_Delete(v);
+            operator delete[](v);
         *(void**)((char*)p + 0x18) = 0;
     }
 }
@@ -2670,7 +2690,7 @@ void VPtr::push_back(const uint32_t& v)
             *e = v;
         return;
     }
-    DoInsertValue(e, v);
+    ((FixedVec4*)this)->DoInsertValue(e, v);
 }
 
 // @ 0x00766950
@@ -2684,7 +2704,7 @@ void V4::insert(uint32_t* position, uint32_t n, const uint32_t& value)
         uint32_t need = size + n;
         if (need < cap)
             need = cap;
-        uint32_t* nb = need ? (uint32_t*)EA_New(need * 4, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xd1) : 0;
+        uint32_t* nb = need ? (uint32_t*)operator new[](need * 4, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xd1) : 0;
         uint32_t* p = (uint32_t*)memcpy_t(nb, mpBegin, (uint32_t)((char*)position - (char*)mpBegin));
         p = (uint32_t*)((char*)p + ((char*)position - (char*)mpBegin));
         for (uint32_t i = 0; i < n; i++)
@@ -2692,7 +2712,7 @@ void V4::insert(uint32_t* position, uint32_t n, const uint32_t& value)
         uint32_t* r = (uint32_t*)memcpy_t(p + n, position, (uint32_t)((char*)mpEnd - (char*)position));
         uint32_t* ne = (uint32_t*)((char*)r + ((char*)mpEnd - (char*)position));
         if (mpBegin && mpBegin != mpAlloc)
-            EA_Delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = nb;
         mpEnd = ne;
         mpCap = nb + need;
@@ -2732,11 +2752,11 @@ bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
             RefObj* old = handle;
             if (old) { handle = 0; old->Release(); }
             vec.push_back(local);
-            if (local.p) sub_6ac0a0(2, local.p);
+            if (local.p) FUN_006ac0a0(2, local.p);
         } else {
             LocalAutoRefCount hA;
             LocalAutoRefCount hB;
-            IResMgr* mgr = (IResMgr*)GetManager();
+            IResMgr* mgr = (IResMgr*)SP::ResourceManager();
             bool ok = mgr->m4(s + 0x19c + have * 0xc, &hA, &hB, 0, 0, 0, 0, 0);
             if (!ok) {
                 hA = (RefObj*)0;
@@ -2751,11 +2771,11 @@ bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
             }
             if (hB.p == 0 && handle != 0) {
                 int t = ((NodeFC*)handle)->Type();
-                ((JobC*)job)->AddWeakDependency(t);
+                ((SP::cJob*)job)->AddWeakDependency((SP::cJob*)t);
                 return ((JobC*)job)->Continuation((void*)0x767340, this);
             }
             vec.push_back(hB);
-            if (hB.p) sub_6ac0a0(2, hB.p);
+            if (hB.p) FUN_006ac0a0(2, hB.p);
         }
         have = (uint32_t)(((char*)vec.mpEnd - (char*)vec.mpBegin) >> 2);
     }
@@ -2782,7 +2802,7 @@ bool DecalReader::ReadDecalBlock(int /*unused*/)
         IStream* s2 = mStream;
         if (!ReadRasterTriplet(s2, v, 0))
             return false;
-        vec.push_back(v);
+        ((::TripleVector_004e19a0*)&vec)->push_back((*(Triple_004e19a0 const*)(v)));
     }
     return true;
 }
@@ -2816,9 +2836,9 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, IStream* stream, void* p3)
         return false;
     if (!EA::IO::ReadInt32(stream, &obj->mA, 1, 1)
         || !EA::IO::ReadInt32(stream, &obj->mB, 1, 1)
-        || !ReadTripletG(stream, &obj->mC, 1)
-        || !ReadTripletG(stream, &obj->mFlags, 1)
-        || !ReadTripletG(stream, &obj->mD, 1))
+        || !IO_ReadInt32(stream, &obj->mC, 1)
+        || !IO_ReadInt32(stream, &obj->mFlags, 1)
+        || !IO_ReadInt32(stream, &obj->mD, 1))
         return false;
     if (obj->mVersion >= 1) {
         obj->mByte18 = (unsigned char)((obj->mFlags >> 0xc) & 1);
@@ -2839,7 +2859,7 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, IStream* stream, void* p3)
         for (uint32_t j = 0; j < obj->mCount; j++) {
             if (!EA::IO::HasRoom(stream, n, 1))
                 return false;
-            void* p = EA_New(n, "Graphics", 0, 0, 0, 0);
+            void* p = operator new[](n, "Graphics", 0, 0, 0, 0);
             obj->mVec1.push_back((uint32_t&)p);
             if (!EA::IO::ReadBytes(stream, p, n))
                 return false;
@@ -2913,7 +2933,6 @@ void VBig2::Resize(uint32_t n)
 struct Elem7c {
     void* mAllocator;               // +0x00
     char  mBody[0x78];              // +0x04
-    Elem7c* Assign(const Elem7c* o);   // 0x00422fd0
 };
 
 // @ 0x00767350
@@ -2928,14 +2947,14 @@ void V7c::Insert(char* pos, uint32_t n, const char* value)
         uint32_t need = size + n;
         if (cap > need)
             need = cap;
-        char* nb = need ? (char*)EA_New(need * 0x7c, "Graphics", 0, 0, g_file, 0xd1) : 0;
+        char* nb = need ? (char*)operator new[](need * 0x7c, "Graphics", 0, 0, g_file, 0xd1) : 0;
         char* p = (char*)FUN_00757ee0(b, pos, nb);
         FUN_00757f70(b, pos, nb);
         FUN_00765230(p, (void*)(size_t)n, (void*)value, b);
         char* ne = (char*)FUN_00757ee0(pos, e, p + n * 0x7c);
         FUN_00757f70(pos, e, p + n * 0x7c);
         if (b && *(int*)(b - 4) != 0)
-            EA_Delete(b);
+            operator delete[](b);
         e = ne;
         b = nb;
         c = nb + need * 0x7c;
@@ -2943,7 +2962,7 @@ void V7c::Insert(char* pos, uint32_t n, const char* value)
     }
     if (n == 0)
         return;
-    tmp.Assign((const Elem7c*)value);
+    ((::CopyTarget*)&tmp)->Assign((CopyTarget const*)((const Elem7c*)value));
     char* end = e;
     uint32_t right = (uint32_t)((end - pos) / 0x7c);
     if (n < right) {
@@ -2967,7 +2986,7 @@ void V7c::Insert(char* pos, uint32_t n, const char* value)
 // @ 0x00767590
 bool JobOwner::BuildJob(int* a, int* b, unsigned char c)
 {
-    int* h = (int*)EA_New(0x1c, "Graphics", 0, 0, 0, 0);
+    int* h = (int*)operator new[](0x1c, "Graphics", 0, 0, 0, 0);
     if (h)
         h = (int*)FUN_007640c0(h);
     if (!h)
@@ -3066,7 +3085,7 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
             return false;
         void* p;
         if (kind == 0x20d) {
-            p = EA_New(0x70, "Editor", 0, 0, 0, 0);
+            p = operator new[](0x70, "Editor", 0, 0, 0, 0);
             if (p) CtorEditor(p, 0);
             uint32_t n;
             if (!EA::IO::ReadBytes(stream, &n, 4) || n > 6)
@@ -3146,7 +3165,7 @@ bool __stdcall ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
         if (idx >= 0) {
             char* slot = (char*)&e->mEltArrays.mpBegin[idx].mArray;
             void* local = 0;
-            void* mm = MaterialManager();
+            void* mm = SP::MaterialManager();
             int r = ((int(__thiscall*)(void*, void*, void*, void*, void*, void*))(*(void***)mm)[0x48 / 4])(
                 mm, stream, *(void**)slot, *((void**)slot + 1), &local, key3);
             if (r < 0) {
@@ -3195,7 +3214,7 @@ PreloadKeyVec::PreloadKeyVec(void* arg) : PreloadKeyVecBase(m18)
 {
     m0 = m4 = m18;
     m8 = m0 + 0x80;
-    RegisterJob(arg);
+    ((::V_00767760*)this)->FUN_00767760((unsigned int)(arg));
 }
 
 // @ 0x007682a0
@@ -3227,11 +3246,9 @@ AsyncRequestInit::AsyncRequestInit(IRefB* a, IObjRef* b, int* c, IObjRef* d, int
 
 // @ 0x00769200
 struct FactoryWriteHelper {
-    bool WriteResourceGameModel(void* m, StreamIf* s);
     bool WriteResourceGameMeshes(void* obj, StreamIf* s);
     bool WriteResourceRaster(void* obj, StreamIf* s);
     bool WriteResourceRasterArena(void* obj, StreamIf* s);
-    bool BuildJob(void* obj, void* a, uint32_t flag);
     bool WriteResource(void* obj, void* src, void* u3, void* u4);
 };
 
@@ -3244,16 +3261,16 @@ bool FactoryWriteHelper::WriteResource(void* obj, void* src, void* u3, void* u4)
         uint32_t type = *(uint32_t*)((char*)obj + 0xc);
         switch (type) {
         case 0x46194d0:
-            r = BuildJob(obj, src, 1);
+            r = ((JobOwner*)this)->BuildJob((int*)obj, (int*)src, 1);
             break;
         case 0x1c135da:
             r = WriteResourceGameMeshes(obj, st.p);
             break;
         case 0xe6bce5:
-            r = WriteResourceGameModel(obj, st.p);
+            r = ((SP::cGraphicsResourceFactory_s0076_89a0*)this)->WriteResourceGameModel((Model*)obj, (Stream*)st.p);
             break;
         case 0x65ea4ec:
-            r = BuildJob(obj, src, 0);
+            r = ((JobOwner*)this)->BuildJob((int*)obj, (int*)src, 0);
             break;
         case 0x2f4e681b:
             r = WriteResourceRasterArena(obj, st.p);
@@ -3396,7 +3413,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
             return false;
         uint32_t vb = *(uint32_t*)(*(uint32_t*)model->mVertexBuffers + vi * 4);
         uint32_t ib = *(uint32_t*)(*(uint32_t*)model->mIndexBuffers + mi * 4);
-        void* mesh = FUN_00761840(1);
+        void* mesh = CreateMesh(1);
         FUN_011f9670(mesh, 0, 0, (void*)vb);
         FUN_011f96e0(mesh, 0, (void*)ib);
         FUN_011f96b0(mesh, 0, *(uint32_t*)(ib + 8));
@@ -3411,7 +3428,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         FreeMatNames(names);
         return false;
     }
-    void* mgr = MaterialManager();
+    void* mgr = SP::MaterialManager();
     void** mvt = *(void***)mgr;
     int res = ((int(__thiscall*)(void*, void*, uint32_t, uint32_t*, int, void*))mvt[0x48 / 4])
                   (mgr, stream, meshCount, nbegin, 0, (void*)&key);
@@ -3420,7 +3437,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         return false;
     }
     FUN_00758ee0(model->mMaterials, 0, meshCount);
-    mgr = MaterialManager();
+    mgr = SP::MaterialManager();
     mvt = *(void***)mgr;
     ((void(__thiscall*)(void*, uint32_t, uint32_t*, uint32_t))mvt[0x2c / 4])
         (mgr, meshCount, nbegin, *(uint32_t*)model->mMaterials);
@@ -3439,7 +3456,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         }
         RefHolderA info = { 0 };
         if (flag) {
-            void* mem = EA_New(0x1c, "RenderAsset/GameModel_MatInfo", 0, 0, 0, 0);
+            void* mem = operator new[](0x1c, "RenderAsset/GameModel_MatInfo", 0, 0, 0, 0);
             void* ob = mem ? FUN_0077d1d0(mem, 0) : 0;
             FUN_0041d8b0(&info.p, 0, ob);
             if (!FUN_007679f0(this, 0, stream, info.p, version)) {
@@ -3483,7 +3500,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
     }
     if ((int)hdr[1] != -1) {
         void* resObj = 0;
-        void* rm = GetManager();
+        void* rm = SP::ResourceManager();
         void** rvt = *(void***)rm;
         ((void(__thiscall*)(void*, void*, void**, int, int, int, int))rvt[3])
             (rm, hdr, &resObj, 0, 0, 0, 0);
@@ -3553,7 +3570,7 @@ bool cGraphicsResourceFactory::ReadResourceFromStream(EA::IO::IStream* src, EA::
     IStream* holder = 0;
     IStream* stream = src;
     if (src && src->GetType() == 0x34722300) {
-        void* p = EA_New(0x34, "Graphics", 0, 0, 0, 0);
+        void* p = operator new[](0x34, "Graphics", 0, 0, 0, 0);
         if (p)
             p = FUN_0093b530(0x2000, 0, src);
         if (p) {
@@ -3621,31 +3638,31 @@ bool __fastcall SetupJobChain(void* self, int, void** out)
     j1.p->SetCallback((void*)0x767330, self);
     j1.p->mFlags = 4;
     j1.p->SetOwner(self);
-    j1.p->Queue();
+    ((SP::cJob*)j1.p)->Resume();
 
     j2.p->SetCallback((void*)0x767340, self);
     j2.p->mFlags = 0x80000000;
     j2.p->SetOwner(self);
-    j2.p->AddDependency(j1.p);
-    j2.p->Queue();
+    ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
+    ((SP::cJob*)j2.p)->Resume();
 
-    l1.p->AddDependency(j2.p);
-    l1.p->Queue();
+    ((SP::cJob*)l1.p)->AddDependency((SP::cJob*)j2.p);
+    ((SP::cJob*)l1.p)->Resume();
 
     j3.p->SetCallback((void*)0x765190, self);
     j3.p->mFlags = 4;
     j3.p->SetOwner(self);
-    j3.p->AddDependency(l1.p);
-    j3.p->Queue();
+    ((SP::cJob*)j3.p)->AddDependency((SP::cJob*)l1.p);
+    ((SP::cJob*)j3.p)->Resume();
 
     j4.p->SetCallback((void*)0x769d70, self);
     j4.p->mFlags = 1;
     j4.p->SetOwner(self);
-    j4.p->AddDependency(j3.p);
-    j4.p->Queue();
+    ((SP::cJob*)j4.p)->AddDependency((SP::cJob*)j3.p);
+    ((SP::cJob*)j4.p)->Resume();
 
-    l2.p->AddDependency(j4.p);
-    l2.p->Queue();
+    ((SP::cJob*)l2.p)->AddDependency((SP::cJob*)j4.p);
+    ((SP::cJob*)l2.p)->Resume();
 
     *out = j4.p;
     j4.p = 0;
@@ -3743,22 +3760,22 @@ bool __fastcall TryLockChain(void* self, int, void** out)
         return false;
     }
 
-    a.p->Queue();
+    ((SP::cJob*)a.p)->Resume();
 
     j1.p->SetCallback((void*)0x765190, self);
     j1.p->mFlags = 4;
     j1.p->SetOwner(self);
-    j1.p->AddDependency(a.p);
-    j1.p->Queue();
+    ((SP::cJob*)j1.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)j1.p)->Resume();
 
     j2.p->SetCallback((void*)0x76a3f0, self);
     j2.p->mFlags = 1;
     j2.p->SetOwner(self);
-    j2.p->AddDependency(j1.p);
-    j2.p->Queue();
+    ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
+    ((SP::cJob*)j2.p)->Resume();
 
-    b.p->AddDependency(j2.p);
-    b.p->Queue();
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)j2.p);
+    ((SP::cJob*)b.p)->Resume();
 
     *out = j2.p;
     j2.p = 0;
@@ -3828,7 +3845,7 @@ bool __fastcall CreateAsyncJobs(void* self, int, void** out)
 
     j2.p->SetCallback((void*)0x765180, self);
     j2.p->SetOwner(self);
-    j2.p->AddWeakDependency(job.p);
+    ((SP::cJob*)j2.p)->AddWeakDependency((SP::cJob*)job.p);
 
     *out = j2.p;
     j2.p = 0;
@@ -3839,7 +3856,7 @@ bool __fastcall CreateAsyncJobs(void* self, int, void** out)
 }
 
 // @ 0x0076a940
-bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx* c, void* d)
+extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx* c, void* d) throw(...)
 {
     void* mgr = GetAsyncMgrRaw();
     if (!mgr)
@@ -3853,7 +3870,7 @@ bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx*
         return false;
     }
 
-    void* mem = EA_New(0x338, "Graphics", 0, 0, 0, 0);
+    void* mem = operator new[](0x338, "Graphics", 0, 0, 0, 0);
     ConvObj* conv = mem ? (ConvObj*)((ConvObj*)mem)->Init(res, a, b, c, d) : 0;
     if (conv)
         ((IRef*)conv)->AddRef();
@@ -3878,11 +3895,11 @@ bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx*
     JobRef jobcopy;
     jobcopy.p = job.p;
     if (jobcopy.p)
-        jobcopy.p->AddRef();
+        ((SP::cJob*)jobcopy.p)->AddRef();
 
     IRef* req = 0;
     bool ok = ((AsyncResMgr*)mgr)->AllocateRequest(b, &req, &jobcopy);
-    job.p->Queue();
+    ((SP::cJob*)job.p)->Resume();
 
     if (!ok) {
         if (req)
@@ -3923,3 +3940,6 @@ bool __fastcall CreateResourceAsync(void* self, int, void* out, void* unused2, i
     (void)unused2;
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_140dfe0[32] = { 27, 104, 78, 47, 28, 104, 78, 47, -48, -108, 97, 4, -20, -92, 94, 6, 4, 0, 125, 47, -27, -68, -26, 0, -38, 53, -63, 1, 47, 79, -53, 2 };  // 0x0140dfe0

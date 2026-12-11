@@ -15,6 +15,18 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
+namespace SP { class cSPEditorBlock; }
+namespace SP { class cSPEditorBlock_s004a_c610; }
+namespace SP {
+struct cSPEditorModel_s004a_c610 {  // defined in SPBake/_at_004a0000.cpp
+    SP::cSPEditorBlock_s004a_c610* GetRootSpine();  // 0x004ac610
+    SP::cSPEditorBlock_s004a_c610* GetUnmatchedSpine();  // 0x004ac710
+}; }
+namespace SP {
+struct cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
+}; }
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005a9d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class cBigThing {
@@ -97,7 +109,6 @@ public:
 class cBlockSet {
 public:
     int Count();                 // 0x004accf0
-    class cBlockEntry* At(int);  // 0x004accb0
 };
 class cBlockEntry {
 public:
@@ -132,8 +143,6 @@ public:
 class cPosObj { public: char pad[0x48]; float x, y; };      // helper objects with pos
 class cPosHolder {
 public:
-    cPosObj* F4ac610();        // 0x004ac610
-    cPosObj* F4ac710();        // 0x004ac710
 };
 class cCellPinning : public cManipBase, public cRC {
 public:
@@ -394,7 +403,6 @@ class cSPEditorManipulationCellPinning : public cSPEditorManipulationObject_s005
   virtual eastl::sp_vector<EA::AutoRefCount<cSPEditorBlock_s005a_ad00> > GetPileList();
 
   void RecalculateMouseOffset(float x, float y);
-  void CalculateInflatedMesh();   // 0x005aa7a0
 };
 }
 // ---- items of slice s005aad00 end
@@ -853,9 +861,9 @@ void __stdcall ClampToPinned(Vec3* out, float a, float y, float z, cBlockSet* se
     int n = set->Count();
     for (; i < n; i++) {
         // Bit 7 of the block's flags: testing it as a shifted byte keeps retail's shr/test al,1 pair.
-        unsigned char fl = (unsigned char)(set->At(i)->mFlags >> 7);
+        unsigned char fl = (unsigned char)(((cBlockEntry*)((SP::cSPEditorModel*)set)->GetBlock(i))->mFlags >> 7);
         if (fl & 1) {
-            cBlockEntry* e = set->At(i);
+            cBlockEntry* e = ((cBlockEntry*)((SP::cSPEditorModel*)set)->GetBlock(i));
             Vec3 p;
             const Vec3* pp = &e->pos;
             p.x = pp->x;
@@ -877,7 +885,7 @@ void __stdcall ClampToPinned(Vec3* out, float a, float y, float z, cBlockSet* se
 }
 
 // @ 0x005aa740
-AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>* first, AutoRef<cBlock>* last, AutoRef<cBlock>* dest, const AutoRef<cBlock>* value)
+extern "C" AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>* first, AutoRef<cBlock>* last, AutoRef<cBlock>* dest, const AutoRef<cBlock>* value) throw(...)
 {
     for (; first != last; ++first) {
         if (first->p != value->p) {
@@ -962,8 +970,8 @@ void cCellPinning::Setup(const AutoRef<cBlock>& blk, float x, float y, float, Au
     m148 = b1;
     mFlag44 = b2;
     cPosHolder* h = (cPosHolder*)mBlockRef.p->mInfo;
-    cPosObj* p1 = h->F4ac610();
-    cPosObj* p2 = h->F4ac710();
+    cPosObj* p1 = ((cPosObj*)((SP::cSPEditorModel_s004a_c610*)h)->GetRootSpine());
+    cPosObj* p2 = ((cPosObj*)((SP::cSPEditorModel_s004a_c610*)h)->GetUnmatchedSpine());
     mV1.x = p1->x;
     mV1.y = p1->y;
     mV1.x = 0.0f;
@@ -1016,7 +1024,7 @@ eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> > SP::cSPEditor
 // @ 0x005ab220
 void SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset(float, float)
 {
-  CalculateInflatedMesh();
+  ((cCellPinning*)this)->CalculateInflatedMesh();
 }
 
 // @ 0x005ab5c0
@@ -1045,3 +1053,6 @@ bool cSPEditorManipulationInterpenetration::DoOnMouseDown(int button, float x, f
   return false;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+Vec3 g_up2;  // 0x015e88dc

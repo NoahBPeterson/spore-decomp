@@ -12,12 +12,28 @@
 #include "SP/cSPPlayModeAnimPanelInfo.h"
 #include "SP/cSPPlayModeBGMgr.h"
 #include "Spui/SPUIHelpers.h"
+#include "SP/Accessor.h"
+struct IP_005c8480;
+struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
+    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+};
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+    float* GetFloat() const;  // 0x0041ea70
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
+namespace SP { class cString; }
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+void CreateImageFromKeyIds(unsigned int, unsigned int, unsigned int, void**, char, int, int);  // 0x00807840
 struct UIWindowInterface;
 char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
+extern "C" const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
 static const float gTooltipX = 5.0f;              // 0x1486110
 static const float gTooltipY = -15.0f;              // 0x13f6ad8
@@ -68,7 +84,6 @@ struct IWindow {
   virtual void SetWinProc(void* proc);                 // +0x104
 };
 struct cSPPlayModeUI {
-  IWindow* FindPlayModeUIWindow(uint32_t id);
   void SetUIGroupVisible(uint32_t group, bool visible);
 };
 struct UITooltip {
@@ -79,7 +94,7 @@ struct UITooltip {
             const void* b, int c);
 };
 void* operator new(unsigned int size, int align, const char* name, void* alloc);
-void* GetAllocator();   // FUN_009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);   // FUN_009512c0
 extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
 struct GlobalPageInfo { uint32_t pad[10]; uint32_t pageCount; uint32_t field; };  // +0x28, +0x2c
@@ -163,8 +178,6 @@ struct UITooltip_s0062_e7e0 {
   void SetText(const wchar_t* text, int a, int b);    // cSPUITooltipWinProc::SetText
 };
 struct cSPPlayModeUI_s0062_e7e0 {
-  UIWindowInterface* FindPlayModeUIWindow(uint32_t id);  // 0x00634dc0 (cSPPlayModeUI::FindPlayModeUIWindow)
-  void SetUIGroupVisible(uint32_t group, bool visible);  // 0x00635760 (cSPPlayModeUI::SetUIGroupVisible)
   bool IsUIGroupEnabled(uint32_t group);  // 0x00635890 (cSPPlayModeUI::IsUIGroupEnabled)
   void SetAnimButtonsEnabled(bool enabled);  // 0x00635f00 (cSPPlayModeUI::SetAnimButtonsEnabled)
   void SetExpansionAnimButtonsEnabled(bool enabled);  // 0x00635ff0 (cSPPlayModeUI::SetExpansionAnimButtonsEnabled)
@@ -177,7 +190,6 @@ struct LoadInfoVector_s0062_e7e0 {
   uint32_t mAllocator;
   LoadInfoVector_s0062_e7e0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~LoadInfoVector_s0062_e7e0();     // out of line (0x005c7f10)
-  void DoInsertValue(cSPPlayModeAnimLoadInfo** pos, cSPPlayModeAnimLoadInfo* const& v);   // 0x005c8480
 };
 class cSPPlayModeAnimPanelInfo : public RefCountVTemplate {
  public:
@@ -193,7 +205,6 @@ struct PanelVector_s0062_e7e0 {
   cSPPlayModeAnimPanelInfo** mpEnd;
   cSPPlayModeAnimPanelInfo** mpCapacity;
   uint32_t mAllocator;
-  void DoInsertValue(cSPPlayModeAnimPanelInfo** pos, cSPPlayModeAnimPanelInfo* const& v);   // 0x005c8480
   void Insert(cSPPlayModeAnimPanelInfo** pos, cSPPlayModeAnimPanelInfo* const& v);          // 0x005c21d0
 };
 class cSPPlayModeAnimation_s0062_e7e0 {
@@ -208,7 +219,6 @@ class cSPPlayModeAnimation_s0062_e7e0 {
   cSPPlayModeUI_s0062_e7e0* mUI;            // +0x28
   UITooltip_s0062_e7e0* pTooltip[24];       // +0x2c
 
-  int GetAnimCount();  // 0x0062e4b0 (cSPPlayModeAnimation::GetAnimCount)
   void UpdateButtonImages();  // 0x0062e7e0 (cSPPlayModeAnimation::UpdateButtonImages)
   void UpdatePageCount();  // 0x0062e600 (cSPPlayModeAnimation::UpdatePageCount)
   void NextAnimWindowSet();
@@ -223,9 +233,6 @@ struct Property {
   uint32_t pad[4];
   uint16_t pad2;
   uint16_t mType;                          // +0x12
-  uint32_t* GetUInt();                     // 0x0041ea00
-  int* GetInt();                           // 0x0041e990
-  float* GetFloat();                       // 0x0041ea70
 };
 struct IPropertyList {
   virtual void v0(); virtual void AddRef(); virtual void Release();
@@ -239,14 +246,10 @@ struct IPropertyManager {
   virtual void v10();
   virtual void GetPropertyList(uint32_t instance, uint32_t group, IPropertyList** out);  // +0x2c
 };
-IPropertyManager* PropertyManager();                                    // 0x0067de30
-bool GetPropertyAsKeyInstance(IPropertyList* l, uint32_t id, uint32_t* out);   // 0x006a12a0
-bool GetPropertyAsText(IPropertyList* l, uint32_t id, cString* out);           // 0x006a1360
 bool GetPropertyAsKeys(IPropertyList* l, uint32_t id, ResourceKey** keys, int* count);  // 0x006a0ae0
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // EA allocator
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EA allocator
 void FUN_00806aa0(UIWindowInterface* w, RefObj* image, int v);
 void FUN_00806b20(UIWindowInterface* w, const void* data, int n);
-void FUN_00807840(uint32_t type, uint32_t group, uint32_t instance, RefObj** out, int a, int b, int c);
 class cSPPlayModeAnimLoadInfo : public RefCountVTemplate {
  public:
   uint32_t mAnimID;           // +0x08
@@ -322,8 +325,8 @@ bool SP::cSPPlayModeAnimation::IsExtraAnims()
 void cSPPlayModeAnimation::UpdatePageCount()
 {
   cString text;
-  IWindow* w1 = mUI->FindPlayModeUIWindow(0x5c2a0e8);
-  IWindow* w2 = mUI->FindPlayModeUIWindow(0x5fb7ee0);
+  IWindow* w1 = ((IWindow*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(0x5c2a0e8));
+  IWindow* w2 = ((IWindow*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(0x5fb7ee0));
   if (w1 != 0 && w2 != 0) {
     if (mViewMode == 1) {
       w1->SetFlag(1, false);
@@ -347,7 +350,7 @@ void cSPPlayModeAnimation::Activate()
   pos[1] = gTooltipY;
   UITooltip** slot = &pTooltip[0];
   for (uint32_t off = 0; off < 0x60; off += 4, slot++) {
-    UITooltip* t = new (4, "UI/Tooltip", GetAllocator())
+    UITooltip* t = new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
         UITooltip(L"Tooltips", 0x3754e6c, L"***PLACEHOLDER***", pos, 0, kTooltipExtra, 0);
     UITooltip* old = *slot;
     if (t != old) {
@@ -355,7 +358,7 @@ void cSPPlayModeAnimation::Activate()
       *slot = t;
       if (old) old->Release();
     }
-    IWindow* w = mUI->FindPlayModeUIWindow(*(uint32_t*)((char*)kAnimButtonMap + off));
+    IWindow* w = ((IWindow*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(*(uint32_t*)((char*)kAnimButtonMap + off)));
     w->SetWinProc(*slot);
   }
   UpdatePageCount();
@@ -372,13 +375,13 @@ void SP::cSPPlayModeAnimation::ResetCurAnimWindow()
 // @ 0x0062e7e0
 void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
 {
-  mUI->SetUIGroupVisible(0x4864e88, mPageCount * 0x18 < (uint32_t)GetAnimCount());
+  ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4864e88, mPageCount * 0x18 < (uint32_t)((cSPPlayModeAnimation*)this)->GetAnimCount());
   const uint32_t* btn = kAnimButtonMap;
   for (uint32_t i = 0; i < 4; i++) {
-    SetWindowDrawableImage(mUI->FindPlayModeUIWindow(kAnimPanelIconMap[i]), 0, 0);
-    SetWindowDrawableImage(mUI->FindPlayModeUIWindow(kAnimPanelIconShadowMap[i]), 0, 0);
+    SetWindowDrawableImage(((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimPanelIconMap[i])), 0, 0);
+    SetWindowDrawableImage(((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimPanelIconShadowMap[i])), 0, 0);
     for (int b = 0; b < 6; b++, btn++) {
-      UIWindowInterface* w = mUI->FindPlayModeUIWindow(*btn);
+      UIWindowInterface* w = ((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(*btn));
       w->SetFlag(2, false);
       w->SetFlag(1, false);
       for (int k = 0; k < 4; k++) SetWindowDrawableImage(w, 0, k);
@@ -396,18 +399,18 @@ void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
     cSPPlayModeAnimPanelInfo* panel = *(cSPPlayModeAnimPanelInfo**)((char*)mAnimPanelInfo.mpBegin + off);
     if (panel->mIconID != 0) {
       RefObj* image = 0;
-      UIWindowInterface* w = mUI->FindPlayModeUIWindow(kAnimPanelIconMap[panelIdx]);
+      UIWindowInterface* w = ((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimPanelIconMap[panelIdx]));
       if (image != 0) { RefObj* o = image; image = 0; o->AddRef(); }
-      FUN_00807840(0x2f7d0004, 0x100d977c, panel->mIconID, &image, 0, -1, -1);
+      CreateImageFromKeyIds(0x2f7d0004, 0x100d977c, panel->mIconID, (void**)&image, 0, -1, -1);
       SetWindowDrawableImage(w, image, 0);
       if (image != 0) image->AddRef();
     }
     panel = *(cSPPlayModeAnimPanelInfo**)((char*)mAnimPanelInfo.mpBegin + off);
     if (panel->mIconShadowID != 0) {
       RefObj* image = 0;
-      UIWindowInterface* w = mUI->FindPlayModeUIWindow(kAnimPanelIconShadowMap[cur]);
+      UIWindowInterface* w = ((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimPanelIconShadowMap[cur]));
       if (image != 0) { RefObj* o = image; image = 0; o->AddRef(); }
-      FUN_00807840(0x2f7d0004, 0x100d977c, panel->mIconShadowID, &image, 0, -1, -1);
+      CreateImageFromKeyIds(0x2f7d0004, 0x100d977c, panel->mIconShadowID, (void**)&image, 0, -1, -1);
       SetWindowDrawableImage(w, image, 0);
       if (image != 0) image->AddRef();
     }
@@ -419,18 +422,18 @@ void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
         uint32_t cj = j;
         if (5 < j) break;
         int bi = btnBase + j;
-        UIWindowInterface* w = mUI->FindPlayModeUIWindow(kAnimButtonMap[bi]);
-        if ((uint32_t)GetAnimCount() <= (uint32_t)(bi + pageBase)) break;
+        UIWindowInterface* w = ((UIWindowInterface*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(kAnimButtonMap[bi]));
+        if ((uint32_t)((cSPPlayModeAnimation*)this)->GetAnimCount() <= (uint32_t)(bi + pageBase)) break;
         cSPPlayModeAnimLoadInfo* info = (*(cSPPlayModeAnimPanelInfo**)((char*)mAnimPanelInfo.mpBegin + off))->mAnimLoadInfo.mpBegin[cj];
         uint32_t* img = &info->mImage[0];
         for (int k = 0; k < 4; k++, img++) {
           RefObj* image = 0;
-          FUN_00807840(0x2f7d0004, 0x100d977c, *img, &image, 0, -1, -1);
+          CreateImageFromKeyIds(0x2f7d0004, 0x100d977c, *img, (void**)&image, 0, -1, -1);
           SetWindowDrawableImage(w, image, k);
           if (image != 0) image->AddRef();
         }
         RefObj* icon = 0;
-        FUN_00807840(0x2f7d0004, 0x100d977c, info->mIconID, &icon, 0, -1, -1);
+        CreateImageFromKeyIds(0x2f7d0004, 0x100d977c, info->mIconID, (void**)&icon, 0, -1, -1);
         FUN_00806aa0(w, icon, 0);
         FUN_00806b20(w, &info->mProp[0], 4);
         w->SetFlag(2, true);
@@ -484,7 +487,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
 {
   IPropertyList* list = 0;
   Property* prop;
-  IPropertyManager* pm = PropertyManager();
+  IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
   if (list != 0) {
     IPropertyList* old = list;
     list = 0;
@@ -496,34 +499,34 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
     cSPPlayModeAnimLoadInfo* ref = info;
     if (info != 0) info->AddRef();
     uint32_t* animId = &info->mAnimID;
-    if (!GetPropertyAsKeyInstance(list, 0x486039f, animId)) *animId = 0xffffffff;
-    GetPropertyAsKeyInstance(list, 0x4864a96, &info->mImage[0]);
-    GetPropertyAsKeyInstance(list, 0x4864a97, &info->mImage[1]);
-    GetPropertyAsKeyInstance(list, 0x4864a98, &info->mImage[2]);
-    GetPropertyAsKeyInstance(list, 0x4864a99, &info->mImage[3]);
-    GetPropertyAsKeyInstance(list, 0x70204d2, &info->mIconID);
+    if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x486039f, animId)) *animId = 0xffffffff;
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x4864a96, &info->mImage[0]);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x4864a97, &info->mImage[1]);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x4864a98, &info->mImage[2]);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x4864a99, &info->mImage[3]);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x70204d2, &info->mIconID);
     if (list != 0) {
-      if (list->GetProperty(0x703212d, &prop) && prop->mType == 10) info->mProp[0] = *prop->GetUInt();
+      if (list->GetProperty(0x703212d, &prop) && prop->mType == 10) info->mProp[0] = *((EA::Variant*)prop)->GetUint32();
       if (list != 0) {
-        if (list->GetProperty(0x70338db, &prop) && prop->mType == 10) info->mProp[1] = *prop->GetUInt();
+        if (list->GetProperty(0x70338db, &prop) && prop->mType == 10) info->mProp[1] = *((EA::Variant*)prop)->GetUint32();
         if (list != 0) {
-          if (list->GetProperty(0x70338e4, &prop) && prop->mType == 10) info->mProp[2] = *prop->GetUInt();
-          if (list != 0 && list->GetProperty(0x70338e9, &prop) && prop->mType == 10) info->mProp[3] = *prop->GetUInt();
+          if (list->GetProperty(0x70338e4, &prop) && prop->mType == 10) info->mProp[2] = *((EA::Variant*)prop)->GetUint32();
+          if (list != 0 && list->GetProperty(0x70338e9, &prop) && prop->mType == 10) info->mProp[3] = *((EA::Variant*)prop)->GetUint32();
         }
       }
     }
-    if (!GetPropertyAsKeyInstance(list, 0x4879ca4, &info->mAnimBabyID)) info->mAnimBabyID = *animId;
+    if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x4879ca4, &info->mAnimBabyID)) info->mAnimBabyID = *animId;
     if (list == 0 || !list->GetProperty(0x4879ca6, &prop) || prop->mType != 0xd) {
       info->mAnimBabyDelay = 0.0f;
     } else {
-      info->mAnimBabyDelay = *prop->GetFloat();
+      info->mAnimBabyDelay = *((EA::Variant*)prop)->GetFloat();
     }
     if (list == 0 || !list->GetProperty(0x4879ca5, &prop) || prop->mType != 0xd) {
       info->mAnimBabySpeed = gOneF;
     } else {
-      info->mAnimBabySpeed = *prop->GetFloat();
+      info->mAnimBabySpeed = *((EA::Variant*)prop)->GetFloat();
     }
-    if (!GetPropertyAsText(list, 0x5c3eb47, &info->mName)) {
+    if (!SP::GetPropertyAsText((SP::cPropertyList const*)list, 0x5c3eb47, &info->mName)) {
       info->mName.Load(0x7518573e, 0x5c3efcd, L"animation (PLACEHOLDER)");
     }
     if (*animId != 0xffffffff) {
@@ -535,7 +538,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
           info->AddRef();
         }
       } else {
-        v.DoInsertValue(v.mpEnd, ref);
+        ((::V_005c8480*)&v)->f((IP_005c8480*)(v.mpEnd), (*(IP_005c8480 const*)&(ref)));
       }
     }
     if (ref != 0) ref->Release();
@@ -547,7 +550,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
 void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
 {
   IPropertyList* list = 0;
-  IPropertyManager* pm = PropertyManager();
+  IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
   if (list != 0) {
     IPropertyList* old = list;
     list = 0;
@@ -562,10 +565,10 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
     if (list == 0 || !list->GetProperty(0x5c43a40, &prop) || prop->mType != 9) {
       panel->mOrder = 0;
     } else {
-      panel->mOrder = *prop->GetInt();
+      panel->mOrder = *((EA::Variant*)prop)->GetInt();
     }
-    if (!GetPropertyAsKeyInstance(list, 0x5c54e7e, &panel->mIconID)) panel->mIconID = 0;
-    if (!GetPropertyAsKeyInstance(list, 0x5c54e7f, &panel->mIconShadowID)) panel->mIconShadowID = 0;
+    if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x5c54e7e, &panel->mIconID)) panel->mIconID = 0;
+    if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, 0x5c54e7f, &panel->mIconShadowID)) panel->mIconShadowID = 0;
     ResourceKey* keys;
     int count;
     if (!GetPropertyAsKeys(list, 0x48676c2, &keys, &count)) count = 0;
@@ -597,7 +600,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
             panel->AddRef();
           }
         } else {
-          mAnimPanelInfo.DoInsertValue(mAnimPanelInfo.mpEnd, ref);
+          ((::V_005c8480*)&mAnimPanelInfo)->f((IP_005c8480*)(mAnimPanelInfo.mpEnd), (*(IP_005c8480 const*)&(ref)));
         }
       }
     }
@@ -605,3 +608,6 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
     if (list != 0) list->AddRef();
   }
 }
+
+// globals this file uses, with the values the game starts with
+GlobalPageInfo* gPageInfo = 0;  // 0x015f7cf4

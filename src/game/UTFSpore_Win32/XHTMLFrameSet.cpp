@@ -11,6 +11,21 @@
 #include "EA/XHTML/DOM/Document.h"
 #include <intrin.h>
 #include <new>
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
+void operator delete[](void*);  // 0x00f47380
+struct WinXHTMLRetail {  // defined in UTFSpore_Win32/winxhtml.cpp
+    void SetDefaultCursor(int);  // 0x00992e60
+    void SetLinkCursor(int);  // 0x00992ea0
+    void ClearDocument();  // 0x00993390
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 using EA::UTFWinExtras::cXHTMLFrameSet;
@@ -36,7 +51,7 @@ extern "C" char g_vftableWinProcBase[];       // 0x013eb938
 extern "C" char g_vftableSerializableBase[];  // 0x013ec458
 extern "C" char g_vftableFrameSetSer[];       // 0x014467ac
 extern "C" char g_vftableFrameSet[];          // 0x014467bc
-extern "C" int  g_listNodeOffset;             // 0x01440aec
+extern "C" int g_listNodeOffset = -4;             // 0x01440aec
 
 struct FrameMessage {
     EA::UTFWin::IWindow* mSrc;
@@ -139,9 +154,6 @@ struct WindowOps : public EA::COM::IUnknown32 {
 struct WinXHTMLControl {
     void*     mSerializableVtbl;
     WindowOps mWindow;
-    void SetDefaultCursor(uint32_t cursorId);                            // 0x00992e60
-    void SetLinkCursor(uint32_t cursorId);                               // 0x00992ea0
-    void CancelLoad();                                                   // 0x00993390
 };
 
 static inline WindowOps* WinToIWindow(EA::UTFWinExtras::WinXHTML* w)
@@ -165,8 +177,6 @@ struct WString {
     wchar_t* mpCapacity;
     int      mAlloc;
 
-    void RangeInitialize(const wchar_t* str);                            // 0x00579a90
-    void Append(const wchar_t* str);                                     // 0x00599bb0
 };
 
 struct FormOps {
@@ -175,11 +185,9 @@ struct FormOps {
 };
 
 extern "C" void*              GetDefaultAllocator(void);                                                     // 0x009512c0
-extern "C" void*              AllocAligned(int size, int align, const char* name, void* alloc);              // 0x009512d0
-extern "C" IResourceProvider* GetResourceProvider(void);                                                     // 0x008fe480
-extern "C" void               LoadRequestCallbackThunk(void);                                                // 0x00997720
-extern "C" FrameMapEntry* __cdecl LowerBoundFrameMap(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare); // 0x00d01260
-extern "C" FrameMapEntry* __cdecl CopyFrameMapEntries(const FrameMapEntry* first, const FrameMapEntry* last, FrameMapEntry* out); // 0x0099efa0
+extern "C" IResourceProvider* FUN_008fe480(void) throw(...);                                                     // 0x008fe480
+extern "C" void               FUN_00997720(void) throw(...);                                                // 0x00997720
+extern "C" FrameMapEntry* __cdecl LowerBoundId(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare) throw(...); // 0x00d01260
 extern "C" void __stdcall     DequeGrowPtrArray(int count, int atBack);                                      // 0x00883de0
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -208,7 +216,7 @@ struct WindowPtrStack {
 inline cXHTMLFrameSet::FrameMapEntry* cXHTMLFrameSet::FindFrame(uint32_t hash, FrameMapEntry* end)
 {
     uint32_t key = hash;
-    FrameMapEntry* it = LowerBoundFrameMap(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
+    FrameMapEntry* it = LowerBoundId(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
     if (it == end || hash < it->key || it == it + 1)
         it = end;
     return it;
@@ -274,8 +282,8 @@ bool __thiscall cXHTMLFrameSet::DoMessage(EA::UTFWin::IWindow* window, const EA:
     if (msg->mType == EA::UTFWinExtras::WinXHTML::kBrowserMsgDocumentComplete && window != 0) {
         WinXHTMLControl* ctrl = (WinXHTMLControl*)window->AsInterface(kIID_WinXHTML);
         if (ctrl != 0) {
-            ctrl->SetDefaultCursor(mNormalDefaultCursor);
-            ctrl->SetLinkCursor(mNormalLinkCursor);
+            ((WinXHTMLRetail*)ctrl)->SetDefaultCursor(mNormalDefaultCursor);
+            ((WinXHTMLRetail*)ctrl)->SetLinkCursor(mNormalLinkCursor);
         }
     }
     return false;
@@ -396,10 +404,10 @@ void __thiscall FrameMapVector::DoInsertValue(FrameMapEntry* pos, FrameMapEntry*
         nb = (FrameMapEntry*)EASTL_NEW(newCap * sizeof(FrameMapEntry));
     else
         nb = 0;
-    FrameMapEntry* p1 = CopyFrameMapEntries(mpBegin, pos, nb);
+    FrameMapEntry* p1 = (FrameMapEntry*)FUN_0099efa0((char*)mpBegin, (char*)pos, (char*)nb);
     if (p1 != 0)
         *p1 = *value;
-    FrameMapEntry* p2 = CopyFrameMapEntries(pos, mpEnd, p1 + 1);
+    FrameMapEntry* p2 = (FrameMapEntry*)FUN_0099efa0((char*)pos, (char*)mpEnd, (char*)(p1 + 1));
     if (mpBegin != 0)
         operator delete[](mpBegin);
     mpBegin = nb;
@@ -432,7 +440,7 @@ EA::UTFWinExtras::WinXHTML* __thiscall cXHTMLFrameSet::GetFrame(const wchar_t* n
     uint32_t hash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     FrameMapEntry* end = mFrameMap.mpEnd;
     uint32_t key = hash;
-    FrameMapEntry* it = LowerBoundFrameMap(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
+    FrameMapEntry* it = LowerBoundId(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
     if (it == end || hash < it->key || it == it + 1)
         it = end;
     _ReadWriteBarrier();
@@ -511,7 +519,7 @@ static inline void EraseFrameMapRange(FrameMapVector& vec, FrameMapEntry* first,
 // @ 0x00997140
 bool cXHTMLFrameSet::Reset()
 {
-    IResourceProvider* provider = GetResourceProvider();
+    IResourceProvider* provider = FUN_008fe480();
     if (provider != 0) {
         JobDequeIter end = mJobQueue.mItEnd;
         JobDequeIter it = mJobQueue.mItBegin;
@@ -529,7 +537,7 @@ bool cXHTMLFrameSet::Reset()
     FrameMapEntry* entry = mFrameMap.mpBegin;
     FrameMapEntry* mapEnd = mFrameMap.mpEnd;
     for (; entry != mapEnd; entry++) {
-        ((WinXHTMLControl*)entry->window)->CancelLoad();
+        ((WinXHTMLRetail*)entry->window)->ClearDocument();
         WinToIWindow(entry->window)->RemoveProc((EA::UTFWin::IWinProc*)this);
     }
     EraseFrameMapRange(mFrameMap, mFrameMap.mpBegin, mFrameMap.mpEnd, mFrameMap.mpEnd);
@@ -596,7 +604,7 @@ bool cXHTMLFrameSet::AddFrame(EA::UTFWinExtras::WinXHTML* win, const wchar_t* na
     entry.key = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     entry.window = win;
     FrameMapEntry* end = mFrameMap.mpEnd;
-    FrameMapEntry* low = LowerBoundFrameMap(mFrameMap.mpBegin, end, &entry.key, mFrameMap.mCompare);
+    FrameMapEntry* low = LowerBoundId(mFrameMap.mpBegin, end, &entry.key, mFrameMap.mCompare);
     if (low != end && low->key <= entry.key)
         return false;
     mFrameMap.Insert(low, &entry);
@@ -610,7 +618,7 @@ WindowOps* cXHTMLFrameSet::ReplaceWithXHTML(WindowOps* src)
     EA::UTFWinExtras::WinXHTML* win;
     FrameFactoryFn factory = mpFrameFactory;
     if (factory == 0) {
-        void* mem = AllocAligned(0xa8e8, 8, "XHTML/FrameSet/WinXHTML", GetDefaultAllocator());
+        void* mem = AllocAligned(0xa8e8, 8, (char const*)("XHTML/FrameSet/WinXHTML"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
         if (mem)
             win = ::new (mem) EA::UTFWinExtras::WinXHTML();
         else
@@ -684,13 +692,13 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
         if (it != end)
             win = it->window;
     }
-    IResourceProvider* prov = GetResourceProvider();
+    IResourceProvider* prov = FUN_008fe480();
     if (win == 0 || prov == 0)
         return false;
     WinXHTMLControl* ctrl = (WinXHTMLControl*)win;
-    ctrl->SetDefaultCursor(mLoadingDefaultCursor);
-    ctrl->SetLinkCursor(mLoadingLinkCursor);
-    ctrl->CancelLoad();
+    ((WinXHTMLRetail*)ctrl)->SetDefaultCursor(mLoadingDefaultCursor);
+    ((WinXHTMLRetail*)ctrl)->SetLinkCursor(mLoadingLinkCursor);
+    ((WinXHTMLRetail*)ctrl)->ClearDocument();
     {
         JobDequeIter end = mJobQueue.mItEnd;
         JobDequeIter it = mJobQueue.mItBegin;
@@ -707,7 +715,7 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
     }
     JobEntry je(win, reload);
     mJobQueue.push_back(je);
-    prov->RequestResource(&mJobQueue.back(), uri, LoadRequestCallbackThunk, this, 0, reload);
+    prov->RequestResource(&mJobQueue.back(), uri, FUN_00997720, this, 0, reload);
     return true;
 }
 
@@ -727,8 +735,8 @@ bool cXHTMLFrameSet::HandleFormSubmit(EA::UTFWin::IWindow* p, EA::XHTML::DOM::Fo
         s.mpBegin = 0;
         s.mpEnd = 0;
         s.mpCapacity = 0;
-        s.RangeInitialize(fs.mpBegin);
-        s.Append(L"?");
+        ((cWString*)&s)->RangeInitialize(fs.mpBegin);
+        ((UrlString_s0059_9bb0*)&s)->AppendString(L"?");
         formOps->GatherFormData(FormParamCallback, &s);
         HandleLocationChange(p, s.mpBegin, 0, 0);
         if ((s.mpCapacity - s.mpBegin) > 1 && s.mpBegin)

@@ -33,6 +33,21 @@ struct NaturalSizeHolder {
     bool GetNaturalSize(int* outW, int* outH, int unused);
 };
 #include "SP/NoOp.h"
+struct ShadowDesc {  // defined in Spui/_at_0082f9a0_b.cpp
+    void SetMode2(int);  // 0x00830150
+};
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
+struct IRenderer;
+struct RectF;
+void DrawClippedRect(IRenderer*, RectF const*, RectF const*, RectF const*);  // 0x0095c0d0
+namespace EA { struct IRenderer_s0095_c260; }
+namespace EA { struct RectF_s0095_c260; }
+namespace EA { struct TileSource; }
+extern "C" void FUN_0095ca40(EA::IRenderer_s0095_c260*, EA::RectF_s0095_c260 const*, EA::RectF_s0095_c260 const*, EA::TileSource*, float const*, float, float) throw(...);  // 0x0095ca40
 extern "C" void FUN_00830280(void);   // 0x00830280  cDropShadowDescriptor::SetSize
 extern "C" void FUN_00830150(void);   // 0x00830150  cDropShadowDescriptor::SetStrength
 typedef void (__thiscall* EmptyThunkFn)(void* self);
@@ -49,7 +64,6 @@ struct Target2D {
 struct Image { char pad[0x1c]; int mW; int mH; };
 
 struct RenderContext {
-    Target2D* Begin2D(int);             // 0x95bc10, thiscall ret 4
 };
 
 struct cDropShadowDescriptor {          // 0x28 bytes
@@ -60,9 +74,8 @@ struct cDropShadowDescriptor {          // 0x28 bytes
         mSize = 0; mStrength = 2; mQuality = 3;
         mSizeX = 0.0f; mSizeY = 0.0f; mOffsetX = 0.0f; mOffsetY = 0.0f;
         mColor = 0;
-        SetMode(2);
+        ((::ShadowDesc*)this)->SetMode2(2);
     }
-    void SetMode(int mode);             // 0x830150, thiscall ret 4 (sets +4, +0x1c, +0x20)
     static void CopyWithQualityAdjustment(cDropShadowDescriptor* dst, const cDropShadowDescriptor* src, int q); // 0x96e3a0 cdecl
 };
 
@@ -98,9 +111,7 @@ struct ImageDrawableCtor : CustomDrawableX {
 
 }  // namespace Cr
 
-extern "C" void DrawImageTiled(Cr::Target2D*, const float* rect, Cr::Image*, float sx, float sy, float ox, float oy); // 0x95c420 cdecl
-extern "C" void DrawImage9Slice(Cr::Target2D*, const float* dst, const float* uv, Cr::Image*, const float* inner, float sx, float sy); // 0x95ca40 cdecl
-extern "C" void DrawImageStretch(Cr::Target2D*, const float* dst, Cr::Image*, const float* src); // 0x95c0d0 cdecl
+extern "C" void FUN_0095c420(Cr::Target2D*, const float* rect, Cr::Image*, float sx, float sy, float ox, float oy) throw(...); // 0x95c420 cdecl
 
 // Picks the draw call for the image drawable's tiling mode.
 static __forceinline void DrawTiling(Cr::ImageDrawable* d, Cr::Target2D* t, const float* dst, const float* expanded)
@@ -109,11 +120,11 @@ static __forceinline void DrawTiling(Cr::ImageDrawable* d, Cr::Target2D* t, cons
         float inner[4]; float uv[4];
         inner[0] = (1.0f / 3.0f); inner[1] = (1.0f / 3.0f); inner[2] = (2.0f / 3.0f); inner[3] = (2.0f / 3.0f);
         uv[0] = 0.0f; uv[1] = 0.0f; uv[2] = 1.0f; uv[3] = 1.0f;
-        DrawImage9Slice(t, dst, uv, d->mpImage, inner, d->mfScale, d->mfScale);
+        FUN_0095ca40((EA::IRenderer_s0095_c260*)t, (EA::RectF_s0095_c260 const*)dst, (EA::RectF_s0095_c260 const*)uv, (EA::TileSource*)d->mpImage, (float const*)inner, d->mfScale, d->mfScale);
     } else if (d->mnTiling == 1) {
-        DrawImageTiled(t, dst, d->mpImage, d->mfScale, d->mfScale, 0.0f, 0.0f);
+        FUN_0095c420(t, dst, d->mpImage, d->mfScale, d->mfScale, 0.0f, 0.0f);
     } else {
-        DrawImageStretch(t, dst, d->mpImage, expanded);
+        DrawClippedRect((IRenderer*)t, (RectF const*)dst, (RectF const*)d->mpImage, (RectF const*)expanded);
     }
 }
 
@@ -155,7 +166,7 @@ int ImageDrawable_GetWidth(void* self)
 void Cr::ImageDrawable::CreateRenderables(Cr::RenderContext* ctx, const float* rc, int unused)
 {
     if (!mpImage) return;
-    Cr::Target2D* t = ctx->Begin2D(0);
+    Cr::Target2D* t = ((Target2D*)((RenderCtx*)ctx)->Begin2D(0));
     t->SetColor(0xffffffff);
     float r[4];
     r[0] = rc[0]; r[1] = rc[1]; r[2] = rc[2]; r[3] = rc[3];

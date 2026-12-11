@@ -29,6 +29,24 @@ extern "C" char g_1567e48[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
+};
+void* FUN_01029790();  // 0x01029790
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -79,11 +97,7 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
-void*    __cdecl FUN_01029790();                                   // 0x01029790
 bool     __cdecl EAIO_WriteUint32(void* stream, void* v, int a, int b);  // 0x0093aa70
-bool     __cdecl EAIO_ReadInt32(void* stream, void* v, int a, int b);    // 0x0093a780
-bool     __cdecl StreamWrite(void* stream, void* v, int a);              // 0x0093a9a0
-bool     __cdecl ReadBool(void* stream, void* dst);                      // 0x0093ac80
 struct GameDataBase {                       // cGameData
     void  Ctor();                           // 0x00b18660
     bool  Write(void* s);                   // 0x00b18590
@@ -93,19 +107,15 @@ struct SpatialBase {                        // cSpatialObject
     void  Ctor();                           // 0x00c89630
     bool  Write(void* s);                   // 0x00c88a90
     bool  Read(void* s);                    // 0x00c88b00
-    void* AsInterface(uint32_t id);         // 0x00c884f0
-    void  Teardown();                       // 0x00c8b2e0
 };
 struct VarListSerializer {                  // cVarListSerializer
     void* Ctor(void* owner, void* n, uint32_t id);   // 0x00692f90
-    bool  SerializeOut(void* s);                     // 0x00692900
     bool  SerializeIn(void* s);                      // 0x00693e10
 };
 struct ColonyTuning {                       // cSPSpaceColonyTuning
     float GetTerritoryRadius();             // 0x01029820
 };
 struct PropReg {                            // 0x00695b40
-    void Add(void* ct, void* b, const wchar_t* n);
 };
 struct cCityTerritory {
     void*   vfptr0;                    // 0x000
@@ -158,7 +168,6 @@ inline void Release(void* o) { if (o) ((void (**)(void*)) (*(void***)o))[1](o); 
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);   // thunk 0x011e073e
 #pragma function(memset)
 struct Object {
-    void* FUN_00b18460(int type);                // 0x00b18460 dynamic cast for other types
     void* Cast(int type);                        // 0x00bef670
 };
 // ---- items of slice s00beeb70 end
@@ -188,9 +197,9 @@ void* cCityTerritory::AsInterface(uint32_t id)
     if (id == 0x2450023) {
         r = this;
     } else {
-        r = ((Object*)this)->FUN_00b18460(id);
+        r = ((cGameData_s00b1_8460*)this)->AsInterface(id);
         if (r == 0)
-            r = ((SpatialBase*)sub34)->AsInterface(id);
+            r = ((cSpatialObject_s00c8_84f0*)sub34)->Cast_00c884f0(id);
     }
     return r;
 }
@@ -198,7 +207,7 @@ void* cCityTerritory::AsInterface(uint32_t id)
 // @ 0x00beb9f0
 bool cCityTerritory::InitFromDefinition(void* a)
 {
-    ((PropReg*)a)->Add(this, (void*)g_1567e48, L"cGameData");
+    ((::ProfileParent*)a)->AddChild((unsigned int)(this), (void const*)((void*)g_1567e48), L"cGameData");
     return true;
 }
 
@@ -244,7 +253,7 @@ bool cCityTerritory::Read(void* stream)
 // @ 0x00bebbd0
 void cCityTerritory::Shutdown()
 {
-    ((SpatialBase*)sub34)->Teardown();
+    ((Simulator::cSpatialObject*)sub34)->sub_b2e0();
     void* p = vfptr_rc;
     if (p) {
         vfptr_rc = 0;
@@ -273,9 +282,9 @@ void* cCityTerritory::AsInterface2(uint32_t id)
 {
     if (id == 0xed7fc07)
         return this;
-    void* r = ((Object*)this)->FUN_00b18460(id);
+    void* r = ((cGameData_s00b1_8460*)this)->AsInterface(id);
     if (r == 0)
-        r = ((SpatialBase*)sub34)->AsInterface(id);
+        r = ((cSpatialObject_s00c8_84f0*)sub34)->Cast_00c884f0(id);
     return r;
 }
 
@@ -318,7 +327,7 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
             void* out2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s2 + 0x18))(s2);
             uint8_t v = loop[i] != 0;
             uint8_t tmp = v;
-            StreamWrite(out2, &tmp, 1);
+            EA::IO::StreamWrite((EA::IO::IStream*)out2, (void const*)&tmp, 1);
             i++;
         } while (i < 0xe);
         loop += 0xe;
@@ -326,7 +335,7 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
     } while (rows != 0);
     ((VarListSerializer*)(frame.c + 0x14))->Ctor(self, (void*)0x0156f588, 0x1a80d26);
     if (*ok) {
-        if (((VarListSerializer*)(frame.c + 0x14))->SerializeOut(stream))
+        if (((SP::cVarListSerializer*)(frame.c + 0x14))->Serialize((*(SP::cIObjectDatabaseOStream*)(stream))))
             return true;
     }
     return false;
@@ -342,7 +351,7 @@ bool cCityTerritory::PostDataLoad(void* stream)
     int tmp;
     void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
     void* in = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s + 0x18))(s);
-    EAIO_ReadInt32(in, &tmp, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)in, (int*)&tmp, 1, 0);
     if (((GameDataBase*)self)->Read(stream)) {
         *ok = 1;
         if (!((SpatialBase*)(self + 0x34))->Read(stream)) *ok = 0;
@@ -355,7 +364,7 @@ bool cCityTerritory::PostDataLoad(void* stream)
         do {
             void* s2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
             void* in2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s2 + 0x18))(s2);
-            ReadBool(in2, loop + i);
+            EA::IO::ReadBool8((EA::IO::IStream*)in2, (bool*)(loop + i));
             i++;
         } while (i < 0xe);
         loop += 0xe;

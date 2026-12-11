@@ -64,9 +64,9 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?GetName@cAppModeEditorNameView_s00575e50@SP@@UBEPB_WXZ  00575e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ??4cEditorSnapshot@@QAEAAU0@ABU0@@Z  00576900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?compare@?$basic_string_s0057_6140@_WUallocator_s0057_6140@eastl@@@eastl@@SAHPB_W000@Z  00576970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPAppModeEditorBase.cpp  ?uninitialized_fill_n_ref@@YAXPAU?$AutoRefCount_s0057_6140@VIRefCounted@@@EA@@IABU12@@Z  005769d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  _uninitialized_fill_n_ref  005769d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ColorToVector3@@YAPAUcSPVector3@@PAU1@I@Z  00576ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPAppModeEditorBase.cpp  ?RotationMatrix@@YA?AUMatrix3@@ABUVector3@@M@Z  00576b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  _RotationMatrix  00576b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ??0BoundingBox_s0057_6140@@QAE@XZ  00576b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ParseLine@cEditorBudgetCheat@?A0xcf414a1e@@QAEXABVcArguments_s0057_6140@ArgScript@EA@@@Z  00576bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Execute@cEditorAddDNACheat@?A0xcf414a1e@@QAEXABVcArguments_s0057_6140@ArgScript@EA@@@Z  00576c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -98,8 +98,8 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Init@cUnkEd80@@QAEPAXPAX0@Z  0057ed80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?EraseAfter@cVec16@@QAEPAXPAX@Z  0057edf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?EraseAll@cBoolVec@@QAEXXZ  005810a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00585830@cAppModeEditorBase_s0058_5330@@QAEXHH@Z  00585830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00585860@cAppModeEditorBase_s0058_5330@@QAEXHH@Z  00585860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnKeyDown@cAppModeEditorBase_s0058_5330@@QAEXHH@Z  00585830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnKeyUp@cAppModeEditorBase_s0058_5330@@QAEXHH@Z  00585860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?InitializeUndoList@cAppModeEditorBase_s0058_5d40@SP@@QAEXXZ  00586690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00586960@cAppModeEditorBase_s0058_5d40@SP@@QAEXXZ  00586960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Deactivate@cAppModeEditorBase_s0058_7a20@SP@@QAEXXZ  00587a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -111,3 +111,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetupThumbnailModelWorld@cAppModeEditorBase_s0057_44b0@SP@@QAEXPAVcIModelWorld_s0057_44b0@2@_N@Z  00574da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HasEffect@cAppModeEditorBase_s0057_3520@SP@@QAE_NI@Z  00574460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandleSimulationUpdate@cAppModeEditorBase_s0058_be50@SP@@UAEXMM@Z  0058be50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ??4cAtomicRefPtr@@QAEAAU0@PAUcAtomicRefObject@@@Z  00576650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

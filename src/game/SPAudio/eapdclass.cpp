@@ -6,10 +6,11 @@
 #include <stdarg.h>
 #include <string.h>
 #include "EA/Audio/Eapd/EapdClass.h"
+void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
-void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 
 // ---- items of slice s00a478b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -57,7 +58,7 @@ extern t_pd pd_objectmaker;    // 0x16753e8
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_pd* pd_newest;        // 0x16753f4
+extern "C" t_pd* pd_newest;        // 0x16753f4
 }
 }
 }
@@ -188,7 +189,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  sys_gui(t_pd* x, t_symbol s, int argc, t_atom* argv);               // 0x00c2e4e0 (empty stub)
 }
 }
 }
@@ -196,7 +196,7 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 void  pd_vmess(t_pd* x, t_symbol s, const char* fmt, ...);                // 0x00a487f0
-void  pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom* argv);         // 0x00a47d70
+extern "C" void  pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom* argv) throw(...);         // 0x00a47d70
 }
 }
 }
@@ -234,7 +234,7 @@ extern t_symbol gListSym3;       // 0x1675400  (third copy)
 extern t_symbol s_anything;      // 0x16758cc  ("anything")
 bool  class_addlist(t_class* c, void* fn);                                     // 0xa47f70
 bool  class_addanything(t_class* c, void* fn);                                 // 0xa47f90
-void* getbytes(int n, const char* tag);                                        // 0xa49610
+extern "C" void* getbytes(int n, const char* tag) throw(...);                                        // 0xa49610
 }
 }
 }
@@ -245,7 +245,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void pd_defaultbang(t_pd* x);                                                  // 0x00a47cb0
 void pd_defaultsymbol(t_pd* x, t_symbol s);                                    // 0x00a47d00
 }}}
-extern "C" void FUN_00a50e00();     // text_save
+extern "C" void text_save() throw(...);     // text_save
 extern "C" void FUN_00a48050();     // the objectmaker's catch-all message handler
 extern "C" char g_1554364[];        // text_widgetbehavior
 
@@ -297,6 +297,54 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, const int* types)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// @ 0x00a47f10
+struct S_00a47f10 { char p[40]; void* f; };
+extern "C" bool FUN_00a47f10(S_00a47f10* s, void* v) throw(...)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
+// @ 0x00a47f30
+struct S_00a47f30 { char p[44]; void* f; };
+extern "C" bool FUN_00a47f30(S_00a47f30* s, void* v) throw(...)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
+// @ 0x00a47f70
+struct S_00a47f70 { char p[52]; void* f; };
+extern "C" bool FUN_00a47f70(S_00a47f70* s, void* v) throw(...)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
+// @ 0x00a47f90
+struct S_00a47f90 { char p[56]; void* f; };
+extern "C" bool FUN_00a47f90(S_00a47f90* s, void* v) throw(...)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
 // @ 0x00a47fb0
 namespace EA { namespace Audio { namespace Eapd {
 void class_setpropertiesfn(t_class* c, void* fn)
@@ -344,7 +392,7 @@ namespace EA { namespace Audio { namespace Eapd {
 bool sys_close()
 {
     if (pd_objectmaker && gpCanvasMaker) {
-        sys_vgui((uint32_t)(uintptr_t)&gpCanvasMaker, gObjectSym.mHash,
+        sys_vgui_00a671b0((uint32_t)(uintptr_t)&gpCanvasMaker, gObjectSym.mHash,
                      (uint32_t)(uintptr_t)gObjectSym.mpName);
         gpCanvasMaker = 0;
         pd_objectmaker = 0;
@@ -518,7 +566,7 @@ void* class_getmethod(t_pd* x, t_symbol s)
             return m->me_fun;
         m--;
     }
-    return (void*)sys_gui;
+    return (void*)&NoOp;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -542,7 +590,7 @@ void* zgetfn(t_pd* x, t_symbol s)
 
 // @ 0x00a48910
 namespace EA { namespace Audio { namespace Eapd {
-void class_addfloat(void* x, float f)
+extern "C" void class_addfloat(void* x, float f) throw(...)
 {
     t_pd* px = (t_pd*)x;
     t_class* c = *px;
@@ -700,7 +748,7 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
         c->c_floatmethod = (void (*)(t_pd*, float))class_addfloat;
         c->c_symbolmethod = pd_defaultsymbol;
         c->c_listmethod = pd_defaultlist;
-        c->c_anymethod = sys_gui;
+        c->c_anymethod = (void (__cdecl*)(t_pd*, t_symbol, int, t_atom*))&NoOp;
         c->c_wb = (type == 3) ? (void*)g_1554364 : 0;
         c->c_gobj = (char)(type >= 2);
         c->c_firstin = (char)(~((unsigned)flags >> 3) & 1);
@@ -711,7 +759,7 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
                 sel = &gListSym3;
             c->c_externdir = *sel;
         }
-        c->c_savefn = (type == 3) ? (void*)FUN_00a50e00 : (void*)sys_gui;
+        c->c_savefn = (type == 3) ? (void*)text_save : (void*)&NoOp;
         c->c_next = gClassList;
         gClassList = c;
     }
@@ -818,3 +866,9 @@ bool mess_init()
     return ok != 0;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_pd pd_objectmaker; } } }  // 0x016753e8
+namespace EA { namespace Audio { namespace Eapd { t_symbol gListSymB; } } }  // 0x016753f8
+namespace EA { namespace Audio { namespace Eapd { t_symbol gListSym3; } } }  // 0x01675400
+namespace EA { namespace Audio { namespace Eapd { t_symbol gObjectSym; } } }  // 0x016758a4

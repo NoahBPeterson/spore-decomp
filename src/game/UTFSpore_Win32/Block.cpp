@@ -6,6 +6,22 @@
 #include "EA/Text/Typesetter.h"
 #include <math.h>
 #include "EA/XHTML/Layout/Page.h"
+struct RectF;
+namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
+struct StackingContext {  // defined in UTFSpore_Win32/_at_008f0000.cpp
+    void CollapseMargin(float);  // 0x008f01b0
+    float ClampWidth(float);  // 0x008f0240
+    void SetContextRect(RectF const&);  // 0x008efc80
+};
+namespace EA {
+namespace XHTML {
+namespace Layout {
+struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+    void SubStyleSetValue(EA::XHTML::Layout::Vec2 const*);  // 0x008ee740
+}; } } }
+namespace EA { namespace XHTML { namespace Style { class Rule; } } }
+namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
+namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, EA::XHTML::Style::Rule**, unsigned int, EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
 
 // ---- items of slice s008e7230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -167,8 +183,6 @@ namespace XHTML {
 namespace Layout {
 class StackingContext {
 public:
-    float ClampWidth(float width);         // 0x008f0240
-    void CollapseMargin(float margin);     // 0x008f01b0
 
     void* mpContextRoot;                   // +0x0
     uint32_t mTypesetter[0x530 / 4];       // +0x4
@@ -180,6 +194,8 @@ public:
     float mPendingCollapse;                // +0x560
     float mMaxBreak;                       // +0x564
     float mMinBreak;                       // +0x568
+    public: void InsertFloat(int);  // 0x008efcd0
+    public: void FlushAllLines();  // 0x008f0010
 };
 }
 }
@@ -344,7 +360,6 @@ public:
 namespace EA {
 namespace XHTML {
 namespace Style {
-void ComputeStyle(void* pElement, Rule** pRules, unsigned int nRuleCount, StyleState_s008e_8af0* pStyle);  // 0x008eae80
 }
 }
 }
@@ -354,7 +369,6 @@ namespace Layout {
 class SizingContext_s008e_8af0 {
 public:
     SizingContext_s008e_8af0(float enclosingWidth);   // 0x008ef870
-    void Finish();                         // 0x008ef900
     Text::Typesetter_s008e_8af0 mTypesetter;          // +0x0
     float mMaxWidth;                       // +0x530
     float mMinWidth;                       // +0x534
@@ -376,9 +390,6 @@ namespace Layout {
 class StackingContext_s008e_8af0 {
 public:
     StackingContext_s008e_8af0(Item_s008e_8af0* pContextRoot, StackingContext_s008e_8af0& parent, Style::StyleState_s008e_8af0& style);  // 0x008efba0
-    void SetParagraphStyle(const Style::ParagraphStyle& ps);   // 0x008ee740
-    void SetContextRect(const RectT_s008e_8af0<float>& rect);             // 0x008efc80
-    float ClampWidth(float width);                             // 0x008f0240
 
     Item_s008e_8af0* mpContextRoot;                   // +0x0
     Text::Typesetter_s008e_8af0 mTypesetter;          // +0x4
@@ -770,9 +781,6 @@ namespace Layout {
 class StackingContext_s008e_6340 {
 public:
     void SetParagraphStyle(const Style::ParagraphStyle& ps);   // 0x008ee740
-    void SetContextRect(const RectT_s008e_6340<float>& rect);             // 0x008efc80
-    void Fn8efcd0(int arg);                                    // 0x008efcd0
-    void Fn8f0010();                                           // 0x008f0010
 
     Item_s008e_6340* mpContextRoot;                   // +0x0
     Text::Typesetter mTypesetter;          // +0x4
@@ -884,7 +892,7 @@ void Block_s008e_6340::Layout(StackingContext_s008e_6340& sc, Style::StyleState_
                              mContentRect.mTop + sc.mContextRect.mTop,
                              mContentRect.mRight + sc.mContextRect.mLeft,
                              mContentRect.mBottom + sc.mContextRect.mTop);
-    sc.SetContextRect(contextRect);
+    ((::StackingContext*)&sc)->SetContextRect((*(RectF const*)&(contextRect)));
 
     Block_s008e_6340* pOutOfFlow = sc.mpOutOfFlowList;
     sc.mpOutOfFlowList = 0;
@@ -903,11 +911,11 @@ void Block_s008e_6340::Layout(StackingContext_s008e_6340& sc, Style::StyleState_
         sc.mFirstLineHeight = intrinsic.h;
     } else {
         LayoutChildren(sc, style);
-        sc.Fn8f0010();
+        ((EA::XHTML::Layout::StackingContext*)&sc)->FlushAllLines();
     }
 
     if (sc.mpContextRoot == this)
-        sc.Fn8efcd0(3);
+        ((EA::XHTML::Layout::StackingContext*)&sc)->InsertFloat(3);
 
     if (style.mBoxHeight.mUnits == Style::kUnitsAuto_s008e_6340)
         mContentRect.mBottom = mContentRect.mTop + sc.mYPos;
@@ -945,7 +953,7 @@ void Block_s008e_6340::Layout(StackingContext_s008e_6340& sc, Style::StyleState_
     sc.mBoundsRect.mRight = Max(savedBounds.mRight, sc.mBoundsRect.mRight);
     sc.mBoundsRect.mBottom = Max(savedBounds.mBottom, sc.mBoundsRect.mBottom);
 
-    sc.SetContextRect(savedContextRect);
+    ((::StackingContext*)&sc)->SetContextRect((*(RectF const*)&(savedContextRect)));
     sc.mpOutOfFlowList = pOutOfFlow;
     sc.mPendingCollapse = outerBorderDiff;
     sc.mYPos = mOuterRect.mBottom;
@@ -1018,7 +1026,7 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
             if (style.mBoxWidth.mUnits != kUnitsAuto)
                 width -= padding.mRight + padding.mLeft + border.mRight + border.mLeft;
             else {
-                width = sc.ClampWidth(remaining);
+                width = ((::StackingContext*)&sc)->ClampWidth(remaining);
                 style.mBoxWidth.mUnits = kUnitsPixels;
             }
 
@@ -1047,7 +1055,7 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
             }
         } else if (mFloat != kFloatNone) {
             if (style.mBoxWidth.mUnits == kUnitsAuto)
-                width = sc.ClampWidth(remaining);
+                width = ((::StackingContext*)&sc)->ClampWidth(remaining);
         } else if (style.mBoxWidth.mUnits == kUnitsAuto) {
             if (left.mMargin.mUnits == kUnitsAuto)
                 margin.mLeft = 0.0f;
@@ -1109,7 +1117,7 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
     if (mFloat != kFloatNone)
         sc.mPendingCollapse = 0.0f;
 
-    sc.CollapseMargin(margin.mTop);
+    ((::StackingContext*)&sc)->CollapseMargin(margin.mTop);
 
     if (margin.mTop < 0.0f)
         margin.mTop = 0.0f;
@@ -1151,11 +1159,11 @@ void Block_s008e_8af0::PlaceOutOfFlow(StackingContext_s008e_8af0& sc, Style::Sty
     using namespace Style;
 
     StyleState_s008e_8af0 style(&parentStyle);
-    ComputeStyle(mpElement, mStyleRules, mnRuleCount, &style);
+    EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, (EA::XHTML::Style::StyleState*)&style);
 
     StackingContext_s008e_8af0 context(this, sc, style);
-    context.SetParagraphStyle(mParaStyle);
-    context.SetContextRect(sc.mContextRect);
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&context)->SubStyleSetValue((EA::XHTML::Layout::Vec2 const*)&(mParaStyle));
+    ((::StackingContext*)&context)->SetContextRect((*(RectF const*)&(sc.mContextRect)));
 
     const RectT_s008e_8af0<float> contextRect(sc.mContextRect);
     SizeT<float> intrinsic(0.0f, 0.0f);
@@ -1195,11 +1203,11 @@ void Block_s008e_8af0::PlaceOutOfFlow(StackingContext_s008e_8af0& sc, Style::Sty
     else {
         SizingContext_s008e_8af0 sizing(availWidth);
         MeasureContent(sizing, style);
-        sizing.Finish();
+        ((EA::XHTML::Layout::SizingContext*)&sizing)->Finish();
         intrinsic.w = sizing.mMaxWidth;
         context.mMinBreak = sizing.mMinWidth;
         context.mMaxBreak = sizing.mMaxWidth;
-        width = context.ClampWidth(availWidth - (padding.mRight + padding.mLeft + border.mRight + border.mLeft +
+        width = ((::StackingContext*)&context)->ClampWidth(availWidth - (padding.mRight + padding.mLeft + border.mRight + border.mLeft +
                                                  margin.mRight + margin.mLeft));
     }
 

@@ -6,6 +6,12 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+namespace EA {
+namespace IO {
+struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
+    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
+}; } }
+void operator delete[](void*);  // 0x00f47380
 using EA::IO::FileStream;
 
 // unnamed retail callees and globals (address in the comment)
@@ -41,7 +47,6 @@ struct MemStream : IStream {
     bool ReadVarU64(uint64_t* out);                               // 0x00918200
     bool ReadVarS64(int64_t* out);                                // 0x00918260
     bool ReadFixed(uint64_t id, void* out);                       // 0x009186a0
-    bool SetData(void* data, unsigned int size, unsigned char a, unsigned char b, unsigned char c);
     char pad[0x24 - 4];
 };
 struct DWARF2File;
@@ -139,7 +144,6 @@ struct DWARF2File : B, FileStream {
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_ReadWriteBarrier)
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
-void __cdecl EA_free(void* p);                                                          // 0x00f47380 operator delete[]
 struct StrBase {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator; char* mpPoolBegin;
     StrBase() {}
@@ -147,7 +151,7 @@ struct StrBase {
     void DeallocateSelf()                            // 0x00919a40
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
-            EA_free(mpBegin);
+            operator delete[](mpBegin);
     }
     ~StrBase() { DeallocateSelf(); }
     StrBase& assign(const char* first, const char* last);  // 0x009199c0
@@ -252,7 +256,6 @@ struct Parser_s0091_9620 : MemStream2 {
     bool F919750(void* a1, Seg_s0091_9620* out);
     bool F919ca0(void* a1, Ctx* ctx);
     bool F919090(void* a1);                      // 0x00919090
-    bool F9192c0(void* a1, uint32_t tag);        // 0x009192c0
     bool F9193d0(void* a1, uint32_t b, uint32_t lo, uint32_t hi);  // 0x009193d0
     bool F918ff0(void* holder, Info_s0091_9620* info);      // 0x00918ff0
 };
@@ -551,7 +554,7 @@ bool Parser::LoadSection(DWARF2File* holder, Info* info)
     mSize = size;
     mBuf  = (unsigned char*)FUN_006abeb0(size);
     if (st->Read(mBuf, mSize) == (int)mSize) {
-        SetData(mBuf, mSize, 1, 1, 0);
+        ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData(mBuf, mSize, 1, 1, 0);
         return true;
     }
     return false;
@@ -744,7 +747,7 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
             break;
         }
         default:
-            if (!F9192c0(a1, tag)) return false;
+            if (!((Parser*)this)->SetField(a1, tag)) return false;
             break;
         }
         if (f88 != 0) {

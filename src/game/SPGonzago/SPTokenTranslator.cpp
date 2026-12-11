@@ -10,6 +10,13 @@ extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 #include <wchar.h>
 #include <math.h>
+struct cKey3;
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    cKey3* FUN_00b8e090();  // 0x00b8e090
+};
+namespace SP { class cPropertyList; }
+namespace SP { class cString; }
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s0104a320 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -47,12 +54,11 @@ struct cSPMission;
 struct cSPGameDataUFO;
 void     Locale_SetNumberString(float v, wchar_t* out, int cap, int flags);
 void     Locale_SetIntString(int v, int sign, wchar_t* out, int cap);
-void*    SpaceGameGet(uint32_t key);
-void*    GetSpaceRelationshipTuning();
+extern "C" void*    SpaceGameGet(uint32_t key) throw(...);
+extern "C" void*    GetSpaceRelationshipTuning() throw(...);
 void*    GetMissionManager(int a);
 bool     GetPropertyAsKeyInstance(void* prop, uint32_t id, void** out);
 bool     GetPropertyAsInt(void* localStr, uint32_t id, void** out);
-bool     GetPropertyAsText(void* localStr, uint32_t id, void* out);
 cCivData*        GetPlayerEmpire();
 int      cSPMission_GetNumNonEventMissions(void* mgr);
 int      cSPSpaceToolData_GetUseCost(cSPSpaceToolData* t);
@@ -176,7 +182,6 @@ struct WString
 	wchar_t* mpBegin;
 	wchar_t* mpEnd;
 	wchar_t* mpCapacity;
-	WString& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 	WString& operator=(const WString& other);                     // 0x0057cb60
 };
 struct cString_s0104_9040
@@ -220,7 +225,6 @@ struct cPlanetRecord_s0104_9040
 {
 	int GetCategory();                                          // 0x00b8dab0
 	cGameNounManager* GetNounManager();                         // 0x00b8de30
-	cKey3* GetBannerKey();                                      // 0x00b8e090
 };
 struct cStarManager
 {
@@ -293,7 +297,7 @@ public:
 // @ 0x01049f90
 void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 {
-	out->Assign(kEmptyString16, kEmptyString16);
+	((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(kEmptyString16, kEmptyString16);
 	if (mpPlanet)
 	{
 		if (((cPlanetRecord_s0104_9040*)mpPlanet)->GetCategory() > 1)
@@ -308,7 +312,7 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 			else
 			{
 				cSpeciesProfile_s0104_9040* profile =
-				    GetEditorSpeciesManager()->GetProfile(((cPlanetRecord_s0104_9040*)mpPlanet)->GetBannerKey());
+				    GetEditorSpeciesManager()->GetProfile(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090());
 				if (profile)
 					profile->GetUiName(out);
 			}
@@ -416,7 +420,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0x4b25ed41u: {                       // item requirement text
         cString local;
         if (mItem)
-            GetPropertyAsText(((void**)mItem)[2], 0x3068d95du, &local);
+            SP::GetPropertyAsText((SP::cPropertyList const*)(((void**)mItem)[2]), 0x3068d95du, (SP::cString*)&local);
         out->assign(cellText(&local));
         return true;
     }
@@ -468,7 +472,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0x38ea8121u: {                       // item description text
         cString local;
         if (mItem)
-            GetPropertyAsText(((void**)mItem)[2], 0x3c72dc4u, &local);
+            SP::GetPropertyAsText((SP::cPropertyList const*)(((void**)mItem)[2]), 0x3c72dc4u, (SP::cString*)&local);
         out->assign(cellText(&local));
         return true;
     }
@@ -770,7 +774,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
             out->assign(local.c_str());
             for (int i = 0; i < list.size(); i++) {
                 cString name;
-                GetPropertyAsText(list.at(i).mpLocalString, 0x3068d95du, &name);
+                SP::GetPropertyAsText((SP::cPropertyList const*)(list.at(i).mpLocalString), 0x3068d95du, (SP::cString*)&name);
                 FormatUnlockLine(out, L"\n %s", cellText(&name));
             }
         }
@@ -812,3 +816,6 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     }
     return BaseTranslateToken(this, h, token, out);
 }
+
+// globals this file uses, with the values the game starts with
+int g_targetPlanetIndex = -1;  // 0x015b751c

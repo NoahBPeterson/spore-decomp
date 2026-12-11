@@ -10,6 +10,9 @@
 extern int g_PieMenuState;                      // 0x01688150
 extern int g_PieMenuFontRes;                    // 0x04518450
 #include <emmintrin.h>
+struct cSPUIPieMenu {  // defined in Spui/SPUIPieMenu.cpp
+    void Hide();  // 0x00818330
+};
 namespace SP { class cGameInputManager; }
 namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 
@@ -29,7 +32,6 @@ class cSPUIPieMenuItemWinProc { public:
     bool   bButtonClicked;      // +0x14
     void*  mpHighlightCallback; // +0x18
 
-    void Hide();                // 0x00818330
     bool ContainsWindow(void* hwnd); // 0x00818370
 };
 extern cSPUIPieMenuItemWinProc* g_pPieWinProc;  // 0x0168817c
@@ -43,10 +45,10 @@ extern cSPUIPieMenuItemWinProc* g_pPieWinProc;  // 0x0168817c
 extern u8  g_bPieMenuVisible;                   // 0x01688154
 
 // @ 0x00b7c810
-void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound)
+extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound) throw(...)
 {
     if (g_pPieWinProc) {
-        g_pPieWinProc->Hide();
+        ((cSPUIPieMenu*)g_pPieWinProc)->Hide();
         Vv0(g_pPieWinProc, 0x24);
         cSPUIPieMenuItemWinProc* q = g_pPieWinProc;
         if (q) {
@@ -61,3 +63,6 @@ void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound)
     g_PieMenuState = 0;
     g_bPieMenuVisible = 0;
 }
+
+// globals this file uses, with the values the game starts with
+int g_PieMenuState = 0;  // 0x01688150

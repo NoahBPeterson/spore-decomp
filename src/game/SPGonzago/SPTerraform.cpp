@@ -28,6 +28,64 @@ extern bool gWaterLava;           // 0x016e06ed
 extern bool gBiosphere;           // 0x016e06ee
 static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
+#include "SP/GonzagoSystems.h"
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    void FUN_00c70a00(float);  // 0x00c70a00
+    void FUN_00c70a50(float);  // 0x00c70a50
+};
+struct CPlanet {  // defined in SPGonzago/_at_00c71bf0_b.cpp
+    void FUN_00c71da0(float);  // 0x00c71da0
+};
+class cGameData_s00b2_5c30;
+struct cSPPlayerInventory;
+namespace SP { class cSPPaletteItem; }
+namespace SP {
+struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+struct cBiomeSub_s0097_ef00 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    float GetC();  // 0x0097ef00
+};
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct cBiomeSub_s00fb_7ba0 {  // defined in SPTerrain/SmallFunctions.cpp
+    float GetA();  // 0x00fb7ba0
+};
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
+};
+struct S {  // defined in SPGonzago/_at_00b90000.cpp
+    void* FUN_00b90410(void*);  // 0x00b90410
+};
+namespace SP { class cSPCreatureAnimal; }
+namespace SP {
+class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+public:
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
+struct PlanetRecord;
+struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
+    int FUN_00bbe740(PlanetRecord*);  // 0x00bbe740
+    void FUN_00bbf2b0(PlanetRecord*);  // 0x00bbf2b0
+};
+struct TObj {  // defined in SPGonzago/_at_00bb0000.cpp
+    void FUN_00bbcb10(void*, void*);  // 0x00bbcb10
+};
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3daa0(float);  // 0x00c3daa0
+};
+struct CS {  // defined in SPGonzago/_at_00c70000.cpp
+    void FUN_00c7e2f0(char);  // 0x00c7e2f0
+};
+struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
+    void SetExtent(float, float);  // 0x00fbd880
+};
+struct cSPSimPlanetHighLOD_s00ff_6a50 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
+    void Func_00ff74f0();  // 0x00ff74f0
+};
+extern "C" int ParseEnum(char const*, int*) throw(...);  // 0x00840bb0
 
 // ---- items of slice s01049040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cIParser
@@ -73,9 +131,8 @@ virtual void pv37();
 	virtual float GetFloat(const char* text);      // +0x98
 };
 using EA::ArgScript::cArguments;
-int ParseEnum(const char* text, const void* table);                                     // 0x00840bb0 (cdecl)
-bool ParseEnumValue(const char* text, const void* table, int* out);                     // 0x008407c0 (cdecl)
-int ParseRangedInt(cIParser* parser, const char* text, int lo, int hi);                 // 0x00840dc0 (cdecl)
+extern "C" bool LookupName8(const char* text, const void* table, int* out) throw(...);                     // 0x008407c0 (cdecl)
+extern "C" int ParseRangedInt(cIParser* parser, const char* text, int lo, int hi) throw(...);                 // 0x00840dc0 (cdecl)
 extern const char kEnumNames[];       // 0x015b8618: { "...", -10 }, ... word table for atmosphere/temperature
 extern const char kCubemapNames[];    // 0x015b8658
 struct Vec3 { float x, y, z; };
@@ -142,7 +199,7 @@ virtual void pv31();
 	virtual void pv36();
 	virtual void SetSlotCount(int n);                          // +0x94
 };
-struct cPlantSpeciesManager { cPlantSpecies* GetSpeciesFromID(const ResourceKey* key); };            // 0x00b90410
+struct cPlantSpeciesManager { };            // 0x00b90410
 struct cAnimalSpeciesManager
 {
 	void MakeInventoryItemFromSpecies(cInventoryItem** out, const Vec3* pos, int amount, int flags);  // 0x00ac0cb0
@@ -162,35 +219,26 @@ struct cPlanetExtra
 	float mAtmosphere;                // +0x1fd4
 	float mTemperature;               // +0x1fd8
 	uint32_t pad2[(0x2030 - 0x1fdc) / 4];
-	void SetFrozen(bool b);           // 0x00c7e2f0  (stores at +0x2030)
 };
 struct cPlanet
 {
 	uint32_t pad0[0x13c / 4];
 	cPlanetData* mData;               // +0x13c
-	void SetAtmosphere(float f);      // 0x00c70a00
-	void SetTemperature(float f);     // 0x00c70a50
-	void SetWater(float f);           // 0x00c71da0
-	cPlanetExtra* GetExtra();         // 0x008414c0  (planet+0x154)
 };
 struct cBiomeSub
 {
-	float GetA();                     // 0x00fb7ba0
-	float GetC();                     // 0x0097ef00
-	void Set(float a, float b);       // 0x00fbd880
 };
 struct cBiomeHolder { virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3();
                       virtual cBiomeSub* GetSub(); };   // +0x10
 struct cPlanetModel { uint32_t pad[0x24 / 4]; cBiomeHolder* mHolder; };
-struct cSpaceGame { cPlayerInventory* GetPlayerInventory(); cSpaceGame* GetAvatar(); };    // 0x00a1ad60 / 0x00b1fdb0
-struct cAvatar { void Refresh(); };                                                          // 0x00ff74f0
+struct cSpaceGame { };    // 0x00a1ad60 / 0x00b1fdb0
+struct cAvatar { };                                                          // 0x00ff74f0
 struct cUfoState
 {
 	void SetTarget(const Vec3* v, unsigned int arg);   // 0x00c3aa40
-	void SetSpeed(float f);                           // 0x00c3daa0
 	void SetFlag(bool b);                             // 0x00c37130
 };
-struct cUfoSim { cUfoState* GetPlayerInventory(); };  // 0x00a1ad60
+struct cUfoSim { };  // 0x00a1ad60
 struct cHallSub
 {
 virtual void pv0();
@@ -214,7 +262,6 @@ struct cCity
 };
 struct cNounManager
 {
-	cCity* GetCity();                 // 0x00b25c30
 };
 struct cTerraformMgr
 {
@@ -224,21 +271,14 @@ struct cTerraformMgr
 	Vec3* Eradicate45(Vec3* out, int n, int which, int z);                 // 0x00bbc950
 	Vec3* Eradicate6(Vec3* out, int n, int z);                             // 0x00bbca30
 	void Apply123(const Vec3* v, int z);                                   // 0x00bbc540
-	void Apply456(const Vec3* v, int z);                                   // 0x00bbcb10
-	void Finish1(int z);                                                   // 0x00bbf2b0
-	void Finish2(int z);                                                   // 0x00bbe740
 };
 struct cPlantFloodMgr { void Flood(bool b); };                             // 0x00b2bf10
 struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x00f48a60 object, +5
-cPlantSpeciesManager* PlantSpeciesManager();       // 0x00b3d420
 cAnimalSpeciesManager* AnimalSpeciesManager();     // 0x00b3d450
-cPlanetModel* PlanetModel();                       // 0x00b3d350
-cPlantFloodMgr* PlantFloodManager();               // 0x00b3d3b0
 cTerraformMgr* TerraformingManager();              // 0x00b3d430
-cCubemapState* CubemapState();                     // 0x00f48a60
-cNounManager* NounManager();                       // 0x00b3d300
+extern "C" cCubemapState* CubemapState() throw(...);                     // 0x00f48a60
 cUfoSim* GetUFOSimulator();                        // 0x00ffbe50
-cSpaceGame* SpaceGameGet();                        // 0x01002bd0
+extern "C" cSpaceGame* SpaceGameGet() throw(...);                        // 0x01002bd0
 int GetUniverseContext();                          // 0x01021080
 cPlanet* GetActivePlanet();                        // 0x01021260
 extern bool gBiomeColorsOn;       // 0x016e06cc
@@ -277,7 +317,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		if (planet)
 		{
 			cPlanetData* data = planet->mData;
-			cPlayerInventory* inv = SpaceGameGet()->GetPlayerInventory();
+			cPlayerInventory* inv = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
 			int slots = inv->GetSlotCount();
 			if (slots < 27)
 				inv->SetSlotCount(27 - slots);
@@ -286,7 +326,7 @@ void cCommandTerraform::Execute(cArguments* args)
 			int n = (int)(data->mPlantKeysEnd - data->mPlantKeysBegin);
 			for (int i = 0; i < n; ++i)
 			{
-				cPlantSpecies* species = PlantSpeciesManager()->GetSpeciesFromID(&data->mPlantKeysBegin[i]);
+				cPlantSpecies* species = ((cPlantSpecies*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(&data->mPlantKeysBegin[i]));
 				if (species)
 				{
 					cInventoryItem* item = 0;
@@ -318,18 +358,18 @@ void cCommandTerraform::Execute(cArguments* args)
 
 	if (args->HasFlag("biomecolors"))
 	{
-		cPlanetModel* model = PlanetModel();
+		cPlanetModel* model = (cPlanetModel*)SP::PlanetModel();
 		cBiomeHolder* holder = model->mHolder;
 		cBiomeSub* sub = holder->GetSub();
 		if (gBiomeColorsOn)
 		{
-			sub->Set(gSavedBiomeValue, sub->GetA());
+			((TerrainStateMgrLayout*)sub)->SetExtent(gSavedBiomeValue, ((cBiomeSub_s00fb_7ba0*)sub)->GetA());
 			gBiomeColorsOn = false;
 		}
 		else
 		{
-			gSavedBiomeValue = sub->GetC();
-			sub->Set(kBiomeScaleValue, sub->GetA());
+			gSavedBiomeValue = ((cBiomeSub_s0097_ef00*)sub)->GetC();
+			((TerrainStateMgrLayout*)sub)->SetExtent(kBiomeScaleValue, ((cBiomeSub_s00fb_7ba0*)sub)->GetA());
 			gBiomeColorsOn = true;
 		}
 	}
@@ -339,7 +379,7 @@ void cCommandTerraform::Execute(cArguments* args)
 	if (opt || (opt = args->OptionArguments("a", &count, 1, 2)))
 	{
 		int value;
-		if (ParseEnumValue(opt[0], kEnumNames, &value))
+		if (LookupName8(opt[0], kEnumNames, &value))
 			gAtmosphereScale = (float)value * 0.1f;
 		else
 		{
@@ -347,11 +387,11 @@ void cCommandTerraform::Execute(cArguments* args)
 			cPlanet* planet = GetActivePlanet();
 			if (planet)
 			{
-				planet->SetAtmosphere(f);
+				((::VPlanet*)planet)->FUN_00c70a00(f);
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
-					cPlanetExtra* ex = planet->GetExtra();
+					cPlanetExtra* ex = ((cPlanetExtra*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem());
 					if (ex)
 						ex->mAtmosphere = extra;
 				}
@@ -363,7 +403,7 @@ void cCommandTerraform::Execute(cArguments* args)
 	if (opt || (opt = args->OptionArguments("t", &count, 1, 2)))
 	{
 		int value;
-		if (ParseEnumValue(opt[0], kEnumNames, &value))
+		if (LookupName8(opt[0], kEnumNames, &value))
 			gTemperatureScale = (float)value * 0.1f;
 		else
 		{
@@ -371,11 +411,11 @@ void cCommandTerraform::Execute(cArguments* args)
 			cPlanet* planet = GetActivePlanet();
 			if (planet)
 			{
-				planet->SetTemperature(f);
+				((::VPlanet*)planet)->FUN_00c70a50(f);
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
-					cPlanetExtra* ex = planet->GetExtra();
+					cPlanetExtra* ex = ((cPlanetExtra*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem());
 					if (ex)
 						ex->mTemperature = extra;
 				}
@@ -389,7 +429,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		float f = mParser->GetFloat(opt[0]);
 		cPlanet* planet = GetActivePlanet();
 		if (planet)
-			planet->SetWater(f);
+			((::CPlanet*)planet)->FUN_00c71da0(f);
 	}
 
 	if (args->HasFlag("stopcheats"))
@@ -400,7 +440,7 @@ void cCommandTerraform::Execute(cArguments* args)
 	}
 
 	if (args->HasFlag("plantsFlood"))
-		PlantFloodManager()->Flood(false);
+		((cPlantFloodMgr*)SP::GamePlantManager())->Flood(false);
 
 	if (args->HasFlag("plantsKill"))
 	{
@@ -427,7 +467,7 @@ void cCommandTerraform::Execute(cArguments* args)
 	opt = args->OptionArguments("cubemap", &count, 1, 3);
 	if (opt)
 	{
-		switch (ParseEnum(opt[0], kCubemapNames))
+		switch (ParseEnum(opt[0], (int*)kCubemapNames))
 		{
 		case 1:
 			{
@@ -478,7 +518,7 @@ void cCommandTerraform::Execute(cArguments* args)
 
 	if (args->HasFlag("ufo") && GetUniverseContext() == 0)
 	{
-		cCity* city = NounManager()->GetCity();
+		cCity* city = ((cCity*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30());
 		if (city)
 		{
 			cCityHall* hall = city->GetCityHall();
@@ -507,15 +547,15 @@ void cCommandTerraform::Execute(cArguments* args)
 				target.x = pos.x + delta.x;
 				target.y = pos.y + delta.y;
 				target.z = pos.z + delta.z;
-				cUfoState* ufo = GetUFOSimulator()->GetPlayerInventory();
+				cUfoState* ufo = ((cUfoState*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
 				if (ufo)
 				{
 					ufo->SetTarget(&target, sub->GetSomething());
-					ufo->SetSpeed((float)sqrt((double)((target.z * target.z + target.y * target.y) + target.x * target.x)));
+					((UFO*)ufo)->func3daa0((float)sqrt((double)((target.z * target.z + target.y * target.y) + target.x * target.x)));
 					ufo->SetFlag(false);
 				}
-				if (SpaceGameGet()->GetAvatar())
-					((cAvatar*)SpaceGameGet()->GetAvatar())->Refresh();
+				if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar())
+					((cSPSimPlanetHighLOD_s00ff_6a50*)((SP::cGameNounManager*)SpaceGameGet())->GetAvatar())->Func_00ff74f0();
 			}
 		}
 	}
@@ -557,21 +597,21 @@ void cCommandTerraform::Execute(cArguments* args)
 				break;
 			case 4:
 				v = *mgr->Eradicate45(&t4, n, 0, 0);
-				mgr->Apply456(&v, 0);
+				((TObj*)mgr)->FUN_00bbcb10(&v, 0);
 				break;
 			case 5:
 				v = *mgr->Eradicate45(&t5, n, 1, 0);
-				mgr->Apply456(&v, 0);
+				((TObj*)mgr)->FUN_00bbcb10(&v, 0);
 				break;
 			case 6:
 				v = *mgr->Eradicate6(&t6, n, 0);
-				mgr->Apply456(&v, 0);
+				((TObj*)mgr)->FUN_00bbcb10(&v, 0);
 				break;
 			default:
 				break;
 			}
-			mgr->Finish1(0);
-			mgr->Finish2(0);
+			((SimSelf*)mgr)->FUN_00bbf2b0(0);
+			((SimSelf*)mgr)->FUN_00bbe740(0);
 		}
 	}
 
@@ -580,9 +620,28 @@ void cCommandTerraform::Execute(cArguments* args)
 		cPlanet* planet = GetActivePlanet();
 		if (planet)
 		{
-			cPlanetExtra* ex = planet->GetExtra();
+			cPlanetExtra* ex = ((cPlanetExtra*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem());
 			if (ex)
-				ex->SetFrozen(false);
+				((CS*)ex)->FUN_00c7e2f0(false);
 		}
 	}
 }
+
+// globals this file uses, with the values the game starts with
+bool gBiomeColorsOn = false;  // 0x016e06cc
+float gSavedBiomeValue = 0.0f;  // 0x016e06d0
+float gAtmosphereScale = 0.0f;  // 0x016e06d4
+float gTemperatureScale = 0.0f;  // 0x016e06d8
+bool gPaused = false;  // 0x016e06dc
+bool gAriwip = false;  // 0x016e06dd
+bool gCubemap2 = false;  // 0x016e06de
+bool gCubemap1 = false;  // 0x016e06df
+bool gCubemap3 = false;  // 0x016e06e0
+bool gCubemap4 = false;  // 0x016e06e1
+bool gCubemap5 = false;  // 0x016e06e2
+bool gCubemap6 = false;  // 0x016e06e3
+int gCubemapA = 0;  // 0x016e06e4
+int gCubemapB = 0;  // 0x016e06e8
+bool gBullseye = false;  // 0x016e06ec
+bool gWaterLava = false;  // 0x016e06ed
+bool gBiosphere = false;  // 0x016e06ee

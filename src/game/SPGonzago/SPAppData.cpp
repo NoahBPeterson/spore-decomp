@@ -40,6 +40,51 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+struct DecalCell;
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
+struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
+    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+};
+struct FileWatcher;
+struct EditorResource {  // defined in UTFSpore_Win32/_at_008d0000.cpp
+    void dtor();  // 0x008dde10
+};
+void operator delete[](void*);  // 0x00f47380
+struct NukeNode;
+struct FileWatcher {  // defined in UTFSpore_Win32/FileParser.cpp
+    bool SetPath(unsigned short const*);  // 0x0092fa50
+    bool SetFlags(unsigned int);  // 0x0092fa90
+    bool Start();  // 0x0092faf0
+    bool Close();  // 0x0092f9e0
+    FileWatcher* Construct();  // 0x0092f960
+};
+struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
+    void* Next(int*);  // 0x00b72230
+    void* Get(unsigned int);  // 0x00b721d0
+    void Destroy();  // 0x00b720e0
+    void Free(unsigned int);  // 0x00b72260
+};
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+    wchar_t const* GetExtension();  // 0x00930c10
+}; } }
+struct NukeTree {  // defined in SPGonzago/SPCellSlowCompile.cpp
+    void Nuke(NukeNode*);  // 0x00e84940
+};
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+extern "C" bool FUN_006ad050(char*) throw(...);  // 0x006ad050
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan { class Resource; } }
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+struct EntryFindData;
+extern "C" void EntryFindFinish(EntryFindData*) throw(...);  // 0x0092e9b0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -96,22 +141,18 @@ extern char szCatalogTxt[];      // 0x015a5c20 catalog file name
 extern char szCellGame[];        // 0x015a5c1c
 extern char szDataDir[];         // data dir name used by the .cel scan
 extern wchar_t gEmptyString16[]; // 0x01667bac
-extern void* GetDataDir(void*);  // 0x00688cb0  SP::GetDataDir
-int ParseEnum(const char* pText, int* pOut);                                 // 0x00840bb0
+extern "C" void* GetDataDir(void*) throw(...);  // 0x00688cb0  SP::GetDataDir
+extern "C" int ParseEnum(const char* pText, int* pOut) throw(...);                                 // 0x00840bb0
 void* Matrix3FromEulerXYZ(void* pOut, const void* pEuler);                   // 0x005f4e80
 int FUN_006b8d60(const char* pSrc, wchar_t* pDst, int nMax);                  // 0x006b8d60
 int FUN_00e4a8a0(int type);                                                  // 0x00e4a8a0
 bool FUN_00e4a910(int type);                                                 // 0x00e4a910
 bool FUN_00e4a960(int type);                                                 // 0x00e4a960
-int FUN_00e82420(int handle, int flags);                                     // 0x00e82420
-void FUN_006acfe0(void* pKey, void* pRes);                                   // 0x006acfe0
-void FUN_006ad050(void* pRes);                                               // 0x006ad050
-void* RBTreeIncrement(void* pNode);                                          // 0x00921580
+extern "C" int FUN_00e82420(int handle, int flags) throw(...);                                     // 0x00e82420
 int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
 wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
 using EA::IO::FileStream;
 void* DirectoryFindFirst(const wchar_t* pPath, const wchar_t* pMask, int a, int b); // 0x0092e730
-void DirectoryFindFinish(void* pHandle);                                     // 0x0092e9b0
 struct string16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -170,7 +211,6 @@ struct cVarMap {
 };
 struct cSearchMap {
     int32_t GetPriority();          // 0x00e31100
-    void* Find(void* pKey);         // 0x00b72230
     void Remove(void* pKey);        // 0x00b72260
 };
 struct cEntryNode {
@@ -362,16 +402,11 @@ struct sFileInfoData {
 struct FilePath {
     char pad[0x180];
     FilePath(const wchar_t* pPath);                                              // 0x00930f60
-    const wchar_t* GetExtension();                                               // 0x00930c10
 };
 struct cResManager {
     char pad[0x240];
-    cResManager* Construct();                                    // 0x0092f960
     bool Init();                                                 // 0x008de220
     void SetCallback(void (*pFn)(const wchar_t*, uint32_t, uint32_t, uint32_t, uint32_t), void* pArg); // 0x0092f5d0
-    void SetFlags(int32_t flags);                                // 0x0092fa90
-    void SetArg(void* pArg);                                     // 0x0092fa50
-    void Finish();                                               // 0x0092faf0
 };
 struct IReleaseManager {
 virtual void v00();
@@ -400,7 +435,6 @@ struct ISearchObject {
     virtual void Destroy(int32_t mode);   // +0x00
     virtual void v04();
     void Shutdown();                      // 0x0092f5f0
-    void Cleanup();                       // 0x0092f9e0
 };
 struct cDescNode {
     cDescNode* mpLeft;        // +0x00
@@ -453,7 +487,6 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 void  memcpy_(void* d, const void* s, uint n);   // 0x011e0744
 void  memset_(void* d, int v, uint n);           // 0x011e073e
-uint  FNVHash(const void* s, uint seed, int mode); // 0x00932e80
 void  DoInsertCell(void* at, void* v);           // 0x00a80dd0  SimpleVector<CellData*>::DoInsertValue
 void* NewMapNode(void* map, void* pos, int key); // 0x00b1c3e0  map<int,string>::node alloc/insert
 int   atoi_(const char* s);                      // 0x011e0e4e
@@ -472,7 +505,6 @@ struct EaString {
     char* mpEnd_04;      // +0x04
     char* mpCap_08;      // +0x08
     void  sprintf_(const char* fmt, ...);       // 0x00472fe0
-    void  assign(const void* first, const void* last); // 0x00454cb0
     void  SetEmpty(void) { mpBegin_00 = g_emptyStr; mpEnd_04 = g_emptyStr; mpCap_08 = g_emptyStr1; }
     // free the owned buffer when it is not the shared empty sentinel
     void  FreeIfOwned(void) {
@@ -493,8 +525,6 @@ struct EaStringW {                     // eastl::basic_string<wchar_t>
 struct MapBase {                        // rbtree map initialised at +4
     uint mData_00[7];               // +0x00 .. +0x1b
     void  init(uint a, uint b);         // 0x00b72080
-    void* find(uint key);               // 0x00b721d0
-    void  Destroy();                    // 0x00b720e0
     void  SetSerializer();              // 0x00c2e4e0
 };
 struct MapStrInt {                      // eastl::map<eastl::string,int>
@@ -509,7 +539,6 @@ struct MapStrInt {                      // eastl::map<eastl::string,int>
     int*  at(const EaString* key);          // 0x00e4bda0  (int-keyed lookup/insert)
     int*  FUN_00b1c220(const EaString* key); // 0x00b1c220  operator[]
     void* find(void** out, const void* key); // 0x00b20930  ?Find@MapStrFind
-    void  NukeSubtree(void* root);          // 0x00e84940  DoNukeSubtree
 };
 struct SimpleVec {                      // SimpleVector<void*> (begin/end/capacity)
     void** mpBegin_00;                  // +0x00
@@ -555,7 +584,6 @@ struct CtxVec {
 };
 struct cResourceWriteLock_s00e4_ba40 {
     void* mpHandle_00;                  // +0x00
-    void  Release(void);                // 0x00e4b170
 };
 struct cMyMagicCommand_s00e4_ba40 {
     void*  mpVptr_00;                   // +0x00
@@ -578,7 +606,6 @@ struct StreamBuffer {
 uint ReadLine(void* sb, char* buf, uint n);  // 0x0093a8b0
 void* FindFirst(const void* dir, const u16* pat, uint a, uint b);  // 0x0092e730
 void* FindNext(void* h, uint a);                                   // 0x0092e8e0
-void  FindFinish(void* h);                                         // 0x0092e9b0
 int   wcscmp_(const u16* a, const u16* b);
 struct FieldDefArg {
     uint  mPad_00[3];
@@ -606,7 +633,7 @@ namespace SP {
 struct Matrix33_s005f_4310 { float m[9]; };
 }
 namespace SP {
-struct M3A { void Assign(const Matrix33_s005f_4310* src); };                 // 0x0041cb40 (Matrix3::Assign)
+struct M3A { };                 // 0x0041cb40 (Matrix3::Assign)
 }
 namespace SP {
 void* Matrix33FromEulerXYZ_fpu(Matrix33_s005f_4310* out, const void* euler);  // 0x00453920
@@ -649,7 +676,7 @@ struct cTypeDef_s00e4_9a40 {
 namespace SP {
 cTypeDef_s00e4_9a40* g_pTypeList;                                  // 0x016ad064
 }
-struct cRefBase { void FUN_008dde10(); };               // 0x008dde10 base destructor (thiscall)
+struct cRefBase { };               // 0x008dde10 base destructor (thiscall)
 struct cCallbackTable {                                 // object pointed to by cRefHolder::mpCallbacks
     uint32_t mpad00[9];                                 // +0x00..0x23
     void (*mpfn24)(void* arg);                          // +0x24
@@ -704,7 +731,6 @@ extern IResManager* __cdecl GetManager_s00e4_9a40();               // 0x0067dcd0
 void* g_pCellAppData = 0;        // 0x016ad060
 extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/context pointer)
 static inline void** Vt(void* p) { return *(void***)p; }
-void  operator_delete__(void* p);                       // 0x00f47380
 void  FUN_00e824d0();                                   // 0x00e824d0
 void  FUN_00e4bb10();                                   // 0x00e4bb10
 struct cCellAppData {                // object at g_pCellAppData
@@ -747,7 +773,7 @@ Matrix33_s005f_4310* Matrix3FromEulerXYZ(Matrix33_s005f_4310* out, const void* e
 {
   Matrix33_s005f_4310 tmp;
   Matrix33_s005f_4310* p = (Matrix33_s005f_4310*)Matrix33FromEulerXYZ_fpu(&tmp, euler);
-  ((M3A*)out)->Assign(p);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(p)));
   return out;
 }
 }  // namespace SP
@@ -781,7 +807,7 @@ void* cRefHolder::FUN_00e4a860(int deleteFlag)
     mpVtbl = g_vtbl_014824ec;                           // the vtable store of the deleting destructor
     if (mpCallbacks != 0 && mpCallbacks->mpfn24 != 0)
         mpCallbacks->mpfn24(mpArg);
-    FUN_008dde10();
+    ((EditorResource*)this)->dtor();
     if (deleteFlag & 1)
         operator delete[](this);
     return this;
@@ -856,7 +882,7 @@ int sHash(char const * s)
 {
     if (s == 0)
         return 0;
-    return FNVHash(s, 0x811c9dc5, 1);
+    return EA::Hash::FNV1_String8((char const*)s, 0x811c9dc5, 1);
 }
 }  // namespace SP
 
@@ -877,18 +903,18 @@ cEntryNode* FUN_00e4aa60(const wchar_t* pText)
 {    uint32_t hash = EA::Hash::FNV1_String16(pText, 0x811c9dc5, 1);
     int32_t key = gspAppDataGlobals->mSearch.GetPriority();
     cSearchMap* pSearch = &gspAppDataGlobals->mSearch;
-    cEntryNode* pFound = (cEntryNode*)pSearch->Find(&key);
+    cEntryNode* pFound = (cEntryNode*)((cObjectPool*)pSearch)->Next(&key);
     while (pFound) {
         if (pFound->mHash == hash)
             return pFound;
         pSearch = &gspAppDataGlobals->mSearch;
-        pFound = (cEntryNode*)pSearch->Find(&key);
+        pFound = (cEntryNode*)((cObjectPool*)pSearch)->Next(&key);
     }
     return 0;
 }
 
 // @ 0x00e4aad0
-uintptr_t SP_sStringToData(const void* pValue, const cTypeRecord* pRecord)
+extern "C" uintptr_t SP_sStringToData(const void* pValue, const cTypeRecord* pRecord) throw(...)
 {
     switch (pRecord->mType) {
     case 1: {
@@ -1107,10 +1133,10 @@ void cResourceWriteLock::Release()
         key.mInstance = *(uint32_t*)((char*)pRes + 8);
         key.mType = *(uint32_t*)((char*)pRes + 0x0c);
         key.mGroup = *(uint32_t*)((char*)pRes + 0x10);
-        FUN_006acfe0(&key, pRes);
+        FUN_006acfe0((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)pRes);
         IResourceManager* pManager = (IResourceManager*)SP::ResourceManager();
         pManager->v20(mResource[i], 0, gspAppDataGlobals->mUnk24, &context, 0);
-        FUN_006ad050(mResource[i]);
+        FUN_006ad050((char*)mResource[i]);
         cTypeDef* pType;
         for (pType = gspTypes; pType; pType = pType->mpNext) {
             if ((uint32_t)pType->mId == key.mType)
@@ -1129,7 +1155,7 @@ void cResourceWriteLock::Release()
 }
 
 // @ 0x00e4b390
-void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB)
+extern "C" void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB) throw(...)
 {
     string16 path;
     path.sprintf(L"%s%s", pA, pB);
@@ -1138,7 +1164,7 @@ void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB)
     wcsncpy(pInfo->mType, pB, 0xff);
     pInfo->mType[0xff] = 0;
     FilePath filePath(path.c_str());
-    wcsncpy(pInfo->mExt, filePath.GetExtension(), 0xff);
+    wcsncpy(pInfo->mExt, ((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension(), 0xff);
     pInfo->mExt[0xff] = 0;
     pInfo->mTime = (uint32_t)FUN_00932130(path.c_str(), 2);
 }
@@ -1155,7 +1181,7 @@ void __fastcall SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
     string8 line;
     line.sprintf("%d version", version);
     EA::IO::WriteString(&fs, line.mpBegin, (int)(line.mpEnd - line.mpBegin), 1);
-    for (cMapNode* pNode = gspAppDataGlobals->mVarMap.begin(); pNode != gspAppDataGlobals->mVarMap.end(); pNode = (cMapNode*)RBTreeIncrement(pNode)) {
+    for (cMapNode* pNode = gspAppDataGlobals->mVarMap.begin(); pNode != gspAppDataGlobals->mVarMap.end(); pNode = (cMapNode*)RBTreeIncrement((RBNode*)pNode)) {
         cVarNode* pVar = (cVarNode*)pNode;
         string8 entry;
         entry.sprintf("%s %d", pVar->mName.c_str(), pVar->mValue);
@@ -1170,15 +1196,15 @@ cResManager* FUN_00e4b6c0(void* p1, void* p2)
     cResManager* pManager;
     void* pMem = operator new[](0x240, szNameSimulator, 0, 0, 0, 0);
     if (pMem) {
-        pManager = ((cResManager*)pMem)->Construct();
+        pManager = ((cResManager*)((FileWatcher*)pMem)->Construct());
     } else {
         pManager = 0;
     }
     pManager->Init();
     pManager->SetCallback(&SP_sFileChange, p2);
-    pManager->SetFlags(8);
-    pManager->SetArg(p1);
-    pManager->Finish();
+    ((FileWatcher*)pManager)->SetFlags(8);
+    ((FileWatcher*)pManager)->SetPath((unsigned short const*)p1);
+    ((FileWatcher*)pManager)->Start();
     return pManager;
 }
 
@@ -1189,7 +1215,7 @@ bool FUN_00e4b870()
     dir.sprintf(L"%s%s", GetDataDir(szCellGame), (const wchar_t*)szDataDir);
     void* pFind = DirectoryFindFirst(dir.c_str(), L"*.cel", 0, 0);
     if (pFind) {
-        DirectoryFindFinish(pFind);
+        EntryFindFinish((EntryFindData*)pFind);
         return true;
     }
     return false;
@@ -1208,10 +1234,10 @@ void FUN_00e4b910(const wchar_t* pText)
     }
     ISearchObject* pObject = (ISearchObject*)pEntry->mpObject;
     pObject->Shutdown();
-    pObject->Cleanup();
+    ((FileWatcher*)pObject)->Close();
     if (pObject)
         pObject->Destroy(1);
-    gspAppDataGlobals->mSearch.Remove(pEntry->mpKey);
+    ((::cObjectPool*)&gspAppDataGlobals->mSearch)->Free((unsigned int)(pEntry->mpKey));
 }
 
 // @ 0x00e4b990
@@ -1251,7 +1277,7 @@ cMyMagicCommand_s00e4_ba40* cMyMagicCommand_s00e4_ba40::Command(void* field)
 {
     Ctx* top = (Ctx*)this->mpVecEnd_08[-1];
     FieldRec* rec = top->mpType_10->mpFields_04;
-    uint hash = FNVHash(field, 0x811c9dc5, 1);
+    uint hash = EA::Hash::FNV1_String8((char const*)field, 0x811c9dc5, 1);
     FieldRec* found = 0;
     if (rec->mOffset_08 != -1) {
         for (;;) {
@@ -1267,7 +1293,7 @@ cMyMagicCommand_s00e4_ba40* cMyMagicCommand_s00e4_ba40::Command(void* field)
         v->mpEnd_04 = e + 1;
         if (e) *e = found;
     } else {
-        v->DoInsertValue(v->mpEnd_04, found);
+        ((::DecalCellVector*)v)->DoInsertValue((DecalCell**)v->mpEnd_04, (DecalCell**)found);
     }
     return this;
 }
@@ -1276,7 +1302,7 @@ cMyMagicCommand_s00e4_ba40* cMyMagicCommand_s00e4_ba40::Command(void* field)
 void* cMyMagicCommand_s00e4_ba40::Destroy(uint flags)
 {
     this->mpVptr_00 = (void*)g_148256c;
-    this->mLock_1c.Release();
+    ((cResourceWriteLock*)&this->mLock_1c)->Release();
     void* buf = this->mpVecBegin_04;
     if (buf != 0 && *(int*)((char*)buf - 4) != 0)
         operator delete[](buf);
@@ -1332,7 +1358,7 @@ void FUN_00e4bc70(void)
 {
     cSPAppDataGlobals_s00e4_ba40* g = gspAppDataGlobals_s00e4_ba40;
     MapStrInt* map = &g->mFieldMap_28;
-    map->NukeSubtree(map->mRoot_0c);
+    ((NukeTree*)map)->Nuke((NukeNode*)map->mRoot_0c);
     map->mAnchorR_08 = &map->mAnchorL_04;
     map->mAnchorL_04 = &map->mAnchorL_04;
     map->mRoot_0c    = 0;
@@ -1362,7 +1388,7 @@ void FUN_00e4bca0(void* param_1, void* param_2)
         cmd->mpVecEnd_08 = end + 1;
         if (end) *end = item;
     } else {
-        ((CtxVec*)&cmd->mpVecBegin_04)->DoInsertValue(end, item);
+        ((::DecalCellVector*)&cmd->mpVecBegin_04)->DoInsertValue((DecalCell**)end, (DecalCell**)item);
     }
     (*(void(__thiscall**)(void*, void*, void*))(*(int*)param_1 + 0x14))(param_1, *(void**)param_2, cmd);
     if (g_appDataEnd < g_appDataCap) {
@@ -1371,7 +1397,7 @@ void FUN_00e4bca0(void* param_1, void* param_2)
         if (slot) *slot = cmd;
     } else {
         void* pCmd = cmd;
-        ((CtxVec*)&g_appDataBegin)->DoInsertValue(g_appDataEnd, pCmd);
+        ((::DecalCellVector*)&g_appDataBegin)->DoInsertValue((DecalCell**)g_appDataEnd, (DecalCell**)pCmd);
     }
 }
 
@@ -1416,7 +1442,7 @@ int* MapStrInt::at(const EaString* key)
 void* FUN_00e4be50(const char* s)
 {
     if (s == 0) return 0;
-    uint hash = FNVHash(s, 0x811c9dc5, 1);
+    uint hash = EA::Hash::FNV1_String8((char const*)s, 0x811c9dc5, 1);
     const char* p = s;
     const char* q = s + 1;
     do { char c = *p; ++p; } while (*(p - 1) != 0);
@@ -1438,7 +1464,7 @@ void* FUN_00e4be50(const char* s)
     (void)hash;
     if (slot != (int*)((char*)&g_emptyStr)) {
         // assign the key into the map node's string
-        ((EaString*)((char*)slot))->assign(dst, endp);
+        ((BasicString*)((char*)slot))->assign(dst, endp);
     }
     if (len + 1 > 1 && dst != 0) operator delete[](dst);
     return (void*)hash;
@@ -1526,7 +1552,7 @@ void SP_sReadAppDataResource(const char* dir, int threshold)
             fld.SetEmpty();
             char* sp = strchr_(line, 0x20);
             if (sp) {
-                fld.assign(line, sp);
+                ((BasicString*)&fld)->assign(line, sp);
                 int v = atoi_(sp);
                 int* slot = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.FUN_00b1c220(&fld);
                 *slot = v;
@@ -1546,7 +1572,7 @@ char FUN_00e4c330(int, void* obj)
     FUN_00e82280();
     uint id = *(uint*)((char*)obj + 0x60c);
     MapBase* m = &gspAppDataGlobals_s00e4_ba40->mMap_04;
-    void* node = m->find(id);
+    void* node = ((cObjectPool*)m)->Get(id);
     if (node) {
         SP_sAppDataCompile(*(void**)((char*)node + 0xc), (char*)obj + 8);
     }
@@ -1594,7 +1620,7 @@ void SP_sCellResourceCompileAll(const char* dir, void* arg)
         }
         more = FindNext(h, 0) != 0;
     }
-    FindFinish(h);
+    EntryFindFinish((EntryFindData*)h);
 }
 
 // @ 0x00e4c520
@@ -1785,18 +1811,18 @@ void FUN_00e4c9e0()
     cCellAppData* g2 = (cCellAppData*)g_pCellAppData;
     void** it = g2->mpBegin44;
     while (it != g2->mpEnd48) {
-        ((cLightCtx*)g_lightCtx)->Dtor(*(void**)it);
+        ((::MemPool*)g_lightCtx)->Release((int)(*(void**)it));
         ++it;
         g2 = (cCellAppData*)g_pCellAppData;
     }
-    gspAppDataGlobals_s00e4_ba40->mMap_04.Destroy();
+    ((cObjectPool*)&gspAppDataGlobals_s00e4_ba40->mMap_04)->Destroy();
     cCellAppData* g3 = (cCellAppData*)g_pCellAppData;
     if (g3) {
         void* v = g3->mpBegin44;
-        if (v && *(int*)((char*)v - 4)) operator_delete__(v);
+        if (v && *(int*)((char*)v - 4)) operator delete[](v);
         cSPAppDataGlobals_s00e4_ba40* pGlobals = (cSPAppDataGlobals_s00e4_ba40*)g3;
-        pGlobals->mFieldMap_28.NukeSubtree(pGlobals->mFieldMap_28.mRoot_0c);
+        ((NukeTree*)&pGlobals->mFieldMap_28)->Nuke((NukeNode*)pGlobals->mFieldMap_28.mRoot_0c);
         pGlobals->mMap_04.SetSerializer();
-        operator_delete__(g3);
+        operator delete[](g3);
     }
 }

@@ -11,7 +11,7 @@
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?WSearch@@YAPAGPAG000@Z  004297f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?SetCapacity@WString_s0042_f160@@QAEXI@Z  0042f360  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?SprintfCore@Str@@QAEPAU1@PBDPAX@Z  0045de10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCinematicManager.cpp  ?FUN_0045ec30@@YAMPBM@Z  0045ec30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  _FUN_0045ec30  0045ec30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?SetKey@DirtyState@@QAEXABUDirtyStateKey@@@Z  00571d40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ??4VecPair@@QAEAAU0@ABU0@@Z  00571d60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?Notify@OwnerHandle@@QAEXXZ  00571d90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

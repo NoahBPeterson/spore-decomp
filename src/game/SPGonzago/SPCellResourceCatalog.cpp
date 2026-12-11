@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 
@@ -14,7 +15,7 @@ extern int* gListSentinel;        // 0x016b44f0
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int* gListSentinel;        // 0x016b44f0
 const char* DebugNameFromSPID(int id);  // 0x00e4bf30
-void  FUN_00e84e40(const char* fmt, ...); // 0x00e84e40
+extern "C" void  FUN_00e84e40(const char* fmt, ...) throw(...); // 0x00e84e40
 int   FUN_00e823e0();                     // 0x00e823e0
 // ---- items of slice s00e819b0 end
 
@@ -104,7 +105,7 @@ void LoadResource(int* param_1)
 }  // namespace SP
 
 // @ 0x00e823a0
-int FUN_00e823a0(int param_1, int* param_2)
+extern "C" int FUN_00e823a0_00e823a0(int param_1, int* param_2) throw(...)
 {
     *param_2 = param_1;
     (*(int*)(param_1 + 0xc))++;
@@ -129,3 +130,6 @@ void FUN_00e824d0()
         operator delete[](p);
     }
 }
+
+// globals this file uses, with the values the game starts with
+int* gListSentinel = 0;  // 0x016b44f0

@@ -10,6 +10,25 @@
 #include "SPGonzago/VectorOperators.h"
 #include "SP/EditorSlotMap.h"
 #include <stdarg.h>
+struct TextureRefPtr;
+struct ByteVector {  // defined in SPGonzago/_at_00426430.cpp
+    char* DoAllocateAndCopy(unsigned int, char const*, char const*);  // 0x00426950
+};
+struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
+    void DoInsertValue(TextureRefPtr*, TextureRefPtr const&);  // 0x00425a80
+};
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
+struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    wchar_t* erase(wchar_t*, wchar_t*);  // 0x0042e2f0
+};
+struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
+    void Free();  // 0x004c0b80
+};
+void operator delete[](void*);  // 0x00f47380
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -38,7 +57,7 @@ struct AtomicRefCounted {
     int pad;
     long mnRefCount;
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
-    void Release();   // 0x00402420
+    int Release();   // 0x00402420
 };
 struct ThreadedObject { void Release(); };  // Resource::ThreadedObject::Release, 0x00404f90
 template <class T> struct intrusive_ptr {
@@ -77,7 +96,6 @@ struct AtomicRefVector {
     intrusive_ptr<AtomicRefCounted>* mpEnd;
     intrusive_ptr<AtomicRefCounted>* mpCapacity;
     void Destroy();   // 0x00425990
-    void DoPushBack(intrusive_ptr<AtomicRefCounted>* pos, const intrusive_ptr<AtomicRefCounted>* v);  // 0x00425a80
     ~AtomicRefVector();
     void push_back(const intrusive_ptr<AtomicRefCounted>& v);
 };
@@ -121,7 +139,6 @@ struct RangeFreeVector {
 struct ThreadedRefVector {
     ThreadedObject** mpBegin;
     ThreadedObject** mpEnd;
-    void Destroy();   // 0x004c0b80
     ~ThreadedRefVector();
     void DestroyNoRelease();
 };
@@ -134,7 +151,6 @@ struct RangeOpVector {
 struct TrivialVector {
     unsigned int* mpBegin;
     unsigned int* mpEnd;
-    void Destroy();   // 0x004c0b80
     ~TrivialVector();
 };
 struct BufferParams {
@@ -207,7 +223,6 @@ struct ByteVec {
     uint8_t* mEnd;
     uint8_t* mCap;
     void DoPushBackRealloc(uint8_t* pos, const uint8_t& v);   // 0x00426730
-    uint8_t* DoAllocateAndCopy(uint32_t n, const uint8_t* first, const uint8_t* last);  // 0x00426950
     void push_back(const uint8_t& v);
     ByteVec& assign(const ByteVec& x);
     static void DoFree(uint8_t* p, uint32_t n)
@@ -539,7 +554,6 @@ inline bool KeyLess(uint32_t a, uint32_t b) { return a < b; }
 struct WString {
     wchar_t* mpBegin; wchar_t* mpEnd;
     void DoAssign(wchar_t* dst, const wchar_t* b, const wchar_t* e);   // 0x00428b90
-    void DoErase(wchar_t* b, wchar_t* e);                              // 0x0042e2f0
     WString& Replace(uint32_t pos, const wchar_t* s);
     WString& Erase(uint32_t pos, uint32_t n);
 };
@@ -693,7 +707,6 @@ struct KeyTree {
     TreeNode header;
     TreeIterator Find(const TreeKey* key);
 };
-void* NextNode(void* p);  // 0x00921580
 struct NodeCursor {
     void* node;
     NodeCursor* Advance();
@@ -753,7 +766,6 @@ struct RecordEntry {
     RecordEntry(const RecordEntry& o);
 };
 struct Deletable {
-    void DestroyBody();  // 0x00421CF0
     Deletable* Destroy(uint32_t flags);
 };
 // ---- items of slice s00422950 end
@@ -765,7 +777,6 @@ struct Vector3_s0042_3110 : rw::math::fpu::Vector3Template<float, 0> {
 struct Matrix3 {
     union { float m[3][3]; Vector3_s0042_3110 rows[3]; };
     Vector3_s0042_3110& operator[](int i) { return rows[i]; }
-    Matrix3& Assign(const Matrix3& m);   // @ 0x0041CB40 (other slice)
 };
 // ---- items of slice s00423110 end
 
@@ -959,7 +970,7 @@ void AtomicRefVector::push_back(const intrusive_ptr<AtomicRefCounted>& v)
     if (mpEnd < mpCapacity)
         ::new (mpEnd++) intrusive_ptr<AtomicRefCounted>(v);
     else
-        DoPushBack(mpEnd, &v);
+        ((::RefPtrVec*)this)->DoInsertValue((TextureRefPtr*)(mpEnd), (*(TextureRefPtr const*)(&v)));
 }
 
 // @ 0x004206f0
@@ -1026,7 +1037,7 @@ ThreadedRefVector::~ThreadedRefVector()
     range.current = (Ref*)mpBegin;
     for (; range.current < range.last; ++range.current)
         range.current->~Ref();
-    Destroy();
+    ((StrWriter*)this)->Free();
 }
 
 // @ 0x00420980
@@ -1043,7 +1054,7 @@ TrivialVector::~TrivialVector()
     int unusedTemp[3];   // reproduces the original frame size
     for (p = mpBegin; p < mpEnd; ++p) {
     }
-    Destroy();
+    ((StrWriter*)this)->Free();
 }
 
 // @ 0x004209f0
@@ -1119,7 +1130,7 @@ ByteVec& ByteVec::assign(const ByteVec& x)
     if (&x != this) {
         uint32_t n = x.mEnd - x.mBegin;
         if (n > (uint32_t)(mCap - mBegin)) {
-            uint8_t* pNew = DoAllocateAndCopy(n, x.mBegin, x.mEnd);
+            uint8_t* pNew = ((uint8_t*)((::ByteVector*)this)->DoAllocateAndCopy(n, (char const*)x.mBegin, (char const*)x.mEnd));
             ScratchSlots<13>();
             DestroyFrom(mBegin);
             DoFree(mBegin, mCap - mBegin);
@@ -1307,7 +1318,7 @@ void Thunk::Init(uint32_t arg)
 }
 
 // @ 0x00421f60
-void* __cdecl QueryB(Unknown** ref)
+extern "C" void* __cdecl QueryB(Unknown** ref) throw(...)
 {
     void* result;
     Unknown* p = *ref;
@@ -1350,7 +1361,7 @@ void Item12Vec::push_back(const Item12& v)
 }
 
 // @ 0x00422140
-RecIter FindIf(RecIter first, RecIter last, RecMatcher pred)
+extern "C" RecIter FindIf(RecIter first, RecIter last, RecMatcher pred) throw(...)
 {
     while (IterNotEqual(first, last) && !pred(*first))
         Advance(first);
@@ -1426,7 +1437,7 @@ KeyRec* LowerBound(KeyRec* first, KeyRec* last, const KeyRec& value)
 }
 
 // @ 0x004224b0
-Vector3 CatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t)
+extern "C" Vector3 CatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t) throw(...)
 {
     return Vector3(0.5f * (2.0f * p1
                    + (-p0 + p2) * t
@@ -1471,12 +1482,12 @@ WString& WString::Erase(uint32_t pos, uint32_t n)
 {
     uint32_t rem = (uint32_t)(mpEnd - mpBegin) - pos;
     const uint32_t* m = (rem < n) ? &rem : &n;
-    DoErase(mpBegin + pos, mpBegin + pos + *m);
+    ((WString_s0042_dee0*)this)->erase(mpBegin + pos, mpBegin + pos + *m);
     return *this;
 }
 
 // @ 0x00422950
-int QueryByHolder(QueryHolder* holder)
+extern "C" int QueryByHolder(QueryHolder* holder) throw(...)
 {
     int result;
     if (holder)
@@ -1548,7 +1559,7 @@ TreeIterator KeyTree::Find(const TreeKey* key)
 // @ 0x00422c50
 NodeCursor* NodeCursor::Advance()
 {
-    node = NextNode(node);
+    node = RBTreeIncrement((RBNode*)node);
     return this;
 }
 
@@ -1634,7 +1645,7 @@ RecordEntry::RecordEntry(const RecordEntry& o)
 Deletable* Deletable::Destroy(uint32_t flags)
 {
     uint32_t dead;
-    DestroyBody();
+    ((SlotMessage*)this)->Destruct();
     if (flags & 1)
         operator delete[](this);
     return this;
@@ -1663,7 +1674,7 @@ Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110* out, const Vector3_s004
 }
 
 // @ 0x00423250
-uint8_t Matrix3Equal(const Matrix3* a, const Matrix3* b)
+extern "C" uint8_t Matrix3Equal(const Matrix3* a, const Matrix3* b) throw(...)
 {
     int eq;
     if (a->rows[0] == b->rows[0] && a->rows[1] == b->rows[1] && a->rows[2] == b->rows[2])
@@ -1699,6 +1710,6 @@ Matrix3* Matrix3Multiply(Matrix3* out, const Matrix3* a, const Matrix3* b)
         Vector3_s0042_3110& e1 = vx[i];
         e1[2] = fZ;
     }
-    out->Assign(vx);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(vx)));
     return out;
 }

@@ -61,7 +61,7 @@ static const float g_kDefaultBorderWidth = 2.0f;     // 0x01470f1c
 
 void* GetUTFWinAllocator();                                                            // 0x009512c0
 void* operator new(unsigned int size, int align, const char* name, void* alloc);       // 0x009512d0
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete[](void* p);                                                       // 0x00f47380
 
 struct TextStyleManager {

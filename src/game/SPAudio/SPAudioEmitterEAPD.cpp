@@ -13,6 +13,11 @@
 #include "SP/Audio/cEAPDVoiceManager.h"
 #include <math.h>
 #include "SP/EditorBaseHelpers.h"
+struct S_00a466b0 {  // defined in SPAudio/MoreSmallFunctions.cpp
+    void set(int, int);  // 0x00a466b0
+};
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
@@ -27,9 +32,9 @@ typedef unsigned int   u32;
 struct AudioSystem;    // EA::Audio::System (vtable)
 struct EapdSystem;     // EA::Audio::Eapd::ISystem
 struct SASystem;       // SP::Audio::cSystem
-AudioSystem* GetSystemAT();                 // 0x00a206f0
-EapdSystem*  EapdGetSingletonPtr();         // 0x00a67c60
-SASystem*    SPGetSystem();                 // 0x00a421f0
+extern "C" AudioSystem* GetSystemAT() throw(...);                 // 0x00a206f0
+extern "C" EapdSystem*  EapdGetSingletonPtr() throw(...);         // 0x00a67c60
+extern "C" SASystem*    SPGetSystem() throw(...);                 // 0x00a421f0
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
 struct SoundEffect {
     void* vtbl0;      // +0x00
@@ -125,18 +130,17 @@ struct EmitterSub {
 extern char  g_0155332c;        // 0x155332c RB key base
 extern char  g_01553330;        // 0x1553330 RB loop end sentinel
 extern char  g_01553334;        // 0x1553334 RB loop head
-extern float f_01485720;        // 0x1485720  1.0f
+extern "C" float DAT_01485720;        // 0x1485720  1.0f
 typedef unsigned short u16;
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 void* __cdecl GetSingletonPtr();          // 0xa67c60 EA::Audio::Eapd::ISystem::GetSingletonPtr
 char* __cdecl FUN_00a37ae0();             // 0xa37ae0
 void* __cdecl FUN_005727e0();             // 0x5727e0
-void* __cdecl RBTreeIncrement(void* n);   // 0x921580
 void* __cdecl SPGetSystem_s00a3_7dd0();              // 0xa421f0 SP::Audio::SPGetSystem
 void* __cdecl GetSystemAT_s00a3_7dd0();              // 0xa206f0 EA::Audio::GetSystemAT
-struct EAPDLoad { bool Load(); };                          // 0xa37cc0 cEmitterEAPD::Load
+struct EAPDLoad { };                          // 0xa37cc0 cEmitterEAPD::Load
 struct SysA { void Do439b0(); };                           // 0xa439b0
-struct SysB { void Do466b0(void* c, void* p); };           // 0xa466b0
+struct SysB { };           // 0xa466b0
 // ---- items of slice s00a37dd0 end
 
 // @ 0x00a377b0
@@ -342,7 +346,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
     if (*(u8*)(esi + 0x28) & 1) return false;
 
     char* ebx4 = esi - 4;
-    if (!((EAPDLoad*)ebx4)->Load()) return false;
+    if (!((cEmitterEAPD*)ebx4)->Load()) return false;
 
     void* s2 = GetSingletonPtr();
     if (s2) {
@@ -369,17 +373,17 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                 u32 d = t - 1;
                 if (d == 0) {
                     char* p = FUN_00a37ae0();
-                    val = (*p == 0) ? 0.0f : f_01485720;
+                    val = (*p == 0) ? 0.0f : DAT_01485720;
                 } else {
                     if (d - 0xc != 0) {
-                        it = RBTreeIncrement(it);
+                        it = RBTreeIncrement((RBNode*)it);
                         if (it == &g_01553330) break;
                         continue;
                     }
                     val = *(float*)FUN_005727e0();
                 }
                 ((void(__thiscall*)(void*, void*, float))VFN(ebx4, 0xc))(ebx4, pv, val);
-                it = RBTreeIncrement(it);
+                it = RBTreeIncrement((RBNode*)it);
                 if (it == &g_01553330) break;
             }
         }
@@ -399,7 +403,10 @@ bool __fastcall FUN_00a37dd0(void* ctx)
 
     void* q = *(void**)(esi + 0x24);
     void* r = *(void**)(esi + 0x18);
-    ((SysB*)edi)->Do466b0(r, q);
+    ((::S_00a466b0*)edi)->set((int)(r), (int)(q));
     return true;
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+char g_0155332c = 0;  // 0x0155332c

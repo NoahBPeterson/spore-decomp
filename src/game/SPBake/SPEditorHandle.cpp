@@ -6,6 +6,17 @@
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/COM/IUnknown32.h"
+#include "SP/Accessor.h"
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
+    int Release();  // 0x0040f360
+};
+struct cSPColorRGB;
+namespace SP { class cPropertyList; }
+namespace SP { extern "C" bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*) throw(...); }  // 0x006a11b0
 using EA::COM::IUnknown32;
 
 // unnamed retail callees and globals (address in the comment)
@@ -32,7 +43,6 @@ struct cMWModel {
     uint32_t mFlags;              // +0x04
     char   pad_08[0x38];
     int    mRefCount;             // +0x40
-    void Release();               // 0x40f360
     void SetFlag(int v);          // 0x437f70 (thiscall, ret 4)
 };
 
@@ -72,13 +82,11 @@ struct cSPEditorBlock {
     void* mModelWorld;            // +0x18  cIModelWorld*
     uint32_t mInstance;           // +0x1c
 };
-void*  PropertyManager();                                                   // @ 0x0067de30
 void   GetFloatProperty(cPropertyList* pl, uint32_t key, float* out);       // @ 0x0040cf10
-void   GetPropertyAsKey(cPropertyList* pl, uint32_t key, void* out);        // @ 0x006a1250
+extern "C" void   GetPropertyAsKey_006a1250(cPropertyList* pl, uint32_t key, void* out) throw(...);        // @ 0x006a1250
 struct Property {
     char pad[0x12];
     uint16_t mType;               // +0x12
-    float* GetFloat();                                                      // 0x0041ea70
     bool*  GetBool();                                                       // 0x0041e920
 };
 inline void* WorldSlot(cMWModel* p, int slot)
@@ -108,7 +116,7 @@ struct ModelRef {
             ++pNew->mRefCount;
         mpObject = pNew;
         if (pTemp)
-            pTemp->Release();
+            ((Counted*)pTemp)->Release();
         return *this;
     }
 };
@@ -262,17 +270,16 @@ struct cSPEditorBlock_s0047_e4b0 {
     char pad[0x48];
     float mPosX, mPosY, mPosZ;    // +0x48
 };
-void  GetPropertyAsColorRGB(cPropertyList* pl, uint32_t key, void* out);   // @ 0x006a11b0
 inline void GetFloatProperty_s0047_e4b0(cPropertyList* pl, uint32_t key, float* out)
 {
     if (pl) {
         Property* prop;
         if (((bool(__thiscall*)(cPropertyList*, uint32_t, void**))pl->vptr[9])(pl, key, (void**)&prop)
                 && prop->mType == 0xd)
-            *out = *prop->GetFloat();
+            *out = *((EA::Variant*)prop)->GetFloat();
     }
 }
-extern Vector3 g_defaultHandleColor;   // 0x015d443c (equiv t2)
+Vector3 g_defaultHandleColor;   // 0x015d443c (equiv t2)
 // ---- items of slice s0047e4b0 end
 
 // 0x0047d870: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047d870/s0047d870.cpp
@@ -284,7 +291,7 @@ void cSPEditorHandle::Destroy()
     if (this->mOverdrawModel)
         ((void(__thiscall*)(cMWModel*))((void**)(*(void**)this->mOverdrawModel))[1])(this->mOverdrawModel);
     if (this->mModel)
-        this->mModel->Release();
+        ((Counted*)this->mModel)->Release();
     if (this->mPropList)
         ((void(__thiscall*)(cPropertyList*))this->mPropList->vptr[1])(this->mPropList);
     this->vptr2 = &g_vtblC;
@@ -296,7 +303,7 @@ void cSPEditorHandle::LoadProps()
 {
     uint32_t key[3];
     ((void(__thiscall*)(cSPEditorHandle*, void*))this->vptr[13])(this, key);
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     if (this->mPropList) {
         cPropertyList* temp = this->mPropList;
         this->mPropList = 0;
@@ -313,12 +320,12 @@ void cSPEditorHandle::LoadProps()
             Property* local = 0;
             bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc24d, (void**)&local);
             if (ok && local->mType == 0xd) {
-                float* f = local->GetFloat();
+                float* f = ((EA::Variant*)local)->GetFloat();
                 this->mDefaultScale = *f;
             }
         }
-        GetPropertyAsKey(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
-        GetPropertyAsKey(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
+        GetPropertyAsKey_006a1250(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
+        GetPropertyAsKey_006a1250(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
         if (this->mPropList) {
             Property* local = 0;
             bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc33e, (void**)&local);
@@ -379,7 +386,7 @@ void cSPEditorHandle::Shutdown()
             cMWModel* t = this->mModel;
             this->mModel = 0;
             if (t)
-                t->Release();
+                ((Counted*)t)->Release();
         }
     }
     if (this->mOverdrawModel) {
@@ -395,7 +402,7 @@ void cSPEditorHandle::Shutdown()
             cMWModel* t = this->mOverdrawModel;
             this->mOverdrawModel = 0;
             if (t)
-                t->Release();
+                ((Counted*)t)->Release();
         }
     }
     if (this->mPropList) {
@@ -446,10 +453,10 @@ void* cSPEditorHandle_s0047_e4b0::GetHandleColorForState(void* out, int state)
     color.z = g_defaultHandleColor.z;
     if (this->mPropList) {
         switch (state) {
-        case 0: GetPropertyAsColorRGB(this->mPropList, 0x050fc18b, &color); break;
-        case 1: GetPropertyAsColorRGB(this->mPropList, 0x050fc187, &color); break;
-        case 2: GetPropertyAsColorRGB(this->mPropList, 0x050fc189, &color); break;
-        case 3: GetPropertyAsColorRGB(this->mPropList, 0x050fc187, &color); break;
+        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc18b, (cSPColorRGB*)&color); break;
+        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc187, (cSPColorRGB*)&color); break;
+        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc189, (cSPColorRGB*)&color); break;
+        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc187, (cSPColorRGB*)&color); break;
         }
     }
     ((float*)out)[0] = color.x;
@@ -467,10 +474,10 @@ void* cSPEditorHandle_s0047_e4b0::GetOverdrawHandleColorForState(void* out, int 
     color.z = g_defaultHandleColor.z;
     if (this->mPropList) {
         switch (state) {
-        case 0: GetPropertyAsColorRGB(this->mPropList, 0x050fc18c, &color); break;
-        case 1: GetPropertyAsColorRGB(this->mPropList, 0x050fc188, &color); break;
-        case 2: GetPropertyAsColorRGB(this->mPropList, 0x050fc18a, &color); break;
-        case 3: GetPropertyAsColorRGB(this->mPropList, 0x050fc188, &color); break;
+        case 0: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc18c, (cSPColorRGB*)&color); break;
+        case 1: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc188, (cSPColorRGB*)&color); break;
+        case 2: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc18a, (cSPColorRGB*)&color); break;
+        case 3: SP::GetPropertyAsColorRGB((SP::cPropertyList const*)this->mPropList, 0x050fc188, (cSPColorRGB*)&color); break;
         }
     }
     ((float*)out)[0] = color.x;

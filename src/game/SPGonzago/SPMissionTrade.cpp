@@ -3,6 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
 // ---- items of slice s01347830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -43,7 +47,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -62,7 +65,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -122,10 +125,10 @@ namespace Simulator {
 template<typename T> bool AlwaysValid();
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);
@@ -146,10 +149,8 @@ namespace Simulator {
 void WriteText_00694fc0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_0057ce00(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_00acbb80(void* pData, const char* pName, int depth);
@@ -164,7 +165,7 @@ namespace Simulator {
 #define FLOAT_ATTR Read4<float>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, AlwaysValid<float>, ToXml_00acbb80
 }
 namespace Simulator {
-#define BOOL_ATTR  Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
+#define BOOL_ATTR  FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
 }
 namespace Simulator {
 extern AttrSlot cTradeOffer_sAttributes[5];   // 0x015773b8
@@ -178,10 +179,13 @@ namespace Simulator {
 namespace Simulator {
 void InitTradeOfferAttributes()
 {
-    ADD_TRADE(0, "mTradeState",    0xf38538ad, 0x1f0, Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, ToXml_0057cde0)
-    ADD_TRADE(1, "mTradeItemType", 0xf38538ae, 0x1f4, Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, ToXml_0057cde0)
-    ADD_TRADE(2, "mTradeKind",     0xf38538af, 0x1f8, Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, ToXml_0057cde0)
-    ADD_TRADE(3, "mBoughtItem",    0xf38538b0, 0x1fc, Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00)
-    ADD_TRADE(4, "mSoldItem",      0xf38538b1, 0x1fd, Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00)
+    ADD_TRADE(0, "mTradeState",    0xf38538ad, 0x1f0, Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, Simulator::ToXmlInt32)
+    ADD_TRADE(1, "mTradeItemType", 0xf38538ae, 0x1f4, Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, Simulator::ToXmlInt32)
+    ADD_TRADE(2, "mTradeKind",     0xf38538af, 0x1f8, Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, Simulator::ToXmlInt32)
+    ADD_TRADE(3, "mBoughtItem",    0xf38538b0, 0x1fc, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, Simulator::ToXmlBool)
+    ADD_TRADE(4, "mSoldItem",      0xf38538b1, 0x1fd, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, Simulator::ToXmlBool)
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cTradeOffer_sAttributes[5]; }  // 0x015773b8

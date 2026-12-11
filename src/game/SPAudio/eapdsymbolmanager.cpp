@@ -18,6 +18,30 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+#include "SP/Accessor.h"
+namespace EA { namespace Audio { namespace Eapd { struct InitAllocator; } } }
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct FixedPool {  // defined in SPAudio/eapdsystem.cpp
+    bool Init(unsigned int, int, EA::Audio::Eapd::InitAllocator*, EA::Audio::Eapd::InitAllocator*);  // 0x00a53210
+}; } } }
+namespace EA { namespace Random {
+struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    double GenerateDouble();  // 0x009362d0
+}; } }
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_symbol(EA::Audio::Eapd::t_gobj*, EA::Audio::Eapd::t_symbol) throw(...); } } }  // 0x00a49590
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
+namespace EA { namespace Audio { namespace Eapd { class _class; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_bang(EA::Audio::Eapd::_class**); } } }  // 0x00a49560
+int FUN_00921340(unsigned int);  // 0x00921340
+extern "C" void FUN_00e82690(int, float) throw(...);  // 0x00e82690
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_typedmess(EA::Audio::Eapd::t_class**, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a48100
 
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
@@ -85,7 +109,6 @@ public:
 };
 
 struct CppRandom {
-    double GenerateDouble();
 };
 
 struct LocData {
@@ -244,7 +267,6 @@ public:
     void*          mpHead;               // +0x24
     uint32_t       mnCurrentSize;        // +0x28
     uint32_t       mnPeakSize;           // +0x2c
-    bool Init(uint32_t nodeSize, uint32_t count, void* a1, void* a2); // 0xa53210
     ~FixedPool();                                                     // 0xa531b0
 };
 
@@ -287,7 +309,6 @@ public:
     ~Hashtable();                                                     // 0xa672e0
     __declspec(noinline) void ClearBucketsRaw(HashNode** arr, uint32_t n); // 0xa66bf0
     HashIter  find(const uint32_t& key);                              // 0x645ed0
-    HashRange EqualRange(const uint32_t& key);                        // 0x9a6dd0
     HashIter  erase(HashIter it);                                     // 0xa66cc0
     void      Rehash(uint32_t n);                                     // 0xa66b40
     bool      Init(uint32_t a, uint32_t b, uint32_t c);               // 0xa67440
@@ -321,7 +342,6 @@ public:
     __declspec(noinline) void  SendSymbol(uint32_t key, uint32_t b, uint32_t c, uint32_t d); // 0xa67040
     __declspec(noinline) void  BindingsListDispatch(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f);      // 0xa670b0
     __declspec(noinline) void  BindingsTypedmessDispatch(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f); // 0xa67130
-    bool  InitBuffer(uint32_t a, uint32_t b, uint32_t c);                                // 0xa66890
     bool  InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eapd::t_symbol* out); // 0xa674e0
     __declspec(noinline) bool GetSymbolFromName(const char* name, EA::Audio::Eapd::t_symbol* out); // 0xa67570
     bool  Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t (*hashFn)(const char*)); // 0xa67670
@@ -351,7 +371,7 @@ public:
 float gHitDefaultForce = 200.0f;                                              // 0x01550aa8
 float gHitForceScale = 1.0f;                                                // 0x01550aac
 float gHitBodyScale = 1.5f;                                                 // 0x01550ac4
-extern CppRandom gCreatureEventRandom;                                      // 0x0166b4b8
+CppRandom gCreatureEventRandom;                                      // 0x0166b4b8
 
 extern "C" {
 extern EA::Audio::Eapd::t_symbol gEmptySymbol;                              // 0x0167589c
@@ -363,9 +383,8 @@ extern EA::Audio::Eapd::t_symbol gAnythingSymbol;                           // 0
 extern EA::Audio::Eapd::t_symbol gHashXSymbol;                              // 0x016758bc
 extern EA::Audio::Eapd::t_symbol gHashNSymbol;                              // 0x016758a4
 char     CheckCreatureCondition(const void* staticData, uint32_t condA, uint32_t condB); // 0x0099c710
-AnimEventTrackSpan* GetAnimEventTrack(AnimTrackHeader* header, int idx, int fallback);   // 0x0099d2b0
+extern "C" AnimEventTrackSpan* FUN_0099d2b0(AnimTrackHeader* header, int idx, int fallback) throw(...);   // 0x0099d2b0
 void     pd_list(EA::Audio::Eapd::t_pd* x, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv);      // 0x00a495b0
-void     pd_typedmess(EA::Audio::Eapd::t_pd* x, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv); // 0x00a48100
 }
 
 namespace nSPCreatureAnim {
@@ -403,10 +422,10 @@ void PlayFootstep(void* manager, nSPCreatureAnim::creature_instance_data* creatu
                   nSPCreatureAnim::creature_body_instance_data* body, float volume); // 0x009a6a00
 bool EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float* mat,
                        EA::Swarm::cIVisualEffect** outEffect);                      // 0x009fc050
-void AudioSetEvent1(EA::Swarm::cIVisualEffect* event, float maxDistance);           // 0x009fbd50
-void AudioSetEvent5(EA::Swarm::cIVisualEffect* event, const void* value);           // 0x009fbd30
-void AudioSetEvent9(EA::Swarm::cIVisualEffect* event, const float* value);          // 0x009fbcd0
-void AudioSetEvent10(EA::Swarm::cIVisualEffect* event, float value);                // 0x009fbcf0
+extern "C" void AudioSetEvent1(EA::Swarm::cIVisualEffect* event, float maxDistance) throw(...);           // 0x009fbd50
+extern "C" void AudioSetEvent5(EA::Swarm::cIVisualEffect* event, const void* value) throw(...);           // 0x009fbd30
+extern "C" void AudioSetEvent9(EA::Swarm::cIVisualEffect* event, const float* value) throw(...);          // 0x009fbcd0
+extern "C" void AudioSetEvent10(EA::Swarm::cIVisualEffect* event, float value) throw(...);                // 0x009fbcf0
 unsigned int PlaySound(const char* name, nSPCreatureAnim::creature_instance_data* creature,
                        int soundId, const float* pos, char a, uint32_t b, float volume); // 0x009a5090
 void QuaternionToMatrix(float* out, const float* quat);                             // 0x009a46a0
@@ -415,14 +434,8 @@ static inline checkerlib::vector_3 operator*(float s, const checkerlib::vector_3
 {
     return checkerlib::vector_3(s * v.x, s * v.y, s * v.z);
 }
-void DispatchRawFloatEvent(int effectId, float value);                              // 0x00e82690
-IMessageServer* GetMessageServer();                                                 // 0x0067dcc0
 
-uint32_t EapdPrimeBelow(uint32_t n);                                                // 0x00921340
-void  OutletBang(void* atom);                                                       // 0x00a49560
-void  OutletFloat(void* atom, float f);                                             // 0x00a49570
-void  OutletSymbol(void* atom, EA::Audio::Eapd::t_symbol name);                     // 0x00a49590
-SymbolManager* GetSymbolManager();                                                  // 0x00a67cc0
+extern "C" SymbolManager* FUN_00a67cc0() throw(...);                                                  // 0x00a67cc0
 
 // Retail layout view for nSPCreatureAnim::creature_instance_data fields shifted
 // relative to the dev-PDB header (EventCondition4CC at +0x2a8, Effects at +0x17a0).
@@ -548,7 +561,7 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
     }
 
     case 6: {
-        DispatchRawFloatEvent(effectId, nSPCreatureAnim::GetEventDataAsFloat(
+        FUN_00e82690(effectId, nSPCreatureAnim::GetEventDataAsFloat(
             eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, 0.0f, evalCtx));
         return;
     }
@@ -757,8 +770,8 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
         msg.mBoneIdx = posBodyIdx;
         msg.mEventValue = eventData->mEventValue;
         msg.mField14 = eventData->mField4c;
-        if (GetMessageServer() != 0)
-            GetMessageServer()->PostMessage(eventData->mEffectId, &msg, 0);
+        if ((IMessageServer*)SP::MessageServer() != 0)
+            ((IMessageServer*)SP::MessageServer())->PostMessage(eventData->mEffectId, &msg, 0);
         return;
     }
 
@@ -968,7 +981,7 @@ void ProcessEventList(creature_event_data* eventData, int count, void* manager,
                                 uint32_t probBits = nSPCreatureAnim::GetEventDataAs32Bits(
                                     eventData->mEventType, &eventData->mField4c, 1, 0, owner, 0,
                                     FloatAsBits(1.0f), evalCtx);
-                                if (gCreatureEventRandom.GenerateDouble() > BitsAsFloat(probBits))
+                                if (((EA::Random::RandomMersenneTwister_s0093_6090*)&gCreatureEventRandom)->GenerateDouble() > BitsAsFloat(probBits))
                                     probOk = false;
                             }
                             if (probOk) {
@@ -985,8 +998,8 @@ void ProcessEventList(creature_event_data* eventData, int count, void* manager,
 }
 
 // @ 0x009a7f10
-void EvaluateAnimEvents(void* manager, nSPCreatureAnim::creature_instance_data* owner,
-                        AnimEventEvalContext* evalState, uint32_t eventMask, float currentTime)
+extern "C" void EvaluateAnimEvents(void* manager, nSPCreatureAnim::creature_instance_data* owner,
+                        AnimEventEvalContext* evalState, uint32_t eventMask, float currentTime) throw(...)
 {
     uint64_t layerBit = 1ull << evalState->mLayerIndex;
     uint32_t triggerCount = evalState->mpTriggersEnd - evalState->mpTriggersBegin;
@@ -1009,7 +1022,7 @@ void EvaluateAnimEvents(void* manager, nSPCreatureAnim::creature_instance_data* 
             int boneFilter = ch->mBoneIdx == 0xff ? -1 : ch->mBoneIdx;
             if (triggerChannel == ch->mChannelId) {
                 AnimTrackSlot* slot = &evalState->mpTrackSlots[triggerChannel];
-                AnimEventTrackSpan* span = GetAnimEventTrack(slot->mpHeader, 0, -1);
+                AnimEventTrackSpan* span = FUN_0099d2b0(slot->mpHeader, 0, -1);
                 uint8_t* framePtr = slot->mpHeader->mpEventTrackBase + span->mDataOffset +
                                     span->mFrameStride * frameIdx;
                 AnimTrackFrameHeader* frame = reinterpret_cast<AnimTrackFrameHeader*>(framePtr);
@@ -1098,11 +1111,11 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
     if (nb < 3) {
         mnBucketCount = 3;
     } else {
-        mnBucketCount = EapdPrimeBelow(nb) + 1;
+        mnBucketCount = FUN_00921340(nb) + 1;
     }
     if ((mnBucketCount << 2) == 0xc)
-        return Init(0xc, a + 1, reinterpret_cast<void*>(b), reinterpret_cast<void*>(c));
-    if (!Init(0xc, a, reinterpret_cast<void*>(b), reinterpret_cast<void*>(c)))
+        return ((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a + 1, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c)));
+    if (!((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c))))
         return false;
     void* p = mInitAllocator.Alloc(mnBucketCount * 4);
     mpBucketBuffer = p;
@@ -1112,7 +1125,7 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
 // @ 0x00a66b40
 void Hashtable::Rehash(uint32_t n)
 {
-    HashNode** arr = reinterpret_cast<HashNode**>(EapdPrimeBelow(n));
+    HashNode** arr = reinterpret_cast<HashNode**>(FUN_00921340(n));
     const uint32_t& ic = n;
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
         HashNode* node = mpBucketArray[i];
@@ -1260,7 +1273,7 @@ bool SymbolManager::Unbind(uint32_t key, const char*, void* value)
 {
     Hashtable& h = mBindings;
     HashRange r;
-    r = h.EqualRange(key);
+    r = ((EapdHashTable*)&h)->equal_range(key);
     HashIter it = r.first;
     while (it.mpNode != r.second.mpNode) {
         if (it.mpNode->mValue == value) {
@@ -1279,7 +1292,7 @@ void* SymbolManager::BindX(EA::Audio::Eapd::t_symbol s)
 {
     void* r = 0;
     uint32_t key = s.mHash;
-    HashRange t = mBindings.EqualRange(key);
+    HashRange t = ((EapdHashTable*)&mBindings)->equal_range(key);
     HashNode* node = t.first.mpNode;
     if (node != t.second.mpNode) {
         r = node->mValue;
@@ -1297,7 +1310,7 @@ EA::Audio::Eapd::t_pd* SymbolManager::FindByClass(uint32_t key, const char*, EA:
 {
     Hashtable& h = mBindings;
     HashRange t;
-    t = h.EqualRange(key);
+    t = ((EapdHashTable*)&h)->equal_range(key);
     HashNode*  node   = t.first.mpNode;
     HashNode** bucket = t.first.mpBucket;
     HashNode*  end    = t.second.mpNode;
@@ -1318,12 +1331,12 @@ EA::Audio::Eapd::t_pd* SymbolManager::FindByClass(uint32_t key, const char*, EA:
 void SymbolManager::SendBang(EA::Audio::Eapd::t_symbol s)
 {
     uint32_t key = s.mHash;
-    HashRange t = mBindings.EqualRange(key);
+    HashRange t = ((EapdHashTable*)&mBindings)->equal_range(key);
     HashNode*  node   = *(HashNode* volatile*)&t.first.mpNode;
     HashNode*  end    = *(HashNode* volatile*)&t.second.mpNode;
     HashNode** bucket = t.first.mpBucket;
     while (node != end) {
-        OutletBang(node->mValue);
+        EA::Audio::Eapd::pd_bang((EA::Audio::Eapd::_class**)node->mValue);
         node = node->mpNext;
         while (!node)
             node = *++bucket;
@@ -1334,12 +1347,12 @@ void SymbolManager::SendBang(EA::Audio::Eapd::t_symbol s)
 void SymbolManager::SendFloat(EA::Audio::Eapd::t_symbol s, float f)
 {
     uint32_t key = s.mHash;
-    HashRange t = mBindings.EqualRange(key);
+    HashRange t = ((EapdHashTable*)&mBindings)->equal_range(key);
     HashNode*  node   = *(HashNode* volatile*)&t.first.mpNode;
     HashNode*  end    = *(HashNode* volatile*)&t.second.mpNode;
     HashNode** bucket = t.first.mpBucket;
     while (node != end) {
-        OutletFloat(node->mValue, f);
+        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)node->mValue, f);
         node = node->mpNext;
         while (!node)
             node = *++bucket;
@@ -1351,7 +1364,7 @@ void SymbolManager::SendSymbol(uint32_t key, uint32_t, uint32_t c, uint32_t d)
 {
     Hashtable& h = mBindings;
     HashRange t;
-    t = h.EqualRange(key);
+    t = ((EapdHashTable*)&h)->equal_range(key);
     HashNode*  node   = t.first.mpNode;
     HashNode** bucket = t.first.mpBucket;
     HashNode*  end    = t.second.mpNode;
@@ -1359,7 +1372,7 @@ void SymbolManager::SendSymbol(uint32_t key, uint32_t, uint32_t c, uint32_t d)
     s.mHash = c;
     s.mpName = reinterpret_cast<const char*>(d);
     while (node != end) {
-        OutletSymbol(node->mValue, s);
+        EA::Audio::Eapd::pd_symbol((EA::Audio::Eapd::t_gobj*)node->mValue, s);
         node = node->mpNext;
         while (!node)
             node = *++bucket;
@@ -1374,7 +1387,7 @@ void SymbolManager::BindingsListDispatch(uint32_t a, uint32_t, uint32_t c, uint3
     s.mpName = reinterpret_cast<const char*>(d);
     Hashtable* h = &mBindings;
     HashRange r;
-    r = h->EqualRange(a);
+    r = ((EapdHashTable*)h)->equal_range(a);
     HashIter it = r.first;
     HashNode* end = r.second.mpNode;
     if (it.mpNode != end) {
@@ -1396,12 +1409,12 @@ void SymbolManager::BindingsTypedmessDispatch(uint32_t a, uint32_t, uint32_t c, 
     s.mpName = reinterpret_cast<const char*>(d);
     Hashtable* h = &mBindings;
     HashRange r;
-    r = h->EqualRange(a);
+    r = ((EapdHashTable*)h)->equal_range(a);
     HashIter it = r.first;
     HashNode* end = r.second.mpNode;
     if (it.mpNode != end) {
         do {
-            pd_typedmess(static_cast<EA::Audio::Eapd::t_pd*>(it.mpNode->mValue), s, e,
+            EA::Audio::Eapd::pd_typedmess(static_cast<EA::Audio::Eapd::t_pd*>(it.mpNode->mValue), s, e,
                          reinterpret_cast<EA::Audio::Eapd::t_atom*>(f));
             it.mpNode = it.mpNode->mpNext;
             while (!it.mpNode)
@@ -1411,54 +1424,54 @@ void SymbolManager::BindingsTypedmessDispatch(uint32_t a, uint32_t, uint32_t c, 
 }
 
 // @ 0x00a671b0
-void sys_vgui(uint32_t a, uint32_t b, uint32_t c)
+extern "C" void sys_vgui_00a671b0(uint32_t a, uint32_t b, uint32_t c) throw(...)
 {
-    GetSymbolManager()->VguiBind(a, b, c);
+    FUN_00a67cc0()->VguiBind(a, b, c);
 }
 
 // @ 0x00a671d0
-void EapdBindRemove(EA::Audio::Eapd::t_symbol s)
+extern "C" void EapdBindRemove(EA::Audio::Eapd::t_symbol s) throw(...)
 {
-    GetSymbolManager()->BindX(s);
+    FUN_00a67cc0()->BindX(s);
 }
 
 // @ 0x00a671f0
 EA::Audio::Eapd::t_pd* EA::Audio::Eapd::pd_findbyclass(t_symbol s, t_class* cls)
 {
-    return GetSymbolManager()->FindByClass(s.mHash, s.mpName, cls);
+    return FUN_00a67cc0()->FindByClass(s.mHash, s.mpName, cls);
 }
 
 // @ 0x00a67210
-void pd_send_bang(uint32_t a, uint32_t b)
+extern "C" void pd_send_bang(uint32_t a, uint32_t b) throw(...)
 {
     EA::Audio::Eapd::t_symbol s;
     s.mpName = reinterpret_cast<const char*>(b);
     s.mHash = a;
-    GetSymbolManager()->SendBang(s);
+    FUN_00a67cc0()->SendBang(s);
 }
 
 // @ 0x00a67230
 void pd_send_float(EA::Audio::Eapd::t_symbol s, float f)
 {
-    GetSymbolManager()->SendFloat(s, f);
+    FUN_00a67cc0()->SendFloat(s, f);
 }
 
 // @ 0x00a67250
-void pd_send_symbol(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+extern "C" void pd_send_symbol(uint32_t a, uint32_t b, uint32_t c, uint32_t d) throw(...)
 {
-    GetSymbolManager()->SendSymbol(a, b, c, d);
+    FUN_00a67cc0()->SendSymbol(a, b, c, d);
 }
 
 // @ 0x00a67280
-void pd_list_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
+extern "C" void pd_list_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f) throw(...)
 {
-    GetSymbolManager()->BindingsListDispatch(a, b, c, d, e, f);
+    FUN_00a67cc0()->BindingsListDispatch(a, b, c, d, e, f);
 }
 
 // @ 0x00a672b0
-void pd_typedmess_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
+extern "C" void pd_typedmess_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f) throw(...)
 {
-    GetSymbolManager()->BindingsTypedmessDispatch(a, b, c, d, e, f);
+    FUN_00a67cc0()->BindingsTypedmessDispatch(a, b, c, d, e, f);
 }
 
 // @ 0x00a672e0
@@ -1591,18 +1604,18 @@ bool SymbolManager::GetSymbolFromName(const char* name, EA::Audio::Eapd::t_symbo
 // @ 0x00a675f0
 EA::Audio::Eapd::t_symbol* EA::Audio::Eapd::gensym(t_symbol* out, const char* name)
 {
-    if (!GetSymbolManager()->GetSymbolFromName(name, out))
+    if (!FUN_00a67cc0()->GetSymbolFromName(name, out))
         *out = gEmptySymbol;
     return out;
 }
 
 // @ 0x00a67620
-bool pd_bind(void* x, EA::Audio::Eapd::t_symbol s)
+extern "C" bool pd_bind(void* x, EA::Audio::Eapd::t_symbol s) throw(...)
 {
     KeyValue kv;
     *reinterpret_cast<void* volatile*>(&kv.mValue) = const_cast<char*>(s.mpName);
     uint32_t h = s.mHash;
-    SymbolManager* mgr = GetSymbolManager();
+    SymbolManager* mgr = FUN_00a67cc0();
     kv.mValue = x;
     _ReadWriteBarrier();
     *reinterpret_cast<uint8_t*>(&x) = 0;
@@ -1617,7 +1630,7 @@ bool SymbolManager::Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_
 {
     if (hashFn)
         mHashFunction = hashFn;
-    bool r = InitBuffer(c, d, e) & 1;
+    bool r = ((EapdSystemOverflow*)this)->Init(c, d, e) & 1;
     r &= mSymbols.Init(b, d, e);
     r &= mBindings.Init(a, d, e);
     r &= GetSymbolFromName("float", &gFloatSymbol);

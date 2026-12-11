@@ -25,6 +25,8 @@
 #include "sse_helpers.h"
 #include <new>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
+extern "C" void* CopyElem38(void*, void*, void const*) throw(...);  // 0x007d5590
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -50,12 +52,12 @@ using rw::math::fpu::Vector3Template;
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, unsigned n);    // 0x11e0744
 extern "C" void  __stdcall ehvec_ctor(void* dst, const void* src, unsigned size, int count, void* ctor); // 0x406540
 extern "C" void* __stdcall arrElemCopy(void* dst, void* src);                   // 0xac8980
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p);
 bool WildcardMatch(const char* text, const char* pattern, bool ignoreCase);     // 0x0093D5D0
 
 extern char gEmptyString;                                                       // 0x01667BAC
-extern char gEmptyStringCap;                                                    // 0x01667BAD
+extern "C" char g_1667bad;                                                    // 0x01667BAD
 extern int  gGmeRefCountVtbl;                                                   // 0x13ef094
 extern int  gWorldVtblA;                                                        // 0x1455fb8
 extern int  gWorldVtblB;                                                        // 0x1455fb4
@@ -136,7 +138,7 @@ struct cGlobalParamsOps : public cGlobalParams {
 };
 
 struct StringOps : public eastl::string8 {
-    void Init() { mpBegin = &gEmptyString; mpEnd = &gEmptyString; mpCapacity = &gEmptyStringCap; }
+    void Init() { mpBegin = &gEmptyString; mpEnd = &gEmptyString; mpCapacity = &g_1667bad; }
     void Reset() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
     void Destroy() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete(mpBegin); }
     __declspec(noalias) void Assign(const char* first, const char* last);                           // 0x00454cb0
@@ -218,7 +220,7 @@ struct EffectTypeEntry {                                                        
     cIComponent* (*mpFactory)(void* resolved, int page);                        // +0x00
     char mPad04[0x20 - 0x04];
 };
-extern EffectTypeEntry gEffectTypes[];                                          // 0x01675EB8
+extern "C" EffectTypeEntry gEffectTypes[];                                          // 0x01675EB8
 
 struct GmeRefCount {
     virtual void AddRef();
@@ -263,7 +265,6 @@ struct EffectInfoOps : public cIEffectsManager::cEffectInfo {
 struct EffectInfoVectorOps : public eastl::vector<cIEffectsManager::cEffectInfo, eastl::sp_vector_allocator> {
     __declspec(noalias) void Insert(cIEffectsManager::cEffectInfo* pos, const EffectInfoTemp* src); // 0x00a6b150
 };
-cTransform* CombineEffectTransform(cTransform* result, const cTransform* local, const cTransform* src); // 0x007d5590
 
 struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
     bool mInitialized;                                                          // +0x0c
@@ -605,7 +606,7 @@ cEffectsWorld::cEffectsWorld(unsigned flags, const void* params)
     _ReadWriteBarrier();
     mDebugName.mpBegin = &gEmptyString;
     mDebugName.mpEnd = &gEmptyString;
-    mDebugName.mpCapacity = &gEmptyStringCap;
+    mDebugName.mpCapacity = &g_1667bad;
 }
 
 // @ 0x00a70870
@@ -1326,7 +1327,7 @@ void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
                             component = rec.mComponent;
                             rec.mTimeScale = def->mTimeScale;
                             cTransform tr;
-                            component->SetTransforms(*CombineEffectTransform(&tr, &def->mLocalXform, &effect->mCmptSourceTransform), effect->mCmptRigidTransform);
+                            component->SetTransforms(*(cTransform*)CopyElem38(&tr, &def->mLocalXform, &effect->mCmptSourceTransform), effect->mCmptRigidTransform);
                             if (BitTest(effect->mFlags, 1))
                                 component->SetIsVisible(false);
                             if (BitTest(effect->mFlags, 9) && !BitTest(effect->mFlags, 10)) {

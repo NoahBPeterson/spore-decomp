@@ -8,7 +8,7 @@
 #include "rw/audio/core/Voice.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float  kOne;           // 0x01485720  1.0f
+static const float kOne = 1.0f;           // 0x01485720  1.0f
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
@@ -22,7 +22,7 @@ typedef signed int s32;
 typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
-extern const float  kOne;           // 0x01485720  1.0f
+// 0x01485720  1.0f
 struct SampleBuffer {
     void* mpSystem;      // +0x00
     u8*   mpStorage;     // +0x04
@@ -59,7 +59,7 @@ struct Mixer {
     int  ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice); // 0x011549c0
     int  HandleBufferStatusUnavailable(Voice* voice, PlugIn* plugIn, s32 count); // 0x01154920
 };
-void* FUN_01143430(s32 a, s32 b, s32 c, void* name, void* obj, void* sys);
+extern "C" void* FUN_01143430(s32 a, s32 b, s32 c, void* name, void* obj, void* sys) throw(...);
 void  eastl_vector_insert(void* dst, void* src, u32 size);  // 0x011e0744 (CRT memmove thunk)
 void* operator_new_arr(void* dst, s32 fill, u32 size);      // 0x011e073e (CRT memset thunk)
 // ---- items of slice s011549c0 end

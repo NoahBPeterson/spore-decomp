@@ -17,12 +17,12 @@
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
 #include "sse_helpers.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 using EA::ArgScript::cError;
 using EA::ArgScript::cExpression;
 using EA::ArgScript::cExprFunction;
 
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" __declspec(dllimport) int           __cdecl isspace(int);
 extern "C" __declspec(dllimport) int           __cdecl isdigit(int);
@@ -52,17 +52,17 @@ extern "C" long double __cdecl CIpow();
 typedef eastl::hash_map<eastl::string8, EA::AutoRefCount<cExprFunction>, eastl::hash<eastl::string8>, eastl::equal_to<eastl::string8>, eastl::allocator, 0>::node_type ExprMapNode;
 
 extern "C" char     g_1667bac[];        // 0x01667bac eastl empty-string sentinel
-extern "C" char     g_13ebb38[];        // 0x013ebb38 allocator.h file name
+extern "C" char     kEastlAllocFile[];        // 0x013ebb38 allocator.h file name
 extern "C" char g_141b18c[] = "ArgScript";        // 0x0141b18c "ArgScript"
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); // 0x011e0744 CRT memcpy
-extern void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
+extern "C" void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
 extern ExprMapNode* gEmptyBucketArray[]; // 0x0154df28
 extern float gOne;               // 0x01485720
 static const float gTwo = 2.0f;               // 0x01470f1c
 
 __declspec(noreturn)
 void __cdecl CxxThrowException(void* obj, void* throwInfo); // 0x011e0912
-void   __cdecl ThrowCError(void* out, const char* fmt, ...);                      // 0x0052df30
+extern "C" void   __cdecl ErrorStringCtor(void* out, const char* fmt, ...) throw(...);                      // 0x0052df30
 double __cdecl ParseReal(const char* s, const char** end);                        // 0x0092dc50
 float  __cdecl ExpF(float x);                                                     // 0x00571cc0
 bool   __cdecl StrEqual(const eastl::string8& a, const eastl::string8& b);        // 0x00554fb0
@@ -123,7 +123,7 @@ struct ScopedString8 : public eastl::string8 {
             mpBegin    = g_1667bac;
             mpCapacity = g_1667bac + 1;
         } else {
-            mpBegin    = static_cast<char*>(EASTL_allocator_allocate(n, g_141b18c, 0, 0, g_13ebb38, 0xd1));
+            mpBegin    = static_cast<char*>(operator new[](n, g_141b18c, 0, 0, kEastlAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         }
         FUN_011e0744(mpBegin, first, static_cast<unsigned>(last - first));
@@ -380,7 +380,7 @@ void __stdcall EvalExpectCharThrow(const char** p, char c)
     DiscardWhiteSpace(p);
     if (**p != c) {
         char buf[16];
-        ThrowCError(buf, "Expected '%c'", static_cast<int>(c));
+        ErrorStringCtor(buf, "Expected '%c'", static_cast<int>(c));
         CxxThrowException(buf, &g_TI_cError);
     }
     ++*p;
@@ -395,7 +395,7 @@ unsigned char __stdcall EvalContinueChar(const char** p, char c)
         return 0;
     if (ch != c) {
         char buf[16];
-        ThrowCError(buf, "Expected '%c'", static_cast<int>(c));
+        ErrorStringCtor(buf, "Expected '%c'", static_cast<int>(c));
         CxxThrowException(buf, &g_TI_cError);
     }
     ++*p;
@@ -465,12 +465,12 @@ float cExpression::EvalRealNumber(const char*& p)
         return reinterpret_cast<cExprFunction*>(it->mpObj)->EvalReal(p, this);
     {
         char buf[16];
-        ThrowCError(buf, "Unknown function '%s'", name.mpBegin);
+        ErrorStringCtor(buf, "Unknown function '%s'", name.mpBegin);
         CxxThrowException(buf, &g_TI_cError);
     }
     } else {
         char buf[16];
-        ThrowCError(buf, "Bad real expression");
+        ErrorStringCtor(buf, "Bad real expression");
         CxxThrowException(buf, &g_TI_cError);
     }
 }
@@ -481,7 +481,7 @@ int cExpression::EvalIntParentheses(const char*& p)
     DiscardWhiteSpace(&p);
     if (*p != '(') {
         char buf[16];
-        ThrowCError(buf, "Expected '%c'", '(');
+        ErrorStringCtor(buf, "Expected '%c'", '(');
         CxxThrowException(buf, &g_TI_cError);
     }
     ++p;
@@ -489,7 +489,7 @@ int cExpression::EvalIntParentheses(const char*& p)
     DiscardWhiteSpace(&p);
     if (*p != ')') {
         char buf[16];
-        ThrowCError(buf, "Expected '%c'", ')');
+        ErrorStringCtor(buf, "Expected '%c'", ')');
         CxxThrowException(buf, &g_TI_cError);
     }
     ++p;
@@ -507,7 +507,7 @@ void cExpression::EvalString(const char*& p, eastl::string8* out)
         DiscardWhiteSpace(&p);
         if (*p != ')') {
             char buf[16];
-            ThrowCError(buf, "Expected '%c'", ')');
+            ErrorStringCtor(buf, "Expected '%c'", ')');
             CxxThrowException(buf, &g_TI_cError);
         }
         ++p;
@@ -725,7 +725,7 @@ float cExpression::EvalRealParentheses(const char*& p)
     DiscardWhiteSpace(&p);
     if (*p != '(') {
         char buf[16];
-        ThrowCError(buf, "Expected '%c'", '(');
+        ErrorStringCtor(buf, "Expected '%c'", '(');
         CxxThrowException(buf, &g_TI_cError);
     }
     ++p;
@@ -733,7 +733,7 @@ float cExpression::EvalRealParentheses(const char*& p)
     DiscardWhiteSpace(&p);
     if (*p != ')') {
         char buf[16];
-        ThrowCError(buf, "Expected '%c'", ')');
+        ErrorStringCtor(buf, "Expected '%c'", ')');
         CxxThrowException(buf, &g_TI_cError);
     }
     ++p;
@@ -786,11 +786,11 @@ int cExpression::EvalIntNumber(const char*& p)
         if (it != 0)
             return reinterpret_cast<cExprFunction*>(it->mpObj)->EvalInt(p, this);
         char buf[16];
-        ThrowCError(buf, "Unknown int function '%s'", name.mpBegin);
+        ErrorStringCtor(buf, "Unknown int function '%s'", name.mpBegin);
         CxxThrowException(buf, &g_TI_cError);
     }
     char buf[16];
-    ThrowCError(buf, "Bad integer expression");
+    ErrorStringCtor(buf, "Bad integer expression");
     CxxThrowException(buf, &g_TI_cError);
 }
 
@@ -1042,7 +1042,7 @@ int cExpression::EvalBoolParentheses(const char*& p)
     DiscardWhiteSpace(&p);
     if (*p != '(') {
         char buf[16];
-        ThrowCError(buf, "Expected '%c'", '(');
+        ErrorStringCtor(buf, "Expected '%c'", '(');
         CxxThrowException(buf, &g_TI_cError);
     }
     ++p;
@@ -1050,7 +1050,7 @@ int cExpression::EvalBoolParentheses(const char*& p)
     DiscardWhiteSpace(&p);
     if (*p != ')') {
         char buf[16];
-        ThrowCError(buf, "Expected '%c'", ')');
+        ErrorStringCtor(buf, "Expected '%c'", ')');
         CxxThrowException(buf, &g_TI_cError);
     }
     ++p;
@@ -1062,13 +1062,13 @@ bool cExpression::ParseBool(const char* s)
 {
     if (*s == 0) {
         char buf[16];
-        ThrowCError(buf, "empty expression");
+        ErrorStringCtor(buf, "empty expression");
         CxxThrowException(buf, &g_TI_cError);
     }
     int v = EvalBoolExpression(s);
     if (*s != 0) {
         char buf[16];
-        ThrowCError(buf, "Garbage at end of bool expression");
+        ErrorStringCtor(buf, "Garbage at end of bool expression");
         CxxThrowException(buf, &g_TI_cError);
     }
     return v != 0;

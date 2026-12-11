@@ -52,3 +52,10 @@ FontServer* GetFontServer(bool bCreateIfNotFound)
 }
 
 }}
+
+
+// @ 0x00885c90
+#pragma pack(push, 1)
+struct C_00885c90 { char pad[0x1d8]; int field; int Get(); };
+#pragma pack(pop)
+int C_00885c90::Get() { return field; }

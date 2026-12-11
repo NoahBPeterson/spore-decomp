@@ -14,6 +14,10 @@
 #include "SP/cSPMission.h"
 #include "SP/cSPPlanetaryArtifact.h"
 #include "EA/UTFWin/IWindow.h"
+#include "SP/Accessor.h"
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 using SP::cString;
 using EA::UTFWin::IWindow;
 using SP::cPropertyList;
@@ -96,8 +100,6 @@ public:
 }
 namespace EA {
 namespace Messaging {
-void RemoveHandler(Server_s0107_b260* pServer, IHandler_s0107_b260* pHandler, uint32_t* pIds,
-                   uint32_t nIdCount, int32_t nPriority); // 0x00571db0
 }
 }
 namespace EA {
@@ -117,14 +119,13 @@ public:
         if (mpServer != 0) {
             Server_s0107_b260* pServer = mpServer;
             mpServer = 0;
-            RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount,
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, (unsigned int const*)mpIdArray, mnIdArrayCount,
                           mnPriority);
         }
     }
 };
 }
 }
-EA::Messaging::Server_s0107_b260* MessageServer(); // 0x0067dcc0
 class cPropertyValue {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
@@ -141,7 +142,6 @@ public:
     virtual void GetProperty(uint32_t nKey, uint32_t nId,
                              cPropertyList** ppProperty); // +0x2c
 };
-cPropertyManager* PropertyManager(); // 0x0067de30
 class cUniverseTuningMessage {
 public:
     uint8_t mnPad00[0x18];       // +0x00
@@ -183,7 +183,7 @@ cUniverseSimulatorTuning::cUniverseSimulatorTuning()
     mUberTurretProtectionFactor = 1.0f;
     mBuildingsForTargetingHomePlanet = 100;
 
-    mAutoHandler.mpServer = MessageServer();
+    mAutoHandler.mpServer = (EA::Messaging::Server_s0107_b260*)SP::MessageServer();
     mAutoHandler.mpHandler = this;
     mAutoHandler.mpIdArray = gUniverseTuningMessageIds;
     mAutoHandler.mnIdArrayCount = 1;
@@ -195,7 +195,7 @@ cUniverseSimulatorTuning::cUniverseSimulatorTuning()
 // @ 0x0107bed0
 void cUniverseSimulatorTuning::Init()
 {
-    cPropertyManager* pManager = PropertyManager();
+    cPropertyManager* pManager = (cPropertyManager*)SP::PropertyManager();
     cPropertyList* pOldProperty = mPropertyList.mpObject;
     if (pOldProperty != 0) {
         mPropertyList.mpObject = 0;

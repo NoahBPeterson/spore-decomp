@@ -27,7 +27,7 @@ int   __cdecl class_new(void* a, void* b, void* newfn, void* dtor,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool  __cdecl class_addanything(void* cls, void* fn);                                // 0x00a47f90
+extern "C" bool  __cdecl FUN_00a47f90(void* cls, void* fn) throw(...);                                // 0x00a47f90
 }
 }
 }
@@ -38,7 +38,7 @@ int sendgame_new(int a, int b);  // 0x00a3eef0 (stays in the slice: not this obj
 void sendgame_anything(int self, int sym, int b, int argc, int* argv);  // 0x00a3ef30 (stays in the slice: not this object's)
 
 // @ 0x00a3f000
-bool SendGame_Register(void)
+extern "C" bool SendGame_Register(void) throw(...)
 {    int buf[2];
     int* p = EA::Audio::Eapd::gensym(buf, "sendgame");   // "sendgame"
     int cls = EA::Audio::Eapd::class_new((void*)p[0], (void*)p[1],
@@ -46,7 +46,10 @@ bool SendGame_Register(void)
     spSendGameClass = cls;
     bool ok = spSendGameClass != 0;
     ok &= 1;
-    bool r = EA::Audio::Eapd::class_addanything((void*)cls, (void*)sendgame_anything);
+    bool r = EA::Audio::Eapd::FUN_00a47f90((void*)cls, (void*)sendgame_anything);
     r &= ok;
     return r;
 }
+
+// globals this file uses, with the values the game starts with
+int spSendGameClass = 0;  // 0x0166eeec

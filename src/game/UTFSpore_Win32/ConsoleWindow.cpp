@@ -30,6 +30,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -47,7 +48,7 @@ extern uint8_t g_vtbl_ConsoleScrollbarDrawable_ISerializable[];            // 0x
 extern uint8_t g_vtbl_ConsoleScrollbarDrawable_IScrollbarDrawable[];       // 0x0144485c
 extern uint8_t g_vtbl_ConsoleScrollbarDrawable_IDrawable[];                // 0x01441a2c
 float g_MaxLayoutHeight = 100000.0f;                                            // 0x013f6d90
-extern float g_MouseWheelScrollScale;                                      // 0x013eb960
+static const float g_MouseWheelScrollScale = 0.01f;                                      // 0x013eb960
 float g_ScrollbarAlphaScale = 0.0f;                                        // 0x0166b1bc
 extern void* g_EmptyHashBucket;                                            // 0x0154df28
 

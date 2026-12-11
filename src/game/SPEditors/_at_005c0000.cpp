@@ -42,6 +42,17 @@
 #include "SP/cSPPalette.h"
 #include "SP/cSPPaletteItemRollover.h"
 #include "cSPUIPropertyLayout.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+    void SetVisibility(bool);  // 0x005c2960
+    void Update(int);  // 0x005c28b0
+}; }
+namespace EA { namespace ResourceMan { class Key; } }
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int) throw(...);  // 0x00807bb0
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float) throw(...); }  // 0x00804fc0
 struct UIWindowInterface;
 float GetAlpha(UIWindowInterface*);  // 0x00805040
 
@@ -479,7 +490,6 @@ using EA::UTFWin::IWinProc_s005c_6340;
 using EA::UTFWin::Message_s005c_6340;
 using EA::RectT_s005c_6340;
 namespace SP {
-EA::Messaging::IMessageServer* MessageServer();                                     // 0x0067dcc0
 }
 namespace SP {
 class cSPPaletteItem_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, public EA::COM::IUnknown32_s005c_6340 {
@@ -591,10 +601,10 @@ class cPaletteWidget {
 
 // ---- items of slice s005c9230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kRealOne = 1.0f;   // 0x01485720  _HK_REAL_ONE
-extern const float kScrollRate;   // 0x013eb960
+static const float kScrollRate = 0.01f;   // 0x013eb960
 float kMinRatio = 0.001f;           // 0x013f9428
 static const float kHalf = 0.5f;               // 0x01471064
-extern char g_1516838[];   // 0x01516838 .. 0x0151688c  the palette icon keys (a key every 0xc bytes, used from +0, +0x18, +0x24, +0x30, +0x48, +0x54)
+extern "C" char g_1516838[];   // 0x01516838 .. 0x0151688c  the palette icon keys (a key every 0xc bytes, used from +0, +0x18, +0x24, +0x30, +0x48, +0x54)
 namespace EA {
   // namespace EA
 }
@@ -710,11 +720,7 @@ class cSPPaletteSubCategoryUI {
   void Update(unsigned int deltaMs);
 };
 struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header's Update and SetVisibility are dev-only
-  void Update(unsigned int dt);         // 0x005c28b0
-  void SetVisibility(bool visible);     // 0x005c2960
 };
-void __cdecl SetWindowAlpha(void* window, float alpha);                // 0x00804fc0
-void __cdecl SetWindowImage(void* window, void* image, int flags);     // 0x00807bb0
 // ---- items of slice s005c9230 end
 
 // @ 0x005c1cc0  eastl::find<T**, T*>
@@ -787,7 +793,7 @@ namespace SP {
 void cSPPaletteItemUISelectable_s005c_6340::SetIsSelected(bool selected)
 {
   if (selected) {
-    MessageServer()->MessageSend(0x47a9a20, this, 0);
+    SP::MessageServer()->MessageSend(0x47a9a20, this, 0);
   } else if (mSelected) {
     mSelected = false;
     Deselect();
@@ -874,15 +880,15 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       float weight = mVec80.mpBegin[i];
       if (weight != kRealOne)
         weight = (weight - alpha) * delta * kHalf + alpha;
-      SetWindowAlpha(window, weight);
-      ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->SetVisibility(ratio > kScrollRate);
+      SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)window, weight);
+      ((SP::cSPPaletteCategoryUI_s005c_1d70*)mVec6c.mpBegin[i])->SetVisibility(ratio > kScrollRate);
     }
   }
 
   // Refresh every category UI.
   const int ccount = (int)(mVec6c.mpEnd - mVec6c.mpBegin);
   for (int i = 0; i < ccount; ++i)
-    ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->Update(deltaMs);
+    ((SP::cSPPaletteCategoryUI_s005c_1d70*)mVec6c.mpBegin[i])->Update(deltaMs);
 
   // Pick each entry's icon from its state flags and push it to the window.
   const int icount = (int)(mVec30.mpEnd - mVec30.mpBegin);
@@ -906,7 +912,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       else
         image = g_1516838;
     }
-    SetWindowImage(mVec44.mpBegin[i], image, -1);
+    SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)image, -1);
   }
 }
 

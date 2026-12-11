@@ -64,17 +64,17 @@ struct cViewer {
     char      _p000[0x40];
     cViewer*  FUN_007c3f70();        // 0x007c3f70
 };
-extern cViewer g_15b7844;
-extern cViewer g_15b79b8;
-extern cViewer g_15b7b2c;
+extern "C" cViewer g_15b7844;  // 0x015b7844
+extern "C" cViewer g_15b79b8;  // 0x015b79b8
+extern "C" cViewer g_15b7b2c;  // 0x015b7b2c
 float g_f15b7744[21];            // source
 float g_f16df428[21];            // destination
 // ---- items of slice s013a55c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern cViewer g_15b7844;
-extern cViewer g_15b79b8;
-extern cViewer g_15b7b2c;
+extern "C" cViewer g_15b7844;  // 0x015b7844
+extern "C" cViewer g_15b79b8;  // 0x015b79b8
+extern "C" cViewer g_15b7b2c;  // 0x015b7b2c
 
 // @ 0x013a55c0
 void FUN_013a55c0(void)

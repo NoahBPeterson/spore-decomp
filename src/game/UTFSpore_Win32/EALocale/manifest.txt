@@ -10,5 +10,5 @@
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?SetNumberString@Locale@EA@@YAHNPA_WHPB_W@Z  00881ea0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?Locale_FindByLcid@@YA_NPBULocInfo@@PAULocBuf@@@Z  0087e130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?CopyFrom@FormatField@@QAEPAXPAU1@@Z  0087f4f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EALocale.cpp  ?GetFieldAsString@Locale@EA@@YAHHPB_WPA_WH_W@Z  0087d620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  _GetFieldAsString  0087d620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?CRTFindAliasDataByLocaleId@?A0x3f27686a@Locale@EA@@YAHPAPB_W@Z  0087f700  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

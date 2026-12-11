@@ -15,6 +15,12 @@ extern "C" char g_143cf5c[];
 #include "EA/Dasm/DisassemblerX86.h"
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
+void operator delete[](void*);  // 0x00f47380
+namespace eastl {
+struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
+}; }
+namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
 typedef EA::ResourceMan::FactoryBinary::Context Context;
 using EA::Debug::ReportWriter;
 
@@ -29,7 +35,7 @@ struct SpriteList {
 // ---- items of slice s00916960 end
 
 // ---- items of slice s0091a680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gOne;                    // 0x01485720 (_HK_REAL_ONE)
+extern "C" const float DAT_01485720;                    // 0x01485720 (_HK_REAL_ONE)
 static const float gTwo = 2.0f;                    // 0x01470f1c (2.0f)
 struct cWString {
     uint16_t* mpBegin;                  // +0x00
@@ -188,7 +194,6 @@ extern "C" __declspec(dllimport) BOOL  __stdcall SymGetLineFromAddr64(HANDLE, DW
 extern "C" __declspec(dllimport) BOOL  __stdcall SymGetSymFromAddr64(HANDLE, DWORD64, DWORD64*, void*);
 extern "C" __declspec(dllimport) BOOL  __stdcall CloseHandle(HANDLE);
 extern "C" __declspec(dllimport) HANDLE __stdcall CreateEventA(void*, BOOL, BOOL, LPCSTR);
-void EA_Text_StrncpyUTF8ToUTF16(void* dst, unsigned n, const void* src, int len); // 0x93cf10
 unsigned __int64 GetModuleBase(int);                 // 0x91a1d0
 void* FUN_00932060(const void* name);                // 0x932060
 struct HandlerNode { HandlerNode* mpNext; HandlerNode* mpPrev; void* mClient; };
@@ -217,7 +222,6 @@ struct FixedStr256 {
     char* mpSelf;
     char mBuffer[256];
     FixedStr256* assign(const char* s);                   // 0x00943570
-    void assignRange(const char* first, const char* last); // 0x00942e50
 };
 struct AddressInfoStrings {
     FixedStr256 file;      // +0x000
@@ -316,7 +320,7 @@ void SpriteList::Push(const unsigned int *item)
 
 // @ 0x0091b2f0
 cAddressRepCache::cAddressRepCache()
-: mfMaxLoadFactor(gOne)
+: mfMaxLoadFactor(DAT_01485720)
     , mfGrowthFactor(gTwo)
 {
     mpBucketArray = (cHashNode**)0x0154df28;
@@ -509,7 +513,7 @@ u8 MapFile::FindByAddress(u8* dst, u32 addr)
 int SymbolEngine::Load(const char* path, unsigned)
 {
     char buf[0x104];
-    EA_Text_StrncpyUTF8ToUTF16(buf, 0x104, path, -1);
+    EA::Text::StrncpyUTF8ToUTF16((char*)buf, 0x104, (wchar_t const*)path, -1);
     buf[0x103] = 0;
     if (*(unsigned __int64*)&mLo == 0) {
         *(unsigned __int64*)&mLo = GetModuleBase(0);
@@ -584,7 +588,7 @@ unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned add
             const char* name = sym.name;
             const char* end = name;
             while (*end) ++end;
-            strs->symbol.assignRange(name, end);
+            ((eastl::String8*)&strs->symbol)->assignRange(name, end);
             out[1] = (unsigned)sym.address;
             result |= 2;
         }
@@ -593,7 +597,7 @@ unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned add
 }
 
 // @ 0x0091ff50
-void GetUptime(unsigned* out)
+extern "C" void GetUptime(unsigned* out) throw(...)
 {
     tm_s0091_f520 t = {};
     t.tm_mon = 0;

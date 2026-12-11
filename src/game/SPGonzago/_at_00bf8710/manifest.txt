@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00bf8710.cpp  ?CanUseSuperweapon@cCivilization@@QAE_NH@Z  00bf8a00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -10,9 +10,22 @@ extern "C" char g_1416460[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
+extern "C" void RefCountAdd(void*) throw(...);  // 0x007fd140
+extern "C" void RefCountRelease(void*) throw(...);  // 0x007fcff0
+struct Pair8;
+struct Pair8Vector {  // defined in Spui/SPUIBehavior.cpp
+    Pair8* Insert(Pair8*, Pair8*);  // 0x007fcca0
+};
+namespace EA { namespace UTFWin { struct SerInfo; } }
+struct PredicateBaseObj {  // defined in Spui/SPUIBehavior.cpp
+    void GetSerializationInfo(EA::UTFWin::SerInfo*);  // 0x007fb250
+};
+struct ValueInterpolatorObj {  // defined in Spui/SPUIBehavior.cpp
+    void* Ctor();  // 0x007fba00
+};
 
 // ---- items of slice s007f8540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t, const char* name, int a, int b, int c, int d);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 // ---- items of slice s007f8540 end
 
 // ---- items of slice s007fc880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -29,9 +42,7 @@ inline void VCallV(void* o, int off) {
 void* f_5701b0(void* a, void* b, void* c, unsigned d); // hash find
 void  f_50e200(void* p);                              // hash free node
 void  f_56f3e0(void* a, void* b);                     // hash lookup
-void* f_8ac360(int n, void* p);                       // allocate raw
-void  f_7fcff0(void* p);                              // refcount release
-void  f_7fd140(void* p);                              // refcount add
+extern "C" void* FUN_008ac360(int n, void* p) throw(...);                       // allocate raw
 struct FlagObj {
     char pad0[0x10];
     unsigned mFlags;        // +0x10
@@ -55,7 +66,6 @@ struct C53 {
 };
 struct Vec8 {
     void* b; void* e; void* c; void* alloc;
-    void* Insert(void* pos, void* value);
     void* Emplace(void* pos, void* value);
 };
 // A Vec8 used as a sorted map: the lower bound of a key is found with f_5701b0, a missing key is inserted.
@@ -108,13 +118,11 @@ inline int VCallI(void* o, int off) {
 }
 struct SerItem3 { void* f0; void* f4; void* f8; void* fC; };
 struct Obj7fb250 {
-    void f(SerItem3* out);                            // 0x7fb250 ret 4
 };
 struct EvApi {                                          // thiscall helpers
     void BaseCtor();                                    // 0x7fbf40 ret 0
     void SetWinMessageType(unsigned);                   // 0x7fec00 ret 4
     void SetMessageWinId(unsigned);                     // 0x7fec90 ret 4
-    void InterpBaseCtor();                              // 0x7fba00 ret 0
 };
 struct PredState {
     char pad0[0x14];
@@ -225,7 +233,7 @@ class cSPUIBehaviorTimeFunctionDampedPeriodic : public cSPUIBehaviorTimeFunction
 // ---- items of slice s007fc880_o2 end
 
 // @ 0x007f9340
-void* FUN_007f9340(void** p, void** out)
+void* SPUICreateAnimationSequence(void** p, void** out)
 {
     p[0] = (void*)0x13f6400;
     p[2] = (void*)0x13f63fc;
@@ -255,19 +263,19 @@ void* Vec8::Emplace(void* pos, void* value)
     if (pos == self[1] && self[1] != self[2]) {
         void* slot = self[1];
         self[1] = (char*)self[1] + 8;
-        void* m = f_8ac360(8, slot);
+        void* m = FUN_008ac360(8, slot);
         if (m) {
             *(void**)m = *(void**)value;
             *((void**)m + 1) = *((void**)value + 1);
         }
     } else {
-        Insert(pos, value);
+        ((Pair8Vector*)this)->Insert((Pair8*)pos, (Pair8*)value);
     }
     return (char*)*self + idx * 8;
 }
 
 // @ 0x007fcff0
-void RefCountRelease(void* p)
+extern "C" void RefCountRelease(void* p) throw(...)
 {
     if (p == 0)
         return;
@@ -296,7 +304,7 @@ void** __thiscall VecMap8::FindInsert(void** out, unsigned* key)
 }
 
 // @ 0x007fd140
-void RefCountAdd(void* p)
+extern "C" void RefCountAdd(void* p) throw(...)
 {
     if (p == 0)
         return;
@@ -335,9 +343,9 @@ void FlagObj::SetFlag(unsigned mask, bool on)
         p = VCallR(mpOwner, 0x1c);
     if (p != 0 && ((old ^ nv) & 1) != 0 && VCallB(mpOwner, 0x54)) {
         if ((mFlags & 1) == 0)
-            f_7fcff0(p);
+            RefCountRelease(p);
         else
-            f_7fd140(p);
+            RefCountAdd(p);
     }
 }
 
@@ -497,7 +505,7 @@ bool SerLoadVector2(SerBuffer* p, void* self, SerItem14* item)
 // @ 0x007ff510
 ShadeColorFull* ShadeColorFull::Ctor()
 {
-    ((EvApi*)this)->InterpBaseCtor();
+    ((ValueInterpolatorObj*)this)->Ctor();
     mbFrom = 0;
     mbUseWin = 1;
     *(void**)((char*)this + 0x00) = (void*)vt_sc_a;
@@ -553,7 +561,7 @@ bool CopyThing(SerItem3* out, void* src)
 {
     Obj7fb250* o = *(Obj7fb250**)((char*)src + 4);
     SerItem3 tmp;
-    o->f(&tmp);
+    ((PredicateBaseObj*)o)->GetSerializationInfo((EA::UTFWin::SerInfo*)&tmp);
     out->f4 = tmp.f4;
     out->f8 = tmp.f8;
     out->f0 = tmp.f0;

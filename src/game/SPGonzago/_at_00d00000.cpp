@@ -15,6 +15,7 @@ extern "C" char g_15820f8[];
 #include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCity.h"
+void operator delete[](void*);  // 0x00f47380
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00d06710 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -69,7 +70,7 @@ extern void* g_vtbl_14790d0;      // 0x014790d0
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-int   __cdecl FUN_009399c0(void*, void*, ...);     // 0x009399c0  Sprintf16 (cdecl varargs)
+extern "C" int   __cdecl Sprintf16(void*, void*, ...) throw(...);     // 0x009399c0  Sprintf16 (cdecl varargs)
 u32   __cdecl FUN_00458a40(void*);                 // 0x00458a40
 void* __cdecl FUN_0067de30();                      // 0x0067de30  SP::PropertyManager
 struct Ext {
@@ -114,7 +115,7 @@ struct Ext {
     int*  PropGetInt();                            // 0x0041e990
     u32*  PropGetUInt();                           // 0x0041ea00
 };
-void* __cdecl FUN_00cd40b0(int);                   // 0x00cd40b0  cTribeModeStrategy::Instance
+extern "C" void* __cdecl TribeModeStrategy(int) throw(...);                   // 0x00cd40b0  cTribeModeStrategy::Instance
 void* __cdecl FUN_00b6f0c0(int);                   // 0x00b6f0c0
 struct C103 {
     void  FillCounts();                    // 0x00d07770
@@ -143,8 +144,8 @@ typedef char  (__thiscall* FnC2)(void*, u32, u32);
 typedef void  (__thiscall* FnGet3)(void*, u32, u32, void**);
 typedef char  (__thiscall* FnGet2)(void*, u32, void**);
 extern "C" char  __cdecl SP_GetPropertyAsKeyInstance(void*, u32, u32*); // 0x006a12a0
-extern "C" char  __cdecl SP_TryGetUIntProperty(void*, u32, u32*);       // 0x00410370
-extern "C" char  __cdecl SP_GetPropertyAsText(void*, u32, void*);       // 0x006a1360
+extern "C" char  __cdecl TryGetUIntProperty(void*, u32, u32*) throw(...);       // 0x00410370
+extern "C" char  __cdecl GetPropertyAsText(void*, u32, void*) throw(...);       // 0x006a1360
 struct CString14 {
     u8   mPad[0x14];
     char Load(u32 key, u32 id, s32 a);   // 0x006b54b0
@@ -306,19 +307,19 @@ void C103::FillCounts()
     Ext* layout = *(Ext**)(p + 4);        // re-read before each lookup
     void* w = layout->FindWindowByID(0x62770ed, 1);
     if (w != 0) {
-        FUN_009399c0(buf, g_countFormat_13f01bc, a);
+        Sprintf16(buf, g_countFormat_13f01bc, a);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
     layout = *(Ext**)(p + 4);
     w = layout->FindWindowByID(0x62770ee, 1);
     if (w != 0) {
-        FUN_009399c0(buf, g_countFormat_13f01bc, b);
+        Sprintf16(buf, g_countFormat_13f01bc, b);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
     layout = *(Ext**)(p + 4);
     w = layout->FindWindowByID(0x62770ef, 1);
     if (w != 0) {
-        FUN_009399c0(buf, g_countFormat_13f01bc, c);
+        Sprintf16(buf, g_countFormat_13f01bc, c);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
 }
@@ -547,13 +548,13 @@ int C103::CanAffordEmpire(int* desc)
         } else {
         {
             int v;
-            u8 g = SP_TryGetUIntProperty((void*)s, 0x64bd903, (u32*)&v);
+            u8 g = TryGetUIntProperty((void*)s, 0x64bd903, (u32*)&v);
             if (g != 0) {
                 u8 ok = ((Ext*)*(void**)(p + 8))->V_bdb930(((Ext*)*(void**)(p + 8))->VehicleSpecialty(), v);
                 if (ok == 0) {
                     if (desc != 0) {
                         ((Ext*)desc)->StrLoad(0x496bfb26, 0x10b, 0);
-                        SP_GetPropertyAsText((void*)s, 0x64bdb29, (char*)desc + 0x14);
+                        GetPropertyAsText((void*)s, 0x64bdb29, (char*)desc + 0x14);
                         *(int*)((char*)desc + 0x2c) = 0x5c5418f;
                     }
                     if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
@@ -629,7 +630,7 @@ u8 C103::TribeHasTool(int* desc)
         u32* pv = ((Ext*)prop)->PropGetUInt();
         int tid = *pv;
         if (tid == 0) { (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); return 0; }
-        u8 r = ((Ext*)FUN_00cd40b0(tid))->V_cd6e40(tid);
+        u8 r = ((Ext*)TribeModeStrategy(tid))->V_cd6e40(tid);
         (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
         return r;
     }
@@ -660,7 +661,7 @@ int C103::CanAffordTribe(int* desc)
             u32* pv = ((Ext*)prop)->PropGetUInt();
             int tid = *pv;
             if (tid != 0) {
-                if (((Ext*)FUN_00cd40b0(tid))->V_cd6ef0(tid) == 0) {
+                if (((Ext*)TribeModeStrategy(tid))->V_cd6ef0(tid) == 0) {
                     if (desc != 0) {
                         ((Ext*)desc)->StrLoad(0x496bfb26, 0x107, 0);
                         ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x207, 0);

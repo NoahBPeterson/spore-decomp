@@ -1,9 +1,9 @@
 # source  symbol  va  flags
-../src/game/SPEngine/_at_006b0000.cpp  ?SetSaveAreaFlag@@YAXE@Z  006b1d40  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  _SetSaveAreaFlag  006b1d40  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?Inc@Counter40@@QAE_NXZ  006b42f0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b4f40@@YA_NPBD@Z  006b4f40  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ??0CSink@@QAE@PAVIStream@IO@EA@@H@Z  006b4f60  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b4f90@CSink@@QAEX_N@Z  006b4f90  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ?Accumulate@CSink@@QAEX_N@Z  006b4f90  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b4fa0@CSink@@QAEXPAUVariant@EA@@@Z  006b4fa0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b4fd0@CSink@@QAEXPAUVariant@EA@@@Z  006b4fd0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b5000@CSink@@QAEXXZ  006b5000  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
@@ -16,4 +16,4 @@
 ../src/game/SPEngine/_at_006b0000.cpp  ?Save@BasisM@@QAEIPAX@Z  006b9190  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?SetA@MatOwner@@QAEXHM@Z  006ba800  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?SetB@MatOwner@@QAEXHH@Z  006ba840  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006bae50@@YAXXZ  006bae50  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  _FUN_006bae50  006bae50  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include

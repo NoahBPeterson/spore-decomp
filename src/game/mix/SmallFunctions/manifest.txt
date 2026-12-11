@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/mix/SmallFunctions.cpp  ?FUN_01143420@@YAHHHHPAH@Z  01143420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

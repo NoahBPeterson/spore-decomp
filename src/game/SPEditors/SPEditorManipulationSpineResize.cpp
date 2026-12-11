@@ -19,10 +19,32 @@
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
 #include <string.h>
+struct S_005ce260 {  // defined in SPEditors/SmallFunctions.cpp
+    int get();  // 0x005ce260
+};
+namespace SP {
+struct cSpineHelper {  // defined in SPEditors/SPEditorSpine.cpp
+    void* GetHandle(int);  // 0x005ce270
+}; }
+namespace SP { class cSPEditorBlock_s0048_8600; }
+namespace SP {
+struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void Clear();  // 0x00488980
+    void Init(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
+}; }
+namespace SP {
+struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
+    void SetFlag(bool, int);  // 0x005d1600
+}; }
+namespace SPB {
+struct SpineHandle_s005d_4630 {  // defined in SPEditors/SPEditorSpine.cpp
+    bool FUN_005d4970();  // 0x005d4970
+}; }
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005b7460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define PV_s005b_7460(n) virtual void pv##n();
 namespace rw {
 namespace math {
@@ -95,7 +117,6 @@ enum { kBlockFlagHidden = 7, kBlockFlagSkinPart = 11 };  // bit meanings guessed
 namespace SP {
 class cViewer_s005b_7460 {
  public:
-  bool GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_7460& origin, cSPVector3_s005b_7460& direction);  // 0x007c4730 (SP::cViewer::GetWorldRayFromScreenCoords)
 };
 }
 namespace SP {
@@ -186,10 +207,8 @@ class cSPEditorSpine_s005b_7460 {
   void MoveBlock(cSPEditorBlock_s005b_7460* block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);   // FUN_005d3010
   void StartDrag(cSPEditorBlock_s005b_7460** block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);  // FUN_005d43d0
   void Drag(cSPEditorBlock_s005b_7460** block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);       // FUN_005d4630
-  void Rebuild(bool a, bool b);                                              // FUN_005d1600
   cSPEditorSpinePart* GetPart(cSPEditorBlock_s005b_7460* block);                        // FUN_005ce270
   cSPEditorBlock_s005b_7460* GetFrontNext();                                            // FUN_005ce250
-  cSPEditorBlock_s005b_7460* GetBackNext();                                             // FUN_005ce260
   char pad[0xe8];
   cSPEditorBlock_s005b_7460* mFrontBlock;  // +0xe8
   cSPEditorBlock_s005b_7460* mBackBlock;   // +0xec
@@ -299,7 +318,7 @@ namespace eastl {
 rbtree_node_base_s005b_7460* RBTreeIncrement(const rbtree_node_base_s005b_7460* pNode);
 }
 namespace eastl {
-void RBTreeInsert(rbtree_node_base_s005b_7460* pNode, rbtree_node_base_s005b_7460* pNodeParent, rbtree_node_base_s005b_7460* pNodeAnchor, int insertionSide);
+extern "C" void RBTreeInsert_009216a0(rbtree_node_base_s005b_7460* pNode, rbtree_node_base_s005b_7460* pNodeParent, rbtree_node_base_s005b_7460* pNodeAnchor, int insertionSide) throw(...);
 }
 namespace eastl {
 template <typename K, typename V>
@@ -591,9 +610,6 @@ class cSPEditorSpinePart_s005b_85d0 {
 namespace SP {
 class cSPEditorSpine_s005b_85d0 {
  public:
-  cSPEditorSpinePart_s005b_85d0* GetPart(cSPEditorBlock_s005b_85d0* block);  // FUN_005ce270
-  void Rebuild(bool a, bool b);                        // FUN_005d1600
-  bool Check();                                        // FUN_005d4970
   void Rebuild2();                                     // FUN_005d1640
   char pad[0xe8];
   cSPEditorBlock_s005b_85d0* mFrontBlock;  // +0xe8
@@ -605,8 +621,6 @@ class cSPEditorLimbStructure_s005b_85d0 {
  public:
   cSPEditorLimbStructure_s005b_85d0();   // FUN_00488850
   ~cSPEditorLimbStructure_s005b_85d0();  // FUN_00488900
-  void Cleanup();             // FUN_00488980
-  void SetSource(cSPEditorLimbStructure_s005b_85d0* src, int a, int b);  // FUN_004891a0
 };
 }
 namespace SP {
@@ -807,7 +821,7 @@ bool cSPEditorManipulationSpineResize::OnMouseUp(int button, float x, float y, i
       EA::AutoRefCount_s005b_7460<cSPEditorAnimatedEventInfo_s005b_7460> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_7460());
       info->MessagePost(0x503b1435, mBlock, mBlock == 0 ? 0 : mBlock->mEditorModel, 0, 0, 0.0f, 0, -1, 1.0f);
     }
-    mSpine->Rebuild(false, true);
+    ((SP::cSpine75*)mSpine)->SetFlag(false, true);
     mSpine->GetPart(mBlock)->SetState(3, 1);
     bool usingSymmetry = mBlock->mEditorModel->IsUsingSymmetry();
     mBlock->mEditorModel->SetUsingSymmetry(false);
@@ -828,7 +842,7 @@ cSPEditorBlock_s005b_7460* cSPEditorManipulationSpineResize::GetNextVertebra()
   if (mBlock == mSpine->mFrontBlock)
     return mSpine->GetFrontNext();
   if (mBlock == mSpine->mBackBlock)
-    return mSpine->GetBackNext();
+    return ((cSPEditorBlock_s005b_7460*)((::S_005ce260*)mSpine)->get());
   return 0;
 }
 }  // namespace SP
@@ -871,7 +885,7 @@ void cSPEditorManipulationSpineResize::UpdatePlanePoint(float x, float y)
   cSPVector3_s005b_7460 point;
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
-    App()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+    ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
     origin = origin + mMouseOffset;
     const cSPVector3_s005b_7460 normal(1.0f, 0.0f, 0.0f);
     float denom = dir.Dot(normal);
@@ -953,7 +967,7 @@ rbtree_iterator_s005b_7460 BlockLimbMap::DoInsertValueImpl(rbtree_node_base_s005
   else
     side = 1;
   rbtree_node_s005b_7460* const pNodeNew = DoCreateNode(value);
-  RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+  RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
   mnSize++;
   return rbtree_iterator_s005b_7460(pNodeNew);
 }
@@ -1064,7 +1078,7 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::OnMouseDown(int button, float 
     int count = all.size();
     for (int i = 0; i < count; i++) {
       cSPEditorLimbStructure_s005b_85d0* limb = new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s005b_85d0();
-      limb->SetSource((cSPEditorLimbStructure_s005b_85d0*)all[i], 0, 0);
+      ((SP::cSPEditorLimbStructure_s0048_8600*)limb)->Init((SP::cSPEditorBlock_s0048_8600*)((cSPEditorLimbStructure_s005b_85d0*)all[i]), 0, 0);
       if (mLimbs.mpEnd < mLimbs.mpCapacity) {
         cSPEditorLimbStructure_s005b_85d0** p = mLimbs.mpEnd++;
         if (p)
@@ -1073,14 +1087,14 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::OnMouseDown(int button, float 
         mLimbs.DoInsertValue(mLimbs.mpEnd, limb);
       }
     }
-    if (mSpine->Check()) {
+    if (((SPB::SpineHandle_s005d_4630*)mSpine)->FUN_005d4970()) {
       mHasRoutes = true;
       mSpine->Rebuild2();
       mFrontAnchor = *(float*)((char*)mSpine->mFrontBlock + 0xdc0);
       mBackAnchor = *(float*)((char*)mSpine->mBackBlock + 0xdc0);
     }
-    mSpine->Rebuild(true, true);
-    cSPEditorSpinePart_s005b_85d0* part = mSpine->GetPart(mBlock);
+    ((SP::cSpine75*)mSpine)->SetFlag(true, true);
+    cSPEditorSpinePart_s005b_85d0* part = ((cSPEditorSpinePart_s005b_85d0*)((SP::cSpineHelper*)mSpine)->GetHandle((int)(mBlock)));
     part->SetState(2, 1);
     UpdatePlanePoint(x, y);
     if (all.mpBegin && ((int*)all.mpBegin)[-1] != 0)
@@ -1096,12 +1110,12 @@ void cSPEditorManipulationSpineResize_s005b_85d0::Shutdown()
 {
   mColorTimer = 0.0f;
   SetBlockHighlight(mBlock, false);
-  cSPEditorSpinePart_s005b_85d0* part = mSpine->GetPart(mBlock);
+  cSPEditorSpinePart_s005b_85d0* part = ((cSPEditorSpinePart_s005b_85d0*)((SP::cSpineHelper*)mSpine)->GetHandle((int)(mBlock)));
   if (part)
     part->SetState(1, 0);
   int count = mLimbs.size();
   for (int i = 0; i < count; i++) {
-    mLimbs[i]->Cleanup();
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbs[i])->Clear();
     cSPEditorLimbStructure_s005b_85d0* limb = mLimbs[i];
     if (limb) {
       limb->~cSPEditorLimbStructure_s005b_85d0();

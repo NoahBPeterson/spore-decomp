@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPAudio/_at_00a576c0_b.cpp  ?Find@CollTable@Eapd@Audio@EA@@QAEPAUCollNode@234@PAU5234@0I@Z  00a579d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a576c0_b.cpp  ?FreeList@CollTable@Eapd@Audio@EA@@QAEXPAPAUCollNode@234@I@Z  00a57af0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

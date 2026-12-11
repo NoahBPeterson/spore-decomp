@@ -4,7 +4,7 @@ extern "C" void FUN_00692fb0();
 extern "C" void FUN_00693150();
 extern "C" void FUN_00695080();
 extern "C" void FUN_00ac8050();
-extern "C" void FUN_00ae3430();
+extern "C" void ReadKey_00ae3430() throw(...);
 extern "C" void FUN_00ae3450();
 extern "C" void FUN_00ae5720();
 extern "C" void FUN_00bd1780();
@@ -42,6 +42,17 @@ extern "C" void FUN_00c87630();
 #include "SP/cString.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
+#include "SP/Accessor.h"
+namespace SP {
+struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+    void FUN_0104cbd0(int);  // 0x0104cbd0
+    void FUN_0104cc00(int);  // 0x0104cc00
+}; }
+namespace SP { class cString; }
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -63,8 +74,8 @@ extern void U_01353800_3_24();   // 0x00572810
 extern void U_01353800_3_28();   // 0x00572840
 extern void U_01353800_3_2c();   // 0x00693090
 extern void U_01353800_3_30();   // 0x00694f00
-extern void U_01353800_4_24();   // 0x00ac8750
-extern void U_01353800_4_28();   // 0x00ac8780
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
 extern void U_01353800_4_2c();   // 0x00693090
 extern void U_01353800_4_30();   // 0x00694fa0
 extern void U_01353800_4_34();   // 0x00b1fbf0
@@ -77,8 +88,8 @@ extern void U_01353800_7_24();   // 0x00572810
 extern void U_01353800_7_28();   // 0x00572840
 extern void U_01353800_7_2c();   // 0x00693090
 extern void U_01353800_7_30();   // 0x00694f00
-extern void U_01353800_8_24();   // 0x00ac8750
-extern void U_01353800_8_28();   // 0x00ac8780
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
 extern void U_01353800_8_2c();   // 0x00693090
 extern void U_01353800_8_30();   // 0x00694fa0
 extern void U_01353800_8_34();   // 0x00b1fbf0
@@ -129,8 +140,8 @@ extern void U_01353800_3_24();   // 0x00572810
 extern void U_01353800_3_28();   // 0x00572840
 extern void U_01353800_3_2c();   // 0x00693090
 extern void U_01353800_3_30();   // 0x00694f00
-extern void U_01353800_4_24();   // 0x00ac8750
-extern void U_01353800_4_28();   // 0x00ac8780
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
 extern void U_01353800_4_2c();   // 0x00693090
 extern void U_01353800_4_30();   // 0x00694fa0
 extern void U_01353800_4_34();   // 0x00b1fbf0
@@ -143,8 +154,8 @@ extern void U_01353800_7_24();   // 0x00572810
 extern void U_01353800_7_28();   // 0x00572840
 extern void U_01353800_7_2c();   // 0x00693090
 extern void U_01353800_7_30();   // 0x00694f00
-extern void U_01353800_8_24();   // 0x00ac8750
-extern void U_01353800_8_28();   // 0x00ac8780
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
 extern void U_01353800_8_2c();   // 0x00693090
 extern void U_01353800_8_30();   // 0x00694fa0
 extern void U_01353800_8_34();   // 0x00b1fbf0
@@ -155,7 +166,7 @@ extern void U_01353800_8_38();   // 0x0057ce00
 extern uint32_t   kItemMessageIDs[1];            // 0x01473528
 extern void*      kItemSerializerList;           // 0x01579f50
 extern void*      kSpaceInventorySerializerList; // 0x01579ed8
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace EA {
 namespace IO {
 bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endian);
@@ -179,7 +190,7 @@ struct ResourceKey {
     uint32_t mTypeID;
     uint32_t mGroupID;
 };
-extern ResourceKey kDefaultItemID;               // 0x01694cc4
+ResourceKey kDefaultItemID;               // 0x01694cc4
 extern ResourceKey kCargoPanelID;                // 0x01579eb0
 struct VObj174 {
     virtual void        AddRef();   // 0x00
@@ -338,13 +349,10 @@ struct RawPtrVec {
 struct cProperty {
     char      pad00[0x12];
     uint16_t  mType;            // 0x12
-    uint32_t* GetUInt();        // 0x0041ea00
     float*    GetFloat();       // 0x0041ea70
 };
 VObj174*     SP_PropertyManager();                       // 0x0067de30
-VObj174*     SP_ObjectTemplateDB();                      // 0x0067cb40
-bool         SP_GetPropertyAsKey(void* pList, uint32_t key, void* pDst);        // 0x006a1250
-bool         SP_GetPropertyAsText(void* pList, uint32_t key, void* pDst);       // 0x006a1360
+extern "C" VObj174*     ObjectTemplateDB_0067cb40() throw(...);                      // 0x0067cb40
 bool         SP_GetPropertyAsUint32Array(void* pList, uint32_t key, uint32_t& dstCount, void** pDst); // 0x006a0840
 VObj174*     GetUniverseContext();                      // 0x01021080
 typedef SP::cString cLocalizedString;
@@ -517,7 +525,7 @@ struct cVarListSerializer {
 // ---- items of slice s00c86aa0 end
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct cResource {
     virtual void v00();     // 0x00
     virtual void AddRef();  // 0x04
@@ -529,12 +537,9 @@ struct IResourceManager {
     virtual void v2();      // 0x08
     virtual bool IsLoaded(const ResourceKey& key, void* a, void* b, void* c, void* d, void* e); // 0x0c
 };
-IResourceManager* GetManager();                 // 0x0067dcd0
 struct ToolMethods {
     bool ToolCheck();               // 0x0104cbc0
     int  ToolCount();               // 0x00a02d30
-    void ToolSetCount(int n);       // 0x0104cc00
-    void ToolSetCount2(int n);      // 0x0104cbd0
 };
 void FUN_00ba57f0(const ResourceKey& key, int action);  // 0x00ba57f0
 void FUN_00ba5650(const ResourceKey& key, int action);  // 0x00ba5650
@@ -806,7 +811,7 @@ bool cSpaceInventory::HasTool(const ResourceKey& id)
 }
 
 // @ 0x00c87090
-bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem)
+extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...)
 {
     if (*ppItem != 0)
         (*ppItem)->Write(pStream);
@@ -846,7 +851,7 @@ ResourceKey cSpaceInventoryItem::GetImageID()
     key.mTypeID = 0;
     key.mGroupID = 0;
     cPropertyList* pList = mpPropList.mPtr;
-    if (SP_GetPropertyAsKey(pList, 0x3068d95c, &key))
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pList, 0x3068d95c, (EA::ResourceMan::Key*)&key))
         key.mTypeID = 0x2f7d0004;
     return key;
 }
@@ -870,7 +875,7 @@ ResourceKey cSpaceInventoryItem::GetPanelID()
         return key;
     }
     cPropertyList* pList = mpPropList.mPtr;
-    if (SP_GetPropertyAsKey(pList, 0xa6a37fc4, &key)) {
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pList, 0xa6a37fc4, (EA::ResourceMan::Key*)&key)) {
         key.mTypeID = 0xb1b104;
         key.mGroupID = 0x5f4d5e7;
     }
@@ -1073,11 +1078,11 @@ void cSpaceInventoryItem::SetPropList(cPropertyList* pPropList)
         if (pOld) pOld->Release();
     }
     if (pPropList != 0) {
-        SP_GetPropertyAsText(pPropList, 0x3068d95d, &mDescription);
-        SP_GetPropertyAsText(pPropList, 0x4cad19b, &mDetailDescription);
+        SP::GetPropertyAsText((SP::cPropertyList const*)pPropList, 0x3068d95d, (SP::cString*)&mDescription);
+        SP::GetPropertyAsText((SP::cPropertyList const*)pPropList, 0x4cad19b, (SP::cString*)&mDetailDescription);
         cProperty* pProp;
         if (pPropList->v024(0x1bfc1dee, &pProp) && pProp->mType == 0xa)
-            mItemPosition = *pProp->GetUInt();
+            mItemPosition = *((EA::Variant*)pProp)->GetUint32();
         ParseProp();
     }
 }
@@ -1092,7 +1097,7 @@ void cSpaceInventoryItem::Duplicate(cSpaceInventoryItem** pDst)
 }
 
 // @ 0x00c878d0
-void CreateMultiDeliveryObject(const ResourceKey& key, cSpaceInventoryItem** pDst)
+extern "C" void CreateMultiDeliveryObject(const ResourceKey& key, cSpaceInventoryItem** pDst) throw(...)
 {
     cSpaceInventoryItem* pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) cSpaceInventoryItem;
     if (pItem == 0) {
@@ -1124,7 +1129,7 @@ bool cSpaceInventoryItem::Read(void* pStream)
     switch (mItemType) {
     case kItemPlant:
     case kItemSentient:
-        SP_ObjectTemplateDB()->v060(&pItem->GetItemID());
+        ObjectTemplateDB_0067cb40()->v060(&pItem->GetItemID());
         break;
     case kItemTool:
         pPropList = 0;
@@ -1170,7 +1175,7 @@ bool cSpaceInventory_s00c8_7be0::func40h()
         cSpaceInventoryItem_s00c8_7be0* pItem = *p;
         const ResourceKey& key = pItem->GetItemID();
         if (key.mTypeID != 0 && key.mGroupID != 0 && key.mInstanceID != 0) {
-            IResourceManager* pManager = GetManager();
+            IResourceManager* pManager = (IResourceManager*)SP::ResourceManager();
             if (!pManager->IsLoaded(pItem->GetItemID(), 0, 0, 0, 0, 0)) {
                 if (p + 1 < mInventoryItems.mpEnd)
                     VecDoCopy(p + 1, mInventoryItems.mpEnd, p);
@@ -1223,9 +1228,9 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
         if ((pTool && ((ToolMethods*)pTool)->ToolCheck()) || pOut) {
             int n = ((ToolMethods*)pTool)->ToolCount();
             if (n >= amount)
-                ((ToolMethods*)pTool)->ToolSetCount(amount);
+                ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104cc00(amount);
             if (pOutItem)
-                ((ToolMethods*)pOutItem)->ToolSetCount2(amount);
+                ((SP::cSPSpaceToolData_s0104_bcc0*)pOutItem)->FUN_0104cbd0(amount);
             return true;
         }
     }
@@ -1257,7 +1262,7 @@ bool cSpaceInventory_s00c8_7be0::AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, 
                     if (!bAdd)
                         return true;
                     int n = ((ToolMethods*)pToolB)->ToolCount();
-                    ((ToolMethods*)pToolA)->ToolSetCount2(n);
+                    ((SP::cSPSpaceToolData_s0104_bcc0*)pToolA)->FUN_0104cbd0(n);
                     return true;
                 }
             }
@@ -1396,7 +1401,7 @@ void FUN_01353800(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)FUN_00ae3430;
+    d.mFn24 = (void*)ReadKey_00ae3430;
     d.mFn28 = (void*)FUN_00ae3450;
     d.mFn2C = (void*)FUN_00693150;
     d.mFn30 = (void*)FUN_00695080;
@@ -1452,8 +1457,8 @@ void FUN_01353800(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)U_01353800_4_24;
-    d.mFn28 = (void*)U_01353800_4_28;
+    d.mFn24 = (void*)FUN_00ac8750;
+    d.mFn28 = (void*)FUN_00ac8780;
     d.mFn2C = (void*)U_01353800_4_2c;
     d.mFn30 = (void*)U_01353800_4_30;
     d.mFn34 = (void*)U_01353800_4_34;
@@ -1508,8 +1513,8 @@ void FUN_01353800(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)U_01353800_8_24;
-    d.mFn28 = (void*)U_01353800_8_28;
+    d.mFn24 = (void*)FUN_00ac8750;
+    d.mFn28 = (void*)FUN_00ac8780;
     d.mFn2C = (void*)U_01353800_8_2c;
     d.mFn30 = (void*)U_01353800_8_30;
     d.mFn34 = (void*)U_01353800_8_34;

@@ -5,19 +5,19 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern int   gEmptyA;               // 0x16758a0
+extern "C" int   gEmptyA;               // 0x16758a0
 extern void* gVtblA52b40;                           // 0x1403934
 #include <math.h>
 #include <intrin.h>
 
 // ---- items of slice s00a52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   gOutletCount;          // 0x167545c
+extern int   g_outletCount_167545c;          // 0x167545c
 void* spGroupsizeClass = 0;      // 0x167551c
 struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* __cdecl pd_new(void* cls);                                   // 0xa49390
+extern "C" void* __cdecl pd_new(void* cls) throw(...);                                   // 0xa49390
 }
 }
 }
@@ -61,14 +61,14 @@ void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool __cdecl class_addbang(void* cls, void* fn);                   // 0xa47f10
+extern "C" bool __cdecl FUN_00a47f10(void* cls, void* fn) throw(...);                   // 0xa47f10
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool __cdecl class_addsymbol(void* cls, void* fn);                 // 0xa47f50
+extern "C" bool __cdecl FUN_00a47f50(void* cls, void* fn) throw(...);                 // 0xa47f50
 }
 }
 }
@@ -101,15 +101,15 @@ static __forceinline t_symbol* gensymS(const char* s) {
 }
 static __forceinline void OutletWalk(void* obj, float f) {
   char* e = *(char**)obj;
-  ++gOutletCount;
-  if (gOutletCount < 0x3e8) {
+  ++g_outletCount_167545c;
+  if (g_outletCount_167545c < 0x3e8) {
     char* n = *(char**)(*(char**)(e + 0xc) + 8);
     while (n) {
       EA::Audio::Eapd::outlet_float(*(void**)(n + 4), f);
       n = *(char**)n;
     }
   }
-  --gOutletCount;
+  --g_outletCount_167545c;
 }
 struct HashStub { void* __thiscall GetGroup(int a, int b); };
 struct GroupsizeObject {
@@ -217,14 +217,14 @@ void __cdecl FUN_00a52c00(char* obj)
     return;
   unsigned int n = (unsigned int)(*(t_symbol**)(g + 4) - *(t_symbol**)g);
   float f = (float)n;
-  if (++gOutletCount < 1000) {
+  if (++g_outletCount_167545c < 1000) {
     char* node = *(char**)(outlet + 8);
     while (node) {
       EA::Audio::Eapd::outlet_float(*(void**)(node + 4), f);
       node = *(char**)node;
     }
   }
-  --gOutletCount;
+  --g_outletCount_167545c;
 }
 
 // @ 0x00a52c80
@@ -236,14 +236,14 @@ void __cdecl groupsize_symbol(char* obj, int a, int b)
   unsigned int n = (unsigned int)(*(t_symbol**)(g + 4) - *(t_symbol**)g);
   float f = (float)n;
   char* outlet = (char*)gs->mpOutlet;
-  if (++gOutletCount < 1000) {
+  if (++g_outletCount_167545c < 1000) {
     char* node = *(char**)(outlet + 8);
     while (node) {
       EA::Audio::Eapd::outlet_float(*(void**)(node + 4), f);
       node = *(char**)node;
     }
   }
-  --gOutletCount;
+  --g_outletCount_167545c;
 }
 
 // @ 0x00a52d00
@@ -258,13 +258,13 @@ bool a_group_setup()
                                             (void*)&FUN_00a52a90, 0x3c, 0, 9, 0);
   bool r = true;
   r &= (spGroupClass != 0);
-  r &= EA::Audio::Eapd::class_addbang(spGroupClass, (void*)&FUN_00a52c00);
+  r &= EA::Audio::Eapd::FUN_00a47f10(spGroupClass, (void*)&FUN_00a52c00);
 
   sp = EA::Audio::Eapd::gensym(&sym, "groupsize");
   spGroupsizeClass = EA::Audio::Eapd::class_new(*sp, (void*)&groupsize_new,
                                                 0, 0x3c, 0, 0);
   r &= (spGroupsizeClass != 0);
-  r &= EA::Audio::Eapd::class_addsymbol(spGroupsizeClass, (void*)&groupsize_symbol);
+  r &= EA::Audio::Eapd::FUN_00a47f50(spGroupsizeClass, (void*)&groupsize_symbol);
   return r;
 }
 }

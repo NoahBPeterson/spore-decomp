@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-010cea90  58  complete; difftest PASS (226 valid, 61.3% cov). Deleting hkBvTreeStreamAgent dtor; array-release branch layout and TLS-spill scheduling differ.
 010ceb50  50  complete; difftest PASS (225 valid, 100% cov). createShapeBvAgent; the word-sized class-tag store and the argument shuffle into the ctor differ. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#1 edx]
 010cecf0  99  complete; difftest PASS (400 valid, 100% cov). hkContactPoint::setFlipped; original keeps d in st(0) and emits fmul [mem] with an ebp/and-esp,-16 frame, ours spills d and reuses st(1).
 010ced60  273  complete; difftest PASS (307 valid, 100% cov). Two-collector rebuild; 12-float copy + collector stack layout and branch order differ.

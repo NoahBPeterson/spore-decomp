@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include <intrin.h>
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+namespace EA { namespace Util { void WriteToBigEndian(void*, unsigned int, int); } }  // 0x0092c2d0
 
 // ---- items of slice s0092c510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int __cdecl Refpack_DeflateBuf(int, int, int, int, int);
@@ -16,15 +18,13 @@ extern "C" void* __cdecl EastlInsert(void*, const void*, unsigned); // 0x011e074
 typedef unsigned short ushort;
 void* __cdecl memset_thunk(void*, int, unsigned);          // 0x011e073e (memset)
 int __cdecl Refpack_iCompress(int, int, int, int, int, int);
-void __cdecl WriteToBigEndian(void* dst, unsigned value, int size); // 0x0092c2d0
-void* operator new[](unsigned int size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 void operator delete[](void*);                                      // 0x00f47380
 // ---- items of slice s0092c510 end
 
 // @ 0x0092c2d0
 namespace EA {
 namespace Util {
-void WriteToBigEndian(void * dst, unsigned int value, int size)
+void EA::Util::WriteToBigEndian(void * dst, unsigned int value, int size)
 {
     if (size == 1) { *(unsigned char*)dst = (unsigned char)value; return; }
     if (size == 4) { *(unsigned*)dst = _byteswap_ulong(value); return; }
@@ -196,7 +196,7 @@ int __cdecl Refpack_iCompress(int dst, int src, int srcLen, int maxOff, int hash
 // @ 0x0092c8e0
 namespace EA {
 namespace Refpack {
-int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, unsigned int flag)
+extern "C" int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, unsigned int flag) throw(...)
 {
     int src_v = (int)src;
     int dst_v = (int)dst;
@@ -211,7 +211,7 @@ int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, unsigned in
     int r;
     if (dst_v != 0) {
         *(unsigned short*)dst_v = _byteswap_ushort((unsigned short)hdr);
-        WriteToBigEndian((void*)(dst_v + 2), srcLen, hsize);
+        EA::Util::WriteToBigEndian((void*)(dst_v + 2), srcLen, hsize);
         r = Refpack_iCompress(dst_v + 2 + hsize, src_v, srcLen, maxOff, (int)hash, (int)link);
     } else {
         r = Refpack_iCompress(0, src_v, srcLen, maxOff, (int)hash, (int)link);

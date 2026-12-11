@@ -37,10 +37,10 @@ struct JobLockRefHolder {
     JobLockRefObj* mp;
     ~JobLockRefHolder() { if (mp) JobLockReleaseRef(mp); }
 };
-struct JobLockJob { int Release(); };   // 0x0690120 cJob::Release
+struct JobLockJob { };   // 0x0690120 cJob::Release
 struct JobLockJobHolder {
     JobLockJob* mp;
-    ~JobLockJobHolder() { if (mp) mp->Release(); }
+    ~JobLockJobHolder() { if (mp) ((SP::cJob*)mp)->Release(); }
 };
 struct __declspec(novtable) JobLock : JobLockBase0, JobLockBase1 {
     volatile long mRef;         // +0x08 refcount (lock xchg/xadd)

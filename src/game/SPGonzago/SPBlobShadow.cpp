@@ -11,7 +11,21 @@
 #include "cRefObject.h"
 #include "EA/AutoRefCount.h"
 #include "SPGonzago/SPBlobShadow.h"
-bool NotEqual(void const*, void const*);  // 0x0041dd90
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
+    int AddRef();  // 0x0068f950
+    int Release();  // 0x00690120
+}; }
+struct Item48Vec {  // defined in SPGonzago/_at_00420000.cpp
+    void resize(unsigned int);  // 0x004222e0
+};
+struct cPaintSystemBusyView {  // defined in SPBake/SPSkinnerPaintSystem.cpp
+    bool IsEffectRunning() const;  // 0x00525a40
+};
+void operator delete[](void*);  // 0x00f47380
+struct Vector3_s0042_3110;
+Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110*, Vector3_s0042_3110 const*, float const*);  // 0x00423160
+extern "C" bool NotEqual(void const*, void const*) throw(...);  // 0x0041dd90
 
 // unnamed retail callees and globals (address in the comment)
 extern void* vtbl_cCreatureAbility[];
@@ -64,7 +78,6 @@ struct FixedVec896 : FixedHdr2 { char buf[0x380]; void Init(); };
 struct PoolVec3072 : FixedVecHdr {
     char buf[0xc00];
     PoolVec3072(int arg);
-    void ExtInit(int);
 };
 struct IObject { virtual void v0(); virtual void v1(); virtual void v2(); };
 struct OwnPtrV1 { IObject* p; OwnPtrV1* Reset(); };
@@ -75,11 +88,10 @@ void __fastcall ExtDestroy(void* obj);
 struct ExtRef { void* p; ExtRef* Reset(); };
 struct RcHolder { int vt; BlobShadowRefCounted rc; };  // refcounted base at +4
 struct RcHolderRef { RcHolder* p; RcHolderRef* Assign(RcHolder* n); RcHolderRef* Reset(); };
-void __cdecl ExtCopy(int a, int b, int c);
 // ---- items of slice s0041d490 end
 
 // ---- items of slice s0041dd90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool __cdecl PtrEqual(const void* a, const void* b);                     // FUN_00423250
+extern "C" bool __cdecl Matrix3Equal(const void* a, const void* b) throw(...);                     // FUN_00423250
 struct Matrix3 {
     float m[3][3];
     float* operator[](int i) { return m[i]; }
@@ -103,8 +115,6 @@ struct TargetPtr {
     TargetPtr& Assign(BlobShadowRefCounted* p);
 };
 struct SharedObject {
-    void AddRef();
-    void Release();
 };
 struct SharedPtr {
     SharedObject* mp;
@@ -252,7 +262,6 @@ struct cSPSkinPaintParticleEffect {
 
 // ---- items of slice s00537ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Mgr_00537ea0 {
-    bool Check_00525a40(); // 0x00525a40
 };
 extern Mgr_00537ea0* __cdecl GetMgr_00401080();
 inline Mgr_00537ea0* GetMgrInline() { return GetMgr_00401080(); }
@@ -302,10 +311,10 @@ SharedPtr& SharedPtr::Assign(SharedObject* p)
     if (p != mp) {
         SharedObject* old = mp;
         if (p)
-            p->AddRef();
+            ((SP::cJob*)p)->AddRef();
         mp = p;
         if (old)
-            old->Release();
+            ((SP::cJob*)old)->Release();
     }
     return *this;
 }
@@ -390,7 +399,7 @@ PoolVec3072::PoolVec3072(int arg)
     e = buf;
     b = e;
     c = b + 0xc00;
-    ExtInit(arg);
+    ((Item48Vec*)this)->resize(arg);
     { int bigpad[0x12]; } { int more; }
 }
 
@@ -610,9 +619,9 @@ void FixedVec896::Init()
 }
 
 // @ 0x0041daf0
-int __cdecl Unchecked_idl0(int a, int b, int c)
+extern "C" int __cdecl Unchecked_idl0(int a, int b, int c) throw(...)
 {
-    ExtCopy(a, b, c);
+    TransformVector3((Vector3_s0042_3110*)a, (Vector3_s0042_3110 const*)b, (float const*)c);
     return a;
 }
 
@@ -624,7 +633,7 @@ rw::math::fpu::Vector3Value rw::math::fpu::operator-(const Vector3Template<float
 }
 
 // @ 0x0041dba0
-Vector3* ScaleInPlace(Vector3* v, const float* s)
+extern "C" Vector3* ScaleInPlace(Vector3* v, const float* s) throw(...)
 {
     v->Set(v->x * *s, v->y * *s, v->z * *s);
     return v;
@@ -651,13 +660,13 @@ bool rw::math::fpu::operator!=(const Vector3Template<float, 0>& a, const Vector3
 }
 
 // @ 0x0041dd90
-bool __cdecl NotEqual(const void* a, const void* b)
+extern "C" bool __cdecl NotEqual(const void* a, const void* b) throw(...)
 {
-    return !PtrEqual(a, b);
+    return !Matrix3Equal(a, b);
 }
 
 // @ 0x0041ded0
-Mat3Target* __cdecl Matrix3_Transposed(Mat3Target* out, const Matrix3* src)
+extern "C" Mat3Target* __cdecl Matrix3_Transposed(Mat3Target* out, const Matrix3* src) throw(...)
 {
     Matrix3 m;
     for (int i = 0; i < 3; i++)
@@ -704,5 +713,5 @@ cSPTransform& cSPTransform::operator=(const cSPTransform& x)
 // @ 0x00537ea0
 bool Host_00537ea0::IsUsable()
 {
-    return !mFlag44 || GetMgrInline()->Check_00525a40();
+    return !mFlag44 || ((cPaintSystemBusyView*)GetMgrInline())->IsEffectRunning();
 }

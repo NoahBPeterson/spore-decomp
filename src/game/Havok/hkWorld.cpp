@@ -12,6 +12,9 @@ extern "C" char g_14a181c[];
 #include <math.h>
 #include <new>
 #include <intrin.h>
+struct hkPhantom_s0108_e080 {  // defined in Havok/_at_01080000.cpp
+    void firePhantomRemoved();  // 0x0108e300
+};
 
 // ---- items of slice s01082350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -337,7 +340,6 @@ struct hkPhantom_s0108_3400 {
     ushort mFlags;                                            // +0x04
     char  mPad06[2];                                          // +0x06
     int   m08;                                                // +0x08
-    void  firePhantomRemoved();                               // 0x0108e300
     void  removeReference();                                  // 0x0109ae60
 };
 struct hkSimulationIsland_s0108_3400 : hkReferencedObject_s0108_3400 {
@@ -609,7 +611,7 @@ public:
 };
 void hkArrayUtil_reserveExact(void* arr, int newCap, int elemSize);   // 0x0107f4a0
 void hkArrayUtil_reserveGrow(void* arr, int elemSize);                // 0x0107f530
-void worldUpdatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
+extern "C" void hkWorld_updatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter) throw(...);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
 class hkTypedBroadPhaseDispatcher_s0108_4cf0 {
 public:
     void addPairs(void* pairs, int numPairs, const void* filter);   // 0x010cc410
@@ -617,7 +619,7 @@ public:
 void FUN_010cc560(void* a, void* b);                 // 0x010cc560
 void FUN_01209b70(int a, int b, void* c);            // 0x01209b70
 void FUN_010a39f0(void* entity);                     // 0x010a39f0
-void FUN_010fb9c0(void* entity, void* input);        // 0x010fb9c0
+extern "C" void hkAgentNnMachine_UpdateShapeCollectionFilter(void* entity, void* input) throw(...);        // 0x010fb9c0
 void FUN_0109ebc0(void* world, void* entity);        // 0x0109ebc0
 void FUN_0109e730(void* entity);                     // 0x0109e730
 void* hkMemoryAllocate(u32 size, int align);         // hkMemory::allocate
@@ -962,7 +964,7 @@ void hkWorld_s0108_3400::removePhantom(hkPhantom_s0108_3400* pPhantom)
     }
     ++m8c;
     hkWorldCallbackUtil_firePhantomRemoved(this, pPhantom);
-    pPhantom->firePhantomRemoved();
+    ((hkPhantom_s0108_e080*)pPhantom)->firePhantomRemoved();
     hkWorldOperationUtil_removePhantomBP(this, pPhantom);
     int nIndex = mPhantoms.indexOf(pPhantom);
     int nLast = mPhantoms.mSize - 1;
@@ -1222,7 +1224,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* ph
     hkTimerEnd("StUpdateOverlaps");
     for (int i = 0; i < overlaps.m_size; i++) {
         if (overlaps.m_data[i].m_b != handle)
-            worldUpdatePhantomOverlap(phantom, overlaps.m_data[i].m_b->owner(), m_collisionFilter);
+            hkWorld_updatePhantomOverlap(phantom, overlaps.m_data[i].m_b->owner(), m_collisionFilter);
     }
 
     if (mode != 0) {
@@ -1272,7 +1274,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
             char* owner = (char*)overlaps.m_data[i].m_b->owner();
             if (owner[0x18] == 2) {
                 int* collidable = (int*)(owner + *(int*)(owner + 0x10));
-                worldUpdatePhantomOverlap(collidable, &entity->m_collidable, m_collisionFilter);
+                hkWorld_updatePhantomOverlap(collidable, &entity->m_collidable, m_collisionFilter);
                 if (collectionMode != 0)
                     (*(void(**)(void))(*collidable + 0x28))();
                 overlaps.m_size -= 1;
@@ -1315,7 +1317,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
             i -= 1;
             *(u8*)(*(int*)((char*)entity + 0x5c) + 0x26) = 1;
         } else if (collectionMode == 1) {
-            FUN_010fb9c0(entries[i].m_objectA, m_collisionInput);
+            hkAgentNnMachine_UpdateShapeCollectionFilter(entries[i].m_objectA, m_collisionInput);
         }
     }
 

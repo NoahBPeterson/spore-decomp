@@ -23,6 +23,7 @@ extern char dv_a[], dv_b[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "cSPUIMessageBox.h"
+void operator delete[](void*);  // 0x00f47380
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -49,15 +50,13 @@ struct C_800060 { void* ScalarDtor(uint8_t flags); };
 // ---- items of slice s008019f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RCObj { virtual void r0(); virtual void Release(); };
 struct CursorLayout {
-  void Shutdown(bool recursive);
-  void* FindWindowByID(uint32_t id, int recursive);
 };
 struct C_802890 { void* f(void* want); };
 // ---- items of slice s008019f0 end
 
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_15446cc, g_15446d0, g_15446d4;
-extern char g_obj_15446c8;
+extern "C" char g_15446c8;  // 0x015446c8
 extern "C" void*  GetUTFManager();                         // 0x00957f30
 extern "C" void*  GetUIAllocator();                        // 0x009512c0
 extern "C" void*  op_new(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
@@ -340,7 +339,6 @@ virtual void v21();
 virtual void v22();
 virtual void v23();
     virtual void v24();
-    void* FindWindowByID(int id, int recurse);       // 0x008105b0
 };
 struct Win {
 virtual void w00();
@@ -491,7 +489,6 @@ u8    __fastcall IsActive(void* self);                // 0x80b400
 // The line helpers take the line in ecx (a __thiscall); declare them on a line-shaped stub so the call does too.
 struct TrayLineOps {
     void  __thiscall FUN_0080b4d0(void* ctx);            // 0x80b4d0
-    void  __thiscall FUN_0080b6b0();                     // 0x80b6b0
     void  __thiscall FUN_0080b000();                     // 0x80b000
     void* __thiscall FUN_0080c520(float, float, void*);  // 0x80c520
 };
@@ -533,8 +530,6 @@ struct SubVec {
     void*   pad14;      // +0x14
     u8      buf[0x23c]; // +0x18
     void __thiscall InitInline();
-    void __thiscall CopyRange(void* first, void* last, const void* owner); // 0x80bbe0
-    void __thiscall EraseRange(void* first, void* last);                   // 0x80bcf0
     void __thiscall PushBack(WinRec* rec);                                 // 0x80baa0
     // clear(): destroy the tail, reset the end to the begin.
     void __thiscall Clear();
@@ -578,7 +573,7 @@ struct cSPUIInfoLineTray {
     void  __thiscall Add(const void* src);                                 // 0x80ce20
     void* __thiscall ScalarDeletingDtor(u8 flags);                         // 0x80ceb0
 };
-void __thiscall SubVec::InitInline()
+inline void __thiscall SubVec::InitInline()
 {
     u8* inl = buf;
     alloc = inl;
@@ -764,7 +759,7 @@ void* __stdcall f_801100(int unused, void* alloc)
 // @ 0x00802890
 void* C_802890::f(void* want)
 {
-  void* w = ((CursorLayout*)((char*)this + 0x10))->FindWindowByID(0x14a4606, 1);
+  void* w = ((cSPUILayout*)((char*)this + 0x10))->FindWindowByID(0x14a4606, 1);
   if (w) {
     if (((void* (__thiscall*)(void*))((*(void***)w)[0x1c / 4]))(w) == want)
       return w;
@@ -777,7 +772,7 @@ void* C_802890::f(void* want)
 bool __fastcall Sub_8028e0(void* self)
 {
   if (*(void**)((char*)self + 0x28)) {
-    ((CursorLayout*)((char*)self + 0x10))->Shutdown(true);
+    ((cSPUILayout*)((char*)self + 0x10))->Shutdown(true);
     RCObj* p = *(RCObj**)((char*)self + 0x28);
     if (p) {
       *(void**)((char*)self + 0x28) = 0;
@@ -885,7 +880,7 @@ void ModalBind::Fn(IWin* w)
 // @ 0x0080a5f0
 void FUN_0080a5f0()
 {
-    ((G*)&g_obj_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
+    ((G*)&g_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
     g_15446d4 = 0;
 }
 
@@ -1065,7 +1060,7 @@ void Big3::FUN_0080b6b0()
         if (height < h)
             height = h;
     }
-    Win* win = (Win*)layout->FindWindowByID(0x79830aa, 0);
+    Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 0);
     win->w74(span, height);
     f424 = span;
     f428 = height;
@@ -1076,7 +1071,7 @@ void Big3::FUN_0080b6b0()
 void* Big3::method(int a)
 {
     if (layout != 0 && flag != 0) {
-        void* w = layout->FindWindowByID(0x79830aa, 0);
+        void* w = ((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 0);
         FUN_0080b4d0(a);
         FUN_0080b6b0();
         FUN_0080b000();
@@ -1244,7 +1239,7 @@ void Big3::FUN_0080bd50(float offset)
             list.InsertAt(list.end, (void* const*)&rec);
         }
     }
-    Win* win = (Win*)layout->FindWindowByID(0x79830aa, 1);
+    Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 1);
     f428 = offset;
     win->w74(offset, f424);
     int n = list.Count();
@@ -1374,7 +1369,7 @@ bool Big3::FUN_0080bfb0(float width)
         }
         f428 = 0.0f;
         FUN_0080bd50(width);
-        Win* win = (Win*)layout->FindWindowByID(0x79830aa, 1);
+        Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 1);
         win->w74(f428, f424);
         FUN_0080b000();
         all = shrunk == group.Count();
@@ -1389,7 +1384,7 @@ bool Big3::FUN_0080bfb0(float width)
 // @ 0x0080c520
 Win* Big3::FUN_0080c520(float a, float b, int c)
 {
-    Win* win = (Win*)layout->FindWindowByID(0x79830aa, 0);
+    Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 0);
     if (state == 0)
         win = (Win*)method(c);
     if (win == 0)
@@ -1425,7 +1420,7 @@ void __thiscall cSPUIInfoLineTray::Method(void* p, float fA, float fB, void* ctx
         if (IsActive(e) && e->layout && e->flag41c) {
             void* win = e->layout->FindWindowByID(0x79830aa, 0);
             ((TrayLineOps*)e)->FUN_0080b4d0(ctx);
-            ((TrayLineOps*)e)->FUN_0080b6b0();
+            ((Big3*)e)->FUN_0080b6b0();
             ((TrayLineOps*)e)->FUN_0080b000();
             if (win) {
                 float* r = (float*)((VF0)VT(win)[0x38 / 4])(win);
@@ -1509,9 +1504,9 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::assign(const cSPUIInfoLine* o)
     *(LineHead*)&f4 = *(const LineHead*)&o->f4;
     if (&v2 != &o->v2) {
         SubVec& sv = v2;
-        sv.EraseRange(sv.begin, sv.end);
+        ((Vec*)&sv)->erase((RecC_s0080_b6b0*)sv.begin, (RecC_s0080_b6b0*)sv.end);
         const SubVec& ov = o->v2;
-        sv.CopyRange(ov.begin, ov.end, *(const cSPUIInfoLine* const volatile*)&o);
+        ((RecVec*)&sv)->Assign((VecRec const*)ov.begin, (VecRec*)ov.end, *(const cSPUIInfoLine* const volatile*)&o);
     }
     cSPUILayout* nl = o->layout;
     cSPUILayout* prev = layout;
@@ -1535,7 +1530,7 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::ctor2(const cSPUIInfoLine* o)
     f8 = o->f8;
     ArrayCopy(v1, o->v1, 0x28, 0xb, (void*)ElemCopy28);
     v2.InitInline();
-    v2.CopyRange(o->v2.begin, o->v2.end, *(const cSPUIInfoLine* const volatile*)&o);
+    ((RecVec*)&v2)->Assign((VecRec const*)o->v2.begin, (VecRec*)o->v2.end, *(const cSPUIInfoLine* const volatile*)&o);
     layout = o->layout;
     if (layout) layout->AddRef();
     flag41c = o->flag41c;
@@ -1649,3 +1644,7 @@ cSPUILaunchScreenWinProc* __thiscall cSPUILaunchScreenWinProc::ctor()
     f10 = -1;
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+int g_15446d0 = 1;  // 0x015446d0
+int g_15446d4 = 0;  // 0x015446d4

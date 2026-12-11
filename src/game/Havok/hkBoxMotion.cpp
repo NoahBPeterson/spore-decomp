@@ -12,6 +12,10 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
+class hkQuaternion_s0108_2350;
+struct hkRotation_s0108_2350 {  // defined in Havok/hkRotation.cpp
+    void set(hkQuaternion_s0108_2350 const&);  // 0x010824a0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -147,7 +151,6 @@ class hkTransform_s0109_8200
 { public:
     hkVector4_s0109_8200 m_rotation[3];      // +0x00..0x2f (columns)
     hkVector4_s0109_8200 m_translation;      // +0x30
-    void setRotation(const hkQuaternion& q);                       // hkRotation::set 0x010824a0
 };
 class hkStepInfo_s0109_8200
 { public:
@@ -212,8 +215,8 @@ public:
     static hkMemory_s0109_8200* s_instance;                                      // 0x016e4178
 };
 hkMemory_s0109_8200* hkMemory_s0109_8200::s_instance;
-extern hkVector4_s0109_8200 g_hkVector4Zero;              // 0x016e42d0 (created by the hkBoxMotion ctor call)
-extern hkQuaternion g_hkQuaternionIdentity;    // 0x015b9b50
+extern "C" hkVector4_s0109_8200 hkVector4_zero;              // 0x016e42d0 (created by the hkBoxMotion ctor call)
+extern "C" hkQuaternion g_hkQuaternionIdentity;    // 0x015b9b50
 class hkString
 {
 public:
@@ -308,7 +311,6 @@ class hkTransform_s0109_8e50
 { public:
     hkVector4_s0109_8e50 m_rotation[3];      // +0x00..0x2f
     hkVector4_s0109_8e50 m_translation;      // +0x30
-    void setRotation(const hkVector4_s0109_8e50& q);                              // hkRotation::set 0x010824a0
 };
 typedef hkVector4_s0109_8e50 hkQuaternion_s0109_8e50;
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long index, void* value);
@@ -530,7 +532,7 @@ hkMotion_s0109_8200* hkBoxMotion::clone() const
 {
     hkBoxMotion* m = (hkBoxMotion*)hkMemory_s0109_8200::s_instance->allocateChunk(0x100, 0x2b);
     m->m_memSizeAndFlags = (hkInt16)0x100;
-    new (m) hkBoxMotion(g_hkVector4Zero, g_hkQuaternionIdentity);
+    new (m) hkBoxMotion(hkVector4_zero, g_hkQuaternionIdentity);
     m->m_inertiaAndMassInv.x = 1.0f;
     m->m_inertiaAndMassInv.y = 1.0f;
     m->m_inertiaAndMassInv.z = 1.0f;
@@ -686,7 +688,7 @@ void hkBoxMotion::applyForcesAndStep(const hkStepInfo_s0109_8200& stepInfo, cons
     m_motionState.m_deltaAngle.w = (float)sqrt((double)angleSq) * 3.1415927f;
 
     m_motionState.m_sweptTransform.m_rotation1 = deltaQ;
-    m_motionState.m_transform.setRotation(m_motionState.m_sweptTransform.m_rotation1);
+    ((::hkRotation_s0108_2350*)&m_motionState.m_transform)->set((*(hkQuaternion_s0108_2350 const*)&(m_motionState.m_sweptTransform.m_rotation1)));
 
     // rebuild the transform translation from the centre of mass and the local centre of mass offset
     const hkVector4_s0109_8200& r0 = m_motionState.m_transform.m_rotation[0];
@@ -846,7 +848,7 @@ const hkVelocityAccumulator_s0109_8e50* hkBoxMotion_s0109_8e50::applyAccumulator
     m_motionState.m_deltaAngle.w = sqrtf(angleSq) * 3.1415927f;
 
     m_motionState.m_sweptTransform.m_rotation0 = rotation;
-    m_motionState.m_transform.setRotation(rotation);
+    ((::hkRotation_s0108_2350*)&m_motionState.m_transform)->set((*(hkQuaternion_s0108_2350 const*)&(rotation)));
 
     const hkVector4_s0109_8e50& r0 = *(const hkVector4_s0109_8e50*)&m_motionState.m_transform.m_rotation[0];
     const hkVector4_s0109_8e50& r1 = *(const hkVector4_s0109_8e50*)&m_motionState.m_transform.m_rotation[1];

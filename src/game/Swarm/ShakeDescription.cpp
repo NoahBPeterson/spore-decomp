@@ -5,7 +5,14 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
-void* ReadIntVector(void*, void*);  // 0x007d27d0
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 
 // unnamed retail callees and globals (address in the comment)
 extern void* const vtbl_14599ec;                  // 0x014599ec
@@ -57,9 +64,8 @@ extern float* g_tabA_begin;                       // 0x01679e5c
 extern float* g_tabA_end;                         // 0x01679e60
 extern float* g_tabB_begin;                       // 0x01679e8c
 extern const char kSwarm[];                       // 0x013f1fdc
-struct RandObj { double RandomDoubleUniform(); }; // 0x009360d0
+struct RandObj { }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
-void  __cdecl ReadInt32(void* s, void* out, int n, int a);                   // 0x0093a780
 void  __cdecl ReadU8(void* s, void* out, int n);                             // 0x0093a6c0
 extern "C" double __cdecl sqrt(double);
 struct Eff {
@@ -88,8 +94,8 @@ extern RandObj g_random_16778dc;                  // 0x016778dc
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_14599a8;
-extern float g_hkRealOne;    // 0x1485720
-extern float g_noiseSeed;    // 0x1679f4c
+extern "C" float DAT_01485720;    // 0x1485720
+float g_noiseSeed = 0.0f;    // 0x1679f4c
 typedef unsigned int u32;
 namespace EA {
 namespace Swarm {
@@ -180,16 +186,16 @@ void __cdecl FUN_00abd9c0(int* stream, int unused, char* out)
 {
     int v;
     unsigned char b;
-    ReadInt32(stream, &v, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&v, 1, 0);
     D(out, 0xc) = v & 1;
-    ReadInt32(stream, out + 0x10, 1, 0);
-    ReadInt32(stream, out + 0x14, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x10), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x14), 1, 0);
     ReadIntVector(stream, out + 0x18);
     ReadIntVector(stream, out + 0x2c);
-    ReadInt32(stream, out + 0x40, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x40), 1, 0);
     ReadU8(stream, &b, 1);
     D(out, 0x44) = b;
-    ReadInt32(stream, out + 0x48, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x48), 1, 0);
 }
 
 // @ 0x00abda70
@@ -197,7 +203,7 @@ float* __cdecl FUN_00abda70(float* out, int unused, float* lo, float* hi)
 {
     double l = *lo;
     double h = *hi;
-    double r = g_random_16778dc.RandomDoubleUniform();
+    double r = ((EA::Random::RandomLinearCongruential*)&g_random_16778dc)->RandomDoubleUniform();
     double v = l + (h - l) * r;
     double res;
     if (v >= h)
@@ -212,7 +218,7 @@ float* __cdecl FUN_00abda70(float* out, int unused, float* lo, float* hi)
     double l2;
     l2 = lo[1];
     h2 = hi[1];
-    r = g_random_16778dc.RandomDoubleUniform();
+    r = ((EA::Random::RandomLinearCongruential*)&g_random_16778dc)->RandomDoubleUniform();
     v = l2 + (h2 - l2) * r;
     if (v >= h2)
         v = h2;
@@ -463,7 +469,7 @@ cShakeDescription* cShakeDescription::create(void* a, void* b)
   cShakeDescription* result = 0;
   if (p) {
     float zero = 0.0f;
-    float one = g_hkRealOne;
+    float one = DAT_01485720;
     p->mpField04 = 0;
     p->mHash = 0xcbb908f4;
     p->mpVtbl = (void*)&g_vtbl_14599a8;
@@ -485,3 +491,8 @@ cShakeDescription* cShakeDescription::create(void* a, void* b)
   return result;
 }
 }}  // namespace EA::Swarm
+
+// globals this file uses, with the values the game starts with
+float* g_tabA_begin = 0;  // 0x01679e5c
+float* g_tabA_end = 0;  // 0x01679e60
+float* g_tabB_begin = 0;  // 0x01679e8c

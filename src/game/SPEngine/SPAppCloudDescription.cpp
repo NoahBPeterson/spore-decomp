@@ -19,6 +19,24 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+namespace EA {
+namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedA(int, int, void*);  // 0x00a6f090
+}; } }
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+namespace eastl { struct string8_s0084_0250; }
+void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
+namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace Swarm { struct cAttractor; } }
+void ReadRecordB(EA::IO::IStream*, EA::Swarm::cAttractor*);  // 0x00a7ba10
+namespace EA { namespace Swarm { struct cRandomWalk; } }
+void ReadRecordA(EA::IO::IStream*, EA::Swarm::cRandomWalk*);  // 0x00a7b9a0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 void* ReadIntVector(void*, void*);  // 0x007d27d0
 struct Vec3Vec;
 void ScaleVec3Vec(float, Vec3Vec*);  // 0x007ecc30
@@ -35,20 +53,17 @@ static const float kCloudAlphaScale = 0.003921569f;   // 0x013eecd4
 extern const float kDefaultAxisX;      // 0x016c9234
 extern const float kDefaultAxisY;      // 0x016c9238
 extern const float kDefaultAxisZ;      // 0x016c923c
-extern float g_fUnset;                 // 0x015b0be8
-extern float g_fEpsilon;               // 0x013ec4b8
-extern Vector3 g_cloudDir;             // 0x016c9234
+float g_fUnset = 3.402823466e+38f;                 // 0x015b0be8
+static const float g_fEpsilon = 1e-08f;               // 0x013ec4b8
+Vector3 g_cloudDir;             // 0x016c9234
 extern const char* kCloudCommandName;  // 0x015b0af4  ("cloud")
 extern uint16_t    gEmptyString16[];   // 0x01667bac
 static const char kTerrain[] = "terrain";         // 0x01455e4c  ("terrain")
 static const char kWater[] = "water";           // 0x01455e44  ("water")
 
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
-                     const char* file, int line); // 0x00f473a0
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line); // 0x00f473a0
-void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
-                     const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p); // 0x00f47380
 void operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
@@ -73,7 +88,6 @@ struct cArguments_s00f5_4af0 {
 }
 }
 
-extern "C" void  MakeCaseInsensitive(void* s);                  // 0x008409b0
 extern "C" void* HashtableFind(void* out, void* ht);            // 0x007e2ea0
 // the effect-name maps and the string map, thiscall members (this = the map in ecx)
 struct HT_00a6e9e0 {
@@ -251,7 +265,6 @@ struct EString {
     char* mpEnd;        // +0x04
     char* mpCapacity;   // +0x08
     void* mpAlloc;      // +0x0c
-    void assign(const char* first, const char* last); // 0x00454cb0
 };
 
 struct DrawInfoTarget {
@@ -289,7 +302,6 @@ public:
     long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
     long long ParseDrawInfoRes(int n, const char* value);                               // 0x00a6ec40
     void      ParseDrawInfoOptions(EA::ArgScript::cArguments* args, void* obj, void* t);// 0x00a6ed80
-    const char** GetInheritedDescription(const char** argv, int count, int type);       // 0x00a6f090
 };
 }
 }
@@ -642,15 +654,10 @@ struct Archive {
 };
 
 void __cdecl ReadInt32 (Archive* ar, void* out, int count, int flags);  // 0x0093a780
-void __cdecl ReadByte  (Archive* ar, void* out, int count);             // 0x0093a6c0
-void __cdecl ReadU32a  (Archive* ar, void* out, int count, int flags);  // 0x0093a700
-void __cdecl ReadU32b  (Archive* ar, void* out, int count, int flags);  // 0x0093a800
 void __cdecl ReadSubA  (Archive* ar, void* v);                          // 0x007ed920
 void __cdecl ReadSubB  (Archive* ar, void* v);                          // 0x00a9a870
 void __cdecl ReadSubC  (Archive* ar, void* v);                          // 0x00a87f50
 void __cdecl ReadBlob  (Archive* ar, void* v);                          // 0x00a85b00
-void __cdecl ReadSubD  (Archive* ar, void* v);                          // 0x00a7b9a0
-void __cdecl ReadSubE  (Archive* ar, void* v);                          // 0x00a7ba10
 void __cdecl ReadSubF  (Archive* ar, void* v);                          // 0x00a9a8d0
 
 void __cdecl ParseSurfaceOptions(const char* name, EA::ArgScript::cArguments* args,
@@ -893,8 +900,8 @@ long long cEffectsParser::EffectsMapID(const char* s)
 {
     const char* end = s + strlen(s);
     EString* nameStr = (EString*)mName;
-    nameStr->assign(s, end);
-    MakeCaseInsensitive(nameStr);
+    ((BasicString*)nameStr)->assign(s, end);
+    MakeCaseInsensitive((eastl::string8_s0084_0250*)nameStr);
     if (strcmp(kTerrain, s) == 0)
         return 0;
     if (strcmp(kWater, s) == 0)
@@ -933,8 +940,8 @@ int cEffectsParser::MapFindC(const char* s, int idx)
 {
     const char* end = s + strlen(s);
     EString& name = *(EString*)mName;
-    name.assign(s, end);
-    MakeCaseInsensitive(&name);
+    ((BasicString*)&name)->assign(s, end);
+    MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
     int off = idx << 5;
     char* arr = (char*)m78;
     EffectNameMap_00a6ebd0::iterator it = ((EffectNameMap_00a6ebd0*)(arr + off))->find(name);
@@ -949,8 +956,8 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
     EString* nameStr = (EString*)mName;
     const char* p = s;
     do { } while (*p++ != 0);
-    nameStr->assign(s, p - 1);
-    MakeCaseInsensitive(nameStr);
+    ((BasicString*)nameStr)->assign(s, p - 1);
+    MakeCaseInsensitive((eastl::string8_s0084_0250*)nameStr);
     if (idx < 0x13) {
         HT_00a6e9e0* ep = (HT_00a6e9e0*)(mEditors + idx * 0x20);
         HT_00a6e9e0::iterator found = ep->find(reinterpret_cast<const char* const&>(nameStr->mpBegin));
@@ -1694,7 +1701,7 @@ void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
 
     const char* p = argv[0];
     while (*p) ++p;
-    mStr.assign(argv[0], p);
+    ((BasicString*)&mStr)->assign(argv[0], p);
 
     cCloudDescription tmp;
     mCmd = tmp;
@@ -1703,7 +1710,7 @@ void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
     mFlag2c0 = 0;
     mFlag2c1 = 0;
     if (count > 1) {
-        const char* inh = (const char*)mOwner->GetInheritedDescription((const char**)argv, count, 0x2b);
+        const char* inh = (const char*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mOwner)->GetInheritedA((int)((const char**)argv), count, (void*)(0x2b));
         if (inh)
             mCmd = *(const cCloudDescription*)inh;
     }
@@ -1733,7 +1740,7 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadInt32(ar, &desc->f60, 1, 0);
     ReadIntVector(ar, &desc->v64);
     ReadInt32(ar, &desc->f78, 1, 0);
-    ReadU32a(ar, &desc->w7c, 1, 0);
+    EA::IO::ReadUint16((EA::IO::IStream*)ar, (unsigned short*)&desc->w7c, 1, 0);
     ReadInt32(ar, &desc->f80, 1, 0);
     ReadIntVector(ar, &desc->v84);
     ReadInt32(ar, &desc->f98, 1, 0);
@@ -1747,14 +1754,14 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadSubA(ar, &desc->d0);
     ar->Read(&desc->fe4, 0xc);
     ReadBlob(ar, desc->blob108);
-    ReadByte(ar, &desc->b128[0], 1);
-    ReadByte(ar, &desc->b128[1], 1);
-    ReadByte(ar, &desc->b128[2], 1);
-    ReadByte(ar, &desc->b128[3], 1);
-    ReadByte(ar, &desc->b128[4], 1);
-    ReadByte(ar, &desc->b128[5], 1);
-    ReadByte(ar, &desc->b128[6], 1);
-    ReadByte(ar, &desc->b128[7], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[0], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[1], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[2], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[3], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[4], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[5], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[6], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[7], 1);
     ReadInt32(ar, &desc->f130[0], 1, 0);
     ar->Read(&desc->f130[1], 0xc);
     ReadInt32(ar, &desc->f130[4], 1, 0);
@@ -1765,10 +1772,10 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadInt32(ar, &desc->f130[11], 1, 0);
     ReadInt32(ar, &desc->f130[12], 1, 0);
     ReadSubB(ar, &desc->s164);
-    ReadByte(ar, &desc->b178[0], 1);
-    ReadByte(ar, &desc->b178[1], 1);
-    ReadByte(ar, &desc->b178[2], 1);
-    ReadByte(ar, &desc->b178[3], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[0], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[1], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[2], 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[3], 1);
     ReadSubA(ar, &desc->s180);
     ReadIntVector(ar, &desc->v194);
     ReadSubC(ar, &desc->s1a8);
@@ -1780,11 +1787,11 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadInt32(ar, &desc->f1bc[5], 1, 0);
     ReadInt32(ar, &desc->f1bc[6], 1, 0);
     ar->Read(&desc->f1bc[7], 8);
-    ReadU32b(ar, &desc->a1e0[0], 1, 0);
-    ReadU32b(ar, &desc->a1e0[2], 1, 0);
-    ReadU32b(ar, &desc->a1e0[4], 1, 0);
-    ReadSubD(ar, &desc->a1f8[0]);
+    EA::IO::ReadUint64((EA::IO::IStream*)ar, (unsigned __int64*)&desc->a1e0[0], 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)ar, (unsigned __int64*)&desc->a1e0[2], 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)ar, (unsigned __int64*)&desc->a1e0[4], 1, 0);
+    ReadRecordA((EA::IO::IStream*)ar, (EA::Swarm::cRandomWalk*)&desc->a1f8[0]);
     ar->Read(&desc->f22c, 0xc);
-    ReadSubE(ar, &desc->v238);
+    ReadRecordB((EA::IO::IStream*)ar, (EA::Swarm::cAttractor*)&desc->v238);
     ReadSubF(ar, &desc->s254);
 }

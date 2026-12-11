@@ -7,11 +7,11 @@
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?IsValid@FixedBufferAllocator_s004b_bfb0@Allocator@EA@@QAE_NXZ  004bc990  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004bd9c0@@YAHH@Z  004bd9c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004bd9f0@cEditorModelParser@@QAEXH@Z  004bd9f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004bdbd0@cEditorModelParser@@QAEHXZ  004bdbd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?GetSize@cEditorModelParser@@QAEHXZ  004bdbd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004bdc00@cEditorModelParser@@QAEHH@Z  004bdc00  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004bdc60@cEditorModelParser@@QAE_NHHE@Z  004bdc60  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorResourceFactory.cpp  ?cEditorModelParser_StartElement@@YAXPAXPB_WPAPB_W@Z  004bdcd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004be070@@YAXPAXPBXH@Z  004be070  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?Write@cEditorModelParser@@QAE_NHHE@Z  004bdc60  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _cEditorModelParser_StartElement  004bdcd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_004be070  004be070  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?ReadFloat@cEditorModelParser@@QAE_NPAM@Z  004be2e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?ReadULong@cEditorModelParser@@QAE_NPAK@Z  004be380  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Validate@XmlParseContext@@QAE_NXZ  004be5d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

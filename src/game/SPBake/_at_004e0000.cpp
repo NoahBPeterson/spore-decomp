@@ -7,10 +7,22 @@
 #include <math.h>
 #include "SP/cSpeciesProfile.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
+struct IconVec;
+struct VerbOwner;
+void Collect6720(VerbOwner*, IconVec*);  // 0x004e6720
+struct RefVec_s004e_7990;
+extern "C" void FillRefVec18(RefVec_s004e_7990*, unsigned int) throw(...);  // 0x004e7990
+struct VerbObject2;
+void AccumulateVerbIconData(VerbObject2*, int*, unsigned int*);  // 0x004e5960
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s004e5d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* pFile = 0, int line = 0); // 0xf473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 struct PropertyList {
     virtual void AddRef();   // +0
     virtual void Release();  // +4
@@ -26,7 +38,6 @@ struct PropListRef {
     PropertyList* mp;
     PropListRef(PropertyList* p) : mp(p) { if (mp) mp->AddRef(); }
     ~PropListRef() { if (mp) mp->Release(); }
-    PropertyList** AsPPVoidParam();   // 0x0041d870
 };
 struct PropertyManager {
 virtual void v00();
@@ -97,7 +108,6 @@ template <class It, class T> inline It find(It first, It last, const T& v) {
     while (first != last && *first != v) ++first;
     return first;
 }
-void __cdecl AddVerbIcons(PropertyList* pl, IconVec* out, VerbFlags* flags);  // 0x004e5960
 struct VerbEntry {                  // 0x1d8-byte records at owner+0x98
     uint32_t mGroupID;              // +0
     uint32_t mPropID;               // +4
@@ -131,7 +141,6 @@ struct VerbSink {
     virtual void v04();
     virtual void Deliver(RefVec* v); // vtable +0x14
 };
-void FillRefVec_004e6720(void* owner, RefVec* out); // 0x004e6720
 void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 // ---- items of slice s004e5d00 end
 
@@ -143,7 +152,7 @@ struct PctItem {
     float pad2;
     float pct;        // +0x20
 };
-void* __cdecl operator new(unsigned int size, const char* tag, int a, int b, int c, int d) throw();  // 0x00f473a0
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();  // 0x00f473a0
 struct IRefObj {
     virtual int AddRef();
     virtual int Release();
@@ -197,7 +206,6 @@ virtual void v09();
 virtual void v10();
     virtual void GetProperty(uint32_t propId, uint32_t typeId, IRefObj** out);   // vtable +0x2c
 };
-IPropertyManager* __cdecl PropertyManager();   // 0x0067de30
 struct CapabilityManager_s004e_6c60 {
     static uint32_t GetPropIDForAbility(uint32_t abilityId, int flag);   // 0x00459370
 };
@@ -211,7 +219,6 @@ struct EntryVec_s004e_6c60 {
     Entry8* mCap;        // +8
     uint32_t mAlloc[2];
 };
-void FillRefVec18(RefVec_s004e_6c60* out, uint32_t key);   // 0x004e7990
 // ---- items of slice s004e6c60 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -266,7 +273,6 @@ struct RefVec_s004e_7990 {
     void resize(int n);                                   // 0x00421bf0 (IPtrVec::resize)
     AutoRefCount_s004e_7990<cSPEditorVerbIconData_s004e_7990>& operator[](int i) { return mBegin[i]; }
 };
-void FillRefVec18(RefVec_s004e_7990* out, uint32_t key); // 0x004e7990
 struct VerbSink_s004e_7990 {
     virtual void v00();
     virtual void v01();
@@ -283,10 +289,9 @@ struct EntryOwner_s004e_7990 {
 // ---- items of slice s004e7990 end
 
 // ---- items of slice s004e88a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float    g_015da588; // 0x015da588
-extern float    g_015da58c; // 0x015da58c
-extern float    g_015da590; // 0x015da590
-void* AllocNodeMem(void* alloc, uint32_t size, uint32_t align, uint32_t extra);
+float g_015da588 = 0.0f; // 0x015da588
+float g_015da58c = 0.0f; // 0x015da58c
+float g_015da590 = 0.0f; // 0x015da590
 struct Key5 {
     int m0, m1, m2, m3, m4;
 };
@@ -296,7 +301,6 @@ struct NodeAlloc {
 };
 struct Matrix33 {
     float m[9];
-    void Assign(const void* src); // 0x0041cb40
 };
 struct RefVtbl {
     void (__thiscall* mAddRef)(void* self);              // +0x00
@@ -344,7 +348,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
     uint32_t id1 = CapabilityManager::GetPropIDForAbility(0x4d18efd, 0);
     PropListRef plist((PropertyList*)0);
     if (id1 != 0) {
-        GetPropertyManager()->GetPropertyList(id1, 0x1b68db4, plist.AsPPVoidParam());
+        GetPropertyManager()->GetPropertyList(id1, 0x1b68db4, ((OwnPtrV1*)&plist)->Reset());
     }
     cSPEditorVerbIconData* icon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData();
     icon->SetPropertyList(plist.mp);
@@ -415,7 +419,7 @@ void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
                 VerbEntry* e = &owner->mEntries[i];
                 AutoRefCount<PropertyList> pl;
                 GetPropertyManager()->GetPropertyList(e->mPropID, e->mGroupID, pl.AsPPVoidParam());
-                AddVerbIcons(pl.mp, out, &flags);
+                AccumulateVerbIconData((VerbObject2*)pl.mp, (int*)out, (unsigned int*)&flags);
                 seen.push_back(i);
                 if (e->mAltIndex != -1) {
                     int alt = e->mAltIndex;
@@ -428,10 +432,10 @@ void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
 }
 
 // @ 0x004e6bc0
-void BuildDispatch6bc0(void* owner, VerbSink* sink)
+extern "C" void BuildDispatch6bc0(void* owner, VerbSink* sink) throw(...)
 {
     RefVec vec;
-    FillRefVec_004e6720(owner, &vec);
+    Collect6720((VerbOwner*)owner, (IconVec*)&vec);
     sink->Deliver(&vec);
     // Preserve the unused inline-helper frame storage.
     ScratchSlots<6>();
@@ -462,7 +466,7 @@ void ScaleColorForKind(int kind, float r, float g, float b, float* pR, float* pG
 }
 
 // @ 0x004e7610
-void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int key)
+extern "C" void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int key) throw(...)
 {
     int nCount = (int)(entries->mEnd - entries->mBegin);
     cSPEditorVerbIconData_s004e_6c60* a = 0;
@@ -473,7 +477,7 @@ void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int ke
         AutoRefCount_s004e_6c60<IRefObj> prop(0);
         const Entry8& entry = entries->mBegin[i];
         uint32_t propID = CapabilityManager_s004e_6c60::GetPropIDForAbility(entry.mID, 0);
-        IPropertyManager* pManager = PropertyManager();
+        IPropertyManager* pManager = (IPropertyManager*)SP::PropertyManager();
         pManager->GetProperty(propID, 0x1b68db4, prop.GetAddress());
         cSPEditorVerbIconData_s004e_6c60* pIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_6c60();
         pIcon->SetIcon(prop.mpObject);
@@ -519,7 +523,7 @@ void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int ke
     a->mValue = fR;
     b->mValue = fG;
     c->mValue = fB;
-    FillRefVec18(out, key);
+    FillRefVec18((RefVec_s004e_7990*)out, key);
 }
 
 // @ 0x004e7e50
@@ -527,7 +531,7 @@ void BuildAndDispatch18(void* owner, VerbSink_s004e_7990* sink)
 {
     uint32_t scratch[1];
     RefVec_s004e_7990 vec;
-    FillRefVec18(&vec, ((EntryOwner_s004e_7990*)owner)->GetKey());
+    FillRefVec18((RefVec_s004e_7990*)&vec, ((EntryOwner_s004e_7990*)owner)->GetKey());
     ScratchSlots<5>();
     sink->Deliver(&vec);
 }
@@ -546,7 +550,7 @@ void** Body8c80(void** first, void** last, void** dest)
 // @ 0x004e8d30
 Key5* NodeAlloc::Allocate(const Key5* rp)
 {
-    void* foo = AllocNodeMem((char*)this + 0x18, 0x24, 4, 0);
+    void* foo = EASTL_Allocate((char*)this + 0x18, 0x24, 4, 0);
     Key5* cc = (Key5*)((char*)foo + 0x10);
     // Retail copies through a discarded conditional expression: the copy happens when the key slot
     // is non-null and the (unused) result is the key pointer, else null; the node is returned.
@@ -579,7 +583,10 @@ RWXform::RWXform()
     mVec14.x = g_015da588;
     mVec14.y = g_015da58c;
     mVec14.z = g_015da590;
-    mMat20.Assign(&g_015da458);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMat20)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_015da458)));
     mInt44 = -1;
     mChar48 = 0;
 }
+
+// globals this file uses, with the values the game starts with
+Matrix33 g_015da458;  // 0x015da458

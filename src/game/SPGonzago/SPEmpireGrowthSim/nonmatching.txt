@@ -4,4 +4,3 @@
 00fea510 629 cEmpireGrowthSim::OnTick: flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (400 valid, 3.5% cov); size 779 vs 808, timer/threshold and star-pass bodies reduced
 00feab10 244 other: rewritten from retail: each string is built as "data "+line (eastl::string via 0x455d60 appends), the rule is expanded by 0xfe8b90 (mode, rule) and not a free function; the compiler adds an EH frame and folds 5+1 into 6
 00feacd0 613 other: rewritten from retail: members are written one by one (no whole-Vec stores), reserve is 0x4e0880, the old property list is released through slot 1, the three rule lists are filled and cleared in turn; loop counters volatile to keep retail's counted loops
-01396440 - regalloc: complete (six PropertyDesc records copied into g_15b47b8[0..5]); 594 vs 604 bytes, emulator PASS; constant hoisting into registers differs (retail keeps 0xb1fbf0/0x57cde0 in ebp/ebx only for some records).

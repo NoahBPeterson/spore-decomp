@@ -32,6 +32,18 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
+struct UIMessage;
+struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool HandleMessage(UIMessage*);  // 0x00950bb0
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
 
 #define PV(n) virtual void pv##n()
 
@@ -191,7 +203,6 @@ struct Batch2D {
 };
 
 struct DialogRenderContext {
-    Batch2D* Begin2D(int mode); // 0x0095bc10
 };
 
 struct WindowVt {
@@ -207,7 +218,6 @@ struct WindowVt {
     virtual void UpdateLayout(int mode);                               // +0xa0  slot 40
 
     bool Window_Initialize();       // 0x00b1fbf0
-    void Window_SerUpdate();        // 0x009614a0
     void Window_InvalidateLayout(); // 0x009609b0
     void Window_Shutdown();         // 0x00961e80
     void WindowCtor();              // 0x00962a10
@@ -443,7 +453,6 @@ public:
     bool DoMessage(void* msg);                                    // 0x0096c430
     int  HitTestComponent(float x, float y);                      // 0x0096c4c0
     bool OnRebuild(void* arg);                                    // 0x0096c5d0
-    bool DoMessageBase(void* msg);                                // 0x00950bb0
     void OnPaint(void* arg);                                      // 0x00960310
     bool Refresh();                                               // 0x0096c6f0
     void SetSize(float w, float h);                               // 0x0096d2f0
@@ -470,7 +479,7 @@ using namespace EA::UTFWinControls;
 void __fastcall WinDialog_UpdateLayoutAndSerialize(WinDialog* this_)
 {
     this_->UpdateLayout(1);
-    return this_->Window_SerUpdate();
+    return ((WindowLayout*)this_)->SerUpdate();
 }
 
 // @ 0x0096b3a0
@@ -886,8 +895,8 @@ bool WinDialog::OnMouseMove(float a, float b, float c)
 bool WinDialog::DoMessage(void* msg)
 {
     int* pMsg = (int*)msg;
-    if (pMsg[2] != 0x287259f6) return DoMessageBase(msg);
-    if (pMsg[3] != 0x4f0dd487) return DoMessageBase(msg);
+    if (pMsg[2] != 0x287259f6) return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
+    if (pMsg[3] != 0x4f0dd487) return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
     if (mpWinParent != 0) {
         MsgArg local;
         local.mType = 0x8f4d1282;
@@ -1301,7 +1310,7 @@ void WinDialog::GetMaxSize(float& w, float& h)
 // @ 0x0096d6d0
 void DialogDrawable::CreateRenderables(DialogRenderContext* rc, const EA::RectF* area, const DrawParam* p)
 {
-    Batch2D* b = rc->Begin2D(0);
+    Batch2D* b = ((Batch2D*)((RenderCtx*)rc)->Begin2D(0));
     b->SetColor(0xffffffffu);
 
     Image* img = mComponentImage[p->index];
@@ -1543,3 +1552,17 @@ void init_154f4dc()
     *(int*)g_154f508 = 0x14;
     *(int*)g_154f50c = 1;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_154f4dc[4]; }  // 0x0154f4dc
+extern "C" { char g_154f4e0[4]; }  // 0x0154f4e0
+extern "C" { char g_154f4e4[4]; }  // 0x0154f4e4
+extern "C" { char g_154f4e8[4]; }  // 0x0154f4e8
+extern "C" { char g_154f4ec[4]; }  // 0x0154f4ec
+extern "C" { char g_154f4f0[4]; }  // 0x0154f4f0
+extern "C" { char g_154f4f4[4]; }  // 0x0154f4f4
+extern "C" { char g_154f4f8[4]; }  // 0x0154f4f8
+extern "C" { char g_154f4fc[4]; }  // 0x0154f4fc
+extern "C" { char g_154f500[4]; }  // 0x0154f500
+extern "C" { char g_154f504[4]; }  // 0x0154f504
+extern "C" { char g_154f508[4]; }  // 0x0154f508

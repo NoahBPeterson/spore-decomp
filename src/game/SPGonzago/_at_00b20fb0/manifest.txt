@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00b20fb0.cpp  ?FUN_00b20fb0@cGameNounManager@SP@@QAEXXZ  00b20fb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b20fb0.cpp  ?FUN_00b21000@Ht64Owner@@QAEPAXHH@Z  00b21000  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b20fb0.cpp  ?FUN_00b21080@@YAPAUtGameDataVectorT@@XZ  00b21080  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

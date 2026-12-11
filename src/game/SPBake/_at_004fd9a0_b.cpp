@@ -1,0 +1,39 @@
+// Functions near 0x004fd9a0 whose own source file is not known yet.
+#include "types.h"
+
+struct Vector2 { float x, y; };
+
+// @ 0x004fddb0
+static __inline const float& ElemAt(const float* p, int i)
+{
+    return p[i];
+}
+
+extern "C" int MaxIndex(const float* p) throw(...)
+{
+    if (ElemAt(p, 0) > ElemAt(p, 1)) {
+        if (ElemAt(p, 0) > ElemAt(p, 2)) {
+            return 0;
+        } else {
+            return 2;
+        }
+    } else {
+        if (ElemAt(p, 1) > ElemAt(p, 2)) {
+            return 1;
+        } else {
+            return 2;
+        }
+    }
+}
+
+Vector2* AddVec2(Vector2* out, const Vector2* a, const Vector2* b);
+
+struct Vec3 { float x, y, z; };
+
+struct Mat33 {
+    float m[9];
+    Mat33() {}
+    Mat33(const Mat33& other);                                                            // 0x0041cb40
+};
+Vec3 __cdecl operator*(const Vec3& v, const Mat33& m);                                    // 0x0041daf0
+

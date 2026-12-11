@@ -1,5 +1,0 @@
-# 0x009e06a0: c2's choices that make cl 15.00 build retail's bytes from s009dfc40.cpp (tools/c2force/c2force.py)
-scratch ?DoInsertValue@Vec0CS@@QAEXPAUElem0CS@@ABU2@@Z t312 eax
-scratch ?DoInsertValue@Vec0CS@@QAEXPAUElem0CS@@ABU2@@Z t309 edx
-scratch ?DoInsertValue@Vec0CS@@QAEXPAUElem0CS@@ABU2@@Z t307 ecx
-scratch ?DoInsertValue@Vec0CS@@QAEXPAUElem0CS@@ABU2@@Z t335 eax

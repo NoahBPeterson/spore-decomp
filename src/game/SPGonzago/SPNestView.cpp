@@ -13,6 +13,22 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct cSimulatorObject_s00c6_aa30 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetSpeciesProfile();  // 0x00c6aa30
+};
+namespace SP {
+struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetPropThemeID();  // 0x0113ae10
+}; }
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void StartEffect(int, int);  // 0x00c88980
+}; }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSpatialObject;
 using SP::cAnimatingCreature;
@@ -100,12 +116,10 @@ public:
 };
 extern void* gVtableEgg;
 struct cToolOwner_s00e8_df50 {
-    int GetCreatureAllowedState();                      // 0x0113ae10
 };
 cToolOwner_s00e8_df50* __cdecl GetToolOwner();          // 0x00d51660
 extern "C" void* __cdecl FUN_00401090();                // 0x00401090 the species manager
 struct cSpeciesMgr_s00e8_df50 {
-    void* GetAvatarProfile();                           // 0x004df420
 };
 struct cNestHerd_s00e8_df50 {                           // the herd a nest belongs to
     uint8_t pad00[0x84];
@@ -284,7 +298,6 @@ virtual void v2c();
     float mHighlightNear;                  // +0x244
     float mHighlightFar;                   // +0x248
 
-    void* GetSpeciesProfile();             // 0xc6aa30
     void ShowTooltip(bool canMine, void* a);   // 0xc3f8b0
 };
 struct cSpatialObject_s00e8_e0d0 {                    // the game side a view is attached to
@@ -337,7 +350,6 @@ virtual void vb4();
     virtual cSimulatorObject* GetInteractableObject(uint32_t id);    // +0xb8
 
     cEffect* CreateEffect4(uint32_t effectID, void* a, uint32_t b, void* c);   // 0x00c8b040 (ret 16)
-    void StartEffect(uint32_t effectID, int a);                                // 0x00c88980 (ret 8)
     bool mIsSelected;                      // +0x2c? (scene flags live after the vftable)
 };
 struct tEffectParam : IRefCounted {        // EA::Swarm::cResourceOverridesParam
@@ -395,7 +407,6 @@ virtual void v48();
 };
 struct Matrix3_s00e8_e420 {
     float m[9];
-    Matrix3_s00e8_e420& Assign(const Matrix3_s00e8_e420& other);   // 0x0041cb40
 };
 struct cSPTransform_s00e8_e0d0 {                      // render transform handed to an effect
     uint16_t mMask;                        // +0x00
@@ -460,13 +471,13 @@ void __cdecl StartToolEffect(cSimulatorObject* pObject, uint32_t a);            
 bool __cdecl CheckToolSlot(cSimulatorObject* pObject, int a);                     // 0xb53940
 void __cdecl RefreshToolVisual(cSimulatorObject* pObject);                        // 0xb470b0
 uint32_t __cdecl GetModelIdForFlash(void* a, int b);                              // SP::ModelManager()->vtbl+0x28
-extern uint32_t gModelWorldName;         // 0x015a8890
+extern "C" uint32_t gModelWorldName;         // 0x015a8890
 extern uint8_t gGameModePlanet;          // 0x01654c01
-extern uint32_t* gEffectParamA;          // 0x015d96fc table of 12-byte entries
-extern uint32_t* gEffectParamB;          // 0x015d99fc
-extern uint32_t* gEffectParamC;          // 0x015d97fc
+extern "C" uint32_t* gEffectParamA;          // 0x015d96fc table of 12-byte entries
+extern "C" uint32_t* gEffectParamB;          // 0x015d99fc
+extern "C" uint32_t* gEffectParamC;          // 0x015d97fc
 float g_16c5370[3];               // 0x016c5370 default position
-extern const Matrix3_s00e8_e420 g_16c534c;   // 0x016c534c identity
+extern "C" const Matrix3_s00e8_e420 g_16c534c;   // 0x016c534c identity
 // ---- items of slice s00e8e0d0 end
 
 // @ 0x00e8df50
@@ -478,12 +489,12 @@ void cNestView::SetupNestModelKey(cSimulatorObject* pNest)
     key.mGroup = 0;
 
     if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-        void* pAvatarProfile = ((cSpeciesMgr_s00e8_df50*)FUN_00401090())->GetAvatarProfile();
-        if (pNest->GetSpeciesProfile() == pAvatarProfile) {
+        void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetAvatarProfile();
+        if (((void*)((::cSimulatorObject_s00c6_aa30*)pNest)->GetSpeciesProfile()) == pAvatarProfile) {
             cNestHerd_s00e8_df50* pHerd = pNest->mpHerd;
             int nState = 0;
             if (pHerd != nullptr && pHerd->mbFlag84)
-                nState = GetToolOwner()->GetCreatureAllowedState();
+                nState = ((SP::cSPEditorPaintTheme*)GetToolOwner())->GetPropThemeID();
             switch (nState) {
             case 0:
                 key.mType = 0x87b2acc2;
@@ -618,7 +629,7 @@ void __thiscall cEggView_s00e8_e0d0::CreateAndStartScaledEffect(uint32_t effectI
     transform.mMask = 0;
     transform.mOrientationMask = 0;
     transform.mScale = 1.0f;
-    transform.mBasis.Assign(g_16c534c);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&transform.mBasis)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_16c534c)));
 
     transform.mPosition = mpObject->GetPosition();
     transform.mMask |= 4;
@@ -647,7 +658,7 @@ void __thiscall cEggView_s00e8_e0d0::CreateAndStartScaledEffect(uint32_t effectI
     pParam->mField34 = 0;
     pEffect->AddParam(3, pParam);
     pEffect->SetLooping(true);
-    mpObject->StartEffect(a, 1);
+    ((Simulator::cSpatialObject*)mpObject)->StartEffect(a, 1);
     pParam->Release();
     pEffect->Release();
 }
@@ -707,3 +718,7 @@ void __thiscall cEggView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
     }
     FinishEffect(mEffectA);
 }
+extern "C" uint32_t* gEffectParamA = 0;  // 0x015d96fc
+extern "C" uint32_t* gEffectParamC = 0;  // 0x015d97fc
+extern "C" uint32_t* gEffectParamB = 0;  // 0x015d99fc
+extern "C" uint32_t gModelWorldName = 0x3f800000u;  // 0x015a8890

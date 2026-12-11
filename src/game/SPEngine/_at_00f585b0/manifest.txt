@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_00f585b0.cpp  ?AddNode@cSwarmField@@QAEXPAUcListLink@@@Z  00f58620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

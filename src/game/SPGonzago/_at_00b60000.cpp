@@ -42,7 +42,7 @@ using eastl::rbtree_node_base;
 using SP::cStringTokenTranslator;
 
 // unnamed retail callees and globals (address in the comment)
-extern char gSig2;   // 0x0156ad88
+extern "C" char gSig2;   // 0x0156ad88
 extern "C" __declspec(dllimport) unsigned __stdcall IsDlgButtonChecked(void* hwnd, int id);
 extern "C" __declspec(dllimport) void     __stdcall CheckDlgButton(void* hwnd, int id, unsigned check);
 extern void* gVtbl63BD0;   // 0x0145e9a8
@@ -57,7 +57,7 @@ struct CSBase {
     char IsRunning();            // 0x00feba90
     long long GetElapsedTime();  // 0x00bc3190
 };
-extern char gSig2;   // 0x0156ad88
+extern "C" char gSig2;   // 0x0156ad88
 extern "C" __declspec(dllimport) unsigned __stdcall IsDlgButtonChecked(void* hwnd, int id);
 extern "C" __declspec(dllimport) void     __stdcall CheckDlgButton(void* hwnd, int id, unsigned check);
 struct WndObj { char pad[4]; void* hwnd; void FSet(int id, char check); void FGet(int id, uchar* out); };
@@ -344,7 +344,7 @@ struct hkShapeBuilderMap {
     void insert(void* key, void* value);               // 0x0107DE70
     void* find(void* key, void* def);                  // 0x0107E540
 };
-extern hkShapeBuilderMap* g_hkShapeBuilders;           // 0x016872E4
+hkShapeBuilderMap* g_hkShapeBuilders = 0;           // 0x016872E4
 void FUN_00b63eb0();                                   // 0x00b63eb0
 void FUN_00b64040();                                   // 0x00b64040
 void FUN_00b63e30();                                   // 0x00b63e30
@@ -362,7 +362,7 @@ struct ICollisionWorld {
     PV4
     virtual IShapeContainer* GetContainer();           // +0x10
 };
-extern ICollisionWorld* g_hkCollisionWorld;            // 0x016E60A8
+ICollisionWorld* g_hkCollisionWorld = 0;            // 0x016E60A8
 typedef int (*ShapeBuilderFn)(void* owner, float scale, void* source);
 struct cModelInstance {
     bool GetMeshes(void* out);                                // 0x0073EB90 (fills a RefVec3)
@@ -394,7 +394,7 @@ public:
 private:
     char m_bool;
 };
-extern const hkVector4_s00b6_5b10 g_hkQuadRealMinusHalf;     // 0x0149d620 (-0.5 x4)
+extern "C" const hkVector4_s00b6_5b10 g_hkQuadRealMinusHalf;     // 0x0149d620 (-0.5 x4)
 class hkQuaternion_s00b6_5b10 { public:
     hkVector4_s00b6_5b10 m_vec;
 };
@@ -820,7 +820,7 @@ void* __cdecl FUN_00ac8960(void*);                    // 0x00ac8960
 void* __cdecl FUN_00ac86d0(void*);                    // 0x00ac86d0
 void* __cdecl FUN_00b1fc00(void*);                    // 0x00b1fc00
 int   __cdecl FUN_00b677a0(void*);                    // 0x00b677a0
-int   __cdecl FUN_00c00ad0(int);                      // 0x00c00ad0
+extern "C" int   __cdecl FUN_00c00ad0(int) throw(...);                      // 0x00c00ad0
 void* __cdecl FUN_00b67700(void*);                    // 0x00b67700
 struct AppVtbl
 {
@@ -863,33 +863,33 @@ extern "C"
 // ---- items of slice s00b677e0 end
 
 // ---- items of slice s00b68720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kColourScale;              // 0x013f2100  255.0f
-extern char gVtbl13f94d4;               // 0x013f94d4  RTTI-ish token passed to slot 3
+float kColourScale = 255.0f;              // 0x013f2100  255.0f
+extern char g_13f94d4;               // 0x013f94d4  RTTI-ish token passed to slot 3
 struct cCreatureInvuln {
     bool IsInvulnerable();                                      // 0x00bfc480 (thiscall)
 };
 extern void  __cdecl AnchorWindowToWindow(void* a, void* b, int c, int d);                        // 0x00807340
-extern const wchar_t kRolloverInvulnName[];   // 0x01464990 L"Rollover_ScenarioInvulnerableImage"
+extern const wchar_t kRolloverInvulnName[] = L"Rollover_ScenarioInvulnerableImage";   // 0x01464990 L"Rollover_ScenarioInvulnerableImage"
 extern float kProbeLimit;                // 0x013eb1bc
-extern int  __cdecl FUN_00b687d0(int* value);          // 0x00b687d0 (FindOrCreate)
+extern int  __cdecl FUN_00b687d0(int* value);          // 0x00b687d0 (FindOrCreate_00b687d0)
 extern float __cdecl FUN_00b685e0(int* value);         // 0x00b685e0
 extern void* __cdecl operator_new(unsigned n, const char* file, int a, int b, int c, int d);  // FUN_00f473a0
 extern void* __cdecl SPUIHelpers_CenterWindowInRect(void* obj);   // FUN_00b5b800
 extern int   __cdecl TribeModeStrategyInstance();       // 0x00cd40b0 SP::cTribeModeStrategy::Instance
-extern const wchar_t kLayout_TribeTool[];               // L"Rollover_TribeTool"          0x01464b2c
-extern const wchar_t kLayout_TribeCitizen[];            // L"Rollover_TribeCitizen"       0x01464b54
-extern const wchar_t kLayout_TribeHut[];                // L"Rollover_TribeHut"           0x01464b08
-extern const wchar_t kLayout_TribeMinimap[];            // L"Rollover_Tribe_Minimap"      0x01464ad8
-extern const wchar_t kLayout_ScenarioVehicle[];         // L"Rollover_ScenarioVehicle"    0x01464bcc
-extern const wchar_t kLayout_CivVehicle[];              // L"Rollover_CivVehicle"         0x01464ba4
-extern const wchar_t kLayout_CityMinimap[];             // L"RolloverCity_Minimap"        0x01464a48
-extern const wchar_t kLayout_SpaceCity[];               // L"RolloverSpaceCity"           0x01464a24
-extern const wchar_t kLayout_SharedHealthBar[];         // L"SharedHealthBar"             0x01464a04
-extern const wchar_t kLayout_Building[];                // L"Rollover_Building"           0x01464b80
-extern const wchar_t kLayout_UFO[];                     // L"RolloverUFO"                 0x01464ac0
-extern const wchar_t kLayout_Creature[];                // L"Rollover_Creature"           0x01464a9c
-extern const wchar_t kLayout_CRGMinimap[];              // L"Rollover_CRGMinimap"         0x01464a74
-extern const wchar_t kLayout_FixedObject[];             // L"Rollover_FixedObject"        0x014649d8
+extern const wchar_t kLayout_TribeTool[] = L"Rollover_TribeTool";               // L"Rollover_TribeTool"          0x01464b2c
+extern const wchar_t kLayout_TribeCitizen[] = L"Rollover_TribeCitizen";            // L"Rollover_TribeCitizen"       0x01464b54
+extern const wchar_t kLayout_TribeHut[] = L"Rollover_TribeHut";                // L"Rollover_TribeHut"           0x01464b08
+extern const wchar_t kLayout_TribeMinimap[] = L"Rollover_Tribe_Minimap";            // L"Rollover_Tribe_Minimap"      0x01464ad8
+extern const wchar_t kLayout_ScenarioVehicle[] = L"Rollover_ScenarioVehicle";         // L"Rollover_ScenarioVehicle"    0x01464bcc
+extern const wchar_t kLayout_CivVehicle[] = L"Rollover_CivVehicle";              // L"Rollover_CivVehicle"         0x01464ba4
+extern const wchar_t kLayout_CityMinimap[] = L"RolloverCity_Minimap";             // L"RolloverCity_Minimap"        0x01464a48
+extern const wchar_t kLayout_SpaceCity[] = L"RolloverSpaceCity";               // L"RolloverSpaceCity"           0x01464a24
+extern const wchar_t kLayout_SharedHealthBar[] = L"SharedHealthBar";         // L"SharedHealthBar"             0x01464a04
+extern const wchar_t kLayout_Building[] = L"Rollover_Building";                // L"Rollover_Building"           0x01464b80
+extern const wchar_t kLayout_UFO[] = L"RolloverUFO";                     // L"RolloverUFO"                 0x01464ac0
+extern const wchar_t kLayout_Creature[] = L"Rollover_Creature";                // L"Rollover_Creature"           0x01464a9c
+extern const wchar_t kLayout_CRGMinimap[] = L"Rollover_CRGMinimap";              // L"Rollover_CRGMinimap"         0x01464a74
+extern const wchar_t kLayout_FixedObject[] = L"Rollover_FixedObject";             // L"Rollover_FixedObject"        0x014649d8
 struct Obj_s00b6_8720 {
     unsigned char pad0[4];
     int mField4;                        // 0x04
@@ -932,7 +932,7 @@ struct Manager {
     int Alloc();                                // 0x00b72160 (thiscall)
     Obj_s00b6_8720* Make(int handle);                      // 0x00b72210 (thiscall, ret 4)
 };
-extern Manager* gManager;               // 0x01687348
+Manager* gManager = 0;               // 0x01687348
 struct Rect {
     float left;                         // 0x00
     float top;                          // 0x04
@@ -950,13 +950,13 @@ static __inline float Clamp01Inline(float v)
 
 // ---- items of slice s00b6a420 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" extern char DAT_01654c01[], DAT_01654c02_s00b6_a420[], DAT_01654c05_s00b6_a420[], DAT_01654c10_s00b6_a420[];
-extern float DAT_01464980;                              // FLT_MAX sentinel
+float DAT_01464980 = 3.402823466e+38f;                              // FLT_MAX sentinel
 extern float DAT_01485378;                              // 0.0f sentinel
 extern float DAT_01473c70;                              // subtract constant in FUN_00b6a720
-extern float DAT_013f2100;                              // 255.0f
+float DAT_013f2100 = 255.0f;                              // 255.0f
 // default label-manager settings (0, 0.5f, 4.0f, 4.0f, 2.0f as raw words), copied into the manager at start-up
 int gLabelMgrDefaults[5] = { 0, 0x3f000000, 0x40800000, 0x40800000, 0x40000000 };
-extern int   DAT_0158133c;
+extern "C" int   gTokenValue;  // 0x0158133c
 #undef VS
 #define VS(n) virtual void vs##n();
 struct IV {
@@ -1105,7 +1105,7 @@ static int ModeFromValue(int v)
 // ---- items of slice s00b6b1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t       gEmptyString16;    // 0x01667bac eastl::gEmptyString16 (L"")
 extern const wchar_t gStr013ec468;      // 0x013ec468 default text key/name
-extern float         kFloat100;         // 0x013ec4d0 100.0f
+float kFloat100 = 100.0f;         // 0x013ec4d0 100.0f
 extern float         kFloat50;          // 0x013f1cac  50.0f
 #pragma warning(disable : 4100)
 struct cToolGate;
@@ -1860,7 +1860,7 @@ void FUN_00b6a610(Event* e);                                    // 0x00b6a610 (c
 void UpdateUIContexts(float dt);  // 0x00b6c710 (cdecl, UpdateUIContexts)
 void FUN_00b69890();                                            // 0x00b69890 (cdecl)
 void AnchorWindowToWindow(IWinObj* win, IWinObj* base, int mode, IWinObj* p4);   // 0x00807340
-float* SPUIHelpers_GetBoundingScreenRect(float* out, IWinObj* win, char flag);   // 0x00808d20
+extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, IWinObj* win, char flag) throw(...);   // 0x00808d20
 struct SimState_s00b6_d3c0 {                                               // the simulator's global state object
     char pad00[0x28];
     int mField28;                                               // +0x28
@@ -1897,8 +1897,7 @@ extern wchar_t kEmptyW[2];  // @ 0x1667bac
 extern unsigned int g_x1687968;  // @ 0x1687968
 extern unsigned int g_x156b018;  // @ 0x156b018
 extern bool g_used[12];          // @ 0x168795c
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void __cdecl EASTLFree(void* p);  // @ 0xF47380 operator delete[]
 struct Vec3F {
   float x, y, z;
@@ -1907,7 +1906,7 @@ struct Vec3F {
   Vec3F(const Vec3F& v) : x(v.x), y(v.y), z(v.z) {}
 };
 rbtree_node_base* RBTreeIncrement(const rbtree_node_base* pNode);  // @ 0x921580
-void RBTreeInsert(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, int side);  // @ 0x9216a0
+extern "C" void RBTreeInsert_009216a0(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, int side) throw(...);  // @ 0x9216a0
 struct wstr {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
@@ -2082,21 +2081,21 @@ static __forceinline unsigned int PackARGB(const cSPColorRGB& c) {
 // ---- items of slice s00b6e3d0 end
 
 // ---- items of slice s00b694a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   g_idsA[4];                     // 0x0156ae94
-extern int   g_idsB[4];                     // 0x0156aea4
-extern int   g_widgetIds[4];                // 0x0156aeb4
-extern int   g_layout[16];                  // 0x0156aec8
+int g_idsA[4] = { 121187784, 121186568, 133045832, 128620472 };                     // 0x0156ae94
+int g_idsB[4] = { 121186584, 121186584, 133045832, 133109368 };                     // 0x0156aea4
+int g_widgetIds[4] = { 120657120, 120657122, 120657121, 120657123 };                // 0x0156aeb4
+int g_layout[16] = { 0, 1, 2, 3, 1, 0, 2, 3, 2, 0, 1, 3, 3, 0, 1, 2 };                  // 0x0156aec8
 extern float g_1687940, g_1687944, g_1687948;
-extern float g_20000;                       // 0x01464c14 = 20000.0f
-extern float g_half;                        // 0x01471064 = 0.5f
+float g_20000 = 20000.0f;                       // 0x01464c14 = 20000.0f
+float g_half = 0.5f;                        // 0x01471064 = 0.5f
 extern float g_0f;                          // 0x01485378 = 0.0f
 extern float g_1f;                          // 0x01485720 = 1.0f
-extern float g_neg05;                       // 0x013ec488 = -0.5f
-extern float g_11f;                         // 0x0140c7a4 = 11.0f
+float g_neg05 = -0.5f;                       // 0x013ec488 = -0.5f
+float g_11f = 11.0f;                         // 0x0140c7a4 = 11.0f
 extern float g_neg1;                        // 0x013eb1bc = -1.0f
 extern float g_eps;                         // 0x01464984 = 1.5258789e-05f
-extern float g_fltmax;                      // 0x01464980
-extern float g_09f;                         // 0x013ec4b4 = 0.9f
+float g_fltmax = 3.402823466e+38f;                      // 0x01464980
+float g_09f = 0.9f;                         // 0x013ec4b4 = 0.9f
 struct IV_s00b6_94a0 {
     VS(0)  VS(1)  VS(2)  VS(3)  VS(4)  VS(5)  VS(6)  VS(7)
     VS(8)  VS(9)  VS(10) VS(11) VS(12) VS(13) VS(14) VS(15)
@@ -2193,7 +2192,7 @@ void*  __cdecl GetLayoutManager();          // 0x00805070
 struct LayoutMgr { void* GetWorldMainWindow(uint32_t id); };  // 0x00810620
 struct Layout { bool SetParentWin(void* win, int a, uint32_t b); };  // 0x008121b0
 extern "C" const char DAT_01654c01_s00b6_94a0[], DAT_01654c02_s00b6_94a0[], DAT_01654c10_s00b6_94a0[];
-extern const Vec3 kDir;                     // 0x0156af14 = (0,0,1)
+extern "C" const Vec3 kDir;                     // 0x0156af14 = (0,0,1)
 // ---- items of slice s00b694a0 end
 
 // @ 0x00b63930
@@ -2291,7 +2290,7 @@ int __cdecl FUN_00b63f70(int base, int n)
 }
 
 // @ 0x00b63fb0
-int __cdecl FUN_00b63fb0(void* a)
+extern "C" int __cdecl FUN_00b63fb0(void* a) throw(...)
 { (void)a; return 0; }
 
 // @ 0x00b64040
@@ -2317,7 +2316,7 @@ hkShapeBuilderMap* GetShapeBuilderMap()
 }
 
 // @ 0x00b64870
-bool BuildMeshGroup(cModelInstance* model, int index, const cSPTransform_s00b6_4470* xf, MGRef* out, int unusedA, int unusedB, int* numVerts, int* numTris)
+extern "C" bool BuildMeshGroup(cModelInstance* model, int index, const cSPTransform_s00b6_4470* xf, MGRef* out, int unusedA, int unusedB, int* numVerts, int* numTris) throw(...)
 {
     RefVec3 meshes;
     meshes.mpBegin = 0;
@@ -2497,7 +2496,7 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
 }
 
 // @ 0x00b65b10
-void __cdecl FUN_00b65b10(const RadialRay* r, hkWorld_s00b6_5b10* world, RayObj* obj, bool useWorld, uint32_t filterInfo, RayHitResult* out)
+extern "C" void __cdecl FUN_00b65b10(const RadialRay* r, hkWorld_s00b6_5b10* world, RayObj* obj, bool useWorld, uint32_t filterInfo, RayHitResult* out) throw(...)
 {
     const hkReal h0 = r->m_h0;
     const hkReal h1 = r->m_h1;
@@ -2798,7 +2797,7 @@ void __cdecl FUN_00b668c0(RadialRay* r, cPlanetModel* planet, hkWorld_s00b6_5b10
 }
 
 // @ 0x00b669b0
-void __cdecl FUN_00b669b0(RadialRay* r, cPlanetModel* planet, hkWorld_s00b6_5b10* world, RayObjList* list, bool useWorld, RayHitResult* out, bool adjust)
+extern "C" void __cdecl FUN_00b669b0(RadialRay* r, cPlanetModel* planet, hkWorld_s00b6_5b10* world, RayObjList* list, bool useWorld, RayHitResult* out, bool adjust) throw(...)
 {
     RayHitResult hit;
     hkVector4_s00b6_5b10 normal;
@@ -3891,7 +3890,7 @@ int __cdecl FindWindow(unsigned char flags)
 }
 
 // @ 0x00b687d0
-int __cdecl FindOrCreate(int* value)
+extern "C" int __cdecl FindOrCreate_00b687d0(int* value) throw(...)
 {
     int key = gManager->GetPriority();
     int* o;
@@ -3950,7 +3949,7 @@ void FUN_00b68910(void* pOwner, Obj_s00b6_8720* self)
 {
     void* pWin = 0;
     if (pOwner != 0)
-        pWin = (*(void*(__thiscall**)(void*, void*))(*(int*)pOwner + 0x0c))(pOwner, (void*)&gVtbl13f94d4);
+        pWin = (*(void*(__thiscall**)(void*, void*))(*(int*)pOwner + 0x0c))(pOwner, (void*)&g_13f94d4);
     self->m34 = 0;
     if (pWin == 0)
         return;
@@ -3995,7 +3994,7 @@ void FUN_00b68910(void* pOwner, Obj_s00b6_8720* self)
 }
 
 // @ 0x00b68aa0
-int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
+extern "C" int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3) throw(...)
 {
     int handle = FUN_00b687d0(param_1);
     Obj_s00b6_8720* rec = gManager->Make(handle);
@@ -4342,7 +4341,7 @@ void FUN_00b69890(void)
 }
 
 // @ 0x00b69930
-void FUN_00b69930(IV_s00b6_94a0* o, float f, char b)
+extern "C" void FUN_00b69930(IV_s00b6_94a0* o, float f, char b) throw(...)
 {
     Label_s00b6_94a0* e = FUN_00b68aa0(o, FUN_00b67c70(o), f);
     if (!e) return;
@@ -4351,7 +4350,7 @@ void FUN_00b69930(IV_s00b6_94a0* o, float f, char b)
 }
 
 // @ 0x00b69990
-void FUN_00b69990(IV_s00b6_94a0* o)
+extern "C" void FUN_00b69990(IV_s00b6_94a0* o) throw(...)
 {
     if (!o) return;
     void* trig = GetTriggerMgr();
@@ -4843,7 +4842,7 @@ void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
                         tt += s1.GetText();
                         TribeObj* tr = (TribeObj*)((NounMgr*)SP_NounManager())->Func_bfc5f0();
                         if (tr) {
-                            if (tr->FUN_00c8f3a0() < DAT_0158133c) {
+                            if (tr->FUN_00c8f3a0() < gTokenValue) {
                                 cString s2(0xc0152a6d, 0x65fc367, 0);
                                 tt += s2.GetText();
                             } else if (tr->FUN_00c8f3a0() >= tr->GetMaxPopulation()) {
@@ -4970,7 +4969,7 @@ void FUN_00b6b1a0(cConvSelf* self, cConvTarget* obj)
 }
 
 // @ 0x00b6b810
-EStr* FUN_00b6b810(EStr* result, void* obj)
+extern "C" EStr* FUN_00b6b810(EStr* result, void* obj) throw(...)
 {
     cCreature* creature = 0;
     if (obj != 0)
@@ -5023,7 +5022,7 @@ EStr* FUN_00b6b810(EStr* result, void* obj)
 }
 
 // @ 0x00b6ba50
-EStr* FUN_00b6ba50(EStr* result, void* obj)
+extern "C" EStr* FUN_00b6ba50(EStr* result, void* obj) throw(...)
 {
     if (obj != 0) {
         cConvInfo* info = (cConvInfo*)((cObjBase*)obj)->b0c(0x4e3faaf);
@@ -5049,7 +5048,7 @@ EStr* FUN_00b6ba50(EStr* result, void* obj)
 }
 
 // @ 0x00b6baf0
-cVar ResolveVar(VObj* obj)
+extern "C" cVar ResolveVar(VObj* obj) throw(...)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10)
     {
@@ -5399,7 +5398,7 @@ void UpdateUIContexts(float dt)
 }
 
 // @ 0x00b6c870
-void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, float a5)
+extern "C" void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, float a5) throw(...)
 {
     int mode = SP::GetCurrentGameMode();
 
@@ -5659,19 +5658,19 @@ void FUN_00b6dbd0(float dt)
         float off;
         if (e->mpLayout != 0) {
             float rect[4];
-            SPUIHelpers_GetBoundingScreenRect(rect, e->mpWinBC, 0);
+            SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWinBC, 0);
             off = 20.0f - rect[2];
         }
         else if (e->mArmed != 0) {
             float rect[4];
-            SPUIHelpers_GetBoundingScreenRect(rect, e->mpWin58, 0);
+            SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin58, 0);
             off = 20.0f - rect[2];
         }
         else {
             if (e->mpWin120 == 0)
                 continue;
             float rect[4];
-            SPUIHelpers_GetBoundingScreenRect(rect, e->mpWin120, 0);
+            SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin120, 0);
             off = 20.0f - rect[2];
         }
         if (off > 0.0f) {
@@ -5732,7 +5731,7 @@ void* cSimUIObject::GetInterface(uint32_t id)
 }
 
 // @ 0x00b6e250
-int FUN_00b6e250()
+extern "C" int FUN_00b6e250() throw(...)
 {
     if (g_pSimState != 0 && g_flag0156b0cc != 0)
         return 1;
@@ -5912,14 +5911,14 @@ ColorNode** ColorMap::DoInsertValueImpl(ColorNode** out, ColorNode* parent, cons
   Pair* dst = (Pair*)&n->key;
   if (&n->key)
     *dst = value;
-  RBTreeInsert(n, parent, &mAnchor, side);
+  RBTreeInsert_009216a0(n, parent, &mAnchor, side);
   mnSize++;
   *out = n;
   return out;
 }
 
 // @ 0x00b6ec50
-void LoadColorNames(wstr* out, unsigned int key, unsigned int idx, cString_s00b6_e3d0* str)
+extern "C" void LoadColorNames(wstr* out, unsigned int key, unsigned int idx, cString_s00b6_e3d0* str) throw(...)
 {
   cString_s00b6_e3d0 s;
   s.Load(0xcdf005ab, key, L"!!!Color Name");
@@ -6108,3 +6107,23 @@ void cColorSet::LoadNames(wstr* out)
     dst.assign(p, e);
   }
 }
+
+// globals this file uses, with the values the game starts with
+float g_neg1 = -1.0f;  // 0x013eb1bc
+float kProbeLimit = -1.0f;  // 0x013eb1bc
+float kFloat50 = 50.0f;  // 0x013f1cac
+float DAT_01485378 = 0.0f;  // 0x01485378
+float g_0f = 0.0f;  // 0x01485378
+int g_flag0156b0cc = 0;  // 0x0156b0cc
+float g_1687940 = 0.0f;  // 0x01687940
+float g_1687944 = 0.0f;  // 0x01687944
+float g_1687948 = 0.0f;  // 0x01687948
+extern "C" float DAT_0168794c = 0.0f;  // 0x0168794c
+extern "C" float DAT_01687950 = 0.0f;  // 0x01687950
+extern "C" float DAT_01687954 = 0.0f;  // 0x01687954
+extern "C" int DAT_01687958 = 0;  // 0x01687958
+uint8_t g_hkClassMesh[360];  // 0x016e5214
+uint8_t g_hkClassCompound[900];  // 0x016e537c
+uint8_t g_hkClassHull[396];  // 0x016e5700
+uint8_t g_hkClassSphere[108];  // 0x016e588c
+extern "C" char gSig2 = 0;  // 0x0156ad88

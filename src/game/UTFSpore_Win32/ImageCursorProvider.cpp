@@ -11,6 +11,16 @@
 #include <intrin.h>
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+void operator delete[](void*);  // 0x00f47380
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void Translate(float const*);  // 0x0095e890
+};
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // ---- items of slice s0097cea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ImageCursorProvider {
@@ -96,10 +106,8 @@ namespace Cur {
 struct TrueTag { char pad; TrueTag() : pad(0) {} };
 }
 namespace Cur {
-void*  ea_alloc(unsigned, const char*, int, int, const char*, int);   // 0x00f473a0
 }
 namespace Cur {
-void   ea_free(void*);                                                // 0x00f47380
 }
 namespace Cur {
 struct Table {                           // eastl::hashtable<unsigned, pair<..>, fixed_hashtable_allocator<65,20,64,4,0,1>, ...>
@@ -203,7 +211,7 @@ struct RenderContext {
 };
 }
 namespace Cur {
-struct Vec3Sink { void Apply(const float* v3); };                 // 0x95e890, thiscall ret 4
+struct Vec3Sink { };                 // 0x95e890, thiscall ret 4
 }
 namespace Cur {
 struct Pt { int x, y; };
@@ -239,7 +247,7 @@ struct Manager {
 };
 }
 namespace Cur {
-Manager* GetManager();                   // 0x957f30
+extern "C" Manager* GetManager_00957f30() throw(...);                   // 0x957f30
 }
 namespace Cur {
 struct ReadEntry { unsigned key; int x, y; IRef* img; };
@@ -256,9 +264,7 @@ bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list);   // 0x97e140, 
 // ---- items of slice s0097cea0 end
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int    __cdecl FUN_009512c0();                                                 // 0x009512c0
-extern "C" void*  __cdecl FUN_009512d0(int size, int align, const char* type, int grp);   // 0x009512d0
-extern "C" void   __cdecl Del_00f47380(void* p);                                          // 0x00f47380  ??3@YAXPAX@Z
+extern "C" int    __cdecl GetDefaultAllocator_009512c0() throw(...);                                                 // 0x009512c0
 extern "C" void*  __cdecl Alloc_00921340(unsigned n);                                     // 0x00921340
 void __fastcall CursorWindow_ctor(void* self);      // 0x0097dad0  ?CursorWindow_ctor@@YAXPAX@Z
 #define VT_s0097_e1f0(o, i) ((*(void***)(o))[i])
@@ -275,7 +281,6 @@ struct FixedPoolDesc {                          // fixed_pool_base + params, 5 d
     uintptr_t mpEnd;       // +8
     unsigned  mnNodeSize;  // +0xc
     uintptr_t mpBuckets;   // +0x10
-    void init(void* p, unsigned size, unsigned nodeSize, unsigned align, int flag);  // 0x00921260
 };
 struct PolicyCalc { unsigned NextCount(unsigned n); };   // 0x009213c0
 struct FixedHashTable {                         // eastl::hashtable<...ImageCursor...>
@@ -294,7 +299,6 @@ struct FixedHashTable {                         // eastl::hashtable<...ImageCurs
     char      mNodeBuffer[0x500];               // +0x138
 
     void DoFreeNodes(HNode_s0097_e1f0** buckets, unsigned n);  // 0x0097e030
-    void DoRehash(unsigned n);                      // 0x0097dc30
 };
 struct FixedMap : FixedHashTable {              // eastl::fixed_hash_map<unsigned,ImageCursor,64,64,1,...>
     struct HashT {};
@@ -390,7 +394,7 @@ void CursorWindowObj::PushMouse(Vec3Sink* sink)
     v[0] = (float)mMouse.x;
     v[1] = (float)mMouse.y;
     v[2] = 0.0f;
-    sink->Apply(v);
+    ((Mat4*)sink)->Translate(v);
 }
 }  // namespace Cur
 
@@ -426,7 +430,7 @@ void Table::DoRehash(unsigned n)
             // Finish linking the free block before updating the table fields.
             _ReadWriteBarrier();
         } else {
-            ea_free(old);
+            operator delete[](old);
         }
     }
     mnBucketCount = n;
@@ -442,7 +446,7 @@ HNode* Table::AllocNodeCopy(const CursorPair* src)
     if (n) {
         mpFreeList = *(HNode**)n;
     } else {
-        n = (HNode*)ea_alloc(mnNodeSize, "EASTL", 0, 0,
+        n = (HNode*)operator new[](mnNodeSize, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     new ((void*)n, PlaceTag()) CursorPair(*src);
@@ -467,7 +471,7 @@ namespace Cur {
 bool Provider::SetCursor(unsigned key)
 {
     bool ok = false;
-    Manager* mgr = GetManager();
+    Manager* mgr = GetManager_00957f30();
     if (!mgr) return ok;
     void* obj = VCALL0(void*, mgr, 1);
     if (!obj) return false;
@@ -516,7 +520,7 @@ void Table::DoFreeNodes(HNode** buckets, unsigned n)
                     *(HNode**)cur = mpFreeList;
                     mpFreeList = cur;
                 } else {
-                    ea_free(cur);
+                    operator delete[](cur);
                 }
             }
         }
@@ -598,7 +602,7 @@ ImageCursorProvider_s0097_e1f0::~ImageCursorProvider_s0097_e1f0()
             *(HNode_s0097_e1f0**)buckets = mCursorMap.mpFreeList;
             mCursorMap.mpFreeList = (HNode_s0097_e1f0*)buckets;
         } else {
-            Del_00f47380(buckets);
+            operator delete[](buckets);
         }
     }
     *(void**)this = (void*)0x013eb938;
@@ -614,7 +618,7 @@ FixedMap::FixedMap(const HashT& a, const PredT& b)
     unsigned need;
 
     pool.mpHead = 0;
-    pool.init(&mNodeBuffer[0], 0x500, 0x14, 4, 0);
+    ((::FixedPool*)&pool)->init((unsigned char*)&mNodeBuffer[0], 0x500, 0x14, 4, 0);
     end = &mNodeBuffer[0x500];
     pool.mpData = (uintptr_t)&mNodeBuffer[0];
     pool.mpEnd = (uintptr_t)end;
@@ -628,7 +632,7 @@ FixedMap::FixedMap(const HashT& a, const PredT& b)
     mnElementCount = 0;
     need = ((PolicyCalc*)(void*)&mPolicy[0])->NextCount(0);
     if (mnBucketCount < need)
-        DoRehash(need);
+        ((Cur::Table*)this)->DoRehash(need);
 }
 
 // @ 0x0097e380
@@ -644,8 +648,8 @@ ImageCursorProvider_s0097_e1f0::ImageCursorProvider_s0097_e1f0()
     *(void**)((char*)this + 4) = (void*)0x014433a0;
     mRefCount = 0;
     mpCursorWindow.mpObject = 0;
-    grp = FUN_009512c0();
-    p = (CursorWindow*)FUN_009512d0(0x218, 4, (const char*)0x014433d4, grp);
+    grp = GetDefaultAllocator_009512c0();
+    p = (CursorWindow*)AllocAligned(0x218, 4, (char const*)0x014433d4, (EA::Allocator::ICoreAllocator*)grp);
     if (p != 0) {
         CursorWindow_ctor(p);
     } else {

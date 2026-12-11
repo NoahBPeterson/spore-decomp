@@ -39,7 +39,27 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
-bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+struct R00540520 {  // defined in SPBake/SmallFunctions.cpp
+    void F();  // 0x00540520
+};
+struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int Count() const;  // 0x008d3ac0
+};
+struct VecHandle;
+namespace ImportRead { struct IStream_s005f_b430; }
+namespace ImportRead { struct ImportInfoData; }
+struct cImportExportEmbedded {  // defined in SPEditors/SPThumbnailImportExport.cpp
+    bool ReadImportInfo(void const*, ImportRead::ImportInfoData*, ImportRead::IStream_s005f_b430**);  // 0x005fbb00
+};
+struct HandlerStub {  // defined in SPEditors/SPThumbnailImportExport.cpp
+    void ImportAssets(void*, VecHandle*);  // 0x005fd260
+};
+void operator delete[](void*);  // 0x00f47380
+struct ScnRecBody {  // defined in SPEditors/_at_00ed0000.cpp
+    void RemoveIcon(int);  // 0x00ed38a0
+};
+int FUN_00efe870(int*);  // 0x00efe870
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
 
 // ---- items of slice s00f00610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_mgr;             // 0x016c7b88 (singleton pointer variable)
@@ -74,7 +94,6 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 // ---- items of slice s00f00610 end
 
 // ---- items of slice s00f015b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl FUN_00f47380(void* pMemory);      // 0x00f47380 operator delete
 struct V3 { float x, y, z; };
 struct Ent {
   char pad0[4];
@@ -109,7 +128,6 @@ struct Services {
 #define g_Svc (*(Services**)0x016c7aa4)    // 0x016c7aa4
 bool __cdecl FUN_00efc9c0();                              // 0x00efc9c0
 struct cGridProvider {
-  uint32_t GetCount();                                    // 0x008d3ac0
   void* GetPath(int32_t mode);                            // 0x00688ed0
 };
 using EA::IO::FileStream;
@@ -121,23 +139,18 @@ struct cImportInfo {
   void Dtor();                                            // 0x005f8e40
 };
 struct cImportReader {
-  bool Read(FileStream* pStream, cImportInfo* pInfo, int32_t zero);  // 0x005fbb00
 };
 cImportReader* GetImportReader();                                          // 0x005f7930
 struct V3Vector {                                          // eastl::sp_vector<V3>
   V3* mpBegin;                                             // +0x00
   V3* mpEnd;                                               // +0x04
   V3* mpEndCapacity;                                       // +0x08
-  void Destroy();                                          // 0x00540520
 };
 struct cFillResult {
-  void Commit(V3Vector* pGrid, void* pObj);                // 0x005fd260
 };
-cFillResult* GetFillResult();                              // 0x005f7930
-int32_t __cdecl FUN_00efe870(const V3* pPoint);           // 0x00efe870 FindSurfacePoint
+extern "C" cFillResult* GetImportExport() throw(...);                              // 0x005f7930
 struct cIconService {
   int32_t GetIconCount(int32_t key);                      // 0x00ed20c0
-  void RemoveIcon(int32_t id);                            // 0x00ed38a0
 };
 struct cPointTable {
   int32_t FindPoint(const V3* pPoint);                    // 0x00f46450
@@ -179,7 +192,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
   if (!FUN_00efc9c0())
     return false;
   cGridProvider* pProvider = (cGridProvider*)pObj;
-  if (pProvider->GetCount() >= 1) {
+  if (((S_008d3ac0*)pProvider)->Count() >= 1) {
     FileStream stream((const wchar_t*)pProvider->GetPath(0));
     stream.AddRef();
     if (!stream.Open(1, 3, 1, 0)) {
@@ -187,7 +200,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
     }
     cImportInfo info;
     info.Ctor();
-    bool bRead = GetImportReader()->Read(&stream, &info, 0);
+    bool bRead = ((cImportExportEmbedded*)GetImportReader())->ReadImportInfo((void const*)&stream, (ImportRead::ImportInfoData*)&info, 0);
     uint32_t asset = bRead ? info.mAsset : 0;
     stream.Close();
     info.Dtor();
@@ -202,38 +215,38 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
   grid.mpBegin = 0;
   grid.mpEnd = 0;
   grid.mpEndCapacity = 0;
-  GetFillResult()->Commit(&grid, pObj);
+  ((HandlerStub*)GetImportExport())->ImportAssets(&grid, (VecHandle*)pObj);
   int32_t count = (int32_t)((uint8_t*)grid.mpEnd - (uint8_t*)grid.mpBegin) / 12;
   if (count == 0) {
     if (grid.mpBegin != 0 && ((int32_t*)grid.mpBegin)[-1] != 0)
-      FUN_00f47380(grid.mpBegin);
+      operator delete[](grid.mpBegin);
     return false;
   }
   V3 first;
   first.x = grid.mpBegin[0].x;
   first.y = grid.mpBegin[0].y;
   first.z = grid.mpBegin[0].z;
-  int32_t id = FUN_00efe870(&first);
+  int32_t id = FUN_00efe870((int*)&first);
   if (id == -1) {
     int32_t key = FUN_00eece20(&first);
     if (key == 0x867a9ee9) {
-      grid.Destroy();
+      ((R00540520*)&grid)->F();
       return false;
     }
     void* pService = *((void**)((uint8_t*)g_Svc + 0x14));
     cIconService* pIcons = (cIconService*)*((void**)((uint8_t*)pService + 0x14));
     if (pIcons->GetIconCount(key) < 1) {
-      grid.Destroy();
+      ((R00540520*)&grid)->F();
       return false;
     }
     id = ((cPointTable*)mpTable08)->FindPoint(&first);
     if (id == -1) {
-      grid.Destroy();
+      ((R00540520*)&grid)->F();
       return false;
     }
-    pIcons->RemoveIcon(id);
+    ((ScnRecBody*)pIcons)->RemoveIcon(id);
   }
   bool bDone = RefreshGrid(id);
-  grid.Destroy();
+  ((R00540520*)&grid)->F();
   return bDone;
 }

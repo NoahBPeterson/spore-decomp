@@ -38,6 +38,13 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "EA/Random/RandomMersenneTwister.h"
+struct S_005c6710 {  // defined in SPEditors/SmallFunctions.cpp
+    void f();  // 0x005c6710
+};
+void operator delete[](void*);  // 0x00f47380
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -150,7 +157,6 @@ extern "C" long _InterlockedDecrement(volatile long*);
 
 // ---- items of slice s00936090 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __int64 __rdtsc(void);
-extern "C" void FreeMem(void*);   // 0x00f47380 (equiv t2)
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryW(const wchar_t*);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 extern "C" __declspec(dllimport) int   __stdcall FreeLibrary(void*);
@@ -187,7 +193,6 @@ struct ILibraryCommand {
 };
 }
 namespace EA {
-extern "C" void FreeMem(void*);
 }
 namespace EA {
 struct WPathString {
@@ -198,11 +203,10 @@ struct WPathString {
     WPathString(const WPathString& other);          // 0x0056e2d0
     WPathString& append(const wchar_t* s);          // 0x005c3d90
     WPathString& operator=(const WPathString& o);   // 0x0057cb60
-    void DeallocateSelf();                          // 0x00933960
     __forceinline void DeallocateSelfInline() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b)
-            FreeMem(b);
+            operator delete[](b);
     }
 };
 }
@@ -249,7 +253,7 @@ struct ObjectVector {
 };
 }
 namespace EA {
-extern void* gpRegistryMutexName;   // 0x0143e98c
+extern "C" void* gpRegistryMutexName;   // 0x0143e98c
 }
 EA::SharedLibrary_s0093_6090::SharedLibrary_s0093_6090(uint32_t a, uint32_t b) {
     Construct(a, b);
@@ -366,7 +370,6 @@ class cSPPaletteItem_s005c_7500 : public EA::RefCountVTemplate_s005c_7500<int>, 
   int mIndex;                             // +0x48
   bool mbHidden;                          // +0x4c
   AutoRefCount_s005c_7500<EA::COM::IUnknown32_s005c_7500> mpData;  // +0x50
-  void Shutdown();                        // 0x005c6710
   // Out-of-line trivial accessors / checks called by cSPOLDPaletteItemUI::Init.
   int GetPriority();                      // 0x00641770: return [this+0x28]
   EA::ResourceMan::Key_s005c_7500* GetPlanetKey();   // 0x00b7e380: return &[this+0x2c]
@@ -441,7 +444,7 @@ void cSPPalettePage_s005c_7500::Shutdown()
   for (int i = 0; i < count; i++) {
     cSPPaletteItem_s005c_7500* item = mItems.mpBegin[i];
     if (item)
-      item->Shutdown();
+      ((S_005c6710*)item)->f();
   }
 }
 }  // namespace SP
@@ -628,7 +631,7 @@ bool EA::SharedLibrary_s0093_6090::SetPath(const wchar_t* path, bool flag)
                     return true;
                 }
                 p = temp;
-                temp.DeallocateSelf();
+                ((WideStr*)&temp)->DeallocateSelf();
             }
         }
     }
@@ -694,11 +697,11 @@ EA::SharedLibrary_s0093_6090::~SharedLibrary_s0093_6090()
         Unload(1);
     mMutex.Destroy();
     if (mHandlerBegin != 0 && ((int*)mHandlerBegin)[-1] != 0)
-        FreeMem(mHandlerBegin);
+        operator delete[](mHandlerBegin);
     wchar_t* p = mpPathBegin;
     int d = (int)((int)((int)mpPathCap - (int)p) & 0xfffffffeU);
     if (d > 2 && p != 0)
-        FreeMem(p);
+        operator delete[](p);
     *(void**)this = (void*)g_13f65b4;   // ILibraryCommand vftable
 }
 

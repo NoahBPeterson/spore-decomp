@@ -6,7 +6,7 @@
 #include <math.h>
 
 // ---- items of slice s00454330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl  FUN_006bb640();                                                        // 0x6bb640
+extern "C" void* __cdecl  DefaultKey() throw(...);                                                        // 0x6bb640
 struct Variant {
     void* mData;            // 0x00 (heap pointer when the 0x30 flags are set)
     char pad[0x0C];
@@ -30,5 +30,5 @@ void* __fastcall VariantTypeTraits_Key_GetTPTR(Variant* v)
     };
     if (v->mType == 0x20 || v->mType == 0x10)
         return Inl::Ptr(v);
-    return FUN_006bb640();
+    return DefaultKey();
 }

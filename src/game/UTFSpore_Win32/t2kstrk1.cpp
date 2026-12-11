@@ -3,6 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct GlyphClass;
+void AllocGlyphPointMemory(GlyphClass*, int);  // 0x008b0230
+struct Glyph;
+struct TPath;
+void glyph_MergePathIntoGlyph(Glyph*, TPath*, int);  // 0x008ca980
+void* tsi_ReAllocMem(int, char*, int);  // 0x008d1330
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 int util_FixMul(int, int);  // 0x008d1590
 
@@ -100,7 +106,6 @@ static __declspec(noinline) int IsIntersection(short x1, short y1, short x2, sho
 extern "C" void* tsi_ReAllocMem(tsiMemObject* mem, void* p, int bytes);      // 0x008d1330
 
 // ---- items of slice s008c9e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* tsi_ReAlloc(void* mem, void* p, int bytes);                   // 0x008d1330
 extern "C" void util_ComputeIntersection(short x1, short y1, short x2, short y2, short x3, short y3,
 short x4, short y4, short* ox, short* oy);   // 0x008d1890
 struct StrokeState_s008c_9e00 {
@@ -124,7 +129,7 @@ static __declspec(noinline) void FUN_008c9b70_s008c_9e00(StrokeState_s008c_9e00*
     st->nA = n + 6;
     if (st->nA > st->capA) {
         st->capA = (n >> 1) + n + 0x10;
-        st->ptsA = (short*)tsi_ReAlloc(st->mem, st->ptsA, st->capA * 2);
+        st->ptsA = (short*)tsi_ReAllocMem(st->mem, st->ptsA, st->capA * 2);
     }
     short* p = st->ptsA + n;
     p[0] = (short)x1;
@@ -244,7 +249,6 @@ struct TPath {
     uint8_t pad14[4];
     short* ptsR;            // +0x18
 };
-extern "C" void AllocGlyphPointMemory(Glyph* g, int n);                        // 0x008b0230
 static __declspec(noinline) void FUN_008c9b70_s008c_9e00__g7(StrokeState_s008c_9e00__g7* st, int x1, int y1, int on1,
                                                 int x2, int y2, int on2)   // @ 0x008c9b70
 {
@@ -252,7 +256,7 @@ static __declspec(noinline) void FUN_008c9b70_s008c_9e00__g7(StrokeState_s008c_9
     st->nA = n + 6;
     if (st->nA > st->capA) {
         st->capA = (n >> 1) + n + 0x10;
-        st->ptsA = (short*)tsi_ReAlloc(st->mem, st->ptsA, st->capA * 2);
+        st->ptsA = (short*)tsi_ReAllocMem(st->mem, st->ptsA, st->capA * 2);
     }
     short* p = st->ptsA + n;
     p[0] = (short)x1;
@@ -393,21 +397,20 @@ typedef struct StrokeState_s008c_aba0 {
     int offY;            // +0x20
     int lastIndex;       // +0x24
 } StrokeState_s008c_aba0;
-extern void* tsi_AllocMem(tsiMemObject_s008c_aba0* mem, int32 size);                     // 0x008d1260
-extern void tsi_Error(tsiMemObject_s008c_aba0* mem, int32 errCode);                      // 0x008d10c0
-extern void PrimeT2KInputStream(InputStream* in);                            // 0x008cc0b0
+extern "C" void* tsi_AllocMem(tsiMemObject_s008c_aba0* mem, int32 size) throw(...);                     // 0x008d1260
+extern "C" void tsi_Error(tsiMemObject_s008c_aba0* mem, int32 errCode) throw(...);                      // 0x008d10c0
+extern "C" void PrimeT2KInputStream(InputStream* in) throw(...);                            // 0x008cc0b0
 extern InputStream* New_InputStream2(tsiMemObject_s008c_aba0* mem, InputStream* in, uint32 offset,
                                      uint32 length, int32 unused, int* errCode); // 0x008cc330
-extern void Seek_InputStream(InputStream* in, uint32 pos);                   // 0x008cc580
-extern uint32 Tell_InputStream(InputStream* in);                             // 0x008cc5b0
+extern "C" void Seek_InputStream(InputStream* in, uint32 pos) throw(...);                   // 0x008cc580
+extern "C" uint32 Tell_InputStream(InputStream* in) throw(...);                             // 0x008cc5b0
 extern int32 FF_SLOC_MapIndexToOffset(void* sloc, InputStream* in, int32 index); // 0x008cdec0
 extern uint8* GetTableDirEntry_sfntClass(T2KSFont* font, uint32 tag);        // 0x008cebe0
-extern GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b, int c, int d); // 0x008b0480
+extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b, int c, int d) throw(...); // 0x008b0480
 extern void Delete_GlyphClass(GlyphClass* g);                                // 0x008b0280
 extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
                      int outer, int index, int x2, int y2, int w);
 extern void FUN_008ca5b0(StrokeState_s008c_aba0* st, int c, int x, int y, int w);
-extern void FUN_008ca980(StrokeState_s008c_aba0* st, GlyphClass* dst, int closed);
 #define T2K_ERR_TRANS_FAIL 10024
 static __inline uint8 ReadUnsignedByteSlow(InputStream* in)
 {
@@ -683,7 +686,7 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
 }
 
 // @ 0x008ca5b0
-void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w)
+extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w) throw(...)
 {
     int len = FUN_008c9c40_s008c_9e00__g7(2 * ydir, 2 * xdir);
     int s = (len == 0) ? 0x10000 : util_FixDiv(2 * w, len);
@@ -737,7 +740,7 @@ static __declspec(noinline) void glyph_EnsureSpaceForNPoints(Glyph* g, int count
     uint8_t* oldT = g->tags;
     short* oldY = g->ycoords;
     short* oldX = g->xcoords;
-    AllocGlyphPointMemory(g, count + 4);
+    AllocGlyphPointMemory((GlyphClass*)g, count + 4);
     short* nx = g->xcoords;
     short* ny = g->ycoords;
     uint8_t* nt = g->tags;
@@ -908,7 +911,7 @@ void FUN_008caba0(int contourIndex, GlyphClass* dst, int a, int b, int c, int d,
         } else {
             FUN_008ca5b0(st, c, x1, y1, a);
         }
-        FUN_008ca980(st, dst, flag);
+        glyph_MergePathIntoGlyph((Glyph*)st, (TPath*)dst, flag);
     }
     tsi_DeAllocMem(mem, st->ptsA);
     tsi_DeAllocMem(mem, st->ptsB);

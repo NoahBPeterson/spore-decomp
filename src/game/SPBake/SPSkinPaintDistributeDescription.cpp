@@ -34,6 +34,15 @@ class RefCountTemplate<int> {
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "EA/Swarm/cDescription.h"
+struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
+    void InstallA(char const*, int, int);  // 0x00a6f9c0
+};
+struct string {  // defined in SPGonzago/InteractionAgent.cpp
+    void RangeInitialize(char const*, char const*);  // 0x0047d390
+};
+struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
+    void push_back(char);  // 0x005306c0
+};
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBool8(::EA::IO::IStream*, bool*); } }  // 0x0093ac80
@@ -69,10 +78,8 @@ template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
 template <> inline void ScratchSlots<0>() {}
 
 inline void operator delete(void*, void*) {}
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                          // 0x00f473a0
-void operator delete(void* p, const char* name, int flags, unsigned debugFlags,
-                     const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p);                                           // 0x00f47380
 
 bool ReadInt32(IStream* s, int32_t* p, uint32_t count, int endian);             // 0x0093a780
@@ -110,9 +117,8 @@ struct EffectString : eastl::basic_string<char, eastl::allocator> {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        RangeInitialize(x.mpBegin, x.mpEnd);
+        ((string*)this)->RangeInitialize(x.mpBegin, x.mpEnd);
     }
-    void RangeInitialize(const char* first, const char* last); // 0x0047d390
     ~EffectString()
     {
         if ((mpCapacity - mpBegin) > 1)
@@ -138,7 +144,6 @@ struct EffectString : eastl::basic_string<char, eastl::allocator> {
             mpEnd = mpBegin;
         }
     }
-    void push_back(char c);          // 0x005306c0
     void reserve(uint32_t n);        // 0x0047c600
     EffectString& operator=(const EffectString& x)
     {
@@ -320,7 +325,6 @@ class cEffectsParser : public cEffectsParserBase, public ArgScriptStateBase {
 public:
     int FindComponent(const char* name, int type);                                           // 0x00a6eb60
     cDescription* GetInheritedDescription(const char* const* args, int count, int type);     // 0x00a6f670
-    void AddComponentDescription(const char* name, int type, cDescription* desc);            // 0x00a6f9c0
     void AddAnonDescription(cArguments* args, int type, cDescription* desc, int flag);
     void AddDescription(cArguments* args, const char* name, int type, int flag);
 };
@@ -380,7 +384,7 @@ struct cSPSkinPaintDistributeInlineCommand : EA::ArgScript::cCommandT<EA::Swarm:
 }  // namespace
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-IStream* ReadString(IStream* stream, EffectString* str);    // defined at 0x005302b0
+extern "C" IStream* ReadString_005302b0(IStream* stream, EffectString* str) throw(...);    // defined at 0x005302b0
 IStream* WriteString(IStream* stream, EffectString* str);   // defined at 0x005305c0
 
 // @ 0x0052ea60
@@ -514,7 +518,7 @@ void cSPSkinPaintDistributeRegionCommand::Execute(cArguments* args)
 }
 
 // @ 0x0052f6b0
-void SPSkinPaintDistributeAddCommands(cIBlockCommand* inlineTarget, cIParser* parser)
+extern "C" void SPSkinPaintDistributeAddCommands(cIBlockCommand* inlineTarget, cIParser* parser) throw(...)
 {
     cSPSkinPaintDistributeEffectCommand* effect =
         new ("ArgScript/SPSkinPaintDistributeEffect", 0, 0, 0, 0) cSPSkinPaintDistributeEffectCommand();
@@ -562,7 +566,7 @@ void cSPSkinPaintDistributeEffectCommand::OnEndBlock(bool error)
     if (!error) {
         cSPSkinPaintDistributeDescription* made =
             new ("Swarm/SkinPaint", 0, 0, 0, 0) cSPSkinPaintDistributeDescription(mDesc);
-        mState->AddComponentDescription(mDescName.c_str(), 0x23, made);
+        ((::DescInstaller*)mState)->InstallA(mDescName.c_str(), 0x23, (int)(made));
     }
     mDescName.clear();
 }
@@ -658,7 +662,7 @@ void cSPSkinPaintDistributeInlineCommand::Execute(cArguments* args)
 // 0x005300d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005300d0/s005300d0_lifted.cpp
 void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistributeDescription* d)
 {
-    ReadString(stream, &d->mEffect);
+    ReadString_005302b0(stream, &d->mEffect);
     ReadInt32(stream, &d->mParticleDescId, 1, 0);
     ReadFloat32(stream, &d->mSpacing, 1, 0);
     ReadUint32(stream, &d->mLimit, 1, 0);
@@ -687,7 +691,7 @@ void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistrib
 }
 
 // @ 0x005302b0
-IStream* ReadString(IStream* stream, EffectString* str)
+extern "C" IStream* ReadString_005302b0(IStream* stream, EffectString* str) throw(...)
 {
     if (str->mpBegin != str->mpEnd) {
         str->mpBegin[0] = 0;
@@ -696,7 +700,7 @@ IStream* ReadString(IStream* stream, EffectString* str)
     char c;
     ScratchSlots<4>();
     while (stream->Read(&c, 1) == 1 && c != 0)
-        str->push_back(c);
+        ((string_s0053_00d0*)str)->push_back(c);
     return stream;
 }
 

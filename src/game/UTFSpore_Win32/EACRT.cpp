@@ -170,7 +170,7 @@ char* FcvtCopy(double v, int n, int* dp, int* sign, char* out)
 }
 
 // @ 0x0092ce80
-uint16_t* EcvtW(double v, int n, int* dp, int* sign, uint16_t* out)
+extern "C" uint16_t* EcvtW(double v, int n, int* dp, int* sign, uint16_t* out) throw(...)
 {
     char buf[0x160];
     uint16_t* o = out;
@@ -181,7 +181,7 @@ uint16_t* EcvtW(double v, int n, int* dp, int* sign, uint16_t* out)
 }
 
 // @ 0x0092cef0
-uint16_t* FcvtW(double v, int n, int* dp, int* sign, uint16_t* out)
+extern "C" uint16_t* FcvtW(double v, int n, int* dp, int* sign, uint16_t* out) throw(...)
 {
     char buf[0x160];
     uint16_t* o = out;
@@ -241,7 +241,7 @@ char* UInt64ToStrNoSign(unsigned long long v, char* buf, int base)
 }
 
 // @ 0x0092d060
-uint16_t* UInt64ToStrW(long long v, uint16_t* out, int base)
+extern "C" uint16_t* UInt64ToStrW(long long v, uint16_t* out, int base) throw(...)
 {
     char buf[0x30];
     UInt64ToStrImpl(v, buf, (base == 10 && v < 0), base);
@@ -254,7 +254,7 @@ uint16_t* UInt64ToStrW(long long v, uint16_t* out, int base)
 }
 
 // @ 0x0092d0d0
-uint16_t* UInt64ToStrW2(unsigned long long v, uint16_t* out, int base)
+extern "C" uint16_t* UInt64ToStrW2(unsigned long long v, uint16_t* out, int base) throw(...)
 {
     char buf[0x30];
     UInt64ToStrImpl(v, buf, 0, base);
@@ -275,7 +275,7 @@ __declspec(noinline) unsigned long long ParseInt64(uint8_t* s, uint8_t** end, un
 }
 
 // @ 0x0092d3e0
-uint64_t __cdecl StrtoU64Common16(const wchar_t* nptr, const wchar_t** endptr, unsigned int base, char group)
+extern "C" uint64_t __cdecl StrtoU64Common16(const wchar_t* nptr, const wchar_t** endptr, unsigned int base, char group) throw(...)
 {
     const wchar_t* s = nptr;
     wchar_t c = *s;

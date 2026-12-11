@@ -13,6 +13,7 @@
 extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
 #include <intrin.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 
 namespace EA {
 namespace Text {

@@ -5,6 +5,18 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+struct S_00a47f30;
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
+struct S_00a47f70;
+extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
+struct S_00a47f10;
+extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
+struct S_00a47f90;
+extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
+namespace EA { namespace Audio { namespace Eapd { class _class; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_bang(EA::Audio::Eapd::_class**); } } }  // 0x00a49560
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_vmess(::EA::Audio::Eapd::t_class**, ::EA::Audio::Eapd::t_symbol, char const*, ...); } } }  // 0x00a487f0
@@ -106,7 +118,7 @@ struct t_class {
     void (*c_floatmethod)(t_pd* x, float f);         // +0x2c
     void (*c_symbolmethod)(t_pd* x, t_symbol s);     // +0x30
     char pad34[0x49 - 0x34];
-    char c_isobject;                                 // +0x49 (pd_checkobject)
+    char c_isobject;                                 // +0x49 (pd_checkobject_00a4a1c0)
     char c_firstin;                                  // +0x4a (first inlet is the object)
 };
 }
@@ -212,7 +224,7 @@ int gObjCount = 0;                  // 0x167544c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int gOutletCount;               // 0x167545c
+extern "C" int gOutletCount;               // 0x167545c
 }
 }
 }
@@ -254,7 +266,7 @@ extern t_symbol gFloatSymbol;          // 0x16758c4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* getbytes(int n, const char* tag);                          // 0xa49610
+extern "C" void* getbytes(int n, const char* tag) throw(...);                          // 0xa49610
 }
 }
 }
@@ -267,35 +279,33 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* pd_new(t_class* c);                                        // 0xa49390
+extern "C" void* pd_new(t_class* c) throw(...);                                        // 0xa49390
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  pd_bang(void* x);                                          // 0xa49560
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  outlet_float(void* x, float f);                            // 0xa49570
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  pd_symbol(void* x, t_symbol s);                            // 0xa49590
+extern "C" void  pd_symbol(void* x, t_symbol s) throw(...);                            // 0xa49590
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  pd_list(void* x, t_symbol s, int argc, t_atom* argv);      // 0xa495b0
+extern "C" void  pd_list(void* x, t_symbol s, int argc, t_atom* argv) throw(...);      // 0xa495b0
 }
 }
 }
@@ -329,35 +339,31 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addbang(t_class* c, void* fn);                        // 0xa47f10
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_doaddfloat(t_class* c, void* fn);                     // 0xa47f30
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addsymbol(t_class* c, void* fn);                      // 0xa47f50
+extern "C" bool FUN_00a47f50(t_class* c, void* fn) throw(...);                      // 0xa47f50
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addlist(t_class* c, void* fn);                        // 0xa47f70
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addanything(t_class* c, void* fn);                    // 0xa47f90
 }
 }
 }
@@ -410,6 +416,7 @@ static void symbolinlet_symbol(t_inlet* x, t_symbol s);
 }
 }
 }
+// @ 0x00a49860
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -427,7 +434,7 @@ void inlet_symbol(t_inlet* x, t_symbol s)
 
 // @ 0x00a49740
 namespace EA { namespace Audio { namespace Eapd {
-t_inlet* inlet_new(t_object* owner, t_pd* dest, t_symbol s1, t_symbol s2)
+extern "C" t_inlet* inlet_new(t_object* owner, t_pd* dest, t_symbol s1, t_symbol s2) throw(...)
 {
     t_inlet* x = (t_inlet*)pd_new(spInletClass);
     if (x) {
@@ -457,7 +464,7 @@ void inlet_bang(t_inlet* x)
     if (x->i_symfrom == gBangSymbol)
         EA::Audio::Eapd::pd_vmess(x->i_dest, x->u.i_symto, "");
     else if (x->i_symfrom == gEmptySymbol)
-        pd_bang(x->i_dest);
+        EA::Audio::Eapd::pd_bang((EA::Audio::Eapd::_class**)x->i_dest);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -468,7 +475,7 @@ void inlet_float(t_inlet* x, float f)
     if (x->i_symfrom == gFloatSymbol)
         EA::Audio::Eapd::pd_vmess(x->i_dest, x->u.i_symto, "f", (double)f);
     else if (x->i_symfrom == gEmptySymbol)
-        outlet_float(x->i_dest, f);
+        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)x->i_dest, f);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -560,7 +567,7 @@ void symbolinlet_symbol(t_inlet* x, t_symbol s)
 
 // @ 0x00a49ab0
 namespace EA { namespace Audio { namespace Eapd {
-t_inlet* symbolinlet_new(t_object* owner, t_symbol* dest)
+extern "C" t_inlet* symbolinlet_new(t_object* owner, t_symbol* dest) throw(...)
 {
     t_inlet* x = (t_inlet*)pd_new(spSymbolinletClass);
     if (x) {
@@ -597,7 +604,7 @@ void obj_list(t_object* x, t_symbol s, int argc, t_atom* argv)
                 if (!(n--))
                     break;
                 if (ap->a_type == 1)
-                    outlet_float(i, ap->a_w.w_float);
+                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)i, ap->a_w.w_float);
                 else
                     pd_symbol(i, ap->a_w.w_symbol);
                 i = i->i_next;
@@ -605,7 +612,7 @@ void obj_list(t_object* x, t_symbol s, int argc, t_atom* argv)
             } while (i);
         }
         if (argv->a_type == 1)
-            outlet_float(x, argv->a_w.w_float);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)x, argv->a_w.w_float);
         else
             pd_symbol(x, argv->a_w.w_symbol);
     }
@@ -623,17 +630,17 @@ bool obj_init()
 
     spInletClass = class_new(*gensym(&s, "inlet"), 0, 0, 0x28, 1, 0);
     ok = spInletClass != 0;
-    ok &= class_addbang(spInletClass, (void*)inlet_bang);
-    ok &= class_doaddfloat(spInletClass, (void*)inlet_float);
-    ok &= class_addsymbol(spInletClass, (void*)inlet_symbol);
-    ok &= class_addlist(spInletClass, (void*)inlet_list);
-    ok &= class_addanything(spInletClass, (void*)inlet_anything);
+    ok &= FUN_00a47f10((S_00a47f10*)spInletClass, (void*)inlet_bang);
+    ok &= FUN_00a47f30((S_00a47f30*)spInletClass, (void*)inlet_float);
+    ok &= FUN_00a47f50(spInletClass, (void*)inlet_symbol);
+    ok &= FUN_00a47f70((S_00a47f70*)spInletClass, (void*)inlet_list);
+    ok &= FUN_00a47f90((S_00a47f90*)spInletClass, (void*)inlet_anything);
     spFloatinletClass = class_new(*gensym(&s, "inlet"), 0, 0, 0x28, 1, 0);
     ok &= spFloatinletClass != 0;
-    ok &= class_doaddfloat(spFloatinletClass, (void*)floatinlet_float);
+    ok &= FUN_00a47f30((S_00a47f30*)spFloatinletClass, (void*)floatinlet_float);
     spSymbolinletClass = class_new(*gensym(&s, "inlet"), 0, 0, 0x28, 1, 0);
     ok &= spSymbolinletClass != 0;
-    ok &= class_addsymbol(spSymbolinletClass, (void*)symbolinlet_symbol);
+    ok &= FUN_00a47f50(spSymbolinletClass, (void*)symbolinlet_symbol);
     return ok;
 }
 }
@@ -650,7 +657,7 @@ void FUN_00a49d00()
 
 // @ 0x00a49d10
 namespace EA { namespace Audio { namespace Eapd {
-void FUN_00a49d10(t_outlet* x, t_symbol s)
+void outlet_setempty(t_outlet* x, t_symbol s)
 {
     if (x) {
         x->o_symto.mHash = s.mHash;
@@ -684,12 +691,12 @@ t_outlet* outlet_new(t_object* owner, t_symbol s)
 
 // @ 0x00a49da0
 namespace EA { namespace Audio { namespace Eapd {
-void outlet_bang(t_outlet* x)
+extern "C" void outlet_bang(t_outlet* x) throw(...)
 {
     if (++gOutletCount < 1000) {
         t_outconnect* oc;
         for (oc = x->o_connections; oc; oc = oc->oc_next)
-            pd_bang(oc->oc_to);
+            EA::Audio::Eapd::pd_bang((EA::Audio::Eapd::_class**)oc->oc_to);
     }
     gOutletCount--;
 }
@@ -710,7 +717,7 @@ void outlet_symbol(t_outlet* x, t_symbol s)
 
 // @ 0x00a49e40
 namespace EA { namespace Audio { namespace Eapd {
-void outlet_list(t_outlet* x, t_symbol s, int argc, t_atom* argv)
+extern "C" void outlet_list(t_outlet* x, t_symbol s, int argc, t_atom* argv) throw(...)
 {
     if (++gOutletCount < 1000) {
         t_outconnect* oc;
@@ -862,7 +869,7 @@ void obj_disconnect(t_object* source, int outno, t_object* sink, int inno)
 
 // @ 0x00a4a0b0
 namespace EA { namespace Audio { namespace Eapd {
-int obj_noutlets(t_object* x)
+extern "C" int obj_noutlets(t_object* x) throw(...)
 {
     t_outlet* o = x->te_outlet;
     int n = 0;
@@ -934,8 +941,11 @@ t_outconnect* FUN_00a4a130(t_outconnect* oc, t_object** sink, t_inlet** inlet, i
 
 // @ 0x00a4a1c0
 namespace EA { namespace Audio { namespace Eapd {
-t_object* pd_checkobject(t_pd* x)
+extern "C" t_object* pd_checkobject_00a4a1c0(t_pd* x) throw(...)
 {
     return (*x)->c_isobject ? (t_object*)x : 0;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_symbol gEmptySymbol; } } }  // 0x0167589c

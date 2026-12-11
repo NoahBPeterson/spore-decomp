@@ -7,17 +7,22 @@
 #include "EA/UTFWinControls/IWinScrollbar.h"
 #include <math.h>
 #include <xmmintrin.h>
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void RotateX(float);  // 0x0095eb00
+    void RotateY(float);  // 0x0095ec30
+    void RotateZ(float);  // 0x0095ed60
+};
+struct CM {  // defined in UTFSpore_Win32/Types.cpp
+    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
+};
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 void* __fastcall FadeEffect_Ctor(void*);  // 0x00963db0
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
-void* GetDefaultAllocator();                                                       // 009512C0
-void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);  // 009512D0 (cdecl)
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 009512C0
 struct XCM {
-    void SetX(float v);                                                // 0095eb00
-    void SetY(float v);                                                // 0095ec30
-    void SetZ(float v);                                                // 0095ed60
-    void SetRotationAtLeast2(float* face, float v);                    // 0095f5c0
 };
 namespace EA {
 namespace UTFWinControls {
@@ -89,10 +94,10 @@ void EA::UTFWinControls::RotateEffect::SetRotation(void* unused, XCM* cm, float 
     if (count > 1) axis = 3;
     if (count <= 0) return;
     switch (axis) {
-    case 0: cm->SetX(scale * deg * 0.017453292f); return;
-    case 1: cm->SetY(scale * deg * 0.017453292f); return;
-    case 2: cm->SetZ(scale * deg * 0.017453292f); return;
-    case 3: cm->SetRotationAtLeast2(&fx, scale * deg * 0.017453292f); return;
+    case 0: ((Mat4*)cm)->RotateX(scale * deg * 0.017453292f); return;
+    case 1: ((Mat4*)cm)->RotateY(scale * deg * 0.017453292f); return;
+    case 2: ((Mat4*)cm)->RotateZ(scale * deg * 0.017453292f); return;
+    case 3: ((CM*)cm)->SetRotationAtLeast2(&fx, scale * deg * 0.017453292f); return;
     }
 }
 
@@ -120,8 +125,8 @@ EA::UTFWinControls::RotateEffect::RotateEffect()
 // @ 0x00980ea0
 EA::UTFWinControls::RotateEffect* EA::UTFWinControls::BasicFactory_RotateEffect::CreateInstance(int unused, void* alloc)
 {
-    if (alloc == 0) alloc = GetDefaultAllocator();
-    void* mem = AllocAligned(0x78, 8, "UTFWin/EA::UTFWinControls::RotateEffect", alloc);
+    if (alloc == 0) alloc = GetDefaultAllocator_009512c0();
+    void* mem = AllocAligned(0x78, 8, "UTFWin/EA::UTFWinControls::RotateEffect", (EA::Allocator::ICoreAllocator*)alloc);
     if (mem != 0) {
         EA::UTFWinControls::RotateEffect* p = static_cast<EA::UTFWinControls::RotateEffect*>(mem);
         p->Init();

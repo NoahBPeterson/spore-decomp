@@ -6,6 +6,10 @@
 #include "game/types.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
+    void Free();  // 0x004c0b80
+};
+void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -15,7 +19,6 @@ extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 
 // ---- items of slice s0041e730 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
-void __cdecl EASTL_allocator_deallocate(void* p);                                  // 0x00f47380
 inline void* operator new(unsigned int, void* p) { return p; }
 struct Alloc { int unused; };
 struct ThreadedObject {
@@ -28,7 +31,7 @@ struct Ref {
     Ref(const Ref& o) : p(o.p) { if (p) p->AddRef(); }
     ~Ref() { if (p) p->Release(); }
 };
-Ref* __cdecl CopyRefs(Ref* first, Ref* last, Ref* dest);          // 0x0042d4a0
+extern "C" Ref* __cdecl CopyIntrusivePtrs(Ref* first, Ref* last, Ref* dest) throw(...);          // 0x0042d4a0
 Ref* __cdecl UninitCopyRefs(Ref* first, Ref* last, Ref* dest);    // 0x00423f50
 struct RefVectorBase {
     Ref* mpBegin; Ref* mpEnd; Ref* mpCap; Alloc alloc;
@@ -56,11 +59,11 @@ struct RefVector : RefVectorBase {
     void push_back(const Ref& v);
 };
 inline void destructRefs(Ref* first, Ref* last) { int a, b, c; for (; first < last; ++first) first->~Ref(); }
-inline void dealloc(Ref* p, unsigned n) { if (((int*)p)[-1]) { Ref* q = p; EASTL_allocator_deallocate(q); } }
+inline void dealloc(Ref* p, unsigned n) { if (((int*)p)[-1]) { Ref* q = p; operator delete[](q); } }
 inline void freeRefs(Ref* p, unsigned n) { if (p) dealloc(p, n); }
 inline void pad9() { int u0, u1, u2, u3, u4, u5, u6, u7, u8; }
-inline Ref* copyW(Ref* first, Ref* last, Ref* dest) { bool t1 = false; bool t2 = false; int w[4]; return CopyRefs(first, last, dest); }
-inline Ref* copyW3(Ref* first, Ref* last, Ref* dest) { bool t1 = false; bool t2 = false; int w[8]; return CopyRefs(first, last, dest); }
+inline Ref* copyW(Ref* first, Ref* last, Ref* dest) { bool t1 = false; bool t2 = false; int w[4]; return CopyIntrusivePtrs(first, last, dest); }
+inline Ref* copyW3(Ref* first, Ref* last, Ref* dest) { bool t1 = false; bool t2 = false; int w[8]; return CopyIntrusivePtrs(first, last, dest); }
 // ---- items of slice s0041e730 end
 
 // ---- items of slice s0041efb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -98,8 +101,8 @@ struct TagA { char c; TagA() : c(0) {} };
 struct TagB { char c; TagB() : c(0) {} };
 struct TagC { char c; TagC() : c(0) {} };
 void UninitCopyImpl(Ret16* out, Elem16* first, Elem16* last, Elem16* dest, Tag t);  // 0x0047A500
-Elem16* CopyElems16(Elem16* first, Elem16* last, Elem16* dest);                      // 0x00424770
-Elem7c* UninitCopy7c(Elem7c* first, Elem7c* last, Elem7c* dest);                     // 0x00424C00
+extern "C" Elem16* CopyVec4_00424770(Elem16* first, Elem16* last, Elem16* dest) throw(...);                      // 0x00424770
+extern "C" Elem7c* UninitializedCopy124(Elem7c* first, Elem7c* last, Elem7c* dest) throw(...);                     // 0x00424C00
 template <class T> T* UninitCopy(T* first, T* last, T* dest);  // 0x00425010 / 0x00425110
 template <class T> struct Vec {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t alloc;
@@ -199,14 +202,13 @@ __forceinline void DestroyRange(uint* first, uint* last)
 }
 struct PtrVec {
     uint* mpBegin; uint* mpEnd; uint* mpCap;
-    void FreeStorage();                 // 0x004c0b80
     ~PtrVec()
     {
         // Preserve the unused storage of the original inline helper layers.
         PadN<6>();
         DestroyRange(mpBegin, mpEnd);
         PadN<3>();
-        FreeStorage();
+        ((StrWriter*)this)->Free();
     }
 };
 struct Owner {
@@ -366,10 +368,10 @@ template <> Vec<Elem16>& Vec<Elem16>::operator=(const Vec& x)
             mpBegin = pNew;
             mpCapacity = mpBegin + n;
         } else if (n > (size_t)(mpEnd - mpBegin)) {
-            CopyElems16(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            CopyVec4_00424770(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
             UninitCopy16(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            Elem16* pos = CopyElems16(x.mpBegin, x.mpEnd, mpBegin);
+            Elem16* pos = CopyVec4_00424770(x.mpBegin, x.mpEnd, mpBegin);
             PadN<3>(); Destruct(pos);
         }
         mpEnd = mpBegin + n;
@@ -412,7 +414,7 @@ template <> Vec<Elem7c>& Vec<Elem7c>::operator=(const Vec& x)
         } else if (n > (size_t)(mpEnd - mpBegin)) {
             Copy2(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
             PadN<10>();
-            UninitCopy7c(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            UninitializedCopy124(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
             Elem7c* pos;
             PadN<2>();

@@ -199,7 +199,7 @@ struct cSPEditorModel_s004a_d550 {
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_Messaging_GetServer();                                    // (0x883860)
 extern float   g_realZero;            // (0x1485378)
-extern float   g_realOne;             // (0x1485720)
+extern "C" float   DAT_01485720;             // (0x1485720)
 extern char    g_mat1678b78[];        // (0x1678b78) identity Matrix3
 extern char vtable_Eff0[];            // (0x1458788)
 extern char vtable_Eff1[];            // (0x14599e8)
@@ -210,9 +210,8 @@ typedef unsigned int   u32;
 struct Vector3_t { float x, y, z; };   // 0xc
 struct Matrix3   {                    // 0x24
 	float m[9];
-	Matrix3& Assign(const Matrix3& src);   // 0x0041cb40
 };
-extern Vector3_t g_vec1678ad0;        // (0x1678ad0)
+Vector3_t g_vec1678ad0;        // (0x1678ad0)
 struct cSPTransform_s00a9_78d0                    // 0x38 bytes
 {
 	u16     mFlags;                    // +0x00
@@ -465,8 +464,8 @@ EA::Swarm::cGameEffect* EA::Swarm::cGameEffect::Construct(cGameDescription* desc
 	mTransform.mOffsetX = g_vec1678ad0.x;
 	mTransform.mOffsetY = g_vec1678ad0.y;
 	mTransform.mOffsetZ = g_vec1678ad0.z;
-	mTransform.mScale = g_realOne;
-	mTransform.mRotation.Assign(*reinterpret_cast<const Matrix3*>(g_mat1678b78));
+	mTransform.mScale = DAT_01485720;
+	((rw::math::fpu::Matrix33Template<float, 0>*)&mTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(*reinterpret_cast<const Matrix3*>(g_mat1678b78))));
 	mOwner = 0;
 	return this;
 }
@@ -481,7 +480,11 @@ void EA::Swarm::cGameEffect::SetTransform(void* xform, const cSPTransform_s00a9_
 	tmp.mOffsetY = src->mOffsetY;
 	tmp.mOffsetZ = src->mOffsetZ;
 	tmp.mScale = src->mScale;
-	tmp.mRotation.Assign(src->mRotation);
+	((rw::math::fpu::Matrix33Template<float, 0>*)&tmp.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(src->mRotation)));
 	tmp.PreTransformBy(xform);
 	reinterpret_cast<cSPTransformOps*>(&mTransform)->Assign(&tmp);
 }
+
+// globals this file uses, with the values the game starts with
+float g_realZero = 0.0f;  // 0x01485378
+char g_mat1678b78[600];  // 0x01678b78

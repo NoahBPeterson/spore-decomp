@@ -13,6 +13,15 @@
 #include "EA/Messaging/IMessageRC.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/LimitStopwatch.h"
+struct VMHash {  // defined in SPAudio/SPAudioVoiceManagerEAPD.cpp
+    unsigned int erase(unsigned int const&);  // 0x00a460d0
+};
+void operator delete[](void*);  // 0x00f47380
+struct StarDeque {  // defined in SPGonzago/SPStarmap.cpp
+    void clear();  // 0x00996460
+};
+struct Rec20;
+extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad0
 
 typedef EA::Messaging::MessageQueue::Message Message;
 typedef EA::Messaging::Server::HandlerInfo HandlerInfo;
@@ -24,15 +33,14 @@ typedef eastl::deque<Message, eastl::allocator, 8> MessageDequeBase;
 typedef eastl::DequeIterator<Message, Message*, Message&, 8> MessageDequeIterBase;
 
 // unnamed retail callees and globals (address in the comment)
-extern void* CopyHandlerInfoRange(void* first, void* last, void* dst);                        // 0x00951bb0
-extern void  MoveHandlerInfoBackward(void* dst, void* first, void* last);                     // 0x00c50ad0
+extern "C" void* uninitialized_copy_Rec20(void* first, void* last, void* dst) throw(...);                        // 0x00951bb0
 extern void* CopyPtrArray(void* dst, const void* src, unsigned int bytes);                             // 0x011e0744
 extern "C" __declspec(dllimport) void* memmove(void* dst, const void* src, unsigned int n);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
 
 unsigned int g_MutexLockTimeout = 0xffffffff;     // 0x01427918
 extern void*        g_ServerVftable;        // 0x01427920
-extern void*        g_EmptyBucketArray;     // 0x0154df28
+extern void*        g_154df28;     // 0x0154df28
 extern float        g_DefaultMaxLoadFactor; // 0x01485720 (1.0f)
 extern float        g_DefaultGrowthFactor;  // 0x01470f1c (2.0f)
 
@@ -89,7 +97,6 @@ struct HashTableOps : public HandlerInfoMap {
     void allocateBuckets(HandlerMapNode** buckets, unsigned int count); // 0x00693230
     void find(void* outIter, const unsigned int* key);                  // 0x00645ed0
     __declspec(noalias) void findNoAlias(void* outIter, const unsigned int* key) const; // 0x00645ed0
-    void eraseKey(const unsigned int* key);                             // 0x00a460d0
     HashInsertResult insertValue(const HashValPair& val, HashTrueType); // 0x00902290
     HashMapIter end() { return HashMapIter(mpBucketArray + mnBucketCount); }
 };
@@ -114,7 +121,6 @@ struct HashEraseOps : public HandlerInfoMap {
 };
 
 struct DequeClearOps : public MessageDequeBase {
-    void clearStorage(); // 0x00996460
 };
 
 struct ServerDtorHelper : public EA::Messaging::Server {
@@ -641,7 +647,7 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
                             operator delete[](cur);
                         }
                         operator delete[](list);
-                        tbl->eraseKey(&id);
+                        ((::VMHash*)tbl)->erase((*(unsigned int const*)(&id)));
                     }
                 }
                 break;
@@ -756,7 +762,7 @@ EA::Messaging::Server* ServerCtorHelper::ctor_impl()
     self->mnQueueProcessedMessageCount = 0;
     self->mHandlerInfoMap.mRehashPolicy.mfGrowthFactor = 2.0f;
     self->mHandlerInfoMap.mnBucketCount = 1;
-    self->mHandlerInfoMap.mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_EmptyBucketArray);
+    self->mHandlerInfoMap.mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_154df28);
     self->mHandlerInfoMap.mnElementCount = 0;
     self->mHandlerInfoMap.mRehashPolicy.mnNextResize = 0;
     static_cast<MutexCtorOps&>(self->mHandlerInfoMapMutex).construct(0, true);
@@ -855,7 +861,7 @@ bool EA::Messaging::Server::Shutdown()
                 break;
         }
     }
-    dq->clearStorage();
+    ((StarDeque*)dq)->clear();
 
     if (this->mbThreadSafetyEnabled)
         this->mQueueMutex.Unlock();
@@ -916,7 +922,7 @@ void HandlerStackVector::insertAt(HandlerInfo* pos, HandlerInfo* val)
             ++val;
         if (e != 0)
             CopyHandlerInfo(*e, *(e - 1));
-        MoveHandlerInfoBackward(pos, this->mpEnd - 1, this->mpEnd);
+        FUN_00c50ad0((Rec20*)pos, (Rec20*)(this->mpEnd - 1), (Rec20*)this->mpEnd);
         CopyHandlerInfo(*pos, *val);
         ++this->mpEnd;
         return;
@@ -927,10 +933,10 @@ void HandlerStackVector::insertAt(HandlerInfo* pos, HandlerInfo* val)
     if (count != 0)
         fresh = static_cast<HandlerInfo*>(operator new[](count * sizeof(HandlerInfo), "EASTL", 0, 0, kAllocFile, 0xd1));
 
-    HandlerInfo* mid = static_cast<HandlerInfo*>(CopyHandlerInfoRange(this->mpBegin, pos, fresh));
+    HandlerInfo* mid = static_cast<HandlerInfo*>(uninitialized_copy_Rec20(this->mpBegin, pos, fresh));
     if (mid != 0)
         CopyHandlerInfo(*mid, *val);
-    HandlerInfo* nend = static_cast<HandlerInfo*>(CopyHandlerInfoRange(pos, this->mpEnd, mid + 1));
+    HandlerInfo* nend = static_cast<HandlerInfo*>(uninitialized_copy_Rec20(pos, this->mpEnd, mid + 1));
     if (this->mpBegin != 0 && this->mpBegin != this->mpStackBase)
         operator delete[](this->mpBegin);
     this->mpBegin = fresh;
@@ -1258,4 +1264,14 @@ int* HashTableEraser::eraseNode(int* out, HashNodeBase* self, HashNodeBase* root
     operator delete[](self);
     this->mnElementCount = this->mnElementCount - 1;
     return out;
+}
+
+namespace EA { namespace Messaging { class Server; }}
+EA::Messaging::Server* gMessageServer;  // 0x016514cc
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); }}
+
+// @ 0x00883860
+EA::Messaging::Server* EA::Messaging::GetServer()
+{
+    return gMessageServer;
 }

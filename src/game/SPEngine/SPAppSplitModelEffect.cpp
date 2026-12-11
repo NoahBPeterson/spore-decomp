@@ -11,17 +11,19 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/ArgScript/cError.h"
 #include <new>
 #include <xmmintrin.h>
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
 
 // ---- items of slice s00798d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Mat3 { void Assign(void *); };
+struct Mat3 { };
 struct CSplitCtor { int *copy(int *src); };
 // ---- items of slice s00798d30 end
 
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-struct Matrix33 { float m[9]; void Assign(const Matrix33& o); };
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+struct Matrix33 { float m[9]; };
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
     uint16_t mFlags;        // +0x00
@@ -65,7 +67,7 @@ struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
 };
 extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
-extern const Matrix33 gIdentity33;   // 0x01639100
+extern "C" const Matrix33 gIdentity33_1639100;   // 0x01639100
 struct cTransformOps {   // this = the transform in ecx
     void PreTransformBy(const void* p);   // 0x00537f40
 };
@@ -78,7 +80,6 @@ struct SplitInstanceRecord {
     SplitInstanceOps ops;                       // +0x04
     cSPTransform_s007e_06b0 transform;                     // +0x08
 };
-void* RBTreeIncrement(void* it);                          // 0x00921480
 struct MyVector8 {
     void* mpBegin;
     void* mpEnd;
@@ -105,7 +106,7 @@ virtual void v4();
 virtual void v5();
     virtual void v6(int a, int b);   // +0x18
 };
-    void* operator new(unsigned int, char*, int, int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007e06b0 end
 
 // @ 0x00799450
@@ -119,14 +120,14 @@ int *CSplitCtor::copy(int *param_2)
     *(float *)((char *)this_ + 0xc) = *(float *)((char *)param_2 + 0xc);
     *(float *)((char *)this_ + 0x10) = *(float *)((char *)param_2 + 0x10);
     *(float *)((char *)this_ + 0x14) = *(float *)((char *)param_2 + 0x14);
-    ((Mat3 *)((char *)this_ + 0x18))->Assign((char *)param_2 + 0x18);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char *)this_ + 0x18))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((char *)param_2 + 0x18)));
     *(short *)((char *)this_ + 0x3c) = *(unsigned short *)((char *)param_2 + 0x3c);
     *(short *)((char *)this_ + 0x3e) = *(unsigned short *)((char *)param_2 + 0x3e);
     *(float *)((char *)this_ + 0x40) = *(float *)((char *)param_2 + 0x40);
     *(float *)((char *)this_ + 0x44) = *(float *)((char *)param_2 + 0x44);
     *(float *)((char *)this_ + 0x48) = *(float *)((char *)param_2 + 0x48);
     *(float *)((char *)this_ + 0x4c) = *(float *)((char *)param_2 + 0x4c);
-    ((Mat3 *)((char *)this_ + 0x50))->Assign((char *)param_2 + 0x50);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char *)this_ + 0x50))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((char *)param_2 + 0x50)));
     return this_;
 }
 
@@ -146,7 +147,7 @@ cSplitControllerEffect::cSplitControllerEffect(void* owner)
     mTransform.mTranslation[1] = gZero3[1];
     mTransform.mTranslation[2] = gZero3[2];
     mTransform.mScale = gOne;
-    mTransform.mRotation.Assign(gIdentity33);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(gIdentity33_1639100)));
 }
 
 // @ 0x007e10c0
@@ -161,7 +162,7 @@ void cSplitControllerEffect::AddInstance(int a, void* b)
     local.mTranslation[1] = src->mTranslation[1];
     local.mTranslation[2] = src->mTranslation[2];
     local.mScale = src->mScale;
-    local.mRotation.Assign(src->mRotation);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(src->mRotation)));
 
     ((cTransformOps*)&local)->PreTransformBy((const void*)a);
     *t = local;
@@ -226,7 +227,7 @@ void cSplitControllerEffect::CopyFrom(void* src)
     MyVector8* v = (MyVector8*)&vecBegin;
     v->resize(*(unsigned*)((char*)src + 0x20));
     void* stop = (char*)src + 0x10;
-    for (void* it = *(void**)((char*)src + 0x14); it != stop; it = RBTreeIncrement(it)) {
+    for (void* it = *(void**)((char*)src + 0x14); it != stop; it = RBTreeIncrement((RBNode*)it)) {
         int val = *(int*)((char*)it + 0x10);
         int zero = 0;
         char* end = (char*)v->mpEnd;
