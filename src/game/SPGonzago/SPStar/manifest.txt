@@ -14,3 +14,4 @@
 ../src/game/SPGonzago/SPStar.cpp  ?FUN_00c8bee0@@YAMPAUFloatMap@@HPAH@Z  00c8bee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ?sub_b6d0@Obj48_s00c8_aa60@@QAEXPAX@Z  00c8b6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStar.cpp  ?SP_GenerateNewStarName@@YAXPAUcStar@@@Z  00c8bff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStar.cpp  ?InitAttributeTable@@YAXXZ  013547b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
