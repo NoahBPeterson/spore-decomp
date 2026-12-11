@@ -75,8 +75,6 @@ static inline float InlineSqrt(float x) { return (float)sqrt((double)x); }
 #include "SP/cDirectPropertyList.h"
 #include "SP/cModelManager.h"
 #include "EA/Messaging/Server.h"
-#include "SP/EditorAccessors.h"
-#include "SP/cSPUIAssetBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPEditorAnimatedCreatureManager.h"
@@ -142,7 +140,6 @@ using SP::cLocalInputState;
 using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
-#include "SP/EditorAccessors.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using eastl::rbtree_node_base;
@@ -220,6 +217,9 @@ namespace SP {
 class cSPUIAssetBrowser_s0057_18f0 { public:
     char pad0[0x1c];
     bool mbVisible;    // +0x1c
+    bool CanSporepediaShowSporeGuide();  // 0x00644df0 (SP::cSPUIAssetBrowser::CanSporepediaShowSporeGuide)
+    void ShowSporeGuide();  // 0x0064b6a0 (SP::cSPUIAssetBrowser::ShowSporeGuide)
+    static void LaunchSporeGuide(uint32_t id);  // 0x0064aba0 (SP::cSPUIAssetBrowser::LaunchSporeGuide)
 };
 }
 namespace SP {
@@ -3548,6 +3548,9 @@ struct BlockRef {                                // AutoRefCount<Block>
 struct Handle { Block* GetRigblock(); };         // 0x0047E6C0
 struct PaletteUI { char IsPaintByNumber(); };    // 0x005CA920
 struct AnimMgr { char IsPlayingAnimation(int); };   // 0x0059CD20
+struct Flagged { uint32_t pad[7]; char mFlag; }; // byte at +0x1c
+Flagged* __cdecl AssetBrowser();                 // 0x00401030
+Flagged* __cdecl SporeGuide();                   // 0x00401040
 struct EventInfo : RC1 {                         // cSPEditorAnimatedEventInfo, 0x30 bytes
     uint32_t pad[11];
     EventInfo();                                 // 0x0059D960
@@ -4255,7 +4258,9 @@ void PlaceSymmetric(cSPEditorBlock_s0058_2250* block, Vector3 pos, Vector3 dir,
 namespace SP {
 void GetAllLimbs(cSPEditorBlock_s0058_2250* block, vector<cSPEditorBlock_s0058_2250*>* out, bool unique);  // 0x004a0020
 }
-void __cdecl SetSoundSymbol(uint32_t objectId, uint32_t symbolId, const char* value);       // 0x00572070
+namespace SP {
+void SetSoundSymbol(uint32_t a, uint32_t b, const char* name);       // 0x00572070
+}
 namespace SP {
 void PlayEditorSound(uint32_t a, uint32_t b, float v, int c);         // 0x00435f40
 }
@@ -7001,6 +7006,16 @@ cUIHints_s0059_1fa0* UIHints_s0059_1fa0();                                      
 }
 namespace SP {
 void ToggleDebugDraw(int arg);
+}
+namespace SP {
+class cAssetBrowser {
+public:
+    uint32_t pad0[0x1c / 4];
+    bool mbVisible;                                         // +0x1c
+};
+}
+namespace SP {
+cAssetBrowser* AssetBrowser_s0059_1fa0();                              // 0x00401030                              // 0x008098f0 (__cdecl)
 }
 namespace SP {
 class ISaveArea {
@@ -11034,9 +11049,9 @@ void cEditorBase::UpdateIdleAnimations(float x, float y, uint32_t dt)
     bool bHasSkin = false;
     if (At<int>(this, 0x360) && At<SP::cSPEditorSkinManager*>(this, 0x150) && At<SP::cSPEditorSkinManager*>(this, 0x150)->GetSkinPart(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs))
         bHasSkin = true;
-    if (SP::AssetBrowser()->mIsVisible)
+    if (AssetBrowser()->mFlag)
         return;
-    if (SP::SporeGuide()->mIsVisible)
+    if (SporeGuide()->mFlag)
         return;
     int queued = At<int>(this, 0x31c);
     if (queued != 0 && queued != 1)
@@ -14795,7 +14810,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         if (ppKey) key = **ppKey;
         if (!mIsActive) return false;
         bool browserOpen;
-        if (AssetBrowser() && AssetBrowser()->mIsVisible) browserOpen = true;
+        if (AssetBrowser_s0059_1fa0() && AssetBrowser_s0059_1fa0()->mbVisible) browserOpen = true;
         else browserOpen = false;
         bool paletteActive = false;
         if (mUI->IsPartsPaletteActive() || mUI->IsPaintPaletteActive() || gFlagTable->IsSet(0x678f3f1)) paletteActive = true;
