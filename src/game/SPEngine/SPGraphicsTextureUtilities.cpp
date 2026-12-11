@@ -589,6 +589,7 @@ struct PackNode {
 };
 struct PackTree {
     PackNode* nodes;
+    int Alloc();                                                // @ 0x007b10a0
     int Place(int idx, int w, int h);                           // @ 0x007b1bb0
 };
 
@@ -2291,8 +2292,8 @@ int PackTree::Place(int idx, int w, int h)
                 nodes[idx].used = 1;
                 return idx;
             }
-            int a = ((C20*)this)->Alloc();
-            int b = ((C20*)this)->Alloc();
+            int a = Alloc();
+            int b = Alloc();
             nodes[idx].c1 = a;
             nodes[idx].c2 = b;
             PackNode* base = nodes;

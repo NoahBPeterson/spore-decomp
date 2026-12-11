@@ -698,6 +698,7 @@ virtual void v50();
 virtual void v54();
     virtual bool  Slot58();                 // +0x58
 
+    void* Find(uint32_t id);                // 0x00c41d00
     bool  Write(void* ar);                  // 0x00c448a0
     void  SetValue(float v, int n);         // 0x00c9ece0
     void  SetProperty(float v, int n);      // 0x00c41d20
@@ -710,6 +711,7 @@ struct cCombatant : Vt21 {
     uint32_t pad04[(0x38 - 4) / 4];         // +0x04
     float    mValue;                        // +0x38
 
+    void* Find(uint32_t id);                // 0x00bfc380
     bool  Write(void* ar);                  // 0x00bfc4a0
     float GetValue();                       // 0x00bfc490
 };
@@ -791,6 +793,7 @@ virtual void v58();
     uint32_t mFieldD24;                     // +0xd24
     uint32_t mFieldD28;                     // +0xd28
 
+    void*  BaseFind(uint32_t id);           // 0x00b18460
     bool   BaseWriteAsText(void* ar);       // 0x00bfc860
     char   BaseRemoveOwner();               // 0x00bfc3a0
     bool   BaseWrite(void* ar);             // 0x00b18590
@@ -833,6 +836,8 @@ struct cCivilization {
 };
 struct cGameNounManager {
     int GetPlayerEmpireOrMinus1();          // 0x00b1f9d0
+    cCivilization* GetPlayerCivilization(); // 0x00b25fb0
+    cCivilization* Func00b25f40(int id);    // 0x00b25f40
 };
 cCivModeStrategy* CivModeStrategyGet();     // 0x00cf74c0
 void PropertyPairRead(const uint32_t* pair, float* outFirst, float* outSecond);  // 0x00eed0b0
@@ -1042,6 +1047,7 @@ struct cVehicleState {
     int   mFlags;              // +0x5fc
 };
 struct cToolManager {
+    void  FUN_00c421b0(void* p);   // 0x00c421b0
     void  FUN_00c43fe0(void* p);   // 0x00c43fe0
 };
 struct cFlyingLocomotion {
@@ -1640,6 +1646,7 @@ struct ExtObj {
     void __thiscall ResetModel();                       // 0x00ca42c0
     void __thiscall ResetCreature();                    // 0x00ca3f20
     void* __thiscall GetProfile(void* key);             // 0x004df550
+    void __thiscall SetByte(unsigned char value);       // 0x00bfc470
     void __thiscall SetFlags(int, int, float, int);     // 0x00bc97f0
     void* __thiscall Get74(void* self);                 // 0x00f3f950
     void* __thiscall GetData();                         // 0x00b18530
@@ -1688,6 +1695,7 @@ struct NounContainer {
     void* mpEnd;                                                     // +0x04
 };
 struct Noun {
+    NounContainer* __thiscall GetContainer();                        // 0xbef6c0
 };
 struct cCity {
     Vec3_s00ca_6630* __thiscall GetVehicleSpawnPoint(Vec3_s00ca_6630* out, int kind);      // 0xbdca30
@@ -1865,6 +1873,7 @@ struct Opaque {
     void FUN_00c7d650();   // 0x00c7d650 dtor at +0x650
     void FUN_00ca75a0();   // 0x00ca75a0 dtor at +0xb68
     void FUN_00ca43e0();   // 0x00ca43e0 dtor at +0xc64
+    void FUN_00ae6930();   // 0x00ae6930 dtor at +0xb8c
     void FUN_00ca09f0(int); // 0x00ca09f0 deque init at +0xb2c
 };
 struct OpaqueInit { void FUN_00ca09f0(int n); };
@@ -1896,6 +1905,7 @@ struct cPlanetModel_s00ca_75e0 {
     void* FUN_00b88590(cSPVector3_s00ca_75e0* pos);     // 0x00b88590 GetContinent
 };
 struct cCity_s00ca_75e0 {
+    cSPVector3_s00ca_75e0* FUN_00fa0e00();  // 0x00fa0e00 GetPositionPtr
     void*       GetContinent();  // 0x00bd8210 GetContinent
 };
 struct OrderMgr { void FUN_00bcae90(); };  // 0x00bcb2a0 ctor / 0x00bcae90 dtor
@@ -2178,6 +2188,7 @@ struct ILocomotion_s00ca_8710 {
     virtual void vE0(int a, struct cMoveRequest* req); // +0xe0: this, int by value, one object by pointer
     PV2                                              // +0xe4 .. +0xe8
     virtual void OnPathFailed();                     // +0xec
+    LocoGoal* GetGoal();                             // 0x00c41ec0
     bool Forward(int a, float b, float c);           // 0x00ca9770
 };
 struct cLocomotionOwner_s00ca_8710 {
@@ -2189,6 +2200,7 @@ struct cLocomotionOwner_s00ca_8710 {
     bool mbStopped;                                  // +0xaf4
     uint8_t padaf5[7];
     bool mbAFC;                                      // +0xafc
+    int GetMoveType();                               // 0x00c9eaf0
     void ExecutePath();                              // 0x00ca72a0
     void GetOrbit(const Vector3_s00ca_8710* pos, float* radius, float* other); // 0x00c9ff40
 };
@@ -2217,7 +2229,11 @@ struct cPathLocomotion_s00ca_8710 {
     uint32_t pad90[0x10];
     float mT;                                        // +0xd0
 
+    void StartPathMode2(LocoGoal* goal);                                        // 0x00ca1c60
+    void Evaluate(void* path, float t, Vector3_s00ca_8710* pos, Vector3_s00ca_8710* dir);             // 0x00ca1dc0
+    bool NextSegment();                                                         // 0x00ca2370
     bool ShouldStop(float dt);                                                  // 0x00ca28a0
+    bool WaitAtWaypoint(Waypoint* wp, float dt);                                // 0x00ca46c0
     void Steer(Vector3_s00ca_8710 dir, float dt, float speed, int accelSign);              // 0x00ca4f90
     void Turn(Vector3_s00ca_8710 dir, float dt);                                           // 0x00ca5b10
 
@@ -2465,6 +2481,7 @@ struct Tribe {
     char pad2[0x354 - 0x121];
     void** mAgentsBegin;                                        // +0x354
     void** mAgentsEnd;                                          // +0x358
+    MemberVec* GetMembers();                                    // 0x00c8e810
     void Attach(Gauge* g);                                      // 0x00be2390
     void Detach(Gauge* g);                                      // 0x00be2420
 };
@@ -2651,6 +2668,7 @@ virtual void V54();
 virtual void V55();
 virtual void V56();
     virtual void SetDestination(const Vec3_s00ca_cf40& v, float radius);       // +0xe4
+    void* CreateSpawn();                                            // 0x00c41ec0
 };
 struct SimObjA : NormCtx {
     uint8_t pad00[0x34];
@@ -2817,12 +2835,15 @@ struct cLocomotiveObject_s00cb_02f0 {
     virtual cCreatureFlyer_s00cb_02f0* Cast(uint32_t type);     // +0xb8
     PV8 PV4
     virtual void StopMovement();                     // +0xec
+    cLocomotionRequest* GetRequest();                                       // 0x00C41EC0
+    const Vector3_s00cb_02f0* GetVelocity();                                           // 0x00D20610
 };
 struct cCreatureFlyer_s00cb_02f0 {
     uint32_t pad00[0x34 / 4];
     cLocomotiveObject_s00cb_02f0 mLocomotion;                   // +0x34
     uint32_t pad38[(0x21C - 0x38) / 4];
     float mTurnRate;                                 // +0x21C
+    float GetMaxSpeed();                                                    // 0x00C9F380
     float GetGroundRadius(const Vector3_s00cb_02f0& pos);                              // 0x00C9FFD0
 };
 Vector3_s00cb_02f0 ProjectToFlightSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);         // 0x00CAE0E0
@@ -2940,11 +2961,13 @@ typedef void   (__thiscall *FnVp1v)(void*, void*);
 struct PathSlot;
 struct LocoSub34 {
     void** vt;                              // +0x00
+    PathSlot* __thiscall FUN_00c41ec0();    // 0x00c41ec0
 };
 struct RawLoco {
     void** vt;                              // +0x00
     char   pad04[0x1a0 - 0x04];
     float  mf1a0;                           // +0x1a0
+    PathSlot* __thiscall FUN_00c41ec0();    // 0x00c41ec0
     bool   __thiscall IsNearGoal();         // 0x00c42e20
     unsigned char __thiscall FUN_00c41ed0(float a, float b); // 0x00c41ed0
 };
@@ -6212,7 +6235,7 @@ void UpdateClosest(RefCounted** slot, RefCounted** begin, RefCounted** end, Vec4
 // @ 0x00ca8b10
 void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
 {
-    LocoGoal* goal = ((LocoGoal*)((Spatial*)&mpOwner->mLocomotion)->GetContext());
+    LocoGoal* goal = mpOwner->mLocomotion.GetGoal();
     if (mMode == 1 && ((cPlanetModel_s00ca_8710*)SP::PlanetModel())->mbF0)
         return;
 
@@ -6229,11 +6252,11 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
             if (mMode == 1)
                 FUN_00c9f130(goal);
             else if (mMode == 2)
-                ((PathSolver*)this)->FUN_00ca1c60((PathSplineData*)goal);
+                StartPathMode2(goal);
             if (1.5258789e-05f > mSpeed &&
-                (((cVehicle*)mpOwner)->GetMode() == 5 || ((cVehicle*)mpOwner)->GetMode() == 1 || ((cVehicle*)mpOwner)->GetMode() == 6)) {
+                (mpOwner->GetMoveType() == 5 || mpOwner->GetMoveType() == 1 || mpOwner->GetMoveType() == 6)) {
                 mbWaiting = true;
-            } else if (!((cVehicle_s00ca_2210*)this)->FUN_00ca2370()) {
+            } else if (!NextSegment()) {
                 mpOwner->mLocomotion.OnPathFailed();
                 mpOwner->mFlags |= 8;
                 active = false;
@@ -6271,12 +6294,12 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
     }
 
     if (mbWaiting) {
-        if (!((cCameraFollow*)this)->Step((Vector3_s00ca_46c0 const*)&goal->mCurrent, params->mDeltaTime)) {
+        if (!WaitAtWaypoint(&goal->mCurrent, params->mDeltaTime)) {
             params->mVelocity = kZeroVector;
             return;
         }
         mbWaiting = false;
-        if (!((cVehicle_s00ca_2210*)this)->FUN_00ca2370()) {
+        if (!NextSegment()) {
             mpOwner->mLocomotion.OnPathFailed();
             mpOwner->mFlags |= 8;
         }
@@ -6337,13 +6360,13 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
         float end = mPathEnd;
         float nextT = params->mDeltaTime * mSpeed + mT;
         if (end > nextT) {
-            ((PathSolver*)this)->Evaluate((PathSegment*)mPath, nextT, (Vec3_s00ca_1310*)&pos, (Vec3_s00ca_1310*)&dir);
+            Evaluate(mPath, nextT, &pos, &dir);
             mT = nextT;
             break;
         }
         remaining -= (end - mT) / mSpeedOnSpan;
         mT = end;
-        ((PathSolver*)this)->Evaluate((PathSegment*)mPath, end, (Vec3_s00ca_1310*)&pos, (Vec3_s00ca_1310*)&dir);
+        Evaluate(mPath, end, &pos, &dir);
         if (goal->mpBegin == goal->mpEnd) {
             mpOwner->mLocomotion.OnPathFailed();
             break;
@@ -6351,7 +6374,7 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
         Waypoint* first = goal->mpBegin;
         goal->mCurrent = *first;
         goal->erase(first);
-        if (!((cVehicle_s00ca_2210*)this)->FUN_00ca2370()) {
+        if (!NextSegment()) {
             mpOwner->mLocomotion.OnPathFailed();
             break;
         }
@@ -6365,11 +6388,11 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
 
     switch (mMode) {
     case 0:
-        if (((cVehicle*)mpOwner)->GetMode() == 6) {
+        if (mpOwner->GetMoveType() == 6) {
             mpOwner->mLocomotion.SetOrientation(((cPlanetModel_s00ca_8710*)SP::PlanetModel())->BuildSurfaceOrientation(pos, dir));
             return;
         }
-        if (((cVehicle*)mpOwner)->GetMode() == 0) {
+        if (mpOwner->GetMoveType() == 0) {
             Vector3_s00ca_8710 forward = dir;
             Vector3_s00ca_8710 up = ((cPlanetModel_s00ca_8710*)SP::PlanetModel())->GetSurfaceNormal(pos);
             Vector3_s00ca_8710 side = forward.Cross(up);
@@ -6834,7 +6857,7 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
 {
     if (mbReset) {
         cCreatureFlyer_s00cb_02f0* pFlyer = params->mpObject ? params->mpObject->Cast(0x137E8E0) : 0;
-        cLocomotionRequest* request = ((cLocomotionRequest*)((Spatial*)params->mpObject)->GetContext());
+        cLocomotionRequest* request = params->mpObject->GetRequest();
         if (request->mMode != 0) {
             int count = (int)(request->mpEnd - request->mpBegin);
             for (int i = 0; i < count; i++) {
@@ -6849,7 +6872,7 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
 
     cCreatureFlyer_s00cb_02f0* pFlyer = params->mpObject ? params->mpObject->Cast(0x137E8E0) : 0;
     cLocomotiveObject_s00cb_02f0* loco = &pFlyer->mLocomotion;
-    cLocomotionRequest* request = ((cLocomotionRequest*)((Spatial*)loco)->GetContext());
+    cLocomotionRequest* request = loco->GetRequest();
     if (request->mMode == 0) {
         Vector3_s00cb_02f0 target = ProjectToFlightSurface(*loco->GetPosition(), pFlyer);
         FlyTo(pFlyer, target, params);
@@ -6901,8 +6924,8 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
     }
 
     float hover = loco->GetHoverHeight();
-    float lookAhead = Min(dist, ((CStub_s00c9_ef20*)pFlyer)->FUN_00c9f380() * 2.0f + hover);
-    float clearance = Min(dist, ((CStub_s00c9_ef20*)pFlyer)->FUN_00c9f380() * 4.0f);
+    float lookAhead = Min(dist, pFlyer->GetMaxSpeed() * 2.0f + hover);
+    float clearance = Min(dist, pFlyer->GetMaxSpeed() * 4.0f);
     float altitude = pos.Length() - Max(pFlyer->GetGroundRadius(pos), target.Length());
 
     Vector3_s00cb_02f0 lateral = (dir - up * dir.Dot(up)).Normalized();
@@ -6944,8 +6967,8 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
     }
 
     steer = TurnTowards(facing, steer, pFlyer->mTurnRate, params->mDeltaTime);
-    float speed = ((const Vector3_s00cb_02f0*)((Loco_s00d2_0610*)loco)->GetVelocity())->Length();
-    float maxSpeed = ((CStub_s00c9_ef20*)pFlyer)->FUN_00c9f380();
+    float speed = loco->GetVelocity()->Length();
+    float maxSpeed = pFlyer->GetMaxSpeed();
     float desiredSpeed = maxSpeed;
     if (request->mpBegin == request->mpEnd && maxSpeed > dist)
         desiredSpeed = dist;

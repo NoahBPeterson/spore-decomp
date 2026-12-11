@@ -571,6 +571,7 @@ class cUIViewport {
  public:
   void FUN_007c4010(Rect* out);  // 0x007c4010 (fills out with the viewport rectangle)
   void FUN_007c4a60(const Rect* r);  // 0x007c4a60
+  void FUN_007c4b50(float aspect);   // 0x007c4b50
 };
 }
 namespace SW {
@@ -818,6 +819,7 @@ struct cSPPaletteInfo_s005f_2780 : public EA::RefCountTemplate_s005f_2780<int> {
 }
 namespace SP {
 struct cSPPaletteItemRollover_s005f_2780 {
+  void Hide();  // 0x005ed6c0
 };
 }
 namespace SP {
@@ -878,6 +880,8 @@ IWindowManager* WindowManager();  // 0x0067caa0
 namespace SP {
 class cInputManager {
  public:
+  bool IsCapturing();                                // 0x006c1100
+  void* GetCaptured();                               // 0x006c10e0
   bool SetCapture(IWindow_s005f_2780* window, void* object);    // 0x008045a0
 };
 }
@@ -999,6 +1003,7 @@ class cRefCountedModel2;
 class cSwatchTexture {
  public:
   void* GetTexture();                              // 0x0080d610
+  cRefCountedModel2* GetModelManager();            // 0x0080db70
   void FUN_0080dfc0();                             // 0x0080dfc0 (thiscall, no args)
   void FUN_0080df80();                             // 0x0080df80 (thiscall, no args)
 };
@@ -1492,8 +1497,13 @@ class cImageLayers_s005f_36d0 {
 namespace SP {
 class cUILayeredObject_s005f_36d0 {
  public:
+  void SetVisible(bool visible);  // 0x0080d7c0
+  void AddModel(void* model);     // 0x0080fc50
   void Release();                 // 0x0080d5f0
   void Refresh();                 // 0x0080dc00
+  void* GetBuffer();              // 0x0093b6c0 (rw::movie::BufferedWriter::GetBuffer)
+  int FUN_00641770();             // 0x00641770
+  void FUN_008eb830(void* v);     // 0x008eb830
 };
 }
 namespace SP {
@@ -1657,6 +1667,7 @@ struct Vector3 { float x, y, z; };
 namespace SP {
 class cViewer_s005f_36d0 {
  public:
+  void GetCameraLocationInfo(Vector3* out, int a, int b, int c);  // 0x007c3d30
 };
 }
 namespace SP {
@@ -1669,6 +1680,8 @@ class cRefObject {
 namespace SP {
 class cAnimWorld : public cRefObject {
  public:
+  void SetLOD(int v);  // 0x00a04c80
+  void* FUN_00a048a0();  // 0x00a048a0
 };
 }
 namespace SP {
@@ -1993,7 +2006,9 @@ class cImageLayers_s005f_5080 {
 namespace SP {
 class cUILayeredObject_s005f_5080 {
  public:
+  void SetVisible(bool visible);   // 0x0080d7c0
   void RemoveModel(void* model);   // 0x0080e980
+  void AddModel(void* model);      // 0x0080fc50
 };
 }
 namespace SP {
@@ -2037,6 +2052,7 @@ struct cSwatch3DView_s005f_5080 {
   cSwatchTexture* mTexture;                                 // +0x2c
   void RemoveModel(cMWModel_s005f_5080* model);                        // 0x005f4eb0
   cMWModel_s005f_5080* AddModel(uint32_t a, uint32_t b);               // 0x005f59b0
+  void RemoveAllModels();                                   // 0x005f5aa0
 };
 }
 namespace SP {
@@ -2056,6 +2072,7 @@ struct RefVec {
   AutoRefCount_s005f_5080<cMWModel_s005f_5080>* mpCapacity;
   void clear();  // 0x005f5970
   void DoDestroyValues(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* first, AutoRefCount_s005f_5080<cMWModel_s005f_5080>* last);  // 0x5f3680
+  void DoInsertValue(AutoRefCount_s005f_5080<cMWModel_s005f_5080>* pos, cMWModel_s005f_5080** value);  // 0x423c40
 };
 }
 namespace SP {
@@ -2214,6 +2231,7 @@ class cRefCountedModel2 {
 };
 class cSPBoundingBox {
  public:
+  cRefCountedModel2* GetModelManager();  // 0x006c10e0
 };
 }
 namespace SP {
@@ -2476,6 +2494,7 @@ class cSPPaletteItem_s005f_4310 {
 namespace EA {
 class Stopwatch_s005f_4310 {
  public:
+  void SetUnits(int units);  // 0x0093a1a0
   uint32_t pad[6];
 };  // namespace EA
 }
@@ -2523,7 +2542,9 @@ namespace SP {
 class cSPPaletteItemRollover_s005f_4310 { public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual void Update(void* layout, const Key_s005f_4310* key, void* info);  // +0x28
+  void Hide();                     // 0x005ed6c0
   void FUN_005ee480(void* layout, void* info, void* obj, int a);  // 0x005ee480
+  void FUN_008283a0(float x, float y, float ox, float oy);        // 0x008283a0
 };
 }
 namespace SP {
@@ -2583,6 +2604,8 @@ IWindowManager_s005f_4310* WindowManager_s005f_4310();  // 0x0067caa0
 namespace SP {
 class cInputManager_s005f_4310 {
  public:
+  bool IsCapturing();                                // 0x006c1100
+  void* GetCaptured();                               // 0x006c10e0
   bool SetCapture(IWindow_s005f_4310* window, void* object);    // 0x008045a0
   void Dispose(bool force);                          // 0x00803bd0
 };
@@ -2654,6 +2677,8 @@ namespace SP {
 class cUILayeredObject_s005f_4310 {
  public:
   void SetVisible(bool visible);   // 0x0080d7c0
+  void RemoveModel(void* model);   // 0x0080e980
+  SW::cUIViewport_s005f_4310* FUN_0093b6c0(); // 0x0093b6c0
 };
 }
 namespace SP {
@@ -2821,6 +2846,7 @@ class cSPPaletteSwatch_s005f_4310 : public cSPSwatch_s005f_4310 {
   bool IsMouseOutside();
   bool IsItemAvailable();
   void UpdateCostDisplay();     // 0x005f3400
+  void UpdateCursor();          // 0x005f3600
   void OnRolloverEnd();
   void SetShowCost(bool show);      // 0x005f49a0
   void EndDrag();                   // 0x005f46c0
@@ -3157,12 +3183,15 @@ class cUILayeredObject_s005f_5f20 {
  public:
   void SetVisible(bool visible);   // 0x0080d7c0
   void RemoveModel(void* model);   // 0x0080e980
+  void FUN_0080dda0(int a, int b); // 0x0080dda0 (thiscall, ret 8)
 };
 }
 namespace SP {
 class cSwatchTexture_s005f_5f20 {
  public:
   void* GetTexture();              // 0x0080d610
+  void FUN_0080dfc0();             // 0x0080dfc0 (thiscall, no args)
+  void FUN_0080df80();             // 0x0080df80 (thiscall, no args)
 };
 }
 namespace SP {
@@ -3218,6 +3247,7 @@ class cSwatch3DView_s005f_5f20 { public:
   cSwatchTexture_s005f_5f20* mTexture;                                 // +0x2c
   void RemoveModel(cMWModel_s005f_5f20* model);                        // 0x005f4eb0
   cMWModel_s005f_5f20* AddModel(uint32_t imageID, int flags);          // 0x005f59b0
+  void RemoveAllModels();                                   // 0x005f5aa0
   void Shutdown();                                          // 0x005f67d0
   ~cSwatch3DView_s005f_5f20();                                         // 0x005f6b40
 };
@@ -3486,14 +3516,19 @@ namespace SP {
 struct ThisCallExterns {
   void FUN_005f5080();                       // 0x005f5080
   void FUN_005f40b0();                       // 0x005f40b0
+  void FUN_005f2ee0();                       // 0x005f2ee0
   void FUN_005f3cf0();                       // 0x005f3cf0
   void FUN_005f5970();                       // 0x005f5970
   void FUN_005f5930();                       // 0x005f5930
+  int  FUN_005f2740();                       // 0x005f2740
   void FUN_005f58f0(const void* key);        // 0x005f58f0
   void FUN_005f3680(void* a, void* b);       // 0x005f3680
+  void FUN_00423c40(void* pos, void* value); // 0x00423c40
   void FUN_00423960(void* a, void* b);       // 0x00423960
+  void* FUN_0080db90();                      // 0x0080db90
   void* FUN_0080dc50(int a);                 // 0x0080dc50 (ret 4)
   void* FUN_005a2000(bool b);                // 0x005a2000
+  void* FUN_00a16f40();                      // 0x00a16f40
 };
 }
 namespace SP {
@@ -3575,6 +3610,7 @@ void* __stdcall FUN_00401020(void*);                    // 0x00401020
 void  __fastcall FUN_005f7380(void*);                   // 0x005f7380
 void  __cdecl FUN_00805fe0(float*, int);                // 0x00805fe0
 struct Fn005f22f0 {
+    void fn(float);     // 0x005f22f0
 };
 struct Fn00ecf000 {
     void fn();          // 0x00ecf000
@@ -3595,6 +3631,7 @@ typedef void* (__thiscall *FV_i)(void*, int);
 typedef void  (__thiscall *FV_vi)(void*, int);
 typedef void  (__thiscall *FV_vii)(void*, int, int);
 struct ILayout {
+    void* FindWindowByID(unsigned, int);   // 0x008105b0
 };
 struct Obj14C0 {
     char pad00[0x18];
@@ -3652,6 +3689,7 @@ struct SwatchExt_005f4750 { void OnLeftMouseDown_005f4750(); };  // 0x005f4750
 struct Ed1880Ext {   // thiscall externs used by FUN_00ed1880; each is the constructor/method at its address
   Ed1880Ext* Ctor_005c66a0();                                     // 0x005c66a0 cSPPaletteItem::cSPPaletteItem
   Ed1880Ext* Ctor_005c64e0();                                     // 0x005c64e0
+  void Shutdown_005c6710();                                       // 0x005c6710
   Ed1880Ext* Ctor_00ed1250();                                     // 0x00ed1250 AvatarPaletteItemUI::AvatarPaletteItemUI
   Ed1880Ext* Ctor_00962a10();                                     // 0x00962a10 Window::Window
   bool Init_005c6810(const int* key, int a, unsigned b);          // 0x005c6810 cSPPaletteItem::Init
@@ -5335,7 +5373,7 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
       if (camMgr == 0)
         break;
 
-      int buf = ((SP::cSPSwatchPlanner*)(s + 0x10))->GetBuffer();
+      int buf = ((ThisCallExterns*)(s + 0x10))->FUN_005f2740();
       void* sm = SwatchManager();
       ((void(__thiscall*)(void*, int))FUN_005f0320)(sm, buf);
       sm = SwatchManager();
@@ -5389,8 +5427,8 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
             ((void(__thiscall*)(void*))((*(void***)old)[4 / 4]))(old);
           }
           void* tex = *(void**)(s + 0x3c);
-          void* texObj = (tex != 0) ? ((cSPUIModelsAndEffectsRenderer*)tex)->GetEffectsWorld() : 0;
-          void* pp = ((AutoRefCount*)(s + 0x144))->AsPPTypeParam();
+          void* texObj = (tex != 0) ? ((ThisCallExterns*)tex)->FUN_0080db90() : 0;
+          void* pp = ((ThisCallExterns*)(s + 0x144))->FUN_00a16f40();
           if (texObj)
             ((void(__thiscall*)(void*, uint32_t, int, void*))(
                 ((void**)(*(void***)texObj))[2]))(texObj, effect, 0, pp);
@@ -5773,7 +5811,7 @@ void Obj10B0::f(int a1, int a2, int a3, int a4)
 // @ 0x00ed1380
 bool __fastcall FUN_00ed1380(void* self)
 {
-    if (!((SP::cSPSwatch_s005f_2780*)self)->HasCapture())
+    if (!((SwatchExt_005f3060*)self)->HasCapture_005f3060())
         return false;
     float bounds[2];
     FUN_00805fe0(bounds, *(int*)((char*)self + 0x18c));
