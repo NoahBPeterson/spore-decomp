@@ -4292,7 +4292,7 @@ void __stdcall FUN_00d38930(int param_1)
 }
 
 // @ 0x00d38980
-int __stdcall FUN_00d38980(int param_1)
+int __stdcall HasCreatureTutorialOccurred(int param_1)
 {
   SP::cGameNounManager_s00d3_8930* editor = SP::NounManager_s00d3_8930();
   SP::TSphere*        sphere = editor->GetCurrentTerrainSphere();
@@ -7057,7 +7057,7 @@ u8 __fastcall FUN_00d463a0(void* self, void* dummy, SP::cIObjectDatabaseIStream*
 }
 
 // @ 0x00d46610
-void* __fastcall FUN_00d46610(HashMapC* self, void* dummy, void* a0, void* a1)
+void* __fastcall fixed_hash_map(HashMapC* self, void* dummy, void* a0, void* a1)
 {
   (void)dummy;
   union {
@@ -7214,7 +7214,7 @@ void* __cdecl FUN_00d46a90(void* a, void* b, void* out)
 }
 
 // @ 0x00d46c30
-u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
+u8 __cdecl EvaluateTrigger(TrigInfo* info, void* strat, void* creature)
 {
   if (info->mField24 != 0) return 0;
   if (((TFb)(*(void***)strat)[0x2c / 4])(strat)) return 0;

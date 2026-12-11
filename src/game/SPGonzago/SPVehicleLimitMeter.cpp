@@ -12,7 +12,13 @@
 extern const char   kEditorAllocName[];// 0x013eb430
 #include <math.h>
 #include <wchar.h>
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
+    int FUN_00bf0c60(int, int, int, bool) const;  // 0x00bf0c60
+};
+struct cCivilization_s00bf_1ba0 {  // defined in SPGonzago/_at_00bf0000.cpp
+    int FUN_00bf1fd0(int);  // 0x00bf1fd0
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using SP::cCity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -41,8 +47,6 @@ struct IRefS {
 };
 struct Civ;
 struct Civ {
-    int FUN_00bf1fd0(int a);                     // 0x00bf1fd0
-    int FUN_00bf0c60(int a, int b, int c, int d); // 0x00bf0c60
 };
 struct ResKey { uint a, b, c; };
 struct cSPUILayout_s00d1_df40 {
@@ -68,12 +72,12 @@ void __fastcall FUN_00d1df40(Wrapper* self, void* edx)
 {
     (void)edx;
     Civ* civ = reinterpret_cast<Civ*>(self->mpCity->GetCivilization());
-    int a0 = civ->FUN_00bf1fd0(0);
-    int b0 = civ->FUN_00bf0c60(0, -1, -1, 0);
-    int a1 = civ->FUN_00bf1fd0(1);
-    int b1 = civ->FUN_00bf0c60(1, -1, -1, 0);
-    int a2 = civ->FUN_00bf1fd0(2);
-    int b2 = civ->FUN_00bf0c60(2, -1, -1, 0);
+    int a0 = ((cCivilization_s00bf_1ba0*)civ)->FUN_00bf1fd0(0);
+    int b0 = ((cCivilization*)civ)->FUN_00bf0c60(0, -1, -1, 0);
+    int a1 = ((cCivilization_s00bf_1ba0*)civ)->FUN_00bf1fd0(1);
+    int b1 = ((cCivilization*)civ)->FUN_00bf0c60(1, -1, -1, 0);
+    int a2 = ((cCivilization_s00bf_1ba0*)civ)->FUN_00bf1fd0(2);
+    int b2 = ((cCivilization*)civ)->FUN_00bf0c60(2, -1, -1, 0);
     cSPUILayout_s00d1_df40* layout = self->mpLayout;
     wchar_t buf[32];
     IWin* w;

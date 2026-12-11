@@ -13,6 +13,21 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+struct IFocusTarget;
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+    unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
+    wchar_t* SetPath(wchar_t const*);  // 0x00930f60
+}; } }
+struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
+    void SetFocusObj(IFocusTarget*);  // 0x00813260
+};
+struct Holder {  // defined in UTFSpore_Win32/ExceptionHandler.cpp
+    void Set(int, int);  // 0x0091e020
+};
+struct ExceptionHandler_s0091_e650 {  // defined in UTFSpore_Win32/ExceptionHandler.cpp
+    void SetBuildDescription(char const*);  // 0x0091e650
+};
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 struct WStrRange;
 void EntrySet(int, unsigned char, int, WStrRange const*, WStrRange const*);  // 0x006884f0
@@ -447,7 +462,6 @@ struct ICheatManager {
 struct IMainWin {
     void Update(int ms);                               // 0x00812d30
     void SetMode(int m);                               // 0x0077f010
-    void SetFocusObj(IAppObj* a);                      // 0x00813260
     virtual void s00();
     virtual void s04();
     virtual void s08();
@@ -609,16 +623,12 @@ static const unsigned kTimeoutImmediate = 0;
 struct ExceptionHandler {
     ExceptionHandler();                                             // 0x0091e810
     ~ExceptionHandler();                                            // 0x0091e8d0
-    void SetBuildDescription(const char* text);                     // 0x0091e650
     void SetReportDirectory(wchar_t* dir);                          // 0x0091e040
-    void Set(int a, int b);                                         // 0x0091e020
     char mData[0x24c];
 };
 namespace EA {
 namespace IO {
 struct FilePath {
-    wchar_t* SetPath(const wchar_t* path);                          // 0x00930f60
-    unsigned GetDriveAndDirectory(wchar_t* buffer, unsigned size);  // 0x00930d20
     wchar_t mPath[0x208];
 };
 }  // namespace IO
@@ -1159,7 +1169,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     mUIMainWin = new(8, "UI/MainWin", GetAllocator()) cSPUIMainWin();
     mUIMainWin.mpObject->SetMode(3);
     mUIMainWin.mpObject->Fn18();
-    mUIMainWin.mpObject->SetFocusObj(app);
+    ((SPUIMainWin*)mUIMainWin.mpObject)->SetFocusObj((IFocusTarget*)app);
     Canvas()->Fn84();
     if (!mEditorSystem.mpObject->Init14(cmdLine))
         return false;
@@ -1240,13 +1250,13 @@ int EAMain(CommandLine* cmdLine) throw()
     }
 
     ExceptionHandler handler;
-    handler.SetBuildDescription("Spore");
+    ((ExceptionHandler_s0091_e650*)&handler)->SetBuildDescription("Spore");
     wchar_t reportDirectory[0x104];
     EA::IO::FilePath exePath;
-    exePath.SetPath(cmdLine->GetArg(0)->mpBegin);
-    exePath.GetDriveAndDirectory(reportDirectory, 0x104);
+    ((EA::IO::FilePath_s0093_0180*)&exePath)->SetPath(cmdLine->GetArg(0)->mpBegin);
+    ((EA::IO::FilePath_s0093_0180*)&exePath)->GetDriveAndDirectory(reportDirectory, 0x104);
     handler.SetReportDirectory(reportDirectory);
-    handler.Set(2, -1);
+    ((Holder*)&handler)->Set(2, -1);
 
     cSporeApp_s00f4_7ed0* app = new("App", 0, 0, 0, 0) cSporeApp_s00f4_7ed0();
     if (app)

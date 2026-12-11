@@ -5,6 +5,15 @@
 #include "game/types.h"
 #include "SP/cConfigManager.h"
 #include "EA/ArgScript/cArguments.h"
+struct RefObj;
+struct T12;
+namespace EA { namespace ArgScript { class cArguments; } }
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct cAppStateManagerOps {  // defined in SPEngine/SPAppStateManager.cpp
+    void AddMessageView(EA::ArgScript::cArguments*, RefObj*, char);  // 0x007e4190
+};
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using EA::ArgScript::cArguments;
 
@@ -21,13 +30,11 @@ typedef void* (__thiscall *TC_vps)(void*, void* out, const char* s);
 #define VFN(obj, off, T) ((T)(*(void***)(obj))[((off) >> 2)])
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 struct cAppState {
-    void AddMessage(cArguments* args, void* refobj, char flag);    // 0x7e4190
 };
 struct SpVec3 {
     void* begin;                                    // +0
     void* end;                                      // +4
     void* cap;                                      // +8
-    void* erase(void* begin, void* end);            // 0x50f740
     void  DoInsertValue(void* pos, const void* value);  // 0x4b5ad0
 };
 extern const float g_1471064;             // 0x1471064
@@ -130,7 +137,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
         *(float*)((char*)o + 0x1c) = *(float*)&v[2];
     }
 
-    ((SpVec3*)((char*)o + 0x6c))->erase(*(void**)((char*)o + 0x6c), *(void**)((char*)o + 0x70));
+    ((Vec12*)((char*)o + 0x6c))->erase((T12*)(*(void**)((char*)o + 0x6c)), (T12*)(*(void**)((char*)o + 0x70)));
 
     int count = 0;
     const char* const* e;
@@ -180,7 +187,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     if (a != 0)
         *(float*)((char*)o + 0x58) = VFN(*(void**)(s + 4), 0x98, TC_fs)(*(void**)(s + 4), (const char*)*a);
 
-    ((cAppState*)*(void**)(s + 0xc))->AddMessage(args, m, 0);
+    ((cAppStateManagerOps*)*(void**)(s + 0xc))->AddMessageView(args, (RefObj*)m, 0);
     VFN(m, 8, TC_v0)(m);
     VFN(r, 4, TC_v0)(r);
 }

@@ -1013,7 +1013,7 @@ bool conf_init()
 
 // @ 0x00a49720
 namespace EA { namespace Audio { namespace Eapd {
-void FUN_00a49720(t_inlet* x, t_symbol s)
+void inlet_setempty(t_inlet* x, t_symbol s)
 {
     if (x) {
         x->i_symempty.mHash = s.mHash;

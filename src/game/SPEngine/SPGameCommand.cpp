@@ -12,6 +12,9 @@
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
 void operator delete[](void*);  // 0x00f47380
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
 int VariantToString(unsigned short const*, int, unsigned short, void**, int);  // 0x0093d740
 struct cStrCmp;
 void __fastcall cStrCmp_Destroy(cStrCmp*);  // 0x00d167e0
@@ -152,7 +155,6 @@ struct WStr {
 
     void AllocateSelf(unsigned n);
     void Assign(const wch* b, const wch* e);
-    void Append(const wch* b, const wch* e);
     void AppendCStr(const wch* s);              // 0x005c3d90
     void Insert(wch* pos, const wch* b, const wch* e);
     void MakeLower();
@@ -974,7 +976,7 @@ extern "C" void __stdcall ConvertStringToArgumentString(WStr* src, WStr* dst)
     if (src->find(1) != 0 || src->find(9) != 0xffffffffu) {
         const wch* lit = gLiteral1403308;
         dst->Insert(dst->mpBegin, lit, lit + QuoteLength(lit));
-        dst->Append(lit, lit + QuoteLength(lit));
+        ((WStr_s0042_92a0*)dst)->Append((unsigned short const*)lit, (unsigned short const*)(lit + QuoteLength(lit)));
     }
 }
 
@@ -1339,7 +1341,7 @@ bool StringCmdGeneratorData::ConvertCommandToString(int pCmd, IParamSet* pSet, W
         WStr local;
         if (gpCommandServer->ProcessCommand(pCmd, &local, 0)) {
             ProcessToken(&local, &local);
-            out->Append(local.mpBegin, local.mpEnd);
+            ((WStr_s0042_92a0*)out)->Append((unsigned short const*)local.mpBegin, (unsigned short const*)local.mpEnd);
 
             if (pSet) {
                 for (int idx = pSet->First(); idx != -1; idx = pSet->Next(idx)) {
@@ -1362,7 +1364,7 @@ bool StringCmdGeneratorData::ConvertCommandToString(int pCmd, IParamSet* pSet, W
                     local = WStr(s);
                     ProcessToken(&local, &local);
                     out->push_back(' ');
-                    out->Append(local.mpBegin, local.mpEnd);
+                    ((WStr_s0042_92a0*)out)->Append((unsigned short const*)local.mpBegin, (unsigned short const*)local.mpEnd);
                 }
             }
             return true;
@@ -1409,7 +1411,7 @@ bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WStr*
         ProcessToken(&local, &local);
         if (idx != first)
             out->push_back(' ');
-        out->Append(local.mpBegin, local.mpEnd);
+        ((WStr_s0042_92a0*)out)->Append((unsigned short const*)local.mpBegin, (unsigned short const*)local.mpEnd);
         if (temp.mFlags & 4)
             temp.Destruct(0);
     }

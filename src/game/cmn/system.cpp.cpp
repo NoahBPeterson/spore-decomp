@@ -7,6 +7,11 @@
 #include "rw/audio/core/System.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Thread/Mutex.h"
+namespace EA { namespace Thread { struct MutexParameters; } }
+namespace EA { namespace Thread {
+struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    bool Init(EA::Thread::MutexParameters const*);  // 0x00922150
+}; } }
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void  __stdcall GetSystemInfo(void* info);
@@ -34,7 +39,6 @@ struct Mutex
     void   Lock(u32 id);                   // @ 0x9221b0
     void   Unlock();                       // @ 0x922270
     void   dtor();                         // @ 0x922130
-    void   Init(const MutexParameters* p); // @ 0x922150
 };
 struct Voice
 {
@@ -404,8 +408,8 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
     s->mp_a50 = (void*)(((u32)(p + 0x37)) & ~7u);
     s->mp_a54 = (void*)((((u32)s->mp_a50) + 0xb) & ~7u);
 
-    s->mpMutexB->Init(&params);
-    s->mpMutexA->Init(&params);
+    ((EA::Thread::Mutex_s0092_15c0*)s->mpMutexB)->Init((EA::Thread::MutexParameters const*)&params);
+    ((EA::Thread::Mutex_s0092_15c0*)s->mpMutexA)->Init((EA::Thread::MutexParameters const*)&params);
 
     *(u32*)((char*)s + 0xf7) = 0x1010101;
     *(u16*)((char*)s + 0xfb) = 0x101;

@@ -9,6 +9,9 @@
 #include <stdarg.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 bool EnsureTrailingPathSeparator(unsigned short*, int);  // 0x0092fe00
 int __stdcall GetComputerNameHelper(char*, unsigned int);  // 0x0091ed40
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
@@ -157,7 +160,6 @@ extern "C" __declspec(dllimport) BOOL __stdcall TerminateProcess(HANDLE, UINT);
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744
 struct CString {
     char* mpBegin; char* mpEnd; char* mpCapacity;
-    void assign(const char* first, const char* last);          // 0x00454cb0
 };
 struct ReportWriter_s0091_e650 {
     virtual void r00();
@@ -462,7 +464,7 @@ void ExceptionHandlerWin32::WriteExceptionReport()
 void ExceptionHandler_s0091_e650::SetBuildDescription(const char* s)
 {
     if (s != 0) {
-        msBuildDescription.assign(s, s + strlen(s));
+        ((BasicString*)&msBuildDescription)->assign(s, s + strlen(s));
     } else {
         if (msBuildDescription.mpBegin != msBuildDescription.mpEnd) {
             *msBuildDescription.mpBegin = 0;

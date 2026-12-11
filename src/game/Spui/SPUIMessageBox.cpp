@@ -19,6 +19,15 @@ extern "C" char g_1418dd4[];
 #include "SP/cString.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+struct WindowListener;
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
+struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
+    void RemoveElem(WindowListener*);  // 0x00815310
+    void AddElem(WindowListener*);  // 0x00815370
+};
 struct IPropertyMap;
 bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
 namespace SP { class cString; }
@@ -86,7 +95,6 @@ struct Prop {                                   // Property
   char pad_00[0x12];
   unsigned short mType;                         // +0x12
   bool* GetBool();                              // 0x0041e920 (thiscall)
-  u32* GetUInt();                               // 0x0041ea00 (thiscall)
 };
 struct PropList {                               // PropertyList
   virtual void p0();
@@ -139,7 +147,7 @@ virtual void c11();
   virtual int GetOption(u32 id);                // +0x30
 };
 struct IWinMgrObj { virtual void x0(); virtual void* GetMainWindowBase(); };   // slot 1 (+0x04)
-struct MainWinW { void AddElem(void* elem); };  // 0x00815370 (thiscall, ret 4)
+struct MainWinW { };  // 0x00815370 (thiscall, ret 4)
 struct LimitStopwatchW { void SetTimeLimit(u32 ms, bool b); };   // 0x0093a480 (thiscall, ret 8)
 IBtn* __cdecl InterfaceCastButton(IWindow* w);                              // 0x005ca960
 static inline void ReadBoolProp(PropList* pl, u32 id, bool& out) {
@@ -148,7 +156,7 @@ static inline void ReadBoolProp(PropList* pl, u32 id, bool& out) {
 }
 static inline void ReadUIntProp(PropList* pl, u32 id, u32& out) {
   Prop* p;
-  if (pl && pl->GetProperty(id, p) && p->mType == 10) out = *p->GetUInt();
+  if (pl && pl->GetProperty(id, p) && p->mType == 10) out = *((EA::Variant*)p)->GetUint32();
 }
 static inline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
 static inline IWindow* FindButtonWin(cSPUILayout* l, u32 index) { return l->FindWindowByID(index + 0x5107b17, true); }
@@ -183,7 +191,7 @@ extern "C" void  cString_dtor(void*);                        // 0x006b5240
 extern "C" void  EA_Stopwatch_ctor(void*, int);              // 0x0093a560
 extern "C" void  EA_LimitStopwatch_SetTimeLimit(void*, int, int); // 0x0093a480
 struct CStr14_816b20 { u32 m0, m1, m2, m3, m4; };
-struct Helper815310 { void Fn(void* arg); };
+struct Helper815310 { };
 static inline void  Vv1(void* p, int off, int a) {
     ((void(__thiscall*)(void*, int))(*(void***)p)[off / 4])(p, a);
 }
@@ -235,7 +243,7 @@ bool CalloutMessageBox::sub816990()
         wm = SP::WindowManager();
         int eax = Vi0(wm, 0x04);
         void* ecx = eax ? (void*)(eax - 4) : 0;
-        ((Helper815310*)ecx)->Fn(this);
+        ((SPUIMainWin*)ecx)->RemoveElem((WindowListener*)this);
     }
     layout.Shutdown(0);
     UpdateMouseFocus(1);
@@ -362,7 +370,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
   Reset();
   b5c = flag;
   void* wm = ((IWinMgrObj*)SP::WindowManager())->GetMainWindowBase();
-  ((MainWinW*)(wm ? (char*)wm - 4 : 0))->AddElem(this);
+  ((SPUIMainWin*)(wm ? (char*)wm - 4 : 0))->AddElem((WindowListener*)this);
   PropListRef props;
   PropMgr* pm = (PropMgr*)SP::PropertyManager();
   bool ok = pm->GetPropertyList(key->instanceID, key->groupID, &props);

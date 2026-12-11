@@ -22,7 +22,16 @@ extern "C" char g_147f198[];
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct cUIHints {  // defined in Spui/SPHints.cpp
+    void AddCondition(void*);  // 0x0067ca50
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void FUN_00e01620_impl(bool, int*);  // 0x00e01620
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -432,7 +441,7 @@ char  __fastcall FUN_01065e20(void* self);             // 0x01065e20  (thiscall)
 void* __fastcall FUN_00bfc5f0(void* self);             // 0x00bfc5f0  (thiscall)
 void  __fastcall FUN_00e190c0(void* self);             // 0x00e190c0  (thiscall)
 void  __fastcall FUN_00dd8640(void* self);             // 0x00dd8640  PostFeedbackEvent
-struct HintsSink { void Set(void* a); };               // 0x0067ca50
+struct HintsSink { };               // 0x0067ca50
 struct WinProc   { void* ctor(void* owner); };         // 0x00e010c0
 struct Telemetry { void Flush(); };                    // 0x007ebce0
 typedef void   (__thiscall *VF0)(void*);
@@ -549,7 +558,7 @@ extern "C" int   __cdecl FUN_00685520(int);                     // 0x00685520 Is
 extern "C" void* __cdecl FUN_0067de40();                        // 0x0067de40
 extern "C" void* __cdecl FUN_008105b0(int, int, int);           // 0x008105b0
 extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
-extern "C" void* __cdecl FUN_00b5b820();                        // 0x00b5b820 GetCurrentGameModeAlt
+extern "C" void* __cdecl GetCurrentGameModeAlt();                        // 0x00b5b820 GetCurrentGameModeAlt
 extern "C" char  __cdecl FUN_00e09540();                        // 0x00e09540
 extern "C" char  __cdecl FUN_00dd1230();                        // 0x00dd1230
 extern "C" void  __cdecl FUN_00e02200();                        // 0x00e02200
@@ -582,8 +591,6 @@ struct wstring {
     wchar_t* mpCap;     // +0x08
 
     void __thiscall Assign(const wchar_t* first, const wchar_t* last); // 0x423650
-    void __thiscall AllocateSelf(int n);                               // 0x429760
-    void __thiscall RangeInit(const wchar_t* str);                     // 0x579a90
     void __thiscall Destroy();                                         // 0x5725a0
 };
 struct BanVec;
@@ -1975,7 +1982,7 @@ char UIThing::FUN_00e02af0()
             }
         }
     }
-    ((HintsSink*)FUN_0067cac0())->Set(&g15a4ae0);
+    ((cUIHints*)FUN_0067cac0())->AddCondition(&g15a4ae0);
     {
         void* r = operator new[](0x30, gSimulatorName, 0, 0, 0, 0);
         void* gp;
@@ -2274,7 +2281,7 @@ void CivPauseUI::Pause()
                 void* home = FUN_01021370();
                 const wchar_t* name = (const wchar_t*)((TC_P)0x00ecdba0)(home);
                 wstring tmp;
-                tmp.RangeInit(name);
+                ((cWString*)&tmp)->RangeInitialize(name);
                 void* a = FUN_0067de40();
                 void* b = ((TFnP)VT(a, 0x20))(a);
                 ((TFnVII)VT(b, 0x34))(b, 0, 0);
@@ -2447,7 +2454,7 @@ BanEntry* BanEntry::CopyFrom(const BanEntry& src)
     this->mName.mpEnd   = 0;
     this->mName.mpCap   = 0;
     unsigned n = (unsigned)(src.mName.mpEnd - src.mName.mpBegin);
-    this->mName.AllocateSelf((int)n + 1);
+    ((WStr_s0042_92a0*)&this->mName)->AllocateSelf((int)n + 1);
     wchar_t* dst = this->mName.mpBegin;
     memcpy_(dst, src.mName.mpBegin, n * 2);
     this->mName.mpEnd = dst + n;
@@ -2457,7 +2464,7 @@ BanEntry* BanEntry::CopyFrom(const BanEntry& src)
     this->mText.mpEnd   = 0;
     this->mText.mpCap   = 0;
     n = (unsigned)(src.mText.mpEnd - src.mText.mpBegin);
-    this->mText.AllocateSelf((int)n + 1);
+    ((WStr_s0042_92a0*)&this->mText)->AllocateSelf((int)n + 1);
     dst = this->mText.mpBegin;
     memcpy_(dst, src.mText.mpBegin, n * 2);
     this->mText.mpEnd = dst + n;
@@ -2717,9 +2724,9 @@ void BanContent::AddRow(int id, const wchar_t* name, const wchar_t* text)
     BanEntry tmp;
     tmp.miId = id;
     tmp.mName.mpBegin = 0; tmp.mName.mpEnd = 0; tmp.mName.mpCap = 0;
-    tmp.mName.RangeInit(name);
+    ((cWString*)&tmp.mName)->RangeInitialize(name);
     tmp.mText.mpBegin = 0; tmp.mText.mpEnd = 0; tmp.mText.mpCap = 0;
-    tmp.mText.RangeInit(text);
+    ((cWString*)&tmp.mText)->RangeInitialize(text);
 
     BanEntry* end = this->mTokens.mList.mpEnd;
     BanVec* list = &this->mTokens.mList;
@@ -2776,7 +2783,7 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
                     FUN_00e01620_impl(1, (int*)arg);
                     return true;
                 }
-                if (FUN_00b5b820() == (void*)0x01654c05) {
+                if (GetCurrentGameModeAlt() == (void*)0x01654c05) {
                     FUN_00e01620_impl(1, (int*)arg);
                     return true;
                 }

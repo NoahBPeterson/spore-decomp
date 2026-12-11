@@ -23,6 +23,9 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 
 #include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
+struct S5 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m9910(float);  // 0x006e9910
+};
 static inline uint8_t ClampUnitFloatToByte(float v) { return SseSaturate255ToByte(v); }
 
 struct cElem {
@@ -338,7 +341,6 @@ struct cParticleBBox {
     Vec3 mMin;
     Vec3 mMax;
     void Set(float a, float b, float c);                            // 0x00a9a1c0
-    void SetSymmetric(float s);                                     // 0x006e9910
     void From(const Vec3& v);                                       // 0x00a93c60
     inline void Inflate3(float dx, float dy, float dz, float s);
     inline void Inflate2(const Vec2& e, float s, float& dy_ref);
@@ -1257,7 +1259,7 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
             box.Inflate2(q, kBoxSentinel, dy_top);
         } else if ((a = args.OptionArguments("cube", 1)) != 0) {
             float f = Parser()->ParseFloat(a[0]);
-            box.SetSymmetric(f);
+            ((S5*)&box)->m9910(f);
         } else {
             Vec3 tmp;
             bool doFrom = true;
@@ -1272,7 +1274,7 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
             } else if ((a = args.OptionArguments("sphere", 1)) != 0) {
                 mState->mDesc.mFlags |= 0x10u;
                 float f = Parser()->ParseFloat(a[0]);
-                box.SetSymmetric(f);
+                ((S5*)&box)->m9910(f);
                 doFrom = false;
             } else if ((a = args.OptionArguments("ellipse", 1)) != 0) {
                 mState->mDesc.mFlags |= 0x10u;

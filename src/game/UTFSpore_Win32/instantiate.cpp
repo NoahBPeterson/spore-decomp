@@ -17,6 +17,9 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
 void operator delete[](void*);  // 0x00f47380
+struct RangeFreeVector {  // defined in SPGonzago/_at_00420000.cpp
+    void FreeRange();  // 0x004208f0
+};
 void QuickSortU32(unsigned int*, unsigned int*, int);  // 0x005100c0
 void InsertionSortSimpleU32(unsigned int*, unsigned int*);  // 0x005102d0
 void InsertionSortU32(unsigned int*, unsigned int*);  // 0x00510240
@@ -648,7 +651,6 @@ struct SkinVecU32 {
     }
     void resizeFill(unsigned int n, const int& fill);                         // 0x004746c0
     void clear() { erase(mpBegin, mpEnd); }
-    void ClearCut();                                                          // 0x004208f0
     void Destroy();                                                           // 0x00425990
 };
 
@@ -1536,7 +1538,7 @@ SkinnerMesh::SkinnerMesh(const SkinnerMesh& o)
     mScratchUser = o.mScratchUser;
     mUserDataT = o.mUserDataT;
     mCollarIndices.clear();
-    mCutTriangles.ClearCut();
+    ((RangeFreeVector*)&mCutTriangles)->FreeRange();
 }
 
 // @ 0x0050a0a0

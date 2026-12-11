@@ -26,6 +26,11 @@ extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
+}; } } }
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -239,7 +244,6 @@ struct Ctx {
     float    FastFirApply(int, int, int, int);     // 0x114e390  FastFirEngine::Apply
     void     ReverbConfigure(int);                 // 0x113a7a0  ReverbIR1 filter setup
     void*    SysAlloc(uint32_t, const char*, int, int); // 0x112c820 System::Alloc
-    void     SysFree(void*, int);                  // 0x112c850  System::Free
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0 TimerManager::AddTimer
     void     RemoveTimer(void*);                   // 0x112dad0  System::RemoveTimer
     void     InitSndPlayer1();                     // 0x112dbb0  PlugIn::Initialize<SndPlayer1>
@@ -826,7 +830,7 @@ uint32_t FUN_0113af70(uint8_t* rec)
 void Ctx::FUN_0113af90()
 {
     if (W(this, 0x90) != 0) {
-        ((Ctx*)P(this, 4))->SysFree((void*)W(this, 0x8c), 0);
+        ((rw::audio::core::System*)P(this, 4))->Free((void*)W(this, 0x8c), 0);
         W(this, 0x90) = 0;
     }
 }
@@ -1053,7 +1057,7 @@ void Ctx::FUN_0113b9d0()
         ((Ctx*)P(this, 4))->RemoveTimer((char*)this + 0x30);
     uint32_t a = W(this, 0x48);
     if (a != 0)
-        ((Ctx*)P(this, 4))->SysFree((void*)a, 0);
+        ((rw::audio::core::System*)P(this, 4))->Free((void*)a, 0);
 }
 
 // @ 0x0113ba30

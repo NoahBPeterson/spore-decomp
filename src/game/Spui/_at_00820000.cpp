@@ -19,7 +19,19 @@ extern "C" char g_13f6b3c[];
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void RotateX(float);  // 0x0095eb00
+    void RotateY(float);  // 0x0095ec30
+    void RotateZ(float);  // 0x0095ed60
+};
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void End2D();  // 0x0095bb20
+};
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -471,7 +483,6 @@ class cRender2D {
 };
 class RenderContext {
  public:
-  void End2D();                 // 0x0095bb20
   cRender2D* Begin2D(IText* r);  // 0x0095bc10
 };
 IWin* F951d50();   // 0x00951d50
@@ -727,9 +738,6 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
 struct V3 { float x, y, z; };
 struct Mat {
-  void RotateX(float a);   // 0x0095eb00
-  void RotateY(float a);   // 0x0095ec30
-  void RotateZ(float a);   // 0x0095ed60
   void RotateAxis(const V3& axis, float a);   // 0x0095f5c0
 };
 struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
@@ -963,7 +971,6 @@ struct Stream {
   virtual void AddRef();
   virtual void Release();
   Stream* Ctor(void*, void*, void*);          // 0x93c270
-  void Set(int, float);                       // 0x93bb40
 };
 struct DispObj { void Dispose(); };           // 0x903120
 struct Q4 { int a, b, c, d; };
@@ -1030,7 +1037,7 @@ void C25b::Do(int arg)
 // @ 0x00828e30
 cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
 {
-  ctx->End2D();
+  ((RenderCtx*)ctx)->End2D();
   cWrap* w = new (g_wrapAllocName, 0, 0, 0, 0) cWrap(prov, 0);
   *out = w;
   ((IRef*)(*out))->AddRef();
@@ -1047,7 +1054,7 @@ void __cdecl EndRender(RenderContext* ctx, cWrap* w)
     w->m10 = r;
     w->m14 = 0;
   }
-  ctx->End2D();
+  ((RenderCtx*)ctx)->End2D();
 }
 
 // @ 0x00829080
@@ -1240,9 +1247,9 @@ void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
   if (n <= 0) return;
   float a = (mRotAngle * t + mRotStartAngle) * kDeg2Rad;
   switch (axis) {
-    case 0: pMat->RotateX(a); return;
-    case 1: pMat->RotateY(a); return;
-    case 2: pMat->RotateZ(a); return;
+    case 0: ((Mat4*)pMat)->RotateX(a); return;
+    case 1: ((Mat4*)pMat)->RotateY(a); return;
+    case 2: ((Mat4*)pMat)->RotateZ(a); return;
     case 3: pMat->RotateAxis(*(V3*)&mRotAxisX, a); return;
   }
 }
@@ -1288,7 +1295,7 @@ bool __cdecl LayerProc1(char* p)
     void* m = operator new[](0x24, (char const*)g_13f6b3c, 0, 0, 0, 0);
     Stream* s = m ? ((Stream*)m)->Ctor(0, 0, (void*)"UTF/MemoryStream") : 0;
     if (s) s->AddRef();
-    s->Set(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)s)->SetProperty(1, 1.0f);
     LayoutMgr mgr;
     mgr.Ctor(s, *(void**)(p + 0x1c));
     if (!mgr.ProcessTokens()) {
@@ -1296,7 +1303,7 @@ bool __cdecl LayerProc1(char* p)
       if (s) s->Release();
       return false;
     }
-    s->Set(1, 0.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)s)->SetProperty(1, 0.0f);
     mgr.Dtor();
     Stream* old = *(Stream**)(p + 0x18);
     if (s != old) {

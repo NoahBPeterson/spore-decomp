@@ -18,6 +18,9 @@
 #include "WSAData.h"
 #include <new>
 void operator delete[](void*);  // 0x00f47380
+struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
+    void push_back(char);  // 0x005306c0
+};
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 
 // ---- items of slice s00949cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -144,7 +147,6 @@ struct Str {
     void assign(const char* first, const char* last);           // 0x00454cb0
     Str& assign(int n, char c);                                 // 0x0094acc0 (defined here)
     void erase(unsigned int pos, unsigned int n);               // 0x0061e200
-    void push_back(char c);                                     // 0x005306c0
     void append(const char* first, const char* last);           // 0x00455d60
     void resize(int n, char c);                                 // 0x0047bf30
 };
@@ -558,7 +560,7 @@ bool URL::ParseScheme(Str& param)
     unsigned int u = param.find("://", 0);
     if (u < (unsigned int)(param.mpEnd - param.mpBegin)) {
         for (unsigned int i = 0; i < u; ++i)
-            c0->push_back((char)tolower((unsigned char)param.mpBegin[i]));
+            ((string_s0053_00d0*)c0)->push_back((char)tolower((unsigned char)param.mpBegin[i]));
         unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
         unsigned int k = sz < u + 1 ? sz : u + 1;
         param.erase(0, k);
@@ -635,7 +637,7 @@ bool URL::ParseServerAndPort(Str& param)
                 char c = param.mpBegin[i];
                 if (c > 0x7f) break;   // (c >= 0x80 sign-extends negative; original breaks)
                 if (!iswctype((wint_t)(unsigned char)c, 4)) break;
-                c4->push_back(param.mpBegin[i]);
+                ((string_s0053_00d0*)c4)->push_back(param.mpBegin[i]);
                 ++i; ++n;
             }
             c3->assign(param.mpBegin, param.mpBegin + colon);
@@ -776,22 +778,22 @@ bool URL::ConvertPathToEncodedForm(const char* path, Str& out, const char* extra
     for (unsigned int i = 0; i < len; ++i) {
         unsigned char b = (unsigned char)path[i];
         if (b < 0x80 && iswctype((wint_t)b, 0x107)) {
-            out.push_back(path[i]);
+            ((string_s0053_00d0*)&out)->push_back(path[i]);
             continue;
         }
         int v = (int)(signed char)path[i];
         if (strchr("$-_.+!*(),", v) || (extra && strchr(extra, v))) {
-            out.push_back(path[i]);
+            ((string_s0053_00d0*)&out)->push_back(path[i]);
             continue;
         }
-        out.push_back('%');
+        ((string_s0053_00d0*)&out)->push_back('%');
         int hi = (v >> 4) & 0xf;
         hi += 0x30;
         if (hi > 0x39) hi += 7;
-        out.push_back((char)hi);
+        ((string_s0053_00d0*)&out)->push_back((char)hi);
         int lo = (v & 0xf) + 0x30;
         if (lo > 0x39) lo += 7;
-        out.push_back((char)lo);
+        ((string_s0053_00d0*)&out)->push_back((char)lo);
     }
     if (local.mpCapacity - local.mpBegin > 1 && local.mpBegin)
         operator delete[](local.mpBegin);
@@ -853,7 +855,7 @@ bool URL::Fn94b8e0()
     Str* pURL = &msURL;
     if (pScheme != pURL)
         pURL->assign(pScheme->mpBegin, pScheme->mpEnd);
-    pURL->push_back(':');
+    ((string_s0053_00d0*)pURL)->push_back(':');
     if (mURLType != kURLTypeMailTo)
         pURL->append(kURLSlashes_0094b8e0, kURLSlashes_0094b8e0 + 2);
 
@@ -861,10 +863,10 @@ bool URL::Fn94b8e0()
         msComponent[kPassword].size() != 0) {
         pURL->append(msComponent[kUser].mpBegin, msComponent[kUser].mpEnd);
         if (msComponent[kPassword].size() != 0) {
-            pURL->push_back(':');
+            ((string_s0053_00d0*)pURL)->push_back(':');
             pURL->append(msComponent[kUser].mpBegin, msComponent[kUser].mpEnd);
         }
-        pURL->push_back('@');
+        ((string_s0053_00d0*)pURL)->push_back('@');
     }
     pURL->append(msComponent[kServer].mpBegin, msComponent[kServer].mpEnd);
     if (strtoul(msComponent[kPort].mpBegin, 0, 10) != 0)

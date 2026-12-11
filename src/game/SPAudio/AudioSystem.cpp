@@ -1390,7 +1390,7 @@ struct AudioSystem {
     // 00a2e260
     void FUN_00a2e260(void* p);
     // 00a2e2f0
-    AudioSystem* FUN_00a2e2f0(void* p);
+    AudioSystem* Ctor(void* p);
     // 00a2e420
     void* FUN_00a2e420(void* p);
     // 00a2e4c0
@@ -9955,7 +9955,7 @@ void AudioSystem::FUN_00a2e260(void* p)
 }
 
 // @ 0x00a2e2f0
-AudioSystem* AudioSystem::FUN_00a2e2f0(void* p)
+AudioSystem* AudioSystem::Ctor(void* p)
 {
     (void)p;
     return this;

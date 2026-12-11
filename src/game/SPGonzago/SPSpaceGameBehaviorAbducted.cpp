@@ -18,6 +18,12 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    bool IsSoothingSongActive();  // 0x00c75650
+};
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
@@ -209,7 +215,6 @@ virtual void v38();
     char    pad1[0xb4c - 0x58 - 4];
     Blob*   mBlob;                                           // +0xb4c
     bool    IsFlagged();                                     // 0x00c0b780
-    void    SetPending(int v);                               // 0x00c14750 ret 4
 };
 void FUN_00c0d3a0(Creature* c);                              // cdecl
 struct Trigger { bool IsSet(); };                            // id 0x4f176642: 0x00c232c0
@@ -353,7 +358,6 @@ struct NounVector {
 };
 typedef bool (*NounFilter)(PropertyObject*);
 struct TerrainSphere {
-    bool Check();                                           // 0x00c75650
 };
 struct GameNounManager {
     NounVector* GetGameDataVector(NounFilter f1, NounFilter f2, NounFilter f3,
@@ -623,7 +627,7 @@ void Abducted::AdjustRelationship()
     Citizen* citizen = (Citizen*)agent->GetInterface(0x4f176642);
     if (!citizen)
         return;
-    if (((GameNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->Check())
+    if (((cPlayer*)((GameNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive())
         return;
     City* city = citizen->GetCity();
     if (!city)
@@ -810,7 +814,7 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     }
 
     if (hasHeight && near && !flag) {
-        creature->SetPending(1);
+        ((CreatureBase_s00c1_4350*)creature)->UpdateLocomotion(1);
         body->GetPosition(&pos);
         FUN_00b3d240()->Fire(0x2818ee0, &pos, DAT_016ded38);
         FUN_00b3d480()->Done(creature);

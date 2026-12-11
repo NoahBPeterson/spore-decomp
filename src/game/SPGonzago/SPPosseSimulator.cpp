@@ -18,6 +18,13 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void ClampHunger(float);  // 0x00c0b9d0
+}; }
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3d300
@@ -122,7 +129,6 @@ struct SlotVec {                           // the vector at PosseSim+0x20
     Slot** mpEnd;                          // +0x04
     Slot** mpCapacity;                     // +0x08
     void Reserve(uint32_t nCount);         // 0x00d01790
-    void DoInsert(Slot** pPos, Slot** pValue);   // 0x00b96600
 };
 class PosseSim {
 public:
@@ -206,7 +212,6 @@ struct PlanetModelT { Vec3* Project(Vec3* out, const Vec3* in); };   // 0x00b816
 PlanetModelT* PlanetModel();                         // 0x00b3d350
 void FUN_00d99e20(const Vec3* pos, Vec3* res);       // cdecl
 struct cCreatureHungerView {
-    void ClampHunger(float fHunger);                     // 0x00c0b9d0
 };
 extern const float kPosseHungerClamp;                // 0x01687a00
 typedef char (__cdecl* Cmp_s00d5_3b50)(Entry*, Entry*);
@@ -667,7 +672,7 @@ void PosseSim_InitPosse(PosseSim* self)
                     *end = pSlot;
                 }
             } else {
-                ((SlotVec*)&self->mpBegin)->DoInsert(end, &pSlot);
+                ((S96600*)&self->mpBegin)->fn((unsigned int*)end, (unsigned int*)&pSlot);
             }
         }
     }
@@ -780,7 +785,7 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
     if (pTurret->mpTarget == pCreature)
         return 0;
     (void)pCreature;
-    ((cCreatureHungerView*)pCreature)->ClampHunger(kPosseHungerClamp);
+    ((Simulator::cCreatureBase*)pCreature)->ClampHunger(kPosseHungerClamp);
     if (pCreature) {
         SP::cTurret_s00d5_3b50* pNew = (SP::cTurret_s00d5_3b50*)((SP::SPObject*)pCreature)->QueryInterface(0x436f315);
         if (pNew)

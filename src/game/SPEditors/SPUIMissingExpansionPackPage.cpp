@@ -22,6 +22,9 @@ extern char     g_key_xhtml_dialog;       // [0x015285a4]
 #include "SP/cSPUISearchBox.h"
 #include "SP/cTribeTool.h"
 void operator delete[](void*);  // 0x00f47380
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
 struct String8;
 bool GetURL(unsigned int, String8*);  // 0x006214c0
 struct Key;
@@ -81,7 +84,6 @@ struct UrlString {                                // eastl::basic_string<wchar_t
     if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
   }
   void AppendString(const wchar_t* s);            // 0x00599bb0 (operator+=)
-  void Append(const wchar_t* b, const wchar_t* e);   // 0x00429580
   void* sprintf(const wchar_t* fmt, ...);         // 0x004e0850
 };
 static const wchar_t* WideEnd(const wchar_t* p) { while (*p) ++p; return p; }
@@ -230,7 +232,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
         const int n = blocks.size();
         for (int i = 0; i < n; ++i) {
             url.sprintf(kUrlKeyFormat, blocks.mpBegin[i].groupID, blocks.mpBegin[i].instanceID);
-            if (i != n - 1) url.Append(kUrlComma, WideEnd(kUrlComma));
+            if (i != n - 1) ((WStr_s0042_92a0*)&url)->Append((unsigned short const*)kUrlComma, (unsigned short const*)(WideEnd(kUrlComma)));
         }
     }
     if (paints.mpBegin != paints.mpEnd) {
@@ -238,7 +240,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
         const int n = paints.size();
         for (int i = 0; i < n; ++i) {
             url.sprintf(kUrlKeyFormat, paints.mpBegin[i].groupID, paints.mpBegin[i].instanceID);
-            if (i != n - 1) url.Append(kUrlComma, WideEnd(kUrlComma));
+            if (i != n - 1) ((WStr_s0042_92a0*)&url)->Append((unsigned short const*)kUrlComma, (unsigned short const*)(WideEnd(kUrlComma)));
         }
     }
 

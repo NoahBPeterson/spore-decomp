@@ -21,6 +21,13 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace UTFWin { class IRenderable; } }
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void AddRenderable(EA::UTFWin::IRenderable*);  // 0x0095bbc0
+};
+struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
+    void Invert();  // 0x0040efa0
+};
 float* FUN_00e0b580(float*, void*, float*, float*, float*, float, void*);  // 0x00e0b580
 struct IV_s00b6_94a0;
 void FUN_00b69aa0(IV_s00b6_94a0*, float, float, unsigned int);  // 0x00b69aa0
@@ -317,7 +324,7 @@ struct cSPUIMinimapWin {
     void* mpField98C;                                  // 0x98c  ref-counted
 
     void  FUN_00e0b970();                              // 0x00e0b970
-    char  FUN_00e0bcb0(void* p2, float* out, void* p4); // 0x00e0bcb0
+    char  ProjectCenter(void* p2, float* out, void* p4); // 0x00e0bcb0
     void  FUN_00e0be50();                              // 0x00e0be50
     u32   FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
     void  FUN_00e0c1f0(float* v);                      // 0x00e0c1f0
@@ -638,7 +645,6 @@ struct XForm {                      // PartTransform: flags, change counter, pos
     Vector3 pos;                    // +4
     float scale;                    // +0x10
     Matrix3 m;                      // +0x14
-    void Invert();                  // 0x40efa0 PartTransform::Invert
     void SetPos(const Vector3& p) {
         const int* src = (const int*)&p;
         int y = src[1];
@@ -788,7 +794,7 @@ struct MinimapWin : MinimapVt, IWin_s00e0_df70 {
     void build_edge_offsets();                                        // 0xe840
     bool Init();                                                      // 0xeab0
     bool Initialize();                                                // 0xb1fbf0 UTFWin::Window::Initialize
-    void FUN_e0bcb0(const float* a, const float* b, float* c);        // 0xe0bcb0
+    void ProjectCenter(const float* a, const float* b, float* c);        // 0xe0bcb0
     void ComputeIconPositionFromMinimapCoords(const float* c, IWin_s00e0_df70* w, bool f);   // 0xe0bf40
     void FUN_e0d100(IWin_s00e0_df70* w, float f, const float* p, const float* q);            // 0xe0d100
 };
@@ -1374,7 +1380,7 @@ public:
     uint32_t pad_320[(0x364 - 0x320) / 4 - 1];
     bool mbTradeRoutesDirty;            // +0x364 (byte at +0x364)
 
-    void FUN_e0bcb0(const float* pos, const float* out, float* extra);     // 0x00e0bcb0
+    void ProjectCenter(const float* pos, const float* out, float* extra);     // 0x00e0bcb0
     void ComputeIconPositionFromMinimapCoords(const float* c, IWin_s00e1_00e0* w, bool f);   // 0x00e0bf40
     void FUN_e0d100(IWin_s00e1_00e0* w, float f, const float* p);                     // 0x00e0d100
     IWin_s00e1_00e0* SubWin() { return (IWin_s00e1_00e0*)((char*)this + 4); }
@@ -1508,7 +1514,6 @@ class RenderContext_s00e1_0e30 {
 public:
     Draw2D_s00e1_0e30* Begin2D(int unk);                                   // 0x0095bc10
     void End2D();                                               // 0x0095bb20
-    void AddRenderable(void* p);                                // 0x0095bbc0
 };
 }
 }
@@ -2245,7 +2250,7 @@ void cSPUIMinimapWin::FUN_00e0b970()
 }
 
 // @ 0x00e0bcb0
-char cSPUIMinimapWin::FUN_00e0bcb0(void* p2, float* out, void* p4)
+char cSPUIMinimapWin::ProjectCenter(void* p2, float* out, void* p4)
 {
     void* g = SP::PlanetModel();
     void* o = g ? *(void**)((char*)g + 0x24) : 0;
@@ -2781,7 +2786,7 @@ bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
         n.z = z * inv;
         *(Vector3*)it->vec = n;
         float f = 0.0f;
-        FUN_e0bcb0(it->vec, &n.x, flag ? &f : 0);
+        ProjectCenter(it->vec, &n.x, flag ? &f : 0);
         ComputeIconPositionFromMinimapCoords(&n.x, win, flag);
         if (flag)
             FUN_e0d100(win, f, &n.x, &n.x);
@@ -2807,7 +2812,7 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
     char tmp[0x24];
     const Matrix3* m = (const Matrix3*)Matrix3FromQuaternion(tmp, o->GetRot());
     xf.SetBasis(*m);
-    xf.Invert();
+    ((PartTransform*)&xf)->Invert();
     out[0] = xf.pos.x;
     out[1] = xf.pos.y;
     out[2] = xf.pos.z;
@@ -3522,7 +3527,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
     local.mY = n.y;
     local.mZ = n.z;
     float f = 0.0f;
-    FUN_e0bcb0(&local.mX, &n.x, flag ? &f : 0);
+    ProjectCenter(&local.mX, &n.x, flag ? &f : 0);
     ComputeIconPositionFromMinimapCoords(&n.x, win, false);
     if (!parent) {
         mIconInfos.At(id) = local;
@@ -3787,7 +3792,7 @@ bool cSPUIMinimapWin_s00e1_0e30::OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30*
             value.draw_civilization_borders(ctx, this);
             value.mbDirty = false;
         }
-        ctx->AddRenderable(value.mPtr0.mpObject);
+        ((RenderCtx*)ctx)->AddRenderable((EA::UTFWin::IRenderable*)value.mPtr0.mpObject);
     }
     return true;
 }

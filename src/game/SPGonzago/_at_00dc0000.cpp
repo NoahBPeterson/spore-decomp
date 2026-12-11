@@ -48,6 +48,38 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
 void operator delete[](void*);  // 0x00f47380
+struct Stimulus;
+struct StimulusTarget;
+struct VarSource;
+struct Vector3;
+struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+};
+struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
+    void SetListObject(VarSource*);  // 0x00bcb660
+};
+struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void FUN_00c38b10();  // 0x00c38b10
+};
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3daa0(float);  // 0x00c3daa0
+};
+struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
+    void ConsumeTimer();  // 0x00c9ee50
+};
+struct CStub_s00c9_ef20 {  // defined in SPGonzago/SPVehicle.cpp
+    void* FUN_00c9f1c0();  // 0x00c9f1c0
+};
+struct cGameData_s00ca_3030 {  // defined in SPGonzago/SPVehicle.cpp
+    void FUN_00ca33b0(Vector3 const*);  // 0x00ca33b0
+};
+struct StringOwner {  // defined in SPGonzago/SPVehicle.cpp
+    void FUN_00ca7250(char*);  // 0x00ca7250
+};
+namespace Simulator {
+struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
+    void FUN_00ca80e0(unsigned int);  // 0x00ca80e0
+}; }
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
 struct cGridQueue;
@@ -70,12 +102,9 @@ struct Vec3 { float x, y, z; };
 extern struct RRngObj g_rng;   // 0x01601760 (the RNG object itself)
 struct Sub {                             // view on the outer object (this in ecx)
     void  Be70(void* p);                 // 0x00c3be70
-    void  Daa0(float f);                 // 0x00c3daa0
     char* B00();                         // 0x00c38b00  -> returns an object*
-    void  B10();                         // 0x00c38b10
     char* B80();                         // 0x00c38b80  -> returns an object*
     char* B7720();                       // 0x00c37720  -> returns an object*
-    void  Bf0(int, int, float, int);     // 0x00bc97f0  (this = *(+0x6c8) + 8)
     bool  C8990(int a);                  // 0x00c38990
     float C7120();                       // 0x00c37120  (this = the target object)
 };
@@ -589,10 +618,7 @@ struct Stim {
 struct PFIndex { int GetFileCount(); };           // 0x008e7f80
 struct Damage508 { char IsReady(); };             // 0x00bfc600
 struct CmdObj {
-    void Cmd(int id);                             // 0x00ca80e0
     void SetParam(float v);                       // 0x00c9ee70
-    void SetTarget(int a);                        // 0x00ca33b0
-    void Finish();                                // 0x00c9ee50
 };
 struct CheckObj {
     int  IsActive();                              // 0x00c9fee0
@@ -679,7 +705,6 @@ struct BehaviorTree {
     BehaviorTreeStim mStimA;                                      // +0x008
     uint8_t         mPadA[0x1d0 - 0x008 - sizeof(BehaviorTreeStim)];
     BehaviorTreeStim mStimB;                                      // +0x1d0
-    void Cb660(void* p);                                          // 0xbcb660
 };
 struct CivMode     { char   IsCivTriggerActive(); };              // 0xcf7a90
 struct TriggerMgr {
@@ -720,9 +745,7 @@ struct Obj {
     Obj**  mpVecEndB90;                     // +0xB90
 
     void*  Ca71d0();                        // 0xca71d0
-    void   Ca7250(char* msg);               // 0xca7250
     void   Caa900();                        // 0xcaa900
-    void*  C9f1c0();                        // 0xc9f1c0
     void   C6c0200();                       // 0x6c0200
     char   C9e960(float* p);                // 0xc9e960  SP::cVehicle::CanOccupyTerrain
     void*  C9fee0();                        // 0xc9fee0
@@ -818,7 +841,7 @@ bool FUN_00dc0230(char* self)
         v.y = pa2[1] + y1;
         v.z = pa2[2] + z1;
         ((Sub*)self)->Be70(&v);
-        ((Sub*)self)->Daa0(((Sub*)*(void**)(self + 0x68c))->C7120());
+        ((UFO*)self)->func3daa0(((Sub*)*(void**)(self + 0x68c))->C7120());
         *(byte*)(self + 0x624) = 1;
     }
     if (*(char*)(*(int*)(self + 0x68c) + 0x74c) == 0) {
@@ -834,7 +857,7 @@ bool FUN_00dc0230(char* self)
         v.y = pa[1] + y1;
         v.z = pa[2] + z1;
         ((Sub*)self)->Be70(&v);
-        ((Sub*)self)->Daa0(((Sub*)*(void**)(self + 0x68c))->C7120());
+        ((UFO*)self)->func3daa0(((Sub*)*(void**)(self + 0x68c))->C7120());
         *(byte*)(self + 0x624) = 1;
     }
     return true;
@@ -906,7 +929,7 @@ bool FUN_00dc06a0(char* self)
     if (TargetInfo_dc06a0* o = (TargetInfo_dc06a0*)((Sub*)self)->B00()) {
         if (TargetInfo_dc06a0* info = o->Cast(0xb033b403)) {
             if (info->IsLocked() != 0) {
-                ((Sub*)self)->B10();
+                ((UFOThing*)self)->FUN_00c38b10();
             } else if (info->IsLocked() == 0) {
                 TargetInfo_dc06a0*& cur = *(TargetInfo_dc06a0**)(self + 0x68c);
                 TargetInfo_dc06a0* old = cur;
@@ -947,7 +970,7 @@ bool FUN_00dc0750(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
             *(void**)(self + 0x68c) = info;
             if (old != 0) (*(void (__thiscall**)(void*))((char*)*(void**)old + 4))(old);
         }
-        ((Sub*)((char*)*(void**)(self + 0x6c8) + 8))->Bf0(4, 0, g_9d5f8, 0);
+        ((Stimuli*)((char*)*(void**)(self + 0x6c8) + 8))->Add(4, 0, g_9d5f8, 0);
     }
     return true;
 }
@@ -968,7 +991,7 @@ bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
     float* r = ((Planet*)m)->MakeRandomWorldPosition();
     loc = *(Vec3*)r;
     ((Sub*)self)->Be70(&loc);
-    ((Sub*)self)->Daa0(g_9d614);
+    ((UFO*)self)->func3daa0(g_9d614);
     if (*(int*)(self + 0x714) == 5) {
         *(float*)(self + 0x6b4) = g_9d630;
         *(float*)(self + 0x6b8) = g_9d634;
@@ -993,7 +1016,7 @@ bool FUN_00dc08f0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
             ((Sub*)self)->Be70(r);
         }
     }
-    ((Sub*)self)->Daa0(g_9d628);
+    ((UFO*)self)->func3daa0(g_9d628);
     *(float*)(self + 0x6b4) = g_9d638;
     float vb = g_9d63c;
     bool one = true;
@@ -1862,14 +1885,14 @@ void __cdecl FUN_00dc4710(void* self)
 // @ 0x00dc47b0
 void __cdecl FUN_00dc47b0(void* self)
 {
-    ((CmdObj*)self)->Cmd(0x16);
-    ((CmdObj*)self)->Cmd(0x17);
+    ((Simulator::cVehicle_s00ca_75e0*)self)->FUN_00ca80e0(0x16);
+    ((Simulator::cVehicle_s00ca_75e0*)self)->FUN_00ca80e0(0x17);
 }
 
 // @ 0x00dc47d0
 void __cdecl FUN_00dc47d0(void* self)
 {
-    ((CmdObj*)self)->Cmd(0x13);
+    ((Simulator::cVehicle_s00ca_75e0*)self)->FUN_00ca80e0(0x13);
 }
 
 // @ 0x00dc47e0
@@ -1891,8 +1914,8 @@ void __cdecl FUN_00dc4820(void* self)
 {
     VCV((char*)self + 0x508, 0x50, 0);
     ((void(__thiscall*)(void*, float, int))VFN((char*)self + 0x34, 0xc4))((char*)self + 0x34, 0.0f, 0);
-    ((CmdObj*)self)->SetTarget(VC0((char*)self + 0x34, 0x2c));
-    ((CmdObj*)self)->Finish();
+    ((cGameData_s00ca_3030*)self)->FUN_00ca33b0((Vector3 const*)(VC0((char*)self + 0x34, 0x2c)));
+    ((cVehicle*)self)->ConsumeTimer();
 }
 
 // @ 0x00dc4870
@@ -1951,7 +1974,7 @@ char FUN_00dc4940(Obj* self)
         ((Vfn0)self->mSub34.mpVtbl->mSlots[kVtEC])(&self->mSub34);
         return 1;
     }
-    self->Ca7250((char*)"(51) MTP: bad orders");
+    ((StringOwner*)self)->FUN_00ca7250((char*)"(51) MTP: bad orders");
     self->Caa900();
     return 0;
 }
@@ -1969,7 +1992,7 @@ char FUN_00dc4990(Obj* self)
 // @ 0x00dc49b0
 float FUN_00dc49b0(Obj* self)
 {
-    StateObj* o = (StateObj*)self->C9f1c0();
+    StateObj* o = (StateObj*)((CStub_s00c9_ef20*)self)->FUN_00c9f1c0();
     if (o->mState == 3)
         return 1.0f;
     return 0.0f;
@@ -2068,12 +2091,12 @@ void FUN_00dc4b70(Obj* self)
             Grid_HasValidIndex((cGridQueue*)&DAT_015a2560);
             gDefaultModeInitDone = 1;
         }
-        ((BehaviorTree*)self->mpBehaviorTree)->Cb660(&DAT_015a2560);
+        ((cVarListEditor*)self->mpBehaviorTree)->SetListObject((VarSource*)&DAT_015a2560);
     } else {
         if (gSpecialModeInitDone == 0) {
             Grid_HasValidIndex((cGridQueue*)&DAT_015a25e8);
             gSpecialModeInitDone = 1;
         }
-        ((BehaviorTree*)self->mpBehaviorTree)->Cb660(&DAT_015a25e8);
+        ((cVarListEditor*)self->mpBehaviorTree)->SetListObject((VarSource*)&DAT_015a25e8);
     }
 }

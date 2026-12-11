@@ -17,6 +17,15 @@
 #include "EA/UTFWin/IWindow.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
+class IRef;
+struct Variant_s0082_8c30;
+struct cSPVerbIconRollover_s0060_4890 {  // defined in SPEditors/SPVerbIconRollover.cpp
+    void SetVisibility(unsigned int, unsigned int);  // 0x006052c0
+    void Layout();  // 0x006053a0
+};
+struct cEntryMap {  // defined in Spui/SPUIPropertyLayout.cpp
+    bool Set(unsigned int, Variant_s0082_8c30 const*, unsigned int, IRef*);  // 0x00828c30
+};
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
@@ -106,12 +115,9 @@ public:
     virtual void Show();                           // 0x20
     cSPVerbIconRollover_s005a_6e60();
     cSPVerbIconRollover_s005a_6e60* ctor();                   // @ 0x006051d0 (returns this)
-    void Layout();                                 // @ 0x006053a0
     void UpdateCurve();                            // @ 0x006052f0
-    void SetVisibility(uint32_t a, uint32_t b);    // @ 0x006052c0
     void SetPositionAndOffset(float a, float b, float c, float d);  // @ 0x008283a0
     void* GetRootWindow();                         // @ 0x00828100
-    bool SetTextProperty(uint32_t id, const void* variant, int a, int b);  // @ 0x00828c30
 };
 class IRolloverTarget {
 public:
@@ -318,7 +324,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Init(EA::UTFWin::IWindow* parentWi
             old->Release();
     }
     if (f40 != 0)
-        f40->Layout();
+        ((cSPVerbIconRollover_s0060_4890*)f40)->Layout();
 
     if (f18 != 0)
         f18->OnOwner(this);
@@ -447,13 +453,13 @@ bool SP::cSPEditorComplexityMeter_s005a_6e60::SetValueTextForRollover(void* unus
             cUIThing v1((void*)keyA.GetText());
             cUIThing v2((void*)keyB.GetText());
             cUIThing v3((void*)keyA.GetText());
-            f40->SetTextProperty(0x331cc0e, &v1, 1, 0);
-            f40->SetTextProperty(0x4d97708, &v2, 1, 0);
-            f40->SetTextProperty(0x331cc0f, &v3, 1, 0);
+            ((cEntryMap*)f40)->Set(0x331cc0e, (Variant_s0082_8c30 const*)&v1, 1, 0);
+            ((cEntryMap*)f40)->Set(0x4d97708, (Variant_s0082_8c30 const*)&v2, 1, 0);
+            ((cEntryMap*)f40)->Set(0x331cc0f, (Variant_s0082_8c30 const*)&v3, 1, 0);
 
-            f40->SetVisibility(0x4d97710, 0);
+            ((cSPVerbIconRollover_s0060_4890*)f40)->SetVisibility(0x4d97710, 0);
             f40->Show();
-            f40->Layout();
+            ((cSPVerbIconRollover_s0060_4890*)f40)->Layout();
 
             const float* posRect = f18->GetRect38();
             IWindow_s005a_6e60* region = (IWindow_s005a_6e60*)f18->GetChild();

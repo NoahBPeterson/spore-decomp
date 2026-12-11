@@ -25,7 +25,36 @@ extern "C" char g_14803ac[];
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct cGonzagoSubsystem {  // defined in SPGonzago/SPGonzagoSubsystem.cpp
+    void PostGameModeTransition(int, int);  // 0x00b5b900
+    void PreGameModeTransition(int, int);  // 0x00b5b930
+};
+struct MgrCard {  // defined in SPGonzago/_at_00e30000.cpp
+    void Destroy();  // 0x00e30dc0
+};
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
+struct TM {  // defined in SPGonzago/SPTribeModeStrategy.cpp
+    bool F_cd44a0();  // 0x00cd44a0
+};
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
+    void ShutdownCard();  // 0x00e18810
+}; }
+struct cStripListener {  // defined in SPGonzago/SPUIShared.cpp
+    bool Init();  // 0x00e2f370
+};
+struct tRecordList {  // defined in SPGonzago/SPUIShared.cpp
+    bool FUN_00e2f3c0(unsigned int);  // 0x00e2f3c0
+};
+struct VecHolder {  // defined in SPGonzago/_at_00e30000.cpp
+    void remove_head(unsigned int);  // 0x00e30a60
+};
+struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp
+    bool isStateSpecial();  // 0x01065e20
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -157,20 +186,15 @@ struct cGameTimeManager {
     bool DecPauseGate(void* k);                         // 0x00b32250
 };
 struct cWinMgr {                                        // cUIWindowManager
-    bool FUN_00e2f3c0(int id);                          // 0x00e2f3c0
-    void FUN_00e2f370();                                // 0x00e2f370
-    void FUN_00e30dc0();                                // 0x00e30dc0
     void FUN_00e30e20(int a, int b, int c, int d, int e); // 0x00e30e20
     void FUN_00e31030(int a, int b, int c, int d);      // 0x00e31030
 };
-struct cTribeStrategy { bool FUN_00cd44a0(); };         // 0x00cd44a0
-struct cSporepediaObj { bool FUN_01065e20(); };         // 0x01065e20
+struct cTribeStrategy { };         // 0x00cd44a0
+struct cSporepediaObj { };         // 0x01065e20
 namespace SP {
 class cGonzagoSubsystem_s00e1_8d40 { public:
     cGonzagoSubsystem_s00e1_8d40();                                // 0x00b5b960
     ~cGonzagoSubsystem_s00e1_8d40();                               // 0x00b5b9a0
-    void PreGameModeTransition(int a, int b);           // 0x00b5b930
-    void PostGameModeTransition(int a, int b);          // 0x00b5b900
 };
 }
 struct cMissionLog;   // fwd
@@ -374,7 +398,6 @@ public:
             operator delete[](mpBegin);
     }
 
-    void push_back(wchar_t wc);                                     // 0x004f6510
     WString& assign(const wchar_t* pFirst, const wchar_t* pLast);    // 0x00423650
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
@@ -503,7 +526,7 @@ struct Layout {
 };
 struct FeedList {
     void Shutdown();                                      // 0x006628d0
-    void SetVisible(bool v);                              // 0x00662920
+    void FUN_00662920(bool);                              // 0x00662920
     void SetThing(void* p);                               // 0x00663350
 };
 struct PaletteCat;
@@ -531,7 +554,6 @@ bool __cdecl CheckString(Str16* s);                       // 0x00e1de60
 void* __cdecl GetPlayerTribe(void* nm);                   // 0x00bfc5f0
 uint16_t __cdecl TribeNameId(void* tribe);                // 0x00c8e9f0
 struct DlgBase {
-    void teardown();                                      // 0x00e18810
     void reset();                                         // 0x00e18a30
 };
 struct SubObj {
@@ -842,14 +864,13 @@ void *cUIMissionCardPanel::FindMission(u32 id)
 }
 
 struct MissionCardHandlerList {
-    void Unregister(u32 id);    // 0x00e30a60
 };
 
 // @ 0x00e18b50
 void cUIMissionCardPanel::ShutdownB()
 {
     if (m_field5c != 0)
-        ((MissionCardHandlerList *)m_field5c)->Unregister(0x6244208);
+        ((VecHolder*)m_field5c)->remove_head(0x6244208);
     void *node = m_tree74;
     void *base = (u8 *)this + 0x74;
     while (node != base) {
@@ -989,7 +1010,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
     }
     if (!mLayout) return;
     if (mWinMgr) {
-        if (!((cWinMgr*)mWinMgr)->FUN_00e2f3c0(0x6244208))
+        if (!((tRecordList*)mWinMgr)->FUN_00e2f3c0(0x6244208))
             FUN_00e18b50();
     }
     mLayout->SetVisibility(1);
@@ -1078,10 +1099,10 @@ void cPanel::FUN_00e190c0(void* p)
     }
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         cTribeStrategy* t = (cTribeStrategy*)SP_TribeModeStrategy_Instance();
-        if (t->FUN_00cd44a0()) return;
+        if (((TM*)t)->F_cd44a0()) return;
     }
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        if (((cSporepediaObj*)FUN_010666a0())->FUN_01065e20()) return;
+        if (((T5d20*)FUN_010666a0())->isStateSpecial()) return;
     }
     FUN_00e18dd0(p, 0);
 }
@@ -1149,7 +1170,7 @@ void cPanel::FUN_00e19350(unsigned key, int arg)
     if (it == end) return;
 
     if (mWinMgr) {
-        if (!((cWinMgr*)mWinMgr)->FUN_00e2f3c0(0x6244208))
+        if (!((tRecordList*)mWinMgr)->FUN_00e2f3c0(0x6244208))
             FUN_00e18b50();
         ((cWinMgr*)mWinMgr)->FUN_00e31030(0x6244208, 0x77e5a05, 0, 0);
     }
@@ -1291,7 +1312,7 @@ void cPanel::FUN_00e19780()
     if (cm)
         (*(void(__thiscall**)(void*, const char*))((char*)Vt(cm) + 0x1c))(cm, "missionlog");
     if (mWinMgr) {
-        ((cWinMgr*)mWinMgr)->FUN_00e30dc0();
+        ((MgrCard*)mWinMgr)->Destroy();
         if (mWinMgr) {
             void* old = mWinMgr;
             mWinMgr = 0;
@@ -1332,7 +1353,7 @@ void cPanel::FUN_00e19820()
 void cPanel::FUN_00e19830(int a, int b)
 {
     SP::cGonzagoSubsystem_s00e1_8d40* g = (SP::cGonzagoSubsystem_s00e1_8d40*)this;
-    g->PreGameModeTransition(a, b);
+    ((cGonzagoSubsystem*)g)->PreGameModeTransition(a, b);
     ((cPanel*)((char*)this - 4))->FUN_00e19780();
 }
 
@@ -1426,7 +1447,7 @@ bool cPanel::FUN_00e19850(int mode)
             if (old) (*(void(__thiscall**)(void*))((char*)Vt(old) + 8))(old);
         }
     }
-    ((cWinMgr*)mWinMgr)->FUN_00e2f370();
+    ((cStripListener*)mWinMgr)->Init();
     return ok;
 }
 
@@ -1434,7 +1455,7 @@ bool cPanel::FUN_00e19850(int mode)
 void cPanel::FUN_00e19c40(int a, int b)
 {
     SP::cGonzagoSubsystem_s00e1_8d40* g = (SP::cGonzagoSubsystem_s00e1_8d40*)this;
-    g->PostGameModeTransition(a, b);
+    ((cGonzagoSubsystem*)g)->PostGameModeTransition(a, b);
     ((cPanel*)((char*)this - 4))->FUN_00e19850(b);
 }
 
@@ -1564,7 +1585,7 @@ bool __stdcall FUN_00e1de60(WString* pString)
         if (!FUN_004f56f0(pString->mpBegin[i]))
             bChanged = true;
         else
-            temp.push_back(pString->mpBegin[i]);
+            ((wstring*)&temp)->push_back(pString->mpBegin[i]);
     }
     if (bChanged && &temp != pString)
         pString->assign(temp.mpBegin, temp.mpEnd);
@@ -1665,14 +1686,14 @@ void SearchDlg::shutdown()
             ((void (__thiscall*)(void*))(*(void***)p)[2])(p);           // +0x08
         }
     }
-    ((DlgBase*)this)->teardown();
+    ((SP::cUIMissionCardPanel*)this)->ShutdownCard();
 }
 
 // @ 0x00e1e1f0
 void SearchDlg::hideFeed()
 {
     if (mpFeed)
-        mpFeed->SetVisible(0);
+        mpFeed->FUN_00662920(0);
     ((DlgBase*)this)->reset();
 }
 

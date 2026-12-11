@@ -17,7 +17,16 @@ extern "C" char g_16df2f8[];
 #include <math.h>
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    float FUN_00a049f0(int);  // 0x00a049f0
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    char e420();  // 0x00c0e420
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 
@@ -140,13 +149,10 @@ struct Creature {                               // SP::cSPCreatureBase (partial 
     uint8_t    mPad5AC[0xb54 - 0x5ac];
     void*      mB54;                            // +0xb54
 
-    char     CCM_Check();                       // 0x00c0e420
     int      GetCurrentAnimationGUID();
-    uint32_t InterruptAnim(uint32_t anim, int32_t a, int32_t b);   // 0x00c12310
     uint32_t PlayAnim(uint32_t anim, int32_t a, int32_t b);
 };
 struct B54 {                                    // object stored at creature+0xb54
-    float FUN_a049f0(int32_t value);            // 0x00a049f0
 };
 struct DeathView {                              // SP::cSpaceGameBehaviorSlowDeath (behaviour side)
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -188,7 +194,7 @@ struct Behavior {                               // large behaviour/editor subjec
     void baseRemoveAgent(RemoveArgs args);      // 0x00abedb0
 
     int  FUN_01033f50();
-    void FUN_01034260(int deathType);
+    void SetDeathType(int deathType);
     void FUN_01034950(int mode, int unused);
     void FUN_01034b90(void* star);
 
@@ -266,7 +272,7 @@ int Behavior::FUN_01033f50()
     if (c->GetCurrentAnimationGUID() == 0x3cc7f55) {
         return 1;
     }
-    if (!c->CCM_Check() && ((B54*)c->mB54)->FUN_a049f0(self->m98) < 1.0f) {
+    if (!((CCM_s00c0_ddb0*)c)->e420() && ((cAnimatingCreature_s00a0_3da0*)c->mB54)->FUN_00a049f0(self->m98) < 1.0f) {
         return 1;
     }
     Vec3 buf;
@@ -305,7 +311,7 @@ int Behavior::FUN_01033f50()
 }
 
 // @ 0x01034260
-void Behavior::FUN_01034260(int deathType)
+void Behavior::SetDeathType(int deathType)
 {
     DeathView* self = (DeathView*)this;
     self->m74 = deathType;
@@ -322,36 +328,36 @@ void Behavior::FUN_01034260(int deathType)
     self->m98 = 0;
     switch (self->m74) {
     case 1:
-        self->m98 = c->InterruptAnim(0x3cc7f35, 0xffffffff, 0);
+        self->m98 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f35, 0xffffffff, 0);
         break;
     case 2:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x3cc83ce, 1, 0xffffffff);
         break;
     case 3:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x5c01ade, 1, 0xffffffff);
         retry = true;
         break;
     case 4:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x3cc7fd0, 1, 0xffffffff);
         break;
     case 5:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x3cc8401, 1, 0xffffffff);
         break;
     case 6:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x3cc80e8, 1, 0xffffffff);
         retry = true;
         break;
     case 7:
-        self->m98 = c->InterruptAnim(0x4286319, 0xffffffff, 0);
+        self->m98 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x4286319, 0xffffffff, 0);
         c->m2B0 = 6;
         break;
     case 8:
-        self->m98 = c->InterruptAnim(0x428631a, 0xffffffff, 0);
+        self->m98 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x428631a, 0xffffffff, 0);
         c->m2B0 = 6;
         break;
     default:

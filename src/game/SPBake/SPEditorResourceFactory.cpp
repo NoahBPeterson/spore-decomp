@@ -45,7 +45,7 @@ extern int* FUN_004c0500(uint32_t key);                            // 0x4c0500
 extern bool FUN_004bdc00(int n);                                   // 0x4bdc00
 extern bool FUN_004bdae0();                                        // 0x4bdae0
 extern int FUN_004bd9f0(int);                                      // 0x4bd9f0
-extern bool FUN_004bdc60(int a, int b, bool c);                    // 0x4bdc60
+extern bool Write(int a, int b, bool c);                    // 0x4bdc60
 extern bool FUN_004be5d0();                                        // 0x4be5d0
 extern int WriteBinaryEditorModel(int data);                       // 0x4b0010
 extern void DestroyFixedBufferShared(void*);                       // 0x4bca10
@@ -195,7 +195,7 @@ struct cEditorModelParser_s004b_bfb0 : EA::Allocator::FixedBufferAllocator_s004b
 
     void FUN_004bd9f0(int data);                 // 0x4bd9f0
     int  FUN_004bdc00(int n);                    // 0x4bdc00
-    bool FUN_004bdc60(int* buf, int n, int done); // 0x4bdc60
+    bool Write(int* buf, int n, int done); // 0x4bdc60
     bool FUN_004be5d0();                         // 0x4be5d0
     void FUN_004bdae0();                         // 0x4bdae0
 };
@@ -504,9 +504,9 @@ public:
 
 // ---- items of slice s004bd850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* FUN_0090aed0(int a, void* table, int b);            // 0x90aed0
-extern void FUN_009032e0(void* parser, void* thiz);              // 0x9032e0
-extern void FUN_00903300(void* parser, void* start, void* end);  // 0x903300
-extern void FUN_00903320(void* parser, void* cb);                // 0x903320
+extern void XML_SetUserData(void* parser, void* thiz);              // 0x9032e0
+extern void XML_SetElementHandler(void* parser, void* start, void* end);  // 0x903300
+extern void XML_SetCharacterDataHandler(void* parser, void* cb);                // 0x903320
 extern char PTR_FUN_0150c50c[];
 extern void StartElementCb();   // 0x4bdcd0
 extern void EndElementCb();     // 0x4be100
@@ -533,11 +533,11 @@ struct cEditorModelParser {
     int mLength;              // +0x42b0
     int mCursor;              // +0x42b4
 
-    int FUN_004bdbd0();
+    int GetSize();
     void FUN_004bdae0();                            // 004bdae0
     void FUN_004bd9f0(int param);                   // 004bd9f0
     int FUN_004bdc00(int param);                    // 004bdc00
-    bool FUN_004bdc60(int a, int b, uint8_t c);     // 004bdc60
+    bool Write(int a, int b, uint8_t c);     // 004bdc60
     bool ReadULong(unsigned long* out);   // 004be380
     bool ReadFloat(float* out);           // 004be2e0
 };
@@ -1169,7 +1169,7 @@ bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* s
         } else {
             int got = stream->v30((int*)n, 0x200);
             done = got != 0x200;
-            if (got == -1 || !parser.FUN_004bdc60((int*)n, got, done))
+            if (got == -1 || !parser.Write((int*)n, got, done))
                 ok = false;
         }
     }
@@ -1447,9 +1447,9 @@ void cEditorModelParser::FUN_004bd9f0(int param)
 {
     g_pCurrentParser = this;
     mpXMLParser = FUN_0090aed0(0, PTR_FUN_0150c50c, 0);
-    FUN_009032e0(mpXMLParser, this);
-    FUN_00903300(mpXMLParser, (void*)StartElementCb, (void*)EndElementCb);
-    FUN_00903320(mpXMLParser, (void*)CharDataCb);
+    XML_SetUserData(mpXMLParser, this);
+    XML_SetElementHandler(mpXMLParser, (void*)StartElementCb, (void*)EndElementCb);
+    XML_SetCharacterDataHandler(mpXMLParser, (void*)CharDataCb);
     g_pCurrentParser = 0;
     m3aa0 = param;
     m3aa4 = -1;
@@ -1477,7 +1477,7 @@ void cEditorModelParser::FUN_004bdae0()
 }
 
 // @ 0x004bdbd0
-int cEditorModelParser::FUN_004bdbd0()
+int cEditorModelParser::GetSize()
 {
     if (mpXMLParser)
         return FUN_00903b40(mpXMLParser);
@@ -1494,7 +1494,7 @@ int cEditorModelParser::FUN_004bdc00(int param)
 }
 
 // @ 0x004bdc60
-bool cEditorModelParser::FUN_004bdc60(int a, int b, uint8_t c)
+bool cEditorModelParser::Write(int a, int b, uint8_t c)
 {
     g_pCurrentParser = this;
     bool result = FUN_00905740(mpXMLParser, a, b, c) == 1;

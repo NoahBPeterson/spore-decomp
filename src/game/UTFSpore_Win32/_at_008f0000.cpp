@@ -25,6 +25,22 @@ extern "C" char g_1439a3c[];
 #include "EA/Internet/HTTPRequest.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include <string.h>
+namespace EA { namespace XHTML { namespace Layout {
+struct PickingContext {  // defined in UTFSpore_Win32/PickingContext.cpp
+    void PickTextItem(void*, int);  // 0x008ee400
+}; } } }
+namespace EA { namespace XHTML { namespace Layout {
+struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/RenderingContext.cpp
+    void Place(void*, int);  // 0x008ee990
+}; } } }
+namespace EA { namespace XHTML { namespace Layout {
+struct SizingContext_s008e_ebb0 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+    void AddRun(wchar_t const*, unsigned int, int);  // 0x008ef8d0
+}; } } }
+namespace EA { namespace XHTML { namespace Layout {
+struct RenderingContext_s008e_ebb0 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+    void AddTextRun(wchar_t const*, unsigned int, int);  // 0x008efa50
+}; } } }
 using EA::Text::LineLayout;
 using EA::Text::Typesetter;
 
@@ -117,8 +133,6 @@ namespace XHTML {
 namespace Layout {
 class StyleOwner {
 public:
-    void ApplyStyleA(void* a, int b, uint32_t c);           // 0x008efa50
-    void ApplyStyleB(void* a, int b, uint32_t c);           // 0x008ef8d0
 };
 }
 }
@@ -148,8 +162,6 @@ namespace XHTML {
 namespace Layout {
 class PickCtxX {
 public:
-    void PickTextA(TextItemX* item, uint32_t style);        // 0x008ee400
-    void PickTextB(TextItemX* item, uint32_t style);        // 0x008ee990
 };
 }
 }
@@ -607,7 +619,7 @@ void TextItemX::F_8f2350(void* owner, void* styleArg)
 {
     if (mLength > 0) {
         mTextStyle = mpPage->GetTextStyle(styleArg);
-        ((StyleOwner*)owner)->ApplyStyleA(mpStyle, mLength, mTextStyle);
+        ((EA::XHTML::Layout::RenderingContext_s008e_ebb0*)owner)->AddTextRun((wchar_t const*)mpStyle, mLength, mTextStyle);
     }
 }
 }}}  // namespace EA::XHTML::Layout
@@ -618,7 +630,7 @@ void TextItemX::F_8f2380(void* owner, void* styleArg)
 {
     if (mLength > 0) {
         mTextStyle = mpPage->GetTextStyle(styleArg);
-        ((StyleOwner*)owner)->ApplyStyleB(mpStyle, mLength, mTextStyle);
+        ((EA::XHTML::Layout::SizingContext_s008e_ebb0*)owner)->AddRun((wchar_t const*)mpStyle, mLength, mTextStyle);
     }
 }
 }}}  // namespace EA::XHTML::Layout
@@ -628,7 +640,7 @@ namespace EA { namespace XHTML { namespace Layout {
 void TextItemX::F_8f23b0(void* owner)
 {
     if (mLength > 0)
-        ((PickCtxX*)owner)->PickTextB(this, mTextStyle);
+        ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)owner)->Place(this, mTextStyle);
 }
 }}}  // namespace EA::XHTML::Layout
 
@@ -637,7 +649,7 @@ namespace EA { namespace XHTML { namespace Layout {
 bool TextItemX::F_8f23d0(void* owner, void* unused)
 {
     if (mLength > 0)
-        ((PickCtxX*)owner)->PickTextA(this, mTextStyle);
+        ((EA::XHTML::Layout::PickingContext*)owner)->PickTextItem(this, mTextStyle);
     return false;
 }
 }}}  // namespace EA::XHTML::Layout

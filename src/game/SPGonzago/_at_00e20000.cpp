@@ -19,7 +19,14 @@ using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
+    void FUN_00662920(bool);  // 0x00662920
+    void FUN_00662c10(void*);  // 0x00662c10
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct Pair;
 void FUN_00e1fa90(Pair*, Pair*, int);  // 0x00e1fa90
 namespace SP { class cRelationshipManager; }
@@ -202,8 +209,6 @@ struct Checker {
 struct CheckList {
     uint32 Count();         // 0x00662a10
     Checker* At(uint32 i);  // 0x00662a20
-    void Remove(Eff* e);    // 0x00662c10
-    void SetEnabled(bool v); // 0x00662920
 };
 struct Target : RC0 {
     void* GetUnlockedItems();   // 0x005939a0
@@ -479,7 +484,6 @@ struct WBlob {
     void* mpBegin;      // +0x00
     void* mpCapacity;   // +0x04
     void* mpEnd;        // +0x08
-    void  RangeInit(const void* src);  // 0x00579a90 eastl::wstring::range_initialize
     ~WBlob() {
         if ((int)((uint32)((char*)mpEnd - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) {
             operator delete[](mpBegin);
@@ -1111,9 +1115,9 @@ void TestWinEx::UpdateSlot(uint32 v)
         uint32 cnt = checks->Count();
         for (uint32 x = 0; x < cnt; ++x) {
             Eff* e = checks->At(x)->Check(groupId);
-            if (e) { checks->Remove(e); break; }
+            if (e) { ((FeedList*)checks)->FUN_00662c10(e); break; }
         }
-        checks->SetEnabled(true);
+        ((FeedList*)checks)->FUN_00662920(true);
     }
     Refresh();
 }
@@ -1170,10 +1174,10 @@ PatchMgr::PatchMgr()
 {
     WBlob* s = &str44;
     s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
-    s->RangeInit(gEmptyWString);
+    ((cWString*)s)->RangeInitialize(gEmptyWString);
     s = &str2068;
     s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
-    s->RangeInit(gEmptyWString);
+    ((cWString*)s)->RangeInitialize(gEmptyWString);
     *(uint32*)((char*)this + 0x08) = 0;
     *(uint32*)((char*)this + 0x0c) = 0;
     *(uint32*)((char*)this + 0x38) = 0;

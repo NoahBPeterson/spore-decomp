@@ -13,6 +13,11 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Stimulus;
+struct StimulusTarget;
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool e070(int);  // 0x00c0e070
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 class cSPCreatureBase;
 struct cStimulusContext;
@@ -255,9 +260,9 @@ public:
 cPlanetModel* PlanetModel();                                   // 0x00b3d350
 class Stimuli {
 public:
-    void ClearAll(int mask, int flags);    // 0x00bc98f0
+    void ClearAll(unsigned int, unsigned int);    // 0x00bc98f0
     void* Play(int flags, int a);          // 0x00bc96a0
-    void* Make(int a, int b, float c, int d);  // 0x00bc97f0
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
     void ClearStimulus(int a);             // 0x00bc9770
 };
 class cSim5a8 {
@@ -406,7 +411,6 @@ virtual void vf0();
     void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
     void* GetFieldE7C();                                 // 0x00c0ee60
     bool  BehaviourFlag();                               // 0x00c0b780
-    bool  AnimValid(int anim);                           // 0x00c0e070
     bool  SomeBool();                                    // 0x00c0b770
     float SomeRatio();                                   // 0x00c0b9c0
     float SomeValue();                                   // 0x00c0bb10
@@ -794,7 +798,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
         return true;
 
     case 2:
-        if (self->BehaviourFlag() && self->AnimValid(ctx->mAnimId))
+        if (self->BehaviourFlag() && ((CCM_s00c0_ddb0*)self)->e070(ctx->mAnimId))
             FUN_00d70b10(dt, self, ctx);
         if (self->AnimationFinished(ctx->mAnimId))
             ctx->mState = 3;
@@ -823,7 +827,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
 
         if (!self->BehaviourFlag())
         {
-            void* s2 = s->Make(0, 0x20000000, 0x40a00000, 0);
+            void* s2 = s->Add(0, 0x20000000, 0x40a00000, 0);
             ((cStimulus*)s2)->mField0c = -1;
             ctx->mState = 4;
             return true;

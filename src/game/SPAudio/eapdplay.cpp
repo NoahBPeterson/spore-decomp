@@ -4,6 +4,12 @@
 
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace Audio { namespace Eapd { class AnyGroup; } } }
+namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
+namespace EA { namespace Audio { namespace Eapd {
+struct Instance {  // defined in SPAudio/eapdinstance.cpp
+    EA::Audio::Eapd::AnyGroup* GetGroup(EA::Audio::Eapd::PgSymbol);  // 0x00a64cb0
+}; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
@@ -351,7 +357,6 @@ namespace Audio {
 namespace Eapd {
 // the instance's group table (ObjectHashMap::GetGroup, 0xa64cb0): thiscall, the symbol passed by value
 class ObjectHashMap { public:
-    void* GetGroup(PgSymbol sym);        // 0xa64cb0
     void* RealizeDollar(void* out);      // 0xa649d0
 };
 }
@@ -812,7 +817,7 @@ Play_s00a5_3f90* Play_s00a5_3f90::Ctor(void* voiceManager, void* instance, uint3
 namespace EA { namespace Audio { namespace Eapd {
 void Play_s00a5_3f90::Start(float time)
 {
-    void* group = ((ObjectHashMap*)mInstance)->GetGroup(mName);
+    void* group = ((EA::Audio::Eapd::Instance*)mInstance)->GetGroup(mName);
     PgSymbol name;
     uint32_t startHash;
     const char* startName;
@@ -851,7 +856,7 @@ void Play_s00a5_3f90::Start(float time)
 namespace EA { namespace Audio { namespace Eapd {
 void Play_s00a5_3f90::StartSelect(unsigned group, float time)
 {
-    void* g = ((ObjectHashMap*)mInstance)->GetGroup(mName);
+    void* g = ((EA::Audio::Eapd::Instance*)mInstance)->GetGroup(mName);
     if (!g)
         return;
     Symbol sample;

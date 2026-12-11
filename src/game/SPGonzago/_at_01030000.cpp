@@ -31,6 +31,9 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+struct SimPlanet {  // defined in SPGonzago/SPPlanet.cpp
+    int GetPlanetType() const;  // 0x00c70880
+};
 namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -231,7 +234,6 @@ struct RemoveArgs {                             // 0x18-byte argument block of c
 };
 struct View {                                   // helper subject of FUN_01034680
     bool FUN_c71540();                          // 0x00c71540
-    int  FUN_c70880();                          // 0x00c70880
 };
 struct TerraformSource {                        // object returned by FUN_01021260()
     float FUN_c70a20();                         // 0x00c70a20
@@ -394,7 +396,7 @@ int FUN_01034680(View* view)
     if (view->FUN_c71540()) {
         return 1;
     }
-    int stage = view->FUN_c70880();
+    int stage = ((SimPlanet*)view)->GetPlanetType();
     return (stage == 1) ? 2 : 0;
 }
 

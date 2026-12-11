@@ -19,6 +19,9 @@ uint8_t g_16046d8 = 0;
 #include "EA/Swarm/cTransform.h"
 #include "EA/ResourceMan/Database.h"
 void operator delete[](void*);  // 0x00f47380
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 namespace EA { namespace Text { struct WStr; } }
 namespace EA { namespace Text { unsigned int ConvertEncoding(wchar_t const*, unsigned int, unsigned int, EA::Text::WStr*); } }  // 0x0093cfb0
 int WideSpawn(wchar_t const*, wchar_t const* const const*, bool);  // 0x00935d60
@@ -74,7 +77,7 @@ struct CSink {
     char     mPad11;         // +0x11
 
     CSink(EA::IO::IStream* stream, int endian);
-    void FUN_006b4f90(bool b);
+    void Accumulate(bool b);
     void FUN_006b4fa0(EA::Variant* v);
     void FUN_006b4fd0(EA::Variant* v);
     void FUN_006b5000();
@@ -473,7 +476,6 @@ struct CWStr {
     wchar16_s006b_b1c0* mpBegin;
     wchar16_s006b_b1c0* mpEnd;
     wchar16_s006b_b1c0* mpCapacity;
-    void RangeInitialize(const wchar16_s006b_b1c0* psz);                                   // 0x00579a90
     void replace(wchar16_s006b_b1c0* f1, wchar16_s006b_b1c0* l1, const wchar16_s006b_b1c0* f2, const wchar16_s006b_b1c0* l2); // 0x005f8400
     ~CWStr()
     {
@@ -568,7 +570,7 @@ CSink::CSink(EA::IO::IStream* stream, int endian)
 }
 
 // @ 0x006b4f90
-void CSink::FUN_006b4f90(bool b)
+void CSink::Accumulate(bool b)
 {
     mField10 = mField10 & b;
 }
@@ -1099,7 +1101,7 @@ void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2, const cha
     char conv[12];
     void* r = EA_ConvertToString16Impl(conv, src, 0xffffffff);
     CWStr wstr;
-    wstr.RangeInitialize(*(const wchar16_s006b_b1c0**)r);
+    ((cWString*)&wstr)->RangeInitialize(*(const wchar16_s006b_b1c0**)r);
 
     // replace every L"\n" with L"~br~".
     while (true) {

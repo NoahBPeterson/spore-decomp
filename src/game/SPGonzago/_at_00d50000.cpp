@@ -7,6 +7,14 @@
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
 #include "SP/cDirectPropertyList.h"
+struct Stimulus;
+struct StimulusTarget;
+struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+};
+struct cCreatureCitizen_s00c2_78e0 {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void SetSpecializedTool(int);  // 0x00c279a0
+};
 struct cGridQueue;
 bool Grid_HasValidIndex(cGridQueue*);  // 0x00bc8fa0
 
@@ -147,7 +155,6 @@ struct CCitizen : CCitizenBase {
     char mPadFBD[0xff0 - 0xfbd];
     int  mnState;                                // +0xff0 (last state applied to the model)
 
-    void SetSpecializedTool(int nTool);          // 0x00c279a0
     void SetFlag(int nFlag);                     // 0x00c0d950
     void UpdateEntry(int nEntry);                // 0x00c227a0
     void ClearEntry();                           // 0x00c227c0
@@ -162,7 +169,6 @@ struct CTribe {
 };
 struct CGridRange {
     char mData[0x14];
-    void SetRange(uint nId, int nArg, float fMax, int nArg2);   // 0x00bc97f0
 };
 struct CGrid {
     char mPad00[8];
@@ -196,6 +202,6 @@ void __cdecl SeedCitizenTool(CCitizen* pCitizen)
     }
     UpdateTimeScaled(pCitizen);
     pCitizen->mpGrid->ResetQueue(&g_tribeQueue);
-    pCitizen->mpGrid->mRange.SetRange(0x1000, 0, 3.402823466e+38F, 0);
-    pCitizen->SetSpecializedTool((int)g_random.RandomUint32Uniform(3) + 1);
+    ((Stimuli*)&pCitizen->mpGrid->mRange)->Add(0x1000, 0, 3.402823466e+38F, 0);
+    ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)g_random.RandomUint32Uniform(3) + 1);
 }

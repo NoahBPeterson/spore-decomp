@@ -12,7 +12,20 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
+    WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
+};
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
+    void resize(unsigned int);  // 0x00478930
+};
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_eastlTag[];
@@ -36,7 +49,6 @@ struct RawFixed {
     void Init(const RawFixed& other);                 // 0x00836850
     RawFixed& Assign(const void* first, const void* last); // 0x00836910
     void AppendRange(const void* first, const void* last); // 0x0045f430
-    void AppendWide(const void* first, const void* last);  // 0x0042f9d0 (WideFixedBuf::append)
     void AssignStr(const wchar_t* first, const wchar_t* last); // 0x00672750
     RawFixed* AssignCStr(const wchar_t* s);           // 0x008369e0
     RawFixed* SubstrInto(RawFixed* dst, uint32_t pos, uint32_t len); // 0x00836a30
@@ -115,7 +127,6 @@ struct CharStr {
     char* mpCapacity;     // +0x08
     uint32_t mAllocator;  // +0x0c
 
-    void resize(uint32_t n);   // 0x00478930
 
     ~CharStr() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin);
@@ -206,7 +217,6 @@ struct MemoryStream {
     virtual void v34();
     virtual void Write(const void* data, unsigned size); // +0x38
     MemoryStream* Construct(void* a, void* b, const char* name);  // 0x0093c270
-    void SetOption(int opt, float value);               // 0x0093bb40
 };
 struct WideString256 {
     wchar_t* mpBegin;      // +0x00
@@ -326,7 +336,6 @@ struct CharAssignString {
     char*    mpEnd;
     char*    mpCapacity;
     uint32_t mAllocator;
-    void assign(const char* first, const char* last);     // 0x00454cb0
 };
 struct ResourceRequest {
     char mPad00[0x0c];
@@ -486,7 +495,7 @@ RawFixed* RawFixed::SubstrInto(RawFixed* dst, uint32_t pos, uint32_t len)
     dst->mEnd = (uint8_t*)(d + 10);
     dst->mBegin = (uint8_t*)(d + 10);
     d[10] = 0;
-    dst->AppendWide(begin + pos, begin + pos + n);
+    ((WideFixedBuf*)dst)->append(begin + pos, begin + pos + n);
     return dst;
 }
 
@@ -724,7 +733,7 @@ EaString* __cdecl PackDataIntoURIString(EaString* out, const uint8_t* data, uint
         bin.mpCapacity = g_emptyStr_s0083_6910 + 1;
         bin.mpBegin = g_emptyStr_s0083_6910;
         bin.mpEnd = g_emptyStr_s0083_6910;
-        bin.resize(len);
+        ((Str8*)&bin)->resize(len);
         EASTL_memmove(bin.mpBegin, data, len);
         EncodeBase64String(&bin, &b64);
         p = (const uint8_t*)b64.mpBegin;
@@ -805,7 +814,7 @@ bool cDataURI_s0083_7820::GetStream(void** out)
         stream = ((MemoryStream*)mem)->Construct(0, 0, (const char*)0x13ebacc);
         if (stream) stream->AddRef();
     }
-    stream->SetOption(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)stream)->SetProperty(1, 1.0f);
 
     if (mbBase64) {
         CharString encoded;
@@ -880,7 +889,7 @@ bool cSPUInHandler::ProcessRequest(ResourceRequest* req, int unused)
     mime.Reserve2((unsigned)n);
     for (int i = 0; i < n; ++i)
         mime.AppendN(1, (unsigned char)data.mScheme.mpBegin[i]);
-    req->mMime.assign(mime.a, mime.a + strlen(mime.a));
+    ((BasicString*)&req->mMime)->assign(mime.a, mime.a + strlen(mime.a));
 
     mProvider->FinishRequest(req, 2);
     if (stream) ((MemoryStream*)stream)->Release();

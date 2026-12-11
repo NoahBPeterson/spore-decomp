@@ -12,6 +12,9 @@
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
 void operator delete[](void*);  // 0x00f47380
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void Translate(float const*);  // 0x0095e890
+};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -205,7 +208,7 @@ struct RenderContext {
 };
 }
 namespace Cur {
-struct Vec3Sink { void Apply(const float* v3); };                 // 0x95e890, thiscall ret 4
+struct Vec3Sink { };                 // 0x95e890, thiscall ret 4
 }
 namespace Cur {
 struct Pt { int x, y; };
@@ -390,7 +393,7 @@ void CursorWindowObj::PushMouse(Vec3Sink* sink)
     v[0] = (float)mMouse.x;
     v[1] = (float)mMouse.y;
     v[2] = 0.0f;
-    sink->Apply(v);
+    ((Mat4*)sink)->Translate(v);
 }
 }  // namespace Cur
 

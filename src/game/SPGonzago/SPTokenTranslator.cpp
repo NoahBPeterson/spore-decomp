@@ -10,6 +10,10 @@ extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 #include <wchar.h>
 #include <math.h>
+struct cKey3;
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    cKey3* FUN_00b8e090();  // 0x00b8e090
+};
 namespace SP { class cPropertyList; }
 namespace SP { class cString; }
 namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
@@ -222,7 +226,6 @@ struct cPlanetRecord_s0104_9040
 {
 	int GetCategory();                                          // 0x00b8dab0
 	cGameNounManager* GetNounManager();                         // 0x00b8de30
-	cKey3* GetBannerKey();                                      // 0x00b8e090
 };
 struct cStarManager
 {
@@ -310,7 +313,7 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 			else
 			{
 				cSpeciesProfile_s0104_9040* profile =
-				    GetEditorSpeciesManager()->GetProfile(((cPlanetRecord_s0104_9040*)mpPlanet)->GetBannerKey());
+				    GetEditorSpeciesManager()->GetProfile(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090());
 				if (profile)
 					profile->GetUiName(out);
 			}

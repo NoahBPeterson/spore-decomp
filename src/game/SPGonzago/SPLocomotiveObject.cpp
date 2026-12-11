@@ -26,6 +26,13 @@ using SP::cSpatialObject;
 #include "SP/cCity.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+struct Rule;
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+struct RuleVector {  // defined in SPGonzago/SPEmpireGrowthSim.cpp
+    Rule* erase(Rule*, Rule*);  // 0x00fea240
+};
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
 EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
 struct Elem16;
@@ -53,7 +60,6 @@ struct cUIntVector {
     uint32_t* mpBegin;                                       // +0x00
     uint32_t* mpEnd;                                         // +0x04
     uint32_t* mpCapacity;                                    // +0x08
-    void DoInsertKey4(uint32_t* pos, const uint32_t* value); // 0x00b96600
 };
 }
 namespace SP {
@@ -705,7 +711,6 @@ struct ForceVectorStub {
     tForceDataStub* mpCap;
 
     void DoInsertValue(tForceDataStub* position, tForceDataStub const& value);  // 0x00b47600
-    void Erase(tForceDataStub* first, tForceDataStub* last);                    // 0x00fea240
 };
 struct tSteeringDataStub {
     Vector3_s00c4_4080            curPosition;  // +0x00
@@ -847,7 +852,7 @@ void cRoad::RemoveInt(int value)
 }
 
 // @ 0x00c421f0
-int* __fastcall FUN_00c421f0(cRoad* this_)
+int* __fastcall GetApproachPoint(cRoad* this_)
 {
     void* b = this_->mBegin1f4;
     if (b == this_->mEnd1f8)
@@ -1178,7 +1183,7 @@ void cLocomotiveObject_s00c4_32e0::InsertUnique(uint32_t value)
             if (last)
                 *last = value;
         } else {
-            mVectors.DoInsertKey4(last, &value);
+            ((S96600*)&mVectors)->fn(last, &value);
         }
     }
 }
@@ -1201,7 +1206,7 @@ Vector3_s00c4_4080 cRoadStub::ExecuteSteeringFunctions()
     sd.curPosition = RoadGetPosition(this);
     sd.goal = mGoal;
     sd.pEntity = this;
-    sd.forces.Erase(sd.forces.mpBegin, sd.forces.mpEnd);
+    ((RuleVector*)&sd.forces)->erase((Rule*)sd.forces.mpBegin, (Rule*)sd.forces.mpEnd);
 
     if (mGoal.movementMode != 0) {
         tNavigationWaypointStub const& wp = mGoal.nextWaypoint;

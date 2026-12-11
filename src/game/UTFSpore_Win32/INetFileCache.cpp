@@ -16,7 +16,12 @@ static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
 #include <intrin.h>
 #include "EA/Internet/URL.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct WString;
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct WString;
 bool EnsureTrailingBackslash(WString*);  // 0x00931770
 __int64 GetTime64();  // 0x00941bb0
@@ -197,7 +202,6 @@ struct MemoryStream {
     virtual bool Open(int, int);     // 10 (+0x28)
     uint32_t pad[8];
     MemoryStream(const char* name);  // 0x93bd50
-    void SetOption(int opt, float v);     // 0x93bb40
     void* GetData();                      // 0x93ba70
 };
 namespace EA {
@@ -401,7 +405,7 @@ struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAll
     ~WString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
     void RangeInitialize(const wchar_t* pBegin);       // 0x579a90 (thiscall, null-terminated source)
     void Assign(const wchar_t* b, const wchar_t* e);   // 0x423650
-    void Erase(uint pos, uint n);                      // 0x4228e0
+    WString& Erase(unsigned int, unsigned int);                      // 0x4228e0
 };
 void String_sprintf(String* s, const char* fmt, ...);                              // 0x472fe0
 inline void FreeStr(String& s)   { if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin) operator delete[](s.mpBegin); }
@@ -593,8 +597,8 @@ bool INetFileCache_s0094_7d50::CreateMemoryStream(MemoryStream** out)
     MemoryStream* p = new("UTFInternet/INetFileCache/MemoryStream", 0, 0, 0, 0) MemoryStream("UTFInternet/INetFileCache/MemoryStream");
     if (p) {
         p->AddRef();
-        p->SetOption(1, 1.0f);
-        p->SetOption(2, kMemStreamOpt2);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)p)->SetProperty(1, 1.0f);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)p)->SetProperty(2, kMemStreamOpt2);
         p->Open(0, 0);
         *out = p;
         p->AddRef();

@@ -28,6 +28,9 @@
 #include "SP/cString.h"
 #include "cSPVector3.h"
 #include "EA/COM/IUnknown32.h"
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    float GetFovH();  // 0x007c4050
+};
 
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -193,7 +196,6 @@ struct Transform {
 struct cViewer {
     float GetNearPlane();                       // 0x007c3c90
     float GetFarPlane();                        // 0x007c3ca0
-    float GetViewAngle();                       // 0x007c4050 (degrees)
     void GetViewTransform(Transform* out);      // 0x007c40f0 (hidden return pointer, ret 4)
     void SetNearPlane(float v);                 // 0x007c4ba0
     void SetFarPlane(float v);                  // 0x007c4bc0
@@ -973,7 +975,7 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
         if (viewer->GetFarPlane() != farPlane)
             viewer->SetFarPlane(farPlane);
         float angle = mBufferedFOV.mCurrent * kRadToDeg;
-        if (viewer->GetViewAngle() != angle)
+        if (((cViewerOps*)viewer)->GetFovH() != angle)
             viewer->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);
 
         t.SetOffset(pos);

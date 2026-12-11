@@ -22,6 +22,15 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+    bool IsVisible();  // 0x005c2940
+    void SetVisibility(bool);  // 0x005c2960
+}; }
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_2d30 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+    void SetPackPaneVisible(bool);  // 0x005c2ec0
+}; }
 void SetGlobalProperty(int, float);  // 0x005ca880
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void KillSeti(int);  // 0x004a88d0
@@ -164,7 +173,6 @@ class cSPPaletteCategoryUI {
   cSPPaletteCategoryUI();                                                   // 0x005c3e00
   void Init(cSPPaletteCategory* data, IWindow_s005c_a070* parent, unsigned int arg3);  // 0x005c53c0
   void SetVisibility(bool visible);                                         // 0x005c2960
-  void SetPackPaneVisible(bool visible);                                    // 0x005c2ec0
   void Update(int deltaTime);    // 0x005c28b0
   void Shutdown();               // 0x005c4e40
   bool IsPaintByNumber();        // 0x005c2cd0
@@ -600,9 +608,7 @@ class cSPPaletteCategoryUI_s005c_b060 {
   PV(0) PV(1)
   virtual int AddRef();   // +0x8
   virtual int Release();  // +0xc
-  bool IsExpanded();                                                              // 0x005c2940
   void Update(int deltaTime);                                                     // 0x005c28b0
-  void SetActive(bool active);                                                    // 0x005c2960
   cCategoryInfo* GetCategoryInfo(cCategoryInfo* result);                          // 0x005c2d30
   void Init(cSPPaletteCategory_s005c_b060* category, IWindow_s005c_b060* parent, cSPPaletteInfo_s005c_b060* info);  // 0x005c53c0
   void Shutdown();                                                                // 0x005c4e40
@@ -739,7 +745,7 @@ void cSPPaletteUI::UpdateNavigationVisiblity()
     if (mWinSelectedCategoryBackground)
       mWinSelectedCategoryBackground->AsWindow()->SetFlag(1, false);
     if (mSelectedCategory)
-      mSelectedCategory->SetPackPaneVisible(false);
+      ((SP::cSPPaletteCategoryUI_s005c_2d30*)mSelectedCategory)->SetPackPaneVisible(false);
   } else {
     if (mFullBackground)
       mFullBackground->SetFlag(1, false);
@@ -769,7 +775,7 @@ void cSPPaletteUI::UpdateNavigationVisiblity()
       selWin->SetArea(r3);
     }
     if (mSelectedCategory)
-      mSelectedCategory->SetPackPaneVisible(true);
+      ((SP::cSPPaletteCategoryUI_s005c_2d30*)mSelectedCategory)->SetPackPaneVisible(true);
   }
 }
 
@@ -848,7 +854,7 @@ void cSPPaletteUI_s005c_b060::SetExpanded(bool expanded)
   IWindow_s005c_b060* expandWin = mLayout->FindWindowByID(0x7bce6e8, true);
   IWinButton_s005c_b060* expandButton = expandWin ? (IWinButton_s005c_b060*)expandWin->Cast(0x8ed27e7a) : 0;
   IWindow_s005c_b060* panel = mLayout->FindWindowByID(0x7bcefd0, true);
-  mCurrentCategory->SetActive(expanded);
+  ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(expanded);
   if (expanded)
     MessageServer()->MessageSend(0x7d11fe1, this, 0);
   else
@@ -902,10 +908,10 @@ void cSPPaletteUI_s005c_b060::SetCurrentCategoryIndex(int index)
       if (current != -1)
         mCategoryButtons[current]->SetButtonStateFlag(4, false);
     }
-    mCurrentCategory->SetActive(false);
+    ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(false);
   }
   mCurrentCategory = mCategoryUIs[index];
-  mCurrentCategory->SetActive(true);
+  ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(true);
   if (hasButtons) {
     mCategoryButtons[index]->SetButtonStateFlag(4, true);
     mWinSelectedCategoryBackground->StartAnimation();
@@ -924,7 +930,7 @@ void cSPPaletteUI_s005c_b060::SetCurrentCategoryIndex(int index)
 namespace SP {
 void cSPPaletteUI_s005c_b060::ToggleExpanded()
 {
-  bool expanded = !mCurrentCategory->IsExpanded();
+  bool expanded = !((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->IsVisible();
   SetExpanded(expanded);
 }
 }  // namespace SP
@@ -1043,7 +1049,7 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
   else
     SetCurrentCategoryIndex(0);
   if (mCurrentCategory)
-    mCurrentCategory->SetActive(true);
+    ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(true);
 }
 }  // namespace SP
 

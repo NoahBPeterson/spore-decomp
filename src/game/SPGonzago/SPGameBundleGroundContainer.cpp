@@ -68,6 +68,11 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+struct IRef;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void SetOwner(IRef*);  // 0x00b18550
+}; }
 
 // ---- items of slice s00c35810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_Zero15812d0;      // 0x015812d0
@@ -132,7 +137,6 @@ struct BaseGameData {                                   // SP::cGameData at +0
     void  Write(uint32_t s);                            // 0xb18590
     void  Read(uint32_t s);                             // 0xb18600
     uint32_t WriteAsText(uint32_t s);                   // 0xb18420
-    void  GetFieldValues(uint32_t s);                   // 0xb18550
 };
 struct GroundBase {                                     // embedded at ground +0x34
     void  Ctor();                                       // 0xcee630
@@ -180,5 +184,5 @@ void* cGameBundleGroundContainer::CastTo(uint32_t key)
 void cGameBundleGroundContainer::Init(uint32_t obj)
 {
     ((GroundBase*)mSpatial)->InitObj(obj, 1000, g_f13ec5b4, 0.0f, 1);
-    ((BaseGameData*)this)->GetFieldValues(obj);
+    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)obj);
 }

@@ -31,6 +31,16 @@
 #include "EA/UTFWin/cGetChildWindowCache.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
+struct CM {  // defined in UTFSpore_Win32/Types.cpp
+    float* TransformPoint4(float*, float const*);  // 0x0095f1c0
+    void Invert();  // 0x0095f620
+};
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void SetIdentity();  // 0x0095e7a0
+};
+struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    int Erase(unsigned int*);  // 0x00b6faa0
+};
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -133,7 +143,6 @@ struct UserDataMap {
   void FindNode(UserDataNode** outNode, const unsigned int* key);   // 0x00645ed0
   void InsertKey(UserDataNode** outIter, const unsigned int* key, int zero); // 0x009615c0
   EA::COM::IUnknown32** GetOrInsert(const unsigned int* key);       // 0x00962100
-  void EraseKey(const unsigned int* key);                           // 0x009621xx
   void FreeBuckets(UserDataNode** buckets, unsigned int count);     // 0x00961d60
   void Destroy() {
     FreeBuckets(mpBucketArray, mnBucketCount);
@@ -228,11 +237,8 @@ struct RetailTransform {
   float mMatrix[16];                                                  // +0x00
   EA::UTFWin::Transform::Type mType;                                  // +0x40
 
-  void SetIdentity();                                                 // 0x0095e7a0
-  void Invert();                                                      // 0x0095f620
   float* TransformPoint3(float* out, const float* in);                // 0x0095eeb0
   float* TransformPoint3NoTrans(float* out, const float* in);         // 0x0095efb0
-  float* TransformPoint4(float* out, const float* in);                // 0x0095f1c0
 };
 
 // Complete 71-slot retail IWindow vtable (dev EA/UTFWin/IWindow.h omits slots 4..70).
@@ -728,7 +734,7 @@ Point2F WindowLayout::WindowToScreen(Point2F pt)
   }
   float inPoint[3] = { pt.x, pt.y, 0.0f };
   float outPoint[3];
-  mRenderXform.TransformPoint4(outPoint, inPoint);
+  ((CM*)&mRenderXform)->TransformPoint4(outPoint, inPoint);
   return Point2F(outPoint[0], outPoint[1]);
 }
 
@@ -1173,7 +1179,7 @@ void WindowLayout::InvalidateRecursive()
 void WindowLayout::SerUpdate()
 {
   mInvLocalXform = mLocalXform;
-  mInvLocalXform.Invert();
+  ((CM*)&mInvLocalXform)->Invert();
   unsigned int hitTestable = 0;
   if (mpFillDrawable != 0)
     mpFillDrawable->QueryAttribute(kIID_IHitTestable, hitTestable);
@@ -1737,7 +1743,7 @@ void WindowLayout::SetUserData(unsigned int key, EA::COM::IUnknown32* val)
         old->Release();
     }
   } else {
-    mUserData.EraseKey(&key);
+    ((StratMapErase*)&mUserData)->Erase(&key);
   }
 }
 
@@ -1926,7 +1932,7 @@ WindowLayout::WindowLayout()
   mUserData.mnNextResize = 0;
   mUserData.mnBucketCount = 1;
   mUserData.mpBucketArray = sEmptyUserDataBuckets;
-  mLocalXform.SetIdentity();
+  ((Mat4*)&mLocalXform)->SetIdentity();
   mInvLocalXform = mLocalXform;
   mRenderXform = mLocalXform;
   mInvGlobalXform = mLocalXform;

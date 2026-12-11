@@ -12,7 +12,13 @@ extern void EAWriteUint32(void* w, void* s, int n, int f);
 #include <string.h>
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
+    void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
 EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
@@ -62,7 +68,6 @@ struct Vec4 {
   void SlowPush(float* end, const float* v);
   void push_back(const float& v);   // 0x007f2a10
   void resize(unsigned n);
-  void sub_4b0a10(float* end, int n, const float* v);   // grow + fill (0x004b0a10)
   void sub_50d4e0(const Vec4& other);                   // assign (0x0050d4e0)
 };
 struct VecU {
@@ -94,7 +99,6 @@ struct EString {
   char*  end;    // +4
   char*  cap;    // +8
   void*  alloc;  // +0xc
-  void sub_454cb0(const char* first, const char* last);   // assign (0x00454cb0)
 };
 struct ENameVec {
   EString* b;  // +0
@@ -468,7 +472,7 @@ unsigned VarMap::GetTokenIndex(const char* name)
   unsigned vn = (unsigned)(mVariables.e - mVariables.b);
   if (nc > vn) {
     float zero = 0.0f;
-    mVariables.sub_4b0a10(mVariables.e, (int)(nc - vn), &zero);
+    ((FloatVector*)&mVariables)->DoInsertValues(mVariables.e, (int)(nc - vn), &zero);
   } else {
     mVariables.e = mVariables.b + nc;
   }
@@ -579,7 +583,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
   uint32_t have = (uint32_t)(mVariables.e - mVariables.b);
   if (have < nVars) {
     float zero = 0.0f;
-    mVariables.sub_4b0a10(mVariables.e, (int)(nVars - have), &zero);
+    ((FloatVector*)&mVariables)->DoInsertValues(mVariables.e, (int)(nVars - have), &zero);
   } else {
     mVariables.e = mVariables.b + nVars;
   }
@@ -592,7 +596,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
     EString& e = mNames.b[k];
     const char* e2 = s;
     while (*e2) e2++;
-    e.sub_454cb0(s, e2);
+    ((BasicString*)&e)->assign(s, e2);
     s = s + (e.end - e.begin) + 1;
   }
   return true;

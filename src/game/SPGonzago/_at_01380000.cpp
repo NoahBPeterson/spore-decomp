@@ -11,6 +11,9 @@ bool gOwnsSharedAllocator;        // set when this module created the shared all
 #include "game/types.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Stopwatch.h"
+struct PL_s00f0_31a0 {  // defined in SPEditors/_at_00f00000.cpp
+    void f03290();  // 0x00f03290
+};
 
 // ---- items of slice s0137ef90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -149,7 +152,7 @@ void wt_00694fa0_g3(char*, void*);
 void wt_00694fc0_g2(char*, void*);
 void AtExit013c9070();                                                    // 0x013c9070
 struct SceneModeUI { void* Construct(); };        // 0x00f2aac0
-struct SceneModeAux { void  Init(); };            // 0x00f03290
+struct SceneModeAux { };            // 0x00f03290
 struct ListHead { void* mpBegin; void* mpEnd; char pad[0x18]; };
 extern ListHead g_spHeadArray[10];   // 0x016c7df0
 void AtExit013c9140();               // 0x013c9140
@@ -490,7 +493,7 @@ void InitScenarioModeUI()
 {
   SceneModeUI* p = (SceneModeUI*)operator new[](0x234, "Simulator/ScearioMode/UI", 0, 0, 0, 0);
   g_spScenarioModeUI = p ? p->Construct() : 0;
-  ((SceneModeAux*)g_spScenarioModeAux)->Init();
+  ((PL_s00f0_31a0*)g_spScenarioModeAux)->f03290();
   atexit(&AtExit013c9070);
 }
 

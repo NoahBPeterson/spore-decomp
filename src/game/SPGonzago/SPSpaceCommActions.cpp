@@ -15,7 +15,34 @@ extern "C" char g_13fa1d4[];
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+namespace SP { class cEmpire; }
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+}; }
+struct cRaidEvent {  // defined in SPGonzago/SPMissionRaid.cpp
+    void SetTargetEmpire(SP::cEmpire*);  // 0x00c5b370
+};
+struct cSPRaidEvent {  // defined in SPGonzago/SPMissionRaid.cpp
+    int GenerateBomberCount();  // 0x00c5b530
+};
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+};
+struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
+    char IsPlanetARaidTarget(void*, unsigned int*);  // 0x00fee590
+};
+struct cSpaceTuning {  // defined in SPGonzago/SPSpaceTuning.cpp
+    float FUN_01040820(float);  // 0x01040820
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { bool FUN_01044640(); }  // 0x01044640
 void Shutdown();  // 0x0102d820
 void CloseCommScreenToSpace();  // 0x0102cd40
@@ -330,7 +357,6 @@ struct Obj_s0102_cd90 {
     float m_d06240(int a, int b, int key, float f);   // cRelationshipManager::RecordEvent
     void m_676e90(uint id, int x);    // Achievements::Controller::AutoTest
     int  m_d01e30(Obj_s0102_cd90* empire, Obj_s0102_cd90* player);           // cRelationshipManager::EndAlliance
-    float m_d00a10(int empireId, int playerId, int zero);  // cRelationshipManager::ClampRelationship
     void m_d06920(Obj_s0102_cd90* empire, Obj_s0102_cd90* player);           // cRelationshipManager::StartAlliance
     void m_d05830(int empireId, int playerId);
     void m_d038e0(Obj_s0102_cd90* empire, Obj_s0102_cd90* player);           // cRelationshipManager::StartPeace
@@ -339,9 +365,6 @@ struct Obj_s0102_cd90 {
     Obj_s0102_cd90* m_b1fdb0();                                   // cGameNounManager::GetAvatar
     int  m_c30c80();
     void m_60d860(uint id, int v);                     // cPollinator::UpdateProperty
-    void m_c5b370(Obj_s0102_cd90* target);                        // cPlanetMission::SetTarget
-    void m_c47180(int param);
-    int  m_c5b530();                                   // cSPRaidEvent::GenerateBomberCount
     void m_c5b390(int n);
     void m_c485b0();                                   // cSPMission::Accept
     void m_c322f0(int v);
@@ -412,13 +435,10 @@ struct LaunchData {
 };
 struct MissionMgr {
     Obj_s0102_cd90* m_fec590(uint id, int param, Obj_s0102_cd90* empire, int zero);  // CreateMissionFromID
-    char m_fee590(Obj_s0102_cd90* planet, int* out);                      // IsPlanetARaidTarget
 };
 struct RelTuning {
-    float m_1040820(float rel);
 };
 struct RandomGlobal {
-    double RandomDouble();
 };
 struct Planet_s0102_cd90 { uint pad[79]; Obj_s0102_cd90* emp; };           // +0x13c
 inline uint& nounField_s0102_cd90(Obj_s0102_cd90* n, int off) { return *(uint*)((char*)n + off); }
@@ -522,7 +542,6 @@ struct SPVectorU {
     unsigned* begin;    // +0x00
     unsigned* end;      // +0x04
     unsigned* cap;      // +0x08
-    void DoInsertValueI(unsigned* pos, const unsigned& v); // 0x004558a0
 };
 extern SPVectorU g_requestedPlanets; // 0x016decac
 struct PtrVec_s0102_daa0 {
@@ -801,10 +820,10 @@ void TryCreateAlliance(int empireId)
     Obj_s0102_cd90* empire = StarManager_s0102_cd90()->m_ba9370(empireId);
     SpaceGameGet_s0102_cd90();
     Obj_s0102_cd90* player = GetPlayerEmpire_s0102_cd90();
-    float rel = RelationshipManager_s0102_cd90()->m_d00a10(empireId, ((PlayerObj*)player)->empire_id, 0);
-    float threshold = Fn_010407c0()->m_1040820(rel);
+    float rel = ((RelBook*)RelationshipManager_s0102_cd90())->GetRel(empireId, ((PlayerObj*)player)->empire_id, 0);
+    float threshold = ((cSpaceTuning*)Fn_010407c0())->FUN_01040820(rel);
     extern RandomGlobal g_1601760; // 0x01601760
-    double r = g_1601760.RandomDouble();
+    double r = ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform();
     if (threshold < (float)r) {
         Obj_s0102_cd90* emp = GetActivePlanet_s0102_cd90()->emp;
         Fn_00b3d4a0_s0102_cd90()->m_aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
@@ -872,9 +891,9 @@ void AttackPlanet(int param1, int param2)
     Obj_s0102_cd90* raid = vc1<Obj_s0102_cd90*>(mission, 0xc, 0x3960c0a);
     if (!raid)
         return;
-    raid->m_c5b370(empire);
-    raid->m_c47180(param2);
-    int n = raid->m_c5b530();
+    ((cRaidEvent*)raid)->SetTargetEmpire((SP::cEmpire*)empire);
+    ((SP::cSPMission_s00c4_6ab0*)raid)->FUN_00c47180(param2);
+    int n = ((cSPRaidEvent*)raid)->GenerateBomberCount();
     raid->m_c5b390(n);
     raid->m_c485b0();
 }
@@ -886,7 +905,7 @@ int GetAttackRequestResponse(int param)
     int idx = g_targetPlanetIndex;
     Obj_s0102_cd90* banners = StarManager_s0102_cd90()->m_ba6dc0(g_attackRequestPlanets[idx]);
     int local;
-    if (GetMissionManager_s0102_cd90()->m_fee590(banners, &local)) {
+    if (((cSPMissionManager_s00fe_e3d0*)GetMissionManager_s0102_cd90())->IsPlanetARaidTarget(banners, (unsigned int*)&local)) {
         if (local == param)
             ret = 0x6f3064cc;
         else
@@ -1187,7 +1206,7 @@ void FUN_0102daa0(cGameNounManager* param_1)
                         *g_requestedPlanets.end = context;
                         ++g_requestedPlanets.end;
                     } else {
-                        g_requestedPlanets.DoInsertValueI(g_requestedPlanets.end,
+                        ((SpUIntVector*)&g_requestedPlanets)->DoInsertValue(g_requestedPlanets.end,
                                                           context);
                     }
                     break;      // only the first matching record per entry

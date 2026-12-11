@@ -9,7 +9,10 @@
 #include "SP/cInteractionTarget.h"
 #include "SP/cInteractionAgent.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
@@ -25,7 +28,6 @@ void __cdecl FUN_005f9450(void* pString, const char* pFormat, ...);  // 0x005f94
 
 // eastl::basic_string<char>::assign(first, last) as retail's out-of-line copy
 struct tStringAssign {
-    void assign(const char* pBegin, const char* pEnd);          // 0x00454cb0
 };
 
 // TODO(rewrite): stand-in for the behavior manager SP_BehaviorManager() returns (no header yet)
@@ -254,7 +256,7 @@ cInteraction* cInteractionAgent::GetActiveInteraction() const
 // @ 0x00abfbe0
 void cInteractionAgent::GetInteractionStackDebugString(eastl::basic_string<char, eastl::allocator>* pString) const
 {
-    ((tStringAssign*)pString)->assign(g_szStackHeader, g_szEmptyText);
+    ((BasicString*)pString)->assign(g_szStackHeader, g_szEmptyText);
     EA::AutoRefCount<cInteraction>* pSlot = mDebugInteractionDeque.mItEnd.mpCurrent;
     EA::AutoRefCount<cInteraction>* pBlockEnd = mDebugInteractionDeque.mItEnd.mpEnd;
     EA::AutoRefCount<cInteraction>* pLastBlock = mDebugInteractionDeque.mItEnd.mpBegin;

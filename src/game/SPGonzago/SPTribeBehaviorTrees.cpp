@@ -4563,7 +4563,7 @@ struct ObjV
     void  FUN_00db5c20(void*, void*);            // 0x00db5c20
 };
 char  __cdecl FUN_00c0d3a0(void*);                       // 0x00c0d3a0
-void  __cdecl FUN_00acca00(void*, void**);               // 0x00acca00  spstl::remove_1st
+void  __cdecl remove_1st(void*, void**);               // 0x00acca00  spstl::remove_1st
 u32   __cdecl FUN_00b6f0c0(u32);                         // 0x00b6f0c0
 void* __cdecl FUN_00b3d4e0(u32);                         // 0x00b3d4e0
 void* __cdecl FUN_00bc9b00_s00db_5e80();                           // 0x00bc9b00  agent-order manager singleton
@@ -11957,7 +11957,7 @@ char __cdecl FUN_00db5e80(void* creature_, void* tribe_)
 
         evt = 0x4f7d2332;
         FUN_00c0d3a0(creature_);
-        FUN_00acca00((char*)((ObjV*)creature_)->FUN_00c04590() + 0x40, (void**)&creature_);
+        remove_1st((char*)((ObjV*)creature_)->FUN_00c04590() + 0x40, (void**)&creature_);
         ((ObjV*)creature_)->FUN_00c045a0(herd);
 
         {   // eastl::vector<EA::AutoRefCount<cSPCreatureBase>>::push_back at herd+0x40

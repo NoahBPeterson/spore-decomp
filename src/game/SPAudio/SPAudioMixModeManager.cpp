@@ -10,6 +10,10 @@
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include <string.h>
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 #pragma warning(disable: 4100)
 
@@ -296,7 +300,6 @@ struct MixModeRbtree {
     uint8_t m00[0x0c];
     void*   mpRoot;
     uint8_t m10[0x0c];
-    void    DoNukeSubtree(void* node); // 0x009a9600
 };
 
 class cFactoryMixModeImpl {
@@ -423,7 +426,7 @@ void* cFactoryMixModeImpl::scalar_deleting_destructor(unsigned char flags)
     if ((int)(e - b) > 1 && b != 0)
         operator delete(b);
     MixModeRbtree* tree = &mTree;
-    tree->DoNukeSubtree(tree->mpRoot);
+    ((WorldMapStorage*)tree)->DoNukeSubtree((eastl::rbtree_node_base*)tree->mpRoot);
     mMutex.~Mutex();
     mVtbl = (void*)g_vtblBackgroundLoading;
     if (flags & 1)

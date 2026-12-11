@@ -49,6 +49,39 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
 void operator delete[](void*);  // 0x00f47380
+struct MsgIn;
+struct EditorMessage;
+struct ShaderState {  // defined in SPEngine/_at_00770000.cpp
+    void setSlotU0(int, char);  // 0x00777a60
+    void setSlotU1(int, char);  // 0x00777a80
+};
+struct SelectCommand {  // defined in SPGonzago/SPFruitManager.cpp
+    bool Execute(int);  // 0x0040f3f0
+};
+struct EditorHandler {  // defined in SPGonzago/SPFruitManager.cpp
+    bool HandleMessage(EditorMessage*);  // 0x0040fe00
+};
+struct TripleVec {  // defined in SPGonzago/_at_00410000.cpp
+    void PushBackDefault();  // 0x0041ffc0
+};
+namespace SP {
+struct cSkinObject_s004c_a6e0 {  // defined in SPBake/SPEditorSkinPart.cpp
+    bool BuildSkeleton();  // 0x004ca6e0
+}; }
+namespace SP {
+struct cSkinObject_s004c_b340 {  // defined in SPBake/SPEditorSkinPart.cpp
+    int BuildBones();  // 0x004cb820
+}; }
+struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
+    void FreeNodes(void*);  // 0x004e8a30
+};
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void PreRotateY(float);  // 0x006baa70
+};
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
 void Obj15_20070(void*);  // 0x00720070
 bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 unsigned char GetGlobalExportFlag();  // 0x00461510
@@ -2583,11 +2616,9 @@ struct Obj {
     bool OnA(int arg);          // 0x40e5b0
     bool Fn40eb70();
     bool Fn40f110();
-    bool Fn40f3f0(int);
     bool Fn40f4a0(int);
-    bool Fn40f820(int);
-    bool Fn40fc00(int);
-    bool Fn40fe00(int);
+    bool Fn40f820(MsgIn*);
+    bool Fn40fc00(MsgIn*);
     bool Fn4103c0(int);
     bool Fn410dd0(int);
     bool Fn410f90(int);
@@ -2909,7 +2940,6 @@ struct EntryVector {
     Entry* end;
     void Destroy(Entry* b, Entry* e);   // 0x0050f740
     void clear() { Destroy(begin, end); }
-    void GrowEntries();                 // 0x0041ffc0
 };
 struct IntVector {
     int* begin; int* end;
@@ -4021,9 +4051,7 @@ struct ThreadedObject_s0041_86c0 {  // 0xBC bytes
     intrusive_ptr_s0041_86c0<DefaultRefCounted_s0041_86c0> mpItemB;  // +0x38
     uint32_t pad3C[(0xbc - 0x3c) / 4];
     ThreadedObject_s0041_86c0(EditorSource* pOwner);  // 0x004C6DF0
-    void Method1();  // 0x004CA6E0
     void Method2();  // 0x004CB340
-    void Method3();  // 0x004CB820
     void Release();  // 0x00404F90
 };
 template <>
@@ -4407,7 +4435,6 @@ struct KeySet {
     KeySet(const uint8_t* tag);              // 0x004b5980
     void Insert(void* outPair, ResKey3* key, bool b);   // 0x004290c0 DoInsertValue_unique
     void Find(void* outIter, ResKey3* key);              // 0x00422b00
-    void DoNuke(void* root);                             // 0x004e8a30
 };
 struct KeyIter {
     void* mpNode;
@@ -4525,7 +4552,6 @@ struct MemoryStream {
     uint32_t pad[9];
     MemoryStream(void* a, void* b, const char* name);       // 0x0093c270
     void AddRef();                                          // 0x0083f5d0
-    void SetOption(int opt, float v);                       // 0x0093bb40
     void SetSize(int n);                                    // 0x0093c370
     bool SetPosition(int off, int type);                    // 0x0093c0c0
     uint32_t GetSize();                                     // 0x00fc7e50
@@ -5170,7 +5196,6 @@ struct Modifier {
     void AssignCopy(const Modifier& o);   // 0x0040ce80  (copy constructor)
     void Accumulate(const Modifier& o);   // 0x0040ccb0  (pos/rot/scale accumulate)
     void AccumulateScaled(const Modifier& o); // 0x0040cd80
-    void PreRotateY(float angle);         // 0x006baa70
     void AssignFrom(const Modifier& o);   // 0x00537dc0  (cSPTransform::operator=)
 };
 struct EditorRefSlot {               // { object pointer, released via its vtable or 0x453540 }
@@ -5322,8 +5347,6 @@ struct SlotAbility {                           // 0x70-byte shader/ability wrapp
     uint32_t mPad[0x1c];
     void Ctor();                               // 0x0040d010
     void SetResource(int a, void* b);          // 0x0077cb10
-    void SetSlot0(int a, int b);               // 0x00777a60
-    void SetSlot1(int a, int b);               // 0x00777a80
 };
 class ResourceManager_s0040_aeb0 {
 public:
@@ -8072,7 +8095,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     // ------------------------------------------------------------------
     Modifier savedXf;
     savedXf.AssignCopy(model->mTransform);
-    model->mTransform.PreRotateY(kPartYaw);
+    ((XForm2*)&model->mTransform)->PreRotateY(kPartYaw);
 
     void* instance = mgr->CreateInstance(model, -1);
 
@@ -8374,8 +8397,8 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                             if (sa != 0) {
                                 sa->Ctor();               // 0x0040d010
                                 sa->SetResource(0, res);  // 0x0077cb10
-                                sa->SetSlot0(0, 1);       // 0x00777a60
-                                sa->SetSlot1(0, 2);       // 0x00777a80
+                                ((ShaderState*)sa)->setSlotU0(0, 1);       // 0x00777a60
+                                ((ShaderState*)sa)->setSlotU1(0, 2);       // 0x00777a80
                                 slot->Push((int)sa);
                             }
                         }
@@ -8830,11 +8853,11 @@ bool Dispatcher::Handle(uint32_t id, int arg)
     case 0x2458018: return OBJ->OnReset(arg);
     case 0x67B65F1: return OBJ->Fn40eb70();
     case 0x67B65F2: return OBJ->Fn40f110();
-    case 0x245801E: return OBJ->Fn40f3f0(arg);
+    case 0x245801E: return ((SelectCommand*)OBJ)->Execute(arg);
     case 0x522264D: return OBJ->Fn40f4a0(arg);
-    case 0x52DEB99: return OBJ->Fn40f820(arg);
-    case 0x5302B02: return OBJ->Fn40fc00(arg);
-    case 0x530781E: return OBJ->Fn40fe00(arg);
+    case 0x52DEB99: return OBJ->Fn40f820((MsgIn*)arg);
+    case 0x5302B02: return OBJ->Fn40fc00((MsgIn*)arg);
+    case 0x530781E: return ((EditorHandler*)OBJ)->HandleMessage((EditorMessage*)arg);
     case 0x52DEB9E: return OBJ->Fn4103c0(arg);
     case 0x29D3C4C: return OBJ->Fn410dd0(arg);
     case 0x29D57F4:
@@ -9302,7 +9325,7 @@ void Owner::Rebuild()
                             GetArrayPropB(sub.p, 0x105f5304, &cntC, &dataC) &&
                             cntA >= 3 && cntA == cntB && cntA == cntC)
                         {
-                            entries.GrowEntries();
+                            ((TripleVec*)&entries)->PushBackDefault();
                             Entry* e = entries.end - 1;
                             e->key = keys[i];
                             e->count = cntA;
@@ -10472,7 +10495,7 @@ bool EditorResource::Setup(LoadHandle_s0041_86c0* pParent)
 // @ 0x00418f90
 void EditorResource::NotifyA(LoadHandle_s0041_86c0* pParent)
 {
-    mpThreaded.get()->Method1();
+    ((SP::cSkinObject_s004c_a6e0*)mpThreaded.get())->BuildSkeleton();
     mpThreaded.get()->Method2();
     pParent->ProcessB(this);
 }
@@ -10480,7 +10503,7 @@ void EditorResource::NotifyA(LoadHandle_s0041_86c0* pParent)
 // @ 0x00418fd0
 bool EditorResource::NotifyB(LoadHandle_s0041_86c0* pParent)
 {
-    mpThreaded.get()->Method3();
+    ((SP::cSkinObject_s004c_b340*)mpThreaded.get())->BuildBones();
     return true;
 }
 
@@ -11031,8 +11054,8 @@ void DumpBlockDescriptions(int group, int instance)
 
     MemoryStream ms(0, 0, "UTF/MemoryStream");
     ms.AddRef();
-    ms.SetOption(1, 1.0f);
-    ms.SetOption(2, 2.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&ms)->SetProperty(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&ms)->SetProperty(2, 2.0f);
 
     for (unsigned t = 0; t < 6; ++t) {
         ids.erase(ids.mpBegin, ids.mpEnd);
@@ -11100,7 +11123,7 @@ void DumpBlockDescriptions(int group, int instance)
     for (uint32_t* p = ids.mpBegin; p < ids.mpEnd; ++p) {
     }
     ids.FreeAll();
-    seen.DoNuke(seen.mpRoot);
+    ((FreeCtx*)&seen)->FreeNodes(seen.mpRoot);
 }
 
 // @ 0x0042f720

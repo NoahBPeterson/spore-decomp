@@ -7,6 +7,19 @@ extern "C" void FUN_00d773c0();
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
+class cVObj;
+struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
+};
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void d0c0(unsigned int, char);  // 0x00c0d0c0
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    cVObj* FUN_00c1d460(unsigned int, unsigned int);  // 0x00c1d460
+};
 class cSPCreatureBase;
 struct cStimulusContext;
 cSPCreatureBase* WatchMemoryBlock(cStimulusContext*);  // 0x00d999d0
@@ -42,10 +55,7 @@ struct Creature {
     bool  Func_c0ba30();             // 0x00c0ba30
     void  Func_c17350(int, int);     // 0x00c17350
     void  Func_c0b970(float);        // 0x00c0b970
-    void  Func_c0d0c0(int, int);     // 0x00c0d0c0
     void  SetCurrentToolEffect(int, int); // 0x00c24f40
-    void  Func_c1d460(int, int);     // 0x00c1d460
-    void  Func_c14750(int);          // 0x00c14750
 };
 struct OrderMgr {
     void* FirstPending();                        // 0x00bca2c0
@@ -54,7 +64,6 @@ struct OrderMgr {
     void  Func_bcb480(void*, void*, void*, void*); // 0x00bcb480
 };
 struct OrderMgrPlayApi {
-    void* Play(int, int);    // 0x00bc96a0
 };
 struct OrderMgrPlay {
     u8  mPad00[8];            // +0x00
@@ -92,7 +101,7 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
             ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
     }
 
-    void* watched = WatchMemoryBlock((cStimulusContext*)(((OrderMgrPlay*)self->mOrderMgr)->mApi.Play(0x20000, 0)));
+    void* watched = WatchMemoryBlock((cStimulusContext*)(((Stimuli*)&((OrderMgrPlay*)self->mOrderMgr)->mApi)->Find(0x20000, 0)));
 
     void* node = ((OrderMgr*)FUN_00bc9b00())->FindNode(0x4e3feef, (void*)FUN_00d773c0, holder);
     void* ebp;
@@ -111,11 +120,11 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
         ((void (__thiscall*)(VtblObj*, int))self->mVec.mVtbl[0x54 / 4])(&self->mVec, 0);
         holder->m0 = 1;
         self->Func_c0b970(0.0f);
-        self->Func_c0d0c0(6, 1);
+        ((CCB_s00c0_ce80*)self)->d0c0(6, 1);
         self->SetCurrentToolEffect(0, -1);
-        self->Func_c1d460(0x9005e011, 0x9005e011);
+        ((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d460(0x9005e011, 0x9005e011);
         if (!((bool (__thiscall*)(VtblObj*))self->mVec.mVtbl[0xf8 / 4])(&self->mVec))
-            self->Func_c14750(1);
+            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
         return true;
     }
     return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, 0xb);

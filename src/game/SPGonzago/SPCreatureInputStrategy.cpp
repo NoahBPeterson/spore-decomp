@@ -32,6 +32,80 @@
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
 #include "SP/GameMode.h"
+struct Avatar_s00f1_9e70;
+struct NukeNode;
+struct ObjHdr;
+struct Transform;
+struct Vec3f;
+struct cDescNode;
+struct cKillInfo;
+namespace eastl { struct rbtree_node_base; }
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int FindFirstEmpty();  // 0x00c0f620
+    unsigned int FindFirstValid();  // 0x00c0f780
+};
+namespace Simulator {
+struct cScenarioPlayMode_s00f1_9e70 {  // defined in SPGonzago/_at_00f10000.cpp
+    int FUN_00f1a320(Avatar_s00f1_9e70*, ObjHdr*, char*);  // 0x00f1a320
+    bool FUN_00f1a440(int, ObjHdr*);  // 0x00f1a440
+    bool FUN_00f1a640(int);  // 0x00f1a640
+}; }
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void FUN_00c1c080(unsigned int, Vec3f*, Vec3f*, float, float);  // 0x00c1c080
+};
+namespace SP {
+struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
+    void SetEnabled(unsigned char);  // 0x00c6ace0
+    void SpawnAnimalsIfUnderfilled();  // 0x00c6b540
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct PaintSystemHost {  // defined in SPEditors/SPPlayModeBGMgr.cpp
+    bool SetPlayMode(int);  // 0x00b1e410
+};
+struct cAgentOrderManager {  // defined in SPGonzago/_at_00bc0000.cpp
+    unsigned int FindSlot(int, int, int, int);  // 0x00bca0c0
+};
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void ClampHunger(float);  // 0x00c0b9d0
+}; }
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    int e6a0();  // 0x00c0e6a0
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool HasFlag(unsigned int);  // 0x00c773d0
+}; }
+struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
+    void LocalToWorldTransform(Transform*);  // 0x00c897e0
+};
+struct cCreatureDisplayStrategy {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
+    void SetUIVisible(int);  // 0x00d2c200
+};
+struct cCreatureModeStrategy_s00d3_9360 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void OnCreatureEvent(unsigned int, cKillInfo*);  // 0x00d39360
+};
+struct cCreatureModeStrategy_s00d3_b920 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void FUN_00d3c6a0(char);  // 0x00d3c6a0
+};
+namespace SP {
+struct cCreatureModeStrategy_s00d3_c970 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void SignalCreatureEvent(unsigned int);  // 0x00d3cdc0
+}; }
+struct cDescTree {  // defined in SPGonzago/SPAppData.cpp
+    void Free(cDescNode*);  // 0x00e4b990
+};
+struct NukeTree {  // defined in SPGonzago/SPCellSlowCompile.cpp
+    void Nuke(NukeNode*);  // 0x00e84940
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct cGameObject;
@@ -126,7 +200,6 @@ struct StrNukeMap {
   int mDummy;
   RBNodeBase mAnchor;
   unsigned mnSize;
-  void __thiscall DoNuke(RBNodeBase* pNode);  // 0x00e84940
 };
 extern StrNukeMap gScriptNames;  // 0x015682ec
 extern void* gScriptOwner;       // 0x0167be94
@@ -258,7 +331,6 @@ struct cSpatialObject {
     virtual bool VSlot58();                 // 0x58
     PV4
     virtual BBox GetBBox();                 // 0x6c (struct returned through a hidden pointer)
-    void LocalToWorldTransform(cSPTransform_s00d2_f940* out);   // 0x00c897e0
 };
 struct IVisualEffect {
     virtual void AddRef();
@@ -321,9 +393,6 @@ struct ObjWithMode : ObjFlags { char pad88[0x110 - 0x88]; int mMode; };         
 struct ObjWithSp0 : ObjHdr { char pad04[0xc0 - 4]; cSpatialObject mSpC0; };      // +0xc0
 struct cSPCreatureBase;
 struct cInteractionState {                       // gGlobals->mpState (+0x78)
-    int  FUN_00f1a320(cSPCreatureBase* who, ObjHdr* target, char* outFlag);   // 0x00f1a320
-    bool FUN_00f1a640(int idx);                  // 0x00f1a640
-    bool FUN_00f1a440(int idx, ObjHdr* target);  // 0x00f1a440
 };
 struct cInteractionGlobals { char pad[0x78]; cInteractionState* mpState; };
 extern cInteractionGlobals* gInteraction;        // 0x016c7aa4
@@ -342,21 +411,17 @@ struct cSPCreatureBase {
     // methods (all thiscall)
     int   FUN_00c0ee60();                        // returns +0xe7c
     cSPCreatureBase* GetTargetAsCreature();      // 0x00c0ee70
-    int   FUN_00c0f620();
-    int   FUN_00c0f780();
     int   FUN_00c0f8a0(int idx);
     int   FUN_00c0f8f0(void* o);
     struct cB2* FUN_00c04750();
     float FUN_00c0bb10();
     bool  FUN_00c0b770();
     int   FUN_00c0bc00();
-    bool  FUN_00c0c0e0();
-    int   GetSocialGoal();                       // 0x00c0e6a0
     bool  FUN_00bfc480();
     bool  FUN_00c13c60(int a, int b, bool c);
     int   FUN_00c6aa30();
 };
-struct cSub48 { int FUN_00bca0c0(int a, int b, int c, int d); };
+struct cSub48 { };
 struct cSub4c { char pad[0x1d8]; int mState; };
 struct cB2 { char pad[2]; char mB2; };
 struct cAvatarSystem { int FUN_00ba3f90(int a, void* b, void* c); };
@@ -365,7 +430,7 @@ struct cNounManager {
     cSPCreatureBase* GetAvatar();                // 0x00b1fdb0
     struct cTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
-struct cTerrainSphere { bool FUN_00c773d0(uint32_t id); };   // 0x00c773d0
+struct cTerrainSphere { };   // 0x00c773d0
 cNounManager* __cdecl NounManager();             // 0x00b3d300
 bool __cdecl FUN_00f0a690(ObjHdr* o);
 struct cObjB { char pad[0x38]; int mF38; };
@@ -586,7 +651,6 @@ namespace SP {
 struct cCreatureAnimal {
   void PlayAnimation(uint64_t flags, float range, int a, int b, int c, int d);    // 0x00c03190
   void MoveToPointAndFacingAtSpeed(int mode, const Vector3* p, const Vector3* d, float s0, float s1);  // 0x00c1c5c0
-  void MoveToPointFacing(int mode, const Vector3* p, const Vector3* d, float s0, float s1);            // 0x00c1c080
 
   char pad0[0xc0];
   cLocomotiveObject_s00d3_1a70 mLoco;            // +0xc0
@@ -906,11 +970,7 @@ struct cCreatureAnimal_s00d3_5190 {
   void PlayAnimation(uint64_t flags, float range, int a, int b, int c, int d);   // 0x00c03190
   cCreatureAnimal_s00d3_5190* GetSpeciesTemplate();                           // 0x00c04590
   float GetHealth();                                               // 0x00c0b9c0
-  void SetHealth(float h);                                         // 0x00c0b9d0
   bool IsInWater();                                                // 0x00c0c120
-  void ReturnToIdle(int v);                                        // 0x00c14750
-  void SetupFromTemplate(int v);                                   // 0x00c6ace0
-  void FinishSetup();                                              // 0x00c6b540
 
   char pad0[0x88];
   uint32_t m88;                       // +0x88
@@ -1048,7 +1108,7 @@ namespace SP {
 struct cHintManager { void ShowHint(int a, uint32_t id, int b); };  // 0x00e3e350
 }
 namespace SP {
-struct cGameModeMgr { void Leave(uint32_t id); };                // 0x00b1e410
+struct cGameModeMgr { };                // 0x00b1e410
 }
 namespace SP {
 struct cTutorial { void Select(void* animal); void Tag(int k, void* where, void* animal); };  // 0x00ba4f30 / 0x00ba48b0
@@ -1060,7 +1120,7 @@ namespace SP {
 struct cEditorLauncher { void Launch(int v) { ((void(__thiscall*)(void*, int))VFUNC(this, 0x28))(this, v); } };
 }
 namespace SP {
-struct cSubStrategy { void Exit(int v); };                       // 0x00d2c200
+struct cSubStrategy { };                       // 0x00d2c200
 }
 namespace SP {
 struct cUIRolloverTarget { void Activate() { ((void(__thiscall*)(void*))VFUNC(this, 0x48))(this); } };
@@ -1071,9 +1131,6 @@ public:
   static cCreatureModeStrategy_s00d3_5190* Instance();                 // 0x00d38840
   static cCreatureModeStrategy_s00d3_5190* spInstance;                 // 0x0169e294
   static void NotifyEvent(float value);                     // 0x00d2e8a0
-  void NotifyWantToGoToEditor(int v);                       // 0x00d3c6a0
-  void SignalCreatureEvent(uint32_t id);                    // 0x00d3cdc0
-  void PostKillMessage(uint32_t id, void* data);            // 0x00d39360
   char pad[0x68];
   cSubStrategy* mpSub;   // +0x68
 };
@@ -1372,7 +1429,7 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
     Tutorial()->Select(targetAnimal);
   avatar->SetCreatureTarget(target, true, 0);
   if (targetAnimal && SP::GetCurrentGameMode() != 0x1654c10)
-    cCreatureModeStrategy_s00d3_5190::Instance()->SignalCreatureEvent(0x533535db);
+    ((SP::cCreatureModeStrategy_s00d3_c970*)cCreatureModeStrategy_s00d3_5190::Instance())->SignalCreatureEvent(0x533535db);
   return true;
 }
 }
@@ -1981,8 +2038,6 @@ struct RBTree {                            // eastl int-keyed rbtree  (0x18 byte
     u8    mFlag;                           // +0x10
     u32   mField14;                        // +0x14
     void FUN_b1b830(void* value);          // 0x00b1b830
-    void FUN_e4b990(void* value);          // 0x00e4b990
-    void DoNukeSubtree(void* node);        // 0x009a9600
 };
 struct cGonzagoTimer {
     u32 mData[8];
@@ -2313,7 +2368,7 @@ void cStateMachineHost::LoadStateMachine(const char* name)
   --sParserStack.mpEnd;
   if (!gScriptParser) {
     gScriptOwner = 0;
-    gScriptNames.DoNuke(gScriptNames.mAnchor.mpNodeParent);
+    ((NukeTree*)&gScriptNames)->Nuke((NukeNode*)gScriptNames.mAnchor.mpNodeParent);
     gScriptNames.mAnchor.mpNodeRight = &gScriptNames.mAnchor;
     gScriptNames.mAnchor.mpNodeLeft = &gScriptNames.mAnchor;
     gScriptNames.mAnchor.mpNodeParent = 0;
@@ -2475,7 +2530,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             ObjWithSp0* o = (ObjWithSp0*)ObjCast(obj, 0x18eb45e);
             if (!((a1 == 8 && a2 == 0) || (a1 == 0x40000 && a2 == 0))) return;
             effectId = 0x4ae30884;
-            o->mSpC0.LocalToWorldTransform(&xform);
+            ((cSO*)&o->mSpC0)->LocalToWorldTransform((Transform*)&xform);
             break;
         }
         case 0x2c9cc91: {
@@ -2525,7 +2580,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
         }
         case 0x52aa6122: {
             ObjSpatial34* o = (ObjSpatial34*)ObjCast(obj, 0x52aa6122);
-            o->mSp34.LocalToWorldTransform(&xform);
+            ((cSO*)&o->mSp34)->LocalToWorldTransform((Transform*)&xform);
             effectId = 0x4ae30884;
             break;
         }
@@ -2596,7 +2651,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         inGameS = SP::GetCurrentGameMode() == 0x1654c10;
         if (inGameS && FUN_00f0a690(obj)) return 0x12;
         flagS = 0;
-        idxS = inGameS ? gInteraction->mpState->FUN_00f1a320(avatar, obj, &flagS) : avatar->FUN_00c0f780();
+        idxS = inGameS ? ((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a320((Avatar_s00f1_9e70*)avatar, obj, &flagS) : ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idxS == -1) {
             cSPCreatureBase* cr = FUN_00ae6740(obj);
             if (cr->FUN_00bfc480()) return NotHandled(pHandled);
@@ -2605,10 +2660,10 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         }
         if (FUN_00d2e490() == 0 || flagS) {
             if (avatar->mpB4C->mState == 0x39f6486) return NotHandled(pHandled);
-            if (inGameS && !gInteraction->mpState->FUN_00f1a440(idxS, obj)) return NotHandled(pHandled);
+            if (inGameS && !((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a440(idxS, obj)) return NotHandled(pHandled);
             return 0xc;
         }
-        if (inGameS && !gInteraction->mpState->FUN_00f1a640(idxS)) return NotHandled(pHandled);
+        if (inGameS && !((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a640(idxS)) return NotHandled(pHandled);
         return 0xd;
     case 0x18eb45e: {
         cSPCreatureBase* c = (cSPCreatureBase*)ObjCast(obj, 0x18eb45e);
@@ -2617,7 +2672,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         bool sameTeam = (c->mB20 == avatar->mB20);
         if (avatar == c) {
             if (SP::GetCurrentGameMode() == 0x1654c10) return 0x1c;
-            int idx = avatar->FUN_00c0f780();
+            int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
             if (idx == -1) return 0;
             ObjHdr* o = FUN_00ae66d0(avatar->FUN_00c0f8a0(idx));
             if (!o) return 0;
@@ -2633,7 +2688,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         }
         if (c->mB5E != 0) {
             if (gFlag01582df6) {
-                int idx = avatar->FUN_00c0f780();
+                int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
                 if (idx != -1 && FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) == 0) return 0x16;
             }
             if (sameTeam) return 0;
@@ -2642,17 +2697,17 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             return 8;
         }
         char flag = 0;
-        int idx = inGame ? gInteraction->mpState->FUN_00f1a320(avatar, obj, &flag) : avatar->FUN_00c0f780();
+        int idx = inGame ? ((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a320((Avatar_s00f1_9e70*)avatar, obj, &flag) : ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx != -1) {
             if (FUN_00d2e490() == 0 || flag) {
                 if (c->FUN_00c0b770() && avatar->mpB4C->mState != 0x39f6486) {
                     int h = avatar->FUN_00c0f8a0(idx);
                     if (c->FUN_00c13c60(h, 1, !inGame)) {
                         if (!inGame) return 0xc;
-                        if (gInteraction->mpState->FUN_00f1a440(idx, obj)) return 0xc;
+                        if (((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a440(idx, obj)) return 0xc;
                     }
                 }
-            } else if (!inGame || gInteraction->mpState->FUN_00f1a640(idx)) {
+            } else if (!inGame || ((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a640(idx)) {
                 int h = avatar->FUN_00c0f8a0(idx);
                 if (!((c->mB58 >> 8 & 1) && FUN_00d2ede0(h))) return 0xd;
             }
@@ -2664,10 +2719,10 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (FUN_00d2e490() == 0) {
             if (avatar->mpB4C->mState == 0x39f6486) return 0xb;
             if (FUN_00b3d4c0()->FUN_00ba3f90(c->FUN_00c0bc00(), c, avatar) == 5 &&
-                c->mpB48->FUN_00bca0c0(2, 1, 0, 0) == -1)
+                ((cAgentOrderManager*)c->mpB48)->FindSlot(2, 1, 0, 0) == -1)
                 return 0xe;
-            if (SP::GetCurrentGameMode() == 0x1654c10 && c->FUN_00c0c0e0()) return 0xe;
-            if (c->GetSocialGoal() == 0 && c->VSlotD4()) return 0x10;
+            if (SP::GetCurrentGameMode() == 0x1654c10 && ((C_s00c0_bd70*)c)->Flag388()) return 0xe;
+            if (((CCM_s00c0_ddb0*)c)->e6a0() == 0 && c->VSlotD4()) return 0x10;
             return 0xf;
         }
         if (ParseHelper((SP::cPropertyList*)(cCreatureModeStrategy_s00d2_f940::Instance()->mRefB4.get()), 0x39b674a2, 0) &&
@@ -2683,7 +2738,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             o->mState != 4 && o->mState != 5 && o->mState != 3) {
             if (FUN_00b3d4c0()->FUN_00ba3f90(o->mpF4->mA4 + 0x504, 0, 0) != 6) return 0x15;
         }
-        int idx = avatar->FUN_00c0f780();
+        int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx == -1) return NotHandled(pHandled);
         if (FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) != 0) return NotHandled(pHandled);
         return 0x16;
@@ -2697,8 +2752,8 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (SP::GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
         if (o->mF70 == 0) return NotHandled(pHandled);
         if (avatar->FUN_00c13c60((int)o, 0, SP::GetCurrentGameMode() != 0x1654c10)) {
-            if (avatar->FUN_00c0f620() == -1) {
-                int idx = avatar->FUN_00c0f780();
+            if (((Simulator_cCreatureBase*)avatar)->FindFirstEmpty() == -1) {
+                int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
                 if (idx != -1 && FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) == 0) return 0x16;
             }
             return 0x19;
@@ -2713,7 +2768,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         int st = o->mState;
         if (st == 4) return NotHandled(pHandled);
         if (st == 0) {
-            int idx = avatar->FUN_00c0f780();
+            int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
             if (idx != -1 && FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) == 0) return 0x16;
         }
         return 0x17;
@@ -2722,9 +2777,9 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         cObjSp34* o = obj->GetTypeID() == 0x52aa6122 ? (cObjSp34*)obj : 0;
         if (o->FUN_00c6aa30() != avatar->mB20) return NotHandled(pHandled);
         if (!o->mSp34.VSlot58()) {
-            if (!NounManager()->GetCurrentTerrainSphere()->FUN_00c773d0(0x514a219)) return 0x14;
+            if (!((SP::cPlayer_s00c7_7380*)NounManager()->GetCurrentTerrainSphere())->HasFlag(0x514a219)) return 0x14;
         }
-        int idx = avatar->FUN_00c0f780();
+        int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx == -1) return NotHandled(pHandled);
         if (FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) != 0) return NotHandled(pHandled);
         return 0x13;
@@ -3041,7 +3096,7 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
     bool newAutoRun = g_bAutoRun && !mouseMode;
     if (!mouseMode && moveKeys) {
       Vector3 face = forward;
-      avatar->MoveToPointFacing(2, &goal, &face, g_MoveGoalMinDist, g_MoveGoalMaxDist);
+      ((cSPCreatureBase_s00c1_bad0*)avatar)->FUN_00c1c080(2, (Vec3f*)&goal, (Vec3f*)&face, g_MoveGoalMinDist, g_MoveGoalMaxDist);
     } else {
       Vector3 face;
       normalized_safe(&face, &dir);
@@ -3434,13 +3489,13 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
 {
   if (messageID == 0x477f66c) {
     UIManagerA()->Reset();
-    cCreatureModeStrategy_s00d3_5190::Instance()->mpSub->Exit(0);
+    ((cCreatureDisplayStrategy*)cCreatureModeStrategy_s00d3_5190::Instance()->mpSub)->SetUIVisible(0);
     HintManager()->ShowHint(1, 0x1654c02, 1);
     if (mbHoldingObject) {
       mbReleaseHeld = true;
       return true;
     }
-    GameModeManager()->Leave(0x1654c02);
+    ((PaintSystemHost*)GameModeManager())->SetPlayMode(0x1654c02);
     return true;
   }
   if (messageID == 0xd33b6aa2) {
@@ -3583,13 +3638,13 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     }
     if (creature && creature->mpSpeciesProfile) {
       creature->mCombatant.PartialRepair(20.0f);
-      creature->SetHealth(creature->GetHealth() + 20.0f);
+      ((Simulator::cCreatureBase*)creature)->ClampHunger(creature->GetHealth() + 20.0f);
     }
     return true;
   }
 
   case 0x248d179:
-    cCreatureModeStrategy_s00d3_5190::Instance()->NotifyWantToGoToEditor(1);
+    ((cCreatureModeStrategy_s00d3_b920*)cCreatureModeStrategy_s00d3_5190::Instance())->FUN_00d3c6a0(1);
     return true;
 
   case 0x274847c: {   // select / deselect UI object
@@ -3698,7 +3753,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
           c->mCombatant.TakeDamage(1000.0f, 0, 2, g_KillDamageDir, 0);
           if (c->mCombatant.GetCombatState() == 2) {
             struct { cCreatureAnimal_s00d3_5190* killer; cCreatureAnimal_s00d3_5190* victim; int x; } msg = { avatar, c, 0 };
-            cCreatureModeStrategy_s00d3_5190::spInstance->PostKillMessage(0xd335362c, &msg);
+            ((cCreatureModeStrategy_s00d3_9360*)cCreatureModeStrategy_s00d3_5190::spInstance)->OnCreatureEvent(0xd335362c, (cKillInfo*)&msg);
           }
         }
       }
@@ -3736,8 +3791,8 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
       cCreatureAnimal_s00d3_5190* t = avatar->GetSpeciesTemplate();
       c->m88 = t->m88;
       c->mf0 = t->mf0;
-      c->SetupFromTemplate(1);
-      c->FinishSetup();
+      ((SP::cHerd_s00c6_a550*)c)->SetEnabled(1);
+      ((SP::cHerd_s00c6_a550*)c)->SpawnAnimalsIfUnderfilled();
     }
     return true;
   }
@@ -3776,7 +3831,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
       avatar->mbB5C = false;
       UpdateAvatarGoal(true, true);
       if (!avatar->mLoco.IsIdle())
-        avatar->ReturnToIdle(1);
+        ((CreatureBase_s00c1_4350*)avatar)->UpdateLocomotion(1);
     }
     g_bShowAvatarGoal = !g_bAutoRunLocked;
     timer->Stop();
@@ -3861,7 +3916,7 @@ void cScenarioEditModeInputStrategy::CleanUp()
     for (void** p = (void**)mTree6c.mCount; p != 0; )
     {
         void** next = (void**)p[1];
-        mTree6c.DoNukeSubtree(p[0]);
+        ((WorldMapStorage*)&mTree6c)->DoNukeSubtree((eastl::rbtree_node_base*)p[0]);
         operator delete[](p);
         p = next;
     }
@@ -3886,7 +3941,7 @@ void cScenarioEditModeInputStrategy::CleanUp()
     mTree4.mFlag  = 0;
     mTree4.mField14 = 0;
 
-    mTree20.FUN_e4b990(mTree20.mCount);
+    ((cDescTree*)&mTree20)->Free((cDescNode*)mTree20.mCount);
     mTree20.mSelf  = &mTree20.mSelf;
     mTree20.mEnd   = &mTree20.mSelf;
     mTree20.mCount = 0;
@@ -4013,11 +4068,11 @@ void cScenarioEditModeInputStrategy::Destroy()
 
     struct LocalTree {
         RBTree mT;
-        void Clear() { mT.DoNukeSubtree(mT.mCount); }
+        void Clear() { ((WorldMapStorage*)&mT)->DoNukeSubtree((eastl::rbtree_node_base*)mT.mCount); }
     };
     struct LocalTree20 {
         RBTree mT;
-        void Clear() { mT.FUN_e4b990(mT.mCount); }
+        void Clear() { ((cDescTree*)&mT)->Free((cDescNode*)mT.mCount); }
     };
     struct LocalSub4 {
         RBTree mT0;

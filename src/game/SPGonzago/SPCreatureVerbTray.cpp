@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GameMode.h"
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* ApplyCombatTarget();  // 0x00c0ee90
+};
 float F_d200a0(int);  // 0x00d200a0
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 void* FUN_00d1e610();  // 0x00d1e610
@@ -56,7 +59,6 @@ struct Avatar {
     char pad0[0xe6c];
     int  mE70;                                              // +0xe70
     int  mE74;                                              // +0xe74
-    void* ApplyCombatTarget();                              // 0x00c0ee90
 };
 extern "C" void  FUN_00806aa0(GUIWidget* w, void* img, int a);   // 0x00806aa0
 extern "C" void  SetTooltipText(GUIWidget* w, const wchar_t* t,
@@ -430,7 +432,7 @@ int FUN_00d49270(int param_1)
             AttackTargeter* f = (AttackTargeter*)g_16c7aa4->mField78;
             cGameNounManager* mgr = SP_NounManager();
             Avatar* av = mgr->GetAvatar();
-            void* t = av->ApplyCombatTarget();
+            void* t = ((Simulator_cCreatureBase*)av)->ApplyCombatTarget();
             if (f->FUN_00f1b360(t)) {
                 return 1;
             }

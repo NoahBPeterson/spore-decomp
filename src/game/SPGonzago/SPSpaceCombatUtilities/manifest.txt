@@ -1,6 +1,6 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_01029950@@YA_NPAUPlanet_s0102_97e0_fp@@@Z  01029950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_010299c0@@YAHXZ  010299c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?IsPlanetAttackableByPlayer@@YA_NPAUPlanet_s0102_97e0_fp@@@Z  01029950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?PlayerHasAnyAutoblaster@@YAHXZ  010299c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_01029a10@@YA_NHH@Z  01029a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_01029a60@@YA_NPAUPlanet@@_N@Z  01029a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetAirRaidSirenTimeMS@cSPSpaceCombatTuning_s0102_97e0@@QAEHXZ  01029af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

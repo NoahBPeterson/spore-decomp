@@ -444,7 +444,7 @@ struct DatabasePackedFile_s008d_a140 {            // 0x384
     bool CompactDatabase();
     bool ReadIndexRecord();
     bool OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord);
-    char FUN_008da920(void* param2);
+    char WriteRecordRaw(void* param2);
     bool Flush();
 
     // contiguous helpers
@@ -2095,7 +2095,7 @@ bool EA::ResourceMan::DatabasePackedFile::CompactDatabase()
 }
 
 // @ 0x008da920
-char DatabasePackedFile_s008d_a140::FUN_008da920(void* param2)
+char DatabasePackedFile_s008d_a140::WriteRecordRaw(void* param2)
 {
     mMutex.Lock(kTimeoutNone);
     if ((mnAccessFlags & 2) == 0 || mnAccessFlags == 0) {

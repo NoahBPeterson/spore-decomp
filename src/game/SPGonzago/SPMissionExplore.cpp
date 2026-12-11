@@ -12,6 +12,10 @@
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 void operator delete[](void*);  // 0x00f47380
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
 void* FUN_010666a0();  // 0x010666a0
 
 // unnamed retail callees and globals (address in the comment)
@@ -65,7 +69,6 @@ class Prop
 {
   public:
     char GetKey(int key, void* out);      // vtable slot 0x24
-    int* GetUInt();                       // 0x0041ea00
 };
 class Ref
 {
@@ -355,7 +358,7 @@ int Mob::FUN_00c50eb0()
         if (prop) {
             if ((*(char (__thiscall**)(void*, int, void**))((char*)vtbl(prop) + 0x24))(prop, 0x5d6796fd, &key)) {
                 if (*(short*)((char*)key + 0x12) == 10)
-                    result = *((Prop*)key)->GetUInt();
+                    result = *((EA::Variant*)key)->GetUint32();
             }
         }
         return result;

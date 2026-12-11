@@ -13,7 +13,7 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?OnMouseButton@cCreatureModeStrategy_s00d3_77f0@@QAEXHMMH@Z  00d388d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d38900@@YA_NXZ  00d38900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d38930@@YGXH@Z  00d38930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d38980@@YGHH@Z  00d38980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?HasCreatureTutorialOccurred@@YGHH@Z  00d38980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d389d0@@YGXHH@Z  00d389d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d38a30@@YAMHPAUcSPCreatureBase@@@Z  00d38a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d38b10@CRefSlot@@QAEPAU1@PAUCRefCounted@@@Z  00d38b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

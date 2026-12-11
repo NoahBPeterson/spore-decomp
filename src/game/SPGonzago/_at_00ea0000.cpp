@@ -17,6 +17,28 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPVector3_s0049_cfd0;
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
+    void F00(int, float);  // 0x00c88a00
+    void DestroyEffect(int, int);  // 0x00c8ad30
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+struct cSPTransform_s0049_cfd0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void TransformVector(cSPVector3_s0049_cfd0*);  // 0x0049d640
+};
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set3(float*);  // 0x00c88670
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct cSPVector3;
 namespace SP { class cPropertyList; }
@@ -96,9 +118,7 @@ namespace SP {
 namespace Audio {
 struct GonzagoController {
     void Activate(uint32_t subsystem, int a, int b);   // 0x00c8b130
-    void SetFade(int a, float value);                  // 0x00c88a00
     void SetVolume(int a, float value);                // 0x00c8a020
-    void Deactivate(int a, int b);                     // 0x00c8ad30
     char mData[0x64];
 };
 }
@@ -238,8 +258,6 @@ virtual void m24();
 struct SpatialView {
     void ctor();
     bool LoadModel(int name);
-    void f00c8ad30(int a, int b);
-    void f00c8b2e0();
     void f00c8a420();
     bool Write(void* stream);                               // 0x00c88a90
 };
@@ -255,10 +273,9 @@ struct cSpatialObject {
 
     bool f00c8a550(int name);   // 0x00c8a550
     bool LoadModel(int name);};
-struct CommunityView { void func54h(const Vec3* p); };
+struct CommunityView { };
 struct GameDataView {
     void ctor();
-    void dtor();
     bool Write(void* stream);                               // 0x00b18590
 };
 extern "C" AudioSysAT* Audio_GetSystemAT();                   // 0x00a206f0
@@ -390,8 +407,6 @@ struct cProperty {
     uint32_t  pad0[4];                           // +0x00
     uint16_t  pad10;                             // +0x10
     uint16_t  mnType;                            // +0x12
-    float*    GetValueFloat();                   // 0x0041ea70
-    uint32_t* GetValueUInt32();                  // 0x0041ea00
     bool*     GetValueBool();                    // 0x0041e920
 };
 struct cPropertyList_s00ea_c530 {
@@ -434,7 +449,7 @@ inline bool ReadFloat(cPropertyList_s00ea_c530* list, uint32_t id, float& value)
 {
     cProperty* prop;
     if (list && list->Query(id, &prop) && prop->mnType == 0xd) {
-        value = *prop->GetValueFloat();
+        value = *((EA::Variant*)prop)->GetFloat();
         return true;
     }
     return false;
@@ -443,7 +458,7 @@ inline bool ReadUInt(cPropertyList_s00ea_c530* list, uint32_t id, uint32_t& valu
 {
     cProperty* prop;
     if (list && list->Query(id, &prop) && prop->mnType == 0xa) {
-        value = *prop->GetValueUInt32();
+        value = *((EA::Variant*)prop)->GetUint32();
         return true;
     }
     return false;
@@ -544,7 +559,6 @@ struct cSPTransform_s00ea_c530 {
     float m[12];                                     // opaque 0x30-byte transform
     cSPTransform_s00ea_c530();                                  // 0x00409930
     void SetA(const cSPVector3_s00ea_c530* v);                  // 0x006ba800
-    void TransformVector(const cSPVector3_s00ea_c530* v);       // 0x0049d640
 };
 float*     FUN_0059aed0(float* out, const void* key, uint32_t value);  // 0x0059aed0
 struct g16c7aa4_t { int32_t pad[0xcc / 4]; int32_t mCC; };
@@ -610,13 +624,13 @@ void cNPCCityMusic::SetGonzagoEnabled(bool enabled)
             return;
         mGonzagoActive = 1;
         mGonzago.Activate(mGonzagoSubsystem, 0, 1);
-        mGonzago.SetFade(1, kGonzagoOne);
+        ((Simulator::cSpatialObject*)&mGonzago)->F00(1, kGonzagoOne);
         mGonzago.SetVolume(1, mGonzagoScale * mGonzagoVolume);
     } else {
         if (!mGonzagoActive)
             return;
         mGonzagoActive = 0;
-        mGonzago.Deactivate(1, 0);
+        ((Simulator::cSpatialObject*)&mGonzago)->DestroyEffect(1, 0);
     }
 }
 }}  // namespace SP::Audio
@@ -759,14 +773,14 @@ void cPlaceableSound::Shutdown()
     }
     if (m126 != 0) {
         m126 = 0;
-        ((SpatialView*)((char*)this + 0x34))->f00c8ad30(1, 0);
+        ((Simulator::cSpatialObject*)((char*)this + 0x34))->DestroyEffect(1, 0);
     }
     if (m2c != 0) {
         void* p = m2c;
         m2c = 0;
         ((RefObj*)p)->v1();
     }
-    ((SpatialView*)((char*)this + 0x34))->f00c8b2e0();
+    ((Simulator::cSpatialObject*)((char*)this + 0x34))->sub_b2e0();
 }
 
 // @ 0x00eabe90
@@ -904,7 +918,7 @@ void cPlaceableSound::Update()
 // @ 0x00eac310
 void cPlaceableSound::SetPosition(const Vec3* p)
 {
-    ((CommunityView*)this)->func54h(p);
+    ((VecThing*)this)->Set3((float*)p);
     uint8_t wasActive = m74;
     mF0 = 1;
     if (wasActive != 0 && mE0 != 0)
@@ -945,7 +959,7 @@ cPlaceableSound* cPlaceableSound::Destroy(uint8_t flags)
         q->v1();
     }
     ((SpatialView*)((char*)this + 0x34))->f00c8a420();
-    ((GameDataView*)this)->dtor();
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -1067,7 +1081,7 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         cSPVector3_s00ea_c530* n = (cSPVector3_s00ea_c530*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&v,
             (rw::math::fpu::Vector3Template<float, 0> const*)(V2c((creature->m1e0 - lo) * g_15a9108 / (hi - lo))));   // 0x00449c20
         xf.SetA(n);                                  // 0x006ba800
-        xf.TransformVector(&mV124);                  // 0x0049d640
+        ((cSPTransform_s0049_cfd0*)&xf)->TransformVector((cSPVector3_s0049_cfd0*)&mV124);                  // 0x0049d640
         mF4 = 1;
     }
 

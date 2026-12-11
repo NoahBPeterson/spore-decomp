@@ -30,6 +30,42 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cPropertyManager.h"
 #include "SP/cReservationGrid.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cAgentOrder;
+struct cCombatantSlot;
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    cCombatantSlot* FindSlotByKey(int, unsigned int*);  // 0x00c0f9b0
+    cCombatantSlot* FindSlotByCombatant(int, unsigned int*);  // 0x00c0fa10
+};
+struct AgentFilterRange {  // defined in SPGonzago/Interaction.cpp
+    void advance();  // 0x00abeb20
+};
+namespace SP { namespace cActionCircle_s00af_9aa0 {
+struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
+    void Clear();  // 0x00afa0a0
+}; } }
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void ClampHunger(float);  // 0x00c0b9d0
+}; }
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    float e3a0();  // 0x00c0e3a0
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    char PutAwayToolExceptFor(int);  // 0x00c22ca0
+};
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void SetToolTarget(float, float, float);  // 0x00c234a0
+};
+struct cSPCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    int GetToolEffect(unsigned int);  // 0x00c235e0
+};
+namespace SP {
+struct cEditorGameObject {  // defined in SPGonzago/SPTribeGameBehaviorParty.cpp
+    void Destroy();  // 0x00d79fd0
+}; }
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 struct cSPCreatureCitizen_s00da_5900;
@@ -264,7 +300,6 @@ public:
 namespace SP {
 struct SPExt {
     void Nuke(void* node);        // 0x009a9600  DoNukeSubtree
-    void DtorBody();              // 0x00d79fd0  FishDtorBody
     void BaseCtor();              // 0x00abf320  cTribeGameInteraction ctor
 };
 }
@@ -339,7 +374,6 @@ struct AgentIterator {
     AgentFilter mFilter;                   // +0x10
 
     AgentIterator(AgentDeque* pDeque, const AgentFilter& filter);   // 0x00abf010
-    void Next();                                                    // 0x00abeb20
     bool IsDone() const
     {
         return (u32)mpDeque + mIndex == (u32)mpEndDeque + mEndIndex;
@@ -365,14 +399,11 @@ struct FishInfoMap {
 struct Eng {
     void* __thiscall GetTribe();                                            // 0x00c22f50
     char  __thiscall HasSpecializedTool(int tool);                          // 0x00c236e0
-    int   __thiscall GetToolEffect(int tool);                               // 0x00c235e0
     char  __thiscall IsLeader();                                            // 0x00c232d0
-    char  __thiscall PutAwayToolExceptFor(int tool);                        // 0x00c22ca0
     char  __thiscall SetToolOnAnimEvent(int tool);                          // 0x00c263e0
     char  __thiscall AnimationFinished(int handle);                         // 0x00c123f0
     char  __thiscall AnimationFinished2(int handle);                        // 0x00c12400
     int   __thiscall PlayAnimation(int id, int blend, int handle);          // 0x00c12190
-    int   __thiscall InterruptAnimation(int id, int blend, int handle);     // 0x00c12310
     int   __thiscall PlayAnimationWithTarget(int id, int target, int blend, int handle);     // 0x00c14940
     int   __thiscall InterruptAnimationWithTarget(int id, int target, int blend, int handle); // 0x00c149c0
     char  __thiscall WaitForAnimEventOrEnd(int ev, int* out, int minId, int handle, int b);  // 0x00c14ef0
@@ -380,17 +411,12 @@ struct Eng {
     void  __thiscall MoveToPointAndFacingAtSpeed(int mode, void* pos, void* facing, float dist, float speed); // 0x00c1c5c0
     void  __thiscall SetCurrentToolEffect(int effect, int blend);           // 0x00c24f40
     void  __thiscall PerformSocialAction(int target, int a);                // 0x00c23300
-    void  __thiscall SetToolTarget(float x, float y, float z);              // 0x00c234a0
     void  __thiscall SetToolFacing(float x, float y, float z);              // 0x00c227f0
     void  __thiscall SetToolArg(int a);                                     // 0x00c22860
     int   __thiscall AnimHandle();                                          // 0x00c22820
     int   __thiscall ToolIndex();                                           // 0x00c22a70
-    void* __thiscall FindSlotByKey(int key, int a);                         // 0x00c0f9b0
-    void* __thiscall FindSlotByCombatant(int a, int b);                     // 0x00c0fa10
     float __thiscall GetSkill();                                            // 0x00c0b9c0
-    void  __thiscall AddSkill(float delta);                                 // 0x00c0b9d0
     char  __thiscall HasTool();                                             // 0x00c0b780
-    float __thiscall GetLuckRoll();                                         // 0x00c0e3a0
     char  __thiscall DoSpotCheck(int a, int b);                             // 0x00c25480
     void* __thiscall GetSpeciesKey();                                       // 0x00c0bc00
 };
@@ -503,7 +529,7 @@ class cSpatialObject : public IWin {                         // creature->mSpati
 class cOrderRecord;
 class cAgentOrderManager {                                   // creature->mB4c
  public:
-    cOrderRecord* FirstPending();                            // 0x00bca2c0
+    cAgentOrder* FirstPending();                            // 0x00bca2c0
 };
 struct cOrderRecord {
     uint32_t mType00;                                        // +0x00
@@ -663,7 +689,6 @@ struct cActionSlot {                    // 0x18-byte element of cActionCircle's 
     void* mpObject;                     // +0x04
     void* mpUnk08;                      // +0x08
     Vec3 mPlacement;                    // +0x0c, handed back by cTribe::ReserveToolSlot
-    void Clear();                       // 0x00afa0a0
     void Reserve(void* object);         // 0x00afa030
     void* GetObject();                  // 0x00fcc210
 };
@@ -754,7 +779,7 @@ void SP::cTribe_s00c9_82a0::FindSpot(int spot, int index)
         _ReadWriteBarrier();
         cActionSlot* slot = circle->mpSlotsBegin + index;
         if (slot)
-            slot->Clear();
+            ((SP::cActionCircle_s00af_9aa0::tSlot*)slot)->Clear();
     }
 }
 
@@ -977,7 +1002,7 @@ void* SP::cTribeGameBehaviorFish::DeleteDtor(unsigned flags)
         ((void(__thiscall*)(void*))vt[1])(tribe);
     }
     this->mAgentInfoMap.NukeAll();
-    ((SPExt*)this)->DtorBody();
+    ((SP::cEditorGameObject*)this)->Destroy();
     if (flags & 1)
         operator delete[](this);
     return this;
@@ -1069,7 +1094,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     if (FUN_00d724f0(u) == 0) {
                         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
-                    } else if (CITIZEN->PutAwayToolExceptFor(8) == 0) {
+                    } else if (((cSPCreatureBase*)CITIZEN)->PutAwayToolExceptFor(8) == 0) {
                         if (CITIZEN->AnimationFinished(0)) {
                             iv = SUB34->Handle();
                             if (iv == 0) { pRec[0] = 6; B8(pRec, 0x29) = 0; }
@@ -1144,7 +1169,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         break;
                     VC0(void, SPATIAL, 0xec);
                     int key = CITIZEN->AnimHandle();
-                    void* slot = CITIZEN->FindSlotByKey(key, 0);
+                    void* slot = ((Simulator_cCreatureBase*)CITIZEN)->FindSlotByKey(key, 0);
                     if (SUB34->Handle() == 0) {
                         void* r = FUN_00b3d2b0(0.0f, (char*)pcVar4 + 0x34, 3);
                         ((EngVec*)r)->Add(0.0f, (char*)pcVar4 + 0x34, 3);
@@ -1158,7 +1183,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         fDir[1] = Bits(DAT_0169ef38);
                         fDir[2] = Bits(DAT_0169ef3c);
                     }
-                    CITIZEN->SetToolTarget(fDir[0], fDir[1], fDir[2]);
+                    ((cCreatureBase*)CITIZEN)->SetToolTarget(fDir[0], fDir[1], fDir[2]);
                     iv = VC0(void*, SPATIAL, 0x2c);
                     int spot = HotSpotGetClosest(iv, 40.0f);
                     pRec[2] = spot; pRec[7] = 0; pRec[4] = 0; pRec[5] = 0;
@@ -1172,15 +1197,15 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
 
                 case 6: {
                     if (CITIZEN->HasSpecializedTool(8)) {
-                        int eff = CITIZEN->GetToolEffect(8);
+                        int eff = ((cSPCreatureCitizen*)CITIZEN)->GetToolEffect(8);
                         if (CITIZEN->ToolIndex() != eff)
-                            CITIZEN->InterruptAnimation(0x2c39200, CITIZEN->AnimHandle(), 0);
+                            ((cSPCreatureBase_s00c1_2310*)CITIZEN)->InterruptAnimation(0x2c39200, CITIZEN->AnimHandle(), 0);
                     }
                     pRec[0] = 7;
                     break; }
 
                 case 7: {
-                    if (CITIZEN->PutAwayToolExceptFor(8) == 0)
+                    if (((cSPCreatureBase*)CITIZEN)->PutAwayToolExceptFor(8) == 0)
                         pRec[0] = (B8(pRec, 0x29) != 0 ? 7 : 0) + 1;
                     else
                         CITIZEN->SetToolOnAnimEvent(8);
@@ -1204,7 +1229,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     break; }
 
                 case 10: {
-                    if (!(F32(self, 0xa0) < CITIZEN->GetLuckRoll()))
+                    if (!(F32(self, 0xa0) < ((CCM_s00c0_ddb0*)CITIZEN)->e3a0()))
                         break;
                     int h = CITIZEN->AnimHandle();
                     pRec[9] = CITIZEN->PlayAnimation((int)uVar6 + 0x2c3921a + bias, 1, h);
@@ -1367,7 +1392,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         break;
                     }
                     void* target = *(void**)((char*)pcVar4 + 0xfc8);
-                    void* slot = CITIZEN->FindSlotByCombatant((int)((char*)iv + 0x34), 0);
+                    void* slot = ((Simulator_cCreatureBase*)CITIZEN)->FindSlotByCombatant((int)((char*)iv + 0x34), 0);
                     if (slot)
                         target = *(void**)slot;
                     void* at = *(void**)((char*)pfStack_118 + 0x260);
@@ -1434,7 +1459,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     if (CITIZEN->GetSkill() <= DAT_01687a14 && 0.01f < SUB34->Radius()) {
                         iv = SUB34->Handle();
                         if (iv == 0) {
-                            CITIZEN->InterruptAnimation(0x2796b31, CITIZEN->AnimHandle(), 0);
+                            ((cSPCreatureBase_s00c1_2310*)CITIZEN)->InterruptAnimation(0x2796b31, CITIZEN->AnimHandle(), 0);
                         } else {
                             CITIZEN->InterruptAnimationWithTarget(
                                 0x2796b31, (int)((char*)iv + 0x34), -1, CITIZEN->AnimHandle());
@@ -1482,7 +1507,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                 case 0x19: {
                     if (!CITIZEN->AnimationFinished(0))
                         break;
-                    CITIZEN->AddSkill(DAT_0158129c * DAT_01581298 + CITIZEN->GetSkill());
+                    ((Simulator::cCreatureBase*)CITIZEN)->ClampHunger(DAT_0158129c * DAT_01581298 + CITIZEN->GetSkill());
                     ((EngSub34*)((char*)pcVar4 + 0x5a8))->Radius();
                     F32(self, 0x94) = DAT_015812a0 * DAT_01581298;
                     pRec[0] = 0x15;
@@ -1491,7 +1516,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                 }
             }
         }
-        it.Next();
+        ((AgentFilterRange*)&it)->advance();
     } while (!it.IsDone());
 
     return 1;

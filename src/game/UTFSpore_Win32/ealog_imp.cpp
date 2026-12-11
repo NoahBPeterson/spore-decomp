@@ -33,6 +33,13 @@
 #include <time.h>
 #include <windows.h>
 void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Trace {
+struct TempTraceHelperMap_s0092_5770 {  // defined in UTFSpore_Win32/eatrace_imp.cpp
+    void Destroy();  // 0x009257a0
+}; } }
+struct VString {  // defined in UTFSpore_Win32/EAAddressRep.cpp
+    VString* AppendVSprintf(char const*, void*);  // 0x0091a530
+};
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 namespace EA { namespace Trace { int DisplayTraceDialog(char const*, char const*); } }  // 0x00925100
@@ -131,7 +138,6 @@ struct FixedString2048 {
 };
 
 struct VaString {
-    void AppendVSprintf(const char* fmt, char* ap);   // 0x91a530
 };
 
 
@@ -364,7 +370,6 @@ class TempTraceHelperMap {
  public:
     char mData[0x58];
     TempTraceHelperMap* Init();   // 0x009259d0
-    void Destroy();               // 0x009257a0
 };
 
 struct ILogManager;
@@ -450,7 +455,7 @@ LogManager::LogManager()
 namespace EA { namespace Trace {
 LogManager::~LogManager()
 {
-    mHelperMap.Destroy();
+    ((EA::Trace::TempTraceHelperMap_s0092_5770*)&mHelperMap)->Destroy();
 }
 }}  // namespace EA::Trace
 
@@ -859,7 +864,7 @@ EA::Trace::ServerCtor::ServerCtor()
 void* AppendSprintf(void* out, const char* fmt, ...)
 {
     char* ap = (char*)&fmt + sizeof(fmt);
-    ((EA::Trace::VaString*)out)->AppendVSprintf(fmt, ap);
+    ((VString*)out)->AppendVSprintf(fmt, ap);
     return out;
 }
 

@@ -24,7 +24,7 @@
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?SetKeyAgain@SomeObj@@QAEXI@Z  00dd1240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dd9750@Swarm@@QAEXPAUBoid@@@Z  00dd9750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dd97a0@Swarm@@QAE_NPAUBoid@@H@Z  00dd97a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda060@Swarm@@QAEHH@Z  00dda060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  ?GetLinkCount@Swarm@@QAEHH@Z  00dda060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda090@Swarm@@QAEXHD@Z  00dda090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda0d0@Swarm@@QAEXH@Z  00dda0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda160@Swarm@@QAEMPBUVec3@@H@Z  00dda160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

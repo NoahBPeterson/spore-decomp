@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+struct VarMap {  // defined in SPEngine/SPArithmetica.cpp
+    float GetVar(char const*);  // 0x007f2590
+    void SetVar(char const*, float);  // 0x007f25c0
+};
 namespace SP { class cGameInputManager; }
 namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 
@@ -120,8 +124,6 @@ struct MapSetS {
     float GetHeightAt(const void* pos) const;               // 0x00f927c0
 };
 struct CameraVarMapS {
-    float GetVar(const char* name);                         // 0x007f2590
-    void  SetVar(const char* name, float v);                // 0x007f25c0
 };
 extern "C" char g_167bc78[];                                // 0x0167bc78 camera VarMap
 struct cTerrainCameraController_s00b1_0200
@@ -482,15 +484,15 @@ void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
     // three mouse sensitivities, then sets up the interpolation targets.
     if (!*(int*)((char*)this + 0x314)) return;
     FUN_00b0f270(0, 0, 0, 0, 0);
-    float dist = ((CameraVarMapS*)g_167bc78)->GetVar("default_distance");
+    float dist = ((VarMap*)g_167bc78)->GetVar("default_distance");
     float dd = dist > g_kMinInterpTime ? dist : g_kMinInterpTime;
     m29c = dd;
-    ((CameraVarMapS*)g_167bc78)->SetVar("distance", m29c);
-    ((CameraVarMapS*)g_167bc78)->SetVar("height_above_water", m2a4);
+    ((VarMap*)g_167bc78)->SetVar("distance", m29c);
+    ((VarMap*)g_167bc78)->SetVar("height_above_water", m2a4);
     FUN_00b0f270(0, 0, 0, 0, 0);
-    float pitch = ((CameraVarMapS*)g_167bc78)->GetVar("pitch") * 0.017453292f;
+    float pitch = ((VarMap*)g_167bc78)->GetVar("pitch") * 0.017453292f;
     m294 = pitch;
-    m298 = ((CameraVarMapS*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
-    m2a0 = ((CameraVarMapS*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
-    m2a4 = ((CameraVarMapS*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
+    m298 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
+    m2a0 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
+    m2a4 = ((VarMap*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
 }

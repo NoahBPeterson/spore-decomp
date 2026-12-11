@@ -15,6 +15,7 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+struct ResourceRequest;
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -169,7 +170,7 @@ struct cISPCreatureAnimManager_s005d_61b0 {   // IRefCount
 namespace SP {
 class cSPSwatchManager : public EA::RefCountTemplate_s005d_61b0<int> { public:
     void Shutdown();               // 0x005F0850
-    void Update(int deltaTime);    // 0x005F0940
+    void Update(unsigned int);    // 0x005F0940
 };
 }
 namespace SP {
@@ -974,7 +975,7 @@ struct ResourceRequest_s0083_6bd0 {
     void SetStream(int stream);         // 0x00836480
 };
 struct ResourceProvider {
-    void Dispatch(ResourceRequest_s0083_6bd0* req, int code);   // 0x008ffb40 (ResourceProvider::FinishRequest)
+    void FinishRequest(ResourceRequest*, int);   // 0x008ffb40 (ResourceProvider::FinishRequest)
 };
 // The resource object returned by GetUTFResource(); Lookup lives at vtable +0x78.
 struct UTFResource_s0083_6bd0 {
@@ -1422,12 +1423,12 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
             int record = OpenRecordAsStream(1, (int*)&key, &stream);
             if (record != -1) {
                 req->SetStream(stream);
-                mpProvider->Dispatch(req, 2);
+                mpProvider->FinishRequest((ResourceRequest*)req, 2);
                 CloseStream(record);
                 return true;
             }
         }
     }
-    mpProvider->Dispatch(req, 3);
+    mpProvider->FinishRequest((ResourceRequest*)req, 3);
     return false;
 }

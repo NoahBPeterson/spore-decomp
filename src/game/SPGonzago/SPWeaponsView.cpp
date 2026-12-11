@@ -31,7 +31,10 @@ using SP::cSPSpaceToolData;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct Effects {  // defined in SPGonzago/_at_00c80000.cpp
+    void StopEffect(int, int);  // 0x00c889c0
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -580,7 +583,6 @@ virtual void v2c();
     bool HasEffect(uint32_t id);                           // 0x00c88910
     bool IsEffectRunning(uint32_t id);                     // 0x00c88940
     void StartEffect(uint32_t id, int hard);               // 0x00c88980
-    void StopEffect(uint32_t id, int hard);                // 0x00c889c0
 };
 }
 namespace SP {
@@ -623,7 +625,7 @@ static __forceinline void UpdateEffectRunning(cSpatialObject_s00cc_4270* obj, ui
         if (!was)
             obj->StartEffect(id, 0);
     } else if (was) {
-        obj->StopEffect(id, 0);
+        ((Effects*)obj)->StopEffect(id, 0);
     }
 }
 }

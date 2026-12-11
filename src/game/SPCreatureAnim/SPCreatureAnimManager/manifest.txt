@@ -69,8 +69,8 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a09680@@YAPAURec@@PAU1@00@Z  00a09680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a096e0@@YAPAURec@@PAU1@00@Z  00a096e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a09810@@YGXPAURec@@0@Z  00a09810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a09850@MapA@@QAEXPAUMapNodeA@@@Z  00a09850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a09890@MapB@@QAEXPAUMapNodeB@@@Z  00a09890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Destroy@MapA@@QAEXPAUMapNodeA@@@Z  00a09850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Destroy@MapB@@QAEXPAUMapNodeB@@@Z  00a09890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?AddToCache@cSPCreatureAnimManager@SP@@UAEE_KPAUcreature_static_data@nSPCreatureAnim@@@Z  00a0a0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?saDestroyClipRange@@YGXPAUsaClip@@0@Z  00a0aca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?CreateCreatureWide@AnimWorld@@QAEPAUanim_creature@@PB_WIPBUvector_3@@PBUvector_4@@PAX_N@Z  00a0b8a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

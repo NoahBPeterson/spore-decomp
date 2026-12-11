@@ -896,7 +896,7 @@ struct cSpatialObject
     float    mRadius;                                  // +0x44 extent along the first two axes
     char     mReserved48[4];
     float    mHalfLength;                              // +0x4c extent along the third axis
-    cSPTransform_s00b3_ef30* FUN_00b73e70();           // 0x00b73e70
+    cSPTransform_s00b3_ef30* GetTransform();           // 0x00b73e70
     void  LocalToWorldTransform(cSPTransform_s00b3_ef30* out);  // 0x00c897e0
 };
 struct cSpatialProxy;
@@ -2682,7 +2682,7 @@ Quaternion* cSpatialProxy::GetQuaternion(Quaternion* out)
     }
     case 2:
     {
-        cSPTransform_s00b3_ef30* m = mpSpatialObject->FUN_00b73e70();
+        cSPTransform_s00b3_ef30* m = mpSpatialObject->GetTransform();
         Quaternion local;
         q = &QuaternionFromMatrix33(local, m->mRot, 0.0f);
         break;
@@ -2723,7 +2723,7 @@ Matrix33* cSpatialProxy::GetMatrix(Matrix33* out)
     }
     case 2:
     {
-        cSPTransform_s00b3_ef30* m = mpSpatialObject->FUN_00b73e70();
+        cSPTransform_s00b3_ef30* m = mpSpatialObject->GetTransform();
         cSPTransform_s00b3_ef30 local(*m);
         out->Assign(local.mRot);
         return out;
@@ -2792,7 +2792,7 @@ void cSpatialProxy::GetTransform(cSPTransform_s00b3_ef30* out)
         break;
     case 2:
     {
-        cSPTransform_s00b3_ef30* r = mpSpatialObject->FUN_00b73e70();
+        cSPTransform_s00b3_ef30* r = mpSpatialObject->GetTransform();
         ((cSPTransformOps*)out)->Assign(r);
         uint8_t* p = &mpSpatialObject->mFlags;
         _ReadWriteBarrier();

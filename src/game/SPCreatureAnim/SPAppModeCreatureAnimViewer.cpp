@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s00a0d2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -16,7 +19,6 @@ struct WideStr {                                                     // DynamicS
     uint16_t* end;                                                   // +0x04
     uint16_t* cap;                                                   // +0x08
     void*     a0c;                                                   // +0x0c
-    void AllocateSelf(int n);                                        // 0x00429760
     void Assign(const uint16_t* b, const uint16_t* e);               // 0x00423650
 };
 typedef WideStr WStr;
@@ -161,7 +163,7 @@ S::S(const S& o)
     s.cap = 0;
     const uint16_t* src = o.s.begin;
     int n = (int)(o.s.end - src);
-    s.AllocateSelf(n + 1);
+    ((WStr_s0042_92a0*)&s)->AllocateSelf(n + 1);
     uint16_t* dst = s.begin;
     WCopy(dst, src, (uint)n * 2);
     s.end = (uint16_t*)((char*)dst + n * 2);

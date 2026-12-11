@@ -9,7 +9,14 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct IFace;
+struct Viewer {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
+    void SetMusic(IFace*);  // 0x00ea4af0
+};
+struct Obj {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
+    void FUN_00ea4b40();  // 0x00ea4b40
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 unsigned char __fastcall FUN_00eb0b70(void*, int, void*);  // 0x00eb0b70
 using EA::UTFWin::IWindow;
 using EA::UTFWin::IWinProc;
@@ -145,9 +152,7 @@ public:
 class cCityMusicViewer : public IViewerBase0, public IRefCountedQI {
 public:
     bool Init(cSPUILayout_s00ea_1900* pLayout);
-    void SetMusic(cPlayerCityMusic* pMusic);   // 0x00ea4af0
     void Shutdown();
-    void ResetMusicViewer();  // 0x00ea4b40
 };
 class cCityMusicLargeAssetView_s00ea_1900 : public cSPUIWinProc_s00ea_1900 {
 public:
@@ -263,7 +268,7 @@ cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
             pOldViewer->Release();
     }
 
-    mpViewer->SetMusic(mpMusic);
+    ((Viewer*)mpViewer)->SetMusic((IFace*)mpMusic);
 }
 
 // 0x00ea1a30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ea1a30/s00ea1a30.cpp
@@ -320,7 +325,7 @@ void cCityMusicLargeAssetView_s00ea_1900::ReleaseWindows()
     if (mIsVisible == 0)
         return;
 
-    mpViewer->ResetMusicViewer();
+    ((Obj*)mpViewer)->FUN_00ea4b40();
 
     if (mpWindow18 != nullptr)
         mpWindow18->RemoveProc(this);

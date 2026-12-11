@@ -15,6 +15,9 @@
 #include "SP/cSPEditorHandleRotationRing.h"
 #include "SP/cSPEditorLimbJoint.h"
 #include "SP/cSPEditorModel.h"
+struct Model {  // defined in SPGonzago/SPFruitManager.cpp
+    void SetFlag(bool);  // 0x00437f70
+};
 namespace SP { class cISPEditorTactilityManager; }
 namespace SP { SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 
@@ -135,7 +138,6 @@ struct RetailMWModel {
 
     void AddRef() { mRefCount = mRefCount + 1; }
     void Release();
-    void SetFlag(bool b);             // 0x00437f70
     TransformF& GetTransform() { return mTransform; }
 };
 
@@ -358,9 +360,9 @@ void RetailEditorHandle::SetState(int state, bool animate)
 {
     if (state != mCurrentState && mCurrentState == 1) {
         if (GetModel())
-            GetModel()->SetFlag(true);
+            ((Model*)GetModel())->SetFlag(true);
         if (GetOverdrawModel())
-            GetOverdrawModel()->SetFlag(true);
+            ((Model*)GetOverdrawModel())->SetFlag(true);
     }
 
     float time;

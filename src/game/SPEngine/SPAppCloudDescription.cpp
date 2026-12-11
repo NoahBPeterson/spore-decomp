@@ -19,6 +19,9 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 namespace eastl { struct string8_s0084_0250; }
 void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
@@ -257,7 +260,6 @@ struct EString {
     char* mpEnd;        // +0x04
     char* mpCapacity;   // +0x08
     void* mpAlloc;      // +0x0c
-    void assign(const char* first, const char* last); // 0x00454cb0
 };
 
 struct DrawInfoTarget {
@@ -894,7 +896,7 @@ long long cEffectsParser::EffectsMapID(const char* s)
 {
     const char* end = s + strlen(s);
     EString* nameStr = (EString*)mName;
-    nameStr->assign(s, end);
+    ((BasicString*)nameStr)->assign(s, end);
     MakeCaseInsensitive((eastl::string8_s0084_0250*)nameStr);
     if (strcmp(kTerrain, s) == 0)
         return 0;
@@ -934,7 +936,7 @@ int cEffectsParser::MapFindC(const char* s, int idx)
 {
     const char* end = s + strlen(s);
     EString& name = *(EString*)mName;
-    name.assign(s, end);
+    ((BasicString*)&name)->assign(s, end);
     MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
     int off = idx << 5;
     char* arr = (char*)m78;
@@ -950,7 +952,7 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
     EString* nameStr = (EString*)mName;
     const char* p = s;
     do { } while (*p++ != 0);
-    nameStr->assign(s, p - 1);
+    ((BasicString*)nameStr)->assign(s, p - 1);
     MakeCaseInsensitive((eastl::string8_s0084_0250*)nameStr);
     if (idx < 0x13) {
         HT_00a6e9e0* ep = (HT_00a6e9e0*)(mEditors + idx * 0x20);
@@ -1695,7 +1697,7 @@ void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
 
     const char* p = argv[0];
     while (*p) ++p;
-    mStr.assign(argv[0], p);
+    ((BasicString*)&mStr)->assign(argv[0], p);
 
     cCloudDescription tmp;
     mCmd = tmp;

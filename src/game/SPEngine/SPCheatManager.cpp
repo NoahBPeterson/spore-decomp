@@ -15,6 +15,9 @@ extern "C" void __cdecl Output(void*, const char*, ...);                // 0x008
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
 #include "EA/IO/IStream.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 char const* NextToken(char const*, int*, char const*);  // 0x00840890
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
@@ -49,7 +52,6 @@ struct Cmd_ecb0 {
     void Execute(void* args);
 };
 struct EString {
-    void assign(const char* first, const char* last);
     char* c_str();
 };
 struct Parser {
@@ -892,7 +894,7 @@ bool Cmd_ef60::Execute(const char* s, int len)
         p0c->Set(s);
         return true;
     }
-    str10.assign(s, s + len);
+    ((BasicString*)&str10)->assign(s, s + len);
     p0c->Set(*(char**)&str10);
     return true;
 }

@@ -33,6 +33,31 @@
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+struct UIWin;
+struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
+    UIWin* FindEditorUIWindow(unsigned int);  // 0x00634e40
+    void SetEditorText(unsigned int, wchar_t const**);  // 0x00635010
+    void SetSendEmailDialogVisibility(bool);  // 0x00635400
+    void RemoveTooltip(unsigned int, void*);  // 0x00635290
+};
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
+struct cUIHints {  // defined in Spui/SPHints.cpp
+    void UpdateHints(char, char);  // 0x0067c350
+    int SetEnabled(char, int);  // 0x0067c420
+};
+struct RefHolder {  // defined in SPEngine/SPGraphicsTextureManager.cpp
+    unsigned int GetC();  // 0x008332a0
+    unsigned int GetE();  // 0x008332d0
+};
+struct WString {  // defined in SPGonzago/_at_00420000.cpp
+    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 namespace EA { namespace Text { unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -82,8 +107,6 @@ struct cPlayModePhoto {
 struct UIImage : IRefCount {
     uint32_t pad[4];
     UIImage(void* raster);                   // 0x008333b0
-    int GetWidth();                          // 0x008332a0
-    int GetHeight();                         // 0x008332d0
 };
 struct UIImageView {
     UIImageView(UIImage* img, int w, int h, float u0, float v0, float u1, float v1, int flag); // 0x009579f0
@@ -176,8 +199,6 @@ extern void* g_015f7cf4;          // 0x015f7cf4 photo-browser UI stats singleton
 struct RefObj { virtual void s0(); virtual void s1(); virtual void s2(); };
 struct WStr {
   short* begin; short* end; short* cap;
-  void AllocateSelf(int n);
-  void Append(const short* first, const short* last);
 };
 static inline void** VTw(void* p) { return *(void***)p; }
 static inline void FreeArray(void* p) { if (p && *(int*)((char*)p - 4)) EA_Free(p); }
@@ -192,8 +213,6 @@ struct WStrI {
   WStrI* Assign(const short* first, const short* last);             // 0x00423650
   int    Compare(unsigned pos, unsigned n, const short* p) const;   // 0x00630690
   unsigned FindFirstOf(const short* set, unsigned pos) const;       // 0x00630630
-  void   Erase(unsigned pos, unsigned n);                           // 0x004228e0
-  void   RangeInit(const short* p);                                 // 0x00579a90
 };
 struct CString16 {
   short* begin; short* end; short* cap; void* alloc;
@@ -204,18 +223,13 @@ struct CString16 {
   void dtor();                                                   // 0x006b5240
 };
 struct PlayModeUI {                                              // owner at this+0x24
-  void* FindEditorUIWindow(unsigned id);                         // 0x00634e40
   void* FindPlayModeUIWindow(unsigned id);                       // 0x00634dc0
-  void  SetSendEmailDialogVisibility(char b);                    // 0x00635400
   void  SetEditorUIGroupVisible(unsigned id, char b);            // 0x00635790
   void  SetEditorUIEnabled(unsigned id, char b);                 // 0x00634f20
-  void  SetEditorText(unsigned id, const short** text);          // 0x00635010
 };
 struct UIHints {
   char pad[0x4c];
   int  f4c;                                                      // +0x4c
-  void UpdateHints(char a, char b);                              // 0x0067c350
-  int  SetFlag(int a, int b);                                    // 0x0067c420
 };
 UIHints* __cdecl FUN_0067cac0();                                 // 0x0067cac0
 void*    __cdecl FUN_0067dd60_s0063_0750();                                 // 0x0067dd60
@@ -274,7 +288,6 @@ struct cSPPlayModeUI_s0063_2780 {
     void SetEditorUIEnabled(uint32_t id, bool v);  // 0x00634f20 (cSPPlayModeUI::SetEditorUIEnabled)
     void* FindPlayModeUIWindow(uint32_t id);  // 0x00634dc0
     void ShowToolTip(uint32_t id, uint32_t a, const wchar_t* text, void* tip, float* pos);  // 0x00635040
-    void RemoveTooltip(uint32_t id, void* tip);  // 0x00635290
 };
 template <class T> struct AutoRef_s0063_2780 {
     T* mpObject;
@@ -668,8 +681,8 @@ UIImageView* __stdcall cSPPlayModePhotoBrowser::GetImageFromRaster(void* raster)
             if (img) {
                 img->AddRef();
                 FUN_00957c20(img, 1);
-                int w = img->GetWidth();
-                int h = img->GetHeight();
+                int w = ((RefHolder*)img)->GetC();
+                int h = ((RefHolder*)img)->GetE();
                 void* mem2 = operator new(0x2c, "UI", 0, 0, 0, 0);
                 UIImageView* r;
                 if (mem2)
@@ -898,7 +911,7 @@ void* __fastcall FUN_00630750(void* self, short* /*unused edx arg*/, short* firs
   WStr* s = (WStr*)self;
   s->begin = 0; s->end = 0; s->cap = 0;
   int n = ((char*)last - (char*)first) >> 1;
-  s->AllocateSelf(n + 1);
+  ((WStr_s0042_92a0*)s)->AllocateSelf(n + 1);
   short* dst = s->begin;
   memcpy(dst, first, n * 2);
   short* e = dst + n;
@@ -968,10 +981,10 @@ void* __cdecl FUN_006309e0(void* out, const short* lhs, const WStr* rhs)
   int total = (int)(rhs->end - rhs->begin) + n;
   WStr* o = (WStr*)out;
   o->begin = 0; o->end = 0; o->cap = 0;
-  o->AllocateSelf(total + 1);
+  ((WStr_s0042_92a0*)o)->AllocateSelf(total + 1);
   *o->end = 0;
-  o->Append(lhs, lhs + n);
-  o->Append(rhs->begin, rhs->end);
+  ((WStr_s0042_92a0*)o)->Append((unsigned short const*)lhs, (unsigned short const*)(lhs + n));
+  ((WStr_s0042_92a0*)o)->Append((unsigned short const*)rhs->begin, (unsigned short const*)rhs->end);
   return out;
 }
 
@@ -1029,7 +1042,7 @@ void __fastcall FUN_00630a50(void* self)
 }
 
 // @ 0x00630b30
-void __fastcall FUN_00630b30(void* self, int, int* pos, int* val)
+void __fastcall DoInsertValue(void* self, int, int* pos, int* val)
 {
   int* v = (int*)self;
   int* end = (int*)v[1];
@@ -1062,12 +1075,12 @@ void __fastcall FUN_00630b30(void* self, int, int* pos, int* val)
 }
 
 // @ 0x00630d10
-void __fastcall FUN_00630d10(void* self)
+void __fastcall UpdatePhotoCountText(void* self)
 {
   char* const esi = (char*)self;
   CString16 label;
   label.ctor();
-  void* w = ((PlayModeUI*)*(void**)(esi + 0x24))->FindEditorUIWindow(0x3f6c990);
+  void* w = ((cSPPlayModeUI_s0063_4490*)*(void**)(esi + 0x24))->FindEditorUIWindow(0x3f6c990);
   if (w != 0) {
     label.Load(0x7518573e, 0x4587552, (const short*)0x13fe548);
     ((int*)g_015f7cf4)[4] = *(int*)(esi + 0x1c) + 1;
@@ -1075,7 +1088,7 @@ void __fastcall FUN_00630d10(void* self)
     SetTextW(w, label.GetText());
   }
 
-  w = ((PlayModeUI*)*(void**)(esi + 0x24))->FindEditorUIWindow(0x4474410);
+  w = ((cSPPlayModeUI_s0063_4490*)*(void**)(esi + 0x24))->FindEditorUIWindow(0x4474410);
   if (w != 0) {
     WStrI text;
     text.initEmpty();
@@ -1116,9 +1129,9 @@ void __fastcall FUN_00630f20(void* self)
   PlayModeUI* const ui = *(PlayModeUI**)(a + 0x24);
 
   if (FUN_0067cac0()->f4c != 0)
-    FUN_0067cac0()->UpdateHints(0, 1);
+    ((cUIHints*)FUN_0067cac0())->UpdateHints(0, 1);
 
-  void* w = ui->FindEditorUIWindow(0x3ffb8cc);
+  void* w = ((cSPPlayModeUI_s0063_4490*)ui)->FindEditorUIWindow(0x3ffb8cc);
   if (w != 0) {
     AutoRefIV view;
     view.mpObject = 0;
@@ -1143,45 +1156,45 @@ void __fastcall FUN_00630f20(void* self)
     }
   }
 
-  w = ui->FindEditorUIWindow(0x3f67620);
+  w = ((cSPPlayModeUI_s0063_4490*)ui)->FindEditorUIWindow(0x3f67620);
   if (w != 0) {
     ((void (__thiscall*)(void*, int, int))VTw(w)[0x7c / 4])(w, 1, 1);
-    ui->SetSendEmailDialogVisibility(1);
+    ((cSPPlayModeUI_s0063_4490*)ui)->SetSendEmailDialogVisibility(1);
     SPUIHelpers_BeginModal(w, 0, 0);
-    FUN_0067cac0()->SetFlag(0, 1);
+    ((cUIHints*)FUN_0067cac0())->SetEnabled(0, 1);
   }
 
   void* const auth = FUN_00607a60();
   WStrI addr;
   addr.initEmpty();
   FUN_006b8f00((char const*)(*(void**)((void* (__thiscall*)(void*))VTw(auth)[0x30 / 4])(auth)), (int*)&addr);
-  w = ui->FindEditorUIWindow(0x4581d50);
+  w = ((cSPPlayModeUI_s0063_4490*)ui)->FindEditorUIWindow(0x4581d50);
   ((void (__thiscall*)(void*, const short*))VTw(w)[0x80 / 4])(w, addr.begin);
 
   CString16 emailLabel;
   emailLabel.ctor();
-  w = ui->FindEditorUIWindow(0x45adfc8);
+  w = ((cSPPlayModeUI_s0063_4490*)ui)->FindEditorUIWindow(0x45adfc8);
   if (w != 0) {
     emailLabel.Load(0x7518573e, 0x45ad5b9, (const short*)L"*Email a Friend*");
     ((void (__thiscall*)(void*, const short*))VTw(w)[0x80 / 4])(w, emailLabel.GetText());
   }
-  w = ui->FindEditorUIWindow(0x45ae078);
+  w = ((cSPPlayModeUI_s0063_4490*)ui)->FindEditorUIWindow(0x45ae078);
   if (w != 0) {
     emailLabel.Load(0x7518573e, 0x45ad62f, (const short*)L"*Your Email*");
     ((void (__thiscall*)(void*, const short*))VTw(w)[0x80 / 4])(w, emailLabel.GetText());
   }
-  w = ui->FindEditorUIWindow(0x45ae090);
+  w = ((cSPPlayModeUI_s0063_4490*)ui)->FindEditorUIWindow(0x45ae090);
   if (w != 0) {
     emailLabel.Load(0x7518573e, 0x45ad634, (const short*)L"*Recipient's Email*");
     ((void (__thiscall*)(void*, const short*))VTw(w)[0x80 / 4])(w, emailLabel.GetText());
   }
-  w = ui->FindEditorUIWindow(0x45ae0c0);
+  w = ((cSPPlayModeUI_s0063_4490*)ui)->FindEditorUIWindow(0x45ae0c0);
   if (w != 0) {
     emailLabel.Load(0x7518573e, 0x45ad63a, (const short*)L"*Your Message*");
     ((void (__thiscall*)(void*, const short*))VTw(w)[0x80 / 4])(w, emailLabel.GetText());
   }
 
-  FUN_00630d10(a);
+  UpdatePhotoCountText(a);
 
   ui->SetEditorUIGroupVisible(0x447c4e8, 1);
   ui->SetEditorUIGroupVisible(0x447c040, 1);
@@ -1199,8 +1212,8 @@ void __fastcall FUN_00630f20(void* self)
   {
     WStrI text;
     text.begin = 0; text.end = 0; text.cap = 0;
-    text.RangeInit(subjectLabel.GetText());
-    ui->SetEditorText(0x4581d90, (const short**)&text);
+    ((cWString*)&text)->RangeInitialize((wchar_t const*)(subjectLabel.GetText()));
+    ((cSPPlayModeUI_s0063_4490*)ui)->SetEditorText(0x4581d90, (wchar_t const**)((const short**)&text));
     text.destroy();
   }
   {
@@ -1241,7 +1254,7 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
         WStrI* const r = mid.Substr(&tmp, (unsigned)(i + 1), 3);
         ext.Assign(r->begin, r->end);
         tmp.destroy();
-        mid.Erase((unsigned)i, 0xffffffff);
+        ((WString*)&mid)->Erase((unsigned)i, 0xffffffff);
       }
     }
   }
@@ -1261,7 +1274,7 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
     else
       ok = 0;
     if (ok) {
-      mid.Erase((unsigned)uscore, 0xffffffff);
+      ((WString*)&mid)->Erase((unsigned)uscore, 0xffffffff);
       const short* const expect = (*outCode == 0x417b3a7) ? (const short*)0x13f8ef4
                                                          : (const short*)0x13f8f14;
       if (mid.Compare(0, 3, expect) != 0)
@@ -1290,7 +1303,7 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
     num.Assign(tmp.begin, tmp.end);
     tmp.destroy();
     g_013cc4e0((const wchar_t*)num.begin, (const wchar_t*)0x13fe5f4, outHex);
-    mid.Erase((unsigned)dash, 0xffffffff);
+    ((WString*)&mid)->Erase((unsigned)dash, 0xffffffff);
   } else {
     ok = 0;
   }
@@ -1310,7 +1323,7 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
     r->destroy();
     WStrFormat(outPath, (const short*)0x13f5c04, tmp);
     tmp.destroy();
-    mid.Erase((unsigned)first, 0xffffffff);
+    ((WString*)&mid)->Erase((unsigned)first, 0xffffffff);
     ok = ((int)len == 3) && (mid.Compare(0, 3, (const short*)0x13fe5ec) == 0);
   } else {
     ok = 0;
@@ -2523,7 +2536,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
         } else {
             mLoadedCount[i] = 0;
             FUN_008068d0(win, 0, 0);
-            mUI->RemoveTooltip(ids[i], mTooltip[i].mpObject);
+            ((cSPPlayModeUI_s0063_4490*)mUI)->RemoveTooltip(ids[i], mTooltip[i].mpObject);
         }
     }
 }

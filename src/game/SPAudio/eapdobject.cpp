@@ -652,7 +652,7 @@ void FUN_00a49d00()
 
 // @ 0x00a49d10
 namespace EA { namespace Audio { namespace Eapd {
-void FUN_00a49d10(t_outlet* x, t_symbol s)
+void outlet_setempty(t_outlet* x, t_symbol s)
 {
     if (x) {
         x->o_symto.mHash = s.mHash;

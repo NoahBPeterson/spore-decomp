@@ -3750,8 +3750,8 @@ struct Block2 {
     void*  GetSub38();                    // 0x00451e90
     void   Reset188();                    // 0x00451ed0
     unsigned char Rebuild(int a, int b, float c, char d, unsigned char e); // 0x00450f70
-    void   FUN_00452040();                // 0x00452040
-    void   FUN_00451fe0();                // 0x00451fe0
+    void   RebuildPhysicsShape();                // 0x00452040
+    void   Release();                // 0x00451fe0
     void   FUN_00440520(float f, int a, int b);   // 0x00440520
     void   FUN_00449ed0();                // 0x00449ed0
     void   FUN_00448e90(void* p, int a);  // 0x00448e90
@@ -3984,9 +3984,9 @@ struct cSPEditorBlock_s0045_1ef0 {
     char          pad190[0x1a8 - 0x190];
     bool          mFlag1a8;    // +0x1a8
 
-    void FUN_00451fe0();       // 0x00451fe0
+    void Release();       // 0x00451fe0
     void FUN_00451ef0(void* obj); // 0x00451ef0
-    void FUN_00452040();       // 0x00452040
+    void RebuildPhysicsShape();       // 0x00452040
     void* BuildNewPhysicsShape(); // 0x00452080
     void FUN_00448fa0(Vec3_s0045_1ef0 v, int one);
     void FUN_0044a0e0(Matrix33 orientation, bool flag);   // 0x0044a0e0
@@ -9101,7 +9101,7 @@ void cSPEditorBlock_s0045_0f70::Shutdown2()
 void Block2::SetPtr188(void* p)
 {
     mPtr188 = p;
-    FUN_00452040();
+    RebuildPhysicsShape();
 }
 
 // @ 0x00451e50
@@ -9127,18 +9127,18 @@ void* Block2::GetSub38()
 // @ 0x00451ed0
 void Block2::Reset188()
 {
-    FUN_00451fe0();
+    Release();
     mPtr188 = 0;
 }
 
 // @ 0x00451ef0
 void cSPEditorBlock_s0045_1ef0::FUN_00451ef0(void* obj)
 {
-    FUN_00451fe0();
+    Release();
     int n = 6;
     (void)n;
     if (mPhysObj != 0)
-        FUN_00451fe0();
+        Release();
     mPhysObj = (HkWorldObject*)obj;
     if (mPhysObj != 0) {
         mWorld->addEntity(mPhysObj, 1);
@@ -9151,7 +9151,7 @@ void cSPEditorBlock_s0045_1ef0::FUN_00451ef0(void* obj)
 }
 
 // @ 0x00451fe0
-void cSPEditorBlock_s0045_1ef0::FUN_00451fe0()
+void cSPEditorBlock_s0045_1ef0::Release()
 {
     if (mPhysObj != 0) {
         HkEntity* e = *(HkEntity**)((char*)mPhysObj + 8);
@@ -9163,7 +9163,7 @@ void cSPEditorBlock_s0045_1ef0::FUN_00451fe0()
 }
 
 // @ 0x00452040
-void cSPEditorBlock_s0045_1ef0::FUN_00452040()
+void cSPEditorBlock_s0045_1ef0::RebuildPhysicsShape()
 {
     mFlag1a8 = true;
     if (mWorld != 0)

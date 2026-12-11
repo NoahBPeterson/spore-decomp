@@ -32,6 +32,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
 
 #define PV(n) virtual void pv##n()
 
@@ -207,7 +210,6 @@ struct WindowVt {
     virtual void UpdateLayout(int mode);                               // +0xa0  slot 40
 
     bool Window_Initialize();       // 0x00b1fbf0
-    void Window_SerUpdate();        // 0x009614a0
     void Window_InvalidateLayout(); // 0x009609b0
     void Window_Shutdown();         // 0x00961e80
     void WindowCtor();              // 0x00962a10
@@ -470,7 +472,7 @@ using namespace EA::UTFWinControls;
 void __fastcall WinDialog_UpdateLayoutAndSerialize(WinDialog* this_)
 {
     this_->UpdateLayout(1);
-    return this_->Window_SerUpdate();
+    return ((WindowLayout*)this_)->SerUpdate();
 }
 
 // @ 0x0096b3a0

@@ -472,7 +472,7 @@ void FUN_00e82700(int a, float* v)
 }
 
 // @ 0x00e82730
-int* FUN_00e82730(int a)
+int* GetLayerCamera(int a)
 {
     int* p = (int*)FUN_006eea10();
     ((IVtbl30*)p)->m(a);

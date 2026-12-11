@@ -28,6 +28,18 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void UnregisterCell(void*, int);  // 0x00b530e0
 float FUN_00c0b440(unsigned int);  // 0x00c0b440
@@ -146,9 +158,7 @@ class ThisStubs
     void C();   // 0x00ac03d0 cInteractionTarget ctor
     void D();   // 0x00ac0520 cInteractionTarget dtor-ish
     void E();   // 0x00c8a420 cSpatialObject dtor-ish
-    void F();   // 0x00b184c0 cGameData dtor
     void G();   // 0x00ac0450 cInteractionTarget clear
-    void H();   // 0x00c8b2e0 cSpatialObject clear
     void I();   // 0x00bbc3f0 TerraformingManager footstep
     bool WriteGameData(void* stream);   // 0x00b18590
     bool WriteSpatial(void* stream);    // 0x00c88a90
@@ -1426,7 +1436,7 @@ SP::cNest_s00c6_a550::~cNest_s00c6_a550()
         mpOwner128->Release();
     ((ThisStubs*)((char*)this + 0x108))->D();         // cInteractionTarget dtor-ish
     ((ThisStubs*)((char*)this + 0x34))->E();          // cSpatialObject dtor-ish
-    ((ThisStubs*)this)->F();                          // cGameData dtor
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();                          // cGameData dtor
 }
 }  // namespace SP
 
@@ -1445,7 +1455,7 @@ void SP::cNest_s00c6_a550::RemoveOwner()
         mpOwner2c = 0;
         o->Release();
     }
-    ((ThisStubs*)((char*)this + 0x34))->H();          // cSpatialObject clear
+    ((Simulator::cSpatialObject*)((char*)this + 0x34))->sub_b2e0();          // cSpatialObject clear
 }
 }  // namespace SP
 
@@ -1829,7 +1839,7 @@ void* SP::cNest_s00c6_a550::AsInterface(int id)
 // @ 0x00c6b410
 // cNest's LoadModel override is reached through its cSpatialObject sub-object, so the incoming ecx is
 // the cSpatialObject (cNest + 0x34); AddFootprint is the cNest method at ecx - 0x34.
-bool __fastcall FUN_00c6b410(void* spatialThis, void* edx, SP::cIModelWorld * modelWorld)
+bool __fastcall LoadModel(void* spatialThis, void* edx, SP::cIModelWorld * modelWorld)
 {
     bool ok = ((bool(__thiscall*)(void*, void*))FUN_00c8a550)(spatialThis, modelWorld);
     if (ok)
@@ -2221,7 +2231,6 @@ struct NounManagerStub_s00c6_cf10 {
     void* CreateNoun(u32 id);                                       // 0x00b20c60
 };
 struct RandomGlobalStub_s00c6_cf10 {
-    u32 RandomUint32Uniform(u32 n);                                 // 0x00a68fb0
 };
 extern "C" int g_150c8d8;                                           // 0x0150c8d8
 extern "C" RandomGlobalStub_s00c6_cf10 g_1601760;                   // 0x01601760
@@ -2271,7 +2280,7 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
             if (oldToHatch)
                 oldToHatch->Release();
         }
-        egg->mTimeToHatch = bFixedHatchTime ? 2500 : (int)(g_1601760.RandomUint32Uniform(1000) + 2500);
+        egg->mTimeToHatch = bFixedHatchTime ? 2500 : (int)(((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomUint32Uniform(1000) + 2500);
     }
     const SP::Vec3* size = &mpArchetype->mSize;
     float scale = FUN_00c6a180((float)sqrt((double)(size->x * size->x + size->y * size->y + size->z * size->z)));

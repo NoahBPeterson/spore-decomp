@@ -7,7 +7,28 @@
 #include "SP/cHerd.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
+struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
+    void FUN_00ff4310();  // 0x00ff4310
+    void FUN_00ff46e0();  // 0x00ff46e0
+};
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
+    void FUN_00aca360(void*);  // 0x00aca360
+};
+namespace SP {
+struct cSPMissionEradicate {  // defined in SPGonzago/SPMissionEradicate.cpp
+    unsigned int GetDiseaseEffectID();  // 0x00c4bd60
+}; }
+struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
+    char SetSpeciesAsScanned(void*);  // 0x00c73ea0
+};
+struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.cpp
+    void SetTutorialMissionState2(unsigned int);  // 0x00fede60
+};
+void AddInfectedAnimalsToHerd(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 
 namespace SP { class cPlanetRecord; }
 
@@ -57,7 +78,6 @@ public:
     virtual void Method04();
     virtual void Method08();
     virtual void* HasKey(uint32_t nKey);        // 0x0c
-    uint32_t GetDiseaseEffectID();
 
     // virtual slot 0xf8 (thiscall, no stack arguments): the sub mission's completion test
     char IsComplete() {
@@ -218,7 +238,6 @@ extern void* gVtableFlight101Extra;
 extern void* gHerdKeyDefaults[3];
 class cMissionTarget {
 public:
-    char AcceptHerdEntry(void* pEntry);         // 0x00c73ea0
     void* SetupHerdList(void* pHerdKeys, uint32_t nFlagA, uint32_t nFlagB);
     cDispatchObject mObject;                    // 0x00
     uint8_t mPad004[0x138];                     // 0x04
@@ -259,7 +278,6 @@ public:
 // the scan record MarkSpeciesScanned returns, on which the collection runs
 class cSpeciesScan {
 public:
-    void CollectSpecies(cSpeciesObject* pSpecies);        // 0x00aca360
 };
 cSpeciesScan* __cdecl MarkSpeciesScanned();                   // 0x00b3d480
 // the mission base's HandleMessage (0x00c4a6b0): a thiscall method of the mission object
@@ -274,7 +292,6 @@ void* GetStringKey(void* pString);
 void ShowDialogue(void* pKey);
 class cRandom {
 public:
-    uint32_t RandomUint32Uniform(uint32_t nRange);   // 0x00a68fb0
 };
 extern cRandom gMathRandom;                      // 0x01601760
 struct MissionTargetBinding {
@@ -289,15 +306,12 @@ struct Flight101VTable {
 };
 namespace Flight101Native {
 struct Inventory {
-    void FUN_00ff46e0();
-    void FUN_00ff4310();
 };
 struct SpaceGame {
     Inventory* GetPlayerInventory();             // 0x00a1ad60
 };
 struct MissionManager {
     void FUN_00feba60(bool enabled);
-    void SetTutorialMissionState2(uint32_t nMissionId); // 0x00fede60
 };
 SpaceGame* SpaceGameGet();                       // 0x01002bd0
 MissionManager* GetMissionManager();             // 0x00feb9f0
@@ -345,7 +359,7 @@ void cSPMissionFlight101::SetupEradicateObjects()
     if (mpEradicateMission == nullptr)
         return;
 
-    mnDiseaseEffectID = (int32_t)mpEradicateMission->GetDiseaseEffectID();
+    mnDiseaseEffectID = (int32_t)((SP::cSPMissionEradicate*)mpEradicateMission)->GetDiseaseEffectID();
 
     FUN_00feff80(
         GetHerdEntryTable()->Lookup(mTextBuilder),
@@ -363,7 +377,7 @@ void cSPMissionFlight101::Fulfill()
     BaseFulfill();
     Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr)
-        inventory->FUN_00ff46e0();
+        ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
     Flight101Native::GetMissionManager()->FUN_00feba60(true);
 }
 
@@ -371,11 +385,11 @@ void cSPMissionFlight101::Fulfill()
 void cSPMissionFlight101::OnReject()
 {
     BaseOnReject();
-    Flight101Native::GetMissionManager()->SetTutorialMissionState2((uint32_t)mMissionId);
+    ((cSPMissionManager_s00fe_d430*)Flight101Native::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
     Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr) {
-        inventory->FUN_00ff46e0();
-        inventory->FUN_00ff4310();
+        ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
+        ((cSPPlayerInventory*)inventory)->FUN_00ff4310();
     }
     Flight101Native::GetMissionManager()->FUN_00feba60(true);
 }
@@ -384,11 +398,11 @@ void cSPMissionFlight101::OnReject()
 void cSPMissionFlight101::OnAccept()
 {
     BaseOnAccept();
-    Flight101Native::GetMissionManager()->SetTutorialMissionState2((uint32_t)mMissionId);
+    ((cSPMissionManager_s00fe_d430*)Flight101Native::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
     Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr) {
-        inventory->FUN_00ff46e0();
-        inventory->FUN_00ff4310();
+        ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
+        ((cSPPlayerInventory*)inventory)->FUN_00ff4310();
     }
     Flight101Native::GetMissionManager()->FUN_00feba60(true);
 }
@@ -471,7 +485,7 @@ char cSPMissionFetch::SetupHerds()
 
     for (int32_t i = 0; i < nCount; ++i) {
         void* pEntry = (uint8_t*)pList->mpBegin + i * 0xc;
-        if (((cMissionTarget*)GetTargetPlanet())->AcceptHerdEntry(pEntry))
+        if (((PlanetCls*)GetTargetPlanet())->SetSpeciesAsScanned(pEntry))
             continue;
         mpSelectedHerd = GetHerdEntryTable()->Lookup(pEntry);
         break;
@@ -525,12 +539,12 @@ void cSPMissionFlight101::ValidateHerds()
     _ReadWriteBarrier();
 
     int32_t nCount = (int32_t)(mHerds.mpEnd - pBegin);
-    uint32_t nIndex = gMathRandom.RandomUint32Uniform((uint32_t)nCount);
+    uint32_t nIndex = ((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomUint32Uniform((uint32_t)nCount);
     cHerd** pBeginNow = mHerds.mpBegin;
     cSubMission* pMission = mpEradicateMission;
     cHerd* pHerd = pBeginNow[nIndex];
-    uint32_t nEffect = pMission->GetDiseaseEffectID();
-    FUN_00fefbb0(mpInfectionTarget, pHerd, 1, mMissionId, nEffect);
+    uint32_t nEffect = ((SP::cSPMissionEradicate*)pMission)->GetDiseaseEffectID();
+    AddInfectedAnimalsToHerd(mpInfectionTarget, pHerd, 1, mMissionId, nEffect);
 }
 
 // @ 0x00c55d90
@@ -633,7 +647,7 @@ void cSPMissionFlight101::CollectMissionHerds()
             cSpeciesObject* pSpecies = (cSpeciesObject*)pHerd->mpSpeciesBegin[i];
             if (pSpecies != nullptr && pSpecies->GetPlanetRecord() == mpHerdTargetKey) {
                 pSpecies->AddDiseaseEffect((uint32_t)mnDiseaseEffectID, 1);
-                MarkSpeciesScanned()->CollectSpecies(pSpecies);
+                ((GameCreature*)MarkSpeciesScanned())->FUN_00aca360(pSpecies);
             }
         }
     }

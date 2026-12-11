@@ -89,7 +89,7 @@ struct FeedList {
     // defined in this slice
     void  FUN_006624d0(int param);
     void  FUN_00662540();
-    void  FUN_006625f0(int* param2, void* param3);
+    void  Init(int* param2, void* param3);
     void  FUN_00662750(int param2, int param3, char param4);
     bool  FUN_006627d0(void* a, int* msg);
     void  FUN_006628d0();

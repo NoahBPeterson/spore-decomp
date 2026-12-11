@@ -16,6 +16,10 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cError.h"
 #include <xmmintrin.h>
+namespace EA { namespace ArgScript { class cArguments; } }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+};
 struct Vec3;
 Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
 void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
@@ -143,7 +147,6 @@ struct ArgsOps {
   char HasFlag(const char* name);                            // 0x8380b0
 };
 struct EffParserOps {
-  void AddDescription(void* args, void* argv, int a, int b);      // 0xa6fc30
   void AddAnonDescription(void* args, int a, void* eff, int b);   // 0xa6fd40
 };
     void operator delete(void*); // 0x00f47380
@@ -320,5 +323,5 @@ void GroupModelCommand::Execute(void* args)
     }
     return;
   }
-  ((EffParserOps*)*(void**)((char*)cmd + 0xc))->AddDescription(args, *p, 0x2f, 0);
+  ((cEffectsParser_s00a6_f110__g7*)*(void**)((char*)cmd + 0xc))->AddDescription((EA::ArgScript::cArguments*)args, (char const*)(*p), 0x2f, 0);
 }
