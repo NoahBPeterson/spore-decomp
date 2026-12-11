@@ -35,6 +35,7 @@ extern "C" char g_1601760[];
 #include <string.h>
 #include <intrin.h>
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 using SP::cAnimatingCreature;
 using SP::cCity;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -220,7 +221,6 @@ cLocoWrapper* FUN_00b3d310();                          // 0x00b3d310
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00d91540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SP_PlanetModel();                 // 0x00b3d350
 extern "C" void  __cdecl FUN_00d90ac0(void*, void*);       // 0x00d90ac0
 extern "C" double __cdecl pow(double, double);
 typedef unsigned int   u32;
@@ -1916,13 +1916,13 @@ bool FUN_00d921c0(void* p0, u32 a1, u32 a2, u32 flags, u32 a4, u32* out)
     Vec3f* cur = (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0);
     Vec3f tmp;
     if (pos.x == cur->x && pos.y == cur->y && pos.z == cur->z) {
-        Vec3f* r = ((PlanetModel*)SP_PlanetModel())->MakeRandomWorldPosition(
+        Vec3f* r = ((PlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(
             &tmp, (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0),
             *(f32*)g_1470f1c, *(f32*)g_14853e0);
         pos = *r;
     }
 
-    Vec3f* r2 = ((PlanetModel*)SP_PlanetModel())->MakeRandomWorldPosition(
+    Vec3f* r2 = ((PlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(
         &tmp, &pos, 0.0f, *(f32*)g_14007f4);
     pos = *r2;
 

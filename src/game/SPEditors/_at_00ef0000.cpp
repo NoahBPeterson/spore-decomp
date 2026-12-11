@@ -62,6 +62,7 @@ int gGameMode;                    // 4 == in-game
 using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 int FUN_00921340(unsigned int);  // 0x00921340
 void FUN_00f24390();  // 0x00f24390
 void FUN_00f20440();  // 0x00f20440
@@ -2004,7 +2005,6 @@ struct CMgrResult {
     int  f88;
 };
 void* __cdecl SP_ConfigManager_s00ef_6db0();                            // 0x0067dd30
-void* __cdecl SP_GetSaveArea(int);                           // 0x006b1f90 (SAVE_DIR6 takes one key)
 void  __cdecl SP_SaveResource(void*, void*);                 // 0x006b1d50
 void* __cdecl FUN_0067cb30();                                // 0x0067cb30
 void* __cdecl FUN_0067caf0();                                // 0x0067caf0

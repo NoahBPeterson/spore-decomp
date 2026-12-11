@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_class* class_new(EA::Audio::Eapd::t_symbol, void*, void*, int, int, int, int, int); } } }  // 0x00a48f00
 
 // ---- items of slice s00a569c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -939,8 +942,6 @@ t_symbol* gensym(t_symbol* out, const char* s);                        // 0xa675
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_class*  class_new8(t_symbol name, void* newmethod, void* freemethod,
-                     int size, int flags, int a1, int a2, int a3);     // 0xa48f00
 }
 }
 }
@@ -956,7 +957,7 @@ bool clip_setup()
 {
     t_symbol  s;
     t_symbol* sym = gensym(&s, "clip");
-    bool ok = (spClipClass = class_new8(*sym, (void*)clip_new, 0, 0x30, 0, 5, 5, 0)) != 0;
+    bool ok = (spClipClass = EA::Audio::Eapd::class_new(*sym, (void*)clip_new, 0, 0x30, 0, 5, 5, 0)) != 0;
     ok &= class_doaddfloat(spClipClass, (void*)clip_float);
     return ok;
 }

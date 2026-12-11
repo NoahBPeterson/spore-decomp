@@ -24,6 +24,7 @@ using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
+int Sprintf8(char*, char const*, ...);  // 0x00938470
 using EA::IO::IStream;
 typedef cSPUIAnimator::cAnimationInfo cAnimationInfo;
 typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
@@ -752,7 +753,6 @@ struct Str {                 // EA::string8 (cString8)
     void* mAlloc;
     ~Str() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) EDealloc(mpBegin); }
 };
-void Sprintf8(char*, const char*, ...);      // 0x00938470
 int g_1638280;
 int gAutomateInitFlags;
 struct ManifestSource2 {

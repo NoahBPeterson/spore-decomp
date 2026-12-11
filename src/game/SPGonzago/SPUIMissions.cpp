@@ -38,6 +38,7 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
+void FUN_00e12fa0(void*, int);  // 0x00e12fa0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s00e14a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2449,7 +2450,6 @@ public:
     void FUN_00e14690(void* mission);                // 0x00e14690
     void FUN_00e14c10(int on);                       // 0x00e14c10
 };
-void FUN_00e12fa0(IWindow_s00e1_6a70* w, int on);                                  // 0x00e12fa0 (cdecl)
 struct CardTarget {
     uint32_t pad00[0x98 / 4];
     int mId;                       // +0x98

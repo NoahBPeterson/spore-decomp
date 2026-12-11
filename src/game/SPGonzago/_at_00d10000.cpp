@@ -24,10 +24,10 @@
 #include "SP/cLocalInputState.h"
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 namespace SP { class cGameNounManager; class cIPropertyManager; }
 namespace SP {
 cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameNounManager* NounManager();  // 0x00b3d300
 }
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -300,7 +300,6 @@ struct cGameNounManager_s00d1_f650 {
 struct cTribe {
     int   GetToolOfType(int type);             // 0x00c8f6e0
 };
-void*  NounManager();                        // 0x00b3d300
 unsigned char FUN_00d1f400(void* p);         // 0x00d1f400 cdecl
 // ---- items of slice s00d1f650 end
 
@@ -876,7 +875,7 @@ unsigned char F_d1fa20(int* p)
     if (p[3] == 4)
         return FUN_00d1f400(p);
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        cTribe* tribe = (cTribe*)((cGameNounManager_s00d1_f650*)NounManager())->GetPlayerTribe();
+        cTribe* tribe = (cTribe*)((cGameNounManager_s00d1_f650*)SP::NounManager())->GetPlayerTribe();
         switch (p[2]) {
         case 5:  return tribe->GetToolOfType(4) != 0;
         case 6:  return tribe->GetToolOfType(5) != 0;

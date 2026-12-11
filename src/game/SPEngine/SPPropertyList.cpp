@@ -20,6 +20,11 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+#include "SP/Accessor.h"
+bool ReadVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00694440
+namespace EA { struct Variant; }
+namespace EA { namespace IO { class IStream; } }
+bool WriteVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00693390
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 
 extern "C" long _InterlockedExchange(volatile long*, long);
@@ -42,7 +47,6 @@ void Memset32(void* dest, int value, int count);                              //
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
-void* PropertyManager();                                                      // 0x0067de30
 SP::cPollinator* GetPollinator();                                             // 0x0067cb30
 
 namespace EA {
@@ -57,8 +61,6 @@ void RemoveHandler(void* server, void* handler, void* msgId, void* arg3, void* a
 }  // namespace Messaging
 }  // namespace EA
 
-extern "C" bool __cdecl FUN_00693390(EA::IO::IStream* stream, const EA::Variant* value, int flags);  // 0x00693390 SP::cVariant::Write
-extern "C" bool __cdecl FUN_00694440(EA::IO::IStream* stream, EA::Variant* value, int endian);        // 0x00694440 EA::Variant::Read
 EA::Variant& __fastcall VariantAssignCopy(EA::Variant* self, int reserved,
                                           const EA::Variant& o);              // 0x00542b80
 void __fastcall VariantCopyAssign(EA::Variant* dst, int unused,
@@ -1010,7 +1012,7 @@ bool SP::cPropertyList::Write(EA::IO::IStream* stream) const
     if (bResult) {
       tmp = mPropertyMap.mpBegin[i].first;
       bResult = EA::IO::WriteUint32(stream, &tmp, 1, 0) &&
-                FUN_00693390(stream, &mPropertyMap.mpBegin[i].second, 0);
+                WriteVariant(stream, &mPropertyMap.mpBegin[i].second, 0);
     }
   }
   return bResult;
@@ -1404,7 +1406,7 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
 {
   if (key < mNumDirectProps) {
     const_cast<EA::Variant&>(mTempDirectVariant) =
-        *((IPropertyManagerInternal*)PropertyManager())->GetPropertyDef(key);
+        *((IPropertyManagerInternal*)SP::PropertyManager())->GetPropertyDef(key);
     if (!(mTempDirectVariant.mFlags & 0x10)) {
       if (mTempDirectVariant.mTypeId == 1) {
         bool b = mDirectProps[key] != 0;
@@ -1536,7 +1538,7 @@ bool SP::cPropertyList::Read(EA::IO::IStream* stream)
   if (bResult && nCount < 0) {
     int key[3] = {0, 0, 0};
     bResult = EA::IO::ReadInt32(stream, key, 3, 0);
-    void* mgr = PropertyManager();
+    void* mgr = SP::PropertyManager();
     if (mParent.mpObject) {
       cPropertyList* old = mParent.mpObject;
       mParent.mpObject = 0;
@@ -1550,7 +1552,7 @@ bool SP::cPropertyList::Read(EA::IO::IStream* stream)
   for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it) {
     if (!bResult) break;
     bResult = EA::IO::ReadInt32(stream, &it->first, 1, 0);
-    if (bResult) bResult = FUN_00694440(stream, &it->second, 0) != 0;
+    if (bResult) bResult = ReadVariant(stream, &it->second, 0) != 0;
   }
   return bResult;
 }
@@ -1574,7 +1576,7 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
   UIntVector* v = (UIntVector*)ids;
   PairsCopyBytes(v->mpBegin, v->mpEnd, 0);
   v->mpEnd = ShrinkUIntEnd(v->mpBegin, v->mpEnd);
-  IPropertyManagerInternal* mgr = (IPropertyManagerInternal*)PropertyManager();
+  IPropertyManagerInternal* mgr = (IPropertyManagerInternal*)SP::PropertyManager();
   for (unsigned int i = 1; i < mNumDirectProps; i++) {
     const EA::Variant* entry = mgr->GetPropertyDef(i);
     if (entry->mTypeId != 0) {

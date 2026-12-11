@@ -26,6 +26,8 @@ extern "C" char g_14771e0[];
 #include "SP/cGameNounManager.h"
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GonzagoSystems.h"
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace SP { class cGonzagoSystem; }
@@ -52,13 +54,8 @@ void* __cdecl FUN_0067dcc0();                                     // 0x0067dcc0
 void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
 void* __cdecl FUN_00a206f0();                                     // 0x00a206f0
 void  __cdecl FUN_00435ed0(void* a, u32 b);                       // 0x00435ed0
-void* __cdecl FUN_00b3d250();                                     // 0x00b3d250
-void* __cdecl FUN_00b3d380();                                     // 0x00b3d380
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
 Simulator::cCityDisplayStrategy* __cdecl FUN_00ce8cf0();                                     // 0x00ce8cf0
-void* __cdecl FUN_00b30d70();                                     // 0x00b30d70
-SP::cGameNounManager* __cdecl FUN_00b3d300();                                     // 0x00b3d300
-void* __cdecl FUN_00b3d280();                                     // 0x00b3d280
 struct CityElemKey;
 struct CityElemCompare {
     float x, y, z;                                                  // the reference position the order is measured from
@@ -69,7 +66,6 @@ void  __cdecl FUN_00d12fc0();                                     // 0x00d12fc0
 void  __cdecl FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e);    // 0x00571db0
 void* __cdecl FUN_00883860();                                     // 0x00883860
 void  __cdecl FUN_008d2f30(void* a, void* b);                     // 0x008d2f30
-void* __cdecl FUN_00b3d350();                                     // 0x00b3d350
 u32 gEditorCursor[3];                        // 0x0169cc8c
 u32 gTmpVecA[3];                             // 0x0169d258
 u32 gTmpVecB[3];                             // 0x0169d264
@@ -181,9 +177,7 @@ struct cCityInputStrategy
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00cf1ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl GetGameTerrainCursor();                  // 0x00b30d70 SP::GetGameTerrainCursor
 extern "C" void* __cdecl FUN_00b3d290();                          // 0x00b3d290
-extern "C" void* __cdecl FUN_00b3d320();                          // 0x00b3d320
 extern "C" void* __cdecl FUN_00ac15e0(void* o);                   // 0x00ac15e0
 extern "C" void  __cdecl FUN_00afba10(void* o);                   // 0x00afba10
 extern "C" int   __cdecl FUN_00af9dd0(float f, int n);            // 0x00af9dd0
@@ -387,7 +381,6 @@ struct PickPriorityVec
 // ---- items of slice s00cf1ca0 end
 
 // ---- items of slice s00cf4660 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl GameInputManager();          // 0x00b3d250
 extern "C" void* __cdecl MessageServer();             // 0x0067dcc0
 extern "C" void* __cdecl FUN_01021260();              // active planet
 extern "C" void  __cdecl RemoveHandler(void* h, void* a, void* b,
@@ -396,7 +389,6 @@ extern "C" void* __cdecl FUN_00ba5e10(void* o, int v);
 extern "C" void* __cdecl FUN_00ba57a0(void* o, int v);
 extern "C" void* __cdecl FUN_00ba58e0(void* o, int v);
 extern "C" void* __cdecl FUN_00b3d4f0();
-extern "C" void* __cdecl NounManager_s00cf_4660();               // 0x00b3d300
 struct TreeOps {
     void ResetA(u32 alloc);      // 0x00b1b830
     void ResetB(u32 alloc);      // 0x00e4b990
@@ -984,7 +976,7 @@ void cCityInputStrategy::FUN_00cf0e20(u32 param_1, u32 param_2)
     {
         void* ms = FUN_0067dcc0();
         ((void (__thiscall*)(void*, u32, u32, u32))VT(ms)[0x14 / 4])(ms, 0x37033e2, 0, 0);
-        void* gim = FUN_00b3d250();
+        void* gim = SP::GameInputManager();
         ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x4e540ec, 1);
     }
     else
@@ -992,10 +984,10 @@ void cCityInputStrategy::FUN_00cf0e20(u32 param_1, u32 param_2)
         void* au = FUN_00a206f0();
         u32 v = au ? ((u32 (__thiscall*)(void*))VT(au)[0x20 / 4])(au) : 0;
         FUN_00435ed0((void*)0xade45080, v);
-        void* gim = FUN_00b3d250();
+        void* gim = SP::GameInputManager();
         ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x4e540ed, 1);
     }
-    void* timeManager = FUN_00b3d380();
+    void* timeManager = SP::GameTimeManager();
     MOPS(timeManager)->FUN_00b32250(0x4bf38a7);
     mField136 = 0;
 }
@@ -1010,9 +1002,9 @@ u32 __stdcall FUN_00cf0f80(void* param_1, void* param_2)
     {
         FUN_00ce8cf0()->DestroyAndRecreateCivUI(1);
     }
-    void* cur = FUN_00b30d70();
+    void* cur = SP_GetGameTerrainCursor();
     u8* base = (u8*)*(void**)cur;
-    u32 v = MOPS(FUN_00b3d300()->GetPlayerCivilization())->FUN_00b2fa60();
+    u32 v = MOPS(SP::NounManager()->GetPlayerCivilization())->FUN_00b2fa60();
     ((void (__thiscall*)(void*, u32))*(void**)(base + 0x58))(cur, v);
     ((cCityGameTuning*)&gCityTuning)->FUN_00cf0cf0();
     return 0;
@@ -1030,11 +1022,11 @@ u32 cCityInputStrategy::FUN_00cf0fe0()
 u32 cCityInputStrategy::FUN_00cf1000(void* param_1, u32 param_2)
 {
     (void)param_1;
-    void* cam = FUN_00b3d280();
+    void* cam = SP::ActiveGameCamera();
     void* city;
     if (param_2 == 1)
     {
-        city = MOPS(FUN_00b3d300())->FUN_00b25c30();
+        city = MOPS(SP::NounManager())->FUN_00b25c30();
     }
     else
     {
@@ -1056,7 +1048,7 @@ u32 __stdcall FUN_00cf1060(void* param_1, u32 param_2)
     cSPPieMenu_HideUTFMenu(1);
     if (param_2 == 8)
     {
-        void* cur = FUN_00b30d70();
+        void* cur = SP_GetGameTerrainCursor();
         ((void (__thiscall*)(void*))VT(cur)[0x64 / 4])(cur);
     }
     return 0;
@@ -1336,19 +1328,19 @@ u32 __stdcall FUN_00cf1560(void* param_1, u32 param_2)
         uVar3.b = true;
         break;
     case 1:
-        MOPS(FUN_00b30d70())->FUN_00b2fba0(2);
+        MOPS(SP_GetGameTerrainCursor())->FUN_00b2fba0(2);
         break;
     case 2:
-        MOPS(FUN_00b30d70())->FUN_00b2fba0(0);
+        MOPS(SP_GetGameTerrainCursor())->FUN_00b2fba0(0);
         break;
     case 3:
-        MOPS(FUN_00b30d70())->FUN_00b2fba0(1);
+        MOPS(SP_GetGameTerrainCursor())->FUN_00b2fba0(1);
         break;
     default:
         break;
     }
     u32 uVar1 = param_1 ? ((u32 (__thiscall*)(void*, void*))VT(param_1)[0x0c / 4])(param_1, (void*)0x01186577) : 0;
-    void* cur = FUN_00b30d70();
+    void* cur = SP_GetGameTerrainCursor();
     ((void (__thiscall*)(void*, BoolArg_cf1560, u32))VT(cur)[0xa0 / 4])(cur, uVar3, uVar1);
     return 0;
 }
@@ -1358,9 +1350,9 @@ u32 __stdcall FUN_00cf15e0(void* param_1, u32 param_2)
 {
     if (param_2 == 0)
     {
-        MOPS(FUN_00b30d70())->FUN_00b2fba0(0);
+        MOPS(SP_GetGameTerrainCursor())->FUN_00b2fba0(0);
     }
-    void* cur = FUN_00b30d70();
+    void* cur = SP_GetGameTerrainCursor();
     u32 uVar2 = param_1 ? ((u32 (__thiscall*)(void*, void*))VT(param_1)[0x0c / 4])(param_1, (void*)0x01186577) : 0;
     ((void (__thiscall*)(void*, u32, u32))VT(cur)[0x9c / 4])(cur, 0, uVar2);
     return 0;
@@ -1434,7 +1426,7 @@ u32 cCityInputStrategy::FUN_00cf17b0(void* param_1, void* param_2)
 {
     (void)param_1;
     (void)param_2;
-    void* cam = FUN_00b3d280();
+    void* cam = SP::ActiveGameCamera();
     if (cam)
     {
         if (mFieldc0 | mFieldc4)
@@ -1497,11 +1489,11 @@ u32 cCityInputStrategy::FUN_00cf18b0(void* param_1, void* param_2)
             t.y = out.y - *(f32*)&gTmpVecA[1] + *(f32*)&gTmpVecB[1];
             t.z = out.z - *(f32*)&gTmpVecA[2] + *(f32*)&gTmpVecB[2];
             Vec3 dir;
-            MOPS(FUN_00b3d350())->FUN_00b815a0(&dir, &t);
+            MOPS(SP::PlanetModel())->FUN_00b815a0(&dir, &t);
             void* sel = mpField104;
             ((void (__thiscall*)(void*, Vec3*))VT(sel)[0x38 / 4])(sel, &dir);
             u32 r = ((u32 (__thiscall*)(void*))VT(sel)[0x30 / 4])(sel);
-            MOPS(FUN_00b3d350())->FUN_00b7f1f0(&t, &dir, r);
+            MOPS(SP::PlanetModel())->FUN_00b7f1f0(&t, &dir, r);
             ((void (__thiscall*)(void*, u32))VT(sel)[0x3c / 4])(sel, r);
             ((cCityInputStrategy*)mpField104)->mFlag72 = 0;
         }
@@ -1540,10 +1532,10 @@ u32 cCityInputStrategy::FUN_00cf1ad0(void* param_1, void* param_2)
         Release(p);
     }
     MOPS(FUN_00cf74c0())->FUN_00cf8d70(0);
-    void* cam = FUN_00b3d280();
+    void* cam = SP::ActiveGameCamera();
     if (cam)
         MOPS(cam)->FUN_00b10c40(0);
-    void* cur = FUN_00b30d70();
+    void* cur = SP_GetGameTerrainCursor();
     void* strat = FUN_00cf74c0();
     i32 n = ((i32 (__thiscall*)(void*))VT(cur)[0x70 / 4])(cur);
     if (n <= 0
@@ -1570,7 +1562,7 @@ void cCityInputStrategy::FUN_00cf1be0(i32 param_1)
 {
     if (mField140 == param_1)
         return;
-    SP::cGameNounManager* noun = FUN_00b3d300();
+    SP::cGameNounManager* noun = SP::NounManager();
     void* civ = noun->GetPlayerCivilization();
     if (!civ)
         return;
@@ -1591,7 +1583,7 @@ void cCityInputStrategy::FUN_00cf1be0(i32 param_1)
         FUN_00cf1ad0(0, 0);
         mField140 = param_1;
         {
-            void* gim = FUN_00b3d250();
+            void* gim = SP::GameInputManager();
             ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x58b3913, 1);
         }
         break;
@@ -1663,7 +1655,7 @@ bool cCityInputStrategy_s00cf_1ca0::RestoreCommunityEditorOrShopping(int id)
     MessageServer* srv = (MessageServer*)FUN_0067dcc0();
     ((void(__thiscall**)(MessageServer*, u32, void*, int, int))(*(char**)srv + 0x18))[0](
         srv, *(u32*)((char*)msg + 0x30), msg, 0, 0);
-    void* a = FUN_00b3d320();
+    void* a = SP::GameModeManager();
     FUN_00b1dfc0(a, 0);
     ((void(__thiscall**)(BehaviorMessage*))(*(char**)msg + 8))[0](msg);
     return true;
@@ -1758,15 +1750,15 @@ void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
     char* self = (char*)ecx_this;
     if (*(int*)(self + 0xe0) == 1) {
         *(int*)(self + 0xe0) = 0;
-        if (FUN_00b3d280() != 0) {
-            ((CamMgr_00cf2330*)FUN_00b3d280())->SetCamera(0xf31f49a1);
+        if (SP::ActiveGameCamera() != 0) {
+            ((CamMgr_00cf2330*)SP::ActiveGameCamera())->SetCamera(0xf31f49a1);
         }
         ((MsgOwner_00cf2330*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->ShowText(WStr_00cf2330(L"Free Camera OFF"));
     } else {
         *(int*)(self + 0xe0) = 1;
         ((MsgOwner_00cf2330*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->ShowText(WStr_00cf2330(L"Free Camera ON"));
-        if (FUN_00b3d280() != 0) {
-            ((CamMgr_00cf2330*)FUN_00b3d280())->SetCamera(0xcf14603b);
+        if (SP::ActiveGameCamera() != 0) {
+            ((CamMgr_00cf2330*)SP::ActiveGameCamera())->SetCamera(0xcf14603b);
         }
     }
 }
@@ -1779,13 +1771,13 @@ bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, con
     (void)picked;
     int success = 0;
 
-    TerrainCursor* c = (TerrainCursor*)GetGameTerrainCursor();
+    TerrainCursor* c = (TerrainCursor*)SP_GetGameTerrainCursor();
     ((void(__thiscall**)(TerrainCursor*, int))(*(char**)c + 0xb8))[0](c, 0);
-    c = (TerrainCursor*)GetGameTerrainCursor();
+    c = (TerrainCursor*)SP_GetGameTerrainCursor();
     ((void(__thiscall**)(TerrainCursor*))(*(char**)c + 0xa4))[0](c);
-    c = (TerrainCursor*)GetGameTerrainCursor();
+    c = (TerrainCursor*)SP_GetGameTerrainCursor();
     ((void(__thiscall**)(TerrainCursor*, float))(*(char**)c + 0xac))[0](c, 1.0f);
-    c = (TerrainCursor*)GetGameTerrainCursor();
+    c = (TerrainCursor*)SP_GetGameTerrainCursor();
     ((void(__thiscall**)(TerrainCursor*, float))(*(char**)c + 0xb0))[0](c, 1.0f);
 
     void* mgr = FUN_0067cab0();
@@ -1798,7 +1790,7 @@ bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, con
     // gather the picked spatial list
     RefList list;
     list.mBegin = 0; list.mEnd = 0; list.mCap = 0;
-    c = (TerrainCursor*)GetGameTerrainCursor();
+    c = (TerrainCursor*)SP_GetGameTerrainCursor();
     ((void(__thiscall**)(TerrainCursor*, void*))(*(char**)c + 0x5c))[0](c, &list);
 
     if (list.mBegin == list.mEnd) {
@@ -1812,7 +1804,7 @@ bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, con
             FUN_00afba10(0);
             int n = FUN_00af9dd0(16.0f, (int)((char*)list.mEnd - (char*)list.mBegin) >> 2);
             Vec3_s00cf_1ca0 facing = gSurfaceDir;
-            void* planet = FUN_00b3d350();
+            void* planet = SP::PlanetModel();
             FUN_00b7f190(planet, &facing, dir);
             FUN_00af9cf0((float*)dir, (float)n + 16.0f, (float*)&facing, 0.0f);
             FUN_00afef10(0, 16.0f);
@@ -2232,7 +2224,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
 
     ObjVec_s00cf_3bf0 objects;
     objects.mpBegin = 0; objects.mpEnd = 0; objects.mpCap = 0;
-    VC1<void, ObjVec_s00cf_3bf0*>(GetGameTerrainCursor(), 0x5c, &objects);   // GetObjectsUnderCursor
+    VC1<void, ObjVec_s00cf_3bf0*>(SP_GetGameTerrainCursor(), 0x5c, &objects);   // GetObjectsUnderCursor
     if (objects.mpBegin == objects.mpEnd) {
         objects.Destroy();
         return 0;
@@ -2438,7 +2430,7 @@ int CityInputStrategy_s00cf_3bf0::FUN_00cf4440(uint32_t arg1, uint32_t messageId
     if (messageId != 0x000001f6 && messageId != 0x037e95bb && messageId != 0x037e95b9 &&
         messageId != 0x037e95ba && messageId != 0x037e95bc && messageId != 0x037e95bd &&
         messageId != 0x051b40a4 && messageId != 0x046ee610 && messageId != 0x051b4174) {
-        VC0<void>(GetGameTerrainCursor(), 0x64);
+        VC0<void>(SP_GetGameTerrainCursor(), 0x64);
     }
     return handled;
 }
@@ -2489,7 +2481,7 @@ void CityInputStrategy::Init()
             (mgr, mpE4, 1);
     }
 
-    void* input = GameInputManager();
+    void* input = SP::GameInputManager();
     if (input == 0)
         return;
 
@@ -2578,7 +2570,7 @@ void CityInputStrategy::Init()
     ((void(__thiscall*)(void*, u32, const char*))(*(void***)input)[0x40 / 4])
         (input, 0x58b3913, (const char*)0x1478468);
 
-    void* cursor = GetGameTerrainCursor();
+    void* cursor = SP_GetGameTerrainCursor();
     ((void(__thiscall*)(void*, u32))(*(void***)cursor)[0xb8 / 4])(cursor, 0);
 
     void* server = MessageServer();
@@ -2888,7 +2880,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
         if (!((Planet_s00cf_4660*)planet)->SetSpeciesAsScanned(sp)) {
             u32 commCtx;
             commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
-            void* terrain = ((NounMgr_s00cf_4660*)NounManager_s00cf_4660())->GetTerrain();
+            void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
             void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
             sp = ((ScanObj*)v1)->FUN_c0bc00();
             u8* slot = ((Entry8*)((char*)node + 8))->Find(sp);
@@ -2904,7 +2896,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
         if (!((Planet_s00cf_4660*)planet)->Known(sp)) {
             u32 commCtx;
             commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
-            void* terrain = ((NounMgr_s00cf_4660*)NounManager_s00cf_4660())->GetTerrain();
+            void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
             void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
             sp = (u32*)((void*(__fastcall*)(void*))(*(void***)sub)[0x98 / 4])(sub);
             u8* slot = ((Entry38*)((char*)node + 0x38))->Find(sp);
@@ -2922,7 +2914,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
             if (!((Planet_s00cf_4660*)planet)->IsScanned(sp)) {
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
-                void* terrain = ((NounMgr_s00cf_4660*)NounManager_s00cf_4660())->GetTerrain();
+                void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
                 void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
                 sp = (u32*)((void*(__fastcall*)(void*))(*(void***)sub)[0x98 / 4])(sub);
                 u8* slot = ((Entry20*)((char*)node + 0x20))->Find(sp);
@@ -2942,7 +2934,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
             if (!((Planet_s00cf_4660*)planet)->Known(&key)) {
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
-                void* terrain = ((NounMgr_s00cf_4660*)NounManager_s00cf_4660())->GetTerrain();
+                void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
                 void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
@@ -2960,7 +2952,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
             if (!((Planet_s00cf_4660*)planet)->Known(&key)) {
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
-                void* terrain = ((NounMgr_s00cf_4660*)NounManager_s00cf_4660())->GetTerrain();
+                void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
                 void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
@@ -2978,7 +2970,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
             if (!((Planet_s00cf_4660*)planet)->Known(&key)) {
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
-                void* terrain = ((NounMgr_s00cf_4660*)NounManager_s00cf_4660())->GetTerrain();
+                void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
                 void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
@@ -2996,7 +2988,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
             if (!((Planet_s00cf_4660*)planet)->Known(&key)) {
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
-                void* terrain = ((NounMgr_s00cf_4660*)NounManager_s00cf_4660())->GetTerrain();
+                void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
                 void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;

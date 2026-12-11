@@ -13,6 +13,7 @@
 #include <xmmintrin.h>
 using SP::cVarListSerializer;
 #include "eastl/map.h"
+#include "SP/GonzagoSystems.h"
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using eastl::rbtree_node_base;
@@ -92,7 +93,6 @@ struct VecOps2 {
     void __thiscall EraseRange(void* first, void* last);                             // 0x00e25bd0 (this = &vec)
 };
 void* __cdecl FUN_00b3d400();                        // 0x00b3d400  mission-card panel getter
-void* __cdecl FUN_00b3d330();                        // 0x00b3d330  SimTicker getter
 struct StrategyCallee {
     float BestTime();                                                                // 0x00c2e9b0
 };
@@ -526,7 +526,7 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
 // @ 0x00b6f760
 void __thiscall MissionMgr::RefreshCards()
 {
-    SimTicker_s00b6_f4f0* ticker = (SimTicker_s00b6_f4f0*)FUN_00b3d330();
+    SimTicker_s00b6_f4f0* ticker = (SimTicker_s00b6_f4f0*)SP::SimTicker();
     ticker->AddTicker(this);
     PanelCallee* panel = (PanelCallee*)FUN_00b3d400();
     if (!panel) return;
@@ -822,7 +822,7 @@ void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map)
 // @ 0x00b70070
 void __thiscall MissionMgr::Shutdown()
 {
-    SimTicker_s00b6_f4f0* ticker = (SimTicker_s00b6_f4f0*)FUN_00b3d330();
+    SimTicker_s00b6_f4f0* ticker = (SimTicker_s00b6_f4f0*)SP::SimTicker();
     ticker->RemoveTicker(this);
     ((VecOps2*)&mObjectsBegin)->EraseRange(mObjectsBegin, mObjectsEnd);
     HashUIntARC* sm = &mStrategyMap;

@@ -10,6 +10,7 @@
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace IO { class IStream; } }
@@ -22,8 +23,6 @@ namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, 
 #pragma intrinsic(_ReadWriteBarrier)
 
 extern "C" size_t wcslen(const wchar_t*);
-extern "C" unsigned int __cdecl FNV1_String16(const wchar_t* pStr, unsigned int a,
-                                              unsigned int b);                 // 0x932f30
 extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned int c, int type);
 extern "C" void* __cdecl MemSet(void* p, int nVal, unsigned int nSize);        // 0x11e073e
 
@@ -318,7 +317,7 @@ void HashA::DoRehash(unsigned int nBucketCount)
     for (unsigned int i = 0; i < mnBucketCount; ++i) {
         HashNode* n = (HashNode*)mpBucket[i];
         while (n != 0) {
-            unsigned int h = (n->first != 0) ? FNV1_String16(n->first, 0x811c9dc5u, 0) : 0;
+            unsigned int h = (n->first != 0) ? EA::Hash::FNV1_String16(n->first, 0x811c9dc5u, 0) : 0;
             unsigned int idx2 = h % nBucketCount;
             mpBucket[i] = (void*)n->mpNext;
             n->mpNext = *(HashNode**)((char*)pDst + idx2 * 4);
@@ -347,7 +346,7 @@ HashNode* HashA::DoFindNode(HashNode* pHead, const wchar_t* const& key, unsigned
 // @ 0x009020b0
 HIter HashA::Find(const wchar_t* const& key)
 {
-    unsigned int h = (key != 0) ? FNV1_String16(key, 0x811c9dc5u, 0) : 0;
+    unsigned int h = (key != 0) ? EA::Hash::FNV1_String16(key, 0x811c9dc5u, 0) : 0;
     unsigned int cnt = mnBucketCount;
     void** pBucket = mpBucket + (h % cnt);
     HashNode* n = DoFindNode((HashNode*)*pBucket, key, h);
@@ -366,7 +365,7 @@ HIter HashA::Find(const wchar_t* const& key)
 InsertRet HashA::DoInsertValue(const StrIdPair& value, InsertTag t)
 {
     (void)t;
-    unsigned int h = (value.first != 0) ? FNV1_String16(value.first, 0x811c9dc5u, 0) : 0;
+    unsigned int h = (value.first != 0) ? EA::Hash::FNV1_String16(value.first, 0x811c9dc5u, 0) : 0;
     unsigned int cnt = mnBucketCount;
     unsigned int idx = h % cnt;
     void** pBucket = mpBucket + idx;

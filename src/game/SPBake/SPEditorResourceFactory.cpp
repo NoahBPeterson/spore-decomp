@@ -17,6 +17,7 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
+bool SetCachingType(int, void*);  // 0x006ac040
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
@@ -40,7 +41,6 @@ extern bool FUN_004be5d0();                                        // 0x4be5d0
 extern bool ReadRuntimeCreatureData(int data, uint32_t handle);    // 0x4bf430
 extern int WriteBinaryEditorModel(int data);                       // 0x4b0010
 extern bool ReadBinaryEditorModel(StreamObject* stream, uint32_t key); // 0x4bf9f0
-extern void SetCachingType2(int, void*);                           // 0x6ac040
 extern void DestroyFixedBufferShared(void*);                       // 0x4bca10
 extern void* EditorAlloc(uint32_t size, const char* name, int, int, int, int);  // 0xf473a0
 extern char g_vtbl_Anim_BackgroundLoading[];
@@ -1082,7 +1082,7 @@ bool cSPEditorResourceFactory::CreateResource(StreamObject_s004b_bfb0* obj, int*
             local_28 = local_28->FUN_004b9c70();
         if (local_28)
             local_28->v0();
-        SetCachingType2(10, local_28);
+        SetCachingType(10, local_28);
         if (local_28) {
             local_28->v0();
             local_8 = local_28;

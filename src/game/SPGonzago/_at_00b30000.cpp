@@ -18,6 +18,7 @@ using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void* GetTableValue(void*);  // 0x00b532b0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef EA::UTFWinTools::ISerAutoUpdate::IListener IListener;
@@ -206,7 +207,6 @@ struct SlotMessage_s00b3 {
     SlotMessage_s00b3* Construct(unsigned int a);          // 0x00421c80
     void Destruct();                                       // 0x00421cf0
 };
-extern void* __cdecl PlanetModel_Fn0(void* a);             // 0xb532b0
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
 extern void* __cdecl PlanetModel_Fn2(void* a);             // 0xad7360
 extern void* g_167ecd0;   // 0x0167ecd0 planet placement manager
@@ -1627,7 +1627,7 @@ float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int 
         void* p = *(void**)((char*)entry + 0x180);
         p = (char*)p + 100;
         void* h = *(void**)p ? PlanetModel_Fn2(p) : 0;
-        found = h ? (int)PlanetModel_Fn0(h) : 0;
+        found = h ? (int)GetTableValue(h) : 0;
         if (found) {
             void* v = PlanetModel_Fn1((void*)found);
             if (v) {

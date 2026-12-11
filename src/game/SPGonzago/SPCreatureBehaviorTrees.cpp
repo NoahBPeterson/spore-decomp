@@ -28,6 +28,10 @@ using EA::COM::IRefCount;
 using SP::cTribe;
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* WatchMemoryBlock(cStimulusContext*);  // 0x00d999d0
 void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
 void SetGlobalProperty(int, float);  // 0x005ca880
 void FUN_00d9aa20(void*);  // 0x00d9aa20
@@ -1168,7 +1172,6 @@ struct SocialProposeState {
 struct Vec3_s00da_5900 { float x, y, z; Vec3_s00da_5900() {} Vec3_s00da_5900(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct Quat { float x, y, z, w; };
 void* __cdecl FUN_00d994c0(void* block);           // 0x00d994c0
-void* __cdecl FUN_00d999d0(void* block);           // 0x00d999d0: WatchMemoryBlock
 struct cTribe;
 struct cSPCreatureCitizen;
 struct HRes {
@@ -2008,7 +2011,6 @@ CreatureModeStrategy* FUN_00d38840();                             // 0x00d38840
 
 // ---- items of slice s00d9fb20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void** FUN_00d9f660(void** first, void** last, void* pivot);
-extern "C" int*  SP_MessageServer();              // 0x0067dcc0
 extern "C" void  FUN_00e31160(int);               // 0x00e31160
 extern "C" void* FUN_00b6f4f0(void*, void*, void*, void*);  // 0x00b6f4f0
 extern "C" char* gPoolBase;                       // [0x15935a8]
@@ -3305,7 +3307,7 @@ void X::FUN_00d9ff00()
         at->v3c(0x34753aa, 0.0f);
         at->v58();
     }
-    MS* ms = (MS*)SP_MessageServer();
+    MS* ms = (MS*)SP::MessageServer();
     ms->m2c(this, 0x41638ca, 0xffffd8f1);
     if (*(FlagTarget_00d9ff00**)(self + 0xe8) != 0)
         (*(FlagTarget_00d9ff00**)(self + 0xe8))->FUN_00e31160(0);
@@ -4925,7 +4927,7 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
         c->GetByHash(0xd0036e08);
 
     void* block = c->mpBTree->mStimuli.Play(0x10000, 0);
-    pcVar6 = block != 0 ? (cSPCreatureCitizen*)FUN_00d994c0(FUN_00d999d0(block)) : 0;
+    pcVar6 = block != 0 ? (cSPCreatureCitizen*)FUN_00d994c0(WatchMemoryBlock(block)) : 0;
     if (pcVar6 == 0)
         return false;
 

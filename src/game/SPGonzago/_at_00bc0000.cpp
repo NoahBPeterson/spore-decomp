@@ -37,9 +37,7 @@ extern "C" float FUN_0102f8c0(void* p);                                         
 extern "C" void* FUN_00472b80(void* out, void* m, float a);                                    // 0x00472b80
 extern "C" void* FUN_01021260();                                                               // 0x01021260 GetActivePlanet
 extern "C" void* FUN_010212a0();                                                               // 0x010212a0 GetActivePlanetRecord
-extern "C" void* FUN_0067de30();                                                               // 0x0067de30 PropertyManager
 extern "C" float g_kEpsilon;   // 0x014666c0
-extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
@@ -61,6 +59,9 @@ extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 using SP::cSPGameDataUFO;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+void FUN_006abeb0(void*);  // 0x006abeb0
 namespace SP { class cGameCameraController; }
 namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
 namespace SP { class cGameViewManager; }
@@ -293,7 +294,7 @@ struct PlanetModelObj {
 
     float* FUN_00b81630(void* out, void* p);   // 0x00b81630
 };
-inline PlanetModelObj* SP_PlanetModel() { return (PlanetModelObj*)FUN_00b3d350(); }
+inline PlanetModelObj* SP_PlanetModel() { return (PlanetModelObj*)SP::PlanetModel(); }
 struct SimSelf {
     uint8_t  pad00[0x1c];
     SimHash  mHash;          // +0x1c
@@ -2333,7 +2334,6 @@ struct EffectParams {           // 0x14 bytes
 extern Vector3f g_vecZero;                                                      // 0x0168b5f0
 void Matrix3Assign(Matrix3* self, const void* src);                             // 0x0041cb40
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3f* up, const Vector3f* facing); // 0x0069b440
-void* EffectsManager();                                                         // 0x0067ddd0
 int GetPlayerEmpireOrMinus1();                                                  // 0x00b1f9d0
 float GetPropertyFloat(void* list, uint32_t key, float def);                    // 0x004e1c70
 void* FUN_00d1e660();                                                           // 0x00d1e660
@@ -2470,7 +2470,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
             operator_delete__(buf);
     }
 
-    FUN_0067de30();
+    SP::PropertyManager();
 
     PlanetRecord** arrLocal = 0;
     int32_t  count2   = SP_PlanetModel()->mpPropMgr->GetPropertyVector(&arrLocal);
@@ -4351,7 +4351,6 @@ void SubVec::Insert(Sub* pos, uint32_t n, const Sub& value)
     SubDtor(&tmp);
 }
 
-extern "C" void __cdecl FUN_006abeb0(void*);   // 0x006abeb0
 extern "C" void __cdecl FUN_00f47410(int);      // 0x00f47410
 extern "C" char g_154df28[];                    // empty hash-bucket sentinel
 
@@ -7077,7 +7076,7 @@ void cAnimalTrap::Update()
     ep.mRefCount++;
     ep.mScale = g_one;
 
-    void* em = EffectsManager();
+    void* em = SP::EffectsManager();
     if (mp114) {
         void* p = mp114;
         mp114 = 0;
@@ -7089,7 +7088,7 @@ void cAnimalTrap::Update()
         ((void (__thiscall*)(void*, int))(*(void***)mp114)[2])(mp114, 0);
     }
     if (mState == 4) {
-        void* em2 = EffectsManager();
+        void* em2 = SP::EffectsManager();
         if (mp114) {
             void* p = mp114;
             mp114 = 0;

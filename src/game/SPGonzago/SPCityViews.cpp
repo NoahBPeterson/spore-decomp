@@ -31,6 +31,7 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 namespace SP { class cIModelWorld; }
@@ -140,7 +141,6 @@ extern void* vtbl_cCityTerritory;       // 0x01486208
 extern void* vtbl_cCitySoundLoopView;   // 0x0148625c
 extern char g_allocTag_013f6b3c;               // 0x013f6b3c (allocation tag)
 void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
-extern "C" void* PropertyManager();                       // 0x0067de30
 extern char  g_gameModeCity_1654c10;                      // 0x01654c10
 typedef unsigned short u16;
 struct cSpatialObjectView_s00e8_8c30 {
@@ -319,7 +319,6 @@ float g_f_16c4bc4 = 0.0f;      // 0x016c4bc4  unit vector z
 extern void* vtbl_citywalls[];   // 0x01486290
 extern void* vtbl_turret[];      // 0x014608ec
 extern void* vtbl_cultural[];    // 0x01486310
-extern void*         EffectsManagerPtr();     // 0x0067ddd0
 extern void*         GetSystemAT();           // 0x00a206f0
 extern "C" double fabs(double);
 extern "C" double ceil(double);
@@ -780,7 +779,6 @@ struct cEntityPtr { cNounInfo* GetInfo(); };          // 0x00ca71d0
 struct cNounRef { bool sub_ac8d60(void* who); };     // 0x00ac8d60
 cHolder*       GetHolder();                           // 0x00cf74c0
 cSpaceGame*    SpaceGameGet();                        // 0x01002bd0
-void*          EffectsManager();                      // 0x0067ddd0
 void** __fastcall AsPPTypeParam(void** ref, void* edx);   // 0x00a16f40 (ecx = ref)
 cGameNounManager_s00e8_a510* NounManager();                      // 0x00b3d300
 cCamera*       GetCamera();                           // 0x00b3d280
@@ -2219,7 +2217,7 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
     }
 
     void* prop = 0;
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     if (VC2(char, pm, 0x30, u32, 0xb6a5c63d, void**, &prop) != 0) {
         if (kind == 0xecade42 || kind == 0xff10521) {
             if (prop != 0) {
@@ -2253,7 +2251,7 @@ void cEffectView_00e893a0::Update()
         void* owner = VC0(void*, obj, 0x84);
         if (ship == owner) {
         if (this->mpEffect == 0) {
-            void* mgr = EffectsManager();
+            void* mgr = SP::EffectsManager();
             if (this->mpEffect != 0) {
                 void* old = this->mpEffect;
                 this->mpEffect = 0;
@@ -2409,25 +2407,25 @@ void SP::cCitySoundLoopView_s00e8_99b0::HandleSimulationUpdate(u32, u32)
     if (ref->mp == 0) {
         switch (fx->v5C()) {
         case 1:
-            ((IObj*)EffectsManagerPtr())->v2C(0xf78fa47a, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xf78fa47a, 0, ref->AsPPTypeParam());
             break;
         case 2:
-            ((IObj*)EffectsManagerPtr())->v2C(0xced4a9a6, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xced4a9a6, 0, ref->AsPPTypeParam());
             break;
         case 3:
-            ((IObj*)EffectsManagerPtr())->v2C(0xf1910322, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xf1910322, 0, ref->AsPPTypeParam());
             break;
         case 4:
-            ((IObj*)EffectsManagerPtr())->v2C(0xbd61f72b, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xbd61f72b, 0, ref->AsPPTypeParam());
             break;
         case 6:
-            ((IObj*)EffectsManagerPtr())->v2C(0xef2700b6, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xef2700b6, 0, ref->AsPPTypeParam());
             break;
         case 7:
-            ((IObj*)EffectsManagerPtr())->v2C(0x62019f3a, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0x62019f3a, 0, ref->AsPPTypeParam());
             break;
         case 5:
-            ((IObj*)EffectsManagerPtr())->v2C(0x60d7cad6, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0x60d7cad6, 0, ref->AsPPTypeParam());
             break;
         }
 
@@ -2727,7 +2725,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                 FU32(R, 0x54) = 0x3ecccccd;
                 bool sticky = ((cCombatantQI*)C)->sub_c3f540();
                 if (!sticky && mEffect == 0 && key[0] != 0 && (key[2] & 0xff00) != 0x7e00) {
-                    void* em = EffectsManager();
+                    void* em = SP::EffectsManager();
                     VC3(void, em, 0x2c, int, 0xee9148d8, int, 0, void**, AsPPTypeParam(&mEffect, 0));
                     if (mEffect) {
                         u32 buf[2];

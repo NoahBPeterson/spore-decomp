@@ -18,6 +18,7 @@
 using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using rw::math::vpu::Vector3;
 
@@ -92,7 +93,6 @@ struct cTribe {
 typedef void         (__thiscall *TerrainCursorGetObjectsVfn)(void*, SpatialVec*);  // 0x00b30d70 result vftable slot 0x5c
 typedef void*        (__thiscall *SpatialCastVfn)(void*, unsigned);                 // cSpatialObject vftable slot 0xb8
 void   FUN_00ad92d0(void* vec);              // 0x00ad92d0 eastl::vector<>::~vector
-void*  NounManager();                        // 0x00b3d300
 // ---- items of slice s00d1f650 end
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -278,7 +278,7 @@ unsigned char F_d201f0(AbilityInfo* ability)
     if (ability->mFieldC == 4)
         return 1;
 
-    cTribe* tribe = (cTribe*)((cGameNounManager*)NounManager())->GetPlayerTribe();
+    cTribe* tribe = (cTribe*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
     int tool;
     switch (ability->mType - 5) {
     case 0:  if (tribe->GetToolOfType(4) == 0) return 0; tool = 4; break;

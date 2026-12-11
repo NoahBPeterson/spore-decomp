@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
+#include "SP/Accessor.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ffea8[], g_13ffe9c[], g_13ffe94[], g_13ffe84[];  // final cSPUIAssetWebBrowser vftables (+0/+4/+8/+0xc)
@@ -822,8 +823,6 @@ char FUN_0065be20(const wchar_t* path, void* out);                  // 0x0065be2
 int FUN_00472fe0(void* str, const char* fmt, const wchar_t* w);     // 0x00472fe0 sprintf
 char FUN_00809db0(void* owner, const void* text);                   // 0x00809db0 callout message box
 void* FUN_0067de40();                                               // 0x0067de40
-void* FUN_0067dcc0();                                               // 0x0067dcc0 message server
-void* FUN_0067dcd0();                                               // 0x0067dcd0 resource manager
 unsigned long long FUN_0092d710(const wchar_t* p, int a, int b);    // 0x0092d710 StrtoU64
 struct FeedEditWStr {                                               // 12-byte eastl wstring
   void* a; void* b; void* c;
@@ -866,7 +865,7 @@ static inline void FeedEditPostFeedPath(FeedEditStr8* str, FeedEditWStr* path) {
   ((FeedEditVcallSet)FeedEditVslot(q, 0x34))(q, path->a, 0);
 }
 static inline void FeedEditNotifyDir(unsigned long long v) {
-  void* ms = FUN_0067dcc0();
+  void* ms = SP::MessageServer();
   ((FeedEditVcallMsg)FeedEditVslot(ms, 0x14))(ms, 0x66fcce4, 0, 0);
   ((FeedEditDirNotify*)FUN_0067cb30())->FUN_006108a0((int)v, (int)(v >> 32));
 }
@@ -940,7 +939,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           }
           FeedEditDir* dir2 = *(FeedEditDir**)((char*)FUN_0067cb30() + 0x58);
           if (!dir2->IsPending(v)) {
-            void* mgr = FUN_0067dcd0();
+            void* mgr = SP::ResourceManager();
             if (!((FeedEditVcallMgr)FeedEditVslot(mgr, 0xc))(mgr, key, 0, 0, 0, 0, 0)) {
               FeedEditDir* d3 = *(FeedEditDir**)((char*)FUN_0067cb30() + 0x58);
               d3->FUN_0054ed50((int)v, (int)(v >> 32), 1);
@@ -955,7 +954,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
         wchar_t* q = s + g_15fa3f4;
         if (q) {
           unsigned long long v = FUN_0092d710(q, 0, 10);
-          void* ms = FUN_0067dcc0();
+          void* ms = SP::MessageServer();
           ((FeedEditVcallMsg)FeedEditVslot(ms, 0x14))(ms, 0x6299932, &v, 0);
           return false;
         }
@@ -969,7 +968,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
       return true;
     }
   } else if (data[2] == 0x287259f6 && data[3] == 0x629c188) {
-    void* ms = FUN_0067dcc0();
+    void* ms = SP::MessageServer();
     ((FeedEditVcallMsg)FeedEditVslot(ms, 0x14))(ms, 0x62d7860, 0, 0);
     return true;
   }

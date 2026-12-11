@@ -30,6 +30,8 @@
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPUIAssetGrid.h"
 #include <intrin.h>
+void ScreenToWindow(float, float, float*, float*);  // 0x00804f80
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using EA::UTFWin::IDrawable;
 
 // ---- items of slice s005beaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -127,7 +129,6 @@ namespace SP {
 bool IsMouseCaptured();  // FUN_008053b0
 }
 namespace SP {
-void ScreenToWindow(float x, float y, float* outX, float* outY);  // FUN_00804f80
 }
 namespace SP {
 class IWindowManager {
@@ -394,7 +395,6 @@ namespace SP {
 IWindowManager_s005b_fb90* WindowManager_s005b_fb90();
 }
 namespace SP {
-void PlayUISound(uint32_t id, uint32_t arg);  // 0x00435ed0
 }
 namespace SP {
 class INameGenerator {
@@ -708,7 +708,7 @@ bool cSPEditorNaming_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* window, con
     case 0x287259f6:
       if (msg->mParam1 == 2) {
         Audio::ISystem* sys = GetAudioSystem();
-        PlayUISound(0xa03e74b2, sys ? sys->GetSoundContext() : 0);
+        RecordEvent2(0xa03e74b2, sys ? sys->GetSoundContext() : 0);
         eastl::wstring name = NameGenerator()->GenerateName(mNameType);
         SetDisplayText(name.c_str());
         return true;
@@ -808,7 +808,7 @@ void cSPEditorNaming_s005b_fb90::SetExpanded(bool expanded)
         window->SetFlag(1, true);
         window->SetFlag(2, true);
       }
-      PlayUISound(0x6871e3b9, 0x46adfee);
+      RecordEvent2(0x6871e3b9, 0x46adfee);
       MessageServer()->PostMSG(0x716d445, 0, 0);
     } else {
       IWindow_s005b_fb90* window = mLayout->FindWindowByID(0x272eb68e, true);
@@ -851,7 +851,7 @@ void cSPEditorNaming_s005b_fb90::SetExpanded(bool expanded)
         window->SetFlag(1, false);
         window->SetFlag(2, false);
       }
-      PlayUISound(0x6871e3b9, 0x46adfee);
+      RecordEvent2(0x6871e3b9, 0x46adfee);
       MessageServer()->PostMSG(0x716d446, 0, 0);
     }
   }

@@ -30,6 +30,7 @@ extern "C" char g_1667bae[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void* FUN_01021370();  // 0x01021370
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -407,7 +408,6 @@ namespace SP {
 void*  CommManager();                                        // 0x00b3d4a0
 }
 namespace SP {
-void*  MessageServer();                                      // 0x0067dcc0
 }
 namespace SP {
 void*  EffectsManagerPtr();                                  // 0x0067ddd0
@@ -1735,7 +1735,7 @@ void cSPUICommScreen::FUN_00dd2820()
         FUN_006572f0((void*)0xedf69848, mpObjC0->pv13());
 
     char* dc = (char*)this + 4;
-    void* msg = MessageServer();
+    void* msg = SP::MessageServer();
     mpMsg_d8 = msg;
     mpMsgDc = dc;
     mMsg_e0 = &g_15a2b2c;

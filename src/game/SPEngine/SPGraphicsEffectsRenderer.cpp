@@ -31,6 +31,7 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
+void pushShaderDataNull();  // 0x00777bf0
 
 using rw::core::arena::Arena;
 using rw::graphics::CompiledState;
@@ -82,7 +83,6 @@ extern "C" void* SP_GraphicsSystem();                 // 0x0067dd40
 extern "C" void* FUN_0067ddf0();                 // 0x0067ddf0
 extern "C" void* FUN_0067dda0();                 // 0x0067dda0
 extern "C" int   rw_VertexDescriptor_AreEqual(int, int);
-extern "C" void  SP_PushShaderDataNull();                 // 0x00777bf0 pushShaderDataNull
 extern "C" void  SP_SetShaderData(void*);            // 0x00777b50 SP::SetShaderData
 extern "C" void  SP_SetShaderDataParam(int, int, int);    // 0x00777ae0 shader
 extern "C" void  SP_PopShaderData();                 // 0x00777c10 shader flush
@@ -2624,7 +2624,7 @@ void Host3::Method7110(int arg)
     Record12* end = (Record12*)m0c;
     if (it == end) return;
     do {
-        SP_PushShaderDataNull();
+        pushShaderDataNull();
         EmbeddedState* st = *(EmbeddedState**)((uint8_t*)*(void**)((uint8_t*)it + 4) + 4);
         if (st->m_softStateDirty & 1) {
             float mat[16];
@@ -2670,7 +2670,7 @@ void Host3::Method7270(void* boxState, int arg)
     Record12* end = (Record12*)m0c;
     if (it == end) return;
     do {
-        SP_PushShaderDataNull();
+        pushShaderDataNull();
         EmbeddedState* st = *(EmbeddedState**)((uint8_t*)*(void**)((uint8_t*)it + 4) + 4);
         if (st->m_softStateDirty & 1) {
             float mat[16];
@@ -2969,7 +2969,7 @@ void Host3::Method7b50(void* arg)
     tmp[2] = 0.0f;
     tmp[3] = g_RealOne;
     m168 = a->m10;
-    SP_PushShaderDataNull();
+    pushShaderDataNull();
     if (a->m60 != 0)
         ShaderDataState_Push(a->m60, 0);
     if (a->m64 != 0)
@@ -6016,7 +6016,7 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, int ctx,
 
                 unsigned vis = ((SP::cFrustumCull_s006f_fe00*)mFrustumCull)->FrustumTestSphere((int*)&query[0], (int*)&query[3], 0x200);
                 if ((vis & 0x40) == 0) {
-                    SP_PushShaderDataNull();
+                    pushShaderDataNull();
 
                     float color[4];
                     color[0] = *(float*)(rec + 0x04);

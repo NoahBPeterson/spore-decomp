@@ -16,6 +16,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+float LengthSqVec3(float*);  // 0x009a49b0
 void FUN_0099cc70(float*, float*, float*, float);  // 0x0099cc70
 void KillSeti(int);  // 0x004a88d0
 bool AdjacentDir(int, int, unsigned char);  // 0x004a7ea0
@@ -586,7 +587,6 @@ float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, f
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10
 float* __cdecl Matrix33ToEuler(float* out, const float* m);                                    // 0x009cda70
 Vec4f* __cdecl QuatMul(Vec4f* out, const Vec4f* a, const Vec4f* b);                            // 0x0099c0b0
-float __cdecl LengthSqVec3(const float* v);                                                    // 0x009a49b0
 float __cdecl LengthSqVec3Ptr(const Vec3f* v);                                                 // 0x009a49b0
 void  __cdecl BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t);   // 0x009ce430
 void  __cdecl BlendStyleWeightsShort(float* out, int32_t n);                                   // 0x009ce430
