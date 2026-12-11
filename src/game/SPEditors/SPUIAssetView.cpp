@@ -12,6 +12,7 @@
 #include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int GetRecorderState();  // 0x00435e90
 void UpdateMouseFocus(int);  // 0x00804f50
@@ -1389,7 +1390,6 @@ void FUN_006596b0(void* pSelf)
 
 bool __cdecl IsBakeableType(uint32_t type, uint8_t useSpecial);               // 0x004bbe20
 extern "C" void* __cdecl CastSub(void** p);                                   // 0x00657440
-extern "C" int __cdecl RemapTypeId(int id);                                   // 0x00432f10
 extern "C" void __cdecl GetPropertyAsKey(void* props, unsigned id, int* out);   // 0x006a1250
 extern "C" float* __cdecl GetBoundingScreenRect(float* out, void* win, char flag);   // 0x00808d20
 int g_15263ec = 1080033536;                                                         // 0x015263ec
@@ -1430,7 +1430,7 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
             if (FUN_004bb860(t) == FUN_004bb860(typeKey))
                 typeKey = t;
         }
-        int id = RemapTypeId((int)typeKey);
+        int id = SP::Editor::GetConfigFromModelType((int)typeKey);
         void* props = 0;
         void* pm = SP::PropertyManager();
         ((void(__thiscall*)(void*, int, int, void**))(*(void**)((char*)*(void**)pm + 0x2c)))(

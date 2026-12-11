@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <windows.h>
 #include "EA/Random/RandomLinearCongruential.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { void* getbytes(int, char const*); } } }  // 0x00a49610
 
@@ -21,7 +23,6 @@ struct t_symbol {
 }
 }
 using EA::Audio::Eapd::t_symbol;
-t_symbol* gensym(t_symbol* s, const char* name);
 void* class_new(const char* name, void* thing, void* newmethod, void* freemethod,
                 int size, int flags, int type, ...);
 int class_addmethod(void* c, void* fn, ...);
@@ -362,7 +363,7 @@ void stripnote_float(void* x, float f)
 byte stripnote_setup()
 {
     t_symbol local;
-    t_symbol* s = gensym(&local, "stripnote");
+    t_symbol* s = EA::Audio::Eapd::gensym(&local, "stripnote");
     g_stripnoteClass_16756b0 = class_new(s->s_name, s->s_thing, (void*)stripnote_new, 0, 0x34, 0, 0);
     bool ok = true;
     ok &= (g_stripnoteClass_16756b0 != 0);

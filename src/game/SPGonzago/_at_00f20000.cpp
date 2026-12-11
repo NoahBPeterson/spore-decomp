@@ -22,6 +22,9 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include <math.h>
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GonzagoSystems.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace SP { class cIPropertyManager; }
@@ -239,11 +242,9 @@ void  __cdecl   sub_f20620(int* a, int* b, void* c, float d);
 void  __cdecl   sub_f20350(void* p);
 struct RefreshState;
 void  __cdecl   sub_f211f0(RefreshState* self); // 0x00f211f0
-void* __cdecl   sub_rbtinc(void* n);
 void  __cdecl   sub_c889c0(int e, int b);
 void* __cdecl   sub_6bb640();
 void* __cdecl   sub_b3d300_id(int v);      // NounManager(nounId)
-void* __cdecl   sub_b3d300_0();            // NounManager()
 void* __cdecl   sub_planetmodel(void* v);
 float* __cdecl  sub_59aed0(float* out, void* vec, void* mat);
 float __cdecl   sub_getprop_f(void* prop, int key, float def);
@@ -1305,7 +1306,7 @@ void __cdecl FUN_00f20cb0(void* key, void* p)
                 if (old) ((RefObj*)old)->v1();
             }
         }
-        node = (TreeNode*)sub_rbtinc(node);
+        node = (TreeNode*)RBTreeIncrement(node);
         g = g_pEventLog;
         end = (TreeHeader*)((char*)g + 4);
     } while ((void*)node != (void*)end);
@@ -1339,9 +1340,9 @@ void __cdecl FUN_00f20d80(IdObj* self)
         int id = *(int*)((char*)node + 0x10);
         if (self->m4() == id) {
             int v = (int)node->value;
-            ((Mgr*)sub_b3d300_0())->RemoveNoun((void*)v);
+            ((Mgr*)SP::NounManager())->RemoveNoun((void*)v);
         }
-        node = (TreeNode*)sub_rbtinc(node);
+        node = (TreeNode*)RBTreeIncrement(node);
         g = g_pEventLog;
         end = (TreeHeader*)((char*)g + 4);
     } while ((void*)node != (void*)end);
@@ -1417,7 +1418,7 @@ void __cdecl FUN_00f20ef0(V4* self)
     float dist = sub_getprop_f(prop, g_016c8404, 0.0f);
     int fxId = (int)sub_ac8fa0(s->mProp, g_016c8408, 0);
     EffectObj_00f20ef0* obj = s->GetObj();
-    Mgr* mgr = (Mgr*)sub_b3d300_0();
+    Mgr* mgr = (Mgr*)SP::NounManager();
     char* av = (char*)mgr->GetAvatar();
     if (!obj->HasEffect(fxId)) {
         obj->AddEffect(fxId);

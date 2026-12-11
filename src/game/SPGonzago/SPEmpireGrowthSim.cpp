@@ -31,6 +31,7 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include "SP/cEmpire.h"
 #include <math.h>
 #include "SP/GameMode.h"
+int Func6fe00(int);  // 0x00c6fe00
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -273,7 +274,6 @@ struct Noun {
     int  __thiscall GetType();                   // 0xbb9ae0
     u32  __thiscall GetItemInstanceID();         // 0xc87040
 };
-int __cdecl F_c6fe00(int v);                     // 0xc6fe00
 struct Filter {                                  // argument of GetStarRecords
     u32 mask, kind, a, b;
     float two, minusOne;
@@ -533,7 +533,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
 {
     *typeOut = 5;
     int idx = gTypeTable[pl->typeIdx];
-    int m = F_c6fe00(item->F801920());
+    int m = Func6fe00(item->F801920());
     int emp = pl->empire;
     void* cities = item->GetCities();
     float p4 = (float)arg4;

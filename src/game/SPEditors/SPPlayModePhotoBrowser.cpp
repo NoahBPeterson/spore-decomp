@@ -31,6 +31,7 @@
 #include "cSPUILayout.h"
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
+#include "SP/Accessor.h"
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace IO { namespace File { bool Move(wchar_t const*, wchar_t const*, bool); } } }  // 0x00931ff0
@@ -218,7 +219,6 @@ void*    __fastcall GetImageFromRaster(void* self, void* edx, void* raster); // 
 void     __cdecl FUN_006b8f00(const void* s, void* out);         // 0x006b8f00
 void*    __cdecl FUN_00607a60();                                 // 0x00607a60 SP::Pollen::AuthManager
 void     __cdecl SPUIHelpers_BeginModal(void* w, int a, int b);  // 0x008099a0
-void*    __cdecl MessageServer_s0063_0750();                                // 0x0067dcc0
 void     __cdecl WStrFormat(WStrI* out, const short* fmt, ...);  // 0x0041e050
 const short* __cdecl FindLastOf(const short* pEnd, const short* pBegin,
                                 const short* setBegin, const short* setEnd);  // 0x005728f0
@@ -1201,7 +1201,7 @@ void __fastcall FUN_00630f20(void* self)
     text.destroy();
   }
   {
-    void* const ms = MessageServer_s0063_0750();
+    void* const ms = SP::MessageServer();
     ((void (__thiscall*)(void*, int, int, int))VTw(ms)[0x14 / 4])(ms, 0x52f180, 0x20, 0);
   }
   subjectLabel.dtor();

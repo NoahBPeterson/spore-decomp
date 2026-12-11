@@ -22,6 +22,8 @@ extern "C" char g_14803ac[];
 #include <math.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 
@@ -30,7 +32,6 @@ extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 
 extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
 extern "C" void  *operator_delete_array(void *p);           // 0x00f47380
 extern "C" void  *FUN_00b3d3f0();                           // 0x00b3d3f0
-extern "C" void  *MessageServer();                           // 0x0067dcc0
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -43,7 +44,6 @@ extern "C" void   FUN_00e30a60(void *o, u32 v);             // 0x00e30a60
 extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
 extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
 extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
-extern "C" void  *MessageServer();                           // 0x0067dcc0
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 extern char vtbl_14800bc[], vtbl_14800a0[], vtbl_1480098[];   // 0x014800bc, 0x014800a0, 0x01480098
 extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];   // 0x013eb394, 0x013eb938, 0x013ec458
@@ -246,11 +246,6 @@ struct cSkinPaintClear {
     void FUN_00e19230(int);                                         // 0x00e19230
 };
 void* FUN_00b3d4d0();                                   // 0x00b3d4d0 trigger mgr getter
-void* SP_GameTimeManager();                             // 0x00b3d380
-void* SP_WindowManager();                               // 0x0067caa0
-void* SP_EffectsManager();                              // 0x0067ddd0
-void* SP_CheatManager();                                // 0x0067de20
-void* SP_MessageServer();                               // 0x0067dcc0
 void* EA_Audio_GetSystemAT();                           // 0x00a206f0
 void* GET_CivModeStrategy();                            // 0x00cf74c0
 void* SP_TribeModeStrategy_Instance();                  // 0x00cd40b0
@@ -538,7 +533,6 @@ struct Str16 {
     void RangeInitialize(const wchar_t* s);               // 0x00579a90
 };
 bool __cdecl CheckString(Str16* s);                       // 0x00e1de60
-void* __cdecl NounManager();                              // 0x00b3d300
 void* __cdecl GetPlayerTribe(void* nm);                   // 0x00bfc5f0
 uint16_t __cdecl TribeNameId(void* tribe);                // 0x00c8e9f0
 struct DlgBase {
@@ -616,10 +610,7 @@ struct SearchDlg {
 // ---- items of slice s00e1df10 end
 
 // ---- items of slice s00e1eab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d300();                       // 0x00b3d300 SP::NounManager()
 extern "C" void* __cdecl FUN_00a206f0();                       // 0x00a206f0 EA::Audio::GetSystemAT
-extern "C" void* __cdecl FUN_0067de30();                       // 0x0067de30 SP::PropertyManager
-extern "C" void* __cdecl FUN_0067dcc0();                       // 0x0067dcc0 MessageServer
 extern "C" bool  __fastcall FUN_00c8e850(void* tribe);          // 0x00c8e850 tribe herbivore test (ecx)
 extern "C" void* __fastcall FUN_00bfc5f0(void* nouns);          // 0x00bfc5f0 cGameNounManager::GetPlayerTribe (ecx)
 extern "C" void* __cdecl FUN_0041ea00(void* prop);              // 0x0041ea00 Property::GetUInt
@@ -899,7 +890,7 @@ void *cUIMissionCardPanel::Construct()
     m_treeBegin34 = (u8 *)this + 0x34;
     m_curMission = (u8 *)this + 0x34;
     u32 hash = 0x65ff54a;
-    void *ms = MessageServer();
+    void *ms = SP::MessageServer();
     m_handlerObj = ms;
     m_handlerArg1 = (void *)((u8 *)this + 0xc);
     m_handlerArg2 = &hash;
@@ -986,10 +977,10 @@ void cPanel::FUN_00e18dd0(void* p, int)
     int state = *(int*)((char*)FUN_00b3d4d0() + 0x2c);
     if (state == 1 || state == 2) return;
 
-    void* wm = SP_WindowManager();
+    void* wm = SP::WindowManager();
     int r = (*(int(__thiscall**)(void*))((char*)Vt(wm) + 0x84))(wm);
     if (r != 0) {
-        void* wm2 = SP_WindowManager();
+        void* wm2 = SP::WindowManager();
         void* a = mLayout->FindWindowByID(-1, 1);
         int r2 = (*(int(__thiscall**)(void*))((char*)Vt(wm2) + 0x84))(wm2);
         if (a != (void*)r2) return;
@@ -1029,7 +1020,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
         }
     }
     {
-        void* em = SP_EffectsManager();
+        void* em = SP::EffectsManager();
         void* slot = (char*)this + 0x58;
         void* old = *(void**)slot;
         if (old) {
@@ -1047,11 +1038,11 @@ void cPanel::FUN_00e18dd0(void* p, int)
         SPUIHelpers_BeginModal(win, 0, 1);
     }
     {
-        void* wm = SP_WindowManager();
+        void* wm = SP::WindowManager();
         void* win = mLayout->FindWindowByID(-1, 1);
         (*(void(__thiscall**)(void*, int, void*))((char*)Vt(wm) + 0x4c))(wm, 0, win);
     }
-    cGameTimeManager* gt = (cGameTimeManager*)SP_GameTimeManager();
+    cGameTimeManager* gt = (cGameTimeManager*)SP::GameTimeManager();
     gt->IncPauseGate((void*)0x4bf38a4);
     for (void* n = *(void**)((char*)this + 0x74); n != (void*)((char*)this + 0x74); n = *(void**)n) {
         ((cWinMgr*)mWinMgr)->FUN_00e30e20(*(int*)((char*)n + 8), 0x6244208, (int)0xce0a0762, 1, 0x68b5a48);
@@ -1077,7 +1068,7 @@ void cPanel::FUN_00e19010()
     SP_cSPUISpace_KillSetiEffects(0x5dc7f7a6, a);
     mLayout->SetVisibility(0);
     if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 0x20))(mScrollRoot);
-    cGameTimeManager* gt = (cGameTimeManager*)SP_GameTimeManager();
+    cGameTimeManager* gt = (cGameTimeManager*)SP::GameTimeManager();
     gt->DecPauseGate((void*)0x4bf38a4);
 }
 
@@ -1289,7 +1280,7 @@ cPanel::cPanel()
     *(void**)list = list;
     *(void**)((char*)list + 4) = list;
     int tag = 0x65ff54a;
-    void* srv = SP_MessageServer();
+    void* srv = SP::MessageServer();
     mMsgServer = srv;
     mHandlerPtr = (char*)this + 0x20;
     mHandlerId = &tag;
@@ -1302,7 +1293,7 @@ cPanel::cPanel()
 // @ 0x00e19780
 void cPanel::FUN_00e19780()
 {
-    void* cm = SP_CheatManager();
+    void* cm = SP::CheatManager();
     if (cm)
         (*(void(__thiscall**)(void*, const char*))((char*)Vt(cm) + 0x1c))(cm, "missionlog");
     if (mWinMgr) {
@@ -1424,7 +1415,7 @@ bool cPanel::FUN_00e19850(int mode)
     default:
         return false;
     }
-    if (SP_CheatManager()) {
+    if (SP::CheatManager()) {
         void* cmd = operator new(0x10, g_13f6b3c, 0, 0, 0, 0);
         if (cmd) {
             FUN_0083c800(cmd, 0);
@@ -1548,7 +1539,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                 if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
                     operator delete[](caption.mpBegin);
 
-                ((cMessageServer_e1dc80*)FUN_0067dcc0())->Post(0x73e46f6, &key, 0);
+                ((cMessageServer_e1dc80*)SP::MessageServer())->Post(0x73e46f6, &key, 0);
                 ((void (__thiscall*)(void*, void*))FUN_00c30fa0)(FUN_01021300(), &key);
                 FUN_00ba5650(&key, 8);
 
@@ -1843,12 +1834,12 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
 
     void* tribe = 0;
     if (mId10 == 0x1654c02 && mId14 == 0x6722bd6) {
-        void* nm = NounManager();
+        void* nm = SP::NounManager();
         tribe = GetPlayerTribe(nm);
     }
     if (tribe) {
         void* m = mpModel;
-        void* nm2 = NounManager();
+        void* nm2 = SP::NounManager();
         void* tribe2 = GetPlayerTribe(nm2);
         *(uint16_t*)((char*)m + 0x18) = TribeNameId(tribe2);
     } else {
@@ -1996,7 +1987,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
         key = ((u32)(-(s32)(arg2 != 0x6722bd6)) & 0xc5456627u) + 0x31da3cea;
 
     void* prop = 0;
-    void* pm = FUN_0067de30();
+    void* pm = SP::PropertyManager();
     if (prop) {
         void* t = prop;
         prop = 0;
@@ -2033,15 +2024,15 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
 
     u32 qk = 0, qa = 0, qb = 0;
     if (self->mKey14 == 0x6722bd6) {
-        void* nouns = FUN_00b3d300();
+        void* nouns = SP::NounManager();
         void* tribe = FUN_00bfc5f0(nouns);
         if (tribe == 0) {
-            void* ms = FUN_0067dcc0();
+            void* ms = SP::MessageServer();
             (*(void (__thiscall**)(void*, void*, u32))(*(char**)ms + 0x24))(ms, self->mMsg0c, 0x1e8c9e0);
         } else {
             qa = 0xb1b104;
             qb = 0x406b6a00;
-            void* nouns2 = FUN_00b3d300();
+            void* nouns2 = SP::NounManager();
             void* tribe2 = FUN_00bfc5f0(nouns2);
             const char* name = FUN_00c8e850(tribe2) ? "PaletteIDTribeHerbivore" : "PaletteIDTribeCarnivore";
             u32 a = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
@@ -2050,7 +2041,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
         }
     } else {
         void* prop2 = 0;
-        void* pm2 = FUN_0067de30();
+        void* pm2 = SP::PropertyManager();
         if (prop2) {
             void* t = prop2;
             prop2 = 0;
@@ -2114,7 +2105,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
             void* c = FUN_00662a20(self->mpRef48, 0, 0);
             FUN_006644e0(c, 0, 0);
         }
-        void* ms = FUN_0067dcc0();
+        void* ms = SP::MessageServer();
         (*(void (__thiscall**)(void*, void*, u32))(*(char**)ms + 0x24))(ms, self->mMsg0c, 0x5bf34455);
     }
 
@@ -2166,14 +2157,14 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
             u32 loc[3] = { 0, 0, 0 };
             void* propObj = 0;
             void* pp = FUN_00a16f40((void*)&propObj);
-            void* pm = FUN_0067de30();
+            void* pm = SP::PropertyManager();
             (*(void (__thiscall**)(void*, int, u32, void*))(*(char**)pm + 0x2c))(pm, mt, 0x015a5200, pp);
             if (propObj != 0) {
                 FUN_006a1250(propObj, 0x4aa3989, loc);
                 if (loc[0] != 0) {
                     void* propObj2 = 0;
                     void* pp2 = FUN_00a16f40((void*)&propObj2);
-                    void* pm2 = FUN_0067de30();
+                    void* pm2 = SP::PropertyManager();
                     (*(void (__thiscall**)(void*, u32, u32, void*))(*(char**)pm2 + 0x2c))(pm2, loc[1], loc[2], pp2);
                     if (propObj2 != 0) {
                         FUN_006a12a0(propObj2, 0x4ab54c1, &loc[0]);

@@ -19,6 +19,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cStarManager;
 
@@ -336,7 +337,6 @@ struct cRelationshipManager {
     void  GetThresholds(float* a, float* b, float* c, float* d);  // FUN_00d00750
 };
 cGameNounManager* NounManager();
-cStarManager* StarManager();   // 0x00b3d2a0
 cRelationshipManager* RelationshipManager();
 int GetPlayerEmpireOrMinus1();
 struct Events { unsigned *b, *e, *c; char alloc; };
@@ -1663,7 +1663,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
     Civ* playerCiv = 0;
     if (mode == SP::kCivMode) playerCiv = NounManager()->GetPlayerCivilization();
     Civ* otherCiv = 0;
-    if (!StarManager()->GetEmpireByID(empireId)) otherCiv = NounManager()->FindCivById(empireId);
+    if (!SP::StarManager()->GetEmpireByID(empireId)) otherCiv = NounManager()->FindCivById(empireId);
 
     Vector2 anchorPos;
     anchor->GetPos(&anchorPos, 0.0f, 0.0f);

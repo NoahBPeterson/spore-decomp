@@ -12,6 +12,7 @@ extern "C" wchar_t g_13f01bc[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
+#include "SP/GonzagoSystems.h"
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 #pragma warning(disable : 4100)
@@ -290,7 +291,6 @@ struct cPollinator {
 // ---- items of slice s00c4ef00 end
 
 // ---- items of slice s00c4fe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d3e0();                        // SP::EventLog getter
 extern "C" void  __cdecl FUN_00aca360(void* p);
 extern "C" int   __cdecl FUN_00c03180(void* p);
 extern "C" void  __cdecl FUN_00c17350d(void* a, int b);         // 0x00c1735d raw 2-arg helper
@@ -982,17 +982,17 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
             st32(ecx_this, 0x210, c);
             if (c < ld32(ecx_this, 0x20c)) {
                 int id = ld32(ecx_this, 0x21c);
-                char ok = ((EventLog*)FUN_00b3d3e0())->RegisterCallback(id);
+                char ok = ((EventLog*)SP::EventLog())->RegisterCallback(id);
                 if (!ok)
                     st32(ecx_this, 0x21c, -1);
                 if (ld32(ecx_this, 0x21c) == -1) {
                     gEmptyA = (void*)0x1667bac;
                     gEmptyB = (void*)0x1667bae;
                     self->GetText(0xed4727a9, &gEmptyA);
-                    int eid = ((EventLog*)FUN_00b3d3e0())->AddEvent(
+                    int eid = ((EventLog*)SP::EventLog())->AddEvent(
                         0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
                     st32(ecx_this, 0x21c, eid);
-                    ((EventLog*)FUN_00b3d3e0())->ModifyEventText(eid, gEmptyA);
+                    ((EventLog*)SP::EventLog())->ModifyEventText(eid, gEmptyA);
                     self->Unk48e50(eid);
                     FUN_00933960(&gEmptyA);
                     self->UnkFfa();
@@ -1046,7 +1046,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
             gEmptyB = (void*)0x1667bae;
             self->GetText(0xed4727a9, &gEmptyA);
             int id = ld32(ecx_this, 0x21c);
-            ((EventLog*)FUN_00b3d3e0())->ModifyEventText(id, gEmptyA);
+            ((EventLog*)SP::EventLog())->ModifyEventText(id, gEmptyA);
             self->UnkFfa();
             return;
         }
@@ -1235,12 +1235,12 @@ void __fastcall FUN_00c505a0(void* ecx_this, void* edx)
         self->DestroyHerds();
     int id = ld32(ecx_this, 0x218);
     if (id != -1) {
-        ((EventLog*)FUN_00b3d3e0())->RemoveEvent(id, 0);
+        ((EventLog*)SP::EventLog())->RemoveEvent(id, 0);
         st32(ecx_this, 0x218, -1);
     }
     int id2 = ld32(ecx_this, 0x21c);
     if (id2 != -1) {
-        ((EventLog*)FUN_00b3d3e0())->RemoveEvent(id2, 0);
+        ((EventLog*)SP::EventLog())->RemoveEvent(id2, 0);
         st32(ecx_this, 0x21c, -1);
     }
 }

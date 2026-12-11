@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+void* tsi_ReAllocMem(int, char*, int);  // 0x008d1330
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 int util_FixMul(int, int);  // 0x008d1590
 
@@ -100,7 +101,6 @@ static __declspec(noinline) int IsIntersection(short x1, short y1, short x2, sho
 extern "C" void* tsi_ReAllocMem(tsiMemObject* mem, void* p, int bytes);      // 0x008d1330
 
 // ---- items of slice s008c9e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* tsi_ReAlloc(void* mem, void* p, int bytes);                   // 0x008d1330
 extern "C" void util_ComputeIntersection(short x1, short y1, short x2, short y2, short x3, short y3,
 short x4, short y4, short* ox, short* oy);   // 0x008d1890
 struct StrokeState_s008c_9e00 {
@@ -124,7 +124,7 @@ static __declspec(noinline) void FUN_008c9b70_s008c_9e00(StrokeState_s008c_9e00*
     st->nA = n + 6;
     if (st->nA > st->capA) {
         st->capA = (n >> 1) + n + 0x10;
-        st->ptsA = (short*)tsi_ReAlloc(st->mem, st->ptsA, st->capA * 2);
+        st->ptsA = (short*)tsi_ReAllocMem(st->mem, st->ptsA, st->capA * 2);
     }
     short* p = st->ptsA + n;
     p[0] = (short)x1;
@@ -252,7 +252,7 @@ static __declspec(noinline) void FUN_008c9b70_s008c_9e00__g7(StrokeState_s008c_9
     st->nA = n + 6;
     if (st->nA > st->capA) {
         st->capA = (n >> 1) + n + 0x10;
-        st->ptsA = (short*)tsi_ReAlloc(st->mem, st->ptsA, st->capA * 2);
+        st->ptsA = (short*)tsi_ReAllocMem(st->mem, st->ptsA, st->capA * 2);
     }
     short* p = st->ptsA + n;
     p[0] = (short)x1;

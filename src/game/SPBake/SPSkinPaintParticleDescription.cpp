@@ -21,6 +21,7 @@
 #include "eastl/allocator.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint16(::EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace IO { class IStream; } }
@@ -143,7 +144,6 @@ void InitCommandBase(void* self);                                           // 0
 void __fastcall InitCommandBaseThiscall(void* self);                        // 0x0083c800
 
 // ---- Stream serialization helpers ----
-bool ReadInt32(EA::IO::IStream*, int32_t*, size_t, int);                    // 0x0093a780
 bool ReadFloat32(EA::IO::IStream*, float*, size_t, int);                    // 0x0093a780
 bool ReadUInt32(EA::IO::IStream*, uint32_t*, size_t, int);                  // 0x0093a780
 bool WriteUInt32(EA::IO::IStream*, const uint32_t*, size_t, int);           // 0x0093aa70
@@ -824,7 +824,7 @@ void nSPSkinner::cPaintBrushDescription::Initialize()
 EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEvalList* list)
 {
     int32_t count = 0;
-    ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32(stream, &count, 1, 0);
     EvalResizeModifiers(&list->mModifiers, count);
     for (int i = 0; i < count; ++i) {
         nSPSkinner::cPaintVarEvalList::Modifier& mod = list->mModifiers.mpBegin[i];
@@ -835,7 +835,7 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
         EA::IO::ReadBytes(stream, &mod.mVariable, 1);
         EA::IO::ReadUint16(stream, &mod.mCurveBegin, 1, 0);
     }
-    ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32(stream, &count, 1, 0);
     EvalResizeEntries(&list->mEntries, count);
     for (int i = 0; i < count; ++i) {
         nSPSkinner::cPaintVarEvalList::Entry& entry = list->mEntries.mpBegin[i];
@@ -848,7 +848,7 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
         EA::IO::ReadBytes(stream, &entry.mApplyMode, 1);
         EA::IO::ReadBytes(stream, &entry.mEdgeMode, 1);
     }
-    ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32(stream, &count, 1, 0);
     EvalResizeCurveData(&list->mCurveData, count);
     for (int i = 0; i < count; ++i)
         ReadFloat32(stream, &list->mCurveData.mpBegin[i], 1, 0);
@@ -893,7 +893,7 @@ EA::IO::IStream* WriteEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEva
 void ReadParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescription* desc)
 {
     ReadUIntVec(stream, &desc->mBrushHashes);
-    ReadInt32(stream, &desc->mChainId, 1, 0);
+    EA::IO::ReadInt32(stream, &desc->mChainId, 1, 0);
     ReadUInt32(stream, &desc->mFlags, 1, 0);
     stream->Read(&desc->mUserColorHSV, sizeof(desc->mUserColorHSV));
     EA::IO::ReadBytes(stream, &desc->mUserColorIndex, 1);

@@ -16,6 +16,8 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/cString.h"
 #include "EA/Text/Typesetter.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
 void FUN_00efe510(float);  // 0x00efe510
 int FUN_00efcd90();  // 0x00efcd90
 void LogEvent_3475365(unsigned int);  // 0x006572b0
@@ -862,9 +864,7 @@ struct Obj8610 {
     RefArr3_ed8610 m1c;                      // +0x1c
     void f();
 };
-void* __cdecl FUN_00b3d300(void);                 // SP::NounManager
 void* __cdecl FUN_00b1f9b0(void*);                // cGameNounManager::GetAllNouns
-void* __cdecl SP_EffectsManager(void);            // 0x67ddd0
 int   __cdecl FUN_006c0200(void*);                // 0x6c0200
 typedef void  (__thiscall *FVf_v)(void*);
 typedef void* (__thiscall *FVf_p)(void*);
@@ -879,7 +879,7 @@ struct S_c8a200 { void f(int, float); };
 struct Obj8780 { void f(unsigned char b); };
 static void grab(int id, int* field)
 {
-    int* em = (int*)SP_EffectsManager();
+    int* em = (int*)SP::EffectsManager();
     int* old = *(int**)field;
     if (old != 0) {
         *(int**)field = 0;
@@ -924,23 +924,18 @@ extern void* g_16c7aa4_s00ed_9150;
 void  __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f);
 void  __cdecl FUN_00ed95d0(int* out1, int* out2, float* pos, Step95d0* step);
 void  __cdecl FUN_00ed9560(int* out, void* pos, int key);
-void* __cdecl SP_GameInputManager(void);       // 0xb3d250
 void* __cdecl FUN_00efc510(void);
 void* __cdecl FUN_0067cab0(void);
 int   __fastcall FUN_008013c0(void*, int);         // cCursorManager::GetCursor (edx = dummy)
 void  __fastcall FUN_00801bb0(void*, int, int);    // cCursorManager::SetCursor (edx = dummy)
-void* __cdecl SP_App(void);                    // 0x67dd10
 char  __fastcall FUN_00b0f9a0(void*, int);     // 0xb0f9a0 (edx = dummy)
 void* __cdecl FUN_00b3d4d0(void);              // 0xb3d4d0
-void* __cdecl FUN_00b3d230(void);              // 0xb3d230
 char  __fastcall FUN_00b5ca60(void*, int);     // 0xb5ca60 (edx = dummy)
-void* __cdecl FUN_00b3d240(void);              // 0xb3d240
 void* __cdecl FUN_00b18e00(void*);             // 0xb18e00
 char  __cdecl FUN_00dd18b0(void*);             // 0xdd18b0
 char  __cdecl FUN_00e09ad0(void*);             // 0xe09ad0
 void* __fastcall FUN_00f3e8a0(void*, int, int);     // 0xf3e8a0 (edx = dummy)
 char  __fastcall FUN_00f25530(void*, int);     // 0xf25530 (edx = dummy)
-void* __cdecl FUN_0067ddd0(void);              // 0x67ddd0 (effects manager)
 // ---- items of slice s00ed9150 end
 
 // ---- items of slice s00ed9f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -948,7 +943,6 @@ extern char* g_pMagic;                 // 0x016c7aa4
 extern char* g_pStrategy;              // 0x015ad298
 struct DevUI14 { bool RefreshGrids(int msg, void* data); };   // 0x00f01f40
 extern "C" int   EA_Audio_GetSystemAT();              // 0x00a206f0
-extern "C" void* GameInputManager();                  // 0x00b3d250
 extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void* CursorManager();                     // 0x0067cab0
 int HasActiveModalWindow();  // 0x00809970
@@ -1001,8 +995,6 @@ struct ResourceMan {
     virtual void Unk08();
     virtual bool Load(const void* key, int, int, int, int, int);  // slot +0x0c
 };
-extern "C" void* MessageServer_s00ed_9f10();                     // 0x0067dcc0
-extern "C" void  cSPUISpace_KillSetiEffects(uint32_t, uint32_t); // 0x00435ed0
 extern "C" ResourceMan* ResourceMan_GetManager();     // 0x0067dcd0
 struct InputStrategy {
     void*    mVtbl;               // +0x00
@@ -2604,7 +2596,7 @@ void Obj8610::f()
 // 0x00ed8690: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ed8690/s00ed8690.cpp
 void FUN_00ed8690(void)
 {
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     int* v = (int*)FUN_00b1f9b0(nm);
     int* end = (int*)((char*)v - 0xc);
     int* it = (*v == 0) ? 0 : (int*)((char*)*v - 0xc);
@@ -2788,7 +2780,7 @@ void __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f)
         if (b)
             ((FV_i_s00ed_9150)(*(void***)cur)[0xc / 4])(cur, 1);
         void* old = *(void**)out;
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         if (old != 0) {
             *(void**)out = 0;
             ((FV_v_s00ed_9150)(*(void***)old)[4 / 4])(old);
@@ -2934,18 +2926,18 @@ bool __stdcall FUN_00ed9cd0(int unused)
     if (t == 1 || t == 2)
         return false;
 
-    void* q = FUN_00b3d230();
+    void* q = SP::GonzagoSystem();
     if (FUN_00b5ca60(q, 0) == 1)
         return false;
 
-    void* s = FUN_00b3d240();
+    void* s = SP::GameViewManager();
     void* obj = ((FV_p_s00ed_9150)(*(void***)s)[0x30 / 4])(s);
     void* edi = 0;
     if (obj != 0)
         edi = (void*)((FV_ip)(*(void***)obj)[0xc / 4])(obj, 0x17f243b);
 
     void* ebp = FUN_00b18e00(edi);
-    void* gm = SP_GameInputManager();
+    void* gm = SP::GameInputManager();
     int ebx = (int)((FV_p_s00ed_9150)(*(void***)gm)[0x34 / 4])(gm);
     if (FUN_00efcd90() != 0)
         return false;
@@ -3024,7 +3016,7 @@ bool __stdcall FUN_00ed9e60(char a)
             return false;
     }
 
-    void* app = SP_App();
+    void* app = SP::App();
     void* viewer = ((FV_p_s00ed_9150)(*(void***)app)[0x50 / 4])(app);
     void* obj = ((FV_p_s00ed_9150)(*(void***)viewer)[0x38 / 4])(viewer);
     if (obj == 0)
@@ -3105,9 +3097,9 @@ void InputStrategy::FUN_00eda130()
 {
     char* self = (char*)this;
     char* si = (self != 0) ? (self + 0x3c) : (char*)0;
-    void** in = (void**)FUN_00b3d230();
+    void** in = (void**)SP::GonzagoSystem();
     ((FnII)(*(void***)in)[0x38 / 4])(in, (int)si, 1);
-    void** gim = (void**)GameInputManager();
+    void** gim = (void**)SP::GameInputManager();
     ((FnPIII)(*(void***)gim)[0x10 / 4])(gim, (int)"TriggerConfigScenarioEdit", 0, 1);
     void* fr = ((FnPI)(*(void***)gim)[0x14 / 4])(gim, 0x13f9b6c);   // L"fr-fr"
     void* found = Hashtable_DoFindNode(fr, (const void*)0x13f9b6c);
@@ -3124,7 +3116,7 @@ void InputStrategy::FUN_00eda130()
     ((CursorTableObj*)cm)->AddCursor(0x7391920bu, L"cursor-translate-Z", 1, 0, 0);
 
     char* handler = (self != 0) ? (self + 0x44) : (char*)0;
-    void* srv = MessageServer_s00ed_9f10();
+    void* srv = SP::MessageServer();
     *(void**)(self + 0x54) = srv;
     *(void**)(self + 0x58) = handler;
     *(uint32_t*)(self + 0x5c) = (uint32_t)g_msgTable;
@@ -3135,7 +3127,7 @@ void InputStrategy::FUN_00eda130()
             ((FnII)(*(void***)srv)[0x24 / 4])(srv, (int)handler, (int)g_msgTable[off / 4]);
     }
 
-    void** b = (void**)FUN_00b3d240();
+    void** b = (void**)SP::GameViewManager();
     uint32_t local[3] = {0, 0, 0};
     ((FnII)(*(void***)b)[0x2c / 4])(b, (int)local, 1);
     if (local[0] != 0 && *(uint32_t*)(local[0] - 4) != 0)
@@ -3154,7 +3146,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         if (IsMouseButtonDown(1000) || IsMouseButtonDown(0x3ea) || IsMouseButtonDown(0x3e9)) {
             allow = false;
         } else {
-            void** app = (void**)SP_App();
+            void** app = (void**)SP::App();
             void* cam = ((FnP)(*(void***)app)[0x50 / 4])(app);
             void* sub = ((FnP)(*(void***)cam)[0x38 / 4])(cam);
             if (sub) {
@@ -3186,7 +3178,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         return true;
     case 0x44eaa93:
     case 0x452e0ca:
-        cSPUISpace_KillSetiEffects(0xe76c9b4fu, GetRecorderState_s00ed_af10());
+        RecordEvent2(0xe76c9b4fu, GetRecorderState_s00ed_af10());
         ((InputStrategy*)self)->FUN_00ed9b80();
         return true;
     case 0x522f9cd:
@@ -3220,7 +3212,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
     case 0xc9d86390:
         if (allow) {
             if (g_modeObj.FUN_00ed4840()) {
-                cSPUISpace_KillSetiEffects(0x5416f867u, GetRecorderState_s00ed_af10());
+                RecordEvent2(0x5416f867u, GetRecorderState_s00ed_af10());
                 g_modeObj.FUN_00ed9c20();
                 ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
@@ -3229,7 +3221,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
     case 0xc9d86391:
         if (allow) {
             if (g_modeObj.FUN_00ed48b0()) {
-                cSPUISpace_KillSetiEffects(0x370d9c35u, GetRecorderState_s00ed_af10());
+                RecordEvent2(0x370d9c35u, GetRecorderState_s00ed_af10());
                 g_modeObj.FUN_00ed9c60();
                 ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
@@ -3315,7 +3307,7 @@ int InputStrategy::FUN_00eda6f0(uint32_t msg, void* data)
         if (!r) return 1;
         if (*r == 0xfffffffeu) return 1;
         uint32_t id = *r;
-        void* srv = MessageServer_s00ed_9f10();
+        void* srv = SP::MessageServer();
         ((FnII)(*(void***)srv)[0x14 / 4])(srv, (int)&id, 0x7465518);
         return 1;
     }

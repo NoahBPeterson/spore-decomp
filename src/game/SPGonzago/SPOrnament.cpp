@@ -47,6 +47,7 @@ extern "C" char g_146c56c[];
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/ISerializer.h"
+#include "SP/GonzagoSystems.h"
 void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
 using EA::UTFWin::ISerializer;
 using SP::cVarListSerializer;
@@ -221,7 +222,6 @@ extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" f64 g_1447a10;            // 0x01447a10
 extern "C" u8  g_168e65c;            // 0x0168e65c
 void* __cdecl   FUN_00f21760(void* obj, void* arg);                       // 0x00f21760
-SP::cGameNounManager* __cdecl SP_NounManager();                            // 0x00b3d300
 extern "C" f64 pow(f64 base, f64 exp);
 struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
@@ -985,7 +985,7 @@ void cInteractiveOrnament_s00c4_04c0::Update_00c408f0(i32 dt)
         if (m != 0)
             m->Notify();
     } else {
-        SP_NounManager()->RemoveNoun((SP::cGameData*)this);
+        SP::NounManager()->RemoveNoun((SP::cGameData*)this);
         mTimer_244 = 0;
     }
 }

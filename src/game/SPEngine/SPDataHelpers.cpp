@@ -7,6 +7,7 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
+#include "SP/Accessor.h"
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
@@ -432,7 +433,6 @@ virtual void v10();
 struct DatabasePackedFile : DPFBase, IRefCounted {
     void Construct(const wchar_t* name, void* alloc);            // 0x008d9f80
 };
-extern "C" void* GetManager_s0068_70a0();                                     // 0x0067dcd0
 extern "C" cDirectPropertyList* g_propList;                        // 0x015fd918
 struct WStrT {
     wchar_t* mBegin;
@@ -755,7 +755,7 @@ extern "C" void IteratePackages(void* param)
 extern "C" int SetupResources(const wchar_t* base, void* p2, void* p3, char flag)
 {
     (void)p2; (void)p3;
-    void* mgr = GetManager_s0068_70a0();
+    void* mgr = SP::ResourceManager();
     VecWStrT vec0;
     VecWStrT vec1;
 

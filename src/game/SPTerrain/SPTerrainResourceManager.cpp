@@ -15,6 +15,11 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+unsigned int TerraDistClass(float, float);  // 0x00fc2080
+namespace SP { void SetEffectSeed(unsigned int); }  // 0x007dade0
+struct cSPVector3;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 
 using EA::ResourceMan::DatabasePackedFile;
@@ -35,9 +40,7 @@ void* __cdecl EAAllocate(unsigned int size, const char* name, int, int, int, int
 void  __cdecl op_delete(void*);                            // 0x00f47380
 void* __cdecl SP_CreateTerrainSphere();                    // 0x00fa23a0
 void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
-bool  __cdecl SP_GetPropertyAsVector3(const cPropertyList*, unsigned int, cSPVector3*); // 0x006a1110
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
-void  __cdecl SP_SetEffectSeed(unsigned int);              // 0x007dade0
 extern "C" void* __cdecl ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" DatabasePackedFile* __cdecl DatabasePackedFile_ctor(void*, int, int); // 0x008d9f80
 extern "C" int   __cdecl PropertyList_GetKeyArray(cPropertyList*, int, void*, void*); // 0x006a0ae0
@@ -45,7 +48,6 @@ extern "C" int   __cdecl PropertyList_GetKeyArrayOpt(cPropertyList*, int, void*,
 extern "C" void  __cdecl PropertyRefresh(void*, void*);    // 0x00bed3e0
 extern "C" void* __cdecl Vec12_DoInsertValue(void*, void*); // 0x00425d30
 extern "C" void* __cdecl Vec12_SetSize(void*, int);        // 0x004548d0
-extern "C" int   __cdecl SP_CalculateTerraformLevel(float, float); // 0x00fc2080
 extern "C" void* __cdecl SpVectorKey_DoInsertKey(void*, void*); // 0x004e3e10
 extern "C" void  __cdecl EA_IO_ReadInt32(void*, void*, int, int); // 0x0093a780
 extern "C" void  __cdecl EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
@@ -153,7 +155,7 @@ void cTerrainResourceManager::GetVector(float* out)
     vecA.x = 0.5f;
     vecA.y = 0.5f;
     vecA.z = 0.5f;
-    SP_GetPropertyAsVector3(props, 0x3a23f98, &vecA);
+    SP::GetPropertyAsVector3(props, 0x3a23f98, &vecA);
 
     float blended[4];
     blended[0] = vecA.x;
@@ -170,7 +172,7 @@ void cTerrainResourceManager::GetVector(float* out)
     vecB.x = 32.0f;
     vecB.y = 32.0f;
     vecB.z = 500.0f;
-    SP_GetPropertyAsVector3(props, 0x3a23f99, &vecB);
+    SP::GetPropertyAsVector3(props, 0x3a23f99, &vecB);
     out[4] = vecB.z;
 
     if (props != 0)
@@ -200,7 +202,7 @@ void* cTerrainResourceManager::Create(cPropertyList* props, int a3, int a4, floa
     ((void(__thiscall*)(void*, void*))mvt[0x114 / 4])(sphere, this);
     ((void(__thiscall*)(void*))mvt[0x128 / 4])(sphere);
     ((void(__thiscall*)(void*))mvt[0xa0 / 4])(sphere);
-    SP_SetEffectSeed((unsigned int)v2);
+    SP::SetEffectSeed((unsigned int)v2);
     int cond = (propVal == 0) ? 1 : 0;
     ((cRefCountedObj*)sphere)->InitPlanet(0, 0, cond, a3, a4);
     ((void(__thiscall*)(void*))mvt[1])(sphere);
@@ -520,7 +522,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrai
 // @ 0x00f93dd0
 extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResourceManager* self, int, unsigned int seed, cPropertyList* props)
 {
-    SP_SetEffectSeed(seed);
+    SP::SetEffectSeed(seed);
 
     Key vecBuf[24];
     Key* vbeg = vecBuf;
@@ -638,8 +640,8 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrain
                             continue;
                     }
                     cSPVector3 v3;
-                    if (SP_GetPropertyAsVector3(slot, 0x3a23f98, &v3)) {
-                        int dist = SP_CalculateTerraformLevel(v3.y, v3.z);
+                    if (SP::GetPropertyAsVector3(slot, 0x3a23f98, &v3)) {
+                        int dist = TerraDistClass(v3.y, v3.z);
                         Key nk(instId, 0, (unsigned int)group);
                         SpVector<Vector3>* bucket = &self->mVec[dist];
                         Key* end = (Key*)bucket->mpEnd;

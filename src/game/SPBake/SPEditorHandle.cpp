@@ -6,6 +6,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/COM/IUnknown32.h"
+#include "SP/Accessor.h"
 using EA::COM::IUnknown32;
 
 // unnamed retail callees and globals (address in the comment)
@@ -72,7 +73,6 @@ struct cSPEditorBlock {
     void* mModelWorld;            // +0x18  cIModelWorld*
     uint32_t mInstance;           // +0x1c
 };
-void*  PropertyManager();                                                   // @ 0x0067de30
 void   GetFloatProperty(cPropertyList* pl, uint32_t key, float* out);       // @ 0x0040cf10
 void   GetPropertyAsKey(cPropertyList* pl, uint32_t key, void* out);        // @ 0x006a1250
 struct Property {
@@ -296,7 +296,7 @@ void cSPEditorHandle::LoadProps()
 {
     uint32_t key[3];
     ((void(__thiscall*)(cSPEditorHandle*, void*))this->vptr[13])(this, key);
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     if (this->mPropList) {
         cPropertyList* temp = this->mPropList;
         this->mPropList = 0;

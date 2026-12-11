@@ -34,6 +34,20 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+namespace SP { void SporeAlert(char const*, int, int); }  // 0x006baff0
+void NoOp();  // 0x00c2e4e0
+void* SetSSLManagerGlobal(void*);  // 0x0094f0e0
+namespace EA { namespace CallbackSystem { bool Init(); } }  // 0x0092a020
+namespace SP { void InitAppEffects(); }  // 0x007cec80
+namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace SP { wchar_t const* GetDataDir(); }  // 0x00688cb0
+namespace EA { namespace IO { namespace Directory { int GetCurrentWorkingDirectory(wchar_t*); } } }  // 0x00932370
+namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
+namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
+struct FreeQueue;
+FreeQueue* FreeQueueCreate();  // 0x0068c520
+void SP_CreateDefaultSaveAreas();  // 0x006b37d0
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 using EA::CommandLine;
@@ -249,7 +263,6 @@ void DrainFreeQueue();                   // 0x0068c460
 void RegisterAppObj(int);                // 0x0067df00
 void RegisterAppStateMgr(int);           // 0x0067df30
 void ShutdownCheatManager();             // 0x007c79e0
-void ShutdownEapdSysGui();               // 0x00c2e4e0
 void* SP_CheatManager2();
 
 typedef void (__thiscall *VF0)(void*);
@@ -396,14 +409,10 @@ void __cdecl RegisterTelemetry(void*);
 void __cdecl InitAppPropertiesEarly();
 void* __cdecl CreatePropertyManager();
 void __cdecl RegisterPropertyManager(void*);
-void __cdecl InitAppEffects();                                     // 0x007cec80
 void __cdecl SetSocketsManager(void*);
 AppInit::SocketsGlobal* __cdecl GetSocketsManager();
-void __cdecl SetSSLManagerGlobal(void*);
 AppInit::SSLManager* __cdecl GetSSLManager();                      // 0x0094f0d0
-void* __cdecl GetDefaultAllocator();                               // 0x00925cb0
 void __cdecl SetSaveAreaFlag(bool);
-void __cdecl CreateDefaultSaveAreas();                             // 0x006b37d0
 AppInit::cSaveArea* __cdecl GetSaveArea(uint32_t id);              // 0x006b1f90
 void __cdecl RemoveSaveArea(uint32_t id);
 void __cdecl SaveNamedResource(cPropertyList* prefs, const wchar_t* name, AppInit::cResourceHolder* area); // 0x006b4010
@@ -517,14 +526,11 @@ struct FilePath {
 namespace EA {
 namespace IO {
 namespace File { bool Exists(const wchar_t* path); }
-namespace Directory { void GetCurrentWorkingDirectory(wchar_t* out); }
 }
 }
 
 void __cdecl SetDirFromID(uint32_t id, const wchar_t* path, int flags); // 0x00688bb0
 bool __cdecl GetDirOverride(uint32_t id, WStr* out, int flags);          // 0x00688830
-const wchar_t* __cdecl GetDirFromID(uint32_t id);                        // 0x006886b0
-const wchar_t* __cdecl GetDataDir();                                     // 0x00688cb0
 const wchar_t* __cdecl GetPluginsDir();                                  // 0x00688cd0
 bool __cdecl FindDirectoryUp(WStr* path);                                // 0x006baec0
 bool __cdecl RegistryGetString(uint32_t hive, const wchar_t* key, const wchar_t* val, WStr* out); // 0x006ab840
@@ -612,9 +618,7 @@ void  StoreAppProperties(void* p);                   // 0x0067e050
 void  StoreCommandLine(CommandLine* cmd);            // 0x0067df20
 void  LockToSingleCore();                            // 0x007e5d90
 void  InstallNameCallbacks();                        // 0x0068da90
-void* CreateGarbageMan();                            // 0x0068c520
 void  RegisterGarbageMan(void* p);                   // 0x0067e0a0
-void  InitCallbackSystem();                          // 0x0092a020
 IJobMgr* CreateJobManager();                         // 0x00690ae0
 void  JobWorkerCallback();                           // 0x007e5de0
 void  RegisterJobManager(IJobMgr* p);                // 0x0068f4c0
@@ -625,8 +629,6 @@ void  RegisterResourceManager(IResMgr* p);           // 0x0067dec0
 void  SetAsyncResMgrGlobal(IAsyncResMgr* p);         // 0x008d5d10
 void  RegisterAsyncResMgrGlobal(IAsyncResMgr* p);    // 0x0067e090
 IPlainRes* CreatePlainResourceFactory();             // 0x007f18e0
-int   GetWorkingDirectory(wchar_t* buf);             // 0x00932370
-bool  FileExists(const wchar_t* path);               // 0x00931fa0
 void  InitPreAppSubsystems();                        // 0x00761190
 void  InitResourceSystem(IResMgr* p);                // 0x006adc90
 IRefObj* CreateApp();                                // 0x007d8dc0
@@ -634,8 +636,6 @@ void  RegisterApp(IRefObj* p);                       // 0x0067df00
 IRefObj* CreateCheatManager();                       // 0x0067fb50
 void  RegisterCheatManager(IRefObj* p);              // 0x0067e030
 void  InitCheatManager();                            // 0x007c79e0
-bool  DirectoryExists(const wchar_t* path);          // 0x009322b0
-void  SporeAlert(const char* msg, int a, int b);     // 0x006baff0
 bool  PluginEnumCallback();                          // 0x007e6100
 void  InitPluginLibraries(IPluginLibs* p);           // 0x00936410
 void  InitCodecA();                                  // 0x0084ebc0
@@ -1009,7 +1009,7 @@ int cAppSystem::PreShutdown()
     VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdA);
     VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdB);
     ShutdownCheatManager();
-    ShutdownEapdSysGui();
+    NoOp();
     VC3(mMessageServer, 0x2c, (char*)this + 4, 0xf62add, 0xffffd8f1);
     VC3(mMessageServer, 0x2c, (char*)this + 4, (int)0xae1cfe73, 0xffffd8f1);
     VC3(mMessageServer, 0x2c, (char*)this + 4, 0x255abf5, 0xffffd8f1);
@@ -1160,19 +1160,19 @@ bool cAppSystem::Init(CommandLine* cmd)
     }
     mPropertyManager->SetFlag(mDevDirs);
     mPropertyManager->Start();
-    InitAppEffects();
+    SP::InitAppEffects();
 
     SetSocketsManager(new("App", 0, 0, 0, 0) AppInit::SocketsManager());
     GetSocketsManager()->Start();
 
-    AppInit::SSLManager* ssl = new("App", 0, 0, 0, 0) AppInit::SSLManager(GetDefaultAllocator());
+    AppInit::SSLManager* ssl = new("App", 0, 0, 0, 0) AppInit::SSLManager(EA::Trace::GetDefaultAllocatorX());
     SetSSLManagerGlobal(ssl);
     GetSSLManager()->SetLoading(gSSLGlobal, 1);
     GetSSLManager()->Init();
     GetSSLManager()->SetCAFile(gSSLFileSystem.GetCAFileName());
 
     SetSaveAreaFlag(mDevDirs == false);
-    CreateDefaultSaveAreas();
+    SP_CreateDefaultSaveAreas();
     AppInit::cSaveArea* area = GetSaveArea(0x11ac192);
     Key key;
     key.mInstance = 0xd9bd3ca1;
@@ -1538,7 +1538,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
         }
     }
     SetDirFromID(0xa02149, dataDir.mpBegin, 0);
-    dataDir.assignC(GetDataDir());
+    dataDir.assignC(SP::GetDataDir());
 
     WStr localeDir;
     localeDir = StrConcat(dataDir, L"Locale/");
@@ -1605,7 +1605,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     }
     if (!skip && !dbDir.empty()) {
         SetDirFromID(0x6cbed39, dbDir.mpBegin, 0);
-        localeDir.assignC(GetDirFromID(0x6cbed39));
+        localeDir.assignC(SP::GetDirFromID(0x6cbed39));
         localeDir.appendRaw(L"Locale/");
         SetDirFromID(0x6cbed3a, localeDir.mpBegin, 0);
     }
@@ -1687,12 +1687,12 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     if (cmd->FindSwitch(L"noMP", 0, 0, 0) != -1)
         LockToSingleCore();
     InstallNameCallbacks();
-    ShutdownEapdSysGui();
-    void* garbageMan = CreateGarbageMan();
+    NoOp();
+    void* garbageMan = FreeQueueCreate();
     mGarbageMan = garbageMan;
     RegisterGarbageMan(garbageMan);
     SetGarbageFlag(1);
-    InitCallbackSystem();
+    EA::CallbackSystem::Init();
     IJobMgr* jobManager = CreateJobManager();
     mJobManager = jobManager;
 
@@ -1753,13 +1753,13 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     mResourceManager->RegisterFactory(1, res, 0);
 
     wchar_t path[256];
-    int len = GetWorkingDirectory(path);
+    int len = EA::IO::Directory::GetCurrentWorkingDirectory(path);
     if (len >= 0 && len + 9 < 256) {
         const wchar_t* src = L"demo.txt";
         wchar_t* dst = path + len;
         while ((*dst++ = *src++) != 0) {
         }
-        if (FileExists(path))
+        if (EA::IO::File::Exists(path))
             mDemo = true;
     }
     if (cmd->FindSwitch(L"demo", 0, 0, 0) != -1)
@@ -1783,12 +1783,12 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     mCheatManager->vc();
     IRefObj* cmp = mCheatManager;
     RegisterCheatManager(cmp);
-    ShutdownEapdSysGui();
+    NoOp();
     InitCheatManager();
     FUN_007e7b50();
 
-    if (!DirectoryExists(GetDataDir())) {
-        SporeAlert("Could not find the Data directory, we cannot run.", 0x3ec, 2);
+    if (!EA::IO::Directory::Exists(SP::GetDataDir())) {
+        SP::SporeAlert("Could not find the Data directory, we cannot run.", 0x3ec, 2);
         return false;
     }
 
@@ -1812,16 +1812,16 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     WStr ddf;
     if (!mDdfDir.empty())
         WStr_Format(&ddf, L"DDFLists/%ls", mDdfDir.c_str());
-    const wchar_t* dir = GetDirFromID(0x6cbed39);
+    const wchar_t* dir = SP::GetDirFromID(0x6cbed39);
     if (dir)
         MountResourceDirectory(mResourceManager, dir, -1000);
     WStr locale;
     WStr unusedTemp;   // constructed in the original but never used
     bool ok = GetDirOverride(0x3d1fee6, &locale, 0);
     if (ok)
-        SetupResources(GetDataDir(), locale.c_str(), ddf.empty() ? 0 : ddf.c_str(), 0);
+        SetupResources(SP::GetDataDir(), locale.c_str(), ddf.empty() ? 0 : ddf.c_str(), 0);
     else
-        SetupResources(GetDataDir(), 0, ddf.empty() ? 0 : ddf.c_str(), 0);
+        SetupResources(SP::GetDataDir(), 0, ddf.empty() ? 0 : ddf.c_str(), 0);
     return true;
 }
 

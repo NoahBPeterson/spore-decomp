@@ -19,6 +19,7 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
@@ -202,7 +203,6 @@ struct String8Tmp {
 }
 extern "C" bool __cdecl CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix,
                                         const wchar_t* suffix);  // 0x00932580
-extern "C" bool __cdecl FileRemoveW(const wchar_t* path);        // 0x00931fd0
 namespace SP {
 namespace Pollen {
 extern "C" wchar_t* PTR_DAT_01520730;                            // temp-file prefix
@@ -1101,7 +1101,7 @@ bool HeaderHandler_s0061_e250::Invoke()
     m40 = 0;
     p->Release();
   }
-  FileRemoveW(path);
+  EA::IO::File::Remove(path);
   return false;
 }
 }}  // namespace SP::Pollen

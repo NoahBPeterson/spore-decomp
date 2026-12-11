@@ -24,6 +24,7 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+unsigned int CRC32(unsigned char const*, int, unsigned int, bool);  // 0x00932da0
 void* FUN_006b22f0(void*);  // 0x006b22f0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -1058,7 +1059,6 @@ extern "C" bool SPKeyFromName(u32* param_1, wch* param_2, u32 param_3, u32 param
 // ---- items of slice s0068e670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" bool Continuation_68F9F0(void* job, void* fn, void* arg);  // 0x068f9f0
 typedef unsigned long long u64;
-extern "C" u32 __cdecl CRC32(const void* data, u32 n, u32 seed, int flag);      // 0x0932da0
 extern "C" u64 __cdecl CRC64(const void* data, u32 n, u32 lo, u32 hi, u32 x);   // 0x0932df0
 extern "C" u8  gMagicA[];      // 0x14036a0
 extern "C" u8  gMagicB[];      // 0x14036a8

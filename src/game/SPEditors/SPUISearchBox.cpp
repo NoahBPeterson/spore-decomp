@@ -18,6 +18,7 @@ extern "C" char g_1400ea4[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
+#include "SP/Accessor.h"
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP { class cSPUIAssetBrowser; }
@@ -41,10 +42,8 @@ enum {
 struct BigInt { int lo; int hi; };
 void QueryPerformanceCounter(BigInt* out);
 
-void* WindowManager();
 struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); void Restart(); };
 int GetTutorialToolPrice(void* a, unsigned key, int def); // 0x004e1c30
-void* MessageServer(); // 0x0067dcc0
 void RemoveHandler(void* server, void* handler, void* ids, int count, int prio);
 struct WStrAssignStub { void Assign(unsigned short* a, unsigned short* b); };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
 struct EString {
@@ -115,8 +114,8 @@ void SP::cSPUISearchBox::Shutdown()
 // Tells the window manager the search box window changed (WindowManager is queried twice, as retail does).
 void cSPUISearchBox::OnSearchChanged()
 {
-  if (WindowManager()) {
-    void* windowManager = WindowManager();
+  if (SP::WindowManager()) {
+    void* windowManager = SP::WindowManager();
     ((FnV2ip)((VObj*)windowManager)->vt[kWinMgrInvalidate])(windowManager, 0, mWinSearchBox);   // windowMgr->Invalidate(0, window)
   }
 }
@@ -278,7 +277,7 @@ void cSPUISearchBox::Update_(int unused)
       es->Assign(s);
       FUN_006b8f40((char*)es);
     }
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     typedef void (__thiscall *FnV3iii)(void*, int, int, int);
     ((FnV3iii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937185, 0, 0);
     mSearchMessageSent = true;
@@ -303,7 +302,7 @@ bool cSPUISearchBox::DoMessage(int unused, int* msg)
   if (msg[2] == 0x287259f6) {
     if (msg[3] == (int)0xb4935a77) {
       this->EmptySearch();
-      void* ms = MessageServer();
+      void* ms = SP::MessageServer();
       ((FnV2ii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937186, 0);
     }
     return true;

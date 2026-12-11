@@ -11,6 +11,8 @@
 #include "SP/cCommandServer.h"
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 using SP::cMessageCommandDispatcher;
 
@@ -492,7 +494,6 @@ struct RbNode {
     RbNode* mpParent;
     uint8 mColor;
 };
-void* RbTreeIncrement(RbNode* n);
 void RbTreeErase(RbNode* n, RbNode* anchor);
 struct RbTreeBase {
     uint32 mReserved0;
@@ -1468,7 +1469,7 @@ void CommandServerImpl::EnumerateCommands(UintVec& out)
         do {
             unsigned v = ((CmdInfoNode*)it)->mKey;
             out.push_back(v);
-            it = (RbNode*)RbTreeIncrement(it);
+            it = (RbNode*)RBTreeIncrement(it);
         } while (it != end);
     }
 }
@@ -1478,7 +1479,7 @@ CommandServerImpl::CmdMap::CmdIter CommandServerImpl::CmdMap::erase(CmdIter posi
 {
     RbNode* node = position.mpNode;
     --mnSize;
-    position.mpNode = (RbNode*)RbTreeIncrement(position.mpNode);
+    position.mpNode = (RbNode*)RBTreeIncrement(position.mpNode);
     RbTreeErase(node, &mAnchor);
     ((CmdInfoNode*)node)->msTypeInfo.~WStr();
     ((CmdInfoNode*)node)->msName.~WStr();
@@ -1527,7 +1528,7 @@ bool CommandServerImpl::Shutdown()
         }
     }
     for (RbNode* it = mCommandGeneratorSet.mAnchor.mpLeft;
-         it != &mCommandGeneratorSet.mAnchor; it = (RbNode*)RbTreeIncrement(it)) {
+         it != &mCommandGeneratorSet.mAnchor; it = (RbNode*)RBTreeIncrement(it)) {
     }
     struct GenClear {
         static __forceinline void clear(RbTreeBase* p) {

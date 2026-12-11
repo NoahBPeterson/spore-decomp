@@ -23,6 +23,7 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using SP::cCommunity;
 
@@ -341,7 +342,6 @@ float  FUN_00d1e7f0(void* a, void* b);       // 0x00d1e7f0 cdecl
 void*  FUN_00d1e830(int a);                  // 0x00d1e830 cdecl
 void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
 int    FUN_00d1e5c0(void* a, void* b);       // 0x00d1e5c0 cdecl
-void*  NounManager();                        // 0x00b3d300
 unsigned char AbilityIsBeingTaughtToBaby(int a); // 0x00d1e6c0 cdecl
 unsigned char FUN_00d1f400(void* p);         // 0x00d1f400 cdecl
 int    FUN_00d1e530(void* a, void* b, void* c, void* d); // 0x00d1e530 cdecl
@@ -843,7 +843,7 @@ unsigned int F_d1f650(AbilityCreature* self, int abilityId)
             return 10;
         {
             AbilityCreature* leader = (AbilityCreature*)
-                ((cCommunity*)((cGameNounManager_s00d1_f650*)NounManager())->GetPlayerTribe())->GetLeader();
+                ((cCommunity*)((cGameNounManager_s00d1_f650*)SP::NounManager())->GetPlayerTribe())->GetLeader();
             if (leader == 0 || leader->mByteB5E != 0
                 || (leader->mpModelBC->mAnim.mMask1 & 0x10000) != 0)
                 return 0xb;

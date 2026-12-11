@@ -97,7 +97,6 @@ struct LightFormat { unsigned int a, b; ~LightFormat() {} };                    
 
 namespace SP {
 void  __cdecl ResetGlobalState();                                                    // @ 0x007618e0
-void* __cdecl SP_AppSystem();                                                        // @ 0x0067dd00
 void  __cdecl ClearJobList(void* list);
 void  __cdecl CloseArena();
 void  __cdecl DevStop1();
@@ -1243,7 +1242,7 @@ void RendererImpl::Render(unsigned int flags)
         budget = mRenderJobBudget;
     }
     {
-        void* app = SP::SP_AppSystem();
+        void* app = SP::AppSystem();
         if ((*(bool(__thiscall**)(void*))(*(void***)app)[0x44 / 4])(app)) {
             int def = mDefaultRenderJobBudget * 3;
             if (budget < def)

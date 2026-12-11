@@ -23,6 +23,8 @@ using rw::math::vpu::Vector3;
 using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+void SetupPlanetSpots(unsigned int, bool);  // 0x00ba0770
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 void FUN_00ba1280();  // 0x00ba1280
 using EA::UTFWin::IWindow;
@@ -37,7 +39,6 @@ extern "C" void   __fastcall FUN_00b8c0f0(void*);                       // 0x00b
 extern void* g_sInstance;              // 0x0169dca8
 
 // ---- items of slice s00d1c010 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  *EffectsManagerPtr();                                  // 0x0067ddd0
 extern "C" void  *NounManager();                                        // 0x00b3d300
 extern "C" void   __fastcall FUN_00ac6960(void*);                       // 0x00ac6960
 struct cSpVecCurvePoint_s00d1_c400 {
@@ -234,8 +235,6 @@ extern void  FUN_00bc40f0(void*);
 extern void  FUN_00c83c90(void*, void*, void*);
 extern char  FUN_00dc6640(void*, void*);   // 0x00dc6640 IsFormationMember (cdecl)
 extern void* SP_PlanetModel(void);
-extern void* SP_App(void);
-extern "C" void SetupPlanetSpots(unsigned id, bool bFlag);   // 0x00ba0770
 extern float gDefVec_169dd94;
 extern float gCached_169dd78;
 extern float gCached_169dd7c;
@@ -789,7 +788,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
         return;
     ((VFnVp)mpVftable0[0x44 / 4])(this, mode);
     if (mode == (void*)0x1654c06) {
-        void* eff = EffectsManagerPtr();
+        void* eff = SP::EffectsManager();
         ((VFnVii)VFN(eff, 0x98))(eff, 8, 1);
         ((cGameNounManager_s00d1_c010*)NounManager())->RemoveNounsOfType(0x36be27e);
         if (g15826ac != g15826b0)
@@ -811,7 +810,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
         FUN_00ba1280();
     }
     if (mode != (void*)0x1654c01) {
-        void* eff = EffectsManagerPtr();
+        void* eff = SP::EffectsManager();
         ((VFnVii)VFN(eff, 0x98))(eff, 8, 0);
     }
     ((VFnV)mpVftable0[0x4c / 4])(this);
@@ -976,7 +975,7 @@ uint FUN_00d1d2e0(int id, void* msg)
     key.b = 0xb1b104;
     void* f2 = FUN_00f48a80();
     (*(VFnKey3)VSLOT(f2, 0x10))(f2, &key, lm->m08, lm->m10);
-    (*(VFn1)VSLOT(SP_App(), 0x28))(SP_App(), (void*)0x1654c06);
+    (*(VFn1)VSLOT(SP::App(), 0x28))(SP::App(), (void*)0x1654c06);
     void* x = FUN_00b3d320();
     *(u32*)((char*)x + 0x24) = 0x1654c01;
     ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->FUN_00b8d8a0(&key, 0, true);
