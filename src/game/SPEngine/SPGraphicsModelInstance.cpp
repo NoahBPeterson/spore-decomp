@@ -18,7 +18,8 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 #include "EA/RefCounted.h"
 #include <intrin.h>
 #include <xmmintrin.h>
-#include <new>
+#define __PLACEMENT_NEW_INLINE
+inline void* operator new(size_t, void* p) { return p; }   // placement new without placement delete, as eastl declares it
 #include <math.h>
 namespace rw { namespace graphics { class EmbeddedState; } }
 namespace SP { void SetShaderData(::rw::graphics::EmbeddedState*); }  // 0x00777b50
@@ -4391,3 +4392,8 @@ bool SP::cModelInstanceRetail::UpdatePickMesh(float* out)
 
 // @ 0x0073f400
 template cSkinBinding* eastl::copy_backward<cSkinBinding>(cSkinBinding*, cSkinBinding*, cSkinBinding*);
+
+#include "eastl/memory.h"
+
+// @ 0x0073f3c0
+template PartTransform* eastl::uninitialized_copy_ptr<PartTransform>(PartTransform*, PartTransform*, PartTransform*);
