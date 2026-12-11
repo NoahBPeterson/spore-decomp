@@ -251,3 +251,26 @@ void * SP::SpeciesArchetypes()
 {
     return g_169de30;
 }
+
+namespace SP {
+// An id-keyed table entry (8 bytes, sorted by mId).
+struct IdOffset { unsigned int mId; unsigned int mOffset; };
+IdOffset * LowerBoundId(IdOffset * first, IdOffset * last, unsigned int const * pId);
+}
+
+// @ 0x00d01260
+SP::IdOffset * SP::LowerBoundId(SP::IdOffset * first, SP::IdOffset * last, unsigned int const * pId)
+{
+    int count = last - first;
+    while (count > 0) {
+        int half = count >> 1;
+        SP::IdOffset * mid = first + half;
+        if (mid->mId < *pId) {
+            first = mid + 1;
+            count -= half + 1;
+        } else {
+            count = half;
+        }
+    }
+    return first;
+}

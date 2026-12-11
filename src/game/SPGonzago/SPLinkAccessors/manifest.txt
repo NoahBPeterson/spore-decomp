@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetCurrentDNA@SP@@YAMXZ  00d2e350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?CreatureFlags@SP@@YAPAXXZ  00d2e340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?SpeciesArchetypes@SP@@YAPAXXZ  00d1e660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?LowerBoundId@SP@@YAPAUIdOffset@1@PAU21@0PBI@Z  00d01260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
