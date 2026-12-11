@@ -74,7 +74,7 @@ namespace EA { namespace ResourceMan { class Resource; } }
 extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*);  // 0x006acfe0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 struct EntryFindData;
-void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
+extern "C" void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -131,7 +131,7 @@ extern char szCatalogTxt[];      // 0x015a5c20 catalog file name
 extern char szCellGame[];        // 0x015a5c1c
 extern char szDataDir[];         // data dir name used by the .cel scan
 extern wchar_t gEmptyString16[]; // 0x01667bac
-extern void* GetDataDir(void*);  // 0x00688cb0  SP::GetDataDir
+extern "C" void* GetDataDir(void*);  // 0x00688cb0  SP::GetDataDir
 extern "C" int ParseEnum(const char* pText, int* pOut);                                 // 0x00840bb0
 void* Matrix3FromEulerXYZ(void* pOut, const void* pEuler);                   // 0x005f4e80
 int FUN_006b8d60(const char* pSrc, wchar_t* pDst, int nMax);                  // 0x006b8d60

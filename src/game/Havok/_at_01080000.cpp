@@ -600,11 +600,11 @@ struct hk1dLinearMotorInfo {
 };
 extern "C" void f010aa1e0( const hk1dAngularBilateralInfo* info,
                                                             const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
-extern "C" void hk1dLinearLimitBuildJacobian( const hk1dLinearLimitInfo* info,
+extern "C" void FUN_010aae10( const hk1dLinearLimitInfo* info,
                                              const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
-extern "C" void hk1dAngularLimitBuildJacobian( const hk1dAngularLimitInfo* info,
+extern "C" void FUN_010ab0e0( const hk1dAngularLimitInfo* info,
                                               const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
-extern "C" void hk1dLinearFrictionBuildJacobian( const hk1dLinearFrictionInfo* info,
+extern "C" void FUN_010aa5f0( const hk1dLinearFrictionInfo* info,
                                                 const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
 extern "C" void hk1dAngularVelocityMotorBeginJacobian( const hkVector4_s0108_98f0* axisW, const hkConstraintQueryIn* in,
                                                       void* constraintInternal, void* infoOut );
@@ -1747,7 +1747,7 @@ void hkGenericConstraintData_s0108_98f0::setLinearLimitW( int*& currentCommand, 
     info.m_min = limits->x;
     info.m_max = limits->y;
 
-    hk1dLinearLimitBuildJacobian( &info, &in, &out );
+    FUN_010aae10( &info, &in, &out );
     vars.m_currentResult += 1;
 }
 
@@ -1776,7 +1776,7 @@ void hkGenericConstraintData_s0108_98f0::setAngularLimitW( int*& currentCommand,
     }
     limits->z = info.m_angle;
 
-    hk1dAngularLimitBuildJacobian( &info, &in, &out );
+    FUN_010ab0e0( &info, &in, &out );
     vars.m_currentResult += 1;
 }
 
@@ -1819,7 +1819,7 @@ void hkGenericConstraintData_s0108_98f0::setConeLimitW( int*& currentCommand, hk
         info.m_min = data->x;
         info.m_max = data->y;
 
-        hk1dAngularLimitBuildJacobian( &info, &in, &out );
+        FUN_010ab0e0( &info, &in, &out );
         vars.m_currentResult += 1;
     }
 }
@@ -1843,7 +1843,7 @@ void hkGenericConstraintData_s0108_98f0::setTwistLimitW( int*& currentCommand, h
     info.m_min = limits->x;
     info.m_max = limits->y;
 
-    hk1dAngularLimitBuildJacobian( &info, &in, &out );
+    FUN_010ab0e0( &info, &in, &out );
     vars.m_currentResult += 1;
 }
 
@@ -1971,7 +1971,7 @@ void hkGenericConstraintData_s0108_98f0::setLinearFrictionW( int*& currentComman
     info.m_deltaPivot.w = vars.m_pivotAw.w - vars.m_pivotBw.w;
     info.m_maxImpulse = currentData++->x;
     info.m_solver     = info.m_solver + vars.m_currentResult * 8;
-    hk1dLinearFrictionBuildJacobian( &info, &in, &out );
+    FUN_010aa5f0( &info, &in, &out );
     vars.m_currentResult += 1;
 }
 

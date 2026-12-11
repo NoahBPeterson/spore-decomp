@@ -103,7 +103,7 @@ Sym2* atom_gensym(Sym2* out, Atom* in)
 }
 
 // @ 0x00a46830
-Sym2* atom_vectorgensym(Sym2* out, int count, Atom* atoms)
+extern "C" Sym2* atom_vectorgensym(Sym2* out, int count, Atom* atoms)
 {
     char buf[1008];
     int used = 0;

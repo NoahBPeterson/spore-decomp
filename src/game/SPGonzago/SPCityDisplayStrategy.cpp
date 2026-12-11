@@ -726,7 +726,7 @@ public:
     uint8_t  mPad000[0x34];                     // +0x000 .. +0x033
     cLookAt  mLookAt;                           // +0x034
 };
-void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap);                         // 0x00ce8f70
+extern "C" void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap);                         // 0x00ce8f70
 // ---- items of slice s00cec6d0 end
 
 // ---- items of slice s00b8bb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1510,7 +1510,7 @@ void Simulator::cCityDisplayStrategy::RefreshCityObject(void* pCity)
 }
 
 // @ 0x00ce8f70
-void __cdecl FUN_00ce8f70(void* obj, void* win)
+extern "C" void __cdecl FUN_00ce8f70(void* obj, void* win)
 {
   char* o = (char*)obj;
   FUN_00e0f9c0(win, 0, o, 1, 0);

@@ -62,7 +62,7 @@ void* __cdecl GetLocaleManager();                                               
 void* __cdecl SP_Canvas();
 void* __cdecl GetInputManager();                                                    // 0x0067dce0
 void* __cdecl EA_Messaging_GetServer();
-void* __cdecl EA_UTFWin_GetManager();
+extern "C" void* __cdecl GetManager_00957f30();
 void* __cdecl interface_cast(void* window);
 bool  __cdecl DoFindNode(void* table, const wchar_t* key);
 void* __cdecl GetTypesetter();                                                      // 0x0095fba0
@@ -149,7 +149,7 @@ static inline uint32_t WLen(const wchar16* s)
     return (uint32_t)(p - s);
 }
 
-extern "C" void* __cdecl FUN_0067de40();                          // 0x0067de40 locale manager
+extern "C" void* __cdecl StatusDisplay();                          // 0x0067de40 locale manager
 extern "C" void* __cdecl FUN_005febd0(void* window);              // 0x005febd0 interface_cast<IWinTextEdit>
 struct RefHolder {
     void* mp;
@@ -575,7 +575,7 @@ bool IMEProxyS::Update()
                 ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, 0);
         }
         localFlag = 0;
-        void* mgr = FUN_0067de40();
+        void* mgr = StatusDisplay();
         void* key = ((FPR0)VTOBJ(mgr)[0x14 / 4])(mgr);
         if (FUN_006ab760(key, g_ja_jp)) {
             RefHolder h;
@@ -860,7 +860,7 @@ bool IMEProxyS::HandleMessage(uint32_t msgId, void* param)
         return true;
     }
     case 0x2ac44c0e: {
-        void* mgr = EA_UTFWin_GetManager();
+        void* mgr = GetManager_00957f30();
         void* w = ((FPRI)VTOBJ(mgr)[0x48 / 4])(mgr, 0);
         if (w) {
             void* t = ((FPRI)VTOBJ(w)[0xc / 4])(w, (int)0xcf428691);

@@ -807,7 +807,7 @@ void  EaRemoveHandler(void* a, void* b, void* c, void* d, void* e);    // EA::Me
 void  FUN_00b759b0(void* p, u32 count);                                // 0x00b759b0
 void* FUN_00b75910(void* container, void* pair);                       // 0x00b75910
 void  FUN_00eb6280(void* p);                                           // 0x00eb6280
-void* FUN_0067de40();                                                  // 0x0067de40
+extern "C" void* StatusDisplay();                                                  // 0x0067de40
 extern "C" void* TribeTokenTranslatorCtor(void* self);                                        // 0x00ce6610
 void* FUN_00ce97b0(void* self);                                        // 0x00ce97b0 cSelectionEffectStreamer
 void* FUN_00b3d3e0(u32 a, u32 b);                                      // 0x00b3d3e0 SP::EventLog
@@ -848,7 +848,7 @@ void* FUN_00b3d230();                                                  // 0x00b3
 char  FUN_00b5ca60(void* self);                                        // 0x00b5ca60
 void* FUN_00b199a0(void* self);                                        // 0x00b199a0
 void* FUN_00ad7360(void* self);                                        // 0x00ad7360
-void* FUN_00d9f530(void* obj);                                         // 0x00d9f530
+extern "C" void* Fd9f530(void* obj);                                         // 0x00d9f530
 struct ModelSet {                          // SP::cModelInstanceSet (stride 0x60)
     void* m_vtable;                        // +0x00
     u8    m_pad04[0x0c - 0x04];
@@ -941,7 +941,7 @@ struct cTribeDisplayStrategy_s00cc_c190 {
 
 // ---- items of slice s00ccd050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* NounManager_s00cc_d050();                     // 0x00b3d300
-void* TribeModeInstance();               // 0x00cd40b0  SP::cTribeModeStrategy::Instance
+extern "C" void* TribeModeStrategy();               // 0x00cd40b0  SP::cTribeModeStrategy::Instance
 void* FindWindowByID(u32 id);            // 0x00e012b0  cSPUIGlobalUI::FindWindowByID
 void* FUN_00401020(void* swatch);        // 0x00401020  SwatchManager::GetOrCreate
 struct GlobalUI_s00cc_d050 { void* FindWindowByID(u32 id); };   // 0x00e012b0 thiscall
@@ -2988,7 +2988,7 @@ cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
 
     // Unregister the global tribe-UI singleton from the messaging server.
     {
-        void* mgr = FUN_0067de40();
+        void* mgr = StatusDisplay();
         mgr = ((Fn_p_v)VTSLOT(mgr, 0x20))(mgr);
         ((Fn_void_p)VTSLOT(mgr, 0x20))(mgr, g_TribeUIInstance);
         ((Fn_void_v)VTSLOT(g_TribeUIInstance, 0x08))(g_TribeUIInstance);
@@ -3293,7 +3293,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
                         void* nbt = (void*)Ld32(observer, 0xb4c);
                         if (Ld32(nbt, 0x1d8) == 0xb46e8803u) {
                             void* tbl = (void*)Ld32(nbt, 0x600);
-                            void* obj = FUN_00d9f530((void*)Ld32(tbl, 0x1a8));
+                            void* obj = Fd9f530((void*)Ld32(tbl, 0x1a8));
                             if (obj != 0) {
                                 void** it = *(void***)((char*)obj + 0x78);
                                 void** en = *(void***)((char*)obj + 0x7c);
@@ -3501,7 +3501,7 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
     }
 
     {
-        void* reg = FUN_0067de40();
+        void* reg = StatusDisplay();
         reg = ((Fn_p_v)VTSLOT(reg, 0x20))(reg);
         ((Fn_void_p)VTSLOT(reg, 0x1c))(reg, g_TribeUIInstance);
     }
@@ -3538,7 +3538,7 @@ void cTribeDisplayStrategy_s00cc_d050::Deactivate()
     if (m_ui != 0) {
         UiWindow* w = (UiWindow*)((GlobalUI_s00cc_d050*)m_ui)->FindWindowByID(0x6454b47);
         if (w != 0) {
-            void* inst = TribeModeInstance();
+            void* inst = TribeModeStrategy();
             void* arg = inst ? (void*)((char*)inst + 4) : 0;
             ((void(__thiscall*)(void*, void*))(*(void***)w)[0x108 / 4])(w, arg);
         }
@@ -3613,7 +3613,7 @@ void cTribeDisplayStrategy_s00cc_d050::Deactivate()
     }
 
     {
-        u8* inst = (u8*)TribeModeInstance();
+        u8* inst = (u8*)TribeModeStrategy();
         void* nm = NounManager_s00cc_d050();
         RefObj** pp = (RefObj**)(inst + 0x258);
         for (int n = 0x14; n != 0; --n, ++pp) {

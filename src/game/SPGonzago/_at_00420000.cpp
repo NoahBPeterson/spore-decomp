@@ -1314,7 +1314,7 @@ void Thunk::Init(uint32_t arg)
 }
 
 // @ 0x00421f60
-void* __cdecl QueryB(Unknown** ref)
+extern "C" void* __cdecl QueryB(Unknown** ref)
 {
     void* result;
     Unknown* p = *ref;
@@ -1433,7 +1433,7 @@ KeyRec* LowerBound(KeyRec* first, KeyRec* last, const KeyRec& value)
 }
 
 // @ 0x004224b0
-Vector3 CatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t)
+extern "C" Vector3 CatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t)
 {
     return Vector3(0.5f * (2.0f * p1
                    + (-p0 + p2) * t

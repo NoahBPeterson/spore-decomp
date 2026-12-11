@@ -432,7 +432,7 @@ eastl::string16 ConvertToString16(const char* p, int length = -1);          // 0
 struct ResourceKey { uint32_t a, b, c; };
 void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);     // 0x0068d840
 namespace ArgScript {
-uint32_t ParseEnum(const char* value, const char** table);                  // 0x00840bb0
+extern "C" uint32_t ParseEnum(const char* value, const char** table);                  // 0x00840bb0
 }
 namespace IO {
 bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);                // 0x0093a780

@@ -153,7 +153,7 @@ namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } 
 namespace EA { namespace IO { namespace File { bool Copy(wchar_t const*, wchar_t const*, bool); } } }  // 0x00932030
 void FUN_006b4840();  // 0x006b4840
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 using EA::ResourceMan::Resource;
 using EA::IO::FileStream;
 #pragma intrinsic(memcmp)
@@ -2583,7 +2583,7 @@ struct Provider {
 };
 App* GetApp();                    // FUN_0067dd10
 Sink* GetSink();                  // FUN_0067de30
-bool __cdecl QueryInterfaceRaw(Releasable* obj, uint32_t id, void** out);   // FUN_006a12e0
+extern "C" bool __cdecl GetPropertyAsKeyGroup(Releasable* obj, uint32_t id, void** out);   // FUN_006a12e0
 Dir* __cdecl GetDir(void* p);                                               // FUN_006b1f90
 void __cdecl FormatPath(wchar_t* dst, const wchar_t* fmt, ...);             // FUN_0041e050
 void __cdecl ProcessLayout(void*, uint32_t, uint32_t, uint32_t, void*, void*, void*, void*); // FUN_0042ff00
@@ -2603,7 +2603,7 @@ struct RefPtr_s0040_e5b0 {
 inline bool Query(Releasable* obj, void** out) {
     uint32_t scratch[24];
     const uint32_t id = 0x70104290;      // interface id
-    return QueryInterfaceRaw(obj, id, out);
+    return GetPropertyAsKeyGroup(obj, id, out);
 }
 struct Str {                                    // FUN_00406ac0 target
     char pad[4];
@@ -2829,7 +2829,7 @@ inline void* operator new(unsigned size, const char* name) {
     uint32_t dead[1];
     return EASTL_allocator_allocate(size, name, 0, 0, 0, 0);
 }
-void __cdecl ApplyPart(Key* key, PartXform38* xf, int mode);     // 0x006DBED0
+extern "C" void __cdecl BakeMeshTexCoords(Key* key, PartXform38* xf, int mode);     // 0x006DBED0
 void __cdecl FitPart(PartXform38* xf, Key* key);                 // 0x00734D00
 void __cdecl TouchPart(Key* key, int a, int mode);               // 0x007541B0
 int __cdecl QueryPart(Key* key, int a, int b, int c, int d);     // 0x0071DDC0
@@ -2998,7 +2998,7 @@ void SortEntriesImpl(Entry* b, Entry* e, void* cmp, Tag tag);   // 0x0042bee0
 inline void SortEntries_s0041_24b0(Entry* b, Entry* e) { SortEntriesImpl(b, e, GetCompareFn(), Tag()); }
 bool GetArrayProp(IRefCounted_s0041_24b0* o, uint32_t id, int* count, Entry** data);    // 0x006a0ae0
 bool GetArrayPropB(IRefCounted_s0041_24b0* o, uint32_t id, int* count, int** data);     // 0x006a08b0
-bool GetArrayPropC(IRefCounted_s0041_24b0* o, uint32_t id, int* count, void** data);    // 0x006a0990
+extern "C" bool GetPropertyAsVector3Array_006a0990(IRefCounted_s0041_24b0* o, uint32_t id, int* count, void** data);    // 0x006a0990
 // ---- items of slice s004124b0 end
 
 // ---- items of slice s00413cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3735,7 +3735,7 @@ struct IWindow {
     virtual bool Contains(ResourceKey_s0041_7600* key, int a, int b, int c, int d, int e);   // +0x34
 };
 void* LookupName(uint32_t nameAddr);                         // 0x006b1f90
-IWindow* FindWindow(void* name);                             // 0x00422950
+extern "C" IWindow* QueryByHolder(void* name);                             // 0x00422950
 struct HitEntry { uint32_t a, b, c; };
 template <class T> struct vector_s0041_7600 {
     T* mpBegin; T* mpEnd; T* mpCapacity;
@@ -4002,7 +4002,7 @@ struct PropList_s0041_7d60 {
     uint32_t pad[2];
     PropEntry* mpEntries;                            // +0x08
 };
-uint32_t* FindProp(PropList_s0041_7d60* list, int id, int a, int b, int c);   // FUN_0071de40
+extern "C" uint32_t* FindStream_0071de40(PropList_s0041_7d60* list, int id, int a, int b, int c);   // FUN_0071de40
 int FindPropIndex(PropList_s0041_7d60* list, int id, int a, int b, int c);    // FUN_0071ddc0
 struct PropKey { uint32_t a, b, c; };
 class Manager1 {
@@ -5478,7 +5478,7 @@ struct Editor_s0040_aeb0 {
 };
 int   __cdecl FUN_0071dd80(int key, int flag);                       // 0x0071dd80
 void  __cdecl FUN_007387f0(int key);                                 // 0x007387f0
-bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance);
+extern "C" bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance);
 void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
 int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
 ResourceManager_s0040_aeb0* __cdecl FUN_0067dd60();                              // 0x0067dd60
@@ -5755,7 +5755,7 @@ virtual void p4();
 virtual void p5();
     virtual SlotInfo* Lookup(uint32_t lo, uint32_t hi);
 };
-SlotTable_s0041_0d70* __cdecl GetSlotTable();                      // 0x0067dda0
+extern "C" SlotTable_s0041_0d70* __cdecl GraphicsSystem_0067dda0();                      // 0x0067dda0
 struct Callback {
     uint32_t d[5];
     Callback(const Callback& o);                        // 0x0041eae0
@@ -6119,7 +6119,7 @@ namespace A {
 Vec3* __cdecl Vec3Transform(Vec3* out, const Vec3* v, const Vec3* m);                 // unchecked helper
 }
 namespace A {
-Vec3* __cdecl Vec3Curve(Vec3* out, const Vec3* a, const Vec3* b, const Vec3* c, const Vec3* d, float t); // 4224b0
+extern "C" Vec3* __cdecl CatmullRom(Vec3* out, const Vec3* a, const Vec3* b, const Vec3* c, const Vec3* d, float t); // 4224b0
 }
 namespace A {
 Vec3* __cdecl Vec3Blend(Vec3* out, const Vec3* a, const Vec3* b, float t, const float* w, const Vec3* c); // 413cc0
@@ -8920,7 +8920,7 @@ bool EditorPartList::ProcessBatch()
         PartXform38* xf = &mpXf38[i];
         int b;
         if (pro)
-            ApplyPart(key, xf, 2);
+            BakeMeshTexCoords(key, xf, 2);
         FitPart(&mpXf38[i], mKeys.At(i));
         if (pro) {
             HolderPtr<PartHolder> hold(new ("Editor") PartHolder((const PartHolder*)key));
@@ -9038,7 +9038,7 @@ bool EditorHost::OnUpdate(int)
         key[0] = 0xffffffff;
         key[1] = 0xffffffff;
         GetCursorSource()->GetCurrent(key);
-        info = GetSlotTable()->Lookup(key[0], key[1]);
+        info = GraphicsSystem_0067dda0()->Lookup(key[0], key[1]);
         y = info->mY;
         x = info->mX;
         req = CreateRequest(x, y, 1, 0x208, 0x15);
@@ -9318,7 +9318,7 @@ void Owner::Rebuild()
                     RefSlot sub = {0};
                     int* dataB; int cntA; void* dataA; int cntC; int* dataC; int cntB;
                     if (mgr->GetResource(subs[j].key, g_ResourceGroup, sub.Out())) {
-                        if (GetArrayPropC(sub.p, 0x105f5303, &cntA, &dataA) &&
+                        if (GetPropertyAsVector3Array_006a0990(sub.p, 0x105f5303, &cntA, &dataA) &&
                             GetArrayPropB(sub.p, 0x105f5302, &cntB, &dataB) &&
                             GetArrayPropB(sub.p, 0x105f5304, &cntC, &dataC) &&
                             cntA >= 3 && cntA == cntB && cntA == cntC)
@@ -9461,7 +9461,7 @@ int Builder::BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t 
             int last = prev;
             for (float f = 1.0f; f < 15.0f; f += 1.0f) {
                 float t = f / 15.0f;
-                Vec3 t4; Vec3 p = *Vec3Curve(&t4, &pC, &pA, &pB, &pD, t);
+                Vec3 t4; Vec3 p = *CatmullRom(&t4, &pC, &pA, &pB, &pD, t);
                 int cur = path->AddPoint(&p, kOne_s0041_2900, a + (b - a) * t, colMid);
                 path->Link(last, cur, kLinkW, colMid);
                 last = cur;
@@ -10281,8 +10281,8 @@ void Panel::Apply(ResourceKey_s0041_7600* key, bool flag, void* extra)
     }
 
     FUN_006b4840();
-    IWindow* winA = FindWindow(LookupName(0x11ac1ac));
-    IWindow* winB = FindWindow(LookupName(0x11ac19c));
+    IWindow* winA = QueryByHolder(LookupName(0x11ac1ac));
+    IWindow* winB = QueryByHolder(LookupName(0x11ac19c));
     ResourceKey_s0041_7600 key2 = *key;
     key2.type = 0x1a99b06b;
     IEditorServices* services = GetServices();
@@ -10356,7 +10356,7 @@ SubState::~SubState()
 // @ 0x00418440
 bool CheckMatchingProps(PropList_s0041_7d60* list)
 {
-    uint32_t* pValue = FindProp(list, 1, -1, 0, 14);
+    uint32_t* pValue = FindStream_0071de40(list, 1, -1, 0, 14);
     int firstIndex = FindPropIndex(list, 9, -1, 0, 14);
     if (firstIndex < 0)
         return false;

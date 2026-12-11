@@ -178,9 +178,9 @@ float g_13f11c8 = 1e-06f;                                        // tiny epsilon
 typedef signed   int   i32;
 void __cdecl FUN_0093a780(void* io, void* dst, int a, int b);   // 0x0093a780 ret-c
 void __cdecl FUN_0093a700(void* io, void* dst, int a, int b);   // 0x0093a700 ret-c
-void __cdecl FUN_007d27d0(void* io, void* dst);                 // 0x007d27d0 ret-c
-void __cdecl FUN_007ed920(void* io, void* dst);                 // 0x007ed920 ret-c
-void __cdecl FUN_00a85b00(void* io, void* dst);                 // 0x00a85b00 ret-c
+extern "C" void __cdecl ReadIntVector(void* io, void* dst);                 // 0x007d27d0 ret-c
+extern "C" void __cdecl ReadVec3Vec(void* io, void* dst);                 // 0x007ed920 ret-c
+extern "C" void __cdecl FUN_00a85b00(void* io, void* dst);                 // 0x00a85b00 ret-c
 void __cdecl FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0 ret-c
 float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 float10 ret-c
 void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 operator delete
@@ -800,7 +800,7 @@ extern void* g_vtbl_LightEffectSub;  // 0x01458848
 extern void Sub_ReadInt32(void* stream, void* out, int a, int b);  // 0x93a780
 extern void Sub_ReadInt8(void* stream, void* out, int n);          // 0x93a6c0
 extern void Sub_ReadByte(void* stream, void* out, int n, int a);   // 0x93a700
-extern void Sub_ReadVec0C(void* stream, void* dst);                // 0x7ed920
+extern "C" void ReadVec3Vec(void* stream, void* dst);                // 0x7ed920
 extern "C" void ReadIntVector(void* stream, void* dst);                 // 0x7d27d0
 extern "C" void __cdecl WriteRec_00a79710(void* stream, void* elem);     // 0xa79710
 extern void __cdecl Elem1C_Write2(void* stream, void* elem);     // 0xa797a0
@@ -859,7 +859,7 @@ extern "C" char g_13ebb38[];                                            // EASTL
 // ---- items of slice s00a987c0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst);  // 0x00a99350 (stays in the slice: not this object's)
+extern "C" Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst);  // 0x00a99350 (stays in the slice: not this object's)
 
 // ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl eastl_alloc_counted(size_t n);                      // 0x00f473a0
@@ -1812,13 +1812,13 @@ void FUN_00a93cf0(EA::IO::IStream* io, void* mgr, EA::Swarm::cFastParticlesDescr
     io->Read(p, 0xc);
     p += 0xc;
     io->Read(p, 0xc);
-    FUN_007d27d0(io, o + 0x60);
+    ReadIntVector(io, o + 0x60);
     FUN_0093a780(io, o + 0x74, 1, 0);
     FUN_0093a700(io, o + 0x78, 1, 0);
     FUN_0093a780(io, o + 0x7c, 1, 0);
-    FUN_007d27d0(io, o + 0x80);
-    FUN_007ed920(io, o + 0x94);
-    FUN_007d27d0(io, o + 0xa8);
+    ReadIntVector(io, o + 0x80);
+    ReadVec3Vec(io, o + 0x94);
+    ReadIntVector(io, o + 0xa8);
     FUN_00a85b00(io, o + 0xc0);
     EA::IO::ReadBytes(io, o + 0xe0, 1);
     io->Read(o + 0xe4, 0xc);
@@ -2946,7 +2946,7 @@ void LightEffectSub_Read(void* stream, int n, LightEffectSub* self)
         Sub_ReadInt32(stream, s + 0x10, 1, 0);
         Sub_ReadByte(stream, s + 0x14, 1, 0);
     }
-    Sub_ReadVec0C(stream, s + 0x18);
+    ReadVec3Vec(stream, s + 0x18);
     ReadIntVector(stream, s + 0x2c);
     ReadIntVector(stream, s + 0x40);
     Sub_ReadInt32(stream, s + 0x54, 1, 0);
@@ -3332,23 +3332,23 @@ void __cdecl FUN_00a9a930(EA::IO::IStream* s, int version, cParticlesDescription
     s->Read(o + 0x4c, 0xc);
     s->Read(o + 0x58, 0xc);
     ::ReadInt32(s, o + 0x64, 1, 0);
-    FUN_007d27d0(s, o + 0x68);
+    ReadIntVector(s, o + 0x68);
     ::ReadInt32(s, o + 0x7c, 1, 0);
     ::ReadInt32(s, o + 0x80, 1, 0);
-    FUN_007d27d0(s, o + 0x84);
+    ReadIntVector(s, o + 0x84);
     ::ReadInt32(s, o + 0x98, 1, 0);
-    FUN_007d27d0(s, o + 0x9c);
-    FUN_007d27d0(s, o + 0xb0);
-    FUN_007d27d0(s, o + 0xc4);
+    ReadIntVector(s, o + 0x9c);
+    ReadIntVector(s, o + 0xb0);
+    ReadIntVector(s, o + 0xc4);
     ::ReadInt32(s, o + 0xd8, 1, 0);
     ::ReadInt32(s, o + 0xdc, 1, 0);
     ::ReadInt32(s, o + 0xe0, 1, 0);
     ::ReadInt32(s, o + 0xe4, 1, 0);
     ::ReadInt32(s, o + 0xe8, 1, 0);
     ::ReadInt32(s, o + 0xec, 1, 0);
-    FUN_007ed920(s, o + 0xf0);
+    ReadVec3Vec(s, o + 0xf0);
     s->Read(o + 0x104, 0xc);
-    FUN_007d27d0(s, o + 0x110);
+    ReadIntVector(s, o + 0x110);
     ::ReadInt32(s, o + 0x124, 1, 0);
     ::ReadInt32(s, o + 0x128, 1, 0);
     if (version > 1)
@@ -3368,8 +3368,8 @@ void __cdecl FUN_00a9a930(EA::IO::IStream* s, int version, cParticlesDescription
     EA::IO::ReadBytes(s, o + 0x185, 1);
     EA::IO::ReadBytes(s, o + 0x186, 1);
     EA::IO::ReadBytes(s, o + 0x187, 1);
-    FUN_007ed920(s, o + 0x188);
-    FUN_007d27d0(s, o + 0x19c);
+    ReadVec3Vec(s, o + 0x188);
+    ReadIntVector(s, o + 0x19c);
     FUN_00a87f50(s, o + 0x1b0);
     ::ReadInt32(s, o + 0x1c4, 1, 0);
     ::ReadInt32(s, o + 0x1c8, 1, 0);

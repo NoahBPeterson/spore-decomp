@@ -1043,9 +1043,9 @@ struct Property {
         return mnType ? (void*)this : 0;
     }
 };
-const Vec3f* GetDefaultVec3();      // 0x006bb5e0
+extern "C" const Vec3f* DefaultVector3();      // 0x006bb5e0
 const BBoxf* GetDefaultBBox();      // 0x006bb630
-const float* GetDefaultVec4();      // 0x006bb610
+extern "C" const float* DefaultColor();      // 0x006bb610
 __forceinline const bool* ValBool(Property* p)
 {
     if (p->mnType == 1 || p->mnType == 0x10) return (const bool*)p->Items();
@@ -1054,7 +1054,7 @@ __forceinline const bool* ValBool(Property* p)
 __forceinline const Vec3f* ValVec3(Property* p)
 {
     if (p->mnType == 0x31 || p->mnType == 0x10) return (const Vec3f*)p->Items();
-    return GetDefaultVec3();
+    return DefaultVector3();
 }
 __forceinline const BBoxf* ValBBox(Property* p)
 {
@@ -1064,7 +1064,7 @@ __forceinline const BBoxf* ValBBox(Property* p)
 __forceinline const float* ValVec4(Property* p)
 {
     if (p->mnType == 0x34 || p->mnType == 0x10) return (const float*)p->Items();
-    return GetDefaultVec4();
+    return DefaultColor();
 }
 struct IPropList {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -1321,7 +1321,7 @@ struct TmpVec {
     TmpVec() : b(buf), e(buf), owner(0), prefix(0) {}
 };
 struct RefHolder { RefCounted* p; RefHolder() : p(0) {} ~RefHolder() { if (p) p->Release(); } };
-void __cdecl FillResourceList(RefCounted* res, TmpVec* out, void* fn);   // 0x7141e0
+extern "C" void __cdecl DispatchAll(RefCounted* res, TmpVec* out, void* fn);   // 0x7141e0
 void __fastcall DestructRange(TmpVec* v, int, uint32_t* b, uint32_t* e); // 0x70f520
 struct LoadReq {
     uint32_t key; RefCounted* model; uint32_t a4, a5, idx, z0, z1;
@@ -1349,7 +1349,7 @@ struct cJobW {
 };
 struct ResListW { void Fill(TmpVec* out, void* fn); };   // 0x73bd60 (thiscall on the resource)
 struct PropOwner { char pad[0x10]; uint32_t flags; };
-void __cdecl FUN_00756790(JobW** job, uint32_t inst, uint32_t grp, uint32_t flags);
+extern "C" void __cdecl FUN_00756790(JobW** job, uint32_t inst, uint32_t grp, uint32_t flags);
 struct LoadJob {
     uint32_t pad0;
     PropOwner* props;      // +0x04
@@ -2385,7 +2385,7 @@ namespace SP {
 typedef bool(__cdecl* OccluderCompare_s0075_07e0)(const cOccluder&, const cOccluder&);
 }
 namespace SP {
-bool __cdecl OccluderLess(const cOccluder& a, const cOccluder& b);                       // 0x00743920
+extern "C" bool __cdecl CompareFloatAt10(const cOccluder& a, const cOccluder& b);                       // 0x00743920
 }
 namespace SP {
 void __cdecl quick_sort(cOccluder* first, cOccluder* last, OccluderCompare_s0075_07e0 compare);     // 0x0074f3a0
@@ -2688,7 +2688,7 @@ extern "C" float __cdecl sqrtf(float);
 extern "C" void* __cdecl EffectsManager();     // 0x67ddd0
 extern bool __cdecl PropReserve(void* list, unsigned key, int* count, void* out);     // 0x6a0ae0
 extern bool __cdecl PropGetFloats(void* list, unsigned key, int* count, void* out);   // 0x6a08b0
-extern bool __cdecl PropGetInts(void* list, unsigned key, int* count, void* out);     // 0x6a0990
+extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* list, unsigned key, int* count, void* out);     // 0x6a0990
 extern "C" void* __cdecl memset(void*, int, unsigned);
 static __forceinline void ReleaseSlot(void** slot)
 {
@@ -2848,7 +2848,7 @@ struct VecBaseMw {
 struct Model47Mw {
     void Collect(void* range, void* cmp);   // 0x0073bd60
 };
-extern "C" int   Cmp_mw(void* a, void* b);                            // 0x00743910
+extern "C" int   FlagsNotBit0(void* a, void* b);                            // 0x00743910
 extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
 void __fastcall FinishBackgroundLoad_00751560(void* self, int, void* entry);     // 0x00751560
 struct FeedbackJobsLq {
@@ -6278,9 +6278,9 @@ void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
                 for (int k = 0; k < n; k++) p[5 + k] = -1;
                 *(int**)(m + 0xe0) = p;
                 p[1] = first;
-                if (PropGetInts(list, 0x49fc838, &c2, *(char**)(m + 0xe0) + 8) && c2 != n)
+                if (GetPropertyAsVector3Array_006a0990(list, 0x49fc838, &c2, *(char**)(m + 0xe0) + 8) && c2 != n)
                     (*(int**)(m + 0xe0))[2] = 0;
-                if (PropGetInts(list, 0x49fc83a, &c2, *(char**)(m + 0xe0) + 0x10) && c2 != n)
+                if (GetPropertyAsVector3Array_006a0990(list, 0x49fc83a, &c2, *(char**)(m + 0xe0) + 0x10) && c2 != n)
                     (*(int**)(m + 0xe0))[4] = 0;
                 if (PropGetFloats(list, 0x49fc839, &c2, *(char**)(m + 0xe0) + 0xc) && c2 != n)
                     (*(int**)(m + 0xe0))[3] = 0;
@@ -6716,7 +6716,7 @@ bool SP::cModelWorld::ModelIsResidentInMemory(SP::cPropertyList * model)
                 return false;
         } else {
             TmpVec v;
-            FillResourceList(res.p, &v, g_fn743910);
+            DispatchAll(res.p, &v, g_fn743910);
             if (v.b != v.e) {
                 DestructRange(&v, 0, v.b, v.e);
                 if (v.b != 0 && v.b[-1] != 0)
@@ -7738,7 +7738,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
                 occluders.push_back(occ);
             }
         }
-        quick_sort(occluders.mpBegin, occluders.mpEnd, OccluderLess);
+        quick_sort(occluders.mpBegin, occluders.mpEnd, CompareFloatAt10);
     }
 
     cFrustumCull_s0075_07e0* cull = &mFrustumCuller;
@@ -7995,7 +7995,7 @@ void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
       void* endRec = CopyRefPtrRange(scratch, scratch, vec);
       ((VecBase*)scratch)->DestroyRange((void**)endRec, (void**)scratch);
       // Sorting the collected range with the model comparator.
-      ((Model47Mw*)*list)->Collect(&scratch[0], (void*)Cmp_mw);
+      ((Model47Mw*)*list)->Collect(&scratch[0], (void*)FlagsNotBit0);
 
       void** p   = (void**)scratch[0];
       void** end = (void**)scratch[1];

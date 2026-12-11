@@ -1483,7 +1483,7 @@ struct cSpaceGame_s0105_1850 {
 cSpaceGame_s0105_1850* SpaceGame();                    // 0x01002bd0
 struct cAppModeSpace {
 };
-cAppModeSpace* AppModeSpace();              // 0x00fd9c60
+extern "C" cAppModeSpace* AppModeSpace();              // 0x00fd9c60
 struct cMission {
     cPlanet* GetTargetPlanet();                             // 0x00970b30
 };
@@ -1494,7 +1494,7 @@ cMissionManager* MissionManager();          // 0x00feb9f0
 struct cAchievements {
     void AutoTest(uint32_t id, int flag);                   // 0x00676e90
 };
-cAchievements* AchievementsController();    // 0x00675250
+extern "C" cAchievements* GetController_00675250();    // 0x00675250
 struct ToolMessage {
     uint32_t mID;                                           // +0x00
     uint32_t mField4;
@@ -3885,7 +3885,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         cPlanetRecord* record = planet->mpPlanetRecord;
         ((CSporeSim*)SpaceGame())->SyncEmbassy(planet);
         if (planet->GetTechLevel() == 2)
-            AchievementsController()->AutoTest(0x313be103, 1);
+            GetController_00675250()->AutoTest(0x313be103, 1);
         if (planet->GetTechLevel() == 1) {
             cCreatureAnimal* closest = 0;
             float closestDist = 3.402823466e+38F;

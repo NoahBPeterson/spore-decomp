@@ -496,9 +496,9 @@ public:
 
 // ---- items of slice s004bd850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* FUN_0090aed0(int a, void* table, int b);            // 0x90aed0
-extern void XML_SetUserData(void* parser, void* thiz);              // 0x9032e0
+extern "C" void XML_SetUserData(void* parser, void* thiz);              // 0x9032e0
 extern "C" void XML_SetElementHandler(void* parser, void* start, void* end);  // 0x903300
-extern void XML_SetCharacterDataHandler(void* parser, void* cb);                // 0x903320
+extern "C" void XML_SetCharacterDataHandler(void* parser, void* cb);                // 0x903320
 extern char PTR_FUN_0150c50c[];
 extern void StartElementCb();   // 0x4bdcd0
 extern void EndElementCb();     // 0x4be100

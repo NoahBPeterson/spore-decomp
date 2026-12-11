@@ -116,7 +116,7 @@ void*     outlet_new(void* owner, t_symbol s);                        // 0x00a49
 namespace Eapd {
 }
 namespace Eapd {
-t_inlet*  canvas_addinlet(t_glist* g, void* owner, t_symbol s);          // 0x00a4e030
+extern "C" t_inlet*  canvas_addinlet(t_glist* g, void* owner, t_symbol s);          // 0x00a4e030
 }
 namespace Eapd {
 void      outlet_float(t_outlet* o, float f);                         // 0x00a49570
@@ -125,7 +125,7 @@ namespace Eapd {
 void      outlet_symbol(t_outlet* o, t_symbol s);                     // 0x00a49df0
 }
 namespace Eapd {
-void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv);   // 0x00a46830
+extern "C" void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv);   // 0x00a46830
 }
 namespace Eapd {
 extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv);            // 0x00a46920
@@ -141,10 +141,10 @@ namespace Eapd {
 namespace Eapd {
 }
 namespace Eapd {
-bool      pd_bind(void* x, t_symbol name);                            // 0x00a67620
+extern "C" bool      pd_bind(void* x, t_symbol name);                            // 0x00a67620
 }
 namespace Eapd {
-void*     EapdBindRemove(t_symbol s);                                 // 0x00a671d0
+extern "C" void*     EapdBindRemove(t_symbol s);                                 // 0x00a671d0
 }
 namespace Eapd {
 }
@@ -709,7 +709,7 @@ void    canvas_pause_(void* canvas, float f);                     // 0x00a4a6e0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*   canvas_realizedollar2(void* out, void* glist);            // 0x00a4a5d0
+extern "C" void*   canvas_findtext(void* out, void* glist);            // 0x00a4a5d0
 }
 }
 }
@@ -874,7 +874,7 @@ extern int g_refDepth_167545c;        // 0x0167545c  (recursion guard, limit 100
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char      uint8;
 typedef unsigned int       uint32;
-void  __cdecl FUN_00a49e40(uint32 a, uint32 b, uint32 c, int n, void* arr); // 0x00a49e40
+extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr); // 0x00a49e40
 void  __cdecl FUN_011e0744(void* dst, const void* src, uint32 n);            // 0x011e0744
 float __cdecl FUN_00a68fe0(void* self, float total);
 float __cdecl FUN_00a68fe0(double x);                         // 0x00a68fe0
@@ -1280,7 +1280,7 @@ void __cdecl fx_array_resize_and_set(FXTableBase* self, uint32 a, uint32 b, int 
 // @ 0x00a620b0
 void __cdecl fx_array_dump(FXTableBase* self)
 {
-    FUN_00a49e40(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
+    outlet_list(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
                   self->count, self->elems);
 }
 
@@ -2135,7 +2135,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void* EapdAssetManager_s00a6_3dd0::RealizeDollar(void* out)
 {
     void* g = *(void**)((char*)this + 0x70);
-    canvas_realizedollar2(out, g);
+    canvas_findtext(out, g);
     return out;
 }
 }}}  // namespace EA::Audio::Eapd

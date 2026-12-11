@@ -81,7 +81,7 @@ void* FUN_010666a0();  // 0x010666a0
 struct UIWindowInterface;
 extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float*, UIWindowInterface*, char);  // 0x00808d20
 class tIWindow;
-void FUN_00e2e6e0(unsigned int, tIWindow*);  // 0x00e2e6e0
+extern "C" void FUN_00e2e6e0(unsigned int, tIWindow*);  // 0x00e2e6e0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0

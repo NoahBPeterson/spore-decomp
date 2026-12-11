@@ -3,10 +3,10 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37040@@YI_NPAUUfo@@PAX@Z  00c37040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c370e0@8  00c370e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c37130@12  00c37130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37230@@YIXPAUUfo@@PAXPAIPAE@Z  00c37230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c37230@16  00c37230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37270@@YIXPAUUfo@@PAX@Z  00c37270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c372c0@@YIHPAUUfo@@PAX@Z  00c372c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37300@@YIHPAUUfo@@PAX@Z  00c37300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c372c0@8  00c372c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c37300@8  00c37300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37330@@YI_NPAULoco@@PAX@Z  00c37330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37550@@YIMPAULocoF@@PAXH@Z  00c37550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37570@@YIMPAULocoF@@PAXH@Z  00c37570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

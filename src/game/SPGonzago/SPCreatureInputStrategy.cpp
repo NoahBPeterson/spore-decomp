@@ -191,8 +191,8 @@ IArgScriptParser* CreateParser();                               // 0x008408d0 (E
 IResourceManager* GetManager();                                 // 0x0067dcd0
 ICheatManager* CheatManager();                                  // 0x0067de20
 string16* __cdecl ConvertToString16(string16* out, const char* in, int n);  // 0x0093c5a0
-void* __cdecl OpenRecordAsStream(ResourceKey* key, void** outStream);       // 0x00686490
-void __cdecl EraseEntry(void* rec);                                         // 0x006861d0
+extern "C" void* __cdecl OpenRecordAsStream(ResourceKey* key, void** outStream);       // 0x00686490
+extern "C" void __cdecl EraseEntry(void* rec);                                         // 0x006861d0
 struct ParserPtrVector {
   IArgScriptParser** mpBegin;
   IArgScriptParser** mpEnd;
@@ -286,7 +286,7 @@ public:
 };
 void  ToggleBanningContent(void* arg);                   // 0x00dd17f0
 void  EndBanMode(int arg);                               // 0x00dd1840
-void  FUN_00e099d0(void* arg);                           // 0x00e099d0
+extern "C" void  FUN_00e099d0(void* arg);                           // 0x00e099d0
 void  FUN_00e09a50(void* arg);                           // 0x00e09a50
 // ---- items of slice s00d2dd20 end
 
@@ -3437,7 +3437,7 @@ void cCreatureModeInputStrategy_s00d3_4f90::FUN_00d34f90(int arg)
 }
 
 // @ 0x00d34fc0
-void FUN_00d34fc0(void* first, void* last, Compare7 compare)
+extern "C" void FUN_00d34fc0(void* first, void* last, Compare7 compare)
 {
     FUN_00d340d0(first, last, compare);
 }

@@ -13,7 +13,7 @@
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d317e0@@YA_NH@Z  00d317e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?Update@cCreatureModeInputStrategy_s00d3_2330@SP@@QAEXI@Z  00d32fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d34f90@cCreatureModeInputStrategy_s00d3_4f90@@QAEXH@Z  00d34f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d34fc0@@YAXPAX0UCompare7@@@Z  00d34fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  _FUN_00d34fc0  00d34fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?InitCursors@cCreatureModeInputStrategy_s00d3_66c0@@QAEXXZ  00d366c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?Destroy@cScenarioEditModeInputStrategy@@QAEXXZ  00d37b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?RegisterCommandHandlers@cCreatureModeInputStrategy_s00d3_2fd0@SP@@QAEXXZ  00d33c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

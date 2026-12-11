@@ -265,7 +265,7 @@ cSPToolManager* ToolManager();  // 0x00b3d390
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void SetGlobalProperty(int, float);  // 0x005ca880
-void FUN_00e099d0(signed char);  // 0x00e099d0
+extern "C" void FUN_00e099d0(signed char);  // 0x00e099d0
 extern "C" void FUN_00e09a50(signed char);  // 0x00e09a50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -1915,7 +1915,7 @@ namespace SP {
 bool CheckEnemyDeath(cEnemyLike* e, cPlayerInventory_s00fe_2ec0* inv, int b); // 0x102aa50
 }
 namespace SP {
-cCommunity_s00fe_2ec0* FindCommunity(void* a, uint32 id); // 0xac9dd0
+extern "C" cCommunity_s00fe_2ec0* FUN_00ac9dd0(void* a, uint32 id); // 0xac9dd0
 }
 namespace SP {
 extern "C" void SP_DoCommunityReaction(cCommunity_s00fe_2ec0* c, float f, uint32 id); // 0xff5270
@@ -2219,11 +2219,11 @@ cHudEmpire* GetHudEmpire();                                // 0x00401090
 void NotifyActivePlanetRecord(void* record);               // 0x00fde230 (cdecl)
 Vector3* RotateByQuaternion(Vector3* out, const Vector3* v, const Quaternion* q);   // 0x0059aed0 (cdecl)
 Vector3* OrthogonalVector(Vector3* out, const Vector3* v);                          // 0x006985b0 (cdecl)
-Quaternion* QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing, const Vector3* up);   // 0x0069b600 (cdecl)
+extern "C" Quaternion* QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3* facing, const Vector3* up);   // 0x0069b600 (cdecl)
 class cMWModel;
 struct cModelRef { cMWModel* p; };
-cModelRef* copy_impl(cModelRef* first, cModelRef* last, cModelRef* dest);            // 0x005f4e10 (cdecl)
-cStar*** uninitialized_copy_stars(cStar*** out, cStar** first, cStar** last, cStar** dest, int tag);   // 0x00829110 (cdecl)
+extern "C" cModelRef* copy_refs_005f4e10(cModelRef* first, cModelRef* last, cModelRef* dest);            // 0x005f4e10 (cdecl)
+extern "C" cStar*** UninitCopyRefs_00829110(cStar*** out, cStar** first, cStar** last, cStar** dest, int tag);   // 0x00829110 (cdecl)
 struct ModelVector
 {
     cModelRef* mpBegin;                                    // +0x144 in cAppModeSpace
@@ -2232,7 +2232,7 @@ struct ModelVector
     void DoDestroyValues(cModelRef* first, cModelRef* last);   // 0x005f3680 (ret 8)
     cModelRef* erase(cModelRef* first, cModelRef* last)
     {
-        cModelRef* itDest = copy_impl(last, mpEnd, first);
+        cModelRef* itDest = copy_refs_005f4e10(last, mpEnd, first);
         DoDestroyValues(itDest, mpEnd);
         mpEnd -= (last - first);
         return first;
@@ -2790,7 +2790,7 @@ struct cPropertyList_s00fd_eac0 {
     virtual void Release();                     // +0x04
 };
 extern cPropertyList_s00fd_eac0* sAppProperties;           // 0x015fd918
-bool GetPropertyAsKey(cPropertyList_s00fd_eac0* list_s00fd_eac0, uint32_t id, ResourceKey* dst);   // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s00fd_eac0* list_s00fd_eac0, uint32_t id, ResourceKey* dst);   // 0x006a1250
 struct PropertyListPtr {
     cPropertyList_s00fd_eac0* mpObject;
     PropertyListPtr() : mpObject(0) {}
@@ -5738,7 +5738,7 @@ void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
         ufo->SetDestination(planet);
         Vector3 facing;
         Quaternion q;
-        Quaternion* r = QuaternionFromFacingAndUp(&q, OrthogonalVector(&facing, &kUpAxisZ), &kUpAxisZ);
+        Quaternion* r = QuaternionFromFacingAndUp_0069b600(&q, OrthogonalVector(&facing, &kUpAxisZ), &kUpAxisZ);
         ufo->mOrientation = *r;
         ufo->PopToDestination();
     }
@@ -5782,7 +5782,7 @@ void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
     else
         buf = 0;
     cStar** bufEnd;
-    uninitialized_copy_stars(&bufEnd, list->mBegin, list->mEnd, buf, bUpdateEmpire);
+    UninitCopyRefs_00829110(&bufEnd, list->mBegin, list->mEnd, buf, bUpdateEmpire);
 
     if ((unsigned)(bufEnd - buf) >= 10)
     {
@@ -5946,7 +5946,7 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     ResourceKey planetType = {0, 0, 0};
     PropertyManager()->GetPropertyList(planet->GetPlanetKey()->instanceID, planet->GetPlanetKey()->groupID, &propList);
     if (propList)
-        GetPropertyAsKey(propList, 0xb2cccb, &planetType);
+        GetPropertyAsKey_006a1250(propList, 0xb2cccb, &planetType);
     switch (planetType.instanceID) {
     case 0x0d019b5b: case 0x5c80e783: case 0xa1867950: case 0xaa61bc5b:
         visitKey.instanceID = 0xae15a0ca; break;
@@ -6944,7 +6944,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         }
         cPlayerInventory_s00fe_2ec0* inv = GetUFOSimulator()->GetPlayerInventory();
         if (attacker == inv && enemy && enemy->mState == 6) {
-            cCommunity_s00fe_2ec0* community = FindCommunity(NounManager_s00fe_2ec0()->GetFn2c0(), inv->GetSelf()->GetID());
+            cCommunity_s00fe_2ec0* community = FUN_00ac9dd0(NounManager_s00fe_2ec0()->GetFn2c0(), inv->GetSelf()->GetID());
             if (community && !community->m120.IsDestroyed())
                 ((CStub*)community)->FUN_00bdbf10();
         }

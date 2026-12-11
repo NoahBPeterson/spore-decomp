@@ -228,7 +228,7 @@ T* remove(T* first, T* last, const T& value) {
 }
 cSPVector3_s005b_1e30 gPinMouseOffset2D;   // 0x015e9974 (runtime-initialised)
 void WorldToScreen(const cSPVector3_s005b_1e30* world, float* outX, float* outY);                      // FUN_004a3760
-cSPMatrix3_s005b_1e30* InvertRot(cSPMatrix3_s005b_1e30* out, const float* rot);                                   // FUN_0041ded0
+extern "C" cSPMatrix3_s005b_1e30* Matrix3_Transposed(cSPMatrix3_s005b_1e30* out, const float* rot);                                   // FUN_0041ded0
 cSPVector3_s005b_1e30 GetBlockVecC(SP::cSPEditorBlock_s005b_1e30* block);                                         // FUN_0049a0c0
 void RemoveSymmetricPartners(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                    // FUN_004961d0
 void ClearSymmetry(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                              // FUN_004a8860
@@ -832,7 +832,7 @@ void cSPEditorManipulationPinning::Init(const EA::AutoRefCount<cSPEditorBlock_s0
     const float ny = -mouseOffset.y;
     const float nz = -mouseOffset.z;
     cSPMatrix3_s005b_1e30 invTmp;
-    cSPMatrix3_s005b_1e30* inv = InvertRot(&invTmp, block->mRot);
+    cSPMatrix3_s005b_1e30* inv = Matrix3_Transposed(&invTmp, block->mRot);
     const float* m = inv->m;
     mMouseOffset3D.x = (m[6] * nz + m[3] * ny) + m[0] * nx;
     mMouseOffset3D.y = (m[7] * nz + m[4] * ny) + m[1] * nx;

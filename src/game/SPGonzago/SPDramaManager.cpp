@@ -120,7 +120,7 @@ extern "C" void  *FUN_00b1fdb0(void *o);            // 0x00b1fdb0 cGameNounManag
 extern "C" void  *FUN_00bfc5f0(void *o);            // 0x00bfc5f0 cGameData::SetGameDataOwner2
 extern "C" void  *FUN_00c0bbd0(void *o);            // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
 extern "C" void  *PropertyManager();                // 0x0067de30
-extern "C" u8     FUN_006a10c0(void *plist, u32 hash, void *out); // 0x006a10c0 GetPropertyAsVector2
+extern "C" u8     GetPropertyAsVector2(void *plist, u32 hash, void *out); // 0x006a10c0 GetPropertyAsVector2
 extern "C" void *RBTreeIncrement(void *node);                            // 0x921580
 extern const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
 extern float gVec0169e440[3];        // 0x0169e440
@@ -258,7 +258,7 @@ struct Vec3 { float x, y, z; };
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" u8     FUN_00c0b770(void *o);            // 0x00c0b770
 extern "C" i32    FUN_00bca0c0(int a, int b, int c, int d); // 0x00bca0c0
-extern "C" u8     FUN_006a10c0(void *plist, u32 hash, void *out); // 0x006a10c0 GetPropertyAsVector2
+extern "C" u8     GetPropertyAsVector2(void *plist, u32 hash, void *out); // 0x006a10c0 GetPropertyAsVector2
 extern u8    gModeA;                 // 0x01654c01
 extern u8    gModeB;                 // 0x01654c02
 extern u32   kVtblA;                 // 0x0147b108
@@ -605,7 +605,7 @@ struct StrategyCtx { void* mObject; u32 mField04; u32 mField08; u32 mPad0c; u32 
 // ---- items of slice s00d4bc60 end
 
 // ---- items of slice s00d4d5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_009216a0(void* node, void* hint, void* anchor, int side); // 0x9216a0 eastl::RBTreeInsert
+extern "C" void  __cdecl RBTreeInsert_009216a0(void* node, void* hint, void* anchor, int side); // 0x9216a0 eastl::RBTreeInsert
 extern "C" void* __cdecl FUN_0067de30();                                          // 0x67de30 SP::PropertyManager
 extern "C" void* __cdecl FUN_00920090();                                          // 0x920090 property-event factory owner
 extern "C" void* __cdecl FUN_00b3d300();                                          // 0xb3d300 SP::NounManager
@@ -1654,10 +1654,10 @@ extern "C"
     RT::CreatureHost* __cdecl GetCreatureHost();            // 0x00b3d480
     RT::PlanetModel* __cdecl GetPlanetModel();              // 0x00b3d350
     RT::Router* __cdecl GetRouter();                        // 0x00401010
-    int __cdecl GetOwnerProperty(void* owner, unsigned id, unsigned defaultValue);     // 0x00ac8fa0
-    char __cdecl LoadScenarioFn(RT::Scenario* s, int a, int b);                        // 0x00b931c0
+    extern "C" int __cdecl FUN_00ac8fa0(void* owner, unsigned id, unsigned defaultValue);     // 0x00ac8fa0
+    extern "C" char __cdecl FUN_00b931c0(RT::Scenario* s, int a, int b);                        // 0x00b931c0
     void __cdecl PlaceNewCreature(RT::Vec3_s00d5_12f0* pos, int infoId, int one, RT::Herd* h, int zero, int one2);  // 0x00c099e0
-    void F_cd7d10(); // 0x00cd7d10
+    extern "C" void CreateGameDataVector(); // 0x00cd7d10
     extern "C" void Fn_00d3d420(); // 0x00d3d420
     void F_accbb0(); // 0x00accbb0
     void F_accc30(); // 0x00accc30
@@ -1702,7 +1702,7 @@ void cDramaEventInstanceData::InitFromTuning(int unused)
         }
     }
 
-    FUN_006a10c0(m_propList40, 0xd2e804ee, (u8 *)this + 0x20);
+    GetPropertyAsVector2(m_propList40, 0xd2e804ee, (u8 *)this + 0x20);
 
     if (m_propList40 != 0) {
         found = 0;
@@ -2481,7 +2481,7 @@ void FUN_00d4d7f0(void* stream, RBTree_s00d4_d5c0* tree)
                 node->mValue = pairVal;
                 if (pairVal) RefAddRef(pairVal);
             }
-            FUN_009216a0(node, hint, &tree->mAnchor, isInsert);
+            RBTreeInsert_009216a0(node, hint, &tree->mAnchor, isInsert);
             tree->mAnchor.mKey++;
             RefRelease(pairKey ? pairVal : pairVal);
             if (value) RefRelease(value);
@@ -3720,7 +3720,7 @@ int RT::Task::Activate()
     {
         tmpKey = 0x5f10ce1;
         int idx = mCounters[tmpKey];
-        GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, Fn_00d3d420, F_accbb0, F_b1e500, 0x18c6d19);
+        GameDataVec* vec = GetNounManager()->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, F_accbb0, F_b1e500, 0x18c6d19);
         if ((int)(vec->mpEnd - vec->mpBegin) <= idx)
             return (int)&vec->mpBegin;
         species = (Species*)vec->mpBegin[idx];
@@ -3728,14 +3728,14 @@ int RT::Task::Activate()
             return (int)&vec->mpBegin;
     }
 
-    int id = GetOwnerProperty(mpOwner, 0x64aaf64e, 0xd00f20e4);
+    int id = FUN_00ac8fa0(mpOwner, 0x64aaf64e, 0xd00f20e4);
     const Vec3_s00d5_12f0* pos = HolderOf(species)->GetPosition();
 
     Herd* best = 0;
     float bestDist = 90000.0f;
     int player = ((SP::cGameNounManager*)GetNounManager())->GetPlayerPoliticalID();
     {
-        GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, Fn_00d3d420, F_accc30, F_b1e500, 0x1be418e);
+        GameDataVec* vec = GetNounManager()->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, F_accc30, F_b1e500, 0x1be418e);
         Herd** p = (Herd**)vec->mpBegin;
         Herd** pEnd = (Herd**)vec->mpEnd;
         for (; p != pEnd; ++p)
@@ -3765,7 +3765,7 @@ int RT::Task::Activate()
     if (!best)
     {
         bestDist = 90000.0f;
-        GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, Fn_00d3d420, F_ace070, F_b1e500, 0x36be27e);
+        GameDataVec* vec = GetNounManager()->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, F_ace070, F_b1e500, 0x36be27e);
         Scenario** p = (Scenario**)vec->mpBegin;
         Scenario** pEnd = (Scenario**)vec->mpEnd;
         for (; p != pEnd; ++p)
@@ -3789,7 +3789,7 @@ int RT::Task::Activate()
 
     if (scenario)
     {
-        int ok = LoadScenarioFn(scenario, -1, -1);
+        int ok = FUN_00b931c0(scenario, -1, -1);
         if ((char)ok == 0)
             return ok;
         best = scenario->mpHerd;

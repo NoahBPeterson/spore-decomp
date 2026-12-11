@@ -121,7 +121,7 @@ void KillSeti(int);  // 0x004a88d0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 void FUN_00e02c40();  // 0x00e02c40
 extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
-int FUN_004f3c40(int);  // 0x004f3c40
+extern "C" int FUN_004f3c40(int);  // 0x004f3c40
 using EA::Messaging::IHandlerRC;
 
 // unnamed retail callees and globals (address in the comment)

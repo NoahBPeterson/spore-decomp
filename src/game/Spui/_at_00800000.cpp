@@ -27,7 +27,7 @@ void operator delete[](void*);  // 0x00f47380
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __stdcall f_9512c0();
+extern "C" void* __stdcall GetDefaultAllocator_009512c0();
 void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
 void  __cdecl f_951330(void* p);              // MultiHeapObject::operator delete
 void  __fastcall f_800060_base(void* p);
@@ -57,8 +57,8 @@ struct C_802890 { void* f(void* want); };
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_15446cc, g_15446d0, g_15446d4;
 extern char g_obj_15446c8;
-extern "C" void*  GetUTFManager();                         // 0x00957f30
-extern "C" void*  GetUIAllocator();                        // 0x009512c0
+extern "C" void*  GetManager_00957f30();                         // 0x00957f30
+extern "C" void*  GetDefaultAllocator_009512c0();                        // 0x009512c0
 extern "C" void*  op_new(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
 static const float g_half_1471064 = 0.5f;   // 0x01471064
 static const float g_zero_13eb1bc = -1.0f;   // 0x013eb1bc
@@ -700,7 +700,7 @@ void* C_800060::ScalarDtor(uint8_t flags)
 void* __stdcall f_800ea0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = f_9512c0();
+    alloc = GetDefaultAllocator_009512c0();
   cSPUIBehaviorWinEventBase* p =
       (cSPUIBehaviorWinEventBase*)f_9512d0(0x8c, 4, "UTFWin/cSPUIBehaviorWinEventBase", alloc);
   if (p) {
@@ -715,7 +715,7 @@ void* __stdcall f_800ea0(int unused, void* alloc)
 void* __stdcall f_800ef0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = f_9512c0();
+    alloc = GetDefaultAllocator_009512c0();
   cSPUIBehaviorWinBoolStateEvent* p =
       (cSPUIBehaviorWinBoolStateEvent*)f_9512d0(0x90, 4, "UTFWin/cSPUIBehaviorWinBoolStateEvent", alloc);
   if (p) {
@@ -730,7 +730,7 @@ void* __stdcall f_800ef0(int unused, void* alloc)
 void* __stdcall f_8010a0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = f_9512c0();
+    alloc = GetDefaultAllocator_009512c0();
   cSPUIBehaviorTimeFunctionSmoothRamp* p =
       (cSPUIBehaviorTimeFunctionSmoothRamp*)f_9512d0(0x48, 4, "UTFWin/cSPUIBehaviorTimeFunctionSmoothRamp", alloc);
   if (p) {
@@ -745,7 +745,7 @@ void* __stdcall f_8010a0(int unused, void* alloc)
 void* __stdcall f_801100(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = f_9512c0();
+    alloc = GetDefaultAllocator_009512c0();
   cSPUIBehaviorTimeFunctionDampedPeriodic* p =
       (cSPUIBehaviorTimeFunctionDampedPeriodic*)f_9512d0(0x50, 4, "UTFWin/cSPUIBehaviorTimeFunctionDampedPeriodic", alloc);
   if (p) {
@@ -840,11 +840,11 @@ void __cdecl FUN_00809ff0(void* self)
     args.kind = 6;
     args.a = 8;
     args.b = 0x3e8;
-    void* mgr = GetUTFManager();
+    void* mgr = GetManager_00957f30();
     vcall4(mgr, 0x10, 0, (IWin*)vp0(self, 0x10), &args, 0);
     args.kind = 7;
     args.a = 0;
-    mgr = GetUTFManager();
+    mgr = GetManager_00957f30();
     vcall4(mgr, 0x10, 0, (IWin*)vp0(self, 0x10), &args, 0);
 }
 
@@ -852,11 +852,11 @@ void __cdecl FUN_00809ff0(void* self)
 void ModalBind::Fn(IWin* w)
 {
     if (m4) m4->Fn0(w);
-    WM* mgr = (WM*)GetUTFManager();
+    WM* mgr = (WM*)GetManager_00957f30();
     if (mgr->w1())
         mgr->w19(0, mgr->w1());
     mgr->w19(0, w);
-    void* alloc = GetUIAllocator();
+    void* alloc = GetDefaultAllocator_009512c0();
     int* raw = (int*)op_new(0xc, 4, "cDoModalWinProc", alloc);
     int* obj;
     if (raw) {

@@ -542,7 +542,7 @@ namespace Image {
 // ---- items of slice s006596b0 end
 
 // @ 0x004bb860
-uint32_t FUN_004bb860(uint32_t type)
+extern "C" uint32_t FUN_004bb860(uint32_t type)
 {
     switch (type) {
     case 0xdfad9f51: return 0x3d97a8e4;
@@ -638,7 +638,7 @@ bool LogEvent_4e79d7d1()
 }
 
 // @ 0x006573e0
-int GetGlobal_15f9f40()
+extern "C" int GetGlobal_15f9f40()
 { return g_15f9f40; }
 
 // @ 0x006573f0

@@ -880,7 +880,7 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
 }
 
 // @ 0x006dbed0
-void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
+extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
 {
     AutoRefCount<Mesh_s006d_bed0> mesh(pMesh);
 

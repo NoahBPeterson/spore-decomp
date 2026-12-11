@@ -125,7 +125,7 @@ namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
 extern "C" void cSPPieMenu_HideUTFMenu(char);  // 0x00b7c810
 extern "C" unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
 int GetRecorderState();  // 0x00435e90
-void FUN_00e099d0(signed char);  // 0x00e099d0
+extern "C" void FUN_00e099d0(signed char);  // 0x00e099d0
 extern "C" void FUN_00e09a50(signed char);  // 0x00e09a50
 #pragma warning(disable: 4100)
 

@@ -44,7 +44,7 @@ extern "C" void  __cdecl SndStream_purge(int);               // 0x01132660
 extern int   __cdecl FUN_01141200(void*);              // 0x01141200
 extern int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
-extern int   __cdecl FUN_01132300(int);                // 0x01132300
+extern "C" int   __cdecl SndStream_getState(int);                // 0x01132300
 extern int   __cdecl FUN_01141150(int);                // 0x01141150
 extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
@@ -93,7 +93,7 @@ extern "C" void  __cdecl SndStream_purge(int);               // 0x01132660
 extern int   __cdecl FUN_01141200(void*);              // 0x01141200
 extern int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
-extern int   __cdecl FUN_01132300(int);                // 0x01132300
+extern "C" int   __cdecl SndStream_getState(int);                // 0x01132300
 extern int   __cdecl FUN_01141150(int);                // 0x01141150
 extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
@@ -809,7 +809,7 @@ int __cdecl FUN_01133470(uint32_t id, int* out)
 	if ((int)id < 0)
 		return -8;
 
-	int a = FUN_01132300(id & 0xff);
+	int a = SndStream_getState(id & 0xff);
 	if (a == 0)
 		return -8;
 
@@ -855,7 +855,7 @@ int __cdecl FUN_011335a0(int id, int* out)
 	if ((*(uint8_t*)&g_16e7c1c) == 0)
 		return -10;
 
-	int a = FUN_01132300(id);
+	int a = SndStream_getState(id);
 	if (a == 0)
 		return -8;
 
@@ -905,7 +905,7 @@ int __cdecl FUN_011336b0(int id, int param_2, float param_3)
 	if ((*(uint8_t*)&g_16e7c1c) == 0)
 		return -10;
 
-	int st = FUN_01132300(id);
+	int st = SndStream_getState(id);
 	if (st == 0)
 		return -8;
 
@@ -978,7 +978,7 @@ int __cdecl FUN_011339d0(int id, int n)
 {
 	if ((*(uint8_t*)&g_16e7c1c) == 0)
 		return -10;
-	int st = FUN_01132300(id);
+	int st = SndStream_getState(id);
 	if (st == 0)
 		return -8;
 	if (n > 0x4000)

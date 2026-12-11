@@ -318,7 +318,7 @@ struct cAoEAreaView {                                // SP::cDefaultAoEArea as t
     u32  FUN_00cb6020();                             // 0x00cb6020
     u32  FUN_00cb6060();                             // 0x00cb6060
 };
-char GetCreatureColorProperty(void* pObject, void* pOut);   // 0x0102c720
+extern "C" char GetCreatureColorProperty(void* pObject, void* pOut);   // 0x0102c720
 struct cViewSourceData {                             // what an object's Query(0x24270c4 / 0x24270c6) returns
     char  pad000[0x504];
     void* mSubObj;                                   // 0x504  embedded sub-object (its vtable pointer): slot 0x18 = its owner, 0x1c = a float

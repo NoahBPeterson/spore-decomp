@@ -207,9 +207,9 @@ t_glist* pd_findbyclass_u(uint32_t a, uint32_t b, uint32_t c);              // 0
 void     sys_gui(const char* cmd);                                          // 0x00c2e4e0
 t_symbol* gensym(t_symbol* out, const char* s);                             // 0x00a675f0
 t_glist* glist_getcanvas(t_glist* g);                                       // 0x00a4d410
-t_gobj*  pd_checkobject(t_gobj* o);                                         // 0x00a4a1c0
-void     pd_pushsym(void* x, ...);                                          // 0x00a49490
-void     pd_popsym(void* x, ...);                                           // 0x00a49500
+extern "C" t_gobj*  pd_checkobject_00a4a1c0(t_gobj* o);                                         // 0x00a4a1c0
+extern "C" void     pd_pushsym_00a49490(void* x, ...);                                          // 0x00a49490
+extern "C" void     pd_popsym_00a49500(void* x, ...);                                           // 0x00a49500
 void     canvas_setgraph(t_glist* g, int n);                                // 0x00a4ca40
 void*    guiconnect_new(void* sel_a, void* sel_b, void* target);            // 0x00a4e6c0
 void*    binbuf_new();                                                      // 0x00a46c20
@@ -313,11 +313,11 @@ extern "C" void* canvas_realizedollar(void** out, void* env, void* a3, const cha
 {
     if (s[0] == '$' && s[1] >= '0' && s[1] <= '9') {
         t_canvasenv* e = canvas_getenv((t_glist*)env);
-        pd_pushsym(env);
+        pd_pushsym_00a49490(env);
         t_symbol tmp;
         t_symbol* g = gensym(&tmp, s + 1);
         binbuf_realizedollsym(g->mHash, (uint32_t)g->mpName, e->ce_argc, e->ce_argv, 1, out);
-        pd_popsym(env);
+        pd_popsym_00a49500(env);
         return out;
     }
     out[0] = a3;
@@ -406,7 +406,7 @@ void* linetraverser_next(t_linetraverser* t)
                 for (;;) {
                     t_gobj* o = t->tr_obj == 0 ? t->tr_canvas->gl_list : t->tr_obj->g_next;
                     while (o != 0) {
-                        t_gobj* c = pd_checkobject(o);
+                        t_gobj* c = pd_checkobject_00a4a1c0(o);
                         if (c != 0) { o = c; break; }
                         o = o->g_next;
                     }
@@ -496,7 +496,7 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
         }
     }
 
-    pd_popsym(c);
+    pd_popsym_00a49500(c);
     canvas_resortinlets(c);
     canvas_resortoutlets(c);
     c->gl_flags &= 0xfffffff7u;

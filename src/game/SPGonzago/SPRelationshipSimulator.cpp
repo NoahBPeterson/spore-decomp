@@ -522,7 +522,7 @@ extern "C" void fn_00d04aa0();
 extern "C" void fn_00d00ff0();
 extern "C" void fn_00d00c00();
 extern "C" void fn_00d03a40();
-extern "C" void fn_00c761c0();
+extern "C" void WriteU32Vector();
 extern "C" void PlayerMusic_FromString();
 typedef void (__cdecl *fp)();
 struct T {
@@ -1524,7 +1524,7 @@ void __thiscall cCountedSlot::FUN_00d06c30(int first, int value)
 void FUN_013621a0()
 {
     gRelationshipsMemberDesc = T("mRelationships", 0x56920bau, 0x24, fn_00692ca0, fn_00d04aa0, fn_00d00ff0, fn_00c2e4e0, fn_00692fb0, fn_00d00c00, fn_00d022e0);
-    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, fn_00692ca0, fn_00d03a40, fn_00c761c0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, PlayerMusic_FromString);
+    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, fn_00692ca0, fn_00d03a40, WriteU32Vector, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, PlayerMusic_FromString);
 }
 
 // @ 0x00d038a0
@@ -1656,7 +1656,7 @@ void* RelationshipNodeFactory::Create(const RelationshipNodePayload* value)
     return node;
 }
 
-extern "C" void __cdecl InsertRelationshipTreeNode(RBNode* node, RBNode* parent, RBNode* anchor, int side); // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(RBNode* node, RBNode* parent, RBNode* anchor, int side); // 0x009216a0
 struct RelationshipInsertionTree {
     unsigned int allocator;
     RBNode anchor;
@@ -1673,7 +1673,7 @@ Iter RelationshipInsertionTree::Insert(RBNode* parent, const RelationshipNodePay
         (first = value->first, _ReadWriteBarrier(),
          !(parentKey[0] > first || (!(parentKey[0] < first) && value->second < parentKey[1])));
     RBNode* node = static_cast<RBNode*>(reinterpret_cast<RelationshipNodeFactory*>(this)->Create(value));
-    InsertRelationshipTreeNode(node, parent, &anchor, side);
+    RBTreeInsert_009216a0(node, parent, &anchor, side);
     ++size;
     return Iter(node);
 }

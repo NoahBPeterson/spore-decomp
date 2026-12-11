@@ -198,19 +198,19 @@ struct T2KTTClass {
     fnt_ElementType            element[2];        // +0x100 (size 0x58)
 };
 
-void* tsi_AllocMem(void* mem, u32 size);                                         // 0x8d1260
-void  tsi_DeAllocMem(void* mem, void* ptr);                                      // 0x8d1440
-s16   ReadInt16(InputStream* s);                                                 // 0x8cc190
-void  PeekInt16(InputStream* s, void* dst, u32 n);                               // 0x8cc220
-void  Seek_InputStream(InputStream* s, u32 off);                                 // 0x8cc580
-void  Delete_InputStream(InputStream* s, int flags);                             // 0x8cc5d0
-InputStream* New_InputStream2(void* mem, InputStream* file, u32 off, u32 size, int a, int b); // 0x8cc330
+extern "C" void* tsi_AllocMem(void* mem, u32 size);                                         // 0x8d1260
+extern "C" void  tsi_DeAllocMem(void* mem, void* ptr);                                      // 0x8d1440
+extern "C" s16   ReadInt16(InputStream* s);                                                 // 0x8cc190
+extern "C" void  PeekInt16(InputStream* s, void* dst, u32 n);                               // 0x8cc220
+extern "C" void  Seek_InputStream(InputStream* s, u32 off);                                 // 0x8cc580
+extern "C" void  Delete_InputStream(InputStream* s, int flags);                             // 0x8cc5d0
+extern "C" InputStream* New_InputStream2(void* mem, InputStream* file, u32 off, u32 size, int a, int b); // 0x8cc330
 i32   util_FixMul(i32 a, i32 b);                                                 // 0x8d1590
 u16   GetUPEM(sfntClass* face);                                                  // 0x8ceb70
 sfnt_DirectoryEntry* GetTableDirEntry_sfntClass(sfntClass* face, u32 tag);       // 0x8cebe0
 void  fnt_Init(fnt_GlobalGraphicStateType* gs);                                  // 0x8af5e0
 extern "C" void  fnt_Execute(fnt_ElementType* elements, u8* start, u8* end, fnt_GlobalGraphicStateType* gs, i32 unused); // 0x8ac600
-i32   fnt_RoundToGrid(void);                                                     // 0x8ac040
+extern "C" i32   fnt_RoundToGrid(void);                                                     // 0x8ac040
 void  setT2KScaleFactors(i32 ppem, i32 upem, T2KScaleFactor* out);               // 0x8cd1b0
 
 // @ 0x008cc770

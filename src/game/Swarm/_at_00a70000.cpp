@@ -392,7 +392,7 @@ struct MaterialParam {          // 0x18 bytes
 };
 struct DefaultCopyTag {};
 struct GenIter { MaterialParam* p; };
-MaterialParam* UninitCopy(MaterialParam* first, MaterialParam* last, MaterialParam* dest);      // 0x00720200
+extern "C" MaterialParam* Obj15_20200(MaterialParam* first, MaterialParam* last, MaterialParam* dest);      // 0x00720200
 GenIter*       UninitCopyGen(GenIter* out, MaterialParam* first, MaterialParam* last, MaterialParam* dest); // 0x00720d70
 MaterialParam* CopyBackward(MaterialParam* first, MaterialParam* last, MaterialParam* destEnd); // 0x00cc8b50
 void           UninitFillN(MaterialParam* dest, uint32_t n, const MaterialParam* v);            // 0x00714910
@@ -1706,9 +1706,9 @@ void ParamVec::insert(MaterialParam* position, uint32_t n, const MaterialParam& 
         MaterialParam* pNewData = 0;
         if (nNewSize)
             pNewData = (MaterialParam*)operator new(nNewSize * sizeof(MaterialParam), "EASTL", 0, 0, kEastlAllocFile, 0xd1);
-        MaterialParam* pNewEnd = UninitCopy(mpBegin, position, pNewData);
+        MaterialParam* pNewEnd = Obj15_20200(mpBegin, position, pNewData);
         UninitFillN(pNewEnd, n, &value, DefaultCopyTag());
-        pNewEnd = UninitCopy(position, mpEnd, pNewEnd + n);
+        pNewEnd = Obj15_20200(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;

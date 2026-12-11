@@ -1114,7 +1114,7 @@ struct FloatVec {
 };
 
 extern "C" void QuickSortCmp(int* first, int* last, int n, uint8_t cmp);                  // 0x0050f950
-void InsertionSortB(int* first, int* last, uint8_t cmp);                      // 0x0050fb30
+extern "C" void InsertionSortSimpleCmp(int* first, int* last, uint8_t cmp);                      // 0x0050fb30
 
 // ---------------------------------------------------------------------------
 // cSPUIStringConfig (0x00b26d00)
@@ -2077,7 +2077,7 @@ void SortCmp(int* first, int* last, uint8_t cmp)
             InsertionSortCmp((Keyed**)first, (Keyed**)last, cmp);
         } else {
             InsertionSortCmp((Keyed**)first, (Keyed**)(first + 0x1c), cmp);
-            InsertionSortB(first + 0x1c, last, cmp);
+            InsertionSortSimpleCmp(first + 0x1c, last, cmp);
         }
     }
 }

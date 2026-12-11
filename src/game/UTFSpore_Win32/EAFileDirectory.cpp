@@ -200,7 +200,7 @@ static int64_t FileTimeToUnix(const FILETIME* ft)
 }
 
 // @ 0x0092e9b0
-void EntryFindFinish(EntryFindData* data)
+extern "C" void EntryFindFinish(EntryFindData* data)
 {
     if (data) {
         HANDLE h = data->mHandle;

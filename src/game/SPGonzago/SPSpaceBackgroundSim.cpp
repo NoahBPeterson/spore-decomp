@@ -181,11 +181,11 @@ void FUN_00675ca0();
 void FUN_00ac8050();
 extern "C" void FUN_00ac88f0();
 void FUN_00acbb80();
-void FUN_00b6f550();
-void FUN_00b6f860();
+extern "C" void FUN_00b6f550();
+extern "C" void FUN_00b6f860();
 extern "C" void FUN_00bca960();
 void FUN_00bd1780();
-void FUN_00bdd350();
+extern "C" void FUN_00bdd350();
 struct IStreamWrite; struct SpatialObjectVector;
 extern "C" void __cdecl WriteSTLSequenceT_00c43790(IStreamWrite* stream, SpatialObjectVector* objects);  // 0x00c43790
 extern "C" void FUN_00c6c390();

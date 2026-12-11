@@ -15,7 +15,7 @@ extern void  operator_delete(void* p);                                    // (0x
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
-extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
+extern "C" void  WriteVec3Vec(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
 static const float g_realOne = 1.0f;             // (0x1485720)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
@@ -30,7 +30,7 @@ extern void  operator_delete(void* p);                                    // (0x
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
-extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
+extern "C" void  WriteVec3Vec(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
 // (0x1485720)
 extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
@@ -416,7 +416,7 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 		EA_IO_WriteUint16(stream, &w, 1, 0);
 	}
 
-	FUN_007ec580(stream, o->mVec18);
+	WriteVec3Vec(stream, o->mVec18);
 	FUN_007d0250(stream, o->mVec2c);
 	FUN_007d0250(stream, o->mVec40);
 

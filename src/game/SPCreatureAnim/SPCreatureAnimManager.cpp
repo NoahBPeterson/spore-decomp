@@ -330,7 +330,7 @@ struct DebugTarget
 	void* m_field4;
 };
 const float* FUN_00a03da0(void* target, const float* matrix3x3, const float* pos, float scale);
-bool LockVertices_006ddcc0(int kind, int count, void** outPtr, void* aux);
+extern "C" bool FUN_006ddcc0(int kind, int count, void** outPtr, void* aux);
 void UnlockVertices_006ddd40(int kind, DebugTarget* target, int arg);
 void BuildBoxVertices_00a02da0(void* out, const float* matrix, const float* pos, const float* negOffset,
                                const float* extents, uint32_t color);
@@ -592,7 +592,7 @@ public:
 extern "C" void  FUN_00898b80(void* a, void* b, void* c, void* d, void* e);
 extern "C" void  FUN_00abced0(void* a, void* b, void* c);
 extern "C" void  FUN_00a177f0(void* first, void* last, void* val);
-extern "C" void  FUN_009216a0(void* node, void* where, void* header, int flag);
+extern "C" void  RBTreeInsert_009216a0(void* node, void* where, void* header, int flag);
 extern "C" void  FUN_00921880(void* node, void* header);
 extern "C" void  FUN_0068f950();
 struct WStrInit { };   // 0x00579a90 eastl::basic_string<wchar_t>::RangeInitialize (ret 4)
@@ -911,7 +911,7 @@ bool   __cdecl InitStaticDataFromResource(creature_static_data* csd, IResource* 
 bool   __cdecl InitStaticDataFromBlocksFile(creature_static_data* csd, const char* name);     // 0x009cd110
 void   __cdecl InitInstance(creature_static_data* csd, creature_instance_data* cid, vector_3 pos,
                             vector_4 rot, void* p);                                           // 0x009c52a0
-bool   __cdecl ResolveEffectResource(void* p4c, uint32_t key0, int a, int b, void** pResult); // 0x009fc050
+extern "C" bool   __cdecl EffectsSpawnThunk_009fc050(void* p4c, uint32_t key0, int a, int b, void** pResult); // 0x009fc050
 void   __cdecl RegisterCreature(anim_creature* ac);                                           // 0x00a05c20
 static inline uint32_t ExtractBits(uint32_t v, uint32_t mask)
 {
@@ -1426,7 +1426,7 @@ struct cSPCreatureAnimManager {
     uint32_t mHiddenGroup;                                              // +0x84
 };
 struct ICoreAllocator;
-ICoreAllocator* GetDefaultAllocator();                                  // 00921240
+extern "C" ICoreAllocator* GetDefaultAllocator_009512c0();                                  // 00921240
 struct CreatureSizeCompare {
     float mThreshold;
     CreatureSizeCompare(float t) : mThreshold(t) {}
@@ -1436,7 +1436,7 @@ void StableSortCreatures(cAnimatingCreature_s00a0_c690** first, cAnimatingCreatu
 template <class Compare>
 inline void stable_sort(cAnimatingCreature_s00a0_c690** first, cAnimatingCreature_s00a0_c690** last, Compare compare)
 {
-    StableSortCreatures(first, last, *GetDefaultAllocator(), compare);
+    StableSortCreatures(first, last, *GetDefaultAllocator_009512c0(), compare);
 }
 struct CreatureVector {     // eastl::vector<cAnimatingCreature*, sp_vector_allocator>
     typedef cAnimatingCreature_s00a0_c690* value_type;
@@ -1688,7 +1688,7 @@ struct KeyVec {
     }
 };
 extern ArgScriptParser* __cdecl CreateParser();           // 0x008408d0
-extern void* __cdecl AllocCommand(uint size);             // 0x006abeb0
+extern "C" void* __cdecl FUN_006abeb0(uint size);             // 0x006abeb0
 extern void __cdecl ThreadSleep(const int* ms);           // 0x00921df0
 extern uint8_t gVtblPriorityCommand[];                    // 0x01448bcc
 extern uint8_t gVtblAnimCommand[];                        // 0x01448be4
@@ -2987,7 +2987,7 @@ void* __cdecl FUN_009de6e0(void* a, const void* b);                  // 0x009de6
 void* __cdecl FUN_00a08a20(const void* key);                         // 0x00a08a20
 void* __cdecl WCopy(void* dst, const void* src, uint n);             // 0x011e0744
 void* __cdecl RBTreeDecrement(void* node);                           // 0x009215c0
-void  __cdecl RBTreeInsert(void* node, void* hint, void* anchor, int side);   // 0x009216a0
+extern "C" void  __cdecl RBTreeInsert_009216a0(void* node, void* hint, void* anchor, int side);   // 0x009216a0
 struct ArgCommand { const void* mpVTable; void Ctor(); };                          // Ctor = cCommandBase::cCommandBase, 0x0083c800
 struct ChoiceBase { const void* mpVTable; void Ctor(); };                           // 0x0083cdd0
 template <class T> static __forceinline T* NewArgCommand(uint size, const char* name, const void* vtable)
@@ -4916,7 +4916,7 @@ void FUN_00a03e80(DebugTarget* target, const float* m, const float* pos, float s
 
 	void* verts;
 	char aux[4];
-	if (!LockVertices_006ddcc0(4, 0x18, &verts, aux))
+	if (!FUN_006ddcc0(4, 0x18, &verts, aux))
 		return;
 
 	float basis[9];
@@ -4941,12 +4941,12 @@ extern "C" void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uin
 	void* verts;
 	char aux[4];
 
-	if (!LockVertices_006ddcc0(4, count * 0x18, &verts, aux))
+	if (!FUN_006ddcc0(4, count * 0x18, &verts, aux))
 	{
 		for (unsigned i = 0; i < count; i++)
 		{
 			DebugEntry* e = body->m_begin + i;
-			if (LockVertices_006ddcc0(4, 0x18, &verts, aux))
+			if (FUN_006ddcc0(4, 0x18, &verts, aux))
 			{
 				const uint32_t* color = &color4;
 				if (i != 0)
@@ -6923,7 +6923,7 @@ void* Tree::insertAt(void** out, void* hint, uint* key, int flag)
         if (o != 0)
             ((StaticData*)o)->AddRef();
     }
-    RBTreeInsert(n, hint, (char*)this + 4, side);
+    RBTreeInsert_009216a0(n, hint, (char*)this + 4, side);
     ++*(uint32_t*)((char*)this + 0x14);
     *out = n;
     // Retail leaves the `out` slot pointer in eax at the ret (dead for callers, but the
@@ -7375,7 +7375,7 @@ void** SL71::v09cf0(void** out, void* where, unsigned* key, char flag)
         if (v != 0)
             ((void (__fastcall *)(void*))FUN_0068f950)((void*)v);
     }
-    FUN_009216a0(node, where, self + 4, b);
+    RBTreeInsert_009216a0(node, where, self + 4, b);
     *(int*)(self + 0x14) += 1;
     *pOut = node;
     return pOut;
@@ -8169,7 +8169,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
             for (uint32_t i = 0; i < count; ++i) {
                 effect_record* rec = &csd->effects_begin[i];
                 IResource* tmp = 0;
-                if (ResolveEffectResource(p4c, rec->key0, 0, 0, (void**)&tmp)) {
+                if (EffectsSpawnThunk_009fc050(p4c, rec->key0, 0, 0, (void**)&tmp)) {
                     effect* e = cid->AddEffect(0x782efd3, 1, 0);
                     e->Init(tmp, rec->a, i);
                     e->f0c = rec->f0c; e->f10 = rec->f10; e->f14 = rec->f14; e->f18 = rec->f18;
@@ -9467,17 +9467,17 @@ bool AnimMgr::ReadAnimList(char force)
         parser->p4(&ctx);
         parser->p10(5, 10);
 
-        cCommandBase* cmd1 = (cCommandBase*)AllocCommand(0x10);
+        cCommandBase* cmd1 = (cCommandBase*)FUN_006abeb0(0x10);
         if (cmd1) { cmd1->Construct(); *(const void**)cmd1 = gVtblPriorityCommand; }
         else cmd1 = 0;
         parser->p5(gNamePriority, cmd1);
 
-        AppPropsFields* cmd2 = (AppPropsFields*)AllocCommand(0x34);
+        AppPropsFields* cmd2 = (AppPropsFields*)FUN_006abeb0(0x34);
         if (cmd2) { cmd2->Construct(); *(const void**)cmd2 = gVtblAnimCommand; }
         else cmd2 = 0;
         parser->p5(gNameAnim, cmd2);
 
-        AppPropsFields* cmd3 = (AppPropsFields*)AllocCommand(0x34);
+        AppPropsFields* cmd3 = (AppPropsFields*)FUN_006abeb0(0x34);
         if (cmd3) { cmd3->Construct(); *(const void**)cmd3 = gVtblAnim2Command; }
         else cmd3 = 0;
         parser->p5(gNameAnim2, cmd3);

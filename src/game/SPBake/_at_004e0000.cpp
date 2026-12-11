@@ -15,7 +15,7 @@ struct IconVec;
 struct VerbOwner;
 void Collect6720(VerbOwner*, IconVec*);  // 0x004e6720
 struct RefVec_s004e_7990;
-void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
+extern "C" void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
 struct VerbObject2;
 void AccumulateVerbIconData(VerbObject2*, int*, unsigned int*);  // 0x004e5960
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
@@ -433,7 +433,7 @@ void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
 }
 
 // @ 0x004e6bc0
-void BuildDispatch6bc0(void* owner, VerbSink* sink)
+extern "C" void BuildDispatch6bc0(void* owner, VerbSink* sink)
 {
     RefVec vec;
     Collect6720((VerbOwner*)owner, (IconVec*)&vec);

@@ -50,7 +50,7 @@ using EA::ResourceMan::PFRecordInfo;
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memset_pf(void* dst, int val, unsigned n);   // 0x11e073e
 extern "C" void* __cdecl memcpy_pf(void* dst, const void* src, unsigned n); // 0x11e0744
-extern "C" int   __cdecl FindEmbeddedPackageHeader(const wchar_t* path);    // 0x8dd510
+extern "C" int   __cdecl FUN_008dd510(const wchar_t* path);    // 0x8dd510
 namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  // 0x1436788
 char g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
@@ -1295,7 +1295,7 @@ bool EA::ResourceMan::DatabasePackedFile::ReadHeaderRecord()
     mHeader.mnIndexRecordSize = b[11];
     if (VerifyHeaderRecordIntegrity((EA::ResourceMan::PFHeaderRecord *)buf))
         return true;
-    mnFileStartingOffset = FindEmbeddedPackageHeader(mPath.mpBegin);
+    mnFileStartingOffset = FUN_008dd510(mPath.mpBegin);
     if (mnFileStartingOffset == -1) {
         mnFileStartingOffset = 0;
         return false;

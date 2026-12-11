@@ -1366,7 +1366,7 @@ struct TextStyleReaderFull : UITextStyleReader {
 };
 
 extern "C" int __cdecl OpenRecordAsStream_00808660(int mode, const StyleResKey* key, IStyleRecord** out); // 0x00808660
-void __cdecl CloseStyleRecord(int handle);                                  // 0x006861d0
+extern "C" void __cdecl EraseEntry(int handle);                                  // 0x006861d0
 
 // @ 0x00815bd0
 __declspec(noinline) bool LoadTextStyles(int resId, int mode)
@@ -1386,7 +1386,7 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
         char* begin = buf.mpBegin;
         _ReadWriteBarrier();
         rec->Read(begin, (unsigned int)(end - begin));
-        CloseStyleRecord(handle);
+        EraseEntry(handle);
         bool ok;
         {
             TextStyleReaderFull reader(sm, begin, end);

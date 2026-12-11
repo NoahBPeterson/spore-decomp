@@ -31,7 +31,7 @@ struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     void Destruct(bool);  // 0x0093db80
 }; }
 struct EntryFindData;
-void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
+extern "C" void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
 struct cJob;
 extern "C" void FUN_006b47a0(cJob*);  // 0x006b47a0
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
@@ -439,7 +439,7 @@ struct EncryptedStreamCtor {
   void* Ctor(void* stream);                                                         // 0x00609790
 };
 void* __cdecl JobManager();                                                         // 0x68f4d0
-void* __cdecl Pollinator();                                                         // 0x67cb30
+extern "C" void* __cdecl Pollinator_0067cb30();                                                         // 0x67cb30
 struct PollinatorRequest {
   void*    mpVtbl0;     // +0x00
   void*    mpVtbl1;     // +0x04
@@ -493,7 +493,7 @@ struct String8_s0061_ecf0 {            // eastl::basic_string<char>, 16 bytes
   ~String8_s0061_ecf0();               // 0x530670
 };
 String8_s0061_ecf0* __cdecl String8_Format(String8_s0061_ecf0* self, EmptyAlloc a, const char* fmt, ...);  // 0x472f50
-void __cdecl EmitLine(IEventSink* pOut, const char* str);                             // 0x61dea0
+extern "C" void __cdecl PollenWrapper(IEventSink* pOut, const char* str);                             // 0x61dea0
 struct EVariant {
   void*    mpValue;       // +0x00
   uint32_t mPad04;
@@ -522,8 +522,8 @@ struct cEventDisplay {
 
   bool Show(IEventSink* pOut);  // 0x0061ecf0
 };
-#define EMIT_STR(str) EmitLine(pOut, (str))
-#define EMIT_FMT(fmt, ...) { String8_s0061_ecf0 s_; EmitLine(pOut, String8_Format(&s_, EmptyAlloc(), fmt, __VA_ARGS__)->mpBegin); }
+#define EMIT_STR(str) PollenWrapper(pOut, (str))
+#define EMIT_FMT(fmt, ...) { String8_s0061_ecf0 s_; PollenWrapper(pOut, String8_Format(&s_, EmptyAlloc(), fmt, __VA_ARGS__)->mpBegin); }
 struct Base0 {
   virtual void b0();
   char pad[0x34];
@@ -1574,7 +1574,7 @@ bool cFeedManager::StartJob()
     return false;
   }
   mBusy = 1;
-  void* poll = Pollinator();
+  void* poll = Pollinator_0067cb30();
   if (poll != 0 && *(uint8_t*)((char*)poll + 0xf1) != 0) {
     Job* job = 0;
     void* mgr = JobManager();

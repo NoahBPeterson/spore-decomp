@@ -1806,7 +1806,7 @@ struct T1Stream {
     char    pad00d[0x238 - 0x00d];
     uint8   flag;
 };
-void* GetEntireStreamIntoMemory(void*);                             // 0x008cc2c0
+extern "C" void* GetEntireStreamIntoMemory(void*);                             // 0x008cc2c0
 void  BuildMetricsEtc(T1Class*);                                    // 0x008b8890
 
 // @ 0x008b9e10

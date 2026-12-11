@@ -125,7 +125,7 @@ struct CSwarmCommandSet_00fc19a0 {
 void __cdecl SWARM_TerrainBrushAddCommands();     // 0x00f4ac10
 void __cdecl FUN_00f4b0c0();                      // 0x00f4b0c0
 void __cdecl FUN_00f49020();                      // 0x00f49020
-void __cdecl SWARM_TerrainScriptAddCommands();    // 0x00f94d00
+extern "C" void __cdecl SWARM_TerrainScriptAddCommands();    // 0x00f94d00
 void __cdecl FUN_00f95400();                      // 0x00f95400
 void __cdecl FUN_00f94cb0();                      // 0x00f94cb0
 void __cdecl FUN_00f94dd0();                      // 0x00f94dd0

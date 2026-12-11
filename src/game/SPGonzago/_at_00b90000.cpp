@@ -607,7 +607,7 @@ typedef unsigned char undefined1;
 typedef unsigned int undefined4;
 #define ROUND(x) ((int)((x) + 0.5f))
 int  operator_new(int size, const char* n, int a, int b, const char* path, int line);
-void RBTreeInsert(void* node, void* parent, void* header, unsigned isLeft);
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* header, unsigned isLeft);
 int FUN_00b95340(int a, int b, void* c, undefined4 d);
 int FUN_00b952e0(int a, int b, void* c, undefined4 d);
 void FUN_00b3f260(int* out, int a, int b, int c, int d);
@@ -930,7 +930,7 @@ void __cdecl FUN_00d1bef0(int value);          // 0x00d1bef0
 extern "C" int  __cdecl FUN_00b969a0(int, int, int);   // 0xb969a0
 extern "C" void __cdecl FUN_00b9bb40(int);             // 0xb9bb40
 extern "C" void __cdecl CreateGameDataVector();     // 0x00cd7d10
-extern "C" void __cdecl FUN_00d3d420();     // 0x00d3d420
+extern "C" void __cdecl Fn_00d3d420();     // 0x00d3d420
 extern "C" void __cdecl FUN_00accbb0();     // 0x00accbb0
 extern "C" void __cdecl FUN_00b1e500();     // 0x00b1e500
 extern const char kNumTribesNearWater[] = "num_tribes_near_water";      // 0x01465bc8
@@ -1673,7 +1673,7 @@ struct CivMode {
     Obj* f104;
     ModeObj* FUN_00cf7500();                     // 0x00cf7500
 };
-extern "C" CivMode* FUN_00cf74c0();
+extern "C" CivMode* CivModeStrategy();
 struct TestSys { char pad[0x70]; void* listNext; };
 extern TestSys* g_015fd928;                      // 0x015fd928
 struct Iface {                                   // embedded interface object (vptr at its start)
@@ -1958,7 +1958,7 @@ struct SelArg {
     IntVec*  FUN_00c71000();                       // 0x00c71000
     SList*   FUN_00c71030(int index);              // 0x00c71030
 };
-uint32_t FUN_00b6e050();                           // 0x00b6e050
+extern "C" uint32_t FUN_00b6e050();                           // 0x00b6e050
 void*    FUN_00b93550(CityData* data, SelArg* arg); // 0x00b93550
 struct CleanupRef {
     int m_ref;                                    // +0x04
@@ -3706,7 +3706,7 @@ S96180Iter S96180::fn(const S96180Pair* param_3, int)
     S96180Pair* v = &node->mValue;
     if (v != 0)
         *v = *param_3;
-    RBTreeInsert(node, parent, &mHeader, isLeft);
+    RBTreeInsert_009216a0(node, parent, &mHeader, isLeft);
     mSize++;
     S96180Iter it;
     it.mpNode = node;
@@ -3912,7 +3912,7 @@ void S96820::fn(undefined4* param_2, int param_3, uint* param_4, char param_5)
         puVar1 = (undefined4*)operator_new(*(undefined4*)(param_1 + 0x28), "Simulator", 0, 0, kAllocFile, 0xd1);
     if (puVar1 + 4 != 0)
         puVar1[4] = *param_4;
-    RBTreeInsert(puVar1, (void*)param_3, (void*)(param_1 + 4), uVar2);
+    RBTreeInsert_009216a0(puVar1, (void*)param_3, (void*)(param_1 + 4), uVar2);
     *(int*)(param_1 + 0x14) = *(int*)(param_1 + 0x14) + 1;
     *param_2 = (int)puVar1;
 }
@@ -4579,15 +4579,15 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         v = lo;
     float f = (float)v;
     int mode = req->mode;
-    if (FUN_00cf74c0()->flag29 == 1) {
+    if (CivModeStrategy()->flag29 == 1) {
         if (!g_015fd928 || g_015fd928->listNext == &g_015fd928->listNext) {
-            Obj* o = FUN_00cf74c0()->f104;
+            Obj* o = CivModeStrategy()->f104;
             if (o) {
                 o->refs++;
                 ReleaseObj(o);
             }
             o->owner->Cancel(o, 0);
-            Obj** slot = &FUN_00cf74c0()->f104;
+            Obj** slot = &CivModeStrategy()->f104;
             Obj* old = *slot;
             if (old) {
                 *slot = 0;
@@ -4662,7 +4662,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
     g_SimSingleton->FUN_00ae3230(1);
     uint32_t key2 = 0xb;
     city->f34.v0(civ->f44.find(key2).node->value);
-    ((Simulator::cCityDisplayStrategy*)FUN_00cf74c0()->FUN_00cf7500())->RefreshCityObject(city);
+    ((Simulator::cCityDisplayStrategy*)CivModeStrategy()->FUN_00cf7500())->RefreshCityObject(city);
     return city;
 }
 
@@ -4851,7 +4851,7 @@ void __cdecl FUN_00b9bed0(void* arg)
     cGameNounManager_s00b9_bed0* nouns = SP::NounManager();                      // 0xb3d300
     if (nouns == 0) return;
     VecOut<void>* data = nouns->GetGameDataVector(
-        &CreateGameDataVector, &FUN_00d3d420, &FUN_00accbb0, &FUN_00b1e500,
+        &CreateGameDataVector, &Fn_00d3d420, &FUN_00accbb0, &FUN_00b1e500,
         kTribeTypeTag);                                              // 0xb21340
     int nounCount = (int)(data->mVec.mpEnd - data->mVec.mpBegin);
     cPlanetModel_s00b9_bed0* model = SP::PlanetModel();                          // 0xb3d350
@@ -5119,7 +5119,7 @@ void FUN_00b9caa0(void)
     if (buildPaths && maxPaths > 0) {
         SpatialPtrVector sites;
         sites.reserve(placed);
-        GameDataPtrVector& data = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)FUN_00d3d420,
+        GameDataPtrVector& data = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                         (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                         0x036be27e)->mData;
         for (cGameData** it = data.mpBegin, **itEnd = data.mpEnd; it != itEnd; ++it) {
@@ -5176,7 +5176,7 @@ void FUN_00b9caa0(void)
     eastl::fixed_set_uint8 continents;
     uint32_t continent = planet->GetContinent(pos);
     continents.insert(continent);
-    GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)FUN_00d3d420,
+    GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                                 (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                                 0x036be27e)->mData;
     for (cGameData** it = sites.mpBegin, **itEnd = sites.mpEnd; it != itEnd; ++it) {

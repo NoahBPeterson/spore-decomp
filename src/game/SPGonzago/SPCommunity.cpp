@@ -379,7 +379,7 @@ typedef unsigned __int64 u64;
 void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
 extern "C" void* GetSpaceCombatTuning();                     // 0x01029940
-void* SP_GetAudioSystem();                           // 0x00a206f0
+extern "C" void* GetSystemAT();                           // 0x00a206f0
 void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
 void* FUN_00ac86d0(void*);                           // 0x00ac86d0
 void* FUN_00b3d4d0();                                // 0x00b3d4d0 (message manager)
@@ -702,7 +702,7 @@ namespace Simulator {
 extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData);      // 0x00ac87c0
 }
 namespace Simulator {
-bool Write_00ac87f0(ISerializerWriteStream* pStream, void* pData);    // 0x00ac87f0
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData);    // 0x00ac87f0
 }
 namespace Simulator {
 void ReadText_00694c80(const string8_s0133_29c0& text, void* pData);             // 0x00694c80
@@ -968,7 +968,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
 
             if (*field == 0.0f) {
                 *field = now;
-                void* audio = SP_GetAudioSystem();
+                void* audio = GetSystemAT();
                 u32 value = audio
                     ? ((u32 (__thiscall*)(void*))VSLOT(audio, 0x20))(audio) : 0;
                 RecordEvent2(0xe00c599au, value);
@@ -1406,10 +1406,10 @@ void InitCommunityAttributes()
            Read_00c024f0, Write_00c00780, ReadText_00c2e4e0, WriteText_00692fb0,
            Validate_00c00810, ToXml_00f29650)
     ADD_TO(cCommunity_sAttributes, 3, "mName", 0x042c8cee, 0xf8,
-           FUN_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10,
+           FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, WriteText_00694c10,
            Validate_00b1fbf0_s, ToXml_00acbbc0)
     ADD_TO(cCommunity_sAttributes, 4, "mDescription", 0x042e213c, 0x108,
-           FUN_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10,
+           FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, WriteText_00694c10,
            Validate_00b1fbf0_s, ToXml_00acbbc0)
     ADD_TO(cCommunity_sAttributes, 5, "mpLeader", 0x04bd34fb, 0x11c,
            Read_00b02540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,

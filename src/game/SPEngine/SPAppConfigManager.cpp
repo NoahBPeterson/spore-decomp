@@ -106,10 +106,10 @@ IResAreaMgr* __cdecl ResourceManager();                                         
 void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
 void* __cdecl GetSaveAreaById(uint32_t id);                                     // @ 0x006b1f90
 extern "C" bool __cdecl SP_SaveResource(void* res, void* area, int flags);                    // @ 0x006b1d50
-void* __cdecl FormatString(int idx, const char* fmt, const char* arg);          // @ 0x00840810
+extern "C" void* __cdecl LookupInt8(int idx, const char* fmt, const char* arg);          // @ 0x00840810
 void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   // @ 0x0092d730
 void* __cdecl DesktopDisplayMode(void* out);                                    // @ 0x011f8270
-int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out);        // @ 0x00410370
+extern "C" int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out);        // @ 0x00410370
 extern "C" int __cdecl Output_00841000(void* stream, const char* fmt, ...);                         // @ 0x00841000
 void __cdecl DoAlert(void* a, void* b, void* c, void* d);                       // @ 0x006bb1c0
 void __cdecl RegisterConfigScriptCommands(void* parser);                        // @ 0x007c8530
@@ -1247,12 +1247,12 @@ void ConfigStateView::DumpAll(void* args)
     __declspec(align(64)) char buf[92];
     for (int i = 0; i < 0x21; i++) {
         FormatDouble((double)mConfigNumbers[i], buf, 0x1f, 6, 0);
-        void* s = FormatString(i, "cpuSpeed", buf);
+        void* s = LookupInt8(i, "cpuSpeed", buf);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
     Str16* p = mConfigStrings;
     for (int off = 0, j = 0; off < 0xe0; off += 0x10, p++, j++) {
-        void* s = FormatString(j, "userName", p->mpBegin);
+        void* s = LookupInt8(j, "userName", p->mpBegin);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
 }

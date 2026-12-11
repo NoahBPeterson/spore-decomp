@@ -652,7 +652,7 @@ void __cdecl ReadInt32 (Archive* ar, void* out, int count, int flags);  // 0x009
 void __cdecl ReadSubA  (Archive* ar, void* v);                          // 0x007ed920
 void __cdecl ReadSubB  (Archive* ar, void* v);                          // 0x00a9a870
 void __cdecl ReadSubC  (Archive* ar, void* v);                          // 0x00a87f50
-void __cdecl ReadBlob  (Archive* ar, void* v);                          // 0x00a85b00
+extern "C" void __cdecl FUN_00a85b00  (Archive* ar, void* v);                          // 0x00a85b00
 void __cdecl ReadSubF  (Archive* ar, void* v);                          // 0x00a9a8d0
 
 void __cdecl ParseSurfaceOptions(const char* name, EA::ArgScript::cArguments* args,
@@ -1748,7 +1748,7 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadInt32(ar, &desc->f104, 1, 0);
     ReadSubA(ar, &desc->d0);
     ar->Read(&desc->fe4, 0xc);
-    ReadBlob(ar, desc->blob108);
+    FUN_00a85b00(ar, desc->blob108);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[0], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[1], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[2], 1);
