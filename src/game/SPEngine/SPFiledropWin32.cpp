@@ -168,3 +168,7 @@ int __cdecl FUN_006bbb10(HWND hwnd, IUnknownStub* p)
     ((void(__stdcall*)(IUnknownStub*))p->vtbl[2])(p);
     return OleUninitialize();
 }
+
+// globals this file uses, with the values the game starts with
+unsigned char g_guid_014dd504[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 192, 0, 0, 0, 0, 0, 0, 70 };  // 0x014dd504
+unsigned char g_guid_014dd514[16] = { 34, 1, 0, 0, 0, 0, 0, 0, 192, 0, 0, 0, 0, 0, 0, 70 };  // 0x014dd514

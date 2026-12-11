@@ -121,3 +121,6 @@ void __cdecl FUN_01329420(void)
     ROWF(&g_156d2a8[7], g_14669bc, 0x4bfec58, 0x38, FUN_00ac8750, FUN_00ac8780, FUN_00693090, FUN_00694fa0, FUN_00b1fbf0, FUN_0057ce00)
     ROWF(&g_156d2a8[8], g_14669a8, 0x4bfec59, 0x2c, FUN_00b6e3a0, FUN_00ac88c0, FUN_006930f0, FUN_00695010, FUN_00b1fbf0, FUN_00acbba0)
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { SimAttr g_156d2a8[9]; }  // 0x0156d2a8

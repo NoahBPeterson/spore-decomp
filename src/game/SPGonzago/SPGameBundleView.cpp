@@ -398,3 +398,8 @@ void SP::cEffectView::HandleMessage(int a, int b)
     if (fx)
         fx->Release();
 }
+
+// globals this file uses, with the values the game starts with
+u32 kFadeTableA = 0;  // 0x01486408
+u32 kFadeTableB = 0xebe8b74bu;  // 0x01486498
+float kEffectNearDist = 0.0f;  // 0x01581338

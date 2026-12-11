@@ -142,7 +142,7 @@ static const char s_013ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\S
 extern const float g_13f9c6c = -100.0f;                     // 0x013f9c6c
 extern const float g_13ec4d0 = 100.0f;                     // 0x013ec4d0
 extern const float g_13f1cac;                     // 0x013f1cac
-extern const cSPVector3 g_1629858;                // 0x01629858
+extern "C" const cSPVector3 g_1629858;                // 0x01629858
 extern const cSPColorRGB g_1629884;               // 0x01629884
 extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
 extern "C" char g_13ec458[];                      // 0x013ec458 RefCountVTemplate<int> vtable
@@ -158,7 +158,7 @@ extern const rw::math::fpu::Matrix33Template<float, 0> g_1629a74; // 0x01629a74 
 extern "C" unsigned __cdecl FNV1_String8(const char*, unsigned seed, int lower); // 0x00932e80
 // Weights of spherical-harmonic bands 1, 0, 2 and 3 for the sky light (read only here, filled at startup).
 float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight;
-extern const float  kOne;                 // 0x01485720  1.0f
+extern "C" const float  DAT_01485720;                 // 0x01485720  1.0f
 static const float g_negOne = -1.0f;             // 0x013eb1bc -1.0f
 static const float g_f13ec480 = 0.2f;           // 0x013ec480
 extern const float kDefaultRiseSetScale = 10.0f;
@@ -255,7 +255,7 @@ virtual void q10();
 };
 struct Q4 { uint32_t x, y, z, w; };
 extern const Vec3f  g_litTriple;          // 0x01629884  (g84,g88,g8c)
-extern const Q4     g_litQuad;            // 0x01629864
+extern "C" const Q4     g_litQuad;            // 0x01629864
 struct LightCfg {
     void* m00; void* m04;            // +0x00 (zeroed as integers, like the two embedded vectors)
     float m08, m0c, m10;             // +0x08
@@ -1020,7 +1020,7 @@ struct RBTree {
 // ---- items of slice s0070a5b0 end
 
 // ---- items of slice s0070aed0 begin
-extern float gDefaultFloat;               // 0x015D1168
+extern "C" float kDefaultFloatValue;               // 0x015D1168
 void EastlFree(void* p) throw();          // 0x00F47380
 
 inline cSPVector3 MakeVec3(float x, float y, float z)
@@ -1099,7 +1099,7 @@ inline const float& AsFloat(EA::Variant* p)
 {
     if (p->mTypeId == 0xd || p->mTypeId == 0x10)
         return *static_cast<const float*>(VariantStorage(p));
-    return gDefaultFloat;
+    return kDefaultFloatValue;
 }
 inline const cSPVector3& AsVector3(EA::Variant* p)
 {
@@ -2556,7 +2556,7 @@ int FUN_00706d60(E144* first, E144* last, int result)
 // @ 0x00706dd0
 LightCfg::LightCfg()
 {
-    const float one = kOne;
+    const float one = DAT_01485720;
     const float negOne = g_negOne;
 
     m00 = 0;
@@ -4300,12 +4300,12 @@ cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
     self->mTransform.flags0 = 0;
     self->mTransform.flags2 = 0;
     self->mTransform.pos = g_1629858;
-    self->mTransform.scale = kOne;
+    self->mTransform.scale = DAT_01485720;
     self->mTransform.mat.Assign(g_16299ac);
     self->mInvTransform.flags0 = 0;
     self->mInvTransform.flags2 = 0;
     self->mInvTransform.pos = g_1629858;
-    self->mInvTransform.scale = kOne;
+    self->mInvTransform.scale = DAT_01485720;
     self->mInvTransform.mat.Assign(g_16299ac);
     self->mViewerWorldPosition = g_1629858;
     self->mAtmosphereModelChanged = false;
@@ -4893,3 +4893,14 @@ void MemPool::Release(int param)
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+float kSHBand1Scale = 0.75f;  // 0x01485544
+uint32_t g_cfgAmbient[3];  // 0x01629884
+float gHemiZH0 = 0.0f;  // 0x01633e4c
+float gHemiZH1 = 0.0f;  // 0x01633e50
+float gHemiZH2 = 0.0f;  // 0x01633e54
+float gHemiZH3 = 0.0f;  // 0x01633e58
+float gHemiZH4 = 0.0f;  // 0x01633e5c
+float gHemiZH5 = 0.0f;  // 0x01633e60
+float gHemiZH6 = 0.0f;  // 0x01633e64

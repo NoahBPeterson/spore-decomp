@@ -77,3 +77,6 @@ void MpegList_Insert(void** head, MpegListNode* node)
     }
 }
 }}}  // namespace rw::audio::core
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_strUserFilter[] = "User Provided Filter State";  // 0x014ce834

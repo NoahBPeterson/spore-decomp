@@ -123,3 +123,6 @@ extern "C" void SFILTER_unpackealayer3linit(SndFilter* f, Patch19* patch)
     f->f20 = 0;
     f->mode = patch->mode;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" Dec19* gCurrentDecoder = 0;  // 0x016e8064

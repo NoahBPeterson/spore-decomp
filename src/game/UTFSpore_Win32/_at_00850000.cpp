@@ -425,10 +425,10 @@ static __forceinline void FillBlob(cTerrainExport* p, int* slot, Src* src)
     *(BlobTab*)((char*)*slot + 0x11) = src->tab;
     *(int*)((char*)*slot + 0x114) = 0;
 }
-extern BlobSrc g141d010;
-extern BlobSrcWide g141d050;
-extern BlobSrc g141d030;
-extern BlobSrc g141d10c;
+extern "C" BlobSrc g141d010;  // 0x0141d010
+extern "C" BlobSrcWide g141d050;  // 0x0141d050
+extern "C" BlobSrc g141d030;  // 0x0141d030
+extern "C" BlobSrc g141d10c;  // 0x0141d10c
 // ---- items of slice s008544e0 end
 
 // ---- items of slice s008571b0 begin (TODO(rewrite): local stubs, replace by canonical classes)

@@ -119,7 +119,7 @@ struct hkSolveOutput
     float    mField4;       // +0x04
     float    mField8;       // +0x08
 };
-extern "C" float f_01485720;                     // 0x01485720  1.0f
+extern "C" float DAT_01485720;                     // 0x01485720  1.0f
 extern "C" void hkSolveSingleContact(const hkContactPoint_s010e_f580* cp, float time, const hkSolveParams* params,
                                      void* bodyA, void* bodyB, void* contactMgr, hkSolveOutput* output);
 static void hkArrayAppend(hkArrayEntity& array, hkEntity_s010e_f580* entity)
@@ -1000,7 +1000,7 @@ class hkClass;
 // ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __int64 __rdtsc();
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
-extern const char g_hkTimerEndTag1[];               // 0x0149cc34
+extern "C" const char g_hkTimerEndTag1[];               // 0x0149cc34
 #pragma intrinsic(__rdtsc)
 typedef int   hkInt32;
 typedef unsigned short hkContactPointId;
@@ -1903,7 +1903,7 @@ void hkLs_backstepAndFreezeEntireIsland(int dtBits, Island* island, FlagList* fl
             m->mPositionBits[3] = m->mStepPositionBits[3];
             m->mDerivedBits[3] = dtBits;
             i++;
-            m->mStepDerived[3] = f_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
+            m->mStepDerived[3] = DAT_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
         } while (i < island->mBodyCount);
     }
 }

@@ -8,7 +8,7 @@ extern "C" char g_1466898[];
 extern "C" char g_15906f0[];
 extern "C" char g_1590778[];
 extern "C" char g_1590800[];
-extern "C" char g_1590888[];
+extern "C" char gPosseTickKey[];  // 0x01590888
 extern "C" char g_1590910[];
 extern "C" char g_1590998[];
 extern "C" char g_1590a20[];
@@ -499,7 +499,7 @@ static void VecAppendKey(KeyVector* v, ResourceKey* k)
 // ---- items of slice s00bc1690 end
 
 // ---- items of slice s00bc2570 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_one;          // 0x1485720   (1.0f)
+extern "C" float DAT_01485720;          // 0x1485720   (1.0f)
 extern "C" float  __cdecl FUN_0069b760(float* a, float* b, float* dir);
 #pragma warning(disable: 4100)
 #define SP_NOINLINE __declspec(noinline)
@@ -557,8 +557,8 @@ struct B0 {
 };
 struct F3 { float x, y, z; F3(float a, float b, float c) : x(a), y(b), z(c) {} F3(const F3& o) : x(o.x), y(o.y), z(o.z) {} };
 struct F4 { float x, y, z, w; F4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} F4(const F4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} };
-extern F3 g156d200v;                                   // 0x0156d200
-extern F4 g156d20cv;                                   // 0x0156d20c
+extern "C" F3 g156d200v;                                   // 0x0156d200
+extern "C" F4 g156d20cv;                                   // 0x0156d20c
 struct SubA {
     uint32_t pad[0x15];
     void __thiscall set(F3 v);  // 0x00f4f5a0
@@ -1949,7 +1949,7 @@ float gOrderDef0 = 0.0f;     // 0x0168b580
 float gOrderDef1 = 0.0f;     // 0x0168b584
 float gOrderDef2 = 0.0f;     // 0x0168b588
 wchar_t gNameAgentOrder[] = L"cAgentOrder"; // 0x01466980 L"cAgentOrder"
-extern char   gDescAgentOrder;    // 0x0156d2a8
+extern "C" char   g_156d2a8;    // 0x0156d2a8
 typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
@@ -2134,9 +2134,9 @@ extern "C" void* __cdecl operator_new__(void* dst, int count, unsigned size);   
 extern void* vtbl_cAnimalTrap[1];                                               // 0x01466b40
 extern void* vtbl_cAnimalTrapRef[1];                                            // 0x01466b2c
 extern void* vtbl_cAnimalTrapSpatial[1];                                        // 0x01466a68
-extern int s_serializerGeneric;                                                 // 0x0156d600
+extern "C" int s_serializerGeneric;                                                 // 0x0156d600
 extern int s_serializerGenericList;                                             // 0x0156d2a8
-extern float g_matrixSeed;                                                      // 0x0168b5fc
+extern "C" float g_matrixSeed;                                                      // 0x0168b5fc
 extern float g_eps0;                                                            // 0x013ec4b8
 float g_defaultRadius = 10.0f;                                                   // 0x01473c70
 float g_bigDistance = 9999999.0f;                                                     // 0x01466bac
@@ -6279,7 +6279,7 @@ void FUN_00bca6f0(void)
     g_0168B54C = &FUN_00bca670;
     g_0168B550 = &FUN_00bca6a0;
     FUN_00bc8fa0((void*)g_1590800);
-    FUN_00bc8fa0((void*)g_1590888);
+    FUN_00bc8fa0((void*)gPosseTickKey);
     FUN_00bc8fa0((void*)g_15906f0);
     FUN_00bc8fa0((void*)g_1590778);
     FUN_00bc8fa0((void*)g_1590910);
@@ -6297,7 +6297,7 @@ bool FUN_00bca7a0(void* ser, char* list)
     while (node != list) {
         char* order = node + 8;
         if (order != 0) {
-            ((cSerializer*)ser)->SaveObject(order, &gDescAgentOrder, gNameAgentOrder);
+            ((cSerializer*)ser)->SaveObject(order, &g_156d2a8, gNameAgentOrder);
         }
         node = *(char**)node;
     }
@@ -7102,7 +7102,7 @@ void cAnimalTrap::Update()
     ep.mFlags |= 2;
     ep.mRefCount++;
     ep.mRefCount++;
-    ep.mScale = g_one;
+    ep.mScale = DAT_01485720;
 
     void* em = SP::EffectsManager();
     if (mp114) {
@@ -7271,3 +7271,9 @@ void __thiscall cTribeTool::bcc230(int elapsed)
             ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)this);
     }
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" float g_kEpsilon = 0.006f;  // 0x014666c0
+float gZeroFloat = 0.0f;  // 0x01485378
+extern "C" float g_matrixSeed = 0.0f;  // 0x0168b5fc
+extern "C" int s_serializerGeneric = 0;  // 0x0156d600

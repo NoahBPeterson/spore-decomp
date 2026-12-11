@@ -151,7 +151,7 @@ extern char  g_vtblcSystemISystem[];                // 0x01453fc8
 extern char  g_vtblcSystemMWHandler[];              // 0x01453fb4
 extern char  g_vtblEAPDAllocator[];                 // 0x01452a18
 extern char  g_vtblEAPDAllocatorDtor[];             // 0x01403934
-extern char  gEmptyString16End[];                   // 0x01667bae
+extern "C" char  g_1667bae[];                   // 0x01667bae
 float g_vecZeroX = 0.0f;                            // 0x0166f130
 float g_vecZeroY = 0.0f;                            // 0x0166f134
 float g_vecZeroZ = 0.0f;                            // 0x0166f138
@@ -2264,7 +2264,7 @@ cAudioSystem::cAudioSystem()
     mSystem.mn30c = 0;
     mSystem.mAppDir.mpBegin = (wchar_t*)gEmptyString16;
     mSystem.mAppDir.mpEnd = (wchar_t*)gEmptyString16;
-    mSystem.mAppDir.mpCapacity = (wchar_t*)gEmptyString16End;
+    mSystem.mAppDir.mpCapacity = (wchar_t*)g_1667bae;
     mSystem.mPlaying.mRehashPolicy.mfMaxLoadFactor = g_fOne;
     mSystem.mPlaying.mRehashPolicy.mfGrowthFactor = g_fTwo;
     mSystem.mPlaying.mnElementCount = 0;
@@ -2344,3 +2344,6 @@ extern "C" void* __cdecl AudioSystem_Create()
         return 0;
     return &o->mSystem;
 }
+
+// globals this file uses, with the values the game starts with
+float g_fDefaultTuneB = 0.01f;  // 0x013eb960

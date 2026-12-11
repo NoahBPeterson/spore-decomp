@@ -34,7 +34,7 @@ extern void  FUN_007ec580(void* stream, void* v);                         // (0x
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
 // (0x1485720)
 extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
-extern u16     gEmptyString16Cap[];   // (0x1667bad)
+extern "C" u16     g_1667bad[];   // (0x1667bad)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
 extern char vtable_Light0[];          // (0x145884c)
 extern char vtable_Light1[];          // (0x1458848)
@@ -141,7 +141,7 @@ struct cCameraLifeCommand
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
-extern u16     gEmptyString16Cap[];   // (0x1667bad)
+extern "C" u16     g_1667bad[];   // (0x1667bad)
 
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // Script keywords the light parser registers its commands under (one table in retail).
@@ -451,7 +451,7 @@ LightEffect::LightEffect()
 	mf8c = 0.0f;
 	mStr90.mpBegin = gEmptyString16;
 	mStr90.mpEnd = gEmptyString16;
-	mStr90.mCapacity = (u32)gEmptyString16Cap;
+	mStr90.mCapacity = (u32)g_1667bad;
 }
 }  // namespace ArgScript
 

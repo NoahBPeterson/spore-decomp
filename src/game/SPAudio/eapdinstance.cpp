@@ -94,7 +94,7 @@ struct PgSymbol {              // t_symbol: by-value pair (hash, name pointer)
 };
 
 extern PgSymbol gEmptySymbol;         // 0x0167589c
-extern PgSymbol gGroupOverrideSymbol; // 0x01675874
+extern "C" PgSymbol gGroupOverrideSymbol; // 0x01675874
 
 PgSymbol* canvas_realizedollar2(PgSymbol* out, void* glist);    // 0x00a4a5d0
 void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600

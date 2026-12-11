@@ -185,3 +185,6 @@ void InitTradeOfferAttributes()
     ADD_TRADE(4, "mSoldItem",      0xf38538b1, 0x1fd, Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00)
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cTradeOffer_sAttributes[5]; }  // 0x015773b8

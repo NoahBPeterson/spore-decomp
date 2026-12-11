@@ -167,7 +167,7 @@ struct LayoutCache {
     unsigned int* FindCached(const char* name);                            // 0x0094d0e0 cached address of name, or 0
     void          AddToCache(const char* name, unsigned int addr, int flags);    // 0x0094cf60 add to the cache
 };
-extern char g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
+extern "C" char g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
 void  __cdecl RBTree1_eraseSys(void** out, void* node);      // 0x00812310
 void  __cdecl MapStrFind_Find(void** out, void* key);        // 0x00b20930
 void  __cdecl eastl_DoInsertValue(void* dst, const char* src, unsigned n);  // 0x011e0744
@@ -415,3 +415,7 @@ void __cdecl Socket_CloseRaw(unsigned s)
 {
     closesocket(s);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_1667bad[1]; }  // 0x01667bad
+extern "C" { void* g_variantOps[1024]; }  // 0x016699c0

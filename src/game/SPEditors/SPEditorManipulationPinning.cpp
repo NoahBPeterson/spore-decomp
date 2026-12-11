@@ -341,9 +341,9 @@ cSPQuaternion_s005b_2d90 QuaternionFromMatrix33(const cSPMatrix3_s005b_2d90& m, 
 }
 }
 }
-extern const cSPVector3_s005b_2d90 kEditorUpAxis;       // 0x015e9a70
-extern const cSPVector3_s005b_2d90 kZeroVector;         // 0x015e9a24
-extern const cSPMatrix3_s005b_2d90 kIdentityMatrix3;    // 0x015e9ba0
+extern "C" const cSPVector3_s005b_2d90 kEditorUpAxis;       // 0x015e9a70
+extern "C" const cSPVector3_s005b_2d90 kZeroVector_15e9a24;         // 0x015e9a24
+extern "C" const cSPMatrix3_s005b_2d90 kIdentityMatrix3_15e9ba0;    // 0x015e9ba0
 namespace EA {
 namespace Swarm {
 struct cTransform_s005b_2d90 {
@@ -353,7 +353,7 @@ struct cTransform_s005b_2d90 {
   float mScale;           // +0x10
   cSPMatrix3_s005b_2d90 mRotation;   // +0x14
   cTransform_s005b_2d90()
-      : mFlags(0), mChangeCount(0), mOffset(kZeroVector), mScale(1.0f), mRotation(kIdentityMatrix3) {}
+      : mFlags(0), mChangeCount(0), mOffset(kZeroVector_15e9a24), mScale(1.0f), mRotation(kIdentityMatrix3_15e9ba0) {}
   void SetOffset(const cSPVector3_s005b_2d90& v) {
     mOffset = v;
     mChangeCount++;

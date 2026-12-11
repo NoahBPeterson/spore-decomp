@@ -380,7 +380,7 @@ struct Ctx40 {
 
 // ---- items of slice s00e9ed80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);              // 0x011e0744
-extern char g_eastlAllocator;                            // 0x013ebb38
+extern "C" char kEastlAllocFile;                            // 0x013ebb38
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -1008,7 +1008,7 @@ void Vector3Vec::DoInsertValue(Vector3* position, const Vector3& value)
     const int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
     Vector3* const pNewData = nNewSize
         ? (Vector3*)operator new(nNewSize * sizeof(Vector3), "Simulator", 0, 0,
-                                 &g_eastlAllocator, 0xd1)
+                                 &kEastlAllocFile, 0xd1)
         : 0;
 
     Vector3* const pBegin = mpBegin;
@@ -1336,7 +1336,7 @@ void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
         PtrVec100* pList = new ("Audio", 0, 0, 0, 0) PtrVec100();
         if ((uint32_t)(pList->mpCapacity - pList->mpBegin) < 100)
         {
-            void** pNew = (void**)operator new(400, "Simulator", 0, 0, &g_eastlAllocator, 0xd1);
+            void** pNew = (void**)operator new(400, "Simulator", 0, 0, &kEastlAllocFile, 0xd1);
             memcpy(pNew, pList->mpBegin, (char*)pList->mpEnd - (char*)pList->mpBegin);
             if (pList->mpBegin != 0)
                 operator delete[](pList->mpBegin);
@@ -1398,3 +1398,7 @@ char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
     ((Thiscall*)self)->FUN_00e9fca0();
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t gAmbCheatArg = 0x626d61u;  // 0x01487138
+cAmbienceTag* gTagFreeListHead = 0;  // 0x016c6a04

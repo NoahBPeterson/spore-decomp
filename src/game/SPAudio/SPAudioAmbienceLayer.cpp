@@ -1153,3 +1153,9 @@ void* __cdecl AllocPrimitiveAggregate(int size)
     }
     return AllocPrimitiveFallback(size);
 }
+
+// globals this file uses, with the values the game starts with
+char kAxisZStr[4] = { 122, 0, 0, 0 };  // 0x014335e4
+char kAxisYStr[44] = { 121, 0, 0, 0, 120, 0, 0, 0, 118, 0, 0, 0, 117, 0, 0, 0, 116, 0, 0, 0, 115, 0, 0, 0, 113, 0, 0, 0, 112, 0, 0, 0, 111, 0, 0, 0, 110, 0, 0, 0, 109, 0, 0, 0 };  // 0x014335e8
+char kSuffixDensityEnd[4];  // 0x014530c4
+char kSuffixUnderscoreXBegin[2] = { 95, 120 };  // 0x014530c8

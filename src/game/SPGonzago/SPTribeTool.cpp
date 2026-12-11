@@ -381,7 +381,7 @@ virtual void     v19();
 // ---- items of slice s00c9c1b0 end
 
 // ---- items of slice s00c9de50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const int      kDefaultInt32Value;   // 015d1160
+extern "C" const int      kDefaultInt32Value;   // 015d1160 0x015d1160
 extern const uint32_t kDefaultUInt32Value;  // 015d1164
 bool gTribeToolsLoaded = false;              // 01699a44
 extern const uint32_t kPropTypeIndex;       // 0157c578
@@ -769,6 +769,24 @@ struct DefaultRefCounted {
 };
 // ---- items of slice s00c9de50 end
 
+// @ 0x004e19a0
+#include <new>
+struct Triple_004e19a0 { int a, b, c; };
+struct TripleVector_004e19a0 {
+    char pad0[4];
+    Triple_004e19a0* mpEnd;
+    Triple_004e19a0* mpCapacity;
+    void DoPushBack_004e19a0(Triple_004e19a0* pos, const Triple_004e19a0* v);  // 0x004e3e10
+    void push_back(const Triple_004e19a0& v);
+};
+void TripleVector_004e19a0::push_back(const Triple_004e19a0& v)
+{
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) Triple_004e19a0(v);
+    else
+        DoPushBack_004e19a0(mpEnd, &v);
+}
+
 // @ 0x004e1c30
 int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue)
 {
@@ -1138,7 +1156,7 @@ bool cTribeTool::Write(Stream* s)
     return false;
 }
 
-extern char g_tribeToolVars_157c5d0[];   // 0x0157c5d0 cTribeTool variable table
+extern "C" char g_tribeToolVars_157c5d0[];   // 0x0157c5d0 cTribeTool variable table
 
 // @ 0x00c9db70
 // drops the owner reference, then reads it back from the stream
@@ -1302,3 +1320,7 @@ void cLoco::FormatName(cString_s00c9_de50* out)
     cVehicle_s00c9_de50* pOwner = (cVehicle_s00c9_de50*)((char*)this - 0x34);
     StringSprintf(out, kNameFormat, pOwner->Slot5c());
 }
+
+// globals this file uses, with the values the game starts with
+cTribeToolData* gTribeTools[12];  // 0x01699a14
+uint8_t g_01699a84[12];  // 0x01699a84

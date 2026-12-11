@@ -76,7 +76,7 @@ struct t_outlet {             // 0x1c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int gOutletCount;                    // 0x167545c
+extern "C" int gOutletCount;                    // 0x167545c
 }
 }
 }

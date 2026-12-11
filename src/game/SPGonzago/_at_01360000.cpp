@@ -5,7 +5,7 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned char g_01582786, g_0169defc;
+extern unsigned char g_01582786, g_169defc;  // 0x0169defc
 extern "C" void fn_00692ca0();
 extern "C" void fn_00ac8050();
 extern "C" void fn_00572840();
@@ -137,7 +137,7 @@ cStimulus g_wasMotherStimulus;                    // 0x0169f1bc
 // @ 0x01363fe0
 void FUN_01363fe0()
 {
-    g_0169defc = g_01582786;
+    g_169defc = g_01582786;
 }
 
 // @ 0x01364240
@@ -359,3 +359,12 @@ void init_15a3a60()
     a.mLocation = 0;
     g_scenarioTerrainAttributes[3] = a;
 }
+
+// globals this file uses, with the values the game starts with
+T g_015829b8;  // 0x015829b8
+T g_015829f4;  // 0x015829f4
+T g_01582a30;  // 0x01582a30
+T g_01582a6c;  // 0x01582a6c
+T g_01582aa8;  // 0x01582aa8
+Attribute g_spaceGameDataAttributes[6];  // 0x015a38b8
+Attribute g_scenarioTerrainAttributes[4];  // 0x015a3a60

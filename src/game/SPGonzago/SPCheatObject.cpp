@@ -114,7 +114,7 @@ extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);       
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gVarTable_A[];        // 0x0156e0c8
-extern char  gVarTable_C[];        // 0x0157a1f8
+extern "C" char  gInteractableSpatialSerializerList[];        // 0x0157a1f8
 #pragma warning(disable: 4100)
 typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
@@ -389,7 +389,7 @@ int SP::cCheatObject::GetFieldValuesAll(void* vec)
 {
   cVarListSerializer_s00bd_5ea0 s;
   int n = GetFieldValues(vec);
-  s.ctor((char*)this + 0x34, gVarTable_C, 0x1a80d26);
+  s.ctor((char*)this + 0x34, gInteractableSpatialSerializerList, 0x1a80d26);
   return s.GetFields(vec) + n;
 }
 
@@ -424,3 +424,6 @@ void SP::cCheatObject::BindCheatHandlers()
       ((void(__thiscall*)(void*, char*, uint))VT(ms, 0x24))(ms, handler, gCheatHandlerIds[i]);
   }
 }
+
+// globals this file uses, with the values the game starts with
+uint gCheatHandlerIds[3] = { 0x2a650a0u, 0x1a0219eu, 0x2a650a1u };  // 0x01468128

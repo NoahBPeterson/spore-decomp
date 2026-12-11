@@ -1172,3 +1172,6 @@ bool CCat::Init(void* a, void* b, int c, void* d)
   if (ms) ((FnV2i)((VObj*)ms)->vt[9])(ms, (int)this, 0xb3d53f95);
   return true;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_fp1 = 0x40a00000u;  // 0x01486110

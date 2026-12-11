@@ -211,7 +211,7 @@ extern const short* const kHuffTables[];// 0x014dc190 (null = table with no code
 namespace rw {
 namespace audio {
 namespace core {
-extern const uint8_t kLinbits[];        // 0x014dc210
+extern "C" const uint8_t kLinbits[];        // 0x014dc210
 }
 }
 }
@@ -394,7 +394,7 @@ extern void* g_vtblEALayer3[];          // 0x014ce8a0
 namespace rw {
 namespace audio {
 namespace core {
-extern const uint16_t kSampleRates[];   // 0x014dab04
+extern "C" const uint16_t kSampleRates[];   // 0x014dab04
 }
 }
 }

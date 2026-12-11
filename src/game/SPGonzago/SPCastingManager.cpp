@@ -1081,3 +1081,7 @@ bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count,
     return false;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot s_MainAttributes[7]; }  // 0x01565d68
+namespace Simulator { AttrSlot s_TribeAttributes[2]; }  // 0x015660f0

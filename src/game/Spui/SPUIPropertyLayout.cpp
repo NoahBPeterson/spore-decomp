@@ -9,7 +9,7 @@
 #include "EA/Variant.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_PropDefaultValue;                 // 0x015d1168 (default "value" variant)
+extern "C" float kDefaultFloatValue;                 // 0x015d1168 (default "value" variant)
 extern unsigned* GetDefaultPropValue();                          // 0x0068a2e0
 #include <new>
 #include <intrin.h>
@@ -216,7 +216,7 @@ struct WinProcBase {
 typedef UIObj IWindow;
 
 extern void (*g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
-extern float g_PropDefaultValue;                 // 0x015d1168 (default "value" variant)
+extern "C" float kDefaultFloatValue;                 // 0x015d1168 (default "value" variant)
 struct Stopwatch {
   unsigned mStartLo;          // +0x0
   unsigned mStartHi;          // +0x4
@@ -652,7 +652,7 @@ void CPL::func20h()
       conv = *src;
       const void* pv = (conv.mTypeId == 0xd || conv.mTypeId == 0x10)
                            ? VarData(&conv)
-                           : (const void*)&g_PropDefaultValue;
+                           : (const void*)&kDefaultFloatValue;
       float val = *(const float*)pv;
       if (conv.mFlags & 4) conv.Destruct(0);
       IWindow* bar = (IWindow*)w->Cast(0x10edf11);

@@ -733,7 +733,7 @@ extern char  Zoom_vt_1418500[];   // 0x01418500
 extern char  Zoom_vt_14184e4[];   // 0x014184e4
 extern char  Zoom_vt_13fa72c[];   // 0x013fa72c
 extern char  Zoom_vt_14426a0[];   // 0x014426a0
-extern float Zoom_one_1485720;    // 0x01485720  (1.0f)
+extern "C" float DAT_01485720;    // 0x01485720  (1.0f)
 Zoom::Zoom()
 {
     *(void* volatile*)((char*)this + 0x4) = (void*)&Zoom_vt_13fa72c;
@@ -752,7 +752,7 @@ Zoom::Zoom()
     m2c = 0.0f;
     m30 = 0.0f;
     m34 = 0.0f;
-    float one = Zoom_one_1485720;
+    float one = DAT_01485720;
     m38 = one;
     m3c = one;
     mpMyWindow = 0;
@@ -1201,3 +1201,7 @@ __declspec(noinline) void cSPUIMovieRecordUIHandler::callSetVisible(int on)
 {
     ((cSPUIMovieRecordUI*)((char*)this - 4))->setVisible(on);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_15451e8[4] = { 0, 0, -128, 63 };  // 0x015451e8
+extern "C" { char g_164d858[1024]; }  // 0x0164d858

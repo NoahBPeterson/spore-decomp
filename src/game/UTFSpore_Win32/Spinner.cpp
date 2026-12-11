@@ -78,7 +78,7 @@ extern "C" void  FUN_00951330(void* p);                      // 0x951330 operato
 extern "C" void* FUN_011e073e(void* dst, int zero, unsigned size); // 0x11e073e operator_new[]
 extern "C" wchar_t g_emptyW[2];                                  // 0x1667bac (eastl empty string rep)
 extern "C" void __cdecl WStr_Format(void* str, const wchar_t* fmt, ...) throw();   // 0x41e050 eastl::basic_string<wchar_t>::sprintf
-extern const wchar_t g_spinnerFmt[];                             // 0x13f01bc
+extern "C" const wchar_t g_13f01bc[];                             // 0x13f01bc
 #pragma intrinsic(sqrt)
 struct WinBase { void ctor962a10(); void dtor962740(); };
 struct Sw {                                     // EA::Stopwatch
@@ -658,7 +658,7 @@ void WinSpinner::Refresh()
     }
     if (*(void**)(self + 0x248)) {
         WStrTmp str;
-        WStr_Format(&str, g_spinnerFmt, *(int*)(self + 0x210));
+        WStr_Format(&str, g_13f01bc, *(int*)(self + 0x210));
         void* t1 = *(void**)(self + 0x248);
         (*(void(__thiscall**)(void*, wchar_t*))((char*)*(void**)t1 + 0x80))(t1, str.b);
         void* t2 = *(void**)(self + 0x248);

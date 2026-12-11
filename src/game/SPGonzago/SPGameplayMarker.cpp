@@ -49,7 +49,7 @@ struct C3ec40 { void f(); };                                   // 0x00c3ec40
 // ---- items of slice s00c3daa0 end
 
 // ---- items of slice s00c3ee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char sGameplayMarkerFields; // 0x01573ad8
+extern "C" char sGameplayMarkerFields; // 0x01573ad8
 typedef unsigned int uint;
 #define nullptr 0
 struct Vec3 {
@@ -396,3 +396,4 @@ bool cGameplayMarker::InitFromDefinition(void* pData, int a, int b)
     }
     return true;
 }
+extern "C" char sGameplayMarkerFields = 0;  // 0x01573ad8

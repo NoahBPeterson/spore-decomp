@@ -625,3 +625,6 @@ void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadTy
     mWidth = scale;
     BuildPath();
 }
+
+// globals this file uses, with the values the game starts with
+PodVec3 g_DefaultPosition;  // 0x0168e690

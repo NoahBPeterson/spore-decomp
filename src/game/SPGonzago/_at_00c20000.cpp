@@ -20,7 +20,7 @@ extern char DAT_018eb45e;                       // 0x018eb45e
 extern char DAT_018eb4b7;                       // 0x018eb4b7
 extern char DAT_01654c04;                       // 0x01654c04
 extern char DAT_01654c05;                       // 0x01654c05
-extern char DAT_01654c10;                       // 0x01654c10
+extern "C" char DAT_01654c10;                       // 0x01654c10
 #include <math.h>
 #include <new>
 #include <string.h>
@@ -257,7 +257,7 @@ extern char DAT_018eb45e;                       // 0x018eb45e
 extern char DAT_018eb4b7;                       // 0x018eb4b7
 extern char DAT_01654c04;                       // 0x01654c04
 extern char DAT_01654c05;                       // 0x01654c05
-extern char DAT_01654c10;                       // 0x01654c10
+extern "C" char DAT_01654c10;                       // 0x01654c10
 struct cRecord3c { u32 m[0xf]; };
 // ---- items of slice s00c278e0 end
 
@@ -360,14 +360,14 @@ struct C_s00c296b0
 // ---- items of slice s00c289b0 end
 
 // ---- items of slice s00c299e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1485720;   // 1.0f                 0x01485720
+extern "C" float DAT_01485720;   // 1.0f                 0x01485720
 extern float g_13eb1bc;   // -1.0f                0x013eb1bc
 extern float g_1470f1c;   // 2.0f                 0x01470f1c
 extern float g_1471064;   // 0.5f                 0x01471064
 float g_1572420 = 3.14159274f;
 float g_1572484 = 1.5f;   // 1.5f                 0x01572484
 char g_1572480 = 1;   // global flag          0x01572480
-extern char  g_168de1c;   //                      0x0168de1c
+extern "C" char  g_168de1c;   //                      0x0168de1c
 float g_168de28 = 0.0f;   //                      0x0168de28
 typedef unsigned int  uint;
 typedef unsigned char uchar;
@@ -460,7 +460,7 @@ struct Ht                      // global instance at 0x01572460
 
 // ---- items of slice s00c2d220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t g_169e381, g_169e37e, g_169e37f;
-extern float g_169e384, g_169e388, g_169e38c, g_169e390;
+extern float g_169e384, g_169e388, g_169e38c, gFlockZ;  // 0x0169e390
 struct Vector3 { float x, y, z; };
 inline bool TestBit(unsigned v, unsigned n) { return ((v >> n) & 1) != 0; }
 #define LO ((Loco*)((char*)c + 0xc0))
@@ -1946,7 +1946,7 @@ float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float para
 
     float dot = (dir[2] * pf[2] + dir[1] * pf[1]) + dir[0] * pf[0];
     float d = dot;
-    if (d > g_1485720) d = g_1485720;      // 1.0f
+    if (d > DAT_01485720) d = DAT_01485720;      // 1.0f
     if (d < g_13eb1bc) d = g_13eb1bc;      // -1.0f
 
     float zero = 0.0f;
@@ -1968,8 +1968,8 @@ float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float para
         } else {
             speed = (param4 * param6) / a;
         }
-        if (speed > g_1485720)
-            speed = g_1485720;
+        if (speed > DAT_01485720)
+            speed = DAT_01485720;
 
         void* q = ((void* (__thiscall*)(void*))(*(void**)((uchar*)vt + 0x30)))(s);
         float* r = FUN_005b2500(&ref, q, local, speed);
@@ -2013,8 +2013,8 @@ void __cdecl FUN_00c29d80(cOrientation* self, float* dir, float param2, float pa
     float dot = (dir[0] * f0 + dir[2] * f2) + dir[1] * f1;
     if (dot <= g_13eb1bc)
         dot = g_13eb1bc;
-    if (g_1485720 <= dot)
-        dot = g_1485720;
+    if (DAT_01485720 <= dot)
+        dot = DAT_01485720;
 
     uint dbits = *(uint*)&dot;
     if ((dbits & 0x7fffffff) != 0 && 0x7effffff < ((dbits - 0x800000u) & 0x7f800000))
@@ -3164,15 +3164,15 @@ void __stdcall F00c2d220(Ctx* ctx)
             }
             if (ok) {
                 if (g_169e381 && g_169e37f && !reached) {
-                    float dot = heading.x * g_169e388 + heading.y * g_169e38c + heading.z * g_169e390;
+                    float dot = heading.x * g_169e388 + heading.y * g_169e38c + heading.z * gFlockZ;
                     if (dot > 0.0f) {
                         goal.x = pos.x + g_169e388;
                         goal.y = g_169e38c + pos.y;
-                        goal.z = pos.z + g_169e390;
+                        goal.z = pos.z + gFlockZ;
                     } else {
                         goal.x = pos.x - g_169e388;
                         goal.y = pos.y - g_169e38c;
-                        goal.z = pos.z - g_169e390;
+                        goal.z = pos.z - gFlockZ;
                     }
                 }
                 retSpeed = F29b10(c, &heading, &goal, ctx->f10, speed, turn, bit9);
@@ -3193,7 +3193,7 @@ void __stdcall F00c2d220(Ctx* ctx)
         } else {
             ctx->out.x = g_169e388 * g_169e384;
             ctx->out.y = g_169e38c * g_169e384;
-            ctx->out.z = g_169e390 * g_169e384;
+            ctx->out.z = gFlockZ * g_169e384;
         }
     } else {
         ctx->out.y = 0.0f;
@@ -3256,3 +3256,9 @@ void __stdcall F00c2d220(Ctx* ctx)
         ctx->out.z = ctx->out.z * scale;
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_13eb1bc = -1.0f;  // 0x013eb1bc
+Vec3 g_168dd78;  // 0x0168dd78
+float g_169e384 = 0.0f;  // 0x0169e384
+extern "C" char g_168de1c = 0;  // 0x0168de1c

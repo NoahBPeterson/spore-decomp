@@ -1045,3 +1045,6 @@ bool cSPEditorManipulationInterpenetration::DoOnMouseDown(int button, float x, f
   return false;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+Vec3 g_up2;  // 0x015e88dc

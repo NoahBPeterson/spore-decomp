@@ -599,7 +599,7 @@ struct cCategoryInfo {
 };
 }
 namespace SP {
-extern const Vector3 kDefaultCategoryColor;  // 0x015168c0
+extern "C" const Vector3 kDefaultCategoryColor;  // 0x015168c0
 }
 namespace SP {
 class cSPPaletteCategoryUI_s005c_b060 {
@@ -791,6 +791,22 @@ void cSPPaletteUI::SetVisibleChunk(int value)
   if (w2)
     w2->SetFlag(1, value + 1 < (int)pages);
   UpdateNavigationVisiblity();
+}
+
+// @ 0x005cae30
+struct E_005cae30 { int v; };
+struct V_005cae30 {
+    E_005cae30* b;
+    E_005cae30* e;
+    int size() const { return e - b; }
+    E_005cae30& operator[](int i) { return b[i]; }
+};
+struct C_005cae30 { unsigned pad0[13]; V_005cae30 m; int At(int i); };
+int C_005cae30::At(int i)
+{
+    if (i >= 0 && i < m.size())
+        return m[i].v;
+    return 0;
 }
 
 // @ 0x005cae60

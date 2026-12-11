@@ -32,8 +32,8 @@ namespace EA { namespace Audio { namespace Eapd { bool sys_close(); } } }  // 0x
 
 // ---- External globals & C helpers (retail addresses in comments) ----
 
-extern "C" extern float g_ten_k;                  // 0x013f0620
-extern "C" extern float g_two;                    // 0x01470f1c
+extern "C" extern float g_13f0620;                  // 0x013f0620
+extern "C" extern float DAT_01470f1c;                    // 0x01470f1c
 extern "C" extern float g_0p05;                   // 0x01455768
 extern "C" extern char  g_vtbl_1403934[];         // 0x01403934  IInternalAllocator vftable
 extern "C" extern char  g_vtbl_1454fac[];         // 0x01454fac  EapdAllocator vftable
@@ -1400,8 +1400,8 @@ NOINLINE bool InputHashtable::Init(int a, int b, int c)
     if (r) {
         ((SymbolHashtable*)this)->RehashTo(am->mnBucketCount - 1);
         RehashPolicy v;
-        v.mfMaxLoadFactor = g_ten_k;
-        v.mfGrowthFactor = g_two;
+        v.mfMaxLoadFactor = g_13f0620;
+        v.mfGrowthFactor = DAT_01470f1c;
         v.mnNextResize = 0;
         mRehashPolicy = v;
         unsigned n = v.GetBucketCount(mnElementCount);

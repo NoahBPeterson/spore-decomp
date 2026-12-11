@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_156ad88[];
+extern "C" char gSig2[];  // 0x0156ad88
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -520,7 +520,7 @@ public:
 class cVertex3DVec;
 class cNpcTribeController;
 class cSPVectorKeys;
-cNpcTribeController* gNpcTribeSingleton = 0;           // 0x0169b054
+extern "C" cNpcTribeController* g_pSimSingleton_0169b054 = 0;           // 0x0169b054
 class cNpcTribeController : public cSimSingletonBase
 {
 public:
@@ -830,8 +830,8 @@ cGameNounManager_s00cc_5fe0* NounManager_s00cc_5fe0();                        //
 class cPropertyList;
 bool GetPropertyAsUint32Array(cPropertyList* l, uint32_t id, int* pCount, uint32_t** ppData);  // 0x006a0840
 float GetPropertyFloat(cPropertyList* l, uint32_t id, float def);   // 0x004e1c70 SP::GetPropertyT<float>
-extern cPropertyList* g_pGameProps;                     // 0x01581288
-struct cSettings { };         // 0x004df420 (thiscall, no args)
+extern "C" cPropertyList* gPropertyList;                     // 0x01581288
+struct cSettings { void* GetAvatarProfile(); };         // 0x004df420 (thiscall, no args)
 cSettings* GetSetting9();                               // 0x00401090
 struct cResourceDB
 {
@@ -886,7 +886,7 @@ virtual void v21();
 cObjectTemplateDB* ObjectTemplateDB();                  // 0x0067cb40
 uint32_t* FUN_00c8ea70(uint32_t n);
 struct cG1581208 { uint32_t GetDefault(); };
-extern cG1581208 g_1581208;
+extern "C" cG1581208 g_1581208;  // 0x01581208
 cTribe* CreateTribe(const Vec3* pos, uint32_t a, uint32_t b, uint32_t c, uint32_t d, void* e);   // 0x00c93160
 void ValidateHerdLocationsForTribe(cTribe* t);          // 0x00cc5850
 void FUN_00cd4770(cNearNoun* n, cTribe* t);             // cdecl
@@ -944,8 +944,8 @@ struct cSList
 {
     void SetField18(uint32_t v);                        // 0x00fcc200 (ret 4)
 };
-extern cSList* g_pSList;                                // 0x0169b41c
-struct cTerraformingMgr { };   // 0x00bbec60 (ret 4)
+extern "C" cSList* g_pSList;                                // 0x0169b41c
+struct cTerraformingMgr { void Apply(uint32_t id); };   // 0x00bbec60 (ret 4)
 cTerraformingMgr* TerraformingManager();                // 0x00b3d430
 struct cPlanetModel_s00cc_5fe0
 {
@@ -1218,7 +1218,7 @@ bool __declspec(noinline) ForEach(cTimerFactory* pFactory, cTimerMap* pMap)
             pEvent->Activate(pFactory);
         cGonzagoTimer* pTimer = &pNode->mValue.mTimer;
         if (pTimer)
-            pFactory->InitTimer(pTimer, (void*)g_156ad88, L"cGonzagoTime");
+            pFactory->InitTimer(pTimer, (void*)gSig2, L"cGonzagoTime");
         pNode = (cTimerNode*)RBTreeIncrement(pNode);
     }
     return true;
@@ -1456,7 +1456,7 @@ void __declspec(noinline) ValidateHerdLocationsForTribe(cNpcTribeController* pTr
 // @ 0x00cc5a70
 cNpcTribeController::cNpcTribeController()
 {
-    gNpcTribeSingleton = this;
+    g_pSimSingleton_0169b054 = this;
 
     mStatusString.mpCapacity = gEmptyString16 + 1;
     mStatusString.mpBegin = gEmptyString16;
@@ -1673,7 +1673,7 @@ void cNpcTribeControllerW::FUN_00cc5fe0()
             uint32_t* data = 0;
             count = 0;
             data = 0;
-            if (GetPropertyAsUint32Array(g_pGameProps, mTribePropId, &count, &data) && count > 0)
+            if (GetPropertyAsUint32Array(gPropertyList, mTribePropId, &count, &data) && count > 0)
             {
                 int n = count / 2;
                 int i = 0;
@@ -1728,7 +1728,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     int count = 0;
     uint32_t* table = 0;
     char* selected = 0;
-    if (!GetPropertyAsUint32Array(g_pGameProps, mTribePropId, &count, &table) || count < nTribes * 2)
+    if (!GetPropertyAsUint32Array(gPropertyList, mTribePropId, &count, &table) || count < nTribes * 2)
         return;
 
     ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9())->GetAvatarProfile();
@@ -1827,9 +1827,9 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     ((SimHashOwner*)TerraformingManager())->FUN_00bbec60(best->mTerraformId);
     const Vec3* tribePos = tribe->mSpatial.GetPosition();
     float radius = tribe->GetRadius();
-    float pa = GetPropertyFloat(g_pGameProps, 0x80e984f, 1.0f);
-    float pb = GetPropertyFloat(g_pGameProps, 0x22748972, 0.0f);
-    float pc = GetPropertyFloat(g_pGameProps, 0xaf5e325, 10.0f);
+    float pa = GetPropertyFloat(gPropertyList, 0x80e984f, 1.0f);
+    float pb = GetPropertyFloat(gPropertyList, 0x22748972, 0.0f);
+    float pc = GetPropertyFloat(gPropertyList, 0xaf5e325, 10.0f);
     cPlanetModel_s00cc_5fe0* planet = PlanetModel_s00cc_5fe0();
     planet->FUN_00b83c40(tribePos, pa * radius, 0x4000000, 0);
     planet->FUN_00b81020(tribePos, pb * radius, 0x4000000);
@@ -1906,19 +1906,19 @@ goTail:
                 bool b1 = TerrainHasKey(0x11ade9ce);
                 if (b1 || b3)
                 {
-                    if (!((SP::cSPTimer*)&mTimer10)->IsRunning())
-                        ((SP::cSPTimer*)&mTimer10)->Restart();
-                    float lim = GetPropertyFloat(g_pGameProps, 0x3d346a77, kDefaultFeedbackTimerLimit);
-                    uint64_t el = ((SP::cSPTimer*)&mTimer10)->GetElapsedTime();
+                    if (!mTimer10.IsRunning())
+                        mTimer10.Restart();
+                    float lim = GetPropertyFloat(gPropertyList, 0x3d346a77, kDefaultFeedbackTimerLimit);
+                    uint64_t el = mTimer10.GetElapsedTime();
                     b1 = ((double)(unsigned __int64)el * 0.001 < (double)lim);
                 }
                 bool b2 = TerrainHasKey(0x14363974);
                 if (b2 || b3)
                 {
-                    if (!((SP::cSPTimer*)&mTimer30)->IsRunning())
-                        ((SP::cSPTimer*)&mTimer30)->Restart();
-                    float lim = GetPropertyFloat(g_pGameProps, 0x1a09d79e, kDefaultFeedbackTimerLimit);
-                    uint64_t el = ((SP::cSPTimer*)&mTimer30)->GetElapsedTime();
+                    if (!mTimer30.IsRunning())
+                        mTimer30.Restart();
+                    float lim = GetPropertyFloat(gPropertyList, 0x1a09d79e, kDefaultFeedbackTimerLimit);
+                    uint64_t el = mTimer30.GetElapsedTime();
                     b2 = ((double)lim < (double)(unsigned __int64)el * 0.001);
                 }
                 if (b1 || b2)
@@ -1935,7 +1935,7 @@ goTail:
                 cModeStrategyWide* st = (cModeStrategyWide*)TribeModeStrategyInstance();
                 if (st->mField40 == st->mField44)
                 {
-                    int price = GetTutorialToolPrice(g_pGameProps, 0x4c87e711, 100);
+                    int price = GetTutorialToolPrice(gPropertyList, 0x4c87e711, 100);
                     int have = ((cModeStrategy*)st)->GetToolPrice();
                     if (have <= price)
                         break;

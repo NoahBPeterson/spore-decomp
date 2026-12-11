@@ -416,3 +416,6 @@ void InitGameSnapshotAttributes()
     g_0167e068 = 0;
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot GameSnapshot_sAttributes[7]; }  // 0x01568b08

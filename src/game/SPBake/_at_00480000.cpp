@@ -216,8 +216,8 @@ bool SegmentBoxIntersect(const Vector3T& dir, const Vector3T& origin,
 }
 void BuildOrientation(Matrix33T* out, const Vector3T* a, const Vector3T* b);  // 0x004A89E0
 extern Vector3T g_zeroVector;            // 0x015D5508
-extern const cSPMatrix3_s0048_34d0 g_ballRotation;  // 0x015D53D8
-extern const Vector3T g_ballUp;          // 0x015D5358
+extern "C" const cSPMatrix3_s0048_34d0 g_ballRotation;  // 0x015D53D8
+extern "C" const Vector3T g_ballUp;          // 0x015D5358
 struct ModelRef {                        // EA::AutoRefCount<cMWModel> by value
     cMWModel_s0048_34d0* p;
     ModelRef(cMWModel_s0048_34d0* m) : p(m) { if (p) p->AddRef(); }
@@ -1877,3 +1877,8 @@ void GetSymmetricBlocks(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPE
     }
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+float g_zeroC = 0.0f;  // 0x01485378
+Vector3_s0048_34d0 g_ringVecA;  // 0x015d5888
+Vector3_s0048_34d0 g_ringVecB;  // 0x015d5954

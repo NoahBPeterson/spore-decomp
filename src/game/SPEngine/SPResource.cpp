@@ -198,7 +198,7 @@ extern void* g_pRegistry;   // 0x1603118
 extern char  g_caches[];    // 0x16032a8, array of cLRUCache, stride 0x150
 extern char  g_cachesEnd[]; // 0x1604118
 extern char g_callbackMap[];                // 0x152f79c  hash_map<unsigned, vector>
-extern void* vtbl_154df28;
+extern void* g_154df28;  // 0x0154df28
 static const char DAT_013ebc58[] = "App";   // 0x013ebc58  EASTL zone name "App"
 extern void* vtbl_14093cc;
 extern void* vtbl_13effb8;
@@ -943,7 +943,7 @@ struct HashTable_6ad890 {
             mnElementCount = 0;
             mRehashPolicy.mnNextResize = 0;
             mnBucketCount = 1;
-            mpBucketArray = &vtbl_154df28;
+            mpBucketArray = &g_154df28;
         } else {
             mpBucketArray = DoAllocateBuckets_6ad890(nBucketCount);
         }
@@ -1090,3 +1090,8 @@ void SP::AddRegistrationCallback(unsigned key, void* cb)
         ((RCVectorOps*)v)->Grow(p, &cb);
     }
 }
+
+// globals this file uses, with the values the game starts with
+void* g_pRegistry = 0;  // 0x01603118
+char g_caches[3696];  // 0x016032a8
+char g_cachesEnd[1472];  // 0x01604118

@@ -508,7 +508,7 @@ struct CombatList {
 // ---- items of slice s00f20a60 end
 
 // ---- items of slice s00f22630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gDefault;
+extern "C" float DAT_01485720;  // 0x01485720
 float gScale = 0.6f;
 extern const char gKeyName[];
 struct Vec3 { float x, y, z; };
@@ -520,7 +520,7 @@ struct Msg {
   float x, y, z;
   float value;
   Key key;
-  Msg() : id(0), count(0), x(gOrigin.x), y(gOrigin.y), z(gOrigin.z), value(gDefault), key(gKeyName) {}
+  Msg() : id(0), count(0), x(gOrigin.x), y(gOrigin.y), z(gOrigin.z), value(DAT_01485720), key(gKeyName) {}
 };
 struct Target {
   virtual void v0();
@@ -2780,3 +2780,10 @@ void fn26c60(void* param)
 // @ 0x00f26ca0
 void fn26ca0(void* a, void* b)
 { (void)a; (void)b; }
+
+// globals this file uses, with the values the game starts with
+float kCtlHalf = 0.5f;  // 0x01471064
+extern "C" float DAT_01485378 = 0.0f;  // 0x01485378
+TreeHeader* g_pEventLog = 0;  // 0x016c8318
+WinProcMgr* g_WinProcMgr = 0;  // 0x016c831c
+extern "C" unsigned int DAT_016c8328 = 0;  // 0x016c8328

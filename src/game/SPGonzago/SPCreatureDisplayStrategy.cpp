@@ -1231,7 +1231,7 @@ struct cPosseList_00d2c2e0 {
 };
 void* __cdecl FUN_009512c0_00d2c2e0();                                                    // 0x009512c0
 extern const char gPosseItemTag_00d2c2e0[];                                               // 0x01476a7c
-extern uint8_t gPosseItemParam_00d2c2e0[];                                                // 0x015a552c
+extern "C" uint8_t gPosseItemParam_00d2c2e0[];                                                // 0x015a552c
 
 // @ 0x00d2c2e0
 void cCreatureDisplayStrategy::AddPosseItem(void* pItem)

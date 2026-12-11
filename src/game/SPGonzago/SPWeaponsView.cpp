@@ -1473,3 +1473,6 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
     mbHittingPlayer = hittingPlayer;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+float g_013f999c = 0.0005f;  // 0x013f999c

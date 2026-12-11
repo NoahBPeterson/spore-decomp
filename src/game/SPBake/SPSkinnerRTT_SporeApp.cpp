@@ -21,14 +21,14 @@ using SP::cRenderTargetRectID;
 // unnamed retail callees and globals (address in the comment)
 uint32_t g_15dea68 = 0;
 uint32_t* g_dec10 = 0;   // 0x015dec10
-extern uint32_t g_softStateDirty;      // 0x016f9528
+extern uint32_t gSoftStateDirty;      // 0x016f9528
 uint32_t g_transformType = 0;       // 0x016f96a0
 void* g_transform = 0;           // 0x016fa380
-extern float    g_transformLocal[16];  // 0x016fa4f0
+extern float    gTransformLocalCopy[16];  // 0x016fa4f0
 
 // ---- items of slice s005288f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int g_140e35c = 21;                  // 0x0140e35c  render-target format (0x15)
-extern uint32_t g_15dea6c;
+extern "C" uint32_t g_15dea6c;  // 0x015dea6c
 struct RwDevice {
 virtual void v00();
 virtual void v01();
@@ -291,11 +291,11 @@ bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 // @ 0x005291f0
 void EffectsDispatch(Matrix44f* m, uint32_t type)
 {
-    g_softStateDirty |= 1;
+    gSoftStateDirty |= 1;
     g_transformType = type;
-    g_transform = g_transformLocal;
+    g_transform = gTransformLocalCopy;
     for (int i = 0; i < 16; ++i)
-        g_transformLocal[i] = ((const float*)m)[i];
+        gTransformLocalCopy[i] = ((const float*)m)[i];
 }
 
 // @ 0x00529280
@@ -436,3 +436,17 @@ void cRTTBuffer18::BeginDraw()
     FUN_011f38e0();
     mCamera->m_raster[0] = 0;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t DAT_015dea58 = 0;  // 0x015dea58
+uint32_t DAT_015dea5c = 0;  // 0x015dea5c
+uint32_t DAT_015dea60 = 0;  // 0x015dea60
+uint32_t DAT_015dea64 = 0;  // 0x015dea64
+uint32_t DAT_015dea68 = 0;  // 0x015dea68
+extern "C" { char g_16f91e0[32]; }  // 0x016f91e0
+uint32_t DAT_016f9218 = 0;  // 0x016f9218
+uint32_t DAT_016f9238 = 0;  // 0x016f9238
+uint32_t DAT_016f923c = 0;  // 0x016f923c
+uint32_t DAT_016f9244 = 0;  // 0x016f9244
+extern "C" { char g_16fa38c[20]; }  // 0x016fa38c
+extern "C" uint32_t g_15dea6c = 0;  // 0x015dea6c

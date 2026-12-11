@@ -575,8 +575,8 @@ void GetObjectColor(DrawObject* obj, Color4f* out);                    // 0x00a0
 void DrawBox(void* ctx, const Matrix3& rot, const Vector3& pos, float scale,
              const Vector3& lo, const Vector3& hi, ColorARGB color, int flags);   // 0x00a03e80
 void DrawModelShape(void* ctx, Model* m, ColorARGB c0, ColorARGB c1, int flags);  // 0x00a03f50
-extern const ColorARGB kMagenta;    // 0x01448ad4
-extern const ColorARGB kGreen;      // 0x01448ad0
+extern "C" const ColorARGB kMagenta;    // 0x01448ad4
+extern "C" const ColorARGB kGreen;      // 0x01448ad0
 static inline bool StateBit(uint32_t flags, int n) { return (flags >> n) & 1; }
 class cAnimDebugDraw {
 public:
@@ -1195,9 +1195,9 @@ struct saWorldCtor {                    // the world constructor (ecx = the new 
 // ---- items of slice s00a0c690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
 bool gDefaultBoolValue;
-extern const int      kDefaultInt32Value;       // 015d1160
+extern "C" const int      kDefaultInt32Value;       // 015d1160 0x015d1160
 extern const uint32_t kDefaultUInt32Value;      // 015d1164
-extern const float    kDefaultFloatValue;       // 015d1168
+extern "C" const float    kDefaultFloatValue;       // 015d1168 0x015d1168
 extern const float    kAnimDefaultFloatValue;   // 015d9c6c (this module's own copy)
 extern const bool     kAnimDefaultBoolValue;    // 015d9c70
 extern int      gAnimFlagB04;       // 01550b04
@@ -2226,8 +2226,8 @@ struct RootThunk { void* __thiscall RootOnly(void* p); };
 
 // ---- items of slice s00a04d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_maxFloat = 3.402823466e+38f;    // 0x01448a84 = FLT_MAX
-extern float g_two;         // 0x01470f1c = 2.0f
-extern float g_one;         // 0x01485720 = 1.0f
+extern float g_1470f1c;         // 0x01470f1c = 2.0f
+extern "C" float DAT_01485720;         // 0x01485720 = 1.0f
 float g_tiny = 0.001f;        // 0x01551a8c = 0.001f
 float g_piOver2 = 1.5707964f;     // 0x01447a08 = 1.5707964f
 extern int   g_thingFlag;   // 0x01551a7c (nonzero => a global object exists)
@@ -2390,13 +2390,13 @@ struct Vec28 {
 extern void* const s_animCreatureVtbl[];
 extern uint32_t* g_feedbackTime;        // 0x0166cc08 (+0x14 holds the time stamp)
 extern float g_variantFloatDefault;     // 0x015d1168
-extern uint32_t g_variantUintDefault;   // 0x015d9c68
+extern "C" uint32_t g_defaultInt;   // 0x015d9c68
 extern uint8_t  g_variantBoolDefault;   // 0x015d9c70
 float g_f1 = 1.0f;                   // 0x015518e0..ec (1.0f x4) -- four separate slots
 float g_f2 = 1.0f;
 float g_f3 = 1.0f;
 float g_f4 = 1.0f;
-extern const float g_half;              // 0x01471064
+extern const float DAT_01471064;              // 0x01471064
 extern const float g_zero;              // 0x01485378
 struct Vector3_s00a0_5c20 {
     float x, y, z;
@@ -5342,13 +5342,13 @@ bool cAnimatingCreature_s00a0_4d20::ClosestBodyPosition(const Vector3& query, Ve
             float oz = b->off[2];
             float dx = query.x - (px +
                         ((ox * (-(qy * qy) - (qx * qx)) + oy * (qx * qw - qy * qz)) +
-                         oz * (qy * qw + qx * qz)) * g_two + ox);
+                         oz * (qy * qw + qx * qz)) * g_1470f1c + ox);
             float dz = query.z - (pz +
                         ((ox * (qy * qw - qx * qz) + oy * (qy * qx + qw * qz)) +
-                         oz * (-(qx * qx) - (qw * qw))) * g_two + oz);
+                         oz * (-(qx * qx) - (qw * qw))) * g_1470f1c + oz);
             float dy = query.y - (py +
                         ((ox * (qx * qw + qy * qz) + oy * (-(qy * qy) - (qw * qw))) +
-                         oz * (qy * qx - qw * qz)) * g_two + oy);
+                         oz * (qy * qx - qw * qz)) * g_1470f1c + oy);
             float d = (dy * dy + dz * dz) + dx * dx;
             if (best == 0 || d < bestDist) {
                 best = b;
@@ -5368,13 +5368,13 @@ bool cAnimatingCreature_s00a0_4d20::ClosestBodyPosition(const Vector3& query, Ve
             float sz = best->off[2];
             out.x = ((sx * (-(qy2 * qy2) - (qx2 * qx2)) +
                       sz * (qy2 * qw2 + qx2 * qz2) +
-                      sy * (qx2 * qw2 - qy2 * qz2)) * g_two + sx) + body2->pos[0];
+                      sy * (qx2 * qw2 - qy2 * qz2)) * g_1470f1c + sx) + body2->pos[0];
             out.y = ((sx * (qx2 * qw2 + qy2 * qz2) +
                       sy * (-(qy2 * qy2) - (qw2 * qw2)) +
-                      sz * (qy2 * qx2 - qw2 * qz2)) * g_two + sy) + body2->pos[1];
+                      sz * (qy2 * qx2 - qw2 * qz2)) * g_1470f1c + sy) + body2->pos[1];
             out.z = ((sx * (qy2 * qw2 - qx2 * qz2) +
                       sy * (qy2 * qx2 + qw2 * qz2) +
-                      sz * (-(qx2 * qx2) - (qw2 * qw2))) * g_two + sz) + body2->pos[2];
+                      sz * (-(qx2 * qx2) - (qw2 * qw2))) * g_1470f1c + sz) + body2->pos[2];
             return true;
         }
     }
@@ -5695,14 +5695,14 @@ void* RotationAtoBWrap(void* out, float* a, float* b, uint32_t p4, uint32_t p5)
     nb[0] = a[0]; nb[1] = a[1]; nb[2] = a[2];
     float lb = (float)sqrt((double)(nb[2] * nb[2] + nb[1] * nb[1] + nb[0] * nb[0]));
     if (lb != 0.0f) {
-        float inv = g_one / lb;
+        float inv = DAT_01485720 / lb;
         nb[0] *= inv; nb[1] *= inv; nb[2] *= inv;
     }
     float na[3];
     na[0] = b[0]; na[1] = b[1]; na[2] = b[2];
     float la = (float)sqrt((double)(na[2] * na[2] + na[1] * na[1] + na[0] * na[0]));
     if (la != 0.0f) {
-        float inv = g_one / la;
+        float inv = DAT_01485720 / la;
         na[0] *= inv; na[1] *= inv; na[2] *= inv;
     }
     FUN_009edb70((Vector4*)out, nb, na, p4, p5);
@@ -5812,7 +5812,7 @@ void __cdecl RegisterCreature(anim_creature_s00a0_5c20* ac)
 
     ac->f180->box.Extend(mn);
     ac->f180->box.Extend(mx);
-    ac->f180->f6c = data->f370 * g_half;
+    ac->f180->f6c = data->f370 * DAT_01471064;
 }
 
 // @ 0x00a05d60
@@ -6041,7 +6041,7 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
         if (t == 9 || t == 0x10)
             p = (fv->mFlags & 0x30) ? (uint32_t*)fv->mValue : (t ? (uint32_t*)fv : 0);
         else
-            p = &g_variantUintDefault;
+            p = &g_defaultInt;
         flag = *p;
     }
     if (madeVariant && (tmp.mFlags & 4))
@@ -9675,3 +9675,9 @@ bool AnimHandler::HandleMessage(u32 id, Msg* m)
     Do08ba0();
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+float g_kNegOne_13eb1bc = -1.0f;  // 0x013eb1bc
+u32 g_animMsgIds[2] = { 0xf62addu, 0x22d1adcu };  // 0x0155182c
+EntryMap gEntryMap;  // 0x01551a68
+uint32 g_164dc58;  // 0x0164dc58

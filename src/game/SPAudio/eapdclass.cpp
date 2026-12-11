@@ -57,7 +57,7 @@ extern t_pd pd_objectmaker;    // 0x16753e8
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_pd* pd_newest;        // 0x16753f4
+extern "C" t_pd* pd_newest;        // 0x16753f4
 }
 }
 }
@@ -296,6 +296,54 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, const int* types)
     return true;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// @ 0x00a47f10
+struct S_00a47f10 { char p[40]; void* f; };
+bool FUN_00a47f10(S_00a47f10* s, void* v)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
+// @ 0x00a47f30
+struct S_00a47f30 { char p[44]; void* f; };
+bool FUN_00a47f30(S_00a47f30* s, void* v)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
+// @ 0x00a47f70
+struct S_00a47f70 { char p[52]; void* f; };
+bool FUN_00a47f70(S_00a47f70* s, void* v)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
+// @ 0x00a47f90
+struct S_00a47f90 { char p[56]; void* f; };
+bool FUN_00a47f90(S_00a47f90* s, void* v)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
 
 // @ 0x00a47fb0
 namespace EA { namespace Audio { namespace Eapd {
@@ -818,3 +866,9 @@ bool mess_init()
     return ok != 0;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_pd pd_objectmaker; } } }  // 0x016753e8
+namespace EA { namespace Audio { namespace Eapd { t_symbol gListSymB; } } }  // 0x016753f8
+namespace EA { namespace Audio { namespace Eapd { t_symbol gListSym3; } } }  // 0x01675400
+namespace EA { namespace Audio { namespace Eapd { t_symbol gObjectSym; } } }  // 0x016758a4

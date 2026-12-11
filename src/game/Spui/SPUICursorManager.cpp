@@ -493,6 +493,12 @@ bool cSPUICursorManager::SetCursorAttachment(cISPUICursorAttachment* attachment)
   return true;
 }
 
+// @ 0x00801920
+#pragma pack(push, 1)
+struct C_00801920 { char pad[0x48]; int field; int Get(); };
+#pragma pack(pop)
+int C_00801920::Get() { return field; }
+
 // @ 0x00801950
 bool cSPUICursorManager::RunCustomCursorProc(int arg)
 {

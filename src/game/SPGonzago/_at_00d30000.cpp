@@ -42,7 +42,7 @@ namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
-extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
+extern "C" float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 extern void* g_CreatureMissionManager;     // 0x00169e230
 
 // ---- items of slice s00d377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -54,7 +54,7 @@ static inline void** VTBL(void* p) { return *(void***)p; }
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
-extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
+extern "C" float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 struct NounVec {                           // cGameNounManager::GetGameDataVector result
     u32   mField00;                        // +0x00
     void** mpBegin;                        // +0x04
@@ -416,3 +416,6 @@ u32 FUN_00d38780()
         return 0xfd159d91;
     return 0xb9de15f2;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_CreatureMissionManager = 0;  // 0x0169e230

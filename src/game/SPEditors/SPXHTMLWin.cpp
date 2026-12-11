@@ -591,7 +591,7 @@ struct PropListNode {  // SP::cPropertyList
 }
 namespace SP {
 namespace Pollen {
-extern const float gDefaultFloat;  // 0x015d9c6c
+extern "C" const float DAT_015d9c6c_s00d8_f7a0;  // 0x015d9c6c
 }
 }
 namespace SP {
@@ -695,7 +695,7 @@ IPropertyMgr* PropertyManager();  // 0x0067de30
 }
 namespace SP {
 namespace Pollen {
-extern PropChangeNotifier gHoverPropNotifier;  // 0x015215a4
+extern "C" PropChangeNotifier gHoverPropNotifier;  // 0x015215a4
 }
 }
 namespace SP {
@@ -1171,7 +1171,7 @@ bool cFloatPropWatch::Refresh(IPropertyListV* pProps)
       else
         pData = pValue->mType ? (const float*)pValue : 0;
     } else {
-      pData = &gDefaultFloat;
+      pData = &DAT_015d9c6c_s00d8_f7a0;
     }
     float f = *pData;
     if (mValue != f) {

@@ -80,7 +80,7 @@ extern uint8_t g_bShaderInited;        // 0x164e90d
 SPUIShader2D* g_pShader2D = 0;      // 0x164e910
 cSPUIShaderProxy* g_pShaderProxy = 0; // 0x164ea4c
 extern FixedAllocatorBase* g_pAllocCore; // 0x15474a4
-extern void* g_pField154724c;          // 0x154724c
+extern "C" void* g_pField154724c;          // 0x154724c
 struct ViewerObj {
 };
 ViewerObj* g_pField164e8fc = 0;              // 0x164e8fc
@@ -90,9 +90,9 @@ extern char g_ctrlBlob;                // 0xc2e4e0 (SetSerializer tag)
 extern char g_obj15474a0;              // 0x15474a0
 extern wchar_t* g_defaultMat;          // 0x1547250 (pointer to the default material name)
 extern const wchar_t* g_defaultMaterialName; // 0x1547250 (pointer to L"ui_material_default")
-extern char g_allocTag;                // 0x13f6b3c
-extern char g_allocFile[];             // 0x13ebb38
-extern FixedAllocatorBase g_fixedAlloc[]; // 0x164e990
+extern "C" char g_allocName_13f6b3c;                // 0x13f6b3c
+extern "C" char kEastlAllocFile[];             // 0x13ebb38
+extern "C" FixedAllocatorBase g_fixedAlloc[]; // 0x164e990
 extern char g_vtblBase13fa72c;         // 0x13fa72c
 extern char g_vtblProxy141a668;        // 0x141a668
 extern char g_vtblMatWinProc;          // 0x141a5e8
@@ -103,7 +103,7 @@ extern char g_vtblLayerIdWinProcSec;   // 0x141a538
 extern wchar_t g_emptyW[];             // 0x1667bac
 extern u32vector g_layerVec;           // 0x154744c
 extern KeyVec g_keyVec;                // 0x164e9f8
-extern float g_1485720;                // 0x01485720 (1.0f)
+extern "C" float DAT_01485720;                // 0x01485720 (1.0f)
 
 extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
@@ -881,7 +881,7 @@ void u32vector::insert(uint32_t* pos, const uint32_t& val)
     size_t newcap = (nelem == 0) ? 1 : (nelem * 2);
     uint32_t* nbuf = 0;
     if (newcap != 0)
-        nbuf = (uint32_t*)operator new[]((uint32_t)(newcap * 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
+        nbuf = (uint32_t*)operator new[]((uint32_t)(newcap * 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
     int prefix = (int)((char*)pos - (char*)mpBegin);
     uint32_t* p = (uint32_t*)msvc_memcpy(nbuf, mpBegin, (uint32_t)prefix);
     p = (uint32_t*)((char*)p + (size_t)(prefix >> 2) * 4);
@@ -917,7 +917,7 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
     int newcap = (nelem == 0) ? 1 : (nelem * 2);
     Vec4* nbuf = 0;
     if (newcap != 0)
-        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
+        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
     Vec4* p = (Vec4*)CopyVec4Range(mpBegin, pos, nbuf);
     if (p)
         *p = val;
@@ -1089,7 +1089,7 @@ bool Init2DSystem()
 
     g_fixedAlloc->Init(0x1c8, 4, 0x20, 0, 0, 0, 0, 0);
 
-    SPUIShader2D* o = (SPUIShader2D*)operator new[](0xc6c, &g_allocTag, 0, 0, 0, 0);
+    SPUIShader2D* o = (SPUIShader2D*)operator new[](0xc6c, &g_allocName_13f6b3c, 0, 0, 0, 0);
     if (o) {
         o->flag0 = 0;
         o->mClipRect[0] = -1;
@@ -1252,7 +1252,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
                             switch (type)
                             {
                             case 0: self->mParameters[off] = parser.ParseFloat(arg); break;
-                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? g_1485720 : 0.0f; break;
+                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? DAT_01485720 : 0.0f; break;
                             case 2: { ParsedVec2 tmp; const ParsedVec2* r = parser.ParseVector2(tmp, arg);
                                       float v[4] = { r->x, r->y, 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
                             case 3: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
@@ -1285,3 +1285,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
     if (s8.c - s8.b > 1 && s8.b) operator_delete__(s8.b);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+uint8_t g_bShaderInited = 0;  // 0x0164e90d
+KeyVec g_keyVec;  // 0x0164e9f8

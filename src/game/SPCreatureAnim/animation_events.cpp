@@ -20,7 +20,7 @@ using EA::Random::RandomMersenneTwister;
 
 static const float kHalf = 0.5f;                                          // 0x01471064 (0.5f)
 static const float g_zero = -1.0f;                                               // 0x013eb1bc
-extern RandomMersenneTwister gRandom;                              // 0x0166b4b8
+extern "C" RandomMersenneTwister gRandom_166b4b8;                              // 0x0166b4b8
 
 struct QuatRect {
     float x, y, z, w;
@@ -846,9 +846,9 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                 float rnd[3];
                 float* src = outVec;
                 if (randomize) {
-                    double a = gRandom.RandomDoubleUniform();
-                    double b = gRandom.RandomDoubleUniform();
-                    float c = (float)gRandom.RandomDoubleUniform();
+                    double a = gRandom_166b4b8.RandomDoubleUniform();
+                    double b = gRandom_166b4b8.RandomDoubleUniform();
+                    float c = (float)gRandom_166b4b8.RandomDoubleUniform();
                     rnd[0] = c;
                     rnd[1] = (float)b;
                     rnd[2] = (float)a;

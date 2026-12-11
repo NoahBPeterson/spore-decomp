@@ -1659,3 +1659,12 @@ CSpEditorManip* CSpEditorManip::init()
   f04 = 0;
   return this;
 }
+
+// globals this file uses, with the values the game starts with
+float g_1485378 = 0.0f;  // 0x01485378
+float g_15e97f8 = 0.0f;  // 0x015e97f8
+float g_15e97fc = 0.0f;  // 0x015e97fc
+float g_15e9800 = 0.0f;  // 0x015e9800
+float g_15e9874 = 0.0f;  // 0x015e9874
+float g_15e9878 = 0.0f;  // 0x015e9878
+float g_15e987c = 0.0f;  // 0x015e987c

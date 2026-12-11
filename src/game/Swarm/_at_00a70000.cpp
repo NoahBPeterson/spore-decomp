@@ -217,7 +217,7 @@ extern "C" extern float g_1676da0;
 extern "C" extern float g_1676da4;
 extern "C" extern float g_1676da8;
 extern "C" extern float g_1676dac;
-extern "C" extern const float g_13eeda0;   //  8.0f
+extern "C" extern const float kPathTwo;   //  8.0f 0x013eeda0
 struct IRefObj { virtual void AddRef(); virtual void Release(); };   // slots 0 / 4
 struct IValue {
     virtual void  v00();
@@ -431,7 +431,7 @@ extern "C" double __cdecl asin(double);                          // 0x011e08bc l
 float g_SinFreq = 0.0f;                                          // 0x016770d8 16 / 2pi
 float g_SinPeriod = 0.0f;                                        // 0x01677160 2pi / 16
 float g_TwoPi = 0.0f;                                            // 0x01677174 2pi
-extern float g_SinTable[32];                                     // 0x01677840 {sin, cos} of i * period
+extern "C" float gSinCosTable[32];                                     // 0x01677840 {sin, cos} of i * period
 float g_HalfPi = 0.7853982f;                                           // 0x01554b54 pi / 2
 extern float g_Three;                                            // 0x013eb95c 3.0f
 #pragma intrinsic(fabs)
@@ -1580,7 +1580,7 @@ void __stdcall MapInfo_DefaultRect44(float* out)
 // @ 0x00a77c40
 bool __stdcall MapInfo_TileContains(float* p)
 {
-    return 0.0f <= p[0] && p[0] < g_13eeda0 && 0.0f <= p[1] && p[1] < g_13eeda0;
+    return 0.0f <= p[0] && p[0] < kPathTwo && 0.0f <= p[1] && p[1] < kPathTwo;
 }
 
 // @ 0x00a77c80
@@ -1809,7 +1809,7 @@ __declspec(noinline) void sincosf_fast(float angle, float* outSin, float* outCos
     unsigned idx = *(unsigned*)&scaled & 0xf;
     int ip = *(int*)&scaled + (int)0xB4C00000u;
     float frac = angle - (float)ip * g_SinPeriod;
-    float* e = &g_SinTable[idx * 2];
+    float* e = &gSinCosTable[idx * 2];
     float& a = e[0];
     float& b = e[1];
     *outSin = (b - (a * frac) * 0.5f) * frac + a;
@@ -2490,3 +2490,6 @@ Halton3::Halton3(int index)
         f = f * 0.2f;
     }
 }
+
+// globals this file uses, with the values the game starts with
+void* g_MaterialFns[8];  // 0x01675a24

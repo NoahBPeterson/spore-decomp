@@ -94,7 +94,7 @@ void* VectorDoInsertValue(void* self, const void* value, uint32 pos); // 0x011e0
 
 // ---- items of slice s00931460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* kTempPathPrefix[23];  // 0x0154e028
-extern const wchar_t kReservedSubstring[];   // 0x0143e664
+extern "C" const wchar_t kReservedSubstring[];   // 0x0143e664
 struct FixedPathString {
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04

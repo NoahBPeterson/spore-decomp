@@ -232,7 +232,7 @@ static __forceinline void i_stereo_k_values(float k[2][kLines], unsigned int is_
 // ---- items of slice s0116e4f0 end
 
 // ---- items of slice s011666d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kImdctWindows[4][36];  // 0x014d7370
+extern "C" const float kImdctWindows[4][36];  // 0x014d7370
 extern "C" void* __cdecl memset(void* pDst, int nValue, unsigned int nBytes);
 void HELPER_Imdct12X1(float* pOut, float* pIn);
 extern void* (*const g_pfnAudioAlloc)(unsigned int nBytes);

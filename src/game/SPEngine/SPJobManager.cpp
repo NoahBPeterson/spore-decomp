@@ -1610,3 +1610,7 @@ bool cJobManager::Run(cJobThread* thread, EA::LimitStopwatch* budget, bool noWai
     MutexScopedLock lock(&mMutex);
     return static_cast<cJobManagerExt*>(this)->RunUnderLock(&lock, thread, (TimeBudget*)budget, noWait);
 }
+
+// globals this file uses, with the values the game starts with
+char g_DefaultJobName[4];  // 0x013ec47c
+unsigned int g_MutexFlags = 0xffffffffu;  // 0x01403750

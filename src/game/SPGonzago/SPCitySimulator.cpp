@@ -382,3 +382,7 @@ void InitGlobalAttributes()
             Read_00ae6060, Write_00ae3930, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae39d0, ToXml_00ae5a20)
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cCity_sAttributes[16]; }  // 0x015665f0
+namespace Simulator { AttrSlot s_GlobalAttributes[5]; }  // 0x015669f0

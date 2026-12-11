@@ -450,3 +450,7 @@ u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStrid
   s->mUnk40 = 1;
   return want;
 }
+
+// globals this file uses, with the values the game starts with
+char gVertexFormatsDirty = 1;  // 0x0153b690
+int gVertexFormats[12];  // 0x01634770

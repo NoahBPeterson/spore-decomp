@@ -33,7 +33,7 @@ void __fastcall F8a420(Spatial*);  // 0x00c8a420
 // ---- items of slice s00d1cdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gEmptyStr16[];      // 0x01667bac  shared eastl empty string
 extern char  gEmptyStr16b[];     // 0x01667bad  &gEmptyStr16 + 1
-extern void* gCurrentRot_169dda4; // 0x0169dda4
+extern "C" void* gCurrentRot_169dda4; // 0x0169dda4
 typedef unsigned int   uint;
 typedef unsigned char  u8;
 void __fastcall cGameData_dtor(void* self);         // 0x00b184c0
@@ -133,3 +133,4 @@ void cRotationRing::CopyTo(EaString* dst)
 {
     ((BasicString*)dst)->assign(mpStr2Begin_dc, mpStr2End_e0);
 }
+extern "C" void* gCurrentRot_169dda4 = 0;  // 0x0169dda4

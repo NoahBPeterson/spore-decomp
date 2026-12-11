@@ -97,7 +97,7 @@ struct BitCache {
     u32 cache;      // +0x04
     const u8* p;    // +0x08
 };
-extern u32 g_bitMask[];    // 0x14923e8
+extern "C" u32 g_bitMask_14923e8[];    // 0x14923e8
 // ---- items of slice s00fce1e0 end
 
 // ---- items of slice s00fcf130 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -377,7 +377,7 @@ int DecodeBitProb(BitState* s)
 // @ 0x00fcf080
 u32 ReadCachedBits(BitCache* s, int count)
 {
-    s->cache &= g_bitMask[s->count];
+    s->cache &= g_bitMask_14923e8[s->count];
     u32 cache = s->cache;
     int shift = count - s->count;
     u32 out = 0;

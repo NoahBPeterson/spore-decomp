@@ -816,3 +816,6 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     }
     return BaseTranslateToken(this, h, token, out);
 }
+
+// globals this file uses, with the values the game starts with
+int g_targetPlanetIndex = -1;  // 0x015b751c

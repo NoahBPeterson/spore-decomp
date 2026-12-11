@@ -68,7 +68,7 @@ extern "C" void* TransitionMapLookup_007e30f0(void* p);               // 0x007e3
 extern "C" void  cActionsDtor_007e5a30(void* p);                      // 0x007e5a30
 extern "C" unsigned int __cdecl strlen(const char* s);
 
-extern "C" char g_13ebb38[];   // 0x013ebb38: EASTL allocator.h path
+extern "C" char kEastlAllocFile[];   // 0x013ebb38: EASTL allocator.h path
 static const char kEaStlAllocH[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
@@ -84,8 +84,8 @@ extern void* gVtbl_1413628;
 extern void* gVtbl_1413614;
 extern void* gVtbl_1413610;
 extern void* gVtbl_154df28;
-extern "C" char g_behaviorMessageBaseVtbl[]; // 0x013eb90c
-extern "C" char g_behaviorMessageVtbl[];     // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[]; // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];     // 0x013eb844
 
 // ---- Local helpers and retail-vtable views
 
@@ -459,7 +459,7 @@ struct __declspec(novtable) BehaviorMessageBase {
     {
         field30 = 0;
         _ReadWriteBarrier();
-        *(const uint32_t**)this = (const uint32_t*)g_behaviorMessageBaseVtbl;
+        *(const uint32_t**)this = (const uint32_t*)vtbl_UI_BehaviorMessage;
         _ReadWriteBarrier();
         _InterlockedExchange((volatile long*)&mRefCount, 0);
     }
@@ -472,7 +472,7 @@ struct __declspec(novtable) BehaviorMessage : BehaviorMessageBase {
     {
         field38 = 0;
         _ReadWriteBarrier();
-        *(const uint32_t**)this = (const uint32_t*)g_behaviorMessageVtbl;
+        *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage;
     }
 };
 struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
@@ -481,7 +481,7 @@ struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
     int  field3c;           // +0x3c
     BehaviorMessageV()
     {
-        *(const uint32_t**)this = (const uint32_t*)g_behaviorMessageVtbl;
+        *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage;
         _ReadWriteBarrier();
         field38 = 0;
     }
@@ -927,6 +927,44 @@ void cAppStateManagerOps::PerformActionsView(int idx)
     }
 }
 
+// @ 0x007e2ea0
+struct HT_007e2ea0 {
+    struct node {
+        const char* key;
+        unsigned pad[4];
+        node* mpNext;
+    };
+    struct iterator {
+        node* mpNode;
+        node** mpBucket;
+        iterator(node* n, node** b) : mpNode(n), mpBucket(b) {}
+        iterator(node** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    };
+    unsigned pad0;
+    node** mpBucketArray;
+    unsigned mnBucketCount;
+    static bool __cdecl eq(const char* const&, node*);
+    iterator find(const char* const& k);
+};
+HT_007e2ea0::iterator HT_007e2ea0::find(const char* const& k)
+{
+    const unsigned char* c = (const unsigned char*)k;
+    unsigned h = 0x811c9dc5u;
+    unsigned ch;
+    while ((ch = *c++) != 0)
+        h = (h * 16777619u) ^ ch;
+    const unsigned cnt = mnBucketCount;
+    const unsigned n = h % cnt;
+    node** const arr = mpBucketArray;
+    node** const pBucket = arr + n;
+    node* pNode = *pBucket;
+    for (; pNode; pNode = pNode->mpNext)
+        if (eq(k, pNode))
+            break;
+    return pNode ? iterator(pNode, pBucket) : iterator(arr + cnt);
+}
+
 // @ 0x007e2fb0
 void cTransitionListCommand::Execute(cArguments& args)
 {
@@ -1039,7 +1077,7 @@ void AMMsgVec::grow(cActionMessage* pos, const cActionMessage* value)
     int n = (int)(mpEnd - mpBegin);
     int newCap = n ? n * 2 : 1;
     cActionMessage* newBegin = newCap
-        ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, g_13ebb38, 0xd1)
+        ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, kEastlAllocFile, 0xd1)
         : 0;
     cActionMessage* slot = (cActionMessage*)FUN_007e1830(mpBegin, pos, newBegin);
     FUN_007e18d0(mpBegin, pos, newBegin);
@@ -1712,3 +1750,6 @@ void cAppStateManagerUpdate(void* self)
 {
     (void)self;
 }
+
+// globals this file uses, with the values the game starts with
+char gEmptyStringObj[4];  // 0x013ec47c

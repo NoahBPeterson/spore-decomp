@@ -108,7 +108,7 @@ void RBTreeInsertNode(void* pNew, void* pParent, void* pAnchor,
 void RBTreeEraseNode(void* pNode, void* pAnchor);               // 0x00921880
 extern float gCityRadius;               // 0x015b7d08
 extern cSerializerList gTradeRouteSerializerList;       // 0x015b7dc0
-extern cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
+extern "C" cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
 class cTradeRouteData {
 public:
     bool Write(cStreamHandle* pStream);                         // 0x01037ae0
@@ -189,7 +189,7 @@ public:
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern cSerializerList gTradeRouteSerializerList;       // 0x015b7dc0
-extern cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
+extern "C" cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
 
 // ---- items of slice s010393a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
@@ -908,3 +908,7 @@ void FUN_013a5c20(void)
     rec.mFieldOfs  = 0x24;
     g_t15b7dc0[7] = rec;
 }
+
+// globals this file uses, with the values the game starts with
+float gCityRadius = 30.0f;  // 0x015b7d08
+cSerializerList gTradeRouteSerializerList;  // 0x015b7dc0

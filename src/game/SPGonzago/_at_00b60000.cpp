@@ -97,7 +97,7 @@ using eastl::rbtree_node_base;
 using SP::cStringTokenTranslator;
 
 // unnamed retail callees and globals (address in the comment)
-extern char gSig2;   // 0x0156ad88
+extern "C" char gSig2;   // 0x0156ad88
 extern "C" __declspec(dllimport) unsigned __stdcall IsDlgButtonChecked(void* hwnd, int id);
 extern "C" __declspec(dllimport) void     __stdcall CheckDlgButton(void* hwnd, int id, unsigned check);
 extern void* gVtbl63BD0;   // 0x0145e9a8
@@ -112,7 +112,7 @@ struct CSBase {
     char IsRunning();            // 0x00feba90
     long long GetElapsedTime();  // 0x00bc3190
 };
-extern char gSig2;   // 0x0156ad88
+extern "C" char gSig2;   // 0x0156ad88
 extern "C" __declspec(dllimport) unsigned __stdcall IsDlgButtonChecked(void* hwnd, int id);
 extern "C" __declspec(dllimport) void     __stdcall CheckDlgButton(void* hwnd, int id, unsigned check);
 struct WndObj { char pad[4]; void* hwnd; void FSet(int id, char check); void FGet(int id, uchar* out); };
@@ -447,7 +447,7 @@ public:
 private:
     char m_bool;
 };
-extern const hkVector4_s00b6_5b10 g_hkQuadRealMinusHalf;     // 0x0149d620 (-0.5 x4)
+extern "C" const hkVector4_s00b6_5b10 g_hkQuadRealMinusHalf;     // 0x0149d620 (-0.5 x4)
 class hkQuaternion_s00b6_5b10 { public:
     hkVector4_s00b6_5b10 m_vec;
 };
@@ -907,7 +907,7 @@ extern "C"
 
 // ---- items of slice s00b68720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float kColourScale = 255.0f;              // 0x013f2100  255.0f
-extern char gVtbl13f94d4;               // 0x013f94d4  RTTI-ish token passed to slot 3
+extern char g_13f94d4;               // 0x013f94d4  RTTI-ish token passed to slot 3
 struct cCreatureInvuln {
     bool IsInvulnerable();                                      // 0x00bfc480 (thiscall)
 };
@@ -998,7 +998,7 @@ extern float DAT_01473c70;                              // subtract constant in 
 float DAT_013f2100 = 255.0f;                              // 255.0f
 // default label-manager settings (0, 0.5f, 4.0f, 4.0f, 2.0f as raw words), copied into the manager at start-up
 int gLabelMgrDefaults[5] = { 0, 0x3f000000, 0x40800000, 0x40800000, 0x40000000 };
-extern int   DAT_0158133c;
+extern "C" int   gTokenValue;  // 0x0158133c
 #undef VS
 #define VS(n) virtual void vs##n();
 struct IV {
@@ -2218,7 +2218,7 @@ void*  __cdecl GetLayoutManager();          // 0x00805070
 struct LayoutMgr { };  // 0x00810620
 struct Layout { };  // 0x008121b0
 extern "C" const char DAT_01654c01_s00b6_94a0[], DAT_01654c02_s00b6_94a0[], DAT_01654c10_s00b6_94a0[];
-extern const Vec3 kDir;                     // 0x0156af14 = (0,0,1)
+extern "C" const Vec3 kDir;                     // 0x0156af14 = (0,0,1)
 // ---- items of slice s00b694a0 end
 
 // @ 0x00b63930
@@ -3975,7 +3975,7 @@ void FUN_00b68910(void* pOwner, Obj_s00b6_8720* self)
 {
     void* pWin = 0;
     if (pOwner != 0)
-        pWin = (*(void*(__thiscall**)(void*, void*))(*(int*)pOwner + 0x0c))(pOwner, (void*)&gVtbl13f94d4);
+        pWin = (*(void*(__thiscall**)(void*, void*))(*(int*)pOwner + 0x0c))(pOwner, (void*)&g_13f94d4);
     self->m34 = 0;
     if (pWin == 0)
         return;
@@ -4868,7 +4868,7 @@ void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
                         tt += s1.GetText();
                         TribeObj* tr = (TribeObj*)((NounMgr*)SP_NounManager())->Func_bfc5f0();
                         if (tr) {
-                            if (((cTribe*)tr)->FUN_00c8f3a0() < DAT_0158133c) {
+                            if (tr->FUN_00c8f3a0() < gTokenValue) {
                                 cString s2(0xc0152a6d, 0x65fc367, 0);
                                 tt += s2.GetText();
                             } else if (((cTribe*)tr)->FUN_00c8f3a0() >= tr->GetMaxPopulation()) {
@@ -6133,3 +6133,23 @@ void cColorSet::LoadNames(wstr* out)
     ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst)->assign(p, e);
   }
 }
+
+// globals this file uses, with the values the game starts with
+float g_neg1 = -1.0f;  // 0x013eb1bc
+float kProbeLimit = -1.0f;  // 0x013eb1bc
+float kFloat50 = 50.0f;  // 0x013f1cac
+float DAT_01485378 = 0.0f;  // 0x01485378
+float g_0f = 0.0f;  // 0x01485378
+int g_flag0156b0cc = 0;  // 0x0156b0cc
+float g_1687940 = 0.0f;  // 0x01687940
+float g_1687944 = 0.0f;  // 0x01687944
+float g_1687948 = 0.0f;  // 0x01687948
+extern "C" float DAT_0168794c = 0.0f;  // 0x0168794c
+extern "C" float DAT_01687950 = 0.0f;  // 0x01687950
+extern "C" float DAT_01687954 = 0.0f;  // 0x01687954
+extern "C" int DAT_01687958 = 0;  // 0x01687958
+uint8_t g_hkClassMesh[360];  // 0x016e5214
+uint8_t g_hkClassCompound[900];  // 0x016e537c
+uint8_t g_hkClassHull[396];  // 0x016e5700
+uint8_t g_hkClassSphere[108];  // 0x016e588c
+extern "C" char gSig2 = 0;  // 0x0156ad88

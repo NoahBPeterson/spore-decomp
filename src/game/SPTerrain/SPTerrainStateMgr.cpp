@@ -76,18 +76,18 @@ struct Matrix4 {
 };
 
 extern const Vec3 kVector3Zero;         // 0x016d6710
-extern const Matrix3 kMatrix3Identity;  // 0x016d6db0
+extern "C" const Matrix3 kMatrix3Identity_16d6db0;  // 0x016d6db0
 uint32_t gTerrainVector3ArrayIDs[4] = { 0x4bf10436, 0xba2b0967, 0xe5d4840d, 0xa219cc45 };  // 0x014911c0
 float gTerraformColor[4];        // 0x016d671c
-extern const float kBaseSamplePointX;   // 0x016d6710
+extern "C" const float kVector3Zero_16d6710;   // 0x016d6710
 extern const float kBaseSamplePointY;   // 0x016d6714
 extern const float kBaseSamplePointZ;   // 0x016d6718
 extern const float kInvThirtyOne;       // 0x01432214 (1/31)
-extern const float kFloatHalf;          // 0x01471064 (0.5f)
-extern const float kFloatOne;           // 0x01485720 (1.0f)
+extern const float DAT_01471064;          // 0x01471064 (0.5f)
+extern "C" const float DAT_01485720;           // 0x01485720 (1.0f)
 extern const float kFloatZero;          // 0x013eb1bc (0.0f)
 extern const float kFloatHundredth;     // 0x013eb960 (0.01f)
-extern void* gRenderDevice;             // 0x015b1600
+extern "C" void* gRenderDevice;             // 0x015b1600
 
 extern "C" void* MemCopyThunk(void* dst, const void* src, unsigned n);  // 0x011e0744
 void __cdecl operator delete[](void* p);  // 0x00f47380
@@ -112,7 +112,7 @@ struct TerrainTransform {
         mOffset.y = kVector3Zero.y;
         mOffset.z = kVector3Zero.z;
         mfScale = 1.0f;
-        mRotation.Assign(kMatrix3Identity);
+        mRotation.Assign(kMatrix3Identity_16d6db0);
     }
     void SetRotationFromDirs(const Vec3& dir, const Vec3& up);  // 0x006bac90
     void ToMatrix4(Matrix4& out) const;                         // 0x006b9440
@@ -1239,7 +1239,7 @@ TerrainStateMgrLayout::TerrainStateMgrLayout(ITerrainSphereRetail* sphere)
     mSurfaceColorPhase2[2] = gTerraformColor[2]; mSurfaceColorPhase2[3] = gTerraformColor[3];
 
     const float red = gTerraformColor[0];
-    const float one = kFloatOne;
+    const float one = DAT_01485720;
     mSurfaceColorPhase3[0] = red; mSurfaceColorPhase3[1] = gTerraformColor[1];
     mSurfaceColorPhase3[2] = gTerraformColor[2]; mSurfaceColorPhase3[3] = gTerraformColor[3];
 
@@ -1247,7 +1247,7 @@ TerrainStateMgrLayout::TerrainStateMgrLayout(ITerrainSphereRetail* sphere)
     static_cast<EA::Swarm::cIVisualEffect* volatile&>(mpShadowEffectsWorld.mpObject) = 0;
     static_cast<EA::Swarm::cIVisualEffect* volatile&>(mpIceLavaEffect.mpObject) = 0;
     static_cast<float volatile&>(mInitialWaterScore) = minimum;
-    mInitialWaterHeight = kFloatHalf;
+    mInitialWaterHeight = DAT_01471064;
     m608 = 0.0f;
     m60c = one;
     m610 = one;
@@ -1730,7 +1730,7 @@ void TerrainStateMgrLayout::RebuildColorRamp()
     mStateParms.mOutputParms.mColor280.x = mRenderState.f138;
     mStateParms.mOutputParms.mColor280.y = mRenderState.f13c;
     mStateParms.mOutputParms.mColor280.z = mRenderState.f140;
-    UpdateLightColors(kFloatHalf, true);
+    UpdateLightColors(DAT_01471064, true);
     mStateParms.mOutputParms.mColor28c.x = mRenderState.f0d8;
     mStateParms.mOutputParms.mColor28c.y = mRenderState.f0dc;
     mStateParms.mOutputParms.mColor28c.z = mRenderState.f0e0;
@@ -1740,7 +1740,7 @@ void TerrainStateMgrLayout::RebuildColorRamp()
 
     {
         Vec3 base;
-        base.x = kBaseSamplePointX;
+        base.x = kVector3Zero_16d6710;
         base.y = kBaseSamplePointY;
         base.z = kBaseSamplePointZ;
 
@@ -1784,3 +1784,26 @@ void TerrainStateMgrLayout::RebuildColorRamp()
     mStateParms.mOutputParms.mRampScalars = scalars;
     mStateParms.mOutputParms.mRampColors.AssignRampColors(points);
 }
+
+// globals this file uses, with the values the game starts with
+AutoRef g16d6974;  // 0x016d6974
+AutoRef g16d698c;  // 0x016d698c
+AutoRef g16d6990;  // 0x016d6990
+AutoRef g16d6994;  // 0x016d6994
+AutoRef g16d6998;  // 0x016d6998
+ImageRef g16d6a78;  // 0x016d6a78
+ImageRef g16d6a7c;  // 0x016d6a7c
+ImageRef g16d6a80;  // 0x016d6a80
+ImageRef g16d6a8c;  // 0x016d6a8c
+ImageRef g16d6a90;  // 0x016d6a90
+ImageRef g16d6a94;  // 0x016d6a94
+ImageRef g16d6aa0;  // 0x016d6aa0
+ImageRef g16d6aa8;  // 0x016d6aa8
+AutoRef g16d6ab0;  // 0x016d6ab0
+AutoRef g16d6ab4;  // 0x016d6ab4
+AutoRef g16d6ab8;  // 0x016d6ab8
+AutoRef g16d6abc;  // 0x016d6abc
+AutoRef g16d6ac0;  // 0x016d6ac0
+AutoRef g16d6ac4;  // 0x016d6ac4
+AutoRef g16d6ac8;  // 0x016d6ac8
+AutoRef g16d6acc;  // 0x016d6acc

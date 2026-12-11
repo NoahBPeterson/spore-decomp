@@ -23,7 +23,7 @@ float RandomRange(float, float);  // 0x00572a10
 using SP::cEmpire;
 
 // Retail tuning constants loaded from the game's data segments.
-extern float g_1;        // 0x01485720
+extern "C" float DAT_01485720;        // 0x01485720
 extern float g_0;        // 0x01485378
 extern float g_0_01;     // 0x013eb960
 float g_0_04 = 0.04f;     // 0x013ef53c
@@ -153,7 +153,7 @@ int cSPSpaceEconomyTuning::GetHomeWorldBuildingMultiplier()
 int cSPSpaceEconomyTuning::GetEnergyRechargeDelayMS()
 {
     cPropertyList* pl = mPropList;
-    float value = g_1;
+    float value = DAT_01485720;
     Prop* prop;
     if (pl && pl->GetProperty(0x5b14971, (void**)&prop) && prop->type == 0xd)
         return (int)(*((EA::Variant*)prop)->GetFloat() * 1000.0f);
@@ -194,7 +194,7 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
     int buildings = 0;
     GetTurretAndBuildingCounts(placeBits, &turrets, &buildings);
 
-    float turretMul = g_1;
+    float turretMul = DAT_01485720;
     cPropertyList* pl = mPropList;
     if (pl) {
         Prop* prop;
@@ -202,7 +202,7 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
             turretMul = *((EA::Variant*)prop)->GetFloat();
     }
 
-    float buildingMul = g_1;
+    float buildingMul = DAT_01485720;
     pl = mPropList;
     if (pl) {
         Prop* prop;
@@ -212,7 +212,7 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
 
     int base = (int)(((float)buildings * buildingMul + (float)turrets * turretMul) * g_0_04);
 
-    float add = g_1;
+    float add = DAT_01485720;
     pl = mPropList;
     if (pl) {
         Prop* prop;
@@ -225,7 +225,7 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
 // @ 0x010307a0
 float f010307a0(void* props, uint idA, uint idB)
 {
-    float value = g_1;
+    float value = DAT_01485720;
     if (props == 0)
         return value;
     int tribe = ((SP::cSPBadgeManager*)((cGameData*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe42a0();
@@ -347,3 +347,6 @@ void EconomyTuning::Init()
     mValues.reserve(3);
     FUN_00bb15d0(mProperties.mpObject, 0x566a42f, 0xd, &mValues);
 }
+
+// globals this file uses, with the values the game starts with
+float g_0_01 = 0.01f;  // 0x013eb960

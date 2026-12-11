@@ -2182,7 +2182,7 @@ float g_15180c0 = 15.0f;   // 0x015180c0
 float g_15180d0 = 0.037222218f;   // 0x015180d0 vertebra half width
 float g_15ba104 = 0.05f;   // 0x015ba104
 float g_13f893c = 0.01f;   // 0x013f893c
-extern void* g_15180ac;   // 0x015180ac
+extern "C" void* g_15180ac;   // 0x015180ac
 extern char g_13f1ab0[];  // 0x013f1ab0 cILayer vtable
 extern char g_13f89a4[];  // 0x013f89a4
 class cHavokMemory {
@@ -3826,3 +3826,9 @@ void cPathShape::IntersectLine(const Vector2& p1, const Vector2& p2, cPathShape*
       AddIntersection(*(Vector2*)&points[2], 1, other);
   }
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float g_1485378 = 0.0f; }  // 0x01485378
+namespace SP { float g_1485720 = 1.0f; }  // 0x01485720
+float g_015ba0d0 = 1.0f;  // 0x015ba0d0
+float g_015ba0d4 = 0.05f;  // 0x015ba0d4

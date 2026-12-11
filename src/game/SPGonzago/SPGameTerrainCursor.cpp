@@ -401,3 +401,8 @@ void InitGameTerrainCursorAttributes()
     { Attribute a("mAnchorValid", 0x25b3050, 0x160, Readb, Writeb, ReadTextb, WriteTextb, Validb, ToXmlb); *(Attribute*)&GameTerrainCursor_sAttributes[11] = a; }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot GameTerrainCursor_sAttributes[12]; }  // 0x01568e18
+void* g_167e7a4 = 0;  // 0x0167e7a4
+void* g_167e898 = 0;  // 0x0167e898

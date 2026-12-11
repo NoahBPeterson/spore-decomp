@@ -587,3 +587,9 @@ void FUN_00ccff40()
     if ((uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor() != esi)
         ((CurMgrT*)FUN_0067cab0())->FindLocal(esi);
 }
+
+// globals this file uses, with the values the game starts with
+char g_169b240[36];  // 0x0169b240
+float g_169b264 = 0.0f;  // 0x0169b264
+float g_169b268 = 0.0f;  // 0x0169b268
+float g_169b26c = 0.0f;  // 0x0169b26c

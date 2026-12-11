@@ -120,7 +120,7 @@ extern float gEpsilon;           // 0x014718ec  1.52587890625e-05f
 extern float gZeroF;             // 0x01485378  0.0f
 static const float gFiveF = 5.0f;             // 0x01486110  5.0f
 extern float gWaterSearchDist;   // 0x01582e8c  100.0f
-extern float gFiftyF;            // 0x01582f5c  50.0f
+extern float g_01582f5c;            // 0x01582f5c  50.0f
 float gViewerOrigin[3];   // 0x01693e50..0x01693e58
 int gViewerGuard = 0;       // 0x01693e4c
 extern SP::cDataSerializerGeneric gEggSerializerList; // 0x015778f0
@@ -1709,7 +1709,7 @@ int __cdecl FUN_00c6af40(AnimalNoun* a, void* herdPtr)
             float d2 = dx * dx;
             d2 += dy * dy;
             d2 += dz * dz;
-            if (!(d2 < gFiftyF * gFiftyF))
+            if (!(d2 < g_01582f5c * g_01582f5c))
                 return 0;
         }
         return 1;
@@ -2231,7 +2231,7 @@ struct NounManagerStub_s00c6_cf10 {
 };
 struct RandomGlobalStub_s00c6_cf10 {
 };
-extern "C" int g_150c8d8;                                           // 0x0150c8d8
+extern "C" int sTuning_150c8d8;                                           // 0x0150c8d8
 extern "C" RandomGlobalStub_s00c6_cf10 g_1601760;                   // 0x01601760
 extern "C" u32 g_169e370;                                           // 0x0169e370
 #pragma float_control(precise, off, push)
@@ -2269,7 +2269,7 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
     egg->mState = (SP::cEgg_s00c6_a550::EggState)state;
     if (bFixedHatchTime)
         FUN_00c6a100(egg);
-    egg->mTimeToHatch = g_150c8d8;
+    egg->mTimeToHatch = sTuning_150c8d8;
     if (toHatch) {
         SP::RefObj* oldToHatch = egg->mpToHatch;
         SP::RefObj* newToHatch = (SP::RefObj*)toHatch;
@@ -2817,3 +2817,10 @@ void InitHerdAttributes()
     }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+float gZeroF = 0.0f;  // 0x01485378
+namespace Simulator { AttrSlot cEgg_sAttributes[6]; }  // 0x015778f0
+u8 gUnknownFlag = 0;  // 0x015d8b55
+extern "C" u32 g_169e370 = 0;  // 0x0169e370
+extern "C" int sTuning_150c8d8 = 60000;  // 0x0150c8d8

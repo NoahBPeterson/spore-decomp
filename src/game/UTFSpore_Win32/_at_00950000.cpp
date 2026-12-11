@@ -352,7 +352,7 @@ extern u32 __cdecl ModulateARGB32(u32 a, u32 b);                     // 0x95f8c0
 // ---- items of slice s0095b310 end
 
 // ---- items of slice s0095d000 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* kSerTypeTable[];                                                          // 0x154eea0
+extern "C" void* kSerTypeTable[];                                                          // 0x154eea0
 extern void* __cdecl VectorDoInsertValue(void* begin, void* pos, int count);           // 0x11e0744
 extern void* __cdecl OperatorNewArray(void* dst, int zero, unsigned size);             // 0x11e073e
 struct WString16 {   // eastl::basic_string<wchar_t, CoreAllocatorAdapter>, 16 bytes
@@ -1340,3 +1340,8 @@ void CM::Multiply(const float* o)
             ((int*)m)[0x10] = ((const int*)o)[0x10];
     }
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_154ede4[4]; }  // 0x0154ede4
+extern "C" { char g_154ede8[4]; }  // 0x0154ede8
+extern "C" { char g_154edec[4]; }  // 0x0154edec

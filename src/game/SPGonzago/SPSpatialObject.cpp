@@ -16,7 +16,7 @@ extern "C" char g_1473758[];
 #include "rw/math/fpu/VectorTemplates.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
+extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 0x0157a1f8
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
@@ -30,7 +30,7 @@ struct Variant {  // defined in SPGonzago/SPCommParser.cpp
 using SP::cVarListSerializer;
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
+extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 0x0157a1f8
 struct VObj174 {
 virtual void     v000();
 virtual void v004();
@@ -118,7 +118,7 @@ struct Transform {
     void SetRotation(const Matrix3& m) { rot = m; flags |= 2; ++version; }
 };
 extern Vec3    g_vec1695248;   // 0x01695248
-extern Quat    g_quat157a1c8;  // 0x0157a1c8
+extern "C" Quat    g_quat157a1c8;  // 0x0157a1c8
 cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern Matrix3 g_mat16952ac;   // 0x016952ac
 Vec3 g_vec1695304;   // 0x01695304
@@ -422,7 +422,7 @@ bool SP::cSpatialObject::Write(SP::cIObjectDatabaseOStream& stream) const
     uint32_t type = 0x1186577;
     VObj174* pIo = writer->v018();
     EA::IO::WriteUint32(pIo, &type, 1, 0);
-    SP::cVarListSerializer serializer(this, kSpatialObjectSerializerList, 0x1a80d26);
+    SP::cVarListSerializer serializer(this, gInteractableSpatialSerializerList, 0x1a80d26);
     return serializer.Serialize(stream);
 }
 
@@ -1093,3 +1093,16 @@ void InitSpatialObjectAttributes()
   gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, rd_c88b60_E, wr_c88b80_E, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
   gSpatialObjectAttributes[24] = Attribute("mbIsGhost", 0x771d7b4, 0x78, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
 }
+
+// globals this file uses, with the values the game starts with
+char g_empty13ec47c = 0;  // 0x013ec47c
+float DAT_01695248 = 0.0f;  // 0x01695248
+float DAT_0169524c = 0.0f;  // 0x0169524c
+float DAT_01695250 = 0.0f;  // 0x01695250
+float DAT_016952a0 = 0.0f;  // 0x016952a0
+float DAT_016952a4 = 0.0f;  // 0x016952a4
+float DAT_016952a8 = 0.0f;  // 0x016952a8
+Matrix3 g_mat16952ac;  // 0x016952ac
+float DAT_016952f4 = 0.0f;  // 0x016952f4
+float DAT_016952f8 = 0.0f;  // 0x016952f8
+float DAT_016952fc = 0.0f;  // 0x016952fc

@@ -683,7 +683,7 @@ extern u32  g_16dad10;   // 0x016dad10
 float gDefaultOrnamentRotation[4] = { 0.0f, 0.0f, 0.0f, 1.0f };   // identity quaternion
 char gOrnamentDataVarList[8];   // cOrnamentData variable list
 extern u16  g_emptyString16_begin[1];   // 0x01667bac
-extern u16  g_emptyString16_end[1];     // 0x01667bae
+extern "C" u16  g_1667bae[1];     // 0x01667bae
 struct cVarListSerializer
 {
     u32  mData[0x280];                                   // +0x000
@@ -1217,7 +1217,7 @@ namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&g_sAttributes[IDX] = a; }
 }
 namespace Simulator {
-extern AttrSlot g_sAttributes[];
+extern "C" AttrSlot g_sAttributes[];  // 0x015b52b0
 }
 namespace Simulator {
 template<typename T> bool IRead(ISerializerReadStream*, void*);
@@ -1667,7 +1667,7 @@ inline T* CopyRemainingOrnaments(T* first, T* last, T* destination) {
 // ---- items of slice s00ff1840 end
 
 // ---- items of slice s00ff18a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char kEastlAllocFile[];  // 0x013ebb38
 struct TElement_s00ff_18a0 {
     float mf00, mf04, mf08, mf0c;   // +0x00
     float mf10, mf14, mf18, mf1c;   // +0x10
@@ -1689,7 +1689,7 @@ struct OrnamentVec {
     }
     TElement_s00ff_18a0* DoAllocate(uint n)
     {
-        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "EASTL", 0, 0, (char const*)((int)g_013ebb38), 0xd1) : 0;
+        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "EASTL", 0, 0, (char const*)((int)kEastlAllocFile), 0xd1) : 0;
     }
     void DoFree(TElement_s00ff_18a0* p)
     {
@@ -2693,10 +2693,10 @@ cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* ecx_this, vo
     ecx_this->mFlags = 0;
     ecx_this->mBeg = g_emptyString16_begin;
     ecx_this->mEnd = g_emptyString16_begin;
-    ecx_this->mCap = g_emptyString16_end;
+    ecx_this->mCap = g_1667bae;
     ecx_this->m2Beg = g_emptyString16_begin;
     ecx_this->m2End = g_emptyString16_begin;
-    ecx_this->m2Cap = g_emptyString16_end;
+    ecx_this->m2Cap = g_1667bae;
     ecx_this->mBuildings.mBegin = 0;
     ecx_this->mBuildings.mEnd = 0;
     ecx_this->mBuildings.mCap = 0;
@@ -3097,3 +3097,14 @@ unsigned int SP::cCivData::GetColorID() const
 {
     return mColorID;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+namespace SP { void* gVehicleVarList[2]; }  // 0x015b4f28
+namespace SP { void* gBuildingVarList[2]; }  // 0x015b5018
+AttrSlot gAttr01397890[19];  // 0x015b5510
+AttrSlot gAttr01397ff0[6];  // 0x015b59c0
+AttrSlot gAttr01398270[4];  // 0x015b5b68
+AttrSlot gAttr01398420[5];  // 0x015b5c98
+namespace SP { cVector3 gDefaultTribePosition; }  // 0x016dad08
+extern "C" char g_015aefd0 = 0;  // 0x015aefd0

@@ -223,7 +223,7 @@ cItemID gShieldItemID;                                 // 0x016e14d0
 cItemID gCloakItemID;                                  // 0x016e15e4
 cItemID gRallyCallItemID;                              // 0x016e17a0
 cItemID gSoothingSongItemID;                           // 0x016e174c
-extern u8      gChargePropertyId_013f94d4;                    // 0x013f94d4
+extern "C" u8      DAT_013f94d4;                    // 0x013f94d4
 u32 gToolGlobalD8 = 0;                                     // 0x016e12d8
 u32 gToolGlobalDC = 0;                                     // 0x016e12dc
 u32 gToolGlobalE0 = 0;                                     // 0x016e12e0
@@ -1569,7 +1569,7 @@ void FUN_00bdd350();
 void FUN_00c2e4e0();
 void FUN_0104e750();
 void FUN_0104e780();
-extern PropDesc g_015b8850, g_015b888c, g_015b88c8, g_015b8904, g_015b8940, g_015b897c, g_015b89b8, g_015b89f4, g_015b8a30, g_015b8a6c, g_015b8aa8, g_015b8ae4, g_015b8b20, g_015b8b5c, g_015b8b98, g_015b8bd4;
+extern PropDesc g_015b8850; extern PropDesc g_015b888c; extern PropDesc g_015b88c8; extern PropDesc g_015b8904; extern PropDesc g_015b8940; extern PropDesc g_015b897c; extern PropDesc g_015b89b8; extern PropDesc g_015b89f4; extern PropDesc g_015b8a30; extern PropDesc g_015b8a6c; extern PropDesc g_015b8aa8; extern PropDesc g_015b8ae4; extern PropDesc g_015b8b20; extern PropDesc g_015b8b5c; extern PropDesc g_015b8b98; extern "C" PropDesc g_015b8bd4;  // 0x015b8bd4
 // ---- items of slice s013ac650 end
 
 
@@ -1874,7 +1874,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
         gShieldItemID.typeID == mItemID.typeID &&
         gShieldItemID.groupID == mItemID.groupID) {
         if (mEffect114 != 0)
-            return FUN_00bfc480(mEffect114->ActivateVfx(&gChargePropertyId_013f94d4));
+            return FUN_00bfc480(mEffect114->ActivateVfx(&DAT_013f94d4));
         return FUN_00bfc480(0);
     }
     if (gCloakItemID.instanceID == mItemID.instanceID &&
@@ -3992,3 +3992,6 @@ void FUN_013ac650()
     g_015b8bd4 = PropDesc("mIsInUse", 0x057f830fu, 128, (fp)&FUN_00692ca0,
         (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)&FUN_00693090, (fp)&FUN_00694fa0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057ce00);
 }
+
+// globals this file uses, with the values the game starts with
+u32 gVerbEventIDs[14] = { 0x4a32d09u, 0x5e667a2u, 0x611691fu, 0x6117665u, 0x6255124u, 0x6116922u, 0x612d770u, 0x643d5cbu, 0x643d5ccu, 0x653a95bu, 0x6565534u, 0x66605a6u, 0x668af00u, 0x44f1189u };  // 0x0149acd4

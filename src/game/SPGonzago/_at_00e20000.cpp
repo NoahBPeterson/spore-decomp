@@ -1734,3 +1734,10 @@ bool cSPUIAssetDiscoveryManager::HandleAssetMessage(uint32_t nMessage, const voi
     }
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_016a0dd4 = 0.0f;  // 0x016a0dd4
+float DAT_016a0dd8 = 0.0f;  // 0x016a0dd8
+float DAT_016ac208 = 0.0f;  // 0x016ac208
+float DAT_016ac20c = 0.0f;  // 0x016ac20c
+float DAT_016ac210 = 0.0f;  // 0x016ac210
