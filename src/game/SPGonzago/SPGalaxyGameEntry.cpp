@@ -4348,6 +4348,9 @@ void* __fastcall FUN_00e20780(void* mem);                                       
 extern cModelSetup* gSimulator;       // 0x016a0b08
 inline void* VFn(void* p, int off) { return *(void**)(*(char**)p + off); }
 struct PanelOps {
+    void M4450(int a, float b, float c, int d);   // 0x00de4450
+    void M44a0(int a, float b, float c, int d);   // 0x00de44a0
+    void M44f0(float a, float b, int c);          // 0x00de44f0
     void M8760(float a, float b);                 // 0x00de8760
     void Ma200();                                 // 0x00dea200
     int  M81b0();                                 // 0x00de81b0
@@ -8964,7 +8967,7 @@ int __fastcall FUN_00ddda30(void* self)
 // @ 0x00dddaa0
 char __stdcall FUN_00dddaa0(int a1, float a2, float a3, int a4)
 {
-    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00dd_cdc0)->FUN_00de4450(a1, a2, a3, a4);
+    ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M4450(a1, a2, a3, a4);
     if (kGUI_PanelIDs_s00dd_cdc0->mState == 4)
         return 1;
     if (a1 == 0x3ea) {
@@ -8979,7 +8982,7 @@ char __stdcall FUN_00dddaa0(int a1, float a2, float a3, int a4)
 char __stdcall FUN_00dddb10(int a1, float a2, float a3, int a4)
 {
     if (kGUI_PanelIDs_s00dd_cdc0 != 0)
-        ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00dd_cdc0)->FUN_00de44a0(a1, a2, a3, a4);
+        ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M44a0(a1, a2, a3, a4);
     if (kGUI_PanelIDs_s00dd_cdc0->mState == 4)
         return 1;
     if (a1 == 0x3ea) {
@@ -8995,7 +8998,7 @@ char __stdcall FUN_00dddb10(int a1, float a2, float a3, int a4)
 // @ 0x00dddba0
 void __stdcall FUN_00dddba0(float a1, float a2, int a3)
 {
-    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00dd_cdc0)->FUN_00de44f0(a1, a2, a3);
+    ((PanelOps*)kGUI_PanelIDs_s00dd_cdc0)->M44f0(a1, a2, a3);
 }
 
 // @ 0x00dddbd0
