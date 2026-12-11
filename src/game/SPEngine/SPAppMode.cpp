@@ -800,3 +800,8 @@ void SP::cApp::AddAppMode(IAppMode* mode, unsigned id, const char* name)
     ((BasicString*)&info.mName)->assign(name, name + strlen(name));
     reinterpret_cast<AppModeVec*>(&mAppModesBegin)->DoInsertValue(reinterpret_cast<SP::cAppModeInfo*>(&info));
 }
+
+#include "eastl/memory.h"
+
+// @ 0x007d8890
+template cAppModeInfoC* eastl::uninitialized_copy_ptr<cAppModeInfoC>(cAppModeInfoC*, cAppModeInfoC*, cAppModeInfoC*);

@@ -846,3 +846,9 @@ void SetKeywordName(int index, const char* name)
 // globals this file uses, with the values the game starts with
 extern "C" { uchar g_alloc_pool[64]; }  // 0x01678fc8
 extern "C" void* g_free_list = 0;  // 0x01678fd8
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+#include "eastl/memory.h"
+
+// @ 0x00aa1d70
+template cAnimationCurve* eastl::uninitialized_copy_ptr<cAnimationCurve>(cAnimationCurve*, cAnimationCurve*, cAnimationCurve*);

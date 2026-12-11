@@ -6,3 +6,4 @@
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ?pixie_free@@YAXPAUt_pixie@@@Z  00a3e0d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ?CopyBackwardPixieSlot@@YAPAUPixieSlot@@PAU1@00@Z  00a3e220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ?pixie_new@@YAHPAX0HPAUAtom@@@Z  00a3ed00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectPixie.cpp  ??$uninitialized_copy_ptr@UPixieSlot@@@eastl@@YAPAUPixieSlot@@PAU1@00@Z  00a3e040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

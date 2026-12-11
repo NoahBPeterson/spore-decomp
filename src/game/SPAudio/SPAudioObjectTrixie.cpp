@@ -1004,3 +1004,11 @@ extern "C" bool SP_Audio_Trixie_Register() throw(...)
 
 // globals this file uses, with the values the game starts with
 char kStrSymUse[] = "use";  // 0x01453a40
+
+#include "eastl/memory.h"
+
+// @ 0x00a3f6e0
+template TrackEntry* eastl::uninitialized_copy_ptr<TrackEntry>(TrackEntry*, TrackEntry*, TrackEntry*);
+
+// @ 0x00a3fc40
+template Track* eastl::uninitialized_copy_ptr<Track>(Track*, Track*, Track*);
