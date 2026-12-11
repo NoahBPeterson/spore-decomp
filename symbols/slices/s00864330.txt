@@ -1,6 +1,6 @@
 00864330 ?FUN_00864330@@YGHHHPAEH@Z  # FUN_00864330 migrated from s00864330 (verbatim, slice spelling)
 008644f0 FUN_008644f0   # Spore scanline layout converter (mode 0/1/2: packed<->planar, palette/A/RGB); complete nonmatching
-00864680 JpgErrorExit   # jpeg error_exit handler: destroys the jpeg object, then longjmp (32 bytes)
+00864680 FUN_00864680   # JPG_write's jpeg error_exit handler: calls the error's output routine, then longjmp (32 bytes)
 008646a0 FUN_008646a0   # JPG_write: encode body (create_compress/set_defaults/set_quality/start_compress/write_marker/write_scanlines/finish_compress); complete nonmatching
 00864910 _FUN_00864910@4  # FUN_00864910 migrated from s00864330 (verbatim, slice spelling)
 00864930 _FUN_00864930  # FUN_00864930 migrated from s00864330 (verbatim, slice spelling)
