@@ -90,11 +90,11 @@ bool FUN_0113ad50(PlugInA* p)
 	FUN_0113ad10((unsigned char*)p, 0x28);
 	float a = g_14b7930, b = g_1485720;
 	p->m_p28 = a;
+	float c = g_13eb95c;
 	p->m_p30 = b;
 	p->m_pb8 = a;
 	float latency = g_13fec70;
 	p->m_pbc = b;
-	float c = g_13eb95c;
 	p->m_p38 = c;
 	p->m_pc0 = c;
 	p->m_pa0 = 0;

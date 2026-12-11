@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-0113ad50 10 schedule: same stores, same latency update; cl emits the 0x30 store before the 0x28 store and loads the third constant later than retail. Same behaviour.
+0113ad50 10 schedule: same stores and latency update; loading a, b and storing 0x28 before reading the third constant (c) now gives retail's register use (c in xmm2, kept for 0x38/0xc0) and leaves one difference: cl issues the 0x28 store just before the c load, retail just after it. Tried: c read at the top, with a/b, after 0x30, latency first/last, chained 0x38/0xc0 and 0x28/0xb8 stores, a/b swapped, all globals read directly; c2force swap K=1..20 and order R=1..2 over node pairs 1..12 (all fail at the c-load relocation). Same behaviour.
 0113ba40 60 schedule: reset command; retail peels the first list pop and keeps zero in ebx, cl keeps one loop. Same writes.
