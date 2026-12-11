@@ -17,14 +17,6 @@
 using SP::cCombatant;
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
-#include "SP/GonzagoSystems.h"
-#include "SP/Accessor.h"
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-bool FUN_00b673c0(void*);  // 0x00b673c0
-bool cSPPieMenu_ContainsWindow(void*);  // 0x00b7c870
-void cSPPieMenu_HideUTFMenu(char);  // 0x00b7c810
-struct IV_s00b6_94a0;
-void FUN_00b69990(IV_s00b6_94a0*);  // 0x00b69990
 namespace SP { class cGameNounManager; }
 namespace SP {
 cGameNounManager* NounManager();  // 0x00b3d300
@@ -174,6 +166,7 @@ cTurret*      __cdecl CastTurret(cGameObject* obj);               // 0x00B18720
 void*         __cdecl CastGameBundle(cGameObject* obj);           // 0x00CCE8F0
 void*         __cdecl GetObjectInfo(cGameObject* obj);            // 0x00AE6740
 void          __cdecl GetActivePlanet();                          // 0x01021260
+bool __cdecl IsTributeObject(cGameObject* obj);                   // 0x00B673C0
 bool __cdecl IsPieMenuOpen();                                     // 0x00B7C780
 bool __cdecl IsCreature(cGameObject* obj);                        // 0x00B188B0
 bool __cdecl IsTribe(cGameObject* obj);                           // 0x00B18740
@@ -181,6 +174,7 @@ bool __cdecl IsTribeMember(cGameObject* obj);                     // 0x00B18760
 bool __cdecl IsCity(cGameObject* obj);                            // 0x00B187B0
 bool __cdecl IsVehicle(cGameObject* obj);                         // 0x00B18790
 bool __cdecl IsBuilding(cGameObject* obj);                        // 0x00B187F0
+void __cdecl PlayRolloverSound(cGameObject* obj);                 // 0x00B69990
 bool __cdecl IsSpaceToolActive();                                 // 0x00E09540
 bool __cdecl CanUseSpaceTool(void* obj);                          // 0x00E09AD0
 bool __cdecl IsBanToolActive();                                   // 0x00DD1230
@@ -188,6 +182,9 @@ bool __cdecl CanBan(cGameObject* obj);                            // 0x00DD18B0
 void __cdecl PositionRollover(ISpatial* object, const Rectangle& area, float* x, float* y,
                               int* flipped, float offset);       // 0x00E2EAB0
 int  __cdecl GetRecorderState();                                  // 0x00435E90
+void __cdecl PlayAudio(uint32_t id, int state);                   // 0x00435ED0
+bool __cdecl IsPieMenuWindow(struct IWindow* window);             // 0x00B7C870
+void __cdecl HideUTFMenu(int hide);                               // 0x00B7C810
 struct IWindow {
     /* 00h */ virtual int AddRef();
     /* 04h */ virtual int Release();
@@ -274,6 +271,7 @@ PAD_VIRT(40);
 PAD_VIRT(44);
     /* 48h */ virtual IWindow* GetFocusWindow(int flags);
 };
+IWindowManager* __cdecl WindowManager();                          // 0x0067CAA0
 template <class T> struct AutoRefCount {
     T* mpObject;
     AutoRefCount(T* p) : mpObject(p) { if (p) p->AddRef(); }
@@ -399,6 +397,7 @@ IGameView* __cdecl GameView();                                    // 0x00B3D240
 struct cGameState { uint32_t pad[0x2c / 4]; int mMode; };
 cGameState* __cdecl GameState();                                  // 0x00B3D4D0
 struct cInputState { bool IsBusy(); };                            // 0x00B5CA60
+cInputState* __cdecl InputState();                                // 0x00B3D230
 uint32_t __cdecl GetCurrentGameMode();                            // 0x00B5B800
 enum { kGameCiv = 0x1654C04 };
 struct cCivToolInfo { bool IsToolActive(); bool IsTargetTool(); };  // 0x00CF0FE0 / 0x00CF0E10
@@ -438,7 +437,7 @@ public:
 };
 static __declspec(noinline) void ShowObjectRollover(cGameObject* obj)
 {
-    if (!obj || !FUN_00b673c0(obj) || IsPieMenuOpen())
+    if (!obj || !IsTributeObject(obj) || IsPieMenuOpen())
         return;
     int mode = GameState()->mMode;
     if (mode == 1 || mode == 2)
@@ -451,7 +450,7 @@ static __declspec(noinline) void ShowObjectRollover(cGameObject* obj)
         if (IsCity(obj) || IsVehicle(obj) || IsBuilding(obj))
             return;
     }
-    FUN_00b69990((IV_s00b6_94a0*)obj);
+    PlayRolloverSound(obj);
 }
 // ---- items of slice s00e35370 end
 
@@ -544,6 +543,7 @@ struct MessageServerT {
     virtual void     v28();
     virtual void     v2c(void* pHandler, uint32_t msgId, uint32_t unused);  // +0x2c
 };
+MessageServerT* MessageServer();                            // 0x0067dcc0
 struct cSPUIMeter {
     virtual void v00();                                     // +0x00
     virtual void v04();
@@ -640,6 +640,7 @@ bool __cdecl FUN_00b18760(void* pObject);   // 0x00b18760 creature tag
 bool __cdecl FUN_00b187b0(void* pObject);   // 0x00b187b0
 bool __cdecl FUN_00b18790(void* pObject);   // 0x00b18790
 bool __cdecl FUN_00b187f0(void* pObject);   // 0x00b187f0
+void __cdecl FUN_00b69990(void* pObject);   // 0x00b69990
 
 void HandleAssetSwatchObject(void* pObject)
 {
@@ -664,13 +665,13 @@ void HandleAssetSwatchObject(void* pObject)
         if (FUN_00b187f0(pObject))
             return;
     }
-    FUN_00b69990((IV_s00b6_94a0*)pObject);
+    FUN_00b69990(pObject);
 }
 
 // @ 0x00e351b0
 cSwatchStripService::~cSwatchStripService()
 {
-    MessageServerT* pServer = (MessageServerT*)SP::MessageServer();
+    MessageServerT* pServer = MessageServer();
     if (pServer) {
         pServer->v2c((PaintSystem*)this, 0x03e9a620, 0xffffd8f1);
         pServer->v2c((PaintSystem*)this, 0x03e9a625, 0xffffd8f1);
@@ -741,7 +742,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
     else
         inTutorial = false;
 
-    if (!mbDisabled && !((cInputState*)SP::GonzagoSystem())->IsBusy() && !inTutorial) {
+    if (!mbDisabled && !InputState()->IsBusy() && !inTutorial) {
         cGameObject* obj = GameView()->GetHoveredObject();
         cCursorManager* cursorMgr = CursorManager();
 
@@ -970,7 +971,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                             return true;
                         mbTerrainEffectShown = true;
                         GameView()->GetTerrainPoint(&pos, 1, gInvalidScreenPos);
-                        RecordEvent2(0xab355c8f, GetRecorderState());
+                        PlayAudio(0xab355c8f, GetRecorderState());
                         GameView()->PlayEffect(0x37ac469, &pos, &gEffectDirection);
                         return true;
                     }
@@ -1040,12 +1041,12 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
     }
 
     if (mpCityRollover->mbVisible || IsPieMenuOpen()) {
-        AutoRefCount<IWindow> focus(((IWindowManager*)SP::ModelManager())->GetFocusWindow(1));
+        AutoRefCount<IWindow> focus(WindowManager()->GetFocusWindow(1));
         IWindow* root = mpCityRollover->GetRootWindow();
         if (root && !root->IsAncestorOf(focus))
             HideCityRollover();
-        if (!cSPPieMenu_ContainsWindow(focus))
-            cSPPieMenu_HideUTFMenu(1);
+        if (!IsPieMenuWindow(focus))
+            HideUTFMenu(1);
     }
     cCursorManager* cursorMgr = CursorManager();
     if (cursorMgr)

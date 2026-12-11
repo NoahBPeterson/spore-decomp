@@ -15,8 +15,6 @@ extern "C" char g_15820f8[];
 #include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCity.h"
-#include "SP/Accessor.h"
-int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00d06710 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -35,6 +33,7 @@ namespace SP {
 extern cSlotVTable gSlotVtbl;                            // 0x01479070
 }
 namespace SP {
+void __cdecl operator_delete_array(void* p);             // 0x00f47380
 }
 namespace SP {
 class cCountedSlot {
@@ -70,7 +69,9 @@ extern void* g_vtbl_14790d0;      // 0x014790d0
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
+int   __cdecl FUN_009399c0(void*, void*, ...);     // 0x009399c0  Sprintf16 (cdecl varargs)
 u32   __cdecl FUN_00458a40(void*);                 // 0x00458a40
+void* __cdecl FUN_0067de30();                      // 0x0067de30  SP::PropertyManager
 struct Ext {
     void* NounMgr(void*);                          // 0x00b3d300
     void* NounLookup();                            // 0x00b25f40
@@ -135,6 +136,7 @@ struct C103 {
 // ---- items of slice s00d07770 end
 
 // ---- items of slice s00d084d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl SP_PropertyManager();                       // 0x0067de30
 typedef int            s32;
 typedef void  (__thiscall* FnV)(void*);
 typedef char  (__thiscall* FnC2)(void*, u32, u32);
@@ -246,7 +248,7 @@ void* __thiscall cCountedSlot::FUN_00d070b0(uint32_t flags)
     if (p4)
         p4->Destroy();
     if (flags & 1)
-        operator delete[](this);
+        operator_delete_array(this);
     return this;
 }
 }  // namespace SP
@@ -271,7 +273,7 @@ void* __thiscall cCountedSlot2::FUN_00d07590(uint32_t flags)
     if (p4)
         p4->Destroy();
     if (flags & 1)
-        operator delete[](this);
+        operator_delete_array(this);
     return this;
 }
 }  // namespace SP
@@ -304,19 +306,19 @@ void C103::FillCounts()
     Ext* layout = *(Ext**)(p + 4);        // re-read before each lookup
     void* w = layout->FindWindowByID(0x62770ed, 1);
     if (w != 0) {
-        Sprintf16((short*)buf, (wchar_t const*)g_countFormat_13f01bc, a);
+        FUN_009399c0(buf, g_countFormat_13f01bc, a);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
     layout = *(Ext**)(p + 4);
     w = layout->FindWindowByID(0x62770ee, 1);
     if (w != 0) {
-        Sprintf16((short*)buf, (wchar_t const*)g_countFormat_13f01bc, b);
+        FUN_009399c0(buf, g_countFormat_13f01bc, b);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
     layout = *(Ext**)(p + 4);
     w = layout->FindWindowByID(0x62770ef, 1);
     if (w != 0) {
-        Sprintf16((short*)buf, (wchar_t const*)g_countFormat_13f01bc, c);
+        FUN_009399c0(buf, g_countFormat_13f01bc, c);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
 }
@@ -495,7 +497,7 @@ int C103::CanAffordEmpire(int* desc)
 {
     char* p = (char*)this;
     int s = 0;
-    Ext* pm = (Ext*)SP::PropertyManager();
+    Ext* pm = (Ext*)FUN_0067de30();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
 
@@ -615,7 +617,7 @@ int C103::CanAffordEmpire(int* desc)
 u8 C103::TribeHasTool(int* desc)
 {
     int s = 0;
-    Ext* pm = (Ext*)SP::PropertyManager();
+    Ext* pm = (Ext*)FUN_0067de30();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
     if (s == 0) return 0;
@@ -638,7 +640,7 @@ int C103::CanAffordTribe(int* desc)
 {
     char* p = (char*)this;
     int s = 0;
-    Ext* pm = (Ext*)SP::PropertyManager();
+    Ext* pm = (Ext*)FUN_0067de30();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
 
@@ -707,7 +709,7 @@ int Obj84D0::Do(Request84D0* req, Props84D0* out)
 {
     void* self = (void*)this;
     void* prop = 0;
-    void* pm = SP::PropertyManager();
+    void* pm = SP_PropertyManager();
     if (prop != 0) {
         void* old = prop;
         prop = 0;
