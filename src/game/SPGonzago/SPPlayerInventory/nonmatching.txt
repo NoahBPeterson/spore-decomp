@@ -8,4 +8,3 @@
 00ff4b90 316 cSPPlayerInventory::UseToolSet: complete; the tool-set build loop inlines CreateToolFromToolID plus the vector push and retail keeps several pointers live differently (412 vs 439 bytes). [equiv WEAK: 399 valid inputs, 17.0% coverage]
 00ff4d50 194 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
 00ff5190 45 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
-01399700 98 regalloc: PropTableInit_99700; complete (7 property records). Typing PropDesc::f1c as a function pointer and giving mbHasAddedItem its real f1c/f34/f38 fixed the field disagreements; the only remaining diff is c2 hoisting the shared f34 0xb1fbf0 into ebx for records 5-6 instead of re-materialising the immediate store, so 700 vs 703 bytes (a 3-byte win). Tried seeding d from g_props_99700[0] (adds a common-prefix memcpy, 716) and spelling f34 as (void*)&FUN_00b1fbf0 (CSEs to the same hoist). [earlier shape: equiv PASS, 400 valid, 100.0% cov] flags /O2 /MD /Gy /TP /arch:SSE

@@ -1175,6 +1175,9 @@ cPlayerInventory_s00ff_4d50* __thiscall cPlayerInventory_s00ff_4d50::ctor()
     return this;
 }
 
+// 0x00b1fbf0: AlwaysValid<T> (return true); the linker folds every instance to one body
+template<typename T> bool AlwaysValid();
+
 // @ 0x01399700
 void PropTableInit_99700()
 {
@@ -1192,7 +1195,7 @@ void PropTableInit_99700()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c95780;
     d.f28 = (void*)&FUN_00c6adc0; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&SP::AlwaysTrue;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)(bool (*)())&AlwaysValid<void*>;
     d.f38 = (void*)&FUN_00c6c4e0;
     d.offset = 0x74u;
     g_props_99700[1] = d;
@@ -1228,7 +1231,7 @@ void PropTableInit_99700()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseLong;
-    d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
+    d.f30 = (void*)&FormatUInt32; d.f34 = (void*)(bool (*)())&AlwaysValid<uint32_t>;
     d.f38 = (void*)&FUN_0057cde0;
     d.offset = 0x48u;
     g_props_99700[5] = d;
@@ -1237,7 +1240,7 @@ void PropTableInit_99700()
     d.f18 = 0; d.f1c = &FUN_00ff3cf0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00ac8750;
     d.f28 = (void*)&FUN_00ac8780; d.f2c = (void*)&ParseULong;
-    d.f30 = (void*)&FormatBool8; d.f34 = (void*)&SP::AlwaysTrue;
+    d.f30 = (void*)&FormatBool8; d.f34 = (void*)(bool (*)())&AlwaysValid<bool>;
     d.f38 = (void*)&FUN_0057ce00;
     d.offset = 0x94u;
     g_props_99700[6] = d;

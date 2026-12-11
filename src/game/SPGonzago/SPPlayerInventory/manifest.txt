@@ -15,3 +15,4 @@
 ../src/game/SPGonzago/SPPlayerInventory.cpp  ?FUN_00ff4540@cSPPlayerInventory@@QAEXPAUcInvItem@@@Z  00ff4540  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlayerInventory.cpp  ?Read@cPlayerInventory_s00ff_4d50@@QAE_NPAVcIObjectDatabaseIStream@SP@@@Z  00ff50f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlayerInventory.cpp  ?FUN_00ff4b10@cSPPlayerInventory@@QAEXPAUcInvItem@@@Z  00ff4b10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlayerInventory.cpp  ?PropTableInit_99700@@YAXXZ  01399700  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

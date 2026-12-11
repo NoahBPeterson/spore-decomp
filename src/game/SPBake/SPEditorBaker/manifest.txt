@@ -89,10 +89,10 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ??0D@@QAE@XZ  0041a980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Destroy@D@@UAEPAXI@Z  0041a9f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?CollectAndDestroy@@YA_NII@Z  0041aa40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?Extend@BoundingBox_s0041_bd50@@QAEXABUVector3_s0041_bd50@@@Z  0041bd50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?MaxComponent@@YAMPBUVector3_s0041_bd50@@@Z  0041bf30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?MaxVec@@YA?AUVector3_s0041_bd50@@ABU1@0@Z  0041bfb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?MinVec@@YA?AUVector3_s0041_bd50@@ABU1@0@Z  0041c0c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Extend@BoundsBox@@QAEXABUBoundsVec3@@@Z  0041bd50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?MaxComponent@@YAMPBUBoundsVec3@@@Z  0041bf30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?MaxVec@@YA?AUBoundsVec3@@ABU1@0@Z  0041bfb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?MinVec@@YA?AUBoundsVec3@@ABU1@0@Z  0041c0c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?DequeCopyImpl@@YA?AUDequeIter@@U1@00@Z  0042f720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?DequeCopyBackwardImpl@@YA?AUDequeIter@@U1@00@Z  0042f780  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??4ThreadedHolder@@QAEAAU0@ABU0@@Z  0042f8b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include

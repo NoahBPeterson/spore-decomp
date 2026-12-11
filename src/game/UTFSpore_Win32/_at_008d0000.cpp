@@ -33,18 +33,6 @@ extern "C" const float g_13ef574;   // 0x013ef574
 #include "EA/ResourceMan/Record.h"
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
-namespace EA { namespace IO { class GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
-public:
-    void SetProperty(int, float);  // 0x0093bb40
-}; } }
-namespace EA { namespace IO { struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
-}; } }
-struct Rec20;
-Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bb0
-namespace EA { namespace IO { class GraphicsFactoryAsyncRequest; } }
-void __fastcall FUN_0093bde0(EA::IO::GraphicsFactoryAsyncRequest*);  // 0x0093bde0
-namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 using rw::graphics::DeviceInfo;
 using EA::ResourceMan::Key;
 
@@ -323,6 +311,7 @@ void      FUN_008d4320(unsigned* a, unsigned* b, unsigned* c, int d);
 
 // ---- items of slice s008d4520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00c50ad0(int* dst, int* srcEnd, int* cur);   // 0x00c50ad0
+extern "C" int* FUN_00951bb0(int* begin, int* out, int* val);    // 0x00951bb0
 extern "C" void  FUN_008d4730(void* begin, void* end, int* key);              // 0x008d4730
 extern "C" void* FUN_00e23ee0(void* begin, void* end, void* key, void* obj);  // 0x00e23ee0
 typedef unsigned char uint8;
@@ -361,6 +350,7 @@ extern void* gVtbl1436678;                                             // 0x0143
 extern void* gVtbl13effb8;                                             // 0x013effb8
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 void* RBTreeIncrement(void* pNode);                                   // 0x00921580
+void  ZoneObjectDelete(void* pObject);                                // 0x00926060
 inline void** VtableOf(void* pObject) { return *reinterpret_cast<void***>(pObject); }
 namespace EA {
 namespace Thread {
@@ -825,7 +815,9 @@ virtual void w06();
     virtual void SetPosition(int delta, int mode);   // +0x28
     virtual void Flush();                            // +0x2c
     virtual int  Read(void* buf, int len);           // +0x30
+    bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc);  // 0x0093be30
     void* GetData();                                // 0x0093ba70
+    void  SetOption(int option, float value);       // 0x0093bb40
     void  Construct(const char* name);              // 0x0093bd50
     void  Destroy();
     int   Attach(void* a, unsigned b);
@@ -867,10 +859,12 @@ struct PFRecordWrite {
 // ---- items of slice s008dd0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl operator_new(int size, const char* name, int a, int b, const char* file, int line);
 extern "C" void* __cdecl operator_new_arr(void* p, int a, int n);          // 0x11e073e
+extern "C" void* __cdecl operator_delete__(void* p);                        // 0xf47380
 extern void* g_pMemAlloc;                           // 0x16c8b44
 extern "C" void* __cdecl FUN_0093bd50(const char* name);                    // 0x93bd50
 extern "C" void  __cdecl FUN_0093bb40(int a, float b);                      // 0x93bb40
 extern "C" void  __cdecl FUN_0093be30(void* self, void* a, void* b, int c, int d, void* e); // 0x93be30
+extern "C" void* __cdecl FUN_0093bde0(void* self);                          // 0x93bde0
 extern "C" void* __cdecl FUN_00931da0(void* self, int a);                   // 0x931da0
 extern "C" void* __cdecl FUN_00931e70(void* self);                          // 0x931e70 FileStream dtor
 extern "C" void* __cdecl FUN_00609d90(void* a, void* b, void* c, void* d);  // 0x609d90 eastl::search
@@ -1707,12 +1701,12 @@ void Rect20Vec::push_back(int* out, int* value)
         p = (int*)alloc->allocate((unsigned)(capacity * 0x14), 0, name);
 
     {
-        int* r = (int*)uninitialized_copy_Rec20((Rec20 const*)begin, (Rec20 const*)out, (Rec20*)p);
+        int* r = FUN_00951bb0(begin, out, p);
         if (r != 0) {
             r[0] = value[0]; r[1] = value[1]; r[2] = value[2];
             r[3] = value[3]; r[4] = value[4];
         }
-        int* ne = (int*)uninitialized_copy_Rec20((Rec20 const*)out, (Rec20 const*)end, (Rec20*)(r + 5));
+        int* ne = FUN_00951bb0(out, end, r + 5);
         int* b = begin;
         if (b != 0)
             alloc->deallocate(b, (unsigned)(((char*)cap - (char*)b) / 0x14 * 0x14));
@@ -1887,7 +1881,7 @@ void* BackgroundRecordLoad::Destroy(unsigned int nFlags)
     mStream.~FileStream_s008d_5340();
     mpVtbl = &gVtbl13effb8;
     if (nFlags & 1)
-        EA::Trace::ZoneObject_delete(this);
+        ZoneObjectDelete(this);
     return this;
 }
 
@@ -2074,9 +2068,9 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
     _InterlockedExchange((volatile long*)(raw + 0x278), 1);
     ms->w01();
     fs->f01();
-    ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(1, 1.0f);
-    ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(2, g_1485548);
-    ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(3, g_13ef574);
+    ms->SetOption(1, 1.0f);
+    ms->SetOption(2, g_1485548);
+    ms->SetOption(3, g_13ef574);
     if (size == 0)
         return;
     if (size > 0x1e8480 && *(unsigned char*)(raw + 0x274) == 0) {
@@ -2107,7 +2101,7 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
         }
     }
     IAllocator* alloc2 = parent->GetAllocator();
-    if (((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(0, size, 0, 1, alloc2))
+    if (ms->SetData(0, size, 0, 1, alloc2))
         parent->ReadFileSpan(ms->GetData(), offset, (int)size);
 }
 
@@ -2164,7 +2158,7 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
     vtbl20 = (void**)g_13f3a68;
     vtbl = (void**)&gVtbl13effb8;
     if (flags & 1)
-        EA::Trace::ZoneObject_delete(this);
+        operator_delete__(this);
     return this;
 }
 
@@ -2209,9 +2203,9 @@ extern "C" int FUN_008dd510(const wchar_t* path)
         } while (true);
     }
     fs->EA::IO::FileStream::Close();
-    EA::Trace::ZoneObject_delete(pat);
+    operator_delete__(pat);
     if (buf != 0)
-        EA::Trace::ZoneObject_delete(buf);
+        operator_delete__(buf);
     fs->EA::IO::FileStream::~FileStream();
     return found;
 }
