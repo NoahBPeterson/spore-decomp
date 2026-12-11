@@ -24,10 +24,11 @@ struct Creature {
 // @ 0x00da6820
 float __cdecl FUN_00da6820(Creature* pCreature, int, int, unsigned int flags)
 {
+    bool on = false;
     if (flags & 2) {
         Chieftain* pChief = pCreature->GetTribe()->GetChieftain();
         if (pChief && pChief->mpStim->mQueue.Play(0, 0x80))
-            return g_1485720;
+            on = true;
     }
-    return 0.0f;
+    return on ? g_1485720 : 0.0f;
 }
