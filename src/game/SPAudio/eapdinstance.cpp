@@ -5,10 +5,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
-namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
-namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
@@ -102,6 +98,8 @@ extern PgSymbol gGroupOverrideSymbol; // 0x01675874
 PgSymbol* canvas_realizedollar2(PgSymbol* out, void* glist);    // 0x00a4a5d0
 void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
+PgSymbol* gensym(PgSymbol* out, const char* s);                 // 0x00a675f0
+void      pd_free(void* p);                                     // 0x00a493d0
 
 struct VirtualStlAllocator {
     virtual void  Slot0();
@@ -408,6 +406,7 @@ struct GroupMapBase {
     ~GroupMapBase() { mpVtbl = gGroupMapBaseVtbl; }
 };
 
+void OperatorDeleteNothrow(void* p) throw(); // 0x00f47380
 
 struct GroupMap : GroupMapBase {
     InputHashTable mGroups; // +0x10
@@ -971,7 +970,7 @@ bool InputChannel::MakeSymbolHandler(const char* name)
     bool ok = false;
     if (mType == 1) {
         PgSymbol sym;
-        EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&sym, name);
+        gensym(&sym, name);
         CallbackManager* sys = SystemGetCallbackManager();
         CallbackNode* e = sys->NewEntryNode(this, SendSymbolToAll);
         if (e) {
@@ -1275,7 +1274,7 @@ GroupMap::~GroupMap()
 namespace EA { namespace Audio { namespace Eapd {
 void Instance::Destroy()
 {
-    EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)mpCanvas);
+    pd_free(mpCanvas);
 
     GroupHashNode** bucket = mGroups.mpBucketArray;
     GroupHashNode* node = *bucket;
@@ -1336,7 +1335,7 @@ GroupMap* GroupMap::ScalarDtor(uint32_t flags)
 {
     this->~GroupMap();
     if (flags & 1)
-        operator delete[](this);
+        OperatorDeleteNothrow(this);
     return this;
 }
 }}}  // namespace EA::Audio::Eapd

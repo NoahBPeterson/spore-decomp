@@ -31,9 +31,6 @@ namespace Simulator { int sTreeFruitCount; }  // live fruit count, shown as the 
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/TextStyle.h"
-struct ImgVec;
-struct Owner;
-bool SP_RegisterImagesAsTexture(ImgVec*, int*, Owner*, bool);  // 0x007b10d0
 
 // ---- items of slice s0040ccb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 {
@@ -552,6 +549,7 @@ IActionSink* GetActionSink();           // 0x0067dd60
 INotifier* GetNotifier();               // 0x0067dcc0
 void FindObject(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out);    // 0x007aff00
 uint32_t LookupString(uint32_t hash);     // 0x006b1f90
+void LogResource(EditorSink* base, ResourceRef* ref, uint32_t str, int flag);   // 0x007b10d0
 struct EditorHandler {
     uint8_t pad0[0x228];
     uint32_t mTargetId;                 // +0x228
@@ -1301,7 +1299,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
     if (obj.mpObject && GetLogger()->IsEnabled(0x26cd3c9)) {
         ResourceRef ref;
         InitRef(&ref, mTargetId, 0x2f4e681c, uiFlags);
-        SP_RegisterImagesAsTexture((ImgVec*)(mpOwner.get()), (int*)&ref, (Owner*)(LookupString(0x11ac1ac)), 1);
+        LogResource(mpOwner.get(), &ref, LookupString(0x11ac1ac), 1);
         GetActionSink()->SetTarget(obj.mpObject, 0);
     }
     mpOwner = 0;
