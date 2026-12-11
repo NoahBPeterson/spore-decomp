@@ -14,6 +14,7 @@
 int __stdcall SLnext_body(void);
 
 // @ 0x018d2310
+// claim: mauselol (OpenCode controller + subagent worktree wt-00916a00)
 #pragma optimize("", off)
 int __stdcall SLnext(void)
 {
