@@ -366,7 +366,7 @@ void cPlanetaryArtifact::FUN_00c74c20(float dmg, int a, int b, int c, int d)
             void* p = FUN_01021260();
             if (p != 0)
                 RemoveArtifact_00c71160(*(void**)((char*)p + 0x13c), (void*)&m144, m130);
-            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)(this - 0x508));
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)((char*)this - 0x508));
         }
     }
 }

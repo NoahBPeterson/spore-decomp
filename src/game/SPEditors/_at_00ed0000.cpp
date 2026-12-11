@@ -2359,7 +2359,7 @@ bool ScnRec::ProcessMessage(unsigned id, Any* arg)
                 Sub* gsub = g_16c7aa4_s00ed_37c0->sub;
                 Any* p = gsub->FUN_00f3e8a0(((C_007f54d0*)x)->Get());
                 Any* q = gsub->FUN_00f3e8a0(((C_007f54d0*)y)->Get());
-                ((V4e0*)((char*)p + 0x70))->AssignWrap((V4e0*)(q + 0x70));
+                ((V4e0*)((char*)p + 0x70))->AssignWrap((V4e0*)((char*)q + 0x70));
             }
         }
         g_16c7aa4_s00ed_37c0->sub->FUN_00f45a80();

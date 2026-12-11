@@ -4435,7 +4435,7 @@ void WE::FUN_00bc74d0(uint count)
         ((PropRecord*)&tmp)->destroy();
         return;
     }
-    ((SubVec*)this)->Erase((Sub*)(begin + count * 0x7b4), (Sub*)end);
+    ((SubVec*)this)->Erase((Sub*)((char*)begin + count * 0x7b4), (Sub*)end);
 }
 
 // @ 0x00bc7570

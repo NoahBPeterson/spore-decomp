@@ -924,7 +924,7 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
     Vec4* p = (Vec4*)FUN_00c7ea30((int*)mpBegin, (int*)pos, (int*)nbuf);
     if (p)
         *p = val;
-    Vec4* q = (Vec4*)FUN_00c7ea30((int*)pos, (int*)mpEnd, (int*)(p + 0x10));
+    Vec4* q = (Vec4*)FUN_00c7ea30((int*)pos, (int*)mpEnd, (int*)((char*)p + 0x10));
     if (mpBegin && mpBegin != mpPool)
         operator delete[](mpBegin);
     mpEnd   = q;

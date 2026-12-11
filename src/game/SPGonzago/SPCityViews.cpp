@@ -3203,7 +3203,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
                 u32 id = vint0(pItem, 0x4c);
                 cNoun* pNoun = (cNoun*)((cNounMgr*)FUN_00b3d300())->FUN_00b25f40(id);
                 if (pNoun != 0)
-                    ((Effects*)mpObject)->F30(0x4acb33c, (int*)(pNoun + 0xc4));
+                    ((Effects*)mpObject)->F30(0x4acb33c, (int*)((char*)pNoun + 0xc4));
             }
         }
     }

@@ -2440,17 +2440,17 @@ void cAuthManager_s0060_87b0::SavePrefs()
   }
   if (mbSavedPrefsFlag) {
     Property prop;
-    ((Variant*)&prop)->SetChar((char const*)mbSavedPrefsFlag);
+    ((Variant*)&prop)->SetChar((char const*)&mbSavedPrefsFlag);
     pList->SetProperty(0x6390ede, &prop);
   }
   {
     Property prop;
-    ((Variant*)&prop)->SetChar((char const*)mbPlayOffline);
+    ((Variant*)&prop)->SetChar((char const*)&mbPlayOffline);
     pList->SetProperty(0x40e3d98, &prop);
   }
   {
     Property prop;
-    ((Variant*)&prop)->SetChar((char const*)mbPrompt);
+    ((Variant*)&prop)->SetChar((char const*)&mbPrompt);
     pList->SetProperty(0x440a514, &prop);
   }
   void* pSaveArea = SP_GetSaveArea(0x11ac192);

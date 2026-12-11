@@ -8689,11 +8689,11 @@ void CtlQ::Update()
         int idx = g->idx;
         if (FUN_00efcfb0(*(char**)((char*)r + 0x70) + idx * 0x4e0)) {
           H = p;
-          ((COrn*)g->setter30)->Ed70((Vector3_s00c6_8280*)(q + 4), (Vector3Vec*)(*(char**)((char*)q + 0x28) + idx * 0x34 + 0x1c));
+          ((COrn*)g->setter30)->Ed70((Vector3_s00c6_8280*)((char*)q + 4), (Vector3Vec*)(*(char**)((char*)q + 0x28) + idx * 0x34 + 0x1c));
         } else if (r->F253e0()) {
           g = g_UI2;
           G = p;
-          ((COrn*)g->f28)->Eae0((float*)(q + 0x1e8));
+          ((COrn*)g->f28)->Eae0((float*)((char*)q + 0x1e8));
           ((ObjQ2*)obj)->F5ce30((char*)q + 0x1e8, (char*)q + 0x1f4, AT(float, q, 0x204));
         }
       }

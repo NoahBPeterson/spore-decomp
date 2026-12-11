@@ -625,7 +625,7 @@ HTable28::HTable28(unsigned& a, unsigned& b)
 {
     FixedPoolB fb;
     fb.mpHead = 0;
-    ((::FixedPool*)&fb)->init((unsigned char*)(this + 0x104), 600, 0xc, 4, 0);
+    ((::FixedPool*)&fb)->init((unsigned char*)this + 0x104, 600, 0xc, 4, 0);
     u32 h = FUN_00921340(0x33);
     ctorBase(h, &a, &b, &b, &a, &b, &fb);
     PrimePolicyH policy;

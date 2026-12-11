@@ -200,7 +200,7 @@ WString* WStringVector::Erase(WString* pos)
 {
     char* v = (char*)this;
     if ((char*)pos + 0x10 < *(char**)(v + 4))
-        CopyWStrings((eastl::basic_string<wchar_t, eastl::allocator> const*)(pos + 0x10), (eastl::basic_string<wchar_t, eastl::allocator> const*)(*(void**)(v + 4)), (eastl::basic_string<wchar_t, eastl::allocator>*)pos);
+        CopyWStrings((eastl::basic_string<wchar_t, eastl::allocator> const*)((char*)pos + 0x10), (eastl::basic_string<wchar_t, eastl::allocator> const*)(*(void**)(v + 4)), (eastl::basic_string<wchar_t, eastl::allocator>*)pos);
     *(int*)(v + 4) -= 0x10;
     WString* last = *(WString**)(v + 4);
     int spare = (int)((char*)last->mpCapacity - (char*)last->mpBegin) & 0xfffffffe;   // signed, as the original's jle

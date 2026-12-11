@@ -8288,7 +8288,7 @@ void RefVec2::insert(RefVecElem* pos, const RefVecElem& value)
             ((void (__thiscall*)(RefCounted*))end->m_p4->m_vtbl[0])(end->m_p4);
         end->m_u8 = end[-1].m_u8;
     }
-    AssignRefPairRangeBackward((cAutoRef12*)pos, (cAutoRef12*)(mpEnd - 0xc), (cAutoRef12*)mpEnd);
+    AssignRefPairRangeBackward((cAutoRef12*)pos, (cAutoRef12*)((char*)mpEnd - 0xc), (cAutoRef12*)mpEnd);
     ((cRefOps*)pos)->AssignRefPairObj((cAutoRef12 const*)tpos);
     mpEnd = (RefVecElem*)((char*)mpEnd + 0xc);
 }
