@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/ealayer30/_at_0116ff30_b.cpp  _FUN_0116ff30  0116ff30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

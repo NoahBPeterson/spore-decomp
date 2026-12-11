@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_00922500_b.cpp  ?GetStatus@Thread@1EA@@QBE?AW4Status@112@PAH@Z  00922a10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00922500_b.cpp  ?Copy@C22c20@@QAEPAU1@PAPAX@Z  00922c20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

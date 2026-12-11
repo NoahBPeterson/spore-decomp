@@ -1,0 +1,556 @@
+// Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
+#include <string.h>
+typedef unsigned int size_t;
+
+void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+
+template<class T> inline const T& mx(const T& a, const T& b){ return (a<b)?b:a; }
+
+inline void fillp(unsigned short* f, unsigned short* l, unsigned short v){ for(; f<l; ++f) *f = v; }
+
+struct N { N* l; N* r; };
+
+inline N* Min(N* n) { while (n->l) n = n->l; return n; }
+
+inline N* Max(N* n) { while (n->r) n = n->r; return n; }
+
+struct Anc2 { N* right; N* left; N* parent; int color; };
+
+struct Obj {
+    char pad[0x10]; unsigned char flags;
+    void Release(int a);
+    void Set(int a, int b, void* p, int c, int d);
+};
+
+void* EAL(size_t size, const char* name, int flags, unsigned dbg, const char* file, int line);
+
+struct GlobalObj { void Method(); };
+
+typedef unsigned int u32;
+
+struct SynthPred { void* p; };
+
+void synth_adjust_heap(u32* first, int hole, int count, int zero, u32 v, SynthPred pr);
+
+inline void* operator new(unsigned, void* p) { return p; }
+
+struct RC { virtual void AddRef(); };
+
+struct P { RC* p; P(const P& o) : p(o.p) { if (p) p->AddRef(); } };
+
+struct V { unsigned a,b,c,d; V(){} V(const V&o):a(o.a),b(o.b),c(o.c),d(o.d){} };
+
+void __cdecl callee(void* r, V x, V y, V z);
+
+struct Y { unsigned a, b, c, d; Y(const Y& o) : a(o.a), b(o.b), c(o.c), d(o.d) {} };
+
+struct W4 { float x, y, z, w; };
+
+struct Nd { Nd* l; Nd* r; };
+
+// @ 0x0067cb60
+extern unsigned int g_015fcc80;
+unsigned int FUN_0067cb60() { return g_015fcc80; }
+
+// @ 0x0067cba0
+extern unsigned int g_015fcc4c;
+void FUN_0067cba0(unsigned int p0) { g_015fcc4c = p0; }
+
+// @ 0x0067cbb0
+extern unsigned int g_015fcc50;
+void FUN_0067cbb0(unsigned int p0) { g_015fcc50 = p0; }
+
+// @ 0x0067cbc0
+extern unsigned int g_015fcc54;
+void FUN_0067cbc0(unsigned int p0) { g_015fcc54 = p0; }
+
+// @ 0x0067cbd0
+extern unsigned int g_015fcc58;
+void FUN_0067cbd0(unsigned int p0) { g_015fcc58 = p0; }
+
+// @ 0x0067cbf0
+extern unsigned int g_015fcc60;
+void FUN_0067cbf0(unsigned int p0) { g_015fcc60 = p0; }
+
+// @ 0x0067cc20
+extern unsigned int g_015fcc6c;
+void FUN_0067cc20(unsigned int p0) { g_015fcc6c = p0; }
+
+// @ 0x0067cc30
+extern unsigned int g_015fcc70;
+void FUN_0067cc30(unsigned int p0) { g_015fcc70 = p0; }
+
+// @ 0x0067cc40
+extern unsigned int g_015fcc74;
+void FUN_0067cc40(unsigned int p0) { g_015fcc74 = p0; }
+
+// @ 0x0067dde0
+extern unsigned int g_015fd8ec;
+unsigned int FUN_0067dde0() { return g_015fd8ec; }
+
+// @ 0x0067ddf0
+extern unsigned int g_015fd8f0;
+unsigned int FUN_0067ddf0() { return g_015fd8f0; }
+
+// @ 0x0067de50
+extern unsigned int g_015fd8fc;
+unsigned int FUN_0067de50() { return g_015fd8fc; }
+
+// @ 0x0067de80
+extern unsigned int g_015fd90c;
+unsigned int FUN_0067de80() { return g_015fd90c; }
+
+// @ 0x0067deb0
+extern unsigned int g_015fd890;
+void FUN_0067deb0(unsigned int p0) { g_015fd890 = p0; }
+
+// @ 0x0067dec0
+extern unsigned int g_015fd894;
+void FUN_0067dec0(unsigned int p0) { g_015fd894 = p0; }
+
+// @ 0x0067ded0
+extern unsigned int g_015fd898;
+void FUN_0067ded0(unsigned int p0) { g_015fd898 = p0; }
+
+// @ 0x0067dee0
+extern unsigned int g_015fd89c;
+void FUN_0067dee0(unsigned int p0) { g_015fd89c = p0; }
+
+// @ 0x0067def0
+extern unsigned int g_015fd8ac;
+void FUN_0067def0(unsigned int p0) { g_015fd8ac = p0; }
+
+// @ 0x0067df10
+extern unsigned int g_015fd91c;
+void FUN_0067df10(unsigned int p0) { g_015fd91c = p0; }
+
+// @ 0x0067df20
+extern unsigned int g_015fd920;
+void FUN_0067df20(unsigned int p0) { g_015fd920 = p0; }
+
+// @ 0x0067df40
+extern unsigned int g_015fd8b8;
+void FUN_0067df40(unsigned int p0) { g_015fd8b8 = p0; }
+
+// @ 0x0067df60
+extern unsigned int g_015fd8c0;
+void FUN_0067df60(unsigned int p0) { g_015fd8c0 = p0; }
+
+// @ 0x0067df70
+extern unsigned int g_015fd8c8;
+void FUN_0067df70(unsigned int p0) { g_015fd8c8 = p0; }
+
+// @ 0x0067df80
+extern unsigned int g_015fd8c4;
+void FUN_0067df80(unsigned int p0) { g_015fd8c4 = p0; }
+
+// @ 0x0067df90
+extern unsigned int g_015fd8cc;
+void FUN_0067df90(unsigned int p0) { g_015fd8cc = p0; }
+
+// @ 0x0067dfa0
+extern unsigned int g_015fd8d0;
+void FUN_0067dfa0(unsigned int p0) { g_015fd8d0 = p0; }
+
+// @ 0x0067dfb0
+extern unsigned int g_015fd8d4;
+void FUN_0067dfb0(unsigned int p0) { g_015fd8d4 = p0; }
+
+// @ 0x0067dfc0
+extern unsigned int g_015fd8d8;
+void FUN_0067dfc0(unsigned int p0) { g_015fd8d8 = p0; }
+
+// @ 0x0067dfd0
+extern unsigned int g_015fd8dc;
+void FUN_0067dfd0(unsigned int p0) { g_015fd8dc = p0; }
+
+// @ 0x0067dfe0
+extern unsigned int g_015fd8e0;
+void FUN_0067dfe0(unsigned int p0) { g_015fd8e0 = p0; }
+
+// @ 0x0067e010
+extern unsigned int g_015fd8f0;
+void FUN_0067e010(unsigned int p0) { g_015fd8f0 = p0; }
+
+// @ 0x0067e020
+extern unsigned int g_015fd8f4;
+void FUN_0067e020(unsigned int p0) { g_015fd8f4 = p0; }
+
+// @ 0x0067e030
+extern unsigned int g_015fd8a4;
+void FUN_0067e030(unsigned int p0) { g_015fd8a4 = p0; }
+
+// @ 0x0067e040
+extern unsigned int g_015fd8a8;
+void FUN_0067e040(unsigned int p0) { g_015fd8a8 = p0; }
+
+// @ 0x0067e050
+extern unsigned int g_015fd918;
+void FUN_0067e050(unsigned int p0) { g_015fd918 = p0; }
+
+// @ 0x0067e060
+extern unsigned int g_015fd8f8;
+void FUN_0067e060(unsigned int p0) { g_015fd8f8 = p0; }
+
+// @ 0x0067e070
+extern unsigned int g_015fd8fc;
+void FUN_0067e070(unsigned int p0) { g_015fd8fc = p0; }
+
+// @ 0x0067e080
+extern unsigned int g_015fd900;
+void FUN_0067e080(unsigned int p0) { g_015fd900 = p0; }
+
+// @ 0x0067e0a0
+extern unsigned int g_015fd90c;
+void FUN_0067e0a0(unsigned int p0) { g_015fd90c = p0; }
+
+// @ 0x0067e0b0
+extern unsigned int g_015fd910;
+void FUN_0067e0b0(unsigned int p0) { g_015fd910 = p0; }
+
+// @ 0x0067e0c0
+extern unsigned int g_015fd928;
+void FUN_0067e0c0(unsigned int p0) { g_015fd928 = p0; }
+
+// @ 0x0067e0d0
+extern unsigned int g_015fd914;
+void FUN_0067e0d0(unsigned int p0) { g_015fd914 = p0; }
+
+// @ 0x0067fb50
+struct T_0067fb50 { T_0067fb50(); char d[104]; };
+void* FUN_0067fb50() { return new("T_0067fb50", 0, 0u, (const char*)0, 0) T_0067fb50; }
+
+// @ 0x006895c0
+extern unsigned int g_015ff660;
+unsigned int FUN_006895c0(unsigned int p) { unsigned int o = g_015ff660; g_015ff660 = p; return o; }
+
+// @ 0x0068c8c0
+struct S_0068c8c0 {
+  unsigned short *b, *e, *c;
+  void grow(unsigned n);
+  void reserve(unsigned n) {
+    n = mx(n, (unsigned)(e - b));
+    if (n + 1 > (unsigned)(c - b)) grow(n + 1);
+  }
+  S_0068c8c0& f(unsigned n, unsigned short ch);
+};
+S_0068c8c0& S_0068c8c0::f(unsigned n, unsigned short ch) {
+  const unsigned prev = (unsigned)(e - b);
+  const unsigned cap = (unsigned)(c - b) - 1;
+  if (prev + n > cap) {
+    unsigned tot = prev + n;
+    unsigned nc = (cap > 8) ? cap * 2 : 8;
+    reserve(mx(nc, tot));
+  }
+  if (n > 0) {
+    { unsigned short* p = e + 1; fillp(p, p + (n - 1), ch); }
+    *e = ch;
+    e += n;
+    *e = 0;
+  }
+  return *this;
+}
+
+// @ 0x0068f4c0
+extern unsigned int g_01600508;
+unsigned int FUN_0068f4c0(unsigned int p) { unsigned int o = g_01600508; g_01600508 = p; return o; }
+
+// @ 0x006926e0
+extern unsigned int g_01600778;
+void FUN_006926e0(unsigned int p0) { g_01600778 = p0; }
+
+// @ 0x0069e880
+struct T_0069e880 {
+  int pad; Anc2 a; unsigned size;
+  N* Copy(N* n, Anc2* p);
+  T_0069e880(const T_0069e880& o);
+};
+T_0069e880::T_0069e880(const T_0069e880& o) : a() {
+  a.right = (N*)&a; a.left = (N*)&a; a.parent = 0; *(unsigned char*)&a.color = 0; size = 0;
+  if (o.a.parent) {
+    a.parent = Copy(o.a.parent, &a);
+    a.right = Min(a.parent);
+    a.left = Max(a.parent);
+    size = o.size; }
+}
+
+// @ 0x006a35e0
+struct O006a35e0 : Obj { O006a35e0* f(void* p); };
+O006a35e0* O006a35e0::f(void* p) { if (flags & 4) Release(1); Set(51, 0, p, 16, 1); return this; }
+
+// @ 0x006a3680
+struct O006a3680 : Obj { O006a3680* f(void* p); };
+O006a3680* O006a3680::f(void* p) { if (flags & 4) Release(1); Set(52, 0, p, 16, 1); return this; }
+
+// @ 0x006a36e0
+extern char g_01602984;
+#pragma pack(push, 1)
+struct Property_s006a_36e0 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueChar(); };
+#pragma pack(pop)
+void *Property_s006a_36e0::GetValueChar() {
+  if (type != 2 && type != 0x10) return &g_01602984;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x006a3710
+extern char g_01602988;
+#pragma pack(push, 1)
+struct Property_s006a_3710 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueWChar(); };
+#pragma pack(pop)
+void *Property_s006a_3710::GetValueWChar() {
+  if (type != 3 && type != 0x10) return &g_01602988;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x006a3740
+extern char g_0160298a;
+#pragma pack(push, 1)
+struct Property_s006a_3740 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueInt8(); };
+#pragma pack(pop)
+void *Property_s006a_3740::GetValueInt8() {
+  if (type != 5 && type != 0x10) return &g_0160298a;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x006a3770
+extern char g_0160298b;
+#pragma pack(push, 1)
+struct Property_s006a_3770 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueUInt8(); };
+#pragma pack(pop)
+void *Property_s006a_3770::GetValueUInt8() {
+  if (type != 6 && type != 0x10) return &g_0160298b;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x006a37a0
+extern char g_0160298c;
+#pragma pack(push, 1)
+struct Property_s006a_37a0 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueInt16(); };
+#pragma pack(pop)
+void *Property_s006a_37a0::GetValueInt16() {
+  if (type != 7 && type != 0x10) return &g_0160298c;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x006a37d0
+extern char g_01602990;
+#pragma pack(push, 1)
+struct Property_s006a_37d0 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueUInt16(); };
+#pragma pack(pop)
+void *Property_s006a_37d0::GetValueUInt16() {
+  if (type != 8 && type != 0x10) return &g_01602990;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x006a3800
+extern char g_01602998;
+#pragma pack(push, 1)
+struct Property_s006a_3800 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueInt64(); };
+#pragma pack(pop)
+void *Property_s006a_3800::GetValueInt64() {
+  if (type != 11 && type != 0x10) return &g_01602998;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x006a3830
+extern char g_016029a0;
+#pragma pack(push, 1)
+struct Property_s006a_3830 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueUInt64(); };
+#pragma pack(pop)
+void *Property_s006a_3830::GetValueUInt64() {
+  if (type != 12 && type != 0x10) return &g_016029a0;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x006a3860
+extern char g_016029a8;
+#pragma pack(push, 1)
+struct Property_s006a_3860 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueDouble(); };
+#pragma pack(pop)
+void *Property_s006a_3860::GetValueDouble() {
+  if (type != 14 && type != 0x10) return &g_016029a8;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x006a40a0
+extern const char s_013ebb38[]; extern const char s_013ebc58[];
+struct V_006a40a0 { char* b; char* e; char* c;
+  V_006a40a0* init(size_t n, int a);
+};
+V_006a40a0* V_006a40a0::init(size_t n, int a) { b = n ? (char*)EAL(n * 8, s_013ebc58, 0, 0, s_013ebb38, 209) : 0; e = b; c = b + n * 8; return this; }
+
+// @ 0x006b4f20
+extern void (*g_013cc804)();
+void FUN_006b4f20() { g_013cc804(); }
+
+// @ 0x006b4f30
+extern void (*g_013cc800)();
+void FUN_006b4f30() { g_013cc800(); }
+
+// @ 0x006bb5d0
+extern char g_01606b48;
+void* FUN_006bb5d0() { return &g_01606b48; }
+
+// @ 0x006bb660
+extern char g_01531ce8;
+void* FUN_006bb660() { return &g_01531ce8; }
+
+// @ 0x006ddee0
+extern GlobalObj* g_01607728;
+void FUN_006ddee0() { g_01607728->Method(); }
+
+// @ 0x006df090
+void FUN_006df090(u32* first, u32* last, SynthPred pr) {
+    for (; 1 < last - first; --last) {
+        u32 v = last[-1];
+        last[-1] = *first;
+        synth_adjust_heap(first, 0, (int)(last - first) - 1, 0, v, pr);
+    }
+}
+
+// @ 0x006df120
+void FUN_006df120(u32* first, u32* last, SynthPred pr) {
+    for (; 1 < last - first; --last) {
+        u32 v = last[-1];
+        last[-1] = *first;
+        synth_adjust_heap(first, 0, (int)(last - first) - 1, 0, v, pr);
+    }
+}
+
+// @ 0x006ec1c0
+struct Fns_s006e_c1c0 { void g6ec1c0(const wchar_t* s); void G(const wchar_t*, const wchar_t*); };
+void Fns_s006e_c1c0::g6ec1c0(const wchar_t* s) {
+  const wchar_t* e = s; while (*e) ++e;
+  G(s, s + (e - s)); }
+
+// @ 0x006f3f00
+#pragma pack(push, 1)
+struct Inner_s006f_3f00 { char pad[0x170]; float field; void F1(float a0); };
+#pragma pack(pop)
+void Inner_s006f_3f00::F1(float a0) { field = a0; }
+
+// @ 0x0074cd70
+struct E_0074cd70 { unsigned a, b; };
+struct V_0074cd70 {
+  E_0074cd70 *f_, *l_, *c_;
+  void aux(E_0074cd70* pos, const E_0074cd70& v);
+  E_0074cd70* ins(E_0074cd70* pos, const E_0074cd70& v);
+};
+E_0074cd70* V_0074cd70::ins(E_0074cd70* pos, const E_0074cd70& v) {
+  int off = pos - f_;
+  if (pos == l_ && l_ != c_) { E_0074cd70* p = l_; l_ = p + 1; ::new((void*)p) E_0074cd70(v); }
+  else aux(pos, v);
+  return f_ + off;
+}
+
+// @ 0x00767760
+struct V_00767760 { unsigned* b; unsigned* e; unsigned* c;
+ void fill(unsigned* pos, unsigned n, const unsigned& v); void FUN_00767760(unsigned n); };
+void V_00767760::FUN_00767760(unsigned n) {
+  unsigned sz = (unsigned)(e - b);
+  if (n > sz) { unsigned v = 0; fill(e, n - sz, v); }
+  else { unsigned* f = b + n; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
+}
+
+// @ 0x00776420
+#pragma pack(push, 1)
+struct Ext_s0077_6420 { char pad0[0x1c0]; float fa; float fb; void r776420(float a0, float a1); };
+#pragma pack(pop)
+void Ext_s0077_6420::r776420(float a0, float a1) { fa = a0; fb = a1; }
+
+// @ 0x00776450
+#pragma pack(push, 1)
+struct Inner7c_s0077_6450 { char pad[0x1b8]; float field; void FF(float a0); };
+#pragma pack(pop)
+void Inner7c_s0077_6450::FF(float a0) { field = a0; }
+
+// @ 0x00794e70
+void FUN_00785500();
+void FUN_00794e70() { FUN_00785500(); }
+
+// @ 0x00795eb0
+void FUN_007864c0();
+void FUN_00795eb0() { FUN_007864c0(); }
+
+// @ 0x007abb80
+struct DqIterB_s007a_bb80 { V v; void* move_forward(void* r, const V* a, const V* b, int u); };
+void* DqIterB_s007a_bb80::move_forward(void* r, const V* a, const V* b, int u) { callee(r, *a, *b, v); return r; }
+
+// @ 0x007ac170
+Y __cdecl EXT_007ac170(Y, Y, Y);
+struct T_007ac170 : Y { void __thiscall M(const Y* a, const Y* b, int c); };
+void T_007ac170::M(const Y* a, const Y* b, int c) { EXT_007ac170(*a, *b, *this); }
+
+// @ 0x007c44e0
+struct Camera_s007c_44e0 { char pad[0x15c]; float a, b, c, d; W4 GetFrustumPlanes(); };
+W4 Camera_s007c_44e0::GetFrustumPlanes() { W4 r = {a, b, c, d}; return r; }
+
+// @ 0x007c6190
+extern char g_013eb394[];
+struct S_007c6190 { int v; void f(); };
+void S_007c6190::f() { v = (int)g_013eb394; }
+
+// @ 0x007c78a0
+extern char g_013fc798;
+void* FUN_007c78a0() { return &g_013fc798; }
+
+// @ 0x007cc390
+struct T_007cc390 { T_007cc390(); char d[180]; };
+void* FUN_007cc390() { return new("T_007cc390", 0, 0u, (const char*)0, 0) T_007cc390; }
+
+// @ 0x007d0ac0
+struct T_007d0ac0 {
+  int pad; Anc2 a; unsigned size;
+  N* Copy(N* n, Anc2* p);
+  T_007d0ac0(const T_007d0ac0& o);
+};
+T_007d0ac0::T_007d0ac0(const T_007d0ac0& o) : a() {
+  a.right = (N*)&a; a.left = (N*)&a; a.parent = 0; *(unsigned char*)&a.color = 0; size = 0;
+  if (o.a.parent) {
+    a.parent = Copy(o.a.parent, &a);
+    a.right = Min(a.parent);
+    a.left = Max(a.parent);
+    size = o.size; }
+}
+
+// @ 0x007d0b80
+struct T_007d0b80 {
+    static void __stdcall nuke(Nd*);
+    int cmp; Nd* h_l; Nd* h_r; Nd* root; char color; unsigned n;
+    
+    Nd* __thiscall copy(Nd*, Nd*);
+    T_007d0b80& operator=(const T_007d0b80& x);
+};
+T_007d0b80& T_007d0b80::operator=(const T_007d0b80& x) {
+        if (this != &x) {
+            nuke(root);
+            h_l = (Nd*)&h_l; h_r = (Nd*)&h_l; root = 0; color = 0; n = 0;
+            if (x.root) {
+                root = copy(x.root, (Nd*)&h_l);
+                Nd* a = root; while (a->l) a = a->l; h_l = a;
+                Nd* b = root; while (b->r) b = b->r; h_r = b;
+                n = x.n;
+            }
+        }
+        return *this;
+}
+
+// @ 0x007dad70
+extern char g_016778dc;
+void* FUN_007dad70() { return &g_016778dc; }
+
+// @ 0x007dbd40
+#pragma pack(push, 1)
+struct cUFOKinestheticsTuning_s007d_bd40 { char pad[0xd8]; float field; float GetNoseTiltRate(); };
+#pragma pack(pop)
+float cUFOKinestheticsTuning_s007d_bd40::GetNoseTiltRate() { return field; }
+

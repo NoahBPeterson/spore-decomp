@@ -1,0 +1,97 @@
+// Functions near 0x00d0d0e0 whose own source file is not known yet.
+#include "types.h"
+
+#define PVCAT2(a, b) a##b
+#define PVCAT(a, b) PVCAT2(a, b)
+#define PV virtual void PVCAT(pv_, __COUNTER__)();
+#define PV2 PV PV
+#define PV4 PV2 PV2
+#define PV8 PV4 PV4
+
+struct RefObj {
+    PV2 PV
+    virtual void Slot0C(int a);            // +0x0c
+    PV4
+    virtual void Slot20(void* p);          // +0x20  (refcount release stub)
+};
+
+struct Vector3 { float x, y, z; };
+
+struct RCObj {
+    virtual void AddRef();                 // +0x00
+    virtual void Release();                // +0x04
+};
+
+struct PtrVec {
+    RCObj** mBegin;                        // +0x260
+    RCObj** mEnd;                          // +0x264
+    RCObj** mCap;                          // +0x268
+    // 0x00533500  __thiscall (ecx = &vec): erase/clear [first,last)
+    void Fn533500(RCObj** first, RCObj** last);
+    // 0x00a0a360  __thiscall (ecx = &vec): grow + insert, ret 8
+    void FnA0A360(RCObj** pos, RCObj** value);
+    void push_back(RCObj* v)
+    {
+        if (mEnd < mCap) {
+            RCObj** p = mEnd;
+            mEnd = p + 1;
+            if (p != 0)
+                *p = v;
+            if (v != 0)
+                v->AddRef();
+        } else {
+            FnA0A360(mEnd, &v);
+        }
+    }
+};
+
+struct Obj;
+
+struct Obj {
+    PV2 PV
+    virtual void* Slot0C(unsigned id);             // +0x0c
+    virtual void* Slot10();
+    PV8 PV8 PV4                                    // slots +0x10 .. +0x58
+    virtual char  Slot58();                        // +0x58
+    PV
+    virtual Vector3* Slot5C();                     // +0x60-ish (unused here)
+    // non-virtual helpers
+    void FnBDCA30(Vector3* out, void* param);      // 0x00bdca30
+};
+
+struct CE {
+    char   pad000[0x40];
+    Obj*   m40;                            // +0x40
+    char   pad044[0x260 - 0x44];
+    PtrVec mSpan;                          // +0x260  vector<RCObj*>
+    char   pad26C[0x10];                   // +0x26c..+0x27b
+    int    m27c;                           // +0x27c
+
+    void FUN_00d0dea0();
+    void StartVehicleAttractorEffects(void* param_2);  // 0x00d0ddc0
+    void FnBBD0(Vector3 v, RCObj** out);               // 0x00d0bbd0, ret 0x10
+};
+
+void CE::FUN_00d0dea0()
+{
+    PtrVec& v = this->mSpan;
+    int n = (int)(v.mEnd - v.mBegin);
+    int i = 0;
+    if (0 < n) {
+        for (; i < n; ++i) {
+            RefObj* p = (RefObj*)v.mBegin[i];
+            if (p != 0)
+                p->Slot0C(0);
+        }
+    }
+    v.Fn533500(v.mBegin, v.mEnd);
+}
+
+// @ 0x00d0ddc0 
+
+// @ 0x00d0d0e0  FUN_00d0d0e0 - eastl RBTree multi-insert_impl (RBTreeIncrement
+// @ 0x00d0d200  Simulator::cCommunityEditor::cCommunityEditor - 842-byte ctor;
+// @ 0x00d0d570  FUN_00d0d570 - drop the manipulated noun, retarget the editor to
+// @ 0x00d0d6b0  SP::CreatedInterpolatedVectorList - SSE/x87 interpolation that
+// @ 0x00d0d880  FUN_00d0d880 (PDB candidate cCommunityEditor::UpdateBuildingLinkEffect,
+// @ 0x00d0db30  FUN_00d0db30 (649 bytes) - many virtual queries over the

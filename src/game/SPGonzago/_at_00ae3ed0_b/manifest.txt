@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00ae3ed0_b.cpp  ?FindMarkerNear@cGameplayMarkerView@SP@@QAEPAUtMarkerNode@2@PAMM@Z  00ae41b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

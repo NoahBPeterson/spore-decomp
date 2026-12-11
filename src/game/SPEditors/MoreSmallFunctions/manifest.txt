@@ -1,0 +1,39 @@
+# source  symbol  va  flags
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?AllocCopy@PairVector_s0056_a0e0@@QAEPAXHII@Z  0056a0e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_005941f0@pool_005941f0@@QAEXPAPAUnode_005941f0@@I@Z  005941f0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?init@Obj0059a180@@QAEPAU1@XZ  0059a180  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?Run@C_0059ee80@@QAEXXZ  0059ee80  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_005a4150@@YAPAXPAX@Z  005a4150  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?Run@C_005c3dc0@@QAEXXZ  005c3dc0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?appendCStr@URLString_s005d_6fc0@@QAEXPB_W@Z  005d6fc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_005e1f80@cSPEditorVerbIcon_s005e_1f80@@QAEMXZ  005e1f80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_005e2890@cSPEditorVerbIcon_s005e_2890@@QAE?AUW4@@XZ  005e2890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_005f7920@@YAII@Z  005f7920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_0060a710@@YAPAXXZ  0060a710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?Update@cEditorPlayModeMgr_s0060_ceb0@@QAEXXZ  0060ceb0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?f@S0060d990@@QAEPAU1@PAX@Z  0060d990  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_006158b0@@YAPAPAXXZ  006158b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?SetRequestBodyStream@RetailHTTPRequest_s0061_5bd0@@QAEXPAURefObj@@@Z  00615bd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?SetResponseBodyStream@RetailHTTPRequest_s0061_5c10@@QAEXPAURefObj@@@Z  00615c10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_0061df30@@YAXI@Z  0061df30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00621c70@@YAIXZ  00621c70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?Run@C_00621ea0@@QAEXXZ  00621ea0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?Shutdown@cEditorBakeQueue_s0062_2f00@@QAEXXZ  00622f00  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00628960@PlayMode_s0062_8960@@QAEXXZ  00628960  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00633430@cSPPlayModePhotoBrowser_s0063_3430@@QAEXXZ  00633430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00634af0@cSPPlayModeUI_s0063_4af0@@QAEXXZ  00634af0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00634b00@cMovieUI_s0063_4b00@@QAEXXZ  00634b00  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00653470@@YAXPAD0UP4@@@Z  00653470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00662b00@FeedNotify_s0066_2b00@@QAEXPAURefObj@@@Z  00662b00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00665000@@YAXPAUP@@0UC@@@Z  00665000  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00665050@@YAXPAD0UP4@@@Z  00665050  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00667690@FeedItem_s0066_7690@@QAEX_N@Z  00667690  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00671ba0@T00671ba0@@QAEPAU1@H@Z  00671ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?f@S_00672750@@QAEAAU1@PB_W0@Z  00672750  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?assignCStr@URLString_s0067_8ff0@@QAEXPB_W@Z  00678ff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00ed4b60@Panel_s00ed_4b60@@QAEXXZ  00ed4b60  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00ef4470@FeedList_s00ef_4470@@QAEXXZ  00ef4470  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?SetCaption@cSPEditorVerbIconTray_s00ef_5da0@@QAEXPB_W@Z  00ef5da0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00efc510@@YAIXZ  00efc510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00efe5a0@@YAIXZ  00efe5a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00f084a0@@YAXXZ  00f084a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

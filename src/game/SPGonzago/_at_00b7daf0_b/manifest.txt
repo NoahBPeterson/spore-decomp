@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7e1d0@cPlanetModel@@QAEXI@Z  00b7e1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7e360@cPlanetModel@@QAEXH@Z  00b7e360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7e3b0@cPlanetModel@@QAEIII@Z  00b7e3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7e430@cPlanetModel@@QAEMPAMD@Z  00b7e430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7e490@@YAMXZ  00b7e490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7e500@cPlanetModel@@QAEMXZ  00b7e500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7ea30@cVecObj@@QAEXID@Z  00b7ea30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

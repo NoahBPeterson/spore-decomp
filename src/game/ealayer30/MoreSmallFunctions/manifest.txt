@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/ealayer30/MoreSmallFunctions.cpp  ?FUN_011741b0@@YAXXZ  011741b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/ealayer30/MoreSmallFunctions.cpp  ?FUN_011765e8@@YAXXZ  011765e8  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

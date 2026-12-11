@@ -1,0 +1,85 @@
+// Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
+struct false_type {};
+
+template <class T> struct is_integral : public false_type {};
+
+// @ 0x00454970
+struct R00454970 { unsigned begin_; unsigned end_; void Fin(); void F(); };
+void R00454970::F() {
+  unsigned p;
+  unsigned q[3];
+  for (p = begin_; p < end_; p += 20) {}
+  Fin();
+}
+
+// @ 0x00472970
+struct M_00472970 { void Release(); };
+struct O_00472970 { char pad[4]; M_00472970 m; void F(); };
+void O_00472970::F() { unsigned unused[3]; m.Release(); }
+
+// @ 0x00489cd0
+struct EditorLimbStructure_s0048_9cd0 { char pad[24]; int f; void FUN_00489cf0(int); void UpdateBlocks(); };
+void EditorLimbStructure_s0048_9cd0::UpdateBlocks() { FUN_00489cf0(f); }
+
+// @ 0x0048b1c0
+struct EditorLimbStructure_s0048_b1c0 { char pad[24]; int f; void FUN_0048b120(int); void UpdatePositions(); };
+void EditorLimbStructure_s0048_b1c0::UpdatePositions() { FUN_0048b120(f); }
+
+// @ 0x0048c030
+struct cSPEditorLimbStructure_s0048_c030 { char pad[24]; int f; void FUN_0048c050(int); void FUN_48c030(); };
+void cSPEditorLimbStructure_s0048_c030::FUN_48c030() { FUN_0048c050(f); }
+
+// @ 0x004ada80
+struct SPModel_s004a_da80 { char pad[56]; float f; void FUN_004ada80(float v); };
+void SPModel_s004a_da80::FUN_004ada80(float v) { f = v; }
+
+// @ 0x004adac0
+struct SPModel_s004a_dac0 { char pad[60]; float f; void FUN_004adac0(float v); };
+void SPModel_s004a_dac0::FUN_004adac0(float v) { f = v; }
+
+// @ 0x004adae0
+struct SPModel_s004a_dae0 { char pad[64]; float f; void FUN_004adae0(float v); };
+void SPModel_s004a_dae0::FUN_004adae0(float v) { f = v; }
+
+// @ 0x004adb20
+struct SPModel_s004a_db20 { char pad[68]; float f; void FUN_004adb20(float v); };
+void SPModel_s004a_db20::FUN_004adb20(float v) { f = v; }
+
+// @ 0x004adc00
+struct SPModel_s004a_dc00 { char pad[72]; float f; void FUN_004adc00(float v); };
+void SPModel_s004a_dc00::FUN_004adc00(float v) { f = v; }
+
+// @ 0x00525cf0
+struct Al_00525cf0 { int nm; void* pool; Al_00525cf0(void* p) { pool = p; } Al_00525cf0(const Al_00525cf0& o) { pool = o.pool; } };
+struct VB_00525cf0 { int* b; int* e; int* c; Al_00525cf0 al; int pad; VB_00525cf0(const Al_00525cf0& a) : b(0), e(0), c(0), al(a) {}
+  int* begin() const { return b; } int* end() const { return e; }
+  void DoAssign(int* f, int* l, false_type);
+  void assign(int* f, int* l) { false_type unused; DoAssign(f, l, is_integral<int*>()); } };
+struct FV_00525cf0 : VB_00525cf0 { char buf[64]; FV_00525cf0(const FV_00525cf0& o); };
+FV_00525cf0::FV_00525cf0(const FV_00525cf0& o) : VB_00525cf0(Al_00525cf0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 64);
+  assign(o.begin(), o.end()); }
+
+// @ 0x005333d0
+struct R005333d0 { unsigned begin_; unsigned end_; void Fin(); void F(); };
+void R005333d0::F() {
+  unsigned p;
+  unsigned q[3];
+  for (p = begin_; p < end_; p += 8) {}
+  Fin();
+}
+
+// @ 0x00535da0
+struct T_00535da0 { char d[20]; };
+void* AL_00535da0(void* a, unsigned n, unsigned al, unsigned fl);
+T_00535da0* UC_00535da0(T_00535da0* f, T_00535da0* l, T_00535da0* d);
+struct V_00535da0 {
+  T_00535da0 *b, *e, *c; char al;
+  V_00535da0(const V_00535da0& o);
+};
+V_00535da0::V_00535da0(const V_00535da0& o) {
+    int n = (o.e - o.b);
+    char pad[40];
+    b = n ? (T_00535da0*)AL_00535da0(&al, n * sizeof(T_00535da0), 4, 0) : 0;
+    e = b; c = b + n;
+    e = UC_00535da0(o.b, o.e, b);
+}

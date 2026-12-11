@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_010ac8f0.cpp  _hkPoweredChain_OverwriteVelocityWithExplicitImpulse  010ad360  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
