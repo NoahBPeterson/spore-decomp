@@ -16,7 +16,7 @@ extern const char g_scopeHeaps[];    // 0x1440548
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0xf473a0 (EA allocator, name/flags form)
 extern void*  g_pFreeRLChunk;        // 0x166b0f8
 extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100

@@ -52,7 +52,7 @@ struct CircXY {
 };
 
 // Debug-new used by the placement-new loop above.
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // ---- SPEditors token translator and module globals -------------------------
 
@@ -144,8 +144,7 @@ class cDataDirectory {
 };
 
 // ---- items of slice s005d53e0_nosse begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags, const char* file,
-                     int line);  // 0x00f473a0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 struct Vector2 {
   float x, y;

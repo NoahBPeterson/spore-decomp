@@ -16,7 +16,7 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // ---- items of slice s00afab70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;

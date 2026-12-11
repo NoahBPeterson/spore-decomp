@@ -21,7 +21,7 @@ namespace Allocator {
 class ZoneObject {
 public:
     virtual ~ZoneObject();
-    static void* operator new(unsigned int n, const char* pName, int flags = 0, unsigned int debugFlags = 0, const char* pFile = 0, int line = 0);  // 0x00926020
+    static void* operator new(unsigned int n, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00926020
     static void operator delete(void* p);
 };
 }
@@ -142,7 +142,7 @@ using EA::ResourceMan::Key;
 namespace eastl {
 void EASTLFree(void* p);   // 0x00F47380
 }
-void* operator new[](unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);   // 0x00F473A0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00F473A0
 namespace eastl {
 class allocator { public:
     allocator() {}

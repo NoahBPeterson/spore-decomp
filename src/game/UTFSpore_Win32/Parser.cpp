@@ -47,10 +47,8 @@ extern char gTrueLiteral[];                                                     
 extern char gFalseLiteral[];                                                         // 0x013fc778 ("false")
 }
 
-void* operator new(unsigned int n, const char* name, int flags, unsigned dbg,
-                   const char* file, int line);                                      // 0x00f473a0
-void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags,
-                     const char* file, int line);                                    // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                      // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                    // 0x00f473a0
 void operator delete(void* p) throw();                                               // 0x00f47380
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
 inline void* operator new(unsigned int, void* p) { return p; }

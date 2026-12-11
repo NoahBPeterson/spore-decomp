@@ -178,8 +178,7 @@ extern uint32_t g_SharedResourceID;             // 0x015b1120
 extern const char kAllocTagSimulator[];         // 0x013f09b4
 extern const char kEastlAllocFile[];            // 0x013ebb38
 #pragma intrinsic(_InterlockedExchange, _InterlockedExchangeAdd, _InterlockedIncrement)
-void* __cdecl operator new(unsigned size, const char* name, int a, int b,
-                           const char* file, int line);                  // 0x00f473a0
+void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                  // 0x00f473a0
 inline void Clear(Vec4& v)
 {
     v.x = 0.0f;
@@ -1188,7 +1187,7 @@ virtual void vfn2();
 // ---- items of slice s00fa5610 end
 
 // ---- items of slice s00fa75f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator new(unsigned int size, const char* name, int a, int b, int c, int d);
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* __cdecl AllocEA(unsigned int size, int flags, int a, const char* name, int b, int c, const char* file, int line); // 0xf473d0
 void __cdecl FreeArray(void* p);                                                                                         // 0xf47380
 struct FVec {            // eastl::vector<float> body (begin/end/capacity)

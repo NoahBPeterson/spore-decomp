@@ -520,7 +520,7 @@ extern char* kGUI_PanelIDs;                        // 0x016a1344
 typedef unsigned int  uint;
 typedef unsigned char uchar;
 typedef unsigned long long u64;
-void* operator new(unsigned int, const char*, int, int, int, int);  // 0x00F473A0 (EA allocator)
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00F473A0 (EA allocator)
 struct Handler {
     virtual int  AddRef();
     virtual int  Release();

@@ -18,7 +18,7 @@
 #include <math.h>
 
 // ---- items of slice s005f7da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"

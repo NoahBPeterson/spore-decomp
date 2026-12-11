@@ -518,7 +518,7 @@ struct Prop {                                   // Property
 };
 extern const u32 gMsgIds[4] = { 0x62ff413, 0x62ff415, 0x62ff414, 0x604c6e0 };                // 0x01418e40
 extern const ResourceKeyW gLayoutKey;       // 0x01545b10
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);  // 0x00f473a0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct cSPUILayoutR {
     char pad_00[0x18];
     cSPUILayoutR();                                           // 0x00810000

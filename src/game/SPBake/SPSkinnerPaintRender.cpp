@@ -113,10 +113,8 @@ extern void* g_vtblPaintExtractorB;                                  // 0x013f1b
 extern void* g_vtblPaintExtractorC;                                  // 0x013f1b5c
 extern void* g_vtblPaintExtractorD;                                  // 0x013f1b58
 
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                      // 0x00f473a0
-void operator delete(void* p, const char* name, int flags, unsigned debugFlags,
-                     const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                      // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* EASTL_Allocate(void* alloc, unsigned int n, unsigned int align, unsigned int offset);        // 0x0042dee0
 void* PoolAlloc(void* allocator, unsigned bytes, int align, int flags); // 0x00511810
 

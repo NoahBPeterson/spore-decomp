@@ -98,7 +98,7 @@ typedef unsigned __int64 u64;
 struct XML_ParserStruct_s0061_4f20;
 typedef XML_ParserStruct_s0061_4f20* XML_Parser;
 inline void* operator new(unsigned int, void* p) { return p; }
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EASTL allocate)
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EASTL allocate)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; ResourceKey() : instanceID(0), typeID(0), groupID(0) {} };
 inline size_type CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
@@ -1088,8 +1088,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern char gEmptyString[];  // 0x01667bac (shared "" for char strings)
 #pragma intrinsic(memcpy)
 #pragma intrinsic(strlen)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file,
-                   int line); // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
 namespace eastl {
 class allocator_s0061_8150 { public:
@@ -1780,7 +1779,7 @@ struct ReqPtrEx {
 };
 }
 }
-    void* operator new(unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s00618150 end
 
 // ---- items of slice s00619150 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1960,7 +1959,7 @@ void SortHeap(unsigned int* first, unsigned int* last, TimeGreater cmp);  // 0x0
 // ---- items of slice s00619150 end
 
 // ---- items of slice s006196c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned size, const char* name, int a, int b, const char* file, int line);    // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);    // 0x00f473a0
 namespace eastl {
 struct allocator_s0061_96c0 {
   allocator_s0061_96c0() {}

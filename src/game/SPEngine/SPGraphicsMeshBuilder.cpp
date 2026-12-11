@@ -318,8 +318,7 @@ static __forceinline bool IsSingle(const UVec& v)
 // ---- items of slice s00719e10 end
 
 // ---- items of slice s0071ac50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);             // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);             // 0x00f473a0
 void operator delete[](void* p);                           // 0x00f47380
 namespace EA {
 namespace COM {

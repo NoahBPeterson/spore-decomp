@@ -29,9 +29,9 @@ extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x0092
 extern "C" void* GetManager();                                     // 0x0067dcd0
 extern wchar_t gEmptyString16[2];                                  // 0x01667bac
 extern wchar_t gPathSep[];                                         // 0x013fa488
-void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p);
-void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 namespace eastl {
 class LocaleAllocator {

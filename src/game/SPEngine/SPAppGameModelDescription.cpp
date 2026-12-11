@@ -63,8 +63,8 @@ extern "C" char g_1411f48[];                             // 0x01411f48
 
 extern "C" void __cdecl RBTreeInsert(void* node, void* parent, void* anchor, int f); // 0x009216a0
 void* operator new[](size_t size);
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);
-void  operator delete(void* p, const char* pName, int a, int b, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p);                                                       // 0x00f47380
 void  operator delete[](void* p);
 

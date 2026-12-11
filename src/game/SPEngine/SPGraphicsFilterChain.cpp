@@ -32,10 +32,9 @@ extern "C" void* __cdecl GetTextureManager();                     // 0x0067dd60
 extern "C" void  __cdecl InitFilterSystem();                      // 0x00761dc0
 extern "C" void  __cdecl cViewer_GetTransform(void* out, void* viewer); // 0x007c40f0
 
-void* __cdecl operator new(unsigned sz, const char* tag, int a, int b, int c, int d);
-void  __cdecl operator delete(void* p, const char* tag, int a, int b, int c, int d);
-void* __cdecl operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                           const char* file, int line);
+void* __cdecl operator new(unsigned sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void  __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(unsigned, void* p) { return p; }
 
 extern float g_CameraPosX;    // 0x016194f8

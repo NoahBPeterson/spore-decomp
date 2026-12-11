@@ -24,7 +24,7 @@ using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 void SetupPlanetSpots(unsigned int, bool);  // 0x00ba0770
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
@@ -284,7 +284,7 @@ typedef void (__thiscall *TCV_ppp)(void*, void*, void*, void*);          // ret 
 
 // ---- items of slice s00d1afe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int gLevelEditorActive;           // 0x0169dca4
-void* operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line); // 0x00f473a0
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 #define VS1(n) virtual void n();
 #define VS4(n) VS1(n##0) VS1(n##1) VS1(n##2) VS1(n##3)
 class IObject {

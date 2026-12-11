@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Util { void WriteToBigEndian(void*, unsigned int, int); } }  // 0x0092c2d0
 
 // ---- items of slice s0092c510 begin (TODO(rewrite): local stubs, replace by canonical classes)

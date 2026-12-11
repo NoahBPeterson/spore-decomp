@@ -42,8 +42,8 @@ struct cAnimationInfo { float mPhase, mRate, mScale; };
 #define ALLOC_NAME "App"
 
 void* operator new[](size_t size);
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0x00f473a0
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 inline void* operator new(size_t, void* p) throw() { return p; }
 void  operator delete[](void* p) throw();
 void  operator delete(void* p) throw();

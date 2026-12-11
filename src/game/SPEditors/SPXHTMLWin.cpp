@@ -54,7 +54,7 @@ extern const wchar_t* gAttrValue;     // L"value"    at 0x013fda1c
 }
 extern const wchar_t* gTypeHidden;    // 0x015212c0
 #define PV(n) virtual void pv##n();
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ICoreAllocator;
 void* operator new(unsigned int size, int alignment, const char* name, ICoreAllocator* pAllocator);
 namespace eastl {

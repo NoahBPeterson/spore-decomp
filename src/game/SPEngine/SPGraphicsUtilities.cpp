@@ -62,7 +62,7 @@ static inline unsigned DXT_Expand565(unsigned c)
     unsigned t = (c & 0xf800) * 0x20 + (c & 0x1f);
     return (((c & 0x7e0) * 0x20 + ((c & 0x7e0) >> 1)) & 0xff00) + (((t >> 2) + t * 8) & 0xff00ff);
 }
-void* __cdecl operator new(size_t size, const char* tag, int, int, int, int);   // 0x00f473a0
+void* __cdecl operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
 void __cdecl operator_delete_array(void* p);                                    // 0x00f47380
 struct IStream_ {                         // EA::IO::FileStream

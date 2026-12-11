@@ -3379,7 +3379,7 @@ void __cdecl PartialSort(SortRef* first, SortRef* middle, SortRef* last, SortCom
 namespace SP {
 struct Command_00d33c30 {
   Command_00d33c30();  // 0x00b63890
-  void* operator new(size_t n, const char* tag, int a, int b, int c, int d);  // 0x00f473a0
+  void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
   char mData[0x20];
 };
 struct CommandPair_00d33c30 {

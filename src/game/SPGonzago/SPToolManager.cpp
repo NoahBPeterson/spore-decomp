@@ -69,7 +69,7 @@ struct CSporeSim {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
 };
 struct Vec3;
 void ComputeToolEffectPosition(Vec3*, float, float, float, float);  // 0x0104e060
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
 namespace SP { class cString; }

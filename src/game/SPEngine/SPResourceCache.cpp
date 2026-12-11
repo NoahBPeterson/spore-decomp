@@ -102,8 +102,8 @@ struct RefObj {
 struct MemStreamNew {
     char d[0x24];
     MemStreamNew(const char* name); // 0x0093bd50
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d); // 0x00f473a0
-    static void operator delete(void* p, const char* name, int a, int b, int c, int d);
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line); // 0x00f473a0
+    static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 
@@ -443,8 +443,8 @@ struct CacheRecordAdapter : CacheRcBase {
     CachePayloadRef mPayload; // +0x10
     void*           mpExtra;  // +0x14
     CacheRecordAdapter(void* a, void* b);
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d); // 0x00926020
-    static void operator delete(void* p, const char* name, int a, int b, int c, int d);
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line); // 0x00926020
+    static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 // @ 0x006af960

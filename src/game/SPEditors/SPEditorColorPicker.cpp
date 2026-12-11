@@ -25,7 +25,7 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 
 // ---- items of slice s005a5ec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) { return p; }
 struct Property {
     char pad[0x12];

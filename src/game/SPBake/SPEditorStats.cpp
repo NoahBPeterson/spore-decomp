@@ -283,7 +283,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 
 // ---- items of slice s004e7990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-void* __cdecl operator new(unsigned int size, const char* tag, int a, int b, int c, int d) throw();  // 0x00f473a0 (EASTL_allocator_allocate)
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();  // 0x00f473a0 (EASTL_allocator_allocate)
 struct IRefObj {
     virtual int AddRef();
     virtual int Release();

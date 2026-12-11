@@ -113,9 +113,9 @@ extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* 
 extern "C" void* MemcpyThunk_011e0744(void* d, const void* s, unsigned n);   // 0x011e0744
 extern "C" void Atexit_011e07ef(void* fn);                                   // 0x011e07ef
 
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
-void  operator delete(void* p, const char* name, int a, int b, int c, int d);       // 0x00f47410
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);       // 0x00f47410
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
 static const char kAllocPath[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";

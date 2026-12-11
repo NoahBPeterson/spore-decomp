@@ -69,7 +69,7 @@ struct HeapString16 : string16_s006b_5770 {
         mpEnd = gEmptyStringRep;
         mpCapacity = gEmptyStringRep + 1;
     }
-    static void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+    static void* operator new(unsigned size, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00f473a0
 };
 }
 namespace eastl {

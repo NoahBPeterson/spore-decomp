@@ -91,7 +91,7 @@ extern int g_166d9f4;
 int g_166d9f8 = 0;
 typedef unsigned char u8;
 typedef unsigned int  u32;
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0xf473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 unsigned int __cdecl FNV1_String8(const void* s, unsigned int basis, int flag);
 struct Mutex {
     void Lock(void* tag);   // 0x9221b0 (EA::Thread::Mutex::Lock)
@@ -240,7 +240,7 @@ struct OrdInfo {
     float dist;
     float key;
 };
-    void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s00a20060 end
 
 // ---- items of slice s00a22220 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -482,8 +482,8 @@ struct IAlloc {
 struct SharedPtr {
     u32 pad[6];
     SharedPtr(int data, int own, IAlloc* a);                    // 0093bc40
-    static void* operator new(unsigned size, const char* name, int, int, int, int);  // 00926020
-    static void  operator delete(void* p, const char* name, int, int, int, int);
+    static void* operator new(unsigned size, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 00926020
+    static void  operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 struct Item {
     u32       pad0[5];
@@ -512,7 +512,7 @@ struct AudioCoreSystem_s00a2_1220 {   // rw::audio::core::System
 extern AudioCoreSystem_s00a2_1220* g_16e61a8;     // 0x016e61a8
 extern const char g_lockName[];   // 0x01452970
 #define EA_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator_delete__(void*);              // 0x00f47380
 template<class R> static inline R vc(void* o, int off)
 { return ((R (__thiscall*)(void*))(*(void***)o)[off / 4])(o); }
@@ -730,8 +730,8 @@ extern unsigned g_tid1;      // 0x0166d9f8
 extern unsigned g_tid2;      // 0x0166d9fc
 extern const unsigned g_msgIds[7];   // 0x01452b6c
 extern const char g_iidErr[];        // 0x01552da0
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);
-void  operator delete(void* p, const char* name, int a, int b, int c, int d);
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Obj_s00a2_4e10 {
     virtual void AddRef();
     virtual void Release();
@@ -996,8 +996,8 @@ virtual void c0a();
     virtual void Get(unsigned key, int* out);                 // +0x2c
 };
 struct DbgObj {
-    static void* operator new(unsigned size, const char* n, int a, int b, int c, int d);   // 0x00926020
-    static void operator delete(void* p, const char* n, int a, int b, int c, int d);
+    static void* operator new(unsigned size, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926020
+    static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
     DbgObj();                                                                               // 0x00a19d60
     char pad[0x70];
 };
@@ -2940,7 +2940,7 @@ __declspec(noinline) void __fastcall disconnect_00a21590(char* self);
 // ---- items of slice s00a26e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_EmptyStrRep[];            // 0x01667bac
 #define EASTL_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);                           // 0x00f473a0 (new-expression form)
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // 0x00f473a0 (new-expression form)
 void  operator delete(void*);                                                                           // 0x00f47380
 template <class T> static inline T& fld(void* p, int off) { return *(T*)((char*)p + off); }
 struct RefObj {
@@ -4276,7 +4276,7 @@ struct DbgObject {
     virtual void d30();
     virtual void d34();
 };
-void* __cdecl operator new(size_t n, const char* name, int b, int c, const char* file, int line);
+void* __cdecl operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct SoundNode {
     SoundNode* mpNext;                            // +0x00 next / free-list link
     SoundNode* mpPrev;                            // +0x04 previous node

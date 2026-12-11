@@ -55,7 +55,7 @@ struct FixedBoolVector : FixedBoolVectorBase_0072c1e0 {
 #pragma pack(pop)
 typedef unsigned int u32;
 typedef unsigned short u16;
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void* p);  // 0x00f47380
 struct IRC {
     virtual int AddRef() = 0;
@@ -240,8 +240,7 @@ virtual void v34();
     virtual void* MakeEntry(void* obj, void* a5);                    // +0x40 vtable slot 16 (ret 8)
 };
 void __cdecl FUN_0072f9b0(void* resource, void* outMeshes);                   // 0x0072f9b0
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                                 // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                 // 0x00f473a0
 namespace palette {
 typedef unsigned int u32_s0072_f830;
 }

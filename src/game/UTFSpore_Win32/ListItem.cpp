@@ -32,7 +32,7 @@ inline void operator delete(void*, void*) {}
 #pragma intrinsic(wcscmp)
 
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EASTL allocate)
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EASTL allocate)
 
 // ---- Throttle helper (0x00615c70) ----
 template <typename T>

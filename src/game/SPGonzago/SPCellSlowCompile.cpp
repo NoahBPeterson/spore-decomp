@@ -23,7 +23,7 @@ void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (tagged allocator)
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (tagged allocator)
 extern char gFieldL_01654c01;             // 0x01654c01
 int*  FUN_00a206f0();                        // 0x00a206f0
 int   __fastcall GetCurrentTerrainSphere(void* ed);  // 0x00f67d90

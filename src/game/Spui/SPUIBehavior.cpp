@@ -938,7 +938,7 @@ struct BehaviorVectorAllocator {
 };
 
 void* operator new(size_t n, void* p);  // 0x008ac360
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 struct BehaviorVectorMap {
   void* mBegin;

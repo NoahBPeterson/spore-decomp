@@ -41,7 +41,7 @@ static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocNa
 #pragma pack(push, 4)
 
 // ---- items of slice s004c38e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator new(unsigned int size, const char* name, int, int, int, int);
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace eastl {
 template <int N> class bitset_s004c_38e0 {
 public:
@@ -510,7 +510,7 @@ __forceinline uint32_t MakeKey() {
     f.SetB(0x21);
     return *(uint32_t*)&f;
 }
-void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags, int a, int b) throw();
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();
 struct ThrObj {                                 // Resource::ThreadedObject: atomic count at +4
     void* vt; long mnRefCount;
     void Release();                             // @ 0x404f90
@@ -863,14 +863,14 @@ struct RefCounted {
 };
 class BigAbility : public RefCounted {
 public:
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d);
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);
     static void operator delete(void*, size_t);
     BigAbility();
     uint32_t mPad[0x1c8 / 4];      // total size 0x1d0
 };
 class AbilityData : public RefCounted {
 public:
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d);
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);
     static void operator delete(void*, size_t);
     AbilityData(float value);
     uint32_t mPad[0xf0 / 4];       // total size 0xf8

@@ -42,7 +42,7 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // E8 call (0x011e0744)
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(unsigned int, void* p) { return p; }
 extern char gEmptyString[];  // 0x01667bac
 namespace eastl {

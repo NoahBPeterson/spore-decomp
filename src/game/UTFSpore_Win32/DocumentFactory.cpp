@@ -10,7 +10,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl strcmp(const char*, const char*);
 extern const char* gMimeTextHtml;       // "text/html"
 #include <intrin.h>
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 #pragma function(memcpy)
 #pragma intrinsic(strcmp)
 

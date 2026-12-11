@@ -23,7 +23,7 @@ using EA::UTFWin::Transform;
 typedef unsigned short     u16;
 typedef unsigned int       u32;
 void* operator new(u32 size, u32 tag, int a, int b, int c, int d);
-void* operator new(u32 size, const char* tag, int a, int b, int c, int d);
+void* operator new(u32 size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vec3 {
     float x, y, z;
     Vec3() {}

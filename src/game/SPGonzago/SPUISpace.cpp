@@ -3458,7 +3458,7 @@ struct cSPUISpace_s0107_0290 {
 // ---- items of slice s01070290 end
 
 // ---- items of slice s01070ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* tag, int a, int b, int c, int d);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace EA {
 namespace Messaging {
 void RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);  // 0x00571db0

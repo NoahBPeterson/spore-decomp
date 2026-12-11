@@ -12,7 +12,7 @@ using rw::math::vpu::Quaternion;
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s005a8d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);  // 0x00f47380
 inline void* operator new(size_t, void* p) { return p; }
 struct Matrix3 {

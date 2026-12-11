@@ -38,7 +38,7 @@ extern "C" void XML_ParserFree(XML_Parser p);
 extern "C" int XML_GetErrorCode(XML_Parser p);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 inline void* operator new(unsigned int, void* p) { return p; }
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00926020 (ZoneObject::operator new)
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00926020 (ZoneObject::operator new)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 struct IRefCounted {
     virtual int AddRef();
@@ -250,7 +250,7 @@ struct cPollenAsset : IRefCounted {
     u64 GetId() const { return mId; }
     char mData[0x130 - 0x20];       // +0x20
     cPollenAsset(u64 id);           // 0x00612f00
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00f473a0
     void SetData(uint32_t a, uint32_t b, void* c);   // 0x00613140
 };
 struct AssetEntry {

@@ -26,8 +26,7 @@ using SP::cSPPalettePage;
 
 // ---- items of slice s005c7500 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pEditor;  // 0x015fd918
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>

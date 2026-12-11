@@ -281,7 +281,7 @@ virtual void Release();
 };
 struct RefMgr {                     // AddRef slot 1, Release slot 2, Update slot 7(0x1c); size 0x98
     RefMgr();
-    void* operator new(size_t n, const char* tag, int a, int b, int c, int d);
+    void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 virtual void v0();
 virtual void AddRef();
 virtual void Release();
@@ -1614,7 +1614,7 @@ extern void*  DAT_015fd928;                                 // 0x015fd928
 float DAT_014771f8 = 225.0f;                                 // 0x014771f8
 float DAT_014763b8 = 150.0f;                                 // 0x014763b8
 static const char DAT_013ebc58[] = "App";                           // 0x013ebc58
-void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* FUN_00b969a0(void* first, void* last, void* dest);   // 0x00b969a0  _Uninitialized_copy
 
 void* FUN_00b3d410();                                       // 0x00b3d410
@@ -2519,7 +2519,7 @@ public:
 extern char g_allocTag[];                 // 0x013ebc58  "App"
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0xf473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 struct cMessageData {
     u32 mData08;                                                          // +0x08
     u32 mData0c;                                                          // +0x0c
@@ -3330,7 +3330,7 @@ public:
     void AttachSubsystems();                                                 // 0x00ae7350
     char mData[0x40];
 };
-void* operator new(size_t, const char*, int, int, int, int);                 // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                 // 0x00f473a0
 extern Simulator::SimSingleton100* g_pSimSingleton_0169b054;                 // 0x0169b054
 extern cCitySimulator_s00cd_bb10*             g_pCitySimulator_0167a690;               // 0x0167a690
 ISimBase* FUN_00d51660_s00cd_bb10();                                                    // 0x00d51660
@@ -3406,7 +3406,7 @@ struct cMessage_s00cd_bb10 {
     uint32_t mMessageID;                                                     // +0x30
     uint32_t pad34[3];
     cMessage_s00cd_bb10(int a);                                                         // 0x00421c80
-    void* operator new(size_t n, const char* name, int a, int b, int c, int d);
+    void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 };
 struct cMessagePtr_s00cd_bb10 {
     cMessage_s00cd_bb10* mpMessage;

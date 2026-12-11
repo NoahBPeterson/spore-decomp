@@ -74,10 +74,10 @@ struct Cmd_f640 {
 #define TC1(R, p, off, A, a)      ((R(__thiscall*)(void*, A))VT(p)[(off) / 4])(p, a)
 #define TC2(R, p, off, A, a, B, b) ((R(__thiscall*)(void*, A, B))VT(p)[(off) / 4])(p, a, b)
 #define TC3(R, p, off, A, a, B, b, C, c) ((R(__thiscall*)(void*, A, B, C))VT(p)[(off) / 4])(p, a, b, c)
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int) throw(); // 0x00f473a0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw(); // 0x00f473a0
 inline void* __cdecl operator new(unsigned int, void* p) { return p; }
 inline void __cdecl operator delete(void*, void*) {}
-void __cdecl operator delete(void*, const char*, int, int, const char*, int) throw();   // 0x00f47380 (EH cleanup of the 6-argument new)
+void __cdecl operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();   // 0x00f47380 (EH cleanup of the 6-argument new)
 void __cdecl operator delete(void*) throw();   // 0x00f47380
 #define EA_ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct NodeHdr { NodeHdr* right; NodeHdr* left; NodeHdr* parent; char color; char pad[3]; };
@@ -297,8 +297,7 @@ class IStream_s0067_d550 {
 };
 }
 }
-void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                           const char* pFile, int nLine);
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct SetNode_s0067_d550 {
   SetNode_s0067_d550* mpNodeRight;
   SetNode_s0067_d550* mpNodeLeft;

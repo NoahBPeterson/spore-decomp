@@ -25,7 +25,7 @@ struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
 void FUN_006b4840();  // 0x006b4840
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned int TerraDistClass(float, float);  // 0x00fc2080
 namespace SP { void SetEffectSeed(unsigned int); }  // 0x007dade0
 struct cSPVector3;

@@ -31,8 +31,8 @@ struct VertexBufferCheat : cCommandBase {
 struct IndexBufferCheat : cCommandBase {
     virtual void v8();   // vtable 0x0140a9a8
 };
-void* operator new(unsigned n, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
-void operator delete(void* p, const char* name, int a, int b, const char* file, int line);
+void* operator new(unsigned n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 // @ 0x006e0f90
 void VisitCharts()

@@ -6,7 +6,7 @@
 namespace SP { class cIMaterialManager; }
 namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void FreeArray(void* p);                                                                          // 0x00f47380
 void* GetPlayerEmpire();                          // 0x01021300
 void GetPlayerEmpireID();                               // 0x01021090

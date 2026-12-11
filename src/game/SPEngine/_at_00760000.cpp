@@ -878,7 +878,7 @@ struct AppObj {
 };
 struct MsgServer { PV4 PV virtual void Post(uint32_t id, void* msg, int flag); };
 MsgServer* __cdecl MessageServer_s0076_cc00();                     // 0x0067dcc0
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void  operator delete[](void* p);                                           // 0x00f47380
 void  operator delete(void* p);                                             // 0x00f47380
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
