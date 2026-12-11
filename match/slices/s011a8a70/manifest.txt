@@ -1,1 +1,2 @@
 slices/s011a8a70/s011a8a70.cpp  ?FUN_011f4240@@YAHXZ  011f4240  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s011a8a70/s011a8a70.cpp  ?FUN_011a8a70@@YAPBXXZ  011a8a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
