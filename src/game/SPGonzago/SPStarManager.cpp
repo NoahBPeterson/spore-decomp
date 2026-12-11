@@ -1768,11 +1768,11 @@ extern "C" char g_1466790[] = "mAmmo";
 extern "C" char g_1466798[] = "mArtifactType";
 extern "C" char g_14667a8[] = "mObjectPosition";
 extern "C" char g_14667b8[] = "mObjectType";
-extern "C" void AssignVariantString8();
+extern "C" void AssignVariantString8() throw(...);
 extern "C" void FUN_00ac87c0();
 extern "C" void FUN_00ac87f0();
 extern "C" void FUN_00ac88f0();
-extern "C" void ReadKey_00ae3430();
+extern "C" void ReadKey_00ae3430() throw(...);
 extern "C" void FUN_00ae3450();
 extern "C" void FUN_00b26970();
 extern "C" void FUN_00b26990();
@@ -1781,7 +1781,7 @@ extern "C" void FUN_00bb9cd0();
 extern "C" void WriteUint8_00bb9d00() throw(...);
 extern "C" void FUN_00bc3270();
 extern "C" void FUN_00bc3470();
-extern "C" void sWriteUint16();
+extern "C" void sWriteUint16() throw(...);
 
 // @ 0x013277d0
 void __cdecl FUN_013277d0(void)

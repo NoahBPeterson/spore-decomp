@@ -19,7 +19,7 @@ namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __stdcall GetDefaultAllocator_009512c0();
+extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);
 void* __cdecl f_920090();                     // messaging registration
 struct IFactoryObj {
   virtual void v0();

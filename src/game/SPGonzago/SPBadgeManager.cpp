@@ -585,9 +585,9 @@ virtual void v10();
 GMgr* GetGMgr();           // 0xb3d3d0
 MissionCardPanel* GetCardPanel();  // 0xb3d400
 EventLogT* EventLog();             // 0xb3d3e0
-extern "C" SpaceGame* SpaceGameGet();         // 0x1002bd0
+extern "C" SpaceGame* SpaceGameGet() throw(...);         // 0x1002bd0
 UFOSim* GetUFOSimulator();         // 0xffbe50
-extern "C" Achievements* GetController_00675250();   // 0x675250
+extern "C" Achievements* GetController_00675250() throw(...);   // 0x675250
 MsgServer* MessageServer();        // 0x67dcc0
 MsgServer* GetMessagingServer();   // 0x883860
 void FUN_00fe3d30(int index, uint32 v);                           // 0xfe3d30 cdecl

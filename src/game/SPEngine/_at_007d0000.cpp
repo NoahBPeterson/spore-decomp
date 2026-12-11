@@ -55,7 +55,7 @@ void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<
 // ---- items of slice s007cf310 end
 
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl WriteUIntVec(void*, void*);
+extern "C" void  __cdecl WriteUIntVec(void*, void*) throw(...);
 void WU16(void*, const void*, int, int);   // 0x0093a9d0
 void WU32(void*, const void*, int, int);   // 0x0093aa70
 void WB(void*, const void*, int);          // 0x0093a9a0

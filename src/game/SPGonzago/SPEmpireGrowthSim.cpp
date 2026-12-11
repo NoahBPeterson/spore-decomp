@@ -1119,8 +1119,8 @@ extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-extern "C" void ParseInt64_00692fd0();
-extern "C" void ParseInt64_00692fd0();
+extern "C" void ParseInt64_00692fd0() throw(...);
+extern "C" void ParseInt64_00692fd0() throw(...);
 void Row2_00572810();
 void Row3_00572810();
 extern "C" void FUN_00ac8750();

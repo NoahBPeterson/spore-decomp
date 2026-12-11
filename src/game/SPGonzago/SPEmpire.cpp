@@ -226,8 +226,8 @@ Obj* __cdecl SP_NounManager();                       // 0x00b3d300
 Obj* __cdecl SP_StarManager();                       // 0x00b3d2a0
 Obj* __cdecl SP_RelationshipManager();               // 0x00b3d2c0
 Obj* __cdecl SP_CommManager();                       // 0x00b3d4a0
-extern "C" Obj* __cdecl GetSpaceRelationshipTuning();        // 0x010407c0
-extern "C" Obj* __cdecl GetSpaceCombatTuning();              // 0x01029940
+extern "C" Obj* __cdecl GetSpaceRelationshipTuning() throw(...);        // 0x010407c0
+extern "C" Obj* __cdecl GetSpaceCombatTuning() throw(...);              // 0x01029940
 int  __cdecl SP_UniverseContext();                   // 0x01021080
 char  __cdecl FUN_00c70150(Obj* p, Obj* self, int b);                                  // 0x00c70150
 Obj*  __cdecl SP_FUN_01021240();                                                       // 0x01021240
@@ -545,8 +545,8 @@ extern "C" float kDefaultAngleDegrees = 45.0f;             // 0x0140f330  45.0f
 extern "C" float DAT_01485720 = 1.0f;              // 0x01485720  HK_REAL_ONE
 extern "C" float kDegreesToRadians = 0.017453292f;      // 0x0146b688  0x3C8EFA35  pi/180
 extern const float g_146b68c = 3.402823466e38f;   // 0x0146b68c  FLT_MAX (0x7F7FFFFF)
-extern "C" Obj_s00c3_49e0*    __cdecl ObjectTemplateDB_0067cb40();     // 0x0067cb40
-extern "C" void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar);  // 0x00c35240
+extern "C" Obj_s00c3_49e0*    __cdecl ObjectTemplateDB_0067cb40() throw(...);     // 0x0067cb40
+extern "C" void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar) throw(...);  // 0x00c35240
 void __cdecl UpdatePosseMembers(void* p);                                     // 0x0102c1a0
 char __cdecl FUN_00c70150(void* city, void* empire, int flag);                // 0x00c70150
 void __cdecl FUN_00ba5bc0(void* empire, int mode);                            // 0x00ba5bc0
@@ -3394,14 +3394,14 @@ void cEmpire_s0106_4990::Show_01065900(int arg)
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Row0_00694c10();
-extern "C" void FUN_00ac87f0();
-extern "C" void FUN_00ac87c0();
-extern "C" void WriteUint8_00bb9d00();
+extern "C" void FUN_00ac87f0() throw(...);
+extern "C" void FUN_00ac87c0() throw(...);
+extern "C" void WriteUint8_00bb9d00() throw(...);
 void Row2_00bb9cd0();
-extern "C" void ReadKey_00ae3430();
-extern "C" void ReadKey_00ae3430();
-extern "C" void FUN_00b6f550();
-extern "C" void FUN_00bca960();
+extern "C" void ReadKey_00ae3430() throw(...);
+extern "C" void ReadKey_00ae3430() throw(...);
+extern "C" void FUN_00b6f550() throw(...);
+extern "C" void FUN_00bca960() throw(...);
 void Row12_00c32a40();
 void Row12_00c31c80();
 void Row13_00befb00();

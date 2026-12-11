@@ -97,7 +97,7 @@ extern "C" WMgr* SP_WindowManager();                                // 0x0067caa
 extern "C" cRetailTextureManager* GetTextureManager();              // 0x0067dd60
 extern "C" cPropManager* SP_PropertyManager();                      // 0x0067de30
 extern "C" void* InitUIAllocator(cUIAllocatorObject*);              // 0x009512b0
-extern "C" void* GetDefaultAllocator_009512c0();                                  // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                  // 0x009512c0
 extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb0
 extern "C" int   AddCore(FixedAllocBin*, int, int);                 // FixedAllocationBin::AddCore
 extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840

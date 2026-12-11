@@ -40,8 +40,8 @@ void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
 extern "C" void* __cdecl   AppModeSpace() throw(...);                         // 0x00fd9c60
 void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (ret 0xc)
 void*  __cdecl  FUN_00c0ee60_dummy();
-extern "C" void*  __cdecl  SpaceGameGet(int a);                 // 0x01002bd0 (ret 4)
-extern "C" void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d); // 0x00b76d20 (ret 0x14)
+extern "C" void*  __cdecl  SpaceGameGet(int a) throw(...);                 // 0x01002bd0 (ret 4)
+extern "C" void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d) throw(...); // 0x00b76d20 (ret 0x14)
 void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
 void   __cdecl   FUN_00b22930(void* noun);              // 0x00b22930 (ret 4)
 void*  __cdecl   FUN_00c04590();                        // 0x00c04590

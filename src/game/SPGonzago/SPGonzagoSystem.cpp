@@ -58,7 +58,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, uint);
 // ---- items of slice s00427fd0 end
 
 // ---- items of slice s0131ea90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void ReadKey_00ae3430();
+extern "C" void ReadKey_00ae3430() throw(...);
 extern "C" void F_00b5cb60();
 extern "C" void F_00b5cb80();
 extern "C" void F_00b5cba0();

@@ -385,7 +385,7 @@ struct TerrainSphereObj {
 struct NounObj {
 };
 void* __cdecl GameNounManager_GetAvatar(void* pNoun);                     // 0x00b1fdb0
-extern "C" void* __cdecl LoadColorNames(void* out, uint32_t id, int flag, void* pString);   // 0x00b6ec50
+extern "C" void* __cdecl LoadColorNames(void* out, uint32_t id, int flag, void* pString) throw(...);   // 0x00b6ec50
 void* __fastcall FUN_004df400(void* pData);                 // 0x004df400 (ecx=pData)
 extern "C" unsigned char __cdecl FUN_004eb930(void* pA, void* pB) throw(...);     // 0x004eb930 (DeclareParam const&, DeclareParam const&)
 extern wchar_t gEmptyString16[];                            // 0x01667bac

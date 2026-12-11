@@ -1568,16 +1568,16 @@ struct PropDesc {
         f[0] = f0; f[1] = a; f[2] = b; f[3] = c; f[4] = d; f[5] = e; f[6] = ff; off = o;
     }
 };
-extern "C" void FUN_00ac8750();
-extern "C" void FUN_00ac8780();
-extern "C" void FUN_00ac88f0();
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
+extern "C" void FUN_00ac88f0() throw(...);
 void FUN_00ae3310();
 void FUN_00ae3470();
-extern "C" void FUN_00b6f550();
+extern "C" void FUN_00b6f550() throw(...);
 extern "C" void FUN_00bca7e0() throw(...);
 extern "C" void FUN_00bca960() throw(...);
 void FUN_00bdc650();
-extern "C" void FUN_00bdd350();
+extern "C" void FUN_00bdd350() throw(...);
 void FUN_0104e750();
 void FUN_0104e780();
 extern PropDesc g_015b8850; extern PropDesc g_015b888c; extern PropDesc g_015b88c8; extern PropDesc g_015b8904; extern PropDesc g_015b8940; extern PropDesc g_015b897c; extern PropDesc g_015b89b8; extern PropDesc g_015b89f4; extern PropDesc g_015b8a30; extern PropDesc g_015b8a6c; extern PropDesc g_015b8aa8; extern PropDesc g_015b8ae4; extern PropDesc g_015b8b20; extern PropDesc g_015b8b5c; extern PropDesc g_015b8b98; extern "C" PropDesc g_015b8bd4;  // 0x015b8bd4

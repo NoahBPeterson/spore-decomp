@@ -726,7 +726,7 @@ static inline void  GameTime_Inc(unsigned gate) { ((TC_VI)0x00b32220)(SP::GameTi
 // ---- items of slice s00e033d0 end
 
 // ---- items of slice s00e00760 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl GetHud();                 // 0x01015df0 universe context
+extern "C" void* __cdecl GetHud() throw(...);                 // 0x01015df0 universe context
 extern "C" void* __cdecl FUN_00ffbe50();                 // 0x00ffbe50
 extern "C" void  __cdecl FUN_00b32280();
 extern "C" void  __cdecl FUN_00b32250();

@@ -75,7 +75,7 @@ struct WStrEmpty {
 void* __cdecl SP_StringDetokenizer();                            // 0067de50
 void* __cdecl SP_PropertyManager();                              // 0067de30
 bool __cdecl GetFloatProperty(void* plist, unsigned id, float* out);   // 0040cf10
-extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out); // 00410370
+extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370
 void __cdecl SetNumberStringI(__int64 v, wchar_t* buf, unsigned cap);             // 00881ae0
 struct cTokenTranslator : cTranslatorBase {
     IRef* mpPropList;                                            // +8

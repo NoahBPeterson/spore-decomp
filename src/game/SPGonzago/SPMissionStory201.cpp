@@ -551,7 +551,7 @@ public:
 }
 void* __cdecl SpaceGameGet();                           // 0x01002bd0
 cTriggerManager* __cdecl GetTriggerMgr();               // 0x00b3d4d0
-extern "C" cAudioSystem* __cdecl GetSystemAT();                 // 0x00a206f0
+extern "C" cAudioSystem* __cdecl GetSystemAT() throw(...);                 // 0x00a206f0
 void* __cdecl GetUFOSimulator();                        // 0x00ffbe50
 void __cdecl SP_KillSetiEffects(uint32_t id, void* pHandle);    // 0x00435ed0
 enum {

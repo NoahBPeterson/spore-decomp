@@ -4722,7 +4722,7 @@ struct cGameData_s00c0_80b0
 // ---- items of slice s00c080b0 end
 
 // ---- items of slice s00c09410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* ObjectTemplateDB_0067cb40();                 // SP::ObjectTemplateDB
+extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                 // SP::ObjectTemplateDB
 extern "C" void* FUN_0067cb30(int, void*);       // resource key lookup
 extern "C" float   FUN_00d38a30(int, void*);     // creature tuning scalar
 extern "C" float   FUN_00c02690(float*);         // vector length

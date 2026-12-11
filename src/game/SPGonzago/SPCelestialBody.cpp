@@ -184,10 +184,10 @@ bool Read_00b8db30(void*, void*);                                     // 0x00b8d
 bool Write_00b8db50(void*, void*);                                    // 0x00b8db50
 bool Valid_00b8db10();                                                // 0x00b8db10
 bool Read_00b6e3a0(void*, void*);                                     // 0x00b6e3a0
-extern "C" bool FUN_00ac88f0(void*, void*);                                    // 0x00ac88f0
-extern "C" bool FUN_00ac87c0(void*, void*);                                     // 0x00ac87c0
-extern "C" bool FUN_00ac87f0(void*, void*);                                    // 0x00ac87f0
-extern "C" void AssignVariantString8(char*, void*);                                // 0x00694c10
+extern "C" bool FUN_00ac88f0(void*, void*) throw(...);                                    // 0x00ac88f0
+extern "C" bool FUN_00ac87c0(void*, void*) throw(...);                                     // 0x00ac87c0
+extern "C" bool FUN_00ac87f0(void*, void*) throw(...);                                    // 0x00ac87f0
+extern "C" void AssignVariantString8(char*, void*) throw(...);                                // 0x00694c10
 struct AttrSlot { uint32_t d[15]; };
 extern AttrSlot sCelestialBodyAttributes[6];
 #define ADD_ATTR(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&TABLE[IDX] = a; }

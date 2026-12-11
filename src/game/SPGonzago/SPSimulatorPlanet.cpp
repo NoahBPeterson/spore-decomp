@@ -846,7 +846,7 @@ struct cSPSimPlanetHighLOD_s00ff_8460 {
     void SpawnRallyChargeup(void* pTarget, float* pPos);               // 0x00ff8e00
 };
 extern RCObject* __fastcall Simulator_alloc(void* mem);   // 0x00ff54e0
-extern "C" void* __cdecl FUN_01021240();                       // 0x01021240  SimulatorUniverse::instance
+extern "C" void* __cdecl FUN_01021240() throw(...);                       // 0x01021240  SimulatorUniverse::instance
 // ---- items of slice s00ff8460 end
 
 // ---- items of slice s00ffa2c0 begin (TODO(rewrite): local stubs, replace by canonical classes)

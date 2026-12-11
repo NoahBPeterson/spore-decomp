@@ -279,7 +279,7 @@ struct IResourceManager {
 };
 
 IResourceManager* GetManager();     // 0x0067dcd0
-extern "C" SystemAT*         GetSystemAT();    // 0x00a206f0
+extern "C" SystemAT*         GetSystemAT() throw(...);    // 0x00a206f0
 
 extern "C" char g_014880a8[];   // the mix-mode record-key filter's vtable
 extern "C" char g_014880b0[];   // the mix-mode factory's vtable

@@ -383,8 +383,8 @@ float g_168de28 = 0.0f;   //                      0x0168de28
 typedef unsigned int  uint;
 typedef unsigned char uchar;
 float* FUN_0059aed0(void* out, void* dat, void* in);                // 0x0059aed0
-extern "C" float* Slerp_005b2500(void* out, void* a, void* b, float t);          // 0x005b2500  Slerp
-extern "C" void*  SlerpWrap(void* out, void* a, void* b, float t);          // 0x005b26f0  SlerpWrap
+extern "C" float* Slerp_005b2500(void* out, void* a, void* b, float t) throw(...);          // 0x005b2500  Slerp
+extern "C" void*  SlerpWrap(void* out, void* a, void* b, float t) throw(...);          // 0x005b26f0  SlerpWrap
 struct cOrientSub {
     void* vtbl;   // +0x00
 };

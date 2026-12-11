@@ -1650,7 +1650,7 @@ struct EastlString {
 };
 void __cdecl FUN_013c4400(void);
 void __cdecl FUN_013c4420(void);
-extern "C" void* __cdecl GetSystemAT(void);                       // EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT(void) throw(...);                       // EA::Audio::GetSystemAT
 void __cdecl FUN_00421cf0(void* message);               // SlotMessage::Destruct
 void __cdecl FUN_00d9a290(int a, void* b, void* c, void* d);
 void* __cdecl FUN_00883860(void);                        // EA::Messaging::GetServer
@@ -3064,14 +3064,14 @@ struct SimAttr {
 // ---- items of slice s01354df0 end
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00bca960();   // 0x00bca960
-extern "C" void FUN_00b6f550();   // 0x00b6f550
+extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
+extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
 extern void E607_2_24();   // 0x00572810
 extern void E607_3_24();   // 0x00b6e3a0
 extern void E607_4_24();   // 0x00572810
 extern void E611_24();     // 0x00bceb00
 extern void E611_28();     // 0x00bd1780
-extern "C" void WriteSingleItem();     // 0x00c87090
+extern "C" void WriteSingleItem() throw(...);     // 0x00c87090
 extern "C" int   __cdecl lib_atexit(void (__cdecl*)());   // 0x011e07ef
 typedef int            s32;
 typedef float          f32;

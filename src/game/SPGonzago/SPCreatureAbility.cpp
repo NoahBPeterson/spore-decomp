@@ -183,7 +183,7 @@ struct AvatarProfile {
     uint8_t   pad00[0x6d4];
     uint32_t* mpIds;                                   // +0x6d4
 };
-extern "C" void* __cdecl DramaManagerInstance();                       // 0x00d51660
+extern "C" void* __cdecl DramaManagerInstance() throw(...);                       // 0x00d51660
 extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
 extern uint32_t     gTable169de64[6];  // 0x0169de64
 // ---- items of slice s00d1df40 end

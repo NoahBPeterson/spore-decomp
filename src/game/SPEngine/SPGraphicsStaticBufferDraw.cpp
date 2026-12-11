@@ -73,8 +73,8 @@ extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 extern "C" void  EXT_6de350(...);
 struct PtrVecRaw {
 };
-extern "C" void* Obj15_20200(...);
-extern "C" void  DestroyIndexBufferEntry(...);
+extern "C" void* Obj15_20200(...) throw(...);
+extern "C" void  DestroyIndexBufferEntry(...) throw(...);
 extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
 

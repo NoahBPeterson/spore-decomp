@@ -1848,8 +1848,8 @@ int sCommRelPanelSlotDefault = 0;   // 0x0168cb4c
 void SetDefault_00befb20(Attribute* pAttr);  // 0x00befb20
 void SetDefault_00befb40(Attribute* pAttr);  // 0x00befb40
 // Read functions
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
-extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData);  // 0x00ac87c0
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac8750
+extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac87c0
 bool Read_00aca060(ISerializerReadStream* pStream, void* pData);  // 0x00aca060
 extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ae3430
 bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);  // 0x00ae3470
@@ -1863,29 +1863,29 @@ bool Read_00bf3ea0(ISerializerReadStream* pStream, void* pData);  // 0x00bf3ea0
 bool Read_00bf50f0(ISerializerReadStream* pStream, void* pData);  // 0x00bf50f0
 bool Read_00bf77d0(ISerializerReadStream* pStream, void* pData);  // 0x00bf77d0
 // Write functions
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
-extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac87f0
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
-extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData);  // 0x00aca730
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac8780
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac87f0
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac88f0
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00aca730
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3450
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3490
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00bca960
 bool Write_00bf1cb0(ISerializerWriteStream* pStream, void* pData);  // 0x00bf1cb0
 bool Write_00bf1cf0(ISerializerWriteStream* pStream, void* pData);  // 0x00bf1cf0
-extern "C" bool WriteSTLSequenceT_00c43790(ISerializerWriteStream* pStream, void* pData);  // 0x00c43790
+extern "C" bool WriteSTLSequenceT_00c43790(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00c43790
 // ReadText functions
 // WriteText functions
-extern "C" void AssignVariantString8(char* pBuffer, void* pData);  // 0x00694c10
+extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);  // 0x00694c10
 // Validate functions
 bool Validate_00ae3310();  // 0x00ae3310
-extern "C" bool FUN_00b6f550();  // 0x00b6f550
-extern "C" bool FUN_00b6f860();  // 0x00b6f860
+extern "C" bool FUN_00b6f550() throw(...);  // 0x00b6f550
+extern "C" bool FUN_00b6f860() throw(...);  // 0x00b6f860
 bool Validate_00befb00();  // 0x00befb00
 bool Validate_00bf1d50();  // 0x00bf1d50
 extern "C" bool CallSlot1cForEach() throw(...);  // 0x00bf2670
 // ToXml functions
-extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);  // 0x00c6c390
-extern "C" bool FUN_00d02570(void* pData, const char* pName, int depth);  // 0x00d02570
+extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);  // 0x00c6c390
+extern "C" bool FUN_00d02570(void* pData, const char* pName, int depth) throw(...);  // 0x00d02570
 bool ToXml_00f29650(void* pData, const char* pName, int depth);  // 0x00f29650
 
 // 0x0156faa8

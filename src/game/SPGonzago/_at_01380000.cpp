@@ -148,12 +148,12 @@ struct Attribute {
     offset = o;
   }
 };
-extern "C" bool FUN_00ac8750(void*, void*);
+extern "C" bool FUN_00ac8750(void*, void*) throw(...);
 void rt_00692ff0_g1(const void*, void*);
 void rt_00693090_g3(const void*, void*);
 void rt_006930b0_g2(const void*, void*);
-extern "C" bool FUN_00ac8780(void*, void*);
-extern "C" bool FUN_00ac88f0(void*, void*);
+extern "C" bool FUN_00ac8780(void*, void*) throw(...);
+extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
 void wt_00694ee0_g1(char*, void*);
 void wt_00694fa0_g3(char*, void*);
 void wt_00694fc0_g2(char*, void*);
@@ -165,13 +165,13 @@ extern ListHead g_spHeadArray[10];   // 0x016c7df0
 void AtExit013c9140();               // 0x013c9140
 Attribute gScenarioClassActAttributes[25];
 Attribute gServerIdAttributes[4];   // 0x015adbd0
-extern "C" bool ReadKey_00ae3430(void*, void*);
+extern "C" bool ReadKey_00ae3430(void*, void*) throw(...);
 void rt_00693150_r0(const void*, void*);
 void wt_00695080_r0(char*, void*);
 void rt_00693090_r1(const void*, void*);
 void wt_00694f00_r1(char*, void*);
 bool rd_00aff840_r2(void*, void*);
-extern "C" void ParseInt64_00692fd0(const void*, void*);
+extern "C" void ParseInt64_00692fd0(const void*, void*) throw(...);
 void wt_00694ec0_r2(char*, void*);
 void rt_00693090_r3(const void*, void*);
 void wt_00694f00_r3(char*, void*);
@@ -288,7 +288,7 @@ static char S_5_n[1], S_5_d[1], S_5_e[1], S_5_f[1], S_5_g[1], S_5_h[1], S_5_i[1]
 // ---- items of slice s0138c040 end
 
 // ---- attribute callbacks named by retail address (one symbol per record type, as the compiler sees them)
-extern "C" bool FUN_00ac8750(void*, void*);
+extern "C" bool FUN_00ac8750(void*, void*) throw(...);
 bool rd_p14_00ae33d0(void*, void*);
 extern "C" bool ReadKey_00ae3430(void*, void*) throw(...);
 bool rd_p10_00aff840(void*, void*);
@@ -320,8 +320,8 @@ void rt_p27_006930b0(const void*, void*);
 void rt_p12_006930f0(const void*, void*);
 void rt_p14_00693120(const void*, void*);
 void rt_p8_00693150(const void*, void*);
-extern "C" void fn26ac0(Attribute*);
-extern "C" void fn26c60(Attribute*);
+extern "C" void fn26ac0(Attribute*) throw(...);
+extern "C" void fn26c60(Attribute*) throw(...);
 bool u2_p13_00c41b00(void*, const char*, int);
 extern "C" bool FUN_00c6c4e0(void*, const char*, int) throw(...);
 extern "C" bool fn28880(void*, const char*, int) throw(...);
@@ -345,16 +345,16 @@ extern "C" bool fn26fd0() throw(...);
 bool uk_p20_00f270b0();
 extern "C" bool fn270f0() throw(...);
 bool uk_p25_00f27330();
-extern "C" bool FUN_00ac8780(void*, void*);
+extern "C" bool FUN_00ac8780(void*, void*) throw(...);
 bool wr_p12_00ac88c0(void*, void*);
 extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
 extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
 extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
 extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
 bool wr_p14_00ae3400(void*, void*);
-extern "C" bool FUN_00c40e80(void*, void*);
-extern "C" bool FUN_00c6adc0(void*, void*);
-extern "C" bool fn25d80(void*, void*);
+extern "C" bool FUN_00c40e80(void*, void*) throw(...);
+extern "C" bool FUN_00c6adc0(void*, void*) throw(...);
+extern "C" bool fn25d80(void*, void*) throw(...);
 bool wr_p6_00f268b0(void*, void*);
 bool wr_p3_00f268f0(void*, void*);
 extern "C" bool fn26b00(void*, void*) throw(...);

@@ -190,11 +190,11 @@ struct PropDesc {
     void*       f38;     // +0x38
 };
 extern PropDesc g_props_1150[8];    // 0x15b70d0  (stride 0x3c)
-extern "C" void FUN_00ac88f0();
-extern "C" void FUN_00b6f550();
-extern "C" void FUN_00b6f860();
-extern "C" void FUN_00bca960();
-extern "C" void FUN_00bdd350();
+extern "C" void FUN_00ac88f0() throw(...);
+extern "C" void FUN_00b6f550() throw(...);
+extern "C" void FUN_00b6f860() throw(...);
+extern "C" void FUN_00bca960() throw(...);
+extern "C" void FUN_00bdd350() throw(...);
 struct IStreamWrite; struct SpatialObjectVector;
 extern "C" void __cdecl WriteSTLSequenceT_00c43790(IStreamWrite* stream, SpatialObjectVector* objects) throw(...);  // 0x00c43790
 extern "C" void FUN_00c6c390() throw(...);

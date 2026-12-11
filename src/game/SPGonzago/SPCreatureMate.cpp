@@ -75,7 +75,7 @@ extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, f
 // unnamed retail callees and globals (address in the comment)
 extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
-extern "C" void*        __cdecl   DramaManagerInstance();                         // 0xd51660
+extern "C" void*        __cdecl   DramaManagerInstance() throw(...);                         // 0xd51660
 
 
 // ---- items of slice s00d6ca50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -93,7 +93,7 @@ typedef void* (__thiscall *VFn_pii)(void*, int, int);
 #define VSLOT(o, n) (((Vtbl*)*(void**)(o))->mSlots[(n) / 4])
 extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
-extern "C" void*        __cdecl   DramaManagerInstance();                         // 0xd51660
+extern "C" void*        __cdecl   DramaManagerInstance() throw(...);                         // 0xd51660
 struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
     void*  FUN_00b1f9c0();              // 0xb1f9c0 cSpaceInventoryItem::GetItemID

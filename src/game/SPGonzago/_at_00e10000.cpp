@@ -283,9 +283,9 @@ struct cSkinPaintClear {
     int   mField8;       // +0x08
     void FUN_00e19230(int);                                         // 0x00e19230
 };
-extern "C" void* GetSystemAT();                           // 0x00a206f0
-extern "C" void* CivModeStrategy();                            // 0x00cf74c0
-extern "C" void* TribeModeStrategy();                  // 0x00cd40b0
+extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
+extern "C" void* CivModeStrategy() throw(...);                            // 0x00cf74c0
+extern "C" void* TribeModeStrategy() throw(...);                  // 0x00cd40b0
 void* FUN_010666a0();                                   // 0x010666a0
 void  SPUIHelpers_BeginModal(void* win, int a, int b);  // 0x008099a0 (cdecl)
 void  SP_cSPUISpace_KillSetiEffects(int hash, void* a);  // 0x00435ed0 (cdecl)

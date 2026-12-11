@@ -2218,7 +2218,7 @@ virtual void s8();
 virtual void s28();
 virtual void s2c();
 virtual void* GetName(); };                          // +0x30
-extern "C" bool __cdecl FUN_006ad010(void* res);                // 0x006ad010
+extern "C" bool __cdecl FUN_006ad010(void* res) throw(...);                // 0x006ad010
 struct Bits128_s0057_7130 { uint32_t w[4]; };
 bool __cdecl Fn4f3d60(Bits128_s0057_7130 a, Bits128_s0057_7130 b);      // 0x004f3d60
 extern Bits128_s0057_7130 g_validBits;                       // 0x015dab94
@@ -3478,7 +3478,7 @@ struct cAppSystem {
     virtual cViewer* GetViewer();                                 // slot 22 (+0x58)
 };
 cAppSystem* App_s0057_d710();                                                // 0x0067dd10
-extern "C" bool ApplyPaintThemeStub(const ResourceKey& key, AutoRefCount_s0057_d710<cEditorModel_s0057_d710>& out, int flags);  // 0x004badd0
+extern "C" bool ApplyPaintThemeStub(const ResourceKey& key, AutoRefCount_s0057_d710<cEditorModel_s0057_d710>& out, int flags) throw(...);  // 0x004badd0
 void SnapBlockPosition(cSPEditorBlock* block, float z, int a, int b);  // 0x0049d1f0
 void FUN_004a0bf0(cSPEditorBlock* block);                          // 0x004a0bf0
 Matrix3_s0057_d710 MirrorMatrix(const Matrix3_s0057_d710& m, int axis);                  // 0x004a8e10

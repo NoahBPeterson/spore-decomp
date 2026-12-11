@@ -110,15 +110,15 @@ extern "C" SystemAT* __cdecl GetSystemAT() throw(...);
 // ---- items of slice s005718f0 end
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00bca960();   // 0x00bca960
-extern "C" void FUN_00b6f550();   // 0x00b6f550
-extern "C" void ReadKey_00ae3430();   // 0x00ae3430
-extern "C" void ReadKey_00ae3430();   // 0x00ae3430
-extern "C" void ReadKey_00ae3430();   // 0x00ae3430
-extern "C" void ReadKey_00ae3430();   // 0x00ae3430
+extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
+extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
+extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
+extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
+extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
+extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern void E209_6_24();   // 0x00bd0cb0
-extern "C" void FUN_00bca960();   // 0x00bca960
-extern "C" void FUN_00b6f550();   // 0x00b6f550
+extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
+extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
 typedef unsigned int   u32;
 struct PropDesc {
     const char* mName;    // +0x00

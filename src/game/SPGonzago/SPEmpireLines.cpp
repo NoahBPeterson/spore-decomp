@@ -29,7 +29,7 @@ typedef signed int         i32;
 #define MOPS(p) ((COps*)(p))
 static inline void** vtbl(const void* p) { return *(void***)p; }
 void* FUN_01046fc0();                                  // 0x01046fc0
-extern "C" i32   __cdecl   FUN_006dde90(int n, void** out, void* a, void* b); // 0x006dde90
+extern "C" i32   __cdecl   FUN_006dde90(int n, void** out, void* a, void* b) throw(...); // 0x006dde90
 void  __cdecl   FUN_006ddee0();                        // 0x006ddee0
 void  __cdecl   FUN_006ddef0(void* mesh);              // 0x006ddef0
 extern "C" void  __cdecl   FUN_006dde30(int a, int b, void* mat) throw(...); // 0x006dde30

@@ -109,7 +109,7 @@ using rw::graphics::Raster;
 // External retail globals & functions
 // ============================================================================
 
-extern "C" void ReleaseViaSlot8();
+extern "C" void ReleaseViaSlot8() throw(...);
 extern "C" char g_140dfe0[];
 static const float g_14853e0 = 4.0f;
 

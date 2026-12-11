@@ -447,7 +447,7 @@ struct RelationshipMgr {
     float RecordEvent(unsigned empire, unsigned eventID, float amount);   // 0x00d06240
 };
 RelationshipMgr* __stdcall RelationshipManager(unsigned empire);          // 0x00b3d2c0
-extern "C" void SP_DoCommunityReaction(City* city, float amount, const Vec3* center);   // 0x00ff5270
+extern "C" void SP_DoCommunityReaction(City* city, float amount, const Vec3* center) throw(...);   // 0x00ff5270
 // ---- items of slice s01030b10 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)

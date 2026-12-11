@@ -880,8 +880,8 @@ void SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse()
 }
 
 // the game's allocator entry points that XML_ParserCreate_MM is given
-extern "C" void* __cdecl FUN_006abeb0(size_t size);                  // 0x006abeb0
-extern "C" void* __cdecl FUN_00900b10(void* p, size_t size);       // 0x00900b10
+extern "C" void* __cdecl FUN_006abeb0(size_t size) throw(...);                  // 0x006abeb0
+extern "C" void* __cdecl FUN_00900b10(void* p, size_t size) throw(...);       // 0x00900b10
 
 // @ 0x006155f0
 void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()

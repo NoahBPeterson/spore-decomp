@@ -57,9 +57,9 @@ extern "C" void FUN_00693090_2();   // 0x00693090
 extern "C" void FUN_00694f00_2();   // 0x00694f00
 extern "C" void FUN_00693090_3();   // 0x00693090
 extern "C" void FUN_00694f00_3();   // 0x00694f00
-extern "C" void WriteU32Vector();   // 0x00c761c0
+extern "C" void WriteU32Vector() throw(...);   // 0x00c761c0
 extern "C" void FUN_00692fb0_4();   // 0x00692fb0
-extern "C" void PlayerMusic_FromString();   // 0x00eafe40
+extern "C" void PlayerMusic_FromString() throw(...);   // 0x00eafe40
 struct Attribute {
     Attribute(const char* name, u32 key, u32 offset, AttrFn read, AttrFn write, AttrFn readText, AttrFn writeText,
               AttrFn validate, AttrFn toXml)

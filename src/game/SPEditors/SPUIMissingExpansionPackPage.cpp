@@ -103,7 +103,7 @@ struct AssetDirectory {
   bool GetServerId(const void* key, unsigned long long* out, int flag) const;   // 0x0054e530
 };
 struct DownloadMgr_s0067_1840 { char pad[0x58]; AssetDirectory* mpAssets; };
-extern "C" DownloadMgr_s0067_1840* __cdecl Pollinator_0067cb30();                            // 0x0067cb30
+extern "C" DownloadMgr_s0067_1840* __cdecl Pollinator_0067cb30() throw(...);                            // 0x0067cb30
 // ---- items of slice s00671840 end
 
 // @ 0x006715d0

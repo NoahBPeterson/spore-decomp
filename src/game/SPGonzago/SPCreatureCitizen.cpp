@@ -1290,7 +1290,7 @@ public:
     int32_t mnFlagsC;
 };
 void PlanetLocomotionStrategy();
-extern "C" void __fastcall FUN_00c0ba10(cCreatureCitizen* pCitizen);   // 0x00c0ba10
+extern "C" void __fastcall FUN_00c0ba10(cCreatureCitizen* pCitizen) throw(...);   // 0x00c0ba10
 int32_t UpdateCitizenEffects();                 // 0x00c0b770
 void ForceOrdersUpdate(cCreatureCitizen* pCitizen);   // 0x00c26450
 void __stdcall RebuildCitizenOrderList(int32_t nIndex);   // 0x00c26310

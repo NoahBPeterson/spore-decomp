@@ -434,12 +434,12 @@ struct PropDesc {
     void*       f38;     // +0x38
 };
 extern PropDesc g_props_99700[7];   // 0x15b5ed8  (stride 0x3c)
-extern "C" void FUN_00ac8750();
-extern "C" void FUN_00ac8780();
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
 void FUN_00bceb00();
-extern "C" void FUN_00c6adc0();
-extern "C" void FUN_00c6c390();
-extern "C" void FUN_00c6c4e0();
+extern "C" void FUN_00c6adc0() throw(...);
+extern "C" void FUN_00c6c390() throw(...);
+extern "C" void FUN_00c6c4e0() throw(...);
 // defined in SPSpaceInventory.cpp (no header)
 class cSpaceInventoryItem;
 struct RawPtrVec;

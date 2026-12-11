@@ -1191,12 +1191,12 @@ public:
 // ---- items of slice s00ce4e10 end
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00aca730();
-extern "C" void FUN_00b6f860();
-extern "C" void FUN_00c6c390();
-extern "C" void FUN_00ac88f0();
-extern "C" void FUN_00ac8750();
-extern "C" void FUN_00ac8780();
+extern "C" void FUN_00aca730() throw(...);
+extern "C" void FUN_00b6f860() throw(...);
+extern "C" void FUN_00c6c390() throw(...);
+extern "C" void FUN_00ac88f0() throw(...);
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
 extern "C" void fn_00ce26c0();
 typedef void (__cdecl *fp)();
 struct T {

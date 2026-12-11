@@ -75,7 +75,7 @@ unsigned char __cdecl FUN_00678000(void* win, void* ctx);   // 0x00678000 visito
 unsigned char __cdecl FUN_00678050(void* win, void* ctx);   // 0x00678050 visitor
 void  FUN_00ac9480();   // 0x00ac9480  thiscall(self, void* out)
 void  FUN_006a0840();   // 0x006a0840  cdecl GetPropertyAsUint32Array(props,key,out1,out2)
-extern "C" char  GetPropertyAsString16();   // 0x006a1400  cdecl GetPropertyAsString16(props,key,outStr)
+extern "C" char  GetPropertyAsString16() throw(...);   // 0x006a1400  cdecl GetPropertyAsString16(props,key,outStr)
 char  FUN_0064f350();   // 0x0064f350  cdecl (props,key,int)
 void* FUN_0041ea00();   // 0x0041ea00  thiscall(prop) -> uint*
 void* FUN_0041ea70();   // 0x0041ea70  thiscall(prop) -> float*
@@ -197,7 +197,7 @@ struct StrLocal { unsigned short* mpBegin; unsigned short* mpEnd; unsigned short
 // ---- items of slice s00679630 end
 
 // ---- items of slice s0067a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl CursorManager_0067caf0();
+extern "C" void* __cdecl CursorManager_0067caf0() throw(...);
 extern "C" void __cdecl BeginModal(void*, int, int);   // 0x008099a0 SPUIHelpers::BeginModal
 extern "C" void __cdecl EndModal(void*, int, int);     // 0x00809c50 SPUIHelpers::EndModal
 static inline void** VT(void* p) { return *(void***)p; }

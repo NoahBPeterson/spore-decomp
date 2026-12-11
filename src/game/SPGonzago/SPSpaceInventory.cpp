@@ -1,5 +1,5 @@
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void ReadKey_00ae3430();
+extern "C" void ReadKey_00ae3430() throw(...);
 extern "C" void FUN_00bd1780();
 extern "C" void FUN_00c87090();
 
@@ -81,10 +81,10 @@ namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void FUN_00ac8750();   // 0x00ac8750
-extern "C" void FUN_00ac8780();   // 0x00ac8780
-extern "C" void FUN_00ac8750();   // 0x00ac8750
-extern "C" void FUN_00ac8780();   // 0x00ac8780
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
 
 // ---- items of slice s01351ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -114,10 +114,10 @@ PropDesc gPropCargoSlot;   // descriptor of the "mCargoSlot" property
 PropDesc gPropPoliticalId;   // descriptor of the "mPoliticalId" property
 PropDesc gPropItemPosition;   // descriptor of the "mItemPosition" property
 PropDesc gPropIsActive;   // descriptor of the "mIsActive" property
-extern "C" void FUN_00ac8750();   // 0x00ac8750
-extern "C" void FUN_00ac8780();   // 0x00ac8780
-extern "C" void FUN_00ac8750();   // 0x00ac8750
-extern "C" void FUN_00ac8780();   // 0x00ac8780
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
 // ---- items of slice s01351ae0 end
 
 // ---- items of slice s00c86aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)

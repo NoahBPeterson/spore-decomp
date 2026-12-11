@@ -317,7 +317,7 @@ struct EvtData {
 };
 struct Z3 { int a, b, c; Z3() : a(0), b(0), c(0) {} };
 Planet* GetActivePlanet_s0102_df20();                 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
-extern "C" Obj* GetSystemAT();                        // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" Obj* GetSystemAT() throw(...);                        // 0x00a206f0 EA::Audio::GetSystemAT
 Obj* GetPlayerEmpire_s0102_df20();                    // SP::cSPLivingUniverse::GetPlayerEmpire
 int GetUniverseContext();                  // 0x01021080
 extern "C" Obj* FUN_01021240() throw(...);

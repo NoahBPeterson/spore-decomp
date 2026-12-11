@@ -263,7 +263,7 @@ public:
 
 // ---- items of slice s00d6e2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1470f1c;                         // 0x01470f1c 2.0f
-extern "C" void* GetOrderManager(uint32_t, void*, void*);     // 0x00bc9b00 stdcall (callee pops 3 dwords)
+extern "C" void* GetOrderManager(uint32_t, void*, void*) throw(...);     // 0x00bc9b00 stdcall (callee pops 3 dwords)
 void* FUN_00bca620(void*);                      // 0x00bca620 thiscall
 char  FUN_00c0b770(void*);                      // 0x00c0b770 thiscall
 char  FUN_00d6dcf0();                           // 0x00d6dcf0 SP::PLAY_FIGHT_Activate

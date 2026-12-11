@@ -151,7 +151,7 @@ struct GameNounManager {
                                   NounFilter f4, unsigned id);     // 0x00b21340
     TerrainSphere* GetCurrentTerrainSphere();               // 0x00f67d90
 };
-extern "C" int   f0102f820(float value);                             // 0x0102f820
+extern "C" int   f0102f820(float value) throw(...);                             // 0x0102f820
 struct cEmpireS {
 };
 inline int RoundUp(float value)

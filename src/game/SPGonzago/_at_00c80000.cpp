@@ -846,7 +846,7 @@ public:
     void* GetEmpireByID(void* pAvatar);             // 0x00ba9370
 };
 cStarManager*     __cdecl StarManager();            // 0x00b3d2a0
-extern "C" cGameNounManager* __cdecl SpaceGameGet();           // 0x01002bd0
+extern "C" cGameNounManager* __cdecl SpaceGameGet() throw(...);           // 0x01002bd0
 int32_t  __cdecl GetUniverseContext();              // 0x01021080
 cPlanet* __cdecl GetActivePlanetRecord();           // 0x010212a0
 class tRefRange {

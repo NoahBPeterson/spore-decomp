@@ -860,7 +860,7 @@ public:
     virtual void message(Message msg, int id, const char* description, const char* file, int line);
     bool mbEnabled;   // +0x28
 };
-extern "C" void* LoadResource_005d60f0(int size, int align);   // 0x005D60F0
+extern "C" void* LoadResource_005d60f0(int size, int align) throw(...);   // 0x005D60F0
 extern void* (*hkSystemMalloc)(int, int); // 0x015B9A34
 extern void (*hkSystemFree)(void*);       // 0x015B9A38
 class hkPoolMemory { public:

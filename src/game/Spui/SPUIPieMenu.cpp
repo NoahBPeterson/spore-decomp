@@ -62,7 +62,7 @@ extern "C" void SPKeyFromName(Key* out, const wchar_t* name, u32 typeId, void* g
 extern "C" void AnchorWindowToWindow_00807340(PieWindow* target, PieWindow* anchor, int flags, int zero) throw(...); // 0x00807340
 
 char SetWindowImage(PieWindow* win, EA::COM::IUnknown32* image, int index);             // 0x00806aa0
-extern "C" void* GetDefaultAllocator_009512c0();                                                             // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                             // 0x009512c0
 void UpdateMouseFocus(int);                                                             // 0x00804f50
 
 template <typename T>

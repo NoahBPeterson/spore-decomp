@@ -477,7 +477,7 @@ struct cSPDramaManager_s00d4_bc60 {
 }
 void* __cdecl SP_PropertyManager();           // 0x0067de30
 void* __cdecl FUN_00b3d240();                 // 0x00b3d240
-extern "C" void  __cdecl ApplyFilterConstraints(void* a, char b);      // 0x0102c7f0
+extern "C" void  __cdecl ApplyFilterConstraints(void* a, char b) throw(...);      // 0x0102c7f0
 void  __cdecl WriteUint32(void* stream, const u32* v, int n, int endian); // 0x0093aa70
 void  __fastcall FUN_00fc6f00(void* self, Vec3 pos, float a);// 0x00fc6f00
 void  __cdecl FUN_00aca360(void* self, void* o);            // 0x00aca360
@@ -1072,13 +1072,13 @@ extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
 extern "C" void FUN_00ac88f0();
 extern "C" void FUN_00ae3310();
-extern "C" void ReadKey_00ae3430();
+extern "C" void ReadKey_00ae3430() throw(...);
 extern "C" void FUN_00ae3470();
 extern "C" void FUN_00ae3490();
 extern "C" void FUN_00b20510();
 extern "C" void FUN_00b6f550();
 extern "C" void FUN_00bca960();
-extern "C" void WritePairsT();
+extern "C" void WritePairsT() throw(...);
 extern "C" void FUN_00cd92f0();
 extern "C" void FUN_00d4b390();
 extern "C" void FUN_00d4cce0();

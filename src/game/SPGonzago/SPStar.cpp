@@ -201,7 +201,7 @@ struct cSim {
   void    FUN_00bb9b90(void* p); // 0x00bb9b90
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
 };
-extern "C" void __cdecl FUN_00b96f40(cNoun* noun, s32 level);        // 0x00b96f40
+extern "C" void __cdecl FUN_00b96f40(cNoun* noun, s32 level) throw(...);        // 0x00b96f40
 struct GameTimeMgr {
 };
 struct RandomLCG {
@@ -896,14 +896,14 @@ void SP_GenerateNewStarName(cStar* star)
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Row0_00692ff0();
 void Row1_00692ff0();
-extern "C" void FUN_00ac8750();
-extern "C" void FUN_00ac8780();
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
 void Row2_00693090();
 void Row3_00693090();
 void Row4_00c8bfa0();
-extern "C" void f9e80();
-extern "C" void FUN_00ac8750();
-extern "C" void FUN_00ac8780();
+extern "C" void f9e80() throw(...);
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
 void Row5_00693090();
 
 // @ 0x013547b0
