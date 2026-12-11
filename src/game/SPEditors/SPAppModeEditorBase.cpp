@@ -9350,6 +9350,38 @@ const wchar_t* SP::cAppModeEditorNameView_s00575e50::GetName() const
     return mOriginalName.c_str();
 }
 
+// @ 0x00576650
+#include <intrin.h>
+struct cAtomicRefObject {
+    char pad0[8];
+    volatile long mRefCount;
+    void AddRef() { _InterlockedIncrement((long*)&mRefCount); }
+    void Release()
+    {
+        _InterlockedDecrement((long*)&mRefCount);
+        if (_InterlockedExchangeAdd((long*)&mRefCount, 0) < 1)
+            _InterlockedIncrement((long*)&mRefCount);  // last reference: the object is pooled, not freed
+        else
+            _InterlockedExchangeAdd((long*)&mRefCount, 0);
+    }
+};
+struct cAtomicRefPtr {
+    cAtomicRefObject* mpObject;
+    cAtomicRefPtr& operator=(cAtomicRefObject* p);
+};
+cAtomicRefPtr& cAtomicRefPtr::operator=(cAtomicRefObject* p)
+{
+    cAtomicRefObject* old = mpObject;
+    if (p != old) {
+        if (p)
+            p->AddRef();
+        mpObject = p;
+        if (old)
+            old->Release();
+    }
+    return *this;
+}
+
 // @ 0x005767f0
 void WriteBoolVector(cSerializer* s, const BoolVector& v)
 {

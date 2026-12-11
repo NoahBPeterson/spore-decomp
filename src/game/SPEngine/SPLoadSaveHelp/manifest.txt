@@ -61,3 +61,4 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?SortElemRange@@YAXPAUElem@@0H@Z  006950b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Serialize@cVarListSerializer@SP@@QAE_NAAVcIObjectDatabaseOStream@2@@Z  00692900  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?FUN_00693230@@YGXPAPAUnode_00693230@@I@Z  00693230  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?FUN_00694c80@@YAXPBUWString_00694c80@@PAU1@@Z  00694c80  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include

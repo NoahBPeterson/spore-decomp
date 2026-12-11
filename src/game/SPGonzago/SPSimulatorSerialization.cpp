@@ -164,6 +164,51 @@ bool ReadInt32(ISerializerReadStream* stream, void* data)
 
 } // namespace Simulator
 void operator delete[](void*);  // 0x00f47380
+// @ 0x00ae0930
+struct VObj_00ae0930 {
+    virtual int v000();
+    virtual int v004();
+    virtual int v008();
+    virtual int v00c();
+    virtual int v010();
+    virtual int v014();
+    virtual int v018();
+    virtual int v01c();
+    virtual int v020();
+    virtual int v024();
+    virtual int v028();
+    virtual int v02c();
+    virtual int v030();
+    virtual int v034();
+    virtual int v038(int);
+};
+struct cTriggerMgr {
+    char pad_000[0x140];
+    VObj_00ae0930* f140;
+    char pad_144[0x15f - 0x144];
+    unsigned char f15f;
+    char pad_160[0x1a8 - 0x160];
+    unsigned f1a8;
+    int FUN_00adfd60(int a, int b, int c, int d, int e);  // 0x00adfd60
+    int PostTrigger(int a1, int a2, int a3, unsigned* a4, int a5, int a6);
+};
+int cTriggerMgr::PostTrigger(int a1, int a2, int a3, unsigned* a4, int a5, int a6)
+{
+    if (!f15f)
+        return 0;
+    if (a1 == 0)
+        return 0;
+
+    int r = f140->v038(a1);
+    f1a8 = 0;
+    if (a4 != 0) {
+        unsigned char* p = (unsigned char*)a4;
+        f1a8 = (unsigned)p[0] | ((unsigned)p[1] << 8) | ((unsigned)p[2] << 16) | ((unsigned)p[3] << 24);
+    }
+
+    return FUN_00adfd60(r, a2, a3, a5, a6);
+}
+
 // @ 0x00ae3310
 struct Obj_00ae3310 { void Reg(void* p, const void* g, const wchar_t* name); };
 extern char g_0156ad88;

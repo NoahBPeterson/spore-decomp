@@ -407,6 +407,25 @@ bool PrimBase::HandleMessage(int id, void* arg)
     return true;
 }
 
+// @ 0x00a16f40
+struct IPrimitive_00a16f40 {
+    virtual void v00();
+    virtual int v04();
+};
+struct AutoRefCount {
+    void* mp;
+    AutoRefCount* AsPPTypeParam();
+};
+AutoRefCount* AutoRefCount::AsPPTypeParam()
+{
+    void* p = mp;
+    if (p != 0) {
+        mp = 0;
+        ((IPrimitive_00a16f40*)p)->v04();
+    }
+    return this;
+}
+
 // @ 0x00ea4fd0
 namespace SP { namespace Audio {
 IEventModifier::IEventModifier()

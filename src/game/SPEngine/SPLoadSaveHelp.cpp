@@ -1175,6 +1175,31 @@ void AssignVariantString8(StrBuf* dst, void* v)
   if (&tmp != dst) dst->assign(tmp.begin, tmp.end);
 }
 
+// @ 0x00694c80
+struct WString_00694c80 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned mAllocator;
+    WString_00694c80& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
+    WString_00694c80& operator=(const WString_00694c80& o)
+    {
+        if (&o != this)
+            assign(o.mpBegin, o.mpEnd);
+        return *this;
+    }
+    ~WString_00694c80()
+    {
+        if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+WString_00694c80 __cdecl ConvertToString16_00694c80(const WString_00694c80* src);  // 0x0093c6d0
+void __cdecl FUN_00694c80(const WString_00694c80* src, WString_00694c80* dst)
+{
+    *dst = ConvertToString16_00694c80(src);
+}
+
 // @ 0x00694d00
 void SortIntro(Elem* first, Elem* last, int depth, int cmp)
 {

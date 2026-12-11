@@ -738,6 +738,39 @@ void __cdecl FUN_00676540(IPropWriter* pWriter, U32Vec* pVec)
     pWriter->NextEntry();
 }
 
+// @ 0x00676e90
+namespace SP {
+struct cAchievementsRec_00676e90 {
+    unsigned f0 : 1;
+    unsigned f1 : 1;
+    unsigned fpad : 6;
+    unsigned f8 : 3;
+    unsigned frest : 21;
+    int value;
+    int threshold;
+};
+struct cAchievementsController {
+    void* vptr;
+    void* mpNotifier;
+    void* mpSer;
+    char mMap[0x18];
+    char mFlag24;
+    cAchievementsRec_00676e90* FUN_00676660(unsigned id);  // 0x00676660
+    char AwardAchievement(unsigned id);  // 0x00676710
+    char FUN_006751C0(cAchievementsRec_00676e90* r);  // 0x006751c0
+    void AutoTest(unsigned id, int n);
+};
+void cAchievementsController::AutoTest(unsigned id, int n)
+{
+    if (!mFlag24) {
+        cAchievementsRec_00676e90* r = FUN_00676660(id);
+        r->value += n;
+        if (r->f0 && FUN_006751C0(r))
+            AwardAchievement(id);
+    }
+}
+}
+
 // @ 0x00678f70
 void __fastcall FUN_00678f70(char* p)
 {
