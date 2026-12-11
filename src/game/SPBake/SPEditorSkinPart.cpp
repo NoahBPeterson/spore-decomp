@@ -17,15 +17,6 @@ extern "C" char g_13f05a8[];
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
-struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
-    void Free();  // 0x004c0b80
-};
-struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
-    void push_back(unsigned int const&);  // 0x00422380
-};
-struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
-    void resize(unsigned int);  // 0x0041ee90
-};
 struct ParticleSelectEntry;
 struct SkinnerMesh {  // defined in UTFSpore_Win32/instantiate.cpp
     void DiscoverCharts();  // 0x0050a0a0
@@ -94,7 +85,7 @@ struct IndexMap {
     {
         for (int* p = mpBegin; p < mpEnd; ++p) {
         }
-        ((StrWriter*)this)->Free();
+        DestroyBase();
     }
 };
 struct BoneIndexList {  // eastl::fixed_vector<unsigned int, 4>
@@ -113,27 +104,27 @@ struct NodeVector {
     SkinNode* mpBegin; SkinNode* mpEnd; SkinNode* mpCapacity; uint32_t mAlloc;
     void erase(SkinNode* first, SkinNode* last);        // 0x004CE110
     void resize(int n);                                 // 0x004CD5B0
-    void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)mpBegin)), (ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)mpEnd))); }
+    void clear() { erase(mpBegin, mpEnd); }
     SkinNode* begin() { return mpBegin; }
 };
 struct BoneVector {
     SkinBone* mpBegin; SkinBone* mpEnd; SkinBone* mpCapacity; uint32_t mAlloc;
     void erase(SkinBone* first, SkinBone* last);        // 0x00530C80
     void resize(int n);                                 // 0x004CD440
-    void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)mpBegin))), (ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)mpEnd)))); }
+    void clear() { erase(mpBegin, mpEnd); }
     SkinBone* begin() { return mpBegin; }
 };
 struct TransformVector {
     cSPTransform_s004c_a6e0* mpBegin; cSPTransform_s004c_a6e0* mpEnd; cSPTransform_s004c_a6e0* mpCapacity; uint32_t mAlloc;
     void erase(cSPTransform_s004c_a6e0* first, cSPTransform_s004c_a6e0* last); // 0x004238C0
     void resize(int n);                                  // 0x0041E3B0
-    void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
+    void clear() { erase(mpBegin, mpEnd); }
     cSPTransform_s004c_a6e0* begin() { return mpBegin; }
 };
 struct RectVector {
     void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAlloc;
     void erase(void* first, void* last);                 // 0x00455AE0
-    void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)((ParticleSelectEntry*)mpBegin), (ParticleSelectEntry*)((ParticleSelectEntry*)mpEnd)); }
+    void clear() { erase(mpBegin, mpEnd); }
 };
 struct cRuntimeCreatureBlock_s004c_a6e0 {  // retail size 0x8c
     short mBlockIndex;          // +0x0
@@ -1152,8 +1143,8 @@ int SP::cSkinObject_s004c_b340::BuildBones()
         ++partCount;
     }
 
-    ((ParticleSelectVector*)&mesh->mVec30)->erase((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpBegin))))), (ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpEnd))))));
-    ((ParticleSelectVector*)&mesh->mVec124)->erase((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpBegin))))), (ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpEnd))))));
+    ((ParticleSelectVector*)&mesh->mVec30)->erase((ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpBegin), (ParticleSelectEntry*)((PairIF*)mesh->mVec30.mpEnd));
+    ((ParticleSelectVector*)&mesh->mVec124)->erase((ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpBegin), (ParticleSelectEntry*)((PairIF*)mesh->mVec124.mpEnd));
 
     if (!mesh->mVec58.empty()) {
         mesh->mState = 2;

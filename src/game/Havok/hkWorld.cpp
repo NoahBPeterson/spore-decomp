@@ -14,7 +14,6 @@ extern "C" char g_14a181c[];
 #include <intrin.h>
 struct hkPhantom_s0108_e080 {  // defined in Havok/_at_01080000.cpp
     void firePhantomRemoved();  // 0x0108e300
-    void firePhantomAdded();  // 0x0108e370
 };
 
 // ---- items of slice s01082350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -517,7 +516,7 @@ static __forceinline void releaseArray(void* pData, int sizeInBytes, uint capaci
 {
     if ((capacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue(g_hkThreadMemoryTls);
-        ((hkThreadMemory*)pThreadMemory)->deallocateChunk(pData, sizeInBytes, 0x14);
+        pThreadMemory->deallocateChunk(pData, sizeInBytes, 0x14);
     }
 }
 static __forceinline void releaseOpQueue(hkOpQueue* pQueue)
@@ -601,7 +600,7 @@ static void hkStackRelease(void* p) {
 }
 static void hkArrayFree(void* data, int caps, int elemSize) {
     if ((caps & 0x80000000) == 0)
-        ((hkThreadMemory*)hkThreadMemoryInstance())->deallocateChunk(
+        hkThreadMemoryInstance()->deallocateChunk(
             data, (u32)(caps & 0x3fffffff) * (u32)elemSize, 0x14);
 }
 class hkWorld_s0108_4cf0; class hkEntity_s0108_4cf0; class hkPhantom_s0108_4cf0; class hkSimulationIsland_s0108_4cf0;
@@ -946,7 +945,7 @@ hkPhantom_s0108_2350* hkWorld_s0108_2350::addPhantom(hkPhantom_s0108_2350* phant
     m_phantoms.pushBack(phantom);
     hkWorldOperationUtil::addPhantomBP(this, phantom);
     hkWorldCallbackUtil::firePhantomAdded(this, phantom);
-    ((hkPhantom_s0108_e080*)phantom)->firePhantomAdded();
+    phantom->firePhantomAdded();
     m_lockCount = m_lockCount - 1;
     if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
         executePendingOperations();
@@ -978,7 +977,7 @@ void hkWorld_s0108_3400::removePhantom(hkPhantom_s0108_3400* pPhantom)
     --m8c;
     if (m8c == 0) {
         if (m88 != 0 && !m94)
-            ((hkWorld_s0108_2350*)this)->executePendingOperations();
+            executePendingOperations();
     }
 }
 
