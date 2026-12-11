@@ -10,8 +10,8 @@
 ../src/game/Spui/_at_00800000.cpp  ?FUN_0080aa20@@YA_NPAX@Z  0080aa20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?FUN_0080aa90@@YA_NPAX@Z  0080aa90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?method@Big3@@QAEPAXH@Z  0080b8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00800000.cpp  @Vec34Dtor@4  0080b8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_00800000.cpp  @Vec42CDtor@4  0080b930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Vec34Dtor@@YIXPAH@Z  0080b8f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Vec42CDtor@@YIXPAH@Z  0080b930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?FUN_0080c520@Big3@@QAEPAUWin@@MMH@Z  0080c520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?dtor@cSPUIInfoLineTray@@QAEXXZ  0080cdd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?Add@cSPUIInfoLineTray@@QAEXPBX@Z  0080ce20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
