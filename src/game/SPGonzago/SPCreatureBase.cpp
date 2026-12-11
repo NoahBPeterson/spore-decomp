@@ -6034,6 +6034,7 @@ void FUN_00b4c730(void* ctx);        // 0x00b4c730
 void CB_s00c0_53b0::func6500()
 {
     void* self = this;
+    SP::GetCurrentGameMode();
     *(uint32_t*)((char*)self + 0x2b0) = 0;
     char* body = (char*)self + 0xc0;
     void* v = (void*)FUN_00c06000_tc(FUN_00b3d310());
@@ -8821,6 +8822,7 @@ void __thiscall CCM_s00c0_ddb0::e5f0(float newValue)
     char* p = *(char**)((char*)this + 0xa94);
     if (p != 0) {
         GF(p + 0x3c) = newValue;
+        SP::GetCurrentGameMode();
     }
     if (newValue != GF((char*)this + 0x64)) {
         GF((char*)this + 0x64) = newValue;
