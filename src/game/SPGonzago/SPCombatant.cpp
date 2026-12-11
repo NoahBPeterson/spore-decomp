@@ -264,7 +264,7 @@ struct ThisCall {
     void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
     void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
 };
-void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c);   // 0x00D61CE0
+extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c);   // 0x00D61CE0
 void   FUN_00bfca80(void* o);                                   // 0x00BFCA80
 extern "C" void   fn24b30(void* o);                                   // 0x00F24B30
 void*  PlanetModelGet(void* out, void* model);                  // 0x00B3D350

@@ -335,7 +335,7 @@ void cSPUIFeedList::FUN_006634d0()
 }
 
 // @ 0x0066a5c0
-int FindIndex0066a5c0(int x)
+extern "C" int FindIndex0066a5c0(int x)
 {
   int i = 0;
   do {

@@ -13,7 +13,7 @@
 ../src/game/SPAudio/eapdgraph.cpp  ?graph_setup@Eapd@Audio@EA@@YA_NXZ  00a4de30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdgraph.cpp  ?glist_clear@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4df80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdgraph.cpp  ?glist_grab@Eapd@Audio@EA@@YAXPAUt_glist@123@PAUt_gobj@123@PAX2HH@Z  00a4dfb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/eapdgraph.cpp  ?canvas_addinlet@Eapd@Audio@EA@@YAPAUt_inlet@123@PAUt_glist@123@PAPAUt_class@123@PAUt_symbol@123@2@Z  00a4e030  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdgraph.cpp  _canvas_addinlet  00a4e030  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdgraph.cpp  _canvas_addoutlet  00a4e0b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdgraph.cpp  ?glist_pixelstox@Eapd@Audio@EA@@YAMPAUt_glist@123@M@Z  00a4e120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdgraph.cpp  ?glist_pixelstoy@Eapd@Audio@EA@@YAMPAUt_glist@123@M@Z  00a4e1c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

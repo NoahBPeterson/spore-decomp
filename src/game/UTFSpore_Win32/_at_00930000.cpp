@@ -1150,7 +1150,7 @@ bool Create(const wchar_t* path, bool truncate)
 }  // namespace File
 
 // @ 0x009323c0
-int GetSystemPath(int type, wchar_t* buf, bool checkExists)
+extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists)
 {
     if (type == 1) {
         bool ok = GetTempPathW_s0093_23c0(0x104, buf) != 0;

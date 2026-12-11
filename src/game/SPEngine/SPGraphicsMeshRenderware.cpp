@@ -429,7 +429,7 @@ struct TexturePtrVector {
 };
 
 int __cdecl FindElement(SourceMesh* mesh, int sem, int idx, int type, int cls);  // @ 0x0071ddc0
-VertexDescription* __cdecl CreateVertexDescriptor(int count);                    // @ 0x00761650
+extern "C" VertexDescription* __cdecl FUN_00761650(int count);                    // @ 0x00761650
 void __cdecl DestroyVertexDescriptor(VertexDescription* vd);                    // @ 0x00761130
 BuildState* __cdecl CreateVertexBuffer(int flags, int a);                       // @ 0x007616f0
 VertexBuffer* __cdecl CreateVertexBuffer(VertexDescription* desc, int nVerts, int a, int b); // @ 0x00762b70
@@ -464,8 +464,8 @@ inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
 void __cdecl CopyElement(VertexStream* dst, const DataAccessor* src, int count); // @ 0x007296e0
 void __cdecl CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count); // @ 0x00729760
 IndexBuffer* __cdecl CreateIndexBuffer(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
-RwMesh* __cdecl CreateMesh(int count);                                          // @ 0x00761840
-void* __cdecl CreateCompiledState(BuildState* bs);                              // @ 0x007617a0
+extern "C" RwMesh* __cdecl CreateMesh(int count);                                          // @ 0x00761840
+extern "C" void* __cdecl FUN_007617a0(BuildState* bs);                              // @ 0x007617a0
 void __cdecl DestroyBuildState(BuildState* bs);                                 // @ 0x00761150
 void __cdecl SetShaderData(EmbeddedState* state);                               // @ 0x00777b50
 bool __cdecl VertexDescriptorAreEqual(VertexDescription* a, VertexDescription* b); // @ 0x011f2e70
@@ -1719,7 +1719,7 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
             continue;
 
         int numElems = rwDecls.size();
-        VertexDescription* vd = CreateVertexDescriptor(numElems);
+        VertexDescription* vd = FUN_00761650(numElems);
         vd->lockFlags |= 2;
         for (int k = 0; k < numElems; ++k) {
             vd->elements[k].rwDecl = rwDecls.mpBegin[k];
@@ -1729,7 +1729,7 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
         BuildState* bs = CreateVertexBuffer(0x80000002, 0);
         bs->SetField1230(4, 0);
         bs->D3D9SetVertexDescriptor(vd, 0);
-        void* compiled = CreateCompiledState(bs);
+        void* compiled = FUN_007617a0(bs);
         DestroyBuildState(bs);
 
         int numPrims = mesh->mPrims.size();
@@ -1941,7 +1941,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             continue;
         }
 
-        VertexDescription* desc = AddOutput_b630(outVertexDescs, CreateVertexDescriptor(rwDecls.size()));
+        VertexDescription* desc = AddOutput_b630(outVertexDescs, FUN_00761650(rwDecls.size()));
         uintptr_t px = (uintptr_t)pMesh;
         uintptr_t pm1 = px, pm2 = px, pm3 = px, pm4 = px, pm5 = px, pm6 = px;
         desc->lockFlags |= 2;

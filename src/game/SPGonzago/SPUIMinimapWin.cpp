@@ -224,8 +224,8 @@ struct cPaletteGrid2 {
     IWin* mTarget;          // +0x20c
 };
 __int64 __fastcall FUN_0093a3a0(void* ecx_this);
-void*  __cdecl FUN_0067dd50();
-float* __cdecl SPUIHelpers_GetBoundingScreenRect(float* out, IWin* win, char flag);
+extern "C" void*  __cdecl Renderer_0067dd50();
+extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, IWin* win, char flag);
 static float FUN_00e0af90_clamp(float v)
 {
     if (v < -1.0f)
@@ -725,7 +725,7 @@ void        __cdecl FUN_00e0cba0(const float* a, const void* b, int c, int d, co
 void        __cdecl FUN_00e0c820(const float* a, const void* b, int c, int d, const float* e, float f, bool g);
 const float* __cdecl FUN_00e0b580(void* out, int a, const Vector3* v, const float* b, const float* c, float f, int g);
 IRef0*      __cdecl GetImageFromLayout(Layout* l, unsigned id);   // 0x8061c0
-void        __cdecl SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a);   // 0x808ad0
+extern "C" void        __cdecl SPUIHelpers_SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a);   // 0x808ad0
 extern "C" void*       __cdecl GetDefaultAllocator_009512c0();
 void*       __cdecl memset(void* p, int v, unsigned n);
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -1605,7 +1605,7 @@ struct cGameDataVector {
 };
 typedef void (*GameDataFn)();
 extern "C" void CreateGameDataVector();
-void GameDataFn_d3d420();
+extern "C" void Fn_00d3d420();
 void GameDataFn_e10060();
 void GameDataFn_b1e500();
 namespace SP {
@@ -2052,7 +2052,7 @@ void UpdatePallete(unsigned int * buf, int count, unsigned int colA, unsigned in
 // @ 0x00e0af90
 extern "C" void __cdecl FUN_00e0af90(IWin* win)
 {
-    float* src = (float*)((IWin*)FUN_0067dd50())->v1C();
+    float* src = (float*)((IWin*)Renderer_0067dd50())->v1C();
     float m[8];
     float* d = m;
     int n = 8;
@@ -2061,7 +2061,7 @@ extern "C" void __cdecl FUN_00e0af90(IWin* win)
     } while (--n);
 
     float rect[4];
-    SPUIHelpers_GetBoundingScreenRect(rect, win, 0);
+    SPUIHelpers_GetBoundingScreenRect_00808d20(rect, win, 0);
 
     float x0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[3]) * rect[3] - 0.5f) * 2.0f);
     float y0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[1]) * rect[1] - 0.5f) * 2.0f);
@@ -3198,7 +3198,7 @@ bool MinimapWin::Init()
                 srv->Register(handler, *(const unsigned*)((const char*)g_147f678 + i));
         }
     }
-    SetWindowSPMaterial(sub, g_147fb4c, 0);
+    SPUIHelpers_SetWindowSPMaterial(sub, g_147fb4c, 0);
     sub->f31(0x400, 1);
     MinimapCamera* cam = new(4, g_147fb38, GetDefaultAllocator_009512c0()) MinimapCamera();
     cam->SetOwner(this);
@@ -3625,7 +3625,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
             { 1.0f, 1.0f, 0xffffffbf, 6.0f },
         };
         cRouteObjectVector& routes = SP::NounManager()->GetGameDataVector(
-            (GameDataFn)CreateGameDataVector, (GameDataFn)GameDataFn_d3d420,
+            (GameDataFn)CreateGameDataVector, (GameDataFn)Fn_00d3d420,
             (GameDataFn)GameDataFn_e10060, (GameDataFn)GameDataFn_b1e500, 0x2b8a4e7)->mData;
         for (uint32_t i = 0; i < routes.size(); ++i) {
             cRouteObject* route = routes[i];

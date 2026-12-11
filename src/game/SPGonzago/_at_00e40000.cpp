@@ -1171,20 +1171,20 @@ UIMgr* GetUIMgr();                                                  // 0x00b3d41
 IPropMgr* PropertyManager();                                        // 0x0067de30
 IResMan* GetManager();                                              // 0x0067dcd0
 bool GetArrayKeys(IPropList* p, uint32_t id, int* count, Key3** keys);   // 0x006a0ae0
-bool TryGetUIntProperty(IPropList* p, uint32_t id, uint32_t* out);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropList* p, uint32_t id, uint32_t* out);  // 0x00410370
 bool GetPropertyAsText(IPropList* p, uint32_t id, cString_s00e4_7930* s);      // 0x006a1360
 bool GetPropertyAsKeyInstance(IPropList* p, uint32_t id, uint32_t* out);  // 0x006a12a0
 bool GetPropertyAsKey(IPropList* p, uint32_t id, Key3* out);        // 0x006a1250
 bool GetPropertyAsColorRGB(IPropList* p, uint32_t id, V3* out);     // 0x006a11b0
 void SetNumberString(int64_t v, wchar_t* buf, int n);               // 0x00881ae0
 void SetWindowImage(IWindow_s00e4_7930* w, Key3* k, int a);                    // 0x00807bb0
-void SetWindowScale(IWindow_s00e4_7930* w, float s);                           // 0x00808210
+extern "C" void SetWindowScale_00808210(IWindow_s00e4_7930* w, float s);                           // 0x00808210
 void SetImageFromLayout(IWindow_s00e4_7930* w, cSPUILayout_s00e4_7930* l, uint32_t id, int a);   // 0x00806a60
 uint32_t ColorFromId(uint32_t id);                                  // 0x00b6f0d0
 SpeciesRoot* GetSpeciesRoot();                                      // 0x00401090 (global getter; ignores the pushed key)
 void FillTimelineData(Owner* o, TLocal* t, uint32_t inst, IPropList* p);  // 0x00e45e90
 void FillKey(Owner* o, int a, Key3* k);                             // 0x00e39420
-void* GetAlloc();                                                   // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0();                                                   // 0x009512c0
 void* EAAlloc(unsigned int size, int align, const char* name, void* alloc);   // 0x009512d0
 struct cEditorVerbIconPanel {
     char pad0[0xc];
@@ -1282,7 +1282,7 @@ void  __cdecl FillKey(void* a, int b, void* out);                // 0xe39420
 void  __cdecl SetImageOnWin(void* w, void* img, int idx);        // 0x8068d0
 bool  __cdecl GetPropertyAsKeyInstance(void* p, u32_s00e4_8bb0 id, void* out); // 0x6a12a0
 bool  __cdecl GetPropertyAsText(void* p, u32_s00e4_8bb0 id, void* out);     // 0x6a1360
-void  __cdecl FormatNum(double v, void* buf, int n, const wchar_t* fmt, int x); // 0x8822e0
+extern "C" void  __cdecl SetMoneyString_008822e0(double v, void* buf, int n, const wchar_t* fmt, int x); // 0x8822e0
 void  __cdecl ReloadCB(void* a, void* b);                        // 0xe48da0
 extern "C" u32_s00e4_8bb0 g_015a5b30_s00e4_8bb0;
 struct Prop_s00e4_8bb0 {
@@ -3188,7 +3188,7 @@ void cEditorVerbIconPanel::RefreshUI()
         mWinIcon.p->AddWinProc((IWinProc*)this);
         mWinIcon.p->SetFlag(1, false);
 
-        void* al = GetAlloc();
+        void* al = GetDefaultAllocator_009512c0();
         void* mem = EAAlloc(0xb8, 8, "UI/InflateEffect", al);
         InflateEffect* inflate = mem ? ((InflateEffect*)mem)->Construct() : 0;
         if (inflate) {
@@ -3204,7 +3204,7 @@ void cEditorVerbIconPanel::RefreshUI()
             IWindow_s00e4_7930* wi = mWinIcon.p;
             wi->AddWinProc(c->GetWinProc());
         }
-        al = GetAlloc();
+        al = GetDefaultAllocator_009512c0();
         mem = EAAlloc(0x60, 8, "UI/FadeEffect", al);
         FadeEffect* fade = mem ? ((FadeEffect*)mem)->Construct() : 0;
         if (fade) {
@@ -3512,7 +3512,7 @@ void cEditorVerbIconPanel::RefreshUI()
                     float one = 1.0f;
                     float* ps = &q;
                     if (1.0 <= q) ps = &one;
-                    SetWindowScale(w, *ps);
+                    SetWindowScale_00808210(w, *ps);
                 }
                 Rollover* ro = mIcon.p->Fn2cb0();
                 if (ro && mId == 0x246ba26c) ro->SetVisibility(0x4d97708, 0);
@@ -3930,7 +3930,7 @@ void C::RefreshBig(int p2, int p3, int p4)
             wchar_t buf[0x30];
             *(short*)buf = 0;
             if (n != 0)
-                FormatNum((double)n, buf, 0x28, L"%-F%-p", 0x268b);
+                SetMoneyString_008822e0((double)n, buf, 0x28, L"%-F%-p", 0x268b);
             CALL1(*(void**)((char*)this + 0x28), 0x20, buf);
         }
         CALL1(*(void**)((char*)this + 0x30), 0x1b, (char*)this + 0x64);

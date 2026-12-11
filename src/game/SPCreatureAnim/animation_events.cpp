@@ -229,7 +229,7 @@ static uint32_t TableFind(uint32_t* table, uint32_t key)
 
 uint32_t EvaluateContextTargetQuery(void* p1, uint32_t p2, int p3, uint32_t* p4, int p5, char p6);
 bool     CheckEventLocationType(uint32_t flags, int loc);
-AudioIface*     GetSystemAT();                                     // ::EA::Audio::GetSystemAT 0xa206f0
+extern "C" AudioIface*     GetSystemAT();                                     // ::EA::Audio::GetSystemAT 0xa206f0
 
 static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 

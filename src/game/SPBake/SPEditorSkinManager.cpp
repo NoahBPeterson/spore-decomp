@@ -40,7 +40,7 @@ namespace nSPSkinner {
 struct cPaintSystem {  // defined in SPBake/SPSkinnerPaintSystem.cpp
     void ResetEditorAOCache();  // 0x005227a0
 }; }
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement)
 

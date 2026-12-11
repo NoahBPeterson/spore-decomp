@@ -685,7 +685,7 @@ extern "C" int*         FUN_00f21e60(int* a);                  // 0x00f21e60
 extern "C" char         FUN_00f22070(int* a);                  // 0x00f22070
 extern "C" char         FUN_00f20350(void* a);                 // 0x00f20350
 extern "C" void*        RBTreeIncrement(void* node);           // 0x00921580
-extern "C" void         RBTreeInsert(void* node, void* a, void* b, int side);  // 0x009216a0
+extern "C" void         RBTreeInsert_009216a0(void* node, void* a, void* b, int side);  // 0x009216a0
 extern "C" void         RBTreeErase(void* a, void* b);         // 0x00921880
 extern "C" void         WordCtor_16c8318();
 extern "C" void         WordFind_16c8318(void* a, void* b);
@@ -734,8 +734,8 @@ extern "C" int   sub_eece20(void*);          // noun/type id of an object
 extern "C" int   sub_eecf10(void*);          // noun/type id of an object (variant)
 extern "C" int   sub_eeca60(void*, void*);   // writes a key struct at arg0
 extern "C" void* sub_f21bb0(void*, void*);   // fills a Vector3 at arg0, returns it
-extern "C" int   sub_005f7930(void);
-extern "C" void* sub_manager_0067cb30(void);
+extern "C" int   GetImportExport(void);
+extern "C" void* Pollinator_0067cb30(void);
 extern "C" int   sub_00552300(void*);
 extern float g_1485720;   // 0x01485720  1.0f
 float g_148c3b8 = 0.111110926f;   // 0x0148c3b8  0.111110926f
@@ -1862,7 +1862,7 @@ unsigned int* EventTree::Insert(unsigned int* out, unsigned int* key, unsigned i
         side = 1;
     (void)tag;
     unsigned int uVar2 = (uint)((RBTreeCtorFn*)this)->Ctor(key);
-    RBTreeInsert((void*)uVar2, place, leftend, side);
+    RBTreeInsert_009216a0((void*)uVar2, place, leftend, side);
     unsigned int* pOut = out;
     *(int*)((char*)this + 0x14) = *(int*)((char*)this + 0x14) + 1;
     *pOut = uVar2;
@@ -2588,7 +2588,7 @@ bool fn25930(void* a1, void* a2, Vec3i* out)
 {
   int key[3];
   key[0] = 0; key[1] = 0; key[2] = 0;
-  AssetManager* mgr = (AssetManager*)sub_manager_0067cb30();
+  AssetManager* mgr = (AssetManager*)Pollinator_0067cb30();
   AssetDir* dir = mgr->mpDirectory;
   if (dir->GetLocalKey(a1, a2, key)) {
     if (!dir->IsPending(a1, a2)) {
@@ -2602,7 +2602,7 @@ bool fn25930(void* a1, void* a2, Vec3i* out)
 // @ 0x00f259b0
 bool fn259b0(int* p, void** out)
 {
-  AssetThing* mgr = (AssetThing*)sub_005f7930();
+  AssetThing* mgr = (AssetThing*)GetImportExport();
   if (mgr && *p != 0) {
     UintArray key;
     key.Self();

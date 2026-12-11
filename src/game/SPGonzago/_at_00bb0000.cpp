@@ -61,9 +61,9 @@ struct RecordKeyLess {
 // ---- items of slice s00bbca30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021260();                       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void  __cdecl FUN_01043c60(void*, void*);           // cZooMarkerMgr helper
-extern "C" void __cdecl FUN_00d52cb0(void*, int, int, int, void*);   // 0xd52cb0  push_heap-ish
-extern "C" void  __cdecl FUN_00cd7d10();
-extern "C" void  __cdecl FUN_00d3d420();
+extern "C" void __cdecl F52cb0(void*, int, int, int, void*);   // 0xd52cb0  push_heap-ish
+extern "C" void  __cdecl CreateGameDataVector();
+extern "C" void  __cdecl Fn_00d3d420();
 extern "C" void  __cdecl FUN_00ae5ea0();
 extern "C" void  __cdecl FUN_00b1e500();
 extern "C" void  __cdecl FUN_00bbd2a0(void*, float, void*);     // 0xbbd2a0
@@ -582,7 +582,7 @@ extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int h
         first[hole] = first[iVar3 - 1];
         hole = iVar1 + 1;
     }
-    FUN_00d52cb0(first, param_2, hole, param_5, (void*)cmp);
+    F52cb0(first, param_2, hole, param_5, (void*)cmp);
 }
 
 // @ 0x00bbd1f0
@@ -1803,7 +1803,7 @@ void SimSelf_s00bb_f630::FUN_00bbfe80()
 void FUN_00bbfeb0(void* planet)
 {    cGameNounManager* nm = SP_NounManager();
     void*** p = &((GameDataVector*)nm->GetGameDataVector(
-        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
     int n = (int)(p[1] - p[0]);
 
     for (int i = 0; i < n; ++i) {
@@ -1824,7 +1824,7 @@ void FUN_00bbff40(void* planet)
 {
     cGameNounManager* nm = SP_NounManager();
     void*** p = &((GameDataVector*)nm->GetGameDataVector(
-        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
 
     OtherVec* other = ((PlanetRecord_s00bb_f630*)planet)->FUN_00c71020();
     int n = (int)(other->mpEnd - other->mpBegin);

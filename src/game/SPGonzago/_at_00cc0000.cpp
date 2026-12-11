@@ -31,7 +31,7 @@ int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*);  // 0x00ccefb0
 struct IV_s00b6_94a0;
 extern "C" void FUN_00b69990(IV_s00b6_94a0*);  // 0x00b69990
 extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
-void FUN_00e099d0(signed char);  // 0x00e099d0
+extern "C" void FUN_00e099d0(signed char);  // 0x00e099d0
 extern "C" void FUN_00e09a50(signed char);  // 0x00e09a50
 using EA::Messaging::Server;
 

@@ -2808,10 +2808,10 @@ struct cNoun {
 };
 }
 namespace SP {
-bool NounFilterSpecies(cNoun* pNoun);                         // 0xcd7d10
+extern "C" bool CreateGameDataVector(cNoun* pNoun);                         // 0xcd7d10
 }
 namespace SP {
-bool NounFilterAlive(cNoun* pNoun);                           // 0xd3d420
+extern "C" bool Fn_00d3d420(cNoun* pNoun);                           // 0xd3d420
 }
 namespace SP {
 bool NounFilterKind(cNoun* pNoun);                            // 0xad48b0
@@ -2876,10 +2876,10 @@ namespace SP {
 float GetPropertyT(void* pProperties, unsigned nPropertyId, float fDefault);   // 0x4e1c70
 }
 namespace SP {
-Vec2  GetPropertyAsVector2(void* pProperties, unsigned nPropertyId, Vec2 vDefault); // 0x6a10c0
+extern "C" Vec2  GetPropertyAsVector2(void* pProperties, unsigned nPropertyId, Vec2 vDefault); // 0x6a10c0
 }
 namespace SP {
-int   GetTutorialToolPrice(void* pProperties, unsigned nPropertyId, int nDefault); // 0x4e1c30
+extern "C" int   GetTutorialToolPrice(void* pProperties, unsigned nPropertyId, int nDefault); // 0x4e1c30
 }
 namespace SP {
 }
@@ -2941,7 +2941,7 @@ namespace SP {
 int   FUN_00bcb660(cCreatureEnv* pEnv, unsigned nEvent);      // 0xbcb660
 }
 namespace SP {
-void  FUN_00c7dc70(void** pBegin, void** pEnd, Vec3_s00db_9380 vPos);    // 0xc7dc70
+extern "C" void  SortVec(void** pBegin, void** pEnd, Vec3_s00db_9380 vPos);    // 0xc7dc70
 }
 namespace SP {
 void  FUN_00ad92d0(void* pVector);                            // 0xad92d0
@@ -13086,7 +13086,7 @@ bool FUN_00db9380(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
         int nToolCount = pStrategy->mHealTargets.mpEnd - pStrategy->mHealTargets.mpBegin;
         nBudget -= nToolCount;
 
-        FUN_00c7dc70((void**)candidates.mpBegin, (void**)candidates.mpEnd, *pSelfPos);
+        SortVec((void**)candidates.mpBegin, (void**)candidates.mpEnd, *pSelfPos);
 
         cAutoRefCount ref;
         unsigned nCount = (unsigned)((void**)candidates.mpEnd - (void**)candidates.mpBegin);
@@ -13220,7 +13220,7 @@ float __cdecl FUN_00db9a00(void* pSource, void*, void*, unsigned nFlags, behavio
     cNoun* pBest = 0;
     float fBestDistance = (float)kDist;
 
-    cNounRange* pRange = NounManager_s00db_9380()->GetGameDataList(NounFilterSpecies, NounFilterAlive,
+    cNounRange* pRange = NounManager_s00db_9380()->GetGameDataList(CreateGameDataVector, Fn_00d3d420,
                                                         NounFilterKind, NounFilterStation,
                                                         &gNounQueryOptions);
     cNoun** pIt = pRange->mpBegin;

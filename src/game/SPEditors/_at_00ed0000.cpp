@@ -1116,7 +1116,7 @@ extern void  FUN_00f03ff0();               // 0x00f03ff0
 extern void  FUN_00efbbe0(int, int);       // 0x00efbbe0
 extern int   EA_Messaging_MessageServer(); // 0x0067dcc0
 extern void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
-extern int   ScenarioTutorials_GetActive();// 0x00efc520
+extern "C" int   FUN_00efc520();// 0x00efc520
 extern int   FUN_00f3be60(int);            // 0x00f3be60
 extern void  FUN_00edfda0(int, int*);      // 0x00edfda0
 extern int   FUN_006c0200();               // 0x006c0200
@@ -3975,7 +3975,7 @@ bool __fastcall FUN_00edbef0(char* self, int, int id, int* p)
     if (*(void**)(g_pMagic + 0x74) != 0) {
         int cmp = *(int*)(self + 0x44) ? (*(int*)(self + 0x44) + 4) : 0;
         if (*(int*)((char*)p + 0x10) == cmp) {
-            int idx = ScenarioTutorials_GetActive();
+            int idx = FUN_00efc520();
             int r = ((cSPGuardMgr*)*(void**)(g_pMagic + 0x74))->FUN_00f3be60(idx);
             if (r) {
                 FUN_00edfda0(r + 0x78, &a);

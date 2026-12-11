@@ -39,7 +39,7 @@ char AudioQueryA(int);  // 0x009fbdd0
 void AudioQueryB(int);  // 0x009fbe00
 extern "C" void AudioSetEvent1(void*, int);  // 0x009fbd50
 extern "C" void AudioSetEvent10(void*, int);  // 0x009fbcf0
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 int FeedbackLookupName(char const*);  // 0x009fc0f0
 void AudioSetListener2(int, char);  // 0x009fbd70
 float AudioQueryC(int);  // 0x009fbe20

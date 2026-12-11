@@ -2231,7 +2231,7 @@ struct SPSpineCollisionFilter : hkReferencedSpine {
   void disableCollisionsUsingBitfield(int a, int b);          // 0x005effa0
   void enableCollisionsBetween(int a, int b);                 // 0x005eff70
 };
-void* FUN_006abeb0(int size);             // 0x006abeb0 (cdecl)
+extern "C" void* FUN_006abeb0(int size);             // 0x006abeb0 (cdecl)
 
 // @ 0x005d0ea0
 cSpine76* cSpine76::Construct()

@@ -352,7 +352,7 @@ int SP::FindEltArrayIndex(const SP::cMeshData* meshData, SP::tMDSemantic semanti
 }
 
 // @ 0x0071de40
-Stream* __cdecl FindStream(const Model* m, int semantic, int usageIdx, int number, int type)
+extern "C" Stream* __cdecl FindStream_0071de40(const Model* m, int semantic, int usageIdx, int number, int type)
 {
     int n = (int)(m->mStreamsEnd - m->mStreamsBegin);
     if (n > 0) {

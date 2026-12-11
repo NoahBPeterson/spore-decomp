@@ -276,8 +276,8 @@ void* __cdecl FUN_008de1a0();                                     // 0x008de1a0
 void* __cdecl FUN_006b1f90(u32 area, u32 b, void* c);             // 0x006b1f90
 extern "C" void  __cdecl FUN_006b4b60(void* a, void* b);                     // 0x006b4b60
 void* __cdecl FUN_00401090();                                     // 0x00401090
-void* __cdecl FUN_008ddb00(void* a, void* b, void* c, void* d, u32 e, void* f); // 0x008ddb00
-u8    __cdecl FUN_008ddb90(void* a, void* b, void* c, void* d, u32 e); // 0x008ddb90
+extern "C" void* __cdecl FUN_008ddb00(void* a, void* b, void* c, void* d, u32 e, void* f); // 0x008ddb00
+extern "C" u8    __cdecl FUN_008ddb90(void* a, void* b, void* c, void* d, u32 e); // 0x008ddb90
 i32   __cdecl FUN_00e82770(void* p);                              // 0x00e82770
 void  __cdecl FUN_004bafc0(void* a, void* b);                     // 0x004bafc0
 void  __cdecl FUN_0059c190(f32* mat, f32* q);                     // 0x0059c190

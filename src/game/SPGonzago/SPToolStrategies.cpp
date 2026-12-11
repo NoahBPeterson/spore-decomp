@@ -244,7 +244,7 @@ public:
     void* GetPlayerEmpire();
     uint8_t mPad00[0x20];
 };
-cSPSimulatorSpaceGame* SpaceGameGet();
+extern "C" cSPSimulatorSpaceGame* SpaceGameGet();
 cSPSimulatorSpaceGame* GetActiveSpaceGame();
 struct IVectorItem : public IRefCounted {
     virtual void v14();
@@ -707,7 +707,7 @@ Matrix3Rows* __stdcall Matrix3FromFacingAndUp(Matrix3Rows* pOut,
                                               const Vector3* pFacing,
                                               const Vector3* pUp);  // 0x0069b440
 int32_t __stdcall FUN_0104bd80(void* pSelf);                        // 0x0104bd80
-bool __stdcall GetCreatureColorProperty(void* pColor, void* pOut);  // 0x0102c720
+extern "C" bool __stdcall GetCreatureColorProperty(void* pColor, void* pOut);  // 0x0102c720
 float __cdecl FUN_0104be50();                                       // 0x0104be50
 void __stdcall FUN_00cb8760(const Vector3* pDir, void* pTarget);    // 0x00cb8760
 void __stdcall FUN_00cb7ba0(const Vector3* pDir, float fSpeed);     // 0x00cb7ba0
@@ -724,7 +724,7 @@ void __cdecl SetErrorEvent(cSPPlaceObjectToolStrategy* pSelf, int32_t nId,
 void __cdecl AppendScanResult(int32_t nId, int32_t* pOut);          // 0x01052880
 cScanIterator* __cdecl EraseScanItem(int32_t nIndex);               // 0x00b3d390
 void* __cdecl FUN_01021260();                                       // 0x01021260
-cSpaceItem* __cdecl FUN_01021240();                                 // 0x01021240
+extern "C" cSpaceItem* __cdecl FUN_01021240();                                 // 0x01021240
 void* __stdcall FUN_01021300(int32_t nZero);                        // 0x01021300
 bool __cdecl FUN_00b8e040(void* pObject, void* pOther);             // 0x00b8e040
 // ---- items of slice s01056f40 end
@@ -1205,7 +1205,7 @@ cToolManager* __cdecl NounManager_s0105_a110();                              // 
 void* __cdecl FUN_00c0c380(void* pObject);                        // 0x00c0c380
 void* __cdecl FUN_00b3d480();                                     // 0x00b3d480
 void* __cdecl FUN_00ace2c0();                                     // 0x00ace2c0
-void* __cdecl FUN_00ac9dd0(void* pList, const Vector3& position); // 0x00ac9dd0
+extern "C" void* __cdecl FUN_00ac9dd0(void* pList, const Vector3& position); // 0x00ac9dd0
 void* __cdecl FUN_00acd9d0();                                     // 0x00acd9d0
 void* __cdecl FUN_00c52f80(void* pList, const Vector3& position); // 0x00c52f80
 void* __cdecl FUN_00c8e7e0(void* pObject);                        // 0x00c8e7e0

@@ -256,7 +256,7 @@ struct cSim {
 int   __cdecl FUN_00ebfd50(int, int);                  // 0xebfd50
 bool  __cdecl FUN_00c0b1c0(void*, void*, int);         // 0xc0b1c0
 bool  __cdecl FUN_00c0b220(void*, void*);              // 0xc0b220
-void* __cdecl FUN_00d2e340();                          // 0xd2e340
+extern "C" void* __cdecl CreatureFlags();                          // 0xd2e340
 void* __cdecl FUN_00c0c320(void*);                     // 0xc0c320
 struct cVarListSerializer {
   uint32_t mData[0xa14 / 4];
@@ -419,7 +419,7 @@ struct CCommunityStub { };
 
 // ---- items of slice s00c0ce80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_00c03260(void*, int);                   // 0x00c03260
-void  __cdecl FUN_00bc86e0(double, void*, void*, void*, int, int); // 0x00bc86e0
+extern "C" void  __cdecl Grid_ResetEntry(double, void*, void*, void*, int, int); // 0x00bc86e0
 struct F_ce30   { int   __thiscall f(int, int); };        // 0x00c0ce30
 struct F_f31500 { float __thiscall f(); };                // 0x00f31500
 struct F_a02bf0 { void  __thiscall f(int, int); };        // 0x00a02bf0
@@ -1188,11 +1188,11 @@ virtual void s50();
 virtual void s54();
     virtual void s58();             // +0x58 (commit/play)
 };
-AudioSystem* GetSystemAT();                                     // 0x00A206F0 EA::Audio::GetSystemAT
+extern "C" AudioSystem* GetSystemAT();                                     // 0x00A206F0 EA::Audio::GetSystemAT
 uint QueryCreatureBodyParts(void* creature, int mode, int* parts, int maxParts); // 0x00C17420
 void* SimAlloc(unsigned int size, const char* name, int a, int b,
                const char* file, int line);                     // 0x00F473A0 operator new
-void RBTreeInsert(void* node, void* parent, void* head, int side); // 0x009216A0 eastl::RBTreeInsert
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* head, int side); // 0x009216A0 eastl::RBTreeInsert_009216a0
 bool __fastcall Flag388(void* self);                            // 0x00C0C0E0 (thiscall; ecx = self)
 #define VSLOT(n) virtual void vs##n()
 class cSPCreatureBase_s00c1_d640 {
@@ -1383,13 +1383,13 @@ namespace Simulator {
 bool Read_00572810(ISerializerReadStream* pStream, void* pData);  // 0x00572810
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
 }
 namespace Simulator {
-bool Read_00ac87c0(ISerializerReadStream* pStream, void* pData);  // 0x00ac87c0
+extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData);  // 0x00ac87c0
 }
 namespace Simulator {
-bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);  // 0x00ae3430
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);  // 0x00ae3430
 }
 namespace Simulator {
 bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);  // 0x00ae3470
@@ -1416,13 +1416,13 @@ namespace Simulator {
 bool Write_00572840(ISerializerWriteStream* pStream, void* pData);  // 0x00572840
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
 }
 namespace Simulator {
-bool Write_00ac87f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac87f0
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac87f0
 }
 namespace Simulator {
-bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3450
@@ -1434,7 +1434,7 @@ namespace Simulator {
 bool Write_00aff870(ISerializerWriteStream* pStream, void* pData);  // 0x00aff870
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);  // 0x00bca960
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);  // 0x00bca960
 }
 namespace Simulator {
 bool Write_00c0fba0(ISerializerWriteStream* pStream, void* pData);  // 0x00c0fba0
@@ -1449,7 +1449,7 @@ namespace Simulator {
 bool Write_00cd44e0(ISerializerWriteStream* pStream, void* pData);  // 0x00cd44e0
 }
 namespace Simulator {
-void ReadText_00692fd0(const string8_s0133_5000& text, void* pData);  // 0x00692fd0
+extern "C" void ParseInt64_00692fd0(const string8_s0133_5000& text, void* pData);  // 0x00692fd0
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0133_5000& text, void* pData);  // 0x00692ff0
@@ -1500,7 +1500,7 @@ namespace Simulator {
 bool Validate_00b1fbf0();  // 0x00b1fbf0
 }
 namespace Simulator {
-bool Validate_00b6f550();  // 0x00b6f550
+extern "C" bool FUN_00b6f550();  // 0x00b6f550
 }
 namespace Simulator {
 bool Validate_00c0fc10();  // 0x00c0fc10
@@ -2346,7 +2346,7 @@ int    __fastcall FUN_00c06000_tc(void* thisptr);      // 0xc06000 (ecx=arg)
 u8     __fastcall FUN_00c15150_tc(void* thisobj, int dummy, void* a1, u32 a2); // 0xc15150
 void   __cdecl FUN_00c0ca00(Vec3f*, Vec3f*, float, void*, void*); // 0xc0ca00
 u32    __cdecl FUN_00c0de60(cSPCreatureBase_s00c1_5310*, u32, u32);   // 0xc0de60
-void   __cdecl FUN_00b54200(void*);                   // 0xb54200
+extern "C" void   __cdecl FUN_00b54200(void*);                   // 0xb54200
 void   __cdecl FUN_00d7d2c0(void*, void*);            // 0xd7d2c0
 void*  __cdecl FUN_0099c1a0(Vec3f* out, void* quat, Vec3f* in);  // 0x99c1a0
 void*  __cdecl FUN_0069b440(void* out, void* facing, void* up); // 0x69b440
@@ -3125,7 +3125,7 @@ struct cAbilityState_s00c1_c9f0 {
 };
 cEffectsMgr* __cdecl EffectsManagerPtr();                 // 0x0067ddd0
 void* __cdecl FUN_00b76460(u32* pKey);                    // 0x00b76460
-void* __cdecl copy_705250(const void* a, const void* b, void* c);   // 0x00705250
+extern "C" void* __cdecl copy_705250(const void* a, const void* b, void* c);   // 0x00705250
 class cMatrix3_s00c1_c9f0 {
 public:
     void Assign(void* pSrc);             // 0x0041cb40
@@ -4466,7 +4466,7 @@ struct cServerID { uint32_t a, b; };
 struct cPollinator {
     bool GetServerID(const ResourceKey_s00c0_7480* key, struct cServerID* id, int arg);   // 0x0054e530
 };
-cAudioManager* AudioManager();                      // 0x0067cb30
+extern "C" cAudioManager* Pollinator_0067cb30();                      // 0x0067cb30
 struct cRelationshipManager {
     void ApplyEvent(int type, const ResourceKey_s00c0_7480* key, cCreatureBase_s00c0_7480* creature);                   // 0x00ba48b0
 };
@@ -4479,9 +4479,9 @@ struct cKillInfo { cCreatureBase_s00c0_7480* mpVictim; int field_4; int mDamageT
 struct cCreatureModeStrategy {
     cCreatureStatRecord* AddStat(int a, int b);            // 0x00d39670
 };
-cCreatureModeStrategy* CreatureModeStrategy();      // 0x00d38840
+extern "C" cCreatureModeStrategy* CreatureModeStrategy();      // 0x00d38840
 struct cAchievements { void Trigger(uint32_t id, int a, int b); };   // 0x00676ed0
-cAchievements* AchievementsController();            // 0x00675250
+extern "C" cAchievements* GetController_00675250();            // 0x00675250
 struct cCombatAlertManager {
     void AlertCreatures(const Vec3f& pos, float radius, int arg, uint32_t politicalID);   // 0x00f315a0
 };
@@ -4492,7 +4492,7 @@ struct cTribeReactions {
 };
 cTribeReactions* TribeReactions();                  // 0x00bc8000
 float __cdecl DistanceBetween(cLocomotiveObject_s00c0_7480* a, cLocomotiveObject_s00c0_7480* b, int arg);   // 0x00d99ac0
-bool __cdecl IsValidRetaliationTarget(cCombatant_s00c0_7480* attacker);                        // 0x00d30f60
+extern "C" bool __cdecl FUN_00d30f60(cCombatant_s00c0_7480* attacker);                        // 0x00d30f60
 struct cCameraState { uint32_t pad[0x54 / 4]; bool field_54; };
 struct cCameraMode { uint32_t pad[0x90 / 4]; int mMode; };   // 0x00f1b640 / 0x00f1aae0
 struct cCameraManager {
@@ -4640,7 +4640,7 @@ struct cGameData_s00c0_80b0
 
 // ---- items of slice s00c09410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00b3d480();                 // cCityVisualizer accessor
-extern "C" void* FUN_0067cb40();                 // SP::ObjectTemplateDB
+extern "C" void* ObjectTemplateDB_0067cb40();                 // SP::ObjectTemplateDB
 extern "C" void* FUN_0067cb30(int, void*);       // resource key lookup
 extern "C" float   FUN_00d38a30(int, void*);     // creature tuning scalar
 extern "C" float   FUN_00c02690(float*);         // vector length
@@ -4792,7 +4792,7 @@ bool C_C5b0(void* self, int id, int* out);                                     /
 void FUN_00c10250(void* self, int handle, int slotArg, void* layer);              // 0x00c10250
 void FUN_00c111b0();                                                           // 0x00c111b0
 void* FUN_00b3d310(void* self);                                                // 0x00b3d310
-void FUN_00b54200(void* self);                                                 // 0x00b54200
+extern "C" void FUN_00b54200(void* self);                                                 // 0x00b54200
 extern const Matrix3 gM_168d964;   // 0x168d964  identity matrix (3x3)
 extern const Matrix3 gM_168db30;   // 0x168db30  identity matrix (3x3)
 extern const Vector3Ops gV_168d910;   // 0x168d910  default body-effect offset
@@ -4995,7 +4995,7 @@ virtual void m38();
 virtual void m3c();
     virtual void* GetAnimation(uint32_t id);                 // +0x40
 };
-cAnimationManager* AnimationManager();                       // 0x0067cb20
+extern "C" cAnimationManager* ShadowWorld();                       // 0x0067cb20
 __declspec(noalias) void ResolveAnimation(void* self, uint32_t id, uint32_t* out); // 0x00c0c5b0 (cdecl)
 void FUN_00c10250(void* self, uint32_t bits, int slotArg, void* handle); // 0x00c10250 (cdecl)
 struct TargetSlot
@@ -5069,7 +5069,7 @@ template <typename T> inline const T& Min(const T& a, const T& b) { return (b < 
 Vector3Ops normalized_safe(const Vector3Ops& v);                                         // 0x00449c20
 Vector3Ops Vector3_Normalize(const Vector3Ops& v);                                       // 0x00436ce0
 Matrix3 Matrix3FromFacingAndUp(const Vector3Ops& facing, const Vector3Ops& up);          // 0x0069b440
-Matrix3 Matrix3FromAxes(const Vector3Ops& x, const Vector3Ops& y, const Vector3Ops& z);     // 0x00afa0c0
+extern "C" Matrix3 FUN_00afa0c0(const Vector3Ops& x, const Vector3Ops& y, const Vector3Ops& z);     // 0x00afa0c0
 Vector3Ops RotateVector_s00c1_2640(const Vector3Ops& v, const Quaternion_s00c1_2640& q);                       // 0x0059aed0
 extern const Vector3Ops kUpAxis;                // 0x0168db54
 static const uint32_t kGameDataUFO = 0x18ebadc;
@@ -6496,7 +6496,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
                 ResourceKey_s00c0_7480 key(0, 0, 0);
                 LogEvent(0x13525C87, &GameNounManager()->GetPlayerCivilization()->GetSpeciesProfile()->mCreatureKey,
                          &mpSpeciesProfile->mCreatureKey, &key, pCiv->GetIdentityColor(), 0, 0);
-                AudioManager()->PlayForSpecies(0x280FCA87, GetSpeciesKey());
+                Pollinator_0067cb30()->PlayForSpecies(0x280FCA87, GetSpeciesKey());
             }
         }
         else {
@@ -6534,7 +6534,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
                 msg.mDamage = damage;
                 MessageServer()->PostMSG(msg.mMessageID, &msg, 0);
             }
-            if (!((SP::cSPCreatureBase*)this)->GetTargetObject() && pAttacker && IsValidRetaliationTarget(pAttacker))
+            if (!((SP::cSPCreatureBase*)this)->GetTargetObject() && pAttacker && FUN_00d30f60(pAttacker))
                 AttackTarget(pAttacker, 1, 0);
         }
         if (GetDamageState() == 2) {
@@ -6612,7 +6612,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
             if (bIsAvatar)
                 RelationshipManager()->ApplyEvent(1, &pAttackerAnimal->mSpeciesKey, pAttackerAnimal);
             if (pAttackerAnimal->IsEpic() && SP::GetCurrentGameMode() == SP::kTribeMode)
-                AudioManager()->PlayForSpecies(0x6E77F36F, &pAttackerAnimal->GetSpeciesProfile()->mCreatureKey);
+                Pollinator_0067cb30()->PlayForSpecies(0x6E77F36F, &pAttackerAnimal->GetSpeciesProfile()->mCreatureKey);
         }
 
         eventType = 0x80000;
@@ -6624,11 +6624,11 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
             info.mDamageType = damageType;
             ((cCreatureModeStrategy_s00d3_9360*)CreatureModeStrategy())->OnCreatureEvent(0xD3353639, &info);
             ((SP::cCreatureModeStrategy_s00d3_c970*)CreatureModeStrategy())->SignalCreatureEvent(0xD3353639);
-            AchievementsController()->Trigger(0xD456D958, 2, 1);
+            GetController_00675250()->Trigger(0xD456D958, 2, 1);
             cCreatureStatRecord* pRecord = CreatureModeStrategy()->AddStat(5, 3);
             pRecord->mpStat->field_34 = damageType;
             if (pAttackerAnimal) {
-                cPollinator* pPollinator = AudioManager()->field_58;
+                cPollinator* pPollinator = Pollinator_0067cb30()->field_58;
                 if (pPollinator) {
                     cServerID id;
                     id.a = 0xFFFFFFFF;
@@ -6997,7 +6997,7 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, int flagB)
 {
 	char* p2 = (char*)profile;
-	void* templateDB = FUN_0067cb40();
+	void* templateDB = ObjectTemplateDB_0067cb40();
 	int* pProfileSlot = (int*)(p2 + 0x504);
 	vv2(templateDB, 0x58, pProfileSlot, (void*)1);
 	SP::cSPCreatureAnimal* pObject;
@@ -7965,7 +7965,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   }
   if (cVar4 != 0 && gF_1687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
   {
-    Global169e370* r = (Global169e370*)FUN_00d2e340();
+    Global169e370* r = (Global169e370*)CreatureFlags();
     if ((a0 != 0 && f98 != 0) ||
         (((o->mB58 >> 9) & 1) != 0 && r != 0 && r->m11 != 0 &&
          (r->mF != 0 || r->m10 != 0))) {
@@ -8291,7 +8291,7 @@ void __cdecl FUN_00c0d3a0(int creature)
                 void* pu = *(void**)(creature + 0xb4c);
                 double d = 0.0;
                 if ((long long)u < 0) d = (double)(long long)u; else d = (double)u;
-                FUN_00bc86e0(d * 0.001f, pu, (void*)creature, (char*)pu + 0x1d0,
+                Grid_ResetEntry(d * 0.001f, pu, (void*)creature, (char*)pu + 0x1d0,
                              *(int*)((char*)pu + 0x5e8), *(int*)((char*)pu + 0x5fc));
             }
         }
@@ -10217,7 +10217,7 @@ uint32_t cSPCreatureBase_s00c1_2310::InterruptAnimation(uint32_t animID, int slo
     if (mpAnimCreature) {
         uint32_t layerID = animID;
         ResolveAnimation(this, animID, &layerID);
-        void* handle = AnimationManager()->GetAnimation(layerID);
+        void* handle = ShadowWorld()->GetAnimation(layerID);
         if (!handle)
             return 0;
 
@@ -10431,7 +10431,7 @@ void cCreatureBase_s00c1_2640::UpdateRangedAttacks(float deltaTime)
                             t.SetOffsetOutOfLine(attack->mPosition);
                             Vector3Ops up = Vector3_Normalize(targetSpatial->GetPosition());
                             Vector3Ops side = Cross(dir, up);
-                            t.SetRotation(Matrix3FromAxes(dir, up, side));
+                            t.SetRotation(FUN_00afa0c0(dir, up, side));
                             attack->mpHitEffect.mpObject->SetTransform(t);
                             attack->mpHitEffect.mpObject->Start(0);
                         }
@@ -14106,7 +14106,7 @@ uint cSPCreatureBase_s00c1_d640::FUN_00c1d640(const char* name, int mode, uint i
             node->mHandle = handle;
             node->mPart = partIndex;
         }
-        RBTreeInsert(node, parent, &mSoundMap, side);
+        RBTreeInsert_009216a0(node, parent, &mSoundMap, side);
         ++mSoundMapCount;
 
         audio->s38(0x3475365);
@@ -14329,7 +14329,7 @@ namespace sl_s00c1_e460 {
 float g_1582ef0 = 0.15f;      // 0x01582ef0 (attack range slack)
 float g_1582ef4 = 10.0f;      // 0x01582ef4
 
-float __cdecl FUN_00d38a30(int nWhich, void* pCreature);            // 0x00d38a30
+extern "C" float __cdecl FUN_00d38a30(int nWhich, void* pCreature);            // 0x00d38a30
 float __cdecl FUN_00d99ac0(void* pA, void* pB, bool bFlags);        // 0x00d99ac0 (distance)
 unsigned int FUN_00c0b380(void* pCreature, void* pAbility);   // 0x00c0b380
 
@@ -15251,31 +15251,31 @@ void InitCreatureBaseAttributes()
 {
     {
         Attribute a("mbTeleport", 0x02415ec6, 0xb5d,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[0] = a;
     }
     {
         Attribute a("mbDead", 0x02415ebc, 0xb5e,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[1] = a;
     }
     {
         Attribute a("mbUpdateInteractionEffect", 0x02415ebd, 0xb60,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[2] = a;
     }
     {
         Attribute a("mbUpdateMotiveEffect", 0x02415ebe, 0xb61,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[3] = a;
     }
     {
         Attribute a("mbIsDiseased", 0x0303fb98, 0xb62,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[4] = a;
     }
@@ -15293,7 +15293,7 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mSpeciesKey", 0x03f64a78, 0xb28,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
+                  ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
                   Validate_00b1fbf0, ToXml_00ae5720);
         *(Attribute*)&cCreatureBase_sAttributes[7] = a;
     }
@@ -15311,37 +15311,37 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mbCasted", 0x024cd902, 0xb67,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[10] = a;
     }
     {
         Attribute a("mpWhoIsInteractingWithMe", 0xb2774021, 0xb50,
-                  Read_00b02540, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b6f550, ToXml_00ac8050);
+                  Read_00b02540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
+                  FUN_00b6f550, ToXml_00ac8050);
         *(Attribute*)&cCreatureBase_sAttributes[11] = a;
     }
     {
         Attribute a("mbStealthed", 0x06948b64, 0xbb1,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[12] = a;
     }
     {
         Attribute a("mCurrentLoudness", 0xd277405a, 0xb80,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
+                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
                   Validate_00b1fbf0, ToXml_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[13] = a;
     }
     {
         Attribute a("mFoodValue", 0x021d1ba5, 0xb84,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
+                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
                   Validate_00b1fbf0, ToXml_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[14] = a;
     }
     {
         Attribute a("mbHasBeenEaten", 0x72774074, 0xb5f,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[15] = a;
     }
@@ -15359,7 +15359,7 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mCreatureName", 0x03d97b19, 0xb38,
-                  Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10,
+                  FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, WriteText_00694c10,
                   Validate_00b1fbf0, ToXml_00acbbc0);
         *(Attribute*)&cCreatureBase_sAttributes[18] = a;
     }
@@ -15377,19 +15377,19 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mbColorIsIdentity", 0x042a2b0e, 0xb65,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
+                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0,
                   Validate_00b1fbf0, ToXml_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[21] = a;
     }
     {
         Attribute a("mHunger", 0x05501f64, 0xbbc,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
+                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
                   Validate_00b1fbf0, ToXml_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[22] = a;
     }
     {
         Attribute a("mHungerDelta", 0x05501f65, 0xbb8,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
+                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
                   Validate_00b1fbf0, ToXml_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[23] = a;
     }
@@ -15413,19 +15413,19 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mNoAttackTimer", 0x5242896a, 0xb78,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
+                  Read_00572810, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
                   Validate_00b1fbf0, ToXml_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[27] = a;
     }
     {
         Attribute a("DEPRECATED_mRechargingAbilityBits", 0x0528933e, 0xc18,
-                  Read_00aff840, Write_00aff870, ReadText_00692fd0, WriteText_00694ec0,
+                  Read_00aff840, Write_00aff870, ParseInt64_00692fd0, WriteText_00694ec0,
                   Validate_00b1fbf0, ToXml_00595a70);
         *(Attribute*)&cCreatureBase_sAttributes[28] = a;
     }
     {
         Attribute a("DEPRECATED_mInUseAbilityBits", 0x0535a140, 0xc10,
-                  Read_00aff840, Write_00aff870, ReadText_00692fd0, WriteText_00694ec0,
+                  Read_00aff840, Write_00aff870, ParseInt64_00692fd0, WriteText_00694ec0,
                   Validate_00b1fbf0, ToXml_00595a70);
         *(Attribute*)&cCreatureBase_sAttributes[29] = a;
     }

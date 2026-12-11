@@ -783,8 +783,8 @@ extern "C" int   __cdecl LAB_00ef2330(void);                                    
 extern "C" void* __cdecl FUN_00b3d310(void);        // 0xb3d310
 extern "C" void* __cdecl GetController_00675250(void);        // 0x675250  AchievementsController
 extern "C" void* __cdecl FUN_0067dcd0(void);        // 0x67dcd0  GetManager
-extern "C" void* __cdecl FUN_0067dd50(void);        // 0x67dd50
-extern "C" void* __cdecl FUN_0067de40(void);        // 0x67de40
+extern "C" void* __cdecl Renderer_0067dd50(void);        // 0x67dd50
+extern "C" void* __cdecl StatusDisplay(void);        // 0x67de40
 extern "C" void __fastcall FUN_00697980(void*);                      // 0x697980  cLocalInputState::Reset
 extern "C" void __fastcall FUN_00676f20(void*);                      // 0x676f20  DecrementAccumulatorValue
 extern "C" void __fastcall FUN_00d272e0(void*);                      // 0xd272e0  ToggleFreeCamera
@@ -2055,7 +2055,7 @@ struct tAutoRef {
 };
 void* __fastcall DialogCtor(void* pThis);               // 0x00810000
 void __fastcall FUN_0066f200(void* pThis);              // 0x0066f200
-void* __cdecl FUN_009512c0();                           // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0();                           // 0x009512c0
 cTooltip* __fastcall TooltipCtor(cTooltip* pThis);      // 0x00835cc0
 int __cdecl FUN_00ec3ca0(float f);                      // 0x00ec3ca0
 void __cdecl FUN_00ef5d80(void* a, void* b, bool c);    // 0x00ef5d80
@@ -4691,7 +4691,7 @@ void cSim::FUN_00ef1c40(void)
         int i = 0;
         do {
             if (sv->mpBegin[i]) {
-                void* s = FUN_0067dd50();
+                void* s = Renderer_0067dd50();
                 VFN(s, 0x5c, TC_vii)(s, i, 1);
             }
         } while (++i <= 0x1b);
@@ -4868,7 +4868,7 @@ u8 cSim::FUN_00ef2370(int unused)
         if (old2)
             VFN(old2, 8, TC_v)(old2);
     }
-    void* a = FUN_0067de40();
+    void* a = StatusDisplay();
     void* b = VFN(a, 0x20, TC_p)(a);
     VFN(b, 0x1c, TC_vp)(b, p7c);
     void* ms = SP::MessageServer();
@@ -5016,7 +5016,7 @@ void PlanetFlow::FillPending()
         v->mpEnd += pos - end;
     }
     for (int i = 0; i <= 0x1b; ++i) {
-        void* o = FUN_0067dd50();
+        void* o = Renderer_0067dd50();
         uint8_t* dst = v->mpBegin + i;
         uint8_t r = ((uint8_t (__thiscall*)(void*, int, int))*(void**)(*(char**)o + 0x60))(o, i, 1);
         *dst = (uint8_t)(r & 1);
@@ -5392,7 +5392,7 @@ bool __fastcall FUN_00ef46f0(cAssetPanel* self, void* dummy, void* context, Msg*
             return true;
         case 0x6135298:
             if (self->mpNoun9C != 0) {
-                void* a = WndGetSlot20(FUN_0067de40());
+                void* a = WndGetSlot20(StatusDisplay());
                 void* child = WndGetItem1(self->mpNoun9C, 0);
                 WndSetSlot34(a, child);
             }
@@ -5864,7 +5864,7 @@ void cLargeAssetView::ShowMetadata(IResource* r)
 
             {
                 cTooltip* tip = (cTooltip*)AllocAligned(
-                    0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+                    0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
                 if (tip) tip = TooltipCtor(tip);
 
                 tAutoRef ref;
@@ -5939,7 +5939,7 @@ void cLargeAssetView::ShowMetadata(IResource* r)
                         s4.Load(0x6f5943eb, 0x7d86c49, 0);
 
                         cTooltip* tip = (cTooltip*)AllocAligned(
-                            0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+                            0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
                         if (tip) tip = TooltipCtor(tip);
 
                         tAutoRef ref;
@@ -9016,7 +9016,7 @@ void __cdecl FUN_00efe110()
 {
     SceneState* g = g_016c7b88_s00ef_dee0;
     if (g->mField_a5 == 0) {
-        void* m = FUN_0067dd50();
+        void* m = Renderer_0067dd50();
         void* v = (void*)((FN0_i)((*(void***)m)[7]))(m);
         int dx = g->mFieldA8 - *(int*)((char*)v + 8);
         int dy = g->mFieldAc - *(int*)((char*)v + 0xc);
@@ -9091,7 +9091,7 @@ void __cdecl FUN_00efe310(int flag)
     ((PluginObj*)o)->FUN_00b0f950(flag);
     void* l = (void*)g_15ad298_s00ef_dee0;
     ((FN0_i)((*(void***)l)[14]))(l);
-    void* m = FUN_0067dd50();
+    void* m = Renderer_0067dd50();
     void* vp = (void*)((FN0_i)((*(void***)m)[7]))(m);
     SceneState* g = g_016c7b88_s00ef_dee0;
 

@@ -1455,7 +1455,7 @@ struct PriorityInfo {
 struct PriorityManager {
     PriorityInfo* Find(int id);                        // 0x007DB5E0
 };
-PriorityManager* GetPriorityManager();                 // 0x0067DEA0
+extern "C" PriorityManager* PackageManager();                 // 0x0067DEA0
 struct GroupTypeKey {
     uint32_t mGroup;
     uint32_t mType;
@@ -1512,7 +1512,7 @@ struct RenderObj {
 };
 extern Matrix33 g_015da458; // 0x015da458
 float*    FUN_0041db10(float* out, float* a, float* b);                         // 0x0041db10  (out = a - b)
-float*    MulVectorMatrix(float* out, const float* v, const float* m);          // 0x0041daf0
+extern "C" float*    Unchecked_idl0(float* out, const float* v, const float* m);          // 0x0041daf0
 Matrix33* MulMatrixMatrix(Matrix33* out, const Matrix33* a, const Matrix33* b); // 0x0041de20
 float*    FUN_00453880(float* out, float* a, float* b);                         // 0x00453880
 void      __fastcall Vector3_CopyCtor(void* self, int, const void* src);        // 0x004098a0
@@ -1601,7 +1601,7 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
         local_124 = mp00->mf1d8;
         Matrix3_Transposed((Mat3Target*)&local_148, (Matrix3 const*)&local_54);
         FUN_0041db10(&local_154.m[0], (float*)a5, (float*)&vf);
-        MulVectorMatrix(&local_160.m[0], &local_154.m[0], &local_148.m[0]);
+        Unchecked_idl0(&local_160.m[0], &local_154.m[0], &local_148.m[0]);
         FUN_00453880(&local_16c.m[0], &local_160.m[0], &local_124);
         mVec08.x = local_16c.m[0];
         mVec08.y = local_16c.m[1];
@@ -1672,7 +1672,7 @@ void RWXform::GetPlacement(Vector3_s004e_88a0* outPos, Matrix33* outMat)
 
     float scaled[3], result[3];
     float rotated[3];
-    MulVectorScalar(scaled, MulVectorMatrix(rotated, &mVec08.x, &orient.m[0]), &scale);
+    MulVectorScalar(scaled, Unchecked_idl0(rotated, &mVec08.x, &orient.m[0]), &scale);
     float* r = AddVectors(result, q, scaled);
     outPos->x = r[0];
     outPos->y = r[1];
@@ -2403,7 +2403,7 @@ bool FUN_004eda30(char* res, int need, Flags128* flags)
 }
 
 // @ 0x004edeb0
-bool FUN_004edeb0(int unused, Flags128* flags)
+extern "C" bool FUN_004edeb0(int unused, Flags128* flags)
 {
     (void)unused;
     if (flags)
@@ -2412,7 +2412,7 @@ bool FUN_004edeb0(int unused, Flags128* flags)
 }
 
 // @ 0x004edf40
-bool FUN_004edf40(const wchar_t* name, Flags128* flags)
+extern "C" bool FUN_004edf40(const wchar_t* name, Flags128* flags)
 {
     wchar_t ch = *name;
     if (wcscmp(name, kReservedName) == 0) {
@@ -2441,7 +2441,7 @@ bool FUN_004edf40(const wchar_t* name, Flags128* flags)
 }
 
 // @ 0x004ee3b0
-bool FUN_004ee3b0(char* res, Flags128* flags)
+extern "C" bool FUN_004ee3b0(char* res, Flags128* flags)
 {
     EntryVec* p15 = (EntryVec*)(res + 0x98);
     int iEntry = 0;
@@ -2699,7 +2699,7 @@ struct PMgr_s004ef880 {
     virtual void v10();
     virtual bool GetPropertyList(uint32_t id, uint32_t group, cPropertyList_s004e_f880** ppOut);   // +0x2c
 };
-bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity)
+extern "C" bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity)
 {
     bool p13 = true;
     bool prev = false;
@@ -3377,7 +3377,7 @@ int FUN_004f3b40(Bits128 a, Bits128 b)
 }
 
 // @ 0x004f3c40
-int FUN_004f3c40(int i)
+extern "C" int FUN_004f3c40(int i)
 {
     return g_150c920[i].a;
 }
@@ -3430,7 +3430,7 @@ struct ResMgr3de0 {
     virtual bool GetResource(const EA::ResourceMan::Key&, EA::ResourceMan::ResourceObject**, int, int, int, int);
 };
 ResMgr3de0* GetResMgr3de0();              // @ 0x67dcd0
-cEditorResource* objCast3de0(ResObjPtr3de0&);   // @ 0x421f60
+extern "C" cEditorResource* QueryB(ResObjPtr3de0&);   // @ 0x421f60
 ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity(cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0 tests, bool bStopOnFirstFailure)
 {
     ValidityBits_s004f_3de0 validity;
@@ -3523,7 +3523,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
         nameKey.mType = 0x030bdee3;
         ResObjPtr3de0 resource(0);
         if (GetResMgr3de0()->GetResource(nameKey, resource.AsPPointer(), 0, 0, 0, 0)) {
-            ::cEditorResource* pResource = objCast3de0(resource);
+            ::cEditorResource* pResource = QueryB(resource);
             TestName(pResource->GetName(), validity);
         } else {
             validity.set(kValidityInvalidName, true);
@@ -3785,7 +3785,7 @@ inline PriorityEntry* find(PriorityEntry* first, PriorityEntry* last, const T& v
     return first;
 }
 // @ 0x004f68f0
-int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t group, uint32_t type)
+extern "C" int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t group, uint32_t type)
 {    PriorityEntry* id;
     int it = 0x7FFFFFFF;
     int minPriority = -1;
@@ -3802,7 +3802,7 @@ int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t group
         id = priority;
         if (id != last) {
             cur = id->mId;
-            pInfo = GetPriorityManager() ? GetPriorityManager()->Find(cur) : 0;
+            pInfo = PackageManager() ? PackageManager()->Find(cur) : 0;
             if (pInfo) {
                 bestId = pInfo->mPriority;
                 if (bestId < it) {

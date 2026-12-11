@@ -178,7 +178,7 @@ void* __cdecl FUN_00ae6760(void* o);
 void* __cdecl FUN_00cb1210(void* o);
 void* __cdecl FUN_00ac80d0(void* o, unsigned id);
 void* __cdecl FUN_00f19200(void* o);
-bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
+extern "C" bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
                           const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
                           Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2);
 bool __cdecl FUN_00af17f0(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* dir,

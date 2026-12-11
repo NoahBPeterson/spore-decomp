@@ -59,7 +59,7 @@ struct cSPVector3;
 cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 namespace SP { class cTextureInstance; }
 void ExtractGreenChannelTexture(SP::cTextureInstance**);  // 0x0051a6a0
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 // retail's by-value cMeshPosition copy calls the out-of-line cSPVector2 copy (0x0051fb60) for mUV
 inline nSPSkinner::cMeshPosition::cMeshPosition(nSPSkinner::cMeshPosition const& o)

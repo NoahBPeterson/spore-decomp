@@ -323,7 +323,7 @@ struct cOrderNodeView {
 };
 }
 namespace SP {
-void  RBTreeInsert(void* node, void* parent, void* anchor, int side);   // 0x009216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side);   // 0x009216a0
 }
 namespace SP {
 class cSPCreatureCitizen_s00d7_1f80 : public cTribeMember {
@@ -459,7 +459,7 @@ struct S00b81630 { void __thiscall FUN_00b81630(void* a, void* b); };           
 int   HotSpotGetClosest(void* pos, float radius);                              // 0x00c8f040 (cdecl)
 void* FUN_00c94430_out(int a, int* out);                                       // 0x00c94430
 void* FUN_00c94430_val(int a, int v);                                          // 0x00c94430
-float FUN_00c420f0(void* a, float b, float c);                                 // 0x00c420f0
+extern "C" float FUN_00c420f0(void* a, float b, float c);                                 // 0x00c420f0
 struct RLC {
 };
 class cTribeGameBehaviorFish_s00d7_4060 {
@@ -952,7 +952,7 @@ void* SP::AgentInfoMap::InsertNode(void** out, void* parent, uint32_t* key, char
     void* node = operator new[](0x48, "Simulator", 0, 0, g_13ebb38, 0xd1);
     if ((char*)node + 0x10 != 0)
         memcpy((char*)node + 0x10, key, 0x38);
-    SP::RBTreeInsert(node, parent, (char*)this + 4, insertSide);
+    SP::RBTreeInsert_009216a0(node, parent, (char*)this + 4, insertSide);
     void** __restrict r = out;
     this->mnSize += 1;
     *r = node;

@@ -3258,7 +3258,7 @@ Vec3_s0044_d4f0 g_Axis;                             // 0x015d23a8
 Vec3_s0044_d4f0 operator-(const Vec3_s0044_d4f0& a, const Vec3_s0044_d4f0& b);   // 0x0041db10
 Vec3_s0044_d4f0 operator+(const Vec3_s0044_d4f0& a, const Vec3_s0044_d4f0& b);   // 0x0041dc10
 Vec3_s0044_d4f0 operator*(const Vec3_s0044_d4f0& v, const float& s);  // 0x0041dca0
-Mat3 Transposed(const Mat3& m);                 // 0x0041ded0
+extern "C" Mat3 Matrix3_Transposed(const Mat3& m);                 // 0x0041ded0
 Vec3_s0044_d4f0& operator*=(Vec3_s0044_d4f0& v, const float& s);      // 0x0041dba0
 Vec3_s0044_d4f0& operator+=(Vec3_s0044_d4f0& v, const Vec3_s0044_d4f0& o);       // 0x0041ddb0
 inline float Clamp_s0044_d4f0(float v, float lo, float hi) { v = v > lo ? v : lo; v = v < hi ? v : hi; return v; }
@@ -8327,9 +8327,9 @@ void Blk_s0044_d4f0::D570()
                 Vec3_s0044_d4f0 t8;
                 mVec.at(i).m18->Compute(&last, &v18);
                 v10 = last - GetXf()->pos;
-                v10 = v10 * Transposed(GetXf()->rot);
+                v10 = v10 * Matrix3_Transposed(GetXf()->rot);
                 Corner(&t8, 1);
-                u = (t8 - GetXf()->pos) * Transposed(GetXf()->rot);
+                u = (t8 - GetXf()->pos) * Matrix3_Transposed(GetXf()->rot);
                 v10[2] = 0.0f;
                 if (mVec.mBeg[i].m1c) {
                     if (Abs_s0044_d4f0(v10[0]) > 0.5f)
@@ -8367,7 +8367,7 @@ Bounds& Bounds::operator=(const Bounds& o)
 int Blk_s0044_d4f0::D9e0(Vec3_s0044_d4f0 p, float maxDist)
 {
     Vec3_s0044_d4f0 local;
-    local = (p - mPos) * Transposed(mRot);
+    local = (p - mPos) * Matrix3_Transposed(mRot);
     int count = Count();
     if (count > 0) {
         Vec3_s0044_d4f0 d;

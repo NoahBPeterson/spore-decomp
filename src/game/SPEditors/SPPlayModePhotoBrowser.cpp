@@ -124,7 +124,7 @@ struct UIImage : IRefCount {
 struct UIImageView {
     UIImageView(UIImage* img, int w, int h, float u0, float v0, float u1, float v1, int flag); // 0x009579f0
 };
-void FUN_00957c20(UIImage* img, int v);
+extern "C" void Fn00957c20(UIImage* img, int v);
 struct cSPPlayModePhotoBrowser {
     virtual void v0();
     SPVec<AutoRef<cPlayModePhoto> > mPhotos;   // +0x04
@@ -202,7 +202,7 @@ extern "C" void  __cdecl FUN_00f47380(void*);   // 0x00f47380 operator delete[]
 extern void* gVt13fe518;    // 0x13fe518
 extern void* gVt13fe528;    // 0x13fe528
 extern void* gVt13ec458;    // 0x13ec458
-extern "C" void __cdecl RBTreeInsert(void* node, void* pos, void* root, char b);
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* pos, void* root, char b);
 extern short gEmpty16[];          // 0x01667bac eastl::gEmptyString16 (1 wchar + sentinel)
 extern void* gVt13eb394;          // 0x013eb394 base-vtable after teardown
 extern void* g_015f7cf4;          // 0x015f7cf4 photo-browser UI stats singleton
@@ -670,7 +670,7 @@ UIImageView* __stdcall cSPPlayModePhotoBrowser::GetImageFromRaster(void* raster)
             UIImage* img = new (mem) UIImage(raster);
             if (img) {
                 img->AddRef();
-                FUN_00957c20(img, 1);
+                Fn00957c20(img, 1);
                 int w = ((RefHolder*)img)->GetC();
                 int h = ((RefHolder*)img)->GetE();
                 void* mem2 = operator new(0x2c, "UI", 0, 0, 0, 0);
@@ -928,7 +928,7 @@ void __fastcall FUN_006307a0(void* self, int, unsigned* val, int* pos, int* out,
     *(unsigned*)(node + 0x1c) = val[3];
     *(unsigned*)(node + 0x20) = val[4];
   }
-  RBTreeInsert(node, pos, s + 4, b);
+  RBTreeInsert_009216a0(node, pos, s + 4, b);
   ++*(int*)(s + 0x14);
   *out = (int)node;
 }

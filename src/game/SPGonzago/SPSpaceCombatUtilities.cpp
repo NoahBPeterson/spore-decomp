@@ -119,11 +119,11 @@ extern int   DAT_015b7518;
 extern int   DAT_018ebadc;
 extern char  DAT_0149954c[];
 extern "C" float* __cdecl FUN_0059aed0(void*, void*, void*);
-extern "C" void* __cdecl FUN_00cd7d10(void);
-extern "C" void* __cdecl FUN_00d3d420(void);
+extern "C" void* __cdecl CreateGameDataVector(void);
+extern "C" void* __cdecl Fn_00d3d420(void);
 extern "C" void* __cdecl FUN_00ad48b0(void);
 extern "C" void* __cdecl FUN_00b1e500(void);
-extern "C" void* __cdecl FUN_00a206f0(void);         // Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT(void);         // Audio::GetSystemAT
 extern "C" void  __cdecl FUN_01009a40(void*, void*);
 extern "C" float sinf(float);
 extern "C" float cosf(float);
@@ -200,11 +200,11 @@ extern RLC DAT_1601760;
 extern Obj DAT_015b7510;
 extern "C" void* __cdecl FUN_010666a0(void*);
 extern "C" float* __cdecl FUN_0059aed0(void*, void*, void*);
-extern "C" void* __cdecl FUN_00cd7d10(void);
-extern "C" void* __cdecl FUN_00d3d420(void);
+extern "C" void* __cdecl CreateGameDataVector(void);
+extern "C" void* __cdecl Fn_00d3d420(void);
 extern "C" void* __cdecl FUN_00ad48b0(void);
 extern "C" void* __cdecl FUN_00b1e500(void);
-extern "C" void* __cdecl FUN_00a206f0(void);         // Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT(void);         // Audio::GetSystemAT
 extern "C" void  __cdecl FUN_01009a40(void*, void*);
 class Owner01402 {
 public:
@@ -533,7 +533,7 @@ char ResolvePlanet(void* pPlanet);
 char IsTribeOwned(void* pOwner);
 char CheckMissionAllowed(void* pOwner, void* pMission);
 char DoMissionsPreventHostility(void* pOwner, void* pMission);
-char GetPropertyAsColorRGB(void* pProperties, uint32_t nId, void* pOut);
+extern "C" char GetPropertyAsColorRGB(void* pProperties, uint32_t nId, void* pOut);
 int GetCreatureCount(void* pData);
 int GetCombatantDamageState(void* pCombatant);
 int GetLanguageId(void* pCreature);
@@ -951,7 +951,7 @@ extern "C" void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3)
 }
 
 // @ 0x0102adf0
-bool FUN_0102adf0(Obj4c* planet)
+extern "C" bool FUN_0102adf0(Obj4c* planet)
 {
     MissionVec* list = ((cSPMissionManager*)GetMissionManager())->GetMissionList();
     int n = list->end - list->begin;
@@ -1394,7 +1394,7 @@ extern "C" void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_
         }
         ((Obj*)((char*)artifact + 0x34))->F_21b0(loco);
         *(float*)(artifact + 0x660) = 0.0f;
-        int* audio = (int*)FUN_00a206f0();
+        int* audio = (int*)GetSystemAT();
         int r2 = 0;
         if (audio != 0) {
             r2 = ((int(__thiscall*)(void*))VF(audio, 0x20))(audio);
@@ -1422,7 +1422,7 @@ extern "C" int __cdecl FUN_0102bc90(void* param_1, void* param_2, char param_3)
     }
     int local_14 = 0;
     float local_c = 0.0f;
-    int* vec = ((Obj*)SP::NounManager())->F_21340((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    int* vec = ((Obj*)SP::NounManager())->F_21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                (void*)FUN_00ad48b0, (void*)FUN_00b1e500, &DAT_018ebadc);
     int n = (vec[2] - vec[1]) >> 2;
     if (n > 0) {
@@ -1714,7 +1714,7 @@ CheckPrevention:
 }
 
 // @ 0x0102c720
-char GetCreatureColorProperty(void* pObject, void* pOut)
+extern "C" char GetCreatureColorProperty(void* pObject, void* pOut)
 {    if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return 0;
     if (pObject == nullptr)

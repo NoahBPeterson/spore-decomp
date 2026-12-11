@@ -41,7 +41,7 @@ struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 namespace SP {
 struct cMWModel;

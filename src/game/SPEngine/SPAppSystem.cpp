@@ -548,19 +548,19 @@ extern "C" bool __cdecl FUN_006baec0(WStr* path);                               
 bool __cdecl RegistryGetString(uint32_t hive, const wchar_t* key, const wchar_t* val, WStr* out); // 0x006ab840
 char __cdecl GetElemWStr(int idx, WStr* out);                            // 0x00686250
 bool __cdecl HasWorldLayoutFlag(int b);                                  // 0x00685520
-void __cdecl ResolvePath(wchar_t* out, const wchar_t* name, const wchar_t* dir, int n); // 0x009309b0
-void __cdecl GetSystemPath(int id, wchar_t* out, int flags);             // 0x009323c0
+extern "C" void __cdecl FUN_009309b0(wchar_t* out, const wchar_t* name, const wchar_t* dir, int n); // 0x009309b0
+extern "C" void __cdecl GetSystemPath(int id, wchar_t* out, int flags);             // 0x009323c0
 void __cdecl EnsureDirectoryExists(const wchar_t* path);                 // 0x00932ae0
 const wchar_t* __cdecl EntryFindFirst(const wchar_t* dir, const wchar_t* mask, int a, int b); // 0x0092e730
 int __cdecl EntryFindNext(const wchar_t* entry, int a);                  // 0x0092e8e0
-void __cdecl EntryFindFinish(const wchar_t* entry);                      // 0x0092e9b0
+extern "C" void __cdecl EntryFindFinish(const wchar_t* entry);                      // 0x0092e9b0
 
 struct PluginRegistry {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void Load(const wchar_t* path, int flag); // +0x10
 };
 struct RCObj { virtual int AddRef(); virtual int Release(); };
-RCObj** __cdecl RCCopyBackward(RCObj** first, RCObj** last, RCObj** destEnd); // 0x00ac97a0
+extern "C" RCObj** __cdecl FUN_00ac97a0(RCObj** first, RCObj** last, RCObj** destEnd); // 0x00ac97a0
 struct RCVec {
     RCObj** mpBegin;
     RCObj** mpEnd;
@@ -629,7 +629,7 @@ void  StoreMainThreadTEB(void* teb);                 // 0x006926e0
 void  StoreAppProperties(void* p);                   // 0x0067e050
 void  StoreCommandLine(CommandLine* cmd);            // 0x0067df20
 void  LockToSingleCore();                            // 0x007e5d90
-void  InstallNameCallbacks();                        // 0x0068da90
+extern "C" void  FUN_0068da90();                        // 0x0068da90
 void  RegisterGarbageMan(void* p);                   // 0x0067e0a0
 IJobMgr* CreateJobManager();                         // 0x00690ae0
 void  JobWorkerCallback();                           // 0x007e5de0
@@ -659,8 +659,8 @@ void  InitCodecE();                                  // 0x0084dc50
 void  InitCodecF();                                  // 0x0084bc60
 void  InitCodecG();                                  // 0x0084bc40
 void  InitCodecH();                                  // 0x00a6c750
-void  MountResourceDirectory(IResMgr* mgr, const wchar_t* dir, int priority); // 0x00687590
-void  SetupResources(const wchar_t* dataDir, const wchar_t* a, const wchar_t* b, int c); // 0x00687610
+extern "C" void  Thunk_687590(IResMgr* mgr, const wchar_t* dir, int priority); // 0x00687590
+extern "C" void  SetupResources(const wchar_t* dataDir, const wchar_t* a, const wchar_t* b, int c); // 0x00687610
 void  WStr_Format(WStr* dst, const wchar_t* fmt, ...); // 0x0041e050
 
 static inline void AssignRef(IRefObj*& slot, IRefObj* p) {
@@ -1573,7 +1573,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
             if (!FUN_006baec0(&configDir)) configDir.appendC(L"./");
         }
     }
-    ResolvePath(cfgBuf, L"Config/", configDir.mpBegin, 4);
+    FUN_009309b0(cfgBuf, L"Config/", configDir.mpBegin, 4);
     RegisterDirectory(0xa0214f, cfgBuf, 0);
 
     WStr userDir(L"UserData/");
@@ -1657,7 +1657,7 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
             *pEnd = pEnd[-1];
             if (*pEnd) (*pEnd)->AddRef();
         }
-        RCCopyBackward(position, mpEnd - 1, mpEnd);
+        FUN_00ac97a0(position, mpEnd - 1, mpEnd);
         RCObj* nv = *pValue;
         RCObj* old = *position;
         if (nv != old) {
@@ -1695,7 +1695,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     StoreCommandLine(cmd);
     if (cmd->FindSwitch(L"noMP", 0, 0, 0) != -1)
         LockToSingleCore();
-    InstallNameCallbacks();
+    FUN_0068da90();
     NoOp();
     void* garbageMan = FreeQueueCreate();
     mGarbageMan = garbageMan;
@@ -1823,7 +1823,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
         WStr_Format(&ddf, L"DDFLists/%ls", mDdfDir.c_str());
     const wchar_t* dir = SP::GetDirFromID(0x6cbed39);
     if (dir)
-        MountResourceDirectory(mResourceManager, dir, -1000);
+        Thunk_687590(mResourceManager, dir, -1000);
     WStr locale;
     WStr unusedTemp;   // constructed in the original but never used
     bool ok = GetDirOverride(0x3d1fee6, &locale, 0);

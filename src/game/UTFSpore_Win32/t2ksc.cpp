@@ -93,8 +93,8 @@ enum {
 
 typedef uint8* (*FF_GetCacheMemoryPtr)(void* theCache, long size);
 
-void   tsi_DeAllocMem(tsiMemObject* mem, void* p);                      // 0x008d1440
-void*  tsi_AllocMem(tsiMemObject* mem, int32 size);                     // 0x008d1260
+extern "C" void   tsi_DeAllocMem(tsiMemObject* mem, void* p);                      // 0x008d1440
+extern "C" void*  tsi_AllocMem(tsiMemObject* mem, int32 size);                     // 0x008d1260
 extern "C" void*  tsi_ReAllocMem(tsiMemObject* mem, void* p, int32 size);          // 0x008d1330
 extern "C" uint8* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 tag);        // 0x008d14d0
 

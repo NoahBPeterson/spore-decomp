@@ -373,7 +373,7 @@ typedef unsigned int  uint;
 typedef unsigned char uchar;
 float* FUN_0059aed0(void* out, void* dat, void* in);                // 0x0059aed0
 extern "C" float* Slerp_005b2500(void* out, void* a, void* b, float t);          // 0x005b2500  Slerp
-void*  FUN_005b26f0(void* out, void* a, void* b, float t);          // 0x005b26f0  SlerpWrap
+extern "C" void*  SlerpWrap(void* out, void* a, void* b, float t);          // 0x005b26f0  SlerpWrap
 void*  operator_delete__(void*);                                    // 0x00f47380
 struct cOrientSub {
     void* vtbl;   // +0x00
@@ -2072,7 +2072,7 @@ extern "C" void __cdecl FUN_00c29d80(cOrientation* self, float* dir, float param
             cur[3] = q[3];
 
             float out[8];
-            FUN_005b26f0(out, cur, local, (a - ((w + d) * e + extra)) / d);
+            SlerpWrap(out, cur, local, (a - ((w + d) * e + extra)) / d);
 
             if (FUN_00b3d550(out))
                 ((void (__thiscall*)(void*, void*))(*(void**)((uchar*)vt + 0x3c)))(s, out);

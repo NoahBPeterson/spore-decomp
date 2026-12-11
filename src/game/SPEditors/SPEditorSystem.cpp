@@ -997,7 +997,7 @@ struct UTFResource_s0083_6bd0 {
 };
 UTFResource_s0083_6bd0* __cdecl GetUTFResource();                                    // 0x008de1a0
 bool __cdecl ReadKey(const wchar_t* key, ResourceKey_s0083_6bd0* out);               // 0x008de0c0
-void __cdecl CloseStream(int record);                                                // 0x006861d0
+extern "C" void __cdecl EraseEntry(int record);                                                // 0x006861d0
 extern "C" const wchar_t* g_utfresPrefix;    // 0x01548784  L"utfres:"
 extern "C" int g_utfresPrefixLen = 0; // 0x0164f730  == 7
 // eastl::fixed_string<wchar_t, 32>: retail calls its constructor and destructor out of line
@@ -1435,7 +1435,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
             if (record != -1) {
                 req->SetStream(stream);
                 mpProvider->FinishRequest((ResourceRequest*)req, 2);
-                CloseStream(record);
+                EraseEntry(record);
                 return true;
             }
         }

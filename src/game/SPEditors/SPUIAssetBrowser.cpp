@@ -115,7 +115,7 @@ struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
     void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
 };
 struct Ent20;
-Ent20* UninitCopy(Ent20*, Ent20*, Ent20*);  // 0x00645450
+extern "C" Ent20* UninitCopy_00645450(Ent20*, Ent20*, Ent20*);  // 0x00645450
 struct cSPUIAssetBrowserLaunch;
 extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
 void* SP_UpdateSaveAreas(void*);  // 0x006b22a0
@@ -574,7 +574,7 @@ struct cIDGenerator {                                  // App::cIDGenerator
     virtual void Generate(Key& dst, uint32_t typeID, uint32_t poolID, uint32_t highBits,
                           uint32_t lowBits8, uint32_t lowBits0);   // +0x04
 };
-cIDGenerator* __cdecl GetIDGenerator();                // 0x0067de60 (SP::IDGenerator)
+extern "C" cIDGenerator* __cdecl IDGenerator_0067de60();                // 0x0067de60 (SP::IDGenerator)
 struct cAssetMetadata : ResObj {                       // Pollinator::cAssetMetadata, 0xd8 bytes
     uint32_t pad[(0xd8 - 0x14) / 4];
     cAssetMetadata();                                  // 0x00550450
@@ -603,7 +603,7 @@ struct ThumbService {                                  // object returned by 0x0
 ThumbService* __cdecl GetThumbService();               // 0x0067dd60
 struct cImportExport {                                 // SP::Thumbnail::cImportExport singleton
 };
-cImportExport* __cdecl GetImportExport();              // 0x005f7930
+extern "C" cImportExport* __cdecl GetImportExport();              // 0x005f7930
 struct cSPMemPool {
     void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e);   // 0x009289f0 (ret 0x18)
     void  Free(void* p);                                                  // 0x009276c0 (ret 4)
@@ -627,8 +627,8 @@ MessageServer* __cdecl GetMessageServer();             // 0x0067dcc0
 int  __cdecl GetModelCategory(const Key* key);         // 0x00552300
 int  __cdecl FindModelPart(const Key* key, uint32_t hash);   // 0x00556140
 void __cdecl SummarizeVehiclePart(Key* newKey, int part);    // 0x00555f70 (SP::cVehicleModelSummarizer)
-uint32_t __cdecl ReadRecordData(Database* db, const Key* key, void* buf, uint32_t size, int a, int b);  // 0x008ddb00
-bool     __cdecl WriteRecordData(Database* db, const Key* key, void* buf, uint32_t size, int a);        // 0x008ddb90
+extern "C" uint32_t __cdecl FUN_008ddb00(Database* db, const Key* key, void* buf, uint32_t size, int a, int b);  // 0x008ddb00
+extern "C" bool     __cdecl FUN_008ddb90(Database* db, const Key* key, void* buf, uint32_t size, int a);        // 0x008ddb90
 static __forceinline void SummarizePart(const Key* key, Key* newKey, uint32_t hash) {
     if (FindModelPart(key, hash))
         SummarizeVehiclePart(newKey, FindModelPart(key, hash));
@@ -1243,7 +1243,7 @@ void  __fastcall FUN_00801360(void* self);                        // 0x00801360
 void* __cdecl AudioSystem();                                      // 0x00a206f0
 extern "C" AchievementsSystem* __cdecl GetController_00675250();             // 0x00675250
 void  __cdecl RecordEvent2(uint32_t id, uint32_t value);          // 0x00435ed0
-Pollinator* __cdecl GetPollinator();                              // 0x0067cb30
+extern "C" Pollinator* __cdecl Pollinator_0067cb30();                              // 0x0067cb30
 void  __fastcall StopwatchRestart(StopwatchData* self);           // 0x00571e80
 typedef AssetKey* (__fastcall *VCall_Key)(void*);
 typedef bool (__fastcall *VCall_Bool_Key)(void*, int, AssetKey*);
@@ -1416,7 +1416,7 @@ struct cSPUIAssetBrowser_s0064_70b0 {
     IAssetViewS* __thiscall GetSelectedAsset();    // 0x645300
 };
 IMessageServer_s0064_70b0* __cdecl MessageServer();           // SP::MessageServer (0x67dcc0)
-IAudioSystem* __cdecl GetSystemAT();               // EA::Audio::GetSystemAT (0xa206f0)
+extern "C" IAudioSystem* __cdecl GetSystemAT();               // EA::Audio::GetSystemAT (0xa206f0)
 float __stdcall GetElapsedSeconds(float duration, int zero);                     // SPUIHelpers::GetElapsedSeconds (0x805080)
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindowS* win, float x, float y, float dur);   // 0x7f80d0
 AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindowS* win, int alpha, float dur);        // 0x7f8290
@@ -1930,7 +1930,7 @@ public:
 IAuthManager* AuthManager_s0064_c8e0();                                     // 0x00607a60
 IMessageServer_s0064_c8e0* MessageServer_s0064_c8e0();                                 // 0x0067dcc0
 IRenderView* RenderView();                                       // 0x0067dd40
-cCaptureJob* CaptureJob();                                       // 0x0067dda0
+extern "C" cCaptureJob* GraphicsSystem_0067dda0();                                       // 0x0067dda0
 extern "C" ICameraManager* Renderer_0067dd50();                                 // 0x0067dd50
 cSPUILayoutCollection* LayoutCollection();                       // 0x0067cab0
 cSPUIAssetBrowser_s0064_c8e0* AssetBrowser_s0064_c8e0();                               // 0x00401030
@@ -2342,7 +2342,7 @@ Ent20** UninitCopyOut(Ent20** out, Ent20* first, Ent20* last, Ent20* dest)
 }
 
 // @ 0x00645450
-Ent20* UninitCopy(Ent20* first, Ent20* last, Ent20* dest)
+extern "C" Ent20* UninitCopy_00645450(Ent20* first, Ent20* last, Ent20* dest)
 {
     if (first != last) {
         do {
@@ -2570,7 +2570,7 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
     if ((group & 0xc0000000) != 0x40000000 || dbId == 0)
         return false;
 
-    cIDGenerator* gen = GetIDGenerator();
+    cIDGenerator* gen = IDGenerator_0067de60();
     gen->Generate(newKey, key.type, (group >> 16) & 0xff, (group >> 24) & 0x1f,
                   (group >> 8) & 0xff, 0);
     Ref<ResObj> spModel;
@@ -2643,9 +2643,9 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
             }
             if (info.compressedSize == (uint32_t)-1) continue;
             void* buf = g_pSPMemPool->LockedAlloc(info.compressedSize, 0, 0, 0, 0, 0);
-            uint32_t n = ReadRecordData(pPngDb, &pngKey, buf, info.compressedSize, 1, 0);
+            uint32_t n = FUN_008ddb00(pPngDb, &pngKey, buf, info.compressedSize, 1, 0);
             if (n == info.compressedSize)
-                bThumb = WriteRecordData(pSave, &pngNew, buf, n, 1);
+                bThumb = FUN_008ddb90(pSave, &pngNew, buf, n, 1);
             if (buf)
                 g_pSPMemPool->Free(buf);
         }
@@ -2698,7 +2698,7 @@ void MapFindSelf::Find(OutPair* out, const OutPair* key)
 }
 
 // @ 0x00646d70
-void __stdcall sub_646d70(uint8_t* first, uint8_t* last)
+extern "C" void __stdcall sub_646d70(uint8_t* first, uint8_t* last)
 {
     for (; first < last; first += 0x34) {
         FreeChecked(*(void**)(first + 0x20));
@@ -2782,7 +2782,7 @@ void Vec14::reserve(uint32_t n)
             pNewData = 0;
         uint8_t* const pOldEnd = mpEnd;
         uint8_t* const pOldBegin = mpBegin;
-        UninitCopy((Ent20*)pOldBegin, (Ent20*)pOldEnd, (Ent20*)pNewData);
+        UninitCopy_00645450((Ent20*)pOldBegin, (Ent20*)pOldEnd, (Ent20*)pNewData);
         uninit_destroy14(pOldBegin, pOldEnd, pNewData);
         if (mpBegin)
             operator delete[](mpBegin);
@@ -4339,7 +4339,7 @@ void cSPUIAssetBrowserModalHandler::OnModalWindowEnd(int unused, uint32_t messag
         msg.Ctor(0);
         void* server = SP::MessageServer();
         ((VCall_Msg)VTableOf(server)[0x14 / 4])(server, 0, 0xb3d53f95, &msg, 0);
-        GetPollinator()->UnsubscribeToFeed(str.mpBegin);
+        Pollinator_0067cb30()->UnsubscribeToFeed(str.mpBegin);
         ((LocaleMsg2*)&msg)->Dtor();
         str.Dtor();
         return;
@@ -4354,7 +4354,7 @@ void cSPUIAssetBrowserModalHandler::OnModalWindowEnd(int unused, uint32_t messag
         msg.Ctor(0);
         void* server = SP::MessageServer();
         ((VCall_Msg)VTableOf(server)[0x14 / 4])(server, 0, 0xb3d53f95, &msg, 0);
-        GetPollinator()->DeleteMyFeed(str.mpBegin);
+        Pollinator_0067cb30()->DeleteMyFeed(str.mpBegin);
         ((LocaleMsg2*)&msg)->Dtor();
         str.Dtor();
         return;
@@ -4490,7 +4490,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
                 viewport.x = -1;
                 viewport.y = -1;
                 view->GetViewport(&viewport);
-                cCaptureJob* job = CaptureJob();
+                cCaptureJob* job = GraphicsSystem_0067dda0();
                 if (job)
                     job->Capture(&viewport);
             }

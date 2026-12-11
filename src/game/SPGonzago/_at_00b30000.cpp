@@ -210,7 +210,7 @@ extern float g_f1486110;   // 5.0f
 extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
 extern void  RBTreeErase(void* node, void* header);  // 0x921880
-extern void __cdecl RBTreeInsert(void* node, void* parent, void* header, int side); // 0x9216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int side); // 0x9216a0
 extern void __cdecl SortFunc1(void* a, void* b, void* c);   // 0xb363b0
 extern void __cdecl SortFunc2(void* a, void* b, void* c);   // 0xb363f0
 extern void __cdecl SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
@@ -715,7 +715,7 @@ namespace SP {
 namespace SP {
     int __cdecl CreateRaster(int, int, int, int, u32_s00b3_ac20);  // 0x761420
 }
-ViewerSetup2* __cdecl GetViewerSetup();           // 0x67dd50
+extern "C" ViewerSetup2* __cdecl Renderer_0067dd50();           // 0x67dd50
 RefObj* g_Lighting = 0;                        // 0x167ea54
 struct A0 { virtual void a0(); };
 struct C0 : IListener { virtual void c0(); };
@@ -1502,7 +1502,7 @@ void MapInsert::Insert(void** out, void* parent, const int* key, char flag)
     char* node = (char*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
     if (node + 0x10)
         *(int*)(node + 0x10) = *key;
-    RBTreeInsert(node, parent, &header, side);
+    RBTreeInsert_009216a0(node, parent, &header, side);
     ++count;
     *out = node;
 }
@@ -2103,7 +2103,7 @@ void B::Setup()
 
     phys = new ("Simulator", 0, 0, 0, 0) cSPEditorPhysicsWorld_s00b3_ac20();
     ((SP::cViewer*)phys)->Init(0);
-    GetViewerSetup()->Run();
+    Renderer_0067dd50()->Run();
     RasterInfo* ri = phys->GetRasterInfo();
     raster = SP::CreateRaster((u16_s00b3_ac20)ri->w, (u16_s00b3_ac20)ri->w, 1, 2, ri->handle);
 

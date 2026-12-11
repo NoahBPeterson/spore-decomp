@@ -369,10 +369,10 @@ void* EffectsManagerPtr();                                // 0x0067ddd0
 namespace SP { void* GraphicsSystem(); } // 0x0067dd40
 namespace SP { extern "C" void* EffectsRenderer(); } // 0x0067de00
 void* __stdcall FUN_0067de00u(unsigned kind);             // 0x0067de00
-void* FUN_0067ddc0();                                     // 0x0067ddc0
+extern "C" void* TextureManager_0067ddc0();                                     // 0x0067ddc0
 void* ModelManager();                                     // 0x0067dd80
 namespace SP { extern "C" void* Renderer_0067dd50(); } // 0x0067dd50
-void* FUN_0067dd50();
+extern "C" void* Renderer_0067dd50();
 void* SimTicker();                                        // 0x00b3d330
 cUIMissionCardPanel* FUN_00b3d400();                      // 0x00b3d400
 namespace SP {
@@ -410,7 +410,7 @@ void* PlanetModel();                                      // 0x00b3d350
 int   GetUniverseContext();                               // 0x01021080
 void* FUN_01021230();                                     // 0x01021230
 void* FUN_01021260();                                     // 0x01021260
-void* FUN_01021240();                                     // 0x01021240
+extern "C" void* FUN_01021240();                                     // 0x01021240
 void  FUN_01021740(void* planet);                         // 0x01021740
 namespace SP { void UpdatePlanetLighting(void* planet); }
 void  FUN_01021960(int a);                                // 0x01021960
@@ -470,7 +470,7 @@ void* __cdecl FUN_008414c0(void);                    // 0x008414c0
 void* __cdecl FUN_00c74730(void*, void*);            // 0x00c74730
 void* __cdecl FUN_00c7ed00(void*, void*);            // 0x00c7ed00
 void* __cdecl FUN_00ac0d80(void*, void*, void*, void*); // eastl::find
-void* __cdecl FUN_0067de90(int, void*);              // 0x0067de90
+extern "C" void* __cdecl OnlineSystem(int, void*);              // 0x0067de90
 void* __cdecl FUN_007ec160(int, void*);              // 0x007ec160
 void* __cdecl FUN_00b67740(void*);                   // 0x00b67740
 void* __cdecl FUN_00b18720(void*);                   // interface_cast turret
@@ -629,7 +629,7 @@ void* __cdecl FUN_01005d80(void* self, int a, int b); // 0x01005d80
 void* __cdecl FUN_008de1a0();                        // 0x008de1a0 ObjectError
 void* __cdecl FUN_00926020(int a, u32 b, int c, int d, int e, int f); // 0x00926020 ZoneObject_new
 void* __cdecl FUN_0067dcd0();                        // 0x0067dcd0 GetManager
-void* __cdecl FUN_00ff5b50(void* self);              // 0x00ff5b50
+extern "C" void* __cdecl FUN_00ff5b50(void* self);              // 0x00ff5b50
 void* __cdecl FUN_00ffbf60(void* self);              // 0x00ffbf60
 namespace SP { void* GetMissionManager(); }
 void* __cdecl FUN_00fee310(void* self);              // 0x00fee310
@@ -875,17 +875,17 @@ extern PropDesc g_props_d420[6];    // 0x15b6618  (stride 0x3c)
 void FUN_00692ca0();
 void FUN_00692fb0();
 void FUN_00ac8050();
-void FUN_00aca730();
+extern "C" void FUN_00aca730();
 void FUN_00ae3310();
 void FUN_00ae3470();
 void FUN_00ae3490();
-void FUN_00b6f550();
-void FUN_00b6f860();
-void FUN_00bca960();
+extern "C" void FUN_00b6f550();
+extern "C" void FUN_00b6f860();
+extern "C" void FUN_00bca960();
 void FUN_00c2e4e0();
 void FUN_00c51440();
 void FUN_00c6c390();
-void FUN_00fd9e80();
+extern "C" void f9e80();
 void FUN_01002e30();
 void FUN_01005360();
 void FUN_010061f0();
@@ -1117,9 +1117,9 @@ void        __cdecl FUN_0106e270(void* p);                                // 0x0
 void        __cdecl FUN_01021960(int32_t v);                              // 0x01021960
 void RefreshUITooltips();  // 0x00b6c280
 void        __cdecl FUN_00cfeac0();                                       // 0x00cfeac0
-void*       __cdecl FUN_0069b600(void* out, void* facing, void* up);      // 0x0069b600
+extern "C" void*       __cdecl QuaternionFromFacingAndUp_0069b600(void* out, void* facing, void* up);      // 0x0069b600
 namespace SP { void*       __cdecl QuaternionFromFacingAndUp(void* out, void* facing, void* up); }
-namespace SP { void*       __cdecl CreateUFOForSolarOrGalaxy(int32_t kind, void* owner); } // 0x0102ac50
+namespace SP { extern "C" void*       __cdecl SP_CreateUFOForSolarOrGalaxy(int32_t kind, void* owner); } // 0x0102ac50
 void        __cdecl FUN_0102c340(void* p, int32_t v);                     // 0x0102c340
 namespace SP { void        __cdecl DestroyUFO(void* p, int32_t v); }
 void        __cdecl FUN_006782c0(void** first, void** last, void** dest); // 0x006782c0
@@ -1393,7 +1393,7 @@ virtual void k19();
     virtual void k20();
     virtual void Slot54(void* v);                                                  // vtable +0x54
 };
-struct MgdObj {                                                                    // object returned by FUN_0067ddc0
+struct MgdObj {                                                                    // object returned by TextureManager_0067ddc0
 virtual void m0();
 virtual void m1();
 virtual void m2();
@@ -1801,7 +1801,7 @@ cModeHolder*      __cdecl GetModeHolder();       // 0x0067dd10
 cSimState*        __cdecl GetSimStateA();        // 0x010212a0
 cPlayer_s0100_9df0*          __cdecl GetPlayerContext();    // 0x00ffbe50
 cSimState*        __cdecl GetSimStateB();        // 0x01021240
-cGameUI*          __cdecl GetGameUI();           // 0x00fd9c60
+extern "C" cGameUI*          __cdecl AppModeSpace();           // 0x00fd9c60
 cPropertyManager_s0100_9df0* __cdecl GetPropertyManager();  // 0x0067cac0
 cMessageServer*   __cdecl GetMessageServer();    // 0x00b3d3e0
 float __cdecl GetThresholdA(int one);            // 0x01017030
@@ -1831,7 +1831,7 @@ private:
 extern "C" void FUN_00ad48b0();
 extern "C" void FUN_00b1e500();
 extern "C" void CreateGameDataVector();
-extern "C" void FUN_00d3d420();
+extern "C" void Fn_00d3d420();
 typedef unsigned __int64 u64;
 struct cSimEffectTimer {
     u8   mBytes[0x20];
@@ -2406,7 +2406,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     if (gm != 0)
         (*(PFNvf*)((char*)*(void**)gm + 0x154))(gm, FUN_00b3d240()->FUN_00b35fa0()); // 0x00b3d240 / 0x00b35fa0
 
-    void* layout = FUN_0067ddc0();                           // 0x0067ddc0
+    void* layout = TextureManager_0067ddc0();                           // 0x0067ddc0
     if (layout != 0) {
         (*(PFNvp*)((char*)*(void**)layout + 0x10))(layout, g_167ea54);
         (*(PFNvpi*)((char*)*(void**)layout + 0x18))(layout, gm, 3);
@@ -2759,7 +2759,7 @@ void cSPSimulatorSpaceGame::InitMiniMap()
 void* cSPSimulatorSpaceGame::f5180(int param)
 {
     char* s = (char*)this;
-    FUN_0067de90(4, (void*)param);
+    OnlineSystem(4, (void*)param);
     void* esi = (void*)FUN_007ec160(4, (void*)param);
     if (!esi) return 0;
     ((void(__thiscall*)(void*, int))VTP(esi)[0])(esi, 7);
@@ -3238,10 +3238,10 @@ void __fastcall FUN_01006370(void* self, void* /*edx*/)
         }
         void* refHolder;
         FUN_00572660(&refHolder, listener);
-        void* reg = FUN_0067dd50();
+        void* reg = Renderer_0067dd50();
         s32 cnt = ((s32(__thiscall*)(void*))(*(void***)reg)[0x68 / 4])(reg);
         for (s32 i = 0; i < cnt; i++) {
-          void* r = FUN_0067dd50();
+          void* r = Renderer_0067dd50();
           u32* rec = (u32*)((u32(__thiscall*)(void*, s32))(*(void***)r)[0x70 / 4])(r, i);
           u32 kind = rec[1];
           if (kind == 7 || kind == 8 || kind == 0xa) {
@@ -4482,12 +4482,12 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::UpdateUFOEvents(u32 nDeltaTime)
                 pState = GetSimStateB();
 
                 if (pInventory->IsLocalPlayer()) {
-                    ((SP::cAppModeSpace_s00fd_eac0*)GetGameUI())->OnPlanetRecordReady();
+                    ((SP::cAppModeSpace_s00fd_eac0*)AppModeSpace())->OnPlanetRecordReady();
                     return;
                 }
 
                 if (pState->GetKind() == 2 && f53a0()) {
-                    GetGameUI()->ShowNotifyB();
+                    AppModeSpace()->ShowNotifyB();
                     return;
                 }
 
@@ -4518,7 +4518,7 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::UpdateUFOEvents(u32 nDeltaTime)
 
                 if (fEnd >= GetThresholdB(1)) {
                     if (FUN_010423d0()) {
-                        ((SP::cAppModeSpace*)GetGameUI())->FUN_00fda5e0();
+                        ((SP::cAppModeSpace*)AppModeSpace())->FUN_00fda5e0();
                         return;
                     }
                 }
@@ -4537,7 +4537,7 @@ void UpdateUFOStatusEffects()
 {
     cSpaceNounManager* manager = NounManager();
     cGameDataVectorOut* out = manager->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)FUN_00d3d420, (void*)FUN_00ad48b0, (void*)FUN_00b1e500, 0x18ebadc);
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ad48b0, (void*)FUN_00b1e500, 0x18ebadc);
 
     cSpaceNounVector& nouns = out->mVec;
     cSpaceNoun** it = nouns.mpBegin;
@@ -4849,7 +4849,7 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
     RefreshUITooltips();
 
     {
-        void* o = FUN_0067ddc0();
+        void* o = TextureManager_0067ddc0();
         if (o != 0) {
             vcall1(o, 0x28, 0);
             vcall0(o, 0x24);
@@ -5011,7 +5011,7 @@ void CSporeSim::UpdateMissions()
             sortObj = ((SortObj*)((StarRecHolder*)starData)->mp13C)->SortGroups();
 
         if (m->mp1F0 == 0) {
-            Ufo* ufo = (Ufo*)SP::CreateUFOForSolarOrGalaxy(4, ((SP::cSPMission*)m)->GetOwnerEmpire());
+            Ufo* ufo = (Ufo*)SP::SP_CreateUFOForSolarOrGalaxy(4, ((SP::cSPMission*)m)->GetOwnerEmpire());
             if (((SP::cSPMission*)m)->GetOwnerEmpire() == 0)
                 ufo->SetModel(&m->m200, 0);
             ((cSPGameDataUFO*)ufo)->SetDestinationFromCities(owner);
@@ -5079,7 +5079,7 @@ void CSporeSim::UpdateMissions()
 
             Ufo* target = (Ufo*)m->mp1F0;
             float quat[4];
-            FUN_0069b600(quat, dir, (void*)g_16dc714);
+            QuaternionFromFacingAndUp_0069b600(quat, dir, (void*)g_16dc714);
             float* dst = (float*)((char*)target + 0x730);
             dst[0] = quat[0];
             dst[1] = quat[1];
@@ -5250,7 +5250,7 @@ void PropTableInit_d420()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_01006220;
     d.f28 = (void*)(bool(__cdecl *)(void *, void **))FUN_01006600; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00fd9e80;
+    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&f9e80;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x54u;
     g_props_d420[1] = d;
@@ -5259,7 +5259,7 @@ void PropTableInit_d420()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_01006250;
     d.f28 = (void*)(bool(__cdecl *)(void *, void **))FUN_01006600; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&FUN_00fd9e80;
+    d.f30 = (void*)&FUN_00692fb0; d.f34 = (void*)&f9e80;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x70u;
     g_props_d420[2] = d;

@@ -130,7 +130,7 @@ void __cdecl operator_delete_(void* p);                                         
 void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, const char* g, int line); // 0x00f473a0
 void* __cdecl EA_New_s0076_2d70(uint32_t size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
-bool __cdecl ReadTripletG(IStream* stream, void* dst, int n);                        // 0x00692740
+extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n);                        // 0x00692740
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
 void* __cdecl GetGlobal67de80();                                                  // 0x0067de80
 void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
@@ -155,7 +155,7 @@ void __cdecl F_11e2690(void* scope);
 void* __cdecl F_11e0744(void* dst, void* src, int n);
 int __cdecl FUN_011f06c0(void* a, void* b);
 void* __cdecl memcpy_t(void* dst, const void* src, uint32_t n);
-void __cdecl sub_6c20b0(void* p);
+extern "C" void __cdecl DestroyRenderObjects(void* p);
 extern "C" void __cdecl CreateRenderObjects(void* p, int a, int b);
 extern "C" void __cdecl DestroySomeRenderObjects(void* p);
 extern "C" void __cdecl FUN_006ac0a0(int a, void* b);
@@ -2468,7 +2468,7 @@ void ArenaResourceImpl::ResetAllocator(int a, int b)
         arena->Release();
     *(void**)((char*)this - 4) = 0;
     void* p = (char*)this + 4;
-    sub_6c20b0(p);
+    DestroyRenderObjects(p);
     CreateRenderObjects(p, a, b);
 }
 
@@ -2823,9 +2823,9 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, IStream* stream, void* p3)
         return false;
     if (!EA::IO::ReadInt32(stream, &obj->mA, 1, 1)
         || !EA::IO::ReadInt32(stream, &obj->mB, 1, 1)
-        || !ReadTripletG(stream, &obj->mC, 1)
-        || !ReadTripletG(stream, &obj->mFlags, 1)
-        || !ReadTripletG(stream, &obj->mD, 1))
+        || !IO_ReadInt32(stream, &obj->mC, 1)
+        || !IO_ReadInt32(stream, &obj->mFlags, 1)
+        || !IO_ReadInt32(stream, &obj->mD, 1))
         return false;
     if (obj->mVersion >= 1) {
         obj->mByte18 = (unsigned char)((obj->mFlags >> 0xc) & 1);

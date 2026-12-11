@@ -370,7 +370,7 @@ void* __cdecl FUN_00c22df0(void* pOwner);        // 0x00c22df0
 int32_t __cdecl FUN_00c22dc0(void* pObject);     // 0x00c22dc0
 cSpatialObject_s00cd_0aa0* __cdecl FUN_00c9f000(void* pEntry);        // 0x00c9f000
 struct S00cee330 { cSpatialSubObject* __thiscall FUN_00cee330(); };    // 0x00cee330
-cTribeModeStrategy* __cdecl FUN_00cd3440();  // 0x00cd3440
+extern "C" cTribeModeStrategy* __cdecl TribeMissionManager();  // 0x00cd3440
 extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags);  // 0x00cce9b0
 cSPUIEventObject* __cdecl FUN_0067cac0(uint32_t nKey);     // 0x0067cac0
 struct S00c04590 { void* __thiscall FUN_00c04590(); };   // 0x00c04590
@@ -629,7 +629,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             pMission = FUN_00c9d9e0();
         else
             pMission = pNounLookup->GetMissionV58();
-        ((TM*)FUN_00cd3440())->SetMission(pMission);
+        ((TM*)TribeMissionManager())->SetMission(pMission);
         SetTribeMode(0xf, pOwner, 0);
         return;
     }
@@ -696,7 +696,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             pTribe = (cTribe_s00cd_0aa0*)*(uint32_t*)((uint8_t*)pObj + 0x10c);
         }
 
-        ((TM*)FUN_00cd3440())->SetMission(pTribe);
+        ((TM*)TribeMissionManager())->SetMission(pTribe);
         SetTribeMode(9, pTribe, 0);
         float fRadius = pCursorData->GetRadiusV34();
         ShowSelection(&vAnchor, 0x4ae30884, 0, fRadius, 1);
@@ -727,7 +727,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             return;
 
         cTribe_s00cd_0aa0* pTribe = ((cSPCreatureCitizen_s00cd_0aa0*)pCreature)->GetTribe();
-        ((TM*)FUN_00cd3440())->SetMission(pTribe);
+        ((TM*)TribeMissionManager())->SetMission(pTribe);
         SetTribeMode(9, pTribe, 0);
         float fRadius = pCursorData->GetRadiusV34();
         ShowSelection(&vAnchor, 0x4ae30884, 0, fRadius, 1);
@@ -894,7 +894,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             return;
         }
 
-        ((MissionMgr*)FUN_00cd3440())->AddTutorialMission(0x84f037b0);
+        ((MissionMgr*)TribeMissionManager())->AddTutorialMission(0x84f037b0);
 
         int32_t nPrice = 5;
         void* pTool = FUN_00c0c1a0(pAnimal);

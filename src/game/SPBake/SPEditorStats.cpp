@@ -21,7 +21,7 @@ struct IPtrVec {  // defined in SPGonzago/_at_00420000.cpp
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RefVec_s004e_7990;
-void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
+extern "C" void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 struct EntryOwner;
@@ -74,7 +74,7 @@ struct AutoRef {
         return &mp;
     }
 };
-extern "C" char  __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);        // 0x6a1250
+extern "C" char  __cdecl GetPropertyAsKey_006a1250(void* list, uint32_t id, void* out);        // 0x6a1250
 uint32_t gConfigPropListGroup;
 struct Key3 { uint32_t w[3]; };
 struct PropList {
@@ -134,7 +134,7 @@ struct VerbHost {
     BitSet60  mDisabled;                // +0xdc8
     bool      IsAvailable();            // 0x44c030
 };
-void* __cdecl Func5a9050(void* id);                        // 0x5a9050
+extern "C" void* __cdecl FindEditorPropertyLists(void* id);                        // 0x5a9050
 struct PropListVec {
     void push_back(void* const& ref);                  // 0x004b54b0
 };
@@ -368,7 +368,7 @@ virtual void v10();
     virtual void GetProperty(uint32_t propId, uint32_t typeId, IRefObj** out);   // vtable +0x2c
 };
 IPropertyManager* __cdecl PropertyManager();                                    // 0x0067de30
-void FillRefVec18(RefVec_s004e_7990* out, uint32_t key); // 0x004e7990
+extern "C" void FillRefVec18(RefVec_s004e_7990* out, uint32_t key); // 0x004e7990
 void FillRefVec3(void* a, RefVec_s004e_7990* out, void* b, float c); // 0x004e7eb0
 struct VerbSink_s004e_7990 {
     virtual void v00();
@@ -465,7 +465,7 @@ struct RBSink {
 };
 inline bool KeyLess(int a, int b) { return a < b; }
 namespace eastl {
-    void RBTreeInsert(void* node, void* parent, void* header, int side); // 0x009216a0
+    extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* header, int side); // 0x009216a0
     void* RBTreeDecrement(const void* node);                              // 0x009215c0
 }
 void  __fastcall FUN_005673e0(void* dst, int, const void* src);                            // 0x005673e0
@@ -513,7 +513,7 @@ Key3* GetVerbIconKeyForModelType(Key3* out, int modelType)
         local.w[0] = Lo(0);
         local.w[1] = 0;
         local.w[2] = 0;
-        if ((unsigned char)GetPropertyAsKey(p.Get(), 0x4aa3989, &local)) {
+        if ((unsigned char)GetPropertyAsKey_006a1250(p.Get(), 0x4aa3989, &local)) {
             *out = local;
             p.Rel();
             return out;
@@ -568,7 +568,7 @@ extern "C" bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, in
             outKey.w[0] = 0;
             outKey.w[1] = 0;
             outKey.w[2] = 0;
-            GetPropertyAsKey(inner.mp, 0x4a20fe7, &outKey);
+            GetPropertyAsKey_006a1250(inner.mp, 0x4a20fe7, &outKey);
             outKey.w[2] = 0x40464100;
             outKey.w[1] = 0x510a95b;
 
@@ -740,7 +740,7 @@ bool IsDietCategory(SP::eVerbIconCategory id)
 void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
 {
     int resId = ((int*)host)[2];        // host[2]
-    int* list = (int*)Func5a9050((void*)resId);
+    int* list = (int*)FindEditorPropertyLists((void*)resId);
     if (list == 0)
         return;
 
@@ -840,7 +840,7 @@ extern "C" void BuildDispatch6c10(void* owner, VerbSink* sink)
 }
 
 // @ 0x004e7990
-void FillRefVec18(RefVec_s004e_7990* out, uint32_t key)
+extern "C" void FillRefVec18(RefVec_s004e_7990* out, uint32_t key)
 {
     uint32_t hash = 0;
     switch ((int)key) {
@@ -1072,7 +1072,7 @@ RBSink* RBTree::InsertNode(RBSink* result, RBNode* pos, const Key5* value, char 
     else
         side = 0;
     RBNode* node = (RBNode*)reinterpret_cast<NodeAlloc*>(this)->Allocate(value);
-    eastl::RBTreeInsert(node, pos, (char*)this + 4, side);
+    eastl::RBTreeInsert_009216a0(node, pos, (char*)this + 4, side);
     this->mCount += 1;
     result->Init(node);
     return result;

@@ -37,7 +37,7 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ?resize@IPtrVec@@QAEXI@Z  00421bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Reset@Resetter@@QAEPAU1@XZ  00421f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Init@Thunk@@QAEXI@Z  00421f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?QueryB@@YAPAXPAPAUUnknown@@@Z  00421f60  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  _QueryB  00421f60  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?push_back@Item24Vec_s0042_1fb0@@QAEXABUItem24_s0042_1fb0@@@Z  00421fb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ??Gfpu@math@rw@@YA?AUVector3Value@012@ABV?$Vector3Template@M$0A@@012@@Z  00422020  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?push_back@Item12Vec@@QAEXABUItem12@@@Z  004220b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -51,7 +51,7 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ?Init@HolderA@@QAEXH@Z  004223f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Init@HolderB@@QAEXH@Z  00422410  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?LowerBound@@YAPAUKeyRec@@PAU1@0ABU1@@Z  00422430  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CatmullRom@@YA?AUVector3Value@fpu@math@rw@@ABU1234@000M@Z  004224b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  _CatmullRom  004224b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ??0FixedVec64@@QAE@IH@Z  00422740  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Init@HolderC@@QAEXH@Z  004227d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?push_back@Item20Vec@@QAEXABUItem20@@@Z  004227f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

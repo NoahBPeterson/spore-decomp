@@ -9,7 +9,7 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetC3C@cVehicle@@QAEXPAUFloat3@@PAM1@Z  00c9e8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  _TerrainFlagForType  00c9e8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?CanOccupyTerrain@cVehicle@@QAE_NH@Z  00c9e960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?ModeRadiusScale@@YAMXZ  00c9eb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  _ModeRadiusScale  00c9eb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetModeRadius@cVehicle@@QAEMXZ  00c9eb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetFraction@cVehicle@@QAEMXZ  00c9ec00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetArea@cVehicle@@QAEMXZ  00c9ec50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

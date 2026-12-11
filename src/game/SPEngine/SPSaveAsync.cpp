@@ -176,7 +176,7 @@ struct MutexScopedLock {
 };
 void* __cdecl FUN_0068f4d0();      // 0x0068f4d0 cJobManager getter
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
-int   __cdecl FUN_00695cf0(void* p);   // 0x00695cf0
+extern "C" int   __cdecl FUN_00695cf0(void* p);   // 0x00695cf0
 int   __cdecl FUN_006b4390(void** p);  // 0x006b4390
 void  __cdecl FUN_006b4710();      // 0x006b4710
 void  __cdecl FUN_006b4720();      // 0x006b4720

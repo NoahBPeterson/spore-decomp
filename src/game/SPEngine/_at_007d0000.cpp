@@ -51,7 +51,7 @@ void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<
 
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl RBTreeIncrement(void* node);                                // 0x00921580
-extern "C" void  __cdecl FUN_0053bd00(void*, void*);
+extern "C" void  __cdecl WriteUIntVec(void*, void*);
 void WU16(void*, const void*, int, int);   // 0x0093a9d0
 void WU32(void*, const void*, int, int);   // 0x0093aa70
 void WB(void*, const void*, int);          // 0x0093a9a0
@@ -293,7 +293,7 @@ inline AnimIter AnimUninitCopyWrap(cAnimationInfo* first, cAnimationInfo* last, 
 cAnimationInfo* __cdecl AnimUninitCopy(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* dest);   // 0xa11310
 void __cdecl AnimCopyBackward(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* destEnd);          // 0xabced0
 void __cdecl AnimFill(cAnimationInfo* first, cAnimationInfo* last, const cAnimationInfo* v);                  // 0xa177f0
-void __cdecl AnimUninitFillN(cAnimationInfo* dest, unsigned n, const cAnimationInfo* v);                      // 0x6e5760
+extern "C" void __cdecl FillFloat3N(cAnimationInfo* dest, unsigned n, const cAnimationInfo* v);                      // 0x6e5760
 struct AnimVec {                                      // eastl::vector<cAnimationInfo, sp_vector_allocator>
     cAnimationInfo* mpBegin;
     cAnimationInfo* mpEnd;
@@ -575,7 +575,7 @@ struct TransformHelper {
 struct Matrix3Helper {
     void __thiscall Matrix3_Assign(const void* src);      // 0x0041cb40  cSPMatrix3::Assign
 };
-void* Sub_67de00();                        // 0x0067de00
+extern "C" void* EffectsRenderer();                        // 0x0067de00
 struct AbilityDesc {
     char           pad00[0x0c];
     unsigned char  mKind;      // +0x0c
@@ -1064,7 +1064,7 @@ void Ser6F0(void* stream, char* p)
     SerResp(stream, (int*)(p + 0x30));
     Ser2B0(stream, (int*)(p + 0x44));
     SerDlg(stream, (int*)(p + 0x58));
-    FUN_0053bd00(stream, p + 0x6c);
+    WriteUIntVec(stream, p + 0x6c);
     v = 0; WU32(stream, &v, 1, 0);
     uint8_t b = 0; WB(stream, &b, 1);
     b = 0; WB(stream, &b, 1);
@@ -1261,7 +1261,7 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
                 AnimFill(position, position + n, &temp);
             } else {
                 cAnimationInfo* pOldEnd = mpEnd;
-                AnimUninitFillN(pOldEnd, n - nExtra, &temp);
+                FillFloat3N(pOldEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
                 AnimUninitCopyWrap(position, pOldEnd, mpEnd);
                 mpEnd += nExtra;
@@ -1274,7 +1274,7 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
         unsigned nNewSize = nGrow > nPrevSize + n ? nGrow : nPrevSize + n;
         cAnimationInfo* pNewData = nNewSize ? (cAnimationInfo*)operator new(nNewSize * sizeof(cAnimationInfo), "App", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
         cAnimationInfo* pNewEnd = AnimUninitCopy(mpBegin, position, pNewData);
-        AnimUninitFillN(pNewEnd, n, value);
+        FillFloat3N(pNewEnd, n, value);
         pNewEnd = AnimUninitCopy(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
         mpBegin = pNewData;
@@ -1569,7 +1569,7 @@ cAbilityCmdObj::~cAbilityCmdObj()
 // @ 0x007d7d70
 void cAbilityCmd::SetIface(int, int, int)
 {
-    void* iface = Sub_67de00();                          // some manager
+    void* iface = EffectsRenderer();                          // some manager
     void** vt = *(void***)iface;
     void* result = ((void*(__thiscall*)(void*))vt[0x9c / 4])(iface);
     void* old = mIface;

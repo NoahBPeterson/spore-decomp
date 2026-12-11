@@ -262,7 +262,7 @@ struct PropListPtr {
     cPropertyList* mpObject;
 };
 extern RandomLinearCongruential g_random;                     // 0x01601760
-void* SpaceGameGet();                                         // 0x01002bd0
+extern "C" void* SpaceGameGet();                                         // 0x01002bd0
 int __stdcall GetPlayerHomePlanet(int arg);                   // 0x01021370
 struct cGameNounManager {
     float* GetCities();                                       // 0x005c65e0

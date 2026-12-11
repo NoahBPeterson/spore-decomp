@@ -1191,7 +1191,7 @@ cStaticOwner* __cdecl FUN_00e09910(cGameObject* obj)
 }
 
 // @ 0x00e099d0
-void __cdecl FUN_00e099d0(int8_t refreshCursor)
+extern "C" void __cdecl FUN_00e099d0(int8_t refreshCursor)
 {
     g_bSpyglassActive = true;
     if (refreshCursor != 0) {

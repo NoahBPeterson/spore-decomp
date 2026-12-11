@@ -329,7 +329,7 @@ void    outlet_free(t_outlet* x);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_inlet*  inlet_new(t_glist* owner, t_class** dest, t_symbol* s1, t_symbol* s2, t_symbol* e, t_symbol* f);
+extern "C" t_inlet*  inlet_new(t_glist* owner, t_class** dest, t_symbol* s1, t_symbol* s2, t_symbol* e, t_symbol* f);
 }
 }
 }
@@ -356,7 +356,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    FUN_00a4a220(t_glist* x, t_outlet* o);
+extern "C" void    FUN_00a4a220(t_glist* x, t_outlet* o);
 }
 }
 }
@@ -410,7 +410,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    FUN_00a514d0(t_gobj* y, t_glist* x, const char* tag);
+extern "C" void    text_eraseborder(t_gobj* y, t_glist* x, const char* tag);
 }
 }
 }
@@ -766,7 +766,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void rtext_erase(t_rtext_s00a4_e2e0* x);                                            // 0xa4f080
+extern "C" void rtext_erase(t_rtext_s00a4_e2e0* x);                                            // 0xa4f080
 }
 }
 }
@@ -1105,7 +1105,7 @@ void glist_delete(t_glist* x, t_gobj* y)
                 sprintf(buf, "graph%lx", y);
                 glist_eraseiofor(x, y, buf);
             } else {
-                FUN_00a514d0(y, x, rtext_gettag(glist_findrtext_00a4efb0(x, (t_text*)y)));
+                text_eraseborder(y, x, rtext_gettag(glist_findrtext_00a4efb0(x, (t_text*)y)));
             }
         }
     }
@@ -1160,7 +1160,7 @@ void glist_grab(t_glist* x, t_gobj* y, void* motionfn, void* keyfn, int xpos, in
 
 // @ 0x00a4e030
 namespace EA { namespace Audio { namespace Eapd {
-t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c)
+extern "C" t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c)
 {
     t_inlet* ip = inlet_new(x, a, b, c, gEmptySymbol, gInletSym);
     if (!x->gl_loading && x->gl_owner && glist_isvisible(x->gl_owner)) {

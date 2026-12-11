@@ -37,10 +37,10 @@ struct Rec20 { int a[5]; };
 extern void* f_00f473a0(int size, const char* name, int a, int b, const char* file, int line);
 extern void* f_011e0744(void* dst, void* src, unsigned bytes);           // DoInsertValue
 extern void* f_00951bb0(void* a, void* b, void* c);
-extern void  f_008f05f0(void* a, void* b, void* c, void* d);            // cdecl (plain ret)
-extern void  f_008f0640(void* a, void* b, void* c, void* d);            // cdecl (plain ret; 4th arg unused)
+extern "C" void  CopyTableColumns(void* a, void* b, void* c, void* d);            // cdecl (plain ret)
+extern "C" void  FillTableColumns(void* a, void* b, void* c, void* d);            // cdecl (plain ret; 4th arg unused)
 extern void  f_00f96e70(void* a, void* b, void* c);                     // cdecl (plain ret)
-extern void  f_00c50ad0(void* a, void* b, void* c);                     // cdecl (plain ret)
+extern "C" void  FUN_00c50ad0(void* a, void* b, void* c);                     // cdecl (plain ret)
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct ResponseCurve {
@@ -230,7 +230,7 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
         char* dst = (total == 0) ? 0
                    : (char*)f_00f473a0((int)(total * 0x14), "EASTL", 0, 0, kAllocFile, 0xd1);
         char* mid = (char*)f_00951bb0(mpBegin, p, dst);
-        f_008f0640(mid, (char*)count, (void*)&value, p);
+        FillTableColumns(mid, (char*)count, (void*)&value, p);
         char* newend = (char*)f_00951bb0(p, mpEnd, (char*)mid + count * 0x14);
         char* old = (char*)mpBegin;
         if (old != 0 && old != (char*)mpFixed) operator delete[](old);
@@ -247,16 +247,16 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
     if (count < existing) {
         unsigned bytes = count * 0x14;
         char* src = end - count * 0x14;
-        f_008f05f0((void*)&tmp, src, end, end);
+        CopyTableColumns((void*)&tmp, src, end, end);
         mpEnd = (ResponseCurveData*)((char*)mpEnd + bytes);
-        f_00c50ad0(p, src, end);
+        FUN_00c50ad0(p, src, end);
         f_00f96e70(p, p + bytes, (void*)&tmp);
         return;
     }
     unsigned tail = count - existing;
-    f_008f0640(end, (char*)tail, (void*)&tmp, p);
+    FillTableColumns(end, (char*)tail, (void*)&tmp, p);
     mpEnd = (ResponseCurveData*)((char*)mpEnd + tail * 0x14);
-    f_008f05f0(p, p, end, mpEnd);
+    CopyTableColumns(p, p, end, mpEnd);
     mpEnd = (ResponseCurveData*)((char*)mpEnd + existing * 0x14);
     f_00f96e70(p, end, (void*)&tmp);
 }

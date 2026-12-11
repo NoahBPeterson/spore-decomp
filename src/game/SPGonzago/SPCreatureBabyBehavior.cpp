@@ -405,7 +405,7 @@ struct TuningObj {
     void* FUN_004d3d20();
 };
 Node* FUN_00d51660();
-uint32_t* FUN_00d2e340();
+extern "C" uint32_t* CreatureFlags();
 namespace nSPBehaviorTree {
  struct behavior_memory_block_s00d6_3fd0 { int state; }; 
 }
@@ -1228,7 +1228,7 @@ bool BehaviorTick_00d63fd0(cSPCreatureBase_s00d6_3fd0* c, double d, unsigned a, 
                 m->state = 3;
                 if (BitSet(FIELD(uint32_t, c, 0xb58), 9)) {
                     uint32_t idx = FIELD(uint32_t, t, 8);
-                    uint32_t* bits = (uint32_t*)((char*)FUN_00d2e340() + 0x38);
+                    uint32_t* bits = (uint32_t*)((char*)CreatureFlags() + 0x38);
                     if (idx < 0x58)
                         bits[idx >> 5] |= 1 << (idx & 0x1f);
                     ((Stimuli*)&owner->mpBrain->mStim)->Add(0, 0x10, FLT_MAX, 0);

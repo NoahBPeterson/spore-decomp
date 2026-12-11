@@ -1552,7 +1552,7 @@ int32_t SPUIInvalidIndex()
 }
 
 // @ 0x00e2e6e0
-void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow)
+extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow)
 {
     uint32_t nPlayer = GetPlayerEmpireID();
     bool bFriend = nEmpire == nPlayer;

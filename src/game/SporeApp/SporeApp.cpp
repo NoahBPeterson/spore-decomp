@@ -536,13 +536,13 @@ void NoOp();                                                        // 0x00c2e4e
 bool __cdecl RegisterAppCallback(void (*fn)(), void* ctx);          // 0x0081d470
 void __cdecl SetFactoryRegistry(FactoryRegistry* r);                // 0x009200a0
 void __cdecl SetFactoryRegistry2(FactoryRegistry* r);               // 0x0067cb90
-void __cdecl Fn687a00(int a, const void* b);                        // 0x00687a00
+extern "C" void __cdecl Thunk_687a00(int a, const void* b);                        // 0x00687a00
 void ProfEnableAffinityMasks();                                     // 0x00687c20
 IAppSystem* GetAppSystem();                                         // 0x007e8950
 void __cdecl GetRegistryString(const wchar_t* key, WString_s00f4_7ed0* out);   // 0x006aba80
 void Fn685540();                                                    // 0x00685540
-void __cdecl IteratePackages(void* mgr);                            // 0x006875b0
-IAudioSystem* __cdecl CreateAudioSystem(CommandLine* cmd);          // 0x00a45f30
+extern "C" void __cdecl IteratePackages(void* mgr);                            // 0x006875b0
+extern "C" IAudioSystem* __cdecl AudioSystem_Create(CommandLine* cmd);          // 0x00a45f30
 ITerrainSystem* CreateTerrainSystem();                              // 0x00fc1e10
 IGonzago* CreateGonzago();                                          // 0x00b5e020
 IGonzago** GetGonzagoGlobal();                                      // 0x00b3d220
@@ -1073,7 +1073,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     SetFactoryRegistry(registry);
     SetFactoryRegistry2(mFactoryRegistry);
     RegList_Resolve();
-    Fn687a00(5, &gUnk148d7e0);
+    Thunk_687a00(5, &gUnk148d7e0);
 
     bool noDevDirs = true;
     if (cmdLine->FindSwitch(L"devDirs", 0, 0, 0) != -1)
@@ -1100,7 +1100,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     if (gCommandLine->FindSwitch(L"baseGame", 0, 0, 0) != -1)
         Fn685540();
     IteratePackages(SP::ResourceManager());
-    mAudioSystem = CreateAudioSystem(cmdLine);
+    mAudioSystem = AudioSystem_Create(cmdLine);
     if (!mAudioSystem.mpObject->Init0(cmdLine)) {
         IAudioSystem* old = mAudioSystem.mpObject;
         if (old) {

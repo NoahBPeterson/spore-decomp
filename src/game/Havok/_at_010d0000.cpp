@@ -473,7 +473,7 @@ struct hkCapsCapsClosestPointResult
     float     m_distanceSquared;    // +0x20
     float     m_pad0;               // +0x24
 };
-extern "C" int __cdecl hkCollideCapsuleUtilClostestPointCapsVsCaps(
+extern "C" int __cdecl hkCollideCapsuleManifoldCapsVsCapsTol(
     const hkVector4_s010d_4730* capA, float radiusA, const hkVector4_s010d_4730* capB, float radiusB,
     float tolerance, hkCapsCapsClosestPointResult* out);         // 0x01106f80
 class hkMemory_s010d_4730
@@ -3339,7 +3339,7 @@ void hkCapsuleCapsuleAgent_s010d_4730::getClosestPoints(const hkCdBody& bodyA, c
     HK_XFORM_ONE_s010d_4730(segB[1], capB->m_vertexB, xfB)
 
     hkCapsCapsClosestPointResult result;
-    if (hkCollideCapsuleUtilClostestPointCapsVsCaps(segA, capA->m_radius, segB, capB->m_radius,
+    if (hkCollideCapsuleManifoldCapsVsCapsTol(segA, capA->m_radius, segB, capB->m_radius,
                                                     input.m_tolerance, &result) == 0)
     {
         collector.addCdPoint(&result);
@@ -3367,7 +3367,7 @@ void hkCapsuleCapsuleAgent_s010d_4730::staticGetClosestPoints(const hkCdBody& bo
     HK_XFORM_ONE_s010d_4730(segB[1], capB->m_vertexB, xfB)
 
     hkCapsCapsClosestPointResult result;
-    if (hkCollideCapsuleUtilClostestPointCapsVsCaps(segA, capA->m_radius, segB, capB->m_radius,
+    if (hkCollideCapsuleManifoldCapsVsCapsTol(segA, capA->m_radius, segB, capB->m_radius,
                                                     input.m_tolerance, &result) == 0)
     {
         collector.addCdPoint(&result);

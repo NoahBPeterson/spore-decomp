@@ -627,7 +627,7 @@ public:
     void FUN_00faf4e0(int key, RasterState* states, int flag);  // 0x00faf4e0
 };
 unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);
-int* FUN_00f48a60();                                                    // 0x00f48a60
+extern "C" int* CubemapState();                                                    // 0x00f48a60
 cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly,
                                         const cSPVector2_s00fa_f4e0& facePos);      // 0x00fafb50
 char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2,
@@ -1200,7 +1200,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
     g_lastFace = key;
     g_lastKey = mFace;
 
-    int* table = FUN_00f48a60();
+    int* table = CubemapState();
     int entry = *(int*)((char*)table + 0x5c + key * 4);
     if (entry == 0)
         return;
@@ -1270,7 +1270,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
             arr[2] = mSphere->GetQuadKeyB(mFace);
             arr[3] = mSphere->GetQuadKeyC(mFace);
             arr[4] = mSphere->GetKeyD(mFace);
-            int* t = FUN_00f48a60();
+            int* t = CubemapState();
             states[0].Assign(pState, 0, arr[*(int*)((char*)t + 8)]);
         }
         break;

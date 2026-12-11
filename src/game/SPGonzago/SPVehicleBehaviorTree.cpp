@@ -397,9 +397,9 @@ struct cTicker {
 };
 Vector3 g_169fa68;                                          // 0x0169fa68 (Vector3)
 void __cdecl operator delete(void*);                               // 0x00f47380
-void Start3dSoundByName(void* name, void* sys, float x, float y, float z);   // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(void* name, void* sys, float x, float y, float z);   // 0x00571f80
 void KillSetiEffects(void* space, void* a, void* sys);             // 0x00435ed0
-void* __cdecl EA_Audio_GetSystemAT();                              // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT();                              // 0x00a206f0
 int  __cdecl FUN_008e7f80(void* self);                             // 0x008e7f80 (GetDamageState)
 int  __cdecl PlayIdleAnim(void* creature, int a, int b);           // 0x00bc96a0
 void* __cdecl FUN_00c420d0(void* loco);                            // 0x00c420d0
@@ -767,7 +767,7 @@ extern "C" void* __cdecl FUN_00dcd6e0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00dc4cc0(void*, void*, void*);
 extern "C" const char g_alloc_13ebb38[];                                        // 0x013ebb38 eastl allocator tag
 extern "C" void  __cdecl CreateGameDataVector();
-extern "C" void  __cdecl FUN_00d3d420();
+extern "C" void  __cdecl Fn_00d3d420();
 extern "C" void  __cdecl FUN_00ace0f0();
 extern "C" void  __cdecl FUN_00b1e500();
 extern char DAT_018eb45e;
@@ -1208,7 +1208,7 @@ extern char* g_sounds_4610[1];                    // 0x0147c3b4
 #define VFN(p, off)     (((void**)*(void**)(p))[(off) / 4])
 #define VC0(p, off)     ((int(__thiscall*)(void*))VFN(p, off))(p)
 #define D(p, off) (*(int*)((char*)(p) + (off)))
-void*  EA_GetSystemAT();                                           // 0x00a206f0
+extern "C" void*  GetSystemAT();                                           // 0x00a206f0
 // ---- items of slice s00dc3940 end
 
 // ---- items of slice s00dc57a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1668,7 +1668,7 @@ extern cGameNounManager_s00dc_a100*  __cdecl NounManager_s00dc_a100();          
 extern cRelationshipManager_s00dc_a100* __cdecl RelationshipManager();        // 0x00b3d2c0
 extern cAudioSystem*      __cdecl AudioSystem();                   // 0x00b3d240
 extern cCommManager*      __cdecl CommManager();                   // 0x00b3d4a0
-extern cStrategy*         __cdecl CivModeStrategy();               // 0x00cf74c0
+extern "C" cStrategy*         __cdecl CivModeStrategy();               // 0x00cf74c0
 extern cSomething*        __cdecl Fb26930();                       // 0x00b26930
 extern cPlanet_s00dc_a100*           __cdecl GetActivePlanet();               // 0x01021260
 extern void __cdecl PlayEffectAt(uint32_t id, Vector3_s00dc_a100 pos);        // 0x00dc4560
@@ -2497,9 +2497,9 @@ void FUN_00dc2ee0(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720**
 // @ 0x00dc4560
 extern "C" void __cdecl FUN_00dc4560(void* name, float x, float y, float z)
 {
-    void* sys = EA_GetSystemAT();
+    void* sys = GetSystemAT();
     void* h = sys != 0 ? (void*)VC0(sys, 0x20) : 0;
-    Start3dSoundByName(name, h, x, y, z);
+    Start3dSoundByName_00571f80(name, h, x, y, z);
 }
 
 // @ 0x00dc45a0
@@ -2508,18 +2508,18 @@ void __cdecl FUN_00dc45a0(void* self)
     float* p = (float*)VC0((char*)self + 0x34, 0x2c);
     if (SP::GetCurrentGameMode() == 0x1654c10)
         return;
-    void* sys = EA_GetSystemAT();
+    void* sys = GetSystemAT();
     void* h = sys != 0 ? (void*)VC0(sys, 0x20) : 0;
-    Start3dSoundByName(g_sounds_45a0[D(self, 0xb20)], h, p[0], p[1], p[2]);
+    Start3dSoundByName_00571f80(g_sounds_45a0[D(self, 0xb20)], h, p[0], p[1], p[2]);
 }
 
 // @ 0x00dc4610
 void __cdecl FUN_00dc4610(void* self)
 {
     float* p = (float*)VC0((char*)self + 0x34, 0x2c);
-    void* sys = EA_GetSystemAT();
+    void* sys = GetSystemAT();
     void* h = sys != 0 ? (void*)VC0(sys, 0x20) : 0;
-    Start3dSoundByName(g_sounds_4610[D(self, 0xb20)], h, p[0], p[1], p[2]);
+    Start3dSoundByName_00571f80(g_sounds_4610[D(self, 0xb20)], h, p[0], p[1], p[2]);
 }
 
 // @ 0x00dc4c20
@@ -3193,12 +3193,12 @@ bool Node7150(cVehicle* self, int, NodeState7150* st)
     SP::eGameMode mode = SP::GetCurrentGameMode();
     if (mode == 0x1654c10) {
         const Vector3& p = self->mLoco.GetPosition();
-        void* sys = EA_Audio_GetSystemAT();
+        void* sys = GetSystemAT();
         void* h = sys ? VCall1(sys, 0x20) : 0;
-        Start3dSoundByName(*(void**)(&((void**)0x147c438)[self->mState]), h, p.x, p.y, p.z);
+        Start3dSoundByName_00571f80(*(void**)(&((void**)0x147c438)[self->mState]), h, p.x, p.y, p.z);
     } else {
         if (((cSpatialObject*)&self->mLoco)->Vf58()) {
-            void* sys = EA_Audio_GetSystemAT();
+            void* sys = GetSystemAT();
             void* h = sys ? VCall1(sys, 0x20) : 0;
             KillSetiEffects((void*)self->mState, ((void**)0x147c42c)[self->mState], h);
         }
@@ -4306,7 +4306,7 @@ bool __cdecl FUN_00dcd180(BehaviorObj* self, int, int, int, int, float* out)
             ((void* (__cdecl*)(BehaviorObj*, void*))FUN_00dc5050)(self, city);
             void* loco = (char*)self + 0x34;
             if (((char (__thiscall*)(void*))VF(loco, 0x58))(loco)) {
-                void* obj = (void*)EA_Audio_GetSystemAT();
+                void* obj = (void*)GetSystemAT();
                 RecordEvent2(0x67fa83cd, obj ? ((uint32_t (__thiscall*)(void*))VF(obj, 0x20))(obj) : 0);
             }
         }
@@ -4619,7 +4619,7 @@ void TObj::FUN_00dceca0()
     char* d = (char*)this;
     ((TObj*)(d + 0x38))->F_b48e40(*(void**)(d + 0x38), *(void**)(d + 0x3c));
     TObj* nm = (TObj*)FUN_00b3d300();
-    char* vec = (char*)nm->F_b21340((void*)CreateGameDataVector, (void*)FUN_00d3d420,
+    char* vec = (char*)nm->F_b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                    (void*)FUN_00ace0f0, (void*)FUN_00b1e500, &DAT_018eb45e);
     void** begin = *(void***)(vec + 4);
     void** end = *(void***)(vec + 8);

@@ -1262,7 +1262,7 @@ void  FUN_00b72d80(void* a, int b);              // 0x00b72d80
 void  FUN_00b72640(u32 mode);                    // 0x00b72640
 void  FUN_00b76f10(void* p, u32 hash);           // 0x00b76f10
 void  FUN_00b83c40(const float* v, float r, u32 mask, int zero);  // 0x00b83c40
-float FUN_00c9eb60();                            // 0x00c9eb60
+extern "C" float ModeRadiusScale();                            // 0x00c9eb60
 void* FUN_00b3d3b0();                            // 0x00b3d3b0  SP_PlantManager / table mgr
 void* FUN_00b3d420(void* x);                     // 0x00b3d420  species mgr
 void* FUN_00b3d320();                            // 0x00b3d320
@@ -2149,7 +2149,7 @@ void  __cdecl FUN_00f67890(void* p);
 void  __cdecl FUN_00f678b0(void* p);
 void  __cdecl FUN_00c70110(void* p);
 void  __cdecl FUN_00f355b0(void* p);
-void* __cdecl FUN_0067dd50();
+extern "C" void* __cdecl Renderer_0067dd50();
 void SP_CaptureImposterModel(void* pPlanet);  // 0x01037a20
 void  __cdecl FUN_00818330();
 void  __cdecl FUN_00817eb0(void* fn, void* arg);
@@ -2202,7 +2202,7 @@ void __cdecl FUN_00b73890(void** out, char* first, char* last, char* dst,
                           char* at);                                       // 0xb73890
 void __cdecl FUN_00b738e0(char* dst, unsigned n, const void* src);         // 0xb738e0
 void __cdecl FUN_00cc8b50(void* first, void* last, void* dst);             // 0xcc8b50
-void __cdecl FUN_00edba80(void* first, void* last, void* dst);             // 0xedba80
+extern "C" void __cdecl do_copy_00edba80(void* first, void* last, void* dst);             // 0xedba80
 void __cdecl FUN_00898580(void* first, void* last, const void* value);     // 0x898580
 void __cdecl FUN_00921440(int* out, int a, int b, int c);                  // 0x921440
 struct Hashtable2_s00b7_4f80 {
@@ -2858,7 +2858,7 @@ cOwner::cOwner()
 }
 
 // @ 0x00b71e40
-FeedbackNode* __cdecl Fn_00b71e40(FeedbackTree* pTree, uint32_t* pKey)
+extern "C" FeedbackNode* __cdecl Fn_00b71e40(FeedbackTree* pTree, uint32_t* pKey)
 {
     eastl::nb* pAnchor = &pTree->mAnchor;
     eastl::nb* pLower = pAnchor;
@@ -3063,7 +3063,7 @@ uint64_t __stdcall Fn_00b72410(uint32_t a, uint32_t b)
 }
 
 // @ 0x00b72430
-char* __cdecl Fn_00b72430(char* first, char* last, char (*pPred)(char*, char*))
+extern "C" char* __cdecl Fn_00b72430(char* first, char* last, char (*pPred)(char*, char*))
 {
     if (first != last) {
         char* p = first + 0xc;
@@ -3179,7 +3179,7 @@ void cFlagObject::ClearFlag2()
 }
 
 // @ 0x00b72890
-bool __cdecl Fn_00b72890(const float* pA0, float fA1, const float* pDirA, const float* pB0, const float* pDirB, float fThickness, float fMaxDist, char bClamp, float* pOut)
+extern "C" bool __cdecl Fn_00b72890(const float* pA0, float fA1, const float* pDirA, const float* pB0, const float* pDirB, float fThickness, float fMaxDist, char bClamp, float* pOut)
 {
     float a0[3];
     float a1[3];
@@ -4370,7 +4370,7 @@ void f_00b753b0(void* stream, Tbl* table)
 }
 
 // @ 0x00b754d0
-void f_00b754d0(ObstaclePoint* last, ObstaclePoint* end, ObstaclePoint* begin, CmpV3 cmp)
+extern "C" void f_00b754d0(ObstaclePoint* last, ObstaclePoint* end, ObstaclePoint* begin, CmpV3 cmp)
 {
     ObstaclePoint* i;
     ObstaclePoint v;
@@ -4466,7 +4466,7 @@ void f_00b75620(ObstaclePos** first, ObstaclePos** last, ObstaclePos* pivot, flo
 }
 
 // @ 0x00b75750
-void f_00b75750(int* begin, int* end, PosV3 pos)
+extern "C" void f_00b75750(int* begin, int* end, PosV3 pos)
 {
     int n = (int)(end - begin);
     if (n < 2)
@@ -4479,7 +4479,7 @@ void f_00b75750(int* begin, int* end, PosV3 pos)
 }
 
 // @ 0x00b757b0
-void f_00b757b0(int* begin, int* end, ObstaclePoint pos)
+extern "C" void f_00b757b0(int* begin, int* end, ObstaclePoint pos)
 {
     ptrdiff_t n = end - begin;
     if (n <= 1)
@@ -4687,7 +4687,7 @@ void ModelFootprintMap::FreeNodes(int* buckets, unsigned n)
 }
 
 // @ 0x00b75c60
-void f_00b75c60(ObstaclePoint* a, ObstaclePoint* b, ObstaclePoint* buf, CmpV3 cmp)
+extern "C" void f_00b75c60(ObstaclePoint* a, ObstaclePoint* b, ObstaclePoint* buf, CmpV3 cmp)
 {
     int n = (int)(b - a);
     if (n <= 1)
@@ -4758,7 +4758,7 @@ void E16Vector::Insert(char* at, unsigned n, const void* value)
         char* dst = mEnd - n * 0x10;
         FUN_00b73890((void**)&value, dst, mEnd, mEnd, at);
         mpEnd = mEnd + n * 0x10;
-        FUN_00edba80(at, dst, mEnd + n * 0x10);
+        do_copy_00edba80(at, dst, mEnd + n * 0x10);
         FUN_00898580(at, at + n * 0x10, &local);
     } else {
         char* oldEnd = mEnd;
@@ -5432,7 +5432,7 @@ SwarmRecord::SwarmRecord(const SwarmRecord& src)
 }
 
 // @ 0x00b77940
-void SortVec3Array(Vec3* pBegin, Vec3* pEnd, bool (__cdecl* less)(const Vec3*, const Vec3*))
+extern "C" void SortVec3Array(Vec3* pBegin, Vec3* pEnd, bool (__cdecl* less)(const Vec3*, const Vec3*))
 {
     if (pBegin == pEnd) return;
     int n = (int)(pEnd - pBegin);
@@ -5946,7 +5946,7 @@ done:
                  l8 * (float)(uintptr_t)param_3b +
                  (float)sqrt((double)((l10 * l10 + l14 * l14) + l18 * l18)) * 0.00390625f,
                  0x10000000, 0);
-    float fVar12 = FUN_00c9eb60();
+    float fVar12 = ModeRadiusScale();
     if (fVar12 <= (float)(uintptr_t)param_2b) {
       FUN_00b83c40(&l18, l8 * local_24, 0x20000000, 0);
     }
@@ -7569,7 +7569,7 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
                     void* x = ((void*(__fastcall*)(void*, int, void*, void*))FUN_00c713e0)(o30, 0, 0, 0);
                     pm->FUN_00b8d8a0((unsigned)x, false, 0);
                     void* planet2 = pm->mpPlanet24;
-                    void* key = FUN_0067dd50();
+                    void* key = Renderer_0067dd50();
                     ((void(__thiscall*)(void*, void*))VT(planet2, 0x8c))(planet2, key);
                     self->mFlag2d = 1;
                     self->mState28 = 1;
@@ -7593,9 +7593,9 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
                     ((void(__fastcall*)(void*, int, int))FUN_00f678b0)(te, 0, 1);
                     ((void(__fastcall*)(void*, int, void*))FUN_00c70110)(&self->mpField30, 0, target);
                     FUN_00b7d7b0((ListNode**)&self->mList);
-                    void* key = FUN_0067dd50();
+                    void* key = Renderer_0067dd50();
                     if (!((char(__thiscall*)(void*, void*))VT(planet, 0x94))(planet, key)) {
-                        key = FUN_0067dd50();
+                        key = Renderer_0067dd50();
                         ((void(__thiscall*)(void*, void*))VT(planet, 0x8c))(planet, key);
                     }
                     self->mFlag2d = 0;
@@ -7609,10 +7609,10 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
     case 1: {
         cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
         void* planet = pm->mpPlanet24;
-        void* key = FUN_0067dd50();
+        void* key = Renderer_0067dd50();
         if (!((char(__thiscall*)(void*, void*))VT(planet, 0x94))(planet, key)) {
             planet = pm->mpPlanet24;
-            key = FUN_0067dd50();
+            key = Renderer_0067dd50();
             ((void(__thiscall*)(void*, void*))VT(planet, 0x8c))(planet, key);
         }
         planet = pm->mpPlanet24;

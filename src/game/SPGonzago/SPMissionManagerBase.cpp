@@ -375,7 +375,7 @@ namespace Simulator {
 bool Read_00b701b0(ISerializerReadStream* pStream, void* pData);       // 0x00b701b0
 }
 namespace Simulator {
-bool Write_00aca730(ISerializerWriteStream* pStream, void* pData);     // 0x00aca730
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData);     // 0x00aca730
 }
 namespace Simulator {
 bool Valid_00b6f860();                                                 // 0x00b6f860
@@ -411,7 +411,7 @@ namespace Simulator {
 bool Read_00b6fa00(ISerializerReadStream* pStream, void* pData);       // 0x00b6fa00
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);     // 0x00bca960
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);     // 0x00bca960
 }
 namespace Simulator {
 bool Valid_00b6f550();                                                 // 0x00b6f550
@@ -1014,7 +1014,7 @@ namespace Simulator {
 void InitMissionAttributes()
 {
     {
-        Attribute a("mCreatureMissionList", 0x940fd9b5, 0x14, Read_00b701b0, Write_00aca730,
+        Attribute a("mCreatureMissionList", 0x940fd9b5, 0x14, Read_00b701b0, FUN_00aca730,
                     ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6f860, ToXml_00c6c390);
         sMissionAttributes[0] = a;
     }
@@ -1029,12 +1029,12 @@ void InitMissionAttributes()
         sMissionAttributes[2] = a;
     }
     {
-        Attribute a("mpDisplayedSpeciesMission", 0xb40fd9ab, 0x68, Read_00b6fa00, Write_00bca960,
+        Attribute a("mpDisplayedSpeciesMission", 0xb40fd9ab, 0x68, Read_00b6fa00, FUN_00bca960,
                     ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6f550, ToXml_00ac8050);
         sMissionAttributes[3] = a;
     }
     {
-        Attribute a("mpDisplayedTutorialMission", 0xb40fd9ac, 0x6c, Read_00b6fa30, Write_00bca960,
+        Attribute a("mpDisplayedTutorialMission", 0xb40fd9ac, 0x6c, Read_00b6fa30, FUN_00bca960,
                     ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6f550, ToXml_00ac8050);
         sMissionAttributes[4] = a;
     }

@@ -49,7 +49,7 @@ using SP::cCombatant;
 // unnamed retail callees and globals (address in the comment)
 extern int* FUN_00bca2c0(void);                                                  // 0x00bca2c0
 extern void FUN_00bcb3d0(void);                                                  // 0x00bcb3d0
-extern void FUN_00bc86e0(double dTime, void* pTree, void* pArg, void* pBlocks,
+extern "C" void Grid_ResetEntry(double dTime, void* pTree, void* pArg, void* pBlocks,
                          void* pFree, int iAlign);                               // 0x00bc86e0
 extern unsigned long long FUN_00b316c0(void);                                    // 0x00b316c0
 extern void* FUN_00bcaf70(void* pTable, int iPlanIndex, int iFlag);              // 0x00bcaf70
@@ -57,7 +57,7 @@ extern void FUN_00bcaf40(void* pNoun);                                          
 extern void ForceOrdersUpdate(void* pCitizen);                        // cSPCreatureCitizen
 extern void FUN_00e25bd0(void* pVector, void* pBegin, void* pEnd);             // 0x00e25bd0 eastl::vector::erase (thiscall, ret 8)
 extern void RestartTimer(void* pTimer);                                          // SP::cSPTimer::Restart
-extern void* GetSystemAT(void);                                                  // EA::Audio::GetSystemAT
+extern "C" void* GetSystemAT(void);                                                  // EA::Audio::GetSystemAT
 extern void __cdecl operator_delete(void* pBlock);
 
 // ---- items of slice s00cdfea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1069,7 +1069,7 @@ public:
 void* FUN_00bca2c0_s00ce_4e10();                               // cAgentOrderManager::FirstPending
 bool  FUN_00cdfea0(void* pOrder);
 void  FUN_00cdff70(void* pOrder);
-void  FUN_009fbc50(void* pTarget, float fX, float fY, float fZ);
+extern "C" void  AudioSetListener3(void* pTarget, float fX, float fY, float fZ);
 void  FUN_00b3d2c0(void* pObj);
 float FUN_00d00a10(void* a, void* b, uint32_t c);
 int32_t FUN_00d00780(float fValue);
@@ -1165,15 +1165,15 @@ extern "C" void fn_00b1fbf0();
 extern "C" void fn_00675ca0();
 extern "C" void fn_00c2e4e0();
 extern "C" void fn_00692fb0();
-extern "C" void fn_00aca730();
+extern "C" void FUN_00aca730();
 extern "C" void FUN_00b6f860();
 extern "C" void FUN_00c6c390();
-extern "C" void fn_00ac88f0();
+extern "C" void FUN_00ac88f0();
 extern "C" void fn_006930b0();
 extern "C" void fn_00694fc0();
 extern "C" void fn_00acbb80();
 extern "C" void FUN_00ac8750();
-extern "C" void fn_00ac8780();
+extern "C" void FUN_00ac8780();
 extern "C" void fn_00694fa0();
 extern "C" void fn_0057ce00();
 extern "C" void fn_00ce26c0();
@@ -1340,7 +1340,7 @@ void Shutdown(cTribePlanner* pThis)
                 unsigned long long uTime = FUN_00b316c0();
                 double dTime = (double)(uTime & 0x7fffffffffffffffull) * 0.001;
                 cBehaviorTreeData* pData = pThis->mpBehaviorTreeData;
-                FUN_00bc86e0(dTime, pData->mpBehaviorTree, &ctx, (void*)pData->mMemoryBlocks,
+                Grid_ResetEntry(dTime, pData->mpBehaviorTree, &ctx, (void*)pData->mMemoryBlocks,
                              (void*)pData->mpFreeFunction, pData->mAllocatorFlags);
                 if (ctx.mpRef)
                     (*(void (__thiscall**)(void*))(*(int*)ctx.mpRef + 4)) (ctx.mpRef);
@@ -3003,7 +3003,7 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
 
     cGameObject* pFirstMember = (cGameObject*)*ppCur;
     Vec3_s00ce_4e10* pPos = pFirstMember->GetPosition();
-    FUN_009fbc50(pTargetPos, pPos->mX, pPos->mY, pPos->mZ);
+    AudioSetListener3(pTargetPos, pPos->mX, pPos->mY, pPos->mZ);
 
     if (!pOwner || !pOwner->mpTarget)
         return 0;
@@ -3326,18 +3326,18 @@ void FUN_0135e000()
     t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0x8;
     g_01580e58 = t;
     t.name = "mCheckTime"; t.hash = 0x58b5363u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0xc;
+    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=FUN_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0xc;
     g_01580e94 = t;
     t.name = "mFoodRequired"; t.hash = 0x58b5364u; t.z0 = 0; t.z1 = 0;
     t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00692ff0; t.f[4]=fn_00694ee0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057cde0; t.off=0x10;
     g_01580ed0 = t;
     t.name = "mFoodAccumulated"; t.hash = 0x58b5365u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0x14;
+    t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=FUN_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0x14;
     g_01580f0c = t;
     t.name = "mbCheck"; t.hash = 0x58b5366u; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=FUN_00ac8750; t.f[2]=fn_00ac8780; t.f[3]=fn_00693090; t.f[4]=fn_00694fa0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057ce00; t.off=0x18;
+    t.f[0]=fn_00692ca0; t.f[1]=FUN_00ac8750; t.f[2]=FUN_00ac8780; t.f[3]=fn_00693090; t.f[4]=fn_00694fa0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057ce00; t.off=0x18;
     g_01580f48 = t;
     t.name = "mWorkers"; t.hash = 0x58b536fu; t.z0 = 0; t.z1 = 0;
-    t.f[0]=fn_00692ca0; t.f[1]=fn_00ce26c0; t.f[2]=fn_00aca730; t.f[3]=fn_00c2e4e0; t.f[4]=fn_00692fb0; t.f[5]=FUN_00b6f860; t.f[6]=FUN_00c6c390; t.off=0x1c;
+    t.f[0]=fn_00692ca0; t.f[1]=fn_00ce26c0; t.f[2]=FUN_00aca730; t.f[3]=fn_00c2e4e0; t.f[4]=fn_00692fb0; t.f[5]=FUN_00b6f860; t.f[6]=FUN_00c6c390; t.off=0x1c;
     g_01580f84 = t;
 }

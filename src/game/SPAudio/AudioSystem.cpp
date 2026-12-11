@@ -3150,7 +3150,7 @@ struct RcPtr {                                              // AutoRefCount<T>
         return *this;
     }
 };
-RcPtr* CopyBackwardRc(RcPtr* first, RcPtr* last, RcPtr* destEnd);     // 0x00ac97a0 (cdecl)
+extern "C" RcPtr* FUN_00ac97a0(RcPtr* first, RcPtr* last, RcPtr* destEnd);     // 0x00ac97a0 (cdecl)
 void* memcpy_11e0744(void* dst, const void* src, size_t n);           // 0x011e0744 (memcpy)
 struct RcVector {
     RcPtr* mpBegin;
@@ -3170,7 +3170,7 @@ struct Rec12Vector {
 };
 struct Rec24 { uint32_t d[6]; };
 Rec24* CopyBackwardRec24(Rec24* first, Rec24* last, Rec24* destEnd);   // 0x00cc8b50 (cdecl)
-Rec24* RelocateRec24(Rec24* first, Rec24* last, Rec24* dest);          // 0x00720200 (cdecl)
+extern "C" Rec24* Obj15_20200(Rec24* first, Rec24* last, Rec24* dest);          // 0x00720200 (cdecl)
 struct Rec24Vector {
     Rec24* mpBegin;
     Rec24* mpEnd;
@@ -7445,7 +7445,7 @@ void RcVector::DoInsertValue(RcPtr* pos, const RcPtr* value)
         const RcPtr* pv = value;
         if (pv >= pos && pv < mpEnd) ++pv;
         ::new (mpEnd) RcPtr(*(mpEnd - 1));
-        CopyBackwardRc(pos, mpEnd - 1, mpEnd);
+        FUN_00ac97a0(pos, mpEnd - 1, mpEnd);
         *pos = *pv;
         ++mpEnd;
     } else {
@@ -7509,11 +7509,11 @@ void Rec24Vector::DoInsertValue(Rec24* pos, const Rec24* value)
         size_t nNew = nPrev ? nPrev * 2 : 1;
         Rec24* pNew = nNew ? (Rec24*)operator new[](nNew * sizeof(Rec24), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
         Rec24* oldBegin = mpBegin;
-        Rec24* pNewEnd = RelocateRec24(oldBegin, pos, pNew);
+        Rec24* pNewEnd = Obj15_20200(oldBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
         Rec24* oldEnd = mpEnd;
         Rec24* pNext = pNewEnd + 1;
-        pNewEnd = RelocateRec24(pos, oldEnd, pNext);
+        pNewEnd = Obj15_20200(pos, oldEnd, pNext);
         if (mpBegin && mpBegin != mpFixed) operator delete(mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;

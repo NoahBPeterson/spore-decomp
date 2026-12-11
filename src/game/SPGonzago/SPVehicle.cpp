@@ -775,7 +775,7 @@ extern "C" void  __stdcall FUN_00c9ff40(int, float*, float*);     // 0x00c9ff40
 extern "C" void* __cdecl FUN_00eed0b0(void*, float*, float*);       // 0x00eed0b0 PropertyPairRead
 extern "C" void* __cdecl SP_PlanetModel();                          // 0x00b3d350
 extern "C" int   __cdecl SP_GetAverageRadius(void*, const void*);   // 0x00b7e840
-extern "C" void* __cdecl SP_LayerManager();                         // 0x0067cb20
+extern "C" void* __cdecl ShadowWorld();                         // 0x0067cb20
 extern "C" void* __cdecl FUN_00c6f660(void*);                       // 0x00c6f660
 extern "C" bool  __cdecl FUN_00c9f490(void*, void*);                // 0x00c9f490 (ret 8)
 extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f0
@@ -2066,7 +2066,7 @@ struct Vector3_s00ca_8710 {
     }
 };
 struct Matrix3 { float m[9]; };
-Matrix3 MakeMatrixRows(const Vector3_s00ca_8710& a, const Vector3_s00ca_8710& b, const Vector3_s00ca_8710& c);   // 0x00afa0c0 (rows c, a, b)
+extern "C" Matrix3 FUN_00afa0c0(const Vector3_s00ca_8710& a, const Vector3_s00ca_8710& b, const Vector3_s00ca_8710& c);   // 0x00afa0c0 (rows c, a, b)
 Quaternion QuaternionFromMatrix(const Matrix3& m);                              // 0x0046d660
 Quaternion NormalizedQuaternion(const Quaternion& q);                           // 0x00c64ad0
 struct cPlanetModel_s00ca_8710 {
@@ -2358,7 +2358,7 @@ typedef void (__cdecl *GameDataFn)();
 struct NounMgr {
     GameDataVec* GetGameDataVector(GameDataFn a, GameDataFn b, GameDataFn c, GameDataFn d, void* type);  // 0x00b21340
 };
-void __cdecl fnA();     // 0x00cd7d10
+extern "C" void __cdecl CreateGameDataVector();     // 0x00cd7d10
 extern "C" void __cdecl Fn_00d3d420();     // 0x00d3d420
 void __cdecl fnC();     // 0x00ae72d0
 void __cdecl fnD();     // 0x00b1e500
@@ -2996,10 +2996,10 @@ struct SimAttr {
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void E607_1_24();   // 0x00aca060
-extern void E607_1_28();   // 0x00bca960
+extern "C" void FUN_00bca960();   // 0x00bca960
 extern void E607_1_2C();   // 0x00c2e4e0
 extern void E607_1_30();   // 0x00692fb0
-extern void E607_1_34();   // 0x00b6f550
+extern "C" void FUN_00b6f550();   // 0x00b6f550
 extern void E607_1_38();   // 0x00ac8050
 extern void E607_2_24();   // 0x00572810
 extern void E607_2_28();   // 0x00572840
@@ -3299,7 +3299,7 @@ int cVehicle::GetMode()
 }
 
 // @ 0x00c9eb60
-float ModeRadiusScale()
+extern "C" float ModeRadiusScale()
 {
     if (SP::GetCurrentGameMode() == 0x1654c10)
         return kModeScaleC;
@@ -4132,7 +4132,7 @@ int __thiscall Obj::CreateInteract(int key)
 {
     int result = 0;
     if (this->mpCreature != 0) {
-        void* lm = SP_LayerManager();
+        void* lm = ShadowWorld();
         if ((*(TFnPK)VTFN(lm, 0x40 / 4))(lm, key)) {
             result = (*(TFnIII)VTFN(this->mpCreature, 2))(this->mpCreature, key, 0);
             (*(TFnVII)VTFN(this->mpCreature, 3))(this->mpCreature, result, 1);
@@ -6321,7 +6321,7 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
             Vector3_s00ca_8710 up = ((cPlanetModel_s00ca_8710*)SP::PlanetModel())->GetSurfaceNormal(pos);
             Vector3_s00ca_8710 side = forward.Cross(up);
             forward = up.Cross(side);
-            Quaternion q = QuaternionFromMatrix(MakeMatrixRows(forward, up, side));
+            Quaternion q = QuaternionFromMatrix(FUN_00afa0c0(forward, up, side));
             q = NormalizedQuaternion(q);
             mpOwner->mLocomotion.SetOrientation(q);
             return;
@@ -6467,7 +6467,7 @@ void Agent34::Update()
         range = mSenseRange;
 
     // 1. all other tribes
-    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(fnA, Fn_00d3d420, fnC, fnD, &kTypeTribes)->vec;
+    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, fnC, fnD, &kTypeTribes)->vec;
     void** it = gv->mBegin;
     void** end = gv->mEnd;
     if (it != end) {
@@ -6505,7 +6505,7 @@ void Agent34::Update()
     if (GetCivStrategy()) {
         float bestDist = 3.40282346e+38f;
         Tribe* best = 0;
-        PtrRange* gv2 = &((NounMgr*)SP::NounManager())->GetGameDataVector(fnA, Fn_00d3d420, fnE, fnD, &kTypeTribes2)->vec;
+        PtrRange* gv2 = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, fnE, fnD, &kTypeTribes2)->vec;
         int n = (int)(gv2->mEnd - gv2->mBegin);
         for (int i = 0; i < n; ++i) {
             Tribe* t = (Tribe*)gv2->mBegin[i];
@@ -7421,10 +7421,10 @@ void FUN_01357d00(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = E607_1_24;
-    d.mFn28 = E607_1_28;
+    d.mFn28 = FUN_00bca960;
     d.mFn2C = E607_1_2C;
     d.mFn30 = E607_1_30;
-    d.mFn34 = E607_1_34;
+    d.mFn34 = FUN_00b6f550;
     d.mFn38 = E607_1_38;
     d.mType = 0x0;
     gTargetPropDesc = d;

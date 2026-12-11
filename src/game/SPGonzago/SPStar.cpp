@@ -574,7 +574,7 @@ bool Obj48::CanHavePlanets() const
 }
 
 // @ 0x00c8b820
-void __cdecl c8b820(void* view, int id)
+extern "C" void __cdecl c8b820(void* view, int id)
 {
     Vec2* list = ((View2*)view)->GetList();
     int n = (int)(list->pEnd - list->pBegin);

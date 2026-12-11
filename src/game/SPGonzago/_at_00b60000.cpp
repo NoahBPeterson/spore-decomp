@@ -863,7 +863,7 @@ void* __cdecl FUN_00ac8960(void*);                    // 0x00ac8960
 void* __cdecl FUN_00ac86d0(void*);                    // 0x00ac86d0
 void* __cdecl FUN_00b1fc00(void*);                    // 0x00b1fc00
 int   __cdecl FUN_00b677a0(void*);                    // 0x00b677a0
-int   __cdecl FUN_00c00ad0(int);                      // 0x00c00ad0
+extern "C" int   __cdecl FUN_00c00ad0(int);                      // 0x00c00ad0
 void* __cdecl FUN_00b67700(void*);                    // 0x00b67700
 struct AppVtbl
 {
@@ -1890,7 +1890,7 @@ void FUN_00b6a610(Event* e);                                    // 0x00b6a610 (c
 void UpdateUIContexts(float dt);  // 0x00b6c710 (cdecl, UpdateUIContexts)
 void FUN_00b69890();                                            // 0x00b69890 (cdecl)
 void AnchorWindowToWindow(IWinObj* win, IWinObj* base, int mode, IWinObj* p4);   // 0x00807340
-float* SPUIHelpers_GetBoundingScreenRect(float* out, IWinObj* win, char flag);   // 0x00808d20
+extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, IWinObj* win, char flag);   // 0x00808d20
 struct SimState_s00b6_d3c0 {                                               // the simulator's global state object
     char pad00[0x28];
     int mField28;                                               // +0x28
@@ -1936,7 +1936,7 @@ struct Vec3F {
   Vec3F(const Vec3F& v) : x(v.x), y(v.y), z(v.z) {}
 };
 rbtree_node_base* RBTreeIncrement(const rbtree_node_base* pNode);  // @ 0x921580
-void RBTreeInsert(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, int side);  // @ 0x9216a0
+extern "C" void RBTreeInsert_009216a0(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, int side);  // @ 0x9216a0
 struct wstr {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
@@ -5684,19 +5684,19 @@ void FUN_00b6dbd0(float dt)
         float off;
         if (e->mpLayout != 0) {
             float rect[4];
-            SPUIHelpers_GetBoundingScreenRect(rect, e->mpWinBC, 0);
+            SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWinBC, 0);
             off = 20.0f - rect[2];
         }
         else if (e->mArmed != 0) {
             float rect[4];
-            SPUIHelpers_GetBoundingScreenRect(rect, e->mpWin58, 0);
+            SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin58, 0);
             off = 20.0f - rect[2];
         }
         else {
             if (e->mpWin120 == 0)
                 continue;
             float rect[4];
-            SPUIHelpers_GetBoundingScreenRect(rect, e->mpWin120, 0);
+            SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin120, 0);
             off = 20.0f - rect[2];
         }
         if (off > 0.0f) {
@@ -5937,7 +5937,7 @@ ColorNode** ColorMap::DoInsertValueImpl(ColorNode** out, ColorNode* parent, cons
   Pair* dst = (Pair*)&n->key;
   if (&n->key)
     *dst = value;
-  RBTreeInsert(n, parent, &mAnchor, side);
+  RBTreeInsert_009216a0(n, parent, &mAnchor, side);
   mnSize++;
   *out = n;
   return out;

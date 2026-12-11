@@ -26,7 +26,7 @@ struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
 }; }
 struct Model;
 struct Stream;
-Stream* FindStream(Model const*, int, int, int, int);  // 0x0071de40
+extern "C" Stream* FindStream_0071de40(Model const*, int, int, int, int);  // 0x0071de40
 struct RuntimeModelBuilder;
 bool CompareModelBuilders(RuntimeModelBuilder*, RuntimeModelBuilder*);  // 0x00774f80
 struct FC20A;
@@ -116,7 +116,7 @@ struct Inst {
 };
 struct Builder { };                // ret 4
 extern Builder g_builder_1630b68;
-void FUN_007740f0();
+extern "C" void FUN_007740f0();
 extern "C" int FUN_006ac0a0(int a, void* p);
 bool FUN_00757d20(void* p);
 void FUN_0072fff0(void* p, RefVec* out);
@@ -160,7 +160,7 @@ void __cdecl AllocB0(int self, int zero, int size);    // 0x011e073e
 // ---- items of slice s0076ed30 end
 
 // ---- items of slice s00774f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void eastl_sort_14(void* first, void* last, void* compare);  // 0x007749e0
+extern "C" void sort_range(void* first, void* last, void* compare);  // 0x007749e0
 extern "C" void* LessPage;   // 0x0076f540
 extern "C" int   Model_findStreamEntry(void* m, int semantic, int usageIdx, int number, int type);  // 0x0071ddc0
 extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
@@ -428,8 +428,8 @@ bool CompareModelBuilders(RuntimeModelBuilder* a, RuntimeModelBuilder* b)
     vecA.init_range((void*)a->m_pFixBegin, (void*)a->m_pFixEnd);
     vecB.init_range((void*)b->m_pFixBegin, (void*)b->m_pFixEnd);
 
-    eastl_sort_14(vecA.mpBegin, vecA.mpEnd, &LessPage);
-    eastl_sort_14(vecB.mpBegin, vecB.mpEnd, &LessPage);
+    sort_range(vecA.mpBegin, vecA.mpEnd, &LessPage);
+    sort_range(vecB.mpBegin, vecB.mpEnd, &LessPage);
 
     const int n = (int)(((char*)vecA.mpEnd - (char*)vecA.mpBegin)) / 0x14;
     const int* pa = vecA.mpBegin;
@@ -533,7 +533,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
 {
     void* target = arg1;   // the mesh whose stream/index we build
     void* source = arg2;   // the mesh we read values from
-    void* stream = FindStream((Model const*)target, 1, -1, 3, 0xe);
+    void* stream = FindStream_0071de40((Model const*)target, 1, -1, 3, 0xe);
     if (((int*)stream)[1] == 0)
         return false;
 

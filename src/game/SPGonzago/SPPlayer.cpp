@@ -394,7 +394,7 @@ void  __cdecl FUN_00ba3ca0(void* p);                                            
 void* __cdecl FUN_00ba4430(void* self, void* arg);                                                      // 0x00ba4430
 void  __cdecl FUN_00b6f140(float x, float y, float z);                                                  // 0x00b6f140
 void  __cdecl ReadInt32(void* io, void* dst, int count, int ver);                                       // 0x0093a780
-void  __cdecl FUN_0091ff50(void* p);                                                                     // 0x0091ff50
+extern "C" void  __cdecl GetUptime(void* p);                                                                     // 0x0091ff50
 void* __cdecl FUN_00c72540(void* first, void* last, void* key, int flag);                                // 0x00c72540
 void* __cdecl ObjectTemplateDB();                                         // 0x0067cb40
 class cRefObj {
@@ -944,7 +944,7 @@ extern void U_01351ae0_0_24();   // 0x00bb9cd0
 extern void U_01351ae0_0_28();   // 0x00bb9d00
 extern void U_01351ae0_0_34();   // 0x00b1fbf0
 extern void U_01351ae0_1_24();   // 0x00bb9cd0
-extern void U_01351ae0_1_28();   // 0x00bb9d00
+extern "C" void WriteUint8_00bb9d00();   // 0x00bb9d00
 extern void U_01351ae0_1_2c();   // 0x00693050
 extern void U_01351ae0_1_30();   // 0x00694f60
 extern void U_01351ae0_2_24();   // 0x00bb9cd0
@@ -1239,7 +1239,7 @@ struct cPlayer_s00c7_5e70 {
 };
 U32   __cdecl GetPlayerEmpireID();                          // 0x01021090
 void* __cdecl FUN_01021300();                               // 0x01021300
-void* __cdecl EconomyTuning();                              // 0x0102f810
+extern "C" void* __cdecl GetSpaceEconomyTuning();                              // 0x0102f810
 int   __cdecl RoundFloat(float f);                          // 0x011e0810
 void* __fastcall FUN_00c308d0_s00c7_5e70(void* pEmpire);               // 0x00c308d0 (cEmpire::GetStars)
 void* __fastcall FUN_00c308d0(void* pEmpire);               // 0x00c308d0 (cEmpire::GetStars)
@@ -1374,7 +1374,7 @@ extern wchar_t g_wstrEmpty16[];                 // 0x01667bac  eastl::gEmptyStri
 void*   __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
                              const char* pFile, int32_t nLine);                 // 0x00f473a0
 void*   __cdecl memcpy(void* pDst, const void* pSrc, uint32_t nBytes);          // 0x011e0744
-void*   __cdecl eastlMoveRange(void* pFirst, void* pLast, void* pDst);  // 0x0099efa0 (copy [first,last) to dst, returns dst end)
+extern "C" void*   __cdecl FUN_0099efa0(void* pFirst, void* pLast, void* pDst);  // 0x0099efa0 (copy [first,last) to dst, returns dst end)
 void*   __cdecl RBTreeIncrement(void* pNode);                                   // 0x00921580
 void    __cdecl RBTreeErase(void* pNode, void* pAnchor);                        // 0x00921880
 bool    __cdecl ReadInt32(void* pStream, void* pDst, uint32_t nCount, int32_t nEndian);   // 0x0093a780
@@ -1390,7 +1390,7 @@ void*   __cdecl GetUniverseContext();                                           
 void*   __cdecl GetActivePlanetRecord();                                        // 0x010212a0
 float   __cdecl GetBackgroundFighterDPS(void* pEmpire);                         // 0x00c31890
 uint32_t __cdecl GetPlayerEmpireID(uint32_t nA, uint32_t nB);                   // 0x01021090
-void*   __cdecl GetSpaceRelationshipTuning();                                   // 0x010407c0
+extern "C" void*   __cdecl GetSpaceRelationshipTuning();                                   // 0x010407c0
 uint32_t __cdecl GetEmbassyTuningValue(void* pTuning);                          // 0x01040870
 bool    __cdecl StarHasEmbassyFlag(void* pStarRecord, uint32_t nFlag);          // 0x00b8e040
 void    __cdecl StarClearEmbassyFlag(void* pStarRecord, uint32_t nFlag);        // 0x00b8e7d0
@@ -2700,21 +2700,21 @@ int __thiscall cPlayer_s00c7_5e70::GetPeacePriceForPlayer(cPlayer_s00c7_5e70* pE
 
     U64 nElapsed = pNode->mTimer.GetElapsedTime();
     float fElapsed = (float)nElapsed * g_f0p001;
-    int nElapsedPrice = RoundFloat(((IEconTuning*)EconomyTuning())->GetPeacePriceElapsedSecondsFactor() * fElapsed);
+    int nElapsedPrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePriceElapsedSecondsFactor() * fElapsed);
 
     cStarList* pMyStars = (cStarList*)FUN_00c308d0_s00c7_5e70(pMe);
     int nMyStarCount = (int)(pMyStars->mpEnd - pMyStars->mpBegin);
-    int nMySizePrice = RoundFloat(((IEconTuning*)EconomyTuning())->GetPeacePricePlayerSizeFactor() * (float)nMyStarCount);
+    int nMySizePrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePricePlayerSizeFactor() * (float)nMyStarCount);
 
     cStarList* pEnemyStars = (cStarList*)FUN_00c308d0_s00c7_5e70(pEnemy);
     int nEnemyStarCount = (int)(pEnemyStars->mpEnd - pEnemyStars->mpBegin);
-    int nEnemySizePrice = RoundFloat(((IEconTuning*)EconomyTuning())->GetPeacePriceEnemySizeFactor() * (float)nEnemyStarCount);
+    int nEnemySizePrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePriceEnemySizeFactor() * (float)nEnemyStarCount);
 
     int nCaptureDelta = (int)pNode->mInt50 - (int)pNode->mInt54;
-    int nCapturePrice = RoundFloat(((IEconTuning*)EconomyTuning())->GetPeacePriceCaptureFactor() * nCaptureDelta);
+    int nCapturePrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePriceCaptureFactor() * nCaptureDelta);
 
     float fRelationship = ((IRelationshipManager*)RelationshipManager())->GetRelationship(pEnemy, pMe->mEmpireId, 0);
-    int nRelationshipPrice = RoundFloat(((IEconTuning*)EconomyTuning())->GetPeacePriceRelationshipFactor() * fRelationship);
+    int nRelationshipPrice = RoundFloat(((IEconTuning*)GetSpaceEconomyTuning())->GetPeacePriceRelationshipFactor() * fRelationship);
 
     int nTotal = nRelationshipPrice + nCapturePrice + nEnemySizePrice + nMySizePrice + nElapsedPrice;
 
@@ -3512,10 +3512,10 @@ template <> void cVector_s00c7_7380<cEntry8>::Insert(cEntry8* pPos, const cEntry
     if (nNew != 0)
         pNew = (cEntry8*)operator_new(nNew * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
-    cEntry8* pSlot = (cEntry8*)eastlMoveRange(mpBegin, pPos, pNew);
+    cEntry8* pSlot = (cEntry8*)FUN_0099efa0(mpBegin, pPos, pNew);
     if (pSlot != 0)
         *pSlot = *pValue;
-    cEntry8* pNewEnd = (cEntry8*)eastlMoveRange(pPos, mpEnd, pSlot + 1);
+    cEntry8* pNewEnd = (cEntry8*)FUN_0099efa0(pPos, mpEnd, pSlot + 1);
     if (mpBegin != 0)
         operator_delete(mpBegin);
     mpBegin = pNew;
@@ -4880,7 +4880,7 @@ void Row4_00b1fbf0();
 void Row4_00695080();
 void Row4_00693150();
 void Row4_00ae3450();
-void Row4_00ae3430();
+extern "C" void ReadKey_00ae3430();
 void Row5_00ae5720();
 void Row5_00b1fbf0();
 void Row5_00695080();
@@ -4903,13 +4903,13 @@ void Row8_0057ce00();
 void Row8_00b1fbf0();
 void Row8_00694fa0();
 void Row8_00693090();
-void Row8_00ac8780();
-void Row8_00ac8750();
+extern "C" void FUN_00ac8780();
+extern "C" void FUN_00ac8750();
 void Row9_00acbb80();
 void Row9_00b1fbf0();
 void Row9_00694fc0();
 void Row9_006930b0();
-void Row9_00ac88f0();
+extern "C" void FUN_00ac88f0();
 void Row9_00572810();
 void Row10_00acbb80();
 void Row10_00b1fbf0();
@@ -4989,7 +4989,7 @@ void Row25_00acbb80();
 void Row25_00b1fbf0();
 void Row25_00694fc0();
 void Row25_006930b0();
-void Row25_00ac88f0();
+extern "C" void FUN_00ac88f0();
 void Row25_00572810();
 void Row26_00ae5720();
 void Row26_00b1fbf0();
@@ -5082,7 +5082,7 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mSelectedCityHallKey", 0x047696c3, 0x1150,
-                  (Simulator::ReadFunction_t)&Row4_00ae3430, (Simulator::WriteFunction_t)&Row4_00ae3450, (Simulator::ReadTextFunction_t)&Row4_00693150, (Simulator::WriteTextFunction_t)&Row4_00695080,
+                  (Simulator::ReadFunction_t)&ReadKey_00ae3430, (Simulator::WriteFunction_t)&Row4_00ae3450, (Simulator::ReadTextFunction_t)&Row4_00693150, (Simulator::WriteTextFunction_t)&Row4_00695080,
                   (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Row4_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[4] = a;
     }
@@ -5106,13 +5106,13 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mHasCheated", 0x04bc7c77, 0x11f0,
-                  (Simulator::ReadFunction_t)&Row8_00ac8750, (Simulator::WriteFunction_t)&Row8_00ac8780, (Simulator::ReadTextFunction_t)&Row8_00693090, (Simulator::WriteTextFunction_t)&Row8_00694fa0,
+                  (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (Simulator::ReadTextFunction_t)&Row8_00693090, (Simulator::WriteTextFunction_t)&Row8_00694fa0,
                   (Simulator::ValidateFunction_t)&Row8_00b1fbf0, (Simulator::ToXmlFunction_t)&Row8_0057ce00);
         *(Attribute*)&cPlayer_sAttributes[8] = a;
     }
     {
         Attribute a("mCurrentGoalProgress", 0x055a9786, 0x10f0,
-                  (Simulator::ReadFunction_t)&Row9_00572810, (Simulator::WriteFunction_t)&Row9_00ac88f0, (Simulator::ReadTextFunction_t)&Row9_006930b0, (Simulator::WriteTextFunction_t)&Row9_00694fc0,
+                  (Simulator::ReadFunction_t)&Row9_00572810, (Simulator::WriteFunction_t)&FUN_00ac88f0, (Simulator::ReadTextFunction_t)&Row9_006930b0, (Simulator::WriteTextFunction_t)&Row9_00694fc0,
                   (Simulator::ValidateFunction_t)&Row9_00b1fbf0, (Simulator::ToXmlFunction_t)&Row9_00acbb80);
         *(Attribute*)&cPlayer_sAttributes[9] = a;
     }
@@ -5208,7 +5208,7 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mCombatTraitProgress", 0x06132ca7, 0x127c,
-                  (Simulator::ReadFunction_t)&Row25_00572810, (Simulator::WriteFunction_t)&Row25_00ac88f0, (Simulator::ReadTextFunction_t)&Row25_006930b0, (Simulator::WriteTextFunction_t)&Row25_00694fc0,
+                  (Simulator::ReadFunction_t)&Row25_00572810, (Simulator::WriteFunction_t)&FUN_00ac88f0, (Simulator::ReadTextFunction_t)&Row25_006930b0, (Simulator::WriteTextFunction_t)&Row25_00694fc0,
                   (Simulator::ValidateFunction_t)&Row25_00b1fbf0, (Simulator::ToXmlFunction_t)&Row25_00acbb80);
         *(Attribute*)&cPlayer_sAttributes[25] = a;
     }
@@ -5307,7 +5307,7 @@ void FUN_01351ae0(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)U_01351ae0_1_24;
-    d.mFn28 = (void*)U_01351ae0_1_28;
+    d.mFn28 = (void*)WriteUint8_00bb9d00;
     d.mFn2C = (void*)U_01351ae0_1_2c;
     d.mFn30 = (void*)U_01351ae0_1_30;
     d.mFn34 = (void*)SAE0_F34A;

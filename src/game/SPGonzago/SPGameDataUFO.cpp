@@ -1100,7 +1100,7 @@ namespace SP {
 cMessageRouter* MessageRouter();                            // 0xb3d4d0
 }
 namespace SP {
-cSPSimulatorSpaceGame* SpaceGameGet_s00c3_cd60();                      // 0x1002bd0
+extern "C" cSPSimulatorSpaceGame* SpaceGameGet();                      // 0x1002bd0
 }
 namespace SP {
 extern "C" cAchievementsController* GetController_00675250();         // 0x675250
@@ -2299,7 +2299,7 @@ extern "C" void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 fla
 }
 
 // @ 0x00c37230
-void __fastcall FUN_00c37230(Ufo* self, void* dummy, u32* out, u8* outFlag)
+extern "C" void __fastcall FUN_00c37230(Ufo* self, void* dummy, u32* out, u8* outFlag)
 {
   (void)dummy;
   out[0] = self->k780;
@@ -2319,7 +2319,7 @@ void __fastcall FUN_00c37270(Ufo* self, void* dummy)
 }
 
 // @ 0x00c372c0
-s32 __fastcall FUN_00c372c0(Ufo* self, void* dummy)
+extern "C" s32 __fastcall FUN_00c372c0(Ufo* self, void* dummy)
 {
   (void)dummy;
   float v = self->f540;
@@ -2329,7 +2329,7 @@ s32 __fastcall FUN_00c372c0(Ufo* self, void* dummy)
 }
 
 // @ 0x00c37300
-s32 __fastcall FUN_00c37300(Ufo* self, void* dummy)
+extern "C" s32 __fastcall FUN_00c37300(Ufo* self, void* dummy)
 {
   (void)dummy;
   if (self->f7f8 * 0.2f >= self->f7f4) return 1;
@@ -3312,12 +3312,12 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     cCombatant_s00c3_cd60::TakeHit(damage, attackerPoliticalID, damageType, direction, pAttacker);
 
     if (mUFOType == 0) {
-        EA::AutoRefCount_s00c3_cd60<cSpaceToolData> tool(SpaceGameGet_s00c3_cd60()->GetPlayerInventory()->GetActiveTool());
+        EA::AutoRefCount_s00c3_cd60<cSpaceToolData> tool(SpaceGameGet()->GetPlayerInventory()->GetActiveTool());
         if (tool)
             tool->mbInUse = true;
         mCombatState = 1;
         if (pAttacker) {
-            cSpaceToolData* activeTool = SpaceGameGet_s00c3_cd60()->GetPlayerInventory()->GetActiveTool();
+            cSpaceToolData* activeTool = SpaceGameGet()->GetPlayerInventory()->GetActiveTool();
             cUFOSimulator* sim = GetUFOSimulator_s00c3_cd60();
             if (!sim->ffc320() && !sim->ffc2d0() && FUN_0102af80(activeTool, pAttacker->ToGameData()))
                 sim->ffd710(activeTool, pAttacker);
@@ -3336,7 +3336,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     bool destroyed = false;
     if (mHealthPoints <= 0.0f) {
         if (mUFOType == 0) {
-            SpaceGameGet_s00c3_cd60()->f1005180(10);
+            SpaceGameGet()->f1005180(10);
             GetController_00675250()->Trigger(0xd456d958, 0x10, 1);
             if (!GameViewManager()->a98020() && !GameViewManager()->GetAccessFlags())
                 StartPlayerDeathSequence();

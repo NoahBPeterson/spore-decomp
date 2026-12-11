@@ -260,7 +260,7 @@ struct cCreatureBase {
 };
 void* FUN_00ac80d0(void* obj, void* type);                   // 0x00ac80d0
 extern "C" void* CreatureFlags();                                        // 0x00d2e340
-float FUN_00d38a30(int a, void* b);                          // 0x00d38a30
+extern "C" float FUN_00d38a30(int a, void* b);                          // 0x00d38a30
 cSpatialObject* FUN_00ad26d0(void* p);                               // 0x00ad26d0
 void* FUN_0067cac0();                                        // 0x0067cac0
 char g_1654c10;                                              // 0x01654c10 game-mode tag
@@ -348,7 +348,7 @@ typedef int          (__thiscall *GetFieldVfn)(void*);                          
 extern AbilityInfo* g_abilityTable[];        // 0x0169de64
 ModeState*   FUN_00d51660_s00d1_f650();                 // 0x00d51660
 ScriptState* FUN_00d2e340_s00d1_f650();                 // 0x00d2e340
-void*  FUN_00d9f530(void* a);                // 0x00d9f530 cdecl
+extern "C" void*  Fd9f530(void* a);                // 0x00d9f530 cdecl
 float  FUN_00d1e7f0(void* a, void* b);       // 0x00d1e7f0 cdecl
 void*  FUN_00d1e830(int a);                  // 0x00d1e830 cdecl
 void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
@@ -959,7 +959,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                 CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
                 if (model->mTypeId1d8 != 0xb46e8803u)
                     continue;
-                cAbilityItem* item = (cAbilityItem*)FUN_00d9f530(
+                cAbilityItem* item = (cAbilityItem*)Fd9f530(
                     ((CreatureInner*)model->mpInner600)->mpField1a8);
                 if (item->mByte51 == 0) {
                     vec.FUN_00ad92d0();

@@ -129,7 +129,7 @@ struct Settings {
 };
 extern Settings* g_pSettings;                                // 0x015FD918
 SelService* GetSelService();         // 0x0067DD40
-FactoryService* GetFactory();        // 0x0067DDA0
+extern "C" FactoryService* GraphicsSystem_0067dda0();        // 0x0067DDA0
 SinkService* GetSink();              // 0x0067DD60
 struct SelectCommand {
     bool Execute(int unused);        // 0x0040F3F0
@@ -290,7 +290,7 @@ virtual void v8();
 };
 Dispatcher* GetDispatcher();                            // FUN_0067dcc0
 SpriteService* GetSpriteService();                      // FUN_0068f4d0
-void __cdecl BakeOne(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg);   // FUN_007b06c0
+extern "C" void __cdecl CompressImageToDXT(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg);   // FUN_007b06c0
 struct PtrHolder {
     void* p;
     void* get() { return p; }
@@ -554,7 +554,7 @@ IEditorRegistry* GetEditorRegistry();   // 0x0067dd40
 IKeyResolver* GetKeyResolver();         // 0x0067dda0
 IActionSink* GetActionSink();           // 0x0067dd60
 INotifier* GetNotifier();               // 0x0067dcc0
-void FindObject(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out);    // 0x007aff00
+extern "C" void WriteImageDataAsTexture(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out);    // 0x007aff00
 uint32_t LookupString(uint32_t hash);     // 0x006b1f90
 extern "C" void SP_RegisterImagesAsTexture(EditorSink* base, ResourceRef* ref, uint32_t str, int flag);   // 0x007b10d0
 struct EditorHandler {
@@ -1183,7 +1183,7 @@ bool SelectCommand::Execute(int unused)
         GetSelService()->QueryPrimary(&id);
     else
         GetSelService()->QueryAlt(&id);
-    GetSink()->Accept(GetFactory()->Create(id.a, id.b, 0, 1, 0));
+    GetSink()->Accept(GraphicsSystem_0067dda0()->Create(id.a, id.b, 0, 1, 0));
     return true;
 }
 
@@ -1214,7 +1214,7 @@ bool Obj::Fn40f820(MsgIn* in)
             ((IPtrVec*)&bake->list)->resize(bs->list.Size());
             SvcRef svc(GetSpriteService());
             for (int i = 0, n = bake->list.Size(); i < n; i++) {
-                BakeOne(bs->list[i], bake->list[i].Offset(), cat, idx, 0x5302B02, msg.get());
+                CompressImageToDXT(bs->list[i], bake->list[i].Offset(), cat, idx, 0x5302B02, msg.get());
             }
             return true;
         }
@@ -1302,7 +1302,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
     IdFlags uiFlags = MakeFlags(0x29, mode);
 
     SimplePtr obj;
-    FindObject(mpOwner.get(), mTargetId, uiFlags, obj.GetAddressForWrite());
+    WriteImageDataAsTexture(mpOwner.get(), mTargetId, uiFlags, obj.GetAddressForWrite());
     if (obj.mpObject && ((SP::cDirectPropertyList*)GetLogger())->BoolProp(0x26cd3c9)) {
         ResourceRef ref;
         InitRef(&ref, mTargetId, 0x2f4e681c, uiFlags);

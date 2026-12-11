@@ -165,7 +165,7 @@ Obj* __cdecl SP_StarManager();                       // 0x00b3d2a0
 Obj* __cdecl SP_RelationshipManager();               // 0x00b3d2c0
 Obj* __cdecl SP_CommManager();                       // 0x00b3d4a0
 extern "C" Obj* __cdecl GetSpaceRelationshipTuning();        // 0x010407c0
-Obj* __cdecl SP_GetSpaceCombatTuning();              // 0x01029940
+extern "C" Obj* __cdecl GetSpaceCombatTuning();              // 0x01029940
 int  __cdecl SP_PlayerEmpireID();                    // 0x01021090
 int  __cdecl SP_UniverseContext();                   // 0x01021080
 char  __cdecl FUN_00c70150(Obj* p, Obj* self, int b);                                  // 0x00c70150
@@ -315,8 +315,8 @@ bool   __fastcall FUN_00c31080(Vec3* pos, void* dummy, void* a, void* b);  // 0x
 void*  __cdecl FUN_01021300(void);                     // 0x01021300
 void*  __cdecl FUN_0106ac90(void* self, u32 a);        // 0x0106ac90 (thiscall)
 s32    __cdecl FUN_01021090(void);                     // 0x01021090 GetPlayerEmpireID
-char   __cdecl FUN_00410370(void* a, u32 b, void* c);  // 0x00410370 TryGetUIntProperty
-void*  __cdecl FUN_00fd9c60(void);                     // 0x00fd9c60
+extern "C" char   __cdecl TryGetUIntProperty(void* a, u32 b, void* c);  // 0x00410370 TryGetUIntProperty
+extern "C" void*  __cdecl AppModeSpace(void);                     // 0x00fd9c60
 void*  __cdecl FUN_005bf0e0(void* a, void* b);         // 0x005bf0e0 GetEditorPropertyList
 char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetPropertyAsKey_006a1250
 #define VT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -329,7 +329,7 @@ extern char     g_13ebb38[]; // 0x013ebb38  allocator name
 extern const float g_1471064;   // 0x01471064  (0.5f)
 extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
-void* __cdecl FUN_01021240(void);                              // 0x01021240
+extern "C" void* __cdecl FUN_01021240(void);                              // 0x01021240
 void* __cdecl FUN_01021080(void);                              // 0x01021080  GetUniverseContext
 void* __cdecl FUN_01021090_s00c3_3ab0(void);                              // 0x01021090  GetPlayerEmpireID
 bool  __cdecl FUN_00c70150(void* a, void* b, void* c);         // 0x00c70150
@@ -494,7 +494,7 @@ extern "C" float DAT_01485720 = 1.0f;              // 0x01485720  HK_REAL_ONE
 extern "C" float kDegreesToRadians = 0.017453292f;      // 0x0146b688  0x3C8EFA35  pi/180
 extern const float g_146b68c = 3.402823466e38f;   // 0x0146b68c  FLT_MAX (0x7F7FFFFF)
 Obj_s00c3_49e0*    __cdecl SP_CommManager_s00c3_49e0();          // 0x00b3d4a0
-Obj_s00c3_49e0*    __cdecl SP_ObjectTemplateDB();     // 0x0067cb40
+extern "C" Obj_s00c3_49e0*    __cdecl ObjectTemplateDB_0067cb40();     // 0x0067cb40
 extern "C" void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar);  // 0x00c35240
 void __cdecl UpdatePosseMembers(void* p);                                     // 0x0102c1a0
 char __cdecl FUN_00c70150(void* city, void* empire, int flag);                // 0x00c70150
@@ -1545,10 +1545,10 @@ extern "C" int __fastcall cEmpireGetWeaponryLevel(cEmpire* self)
         else
             cd = (cCivData*)SP_StarManager()->m_ba6d80((uint)self->mUFOKey);
         Vec3* c = cCivData_GetCities(cd);
-        self->mWeaponryLevel = SP_GetSpaceCombatTuning()->m_102a360(*c);
+        self->mWeaponryLevel = GetSpaceCombatTuning()->m_102a360(*c);
         int b = 0, a = 0;
         _ReadWriteBarrier();
-        char* tun = (char*)SP_GetSpaceCombatTuning() + 8;
+        char* tun = (char*)GetSpaceCombatTuning() + 8;
         GetPropertyAsIntArray(*(void**)tun, 0x5e526ce, &a, &b);
         int n = (int)(self->mCitiesEnd - self->mCitiesBegin);
         int* arr = (int*)b;
@@ -1567,7 +1567,7 @@ extern "C" int __fastcall cEmpireGetWeaponryLevel(cEmpire* self)
 extern "C" float __fastcall cEmpireGetBackgroundFighterDPS(cEmpire* self)
 {
     if (self->mBgFighterDPS <= 0.0f)
-        self->mBgFighterDPS = ((cSPSpaceCombatTuning_s0102_97e0*)SP_GetSpaceCombatTuning())->GetBackgroundFighterDPS(cEmpireGetWeaponryLevel(self));
+        self->mBgFighterDPS = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetBackgroundFighterDPS(cEmpireGetWeaponryLevel(self));
     return self->mBgFighterDPS;
 }
 
@@ -1575,7 +1575,7 @@ extern "C" float __fastcall cEmpireGetBackgroundFighterDPS(cEmpire* self)
 float __fastcall cEmpireGetBackgroundBomberDPS(cEmpire* self)
 {
     if (self->mBgBomberDPS <= 0.0f)
-        self->mBgBomberDPS = ((cSPSpaceCombatTuning_s0102_97e0*)SP_GetSpaceCombatTuning())->GetBackgroundBomberDPS(cEmpireGetWeaponryLevel(self));
+        self->mBgBomberDPS = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetBackgroundBomberDPS(cEmpireGetWeaponryLevel(self));
     return self->mBgBomberDPS;
 }
 
@@ -1583,7 +1583,7 @@ float __fastcall cEmpireGetBackgroundBomberDPS(cEmpire* self)
 float __fastcall cEmpireGetBackgroundTurretDPS(cEmpire* self)
 {
     if (self->mBgTurretDPS <= 0.0f)
-        self->mBgTurretDPS = ((cSPSpaceCombatTuning_s0102_97e0*)SP_GetSpaceCombatTuning())->GetBackgroundTurretDPS(cEmpireGetWeaponryLevel(self));
+        self->mBgTurretDPS = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetBackgroundTurretDPS(cEmpireGetWeaponryLevel(self));
     return self->mBgTurretDPS;
 }
 
@@ -1592,7 +1592,7 @@ float __thiscall cEmpire::GetUFOHealth(int idx)
 {
     float* p = &this->mUFOHealth[idx];
     if (*p < 0.0f)
-        *p = ((cSPSpaceCombatTuning_s0102_97e0*)SP_GetSpaceCombatTuning())->GetUFOHealth(idx, cEmpireGetWeaponryLevel(this));
+        *p = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetUFOHealth(idx, cEmpireGetWeaponryLevel(this));
     return *p;
 }
 
@@ -1879,7 +1879,7 @@ void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py,
 }
 
 // @ 0x00c32160
-void __cdecl FUN_00c32160(void** base, s32 holeIndex, s32 length, void* cmp, float px, float py, float pz)
+extern "C" void __cdecl FUN_00c32160(void** base, s32 holeIndex, s32 length, void* cmp, float px, float py, float pz)
 {
   s32 parent = (holeIndex - 1) >> 1;
   while (holeIndex > length) {
@@ -2023,7 +2023,7 @@ extern "C" void* __fastcall FUN_00c326b0(void* self, void* dummy)
   if (*(s32*)out != 0) return out;
   int player = SP_StarManager()->m_885c90();
   if (player != *(s32*)((char*)self + 0x84)) {
-    void* x = FUN_00fd9c60();
+    void* x = AppModeSpace();
     ((cSlotPool_s0102_f0d0*)*(void**)((char*)x + 0x160))->Take((Triple*)out);
     return out;
   }
@@ -2037,12 +2037,12 @@ extern "C" void* __fastcall FUN_00c326b0(void* self, void* dummy)
   (*(void(__thiscall**)(void*, u32, u32, void**))VT(pm, 0x2c))(pm, 0x280852f1, 0x2ae0c7e, &held);
   if (held != 0) {
     u32 uval = 0;
-    FUN_00410370(held, 0x4ea8a07, &uval);
+    TryGetUIntProperty(held, 0x4ea8a07, &uval);
     *(u32*)out = uval;
     *(u32*)(out + 4) = (u32)0x476a98c7;
     *(u32*)(out + 8) = (u32)0x40656200;
   } else {
-    void* x = FUN_00fd9c60();
+    void* x = AppModeSpace();
     ((cSlotPool_s0102_f0d0*)*(void**)((char*)x + 0x160))->Take((Triple*)out);
   }
   if (held != 0) {
@@ -3252,7 +3252,7 @@ void cEmpire_s00c3_49e0::SetUFOKey(int* key)
     this->mUFOKey3[2] = key[2];
 
     {
-        Obj_s00c3_49e0* db = SP_ObjectTemplateDB();
+        Obj_s00c3_49e0* db = ObjectTemplateDB_0067cb40();
         ((Fn_v_ppi)VTSLOT(db, 0x58))(db, key, 1);
     }
 
@@ -3356,7 +3356,7 @@ void Row0_00b1fbf0();
 void Row0_00694c10();
 void Row0_00694c80();
 extern "C" void FUN_00ac87f0();
-void Row0_00ac87c0();
+extern "C" void FUN_00ac87c0();
 void Shared0_0057cde0();
 void Shared1_00b1fbf0();
 void Row1_00694ee0();
@@ -3394,7 +3394,7 @@ void Row7_00b1fbf0();
 void Row7_00695080();
 void Row7_00693150();
 void Row7_00ae3450();
-void Row7_00ae3430();
+extern "C" void ReadKey_00ae3430();
 void Row8_00694f00();
 void Row8_00693090();
 void Row8_00572840();
@@ -3408,10 +3408,10 @@ void Row10_00693090();
 void Row10_00572840();
 void Row10_00572810();
 void Row11_00ac8050();
-void Row11_00b6f550();
+extern "C" void FUN_00b6f550();
 void Shared4_00692fb0();
 void Shared5_00c2e4e0();
-void Row11_00bca960();
+extern "C" void FUN_00bca960();
 void Row11_00bf26b0();
 void Row12_00ac8050();
 void Row12_00b1fbf0();
@@ -3422,22 +3422,22 @@ void Row13_00befb00();
 void Row13_00bf1cb0();
 void Row13_00bf1c70();
 void Row14_00c6c390();
-void Row14_00b6f860();
+extern "C" void FUN_00b6f860();
 extern "C" void FUN_00aca730();
 void Row14_00c34750();
 void Row15_00c6c390();
 extern "C" void FUN_00b6f860();
-void Row15_00aca730();
+extern "C" void FUN_00aca730();
 void Row15_00c34750();
 void Row16_00c6c390();
-void Row16_00b6f860();
+extern "C" void FUN_00b6f860();
 extern "C" void FUN_00aca730();
 void Row16_00badf20();
 void Row17_00c6c390();
-void Row17_00b6f860();
+extern "C" void FUN_00b6f860();
 extern "C" void FUN_00aca730();
 void Row17_00badf20();
-void Row18_00eafcf0();
+extern "C" void PlayerMusic_ToString();
 void Row18_00c31ca0();
 void Row18_00c332a0();
 void Row18_00c33820();
@@ -3448,7 +3448,7 @@ void InitEmpireAttributes()
 {
     {
         Attribute a("mEmpireName", 0x03477139, 0x3c,
-                  (Simulator::ReadFunction_t)&Row0_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10,
+                  (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10,
                   (Simulator::ValidateFunction_t)&Row0_00b1fbf0, (Simulator::ToXmlFunction_t)&Row0_00acbbc0);
         *(Attribute*)&cEmpire_sAttributes[0] = a;
     }
@@ -3490,7 +3490,7 @@ void InitEmpireAttributes()
     }
     {
         Attribute a("mCaptainKey", 0x07f55dbf, 0xc4,
-                  (Simulator::ReadFunction_t)&Row7_00ae3430, (Simulator::WriteFunction_t)&Row7_00ae3450, (Simulator::ReadTextFunction_t)&Row7_00693150, (Simulator::WriteTextFunction_t)&Row7_00695080,
+                  (Simulator::ReadFunction_t)&ReadKey_00ae3430, (Simulator::WriteFunction_t)&Row7_00ae3450, (Simulator::ReadTextFunction_t)&Row7_00693150, (Simulator::WriteTextFunction_t)&Row7_00695080,
                   (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_00ae5720);
         *(Attribute*)&cEmpire_sAttributes[7] = a;
     }
@@ -3514,8 +3514,8 @@ void InitEmpireAttributes()
     }
     {
         Attribute a("mCityMusic", 0x042a0f35, 0x104,
-                  (Simulator::ReadFunction_t)&Row11_00bf26b0, (Simulator::WriteFunction_t)&Row11_00bca960, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
-                  (Simulator::ValidateFunction_t)&Row11_00b6f550, (Simulator::ToXmlFunction_t)&Row11_00ac8050);
+                  (Simulator::ReadFunction_t)&Row11_00bf26b0, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ValidateFunction_t)&FUN_00b6f550, (Simulator::ToXmlFunction_t)&Row11_00ac8050);
         *(Attribute*)&cEmpire_sAttributes[11] = a;
     }
     {
@@ -3533,31 +3533,31 @@ void InitEmpireAttributes()
     {
         Attribute a("mEnemies", 0x03477390, 0x5c,
                   (Simulator::ReadFunction_t)&Row14_00c34750, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
-                  (Simulator::ValidateFunction_t)&Row14_00b6f860, (Simulator::ToXmlFunction_t)&Row14_00c6c390);
+                  (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&Row14_00c6c390);
         *(Attribute*)&cEmpire_sAttributes[14] = a;
     }
     {
         Attribute a("mAllies", 0x03868491, 0x70,
-                  (Simulator::ReadFunction_t)&Row15_00c34750, (Simulator::WriteFunction_t)&Row15_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ReadFunction_t)&Row15_00c34750, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
                   (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&Row15_00c6c390);
         *(Attribute*)&cEmpire_sAttributes[15] = a;
     }
     {
         Attribute a("mStars", 0x03868492, 0x88,
                   (Simulator::ReadFunction_t)&Row16_00badf20, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
-                  (Simulator::ValidateFunction_t)&Row16_00b6f860, (Simulator::ToXmlFunction_t)&Row16_00c6c390);
+                  (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&Row16_00c6c390);
         *(Attribute*)&cEmpire_sAttributes[16] = a;
     }
     {
         Attribute a("mNextStarTowardsHome", 0x03868493, 0x9c,
                   (Simulator::ReadFunction_t)&Row17_00badf20, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
-                  (Simulator::ValidateFunction_t)&Row17_00b6f860, (Simulator::ToXmlFunction_t)&Row17_00c6c390);
+                  (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&Row17_00c6c390);
         *(Attribute*)&cEmpire_sAttributes[17] = a;
     }
     {
         Attribute a("mAdventureList", 0x07995682, 0x148,
                   (Simulator::ReadFunction_t)&Row18_00c33820, (Simulator::WriteFunction_t)&Row18_00c332a0, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
-                  (Simulator::ValidateFunction_t)&Row18_00c31ca0, (Simulator::ToXmlFunction_t)&Row18_00eafcf0);
+                  (Simulator::ValidateFunction_t)&Row18_00c31ca0, (Simulator::ToXmlFunction_t)&PlayerMusic_ToString);
         *(Attribute*)&cEmpire_sAttributes[18] = a;
     }
 }

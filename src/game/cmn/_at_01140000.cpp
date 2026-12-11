@@ -32,8 +32,8 @@ int   __cdecl Sub_1141150(int);                         // 0x1141150
 int   __cdecl Sub_1156660(int, int*);                   // 0x1156660
 void  __cdecl Sub_1142a20(int, int, float);             // 0x1142a20
 void  __cdecl Sub_1156310(int, int);                    // 0x1156310
-void  __cdecl Sub_1156b40(int, int, int);               // 0x1156b40 (MIX_filteradd)
-void  __cdecl Sub_1142730(int);                         // 0x1142730
+extern "C" void  __cdecl MIX_filteradd(int, int, int);               // 0x1156b40 (MIX_filteradd)
+extern "C" void  __cdecl FUN_01142730(int);                         // 0x1142730
 int   __cdecl Sub_1156800(void);                        // 0x1156800
 #define D  (A32(0x16e7c78))
 void FUN_01140930(int a, int val);
@@ -878,7 +878,7 @@ int F_01140760(void)
 // @ 0x01140780
 int F_01140780(void)
 {
-    Sub_1142730(gMixState.chans);
+    FUN_01142730(gMixState.chans);
     if (g_16e7c1c != 0) {
         int v = gMixState.chans;
         gMixState.a = gSavedMixState.a;
@@ -907,7 +907,7 @@ int F_01140b20(int a, int val)
     if (*(unsigned char*)(o + 0x23) > 0) {
         short* ps = (short*)(o + 4);
         do {
-            Sub_1156b40(*ps, i, val);
+            MIX_filteradd(*ps, i, val);
             i++;
             ps++;
         } while (i < (int)*(unsigned char*)(o + 0x23));

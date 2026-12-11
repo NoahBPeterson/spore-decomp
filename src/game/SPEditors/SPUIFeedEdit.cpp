@@ -1697,7 +1697,7 @@ struct S_5508a0 {
     unsigned long long f();   // 0x005508a0
 };
 cObstacleManager* __cdecl FUN_00b3d3c0(void);
-void  __cdecl FUN_00efc8c0(int);
+extern "C" void  __cdecl FUN_00efc8c0(int);
 extern "C" void* __cdecl GetManager_00957f30(void);   // UTFWin::GetManager
 extern "C" void* __cdecl GetDefaultAllocator_009512c0(void);
 void UpdateMouseFocus(int v);  // 0x00804f50

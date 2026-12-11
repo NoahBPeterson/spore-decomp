@@ -774,7 +774,7 @@ struct VecU32 { uint32_t* b; uint32_t* e; uint32_t* c;
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
-extern "C" int __cdecl FUN_00687bc0(int id);          // clamp id against table size (0x687bc0)
+extern "C" int __cdecl SetCount(int id);          // clamp id against table size (0x687bc0)
 extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
 struct WStr {
@@ -917,7 +917,7 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 // ---- items of slice s0068c330 end
 
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void SetNameCallbacks(void* a, void* b);                  // 0x08dd8d0
+extern "C" void FUN_008dd8d0(void* a, void* b);                  // 0x08dd8d0
 extern "C" void* GetResourceManager();                               // 0x067dcd0
 extern "C" char gAllocTag[];         // 0x13ebc58 "App"
 extern "C" char gEASTLFile[];        // 0x13ebb38 allocator.h path
@@ -2552,7 +2552,7 @@ extern "C" void Iterate2(VecWStr* v0, VecU32* v1)
 // @ 0x006884f0
 void EntrySet(int id, unsigned char b, int a3, const WStrRange* p4, const WStrRange* p5)
 {
-  int res = FUN_00687bc0(id);
+  int res = SetCount(id);
   if (res == id)
     g_entryVec.mpBegin[res].b = b;
   g_entryVec.mpBegin[id].a3 = a3;
@@ -2569,7 +2569,7 @@ void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
     int n = ((EA::ArgScript::cArguments*)args)->NumArguments();
     if ((unsigned)(n - 4) <= 1) {
       int id = atol(args->operator[](1));
-      int capped = FUN_00687bc0(id);
+      int capped = SetCount(id);
       EntryVec* vec = mpEntries;
       Entry40* e = vec->mpBegin + id;
       if (capped == id)
@@ -2789,7 +2789,7 @@ extern "C" bool FUN_0068da70(void* p1, void* p2, void* p3, void* p4, void* p5, i
 // @ 0x0068da90
 extern "C" void FUN_0068da90()
 {
-    SetNameCallbacks((void*)&FUN_0068da70, (void*)FUN_0068d1a0);
+    FUN_008dd8d0((void*)&FUN_0068da70, (void*)FUN_0068d1a0);
 }
 
 // @ 0x0068dab0

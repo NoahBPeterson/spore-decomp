@@ -10,7 +10,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_PropDefaultValue;                 // 0x015d1168 (default "value" variant)
-extern unsigned* GetDefaultPropValue();                          // 0x0068a2e0
+extern "C" unsigned* FUN_0068a2e0();                          // 0x0068a2e0
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
@@ -251,7 +251,7 @@ struct EString {
   const char* c_str();             // 0x006b55c0
 };
 extern const EStringView* GetEmptyStringView();                  // 0x006bb660
-extern unsigned* GetDefaultPropValue();                          // 0x0068a2e0
+extern "C" unsigned* FUN_0068a2e0();                          // 0x0068a2e0
 struct IRefThing { virtual int AddRef(); virtual int Release(); };
 struct Elem {
   unsigned int first;      // +0x00
@@ -402,7 +402,7 @@ class cEntryMap {
   bool mFlag;         // +0x40
   bool Set(unsigned key, const Variant_s0082_8c30* value, unsigned flags, IRef* ref);
 };
-MapNode* LowerBound(MapNode* first, MapNode* last, unsigned* key, bool flag);   // 0x00d01210
+extern "C" MapNode* Fd01210(MapNode* first, MapNode* last, unsigned* key, bool flag);   // 0x00d01210
 // ---- items of slice s00828c30 end
 
 // ---- items of slice s008284a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -677,7 +677,7 @@ void CPL::func20h()
     } else {
       const void* pv = (src->mTypeId == 0x13 || src->mTypeId == 0x10)
                            ? VarData(src)
-                           : (const void*)GetDefaultPropValue();
+                           : (const void*)FUN_0068a2e0();
       w->Set80(*(const unsigned*)pv);
     }
   }
@@ -740,7 +740,7 @@ bool cEntryMap::Set(unsigned key, const Variant_s0082_8c30* value, unsigned flag
     b.s.extra = a.extra;
     MapVec& vec = mVec;
     MapNode* end = vec.mEnd;
-    it = LowerBound(vec.mBegin, end, &b.key, mFlag);
+    it = Fd01210(vec.mBegin, end, &b.key, mFlag);
     if (it == end || b.key < it->key)
       it = vec.Insert(it, &b);
   }

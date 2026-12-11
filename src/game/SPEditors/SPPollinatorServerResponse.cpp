@@ -169,7 +169,7 @@ struct HandlerMap {
 extern HandlerMap gElementHandlers;   // 0x015f5088
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; char color; char side; };
 struct StrNode : RBNode { StrPair mValue; };
-void RBTreeInsert(RBNode* n, RBNode* parent, RBNode* anchor, int side);   // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(RBNode* n, RBNode* parent, RBNode* anchor, int side);   // 0x009216a0
 struct StrMapIter { StrNode* mpNode; StrMapIter() {} StrMapIter(StrNode* n) : mpNode(n) {} };  // user ctors: returned through a hidden pointer, as retail does
 struct StrMap {
     char pad0[4];
@@ -706,7 +706,7 @@ StrMapIter StrMap::DoInsertValueImpl(RBNode* pNodeParent, const StrPair& value, 
         side = 1;
     StrNode* n = (StrNode*)operator new[](0x30, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (&n->mValue) new (&n->mValue) StrPair(value);
-    RBTreeInsert(n, pNodeParent, &mAnchor, side);
+    RBTreeInsert_009216a0(n, pNodeParent, &mAnchor, side);
     ++mnSize;
     StrMapIter it(n);
     return it;
@@ -879,8 +879,8 @@ void SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse()
 }
 
 // the game's allocator entry points that XML_ParserCreate_MM is given
-extern void* __cdecl XMLAlloc(size_t size);                  // 0x006abeb0
-extern void* __cdecl XMLRealloc(void* p, size_t size);       // 0x00900b10
+extern "C" void* __cdecl FUN_006abeb0(size_t size);                  // 0x006abeb0
+extern "C" void* __cdecl FUN_00900b10(void* p, size_t size);       // 0x00900b10
 extern void __cdecl XMLFree(void* p);                        // 0x00f47410
 
 // @ 0x006155f0
@@ -903,8 +903,8 @@ void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
     gEndHandlers.insert(p);
     SetHandler(p, L"Status", &SP::Pollen::cServerResponse_s0061_4f20::GetStatus);        // L"Status"
     gEndHandlers.insert(p);
-    gXMLMemorySuite.malloc_fcn = XMLAlloc;
-    gXMLMemorySuite.realloc_fcn = XMLRealloc;
+    gXMLMemorySuite.malloc_fcn = FUN_006abeb0;
+    gXMLMemorySuite.realloc_fcn = FUN_00900b10;
     gXMLMemorySuite.free_fcn = XMLFree;
     gbDictInit = true;
 }

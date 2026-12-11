@@ -452,7 +452,7 @@ void*  __cdecl FUN_00695b40(void* a, void* b, void* c);          // 0x695b40 set
 void*  __cdecl FUN_01021090();                                   // 0x1021090 GetPlayerEmpireID
 void*  __cdecl FUN_01021260();                                   // 0x1021260 cSPLivingUniverse::GetActivePlanet
 void*  __cdecl FUN_01021370();                                   // 0x1021370 cSPLivingUniverse::GetPlayerHomePlanet
-SP::cSPSpaceEconomyTuning* __cdecl FUN_0102f810();                                   // 0x102f810 economy tuning singleton
+extern "C" SP::cSPSpaceEconomyTuning* __cdecl GetSpaceEconomyTuning();                                   // 0x102f810 economy tuning singleton
 void*  __cdecl FUN_00c88810(void* a, void* b);                   // 0xc88810 Simulator::cSpatialObject::SetModelKey
 void*  __cdecl FUN_00bd9e50(void* a);                            // 0xbd9e50 model-key refresh
 void*  __cdecl FUN_00b18550(void* a, void* b);                   // 0xb18550 SP::cGameData::SetGameDataOwner2
@@ -684,7 +684,7 @@ namespace SP {
 PlanetRec* __cdecl GetActivePlanetRecord();                    // 0x010212a0
 }
 namespace SP {
-Tuning* __cdecl GetSpaceCombatTuning();                        // 0x01029940
+extern "C" Tuning* __cdecl GetSpaceCombatTuning();                        // 0x01029940
 }
 namespace SP {
 UFOSim* __cdecl GetUFOSimulator();                             // 0x00ffbe50
@@ -702,7 +702,7 @@ namespace SP {
 const Matrix3* __cdecl Matrix3FromFacingAndUp(Matrix3* out, const Vector3_s00bc_f6f0* facing, const Vector3_s00bc_f6f0* up);   // 0x0069b440
 }
 ShipInfo* __cdecl F00ae3370(Combatant* c);                     // 0x00ae3370
-bool __cdecl F01029a10(int empire, PlanetRec* rec);            // 0x01029a10
+extern "C" bool __cdecl FUN_01029a10(int empire, PlanetRec* rec);            // 0x01029a10
 struct Flag44 { char pad[0x44]; bool mFlag; };
 Flag44* __cdecl F01021230();                                   // 0x01021230
 void __cdecl F00be9b20(PlanetRec* rec, City* city, int a, uint ownerID, float damage, int attacker, bool b);   // 0x00be9b20
@@ -949,7 +949,7 @@ extern const wchar_t kWUint32[] = L"uint32_t";    // 0x01401158  L"uint32_t"
 extern "C" float __fastcall SampleChildField260(void* child);       // 0x00bebe40
 extern "C" void* __fastcall CommunityKey(void* self);              // 0x00c9fee0
 extern "C" void* __cdecl CreateGameDataVector();                           // 0x00cd7d10
-extern "C" void* __cdecl FUN_00d3d420();                           // 0x00d3d420
+extern "C" void* __cdecl Fn_00d3d420();                           // 0x00d3d420
 extern "C" void* __cdecl FUN_00ae72d0();                           // 0x00ae72d0
 extern "C" void* __cdecl FUN_00b1e500();                           // 0x00b1e500
 extern "C" void* __cdecl EA_ConvertToString16(void* out, const char* src, int len);  // 0x0093c5a0
@@ -2045,7 +2045,7 @@ extern "C" float __cdecl FUN_00bcd480_(int empireID, float fallback, float value
             int divisor = 1;
             int activePlanet = *(int*)((u8*)FUN_01021260() + 0x13c);
             if ((int)FUN_01021370() == activePlanet) {
-                divisor = FUN_0102f810()->GetHomeWorldBuildingMultiplier();
+                divisor = GetSpaceEconomyTuning()->GetHomeWorldBuildingMultiplier();
             }
             return value / (float)divisor;
         }
@@ -2894,7 +2894,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
                 goto base;
             if (city->mField74c == (int)att && !(city->mField748 < 100.0f))
                 goto base;
-            if (!F01029a10(att, SP::GetActivePlanetRecord()))
+            if (!FUN_01029a10(att, SP::GetActivePlanetRecord()))
                 goto base;
             bool inRange;
             if ((int)b->GetPoliticalID() == player) {
@@ -3281,7 +3281,7 @@ uint8_t cCommunity_s00bd_2840::FindPeerA(cCommunity_s00bd_2840* other)
     }
 
     int* vec = (int*)((cGameNounManager_s00bd_2840*)SP_NounManager_s00bd_2840())->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)FUN_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
         (void*)0x018c6de8);
     int count = (int)(vec[2] - vec[1]) >> 2;
     for (int i = 0; i < count; ++i) {
@@ -3359,7 +3359,7 @@ uint8_t cCommunity_s00bd_2840::FindPeerB(cCommunity_s00bd_2840* other)
     }
 
     int* vec = (int*)((cGameNounManager_s00bd_2840*)SP_NounManager_s00bd_2840())->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)FUN_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
         (void*)0x018c6de8);
     int count = (int)(vec[2] - vec[1]) >> 2;
     for (int i = 0; i < count; ++i) {

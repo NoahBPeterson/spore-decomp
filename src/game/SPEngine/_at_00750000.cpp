@@ -448,7 +448,7 @@ extern "C" bool FUN_00756790(cJobRef* out, void* b, int c, void* d)
 }
 
 // @ 0x00756860
-bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src)
+extern "C" bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src)
 {
   int idx = SP::FindEltArrayIndex(src, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
   if (idx < 0) return false;

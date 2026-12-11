@@ -416,7 +416,7 @@ struct P16 { uint a, b, c, d; };
 struct AllocBlock { uint mPad0; uint mHeapFlag; };
 struct V8 { P8* mpBegin; P8* mpEnd; P8* mpCapacity; uint mAlloc; void Insert8(P8* position, uint n, const P8& value); };
 void  Construct8 (void* dst, uint n, const void* v);          // @ 0x0047ca70
-void* UninitCopy8Destruct(void* first, void* last, void* dest);  // @ 0x004763a0
+extern "C" void* UninitCopy8Destruct(void* first, void* last, void* dest);  // @ 0x004763a0
 void* Copy8Range (const void* first, const void* last, void* dest);  // @ 0x00476290
 void  operator_delete__(void* p);                              // @ 0x00f47380
 void  Construct16(void* dst, uint n, const void* v);          // @ 0x0052c8f0

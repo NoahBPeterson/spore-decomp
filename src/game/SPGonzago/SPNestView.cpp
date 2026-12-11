@@ -467,7 +467,7 @@ void __cdecl FinishEffect(uint32_t effectID);                                   
 bool __cdecl IsInteractionMode();                                                 // 0xc6a020
 void __cdecl SetOtherState(int value, int a);                                     // 0xb3d310
 void __cdecl StartToolEffect(cSimulatorObject* pObject, uint32_t a);              // 0xb48770
-bool __cdecl CheckToolSlot(cSimulatorObject* pObject, int a);                     // 0xb53940
+extern "C" bool __cdecl FUN_00b53940(cSimulatorObject* pObject, int a);                     // 0xb53940
 void __cdecl RefreshToolVisual(cSimulatorObject* pObject);                        // 0xb470b0
 uint32_t __cdecl GetModelIdForFlash(void* a, int b);                              // SP::ModelManager()->vtbl+0x28
 extern uint32_t gModelWorldName;         // 0x015a8890
@@ -581,7 +581,7 @@ void __thiscall cNestView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
     }
 
     if (pObject->mSelection.GetHighlightObject() == 0 && !mbSelected) {
-        if (!CheckToolSlot(pObject, 0)) {
+        if (!FUN_00b53940(pObject, 0)) {
             SetOtherState(1, 1);
             StartToolEffect(pObject, 1);
         }

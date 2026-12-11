@@ -10,7 +10,7 @@ namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 struct Atom;
 struct Sym2;
-Sym2* atom_vectorgensym(Sym2*, int, Atom*);  // 0x00a46830
+extern "C" Sym2* atom_vectorgensym(Sym2*, int, Atom*);  // 0x00a46830
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }

@@ -425,7 +425,7 @@ extern "C" char g_1458130[];
 extern const float DAT_01485378;          // 0.0f
 extern const float kMinDistributeSize;    // 0.0001f, the smallest size Initialize divides by
 extern const float DAT_01564f38;
-extern "C" void FUN_007ed920(void* s, void* dst);                          // embed-reader
+extern "C" void ReadVec3Vec(void* s, void* dst);                          // embed-reader
 extern const float DAT_01486110;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
@@ -1444,7 +1444,7 @@ void ReadDesc(EA::IO::IStream* stream, int /*version*/, cDescIO* d)
     ReadIntVector(stream, &d->mCurve34);
     ReadIntVector(stream, &d->mCurve48);
     ReadIntVector(stream, &d->mCurve5c);
-    FUN_007ed920(stream, &d->mCurve70);
+    ReadVec3Vec(stream, &d->mCurve70);
     ReadIntVector(stream, &d->mCurve84);
     EA::IO::ReadInt32(stream, &d->mParam98, 1, 0);
     EA::IO::ReadInt32(stream, &d->mParam9c, 1, 0);

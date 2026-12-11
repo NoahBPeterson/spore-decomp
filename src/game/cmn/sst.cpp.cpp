@@ -173,7 +173,7 @@ extern "C" int    F_011405e0(int a, void* b);                                   
 int    SNDI_getLineIndex(unsigned a);                                                 // 0x01141270
 int    SNDI_removeLineNode(SndLineQueue* queue, int v);                               // 0x01141230
 int    SNDI_freeLineNode(int* pool, int v);                                           // 0x011411a0
-int    SNDI_patchtohdr(int a0, void* a1, void* a2, void* a3, void* a4, uint8_t* a5);  // 0x011412b0
+extern "C" int    SNDI_patchtohdr(int a0, void* a1, void* a2, void* a3, void* a4, uint8_t* a5);  // 0x011412b0
 int    SNDI_popLineNode(SndLineQueue* queue);                                         // 0x01141200
 void   SND_lock();                                                                    // 0x01133450
 void   SND_unlock();                                                                  // 0x01133460

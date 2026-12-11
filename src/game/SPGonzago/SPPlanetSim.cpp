@@ -1326,7 +1326,7 @@ void F_01397890_1_3(char*, void*);
 bool F_01397890_1_4();
 bool F_01397890_1_5(void*, const char*, int);
 bool F_01397890_2_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_2_1(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_2_2(const char*, void*);
 void F_01397890_2_3(char*, void*);
 bool F_01397890_2_4();
@@ -1348,7 +1348,7 @@ bool F_01397890_5_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_5_2(const char*, void*);
 void F_01397890_5_3(char*, void*);
 bool F_01397890_6_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_6_1(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_6_2(const char*, void*);
 void F_01397890_6_3(char*, void*);
 bool F_01397890_6_4();
@@ -1377,14 +1377,14 @@ void F_01397890_11_2(const char*, void*);
 void F_01397890_11_3(char*, void*);
 bool F_01397890_11_4();
 bool F_01397890_11_5(void*, const char*, int);
-bool F_01397890_12_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_12_1(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_12_2(const char*, void*);
 void F_01397890_12_3(char*, void*);
 bool F_01397890_12_4();
 bool F_01397890_12_5(void*, const char*, int);
-bool F_01397890_13_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_13_1(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_13_2(const char*, void*);
 void F_01397890_13_3(char*, void*);
 bool F_01397890_13_4();
@@ -1394,7 +1394,7 @@ bool F_01397890_14_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_14_2(const char*, void*);
 void F_01397890_14_3(char*, void*);
 bool F_01397890_15_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397890_15_1(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_15_2(const char*, void*);
 void F_01397890_15_3(char*, void*);
 bool F_01397890_15_4();
@@ -1420,7 +1420,7 @@ void F_01397ff0_0_3(char*, void*);
 bool F_01397ff0_0_4();
 bool F_01397ff0_0_5(void*, const char*, int);
 bool F_01397ff0_1_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397ff0_1_1(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397ff0_1_2(const char*, void*);
 void F_01397ff0_1_3(char*, void*);
 bool F_01397ff0_1_4();
@@ -1444,7 +1444,7 @@ void F_01397ff0_4_3(char*, void*);
 bool F_01397ff0_4_4();
 bool F_01397ff0_4_5(void*, const char*, int);
 bool F_01397ff0_5_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01397ff0_5_1(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00c6adc0(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397ff0_5_2(const char*, void*);
 void F_01397ff0_5_3(char*, void*);
 bool F_01397ff0_5_4();
@@ -1497,8 +1497,8 @@ void F_01398420_3_2(const char*, void*);
 void F_01398420_3_3(char*, void*);
 bool F_01398420_3_4();
 bool F_01398420_3_5(void*, const char*, int);
-bool F_01398420_4_0(ISerializerReadStream_s0139_7890*, void*);
-bool F_01398420_4_1(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac8750(ISerializerReadStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398420_4_2(const char*, void*);
 void F_01398420_4_3(char*, void*);
 bool F_01398420_4_4();
@@ -3043,20 +3043,20 @@ void __cdecl FUN_01397890()
 {
     { Attribute_s0139_7890 a("mPosition", 0x3221494, 0, F_01397890_0_0, F_01397890_0_1, F_01397890_0_2, F_01397890_0_3, F_01397890_0_4, F_01397890_0_5); *(Attribute_s0139_7890*)&gAttr01397890[0] = a; }
     { Attribute_s0139_7890 a("mOrientation", 0x3e44212, 0xc, F_01397890_1_0, F_01397890_1_1, F_01397890_1_2, F_01397890_1_3, F_01397890_1_4, F_01397890_1_5); *(Attribute_s0139_7890*)&gAttr01397890[1] = a; }
-    { Attribute_s0139_7890 a("mSpiceProduction", 0x32214b1, 0x1c, F_01397890_2_0, F_01397890_2_1, F_01397890_2_2, F_01397890_2_3, F_01397890_2_4, F_01397890_2_5); *(Attribute_s0139_7890*)&gAttr01397890[2] = a; }
+    { Attribute_s0139_7890 a("mSpiceProduction", 0x32214b1, 0x1c, F_01397890_2_0, FUN_00ac88f0, F_01397890_2_2, F_01397890_2_3, F_01397890_2_4, F_01397890_2_5); *(Attribute_s0139_7890*)&gAttr01397890[2] = a; }
     { Attribute_s0139_7890 a("mMaxSize", 0x32214b6, 0x20, F_01397890_3_0, F_01397890_3_1, F_01397890_3_2, F_01397890_3_3, V_INT, X_INT); *(Attribute_s0139_7890*)&gAttr01397890[3] = a; }
     { Attribute_s0139_7890 a("mSize", 0x32214bc, 0x24, F_01397890_4_0, F_01397890_4_1, F_01397890_4_2, F_01397890_4_3, V_INT, X_INT); *(Attribute_s0139_7890*)&gAttr01397890[4] = a; }
     { Attribute_s0139_7890 a("mFinalIncome", 0x32214c2, 0x2c, F_01397890_5_0, F_01397890_5_1, F_01397890_5_2, F_01397890_5_3, V_INT, X_INT); *(Attribute_s0139_7890*)&gAttr01397890[5] = a; }
-    { Attribute_s0139_7890 a("mHappiness", 0x32214c5, 0x30, F_01397890_6_0, F_01397890_6_1, F_01397890_6_2, F_01397890_6_3, F_01397890_6_4, F_01397890_6_5); *(Attribute_s0139_7890*)&gAttr01397890[6] = a; }
+    { Attribute_s0139_7890 a("mHappiness", 0x32214c5, 0x30, F_01397890_6_0, FUN_00ac88f0, F_01397890_6_2, F_01397890_6_3, F_01397890_6_4, F_01397890_6_5); *(Attribute_s0139_7890*)&gAttr01397890[6] = a; }
     { Attribute_s0139_7890 a("mBuilding", 0x34da69b, 0x7c, F_01397890_7_0, F_01397890_7_1, R_STL, W_STL, F_01397890_7_4, F_01397890_7_5); *(Attribute_s0139_7890*)&gAttr01397890[7] = a; }
     { Attribute_s0139_7890 a("mOrnament", 0x34da69f, 0x90, F_01397890_8_0, F_01397890_8_1, R_STL, W_STL, F_01397890_8_4, F_01397890_8_5); *(Attribute_s0139_7890*)&gAttr01397890[8] = a; }
     { Attribute_s0139_7890 a("mWall", 0x34da69c, 0xa4, F_01397890_9_0, F_01397890_9_1, R_STL, W_STL, F_01397890_9_4, F_01397890_9_5); *(Attribute_s0139_7890*)&gAttr01397890[9] = a; }
     { Attribute_s0139_7890 a("mWallStyle", 0x34da69e, 0xb8, F_01397890_10_0, F_01397890_10_1, F_01397890_10_2, F_01397890_10_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[10] = a; }
     { Attribute_s0139_7890 a("mVehicleSpecialty", 0x510c373, 0x34, F_01397890_11_0, F_01397890_11_1, F_01397890_11_2, F_01397890_11_3, F_01397890_11_4, F_01397890_11_5); *(Attribute_s0139_7890*)&gAttr01397890[11] = a; }
-    { Attribute_s0139_7890 a("mName", 0x54ff019, 0x40, F_01397890_12_0, F_01397890_12_1, F_01397890_12_2, F_01397890_12_3, F_01397890_12_4, F_01397890_12_5); *(Attribute_s0139_7890*)&gAttr01397890[12] = a; }
-    { Attribute_s0139_7890 a("mDescription", 0x6cb88ca, 0x50, F_01397890_13_0, F_01397890_13_1, F_01397890_13_2, F_01397890_13_3, F_01397890_13_4, F_01397890_13_5); *(Attribute_s0139_7890*)&gAttr01397890[13] = a; }
+    { Attribute_s0139_7890 a("mName", 0x54ff019, 0x40, FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, F_01397890_12_3, F_01397890_12_4, F_01397890_12_5); *(Attribute_s0139_7890*)&gAttr01397890[12] = a; }
+    { Attribute_s0139_7890 a("mDescription", 0x6cb88ca, 0x50, FUN_00ac87c0, FUN_00ac87f0, F_01397890_13_2, F_01397890_13_3, F_01397890_13_4, F_01397890_13_5); *(Attribute_s0139_7890*)&gAttr01397890[13] = a; }
     { Attribute_s0139_7890 a("mCaptureID", 0x55ba598, 0x38, F_01397890_14_0, F_01397890_14_1, F_01397890_14_2, F_01397890_14_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[14] = a; }
-    { Attribute_s0139_7890 a("mCapturePercent", 0x55ba59e, 0x3c, F_01397890_15_0, F_01397890_15_1, F_01397890_15_2, F_01397890_15_3, F_01397890_15_4, F_01397890_15_5); *(Attribute_s0139_7890*)&gAttr01397890[15] = a; }
+    { Attribute_s0139_7890 a("mCapturePercent", 0x55ba59e, 0x3c, F_01397890_15_0, FUN_00ac88f0, F_01397890_15_2, F_01397890_15_3, F_01397890_15_4, F_01397890_15_5); *(Attribute_s0139_7890*)&gAttr01397890[15] = a; }
     { Attribute_s0139_7890 a("mTurretLocations", 0x55a554d, 0x28, F_01397890_16_0, F_01397890_16_1, F_01397890_16_2, F_01397890_16_3, F_01397890_16_4, F_01397890_16_5); *(Attribute_s0139_7890*)&gAttr01397890[16] = a; }
     { Attribute_s0139_7890 a("mLevelHandle", 0x689db9f, 0xbc, F_01397890_17_0, F_01397890_17_1, F_01397890_17_2, F_01397890_17_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[17] = a; }
     { Attribute_s0139_7890 a("mTextureHandle", 0x689dba2, 0xc0, F_01397890_18_0, F_01397890_18_1, F_01397890_18_2, F_01397890_18_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[18] = a; }
@@ -3066,11 +3066,11 @@ void __cdecl FUN_01397890()
 void __cdecl FUN_01397ff0()
 {
     { Attribute_s0139_7890 a("mPoliticalID", 0x32218ad, 0x14, F_01397ff0_0_0, F_01397ff0_0_1, F_01397ff0_0_2, F_01397ff0_0_3, F_01397ff0_0_4, F_01397ff0_0_5); *(Attribute_s0139_7890*)&gAttr01397ff0[0] = a; }
-    { Attribute_s0139_7890 a("mWealth", 0x32218d3, 0x1c, F_01397ff0_1_0, F_01397ff0_1_1, F_01397ff0_1_2, F_01397ff0_1_3, F_01397ff0_1_4, F_01397ff0_1_5); *(Attribute_s0139_7890*)&gAttr01397ff0[1] = a; }
+    { Attribute_s0139_7890 a("mWealth", 0x32218d3, 0x1c, F_01397ff0_1_0, FUN_00ac88f0, F_01397ff0_1_2, F_01397ff0_1_3, F_01397ff0_1_4, F_01397ff0_1_5); *(Attribute_s0139_7890*)&gAttr01397ff0[1] = a; }
     { Attribute_s0139_7890 a("mColorID", 0x5d6ab6b, 0x18, F_01397ff0_2_0, F_01397ff0_2_1, F_01397ff0_2_2, F_01397ff0_2_3, F_01397ff0_2_4, F_01397ff0_2_5); *(Attribute_s0139_7890*)&gAttr01397ff0[2] = a; }
     { Attribute_s0139_7890 a("mNumBuildings", 0x3718b19, 0x24, F_01397ff0_3_0, F_01397ff0_3_1, F_01397ff0_3_2, F_01397ff0_3_3, F_01397ff0_3_4, F_01397ff0_3_5); *(Attribute_s0139_7890*)&gAttr01397ff0[3] = a; }
     { Attribute_s0139_7890 a("mNumTurrets", 0x3718b1a, 0x20, F_01397ff0_4_0, F_01397ff0_4_1, F_01397ff0_4_2, F_01397ff0_4_3, F_01397ff0_4_4, F_01397ff0_4_5); *(Attribute_s0139_7890*)&gAttr01397ff0[4] = a; }
-    { Attribute_s0139_7890 a("mModelKeys", 0x4acca33, 0, F_01397ff0_5_0, F_01397ff0_5_1, F_01397ff0_5_2, F_01397ff0_5_3, F_01397ff0_5_4, FUN_00c6c4e0); *(Attribute_s0139_7890*)&gAttr01397ff0[5] = a; }
+    { Attribute_s0139_7890 a("mModelKeys", 0x4acca33, 0, F_01397ff0_5_0, FUN_00c6adc0, F_01397ff0_5_2, F_01397ff0_5_3, F_01397ff0_5_4, FUN_00c6c4e0); *(Attribute_s0139_7890*)&gAttr01397ff0[5] = a; }
 }
 
 // @ 0x01398270
@@ -3089,7 +3089,7 @@ void __cdecl FUN_01398420()
     { Attribute_s0139_7890 a("mNumCharges", 0x355ee48, 0x10, F_01398420_1_0, F_01398420_1_1, F_01398420_1_2, F_01398420_1_3, F_01398420_1_4, F_01398420_1_5); *(Attribute_s0139_7890*)&gAttr01398420[1] = a; }
     { Attribute_s0139_7890 a("mPosition", 0x355ee49, 0x18, F_01398420_2_0, F_01398420_2_1, F_01398420_2_2, F_01398420_2_3, F_01398420_2_4, F_01398420_2_5); *(Attribute_s0139_7890*)&gAttr01398420[2] = a; }
     { Attribute_s0139_7890 a("mItemType", 0x355ee4a, 0, F_01398420_3_0, F_01398420_3_1, F_01398420_3_2, F_01398420_3_3, F_01398420_3_4, F_01398420_3_5); *(Attribute_s0139_7890*)&gAttr01398420[3] = a; }
-    { Attribute_s0139_7890 a("mHasMoved", 0x4fcdb10, 0x14, F_01398420_4_0, F_01398420_4_1, F_01398420_4_2, F_01398420_4_3, F_01398420_4_4, F_01398420_4_5); *(Attribute_s0139_7890*)&gAttr01398420[4] = a; }
+    { Attribute_s0139_7890 a("mHasMoved", 0x4fcdb10, 0x14, FUN_00ac8750, FUN_00ac8780, F_01398420_4_2, F_01398420_4_3, F_01398420_4_4, F_01398420_4_5); *(Attribute_s0139_7890*)&gAttr01398420[4] = a; }
 }
 
 // @ 0x006c0200
