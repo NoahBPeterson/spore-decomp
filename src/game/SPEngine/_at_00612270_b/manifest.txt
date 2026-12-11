@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_00612270_b.cpp  ?UninitializedCopyIter@@YA?AUGenIter@@UCGenIter@@0U1@@Z  00612e00  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

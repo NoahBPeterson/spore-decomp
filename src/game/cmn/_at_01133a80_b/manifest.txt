@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/cmn/_at_01133a80_b.cpp  ?FUN_01133f80@@YAPAXPAVSystem@@@Z  01133f80  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

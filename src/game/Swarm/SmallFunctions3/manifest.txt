@@ -1,0 +1,17 @@
+# source  symbol  va  flags
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a6a9c0@@YAPAUR00a6a9c0@@PAU1@UI00a6a9c0@@1PAUS00a6a9c0@@@Z  00a6a9c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a6e460@@YAPAUS_00a6e460@@PAU1@00@Z  00a6e460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a6eab0@@YAPAUS_00a6eab0@@PAU1@00@Z  00a6eab0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a84820@@YAXPAUS_00a84820@@0H@Z  00a84820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a87240@@YAPAUS_00a87240@@PAU1@00@Z  00a87240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a87300@@YGXPAUS_00a87300@@0@Z  00a87300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a87340@@YAPAUR00a87340@@PAU1@UI00a87340@@1PAUS00a87340@@@Z  00a87340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a87470@@YAPAUS_00a87470@@PAU1@00@Z  00a87470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a874b0@@YAPAUS_00a874b0@@PAU1@00@Z  00a874b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a87810@@YAXPAUS_00a87810@@0H@Z  00a87810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a882a0@@YAPAPAUS_00a882a0@@PAPAU1@00@Z  00a882a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a882f0@@YAPAPAUS_00a882f0@@PAPAU1@00@Z  00a882f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a898a0@@YAPAUR00a898a0@@PAU1@UI00a898a0@@1PAUP00a898a0@@@Z  00a898a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00a898f0@@YAXPAPAUO_00a898f0@@0PBQAU1@@Z  00a898f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00aa1bf0@@YAPAUS_00aa1bf0@@PAU1@00@Z  00aa1bf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions3.cpp  ?FUN_00aa1d30@@YAPAUR00aa1d30@@PAU1@UI00aa1d30@@1PAUS00aa1d30@@@Z  00aa1d30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_008eb250_b.cpp  ?SetSelectionRange@Page@Layout@XHTML@EA@@QAEXII@Z  008eba20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

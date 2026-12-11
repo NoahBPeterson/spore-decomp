@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_00454330_b.cpp  ?Vec3_Cross@@YAPAUVector3@@PAU1@PBU1@1@Z  00454c00  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include

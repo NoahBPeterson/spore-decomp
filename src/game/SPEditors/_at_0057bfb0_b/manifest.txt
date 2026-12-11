@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_0057bfb0_b.cpp  ??0?$basic_string@DVallocator@eastl@@@eastl@@QAE@ABV01@@Z  0057cb10  /O2 /MD /Gy /TP /GS- /Isrc/game/include

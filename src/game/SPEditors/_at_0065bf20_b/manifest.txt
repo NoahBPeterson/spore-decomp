@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_0065bf20_b.cpp  ?FUN_0065c480@cSPUIFeedEditAssetView@@QAEPAV1@H@Z  0065c480  /O2 /MD /Gy /TP /Isrc/game/include

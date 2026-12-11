@@ -1,0 +1,9 @@
+# source  symbol  va  flags
+../src/game/SPAudio/SmallFunctions3.cpp  ?FUN_00a22680@@YAPAUS_00a22680@@PAU1@00@Z  00a22680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions3.cpp  ?FUN_00a33d90@@YAPAUS_00a33d90@@PAU1@00@Z  00a33d90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions3.cpp  ?FUN_00a3e040@@YAPAUS_00a3e040@@PAU1@00@Z  00a3e040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/SmallFunctions3.cpp  ?FUN_00a3f840@@YAPAUS_00a3f840@@PAU1@00@Z  00a3f840  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions3.cpp  ?FUN_00a3fc40@@YAPAUS_00a3fc40@@PAU1@00@Z  00a3fc40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/SmallFunctions3.cpp  ?FUN_00a47f50@@YA_NPAUS_00a47f50@@PAX@Z  00a47f50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions3.cpp  ?FUN_00a4c690@@YAXPAUA_00a4c690@@@Z  00a4c690  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPAudio/SmallFunctions3.cpp  ?FUN_00a4c6d0@@YAXPAUA_00a4c6d0@@@Z  00a4c6d0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include

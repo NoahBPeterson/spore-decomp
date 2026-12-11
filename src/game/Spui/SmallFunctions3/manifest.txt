@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/Spui/SmallFunctions3.cpp  ?FUN_007f5fa0@@YAPAUT_007f5fa0@@PAU1@00@Z  007f5fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions3.cpp  ?FUN_007f6e60@@YAPAUR007f6e60@@PAU1@UI007f6e60@@1PAUS007f6e60@@@Z  007f6e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions3.cpp  ?FUN_0080a4f0@@YGXPAPAUnode_0080a4f0@@I@Z  0080a4f0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/Spui/SmallFunctions3.cpp  ?FUN_0080aea0@@YAPAUT_0080aea0@@PAU1@00@Z  0080aea0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions3.cpp  ?FUN_0080aee0@@YAPAUT_0080aee0@@PAU1@00@Z  0080aee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions3.cpp  ?FUN_0080cab0@@YAPAUS_0080cab0@@PAU1@00@Z  0080cab0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions3.cpp  ?FUN_0080caf0@@YAPAUS_0080caf0@@PAU1@00@Z  0080caf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
