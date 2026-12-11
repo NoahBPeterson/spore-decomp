@@ -9,6 +9,7 @@
 #include <new>
 #include <math.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- 2D geometry helpers ---------------------------------------------------
 // Flat 0x14-byte curve endpoint record iterated by CopyE20Range. PathIntersection in

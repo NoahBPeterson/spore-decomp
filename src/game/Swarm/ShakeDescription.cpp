@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 void* ReadIntVector(void*, void*);  // 0x007d27d0

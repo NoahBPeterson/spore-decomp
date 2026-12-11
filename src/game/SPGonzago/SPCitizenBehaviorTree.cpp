@@ -37,6 +37,7 @@ extern "C" char g_1601760[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 float* FUN_00d917f0(float*, void*);  // 0x00d917f0
 using SP::cAnimatingCreature;

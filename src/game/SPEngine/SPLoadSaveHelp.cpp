@@ -19,6 +19,7 @@
 #include <new>
 #include <intrin.h>
 #include <wchar.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80

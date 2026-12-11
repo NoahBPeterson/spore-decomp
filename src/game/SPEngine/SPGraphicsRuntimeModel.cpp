@@ -8,6 +8,7 @@
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct Model;
 struct Stream;
 Stream* FindStream(Model const*, int, int, int, int);  // 0x0071de40

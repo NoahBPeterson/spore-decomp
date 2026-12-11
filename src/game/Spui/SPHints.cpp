@@ -11,6 +11,7 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void** CopyRefs(void**, void**, void**);  // 0x00d3b3c0
 namespace EA { namespace ResourceMan { class Key; } }

@@ -47,6 +47,7 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
 struct cGridQueue;

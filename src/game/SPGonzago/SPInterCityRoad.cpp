@@ -19,6 +19,7 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cPlanetModel; }

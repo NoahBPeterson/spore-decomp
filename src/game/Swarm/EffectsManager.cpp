@@ -8,6 +8,7 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct string8_s0084_0250; }
 void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
 

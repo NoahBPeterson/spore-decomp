@@ -11,6 +11,7 @@ extern "C" char g_13fd3fc[];
 #include "EA/UTFWinExtras/WinXHTML.h"
 using EA::UTFWinExtras::WinXHTML;
 #include "EA/UTFWin/Image.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0

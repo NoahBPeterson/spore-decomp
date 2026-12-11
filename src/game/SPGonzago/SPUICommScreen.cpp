@@ -31,6 +31,7 @@ extern "C" char g_1667bae[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 void* FUN_010666a0();  // 0x010666a0
 struct UIWindowInterface;
 float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20

@@ -34,6 +34,7 @@ using SP::cVarListSerializer;
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 struct PropertyHolder;
 int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
 struct cSPVector2;

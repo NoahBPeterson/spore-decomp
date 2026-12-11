@@ -13,6 +13,7 @@
 #include "SP/cVarListSerializer.h"
 #pragma warning(disable: 4100)
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 using SP::cEmpire;
 
 // ---- items of slice s00c59540 begin (TODO(rewrite): local stubs, replace by canonical classes)

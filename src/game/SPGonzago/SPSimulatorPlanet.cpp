@@ -48,6 +48,7 @@ using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0

@@ -10,6 +10,7 @@
 #include "EA/Audio/ResourceInstrumentBank.h"
 #include "EA/Audio/Sound.h"
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 struct Rec20;
 Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 typedef EA::Audio::ResponseCurve::ResponseCurveData ResponseCurveData;

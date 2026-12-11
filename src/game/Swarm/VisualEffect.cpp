@@ -26,6 +26,7 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 #pragma intrinsic(_ReadWriteBarrier)
 

@@ -41,6 +41,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct Obj;
 struct V3_s00ef_d020;
 V3_s00ef_d020* ObjPlaneVec(Obj*, V3_s00ef_d020*);  // 0x00efd8e0

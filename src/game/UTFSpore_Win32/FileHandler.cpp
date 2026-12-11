@@ -10,6 +10,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl strcmp(const char*, const char*);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned);
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 wchar_t* ComponentAt(wchar_t*, wchar_t*, int);  // 0x00920da0
 #pragma function(memcpy)

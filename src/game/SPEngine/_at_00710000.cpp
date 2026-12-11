@@ -15,6 +15,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <stddef.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct Elem50;
 Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

@@ -24,6 +24,7 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 bool FUN_00c7d090(void*, int*);  // 0x00c7d090
 namespace SP { class cPropertyList; }
 bool ParseHelper(SP::cPropertyList*, unsigned int, bool);  // 0x0064f350

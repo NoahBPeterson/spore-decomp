@@ -7,6 +7,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { char const* GetTextLine(char const*, char const*, char const**); } }  // 0x0093d0b0
 namespace EA { namespace IO { void FUN_00930dd0(wchar_t const*, wchar_t const**, wchar_t const**, wchar_t const**); } }  // 0x00930dd0
 struct Range;

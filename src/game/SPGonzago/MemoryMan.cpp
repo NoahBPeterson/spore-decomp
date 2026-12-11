@@ -42,6 +42,7 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 

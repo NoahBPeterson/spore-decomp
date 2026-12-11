@@ -24,6 +24,7 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+void operator delete[](void*);  // 0x00f47380
 unsigned int* UpperBound(unsigned int*, unsigned int*, unsigned int const*);  // 0x009212c0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0

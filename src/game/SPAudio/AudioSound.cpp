@@ -17,6 +17,7 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+void operator delete[](void*);  // 0x00f47380
 int FUN_00921340(unsigned int);  // 0x00921340
 
 using EA::Audio::Envelope;

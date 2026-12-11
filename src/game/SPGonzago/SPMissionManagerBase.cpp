@@ -15,6 +15,7 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using eastl::rbtree_node_base;

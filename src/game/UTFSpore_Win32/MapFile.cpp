@@ -7,6 +7,7 @@
 #include "game/types.h"
 #include "eastl/map.h"
 #include "EA/Dasm/DisassemblerX86.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char* buffer, const char* format, ...);

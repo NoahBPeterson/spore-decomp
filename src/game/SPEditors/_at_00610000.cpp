@@ -19,6 +19,7 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+void operator delete[](void*);  // 0x00f47380
 struct EntryFindData;
 void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
 struct cJob;

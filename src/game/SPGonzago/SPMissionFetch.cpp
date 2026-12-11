@@ -16,6 +16,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { bool IsItemARare(unsigned int*); }  // 0x0103a3c0
 namespace SP { class cString; }
 namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360

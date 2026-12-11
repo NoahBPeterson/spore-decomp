@@ -14,6 +14,7 @@ extern "C" char g_147a96c[];
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+void operator delete[](void*);  // 0x00f47380
 struct ARCObj;
 struct IRefLite;
 ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0

@@ -15,6 +15,7 @@ extern "C" void* __cdecl Raster_Initialize(void* p, int a, int b, int c, int d, 
 extern "C" void* __cdecl GetD3DCAPS9();                                   // @ 0x11f8af0
 #include <new>
 #include <stdlib.h>
+void operator delete[](void*);  // 0x00f47380
 
 struct E8 { int a, b; E8() {} E8(int x, int y) : a(x), b(y) {} ~E8(); };
 struct D1 { E8 v[4]; };

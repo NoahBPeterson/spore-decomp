@@ -35,6 +35,7 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "EA/ArgScript/cCommandBase.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
 struct Cr_s009fa9a0;
 void f_009fb830(Cr_s009fa9a0*, float);  // 0x009fb830

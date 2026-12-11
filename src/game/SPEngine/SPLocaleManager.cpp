@@ -12,6 +12,7 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 struct Deque;
 unsigned int __stdcall DirectoryIteratorRead(wchar_t const*, Deque*, wchar_t const*, unsigned char, unsigned int, bool);  // 0x0092ef40
 struct DPFile;

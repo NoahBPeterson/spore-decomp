@@ -16,6 +16,7 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 class cSPUILayout_s00dd_4b20;
 cSPUILayout_s00dd_4b20* GetEventLogItemLayout();  // 0x00dd5990
 struct RBNode;

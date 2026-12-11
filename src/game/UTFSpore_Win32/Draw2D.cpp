@@ -25,6 +25,7 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include <math.h>
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
+void operator delete[](void*);  // 0x00f47380
 struct Rec40;
 Rec40* uninitialized_copy_Rec40(Rec40 const*, Rec40 const*, Rec40*);  // 0x00951c30
 struct Rec20;

@@ -40,6 +40,7 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 bool FUN_006ad050(char*);  // 0x006ad050

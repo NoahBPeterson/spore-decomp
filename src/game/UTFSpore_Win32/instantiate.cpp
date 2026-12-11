@@ -16,6 +16,7 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
+void operator delete[](void*);  // 0x00f47380
 void QuickSortU32(unsigned int*, unsigned int*, int);  // 0x005100c0
 void InsertionSortSimpleU32(unsigned int*, unsigned int*);  // 0x005102d0
 void InsertionSortU32(unsigned int*, unsigned int*);  // 0x00510240

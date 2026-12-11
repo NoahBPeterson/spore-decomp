@@ -15,6 +15,7 @@ extern "C" char g_15820f8[];
 #include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCity.h"
+void operator delete[](void*);  // 0x00f47380
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00d06710 begin (TODO(rewrite): local stubs, replace by canonical classes)

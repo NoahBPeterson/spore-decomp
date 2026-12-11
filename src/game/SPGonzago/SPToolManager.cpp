@@ -44,6 +44,7 @@ using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct Vec3;
 void ComputeToolEffectPosition(Vec3*, float, float, float, float);  // 0x0104e060
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

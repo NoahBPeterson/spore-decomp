@@ -23,6 +23,7 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 class tIWindow;
 void SetImageFromKey(tIWindow*, unsigned int*);  // 0x00e2f5c0
 namespace EA { namespace ResourceMan { class Key; } }

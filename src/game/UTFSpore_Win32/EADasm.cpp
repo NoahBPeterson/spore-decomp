@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include "EA/Dasm/DasmData.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char*);

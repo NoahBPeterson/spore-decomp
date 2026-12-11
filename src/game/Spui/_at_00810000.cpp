@@ -36,6 +36,7 @@ extern "C" char g_164d858[];
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 namespace SP { class cIMovieSystem; }

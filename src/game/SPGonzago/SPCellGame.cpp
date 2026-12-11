@@ -35,6 +35,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cCellMode.h"
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 Vector3 gCellWorldCenter;                         // 0x016b3c28 centre of the cell world (y at +4, z at +8)
 char gCellIdentityRotation[36];                   // 0x016b3dac identity rotation matrix, filled at startup

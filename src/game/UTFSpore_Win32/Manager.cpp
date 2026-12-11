@@ -15,6 +15,7 @@ extern "C" char g_1436ab8[];
 #include <intrin.h>
 #include <new>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct AutoRefObj;
 AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct Iter_008de840;

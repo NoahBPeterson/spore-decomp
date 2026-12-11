@@ -43,6 +43,7 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cStarManager.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250

@@ -43,6 +43,7 @@ extern "C" char g_157a1f8[];
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+void operator delete[](void*);  // 0x00f47380
 struct Vector3;
 Vector3* FUN_00bcebc0();  // 0x00bcebc0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;

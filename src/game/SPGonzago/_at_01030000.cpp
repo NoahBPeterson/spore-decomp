@@ -30,6 +30,7 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)

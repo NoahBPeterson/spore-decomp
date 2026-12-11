@@ -25,6 +25,7 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct string8_s0084_0250; }
 void SprintfAppend(eastl::string8_s0084_0250*, char const*, ...);  // 0x00840c70
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780

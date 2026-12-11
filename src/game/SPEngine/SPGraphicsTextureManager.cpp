@@ -37,6 +37,7 @@ inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
 #include "EA/Swarm/cFastParticlesEffect.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void* FUN_00761c00();  // 0x00761c00

@@ -12,6 +12,7 @@
 #include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10

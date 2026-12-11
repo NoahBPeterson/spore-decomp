@@ -15,6 +15,7 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cJob.h"
 #include "EA/UTFWin/IWindow.h"
+void operator delete[](void*);  // 0x00f47380
 using EA::UTFWin::IWindow;
 
 // ---- items of slice s00637f80 begin (TODO(rewrite): local stubs, replace by canonical classes)

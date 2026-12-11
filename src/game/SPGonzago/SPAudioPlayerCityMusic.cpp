@@ -13,6 +13,7 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/LimitStopwatch.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct ResMusic;

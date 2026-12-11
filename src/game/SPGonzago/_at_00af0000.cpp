@@ -42,6 +42,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 #pragma intrinsic(sqrt)
 

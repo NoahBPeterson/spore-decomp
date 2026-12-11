@@ -22,6 +22,7 @@ extern "C" char g_13ec458[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 bool FUN_010423d0();  // 0x010423d0
 void FUN_00799320(float*, float*);  // 0x00799320
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;

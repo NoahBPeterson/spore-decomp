@@ -7,6 +7,7 @@
 #include "SP/cTribe.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cVarListSerializer.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void fn_00692ca0();

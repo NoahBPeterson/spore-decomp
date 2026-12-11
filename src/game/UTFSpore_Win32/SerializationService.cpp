@@ -16,6 +16,7 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memc
 #include <intrin.h>
 #include <string.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 struct ARCObj;
 struct IRefLite;
 ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0

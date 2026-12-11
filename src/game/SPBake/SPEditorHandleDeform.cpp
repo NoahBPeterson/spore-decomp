@@ -14,6 +14,7 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 namespace SP { class cISPEditorTactilityManager; }

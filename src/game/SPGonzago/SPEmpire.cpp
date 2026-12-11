@@ -19,6 +19,7 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPColorRGB;
 cSPColorRGB* AdjustColor(cSPColorRGB*, float, float, float, float, float);  // 0x00b6e4b0
 namespace EA { namespace ResourceMan { class Key; } }

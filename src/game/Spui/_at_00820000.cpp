@@ -18,6 +18,7 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::Variant;
 

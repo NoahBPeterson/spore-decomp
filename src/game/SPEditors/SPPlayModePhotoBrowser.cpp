@@ -32,6 +32,7 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0

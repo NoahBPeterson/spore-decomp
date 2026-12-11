@@ -24,6 +24,7 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }

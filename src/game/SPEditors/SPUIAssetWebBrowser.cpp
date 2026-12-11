@@ -12,6 +12,7 @@
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 

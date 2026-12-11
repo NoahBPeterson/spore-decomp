@@ -55,6 +55,7 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct AssetInfo;
 AssetInfo* FUN_0065cdc0(AssetInfo*, AssetInfo*, AssetInfo*);  // 0x0065cdc0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

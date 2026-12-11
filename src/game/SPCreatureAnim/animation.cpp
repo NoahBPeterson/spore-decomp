@@ -9,6 +9,7 @@
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 int BehaviorLookup(unsigned int*);  // 0x009fc310
 void FUN_009cd930(char*, float*);  // 0x009cd930
 namespace nSPCreatureAnim { namespace latest_version { struct animation_static_data; } }

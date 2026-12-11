@@ -20,6 +20,7 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 float* FUN_00e0b580(float*, void*, float*, float*, float*, float, void*);  // 0x00e0b580
 struct IV_s00b6_94a0;
 void FUN_00b69aa0(IV_s00b6_94a0*, float, float, unsigned int);  // 0x00b69aa0

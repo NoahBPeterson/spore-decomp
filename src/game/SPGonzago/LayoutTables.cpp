@@ -49,6 +49,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/list.h"
 #include "SPGonzago/LayoutTables.h"
+void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 typedef EA::Allocator::StackAllocator::Block Block;

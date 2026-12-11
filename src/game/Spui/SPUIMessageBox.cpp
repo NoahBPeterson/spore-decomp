@@ -18,6 +18,7 @@ extern "C" char g_1418dd4[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cString.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct IPropertyMap;
 bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
 namespace SP { class cString; }

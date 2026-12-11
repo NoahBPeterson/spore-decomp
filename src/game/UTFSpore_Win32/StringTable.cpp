@@ -16,6 +16,7 @@ extern "C" char g_1446b40[];
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+void operator delete[](void*);  // 0x00f47380
 using EA::ResourceMan::KeyFilter;
 #pragma intrinsic(_InterlockedExchange)
 

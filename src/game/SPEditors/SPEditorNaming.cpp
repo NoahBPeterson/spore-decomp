@@ -30,6 +30,7 @@
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPUIAssetGrid.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void ScreenToWindow(float, float, float*, float*);  // 0x00804f80
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using EA::UTFWin::IDrawable;

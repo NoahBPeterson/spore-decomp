@@ -13,6 +13,7 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+void operator delete[](void*);  // 0x00f47380
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 struct UIWindowInterface;

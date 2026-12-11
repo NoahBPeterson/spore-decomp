@@ -31,6 +31,7 @@ extern unsigned g_timeout_143dffc;
 #include <time.h>
 #include <new>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 int FUN_00921340(unsigned int);  // 0x00921340

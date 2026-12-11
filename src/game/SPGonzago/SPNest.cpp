@@ -27,6 +27,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void UnregisterCell(void*, int);  // 0x00b530e0
 float FUN_00c0b440(unsigned int);  // 0x00c0b440

@@ -18,6 +18,7 @@ extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13fc890[];

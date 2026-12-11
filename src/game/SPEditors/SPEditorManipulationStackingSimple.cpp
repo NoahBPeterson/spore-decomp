@@ -19,6 +19,7 @@
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct RefObj_s004a_7c30;
 struct SocketUintVector;
 void ReleaseRefs(RefObj_s004a_7c30*, SocketUintVector*);  // 0x004a8860

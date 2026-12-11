@@ -8,6 +8,7 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/IStream.h"
+void operator delete[](void*);  // 0x00f47380
 
 namespace EA { namespace ResourceMan { class KeyFilter; } }
 

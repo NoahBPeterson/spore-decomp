@@ -26,6 +26,7 @@
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace Simulator { struct cCreatureBase; }
 bool __fastcall FUN_00c0b780(Simulator::cCreatureBase*);  // 0x00c0b780
 struct IV_s00b6_94a0;

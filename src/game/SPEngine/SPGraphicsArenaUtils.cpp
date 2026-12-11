@@ -18,6 +18,7 @@ extern void  FUN_00c2e4e0();                                                    
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cString.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using rw::core::arena::Arena;
 

@@ -23,6 +23,7 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
 namespace EA { namespace IO { class IStream; } }

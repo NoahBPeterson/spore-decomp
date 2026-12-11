@@ -38,6 +38,7 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 int FUN_00ff5930(void*);  // 0x00ff5930
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;

@@ -12,6 +12,7 @@
 #include "rw/graphics/Raster.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 void* CopyBigRecRange2(void*, void*, void*);  // 0x0076e900
 void* CopyBigRecRangeBack(void*, void*, void*);  // 0x0076e9b0
 

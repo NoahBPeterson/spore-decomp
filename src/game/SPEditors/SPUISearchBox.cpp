@@ -19,6 +19,7 @@ extern "C" char g_1400ea4[];
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 namespace EA { namespace Messaging { class IHandler; } }

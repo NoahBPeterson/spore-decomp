@@ -35,6 +35,7 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cStarManager; }
 namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 namespace SP { class cGameNounManager; }

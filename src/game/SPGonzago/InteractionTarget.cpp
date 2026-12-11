@@ -7,6 +7,7 @@ extern "C" char g_1459be8[];
 
 #include "game/types.h"
 #include "SP/cInteractionTarget.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 

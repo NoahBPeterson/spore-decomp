@@ -11,6 +11,7 @@
 #include "cRefObject.h"
 #include "EA/AutoRefCount.h"
 #include "SPGonzago/SPBlobShadow.h"
+void operator delete[](void*);  // 0x00f47380
 struct Vector3_s0042_3110;
 Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110*, Vector3_s0042_3110 const*, float const*);  // 0x00423160
 bool NotEqual(void const*, void const*);  // 0x0041dd90

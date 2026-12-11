@@ -2,6 +2,7 @@
 #include <intrin.h>
 #include "EA/Audio/ResponseCurve.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 
 namespace EA {
 namespace Audio {

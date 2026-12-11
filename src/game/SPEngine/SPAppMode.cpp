@@ -12,6 +12,7 @@ extern "C" char g_13eb844[];          // 0x013eb844 slot message vtable
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 
 using EA::Messaging::IHandlerRC;
 

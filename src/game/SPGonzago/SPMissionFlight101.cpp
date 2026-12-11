@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 
 namespace SP { class cPlanetRecord; }

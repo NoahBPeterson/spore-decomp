@@ -7,6 +7,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_00b0d0d0(void* dst, void* src, void* param);
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00b0d2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;

@@ -28,6 +28,7 @@ extern "C" char g_143f3e0[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "eastl/list.h"
+void operator delete[](void*);  // 0x00f47380
 void EncodeFormURL(char const*, void*);  // 0x00941e80
 using eastl::ListNodeBase;
 

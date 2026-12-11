@@ -39,6 +39,7 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cStarManager; }
 namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00

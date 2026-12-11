@@ -18,6 +18,7 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 #include "SP/Pollen/cTransactionQueue.h"
 #include "position.h"
 #include "XML_Memory_Handling_Suite.h"
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct Quad16;

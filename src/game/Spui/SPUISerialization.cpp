@@ -12,6 +12,7 @@
 typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 using EA::IO::IStream;
 using EA::Allocator::StackAllocator;
 

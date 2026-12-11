@@ -15,6 +15,7 @@ extern const int kVerbWindowIDs[5] = { 0x54acb9f6, 0x54acb9e0, 0x54acb9f1, 0x54a
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20

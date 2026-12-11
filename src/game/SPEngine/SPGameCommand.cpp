@@ -11,6 +11,7 @@
 #include "SP/cCommandServer.h"
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
+void operator delete[](void*);  // 0x00f47380
 int VariantToString(unsigned short const*, int, unsigned short, void**, int);  // 0x0093d740
 struct cStrCmp;
 void __fastcall cStrCmp_Destroy(cStrCmp*);  // 0x00d167e0

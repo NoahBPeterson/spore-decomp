@@ -53,6 +53,7 @@ using SP::cPropertyList;
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 void*         NounManager();                                  // 0x00b3d300
 void* PlanetModel();                                 // 0x00b3d350
 void*         SimTicker();                                    // 0x00b3d330

@@ -11,6 +11,7 @@
 #include "EA/XHTML/DOM/Document.h"
 #include <intrin.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0

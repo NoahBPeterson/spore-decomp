@@ -12,6 +12,7 @@ using SP::cFaceCluster;
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "SP/MeshDataFunctions.h"
+void operator delete[](void*);  // 0x00f47380
 struct Rend;
 struct Stream;
 bool WriteStream(Rend*, Stream const*);  // 0x0071dbf0

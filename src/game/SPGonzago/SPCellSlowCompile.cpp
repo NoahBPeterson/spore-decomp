@@ -10,6 +10,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { namespace Editor { struct cEditorLaunchData_s005a_8d20; } }
 namespace SP { namespace Editor { bool Launch(SP::Editor::cEditorLaunchData_s005a_8d20*); } }  // 0x005a9200

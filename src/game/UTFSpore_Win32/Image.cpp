@@ -7,6 +7,7 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include <intrin.h>
 #include <xmmintrin.h>
+void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchange)
 
 // ---- items of slice s009579f0 begin (TODO(rewrite): local stubs, replace by canonical classes)

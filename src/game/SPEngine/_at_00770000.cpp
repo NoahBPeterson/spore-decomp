@@ -25,6 +25,7 @@ extern "C" char g_140e698[];
 #include "EA/RefCountTemplate.h"
 #include <math.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50

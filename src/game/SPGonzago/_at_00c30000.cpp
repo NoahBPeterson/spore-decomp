@@ -70,6 +70,7 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+void operator delete[](void*);  // 0x00f47380
 int FUN_00ac8fa0(int*, int, int);  // 0x00ac8fa0
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240

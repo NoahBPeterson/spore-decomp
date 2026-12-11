@@ -19,6 +19,7 @@ extern const float gFloatA;         // 0x1676a0c
 extern const float gFloatB;         // 0x1676a10
 extern const float gFloatC;         // 0x1676a14
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 namespace eastl { struct rbtree_node_base; }

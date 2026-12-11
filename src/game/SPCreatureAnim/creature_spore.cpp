@@ -26,6 +26,7 @@
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+void operator delete[](void*);  // 0x00f47380
 unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90
 void AudioSetListener3v(int, float*);  // 0x009fbe50
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

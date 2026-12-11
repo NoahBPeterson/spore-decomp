@@ -6,6 +6,7 @@
 #include "EA/CommandLine.h"
 #include <intrin.h>
 #include <ctype.h>
+void operator delete[](void*);  // 0x00f47380
 struct LocView;
 int Locale_MakeLocaleAvailable(LocView const*, LocView const*);  // 0x0087d9a0
 namespace eastl { class allocator; }

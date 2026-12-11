@@ -11,6 +11,7 @@
 #include "SP/cIObjectDatabaseOStream.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
+void operator delete[](void*);  // 0x00f47380
 void* FUN_010666a0();  // 0x010666a0
 
 // unnamed retail callees and globals (address in the comment)

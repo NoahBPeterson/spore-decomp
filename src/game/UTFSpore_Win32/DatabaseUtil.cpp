@@ -10,6 +10,7 @@
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/SharedLibrary.h"
+void operator delete[](void*);  // 0x00f47380
 struct WStr;
 void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
 

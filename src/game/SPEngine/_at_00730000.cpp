@@ -9,6 +9,7 @@
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __cdecl FUN_0072f830(unsigned count, void* first, void* aux, void* a3, void* a4);  // 0x0072f830 (stays in the slice: not this object's)

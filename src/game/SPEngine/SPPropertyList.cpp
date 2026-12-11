@@ -21,6 +21,7 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 bool ReadVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00694440

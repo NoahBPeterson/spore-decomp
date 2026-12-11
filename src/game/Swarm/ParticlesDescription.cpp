@@ -23,6 +23,7 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned debu
                    const char* file, int line);         // 0x00f473a0
 
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 static inline uint8_t ClampUnitFloatToByte(float v) { return SseSaturate255ToByte(v); }
 
 struct cElem {

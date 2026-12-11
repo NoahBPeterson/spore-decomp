@@ -17,6 +17,7 @@
 #include "EA/Sockets/StreamSocket.h"
 #include "WSAData.h"
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 
 // ---- items of slice s00949cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)

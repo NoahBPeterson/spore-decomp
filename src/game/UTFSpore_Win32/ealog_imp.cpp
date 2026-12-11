@@ -32,6 +32,7 @@
 #include <string.h>
 #include <time.h>
 #include <windows.h>
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 namespace EA { namespace Trace { int DisplayTraceDialog(char const*, char const*); } }  // 0x00925100

@@ -16,6 +16,7 @@ extern "C" char g_13ebcdc[];
 #include <float.h>
 #include <new>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct RefPtr;
 RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*);  // 0x006df700
 

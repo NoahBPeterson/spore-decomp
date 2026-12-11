@@ -42,6 +42,7 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 class cSPCreatureBase;
 struct cStimulusContext;
 cSPCreatureBase* WatchMemoryBlock(cStimulusContext*);  // 0x00d999d0

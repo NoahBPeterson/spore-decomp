@@ -8,6 +8,7 @@
 #include "SP/cPropertyManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern const bool     kDefaultBoolValue;

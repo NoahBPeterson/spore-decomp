@@ -25,6 +25,7 @@
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct Spatial;
 void __fastcall F8a420(Spatial*);  // 0x00c8a420
 namespace SP { class cGameNounManager; class cIPropertyManager; }

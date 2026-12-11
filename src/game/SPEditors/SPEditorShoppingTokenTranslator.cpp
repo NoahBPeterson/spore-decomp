@@ -15,6 +15,7 @@
 #include "SP/cStringTokenTranslator.h"
 #include "SP/cString.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char    vtbl_013f8798[];

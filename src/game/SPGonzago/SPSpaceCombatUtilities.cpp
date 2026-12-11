@@ -22,6 +22,7 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct Vec3;
 void* SP_CreateUFO(int, int*, Vec3*);  // 0x0102acb0
 struct cSPVector3;

@@ -31,6 +31,7 @@
 #include "cSPUIResourcesKeyFilter.h"
 #include "Spui/cSPUICustomRenderer.h"
 #include "Spui/cSPUILayerManager.h"
+void operator delete[](void*);  // 0x00f47380
 void CopyRectGlobal(int*);  // 0x0082e4c0
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0

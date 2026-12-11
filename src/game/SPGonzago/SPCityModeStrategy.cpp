@@ -24,6 +24,7 @@ extern "C" void FUN_00d3d420();
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080

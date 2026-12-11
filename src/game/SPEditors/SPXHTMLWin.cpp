@@ -23,6 +23,7 @@
 #include <float.h>
 #include <wchar.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080

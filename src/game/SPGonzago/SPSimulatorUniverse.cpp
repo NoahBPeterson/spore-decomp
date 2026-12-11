@@ -27,6 +27,7 @@ extern "C" char g_1601760[];
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct tGrobShockData;
 tGrobShockData* FUN_01010bb0(tGrobShockData*, tGrobShockData*, tGrobShockData*);  // 0x01010bb0
 namespace SP { class cRelationshipManager; }

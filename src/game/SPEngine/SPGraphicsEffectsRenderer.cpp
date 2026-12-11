@@ -31,6 +31,7 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
+void operator delete[](void*);  // 0x00f47380
 int FUN_007c3af0(char const*);  // 0x007c3af0
 namespace rw { namespace graphics { class VertexDescriptor; } }
 void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor*);  // 0x006dd2a0

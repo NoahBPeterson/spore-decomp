@@ -65,23 +65,7 @@ using rw::core::filesys::DeviceDriver;
 using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
-#include "SP/Accessor.h"
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-struct Vertex3D;
-Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720200
-namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
-rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-struct OrdInfo;
-struct SoundOrd;
-bool Less1(SoundOrd*, bool, OrdInfo*);  // 0x00a20df0
-namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-struct RCObj;
-RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Text { bool GetToken(char*, char*, char, char**, char**, char**); } }  // 0x0093d110
@@ -108,6 +92,7 @@ extern int g_166d9f8;
 typedef unsigned char u8;
 typedef unsigned int  u32;
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0xf473a0
+unsigned int __cdecl FNV1_String8(const void* s, unsigned int basis, int flag);
 struct Mutex {
     void Lock(void* tag);   // 0x9221b0 (EA::Thread::Mutex::Lock)
     void Unlock();          // 0x922270 (EA::Thread::Mutex::Unlock)
@@ -427,6 +412,7 @@ struct RBNode {
     u32     key;     // +0x10
     u32     value;   // +0x14
 };
+RBNode* RBTreeIncrement(RBNode* n);           // 00921580
 struct Subscription {
     IMix*  mpMixable;       // +0
     u32    pad4;
@@ -506,6 +492,7 @@ struct Item {
     u32       pad1c[3];
     SharedRef mShared;    // +0x28
 };
+IAlloc* GetDefaultAllocator();                                  // 00925cb0
 struct Query {
     int a;
     u32 key;
@@ -849,6 +836,7 @@ struct RbTree {
     int  size;      // tree object at owner+4: size at owner+0x14
     RbIter find(const unsigned& key);    // 0x00e5c780
 };
+void RBTreeIncrement(void* n);                 // 0x00921580
 void RBTreeErase(void* n, void* anchor);       // 0x00921880
 struct Obj30 {
     Obj_s00a2_4e10* Init();                       // 0x00a22cf0
@@ -1368,6 +1356,8 @@ struct XF {
     void  StopwatchCtor(void* a, void* b);
     void  Noop();
 };
+void* __cdecl operator_new(uint, const char*, int, int, const char*, int);   // 0x00f473a0
+void  __cdecl operator_delete(void*) throw();
 struct IUnk_a26da0 { virtual void AddRef(); virtual void Release(); };
 void* __cdecl FUN_00a17090(uint size);
 void* __cdecl FUN_00a17100(void* p);
@@ -1418,6 +1408,7 @@ extern "C" AudioLock_d790* DAT_016e61a8;
 
 // ---- items of slice s00a2e650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl ObjectError();  // 0x008de1a0
+void* __cdecl EaNew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
 struct MapUU {
     __declspec(noalias) int& operator[](const uint32_t& key);  // 0x00a2e060
 };
@@ -1527,6 +1518,7 @@ struct List3 {  // at +0x157438
     void End_(LIter* out);                 // 0x00a21c90
     void* Insert(void** pOut, void* pos, void* node);   // 0x00a21cb0
 };
+bool __cdecl MatchEntry(void* entry, bool flag, void* g48);  // 0x00a20df0
 struct Props {
     void** vt;
     int pad[2];
@@ -1747,7 +1739,7 @@ template <int N> struct FixedVecStorage11 {
         mpBegin = p;
         mpCap = p + N;
     }
-    ~FixedVecStorage11() { if (mpBegin != f10) operator delete[](mpBegin); }
+    ~FixedVecStorage11() { if (mpBegin != f10) f_00f47380(mpBegin); }
 };
 struct FixedVec11Obj : FixedVecStorage11<1001> {
     u32  fStart;     // +0xfbc
@@ -1778,6 +1770,7 @@ struct MsgServer {
     virtual void Send(uint id, void* msg, uint flags);   // slot 5 (+0x14)
 };
 MsgServer* __cdecl GetServer();                          // EA::Messaging::GetServer 0x00883860
+void __cdecl RemoveHandler(uint a, uint b, uint c, uint d, uint e);   // EA::Messaging::RemoveHandler 0x00571db0
 struct MsgBase {
     int refcount;           // +4
     MsgBase() : refcount(0) {}
@@ -2504,6 +2497,7 @@ virtual void m54();
     virtual IResourceType* GetResourceType(const ResKey* key);              // +0x58
     virtual void GetDatabases(DbList* out, const ResKey* key);              // +0x5c
 };
+IResourceManager* __cdecl GetResourceManager();             // 0x008de1a0 (EA::Audio::Eapd::Debug::ObjectError)
 class IPluginParam {
 public:
     void SetParam(int index, const void* value);            // 0x0112ccc0 (merged thunk: jmp [vtbl+4])
@@ -2856,6 +2850,7 @@ extern void* f_00a149a0(void);
 extern void* f_00a161b0(void);
 extern void* f_00a15d30(void);
 extern void* f_00a14800(void);
+extern void  f_00f47380(void* p) throw();
 extern void* f_00f473a0(unsigned size, void* name, void* a3, void* a4, void* file, unsigned line);
 struct Callee_Th {
 void* m_0112ce00();
@@ -2884,7 +2879,7 @@ struct VoiceVecBase_00a21c00 {
     IVoice_00a21c00** mpBegin;
     IVoice_00a21c00** mpEnd;
     IVoice_00a21c00** mpCapacity;
-    ~VoiceVecBase_00a21c00() { if (mpBegin != 0) operator delete[](mpBegin); }
+    ~VoiceVecBase_00a21c00() { if (mpBegin != 0) f_00f47380(mpBegin); }
 };
 struct VoiceVec_00a21c00 : VoiceVecBase_00a21c00 { ~VoiceVec_00a21c00(); };
 struct RbTree_00a21dc0 { void* Find(void** out, void* key); };
@@ -3155,6 +3150,7 @@ struct RcPtr {                                              // AutoRefCount<T>
         return *this;
     }
 };
+RcPtr* CopyBackwardRc(RcPtr* first, RcPtr* last, RcPtr* destEnd);     // 0x00ac97a0 (cdecl)
 void* memcpy_11e0744(void* dst, const void* src, size_t n);           // 0x011e0744 (memcpy)
 struct RcVector {
     RcPtr* mpBegin;
@@ -3163,6 +3159,7 @@ struct RcVector {
     void DoInsertValue(RcPtr* pos, const RcPtr* value);
 };
 struct Rec12 { uint32_t a, b, c; };
+Rec12* RelocateRec12(Rec12* first, Rec12* last, Rec12* dest);         // 0x00a11310 (cdecl)
 struct Rec12Vector {
     Rec12* mpBegin;
     Rec12* mpEnd;
@@ -3173,6 +3170,7 @@ struct Rec12Vector {
 };
 struct Rec24 { uint32_t d[6]; };
 Rec24* CopyBackwardRec24(Rec24* first, Rec24* last, Rec24* destEnd);   // 0x00cc8b50 (cdecl)
+Rec24* RelocateRec24(Rec24* first, Rec24* last, Rec24* dest);          // 0x00720200 (cdecl)
 struct Rec24Vector {
     Rec24* mpBegin;
     Rec24* mpEnd;
@@ -3329,6 +3327,7 @@ struct fixed_pool_with_overflow : fixed_pool_base_s00a2_5c40 {
         mnNodeSize = nodeSize;
     }
 };
+void* __cdecl operator_new(size_t sz, const char* name, int a, int b, const char* file, int line);
 void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, uint len);   // 0x93c440
 bool  __cdecl FUN_00ef6410();                                               // 0xef6410
 void  __cdecl FUN_00a16fd0(uint* node, float f);                            // 0xa16fd0
@@ -4202,6 +4201,7 @@ struct ARVector {
                          (((u32)(x) << 8) & 0xff0000) | ((u32)(x) << 24))))
 extern void* g_pSystem_s00a2_af30;                                       // 0x0166d9f4
 unsigned int __cdecl ReadLine(void* s, char* b, int n);       // 0x0093a8b0
+u32  __cdecl FNV1_String8(const char* s, u32 seed, int len);  // 0x00932e80
 float __cdecl ParseFloat8(const char* s);                     // 0x00838740
 void* __cdecl ConvertToString8Impl(void* out, const void* w, int n); // 0x0093c440
 struct EStr_af30 {
@@ -4396,7 +4396,7 @@ struct PtrString
 	~PtrString()
 	{
 		if ((char*)mpCap - (char*)mpBegin > 1 && mpBegin != 0)
-			operator delete[](mpBegin);
+			operator_delete(mpBegin);
 	}
 };
 struct AllocTag { AllocTag() {} };
@@ -4421,7 +4421,7 @@ struct FixedHashTable
 		mnElementCount = 0;
 		if (mnBucketCount > 1 && pBuckets != (void**)mpPoolTail) {
 			if (pBuckets < (void**)mpPoolBegin || pBuckets >= (void**)mpPoolEnd) {
-				operator delete[](pBuckets);
+				operator_delete(pBuckets);
 			} else {
 				*pBuckets = mpFreeList;
 				mpFreeList = pBuckets;
@@ -4936,7 +4936,7 @@ void Sys::Flush()
 // @ 0x00a20cd0
 unsigned int __stdcall HashString(const void* s)
 {
-    return EA::Hash::FNV1_String8((char const*)s, 0x811c9dc5, 1);
+    return FNV1_String8(s, 0x811c9dc5, 1);
 }
 
 // @ 0x00a20cf0
@@ -5624,7 +5624,7 @@ void HashA_00a21eb0::Rehash(unsigned a)
                 *(void**)p = mpFreeList;
                 mpFreeList = p;
             } else {
-                operator delete[](p);
+                f_00f47380(p);
             }
         }
     }
@@ -5676,7 +5676,7 @@ void HashB_00a22060::Rehash(unsigned a)
         void* p = mpBuckets;
         if (p != mpInline
             && !((char*)p < mpPoolBegin || (char*)p >= mpPoolEnd)) {
-            operator delete[](p);
+            f_00f47380(p);
         }
     }
     mpBuckets = newTable;
@@ -5710,7 +5710,7 @@ void HashC_00a22110::Rehash(unsigned a)
                 *(void**)p = mpFreeList;
                 mpFreeList = p;
             } else {
-                operator delete[](p);
+                f_00f47380(p);
             }
         }
     }
@@ -5876,7 +5876,7 @@ void Subscription::UpdateOutput(Builder* b)
                 b->AddFloat(0x34753aa, v);
                 b->Commit();
             }
-            n = RBTreeIncrement((RBNode*)n);
+            n = RBTreeIncrement(n);
         } while (n != &anchor);
     }
 }
@@ -5943,7 +5943,7 @@ bool __stdcall LoadShared(IStream_* stream, Item* item, int, int)
         item->mShared.Assign((void*)blk);
         return true;
     }
-    IAlloc* alloc = (IAlloc*)EA::Trace::GetDefaultAllocatorX();
+    IAlloc* alloc = GetDefaultAllocator();
     item->data = alloc->Alloc(p->GetSize(), "Audio", 1);
     item->size = p->GetSize();
     SharedPtr* sp = new ("Audio", 0, 0, 0, 0) SharedPtr(item->data, 1, alloc);
@@ -6088,7 +6088,7 @@ inline RefVecStorage::~RefVecStorage()
     RefCounted** begin = mpBegin;
     if (begin) {
         if (*(int*)((char*)begin - 4) != 0)
-            operator delete[](begin);
+            f_00f47380(begin);
     }
 }
 
@@ -6503,7 +6503,7 @@ void RcMap::Release(unsigned key)
     if ((int*)(t + 1) != node) {
         if ((*(volatile int*)&node[5] += -1) == 0) {
             t->size += -1;
-            RBTreeIncrement((RBNode*)node);
+            RBTreeIncrement(node);
             RBTreeErase(node, (char*)t + 4);
             operator_delete__(node); // 0x00f47380
         }
@@ -6783,7 +6783,7 @@ uint AudioSystem_s00a2_5c40::RemovePrimitiveFromUpdate(void* p)
     struct Str {
         char* begin; char* end; char* cap; int mAlloc;
         Str(const wchar_t* src) { ConvertToString8Impl(this, src, 0xffffffff); }
-        ~Str() { if ((cap - begin) > 1 && begin) operator delete[](begin); }
+        ~Str() { if ((cap - begin) > 1 && begin) operator_delete(begin); }
     };
     Str s((const wchar_t*)p);
     typedef uint (AudioSystem_s00a2_5c40::*Fn)(char*);
@@ -7168,7 +7168,7 @@ void AudioSystem_s00a2_5c40::Insert_26be0(void* ret, const uint* key, uint hash)
     // allocate a node
     void* n = t->mpFreeList;
     if (n) t->mpFreeList = *(void**)n;
-    else n = operator new[](0x1c, kEastlAlloc, 0, 0,
+    else n = operator_new(0x1c, kEastlAlloc, 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     uint* n32 = (uint*)n;
     if (n) n32[0] = k;
@@ -7194,7 +7194,7 @@ struct RefVecStorage_a26da0 {
     RefElem14_a26da0* mpCap;     // +8
     uint pad0c;
     void* mpPool;                // +0x10
-    ~RefVecStorage_a26da0() { if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin); }
+    ~RefVecStorage_a26da0() { if (mpBegin && mpBegin != mpPool) operator_delete(mpBegin); }
 };
 struct RefVec_a26da0 : RefVecStorage_a26da0 {
     ~RefVec_a26da0();
@@ -7445,7 +7445,7 @@ void RcVector::DoInsertValue(RcPtr* pos, const RcPtr* value)
         const RcPtr* pv = value;
         if (pv >= pos && pv < mpEnd) ++pv;
         ::new (mpEnd) RcPtr(*(mpEnd - 1));
-        FUN_00ac97a0((RCObj**)pos, (RCObj**)(mpEnd - 1), (RCObj**)mpEnd);
+        CopyBackwardRc(pos, mpEnd - 1, mpEnd);
         *pos = *pv;
         ++mpEnd;
     } else {
@@ -7484,9 +7484,9 @@ void Rec12Vector::DoInsertValue(Rec12* pos, const Rec12* value)
         size_t nPrev = mpEnd - mpBegin;
         size_t nNew = nPrev ? nPrev * 2 : 1;
         Rec12* pNew = nNew ? (Rec12*)operator new[](nNew * sizeof(Rec12), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
-        Rec12* pNewEnd = (Rec12*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)mpBegin, (rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig*)pNew);
+        Rec12* pNewEnd = RelocateRec12(mpBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
-        pNewEnd = (Rec12*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig const*)mpEnd, (rw::audio::core::PlugInConfig*)(pNewEnd + 1));
+        pNewEnd = RelocateRec12(pos, mpEnd, pNewEnd + 1);
         if (mpBegin && mpBegin != mpFixed) operator delete(mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
@@ -7509,11 +7509,11 @@ void Rec24Vector::DoInsertValue(Rec24* pos, const Rec24* value)
         size_t nNew = nPrev ? nPrev * 2 : 1;
         Rec24* pNew = nNew ? (Rec24*)operator new[](nNew * sizeof(Rec24), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
         Rec24* oldBegin = mpBegin;
-        Rec24* pNewEnd = (Rec24*)Obj15_20200((Vertex3D*)oldBegin, (Vertex3D*)pos, (Vertex3D*)pNew);
+        Rec24* pNewEnd = RelocateRec24(oldBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
         Rec24* oldEnd = mpEnd;
         Rec24* pNext = pNewEnd + 1;
-        pNewEnd = (Rec24*)Obj15_20200((Vertex3D*)pos, (Vertex3D*)oldEnd, (Vertex3D*)pNext);
+        pNewEnd = RelocateRec24(pos, oldEnd, pNext);
         if (mpBegin && mpBegin != mpFixed) operator delete(mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
@@ -8786,7 +8786,7 @@ void ARVector::DoInsertValue(AR_s00a2_af30* pos, const AR_s00a2_af30* value)
         ::new (pNewEnd) AR_s00a2_af30(*value);
         pNewEnd = ARUninitCopy(pos, mpEnd, pNewEnd + 1);
         ARDestroyRange(pos, mpEnd, pNewEnd);
-        if (mpBegin && mpBegin != mpFixed) operator delete[](mpBegin);
+        if (mpBegin && mpBegin != mpFixed) operator_delete(mpBegin);
         mpEnd = pNewEnd;
         mpBegin = pNew;
         mpCap = pNew + nNew;
@@ -8801,7 +8801,7 @@ void ARVector::assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, con
     if (n > (size_t)(mpCap - mpBegin)) {
         AR_s00a2_af30* pNew = DoAllocate((u32)n, (AR_s00a2_af30*)first, (AR_s00a2_af30*)last);
         Destroy(mpBegin, mpEnd);
-        if (mpBegin && mpBegin != mpFixed) operator delete[](mpBegin);
+        if (mpBegin && mpBegin != mpFixed) operator_delete(mpBegin);
         mpBegin = pNew;
         mpEnd = pNew + n;
         mpCap = pNew + n;
@@ -8873,7 +8873,7 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
         u32 hash;
         {
             u8 c = (u8)*te; *te = 0;
-            hash = EA::Hash::FNV1_String8((char const*)tb, 0x811c9dc5u, 1);
+            hash = FNV1_String8(tb, 0x811c9dc5u, 1);
             *te = (char)c;
         }
         cur += 1;
@@ -9105,7 +9105,7 @@ void EA::Audio::System::StopAllSounds(bool param)
             ((void(__thiscall*)(void*))VFN(obj, 4))(obj);
         }
     }
-    if (v.begin && ((u32*)v.begin)[-1]) operator delete[](v.begin);
+    if (v.begin && ((u32*)v.begin)[-1]) operator_delete(v.begin);
 }
 
 // @ 0x00a2bf30
@@ -9754,6 +9754,7 @@ int AudioSystem::FUN_00a2d990(void* arg)
 
 // Deleting destructor of a set holder (0x00a2d9d0): no own vtable store (novtable); the rb-tree set at +4 frees its
 // nodes (0x9a9600), the base restores its vtable, then the object is freed (nothrow).
+void SetHolderFree_a2d9d0(void* p) throw();   // 0xf47380
 struct SetTree_a2d9d0 {
     char  mAnchor[0xc];
     void* mpRoot;                              // +0x0c
@@ -9772,7 +9773,7 @@ struct __declspec(novtable) SetHolderView_a2d9d0 : SetHolderBase_a2d9d0 {
 void* SetHolderView_a2d9d0::DeletingDtor(uchar flags)
 {
     this->~SetHolderView_a2d9d0();
-    if (flags & 1) operator delete[](this);
+    if (flags & 1) SetHolderFree_a2d9d0(this);
     return this;
 }
 
@@ -9863,7 +9864,7 @@ uint& AudioSystem::FUN_00a2e060(const uint& k)
     }
     if (cand != header && k <= cand->key) return cand->value;
     // insert (approximation of rbtree DoInsertValue)
-    Node* n = (Node*)operator new[](0x18, "EASTL", 0, 0,
+    Node* n = (Node*)operator_new(0x18, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/rbtree.h", 0x2d1);
     n->left = n->right = n->parent = 0; n->color = 1; n->key = k; n->value = 0;
     // link as child of cand
@@ -9932,7 +9933,7 @@ void* AudioSystem::FUN_00a2e1b0(void* out, void* node, void* parent)
             pPrev = pCur;
         pPrev[9] = ((int*)node)[9];
     }
-    operator delete[](node);
+    operator_delete(node);
     *(int*)((uchar*)this + 0xc) -= 1;
     return out;
 }
@@ -9967,7 +9968,7 @@ void* AudioSystem::FUN_00a2e420(void* p)
     if (node) {
         *(void**)((uchar*)this + 0x1c) = *(void**)node;
     } else {
-        node = operator new[](*(uint*)((uchar*)this + 0x2c), "EASTL", 0, 0,
+        node = operator_new(*(uint*)((uchar*)this + 0x2c), "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     if (node) {
@@ -10122,7 +10123,7 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
         void* e = end.p;
         while (c != e) {
             bool want = (flag || AT(bool, this, 0x95)) ? true : false;
-            if (Less1((SoundOrd*)c, want, (OrdInfo*)&g_g48))
+            if (MatchEntry(c, want, &g_g48))
                 break;
             cur.Next();
             c = cur.p;
@@ -10260,7 +10261,7 @@ HNodeV* NodePool_s00a2_e650::Alloc(const SrcPair* src)
 {
     HNodeV* n = (HNodeV*)mpHead;
     if (n == 0)
-        n = (HNodeV*)operator new[](mnNodeSize, "EASTL", 0, 0,
+        n = (HNodeV*)EaNew(mnNodeSize, "EASTL", 0, 0,
                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                            0xd1);
     else
@@ -10779,7 +10780,7 @@ bool cSystem::InitAT()
     mIterC = 0;
     mIter10 = 0;
 
-    IResourceManager* mgr = (IResourceManager*)SP::ResourceManager();
+    IResourceManager* mgr = GetResourceManager();
     if (mgr) {
         FactoryObj* fa = (FactoryObj*)ZoneAlloc(8, g_audioName, 0, 0, 0, 0);
         fa = fa ? fa->Init(g_vtFactoryA) : 0;
@@ -10873,12 +10874,12 @@ bool cSystem::InitAT()
     sysKey.type = 0x2b9f662;
     sysKey.group = 0x21407ee;
     sysKey.instance = HashName(g_systemName);
-    IResourceType* rt = ((IResourceManager*)SP::ResourceManager())->GetResourceType(&sysKey);
+    IResourceType* rt = GetResourceManager()->GetResourceType(&sysKey);
     if (rt && rt->GetTypeID() != 0x34728492)
         PreloadConfigurations();
     SetTuning(0x6df5822d, (float)mPerformanceLevel);
 
-    IResourceManager* mgr2 = (IResourceManager*)SP::ResourceManager();
+    IResourceManager* mgr2 = GetResourceManager();
     if (mgr2) {
         ResKey tableKey;
         tableKey.instance = 0xa101b2c4;
@@ -11356,7 +11357,7 @@ void SystemDtor::Destroy()
     if (d[2]) {
         uint32_t h = d[2];
         d[2] = 0;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)d[3], (unsigned int const*)d[4], d[5], d[6]);
+        RemoveHandler(h, d[3], d[4], d[5], d[6]);
     }
     d[1] = (uint32_t)vtbl_PaintSystem;
 }

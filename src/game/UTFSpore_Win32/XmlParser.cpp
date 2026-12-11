@@ -10,6 +10,7 @@
 #include "XML_ParsingStatus.h"
 #include "EA/IO/IStream.h"
 #include "EA/XHTML/DOM/Document.h"
+void operator delete[](void*);  // 0x00f47380
 int FUN_009033d0(char*, int);  // 0x009033d0
 void XmlGetParsingStatus(char*, int*);  // 0x009035d0
 int XmlFlushTailA(char*);  // 0x00903610

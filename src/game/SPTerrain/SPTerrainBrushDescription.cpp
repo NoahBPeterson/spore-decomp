@@ -10,6 +10,7 @@
 #include "EA/IO/IStream.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { class allocator; }
 void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

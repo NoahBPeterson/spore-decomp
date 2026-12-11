@@ -18,6 +18,7 @@ using EA::COM::IRefCount;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Audio::IConfiguration;

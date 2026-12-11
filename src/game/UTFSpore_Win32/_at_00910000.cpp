@@ -15,6 +15,7 @@ extern "C" char g_143cf5c[];
 #include "EA/Dasm/DisassemblerX86.h"
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
 typedef EA::ResourceMan::FactoryBinary::Context Context;
 using EA::Debug::ReportWriter;

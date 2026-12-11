@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
+void operator delete[](void*);  // 0x00f47380
 void __fastcall FUN_00b7cc60(int*, int, int*, int);  // 0x00b7cc60
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300

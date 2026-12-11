@@ -8,6 +8,7 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RefVec_s004e_7990;
 void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990

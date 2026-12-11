@@ -13,6 +13,7 @@
 #include "EA/Messaging/IMessageRC.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/LimitStopwatch.h"
+void operator delete[](void*);  // 0x00f47380
 struct Rec20;
 Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
 

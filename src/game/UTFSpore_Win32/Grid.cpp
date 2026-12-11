@@ -23,6 +23,7 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWin/IDrawable.h"
+void operator delete[](void*);  // 0x00f47380
 typedef EA::UTFWinControls::IWinGrid::CellCoordinates CellCoordinates;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 

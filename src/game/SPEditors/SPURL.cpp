@@ -11,6 +11,7 @@ extern char  gEmptyString[];        // @ 0x1667bac
 #include "cSPUILayout.h"
 #include <ctype.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 void SanitizeURL(unsigned int, char*);  // 0x00621540
 
 // ---- items of slice s00546160 begin (TODO(rewrite): local stubs, replace by canonical classes)

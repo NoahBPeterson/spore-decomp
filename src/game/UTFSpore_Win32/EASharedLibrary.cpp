@@ -38,6 +38,7 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "EA/Random/RandomMersenneTwister.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380

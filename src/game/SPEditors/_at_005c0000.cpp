@@ -43,6 +43,7 @@
 #include "SP/cSPPaletteItemRollover.h"
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Key; } }
 unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }

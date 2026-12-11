@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

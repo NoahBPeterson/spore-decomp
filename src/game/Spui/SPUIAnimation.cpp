@@ -27,6 +27,7 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 struct WindowAreaVec4;
 WindowAreaVec4* ComputeWindowArea(WindowAreaVec4*, UIWindowInterface*);  // 0x00805ef0

@@ -9,6 +9,7 @@ extern "C" char g_14996d4[];
 #include <math.h>
 #include "SP/cEmpire.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 float RandomRange(float, float);  // 0x00572a10
 using SP::cEmpire;
 

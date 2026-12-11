@@ -39,6 +39,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <string.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
 float FUN_00bcde70(unsigned int);  // 0x00bcde70
 float FUN_00bcde40(unsigned int);  // 0x00bcde40

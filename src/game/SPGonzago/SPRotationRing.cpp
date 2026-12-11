@@ -23,6 +23,7 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cTribe.h"
+void operator delete[](void*);  // 0x00f47380
 struct Spatial;
 void __fastcall F8a420(Spatial*);  // 0x00c8a420
 

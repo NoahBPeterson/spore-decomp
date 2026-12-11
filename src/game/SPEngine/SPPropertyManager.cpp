@@ -55,6 +55,7 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <math.h>
 #include <float.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 int* Unique(int*, int*);  // 0x0050e4b0
 bool StripCommentsAndWhiteSpace(unsigned char*, int*, int*);  // 0x00840ec0
 void SortDefault(int*, int*);  // 0x0050f0d0

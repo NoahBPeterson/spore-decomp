@@ -16,6 +16,7 @@ extern "C" float g_aggDefault;     // 0x01552ba0
 #include <intrin.h>
 #include <string.h>
 #include "EA/Allocator/FixedAllocatorBase.h"
+void operator delete[](void*);  // 0x00f47380
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 using EA::Allocator::FixedAllocatorBase;

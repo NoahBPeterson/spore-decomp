@@ -14,6 +14,7 @@ extern "C" char g_13fa1d4[];
 #include <math.h>
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { bool FUN_01044640(); }  // 0x01044640
 void Shutdown();  // 0x0102d820

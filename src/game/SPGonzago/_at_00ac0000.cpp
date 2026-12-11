@@ -31,6 +31,7 @@ extern "C" char g_15661a8[];
 #include "SP/GameMode.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 float* FUN_00f9b050(float*, float*, float*);  // 0x00f9b050
 struct CCitizen;
 void SeedCitizenTool(CCitizen*);  // 0x00d576d0

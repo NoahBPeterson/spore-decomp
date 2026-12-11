@@ -21,6 +21,7 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void FUN_00e01620_impl(bool, int*);  // 0x00e01620
 namespace EA { namespace Allocator { class ICoreAllocator; } }

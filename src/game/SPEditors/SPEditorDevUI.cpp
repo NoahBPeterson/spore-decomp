@@ -39,6 +39,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+void operator delete[](void*);  // 0x00f47380
 int FUN_00efe870(int*);  // 0x00efe870
 bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 

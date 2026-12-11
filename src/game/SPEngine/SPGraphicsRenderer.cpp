@@ -17,6 +17,7 @@
 #include "SP/cLayerInfo.h"
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
+void operator delete[](void*);  // 0x00f47380
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Elem12;
 Elem12* FUN_0077fb10(Elem12*, Elem12*, Elem12*);  // 0x0077fb10

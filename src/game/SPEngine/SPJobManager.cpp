@@ -25,6 +25,7 @@
 #include "SP/cJobManager.h"
 #include "SP/cJobThread.h"
 #include "eastl/list.h"
+void operator delete[](void*);  // 0x00f47380
 
 using EA::AutoRefCount;
 using EA::COM::IUnknown32;

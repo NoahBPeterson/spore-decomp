@@ -15,6 +15,7 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
+void operator delete[](void*);  // 0x00f47380
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

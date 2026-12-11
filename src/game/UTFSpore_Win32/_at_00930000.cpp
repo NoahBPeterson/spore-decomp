@@ -28,6 +28,7 @@
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cDirectPropertyList.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 char* UInt64ToStrAuto(__int64, char*, int);  // 0x0092cff0
 char* UInt64ToStrNoSign(unsigned __int64, char*, int);  // 0x0092d040

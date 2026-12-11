@@ -21,6 +21,7 @@ extern char     g_key_xhtml_dialog;       // [0x015285a4]
 #include "SP/cSPUIMissingExpansionPackPage.h"
 #include "SP/cSPUISearchBox.h"
 #include "SP/cTribeTool.h"
+void operator delete[](void*);  // 0x00f47380
 struct String8;
 bool GetURL(unsigned int, String8*);  // 0x006214c0
 struct Key;

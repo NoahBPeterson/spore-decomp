@@ -13,6 +13,7 @@ static const float g_one = 1.0f;  // 0x01485720
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSPPaletteItem.h"
 #include "SP/cSPPalettePage.h"
+void operator delete[](void*);  // 0x00f47380
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

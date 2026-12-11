@@ -12,6 +12,7 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct cSPVector4;
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160

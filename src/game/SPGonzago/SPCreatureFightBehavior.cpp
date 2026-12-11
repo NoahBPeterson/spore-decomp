@@ -16,6 +16,7 @@ extern "C" char g_1601760[];
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cSPCreatureBase_s00d6_61a0; }
 namespace SP { class cTribeFightSlotInfo; }
 namespace SP { void ComputeFightSlot(SP::cTribeFightSlotInfo*, SP::cSPCreatureBase_s00d6_61a0*, float); }  // 0x00d66250

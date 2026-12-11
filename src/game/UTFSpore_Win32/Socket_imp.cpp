@@ -18,6 +18,7 @@ extern "C" char g_143fbd8[];
 
 #include <intrin.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 
 using EA::Sockets::IPAddress;
 
