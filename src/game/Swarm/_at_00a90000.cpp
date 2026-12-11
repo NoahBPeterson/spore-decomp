@@ -38,35 +38,16 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
-void operator delete[](void*);  // 0x00f47380
-struct Elem1C;
-Elem1C* Elem1C_copy_range(Elem1C*, Elem1C*, Elem1C*);  // 0x00a99190
 struct Rec7;
 Rec7* CopyRec7(Rec7*, Rec7*, Rec7*);  // 0x00a78e30
-namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
-float* FUN_00a81580(float*, float*);  // 0x00a81580
-struct HKeyVec;
-struct HState;
-struct HXform;
-void HermiteStep(HState*, float, HKeyVec*, float, HXform*);  // 0x00a798d0
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 void* ReadIntVector(void*, void*);  // 0x007d27d0
-struct KeyRecB;
-void WriteRecB(IStream_s00a7_8ce0*, KeyRecB*);  // 0x00a797a0
-struct IStream_s00a7_8ce0;
-struct KeyRec;
-void WriteRec(IStream_s00a7_8ce0*, KeyRec*);  // 0x00a79710
-struct EffectString;
-namespace EA { namespace IO { class IStream; } }
-EA::IO::IStream* ReadString(EA::IO::IStream*, EffectString*);  // 0x005302b0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::Random::RandomLinearCongruential;
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
 extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour bases
 
 // ---- items of slice s00a92d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -75,6 +56,7 @@ typedef uint8_t  u8;
 typedef uint16_t u16;
 struct FloatVec  { float*    mpBegin; float*    mpEnd; float*    mpCapacity; u32 mAlloc[2]; };
 struct Vec3Vec   { Vector3*  mpBegin; Vector3*  mpEnd; Vector3*  mpCapacity; u32 mAlloc[2]; };
+extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
 extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour bases
 struct FloatVecGrow : FloatVec {
     void Grow(float* at, const float& value);        // 0x00455660
@@ -105,7 +87,7 @@ static inline void PushBackVec3(Vec3Vec& v, const Vector3& value) {
 struct AllocHeader { int mOwnsBlock; };
 static inline void FreeVecBuffer(void* p) {
     if (p && ((AllocHeader*)p)[-1].mOwnsBlock != 0)
-        operator delete[](p);
+        operator_delete(p);
 }
 struct MeshStreamerTable {
     void* mpRegister;                                 // +0x00
@@ -197,10 +179,13 @@ float g_13f11c8 = 1e-06f;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
 typedef signed   int   i32;
+void __cdecl FUN_0093a780(void* io, void* dst, int a, int b);   // 0x0093a780 ret-c
+void __cdecl FUN_0093a700(void* io, void* dst, int a, int b);   // 0x0093a700 ret-c
 void __cdecl FUN_007ed920(void* io, void* dst);                 // 0x007ed920 ret-c
 void __cdecl FUN_00a85b00(void* io, void* dst);                 // 0x00a85b00 ret-c
 void __cdecl FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0 ret-c
 float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 float10 ret-c
+void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 operator delete
 struct MatCtor { void FUN_0041cb40(void* src); };
 struct TransformOps { void* FUN_00537dc0(void* src); };
 #define VS(obj, off) (*(void**)(*(char**)(obj) + (off)))
@@ -591,6 +576,7 @@ inline void WriteVertexUV(char* v, const uint8_t* off, const Vec3& p, uint32_t c
     *(uint32_t*)(v + off[2]) = ((const uint32_t*)uv)[0];
     *(uint32_t*)(v + off[2] + 4) = ((const uint32_t*)uv)[1];
 }
+void* __cdecl AllocMem(unsigned n, const char* name, int a, int b, int c, int d);  // 0xf473a0
 void* __cdecl MemZero(void* p, int v, unsigned n);                                 // 0x011e073e
 struct SwarmNode {
     SwarmNode* mpNext;       // +0x00
@@ -621,6 +607,7 @@ ParticleFormatHook gpSwarmVtbl[0x20];     // 0x016787b0 per-vertex-format hook t
 
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_IO_ReadInt32(void* stream, void* out, int, int);          // (0x93a780)
+extern void* EA_IO_ReadString16(void* stream, void* out);                 // (0x5302b0)
 extern void FUN_00a97830();                                               // (0xa97830)
 extern void FUN_00a78e90();                                               // (0xa78e90)
 extern void FUN_006e95a0();                                               // (0x6e95a0)
@@ -658,6 +645,7 @@ typedef unsigned short u16_s00a9_78d0;
 typedef unsigned char  u8_s00a9_78d0;
 typedef unsigned int   u32_s00a9_78d0;
 struct Vector3_t { float x, y, z; };   // 0xc
+extern void* operator_new(uint size, const char* name, uint, uint, uint, uint); // (0xf473a0)
 extern u16_s00a9_78d0     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern u16_s00a9_78d0     gEmptyString16Cap[];   // (0x1667bad)
 struct Str16                          // eastl::string16-ish (0xc bytes)
@@ -809,8 +797,14 @@ struct SwarmDesc                       // the 0x34-byte object built by (0x00a98
 
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char g_str_Swarm[];             // 0x013f1fdc
+extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
 extern void* g_vtbl_LightEffectSub;  // 0x01458848
+extern void Sub_ReadInt32(void* stream, void* out, int a, int b);  // 0x93a780
+extern void Sub_ReadInt8(void* stream, void* out, int n);          // 0x93a6c0
+extern void Sub_ReadByte(void* stream, void* out, int n, int a);   // 0x93a700
 extern void Sub_ReadVec0C(void* stream, void* dst);                // 0x7ed920
+extern void __cdecl Elem1C_Write1(void* stream, void* elem);     // 0xa79710
+extern void __cdecl Elem1C_Write2(void* stream, void* elem);     // 0xa797a0
 int  __cdecl EA_IO_WriteUint32(void* stream, const unsigned int* p, unsigned int n, int a); // 0x93aa70
 struct Elem1C {
     float w[7];
@@ -870,6 +864,7 @@ Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst
 
 // ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl eastl_alloc_counted(size_t n);                      // 0x00f473a0
+extern "C" void  __cdecl operator_delete_arr(void* p);                       // 0x00f47380 operator delete[]
 extern "C" void  __cdecl ClearElements(void* begin, void* end);              // 0x00a87300
 inline void* operator new(size_t, void* p) { return p; }
 struct Vec3f {
@@ -1002,7 +997,7 @@ struct RecVec {
 static inline void FreeCounted(void* p) {
     if (p) {
         if (((int*)p)[-1] != 0)
-            operator delete[](p);
+            operator_delete_arr(p);
     }
 }
 void ClearVec::Clear()
@@ -1012,6 +1007,7 @@ void ClearVec::Clear()
 // ---- items of slice s00a99640 end
 
 // ---- items of slice s00a9a630 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void __cdecl operator_delete__(void* p);                         // 0xf47380
 extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);             // 0x7cdbe0
 float gQuarterPi = 0.785398185f;   // 0x01565424 angle scale constant
 extern "C" float DAT_01678ffc;      // angle divisor constant
@@ -1037,6 +1033,8 @@ struct cElemVec {
     void Insert(cElem* pos, const cElem* v);
     void push_back(const cElem* v);
 };
+extern "C" cElem* __cdecl FUN_00a99190(const cElem* first, const cElem* last,
+                                       cElem* dst);                          // 0xa99190
 extern "C" void __cdecl ReadInt32(EA::IO::IStream* s, void* out, int n, int a4);     // 0x93a780
 extern "C" void __cdecl FUN_0093a800(EA::IO::IStream* s, void* out, int n, int a4);  // 0x93a800
 extern "C" void __cdecl FUN_00a87f50(EA::IO::IStream* s, void* out);                 // 0xa87f50
@@ -1342,6 +1340,7 @@ struct ParticleEmitter {
   bool FUN_00a9bf20(cParticle_s00a9_ce00* p, float dt);            // 0x00a9bf20
   bool FUN_00a9d640(cParticle_s00a9_ce00* p, float dt);            // 0x00a9d640
 };
+void __cdecl FUN_00a798d0(float* pos, float dt, PathView* path, float speed, Xform_s00a9_ce00* xf);
 // ---- items of slice s00a9ce00 end
 
 // ---- items of slice s00a9dc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1499,6 +1498,7 @@ struct SpawnRec {
 };
 bool FUN_00a79660(void* base, void* v);                   // cdecl
 Vec3_s00a9_ddd0* FUN_00a817c0(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in, float f);         // cdecl
+Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in);                  // cdecl
 Vec3_s00a9_ddd0* FUN_007cdbe0_s00a9_ddd0(Vec3_s00a9_ddd0* out, void* in);                  // cdecl
 float FUN_00a78f80(float f);                              // cdecl
 float* QuatFromMatrix33(float* out, float* m, float z);   // 0x472b80 cdecl
@@ -1800,7 +1800,7 @@ void FUN_00a93cf0(EA::IO::IStream* io, void* mgr, EA::Swarm::cFastParticlesDescr
     *(i32*)(o + 8) = tmp & 0x7ff;
 
     io->Read(o + 0xc, 8);
-    EA::IO::ReadInt32(io, o + 0x14, 1, 0);
+    FUN_0093a780(io, o + 0x14, 1, 0);
     io->Read(o + 0x18, 8);
     io->Read(o + 0x20, 8);
     char* p = o + 0x28;
@@ -1813,21 +1813,21 @@ void FUN_00a93cf0(EA::IO::IStream* io, void* mgr, EA::Swarm::cFastParticlesDescr
     p += 0xc;
     io->Read(p, 0xc);
     ReadIntVector(io, o + 0x60);
-    EA::IO::ReadInt32(io, o + 0x74, 1, 0);
-    EA::IO::ReadUint16(io, o + 0x78, 1, 0);
-    EA::IO::ReadInt32(io, o + 0x7c, 1, 0);
+    FUN_0093a780(io, o + 0x74, 1, 0);
+    FUN_0093a700(io, o + 0x78, 1, 0);
+    FUN_0093a780(io, o + 0x7c, 1, 0);
     ReadIntVector(io, o + 0x80);
     FUN_007ed920(io, o + 0x94);
     ReadIntVector(io, o + 0xa8);
     FUN_00a85b00(io, o + 0xc0);
     EA::IO::ReadBytes(io, o + 0xe0, 1);
     io->Read(o + 0xe4, 0xc);
-    EA::IO::ReadInt32(io, o + 0xf0, 1, 0);
-    EA::IO::ReadInt32(io, o + 0xf4, 1, 0);
-    EA::IO::ReadInt32(io, o + 0xf8, 1, 0);
+    FUN_0093a780(io, o + 0xf0, 1, 0);
+    FUN_0093a780(io, o + 0xf4, 1, 0);
+    FUN_0093a780(io, o + 0xf8, 1, 0);
     io->Read(o + 0xfc, 0xc);
     o += 0x108;
-    EA::IO::ReadInt32(io, o, 1, 0);
+    FUN_0093a780(io, o, 1, 0);
     (void)mgr;
 }
 
@@ -2162,7 +2162,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a947b0(unsigned char freeIt)
     vp[1] = g_13f21d4;
     vp[2] = g_13ef094;
     if (freeIt & 1) {
-        operator delete[](this);
+        FUN_00f47380(this);
     }
     return this;
 }
@@ -2610,7 +2610,7 @@ void __cdecl WriteParticleQuadsUV(Effect* fx, VertexSink* sink, const uint8_t* o
 // @ 0x00a96b70
 int __cdecl CreateSwarmEffect(int arg)
 {
-    void* p = operator new[](0x198, "Swarm", 0, 0, 0, 0);
+    void* p = AllocMem(0x198, "Swarm", 0, 0, 0, 0);
     if (p) {
         int r = ((SwarmAlloc*)p)->Init(arg);
         if (r)
@@ -2873,12 +2873,12 @@ void* EffectObjA::Destroy(char freeSelf)
 {
 	int begin = mnBegin;
 	if (mnEnd - begin > 1 && begin != 0)
-		operator delete[]((void*)begin);
+		operator_delete((void*)begin);
 
 	mpVtbl = (void*)vtable_IEvent;
 
 	if ((freeSelf & 1) != 0)
-		operator delete[](this);
+		operator_delete(this);
 	return this;
 }
 
@@ -2896,7 +2896,7 @@ void FUN_00a97f90(void* stream, int unusedVersion, SwarmDesc* desc)
 
 	EA_IO_ReadInt32(stream, &desc->mn18, 1, 0);
 	EA_IO_ReadInt32(stream, &desc->mn1c, 1, 0);
-	ReadString(stream, &desc->mStr);
+	EA_IO_ReadString16(stream, &desc->mStr);
 	EA_IO_ReadInt32(stream, &desc->mf30, 1, 0);
 }
 
@@ -2904,7 +2904,7 @@ void FUN_00a97f90(void* stream, int unusedVersion, SwarmDesc* desc)
 void* FUN_00a98480(void* stream, int version)
 {
 	SwarmDesc* obj = 0;
-	SwarmDesc* p = (SwarmDesc*)operator new[](0x34, "Swarm", 0, 0, 0, 0);
+	SwarmDesc* p = (SwarmDesc*)operator_new(0x34, "Swarm", 0, 0, 0, 0);
 	SwarmDesc*& pRef = p;
 	if (pRef != 0) {
 		pRef->mn04 = 0;
@@ -2939,23 +2939,23 @@ void LightEffectSub_Read(void* stream, int n, LightEffectSub* self)
 {
     unsigned char* s = (unsigned char*)self;
     unsigned int tmp;
-    EA::IO::ReadInt32(stream, &tmp, 1, 0);
+    Sub_ReadInt32(stream, &tmp, 1, 0);
     *(int*)(s + 0x08) = (int)(tmp & 0xf);
-    EA::IO::ReadBytes(stream, s + 0x0c, 1);
+    Sub_ReadInt8(stream, s + 0x0c, 1);
     if (n > 1) {
-        EA::IO::ReadInt32(stream, s + 0x10, 1, 0);
-        EA::IO::ReadUint16(stream, s + 0x14, 1, 0);
+        Sub_ReadInt32(stream, s + 0x10, 1, 0);
+        Sub_ReadByte(stream, s + 0x14, 1, 0);
     }
     Sub_ReadVec0C(stream, s + 0x18);
     ReadIntVector(stream, s + 0x2c);
     ReadIntVector(stream, s + 0x40);
-    EA::IO::ReadInt32(stream, s + 0x54, 1, 0);
+    Sub_ReadInt32(stream, s + 0x54, 1, 0);
 }
 
 // @ 0x00a990d0
 LightEffectSub* LightEffectSub_CreateAndRead(void* stream, int n)
 {
-    unsigned char* p = (unsigned char*)operator new[](0x58, (char const*)g_str_Swarm, 0, 0, 0, 0);
+    unsigned char* p = (unsigned char*)EAAllocate(0x58, g_str_Swarm, 0, 0, 0, 0);
     unsigned char* sub = 0;
     if (p) {
         *(volatile int*)(p + 0x04)   = 0;
@@ -3048,7 +3048,7 @@ void* Elem1C_write_vector(void* stream, Elem1CVec* vec)
     unsigned int tmp = n;
     EA_IO_WriteUint32(stream, &tmp, 1, 0);
     for (unsigned int i = 0; i < n; ++i) {
-        WriteRec(stream, &vec->mpBegin[i]);
+        Elem1C_Write1(stream, &vec->mpBegin[i]);
     }
     return stream;}
 
@@ -3059,7 +3059,7 @@ void* Elem1C_write_vector2(void* stream, Elem1CVec* vec)
     unsigned int tmp = n;
     EA_IO_WriteUint32(stream, &tmp, 1, 0);
     for (unsigned int i = 0; i < n; ++i) {
-        WriteRecB(stream, &vec->mpBegin[i]);
+        Elem1C_Write2(stream, &vec->mpBegin[i]);
     }
     return stream;
 }
@@ -3074,12 +3074,12 @@ void Elem1CVec::insert(Elem1C* pos, unsigned int n, const Elem1C* v)
         if (oldN == 0) newCap = 1;
         unsigned int want = oldN + n;
         if (newCap <= want) newCap = want;
-        Elem1C* mem = newCap ? (Elem1C*)operator new[](newCap * 0x1c, (char const*)("EASTL"), 0, 0, (char const*)((int)g_13ebb38), 0xd1) : 0;
+        Elem1C* mem = newCap ? (Elem1C*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
         Elem1C* q = Elem1C_copy_range(mpBegin, pos, mem);
         Elem1C_fill(q, n, v);
         Elem1C* r = Elem1C_copy_range(pos, mpEnd, q + n);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator delete[](mpBegin);
+            operator_delete(mpBegin);
         mpBegin = mem;
         mpEnd = r;
         mpCapacity = mem + newCap;
@@ -3296,15 +3296,15 @@ void cElemVec::Insert(cElem* pos, const cElem* v)
             goto have;
         }
     }
-    buf = (cElem*)operator new[]((unsigned)(n * 0x1c), (char const*)("EASTL"), 0xd1, 0, 0,
+    buf = (cElem*)EAAllocate((unsigned)(n * 0x1c), "EASTL", 0xd1, 0, 0,
                              (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h");
 have:
-    cElem* p = (cElem*)Elem1C_copy_range((Elem1C*)m_begin, (Elem1C*)pos, (Elem1C*)buf);
+    cElem* p = FUN_00a99190(m_begin, pos, buf);
     if (p != 0)
         *p = *v;
-    cElem* ne = (cElem*)Elem1C_copy_range((Elem1C*)pos, (Elem1C*)m_end, (Elem1C*)((cElem*)((char*)p + 0x1c)));
+    cElem* ne = FUN_00a99190(pos, m_end, (cElem*)((char*)p + 0x1c));
     if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
-        operator delete[]((char*)m_begin - 4);
+        operator_delete__((char*)m_begin - 4);
     m_end = ne;
     m_begin = buf;
     m_cap = (cElem*)((char*)buf + n * 0x1c);
@@ -3444,7 +3444,7 @@ double __cdecl FUN_00a9af40(const float* p)
 }
 
 // @ 0x00a9aff0
-void __cdecl WigglePoint(float t, const void* list, const float* a, float* b)
+void __cdecl FUN_00a9aff0(float t, const void* list, const float* a, float* b)
 {
     float dx = b[0] - a[0];
     float dy = b[1] - a[1];
@@ -3768,7 +3768,7 @@ bool ParticleEmitter::FUN_00a9d640(cParticle_s00a9_ce00* p, float dt)
         path = &this->mPath;
       else
         path = &d->mPath2a8;
-      HermiteStep(&p->mAge, step, path, d->mPathSpeed, &this->mXform30);
+      FUN_00a798d0(&p->mAge, step, path, d->mPathSpeed, &this->mXform30);
     } else {
       p->mPosition.x = pos.x + vel.x * step;
       p->mPosition.y = pos.y + vel.y * step;

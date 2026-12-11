@@ -15,8 +15,6 @@ extern "C" void* __cdecl Raster_Initialize(void* p, int a, int b, int c, int d, 
 extern "C" void* __cdecl GetD3DCAPS9();                                   // @ 0x11f8af0
 #include <new>
 #include <stdlib.h>
-void operator delete[](void*);  // 0x00f47380
-void* FUN_00761650(int);  // 0x00761650
 
 struct E8 { int a, b; E8() {} E8(int x, int y) : a(x), b(y) {} ~E8(); };
 struct D1 { E8 v[4]; };
@@ -58,6 +56,7 @@ extern unsigned int g_16fa380;
 static const float g_1485720 = 1.0f;          // _HK_REAL_ONE == 1.0f
 
 extern "C" void* __fastcall FUN_011f3220(void* p);   // 0x011f3220 (ecx = the descriptor)
+extern "C" void* __cdecl VectorDescr(int n);   // @ 0x761650
 
 // @ 0x00761280
 D1 __cdecl FUN_00761280(int n)
@@ -149,7 +148,7 @@ void* __cdecl FUN_007617a0(int a)
 }
 
 // @ 0x00761840
-void* __cdecl CreateMesh(int a)
+void* __cdecl FUN_00761840(int a)
 {
     D2 d = FUN_007612c0(a);
     int local[4];
@@ -314,7 +313,7 @@ next:
         } while (--n != 0);
     }
 
-    void* desc = FUN_00761650(count);
+    void* desc = VectorDescr(count);
     if (desc) {
         *(unsigned char*)((char*)desc + 0xe) |= 2;
         char* dst = (char*)desc + 0x18;
