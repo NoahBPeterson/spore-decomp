@@ -22,6 +22,7 @@ extern "C" char g_13ec458[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+bool c8b520(int);  // 0x00c8b520
 bool FUN_010423d0();  // 0x010423d0
 void FUN_00799320(float*, float*);  // 0x00799320
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -1135,7 +1136,6 @@ namespace SP {
 cCivData_s0101_bd10* GetPlayerCiv();                        // 0x01021240
 }
 namespace SP {
-bool  IsCivOutsideRange(int civ);                // 0x00c8b520 (true when the civ id is 0 or > 3)
 }
 namespace SP {
 Vector3* ComputeUFOOffsetPos(Vector3* out, int unused, float scale);  // 0x0105c5d0
@@ -2891,7 +2891,7 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::snapToHome()
     mFocus = SP::kCamOrigin;
     mFocusVel = SP::kCamOrigin;
 
-    if (SP::IsCivOutsideRange(SP::GetPlayerCiv()->GetContext())) {
+    if (c8b520(SP::GetPlayerCiv()->GetContext())) {
         mState = 4;
         SetCameraDistance(SP::gCamK3bc);
         mTargetZoom = SP::gCamK3c0;

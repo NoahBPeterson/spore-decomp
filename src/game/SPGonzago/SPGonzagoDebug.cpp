@@ -16,6 +16,9 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cError.h"
 #include <xmmintrin.h>
+struct Vec3;
+Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
+void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
@@ -250,8 +253,6 @@ extern "C" char g_13ebc58[];   // "App"
 extern "C" void __cdecl FUN_00951740(Vec3** out, Vec3* first, Vec3* last, Vec3* dst, Vec3* tag);   // 0x00951740
 extern "C" void __cdecl FUN_00abced0(Vec3* first, Vec3* last, Vec3* destEnd);                      // 0x00abced0 copy_backward
 extern "C" void __cdecl FUN_00a177f0(Vec3* first, Vec3* last, const Vec3* value);                  // 0x00a177f0 fill
-extern "C" void __cdecl FUN_006a4100(void* dst, uint32_t n, const void* value);                    // 0x006a4100 fill_n
-extern "C" Vec3* __cdecl FUN_007ec550(Vec3* first, Vec3* last, Vec3* dst);                         // 0x007ec550 copy
 
 // @ 0x007ec7f0
 uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
@@ -267,9 +268,9 @@ uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
     if (nNewCap > nNeed)
       nNeed = nNewCap;
     Vec3* data = nNeed ? (Vec3*)operator new[](nNeed * 0xc, g_13ebc58, 0, 0, g_13ebb38, 0xd1) : 0;
-    Vec3* mid = FUN_007ec550(mpBegin, position, data);
-    FUN_006a4100(mid, n, value);
-    Vec3* tail = FUN_007ec550(position, mpEnd, mid + n);
+    Vec3* mid = CopyVec3Range(mpBegin, position, data);
+    CopyVec12(mid, n, value);
+    Vec3* tail = CopyVec3Range(position, mpEnd, mid + n);
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
       operator delete(mpBegin);
     mpBegin = data;
@@ -288,7 +289,7 @@ uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
       FUN_00abced0(position, split, oldEnd);
       FUN_00a177f0(position, position + n, &tmp);
     } else {
-      FUN_006a4100(oldEnd, n - nAfter, &tmp);
+      CopyVec12(oldEnd, n - nAfter, &tmp);
       mpEnd += n - nAfter;
       FUN_00951740(&res, position, oldEnd, mpEnd, position);
       mpEnd += nAfter;

@@ -40,6 +40,8 @@ extern "C" char g_16ac2c8[];
 #include "EA/Trace/LogReporterVector.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 bool FUN_00e217c0(void*, void*);  // 0x00e217c0
 
@@ -48,7 +50,6 @@ static const float DAT_013ec4d0 = 100.0f;                               // 1.0f 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl FUN_00b3d350();        // 0x00b3d350 SP::PlanetModel()
 struct PlanetModel_s00e2_17c0 {
   int FUN_00b88590(const void* pPos);   // 0x00b88590 SP::cPlanetModel::GetContinent (thiscall, ret 4)
 };
@@ -58,7 +59,6 @@ struct PosSource_s00e2_17c0 {
   virtual void v08(); virtual void v09(); virtual void v10();
   virtual const void* GetPosition();    // +0x2c
 };
-void  __cdecl FUN_00881ea0(double, void*, int, const wchar_t*); // 0x00881ea0 SetNumberString
 void* __cdecl FUN_008061c0(void*, int); // 0x008061c0 SPUIHelpers::GetImageFromLayout
 u32   __cdecl FUN_007f5eb0(u32, u32, float); // 0x007f5eb0 Color::Lerp
 void  __cdecl FUN_00808210(void*, float);    // 0x00808210 SetWindowScale
@@ -1364,7 +1364,7 @@ bool __cdecl FUN_00e213f0(void* obj, float value, char flag)
     lbl = ((void*(__thiscall*)(void*, u32))(*(void***)obj)[0xc / 4])(obj, 0xeeee8218);
     if (!lbl)
       return false;
-    FUN_00881ea0((double)value, buf, 0x20, L"%-F%-p");
+    EA::Locale::SetNumberString((double)value, buf, 0x20, L"%-F%-p");
     wchar_t* p = buf;
     while (p[0]) p++;
     *(u32*)p  = 0x00250020;   // append L" %"
@@ -1376,7 +1376,7 @@ bool __cdecl FUN_00e213f0(void* obj, float value, char flag)
   void* lbl = ((void*(__thiscall*)(void*, u32))(*(void***)obj)[0xc / 4])(obj, 0xeeee8218);
   if (!lbl)
     return false;
-  FUN_00881ea0((double)value, buf, 0x20, L"%-F%-p");
+  EA::Locale::SetNumberString((double)value, buf, 0x20, L"%-F%-p");
   ((void(__thiscall*)(void*, wchar_t*))(*(void***)lbl)[0x80 / 4])(lbl, buf);
   return true;
 }
@@ -1479,7 +1479,7 @@ bool __cdecl FUN_00e217c0(void* a, void* b)
   if (ia != ib)
     return ia < ib;
   if (ia != 2) {
-    PlanetModel_s00e2_17c0* pm = (PlanetModel_s00e2_17c0*)FUN_00b3d350();
+    PlanetModel_s00e2_17c0* pm = (PlanetModel_s00e2_17c0*)SP::PlanetModel();
     if (pm) {
       int ca = pm->FUN_00b88590(((PosSource_s00e2_17c0*)((char*)a + 0x34))->GetPosition());
       int cb = pm->FUN_00b88590(((PosSource_s00e2_17c0*)((char*)b + 0x34))->GetPosition());

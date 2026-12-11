@@ -249,52 +249,6 @@ public:
     void*    m94;            // +0x094
     void*    m98;            // +0x098
 };
-class cGalaxyGameEntryImpl {
-public:
-    uint8_t  mPad00[0x20];   // +0x000
-    // 0x00dddd20 UpdateCameraFromProperty: self +0x004 (property list id), +0x00c/+0x010/+0x014 (the Vector3)
-    // 0x00ddddf0 PropFetch:                    self +0x004 (the -1 test)
-    uint8_t  m20;            // +0x020
-    uint8_t  mPad21[3];      // +0x021
-    uint32_t m24;            // +0x024
-    uint32_t m28;            // +0x028
-    uint32_t m2c;            // +0x02c
-    uint32_t m30;            // +0x030
-    void*    m34;            // +0x034
-    uint32_t m38;            // +0x038
-    uint32_t m3c;            // +0x03c
-    uint8_t  mPad40[0x68];   // +0x040
-    void*    ma8;            // +0x0a8
-    void*    mac;            // +0x0ac
-    uint8_t  mPadb0[8];      // +0x0b0
-    uint32_t mb8;            // +0x0b8
-    uint32_t mbc;            // +0x0bc
-    uint32_t mc0;            // +0x0c0
-    uint32_t mc4;            // +0x0c4
-    int32_t  mc8;            // +0x0c8
-    uint8_t  mPadcc[4];      // +0x0cc
-    uint8_t  md0;            // +0x0d0
-    uint8_t  mPadd1[3];      // +0x0d1
-    uint32_t md4;            // +0x0d4
-    uint32_t md8;            // +0x0d8
-    uint32_t mdc;            // +0x0dc
-    uint32_t me0;            // +0x0e0
-
-    uint32_t __thiscall FUN_00de0910(uint32_t key);
-    void     __thiscall FUN_00de0a30(uint32_t nKey, void* pData);
-    void     __thiscall FUN_00de0ae0(uint32_t arg);
-    void     __thiscall FUN_00de0bc0(uint32_t nModeKey, uint32_t nContext, uint32_t nUserData);
-    void     __thiscall FUN_00de0e90(uint32_t nKey, uint32_t* pValues, int nCount);
-    void     __thiscall FUN_00de0f90();
-    bool     __thiscall FUN_00de10a0(uint32_t key, uint32_t* pValues);
-    void     __thiscall FUN_00de11a0();
-    void     __thiscall FUN_00de1320();
-    void     __thiscall FUN_00de1330(uint32_t nKey);
-    void     __thiscall FUN_00de13d0(uint32_t nKey, uint32_t nArg);
-    void     __thiscall FUN_00de1600(uint32_t* pValues);
-    char UpdateCameraFromProperty(void* prop);      // 0x00dddd20
-    char PropFetch(uint32_t a, uint32_t b);         // 0x00ddddf0
-};
 static void AssignRef(void** ppTarget, void* pNew, int nAddSlot, int nRelSlot)
 {
     void* pOld = *ppTarget;
@@ -429,10 +383,6 @@ struct CursorCtx {
 };
 struct ObjE3 {
     void Do(u32 a, u32 mode, u32 b);   // 0x00e3e350
-};
-struct AnimObj {
-    u8  mPad00[0xa4];
-    u32 mnA4;                       // +0xa4
 };
 struct Vec3f {
     f32 x;                          // +0x00
@@ -667,59 +617,6 @@ struct cSPUILayout_s00de_5040 {
 
     bool Init(const wchar_t* pName, uint32_t nId, char bFlag, uint32_t nGroup); // 0x00812160
     Wnd* FindWindowByID(uint32_t nId, char bFlag);                              // 0x008105b0
-};
-struct cGalaxyGameEntryImpl_s00de_5040 {
-    char       mPad00[0x04];
-    RbTree57   mTree4;             // +0x04
-    char       mPad18[0x38 - 0x18];
-    RbFind56   mRb38;              // +0x38
-    char       mPad44[0x100 - 0x44];
-    char       mb100;              // +0x100  galaxy shown
-    char       mPad101[0x103 - 0x101];
-    char       mb103;              // +0x103
-    char       mPad104[0x10c - 0x104];
-    int        mCurrentDword;      // +0x10c
-    char*      mBegin;             // +0x110
-    char*      mEnd;               // +0x114
-    char       mPad118[0x144 - 0x118];
-    cSPUILayout_s00de_5040 mLayout144;        // +0x144
-    void*      mpManager;          // +0x15c  cGalaxyManager*
-    GalaxyHandleSlot mHandle160;   // +0x160
-    GalaxyHandleSlot mHandle164;   // +0x164
-    char       mPad168[0x16c - 0x168];
-    GalaxyHandleSlot mHandle16c;   // +0x16c
-    GalaxyHandleSlot mHandle170;   // +0x170
-    void*      mpHandleA;          // +0x174
-    char       mPad178[0x184 - 0x178];
-    void*      mpGlobalUI;         // +0x184  cSPUIGlobalUI*
-    char       mPad188[0x194 - 0x188];
-    float      mf194;              // +0x194  minimum login-button width
-    char       mPad198[0x1a0 - 0x198];
-    GalaxyHandleSlot mHandle1a0;   // +0x1a0
-    char       mPad1a4[0x1b0 - 0x1a4];
-    void*      mpHandleB;          // +0x1b0
-    char       mPad1b4[0x1f5 - 0x1b4];
-    char       mFlag1f5;           // +0x1f5
-    char       mPad1f6[0x254 - 0x1f6];
-    RBTreeThing mRbTree;           // +0x254
-    char       mPad260[0x271 - 0x260];
-    char       mb271;              // +0x271  network-activity indicator preference
-
-    void  UpdateLoginButton(char bShowName);  // 0x00de5040
-    void  FUN_00de5260(void);           // 0x00de5260
-    void  FUN_00de52d0(void);           // 0x00de52d0
-    void  FUN_00de5300(void);           // 0x00de5300
-    void  FUN_00de5330(char p);         // 0x00de5330
-    void  FUN_00de53d0(char p);         // 0x00de53d0
-    void  ShowGalaxy(char bShow);      // 0x00de5470
-    OutKey3* FUN_00de56f0(OutKey3& pOut, KeyNode* key); // 0x00de56f0
-    RbIter57 FUN_00de57b0(RbNode57* parent, Key2* key, char flag); // 0x00de57b0
-    void  FUN_00de4910(void);           // 0x00de4910
-    void  FUN_00de41b0(void);           // 0x00de41b0
-    void  FUN_00de5950(void);           // 0x00de5950
-    bool  FUN_00de5cb0(unsigned int a); // 0x00de5cb0
-    void  FUN_00de5d00(void);           // 0x00de5d00
-    void  FUN_00de5df0(void);           // 0x00de5df0
 };
 struct RectF_s00de_5040 {
     float left;      // +0x00
@@ -5024,7 +4921,6 @@ struct PropertyManager_s00de_41b0 {
 };
 PropertyManager_s00de_41b0* GetPropertyManager();   // free function, no args (SP::PropertyManager)
 extern "C" void* __cdecl FUN_00b3d230_s00de_41b0();                                                   // 0x00b3d230
-class cGalaxyGameEntryImpl_s00de_41b0;
 class cSPUILayout_s00de_41b0;
 class cSPUIGlobalUI_s00de_41b0;
 class tGUIObject;
@@ -5260,51 +5156,137 @@ public:
     tList2* mpNext;                                     // +0x00
     tList2* mpPrev;                                     // +0x04
 };
-class cGalaxyGameEntryImpl_s00de_41b0 {
+class cGalaxyGameEntryImpl {
 public:
-    uint8_t mPad00[0x20];
-    tList2  m20;                                        // +0x20
-    uint8_t mPad28[0x04];
-    tEntryIface2c* mp2c;                                // +0x2c
-    uint8_t mPad30[0x04];
-    void*   mp34;                                       // +0x34
-    tEntryIface38* mp38;                                // +0x38
-    uint8_t mPad3c[0x7c - 0x3c];
+    char       mPad00[0x04];
+    RbTree57   mTree4;                                  // +0x04
+    char       mPad18[0x20 - 0x18];
+    union {
+        struct {
+            uint8_t  m20;                               // +0x20
+            uint8_t  mPad21[3];                         // +0x21
+            uint32_t m24;                               // +0x24
+            uint32_t m28;                               // +0x28
+            uint32_t m2c;                               // +0x2c
+            uint32_t m30;                               // +0x30
+            void*    m34;                               // +0x34
+        };
+        struct {
+            tList2   mList20;                           // +0x20
+            uint8_t  mPad28[0x04];
+            tEntryIface2c* mp2c;                        // +0x2c
+            uint8_t  mPad30[0x04];
+            void*    mp34;                              // +0x34
+        };
+    };
+    union {
+        RbFind56 mRb38;                                 // +0x38
+        struct {
+            uint32_t m38;                               // +0x38
+            uint32_t m3c;                               // +0x3c
+        };
+        tEntryIface38* mp38;                            // +0x38
+    };
+    uint8_t  mPad44[0x7c - 0x44];
     uint32_t m7c;                                       // +0x7c
-    uint8_t mPad80[0xcc - 0x80];
-    uint32_t mcc;                                       // +0xcc
-    uint8_t mPadD0[0xe8 - 0xd0];
-    int32_t me8;                                        // +0x0e8
-    uint8_t mec;                                        // +0x0ec
-    uint8_t med;                                        // +0x0ed
-    uint8_t mee;                                        // +0x0ee
-    uint8_t mef;                                        // +0x0ef
+    uint8_t  mPad80[0xa8 - 0x80];
+    void*    ma8;                                       // +0x0a8
+    void*    mac;                                       // +0x0ac
+    uint8_t  mPadb0[8];                                 // +0x0b0
+    uint32_t mb8;                                       // +0x0b8
+    uint32_t mbc;                                       // +0x0bc
+    uint32_t mc0;                                       // +0x0c0
+    uint32_t mc4;                                       // +0x0c4
+    int32_t  mc8;                                       // +0x0c8
+    uint32_t mcc;                                       // +0x0cc
+    uint8_t  md0;                                       // +0x0d0
+    uint8_t  mPadd1[3];                                 // +0x0d1
+    uint32_t md4;                                       // +0x0d4
+    uint32_t md8;                                       // +0x0d8
+    uint32_t mdc;                                       // +0x0dc
+    uint32_t me0;                                       // +0x0e0
+    uint8_t  mPade4[4];                                 // +0x0e4
+    int32_t  me8;                                       // +0x0e8
+    uint8_t  mec;                                       // +0x0ec
+    uint8_t  med;                                       // +0x0ed
+    uint8_t  mee;                                       // +0x0ee
+    uint8_t  mef;                                       // +0x0ef
     tGameMode* mf0;                                     // +0x0f0
-    uint8_t mPadF4[0xfc - 0xf4];
-    int32_t mfc;                                        // +0x0fc
-    int32_t m100;                                       // +0x100
-    uint8_t mPad104[0x108 - 0x104];
-    int32_t m108;                                       // +0x108
-    int32_t m10c;                                       // +0x10c
-    uint8_t mPad110[0x144 - 0x110];
-    cSPUILayout_s00de_41b0 mLayout144;                             // +0x144
-    void*   m15c;                                       // +0x15c
-    uint8_t mPad160[0x168 - 0x160];
+    uint8_t  mPadF4[0xfc - 0xf4];
+    int32_t  mfc;                                       // +0x0fc
+    union {
+        struct {
+            char mb100;                                 // +0x100  galaxy shown
+            char mPad101[0x103 - 0x101];
+            char mb103;                                 // +0x103
+        };
+        int32_t m100;                                   // +0x100
+    };
+    uint8_t  mPad104[0x108 - 0x104];
+    int32_t  m108;                                      // +0x108
+    union {
+        int      mCurrentDword;                         // +0x10c
+        int32_t  m10c;                                  // +0x10c
+    };
+    char*      mBegin;                                  // +0x110
+    char*      mEnd;                                    // +0x114
+    char       mPad118[0x144 - 0x118];
+    union {
+        cSPUILayout_s00de_5040 mLayout144;              // +0x144
+        cSPUILayout_s00de_41b0 mLayoutB144;             // +0x144
+    };
+    union {
+        void*  mpManager;                               // +0x15c  cGalaxyManager*
+        void*  m15c;                                    // +0x15c
+    };
+    GalaxyHandleSlot mHandle160;                        // +0x160
+    GalaxyHandleSlot mHandle164;                        // +0x164
     tBoundObj* m168;                                    // +0x168
-    int32_t m16c;                                       // +0x16c
-    uint8_t mPad170[0x178 - 0x170];
-    void*   m178;                                       // +0x178
-    uint8_t mPad17c[0x184 - 0x17c];
-    cSPUIGlobalUI_s00de_41b0* mpGlobalUI184;                       // +0x184
-    uint8_t mPad188[0x198 - 0x188];
-    void*   m198;                                       // +0x198
-    uint8_t mPad19c[0x1ec - 0x19c];
-    int32_t m1ec;                                       // +0x1ec
-    uint8_t mPad1f0;
-    uint8_t m1f1;                                       // +0x1f1
-    uint8_t mPad1f2[0x24c - 0x1f2];
-    uint8_t m24c;                                       // +0x24c
+    union {
+        GalaxyHandleSlot mHandle16c;                    // +0x16c
+        int32_t m16c;                                   // +0x16c
+    };
+    GalaxyHandleSlot mHandle170;                        // +0x170
+    void*      mpHandleA;                               // +0x174
+    void*      m178;                                    // +0x178
+    uint8_t    mPad17c[0x184 - 0x17c];
+    union {
+        void*  mpGlobalUI;                              // +0x184  cSPUIGlobalUI*
+        cSPUIGlobalUI_s00de_41b0* mpGlobalUI184;        // +0x184
+    };
+    uint8_t    mPad188[0x194 - 0x188];
+    float      mf194;                                   // +0x194  minimum login-button width
+    void*      m198;                                    // +0x198
+    uint8_t    mPad19c[0x1a0 - 0x19c];
+    GalaxyHandleSlot mHandle1a0;                        // +0x1a0
+    uint8_t    mPad1a4[0x1b0 - 0x1a4];
+    void*      mpHandleB;                               // +0x1b0
+    uint8_t    mPad1b4[0x1ec - 0x1b4];
+    int32_t    m1ec;                                    // +0x1ec
+    uint8_t    mPad1f0;
+    uint8_t    m1f1;                                    // +0x1f1
+    uint8_t    mPad1f2[0x1f5 - 0x1f2];
+    char       mFlag1f5;                                // +0x1f5
+    uint8_t    mPad1f6[0x24c - 0x1f6];
+    uint8_t    m24c;                                    // +0x24c
+    uint8_t    mPad24d[0x254 - 0x24d];
+    RBTreeThing mRbTree;                                // +0x254
+    char       mPad260[0x271 - 0x260];
+    char       mb271;                                   // +0x271  network-activity indicator preference
 
+    uint32_t __thiscall FUN_00de0910(uint32_t key);
+    void     __thiscall FUN_00de0a30(uint32_t nKey, void* pData);
+    void     __thiscall FUN_00de0ae0(uint32_t arg);
+    void     __thiscall FUN_00de0bc0(uint32_t nModeKey, uint32_t nContext, uint32_t nUserData);
+    void     __thiscall FUN_00de0e90(uint32_t nKey, uint32_t* pValues, int nCount);
+    void     __thiscall FUN_00de0f90();
+    bool     __thiscall FUN_00de10a0(uint32_t key, uint32_t* pValues);
+    void     __thiscall FUN_00de11a0();
+    void     __thiscall FUN_00de1320();
+    void     __thiscall FUN_00de1330(uint32_t nKey);
+    void     __thiscall FUN_00de13d0(uint32_t nKey, uint32_t nArg);
+    void     __thiscall FUN_00de1600(uint32_t* pValues);
+    void   __thiscall FUN_00ddd970();
     void   __thiscall FUN_00de41b0();
     uint32_t __thiscall FUN_00de4360(uint32_t nID);
     void   __thiscall FUN_00de43b0(uint32_t nArg);
@@ -5318,13 +5300,24 @@ public:
     uint32_t __thiscall FUN_00de4610();
     void   __thiscall FUN_00de4630();
     int    __thiscall FUN_00de46e0();
-    void   __thiscall OnActivate();  // 0x00de4720 (cGalaxyGameEntryImpl::OnActivate)
+    void   __thiscall OnActivate();  // 0x00de4720
     void   __thiscall FUN_00de4850();
     void   __thiscall FUN_00de4910();
     void   __thiscall FUN_00de4a70();
     void   __thiscall FUN_00de4b30();
     void   __thiscall FUN_00de4c20(char bFlag);
-    void   __thiscall FUN_00ddd970();
+    void  UpdateLoginButton(char bShowName);  // 0x00de5040
+    void  FUN_00de5260(void);           // 0x00de5260
+    void  FUN_00de52d0(void);           // 0x00de52d0
+    void  FUN_00de5300(void);           // 0x00de5300
+    void  FUN_00de5330(char p);         // 0x00de5330
+    void  FUN_00de53d0(char p);         // 0x00de53d0
+    void  ShowGalaxy(char bShow);      // 0x00de5470
+    OutKey3* FUN_00de56f0(OutKey3& pOut, KeyNode* key); // 0x00de56f0
+    RbIter57 FUN_00de57b0(RbNode57* parent, Key2* key, char flag); // 0x00de57b0
+    void  FUN_00de5950(void);           // 0x00de5950
+    bool  FUN_00de5cb0(unsigned int a); // 0x00de5cb0
+    void  FUN_00de5df0(void);           // 0x00de5df0
 };
 // ---- items of slice s00de41b0 end
 
@@ -9785,7 +9778,7 @@ bool SG::FUN_00de1ae0(int param_2, void* param_3)
             }
         }
     } while (0);
-    ((SG*)self)->FUN_00de0ae0(p);
+    ((cGalaxyGameEntryImpl*)self)->FUN_00de0ae0(p);
     return false;
 }
 
@@ -10396,8 +10389,8 @@ void GameEntry::FUN_de3300()
     ((Fn2)(*(void***)p)[0x60 / 4])(p, 0, 1);
     p = FUN_00df5f40();
     ((Fn1)(*(void***)p)[0x5c / 4])(p, 0);
-    ((GameEntry*)*(u32*)&g_16a1344)->ShowGalaxy(0);
-    ((GameEntry*)*(u32*)&g_16a1344)->ShowGalaxy(1);
+    ((cGalaxyGameEntryImpl*)*(u32*)&g_16a1344)->ShowGalaxy(0);
+    ((cGalaxyGameEntryImpl*)*(u32*)&g_16a1344)->ShowGalaxy(1);
     ((GameEntry*)*(u32*)&g_16a1344)->mp198->Do();
     mp48 = 0;
     p = FUN_00df5f40();
@@ -10556,7 +10549,7 @@ void GameEntry::FUN_de38b0(u32 id, u32 arg)
         void* audio = EA_Audio_GetSystemAT();
         KillSetiEffects(0x5da7b944,
                         audio != 0 ? ((FnU)(*(void***)audio)[0x20 / 4])(audio) : 0);
-        ((GameEntry*)*(u32*)&g_16a1344)->FUN_de52d0();
+        ((cGalaxyGameEntryImpl*)*(u32*)&g_16a1344)->FUN_00de52d0();
     }
     FUN_e00650(id, arg);
 }
@@ -10643,9 +10636,9 @@ void __cdecl FUN_00de3ae0()
 }
 
 // @ 0x00de3be0
-void __cdecl FUN_00de3be0(AnimObj* p)
+void __cdecl FUN_00de3be0(cGameInfo* p)
 {
-    switch (p->mnA4) {
+    switch (p->mA4) {
     case 1:
         ((ObjE3*)FUN_00b3d410())->Do(1, (u32)0x1654c01, 1);
         return;
@@ -10842,7 +10835,7 @@ EaString16* __cdecl FUN_00de40e0(EaString16* out, void* tm)
 }
 
 // @ 0x00de41b0
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de41b0()
+void __thiscall cGalaxyGameEntryImpl::FUN_00de41b0()
 {
     if (mpGlobalUI184 == 0)
         return;
@@ -10877,7 +10870,7 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de41b0()
 }
 
 // @ 0x00de4360
-uint32_t __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4360(uint32_t nID)
+uint32_t __thiscall cGalaxyGameEntryImpl::FUN_00de4360(uint32_t nID)
 {
     if (nID == 0x2f009dd0)
         return ((uint32_t)this - 4 != 0) ? (uint32_t)this : 0;
@@ -10895,7 +10888,7 @@ bool __cdecl FUN_00de4380()
 }
 
 // @ 0x00de43b0
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de43b0(uint32_t nArg)
+void __thiscall cGalaxyGameEntryImpl::FUN_00de43b0(uint32_t nArg)
 {
     m24c = 0;
     if (mp38 != 0)
@@ -10903,7 +10896,7 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de43b0(uint32_t nArg)
 }
 
 // @ 0x00de43d0
-bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de43d0(uint32_t a, uint32_t b)
+bool __thiscall cGalaxyGameEntryImpl::FUN_00de43d0(uint32_t a, uint32_t b)
 {
     int32_t nCur = m108;
     if ((m10c == nCur || nCur == 0) && mp38 != 0)
@@ -10912,7 +10905,7 @@ bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de43d0(uint32_t a, uint32
 }
 
 // @ 0x00de4410
-bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4410(uint32_t a, uint32_t b)
+bool __thiscall cGalaxyGameEntryImpl::FUN_00de4410(uint32_t a, uint32_t b)
 {
     int32_t nCur = m108;
     if (m10c == nCur || nCur == 0) {
@@ -10925,7 +10918,7 @@ bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4410(uint32_t a, uint32
 }
 
 // @ 0x00de4450
-bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4450(uint32_t a, float fB, float fC, uint32_t d)
+bool __thiscall cGalaxyGameEntryImpl::FUN_00de4450(uint32_t a, float fB, float fC, uint32_t d)
 {
     if (m10c != m108)
         return false;
@@ -10935,7 +10928,7 @@ bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4450(uint32_t a, float 
 }
 
 // @ 0x00de44a0
-bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de44a0(uint32_t a, float fB, float fC, uint32_t d)
+bool __thiscall cGalaxyGameEntryImpl::FUN_00de44a0(uint32_t a, float fB, float fC, uint32_t d)
 {
     if (m10c != m108)
         return false;
@@ -10945,7 +10938,7 @@ bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de44a0(uint32_t a, float 
 }
 
 // @ 0x00de44f0
-bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de44f0(float fA, float fB, uint32_t c)
+bool __thiscall cGalaxyGameEntryImpl::FUN_00de44f0(float fA, float fB, uint32_t c)
 {
     if (m10c != m108)
         return false;
@@ -10961,7 +10954,7 @@ bool __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de44f0(float fA, float fB
 }
 
 // @ 0x00de4570
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4570(uint32_t nArg)
+void __thiscall cGalaxyGameEntryImpl::FUN_00de4570(uint32_t nArg)
 {
     m16c = nArg;
     if (mp2c != 0)
@@ -10969,7 +10962,7 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4570(uint32_t nArg)
 }
 
 // @ 0x00de4590
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4590(void* pObj, uint32_t nArg)
+void __thiscall cGalaxyGameEntryImpl::FUN_00de4590(void* pObj, uint32_t nArg)
 {
     m16c = 0;
     if (pObj != 0) {
@@ -10989,13 +10982,13 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4590(void* pObj, uint32
 }
 
 // @ 0x00de4610
-uint32_t __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4610()
+uint32_t __thiscall cGalaxyGameEntryImpl::FUN_00de4610()
 {
     return ((tBannerList*)FUN_00b3d2a0())->FUN_00ba6d80(m7c);
 }
 
 // @ 0x00de4630
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4630()
+void __thiscall cGalaxyGameEntryImpl::FUN_00de4630()
 {
     if (!mf0->FUN_00e205d0())
         return;
@@ -11016,15 +11009,15 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4630()
 }
 
 // @ 0x00de46e0
-int __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de46e0()
+int __thiscall cGalaxyGameEntryImpl::FUN_00de46e0()
 {
-    if (m20.mpNext == &m20 && mp34 == 0)
+    if (mList20.mpNext == &mList20 && mp34 == 0)
         return 1;
     return 0;
 }
 
 // @ 0x00de4720
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::OnActivate()
+void __thiscall cGalaxyGameEntryImpl::OnActivate()
 {
     FUN_00ddd970();
     if (m15c != 0) {
@@ -11056,7 +11049,7 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::OnActivate()
 }
 
 // @ 0x00de4850
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4850()
+void __thiscall cGalaxyGameEntryImpl::FUN_00de4850()
 {
     C3 archive;
     tFile* pFile = (tFile*)FUN_00688fa0(L"GGEUserData.dat.tmp");
@@ -11076,7 +11069,7 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4850()
 }
 
 // @ 0x00de4910
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4910()
+void __thiscall cGalaxyGameEntryImpl::FUN_00de4910()
 {
     uint32_t nKey = 0x61dd69b;
     switch (m108) {
@@ -11087,7 +11080,7 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4910()
 
     uint32_t aIDs[5] = { 0x61dd69b, 0x615b966, 0x615b616, 0x70d74e7, 0x70d7509 };
     unsigned i = 0;
-    cSPUILayout_s00de_41b0* pLayout = &mLayout144;
+    cSPUILayout_s00de_41b0* pLayout = &mLayoutB144;
     for (; i < 3; i++) {
         tGUIObject* pWindow = pLayout->FindWindowByID(aIDs[i], 1);
         if (pWindow != 0) {
@@ -11117,7 +11110,7 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4910()
 }
 
 // @ 0x00de4a70
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4a70()
+void __thiscall cGalaxyGameEntryImpl::FUN_00de4a70()
 {
     cDownloadDialog_s00de_41b0* pObj = (cDownloadDialog_s00de_41b0*)FUN_009512d0(0x28, 4, "UI/cDownloadDialog", FUN_009512c0());
     cDownloadDialog_s00de_41b0* pDlg = pObj ? pObj->ctor5c80() : 0;
@@ -11143,7 +11136,7 @@ void __cdecl FUN_00de4b00()
 }
 
 // @ 0x00de4b30
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4b30()
+void __thiscall cGalaxyGameEntryImpl::FUN_00de4b30()
 {
     cDownloadDialog_s00de_41b0* pObj = (cDownloadDialog_s00de_41b0*)FUN_009512d0(0x6c, 4, "UI/cDownloadDialog", FUN_009512c0());
     cDownloadDialog_s00de_41b0* pDlg = pObj ? pObj->ctor5940() : 0;
@@ -11183,7 +11176,7 @@ bool __cdecl FUN_00de4c00()
 }
 
 // @ 0x00de4c20
-void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4c20(char bFlag)
+void __thiscall cGalaxyGameEntryImpl::FUN_00de4c20(char bFlag)
 {
     if (g_pDownloadDialogB == 0)
         return;
@@ -11294,7 +11287,7 @@ void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask)
 }
 
 // @ 0x00de5040
-void cGalaxyGameEntryImpl_s00de_5040::UpdateLoginButton(char bShowName)
+void cGalaxyGameEntryImpl::UpdateLoginButton(char bShowName)
 {
     Wnd* pWin = ((cGlobalUI*)mpGlobalUI)->FindWindowByID(0x4810f47);
     cAuth* pAuth = PollenAuthManager();
@@ -11339,7 +11332,7 @@ void cGalaxyGameEntryImpl_s00de_5040::UpdateLoginButton(char bShowName)
 }
 
 // @ 0x00de5260
-void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5260(void)
+void cGalaxyGameEntryImpl::FUN_00de5260(void)
 {
     if (mFlag1f5 == 0) {
         if (!FUN_00675250_0()->FUN_005c0dd0()) {
@@ -11354,7 +11347,7 @@ void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5260(void)
 }
 
 // @ 0x00de52d0
-void cGalaxyGameEntryImpl_s00de_5040::FUN_00de52d0(void)
+void cGalaxyGameEntryImpl::FUN_00de52d0(void)
 {
     if (mBegin != mEnd) {
         _ReadWriteBarrier();
@@ -11367,14 +11360,14 @@ void cGalaxyGameEntryImpl_s00de_5040::FUN_00de52d0(void)
 }
 
 // @ 0x00de5300
-void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5300(void)
+void cGalaxyGameEntryImpl::FUN_00de5300(void)
 {
     while (mBegin != mEnd)
         mEnd -= 4;
 }
 
 // @ 0x00de5330
-void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5330(char bEnable)
+void cGalaxyGameEntryImpl::FUN_00de5330(char bEnable)
 {
     if (bEnable != 0) {
         cGalaxyHandle** field = (cGalaxyHandle**)&mpHandleA;
@@ -11405,7 +11398,7 @@ void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5330(char bEnable)
 }
 
 // @ 0x00de53d0
-void cGalaxyGameEntryImpl_s00de_5040::FUN_00de53d0(char bEnable)
+void cGalaxyGameEntryImpl::FUN_00de53d0(char bEnable)
 {
     if (bEnable != 0) {
         cGalaxyHandle** field = (cGalaxyHandle**)&mpHandleB;
@@ -11438,7 +11431,7 @@ void cGalaxyGameEntryImpl_s00de_5040::FUN_00de53d0(char bEnable)
 }
 
 // @ 0x00de5470
-void cGalaxyGameEntryImpl_s00de_5040::ShowGalaxy(char bShow)
+void cGalaxyGameEntryImpl::ShowGalaxy(char bShow)
 {
     if (bShow != 0) {
         if (mb100 == 0) {
@@ -11471,7 +11464,7 @@ void cGalaxyGameEntryImpl_s00de_5040::ShowGalaxy(char bShow)
 }
 
 // @ 0x00de56f0
-OutKey3* cGalaxyGameEntryImpl_s00de_5040::FUN_00de56f0(OutKey3& pOut, KeyNode* key)
+OutKey3* cGalaxyGameEntryImpl::FUN_00de56f0(OutKey3& pOut, KeyNode* key)
 {
     mRb38.Find((void*)&key, (void**)key);
     if (key != (KeyNode*)&mRb38.sentinel) {
@@ -11493,7 +11486,7 @@ extern char g_13f09b4[];   // 0x013f09b4 "Simulator"
 extern char g_13ebb38[];   // 0x013ebb38 allocator name
 
 // @ 0x00de57b0
-RbIter57 cGalaxyGameEntryImpl_s00de_5040::FUN_00de57b0(RbNode57* parent, Key2* key, char flag)
+RbIter57 cGalaxyGameEntryImpl::FUN_00de57b0(RbNode57* parent, Key2* key, char flag)
 {
     int left = (flag == 0 && parent != (RbNode57*)&mTree4.root
                 && key->a >= parent->key.a) ? 1 : 0;
@@ -11519,7 +11512,7 @@ RecBC* FUN_00de58c0(RecBC* p, RecBC* q, RecBC* out)
 }
 
 // @ 0x00de5950
-void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5950(void)
+void cGalaxyGameEntryImpl::FUN_00de5950(void)
 {
     mLayout144.Init(IsWorldLayoutFlagSet(2) ? g_pNameA : g_pNameB, 0x40464100, 1, 0x5b598fa);
 
@@ -11593,7 +11586,7 @@ void cGalaxyGameEntryImpl_s00de_5040::FUN_00de5950(void)
 }
 
 // @ 0x00de5cb0
-bool cGalaxyGameEntryImpl_s00de_5040::FUN_00de5cb0(unsigned int a)
+bool cGalaxyGameEntryImpl::FUN_00de5cb0(unsigned int a)
 {
     cAchievements* c = FUN_00675250(a);
     if (c->FUN_00675e80())
@@ -17603,7 +17596,7 @@ void UI_s00df_a5c0::FUN_a790(char on)
 // @ 0x00dfa810
 void UI_s00df_a5c0::FUN_a810()
 {
-    ((Obj_s00df_a5c0*)g_panels)->M_de5470(1);
+    ((cGalaxyGameEntryImpl*)g_panels)->ShowGalaxy(1);
     cSPUILayout* lay = &mLayout;
     for (unsigned int i = 0; i < 0x80; i += 4) {
         void* w = lay->FindWindowByID(*(unsigned int*)((char*)g_arr15a4318 + i), 1);
@@ -18030,7 +18023,7 @@ void UI_s00df_a5c0::FUN_b450()
 void UI_s00df_a5c0::FUN_b470(int a)
 {
     (void)a;
-    ((Obj_s00df_a5c0*)g_panels)->M_de5470(0);
+    ((cGalaxyGameEntryImpl*)g_panels)->ShowGalaxy(0);
     FUN_a710(1);
     void* w = ((Obj_s00df_a5c0*)((char*)g_panels->mLayout144))->M_8105b0(0x615a5ff, 1);
     if (w != 0)
@@ -20042,7 +20035,7 @@ bool cEditorModeUI_s00df_f790::sub_e002b0(int msg, int* params)
         }
         if (a == 2) {
             mode = 0;
-            ((GObj2*)*(int*)0x16a1344)->sub_de5470(0);
+            ((cGalaxyGameEntryImpl*)*(int*)0x16a1344)->ShowGalaxy(0);
             return true;
         }
         if (a == 5) {
@@ -20113,7 +20106,7 @@ void __stdcall e00560(int dummy)
         int* mm = *(int**)&DAT_016c7AA4;
         EC* ec = *(EC**)((char*)mm + 0x1c);
         if (!ec->sub_ec4320()) {
-            (*(GObj**)&g_16a1344)->sub_de52d0();
+            (*(cGalaxyGameEntryImpl**)&g_16a1344)->FUN_00de52d0();
         }
     }
 }

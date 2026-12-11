@@ -8,12 +8,10 @@
 #include "SP/cSPMission.h"
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SP/GonzagoSystems.h"
 
 struct cVO;
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00b3d300();                            // SP::NounManager
-extern "C" void* __cdecl FUN_00b3d350();                            // SP::PlanetModel
-extern "C" void* __cdecl FUN_00b3d260();                            // SP::BehaviorManager
 extern "C" cVO* __cdecl FUN_00b3d480();
 extern "C" void* __cdecl FUN_00c099e0(void*, void*, int, void*, int, int);
 #pragma warning(disable : 4100)
@@ -24,9 +22,6 @@ typedef unsigned char u8;
 struct IEmpty {};
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
-extern "C" void* __cdecl FUN_00b3d300();                            // SP::NounManager
-extern "C" void* __cdecl FUN_00b3d350();                            // SP::PlanetModel
-extern "C" void* __cdecl FUN_00b3d260();                            // SP::BehaviorManager
 extern "C" cVO* __cdecl FUN_00b3d480();
 extern "C" void* __cdecl FUN_00c099e0(void*, void*, int, void*, int, int);
 struct IVM00 : VPad<3, IEmpty>  { virtual void* FUN_0c(u32); };              // +0x0c
@@ -53,8 +48,8 @@ static const float kTen = 10.0f;                                            // 0
 void FUN_00fefbb0(void* param1, void* param2, int count, u32 param4, u32 param5)
 {
     cVO* u1 = FUN_00b3d480();
-    SP::cPlanetModel* planet = (SP::cPlanetModel*)FUN_00b3d350();
-    void* nm = FUN_00b3d300();
+    SP::cPlanetModel* planet = (SP::cPlanetModel*)SP::PlanetModel();
+    void* nm = SP::NounManager();
     (void)nm;
     if (count > 0) {
         int n = count;
@@ -67,7 +62,7 @@ void FUN_00fefbb0(void* param1, void* param2, int count, u32 param4, u32 param5)
                 *(u8*)((u8*)o + 0xb62) = 1;
                 o->FUN_00c1d430(param5);
                 u1->FUN_00acd2d0(o);
-                void* bm = FUN_00b3d260();
+                void* bm = SP::BehaviorManager();
                 void* g = ((IVM00*)o)->FUN_0c(0x11c0ba3);
                 ((IBehaviorMgr*)bm)->FUN_38(g);
                 u8* g2 = (u8*)((IVM00*)o)->FUN_0c(0x116dd1b);

@@ -15,6 +15,7 @@ extern "C" char g_1601760[];
 #include "SP/cSPTimer.h"
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GameMode.h"
+void FUN_00d65500(int);  // 0x00d65500
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
@@ -417,7 +418,6 @@ namespace SP {
 extern PropertyList_s00d6_61a0* g_GamePropertyList;   // 0x1581288
 }
 namespace SP {
-void   FUN_00d65500(int arg);
 }
 namespace SP {
 float  FUN_00d38a30(int which, cSPCreatureBase_s00d6_61a0* c);

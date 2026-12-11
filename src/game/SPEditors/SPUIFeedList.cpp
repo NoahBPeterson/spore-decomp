@@ -13,6 +13,7 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "EA/UTFWin/IWindow.h"
+void UpdateMouseFocus(int);  // 0x00804f50
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 using EA::UTFWin::IWindow;
@@ -21,7 +22,6 @@ using EA::UTFWin::IWindow;
 
 struct ObjX { float* FUN_006665e0(void* out); float FUN_00c37480(); };
 void __cdecl EA_RemoveHandler(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x00571db0
-void  __cdecl SPUIHelpers_UpdateMouseFocus(int b);                                       // 0x00804f50
 struct ElemA { int Method(void* arg); };   // 0x00664640
 struct ElemB { int Method(void* arg); };   // 0x00664680
 struct ElemC { void Method(); };           // 0x00665870
@@ -368,7 +368,7 @@ void FeedList::FUN_00662b40(void* objp)
     v = (v < m1c) ? v : m1c;
     *(float*)&m14 = v;
     m11 = true;
-    SPUIHelpers_UpdateMouseFocus(1);
+    UpdateMouseFocus(1);
 }
 
 // @ 0x00662c10
@@ -412,7 +412,7 @@ void FeedList::FUN_00662c70(void* objp)
     v = (v < m1c) ? v : m1c;
     *(float*)&m14 = v;
     m11 = true;
-    SPUIHelpers_UpdateMouseFocus(1);
+    UpdateMouseFocus(1);
 }
 
 // @ 0x00662d70
@@ -544,7 +544,7 @@ void cSPUIFeedList::UpdateScrolling(unsigned dt)
         if (!(a < 0.5f)) {
             mActual = mTarget;
         }
-        SPUIHelpers_UpdateMouseFocus(1);
+        UpdateMouseFocus(1);
     }
     if (mActual == mTarget) mWheel = false;
     Update();

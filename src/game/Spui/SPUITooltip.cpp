@@ -11,6 +11,7 @@
 #include "EA/ResourceMan/Key.h"
 #include <new>
 #include "EA/UTFWin/MultiHeapObject.h"
+void UpdateMouseFocus(int);  // 0x00804f50
 using EA::UTFWin::MultiHeapObject;
 
 // unnamed retail callees and globals (address in the comment)
@@ -78,7 +79,6 @@ template <class F> static F VFn(void* o, int byteOff) {
 }
 void  __cdecl FUN_00808b20(void*, void*, int);            // 0x808b20
 void  __cdecl FUN_00805fe0(void*, void*);                 // 0x805fe0
-void  __cdecl SPUI_UpdateMouseFocus(int);                 // 0x804f50
 float __cdecl SPUI_GetElapsedSeconds();                   // 0x805080
 uint32_t __cdecl SPKeyFromName(void*, const wchar_t*, int, int); // 0x68d840
 struct WString {
@@ -442,7 +442,7 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
                     tw, (bounds[0] + bounds[2]) * 0.5f - (pb[2] - pb[0]) * 0.5f,
                     h * 0.5f + (bounds[1] + bounds[3]) * 0.5f);
                 MakeFullyVisibleInMainWindow(pRect);
-                SPUI_UpdateMouseFocus(1);
+                UpdateMouseFocus(1);
                 return 0;
             } else if (data == 2) {
                 FUN_00808b20(mpParentWindow, tw, 0);
@@ -450,15 +450,15 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
                 VFn<void(__thiscall*)(void*, float, float)>(tw, 0x70)(tw, pRect[0] + pb[0],
                                                                       pb[1] + pRect[1]);
                 MakeFullyVisibleInMainWindow(pRect);
-                SPUI_UpdateMouseFocus(1);
+                UpdateMouseFocus(1);
                 return 0;
             }
             MakeFullyVisibleInMainWindow(pRect);
-            SPUI_UpdateMouseFocus(1);
+            UpdateMouseFocus(1);
             return 0;
         }
     }
-    SPUI_UpdateMouseFocus(1);
+    UpdateMouseFocus(1);
     return 0;
 }
 

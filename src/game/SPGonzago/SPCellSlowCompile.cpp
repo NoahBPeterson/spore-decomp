@@ -8,6 +8,8 @@
 #include <math.h>
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
 void SetGlobalProperty(int, float);  // 0x005ca880
 bool FUN_006ad010(char*);  // 0x006ad010
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
@@ -19,10 +21,7 @@ void* operator new(unsigned int size, const char* name, int a, int b, int c, int
 extern char gFieldL_01654c01;             // 0x01654c01
 int   FUN_00e932e80(int a, int b, int c);   // 0x00e932e80
 int*  FUN_00a206f0();                        // 0x00a206f0
-void* GameInputManager();                 // 0x00b3d250
-void* NounManager();                      // 0x00b3d300
 int   __fastcall GetCurrentTerrainSphere(void* ed);  // 0x00f67d90
-int*  FUN_0067dd00();                     // 0x0067dd00
 int*  FUN_006eea10();                     // 0x006eea10
 int*  FUN_00401010();                     // 0x00401010
 int*  FUN_00401090(void* p);              // 0x00401090
@@ -175,7 +174,6 @@ namespace SP {
 cSettingsSection* __cdecl SporeGuideSettings();         // 0x00401040
 }
 namespace SP {
-void* __cdecl FUN_00b3d340();                           // 0x00b3d340
 }
 namespace SP {
 void* __cdecl FUN_00b3d4f0();                           // 0x00b3d4f0
@@ -253,11 +251,9 @@ static inline void Release(void* p)
 }
 void* __cdecl FUN_0067de40();                                     // 0x0067de40
 void* __cdecl FUN_0067de60();                                     // 0x0067de60
-void* __cdecl FUN_0067dcd0();                                     // 0x0067dcd0
 void* __cdecl FUN_00675250();                                     // 0x00675250
 u8    __cdecl FUN_006ab760(void* a, const u16* b);                // 0x006ab760
 i32*  __cdecl FUN_0041ea00();                                     // 0x0041ea00 (retail: Property::GetUInt, ecx = the property; proved-equivalent row keeps this spelling)
-void* __cdecl FUN_00b3d300();                                     // 0x00b3d300
 u64   __cdecl FUN_00593980(u32 a, i32 b);                         // 0x00593980
 void* __cdecl FUN_008de1a0();                                     // 0x008de1a0
 void* __cdecl FUN_006b1f90(u32 area, u32 b, void* c);             // 0x006b1f90
@@ -270,7 +266,6 @@ void  __cdecl FUN_004bafc0(void* a, void* b);                     // 0x004bafc0
 void  __cdecl FUN_0059c190(f32* mat, f32* q);                     // 0x0059c190
 void  __cdecl FUN_005a9200(void* launch);                         // 0x005a9200
 void* __cdecl FUN_011e0744(void* d, const void* s, u32 n);        // 0x011e0744
-void* __cdecl FUN_0067dcc0();                                     // 0x0067dcc0
 extern u16 gEmptyString16[];                       // 0x01667bac
 extern u16 gString16_b[];                          // 0x01667bae
 extern f32 gHalf;                                  // 0x01471064
@@ -484,7 +479,7 @@ int* FUN_00e82730(int a)
 // @ 0x00e82760
 void FUN_00e82760()
 {
-    int* p = (int*)FUN_0067dd00();
+    int* p = (int*)SP::AppSystem();
     int* vt = (int*)*p;
     (*(void(__fastcall*)(void*))vt[0x54 / 4])(p);
 }
@@ -523,20 +518,20 @@ void FUN_00e828c0()
 // @ 0x00e82900
 bool FUN_00e82900(int a, int b)
 {
-    int* p = (int*)GameInputManager();
+    int* p = (int*)SP::GameInputManager();
     return ((IVtbl17*)p)->m(a, b);
 }
 
 // @ 0x00e82920
 int* FUN_00e82920(int* param_1)
 {
-    int* ed = (int*)NounManager();
+    int* ed = (int*)SP::NounManager();
     int iVar3 = GetCurrentTerrainSphere(ed);
     if (iVar3 == 0) {
         param_1[0] = 0; param_1[1] = 0; param_1[2] = 0;
         return param_1;
     }
-    ed = (int*)NounManager();
+    ed = (int*)SP::NounManager();
     iVar3 = GetCurrentTerrainSphere(ed);
     param_1[0] = *(int*)(iVar3 + 0x68c);
     param_1[1] = *(int*)(iVar3 + 0x690);
@@ -547,11 +542,11 @@ int* FUN_00e82920(int* param_1)
 // @ 0x00e82970
 int FUN_00e82970()
 {
-    int* ed = (int*)NounManager();
+    int* ed = (int*)SP::NounManager();
     int iVar2 = GetCurrentTerrainSphere(ed);
     if (iVar2 == 0)
         return 1;
-    ed = (int*)NounManager();
+    ed = (int*)SP::NounManager();
     extern int __fastcall TerrainActive(int); // 0x00c75420
     return TerrainActive(GetCurrentTerrainSphere(ed));
 }
@@ -617,7 +612,7 @@ void __cdecl FUN_00e82c10(void* pAsset, int32_t a, int32_t b, int32_t c)
 namespace SP {
 void __cdecl FUN_00e82c70()
 {
-    ((cWorldManager*)FUN_00b3d340())->RefreshScene();
+    ((cWorldManager*)SP::GamePersistenceManager())->RefreshScene();
 }
 }  // namespace SP
 
@@ -984,7 +979,7 @@ void __cdecl FUN_00e836f0()
 namespace SP {
 float __cdecl FUN_00e837c0()
 {
-    cEditorWorld* pWorld = (cEditorWorld*)FUN_00b3d340();
+    cEditorWorld* pWorld = (cEditorWorld*)SP::GamePersistenceManager();
     if (!pWorld)
         return 0.0f;
     return pWorld->mbVisible ? 1.0f : 0.0f;
@@ -994,7 +989,7 @@ float __cdecl FUN_00e837c0()
 // @ 0x00e83910
 void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
 {
-    cTerrainSphere* ed = (cTerrainSphere*)MOPS(FUN_00b3d300())->FUN_00f67d90();
+    cTerrainSphere* ed = (cTerrainSphere*)MOPS(SP::NounManager())->FUN_00f67d90();
     ed->mKeyA = arg2;
     ed->mKeyB = arg3;
 
@@ -1008,7 +1003,7 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
         idgen, &local_40, 0x2b978c46, 0x62, 0, 0x62, 0);
 
     void* guard = 0;
-    void* mgr = FUN_0067dcd0();
+    void* mgr = SP::ResourceManager();
     if (guard) Release(guard);
 
     void* obj = 0;
@@ -1057,7 +1052,7 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
     keyA.v0 = *(u32*)&local_40.v0;
     keyA.v1 = 0x2f7d0004;
     keyA.v2 = local_40.v2;
-    void* resmgr = FUN_0067dcd0();
+    void* resmgr = SP::ResourceManager();
     void* res = ((void* (__thiscall*)(void*, void*))VT(resmgr)[0x58 / 4])(resmgr, &keyA);
     void* sa2 = FUN_006b1f90(0x11ac199, 0, 0);
     u8 flag = 0;
@@ -1097,7 +1092,7 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
     void* guard2 = 0;
     if (flag)
     {
-        void* mgr2 = FUN_0067dcd0();
+        void* mgr2 = SP::ResourceManager();
         if (guard2) { void* g = guard2; guard2 = 0; Release(g); }
         if (((u8 (__thiscall*)(void*, void*, void**, u32, u32, u32, u32))VT(mgr2)[0x0c / 4])(
                 mgr2, &keyB, &guard2, 0, 0, 0, 0))
@@ -1116,7 +1111,7 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
             void* mid = MOPS(meta)->FUN_005508c0();
             void* nm = MOPS(meta)->FUN_00414e10();
             MOPS(newMeta)->FUN_00551240(&keyB, nm, mid, (u32)ws0, arg1, 0);
-            void* mgr3 = FUN_0067dcd0();
+            void* mgr3 = SP::ResourceManager();
             ((void (__thiscall*)(void*, void*, u32, u32, u32, u32))VT(mgr3)[0x20 / 4])(
                 mgr3, newMeta, 0, arg2, 0, 0);
             if (((u32)ws2 - (u32)ws0 & 0xfffffffe) > 2 && ws0)
@@ -1304,7 +1299,7 @@ u32 FUN_00e84510(u32* param_1)
         key[2] = param_1[2];
 
         void* obj = 0;
-        void* mgr = FUN_0067dcd0();
+        void* mgr = SP::ResourceManager();
         if (obj) Release(obj);
         u8 ok = ((u8 (__thiscall*)(void*, u32*, void**, u32, u32, u32, u32))VT(mgr)[0x0c / 4])(
                     mgr, key, &obj, 0, 0, 0, 0);
@@ -1390,7 +1385,7 @@ void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void* a7, u32 a8
         payload = a1;
     }
 
-    void* ms = FUN_0067dcc0();
+    void* ms = SP::MessageServer();
     cRegMessage* rm = (cRegMessage*)operator new[](0x40, "App", 0, 0, 0, 0);
     if (rm)
     {

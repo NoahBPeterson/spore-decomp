@@ -24,6 +24,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cGonzagoTimer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
 void UnregisterCell(void*, int);  // 0x00b530e0
 float FUN_00c0b440(unsigned int);  // 0x00c0b440
 class cAvatar;
@@ -94,7 +96,6 @@ extern "C" char  __cdecl FindClosestWater(void* planet, const void* pos, float d
 extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
 extern "C" void* __cdecl FUN_00b7f250(void* planet, void* out, const void* p1, const void* p2);  // BuildSurfaceOrientation2
 extern "C" void  __cdecl FUN_00449c20(void* out, const void* in);     // normalized_safe
-extern "C" void* __cdecl FUN_0067dd10();                              // SP::App
 extern "C" void  __cdecl FUN_007c3d30(void* viewer, void* a, void* b, void* c, void* d);  // GetCameraLocationInfo
 extern "C" void* __cdecl FUN_00c89160(void* so, const void* ext, int flag);   // SetLocalExtents
 static const float gHalf = 0.5f;              // 0x01471064  0.5f
@@ -412,9 +413,6 @@ extern "C" bool  __cdecl FUN_00c8a550(void* so, void* modelWorld);     // cSpati
 
 // ---- items of slice s00c6e710 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef          int   s32;
-void* __cdecl SP_NounManager();                  // 0x00b3d300 SP::NounManager()
-void* __cdecl FUN_00b3d300();                    // 0x00b3d300 (alias)
-void* __cdecl FUN_00b3d350();                    // 0x00b3d350 (alias)
 void* __cdecl FUN_00b20c60(void* self, u32 id);  // 0x00b20c60 cGameNounManager::CreateNoun
 void  __cdecl FUN_00b225d0(void* self, void* noun); // 0x00b225d0 cGameNounManager::RemoveNoun
 void* __cdecl FUN_00b20e40(void* self, void*, void*); // 0x00b20e40 cGameNounManager::CreateDebugNoun
@@ -1740,7 +1738,7 @@ void SP::cEgg_s00c6_a550::Update(int dt)
         v.x = pos->x;
         v.y = pos->y;
         v.z = pos->z;
-        void* app = FUN_0067dd10();
+        void* app = SP::App();
         void* mgr = (*(void*(__thiscall**)(void*))(*(char**)app + 0x50))(app);
         void* viewer = (*(void*(__thiscall**)(void*))(*(char**)mgr + 0x1c))(mgr);
         Vec3 cam;
@@ -2230,7 +2228,7 @@ extern "C" u32 g_169e370;                                           // 0x0169e37
 // @ 0x00c6cf10
 void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* rot, bool bFixedHatchTime, int state, void* toHatch)
 {
-    NounManagerStub_s00c6_cf10* mgr = (NounManagerStub_s00c6_cf10*)SP_NounManager();
+    NounManagerStub_s00c6_cf10* mgr = (NounManagerStub_s00c6_cf10*)SP::NounManager();
     mbEggLayerChanged = 1;
     mbEggStatusChanged = 1;
     SP::cEgg_s00c6_a550* egg = (SP::cEgg_s00c6_a550*)mgr->CreateNoun(0x2a034cd);
@@ -2288,7 +2286,7 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
 void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count)
 {
   char* p = (char*)self;
-  void* mgr = SP_NounManager();
+  void* mgr = SP::NounManager();
   s32 cur = (s32)(*(u32**)(p + 0x58) - *(u32**)(p + 0x54)) >> 2;
   u32 i = count;
   (void)cur;
@@ -2416,7 +2414,7 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
   local[0] = dir[0];
   local[1] = dir[1];
   local[2] = dir[2];
-  void* pm = FUN_00b3d350();
+  void* pm = SP::PlanetModel();
   float radius = FUN_00b7ef70(pm, local);
   local[0] = local[0] * radius;
   local[1] = local[1] * radius;
@@ -2439,7 +2437,7 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
     *(u32*)(p + 0xf4) = *(u32*)(k + 0xc);
     *(u32*)(p + 0x15c) = *(u32*)(k + 0x10);
     if (*(u32*)(k + 0x14) == 0 && defv != 0) {
-      void* nm = FUN_00b3d300();
+      void* nm = SP::NounManager();
       void* dbg = FUN_00b20e40(nm, defv, local);
       FUN_00b5f950(p + 0x160, dbg);
     }

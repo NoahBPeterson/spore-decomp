@@ -19,6 +19,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include <string.h>
+#include "SP/GonzagoSystems.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
@@ -148,7 +149,6 @@ public:
     cDispatchObject* GetActiveStar();
     void Tick(int32_t nDelta);
 };
-void* StarManager();
 void* GetStateManager();
 void* __cdecl operator_new(uint32_t nSize, const char* pName);
 void FUN_00d05010(void* pObject);
@@ -461,7 +461,7 @@ void cSPBackgroundSimManager::Read(cVarListSerializer* pSerializer)
 void cSPBackgroundSimManager::ActivatePlanet(void* pPlanetKey)
 {
     cDispatchObject* pPlanet = nullptr;
-    ((cStarManager*)StarManager())->GetOrActivatePlanet(pPlanetKey, &pPlanet);
+    ((cStarManager*)SP::StarManager())->GetOrActivatePlanet(pPlanetKey, &pPlanet);
 
     void** ppSlot = mPlanets.mpBegin;
     while (ppSlot != mPlanets.mpEnd && *ppSlot != pPlanet)
@@ -516,7 +516,7 @@ void InitBackgroundSimulator(void* pStar)
         pManager->mnElapsedTime = 0x3e8;
     }
 
-    void* pWorld = ((cStarManager*)StarManager())->GetActiveStar();
+    void* pWorld = ((cStarManager*)SP::StarManager())->GetActiveStar();
     ((cDispatchObject*)pStar)->CallVoid(0x00);
     if (pManager->mpSimulator != nullptr) {
         cDispatchObject* pOldSim = pManager->mpSimulator;
@@ -601,7 +601,7 @@ void StartBackgroundSim()
     cSPBackgroundSimManager* pManager = g_pBackgroundSim;
     g_bBackgroundSimStarted = 1;
     if (pManager->mpStar == nullptr)
-        InitBackgroundSimulator(((cStarManager*)StarManager())->GetActiveStar());
+        InitBackgroundSimulator(((cStarManager*)SP::StarManager())->GetActiveStar());
     if (g_pBackgroundSim->mnState != 0)
         g_pBackgroundSim->mnState = 0;
 }

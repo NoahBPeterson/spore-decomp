@@ -21,6 +21,8 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+class hkGenericConstraintData;
+hkGenericConstraintData* CreateAxialConstraintData(int);  // 0x005ce0c0
 namespace SP { namespace EditorUtils { float GetExactSkinRadiusFromVertebra(float); } }  // 0x004a5b70
 void FUN_010c25a0(void*);  // 0x010c25a0
 namespace SP { int AddTwo(int); }  // 0x005efd70
@@ -695,7 +697,6 @@ namespace SP {
 void* FUN_004a5970(void* key);              // 0x004a5970 (next vertebra block key)
 }
 namespace SP {
-void* CreateAxialConstraintData(int unused);                            // 0x005ce0c0
 }
 namespace SP {
 }

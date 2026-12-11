@@ -20,6 +20,8 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <new>
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 using EA::ResourceMan::Key;
 
 // ---- items of slice s0065ea00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -377,7 +379,6 @@ struct cSPUIAnimator_s0065_f970 {
     void __thiscall RemoveAnimation(IWindow_s0065_f970* win, int channel);                  // 0x007f6210
     void __thiscall AddAnimation(AnimTarget* t, IWindow_s0065_f970* win, int channel);      // 0x007f8d10
 };
-cSPUIAnimator_s0065_f970** __cdecl GetAnimatorOwner();                                      // 0x00401030 (browser; animator at +0x14)
 float __cdecl GetElapsedSeconds(float duration, int zero);                       // 0x00805080
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindow_s0065_f970* win, float x, float y, float dur);   // 0x007f80d0
 AnimTarget* __cdecl CreateScaleTarget(AnimTarget* out, IWindow_s0065_f970* win, float scale, float dur);           // 0x007f81d0
@@ -385,7 +386,7 @@ AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindow_s0065_f970* 
 void  __cdecl SetWindowScale(IWindow_s0065_f970* w, float s);                               // 0x00808210
 void  __cdecl SetWindowAlpha(IWindow_s0065_f970* w, float a);                               // 0x00804fc0
 static __forceinline cSPUIAnimator_s0065_f970* CurrentAnimator() {
-    return GetAnimatorOwner() ? *(cSPUIAnimator_s0065_f970**)((char*)GetAnimatorOwner() + 0x14) : 0;
+    return SP::AssetBrowser() ? *(cSPUIAnimator_s0065_f970**)((char*)SP::AssetBrowser() + 0x14) : 0;
 }
 struct TexObj {
     virtual void t0();
@@ -930,7 +931,6 @@ struct CFHash {
     void** find(void* out, const CFKey* key);       // 0x00833840
     CFLayoutRef* Index(const CFKey* k);             // 0x00660c10
 };
-void*     __cdecl CF_AssetBrowser();                                                // 0x00401030
 float     __cdecl CF_GetPropertyFloat(void* obj, uint32_t id, float def);           // 0x004e1c70
 CFPropMgr* __cdecl CF_PropertyManager();                                            // 0x0067de30
 bool      __cdecl CF_GetPropVec2(CFPlist* pl, uint32_t id, float* a, float* b);     // 0x006a0ae0
@@ -1882,8 +1882,8 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
     pos.y = m94;
     if ((char)flag == 0) {
         float add = 0.0f;
-        if (CF_AssetBrowser() && *(void**)((char*)CF_AssetBrowser() + 0x18))
-            add = CF_GetPropertyFloat(*(void**)((char*)CF_AssetBrowser() + 0x18), 0x5b9cdcf4, 0.0f);
+        if (SP::AssetBrowser() && *(void**)((char*)SP::AssetBrowser() + 0x18))
+            add = CF_GetPropertyFloat(*(void**)((char*)SP::AssetBrowser() + 0x18), 0x5b9cdcf4, 0.0f);
         pos.x += add;
     }
     md8 = depth;

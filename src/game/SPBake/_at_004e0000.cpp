@@ -7,6 +7,7 @@
 #include <math.h>
 #include "SP/cSpeciesProfile.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s004e5d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -286,7 +287,6 @@ struct EntryOwner_s004e_7990 {
 extern float    g_015da588; // 0x015da588
 extern float    g_015da58c; // 0x015da58c
 extern float    g_015da590; // 0x015da590
-void* AllocNodeMem(void* alloc, uint32_t size, uint32_t align, uint32_t extra);
 struct Key5 {
     int m0, m1, m2, m3, m4;
 };
@@ -546,7 +546,7 @@ void** Body8c80(void** first, void** last, void** dest)
 // @ 0x004e8d30
 Key5* NodeAlloc::Allocate(const Key5* rp)
 {
-    void* foo = AllocNodeMem((char*)this + 0x18, 0x24, 4, 0);
+    void* foo = EASTL_Allocate((char*)this + 0x18, 0x24, 4, 0);
     Key5* cc = (Key5*)((char*)foo + 0x10);
     // Retail copies through a discarded conditional expression: the copy happens when the key slot
     // is non-null and the (unused) result is the key pointer, else null; the node is returned.

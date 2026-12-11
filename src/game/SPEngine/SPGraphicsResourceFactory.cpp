@@ -48,6 +48,7 @@
 #include "rw/graphics/IndexBuffer.h"
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
+#include "SP/Accessor.h"
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
 void* FUN_00761650(int);  // 0x00761650
 void* FUN_00761840(int);  // 0x00761840
@@ -116,10 +117,7 @@ void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b
 bool __cdecl ReadTripletG(IStream* stream, void* dst, int n);                        // 0x00692740
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
 void* __cdecl GetGlobal67de80();                                                  // 0x0067de80
-void* __cdecl MaterialManager();                                                  // 0x0067dd70
-void* __cdecl GetManager();                                                       // 0x0067dcd0
 void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
-void* __cdecl MessageServer();
 void __cdecl RemoveRegistrationCallback(int id, void* cb);                        // 0x006ad070
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
 void* __fastcall F_68c140(const void* key8);                                      // 0x0068c140
@@ -1482,7 +1480,7 @@ void __cdecl SwapRasterMode(char sel, int v)
             void** vt = *(void***)o;
             void* fn = vt[0x6c / 4];
             ((void(__thiscall*)(void*, int))fn)(o, v);
-            void* mm = MaterialManager();
+            void* mm = SP::MaterialManager();
             void** mvt = *(void***)mm;
             void* mfn = mvt[0x50 / 4];
             ((void(__thiscall*)(void*, int))mfn)(mm, v);
@@ -1491,7 +1489,7 @@ void __cdecl SwapRasterMode(char sel, int v)
             void** vt = *(void***)o;
             void* fn = vt[0x70 / 4];
             ((void(__thiscall*)(void*, int))fn)(o, v);
-            void* mm = MaterialManager();
+            void* mm = SP::MaterialManager();
             void** mvt = *(void***)mm;
             void* mfn = mvt[0x54 / 4];
             ((void(__thiscall*)(void*, int))mfn)(mm, v);
@@ -1889,7 +1887,7 @@ bool SP::cGraphicsResourceFactory::Init()
     *(void**)((char*)t + 0xc) = (void*)FUN_00763df0;
     t = ArenaTypeRegGetType(0x2000b);
     *(void**)((char*)t + 0xc) = (void*)FUN_00763cb0;
-    void* m = GetManager();
+    void* m = SP::ResourceManager();
     ((void(__thiscall*)(void*, int, void*, int))(*(void***)m)[0x24 / 4])(m, 0x2f4e681c, kRasterRecordTypes, 3);
     return true;
 }
@@ -2156,7 +2154,7 @@ bool __stdcall WriteResourceGameMeshesImpl(GameMeshesView* g, void* s)
         if (idx >= 0) {
             MatRec* r = (MatRec*)(m->recs + idx * 0x20 + 0x10);
             MatRec copy(*r);
-            ((MaterialMgrView*)MaterialManager())->WriteMaterial(copy.a, copy.b, s, g->f8);
+            ((MaterialMgrView*)SP::MaterialManager())->WriteMaterial(copy.a, copy.b, s, g->f8);
         }
     }
     return true;
@@ -2256,7 +2254,7 @@ GraphicsResourceFactoryCtor::GraphicsResourceFactoryCtor()
 bool FactoryRasterHelper::ReadResourceRasterFromArena(void* a, void* b, void* c)
 {
     DualRefPair d;
-    ResMgrView* mgr = (ResMgrView*)GetManager();
+    ResMgrView* mgr = (ResMgrView*)SP::ResourceManager();
     if (mgr->Get(c, d.ResetB(), 0, a, this, c))
         return CreateRasterFromArena((CreateRasterIn*)&d, 0, (CreateRasterOut*)b);
     return 0;
@@ -2370,7 +2368,7 @@ bool AsyncReqRasterArena::Start(JobRef* out)
         return false;
     IRef2** pb = st.Init();
     IKeyObj* o = obj;
-    IMgr8* mgr = (IMgr8*)GetManager();
+    IMgr8* mgr = (IMgr8*)SP::ResourceManager();
     uint32_t v = f0c;
     if (*pb) { IRef2* t = *pb; *pb = 0; t->Release(); }
     if (st.a) { IRef2* t = st.a; st.a = 0; t->Release(); }
@@ -2573,7 +2571,7 @@ bool __stdcall PNGWriteCallback(PngArg* arg)
     bool wrote = ctx.m87d030(buf, inner->c28, c1c * 4);
     ctx.m87cff0();
     a->obj10->v9();
-    MsgSrv* srv = (MsgSrv*)MessageServer();
+    MsgSrv* srv = (MsgSrv*)SP::MessageServer();
     if (srv && a->p14)
         srv->s6(a->p14, 0, 0, 0);
     ctx.m87d260();
@@ -2736,7 +2734,7 @@ bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
         } else {
             LocalAutoRefCount hA;
             LocalAutoRefCount hB;
-            IResMgr* mgr = (IResMgr*)GetManager();
+            IResMgr* mgr = (IResMgr*)SP::ResourceManager();
             bool ok = mgr->m4(s + 0x19c + have * 0xc, &hA, &hB, 0, 0, 0, 0, 0);
             if (!ok) {
                 hA = (RefObj*)0;
@@ -3146,7 +3144,7 @@ bool __stdcall ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
         if (idx >= 0) {
             char* slot = (char*)&e->mEltArrays.mpBegin[idx].mArray;
             void* local = 0;
-            void* mm = MaterialManager();
+            void* mm = SP::MaterialManager();
             int r = ((int(__thiscall*)(void*, void*, void*, void*, void*, void*))(*(void***)mm)[0x48 / 4])(
                 mm, stream, *(void**)slot, *((void**)slot + 1), &local, key3);
             if (r < 0) {
@@ -3411,7 +3409,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         FreeMatNames(names);
         return false;
     }
-    void* mgr = MaterialManager();
+    void* mgr = SP::MaterialManager();
     void** mvt = *(void***)mgr;
     int res = ((int(__thiscall*)(void*, void*, uint32_t, uint32_t*, int, void*))mvt[0x48 / 4])
                   (mgr, stream, meshCount, nbegin, 0, (void*)&key);
@@ -3420,7 +3418,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         return false;
     }
     FUN_00758ee0(model->mMaterials, 0, meshCount);
-    mgr = MaterialManager();
+    mgr = SP::MaterialManager();
     mvt = *(void***)mgr;
     ((void(__thiscall*)(void*, uint32_t, uint32_t*, uint32_t))mvt[0x2c / 4])
         (mgr, meshCount, nbegin, *(uint32_t*)model->mMaterials);
@@ -3483,7 +3481,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
     }
     if ((int)hdr[1] != -1) {
         void* resObj = 0;
-        void* rm = GetManager();
+        void* rm = SP::ResourceManager();
         void** rvt = *(void***)rm;
         ((void(__thiscall*)(void*, void*, void**, int, int, int, int))rvt[3])
             (rm, hdr, &resObj, 0, 0, 0, 0);

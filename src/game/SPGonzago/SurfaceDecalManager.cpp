@@ -46,6 +46,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
 void FUN_00afa510(float*, float const*, float);  // 0x00afa510
 void ShuffleSlots(int*, int*, void*);  // 0x00afb8a0
 void SquareToCircle(float*, float, float);  // 0x00a7c630
@@ -61,7 +62,6 @@ extern const float DAT_01471064 = 0.5f;      // 0.5f
 float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
 float gSurfaceDefaultUp[3];            // default up x/y/z (0x167aef4)
 float gSurfaceAltUp[3];                // alternative up x/y/z (0x167af18)
-extern "C" void* g_PlanetModel();                                                     // 0x00b3d350
 extern "C" void Func_afc500();   // 0x00afc500  quicksort pass setup
 extern "C" void Func_afb230();   // 0x00afb230  partition
 extern "C" void Func_afb340();   // 0x00afb340  partition (upper half)
@@ -162,7 +162,7 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 	*(u32*)(self + 0x24) = 3;
 	decals->clear(*(void**)(self + 0x54), *(void**)(self + 0x50));
 
-	if (g_PlanetModel() == 0)
+	if (SP::PlanetModel() == 0)
 		return;
 
 	char alt = *(char*)(self + 0x28);
@@ -288,7 +288,7 @@ void __fastcall FUN_00afe3a0(void* selfv, float spacing)
 	ArrayVT* decals = (ArrayVT*)(self + 0x50);
 
 	*(u32*)(self + 0x24) = 4;
-	if (g_PlanetModel() == 0)
+	if (SP::PlanetModel() == 0)
 		return;
 
 	char alt = *(char*)(self + 0x28);

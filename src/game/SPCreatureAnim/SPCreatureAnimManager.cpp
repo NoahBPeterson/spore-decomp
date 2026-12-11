@@ -46,6 +46,9 @@ extern "C" char g_1448d70[];
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+int packHandle(int, unsigned char);  // 0x009fef70
 float FastInvSqrt(float);  // 0x009e5c00
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
@@ -510,7 +513,6 @@ extern "C" void  FUN_00898b80(void* a, void* b, void* c, void* d, void* e);
 extern "C" void  FUN_00abced0(void* a, void* b, void* c);
 extern "C" void  FUN_00a177f0(void* first, void* last, void* val);
 extern "C" void  FUN_009216a0(void* node, void* where, void* header, int flag);
-extern "C" void* FUN_00921580(void* node);
 extern "C" void  FUN_00921880(void* node, void* header);
 extern "C" void  FUN_0068f950();
 struct WStrInit { void FUN_00579a90(const wchar_t* p); };   // 0x00579a90 eastl::basic_string<wchar_t>::RangeInitialize (ret 4)
@@ -2088,7 +2090,6 @@ void*  __cdecl   FindSlot(void* table, uint32 v);             // 0x009ff6f0
 void*  __cdecl   RootSlot(void* table);                       // 0x009ff750
 bool   __cdecl   QuerySlotA(void* table, int v, int flags);   // 0x009ff7c0
 int    __cdecl   QuerySlotB(void* table, int v);              // 0x009ff7a0
-uint32 __cdecl   PackHandle(uint32 v, uint8 idx);             // 0x009fef70
 void   __cdecl   Forward3(void* table, int a, int b, int c);  // 0x00a00180
 void   __cdecl   BigForward(int, int, int, int, int, int);    // 0x009b2340
 struct Node {                                                 // 0xf0 bytes, table+8
@@ -4501,7 +4502,7 @@ void __thiscall cAnimatingCreature_s00a0_27a0::SetRestIdleAnimHandle()
             Node* n = &t->nodes[idx];
             if (n->id == 0x2481de5 || n->id == 0x27844ad || n->id == 0x4330667 || n->id == 0x5b6ddae ||
                 IsOrientIdleAnim(n->id))
-                f188 = PackHandle(n->value, (uint8)idx);
+                f188 = packHandle(n->value, (uint8)idx);
         }
     }
 }
@@ -7863,7 +7864,7 @@ void SL71::v0a930(int a2)
             if (*(int*)(inst + 0x348) == 1)
             {
                 *(int*)(self + 0x2c) -= 1;
-                void* next = FUN_00921580(it);
+                void* next = RBTreeIncrement(it);
                 FUN_00921880(it, self + 0x1c);
                 creature_static_data* sd = *(creature_static_data**)(it + 0x18);
                 if (sd != 0)
@@ -7874,7 +7875,7 @@ void SL71::v0a930(int a2)
                 continue;
             }
         }
-        it = (char*)FUN_00921580(it);
+        it = (char*)RBTreeIncrement(it);
     } while (it != self + 0x1c);
 }
 
@@ -7892,7 +7893,7 @@ void SL71::v0aa20(unsigned key)
             n->job->Cancel(true);
     }
     this->tree.count -= 1;
-    FUN_00921580(n);
+    RBTreeIncrement(n);
     FUN_00921880(n, &this->tree.end);
     if (n->job != 0)
         n->job->Release();

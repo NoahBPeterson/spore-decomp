@@ -23,6 +23,7 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
+namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 using EA::ResourceMan::PFRecordInfo;
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -490,7 +491,6 @@ extern "C" void  __fastcall FUN_00921440(void* self, int unused, void* out, unsi
 extern "C" void  __fastcall FUN_008de690(void* self, int unused, unsigned n);           // 0x8de690 (this in ecx)
 extern "C" void  __fastcall FUN_008dac90(void* self, int unused, void* pArray, unsigned n); // 0x8dac90 DoFreeNodes (this in ecx)
 extern "C" void  __fastcall FUN_00925e60(void* self);                                    // 0x925e60 (this in ecx)
-extern "C" void  __cdecl ZoneObject_delete(void* p);                                     // 0x926060
 extern "C" void* __fastcall FUN_008dbc20(void* self, int unused, void* a, void* b, void* c, unsigned flags); // 0x8dbc20 (this in ecx)
 extern "C" void  __cdecl FUN_008dbba0(void* a, void* b, void* c);                       // 0x8dbba0
 extern "C" void  __cdecl FUN_008daeb0(int* a, int* b, int c);                           // 0x8daeb0
@@ -2615,7 +2615,7 @@ void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
     FUN_00925e60((char*)this + 8);
     *(void**)this = (void*)0x13effb8;
     if (flags & 1)
-        ZoneObject_delete(this);
+        EA::Trace::ZoneObject_delete(this);
     return this;
 }
 

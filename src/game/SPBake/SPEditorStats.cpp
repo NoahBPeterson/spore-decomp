@@ -7,6 +7,7 @@
 #include "SP/eVerbIconCategory.h"
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
+#include "SP/Accessor.h"
 unsigned int GetEditorConfigValue(unsigned int);  // 0x004d1370
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 unsigned int GetPropIDForAbilityHash(unsigned int);  // 0x004e6920
@@ -14,15 +15,12 @@ namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x004
 using SP::cSPEditorVerbIconData;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl GetPropertyManager67de30();                         // 0x67de30
-extern "C" void* __cdecl GetPropertyManager();                            // 0x67de30
 extern "C" void* __cdecl Func4e8850(void* self);                          // 0x4e8850
 extern "C" char  __cdecl NameCompare(void* key, void* cfg);                     // 0x4bafc0
 extern "C" void  __cdecl BuildNamedIcon(void* ref, int* host, int param, float rate); // 0x4e87f0
 extern "C" void  __cdecl Emit7da0(int res, int* host);                          // 0x4e7da0
 extern "C" void  __cdecl Emit6c10(int res, int* host);                          // 0x4e6c10
 extern "C" int   __cdecl InterfaceCastEditor(void** ref);                       // 0x421eb0
-extern "C" void* __cdecl ResourceMan_GetManager2();                             // 0x67dcd0
 
 // ---- items of slice s004e5050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VerbObject {
@@ -496,7 +494,7 @@ Key3* GetVerbIconKeyForModelType(Key3* out, int modelType)
     }
     ListRef004e5050 p;
     p.mp = 0;
-    ((PropList*)GetPropertyManager67de30())->GetPropertyList(config, gConfigPropListGroup, p.Prepare());
+    ((PropList*)SP::PropertyManager())->GetPropertyList(config, gConfigPropListGroup, p.Prepare());
     if (p.mp != 0) {
         Key3 local;
         local.w[0] = Lo(0);
@@ -525,7 +523,7 @@ bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType
     Func4e8850(self);
     AutoRef list;
     list.mp = 0;
-    PropList* mgr = (PropList*)GetPropertyManager();
+    PropList* mgr = (PropList*)SP::PropertyManager();
     if (list.mp != 0) {
         void* tmp = list.mp;
         list.mp = 0;
@@ -542,7 +540,7 @@ bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType
         for (int i = 0; i < count; ++i) {
             AutoRef inner;
             inner.mp = 0;
-            PropList* mgr2 = (PropList*)GetPropertyManager();
+            PropList* mgr2 = (PropList*)SP::PropertyManager();
             if (inner.mp != 0) {
                 void* tmp = inner.mp;
                 inner.mp = 0;
@@ -630,7 +628,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
     {
         AutoRef res;
         res.mp = 0;
-        ResMan* rm = (ResMan*)ResourceMan_GetManager2();
+        ResMan* rm = (ResMan*)SP::ResourceManager();
         if (res.mp != 0) {
             void* tmp = res.mp;
             res.mp = 0;
@@ -657,7 +655,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
     {
         AutoRef res;
         res.mp = 0;
-        ResMan* rm = (ResMan*)ResourceMan_GetManager2();
+        ResMan* rm = (ResMan*)SP::ResourceManager();
         if (res.mp != 0) {
             void* tmp = res.mp;
             res.mp = 0;

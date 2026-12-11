@@ -34,6 +34,8 @@ using SP::cVarListSerializer;
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
@@ -558,7 +560,6 @@ struct StrategyCtx { void* mObject; u32 mField04; u32 mField08; u32 mPad0c; u32 
 // ---- items of slice s00d4bc60 end
 
 // ---- items of slice s00d4d5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00921580(void* node);                                // 0x921580 eastl::RBTreeIncrement
 extern "C" void  __cdecl FUN_009216a0(void* node, void* hint, void* anchor, int side); // 0x9216a0 eastl::RBTreeInsert
 extern "C" void* __cdecl FUN_00a35070(void* dst, void* end, void* src);           // 0xa35070 vector erase shift
 extern "C" void* __cdecl FUN_0067de30();                                          // 0x67de30 SP::PropertyManager
@@ -2345,7 +2346,7 @@ void cSPDramaManager_s00d4_d5c0::ConsumeDramaEvents(u32 eventType)
                     else { hi = b; b = b->mpNodeRight; }
                 }
                 cDramaEventInstanceData_s00d4_d5c0* found = 0;
-                for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)FUN_00921580(p)) {
+                for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)RBTreeIncrement(p)) {
                     cDramaEventInstanceData_s00d4_d5c0* v = (cDramaEventInstanceData_s00d4_d5c0*)p->mValue;
                     if (v->mbActive) { found = v; break; }
                 }
@@ -2354,7 +2355,7 @@ void cSPDramaManager_s00d4_d5c0::ConsumeDramaEvents(u32 eventType)
                 if (found) mActiveDramaEventMask |= bit;
                 else       mActiveDramaEventMask &= ~bit;
             }
-            n = (RBNode_s00d4_d5c0*)FUN_00921580(n);
+            n = (RBNode_s00d4_d5c0*)RBTreeIncrement(n);
         } while (n != range[1]);
     }
 }
@@ -2384,7 +2385,7 @@ void cSPDramaManager_s00d4_d5c0::ConsumeAllDramaEvents()
                     else { hi = b; b = b->mpNodeRight; }
                 }
                 cDramaEventInstanceData_s00d4_d5c0* found = 0;
-                for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)FUN_00921580(p)) {
+                for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)RBTreeIncrement(p)) {
                     cDramaEventInstanceData_s00d4_d5c0* v = (cDramaEventInstanceData_s00d4_d5c0*)p->mValue;
                     if (v->mbActive) { found = v; break; }
                 }
@@ -2393,7 +2394,7 @@ void cSPDramaManager_s00d4_d5c0::ConsumeAllDramaEvents()
                 if (found) mActiveDramaEventMask |= bit;
                 else       mActiveDramaEventMask &= ~bit;
             }
-            n = (RBNode_s00d4_d5c0*)FUN_00921580(n);
+            n = (RBNode_s00d4_d5c0*)RBTreeIncrement(n);
         } while (n != end);
     }
 }
@@ -2412,7 +2413,7 @@ void cSPDramaManager_s00d4_d5c0::TriggerDramaEvent(u32 eventType, u32 unused)
         if (!ev->mbActive) {
             TriggerEvent(ev, 0);
         }
-        n = (RBNode_s00d4_d5c0*)FUN_00921580(n);
+        n = (RBNode_s00d4_d5c0*)RBTreeIncrement(n);
     }
 }
 
@@ -2823,7 +2824,7 @@ void cSPDramaManager_s00d4_d5c0::Shutdown()
                     else { hi = b; b = b->mpNodeRight; }
                 }
                 cDramaEventInstanceData_s00d4_d5c0* found = 0;
-                for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)FUN_00921580(p)) {
+                for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)RBTreeIncrement(p)) {
                     cDramaEventInstanceData_s00d4_d5c0* v = (cDramaEventInstanceData_s00d4_d5c0*)p->mValue;
                     if (v->mbActive) { found = v; break; }
                 }
@@ -2833,7 +2834,7 @@ void cSPDramaManager_s00d4_d5c0::Shutdown()
                 else       mActiveDramaEventMask &= ~bit;
             }
             ((RefFn)((void**)ev->m_vtbl)[0x2c / 4])(ev);
-            n = (RBNode_s00d4_d5c0*)FUN_00921580(n);
+            n = (RBNode_s00d4_d5c0*)RBTreeIncrement(n);
         } while (n != end);
     }
 

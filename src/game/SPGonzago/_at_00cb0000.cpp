@@ -8,6 +8,7 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "EA/UTFWin/Transform.h"
+#include "SP/GonzagoSystems.h"
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 struct Vec3;
@@ -172,7 +173,6 @@ void* __cdecl FUN_00ae6760(void* o);
 void* __cdecl FUN_00cb1210(void* o);
 void* __cdecl FUN_00ac80d0(void* o, unsigned id);
 void* __cdecl FUN_00f19200(void* o);
-void* __cdecl FUN_00b3d3c0();
 bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
                           const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
                           Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2);
@@ -607,7 +607,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                 if (flag13 && !noB71) {
                     Transform xf;
                     obj->LocalToWorldTransform(&xf);
-                    Mesh* mesh = ((MeshRef*)FUN_00b3d3c0())->GetMesh(((FnP0)VT(obj)[43])(obj), ((FnP0)VT(obj)[44])(obj));
+                    Mesh* mesh = ((MeshRef*)SP::ObstacleManager())->GetMesh(((FnP0)VT(obj)[43])(obj), ((FnP0)VT(obj)[44])(obj));
                     if (mesh == 0) continue;
                     if ((unsigned)(mesh->mpEnd - mesh->mpBegin) < 3) continue;
                     ok = FUN_00af5400(out, other, origin, pos, &end0, dir, &t, 1.0f, &xf, mesh->data40,

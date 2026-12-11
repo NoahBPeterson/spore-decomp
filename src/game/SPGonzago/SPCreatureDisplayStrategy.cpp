@@ -25,6 +25,7 @@
 #include <string.h>
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
+#include "SP/GonzagoSystems.h"
 int FUN_00921340(unsigned int);  // 0x00921340
 void RefreshUITooltips();  // 0x00b6c280
 using SP::cString;
@@ -369,7 +370,6 @@ void* __stdcall AllocHashBuckets(uint32_t nBucketCount);  // 0x00c765a0
 void __stdcall RaisePoolOverflow(int32_t nA, int32_t nB); // 0x01044f80
 void __fastcall ResetBarFade(cSPTimer* pTimer);  // 0x00bc3170
 cSPUIEventLog* EventLog();                      // 0x00b3d3e0
-void* NounManager();                            // 0x00b3d300
 void* __fastcall GetAvatarNoun(void* pManager);   // 0x00b1fdb0
 void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
 void* FindPosseItem(void* pPosse, int32_t nIndex);      // 0x00e24c90
@@ -1109,8 +1109,8 @@ void cBucketTable::Rebuild(uint32_t nBucketCount)
 void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
 {
     cUIWindow* pWindow;
-    void* pAvatar = GetAvatarNoun(NounManager());
-    void* pItemId = GetItemID(NounManager());
+    void* pAvatar = GetAvatarNoun(SP::NounManager());
+    void* pItemId = GetItemID(SP::NounManager());
 
     pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID(0x3d99151);
     SetWindowImage(pWindow, 1);
@@ -1253,14 +1253,14 @@ void cCreatureDisplayStrategy::AddPosseItem(void* pItem)
 void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
 {
     if (nMode == 0) {
-        FUN_00e39710(FUN_00c0bc00(GetAvatarNoun(NounManager())));
+        FUN_00e39710(FUN_00c0bc00(GetAvatarNoun(SP::NounManager())));
         ((tCamCtrl*)this)->FUN_00d20950(1);
         return;
     }
 
     if (nMode == 1) {
         void* pApp = App();
-        FUN_00c0b950(GetAvatarNoun(NounManager()));
+        FUN_00c0b950(GetAvatarNoun(SP::NounManager()));
         KillSetiEffects(0x9203d717);
         FUN_00d38780(GetRecorderState(), 1);
         FUN_00d49820(this, 1);
@@ -1270,7 +1270,7 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
 
     if (nMode == 2) {
         void* pApp = App();
-        void* pAvatarNoun = GetAvatarNoun(NounManager());
+        void* pAvatarNoun = GetAvatarNoun(SP::NounManager());
         ((cCombatantHP*)((uint8_t*)pAvatarNoun + 0x5a8))->SetHealthPoints(0.0f);
         FUN_00c0b950(pAvatarNoun);
         FUN_00d4a570();
@@ -1379,7 +1379,7 @@ void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
     void* pPosse = FUN_009512d0((void*)"UI/Posse", 0x20c);
     ((cUIPosse15*)pPosse)->Construct();
 
-    void* pItemId = GetItemID(NounManager());
+    void* pItemId = GetItemID(SP::NounManager());
     void* pValueA = GetTuningValue(((void**)pItemId)[0]);
     void* pValueB = GetTuningValue(((void**)pItemId)[1]);
     AddPosseItem(pValueA);

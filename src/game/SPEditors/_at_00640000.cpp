@@ -8,6 +8,8 @@
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cSPUIAssetVerbs.h"
 #include <intrin.h>
+#include "SP/Accessor.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using SP::cSPUIAssetGrid;
 using SP::cSPUIAssetVerbs;
 
@@ -123,10 +125,8 @@ struct SpVector {
     AssetKey* Erase(AssetKey* first, AssetKey* last);        // 0x0050f740
 };
 void  __fastcall FUN_00801360(void* self);                        // 0x00801360
-void* __cdecl App();                                              // 0x0067dd10
 bool  __cdecl FUN_004bbe90(uint32_t id);                          // 0x004bbe90
 bool  __cdecl FUN_004bbed0(uint32_t id);                          // 0x004bbed0
-uint32_t __cdecl FNVHash(const char* text, uint32_t seed, int mode);// 0x00932e80
 typedef AssetKey* (__fastcall *VCall_Key)(void*);
 typedef bool (__fastcall *VCall_Bool_Ptr)(void*, int, void*);
 typedef bool (__fastcall *VCall_Bool_PtrIdx)(void*, int, void*, void*);
@@ -301,7 +301,7 @@ struct cSPUIAssetVerbsSel {   // the real cSPUIAssetVerbs header lacks this memb
 void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
 {
     if (self->mMsgId == 0x54acb9f1) {
-        void* app = App();
+        void* app = SP::App();
         if (((VCall_UInt)VTableOf(app)[0x38 / 4])(app) != 0xdbdba1) {
             ((cSPUIAssetVerbsSel*)self->mpSomethingC8)->SetSelection(0, 0, 0);
             if (self->mpServer || self->mpHandler)
@@ -321,7 +321,7 @@ void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
                 if (!FUN_004bbe90(src->mType) && !FUN_004bbed0(src->mType))
                     continue;
                 OutKey out;
-                out.mInstance = FNVHash("AssetBrowser", 0x811c9dc5, 1);
+                out.mInstance = EA::Hash::FNV1_String8("AssetBrowser", 0x811c9dc5, 1);
                 out.mType = 0x101;
                 out.mGroup = 0;
                 void* tracker = FUN_00401010();

@@ -43,6 +43,7 @@ extern "C" char g_157a1f8[];
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+#include "SP/Accessor.h"
 struct Vector3;
 Vector3* FUN_00bcebc0();  // 0x00bcebc0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -206,7 +207,6 @@ struct cGameNounManager {
     void* CreateNoun(u32 id);     // 0x00b20c60
 };
 cGameNounManager* SP_NounManager();                          // 0x00b3d300
-void* PropertyManager();                                    // 0x0067de30
 bool  GetPropertyAsVector3(void* list, u32 id, void* out);  // 0x006a1110
 struct Sub34 {                       // +0x34
     void* mVtbl;                     // +0x00
@@ -1300,7 +1300,6 @@ virtual void v47();
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
 void* __cdecl SP_ObjectTemplateDB();                         // 0x0067cb40
 void* __cdecl SP_NounManager(int id);                        // 0x00b3d300
-void* __cdecl SP_ResourceMan_GetManager();                   // 0x0067dcd0
 void  __cdecl FUN_00ba5df0(void* a, void* b);                // 0x00ba5df0
 bool  __cdecl FUN_00bf2c80(void* a, void* b);                // 0x00bf2c80
 void* __cdecl FUN_00bf9700(void* a, void* b);                // 0x00bf9700
@@ -2730,7 +2729,7 @@ void cBuilding::FUN_00bcea10(u32 param_2)
 float FUN_00bcea30(u32 a, u32 b, u32 c, float def)
 {
     void* local = 0;
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     if (local != 0) {
         void* old = local;
         local = 0;
@@ -2765,7 +2764,7 @@ Vector3* FUN_00bcebc0()
 {
     if (g_v756d754.x == -1.0f) {
         void* local = 0;
-        void* pm = PropertyManager();
+        void* pm = SP::PropertyManager();
         if (local != 0) {
             void* old = local;
             local = 0;
@@ -2785,7 +2784,7 @@ Vector3* FUN_00bcec50()
 {
     if (g_v756d760.x == -1.0f) {
         void* local = 0;
-        void* pm = PropertyManager();
+        void* pm = SP::PropertyManager();
         if (local != 0) {
             void* old = local;
             local = 0;
@@ -3413,7 +3412,7 @@ bool __fastcall FUN_00bd5ea0(cCheatObject* self)
   if (kInstance == 0)
     return result;
 
-  IV* rm = (IV*)SP_ResourceMan_GetManager();
+  IV* rm = (IV*)SP::ResourceManager();
   if (((char(__thiscall*)(IV*, const void*, int, int, int, int, int))VT(rm, 0xc))
         (rm, key, 0, 0, 0, 0, 0))
     return result;

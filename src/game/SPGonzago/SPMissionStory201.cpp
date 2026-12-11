@@ -28,6 +28,7 @@ extern "C" char g_1470128[];
 #include "SP/cTerrainSphere.h"
 #include <math.h>
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace EA { namespace Messaging { class Server; } }
@@ -250,7 +251,6 @@ struct cGameNounManager {
 void  FUN_00c46b80();      // 0x00c46b80
 void* FUN_01021260();      // 0x01021260  (cSPLivingUniverse::GetActivePlanet)
 void* FUN_01021230();      // 0x01021230
-void* NounManager();       // 0x00b3d300
 void* GetUniverseContext();// 0x01021080
 cMissionMgr* __stdcall GetMissionManager();         // 0x00feb9f0
 void  TryGetUIntProperty(void* obj, unsigned id, unsigned* out);  // 0x00410370
@@ -893,7 +893,7 @@ void* FUN_00c5fd90()
 {
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (GetUniverseContext() == 0) {
-            cGameNounManager* nm = (cGameNounManager*)NounManager();
+            cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
             tVecData* v = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                 (void*)FUN_00c5fc70, (void*)FUN_00b1e500,
                                                 (void*)0x018c88e4);

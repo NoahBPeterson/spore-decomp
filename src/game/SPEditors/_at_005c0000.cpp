@@ -42,6 +42,7 @@
 #include "SP/cSPPalette.h"
 #include "SP/cSPPaletteItemRollover.h"
 #include "cSPUIPropertyLayout.h"
+#include "SP/Accessor.h"
 struct UIWindowInterface;
 float GetAlpha(UIWindowInterface*);  // 0x00805040
 
@@ -479,7 +480,6 @@ using EA::UTFWin::IWinProc_s005c_6340;
 using EA::UTFWin::Message_s005c_6340;
 using EA::RectT_s005c_6340;
 namespace SP {
-EA::Messaging::IMessageServer* MessageServer();                                     // 0x0067dcc0
 }
 namespace SP {
 class cSPPaletteItem_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, public EA::COM::IUnknown32_s005c_6340 {
@@ -787,7 +787,7 @@ namespace SP {
 void cSPPaletteItemUISelectable_s005c_6340::SetIsSelected(bool selected)
 {
   if (selected) {
-    MessageServer()->MessageSend(0x47a9a20, this, 0);
+    SP::MessageServer()->MessageSend(0x47a9a20, this, 0);
   } else if (mSelected) {
     mSelected = false;
     Deselect();

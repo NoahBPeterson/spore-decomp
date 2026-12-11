@@ -10,7 +10,6 @@ extern "C" char g_14659e8[];
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
-extern "C" void* __cdecl PropertyManager(void);                                            // 0x0067de30
 extern "C" void  __cdecl FUN_006a1250(void* src, unsigned int id, void* out);              // 0x006a1250
 extern "C" void* __cdecl FUN_00401090(void* key);                                          // 0x00401090
 extern "C" void* __cdecl FUN_004df440(void* mgr, void* key);                               // 0x004df440
@@ -36,6 +35,7 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "SP/cSpeciesProfile.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 int FUN_00bef920(int);  // 0x00bef920
@@ -44,7 +44,6 @@ using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00b8f230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
-extern "C" void* __cdecl PropertyManager(void);                                            // 0x0067de30
 extern "C" void  __cdecl FUN_006a1250(void* src, unsigned int id, void* out);              // 0x006a1250
 extern "C" void* __cdecl FUN_00401090(void* key);                                          // 0x00401090
 extern "C" void* __cdecl FUN_004df440(void* mgr, void* key);                               // 0x004df440
@@ -174,7 +173,6 @@ extern "C" void* SP_PlanetModel();                              // 0x00b3d350
 extern "C" void* SP_NounManager();                              // 0x00b3d300
 extern "C" void* SP_StarManager();                              // 0x00b3d2a0
 extern "C" void* SP_TerraformingManager();                       // 0x00b3d430
-extern "C" void* SP_PropertyManager();                          // 0x0067de30
 extern "C" void* FUN_0059aed0(void* out, void* vec, void* quat); // 0x0059aed0
 extern "C" void* FUN_00bd8750(void* out, void* pos);             // 0x00bd8750
 extern "C" int   FUN_00ae2e40(int* self, int* stream);           // 0x00ae2e40
@@ -2135,7 +2133,7 @@ void S::FUN_00b900a0(void* speciesProfile)
   if (*(int*)found == (int)(self + 0x20)) {
     int k0 = src[0], k1 = src[1], k2 = src[2];
     ((void (__thiscall*)(void*, int*))0x004da3a0)(&k0, &k0);   // ResourceManager(key)
-    void* prop = PropertyManager();
+    void* prop = SP::PropertyManager();
     void* local_obj = 0;
     ((void (*)(void*, unsigned, void**))VFn(prop, 0x2c))(prop, (*(unsigned*)(p2 + 0x50c) & 0xffff62ffu) | 0x6200u, &local_obj);
     if (local_obj != 0) {
@@ -2887,7 +2885,7 @@ extern "C" float FUN_00b93dc0(void* self, int mode)
         value = 65.573f;
 
     int* temp = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     char ok = ((TCC_3v)(*(void***)pm)[0x2c / 4])(pm, self, (void*)0x2e4b4cc,
                                                   (void*)&temp);
     if (ok == 0) {
@@ -2920,7 +2918,7 @@ extern "C" float FUN_00b93dc0(void* self, int mode)
     vec[2] = 0x40828100;
 
     int* temp2 = 0;
-    void* pm2 = SP_PropertyManager();
+    void* pm2 = SP::PropertyManager();
     char ok2 = ((TCC_3v)(*(void***)pm2)[0x2c / 4])(pm2, (void*)vec[0],
                                                     (void*)vec[2], (void*)&temp2);
     if (ok2 != 0 && temp2 != 0) {
@@ -3044,7 +3042,7 @@ void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
 
   void* prop = 0;                          // local_a4._0_4_ (smart pointer)
   if (p4 == 0) {
-    void* pmgr = SP_PropertyManager();
+    void* pmgr = SP::PropertyManager();
     if (prop) {
       void* t = prop;
       prop = 0;

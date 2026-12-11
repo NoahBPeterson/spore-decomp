@@ -16,6 +16,7 @@
 #include "SP/cString.h"
 #include <new>
 #include <string.h>
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // ---- items of slice s005cb060 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -34,7 +35,6 @@ IAudioSystem* GetSystemAT();  // 0x00a206f0
 }
 }
 namespace SP {
-void PlayAudio(uint32_t id, int system);         // 0x00435ed0
 }
 namespace SP {
 void GetDirectory(uint32_t id, void* out, int flags);  // 0x00688830
@@ -55,9 +55,9 @@ bool EditorCommandHandler(const char* command, void* context, uint32_t* args, in
     return true;
   if (strcmp(command, "PlayAudio") == 0) {
     if (*results == 0)
-      PlayAudio(*args, GetAudioSystem());
+      RecordEvent2(*args, GetAudioSystem());
     else
-      PlayAudio(*args, *results);
+      RecordEvent2(*args, *results);
     return true;
   }
   if (strcmp(command, "GetDirectory") == 0) {

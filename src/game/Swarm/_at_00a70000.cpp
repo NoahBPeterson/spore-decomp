@@ -9,6 +9,9 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+namespace EA { namespace Swarm { void cMapInfo_SortRect3R(float*, float const*, float const*); } }  // 0x00a75480
+namespace EA { namespace Swarm { void cMapInfo_SortRect3(float*, float const*, float const*); } }  // 0x00a75410
+namespace EA { namespace Swarm { void cMapInfo_SortRect2(float*, float const*, float const*); } }  // 0x00a753b0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 float FastSine(float);  // 0x00a78c80
@@ -103,17 +106,14 @@ void  __cdecl   cMapInfo_ResetGrid(void* a, uint32_t* b);                      /
 }
 namespace EA {
 namespace Swarm {
-void  __cdecl   cMapInfo_SortRect2(float* out, const float* a, const float* b);  // 0x00a753b0
 }
 }
 namespace EA {
 namespace Swarm {
-void  __cdecl   cMapInfo_SortRect3(float* out, const float* b, const float* a);  // 0x00a75410
 }
 }
 namespace EA {
 namespace Swarm {
-void  __cdecl   cMapInfo_SortRect3R(float* out, const float* b, const float* a); // 0x00a75480
 }
 }
 // ---- items of slice s00a75000 end
@@ -274,9 +274,6 @@ struct MapInfo : SwarmRef {
     float* EvalVec4b(float* out, int id);                             // 0x00a77830
     void Set(int kind, float* rect, IPxSource* src);                  // 0x00a77b70
 };
-void  cMapInfo_SortRect2(float* out, const float* a, const float* b);    // 0x00a753b0
-void  cMapInfo_SortRect3(float* out, const float* b, const float* a);    // 0x00a75410
-void  cMapInfo_SortRect3R(float* out, const float* b, const float* a);   // 0x00a75480
 void  Swarm_Normalize(float* out, const float* v);                       // 0x006e6df0
 void  Swarm_Min(float* out, const float* a, const float* b);             // 0x006e6e30
 // ---- items of slice s00a76cf0 end
@@ -768,7 +765,7 @@ void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b)
 
 // @ 0x00a753b0
 namespace EA { namespace Swarm {
-void cMapInfo_SortRect2(float* out, const float* b, const float* a)
+void EA::Swarm::cMapInfo_SortRect2(float* out, const float* b, const float* a)
 {
     const float* p2 = (a[2] < b[2]) ? a + 2 : b + 2;
     const float* p1 = (a[1] < b[1]) ? a + 1 : b + 1;
@@ -781,7 +778,7 @@ void cMapInfo_SortRect2(float* out, const float* b, const float* a)
 
 // @ 0x00a75410
 namespace EA { namespace Swarm {
-void cMapInfo_SortRect3(float* out, const float* b, const float* a)
+void EA::Swarm::cMapInfo_SortRect3(float* out, const float* b, const float* a)
 {
     const float* p3 = (a[3] < b[3]) ? a + 3 : b + 3;
     const float* p2 = (a[2] < b[2]) ? a + 2 : b + 2;
@@ -796,7 +793,7 @@ void cMapInfo_SortRect3(float* out, const float* b, const float* a)
 
 // @ 0x00a75480
 namespace EA { namespace Swarm {
-void cMapInfo_SortRect3R(float* out, const float* b, const float* a)
+void EA::Swarm::cMapInfo_SortRect3R(float* out, const float* b, const float* a)
 {
     const float* p3 = (a[3] > b[3]) ? a + 3 : b + 3;
     const float* p2 = (a[2] > b[2]) ? a + 2 : b + 2;
@@ -1424,7 +1421,7 @@ float* MapInfo::EvalVec3(float* out, int id)
         Swarm_Normalize(out, t);
         break; }
     case 4:
-        cMapInfo_SortRect2(out, fb, fa);
+        EA::Swarm::cMapInfo_SortRect2(out, fb, fa);
         break;
     case 5:
         Swarm_Min(out, fb, fa);
@@ -1484,7 +1481,7 @@ float* MapInfo::EvalVec4(float* out, int id)
         out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2];
         break;
     case 4:
-        cMapInfo_SortRect2(out, b, a);
+        EA::Swarm::cMapInfo_SortRect2(out, b, a);
         break;
     case 5:
         Swarm_Min(out, b, a);
@@ -1542,10 +1539,10 @@ float* MapInfo::EvalVec4b(float* out, int id)
         out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; out[3] = a[3] - b[3];
         break;
     case 4:
-        cMapInfo_SortRect3(out, b, a);
+        EA::Swarm::cMapInfo_SortRect3(out, b, a);
         break;
     case 5:
-        cMapInfo_SortRect3R(out, b, a);
+        EA::Swarm::cMapInfo_SortRect3R(out, b, a);
         break;
     case 6:
         out[0] = b[0] * a[0] + c[0];

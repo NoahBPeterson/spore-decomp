@@ -16,6 +16,7 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "SP/cPlanetModel.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
@@ -442,7 +443,6 @@ struct cVec3 {
     float y;
     float z;
 };
-extern "C" Vp   FUN_00b3d350();              // 0x00b3d350  PlanetModel accessor
 struct cBehaviorHost {
     void F421B0(int flag);                   // 0x00c421b0
     void F41D60(void* value);                // 0x00c41d60
@@ -865,7 +865,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
         target->mHost.F421B0(0);
 
         Vp value = VC0(&target->mHost, 0x2c);
-        cPlanetModel* planet = (cPlanetModel*)FUN_00b3d350();
+        cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
         cVec3* dir = planet->DirectionToSurfacePosition(&surfaceDir, value);
         VC1P(&target->mHost, 0x38, dir);
 
@@ -898,12 +898,12 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
         target->mHost.F421B0(0);
 
         Vp value = VC0(&target->mHost, 0x2c);
-        cPlanetModel* planet = (cPlanetModel*)FUN_00b3d350();
+        cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
         cVec3* dir = planet->F81630(&surfaceDir, value);
         VC1P(&target->mHost, 0x38, dir);
 
         Vp probe = VC0(&target->mHost, 0x2c);
-        float distance = ((cPlanetModel*)FUN_00b3d350())->F7E430(probe, 1);
+        float distance = ((cPlanetModel*)SP::PlanetModel())->F7E430(probe, 1);
         target->mField224 = (distance > 0.0f) ? 6 : 0;
 
         cAgentEvent event;

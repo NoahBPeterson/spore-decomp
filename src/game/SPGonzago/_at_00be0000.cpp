@@ -33,6 +33,7 @@ extern "C" char g_1567e48[];
 using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace SP { class cGameNounManager; }
@@ -189,7 +190,6 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
-void*    __cdecl PlanetModel();                                    // 0x00b3d350
 int      __cdecl FUN_00c9e8e0(int kind, const Vector3* p);         // 0x00c9e8e0
 void     __cdecl FUN_00c6f770(uint32_t id, int idx, uint32_t val); // 0x00c6f770
 struct SpatialBase {                        // cSpatialObject
@@ -259,7 +259,6 @@ extern "C" void  __cdecl FUN_006e5760(void* a, int n, void* v);                 
 extern "C" void* __cdecl FUN_00a11310(void* a, void* b, void* c);                 // 0x00a11310
 extern "C" void* __cdecl FUN_00473500(void* v);                                   // 0x00473500
 extern "C" void* __cdecl FUN_00ae5c30(void* self);                                // 0x00ae5c30 Simulator::SimSingleton ctor
-extern "C" void* __cdecl FUN_00b3d350(void);      // SP::PlanetModel
 extern "C" void* __cdecl FUN_01021260(void);       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_00c71e30(void);
 extern "C" char  __cdecl FUN_00c308b0(void);
@@ -1149,7 +1148,7 @@ Vector3* cCityWalls::RequestGatePosition(Vector3* out, int idx, int kind)
         int i = 0;
         for (;;) {
             if (FUN_00c9e8e0(kind, &p)) {
-                ((PlanetModelT*)PlanetModel())->Project(out, &p);
+                ((PlanetModelT*)SP::PlanetModel())->Project(out, &p);
                 return out;
             }
             i++;
@@ -1372,7 +1371,7 @@ void S::FUN_00becd70(char param_2)
   char* self = (char*)this;
   int* param_1 = (int*)this;
   if (*(char*)(self + 0x350) == 0 && param_1[0x34] != 0) {
-    void* planet = FUN_00b3d350();
+    void* planet = SP::PlanetModel();
     char ok = ((char (*)(void*))VFn(*(void**)((char*)planet + 0x24), 0x50))(*(void**)((char*)planet + 0x24));
     if (ok) {
       void* local = 0;
@@ -1383,12 +1382,12 @@ void S::FUN_00becd70(char param_2)
       void* key = FUN_00bebd00(v);
       char r = ((char (*)(int*, void*))VFn(pm, 0x2c))((int*)pm, key);
       if (r) {
-        void* pm2 = FUN_00b3d350();
+        void* pm2 = SP::PlanetModel();
         int m = param_1[0x99];
         void* q = ((void* (*)(void*, void*, void*))VFn(*(void**)((char*)pm2 + 0x24), 0x54))(*(void**)((char*)pm2 + 0x24), (void*)(param_1[0x34] + 8), (void*)self);
         *(void**)(m + 0x2e8) = q;
       }
-      void* pm3 = FUN_00b3d350();
+      void* pm3 = SP::PlanetModel();
       int m2 = param_1[0x99];
       void* q2 = ((void* (*)(void*, void*, void*))VFn(*(void**)((char*)pm3 + 0x24), 0x54))(*(void**)((char*)pm3 + 0x24), (void*)(param_1[0x34] + 8), *(void**)(param_1[0x34] + 0x90));
       *(void**)(m2 + 0x2ec) = q2;

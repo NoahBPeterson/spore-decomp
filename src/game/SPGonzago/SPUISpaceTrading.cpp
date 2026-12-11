@@ -21,6 +21,7 @@ extern "C" char g_149c590[];
 #include "SP/cGameNounManager.h"
 #include "cSPUIAnimator.h"
 #include "SP/cPlayerViews.h"
+#include "SP/GonzagoSystems.h"
 void* FUN_010666a0();  // 0x010666a0
 void SetGlobalProperty(int, float);  // 0x005ca880
 int GetRecorderState();  // 0x00435e90
@@ -754,7 +755,6 @@ void* __cdecl FUN_00807600(const wchar_t* name, void* pOut, int flag); // 0x0080
 bool  __cdecl FUN_00807690_s0107_7470(void* p, int flag);                         // 0x00807690
 Obj*  __cdecl SP_GetActivePlanet();                                    // 0x01021260
 Obj*  __cdecl SP_MessageServer();                                      // 0x0067dcc0
-void* __cdecl SP_NounManager();                                        // 0x00b3d300
 void* __stdcall FUN_0067caf0(TradeId ids, int a, int b, float x, float y, float z, int c, int d); // 0x0067caf0
 namespace SP {
 struct cSPUISpaceTrading_s0107_7470 {
@@ -1802,7 +1802,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
         for (u32 o = 0; o < 0xc; o += 4)
             ((Fn_v_ppi)VTSLOT(ms2, 0x24))(ms2, target, *(int*)(ids + o));
     }
-    SP::cPlayer_s00c7_7380* ts = ((cTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
+    SP::cPlayer_s00c7_7380* ts = ((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     if (ts != 0) {
         if (((cHashTableD*)ts)->Contains(0x670c73c) == false) {
             ts->HasFlagOrInsert(0x670c73c);

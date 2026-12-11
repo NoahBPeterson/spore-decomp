@@ -17,6 +17,7 @@ extern char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 
 // ---- items of slice s006f3410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl EASTL_allocator_deallocate(void* p) throw();                                  // 0xf47380
@@ -99,7 +100,6 @@ struct cGraphicsHash {
 
 // ---- items of slice s006f43e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  cSPMatrix3_Assign(void* self, const void* src);   // 0x0041cb40
-extern "C" unsigned SP_ColorRGBAToU32(float* rgba);     // 0x004580c0
 float g_CameraPosX = 0.0f;   // 0x16194f8 camera position x
 float g_CameraPosY = 0.0f;   // 0x16194fc camera position y
 float g_CameraPosZ = 0.0f;   // 0x1619500 camera position z
@@ -1185,7 +1185,7 @@ void __fastcall FUN_006f4b90(char* self, void* state, unsigned a, float b, float
         col[1] = c * kByteToUnitFloat;
         col[2] = d * kByteToUnitFloat;
         col[3] = e * kByteToUnitFloat;
-        unsigned packed = SP_ColorRGBAToU32(col);
+        unsigned packed = ColorRGBAToU32(col);
         base->d[0x00 / 4] = packed;   // placeholder overwritten below by rgba store
         // The original writes the packed colour to 0x00,0x24,0x3c,0x54 of the state block.
         base->d[0x00 / 4] = packed;

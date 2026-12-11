@@ -45,6 +45,7 @@ static const float kFloatMax = 3.402823466e+38f;  // 0x014612d8 = FLT_MAX
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GonzagoSystems.h"
 unsigned int FUN_00b52230(void*, void*);  // 0x00b52230
 void FUN_010c25a0(void*);  // 0x010c25a0
 void FUN_00b523e0(void*, void*);  // 0x00b523e0
@@ -623,7 +624,6 @@ extern int  g_1569ca0;
 extern int* g_arr12;   // 0x1569cbc
 extern int  g_cnt12;   // 0x1569cc0
 extern int  g_cc4;     // 0x1569cc4
-extern "C" void   FUN_00b3d350();                       // 0x00b3d350  SP::PlanetModel()
 extern "C" void*  FUN_010c05d0(const float* v, float f);// 0x010c05d0  hkBoxShape::hkBoxShape
 extern "C" void*  FUN_010bfeb0(void* self, const void* shape, const float* v); // 0x010bfeb0
 extern "C" void*  FUN_01083320(void* world, void* phantom);  // 0x01083320 hkWorld::addPhantom
@@ -3411,7 +3411,7 @@ extern "C" void FUN_00b53b20(void)
 // @ 0x00b53bc0
 extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
 {
-    FUN_00b3d350();                                     // SP::PlanetModel()
+    SP::PlanetModel();                                     // SP::PlanetModel()
     EditEntity* ent = (EditEntity*)FUN_00b53940(p);
     if (ent == 0)
         return 0;

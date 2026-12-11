@@ -27,6 +27,7 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
+#include "SP/Accessor.h"
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int GetRecorderState();  // 0x00435e90
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -588,8 +589,6 @@ struct IObj { virtual void AddRef(); virtual void Release(); };
 inline void AddRefOf(void* o) { if (o) ((IObj*)o)->AddRef(); }
 inline void ReleaseOf(void* o) { if (o) ((IObj*)o)->Release(); }
 #define VF(o, n) (*(void**)((uint8_t*)(*(void**)(o)) + (n)))
-void* __cdecl FUN_0067dcc0();                                     // MessageServer
-void* __cdecl FUN_0067ddd0();                                     // EffectsManager
 void* __cdecl FUN_00ac8730(void* p);
 void  __cdecl FUN_0075d4b0(const char* name, void* a, int b);
 void  __cdecl FUN_0061df40(void* p);
@@ -2455,7 +2454,7 @@ void cTDS::SendSelectMessage(void* key, uint32_t kind)
     AddRefOf(owner);
     *(uint32_t*)((uint8_t*)m + 0x38) |= 1;
     *(uint32_t*)((uint8_t*)m + 0x10) = kind;
-    void* ms = FUN_0067dcc0();
+    void* ms = SP::MessageServer();
     (*(void (__thiscall*)(void*, uint32_t, void*, int, int))VF(ms, 0x18))(
         ms, *(uint32_t*)((uint8_t*)m + 0x30), m, 0, 0);
     (*(void (__thiscall*)(void*))VF(m, 8))(m);
@@ -2613,7 +2612,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
             FUN_0061df40(m);
             m->body[(0x30 - 0x08) / 4] = 0x68b2082;
             *(void**)((uint8_t*)m + 8) = base;
-            void* ms = FUN_0067dcc0();
+            void* ms = SP::MessageServer();
             (*(void (__thiscall*)(void*, uint32_t, void*, int, int))VF(ms, 0x18))(ms, 0x68b2082, m, 0, 0);
             (*(void (__thiscall*)(void*))VF(m, 8))(m);
             return true;
@@ -2858,7 +2857,7 @@ void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
             (*(void (__thiscall*)(void*, int))VF(h, 0xc))(h, 1);
             h = 0;
         }
-        void* em = FUN_0067ddd0();
+        void* em = SP::EffectsManager();
         if (e->mpValue) {
             void* old = e->mpValue;
             e->mpValue = 0;

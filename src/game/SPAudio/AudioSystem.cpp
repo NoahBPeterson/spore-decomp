@@ -65,6 +65,8 @@ using rw::core::filesys::DeviceDriver;
 using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Text { bool GetToken(char*, char*, char, char**, char**, char**); } }  // 0x0093d110
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 using EA::IO::IStream;
@@ -1663,7 +1665,6 @@ struct NodePool_s00a2_e650 {
 
 // ---- items of slice s00a30460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void __cdecl FUN_011e0744(void*, void*, int);              // eastl::vector<bool>::DoInsertValue
-unsigned int __cdecl FUN_00921340(unsigned int);
 template<class R> static inline R vc0(void* o, int off)
 { return ((R (__thiscall*)(void*))(*(void***)o)[off / 4])(o); }
 template<class R, class A1> static inline R vc_s00a3_0460(void* o, int off, A1 a1)
@@ -2428,7 +2429,6 @@ struct CoreAlloc {
     virtual void v8();
     virtual void Free(void* p, unsigned size);                              // +0x0c
 };
-CoreAlloc* __cdecl GetDefaultAllocator_s00a3_1170();                                   // 0x00925cb0
 struct ByteVec {
     uint8_t* mpBegin;
     uint8_t* mpEnd;
@@ -10884,7 +10884,7 @@ bool cSystem::InitAT()
         tableKey.group = 0x21407ee;
         DbList list;
         list.mAnchor.mpNext = list.mAnchor.mpPrev = &list.mAnchor;
-        list.mpAllocator = GetDefaultAllocator_s00a3_1170();
+        list.mpAllocator = EA::Trace::GetDefaultAllocatorX();
         list.mFlags = 0;
         mgr2->GetDatabases(&list, &tableKey);
         for (ListNode_s00a3_1170* node = list.mAnchor.mpNext; node != &list.mAnchor; node = node->mpNext) {

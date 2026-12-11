@@ -35,6 +35,7 @@ extern char DAT_01654c10;                       // 0x01654c10
 #include "SP/cSpatialObject.h"
 #include "EA/UTFWin/Transform.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 int FUN_00b3d550(float*);  // 0x00b3d550
 using EA::UTFWin::Transform;
 
@@ -204,7 +205,6 @@ class cOtherMgr {
 public:
     void FUN_00bc97f0(u32 a, u32 b, f32 c, void* d);   // 0x00bc97f0
 };
-void* __cdecl FUN_00b3d310();                   // 0x00b3d310
 void* GetTableValue(void* key);  // 0x00b532b0
 void* __cdecl FUN_00ac80d0(void* pObj, void* pType);  // 0x00ac80d0
 void* __fastcall FUN_00c423c0(void* pSelf);     // 0x00c423c0
@@ -308,9 +308,7 @@ struct Pm_s00c289b0 {
 	float HeightAt(const Vec3_s00c289b0* in);                                        // 0x00b7ecc0
 };
 struct Chunk_s00c296b0 { char _pad[0x100]; void Ctor(); };   // 0x00af4da0
-void*  __cdecl F_PlanetModel();                          // 0x00b3d350
 void*  __cdecl F_GetTriggerMgr();                        // 0x00b3d4d0
-void*  __cdecl F_b3d310();                               // 0x00b3d310
 void*  __cdecl F_GetCurrentGameMode();                   // 0x00b5b800
 Vec3_s00c289b0* __cdecl F_normalized_safe(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);   // 0x00449c20
 extern Vec3_s00c289b0 g_168dd78_s00c2_89b0;   // 0x0168dd78
@@ -1229,7 +1227,7 @@ void __cdecl FUN_00c28290(cCreatureBase* self, void* p2, void* p3)
     if (!bFlag) {
         if (b137 == 0)
             return;
-        void* pMgr = FUN_00b3d310();
+        void* pMgr = SP::GonzagoPhysics();
         if (*(i32*)((u8*)pMgr + 0x20) != 0)
             return;
     }
@@ -1344,7 +1342,7 @@ void __cdecl FUN_00c28700(cCreatureBase* self, u32 nArg2, i32* pVec, u32 nArg4, 
         return;
 
     f32 fDiff = fA - fB;
-    void* pMgr = FUN_00b3d310();
+    void* pMgr = SP::GonzagoPhysics();
     if (*(char*)((u8*)pMgr + 0x31) != 0) {
         f32 fT = fDiff / *(f32*)((u8*)self + 0x10);
         if (*pOut > fT)
@@ -1437,7 +1435,7 @@ void __cdecl f_00c289b0(Timing_s00c289b0* timing, C_s00c289b0* self, Body_s00c28
 		if ((self->m110 & 0x1000) == 0)
 		{
 			Vec3_s00c289b0 tmp;
-			body->pos = *((Pm_s00c289b0*)F_PlanetModel())->Transform(&tmp, &body->pos);
+			body->pos = *((Pm_s00c289b0*)SP::PlanetModel())->Transform(&tmp, &body->pos);
 		}
 
 		if (body->m6c > 2.0f)
@@ -1469,7 +1467,7 @@ void __cdecl f_00c289b0(Timing_s00c289b0* timing, C_s00c289b0* self, Body_s00c28
 bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3_s00c289b0* dir3, char param4)
 {
 	bool bVar3 = false;
-	Pm_s00c289b0* pm = (Pm_s00c289b0*)F_PlanetModel();
+	Pm_s00c289b0* pm = (Pm_s00c289b0*)SP::PlanetModel();
 	Vec3_s00c289b0* pfVar7 = BodyPos((char*)self + 0xc0);
 	int iVar8 = self->FnC0C2F0();
 
@@ -1520,7 +1518,7 @@ bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3_s00c289b0*
 				}
 			}
 
-			void* g = F_b3d310();
+			void* g = SP::GonzagoPhysics();
 			float f16 = (*(int*)((char*)g + 0x20) == 0) ? 1.0f : 10.0f;
 
 			if (diff > f16 + dist2 + (fVar17 - fVar1))
@@ -1733,7 +1731,7 @@ Vec4_s00c289b0* __cdecl f_00c293f0(Vec4_s00c289b0* out, void* obj, const Vec3_s0
 			n.x = d.x * inv;
 			n.y = d.y * inv;
 			n.z = d.z * inv;
-			((Pm_s00c289b0*)F_PlanetModel())->BuildSurfaceOrientation(out, p, &n);
+			((Pm_s00c289b0*)SP::PlanetModel())->BuildSurfaceOrientation(out, p, &n);
 			return out;
 		}
 	}
@@ -1749,13 +1747,13 @@ Vec4_s00c289b0* __cdecl f_00c293f0(Vec4_s00c289b0* out, void* obj, const Vec3_s0
 float __cdecl f_00c29530(Vec3_s00c289b0* p1, Vec3_s00c289b0* p2, float param3)
 {
 	Vec3_s00c289b0 tmp;
-	Vec3_s00c289b0* surf = ((Pm_s00c289b0*)F_PlanetModel())->TransformClamp(&tmp, p1);
+	Vec3_s00c289b0* surf = ((Pm_s00c289b0*)SP::PlanetModel())->TransformClamp(&tmp, p1);
 	float fVar2 = sqrtf(p1->x * p1->x + (p1->y * p1->y + p1->z * p1->z)) -
 	              sqrtf(surf->x * surf->x + (surf->y * surf->y + surf->z * surf->z));
 	if (!(0.0f < fVar2))
 		return 0.0f;
 
-	float R = -((Pm_s00c289b0*)F_PlanetModel())->GetRadius();
+	float R = -((Pm_s00c289b0*)SP::PlanetModel())->GetRadius();
 	float inv = 1.0f / sqrtf((p1->x * p1->x + (p1->y * p1->y + p1->z * p1->z)) + 1e-08f);
 	float n0 = p1->x * inv;
 	float n1 = inv * p1->y;

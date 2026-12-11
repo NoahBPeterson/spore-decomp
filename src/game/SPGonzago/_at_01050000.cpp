@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef cSPVector3 Vector3;
 using SP::cGameNounManager;
@@ -72,10 +73,8 @@ class cEffectInstance;
 class cEffectFactory;
 class cAudioSystem;
 struct tShipListNode;
-cGameNounManager* NounManager();                                     // 0x00b3d300
 cEffectsManager* EffectsManagerPtr();                                 // 0x0067ddd0
 class cUFOViewer* GetUFOSimulator();                                  // 0x00ffbe50
-class cStarManager* StarManager();                                    // 0x00b3d2a0
 cGameObject* GetPlayerEmpire();                                       // 0x01021300
 cAudioSystem* GetAudioSystem();                                       // 0x00a206f0
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
@@ -676,7 +675,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
     }
 
     tShipListNode* vehicles = GetUFOSimulator()->GetVehicleList();
-    cGameDataVector* ships = (cGameDataVector*)NounManager()->GetGameDataVector(
+    cGameDataVector* ships = (cGameDataVector*)SP::NounManager()->GetGameDataVector(
         (GameDataVectorFn1)0x00cd7d10, (GameDataVectorFn2)0x00d3d420, (GameDataVectorFn3)0x00ad48b0,
         (GameDataVectorFn4)0x00b1e500, 0x018ebadc);
     int shipCount = (int)(ships->mpEnd - ships->mpBegin);
@@ -688,7 +687,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         if (!ListContains(vehicles, empireID))
             continue;
         ship->FUN_00c389c0(3, 1);
-        cEmpire* empire = StarManager()->GetEmpireByID(ship->GetPoliticalID());
+        cEmpire* empire = SP::StarManager()->GetEmpireByID(ship->GetPoliticalID());
         if (!empire)
             continue;
         uint32_t soundID = 0;
@@ -711,7 +710,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         RecordEvent2(soundID, (uint32_t)(audio ? audio->GetState() : 0));
     }
 
-    cGameDataVector* markers = (cGameDataVector*)NounManager()->GetGameDataVector(
+    cGameDataVector* markers = (cGameDataVector*)SP::NounManager()->GetGameDataVector(
         (GameDataVectorFn1)0x00cd7d10, (GameDataVectorFn2)0x00d3d420, (GameDataVectorFn3)0x00b5fa10,
         (GameDataVectorFn4)0x00b1e500, 0x0436f342);
     int markerCount = (int)(markers->mpEnd - markers->mpBegin);

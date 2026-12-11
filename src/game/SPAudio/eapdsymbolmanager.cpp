@@ -18,6 +18,10 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_typedmess(EA::Audio::Eapd::t_class**, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a48100
 
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
@@ -365,7 +369,6 @@ extern EA::Audio::Eapd::t_symbol gHashNSymbol;                              // 0
 char     CheckCreatureCondition(const void* staticData, uint32_t condA, uint32_t condB); // 0x0099c710
 AnimEventTrackSpan* GetAnimEventTrack(AnimTrackHeader* header, int idx, int fallback);   // 0x0099d2b0
 void     pd_list(EA::Audio::Eapd::t_pd* x, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv);      // 0x00a495b0
-void     pd_typedmess(EA::Audio::Eapd::t_pd* x, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv); // 0x00a48100
 }
 
 namespace nSPCreatureAnim {
@@ -1401,7 +1404,7 @@ void SymbolManager::BindingsTypedmessDispatch(uint32_t a, uint32_t, uint32_t c, 
     HashNode* end = r.second.mpNode;
     if (it.mpNode != end) {
         do {
-            pd_typedmess(static_cast<EA::Audio::Eapd::t_pd*>(it.mpNode->mValue), s, e,
+            EA::Audio::Eapd::pd_typedmess(static_cast<EA::Audio::Eapd::t_pd*>(it.mpNode->mValue), s, e,
                          reinterpret_cast<EA::Audio::Eapd::t_atom*>(f));
             it.mpNode = it.mpNode->mpNext;
             while (!it.mpNode)

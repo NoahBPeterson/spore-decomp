@@ -51,6 +51,7 @@ extern void* kVtbl13fc52c[];
 #include "SP/Pollen/cUserMatchTransaction.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+#include "SP/Accessor.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 int Sprintf8(char*, char const*, ...);  // 0x00938470
@@ -3006,7 +3007,6 @@ IMessageServer_s0061_c350* GetMessageServer_s0061_c350();                       
 }
 namespace SP {
 namespace Pollen {
-void* GetResourceManager();                                   // 0x67dcd0
 }
 }
 namespace SP {
@@ -5357,7 +5357,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
   if (PI(feed, 0x60) == PI(feed, 0x64)) return 0;
   char notifyDone = *(char*)((char*)feed + 0x74);
   SP_GetSaveArea(0x11ac19d);
-  GetResourceManager();
+  SP::ResourceManager();
   IndexVec idx = { 0, 0, 0 };
   idx.Resize((unsigned)(((char*)PI(feed, 0x64) - (char*)PI(feed, 0x60)) / 0x118));
   unsigned* ib = idx.mpBegin;
@@ -5415,7 +5415,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
         } else if (!flag) {
           Key3 k = { local.a, 0x30bdee3, local.c };
           void* obj = 0;
-          void* rm = GetResourceManager();
+          void* rm = SP::ResourceManager();
           if (obj) { void* o = obj; obj = 0; VFN(o, 4, void, (void*))(o); }
           if (VFN(rm, 0xc, bool, (void*, Key3*, void**, int, int, int, int))(rm, &k, &obj, 0, 0, 0, 0)) {
             cAssetMetadata_s0061_c350* md2 = obj ? (cAssetMetadata_s0061_c350*)VFN(obj, 0xc, void*, (void*, unsigned))(obj, 0x30bdee3) : 0;

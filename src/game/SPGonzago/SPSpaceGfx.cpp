@@ -21,6 +21,8 @@
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+void NoOp();  // 0x00c2e4e0
 namespace SP { class cSPSpaceGfx; }
 namespace SP { ::SP::cSPSpaceGfx* SpaceGfx(); }  // 0x00b3d470
 namespace SP { class cGameViewManager; }
@@ -222,7 +224,6 @@ public:
 extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
 cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
-void* SpaceApp();                                      // 0x0067dd10  SP::App
 void* operator_delete_array(void* p);                  // 0x00f47380
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
@@ -476,7 +477,6 @@ public:
 };
 int cSPLivingUniverse_GetUniverseContext();                     // 0x01021080
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
-void SpaceGfx_UpdateAudio0();                                   // 0x00c2e4e0
 void SpaceGfx_UpdateAudioN(int nMode, uint32_t nA, uint32_t nB); // 0x00c2e4e0
 void SpaceGfx_UpdateGroup2();                                   // 0x01037760
 void SpaceGfx_UpdateGroup3(void* pThis, int nArg);              // 0x01034d40
@@ -1550,8 +1550,8 @@ void cSPSpaceGfx::ShutdownForGame()
         mColonyModelMap.mpHead = pHead;
     }
 
-    if (SpaceApp() != 0) {
-        cApp* pApp = (cApp*)SpaceApp();
+    if (SP::App() != 0) {
+        cApp* pApp = (cApp*)SP::App();
         cSubSys* pSub = (cSubSys*)pApp->GetSubSystem();
         ((cViewer*)pSub->GetViewer())->SetViewAngle(kViewAngle);
     }
@@ -1636,7 +1636,7 @@ void cSPSpaceGfx_s0103_77f0::UpdateForSpaceGame(int nArg)
 
     if (gSpaceAudioEnabled1 != 0) {
         if (cSPLivingUniverse_GetUniverseContext() == 0)
-            SpaceGfx_UpdateAudio0();
+            NoOp();
     }
     if (gSpaceAudioEnabled2 != 0) {
         if (cSPLivingUniverse_GetUniverseContext() == 0)

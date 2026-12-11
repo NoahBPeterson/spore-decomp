@@ -12,12 +12,13 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include <math.h>
 #include <new.h>
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int    strcmp(const char*, const char*);
 extern void*       g_obj54;       // 0x0167ea54
 extern void*       g_obj58;       // 0x0167ea58
-extern "C" void*  __cdecl SP_GonzagoModelWorld(void); // 0x00b3d520
 #pragma warning(disable : 4100)
 #pragma intrinsic(strcmp)
 
@@ -97,7 +98,6 @@ struct CAct {                                   // game mode teardown object
     u8       padF4[0x0C];
     IObj20*  m100;                              // +0x100
 };
-extern "C" void*  __cdecl SP_GonzagoModelWorld(void); // 0x00b3d520
 void    __cdecl FUN_00761110(void* p);                                  // 0x00761110
 struct CObj3ba0 {
     void FUN_007c3ba0();                                                // 0x007c3ba0
@@ -322,8 +322,8 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
         ecx_this->m80 = 0;
         p->v04();
     }
-    if (SP_GonzagoModelWorld() != 0) {
-        if (((IGonzWorld*)SP_GonzagoModelWorld())->v138() != 0) {
+    if (SP::GonzagoModelWorld() != 0) {
+        if (((IGonzWorld*)SP::GonzagoModelWorld())->v138() != 0) {
             ((IObj18*)((char*)ecx_this - 8))->v18();
         }
     }
@@ -343,7 +343,7 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
         arg = p ? (void*)((char*)ecx_this - 4) : 0;
         ((IMsg*)msg)->v2C(arg, 0x712924f3, 0xffffd8f1);
     }
-    if (SP_GonzagoModelWorld() != 0) {
+    if (SP::GonzagoModelWorld() != 0) {
         ((IModelMgr*)SP::ModelManager())->v18(0xeb9968);
     }
     if (ecx_this->mDC != 0) {

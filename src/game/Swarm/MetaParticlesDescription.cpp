@@ -5,10 +5,10 @@
 #include "game/types.h"
 #include "SP/cConfigManager.h"
 #include "EA/ArgScript/cArguments.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using EA::ArgScript::cArguments;
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);  // 0x932e80
 extern "C" char g_145b38c[], g_145b380[], g_13eb844[], g_13eb90c[], g_13eb938[];   // vtables retail relocates here
 
 // ---- items of slice s00addb50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -17,7 +17,6 @@ typedef float (__thiscall *TC_fs)(void*, const char*);
 typedef void* (__thiscall *TC_vps)(void*, void* out, const char* s);
 #define VFN(obj, off, T) ((T)(*(void***)(obj))[((off) >> 2)])
 void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
-extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);  // 0x932e80
 struct cAppState {
     void AddMessage(cArguments* args, void* refobj, char flag);    // 0x7e4190
 };
@@ -108,7 +107,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     const char* const* a;
     a = args->OptionArguments("target", 1);
     if (a != 0)
-        o[4] = FNV1_String8(*a, 0x811c9dc5, 1);
+        o[4] = EA::Hash::FNV1_String8(*a, 0x811c9dc5, 1);
 
     a = args->OptionArguments("pos", 1);
     if (a != 0) {
