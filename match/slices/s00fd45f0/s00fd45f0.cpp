@@ -85,8 +85,8 @@ int FUN_00fd45f0(void* d)
     return 1;
 }
 
-// @ 0x00fd4780
-// claim: mauselol (OpenCode controller + subagent worktree wt-00916a00)
+// Byte-exact version is in s00fd45f0_lift.cpp, the same TU as the static
+// FUN_00fd45f0 whose register (ESI) argument this call must use.
 int FUN_00fd4780(void* d)
 {
     if (FUN_00fd45f0(d) == 0)
