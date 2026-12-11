@@ -390,7 +390,7 @@ extern int  SP_cPropertyList_GetDescription(void* list, unsigned int id);
 int gDisableFastNormalMap = 0;                // 0x016c9bc4
 extern const unsigned char kFaceAxisOrder[];      // 0x0148ff28
 static const float kEffectThreshold = 0.05f;                    // 0x013ec478 (0.05f)
-extern Vec3f gDefaultNormal;                      // 0x016c99e0
+Vec3f gDefaultNormal;                      // 0x016c99e0
 extern Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
 extern void EASTLFree(void* p);                                                     // 0x00f47380

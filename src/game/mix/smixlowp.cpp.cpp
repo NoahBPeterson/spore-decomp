@@ -18,7 +18,7 @@ void  FUN_01159710(void* dst, void* src);                       // 0x1159710
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" System* g_system;      // 0x016e61a8
 extern "C" void* g_mixvoices;     // 0x016e8174
-extern "C" char g_strLowpass[];   // 0x014ce7f4
+extern "C" char g_strLowpass[] = "Mixer Lowpass Filter State";   // 0x014ce7f4
 
 // @ 0x01156960
 namespace  {

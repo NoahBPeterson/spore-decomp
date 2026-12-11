@@ -872,8 +872,8 @@ struct Vec3f {
     Vec3f() {}
     Vec3f(const Vec3f& o) { x = o.x; y = o.y; z = o.z; }
 };
-extern Vec3f g_vec3_01678e1c;     // 0x01678e1c (runtime-initialised constant, copied per word)
-extern Vec3f g_vec3_01678dd0;     // 0x01678dd0
+Vec3f g_vec3_01678e1c;     // 0x01678e1c (runtime-initialised constant, copied per word)
+Vec3f g_vec3_01678dd0;     // 0x01678dd0
 struct FloatVec_s00a9_9640 {
     float* mpBegin; float* mpEnd; float* mpCapacity; const char* mpName; int mpExtra;
     void Init() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
@@ -1010,7 +1010,7 @@ void ClearVec::Clear()
 extern "C" void __cdecl operator_delete__(void* p);                         // 0xf47380
 extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);             // 0x7cdbe0
 float gQuarterPi = 0.785398185f;   // 0x01565424 angle scale constant
-extern "C" float DAT_01678ffc;      // angle divisor constant
+extern "C" float DAT_01678ffc = 0.0f;      // angle divisor constant
 float gWiggleFrequency;      // 0x01678f38 wiggle frequency
 float gWiggleWrapScale;      // 0x01678fe8 wiggle wrap scale
 extern "C" float DAT_01677840[];    // wiggle table (interleaved pairs)

@@ -725,17 +725,17 @@ extern PropChangeNotifier gXHTMLWinHandlerObj;  // 0x015215a0
 }
 namespace SP {
 namespace Pollen {
-extern int gWindowNodeOffset;  // 0x01440aec : offset from an intrusive child-list node to its IWindow
+int gWindowNodeOffset = -4;  // 0x01440aec : offset from an intrusive child-list node to its IWindow
 }
 }
 namespace SP {
 namespace Pollen {
-extern const wchar_t gAttrSelected[];  // L"selected" at 0x013fdd28
+extern const wchar_t gAttrSelected[] = L"selected";  // L"selected" at 0x013fdd28
 }
 }
 namespace SP {
 namespace Pollen {
-extern const wchar_t gAttrValue_s0062_2f20[];     // L"value"    at 0x013fda1c
+extern const wchar_t gAttrValue_s0062_2f20[] = L"value";     // L"value"    at 0x013fda1c
 }
 }
 namespace SP {

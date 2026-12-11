@@ -145,7 +145,7 @@ public:
 }
 }
 extern EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomA;   // 0x1601760
-extern EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomB;   // 0x15f6470
+EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomB;   // 0x15f6470
 __forceinline float RandomRangeClampedA(float a, float b)
 {
     const double lo = a;

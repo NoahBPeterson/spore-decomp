@@ -792,9 +792,10 @@ struct AppT {
 struct PhysWorld {
 };
 World* NewWorld();                        // 0x006eea10
-extern PhysWorld g_PhysWorldA;            // 0x015b7844
-extern PhysWorld g_PhysWorldB;            // 0x015b79b8
-extern PhysWorld g_PhysWorldC;            // 0x015b7b2c
+void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out);   // 0x006a1110
+PhysWorld g_PhysWorldA;            // 0x015b7844
+PhysWorld g_PhysWorldB;            // 0x015b79b8
+PhysWorld g_PhysWorldC;            // 0x015b7b2c
 class cSPSpaceGfx_s0103_5900 {
 public:
   void InitForGame();                     // 0x01035900

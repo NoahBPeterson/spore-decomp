@@ -445,8 +445,8 @@ struct RecSrc { uint8_t mHead[0x108]; char* begin; char* end; };
 
 struct Matrix3 { float m[9]; Matrix3& Assign(const Matrix3& o); };
 struct V3g { float x, y, z; };
-extern V3g g_v3_01630408;
-extern Matrix3 g_mat_01630560;
+V3g g_v3_01630408;
+Matrix3 g_mat_01630560;
 struct TransformBlk {
     uint16_t a, b;
     V3g pos;

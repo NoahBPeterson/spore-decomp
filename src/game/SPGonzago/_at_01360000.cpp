@@ -130,9 +130,9 @@ public:
                       StimulusCallback update, const char* name);
 };
 extern cStimulus   g_loudnessStimulus;                     // 0x0169f0f0
-extern cStimulus   g_heardRagingRoarStimulus;              // 0x0169f134
-extern cStimulus   g_heardSirenSongStimulus;               // 0x0169f178
-extern cStimulus   g_wasMotherStimulus;                    // 0x0169f1bc
+cStimulus g_heardRagingRoarStimulus;              // 0x0169f134
+cStimulus g_heardSirenSongStimulus;               // 0x0169f178
+cStimulus g_wasMotherStimulus;                    // 0x0169f1bc
 
 // @ 0x01363fe0
 void FUN_01363fe0()

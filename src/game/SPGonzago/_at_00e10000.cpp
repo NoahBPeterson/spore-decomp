@@ -302,7 +302,7 @@ void* FUN_00e31050();   // cUIFlashWindowManager ctor (0xe31050)
 
 // ---- items of slice s00e1d020 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                                // 0x01667bac
-extern const uint32_t gaTradingWindowIds[3];        // 0x01480300
+extern const uint32_t gaTradingWindowIds[3] = { 0x7d4c4be, 0x7d4de46, 0x5a725b4 };        // 0x01480300
 #define nullptr 0
 class IWindow {
 public:

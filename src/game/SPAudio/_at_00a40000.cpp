@@ -439,7 +439,7 @@ extern t_clock*    s_clocklist;     // 0x1675410
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern double      s_systime;       // 0x1675418
+double s_systime = 0.0;       // 0x1675418
 }
 }
 }
@@ -453,7 +453,7 @@ extern double      s_time;          // 0x1675420
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern double      s_realtime;      // 0x1675428
+double s_realtime = 0.0;      // 0x1675428
 }
 }
 }

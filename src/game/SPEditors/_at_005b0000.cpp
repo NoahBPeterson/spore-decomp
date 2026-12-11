@@ -739,7 +739,7 @@ struct cSPVector3_s005b_a320 {
     cSPVector3_s005b_a320 operator-() const { return cSPVector3_s005b_a320(-x, -y, -z); }
     float Dot(const cSPVector3_s005b_a320& v) const { return x * v.x + y * v.y + z * v.z; }
 };
-extern cSPVector3_s005b_a320 kSPUpAxis;   // 0x015ea68c
+cSPVector3_s005b_a320 kSPUpAxis;   // 0x015ea68c
 #define FLT_MAX_VALUE 3.402823466e+38F
 #define FLT_MIN_VALUE 1.175494351e-38F
 #define HK_ALIGN16 __declspec(align(16))

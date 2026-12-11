@@ -1228,7 +1228,7 @@ struct cGlobals {
 };
 extern cGlobals* g_16c7aa4;                          // 0x016c7aa4
 struct cSporeGuide { void FUN_00ed4930(); };         // thiscall on a global object (ignores ecx)
-extern cSporeGuide g_16c7680;                       // 0x016c7680
+cSporeGuide g_16c7680;                       // 0x016c7680
 cUIHints*       __cdecl UIHints();                   // 0x0067cac0
 int             __cdecl GetRecorderState();          // 0x00435e90
 void            __cdecl ShowContextSensitiveSporeGuide();      // 0x00e02200

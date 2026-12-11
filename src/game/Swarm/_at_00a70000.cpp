@@ -430,11 +430,11 @@ void SetSerializer();            // 0x00c2e4e0
 
 // ---- items of slice s00a78ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl asin(double);                          // 0x011e08bc lib_cblock asin
-extern float g_SinFreq;                                          // 0x016770d8 16 / 2pi
-extern float g_SinPeriod;                                        // 0x01677160 2pi / 16
-extern float g_TwoPi;                                            // 0x01677174 2pi
+float g_SinFreq = 0.0f;                                          // 0x016770d8 16 / 2pi
+float g_SinPeriod = 0.0f;                                        // 0x01677160 2pi / 16
+float g_TwoPi = 0.0f;                                            // 0x01677174 2pi
 extern float g_SinTable[32];                                     // 0x01677840 {sin, cos} of i * period
-extern float g_HalfPi;                                           // 0x01554b54 pi / 2
+float g_HalfPi = 0.7853982f;                                           // 0x01554b54 pi / 2
 extern float g_Three;                                            // 0x013eb95c 3.0f
 #pragma intrinsic(fabs)
 typedef unsigned int uint32;

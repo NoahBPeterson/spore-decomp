@@ -125,9 +125,9 @@ struct cCameraCtl {
 extern cCameraCtl gCameraCtl;                                        // 0x015a30b8
 extern rw::math::fpu::Vector3Template<float, 0> gZeroTranslation;    // 0x016a10cc
 extern rw::math::fpu::Matrix33Template<float, 0> gUnitRotation;  // 0x016a10e0
-extern float gCamStep30;                                             // 0x015a308c
-extern float gCamStep1c;                                             // 0x015a3090
-extern float gCamValue24;                                            // 0x015a3094
+float gCamStep30 = 0.0f;                                             // 0x015a308c
+float gCamStep1c = 0.0f;                                             // 0x015a3090
+float gCamValue24 = 0.0f;                                            // 0x015a3094
 extern rw::math::fpu::Vector3Template<float, 0> gCamTranslation;     // 0x015a3048
 
 // ---- items of slice s00b318d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -364,4 +364,19 @@ void cInterfaceState::PushMatrix(const cSPVector3* pVec)
 
     gCameraCtl.init(&xform.mTranslation, pVec);
     gInterfaceNotifier = (cDispatchObject*)&gCameraCtl;
+}
+
+// @ 0x00b32250
+int SP::cGameTimeManager::DecPauseGate(unsigned id)
+{
+    tPauseGate* g = &mPauseGates[mPauseGateIndexMap[id]];
+    g->count--;
+    UpdatePauseState();
+    return g->count;
+}
+
+// @ 0x00b316c0
+unsigned __int64 SP::cGameTimeManager::GetTimeAtStartOfFrame()
+{
+    return mTimeAtStartOfFrame;
 }

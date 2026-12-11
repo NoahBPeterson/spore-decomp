@@ -205,9 +205,9 @@ struct PickReq {
 struct cSpeciesManager {
 };
 void* __cdecl GetSetting9(const Key* k);  // 0x00401090
-extern uint gKeyG1;                       // 0x016901c4
-extern uint gKeyG2;                       // 0x016901c8
-extern uint gKeyG3;                       // 0x016901cc
+uint gKeyG1;                       // 0x016901c4
+uint gKeyG2;                       // 0x016901c8
+uint gKeyG3;                       // 0x016901cc
 struct WStringN {
   wchar_t* mpBegin;         // +0x00
   wchar_t* mpEnd;           // +0x04

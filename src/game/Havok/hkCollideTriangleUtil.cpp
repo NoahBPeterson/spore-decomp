@@ -161,9 +161,9 @@ public:
 	                                                              ClosestPointTriangleResult& result);           // 0x01106010
 };
 extern hkReal g_triBaryLimit0;             // 0x016e42d0
-extern hkReal g_triBaryLimit1;             // 0x016e42d4
-extern hkReal g_triBaryLimit2;             // 0x016e42d8
-extern hkReal g_triBaryLimit3;             // 0x016e42dc
+hkReal g_triBaryLimit1;             // 0x016e42d4
+hkReal g_triBaryLimit2;             // 0x016e42d8
+hkReal g_triBaryLimit3;             // 0x016e42dc
 // ---- items of slice s01105630 end
 
 // ---- items of slice s0110cec0 begin (TODO(rewrite): local stubs, replace by canonical classes)

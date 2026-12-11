@@ -387,10 +387,10 @@ void FUN_00bc0000(void* planet);
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00bc1690 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float  kFlt156cfb8;                                      // 0x0156CFB8
-extern float  kFlt156cfbc;                                      // 0x0156CFBC
-extern float  kFlt156cfc0;                                      // 0x0156CFC0
-extern float  kFlt156cfc4;                                      // 0x0156CFC4
+float kFlt156cfb8 = 18000.0f;                                      // 0x0156CFB8
+float kFlt156cfbc = 25200.0f;                                      // 0x0156CFBC
+float kFlt156cfc0 = 61200.0f;                                      // 0x0156CFC0
+float kFlt156cfc4 = 68400.0f;                                      // 0x0156CFC4
 float kFlt14666f0 = 1.5258789e-05f;                                      // 0x014666F0
 void  FUN_00af0d40(void* out);                                  // 0x00AF0D40
 void  FUN_00bc0740(void* base, int a, int b, int c,
@@ -1172,7 +1172,7 @@ struct Mat3 {
 };
 struct V2 { float x, y; };
 struct A12_s00bc_6360 { uint32_t id, b, c; };                 // 12-byte effect description element (id first)
-extern Mat3 gIdentity3;                            // 0x0168ab3c
+Mat3 gIdentity3;                            // 0x0168ab3c
 struct Transform {
     int16_t flags;
     int16_t count;
@@ -1933,10 +1933,10 @@ static void InitRec44(Rec44* r, uint32_t none)
 // ---- items of slice s00bc8ff0 end
 
 // ---- items of slice s00bca040 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gFloatMax;      // 0x0146697c  3.4028235e38
+float gFloatMax = 3.402823466e+38f;      // 0x0146697c  3.4028235e38
 extern float gZeroFloat;     // 0x01485378  0.0f
 short gAgentOrderId = 1;  // 0x0156d290
-extern float gOrderDef0;     // 0x0168b580
+float gOrderDef0 = 0.0f;     // 0x0168b580
 float gOrderDef1 = 0.0f;     // 0x0168b584
 float gOrderDef2 = 0.0f;     // 0x0168b588
 wchar_t gNameAgentOrder[] = L"cAgentOrder"; // 0x01466980 L"cAgentOrder"
@@ -2356,7 +2356,7 @@ struct EffectParams {           // 0x14 bytes
     Vector3f mPos;              // +0x04
     float mScale;               // +0x10
 };
-extern Vector3f g_vecZero;                                                      // 0x0168b5f0
+Vector3f g_vecZero;                                                      // 0x0168b5f0
 void Matrix3Assign(Matrix3* self, const void* src);                             // 0x0041cb40
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3f* up, const Vector3f* facing); // 0x0069b440
 int GetPlayerEmpireOrMinus1();                                                  // 0x00b1f9d0

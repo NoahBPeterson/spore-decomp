@@ -106,7 +106,7 @@ void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
-extern float g_fMilliToSeconds;  // 0x013f9428  0.001f
+float g_fMilliToSeconds = 0.001f;  // 0x013f9428  0.001f
 
 // ---- items of slice s00c2f830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __stdcall FUN_00401090(void*);  // species profile lookup (setting)
@@ -317,8 +317,8 @@ char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetProp
 // ---- items of slice s00c31960 end
 
 // ---- items of slice s00c33ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*    g_16dda8c;   // 0x016dda8c
-extern void*    g_16e0d08;   // 0x016e0d08
+void* g_16dda8c = 0;   // 0x016dda8c
+void* g_16e0d08 = 0;   // 0x016e0d08
 extern char     g_13ebb38[]; // 0x013ebb38  allocator name
 extern const float g_1471064;   // 0x01471064  (0.5f)
 extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
@@ -736,12 +736,12 @@ struct EVec_s00c3_2980 {                       // eastl vector header (0x14 byte
     uint32_t Size() const { return (uint32_t)(((char*)mEnd - (char*)mBegin) >> 2); }
 };
 struct cSPColorRGB_s00c3_2980 { float r, g, b; };
-extern float g_1572b54;
-extern float g_1572b58;
-extern float g_1572b5c;
-extern float g_168de78;
-extern float g_168de7c;
-extern float g_168de80;
+float g_1572b54 = 0.35f;
+float g_1572b58 = 0.0f;
+float g_1572b5c = 0.25f;
+float g_168de78 = 0.0f;
+float g_168de7c = 0.0f;
+float g_168de80 = 0.0f;
 struct RBNode {                       // eastl red-black tree node
     RBNode* mpNodeRight;            // +0x00
     RBNode* mpNodeLeft;             // +0x04

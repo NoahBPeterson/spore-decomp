@@ -527,7 +527,7 @@ extern "C" void  __cdecl FUN_00c48d40(void* self, void* out);
 extern float gNegOneF;   // 0x013eb1bc  -1.0f
 extern float gPosOneF;   // 0x01485720   1.0f
 extern float gZeroF;     // 0x01485378   0.0f
-extern float gHugeF;     // 0x0146dfa0   3.4028235e+38f
+float gHugeF = 3.402823466e+38f;     // 0x0146dfa0   3.4028235e+38f
 extern "C" char g_1601760[];   // cRandomGlobal
 struct FnA68fb0 {
     u32 f(int n);   // 0x00a68fb0 RandomUint32Uniform, thiscall ret 4
@@ -668,7 +668,7 @@ struct Vec3Range_s00c4_bdc0 { Vec3_s00c4_bdc0* mpBegin; Vec3_s00c4_bdc0* mpEnd; 
 float g_168f5e8 = 0.0f;   // 0x0168f5e8
 float g_168f5ec = 0.0f;   // 0x0168f5ec
 float g_168f5f0 = 0.0f;   // 0x0168f5f0
-extern float g_146da4c;   // 0x0146da4c
+float g_146da4c = 3.402823466e+38f;   // 0x0146da4c
 
 // the element of the range nearest to *p (a default point when the range is empty)
 Vec3_s00c4_bdc0 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vec3_s00c4_bdc0* p)

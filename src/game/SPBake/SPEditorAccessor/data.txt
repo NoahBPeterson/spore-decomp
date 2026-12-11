@@ -3,3 +3,5 @@
 015d0c14 sEditorEffects
 015d0c18 sEditorTactilityManager
 015d0c1c sEditorTuning
+015d0c08 sSwatchManager
+015d0c24 sSpeciesManager

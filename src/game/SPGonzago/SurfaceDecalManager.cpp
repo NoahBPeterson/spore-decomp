@@ -124,7 +124,7 @@ typedef void (__cdecl *SortFn)(char*, char*, int, SortCtx);
 // ---- items of slice s00afdfe0 end
 
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gRadialDensity;            // 0x0167af14
+float gRadialDensity = 0.0f;            // 0x0167af14
 class cVector3 {
 public:
     float x;    // +0x00

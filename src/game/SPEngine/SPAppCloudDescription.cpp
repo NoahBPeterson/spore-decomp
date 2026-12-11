@@ -54,9 +54,9 @@ static const float kCloudAlphaScale = 0.003921569f;   // 0x013eecd4
 extern const float kDefaultAxisX;      // 0x016c9234
 extern const float kDefaultAxisY;      // 0x016c9238
 extern const float kDefaultAxisZ;      // 0x016c923c
-extern float g_fUnset;                 // 0x015b0be8
+float g_fUnset = 3.402823466e+38f;                 // 0x015b0be8
 static const float g_fEpsilon = 1e-08f;               // 0x013ec4b8
-extern Vector3 g_cloudDir;             // 0x016c9234
+Vector3 g_cloudDir;             // 0x016c9234
 extern const char* kCloudCommandName;  // 0x015b0af4  ("cloud")
 extern uint16_t    gEmptyString16[];   // 0x01667bac
 static const char kTerrain[] = "terrain";         // 0x01455e4c  ("terrain")

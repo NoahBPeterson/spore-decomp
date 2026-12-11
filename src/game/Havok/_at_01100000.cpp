@@ -851,8 +851,8 @@ static unsigned short PackSigns2(const float* dirA, const float* dirB,
 // ---- items of slice s0110ad70 end
 
 // ---- items of slice s0110b3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool g_hkBoxBoxAddAdditionalEdges;   // 0x016e58f8
-extern const int g_hkBoxBoxNextAxis[4];     // 0x014a5ec4 {1, 2, 0, 1}
+bool g_hkBoxBoxAddAdditionalEdges = false;   // 0x016e58f8
+extern const int g_hkBoxBoxNextAxis[4] = { 1, 2, 0, 1 };     // 0x014a5ec4 {1, 2, 0, 1}
 typedef uint16_t hkContactPointId;
 class hkBool_s0110_b3a0 {
 public:

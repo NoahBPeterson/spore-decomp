@@ -509,7 +509,7 @@ inline void GetBoolProp(cPropertyList* list, uint32_t id, bool& out) {
 // ---- items of slice s00c3bfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char    g_sz_Simulator[];        // 0x13f09b4  "Simulator"
 extern char          g_allocator_13ebb38[];   // 0x13ebb38  EASTL allocator
-extern const wchar_t g_wsz_UninitUfoName[];   // 0x146be08  L"UNINITIALIZED UFO NAME"
+extern const wchar_t g_wsz_UninitUfoName[] = L"UNINITIALIZED UFO NAME";   // 0x146be08  L"UNINITIALIZED UFO NAME"
 extern float gF_1470f1c;   // 2.0
 extern float gF_1485720;   // HK_REAL_ONE (1.0)
 extern float gF_13ec4b4;   // FLT_MAX
@@ -1279,12 +1279,12 @@ struct UFO {
     void func3e0b0(float a, void* b); // 0x00c3e0b0
     void func3e010(void* s);       // 0x00c3e010
 };
-struct Str { };
-extern float gF_13f7670;   // 0x013f7670  35.0f
-extern float gF_13eecd8;   // 0x013eecd8  RandomRange bound
-extern float gF_1473c70;   // 0x01473c70  RandomRange bound
-extern float gF_142eae0;   // 0x0142eae0  float constant
-extern void* g_168df68;    // 0x0168df68
+struct Str { void __thiscall assign(void*, void*); };
+float gF_13f7670 = 35.0f;   // 0x013f7670  35.0f
+float gF_13eecd8 = 20.0f;   // 0x013eecd8  RandomRange bound
+float gF_1473c70 = 10.0f;   // 0x01473c70  RandomRange bound
+float gF_142eae0 = 700.0f;   // 0x0142eae0  float constant
+void* g_168df68 = 0;    // 0x0168df68
 // ---- items of slice s00c3daa0 end
 
 // ---- items of slice s00c3a180 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1711,14 +1711,14 @@ virtual void v3c();
 
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-extern float g_radius10;                         // 0x01473c70 = 10.0f
-extern float g_scale12;                          // 0x013f6b68 = 12.0f
-extern float g_scale6;                           // 0x0147b9f0 = 6.0f
-extern float g_scale15;                          // 0x014007f4 = 15.0f
-extern float g_scale2p4;                         // 0x0149bfc4 = 2.4f
+float g_radius10 = 10.0f;                         // 0x01473c70 = 10.0f
+float g_scale12 = 12.0f;                          // 0x013f6b68 = 12.0f
+float g_scale6 = 6.0f;                           // 0x0147b9f0 = 6.0f
+float g_scale15 = 15.0f;                          // 0x014007f4 = 15.0f
+float g_scale2p4 = 2.4f;                         // 0x0149bfc4 = 2.4f
 extern float g_one;                              // 0x01485720 = 1.0f
-extern float g_ratio0p2;                         // 0x015b8ddc = 0.2f
-extern float g_ratio0p5;                         // 0x015b8dd8 = 0.5f
+float g_ratio0p2 = 0.2f;                         // 0x015b8ddc = 0.2f
+float g_ratio0p5 = 0.5f;                         // 0x015b8dd8 = 0.5f
 #pragma intrinsic(sqrt)
 struct Vector3_s0105_b960 {
     float x, y, z;

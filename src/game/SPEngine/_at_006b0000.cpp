@@ -9,7 +9,7 @@
 #include "SP/LoadSaveHelp.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern uint8_t g_16046d8;
+uint8_t g_16046d8 = 0;
 #include <intrin.h>
 #include <wchar.h>
 #include "SP/cPropertyList.h"

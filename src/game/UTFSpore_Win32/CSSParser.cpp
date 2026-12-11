@@ -41,7 +41,7 @@ extern char    gFontFamilyVtable[];                                           //
 extern wchar_t gEmptyStr[1];                                                  // 0x01667bac
 extern wchar_t gEmptyStrEnd;                                                  // 0x01667bae
 extern char    gTokStart[];                                                   // 0x01667b04
-extern int     gTokFlag;                                                      // 0x01667b08
+int gTokFlag = 0;                                                      // 0x01667b08
 extern char    gIdentPred[];                                                  // 0x01439ac4
 extern const char gPropertyTable[];                                           // 0x0154d020
 extern const unsigned char gUnitsTable[];                                     // 0x0154d2e0

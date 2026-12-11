@@ -231,7 +231,7 @@ T* remove(T* first, T* last, const T& value) {
   return first;
 }
 }
-extern cSPVector3_s005b_1e30 gPinMouseOffset2D;   // 0x015e9974 (runtime-initialised)
+cSPVector3_s005b_1e30 gPinMouseOffset2D;   // 0x015e9974 (runtime-initialised)
 void WorldToScreen(const cSPVector3_s005b_1e30* world, float* outX, float* outY);                      // FUN_004a3760
 cSPMatrix3_s005b_1e30* InvertRot(cSPMatrix3_s005b_1e30* out, const float* rot);                                   // FUN_0041ded0
 cSPVector3_s005b_1e30 GetBlockVecC(SP::cSPEditorBlock_s005b_1e30* block);                                         // FUN_0049a0c0

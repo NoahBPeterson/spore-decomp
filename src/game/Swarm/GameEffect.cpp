@@ -213,7 +213,7 @@ struct Matrix3   {                    // 0x24
 	float m[9];
 	Matrix3& Assign(const Matrix3& src);   // 0x0041cb40
 };
-extern Vector3_t g_vec1678ad0;        // (0x1678ad0)
+Vector3_t g_vec1678ad0;        // (0x1678ad0)
 struct cSPTransform_s00a9_78d0                    // 0x38 bytes
 {
 	u16     mFlags;                    // +0x00

@@ -139,7 +139,7 @@ struct Matrix3_s00e8_d880 {
     float m[9];
     Matrix3_s00e8_d880& Assign(const Matrix3_s00e8_d880& o);    // 0x0041cb40
 };
-extern Matrix3_s00e8_d880 g_16c52f0;                            // 0x016c52f0
+Matrix3_s00e8_d880 g_16c52f0;                            // 0x016c52f0
 struct TransformOps_s00e8_d880 {
     uint8_t mPad00[0x38];
     TransformOps_s00e8_d880* Assign(const void* p);             // 0x00537dc0

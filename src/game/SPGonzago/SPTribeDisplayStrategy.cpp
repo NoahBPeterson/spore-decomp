@@ -782,15 +782,15 @@ template class RectT_s0057_2580<float>;
 // ---- items of slice s00ccc190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* g_SimSingleton;      // 0x0169b054  Simulator::SimSingleton*
 extern "C" void* g_TribeUIInstance;   // 0x0169b41c  global tribe-UI singleton
-extern "C" float g_xfPosX;            // 0x0169b0f0
-extern "C" float g_xfPosY;            // 0x0169b0f4
-extern "C" float g_xfPosZ;            // 0x0169b0f8
+extern "C" float g_xfPosX = 0.0f;            // 0x0169b0f0
+extern "C" float g_xfPosY = 0.0f;            // 0x0169b0f4
+extern "C" float g_xfPosZ = 0.0f;            // 0x0169b0f8
 extern "C" float g_animScale;         // 0x013ec4d0
-extern "C" char  g_simName[];         // 0x0145f924  "Simulator/SimSingleton"
+extern "C" char g_simName[] = "Simulator/SimSingleton";         // 0x0145f924  "Simulator/SimSingleton"
 extern "C" char  g_simTag[];          // 0x013f09b4  "Simulator"
-extern "C" char  g_streamerTag[];     // 0x01476b30  "Simulator/cSelectionEffectStreamer"
+extern "C" char g_streamerTag[] = "Simulator/cSelectionEffectStreamer";     // 0x01476b30  "Simulator/cSelectionEffectStreamer"
 extern "C" float g_iconTint;          // 0x013eb1bc
-extern "C" float g_iconChanScale;     // 0x013f2100  255.0f
+extern "C" float g_iconChanScale = 255.0f;     // 0x013f2100  255.0f
 extern "C" void* g_vtblDispBase;      // 0x01476b28  vtbl_Simulator::cTribeDisplayStrategy
 extern "C" void* g_vtblMix00;         // 0x013eb394
 extern "C" void* g_vtblMix04;         // 0x014426a0

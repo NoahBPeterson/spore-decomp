@@ -283,7 +283,7 @@ uint8_t  gShearCorrectionEnabled = 1;   // 0x01551256  enable per-entry shear co
 float    sMaxShearAngle;   // 0x0166c680  lazily initialised: pi/2
 float    sMinAngleScale;   // 0x0166c684  lazily initialised: 75deg / 30deg
 uint32_t sAngleScaleInitFlags;   // 0x0166c688  lazy-init bit flags
-extern float    g_big;       // 0x014479b4  largest useful 1e6
+float g_big = 1e+06f;       // 0x014479b4  largest useful 1e6
 extern float    g_tiny;      // 0x01551258  1e-12
 struct Group                                        // 0x38 bytes
 {
@@ -379,10 +379,10 @@ extern const float kTiny;              // 0x14479b0  1e-6
 extern const float kSpeedBlend;        // 0x15514e0  1.0
 extern const float kAmpA;              // 0x15514e8  1.0
 extern const float kAmpB;              // 0x15514ec  1.0
-extern float g_RampLow;                // 0x166c690  runtime tuning
-extern float g_RampLowOut;             // 0x166c68c  runtime tuning
-extern float g_RampScale;              // 0x1550b70  0.1
-extern int g_RoundRatios;              // 0x166c048
+float g_RampLow = 0.0f;                // 0x166c690  runtime tuning
+float g_RampLowOut = 0.0f;             // 0x166c68c  runtime tuning
+float g_RampScale = 0.1f;              // 0x1550b70  0.1
+int g_RoundRatios = 0;              // 0x166c048
 extern const float kEpsSq;             // 0x15514bc  2.0
 extern const float kEpsK;              // 0x15514c0  0.11
 extern const float kBlendNear;         // 0x141b034  0.625
@@ -497,9 +497,9 @@ struct Locomotion {
 // ---- items of slice s009d29b0 end
 
 // ---- items of slice s009d3950 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01551258;   // distance threshold
-extern float DAT_01551500;   // sqrt domain constant
-extern float DAT_01551504;   // gait time scale
+float DAT_01551258 = 1e-12f;   // distance threshold
+float DAT_01551500 = 2.0f;   // sqrt domain constant
+float DAT_01551504 = 0.15f;   // gait time scale
 float  sInvSqrtScale;                             // sScale
 typedef unsigned char  uint8;
 typedef unsigned int   uint32;

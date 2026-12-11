@@ -391,7 +391,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_gfxstub_s00a4_b3a0* gGfxstubList;             // 0x01675494  (head of the gfxstub list)
+t_gfxstub_s00a4_b3a0* gGfxstubList = 0;             // 0x01675494  (head of the gfxstub list)
 }
 }
 }

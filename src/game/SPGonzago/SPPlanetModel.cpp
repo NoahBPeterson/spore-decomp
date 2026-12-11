@@ -4646,3 +4646,39 @@ void cPlanetModel_s00b8_d190::FUN_00b8d2f0()
     }
     mFieldEC = -1;
 }
+
+// @ 0x00b7f190
+extern "C" float g_156b614[4];  // identity quaternion (0 0 0 1)
+Quat* cPlanetModel_s00b7_ea80::BuildSurfaceOrientation(Quat* out, const Vec3* a)
+{
+    if (mpISphere) {
+        void** vt = *(void***)mpSphere;
+        ((void(__thiscall*)(void*, Quat*, const Vec3*))vt[0x10c / 4])(mpSphere, out, a);
+        return out;
+    }
+    out->x = g_156b614[0];
+    out->y = g_156b614[1];
+    out->z = g_156b614[2];
+    out->w = g_156b614[3];
+    return out;
+}
+
+// @ 0x00b7e390
+float SP::cPlanetModel::GetWaterHeight() const
+{
+    if (mpISphere != 0) {
+        cTerrainMapSet* t = mpISphere->GetMapSet();
+        return t->mWaterHeight * t->mMaxHeight + t->mRadius;
+    }
+    return 0.0f;
+}
+
+// @ 0x00b7e4d0
+float SP::cPlanetModel::GetMinAltitude() const
+{
+    if (mpISphere != 0) {
+        if (mpISphere->GetMapSet() != 0)
+            return mpISphere->GetMapSet()->mRadius;
+    }
+    return 500.0f;
+}

@@ -638,13 +638,13 @@ namespace SP {
 extern const float gDefaultMin;                              // 0x01470f1c
 }
 namespace SP {
-extern uint32_t gUnusedA;                                    // 0x0169dfe4
+uint32_t gUnusedA = 0;                                    // 0x0169dfe4
 }
 namespace SP {
-extern uint32_t gUnusedB;                                    // 0x0169dfe8
+uint32_t gUnusedB = 0;                                    // 0x0169dfe8
 }
 namespace SP {
-extern uint32_t gUnusedC;                                    // 0x0169dfec
+uint32_t gUnusedC = 0;                                    // 0x0169dfec
 }
 // ---- items of slice s00d2cea0 end
 
@@ -653,8 +653,8 @@ static const float kTwoPow32 = 4.2949673e+09f;        // 0x013f4fd0  4.2949673e+
 static const float kInv10000 = 0.0001f;        // 0x013ebca0  0.0001f
 static const float kHundred = 100.0f;         // 0x013ec4d0  100.0f
 static const float kInv100 = 0.01f;          // 0x013eb960  0.01f
-extern float kHintThresholdLo; // 0x01582ff0
-extern float kHintThresholdHi; // 0x01582ff4
+float kHintThresholdLo = 1.0f; // 0x01582ff0
+float kHintThresholdHi = 2.0f; // 0x01582ff4
 extern float kMadMax;          // 0x01687a0c
 extern unsigned short g_018ac46e;  // 0x018ac46e  hint-bar label id
 extern unsigned short g_018ac464;  // 0x018ac464  hint-bar label id

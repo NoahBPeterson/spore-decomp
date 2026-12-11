@@ -493,19 +493,19 @@ namespace SP {
 extern void* gTerrainDeviceB;                     // 0x016c9e6c
 }
 namespace SP {
-extern void* gTerrainDeviceC;                     // 0x016c9e3c
+void* gTerrainDeviceC = 0;                     // 0x016c9e3c
 }
 namespace SP {
 extern TerrainMeshSlot gTerrainMeshSlots[0xC00];  // 0x016ca640
 }
 namespace SP {
-extern IndexBuffer_s00fa_e800*  gTerrainAtmosphereIB;        // 0x016d6640
+IndexBuffer_s00fa_e800* gTerrainAtmosphereIB = 0;        // 0x016d6640
 }
 namespace SP {
-extern VertexBuffer_s00fa_e800* gTerrainAtmosphereVB;        // 0x016d6644
+VertexBuffer_s00fa_e800* gTerrainAtmosphereVB = 0;        // 0x016d6644
 }
 namespace SP {
-extern Mesh_s00fa_e800*         gTerrainAtmosphereMesh;      // 0x016d6648
+Mesh_s00fa_e800* gTerrainAtmosphereMesh = 0;      // 0x016d6648
 }
 namespace SP {
 }
@@ -538,8 +538,8 @@ void* ShiftTerrainRecords(void* srcBegin, void* srcEnd, void* dstEnd);
 // ---- items of slice s00fae800 end
 
 // ---- items of slice s00faf4e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_lastFace;                          // 0x015b1538
-extern int g_lastKey;                           // 0x015b153c
+int g_lastFace = -1;                          // 0x015b1538
+int g_lastKey = -1;                           // 0x015b153c
 namespace rw {
 namespace graphics {
 class CompiledState_s00fa_f4e0

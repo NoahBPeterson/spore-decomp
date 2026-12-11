@@ -368,7 +368,7 @@ public:
 float gHitDefaultForce = 200.0f;                                              // 0x01550aa8
 float gHitForceScale = 1.0f;                                                // 0x01550aac
 float gHitBodyScale = 1.5f;                                                 // 0x01550ac4
-extern CppRandom gCreatureEventRandom;                                      // 0x0166b4b8
+CppRandom gCreatureEventRandom;                                      // 0x0166b4b8
 
 extern "C" {
 extern EA::Audio::Eapd::t_symbol gEmptySymbol;                              // 0x0167589c

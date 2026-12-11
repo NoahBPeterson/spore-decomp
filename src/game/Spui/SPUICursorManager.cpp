@@ -42,8 +42,8 @@ __declspec(dllimport) void* __stdcall LoadImageW(void* hinst, const wchar_t* nam
 }
 
 // Globals (retail addresses in comments)
-extern float sCursorAttachmentOffsetX;  // 0x015435bc
-extern float sCursorAttachmentOffsetY;  // 0x015435c0
+float sCursorAttachmentOffsetX = 32.0f;  // 0x015435bc
+float sCursorAttachmentOffsetY = 32.0f;  // 0x015435c0
 
 struct ICursorAppSystem {
   virtual void slot00();

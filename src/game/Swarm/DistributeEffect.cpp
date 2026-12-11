@@ -92,10 +92,10 @@ extern void* sVtblSubdivOwnerSecondary[];              // 0x014188c0
 
 // Retail constants & globals
 extern EA::Random::RandomLinearCongruential sRandom_Swarm;   // 0x016778dc
-extern Vec4f gDefaultSampleColor;                            // 0x01678318
-extern float gSinCosTable[32];                               // 0x01677840 {sin, cos} per step
-extern float gSinCosInvStep;                                 // 0x01678278
-extern float gSinCosStep;                                    // 0x01678300
+Vec4f gDefaultSampleColor;                            // 0x01678318
+float gSinCosTable[32];                               // 0x01677840 {sin, cos} per step
+float gSinCosInvStep = 0.0f;                                 // 0x01678278
+float gSinCosStep = 0.0f;                                    // 0x01678300
 extern const Vec2f kVector2Zero;                             // 0x0167824c
 extern const Vec2f kVector2One;                              // 0x01678260
 extern const Vec3f kVector3One;                              // 0x01678230

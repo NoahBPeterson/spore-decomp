@@ -473,7 +473,7 @@ struct cStaticBuffer {
 extern Stream gStreams[3];          // 0x016f9144 (streams 1..3)
 extern Stream gStream0;             // 0x016f9138
 extern RendererFns* gRendererFns;   // 0x016f6568
-extern IndexInfo* gDefaultIndexSet; // 0x016079a4
+IndexInfo* gDefaultIndexSet = 0; // 0x016079a4
 extern D3DDevice* gDevice;          // 0x016f89d0
 // ---- items of slice s007a3260 end
 

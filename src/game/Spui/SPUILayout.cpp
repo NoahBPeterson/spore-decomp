@@ -76,8 +76,8 @@ typedef unsigned int  u32;
 typedef int           i32;
 
 // External retail globals and callees (addresses in comments).
-extern u8 g_bUsePackedLayouts;                                         // 0x0164cf58
-extern cSPUILayoutManager *g_spLayoutManager;                          // 0x0164cf5c
+u8 g_bUsePackedLayouts = 0;                                         // 0x0164cf58
+cSPUILayoutManager * g_spLayoutManager = 0;                          // 0x0164cf5c
 extern char g_eastlAllocatorName;                                      // 0x013f6b3c
 extern char vtbl_cConnectionDialog;
 extern char vtbl_cSPUILayoutObjectCollection;                          // 0x014181d8

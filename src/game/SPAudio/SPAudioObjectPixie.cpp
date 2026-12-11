@@ -49,7 +49,7 @@ struct tEapdSyms {
     tSymbol mBangDummy; // +0x24
     tSymbol mUse;       // +0x2c
 };
-extern tEapdSyms spEapdSyms;          // 0x0166eeb8
+tEapdSyms spEapdSyms;          // 0x0166eeb8
 
 char kTagPixie[] = "EAPd/Pixie";              // 0x01453a98 "EAPd/Pixie"
 char kSymList[] = "list";               // 0x01409070 "list"

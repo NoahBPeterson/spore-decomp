@@ -68,9 +68,9 @@ struct Toggle : t_iemgui {        // 0x44
 extern int       gOutletCount;    // 0x0167545c
 extern t_symbol  gFloatSymbol;    // 0x016758c4
 extern t_symbol  gBangSymbol;     // 0x016758b4
-extern t_symbol  sGuiEmptySymbol; // 0x0167580c
-extern t_symbol  sHslider;        // 0x01675814
-extern t_symbol  sHsl;            // 0x0167581c
+t_symbol sGuiEmptySymbol; // 0x0167580c
+t_symbol sHslider;        // 0x01675814
+t_symbol sHsl;            // 0x0167581c
 t_class* spToggleClass = 0;   // 0x01675808
 t_class* spBngClass = 0;      // 0x01675828
 t_class* spSliderClass = 0;   // 0x01675824

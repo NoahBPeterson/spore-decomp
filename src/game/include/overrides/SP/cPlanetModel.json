@@ -1,0 +1,8 @@
+{
+  "SP::cPlanetModel": {
+    "add_methods": [
+      "float GetMinAltitude() const; // 0x00b7e4d0"
+    ],
+    "evidence": "retail 0x00b7e4d0 is a byte-exact thiscall member that reads cPlanetModel fields; the development build's class has no such method"
+  }
+}

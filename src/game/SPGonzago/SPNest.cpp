@@ -137,7 +137,7 @@ static const float gFiveF = 5.0f;             // 0x01486110  5.0f
 extern float gWaterSearchDist;   // 0x01582e8c  100.0f
 extern float gFiftyF;            // 0x01582f5c  50.0f
 float gViewerOrigin[3];   // 0x01693e50..0x01693e58
-extern int   gViewerGuard;       // 0x01693e4c
+int gViewerGuard = 0;       // 0x01693e4c
 extern SP::cDataSerializerGeneric gEggSerializerList; // 0x015778f0
 #pragma warning(disable : 4100)
 
@@ -655,7 +655,7 @@ namespace Simulator {
 float sDNAEvolutionThresholdDefault = 0.0f;   // 0x01693e3c
 }
 namespace Simulator {
-extern float sHerdDefaultVec3[3];             // 0x01693e40
+float sHerdDefaultVec3[3];             // 0x01693e40
 }
 namespace Simulator {
 unsigned int sHerdDefaultVec3Guard = 0;   // 0x01693e4c

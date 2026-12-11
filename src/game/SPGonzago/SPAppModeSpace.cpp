@@ -348,21 +348,21 @@ public:
 
 // ---- items of slice s00fdade0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-extern float   DAT_01493e38;                 // 0x01493e38
-extern float   DAT_015b41fc;                 // 0x015b41fc
-extern float   DAT_015b4028;                 // 0x015b4028
-extern float   DAT_015b402c;                 // 0x015b402c
-extern float   DAT_015b4030;                 // 0x015b4030
+float DAT_01493e38 = 1.5258789e-05f;                 // 0x01493e38
+float DAT_015b41fc = 5.0f;                 // 0x015b41fc
+float DAT_015b4028 = 0.0f;                 // 0x015b4028
+float DAT_015b402c = 1.0f;                 // 0x015b402c
+float DAT_015b4030 = 0.0f;                 // 0x015b4030
 static const float DAT_01486110 = 5.0f;                 // 0x01486110  (5.0f)
-extern float   DAT_0145c464;                 // 0x0145c464  (0.4166666f)
+float DAT_0145c464 = 0.41666666f;                 // 0x0145c464  (0.4166666f)
 extern float   DAT_01471064;                 // 0x01471064
 extern char     DAT_013f09b4[];              // 0x013f09b4  "Simulator"
 extern void*   DAT_015fd928;                 // 0x015fd928  (cTestSystem singleton)
 extern void*   DAT_015fd918;                 // 0x015fd918  (app property list)
-extern void*   DAT_016d9938;                 // 0x016d9938
-extern char    DAT_01493f48[];               // 0x01493f48  "SPG_SetiAmbush"
-extern char    DAT_01493f2c[];               // 0x01493f2c  "SPG_FirstContact_Intercept"
-extern char    DAT_0146f110[];               // 0x0146f110  "SPG_FirstAlliancePossible"
+void* DAT_016d9938 = 0;                 // 0x016d9938
+char DAT_01493f48[] = "SPG_SetiAmbush";               // 0x01493f48  "SPG_SetiAmbush"
+char DAT_01493f2c[] = "SPG_FirstContact_Intercept";               // 0x01493f2c  "SPG_FirstContact_Intercept"
+char DAT_0146f110[] = "SPG_FirstAlliancePossible";               // 0x0146f110  "SPG_FirstAlliancePossible"
 struct Filter8 { uint32_t id; uint16_t a; uint16_t b; };
 struct IVec3 { int x, y, z; };
 void __cdecl operator_delete__(void* p);                                                                                         // 0x00f47380
@@ -972,16 +972,16 @@ void  FUN_00fdb0c0(void* out);                                 // 0x00fdb0c0
 extern char    DAT_013f09b4[];               // 0x013f09b4  "Simulator"
 extern void* DAT_016c7aa4;                 // 0x016c7aa4
 extern void* DAT_016dc798;                 // 0x016dc798
-extern uint32_t DAT_016d9950;                 // 0x016d9950  (mode key dwords)
-extern uint32_t DAT_016d9954;                 // 0x016d9954
-extern uint32_t DAT_016d9958;                 // 0x016d9958
-extern float DAT_015b4200;                 // 0x015b4200
-extern float DAT_015b4034;                 // 0x015b4034
-extern float DAT_015b4038;                 // 0x015b4038
-extern float DAT_015b403c;                 // 0x015b403c
+uint32_t DAT_016d9950 = 0;                 // 0x016d9950  (mode key dwords)
+uint32_t DAT_016d9954 = 0;                 // 0x016d9954
+uint32_t DAT_016d9958 = 0;                 // 0x016d9958
+float DAT_015b4200 = 100.0f;                 // 0x015b4200
+float DAT_015b4034 = 0.0f;                 // 0x015b4034
+float DAT_015b4038 = 0.0f;                 // 0x015b4038
+float DAT_015b403c = 1.0f;                 // 0x015b403c
 extern float DAT_015b4040;                 // 0x015b4040
-extern float DAT_01488874;                 // 0x01488874
-extern float DAT_0142eae0;                 // 0x0142eae0
+float DAT_01488874 = 0.1f;                 // 0x01488874
+float DAT_0142eae0 = 700.0f;                 // 0x0142eae0
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 struct B91 : B90 { virtual void a91() {} };
 struct V0ci  : B02 { virtual void  Reset(int v) = 0; };                        // +0x0c (1 int)
@@ -1986,7 +1986,7 @@ public:
 // ---- items of slice s00fe2ec0 end
 
 // ---- items of slice s00fddba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool gViewFlagA;             // 0x016dd441
+bool gViewFlagA = false;             // 0x016dd441
 // cheat keyword the space game adds and removes with the cheat manager
 const char* gRaidCheatName = "raid";
 void operator delete[](void* p);                                                                                       // 0x00f47380
@@ -2347,7 +2347,7 @@ struct cPlanetRecord
 // ---- items of slice s00fddba0 end
 
 // ---- items of slice s00fdeac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t DAT_015b4050;                   // 0x015b4050
+uint32_t DAT_015b4050 = 0x408a0000;                   // 0x015b4050
 extern "C" void* FUN_0067de00();                // 0x0067de00
 extern "C" void* FUN_0067dd40();                // 0x0067dd40
 typedef unsigned int size_t_;
@@ -4038,8 +4038,8 @@ void __thiscall cAppModeSpace::ShutdownGonzagoSubsystem()
 }  // namespace SP
 
 // @ 0x00fda530
-extern char  DAT_016dd440;                              // 0x016dd440
-extern char  DAT_016dd3ff;                              // 0x016dd3ff
+char DAT_016dd440 = 0;                              // 0x016dd440
+char DAT_016dd3ff = 0;                              // 0x016dd3ff
 extern float DAT_01471064;                              // 0x01471064
 namespace SP {
 void __thiscall cAppModeSpace::SetPlanetTimeOnFirstEntry()

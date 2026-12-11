@@ -232,14 +232,14 @@ struct cTerrainSphere;
 struct cTerrainEditor {
     cTerrainSphere* GetCurrentTerrainSphere();                // 0x00f67d90
 };
-extern cItemID gShieldItemID;                                 // 0x016e14d0
-extern cItemID gCloakItemID;                                  // 0x016e15e4
-extern cItemID gRallyCallItemID;                              // 0x016e17a0
-extern cItemID gSoothingSongItemID;                           // 0x016e174c
+cItemID gShieldItemID;                                 // 0x016e14d0
+cItemID gCloakItemID;                                  // 0x016e15e4
+cItemID gRallyCallItemID;                              // 0x016e17a0
+cItemID gSoothingSongItemID;                           // 0x016e174c
 extern u8      gChargePropertyId_013f94d4;                    // 0x013f94d4
-extern u32 gToolGlobalD8;                                     // 0x016e12d8
-extern u32 gToolGlobalDC;                                     // 0x016e12dc
-extern u32 gToolGlobalE0;                                     // 0x016e12e0
+u32 gToolGlobalD8 = 0;                                     // 0x016e12d8
+u32 gToolGlobalDC = 0;                                     // 0x016e12dc
+u32 gToolGlobalE0 = 0;                                     // 0x016e12e0
 extern u32     gVerbEventIDs[0xe];                            // 0x0149acd4
 extern u8 vtbl_cSpaceToolData;                                // 0x0149ad40
 extern u8 vtbl_cSpaceToolData8;                               // 0x0149ad38
@@ -1124,7 +1124,7 @@ struct Vector3 {
 struct Matrix3 { float m[9]; };
 Quaternion QuaternionFromMatrix33(const Matrix3& m, float tolerance);   // 0x00472b80
 Matrix3 Matrix3FromQuaternion(const Quaternion& q);   // 0x0059c190 (cdecl, result by value)
-extern Vector3 kInvalidPosition;   // 0x016e12cc (runtime-initialized copy)
+Vector3 kInvalidPosition;   // 0x016e12cc (runtime-initialized copy)
 struct ResourceKey {
     uint32_t instanceID, typeID, groupID;
 };

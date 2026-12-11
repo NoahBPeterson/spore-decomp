@@ -117,10 +117,10 @@ extern "C" void  UpdateRolloverFrame(UIWindowInterface* w, float a, float b, flo
 void  AnchorWindowToWindow(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other); // 0x00807340
 extern "C" char  CreateImageFromResource(const void* key, void** out, char flag, int a, int b); // 0x00806230
 
-extern float kDefaultWindowSize;                                    // 0x013ec4d0
+float kDefaultWindowSize = 100.0f;                                    // 0x013ec4d0
 extern unsigned char kEmptyAllocTag;                                // 0x013f6b3c
 extern char kImageCtxVtbl;                                          // 0x014178f4
-extern float kHalf;                                                 // 0x01471064
+float kHalf = 0.5f;                                                 // 0x01471064
 extern float kOne;                                                  // 0x01485720
 extern float gRolloverMinScale;                                     // 0x01485378
 extern F4    kIdentityQuat;                                         // 0x01544384..0x01544390
@@ -135,15 +135,15 @@ extern void* kBtnRadioVtbl0;                                        // 0x014178b
 extern void* kBtnRadioVtbl1;                                        // 0x01417874
 extern void* kBtnRadioVtbl2;                                        // 0x0141785c
 extern void* kBtnStdVtbl0;                                          // 0x0141788c
-extern ICoreAllocator* sBackingAllocator;                           // 0x0164c4b8
+ICoreAllocator* sBackingAllocator = 0;                           // 0x0164c4b8
 extern cUIAllocatorObject sUIAllocator;                             // 0x0164c598
 extern int   gWindowNodeOffset;                                     // 0x01440aec
-extern uint8_t  sModalFlag894;                                      // 0x0164c894
-extern uint8_t  sModalFlag895;                                      // 0x0164c895
-extern uint8_t  sModalFlag896;                                      // 0x0164c896
-extern uint32_t sModalWin898;                                       // 0x0164c898
-extern uint32_t sModalWin89c;                                       // 0x0164c89c
-extern uint32_t sModalWin8a0;                                       // 0x0164c8a0
+uint8_t sModalFlag894 = 0;                                      // 0x0164c894
+uint8_t sModalFlag895 = 0;                                      // 0x0164c895
+uint8_t sModalFlag896 = 0;                                      // 0x0164c896
+uint32_t sModalWin898 = 0;                                       // 0x0164c898
+uint32_t sModalWin89c = 0;                                       // 0x0164c89c
+uint32_t sModalWin8a0 = 0;                                       // 0x0164c8a0
 extern char kDataTag13f6b3c;                                        // 0x013f6b3c
 extern char kAllocFileName[];                                       // 0x013ebb38
 extern char sSfvVtbl0;                                              // 0x0141a0f4
@@ -721,8 +721,8 @@ struct IdRange {
 };
 
 __declspec(noinline) void __cdecl ClearTextSelection(UIWindowInterface* self);   // 0x00809ff0
-extern AutoRefIWin sMsgBoxObj;                                      // 0x0164c8f8
-extern UIWindowInterface*       sModalWin;                                       // 0x0164c890
+AutoRefIWin sMsgBoxObj;                                      // 0x0164c8f8
+UIWindowInterface* sModalWin = 0;                                       // 0x0164c890
 
 // ---- ScrollFrameVertical & cPropLayout types --------------------------------
 

@@ -1794,7 +1794,7 @@ struct AutoHandlerRec {
 };
 extern u32 g_animMsgIds[2];            // 0x155182c
 extern u32 g_defaultPropVal[];         // 0x15d1164
-extern AnimMgr* g_animMgr;             // 0x166cc08
+AnimMgr* g_animMgr = 0;             // 0x166cc08
 struct SomeObj {
     bool Prep();                                       // 0x9a9920
 };
@@ -2194,10 +2194,10 @@ struct RootThunk { void* __thiscall RootOnly(void* p); };
 // ---- items of slice s00a027a0 end
 
 // ---- items of slice s00a04d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_maxFloat;    // 0x01448a84 = FLT_MAX
+float g_maxFloat = 3.402823466e+38f;    // 0x01448a84 = FLT_MAX
 extern float g_two;         // 0x01470f1c = 2.0f
 extern float g_one;         // 0x01485720 = 1.0f
-extern float g_tiny;        // 0x01551a8c = 0.001f
+float g_tiny = 0.001f;        // 0x01551a8c = 0.001f
 float g_piOver2 = 1.5707964f;     // 0x01447a08 = 1.5707964f
 extern int   g_thingFlag;   // 0x01551a7c (nonzero => a global object exists)
 extern uint8_t g_thingData; // 0x01551a68
@@ -2499,7 +2499,7 @@ struct OutRec {                         // feedback output record (3 dwords)
 };
 struct Rng {
 };
-extern Rng g_rng;                       // 0x0166cd30
+Rng g_rng;                       // 0x0166cd30
 bool  __cdecl LookupA(void* data, uint key, void** pOut);           // 0x009a38f0
 void* __cdecl LookupB(void* a, uint key, void* c);                  // 0x009a4430
 uint  __cdecl LookupC(void* data, void* o);                         // 0x009a4550
@@ -2671,7 +2671,7 @@ static __forceinline checkerlib::vector_3_s00a0_6600 InvRotate(const checkerlib:
 // ---- items of slice s00a06600 end
 
 // ---- items of slice s00a07ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int      g_fbCount;           // 0x01551a7c
+int g_fbCount = 0;           // 0x01551a7c
 extern void* RBTreeIncrement(void* node);            // 0x00921580
 extern float    g_f1550b84;          // 0x01550b84
 typedef unsigned long long uint64;
@@ -3517,7 +3517,7 @@ struct CleanupObj {                                                  // 0x00a0df
     bool Unregister();                                               // 0x00a0dfa0
 };
 struct XObj { void* f0; void FUN_009a9680(); };                             // 0x166c058 object; Reset is 0x009a9680 (cSPUILayoutManager::Shutdown)
-extern XObj       g_x166c058;                                        // 0x0166c058
+XObj g_x166c058;                                        // 0x0166c058
 extern void*      g_p166cc08_s00a0_d2d0;                                        // 0x0166cc08
 extern AnimTree   g_tree1551a68;                                     // 0x01551a68
 // ---- items of slice s00a0d2d0 end

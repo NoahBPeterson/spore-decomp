@@ -199,13 +199,13 @@ struct EapdCallbackManager {
 };
 
 t_glist* gpCanvasList = 0;     // 0x01675464
-extern t_symbol gSymNewFile;      // 0x01675474
-extern t_symbol gSymNewFile2;     // 0x0167547c
+t_symbol gSymNewFile;      // 0x01675474
+t_symbol gSymNewFile2;     // 0x0167547c
 extern t_symbol gHashXSymbol;     // 0x016758bc
 t_class* gpCanvasClass = 0;    // 0x01675490
 extern uint32_t gHashXSymbolU;    // 0x016758bc
 uint32_t gSymbolArg2 = 0;      // 0x016758c0
-extern uint32_t gpCanvasClassU;   // 0x01675490
+uint32_t gpCanvasClassU = 0;   // 0x01675490
 extern uint32_t gEmptySymbol;     // 0x0167589c
 uint32_t gSymbol5 = 0;         // 0x016758a0
 

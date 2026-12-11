@@ -1008,7 +1008,7 @@ struct cSimSingleton {
     static cSimSingleton* Instance();                      // inlined accessor over 0x0167a60c
 };
 cSimSingleton* gpSimSingleton = 0;                      // 0x0167a60c
-extern Vec3_s00cf_3bf0 gSelectionPoint;                               // 0x0169cc8c
+Vec3_s00cf_3bf0 gSelectionPoint;                               // 0x0169cc8c
 inline cSimSingleton* cSimSingleton::Instance()
 {
     if (!gpSimSingleton) {

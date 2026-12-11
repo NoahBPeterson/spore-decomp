@@ -48,7 +48,7 @@ extern char g_vtbl_GmeIComponent[];                                             
 extern char g_vtbl_GmeRefCount[];                                                 // 0x013ef094
 extern char g_vtbl_cModelEffect[];                                                // 0x01458ce8
 extern char g_vtbl_cModelEffectRefCount[];                                        // 0x01458ce4
-extern Vector3 g_defaultTranslation;                                             // 0x016791a4
+Vector3 g_defaultTranslation;                                             // 0x016791a4
 struct cAnimationCurve;
 template<class P>
 struct CurveIterator {

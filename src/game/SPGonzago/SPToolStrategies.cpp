@@ -1313,7 +1313,7 @@ struct XformMsg_s0105_b960 {
         ++mCount;
     }
 };
-extern ResourceKey k_placeuberturret;            // 0x016e1db4 (zero-filled .bss key)
+ResourceKey k_placeuberturret;            // 0x016e1db4 (zero-filled .bss key)
 class cGameObject_s0105_b960;
 class cSpaceToolData_s0105_b960;
 class cLocatable;
@@ -1872,7 +1872,7 @@ void __fastcall FUN_00b71fb0(void* a, int b);
 void* __fastcall MessageServer_s0105_6160();
 void __fastcall SlotMessageConstruct(void* self, int id);
 void __fastcall SlotMessageDestruct(void* self);
-extern uint8_t g_15b743d;
+uint8_t g_15b743d = 1;
 void* __fastcall AppSystem();
 // ---- items of slice s01056160 end
 
@@ -1906,10 +1906,10 @@ inline bool KeyMatches(const ResourceKey_s0105_93e0& a, const ResourceKey_s0105_
     return a.mInstanceID == b.mInstanceID && a.mTypeID == b.mTypeID && a.mGroupID == b.mGroupID;
 }
 bool operator==(const ResourceKey_s0105_93e0& a, const ResourceKey_s0105_93e0& b);       // 0x004eb930 (out of line, /Od module)
-extern ResourceKey_s0105_93e0 kToolCashInfusion;                               // 0x016e1f64
-extern ResourceKey_s0105_93e0 kToolPlanetConversion;                           // 0x016e1fd0
-extern ResourceKey_s0105_93e0 kToolCallForBackup;                              // 0x016e1fa0
-extern ResourceKey_s0105_93e0 kToolRaiderRally;                                // 0x016e1fc4
+ResourceKey_s0105_93e0 kToolCashInfusion;                               // 0x016e1f64
+ResourceKey_s0105_93e0 kToolPlanetConversion;                           // 0x016e1fd0
+ResourceKey_s0105_93e0 kToolCallForBackup;                              // 0x016e1fa0
+ResourceKey_s0105_93e0 kToolRaiderRally;                                // 0x016e1fc4
 template<typename T> inline const T& min_alt(const T& a, const T& b) { return (b < a) ? b : a; }
 struct AtomicInt {
     volatile long mValue;

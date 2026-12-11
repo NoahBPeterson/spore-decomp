@@ -33,7 +33,7 @@ using EA::ArgScript::cArguments;
 using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
-extern float kFXMaxFloat;                         // 0x015b0cb0
+float kFXMaxFloat = 3.402823466e+38f;                         // 0x015b0cb0
 extern wchar_t gEmptyString16;                    // 0x01667bac eastl::gEmptyString16
 extern wchar_t gEmptyString16End;                 // 0x01667bad
 extern const char* PTR_s_terrainDistribute;       // 0x015b0c74

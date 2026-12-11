@@ -58,7 +58,7 @@ extern const float g_1473c70;          // 0x01473c70
 extern const float g_13ef580;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
 extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
-extern bool g_cameraDebug;              // 0x016389d0 (debug flag, name coined)
+bool g_cameraDebug = false;              // 0x016389d0 (debug flag, name coined)
 extern const float kPi;                 // 0x0153efc8 (literal 3.1415927f)
 extern const float g_kPiOver6; // 0x0153f194 (0.5235988)
 extern const float g_kPiOver4; // 0x0153f198 (0.7853982)
@@ -73,7 +73,7 @@ struct Matrix3 {
 Quat* __cdecl FUN_00472b80(Quat* out, const Matrix3* m, float epsilon);   // 0x00472b80 (QuaternionFromMatrix33)
 extern cSPVector3 g_kVec3Zero3;         // 0x016389dc
 extern Quat g_kQuatIdent;               // 0x016389f8
-extern Matrix3 g_kMatrix3Identity;      // 0x01638b1c
+Matrix3 g_kMatrix3Identity;      // 0x01638b1c
 
 static inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 
