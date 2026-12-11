@@ -262,6 +262,7 @@ extern "C" void FUN_006926e0(unsigned int p0) throw(...) { g_01600778 = p0; }
 // @ 0x0069e880
 struct T_0069e880 {
   int pad; Anc2 a; unsigned size;
+  int mAllocator;   // +0x18: the rbtree's allocator, which the copy constructor leaves alone
   N* Copy(N* n, Anc2* p);
   T_0069e880(const T_0069e880& o);
 };
@@ -510,6 +511,7 @@ extern "C" void* FUN_007cc390() throw(...) { return new("T_007cc390", 0, 0u, (co
 // @ 0x007d0ac0
 struct T_007d0ac0 {
   int pad; Anc2 a; unsigned size;
+  int mAllocator;   // +0x18: the rbtree's allocator, which the copy constructor leaves alone
   N* Copy(N* n, Anc2* p);
   T_007d0ac0(const T_007d0ac0& o);
 };
@@ -554,3 +556,8 @@ struct cUFOKinestheticsTuning_s007d_bd40 { char pad[0xd8]; float field; float Ge
 #pragma pack(pop)
 float cUFOKinestheticsTuning_s007d_bd40::GetNoseTiltRate() { return field; }
 
+
+#include "eastl/memory.h"
+
+// @ 0x01023230
+template T_007d0ac0* eastl::uninitialized_copy_ptr<T_007d0ac0>(T_007d0ac0*, T_007d0ac0*, T_007d0ac0*);
