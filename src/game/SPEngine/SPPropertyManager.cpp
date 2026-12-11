@@ -122,11 +122,11 @@ static const char kAllocPath[] =
 static const float kFloatMax = 3.402823466e+38F;
 static const uint32_t kArray = 0x80000000;
 
-extern const cSPVector2   kDefaultVector2;     // 0x016029c8
-extern const cSPVector3   kDefaultVector3;     // 0x016029d0
-extern const cSPVector4   kDefaultVector4;     // 0x016029dc
-extern const cSPColorRGB  kDefaultColorRGB;    // 0x0152f070
-extern const cSPColorRGBA kDefaultColorRGBA;   // 0x0152f0d0
+extern "C" const cSPVector2   kDefaultVector2;     // 0x016029c8
+extern "C" const cSPVector3   kDefaultVector3;     // 0x016029d0
+extern "C" const cSPVector4   kDefaultVector4;     // 0x016029dc
+extern "C" const cSPColorRGB  kDefaultColorRGB;    // 0x0152f070
+extern "C" const cSPColorRGBA kDefaultColorRGBA;   // 0x0152f0d0
 static const float g_one = 1.0f;               // 0x01485720 (1.0f)
 extern const float g_zeroMatrix3[9] = { 0 };    // 0x01602b10 (zero matrix)
 
@@ -138,9 +138,9 @@ extern const char* gCmdName_AppProps;          // 0x0152efa0
 extern void* g_fb_default;                     // 0x016029b0
 struct FbInitFlag { unsigned inited : 1; unsigned unused : 31; };
 extern FbInitFlag g_fbInit;                    // 0x016029c4
-extern char g_wsDelim_01401864[];              // 0x01401864
+extern "C" char g_wsDelim_01401864[];              // 0x01401864
 extern int g_propTypeEnumTable[];              // 0x0152ee58
-extern "C" extern char g_cErrorThrowInfo[];    // 0x014f9174
+extern "C" extern char g_TI_cError[];    // 0x014f9174
 
 template <class T>
 static __forceinline void CallVSlot0(void* obj)
@@ -3185,7 +3185,7 @@ void cPropertyCommandExec::Execute(void* args)
         ok = SetDefaultVariantValue((unsigned)type, &v);
     if (!ok) {
         cError err("couldn't handle type");
-        CxxThrowException_011e0912(&err, g_cErrorThrowInfo);
+        CxxThrowException_011e0912(&err, g_TI_cError);
     }
 
     ((cPropertyManagerRetail*)mManager)->InsertPropertyEntry(id, &v);
@@ -3410,7 +3410,7 @@ void cPropertyManager::ParseAndAddProperty(const char* line, EA::ArgScript::cIPa
                 typeBits |= kArray;
         } else {
             cError err("unknown property: '%s'", tmp.mpBegin);
-            ParseThrow_011e0912(&err, g_cErrorThrowInfo);
+            ParseThrow_011e0912(&err, g_TI_cError);
         }
     }
 

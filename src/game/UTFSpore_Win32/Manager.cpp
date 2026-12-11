@@ -1487,3 +1487,6 @@ EA::ResourceMan::Manager* EA::ResourceMan::GetManager()
 {
     return gResourceManager;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_1436ab8[48] = { -1, -1, -1, -1, 82, 101, 115, 111, 117, 114, 99, 101, 47, 77, 103, 114, 0, 0, 0, 0, 82, 101, 115, 111, 117, 114, 99, 101, 47, 84, 101, 109, 112, 32, 84, 121, 112, 101, 73, 100, 32, 65, 114, 114, 97, 121, 0, 0 };  // 0x01436ab8

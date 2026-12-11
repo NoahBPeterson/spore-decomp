@@ -503,7 +503,7 @@ void** remove_copy_if(void** first, void** last, void** dest, Pred pred); // 0x0
 
 // ---- items of slice s00c43c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP { struct cDataSerializerGeneric; }
-extern SP::cDataSerializerGeneric gLocomotiveObjectVarList[];   // filled at runtime
+extern "C" SP::cDataSerializerGeneric gLocomotiveObjectVarList[];   // filled at runtime 0x01574258
 namespace SP {
 struct cRefCounted {
     virtual int AddRef();
@@ -531,8 +531,8 @@ void* __cdecl FUN_00c14350();                                      // 0xc14350 (
 // ---- items of slice s00c43c10 end
 
 // ---- items of slice s00c43cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_szSimulator[];   // 0x013f09b4 "Simulator"
-extern char g_szAllocatorH[];  // 0x013ebb38 ".../EASTL/allocator.h"
+extern "C" char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
+extern "C" char kEastlAllocFile[];  // 0x013ebb38 ".../EASTL/allocator.h"
 struct Elem16_s00c4_3cc0 {
     float a;
     float b;
@@ -1074,8 +1074,8 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
             n = 1;
         Elem16_s00c4_3cc0* pNew;
         if (n)
-            pNew = (Elem16_s00c4_3cc0*)operator new[](n << 4, g_szSimulator, 0, 0,
-                                                    g_szAllocatorH, 0xd1);
+            pNew = (Elem16_s00c4_3cc0*)operator new[](n << 4, g_simulatorName_13f09b4, 0, 0,
+                                                    kEastlAllocFile, 0xd1);
         else
             pNew = 0;
         Elem16_s00c4_3cc0* const begin = mpBegin;
@@ -1384,3 +1384,6 @@ void cMarkerOwner::AddMarker(const float* pos, bool front)
         v.DoInsertValue(v.mpEnd, marker);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_HkRealZero = 0.0f;  // 0x01485378

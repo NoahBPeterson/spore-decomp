@@ -383,7 +383,7 @@ unsigned char gLastWheelValid = 1;        // dedup state valid
 unsigned gLastWheelX = 0xbf800000u;       // float bits (-1.0f)
 unsigned gLastWheelY = 0xbf800000u;       // float bits (-1.0f)
 unsigned gLastWheelArg = 0xffffffffu;     // last mouse-wheel event, for dedup
-u8 DAT_016c7b34 = 0;      // 0x16c7b34
+extern "C" u8 g_016c7b34obj = 0;      // 0x16c7b34
 u8 DAT_016c7b35 = 0;      // 0x16c7b35
 u8 DAT_016c7b36 = 0;      // 0x16c7b36
 u32 DAT_016c7aa8 = 0;      // 0x16c7aa8
@@ -392,7 +392,7 @@ u32 DAT_016c7b44 = 0;      // 0x16c7b44
 u32 DAT_016c7b48 = 0;      // 0x16c7b48
 u32 DAT_013f6b68 = 0x41400000;      // 0x13f6b68 (float bits)
 u32 DAT_014007f4 = 0x41700000;      // 0x14007f4 (float bits)
-u8 DAT_0169e37c = 0;      // 0x169e37c
+extern "C" u8 g_bAutoRun = 0;      // 0x169e37c
 extern "C" u8     FUN_00805180();                                       // 0x805180 WinB0
 extern "C" void*  FUN_00b3d350(u32 a);                                  // 0xb3d350 SP::PlanetModel
 extern "C" void   FUN_00eff790(u32 a);                                  // 0xeff790
@@ -1511,7 +1511,7 @@ struct cSPScenarioModeSporepediaLargeAssetView : IWinProc {
 
 // ---- items of slice s00ef5dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint32_t kViewMessages[3] = { 0x7a43c598, 0x9818ab6c, 0x1dd7bda9 };                           // 0x0148b43c
-extern uint8_t g_allocTag13f6b3c;                       // 0x013f6b3c
+extern "C" uint8_t g_allocName_13f6b3c;                       // 0x013f6b3c
 uint32_t g_dw15ace34 = 0x41464100;                            // 0x015ace34
 extern const uint32_t g_textGroups[6] = { 0x34000000, 0x7d86c6a, 0x7d86c7c, 0x7d86c87, 0x7d86c9f, 0x7d86ca8 };                   // 0x0148b39c
 template <class T> struct ARef {
@@ -2179,7 +2179,7 @@ struct SimManager {                // the global simulator manager (0x016c7aa4)
 
 // ---- items of slice s00ef8dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint32_t gGroupTitles0[5] = { 0x79c152c, 0x79c1531, 0x79c1550, 0x79c1570, 0x79c1586 };     // 0x0148b560
-extern uint32_t gGroupTitles1[5];     // 0x0148b574
+extern "C" uint32_t gGroupTitles1[5];     // 0x0148b574
 int gGroupCount[2] = { 5, 1 };            // 0x0148b5d0
 extern wchar_t gEmptyWStr[2];         // 0x01667bac
 void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
@@ -2508,9 +2508,9 @@ struct StepInfo {
 };
 extern StepInfo gStepInfo0[12];       // 0x0148b450
 extern StepInfo gStepInfo1[5];        // 0x0148b510
-extern ResourceKey gKeyPage;          // 0x015ad268
-extern ResourceKey gKeyGroup;         // 0x015ad274
-extern ResourceKey gKeyStep;          // 0x015ad280
+extern "C" ResourceKey gKeyPage;          // 0x015ad268
+extern "C" ResourceKey gKeyGroup;         // 0x015ad274
+extern "C" ResourceKey gKeyStep;          // 0x015ad280
 struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -2859,7 +2859,7 @@ struct cScenarioTutorials_s00ef_9e40 {
 
 // ---- items of slice s00efb4e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct efQuat4 { float x, y, z, w; };      // 16-byte orientation block
-extern Vector3 gVecBase[];              // 0x015ad198  (Vector3 table used by FUN_00ef8390)
+extern "C" Vector3 gVecBase[];              // 0x015ad198  (Vector3 table used by FUN_00ef8390)
 struct Simulator_s00ef_b4e0;
 extern Simulator_s00ef_b4e0* gSimulator_s00ef_b4e0;
 typedef int   (__thiscall *FN1_ir)(void*, int);
@@ -2958,7 +2958,7 @@ struct CLimit { void SetTimeLimit(int, int); };
 extern void** g_016c7b88;              // 0x016c7b88
 extern uint8_t g_15ad344;              // 0x015ad344
 uint8_t g_16c7d18 = 0;              // 0x016c7d18
-extern float  g_16c7b98, g_16c7b9c, g_16c7ba0;  // Vector3 globals
+extern float  g_16c7b98; extern float g_16c7b9c; extern "C" float g_16c7ba0;  // Vector3 globals 0x016c7ba0
 extern float  g_15ad338, g_15ad33c, g_15ad340, g_15ad29c;
 extern float  g_1485720, g_1471064, g_13ec4d0, g_1477fc0, g_1441a88;
 extern float  g_1488874;                                  // 0x01488874
@@ -3256,11 +3256,11 @@ extern UICtx2* g_UI2;        // 0x016c7b88
 // ---- items of slice s00efd020 end
 
 // ---- items of slice s00efdee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_16c7b98, g_16c7b9c, g_16c7ba0, g_15ad29c;
+extern float g_16c7b98; extern float g_16c7b9c; extern "C" float g_16c7ba0; extern float g_15ad29c;  // 0x016c7ba0
 extern uint8_t g_16c7b8c, g_16c7b8d, g_15ad344;
-extern float g_148b6e8, g_15ad2ac, g_13ec4b4, g_1471064;
-extern void* g_15ad348;
-extern char  g_15ad2b0;
+extern float g_148b6e8; extern float g_15ad2ac; extern "C" float gF_13ec4b4; extern float g_1471064;  // 0x013ec4b4
+extern "C" void* g_15ad348;  // 0x015ad348
+extern "C" char  g_15ad2b0;  // 0x015ad2b0
 extern char  g_16c7c28[];
 struct SceneState;
 extern SceneState* g_016c7b88_s00ef_dee0;               // 0x016c7b88 (checklist singleton)
@@ -3376,7 +3376,7 @@ void* __cdecl FUN_007c4010(void*);
 void* g_mgr = 0;           // 0x016c7b88 (singleton pointer variable)
 float g_016c7d20 = 0.0f;       // 0x016c7d20
 float gAudioMuteFlag;             // toggled between 0 and 1
-extern uint8_t g_016065f8;       // 0x016065f8
+extern "C" uint8_t g_bEditorMode;       // 0x016065f8
 extern uint8_t g_015ad298[];     // 0x015ad298
 extern "C" void* __cdecl FUN_00f3e8a0(int);                 // 0x00f3e8a0
 extern "C" void* __cdecl FUN_00ae66d0(void*);               // 0x00ae66d0
@@ -3862,13 +3862,13 @@ void __thiscall Strategy::FUN_00ef0b80()
     SP::GameInputManager()->v38(0);
     FUN_00b18dd0(SP::GameInputManager());
 
-    if (DAT_016c7b34 != 0) {
+    if (g_016c7b34obj != 0) {
         IWinMgrCursor* wm = (IWinMgrCursor*)SP_WindowManager();
         void* current = wm->v04();
         void* focus = wm->v54(1);
         if (focus == current)
             wm->v5c(1, current);
-        DAT_016c7b34 = 0;
+        g_016c7b34obj = 0;
     }
     if (DAT_016c7b35 != 0) {
         if (DAT_016c7b36 != 0)
@@ -4058,7 +4058,7 @@ void __thiscall Strategy::FUN_00ef10c0()
     FUN_00b3d240()->B33CE0(0);
     FUN_00b3d240()->B33CF0(0);
 
-    DAT_0169e37c = 0;
+    g_bAutoRun = 0;
 
     SP::ToolManager()->E180D0();
     RefreshUITooltips();
@@ -5673,7 +5673,7 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
 void cLargeAssetView::ClearSelection()
 {
     {
-        void* mem = operator new[](0x18, (char const*)&g_allocTag13f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x18, (char const*)&g_allocName_13f6b3c, 0, 0, 0, 0);
         IOwned* pNew;
         if (mem)
             pNew = (IOwned*)DialogCtor(mem);
@@ -7301,7 +7301,7 @@ void CUI::f_ef8a10(int key)   // ret 4
     }
 }
 
-extern "C" char g_13ebb38[];   // 0x013ebb38 (source file name string of the allocation)
+extern "C" char kEastlAllocFile[];   // 0x013ebb38 (source file name string of the allocation)
 
 // @ 0x00ef8cc0
 StepInsertResult StepSet::DoInsertValue(const int& key, eastl::true_type)   // ret 0xc (hidden result, key, tag)
@@ -7322,7 +7322,7 @@ StepInsertResult StepSet::DoInsertValue(const int& key, eastl::true_type)   // r
     if (pNodeNew)
         mAllocator.mPool.mpHead = mAllocator.mPool.mpHead->mpNext;
     else
-        pNodeNew = (StepNode*)operator new[](mAllocator.mPool.mnNodeSize, (char const*)("Simulator"), 0, 0, (char const*)((int)g_13ebb38), 0xd1);
+        pNodeNew = (StepNode*)operator new[](mAllocator.mPool.mnNodeSize, (char const*)("Simulator"), 0, 0, (char const*)((int)kEastlAllocFile), 0xd1);
     if (pNodeNew)
         pNodeNew->mKey = key;
     pNodeNew->mpNext = 0;
@@ -8840,7 +8840,7 @@ void __cdecl FUN_00efdee0()
         target = (void*)((FN1_ir)((*(void***)b)[3]))(b, 0x11966ed);
         if (target != 0 && *(int*)((char*)target + 0x308) != (int)g_15ad348) {
             ((PluginObj*)target)->FUN_00b11870(g_15ad348);
-            ((PluginObj*)target)->FUN_00b10760(0.0f, g_15ad2ac * g_13ec4b4, g_148b6e8);
+            ((PluginObj*)target)->FUN_00b10760(0.0f, g_15ad2ac * gF_13ec4b4, g_148b6e8);
         }
     }
 
@@ -9709,7 +9709,7 @@ void* UI_s00ef_ee60::f_eff590()
 // @ 0x00eff600
 void UI_s00ef_ee60::f_eff600(int arg)
 {
-    if (g_016065f8 == 0)
+    if (g_bEditorMode == 0)
         return;
 
     void* m = *(void**)&g_015ad298;
@@ -9843,3 +9843,34 @@ void __cdecl f_eff760(void* obj, char flag)
         return;
     f_eff6c0(obj, flag);
 }
+
+// globals this file uses, with the values the game starts with
+float g_1441a88 = 48.0f;  // 0x01441a88
+float g_1477fc0 = 300.0f;  // 0x01477fc0
+extern "C" float G_14853e0 = 4.0f;  // 0x014853e0
+float g_148b6e8 = 1400.0f;  // 0x0148b6e8
+uint8_t g_1569ab8 = 1;  // 0x01569ab8
+uint8_t g_15acb40 = 1;  // 0x015acb40
+extern "C" { char G_15accc8[24]; }  // 0x015accc8
+extern "C" int G_15acce0 = 0;  // 0x015acce0
+extern "C" char G_15accf8[36] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0, -128, -65, 0, 0, -128, -65, 1, 0, 0, 0 };  // 0x015accf8
+extern "C" char g_15acd1c[32] = { 4, 0, 0, 0, 0, 98, 97, 64, 0, 98, 98, 64, 0, 98, 99, 64, 0, 98, 100, 64, 0, 98, 101, 64, 0, 98, 102, 64, 98, 1, 98, 64 };  // 0x015acd1c
+uint DAT_015acdf4 = 0x40666200u;  // 0x015acdf4
+float g_15ad29c = 1.0f;  // 0x015ad29c
+float g_15ad2ac = 1.5707964f;  // 0x015ad2ac
+float g_15ad338 = 2.5f;  // 0x015ad338
+float g_15ad33c = 8.0f;  // 0x015ad33c
+float g_15ad340 = 4.0f;  // 0x015ad340
+uint8_t g_15ad344 = 1;  // 0x015ad344
+u8 DAT_0169e380 = 0;  // 0x0169e380
+u8 DAT_0169e381 = 0;  // 0x0169e381
+extern "C" void* G_16c7b30 = 0;  // 0x016c7b30
+char g_16c7b60[4];  // 0x016c7b60
+char g_16c7b80[4];  // 0x016c7b80
+uint8_t g_16c7b8c = 0;  // 0x016c7b8c
+uint8_t g_16c7b8d = 0;  // 0x016c7b8d
+float g_16c7b98 = 0.0f;  // 0x016c7b98
+float g_16c7b9c = 0.0f;  // 0x016c7b9c
+char g_16c7c28[240];  // 0x016c7c28
+extern "C" char g_15ad2b0 = 0;  // 0x015ad2b0
+extern "C" float g_16c7ba0 = 0.0f;  // 0x016c7ba0

@@ -35,7 +35,7 @@ extern float g_Zero15812e0;      // 0x015812e0
 extern float g_kThreeTenths;     // 0x013eb8c8   0.3
 extern float g_kTwoHundredths;   // 0x013ef580   0.02
 extern float g_kSixTenths;       // 0x013ec4b0   0.6
-extern float g_kFive;            // 0x01486110   5.0
+extern "C" float g_f1486110;            // 0x01486110   5.0
 extern float g_kTen;             // 0x01473c70   10.0
 extern float g_kTwentyFive;      // 0x013ebc5c   25.0
 extern float g_kFifty;           // 0x013f1cac   50.0
@@ -48,8 +48,8 @@ extern float g_f15812f4;         // 0x015812f4
 extern float g_f15812f8;         // 0x015812f8
 extern float g_f13ec4b8;         // 0x013ec4b8  (epsilon)
 extern float g_f13ec5b4;         // 0x013ec5b4
-extern void* g_p157a1f8;         // 0x0157a1f8
-extern void* g_p1573038;         // 0x01573038
+extern "C" void* gInteractableSpatialSerializerList;         // 0x0157a1f8
+extern "C" void* g_p1573038;         // 0x01573038
 extern uint8_t g_p146b998[];     // 0x0146b998  vtbl cGameBundle
 extern uint8_t g_p146b984[];     // 0x0146b984
 extern uint8_t g_p146b8c0[];     // 0x0146b8c0
@@ -57,9 +57,9 @@ extern uint8_t g_p146b8a0[];     // 0x0146b8a0
 extern uint8_t g_p146ba68[];     // 0x0146ba68
 extern uint8_t g_p146ba58[];     // 0x0146ba58
 extern uint8_t g_p146bac0[];     // 0x0146bac0
-extern void* g_p15816b8;         // 0x015816b8
+extern "C" void* g_p15816b8;         // 0x015816b8
 extern const wchar_t g_wcGameBundleContainer[];  // 0x0146b874
-extern void* g_p16dda8c;         // 0x016dda8c  background-sim manager global
+extern "C" void* DAT_016dda8c;         // 0x016dda8c  background-sim manager global
 extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
@@ -120,7 +120,7 @@ extern float g_Zero15812e0;      // 0x015812e0
 extern float g_kThreeTenths;     // 0x013eb8c8   0.3
 extern float g_kTwoHundredths;   // 0x013ef580   0.02
 extern float g_kSixTenths;       // 0x013ec4b0   0.6
-extern float g_kFive;            // 0x01486110   5.0
+extern "C" float g_f1486110;            // 0x01486110   5.0
 extern float g_kTen;             // 0x01473c70   10.0
 extern float g_kTwentyFive;      // 0x013ebc5c   25.0
 extern float g_kFifty;           // 0x013f1cac   50.0
@@ -132,8 +132,8 @@ extern float g_f15812f4;         // 0x015812f4
 extern float g_f15812f8;         // 0x015812f8
 extern float g_f13ec4b8;         // 0x013ec4b8  (epsilon)
 extern float g_f13ec5b4;         // 0x013ec5b4
-extern void* g_p157a1f8;         // 0x0157a1f8
-extern void* g_p1573038;         // 0x01573038
+extern "C" void* gInteractableSpatialSerializerList;         // 0x0157a1f8
+extern "C" void* g_p1573038;         // 0x01573038
 extern uint8_t g_p146b998[];     // 0x0146b998  vtbl cGameBundle
 extern uint8_t g_p146b984[];     // 0x0146b984
 extern uint8_t g_p146b8c0[];     // 0x0146b8c0
@@ -144,9 +144,9 @@ extern uint8_t g_p146bac0[];     // 0x0146bac0
 extern float g_f168df38;         // 0x0168df38
 extern float g_f168df3c;         // 0x0168df3c
 extern float g_f168df40;         // 0x0168df40
-extern void* g_p15816b8;         // 0x015816b8
+extern "C" void* g_p15816b8;         // 0x015816b8
 extern const wchar_t g_wcGameBundleContainer[];  // 0x0146b874
-extern void* g_p16dda8c;         // 0x016dda8c  background-sim manager global
+extern "C" void* DAT_016dda8c;         // 0x016dda8c  background-sim manager global
 extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
@@ -759,7 +759,7 @@ bool cEmpire::Remove(void* planet)
     if (planet == 0)
         return false;
     if (mEmpireId == FUN_01021090())
-        ((C01021AB0*)g_p16dda8c)->Notify(planet);
+        ((C01021AB0*)DAT_016dda8c)->Notify(planet);
 
     uint32_t star = ((cBioElemSort*)planet)->SortBanners();
     uint32_t found = 0;
@@ -933,7 +933,7 @@ uint32_t cGameBundle::ComputeState()
     if (mField124 != 0)
         return 6;
     float v = mField134;
-    if (g_kFive <= v)
+    if (g_f1486110 <= v)
     {
         if (g_kTen <= v)
         {
@@ -1026,7 +1026,7 @@ uint32_t cGameBundle::GetFieldValues(uint32_t s)
     uint32_t a = ((BaseGameData*)this)->WriteAsText(s);
     Ser serHi;
     Ser serLo;
-    ((SerObj*)&serHi)->Ctor(mSpatial, &g_p157a1f8, 0x1a80d26);
+    ((SerObj*)&serHi)->Ctor(mSpatial, &gInteractableSpatialSerializerList, 0x1a80d26);
     a += ((SerObj*)&serHi)->GetFields(s);
     ((SerObj*)&serLo)->Ctor(this, &g_p1573038, 0x1a80d26);
     uint32_t c = ((SerObj*)&serLo)->GetFields(s);
@@ -1498,8 +1498,8 @@ public:
     bool Write(SP::cIObjectDatabaseOStream& stream) const; // 0x00c3e3b0
     bool Read(SP::cIObjectDatabaseIStream& stream);        // 0x00c3e9d0
 };
-extern SP::cDataSerializerGeneric gGamePlantFields[]; // 0x01573a60
-extern SP::cDataSerializerGeneric gHitSphereFields[]; // 0x01573d38
+extern "C" SP::cDataSerializerGeneric gGamePlantFields[]; // 0x01573a60
+extern "C" SP::cDataSerializerGeneric gHitSphereFields[]; // 0x01573d38
 
 // @ 0x00c3e3b0
 bool cGamePlant::Write(SP::cIObjectDatabaseOStream& stream) const
@@ -1826,3 +1826,19 @@ cSolarHitSphere::cSolarHitSphere()
     pVtbls->mpVtbl148 = (void*)g_146c790;
     pVtbls->mpVtbl210 = (void*)g_146c774;
     *(EA::ResourceMan::Key*)&mModelKey = EA::ResourceMan::Key();}
+
+// globals this file uses, with the values the game starts with
+float gF_13eb1bc = -1.0f;  // 0x013eb1bc
+float g_kThreeTenths = 0.3f;  // 0x013eb8c8
+float g_kTwentyFive = 25.0f;  // 0x013ebc5c
+float g_kSixTenths = 0.6f;  // 0x013ec4b0
+float g_kTwoHundredths = 0.02f;  // 0x013ef580
+float g_kFifty = 50.0f;  // 0x013f1cac
+float g_kTen = 10.0f;  // 0x01473c70
+float g_Zero15812d0 = 0.0f;  // 0x015812d0
+float g_f168df38 = 0.0f;  // 0x0168df38
+float g_f168df3c = 0.0f;  // 0x0168df3c
+float g_f168df40 = 0.0f;  // 0x0168df40
+extern "C" void* gInteractableSpatialSerializerList = 0;  // 0x0157a1f8
+extern "C" void* g_p15816b8 = 0;  // 0x015816b8
+extern "C" void* g_p1573038 = 0;  // 0x01573038

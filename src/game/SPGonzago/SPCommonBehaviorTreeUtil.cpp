@@ -449,3 +449,6 @@ bool FUN_00d9af60(Creature_s00d9_af60* self, void* param2, void* param3, void* p
         return true;
     }
     return false;}
+
+// globals this file uses, with the values the game starts with
+Vector3 gStimulusDefaultVec;  // 0x0169f2a4

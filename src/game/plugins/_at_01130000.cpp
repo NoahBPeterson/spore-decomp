@@ -218,7 +218,7 @@ struct RevObj {
 // ---- items of slice s0113a8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_015bc9e4 = 45.0f;                 // 0x15bc9e4  Pan3D default angle X (degrees)
 float g_negmask = -0.0f;                  // 0x13eb8b0  sign-bit mask (0x80000000 x4); first lane = -0.0f
-extern float g_real_one;                 // 0x1485720  _HK_REAL_ONE (1.0f)
+extern "C" float DAT_01485720;                 // 0x1485720  _HK_REAL_ONE (1.0f)
 float g_015bc9e8 = 135.0f;                 // 0x15bc9e8  Pan3D default angle Y (degrees)
 float g_015bc9ec = 2.0f;                 // 0x15bc9ec  Pan3D default spread mode
 float g_015bcd9c = 45.0f;                 // 0x15bcd9c  rotator default angle X
@@ -226,7 +226,7 @@ float g_015bcda0 = 135.0f;                 // 0x15bcda0  rotator default angle Y
 extern uint8_t g_vtbl_014bc0fc[];        // 0x14bc0fc  shared base vtable (PlugIn-kind)
 extern uint8_t g_vtbl_014b6b84[];        // 0x14b6b84  RawPuller2 vtable
 extern uint8_t g_vtbl_014b7ee0[];        // 0x14b7ee0  Pause vtable
-extern void* volatile g_015bc450;        // 0x15bc450
+extern "C" void* volatile g_015bc450;        // 0x15bc450
 extern uint8_t g_015bc468[];             // 0x15bc468
 #pragma function(memset)
 #pragma function(memcpy)
@@ -789,7 +789,7 @@ void FUN_0113ae50(uint8_t* p)
     // when it stores the float (fstp dword).  /arch:SSE is needed only for the cvttss2si
     // conversion, so the arithmetic stays x87; the addend is the image's own 1.0f constant
     // (0x1485720) so the relocation lands on the same address the original uses.
-    float fv = ((Ctx*)P(p, 8))->VoiceDecayRate() * F((uint8_t*)P(p, 4), 0xc0) + g_real_one;
+    float fv = ((Ctx*)P(p, 8))->VoiceDecayRate() * F((uint8_t*)P(p, 4), 0xc0) + DAT_01485720;
     // The original's `cvtss2si eax, [esp+8]` rounds to nearest-even (MXCSR), while our xmm-free
     // conversion is `cvttss2si` (truncate); on half-integer inputs the two differ (e.g. -1.5 -> -2
     // vs -1).  Use the rounding SSE convert, which reproduces the original instruction exactly.
@@ -1083,3 +1083,8 @@ uint32_t FUN_0113baf0(uint32_t* rec)
     W((uint8_t*)v, 0xc) = 0;
     return 0xc;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_p15bbb20 = 0;  // 0x015bbb20
+void* g_pTimerList = 0;  // 0x016e6288
+void* g_pTimerList2 = 0;  // 0x016e628c

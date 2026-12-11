@@ -58,7 +58,7 @@ struct C_802890 { void* f(void* want); };
 
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_15446cc, g_15446d0, g_15446d4;
-extern char g_obj_15446c8;
+extern "C" char g_15446c8;  // 0x015446c8
 extern "C" void*  GetUTFManager();                         // 0x00957f30
 extern "C" void*  GetUIAllocator();                        // 0x009512c0
 extern "C" void*  op_new(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
@@ -886,7 +886,7 @@ void ModalBind::Fn(IWin* w)
 // @ 0x0080a5f0
 void FUN_0080a5f0()
 {
-    ((G*)&g_obj_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
+    ((G*)&g_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
     g_15446d4 = 0;
 }
 
@@ -1650,3 +1650,7 @@ cSPUILaunchScreenWinProc* __thiscall cSPUILaunchScreenWinProc::ctor()
     f10 = -1;
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+int g_15446d0 = 1;  // 0x015446d0
+int g_15446d4 = 0;  // 0x015446d4

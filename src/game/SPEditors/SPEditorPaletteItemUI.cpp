@@ -707,7 +707,7 @@ namespace SP {
 extern char* g_ptr15fd918;                                                  // 0x015fd918
 }
 namespace SP {
-extern int g_data13f80fc;                                                   // 0x013f80fc
+extern "C" int g_data13f80fc;                                                   // 0x013f80fc
 }
 namespace SP {
 inline bool EditorFlag() { return *(int*)(*(char**)(g_ptr15fd918 + 0x3c) + 0x118) != 0; }
@@ -1118,3 +1118,4 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
   mWindow = win;
 }
 }  // namespace SP
+extern "C" int g_data13f80fc = 0;  // 0x013f80fc

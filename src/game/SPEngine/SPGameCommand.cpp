@@ -65,8 +65,8 @@ extern wch gLiteral1403384[];
 
 extern wch gEmptyWStr16[];    // 0x01667bac
 extern "C" void* __cdecl CrtMemcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
-extern char gAllocTag[];      // 0x013ebc58 "App"
-extern char gEASTLFile[];     // 0x013ebb38 allocator.h path
+extern "C" char DAT_013ebc58[];      // 0x013ebc58 "App"
+extern "C" char kEastlAllocFile[];     // 0x013ebb38 allocator.h path
 extern wchar_t gEmptyW;
 extern wchar_t gEmptyWEnd;
 extern void* gVtCpsBase2[1];
@@ -197,7 +197,7 @@ struct WStr {
         unsigned cap = n + 1;
         if (cap > 1) {
             unsigned bytes = cap * 2;
-            mpBegin = (wch*)operator new[](bytes, gAllocTag, 0, 0, gEASTLFile, 0xd1);
+            mpBegin = (wch*)operator new[](bytes, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1);
             mpEndCap = (wch*)((char*)mpBegin + bytes);
         } else {
             mpBegin = (wch*)&gEmptyW;
@@ -944,7 +944,7 @@ u32 CommandServerView::FindCommandInfoByName(const wch* name)
 // @ 0x0068a250
 VMapNode* __stdcall FUN_0068a250(const PairUV* src)
 {
-    VMapNode* n = (VMapNode*)operator new(0x28, gAllocTag, 0u, 0u, gEASTLFile, 0xd1u);
+    VMapNode* n = (VMapNode*)operator new(0x28, DAT_013ebc58, 0u, 0u, kEastlAllocFile, 0xd1u);
     new (&n->mKey) PairUVCopy(*src);
     return n;
 }

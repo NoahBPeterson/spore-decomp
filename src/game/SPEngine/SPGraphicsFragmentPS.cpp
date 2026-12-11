@@ -43,7 +43,7 @@ static inline void SwapVal(T& a, T& b) {
 }
 
 extern "C" char g_emptyStr[];     // 0x01667bac
-extern "C" char g_emptyStrCap[];  // 0x01667bad
+extern "C" char g_1667bad[];  // 0x01667bad
 
 struct D_00475ab0 { void FUN_00475ab0(int n); };   // 0x00475ab0 basic_string::RangeInitialize (this = the string in ecx)
 
@@ -102,7 +102,7 @@ struct FragDecl {
   FragDecl() {
     mDecl.mpBegin = g_emptyStr;
     mDecl.mpEnd = g_emptyStr;
-    mDecl.mpCapacity = g_emptyStrCap;
+    mDecl.mpCapacity = g_1667bad;
   }
   FragDecl(const FragDecl& src);  // 0x006fa850
   ~FragDecl() {
@@ -215,10 +215,10 @@ struct cPixelFragmentInfo {
     char* e = g_emptyStr;
     mStr1.mpBegin = e;
     mStr1.mpEnd = e;
-    mStr1.mpCapacity = g_emptyStrCap;
+    mStr1.mpCapacity = g_1667bad;
     mStr2.mpBegin = e;
     mStr2.mpEnd = e;
-    mStr2.mpCapacity = g_emptyStrCap;
+    mStr2.mpCapacity = g_1667bad;
     mDecls.mpBegin = 0;
     mDecls.mpEnd = 0;
     mDecls.mpCap = 0;
@@ -356,7 +356,7 @@ extern void* g_shaderFns[];                // 0x016fa604
 ShaderMgr* g_shaderMgr = 0;             // 0x01619760
 ShaderDef** g_shaderDefsBegin = 0;      // 0x01619878
 ShaderDef** g_shaderDefsEnd = 0;        // 0x0161987c
-extern int g_psMax;                        // 0x015345b0
+extern "C" int g_psMax;                        // 0x015345b0
 bool g_psFlag = true;                      // 0x015345ac
 uint32_t g_tick = 0;                    // 0x016f8cf8
 PSTable g_psTable;                  // 0x016198a0
@@ -366,7 +366,7 @@ extern D3DDevice* g_device;                // 0x016f89d0
 IPixelShader* g_activePS = 0;           // 0x016f89cc
 extern IntVec g_vecA;                      // 0x01619878
 IntVec g_vecB;                      // 0x0161988c
-void* g_shader = 0;                     // 0x016f6568
+extern "C" void* gRendererFns = 0;                     // 0x016f6568
 extern unsigned int g_softStateUpdated;    // 0x016f9110
 unsigned int g_softStateDelta = 0;      // 0x016f8af8
 unsigned int g_rasterDelta = 0;         // 0x016f8b00
@@ -378,7 +378,7 @@ extern void* g_rasterShadow[];             // 0x016f5c58
 uint8_t* g_shaderQuality = 0;           // 0x016f6e84
 uint32_t* g_shaderMode = 0;             // 0x016f6db0
 uint32_t g_shaderEnabled = 0;           // 0x016f65b4
-extern uint16_t* g_shaderMaskPtr;          // 0x016f6ee0
+extern "C" uint16_t* g_shaderMaskPtr;          // 0x016f6ee0
 extern cPixelFragmentInfo g_pixelFragments[0x100]; // 0x016198c0
 
 extern "C" {
@@ -783,12 +783,12 @@ void PixelFragRecordVec::InsertGrow(const void* first, const void* last)
 cPixelFragmentInfo::cPixelFragmentInfo()
   : mFlags(0)
 {
-  mStr1.mpCapacity = g_emptyStrCap;
+  mStr1.mpCapacity = g_1667bad;
   _ReadWriteBarrier();
   char* e = g_emptyStr;
   mStr1.mpEnd = mStr1.mpBegin = e;
   mStr2.mpEnd = mStr2.mpBegin = e;
-  mStr2.mpCapacity = g_emptyStrCap;
+  mStr2.mpCapacity = g_1667bad;
   mDecls.mpBegin = 0;
   mDecls.mpEnd = 0;
   mDecls.mpCap = 0;
@@ -1278,7 +1278,7 @@ void ReadFragmentTable(EA::IO::IStream* io)
       char* dstEnd;
       if (hl + 1 < 2) {
         dst = g_emptyStr;
-        dstEnd = g_emptyStrCap;
+        dstEnd = g_1667bad;
       } else {
         dst = (char*)operator new(hl + 1, "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1);
         dstEnd = dst + hl + 1;
@@ -1434,7 +1434,7 @@ int __cdecl CommitGraphicsState()
     }
   }
   unsigned int state = g_softStateUpdated;
-  void* shader = g_shader;
+  void* shader = gRendererFns;
   bool b0 = false;
   bool b1 = false;
   if ((state & 0x113fcc) != 0) {
@@ -1486,3 +1486,9 @@ int __cdecl BinaryFindPixelShader(const char* key, const PSEntry* base, unsigned
   }
   return -1 - first;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_rasterShadow[1];  // 0x016f5c58
+unsigned char g_uvMapping[860];  // 0x016f85b4
+void* g_shaderFns[1];  // 0x016fa604
+extern "C" int g_psMax = 512;  // 0x015345b0

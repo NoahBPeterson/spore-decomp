@@ -13,7 +13,7 @@
 #include "SP/cTerrainSphere.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const wchar_t kIntFormat[];                      // 0x013f01bc
+extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 #include <math.h>
 namespace SP {
 struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
@@ -205,12 +205,12 @@ public:
 void* __cdecl SpaceGameGet();                           // 0x01002bd0
 cTerraformingManager* __cdecl TerraformingManager();    // 0x00b3d430
 void __cdecl WStr_Format(wstring* pOut, const wchar_t* pFormat, int value);  // 0x0041e050
-extern const wchar_t kIntFormat[];                      // 0x013f01bc
-extern const ResourceKey kNoPlanetKey;                  // 0x01693170
+extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
+extern "C" const ResourceKey kNoPlanetKey;                  // 0x01693170
 // ---- items of slice s00c602b0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const ResourceKey kNoPlanetKey;                  // 0x01693170
+extern "C" const ResourceKey kNoPlanetKey;                  // 0x01693170
 
 // ---- items of slice s00c61390 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  uint8;
@@ -461,12 +461,12 @@ bool cSPMissionTerraform::GetTagString(uint32_t tag, wstring* pOut)
 {
     if (tag == 0xd1ebc6a6) {
         int score = GetTargetPlanetScore();
-        WStr_Format(pOut, kIntFormat, score);
+        WStr_Format(pOut, g_13f01bc, score);
         return true;
     }
     if (tag == 0x6b6f15e7) {
         int score = GetTargetTerraformScore();
-        WStr_Format(pOut, kIntFormat, score);
+        WStr_Format(pOut, g_13f01bc, score);
         return true;
     }
     return cSPMission::GetTagString(tag, pOut);

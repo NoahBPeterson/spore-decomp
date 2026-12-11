@@ -1160,7 +1160,7 @@ namespace SP {
 }
 class cTerraformingManager;
 class cGameNounManager_s00fd_f9f0;
-extern f32  DAT_013ec4d0;              // 0x013ec4d0  planet-grid scale
+extern f32  kFloat100;              // 0x013ec4d0  planet-grid scale
 extern u8   DAT_018c43e8;              // 0x018c43e8
 extern "C" i32   FUN_01021230_s00fd_f9f0();                                               // 0x01021230
 extern "C" void  FUN_00fdc340(Vec3_s00fd_f9f0 const* v, f32 scale);                       // 0x00fdc340 UpdateSpaceGrid
@@ -1878,7 +1878,7 @@ void operator delete[](void* p);                                                
 #define VIRT4(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
 extern const Vector3 kUpAxisY;      // 0x015b4028 (0, 1, 0)
 extern const Vector3 kUpAxisZ;      // 0x015b4034 (0, 0, 1)
-extern const Vector3 kFlyOutScale;  // 0x015b4204 (x = 10.0)
+extern "C" const Vector3 kFlyOutScale;  // 0x015b4204 (x = 10.0)
 class cSpatialObject
 {
 public:
@@ -2897,8 +2897,8 @@ class cAppModeSpace_s00fd_eac0 { public:
 // ---- items of slice s00fdeac0 end
 
 // ---- items of slice s00fe0570 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_slotMsgVtbl0;                                  // 0x013eb90c
-extern void* g_slotMsgVtbl1;                                  // 0x013eb844
+extern void* gVtbl_13eb90c;                                  // 0x013eb90c
+extern void* gVtbl_13eb844;                                  // 0x013eb844
 extern char kInterstellarDrive[];                             // 0x016d99a0
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -3092,9 +3092,9 @@ struct SlotMessage {
     SlotMessage()
     {
         mData30 = 0;
-        vptr = &g_slotMsgVtbl0;
+        vptr = &gVtbl_13eb90c;
         _InterlockedExchange(&mRef, 0);
-        vptr = &g_slotMsgVtbl1;
+        vptr = &gVtbl_13eb844;
         mData38 = 0;
     }
     void Destruct();                                          // 0x00421cf0
@@ -3356,7 +3356,7 @@ namespace SP {
 extern cAppProperties* sAppProperties_s00fe_2ab0;         // 0x15fd918
 }
 namespace SP {
-extern const uint32_t kHandlerIDs[];           // 0x1494170 20 message ids
+extern "C" const uint32_t kHandlerIDs[];           // 0x1494170 20 message ids
 }
 namespace SP {
 ISubsystem* __cdecl Subsystem1();              // 0xb3d460
@@ -3964,8 +3964,8 @@ void __thiscall cAppModeSpace::ShutdownGonzagoSubsystem()
 }  // namespace SP
 
 // @ 0x00fda530
-char DAT_016dd440 = 0;                              // 0x016dd440
-char DAT_016dd3ff = 0;                              // 0x016dd3ff
+extern "C" char g_016dd440 = 0;                              // 0x016dd440
+extern "C" char g_016dd3ff = 0;                              // 0x016dd3ff
 extern float DAT_01471064;                              // 0x01471064
 namespace SP {
 void __thiscall cAppModeSpace::SetPlanetTimeOnFirstEntry()
@@ -3976,11 +3976,11 @@ void __thiscall cAppModeSpace::SetPlanetTimeOnFirstEntry()
     void* view = ((V0c*)modeMgr)->Query(0x303154cd);
     if (view == 0)
         return;
-    if (!DAT_016dd440) {
-        if (!DAT_016dd3ff)
+    if (!g_016dd440) {
+        if (!g_016dd3ff)
             return;
     } else {
-        if (!DAT_016dd3ff && cSPLivingUniverse::GetActivePlanet_s00fd_eac0()->IsHomePlanet())
+        if (!g_016dd3ff && cSPLivingUniverse::GetActivePlanet_s00fd_eac0()->IsHomePlanet())
             return;
     }
     cPlayerInventory* pInv = (cPlayerInventory*)((cSelf*)FUN_00ffbe50())->FUN_00a1ad60();
@@ -4877,9 +4877,9 @@ struct SlotMessage_00fdc710 {
     SlotMessage_00fdc710()
     {
         mData30 = 0;
-        vptr = &g_slotMsgVtbl0;
+        vptr = &gVtbl_13eb90c;
         _InterlockedExchange(&mRef, 0);
-        vptr = &g_slotMsgVtbl1;
+        vptr = &gVtbl_13eb844;
         mData38 = 0;
     }
 };
@@ -6068,7 +6068,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fdf9f0()
     void*** pB = &dv->mpBegin;
     for (u32 i = 0; i < (u32)(pB[1] - pB[0]); ++i) {
         cSpaceObj* o = (cSpaceObj*)pB[0][i];
-        FUN_00fdc340(o->mSub_120.s2c(), DAT_013ec4d0);
+        FUN_00fdc340(o->mSub_120.s2c(), kFloat100);
     }
 }
 
@@ -7133,3 +7133,9 @@ bool __cdecl TransitionFromSolarToGalaxy()
     return false;
 }
 
+// globals this file uses, with the values the game starts with
+bool g_falseConst = false;  // 0x013ec47c
+char DAT_013f09b4[] = "Simulator";  // 0x013f09b4
+float DAT_015b4040 = 0.0f;  // 0x015b4040
+Vector3 DAT_016d9944;  // 0x016d9944
+char kInterstellarDrive[4096];  // 0x016d99a0

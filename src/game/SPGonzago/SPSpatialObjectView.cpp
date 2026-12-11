@@ -1333,3 +1333,9 @@ cTribeToolView::~cTribeToolView()
     if (e)
         VC0_s00e9_2ca0(void, e, 4);
 }
+
+// globals this file uses, with the values the game starts with
+float g_defaultColorR = 1.0f;  // 0x015a89c0
+float g_defaultColorG = 1.0f;  // 0x015a89c4
+float g_defaultColorB = 1.0f;  // 0x015a89c8
+extern "C" { char g_1695244[4]; }  // 0x01695244

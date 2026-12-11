@@ -67,7 +67,7 @@ typedef unsigned char u8;
 extern const float DAT_013ec4b8;      // 1e-08f guard added to the normal-length sum
 float g_1567354 = 3.14159274f;               // pi, the density scale of emitters 1 and 2 (0x1567354)
 extern const float DAT_01471064 = 0.5f;      // 0.5f
-extern const float DAT_01470f1c;      // emitter 3 spacing scale
+extern const float g_01470f1c;      // emitter 3 spacing scale  // 0x01470f1c
 float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
 float gSurfaceDefaultUp[3];            // default up x/y/z (0x167aef4)
 float gSurfaceAltUp[3];                // alternative up x/y/z (0x167af18)
@@ -412,7 +412,7 @@ void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
 	step *= 2.0f;
 	step = spacing * 2.0f;
 
-	float p0 = DAT_01470f1c * spacing;
+	float p0 = g_01470f1c * spacing;
 	float rowScale = p0 * p0;
 	rowScale += rowScale;              // 2 * (k*spacing)^2
 	rowScale = sqrtf(rowScale);

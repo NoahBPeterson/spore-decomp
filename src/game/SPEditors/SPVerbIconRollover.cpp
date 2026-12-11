@@ -200,7 +200,7 @@ struct IBoundsMgr_s0060_53a0 {
 };
 IWindowText_s0060_53a0* __cdecl FUN_005994b0(IWindow_s0060_4890* w);   // 0x005994b0
 IBoundsMgr_s0060_53a0* __cdecl FUN_0067cad0();                          // 0x0067cad0
-extern const float g_1486110;   // 0x01486110
+extern "C" const float g_f1486110;   // 0x01486110
 extern const float g_1485378;   // 0x01485378
 
 // @ 0x006053a0
@@ -237,9 +237,9 @@ void cSPVerbIconRollover_s0060_4890::Layout()
       w4->SetArea(&rect.x0);
     }
     const float tallest = h1 > h2 ? h1 : h2;
-    area.y1 = tallest + g_1486110 + area.y0;
+    area.y1 = tallest + g_f1486110 + area.y0;
     icon->SetArea(&area.x0);
-    y = ((const Rect_s0060_53a0*)icon->GetRect())->y1 + g_1486110;
+    y = ((const Rect_s0060_53a0*)icon->GetRect())->y1 + g_f1486110;
     float grow = newW3 - oldW3 + newW4 - oldW4;
     if (grow > g_1485378) {
       Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)root->GetRect();
@@ -254,7 +254,7 @@ void cSPVerbIconRollover_s0060_4890::Layout()
     rect.y0 = y;
     rect.y1 = bottom;
     w5->SetArea(&rect.x0);
-    y = bottom + g_1486110;
+    y = bottom + g_f1486110;
   }
   IWindow_s0060_4890* const w6 = mLayout.FindWindowByID(0x331cc0fu, 1);
   if (w6 && (w6->GetFlag28() & 1)) {
@@ -264,7 +264,7 @@ void cSPVerbIconRollover_s0060_4890::Layout()
     rect.y0 = y;
     rect.y1 = bottom;
     w6->SetArea(&rect.x0);
-    y = bottom + g_1486110;
+    y = bottom + g_f1486110;
   }
   Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)root->GetRect();
   rect.y1 = rect.y0 + y;

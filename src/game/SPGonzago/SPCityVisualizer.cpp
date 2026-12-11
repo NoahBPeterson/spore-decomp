@@ -182,7 +182,7 @@ extern "C" int  FUN_00ac9480(int* p);    // 0xac9480
 extern int DAT_01565cfc;
 extern "C" char FUN_00d58460(void* p);                // 0xd58460
 extern "C" int  FUN_00acb190(void* a, int* b);        // 0xacb190
-extern int DAT_0168d248;
+extern "C" int g_168d248;  // 0x0168d248
 typedef unsigned int   uint32;
 typedef unsigned char  byte;
 struct RCObj { virtual void AddRef(); virtual void Release(); };
@@ -281,7 +281,7 @@ uint32_t g_ViewStamp = 0;        // 0x167a378
 uint32_t g_CurStamp = 0;         // 0x16881e4
 float g_ElapsedSec = 0.0f;          // 0x167a494
 extern char g_ForceRefresh;         // 0x1565cfc
-float g_RefreshPeriod = 5.0f;       // 0x1565ce0
+extern "C" float DAT_01565ce0 = 5.0f;       // 0x1565ce0
 float g_DensityMax = 20.0f;          // 0x1565ce4
 float g_DensityThresh = 30.0f;       // 0x1565ce8
 float g_SpawnTime = 100.0f;           // 0x1565cec
@@ -488,8 +488,8 @@ int g_1565d00 = 100;   // 0x01565d00
 int g_167a37c = 0;   // 0x0167a37c
 int g_167a380 = 0;   // 0x0167a380
 int g_167a384 = 0;   // 0x0167a384
-float kf_1565d5c = 100.0f;  // 0x01565d5c
-float kf_1565d60 = 250.0f;  // 0x01565d60
+extern "C" float DAT_01565d5c = 100.0f;  // 0x01565d5c
+extern "C" float DAT_01565d60 = 250.0f;  // 0x01565d60
 typedef unsigned char uchar;
 typedef void* (__thiscall *TC_p0)(void*);
 typedef void  (__thiscall *TC_v1)(void*, void*);
@@ -742,7 +742,7 @@ extern float g_c0x1471064;
 extern float g_c0x1470f1c;
 extern float g_c0x1485548;                                 // 1.5
 extern float g_c0x1485720;                                 // 1.0
-extern void* g_p0x1583e08;                                 // 0x01583e08 message id
+extern "C" void* g_p0x1583e08;                                 // 0x01583e08 message id
 struct cCityVisualizer;
 template <class R> static inline R VC0(void* o, int slot) {
     typedef R (__thiscall * Fn)(void*);
@@ -1455,16 +1455,16 @@ bool  remove_1st(int* vec, int* val);
 float gTimer = 0.0f;       // 0x0167a490
 float gThreshold = 5.0f;   // 0x01565ce0
 extern int gStat0, gStat1, gStat2;   // 0x0167a37c, 0x0167a380, 0x0167a384
-extern int gCurrentID;     // 0x0169e370
+extern "C" int g_169e370;     // 0x0169e370
 int gMaxPerTick = 10;    // 0x01565d04
 extern const char kSimulatorName[];      // 0x013f09b4  "Simulator"
 extern const char kAllocatorFile[];      // 0x013ebb38  "allocator.h"
 extern const char kCityVisualizerName[] = "Simulator/cCityVisualizer"; // 0x0145a270  "Simulator/cCityVisualizer"
 extern const char kAbandonedName[] = "Simulator/cAbandonedCitizenVisualizer";      // 0x0145a248  "Simulator/cAbandonedCitizenVisualizer"
-extern void* g_EmptyBuckets;          // 0x0154df28  empty bucket array (1 bucket)
+extern void* g_154df28;          // 0x0154df28  empty bucket array (1 bucket)
 extern const float kOne;              // 0x01485720
 extern const float kTwo = 2.0f;              // 0x01470f1c
-extern const float kHalf;             // 0x01471064
+extern const float DAT_01471064;             // 0x01471064
 extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
 extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
@@ -1565,7 +1565,7 @@ void F_b1e500();
 void F_ace070();
 void F_ace0f0();
 void F_accc30();
-Vec3 gPoint;        // 0x0167ea30
+extern "C" { Vec3 gPlanetFocusX; }        // 0x0167ea30
 class NounVisibility {
 public:
     char pad00[0x20];
@@ -1627,7 +1627,7 @@ struct TileNode_s00ac_e5a0 {                     // value starts at +0x04
 struct HFind { void* mpNode; void* mpBucket; };
 struct CellMap {                      // 0x20 bytes
     void*    mpUnused00;              // +0x00
-    void**   mpBucketArray;           // +0x04  (empty -> g_EmptyBuckets)
+    void**   mpBucketArray;           // +0x04  (empty -> g_154df28)
     uint32_t mnBucketCount;           // +0x08
     uint32_t mUnused0c;               // +0x0c
     float    mLoadFactor;             // +0x10
@@ -1959,6 +1959,41 @@ void cCastingManager::FUN_00ac8130()
     tc = c ? FUN_00b93840(c, 0x41000000, 0x40c00000) : 0;
     FUN_00b981a0(ta, 6, tc);
     FUN_00b981a0(ta, 1, tb);
+}
+
+// @ 0x00ac79d0
+struct cGroundEditorRes_00ac79d0 {
+    void* vt0;
+    void* vt4;
+    char pad08[0x14];
+    void* p1c;
+    void* getContainer();
+};
+void* cGroundEditorRes_00ac79d0::getContainer()
+{
+    void* o = p1c;
+    if (o != 0)
+        return (char*)o + 0x34;
+    return 0;
+}
+
+// @ 0x00ac80d0
+struct IObj_00ac80d0 {
+    virtual char b00(void* v);
+    virtual char b04(void* v);
+    virtual char b08();
+    virtual char b0c(wchar_t* v);
+    virtual void b10();
+    virtual void b14();
+    virtual void* b18();
+    virtual void b1c();
+    virtual int b20();
+};
+IObj_00ac80d0* FUN_00ac80d0(IObj_00ac80d0* p, int id)
+{
+    if (p && p->b20() == id)
+        return p;
+    return 0;
 }
 
 // @ 0x00ac84d0
@@ -2571,6 +2606,98 @@ void FUN_00acda30(int* self, int* p)
     (*(void (__thiscall*)(int*))((char*)*(void**)self + 0x1c))(self);
 }
 
+// @ 0x00acdff0
+struct Src_00acdff0 {
+    virtual void* v0(unsigned int id) = 0;
+    virtual void* v1(unsigned int id) = 0;
+    virtual void* v2(unsigned int id) = 0;
+    virtual void* v3(unsigned int id) = 0;
+    virtual void* v4(unsigned int id) = 0;
+    virtual void* v5(unsigned int id) = 0;
+    virtual void* v6(unsigned int id) = 0;
+    virtual void* v7(unsigned int id) = 0;
+    virtual void* v8(unsigned int id) = 0;
+    virtual void* v9(unsigned int id) = 0;
+    virtual void* v10(unsigned int id) = 0;
+    virtual void* v11(unsigned int id) = 0;
+    virtual void* v12(unsigned int id) = 0;
+    virtual void* v13(unsigned int id) = 0;
+    virtual void* v14(unsigned int id) = 0;
+    virtual void* v15(unsigned int id) = 0;
+    virtual void* v16(unsigned int id) = 0;
+    virtual void* v17(unsigned int id) = 0;
+    virtual void* v18(unsigned int id) = 0;
+    virtual void* v19(unsigned int id) = 0;
+    virtual void* v20(unsigned int id) = 0;
+    virtual void* v21(unsigned int id) = 0;
+    virtual void* v22(unsigned int id) = 0;
+    virtual void* v23(unsigned int id) = 0;
+    virtual void* v24(unsigned int id) = 0;
+    virtual void* v25(unsigned int id) = 0;
+    virtual void* v26(unsigned int id) = 0;
+    virtual void* v27(unsigned int id) = 0;
+    virtual void* v28(unsigned int id) = 0;
+    virtual void* v29(unsigned int id) = 0;
+    virtual void* v30(unsigned int id) = 0;
+    virtual void* v31(unsigned int id) = 0;
+    virtual void* v32(unsigned int id) = 0;
+    virtual void* v33(unsigned int id) = 0;
+    virtual void* v34(unsigned int id) = 0;
+    virtual void* v35(unsigned int id) = 0;
+    virtual void* v36(unsigned int id) = 0;
+    virtual void* v37(unsigned int id) = 0;
+    virtual void* v38(unsigned int id) = 0;
+    virtual void* v39(unsigned int id) = 0;
+    virtual void* v40(unsigned int id) = 0;
+    virtual void* v41(unsigned int id) = 0;
+    virtual void* v42(unsigned int id) = 0;
+    virtual void* v43(unsigned int id) = 0;
+    virtual void* v44(unsigned int id) = 0;
+    virtual void* v45(unsigned int id) = 0;
+    virtual void* v46(unsigned int id) = 0;
+    virtual void* v47(unsigned int id) = 0;
+    virtual void* v48(unsigned int id) = 0;
+    virtual void* v49(unsigned int id) = 0;
+    virtual void* v50(unsigned int id) = 0;
+    virtual void* v51(unsigned int id) = 0;
+    virtual void* v52(unsigned int id) = 0;
+    virtual void* v53(unsigned int id) = 0;
+    virtual void* v54(unsigned int id) = 0;
+    virtual void* v55(unsigned int id) = 0;
+    virtual void* v56(unsigned int id) = 0;
+    virtual void* v57(unsigned int id) = 0;
+    virtual void* v58(unsigned int id) = 0;
+    virtual void* v59(unsigned int id) = 0;
+    virtual void* v60(unsigned int id) = 0;
+    virtual void* v61(unsigned int id) = 0;
+    virtual void* v62(unsigned int id) = 0;
+    virtual void* v63(unsigned int id) = 0;
+};
+struct RefObj_00acdff0 { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct Vec_00acdff0 { RefObj_00acdff0** b; RefObj_00acdff0** e; RefObj_00acdff0** c; void ins(RefObj_00acdff0** pos, RefObj_00acdff0** v); };
+struct Owner_00acdff0 { int pad; Vec_00acdff0 v; };
+extern "C" void FUN_00acdff0(Owner_00acdff0* o, Src_00acdff0* s)
+{
+    RefObj_00acdff0* r = (RefObj_00acdff0*)(s ? s->v3(0xee9b2232u) : 0);
+    RefObj_00acdff0* t = r;
+    if (r)
+        r->AddRef();
+    Vec_00acdff0* v = &o->v;
+    if (v->e < v->c) {
+        RefObj_00acdff0** d = v->e++;
+        if (d) {
+            *d = r;
+            if (r)
+                r->AddRef();
+        }
+    } else {
+        v->ins(v->e, &t);
+        r = t;
+    }
+    if (r)
+        r->Release();
+}
+
 // @ 0x00ace170
 int CSet::TileAt(int* p)
 {
@@ -2649,7 +2776,7 @@ void cCastingManager::FUN_00ace4e0(void* param_2)
     }
     ((Viz*)g)->Update((u64)(uint32)param_2);
     int* gg = *(int**)((char*)g + 0xaf0);
-    if (gg && DAT_0168d248) {
+    if (gg && g_168d248) {
         (*(void (__thiscall*)(int*))((char*)*gg + 0x78))(gg);
     }
 }
@@ -2771,7 +2898,7 @@ void NounVisibility::Update(int unused, uint32_t dt)
             NounObj3* p = *it;
             if (p->IsRemoved())
                 continue;
-            if (p->mbFlag84 == 0 && bModeA && gCurrentID >= 0 && (gCurrentID < p->mRangeMin || gCurrentID > p->mRangeMax)) {
+            if (p->mbFlag84 == 0 && bModeA && g_169e370 >= 0 && (g_169e370 < p->mRangeMin || g_169e370 > p->mRangeMax)) {
                 p->Func_c6ace0(false);
                 if (p->mpHelper)
                     p->mpHelper->mbFlag = 1;
@@ -2793,7 +2920,7 @@ void NounVisibility::Update(int unused, uint32_t dt)
                     p->Func_c6ace0(false);
                 } else {
                     const Vec3* pPos = p->Func_c6acc0();
-                    float dx = pPos->x - gPoint.x, dy = pPos->y - gPoint.y, dz = pPos->z - gPoint.z;
+                    float dx = pPos->x - gPlanetFocusX.x, dy = pPos->y - gPlanetFocusX.y, dz = pPos->z - gPlanetFocusX.z;
                     bool bNear = 400.0f > dz * dz + dy * dy + dx * dx;
                     if (p->mpHelper)
                         bNear = p->mpHelper->mSub.IsHidden();
@@ -2878,8 +3005,8 @@ void cCastingManager::CastNoun(NounObj3* pNoun, char bFlag)
 
         TileNode_s00ac_e5a0* pNode = pCells->TileAt(&cellKey);
 
-        float u = (fcU + kHalf) * kHalf - kOne;
-        float v = (fcV + kHalf) * kHalf - kOne;
+        float u = (fcU + DAT_01471064) * DAT_01471064 - kOne;
+        float v = (fcV + DAT_01471064) * DAT_01471064 - kOne;
         float len = kOne / sqrtf(v * v + u * u + kOne);
         float sl = len;
         if (face & 1)
@@ -3017,7 +3144,7 @@ cCastingManager* cCastingManager::Construct()
 
     const float kLoad = kOne;
     const float kGrow = kTwo;
-    void** const pEmptyBuckets = (void**)&g_EmptyBuckets;
+    void** const pEmptyBuckets = (void**)&g_154df28;
     mCells.mLoadFactor = kLoad;
     mCells.mGrowFactor = kGrow;
     mCells.mUnused0c = 0;
@@ -3138,7 +3265,7 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
     uint32_t ms = dtAlt ? dtAlt : dt;
     g_ElapsedSec = g_ElapsedSec + (float)ms * 0.001f;
 
-    if (g_ElapsedSec > g_RefreshPeriod || g_ForceRefresh) {
+    if (g_ElapsedSec > DAT_01565ce0 || g_ForceRefresh) {
         g_ElapsedSec = 0.0f;
 
         cGameNounManager* nouns = SP_NounManager_s00ac_f4c0();
@@ -4039,7 +4166,7 @@ struct CGrid {
     void ResetQueue(CGridQueue* pQueue);         // 0x00bcb660
     void ResetQueue();                           // 0x00bcb3d0
 };
-extern CGridQueue g_cityQueue;                   // 0x01592928
+extern "C" CGridQueue g_cityQueue;                   // 0x01592928
 void __cdecl UpdateTimeScaled(CCitizen* pCitizen);                  // 0x00c0d3a0
 struct CAnimShortcut {
     void SetTarget(CCitizen* pCitizen, int nMode);                  // 0x00b48770
@@ -4129,10 +4256,10 @@ struct Elem16 {
 // ---- items of slice s00d56c30 end
 
 // ---- items of slice s00d59b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern const char g_szAllocatorH[];       // 0x013ebb38 eastl allocator.h path
+extern "C" const char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
+extern "C" const char kEastlAllocFile[];       // 0x013ebb38 eastl allocator.h path
 extern const float g_HK_REAL_ZERO;        // 0x01485378
-extern const float g_HK_REAL_ONE;         // 0x01485720
+extern "C" const float DAT_01485720;         // 0x01485720
 extern const float g_zero_13eb1bc;        // 0x013eb1bc (0.0f)
 extern const float g_acos_one;            // 0x0169ec80 quaternion/axis constant fed to FUN_0059aed0
 void* __cdecl operator_new(uint32 size, const char* pName, int a, int b, const char* pAlloc, uint32 line); // 0x00f473a0
@@ -5076,8 +5203,8 @@ void cCastingManager::f_23c0(void* tag, int a, int b)
     Vec3 cam;
     ((cViewer2*)viewer)->GetCameraLocationInfo(&cam, 0, 0, 0);
 
-    float f1 = kf_1565d5c;
-    float f2 = kf_1565d60;
+    float f1 = DAT_01565d5c;
+    float f2 = DAT_01565d60;
     Element14 tmp;
     tmp.x = cam.x; tmp.y = cam.y; tmp.z = cam.z;
     tmp.s1 = f1 * f1; tmp.s2 = f2 * f2;
@@ -5149,6 +5276,98 @@ void cCastingManager::f_25e0(void* a, void* b)
     if (mode == SP::kLevelEditMode)
         mode = (SP::eGameMode)(int)GetCurrentGameModeAlt();
     f_23c0((void*)mode, (int)a, (int)b);
+}
+
+// @ 0x00ad48b0
+struct Src_00ad48b0 {
+    virtual void* v0(unsigned int id) = 0;
+    virtual void* v1(unsigned int id) = 0;
+    virtual void* v2(unsigned int id) = 0;
+    virtual void* v3(unsigned int id) = 0;
+    virtual void* v4(unsigned int id) = 0;
+    virtual void* v5(unsigned int id) = 0;
+    virtual void* v6(unsigned int id) = 0;
+    virtual void* v7(unsigned int id) = 0;
+    virtual void* v8(unsigned int id) = 0;
+    virtual void* v9(unsigned int id) = 0;
+    virtual void* v10(unsigned int id) = 0;
+    virtual void* v11(unsigned int id) = 0;
+    virtual void* v12(unsigned int id) = 0;
+    virtual void* v13(unsigned int id) = 0;
+    virtual void* v14(unsigned int id) = 0;
+    virtual void* v15(unsigned int id) = 0;
+    virtual void* v16(unsigned int id) = 0;
+    virtual void* v17(unsigned int id) = 0;
+    virtual void* v18(unsigned int id) = 0;
+    virtual void* v19(unsigned int id) = 0;
+    virtual void* v20(unsigned int id) = 0;
+    virtual void* v21(unsigned int id) = 0;
+    virtual void* v22(unsigned int id) = 0;
+    virtual void* v23(unsigned int id) = 0;
+    virtual void* v24(unsigned int id) = 0;
+    virtual void* v25(unsigned int id) = 0;
+    virtual void* v26(unsigned int id) = 0;
+    virtual void* v27(unsigned int id) = 0;
+    virtual void* v28(unsigned int id) = 0;
+    virtual void* v29(unsigned int id) = 0;
+    virtual void* v30(unsigned int id) = 0;
+    virtual void* v31(unsigned int id) = 0;
+    virtual void* v32(unsigned int id) = 0;
+    virtual void* v33(unsigned int id) = 0;
+    virtual void* v34(unsigned int id) = 0;
+    virtual void* v35(unsigned int id) = 0;
+    virtual void* v36(unsigned int id) = 0;
+    virtual void* v37(unsigned int id) = 0;
+    virtual void* v38(unsigned int id) = 0;
+    virtual void* v39(unsigned int id) = 0;
+    virtual void* v40(unsigned int id) = 0;
+    virtual void* v41(unsigned int id) = 0;
+    virtual void* v42(unsigned int id) = 0;
+    virtual void* v43(unsigned int id) = 0;
+    virtual void* v44(unsigned int id) = 0;
+    virtual void* v45(unsigned int id) = 0;
+    virtual void* v46(unsigned int id) = 0;
+    virtual void* v47(unsigned int id) = 0;
+    virtual void* v48(unsigned int id) = 0;
+    virtual void* v49(unsigned int id) = 0;
+    virtual void* v50(unsigned int id) = 0;
+    virtual void* v51(unsigned int id) = 0;
+    virtual void* v52(unsigned int id) = 0;
+    virtual void* v53(unsigned int id) = 0;
+    virtual void* v54(unsigned int id) = 0;
+    virtual void* v55(unsigned int id) = 0;
+    virtual void* v56(unsigned int id) = 0;
+    virtual void* v57(unsigned int id) = 0;
+    virtual void* v58(unsigned int id) = 0;
+    virtual void* v59(unsigned int id) = 0;
+    virtual void* v60(unsigned int id) = 0;
+    virtual void* v61(unsigned int id) = 0;
+    virtual void* v62(unsigned int id) = 0;
+    virtual void* v63(unsigned int id) = 0;
+};
+struct RefObj_00ad48b0 { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct Vec_00ad48b0 { RefObj_00ad48b0** b; RefObj_00ad48b0** e; RefObj_00ad48b0** c; void ins(RefObj_00ad48b0** pos, RefObj_00ad48b0** v); };
+struct Owner_00ad48b0 { int pad; Vec_00ad48b0 v; };
+extern "C" void FUN_00ad48b0(Owner_00ad48b0* o, Src_00ad48b0* s)
+{
+    RefObj_00ad48b0* r = (RefObj_00ad48b0*)(s ? s->v3(0xb033b403u) : 0);
+    RefObj_00ad48b0* t = r;
+    if (r)
+        r->AddRef();
+    Vec_00ad48b0* v = &o->v;
+    if (v->e < v->c) {
+        RefObj_00ad48b0** d = v->e++;
+        if (d) {
+            *d = r;
+            if (r)
+                r->AddRef();
+        }
+    } else {
+        v->ins(v->e, &t);
+        r = t;
+    }
+    if (r)
+        r->Release();
 }
 
 // @ 0x00af9f60
@@ -6365,8 +6584,8 @@ float __stdcall cFollowBehavior_Approach(void* pThis, const void* pTarget, float
     FUN_0059aed0(&rotated, &g_acos_one, (const Vec3*)&target);
 
     float dot = dir.x * rotated.x + dir.y * rotated.y + dir.z * rotated.z;
-    if (dot > g_HK_REAL_ONE)
-        dot = g_HK_REAL_ONE;
+    if (dot > DAT_01485720)
+        dot = DAT_01485720;
     if (dot < g_zero_13eb1bc)
         dot = g_zero_13eb1bc;
 
@@ -6377,13 +6596,13 @@ float __stdcall cFollowBehavior_Approach(void* pThis, const void* pTarget, float
         float t;
         if (angle <= g_HK_REAL_ZERO)
         {
-            t = g_HK_REAL_ONE;
+            t = DAT_01485720;
         }
         else
         {
             t = (dt * turn) / angle;
-            if (t > g_HK_REAL_ONE)
-                t = g_HK_REAL_ONE;
+            if (t > DAT_01485720)
+                t = DAT_01485720;
         }
         QuatPair q = FUN_005b2500(((cSteerObj*)pThis)->GetOrientation(), &target, t);
         if (FUN_00b3d550(&q))
@@ -6468,7 +6687,7 @@ void* VecHeader::Insert8(Elem8* pos, const Elem8* pValue)
             n = 1;
         Elem8* pNew;
         if (n)
-            pNew = (Elem8*)operator_new(n * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            pNew = (Elem8*)operator_new(n * 8, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
         else
             pNew = 0;
         Elem8* p = (Elem8*)DoFreeNodes(mpBegin, pos, pNew);
@@ -6553,7 +6772,7 @@ void* VecHeader::Insert16(Elem16_s00d5_9b00* pos, const Elem16_s00d5_9b00* pValu
             n = 1;
         Elem16_s00d5_9b00* pNew;
         if (n)
-            pNew = (Elem16_s00d5_9b00*)operator_new(n << 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            pNew = (Elem16_s00d5_9b00*)operator_new(n << 4, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
         else
             pNew = 0;
         Elem16_s00d5_9b00* oldBegin = (Elem16_s00d5_9b00*)mpBegin;
@@ -7763,7 +7982,7 @@ public:
     void Restart();                 // 0x00bc3130
 };
 float gGateRadii[7] = { -8.0f, -5.0f, -1.0f, 1.0f, 6.0f, 9.0f, 9999.0f };                     // 0x0147bb94
-extern float gWorshipChances[7][3];             // 0x0147bb40
+extern "C" float gWorshipChances[7][3];             // 0x0147bb40
 class cSPSimulatorSpaceGame {
 public:
     IGameObject* GetPlayerInventory();
@@ -8690,3 +8909,21 @@ void Viz_s00d6_0ce0::LayoutChanged()
         FUN_00d5c8c0();
     UpdateSlotCircles();
 }
+
+// globals this file uses, with the values the game starts with
+char sz_file_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+char sz_name_13f09b4[] = "Simulator";  // 0x013f09b4
+uint8_t g_FaceAxes[200] = { 0, 1, 2, 0, 1, 2, 0, 0, 2, 0, 1, 0, 0, 1, 2, 0, 2, 0, 1, 0, 1, 2, 0, 0, 0, 0, 128, 0, 219, 15, 73, 64, 189, 55, 134, 53, 255, 255, 127, 127, 0, 0, 128, 0, 219, 15, 73, 63, 0, 0, 127, 67, 0, 0, 128, 0, 255, 255, 127, 127, 99, 0, 77, 0, 101, 0, 109, 0, 98, 0, 101, 0, 114, 0, 73, 0, 110, 0, 102, 0, 111, 0, 0, 0, 99, 0, 67, 0, 97, 0, 115, 0, 116, 0, 73, 0, 110, 0, 102, 0, 111, 0, 0, 0, 99, 0, 84, 0, 114, 0, 105, 0, 98, 0, 101, 0, 86, 0, 105, 0, 115, 0, 117, 0, 97, 0, 108, 0, 73, 0, 110, 0, 102, 0, 111, 0, 0, 0, 0, 0, 116, 0, 65, 0, 110, 0, 105, 0, 109, 0, 97, 0, 108, 0, 83, 0, 116, 0, 97, 0, 103, 0, 101, 0, 0, 0, 0, 0, 67, 0, 97, 0, 115, 0, 116, 0, 105, 0, 110, 0, 103, 0, 32, 0, 77, 0, 97, 0, 110, 0, 97, 0, 103, 0, 101, 0, 114, 0, 0, 0 };  // 0x0145a090
+u32 g_tab147ba00[80] = { 0xc7290bf5u, 0xd11f1463u, 0x63831e8du, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x7475654eu, 0x5f6c6172u, 0x706f6f6cu, 0, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x746f7250u, 0x5f747365u, 0x706f6f6cu, 0, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x70706148u, 0x6f6c5f79u, 28783, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x696e6150u, 0x6f6c5f63u, 28783, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x65656843u, 0x6f6c5f72u, 28783, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x72676e41u, 0x6f6c5f79u, 28783, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x65746e49u, 0x74736572u, 0x6c5f6465u, 0x706f6fu, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x72727553u, 0x65646e65u, 0x6f6c5f72u, 28783, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x766e6f43u, 0x5f747265u, 0x706f6f6cu, 0, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x5f797542u, 0x5f74754fu, 0x706f6f6cu, 0, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x65656863u, 0x65725f72u, 0x67696cu, 0x646f6376u, 0x72635f65u, 0x5f64776fu, 0x65746168u, 0x706c5fu };  // 0x0147ba00
+float gConst853E0 = 4.0f;  // 0x014853e0
+int DAT_01565cfc = 1;  // 0x01565cfc
+float DAT_0167a364 = 0.0f;  // 0x0167a364
+float DAT_0167a368 = 0.0f;  // 0x0167a368
+float DAT_0167a36c = 0.0f;  // 0x0167a36c
+float DAT_0167a370 = 0.0f;  // 0x0167a370
+float DAT_0167a374 = 0.0f;  // 0x0167a374
+int gStat0 = 0;  // 0x0167a37c
+int gStat1 = 0;  // 0x0167a380
+int gStat2 = 0;  // 0x0167a384
+float DAT_0167a390 = 0.0f;  // 0x0167a390
+extern "C" { char g_167a3d0[572]; }  // 0x0167a3d0

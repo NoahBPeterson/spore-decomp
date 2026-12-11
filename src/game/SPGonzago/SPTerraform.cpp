@@ -598,3 +598,22 @@ void cCommandTerraform::Execute(cArguments* args)
 		}
 	}
 }
+
+// globals this file uses, with the values the game starts with
+bool gBiomeColorsOn = false;  // 0x016e06cc
+float gSavedBiomeValue = 0.0f;  // 0x016e06d0
+float gAtmosphereScale = 0.0f;  // 0x016e06d4
+float gTemperatureScale = 0.0f;  // 0x016e06d8
+bool gPaused = false;  // 0x016e06dc
+bool gAriwip = false;  // 0x016e06dd
+bool gCubemap2 = false;  // 0x016e06de
+bool gCubemap1 = false;  // 0x016e06df
+bool gCubemap3 = false;  // 0x016e06e0
+bool gCubemap4 = false;  // 0x016e06e1
+bool gCubemap5 = false;  // 0x016e06e2
+bool gCubemap6 = false;  // 0x016e06e3
+int gCubemapA = 0;  // 0x016e06e4
+int gCubemapB = 0;  // 0x016e06e8
+bool gBullseye = false;  // 0x016e06ec
+bool gWaterLava = false;  // 0x016e06ed
+bool gBiosphere = false;  // 0x016e06ee

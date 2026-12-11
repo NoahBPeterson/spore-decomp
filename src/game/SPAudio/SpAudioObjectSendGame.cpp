@@ -50,3 +50,6 @@ bool SendGame_Register(void)
     r &= ok;
     return r;
 }
+
+// globals this file uses, with the values the game starts with
+int spSendGameClass = 0;  // 0x0166eeec

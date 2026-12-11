@@ -180,3 +180,7 @@ void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsi
     }
     (*(void(__thiscall**)(int*, void*, void*, unsigned))((char*)*(void**)sink + 0x30))(sink, a, glyphs, count);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { void* g_vec1c0[1]; }  // 0x0166b1c0
+extern "C" { void* g_vec1d4[1]; }  // 0x0166b1d4

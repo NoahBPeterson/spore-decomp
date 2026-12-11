@@ -8,8 +8,8 @@
 #include "SP/cViewer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char  g_15342b0;   // 0x15342b0
-extern char  g_1619530;   // 0x1619530
+extern "C" char  g_15342b0;   // 0x15342b0
+extern "C" char  g_1619530;   // 0x1619530
 #include <math.h>
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
@@ -27,8 +27,8 @@ void* __cdecl EASTL_allocator_allocate(unsigned size, const char* name, int a, i
                                        const char* file, int line);                 // 0xf473a0
 void  __cdecl memset_thunk(void* dst, int value, unsigned size);                    // 0x11e073e
 void* __cdecl FUN_0067dd60();                                                       // 0x67dd60
-extern char  g_15342b0;   // 0x15342b0
-extern char  g_1619530;   // 0x1619530
+extern "C" char  g_15342b0;   // 0x15342b0
+extern "C" char  g_1619530;   // 0x1619530
 static inline void** Vt(void* p) { return *(void***)p; }
 struct cViewer {
     void Copy(void* src, int a, int b);   // 0x7c50b0
@@ -107,7 +107,7 @@ float g_CameraPosX = 0.0f;   // 0x16194f8 camera position x
 float g_CameraPosY = 0.0f;   // 0x16194fc camera position y
 float g_CameraPosZ = 0.0f;   // 0x1619500 camera position z
 extern float g_CameraMat3[9]; // 0x1619638 camera orientation, row-major Matrix33
-extern float g_1485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
+extern "C" float DAT_01485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
 float kByteToUnitFloat = 0.003921569f;   // 1/255, converts a color byte to 0..1
 extern float g_1470f1c;   // 0x1470f1c  2.0f
 float g_16077c4 = 0.0f;   // 0x16077c4  (small int bit pattern, treated as float)
@@ -166,7 +166,7 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
     pos->x = g_CameraPosX;
     pos->y = g_CameraPosY;
     pos->z = g_CameraPosZ;
-    pos->w = g_1485720;
+    pos->w = DAT_01485720;
 
     void* app = SP::App();
     void* a2 = CallSlot0(app, 0x50 / 4);
@@ -1119,7 +1119,7 @@ void __fastcall FUN_006f4a10(char* self, int /*edx unused*/, float* point, int e
         float v = sqrtf(dx * dx + dy * dy + dz * dz) / *(float*)(self + 0x150);
         *(float*)(self + 0x1a8) = v;
         if (v > 1.0f)
-            *(float*)(self + 0x1a8) = g_1485720;
+            *(float*)(self + 0x1a8) = DAT_01485720;
         *(float*)(self + 0x1ac) = 0.0f;
         *(float*)(self + 0x1b0) = *(float*)&extra;
     }
@@ -2198,3 +2198,11 @@ void VertexCtx::SubClip(float d)
     *(float*)((char*)this + 0xac) -= d;
     *(float*)((char*)this + 0xd4) -= d;
 }
+
+// globals this file uses, with the values the game starts with
+VsTableRec g_fragTable[256];  // 0x01624710
+char* g_vs_begin = 0;  // 0x01628c20
+unsigned int g_samplerDelta[18];  // 0x016f8cb0
+int g_samplerShadow[242];  // 0x016f8d08
+extern "C" char g_15342b0 = 0;  // 0x015342b0
+extern "C" char g_1619530 = 0;  // 0x01619530

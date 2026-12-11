@@ -344,10 +344,10 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-extern const EA::ResourceMan::Key kEditorKeyA;                     // 0x01519940
+extern "C" const EA::ResourceMan::Key kEditorKeyA;                     // 0x01519940
 }
 namespace SP {
-extern const EA::ResourceMan::Key kEditorKeyB;                     // 0x0151994C
+extern "C" const EA::ResourceMan::Key kEditorKeyB;                     // 0x0151994C
 }
 namespace SP {
 namespace EditorUtils {
@@ -466,7 +466,7 @@ public:
 };
 }
 namespace SP {
-extern const uint32_t kEditorUIMessageIDs[7];      // 0x013F9240
+extern "C" const uint32_t kEditorUIMessageIDs[7];      // 0x013F9240
 }
 // ---- items of slice s005dbd20 end
 
@@ -762,16 +762,16 @@ cAudioState* AudioState();  // FUN_00401050
 namespace SP {
 }
 namespace SP {
-extern const char kLayoutAllocName[];
+extern "C" const char g_13f6b3c[];  // 0x013f6b3c
 }
 namespace SP {
-extern const EA::ResourceMan::Key kModalLayoutKey;  // 0x151991c
+extern "C" const EA::ResourceMan::Key kModalLayoutKey;  // 0x151991c
 }
 namespace SP {
-extern const DialogDesc kDialogSaveA;               // 0x1519928
+extern "C" const DialogDesc kDialogSaveA;               // 0x1519928
 }
 namespace SP {
-extern const DialogDesc kDialogSaveB;               // 0x1519934
+extern "C" const DialogDesc kDialogSaveB;               // 0x1519934
 }
 namespace SP {
 extern const bitset128 gFlagsA;  // 0x15dab94
@@ -780,7 +780,7 @@ namespace SP {
 extern const bitset128 gFlagsB;  // 0x15da7c4
 }
 namespace SP {
-extern const bitset128 gMask;    // 0x15da7ec
+extern "C" const bitset128 g_mec;    // 0x15da7ec
 }
 namespace SP {
 class cSPUIAssetBrowserCallback_s005d_cd80 {
@@ -1407,11 +1407,11 @@ cEditorGlobal* gpEditorGlobal = 0;                                    // 0x016a1
 struct cCalloutTarget { uint32_t pad; };
 extern cCalloutTarget gCalloutTarget;                                    // 0x015a41d4
 extern const ResourceKey kCalloutPublish;                                // 0x015a3860
-extern const ResourceKey kCalloutSave;                                   // 0x015a386c
-extern const ResourceKey kCalloutSaveConfirm;                            // 0x015a3878
-extern const ResourceKey kCalloutExit;                                   // 0x015a3884
-extern const ResourceKey kCalloutError;                                  // 0x015a3890
-extern const ResourceKey kCalloutExitConfirm;                            // 0x015a389c
+extern "C" const ResourceKey kCalloutSave;                                   // 0x015a386c
+extern "C" const ResourceKey kCalloutSaveConfirm;                            // 0x015a3878
+extern "C" const ResourceKey kCalloutExit;                                   // 0x015a3884
+extern "C" const ResourceKey kCalloutError;                                  // 0x015a3890
+extern "C" const ResourceKey kCalloutExitConfirm;                            // 0x015a389c
 void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
 struct cDialogOwner { uint32_t pad[0xc / 4]; void* mpOwner; };           // +0c
 cDialogOwner* FindDialog(void* key);                                     // 0x00de46c0
@@ -1976,7 +1976,7 @@ namespace SP {
 void cSPEditorUI_s005d_cd80::OpenModalLayout()
 {
   CloseModalLayout();
-  mpModalLayout = new (kLayoutAllocName, 0, 0, 0, 0) cSPUILayout_s005d_cd80();
+  mpModalLayout = new (g_13f6b3c, 0, 0, 0, 0) cSPUILayout_s005d_cd80();
   mpModalLayout->Init(kModalLayoutKey, true, 0x5b598fa);
   mpModalLayout->SetVisibility(true);
   IWindow_s005d_cd80* dialog = mpModalLayout->FindWindowByID(0x864a5d3, true);
@@ -2061,8 +2061,8 @@ void cSPEditorUI_s005d_cd80::UpdateUIBasedOnModelSaveability()
 namespace SP {
 uint32_t cSPEditorUI_s005d_cd80::GetWarning(bitset128 flags)
 {
-  bitset128 maskedA = gFlagsA & ~gMask;
-  bitset128 maskedB = gFlagsB & ~gMask;
+  bitset128 maskedA = gFlagsA & ~g_mec;
+  bitset128 maskedB = gFlagsB & ~g_mec;
   bool noA = !BitsetContains(flags, maskedA);
   bool noB = !BitsetContains(flags, maskedB);
   uint32_t id;

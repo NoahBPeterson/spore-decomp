@@ -27,8 +27,8 @@ using SP::cDirectPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemsetT(void*, int, uint32_t);                   // 0x011e073e
-extern "C" char  g_allocTag[];                    // 0x013ebc58 "App"
-extern "C" char  g_fileEASTL[];                   // 0x013ebb38
+extern "C" char  DAT_013ebc58[];                    // 0x013ebc58 "App"
+extern "C" char  kEastlAllocFile[];                   // 0x013ebb38
 extern "C" void __cdecl ReadInt32(void*, void*, int, int);        // 0x093a780
 
 // ---- SP/EA intrusive hashtable (shared by the global map at 0x0152b5f8) ----
@@ -69,7 +69,7 @@ struct Hashtable {
 
 // ---- items of slice s006860e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  EASTL_dealloc(void*);                            // 0x0f47380
-extern const wchar_t kSlash[];   // 0x013fa030 L"/"
+extern "C" const wchar_t kSlash[];   // 0x013fa030 L"/"
 static inline void** VT(void* p) { return *(void***)p; }
 struct WStr {
     wchar_t* mpBegin;
@@ -536,7 +536,7 @@ WFixed* WFixed::Append(const wchar_t* s)
 int* VecBuf::Init(uint32_t n, void* tag)
 {
     (void)tag;
-    void* p = n ? operator new[](n, g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
+    void* p = n ? operator new[](n, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
     b = (int*)p;
     e = (int*)p;
     c = (int*)((char*)p + n);
@@ -666,7 +666,7 @@ void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
             const uint32_t nPrevSize = (uint32_t)(e - b);
             const uint32_t nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
             const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-            Elem28* pNewData = nNewSize ? (Elem28*)operator new[](nNewSize * sizeof(Elem28), g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
+            Elem28* pNewData = nNewSize ? (Elem28*)operator new[](nNewSize * sizeof(Elem28), DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
             Elem28* pNewEnd = UninitReloc28(b, position, pNewData);
             DestroyRange28(b, position, pNewData);
             UninitFillN28(pNewEnd, n, value);
@@ -832,3 +832,7 @@ extern "C" int SetCount(int n)
     int count = (int)(g_arrayEnd - g_array) / 0x28;
     if (n < count) r = n;
     return r;}
+
+// globals this file uses, with the values the game starts with
+extern "C" char* g_array = 0;  // 0x015fea00
+extern "C" int g_15fe7b8 = 0;  // 0x015fe7b8

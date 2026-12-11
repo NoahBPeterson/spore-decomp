@@ -1545,3 +1545,17 @@ void init_154f4dc()
     *(int*)g_154f508 = 0x14;
     *(int*)g_154f50c = 1;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_154f4dc[4]; }  // 0x0154f4dc
+extern "C" { char g_154f4e0[4]; }  // 0x0154f4e0
+extern "C" { char g_154f4e4[4]; }  // 0x0154f4e4
+extern "C" { char g_154f4e8[4]; }  // 0x0154f4e8
+extern "C" { char g_154f4ec[4]; }  // 0x0154f4ec
+extern "C" { char g_154f4f0[4]; }  // 0x0154f4f0
+extern "C" { char g_154f4f4[4]; }  // 0x0154f4f4
+extern "C" { char g_154f4f8[4]; }  // 0x0154f4f8
+extern "C" { char g_154f4fc[4]; }  // 0x0154f4fc
+extern "C" { char g_154f500[4]; }  // 0x0154f500
+extern "C" { char g_154f504[4]; }  // 0x0154f504
+extern "C" { char g_154f508[4]; }  // 0x0154f508

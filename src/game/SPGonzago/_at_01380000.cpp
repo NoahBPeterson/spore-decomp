@@ -900,3 +900,9 @@ void init_16c8b40()
     }
     atexit(&FUN_013c9950);
 }
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { MyCaptainLevels g_myCaptainLevels; }  // 0x016c7a18
+ListHead g_spHeadArray[10];  // 0x016c7df0
+extern "C" unsigned g_16c8470 = 0;  // 0x016c8470
+extern "C" unsigned g_16c8478 = 0;  // 0x016c8478

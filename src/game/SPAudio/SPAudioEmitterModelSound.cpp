@@ -618,3 +618,7 @@ EmitterModelSoundView::EmitterModelSoundView()
 {
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+namespace SP { namespace Audio { float gNegOneFloat = -1.0f; } }  // 0x013eb1bc
+namespace SP { namespace Audio { float gOneFloat = 1.0f; } }  // 0x01485720

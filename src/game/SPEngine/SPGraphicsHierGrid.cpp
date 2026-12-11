@@ -26,7 +26,7 @@ inline int CeilToInt(float f)
 
 }  // namespace
 
-extern const uint16_t kMortonTable[32];                             // 0x015352a8
+extern "C" const uint16_t kMortonTable[32];                             // 0x015352a8
 extern const float kHierGridRadiusScale;                            // 0x01535500
 extern unsigned gEmptyBucket[1];                                    // 0x0154df28
 extern void* gSpApp;                                                // 0x015fd918

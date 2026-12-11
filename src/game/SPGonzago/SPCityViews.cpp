@@ -133,7 +133,7 @@ struct cMinimapWin { void RemoveIcon(void* view, int a, int b); };// 0x00e0f9c0 
 // ---- items of slice s00e86d40 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const float kHalf;          // 0x01471064 (0.5f)
+extern const float DAT_01471064;          // 0x01471064 (0.5f)
 extern const float kForty = 40.0f;         // 0x013f08c0 (40.0f)
 extern const float kTiny;          // 0x013ec4b8 (1e-08f)
 extern const float kTenth = 0.1f;         // 0x01488874 (0.1f)
@@ -141,7 +141,7 @@ extern const float kTenth = 0.1f;         // 0x01488874 (0.1f)
 // ---- items of slice s00e88c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtbl_cCityTerritory;       // 0x01486208
 extern void* vtbl_cCitySoundLoopView;   // 0x0148625c
-extern char g_allocTag_013f6b3c;               // 0x013f6b3c (allocation tag)
+extern "C" char g_allocName_13f6b3c;               // 0x013f6b3c (allocation tag)
 void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
 extern char  g_gameModeCity_1654c10;                      // 0x01654c10
 typedef unsigned short u16;
@@ -307,11 +307,11 @@ public:
 };
 extern "C" void  SetKeyKind(void* v, u32 kind, int flag);  // 0x0068c6d0
 extern "C" void  GetPropertyT_int(void* obj, u32 tag, int* out);  // 0x0040cf10
-extern Vec3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec)
+extern "C" Vec3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec)
 // ---- items of slice s00e88c30 end
 
 // ---- items of slice s00e899b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float   g_1485720;        // 0x01485720  1.0f
+extern "C" float   DAT_01485720;        // 0x01485720  1.0f
 extern float   g_1470f1c;        // 0x01470f1c  0.4f
 extern float kEffectOffsetScale = -12.0f;   // 0x01486344 (effect offset scale)
 extern float kTargetAxisEpsilon = 1.5258789e-05f;   // 0x014861d0 (axis epsilon)
@@ -600,7 +600,7 @@ struct XformMsg {
 
     XformMsg();                                     // 0x00434040
     __forceinline XformMsg(const Matrix3& rot)
-        : mFlags(0), mRefs(0), mPos(g_f_16c4bbc, g_f_16c4bc0, g_f_16c4bc4), mScale(g_1485720), mRot(rot) {
+        : mFlags(0), mRefs(0), mPos(g_f_16c4bbc, g_f_16c4bc0, g_f_16c4bc4), mScale(DAT_01485720), mRot(rot) {
     }                                               // inlined rotation flavour
 };
 namespace SP {
@@ -1671,9 +1671,9 @@ void UpdateCloudTendril(cSpatialObjectView * view)
 
     float* ext = (float*)VC0(void*, obj, 0x6c);
     float centre[3];
-    centre[0] = (ext[3] + ext[0]) * kHalf;
-    centre[1] = (ext[1] + ext[4]) * kHalf;
-    centre[2] = (ext[2] + ext[5]) * kHalf;
+    centre[0] = (ext[3] + ext[0]) * DAT_01471064;
+    centre[1] = (ext[1] + ext[4]) * DAT_01471064;
+    centre[2] = (ext[2] + ext[5]) * DAT_01471064;
 
     Vec3 pts[10];
     float stepX = (centre[0] - dir[0]) * kTenth;
@@ -2141,7 +2141,7 @@ cSPUIMeter* cCityFeedbackView::UpdateLoyaltyBar(cSPUIMeter* p, char bShow, u32 h
         if (p != 0)
             return p;
 
-        void* mem = operator new[](0x50, &g_allocTag_013f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x50, &g_allocName_13f6b3c, 0, 0, 0, 0);
         cSPUIMeter* np;
         if (mem != 0)
             np = ((cSPUIMeter*)mem)->Init(hdr, 0x3ffb28c, 0x4d428c1, L"CivConversionBar", 0xe9f70df9);
@@ -2470,7 +2470,7 @@ SP::cTurretView* __stdcall FUN_00e89c60(u32 param)
     v->m34 = 0.0f;
     v->m38 = 0.0f;
     v->m3c = 0.0f;
-    *(volatile float*)&v->m40 = g_1485720;
+    *(volatile float*)&v->m40 = DAT_01485720;
     void* o48 = *(void* volatile*)&v->m48;
     if (o48 != 0) {
         v->m48 = 0;
@@ -2496,7 +2496,7 @@ SP::cBuildingView_s00e8_99b0* __stdcall FUN_00e89d10(u32 param)
 SP::cCulturalTargetView::cCulturalTargetView()
 {
     BaseCtor();
-    float f44 = g_1485720;
+    float f44 = DAT_01485720;
     *(void* volatile*)&mpVtbl = (void*)vtbl_cultural;
     *(volatile float*)&m44 = f44;
     *(volatile float*)&m48 = g_1470f1c;

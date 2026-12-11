@@ -376,22 +376,22 @@ namespace SP {
 extern tUiKey     gBanDialogTitle;                      // 0x015a28e4
 }
 namespace SP {
-extern tUiKey     gBanSpaceOk;                          // 0x015a2914
+extern "C" tUiKey     gBanSpaceOk;                          // 0x015a2914
 }
 namespace SP {
-extern tUiKey     gBanSpaceBanned;                      // 0x015a2920
+extern "C" tUiKey     gBanSpaceBanned;                      // 0x015a2920
 }
 namespace SP {
-extern tUiKey     gBanGalaxyOk;                         // 0x015a292c
+extern "C" tUiKey     gBanGalaxyOk;                         // 0x015a292c
 }
 namespace SP {
-extern tUiKey     gBanGalaxyBanned;                     // 0x015a2938
+extern "C" tUiKey     gBanGalaxyBanned;                     // 0x015a2938
 }
 namespace SP {
-extern tUiKey     gBanNotAllowed;                       // 0x015a2944
+extern "C" tUiKey     gBanNotAllowed;                       // 0x015a2944
 }
 namespace SP {
-extern tUiKey     gBanMaxReached;                       // 0x015a2950
+extern "C" tUiKey     gBanMaxReached;                       // 0x015a2950
 }
 namespace SP {
 extern char       gSpaceGameMode;                       // 0x01654c10
@@ -1252,3 +1252,7 @@ void __cdecl FUN_00e09bf0(cGameObject* obj)
         params.Destroy();
     }
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_SpyglassMode = 0x1510d07u;  // 0x015a4bd0
+namespace SP { WString sBanName; }  // 0x016a00bc

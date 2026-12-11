@@ -245,7 +245,7 @@ template <> inline void ScratchSlots<0>() {}
 extern int kShaderDataVtbl[];                      // 0x013ef0a0 (vtbl60)
 
 extern const char* kBoneTypeNames[];               // 0x0150c4ac
-extern const uint32_t kIndexMask[];                // 0x013eec84
+extern "C" const uint32_t kIndexMask[];                // 0x013eec84
 extern const char kPrimCountBias[];                // 0x0140cf84
 extern const char kPrimCountDiv[];                 // 0x0140cf90
 extern const char kBuildTag[];                     // 0x015d4034
@@ -268,7 +268,7 @@ static const float kBoundEpsilon = 0.05f;                  // 0x013ec478
 static const float kDefaultBoundRadius = 0.1f;            // 0x01488874
 extern const float kDefaultBoundX;                 // 0x015d4104
 extern const float kDefaultBoundY;                 // 0x015d4108
-extern const uint32_t kModePropGroup;              // 0x015d3eb4
+extern "C" const uint32_t kModePropGroup;              // 0x015d3eb4
 
 // ---- Core small value types ----
 struct Vec2Copy : public Vec2F {

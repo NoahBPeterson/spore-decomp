@@ -536,7 +536,7 @@ void cInteractableObject::ClearEffectState(void* pArg)
     }
 }
 
-extern SP::cDataSerializerGeneric gInteractableSerializerList[]; // 0x01573ee8
+extern "C" SP::cDataSerializerGeneric gInteractableSerializerList[]; // 0x01573ee8
 struct InteractableStreamHolder {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
     virtual void slot3(); virtual void slot4(); virtual void slot5();
@@ -549,7 +549,7 @@ struct InteractableArchive {
     virtual InteractableStreamHolder* GetStreamHolder(); // slot 8
 };
 
-extern SP::cDataSerializerGeneric gInteractableSpatialSerializerList[]; // 0x0157a1f8
+extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[]; // 0x0157a1f8
 
 // @ 0x00c3f920
 int RetailInteractableObject::cInteractableObject::GetFieldValues(InteractableFields& fields)

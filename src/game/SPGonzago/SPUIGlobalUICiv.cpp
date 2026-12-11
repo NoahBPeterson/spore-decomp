@@ -318,7 +318,7 @@ public:
     uint8_t mPad00[0x08];       // +0x00
     IRefCounted* mpIdleState;   // +0x08
 };
-extern cSPBackgroundSimManager* gspBackgroundSimManager;    // 0x016dda8c
+extern "C" cSPBackgroundSimManager* DAT_016dda8c;    // 0x016dda8c
 class WString {
 public:
     void Assign(const wchar_t* pFirst, const wchar_t* pLast);   // 0x00423650
@@ -2025,9 +2025,9 @@ void cStarManager::Reset()
 
 // @ 0x00bad8d0
 void cStarManager::Shutdown()
-{    IRefCounted* pOld = gspBackgroundSimManager->mpIdleState;
+{    IRefCounted* pOld = DAT_016dda8c->mpIdleState;
     if (pOld != nullptr) {
-        gspBackgroundSimManager->mpIdleState = nullptr;
+        DAT_016dda8c->mpIdleState = nullptr;
         pOld->Release();
     }
 

@@ -68,10 +68,10 @@ extern "C" void* __cdecl MemCopyThunk(void* d, const void* s, unsigned n);    //
 extern "C" void  __cdecl WriteUint32(void* stream, const uint32_t* v, int count, int endian); // 0x0093aa70
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern char kVarListDescB[];   // 0x01581f50
+extern "C" char kVarListDescB[];   // 0x01581f50
 extern char kEmptyStr[];         // 0x01667bac
-extern char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
-extern char vtbl_SlotMessage[];          // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];          // 0x013eb844
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(memcpy)
@@ -192,8 +192,8 @@ namespace Messaging {
  IMessageServer* GetServer(); 
 }  // 0x00883860
 }
-extern char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
-extern char vtbl_SlotMessage[];          // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];          // 0x013eb844
 struct BehaviorMsg {
     const void* vptr; volatile long refCount; uint32_t slot0; uint32_t padA; uint32_t slot1; uint32_t body[7]; uint32_t arg; uint32_t padB; uint32_t mask; uint32_t padC;
 };
@@ -663,7 +663,7 @@ RelData* RelBook::FindRel(RelTree* t, uint32_t a, uint32_t b)
         r = (RelData*)((char*)it + 0x18);
     return r;}
 
-extern char kVarListDescA[]; // 0x01582008
+extern "C" char kVarListDescA[]; // 0x01582008
 
 // @ 0x00d00ff0
 void __cdecl WriteVarMap(ISerializer* ser, RelTree* tree)
@@ -1626,8 +1626,8 @@ float RelBook::FindRelFeedback(RelTree* tree, uint32_t a, uint32_t b, uint32_t k
     return result;
 }
 
-extern const char kRelationshipAllocatorName[]; // 0x013f09b4
-extern const char kRelationshipAllocatorFile[]; // 0x013ebb38
+extern "C" const char g_simulatorName_13f09b4[]; // 0x013f09b4
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38
 struct RelationshipEventTree {
     void Copy(const RelationshipEventTree* source); // 0x00d01a40
 };
@@ -1645,7 +1645,7 @@ struct RelationshipNodeFactory {
 // @ 0x00d03e90
 void* RelationshipNodeFactory::Create(const RelationshipNodePayload* value)
 {
-    char* node = static_cast<char*>(operator new[](0x3c, kRelationshipAllocatorName, 0, 0, kRelationshipAllocatorFile, 0xd1));
+    char* node = static_cast<char*>(operator new[](0x3c, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1));
     RelationshipNodePayload* payload = reinterpret_cast<RelationshipNodePayload*>(node + 0x10);
     if (payload) {
         payload->first = value->first;
@@ -1701,3 +1701,6 @@ int RelBook::GetRelLevel(uint32_t a, uint32_t b, int flag)
     if (result <= mDislikedThreshold && result > mHatedThreshold) return 1;
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+IdVec gRelationshipEvents;  // 0x0169d410

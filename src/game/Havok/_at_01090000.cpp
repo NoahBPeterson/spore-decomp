@@ -312,7 +312,7 @@ struct cDeallocator
 };
 extern cDeallocator* gDeallocator;    // 0x016e4178
 typedef void* (__stdcall* cGetHeapFn)(void*);
-extern cGetHeapFn gGetHeap;           // 0x013cc2bc (function-pointer variable)
+extern "C" cGetHeapFn TlsGetValue_fn;           // 0x013cc2bc (function-pointer variable)
 class cCurveContainer
 {
 public:
@@ -852,7 +852,7 @@ void cCurveContainer::Destroy()
 		}
 	}
 
-	cGetHeapFn getHeap = gGetHeap;
+	cGetHeapFn getHeap = TlsGetValue_fn;
 	int mask = (int)0x80000000;
 	int flags = this->m_arrays[3].m_capacityAndFlags;
 	if (!(flags & mask)) {

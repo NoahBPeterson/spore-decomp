@@ -1102,7 +1102,7 @@ namespace SP {
 extern const float gAxisZ;             // 0x016925a0
 }
 namespace SP {
-extern const Quat  gAttackRotation;    // 0x016925a4
+extern "C" const Quat  gAttackRotation;    // 0x016925a4
 }
 namespace SP {
 extern const float gFifteen;           // 0x014007f4 (15.0f)
@@ -2901,3 +2901,6 @@ void InitUFOAttributes()
     ADD(16, "mTimeOfArrivalMS", 0x0684a115, 0x220, UINT_ATTR(UInt_mTimeOfArrivalMS))
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cUFO_sAttributes[17]; }  // 0x01576bc8

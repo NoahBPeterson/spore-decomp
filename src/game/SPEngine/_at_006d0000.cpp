@@ -168,7 +168,7 @@ struct HandleVec
 // ---- items of slice s006dbed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile* addend, long value);
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
-extern const uint32_t kElementMask[];   // 0x140a644
+extern "C" const uint32_t kElementMask[];   // 0x140a644
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void* p);

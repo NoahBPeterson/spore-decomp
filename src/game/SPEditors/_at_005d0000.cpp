@@ -327,3 +327,6 @@ const wchar_t* cDataDirectory::GetDirectoryName(int index)
 {
   return index == 0 ? L"data" : 0;
 }
+
+// globals this file uses, with the values the game starts with
+cSharedObject* gSharedObject = 0;  // 0x016e4184

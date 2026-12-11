@@ -514,7 +514,7 @@ struct FnC70b20 {
 extern "C" int   __cdecl FUN_00c487d0(void* self, int key, void* out);
 extern "C" void  __cdecl FUN_00c48d40(void* self, void* out);
 extern float gNegOneF;   // 0x013eb1bc  -1.0f
-extern float gPosOneF;   // 0x01485720   1.0f
+extern "C" float DAT_01485720;   // 0x01485720   1.0f
 extern float gZeroF;     // 0x01485378   0.0f
 float gHugeF = 3.402823466e+38f;     // 0x0146dfa0   3.4028235e+38f
 extern "C" char g_1601760[];   // cRandomGlobal
@@ -612,7 +612,7 @@ struct PointVector_s00c4_4940 {
             DoInsertValue(mpEnd, value);
     }
 };
-extern PointVector_s00c4_4940 g_PointList_s00c4_4940;  // 0x0168e81c
+extern "C" PointVector_s00c4_4940 g_PointList_s00c4_4940;  // 0x0168e81c
 // ---- items of slice s00c44940 end
 
 // @ 0x00c44940
@@ -965,7 +965,7 @@ float __fastcall FUN_00c4e280(void* ecx_this, void* edx, int a2, int a3)
             return gNegOneF;
     }
     char c = FUN_00bbe5c0x((int)FUN_00b3d430x(a2));
-    float pos = gPosOneF;
+    float pos = DAT_01485720;
     float neg = gNegOneF;
     if (*(char*)((char*)ecx_this + 0x1f4) != 0)
         return c ? pos : neg;
@@ -1170,3 +1170,6 @@ void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, eastl::basic_string<wcha
     }
     FUN_00c48d40(ecx_this, out);
 }
+
+// globals this file uses, with the values the game starts with
+float gNegOneF = -1.0f;  // 0x013eb1bc

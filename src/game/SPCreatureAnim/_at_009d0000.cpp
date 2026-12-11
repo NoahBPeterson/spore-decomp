@@ -382,7 +382,7 @@ extern const float kEpsK;              // 0x15514c0  0.11
 extern const float kBlendNear;         // 0x141b034  0.625
 extern const float kBlendFar;          // 0x13fe14c  0.375
 extern const float kHalfPi;            // 0x1447a08
-extern const float kHalfSpeedTerm;     // 0x1485548  1.5
+extern "C" const float g_1485548;     // 0x1485548  1.5
 extern const float kZero;              // 0x1485378  0.0
 extern const float kMaxAngle;          // 0x1447a2c  7.853982 (copied into a function-local static on first use)
 #pragma intrinsic(sqrt, sin, cos, atan2, fabs)
@@ -602,13 +602,13 @@ uint32 sInvSqrtScaleGuard;                             // its guard dword
 // ---- items of slice s009d3950 end
 
 // ---- items of slice s009d5600 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1485720;   // 0x01485720  1.0f
+extern "C" const float DAT_01485720;   // 0x01485720  1.0f
 extern const float g_1485378;   // 0x01485378  0.0f
 extern const float g_14479b0;   // 0x014479b0  1e-6f
 extern const float g_1471064;   // 0x01471064  0.5f
 extern const float g_13ec488;   // 0x013ec488 -0.5f
 extern const float g_1551520;   // 0x01551520  3.0f
-extern const float g_13f89bc;   // 0x013f89bc  1e-5f
+extern "C" const float DAT_013f89bc;   // 0x013f89bc  1e-5f
 extern const float g_15514e4;   // 0x015514e4  1.0f
 extern const float g_1551524;   // 0x01551524  0.1f
 typedef unsigned char u8;
@@ -692,7 +692,7 @@ struct Ent
 // ---- items of slice s009d5600 end
 
 // ---- items of slice s009d63e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_15514e0;    // 1.0f
+extern "C" const float kExtentScale;    // 1.0f 0x015514e0
 extern const float g_1447a38;    // 1.6651092f
 extern const float g_166c7d4;    // exp clamp threshold
 extern int         g_15509f0;
@@ -782,7 +782,7 @@ void  __cdecl FUN_009c0860(void* a);
 // ---- items of slice s009d75b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_01550b24, g_01550b28, g_01550b2c, g_01550b30, g_01550b34, g_01550b38, g_01550b3c;
 extern const float g_01550b44, g_01550b48, g_01550b4c, g_01550b50, g_01550b54, g_01550b58, g_01550b5c;
-extern const float g_01550b60, g_01550b64, g_01550b68, g_01471064;
+extern const float g_01550b60, g_01550b64, g_01550b68, DAT_01471064;  // 0x01471064
 extern const float g_0166c024, g_0166c028, g_0166c02c, g_0166c038, g_0166c03c, g_0166c040, g_0166c044;
 void* __cdecl memcpy(void* d, const void* s, unsigned int n);   // 0x11e0744
 static inline void FreeArr(void* p)
@@ -2470,7 +2470,7 @@ float Locomotion::GetStepScale(float f)
         return q * f;
     }
     float r = mLimbsBegin->GetStepTime(mSpeed);
-    float q = r * kHalfSpeedTerm;
+    float q = r * g_1485548;
     q = q / s;
     return q * f;
 }
@@ -2521,7 +2521,7 @@ float Locomotion::GetStepScale2(float f)
         return q * f;
     }
     float r = limb->GetStepTime2(*(Vec3Arg*)&mVelocity);
-    float q = r * kHalfSpeedTerm;
+    float q = r * g_1485548;
     q = q / s;
     return q * f;
 }
@@ -2682,7 +2682,7 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
         o5c = fl;
 
         float w;
-        if (v1 < lo) w = (g_1485720 - hi) + v1;
+        if (v1 < lo) w = (DAT_01485720 - hi) + v1;
         else
         {
             float t = lo;
@@ -2691,12 +2691,12 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
         }
 
         float span;
-        if (fl != 0) span = (g_1485720 - hi) + lo;
+        if (fl != 0) span = (DAT_01485720 - hi) + lo;
         else span = hi - lo;
         w = span - w;
 
         float step = (left <= w) ? left : w;
-        step = step + g_13f89bc;
+        step = step + DAT_013f89bc;
         float frac = step / p->fa4;
         float scl = (g_14479b0 <= frac) ? frac : g_1485378;
 
@@ -2707,17 +2707,17 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
         if (fl == 0)
         {
             float r = (ph2 - lo) / span;
-            if (r > g_1485378) { if (r > g_1485720) r = g_1485720; }
+            if (r > g_1485378) { if (r > DAT_01485720) r = DAT_01485720; }
             else r = g_1485378;
             Fn49b0(p, scl, r);
             Fn5600(p, r);
         }
         else
         {
-            float t = (v2 <= hi) ? (g_1485720 - hi) + v2 : v2 - hi;
+            float t = (v2 <= hi) ? (DAT_01485720 - hi) + v2 : v2 - hi;
             float r = t / span;
             float r2 = g_1485378;
-            if (r > g_1485378) { r2 = r; if (r > g_1485720) r2 = g_1485720; }
+            if (r > g_1485378) { r2 = r; if (r > DAT_01485720) r2 = DAT_01485720; }
             Fn52f0(p, scl, r2, q3, q4, q5, q6);
             Fn5b50(p, r2);
         }
@@ -2812,14 +2812,14 @@ float Anim::m65f0(float dt, void* e)
     if (!(dt > g_14479b0))
         return *(float*)((char*)e + 0xdc);
     float p = (float)pow(0.1, (double)(dt / f70));
-    float a = (float)fabs((double)f64) * g_15514e0;
+    float a = (float)fabs((double)f64) * kExtentScale;
     float r = (float)sqrt((double)(f4c * f4c + f50 * f50 + f54 * f54));
     float m = (a > r) ? a : r;
     f6c = (1.0f - p) * m + f6c * p;
     float x = f6c * g_1447a38;
     x = x * x;
     if (x > -g_166c7d4)
-        return g_1485720;
+        return DAT_01485720;
     return 1.0f - (float)exp((double)-x);
 }
 
@@ -2991,7 +2991,7 @@ GaitElemInit* GaitElemInit::Init()
     at<float>(p, 0x74) = g_01550b38;
     at<float>(p, 0x78) = g_01550b3c;
     at<float>(p, 0x7c) = 0.0f;
-    at<float>(p, 0x80) = g_01471064;
+    at<float>(p, 0x80) = DAT_01471064;
     at<float>(p, 0x84) = 1.0f;
     at<float>(p, 0xa4) = 1.0f;
     at<float>(p, 0xa8) = 0.0f;
@@ -4627,3 +4627,9 @@ void Self::CmdTable16(cArguments* args)
         *(u16*)p = (u16)(i32)f;
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_m1 = -1.0f;  // 0x013eb1bc
+float g_2 = 2.0f;  // 0x01470f1c
+int g_15509f0 = 1;  // 0x015509f0
+float g_2pi = 6.2831855f;  // 0x0155145c

@@ -546,7 +546,7 @@ struct HighlightVec {
 // retail-layout types are defined below.
 
 float kEpsilonSmall = 1e-06f;         // 0x014479b0 (1e-06f)
-extern float kOneFloat;             // 0x01485720 (1.0f)
+extern "C" float DAT_01485720;             // 0x01485720 (1.0f)
 extern float kZeroFloat;            // 0x01485378 (0.0f)
 extern float kNegOneFloat;          // 0x013eb1bc (-1.0f)
 float kHalfFloat = 0.5f;            // 0x01471064 (0.5f)
@@ -576,14 +576,14 @@ double kCurveBiasExponent = 0.0;   // 0x0166c7d0
 u8 gEnableLimbScaleA = 1;     // 0x01551254
 u8 gEnableLimbScaleB = 1;     // 0x01551255
 u8 gEnableGaitBend = 1;       // 0x01551256
-extern float kMinSqLength;          // 0x01551258 (1e-12)
+extern float DAT_01551258;          // 0x01551258 (1e-12)
 float kBendBlendScale = 1.2f;       // 0x01551508
 float kHermiteRange = 2.5f;         // 0x0155150c
 float kLateralScaleB = 1.2f;        // 0x01551510 (1.2)
 float kDampRangeB = 2.5f;           // 0x01551514 (2.5)
 float kLateralScaleA = 1.2f;        // 0x01551518 (1.2)
 float kDampRangeA = 2.5f;           // 0x0155151c (2.5)
-extern float kExtentScale;          // 0x015514e0 (1.0)
+extern "C" float kExtentScale;          // 0x015514e0 (1.0)
 char gForceFullDamping = 0;     // 0x0166c6b0
 char gFreezeSpin = 0;           // 0x0166c6b1
 float kLargePos = 1e+06f;             // 0x014479b4 (1000000.0f)
@@ -663,7 +663,7 @@ static float SignThreshold(float v)
 {
     if (kEpsilonSmall <= v) {
         if (v <= kEpsilonSmall) return kZeroFloat;
-        return kOneFloat;
+        return DAT_01485720;
     }
     return kNegOneFloat;
 }
@@ -1634,7 +1634,7 @@ float RetailDynamicsFoot::CalcPhaseLengthOfStage(char flag)
 {
     float r;
     if (flag)
-        r = (kOneFloat - phu) + phl;
+        r = (DAT_01485720 - phu) + phl;
     else
         r = phu - phl;
     return r;
@@ -1757,11 +1757,11 @@ void RetailDynamicsFoot::GetPositionXYBits(int* a, int* b)
 // @ 0x009ce740
 void RetailDynamicsFoot::SetClampedRestY(float x)
 {
-    float v = kOneFloat - x * x;
+    float v = DAT_01485720 - x * x;
     if (v > kMinRestY) { }
     else v = kMinRestY;
-    if (v > kOneFloat)
-        v = kOneFloat;
+    if (v > DAT_01485720)
+        v = DAT_01485720;
     rest_angle[1] = v;
 }
 
@@ -2431,7 +2431,7 @@ void RetailDynamicsFoot::UpdateFootOffset(RetailGaitParams* p)
         float fv2 = fabsf(rest_angle[0]) - A;
         if (fv2 > 1e-06f && B / fv2 <= 1.0f) {
             float r = LengthSqVec3(&d.x);
-            if (kMinSqLength < r) {
+            if (DAT_01551258 < r) {
                 float sg2 = SignWithEpsilon(fv2, rest_angle[0]);
                 float bf  = d.x;
                 if (fv2 > 1e-06f)
@@ -2551,7 +2551,7 @@ void RetailDynamicsFoot::Update(RetailGaitParams* p, int unused, float t)
                 float q = r13c / dd;
                 if (q <= 1.0f) {
                     float l2 = LengthSqVec3((float*)&d);
-                    if (l2 > kMinSqLength) {
+                    if (l2 > DAT_01551258) {
                         float xx = d.x;
                         float w = static_cast<float>(fabs(static_cast<double>(xx)) / sqrt(static_cast<double>(l2)));
                         float sg = Sign(restX);
@@ -2741,7 +2741,7 @@ void RetailDynamicsFoot::UpdateSpin(RetailGaitParams* p, float step, float blend
         if (kEpsilonSmall > rest_angle[0]) {
             sign = kNegOneFloat;
         } else if (rest_angle[0] > kEpsilonSmall) {
-            sign = kOneFloat;
+            sign = DAT_01485720;
         } else {
             sign = 0.0f;
         }
@@ -2795,16 +2795,16 @@ void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
 
     float qx = orient2.x, qy = orient2.y, qz = orient2.z, qw = orient2.w;
     float axisX = (qz * qy + qw * qx) * kTwoFloat;
-    float axisY = kOneFloat - (qz * qz + qx * qx) * kTwoFloat;
+    float axisY = DAT_01485720 - (qz * qz + qx * qx) * kTwoFloat;
     float axisZ = (qy * qx - qz * qw) * kTwoFloat;
     float dot = (-axisX * localZ + -axisY * localY) + -axisZ * localX;
 
     if (dot < kZeroFloat)
-        a = kOneFloat - a;
+        a = DAT_01485720 - a;
 
     if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0) {
         Vec4f rotOut;
-        SampleBlendRot(&rotOut, (kOneFloat - phase) * kCurveTimeScale * a);
+        SampleBlendRot(&rotOut, (DAT_01485720 - phase) * kCurveTimeScale * a);
 
         RotateQuatZ(curOrient, SignThreshold(rest_angle[0]) * localZ + ff0);
 
@@ -2846,7 +2846,7 @@ void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
     if (kEnableFootRoll != 0) {
         float den = localY * localY + localX * localX;
         float f10 = (den <= kEpsilonSmall) ? kZeroFloat : (dot / den) * dot;
-        t = ((((a - p->f_6c) * (a - kOneFloat)) * p->f_dc) * p->f_68) * f10 * a;
+        t = ((((a - p->f_6c) * (a - DAT_01485720)) * p->f_dc) * p->f_68) * f10 * a;
     } else {
         t = kZeroFloat;
     }
@@ -2891,16 +2891,16 @@ void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
 
     float qx = orient2.x, qy = orient2.y, qz = orient2.z, qw = orient2.w;
     float axisX = (qz * qy + qw * qx) * kTwoFloat;
-    float axisY = kOneFloat - (qz * qz + qx * qx) * kTwoFloat;
+    float axisY = DAT_01485720 - (qz * qz + qx * qx) * kTwoFloat;
     float axisZ = (qy * qx - qz * qw) * kTwoFloat;
     float dot = (-axisX * localZ + -axisY * localY) + -axisZ * localX;
 
     float a2 = a;
     if (dot < kZeroFloat)
-        a2 = kOneFloat - a;
+        a2 = DAT_01485720 - a;
 
     Vec4f rotOut;
-    SampleBlendRot(&rotOut, (kOneFloat - (kOneFloat - a2) * phase) * kCurveTimeScale);
+    SampleBlendRot(&rotOut, (DAT_01485720 - (DAT_01485720 - a2) * phase) * kCurveTimeScale);
 
     RotateQuatZ(curOrient, SignThreshold(rest_angle[0]) * localZ + ff0);
 
@@ -3021,3 +3021,7 @@ void GaitAnim::A4d0(float f)
         x = FindPhaseAboveThreshold(f);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float kNegOneFloat = -1.0f;  // 0x013eb1bc
+float kZeroFloat = 0.0f;  // 0x01485378

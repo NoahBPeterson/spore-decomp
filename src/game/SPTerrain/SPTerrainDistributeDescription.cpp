@@ -32,7 +32,7 @@ using SP::cPropertyList;
 // unnamed retail callees and globals (address in the comment)
 float kFXMaxFloat = 3.402823466e+38f;                         // 0x015b0cb0
 extern wchar_t gEmptyString16;                    // 0x01667bac eastl::gEmptyString16
-extern wchar_t gEmptyString16End;                 // 0x01667bad
+extern "C" wchar_t g_1667bad;                 // 0x01667bad
 extern const char* PTR_s_terrainDistribute;       // 0x015b0c74
 extern int g_vtblReferencedObject;                // 0x013ef094 Simulator::cCreatureAbility / hkReferencedObject vtable
 extern int g_vtblTerrainDistributeDesc;           // 0x0148f288 cTerrainDistributeDescription vtable
@@ -420,7 +420,7 @@ cTerrainDistributeCommand* __fastcall cTerrainDistributeCommand_ctor(cTerrainDis
     selfRef->mUserData.mpEffectsParser = 0;
     selfRef->mString.mpBegin = &gEmptyString16;
     selfRef->mString.mpEnd = &gEmptyString16;
-    selfRef->mString.mpCapacity = &gEmptyString16End;
+    selfRef->mString.mpCapacity = &g_1667bad;
     return selfRef;
 }
 
@@ -777,3 +777,6 @@ void __cdecl SP_ReadDescription(void* reader, int count, SP::cTerrainDistributeD
         ++level;
     }
 }
+
+// globals this file uses, with the values the game starts with
+unsigned int g_terrainDistributePropKeys[5] = { 0xf9efbcu, 0xf9efbdu, 0xd124fce4u, 0xd124fce7u, 0xf9efbeu };  // 0x0148f1d4

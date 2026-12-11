@@ -1117,3 +1117,6 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         owner->CommitAllProperties();                // 0x00eab900
     }
 }
+
+// globals this file uses, with the values the game starts with
+char g_16c71e8[1176];  // 0x016c71e8

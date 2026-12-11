@@ -1096,3 +1096,6 @@ int __fastcall RefCount_Release_M8(int* self)
     }
     return n;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { SocketAddressPOD g_sockLocalAddress; }  // 0x0166aa88

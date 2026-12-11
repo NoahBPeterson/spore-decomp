@@ -1081,3 +1081,6 @@ IWin* __thiscall WM::UpdateCursorWindow(V2* out, bool flag)
     }
     return f;
 }
+
+// globals this file uses, with the values the game starts with
+float g_1440738 = -1000.0f;  // 0x01440738

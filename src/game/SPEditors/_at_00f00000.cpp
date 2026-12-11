@@ -99,7 +99,7 @@ struct Container {                                     // object at g_mgr+0x30
     void F_00c688a0(void*, char*);   // 0x00c688a0 (element, &flag)
 };
 struct B34Obj { void F_eeff40(); };                    // 0x00eeff40
-extern B34Obj   g_016c7b34obj;    // 0x016c7b34
+extern "C" B34Obj   g_016c7b34obj;    // 0x016c7b34
 struct STut { char CheckObject(void*); };              // 0x00efeae0 on 0x015ad328
 extern STut     g_015ad328obj;    // 0x015ad328
 struct Obj74 { void F3BBD0(int, int); void F3DA90(void*, int); }; // 0x00f3bbd0 / 0x00f3da90 on gSimulator+0x74
@@ -275,7 +275,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 // ---- items of slice s00f00610 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern B34Obj   g_016c7b34obj;    // 0x016c7b34
+extern "C" B34Obj   g_016c7b34obj;    // 0x016c7b34
 extern STut     g_015ad328obj;    // 0x015ad328
 
 // ---- items of slice s00f015b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -418,7 +418,7 @@ public:
   uint8_t pad64[0x28];                                    // +0x64
   SpVectorPtr m8c;                                        // +0x8c
 };
-extern char g_TutorialsEnabled;                            // 0x016065f8
+extern char g_16065f8;                            // 0x016065f8
 extern void* g_pActiveTutorial;                            // 0x015ad298
 struct cScenarioTutorials {
   bool CheckObject(uint32_t handle);                       // 0x00efeae0
@@ -1433,7 +1433,7 @@ static __declspec(noinline) void SetPlacement_00f01e60(void* thing) // 0x00efccd
 // @ 0x00f01e60
 void FUN_00f01e60(uint32_t handle)
 {
-  if (g_TutorialsEnabled == 0)
+  if (g_16065f8 == 0)
     return;
   if (((cTutorialManager*)g_pActiveTutorial)->IsSuppressed())
     return;
@@ -2485,3 +2485,11 @@ void __cdecl SetScenarioCoordinates(void* object, const ScenarioCoordinatePair* 
     ((void(__thiscall*)(void*, ScenarioCoordinatePair*, ScenarioCoordinatePair))(*(void***)window)[0x31])(window, &result, *position);
     ((void(__thiscall*)(void*, float, float))(*(void***)object)[0x19])(object, result.x, result.y);
 }
+
+// globals this file uses, with the values the game starts with
+float g_0148cfe8 = 3.0f;  // 0x0148cfe8
+float g_015ad360 = 0.04f;  // 0x015ad360
+uint8_t g_015ad450[12] = { 52, 118, 72, 158, 4, 177, 177, 0, 69, 105, 15, 73 };  // 0x015ad450
+uint8_t g_015ad45c[12] = { 113, 225, 255, 118, 4, 177, 177, 0, 69, 105, 15, 73 };  // 0x015ad45c
+uint8_t g_015ad468[60] = { 19, 143, 3, 172, 4, 177, 177, 0, 69, 105, 15, 73, 7, 216, 229, 27, 4, 177, 177, 0, 69, 105, 15, 73, 140, 250, 96, 255, 4, 177, 177, 0, 69, 105, 15, 73, 162, 225, 60, 233, 4, 177, 177, 0, 69, 105, 15, 73, 243, 89, 16, 68, 4, 177, 177, 0, 69, 105, 15, 73 };  // 0x015ad468
+float g_16c7d74 = 0.0f;  // 0x016c7d74

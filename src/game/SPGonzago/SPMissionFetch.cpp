@@ -1917,3 +1917,6 @@ void FUN_01342770()
     ATTR(s_fetchAttrs[8], "mDropOffDistance", 0x3f69500, 0x24c,
          0x692ca0, 0x572810, 0xac88f0, 0x6930b0, 0x694fc0, 0xb1fbf0, 0xacbb80);
 }
+
+// globals this file uses, with the values the game starts with
+Key_s00c5_4110 gNullKey;  // 0x016907d4

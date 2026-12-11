@@ -138,7 +138,7 @@ extern u32   g_15a881c;           // 0x015a881c
 float gFadeFarSq = 360000.0f;          // 0x015a87fc
 float gFadeNearSq = 62500.0f;         // 0x015a8800
 float gLodNearSq = 62500.0f;          // 0x015a8804
-extern float gLodMidSq;           // 0x015a8808
+extern "C" float gLodMidSq;           // 0x015a8808
 int gTerrainPropVersion = 0; // 0x016c4bcc
 extern float kEffectNearDist;      // 0x01581338
 float kFadeStep = 0.33333334f;            // 0x013f26dc
@@ -181,7 +181,7 @@ cPlanetModel_s00e8_c120* PlanetModel();                      // 0x00b3d350
 bool Vector3Equal(const Vec3* a, const Vec3* b);  // 0x004232c0 (cdecl)
 float* Matrix3FromQuaternion(float* out, const void* q);   // 0x0059c190 (cdecl)
 bool GetFloatProperty(const void* obj, u32 id, float* out); // 0x0040cf10 (cdecl)
-extern Vec3  gReferencePos;       // 0x0167ea30
+extern "C" Vec3  gPlanetFocusX;       // 0x0167ea30
 extern Vec3  gZeroVec;            // 0x016c4bd8
 void* FUN_00e8bca0(void* self, void* tracked);   // 0x00e8bca0
 void  FUN_00e92a10(void* c);       // 0x00e92a10
@@ -679,9 +679,9 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
 
     // Squared distance to the reference point and the overhead-effect fade factor.
     const Vec3* pos = mpCreature->GetPosition();
-    float dy = gReferencePos.y;
-    float dz = gReferencePos.z;
-    float dx = gReferencePos.x;
+    float dy = gPlanetFocusX.y;
+    float dz = gPlanetFocusX.z;
+    float dx = gPlanetFocusX.x;
     dx -= pos->x;
     dy -= pos->y;
     dz -= pos->z;
@@ -920,3 +920,8 @@ void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
     if (!early)
         FUN_00e8be60();
 }
+
+// globals this file uses, with the values the game starts with
+u32 g_15a881c = 0xe1c1bb56u;  // 0x015a881c
+Vec3 gZeroVec;  // 0x016c4bd8
+extern "C" float gLodMidSq = 22500.0f;  // 0x015a8808

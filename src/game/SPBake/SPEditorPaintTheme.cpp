@@ -419,7 +419,7 @@ struct EditorValidityBits { uint32_t words[4]; };
 struct EditorResourceValidity {
     EditorValidityBits* GetValidity(EditorValidityBits* out, bool stopOnFirstFailure); // 0x004babe0
 };
-EditorValidityBits gDefaultValidityTests;                                       // 0x015da860
+extern "C" { EditorValidityBits sBits860; }                                       // 0x015da860
 EditorValidityBits* __cdecl CalculateEditorValidity(EditorValidityBits* out, EditorResourceValidity* resource,
     EditorValidityBits tests, bool stopOnFirstFailure);                                // 0x004f3de0
 
@@ -2107,7 +2107,7 @@ void DeletablePtrRange::DestroyRange(DeletablePtr* first, DeletablePtr* last)
 // @ 0x004babe0
 EditorValidityBits* EditorResourceValidity::GetValidity(EditorValidityBits* out, bool stopOnFirstFailure)
 {
-    CalculateEditorValidity(out, this, gDefaultValidityTests, stopOnFirstFailure);
+    CalculateEditorValidity(out, this, sBits860, stopOnFirstFailure);
     return out;
 }
 
@@ -2210,3 +2210,6 @@ bool SP::cSPEditorPaintTheme::IsRegionPaintType(uint32_t type)
         return false;
     }
 }
+
+// globals this file uses, with the values the game starts with
+cSPColorRGB gDefaultSkinColor;  // 0x015d6b98

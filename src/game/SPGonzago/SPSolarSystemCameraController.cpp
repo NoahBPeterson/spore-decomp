@@ -156,9 +156,9 @@ extern f32 g16dd3a4;
 extern f32 g16dd3a8;
 f32 g16dd3e8;
 f32 g16dd3ec;
-f32 g16dd3f8;
-f32 g16dd414;
-f32 g16dd418;
+extern "C" { f32 g_016dd3f8; }  // 0x016dd3f8
+extern "C" { f32 g_016dd418; }  // 0x016dd418
+extern "C" { f32 g_016dd414; }  // 0x016dd414
 extern f32 g16dd434;
 extern u8  g16dd3fc;
 extern u8  g16dd441;
@@ -308,7 +308,7 @@ inline float MaxSS(float a, float b) { return (a > b) ? a : b; }
 inline float MinSS(float a, float b) { return (a < b) ? a : b; }
 Vector3*    RotateTowards(Vector3* out, const Vector3* from, const Vector3* to, float t); // 0x00b0fd00
 float       PlanetRadiusAt(const Vector3* p);                                         // 0x00c375d0
-extern const Vector3    kUFOForward;       // 0x015b6de8
+extern "C" const Vector3    kUFOForward;       // 0x015b6de8
 namespace SP {
 class cGameTimeManager_s0101_9090 { public:
     uint32_t pad0[0x48 / 4];
@@ -455,16 +455,16 @@ float g_016dd3d8 = 0.0f;
 float g_016dd3dc = 0.0f;
 float g_016dd3f0 = 0.0f;
 float g_016dd3f4 = 0.0f;
-extern float g_016dd3f8;
+extern "C" float g_016dd3f8;  // 0x016dd3f8
 extern bool g_016dd3fc;
 bool g_016dd3fe = false;
-extern bool g_016dd3ff;
+extern "C" bool g_016dd3ff;  // 0x016dd3ff
 float g_016dd400 = 0.0f;
 float g_016dd404 = 0.0f;
 float g_016dd408 = 0.0f;
 float g_016dd40c = 0.0f;
-extern float g_016dd414;
-extern float g_016dd418;
+extern "C" float g_016dd414;  // 0x016dd414
+extern "C" float g_016dd418;  // 0x016dd418
 extern float g_016dd41c;
 extern float g_016dd420;
 extern float g_016dd424;
@@ -474,8 +474,8 @@ extern float g_016dd430;
 extern float g_016dd434;
 extern float g_016dd438;
 extern float g_016dd43c;
-extern bool g_016dd440;
-extern bool g_016dd441;
+extern "C" bool g_016dd440;  // 0x016dd440
+extern bool gViewFlagA;  // 0x016dd441
 
 float kCameraEpsilon = 1.52587891e-5f;   // not const: cl would fold the value into the code, and retail loads it
 float gSolarMinZoomDistance;
@@ -704,11 +704,11 @@ extern const float kFloatOne;           // 0x01485720 (_HK_REAL_ONE)
 extern const float kFacingDefaultX;     // 0x016dd444
 extern const float kFacingDefaultY;     // 0x016dd448
 extern const float kFacingDefaultZ;     // 0x016dd44c
-extern const float kCamDistance;        // 0x01465544 (1000.0f)
+extern "C" const float g_1465544;        // 0x01465544 (1000.0f)
 extern const float kCamFOV;             // 0x013f1cac (50.0f)
-extern const float kCamMaxZoom;         // 0x01488874 (0.1f)
-extern char vtbl_BehaviorMessage[];     // 0x013eb90c (UI::BehaviorMessage base vtable)
-extern char vtbl_SlotMessage[];         // 0x013eb844 (SlotMessage derived vtable)
+extern "C" const float k1488874;         // 0x01488874 (0.1f)
+extern "C" char vtbl_UI_BehaviorMessage[];     // 0x013eb90c (UI::BehaviorMessage base vtable)
+extern "C" char vtbl_SlotMessage[];         // 0x013eb844 (SlotMessage derived vtable)
 extern const float kEffectMaxDistance;  // 0x013fec70 (1500.0f)
 struct Vec4 { float x, y, z, w; };
 struct Matrix34 {
@@ -818,7 +818,7 @@ struct cCameraControllerBase : cCameraControllerPrimary, cListenerBase, cContent
 };
 extern const Vector3_s0101_9f50 kUFOForward_s0101_9f50;       // 0x015b6de8
 extern const Vector3_s0101_9f50 kWorldUp;          // 0x015b6df4
-extern const Quaternion_s0101_9f50 kIdentityOrient;// 0x015b6e00
+extern "C" const Quaternion_s0101_9f50 kIdentityOrient;// 0x015b6e00
 struct Matrix44Raw { float m[16]; };    // +0xf8 .. +0x137 (not initialized by the constructor)
 struct cSPSpacePlanetCameraController_s0101_9f50 : cCameraControllerBase {
     bool     mSnapTuning;          // +0x68
@@ -1268,7 +1268,7 @@ namespace SP {
 bool gCamShake = true;   // 0x015b6dac
 }
 namespace SP {
-extern const Vector3 kCamUp;  // 0x015b6df4
+extern "C" const Vector3 kCamUp;  // 0x015b6df4
 }
 namespace SP {
 extern Vector3 kCamOrigin;    // 0x016dd444 (default focus/velocity, .bss at runtime)
@@ -1816,7 +1816,7 @@ f32 cSPSpacePlanetCameraController::FUN_01017d30()
         f32 a = MOPS(FUN_00b3d350())->FUN_00b7e4d0() + g16dd3e8;
         f32 b = MOPS(FUN_00c37360())->FUN_00a0ab60();
         f32 c = MOPS(FUN_00b3d350())->FUN_00b7e4d0();
-        f32 d = (a - (c + b)) / (((g16dd414 + g16dd418) * 0.5f) * g16dd3f8);
+        f32 d = (a - (c + b)) / (((g_016dd418 + g_016dd414) * 0.5f) * g_016dd3f8);
         if (this->m194 != 0)
             d = -d;
         res = d;
@@ -2340,7 +2340,7 @@ cSPSpaceCameraController::cSPSpaceCameraController(IRefCounted* target)
 // @ 0x0101a9d0
 cSPSpacePlanetCameraController_s0101_9f50::cSPSpacePlanetCameraController_s0101_9f50(IRefCounted* target)
 : cCameraControllerBase(target) {
-    float dist = kCamDistance;
+    float dist = g_1465544;
     mDistance = dist;
     mSurfaceDistance = dist;
     mPullOut = dist;
@@ -2349,7 +2349,7 @@ cSPSpacePlanetCameraController_s0101_9f50::cSPSpacePlanetCameraController_s0101_
     mLookAtHeight = 0.0f;
     mPullOutRight = 0.0f;
     mPullOutUp = 0.0f;
-    float maxZoom = kCamMaxZoom;
+    float maxZoom = k1488874;
     mMaxZoom = maxZoom;
     mPitch = maxZoom;
     mSnapTuning = false;
@@ -2439,7 +2439,7 @@ void cSPSpacePlanetCameraController_s0101_9f50::UpdateEffects()
 
     SlotMessage msg;
     msg.mArg = 0;
-    msg.mVtable = vtbl_BehaviorMessage;
+    msg.mVtable = vtbl_UI_BehaviorMessage;
     _InterlockedExchange(&msg.mRefCount, 0);
     msg.mVtable = vtbl_SlotMessage;
     msg.mListenerMask = 0;
@@ -3334,7 +3334,7 @@ void SP::cDefaultCameraController::ReadProperties()
     READ_F(g_016dd400, 1.0f, 0x48775e8);
     READ_F(g_016dd3d8, 0.0500000007f, 0x5baf74f);
     READ_F(g_016dd3d4, 0.00100000005f, 0x5baf750);
-    READ_BOOL(g_016dd441, 1, 0x4a0b118);
+    READ_BOOL(gViewFlagA, 1, 0x4a0b118);
     READ_BOOL(g_016dd440, 0, 0x4a4bb05);
     READ_BOOL(g_016dd3ff, 0, 0x4a4bb09);
     READ_BOOL(g_016dd3fc, 0, 0x4a4bb1c);
@@ -3604,3 +3604,21 @@ void PropTableInit_0c40()
     d.offset = 0x80u;
     g_props_0c40[8] = d;
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float g_13eb1bc = -1.0f; }  // 0x013eb1bc
+float g_13ebca0 = 0.0001f;  // 0x013ebca0
+float g_13ec4d0 = 100.0f;  // 0x013ec4d0
+float DAT_013f89b8 = -1.5258789e-05f;  // 0x013f89b8
+float DAT_013f9428 = 0.001f;  // 0x013f9428
+float DAT_013fdf1c = -0.30103f;  // 0x013fdf1c
+u32 DAT_01495910 = 0xf62defu;  // 0x01495910
+f32 g15b6d8c = 10.0f;  // 0x015b6d8c
+float DAT_015b6da8 = 0.5f;  // 0x015b6da8
+PropDesc g_props_0c40[11];  // 0x015b6e28
+u8 g16dd3fc = 0;  // 0x016dd3fc
+u32 DAT_016dd444 = 0;  // 0x016dd444
+u32 DAT_016dd448 = 0;  // 0x016dd448
+u32 DAT_016dd44c = 0;  // 0x016dd44c
+VecPairIF g_016dda14;  // 0x016dda14
+VecPairIF g_016dda28;  // 0x016dda28

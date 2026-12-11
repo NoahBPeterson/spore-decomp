@@ -413,7 +413,7 @@ struct Variant {
 // ---- items of slice s00e31670 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gColourCfgName[];      // 0x013f6b3c
+extern "C" const char g_allocName_13f6b3c[];      // 0x013f6b3c
 extern const wchar_t gMissingText[] = L"<Missing>";     // 0x013ffd4c L"<Missing>"
 struct IUnknown32_s00e3_3270 {
     virtual int AddRef();                    // +0x00
@@ -858,7 +858,7 @@ void ReloadAssetSwatch(void* pContext, cSPUILayout_s00e3_4290* pLayout);  // 0x0
 // ---- items of slice s00e34290 end
 
 // ---- items of slice s00e36150 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t* gspUIElementBase;                // 0x01440aec
+extern "C" uint8_t* g_listNodeOffset;                // 0x01440aec
 struct cTooltipSlot {
     float m_fX;
     float m_fY;
@@ -1882,7 +1882,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
 
     mpValueWindow = mpLayout->FindWindowByID(0x5e62a30, true);
 
-    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, gColourCfgName, 0, 0, 0, 0);
+    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, g_allocName_13f6b3c, 0, 0, 0, 0);
     if (pCfg)
         pCfg = new (pCfg) ColourCfg();
     mpColourCfg = pCfg;
@@ -2286,7 +2286,7 @@ Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep, bo
     pNode->Sd0(&pEnd);
 
     while (pIter != pEnd) {
-        IWinNode* pChild = (IWinNode*)(gspUIElementBase + *pIter);
+        IWinNode* pChild = (IWinNode*)(g_listNodeOffset + *pIter);
         if (!bFilter || (pChild->S28() & 1) != 0) {
             UIRectangleF childRect = *pChild->S38();
             UIRectangleF grown = childRect;
@@ -2417,7 +2417,7 @@ void cUITimedTooltip::UpdateLayout()
         ((IWinNode*)m_pWindow)->Scc(&pIter);
         ((IWinNode*)m_pWindow)->Sd0(&pEnd);
         while (pIter != pEnd) {
-            IWinNode* pNode = (IWinNode*)(gspUIElementBase + (uint32_t)(uintptr_t)pIter);
+            IWinNode* pNode = (IWinNode*)(g_listNodeOffset + (uint32_t)(uintptr_t)pIter);
             UIRectangleF* pRect = pNode->S38();
             pNode->S70(pRect->l + fDX, pRect->t + fDY);
             pIter = (uint32_t*)*pIter;
@@ -2530,3 +2530,6 @@ bool ColorPropertyBinding::SetValue(IPropertyList_s00e3_9ab0* pList)
     mValue[3] = value[3];
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { float DAT_016ac5ec[3]; }  // 0x016ac5ec

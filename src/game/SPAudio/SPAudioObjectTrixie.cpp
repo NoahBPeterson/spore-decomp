@@ -27,7 +27,7 @@ typedef unsigned int u32;
 typedef unsigned int size_type;
 
 extern char gEmptyString16[];  // 0x01667bac eastl::gEmptyString16
-extern char kEastlFile[];      // 0x013ebb38 "...EASTL/allocator.h"
+extern "C" char kEastlAllocFile[];      // 0x013ebb38 "...EASTL/allocator.h"
 char kEastlTag[] = "EASTL";       // 0x013f2150 "EASTL"
 
 int gTrixieClass = 0;       // 0x0166ef44
@@ -443,11 +443,11 @@ void VecTItem::DoInsertAtom(tItem* pos, const tItem* value)
     tItem* nd;
     if (n == 0) {
         n = 1;
-        nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     } else {
         n = n * 2;
         if (n == 0) nd = 0;
-        else nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        else nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     }
     tItem* p = mpBegin;
     tItem* endp = UninitCopyItems(p, pos, nd);
@@ -474,7 +474,7 @@ VecTE::VecTE(const VecTE& src)
     int n = src.mpEnd - src.mpBegin;
     TrackEntry* p = 0;
     if (n != 0)
-        p = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        p = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     mpBegin = p;
     mpEnd = p;
     mpCapacity = p + n;
@@ -581,11 +581,11 @@ void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value)
     TrackEntry* nd;
     if (n == 0) {
         n = 1;
-        nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     } else {
         n = n * 2;
         if (n == 0) nd = 0;
-        else nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        else nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     }
     TrackEntry* oldBegin = mpBegin;
     TrackEntry* endp = UninitCopyTrackEntries(oldBegin, pos, nd);
@@ -712,11 +712,11 @@ void VecTrack::DoInsertValue(Track* pos, const Track& value)
     Track* nd;
     if (n == 0) {
         n = 1;
-        nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     } else {
         n = n * 2;
         if (n == 0) nd = 0;
-        else nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        else nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     }
     Track* oldBegin = mpBegin;
     Track* endp = UninitCopyTracks(oldBegin, pos, nd);
@@ -995,3 +995,6 @@ bool SP_Audio_Trixie_Register()
                                      gSymUseLo, gSymUseHi, 2, 0);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+char kStrSymUse[] = "use";  // 0x01453a40

@@ -2359,3 +2359,8 @@ E40* Vec40::erase(E40* first, E40* last)
     end = end + n;
     return first;
 }
+
+// globals this file uses, with the values the game starts with
+char g_uiImage[64];  // 0x0166aacc
+TextLayout g_defaultTextLayout;  // 0x0166aaf8
+char g_defaultTextStyle[640];  // 0x0166ae78

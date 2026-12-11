@@ -404,7 +404,7 @@ void** g_15fa01c = 0;
 struct ResourceKey {
   uint32_t a, b, c;
 };
-extern EA::ResourceMan::Key g_key_1526560;
+extern "C" EA::ResourceMan::Key g_key_1526560;  // 0x01526560
 struct ILayoutObj {
   virtual void a0(); virtual void a1(); virtual void a2(); virtual void* a3();
   virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();

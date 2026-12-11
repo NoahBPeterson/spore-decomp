@@ -11,7 +11,7 @@
 extern void*  g_pFreeRLChunk;        // 0x166b0f8
 extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
-extern const char g_scopeHeaps[];    // 0x1440548
+extern "C" const char g_scopeHeaps[];    // 0x1440548
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 
@@ -20,7 +20,7 @@ void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned 
 extern void*  g_pFreeRLChunk;        // 0x166b0f8
 extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
-extern const char g_scopeHeaps[];    // 0x1440548
+extern "C" const char g_scopeHeaps[];    // 0x1440548
 struct Mutex {
     void Lock(const char*);   // 0x9221b0
     void Unlock();            // 0x922270
@@ -161,3 +161,7 @@ DisplayList* __cdecl AllocDisplayListEntry()
     p->f18 = 0;
     return p;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_pFreeRLChunk = 0;  // 0x0166b0f8
+char g_mutexHeaps[24];  // 0x0166b100

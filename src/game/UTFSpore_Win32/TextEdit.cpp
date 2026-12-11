@@ -61,7 +61,7 @@ void VectorClear(void* begin, void* end, void* zero);                           
 
 typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
 CharFilterHookFn g_charFilterHook;                                                                      // 0x0166b210
-extern "C" uint32_t g_SerTypeTable[];                                                                          // 0x0154eea0
+extern "C" uint32_t kSerTypeTable[];                                                                          // 0x0154eea0
 
 #define VSLOT_CAT2(a, b) a##b
 #define VSLOT_CAT(a, b) VSLOT_CAT2(a, b)
@@ -996,7 +996,7 @@ bool __cdecl SerWriteDwordArray(SerWriteOut* out, SerReadTarget* srcObj, SerProp
     if (dst != 0) {
         out->mpData = dst;
         out->mCount = prop->mCount;
-        out->mTypeId = g_SerTypeTable[prop->mTypeCode & 0xfff];
+        out->mTypeId = kSerTypeTable[prop->mTypeCode & 0xfff];
         for (uint32_t i = 0; i < prop->mCount; i++)
             *dst++ = *src++;
         return true;

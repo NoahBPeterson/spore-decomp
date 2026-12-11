@@ -171,7 +171,7 @@ extern MeshStreamerTable gMeshStreamerTable;          // 0x01676050
 // ---- items of slice s00a93cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gDefaultPosition[3];                                     // 0x0167889c, runtime-initialised zero vector
 float gDefaultLODScale[2];                                     // 0x01678860
-extern float g_1485720;
+extern "C" float DAT_01485720;  // 0x01485720
 float g_13f11c8 = 1e-06f;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
@@ -645,7 +645,7 @@ typedef unsigned int   u32_s00a9_78d0;
 struct Vector3_t { float x, y, z; };   // 0xc
 extern void* operator_new(uint size, const char* name, uint, uint, uint, uint); // (0xf473a0)
 extern u16_s00a9_78d0     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
-extern u16_s00a9_78d0     gEmptyString16Cap[];   // (0x1667bad)
+extern "C" u16_s00a9_78d0     g_1667bad[];   // (0x1667bad)
 struct Str16                          // eastl::string16-ish (0xc bytes)
 {
 	const void* mpBegin;               // +0x00
@@ -855,7 +855,7 @@ void* Elem1C_write_vector(void* stream, Elem1CVec* vec);
 void* Elem1C_write_vector2(void* stream, Elem1CVec* vec);
 extern "C" void FUN_006fd140(void*, void*, void*);                      // 0x006fd140
 extern "C" void FUN_006fd250(void*, void*, void*);                      // 0x006fd250
-extern "C" char g_13ebb38[];                                            // EASTL allocator name
+extern "C" char kEastlAllocFile[];                                            // EASTL allocator name  // 0x013ebb38
 // ---- items of slice s00a987c0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -1013,7 +1013,7 @@ float gQuarterPi = 0.785398185f;   // 0x01565424 angle scale constant
 extern "C" float DAT_01678ffc = 0.0f;      // angle divisor constant
 float gWiggleFrequency;      // 0x01678f38 wiggle frequency
 float gWiggleWrapScale;      // 0x01678fe8 wiggle wrap scale
-extern "C" float DAT_01677840[];    // wiggle table (interleaved pairs)
+extern "C" float gSinCosTable[];    // wiggle table (interleaved pairs) 0x01677840
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
 typedef unsigned char byte;
@@ -1348,7 +1348,7 @@ extern "C" bool FUN_00a79f60(void* a1, float dt, void* a3, const float* a4, cons
 typedef unsigned int uint32;
 struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
-extern uint32 kTimestepFlags;   // 0x01679034  timestep flag mask A
+extern "C" uint32 kTimestepFlags;   // 0x01679034  timestep flag mask A
 extern uint32 g_1679038;   // 0x01679038  timestep flag mask B
 struct cMetaParticle {
     char pad[0x28];
@@ -1363,7 +1363,7 @@ struct cMetaParticlesEffect_s00a9_dc00 {
 // ---- items of slice s00a9ddd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint32_t g_Mask[2];     // 0x01678f3c (bitset mask)
 extern const float kZero;      // 0x01485378
-extern uint32_t g_Mask5430;    // 0x01565430
+extern "C" uint32_t g_Mask5430;    // 0x01565430
 extern float g_HalfPi;         // 0x01565424
 float g_Inv = 0.0f;            // 0x01678ffc
 extern float g_Mat9[9];        // 0x01679010
@@ -2094,7 +2094,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mSourceTransform.mTranslation.x = gDefaultPosition[0];
     mSourceTransform.mTranslation.y = gDefaultPosition[1];
     mSourceTransform.mTranslation.z = gDefaultPosition[2];
-    mSourceTransform.mScale = g_1485720;
+    mSourceTransform.mScale = DAT_01485720;
 
     ((MatCtor*)&mSourceTransform.mRotation)->FUN_0041cb40(g_1678948);
 
@@ -2103,7 +2103,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mRigidTransform.mTranslation.x = gDefaultPosition[0];
     mRigidTransform.mTranslation.y = gDefaultPosition[1];
     mRigidTransform.mTranslation.z = gDefaultPosition[2];
-    mRigidTransform.mScale = g_1485720;
+    mRigidTransform.mScale = DAT_01485720;
 
     ((MatCtor*)&mRigidTransform.mRotation)->FUN_0041cb40(g_1678948);
 
@@ -2121,7 +2121,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mLODAlphaScale.x = gDefaultLODScale[0];
     mLODAlphaScale.y = gDefaultLODScale[1];
 
-    float cv = g_1485720;
+    float cv = DAT_01485720;
     mEmitVelocityScale = cv;
     mEmitScale = cv;
     mLifeScale = cv;
@@ -2917,7 +2917,7 @@ void* FUN_00a98480(void* stream, int version)
 		pRef->mn1c = 0;
 		pRef->mStr.mpBegin = gEmptyString16;
 		pRef->mStr.mpEnd = gEmptyString16;
-		pRef->mStr.mCapacity = (u32_s00a9_78d0)gEmptyString16Cap;
+		pRef->mStr.mCapacity = (u32_s00a9_78d0)g_1667bad;
 		pRef->mf30 = 0.0f;
 		obj = pRef;
 	}
@@ -3074,7 +3074,7 @@ void Elem1CVec::insert(Elem1C* pos, unsigned int n, const Elem1C* v)
         if (oldN == 0) newCap = 1;
         unsigned int want = oldN + n;
         if (newCap <= want) newCap = want;
-        Elem1C* mem = newCap ? (Elem1C*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        Elem1C* mem = newCap ? (Elem1C*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, (int)kEastlAllocFile, 0xd1) : 0;
         Elem1C* q = Elem1C_copy_range(mpBegin, pos, mem);
         Elem1C_fill(q, n, v);
         Elem1C* r = Elem1C_copy_range(pos, mpEnd, q + n);
@@ -3461,8 +3461,8 @@ void __cdecl FUN_00a9aff0(float t, const void* list, const float* a, float* b)
         unsigned idx = (unsigned)bits & 0xf;
 
         float frac = f - (float)(bits + (int)0xb4c00000) * gWiggleWrapScale;
-        float s0 = DAT_01677840[idx * 2];
-        float s1 = DAT_01677840[idx * 2 + 1];
+        float s0 = gSinCosTable[idx * 2];
+        float s1 = gSinCosTable[idx * 2 + 1];
         float s = (s1 - (s0 * frac) * 0.5f) * frac + s0;
 
         b[1] = b[1] + e->v[0] * s;
@@ -4218,3 +4218,10 @@ void Emitter::FUN_00a9ef80(Particle_s00a9_ef80* p)
     ((Particle_s00a9_ef80*)p->node[0])->node[1] = p;
     em->count++;
 }
+
+// globals this file uses, with the values the game starts with
+MeshStreamerTable gMeshStreamerTable;  // 0x01676050
+float g16786e4 = 0.0f;  // 0x016786dc
+float g_Mat9[9];  // 0x01679010
+uint32 g_1679038;  // 0x01679038
+extern "C" uint32_t g_Mask5430 = 14;  // 0x01565430

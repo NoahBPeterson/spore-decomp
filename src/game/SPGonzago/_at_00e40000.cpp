@@ -604,7 +604,7 @@ struct TimelineWin {
     virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
     virtual Vec2 Transform(Vec2 v); // +0xc0
 };
-extern "C" unsigned short DAT_01667bae;        // 0x1667bae
+extern "C" unsigned short g_1667bae;        // 0x1667bae
 struct ObjA8;
 struct IPropList;
 struct Timeline;
@@ -668,7 +668,7 @@ struct Timeline {
 // ---- items of slice s00e46600 end
 
 // ---- items of slice s00e47520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char DAT_013f6b3c[];                                // 0x13f6b3c "UI"
+extern "C" const char g_allocName_13f6b3c[];                                // 0x13f6b3c "UI"
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -2954,7 +2954,7 @@ void* SPUIPropertyLayout::FUN_00e471e0()
     mbFlag6d = 0;
     mField70 = 0.0f;
     mField74 = 0.0f;
-    mpTextCap = &DAT_01667bae;
+    mpTextCap = &g_1667bae;
     mpTextBegin = &gEmptyString16;
     mpTextEnd = &gEmptyString16;
     mpOwnerH = 0;
@@ -3112,7 +3112,7 @@ void PL::FUN_00e47700(PtrVec* src)
         return;
 
     PL* p;
-    if (PL* t = (PL*)operator new[](0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+    if (PL* t = (PL*)operator new[](0x10c, g_allocName_13f6b3c, 0, 0, 0, 0))
         p = t->Fn471e0();
     else
         p = 0;
@@ -3140,7 +3140,7 @@ void PL::FUN_00e47700(PtrVec* src)
     int n = (int)(mVec.mEnd - mVec.mBegin);
     for (int i = 0; i < n; ++i) {
         PL* q;
-        if (PL* t = (PL*)operator new[](0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+        if (PL* t = (PL*)operator new[](0x10c, g_allocName_13f6b3c, 0, 0, 0, 0))
             q = t->Fn471e0();
         else
             q = 0;
@@ -3678,7 +3678,7 @@ void C::Setup()
 {
     if (!mbSetup) {
         if (mpParentWin && mLayoutKey) {
-            void* mem = operator new[](0x18, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
+            void* mem = operator new[](0x18, (const char*)&g_allocName_13f6b3c, 0, 0, 0, 0);
             CSpuiLayout* lay = mem ? (CSpuiLayout*)LayoutCtor(mem) : 0;
             mLayout.Set(lay);
 

@@ -475,7 +475,7 @@ struct cSPVector3_s0059_c4c0 {
     cSPVector3_s0059_c4c0() {}
     cSPVector3_s0059_c4c0(const cSPVector3_s0059_c4c0& o) : x(o.x), y(o.y), z(o.z) {}
 };
-extern const cSPVector3_s0059_c4c0 kZeroVector;      // 0x015E5B8C
+extern "C" const cSPVector3_s0059_c4c0 kZeroVector_15e5b8c;      // 0x015E5B8C
 namespace EA {
 template <typename T>
 class RefCountTemplate_s0059_c4c0 {
@@ -1354,7 +1354,7 @@ uint32_t SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::AddCreature(cEditorSki
             for (int i = 0; i < 3; i++)
                 block.mpData->mBounds[i] = *skin->GetBound(&cSPVector3_s0059_c4c0(), i);
         }
-        SP::cAnimatingCreature_s0059_c4c0* creature = mAnimWorld->CreateCreature(&block, 2, &kZeroVector, kIdentityQuat, true);
+        SP::cAnimatingCreature_s0059_c4c0* creature = mAnimWorld->CreateCreature(&block, 2, &kZeroVector_15e5b8c, kIdentityQuat, true);
         if (creature) {
             SP::cSPEditorAnimatedCreatureData_s0059_c4c0* data = new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimatedCreatureData_s0059_c4c0();
             mAnimatedCreatures[id] = data;
@@ -1373,7 +1373,7 @@ uint32_t SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::AddCreature(const void
     uint32_t id = 0;
     if (mAnimWorld && key) {
         id = mCurrentID;
-        SP::cAnimatingCreature_s0059_c4c0* creature = mAnimWorld->CreateCreature(key, 2, &kZeroVector, kIdentityQuat, true);
+        SP::cAnimatingCreature_s0059_c4c0* creature = mAnimWorld->CreateCreature(key, 2, &kZeroVector_15e5b8c, kIdentityQuat, true);
         if (creature) {
             SP::cSPEditorAnimatedCreatureData_s0059_c4c0* data = new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimatedCreatureData_s0059_c4c0();
             mAnimatedCreatures[id] = data;
@@ -1570,7 +1570,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::ResetCreature(uint32_t id)
 {
     SP::cAnimatingCreature_s0059_c4c0* creature = GetCreature(id);
     if (mAnimManager && creature) {
-        SetCreatureTargetPosition(id, kZeroVector, true, true);
+        SetCreatureTargetPosition(id, kZeroVector_15e5b8c, true, true);
         int anim = creature->PlayAnimation(0x4330667, 0);
         if (creature->mpHelper)
             ((QueuedBlender*)creature->mpHelper)->SelectPending(anim);

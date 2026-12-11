@@ -1772,3 +1772,8 @@ void adjust_heap(PairIF_s0052_c230* first, int topPosition, int heapSize, int po
     promote_heap(first, topPosition, position, value, compare);
 }
 }  // namespace eastl
+
+// globals this file uses, with the values the game starts with
+signed char DAT_013f18d0[3] = { 1, 1, -2 };  // 0x013f18d0
+signed char DAT_013f18d8[3] = { 2, -1, -1 };  // 0x013f18d8
+uint8_t DAT_013f1f10[64] = { 255, 127, 127, 0, 255, 127, 127, 0, 255, 127, 127, 0, 255, 127, 127, 0, 0, 0, 128, 0, 255, 255, 127, 127, 53, 250, 142, 60, 225, 46, 101, 66, 84, 248, 45, 64, 219, 15, 73, 64, 219, 15, 201, 63, 219, 15, 73, 63, 0, 0, 0, 52, 0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 127 };  // 0x013f1f10

@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13fa1d4[];
+extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 
 #include "game/types.h"
 #include <intrin.h>
@@ -297,10 +297,10 @@ static inline void LogTail(int arg, Planet* p, int text) {
 // ---- items of slice s0102df20 end
 
 // ---- items of slice s0102cd90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_15da7c4, g_15da7c8, g_15da7cc, g_15da7d0;   // 0x015da7c4
+extern uint32_t g_15da7c4; extern "C" uint32_t g_15da7c8; extern uint32_t g_15da7cc; extern uint32_t g_015da7d0;   // 0x015da7c4
 extern int    g_targetPlanetIndex;             // 0x015b751c
-extern void* vtbl_UIMessageBase[];   // 0x013eb90c
-extern void* vtbl_UIMessage[];       // 0x013eb844
+extern "C" void* vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" void* vtbl_SlotMessage[];       // 0x013eb844
 struct Vec3_s0102_cd90 {
     float x, y, z;
     Vec3_s0102_cd90() {}
@@ -500,14 +500,14 @@ struct UIMessage {
     void** vptr; volatile long rc; int d0; uint pad[11]; uint id; uint pad34; uint flags;
     UIMessage(uint id_, int data) {
         id = id_;
-        vptr = vtbl_UIMessageBase;
+        vptr = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&rc, 0);
-        vptr = vtbl_UIMessage;
+        vptr = vtbl_SlotMessage;
         flags = 0;
         d0 = data;
     }
     ~UIMessage() {
-        vptr = vtbl_UIMessage;
+        vptr = vtbl_SlotMessage;
         uint bit = 1;
         for (int i = 0; i < 32; i++) {
             if ((flags & bit) && ((IRel**)((char*)this + 8))[i * 2]) ((IRel**)((char*)this + 8))[i * 2]->Release();
@@ -787,7 +787,7 @@ void ResumeSpaceGame()
 // @ 0x0102cd40
 void CloseCommScreenToSpace()
 {
-    ((cCommScreen*)GetLayout((int)g_13fa1d4))->SetSpeakerText();
+    ((cCommScreen*)GetLayout((int)gCommSpeakerText))->SetSpeakerText();
     ((cCommScreen*)GetLayout(0))->SetResponseCount();
     ((cRewardReceiver*)GetRewardReceiver(0x2710))->Apply();
 
@@ -1048,7 +1048,7 @@ void Shutdown(void)
     obj->f024 = g_15da7c4;
     obj->f028 = g_15da7c8;
     obj->f02c = g_15da7cc;
-    obj->f030 = g_15da7d0;
+    obj->f030 = g_015da7d0;
     obj->f035 = 1;
     obj->f034 = 0;
     obj->f036 = 0;

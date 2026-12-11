@@ -52,7 +52,7 @@ int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 
 // unnamed retail callees and globals (address in the comment)
-extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
+extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
@@ -71,7 +71,7 @@ typedef float (__thiscall *VFn_fi)(void*, int);
 typedef void* (__thiscall *VFn_pf)(void*, float*);
 typedef void* (__thiscall *VFn_pii)(void*, int, int);
 #define VSLOT(o, n) (((Vtbl*)*(void**)(o))->mSlots[(n) / 4])
-extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
+extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
@@ -456,7 +456,7 @@ char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, 
     pos[0] = p[0];
     pos[1] = p[1];
     pos[2] = p[2];
-    float radius = DAT_01582e04;
+    float radius = kOffsetBase;
 
     if ((p4 & 0x4000) != 0) {
         void* nearNoun = cr->FUN_00c04590();
@@ -587,3 +587,6 @@ void __cdecl FUN_00d6d530(void* c, int p2, int p3, int p4, int p5, void* state, 
     if (egg)
         egg->Release();
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_01582f8c = 15.0f;  // 0x01582f8c

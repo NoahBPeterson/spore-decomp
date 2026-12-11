@@ -222,7 +222,7 @@ extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0
 extern "C" void SetMoneyString(double v, void* buf, int n, int a, int b);   // 0x008822e0
 extern "C" void SetNumberString(int lo, int hi, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
-extern Global16E0D08* g_16e0d08;                               // 0x016e0d08
+extern "C" Global16E0D08* g_16e0d08;                               // 0x016e0d08
 extern void* g_15b9448;                                        // 0x015b9448
 struct cSPUISpaceTrading {
     // The three sub-object vtable slots.  The original constructor and
@@ -279,7 +279,7 @@ extern "C" cSPSpaceTrading* GetSpaceTrading(void);             // 0x00b3d3d0
 extern "C" cSPUILayout_s0107_59c0*     FUN_00dd1ca0(void);                // 0x00dd1ca0 (global layout getter)
 extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
 extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
-extern Global16E0D08* g_16e0d08;                               // 0x016e0d08
+extern "C" Global16E0D08* g_16e0d08;                               // 0x016e0d08
 
 // ---- items of slice s01074bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char __cdecl FUN_008076f0(void* p);        // 0x008076f0

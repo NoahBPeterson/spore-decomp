@@ -1471,7 +1471,7 @@ struct AnimInfoCopyTag_007f8350 {};
 extern "C" AnimInfoStorage** __cdecl UninitializedCopyAnimInfo_007f8350(
     AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
     AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag); // 0x007f6e60
-extern char g_eastlVectorName_007f8350[];                // 0x013f6b3c
+extern "C" char g_13f6b3c[];                // 0x013f6b3c
 
 // @ 0x007f8350
 AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
@@ -1479,7 +1479,7 @@ AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
     int count = static_cast<int>(src->mpEnd - src->mpBegin);
     AnimInfoStorage* mem = count != 0
         ? static_cast<AnimInfoStorage*>(operator new[](
-            count * static_cast<int>(sizeof(AnimInfoStorage)), g_eastlVectorName_007f8350, 0, 0,
+            count * static_cast<int>(sizeof(AnimInfoStorage)), g_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
         : 0;
     mpBegin = mem;
@@ -1731,7 +1731,7 @@ void SPUIAnimationSequenceImpl::AddAnimation(const AnimationStorage* anim, EA::C
     entry->mType = type;
 }
 
-extern char g_eastlVectorName[]; // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c[]; // 0x013f6b3c
 
 // @ 0x007f90f0
 void AnimInfoVector::SetCapacity(uint32_t count)
@@ -1740,7 +1740,7 @@ void AnimInfoVector::SetCapacity(uint32_t count)
         AnimInfoStorage* mem = count != 0
             ? static_cast<AnimInfoStorage*>(operator new[](
                 static_cast<int>(count * sizeof(AnimInfoStorage)),
-                g_eastlVectorName, 0, 0,
+                g_allocName_13f6b3c, 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
             : 0;
         AnimInfoStorage* oldEnd = mpEnd;

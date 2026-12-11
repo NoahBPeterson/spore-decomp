@@ -474,7 +474,7 @@ namespace SP {
 extern const Vector3_s0105_d790 kAxis;              // 0x015b8da8  (fallback position)
 }
 namespace SP {
-extern const Vector3_s0105_d790 kUnit;              // 0x015b8db4  (reference unit vector)
+extern "C" const Vector3_s0105_d790 kUnit;              // 0x015b8db4  (reference unit vector)
 }
 namespace SP {
 extern const float kSpinMin;             // 0x015b8dfc
@@ -512,8 +512,8 @@ extern const float kMinLength;           // 0x0149bfc0 = 1.5258789e-05
 extern float __cdecl GetVelocityLimit();
 extern const float kVectorEpsilon;         // 0x013ec4b8: 1e-8f
 extern const float kHalf;                  // 0x01471064: 0.5f
-extern const float kSpeedScale;            // 0x013ebc5c: 25.0f
-extern const float kOne;                   // 0x01485720: 1.0f
+extern const float kDefaultFeedbackTimerLimit;            // 0x013ebc5c: 25.0f
+extern "C" const float DAT_01485720;                   // 0x01485720: 1.0f
 extern const float kNormalSpeed;           // 0x015b8d8c
 extern const float kBoostSpeed;            // 0x015b8d90
 typedef unsigned char uchar;
@@ -535,7 +535,7 @@ extern Vector3_s0105_e6d0* __cdecl RotateTowards(Vector3_s0105_e6d0* out, const 
 extern Quaternion_s0105_e6d0* __cdecl QuaternionFromFacingAndUp(Quaternion_s0105_e6d0* out, const Vector3_s0105_e6d0* facing,
                                                     const Vector3_s0105_e6d0* up);
 extern const Vector3_s0105_e6d0 kOrigin;              // 0x016e2114: (0,0,0)
-extern const Vector3_s0105_e6d0 kLocalForward;        // 0x015b8da8: local forward axis
+extern "C" const Vector3_s0105_e6d0 kLocalForward;        // 0x015b8da8: local forward axis
 struct SpatialObject {
     virtual void vf00();
     virtual void vf01();
@@ -850,8 +850,8 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     }
 
     float turnAmount = out->mTurnAmount * kHalf;
-    if (turnAmount > kOne)
-        turnAmount = kOne;
+    if (turnAmount > DAT_01485720)
+        turnAmount = DAT_01485720;
 
     Vector3_s0105_e6d0 rotated;
     RotateTowards(&rotated, &local, &mFacing, turnAmount);
@@ -866,7 +866,7 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     void* currentPlanet = starManager->GetCurrentPlanet();
     if (ufo->GetPlanet() == currentPlanet)
         speed = kBoostSpeed;
-    speed *= kSpeedScale;
+    speed *= kDefaultFeedbackTimerLimit;
 
     out->mVelocity.x = local.x * speed;
     out->mVelocity.y = local.y * speed;
@@ -879,3 +879,6 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     if (GetVelocityLimit() < distance)
         out->mVelocity = kOrigin;
 }
+
+// globals this file uses, with the values the game starts with
+Vector3 g_effectPosition;  // 0x016e20fc

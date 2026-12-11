@@ -198,3 +198,6 @@ bool __cdecl FUN_01138ec0(void* self)
     return true;
 }
 }}}  // namespace rw::audio::core
+
+// globals this file uses, with the values the game starts with
+u8 g_sndCfg02 = 0;  // 0x016e7c00

@@ -299,3 +299,6 @@ int XmlFlushTailB(char* state)
     }
     return *(int*)(state + 0x19c);
 }
+
+// globals this file uses, with the values the game starts with
+unsigned gNextRequestId = 1;  // 0x0154db08

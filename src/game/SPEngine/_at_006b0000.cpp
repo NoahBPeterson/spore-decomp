@@ -361,7 +361,7 @@ static inline void RotScaleElem(const XformKernel* xf, float* p)
 // ---- items of slice s006b9510 end
 
 // ---- items of slice s006ba2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t g_emptyStrW[];                                 // 0x1667bae
+extern "C" const wchar_t g_1667bae[];                                 // 0x1667bae
 extern const float        DAT_01485720;                             // 0x1485720
 typedef unsigned int UINT;
 typedef void* HWND;
@@ -371,7 +371,7 @@ struct EStrW {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     void* mpAllocator;
-    EStrW() : mpBegin((wchar_t*)g_emptyStrW), mpEnd((wchar_t*)g_emptyStrW), mpCapacity((wchar_t*)g_emptyStrW + 1) {}
+    EStrW() : mpBegin((wchar_t*)g_1667bae), mpEnd((wchar_t*)g_1667bae), mpCapacity((wchar_t*)g_1667bae + 1) {}
     ~EStrW() { if (((char*)mpCapacity - (char*)mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 int __cdecl EStrW_format(EStrW* s, const wchar_t* fmt, ...);
@@ -387,7 +387,7 @@ struct cTransform {
 extern const float        DAT_016062b8_s006b_a2f0;                             // 0x16062b8
 extern const float        DAT_016062bc_s006b_a2f0;                             // 0x16062bc
 extern const unsigned int DAT_016062c0_s006b_a2f0;                             // 0x16062c0
-extern const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
+extern "C" const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
 void* __cdecl FUN_00453b20(Matrix3*, int, float);                   // builds a Matrix3
 void* __cdecl FUN_0069b1c0(void*, int, int);                        // 0x0069b1c0
 Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
@@ -1175,3 +1175,8 @@ bool __cdecl FUN_006bb4b0(unsigned a, unsigned b, const wchar16_s006b_b1c0* path
     int r = WideSpawn(buf, args.mpBegin, 0);
     return r == 0;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_016062b8 = 0.0f;  // 0x016062b8
+float DAT_016062bc = 0.0f;  // 0x016062bc
+float DAT_016062c0 = 0.0f;  // 0x016062c0

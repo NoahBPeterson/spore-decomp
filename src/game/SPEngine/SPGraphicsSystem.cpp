@@ -693,7 +693,7 @@ void CreateMesh_d960(cIMeshBuilder* mb, float a, float b, int c, int d);        
 void CreateArrowheadMesh(cIMeshBuilder* mb, float size);                             // 0x0071d0d0
 void CreateMesh_d2f0(cIMeshBuilder* mb, float size);                                 // 0x0071d2f0
 void CompileMeshData(cMeshData* data, cGameModelResource* model, int a, int b);      // 0x0072c0a0
-extern const BuiltinVec3 kOneVector;                                                 // 0x0153b70c
+extern "C" const BuiltinVec3 kOneVector;                                                 // 0x0153b70c
 
 struct BuiltinModelVector {
     ScopedRef<cGameModelResource>* mpBegin;

@@ -836,3 +836,6 @@ bool Pixie_Register(void)
         spEapdSyms.mClass, reinterpret_cast<void*>(pixie_use), spEapdSyms.mUse.a, spEapdSyms.mUse.b, 2, 0);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+char kSymUse[] = "use";  // 0x01453a40

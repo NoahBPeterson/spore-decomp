@@ -28,7 +28,7 @@ struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_eastlTag[];
+extern "C" char g_allocName_13f6b3c[];  // 0x013f6b3c
 
 // ---- items of slice s00836910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 const wchar_t* gDataUriPrefix = L"data:";   // 0x01548788
@@ -380,7 +380,7 @@ int UShortVec::ReverseFind(uint16_t c, uint32_t position)
 void BoolVec::ReserveBuffer(uint32_t n)
 {
     if (n > 1) {
-        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_eastlTag, 0, 0,
+        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_allocName_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         mpBegin = m;
@@ -595,7 +595,7 @@ void cDataURI::init(const wchar_t* p)
 void RawFixed::Reserve(uint32_t n)
 {
     if (n != 0xffffffffu && n > (uint32_t)(mEnd - mBegin)) {
-        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_eastlTag, 0, 0,
+        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_allocName_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         uint32_t size = (uint32_t)(mEnd - mBegin);

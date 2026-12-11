@@ -63,7 +63,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
-extern SP::cDataSerializerGeneric sOrnamentFields[]; // 0x01573fe0
+extern "C" SP::cDataSerializerGeneric sOrnamentFields[]; // 0x01573fe0
 
 // ---- items of slice s00c3ee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -226,7 +226,7 @@ extern "C" f32 g_13eb960;            // 0x013eb960
 extern "C" f32 g_13ec5b4;            // 0x013ec5b4  (1000.0f)
 extern "C" f32 g_146cb48;            // 0x0146cb48  (FLT_MAX)
 extern "C" f32 g_13f9428;            // 0x013f9428
-extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
+extern "C" f32 DAT_01485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" f64 g_1447a10;            // 0x01447a10
 extern "C" u8  g_168e65c;            // 0x0168e65c
 void* __cdecl   FUN_00f21760(void* obj, void* arg);                       // 0x00f21760
@@ -464,9 +464,9 @@ struct IQuery {
 // ---- items of slice s00c68280 end
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
-extern char g_varListBase[];        // 0x0157a9e0
+extern "C" char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
+extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
+extern "C" char g_varListBase[];        // 0x0157a9e0
 extern "C" float __cdecl sqrtf(float fValue);   // x87 fsqrt
 class cOutStream;
 struct tAnalysisInfo {
@@ -632,7 +632,7 @@ inline const T& tMax(const T& a, const T& b)
 // ---- items of slice s00c8c9d0 end
 
 // ---- items of slice s00c8db30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kOneHalf;      // 0x01471064
+extern const float DAT_01471064;      // 0x01471064
 struct Vec3_s00c8_db30 { float x, y, z; };
 namespace EA {
 namespace IO {
@@ -784,7 +784,7 @@ struct MWModelSlot {                                // a counted-reference slot 
     MWModelSlot& Assign(MWModel* pModel);           // 0x00478db0 (thiscall, ret 4)
 };
 void*   CopyRefs(void* pFirst, void* pLast, void* pOut); // 0x005f4e10 (eastl copy_impl::do_copy)
-extern const Vec3_s00c8_db30  kSPColorRed;   // 0x0157a9d0
+extern "C" const Vec3_s00c8_db30  kSPColorRed;   // 0x0157a9d0
 // ---- items of slice s00c8db30 end
 
 // 0x00c40150: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c40150/s00c40150.cpp
@@ -938,7 +938,7 @@ void cInteractiveOrnament_s00c4_04c0::SetLifetime_00c40830(f32 seconds, u8 keepM
     }
     OrnModel* model2 = mpModel_d0;
     if (model2 != 0)
-        model2->mAlpha_58 = g_1485720;
+        model2->mAlpha_58 = DAT_01485720;
 }
 
 // @ 0x00c408f0
@@ -1115,7 +1115,7 @@ void tAnalysisVector::Insert(tAnalysisInfo* pPosition, uint32_t nCount, const tA
             nCapacity = nNeeded;
         tAnalysisInfo* pNew = 0;
         if (nCapacity != 0)
-            pNew = (tAnalysisInfo*)operator new[](nCapacity * sizeof(tAnalysisInfo), g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+            pNew = (tAnalysisInfo*)operator new[](nCapacity * sizeof(tAnalysisInfo), g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
         void* pMid = CopyVec3Range((Vec3*)mpBegin, (Vec3*)pPosition, (Vec3*)((uint32_t)pNew));
         CopyVec12((tAnalysisInfo*)pMid, (int32_t)nCount, &value);
         uint32_t nBytes = nCount * sizeof(tAnalysisInfo);
@@ -1226,9 +1226,9 @@ void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const V
                     pSelf->mSpatial.mExtentsMax.z =
                         (pModel->mCameraLOD - pModel->mBBoxMaxY) + pSelf->mSpatial.mExtentsMax.z;
                     {
-                        float fMidX = (pSelf->mSpatial.mExtentsMin.x + pSelf->mSpatial.mExtentsMax.x) * kOneHalf;
-                        float fMidY = (pSelf->mSpatial.mExtentsMin.y + pSelf->mSpatial.mExtentsMax.y) * kOneHalf;
-                        float fMidZ = (pSelf->mSpatial.mExtentsMin.z + pSelf->mSpatial.mExtentsMax.z) * kOneHalf;
+                        float fMidX = (pSelf->mSpatial.mExtentsMin.x + pSelf->mSpatial.mExtentsMax.x) * DAT_01471064;
+                        float fMidY = (pSelf->mSpatial.mExtentsMin.y + pSelf->mSpatial.mExtentsMax.y) * DAT_01471064;
+                        float fMidZ = (pSelf->mSpatial.mExtentsMin.z + pSelf->mSpatial.mExtentsMax.z) * DAT_01471064;
                         float fA = ((pSelf->mSpatial.mExtentsMax.y - fMidY) * (pSelf->mSpatial.mExtentsMax.y - fMidY))
                                  + ((pSelf->mSpatial.mExtentsMax.z - fMidZ) * (pSelf->mSpatial.mExtentsMax.z - fMidZ))
                                  + ((pSelf->mSpatial.mExtentsMax.x - fMidX) * (pSelf->mSpatial.mExtentsMax.x - fMidX));
@@ -1379,9 +1379,9 @@ unsigned int __fastcall Spatial_LoadModel(Spatial* pSelf, int, void* pWorld)
     }
     {
         Vec3_s00c8_db30 vMid;
-        vMid.x = (pSelf->mExtentsMin.x + pSelf->mExtentsMax.x) * kOneHalf;
-        vMid.y = (pSelf->mExtentsMin.y + pSelf->mExtentsMax.y) * kOneHalf;
-        vMid.z = (pSelf->mExtentsMin.z + pSelf->mExtentsMax.z) * kOneHalf;
+        vMid.x = (pSelf->mExtentsMin.x + pSelf->mExtentsMax.x) * DAT_01471064;
+        vMid.y = (pSelf->mExtentsMin.y + pSelf->mExtentsMax.y) * DAT_01471064;
+        vMid.z = (pSelf->mExtentsMin.z + pSelf->mExtentsMax.z) * DAT_01471064;
         float fMax = (pSelf->mExtentsMax.z - vMid.z) * (pSelf->mExtentsMax.z - vMid.z)
                    + (pSelf->mExtentsMax.y - vMid.y) * (pSelf->mExtentsMax.y - vMid.y)
                    + (pSelf->mExtentsMax.x - vMid.x) * (pSelf->mExtentsMax.x - vMid.x);
@@ -1395,3 +1395,9 @@ unsigned int __fastcall Spatial_LoadModel(Spatial* pSelf, int, void* pWorld)
     }
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" f32 g_13eb960 = 0.01f;  // 0x013eb960
+extern "C" f64 g_1447a10 = 0.10000000149011612;  // 0x01447a10
+extern "C" f32 g_146cb48 = 3.402823466e+38f;  // 0x0146cb48
+extern "C" u8 g_168e65c = 0;  // 0x0168e65c

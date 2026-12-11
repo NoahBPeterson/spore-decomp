@@ -1120,7 +1120,7 @@ struct Basis {
     Basis(const Basis& other) throw();
     Basis& operator=(const Basis& other) throw();
 };
-extern const Basis g_DefaultBasis; // 0x0169c054
+extern "C" const Basis g_DefaultBasis; // 0x0169c054
 struct Elem {
     uint16_t m_Flags;   // +0x00
     uint16_t m_Id;      // +0x02

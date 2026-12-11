@@ -23,7 +23,7 @@ extern "C" char g_154df28[];
 #include "EA/Trace/TraceHelper.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned g_timeout_143dffc;
+extern "C" unsigned g_timeout_143dffc;  // 0x0143dffc
 #include <windows.h>
 #include <stddef.h>
 #include <string.h>
@@ -53,7 +53,7 @@ public:
 };
 }
 }
-extern unsigned g_timeout_143dffc;
+extern "C" unsigned g_timeout_143dffc;  // 0x0143dffc
 namespace EA {
 namespace Trace {
 }
@@ -826,3 +826,4 @@ void TraceHelperTable_s0092_5770::RegisterHelper(TraceHelper_s0092_5770* h)
     mMutex.Unlock();
 }
 }}  // namespace EA::Trace
+extern "C" unsigned g_timeout_143dffc = 0xffffffffu;  // 0x0143dffc

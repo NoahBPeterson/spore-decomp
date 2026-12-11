@@ -140,12 +140,12 @@ struct Container {
 // ---- items of slice s00ed1880 end
 
 // ---- items of slice s00ed2600 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];  // 0x013ebb38
 extern char* g_16c7aa4;   // 0x016c7aa4
 extern unsigned g_015da7c4; // 0x015da7c4
-unsigned g_015da7c8 = 0; // 0x015da7c8
+extern "C" unsigned g_15da7c8 = 0; // 0x015da7c8
 unsigned g_015da7cc = 0; // 0x015da7cc
-unsigned g_015da7d0 = 0; // 0x015da7d0
+extern "C" unsigned g_15da7d0 = 0; // 0x015da7d0
 int   __stdcall FUN_00ed1f00(void*, int);                                         // 0xed1f00
 void  __cdecl eastl_RBTreeErase(void*, void*);           // 0x00921880
 void  __cdecl eastl_RBTreeInsert(void*, void*, void*, int); // 0x009216a0
@@ -333,7 +333,7 @@ struct BigVector {
 };
 BigElem* FUN_00ed3520(BigElem* first, BigElem* last, BigElem* dst);        // 0x00ed3520
 int   FUN_00ed34a0(int a, int b, int c);                                  // 0x00ed34a0
-inline void* SpNew(size_t n) { return operator new[]((unsigned)n, "Simulator", 0, 0, (const char*)&g_13ebb38, 0xd1); }
+inline void* SpNew(size_t n) { return operator new[]((unsigned)n, "Simulator", 0, 0, (const char*)&kEastlAllocFile, 0xd1); }
 void  FUN_00ed3570(BigElem* first, BigElem* last, BigElem* dst);           // 0x00ed3570
 struct SimPalette {
     void*    mpVtbl00;    // +0x00
@@ -680,17 +680,17 @@ extern const wchar_t g_13ec468[];    // L"" 0x013ec468
 static const float g_1488874 = 0.1f;        // 0x01488874: 0.1f
 extern const float g_1485378;        // 0x01485378: 0.0f
 static const float g_148a228 = 3.4028234663852886e+38f;        // 0x0148a228: FLT_MAX
-extern char     g_1489fe8;           // 0x01489fe8: terrain hint blocks, 0x30 bytes apart
-extern char     g_148a018;           // 0x0148a018
-extern char     g_148a048;           // 0x0148a048
-extern char     g_148a078;           // 0x0148a078
-extern char     g_148a0a8;           // 0x0148a0a8
+extern "C" char     g_1489fe8;           // 0x01489fe8: terrain hint blocks, 0x30 bytes apart
+extern "C" char     g_148a018;           // 0x0148a018
+extern "C" char     g_148a048;           // 0x0148a048
+extern "C" char     g_148a078;           // 0x0148a078
+extern "C" char     g_148a0a8;           // 0x0148a0a8
 struct Key12 {                       // resource key: instance/type/group
     uint32_t a, b, c;
 };
-extern Key12    g_15ac1f0;   // 0x015ac1f0
-extern Key12    g_15ac1fc;   // 0x015ac1fc
-extern Key12    g_15ac208;   // 0x015ac208
+extern "C" Key12    g_15ac1f0;   // 0x015ac1f0
+extern "C" Key12    g_15ac1fc;   // 0x015ac1fc
+extern "C" Key12    g_15ac208;   // 0x015ac208
 struct cNotifyTarget {
 virtual void v0();
 virtual void v1();
@@ -919,7 +919,7 @@ struct GData8a30 {                                // per-player data holder (SP:
 
 // ---- items of slice s00ed9150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1470f1c;
-unsigned char g_16065f8 = 0;
+extern "C" unsigned char g_bEditorMode = 0;  // 0x016065f8
 extern void* g_15ad298;
 typedef void  (__thiscall *FV_v_s00ed_9150)(void*);
 typedef void* (__thiscall *FV_p_s00ed_9150)(void*);
@@ -977,7 +977,7 @@ typedef void* (__thiscall *FnP)(void*);
 typedef void* (__thiscall *FnPI)(void*, int);
 typedef void* (__thiscall *FnPIII)(void*, int, int, int);
 typedef int   (__thiscall *FnII)(void*, int, int);
-extern uint8_t g_bEditorMode;          // 0x016065f8
+extern "C" uint8_t g_bEditorMode;          // 0x016065f8
 struct ModeObj {
     bool FUN_00ed4840();           // 0x00ed4840
     bool FUN_00ed48b0();           // 0x00ed48b0
@@ -997,8 +997,8 @@ struct CameraCtl {
 struct CursorTableObj {
     unsigned AddCursor(unsigned id, const wchar_t* name, int load, int a, int b);   // 0x00802050
 };
-extern uint32_t g_msgTable[];          // 0x0148a238  (0x7c bytes of message ids)
-extern uint32_t g_menuTable[];         // 0x015ac448  (0x78 entries of 0xc bytes)
+extern "C" uint32_t g_msgTable[];          // 0x0148a238  (0x7c bytes of message ids)
+extern "C" uint32_t g_menuTable[];         // 0x015ac448  (0x78 entries of 0xc bytes)
 struct ResourceMan {
     virtual void Unk00();
     virtual void Unk04();
@@ -1678,9 +1678,9 @@ void SimPalette::Launch(void* resource, char flag)
     void* data = 0;
     FUN_006447c0(0, &data);
     ((unsigned*)((char*)data + 0x24))[0] = g_015da7c4;
-    ((unsigned*)((char*)data + 0x24))[1] = g_015da7c8;
+    ((unsigned*)((char*)data + 0x24))[1] = g_15da7c8;
     ((unsigned*)((char*)data + 0x24))[2] = g_015da7cc;
-    ((unsigned*)((char*)data + 0x24))[3] = g_015da7d0;
+    ((unsigned*)((char*)data + 0x24))[3] = g_15da7d0;
     *((char*)data + 0x34) = 0;
 
     if (hash) {
@@ -1721,7 +1721,7 @@ void SimPalette::Launch(void* resource, char flag)
 void** RefMap::InsertUnique(void** result, RBNode* pos, void** key, char flag)
 {
     int side = (flag == 0 && pos != (RBNode*)&mAnchor && *key >= pos->mpValue) ? 1 : 0;
-    RBNode* node = (RBNode*)operator new[](0x14, "Simulator", 0, 0, (const char*)g_13ebb38, 0xd1);
+    RBNode* node = (RBNode*)operator new[](0x14, "Simulator", 0, 0, (const char*)kEastlAllocFile, 0xd1);
     if (&node->mpValue) {
         node->mpValue = *key;
         if (node->mpValue)
@@ -3009,7 +3009,7 @@ bool __stdcall FUN_00ed9cd0(int unused)
 // @ 0x00ed9e60
 bool __stdcall FUN_00ed9e60(char a)
 {
-    if (g_16065f8 == 0)
+    if (g_bEditorMode == 0)
         return false;
     if (((FV_r0)(*(void***)g_15ad298)[0x38 / 4])(g_15ad298) != 0)
         return false;
@@ -3962,3 +3962,11 @@ bool __fastcall FUN_00edbef0(char* self, int, int id, int* p)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_148a46c[4] = { -23, 26, -60, 7 };  // 0x0148a46c
+extern "C" char g_148a018 = 0;  // 0x0148a018
+extern "C" char g_148a078 = 0;  // 0x0148a078
+extern "C" char g_148a048 = 0;  // 0x0148a048
+extern "C" char g_148a0a8 = 0;  // 0x0148a0a8
+extern "C" char g_1489fe8 = 0;  // 0x01489fe8

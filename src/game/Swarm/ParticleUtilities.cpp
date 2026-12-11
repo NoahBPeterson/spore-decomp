@@ -51,7 +51,7 @@ struct VertexVec {
     void PushSlow(Vertex* pEnd, const Vertex* v);   // 0x00a7a9d0
     Vertex* erase(Vertex* first, Vertex* last);    // 0x00d73090 (thiscall, ret 8)
 };
-extern const Vec3 kDefaultDir;                      // 0x016770dc
+extern "C" const Vec3 kDefaultDir_16770dc;                      // 0x016770dc
 template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 struct PathBuilder {
@@ -77,7 +77,7 @@ static inline float SegLen(const Vec3& a, const Vec3& b)
 // ---- items of slice s00a7b370 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const Vec3 kDefaultDir;                      // 0x016770dc
+extern "C" const Vec3 kDefaultDir_16770dc;                      // 0x016770dc
 
 // ---- items of slice s00a78ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(fabs)
@@ -1076,7 +1076,7 @@ void PathBuilder::Build(bool skip)
                 v.dir.y = d.y * s;
                 v.dir.z = d.z * s;
             } else {
-                v.dir = kDefaultDir;
+                v.dir = kDefaultDir_16770dc;
             }
         } else if (nTan > 0) {
             const Vec3& t = (nTan > 1) ? mTangents.mpBegin[i] : mTangents.mpBegin[0];

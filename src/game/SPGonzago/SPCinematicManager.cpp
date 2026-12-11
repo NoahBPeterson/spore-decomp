@@ -49,8 +49,8 @@ struct WStr {
 };
 
 extern char vtbl_App_cLocaleChangeMessage[];     // 0x013eb918
-extern char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
-extern char vtbl_SlotMessage[];                  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];                  // 0x013eb844
 struct Holder {
     uint32_t pad[3];
     uint32_t mValue;

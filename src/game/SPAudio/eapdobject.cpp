@@ -216,7 +216,7 @@ int gObjCount = 0;                  // 0x167544c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int gOutletCount;               // 0x167545c
+extern "C" int gOutletCount;               // 0x167545c
 }
 }
 }
@@ -412,6 +412,7 @@ static void symbolinlet_symbol(t_inlet* x, t_symbol s);
 }
 }
 }
+// @ 0x00a49860
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -941,3 +942,6 @@ t_object* pd_checkobject(t_pd* x)
     return (*x)->c_isobject ? (t_object*)x : 0;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_symbol gEmptySymbol; } } }  // 0x0167589c

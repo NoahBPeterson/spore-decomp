@@ -9,8 +9,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" int64_t __stdcall _alldiv(int, int, int, int);
 extern wchar_t gEmptyStr;        // 0x01667bac: shared empty-string storage of eastl::basic_string<wchar_t>
-extern wchar_t gEmptyStrEnd;     // 0x01667bae: one past it
-extern const wchar_t kDot[];     // 0x01436614  L"."
+extern "C" wchar_t g_1667bae;     // 0x01667bae: one past it
+extern "C" const wchar_t kDot[];     // 0x01436614  L"."
 extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 #include <time.h>
 #include <string.h>
@@ -38,8 +38,8 @@ struct EntryFindData {
 void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void*);   // 0x00f47380
 extern wchar_t gEmptyStr;        // 0x01667bac: shared empty-string storage of eastl::basic_string<wchar_t>
-extern wchar_t gEmptyStrEnd;     // 0x01667bae: one past it
-extern const wchar_t kDot[];     // 0x01436614  L"."
+extern "C" wchar_t g_1667bae;     // 0x01667bae: one past it
+extern "C" const wchar_t kDot[];     // 0x01436614  L"."
 extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 struct WString {
     wchar_t* mpBegin;      // +0x00
@@ -52,7 +52,7 @@ struct WString {
     void insert(wchar_t* p, unsigned n, wchar_t c);
     void insert(wchar_t* p, const wchar_t* first, const wchar_t* last);   // 0x005f7da0
     WString& Erase(unsigned pos, unsigned n);                   // 0x004228e0
-    WString() : mpBegin(&gEmptyStr), mpEnd(&gEmptyStr), mpCapacity(&gEmptyStrEnd) {}
+    WString() : mpBegin(&gEmptyStr), mpEnd(&gEmptyStr), mpCapacity(&g_1667bae) {}
     WString(const WString& o) {
         mpBegin = 0;
         mpEnd = 0;

@@ -21,7 +21,7 @@ bool __cdecl fx_register_sound();  // 0x00a62ba0 (stays in the slice: not this o
 bool __cdecl fx_register_core();  // 0x00a62cc0 (stays in the slice: not this object's)
 
 // ---- items of slice s00a61f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_refDepth_167545c;        // 0x0167545c  (recursion guard, limit 1000)
+extern int g_outletCount_167545c;        // 0x0167545c  (recursion guard, limit 1000)
 static const char g_fxEmptyStr_13f2ce4[] = "set";  // 0x013f2ce4
 static const char g_fxMetaStr_14546a4[] = "obj";   // 0x014546a4
 static const char g_fxTableStr_145454c[] = "table";  // 0x0145454c "table"
@@ -87,12 +87,12 @@ void __cdecl fx_notify_value(FXTableBase* self, float nf)
     else
         v = 0.0f;
     void* p = *(void**)((char*)self + 0xc);
-    ++g_refDepth_167545c;
-    if (g_refDepth_167545c < 1000) {
+    ++g_outletCount_167545c;
+    if (g_outletCount_167545c < 1000) {
         for (void* it = *(void**)((char*)p + 8); it != 0; it = *(void**)it)
             EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)(*(void**)((char*)it + 4)), v);
     }
-    --g_refDepth_167545c;
+    --g_outletCount_167545c;
 }
 
 // @ 0x00a62690
@@ -143,12 +143,12 @@ extern const double g_14554f8;      // 0x014554f8 (1/6)
 static __forceinline void fx_decal_send(FXTableBase* self, float v)
 {
     void* p = *(void**)((char*)self + 0xc);
-    ++g_refDepth_167545c;
-    if (g_refDepth_167545c < 1000) {
+    ++g_outletCount_167545c;
+    if (g_outletCount_167545c < 1000) {
         for (void* it = *(void**)((char*)p + 8); it != 0; it = *(void**)it)
             EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)(*(void**)((char*)it + 4)), v);
     }
-    --g_refDepth_167545c;
+    --g_outletCount_167545c;
 }
 
 void __cdecl fx_decal_update(FXTableBase* self, float v)

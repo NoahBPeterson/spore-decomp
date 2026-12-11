@@ -586,3 +586,6 @@ RWXform::RWXform()
     mInt44 = -1;
     mChar48 = 0;
 }
+
+// globals this file uses, with the values the game starts with
+Matrix33 g_015da458;  // 0x015da458

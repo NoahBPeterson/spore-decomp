@@ -104,6 +104,12 @@ bool StreamChild::Close()
 }
 }}  // namespace EA::IO
 
+// @ 0x0093b6c0
+#pragma pack(push, 1)
+struct C_0093b6c0 { char pad[0x8]; int field; int Get(); };
+#pragma pack(pop)
+int C_0093b6c0::Get() { return field; }
+
 // @ 0x0093b6d0
 namespace EA { namespace IO {
 int StreamChild::GetState() const

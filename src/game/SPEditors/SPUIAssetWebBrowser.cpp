@@ -824,7 +824,7 @@ unsigned int g_15fa3f4 = 0;     // length of g_1526590
 extern "C" char g_13ef064[];       // "%ls"
 extern "C" char g_13ffec4[];       // "/"
 extern "C" wchar_t g_01667bac;     // eastl empty wstring begin
-extern "C" wchar_t g_01667bae;     // eastl empty wstring capacity
+extern "C" wchar_t g_1667bae;     // eastl empty wstring capacity 0x01667bae
 extern "C" char g_015268fc, g_01526908, g_01526914, g_01526920, g_0152692c, g_01526938;  // callout texts
 char FUN_0065be20(const wchar_t* path, void* out);                  // 0x0065be20 ExtractFeedPath
 int FUN_00472fe0(void* str, const char* fmt, const wchar_t* w);     // 0x00472fe0 sprintf
@@ -895,7 +895,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
             FeedEditClear(str);
             FUN_00472fe0(str, g_13ef064, dst);
             FeedEditWStr tmp;
-            tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_01667bae;
+            tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_1667bae;
             *(int*)(p + 0xa8) = 2;
             if (!FUN_0065be20(dst, &tmp)) {
               bool r = FUN_00809db0(owner, &g_01526914) != 0;
@@ -920,7 +920,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           FeedEditClear(str);
           FUN_00472fe0(str, g_13ef064, rest);
           FeedEditWStr tmp;
-          tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_01667bae;
+          tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_1667bae;
           *(int*)(p + 0xa8) = 1;
           if (!FUN_0065be20(rest, &tmp)) {
             bool r = FUN_00809db0(owner, &g_01526908) != 0;
@@ -979,3 +979,13 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
   }
   return false;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13ef064[] = "%ls";  // 0x013ef064
+extern "C" char g_13ffec4[104] = { 47, 0, 0, 0, 37, 0, 108, 0, 108, 0, 100, 0, 0, 0, 0, 0, 46, 0, 112, 0, 110, 0, 103, 0, 0, 0, 0, 0, 0, 0, -128, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 0, 0, 0, 0, -16, 127, 0, 0, 127, 67, -1, -1, 127, 127, -1, -1, -1, -1, 0, 0, 0, 63, 111, 18, -125, 58, -37, 15, 73, 64, 0, 0, 0, 52 };  // 0x013ffec4
+extern "C" char g_015268fc = -89;  // 0x015268fc
+extern "C" char g_01526908 = -121;  // 0x01526908
+extern "C" char g_01526914 = 59;  // 0x01526914
+extern "C" char g_01526920 = -121;  // 0x01526920
+extern "C" char g_0152692c = 100;  // 0x0152692c
+extern "C" char g_01526938 = 59;  // 0x01526938

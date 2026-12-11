@@ -979,3 +979,7 @@ void InitCommEventAttributes()
     ADD(15, "mElapsedTime", 0x037add49, 0x4c, UINT2_ATTR(UInt_mElapsedTime))
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot s_CommAttributes[2]; }  // 0x01566cf8
+namespace Simulator { AttrSlot cCommEvent_sAttributes[16]; }  // 0x01566db0

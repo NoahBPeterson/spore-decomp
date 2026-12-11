@@ -50,7 +50,7 @@ using EA::IO::IStream;
 // unnamed retail callees and globals (address in the comment)
 float gDefaultModelCenter[3];   // x, y, z of a new model description
 extern char g_empty1[];   // 0x01667bac
-extern char g_empty2[];   // 0x01667bad
+extern "C" char g_1667bad[];   // 0x01667bad
 float kFX2Pi = 0.0f;      // 0x0163703c
 extern const char* kVisibleCommands[];                   // 0x0153d728
 extern const char* kDeformHandleCommands[];              // 0x0153d678
@@ -984,7 +984,7 @@ GameModelEffect::GameModelEffect()
     _ReadWriteBarrier();
     pc8 = &g_empty1;
     pcc = &g_empty1;
-    pd0 = &g_empty2;
+    pd0 = &g_1667bad;
 }
 
 // @ 0x007d1910

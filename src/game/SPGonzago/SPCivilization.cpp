@@ -128,7 +128,7 @@ struct cSerializerInit {
     void* mField34;                     // 0x34
     void* mField38;                     // 0x38
 };
-extern "C" cSerializerInit g_serializerList;   // 0x156fa30
+extern "C" cSerializerInit g_smDataSerializerList_cCultureSet;   // 0x156fa30
 // ---- items of slice s0132ea70 end
 
 // ---- items of slice s00beeb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -214,7 +214,7 @@ struct cSpeciesKey {
 // ---- items of slice s00beeb70 end
 
 // ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_civAttributes[];                             // 0x0156faa8
+extern "C" char g_civAttributes_s00bf_1ba0[];                             // 0x0156faa8
 int g_civUpdateCounter = 0;                            // 0x0168cb50
 extern float g_civConst1;                                 // 0x01485378
 struct Vec3 { float x, y, z; };
@@ -553,7 +553,7 @@ int            gNextRecordIndex = 1;        // round-robin index into the 0x1c t
 extern char    DAT_0168caf0[];      // table of 0x1c-byte records
 extern char    DAT_0168cb0c[];      // &DAT_0168caf0[1]
 extern wchar_t gEmptyString16[];    // 0x01667bac
-extern wchar_t gEmptyString16b[];   // 0x01667bae
+extern "C" wchar_t g_1667bae[];   // 0x01667bae
 extern char  DAT_018c43e8;                  // table descriptor handed to GetGameDataVector
 typedef unsigned char    uint8;
 typedef unsigned int     uint32;
@@ -1101,7 +1101,7 @@ int cCivilization::Write(void* stream) const
     EA_IO_WriteUint32(w, &mPrimaryColor[1], 1, 0);
     EA_IO_WriteUint32(w, &mPrimaryColor[2], 1, 0);
 
-    cVarListSerializer ser((cCivilization*)this, (const void*)g_civAttributes, 0x1a80d26);
+    cVarListSerializer ser((cCivilization*)this, (const void*)g_civAttributes_s00bf_1ba0, 0x1a80d26);
     return ser.Serialize(stream) && ok;
 }
 
@@ -1421,8 +1421,8 @@ cCivilization_s00bf_78d0::cCivilization_s00bf_78d0()
       m92(1), m93(1), m94(1), m98(0.0f),
       mD0(0),
       m268(0), m26C(0), m270(0),
-      mp278(gEmptyString16), mp27C(gEmptyString16), mp280(gEmptyString16b),
-      mp288(gEmptyString16), mp28C(gEmptyString16), mp290(gEmptyString16b),
+      mp278(gEmptyString16), mp27C(gEmptyString16), mp280(g_1667bae),
+      mp288(gEmptyString16), mp28C(gEmptyString16), mp290(g_1667bae),
       m298(1), m29C(-1), m2A0(-1), m2A4(0), m2A8(0),
       mF3(0), mF4(0), mF5(0), mF6(0), mF7(0), mF8(0),
       mp42C(0), m430(0), m431(0),
@@ -1712,7 +1712,7 @@ void __cdecl InitSerializerList()
     local.mField34 = (void*)FUN_00d011e0;
     local.mField38 = (void*)FUN_00bf3d40;
     local.mField08 = 0;
-    g_serializerList = local;
+    g_smDataSerializerList_cCultureSet = local;
 }
 
 // @ 0x01330060
@@ -2032,3 +2032,6 @@ Attribute cCivilization_sAttributes[] = {
 };
 
 }
+
+// globals this file uses, with the values the game starts with
+float g_civConst1 = 0.0f;  // 0x01485378

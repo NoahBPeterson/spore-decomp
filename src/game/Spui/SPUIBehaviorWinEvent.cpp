@@ -16,7 +16,7 @@ bool EvaluatePredicates(BehaviorPredicateCalls***, int, int*);  // 0x007fa520
 using EA::UTFWin::SerItem;
 using EA::UTFWin::SerTypeInfo;
 
-extern SerTypeInfo gBoolStateEventSerTypeInfo; // 0x014161f4
+extern "C" SerTypeInfo gBoolStateEventSerTypeInfo; // 0x014161f4
 extern char kWinEventVtbl0[], kWinEventVtbl4[], kWinEventVtbl8[], kWinEventVtbl10[], kWinEventVtbl18[];
 extern char kWinBoolEventVtbl0[], kWinBoolEventVtbl4[], kWinBoolEventVtbl8[], kWinBoolEventVtbl10[], kWinBoolEventVtbl18[];
 

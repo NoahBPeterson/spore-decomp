@@ -30,8 +30,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vec3f;
 typedef rw::math::fpu::Matrix33Template<float, 0> Mat33f;
 
 struct U32Pair { uint32_t a, b; };
-extern const uint8_t kDecalAxisSwizzle[][4];                          // 0x01491030
-extern const U32Pair kDecalFacePairs[];                               // 0x016ca3d4
+extern "C" const uint8_t kDecalAxisSwizzle[][4];                          // 0x01491030
+extern "C" const U32Pair g_16ca3d4[];                               // 0x016ca3d4
 
 namespace SP {
 struct RectVal {
@@ -171,7 +171,7 @@ bool __fastcall DispatchTerrainSphereStaticDecal(SP::cTerrainSphereDecal* self, 
 
     for (uint32_t i = 0; i < self->mFaceArray.size(); i++) {
         if (static_cast<unsigned int>(index) == self->mFaceArray[i].mFace) {
-            U32Pair pair = kDecalFacePairs[self->mFaceArray[i].mFace];
+            U32Pair pair = g_16ca3d4[self->mFaceArray[i].mFace];
             return SP::TerrainEditor()->SynthesizeAboveTextureDecal(
                 self->mpParentSphere, self,
                 reinterpret_cast<const float*>(&pair),

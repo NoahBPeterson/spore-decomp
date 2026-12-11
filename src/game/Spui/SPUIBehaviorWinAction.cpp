@@ -545,3 +545,11 @@ void init_1542c44()
     *(int*)g_serObjWinAction14 = 0x40;
     *(int*)g_serObjWinAction18 = 1;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_serObjWinAction[4]; }  // 0x01542c44
+extern "C" { char g_serObjWinAction4[4]; }  // 0x01542c48
+extern "C" { char g_serObjWinAction8[4]; }  // 0x01542c4c
+extern "C" { char g_serObjWinActionC[4]; }  // 0x01542c50
+extern "C" { char g_serObjWinAction10[4]; }  // 0x01542c54
+extern "C" { char g_serObjWinAction14[4]; }  // 0x01542c58

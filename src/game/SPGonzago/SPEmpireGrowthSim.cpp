@@ -263,7 +263,7 @@ struct CmdBaseDtor { void dtor(); };                                  // 0x83c75
 // ---- items of slice s00ad6960 end
 
 // ---- items of slice s00fe8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int gTypeTable[];                         // 0x15b46d0
+extern "C" int gTypeTable_15b46d0[];                         // 0x15b46d0
 extern "C" void* __stdcall StarManagerTake(void* cities);        // 0x00b3d2a0
 typedef unsigned int   u32;
 struct RefObj { virtual void AddRef(); virtual void Release(); };
@@ -404,6 +404,33 @@ struct PropertyDesc {
 };
 // ---- items of slice s0138d560 end
 
+// @ 0x00ac9310
+struct Pos_00ac9310 { float x, y, z; };
+struct Sub_00ac9310 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10();
+    virtual const Pos_00ac9310* GetPos();
+};
+struct Obj_00ac9310 { char pad[0x120]; Sub_00ac9310 sub; };
+struct Vec_00ac9310 { Obj_00ac9310** b; Obj_00ac9310** e; };
+extern "C" Obj_00ac9310* FUN_00ac9310(Vec_00ac9310* v, const Pos_00ac9310* p)
+{
+    Obj_00ac9310* best = 0;
+    float bd = 3.402823466e+38f;
+    Obj_00ac9310** e = v->e;
+    for (Obj_00ac9310** it = v->b; it != e; ++it) {
+        Obj_00ac9310* o = *it;
+        const Pos_00ac9310* q = o->sub.GetPos();
+        float d = (q->z - p->z) * (q->z - p->z) + ((q->y - p->y) * (q->y - p->y) + (q->x - p->x) * (q->x - p->x));
+        if (d < bd) {
+            best = o;
+            bd = d;
+        }
+    }
+    return best;
+}
+
 // @ 0x00ad6f10
 void* CArgCmd2::FUN_00ad6f10(byte flags)
 {
@@ -412,6 +439,31 @@ void* CArgCmd2::FUN_00ad6f10(byte flags)
     ((CmdBaseDtor*)self)->dtor();
     if (flags & 1) operator delete[](self);
     return self;
+}
+
+void operator delete[](void*);  // 0x00f47380
+// @ 0x00ad7ad0
+struct V_00ad7ad0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void FUN_00ad7ad0(); };
+struct C_00ad7ad0 { char pad[44]; V_00ad7ad0* p; void FUN_00ad7ad0(); };
+void C_00ad7ad0::FUN_00ad7ad0()
+{
+    V_00ad7ad0* q = p;
+    if (q)
+        q->FUN_00ad7ad0();
+}
+
+// @ 0x00ad92d0
+struct V_00ad92d0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void f(); };
+struct E_00ad92d0 { V_00ad92d0* p; };
+struct C_00ad92d0 { E_00ad92d0* b; E_00ad92d0* e; void Run(); };
+void C_00ad92d0::Run()
+{
+    E_00ad92d0* last = e;
+    for (E_00ad92d0* i = b; i < last; ++i)
+        if (i->p)
+            i->p->f();
+    if (b && ((int*)b)[-1])
+        operator delete[](b);
 }
 
 // @ 0x00fe8aa0
@@ -534,7 +586,7 @@ cEmpireGrowthSim_s00fe_8630::~cEmpireGrowthSim_s00fe_8630()
 float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4, int arg5)
 {
     *typeOut = 5;
-    int idx = gTypeTable[pl->typeIdx];
+    int idx = gTypeTable_15b46d0[pl->typeIdx];
     int m = Func6fe00(item->F801920());
     int emp = pl->empire;
     void* cities = item->GetCities();
@@ -1145,3 +1197,7 @@ void init_15b47b8()
     d.size = 0x49;
     g_15b47b8[5] = d;
 }
+
+// globals this file uses, with the values the game starts with
+char sEmptyString = 0;  // 0x013ec47c
+PropertyDesc g_15b47b8[6];  // 0x015b47b8

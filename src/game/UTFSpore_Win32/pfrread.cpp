@@ -1225,11 +1225,11 @@ extern "C" uint PFR_GetSbits(T2KSbitsCtx* ctx, uint key, char noLoad, uint8 flag
     return result;
 }
 
-extern const uint16 g_gpsTblC[16]; // 0x0143270c
-extern const uint16 g_gpsTblA[16]; // 0x0143272c
-extern const uint16 g_gpsTblB[16]; // 0x0143274c
-extern const uint16 g_gpsTblD[8];  // 0x0143276c
-extern const uint16 g_gpsTblE[4];  // 0x0143277c
+extern "C" const uint16 g_gpsTblC[16]; // 0x0143270c
+extern "C" const uint16 g_gpsTblA[16]; // 0x0143272c
+extern "C" const uint16 g_gpsTblB[16]; // 0x0143274c
+extern "C" const uint16 g_gpsTblD[8];  // 0x0143276c
+extern "C" const uint16 g_gpsTblE[4];  // 0x0143277c
 
 // @ 0x008b3680
 static void ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int16* type)

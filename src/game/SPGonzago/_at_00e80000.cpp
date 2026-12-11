@@ -98,7 +98,7 @@ inline Vector3_s00e8_5dc0 operator*(const Vector3_s00e8_5dc0& v, const Matrix3& 
                  v.z * m.r[2].y + v.x * m.r[0].y + v.y * m.r[1].y,
                  v.y * m.r[1].z + v.z * m.r[2].z + v.x * m.r[0].z);
 }
-extern const Vector3_s00e8_5dc0 kZeroVector;   // 0x016c4584
+extern "C" const Vector3_s00e8_5dc0 kZeroVector_16c4584;   // 0x016c4584
 void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float* masses, Vector3_s00e8_5dc0* center);   // 0x00e853c0
 void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal);                 // 0x00e851c0
 struct NodePos {
@@ -150,7 +150,7 @@ static __forceinline void FreeSphereNode(SphereTree* tree, Node* node)
 // ---- items of slice s00e85dc0 end
 
 // ---- items of slice s00e86d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kHalf;          // 0x01471064 (0.5f)
+extern const float DAT_01471064;          // 0x01471064 (0.5f)
 typedef unsigned char      u8;
 struct EffRec {
     union {
@@ -306,12 +306,12 @@ void __cdecl FUN_00e85190()
 }
 
 extern const float kJacobiEps = 1e-05f;                // 0x013f89bc
-extern const Matrix3 kIdentity3;              // 0x016c4590
+extern "C" const Matrix3 kIdentity3_16c4590;              // 0x016c4590
 
 // @ 0x00e851c0
 void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal)
 {
-  eigenvectors = kIdentity3;
+  eigenvectors = kIdentity3_16c4590;
   diagonal = m;
   float* __restrict a = &diagonal.r[0].x;
   float* __restrict e = &eigenvectors.r[0].x;
@@ -345,7 +345,7 @@ void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal)
 // @ 0x00e853c0
 void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float* masses, Vector3_s00e8_5dc0* center)
 {
-  *center = kZeroVector;
+  *center = kZeroVector_16c4584;
   for (int i = 0; i < n; ++i) {
     Vector3_s00e8_5dc0 w = positions[i] * masses[i];
     center->x = center->x + w.x;
@@ -451,7 +451,7 @@ void FUN_00e85a60(int n, const Vector3* pts, const float* masses, Vector3* centr
 void ComputeShapeMatchGoals(int n, const Vector3_s00e8_5dc0* restOffsets, const float* masses, const Matrix3& Aqq, const Vector3_s00e8_5dc0* positions, float scale, float beta, Vector3_s00e8_5dc0* goals, Matrix3& R, Matrix3& T)
 {
   float invScale = 1.0f / scale;
-  Vector3_s00e8_5dc0 center = kZeroVector;
+  Vector3_s00e8_5dc0 center = kZeroVector_16c4584;
   ComputeCenterOfMass(n, positions, masses, &center);
 
   Matrix3 Apq[3];   // the original clears 0x6c bytes; only the first matrix is used
@@ -884,9 +884,9 @@ int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float 
         return 0;
 
     float mid[3];
-    mid[0] = a[0] + b[0] * kHalf;
-    mid[1] = a[1] + b[1] * kHalf;
-    mid[2] = a[2] + b[2] * kHalf;
+    mid[0] = a[0] + b[0] * DAT_01471064;
+    mid[1] = a[1] + b[1] * DAT_01471064;
+    mid[2] = a[2] + b[2] * DAT_01471064;
 
     EffRec* list[513];
     int count = collectSphereBFS(t, mid, sqrtf(r2 * r2 + r1 * r1), out, max, list + 1);
@@ -919,3 +919,6 @@ cNestView::cNestView()
     mpVftable = &gVtableNest;
     mColor = c;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { cObjectPool g_16c45b4; }  // 0x016c45b4

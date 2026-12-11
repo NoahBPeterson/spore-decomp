@@ -30,7 +30,7 @@ extern char kVtblDbpfRefCount[];                // 0x013f1ab0
 extern char kVtblDbpfDtorSecondary[];           // 0x013eb938
 extern char kVtblDbpfDtorPrimary[];             // 0x013effb8
 extern wchar_t gEmptyString16[];                // 0x01667bac  eastl::gEmptyString16
-extern wchar_t gEmptyString16End[];             // 0x01667bae
+extern "C" wchar_t g_1667bae[];             // 0x01667bae
 static const float kRatio095 = 0.95f;                   // 0x0140a098  (0.95f, kCompressRatio)
 static const float kRatio015 = 0.15f;                   // 0x0140a094  (0.15f, kHoleRatio)
 
@@ -1185,7 +1185,7 @@ struct WString16Ctor {
     wchar_t* mpCapacity;
     void*    mpAllocator;
 
-    WString16Ctor() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16End) {}
+    WString16Ctor() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(g_1667bae) {}
     ~WString16Ctor() {
         int nChars = mpCapacity - mpBegin;
         if (nChars > 1 && mpBegin != 0)
