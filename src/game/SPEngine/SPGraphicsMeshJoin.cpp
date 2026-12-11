@@ -3447,3 +3447,11 @@ void QuadricVectorResize(void* self, uint32_t n)
 {
     (void)self; (void)n;
 }
+
+#include "eastl/memory.h"
+
+// @ 0x00723c20
+template ChartRec* eastl::uninitialized_copy_ptr<ChartRec>(ChartRec*, ChartRec*, ChartRec*);
+
+// @ 0x00723cb0
+template ChartRec* eastl::copy_backward<ChartRec>(ChartRec*, ChartRec*, ChartRec*);

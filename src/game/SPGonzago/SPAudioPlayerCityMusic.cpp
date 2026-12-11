@@ -3433,3 +3433,9 @@ void InitMusicDataAttributes()
 // globals this file uses, with the values the game starts with
 int32_t g_1488414[3] = { 1179248664, 2140472587, -1937810501 };  // 0x01488414
 namespace Simulator { AttrSlot cMusicData_sAttributes[8]; }  // 0x015a9198
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+#include "eastl/memory.h"
+
+// @ 0x00eaf3d0
+template ResMusic* eastl::uninitialized_copy_ptr<ResMusic>(ResMusic*, ResMusic*, ResMusic*);

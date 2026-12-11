@@ -1272,6 +1272,29 @@ void quick_sort_impl(It first, It last, Size kRecursionCount, Compare compare)
 struct cDrawModelInfo { void* p; float key; };
 struct DrawGreater { int pad; bool operator()(const cDrawModelInfo& a, const cDrawModelInfo& b) const { return a.key > b.key; } };
 struct cAlphaSortLessComparator { int pad; bool operator()(const cDrawModelInfo& a, const cDrawModelInfo& b) const { return a.key < b.key; } };
+namespace eastl {
+template <typename It, typename Compare> void insertion_sort(It first, It last, Compare compare);
+template <typename It, typename Compare> void insertion_sort_simple(It first, It last, Compare compare);
+inline int Log2(int n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+template <typename It, typename Compare>
+void sort(It first, It last, Compare compare)
+{
+    if (first != last) {
+        eastl::quick_sort_impl(first, last, 2 * Log2(int(last - first)), compare);
+        if (last - first > 28) {
+            eastl::insertion_sort(first, first + 28, compare);
+            eastl::insertion_sort_simple(first + 28, last, compare);
+        } else
+            eastl::insertion_sort(first, last, compare);
+    }
+}
+}
 struct cOccluder_s0074_c260 {
     float f[6];
     cOccluder_s0074_c260() {}
@@ -3170,16 +3193,16 @@ void __stdcall DestroyPtrRange(void** first, void** last)
 }
 
 // @ 0x00743be0
-void SortDescGuarded(Pair8* first, Pair8* last)
+template <> void eastl::insertion_sort<cDrawModelInfo*, DrawGreater>(cDrawModelInfo* first, cDrawModelInfo* last, DrawGreater)
 {
     if (first == last)
         return;
-    Pair8* iSorted = first + 1;
+    cDrawModelInfo* iSorted = first + 1;
     if (iSorted == last)
         return;
     do {
-        Pair8 temp = *iSorted;
-        Pair8* iNext = iSorted;
+        cDrawModelInfo temp = *iSorted;
+        cDrawModelInfo* iNext = iSorted;
         if (iSorted != first) {
             do {
                 if (!(temp.key > (iNext - 1)->key))
@@ -3194,32 +3217,32 @@ void SortDescGuarded(Pair8* first, Pair8* last)
 }
 
 // @ 0x00743c50
-void SortDescUnguarded(Pair8* first, Pair8* last)
+template <> void eastl::insertion_sort_simple<cDrawModelInfo*, DrawGreater>(cDrawModelInfo* first, cDrawModelInfo* last, DrawGreater)
 {    struct Cmp {
-        bool operator()(const Pair8& a, const Pair8& b) const {
+        bool operator()(const cDrawModelInfo& a, const cDrawModelInfo& b) const {
             return a.key > b.key;
         }
     } cmp;
-    for (Pair8* current = first; current != last; ++current) {
-        Pair8* end = current;
-        Pair8* prev = current;
-        const Pair8 value = *current;
+    for (cDrawModelInfo* current = first; current != last; ++current) {
+        cDrawModelInfo* end = current;
+        cDrawModelInfo* prev = current;
+        const cDrawModelInfo value = *current;
         for (--prev; cmp(value, *prev); --end, --prev)
             *end = *prev;
         *end = value;
     }}
 
 // @ 0x00743cb0
-void SortAscGuarded(Pair8* first, Pair8* last)
+template <> void eastl::insertion_sort<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelInfo* first, cDrawModelInfo* last, cAlphaSortLessComparator)
 {
     if (first == last)
         return;
-    Pair8* iSorted = first + 1;
+    cDrawModelInfo* iSorted = first + 1;
     if (iSorted == last)
         return;
     do {
-        Pair8 temp = *iSorted;
-        Pair8* iNext = iSorted;
+        cDrawModelInfo temp = *iSorted;
+        cDrawModelInfo* iNext = iSorted;
         if (iSorted != first) {
             do {
                 if (!(temp.key < (iNext - 1)->key))
@@ -3234,19 +3257,19 @@ void SortAscGuarded(Pair8* first, Pair8* last)
 }
 
 // @ 0x00743d20
-void SortAscUnguarded(Pair8* first, Pair8* last)
+template <> void eastl::insertion_sort_simple<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelInfo* first, cDrawModelInfo* last, cAlphaSortLessComparator)
 {
-    for (Pair8* current = first; current != last; ++current) {
-        uint32_t val = current->val;
+    for (cDrawModelInfo* current = first; current != last; ++current) {
+        void* val = current->p;
         float key = current->key;
-        Pair8* end = current;
-        Pair8* prev = current - 1;
+        cDrawModelInfo* end = current;
+        cDrawModelInfo* prev = current - 1;
         while (key < prev->key) {
             *end = *prev;
             --end;
             --prev;
         }
-        end->val = val;
+        end->p = val;
         end->key = key;
     }
 }
@@ -8331,3 +8354,9 @@ namespace SP { uint32_t g_FrameCounter = 0; }  // 0x016f8cf8
 extern "C" float g_f162eb14 = 0.0f;  // 0x0162eb14
 extern "C" float g_f162eb10 = 0.0f;  // 0x0162eb10
 extern "C" uint32_t g_AlphaFadeFlags = 6;  // 0x01537bf0
+
+// @ 0x0074cf80
+template void eastl::sort<cDrawModelInfo*, DrawGreater>(cDrawModelInfo*, cDrawModelInfo*, DrawGreater);
+
+// @ 0x0074d000
+template void eastl::sort<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelInfo*, cDrawModelInfo*, cAlphaSortLessComparator);

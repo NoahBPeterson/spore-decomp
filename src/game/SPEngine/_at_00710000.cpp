@@ -15,6 +15,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <stddef.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "eastl/memory.h"
 struct P;
 struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
     void FUN_007a6ac0(P const&);  // 0x007a6ac0
@@ -3103,3 +3104,9 @@ void VecInt::resize(unsigned n)
 
 // globals this file uses, with the values the game starts with
 u32 gUVMask = 252;  // 0x015366b8
+
+// @ 0x00717a90
+template AppEditor* eastl::copy<AppEditor>(AppEditor*, AppEditor*, AppEditor*);
+
+// @ 0x00717b30
+template AppEditor* eastl::copy_backward<AppEditor>(AppEditor*, AppEditor*, AppEditor*);

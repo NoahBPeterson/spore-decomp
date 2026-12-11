@@ -69,3 +69,5 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?mfc0@S8@@QAEPAU1@PAX@Z  006ecfc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m83e0@CCreature@@QAEHHPAH0@Z  006e83e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Shutdown@Effects890@@QAE_NXZ  006f0890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??$uninitialized_copy_ptr@UC9230@@@eastl@@YAPAUC9230@@PAU1@00@Z  006e93d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??$uninitialized_copy_ptr@URenderEntity@@@eastl@@YAPAURenderEntity@@PAU1@00@Z  006eba70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

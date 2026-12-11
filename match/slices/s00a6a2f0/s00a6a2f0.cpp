@@ -731,3 +731,9 @@ void SlotVec::insert_n(Slot20* pos, unsigned count, const Slot20* value)
             operator_delete__(local.b);
     }
 }
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+#include "../../../src/game/include/eastl/memory.h"
+
+// @ 0x00a6e9a0
+template Rec84* eastl::uninitialized_copy_ptr<Rec84>(Rec84*, Rec84*, Rec84*);

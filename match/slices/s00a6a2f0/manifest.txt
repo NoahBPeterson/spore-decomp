@@ -9,3 +9,4 @@ slices/s00a6a2f0/s00a6a2f0.cpp  ?resize@Vec8@@QAEXI@Z  00a6b080  /O2 /MD /Gy /EH
 slices/s00a6a2f0/s00a6a2f0.cpp  ?resize@RefVec@@QAEXI@Z  00a6ae70  /O2 /MD /Gy /EHsc /TP
 slices/s00a6a2f0/s00a6a2f0.cpp  ?init@SlotVec@@QAEPAU1@II@Z  00a6afe0  /O2 /MD /Gy /EHsc /TP
 slices/s00a6a2f0/s00a6a2f0.cpp  ?HasKey@HashKeyMap@@QAE_NPAUEString@@I@Z  00a6ae00  /O2 /MD /Gy /EHsc /TP
+slices/s00a6a2f0/s00a6a2f0.cpp  ??$uninitialized_copy_ptr@URec84@@@eastl@@YAPAURec84@@PAU1@00@Z  00a6e9a0  /O2 /MD /Gy /EHsc /TP

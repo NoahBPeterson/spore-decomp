@@ -26,3 +26,5 @@
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGameModelNameCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d1cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGameModelWorldCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d1e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Execute@cGameModelSplitCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007d3b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??$uninitialized_copy_ptr@US1140@@@eastl@@YAPAUS1140@@PAU1@00@Z  007d1230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??$uninitialized_copy@US1140@@@eastl@@YA?AU?$generic_iterator@US1140@@@0@U10@00@Z  007d11b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
