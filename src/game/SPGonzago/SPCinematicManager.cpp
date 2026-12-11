@@ -465,7 +465,7 @@ WString& WString::AppendSprintfVa(const wchar_t* fmt, va_list args)
 }
 
 // @ 0x00423650
-template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
+template <> __declspec(noinline) inline eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
 {
     const unsigned n = (unsigned)(last - first);
     if (n <= (unsigned)(mpEnd - mpBegin)) {
