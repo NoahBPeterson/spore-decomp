@@ -23,13 +23,14 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
-static const float _HK_REAL_ONE = 1.0f;               // 0x01485720
+extern float     DAT_014853bc;               // 0x014853bc
+extern float     _HK_REAL_ONE;               // 0x01485720
 extern float     DAT_01473c70;               // 0x01473c70
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s0103fe90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-// 0x014853bc
-// 0x01485720
+extern float     DAT_014853bc;               // 0x014853bc
+extern float     _HK_REAL_ONE;               // 0x01485720
 extern float     DAT_01473c70;               // 0x01473c70
 class cSpaceTuningInit {
 public:
@@ -91,10 +92,10 @@ namespace SP {
 extern const float gAltZ;          // 0x015b853c
 }
 namespace SP {
-static const float gEpsilon = 1e-08f;       // 0x013ec4b8
+extern const float gEpsilon;       // 0x013ec4b8
 }
 namespace SP {
-static const float gDotThreshold = 0.01f;  // 0x013eb960
+extern const float gDotThreshold;  // 0x013eb960
 }
 namespace SP {
 extern const char  gBannerName;    // 0x016e0688
@@ -682,7 +683,7 @@ struct cSPSpaceToolData_s0104_bcc0 {
 cSpaceTuningInit* __thiscall cSpaceTuningInit::FUN_01040730()
 {
     float one = _HK_REAL_ONE;
-    float initial = 30.0f;
+    float initial = DAT_014853bc;
     _ReadWriteBarrier();
     m24 = initial;
     m2c = DAT_01473c70;
