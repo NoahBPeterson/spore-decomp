@@ -52,12 +52,12 @@ extern "C" float g_14853bc;
 float __cdecl FUN_00d9cb50(Creature* pCreature, int, int, int, Result* pResult, char* pFound)
 {
     void* pRecord = pCreature->mpStim->mQueue.Play(0x10000, 0);
-    if (!pRecord)
-        return 0.0f;
+    if (pRecord) {
     Creature* pTarget = FUN_00d994c0(FUN_00d999d0(pRecord));
     if (!pTarget) {
         if (pCreature->GetType() == 0x18eb4b7) {
-            FUN_00da6270(pCreature->GetType() == 0x18eb4b7 ? pCreature : 0, 0x1a);
+            Creature* pSelf = pCreature->GetType() == 0x18eb4b7 ? pCreature : 0;
+            FUN_00da6270(pSelf, 0x1a);
             return 0.0f;
         }
         pCreature->mpStim->mQueue.ClearAll(0x10000, 0);
@@ -70,7 +70,10 @@ float __cdecl FUN_00d9cb50(Creature* pCreature, int, int, int, Result* pResult, 
     d.y = pTargetPos->y - pPos->y;
     d.z = pTargetPos->z - pPos->z;
     float reach = ((Locomotion*)&pCreature->mpLoco)->GetSpeed() * 2.0f + g_14853bc;
-    if (d.x * d.x + d.y * d.y + d.z * d.z > reach * reach) {
+    float s = d.x * d.x;
+    s += d.y * d.y;
+    s += d.z * d.z;
+    if (s > reach * reach) {
         if (pResult)
             pResult->GetAny();
         pResult->mpTarget = pTarget;
@@ -79,6 +82,7 @@ float __cdecl FUN_00d9cb50(Creature* pCreature, int, int, int, Result* pResult, 
         pResult->mField20 = 0x190;
         *pFound = 1;
         return 1.0f;
+    }
     }
     return 0.0f;
 }
