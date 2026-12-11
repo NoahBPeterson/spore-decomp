@@ -11,6 +11,19 @@ extern "C" char gSig2[];  // 0x0156ad88
 #include "SP/cTribeTool.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cSpeciesArchetype_s004d_f2d0; }
+struct Vertex3D;
+namespace SP { class cIObjectDatabaseOStream; }
+namespace SP {
+struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
+}; }
+struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
+};
+struct Vertex3DVec {  // defined in SPGonzago/SPPlanetModel.cpp
+    void push_back(Vertex3D const*);  // 0x00b85db0
+};
 class cTimerFactory;
 class cTimerMap;
 bool ForEach(cTimerFactory*, cTimerMap*);  // 0x00cc5010
@@ -64,6 +77,7 @@ struct cSList_s00fc_c200 {  // defined in SPMovie/SmallFunctions.cpp
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+    SP::cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(unsigned int, unsigned int);  // 0x004e0050
 }; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -152,7 +166,6 @@ public:
     cGonzagoTimer(const cGonzagoTimer& x) : cSPTimer(x) {}
     ~cGonzagoTimer();                                    // 0x00b638b0
     void Destroy();                                      // 0x00b638b0
-    void Write(void* pSerializer);                       // 0x00b638d0
     void Read(void* pSerializer);                        // 0x00b63930
 };
 void  RBTreeErase(void* pNode, void* pAnchor);           // 0x00921880
@@ -381,7 +394,6 @@ class cVarListSerializer
 public:
     uint8_t mData[0xa14];
     cVarListSerializer(void* pOwner, void* pVarList, const char* pszName);  // 0x00692f90
-    bool Serialize(void* pStream);                                          // 0x00692900
 };
 template <class T>
 class cSpVector
@@ -426,8 +438,6 @@ public:
 class cTimerFactory
 {
 public:
-    void InitTimer(cGonzagoTimer* pTimer, void* pConfig,
-                   const wchar_t* pszName);                    // 0x00695b40
 };
 class cFeedbackTimerMap
 {
@@ -612,7 +622,6 @@ public:
     cVertexDesc* mpEnd;                   // +0x04
     cVertexDesc* mpCapacity;              // +0x08
     void Reserve(uint32_t nCount);                               // 0x00cc5440
-    void push_back(const cVertexDesc& value);                    // 0x00b85db0
 };
 class cPlanetSphere
 {
@@ -1005,7 +1014,6 @@ cRelationshipManager* RelationshipManager();                    // 0x00b3d2c0
 struct cGrowthRecord { char pad0[0x50]; uint32_t mField50; };
 struct cSettingHost
 {
-    int GetArchetype(void* h, int b);       // 0x004e0050 (ret 8)
 };
 cSettingHost* FUN_00401090();   // 0x00401090 (ret 0)
 struct cInlineVec5
@@ -1240,7 +1248,7 @@ bool __declspec(noinline) ForEach(cTimerFactory* pFactory, cTimerMap* pMap)
             pEvent->Activate(pFactory);
         cGonzagoTimer* pTimer = &pNode->mValue.mTimer;
         if (pTimer)
-            pFactory->InitTimer(pTimer, (void*)gSig2, L"cGonzagoTime");
+            ((::ProfileParent*)pFactory)->AddChild((unsigned int)(pTimer), (void const*)((void*)gSig2), L"cGonzagoTime");
         pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode);
     }
     return true;
@@ -1375,7 +1383,7 @@ void __declspec(noinline) SerializeTimerMap(cSerializer* pSerializer, cTimerMap*
             nID = pEvent->GetResourceID(0x179c807);
         pSerializer->WriteValue(nID);
         pSerializer->BeginEntry();
-        pNode->mValue.mTimer.Write(pSerializer);
+        ((SP::cGonzagoTimer*)&pNode->mValue.mTimer)->Write((*(SP::cIObjectDatabaseOStream*)(pSerializer)));
         pSerializer->BeginEntry();
     }
     pSerializer->BeginEntry();
@@ -1405,7 +1413,7 @@ void __declspec(noinline) cNpcTribeController::PurgeTimersAndSerialize(void* pSt
     }
 
     cVarListSerializer serializer(this, (void*)0x157ea38, (const char*)0x1a80d26);
-    serializer.Serialize(pStream);
+    ((SP::cVarListSerializer*)&serializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream)));
 }
 
 // @ 0x00cc5850
@@ -1467,7 +1475,7 @@ void __declspec(noinline) ValidateHerdLocationsForTribe(cNpcTribeController* pTr
             desc.mField20 = 0x3f0b8b8c;
             desc.mScale = 0x3e8a8a8b;
             desc.mField28 = 0x3d989899;
-            pVec->push_back(desc);
+            ((::Vertex3DVec*)pVec)->push_back((Vertex3D const*)&(desc));
         }
 
         uint32_t nID = pTribe->mHerdSphere.AddVertexObject(pVec);
@@ -1705,7 +1713,7 @@ void cNpcTribeControllerW::FUN_00cc5fe0()
                     {
                         cGrowthRecord* rec = (cGrowthRecord*)FUN_00c8ea70(data[i * 2]);
                         uint32_t h = rec->mField50;
-                        void* obj = (void*)FUN_00401090()->GetArchetype((void*)h, 0);
+                        void* obj = (void*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetSpeciesArchetype((unsigned int)((void*)h), 0);
                         if (obj)
                         {
                             cInlineVec5 vec;

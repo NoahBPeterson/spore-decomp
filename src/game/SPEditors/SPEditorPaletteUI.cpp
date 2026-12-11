@@ -22,6 +22,9 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    void Shutdown();  // 0x00663e50
+};
 namespace SP {
 struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     bool IsVisible();  // 0x005c2940
@@ -665,7 +668,6 @@ struct ThCategory {                                  // SP::cSPUIFeedListCategor
     void* Ctor();                                    // 0x00664c90
     char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
     void  SetFlag(char v);                           // 0x006644e0
-    void  Shutdown();                                // 0x00663e50
 };
 struct cSPUIFeedList {
     void FUN_00663350(int param);
@@ -1126,6 +1128,6 @@ void cSPUIFeedList::ShutdownCategories()
     VecAutoRef* categories = (VecAutoRef*)((char*)this + 0x38);
     int count = ((char*)categories->end - (char*)categories->begin) >> 2;
     for (int i = 0; i < count; ++i)
-        ((ThCategory**)categories->begin)[i]->Shutdown();
+        ((::cSPUIFeedListCategory*)((ThCategory**)categories->begin)[i])->Shutdown();
     categories->erase(categories->begin, categories->end);
 }

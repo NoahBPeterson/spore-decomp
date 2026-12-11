@@ -24,6 +24,9 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    void FUN_00c70aa0(float);  // 0x00c70aa0
+};
 struct cGameObject;
 struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
     void Destroy();  // 0x00ad92d0
@@ -449,7 +452,7 @@ void     __fastcall cSPTimer_Restart_00bc3130(void*);
 bool     __fastcall FUN_00c70a70_00(void*);
 float    __fastcall FUN_00c71d30_00(void*);
 struct SimGame     { };
-struct CubeMapObj  { void FUN_00c70aa0(float); };
+struct CubeMapObj  { };
 struct CubeCell {                       // 0x54 bytes
     uint32_t pad00[8];                  // 0x00
     uint8_t  m1F9C;                     // 0x20  (absolute 0x1f9c in cell #0x5f)
@@ -1152,7 +1155,7 @@ void CS::FUN_00c7e2f0(char b)
     else { h.m1FD4 = 0.0f; h.m1FD8 = 0.0f; }
     if (h.mp4C != 0) {
         if (!FUN_00c70a70_00(h.mp4C))
-            ((CubeMapObj*)h.mp4C)->FUN_00c70aa0(FUN_00c71d30_00(h.mp4C));
+            ((::VPlanet*)h.mp4C)->FUN_00c70aa0(FUN_00c71d30_00(h.mp4C));
     }
     ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180((int)(b == 0));
 }

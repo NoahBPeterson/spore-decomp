@@ -29,6 +29,7 @@ struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
 struct CSink {  // defined in SPEngine/_at_006b0000.cpp
     void FUN_006b4fd0(EA::Variant*);  // 0x006b4fd0
     void FUN_006b4fa0(EA::Variant*);  // 0x006b4fa0
+    void Accumulate(bool);  // 0x006b4f90
 };
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -400,14 +401,13 @@ struct cStreamWriter {
   int mEndian;
   bool mbOk;
   cStreamWriter(EA::IO::IStream* pStream, bool bBigEndian);                   // 0x006b4f60
-  void Accumulate(bool bResult);                                              // 0x006b4f90
   void WriteVariant(const EA::Variant* v);                                    // 0x006b4fa0
   ~cStreamWriter();                                                           // 0x006b5000
   void WriteU32(uint32_t v) {
-    if (mbOk) Accumulate(EA::IO::WriteUint32(mpStream, &v, 1, mEndian));
+    if (mbOk) ((::CSink*)this)->Accumulate(EA::IO::WriteUint32(mpStream, &v, 1, mEndian));
   }
   void WriteU64(uint64_t v) {
-    if (mbOk) Accumulate(EA::IO::WriteUint64(mpStream, &v, 1, mEndian));
+    if (mbOk) ((::CSink*)this)->Accumulate(EA::IO::WriteUint64(mpStream, &v, 1, mEndian));
   }
 };
 
@@ -953,11 +953,11 @@ bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
 {
   cStreamReader reader(pStream, true);
   int32_t version = 0;
-  if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
+  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
   if (!reader.mbOk || (uint32_t)version < 3) return false;
-  if (reader.mbOk) reader.Accumulate(EA::IO::ReadUint64(reader.mpStream, &pBag->mId, 1, reader.mEndian));
+  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadUint64(reader.mpStream, &pBag->mId, 1, reader.mEndian));
   int32_t count = 0;
-  if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &count, 1, reader.mEndian));
+  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &count, 1, reader.mEndian));
   if (!reader.mbOk) return false;
   pBag->mMap.mVec.reserve((size_t)count);
   for (uint32_t i = 0; i < (uint32_t)count; ++i) {
@@ -966,7 +966,7 @@ bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
     v.mInt32 = 0;
     v.mTypeId = 9;
     v.mFlags = 0;
-    if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
+    if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
     ((CSink*)&reader)->FUN_006b4fd0(&v);
     if (!reader.mbOk) break;
     pBag->mMap[key] = v;

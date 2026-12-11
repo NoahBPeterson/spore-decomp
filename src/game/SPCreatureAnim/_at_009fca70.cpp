@@ -1,5 +1,8 @@
 // Functions near 0x009fca70 whose own source file is not known yet.
 #include "types.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 
 typedef unsigned int   uint32;
 
@@ -19,8 +22,7 @@ struct Elem14 {
     Elem14() {}
     Elem14(const Elem14& o);                                    // 0x009fc440
     ~Elem14() { if ((char*)c - (char*)b > 1 && b != 0) ElemFree(b); }
-    Elem14& operator=(const Elem14& o) { if (&o != this) Assign(o.b, o.e); val = o.val; return *this; }
-    void Assign(void* begin, void* end);                        // 0x00454cb0
+    Elem14& operator=(const Elem14& o) { if (&o != this) ((::BasicString*)this)->assign((char const*)o.b, (char const*)o.e); val = o.val; return *this; }
     void RangeInitialize(uint32 n) { ElemRangeInitialize(this, n); }
 };
 typedef bool (*ElemCmp)(const Elem14&, const Elem14&);

@@ -1,5 +1,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+struct H_01029b50 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    unsigned int f();  // 0x01029b50
+};
 struct Vec;
 struct City_s00bd_8120 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetCreatureCount();  // 0x00bd8120

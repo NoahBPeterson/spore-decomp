@@ -1,3 +1,6 @@
+struct Owner40 {  // defined in SPGonzago/SPStar.cpp
+    void sub_b700();  // 0x00c8b700
+};
 struct Owner;
 struct Src;
 void FUN_00b236c0(Owner*, Src*);  // 0x00b236c0
@@ -222,8 +225,8 @@ void* C_00c884f0::Cast(unsigned int type) const {
 }
 
 // @ 0x00c8b770
-struct S_00c8b770 { char pad[64]; int v; void Init(); int Get(); };
-int S_00c8b770::Get() { if (v == 0) Init(); return v; }
+struct S_00c8b770 { char pad[64]; int v; int Get(); };
+int S_00c8b770::Get() { if (v == 0) ((::Owner40*)this)->sub_b700(); return v; }
 
 // @ 0x00c8e810
 struct PtrVec2;

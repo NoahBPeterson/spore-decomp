@@ -5,6 +5,10 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+struct Rec_s00a0_bcf0;
+struct ItemVec_s00a0_bcf0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void DoInsertValues(Rec_s00a0_bcf0*, unsigned int, Rec_s00a0_bcf0 const&);  // 0x00a0be60
+};
 namespace EA {
 namespace ArgScript {
 struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
@@ -63,7 +67,6 @@ struct RecVec {                                                      // vector<R
     Rec* cap;                                                        // +0x08
     uint size() const { return (uint)(end - begin); }
     void erase(Rec* f, Rec* l);                                      // 0x00a0bc90
-    void insertN(Rec* where, uint count, const Rec& v);              // 0x00a0be60
     void resize(uint a);                                             // 0x00a0d660
     void growAt(Rec* end, const Rec& value);                         // 0x00a0bcf0
 };
@@ -150,7 +153,7 @@ void RecVec::resize(uint a)
         tmp.s.cap   = (uint16_t*)(gEmptyString16 + 1);
         tmp.f4 = -1.0f;
         tmp.f8 = 0;
-        insertN(end, a - size(), tmp);
+        ((::ItemVec_s00a0_bcf0*)this)->DoInsertValues((Rec_s00a0_bcf0*)(end), a - size(), (*(Rec_s00a0_bcf0 const*)&(tmp)));
         if ((int)(((char*)tmp.s.cap - (char*)tmp.s.begin) & 0xfffffffe) > 2 && tmp.s.begin != 0)
             operator delete[](tmp.s.begin);
     } else {

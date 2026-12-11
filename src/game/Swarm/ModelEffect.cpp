@@ -136,7 +136,6 @@ struct cModelDescription {
 };
 struct Matrix3 {
     float m[9];
-    void* Assign(const void* src);                                 // 0x0041cb40
 };
 struct cTransform {
     unsigned short mFlags;             // 0x00
@@ -490,7 +489,7 @@ cModelEffect::cModelEffect(cModelDescription* desc)
     mComponentXform.mTranslation.z = g_defaultTranslation.z;
     _ReadWriteBarrier();
     mComponentXform.mScale = one;
-    mComponentXform.mRotation.Assign(g_identityMatrix);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mComponentXform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_identityMatrix)));
     float one2 = g_one;
     mHasLOD = 0;
     _ReadWriteBarrier();
@@ -530,7 +529,7 @@ void cModelEffect::SetTransforms(const cTransform& parent, const cTransform& src
     tmp.mTranslation.y = src.mTranslation.y;
     tmp.mTranslation.z = src.mTranslation.z;
     tmp.mScale = src.mScale;
-    tmp.mRotation.Assign(src.mRotation.m);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&tmp.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(src.mRotation.m)));
     tmp.PreTransformBy(parent);
     mComponentXform.Assign(&tmp);
     cIRenderer* r = mRenderer;

@@ -1,3 +1,6 @@
+struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    void* FindWindowByID(void*);  // 0x00e012b0
+};
 // Functions near 0x00e046b0 whose own source file is not known yet.
 struct il2c_vc0 {
     virtual void s0();
@@ -184,7 +187,7 @@ struct il2c_vc7 {
     virtual int s36();
 };
 
-struct C_00e012b0 { int FUN_00e012b0(unsigned int); };
+struct C_00e012b0 { };
 
 // @ 0x00e046b0
 extern "C" void __fastcall FUN_00e046b0(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20)
@@ -218,7 +221,7 @@ extern "C" void __fastcall FUN_00e046b0(char* self, int edx_unused, int a4, int 
         *(unsigned char*)&(a12) = (unsigned char)(t1006);
         *(unsigned char*)&(a4) = (unsigned char)(t1006);
     }
-    t1009 = (int)((C_00e012b0*)((int)(self)))->FUN_00e012b0((unsigned int)((int)80092632));
+    t1009 = ((int)((::GlobalUI*)(int)((C_00e012b0*)((int)(self))))->FindWindowByID((void*)((unsigned int)((int)80092632))));
     t1010 = (int)(t1009);
     if (t1010 != (int)0) {
         t1013 = (int)(t1010);
@@ -236,7 +239,7 @@ extern "C" void __fastcall FUN_00e046b0(char* self, int edx_unused, int a4, int 
     t1034 = (int)(t1010);
     ((il2c_vc3*)(t1034))->s36();
     t1038 = (int)(t1004);
-    t1041 = (int)((C_00e012b0*)(t1038))->FUN_00e012b0((unsigned int)((int)80091984));
+    t1041 = ((int)((::GlobalUI*)(int)((C_00e012b0*)(t1038)))->FindWindowByID((void*)((unsigned int)((int)80091984))));
     t1042 = (int)(t1041);
     if (t1042 != (int)0) {
         t1045 = (int)(t1042);

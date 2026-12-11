@@ -15,6 +15,15 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+struct cEditorPlayModeMgr_s0060_ceb0 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    void Update();  // 0x0060ceb0
+};
+struct cEditorBakeQueue_s0062_2f00 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    void Shutdown();  // 0x00622f00
+};
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 namespace SP { class INameGenerator; }
 namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
 struct RefObj;
@@ -1147,7 +1156,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
     }
     FUN_0092ac90(0);
     hkBaseSystem_quit();
-    gHavokMemoryPool->Free(gHavokStackArea);
+    ((::MemPool*)gHavokMemoryPool)->Release((int)(gHavokStackArea));
     gHavokStackArea = 0;
     SP::FUN_00936400()->GetCommandServer()->RemoveCommandHandler((void*)SP::EditorCommandHandler);
     mAutoMsgHandler.Unregister();
@@ -1197,7 +1206,7 @@ void SP::cEditorSystem_s005d_61b0::Update(int deltaTime)
     if (mSkinPaintSystem)
         mSkinPaintSystem->Update(deltaTime);
     if (SP::Pollinator_0067cb30())
-        SP::Pollinator_0067cb30()->Update();
+        ((::cEditorPlayModeMgr_s0060_ceb0*)SP::Pollinator_0067cb30())->Update();
 }
 
 // @ 0x005d67f0

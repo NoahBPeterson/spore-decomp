@@ -12,9 +12,15 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+struct cSPColorRGBA;
+struct V4_;
+struct Viewer_s007c_3d00 {  // defined in SPEngine/SmallFunctions.cpp
+    void SetColor1(V4_ const&);  // 0x007c3d00
+};
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetRenderType(int, int);  // 0x007c3ce0
+    void SetClearColor(cSPColorRGBA const&);  // 0x007c3c20
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -208,8 +214,6 @@ struct ColorRGBA_007c6200 {
     ColorRGBA_007c6200(const ColorRGBA_007c6200& o) : r(o.r), g(o.g), b(o.b), a(o.a) {}
 };
 struct Viewer_007c6200 {
-    void SetColor0(const ColorRGBA_007c6200& c); // 0x007c3c20
-    void SetColor1(const ColorRGBA_007c6200& c); // 0x007c3d00
 };
 extern "C" const ColorRGBA_007c6200* __cdecl DefaultColor() throw(...); // 0x006bb610
 
@@ -235,13 +239,13 @@ void SP::cCameraManager::UpdateFromControllerProperties()
     if (propList != 0) {
         if (propList->HasProperty(0xed392a)) {
             ColorRGBA_007c6200 c(*VariantGetColorRGBA_007c6200(&propList->GetProperty(0xed392a)));
-            ((Viewer_007c6200*)mViewer)->SetColor0(c);
+            ((SP::cViewer*)mViewer)->SetClearColor((*(cSPColorRGBA const*)&(c)));
         }
         SP::GetPropertyAsVector4(propList, 0x30bc65a, (cSPVector4*)&clip);
         unsigned int parentMods = propList->mParent.mpObject ? propList->mParent.mpObject->GetModificationCount() : 0;
         mPropModCount = propList->mModificationCount + parentMods;
     }
-    ((Viewer_007c6200*)mViewer)->SetColor1(clip);
+    ((::Viewer_s007c_3d00*)mViewer)->SetColor1((*(V4_ const*)&(clip)));
 }
 
 // @ 0x007c6370
@@ -439,7 +443,6 @@ struct CameraCheatError {                   // SP::cError, built by its printf-s
     CameraCheatError(const CameraCheatError&);
 };
 struct CameraViewer_s007c_6750 {            // SP::cViewer
-    void SetClearColor(const float* rgba);                  // 0x007c3c20
 };
 struct CameraApp_s007c_6750 {               // the object SP::App() returns
     virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4();
@@ -555,7 +558,7 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
         color[1] = src[1];
         color[2] = src[2];
         color[3] = src[3];
-        App_007c6750()->Viewer()->SetClearColor(color);
+        ((SP::cViewer*)App_007c6750()->Viewer())->SetClearColor((*(cSPColorRGBA const*)(color)));
     }
     const char* const* renderType = args->OptionArguments("renderType", 1);
     if (renderType != 0) {

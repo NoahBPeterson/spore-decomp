@@ -6,6 +6,9 @@
 #include <math.h>
 #include <string.h>
 #include <stddef.h>
+struct hkCollisionContact {  // defined in Havok/_at_01113e90.cpp
+    hkCollisionContact* assign(hkCollisionContact const*);  // 0x01114310
+};
 
 // ---- items of slice s01111330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef float hkReal;
@@ -551,7 +554,6 @@ struct hkMoppXform {
     float m_scale;         // +0x28
     int   m_primOffset;    // +0x2c
     uint32_t m_prop[4];    // +0x30 properties
-    void assign(const hkMoppXform& o);   // 0x01114310
 };
 struct hkMoppQueryInput {
     float p[8];            // +0x00 start, +0x10 end
@@ -2160,21 +2162,21 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
             continue;
         case 9: {
             unsigned v = pc[1];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_primOffset += v;
             pc += 2;
             continue;
         }
         case 10: {
             unsigned v = pc[1] * 0x100 + pc[2];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_primOffset += v;
             pc += 3;
             continue;
         }
         case 11: {
             unsigned v = ((pc[1] * 0x100 + pc[2]) * 0x100 + pc[3]) * 0x100 + pc[4];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_primOffset = v;
             pc += 5;
             continue;
@@ -2395,7 +2397,7 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
             local.m_prop[op - 0x60] = pc[1];
             pc += 2;
             uint32_t p0v = local.m_prop[0];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_prop[0] = p0v;
             continue;
         }
@@ -2403,7 +2405,7 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
             local.m_prop[op - 0x64] = (pc[1] << 8) + pc[2];
             pc += 3;
             uint32_t p0v = local.m_prop[0];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_prop[0] = p0v;
             continue;
         }
@@ -2411,7 +2413,7 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
             local.m_prop[op - 0x68] = (((pc[1] << 8) + pc[2]) * 0x100 + pc[3]) * 0x100 + pc[4];
             pc += 5;
             uint32_t p0v = local.m_prop[0];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_prop[0] = p0v;
             continue;
         }

@@ -12,6 +12,9 @@ using SP::cVarListSerializer;
 using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
+};
 struct cSPPlayerInventory;
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
@@ -153,7 +156,6 @@ void*     GetUFOSimulator();                // 0x00ffbe50
 int       GetPlayerEmpire2Int(cEmpire* e);  // 0x00c30cb0
 struct RelationshipManager {
     bool CanContact(cEmpire* other);                        // 0x00c31bc0
-    int  GetRelationLevel(cEmpire* a, cEmpire* b, int mode);  // 0x00d00a70
 };
 struct cStarRecordVec { int* mpBegin; int* mpEnd; int* mpCapacity; };
 struct cEmpire {
@@ -658,7 +660,7 @@ extern "C" int f0102f820(cEmpire* e) throw(...)
         return 2;
     int* a = (int*)e->mStars.mpBegin;
     int* b = (int*)player->mStars.mpBegin;
-    uint level = (uint)((RelationshipManager*)SP::RelationshipManager())->GetRelationLevel((cEmpire*)a, (cEmpire*)b, 1);
+    uint level = ((::RelBook*)(uint)((RelationshipManager*)SP::RelationshipManager()))->GetRelLevel((unsigned int)((cEmpire*)a), (unsigned int)((cEmpire*)b), 1);
     if (level <= 4) {
         switch (level) {
         case 0:

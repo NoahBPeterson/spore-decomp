@@ -17,6 +17,10 @@ extern "C" char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+struct EAIOStream;
+struct cShaderBase_s0077_76f0 {  // defined in SPEngine/_at_00770000.cpp
+    bool Read(EAIOStream*, void*, unsigned int);  // 0x00777840
+};
 struct FragDeclVector {  // defined in SPEngine/SPGraphicsFragmentPS.cpp
     void resize(unsigned int);  // 0x006fc480
 };
@@ -34,7 +38,6 @@ extern "C" char  g_15342b0;   // 0x15342b0
 extern "C" char  g_1619530;   // 0x1619530
 static inline void** Vt(void* p) { return *(void***)p; }
 struct cViewer {
-    void f3c20(void* p);                  // 0x7c3c20
     void f4be0(void* p, int a);           // 0x7c4be0
 };
 class cRenderInstanceSet {
@@ -718,7 +721,6 @@ struct StreamCtx {
     // two arrays of 0x14-byte vertex-declaration vectors (ElementVec), at
     // +0x48 and +0x188; each holds 0x1c-byte cVertDecl elements.
     bool ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg);
-    bool ReadBase(EA::IO::IStream* stream, unsigned flag, void* arg);   // 0x00777840
 };
 // ---- items of slice s006fd520 end
 
@@ -890,7 +892,7 @@ cViewer* cRenderInstanceSet::Setup178(void* src)
     }
     ((SP::cViewer*)mViewer178)->SetRaster((rw::graphics::Raster*)(*(void**)r));
     ((SP::cViewer*)mViewer178)->SetRenderType(0xb, 0);
-    mViewer178->f3c20(&g_15342b0);
+    ((SP::cViewer*)mViewer178)->SetClearColor((*(cSPColorRGBA const*)(&g_15342b0)));
     ((SP::cViewer*)mViewer178)->Clear(7);
     return mViewer178;
 }
@@ -993,7 +995,7 @@ cViewer* cRenderInstanceSet::RenderRange(void* src)
         unsigned short idx = *(unsigned short*)((char*)m + 8);
         void* base = *(void**)((char*)m + 0x4c);
         mViewer174->f4be0((char*)base + idx * 8, 1);
-        mViewer174->f3c20(&g_1619530);
+        ((SP::cViewer*)mViewer174)->SetClearColor((*(cSPColorRGBA const*)(&g_1619530)));
         ((SP::cViewer*)mViewer174)->Clear(7);
         return mViewer174;
     }
@@ -2033,7 +2035,7 @@ void Vec1c::Resize(unsigned n)
 // @ 0x006fd5d0
 bool StreamCtx::ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg)
 {
-    if (!ReadBase(stream, flag, arg))
+    if (!((::cShaderBase_s0077_76f0*)this)->Read((EAIOStream*)(stream), (void*)(flag), (unsigned int)(arg)))
         return false;
     EA::IO::ReadBytes(stream, &flag, 1);
     while ((unsigned char)flag != 0xff) {

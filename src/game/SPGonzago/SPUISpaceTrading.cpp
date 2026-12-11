@@ -23,7 +23,17 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-extern "C" void* FUN_00dd1ca0();  // 0x00dd1ca0
+struct IP_005c8480;
+struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
+    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
+struct T540 {  // defined in SPGonzago/SPSpaceTrading.cpp
+    unsigned int scan(void*);  // 0x0103a540
+};
+void* FUN_00dd1ca0();  // 0x00dd1ca0
 struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
 struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
@@ -601,7 +611,6 @@ struct cSPSpaceTrading_s0107_6540 {
     uint32_t Fn103b950(uint32_t a, uint32_t isUser, TradeItem_s0107_6540* item, uint32_t d);   // 0x0103b950
     void Fn103dbd0(uint32_t a);                               // 0x0103dbd0
     uint32_t Fn1039b70(TradeItem_s0107_6540* item);                      // 0x01039b70
-    void* Fn103a540(TradeItem_s0107_6540* item);                         // 0x0103a540
 };
 cSPSpaceTrading_s0107_6540* GetSpaceTrading_s0107_6540();                           // 0x00b3d3d0
 struct ObjB490 {
@@ -610,10 +619,8 @@ struct ObjB490 {
 extern "C" ObjB490* GetUiCtl() throw(...);                                           // 0x00b3d490
 struct Empire { char pad[0x58]; uint32_t f58; };
 struct StarManager {
-    Empire* GetEmpireByID(uint32_t id);   // 0x00ba9370
 };
 struct NounManager {
-    uint32_t GetAvatar();   // 0x00b1fdb0
 };
 extern "C" NounManager* FUN_01021240() throw(...);                                    // 0x01021240 (SP::cSPMission::FUN_01021240)
 struct Planet { char pad[0x13c]; uint32_t f13c; };
@@ -672,12 +679,11 @@ struct cSPUISpaceTrading_s0107_6540 {
     void AddNPCItems();                                       // 0x01076a00
     void AddUserItems();                                      // 0x01076a60
 };
-extern "C" char FUN_00807690(void* p, int v) throw(...);                                  // 0x00807690
+char FUN_00807690(void* p, int v);                                  // 0x00807690
 struct LayoutVec_s0107_6540 {                                      // eastl::vector<cSPUILayout*> (begin, end, cap)
     cSPUILayout_s0107_6540** mpBegin;
     cSPUILayout_s0107_6540** mpEnd;
     cSPUILayout_s0107_6540** mpCap;
-    void PushBack(cSPUILayout_s0107_6540** pos, cSPUILayout_s0107_6540** value);   // 0x005c8480 (ret 8)
 };
 struct PropKey { uint32_t v0, v1, v2; };
 struct PlayerInventory {
@@ -773,14 +779,13 @@ struct cUITimedTooltip_s0107_7470 {
 struct cTerrainEditor {
 };
 struct cSPSpaceTrading_s0107_7470 {
-    void CreateNPCInventory(void* planetRef, void* arg);   // 0x0103e8e0 (ret 8)
 };
 struct TradeCtl {
     void* FUN_0067aaf0();           // 0x0067aaf0
 };
 struct TradeId  { u32 a, b, c; };
 struct TradePos { float x, y, z; };
-void* __cdecl FUN_00807600(const wchar_t* name, void* pOut, int flag); // 0x00807600
+extern "C" void* __cdecl FUN_00807600(const wchar_t* name, void* pOut, int flag) throw(...); // 0x00807600
 bool  __cdecl FUN_00807690_s0107_7470(void* p, int flag);                         // 0x00807690
 Obj*  __cdecl SP_GetActivePlanet();                                    // 0x01021260
 extern "C" void* __stdcall CursorManager_0067caf0(TradeId ids, int a, int b, float x, float y, float z, int c, int d) throw(...); // 0x0067caf0
@@ -1477,7 +1482,7 @@ void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t 
         ((void (__cdecl *)(void*, const void*))SetImageFromKey)(image, item->Slot30(&imgBuf));
 
         if (item->f14 == 4) {
-            void* v = GetSpaceTrading_s0107_6540()->Fn103a540(item);
+            void* v = ((void*)((::T540*)GetSpaceTrading_s0107_6540())->scan(item));
             if (v)
                 image->Slot5C((uint32_t)v);
         }
@@ -1492,7 +1497,7 @@ void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t 
         if (layout)
             layout->AddRef();
     } else {
-        ((LayoutVec_s0107_6540*)&mItemsBegin)->PushBack(pos, &layout);
+        ((::V_005c8480*)&mItemsBegin)->f((IP_005c8480*)(pos), (*(IP_005c8480 const*)(&layout)));
     }
     if (layout)
         layout->Release();
@@ -1605,7 +1610,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         mActiveItemIndex = -1;
         SetGlobalProperty(0x8952a239, 1.0f);
         {
-            Empire* e = ((StarManager*)SP::StarManager())->GetEmpireByID(FUN_01021240()->GetAvatar());
+            Empire* e = ((Empire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(((uint32_t)((SP::cGameNounManager*)FUN_01021240())->GetAvatar())));
             uint32_t a, b;
             GetAED4D0()->Fn28(0x55125425, e->f58, &b, &a);
             GetUiCtl()->Fn(b, a, 0, 1);
@@ -1626,7 +1631,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         mActiveItemIndex = -1;
         SetGlobalProperty(0x3ec6f5f7, 1.0f);
         {
-            Empire* e = ((StarManager*)SP::StarManager())->GetEmpireByID(FUN_01021240()->GetAvatar());
+            Empire* e = ((Empire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(((uint32_t)((SP::cGameNounManager*)FUN_01021240())->GetAvatar())));
             uint32_t a, b;
             GetAED4D0()->Fn28(0x55125425, e->f58, &b, &a);
             GetUiCtl()->Fn(b, a, 0, 1);
@@ -1812,7 +1817,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
     mField120 = -1;
     mByte11D = 0;
     cSPSpaceTrading_s0107_7470* inv = (cSPSpaceTrading_s0107_7470*)SP::SpaceTrading();
-    inv->CreateNPCInventory((cPlanetRef*)(*(void**)((char*)planet + 0x13c)), &local);
+    ((SP::cSPSpaceTrading_s0103_e8e0*)inv)->CreateNPCInventory((cPlanetRef*)((cPlanetRef*)(*(void**)((char*)planet + 0x13c))), (int)(&local));
     FUN_01077550();
     FUN_01077470();
     ((cTrading*)this)->SetMidPanel();

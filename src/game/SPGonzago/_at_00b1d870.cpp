@@ -1,5 +1,13 @@
 // Functions near 0x00b1d870 whose own source file is not known yet.
 #include "types.h"
+namespace SP { class cTerrainSphere; }
+struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetIndex();  // 0x00c75420
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 
 void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 
@@ -30,9 +38,8 @@ struct SubObj {
 };
 
 struct TerrainSphere {
-    int FUN_00C75420();
 };
-struct cTerrainEditor { TerrainSphere* GetCurrentTerrainSphere(); };
+struct cTerrainEditor { };
 cTerrainEditor* SP_NounManager();   // 0x00b3d300
 
 struct TerrainMgr {
@@ -48,9 +55,9 @@ int TerrainMgr::Fn1(int id, bool flag) {
     int idx = 1;
     if (flag) {
         cTerrainEditor* te = SP_NounManager();
-        TerrainSphere* s = te->GetCurrentTerrainSphere();
+        TerrainSphere* s = ((TerrainSphere*)((SP::cTerrainEditor*)te)->GetCurrentTerrainSphere());
         if (s)
-            idx = s->FUN_00C75420();
+            idx = ((::cTerrainSphere_s00c7_5420*)s)->GetIndex();
     }
     if ((unsigned)(id - 0x1654c00) <= 6)
         return ((int*)this)[idx + (id - 0x1654bfb) * 3];
@@ -64,9 +71,9 @@ int TerrainMgr::Fn2() {
     void* id = mId;
     int idx = 1;
     cTerrainEditor* te = SP_NounManager();
-    TerrainSphere* s = te->GetCurrentTerrainSphere();
+    TerrainSphere* s = ((TerrainSphere*)((SP::cTerrainEditor*)te)->GetCurrentTerrainSphere());
     if (s)
-        idx = s->FUN_00C75420();
+        idx = ((::cTerrainSphere_s00c7_5420*)s)->GetIndex();
     if ((unsigned)((int)id - 0x1654c00) <= 6)
         return ((int*)this)[idx + ((int)id - 0x1654bfb) * 3];
     if (id != (void*)0x1654c10)

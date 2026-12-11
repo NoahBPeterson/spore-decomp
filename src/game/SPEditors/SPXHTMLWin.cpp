@@ -23,6 +23,15 @@
 #include <float.h>
 #include <wchar.h>
 #include <intrin.h>
+class cSPUIPopupMenuItemWin;
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
+    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
+};
+class cSPUIPopupMenuWin {  // defined in Spui/SPUIPopupMenu.cpp
+public:
+    void OnMenuItemSelected(cSPUIPopupMenuWin*, cSPUIPopupMenuItemWin*);  // 0x0081bef0
+};
 struct Element;
 struct RefObj;
 struct RegElement_s008e_4b60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -389,7 +398,6 @@ struct DomNodeBase {
 };
 struct DomElement;
 struct DomNode : DomNodeBase, DomHook {  // hook at +4 (placed after the vptr)
-  int Type();                // 0x00fc7e50
 };
 struct DomNodeList {
   uint32_t pad;
@@ -741,7 +749,6 @@ namespace Pollen {
 struct cSPUIPopupMenuWin {
   uint32_t pad[0x888 / 4];
   uint32_t mItemIndex;  // +0x888
-  void OnMenuItemSelected(int a, void* pItem);  // 0x0081bef0
 };
 }
 }
@@ -1475,7 +1482,7 @@ void cXHTMLWin::SetFormControlValue(DomElement* e, const wchar_t* value)
     sel = -1;
     while (n != static_cast<DomNode*>(anchor)) {
       if (sel != -1) break;
-      if (n->Type() == 1) {
+      if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1) {
         if (static_cast<DomElement*>(n)->GetAttrValue(gAttrSelected)) sel = counter;
         counter++;
       }
@@ -1486,7 +1493,7 @@ void cXHTMLWin::SetFormControlValue(DomElement* e, const wchar_t* value)
     DomHook* anchor = &e->mChildren.mAnchor;
     DomNode* n = static_cast<DomNode*>(anchor->mpNext);
     while (n != static_cast<DomNode*>(anchor)) {
-      if (n->Type() == 1 && static_cast<DomElement*>(n)->mTag == 0x19) {
+      if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1 && static_cast<DomElement*>(n)->mTag == 0x19) {
         const wchar_t* v = static_cast<DomElement*>(n)->GetAttrValue(gAttrValue_s0062_2f20);
         if (v) {
           if (_wcsicmp(v, value) == 0) {
@@ -1514,7 +1521,7 @@ void cXHTMLWin::SetFormControlValue(DomElement* e, const wchar_t* value)
     if (w) {
       cSPUIPopupMenuWin* item = (cSPUIPopupMenuWin*)w->Cast(0x4c058cf);
       if (item && (uint32_t)sel == item->mItemIndex) {
-        ((cSPUIPopupMenuWin*)menu)->OnMenuItemSelected(0, item);
+        ((::cSPUIPopupMenuWin*)menu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)item);
         return;
       }
     }

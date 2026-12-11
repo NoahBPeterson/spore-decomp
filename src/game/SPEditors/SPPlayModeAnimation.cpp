@@ -13,6 +13,10 @@
 #include "SP/cSPPlayModeBGMgr.h"
 #include "Spui/SPUIHelpers.h"
 #include "SP/Accessor.h"
+struct IP_005c8480;
+struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
+    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+};
 namespace EA {
 struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
@@ -186,7 +190,6 @@ struct LoadInfoVector_s0062_e7e0 {
   uint32_t mAllocator;
   LoadInfoVector_s0062_e7e0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~LoadInfoVector_s0062_e7e0();     // out of line (0x005c7f10)
-  void DoInsertValue(cSPPlayModeAnimLoadInfo** pos, cSPPlayModeAnimLoadInfo* const& v);   // 0x005c8480
 };
 class cSPPlayModeAnimPanelInfo : public RefCountVTemplate {
  public:
@@ -202,7 +205,6 @@ struct PanelVector_s0062_e7e0 {
   cSPPlayModeAnimPanelInfo** mpEnd;
   cSPPlayModeAnimPanelInfo** mpCapacity;
   uint32_t mAllocator;
-  void DoInsertValue(cSPPlayModeAnimPanelInfo** pos, cSPPlayModeAnimPanelInfo* const& v);   // 0x005c8480
   void Insert(cSPPlayModeAnimPanelInfo** pos, cSPPlayModeAnimPanelInfo* const& v);          // 0x005c21d0
 };
 class cSPPlayModeAnimation_s0062_e7e0 {
@@ -536,7 +538,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
           info->AddRef();
         }
       } else {
-        v.DoInsertValue(v.mpEnd, ref);
+        ((::V_005c8480*)&v)->f((IP_005c8480*)(v.mpEnd), (*(IP_005c8480 const*)&(ref)));
       }
     }
     if (ref != 0) ref->Release();
@@ -598,7 +600,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
             panel->AddRef();
           }
         } else {
-          mAnimPanelInfo.DoInsertValue(mAnimPanelInfo.mpEnd, ref);
+          ((::V_005c8480*)&mAnimPanelInfo)->f((IP_005c8480*)(mAnimPanelInfo.mpEnd), (*(IP_005c8480 const*)&(ref)));
         }
       }
     }

@@ -23,6 +23,12 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+struct FixedVec4 {  // defined in SPEngine/SPGraphicsAnimationBaker.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
+};
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 struct V4 {  // defined in SPEngine/SPGraphicsResourceFactory.cpp
     void insert(unsigned int*, unsigned int, unsigned int const&);  // 0x00766950
 };
@@ -50,7 +56,6 @@ using EA::Messaging::IHandlerRC;
 
 // ---- items of slice s00760ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Alloc16c8b44 {
-    void  Free(void* p);                                           // @ 0x9276c0
     void* allocate(int a, int b, int c, int d, int e, int f, int g, int h); // @ 0x928a30
 };
 extern Alloc16c8b44* g_alloc;          // 0x16c8b44
@@ -93,7 +98,6 @@ struct RefCountedAt8 {
 }
 namespace SP {
 struct Alloc16c8b44_s0076_1dc0 {
-    void  Free(void* p);                                                         // 0x009276c0
     void* allocate(int a, int b, int c, int d, int e, int f, int g, int h);      // 0x00928a30
 };
 }
@@ -191,7 +195,6 @@ struct FixedPtrVec {
     void* mBuf[32];
     FixedPtrVec() { mpBegin = mBuf; mpEnd = mBuf; mpCap = mBuf + 32; mpFixed = mBuf; }
     ~FixedPtrVec() { if (mpBegin && mpBegin != mBuf) operator delete[](mpBegin); }
-    void DoInsertValue(void** pos, void* const& value);   // 0x006c1570
 };
 struct LockMap { void read64(); void store(int, int); };             // 0x068c140 / 0x068c1b0
 struct IObj { virtual void s0(); virtual void s1(); virtual void s2(int); };
@@ -510,7 +513,7 @@ extern "C" extern char vtbl_140e244[];
 extern "C" extern char vtbl_140e278[];
 extern "C" extern char vtbl_140e268[];
 struct Vec3 { float x, y, z; };
-struct Matrix33 { void Assign(const void* src); };   // 0x0041cb40
+struct Matrix33 { };   // 0x0041cb40
 struct cSPTransform_s0076_acd0 {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02
@@ -519,11 +522,9 @@ struct cSPTransform_s0076_acd0 {
     float mRotation[9];                 // +0x14
 };
 struct CaptureCam76 {
-    void CopyTransformOut(cSPTransform_s0076_acd0* xf);   // 0x007c40f0
 };
 struct PhysViewer76 {
     void SetViewAngleY(float v);        // 0x007c53d0
-    bool Copy(const PhysViewer76* src, bool a, bool b);   // 0x007c50b0
 };
 struct RasterLocked76 { void* mpData; int mPitch; int mPad[2]; };
 struct Raster76 {
@@ -853,7 +854,7 @@ struct EraseThunk { void FUN_0076cbb0(E28_s0076_cc00* position); };
 struct ResetThunk { void FUN_0076b5d0(); };
 struct AppObj;
 AppObj* __cdecl FUN_0067dd10();
-struct RecordThunk { void FUN_007c40f0(unsigned short* dst); };
+struct RecordThunk { };
 struct E28Vec {
     E28_s0076_cc00* mBegin;   // +0
     E28_s0076_cc00* mEnd;     // +4
@@ -1094,7 +1095,7 @@ void __stdcall FUN_00761cc0(void** arr)
     do {
         void* p = arr[i];
         if (p)
-            g_alloc->Free(p);
+            ((::MemPool*)g_alloc)->Release((int)(p));
         i++;
     } while (i < 4);
 }
@@ -1188,7 +1189,7 @@ Obj62250::~Obj62250()
     if (held == 0) {
         void* p = (void*)d.a[1];
         FUN_011fb220(p);
-        g_alloc_s0076_1dc0->Free(p);
+        ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(p));
     }
 }
 
@@ -1334,12 +1335,12 @@ void __cdecl TeardownLightArrays(int count, void** arrays)
             if (found)
                 continue;
             F_11f3130(*(void**)item);                     // add-ref
-            g_alloc_s0076_1dc0->Free(*(void**)item);
+            ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(*(void**)item));
             ((GraphicsHandleMap*)&g_1538ff0)->erase((unsigned int*)&item);
             F_11f3580(item);                              // release
-            g_alloc_s0076_1dc0->Free(item);
+            ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(item));
             if (seen.mpEnd == seen.mpCap) {
-                seen.DoInsertValue(seen.mpEnd, item);
+                ((::FixedVec4*)&seen)->DoInsertValue((unsigned int*)(seen.mpEnd), (*(unsigned int const*)&(item)));
             } else {
                 *seen.mpEnd = item;
                 ++seen.mpEnd;
@@ -1348,8 +1349,8 @@ void __cdecl TeardownLightArrays(int count, void** arrays)
         void* obj8 = *(void**)((char*)arr + 8);
         ((GraphicsHandleMap*)&g_1539010)->erase((unsigned int*)&obj8);
         F_11f4e90(obj8);
-        g_alloc_s0076_1dc0->Free(obj8);
-        g_alloc_s0076_1dc0->Free(arr);
+        ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(obj8));
+        ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(arr));
     }
 }
 
@@ -1722,7 +1723,7 @@ void __fastcall Ctor76b720(void* self, int, int a2, int a3, int* a4, void* a5, c
     void* o = q ? ((void*(__thiscall*)(void*))NewPhys)(q) : 0;
     *(void**)(s + 0x10) = o;
     ((void(__thiscall*)(void*, int))InitPhysics)(o, 0);
-    ((PhysViewer76*)o)->Copy((const PhysViewer76*)a3, false, false);
+    ((SP::cViewer*)o)->Copy((SP::cViewer const*)((const PhysViewer76*)a3), false, false);
     *(int*)(s + 0x14) = a4[0];
     *(int*)(s + 0x18) = a4[1];
     void* old = *(void**)(s + 0xc);
@@ -1823,11 +1824,11 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, V
         xf.mTranslation.y = gCaptureTranslation.y;
         xf.mTranslation.z = gCaptureTranslation.z;
         xf.mScale = 1.0f;
-        ((Matrix33*)xf.mRotation)->Assign(&gCaptureRotation);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)xf.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gCaptureRotation)));
         int* app = (int*)App6740();
         int* ctx = (int*)(*(int(__thiscall**)(int*))(*app + 0x50))(app);
         CaptureCam76* cam = (*(CaptureCam76*(__thiscall**)(int*))(*ctx + 0x1c))(ctx);
-        cam->CopyTransformOut(&xf);
+        ((SP::cViewer*)cam)->GetTransform((cSPTransform*)&xf);
         from = xf.mTranslation;
         float basis[16];                        // 4x4 basis the quaternion is read from
         ((BasisM*)&xf)->Build(basis);
@@ -2323,7 +2324,7 @@ void SnapshotWrap::push_back(int a0, int a1, float a2, float a3, float a4, float
         xf.mScale = 1.0f;
         xf.mRotation.Assign(gCaptureRotation);
         AppCtx50* ctx = FUN_0067dd10()->GetCtx50();
-        ((RecordThunk*)ctx->GetTransform())->FUN_007c40f0((unsigned short*)&xf);
+        ((SP::cViewer*)ctx->GetTransform())->GetTransform((cSPTransform*)((unsigned short*)&xf));
     }
     E28_s0076_cc00& e = *(E28_s0076_cc00*)&xf;
     mField50 = a1;

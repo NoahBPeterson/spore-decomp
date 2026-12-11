@@ -1,3 +1,8 @@
+namespace SP { class cSPEditorLimbJoint_s0048_a4e0; }
+namespace SP {
+struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
+    void FixZeroLengthJoints(SP::cSPEditorLimbJoint_s0048_a4e0*);  // 0x0048b120
+}; }
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 struct false_type {};
 
@@ -22,8 +27,8 @@ struct EditorLimbStructure_s0048_9cd0 { char pad[24]; int f; void FUN_00489cf0(i
 void EditorLimbStructure_s0048_9cd0::UpdateBlocks() { FUN_00489cf0(f); }
 
 // @ 0x0048b1c0
-struct EditorLimbStructure_s0048_b1c0 { char pad[24]; int f; void FUN_0048b120(int); void UpdatePositions(); };
-void EditorLimbStructure_s0048_b1c0::UpdatePositions() { FUN_0048b120(f); }
+struct EditorLimbStructure_s0048_b1c0 { char pad[24]; int f; void UpdatePositions(); };
+void EditorLimbStructure_s0048_b1c0::UpdatePositions() { ((SP::cSPEditorLimbStructure_s0048_a4e0*)this)->FixZeroLengthJoints((SP::cSPEditorLimbJoint_s0048_a4e0*)f); }
 
 // @ 0x0048c030
 struct cSPEditorLimbStructure_s0048_c030 { char pad[24]; int f; void FUN_0048c050(int); void FUN_48c030(); };

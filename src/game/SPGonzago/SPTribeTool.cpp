@@ -38,6 +38,9 @@ extern "C" char g_14747c0[];
 #include "SP/cVehicle.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -117,7 +120,6 @@ struct Stream {
 void EA_WriteUint32(void* stream, const uint32_t* p, int a, int b);   // 0x0093aa70
 struct cVarListSerializer {
     cVarListSerializer(void* owner, void* vtbl, uint32_t hash);       // 0x00692f90
-    bool Serialize(Stream* s);                                        // 0x00692900 (writer variant)
     bool SerializeRead(Stream* s);                                    // 0x00693e10 (reader variant)
     uint8_t pad[0xa14];
 };
@@ -226,7 +228,6 @@ struct cCombatant {
     AnimOwner* mpAnim;                             // +0xb4c (abs 0xc6c)
     void Ctor();                                   // 0x00bfd4e0
     bool Write(Stream* s);                         // 0x00bfc4a0
-    bool Read(Stream* s);                          // 0x00bfc540
     void FUN_00bfcd00();                           // 0x00bfcd00
     void TakeHit(float dmg, int a, uint32_t b, uint32_t c, void* d);   // 0x00bfcdd0, ret 0x14
 };
@@ -265,7 +266,7 @@ struct cTribeTool {
     void FUN_00c9dd50();
 
 };
-struct GameNounManager { uint32_t GetPlayerTribe(); };   // 0x00bfc5f0
+struct GameNounManager { };   // 0x00bfc5f0
 // ---- items of slice s00c9d230 end
 
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -368,7 +369,6 @@ virtual void     v19();
     uint32_t GetToolPosition(void* pOut);            // 00c9c5e0 0x00c9c5e0
     bool  HasToolNoun();                             // 00c9c2e0 0x00c9c2e0
     void  RefreshModelProps();                       // 00c9c680 0x00c9c680
-    void* GetBase_00b18460(void* pIID);              // 0x00b18460 (thiscall: ecx = this)
     void* AsInterface(void* pIID);                   // 00c9cee0 0x00c9cee0
     void  AddStrikePoint(bool b);                    // 00c9cf90
     uint32_t SpawnToolIcon();                        // 00c9cfd0
@@ -809,7 +809,7 @@ void* cTribeTool_s00c9_c1b0::AsInterface(void* pIID)
     case 0x102a041a:
         return this ? (void*)(mSpatial + (0x108 - 0x34)) : 0;
     }
-    void* p = GetBase_00b18460(pIID);
+    void* p = ((::cGameData_s00b1_8460*)this)->AsInterface((unsigned int)(pIID));
     if (p != 0)
         return p;
     return ((cSpatialObject*)((uint8_t*)this + 0x34))->Cast_00c884f0((int)pIID);
@@ -1113,7 +1113,7 @@ void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
 bool cTribeTool::GetIsPlayerOwned()
 {
     uint32_t owner = (uint32_t)combatant.mDefObj;
-    return ((GameNounManager*)SP::NounManager())->GetPlayerTribe() == owner;
+    return ((uint32_t)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe()) == owner;
 }
 
 // @ 0x00c9d9f0
@@ -1149,7 +1149,7 @@ bool cTribeTool::Write(Stream* s)
 
     cVarListSerializer ser(this, (void*)0x157c5d0, 0x1a80d26);
     if (ok) {
-        if (ser.Serialize(s))
+        if (((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(s))))
             return true;
     }
     return false;
@@ -1175,7 +1175,7 @@ bool cTribeTool::Read(Stream* s)
     void* io = s->vf20()->vf18();
     EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&tmp, 1, 0);
 
-    bool ok = gameData.Read(s) && spatial.Read(s) && combatant.Read(s) && ReadOwnerRef(&combatant.mpOwner, s);
+    bool ok = gameData.Read(s) && spatial.Read(s) && ((SP::cCombatant*)&combatant)->Read((*(SP::cIObjectDatabaseIStream*)(s))) && ReadOwnerRef(&combatant.mpOwner, s);
 
     io = s->vf20()->vf18();
     EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m98, 1, 0);

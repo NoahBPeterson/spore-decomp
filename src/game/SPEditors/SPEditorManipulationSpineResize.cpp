@@ -19,6 +19,13 @@
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
 #include <string.h>
+struct S_005ce260 {  // defined in SPEditors/SmallFunctions.cpp
+    int get();  // 0x005ce260
+};
+namespace SP {
+struct cSpineHelper {  // defined in SPEditors/SPEditorSpine.cpp
+    void* GetHandle(int);  // 0x005ce270
+}; }
 namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace SP {
 struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
@@ -110,7 +117,6 @@ enum { kBlockFlagHidden = 7, kBlockFlagSkinPart = 11 };  // bit meanings guessed
 namespace SP {
 class cViewer_s005b_7460 {
  public:
-  bool GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_7460& origin, cSPVector3_s005b_7460& direction);  // 0x007c4730 (SP::cViewer::GetWorldRayFromScreenCoords)
 };
 }
 namespace SP {
@@ -203,7 +209,6 @@ class cSPEditorSpine_s005b_7460 {
   void Drag(cSPEditorBlock_s005b_7460** block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);       // FUN_005d4630
   cSPEditorSpinePart* GetPart(cSPEditorBlock_s005b_7460* block);                        // FUN_005ce270
   cSPEditorBlock_s005b_7460* GetFrontNext();                                            // FUN_005ce250
-  cSPEditorBlock_s005b_7460* GetBackNext();                                             // FUN_005ce260
   char pad[0xe8];
   cSPEditorBlock_s005b_7460* mFrontBlock;  // +0xe8
   cSPEditorBlock_s005b_7460* mBackBlock;   // +0xec
@@ -605,7 +610,6 @@ class cSPEditorSpinePart_s005b_85d0 {
 namespace SP {
 class cSPEditorSpine_s005b_85d0 {
  public:
-  cSPEditorSpinePart_s005b_85d0* GetPart(cSPEditorBlock_s005b_85d0* block);  // FUN_005ce270
   void Rebuild2();                                     // FUN_005d1640
   char pad[0xe8];
   cSPEditorBlock_s005b_85d0* mFrontBlock;  // +0xe8
@@ -838,7 +842,7 @@ cSPEditorBlock_s005b_7460* cSPEditorManipulationSpineResize::GetNextVertebra()
   if (mBlock == mSpine->mFrontBlock)
     return mSpine->GetFrontNext();
   if (mBlock == mSpine->mBackBlock)
-    return mSpine->GetBackNext();
+    return ((cSPEditorBlock_s005b_7460*)((::S_005ce260*)mSpine)->get());
   return 0;
 }
 }  // namespace SP
@@ -881,7 +885,7 @@ void cSPEditorManipulationSpineResize::UpdatePlanePoint(float x, float y)
   cSPVector3_s005b_7460 point;
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
-    App()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+    ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
     origin = origin + mMouseOffset;
     const cSPVector3_s005b_7460 normal(1.0f, 0.0f, 0.0f);
     float denom = dir.Dot(normal);
@@ -1090,7 +1094,7 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::OnMouseDown(int button, float 
       mBackAnchor = *(float*)((char*)mSpine->mBackBlock + 0xdc0);
     }
     ((SP::cSpine75*)mSpine)->SetFlag(true, true);
-    cSPEditorSpinePart_s005b_85d0* part = mSpine->GetPart(mBlock);
+    cSPEditorSpinePart_s005b_85d0* part = ((cSPEditorSpinePart_s005b_85d0*)((SP::cSpineHelper*)mSpine)->GetHandle((int)(mBlock)));
     part->SetState(2, 1);
     UpdatePlanePoint(x, y);
     if (all.mpBegin && ((int*)all.mpBegin)[-1] != 0)
@@ -1106,7 +1110,7 @@ void cSPEditorManipulationSpineResize_s005b_85d0::Shutdown()
 {
   mColorTimer = 0.0f;
   SetBlockHighlight(mBlock, false);
-  cSPEditorSpinePart_s005b_85d0* part = mSpine->GetPart(mBlock);
+  cSPEditorSpinePart_s005b_85d0* part = ((cSPEditorSpinePart_s005b_85d0*)((SP::cSpineHelper*)mSpine)->GetHandle((int)(mBlock)));
   if (part)
     part->SetState(1, 0);
   int count = mLimbs.size();

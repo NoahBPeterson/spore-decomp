@@ -16,6 +16,20 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+struct Key12;
+namespace EA { namespace UTFWin { class IWindow; } }
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
+    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
+};
+struct Sys_s00a2_90b0 {  // defined in SPAudio/AudioSystem.cpp
+    bool ReadTuningValues(Key12 const*);  // 0x00a29be0
+};
+struct cListener {  // defined in SPAudio/SPAudioListener.cpp
+    bool Init();  // 0x00a3c710
+};
 struct node_00a42fe0;
 struct Obj_s00a1_ad70 {  // defined in SPAudio/SmallFunctions.cpp
     int Span();  // 0x00a1ad70
@@ -73,6 +87,7 @@ struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
+    wchar_t* SetPath(wchar_t const*);  // 0x00930f60
 }; } }
 struct System_s00a2_4e10 {  // defined in SPAudio/AudioSystem.cpp
     bool Init();  // 0x00a252b0
@@ -385,7 +400,6 @@ struct FixedPoolBase {
     void*    mpBlockEnd;
     uint32_t mNodeSize;
     void*    mpOwner;
-    void init(void* p, unsigned count, unsigned blockSize, unsigned align, unsigned extra); // 0x00921260
 };
 
 struct FixedHashtable {
@@ -484,7 +498,6 @@ struct EAPDSystem {
 // ---- Command / Config / EAPD debug helpers ----
 
 struct CommandHelper {
-    int   Type();                                       // 0x00fc7e50
 };
 
 struct cEapdMessage {
@@ -591,7 +604,6 @@ namespace IO {
 class FilePath {
 public:
     wchar_t mPath[520];
-    wchar_t* Set(const wchar_t* pPath); // 0x00930f60
 };
 extern "C" bool EnsureTrailingPathSeparator(wchar_t* pPath, int maxLen) throw(...); // 0x0092fe00
 } // namespace IO
@@ -781,7 +793,6 @@ struct TuningReader {
 
 struct AudioCache : RefCountedObj {
     AudioCache();      // 0x00a3c970
-    void Initialize(); // 0x00a3c710
     uint8_t mData[0x734 - 0x08];
 };
 
@@ -1058,7 +1069,6 @@ public:
     void SendUDPMessage(char* hostPort, char* msg);             // 0x00a458b0
 
     // External non-virtual callees
-    bool ReadTuningValuesBase(const EA::ResourceMan::Key* key); // 0x00a29be0
     void AddSymbolList(uint32_t id);                            // 0x00a43580
     bool Map_266e0(unsigned int id, float value);               // 0x00a266e0
 };
@@ -1354,7 +1364,7 @@ bool FUN_00a42830()
 void SP::Audio::cAudioSystem::CommandResolve(void* pCommand)
 {
     CommandHelper* cmd = (CommandHelper*)pCommand;
-    if (cmd->Type() != 0x3475365)
+    if (((int)((::cSPUILayeredObject*)cmd)->GetWindow()) != 0x3475365)
         return;
     if (!((EA::Audio::Command_s00a0_f350*)cmd)->SetT1(0x347537e, 0, 0))
         return;
@@ -1430,7 +1440,7 @@ bool SP::Audio::cAudioSystem::UnregisterHandler(unsigned int index)
 namespace SP { namespace Audio {
 bool cAudioSystem::ReadTuningValues(const EA::ResourceMan::Key* key)
 {
-    if (!ReadTuningValuesBase(key)) return false;
+    if (!((::Sys_s00a2_90b0*)this)->ReadTuningValues((Key12 const*)key)) return false;
     if (key->mGroup == gTuningGroupID) AddSymbolList(key->mInstance);
     if (mSystem.mpEventModifier.mpObject) mSystem.mpEventModifier.mpObject->ReadTuningValues(*key);
     ((SP::cSystemTuning*)this)->ReadPolyphonyCounters();
@@ -1453,7 +1463,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
     cAudioSystem* pAudioSystem = Engine();
     wchar_t appPath[0x104];
     EA::IO::FilePath filePath;
-    filePath.Set((*pCommandLine)[0].c_str());
+    ((EA::IO::FilePath_s0093_0180*)&filePath)->SetPath((*pCommandLine)[0].c_str());
     ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDriveAndDirectory(appPath, 0x104);
     EA::IO::EnsureTrailingPathSeparator(appPath, -1);
 
@@ -1525,7 +1535,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
         mpCache = cache;
         if (old) old->Release();
     }
-    mpCache->Initialize();
+    ((::cListener*)mpCache)->Init();
 
     if (pCommandLine->FindSwitch(L"nodefaultvox", false, 0, 0) != -1)
         SetGlobalProperty(0x5ac702f0, 0.0f);
@@ -1959,7 +1969,7 @@ void* FixedHashtable::ctor(int a, int b)
 {
     FixedPoolBase pool;
     pool.mpHead = 0;
-    pool.init(mPool, 0x140, 0x10, 4, 0);
+    ((::FixedPool*)&pool)->init(mPool, 0x140, 0x10, 4, 0);
     pool.mpBlock    = mPool;
     pool.mpBlockEnd = (char*)mPool + 0x140;
     pool.mNodeSize  = 0x10;
@@ -2163,7 +2173,7 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
 {
     cAudioSystem* self = (cAudioSystem*)this;
     CommandHelper* cmd = (CommandHelper*)cmdRaw;
-    uint32_t type = cmd->Type();
+    uint32_t type = ((int)((::cSPUILayeredObject*)cmd)->GetWindow());
     switch (type) {
     case 0x3a0fcce: {
         uint32_t key;

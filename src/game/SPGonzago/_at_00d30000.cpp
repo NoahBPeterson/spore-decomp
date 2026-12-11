@@ -15,6 +15,9 @@ extern "C" char g_147a96c[];
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
 struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
     void RefreshCards();  // 0x00b6f760
     void Shutdown();  // 0x00b70070
@@ -65,7 +68,6 @@ struct PtrVec {                            // local eastl vector<void*> used by 
     void** mpBegin;                        // +0x00
     void** mpEnd;                          // +0x04
     void** mpCapacity;                     // +0x08
-    void ctor(u32 n, void* src);           // 0x00b93c60
 };
 struct BoolTag {                           // EASTL bool tag passed by value to the insert
     bool b;
@@ -339,7 +341,7 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
     NounVec* v = nm->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00d384b0, 0x00b1e500, 0x1406a572);
 
     PtrVec local;
-    local.ctor((u32)(v->mpEnd - v->mpBegin), &v->mField10);
+    ((::V_00b93c60*)&local)->init((u32)(v->mpEnd - v->mpBegin), (int)(&v->mField10));
 
     UninitCopyRefs_00829110(&local, v->mpBegin, v->mpEnd, local.mpEnd, nm);
 

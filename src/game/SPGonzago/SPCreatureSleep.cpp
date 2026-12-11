@@ -11,6 +11,10 @@
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+};
 namespace SP { struct Vec3; }
 namespace SP {
 struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
@@ -157,7 +161,6 @@ public:
     int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
     int   PlayAnimationWithTarget2(unsigned id, void* t, int a, int b);   // 0x00c14940
     bool  WaitForAnimEventOrEnd(unsigned a, unsigned& out, unsigned id, void* h, bool b);  // 0x00c14ef0
-    void  MoveToPointAtSpeed(int stt, const Vec3* p, float f0, float f1);                   // 0x00c1c1d0
     void  MoveToPointAndFacingAtSpeed(int stt, const Vec3* p, const Vec3* d, float f0, float f1); // 0x00c1c5c0
 };
 }
@@ -282,7 +285,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         }
         if (!self->mLoco.SlotF8())
             ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
-        self->MoveToPointAtSpeed(2, &pt, SP::kThree2, SP::kTwo);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&pt), SP::kThree2, SP::kTwo);
         *st = 2;
         return true;
     }

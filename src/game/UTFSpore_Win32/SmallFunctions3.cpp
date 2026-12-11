@@ -1,5 +1,9 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
+struct IKV;
+struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
+    void RemoveAttr(IKV*);  // 0x008e2a10
+};
 void EASTL_allocator_deallocate(void* p);
 
 typedef unsigned int size_t;

@@ -13,6 +13,9 @@
 #include "SP/Audio/cEAPDVoiceManager.h"
 #include <math.h>
 #include "SP/EditorBaseHelpers.h"
+struct S_00a466b0 {  // defined in SPAudio/MoreSmallFunctions.cpp
+    void set(int, int);  // 0x00a466b0
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
@@ -137,7 +140,7 @@ void* __cdecl SPGetSystem_s00a3_7dd0();              // 0xa421f0 SP::Audio::SPGe
 void* __cdecl GetSystemAT_s00a3_7dd0();              // 0xa206f0 EA::Audio::GetSystemAT
 struct EAPDLoad { };                          // 0xa37cc0 cEmitterEAPD::Load
 struct SysA { void Do439b0(); };                           // 0xa439b0
-struct SysB { void Do466b0(void* c, void* p); };           // 0xa466b0
+struct SysB { };           // 0xa466b0
 // ---- items of slice s00a37dd0 end
 
 // @ 0x00a377b0
@@ -400,7 +403,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
 
     void* q = *(void**)(esi + 0x24);
     void* r = *(void**)(esi + 0x18);
-    ((SysB*)edi)->Do466b0(r, q);
+    ((::S_00a466b0*)edi)->set((int)(r), (int)(q));
     return true;
 }
 }}  // namespace SP::Audio

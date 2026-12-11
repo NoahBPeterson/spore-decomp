@@ -34,6 +34,12 @@ extern "C" char g_1567e48[];
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+struct FeedbackMgr {  // defined in SPGonzago/SPGameNounManager.cpp
+    int ClassifyById(unsigned int);  // 0x00b20790
+};
 struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
     int Get();  // 0x00885c90
 };
@@ -199,7 +205,6 @@ struct String {
 };
 struct cGameNounManager {
     Noun* GetPlayerCivilization();                 // 0x00b25fb0
-    void* GetNoun(uint32_t id);                    // 0x00b20790
     String UpdateDebugUI(void* noun);              // 0x00b20ee0
 };
 Noun* GetPlayerEmpire();                           // 0x01021300
@@ -743,7 +748,7 @@ String RelBook::A1bb0(uint32_t a, uint32_t b)
     cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     bool same = (a == b);
     if (same) {
-        String name = nm->UpdateDebugUI(nm->GetNoun(a));
+        String name = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
         RelData* d = FindRel(A1ab0(a, b), a, b);
         if (d)
             result.sprintf("%s 0x%08x -> self = %.1f", name.b, a, (double)d->value);
@@ -752,8 +757,8 @@ String RelBook::A1bb0(uint32_t a, uint32_t b)
         return result;
     }
     NormalizePair(&a, &b);
-    String nameA = nm->UpdateDebugUI(nm->GetNoun(a));
-    String nameB = nm->UpdateDebugUI(nm->GetNoun(b));
+    String nameA = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
+    String nameB = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(b)));
     String val;
     bool has = FindRel(A1ab0(a, b), a, b) != 0;
     if (has)
@@ -1548,7 +1553,6 @@ bool RelBook::GetFlag8(uint32_t a, uint32_t b)
 }
 
 struct RelationshipPlanet {
-    unsigned int FindEmbassy(); // 0x00ce6950
 };
 RelationshipPlanet* GetRelationshipPlanet(); // 0x010212a0
 struct RelationshipSnapshot {
@@ -1573,7 +1577,7 @@ struct RelationshipSnapshotManager {
 // @ 0x00d056c0
 void RelationshipSnapshotManager::Capture(const RelationshipSnapshotManager* source)
 {
-    unsigned int key = GetRelationshipPlanet()->FindEmbassy();
+    unsigned int key = ((unsigned int)((::cStarRecordRef_s00ce_6950*)GetRelationshipPlanet())->GetCommContext());
     ((Vec20*)&snapshots)->FUN_00d05560((Pair*)&key);
     RelationshipSnapshot* destination = snapshots.Index(&key);
     destination->Assign(&source->current);

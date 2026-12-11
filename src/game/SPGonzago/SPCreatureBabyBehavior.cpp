@@ -17,6 +17,11 @@ extern "C" char g_1601760[];
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include <float.h>
 #include "SP/GonzagoSystems.h"
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
+};
 struct ContextInfo;
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
@@ -134,7 +139,6 @@ public:
     void*   FUN_00c0b370(s32 id);             // 0x00c0b370 (ret 4)
     HomeInfo* FUN_00c04590();                 // 0x00c04590
     bool    AnimationFinished(u32 id);        // 0x00c12400 (ret 4)
-    void    MoveToPointAtSpeed(int a, const Vec3* p, f32 s0, f32 s1);  // 0x00c1c1d0 (ret 0x10)
 };
 struct cPlanetModel {
     void DirectionToSurfacePosition(Vec3* out, const Vec3* pos);              // 0x00b815a0 (ret 8)
@@ -257,8 +261,6 @@ struct Herd;
 namespace SP {
 class cSPCreatureBase_s00d6_3560 : public CreatureHead, public Loco_s00d6_3560 {
 public:
-    void MoveToPointAtSpeed(int mode, const Vec3_s00d6_3560* p, float s0, float s1);                        // 0x00c1c1d0
-    void MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00d6_3560* p, const Vec3_s00d6_3560* facing, float s0, float s1);   // 0x00c1c5c0
 
     uint32_t padc4[(0x330 - 0xc4) / 4];
     uint32_t mFlags330;
@@ -471,8 +473,6 @@ public:
     cSPCreatureBase_s00d626d0* GetTargetAsCreature();            // 0x00c0ee70
     bool FUN_00c0e0c0(int id);                         // ret 4
     void MoveToPointAtSpeed(int a, const Vec3_s00d626d0* p, float s0, float s1);   // 0x00c1c1d0 (ret 16)
-    void MoveToPointAndFacingAtSpeed(int a, const Vec3_s00d626d0* p, const Vec3_s00d626d0* facing,
-                                     float s0, float s1);                // 0x00c1c5c0 (ret 20)
     HomeInfo_s00d626d0* FUN_00c04590();                          // helper object
 };
 
@@ -622,7 +622,7 @@ bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
 
             cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)other)->GetTargetAsCreature());
             c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
-            c->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
+            ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
             *st = 0;
             return true;
         }
@@ -662,7 +662,7 @@ bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
 
             cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)other)->GetTargetAsCreature());
             c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
-            c->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
+            ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
             *st = 0;
             return true;
         }
@@ -716,7 +716,7 @@ bool __cdecl FUN_00d624f0(cSPCreatureBase* c, int, int, int, int, int* st)
     Vec3 rnd;
     PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, g_f1488874, g_f1486110);
 
-    c->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
+    ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
     return true;
 }
 
@@ -859,7 +859,7 @@ bool FUN_00d62d90(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behaviour
     Vec3_s00d626d0 target(pa->x - off.x, pa->y - off.y, pa->z - off.z);
     Vec3_s00d626d0 surf;
     s00d626d0_sp::PlanetModel()->DirectionToSurfacePosition(&surf, &target);
-    self->MoveToPointAndFacingAtSpeed(2, &surf, &dir, 1.0f, 2.0f);
+    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dir), 1.0f, 2.0f);
 
     uint32_t* pFlags = ((uint32_t*)((Spatial*)&self->mLoco)->GetContext());
     *pFlags |= 2;
@@ -897,7 +897,7 @@ bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, Be
     Vec3_s00d626d0 d; SubTo(d, pFocus, pSelf);
     Vec3_s00d626d0 dir;
     Normalize(dir, d);
-    self->MoveToPointAndFacingAtSpeed(2, self->mLoco.GetPosition(), &dir, 1.0f, 2.0f);
+    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(self->mLoco.GetPosition()), (Vec3f*)(&dir), 1.0f, 2.0f);
 
     if (((self->mB58 >> 8) & 1) != 0)
     {
@@ -936,7 +936,7 @@ bool BABY_IDLE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behavio
         Vec3_s00d626d0 dr; SubTo(dr, pa, &rand);
         Vec3_s00d626d0 dir;
         Normalize(dir, dr);
-        self->MoveToPointAndFacingAtSpeed(2, &rand, &dir, 1.0f, 2.0f);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&rand), (Vec3f*)(&dir), 1.0f, 2.0f);
     }
     else
     {
@@ -949,7 +949,7 @@ bool BABY_IDLE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behavio
         s00d626d0_sp::PlanetModel()->DirectionToSurfacePosition(&surf, &target);
         Vec3_s00d626d0 dir;
         Normalize(dir, d);
-        self->MoveToPointAndFacingAtSpeed(2, &surf, &dir, 1.0f, 2.0f);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dir), 1.0f, 2.0f);
     }
 
     st->mState = 0;
@@ -1031,7 +1031,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
             }
             Vec3_s00d6_3560 buf;
             Vec3_s00d6_3560 dest = *PlanetModel_s00d6_3560()->DirectionToSurfacePosition(&buf, &res);
-            self->MoveToPointAtSpeed(mode, &dest, 1.0f, 2.0f);
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(mode), (Vec3f*)(&dest), 1.0f, 2.0f);
         }
     } else if (st->mActive == 0 && dist < kOffsetBase) {
         if (self->GetState()->mHasPath != 0 && (self->mFlags330 & 1) == 0)
@@ -1062,7 +1062,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
         Vec3_s00d6_3560 surf;
         PlanetModel_s00d6_3560()->DirectionToSurfacePosition(&surf, &t0);
         Vec3_s00d6_3560 fb3;
-        self->MoveToPointAndFacingAtSpeed(2, &surf, leader->GetFacing(&fb3), 1.0f, 2.0f);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(leader->GetFacing(&fb3)), 1.0f, 2.0f);
     } else {
         st->mActive = 0;
         st->mAnchor = *leader->GetPosition();
@@ -1090,7 +1090,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
             if (gz * gz + gy * gy + gx * gx <= kOffsetBase * kOffsetBase)
                 return true;
         }
-        self->MoveToPointAtSpeed(mode, &surf, 1.0f, 2.0f);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(mode), (Vec3f*)(&surf), 1.0f, 2.0f);
     }
     self->GetState()->mMoveFlags |= 1;
     return true;
@@ -1137,7 +1137,7 @@ bool FUN_00d63c90(cSPCreatureBase_s00d6_3560* self, int, int, int, int, NavOutpu
     Vec3_s00d6_3560 surf = target;
     Vec3_s00d6_3560* dest = PlanetModel_s00d6_3560()->DirectionToSurfacePosition(&surf, &target);
     Vec3_s00d6_3560 moveTo = *dest;
-    self->MoveToPointAtSpeed(2, &moveTo, 1.0f, 2.0f);
+    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&moveTo), 1.0f, 2.0f);
     ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
 
     (void)searchRadius;

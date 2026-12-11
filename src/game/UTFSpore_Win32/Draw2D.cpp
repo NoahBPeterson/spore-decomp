@@ -25,6 +25,14 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include <math.h>
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
+struct DecalCell;
+struct Rec12;
+struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
+    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+};
+struct Rec12Vector {  // defined in SPAudio/AudioSystem.cpp
+    void DoInsertValue(Rec12*, Rec12 const*);  // 0x00a27910
+};
 namespace EA { namespace Messaging { namespace Server { struct HandlerInfo; } } }
 struct HandlerStackVector {  // defined in UTFSpore_Win32/EAMessage.cpp
     void insertAt(EA::Messaging::Server::HandlerInfo*, EA::Messaging::Server::HandlerInfo*);  // 0x00884d90
@@ -50,6 +58,7 @@ struct MemPool {
     int  cur1;      // +0x58
 
     void* Alloc(unsigned size);
+    void Release(int);  // 0x009276c0
 };
 struct IterCopy {
     int f0, f1, f2, f3, f4, f5, f6, f7;
@@ -332,12 +341,11 @@ struct SimpleVectorCell {
   int mPad1;             // +0x10
   int mCount;            // +0x14
 
-  void DoInsertValue(CellData_s0095_4a00** position, CellData_s0095_4a00* const& value);  // 0x00a80dd0
   void push_back(CellData_s0095_4a00* p) {
     if (mpEnd < mpCapacity)
       ::new (mpEnd++) CellData_s0095_4a00*(p);
     else
-      DoInsertValue(mpEnd, p);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)p);
   }
 };
 }
@@ -363,7 +371,6 @@ CellPool* gCellPool = 0;    // 0x0166aac4
 namespace EA {
 namespace SP {
 struct CellReleaser {
-  void Release(CellData_s0095_4a00* p);   // 0x009276c0
 };
 }
 }
@@ -542,7 +549,6 @@ extern "C" void  FUN_00fb3210(void* dst, const void* src, uint32_t n) throw(...)
 extern "C" void* CopyTableColumns(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...);   // 0x008f05f0
 struct BindElem;
 struct BindPool {
-  void Free(BindElem* p);  // 0x009276c0 (thiscall, ret 4)
 };
 extern BindPool* g_pBindPool;  // 0x016c8b44
 struct Mutex_s0095_2390 {
@@ -659,7 +665,6 @@ struct Vertex2DVector_s0095_2390 : FixedVector<Vertex2D, 600> {
 namespace EA {
 namespace UTFWin {
 struct PartVector_s0095_2390 : FixedVector<Renderable2DPart_s0095_2390, 16> {
-  void DoInsertValue(Renderable2DPart_s0095_2390* position, const Renderable2DPart_s0095_2390* value);  // 0x00a27910
   void clear() {
     const ptrdiff_t n = mpEnd - mpBegin;
     for (ptrdiff_t i = 0; i < n; ++i)
@@ -671,7 +676,7 @@ struct PartVector_s0095_2390 : FixedVector<Renderable2DPart_s0095_2390, 16> {
     if (mpEnd < mpCapacity)
       ++mpEnd;
     else
-      DoInsertValue(mpEnd, &temp);
+      ((::Rec12Vector*)this)->DoInsertValue((Rec12*)mpEnd, (Rec12 const*)&temp);
     return *(mpEnd - 1);
   }
 };
@@ -979,13 +984,12 @@ struct Vertex2DVector_s0095_3430 : FixedVector_s0095_3430<Vertex2D, 600> {
 namespace EA {
 namespace UTFWin {
 struct PartVector_s0095_3430 : FixedVector_s0095_3430<Renderable2DPart_s0095_3430, 16> {
-  void DoInsertValue(Renderable2DPart_s0095_3430* position, const Renderable2DPart_s0095_3430* value);  // 0x00a27910
   Renderable2DPart_s0095_3430& push_back() {
     Renderable2DPart_s0095_3430 temp;
     if (mpEnd < mpCapacity)
       ++mpEnd;
     else
-      DoInsertValue(mpEnd, &temp);
+      ((::Rec12Vector*)this)->DoInsertValue((Rec12*)mpEnd, (Rec12 const*)&temp);
     return *(mpEnd - 1);
   }
 };
@@ -1086,7 +1090,6 @@ struct CellDataVector {
   CellData** mpCapacity;  // +0x8
 
   void reserve(uint32_t n);  // 0x009529d0
-  void DoInsertValue(CellData** position, CellData* const& value);  // 0x00a80dd0
 
   void push_back(CellData* const& value) {
     CellData** p = mpEnd;
@@ -1094,7 +1097,7 @@ struct CellDataVector {
       mpEnd = p + 1;
       if (p) *p = value;
     } else {
-      DoInsertValue(p, value);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)p, (DecalCell**)value);
     }
   }
 };
@@ -1325,12 +1328,11 @@ struct SimpleVectorCell_s0095_59a0 {
   int mPad0;              // +0xc
   int mPad1;              // +0x10
   int mCount;             // +0x14
-  void DoInsertValue(CellData_s0095_59a0** position, CellData_s0095_59a0* const& value);  // 0x00a80dd0
   void push_back(CellData_s0095_59a0* p) {
     if (mpEnd < mpCapacity)
       ::new (mpEnd++) CellData_s0095_59a0*(p);
     else
-      DoInsertValue(mpEnd, p);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)p);
   }
 };
 }
@@ -1578,8 +1580,8 @@ Elem0C* FUN_00952750(const Elem0C* first, const Elem0C* last, Elem0C* dst)
 // @ 0x00952800
 void ResourceHolder::Destroy()
 {
-  g_pBindPool->Free(mpElem30);
-  g_pBindPool->Free(mpElem38);
+  ((::MemPool*)g_pBindPool)->Release((int)(mpElem30));
+  ((::MemPool*)g_pBindPool)->Release((int)(mpElem38));
   if (mpBuf54 && ((int*)mpBuf54)[-1]) operator delete[](mpBuf54);
   if (mpBuf40 && ((int*)mpBuf40)[-1]) operator delete[](mpBuf40);
   ((Mutex_s0095_2390*)this)->~Mutex_s0095_2390();
@@ -1824,7 +1826,7 @@ void Renderable2DBuilder_s0095_2390::BeginPart(int primType, Image_s0095_2390* p
       int mPrimType;
       uint32_t mCount;
     } raw;
-    mParts.DoInsertValue(mParts.mpEnd, (const Renderable2DPart_s0095_2390*)&raw);
+    ((::Rec12Vector*)&mParts)->DoInsertValue((Rec12*)mParts.mpEnd, (Rec12 const*)((const Renderable2DPart_s0095_2390*)&raw));
   }
   Renderable2DPart_s0095_2390* part = mParts.mpEnd - 1;
   part->mpImage = pImage;
@@ -2213,7 +2215,7 @@ void CellData_s0095_4a00::FUN_009558c0()
     else if (c >= (CellData_s0095_4a00*)pool->mRange2Begin && c < (CellData_s0095_4a00*)pool->mRange2End)
       pool->mFree2.push_back(c);
     else
-      gCellReleaser->Release(c);
+      ((::MemPool*)gCellReleaser)->Release((int)(c));
 
     mpCell = 0;
     mPartsCount = 0;

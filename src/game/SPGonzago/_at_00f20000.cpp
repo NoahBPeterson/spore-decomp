@@ -23,6 +23,24 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+struct V3_;
+namespace EA { namespace ResourceMan { class Key_s005f_7da0; } }
+namespace SP {
+struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
+    unsigned int GetColorID() const;  // 0x006c0200
+}; }
+struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetStimulusTarget(V3_ const&);  // 0x00c41d60
+};
+struct cKeyMappingTable {  // defined in SPEngine/_at_005f0000.cpp
+    bool GetRemappedKey(EA::ResourceMan::Key_s005f_7da0 const&, EA::ResourceMan::Key_s005f_7da0*);  // 0x005f8a10
+};
+struct cSPCreatureBase_s00c1_5310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned char FUN_00c15d50(unsigned int, unsigned int, unsigned int);  // 0x00c15d50
+};
+struct PB_s00f1_ae10 {  // defined in SPGonzago/_at_00f10000.cpp
+    void Unlink(void*, void*, int);  // 0x00f1b260
+};
 class cVObj;
 struct S_00c0f4f0 {  // defined in SPGonzago/SmallFunctions.cpp
     int Count() const;  // 0x00c0f4f0
@@ -46,6 +64,7 @@ namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     bool HasEffect(int);  // 0x00c88910
     void StartEffect(int, int);  // 0x00c88980
+    void CreateEffect1(void*);  // 0x00c8b080
 }; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -297,7 +316,6 @@ void* __cdecl   sub_planetmodel(void* v);
 float* __cdecl  sub_59aed0(float* out, void* vec, void* mat);
 float __cdecl   sub_getprop_f(void* prop, int key, float def);
 struct Ctx {
-    void* getWorld();                // 0x006c0200 reads [ecx+0x18]
 };
 struct Mgr {
 };
@@ -451,7 +469,7 @@ struct World {
 struct Node48 { char pad[0x48]; int v48; };
 void* __cdecl FUN_00f20de0(float* out, V4* self) {
     Ctx*    c  = (Ctx*)self->q();
-    World*  w  = (World*)c->getWorld();
+    World*  w  = (World*)((SP::cCivData*)c)->GetColorID();
     Ctx*    c2 = (Ctx*)self->q();
     Node48* n  = (Node48*)((SP::cGameData_s00b1_81d0*)c2)->GetDefinition();
     if (n->v48 == 0) {
@@ -585,18 +603,14 @@ void  FUN_00f20cb0(void* a, void* b);                                   // 0x00f
 int*  FUN_00f213f0(void* a, void* b, int c);                            // 0x00f213f0
 struct Fns {
     void   c0d0c0(unsigned a, int b);            // 0x00c0d0c0  CCB::d0c0
-    void   c41d60(void* key);                    // 0x00c41d60
     void   c12310(unsigned id, int a, int b);    // 0x00c12310  InterruptAnimation
     void   c446d0(void* v, int n);               // 0x00c446d0  ApplyImpulse
     void   c6f770(int a, int b);                 // 0x00c6f770
-    void   c15d50(void* info, int a, int b);     // 0x00c15d50
     float* d20610();                             // 0x00d20610  GetVelocity
     int*   f3f950(void* noun);                   // 0x00f3f950
-    int*   b18530();                             // 0x00b18530  cGameData accessor
     int**  b1f9c0();                             // 0x00b1f9c0  item list begin/end
     void*  b20c60(void* type);                   // 0x00b20c60  CreateNoun
     void   f1be10(void* a, void* b);             // 0x00f1be10  AddObj
-    void   f1b260(void* a, void* b, void* c);    // 0x00f1b260  q3
     void   d00f80(void** out, void* key);        // 0x00d00f80  tree find
     void   d25e00();                             // 0x00d25e00
 };
@@ -873,7 +887,6 @@ struct AssetManager {
 struct AssetThing {                                     // object returned by 0x005f7930
   unsigned mPad00[0x11];                                // +0x00
   void*    mpValue;                                     // +0x44
-  bool GetKey(void* p, UintArray* pKey);                // 0x005f8a10
 };
 #define PV(n) virtual void pv##n();
 struct InnerCheck {
@@ -1388,7 +1401,7 @@ void __cdecl FUN_00f20d80(IdObj* self)
 void __cdecl FUN_00f20de0(float* out, MarkerCtx* ctx)
 {
     Ctx* src = ctx->WorldSource();
-    World* w = (World*)src->getWorld();
+    World* w = (World*)((SP::cCivData*)src)->GetColorID();
     Node48* node = (Node48*)((SP::cGameData_s00b1_81d0*)src)->GetDefinition();
     if (node->v48 == 0) {
         RadiusSource* rs = ctx->RadiusSourceObj();
@@ -1422,7 +1435,6 @@ struct EffectObj_00f20ef0 {
     virtual void v24();
     virtual void v28();
     virtual float* GetPosition(); // +0x2c
-    void AddEffect(int id);            // 0x00c8b080
 };
 
 struct Self_00f20ef0 {
@@ -1454,7 +1466,7 @@ void __cdecl FUN_00f20ef0(V4* self)
     Mgr* mgr = (Mgr*)SP::NounManager();
     char* av = (char*)((SP::cGameNounManager*)mgr)->GetAvatar();
     if (!((Simulator::cSpatialObject*)obj)->HasEffect(fxId)) {
-        obj->AddEffect(fxId);
+        ((Simulator::cSpatialObject*)obj)->CreateEffect1((void*)(fxId));
     }
     if (av != 0) {
         float* pAv = ((EffectObj_00f20ef0*)(av + 0xc0))->GetPosition();
@@ -1554,7 +1566,7 @@ char __cdecl FUN_00f21310(int* self, float* out, float* info)
         <= (f + 1.0f) * 3.0f)
         return 0;
     Ctx* c = (Ctx*)((V4*)self)->q();
-    World* w = (World*)c->getWorld();
+    World* w = (World*)((SP::cCivData*)c)->GetColorID();
     info[0] = w->x1e8;
     info[1] = w->y1ec;
     info[2] = w->z1f0;
@@ -1683,9 +1695,9 @@ void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
     Evt* c = (Evt*)((char*)noun + 0xc0);
     c->v44(&local, orient);
     *(char*)((char*)noun + 0x137) = 0;
-    ((Fns*)c)->c41d60(&DAT_016c8328);
+    ((::cCreaturePart_s00c4_1d60*)c)->SetStimulusTarget((*(V3_ const*)(&DAT_016c8328)));
     c->vec();
-    int* gd = ((Fns*)((Evt*)ev)->v04())->b18530();
+    int* gd = ((int*)((SP::cGameData_s00b1_81d0*)((Evt*)ev)->v04())->GetDefinition());
     if (*(int*)((char*)gd + 0x48) == 0) {
         void* o = (void*)ev[6];
         if (flag) FUN_00f232a0(noun, (uint)FUN_00ac8fa0(o, DAT_016c83b0, 0));
@@ -1730,7 +1742,7 @@ void FUN_00f239f0(int* ev)
     int* n = ((Evt*)ev)->v04();
     int p1c = *(int*)((char*)n + 0x1c);
     int p18 = *(int*)((char*)((Evt*)ev)->v04() + 0x18);
-    int* gd = ((Fns*)((Evt*)ev)->v04())->b18530();
+    int* gd = ((int*)((SP::cGameData_s00b1_81d0*)((Evt*)ev)->v04())->GetDefinition());
 
     float pos[3];
     float* sp = ((Evt*)((Evt*)ev)->v08())->v2c();
@@ -1784,8 +1796,8 @@ void FUN_00f23be0(void* a, int* b, int* c)
     FUN_00f22630(a, (void*)FUN_00ac8fa0(o, DAT_016c83b0, 0));
 
     void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
-    ((Fns*)mgr)->f1b260(((Evt*)c)->v04(), ((Evt*)b)->v04(), a);
-    ((Fns*)a)->c15d50(((Evt*)b)->v08(), 1, 0);
+    ((::PB_s00f1_ae10*)mgr)->Unlink(((Evt*)c)->v04(), ((Evt*)b)->v04(), (int)(a));
+    ((::cSPCreatureBase_s00c1_5310*)a)->FUN_00c15d50((unsigned int)(((Evt*)b)->v08()), 1, 0);
     ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)(((Evt*)b)->v04()));
     ((cSPEditorVerbTray*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->Step();
 }
@@ -2611,7 +2623,7 @@ bool fn259b0(int* p, void** out)
   if (mgr && *p != 0) {
     UintArray key;
     key.Self();
-    if (mgr->GetKey(p, &key)) {
+    if (((::cKeyMappingTable*)mgr)->GetRemappedKey((*(EA::ResourceMan::Key_s005f_7da0 const*)(p)), (EA::ResourceMan::Key_s005f_7da0*)(&key))) {
       p[2] = key.m04;
       *p = key.m08;
       *out = (void*)key.m00;

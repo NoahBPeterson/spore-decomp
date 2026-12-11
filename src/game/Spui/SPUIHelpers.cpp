@@ -22,6 +22,9 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
+    int Get();  // 0x007f54d0
+};
 struct Helper_s0081_30b0 {  // defined in Spui/SmallFunctions.cpp
     bool Hb0();  // 0x008130b0
 };
@@ -399,7 +402,6 @@ struct ImgHelper {
 };
 
 struct AllocHelper {
-    void* GetAllocator();                                           // 0x007f54d0
 };
 
 struct AllocFlagged {
@@ -1322,7 +1324,7 @@ char CreateImageFromResource2(const Key* key, void** out, char flag, int a, int 
         ImageMetrics* img = static_cast<ImageMetrics*>(*out);
         IUnknown32* tex = img->mpTexture;
         AllocHelper* v = tex ? static_cast<AllocHelper*>(tex->AsInterface(static_cast<EA::COM::InterfaceId>(reinterpret_cast<unsigned>("itorButtonBounceDuration")))) : 0;
-        AllocFlagged* alloc = static_cast<AllocFlagged*>(v->GetAllocator());
+        AllocFlagged* alloc = static_cast<AllocFlagged*>(((void*)((::C_007f54d0*)v)->Get()));
         if ((alloc->mFlags & 1) == 0) {
             cRetailTextureManager* m = GetTextureManager();
             m->RegisterTexture(alloc);

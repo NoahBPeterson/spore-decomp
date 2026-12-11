@@ -10,6 +10,29 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace ResourceMan { class Key; } }
+struct PollinatorAssetMetadata_s0055_08c0 {  // defined in SPBake/SmallFunctions.cpp
+    unsigned int GetSummary();  // 0x005508c0
+};
+struct D_00550cf0 {  // defined in SPBake/_at_00550cf0.cpp
+    void FUN_00550cf0(int);  // 0x00550cf0
+};
+struct Vec8Thing {  // defined in SPEngine/_at_0077d800_b.cpp
+    int FUN_0077d970(unsigned int);  // 0x0077d970
+};
+struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
+    int GetField78();  // 0x00414e10
+};
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void SetAvatarSpecies(EA::ResourceMan::Key const&);  // 0x004df310
+}; }
+struct cUIHints {  // defined in Spui/SPHints.cpp
+    void TriggerHint(unsigned int);  // 0x0067c830
+};
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 namespace SP {
 struct cCollectableItems {  // defined in SPEditors/_at_005962e0.cpp
     bool UnlockItem(unsigned __int64, int);  // 0x00596da0
@@ -123,7 +146,6 @@ void* __cdecl FUN_0067cac0();
 namespace SP {
 struct cAssetVariantUpdater {
     void UpdateAssetVariant(uint32_t variantId, void* pAsset, int32_t low, int32_t high);
-    void UpdateVariantForAsset(void* pAsset);            // 0x0067c830
     void ClearVariant(void* pAsset, int value);          // 0x0067c8c0
     void SetVariantFlag(int value);
 };
@@ -310,18 +332,13 @@ struct COps
     u8    FUN_00595110(void* a, i32 b);                // 0x00595110
     void  FUN_00596da0(i32 a, i32 b, i32 c);           // 0x00596da0
     void  FUN_005942e0();                              // 0x005942e0
-    void* FUN_00414e10();                              // 0x00414e10
-    void  FUN_004df310(void* key);                     // 0x004df310
     void  FUN_00423650(const u16* first, const u16* last);// 0x00423650
     void  FUN_00475ab0(u32 n);                         // 0x00475ab0
-    void  FUN_00550cf0(u16** wstr);                    // 0x00550cf0
-    void* FUN_005508c0();                              // 0x005508c0 (thiscall, no args)
     void  FUN_00551240(void* a, const void* name, const void* summary,
                        u32 b, u32 c, u32 d);           // 0x00551240 (thiscall, ret 24)
     void* FUN_00550450();                              // 0x00550450 (Meta constructor, returns this)
     void  FUN_004ba150(void** out);                    // 0x004ba150 (thiscall, ret 4)
     void* FUN_009289f0(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);   // 0x009289f0 (thiscall on the pool, ret 24)
-    void  FUN_009276c0(void* p);                       // 0x009276c0 (thiscall on the pool, ret 4)
     void* FUN_005a9080();                              // 0x005a9080
     void  FUN_005a9080_b();                            // 0x005a9080
 };
@@ -604,7 +621,7 @@ namespace SP {
 void __cdecl FUN_00e82be0(void* pAsset, bool enabled)
 {
     if (enabled)
-        ((cAssetVariantUpdater*)FUN_0067cac0())->UpdateVariantForAsset(pAsset);
+        ((::cUIHints*)FUN_0067cac0())->TriggerHint((unsigned int)(pAsset));
     else
         ((cAssetVariantUpdater*)FUN_0067cac0())->ClearVariant(pAsset, 0);
 }
@@ -964,7 +981,6 @@ struct cStateEntry {
     uint32_t     mField14;                              // +0x14
     uint32_t     mField18;                              // +0x18
     cStateEntry();                                      // 0x77d1d0
-    void PushBack(cStateItem* p);                       // 0x77d970
 };
 // @ 0x00e83640
 void __cdecl FUN_00e83640(void* pOwner, uint32_t key, float value)
@@ -974,7 +990,7 @@ void __cdecl FUN_00e83640(void* pOwner, uint32_t key, float value)
     if (!pEntry) {
         pEntry = new (DAT_013f09b4, 0, 0, 0, 0) cStateEntry();
         cStateItem* pItem = new (DAT_013f09b4, 0, 0, 0, 0) cStateItem();
-        pEntry->PushBack(pItem);
+        ((::Vec8Thing*)pEntry)->FUN_0077d970((unsigned int)(pItem));
         ((void (__thiscall*)(void*, uint32_t, cStateEntry*, int))
             ((void**)*(void***)pOwner)[0xa4 / 4])(pOwner, key, pEntry, -1);
     }
@@ -1061,7 +1077,7 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
         void* sa = FUN_006b1f90(0x11ac199, 0, &key2);
         FUN_006b4b60(blk, sa);
         void* spm = FUN_00401090();
-        MOPS(spm)->FUN_004df310(&local_40);
+        ((SP::cSPEditorSpeciesManager_s004d_f2d0*)MOPS(spm))->SetAvatarSpecies((*(EA::ResourceMan::Key const*)(&local_40)));
         Release(blk);
     }
 
@@ -1084,7 +1100,7 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
             void* r2 = FUN_008ddb00(res, &keyA, p, (void*)keyA.v2, 1, 0);
             if (r2 == (void*)keyA.v2)
                 flag = FUN_008ddb90(sa2, &keyA, p, r2, 1);
-            if (p) MOPS(gMemPool)->FUN_009276c0(p);
+            if (p) ((::MemPool*)MOPS(gMemPool))->Release((int)(p));
             if (flag)
             {
                 keyA.v1 = (keyA.v1 & 0xffffff01) | 1;
@@ -1096,7 +1112,7 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
                     void* r3 = FUN_008ddb00(res, &keyA, q, (void*)keyA.v2, 1, 0);
                     if (r3 == (void*)keyA.v2)
                         flag = FUN_008ddb90(sa2, &keyA, q, r3, 1);
-                    if (q) MOPS(gMemPool)->FUN_009276c0(q);
+                    if (q) ((::MemPool*)MOPS(gMemPool))->Release((int)(q));
                 }
             }
         }
@@ -1124,9 +1140,9 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
             u16* ws0 = gEmptyString16;
             u16* ws1 = gEmptyString16;
             u16* ws2 = g_1667bae;
-            MOPS(meta)->FUN_00550cf0(&ws0);
-            void* mid = MOPS(meta)->FUN_005508c0();
-            void* nm = MOPS(meta)->FUN_00414e10();
+            ((::D_00550cf0*)MOPS(meta))->FUN_00550cf0((int)(&ws0));
+            void* mid = ((void*)((::PollinatorAssetMetadata_s0055_08c0*)MOPS(meta))->GetSummary());
+            void* nm = ((void*)((::EditorObject*)MOPS(meta))->GetField78());
             MOPS(newMeta)->FUN_00551240(&keyB, nm, mid, (u32)ws0, arg1, 0);
             void* mgr3 = SP::ResourceManager();
             ((void (__thiscall*)(void*, void*, u32, u32, u32, u32))VT(mgr3)[0x20 / 4])(
@@ -1325,7 +1341,7 @@ u32 FUN_00e84510(u32* param_1)
             void* meta = obj
                 ? ((void* (__thiscall*)(void*, u32))VT(obj)[0x0c / 4])(obj, 0x30bdee3)
                 : 0;
-            const u16* nm = (const u16*)MOPS(meta)->FUN_00414e10();
+            const u16* nm = (const u16*)((void*)((::EditorObject*)MOPS(meta))->GetField78());
             const u16* e = nm;
             while (*e)
                 ++e;

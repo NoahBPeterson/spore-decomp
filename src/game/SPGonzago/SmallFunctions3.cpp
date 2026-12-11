@@ -1,5 +1,11 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
+struct Brush_s00fe_8630 {  // defined in SPGonzago/_at_00fe0000.cpp
+    char ReadBrush(void*);  // 0x00fe8880
+};
+struct cVarListSerializer_s00d2_dd20 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    bool Load(unsigned int);  // 0x00d2e9b0
+};
 typedef unsigned int size_t;
 
 void EASTL_allocator_deallocate(void* p);
@@ -642,8 +648,8 @@ extern "C" El_00d04f90* FUN_00d04f90(El_00d04f90* f, El_00d04f90* l, El_00d04f90
 }
 
 // @ 0x00d38b70
-struct C_00d38b70_00d2e9b0 { void FUN_00d2e9b0(int); };
-bool FUN_00d38b70(int a, C_00d38b70_00d2e9b0* p) { p->FUN_00d2e9b0(a); return true; }
+struct C_00d38b70_00d2e9b0 { };
+bool FUN_00d38b70(int a, C_00d38b70_00d2e9b0* p) { ((::cVarListSerializer_s00d2_dd20*)p)->Load(a); return true; }
 
 // @ 0x00d38b90
 struct C_00d38b90_00d2e300 { void FUN_00d2e300(int); };

@@ -65,6 +65,15 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct D_005296b0 {  // defined in SPBake/_at_005296b0.cpp
+    void FUN_005296b0(int, int, int);  // 0x005296b0
+};
+struct cQuadWriter {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
+    void EmitVertex4(unsigned int*, unsigned int*, unsigned int*, unsigned int);  // 0x005295b0
+};
+struct cStaticBufferDraw_s007a_41c0 {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
+    void Ctor(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x007a4420
+};
 struct StateBits {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
     void Set(unsigned char, unsigned char, unsigned char, unsigned char);  // 0x00529280
 };
@@ -480,7 +489,6 @@ public:
 struct StaticBufferDrawOps {
     SP::cStaticBuffer* mpBuffer;
     static StaticBufferDrawOps* spInstance;                          // 0x015ddc84
-    void Begin(CompiledState* state, int primitive, int format, int flags); // 0x007a4420
     int GetVertexBuffer(int nVertices, unsigned char** ppVertices, int* pStride)
     {
         return mpBuffer->GetVertexBuffer(nVertices, ppVertices, pStride);
@@ -1243,7 +1251,7 @@ void cMeshAORenderRetail::Rebuild()
     if (!b || !t32 ||
         static_cast<const OutOfLineVector<unsigned int>*>(static_cast<const void*>(&t32->mVertexIndices_TV))->empty())
         return;
-    StaticBufferDrawOps::spInstance->Begin(b->mStates[0], 2, 4, 0);
+    ((::cStaticBufferDraw_s007a_41c0*)StaticBufferDrawOps::spInstance)->Ctor((unsigned int)(b->mStates[0]), 2, 4, 0);
     g = t32->mVertexIndices_TV.size();
     end = 0;
     alloc = t32->mVertices.mpBegin;
@@ -1613,8 +1621,6 @@ struct CreatureResourceRetail_3c0 {
 struct RTTBufferOps_3c0 : public cRTTBuffer {
     void BeginDraw_00528e90();                                       // 0x00528e90
     unsigned int BeginTriangles_00529520(unsigned int count);        // 0x00529520
-    void Vertex_005295b0(const Vec2f_3c0& pos, const Vec2f_3c0& uv, const Vec3f_3c0& norm, uint32_t color); // 0x005295b0
-    void DrawQuad_005296b0(const Vec2f_3c0& a, const Vec2f_3c0& b, uint32_t color); // 0x005296b0
     void EndDraw_00529bf0();                                         // 0x00529bf0
 };
 static inline void SetParam_3c0(RTTBufferOps_3c0* buf, int idx, const Vec4f_3c0& v)
@@ -1649,12 +1655,12 @@ bool cPaintDilateJob::Render()
         ((StateBits*)buf)->Set(false, false, false, true);
         buf->material = 0xf8b396;
         buf->BeginTriangles_00529520(2);
-        buf->Vertex_005295b0(Vec2f_3c0(kZero, kZero), zeroUV, zeroNormal, col1);
-        buf->Vertex_005295b0(Vec2f_3c0(kOne,  kZero), zeroUV, zeroNormal, col1);
-        buf->Vertex_005295b0(Vec2f_3c0(kOne,  kOne),  zeroUV, zeroNormal, col1);
-        buf->Vertex_005295b0(Vec2f_3c0(kOne,  kOne),  zeroUV, zeroNormal, col1);
-        buf->Vertex_005295b0(Vec2f_3c0(kZero, kOne),  zeroUV, zeroNormal, col1);
-        buf->Vertex_005295b0(Vec2f_3c0(kZero, kZero), zeroUV, zeroNormal, col1);
+        ((::cQuadWriter*)buf)->EmitVertex4((unsigned int*)&(Vec2f_3c0(kZero, kZero)), (unsigned int*)&(zeroUV), (unsigned int*)&(zeroNormal), col1);
+        ((::cQuadWriter*)buf)->EmitVertex4((unsigned int*)&(Vec2f_3c0(kOne,  kZero)), (unsigned int*)&(zeroUV), (unsigned int*)&(zeroNormal), col1);
+        ((::cQuadWriter*)buf)->EmitVertex4((unsigned int*)&(Vec2f_3c0(kOne,  kOne)),  (unsigned int*)&(zeroUV), (unsigned int*)&(zeroNormal), col1);
+        ((::cQuadWriter*)buf)->EmitVertex4((unsigned int*)&(Vec2f_3c0(kOne,  kOne)),  (unsigned int*)&(zeroUV), (unsigned int*)&(zeroNormal), col1);
+        ((::cQuadWriter*)buf)->EmitVertex4((unsigned int*)&(Vec2f_3c0(kZero, kOne)),  (unsigned int*)&(zeroUV), (unsigned int*)&(zeroNormal), col1);
+        ((::cQuadWriter*)buf)->EmitVertex4((unsigned int*)&(Vec2f_3c0(kZero, kZero)), (unsigned int*)&(zeroUV), (unsigned int*)&(zeroNormal), col1);
         ((nSPSkinner::cRTTBuffer*)buf)->EndTriangles();
 
         cMesh* mesh = PaintMeshOf(PaintSystem());
@@ -1668,10 +1674,10 @@ bool cPaintDilateJob::Render()
             unsigned int triGot = buf->BeginTriangles_00529520(remaining);
             uint32_t triEnd = triGot * 3 + triIdx;
             for (; triIdx < triEnd; ++triIdx) {
-                buf->Vertex_005295b0(
-                    *reinterpret_cast<const Vec2f_3c0*>(&mesh->mTextureCoordinates[mesh->mTextureIndices_TV[triIdx]]),
-                    *reinterpret_cast<const Vec2f_3c0*>(&mesh->mTextureCoordinates[mesh->mTextureIndices_TV[triIdx]]),
-                    zeroNormal, c0);
+                ((::cQuadWriter*)buf)->EmitVertex4(
+                    (unsigned int*)&(*reinterpret_cast<const Vec2f_3c0*>(&mesh->mTextureCoordinates[mesh->mTextureIndices_TV[triIdx]])),
+                    (unsigned int*)&(*reinterpret_cast<const Vec2f_3c0*>(&mesh->mTextureCoordinates[mesh->mTextureIndices_TV[triIdx]])),
+                    (unsigned int*)&(zeroNormal), c0);
             }
             remaining -= triGot;
             ((nSPSkinner::cRTTBuffer*)buf)->EndTriangles();
@@ -1692,7 +1698,7 @@ bool cPaintDilateJob::Render()
         target->material = 0xfa2f3df4;
         SetParam_3c0(target, 0, Vec4f_3c0(1.0f / buf->mWidth, 1.0f / buf->mHeight, kZero, kZero));
         SetTex_3c0(target, 0, buf->mTexture);
-        target->DrawQuad_005296b0(Vec2f_3c0(kZero, kZero), Vec2f_3c0(kOne, kOne), 0xffffffffu);
+        ((::D_005296b0*)target)->FUN_005296b0((int)(&(Vec2f_3c0(kZero, kZero))), (int)(&(Vec2f_3c0(kOne, kOne))), 0xffffffffu);
         target->EndDraw_00529bf0();
         ((nSPSkinner::cRTTBuffer*)target)->Swap(buf);
         ScratchSlots<14>();
@@ -1701,7 +1707,7 @@ bool cPaintDilateJob::Render()
         target->BeginDraw_00528e90();
         target->material = 0xa0468560;
         SetTex_3c0(target, 0, buf->mTexture);
-        target->DrawQuad_005296b0(Vec2f_3c0(kZero, kZero), Vec2f_3c0(kOne, kOne), 0xffffffffu);
+        ((::D_005296b0*)target)->FUN_005296b0((int)(&(Vec2f_3c0(kZero, kZero))), (int)(&(Vec2f_3c0(kOne, kOne))), 0xffffffffu);
         target->EndDraw_00529bf0();
         ((nSPSkinner::cRTTBuffer*)target)->Swap(buf);
         ScratchSlots<14>();
@@ -1730,7 +1736,6 @@ struct Vec2f {
 };
 struct RTTBufferOps : public cRTTBuffer {
     void BeginDraw_00528e90();                                       // 0x00528e90
-    void DrawQuad_005296b0(const Vec2f& a, const Vec2f& b, uint32_t color); // 0x005296b0
     void EndDraw_00529bf0();                                         // 0x00529bf0
 };
 // @ 0x00518bf0
@@ -1745,7 +1750,7 @@ bool cPaintCopyIdentityJob::Render()
         ((StateBits*)dst)->Set(false, false, false, true);
         dst->material = 0x58653eac;
         RTTSetTexture(dst, 0, src->mTexture);
-        dst->DrawQuad_005296b0(Vec2f(kZero, kZero), Vec2f(kOne, kOne), 0xffffffffu);
+        ((::D_005296b0*)dst)->FUN_005296b0((int)(&(Vec2f(kZero, kZero))), (int)(&(Vec2f(kOne, kOne))), 0xffffffffu);
         ((StateBits*)dst)->Set(true, true, true, true);
         dst->EndDraw_00529bf0();
     }
@@ -1788,7 +1793,6 @@ struct RTTBufferOps_cf0 {
     rw::graphics::Raster* mTexture;
 
     void BeginDraw_00528e90();                                       // 0x00528e90
-    void DrawQuad_005296b0(const Vec2f_cf0& a, const Vec2f_cf0& b, uint32_t color); // 0x005296b0
     void EndDraw_00529bf0();                                         // 0x00529bf0
 };
 static inline void SetParam_cf0(RTTBufferOps_cf0* buf, int idx, const Vec4f_cf0& v)
@@ -1834,7 +1838,7 @@ bool cPaintDifferentiateJob::Render()
         SetParam_cf0(target, 0, param);
     }
 
-    target->DrawQuad_005296b0(Vec2f_cf0(kZero, kZero), Vec2f_cf0(kOne, kOne), 0xffffffffu);
+    ((::D_005296b0*)target)->FUN_005296b0((int)(&(Vec2f_cf0(kZero, kZero))), (int)(&(Vec2f_cf0(kOne, kOne))), 0xffffffffu);
     target->EndDraw_00529bf0();
     return true;
 }
@@ -1863,7 +1867,6 @@ struct RTTBufferOps_f10 {
     rw::graphics::Raster* mTexture;
 
     void BeginDraw_00528e90();                                       // 0x00528e90
-    void DrawQuad_005296b0(const Vec2f_f10& a, const Vec2f_f10& b, uint32_t color); // 0x005296b0
     void EndDraw_00529bf0();                                         // 0x00529bf0
 };
 struct cRetailCreatureBlock_f10 : public SP::cRuntimeCreatureBlock {
@@ -1991,12 +1994,12 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
                 uint32_t color = ci;
                 color = (color << 24) | (color << 16) | (color << 8) | color;
                 cMesh::texture_chart* chart = mesh->mTextureCharts[chartIdx++];
-                cur->DrawQuad_005296b0(Vec2f_f10(chart->s_min, chart->t_min), Vec2f_f10(chart->s_max, chart->t_max), color);
+                ((::D_005296b0*)cur)->FUN_005296b0((int)(&(Vec2f_f10(chart->s_min, chart->t_min))), (int)(&(Vec2f_f10(chart->s_max, chart->t_max))), color);
             }
         }
         while (chartIdx < chartCount) {
             cMesh::texture_chart* chart = mesh->mTextureCharts[chartIdx++];
-            cur->DrawQuad_005296b0(Vec2f_f10(chart->s_min, chart->t_min), Vec2f_f10(chart->s_max, chart->t_max), 0xffffffffu);
+            ((::D_005296b0*)cur)->FUN_005296b0((int)(&(Vec2f_f10(chart->s_min, chart->t_min))), (int)(&(Vec2f_f10(chart->s_max, chart->t_max))), 0xffffffffu);
         }
         ((StateBits*)cur)->Set(true, true, true, true);
         cur->EndDraw_00529bf0();

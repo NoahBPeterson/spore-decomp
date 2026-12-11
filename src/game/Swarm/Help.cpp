@@ -622,7 +622,6 @@ struct cEffectsManager_s00a7_4260 {
 namespace EA {
 namespace ArgScript {
 struct cArgumentSpec_s00a7_4260 {
-    void Parse(const Line& line, ArgParser* parser);                              // 0x0083b9d0
 };
 }
 }
@@ -920,7 +919,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
     mpCollectionName = 0;
     mRecordId = 0;
     mpSource = 0;
-    mArgSpec.Parse(line, mpParser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)&(line), (EA::ArgScript::cIParser*)(mpParser));
 
     if (IsSet(0))
         Output_s00a7_4260(mpParser, "%s\n", mpManager->GetStatusString());

@@ -49,6 +49,9 @@ struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
     bool CloseB();  // 0x0087cff0
     void DestroyB();  // 0x0087d260
+    char AttachA(void*);  // 0x0087ce00
+    int CallA(int);  // 0x0087ced0
+    bool ReadB(int, int, int);  // 0x0087d030
 };
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -230,7 +233,6 @@ struct VU32 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpEndCap;
-    void DoIns_4558a0(uint32_t* pos, int* val);   // 0x004558a0
 };
 struct S16 {
     void* f0;
@@ -1065,7 +1067,6 @@ struct SerCtx_s0068_d840 {
     char pad[0x14];
     void ctor87cf40();                          // 0x87cf40
     bool m87d2a0(int a, int b);                 // 0x87d2a0
-    bool m87d030(void* dst, void* src, int n);  // 0x87d030
 };
 // ---- items of slice s0068d840 end
 
@@ -1122,9 +1123,7 @@ struct Hinter {
     u32 mRaw[5];
     Hinter();                                                                // 0x87cde0
     ~Hinter();                                                               // 0x87d070
-    void   Open(const char* path);                                           // 0x87ce00
     char   GetFrame(int kind, u32* out);                                     // 0x87d0b0
-    Entry* GetEntry(int idx);                                                // 0x87ced0
     char   Read(Entry* e, void* dst, int n);                                 // 0x87cf00
     void   Free(Entry* e);                                                   // 0x87cef0
 };
@@ -1450,7 +1449,7 @@ void __stdcall ReadVecU32(VU32* v, IRd12* s)
             if (p)
                 *p = (uint32_t)value;
         } else {
-            v->DoIns_4558a0(v->mpEnd, &value);
+            ((::SpUIntVector*)v)->DoInsertValue(v->mpEnd, (*(unsigned int const*)(&value)));
         }
     }
 }
@@ -3124,7 +3123,7 @@ char Coder::Serialize(void* io, int mode)
     }
     int prod = (int)(m1c * m18);
     int n = (prod + (prod >> 31 & 7)) >> 3;
-    char bl = (char)(ctx.m87d030(buf, mBuf, n) != 0);
+    char bl = (char)(((::Stream*)&ctx)->ReadB((int)(buf), (int)(mBuf), n) != 0);
     ((Stream*)&ctx)->CloseB();
 
     if (f55 != 0 && f58 != f5c) {
@@ -3369,11 +3368,11 @@ char Coder_s0068_e670::OpenData(const char* path)
     f55 = ok;
     if (!ok) return ok;
     Hinter q;
-    q.Open(path);
+    ((::Stream*)&q)->AttachA((void*)(path));
     u32 frame;
     ok = q.GetFrame(0x32, &frame) != 0;
     if (ok && frame) {
-        Entry* e = q.GetEntry(0);
+        Entry* e = ((Entry*)((::Stream*)&q)->CallA(0));
         if (e) {
             if (e->bits == 0x18 || e->bits == 0x20) {
                 mWidth = e->width;

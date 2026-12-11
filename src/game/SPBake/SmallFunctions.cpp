@@ -1,3 +1,6 @@
+struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
+    Handle* Assign(Handle const*);  // 0x00424f70
+};
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 struct IObj { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* Cast(unsigned int t); };
 
@@ -128,8 +131,8 @@ void R0045d750::F() {
 }
 
 // @ 0x004694e0
-struct S004694e0 { void *Callee(void *); void *W(void *a); };
-void *S004694e0::W(void *a) { int loc[3]; Callee(a); return this; }
+struct S004694e0 { void *W(void *a); };
+void *S004694e0::W(void *a) { int loc[3]; ((::Handle*)this)->Assign((Handle const*)a); return this; }
 
 // @ 0x00472560
 struct Al_00472560 { int nm; void* pool; Al_00472560(void* p) { pool = p; } Al_00472560(const Al_00472560& o) { pool = o.pool; } };

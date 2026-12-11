@@ -26,6 +26,12 @@
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
+struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
+    void* FindItem(int);  // 0x00e24c90
+};
+struct cSPUIPosseItem2_s00e2_5710 {  // defined in SPGonzago/SPUIPosse.cpp
+    void* ctor(int, int);  // 0x00e25a60
+};
 class cSPCreatureBase;
 extern "C" cSPCreatureBase* BuildingTarget(cSPCreatureBase*) throw(...);  // 0x00d99500
 namespace SP { class cTerrainSphere; }
@@ -63,6 +69,8 @@ struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
     char FUN_12d0(void*, float);  // 0x00e012d0
+    void SetVisibility(void*);  // 0x00e01350
+    void* FindWindowByID(void*);  // 0x00e012b0
 };
 struct cSPUISocialRainbow_s00e3_3270 {  // defined in SPGonzago/SPUISocialRainbow.cpp
     bool ReleaseResources();  // 0x00e33a00
@@ -146,7 +154,6 @@ struct cObjBase {                                       // anything with slot +0
     virtual void* b0c(u32 key);                         // +0x0c
 };
 struct cSpeciesProfile {
-    void GetUiName(WString* out);                       // 0x004da330
 };
 struct cSpeciesInfo {
     u8  pad000[0x15c];
@@ -275,8 +282,6 @@ public:
 };
 class cSPUIGlobalUI {
 public:
-    void SetVisibility(int32_t nVisible);       // 0x00e01350
-    void* FindWindowByID(uint32_t nId);         // 0x00e012b0
 };
 class cSPUIEventLog {
 public:
@@ -978,7 +983,7 @@ extern "C" EStr* FUN_00b6b4c0(EStr* result, void* obj) throw(...)
     name.mEnd   = &gEmptyString16;
     name.mCap   = &gEmptyString16 + 1;
 
-    creature->mSpecies->GetUiName(&name);
+    ((SP::cSpeciesProfile*)creature->mSpecies)->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&name)));
 
     if (((cSpeciesInfo*)((COps_s00c0_4590*)creature)->FUN_00c04590()) != 0 && ((cSpeciesInfo*)((COps_s00c0_4590*)creature)->FUN_00c04590())->m15c == 7) {
         cString s(0xad56080c, 0x564e650, L"~Pet");
@@ -1133,7 +1138,7 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
     void* pAvatar = GetAvatarNoun(SP::NounManager());
     void* pItemId = GetItemID(SP::NounManager());
 
-    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID(0x3d99151);
+    pWindow = (cUIWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)(0x3d99151));
     SetWindowImage_00807bb0(pWindow, 1);
 
     void* pImage = nullptr;
@@ -1145,7 +1150,7 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
     int32_t nState = bFirst ? (bSecond ? 0 : 1) : (bSecond ? 2 : -1);
     (void)nState;
 
-    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID(0x578f7f8);
+    pWindow = (cUIWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)(0x578f7f8));
     pWindow->SetVisible(1, 0);
     FUN_00d49450(pWindow);
     SetCreatureDisplayMode();
@@ -1155,7 +1160,7 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
 void cCreatureDisplayStrategy::SetUIVisible(int32_t nVisible)
 {
     if (mpGlobalUI != nullptr)
-        mpGlobalUI->SetVisibility(nVisible);
+        ((::GlobalUI*)mpGlobalUI)->SetVisibility((void*)(nVisible));
 
     if (mpEventList != nullptr) {
         if ((uint8_t)nVisible != 0 &&
@@ -1213,7 +1218,6 @@ struct cPosseItem_00d2c2e0 {
     virtual void v90();
     virtual void SetImage(cRefCounted* pImage, int32_t nIndex); // +0x94
     uint8_t mPad004[0x148];
-    cPosseItem_00d2c2e0* Construct(void* pItem, void* pArg); // 0x00e25a60
 };
 struct cStrategyHelper_00d2c2e0 {
     void FUN_00d2b8f0_this(int32_t nArg); // 0x00d2b8f0
@@ -1234,7 +1238,6 @@ struct cPosseList_00d2c2e0 {
     virtual void va8(); virtual void vac();
     virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
     virtual void SetActive(int32_t nActive);          // +0xc0
-    void* FindPosseItem(void* pItem);                 // 0x00e24c90
 };
 void* __cdecl FUN_009512c0_00d2c2e0();                                                    // 0x009512c0
 extern const char gPosseItemTag_00d2c2e0[];                                               // 0x01476a7c
@@ -1247,13 +1250,13 @@ void cCreatureDisplayStrategy::AddPosseItem(void* pItem)
     if (pList == nullptr)
         return;
 
-    if (pList->FindPosseItem(pItem) != nullptr)
+    if (((::cSPUIPosse_s00e2_4700*)pList)->FindItem((int)(pItem)) != nullptr)
         return;
 
     ((cStrategyHelper_00d2c2e0*)this)->FUN_00d2b8f0_this(0);
 
     void* pMem = AllocAligned(sizeof(cPosseItem_00d2c2e0), 4, gPosseItemTag_00d2c2e0, (EA::Allocator::ICoreAllocator*)(FUN_009512c0_00d2c2e0()));
-    cPosseItem_00d2c2e0* pItemUI = pMem ? ((cPosseItem_00d2c2e0*)pMem)->Construct(pItem, gPosseItemParam_00d2c2e0) : nullptr;
+    cPosseItem_00d2c2e0* pItemUI = pMem ? ((cPosseItem_00d2c2e0*)((::cSPUIPosseItem2_s00e2_5710*)pMem)->ctor((int)(pItem), (int)(gPosseItemParam_00d2c2e0))) : nullptr;
 
     ((cPosseList_00d2c2e0*)mpEventList)->AddItem(pItemUI);
     ((cPosseList_00d2c2e0*)mpEventList)->SetActive(1);

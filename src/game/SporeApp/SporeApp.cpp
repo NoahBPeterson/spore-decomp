@@ -13,6 +13,10 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+struct WString;
+struct WStringHolder {  // defined in UTFSpore_Win32/_at_0092b6c0.cpp
+    WString* Get();  // 0x0092b6c0
+};
 struct IMainWin_s0077_f010 {  // defined in SPEngine/SmallFunctions.cpp
     void SetMode(int);  // 0x0077f010
 };
@@ -994,9 +998,9 @@ char cSporeApp::UpdateCheck(void* s, void* out)
         result = 0;
     } else if (*(char*)((char*)this + 8)) {
         const unsigned short* p = (const unsigned short*)L" Demo";
-        ((WString*)out)->assign((unsigned int)p, (unsigned int)(p + WStrLen(p)));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)((unsigned int)p), (wchar_t const*)((unsigned int)(p + WStrLen(p))));
     } else {
-        ((WString*)out)->assign((unsigned int)g_13ec468, (unsigned int)g_13ec468);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)((unsigned int)g_13ec468), (wchar_t const*)((unsigned int)g_13ec468));
     }
     return result;
 }

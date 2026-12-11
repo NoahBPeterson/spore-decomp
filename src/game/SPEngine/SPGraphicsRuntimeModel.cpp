@@ -8,6 +8,10 @@
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+struct Ref;
+struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    void push_back(Ref const&);  // 0x0041ef20
+};
 struct D_004c0570 {  // defined in SPBake/_at_004c0570.cpp
     int FUN_004c0570(int, int);  // 0x004c0570
 };
@@ -80,7 +84,6 @@ struct RefVec {                                               // vector of intru
     RefVec() : b(0), e(0), cap(0) {}
     ~RefVec() { sub_41eb80(); }
     void sub_41eb80();
-    void sub_41ef20(GmeObj** p);                              // push_back(const intrusive_ptr<GmeObj>&)
     void sub_424430(RCObj** pos, RCObj** val);                // DoInsertValue, ret 8
 };
 __forceinline void PushBack(RefVec* v, RCObj** src) {
@@ -693,7 +696,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
         GmeObj* o = new ("Graphics", 0, 0, 0, 0) GmeObj();
         if (o) _InterlockedExchangeAdd(&o->rc, 1);
         if (arena && FUN_0073a110(D.b, v2.b[i], o)) {
-            v3.sub_41ef20(&o);
+            ((::RefVector*)&v3)->push_back((*(Ref const*)(&o)));
         } else {
             PushBack(&v3, &v2.b[i]);
         }

@@ -7,6 +7,9 @@
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
+struct cPlant_e8d1e0_s00c3_e260 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetPlantEffectScale();  // 0x00c3e260
+};
 struct IUnknown_s00a0_3da0;
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
@@ -104,7 +107,7 @@ public:
     cSpatialObject* mpObjectLegacy;             // 0x38
     Frame* mpFrame;                             // 0x3c
 };
-struct cPlant_e8d1e0 { float GetPlantEffectScale(); };   // 0x00c3e260 (thiscall)
+struct cPlant_e8d1e0 { };   // 0x00c3e260 (thiscall)
 class cGamePlantView : public cSpatialObjectView {
 public:
     cGamePlantView();
@@ -181,7 +184,7 @@ cGamePlantView::~cGamePlantView()
 // @ 0x00e8d1e0
 void cGamePlantView::UpdateEffectScale(cPlant_e8d1e0* pPlant)
 {
-    float fScale = pPlant->GetPlantEffectScale();
+    float fScale = ((::cPlant_e8d1e0_s00c3_e260*)pPlant)->GetPlantEffectScale();
     bool bChanged = !(mpAnimated == nullptr && fScale == 1.0f);
     if (mpAnimated != nullptr)
         mpAnimated->mfEffectValue = fScale;

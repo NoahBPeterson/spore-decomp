@@ -3,6 +3,14 @@
 #include "sse_helpers.h"
 #include <math.h>
 #include <intrin.h>
+struct cKey3;
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    void FUN_00b8dfe0(int);  // 0x00b8dfe0
+    void FUN_00b8dde0(cKey3*, int);  // 0x00b8dde0
+};
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
 
 #define SqrtF(x) ((float)sqrt((double)(x)))
 
@@ -58,13 +66,10 @@ struct PlanetData {
     void* fn_00b8dec0(int i);
     void* fn_00b8de30();
     void  fn_00b8df80(int i);
-    void  fn_00b8dfe0(int i);
-    int   fn_00b8dab0();
     void* fn_00b8dad0();
     bool  fn_00b8dac0();
     int   fn_00b8da70();
     void  fn_00b8d920(int b);    void  fn_00b8d910();
-    void  fn_00b8dde0(int a, int b);
 };
 
 struct VPlanet {
@@ -210,7 +215,7 @@ bool VPlanet::FUN_00c70d10(uint32_t* key)
 int VPlanet::FUN_00c70e00()
 {
     PlanetData* pd = mpPlanet;
-    if (pd != 0) return pd->fn_00b8dab0();
+    if (pd != 0) return ((::SimCivObject_c7_s00b8_dab0*)pd)->GetRecordType();
     return 1;
 }
 
@@ -259,14 +264,14 @@ void VPlanet::FUN_00c71370(int id)
     if (n > 0) {
         uint32_t* e = (uint32_t*)pd->mp170;
         do {
-            if (*e == (uint32_t)id) { mpPlanet->fn_00b8dfe0(i); return; }
+            if (*e == (uint32_t)id) { ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dfe0(i); return; }
             ++i; ++e;
         } while (i < n);
     }
 }
 
 // @ 0x00c713c0
-void VPlanet::FUN_00c713c0(int a) { if (mpPlanet != 0) mpPlanet->fn_00b8dde0(a, 0); }
+void VPlanet::FUN_00c713c0(int a) { if (mpPlanet != 0) ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dde0((cKey3*)a, 0); }
 
 // @ 0x00c71430
 VPlanet* VPlanet::FUN_00c71430(int i, char on)

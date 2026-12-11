@@ -1,6 +1,9 @@
 // Functions near 0x0042cbf0 whose own source file is not known yet.
 #include "types.h"
 #include <intrin.h>
+struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void reserve(unsigned int);  // 0x0042e610
+};
 
 typedef unsigned int size_t;
 typedef unsigned short char16;
@@ -72,7 +75,6 @@ extern HandleEntry* __cdecl entry_uninitialized_copy(const HandleEntry* f, const
 
 struct WString {
     char16 *mpBegin, *mpEnd, *mpCapacity;
-    void reserve(size_t n);       // 0x0042e610
     WString& append(size_t n, char16 c);
     static inline size_t GetNewCapacity(size_t cap) { return (cap > 8) ? (cap * 2) : 8; }
 };
@@ -106,7 +108,7 @@ WString& WString::append(size_t n, char16 c) {
     const size_t nCap = size_t(mpCapacity - mpBegin) - 1;
     if (nSize + n > nCap) {
         const size_t nNeed = nSize + n;
-        reserve(Max(GetNewCapacity(nCap), nNeed));
+        ((::WString_s0042_dee0*)this)->reserve(Max(GetNewCapacity(nCap), nNeed));
     }
     if (n > 0) {
         AppendFill::RunN(mpEnd + 1, n - 1, c);

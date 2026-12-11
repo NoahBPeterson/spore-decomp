@@ -369,7 +369,6 @@ using SP::cCheatObject;
 #define VT_cCelestialBody1 ((void*)g_1467e6c)
 struct Matrix3f {
   float m[9];
-  void Assign(const float* src);   // 0x0041cb40  (__thiscall)
 };
 struct OrbitFrame {
   unsigned short mFlags;    // +0x00
@@ -460,7 +459,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
   frame.mOrigin.y = gOrbitEye_168bce8[1];
   frame.mOrigin.z = gOrbitEye_168bce8[2];
   frame.mScale = 1.0f;
-  frame.mBasis.Assign(gOrbitBasis_168bcc4);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)&frame.mBasis)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(gOrbitBasis_168bcc4)));
   ((void(__thiscall*)(IRef*, TransformFrame*))VT(mEffect, 0x20))(mEffect, &frame);
 
   if (mType == kComet) {

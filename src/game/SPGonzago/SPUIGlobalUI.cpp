@@ -2014,7 +2014,7 @@ char UIThing::FUN_00e02af0()
 }
 
 // @ 0x00e02c40
-extern "C" void FUN_00e02c40() throw(...)
+void FUN_00e02c40()
 {
     char buf[0x48];
     void* r = FUN_00644b10(buf);

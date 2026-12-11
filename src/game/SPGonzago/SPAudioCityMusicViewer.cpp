@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <new>
+struct cCityMusicNoteEditor {  // defined in SPGonzago/SPHerdEffects.cpp
+    void SetSoundProperty(bool);  // 0x00ea3040
+};
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -20,7 +23,6 @@ namespace Audio {
 namespace SP {
 namespace Audio {
 struct cCityMusicNoteEditor {
-    void SetSoundProperty(bool value);                  // 0x00ea3040
     void LoopMelody();  // 0x00ea3120
     void Shutdown();  // 0x00ea3ed0
 };
@@ -352,7 +354,7 @@ void cCityMusicViewer::SetNoteSounds(bool on)
     if (mNoteSoundsOn == on)
         return;
     mNoteSoundsOn = on;
-    mpNoteEditor->SetSoundProperty(on);
+    ((::cCityMusicNoteEditor*)mpNoteEditor)->SetSoundProperty(on);
     SetGlobalProperty(0xd1922eb3, (float)on);
     unsigned i = 0;
     if (on) {

@@ -33,6 +33,12 @@ extern "C" const float g_13ef574;   // 0x013ef574
 #include "EA/ResourceMan/Record.h"
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
+struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int GetData();  // 0x0093ba70
+};
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 void* __fastcall FUN_0093bd50(void*, int, int);  // 0x0093bd50
 namespace EA {
 namespace IO {
@@ -367,7 +373,6 @@ namespace EA {
 namespace Thread {
 class Mutex_s008d_5340 {
 public:
-    int Lock(void* pCaller);                                          // 0x009221b0
 private:
     unsigned int mImpl[0x2c / 4];                                     // 0x00
 };
@@ -577,7 +582,6 @@ public:
     Mutex_s008d_62f0() {}
     Mutex_s008d_62f0(int nSpinCount, int nType);
     ~Mutex_s008d_62f0();
-    int Lock(void* pCaller);   // 0x009221b0 (EA::Thread::Mutex::Lock)
 private:
     uint32_t mpImpl[0x2c / 4];
 };
@@ -823,7 +827,6 @@ virtual void w06();
     virtual void SetPosition(int delta, int mode);   // +0x28
     virtual void Flush();                            // +0x2c
     virtual int  Read(void* buf, int len);           // +0x30
-    void* GetData();                                // 0x0093ba70
     void  Construct(const char* name);              // 0x0093bd50
     void  Destroy();
     int   Attach(void* a, unsigned b);
@@ -879,7 +882,6 @@ extern "C" unsigned int __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement)
 #pragma intrinsic(wcslen)
 struct MemAlloc {
-    void  Free(void* p);                            // 0x9276c0
     void* Alloc(int size, int a, int b, int c, int d, int e); // 0x9289f0 LockedAlloc
 };
 struct PFRecordWrite_s008d_d0d0 {
@@ -1895,7 +1897,7 @@ namespace EA { namespace ResourceMan {
 const wchar_t* DatabaseDirectoryFiles::GetExtensionByType(unsigned int nType)
 {
     EA::Thread::Mutex_s008d_5340* pMutex = &mMutex;
-    pMutex->Lock(reinterpret_cast<void*>((int)g_1436624));
+    ((EA::Thread::Mutex*)pMutex)->Lock((*(unsigned int const*)(reinterpret_cast<void*>((int)g_1436624))));
 
     for (RBNode* pNode = mExtensionToTypeMap.mpBegin; pNode != TreeAnchor(&mExtensionToTypeMap);
          pNode = static_cast<RBNode*>(RBTreeIncrement(pNode))) {
@@ -1971,7 +1973,7 @@ bool DatabaseDirectoryFiles_s008d_62f0::SetManager(bool bAttach, Manager_s008d_6
 namespace EA { namespace ResourceMan {
 bool DatabaseDirectoryFiles_s008d_62f0::CloseUnreferencedRecords()
 {
-    mMutex.Lock(reinterpret_cast<void*>(0x1436624));
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(reinterpret_cast<void*>(0x1436624))));
 
     RBNode_s008d_62f0* pEnd = Anchor(&mRecordDataMap);
     for (RBNode_s008d_62f0* pNode = mRecordDataMap.mpBegin; pNode != pEnd; pNode = reinterpret_cast<RBNode_s008d_62f0*>(RBTreeIncrement(pNode)))
@@ -1999,7 +2001,7 @@ bool DatabaseDirectoryFiles_s008d_62f0::CloseUnreferencedRecords()
 namespace EA { namespace ResourceMan {
 int DatabaseDirectoryFiles_s008d_62f0::GetRecordCount(const Key_s008d_62f0& key)
 {
-    mMutex.Lock(g_1436624);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(g_1436624)));
 
     RBNode_s008d_62f0* pNode = mRecordDataMap.find(&key).mpNode;
 
@@ -2023,7 +2025,7 @@ int DatabaseDirectoryFiles_s008d_62f0::GetRecordCount(const Key_s008d_62f0& key)
 namespace EA { namespace ResourceMan {
 bool DatabaseDirectoryFiles_s008d_62f0::GetRecordName(const Key_s008d_62f0& key, wchar_t* pName)
 {
-    mMutex.Lock(g_1436624);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(g_1436624)));
 
     RBNode_s008d_62f0* pNode = mRecordDataMap.find(&key).mpNode;
 
@@ -2107,7 +2109,7 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
     }
     IAllocator* alloc2 = parent->GetAllocator();
     if (((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(0, size, 0, 1, alloc2))
-        ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(ms->GetData(), offset, (int)size);
+        ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(((void*)((::MemoryStream_s0093_ba70*)ms)->GetData()), offset, (int)size);
 }
 
 // @ 0x008dd0d0
@@ -2230,7 +2232,7 @@ void EditorResource::dtor()
     void* p = mpData;
     vtbl = (void**)g_1436a00;
     if (p != 0)
-        ((MemAlloc*)g_pMemAlloc)->Free(p);
+        ((::MemPool*)g_pMemAlloc)->Release((int)(p));
     vtbl = (void**)g_13eb938;
 }
 

@@ -11,6 +11,9 @@ extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 #include <new>
 #include <string.h>
 #include <intrin.h>
+struct TSI {  // defined in UTFSpore_Win32/_at_008d0000.cpp
+    int FUN_008d3ae0(int);  // 0x008d3ae0
+};
 void operator delete[](void*);  // 0x00f47380
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -465,7 +468,6 @@ struct Binding {                                                      // 16 byte
 class TriggerMap { public:
     void AddCombo(uint value, const uint* keys, uint count);          // 0x008d4920
     void AddBinding(const Binding& b);                                // 0x008d48d0
-    Binding* FindByValue(uint value);                                 // 0x008d3ae0
 };
 
 struct HashNode;                                                      // eastl::hash_node<pair<const string,uint>, 0>
@@ -713,7 +715,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
             uint count = group.size();
             mpTriggerMap->AddCombo(value, group.mpBegin, count);
             for (uint* p = group.mpBegin; p != group.mpEnd; ++p) {
-                Binding* b = mpTriggerMap->FindByValue(*p);
+                Binding* b = ((Binding*)((::TSI*)mpTriggerMap)->FUN_008d3ae0(*p));
                 if (!b)
                     return false;
                 b->link = value;

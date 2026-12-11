@@ -4,6 +4,11 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+struct cSPVector3;
+namespace SP {
+struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
+    float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
+}; }
 
 void* __cdecl SP_GetCurrentGameMode();                    // 0x00b5b800
 struct ListNode;
@@ -23,7 +28,6 @@ struct cTerrainMapSet {
   float mRadius;      // +0x34
   float mMaxHeight;   // +0x38
   float mWaterHeight; // +0x3c
-  float __thiscall GetHeightAt(float* p);    // 0x00f927c0
   void  __thiscall ComputeHeight(int a, int b); // 0x00f92c20
 };
 
@@ -64,7 +68,7 @@ uint32_t __thiscall cPlanetModel::FUN_00b7e3b0(uint32_t a, uint32_t b) {
 float __thiscall cPlanetModel::FUN_00b7e430(float* p, char clamp) {
   cTerrainMapSet* t = mpISphere->GetMap();
   if (mpISphere != 0 && t != 0) {
-    float h = t->GetHeightAt(p);
+    float h = ((SP::cTerrainMapSet*)t)->GetHeightAt((*(cSPVector3 const*)(p)));
     float d = (t->mWaterHeight * t->mMaxHeight + t->mRadius) - h;
     if (clamp == 0) return d;
     if (d > 0.0f) return d;

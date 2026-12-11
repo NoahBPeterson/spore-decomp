@@ -531,7 +531,6 @@ void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned 
 struct cSPUILayoutR {
     char pad_00[0x18];
     cSPUILayoutR();                                           // 0x00810000
-    bool Init(const ResourceKeyW& key, bool b, u32 flags);    // 0x008120d0
     void SetReloadCallback(void (__cdecl* fn)(void*, void*, bool), void* data); // 0x00810090
 };
 cSPUILayoutManager* GetLayoutManagerW();              // 0x00805070
@@ -1054,7 +1053,7 @@ void cSPUIMovieRecordUIFull::reload(int arg)
         mLayout = lay;
         if (old) Vv0c(old, 0x08);
     }
-    ((cSPUILayoutR*)mLayout)->Init(gLayoutKey, false, 0x5b598fa);
+    ((::cSPUILayout*)mLayout)->Init((*(EA::ResourceMan::Key const*)&(gLayoutKey)), false, 0x5b598fa);
     ((cSPUILayout*)mLayout)->SetParentWin((EA::UTFWin::IWindow*)world, true, 0x5b598fa);
     ((cSPUILayoutR*)mLayout)->SetReloadCallback((void (__cdecl*)(void*, void*, bool))FUN_008177e0, this);
     ((MsgBoxD*)this)->rebind();

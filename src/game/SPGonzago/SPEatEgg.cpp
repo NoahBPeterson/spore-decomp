@@ -4,6 +4,15 @@
 
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Vec3f;
+namespace sl_s00c1_e460 {
+namespace SP {
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
+}; } }
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
+};
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 namespace SP {
 struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
@@ -94,8 +103,6 @@ public:
     void* GetTargetAsCreature();                         // 0x00c0ee70
     bool  AnimationFinished(int anim);                   // 0x00c12400
     int   PlayAnimationWithTargetObj(int id, void* target, int a, int b);  // 0x00c14940
-    void  Attack(cSPCreatureBase* target, int a);        // 0x00c1e460
-    void  MoveToPointAndFacingAtSpeed(int speed, Vector3* pos, Vector3* facing, float a, float b);
                                                          // 0x00c1c5c0
     void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
     void* GetFieldE7C();                                 // 0x00c0ee60
@@ -227,7 +234,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 dest.z = selfPos->z + dirN.z * 10.0f;
                 Vector3 surf;
                 PlanetModel()->DirectionToSurfacePosition(&surf, &dest);
-                self->MoveToPointAndFacingAtSpeed(2, &surf, &dirN, 1.0f, 2.0f);
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dirN), 1.0f, 2.0f);
                 ctx->mTimer = 0.0f;
             }
         }
@@ -257,7 +264,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             dest.x = foodPos->x - dirN.x * myAngle;
             dest.y = foodPos->y - dirN.y * myAngle;
             dest.z = foodPos->z - dirN.z * myAngle;
-            self->MoveToPointAndFacingAtSpeed(2, &dest, &dirN,
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&dest), (Vec3f*)(&dirN),
                                               foodAngle + myAngle, foodAngle + myAngle + 1.0f);
         }
         if (loco->IsNearGoal())
@@ -285,7 +292,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             {
                 void* target = self->PickAttackTarget(0, 0, 0, 0, 0, 0, 0);
                 ctx->mTimer = 1.0f;
-                self->Attack((cSPCreatureBase*)target, 0);
+                ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack((unsigned int)((cSPCreatureBase*)target), 0);
             }
         }
         FUN_00d85540(self);

@@ -25,6 +25,14 @@ using SP::cCityWalls;
 using SP::cSpatialObject;
 #include "SP/cCity.h"
 #include "SP/GonzagoSystems.h"
+struct Elem44;
+struct cGameObject;
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
+struct Vec44 {  // defined in SPGonzago/_at_00b40000.cpp
+    void DoInsertValue(Elem44*, Elem44 const&);  // 0x00b47600
+};
 struct CAStar {  // defined in SPGonzago/_at_00ac4060.cpp
     bool release(void*);  // 0x00ac4ef0
 };
@@ -61,7 +69,6 @@ struct cSpatialVector {
     void* mpBegin;                                           // +0x00
     void* mpEnd;                                             // +0x04
     void* mpCapacity;                                        // +0x08
-    void erase(void* first, void* last);                     // 0x00b48e40
 };
 }
 namespace SP {
@@ -715,7 +722,6 @@ struct ForceVectorStub {
     tForceDataStub* mpEnd;
     tForceDataStub* mpCap;
 
-    void DoInsertValue(tForceDataStub* position, tForceDataStub const& value);  // 0x00b47600
 };
 struct tSteeringDataStub {
     Vector3_s00c4_4080            curPosition;  // +0x00
@@ -1166,7 +1172,7 @@ void cLocomotiveObject_s00c4_32e0::Shutdown()
         mpField4cc = 0;
         ((void (__thiscall*)(void*))((void**)*(void**)previous)[0x04 / 4])(previous);
     }
-    mNeighbors.erase(mNeighbors.mpBegin, mNeighbors.mpEnd);
+    ((::cSpatialVec*)&mNeighbors)->erase((cGameObject**)mNeighbors.mpBegin, (cGameObject**)mNeighbors.mpEnd);
     mSubD4.Reset();
     FUN_00c8b2e0(this);
 }
@@ -1229,7 +1235,7 @@ Vector3_s00c4_4080 cRoadStub::ExecuteSteeringFunctions()
             if (p)
                 p->forcePriority = 1;
         } else {
-            sd.forces.DoInsertValue(sd.forces.mpEnd, force);
+            ((::Vec44*)&sd.forces)->DoInsertValue((Elem44*)(sd.forces.mpEnd), (*(Elem44 const*)&(force)));
         }
         tForceDataStub* f = sd.forces.mpEnd - 1;
         f->forcePriority = 1;
@@ -1282,7 +1288,7 @@ Vector3_s00c4_4080 cRoadStub::ExecuteSteeringFunctions()
             if (p)
                 p->forcePriority = 1;
         } else {
-            sd.forces.DoInsertValue(sd.forces.mpEnd, force);
+            ((::Vec44*)&sd.forces)->DoInsertValue((Elem44*)(sd.forces.mpEnd), (*(Elem44 const*)&(force)));
         }
         tForceDataStub* f = sd.forces.mpEnd - 1;
         f->forceType = 2;

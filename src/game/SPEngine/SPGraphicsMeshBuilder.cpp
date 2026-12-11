@@ -20,6 +20,17 @@ using SP::cMDBoneTransform;
 #include "SP/cMDFormatEntry.h"
 using SP::cMDFormatEntry;
 #include "SP/cMDPrimitive.h"
+struct Bone;
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct Vec30 {  // defined in SPEngine/_at_00710000.cpp
+    void resize(unsigned int, void const*);  // 0x00717820
+};
+struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
+    Bone* erase(Bone*, Bone*);  // 0x009c69f0
+};
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -187,15 +198,12 @@ struct Mat34Vec {
     Mat34*   mpCapacity;   // +0x08
     uint32_t mAlloc[1];    // +0x0c
     uint32_t mAfter;       // +0x10
-    void erase(void* first, void* last);                     // 0x009c69f0
-    void resize(uint32_t n, const Mat34& value);             // 0x00717820
 };
 struct Vec3Erase {
     cSPVector3_s0071_9e10* mpBegin;   // +0x00
     cSPVector3_s0071_9e10* mpEnd;     // +0x04
     cSPVector3_s0071_9e10* mpCapacity; // +0x08
     uint32_t    mAlloc[1]; // +0x0c
-    void erase(void* first, void* last);                     // 0x0050f740
 };
 struct UVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
@@ -887,13 +895,13 @@ void cMeshBuilder_s0071_9e10::ClearMeshInfo()
 {
     // The four vertex-attribute streams whose erase stays out of line (0x50f740).
     Vec3Erase* p0 = (Vec3Erase*)&mPositions.v;
-    p0->erase(p0->mpBegin, p0->mpEnd);
+    ((::Vec12*)p0)->erase((T12*)p0->mpBegin, (T12*)p0->mpEnd);
     Vec3Erase* p1 = (Vec3Erase*)&mNormals.v;
-    p1->erase(p1->mpBegin, p1->mpEnd);
+    ((::Vec12*)p1)->erase((T12*)p1->mpBegin, (T12*)p1->mpEnd);
     Vec3Erase* p2 = (Vec3Erase*)&mV0.v;
-    p2->erase(p2->mpBegin, p2->mpEnd);
+    ((::Vec12*)p2)->erase((T12*)p2->mpBegin, (T12*)p2->mpEnd);
     Vec3Erase* p3 = (Vec3Erase*)&mV1.v;
-    p3->erase(p3->mpBegin, p3->mpEnd);
+    ((::Vec12*)p3)->erase((T12*)p3->mpBegin, (T12*)p3->mpEnd);
 
     for (int i = 0; i < 4; ++i) {
         EraseView_mb<cSPVector2_s0071_9e10>* v = (EraseView_mb<cSPVector2_s0071_9e10>*)&mTexCoords[i].v;
@@ -904,7 +912,7 @@ void cMeshBuilder_s0071_9e10::ClearMeshInfo()
         v->clear();
     }
 
-    mV4.erase(mV4.mpBegin, mV4.mpEnd);                       // 0x009c69f0
+    ((::BoneVector*)&mV4)->erase((Bone*)mV4.mpBegin, (Bone*)mV4.mpEnd);                       // 0x009c69f0
 
     V5View_mb* v5 = (V5View_mb*)&mV5.v;
     v5->erase(v5->mpBegin, v5->mpEnd);
@@ -953,7 +961,7 @@ void cMeshBuilder_s0071_9e10::TransformStreams(uint32_t param)
     mtx.r[0] = Vec4_0071ab60(1.0f, 0.0f, 0.0f, 0.0f);
     mtx.r[1] = Vec4_0071ab60(0.0f, 1.0f, 0.0f, 0.0f);
     mtx.r[2] = Vec4_0071ab60(0.0f, 0.0f, 1.0f, 0.0f);
-    mV4.resize(param, mtx);                                            // 0x00717820
+    ((::Vec30*)&mV4)->resize(param, (void const*)&(mtx));                                            // 0x00717820
 }
 
 // @ 0x0071ac50

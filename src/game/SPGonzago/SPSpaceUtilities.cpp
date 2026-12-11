@@ -23,6 +23,12 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "cRefObject.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
 struct AutoRefCountEvent;
 struct cSPPlayerInventory;
 namespace SP {
@@ -295,7 +301,6 @@ public:
 };
 class cSpeciesManager {
 public:
-    cSpeciesProfile_s0104_33e0* GetProfile(const ResourceKey& key);       // 0x004df550
 };
 cSpeciesManager* GetSetting9(const ResourceKey& key);          // 0x00401090
 void*       FUN_00b3d480(cSpeciesProfile_s0104_33e0* pProfile, const Vec3* pPos);   // 0x00b3d480
@@ -836,7 +841,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
     if ((ResourceKey*)FUN_00ac0d80((int*)pMgr->mKeys.mpBegin, (int*)pEnd, (int*)pKey) == pEnd)
         pMgr->mKeys.push_back(*pKey);
 
-    cSpeciesProfile_s0104_33e0* pProfile = GetSetting9(*pKey)->GetProfile(*pKey);
+    cSpeciesProfile_s0104_33e0* pProfile = ((cSpeciesProfile_s0104_33e0*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9(*pKey))->GetProfile((*(EA::ResourceMan::Key const*)&(*pKey))));
     cCreature* pCreature;
     cCreature* pQueried = pNoun ? (cCreature*)pNoun->Query(0xd0036e08) : 0;
     if (pQueried) {

@@ -17,6 +17,9 @@
 #include "SP/cLayerInfo.h"
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 void operator delete[](void*);  // 0x00f47380
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Elem12;
@@ -91,7 +94,6 @@ extern D3DCAPS9* DevCapsManager_GetD3DCAPS9();                                  
 struct SPAllocPool {
     void* LockedAligned(unsigned int size, int a, int b, int c,
                         int d, int e, int f, int g);                                 // @ 0x00928a30
-    void Free(void* elem);                                                           // @ 0x009276c0
 };
 extern SPAllocPool* g_pAllocPool;                                                    // @ 0x016c8b44
 
@@ -718,7 +720,7 @@ bool MergeLocalLights(int adapterIdx, int w, int h, int fmt)
         } while (--c);
     }
 
-    g_pAllocPool->Free(set.p);
+    ((::MemPool*)g_pAllocPool)->Release((int)(set.p));
     return found;
 }
 

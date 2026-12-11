@@ -13,6 +13,7 @@ struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
     bool CloseB();  // 0x0087cff0
     char OpenByIdB(int, int);  // 0x0087d2a0
+    bool ReadB(int, int, int);  // 0x0087d030
 };
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
@@ -93,7 +94,6 @@ struct GifInfo {                          // 0x2a70 bytes
 struct GifWriter {                        // local object at +0x44
     char pad[0x40];
     GifWriter();                          // 0x0087cf40
-    void WriteFrame(GifInfo* i, void* data, unsigned w);   // 0x0087d030
     ~GifWriter();                         // 0x0087d260
 };
 struct BitmapSrc {
@@ -477,11 +477,11 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                     dst += info.width;
                 }
                 info.frameIndex = j;
-                gif.WriteFrame(&info, frameBuf, info.width);
+                ((::Stream*)&gif)->ReadB((int)(&info), (int)(frameBuf), info.width);
             }
             if (padEnd) {
                 for (int n = 10; n != 0; --n)
-                    gif.WriteFrame(&info, frameBuf, info.width);
+                    ((::Stream*)&gif)->ReadB((int)(&info), (int)(frameBuf), info.width);
             }
             operator delete[](full);
             operator delete[](reduced);

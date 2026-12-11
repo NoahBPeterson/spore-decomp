@@ -24,6 +24,21 @@
 #include "cSPUIBehaviorValueInterpolator.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
+struct Obj0059a180 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    Obj0059a180* init();  // 0x0059a180
+};
+struct S_007c6190 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void f();  // 0x007c6190
+};
+struct S_007f93b0 {  // defined in Spui/SmallFunctions.cpp
+    unsigned int get(int) const;  // 0x007f93b0
+};
+struct S_007f93c0 {  // defined in Spui/SmallFunctions.cpp
+    unsigned int get(int) const;  // 0x007f93c0
+};
+struct S_007f93d0 {  // defined in Spui/SmallFunctions.cpp
+    unsigned int get(int) const;  // 0x007f93d0
+};
 struct IObj;
 void* FUN_007fa750(IObj*);  // 0x007fa750
 struct Obj00606c30 {  // defined in SPEditors/SmallFunctions.cpp
@@ -148,7 +163,6 @@ struct SerializableSubobject {
 
 struct HandlerBaseSubobject {
   void* mpVtbl;
-  void Dtor();
 };
 
 // Retail predicate interface view: generated cISPUIBehaviorPredicate.h currently appends
@@ -368,7 +382,6 @@ struct ActionBaseObj {
   void* mpEvent;                               // +0x38
 
   void MidDtor();
-  BehaviorPredicateCalls** SlotB(int i);                 // 0x007f93b0
   void SetFlag(unsigned flag, int on);                   // 0x007fd200
 
   void SerUpdate();                                      // 0x007f9a40
@@ -534,7 +547,6 @@ struct WinProcObj {
   HandlerBaseSubobject mHandlerBase;     // +0x10
   EA::AutoRefCount<IWindow> mpWindow;    // +0x14
 
-  void BaseCtor();
   void* AsIHandlerRC();            // 0x007f9860
   void* AsInterface(int id);       // 0x007f9890
   void Dtor();                     // 0x007fb110
@@ -616,8 +628,6 @@ struct BehaviorEventOwner : WinProcBaseLayout, BehaviorEventOwnerIface {
   bool mbActive;                            // +0x5c
   int mLastEvaluatedPredicateCount;         // +0x60
 
-  BehaviorPredicateCalls** SlotC(int i);    // 0x007f93c0
-  BehaviorActionCalls** SlotD(int i);       // 0x007f93d0
   bool AddPredicate(BehaviorPredicateCalls* pred);  // 0x007f9d90
   bool AddAction(BehaviorActionCalls* act);         // 0x007f9e20
   void SerUpdate();                                 // 0x007fa1d0
@@ -678,8 +688,6 @@ struct EventDispatchHandler {
 };
 
 struct EventDispatchFull : EventDispatchPrefix, EventDispatchHandler {
-  EventDispatchSlot** SlotC(int i);  // 0x007f93c0
-  EventDispatchSlot** SlotD(int i);  // 0x007f93d0
 };
 
 struct EventActivationWindow {
@@ -1145,7 +1153,7 @@ void* PredicateBaseObj::AsInterface(int id)
 void ActionBaseObj::SerUpdate()
 {
   for (int i = 0; i < 4; ++i) {
-    BehaviorPredicateCalls** slot = SlotB(i);
+    BehaviorPredicateCalls** slot = ((BehaviorPredicateCalls**)((::S_007f93b0*)this)->get(i));
     if (*slot != 0) {
       if ((*slot)->GetEvent() != mpEvent) {
         (*slot)->SetEvent(mpEvent);
@@ -1160,7 +1168,7 @@ bool ActionBaseObj::SetEvent(void* event)
 {
   mpEvent = event;
   for (int i = 0; i < 4; ++i) {
-    BehaviorPredicateCalls** slot = SlotB(i);
+    BehaviorPredicateCalls** slot = ((BehaviorPredicateCalls**)((::S_007f93b0*)this)->get(i));
     if (*slot != 0) {
       (*slot)->SetEvent(mpEvent);
     }
@@ -1196,7 +1204,7 @@ void* ActionBaseObj::AsInterface(int id)
 bool ActionBaseObj::AddPredicate(BehaviorPredicateCalls* pred)
 {
   for (int i = 0; i < 4; ++i) {
-    BehaviorPredicateCalls** slot = SlotB(i);
+    BehaviorPredicateCalls** slot = ((BehaviorPredicateCalls**)((::S_007f93b0*)this)->get(i));
     if (*slot == 0) {
       *slot = pred;
       (*slot)->AddRef();
@@ -1211,7 +1219,7 @@ bool ActionBaseObj::AddPredicate(BehaviorPredicateCalls* pred)
 bool ActionBaseObj::RemovePredicate(BehaviorPredicateCalls* pred)
 {
   for (int i = 0; i < 4; ++i) {
-    BehaviorPredicateCalls** slot = SlotB(i);
+    BehaviorPredicateCalls** slot = ((BehaviorPredicateCalls**)((::S_007f93b0*)this)->get(i));
     if (*slot == pred) {
       pred->SetEvent(0);
       pred->Release();
@@ -1226,10 +1234,10 @@ bool ActionBaseObj::RemovePredicate(BehaviorPredicateCalls* pred)
 bool ActionBaseObj::RemoveAllPredicates()
 {
   for (int i = 0; i < 4; ++i) {
-    if (*SlotB(i) != 0) {
-      (*SlotB(i))->SetEvent(0);
-      (*SlotB(i))->Release();
-      *SlotB(i) = 0;
+    if (*((BehaviorPredicateCalls**)((::S_007f93b0*)this)->get(i)) != 0) {
+      (*((BehaviorPredicateCalls**)((::S_007f93b0*)this)->get(i)))->SetEvent(0);
+      (*((BehaviorPredicateCalls**)((::S_007f93b0*)this)->get(i)))->Release();
+      *((BehaviorPredicateCalls**)((::S_007f93b0*)this)->get(i)) = 0;
     }
   }
   return true;
@@ -1239,7 +1247,7 @@ bool ActionBaseObj::RemoveAllPredicates()
 bool BehaviorEventOwner::AddPredicate(BehaviorPredicateCalls* pred)
 {
   for (int i = 0; i < 4; ++i) {
-    BehaviorPredicateCalls** slot = SlotC(i);
+    BehaviorPredicateCalls** slot = ((BehaviorPredicateCalls**)((::S_007f93c0*)this)->get(i));
     if (*slot == 0) {
       *slot = pred;
       (*slot)->AddRef();
@@ -1254,7 +1262,7 @@ bool BehaviorEventOwner::AddPredicate(BehaviorPredicateCalls* pred)
 bool BehaviorEventOwner::AddAction(BehaviorActionCalls* act)
 {
   for (int i = 0; i < 4; ++i) {
-    BehaviorActionCalls** slot = SlotD(i);
+    BehaviorActionCalls** slot = ((BehaviorActionCalls**)((::S_007f93d0*)this)->get(i));
     if (*slot == 0) {
       *slot = act;
       act->AddRef();
@@ -1362,7 +1370,7 @@ void* EventBaseObj::AsInterface(int id)
 void BehaviorEventOwner::SerUpdate()
 {
   for (int i = 0; i < 4; ++i) {
-    BehaviorPredicateCalls** slot = SlotC(i);
+    BehaviorPredicateCalls** slot = ((BehaviorPredicateCalls**)((::S_007f93c0*)this)->get(i));
     if (*slot != 0) {
       if ((*slot)->GetEvent() != static_cast<BehaviorEventOwnerIface*>(this)) {
         (*slot)->SetEvent(static_cast<BehaviorEventOwnerIface*>(this));
@@ -1370,7 +1378,7 @@ void BehaviorEventOwner::SerUpdate()
     }
   }
   for (int j = 0; j < 4; ++j) {
-    BehaviorActionCalls** slot = SlotD(j);
+    BehaviorActionCalls** slot = ((BehaviorActionCalls**)((::S_007f93d0*)this)->get(j));
     if (*slot != 0) {
       if ((*slot)->GetEvent() != static_cast<BehaviorEventOwnerIface*>(this)) {
         (*slot)->SetEvent(static_cast<BehaviorEventOwnerIface*>(this));
@@ -1736,7 +1744,7 @@ void WinProcObj::Dtor()
   IWindow** pv = &mpWindow.mpObject;
   if (*pv)
     (*pv)->Release();
-  mHandlerBase.Dtor();
+  ((::S_007c6190*)&mHandlerBase)->f();
   mRefCountBase.mpVtbl = &vtblWinProcDtorC2;
   ((S_00a16a20*)&mSerBase)->f();
   ((S_00a16a20*)this)->f();
@@ -1784,7 +1792,7 @@ void ActionBaseObj::Dtor()
   mRefCountBase.mpVtbl = &vtblActionDtorB;
   mHandlerBase.mpVtbl = &vtblActionDtorC;
   MidDtor();
-  mHandlerBase.Dtor();
+  ((::S_007c6190*)&mHandlerBase)->f();
   mRefCountBase.mpVtbl = &vtblActionDtorD;
   ((S_00a16a20*)this)->f();
 }
@@ -1908,7 +1916,7 @@ void* ValueInterpolatorObj::Ctor()
 // @ 0x007fba80
 void* WinProcObj::Ctor()
 {
-  BaseCtor();
+  ((::Obj0059a180*)this)->init();
   mpVtblPrimary = &vtblWinProcBaseA;
   ((Obj00606c30*)&mSerBase)->init();
   // Local names preserve the /Od stack slot order.
@@ -1967,7 +1975,7 @@ void* ActionBaseObj::Ctor()
   // The enclosing scope and names preserve the native /Od local layout.
   int slotIndex;
   for (slotIndex = 0; slotIndex < 4; slotIndex++)
-    *SlotB(slotIndex) = 0;
+    *((BehaviorPredicateCalls**)((::S_007f93b0*)this)->get(slotIndex)) = 0;
   return this;
 }
 
@@ -2136,22 +2144,22 @@ bool EventDispatchHandler::Dispatch(int msg, void* arg)
   switch (msg) {
     case 0x11:
       for (int i = 0; i < 4; ++i) {
-        if (*Owner()->SlotC(i) != 0)
-          (*Owner()->SlotC(i))->SetPredicateEvent(Owner() ? &mEventIface : 0);
+        if (*((EventDispatchSlot**)((::S_007f93c0*)Owner())->get(i)) != 0)
+          (*((EventDispatchSlot**)((::S_007f93c0*)Owner())->get(i)))->SetPredicateEvent(Owner() ? &mEventIface : 0);
       }
       for (int i = 0; i < 4; ++i) {
-        if (*Owner()->SlotD(i) != 0)
-          (*Owner()->SlotD(i))->SetActionEvent(Owner() ? &mEventIface : 0);
+        if (*((EventDispatchSlot**)((::S_007f93d0*)Owner())->get(i)) != 0)
+          (*((EventDispatchSlot**)((::S_007f93d0*)Owner())->get(i)))->SetActionEvent(Owner() ? &mEventIface : 0);
       }
       break;
     case 0x12:
       for (int i = 0; i < 4; ++i) {
-        if (*Owner()->SlotC(i) != 0)
-          (*Owner()->SlotC(i))->SetPredicateEvent(0);
+        if (*((EventDispatchSlot**)((::S_007f93c0*)Owner())->get(i)) != 0)
+          (*((EventDispatchSlot**)((::S_007f93c0*)Owner())->get(i)))->SetPredicateEvent(0);
       }
       for (int i = 0; i < 4; ++i) {
-        if (*Owner()->SlotD(i) != 0)
-          (*Owner()->SlotD(i))->SetActionEvent(0);
+        if (*((EventDispatchSlot**)((::S_007f93d0*)Owner())->get(i)) != 0)
+          (*((EventDispatchSlot**)((::S_007f93d0*)Owner())->get(i)))->SetActionEvent(0);
       }
       mEventSourceWin = 0;
       break;
@@ -2159,7 +2167,7 @@ bool EventDispatchHandler::Dispatch(int msg, void* arg)
       if (mbActive) {
         int cnt = 0;
         for (int i = 0; i < 4; ++i) {
-          EventDispatchSlot** slot = Owner()->SlotD(i);
+          EventDispatchSlot** slot = ((EventDispatchSlot**)((::S_007f93d0*)Owner())->get(i));
           if (*slot != 0 && (*slot)->IsActive()) {
             ++cnt;
             if ((*slot)->IsActive() && ((*slot)->GetFlags() & 0x80)) {
@@ -2176,7 +2184,7 @@ bool EventDispatchHandler::Dispatch(int msg, void* arg)
     case 0x15:
       if (mbActive) {
         for (int i = 0; i < 4; ++i) {
-          EventDispatchSlot** slot = Owner()->SlotD(i);
+          EventDispatchSlot** slot = ((EventDispatchSlot**)((::S_007f93d0*)Owner())->get(i));
           if (*slot != 0 && ((*slot)->GetFlags() & 0x100)) {
             BehaviorMsgReceiver* o = (*slot)->GetHandler();
             if (o != 0)

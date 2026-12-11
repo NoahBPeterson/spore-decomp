@@ -18,6 +18,11 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace rw { namespace graphics { class Raster; } }
+namespace SP {
+struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
+    rw::graphics::Raster* GetRasterForRender();  // 0x0046f260
+}; }
 struct BoxElem;
 BoxElem* CopyBoxElems(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad0a0
 extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
@@ -79,7 +84,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 struct Matrix33 {
     float m[9];
-    void  Assign(const Matrix33& src);
 };
 struct DecalEntry {
     int     m_index;    // +0x00
@@ -593,7 +597,6 @@ class cTextureInstance
 {
 public:
     int  mFirst;                    // +0x00
-    int  GetRaster();               // 0x0046f260
 };
 extern cTextureInstance* g_pTextureInstance;    // 0x016c9f58
 class cTerrainSphere
@@ -717,7 +720,7 @@ cTerrainSphereDecal* cTerrainSphereDecal::Construct()
     m_10 = kF_16ca62c;
     m_14 = kF_16ca630;
     m_18 = 1.0f;
-    m_mat.Assign(kMat_16ca604);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&m_mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMat_16ca604)));
     m_40[0] = 1.0f;
     m_40[1] = 1.0f;
     m_40[2] = 1.0f;
@@ -1260,7 +1263,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
     case 9:
         states[0].Assign(pState, 0, mSphere->GetQuadKeyB(mFace));
         states[1].Assign(pState, 1, flag);
-        states[2].Assign(pState, 2, g_pTextureInstance->GetRaster());
+        states[2].Assign(pState, 2, ((int)((SP::cTextureInstance*)g_pTextureInstance)->GetRasterForRender()));
         break;
     case 10:
         {

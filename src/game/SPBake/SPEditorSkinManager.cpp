@@ -26,6 +26,10 @@
 #include <intrin.h>
 #include <new>
 #include <stdio.h>
+struct Record56;
+struct Record56Vector {  // defined in SPGonzago/SPSolarSystem.cpp
+    void DoInsertValue(Record56*, Record56 const*);  // 0x00423960
+};
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
 };
@@ -296,7 +300,6 @@ struct TransformVector {
     RetailTransform* mpCapacity;
 
     void EmplaceBack5eb0();               // 0x004c5eb0
-    void DoInsertValue(RetailTransform* pos, const RetailTransform& v);
 };
 
 // Retail nSPSkinner::cPaintRequest inserts 1 bool before mUseEditorAOCache (+0x6a),
@@ -910,7 +913,7 @@ void TransformVector::EmplaceBack5eb0()
     if (mpEnd < mpCapacity)
         new (mpEnd++) RetailTransform();
     else
-        DoInsertValue(mpEnd, RetailTransform());
+        ((::Record56Vector*)this)->DoInsertValue((Record56*)(mpEnd), (Record56 const*)&(RetailTransform()));
     ReserveScratchSlots<26>();
 }
 }  // namespace SP

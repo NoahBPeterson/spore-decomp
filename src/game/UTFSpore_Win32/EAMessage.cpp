@@ -13,6 +13,9 @@
 #include "EA/Messaging/IMessageRC.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/LimitStopwatch.h"
+struct VMHash {  // defined in SPAudio/SPAudioVoiceManagerEAPD.cpp
+    unsigned int erase(unsigned int const&);  // 0x00a460d0
+};
 void operator delete[](void*);  // 0x00f47380
 struct StarDeque {  // defined in SPGonzago/SPStarmap.cpp
     void clear();  // 0x00996460
@@ -94,7 +97,6 @@ struct HashTableOps : public HandlerInfoMap {
     void allocateBuckets(HandlerMapNode** buckets, unsigned int count); // 0x00693230
     void find(void* outIter, const unsigned int* key);                  // 0x00645ed0
     __declspec(noalias) void findNoAlias(void* outIter, const unsigned int* key) const; // 0x00645ed0
-    void eraseKey(const unsigned int* key);                             // 0x00a460d0
     HashInsertResult insertValue(const HashValPair& val, HashTrueType); // 0x00902290
     HashMapIter end() { return HashMapIter(mpBucketArray + mnBucketCount); }
 };
@@ -645,7 +647,7 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
                             operator delete[](cur);
                         }
                         operator delete[](list);
-                        tbl->eraseKey(&id);
+                        ((::VMHash*)tbl)->erase((*(unsigned int const*)(&id)));
                     }
                 }
                 break;

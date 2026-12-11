@@ -35,6 +35,7 @@
 #include "SP/DirtyState.h"
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
+struct WString;
 struct R0045d750 {  // defined in SPBake/SmallFunctions.cpp
     void F();  // 0x0045d750
 };
@@ -89,6 +90,7 @@ struct WString {
     void AllocateBuf(unsigned n);                                  // 0x00429760
     void Append(const wchar_t* first, const wchar_t* last);        // 0x00429580
     void Erase(wchar_t* first, wchar_t* last);                     // 0x0042e2f0
+    void Swap(WString&);  // 0x0042f620
 };
 
 static const char g_EditorName[] = "Editor";     // "Editor"
@@ -137,7 +139,6 @@ struct WString_s0042_f160 {
     void AllocateSelf(const uint16_t* b, const uint16_t* e);  // 0x00423820
     void FreeBuffer();                                         // 0x004237d0
     void Resize(uint32_t n);                                   // 0x00429520
-    void Swap(WString_s0042_f160& x);                                     // 0x0042f620
     void SetCapacity(uint32_t n);                              // 0x0042f360
     WString_s0042_f160& AssignRange(const uint16_t* b, const uint16_t* e);    // 0x0042f920
     void Assign(const uint16_t* b, const uint16_t* e);         // 0x00423650
@@ -628,7 +629,7 @@ void WString_s0042_f160::SetCapacity(uint32_t n)
             ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->resize(n);
         struct { uint16_t* b; uint16_t* e; uint16_t* c; } tmp = {0, 0, 0};
         ((WString*)&tmp)->AllocateSelf((wchar_t const*)mpBegin, (wchar_t const*)mpEnd);
-        Swap(*(WString_s0042_f160*)&tmp);
+        ((::WString*)this)->Swap((*(WString*)&(*(WString_s0042_f160*)&tmp)));
         ((WString*)&tmp)->FreeBuffer();
     } else {
         uint16_t* pNew;

@@ -1,5 +1,9 @@
+struct node_00a1b6c0;
+struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a1b6c0(node_00a1b6c0**, unsigned int);  // 0x00a1b6c0
+};
 // Functions near 0x00a2f660 whose own source file is not known yet.
-struct C_00a1b6c0 { void FUN_00a1b6c0(unsigned int, unsigned int); };
+struct C_00a1b6c0 { };
 extern "C" void __cdecl FUN_00f47380(...);
 
 struct il2c_m1_00a2f660 {
@@ -12,7 +16,7 @@ struct il2c_m1_00a2f660 {
         t1004 = (int)(*(int*)((char*)this + 8));
         t1007 = (int)((int)(self));
         t1008 = (int)(*(int*)((char*)((int)this) + 4));
-        ((C_00a1b6c0*)((int)this))->FUN_00a1b6c0((unsigned int)(t1008), (unsigned int)(t1004));
+        ((::pool_00a1b6c0*)((int)this))->FUN_00a1b6c0((node_00a1b6c0**)((unsigned int)(t1008)), (unsigned int)(t1004));
         t1013 = (int)(*(int*)((char*)((int)this) + 4));
         *(int*)((char*)((int)this) + 12) = (int)((int)0);
         do {

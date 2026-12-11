@@ -32,6 +32,23 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct DirtyStateKey;
+struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCivilization();  // 0x00bd9bf0
+};
+namespace SP {
+struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetWebpageID() const;  // 0x00cf74f0
+}; }
+struct cSPSpaceColonyTuning_s0102_9870 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    int GetRingSamplePointCount();  // 0x01029870
+};
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
+    bool FUN_00ac8d60(int);  // 0x00ac8d60
+};
 void* FUN_01029790();  // 0x01029790
 struct Owner;
 struct Src;
@@ -790,7 +807,6 @@ struct XformMsg_s00e8_a510 {
     float scale;      // +0x10
     float rot[9];     // +0x14
     XformMsg_s00e8_a510();                           // 0x00434040
-    void SetPosition(const float* v);     // 0x00571d40 (ecx = msg)
 };
 struct cSPTimer_s00e8_a510 {
     u64  GetElapsedTime();                // 0x00bc3190
@@ -819,19 +835,16 @@ struct cOwnerLink {
     int   Check9670();                                // 0x00d09670
 };
 struct cHolder {
-    cTribeHolderObj* Get74f0();                       // 0x00cf74f0 (ecx = holder)
 };
 struct cSpaceGame { char pad[0x20]; cOwnerLink* mpLink; };
 struct cGameNounManager_s00e8_a510;
 struct cGameDataVec { int pad0; void** mpBegin; void** mpEnd; };
 struct cGameNounManager_s00e8_a510 {
     cGameDataVec* GetGameDataVector(int a, int b, int c, int d, int e);  // 0x00b21340
-    void*         sub_b25f40(void* id);                                  // 0x00b25f40
     void*         sub_b25f40b(void* id);
 };
 struct cNounInfo { void* mpOwner; int pad[3]; int mKind; };           // [0], [0x10]
 struct cCity_s00e8_a510 {
-    void* GetCivilization();                          // 0x00bd9bf0
     bool  sub_bd8f30();                               // 0x00bd8f30
     bool  sub_bd7df0();                               // 0x00bd7df0
     bool  sub_bd7d60();                               // 0x00bd7d60
@@ -842,7 +855,7 @@ struct cBuilding_s00e8_a510 {                                    // the QI(0x0E9
 struct cCamera { void GetRight(Vec3* out); };
 struct cCombatantQI { };      // 0x00c3f540 (ecx = QI(0xE9CB8BA) obj)         // 0x00b13900 (ret 4)
 struct cEntityPtr { cNounInfo* GetInfo(); };          // 0x00ca71d0
-struct cNounRef { bool sub_ac8d60(void* who); };     // 0x00ac8d60
+struct cNounRef { };     // 0x00ac8d60
 cHolder*       GetHolder();                           // 0x00cf74c0
 extern "C" cSpaceGame*    SpaceGameGet() throw(...);                        // 0x01002bd0
 void** __fastcall AsPPTypeParam(void** ref, void* edx);   // 0x00a16f40 (ecx = ref)
@@ -888,9 +901,9 @@ public:
 static cOwnerLink* TribeLink()
 {
     if (!GetHolder()) return 0;
-    cTribeHolderObj* o = GetHolder()->Get74f0();
+    cTribeHolderObj* o = ((cTribeHolderObj*)((SP::cSPUIFeedListItem*)GetHolder())->GetWebpageID());
     if (!o) return 0;
-    cTribeHolderObj* o2 = GetHolder()->Get74f0();
+    cTribeHolderObj* o2 = ((cTribeHolderObj*)((SP::cSPUIFeedListItem*)GetHolder())->GetWebpageID());
     return o2->mpLink;
 }
 static cOwnerLink* SpaceLink()
@@ -1080,7 +1093,6 @@ struct cPlanetModel {
 };
 struct cSPSpaceColonyTuning {
     float GetRingHeightOffset();                                // 0x010298b0
-    int GetRingSamplePointCount();                              // 0x01029870
 };
 struct cPlayerInventory {
     void Refresh();                                             // 0x00ff3f00 (result unused)
@@ -1239,7 +1251,6 @@ PAD_VIRT(20);
 struct cCityInfo {
     u32 pad00[0x120 / 4];                               // +0x000
     cCityVisual mVisual;                                // +0x120
-    cCivilization* GetCivilization();                   // 0x00bd9bf0
 };
 struct cCity_s00e8_7cf0 : IRefCounted {
     u32 pad04;                                          // +0x004
@@ -1890,7 +1901,7 @@ void cCityTerritoryView::UpdateSelection()
     }
 
     const float heightOffset = ((cSPSpaceColonyTuning*)FUN_01029790())->GetRingHeightOffset();
-    int count = ((cSPSpaceColonyTuning*)FUN_01029790())->GetRingSamplePointCount();
+    int count = ((::cSPSpaceColonyTuning_s0102_9870*)FUN_01029790())->GetRingSamplePointCount();
     if (count < 3 || count > 500)
         count = 500;
 
@@ -2035,7 +2046,7 @@ void cCityWallsView_s00e8_7cf0::HandleSimulationUpdate(void* a, void* b)
     if (r) {
         Vector3 v;
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            cCivilization* civ = mpCity->mpInfo->GetCivilization();
+            cCivilization* civ = ((cCivilization*)((::cCity_s00bd_9bf0*)mpCity->mpInfo)->GetCivilization());
             v = civ->mPos;
         } else {
             Vector3 pos;
@@ -2794,7 +2805,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                         buf[1] = key[2];
                         VC3(void, mEffect, 0x48, int, 6, void*, buf, int, 2);
                         XformMsg_s00e8_a510 msg;
-                        msg.SetPosition((const float*)VC0(void*, mpObject, 0x2c));
+                        ((::DirtyState*)&msg)->SetKey((*(DirtyStateKey const*)((const float*)VC0(void*, mpObject, 0x2c))));
                         msg.scale = VC0(float, mpObject, 0x34);
                         msg.count++;
                         float tmp[9];
@@ -2929,7 +2940,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
         if (zFlag) {
             bool go = true;
             if (!sh) {
-                void* civ = city->GetCivilization();
+                void* civ = ((::cCity_s00bd_9bf0*)city)->GetCivilization();
                 if (!civ) {
                     go = false;
                 } else {
@@ -2977,7 +2988,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                 cNounInfo* info = ((cEntityPtr*)p)->GetInfo();
                 if (info->mKind == 1 && info->mpOwner == (void*)C) {
                     void* id = VC0(void*, p, 0x4c);
-                    char* r = (char*)NounManager()->sub_b25f40(id);
+                    char* r = (char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById((unsigned int)(id));
                     if (r) {
                         ((Effects*)mpObject)->F30(0x4acb33c, (int*)((int*)(r + 0xc4)));
                         break;
@@ -3068,7 +3079,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
 
     if (VC0(int, C, 0x20) == 0x18ea2cc) {
         void* owner = VC0(void*, C, 0x84);
-        if (((cNounRef*)SP::CastingManager())->sub_ac8d60(owner)) {
+        if (((::cCastingManager*)SP::CastingManager())->FUN_00ac8d60((int)(owner))) {
             int v = FI32(C, 0x294);
             int cap = 0x4b0;
             int* sel = (v > 0x4b0) ? &cap : &v;

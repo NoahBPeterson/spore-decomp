@@ -31,6 +31,16 @@
 #include <intrin.h>
 #include <new>
 #include "SP/Accessor.h"
+struct Node00810df0;
+struct Tree00810df0 {  // defined in Spui/MoreSmallFunctions.cpp
+    void Erase(Node00810df0*);  // 0x00810df0
+};
+namespace EA {
+namespace IO {
+class SharedPointer_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
+public:
+    EA::IO::SharedPointer_s0093_b9e0* Init(void*, unsigned int);  // 0x0093bca0
+}; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -215,9 +225,8 @@ struct CollInsertResult {
 };
 
 struct CollMapStorage : RetailRBTree {
-    void __thiscall DoNukeSubtree(eastl::rbtree_node_base *node);      // 0x00810df0
     CollInsertResult __thiscall InsertCollection(const CollPair &kv, CollInsertTag tag); // 0x00810c20
-    ~CollMapStorage() { DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base *>(mAnchor.mpNodeParent)); }
+    ~CollMapStorage() { ((::Tree00810df0*)this)->Erase((Node00810df0*)(reinterpret_cast<eastl::rbtree_node_base *>(mAnchor.mpNodeParent))); }
 };
 
 struct LayoutManagerStorage {
@@ -860,7 +869,6 @@ struct LayoutSharedPtr {
     u8 mFreeData;              // +0x14
     u8 mPad[3];                // +0x15..0x17
 
-    LayoutSharedPtr *__thiscall Init(u32 size, const char *name); // 0x0093bca0
 };
 
 static inline void LayoutSharedRelease(LayoutSharedPtr *p)
@@ -910,7 +918,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
         u32 size = stream->GetSize();
         LayoutSharedPtr *buf = static_cast<LayoutSharedPtr *>(
             ZoneNew(sizeof(LayoutSharedPtr), &g_allocName_13f6b3c, 0, 0, 0, 0));
-        LayoutSharedPtr *ref = buf ? buf->Init(size, "UI/UILayoutBinary/SharedPointer") : 0;
+        LayoutSharedPtr *ref = buf ? ((LayoutSharedPtr *)((EA::IO::SharedPointer_s0093_b9e0*)buf)->Init((void*)(size), (unsigned int)("UI/UILayoutBinary/SharedPointer"))) : 0;
         if (ref)
             _InterlockedIncrement(&ref->base2.mnRefCount);
         u32 got = stream->Read(ref->mpData, size);

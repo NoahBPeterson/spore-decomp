@@ -32,6 +32,14 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+struct IP_005c8480;
+struct cSPUITooltipWinProc_s0063_4490_b;
+struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
+    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+};
+struct cSPPlayModeUI_s0063_4490_b {  // defined in SPEditors/SPPlayModeUI.cpp
+    void ShowToolTip(unsigned int, unsigned int, unsigned int, cSPUITooltipWinProc_s0063_4490_b*, float*);  // 0x00635040
+};
 struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
     void FUN_004c0410(int);  // 0x004c0410
 };
@@ -39,6 +47,7 @@ namespace eastl { struct rbtree_node_base; }
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     int CallA(int);  // 0x0087ced0
     bool OpenByIdA(int, int*);  // 0x0087d0b0
+    bool ReadA(int, int, int);  // 0x0087cf00
 };
 namespace SP {
 struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
@@ -265,7 +274,6 @@ extern "C" int (__cdecl* const g_013cc4e0)(const wchar_t* s, const wchar_t* fmt,
 // ---- items of slice s00631810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl CALLEE_memcpy_11e0744(void* dst, const void* src, unsigned n);
 struct PhotoVecGrow {
-  void FUN_005c8480(void* pos, void** value);   // thiscall @ 0x5c8480, ecx = vector
 };
 extern void __fastcall ExitDeleteMode(void*);
 extern void __fastcall ExitMoveMode(void*);
@@ -292,7 +300,6 @@ struct wstring16_s0063_2780 {
 };
 void WStr_Format(wstring16_s0063_2780* out, const wchar_t* fmt, ...);   // 0x0041e050
 struct cSPPlayModeUI_s0063_2780 {
-    void ShowToolTip(uint32_t id, uint32_t a, const wchar_t* text, void* tip, float* pos);  // 0x00635040
 };
 template <class T> struct AutoRef_s0063_2780 {
     T* mpObject;
@@ -355,9 +362,7 @@ struct HeaderReader_s0063_2780 {
     HeaderReader_s0063_2780();                         // 0x0087cde0
     ~HeaderReader_s0063_2780();                        // 0x0087d070
     bool Open(void* p);                     // 0x0087ce00
-    HeaderInfo* Item(int idx);              // 0x0087ced0
     void Free(void* p);                     // 0x0087cef0 (gfree)
-    bool Read(HeaderInfo* info, void* dst, uint32_t n);   // 0x0087cf00
 };
 struct IMessageServer {
     virtual int m00(); virtual int m01(); virtual int m02(); virtual int m03(); virtual int m04();
@@ -1500,7 +1505,6 @@ struct PhotoPtrVec {
     cPlayModePhoto_s0063_2780** mpBegin;
     cPlayModePhoto_s0063_2780** mpEnd;
     cPlayModePhoto_s0063_2780** mpCapacity;
-    void PushBack(void* pos, void* value);   // 0x005c8480
 };
 struct IImageRef { virtual void AddRef(); virtual void Release(); };
 
@@ -1578,7 +1582,7 @@ void __fastcall FUN_00631df0(void* self, void* /*edx_unused*/, void* p)
       if (obj != 0) ((TF0)(*(void**)(*(char**)obj + 4)))(obj);
     }
   } else {
-    ((PhotoVecGrow*)&v->mBegin)->FUN_005c8480(v->mEnd, &obj);
+    ((::V_005c8480*)&v->mBegin)->f((IP_005c8480*)(v->mEnd), (*(IP_005c8480 const*)(&obj)));
   }
   if (obj != 0) ((TF0)(*(void**)(*(char**)obj + 8)))(obj);
 }
@@ -2157,7 +2161,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::CapturePixels(void* stream, int idx, ui
         r.Open(stream);
         uint32_t count;
         if (((Stream*)&r)->OpenByIdA(2, (int*)&count) && count > 0) {
-            HeaderInfo* info = r.Item(0);
+            HeaderInfo* info = ((HeaderInfo*)((::Stream*)&r)->CallA(0));
             if (info) {
                 if (info->bpp == 0x18 || info->bpp == 0x20) {
                     uint32_t h = info->height;
@@ -2166,7 +2170,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::CapturePixels(void* stream, int idx, ui
                     uint32_t total = bytesPerPixel * w * h;
                     ((D_004c0410*)e)->FUN_004c0410(total);
                     uint32_t zero = 0;
-                    if (!r.Read(info, e->mpBegin, bytesPerPixel * h))
+                    if (!((::Stream*)&r)->ReadA((int)(info), (int)(e->mpBegin), bytesPerPixel * h))
                         total = zero;
                     r.Free(info);
                     e->bytes = total;
@@ -2321,7 +2325,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ResetPhotoCounts()
                 p->AddRef();
             }
         } else {
-            v->PushBack(end, &p);
+            ((::V_005c8480*)v)->f((IP_005c8480*)(end), (*(IP_005c8480 const*)(&p)));
         }
         if (p)
             p->Release();
@@ -2511,7 +2515,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
         if (idx < mPhotos.size())
             p = mPhotos.mpBegin[idx].mpObject;
         if (p) {
-            mUI->ShowToolTip(ids[i], 0x583897c, g_13fe63c, mTooltip[i].mpObject, 0);
+            ((::cSPPlayModeUI_s0063_4490_b*)mUI)->ShowToolTip(ids[i], 0x583897c, (unsigned int)(g_13fe63c), (cSPUITooltipWinProc_s0063_4490_b*)(mTooltip[i].mpObject), 0);
             if (p->bIsLoaded) {
                 void* raster = (void*)FUN_0067dd60_s0063_2780()->Lookup(p->keyC, kCSAPhotoGroup, 0);
                 FUN_0067dd60_s0063_2780()->AddRasterRef(raster);

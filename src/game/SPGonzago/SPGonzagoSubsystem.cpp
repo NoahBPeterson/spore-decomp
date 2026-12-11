@@ -16,11 +16,14 @@ extern "C" void _ReadWriteBarrier(void);
 
 // ---- items of slice s00b5b540 begin
 #include "SPGonzago/cGonzagoSubsystem.h"
+struct TrayData;
+struct IVerbTray_s00a4_2730 {  // defined in SPAudio/SmallFunctions.cpp
+    TrayData* GetData();  // 0x00a42730
+};
 namespace SP { class cGameModeManager; }
 namespace SP { ::SP::cGameModeManager* GameModeManager(); }  // 0x00b3d320
 struct GameModeObj
 {
-    int GetLocation();          // 0x00a42730
     int FUN_00ff35d0();         // 0x00ff35d0
 };
 extern "C" int  FUN_00b5b820();
@@ -32,7 +35,7 @@ namespace SP {
 eGameMode GetCurrentGameMode()
 {
     GameModeObj* p = (GameModeObj*)SP::GameModeManager();
-    if (p) return (SP::eGameMode)(p->GetLocation());
+    if (p) return (SP::eGameMode)(((int)((::IVerbTray_s00a4_2730*)p)->GetData()));
     return (SP::eGameMode)(-1);
 }
 }  // namespace SP

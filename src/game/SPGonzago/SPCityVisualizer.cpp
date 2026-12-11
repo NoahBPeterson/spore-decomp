@@ -15,7 +15,6 @@ extern "C" char g_13eb394[];
 struct ThisCall {
     void  FUN_00b95070();                          // 0xb95070
     void  FUN_00ac9d90();                          // 0xac9d90
-    void  FUN_007c4900(void* a, void* b);          // 0x7c4900
     void  FUN_00693230(void* buckets, unsigned n); // 0x693230 hashtable DoFreeBuckets (ret 8)
     void  FUN_00accd70(int* first, int* last);     // 0xaccd70 (ret 8; the callee never reads its this)
     void  FUN_00aca7b0(int* first, int* last);     // 0xaca7b0 (ret 8; same)
@@ -42,7 +41,6 @@ struct ThisCall {
     void  FUN_00c421b0(void* loco);                // 0xc421b0 SetLocomotion
     void  FUN_00c42140(void (*fn)());              // 0xc42140
     void* FUN_00d584b0(void* creature);            // 0xd584b0 cCitizenLocomotion ctor
-    bool  FUN_006a25a0(unsigned id);               // 0x6a25a0 cDirectPropertyList lookup
     void* FUN_00bd7f40();                          // 0xbd7f40
     void* FUN_00bd9b40();                          // 0xbd9b40 cCity::GetCityHall
     void* FUN_00c8e810();                          // 0xc8e810 cTribe::GetMembers
@@ -255,6 +253,7 @@ struct CPlanet {
     char pad[0x13c];
     int* mTree;   // +0x13c
     void* FUN_00c70c10();   // 0xc70c10 GetRandomAnimalSpecies
+    void* FUN_00c71e30();  // 0x00c71e30
 };
 struct Vec3_s00ac_d4a0 {
     char* mpBegin;   // +0x00
@@ -382,7 +381,6 @@ struct TileMap {
 struct CullEntry { float x, y, z, rx2, rz2; };   // 0x14 bytes
 struct CullVec { CullEntry* begin; CullEntry* end; CullEntry* cap; };
 struct cViewer {
-    void __thiscall GetCameraLocationInfo(Vector3* pos, Vector3* dir, void* a, void* b);   // 0x7c3d30
 };
 struct IViewerSource {
 virtual void p0();
@@ -428,7 +426,6 @@ virtual void p2();
 struct cPlanetModel {
     char pad[0x24];
     ISphereIface* mpISphere;                                                       // +0x24
-    float   __thiscall GetWaterHeight();                                            // 0xb7e390
     Vector3* __thiscall FUN_00b81630(Vector3* out, Vector3* in);                    // 0xb81630
     void    __thiscall FUN_00b82060(Vector3* out, Vector3* cam, Vector3* dir);      // 0xb82060
     float   __thiscall GetRadiusAt(Vector3* dir);                                   // 0xb7ef70
@@ -449,7 +446,6 @@ struct cGameNounManager {
     Plant* __thiscall CreateNoun(Vector3* pos, void* profile, uint32_t scale, int a, int b, int c); // 0xb23940
     void* __thiscall GetGameDataVector(void* create, void* destroy, void* add, void* find, uint32_t size); // 0xb21340
 };
-IApp*             SP_App();                                         // 0x67dd10
 cPlanetModel*     SP_PlanetModel();                                 // 0xb3d350
 cGameNounManager* SP_NounManager_s00ac_f4c0();                                 // 0xb3d300
 cTerrainCameraController* GetTerrainCameraController();             // 0xb3d280
@@ -506,7 +502,6 @@ struct Vec14 {                // the +0x20 vector
     Element14* begin;
     Element14* end;
     Element14* cap;
-    void insert(Element14*, Element14*);  // 0x00acb680
 };
 struct B1de80 { void* fn2(); };        // 0x00b1de80
 struct Rel    { void release(void*); }; // 0x00c96e80 (this=arg0, 1 stack arg)
@@ -627,7 +622,6 @@ struct CityVisCity {
 };
 struct CityVis {
     void FUN_00d590b0(int eventKind, Vector3* center, float radius);   // 0x00d590b0
-    void FUN_00d5bfa0(int b);                   // 0x00d5bfa0
     void FUN_00d60f00(void* city);              // 0x00d60f00
     void FUN_00d57a60(void* v);                 // 0x00d57a60
     void FUN_00d61880();                        // 0x00d61880
@@ -764,7 +758,6 @@ struct cSim {
 };
 cSim* __cdecl FUN_00b3d480();                              // 0x00b3d480
 struct cNounManager {
-    int GetPlayerEmpireOrMinus1();                         // 0x00b1f9d0
 };
 cNounManager* __cdecl FUN_00b3d300();                      // 0x00b3d300
 struct SimB {
@@ -885,7 +878,6 @@ struct cCityVisualizer {
     void  FUN_00d5c8c0();
     void  FUN_00d5bfa0(char enable);
     // external member callees
-    int   FUN_00d57a00();                                  // 0x00d57a00 ComputeVisualizedPopulation
     void  FUN_00d57940(void* p);                           // 0x00d57940 (ret 4)
     void  FUN_00d58c50(void* p);                           // 0x00d58c50 (ret 4)
     void  FUN_00d5b9f0();                                  // 0x00d5b9f0 (ret 0)
@@ -1267,7 +1259,6 @@ struct IObj_s00ac_7ab0 {                                  // +0x00 arg char, +0x
 struct CCityVis2 { void CitizenNeedsRemoval(IObj_s00ac_7ab0* p); };
 struct CReceiver  { void FUN_00d59200(IObj_s00ac_7ab0* p); };
 struct CDirectPropertyList {
-    void GetIntProperty(int id);          // 0x6a2660
 };
 extern CDirectPropertyList* g_15fd918;
 uint32 DAT_0167a38c;
@@ -1436,7 +1427,6 @@ struct VO {
     void  FUN_00acd210();
     void  FUN_00acd2d0(void* p);
     void  FUN_00acd410(struct CStage* p);
-    void  FUN_00ac84f0(void* p);   // 0x00ac84f0, defined in another slice
     int*  FUN_00acbd90(int* other);   // 0x00acbd90 (vector copy-assign; `this` is the vector)
     void* FUN_00acb490(int*);  // 0x00acb490
     void FUN_00acb680(unsigned char*, unsigned char*);  // 0x00acb680
@@ -1542,7 +1532,6 @@ template<class T> struct PtrVec_s00ac_e5a0 { T** mpBegin; T** mpEnd; T** begin()
 template<class T> struct VecOut { char pad[4]; PtrVec_s00ac_e5a0<T> mVec; };
 class NounVisibility;
 struct NounManager {
-    Tribe* GetPlayerTribe();                                       // 0x00bfc5f0
     void* GetGameDataVector(void (*)(), void (*)(), void (*)(), void (*)(), uint32_t);   // 0x00b21340
     void RemoveNoun(Ref* pNoun);                                   // 0x00b225d0
 };

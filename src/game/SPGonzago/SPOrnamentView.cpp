@@ -21,6 +21,9 @@ extern "C" char g_13f6b3c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Modifier {  // defined in SPGonzago/SPFruitManager.cpp
+    void Accumulate(Modifier const&);  // 0x0040ccb0
+};
 struct cFxRecord;
 struct cCommodityNode_s0096_00f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     cFxRecord* GetFxRecord();  // 0x009600f0
@@ -518,7 +521,6 @@ struct XformMsg {
     float scale;      // +0x10
     float rot[9];     // +0x14
     XformMsg();                           // 0x00434040
-    void Combine(const void* src);        // 0x0040ccb0
 };
 struct cSpatialObject_s00e8_ffa0 {
     void  CreateEffect(int effId, int p3, int id);    // 0x00c8b130
@@ -1489,7 +1491,7 @@ void SP::cTotemPoleView_s00e8_ffa0::HandleSimulationUpdate_90820(int a, int b)
             for (int j = 0; j < 9; ++j)
                 combined.rot[j] = msg.rot[j];
 
-            combined.Combine(&part);
+            ((::Modifier*)&combined)->Accumulate((*(Modifier const*)(&part)));
             seg->mTransform.NotEqual(&combined);
             scaleDelta += seg->mScale - seg->mBaseScale;
         }

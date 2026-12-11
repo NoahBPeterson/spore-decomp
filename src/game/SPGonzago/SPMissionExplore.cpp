@@ -11,6 +11,9 @@
 #include "SP/cIObjectDatabaseOStream.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
+struct H_00c4c2b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    unsigned int f();  // 0x00c4c2b0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
@@ -51,7 +54,6 @@ class Mob
     void  Unk47a10();                     // 0x00c47a10
     void  Unk48e50(int id);               // 0x00c48e50
     void  SetState(int v);                // 0x00c4eec0
-    int   UnkC2b0();                      // 0x00c4c2b0
     void  BaseGetProp(void* out);          // 0x00c4bda0
     void  SerializeRecord(void* rec);     // 0x00c50ba0
     int   GetClosestDiseasedAnimalInner(void* a, void* out); // 0x00c4bdc0
@@ -363,7 +365,7 @@ int Mob::FUN_00c50eb0()
         }
         return result;
     }
-    return UnkC2b0();
+    return ((::H_00c4c2b0*)this)->f();
 }
 
 // @ 0x00c5bd00

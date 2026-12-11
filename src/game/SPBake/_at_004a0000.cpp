@@ -16,12 +16,17 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
+struct Transform;
+struct cSPBoundingBox_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
+    void Add(cSPBoundingBox_s0043_e3f0 const&);  // 0x0043f050
+};
 namespace SP {
 struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
     void Shutdown2();  // 0x00451400
 }; }
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
+    void TransformBy(Transform const&);  // 0x00409dd0
 };
 struct Block2 {  // defined in SPBake/SPEditorBlock.cpp
     void Reset188();  // 0x00451ed0
@@ -496,8 +501,6 @@ struct cSPBoundingBox_s004a_d550 {
     cSPBoundingBox_s004a_d550& operator=(const cSPBoundingBox_s004a_d550& b) { mMax = b.mMax; mMin = b.mMin; return *this; }
     cSPBoundingBox_s004a_d550();                                        // 0x409c00 (folded with Reset)
     cSPBoundingBox_s004a_d550(const cSPBoundingBox_s004a_d550& b);                 // 0x511140
-    void Add(const cSPBoundingBox_s004a_d550& b);                       // 0x43f050
-    void Transform(const cSPTransform_s004a_d550& t);                   // 0x409dd0
 };
 struct cSPColorRGB_s004a_d550 {
     float r, g, b;
@@ -988,7 +991,7 @@ cSPBoundingBox_s004a_d550 cSPEditorModel_s004a_d550::GetBoundingBox(bool selecta
         bbox = mBlockList[0]->GetBBox(0, 0, 0);
         for (int i = 1, n = mBlockList.size(); i < n; i++) {
             if (selectableOnly && !mBlockList[i]->IsSelectable()) continue;
-            bbox.Add(mBlockList[i]->GetBBox(0, 0, 0));
+            ((::cSPBoundingBox_s0043_e3f0*)&bbox)->Add((*(cSPBoundingBox_s0043_e3f0 const*)&(mBlockList[i]->GetBBox(0, 0, 0))));
         }
     }
     ScratchSlots<1>();
@@ -1016,7 +1019,7 @@ void cSPEditorModel_s004a_d550::GetBlockBoundingBoxes(vector_s004a_d550<cSPBound
         t.SetTranslation(mBlockList[i]->mPosition);
         t.SetRotation(mBlockList[i]->mOrientation);
         t.SetScale(mBlockList[i]->GetUniformScale());
-        boxes[i].Transform(t);
+        ((::BoundingBox*)&boxes[i])->TransformBy((*(Transform const*)&(t)));
         ScratchSlots<41>();
     }
     }

@@ -8,6 +8,9 @@
 #include <emmintrin.h>
 #include <stddef.h>
 #include <float.h>
+class hkConvexShape_s0110_e510;
+class hkTransform_s0110_e510;
+class hkVector4;
 struct hkTriangleUtil {  // defined in Havok/_at_0110c160.cpp
     void sortFeatureIndices(void*);  // 0x0110cd00
 };
@@ -1409,8 +1412,7 @@ public:
     };
     enum { TRIANGLE_INSIDE = 14 };
 
-    int getClosestFeature(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB,
-                          const hkTransform_s0110_e510& aTb, hkVector4_s0110_e510& separatingNormalOut);
+    int getClosestFeature(hkConvexShape_s0110_e510 const*, hkConvexShape_s0110_e510 const*, hkTransform_s0110_e510 const&, hkVector4&);
 
 protected:
     int checkTriangleBoundaries(const hkVector4_s0110_e510& point, hkVector4_s0110_e510* triangle, SupportTypes type);  // 0x0110c330

@@ -48,6 +48,15 @@ extern "C" char g_146c56c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct C_00bfc380 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void* F(unsigned int);  // 0x00bfc380
+};
+struct PropHost_s00c4_1d00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Get34b(unsigned int) const;  // 0x00c41d00
+};
 struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
     void funcA4h();  // 0x00c898f0
 };
@@ -456,10 +465,7 @@ struct COrn {
     cSpatial* Spatial() { return (cSpatial*)((char*)this + 0x34); }
 };
 struct IQuery {
-    int QI(int id);   // 0xb18460
     int QJ(int id);   // 0xc884f0
-    int QK(int id);   // 0xc41d00
-    int QL(int id);   // 0xbfc380
     int QM(int id);   // 0xabf740
 };
 // ---- items of slice s00c68280 end
@@ -575,7 +581,6 @@ class cVarListSerializer_s00c8_c9d0 {
 public:
     uint32_t mPad00[0x05];                                  // +0x00
     void Construct(void* pOwner, void* pVarList, int32_t nLine); // 0x00692f90
-    bool Serialize(cOutStream* pStream);                    // 0x00692900
 };
 struct tVarListFrame {
     uint32_t            mnValue;            // +0x000
@@ -1022,11 +1027,11 @@ int COrn::Ef30(int id)
 {
     if (id == 0x283d961)
         return (int)this;
-    int r = ((IQuery*)&mSpatial)->QK(id);
+    int r = ((int)((::PropHost_s00c4_1d00*)&mSpatial)->Get34b(id));
     if (r == 0) {
-        r = ((IQuery*)((char*)this + 0x508))->QL(id);
+        r = ((int)((::C_00bfc380*)((char*)this + 0x508))->F(id));
         if (r == 0) {
-            r = ((IQuery*)this)->QI(id);
+            r = ((int)((::cGameData_s00b1_8460*)this)->AsInterface(id));
             if (r == 0)
                 r = ((IQuery*)((char*)this + 0x5d0))->QM(id);
         }
@@ -1052,7 +1057,7 @@ bool cTotemPole::Write(cOutStream* pStream)
     frame.mSerializer.Construct(this, g_varListBase, 0x1a80d26);
     if (bOk)
     {
-        if (frame.mSerializer.Serialize(pStream))
+        if (((SP::cVarListSerializer*)&frame.mSerializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream))))
             return true;
     }
     return false;

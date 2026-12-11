@@ -1,8 +1,11 @@
+struct cQuadWriter {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
+    void EmitVertex4(unsigned int*, unsigned int*, unsigned int*, unsigned int);  // 0x005295b0
+};
 // Functions near 0x005296b0 whose own source file is not known yet.
 extern "C" unsigned char g_01485378[];
 extern "C" unsigned char g_01485720[];
 struct C_00529520 { void FUN_00529520(unsigned int); };
-struct C_005295b0 { void FUN_005295b0(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_005295b0 { };
 struct C_00529690 { int FUN_00529690(); };
 template<class T> __forceinline T il2c_k(T v) { return v; }
 
@@ -88,7 +91,7 @@ void D_005296b0::FUN_005296b0(int a4, int a8, int a12)
     v_l184_a = *(float*)((char*)a4 + (il2c_k(1) << 2));
     v_l32_p = (float)v_l188_29;
     v_l28_g = (float)v_l184_a;
-    ((C_005295b0*)(int)this)->FUN_005295b0((unsigned int)(int)(int)&v_l32_p, (unsigned int)(int)(int)&v_l24, (unsigned int)(int)(int)&v_l16_i, (unsigned int)a12);
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l32_p), (unsigned int*)((unsigned int)(int)(int)&v_l24), (unsigned int*)((unsigned int)(int)(int)&v_l16_i), (unsigned int)a12);
     v_l44_f = (float)*(float*)g_01485720;
     v_l40_h = (float)*(float*)g_01485378;
     v_l36_c = (float)*(float*)g_01485378;
@@ -100,7 +103,7 @@ void D_005296b0::FUN_005296b0(int a4, int a8, int a12)
     v_l200_30 = *(float*)((char*)a4 + (il2c_k(1) << 2));
     v_l60_f = (float)v_l204_19;
     v_l56_a = (float)v_l200_30;
-    ((C_005295b0*)(int)this)->FUN_005295b0((unsigned int)(int)(int)&v_l60_f, (unsigned int)(int)(int)&v_l52_w, (unsigned int)(int)(int)&v_l44_f, (unsigned int)a12);
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l60_f), (unsigned int*)((unsigned int)(int)(int)&v_l52_w), (unsigned int*)((unsigned int)(int)(int)&v_l44_f), (unsigned int)a12);
     v_l72_l = (float)*(float*)g_01485720;
     v_l68_i = (float)*(float*)g_01485720;
     v_l64_z = (float)*(float*)g_01485378;
@@ -112,7 +115,7 @@ void D_005296b0::FUN_005296b0(int a4, int a8, int a12)
     v_l216_26 = *(float*)((char*)a8 + (il2c_k(1) << 2));
     v_l88_12 = (float)v_l220;
     v_l84 = (float)v_l216_26;
-    ((C_005295b0*)(int)this)->FUN_005295b0((unsigned int)(int)(int)&v_l88_12, (unsigned int)(int)(int)&v_l80_20, (unsigned int)(int)(int)&v_l72_l, (unsigned int)a12);
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l88_12), (unsigned int*)((unsigned int)(int)(int)&v_l80_20), (unsigned int*)((unsigned int)(int)(int)&v_l72_l), (unsigned int)a12);
     v_l100_34 = (float)*(float*)g_01485720;
     v_l96 = (float)*(float*)g_01485720;
     v_l92_k = (float)*(float*)g_01485378;
@@ -124,7 +127,7 @@ void D_005296b0::FUN_005296b0(int a4, int a8, int a12)
     v_l232 = *(float*)((char*)a8 + (il2c_k(1) << 2));
     v_l116 = (float)v_l236_18;
     v_l112_d = (float)v_l232;
-    ((C_005295b0*)(int)this)->FUN_005295b0((unsigned int)(int)(int)&v_l116, (unsigned int)(int)(int)&v_l108_14, (unsigned int)(int)(int)&v_l100_34, (unsigned int)a12);
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l116), (unsigned int*)((unsigned int)(int)(int)&v_l108_14), (unsigned int*)((unsigned int)(int)(int)&v_l100_34), (unsigned int)a12);
     v_l128 = (float)*(float*)g_01485378;
     v_l124_c = (float)*(float*)g_01485720;
     v_l120_21 = (float)*(float*)g_01485378;
@@ -136,7 +139,7 @@ void D_005296b0::FUN_005296b0(int a4, int a8, int a12)
     v_l248_d = *(float*)((char*)a8 + (il2c_k(1) << 2));
     v_l144_10 = (float)v_l252;
     v_l140_11 = (float)v_l248_d;
-    ((C_005295b0*)(int)this)->FUN_005295b0((unsigned int)(int)(int)&v_l144_10, (unsigned int)(int)(int)&v_l136_13, (unsigned int)(int)(int)&v_l128, (unsigned int)a12);
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l144_10), (unsigned int*)((unsigned int)(int)(int)&v_l136_13), (unsigned int*)((unsigned int)(int)(int)&v_l128), (unsigned int)a12);
     v_l156_55 = (float)*(float*)g_01485378;
     v_l152_21 = (float)*(float*)g_01485378;
     v_l148 = (float)*(float*)g_01485378;
@@ -148,7 +151,7 @@ void D_005296b0::FUN_005296b0(int a4, int a8, int a12)
     v_l264_16 = *(float*)((char*)a4 + (il2c_k(1) << 2));
     v_l172_11 = (float)v_l268_d;
     v_l168 = (float)v_l264_16;
-    ((C_005295b0*)(int)this)->FUN_005295b0((unsigned int)(int)(int)&v_l172_11, (unsigned int)(int)(int)&v_l164_d, (unsigned int)(int)(int)&v_l156_55, (unsigned int)a12);
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l172_11), (unsigned int*)((unsigned int)(int)(int)&v_l164_d), (unsigned int*)((unsigned int)(int)(int)&v_l156_55), (unsigned int)a12);
     ((C_00529690*)(int)this)->FUN_00529690();
     return;
 }

@@ -15,6 +15,9 @@
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
 #include "EA/Text/VAlignment.h"
+struct V_00890490 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void FUN_00890490(unsigned int);  // 0x00890490
+};
 void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -205,7 +208,6 @@ struct AnalysisArray {
     int32_t     mFlags;
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     Analysis&    back() { return mpEnd[-1]; }
-    void         resize(unsigned int nNewSize); // 0x00890490
 };
 
 struct RunInfoArray {
@@ -825,7 +827,7 @@ unsigned int Layout::LayoutText(const TextRun* pRuns, int nRuns, unsigned int nS
 // @ 0x00890500
 int Layout::AnalyzeText(const TextAnalysisInfo* pInfo, int nCount, AnalysisArray* pOut, int)
 {
-    pOut->resize(pOut->size() + 1);
+    ((::V_00890490*)pOut)->FUN_00890490(pOut->size() + 1);
     Analysis* pAnalysis = &pOut->back();
 
     const TextAnalysisInfo* pEnd = pInfo + nCount;

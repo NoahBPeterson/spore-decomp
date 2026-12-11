@@ -11,6 +11,13 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+struct hkAgentNnEntry;
+struct hkProcessCollisionInput;
+struct ProcessCollisionInput;
+struct SimIsland;
+struct ContinuousSim {  // defined in Havok/_at_010f0000.cpp
+    void collideIsland(SimIsland*, ProcessCollisionInput*);  // 0x010f1a90
+};
 struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
     void executePendingOperations();  // 0x01082bf0
 };
@@ -46,6 +53,7 @@ class hkContinuousSimulation
 {
 public:
     virtual void warpTime(hkWorld_s010e_f580* world, float deltaTime);
+    public: void addToiEvent(hkProcessCollisionInput*, hkAgentNnEntry*);  // 0x010f0b00
 };
 // ---- items of slice s010ef580 end
 
@@ -397,8 +405,6 @@ public:
     void processAgentsOfEntities(hkEntity_s010f_3460** entities, int numEntities, hkProcessCollisionInput_s010f_3460* input,
                                  void (hkContinuousSimulation_s010f_3460::*cb)(hkAgentNnEntry_s010f_3460*, const hkProcessCollisionInput_s010f_3460&, hkProcessCollisionOutput&)); // 0x01099BE0
     void processAgentCollideContinuous(hkAgentNnEntry_s010f_3460* entry, const hkProcessCollisionInput_s010f_3460& input, hkProcessCollisionOutput& output); // 0x010F1CC0
-    void collideIslandNarrowPhaseContinuous(hkSimulationIsland_s010f_3460* island, const hkProcessCollisionInput_s010f_3460& input);   // 0x010F1A90
-    void addToiEvent(const hkProcessCollisionOutput& output, hkAgentNnEntry_s010f_3460& entry);                            // 0x010F0B00
     void collide(hkWorld_s010f_3460* world, const hkStepInfo_s010f_3460& stepInfo);                      // 0x010F3600
     void simulateToi(hkWorld_s010f_3460* world, hkToiEvent_s010f_3460& event, hkReal physicsDeltaTime);  // 0x010F3A40
 };
@@ -514,7 +520,7 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s010f_3460* world, const
     world->lockCriticalOperations();
     for (int i = 0; i < world->m_activeSimulationIslands.m_size; ++i) {
         hkSimulationIsland_s010f_3460* island = world->m_activeSimulationIslands.m_data[i];
-        collideIslandNarrowPhaseContinuous(island, *world->m_collisionInput);
+        ((::ContinuousSim*)this)->collideIsland((SimIsland*)(island), (ProcessCollisionInput*)&(*world->m_collisionInput));
         if (g_hkMemoryInstance->m_memoryState == 1) {
             world->unlockAndAttemptToExecutePendingOperations();
             hkMonitorStamp("Et");
@@ -687,7 +693,7 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
                     if (output.m_firstFreeContactPoint != output.m_contactPoints)
                         agent->m_contactMgr->processContact(*agent->m_collidable[0], *agent->m_collidable[1], *input, output);
                     if (output.m_toi < HK_REAL_MAX)
-                        addToiEvent(output, *agent);
+                        ((::hkContinuousSimulation*)this)->addToiEvent((hkProcessCollisionInput*)&(output), (hkAgentNnEntry*)&(*agent));
                 }
             }
 

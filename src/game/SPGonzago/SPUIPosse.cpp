@@ -4131,7 +4131,7 @@ u8 cSPUIPosseItem_s00e2_7310::init(cSPUIPosse_s00e2_7310* posse)
 
     ((void (__thiscall*)(void*))VT(mpPosse)[0x8c / 4])(mpPosse);
 
-    if (!mLayout.Init(&mKey, false, 0x5b598fa))
+    if (!((::cSPUILayout*)&mLayout)->Init((*(EA::ResourceMan::Key const*)(&mKey)), false, 0x5b598fa))
         return 0;
 
     ((EaVec*)&mWindows)->resize(5);

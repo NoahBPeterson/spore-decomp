@@ -23,6 +23,10 @@ extern void* vtStarAux[];        // 0x0147397c
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct V3_;
+struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
+    void f_00bb9b90(V3_ const&);  // 0x00bb9b90
+};
 namespace SP { class INameGenerator; }
 namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
 struct cKey3;
@@ -85,6 +89,7 @@ struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8de60();  // 0x00b8de60
     void FUN_00b8df20();  // 0x00b8df20
     cKey3* FUN_00b8e090();  // 0x00b8e090
+    int FUN_00b8dec0(int);  // 0x00b8dec0
 };
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPCommParser.cpp
@@ -180,7 +185,6 @@ struct cNoun {
   u32           mFlag_194;       // 0x194
   s32           GetMode();                 // 0x00b8dab0
   void          FUN_00b8d920(u32 mode);    // 0x00b8d920
-  cDistrict*    GetDistrict(u32 index);    // 0x00b8dec0
   void          AddRef() { ((void (__thiscall*)(cNoun*))mpVtbl_00[0])(this); }
   void          Release() { ((void (__thiscall*)(cNoun*))mpVtbl_00[1])(this); }
 };
@@ -198,7 +202,6 @@ struct cSim {
   s32     FUN_00bb9ae0();        // 0x00bb9ae0
   void    FUN_00bb9ad0(s32 a);   // 0x00bb9ad0
   void    FUN_00bb9b00(s32 a, s32 b);  // 0x00bb9b00
-  void    FUN_00bb9b90(void* p); // 0x00bb9b90
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
 };
 extern "C" void __cdecl FUN_00b96f40(cNoun* noun, s32 level) throw(...);        // 0x00b96f40
@@ -403,7 +406,6 @@ struct Node2 {
     u8      pad_164[0x30];
     int     mType;            // +0x194
     char    IsFlagged();      // 0x00b8d970
-    Obj2*   GetObj(int i);    // 0x00b8dec0
 };
 struct View2 {
     Vec2* GetList();          // 0x00bba790
@@ -619,7 +621,7 @@ extern "C" void __cdecl c8b820(void* view, int id) throw(...)
         int j = 0;
         int n2 = (int)(node->pObjsEnd - node->pObjs);
         for (; j < n2; ++j) {
-            Obj2* obj = node->GetObj(j);
+            Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->FUN_00b8dec0(j));
             int n3 = (int)(obj->pItemsEnd - obj->pItems);
             for (int k = 0; k < n3; ++k) {
                 ItemObj* item = obj->pItems[k];
@@ -642,7 +644,7 @@ extern "C" bool __cdecl c8b920(void* view, int id) throw(...)
             int j = 0;
             int n2 = (int)(node->pObjsEnd - node->pObjs);
             for (; j < n2; ++j) {
-                Obj2* obj = node->GetObj(j);
+                Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->FUN_00b8dec0(j));
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
@@ -667,7 +669,7 @@ bool __cdecl c8ba00(void* view)
             int j = 0;
             int n2 = (int)(node->pObjsEnd - node->pObjs);
             for (; j < n2; ++j) {
-                Obj2* obj = node->GetObj(j);
+                Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->FUN_00b8dec0(j));
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
@@ -695,7 +697,7 @@ extern "C" bool FUN_00c8bb00(cSim* sim) throw(...)
       continue;
     for (s32 d = 0, districtCount = noun->mpDistricts_160 - noun->mpDistricts_15c;
          d < districtCount; ++d) {
-      cDistrict* district = noun->GetDistrict(d);
+      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->FUN_00b8dec0(d));
       s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
@@ -770,7 +772,7 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
         void* manager = FUN_00b3d450(0x876201aa);
         void* world = ((void* (__thiscall*)(void*))0x00ac10a0)(manager);
         if (world)
-          sim->FUN_00bb9b90((char*)world + 0x504);
+          ((::MC_s00bb_9b90*)sim)->f_00bb9b90((*(V3_ const*)((char*)world + 0x504)));
       }
       FUN_00b96f40(noun, 2);
       break;

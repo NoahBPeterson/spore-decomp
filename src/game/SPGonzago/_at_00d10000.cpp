@@ -25,6 +25,7 @@
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+class cTool;
 struct S_00c79f00 {  // defined in SPGonzago/SmallFunctions.cpp
     void set(int, int);  // 0x00c79f00
 };
@@ -306,7 +307,7 @@ struct cGameNounManager_s00d1_f650 {
     void* GetPlayerTribe();                    // 0x00bfc5f0
 };
 struct cTribe {
-    int   GetToolOfType(int type);             // 0x00c8f6e0
+    cTool* GetToolOfType(int);             // 0x00c8f6e0
 };
 unsigned char FUN_00d1f400(void* p);         // 0x00d1f400 cdecl
 // ---- items of slice s00d1f650 end

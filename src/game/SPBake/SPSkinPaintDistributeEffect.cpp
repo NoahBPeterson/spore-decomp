@@ -28,6 +28,9 @@
 #include "nSPSkinner/cPaintBrushDescription.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "SP/Accessor.h"
+struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
+    void push_back(unsigned int const&);  // 0x00422380
+};
 struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
     void FUN_004c0410(int);  // 0x004c0410
 };
@@ -194,7 +197,6 @@ struct IdVector : IdVectorBase {
         for (uint32_t* p = mpBegin; p < mpEnd; ++p) {
         }
     }
-    void push_back(const int& value);                                       // 0x00422380
     int size() const { return mpEnd - mpBegin; }
     uint32_t& operator[](int i) { return mpBegin[i]; }
 };
@@ -763,7 +765,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
             if (mpDesc->mParticleSelectIndependent) {
                 for (int n26 = 0, n = mpDesc->mParticleSelect.size(); n26 < n; n26++) {
                     if (mpDesc->mParticleSelect.mpBegin[n26].second >= RandFloat_AE())
-                        last.push_back(mpDesc->mParticleSelect[n26].first);
+                        ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleSelect[n26].first)));
                 }
             } else {
                 int chosen = -1;
@@ -774,10 +776,10 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
                         chosen = n26;
                 }
                 if (chosen != -1)
-                    last.push_back(mpDesc->mParticleSelect[chosen].first);
+                    ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleSelect[chosen].first)));
             }
         } else if (mpDesc->mParticleDescId != -1) {
-            last.push_back(mpDesc->mParticleDescId);
+            ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleDescId)));
         }
 
         ScratchSlots<4>();

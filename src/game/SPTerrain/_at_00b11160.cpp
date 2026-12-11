@@ -1,5 +1,8 @@
 // Functions near 0x00b11160 whose own source file is not known yet.
 #include <intrin.h>
+struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
+    void ReloadZoomProgram();  // 0x00b108b0
+};
 
 extern "C" unsigned char __cdecl LoadArithmeticaFile_007f2240(void* a, void* b, void* c) throw(...); // 0x007f2240
 

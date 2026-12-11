@@ -17,6 +17,15 @@ extern "C" char g_13f05a8[];
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
+struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
+    void Free();  // 0x004c0b80
+};
+struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
+    void push_back(unsigned int const&);  // 0x00422380
+};
+struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    void resize(unsigned int);  // 0x0041ee90
+};
 struct ParticleSelectEntry;
 struct SkinnerMesh {  // defined in UTFSpore_Win32/instantiate.cpp
     void DiscoverCharts();  // 0x0050a0a0
@@ -85,7 +94,7 @@ struct IndexMap {
     {
         for (int* p = mpBegin; p < mpEnd; ++p) {
         }
-        DestroyBase();
+        ((::StrWriter*)this)->Free();
     }
 };
 struct BoneIndexList {  // eastl::fixed_vector<unsigned int, 4>
@@ -111,7 +120,7 @@ struct BoneVector {
     SkinBone* mpBegin; SkinBone* mpEnd; SkinBone* mpCapacity; uint32_t mAlloc;
     void erase(SkinBone* first, SkinBone* last);        // 0x00530C80
     void resize(int n);                                 // 0x004CD440
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     SkinBone* begin() { return mpBegin; }
 };
 struct TransformVector {

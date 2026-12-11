@@ -1,3 +1,6 @@
+struct ConsoleWindow {  // defined in UTFSpore_Win32/ConsoleWindow.cpp
+    void SetRegion(int);  // 0x0096acd0
+};
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 extern void __cdecl EASTL_allocator_deallocate(void*);
 
@@ -15,9 +18,9 @@ extern unsigned int g_0164b1f8;
 extern "C" unsigned int FUN_007f93e0() throw(...) { return g_0164b1f8; }
 
 // @ 0x00802a20
-struct M_00802a20_0096acd0 { void FUN_0096acd0(int a0); };
+struct M_00802a20_0096acd0 { };
 struct RawInitObj_s0080_2a20 { char pad[40]; M_00802a20_0096acd0* p; void SetConsoleCap(int a0); };
-void RawInitObj_s0080_2a20::SetConsoleCap(int a0) { if (p) p->FUN_0096acd0(a0); }
+void RawInitObj_s0080_2a20::SetConsoleCap(int a0) { if (p) ((::ConsoleWindow*)p)->SetRegion(a0); }
 
 // @ 0x008052f0
 extern "C" void RefCountAdd() throw(...);

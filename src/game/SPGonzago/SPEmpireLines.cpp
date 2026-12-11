@@ -3,6 +3,11 @@
 #include <math.h>
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
+namespace SP { class cSPCreatureAnimal; }
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
 struct cTribeList;
 struct cCivilization_s00be_f6c0 {  // defined in SPGonzago/SmallFunctions.cpp
     cTribeList* GetTribes();  // 0x00bef6c0
@@ -91,7 +96,6 @@ struct COps_s00fe_b120
     void FUN_00bc3110();                   // 0x00bc3110
     void FUN_00bb1080();                   // 0x00bb1080
     void FUN_00e25bd0(void* begin, void* end); // 0x00e25bd0
-    u32  FUN_00b1fdb0();                   // 0x00b1fdb0
     u32  FUN_00ba9370();                   // 0x00ba9370
     i32  FUN_00c317a0();                   // 0x00c317a0
     void* FUN_00c308d0();                  // 0x00c308d0
@@ -391,7 +395,7 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     for (i32 i = 0; i < starCount; i++)
     {
         void* entry = *(void**)(*(u32*)0x16dabfc + i * 4);
-        u32 avatar = MOPS_s00fe_b120(entry)->FUN_00b1fdb0();
+        u32 avatar = ((u32)((SP::cGameNounManager*)MOPS_s00fe_b120(entry))->GetAvatar());
         u8 flag = *(u8*)0x16dabf8;
 
         u32* pos = FUN_00555a20(*(u32**)0x16dabe4, *(u32**)0x16dabe8, &avatar, flag);

@@ -12,6 +12,9 @@ extern "C" char g_1601760[];
 
 #include <stddef.h>
 #include <math.h>
+struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
+    int Sub47d0();  // 0x00c047d0
+};
 
 typedef unsigned int   uint32;
 typedef unsigned char  uint8;
@@ -20,7 +23,6 @@ typedef unsigned short uint16;
 struct ExtApi {
     int  __thiscall i0();                          // 0x00c04750
     int  __thiscall i1();                          // 0x00c04790
-    int  __thiscall i2();                          // 0x00c047d0
     char __thiscall c0();                          // 0x00c0c0e0 Flag388
     char __thiscall c1(int v);                     // 0x00c0e070
     char* __thiscall i3();                         // 0x00c0e370
@@ -115,7 +117,7 @@ int FUN_00ebfd50(int obj, int def);
 // @ 0x00ebfdc0
 extern "C" int FUN_00ebfdc0(int obj) throw(...)
 {
-    switch (EXT(obj).i2()) {
+    switch (((::CreatureBase_s00c0_45a0*)&EXT(obj))->Sub47d0()) {
     case 1:  return 0x7c7c136;
     case 2:  return 0x7c7bb42;
     case 3:  return 0x7c7bb42;

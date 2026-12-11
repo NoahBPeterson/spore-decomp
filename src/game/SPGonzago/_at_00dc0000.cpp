@@ -47,6 +47,18 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
+struct CmdObj_s00c9_ee70 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void SetParam(float);  // 0x00c9ee70
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
+struct CStub {  // defined in SPGonzago/SPVehicle.cpp
+    void* GetChaseTarget();  // 0x00c9fee0
+};
 struct Owner;
 struct Src;
 void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
@@ -78,6 +90,7 @@ struct Vector3;
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
     void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
 };
 struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
     void SetListObject(VarSource*);  // 0x00bcb660
@@ -143,7 +156,6 @@ struct Sim { void* GetPlayerInventory(); };    // 0x00a1ad60 (this = UFO simulat
 namespace SP {
 class cPlanetModel_s00dc_18e0 {
  public:
-  float GetRadiusAt(const void* pos);                          // 0x00b7ef70: thiscall, ret 4
 };
 }
 namespace SP {
@@ -622,7 +634,6 @@ struct cGameNounManager {
 };
 cGameNounManager* NounManager_s00dc_3940();                  // 0x00b3d300
 struct BehaviorStimuli {
-    int PlayIdleAnimation(int a, int b);          // 0x00bc96a0
 };
 struct Stim {
     char pad[8];
@@ -631,10 +642,8 @@ struct Stim {
 struct PFIndex { int GetFileCount(); };           // 0x008e7f80
 struct Damage508 { char IsReady(); };             // 0x00bfc600
 struct CmdObj {
-    void SetParam(float v);                       // 0x00c9ee70
 };
 struct CheckObj {
-    int  IsActive();                              // 0x00c9fee0
     void DoAction();                              // 0x00cacbe0
 };
 struct FilterObj {
@@ -670,7 +679,7 @@ struct RandLCG {
 struct SpaceGame { };                           // 0x00b1fdb0
 struct Avatar { void Notify(int id); };                            // 0x00ff8300
 struct Empire { char IsHostileToPlayer(); };                       // 0x00c309e0
-struct StarManager { Empire* GetEmpireByID(int id); };             // 0x00ba9370
+struct StarManager { };             // 0x00ba9370
 StarManager* SP_StarManager();                                     // 0x00b3d2a0
 // ---- items of slice s00dc3940 end
 
@@ -706,7 +715,6 @@ struct Sub_s00dc_48e0 {
     void* Cc421f0();              // 0xc421f0
 };
 struct BehaviorTreeStim {
-    int   Play(int a, int b);     // 0xbc96a0
 };
 struct BehaviorTree {
     uint8_t         mPad00[8];                                    // +0x000
@@ -1277,7 +1285,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   fStack_88 = (float)sqrt((double)(hb->pos[0] * hb->pos[0] + hb->pos[1] * hb->pos[1]) +
                           (double)(hb->pos[2] * hb->pos[2]));
   cPlanetModel_s00dc_18e0* pl = PlanetModel();
-  float rad = pl->GetRadiusAt(hb->pos);
+  float rad = ((::cPlanetModel_s00b7_ea80*)pl)->GetRadiusAt((unsigned int)(hb->pos));
   fStack_84 = (float)((double)fStack_88 - rad - 1.0);
   void* O = hb->sub34.vtbl;
   float t34 = reinterpret_cast<FnF0>(VT(O)[0x34 / 4])(O);
@@ -1556,13 +1564,13 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
 // @ 0x00dc3af0
 char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float dt)
 {
-    if (((BehaviorStimuli*)((char*)D(self, 0x6c8) + 8))->PlayIdleAnimation(8, 0) == 0) {
+    if (((::Stimuli*)((char*)D(self, 0x6c8) + 8))->Find(8, 0) == 0) {
         v[1] -= dt;
         if (0.0f < v[1])
             return 1;
         return 0;
     }
-    if (((BehaviorStimuli*)((char*)D(self, 0x6c8) + 8))->PlayIdleAnimation(0x20, 0) == 0)
+    if (((::Stimuli*)((char*)D(self, 0x6c8) + 8))->Find(0x20, 0) == 0)
         return 1;
     v[0] -= dt;
     if (0.0f < v[0])
@@ -1581,7 +1589,7 @@ char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float d
         if (D(e, 0x6c8) == 0)
             continue;
         BehaviorStimuli* bs = (BehaviorStimuli*)((char*)D(e, 0x6c8) + 8);
-        if (bs->PlayIdleAnimation(8, 0) == 0)
+        if (((::Stimuli*)bs)->Find(8, 0) == 0)
             continue;
         if (VC0(e, 0x4c) != VC0(self, 0x4c))
             continue;
@@ -1807,7 +1815,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
 // @ 0x00dc43a0
 double __cdecl FUN_00dc43a0(void* self, int, int, int, Stim* stim, char* out)
 {
-    Empire* e = SP_StarManager()->GetEmpireByID(VC0(self, 0x4c));
+    Empire* e = ((Empire*)((::cStarManager_s00ba_8830*)SP_StarManager())->GetEmpireByID(VC0(self, 0x4c)));
     if (e != 0 && e->IsHostileToPlayer()) {
         cGameNounManager* nm = NounManager_s00dc_3940();
         IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
@@ -1886,7 +1894,7 @@ char __cdecl FUN_00dc46d0(void* self)
 // @ 0x00dc4710
 void __cdecl FUN_00dc4710(void* self)
 {
-    ((CmdObj*)self)->SetParam(0.0f);
+    ((::CmdObj_s00c9_ee70*)self)->SetParam(0.0f);
 }
 
 // @ 0x00dc47b0
@@ -1936,7 +1944,7 @@ char __cdecl FUN_00dc4870(int, int, int, int, int, float* out)
 // @ 0x00dc4890
 char __cdecl FUN_00dc4890(void* self, int, int, int, int, float* out, int, float delta)
 {
-    if (((CheckObj*)self)->IsActive() == 0)
+    if (((::CStub*)self)->GetChaseTarget() == 0)
         return 0;
     if ((D(self, 0x2a4) & 4) != 0) {
         ((CheckObj*)self)->DoAction();
@@ -2060,7 +2068,7 @@ float FUN_00dc4ab0(void* a0, void* a1, void* a2, uint32_t a3)
 // @ 0x00dc4ae0
 char FUN_00dc4ae0(Obj* self)
 {
-    return ((BehaviorTreeStim*)((char*)self->mpBehaviorTree + 8))->Play(0x8000, 0) != 0;
+    return ((::Stimuli*)((char*)self->mpBehaviorTree + 8))->Find(0x8000, 0) != 0;
 }
 
 // @ 0x00dc4b00

@@ -27,6 +27,15 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+struct cEapdMessage_s00fc_c210 {  // defined in SPMovie/SmallFunctions.cpp
+    int GetType();  // 0x00fcc210
+};
+struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
+};
+struct cTribe {  // defined in SPGonzago/SPTribe.cpp
+    int GetAdultPopulation();  // 0x00c8f370
+};
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct cCityData_s00b8_d9a0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -93,7 +102,7 @@ using SP::cCityData;
 char gScenarioClassVarList[8];   // class descriptor registered under "cScenarioClass"
 
 // ---- items of slice s00f25a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Mgr695b40 { void Add(void* p, const void* a, const wchar_t* s); };
+struct Mgr695b40 { };
 // ---- items of slice s00f25a40 end
 
 // ---- items of slice s00f27670 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -178,7 +187,6 @@ struct ListSer {
   char pad[0xa14];
   void ctor(const void* src, void* generic, uint sig);               // 0x00692f90
   char Read(void* stream);                                           // 0x00693e10
-  void Serialize(void* ser);                                         // 0x00692900
 };
 struct ISer {
   virtual void s0(const wchar_t*);
@@ -222,7 +230,6 @@ struct ObjD {
 };
 struct Str {
   char _pad[0x10];
-  int Assign(const wchar_t* p, const wchar_t* e);
 };
 // A cString (its constructor at 0x006b5060) followed by the wide-string
 // triples and ids that Obj8c::init fills in.
@@ -385,7 +392,6 @@ namespace SP {
 class cVarListSerializer_s00fe_ff80 {
 public:
     cVarListSerializer_s00fe_ff80(void* pObject, void* pVarList, uint32_t nSignature);  // 0x00692f90
-    bool Serialize(cOutStream* pStream);                                     // 0x00692900
     bool SerializeAlt(cOutStream* pStream);                                  // 0x00693e10
 
     int32_t mStorage[0xa14 / 4];      // property table + object/var-list pointers
@@ -460,7 +466,6 @@ virtual void v27();
 
     char mPad04[0x120 - 0x04];                                // +0x004 .. +0x120
     cSpatialObject_s00fe_ff80 mSpatial;                                  // +0x120
-    int32_t GetAdultPopulation();                             // 0x00c8f370
 };
 }
 namespace SP {
@@ -939,7 +944,6 @@ struct cActionCircle
 };
 struct SlotObject
 {
-    CityVehicle* ToVehicle();                               // 0x00fcc210
 };
 struct SerHost
 {
@@ -1750,7 +1754,7 @@ extern "C" bool fn26fd0(Mgr695b40* self, int* range) throw(...)
   int* p = (int*)range[0];
   int* e = (int*)range[1];
   while (p != e) {
-    if (p != (int*)-8) self->Add((char*)p + 8, gScenarioClassVarList, L"cScenarioClass");
+    if (p != (int*)-8) ((::ProfileParent*)self)->AddChild((unsigned int)((char*)p + 8), gScenarioClassVarList, L"cScenarioClass");
     p = (int*)((char*)p + 0x27e8);
   }
   return true;
@@ -2061,7 +2065,7 @@ ObjC* ObjC::fn28c10(short* p)
   const wchar_t* q = (const wchar_t*)p;
   while (*q) ++q;
   int len = (int)(q - (const wchar_t*)p);
-  s.Assign((const wchar_t*)p, (const wchar_t*)p + len);
+  ((eastl::basic_string<wchar_t, eastl::allocator>*)&s)->assign((const wchar_t*)p, (const wchar_t*)p + len);
   return this;
 }
 
@@ -2101,7 +2105,7 @@ extern "C" void fn28ce0(ISer* ser, int* vec) throw(...)
   while (p != end) {
     ListSer buf;
     buf.ctor(p + 4, &g_015aefd0, 0x1a80d26);
-    buf.Serialize(ser);
+    ((SP::cVarListSerializer*)&buf)->Serialize((*(SP::cIObjectDatabaseOStream*)(ser)));
     for (;;) {
       uint u = *(uint*)p;
       p += 0x238;
@@ -2179,7 +2183,7 @@ void cCityData_s00fe_ff80::Write(cOutStream* pStream)
         WriteCityNameWord(pWriter, mName[i]);
     }
     cVarListSerializer_s00fe_ff80 serializer(this, gCityVarList, 0x1a80d26);
-    serializer.Serialize(pStream);
+    ((SP::cVarListSerializer*)&serializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream)));
 }
 }  // namespace SP
 
@@ -2220,7 +2224,7 @@ cTribeData_s00fe_ff80::cTribeData_s00fe_ff80(cTribe_s00fe_ff80* pTribe)
     if (pTribe != 0) {
         mPoliticalID = pTribe->GetPoliticalID();
         CopyPositionWords(&mPosition, pTribe->mSpatial.GetPosition());
-        mPopulation = pTribe->GetAdultPopulation();
+        mPopulation = ((::cTribe*)pTribe)->GetAdultPopulation();
         mFood = pTribe->GetFood();
     }
 }
@@ -2381,9 +2385,9 @@ void cCivData_s00fe_ff80::Write(cOutStream* pStream)
     WriteStreamCount(pStream, (uint32_t)nVehicles);
     for (int32_t i = 0; i < nVehicles; ++i) {
         cVarListSerializer_s00fe_ff80 vehicleSerializer(mpVehiclesBegin[i], gVehicleVarList, 0x1a80d26);
-        vehicleSerializer.Serialize(pStream);
+        ((SP::cVarListSerializer*)&vehicleSerializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream)));
     }
-    serializer.Serialize(pStream);
+    ((SP::cVarListSerializer*)&serializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream)));
 }
 }  // namespace SP
 
@@ -2406,7 +2410,7 @@ extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingL
     const cBuildingData_s00fe_ff80* pEnd = pBuildings->mpEnd;
     for (; pData != pEnd; ++pData) {
         cVarListSerializer_s00fe_ff80 serializer((void*)pData, gBuildingVarList, 0x1a80d26);
-        serializer.Serialize(pStream);
+        ((SP::cVarListSerializer*)&serializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pStream)));
     }
     return pStream->End();
 }
@@ -2771,7 +2775,7 @@ extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* e
         if (s == 0) {
             continue;
         }
-        CityVehicle* ent = ((SlotObject*)s)->ToVehicle();
+        CityVehicle* ent = ((CityVehicle*)((::cEapdMessage_s00fc_c210*)s)->GetType());
         if (ent == 0) {
             continue;
         }
@@ -2890,7 +2894,7 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
         if (s == 0) {
             continue;
         }
-        CityVehicle* ent = ((SlotObject*)s)->ToVehicle();
+        CityVehicle* ent = ((CityVehicle*)((::cEapdMessage_s00fc_c210*)s)->GetType());
         if (ent == 0) {
             continue;
         }

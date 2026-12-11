@@ -17,6 +17,11 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSPVector3;
+namespace SP {
+struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
+    float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
+}; }
 namespace eastl { struct rbtree_node_base; }
 struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
     void FreeBuffer();  // 0x004237d0
@@ -560,7 +565,6 @@ public:
     float    mfWaterHeight;                              // +0x3c
     float    mfWaterDelta;                               // +0x40
     float    mfBeachHeight;                              // +0x44
-    float GetHeightAt(const cSPVector3_s00e9_ed80* pSample);        // 0x00f927c0 (ret 4)
 };
 struct cTerrainSample
 {
@@ -1158,7 +1162,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
             cTerrainMapSet* pMap = pSurface->GetMap();
             float height = (pMap->mfBeachHeight + pMap->mfWaterHeight) * pMap->mfMaxHeight
                          + pMap->mfRadius;
-            float terrainH = pSurface->GetMap()->GetHeightAt(mItSamplePts);
+            float terrainH = ((SP::cTerrainMapSet*)pSurface->GetMap())->GetHeightAt((*(cSPVector3 const*)(mItSamplePts)));
             if (terrainH < height)
                 InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0x9a1731dc);
         }

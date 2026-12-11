@@ -21,6 +21,15 @@ static inline float FastSqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_se
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 
 #include "sse_helpers.h"
+struct Vec28 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    Vec28* Construct(int, int);  // 0x00a05830
+};
+struct Vec0C {  // defined in SPEngine/_at_006f0000.cpp
+    Vec0C& Assign(Vec0C const*);  // 0x006f5cd0
+};
+struct SimVector58 {  // defined in Swarm/_at_00a80000.cpp
+    SimVector58* Assign(SimVector58*);  // 0x00a87b90
+};
 struct cSampleRange {  // defined in Swarm/_at_00a90000.cpp
     void Erase(rw::math::fpu::Vector3Template<float, 0> const&);  // 0x00a93c60
 };
@@ -248,7 +257,6 @@ struct SimpleVectorV3 {
     void push_back(const Vec3& value);
     void Insert(Vec3* pEnd, const Vec3& value);
     void* erase(void* first, void* last);                           // 0x009e0480
-    void Assign(const SimpleVectorV3& rhs);                         // 0x006f5cd0
 };
 
 SimpleVectorV3::~SimpleVectorV3()
@@ -291,7 +299,6 @@ struct cSurfaceVector {
 
     cSurfaceVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void FreeRange(cSurfaceElement* pBegin, cSurfaceElement* pEnd); // 0x00a87300
-    void Assign(const cSurfaceVector& rhs);                         // 0x00a87b90
     void GrowInsert(cSurfaceElement* end, const cSurfaceElement* src); // 0x00a87d20
     __declspec(nothrow) ~cSurfaceVector();
 
@@ -798,7 +805,6 @@ struct RecVec {
     uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
     uint32_t capacity() const { return static_cast<uint32_t>(mpCap - mpBegin); }
 
-    void    reserve(uint32_t n, const void* tag);                      // 0x00a05830
     void    UninitialisedFill(Rec7* out, uint32_t n, const Rec7* v);   // 0x00a99410
     Rec7*   AllocCopyN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a250
     Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a2b0
@@ -933,7 +939,7 @@ void Float6::Shift(float dx, float dy, float dz)
 RecVec* RecVec::reserveFill(const RecVec* src)
 {
     uint32_t n = src->size();
-    reserve(n, &src->mpCap);
+    ((::Vec28*)this)->Construct(n, (int)(&src->mpCap));
     RotateCopy(src->mpBegin, src->mpEnd, mpBegin, 0);
     mpEnd = mpBegin + n;
     return this;
@@ -943,7 +949,7 @@ RecVec* RecVec::reserveFill(const RecVec* src)
 RecVec* RecVec::reserveFill2(const RecVec* src)
 {
     uint32_t n = src->size();
-    reserve(n, &src->mpCap);
+    ((::Vec28*)this)->Construct(n, (int)(&src->mpCap));
     RotateCopy2(src->mpBegin, src->mpEnd, mpBegin);
     mpEnd = mpBegin + n;
     return this;
@@ -2181,7 +2187,7 @@ cParticlesDescription& cParticlesDescription::operator=(const cParticlesDescript
     mRotationCurve.Assign(other.mRotationCurve);
     mRotationVary    = other.mRotationVary;
     mRotationOffset  = other.mRotationOffset;
-    mColorCurve.Assign(other.mColorCurve);
+    ((::Vec0C*)&mColorCurve)->Assign((Vec0C const*)&(other.mColorCurve));
     mColorVary       = other.mColorVary;
     mAlphaCurve.Assign(other.mAlphaCurve);
     mAlphaVary       = other.mAlphaVary;
@@ -2215,9 +2221,9 @@ cParticlesDescription& cParticlesDescription::operator=(const cParticlesDescript
     mBloomAlphaMax   = other.mBloomAlphaMax;
     mBloomSizeMin    = other.mBloomSizeMin;
     mBloomSizeMax    = other.mBloomSizeMax;
-    mLoopBoxColorCurve.Assign(other.mLoopBoxColorCurve);
+    ((::Vec0C*)&mLoopBoxColorCurve)->Assign((Vec0C const*)&(other.mLoopBoxColorCurve));
     mLoopBoxAlphaCurve.Assign(other.mLoopBoxAlphaCurve);
-    mSurfaces.Assign(other.mSurfaces);
+    ((::SimVector58*)&mSurfaces)->Assign((SimVector58*)&(other.mSurfaces));
     mBounce          = other.mBounce;
     mInterval        = other.mInterval;
     mStrength        = other.mStrength;

@@ -23,6 +23,17 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
+struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int GetData();  // 0x0093ba70
+};
+namespace EA {
+namespace Trace {
+struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
+    EA::Trace::C25f30* F(int, int, int);  // 0x00925f30
+}; } }
+struct RbTree_00a21dc0 {  // defined in SPAudio/AudioSystem.cpp
+    void* Find(void**, void*);  // 0x00a21dc0
+};
 struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     UintArray* Self();  // 0x00572590
 };
@@ -61,7 +72,7 @@ namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  /
 char g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Mutex { void Lock(const char* name); };
+struct Mutex { };
 struct MutexOwner { char pad[0x478]; Mutex mMutex; void LockOrUnlock(bool lock); };
 // ---- items of slice s006bb1c0 end
 
@@ -175,7 +186,6 @@ struct RecMap {
     IAlloc* mpAlloc;
     int mnFlags;
     RbNode* Anchor() { return (RbNode*)&mAnchor; }
-    RbNode** find(RbNode** out, const Key* k);  // 0xa21dc0 (returns pointer to iterator)
     RbIter erase(RbIter it);                    // 0x8d93a0
     __declspec(noinline) RbNode** DoInsertValue(RbNode** out, RbNode* parent, const PFPair* v, bool bForceToLeft);   // 0x8d98f0
     RbNode** insert(RbNode** out, const PFPair* v, int unused);                             // 0x8d9f20
@@ -193,7 +203,6 @@ struct Mutex_s008d_91e0 {
     char d[0x30];
     Mutex_s008d_91e0(void*, bool);       // 0x9222a0
     ~Mutex_s008d_91e0();                 // 0x922130
-    int Lock(const void* timeout);   // 0x9221b0
     int Unlock();                    // 0x922270
 };
 extern const int kTimeoutNone[5] = { -1, 1498633538, 0, 1041865114, 1064514355 };    // 0x1436788
@@ -378,7 +387,6 @@ struct FileStream_s008d_a140 { void* vt; char d[0x224]; };
 struct PFHeaderField { uint32_t f[10]; };
 struct Mutex_s008d_a140 {
     char d[0x30];
-    int Lock(const void* timeout);   // 0x9221b0
     int Unlock();                    // 0x922270
 };
 struct Index_s008d_a140 {
@@ -692,7 +700,6 @@ virtual void w06();
     virtual void Flush();                            // +0x2c
     virtual int  Read(void* buf, int len);           // +0x30
     bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc);
-    void* GetData();
     void  SetOption(int option, float value);
     void  Construct(const char* name);
     void  Destroy();
@@ -788,7 +795,7 @@ void __cdecl FUN_006bbde0(void* self)
 // @ 0x006bbe50
 void MutexOwner::LockOrUnlock(bool lock)
 {
-    if (lock) mMutex.Lock("App");
+    if (lock) ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)("App")));
     else      ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 
@@ -1570,11 +1577,11 @@ int DatabasePackedFile::GetOpenCount(const Key* key)
 {
     if (!(mnAccessFlags & 2))
         return 0;
-    MutexM().Lock(kTimeoutNone);
+    ((EA::Thread::Mutex*)&MutexM())->Lock((*(unsigned int const*)(kTimeoutNone)));
     int count = 0;
     if (mnAccessFlags != 0) {
         RbNode* tmp;
-        RbNode* n = *mMap.find(&tmp, key);
+        RbNode* n = *((RbNode**)((::RbTree_00a21dc0*)&mMap)->Find((void**)(&tmp), (void*)(key)));
         RbNode* end = mMap.Anchor();
         while (n != end && n->key.inst == key->inst && n->key.type == key->type && n->key.group == key->group) {
             ++count;
@@ -1728,7 +1735,7 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
     }
     Key key = *rec->GetKey();
     Mutex_s008d_91e0& mtx = MutexM();
-    mtx.Lock(kTimeoutNone);
+    ((EA::Thread::Mutex*)&mtx)->Lock((*(unsigned int const*)(kTimeoutNone)));
     if (mnAccessFlags == 0) {
         ((EA::Thread::Mutex*)&mtx)->Unlock();
         return false;
@@ -1736,7 +1743,7 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
     RecMap* map = &mMap;
     RbNode* end = map->Anchor();
     RbNode* tmpf;
-    RbNode* it = *map->find(&tmpf, &key);
+    RbNode* it = *((RbNode**)((::RbTree_00a21dc0*)map)->Find((void**)(&tmpf), (void*)(&key)));
     bool found = false;
     while (it != end && it->key.inst == key.inst && it->key.type == key.type && it->key.group == key.group) {
         if (it->value == rec) {
@@ -1805,7 +1812,7 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
     }
     int diskPos = 0;
     int storedSize = pCompressed ? (int)cSize : size;
-    mtx.Lock(kTimeoutNone);
+    ((EA::Thread::Mutex*)&mtx)->Lock((*(unsigned int const*)(kTimeoutNone)));
     bool bAlloc = false;
     if (mnAccessFlags != 0 && (mnAccessFlags & 2)) {
         diskPos = HoleA().Alloc(storedSize);
@@ -1831,7 +1838,7 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
         mpAllocator->Free(pCompressed, 0);
     }
     bool bAdded = false;
-    mtx.Lock(kTimeoutNone);
+    ((EA::Thread::Mutex*)&mtx)->Lock((*(unsigned int const*)(kTimeoutNone)));
     if (result) {
         IdxEntry old;
         old.pos = old.size = old.usize = 0;
@@ -1845,7 +1852,7 @@ bool DatabasePackedFile::CloseRecord(Record* rec)
     } else if (bAlloc) {
         ((EA::ResourceMan::DatabasePackedFile*)this)->FreeSpace(diskPos, storedSize, 1);
     }
-    RbNode* it2 = *map->find(&tmpf, &key);
+    RbNode* it2 = *((RbNode**)((::RbTree_00a21dc0*)map)->Find((void**)(&tmpf), (void*)(&key)));
     while (it2 != end && it2->key.inst == key.inst && it2->key.type == key.type && it2->key.group == key.group) {
         if (it2->value == rec) {
             --map->mnSize;
@@ -1982,7 +1989,7 @@ bool DatabasePackedFile_s008d_a140::OpenRecord(void* pKey, unsigned access, unsi
         bool bLocked = false;
         bool bFailed = true;
         if (mnAccessFlags == 0) {
-            mMutex.Lock(kTimeoutNone);
+            ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
             bLocked = true;
         }
         do {
@@ -1990,7 +1997,7 @@ bool DatabasePackedFile_s008d_a140::OpenRecord(void* pKey, unsigned access, unsi
                 break;
             if ((mnAccessFlags & 2) != 0 && !bLocked) {
                 bLocked = true;
-                mMutex.Lock(kTimeoutNone);
+                ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
             }
             void* pInfo = ((TFp1p)(*(void***)mpIndex)[0x28 / 4])(mpIndex, pKey);
             bool bFound = pInfo != 0;
@@ -2117,7 +2124,7 @@ bool EA::ResourceMan::DatabasePackedFile::CompactDatabase()
 // @ 0x008da920
 char DatabasePackedFile_s008d_a140::WriteRecordRaw(void* param2)
 {
-    mMutex.Lock(kTimeoutNone);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
     if ((mnAccessFlags & 2) == 0 || mnAccessFlags == 0) {
         ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return 0;
@@ -2137,7 +2144,7 @@ char DatabasePackedFile_s008d_a140::WriteRecordRaw(void* param2)
         char cWritten = ReadRecordRaw(this, pRec, 0, 0);
         (void)cWritten;
     }
-    mMutex.Lock(kTimeoutNone);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
     ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return cResult;
 }
@@ -2146,8 +2153,8 @@ char DatabasePackedFile_s008d_a140::WriteRecordRaw(void* param2)
 bool DatabasePackedFile_s008d_a140::Flush()
 {
     bool bResult = true;
-    mMutex.Lock(kTimeoutNone);
-    mFileMutex.Lock(kTimeoutNone);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
+    ((EA::Thread::Mutex*)&mFileMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
     if (mnAccessFlags != 0 && (mnAccessFlags & 2) != 0
         && (mbIndexHasChanged || mbHolesHaveChanged || mbFlag330)) {
         if ((mActive.mExtent & 1) != 0 && ((EA::ResourceMan::DatabasePackedFile*)this)->Verify())
@@ -2600,7 +2607,6 @@ extern "C" char g_1436878[];        // 0x01436878 PFIndexModifiable vtable
 extern "C" char g_154df28[];        // 0x0154df28
 static const float g_1485720 = 1.0f;   // 0x01485720
 struct FixedPool_8db730 {
-    void* FUN_00925f30(void* alloc, unsigned n, unsigned size);   // 0x00925f30
 };
 // @ 0x008db730
 PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
@@ -2608,7 +2614,7 @@ PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
     (void)alloc;
     vtbl = (void**)g_1436878;
     mpAllocator = alloc;
-    ((FixedPool_8db730*)((char*)this + 8))->FUN_00925f30(alloc, 0x80, 0x20);
+    ((EA::Trace::C25f30*)((char*)this + 8))->F((int)(alloc), 0x80, 0x20);
     *(float*)((char*)this + 0x38) = g_1485720;
     *(float*)((char*)this + 0x3c) = 2.0f;
     _ReadWriteBarrier();
@@ -3282,7 +3288,7 @@ char PFRecordWrite::WriteRecordToParent(void* data, unsigned size)
         MemStreamW* ms = (MemStreamW*)(raw + 0x24);
         int have = ms->GetSize();
         unsigned n = (unsigned)have < size ? (unsigned)have : size;
-        ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan(ms->GetData(), (unsigned)data, (int)n);
+        ((EA::ResourceMan::DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan(((void*)((::MemoryStream_s0093_ba70*)ms)->GetData()), (unsigned)data, (int)n);
         return ok;
     }
     IAllocator* alloc = ((DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18))->GetAllocator();

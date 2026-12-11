@@ -12,6 +12,9 @@
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
 #include <new>
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
 struct Holder_008980d0 {  // defined in SPGonzago/_at_008980d0.cpp
     bool NextFlagsRun(unsigned int*, unsigned int*);  // 0x008980d0
 };
@@ -44,7 +47,6 @@ struct fixed_pool_base {
     struct NoInit {};
     fixed_pool_base() : mpHead(0) {}
     fixed_pool_base(NoInit) {}
-    void init(void* pMemory, uint32_t memorySize, uint32_t nodeSize, uint32_t alignment, uint32_t alignmentOffset); // 0x00921260
 };
 }
 namespace eastl {
@@ -55,7 +57,7 @@ class fixed_pool_with_overflow : public fixed_pool_base { public:
     __forceinline fixed_pool_with_overflow() : fixed_pool_base(NoInit()) {}
     __forceinline fixed_pool_with_overflow(void* pMemory)
     {
-        init(pMemory, 0x80, 0x20, 4, 0);
+        ((::FixedPool*)this)->init((unsigned char*)pMemory, 0x80, 0x20, 4, 0);
         mpPoolBegin = pMemory;
         mpPoolEnd = (char*)pMemory + 0x80;
         mnNodeSize = 0x20;

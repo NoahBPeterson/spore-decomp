@@ -12,6 +12,16 @@
 #include "EA/Variant.h"
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
+    void AutoTest(unsigned int, int);  // 0x00676e90
+}; }
+struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    int PostTrigger(int, int, int, unsigned int*, int, int);  // 0x00ae0930
+};
+struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
+    void* AddMissionCard(unsigned int);  // 0x00e18150
+};
 struct Handler;
 struct Node00d0c930;
 struct cSPPlayerInventory;
@@ -298,8 +308,6 @@ virtual void v06();
 class cUIMissionCardPanel {
 public:
     void RemoveBadgeCard(void* pCard);                               // 0x00e15d30
-    void AddBadgeCard(void* pCard);                                  // 0x00e18150
-    void FUN_00e17470(void* pCard);                                  // 0x00e17470
     public: bool RemoveBadgeCard(unsigned int);  // 0x00e15d30
 };
 cUIMissionCardPanel* __cdecl FUN_00b3d400();                         // 0x00b3d400
@@ -565,11 +573,10 @@ struct EventLogT {
 };
 struct GMgr {
 };
-struct GNamed { uint32 Lookup(const char* name, int a, int b, int c, int d, int e); };   // 0xae0930 ret 0x18
+struct GNamed { };   // 0xae0930 ret 0x18
 struct UFOSim { };                  // 0xffc6d0
 struct Empire { char pad[0x58]; int archetype; };
 struct Achievements {
-    void AutoTest(uint32 id, int v);                              // 0x676e90 ret 8
     void AwardAchievement(uint32 id);                             // 0x676710 ret 4
     bool IsAwarded(uint32 id);                                    // 0x675e80 ret 4
 };
@@ -708,7 +715,7 @@ void SP::cSPBadgeManager::FUN_00fe3cc0(void* pCard)
             pPanel->RemoveBadgeCard(mpCurrentCard);
         mpCurrentCard = pCard;
         if (pCard != 0 && pPanel != 0)
-            pPanel->AddBadgeCard(pCard);
+            ((::cUIMissionCardPanel_s00e1_7c10*)pPanel)->AddMissionCard((unsigned int)(pCard));
     }
 }
 
@@ -1173,7 +1180,7 @@ void __thiscall cSPBadgeManager::FUN_00fe5430(uint32_t nBadge, int nCount)
     cUIMissionCardPanel* pUI = FUN_00b3d400();
     if (mpCurrentCard != 0 && pUI != 0) {
         if (FUN_00fe43c0(mpCurrentCard, nBadge))
-            pUI->FUN_00e17470(mpCurrentCard);
+            ((::PaintSystem*)pUI)->FUN_00e17470((int)(mpCurrentCard));
     }
 }
 }  // namespace SP
@@ -1330,11 +1337,11 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
         ((SP::cSPSpaceTrading*)GetGMgr())->MarkNPCStores(1);
         Z12 a = {0, 0, 0}, b = {0, 0, 0}, c = {0, 0, 0}, d = {0, 0, 0};
         FUN_00e39ab0(0x687b36a1, 0, &c, &b, 0, badge, &a, &d);
-        FUN_00fe3d30(index, ((GNamed*)SP::TribeRelationshipManager())->Lookup("SPG_MasterBadge", 1, 0, 0, 0, 0));
+        FUN_00fe3d30(index, ((::cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)("SPG_MasterBadge"), 1, 0, 0, 0, 0));
     } else {
         ((SP::cSPSpaceTrading*)GetGMgr())->MarkNPCStores(0);
     }
-    GetController_00675250()->AutoTest(0xb379fbce, 1);
+    ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xb379fbce, 1);
 
     if (badge == 0x4dc4aacb) {
         void** vt = (void**)0x13eb844;
