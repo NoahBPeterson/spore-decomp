@@ -15367,218 +15367,404 @@ void FUN_01334f10(void)
     atexit(&FUN_013c3550);
 }
 
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Shared0_0057ce00();
+void Shared1_00b1fbf0();
+void Row0_00694fa0();
+void Row0_00693090();
+void Row0_00ac8780();
+void Row0_00ac8750();
+void Row1_00694fa0();
+void Row1_00693090();
+void Row1_00ac8780();
+void Row1_00ac8750();
+void Row2_00694fa0();
+void Row2_00693090();
+void Row2_00ac8780();
+void Row2_00ac8750();
+void Row3_00694fa0();
+void Row3_00693090();
+void Row3_00ac8780();
+void Row3_00ac8750();
+void Row4_00694fa0();
+void Row4_00693090();
+void Row4_00ac8780();
+void Row4_00ac8750();
+void Row5_0057cde0();
+void Row5_00b1fbf0();
+void Row5_00694ee0();
+void Row5_00692ff0();
+void Row5_00572840();
+void Row5_00572810();
+void Row6_0057cde0();
+void Row6_00b1fbf0();
+void Row6_00694ee0();
+void Row6_00692ff0();
+void Row6_00572840();
+void Row6_00572810();
+void Row7_00ae5720();
+void Row7_00b1fbf0();
+void Row7_00695080();
+void Row7_00693150();
+void Row7_00ae3450();
+void Row7_00ae3430();
+void Row8_00675ca0();
+void Row8_00b1fbf0();
+void Row8_00694f00();
+void Row8_00693090();
+void Row8_00572840();
+void Row8_00572810();
+void Row9_0057cde0();
+void Row9_00b1fbf0();
+void Row9_00694ee0();
+void Row9_00692ff0();
+void Row9_00572840();
+void Row9_00572810();
+void Row10_00694fa0();
+void Row10_00693090();
+void Row10_00ac8780();
+void Row10_00ac8750();
+void Row11_00ac8050();
+void Row11_00b6f550();
+void Row11_00692fb0();
+void Row11_00c2e4e0();
+void Row11_00bca960();
+void Row11_00b02540();
+void Row12_00694fa0();
+void Row12_00693090();
+void Row12_00ac8780();
+void Row12_00ac8750();
+void Row13_00acbb80();
+void Row13_00b1fbf0();
+void Row13_00694fc0();
+void Row13_006930b0();
+void Row13_00ac88f0();
+void Row13_00572810();
+void Row14_00acbb80();
+void Row14_00b1fbf0();
+void Row14_00694fc0();
+void Row14_006930b0();
+void Row14_00ac88f0();
+void Row14_00572810();
+void Row15_00694fa0();
+void Row15_00693090();
+void Row15_00ac8780();
+void Row15_00ac8750();
+void Row16_0057cde0();
+void Row16_00b1fbf0();
+void Row16_00694ee0();
+void Row16_00692ff0();
+void Row16_00572840();
+void Row16_00572810();
+void Row17_0057cde0();
+void Row17_00b1fbf0();
+void Row17_00694ee0();
+void Row17_00692ff0();
+void Row17_00572840();
+void Row17_00572810();
+void Row18_00acbbc0();
+void Row18_00b1fbf0();
+void Row18_00694c10();
+void Row18_00694c80();
+void Row18_00ac87f0();
+void Row18_00ac87c0();
+void Row19_00675ca0();
+void Row19_00b1fbf0();
+void Row19_00694f00();
+void Row19_00693090();
+void Row19_00572840();
+void Row19_00572810();
+void Row20_00675ca0();
+void Row20_00b1fbf0();
+void Row20_00694f00();
+void Row20_00693090();
+void Row20_00572840();
+void Row20_00572810();
+void Row21_00694fa0();
+void Row21_00693090();
+void Row21_00ac8780();
+void Row21_00ac8750();
+void Row22_00acbb80();
+void Row22_00b1fbf0();
+void Row22_00694fc0();
+void Row22_006930b0();
+void Shared2_00ac88f0();
+void Shared3_00572810();
+void Row23_00acbb80();
+void Row23_00b1fbf0();
+void Row23_00694fc0();
+void Row23_006930b0();
+void Row24_00ac8050();
+void Row24_00ae3310();
+void Shared4_00692fb0();
+void Shared5_00c2e4e0();
+void Row24_00ae3490();
+void Row24_00ae3470();
+void Row25_00675ca0();
+void Row25_00b1fbf0();
+void Row25_00694f00();
+void Row25_00693090();
+void Row25_00572840();
+void Row25_00572810();
+void Row26_00675ca0();
+void Row26_00b1fbf0();
+void Row26_00694f00();
+void Row26_00693090();
+void Row26_00572840();
+void Row26_00572810();
+void Row27_00acbb80();
+void Row27_00b1fbf0();
+void Row27_00694fc0();
+void Row27_006930b0();
+void Row27_00ac88f0();
+void Row27_00572810();
+void Row28_00595a70();
+void Row28_00b1fbf0();
+void Row28_00694ec0();
+void Row28_00692fd0();
+void Row28_00aff870();
+void Row28_00aff840();
+void Row29_00595a70();
+void Row29_00b1fbf0();
+void Row29_00694ec0();
+void Row29_00692fd0();
+void Row29_00aff870();
+void Row29_00aff840();
+void Row30_00ac8050();
+void Row30_00b1fbf0();
+void Row30_00c143e0();
+void Row30_00c143c0();
+void Row31_00ac8050();
+void Row31_00b1fbf0();
+void Row31_00c143e0();
+void Row31_00c143c0();
+void Row32_00b1fbf0();
+void Row32b_00b1fbf0();
+void Row32_00cd44e0();
+void Row32_00c7e9f0();
+void Row33_00ca8710();
+void Row33_00b1fbf0();
+void Row33_00c0fba0();
+void Row33_00c1b8c0();
+void Row34_00c19b60();
+void Row34_00c0fc10();
+void Row34_00c15f60();
+void Row34_00c21260();
+
 // @ 0x01335000
 namespace Simulator {
 void InitCreatureBaseAttributes()
 {
     {
         Attribute a("mbTeleport", 0x02415ec6, 0xb5d,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
+                  (Simulator::ReadFunction_t)&Row0_00ac8750, (Simulator::WriteFunction_t)&Row0_00ac8780, (Simulator::ReadTextFunction_t)&Row0_00693090, (Simulator::WriteTextFunction_t)&Row0_00694fa0,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[0] = a;
     }
     {
         Attribute a("mbDead", 0x02415ebc, 0xb5e,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
+                  (Simulator::ReadFunction_t)&Row1_00ac8750, (Simulator::WriteFunction_t)&Row1_00ac8780, (Simulator::ReadTextFunction_t)&Row1_00693090, (Simulator::WriteTextFunction_t)&Row1_00694fa0,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[1] = a;
     }
     {
         Attribute a("mbUpdateInteractionEffect", 0x02415ebd, 0xb60,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
+                  (Simulator::ReadFunction_t)&Row2_00ac8750, (Simulator::WriteFunction_t)&Row2_00ac8780, (Simulator::ReadTextFunction_t)&Row2_00693090, (Simulator::WriteTextFunction_t)&Row2_00694fa0,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[2] = a;
     }
     {
         Attribute a("mbUpdateMotiveEffect", 0x02415ebe, 0xb61,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
+                  (Simulator::ReadFunction_t)&Row3_00ac8750, (Simulator::WriteFunction_t)&Row3_00ac8780, (Simulator::ReadTextFunction_t)&Row3_00693090, (Simulator::WriteTextFunction_t)&Row3_00694fa0,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[3] = a;
     }
     {
         Attribute a("mbIsDiseased", 0x0303fb98, 0xb62,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
+                  (Simulator::ReadFunction_t)&Row4_00ac8750, (Simulator::WriteFunction_t)&Row4_00ac8780, (Simulator::ReadTextFunction_t)&Row4_00693090, (Simulator::WriteTextFunction_t)&Row4_00694fa0,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[4] = a;
     }
     {
         Attribute a("mLastInteractionEffect", 0x021d1baa, 0xcc4,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Row5_00572810, (Simulator::WriteFunction_t)&Row5_00572840, (Simulator::ReadTextFunction_t)&Row5_00692ff0, (Simulator::WriteTextFunction_t)&Row5_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Row5_0057cde0);
         *(Attribute*)&cCreatureBase_sAttributes[5] = a;
     }
     {
         Attribute a("mLastMotiveState", 0x021d1bab, 0xcc0,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Row6_00572810, (Simulator::WriteFunction_t)&Row6_00572840, (Simulator::ReadTextFunction_t)&Row6_00692ff0, (Simulator::WriteTextFunction_t)&Row6_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_0057cde0);
         *(Attribute*)&cCreatureBase_sAttributes[6] = a;
     }
     {
         Attribute a("mSpeciesKey", 0x03f64a78, 0xb28,
-                  ReadKey_00ae3430, Simulator::WriteKey, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB,
-                  SP::AlwaysTrue, Simulator::ToXmlResourceKey);
+                  (Simulator::ReadFunction_t)&Row7_00ae3430, (Simulator::WriteFunction_t)&Row7_00ae3450, (Simulator::ReadTextFunction_t)&Row7_00693150, (Simulator::WriteTextFunction_t)&Row7_00695080,
+                  (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_00ae5720);
         *(Attribute*)&cCreatureBase_sAttributes[7] = a;
     }
     {
         Attribute a("mProfileSeq", 0x02415ec8, 0xb24,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
+                  (Simulator::ReadFunction_t)&Row8_00572810, (Simulator::WriteFunction_t)&Row8_00572840, (Simulator::ReadTextFunction_t)&Row8_00693090, (Simulator::WriteTextFunction_t)&Row8_00694f00,
+                  (Simulator::ValidateFunction_t)&Row8_00b1fbf0, (Simulator::ToXmlFunction_t)&Row8_00675ca0);
         *(Attribute*)&cCreatureBase_sAttributes[8] = a;
     }
     {
         Attribute a("mAge", 0x52773f6f, 0xb34,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Row9_00572810, (Simulator::WriteFunction_t)&Row9_00572840, (Simulator::ReadTextFunction_t)&Row9_00692ff0, (Simulator::WriteTextFunction_t)&Row9_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row9_00b1fbf0, (Simulator::ToXmlFunction_t)&Row9_0057cde0);
         *(Attribute*)&cCreatureBase_sAttributes[9] = a;
     }
     {
         Attribute a("mbCasted", 0x024cd902, 0xb67,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
+                  (Simulator::ReadFunction_t)&Row10_00ac8750, (Simulator::WriteFunction_t)&Row10_00ac8780, (Simulator::ReadTextFunction_t)&Row10_00693090, (Simulator::WriteTextFunction_t)&Row10_00694fa0,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[10] = a;
     }
     {
         Attribute a("mpWhoIsInteractingWithMe", 0xb2774021, 0xb50,
-                  Read_00b02540, FUN_00bca960, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  FUN_00b6f550, Simulator::ToXmlObjectPtr);
+                  (Simulator::ReadFunction_t)&Row11_00b02540, (Simulator::WriteFunction_t)&Row11_00bca960, (Simulator::ReadTextFunction_t)&Row11_00c2e4e0, (Simulator::WriteTextFunction_t)&Row11_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row11_00b6f550, (Simulator::ToXmlFunction_t)&Row11_00ac8050);
         *(Attribute*)&cCreatureBase_sAttributes[11] = a;
     }
     {
         Attribute a("mbStealthed", 0x06948b64, 0xbb1,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
+                  (Simulator::ReadFunction_t)&Row12_00ac8750, (Simulator::WriteFunction_t)&Row12_00ac8780, (Simulator::ReadTextFunction_t)&Row12_00693090, (Simulator::WriteTextFunction_t)&Row12_00694fa0,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[12] = a;
     }
     {
         Attribute a("mCurrentLoudness", 0xd277405a, 0xb80,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat);
+                  (Simulator::ReadFunction_t)&Row13_00572810, (Simulator::WriteFunction_t)&Row13_00ac88f0, (Simulator::ReadTextFunction_t)&Row13_006930b0, (Simulator::WriteTextFunction_t)&Row13_00694fc0,
+                  (Simulator::ValidateFunction_t)&Row13_00b1fbf0, (Simulator::ToXmlFunction_t)&Row13_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[13] = a;
     }
     {
         Attribute a("mFoodValue", 0x021d1ba5, 0xb84,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat);
+                  (Simulator::ReadFunction_t)&Row14_00572810, (Simulator::WriteFunction_t)&Row14_00ac88f0, (Simulator::ReadTextFunction_t)&Row14_006930b0, (Simulator::WriteTextFunction_t)&Row14_00694fc0,
+                  (Simulator::ValidateFunction_t)&Row14_00b1fbf0, (Simulator::ToXmlFunction_t)&Row14_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[14] = a;
     }
     {
         Attribute a("mbHasBeenEaten", 0x72774074, 0xb5f,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
+                  (Simulator::ReadFunction_t)&Row15_00ac8750, (Simulator::WriteFunction_t)&Row15_00ac8780, (Simulator::ReadTextFunction_t)&Row15_00693090, (Simulator::WriteTextFunction_t)&Row15_00694fa0,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[15] = a;
     }
     {
         Attribute a("mStrengthRating", 0x021d1bac, 0xb88,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Row16_00572810, (Simulator::WriteFunction_t)&Row16_00572840, (Simulator::ReadTextFunction_t)&Row16_00692ff0, (Simulator::WriteTextFunction_t)&Row16_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row16_00b1fbf0, (Simulator::ToXmlFunction_t)&Row16_0057cde0);
         *(Attribute*)&cCreatureBase_sAttributes[16] = a;
     }
     {
         Attribute a("mSpeedState", 0x02415eca, 0xf98,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Row17_00572810, (Simulator::WriteFunction_t)&Row17_00572840, (Simulator::ReadTextFunction_t)&Row17_00692ff0, (Simulator::WriteTextFunction_t)&Row17_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row17_00b1fbf0, (Simulator::ToXmlFunction_t)&Row17_0057cde0);
         *(Attribute*)&cCreatureBase_sAttributes[17] = a;
     }
     {
         Attribute a("mCreatureName", 0x03d97b19, 0xb38,
-                  FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&FUN_00694c80, AssignVariantString8,
-                  SP::AlwaysTrue, Simulator::ToXmlInt32x4);
+                  (Simulator::ReadFunction_t)&Row18_00ac87c0, (Simulator::WriteFunction_t)&Row18_00ac87f0, (Simulator::ReadTextFunction_t)&Row18_00694c80, (Simulator::WriteTextFunction_t)&Row18_00694c10,
+                  (Simulator::ValidateFunction_t)&Row18_00b1fbf0, (Simulator::ToXmlFunction_t)&Row18_00acbbc0);
         *(Attribute*)&cCreatureBase_sAttributes[18] = a;
     }
     {
         Attribute a("mCurrentAttackIdx", 0x021d239f, 0xe8c,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
+                  (Simulator::ReadFunction_t)&Row19_00572810, (Simulator::WriteFunction_t)&Row19_00572840, (Simulator::ReadTextFunction_t)&Row19_00693090, (Simulator::WriteTextFunction_t)&Row19_00694f00,
+                  (Simulator::ValidateFunction_t)&Row19_00b1fbf0, (Simulator::ToXmlFunction_t)&Row19_00675ca0);
         *(Attribute*)&cCreatureBase_sAttributes[19] = a;
     }
     {
         Attribute a("mCurrentAttackAnimId", 0x0547c1bf, 0xe90,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
+                  (Simulator::ReadFunction_t)&Row20_00572810, (Simulator::WriteFunction_t)&Row20_00572840, (Simulator::ReadTextFunction_t)&Row20_00693090, (Simulator::WriteTextFunction_t)&Row20_00694f00,
+                  (Simulator::ValidateFunction_t)&Row20_00b1fbf0, (Simulator::ToXmlFunction_t)&Row20_00675ca0);
         *(Attribute*)&cCreatureBase_sAttributes[20] = a;
     }
     {
         Attribute a("mbColorIsIdentity", 0x042a2b0e, 0xb65,
-                  FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8,
-                  SP::AlwaysTrue, Simulator::ToXmlBool);
+                  (Simulator::ReadFunction_t)&Row21_00ac8750, (Simulator::WriteFunction_t)&Row21_00ac8780, (Simulator::ReadTextFunction_t)&Row21_00693090, (Simulator::WriteTextFunction_t)&Row21_00694fa0,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057ce00);
         *(Attribute*)&cCreatureBase_sAttributes[21] = a;
     }
     {
         Attribute a("mHunger", 0x05501f64, 0xbbc,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat);
+                  (Simulator::ReadFunction_t)&Shared3_00572810, (Simulator::WriteFunction_t)&Shared2_00ac88f0, (Simulator::ReadTextFunction_t)&Row22_006930b0, (Simulator::WriteTextFunction_t)&Row22_00694fc0,
+                  (Simulator::ValidateFunction_t)&Row22_00b1fbf0, (Simulator::ToXmlFunction_t)&Row22_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[22] = a;
     }
     {
         Attribute a("mHungerDelta", 0x05501f65, 0xbb8,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat);
+                  (Simulator::ReadFunction_t)&Shared3_00572810, (Simulator::WriteFunction_t)&Shared2_00ac88f0, (Simulator::ReadTextFunction_t)&Row23_006930b0, (Simulator::WriteTextFunction_t)&Row23_00694fc0,
+                  (Simulator::ValidateFunction_t)&Row23_00b1fbf0, (Simulator::ToXmlFunction_t)&Row23_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[23] = a;
     }
     {
         Attribute a("mHungerDelayTimer", 0x04653b60, 0xb90,
-                  Read_00ae3470, Write_00ae3490, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr);
+                  (Simulator::ReadFunction_t)&Row24_00ae3470, (Simulator::WriteFunction_t)&Row24_00ae3490, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row24_00ae3310, (Simulator::ToXmlFunction_t)&Row24_00ac8050);
         *(Attribute*)&cCreatureBase_sAttributes[24] = a;
     }
     {
         Attribute a("mArchetype", 0x33ace6b5, 0xe80,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
+                  (Simulator::ReadFunction_t)&Row25_00572810, (Simulator::WriteFunction_t)&Row25_00572840, (Simulator::ReadTextFunction_t)&Row25_00693090, (Simulator::WriteTextFunction_t)&Row25_00694f00,
+                  (Simulator::ValidateFunction_t)&Row25_00b1fbf0, (Simulator::ToXmlFunction_t)&Row25_00675ca0);
         *(Attribute*)&cCreatureBase_sAttributes[25] = a;
     }
     {
         Attribute a("mGeneralFlags", 0x051b38ff, 0xb58,
-                  Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32,
-                  SP::AlwaysTrue, Simulator::ToXmlUint32);
+                  (Simulator::ReadFunction_t)&Row26_00572810, (Simulator::WriteFunction_t)&Row26_00572840, (Simulator::ReadTextFunction_t)&Row26_00693090, (Simulator::WriteTextFunction_t)&Row26_00694f00,
+                  (Simulator::ValidateFunction_t)&Row26_00b1fbf0, (Simulator::ToXmlFunction_t)&Row26_00675ca0);
         *(Attribute*)&cCreatureBase_sAttributes[26] = a;
     }
     {
         Attribute a("mNoAttackTimer", 0x5242896a, 0xb78,
-                  Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat,
-                  SP::AlwaysTrue, Simulator::ToXmlFloat);
+                  (Simulator::ReadFunction_t)&Row27_00572810, (Simulator::WriteFunction_t)&Row27_00ac88f0, (Simulator::ReadTextFunction_t)&Row27_006930b0, (Simulator::WriteTextFunction_t)&Row27_00694fc0,
+                  (Simulator::ValidateFunction_t)&Row27_00b1fbf0, (Simulator::ToXmlFunction_t)&Row27_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[27] = a;
     }
     {
         Attribute a("DEPRECATED_mRechargingAbilityBits", 0x0528933e, 0xc18,
-                  Read_00aff840, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint64Value, ParseInt64_00692fd0, (void (__cdecl*)(char*, void*))&FormatUInt64,
-                  SP::AlwaysTrue, Simulator::ToXmlInt64);
+                  (Simulator::ReadFunction_t)&Row28_00aff840, (Simulator::WriteFunction_t)&Row28_00aff870, (Simulator::ReadTextFunction_t)&Row28_00692fd0, (Simulator::WriteTextFunction_t)&Row28_00694ec0,
+                  (Simulator::ValidateFunction_t)&Row28_00b1fbf0, (Simulator::ToXmlFunction_t)&Row28_00595a70);
         *(Attribute*)&cCreatureBase_sAttributes[28] = a;
     }
     {
         Attribute a("DEPRECATED_mInUseAbilityBits", 0x0535a140, 0xc10,
-                  Read_00aff840, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint64Value, ParseInt64_00692fd0, (void (__cdecl*)(char*, void*))&FormatUInt64,
-                  SP::AlwaysTrue, Simulator::ToXmlInt64);
+                  (Simulator::ReadFunction_t)&Row29_00aff840, (Simulator::WriteFunction_t)&Row29_00aff870, (Simulator::ReadTextFunction_t)&Row29_00692fd0, (Simulator::WriteTextFunction_t)&Row29_00694ec0,
+                  (Simulator::ValidateFunction_t)&Row29_00b1fbf0, (Simulator::ToXmlFunction_t)&Row29_00595a70);
         *(Attribute*)&cCreatureBase_sAttributes[29] = a;
     }
     {
         Attribute a("mRechargingAbilityBits", 0x076c8f4d, 0xbf8,
-                  FUN_00c143c0, FUN_00c143e0, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  SP::AlwaysTrue, Simulator::ToXmlObjectPtr);
+                  (Simulator::ReadFunction_t)&Row30_00c143c0, (Simulator::WriteFunction_t)&Row30_00c143e0, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row30_00b1fbf0, (Simulator::ToXmlFunction_t)&Row30_00ac8050);
         *(Attribute*)&cCreatureBase_sAttributes[30] = a;
     }
     {
         Attribute a("mInUseAbilityBits", 0x076c8f46, 0xbec,
-                  FUN_00c143c0, FUN_00c143e0, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  SP::AlwaysTrue, Simulator::ToXmlObjectPtr);
+                  (Simulator::ReadFunction_t)&Row31_00c143c0, (Simulator::WriteFunction_t)&Row31_00c143e0, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row31_00b1fbf0, (Simulator::ToXmlFunction_t)&Row31_00ac8050);
         *(Attribute*)&cCreatureBase_sAttributes[31] = a;
     }
     {
         Attribute a("mIntentionTowardsTarget", 0x05675535, 0xb74,
-                  (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00c7e9f0, Write_00cd44e0, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  SP::AlwaysTrue, (ToXmlFunction_t)&SP::AlwaysTrue);  // same stub in both slots
+                  (Simulator::ReadFunction_t)&Row32_00c7e9f0, (Simulator::WriteFunction_t)&Row32_00cd44e0, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row32_00b1fbf0, (Simulator::ToXmlFunction_t)&Row32b_00b1fbf0);  // same stub in both slots
         *(Attribute*)&cCreatureBase_sAttributes[32] = a;
     }
     {
         Attribute a("mAbilityStates", 0x0521e608, 0xc28,
-                  Read_00c1b8c0, Write_00c0fba0, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  SP::AlwaysTrue, ValidateDebugList);
+                  (Simulator::ReadFunction_t)&Row33_00c1b8c0, (Simulator::WriteFunction_t)&Row33_00c0fba0, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row33_00b1fbf0, (Simulator::ToXmlFunction_t)&Row33_00ca8710);
         *(Attribute*)&cCreatureBase_sAttributes[33] = a;
     }
     {
         Attribute a("mItemInventory", 0x05ef360e, 0xe40,
-                  Read_00c21260, Write_00c15f60, (void (__cdecl*)(const string8_s0133_5000&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
-                  Validate_00c0fc10, ToXml_00c19b60);
+                  (Simulator::ReadFunction_t)&Row34_00c21260, (Simulator::WriteFunction_t)&Row34_00c15f60, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row34_00c0fc10, (Simulator::ToXmlFunction_t)&Row34_00c19b60);
         *(Attribute*)&cCreatureBase_sAttributes[34] = a;
     }
 }
