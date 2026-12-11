@@ -15,11 +15,6 @@
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
-struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    void* FindLower(void**, unsigned int*);  // 0x00a05730
-};
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
@@ -50,6 +45,7 @@ extern void* vtbl_CacheMgrData;      // 0x014084f0
 static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"; // 0x013ebb38
 
 extern "C" {
+void* RBTreeIncrement(void*);                                       // 0x00921580
 void  RBTreeErase(void*, void*);                                    // 0x00921880
 void  RBTreeInsert(void* n, void* p, void* h, int s);               // 0x009216a0
 void* RBTreeDecrement(void* n);                                     // 0x009215c0
@@ -156,6 +152,7 @@ struct AreaMap {
     uint32_t m0c;
     uint32_t m10;
     uint32_t size;
+    void find(void** out, const Key8* key); // 0x00a05730
     void Clear(uint32_t node);              // 0x009a9600
 };
 
@@ -1029,7 +1026,7 @@ void ResourceCache::Notify(CacheEvent* ev)
   key.lo = p[0];
   key.hi = (p[2] & 0xc0000000u) == 0x40000000u ? (p[2] & 0xc0ff0000u) : 0;
   AreaMapNode* node;
-  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
+  map.find((void**)&node, &key);
   AreaListNode* it = &list;
   if (node != (AreaMapNode*)&map.head) {
     it = (AreaListNode*)node->mpValue;
@@ -1070,10 +1067,10 @@ void ResourceCache::ReleaseArea(AreaListNode* it)
   key.lo = area->m00;
   m40 -= area->SizeTaken(m0c);
   AreaMapNode* node;
-  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
+  map.find((void**)&node, &key);
   if (node != (AreaMapNode*)&map.head) {
     --map.size;
-    RBTreeIncrement((RBNode*)node);
+    RBTreeIncrement(node);
     RBTreeErase(node, &map.head);
     operator delete[](node);
   }
@@ -1091,6 +1088,7 @@ struct CacheMgrBaseA { virtual void a0(); ~CacheMgrBaseA() {} };
 struct CacheMgrBaseB { virtual void b0(); ~CacheMgrBaseB() {} uint32_t m08; };
 struct CacheMgrOwner { OwnerObj* p; ~CacheMgrOwner() { if (p) p->ref.Release(); } };
 struct CacheMgrMap : AreaMap { ~CacheMgrMap() { Clear(m0c); } };
+void EAFreeNothrow(void* p) throw(); // 0x00f47380
 struct CacheMgrList {
   AreaListNode anchor;
   ~CacheMgrList()
@@ -1099,7 +1097,7 @@ struct CacheMgrList {
     while (it != &anchor) {
       AreaListNode* tmp = it;
       it = it->mpNext;
-      operator delete[](tmp);
+      EAFreeNothrow(tmp);
     }
   }
 };

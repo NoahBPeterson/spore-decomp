@@ -18,24 +18,6 @@ using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
-#include "SP/GonzagoSystems.h"
-struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
-    SlotMessage* Construct(unsigned int);  // 0x00421c80
-    void Destruct();  // 0x00421cf0
-};
-struct PlanetWatcher {  // defined in SPGonzago/_at_00b50000.cpp
-    void Update();  // 0x00b515e0
-};
-struct HavokSystem {  // defined in SPGonzago/_at_00b50000.cpp
-    void FUN_00b5a2d0();  // 0x00b5a2d0
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace SP { class cIModelWorld; }
-namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
-struct RefPair;
-void RefPair_Swap(RefPair*, RefPair*);  // 0x00b36610
 void* GetTableValue(void*);  // 0x00b532b0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -160,9 +142,12 @@ struct Listed : RefObj {
 struct SceneB {                                          // FUN_00b3d320 result
     PropList* Fn2();                                     // 0xb1de80
 };
+void* __cdecl operator_new(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
-    return operator new[](n, name, a, b, (char const*)c, d);
+    return operator_new(n, name, a, b, c, d);
 }
+World*       __cdecl GetGonzagoModelWorld();             // 0xb3d520
+SceneB*      __cdecl GetSceneB();                        // 0xb3d320
 struct NounInfo { char pad[0xc4]; Vec3 v; };
 struct NounMgr { NounInfo* Get(); };                     // 0xb25f40
 NounMgr*     __stdcall GetNounManager(u32 id);           // 0xb3d300
@@ -198,12 +183,15 @@ extern Vec3 g_defVec;                                    // 0x1569494
 extern PropList* g_Props;                                // 0x15fd918
 
 // ---- items of slice s00b362c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d); // 0xf473a0
+extern "C" void  operator_delete(void* p);                                                    // 0xf47380
 extern void* __stdcall SP_PlanetModel();                 // 0xb3d350
 extern void* __stdcall SP_GonzagoModelWorld();           // 0xb3d520
 extern void* __stdcall SP_EffectsManager();              // 0x67ddd0
 extern const char g_str_Simulator[];   // 0x13f09b4
 extern float g_f1486110;   // 5.0f
 extern float g_f1418ef4;   // -5.0f
+extern void* RbtreeIncrement(void* node);            // 0x921580
 extern void  RBTreeErase(void* node, void* header);  // 0x921880
 extern void __cdecl RBTreeInsert(void* node, void* parent, void* header, int side); // 0x9216a0
 extern void __cdecl SortFunc1(void* a, void* b, void* c);   // 0xb363b0
@@ -213,8 +201,11 @@ extern float __fastcall SortKey(void* self);   // 0xc887c0 (ecx-based)
 struct TerrainMgr_s00b3 {
     void* Fn1(int a, bool b);                              // 0x00b1daf0
 };
+extern TerrainMgr_s00b3* __cdecl Gonzago_Fn1();            // 0xb3d320  returns the terrain manager global
 extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
 struct SlotMessage_s00b3 {
+    SlotMessage_s00b3* Construct(unsigned int a);          // 0x00421c80
+    void Destruct();                                       // 0x00421cf0
 };
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
 extern void* __cdecl PlanetModel_Fn2(void* a);             // 0xad7360
@@ -368,6 +359,7 @@ struct SortCmp {
     int mState;             // +0x00 (unused by the comparison itself)
     bool FUN_00b385d0(RefPair_s00b3_8190* a, RefPair_s00b3_8190* b) const;        // 0x00b385d0
 };
+extern void FUN_00b36610(RefPair_s00b3_8190* a, RefPair_s00b3_8190* b);           // 0x00b36610 (swap)
 extern RefPair_s00b3_8190* FUN_00b38b40(RefPair_s00b3_8190* first, RefPair_s00b3_8190* last, RefPair_s00b3_8190 pivot, SortCmp cmp);
 extern void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefPair_s00b3_8190 value, SortCmp cmp);
 struct Vec8Pair {
@@ -831,7 +823,7 @@ struct C101 {
 };
 struct Neigh { bool IsValid(void* e); };          // 0x00c02600
 struct Neigh2 { bool IsValid(void* e); };         // 0x00c03520
-struct FB57  { };   // thiscall on C101
+struct FB57  { void f_00b515e0(); void f_00b5a2d0(); };   // thiscall on C101
 struct PropObj { char pad[0x12]; short mType; };  // has GetFloat()
 struct PropObjF : PropObj { float* GetFloat(); }; // 0x0041ea70
 struct C0C { void* f(); };                        // 0x00c0c2f0 (ecx = object)
@@ -904,7 +896,7 @@ struct cSpatialObject
     float    mRadius;                                  // +0x44 extent along the first two axes
     char     mReserved48[4];
     float    mHalfLength;                              // +0x4c extent along the third axis
-    cSPTransform_s00b3_ef30* GetTransform();           // 0x00b73e70
+    cSPTransform_s00b3_ef30* FUN_00b73e70();           // 0x00b73e70
     void  LocalToWorldTransform(cSPTransform_s00b3_ef30* out);  // 0x00c897e0
 };
 struct cSpatialProxy;
@@ -1252,7 +1244,7 @@ bool __stdcall PickSegment(Thing* obj, Vec3* a, Vec3* b, Vec3* out)
         if (c)
             return c->Fn(a, b, out);
     }
-    World* w = (World*)SP::GonzagoModelWorld();
+    World* w = GetGonzagoModelWorld();
     if (w)
         w->AddRef();
     Handle* h = obj->GetHandle();
@@ -1293,7 +1285,7 @@ bool Owner::FindNearest(Vec3* pos, float r, u32 p4, RefObj** out)
         *out = 0;
         old->Release();
     }
-    World* w = (World*)SP::GonzagoModelWorld();
+    World* w = GetGonzagoModelWorld();
     if (w)
         w->AddRef();
     if ((w && w->Cast(pos, r, &vbeg, &f)) || w1->Cast(pos, r, &vbeg, &f)) {
@@ -1334,7 +1326,7 @@ bool Owner::Pick(int a, int b, u32 d, RefPtr* r, Vec3* out, u8 e)
     f.type = e;
     f.z = 0;
     f.e = d;
-    Obj* o = ((World*)SP::GonzagoModelWorld())->Pick(a, b, 0, &loc, 0, &f, 0, 0);
+    Obj* o = GetGonzagoModelWorld()->Pick(a, b, 0, &loc, 0, &f, 0, 0);
     if (!o) {
         o = w1->Pick(a, b, 0, &loc, 0, &f, 0, 0);
         if (!o)
@@ -1359,7 +1351,7 @@ float GetEditorFloat()
     Prop* p;
     if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *p->GetFloat();
-    PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
+    PropList* t = GetSceneB()->Fn2();
     if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *p->GetFloat();
     return f;
@@ -1476,9 +1468,9 @@ int MapErase::Erase(void* key)
     if (it.node != &header) {
         void* node = it.node;
         --count;
-        RBTreeIncrement((RBNode*)node);
+        RbtreeIncrement(node);
         RBTreeErase(node, &header);
-        operator delete[](node);
+        operator_delete(node);
         return 1;
     }
     return 0;
@@ -1493,7 +1485,7 @@ void MapInsert::Insert(void** out, void* parent, const int* key, char flag)
     else
         side = 0;
 
-    char* node = (char*)operator new[](0x14, g_str_Simulator, 0, 0, 0, 0);
+    char* node = (char*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
     if (node + 0x10)
         *(int*)(node + 0x10) = *key;
     RBTreeInsert(node, parent, &header, side);
@@ -1576,7 +1568,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (w) {
                 w->v00();
-                void* b = ((TerrainMgr_s00b3*)SP::GameModeManager())->Fn1((int)p, false);
+                void* b = Gonzago_Fn1()->Fn1((int)p, false);
                 w->v18(b, 0);
                 w->v04();
                 return 0;
@@ -1596,9 +1588,9 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (v) {
                 unsigned char buf[0x40];
-                ((SlotMessage*)buf)->Construct(0);
+                ((SlotMessage_s00b3*)buf)->Construct(0);
                 *(unsigned int*)(buf + 0x20) = 0x3047cb34;
-                ((SlotMessage*)buf)->Destruct();
+                ((SlotMessage_s00b3*)buf)->Destruct();
                 return 0;
             }
         }
@@ -1883,7 +1875,7 @@ bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned cha
     }
     bool result = (out->mpBegin != out->mpEnd);
     if (world != 0) world->Unlock();
-    if (hits.mpBegin != 0 && hits.mpBegin != buffer) operator delete[](hits.mpBegin);
+    if (hits.mpBegin != 0 && hits.mpBegin != buffer) operator_delete(hits.mpBegin);
     return result;
 }
 
@@ -1982,7 +1974,7 @@ RefPair_s00b3_8190* FUN_00b38b40(RefPair_s00b3_8190* first, RefPair_s00b3_8190* 
         while (cmp.FUN_00b385d0(&pivot, last))
             --last;
         if (first >= last) break;
-        RefPair_Swap((RefPair*)first, (RefPair*)last);
+        FUN_00b36610(first, last);
         ++first;
     }
     if (pivot.mpHandle) pivot.mpHandle->Decrement();
@@ -2353,8 +2345,8 @@ void C101Obj::UnregisterMessages()
 // @ 0x00b3d7a0
 void C101::M_d7a0()
 {
-    ((PlanetWatcher*)this)->Update();
-    ((HavokSystem*)this)->FUN_00b5a2d0();
+    ((FB57*)this)->f_00b515e0();
+    ((FB57*)this)->f_00b5a2d0();
     g_167ece0 = 1;
 }
 
@@ -2690,7 +2682,7 @@ Quaternion* cSpatialProxy::GetQuaternion(Quaternion* out)
     }
     case 2:
     {
-        cSPTransform_s00b3_ef30* m = mpSpatialObject->GetTransform();
+        cSPTransform_s00b3_ef30* m = mpSpatialObject->FUN_00b73e70();
         Quaternion local;
         q = &QuaternionFromMatrix33(local, m->mRot, 0.0f);
         break;
@@ -2731,7 +2723,7 @@ Matrix33* cSpatialProxy::GetMatrix(Matrix33* out)
     }
     case 2:
     {
-        cSPTransform_s00b3_ef30* m = mpSpatialObject->GetTransform();
+        cSPTransform_s00b3_ef30* m = mpSpatialObject->FUN_00b73e70();
         cSPTransform_s00b3_ef30 local(*m);
         out->Assign(local.mRot);
         return out;
@@ -2800,7 +2792,7 @@ void cSpatialProxy::GetTransform(cSPTransform_s00b3_ef30* out)
         break;
     case 2:
     {
-        cSPTransform_s00b3_ef30* r = mpSpatialObject->GetTransform();
+        cSPTransform_s00b3_ef30* r = mpSpatialObject->FUN_00b73e70();
         ((cSPTransformOps*)out)->Assign(r);
         uint8_t* p = &mpSpatialObject->mFlags;
         _ReadWriteBarrier();

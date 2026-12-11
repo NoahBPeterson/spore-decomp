@@ -25,23 +25,6 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
-struct IWin;
-struct V2;
-struct FixedPtrVec {  // defined in UTFSpore_Win32/Document.cpp
-    void Free();  // 0x008e2b20
-};
-struct WM {  // defined in UTFSpore_Win32/InputMan.cpp
-    IWin* UpdateCursorWindow(V2*, bool);  // 0x00959050
-};
-struct UIStringMan_s0099_9110 {  // defined in UTFSpore_Win32/StringTable.cpp
-    void ClearList();  // 0x00999790
-};
-void* ChooseAlloc(char);  // 0x00805510
-struct UIWindowInterface;
-void Pollinator(UIWindowInterface*, float*);  // 0x00806d10
-int OpenRecordAsStream(char, int*, void*);  // 0x00808660
-struct WindowAreaVec4;
-WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 void cSPUIImageAtlasMap_Init();  // 0x0080a700
 void RegisterLayoutCheat();  // 0x008129c0
 void FUN_00956d90();  // 0x00956d90
@@ -75,6 +58,7 @@ extern char sVtblMainWinHandler[];                                          // 0
 
 // Global heap operator new (EA allocator overload, retail 0x00f473a0) and delete[]
 void* __cdecl operator new(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);
+void __cdecl EastlDealloc(void* ptr);                                       // 0x00f47380
 
 // Retail helper functions (outside this translation unit)
 extern "C" void sOnEnterEscKeys(int a, int b, int c);                       // 0x0080a1a0
@@ -95,6 +79,8 @@ void __cdecl SetManager(WindowMgr* mgr);                                    // 0
 }  // namespace UTFWin
 }  // namespace EA
 
+extern "C" EA::UTFWin::WindowMgr* SP_WindowManager();                       // 0x0067caa0
+extern "C" EA::Allocator::ICoreAllocator* ChooseUIAllocator(int mode);      // 0x00805510
 
 struct IAppCanvas {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -114,6 +100,7 @@ struct IAppSystem {
     virtual void v14();
     virtual bool IsDebugEnabled();                                          // slot 21 (+0x54)
 };
+extern "C" IAppSystem* SP_AppSystem();                                      // 0x0067dd00
 
 // Retail SP::cConfigManager has +3 extra vtable slots before SetOption/GetOption/SavePreferences
 // compared to src/game/include/SP/cConfigManager.h (slots 8/9/12 in dev vs 11/12/15 in retail).
@@ -126,6 +113,7 @@ struct IConfigManagerRetail {
     virtual void v0d(); virtual void v0e();
     virtual void SavePreferences();                                         // slot 15 (+0x3c)
 };
+extern "C" IConfigManagerRetail* SP_ConfigManager();                        // 0x0067dd30
 
 struct IMovieSystem {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -135,8 +123,10 @@ struct IMovieSystem {
     virtual void v0d();
     virtual void StopRecording();                                           // slot 14 (+0x38)
 };
+extern "C" IMovieSystem* SP_MovieSystem();                                  // 0x0067de10
 
 struct IWindowMgrSub {
+    void ClearMouseFocus(int x, int y);                                     // 0x00959050
 };
 
 struct MainWinWindowVtbl {
@@ -256,6 +246,7 @@ struct IRefSlot3 {
 struct StringManRef {
     virtual ~StringManRef();                                                // slot 0  (+0x00)
     int mRefCount;                                                          // +0x04
+    void Close();                                                           // 0x00999790
 };
 
 static __forceinline void StoreVolatilePtr(void*& dst, void* val) {
@@ -297,6 +288,7 @@ struct WindowListenerVec {
     WindowListener** mpCap;                                                 // +0x08
     void erase(WindowListener** first, WindowListener** last);              // 0x00e25bd0
     void Grow(WindowListener** pos, WindowListener** val);                  // 0x00814a30
+    void Destroy();                                                         // 0x008e2b20
     void push_back(WindowListener*& tmp, WindowListener* elem) {
         WindowListener** end = mpEnd;
         if (end < mpCap) {
@@ -477,6 +469,7 @@ TextStyleManager* __cdecl GetStyleManager(int create);                      // 0
 void* __cdecl SP_EffectsRenderer();                                         // 0x0067de00
 void* __cdecl SP_CursorManager();                                           // 0x0067dd50
 const wchar_t* __cdecl SP_GetPluginsDir();                                  // 0x00688cd0
+void __cdecl GetMainWindowArea(RectT<float>* outArea);                      // 0x00805ea0
 
 struct DisplayInfo {
     int mData[8];
@@ -730,7 +723,7 @@ void SPUIMainWin::OnMouse(bool active)
     }
     if (vtbl->GetManager(static_cast<MainWinWindowSub*>(this))) {
         IWindowMgrSub* mgr = vtbl->GetManager(static_cast<MainWinWindowSub*>(this));
-        ((WM*)mgr)->UpdateCursorWindow(0, 0);
+        mgr->ClearMouseFocus(0, 0);
     }
 }
 
@@ -923,7 +916,7 @@ bool SPUIMainWin::ShutdownStringFactories()
     EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
     if (mpStringMan) {
         SetStringManager(0);
-        ((UIStringMan_s0099_9110*)mpStringMan)->ClearList();
+        mpStringMan->Close();
         StringManRef* ref = mpStringMan;
         if (ref) {
             mpStringMan = 0;
@@ -952,6 +945,7 @@ struct TitleScreenBBoxMgr {
 };
 
 TitleScreenBBoxMgr* __cdecl GetTitleScreenBBoxMgr();                        // 0x0067cad0
+void __cdecl SP_PollinatorIWin(EA::UTFWin::IWindow* win, RectT<float>* area); // 0x00806d10
 
 static inline const float& MaxFloatRef(const float& a, const float& b) {
     return (a > b) ? a : b;
@@ -970,7 +964,7 @@ bool SPUIMainWin::InitTitleScreen()
     mpTitleScreen->Init(L"TitleScreen", 0x40464100, true, 0x5b598fa);
     if (mpTitleScreen->FindWindowByID(0x362c790, true)) {
         RectT<float> area;
-        SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
+        GetMainWindowArea(&area);
         EA::UTFWin::IWindow* rootWin = mpTitleScreen->FindWindowByID(0x362c790, true);
         rootWin->SetArea(area);
         EA::UTFWin::IWindow* subWin = mpTitleScreen->FindWindowByID(0x362d0b0, true);
@@ -988,7 +982,7 @@ bool SPUIMainWin::InitTitleScreen()
         __assume(maxRatio > 0.0f);
         float scale = 1.0f / maxRatio;
         subWin->SetSize(subW * scale, subH * scale);
-        Pollinator((UIWindowInterface*)subWin, (float*)&area);
+        SP_PollinatorIWin(subWin, &area);
         GetTitleScreenBBoxMgr()->SetHighlight(mpTitleScreen->FindWindowByID(0x362c790, true), true, true);
     }
     return true;
@@ -1023,7 +1017,7 @@ void SPUIMainWin::Dtor()
     mStopwatch.Stop();
     if (mpDebugConsole) mpDebugConsole->Release();
     if (mpPropEditor) mpPropEditor->Release();
-    ((FixedPtrVec*)&mWindowListeners)->Free();
+    mWindowListeners.Destroy();
     if (mpCursor) mpCursor->Release();
     if (mpObject2a0) mpObject2a0->Release();
     StringManRef* ref = mpStringMan;
@@ -1104,7 +1098,7 @@ void SPUIMainWin::OnKeyDown()
 // @ 0x008145d0
 void SPUIMainWin::MovieToggle()
 {
-    IMovieSystem* ms = (IMovieSystem*)SP::MovieSystem();
+    IMovieSystem* ms = SP_MovieSystem();
     if (!ms) return;
     if (ms->IsRecording()) {
         ms->StopRecording();
@@ -1126,7 +1120,7 @@ struct ReadmeWString {
     }
     void FreeBuf(wchar_t* p) {
         if ((((int)((char*)mpCapacity - (char*)p) & -2) > 2) && p) {
-            operator delete[](p);
+            EastlDealloc(p);
         }
     }
     void RangeInitialize(const wchar_t* s);                                 // 0x00579a90
@@ -1184,7 +1178,7 @@ bool SPUIMainWin::KeyHandler2(int a, int key, int mod)
     if (key == 0x56) {
         if (mod == 0) { MovieToggle(); return true; }
     } else if (key == 0x70) {
-        if (((IAppSystem*)SP::AppSystem())->IsDebugEnabled() && SaveReadme(mod)) return true;
+        if (SP_AppSystem()->IsDebugEnabled() && SaveReadme(mod)) return true;
     }
     if (mbRouteInput) {
         if (mpFocus) {
@@ -1253,11 +1247,11 @@ void CaptureUICheat::Execute(EA::ArgScript::cArguments* args)
 {
     int captured;
     args->MainArguments(&captured, 0, 0x7fffffff);
-    IConfigManagerRetail* cm = (IConfigManagerRetail*)SP::ConfigManager();
+    IConfigManagerRetail* cm = SP_ConfigManager();
     int cur = cm->GetOption(0x631621a);
-    cm = (IConfigManagerRetail*)SP::ConfigManager();
+    cm = SP_ConfigManager();
     cm->SetOption(0x631621a, cur == 0);
-    cm = (IConfigManagerRetail*)SP::ConfigManager();
+    cm = SP_ConfigManager();
     cm->SavePreferences();
     if (cur != 0) {
         ArgScript_Output(mParser, "capture UI is off\n");
@@ -1270,7 +1264,7 @@ void CaptureUICheat::Execute(EA::ArgScript::cArguments* args)
 void ColorLocalizedCheat::ExecuteColor(EA::ArgScript::cArguments* args)
 {
     mSpec.Parse(args, mParser);
-    EA::UTFWin::WindowMgr* wm = (EA::UTFWin::WindowMgr*)SP::WindowManager();
+    EA::UTFWin::WindowMgr* wm = SP_WindowManager();
     if (wm) {
         wm->SetColorLocalized(mEnable);
         SP_cString_SetColorLocalized(mEnable);
@@ -1288,10 +1282,10 @@ void FixedStringHashtable::DoFreeNodes(FixedHashNode** buckets, unsigned n)
             char* str = node->mpBegin;
             int cap = node->mpCapacity - str;
             if (cap > 1 && str && str != node->mpFixedBuf)
-                operator delete[](str);
+                EastlDealloc(str);
             if (node != mpPoolSentinel) {
                 if (node < mpPoolBegin || node >= mpPoolEnd)
-                    operator delete[](node);
+                    EastlDealloc(node);
                 else {
                     node->mpFreeNext = mpFreeHead;
                     mpFreeHead = node;
@@ -1315,11 +1309,11 @@ void UITextStyleReader::Dtor()
     FixedHashNode** buckets = mStyles.mpBucketArray;
     mStyles.mnElementCount = 0;
     if (mStyles.mnBucketCount > 1 && buckets)
-        operator delete[](buckets);
+        EastlDealloc(buckets);
     if (mpVecCap - mpVecBegin > 1 && mpVecBegin)
-        operator delete[](mpVecBegin);
+        EastlDealloc(mpVecBegin);
     if (mpMapCap - mpMapBegin > 1 && mpMapBegin)
-        operator delete[](mpMapBegin);
+        EastlDealloc(mpMapBegin);
 }
 
 struct StyleResKey {
@@ -1344,7 +1338,7 @@ struct StyleByteVec {
     uint32_t mAlloc2;
     StyleByteVec(unsigned int n, const uint8_t& alloc);                     // 0x005e9f50
     void FreeBuf(char* b) {
-        if (b && ((int*)b)[-1]) operator delete[](b);
+        if (b && ((int*)b)[-1]) EastlDealloc(b);
     }
 };
 
@@ -1361,6 +1355,7 @@ struct TextStyleReaderFull : UITextStyleReader {
     ~TextStyleReaderFull() { Dtor(); }
 };
 
+int __cdecl OpenStyleRecordAsStream(int mode, const StyleResKey* key, IStyleRecord** out); // 0x00808660
 void __cdecl CloseStyleRecord(int handle);                                  // 0x006861d0
 
 // @ 0x00815bd0
@@ -1373,7 +1368,7 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
     key.typeID = 0x248f226;
     key.groupID = 0x248e873;
     IStyleRecord* rec;
-    int handle = OpenRecordAsStream(mode, (int*)&key, &rec);
+    int handle = OpenStyleRecordAsStream(mode, &key, &rec);
     if (handle != -1) {
         uint8_t alloc;
         StyleByteVec buf(rec->GetSize(), alloc);
@@ -1399,13 +1394,13 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
 // @ 0x00815ce0
 bool cSPUIMainWin_InitFonts()
 {
-    FontServer* fs = new (sUiAllocTag, 0, 0, 0, 0) FontServer((EA::Allocator::ICoreAllocator*)ChooseAlloc(1));
+    FontServer* fs = new (sUiAllocTag, 0, 0, 0, 0) FontServer(ChooseUIAllocator(1));
     fs->Init();
     fs->SetOption(FontServer::kOptionSmartFallback, 1);
     EA::Text::SetFontServer(fs);
     fs->AddSubstitution(L"web-default", L"Palatino Sans Infl Com");
     fs->AddSubstitution(L"monospace", L"Lucida Console");
-    TextStyleManager* sm = new (sUiAllocTag, 0, 0, 0, 0) TextStyleManager((EA::Allocator::ICoreAllocator*)ChooseAlloc(1));
+    TextStyleManager* sm = new (sUiAllocTag, 0, 0, 0, 0) TextStyleManager(ChooseUIAllocator(1));
     sTextSystem->mpStyleManager = sm;
     EA::Text::SetStyleManager(sm);
     LoadTextStyles(0x94da47e5, 0);
@@ -1680,7 +1675,7 @@ bool SPUIMainWin::Init()
     SP_CheatManager();
 
     if (sCommandLine && sCommandLine->FindSwitch(L"colorLocalized", 0, 0, 0) != -1) {
-        EA::UTFWin::WindowMgr* wmn = (EA::UTFWin::WindowMgr*)SP::WindowManager();
+        EA::UTFWin::WindowMgr* wmn = SP_WindowManager();
         if (wmn) {
             wmn->SetColorLocalized(true);
             SP_cString_SetColorLocalized(true);
