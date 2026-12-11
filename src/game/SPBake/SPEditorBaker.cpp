@@ -5459,8 +5459,8 @@ void  __fastcall FUN_00472540(void* self);                            // 0x00472
 void  __fastcall FUN_004a9b10(void* self);                            // 0x004a9b10 (thiscall, ret)
 void  __fastcall FUN_0041cc20(void* self, int, void* value);          // 0x0041cc20 (thiscall, ret 4)
 void  __fastcall FUN_0041ccc0(void* self, int, void* value);          // 0x0041ccc0 (thiscall, ret 4)
+bool __cdecl FUN_006a0ae0(void* list, unsigned id, int* count, char** data);    // 0x006a0ae0
 namespace SP {
-bool GetPropertyAsKeyArray(const cPropertyList* list, unsigned int id, int* count, EA::ResourceMan::Key** keys);  // 0x006a0ae0
 bool GetPropertyAsTransformArray(const cPropertyList* list, unsigned int id, int* count, cSPTransform** xforms);  // 0x006a0c30
 bool GetPropertyAsKey(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out);  // 0x006a1250
 }
@@ -8433,8 +8433,8 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     props = model->mpProperties;
     if (props != 0) {
         int count = 0;
-        EA::ResourceMan::Key* base = 0;
-        if (SP::GetPropertyAsKeyArray(props, 0x32f4549, &count, &base)) {
+        char* base = 0;
+        if (FUN_006a0ae0(props, 0x32f4549, &count, &base)) {
             uint32_t bits = part->mFlagsDcc;
             if ((bits & 0x80) != 0) {
                 Modifier* partXf = FUN_0043d220(part);
