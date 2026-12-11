@@ -169,7 +169,7 @@ extern "C" int          __cdecl   setjmp3(void* jb, int arg);                   
 // Glue to the bundled libjpeg, called through its public entry points.
 namespace lib_jpeg {
     jpeg_error_mgr* jpeg_std_error(void* errmgr);
-    void  jpeg_destroy(void* cinfo);
+    extern "C" void  FUN_00850370(void* cinfo) throw(...);
     void  jpeg_CreateDecompress(void* cinfo, int version, u32 structsize);          // 0x00857730
     extern "C" void  FUN_00857820(void* cinfo, int marker, int (*reader)(void*)) throw(...); // 0x00857820
     void  jpeg_stdio_src(void* cinfo, void* io);
@@ -190,7 +190,7 @@ namespace lib_jpeg {
 // Local Gimex JPEG helper functions (address in the comment).
 extern "C" int  ReadGimexApp0Marker(void* cinfo) throw(...);                                   // 0x00863c50
 extern "C" int  ReadCommentMarker(void* cinfo) throw(...);                                 // 0x00863d50
-extern "C" void JpgErrorExit(void* cinfo);                                         // 0x00863e40
+extern "C" void FUN_00863e40(void* cinfo) throw(...);                                         // 0x00863e40
 extern "C" void JpgConvertDecodedRow(u8* dst, u8* src, int width, int pixfmt, int flag); // 0x00863b70
 extern "C" u8*  JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* ginfo); // 0x008644f0
 extern "C" int  __stdcall JPG_open(GINSTANCE** out, void* io, int a3, int a4);     // 0x00864000
@@ -305,12 +305,12 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
     int            rc;
 
     cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
-    errmgr.error_exit = &JpgErrorExit;
+    errmgr.error_exit = &FUN_00863e40;
     memMgr = cinfo.mem;
 
     rc = setjmp3(jmpbuf, 0);
     if (rc != 0) {
-        lib_jpeg::jpeg_destroy(&cinfo);
+        lib_jpeg::FUN_00850370(&cinfo);
         return NULL;
     }
     lib_jpeg::jpeg_CreateDecompress(&cinfo, 0x3d, sizeof(cinfo));
@@ -340,7 +340,7 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
             lib_jpeg::jpeg_read_scanlines(&cinfo, rowBuf, 1);
     }
     lib_jpeg::jpeg_finish_decompress(&cinfo);
-    lib_jpeg::jpeg_destroy(&cinfo);
+    lib_jpeg::FUN_00850370(&cinfo);
     if (ok != 0) {
         bpp = 24;
         if (outComponents == 1)
@@ -476,10 +476,10 @@ int __stdcall JPG_read(GINSTANCE* gx, const GINFO* ginfo, u8* dst, int stride)
     int            ok = 1;
 
     cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
-    errmgr.pub.error_exit = &JpgErrorExit;
+    errmgr.pub.error_exit = &FUN_00863e40;
 
     if (setjmp(errmgr.setjmp_buffer) != 0) {
-        lib_jpeg::jpeg_destroy(&cinfo);
+        lib_jpeg::FUN_00850370(&cinfo);
         return 0;
     }
     lib_jpeg::jpeg_CreateDecompress(&cinfo, 0x3d, sizeof(cinfo));
@@ -506,7 +506,7 @@ int __stdcall JPG_read(GINSTANCE* gx, const GINFO* ginfo, u8* dst, int stride)
         }
     }
     lib_jpeg::jpeg_finish_decompress(&cinfo);
-    lib_jpeg::jpeg_destroy(&cinfo);
+    lib_jpeg::FUN_00850370(&cinfo);
     return ok;
 }
 
@@ -641,7 +641,7 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
         }
     }
 
-    errmgr.pub.error_exit = &JpgErrorExit;
+    errmgr.pub.error_exit = &FUN_00863e40;
     cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
     if (setjmp3(jmpbuf, 0) == 0) {
         lib_jpeg::jpeg_create_compress(&cinfo);
@@ -688,7 +688,7 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
     }
     if (buf != NULL)
         gfree(buf);
-    lib_jpeg::jpeg_destroy(&cinfo);
+    lib_jpeg::FUN_00850370(&cinfo);
     return ok;
 }
 

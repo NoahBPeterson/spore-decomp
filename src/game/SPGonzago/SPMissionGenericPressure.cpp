@@ -17,6 +17,13 @@
 #include "SP/cSPMissionHappinessEvent.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cHerd.h"
+struct RefObj4;
+struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
+};
+struct O_00c48e50 {  // defined in SPGonzago/SmallFunctions.cpp
+    void push(unsigned int);  // 0x00c48e50
+};
 struct cSPMission_s00c4_98e0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c49f90();  // 0x00c49f90
 };
@@ -162,7 +169,6 @@ namespace SP {
 extern wchar_t gEmptyString16[];                       // 0x01667bac `?gEmptyString16@eastl@@3PA_WA`
 }
 namespace SP {
-void __cdecl FreeArray(void* block);                   // 0x00f47380 operator delete[]
 }
 namespace SP {
 struct WString {
@@ -181,7 +187,7 @@ struct WString {
     {
         if (((int32_t)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2) {
             if (mpBegin)
-                FreeArray(mpBegin);
+                operator delete[](mpBegin);
         }
     }
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
@@ -344,7 +350,7 @@ public:
 };
 }
 namespace SP {
-cScaleSource* __cdecl FUN_0107bcb0();                  // 0x0107bcb0
+extern "C" cScaleSource* __cdecl FUN_0107bcb0() throw(...);                  // 0x0107bcb0
 }
 namespace SP {
 uint32_t g_placeloyaltyBooster = 0;                 // 0x01691670 `k_placeloyaltybooster`
@@ -468,7 +474,7 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
 
     bool ok = cSPMission_s00c5_62b0::Init();
     ((SP::cSPMission*)this)->Accept();
-    FUN_00c45cf0(mpActivePlanet);
+    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)mpActivePlanet);
 
     WString text;
     GetText(0xf5e91374, &text);
