@@ -86,7 +86,6 @@ struct CubeOwner
 
 // ---- items of slice s00f708d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float DAT_01485720 = 1.0f;    // 1.0f
-extern float DAT_013ec4b8;    // 1e-08f
 extern const float DAT_016c9a20;
 struct V4 {
     float x, y, z, w;
@@ -2839,7 +2838,7 @@ float CCubeQuery::QueryD(const V4* dir)
     GetCameraDirInfo(mpViewer, &camDir);
 
     float dx = dir->x, dy = dir->y, dz = dir->z;
-    float dscale = 1.0f / SqrtF((dx * dx + dy * dy + dz * dz) + DAT_013ec4b8);
+    float dscale = 1.0f / SqrtF((dx * dx + dy * dy + dz * dz) + 1e-08f);
     float cscale = 1.0f / SqrtF(camLoc.x * camLoc.x + camLoc.y * camLoc.y + camLoc.z * camLoc.z);
 
     camDir.x += cscale * camLoc.x;

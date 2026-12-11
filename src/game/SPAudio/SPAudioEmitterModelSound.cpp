@@ -18,9 +18,9 @@ struct cEmitterModelSound {
 namespace SP {
 namespace Audio {
 
-extern float gOneFloat;        // 0x1485720  1.0f
+static const float gOneFloat = 1.0f;        // 0x1485720  1.0f
 double gEpsilon = 1e-06;        // 0x13f11c0  1e-6 (a double: retail Tick loads it with fld qword)
-extern float gNegOneFloat;     // 0x13eb1bc -1.0f
+static const float gNegOneFloat = -1.0f;     // 0x13eb1bc -1.0f
 float gDefaultGain = 1e+06f;     // 0x13ef548
 
 struct IAudioEmitter {

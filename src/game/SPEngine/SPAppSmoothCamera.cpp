@@ -34,10 +34,7 @@
 namespace SP { class cICameraManager; }
 namespace EA { namespace IO { class IStream; } }
 
-extern const float g_1473c70;          // 0x01473c70
-extern const float g_13ef580;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
-extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
 extern bool g_cameraDebug;              // 0x016389d0 (debug flag, name coined)
 extern const float kPi;                 // 0x0153efc8 (literal 3.1415927f)
 extern const float g_kPiOver6; // 0x0153f194 (0.5235988)
@@ -570,7 +567,7 @@ bool cSmoothCameraController::HandleRequest(unsigned int id)
         return true;
     case 0x0101b527: {
         float f = mZoomLevels.mpBegin[mCurrentZoomLevel];
-        float d = ConstrainDistanceAlongCurve(f - (f + g_1473c70) * mKeyboardZoomScale * g_13ef580);
+        float d = ConstrainDistanceAlongCurve(f - (f + 1e+01f) * mKeyboardZoomScale * 0.02f);
         mContinuousZoomDistance = d;
         unsigned int n = (unsigned int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin) - 1;
         unsigned int i = 0;
@@ -655,11 +652,11 @@ void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVe
     v3.z = v1.x * dy - v1.y * dx;
 
     float axes[9];
-    float i1 = 1.0f / sqrtf(v1.z * v1.z + v1.y * v1.y + v1.x * v1.x + g_13ec4b8);
+    float i1 = 1.0f / sqrtf(v1.z * v1.z + v1.y * v1.y + v1.x * v1.x + 1e-08f);
     axes[0] = v1.x * i1; axes[1] = v1.y * i1; axes[2] = v1.z * i1;
-    float i2 = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + g_13ec4b8);
+    float i2 = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + 1e-08f);
     axes[3] = dx * i2; axes[4] = dy * i2; axes[5] = dz * i2;
-    float i3 = 1.0f / sqrtf(v3.z * v3.z + v3.y * v3.y + v3.x * v3.x + g_13ec4b8);
+    float i3 = 1.0f / sqrtf(v3.z * v3.z + v3.y * v3.y + v3.x * v3.x + 1e-08f);
     axes[6] = v3.x * i3; axes[7] = v3.y * i3; axes[8] = v3.z * i3;
 
     Quat tmp;
@@ -731,7 +728,7 @@ void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve
     float fx = cx - position->x;
     float fy = cy - position->y;
     float fz = cz - position->z;
-    float inv = 1.0f / sqrtf(fy * fy + fz * fz + fx * fx + g_13ec4b8);
+    float inv = 1.0f / sqrtf(fy * fy + fz * fz + fx * fx + 1e-08f);
     fx *= inv; fy *= inv; fz *= inv;
 
     float inv2 = 1.0f / sqrtf(fx * fx + fy * fy);

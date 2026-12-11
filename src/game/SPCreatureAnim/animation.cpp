@@ -236,8 +236,8 @@ struct S99f090 { S99f090* f(); };
 // ---- items of slice s0099f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint32_t kAnimElemSize[16];        // 0x015504cc : bytes per channel element, by type nibble
 extern int g_animSerial;                        // 0x0166b260
-extern const float g_one;                       // 0x01485720
-extern const float kQuatEpsilon;                // 0x013f11c8 (1e-6)
+static const float g_one = 1.0f;                       // 0x01485720
+static const float kQuatEpsilon = 1e-06f;                // 0x013f11c8 (1e-6)
 typedef unsigned int uint;
 static inline int Strlen(const char* s)
 {
@@ -428,10 +428,10 @@ static inline float Clamp01(float f)
 // ---- items of slice s0099bf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
 extern "C" double acos(double);
-extern const float g_eps;    // 0x013ebca0  0.0001f
+static const float g_eps = 0.0001f;    // 0x013ebca0  0.0001f
 extern const float g_zero;   // 0x01485378  0.0f
-extern const float g_two;    // 0x01470f1c  2.0f
-extern const float g_negone; // 0x013eb1bc
+static const float g_two = 2.0f;    // 0x01470f1c  2.0f
+static const float g_negone = -1.0f; // 0x013eb1bc
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 #pragma intrinsic(sqrt)
 #pragma intrinsic(acos, sin)

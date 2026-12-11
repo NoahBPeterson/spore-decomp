@@ -10,9 +10,6 @@ using EA::ArgScript::cArguments;
 // unnamed retail callees and globals (address in the comment)
 extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);  // 0x932e80
 extern "C" char g_145b38c[], g_145b380[], g_13eb844[], g_13eb90c[], g_13eb938[];   // vtables retail relocates here
-extern const float g_1471064;             // 0x1471064
-extern const float g_140f7ac;             // 0x140f7ac
-extern const float g_1485720;             // 0x1485720
 
 // ---- items of slice s00addb50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void  (__thiscall *TC_v0)(void*);
@@ -31,9 +28,9 @@ struct SpVec3 {
     void* erase(void* begin, void* end);            // 0x50f740
     void  DoInsertValue(void* pos, const void* value);  // 0x4b5ad0
 };
-extern const float g_1471064;             // 0x1471064
-extern const float g_140f7ac;             // 0x140f7ac
-extern const float g_1485720;             // 0x1485720
+// 0x1471064
+// 0x140f7ac
+// 0x1485720
 // ---- items of slice s00addb50 end
 
 // @ 0x00ade1d0
@@ -58,7 +55,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     }
 
     float zero = 0.0f;
-    float k1471064 = g_1471064;
+    float k1471064 = 0.5f;
     *(float*)((char*)o + 0x80) = zero;
     *(float*)((char*)o + 0x84) = zero;
     *(float*)((char*)o + 0x88) = zero;
@@ -67,7 +64,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     *(float*)((char*)o + 0x60) = k1471064;
     *(float*)((char*)o + 0x1c) = zero;
     *(float*)((char*)o + 0x20) = zero;
-    *(float*)((char*)o + 0x64) = g_140f7ac;
+    *(float*)((char*)o + 0x64) = 5e+03f;
     *(float*)((char*)o + 0x24) = zero;
     *(float*)((char*)o + 0x28) = zero;
     o[0x10] = 3;
@@ -76,7 +73,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     o[4] = 0;
     *(char*)((char*)o + 0x44) = 0;
     *(float*)((char*)o + 0x54) = zero;
-    *(float*)((char*)o + 0x58) = g_1485720;
+    *(float*)((char*)o + 0x58) = 1.0f;
     *(char*)((char*)o + 0x2c) = 0;
     *(char*)((char*)o + 0x3d) = 0;
     *(float*)((char*)o + 0x0c) = zero;

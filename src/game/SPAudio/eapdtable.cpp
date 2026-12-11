@@ -133,7 +133,6 @@ bool __cdecl fx_register_decal()
 // @ 0x00a627d0
 static const float g_1485720 = 1.0f;      // 0x01485720 (1.0f)
 static const float g_13eb95c = 3.0f;      // 0x013eb95c (3.0f)
-extern const double g_14554f8;      // 0x014554f8 (1/6)
 
 static __forceinline void fx_decal_send(FXTableBase* self, float v)
 {
@@ -173,7 +172,7 @@ void __cdecl fx_decal_update(FXTableBase* self, float v)
     float b = tbl->elems[i].value;
     float d = tbl->elems[i + 2].value;
     float e = tbl->elems[i + 1].value - b;
-    float r = b + t * (e - (1.0f - t) * (d + a * 2.0f - g_13eb95c * b + t * (d - a - g_13eb95c * e)) * g_14554f8);
+    float r = b + t * (e - (1.0f - t) * (d + a * 2.0f - g_13eb95c * b + t * (d - a - g_13eb95c * e)) * 0.16666670143604279);
     fx_decal_send(self, r);
 }
 

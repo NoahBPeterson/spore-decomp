@@ -2145,9 +2145,9 @@ struct RootThunk { void* __thiscall RootOnly(void* p); };
 // ---- items of slice s00a027a0 end
 
 // ---- items of slice s00a04d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_maxFloat;    // 0x01448a84 = FLT_MAX
-extern float g_two;         // 0x01470f1c = 2.0f
-extern float g_one;         // 0x01485720 = 1.0f
+static const float g_maxFloat = 3.4028235e+38f;    // 0x01448a84 = FLT_MAX
+static const float g_two = 2.0f;         // 0x01470f1c = 2.0f
+static const float g_one = 1.0f;         // 0x01485720 = 1.0f
 extern float g_tiny;        // 0x01551a8c = 0.001f
 float g_piOver2 = 1.5707964f;     // 0x01447a08 = 1.5707964f
 extern int   g_thingFlag;   // 0x01551a7c (nonzero => a global object exists)
@@ -2317,7 +2317,7 @@ float g_f1 = 1.0f;                   // 0x015518e0..ec (1.0f x4) -- four separat
 float g_f2 = 1.0f;
 float g_f3 = 1.0f;
 float g_f4 = 1.0f;
-extern const float g_half;              // 0x01471064
+static const float g_half = 0.5f;              // 0x01471064
 extern const float g_zero;              // 0x01485378
 struct Vector3_s00a0_5c20 {
     float x, y, z;
@@ -2545,7 +2545,7 @@ virtual void w19();
 struct VariantBuilder {
     void SetU32(uint32_t* pValue);      // 0x00422eb0 (thiscall, ret 4)
 };
-extern const float g_one_s00a0_5c20;               // 0x01485720
+static const float g_one_s00a0_5c20 = 1.0f;               // 0x01485720
 cViewer_s00a0_5c20* __cdecl GetViewer();           // 0x0067dd50
 // ---- items of slice s00a05c20 end
 
@@ -3152,7 +3152,7 @@ virtual void r8();
 // ---- items of slice s00a08b00 end
 
 // ---- items of slice s00a0bcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float  g_kNegOne_13eb1bc;        // 0x013eb1bc
+static const float g_kNegOne_13eb1bc = -1.0f;        // 0x013eb1bc
 extern void*  g_pRandom_166cd30;        // 0x0166cd30 (EA::Random::RandomMersenneTwister)
 typedef unsigned short uint16;
 const char* const kEastlFile =

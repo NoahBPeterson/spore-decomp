@@ -558,7 +558,7 @@ void* __cdecl FUN_0067de30();                          // 0x0067de30 PropertyMan
 // ---- items of slice s00d58a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char   gAbandonedVtbl;   // 0x0147b9ec
 float gConst77FBC = 200.0f;      // 0x01477fbc (200.0f)
-extern float  gConst853E0;      // 0x014853e0 (4.0f)
+static const float gConst853E0 = 4.0f;      // 0x014853e0 (4.0f)
 typedef unsigned int uintptr_t;
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -1465,9 +1465,9 @@ extern const char kAllocatorFile[];      // 0x013ebb38  "allocator.h"
 extern const char kCityVisualizerName[] = "Simulator/cCityVisualizer"; // 0x0145a270  "Simulator/cCityVisualizer"
 extern const char kAbandonedName[] = "Simulator/cAbandonedCitizenVisualizer";      // 0x0145a248  "Simulator/cAbandonedCitizenVisualizer"
 extern void* g_EmptyBuckets;          // 0x0154df28  empty bucket array (1 bucket)
-extern const float kOne;              // 0x01485720
+static const float kOne = 1.0f;              // 0x01485720
 extern const float kTwo = 2.0f;              // 0x01470f1c
-extern const float kHalf;             // 0x01471064
+static const float kHalf = 0.5f;             // 0x01471064
 extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
 extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
@@ -4135,8 +4135,8 @@ struct Elem16 {
 extern const char g_szSimulator[];        // 0x013f09b4 "Simulator"
 extern const char g_szAllocatorH[];       // 0x013ebb38 eastl allocator.h path
 extern const float g_HK_REAL_ZERO;        // 0x01485378
-extern const float g_HK_REAL_ONE;         // 0x01485720
-extern const float g_zero_13eb1bc;        // 0x013eb1bc (0.0f)
+static const float g_HK_REAL_ONE = 1.0f;         // 0x01485720
+static const float g_zero_13eb1bc = -1.0f;        // 0x013eb1bc (0.0f)
 extern const float g_acos_one;            // 0x0169ec80 quaternion/axis constant fed to FUN_0059aed0
 void* __cdecl operator_new(uint32 size, const char* pName, int a, int b, const char* pAlloc, uint32 line); // 0x00f473a0
 struct QuatPair {
@@ -4238,7 +4238,6 @@ template <class R, class A> static inline R VC1_s00d5_b0c0(void* o, int slot, A 
     typedef R(__thiscall * Fn)(void*, A);
     return ((Fn)(*(void***)o)[slot])(o, a);
 }
-extern const float g_14853e0;                   // 0x014853e0  decal scale
 struct AudioSystem {
 virtual void v00();
 virtual void v04();
@@ -4439,8 +4438,8 @@ extern float gDefaultDstX;                                 // 0x0169ec28 (defaul
 extern float gDefaultDstY;                                 // 0x0169ec2c
 extern float gDefaultDstZ;                                 // 0x0169ec30
 extern const float gMaxApproach = 2.0f;                           // 0x01583e68
-extern const float kTrailMoveThreshold;                    // 0x014853e0
-extern const float kTrailNormalizeEpsilon;                 // 0x013ec4b8
+static const float kTrailMoveThreshold = 4.0f;                    // 0x014853e0
+static const float kTrailNormalizeEpsilon = 1e-08f;                 // 0x013ec4b8
 #pragma intrinsic(sqrt)
 void __cdecl operator delete[](void* p);                   // 0x00f47380
 struct Waypoint { float f[15]; };                          // 0x3c bytes
@@ -4748,7 +4747,7 @@ struct TribeTrailOwner
 // ---- items of slice s00d60ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // thunk 0x011e0744
 char g_Init169ec25 = 0;     // 0x0169ec25
-extern float g_eps_13ec4b8;   // 0x013ec4b8
+static const float g_eps_13ec4b8 = 1e-08f;   // 0x013ec4b8
 extern float g_c1470f1c;      // 0x01470f1c
 extern float g_c1471064;      // 0x01471064
 extern float g_c147b9a4;      // 0x0147b9a4
@@ -7199,7 +7198,7 @@ void Viz_s00d5_b0c0::FUN_00d5b9f0()
     void* r2 = ((CityGet)(*(void***)CITY)[0x58 / 4])(CITY, &center2, radius, r1);
 
     ((cActionCircle_s00d5_b0c0*)((char*)this + 0xbd4))->SetAtCenter(r2, &center2, radius, r1);
-    ((cActionCircle_s00d5_b0c0*)((char*)this + 0xbd4))->EmitCopy(&pts, g_14853e0);
+    ((cActionCircle_s00d5_b0c0*)((char*)this + 0xbd4))->EmitCopy(&pts, 4.0f);
 }
 
 // @ 0x00d5bc30

@@ -2396,7 +2396,6 @@ int gDefaultLookupValue;
 int gNoColor = -1;
 int gDefaultColor = 0xffaabeff;
 extern char  DAT_015acb40;
-extern float g_1485720;     // 1.0f
 float gTierSmallMin, gTierSmallMax, gTierMediumMin, gTierMediumMax, gTierLargeMin, gTierLargeMax;
 float gClampMinGroupA, gClampMaxGroupA, gClampMinGroupB, gClampMaxGroupB;
 float gPickRadiusMargin = 0.5f;
@@ -7084,8 +7083,8 @@ int __cdecl f_00eec580(int p)
 // @ 0x00eed3f0
 float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* out)
 {
-    float lo = g_1485720;
-    float hi = g_1485720;
+    float lo = 1.0f;
+    float hi = 1.0f;
 
     switch (key->mTypeID) {
     case 0x24682294:

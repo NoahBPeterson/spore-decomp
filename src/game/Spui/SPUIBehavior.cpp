@@ -239,8 +239,6 @@ enum BehaviorInterfaceId {
   kIID_IAction = 0x02439c2f,
 };
 
-extern float g_13f9428;                    // 0x013f9428
-extern float g_141569c;                    // 0x0141569c
 float __cdecl EaseAbs(float v);            // 0x00571ce0
 
 struct TimeFunctionObj {
@@ -1630,7 +1628,7 @@ void TimeFunctionObj::SetNegated(unsigned char negated)
   int n = 0x14d;
   float step = mParamDuration / static_cast<float>(n - 0x21);
   float t = mWorkTimeFrom;
-  float eps = g_13f9428;
+  float eps = 0.001f;
   float target = mpVtblPrimary->GetCurrentValue(this);
   mbNegated = negated;
   float cur = Evaluate(t);
@@ -1640,7 +1638,7 @@ void TimeFunctionObj::SetNegated(unsigned char negated)
     cur = Evaluate(t);
     if (rising != (cur > target)) {
       rising = !rising;
-      step = g_141569c * step;
+      step = (-0.47f) * step;
     }
   }
   mTime = t;

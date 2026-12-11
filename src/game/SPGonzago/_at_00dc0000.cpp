@@ -202,7 +202,7 @@ extern const float kRingRadiusB;                              // 0x0159d594 25.0
 extern const float kRingRadiusC;                              // 0x0159d598 25.0
 extern const float kRingRadiusD;                              // 0x0159d590 25.0
 extern const float kRingRadiusE;                              // 0x0159d5e0 25.0
-extern const float kRingWeightA;                              // 0x013eb1bc -1.0
+static const float kRingWeightA = -1.0f;                              // 0x013eb1bc -1.0
 extern const float kRingWeightB;                              // 0x0159d5ec -1.0
 extern const float kRingWeightC;                              // 0x0159d5e4 -1.0
 extern const float kRingField6b4;                             // 0x0159d618 3.5
@@ -535,17 +535,17 @@ extern const float k3c20_basis[9];                // 0x0169fa18
 extern const float k3c20_scale;                   // 0x0169fa08
 extern const float k3940_angles[5];               // 0x016dc0d4
 extern const float k3940_vecs[15];                // 0x016dba24
-extern const float k3940_randmul;                 // 0x0147c320
-extern const float k3940_randlo;                  // 0x0147c318
-extern const float k3940_randhi;                  // 0x01423748
+static const float k3940_randmul = 2.0f;                 // 0x0147c320
+static const float k3940_randlo = 2.0f;                  // 0x0147c318
+static const float k3940_randhi = 2.0f;                  // 0x01423748
 extern const int   k3eb0_lim_a;                   // 0x0159d580
 extern const float k3e10_lim_b;                   // 0x01485378
 extern const int   k3eb0_lim_c;                   // 0x0159d584
 extern const int   k43a0_lim_d;                   // 0x0159d588
-extern const float k3f10_near;                    // 0x01469358
+static const float k3f10_near = 999999.0f;                    // 0x01469358
 extern const float k4460_r;                       // 0x0159d5dc
 extern const float k3c20_n;                       // 0x0159d58c
-extern const float k40a0_max;                     // 0x0147c300
+static const float k40a0_max = 3.4028235e+38f;                     // 0x0147c300
 extern const int   k43a0_tool;                    // 0x0169f754
 extern char  g_1601760;                           // 0x01601760 sMathRandom
 #define VFN(p, off)     (((void**)*(void**)(p))[(off) / 4])

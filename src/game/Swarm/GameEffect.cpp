@@ -199,7 +199,7 @@ struct cSPEditorModel_s004a_d550 {
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_Messaging_GetServer();                                    // (0x883860)
 extern float   g_realZero;            // (0x1485378)
-extern float   g_realOne;             // (0x1485720)
+static const float g_realOne = 1.0f;             // (0x1485720)
 extern char    g_mat1678b78[];        // (0x1678b78) identity Matrix3
 extern char vtable_Eff0[];            // (0x1458788)
 extern char vtable_Eff1[];            // (0x14599e8)

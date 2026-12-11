@@ -436,8 +436,6 @@ float g_016ded40 = 0.0f;              // 0x016ded40  default event origin, z
 extern const float g_01470f1c = 2.0f;        // 0x01470f1c  2.0f
 extern const float g_013ec4b4 = 0.9f;        // 0x013ec4b4  0.9f
 static const float g_01485720 = 1.0f;        // 0x01485720  1.0f
-extern const float g_014996fc;        // 0x014996fc  FLT_MAX
-extern const float g_013eb1bc;        // 0x013eb1bc  -1.0f
 typedef void* Vp;
 struct cVec3 {
     float x;
@@ -546,7 +544,7 @@ static inline void InitAgentEvent(cAgentEvent& ev)
     ev.mf20 = g_01485720;
     ev.mf60 = g_01470f1c;
     ev.mf64 = g_013ec4b4;
-    ev.mf68 = g_014996fc;
+    ev.mf68 = 3.4028235e+38f;
     ev.mpObject = 0;
     ev.mpField04 = 0;
     ev.mpField08 = 0;
@@ -917,7 +915,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
 
         Vp extra = VC1U(obj3, 0x0c, 0x2dd8c33u);
         if (extra != 0)
-            ((cAgentExtra*)extra)->mf660 = g_013eb1bc;
+            ((cAgentExtra*)extra)->mf660 = (-1.0f);
 
         VC0(obj3, 0x04);            // Release
     }

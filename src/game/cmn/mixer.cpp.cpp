@@ -8,7 +8,7 @@
 #include "rw/audio/core/Voice.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float  kOne;           // 0x01485720  1.0f
+static const float kOne = 1.0f;           // 0x01485720  1.0f
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
@@ -22,7 +22,7 @@ typedef signed int s32;
 typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
-extern const float  kOne;           // 0x01485720  1.0f
+// 0x01485720  1.0f
 struct SampleBuffer {
     void* mpSystem;      // +0x00
     u8*   mpStorage;     // +0x04

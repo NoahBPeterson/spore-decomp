@@ -7,9 +7,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern float g_2pi;    // 0x0155145c = 6.28318548f   (2*pi)
 extern float g_eps;    // 0x014479b0 = 1.0e-6f
-extern float g_m1;     // 0x013eb1bc = -1.0f
-extern float g_2;      // 0x01470f1c = 2.0f
-extern float g_half;   // 0x01471064 = 0.5f
+static const float g_m1 = -1.0f;     // 0x013eb1bc = -1.0f
+static const float g_2 = 2.0f;      // 0x01470f1c = 2.0f
+static const float g_half = 0.5f;   // 0x01471064 = 0.5f
 #pragma intrinsic(_ReadWriteBarrier)
 #include <math.h>
 #include <xmmintrin.h>
@@ -31,9 +31,9 @@ typedef char dynamics_vertebra_size_check[(sizeof(nSPCreatureAnim::dynamics_vert
 typedef unsigned int uint;
 extern float g_2pi;    // 0x0155145c = 6.28318548f   (2*pi)
 extern float g_eps;    // 0x014479b0 = 1.0e-6f
-extern float g_m1;     // 0x013eb1bc = -1.0f
-extern float g_2;      // 0x01470f1c = 2.0f
-extern float g_half;   // 0x01471064 = 0.5f
+// 0x013eb1bc = -1.0f
+// 0x01470f1c = 2.0f
+// 0x01471064 = 0.5f
 struct SA {
     void*    q0_0;                // +0x00 pointer used by 009d0460/009d0b10
     void*    p04;                 // +0x04 pointer
@@ -106,11 +106,11 @@ struct HostH {
 // ---- items of slice s009cfd40 end
 
 // ---- items of slice s009d0c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float g_animEpsilon_014479b0;   // 0x014479b0  1.0e-6f
-extern "C" const float g_animSentinel_014479b4;  // 0x014479b4  1.0e6f
-extern "C" const float g_negSentinel_013ef654;   // 0x013ef654  -1.0e6f
-extern "C" const float g_centi_013eb960;         // 0x013eb960  0.01f
-extern "C" const float g_one_01485720;           // 0x01485720  1.0f
+static const float g_animEpsilon_014479b0 = 1e-06f;   // 0x014479b0  1.0e-6f
+static const float g_animSentinel_014479b4 = 1e+06f;  // 0x014479b4  1.0e6f
+static const float g_negSentinel_013ef654 = -1e+06f;   // 0x013ef654  -1.0e6f
+static const float g_centi_013eb960 = 0.01f;         // 0x013eb960  0.01f
+static const float g_one_01485720 = 1.0f;           // 0x01485720  1.0f
 extern "C" const float g_twoPi_0155145c;         // 0x0155145c  2*pi
 extern "C" const float g_dynClampLo_0166c090;    // 0x0166c090
 extern "C" const float g_dynClampHi_0166c098;    // 0x0166c098
@@ -256,7 +256,7 @@ uint8_t  gShearCorrectionEnabled = 1;   // 0x01551256  enable per-entry shear co
 float    sMaxShearAngle;   // 0x0166c680  lazily initialised: pi/2
 float    sMinAngleScale;   // 0x0166c684  lazily initialised: 75deg / 30deg
 uint32_t sAngleScaleInitFlags;   // 0x0166c688  lazy-init bit flags
-extern float    g_big;       // 0x014479b4  largest useful 1e6
+static const float g_big = 1e+06f;       // 0x014479b4  largest useful 1e6
 extern float    g_tiny;      // 0x01551258  1e-12
 struct Group                                        // 0x38 bytes
 {
@@ -349,7 +349,7 @@ extern const float kMinWeight;         // 0x15514cc  0.01
 extern const float kLenToTime0;        // 0x15514d8  0.25
 extern const float kLenToTime1;        // 0x15514d4  0.4
 extern const float kSmooth;            // 0x15514dc  0.75
-extern const float kTiny;              // 0x14479b0  1e-6
+static const float kTiny = 1e-06f;              // 0x14479b0  1e-6
 extern const float kSpeedBlend;        // 0x15514e0  1.0
 extern const float kAmpA;              // 0x15514e8  1.0
 extern const float kAmpB;              // 0x15514ec  1.0
@@ -359,10 +359,10 @@ extern float g_RampScale;              // 0x1550b70  0.1
 extern int g_RoundRatios;              // 0x166c048
 extern const float kEpsSq;             // 0x15514bc  2.0
 extern const float kEpsK;              // 0x15514c0  0.11
-extern const float kBlendNear;         // 0x141b034  0.625
-extern const float kBlendFar;          // 0x13fe14c  0.375
-extern const float kHalfPi;            // 0x1447a08
-extern const float kHalfSpeedTerm;     // 0x1485548  1.5
+static const float kBlendNear = 0.625f;         // 0x141b034  0.625
+static const float kBlendFar = 0.375f;          // 0x13fe14c  0.375
+static const float kHalfPi = 1.5707964f;            // 0x1447a08
+static const float kHalfSpeedTerm = 1.5f;     // 0x1485548  1.5
 extern const float kZero;              // 0x1485378  0.0
 extern const float kMaxAngle;          // 0x1447a2c  7.853982 (copied into a function-local static on first use)
 #pragma intrinsic(sqrt, sin, cos, atan2, fabs)
@@ -582,13 +582,8 @@ uint32 sInvSqrtScaleGuard;                             // its guard dword
 // ---- items of slice s009d3950 end
 
 // ---- items of slice s009d5600 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1485720;   // 0x01485720  1.0f
 extern const float g_1485378;   // 0x01485378  0.0f
-extern const float g_14479b0;   // 0x014479b0  1e-6f
-extern const float g_1471064;   // 0x01471064  0.5f
-extern const float g_13ec488;   // 0x013ec488 -0.5f
 extern const float g_1551520;   // 0x01551520  3.0f
-extern const float g_13f89bc;   // 0x013f89bc  1e-5f
 extern const float g_15514e4;   // 0x015514e4  1.0f
 extern const float g_1551524;   // 0x01551524  0.1f
 typedef unsigned char u8;
@@ -673,7 +668,6 @@ struct Ent
 
 // ---- items of slice s009d63e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_15514e0;    // 1.0f
-extern const float g_1447a38;    // 1.6651092f
 extern const float g_166c7d4;    // exp clamp threshold
 extern int         g_15509f0;
 typedef unsigned int u32;
@@ -765,7 +759,7 @@ void  __cdecl FUN_009c0860(void* a);
 // ---- items of slice s009d75b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_01550b24, g_01550b28, g_01550b2c, g_01550b30, g_01550b34, g_01550b38, g_01550b3c;
 extern const float g_01550b44, g_01550b48, g_01550b4c, g_01550b50, g_01550b54, g_01550b58, g_01550b5c;
-extern const float g_01550b60, g_01550b64, g_01550b68, g_01471064;
+extern const float g_01550b60, g_01550b64, g_01550b68;
 extern const float g_0166c024, g_0166c028, g_0166c02c, g_0166c038, g_0166c03c, g_0166c040, g_0166c044;
 void* __cdecl EastlAlloc(u32 size, const char* name, int flags, u32 align, const char* file, int line);
 void* __cdecl memcpy(void* d, const void* s, unsigned int n);   // 0x11e0744
@@ -2652,10 +2646,10 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
     float fVar1 = p->fb0;
     float left = p->fa0;
 
-    fd0 = f78 * (p->fa8 * g_13ec488);
-    fd8 = f78 * (fVar1 * g_13ec488);
-    fd4 = f78 * (step0 * g_13ec488);
-    fe8 = (p->fb4 * f78) * g_13ec488;
+    fd0 = f78 * (p->fa8 * (-0.5f));
+    fd8 = f78 * (fVar1 * (-0.5f));
+    fd4 = f78 * (step0 * (-0.5f));
+    fe8 = (p->fb4 * f78) * (-0.5f);
     o5d = 0;
 
     if (left > g_1551520) left = fmodf(left, g_1551520);
@@ -2669,7 +2663,7 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
         o5c = fl;
 
         float w;
-        if (v1 < lo) w = (g_1485720 - hi) + v1;
+        if (v1 < lo) w = (1.0f - hi) + v1;
         else
         {
             float t = lo;
@@ -2678,14 +2672,14 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
         }
 
         float span;
-        if (fl != 0) span = (g_1485720 - hi) + lo;
+        if (fl != 0) span = (1.0f - hi) + lo;
         else span = hi - lo;
         w = span - w;
 
         float step = (left <= w) ? left : w;
-        step = step + g_13f89bc;
+        step = step + 1e-05f;
         float frac = step / p->fa4;
-        float scl = (g_14479b0 <= frac) ? frac : g_1485378;
+        float scl = (1e-06f <= frac) ? frac : g_1485378;
 
         float ph2 = (f6c + ph) + step;
         float v2 = ph2 - (float)floor((double)ph2);
@@ -2694,17 +2688,17 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
         if (fl == 0)
         {
             float r = (ph2 - lo) / span;
-            if (r > g_1485378) { if (r > g_1485720) r = g_1485720; }
+            if (r > g_1485378) { if (r > 1.0f) r = 1.0f; }
             else r = g_1485378;
             Fn49b0(p, scl, r);
             Fn5600(p, r);
         }
         else
         {
-            float t = (v2 <= hi) ? (g_1485720 - hi) + v2 : v2 - hi;
+            float t = (v2 <= hi) ? (1.0f - hi) + v2 : v2 - hi;
             float r = t / span;
             float r2 = g_1485378;
-            if (r > g_1485378) { r2 = r; if (r > g_1485720) r2 = g_1485720; }
+            if (r > g_1485378) { r2 = r; if (r > 1.0f) r2 = 1.0f; }
             Fn52f0(p, scl, r2, q3, q4, q5, q6);
             Fn5b50(p, r2);
         }
@@ -2739,7 +2733,7 @@ float __thiscall Ent::Fn62a0(float d)
     float dz = *(float*)(x0 + 0x114) - *(float*)(x1 + 0x114);
 
     float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-    float R = dist + (mv / fa4) * o->f80 * g_1471064;
+    float R = dist + (mv / fa4) * o->f80 * 0.5f;
     float diff = R * R - d * d;
     float zero = g_1485378;
     const float& q = (diff > g_1485378) ? diff : zero;
@@ -2749,7 +2743,7 @@ float __thiscall Ent::Fn62a0(float d)
 // @ 0x009d63e0
 void Anim::m63e0(float dt)
 {
-    if (!(fa4 >= g_14479b0))
+    if (!(fa4 >= 1e-06f))
         return;
     if ((unsigned)(e8 - b4) < 2)
         return;
@@ -2796,17 +2790,17 @@ void Anim::m63e0(float dt)
 // @ 0x009d65f0
 float Anim::m65f0(float dt, void* e)
 {
-    if (!(dt > g_14479b0))
+    if (!(dt > 1e-06f))
         return *(float*)((char*)e + 0xdc);
     float p = (float)pow(0.1, (double)(dt / f70));
     float a = (float)fabs((double)f64) * g_15514e0;
     float r = (float)sqrt((double)(f4c * f4c + f50 * f50 + f54 * f54));
     float m = (a > r) ? a : r;
     f6c = (1.0f - p) * m + f6c * p;
-    float x = f6c * g_1447a38;
+    float x = f6c * 1.6651092f;
     x = x * x;
     if (x > -g_166c7d4)
-        return g_1485720;
+        return 1.0f;
     return 1.0f - (float)exp((double)-x);
 }
 
@@ -2978,7 +2972,7 @@ GaitElemInit* GaitElemInit::Init()
     at<float>(p, 0x74) = g_01550b38;
     at<float>(p, 0x78) = g_01550b3c;
     at<float>(p, 0x7c) = 0.0f;
-    at<float>(p, 0x80) = g_01471064;
+    at<float>(p, 0x80) = 0.5f;
     at<float>(p, 0x84) = 1.0f;
     at<float>(p, 0xa4) = 1.0f;
     at<float>(p, 0xa8) = 0.0f;

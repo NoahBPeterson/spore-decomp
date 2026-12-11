@@ -15,9 +15,9 @@ extern "C" void FUN_00f24a90();
 // unnamed retail callees and globals (address in the comment)
 extern "C" float sqrtf(float);
 extern char g_16c8328;                          // 0x016c8328
-extern float kCtlEps;                           // 0x013ec4b8 (FLT_EPSILON)
-extern float kCtlHalf;                          // 0x01471064 (0.5f)
-extern const float kCtlOne;                     // 0x01485720 (1.0f)
+static const float kCtlEps = 1e-08f;                           // 0x013ec4b8 (FLT_EPSILON)
+static const float kCtlHalf = 0.5f;                          // 0x01471064 (0.5f)
+static const float kCtlOne = 1.0f;                     // 0x01485720 (1.0f)
 #include <intrin.h>
 #include <math.h>
 #include "SP/cVarListSerializer.h"
@@ -206,9 +206,9 @@ struct ScenarioSub {
 };
 struct UIRoot2 { char pad000[0x78]; ScenarioSub* sub; };
 extern char g_16c8328;                          // 0x016c8328
-extern float kCtlEps;                           // 0x013ec4b8 (FLT_EPSILON)
-extern float kCtlHalf;                          // 0x01471064 (0.5f)
-extern const float kCtlOne;                     // 0x01485720 (1.0f)
+// 0x013ec4b8 (FLT_EPSILON)
+// 0x01471064 (0.5f)
+// 0x01485720 (1.0f)
 void __cdecl FUN_00eede20(void* out, int a, int b, float c, int d, int e,
                           int f, int g, int h);                  // 0x00eede20
 void __cdecl FUN_00f196f0(void* obj);                            // 0x00f196f0
@@ -471,8 +471,8 @@ struct CombatList {
 // ---- items of slice s00f20a60 end
 
 // ---- items of slice s00f22630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gDefault;
-extern float gScale;
+static const float gDefault = 1.0f;
+static const float gScale = 0.6f;
 extern const char gKeyName[];
 struct Vec3 { float x, y, z; };
 extern Vec3 gOrigin;
@@ -640,7 +640,6 @@ void FUN_00f239f0(int* ev);
 
 // ---- items of slice s00f23cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float        DAT_01485378;                  // 0x01485378  float constant
-extern "C" float        DAT_01486110;                  // 0x01486110  float constant
 extern "C" unsigned int SP_GameData();                 // 0x00b18530  SP::cGameData
 extern "C" int*         SP_NounManager(int* noun);             // 0x00b3d300
 extern "C" void         RemoveNoun(int* mgr, int* noun);       // 0x00b225d0
@@ -703,7 +702,6 @@ extern "C" void* sub_f21bb0(void*, void*);   // fills a Vector3 at arg0, returns
 extern "C" int   sub_005f7930(void);
 extern "C" void* sub_manager_0067cb30(void);
 extern "C" int   sub_00552300(void*);
-extern float g_1485720;   // 0x01485720  1.0f
 float g_148c3b8 = 0.111110926f;   // 0x0148c3b8  0.111110926f
 extern float g_1471064;   // 0x01471064  0.5f
 extern float g_1488874;   // 0x01488874  0.1f
@@ -2015,7 +2013,7 @@ void FUN_00f243c0(int* ev, float dt)
             return;
         }
         *(float*)((char*)piVar7 + 0x24) = (float)iVar5 + *(float*)((char*)piVar7 + 0x24);
-        *(float*)((char*)piVar7 + 0x28) = DAT_01486110;
+        *(float*)((char*)piVar7 + 0x28) = 5.0f;
         unsigned int uVar6 = (uint)FUN_00f21e60(piVar7);
         uVar6 = (uint)((int(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
         FUN_00f24190((int*)uVar6, (int*)0);
@@ -2110,10 +2108,10 @@ void fn24b30(EffectRoot* root, unsigned mode)
           delta.y = p2->y - p1.y;
           double d = sqrt((double)delta.z * delta.z + (double)delta.x * delta.x
                           + (double)delta.y * delta.y);
-          d = (d - g_1485720) * g_148c3b8;
+          d = (d - 1.0f) * g_148c3b8;
           float v = (float)d;
           if (v < 0.0f) v = 0.0f;
-          if (v > g_1485720) v = g_1485720;
+          if (v > 1.0f) v = 1.0f;
           scale = (float)((double)v * g_1471064 + g_1488874);
         }
       }

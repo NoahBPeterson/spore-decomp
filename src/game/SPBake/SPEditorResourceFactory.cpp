@@ -510,7 +510,7 @@ extern void CharDataCb();       // 0x4be070
 extern void FUN_009055d0(void* parser);   // XML_ParserFree, 0x9055d0
 extern void FUN_00903550(void* parser, int arg);   // 0x903550 (XML_StopParser-style, cdecl)
 extern "C" void* __cdecl memset_impl(void* dst, int value, uint32_t n);   // 0x11e073e
-extern float HK_REAL_ONE;   // 0x1485720  (_HK_REAL_ONE, Havok's 1.0f)
+static const float HK_REAL_ONE = 1.0f;   // 0x1485720  (_HK_REAL_ONE, Havok's 1.0f)
 extern int FUN_00903400(void* parser, int param);                       // 0x903400
 extern int FUN_00905740(void* parser, int a, int b, int c);             // 0x905740
 extern float FUN_0092ddc0(const wchar_t*, wchar_t**);   // 0x92ddc0

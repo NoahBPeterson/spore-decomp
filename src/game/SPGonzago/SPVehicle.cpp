@@ -23,10 +23,10 @@ extern "C" void FUN_00cd44e0();
 #include "eastl/string.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float  g_1485720;                               // 0x01485720 (1.0f)
-extern float  g_13ec4b8;                               // 0x013ec4b8 (1e-08)
-extern float  g_1485548;                               // 0x01485548 (1.5f)
-extern float  g_1474a84;                               // 0x01474a84 (0.0375f)
+static const float g_1485720 = 1.0f;                               // 0x01485720 (1.0f)
+static const float g_13ec4b8 = 1e-08f;                               // 0x013ec4b8 (1e-08)
+static const float g_1485548 = 1.5f;                               // 0x01485548 (1.5f)
+static const float g_1474a84 = 0.0375f;                               // 0x01474a84 (0.0375f)
 extern float  g_157c70c;                               // 0x0157c70c
 float kStimulusMaxDuration = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
 extern void*  g_1699ab8;                               // 0x01699ab8
@@ -482,12 +482,12 @@ extern const uint8_t gModeTen;              // 0x01654c10
 extern const uint8_t gNullObjectKey;        // 0x0137e8e0
 extern const char kSerializerName[];        // 0x01a80d26
 extern const uint32_t kSerializerKey;       // 0x0157cac8
-extern const float kModeScaleA;             // 0x01474900
-extern const float kModeScaleB;             // 0x01474904
-extern const float kModeScaleC;             // 0x01474908
-extern const float kModeScaleD;             // 0x0147490c
-extern const float kExtraRadius;            // 0x013eb95c
-extern const float kAreaScale;              // 0x013ec5b4
+static const float kModeScaleA = 0.6f;             // 0x01474900
+static const float kModeScaleB = 7e+01f;             // 0x01474904
+static const float kModeScaleC = 4e+01f;             // 0x01474908
+static const float kModeScaleD = 5e+01f;             // 0x0147490c
+static const float kExtraRadius = 3.0f;            // 0x013eb95c
+static const float kAreaScale = 1e+03f;              // 0x013ec5b4
 extern const float kTwo;                    // 0x01470f1c
 extern const float kHalf;                   // 0x01471064
 extern const float kRealOne;                // 0x01485720
@@ -718,13 +718,13 @@ float gQuarterSineScale;
 float gQuarterSineStep;
 extern float g_0157c908;     // cached vector (init -1.0f)
 extern float g_0157c914;     // cached vector (init -1.0f)
-extern const float g_13eb1bc;   // -1.0f
+static const float g_13eb1bc = -1.0f;   // -1.0f
 float kFloatRoundMagic = 12582912.0f;   // not const: cl would fold the value into the code, and retail loads it
-extern const float g_1471064;   // 0.5f
-extern const float g_1470f1c;   // 2.0f
+static const float g_1471064 = 0.5f;   // 0.5f
+static const float g_1470f1c = 2.0f;   // 2.0f
 extern const float g_157d284;   // 8.0f
-extern const float g_140e87c;   // 0.6666667f
-extern const float g_1477fbc;   // 200.0f
+static const float g_140e87c = 0.6666667f;   // 0.6666667f
+static const float g_1477fbc = 2e+02f;   // 200.0f
 extern float g_01677840[];      // 16-entry (float,float) quarter-sine table
 typedef void  (__thiscall* TFnV)(void*);
 typedef void  (__thiscall* TFnVV)(void*, void*);
@@ -745,8 +745,8 @@ struct IDummy {
     void __thiscall Rel();               // 0x00a05270
 };
 extern "C" bool  __cdecl SP_GetPropertyAsVector3(void*, uint32_t, void*); // 0x006a1110
-extern const float g_1485720_s00c9_ffd0;   // 1.0f
-extern const float g_13ec4b8_s00c9_ffd0;   // 1e-08f
+static const float g_1485720_s00c9_ffd0 = 1.0f;   // 1.0f
+static const float g_13ec4b8_s00c9_ffd0 = 1e-08f;   // 1e-08f
 #define REF_CALL(p, slot)  do { void* _p = (p); \
     if (_p) (*(TFnV)VTFN(_p, slot))(_p); } while(0)
 #define IOREF_ADDREF(p)  REF_CALL(p, 0x18)
@@ -807,7 +807,7 @@ struct E16 { void* p; unsigned u0, u1; unsigned char b0; };
 
 // ---- items of slice s00ca1310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gVehicleTwoPi;     // runtime init
-extern const float kHalfPi;   // 0x0157c724
+static const float kHalfPi = 1.5707964f;   // 0x0157c724
 extern const float kPi;       // 0x0157c728
 struct Vec3_s00ca_1310 {
     float x, y, z;
@@ -958,9 +958,9 @@ struct cVehicle_s00ca_2210 {
 // ---- items of slice s00ca2210 end
 
 // ---- items of slice s00ca3030 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_14853e0;   // 0x014853e0
-extern const float g_1486114;   // 0x01486114
-extern const float g_13ec4b4;   // 0x013ec4b4
+static const float g_14853e0 = 4.0f;   // 0x014853e0
+static const float g_1486114 = 2.5f;   // 0x01486114
+static const float g_13ec4b4 = 0.9f;   // 0x013ec4b4
 #pragma intrinsic(sin, cos, sqrt)
 struct Vector3 {
     float x, y, z;
@@ -1108,9 +1108,9 @@ inline cGameData_s00ca_3030& cSpatial_Owner(cSpatialObject_s00ca_3030* self) {
 cGameData_s00ca_3030& cGameDataSub::Owner() {
     return *(cGameData_s00ca_3030*)((char*)this - 0x508);
 }
-extern const float g_1485720_s00ca_3030;   // 0x01485720  _HK_REAL_ONE
-extern const float g_13ec4b8_s00ca_3030;   // 0x013ec4b8
-extern const float kStimulusMaxDuration_s00ca_3030;   // 0x014749a8
+static const float g_1485720_s00ca_3030 = 1.0f;   // 0x01485720  _HK_REAL_ONE
+static const float g_13ec4b8_s00ca_3030 = 1e-08f;   // 0x013ec4b8
+static const float kStimulusMaxDuration_s00ca_3030 = 3.4028235e+38f;   // 0x014749a8
 struct cWorldDesc { uint8_t mFlagAt20; };
 cWorldDesc* FUN_00b3d370();                                     // 0x00b3d370
 struct cCivModeStrategy_s00ca_3030 {
@@ -1197,7 +1197,7 @@ extern float g_RateC;       // 0x0169a27c
 extern float g_TwoPiA;      // 0x0169a280
 extern float g_PiA;         // 0x0157c728
 extern float g_TwoPiB;      // 0x0157c710
-extern float g_PiB;         // 0x01474998
+static const float g_PiB = 3.1415927f;         // 0x01474998
 struct Vector3_s00ca_46c0 {
     float x, y, z;
     Vector3_s00ca_46c0() {}
@@ -1279,7 +1279,7 @@ __forceinline void RotateAbout(Quaternion& cur, const Vector3_s00ca_46c0& axis, 
 // ---- items of slice s00ca4f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kQuarterPi;   // 0x0157c720
 extern const float kTwoPi;       // 0x0157c710
-extern const float kPiB;         // 0x01474998
+static const float kPiB = 3.1415927f;         // 0x01474998
 extern float gTurnRateScale;     // 0x0157c708 (1.0f)
 extern float gPitchRate;           // 0x0169a278
 extern float gRollRate;          // 0x0169a27c
@@ -1500,7 +1500,7 @@ static inline Vector3_s00ca_5b10 RejectFrom_s00ca_5b10(const Vector3_s00ca_5b10&
 // ---- items of slice s00ca6630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl atexit(void (__cdecl*)(void));
 Vector3 gVehicleInvalidPosition;
-extern float g_1400a58;         // 0x01400a58
+static const float g_1400a58 = 128.0f;         // 0x01400a58
 extern unsigned int g_list_a_flags;     // 0x01699adc
 extern int g_list_a_data[3];            // 0x01699ac8
 extern int g_list_a_alt;                // 0x0169a104
@@ -1673,11 +1673,11 @@ extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);        
 extern "C" char  __cdecl FUN_00ac8050(void* archive, int key, void* elem);                             // 0x00ac8050 read list element
 extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
-extern float g_01473c70;   // 0x01473c70
-extern float g_013ef568;   // 0x013ef568
-extern float g_01485720;   // 0x01485720  _HK_REAL_ONE
-extern float g_01470f1c;   // 0x01470f1c
-extern float g_013eb1bc;   // 0x013eb1bc
+static const float g_01473c70 = 1e+01f;   // 0x01473c70
+static const float g_013ef568 = 0.33f;   // 0x013ef568
+static const float g_01485720 = 1.0f;   // 0x01485720  _HK_REAL_ONE
+static const float g_01470f1c = 2.0f;   // 0x01470f1c
+static const float g_013eb1bc = -1.0f;   // 0x013eb1bc
 extern char  g_01654c04;   // 0x01654c04
 extern wchar_t g_01667bac[];   // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA
 extern char  g_01667bad;   // 0x01667bad
@@ -2261,10 +2261,10 @@ extern char kTypeTribes;                                        // 0x018c6de8
 extern char kTypeTribes2;                                       // 0x018c43e8
 extern char kCreatureType;                                      // 0x013f94d4
 extern "C" void* __cdecl memset(void*, int, size_t);
-extern const float kNormalizeEps;                                   // 0x013ec4b8
-extern const float kPathOne;                                        // 0x013eb8a0
-extern const float kPathTwo;                                        // 0x013eeda0
-extern const float kSpawnRadiusBias;                                // 0x013ec4d0
+static const float kNormalizeEps = 1e-08f;                                   // 0x013ec4b8
+static const float kPathOne = 0.25f;                                        // 0x013eb8a0
+static const float kPathTwo = 8.0f;                                        // 0x013eeda0
+static const float kSpawnRadiusBias = 1e+02f;                                // 0x013ec4d0
 struct Vec3_s00ca_cf40 { float x, y, z; };
 #define VSLOT(o, off) ((*(void***)(o))[(off) / 4])
 static __forceinline Vec3_s00ca_cf40* PosOf(void* o) { return ((Vec3_s00ca_cf40*(__thiscall*)(void*))VSLOT(o, 0x2c))(o); }
@@ -2837,7 +2837,7 @@ void __cdecl FUN_00cadb50(TraceCache* cache);
 // ---- items of slice s00cb2f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_157d340;
 Vector3 gVehiclePathInvalidPosition;
-extern float g_147510c;
+static const float g_147510c = 3.4028235e+38f;
 struct VObj { void** vt; };
 typedef void*  (__thiscall *FnVp1i)(void*, int);
 typedef float* (__thiscall *FnVp0p)(void*);

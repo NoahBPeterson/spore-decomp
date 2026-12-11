@@ -21,7 +21,7 @@ extern "C" char g_1570858[];
 
 // unnamed retail callees and globals (address in the comment)
 extern float       g_kZero;        // 0x01485378
-extern float       g_kEpsilon;     // 0x0146bb74
+static const float g_kEpsilon = 6.1035156e-05f;     // 0x0146bb74
 #include <math.h>
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
@@ -70,7 +70,7 @@ struct IMessageServerVtbl {
 };
 typedef void   (__thiscall *TFv4)(void*, u32, void*, void*, void*);
 extern float       g_kZero;        // 0x01485378
-extern float       g_kEpsilon;     // 0x0146bb74
+// 0x0146bb74
 extern u32         g_168df70;      // 0x0168df70
 extern u32         g_168df6c;      // 0x0168df6c
 struct PlanetGlob {
@@ -1244,10 +1244,6 @@ struct UFO {
     void func3e010(void* s);       // 0x00c3e010
 };
 struct Str { void __thiscall assign(void*, void*); };
-extern float gF_13f7670;   // 0x013f7670  35.0f
-extern float gF_13eecd8;   // 0x013eecd8  RandomRange bound
-extern float gF_1473c70;   // 0x01473c70  RandomRange bound
-extern float gF_142eae0;   // 0x0142eae0  float constant
 extern void* g_168df68;    // 0x0168df68
 // ---- items of slice s00c3daa0 end
 
@@ -1680,12 +1676,12 @@ virtual void v3c();
 
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-extern float g_radius10;                         // 0x01473c70 = 10.0f
-extern float g_scale12;                          // 0x013f6b68 = 12.0f
-extern float g_scale6;                           // 0x0147b9f0 = 6.0f
-extern float g_scale15;                          // 0x014007f4 = 15.0f
-extern float g_scale2p4;                         // 0x0149bfc4 = 2.4f
-extern float g_one;                              // 0x01485720 = 1.0f
+static const float g_radius10 = 1e+01f;                         // 0x01473c70 = 10.0f
+static const float g_scale12 = 12.0f;                          // 0x013f6b68 = 12.0f
+static const float g_scale6 = 6.0f;                           // 0x0147b9f0 = 6.0f
+static const float g_scale15 = 15.0f;                          // 0x014007f4 = 15.0f
+static const float g_scale2p4 = 2.4f;                         // 0x0149bfc4 = 2.4f
+static const float g_one = 1.0f;                              // 0x01485720 = 1.0f
 extern float g_ratio0p2;                         // 0x015b8ddc = 0.2f
 extern float g_ratio0p5;                         // 0x015b8dd8 = 0.5f
 #pragma intrinsic(sqrt)
@@ -1964,9 +1960,9 @@ extern void* g_vtD180Class[];           // 0x0149bfc8
 extern void* g_vtD180Base[];            // 0x01475114
 extern void* g_vtD1D0Class[];           // 0x0149bfd8
 extern uint32_t g_warpAxisKey;                          // 0x016e2160
-extern const float kMsToSeconds;                        // 0x013f9428 (0.001f)
-extern const float kMinWarpExtent;                      // 0x0149bfc0 (1.5258789e-05f)
-extern const float kWarpFacingThreshold;                // 0x01486cd8 (0.999f)
+static const float kMsToSeconds = 0.001f;                        // 0x013f9428 (0.001f)
+static const float kMinWarpExtent = 1.5258789e-05f;                      // 0x0149bfc0 (1.5258789e-05f)
+static const float kWarpFacingThreshold = 0.999f;                // 0x01486cd8 (0.999f)
 #define VPAD(n) virtual void vpad##n()
 struct Vector3_s0105_c8d0 {
     float x, y, z;
@@ -3549,21 +3545,21 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
     float v[4];
     v[0] = 0.0f;
     v[1] = 0.0f;
-    v[2] = gF_142eae0;
+    v[2] = 7e+02f;
     v[3] = 0.0f;
     ((Fn3dae0*)self)->f(v);
 
     int t = *(int*)(self + 0x714) - 1;
     switch (t) {
     case 0:  // 0x00c3dd6e
-        *(float*)(self + 0x768) = radius + gF_13f7670;
+        *(float*)(self + 0x768) = radius + 35.0f;
         ((Fn3be70*)self)->f(self + 0x750);
         FUN_00c3a220(0x6170e8b, param_3, self + 0x7a0);
         FUN_00c3a220(0x6170e8d, param_3, self + 0x794);
         *(uint8_t*)(self + 0x690) = 1;
         return;
     case 1:  // 0x00c3ddca
-        *(float*)(self + 0x768) = (float)(RandomRange(gF_13eecd8) + (double)radius) + gF_13f7670;
+        *(float*)(self + 0x768) = (float)(RandomRange(2e+01f) + (double)radius) + 35.0f;
         ((Fn3be70*)self)->f(self + 0x750);
         FUN_00c3a220(0x578e8f0, param_3, self + 0x798);
         FUN_00c3a220(0x616df37, param_3, self + 0x79c);
@@ -3571,7 +3567,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         FUN_00c3a220(0x578ec56, param_3, self + 0x794);
         return;
     case 2:  // 0x00c3de4f
-        *(float*)(self + 0x768) = (float)(RandomRange(gF_1473c70) + (double)radius) + gF_13f7670;
+        *(float*)(self + 0x768) = (float)(RandomRange(1e+01f) + (double)radius) + 35.0f;
         ((Fn3be70*)self)->f(self + 0x750);
         {
             void* tool = FUN_00c463d0(self + 0x7a4);
@@ -3579,7 +3575,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         }
         return;
     case 3:  // 0x00c3dea6
-        *(float*)(self + 0x768) = radius + gF_13f7670;
+        *(float*)(self + 0x768) = radius + 35.0f;
         ((Fn3be70*)self)->f(self + 0x750);
         FUN_00c3a220(0x578f417, param_3, self + 0x798);
         FUN_00c3a220(0x6170e66, param_3, self + 0x79c);
@@ -3587,7 +3583,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         FUN_00c3a220(0x6171707, param_3, self + 0x794);
         return;
     case 4:  // 0x00c3df1f
-        *(float*)(self + 0x768) = radius + gF_13f7670;
+        *(float*)(self + 0x768) = radius + 35.0f;
         ((Fn3be70*)self)->f(self + 0x750);
         ((Fn3a2b0*)self)->f((int)ctx);
         return;
@@ -3603,7 +3599,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         return;
     case 7:  // 0x00c3dfa1
         FUN_00c3a220(0x578e8f0, param_3, self + 0x798);
-        *(float*)(self + 0x768) = radius + gF_13f7670;
+        *(float*)(self + 0x768) = radius + 35.0f;
         ((Fn3be70*)self)->f(self + 0x750);
         return;
     default:

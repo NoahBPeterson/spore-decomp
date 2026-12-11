@@ -114,7 +114,7 @@ float g_16f96ac = 0.0f;
 float g_16f96b0 = 0.0f;
 extern float     g_16f96b4;
 extern uint32_t  g_140aef8;                      // 0x0140aef8 reset colour
-extern float     g_RealOne;                      // 0x01485720 _HK_REAL_ONE
+static const float g_RealOne = 1.0f;                      // 0x01485720 _HK_REAL_ONE
 float g_RealHalf = 0.5f;                      // 0x01471064
 extern void*     g_15fd918;                      // 0x015fd918 property list
 extern const wchar_t g_140af84[] = L"Arial";                // 0x0140af84 L"Arial"
@@ -556,7 +556,6 @@ extern void   f7789d0();
 extern void   f7a3e60(int, int);
 extern float  g1533c74;
 extern float  g1471064;
-extern float  g1470f1c;     // 0x01470f1c
 extern float  g1533c98;
 extern float  g1533c9c;
 extern float  g1533ca0;
@@ -601,7 +600,7 @@ struct S6 {
 
 // ---- items of slice s006ed2c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_arenaBound[3];                         // 0x01618D1C
-extern float g_one;                                   // 0x01485720 (_HK_REAL_ONE)
+static const float g_one = 1.0f;                                   // 0x01485720 (_HK_REAL_ONE)
 #define VTSLOT(o, off) (*(void**)((char*)(*(void**)o) + (off)))
 typedef char     (__thiscall *TFc_v)(void*);
 typedef char     (__thiscall *TFc_p)(void*, void*);
@@ -6297,7 +6296,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
         float dy = (s->mBox[4] + s->mBox[1]) * g1471064 - cam[1];
         float dz = (s->mBox[5] + s->mBox[2]) * g1471064 - cam[2];
         float d2 = dz * dz + dy * dy + dx * dx;
-        float key = (d2 * g1470f1c + s->mSize) * s->mSize + d2;
+        float key = (d2 * 2.0f + s->mSize) * s->mSize + d2;
         unsigned char layer = s->mLayer;
         if (layer < 4) {
             int bits = *(int*)&key;

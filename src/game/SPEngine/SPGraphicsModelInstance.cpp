@@ -317,10 +317,10 @@ inline void RcReleaseChecked(cRefCounted* p) {
 
 // ---- External Functions & Globals ----
 
-extern const float kOne;              // 0x01485720
-extern const float kNegOne;           // 0x013eb1bc
-extern const float kFltMax;           // 0x0140d56c
-extern const float kNegFltMax;        // 0x013f51ac
+static const float kOne = 1.0f;              // 0x01485720
+static const float kNegOne = -1.0f;           // 0x013eb1bc
+static const float kFltMax = 3.4028235e+38f;           // 0x0140d56c
+static const float kNegFltMax = -3.4028235e+38f;        // 0x013f51ac
 extern const float kDefPosX;          // 0x0162e88c
 extern const float kDefPosY;          // 0x0162e890
 extern const float kDefPosZ;          // 0x0162e894

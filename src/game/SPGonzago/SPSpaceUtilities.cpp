@@ -11,8 +11,8 @@
 #include "SP/cSpatialObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float   kHalf;             // 0x01471064  0.5f
-extern const float   kOne;              // 0x01485720  1.0f
+static const float kHalf = 0.5f;             // 0x01471064  0.5f
+static const float kOne = 1.0f;              // 0x01485720  1.0f
 #include <math.h>
 #include <string.h>
 #include "SP/cSPEditorBudget.h"
@@ -30,7 +30,7 @@ namespace SP {
 }
 
 // ---- items of slice s010433e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float   kEps;              // 0x013ec4b8  1e-8f
+static const float kEps = 1e-08f;              // 0x013ec4b8  1e-8f
 #define PV(n) virtual void pv##n();
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
@@ -311,8 +311,8 @@ struct MinimapIcon {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s010414c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_minusOne;      // 0x013eb1bc  -1.0f
-extern const float g_one;           // 0x01485720  1.0f
+static const float g_minusOne = -1.0f;      // 0x013eb1bc  -1.0f
+static const float g_one = 1.0f;           // 0x01485720  1.0f
 struct VtblTable { void* mSlots[0x100]; };
 typedef void* (__thiscall *VfnP)(void*);
 typedef int   (__thiscall *VfnI)(void*);

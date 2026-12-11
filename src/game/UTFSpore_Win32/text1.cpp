@@ -39,10 +39,10 @@ extern char g_vtblSubWin4;                   // 0x014431f8
 extern char g_vtblMsg0;                      // 0x013eb90c (UI::BehaviorMessage)
 extern char g_vtblMsg1;                      // 0x013eb844
 extern char g_allocTag;                      // 0x013f6b3c (EASTL allocator name)
-extern const float g_calcSizeScale;          // 0x014853bc
-extern const float g_calcSizeMaxBound;       // 0x013f6d90
-extern const float g_calcSizeMinExtent;      // 0x013f7674
-extern const float g_uint32ToFloatAdjust;    // 0x013f4fd0
+static const float g_calcSizeScale = 3e+01f;          // 0x014853bc
+static const float g_calcSizeMaxBound = 1e+05f;       // 0x013f6d90
+static const float g_calcSizeMinExtent = 14.0f;      // 0x013f7674
+static const float g_uint32ToFloatAdjust = 4.2949673e+09f;    // 0x013f4fd0
 
 struct TextStyleManager {
     EA::Text::TextStyle* __thiscall GetStyle(uint32_t styleId, void* fallback); // 0x00894670

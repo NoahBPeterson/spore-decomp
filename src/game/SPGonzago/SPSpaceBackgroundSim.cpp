@@ -22,12 +22,12 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
-extern float DAT_013f9428, DAT_01485720, DAT_013ec4b8;
+extern float DAT_013f9428, DAT_013ec4b8;
 
 // ---- items of slice s01020e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
-extern float DAT_013f9428, DAT_01485720, DAT_013ec4b8;
+extern float DAT_013f9428, DAT_013ec4b8;
 void* __cdecl FUN_00ffbe50();                        // GetUFOSimulator
 struct Ext {
     void* FUN_00c70f90(int);                 // float
@@ -362,7 +362,7 @@ void FUN_01021d40()
         u32 m1c, m20, m24, m28;
     };
     Sim* p = (Sim*)operator new[](0x34, "Simulator", 0, 0, 0, 0);
-    float one = DAT_01485720;
+    float one = 1.0f;
     if (p) {
         p->m04 = 0;
         p->m08 = 0;

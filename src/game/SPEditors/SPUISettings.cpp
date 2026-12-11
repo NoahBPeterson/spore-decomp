@@ -1274,7 +1274,6 @@ using SP::IAuthService;
 
 // ---- items of slice s00602940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyStr16[2];                          // 0x01667bac
-    extern float gF1485720; // 0x01485720
     extern float gF151d728; // 0x0151d728
 namespace EA {
 namespace ResourceMan {
@@ -2964,9 +2963,9 @@ bool cSPUISettings_s0060_2940::Init(int a)
   IWin* win = mpLayout->FindWindowByID(0x43c8b98, 1);
   IWin* main = ((cSPUILayoutManager_s0060_2940*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7);
   float rot[4];
-  rot[0] = 0.0f; rot[1] = gF1485720; rot[2] = 0.0f; rot[3] = gF151d728;
+  rot[0] = 0.0f; rot[1] = 1.0f; rot[2] = 0.0f; rot[3] = gF151d728;
   const F4* cur = AttrP1c(main);
-  if (cur->x != 0.0f || cur->y != 0.0f || cur->z != gF1485720 || cur->w != 0.0f) {
+  if (cur->x != 0.0f || cur->y != 0.0f || cur->z != 1.0f || cur->w != 0.0f) {
     SPUIHelpers::SetRotation(win, rot);
     rotated = true;
   }

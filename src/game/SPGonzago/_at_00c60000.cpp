@@ -786,8 +786,6 @@ struct A {
 
 // ---- items of slice s00c65940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_1693D74, g_1693D78, g_1693D7C;
-extern const float g_1485720;
-extern const float g_13EC4B8;
 extern void* vtbl_cMorphHandleSub[];   // 0x14711a4
 extern void* vtbl_ringPrimary[];       // 0x1471288
 extern void* vtbl_ring004[];           // 0x1471274
@@ -1402,7 +1400,6 @@ struct cGameData_s00c6_9300 {
 // ---- items of slice s00c69300 end
 
 // ---- items of slice s00c6e710 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01471064;   // 0.5f
 float DAT_01486374 = 0.8f;   // 0.8f
 float DAT_01693eac = 0.0f;   // 2*pi / segment
 typedef unsigned int   u32;
@@ -2976,7 +2973,7 @@ void __thiscall A::SetPos(float* p)
 void cMorphHandle_s00c6_5940::SetFacing(const cSPVector3_s00c6_5940& dir)
 {
     double dx = dir.x, dy = dir.y, dz = dir.z;
-    double lenSq = dx * dx + dy * dy + dz * dz + (double)g_13EC4B8;
+    double lenSq = dx * dx + dy * dy + dz * dz + (double)1e-08f;
     float v = (float)(1.0 / sqrt(lenSq));
     cSPVector3_s00c6_5940 n;
     n.x = dir.x * v;
@@ -3072,7 +3069,7 @@ cSimpleRotationRing::cSimpleRotationRing()
     mViewX = gIdentityQuat[1];
     mViewY = gIdentityQuat[2];
     mViewZ = gIdentityQuat[3];
-    float one = g_1485720;
+    float one = 1.0f;
     mQuat198.x = g_1693D74;
     mQuat198.y = g_1693D78;
     mQuat198.z = g_1693D7C;
@@ -3150,7 +3147,7 @@ cSimpleRotationBall::cSimpleRotationBall()
     mQuat198.w = gIdentityQuat[3];
     mSpeed = 0.0f;
     mPhase = 0.0f;
-    mAmplitude = g_1485720;
+    mAmplitude = 1.0f;
     mActive = 0;
     mSpatial.SetKey(kSimpleRotationBallSpatialKey);
 }
@@ -3246,7 +3243,7 @@ void cMorphHandle_s00c6_5940::UpdateMatrix()
     float g1 = u0 * C.z - u2 * C.x;
     float g2 = u1 * C.x - u0 * C.y;
 
-    float lenSq = g2 * g2 + g1 * g1 + g0 * g0 + g_13EC4B8;
+    float lenSq = g2 * g2 + g1 * g1 + g0 * g0 + 1e-08f;
     float inv = 1.0f / sqrtf(lenSq);
     g0 *= inv;
     g1 *= inv;
@@ -4360,7 +4357,7 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
         ringIdx = 0;
       }
       float r = (float)ringCount * DAT_01486374;
-      float ang = ((float)ringIdx * DAT_01693eac / (float)act) * DAT_01471064;
+      float ang = ((float)ringIdx * DAT_01693eac / (float)act) * 0.5f;
       float sa = (float)sinf(ang);
       float ca = (float)cosf(ang);
       float upscaled[3] = { upn[0] * sa, upn[1] * sa, upn[2] * sa };

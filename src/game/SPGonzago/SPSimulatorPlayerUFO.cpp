@@ -324,13 +324,13 @@ extern "C" bool         __cdecl FUN_0102af80(int uId, void* pObj); // 0x0102af80
 extern "C" void         __cdecl FUN_010424c0(void* pDst, const void* pSrc); // 0x010424c0
 extern "C" void*        __cdecl FUN_0059aed0(void* pOut, const void* pV, const void* pQ); // 0x0059aed0
 extern "C" void*        __cdecl QuaternionFromFacingAndUp(void* pOut, const void* pFacing, const void* pUp); // 0x0069b600
-extern const float kRealOne;         // 0x01485720 1.0f
+static const float kRealOne = 1.0f;         // 0x01485720 1.0f
 extern const float kRealZero;        // 0x01485378 0.0f
-extern const float kDirEps;          // 0x014950e4
-extern const float kNormEps;         // 0x013ec4b8
-extern const float kFive;            // 0x01486110
-extern const float kThousand;        // 0x013ec5b4
-extern const float kHundred;         // 0x013ec4d0
+static const float kDirEps = 1.5258789e-05f;          // 0x014950e4
+static const float kNormEps = 1e-08f;         // 0x013ec4b8
+static const float kFive = 5.0f;            // 0x01486110
+static const float kThousand = 1e+03f;        // 0x013ec5b4
+static const float kHundred = 1e+02f;         // 0x013ec4d0
 extern const float kFwdX;            // 0x016dc0c8
 extern const float kFwdY;            // 0x016dc0cc
 extern const float kFwdZ;            // 0x016dc0d0
@@ -671,7 +671,6 @@ struct cCompareFn {
 // ---- items of slice s00fff8e0 end
 
 // ---- items of slice s01000740 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float    g_013ef548;                        // 0x013ef548
 #pragma warning(disable: 4100 4244 4312 4996)
 class cGameDataUFO {
 public:
@@ -702,8 +701,8 @@ void*  SP_NormalizedSafe(void* out, const void* src, int flags); // 0x449c20
 // ---- items of slice s01000740 end
 
 // ---- items of slice s00ffc230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float          g_onef;        // 0x01485720  1.0f
-extern float          g_epsf;        // 0x014950e4  1.5258789e-05f
+static const float g_onef = 1.0f;        // 0x01485720  1.0f
+static const float g_epsf = 1.5258789e-05f;        // 0x014950e4  1.5258789e-05f
 extern float          g_vecA[3];     // 0x016dba18  reference point
 extern float          g_vecPrev[3];  // 0x016dc0e8  last camera point
 extern unsigned       g_vecInit;     // 0x016dc0f4  camera-point initialised flag
@@ -980,9 +979,6 @@ extern "C" int FUN_01021090();
 extern "C" void FUN_01041c50(const char* s, uint32_t id, int z);
 extern "C" void FUN_01017000(void* p);
 extern "C" void* operator_new(uint32_t size, const char* file, uint32_t line, uint32_t a, void* alloc, uint32_t tag);   // 0x00f473a0
-extern float DAT_013fec70;                          // 1460.0f
-extern float DAT_01477fc0;                          // 300.0f
-extern float DAT_013ef54c;                          // 1.1f
 extern "C" void KillSetiEffects(uint32_t sound, void* at);   // 0x00435ed0
 struct Vector3_s0100_21a0 {
     float x, y, z;
@@ -2713,7 +2709,7 @@ void FUN_01000dc0(void)
         float buf[3];
         void* t = SP_NormalizedSafe(buf, noun->mPosition_718, 0);
         ((void(__thiscall*)(void*, float, int, int, void*, int))VT(toolp)[0x18 / 4])
-            (toolp, g_013ef548, -1, 0, t, 0);
+            (toolp, 1e+06f, -1, 0, t, 0);
         return;
     }
 }
@@ -2904,11 +2900,11 @@ void* PlayerUFO::AddPosseMember(int param_2, char param_3)
             PlanetModelT* model = FUN_00b3d350();
             void* r = ufo->inner34.Slot2c();
             Vector3_s0100_21a0 p0;
-            model->MakeRandomWorldPosition(&p0, r, DAT_01477fc0, DAT_013fec70);
+            model->MakeRandomWorldPosition(&p0, r, 3e+02f, 1.5e+03f);
             Vector3_s0100_21a0 scr;
-            scr.x = p0.x * DAT_013ef54c;
-            scr.y = p0.y * DAT_013ef54c;
-            scr.z = p0.z * DAT_013ef54c;
+            scr.x = p0.x * 1.1f;
+            scr.y = p0.y * 1.1f;
+            scr.z = p0.z * 1.1f;
             uint32_t orient[4];
             void* o = model->BuildSurfaceOrientation(orient, &p0);
             ufo->FUN_00c3aa40(&scr, o);

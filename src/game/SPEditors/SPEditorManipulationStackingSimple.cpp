@@ -207,7 +207,6 @@ float GetAlignmentPosition_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pi
                                       cSPVector3_s005b_c0f0* outPos, cSPMatrix3_s005b_c0f0* outRot, bool* flag, int mode,
                                       cSPMatrix3_s005b_c0f0 m1);                                      // 0x00490a70
 }
-extern const float g_13eb1bc;   // -1.0f
 extern const char kEditorAllocName[];   // 0x013eb430
 // ---- items of slice s005bc0f0 end
 
@@ -509,7 +508,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
   bool flagC = mBlock.mpObject->Unk43bbc0(0);
   float score = GetAlignmentPosition_s005b_c0f0(mBlock.mpObject, &mPileList, mBlock.mpObject->mPosition, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation),
                                                 &alignedPos, &localRot, &flagC, 1, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation));
-  if (score > g_13eb1bc)
+  if (score > (-1.0f))
     mUnk70 = true;
 
   if (model)

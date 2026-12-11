@@ -67,11 +67,11 @@ extern float gTerraformColor[4];        // 0x016d671c
 extern const float kBaseSamplePointX;   // 0x016d6710
 extern const float kBaseSamplePointY;   // 0x016d6714
 extern const float kBaseSamplePointZ;   // 0x016d6718
-extern const float kInvThirtyOne;       // 0x01432214 (1/31)
-extern const float kFloatHalf;          // 0x01471064 (0.5f)
-extern const float kFloatOne;           // 0x01485720 (1.0f)
-extern const float kFloatZero;          // 0x013eb1bc (0.0f)
-extern const float kFloatHundredth;     // 0x013eb960 (0.01f)
+static const float kInvThirtyOne = 0.032258064f;       // 0x01432214 (1/31)
+static const float kFloatHalf = 0.5f;          // 0x01471064 (0.5f)
+static const float kFloatOne = 1.0f;           // 0x01485720 (1.0f)
+static const float kFloatZero = -1.0f;          // 0x013eb1bc (0.0f)
+static const float kFloatHundredth = 0.01f;     // 0x013eb960 (0.01f)
 extern void* gRenderDevice;             // 0x015b1600
 
 extern "C" void* MemCopyThunk(void* dst, const void* src, unsigned n);  // 0x011e0744

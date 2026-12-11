@@ -171,7 +171,6 @@ extern MeshStreamerTable gMeshStreamerTable;          // 0x01676050
 // ---- items of slice s00a93cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gDefaultPosition[3];                                     // 0x0167889c, runtime-initialised zero vector
 float gDefaultLODScale[2];                                     // 0x01678860
-extern float g_1485720;
 float g_13f11c8 = 1e-06f;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
@@ -1233,7 +1232,7 @@ public:
 // ---- items of slice s00a9ce00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kMaxStep;                            // 0x01458c2c
 extern const float kTwo;                                // 0x01470f1c
-extern const float kOne;                                // 0x01485720
+static const float kOne = 1.0f;                                // 0x01485720
 struct Quat {
   float x, y, z, w;
 };
@@ -2094,7 +2093,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mSourceTransform.mTranslation.x = gDefaultPosition[0];
     mSourceTransform.mTranslation.y = gDefaultPosition[1];
     mSourceTransform.mTranslation.z = gDefaultPosition[2];
-    mSourceTransform.mScale = g_1485720;
+    mSourceTransform.mScale = 1.0f;
 
     ((MatCtor*)&mSourceTransform.mRotation)->FUN_0041cb40(g_1678948);
 
@@ -2103,7 +2102,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mRigidTransform.mTranslation.x = gDefaultPosition[0];
     mRigidTransform.mTranslation.y = gDefaultPosition[1];
     mRigidTransform.mTranslation.z = gDefaultPosition[2];
-    mRigidTransform.mScale = g_1485720;
+    mRigidTransform.mScale = 1.0f;
 
     ((MatCtor*)&mRigidTransform.mRotation)->FUN_0041cb40(g_1678948);
 
@@ -2121,7 +2120,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mLODAlphaScale.x = gDefaultLODScale[0];
     mLODAlphaScale.y = gDefaultLODScale[1];
 
-    float cv = g_1485720;
+    float cv = 1.0f;
     mEmitVelocityScale = cv;
     mEmitScale = cv;
     mLifeScale = cv;

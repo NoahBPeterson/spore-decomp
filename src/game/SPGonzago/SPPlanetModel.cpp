@@ -9,7 +9,6 @@ extern "C" char g_13eb384[];    // 0x013eb384  cListenerBase vtable (GB1)
 extern "C" char g_1465488[];    // 0x01465488
 extern "C" char g_1667bae[];    // 0x01667bae  empty wstring terminator
 extern "C" char g_1667bac[];    // 0x01667bac  empty wstring
-extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 
 #include "game/types.h"
 #include "SP/cITerrainSphere.h"
@@ -131,10 +130,10 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long *, long);
 extern "C" long __cdecl _InterlockedExchange(volatile long *, long);
 extern "C" float sqrtf(float);
 extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
-extern const float kOne;      // 0x1485720 = 1.0f
-extern const float kEps;      // 0x146543c = 1.5258789e-05f
-extern const float k64;       // 0x140f334 = 64.0f
-extern const float k128;      // 0x1400a58 = 128.0f
+static const float kOne = 1.0f;      // 0x1485720 = 1.0f
+static const float kEps = 1.5258789e-05f;      // 0x146543c = 1.5258789e-05f
+static const float k64 = 64.0f;       // 0x140f334 = 64.0f
+static const float k128 = 128.0f;      // 0x1400a58 = 128.0f
 extern "C" void *FUN_0067dd50();                    // 0x0067dd50
 extern "C" void *SP_GetActiveTerrainSphere();       // 0x00f48aa0
 extern "C" void *SP_GetUniverseContext();           // 0x01021080
@@ -333,8 +332,8 @@ struct StampSpan {
 };
 extern "C" int FUN_00685450(int maxVal, int *pCoord, int count, StampSpan *pOut); // 0x685450
 extern "C" float acosf(float);
-extern const float kHalf;     // 0x1471064 = 0.5f
-extern const float kNegOne;   // 0x13eb1bc = -1.0f
+static const float kHalf = 0.5f;     // 0x1471064 = 0.5f
+static const float kNegOne = -1.0f;   // 0x13eb1bc = -1.0f
 // ---- items of slice s00b80630 end
 
 // ---- items of slice s00b85380 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -465,8 +464,6 @@ struct PoolRehashPolicy {
 
     u32 GetBucketCount(u32 nCount);   // 0x009213c0
 };
-extern float g_013f0620;   // 0x013f0620  10000.0f
-extern float g_01470f1c;   // 0x01470f1c  2.0f
 struct PaintSystemPool {
     u8   mPad00[0x08];      // +0x00..0x07
     u32  mSize;             // +0x08
@@ -1463,7 +1460,7 @@ struct cPlanetModel_s00b8_15a0 {
 extern const float kSpiralMaxAngle;             // 0x01688274
 extern const float kBasis9[9];                  // 0x01688284
 extern const float kNoTerrain;                  // 0x0156b624
-extern const float kHeightUnit;                 // 0x0140d4f8
+static const float kHeightUnit = 3.051851e-05f;                 // 0x0140d4f8
 #pragma warning(disable: 4100)
 struct Vec3POD { float x, y, z; };
 struct cTerrainMapSet_s00b8_32d0 {
@@ -3546,8 +3543,8 @@ void *PaintSystemPool::InitPool(void *a, void *b)
     }
 
     PoolRehashPolicy pol;
-    pol.mMaxLoad = g_013f0620;
-    pol.mGrowth = g_01470f1c;
+    pol.mMaxLoad = 1e+04f;
+    pol.mGrowth = 2.0f;
     mBoundHigh = pol.mMaxLoad;
     mBoundLow  = pol.mGrowth;
     pol.mNextResize = 0;
@@ -3807,7 +3804,7 @@ cGonzagoListener *cGonzagoListener::Ctor()
 
     m20 = 0;
     m24 = 0;
-    m28 = g_013eb1bc;
+    m28 = (-1.0f);
     m2c = 0;
     m30 = 0;
     m34 = 0;

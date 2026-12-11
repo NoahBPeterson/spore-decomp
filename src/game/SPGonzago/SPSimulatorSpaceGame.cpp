@@ -422,7 +422,6 @@ bool  f53a0();
 // ---- items of slice s01004bb0 end
 
 // ---- items of slice s01005800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01485720;    // _HK_REAL_ONE = 1.0f
 float kDegreesToRadians = 0.0174532924f;   // not const: cl would fold the value into the code, and retail loads it
 
 typedef          int   s32;
@@ -549,11 +548,10 @@ extern const float   kDist1000;        // 0x015b688c  1000.0f
 extern const float   kDist500;         // 0x015b6890  500.0f
 extern const float   kDist5;           // 0x015b6894  5.0f
 extern const float   kNearTargetDist;  // 0x015b6898  state-6 approach threshold
-extern const float   kNearPosDist;     // 0x01477fc0  300.0f
+static const float kNearPosDist = 3e+02f;     // 0x01477fc0  300.0f
 extern const float   kOrbitSpeed;      // 0x016dc720  per-UFO orbit angle seed scale
 extern const Vector3 kYAxis;           // 0x015b64c4  (0,1,0)
 extern const Vector3 kZAxis;           // 0x015b64d0  (0,0,1)
-extern float g_1495390;                // 0x01495390  orientation tolerance
 extern const Vector3 kChaseOffset;     // 0x016dc100  solar->galaxy destination offset
 struct cSPGameDataUFO_s0100_77e0;
 struct cCreatureData;
@@ -868,12 +866,10 @@ public:
 // ---- items of slice s00bf1ba0 end
 
 // ---- items of slice s0100a7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float         g_13ec5b4;     // 0x013ec5b4
-extern float         g_1495390;     // 0x01495390
+// 0x01495390
 extern float         g_16dc100;     // 0x016dc100
 extern float         g_16dc104;     // 0x016dc104
 extern float         g_16dc108;     // 0x016dc108
-extern float         g_1485720;     // 0x01485720
 extern float         g_16dc6f0[9];  // 0x016dc6f0
 extern const uint8_t g_16dc714[16]; // 0x016dc714
 extern char          g_1667bac;     // 0x01667bac (shared empty string)
@@ -1587,8 +1583,8 @@ struct ElementVector {
 // ---- items of slice s01009c60 end
 
 // ---- items of slice s01009df0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float gfTimeBias;                     // 0x01495390
-extern "C" float gfSpawnScale;                   // 0x013f9428
+static const float gfTimeBias = 1.5258789e-05f;                     // 0x01495390
+static const float gfSpawnScale = 0.001f;                   // 0x013f9428
 typedef int i32;
 struct cApp {
     u8 mPad00[0x48];
@@ -2940,7 +2936,7 @@ float __stdcall FUN_01005c60(u32 selector)
   if (holder != 0) {
     ((void(__thiscall*)(void*))(*(void***)holder)[4 / 4])(holder);
   }
-  return DAT_01485720;
+  return 1.0f;
 }
 
 // @ 0x01005d80
@@ -4052,7 +4048,7 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromPlanetToSolar()
         Quaternion q;
         QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
         ufo->mOrientation = q;
-        ufo->mSpatial.FUN_00c37ed0(g_1495390);
+        ufo->mSpatial.FUN_00c37ed0(1.5258789e-05f);
         ufo->OnContextChange(1);
         win->RemoveIcon(ufo, 1, 0);
     }
@@ -4101,7 +4097,7 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToGalaxy()
         Quaternion q;
         const cSpatialObject* spatial = &ufo->mSpatial;
         Quaternion* pq = QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
-        float tolerance = g_1495390;
+        float tolerance = 1.5258789e-05f;
         ufo->mOrientation = *pq;
         ufo->mSpatial.FUN_00c37ed0(tolerance);
         ufo->OnContextChange(2);
@@ -4583,7 +4579,7 @@ bool CSporeSim::AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6)
         value = *((Prop*)prop)->GetFloat();
     else
         value = elem.f14;
-    elem.f14 = value * g_13ec5b4;
+    elem.f14 = value * 1e+03f;
 
     MissionVec* v = (MissionVec*)((char*)this + 0xc8);
     if (v->mpEnd < v->mpCapacity) {
@@ -4684,7 +4680,7 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
         tbl[0]  = g_16dc100;
         tbl[1]  = g_16dc104;
         tbl[2]  = g_16dc108;
-        tbl[3]  = g_1485720;
+        tbl[3]  = 1.0f;
         tbl[4]  = g_16dc6f0[0];
         tbl[5]  = g_16dc6f0[1];
         tbl[6]  = g_16dc6f0[2];
@@ -4951,7 +4947,7 @@ void CSporeSim::UpdateMissions()
                 // field vcall: (ufo+0x34)->vtable[0x40](float)
                 void* sub = (char*)ufo + 0x34;
                 void* vt  = *(void**)sub;
-                ((void(__thiscall*)(void*, float))(*((char**)vt + 0x40 / 4)))(sub, g_1495390);
+                ((void(__thiscall*)(void*, float))(*((char**)vt + 0x40 / 4)))(sub, 1.5258789e-05f);
             }
             vaddref(ufo);
 

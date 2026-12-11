@@ -38,7 +38,7 @@ extern "C" void* FUN_00472b80(void* out, void* m, float a);                     
 extern "C" void* FUN_01021260();                                                               // 0x01021260 GetActivePlanet
 extern "C" void* FUN_010212a0();                                                               // 0x010212a0 GetActivePlanetRecord
 extern "C" void* FUN_0067de30();                                                               // 0x0067de30 PropertyManager
-extern "C" float g_kEpsilon;   // 0x014666c0
+static const float g_kEpsilon = 0.006f;   // 0x014666c0
 extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 #include <math.h>
 #include <stddef.h>
@@ -79,7 +79,7 @@ using EA::Variant;
 // ---- items of slice s00bbf630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint;
 extern "C" void* EAAllocate(uint size, const char* name, int a, int b, void* site, int line); // 0x00f473a0
-extern "C" float g_kEpsilon;   // 0x014666c0
+// 0x014666c0
 struct Property {
     void*    mpData;      // +0x00
     uint32_t pad04[3];
@@ -447,7 +447,7 @@ static void VecAppendKey(KeyVector* v, ResourceKey* k)
 // ---- items of slice s00bc1690 end
 
 // ---- items of slice s00bc2570 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_one;          // 0x1485720   (1.0f)
+static const float g_one = 1.0f;          // 0x1485720   (1.0f)
 extern "C" float  __cdecl FUN_0069b760(float* a, float* b, float* dir);
 #pragma warning(disable: 4100)
 #define SP_NOINLINE __declspec(noinline)
@@ -1683,7 +1683,6 @@ void* __cdecl Grid_NewArray(void* owner, unsigned tag, unsigned size);
 
 // ---- items of slice s00bc8ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint32_t g_0168B548 = 0;                // 0x0168B548 its init guard (bit 0)
-extern const float g_0146697C;   // 0x0146697c (FLT_MAX)
 #pragma pack(pop)
 #pragma pack(push, 1)
 struct Node_s00bc_8ff0;
@@ -1903,7 +1902,7 @@ static void InitRec44(Rec44* r, uint32_t none)
 // ---- items of slice s00bc8ff0 end
 
 // ---- items of slice s00bca040 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gFloatMax;      // 0x0146697c  3.4028235e38
+static const float gFloatMax = 3.4028235e+38f;      // 0x0146697c  3.4028235e38
 extern float gZeroFloat;     // 0x01485378  0.0f
 short gAgentOrderId = 1;  // 0x0156d290
 extern float gOrderDef0;     // 0x0168b580
@@ -2099,7 +2098,7 @@ extern void* vtbl_cAnimalTrapSpatial[1];                                        
 extern int s_serializerGeneric;                                                 // 0x0156d600
 extern int s_serializerGenericList;                                             // 0x0156d2a8
 extern float g_matrixSeed;                                                      // 0x0168b5fc
-extern float g_eps0;                                                            // 0x013ec4b8
+static const float g_eps0 = 1e-08f;                                                            // 0x013ec4b8
 float g_defaultRadius = 10.0f;                                                   // 0x01473c70
 float g_bigDistance = 9999999.0f;                                                     // 0x01466bac
 void* wrapper_alloc(unsigned size, void* p);                                        // 0x006abeb0
@@ -5831,7 +5830,7 @@ void State1c::Update(float dt)
 Rec1c* State1c::Add(uint32_t id, float duration, IRefCounted* obj, uint32_t field8)
 {
 	Rec1c* chosen = 0;
-	float best = g_0146697C;
+	float best = 3.4028235e+38f;
 	uint32_t i = 0;
 	Rec1c* r = rec;
 	do

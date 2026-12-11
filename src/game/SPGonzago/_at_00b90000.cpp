@@ -193,15 +193,6 @@ extern "C" void  FUN_00b93f40(int pos, int self, int p3, int p4);// 0x00b93f40
 extern "C" int   FUN_00b94090(void* a0, void* a1, int type, int id,
                               int unused, int* out, char load);  // 0x00b94090
 extern "C" __declspec(dllimport) int __cdecl msvcr90_rand();     // 0x013cc560 imported rand
-extern float DAT_01465960;      // 70.0f
-extern float DAT_01465984;      // FLT_MAX
-extern float DAT_014659c8;      // 55.0f
-extern float DAT_01465a04;      // 0x42420000
-extern float DAT_01465a08;      // 0x42832560
-extern float DAT_013ec4b8;      // 1e-08f
-extern float DAT_01470f1c;      // 2.0f
-extern float DAT_01471064;      // 0.5f
-extern float DAT_01488874;      // 0.1f
 extern float DAT_013eecd8;      // 20.0f
 extern float DAT_0168894c;      // direction vector base
 #pragma intrinsic(_ReadWriteBarrier)
@@ -313,11 +304,9 @@ extern int   g_169ca74;                                  // 0x169ca74
 extern float g_1688890;                                  // 0x1688890  Vec3 sentinel .x
 extern float g_1688894;                                  // 0x1688894  Vec3 sentinel .y
 extern float g_1688898;                                  // 0x1688898  Vec3 sentinel .z
-extern float g_1485720;                                  // 0x1485720  1.0f
 extern char  g_1688924[];                                // 0x1688924  Matrix33 const
 extern float g_1688948;                                  // 0x1688948  RandomRange hi
 extern int   g_1465a0c[10];                              // 0x1465a0c  tool type ids
-extern float g_1465968;                                  // 0x1465968  20.0f
 void* __cdecl SP_CreateTribe(void*, int, int, int, int, int);   // 0xc93160
 void  __cdecl operator_delete_(void*);                   // 0xf47380
 float* __cdecl Matrix3FromQuaternion(void* dest, const void* quat);      // 0x59c190
@@ -879,7 +868,7 @@ extern const char kNumTribesNearWater[];      // 0x01465bc8
 extern const char kMinDistToNeighborTribe[];  // 0x01465bac
 extern const char kMaxDistToNeighborTribe[];  // 0x01465b90
 extern const char kMaxTribeLocationSlope[];   // 0x01465b74
-extern const float kFloatMax;                 // 0x01465984  FLT_MAX
+static const float kFloatMax = 3.4028235e+38f;                 // 0x01465984  FLT_MAX
 extern "C" int  __cdecl FUN_00b3d440();                               // 0x00b3d440
 extern "C" bool __cdecl GetPropertyAsUint32Array(int list, int prop,
                                                  int* count,
@@ -2528,17 +2517,17 @@ void FUN_00b932a0(float* pos, float* outQuat, float range)
     buf[2] = v[2];
 
     float inv = (float)(1.0 / sqrt((double)buf[2] * buf[2] + (double)buf[0] * buf[0] +
-                                   (double)buf[1] * buf[1] + DAT_013ec4b8));
+                                   (double)buf[1] * buf[1] + 1e-08f));
     float ux = -(inv * buf[0]);
     float uy = -(inv * buf[1]);
-    float hi = range * DAT_01470f1c;
+    float hi = range * 2.0f;
     float lo = range;
     float uz = -(inv * buf[2]);
 
     float t;
     int iter = 0;
     do {
-        t = (hi - lo) * DAT_01471064 + lo;
+        t = (hi - lo) * 0.5f + lo;
 
         buf[0] = pos[0] + ux * t;
         buf[1] = pos[1] + uy * t;
@@ -2556,7 +2545,7 @@ void FUN_00b932a0(float* pos, float* outQuat, float range)
         else
             lo = t;
         ++iter;
-    } while (DAT_01488874 <= hi - lo && iter < 12);
+    } while (0.1f <= hi - lo && iter < 12);
 
     float dt = t - range;
     pos[0] += ux * dt;
@@ -2578,7 +2567,7 @@ void FUN_00b932a0(float* pos, float* outQuat, float range)
     outQuat[2] = q[2];
     outQuat[3] = q[3];
 
-    if (range < DAT_014659c8) {
+    if (range < 55.0f) {
         pos[0] += ux * DAT_013eecd8;
         pos[1] += uy * DAT_013eecd8;
         pos[2] += uz * DAT_013eecd8;
@@ -2611,7 +2600,7 @@ void* FUN_00b935e0(void* out, int param_2, int param_3)
     int* o = (int*)out;
     o[0] = 0;
     o[1] = 0;
-    *(float*)((char*)o + 8) = DAT_01465984;
+    *(float*)((char*)o + 8) = 3.4028235e+38f;
 
     if (param_2 == 0 || param_3 == 0)
         return out;
@@ -2837,7 +2826,7 @@ int* FUN_00b93ba0(int* begin, int* end)
         int obj = *p;
         float out[3];
         void** vt = *(void***)(obj + 0x34);
-        int handle = ((TCI_fp)vt[0x2c / 4])((void*)(obj + 0x34), DAT_01465960, out);
+        int handle = ((TCI_fp)vt[0x2c / 4])((void*)(obj + 0x34), 7e+01f, out);
         char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(handle);
         if (c == 0)
             break;
@@ -2854,7 +2843,7 @@ int* FUN_00b93bf0(int* begin, int* end, int* out)
             float tmp[3];
             int elem = *begin;
             Sub34* sub = (Sub34*)(elem + 0x34);
-            int handle = sub->v2c(DAT_01465960, &tmp[0]);
+            int handle = sub->v2c(7e+01f, &tmp[0]);
             char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(handle);
             if (c != 0) {
                 *out = *begin;
@@ -2893,9 +2882,9 @@ extern "C" float FUN_00b93dc0(void* self, int mode)
 {
     float value;
     if (mode == 0 || mode == 2)
-        value = DAT_01465a04;
+        value = 48.5f;
     else
-        value = DAT_01465a08;
+        value = 65.573f;
 
     int* temp = 0;
     void* pm = SP_PropertyManager();
@@ -3069,7 +3058,7 @@ void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
       m.x = g_1688890;
       m.y = g_1688894;
       m.z = g_1688898;
-      m.w = g_1485720;
+      m.w = 1.0f;
       ((M3Op*)&m.mat)->Assign(g_1688924);
 
       char* sub = (char*)tribe + 0x120;
@@ -3178,7 +3167,7 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
     }
   }
 
-  if (FUN_00b90cb0(pos, g_1465968))
+  if (FUN_00b90cb0(pos, 32.0f))
     bl = 0;
 
   if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)

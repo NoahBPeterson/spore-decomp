@@ -602,16 +602,16 @@ namespace SP {
 cAppSystem* App_s005b_c0f0();                              // 0x0067dd10
 }
 namespace SP {
-extern const float g_defaultBlockScale;         // 0x014853e0 (4.0f)
+static const float g_defaultBlockScale = 4.0f;         // 0x014853e0 (4.0f)
 }
 namespace SP {
 extern const float g_stackScaleFactor = 0.667f;          // 0x013f5698 (0.667f)
 }
 namespace SP {
-extern const float g_alignmentEpsilon;          // 0x013eb960 (0.01f)
+static const float g_alignmentEpsilon = 0.01f;          // 0x013eb960 (0.01f)
 }
 namespace SP {
-extern const float g_minusOne;                  // 0x013eb1bc (-1.0f)
+static const float g_minusOne = -1.0f;                  // 0x013eb1bc (-1.0f)
 }
 namespace SP {
 int g_killSetAlignmentOff = 0;               // 0x015ea600
@@ -662,8 +662,6 @@ template class vector_s005b_c0f0<EA::Swarm::cIVisualEffect_s005b_c0f0*, sp_vecto
 // ---- items of slice s005bc0f0 end
 
 // ---- items of slice s005bdca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float F_013f7944;        // 0x013f7944  FLT_MAX
-extern "C" const float F_013f51ac;        // 0x013f51ac  -FLT_MAX
 struct ManipBaseCtor {
   void* Ctor();                                         // 0x005b0f80  base ctor
 };
@@ -1628,7 +1626,7 @@ CSpEditorManip* CSpEditorManip::init()
   f1c = 0; f20 = 0; f24 = 0; f28 = 0; f2c = 0;
   f38 = 0;
   f3c = 0.0f; f40 = 0.0f; f44 = 0.0f;
-  float c0 = F_013f7944;
+  float c0 = 3.4028235e+38f;
   f50 = 0; f54 = 0; f58 = 0;
   int head = (int)this + 0x4c;
   f50 = head;
@@ -1637,7 +1635,7 @@ CSpEditorManip* CSpEditorManip::init()
   *(char*)&f58 = 0;
   f5c = 0;
   f64 = c0; f68 = c0; f6c = c0;
-  float c1 = F_013f51ac;
+  float c1 = (-3.4028235e+38f);
   f70 = c1; f74 = c1; f78 = c1;
   f04 = 0;
   return this;

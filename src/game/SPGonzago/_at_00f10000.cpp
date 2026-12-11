@@ -2396,7 +2396,7 @@ extern uint8_t gEmptyString16[];     // 0x01667bac
 extern float gCfg0;                  // 0x016c826c
 extern float gCfg1;                  // 0x016c8270
 extern float gCfg2;                  // 0x016c8274
-extern float gFtoc;                  // 0x0148c2b8
+static const float gFtoc = 3.4028235e+38f;                  // 0x0148c2b8
 extern float gT924;                  // 0x015ad924
 extern float gT928;                  // 0x015ad928
 extern float gT92c;                  // 0x015ad92c

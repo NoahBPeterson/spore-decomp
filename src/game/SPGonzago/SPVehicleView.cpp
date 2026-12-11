@@ -297,7 +297,6 @@ extern EA::Random::RandomLinearCongruential_s00e9_3c60 sMathRandom;     // 0x016
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 extern       void  __cdecl FUN_0059c190(float* out, void* quat);        // 0x0059c190 Matrix3FromQuaternion
 extern const char aSimulatorCVehicleView[] = "Simulator/cVehicleView";                       // 0x01460cdc "Simulator/cVehicleView"
-extern float  DAT_014853e0;                    // 0x014853e0 tether angle bias
 float gZeroVector3[3];                         // default position for mb4/mb8/mbc
 float DAT_016c62ac = 0.0f;                    // 0x016c62ac
 float DAT_016c62b0 = 0.0f;                    // 0x016c62b0
@@ -1187,7 +1186,7 @@ void __thiscall cVehicleView_s00e9_4b60::FUN_00e94e50(int param_2)
     mbc = pf[2];
 
     float fAngle = ((float(__thiscall*)(void*))VFN(pSub, 0x70))(pSub);
-    fAngle = -(fAngle + DAT_014853e0);
+    fAngle = -(fAngle + 4.0f);
 
     float* pr = (float*)((void*(__thiscall*)(void*, void*))VFN(pSub, 0x5c))(pSub, (void*)0);
     mb4 = pr[0] * fAngle + mb4;

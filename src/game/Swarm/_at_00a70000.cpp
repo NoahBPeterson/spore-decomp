@@ -825,7 +825,6 @@ Vec4 cMapInfo::UnpackColor(int packed, uint32_t a)
 
 extern const float DAT_01471064;   // 0.5f
 extern const float DAT_01485378;   // 0.0f
-extern const float DAT_01485720;   // 1.0f
 
 // @ 0x00a75560
 namespace EA { namespace Swarm {
@@ -857,8 +856,8 @@ int __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv)
             v = -v;
         }
     }
-    *pu = (u + DAT_01485720) * DAT_01471064;
-    *pv = (v + DAT_01485720) * DAT_01471064;
+    *pu = (u + 1.0f) * DAT_01471064;
+    *pv = (v + 1.0f) * DAT_01471064;
     return cls;
 }
 }}  // namespace EA::Swarm

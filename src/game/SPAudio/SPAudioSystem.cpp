@@ -83,7 +83,7 @@ extern "C" void FUN_00a42130();                     // 0x00a42130 (ConstructcEmi
 extern "C" void FUN_00a42190();                     // 0x00a42190 (ConstructcEmitterModelSound)
 extern "C" void FUN_00a42200();                     // 0x00a42200 (StaticConvertSymbolToId)
 extern "C" char g_1453ee0[];                        // 0x01453ee0 (vtable)
-extern const float kEpsilon;                        // 0x013ec4b8
+static const float kEpsilon = 1e-08f;                        // 0x013ec4b8
 extern char gEmptyString16[];                       // 0x01667bac
 void* gFn1675f58 = 0;                            // 0x01675f58
 extern char* gpCheatInvulnerable;                   // 0x01553fac
@@ -102,7 +102,7 @@ extern char  gEmptyString16End[];                   // 0x01667bae
 float g_vecZeroX = 0.0f;                            // 0x0166f130
 float g_vecZeroY = 0.0f;                            // 0x0166f134
 float g_vecZeroZ = 0.0f;                            // 0x0166f138
-extern float g_fDefaultTuneB;                       // 0x013eb960
+static const float g_fDefaultTuneB = 0.01f;                       // 0x013eb960
 extern float g_fOne;                                // 0x01485720
 float g_fTwo = 2.0f;                                // 0x01470f1c
 

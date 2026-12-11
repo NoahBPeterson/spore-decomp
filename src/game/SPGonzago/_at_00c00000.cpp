@@ -188,7 +188,6 @@ extern float gF_1471064;   // 0x01471064  0.5f
 float gF_15716c0 = 0.1f;   // 0x015716c0  0.1f
 float gF_15716b8 = 0.75f;   // 0x015716b8  0.75f
 float gF_15716bc = 10.0f;   // 0x015716bc  10.0f
-extern float gF_1485720;   // 0x01485720  1.0f
 float gF_168d830 = 0.0f;   // 0x0168d830  1.0471976f (pi/3, computed once)
 uint32_t sPiOver3InitGuard; // 0x0168d834  computed-once guard
 extern char   g_169e37f;   // 0x0169e37f  flag byte
@@ -884,7 +883,7 @@ void CB::func74h(int param_2, int param_3)
         }
     }
     float w = gF_15716bc;
-    float k = gF_1485720 - gF_15716b8;
+    float k = 1.0f - gF_15716b8;
     void* ac = mpStrat;
     Vector3_s out;
     out.x = (*(float*)((char*)ac + 0x164) * gF_15716b8) + (pos.x * w + px) * k;
@@ -1017,7 +1016,7 @@ float CB::func5bf0()
     if (gm != 0x1654c10) {
         float f = gF_1582e80;
         if (!((*(uint32_t*)((char*)this + 0x5b0) >> 9) & 1))
-            f = gF_1485720;
+            f = 1.0f;
         char c = (char)((Fnc770*)self)->f();
         if (c == 0)
             f = gF_150c888 * f;

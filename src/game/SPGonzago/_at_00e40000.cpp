@@ -240,9 +240,9 @@ extern "C" cNotifier67dd50* FUN_0067dd50();                // 0x0067dd50
 extern "C" cHSM67de40*      FUN_0067de40();                // 0x0067de40
 
 // ---- items of slice s00e44d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gkHalf;                                   // 0x01471064  (0.5f)
-extern const float gkSettleTime;                             // 0x01486374  (0.8f)
-extern const float gkHoldTime;                               // 0x01481ca8  (0.2f)
+static const float gkHalf = 0.5f;                                   // 0x01471064  (0.5f)
+static const float gkSettleTime = 0.8f;                             // 0x01486374  (0.8f)
+static const float gkHoldTime = 0.2f;                               // 0x01481ca8  (0.2f)
 typedef unsigned char uchar;
 extern uchar gPendingUpgrade;                                // 0x015a5a84
 struct TimedPropertyPart {
@@ -534,10 +534,7 @@ extern "C" void* PTR_AddRef_014823a8;   // 0x14823a8
 extern "C" void* PTR_FUN_01482398;      // 0x1482398
 extern "C" void* PTR_AddRef_013ec458;   // 0x13ec458
 extern "C" void* PTR_AddRef_013eb938;   // 0x13eb938
-extern "C" float  DAT_013f4fd0;         // 0x13f4fd0
-extern "C" float  DAT_013f6a30;         // 0x13f6a30
 extern "C" float  DAT_01485720;         // 0x1485720
-extern "C" float  DAT_01471064;         // 0x1471064
 extern "C" unsigned short gEmptyString16;       // 0x1667bac
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char  u8;
@@ -2711,10 +2708,10 @@ void Timeline::FUN_00e46880(int param_2)
     }
     float fVar1 = (float)param_2;
     if (param_2 < 0)
-        fVar1 = fVar1 + DAT_013f4fd0;
+        fVar1 = fVar1 + 4.2949673e+09f;
     float local_10 = 0.0f;
-    if (0.0f <= fVar1 * DAT_013f6a30)
-        local_10 = fVar1 * DAT_013f6a30;
+    if (0.0f <= fVar1 * 0.008f)
+        local_10 = fVar1 * 0.008f;
     if (DAT_01485720 <= local_10)
         local_10 = DAT_01485720;
     fStack_34 = (this->ff8 - fStack_34) * local_10 + fStack_34;
@@ -2745,11 +2742,11 @@ void Timeline::FUN_00e46880(int param_2)
                         fVar1 = pf[0];
                         local_10 = 0.0f;
                         float fStack_8 = fStack_18 - fStack_20;
-                        float fStack_24 = (fStack_30 + unaff_EBX) * DAT_01471064;
+                        float fStack_24 = (fStack_30 + unaff_EBX) * 0.5f;
                         void* uVar6 = (void*)((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4);
                         void* g = SP_GlobalGet();
                         float fVar9 = ((GmeGlobal*)g)->FUN_00e37f30(uVar6);
-                        float fStack_14 = fStack_24 - (fVar10 - fVar1) * DAT_01471064 + fVar9;
+                        float fStack_14 = fStack_24 - (fVar10 - fVar1) * 0.5f + fVar9;
                         float fStack_c = fStack_14 + (fVar10 - fVar1);
                         ((void (*)(void*, float*))VTOBJ(piVar4)[0x6c / 4])(piVar4, &fStack_14);
                         (void)fStack_c;
@@ -2779,7 +2776,7 @@ void Timeline::FUN_00e46880(int param_2)
                             piVar5 = (void*)((void* (*)(void*))VTOBJ(this->p20)[0x10 / 4])(this->p20);
                             iVar3 = ((int (*)(void*))VTOBJ(piVar5)[0x38 / 4])(piVar5);
                             float fStack_24 = fStack_1c - *(float*)(iVar3 + 4);
-                            fStack_20 = (fStack_8 + local_10) * DAT_01471064 - (fVar10 - fVar1) * DAT_01471064;
+                            fStack_20 = (fStack_8 + local_10) * 0.5f - (fVar10 - fVar1) * 0.5f;
                             fStack_34 = fStack_20 + (fVar10 - fVar1);
                             piVar5 = (void*)((void* (*)(void*))VTOBJ(this->p20)[0x10 / 4])(this->p20);
                             u32* puVar7 = (u32*)((void* (*)(void*, float*, float, float))VTOBJ(piVar5)[0xc0 / 4])(piVar5, &local_10, fStack_20, fStack_24);
@@ -2823,14 +2820,14 @@ void Timeline::FUN_00e46d80(float a, float b, bool c, float d, float e, bool f)
     float fVar4 = this->FUN_00e460d0();
     u32 uVar1 = (u32)c;
     float fVar7 = *(float*)((char*)this + 0x70);
-    float fVar6 = fVar7 * DAT_01471064;
-    float fVar8 = fVar4 * fVar5 * DAT_01471064 + fVar5 * DAT_01471064 - fVar6;
+    float fVar6 = fVar7 * 0.5f;
+    float fVar8 = fVar4 * fVar5 * 0.5f + fVar5 * 0.5f - fVar6;
     if (*(int*)((char*)this + 0xa8) == 0 || *(char*)((char*)this + 0xec) == 0) {
         this->ffc  = b;
-        this->f100 = *(float*)((char*)this + 0x74) * DAT_01471064 + this->ff8;
+        this->f100 = *(float*)((char*)this + 0x74) * 0.5f + this->ff8;
         this->f104 = fVar6 + b;
     } else {
-        this->f100 = *(float*)((char*)this + 0x74) * DAT_01471064 + this->ff8;
+        this->f100 = *(float*)((char*)this + 0x74) * 0.5f + this->ff8;
         this->f104 = fVar6 + fVar8;
         if (!f) {
             float t2 = (fVar5 - fVar7) - (*(float*)((char*)this + 0x84) - fVar7);
@@ -2857,8 +2854,8 @@ void Timeline::FUN_00e46d80(float a, float b, bool c, float d, float e, bool f)
     {
         int iVar2 = (*(int*)((char*)this + 0xc4) - *(int*)((char*)this + 0xc0)) >> 2;
         if (iVar2 > 0) {
-            float fVar7b = (float)(iVar2 - 1) * DAT_01471064;
-            float fVar7c = ((float)(iVar2 - 1) * -DAT_01471064) * *(float*)((char*)this + 0x70) + fVar8;
+            float fVar7b = (float)(iVar2 - 1) * 0.5f;
+            float fVar7c = ((float)(iVar2 - 1) * -0.5f) * *(float*)((char*)this + 0x70) + fVar8;
             float fVar8b = ((float)iVar2 - fVar7b) * *(float*)((char*)this + 0x70) + fVar8;
             float local_38 = 0.0f;
             if (0.0f <= fVar7c) {

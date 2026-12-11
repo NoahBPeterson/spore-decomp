@@ -462,7 +462,7 @@ struct CursorTable_s0063_9bd0 {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050
 };
 CursorTable_s0063_9bd0* GetCursorTable();                      // 0x0067CAB0
-extern float gNextRandomIdleTimeInit;                          // 0x01470F1C
+static const float gNextRandomIdleTimeInit = 2.0f;                          // 0x01470F1C
 struct cSPPlayModeSubModeAction_s0063_9bd0 {
     char pad04[0x4];
     cEditorBase*   mEditorBase;        // +0x04

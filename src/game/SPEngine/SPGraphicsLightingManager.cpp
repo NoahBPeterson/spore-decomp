@@ -138,7 +138,6 @@ static const char s_013eb8a4[] = "Graphics";                   // 0x013eb8a4 "Gr
 static const char s_013ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                   // 0x013ebb38 EA allocator tag
 extern const float g_13f9c6c = -100.0f;                     // 0x013f9c6c
 extern const float g_13ec4d0 = 100.0f;                     // 0x013ec4d0
-extern const float g_13f1cac;                     // 0x013f1cac
 extern const cSPVector3 g_1629858;                // 0x01629858
 extern const cSPColorRGB g_1629884;               // 0x01629884
 extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
@@ -155,7 +154,7 @@ extern const rw::math::fpu::Matrix33Template<float, 0> g_1629a74; // 0x01629a74 
 extern "C" unsigned __cdecl FNV1_String8(const char*, unsigned seed, int lower); // 0x00932e80
 // Weights of spherical-harmonic bands 1, 0, 2 and 3 for the sky light (read only here, filled at startup).
 float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight;
-extern const float  kOne;                 // 0x01485720  1.0f
+static const float kOne = 1.0f;                 // 0x01485720  1.0f
 static const float g_negOne = -1.0f;             // 0x013eb1bc -1.0f
 static const float g_f13ec480 = 0.2f;           // 0x013ec480
 extern const float kDefaultRiseSetScale = 10.0f;
@@ -1705,7 +1704,7 @@ struct MsgRegOwner { char MsgRegister(); };
 // ---- items of slice s0070de90 end
 
 // ---- items of slice s00782860 begin
-extern float kSHBand1Scale;         // 0x01485544
+static const float kSHBand1Scale = 0.75f;         // 0x01485544
 float kSHBand2Scale = 0.109375f;         // 0x0140ebbc
 float kSHBand3Scale = 0.04296875f;         // 0x0140ebb8
 float kSHInvFourPi = 3.1415927f;          // 0x0153ae10
@@ -4299,7 +4298,7 @@ cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
     self->mField24 = 0;
     self->mField28 = g_13ec4d0;
     self->mField2c = g_13ec4d0;
-    self->mField30 = g_13f1cac;
+    self->mField30 = 5e+01f;
     self->mNumSHBands = 4;
     self->mNumSHCoeffs = 0x10;
     self->mBudget = 0xc8;

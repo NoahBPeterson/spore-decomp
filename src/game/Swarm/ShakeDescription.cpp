@@ -11,8 +11,8 @@ void* ReadIntVector(void*, void*);  // 0x007d27d0
 extern void* const vtbl_14599ec;                  // 0x014599ec
 extern void* const vtbl_14599e8;                  // 0x014599e8
 extern void* const vtbl_13ef094;                  // 0x013ef094
-extern const float kOne_1485720;                  // 0x01485720
-extern const float k63_14321f8;                   // 0x014321f8
+static const float kOne_1485720 = 1.0f;                  // 0x01485720
+static const float k63_14321f8 = 63.0f;                   // 0x014321f8
 extern const float k9e84;                         // 0x01679e84
 extern const float k9e88;                         // 0x01679e88
 extern float* g_tabA_begin;                       // 0x01679e5c
@@ -49,8 +49,8 @@ struct CTrans {
 extern void* const vtbl_14599ec;                  // 0x014599ec
 extern void* const vtbl_14599e8;                  // 0x014599e8
 extern void* const vtbl_13ef094;                  // 0x013ef094
-extern const float kOne_1485720;                  // 0x01485720
-extern const float k63_14321f8;                   // 0x014321f8
+// 0x01485720
+// 0x014321f8
 extern const float k9e84;                         // 0x01679e84
 extern const float k9e88;                         // 0x01679e88
 extern float* g_tabA_begin;                       // 0x01679e5c
@@ -88,7 +88,7 @@ extern RandObj g_random_16778dc;                  // 0x016778dc
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_14599a8;
-extern float g_hkRealOne;    // 0x1485720
+static const float g_hkRealOne = 1.0f;    // 0x1485720
 extern float g_noiseSeed;    // 0x1679f4c
 typedef unsigned int u32;
 namespace EA {

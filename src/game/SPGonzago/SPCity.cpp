@@ -90,8 +90,6 @@ extern "C" void* __cdecl FUN_01021260();                              // 0x01021
 extern "C" void* __cdecl FUN_010212a0();                              // 0x010212a0 GetActivePlanetRecord
 extern "C" void  __cdecl FUN_00ac8d60(void* a);                       // 0x00ac8d60
 extern float g_13f1cac;         // 0x013f1cac  (50.0f)
-extern float g_13ec4b8;         // 0x013ec4b8  (1e-08f)
-extern float g_13ec4d0;         // 0x013ec4d0  (100.0f)
 extern const float kPlanetProbeRange = 70.0f;
 extern void* g_1601760;         // 0x01601760  (math random state)
 #pragma warning(disable : 4100)
@@ -154,8 +152,8 @@ char  __fastcall FUN_00c004c0(void* ecx_this, void* edx, int a);     // 0x00c004
 extern u32   g_168d248;         // 0x0168d248
 extern u32   g_169c088;         // 0x0169c088
 extern float g_13f1cac;         // 0x013f1cac  (50.0f)
-extern float g_13ec4b8;         // 0x013ec4b8  (1e-08f)
-extern float g_13ec4d0;         // 0x013ec4d0  (100.0f)
+// 0x013ec4b8  (1e-08f)
+// 0x013ec4d0  (100.0f)
 extern void* g_1601760;         // 0x01601760  (math random state)
 struct cSPTimer
 {
@@ -475,10 +473,10 @@ extern u32   g_169c088;         // 0x0169c088
 
 // ---- items of slice s00bd91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float   kCityFloatMax = 3.402823466e38f;
-extern const float   kTenFold;                              // 0x01473c70
+static const float kTenFold = 1e+01f;                              // 0x01473c70
 float kEmitScale = 4.0f;   // not const: cl would fold the value into the code, and retail loads it
-extern const float   kSqrtEpsilon;                          // 0x013ec4b8
-extern const float   kGrowStep;                             // 0x013eeda0
+static const float kSqrtEpsilon = 1e-08f;                          // 0x013ec4b8
+static const float kGrowStep = 8.0f;                             // 0x013eeda0
 extern const char    kDefaultCivilizationData;              // 0x0156e14c
 struct ResourceKey {
     uint32_t mInstanceID;                                   // +0x00
@@ -860,7 +858,6 @@ extern const ResourceKey kTransitionWarningMilitary;        // 0x0156e290
 // ---- items of slice s00bdb3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_16dc798;                                // 0x016dc798 gSimUniverse
 extern float g_1485720;                                // 0x01485720 1.0f
-extern float g_13ef580;                                // 0x013ef580 0.02f
 extern const float kUseToolDistanceByKind[4] = { 10.0f, 10.0f, 10.0f, 5.0f };
 rw::math::fpu::Matrix33Template<float, 0> gEffectBaseOrientation;
 rw::math::fpu::Vector3Template<float, 0> gOriginPosition;
@@ -1287,11 +1284,11 @@ static __forceinline void DestroyStride12(CVector12 &v)
 // ---- items of slice s00bdd380 end
 
 // ---- items of slice s00be30e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kZeroEpsilon;                            // 0x013ec4b8
-extern const float kRepairFraction;                         // 0x01470f1c
-extern const float kGrowFraction;                           // 0x01485544
-extern const float kOne;                                    // 0x01485720
-extern const float kNegOne;                                 // 0x013eb1bc
+static const float kZeroEpsilon = 1e-08f;                            // 0x013ec4b8
+static const float kRepairFraction = 2.0f;                         // 0x01470f1c
+static const float kGrowFraction = 0.75f;                           // 0x01485544
+static const float kOne = 1.0f;                                    // 0x01485720
+static const float kNegOne = -1.0f;                                 // 0x013eb1bc
 struct cVec3 {
     float x;                                                // +0x00
     float y;                                                // +0x04
@@ -2753,7 +2750,7 @@ struct RandomGlobal {
 // ---- items of slice s00bdde70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyW[2];                                             // 0x01667bac
 extern char       gAppNameTag;            // 0x01654c05
-extern float      kTickLimit;             // 0x013ec5b4
+static const float kTickLimit = 1e+03f;             // 0x013ec5b4
 extern float      kEmpty3[3];             // 0x0168bd70
 extern float      kC1, kC2;               // 0x0156e15c / 0x013ec4d0
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00F473A0
@@ -3885,14 +3882,8 @@ struct S {
 // ---- items of slice s00be4000 end
 
 // ---- items of slice s00be6310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float        DAT_013f1cac;                      // +0x013f1cac  50.0f
-extern const float        DAT_01473c70;                      // +0x01473c70  10.0f
-extern const float        DAT_013eecd8;                      // +0x013eecd8  20.0f
 float gPerBuildingScale;
 extern const float DAT_01471064;                              // +0x01471064  0.5f
-extern const float DAT_013eb1c0;                              // +0x013eb1c0  1.2f
-extern const float DAT_01465544;                              // +0x01465544  500.0f
-extern const float DAT_01470f1c;                              // +0x01470f1c  2.0f
 void __cdecl EASTL_allocator_deallocate(void* p);            // 0x00f47380  operator delete[]
 struct cCombatant_s00be_6310 {
     int mField00;
@@ -5069,7 +5060,6 @@ public:
 // ---- items of slice s00bea930 end
 
 // ---- items of slice s00beb6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g13eb1bc;      // 0x013eb1bc  -1.0f
 struct SpVector {
     Vector3* mpBegin;
     Vector3* mpEnd;
@@ -5503,7 +5493,7 @@ void __cdecl FUN_00bd8750(Float3* out, Float3* target)
         a.y = p->y - target->y;
         a.z = p->z - target->z;
     }
-    float inv = (float)(1.0 / sqrt(a.y * a.y + a.z * a.z + a.x * a.x + g_13ec4b8));
+    float inv = (float)(1.0 / sqrt(a.y * a.y + a.z * a.z + a.x * a.x + 1e-08f));
     out->x = inv * a.x;
     out->y = inv * a.y;
     out->z = inv * a.z;
@@ -5708,7 +5698,7 @@ void __fastcall FUN_00bd8bd0(cCity* ecx_this, void* edx)
         if ((hi != 0 || lo > 10000) &&
             FUN_00c004c0(ecx_this, 0, 0) == 0 && FUN_00c004c0(ecx_this, 0, 1) == 0) {
             int thresh = (int)(ecx_this->f304 - g_13f1cac);
-            if (ecx_this->f304 == g_13ec4d0) {
+            if (ecx_this->f304 == 1e+02f) {
                 thresh += 10;
             }
             u32 r = RandomUint32Uniform(&g_1601760, 0, 200);
@@ -7091,7 +7081,7 @@ void CStub::FUN_00bdc050()
         ((int*)(buf + 0x1c))[i] = r[i];
     *(u16*)(buf + 0x14) |= 2;
     ++*(u16*)(buf + 0x16);
-    float f = FUN_00bdb960() * g_13ef580;
+    float f = FUN_00bdb960() * 0.02f;
     ++*(u16*)(buf + 0x02);
     *(float*)(buf + 0x1c) = f;
     (**(void(__thiscall**)(PropObjStub*, char*))(vpt(eff) + 0x18))(eff, buf);
@@ -7107,7 +7097,7 @@ void CStub::FUN_00bdc1a0(int kind, int param)
     timerStop((char*)tgt + 0x88);
     float v[6];
     FUN_00bda200(v, kind, param);
-    float len = 1.0f / sqrtf(v[0] * v[0] + (v[1] * v[1] + v[2] * v[2]) + g_13ec4b8);
+    float len = 1.0f / sqrtf(v[0] * v[0] + (v[1] * v[1] + v[2] * v[2]) + 1e-08f);
     float scale = kUseToolDistanceByKind[kind];
     float dx = scale * (len * v[0]);
     float dy = scale * (v[1] * len);
@@ -9864,7 +9854,7 @@ cCity_s00be_6310::cCity_s00be_6310()
     mVec2a4.mpBegin = 0; mVec2a4.mpEnd = 0; mVec2a4.mpCapacity = 0;   // +0x2a4
     mVec2b8.mpBegin = 0; mVec2b8.mpEnd = 0; mVec2b8.mpCapacity = 0;   // +0x2b8
     mF300 = 0.0f;                                             // +0x300
-    mF304 = DAT_013f1cac;                                     // +0x304  50.0f
+    mF304 = 5e+01f;                                     // +0x304  50.0f
     mI2cc = 0;                                                // +0x2cc
     mI2d0 = 0;                                                // +0x2d0
     mB2e0[0] = 0; mB2e0[1] = 0; mB2e0[2] = 0; mB2e0[3] = 0;   // +0x2e0
@@ -9882,7 +9872,7 @@ cCity_s00be_6310::cCity_s00be_6310()
     mF32c = gOriginPosition.x;                                     // +0x32c
     mF330 = gOriginPosition.y;                                     // +0x330
     mF334 = gOriginPosition.z;                                     // +0x334
-    mF338 = DAT_01473c70;                                     // +0x338  10.0f
+    mF338 = 1e+01f;                                     // +0x338  10.0f
     mVec340.mpBegin = 0; mVec340.mpEnd = 0; mVec340.mpCapacity = 0;   // +0x340
 
     // 32-slot inline turret vector; the buffer sits at +0x36c and its end is the
@@ -9917,7 +9907,7 @@ cCity_s00be_6310::cCity_s00be_6310()
     mB58c = 0;                                                // +0x58c
     mPtr590 = 0;                                              // +0x590
     mI594 = 0x2d;                                             // +0x594
-    mF598 = DAT_013eecd8;                                     // +0x598  20.0f
+    mF598 = 2e+01f;                                     // +0x598  20.0f
     mI59c = 0;                                                // +0x59c
 
     // Red-black tree at +0x5a0.
@@ -10180,12 +10170,12 @@ float cCity_s00be_6310::FUN_00be6d90()
     for (void** it = mVec340.mpBegin; it != mVec340.mpEnd; ++it) {
         cRaidParticipant* r = (cRaidParticipant*)*it;
         if (r->mCombatant120.GetDamageState() != 2)
-            raidScore = raidScore + r->GetWeight() * DAT_013eb1c0;
+            raidScore = raidScore + r->GetWeight() * 1.2f;
     }
 
-    float result = raidScore + buildingScore + scale + DAT_01465544;
+    float result = raidScore + buildingScore + scale + 5e+02f;
     if (mPtr590->mFlag8a == 0)
-        result = result * DAT_01470f1c;
+        result = result * 2.0f;
 
     // Release the local building list and hand its buffer back (the original does this with
     // explicit code rather than a class destructor, so the function needs no unwind frame).
@@ -11112,13 +11102,13 @@ void Sim_s00be_b6d0::sub_beb6d0()
             void* o = *p;
             float f = FUN_00b685e0(o);
             if (f < 1.0f && 0.0f < f)
-                FUN_00b69930(o, g13eb1bc, 0);
+                FUN_00b69930(o, (-1.0f), 0);
         }
         for (void** p = f354; p != f358; ++p) {
             void* o = *p;
             float f = FUN_00b685e0(o);
             if (f < 1.0f && 0.0f < f)
-                FUN_00b69930(o, g13eb1bc, 0);
+                FUN_00b69930(o, (-1.0f), 0);
         }
     }
 

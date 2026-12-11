@@ -29,7 +29,7 @@ struct SpriteList {
 // ---- items of slice s00916960 end
 
 // ---- items of slice s0091a680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gOne;                    // 0x01485720 (_HK_REAL_ONE)
+static const float gOne = 1.0f;                    // 0x01485720 (_HK_REAL_ONE)
 static const float gTwo = 2.0f;                    // 0x01470f1c (2.0f)
 struct cWString {
     uint16_t* mpBegin;                  // +0x00

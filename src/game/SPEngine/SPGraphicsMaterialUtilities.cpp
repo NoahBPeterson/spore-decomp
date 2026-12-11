@@ -149,7 +149,7 @@ int __cdecl InvalidMaterialDispatchCallback()
     clipA = g_spClipMatrix;
 
     // 0.5 is a float constant here, unlike the 1.0 which is a double.
-    extern const float g_halfConst;                     // 0x1471064
+    static const float g_halfConst = 0.5f;                     // 0x1471064
     D3DXMatrixMultiplyTranspose(pmat, clipA, g_spClipMatrixB);
     __int64 t = g_spStopwatch.GetElapsedTimeCycles();
     float x = (float)t * g_spStopwatch.mfStopwatchCyclesToUnitsCoefficient;

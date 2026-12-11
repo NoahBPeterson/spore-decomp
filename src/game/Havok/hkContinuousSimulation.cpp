@@ -64,7 +64,7 @@ class hkContactPointMaterial { public: void* m_userData; uint16_t m_friction; ui
 // ---- items of slice s010f25f0 end
 
 // ---- items of slice s010f3460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float hkRealOne;      // 0x01485720 (1.0f)
+static const float hkRealOne = 1.0f;      // 0x01485720 (1.0f)
 bool g_hkSolverKeycodeValid = false;                                              // 0x016E5ABD
 #ifndef _WIN64
 #else

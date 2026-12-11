@@ -497,25 +497,25 @@ namespace SP {
 extern const float kCapMin;              // 0x015b8e10
 }
 namespace SP {
-extern const float kMagnitudeScale;      // 0x013f9428
+static const float kMagnitudeScale = 0.001f;      // 0x013f9428
 }
 namespace SP {
-extern const float kHalf;                // 0x01471064
+static const float kHalf = 0.5f;                // 0x01471064
 }
 namespace SP {
-extern const float kNegOne;              // 0x013eb1bc
+static const float kNegOne = -1.0f;              // 0x013eb1bc
 }
 namespace SP {
-extern const float kMinLength;           // 0x0149bfc0 = 1.5258789e-05
+static const float kMinLength = 1.5258789e-05f;           // 0x0149bfc0 = 1.5258789e-05
 }
 // ---- items of slice s0105d790 end
 
 // ---- items of slice s0105e6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float __cdecl GetVelocityLimit();
-extern const float kVectorEpsilon;         // 0x013ec4b8: 1e-8f
-extern const float kHalf;                  // 0x01471064: 0.5f
-extern const float kSpeedScale;            // 0x013ebc5c: 25.0f
-extern const float kOne;                   // 0x01485720: 1.0f
+static const float kVectorEpsilon = 1e-08f;         // 0x013ec4b8: 1e-8f
+// 0x01471064: 0.5f
+static const float kSpeedScale = 25.0f;            // 0x013ebc5c: 25.0f
+static const float kOne = 1.0f;                   // 0x01485720: 1.0f
 extern const float kNormalSpeed;           // 0x015b8d8c
 extern const float kBoostSpeed;            // 0x015b8d90
 typedef unsigned char uchar;

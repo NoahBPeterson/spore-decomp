@@ -56,10 +56,8 @@ void SquareToCircle(float*, float, float);  // 0x00a7c630
 // ---- items of slice s00afdfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
 typedef unsigned char u8;
-extern const float DAT_013ec4b8;      // 1e-08f guard added to the normal-length sum
 float g_1567354 = 3.14159274f;               // pi, the density scale of emitters 1 and 2 (0x1567354)
 extern const float DAT_01471064 = 0.5f;      // 0.5f
-extern const float DAT_01470f1c;      // emitter 3 spacing scale
 float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
 float gSurfaceDefaultUp[3];            // default up x/y/z (0x167aef4)
 float gSurfaceAltUp[3];                // alternative up x/y/z (0x167af18)
@@ -180,7 +178,7 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
 	} else {
 		float e0 = f[5], e1 = f[6], e2 = f[7];
-		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + DAT_013ec4b8);
+		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + 1e-08f);
 		a0 = e0 * inv; a1 = e1 * inv; a2 = e2 * inv;
 	}
 
@@ -304,7 +302,7 @@ void __fastcall FUN_00afe3a0(void* selfv, float spacing)
 		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
 	} else {
 		float e0 = f[5], e1 = f[6], e2 = f[7];
-		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + DAT_013ec4b8);
+		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + 1e-08f);
 		a0 = e0 * inv; a1 = e1 * inv; a2 = e2 * inv;
 	}
 
@@ -385,7 +383,7 @@ void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
 		a0 = gSurfaceAltUp[0]; a1 = gSurfaceAltUp[1]; a2 = gSurfaceAltUp[2];
 	} else {
 		float e0 = f[5], e1 = f[6], e2 = f[7];
-		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + DAT_013ec4b8);
+		float inv = 1.0f / sqrtf(e0 * e0 + e1 * e1 + e2 * e2 + 1e-08f);
 		a0 = e0 * inv; a1 = e1 * inv; a2 = e2 * inv;
 	}
 
@@ -407,7 +405,7 @@ void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
 	step *= 2.0f;
 	step = spacing * 2.0f;
 
-	float p0 = DAT_01470f1c * spacing;
+	float p0 = 2.0f * spacing;
 	float rowScale = p0 * p0;
 	rowScale += rowScale;              // 2 * (k*spacing)^2
 	rowScale = sqrtf(rowScale);

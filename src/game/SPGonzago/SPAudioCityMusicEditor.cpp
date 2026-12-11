@@ -6,8 +6,8 @@
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float  gRealOne;         // 0x01485720 (_HK_REAL_ONE)
-extern const float  gConst1486110;    // 0x01486110
+static const float gRealOne = 1.0f;         // 0x01485720 (_HK_REAL_ONE)
+static const float gConst1486110 = 5.0f;    // 0x01486110
 extern uint32_t     gEditorSoundHandles[6];   // 0x01487198
 extern uint32_t     gListBase1440aec; // 0x01440aec
 #include <math.h>
@@ -22,8 +22,8 @@ using EA::Audio::IConfiguration;
 using SP::cGameNounManager;
 
 // ---- items of slice s00e9fca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float  gConst13ec478;    // 0x013ec478
-extern const double gConst140ebb0;    // 0x0140ebb0
+static const float gConst13ec478 = 0.05f;    // 0x013ec478
+static const double gConst140ebb0 = 1e+01;    // 0x0140ebb0
 typedef unsigned int uintptr_t;
 typedef unsigned int uint;
 #define PVCAT2(a, b) a##b

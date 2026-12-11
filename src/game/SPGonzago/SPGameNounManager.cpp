@@ -3476,7 +3476,6 @@ cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23a40(uint32_t nID)
     return 0;
 }
 
-extern const float g_13f9428;                   // 0x013f9428 0.001f
 // the object vb8() answers with; its slot 0x2c returns a flag in al
 struct IQueried2c {
     virtual void s00();
@@ -3513,7 +3512,7 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
     vPosition.x = pMsg->mf08;
     vPosition.y = pMsg->mf10;
     vPosition.z = pMsg->mf18;
-    if (vPosition.x * vPosition.x + vPosition.z * vPosition.z + vPosition.y * vPosition.y > g_13f9428)
+    if (vPosition.x * vPosition.x + vPosition.z * vPosition.z + vPosition.y * vPosition.y > 0.001f)
     {
         cSPVector3 vSurface = pModel->DirectionToSurfacePosition(vPosition);
         vPosition.x = vSurface.x;

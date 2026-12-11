@@ -95,7 +95,7 @@ extern "C" char    Fn_00bfc600(void* pThis, void* pEdx);                  // 0x0
 extern "C" int     GetDamageState(void* pThis, void* pEdx);               // 0x008e7f80
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
-extern float gEffectSize;    // 0x0147b9f0
+static const float gEffectSize = 6.0f;    // 0x0147b9f0
 extern char  gAppTag[];      // 0x01654c05
 extern char cTurretVtableVtbl8[];   // 0x013ec458 (interim vptr at +0x08)
 extern char cTurretVtable000[];     // 0x01466c50
@@ -328,7 +328,7 @@ extern "C" int     GetDamageState(void* pThis, void* pEdx);               // 0x0
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
 extern u32   gBehaviorId;    // 0x0169ebbc
-extern float gEffectSize;    // 0x0147b9f0
+// 0x0147b9f0
 extern char  gAppTag[];      // 0x01654c05
 struct cPosObject;
 struct cRefObject;

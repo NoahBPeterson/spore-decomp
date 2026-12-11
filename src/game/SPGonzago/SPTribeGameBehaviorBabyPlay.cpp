@@ -11,13 +11,13 @@
 #include "SP/cTribe.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float kOneF;          // 0x01470f1c  1.0f
-extern const float kSqEps;         // 0x013ec4b8  1e-8f
+static const float kOneF = 2.0f;          // 0x01470f1c  1.0f
+static const float kSqEps = 1e-08f;         // 0x013ec4b8  1e-8f
 extern float kZeroA;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
 extern const float kFearScaleF;    // 0x01581340
 extern const float kSinHalfF;      // 0x01584190
-extern const float kRotConstF;     // 0x01471064
+static const float kRotConstF = 0.5f;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
@@ -206,13 +206,13 @@ struct SteerParams {
     char  pad44[0x24];
 };
 }
-extern const float kOneF;          // 0x01470f1c  1.0f
-extern const float kSqEps;         // 0x013ec4b8  1e-8f
+// 0x01470f1c  1.0f
+// 0x013ec4b8  1e-8f
 extern float kZeroA;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
 extern const float kFearScaleF;    // 0x01581340
 extern const float kSinHalfF;      // 0x01584190
-extern const float kRotConstF;     // 0x01471064
+// 0x01471064
 // ---- items of slice s00d71f80 end
 
 // ---- items of slice s00d70fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)

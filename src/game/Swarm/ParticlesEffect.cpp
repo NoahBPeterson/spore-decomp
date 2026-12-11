@@ -35,14 +35,8 @@ extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour ba
 
 // ---- items of slice s00a9ce00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kDegToRad;                           // 0x01678ffc
-extern const float g_13ebca0;   // 0x013ebca0  0.0001f
 extern const float g_13eb8b0;   // 0x013eb8b0  sign mask (0x80000000)
-extern const float g_13f0620;   // 0x013f0620  10000.0f
-extern const float g_1458c2c;   // 0x01458c2c  0.06666667f
-extern const float g_1458c30;   // 0x01458c30  -999.0f
-extern const float g_1471064;   // 0x01471064  0.5f
 extern const float g_1485378;   // 0x01485378  0.0f
-extern const float g_1485720;   // 0x01485720  1.0f
 struct Vector3_s00a9_ce00 {
   float x, y, z;
   Vector3_s00a9_ce00() {}
@@ -198,16 +192,16 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
     Matrix33_s00a9_ce00 m(kTransformIdentity);
     Vector3_s00a9_ce00 v = p->mVelocity;
     float len = (float)sqrt((v.z * v.z + v.y * v.y) + v.x * v.x);
-    if (len > g_13ebca0) {
-      float inv = g_1485720 / len;
+    if (len > 0.0001f) {
+      float inv = 1.0f / len;
       v.x = inv * v.x;
       v.y = v.y * inv;
       v.z = v.z * inv;
     } else {
-      v.x = v.x * g_13f0620;
-      v.y = v.y * g_13f0620;
-      v.z = v.z * g_13f0620;
-      (&v.x)[mode - 2] = (g_1485720 - len * g_13f0620) + (&v.x)[mode - 2];
+      v.x = v.x * 1e+04f;
+      v.y = v.y * 1e+04f;
+      v.z = v.z * 1e+04f;
+      (&v.x)[mode - 2] = (1.0f - len * 1e+04f) + (&v.x)[mode - 2];
     }
     d = mDesc;
     if ((d->mFlags >> 2) & 1) {
@@ -232,14 +226,14 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
       float cur = MatrixAngle(&m);
       float old = p->mRotation;
       float target;
-      if (old == g_1458c30) {
+      if (old == (-999.0f)) {
         target = cur;
       } else {
-        if (old - g_1471064 > cur)
-          old = old - g_1485720;
-        else if (cur > old + g_1471064)
-          old = old + g_1485720;
-        target = ((cur - old) / lag) * g_1458c2c + old;
+        if (old - 0.5f > cur)
+          old = old - 1.0f;
+        else if (cur > old + 0.5f)
+          old = old + 1.0f;
+        target = ((cur - old) / lag) * 0.06666667f + old;
       }
       tr.RotateZ((target - cur) * kDegToRad);
       p->mRotation = target;

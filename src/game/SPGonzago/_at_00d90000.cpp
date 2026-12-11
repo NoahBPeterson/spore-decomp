@@ -581,8 +581,6 @@ void   GetAny_00d997e0(void* p);                          // 0x00d997e0
 // ---- items of slice s00d9bee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __stdcall FUN_00b3d480(void* p);
 extern "C" void* __cdecl FUN_00c8ea70(void* p);
-extern "C" float g_13ec4b8;    // 0x013ec4b8  1e-8f
-extern "C" float g_1485720;    // 0x01485720  1.0f
 extern "C" float g_147c194 = 1.5258789e-05f;    // 0x0147c194  1.5258789e-05
 extern "C" float g_1473c70 = 10.0f;    // 0x01473c70  10.0f
 #pragma warning(disable : 4100)
@@ -2129,14 +2127,14 @@ bool __cdecl FUN_00d9c6f0(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, CON
     float dx = tp->x - sp->x;
     float dy = tp->y - sp->y;
     float dz = tp->z - sp->z;
-    float inv = 1.0f / sqrtf((dz * dz + dy * dy) + dx * dx + g_13ec4b8);
+    float inv = 1.0f / sqrtf((dz * dz + dy * dy) + dx * dx + 1e-08f);
     Vec3 dir;
     dir.x = inv * dx;
     dir.y = inv * dy;
     dir.z = inv * dz;
     float r2 = c->GetTargetAsCreature()->mLoco_c0.GetRadius();
     float r1 = c->mLoco_c0.GetRadius();
-    float rad = r1 + r2 + g_1485720;
+    float rad = r1 + r2 + 1.0f;
     c->MoveToPointAndFacingAtSpeed(2, tp, &dir, rad, rad);
     out->mState = 2;
     out->mField_08 = 0;

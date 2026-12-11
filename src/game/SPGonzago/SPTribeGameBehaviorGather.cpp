@@ -22,11 +22,11 @@ extern const float kZeroZ;          // 0x0169ef48
 extern const float kZeroF;          // 0x01485378
 static const float kFloatMax = 3.4028234663852886e+38f;       // 0x0147bef4
 static const float kTwo = 2.0f;            // 0x01470f1c
-extern const float kTwoB;           // 0x0146a308
+static const float kTwoB = 2.0f;           // 0x0146a308
 static const float kTen = 10.0f;            // 0x01473c70
-extern const float kThirty;         // 0x014853bc
+static const float kThirty = 3e+01f;         // 0x014853bc
 static const float kFive = 5.0f;           // 0x01486110
-extern const float kSqrtEps;        // 0x013ec4b8  (1e-08)
+static const float kSqrtEps = 1e-08f;        // 0x013ec4b8  (1e-08)
 extern const float kGroundSearch;   // 0x015d9c6c
 extern void*      g_pTreeQueryCtx;  // 0x0158427c
 extern "C" double __cdecl sqrt(double x);

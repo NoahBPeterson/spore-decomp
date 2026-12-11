@@ -211,7 +211,6 @@ struct StarQuery {
     void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
 };
 StarQuery* __cdecl FUN_01021230();                 // 0x01021230
-extern float g_13eb1bc;                            // 0x013eb1bc
 extern const float g_14853bc = 30.0f;                      // 0x014853bc
 struct IMessageServer {
     virtual void s00();
@@ -764,7 +763,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         mElapsedTimeInContext = 0;
 
         PtrVec recs;
-        StarSearchCriteria crit = { 0x1fff, 0x20, 0, g_13eb1bc, g_14853bc, g_13eb1bc, 0 };
+        StarSearchCriteria crit = { 0x1fff, 0x20, 0, (-1.0f), g_14853bc, (-1.0f), 0 };
         void* pos = FUN_01021230()->FUN_00c8b360();
         StarManager()->GetStarRecords_00bb1080(pos, &crit, &recs);
 

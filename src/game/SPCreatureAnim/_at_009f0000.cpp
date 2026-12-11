@@ -23,10 +23,8 @@ void* gDefaultBehavior;
 void* gBehaviorGroupTree;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" const float g_014853e0;          // 0x014853e0
 extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec); // 0x0099C1A0
 extern "C" float* fn_009ac7a0(float* a, float* b, float* c, int d);  // 0x009AC7A0
-extern "C" const float g_013f11c8;          // 0x013f11c8
 extern "C" const float g_01485378;          // 0x01485378
 #ifndef S009F9B40_H
 #endif
@@ -98,13 +96,13 @@ struct AnimLayout
     unsigned char m_flag370;    // +0x370
     unsigned char m_flag371;    // +0x371
 };
-extern "C" const float g_014853e0;          // 0x014853e0
+// 0x014853e0
 extern "C" void fn_009fa310(AnimLayout* owner, AnimLayout* self);   // 0x009FA310
 extern "C" void fn_009f9e20(AnimLayout* owner, AnimLayout* self);   // 0x009F9E20
 extern "C" void fn_009fa170(AnimLayout* self);                      // 0x009FA170
 extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec); // 0x0099C1A0
 extern "C" float* fn_009ac7a0(float* a, float* b, float* c, int d);  // 0x009AC7A0
-extern "C" const float g_013f11c8;          // 0x013f11c8
+// 0x013f11c8
 extern "C" const float g_01485378;          // 0x01485378
 // ---- items of slice s009f9b40 end
 
@@ -181,11 +179,9 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt);
 extern void*  EA_Audio_GetSystemAT();                 // 0x00a206f0
 extern void   FUN_009fb830(void* self, float v);      // 0x009fb830
 float g_166c978 = 0.0f;   // 0x0166c978  timer max
-extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
 float g_166ca38 = 0.0f;   // 0x0166ca38
 float g_166ca3c = 0.0f;   // 0x0166ca3c
 float g_166ca40 = 0.0f;   // 0x0166ca40
-extern float  g_1485720;   // 0x01485720 (1.0f)
 typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;
@@ -362,7 +358,7 @@ struct AnimGoal_s009f_fa00 {
 float animLayoutScale(AnimLayout* self)
 {
     float d = self->m_f140 * self->m_f138;
-    d = d * g_014853e0;
+    d = d * 4.0f;
     d = d / gLayoutScaleDivisor;
     float inv = 1.0f / sqrtf(d);
     float r;
@@ -465,7 +461,7 @@ void fn_009fa170(AnimLayout* self)
     float d = w - gQuatTargetW;
     // The shipped guard compares the epsilon slot (0x13F11C8) against K - |w| (x87 FCOMIP st(2)),
     // i.e. it proceeds only while the real part sits at the target magnitude.
-    if (!(d < g_013f11c8))
+    if (!(d < 1e-06f))
         return;
 
     float x = self->m_quat[0];
@@ -487,7 +483,7 @@ void fn_009fa170(AnimLayout* self)
 
     float len2 = (self->m_v158[0] * self->m_v158[0] + self->m_v158[1] * self->m_v158[1])
                  + self->m_v158[2] * self->m_v158[2];
-    if (!(len2 > g_013f11c8))
+    if (!(len2 > 1e-06f))
         return;
 
     // the x87 chain recomputes the length in extended precision (no overflow) and divides *dot* twice:
@@ -1006,7 +1002,7 @@ void AdvanceTimer(void* self, float dt)
     } else {
         step = gAnimTimerPeriod;
         float f = fmod(v, step);
-        n = (int)(v / (step + g_13ec4b8));
+        n = (int)(v / (step + 1e-08f));
         *pf = f;
     }
     for (int i = 0; i < n; ++i) {
@@ -1123,7 +1119,7 @@ void EffectsEmitEvent(void* self, int group, void* mat)
     desc.f04 = g_166ca38;
     desc.f08 = g_166ca3c;
     desc.f0c = g_166ca40;
-    desc.f10 = g_1485720;
+    desc.f10 = 1.0f;
     ((FUN_0041cb40*)desc.m)->ctor(&g_166cb6c);
 
     ((vt_v_p)VT(self, 0x20))(self, &desc);

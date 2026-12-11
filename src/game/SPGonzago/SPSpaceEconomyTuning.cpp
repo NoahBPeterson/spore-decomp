@@ -12,9 +12,9 @@ float RandomRange(float, float);  // 0x00572a10
 using SP::cEmpire;
 
 // Retail tuning constants loaded from the game's data segments.
-extern float g_1;        // 0x01485720
+static const float g_1 = 1.0f;        // 0x01485720
 extern float g_0;        // 0x01485378
-extern float g_0_01;     // 0x013eb960
+static const float g_0_01 = 0.01f;     // 0x013eb960
 float g_0_04 = 0.04f;     // 0x013ef53c
 
 typedef unsigned int uint;

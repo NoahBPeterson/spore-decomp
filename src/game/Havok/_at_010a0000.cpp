@@ -1343,11 +1343,11 @@ void FUN_0107f530(PtrArray* a, int elemSize);
 
 // ---- items of slice s010a8b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kP1;       // 0x01485378   0.0f
-extern float kP2;       // 0x014a2394   1.1920929e-07f  (FLT_EPSILON)
-extern float kP3;       // 0x01485720   1.0f
-extern float kP4;       // 0x013f9428   0.001f
-extern float kP5;       // 0x01471064   0.5f
-extern float kNegTiny;  // 0x013ef56c  -0.001f
+static const float kP2 = 1.1920929e-07f;       // 0x014a2394   1.1920929e-07f  (FLT_EPSILON)
+static const float kP3 = 1.0f;       // 0x01485720   1.0f
+static const float kP4 = 0.001f;       // 0x013f9428   0.001f
+static const float kP5 = 0.5f;       // 0x01471064   0.5f
+static const float kNegTiny = -0.001f;  // 0x013ef56c  -0.001f
 struct Vec4
 {
     float x, y, z, w;
@@ -1411,7 +1411,6 @@ extern "C" void f010a8cb0(void*);                            // 0x010a8cb0
 extern "C" void f010a90b0(void*, void*, void*, void*);       // 0x010a90b0
 extern "C" void f010a9580(void*, void*, int, void*, void*);  // 0x010a9580
 extern "C" void f010a8b90(void*);                            // 0x010a8b90
-extern float g_14a23a4;                                      // 1.1920929e-07f
 static inline float M(int p, int off) { return *(float*)(p + off); }
 struct hk1Lin2AngJacobian {
     char pad[0x30];
@@ -1478,8 +1477,8 @@ static inline hkReal hkLen3(const hkVector4_s010a_b2d0& v)
 // ---- items of slice s010ab2d0 end
 
 // ---- items of slice s010abb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float _HK_REAL_EPSILON;   // 0x014a23a4
-extern const float _HK_REAL_ONE;       // 0x01485720
+static const float _HK_REAL_EPSILON = 1.1920929e-07f;   // 0x014a23a4
+static const float _HK_REAL_ONE = 1.0f;       // 0x01485720
 class __declspec(align(16)) hkVector4_s010a_bb90
 {
 public:
@@ -3788,7 +3787,7 @@ void f010aa1e0(float* a, int b, int* stack)
     float t20 = (float)(q0 * M(bodyA, 0x30));
     float m20 = (float)((long double)q4 * M(bodyB, 0x30) + t20);
     long double den = ((((long double)q2 * M(bodyA, 0x38) + m18) + m24) + m20) +
-                      g_14a23a4;
+                      1.1920929e-07f;
     e[3] = (float)((long double)lever / den);
     int* cmd = (int*)stack[1];
     cmd[0] = 0x4060e;
@@ -3855,7 +3854,7 @@ int f010aa3c0(int* p, float* b, int* stack_)
             long double den = ((((long double)m18 + (long double)q2 * M(bodyA, 0x38)) +
                                 m24) +
                                m20) +
-                              g_14a23a4;
+                              1.1920929e-07f;
             e[3] = (float)(1.0L / den);
             cmd[0] = 0xc060b;
             cmd[2] = 0x3f800000;

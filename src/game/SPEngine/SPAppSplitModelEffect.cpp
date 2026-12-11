@@ -12,7 +12,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include <new>
 #include <xmmintrin.h>
 extern const float gZero3[3];        // 0x01638f7c
-extern const float gOne;             // 0x01485720
+static const float gOne = 1.0f;             // 0x01485720
 
 // ---- items of slice s00798d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Mat3 { void Assign(void *); };
@@ -64,7 +64,7 @@ struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
     char HandleMessage(int type, VtblObj* b);                    // 007e1580
 };
 extern const float gZero3[3];        // 0x01638f7c
-extern const float gOne;             // 0x01485720
+// 0x01485720
 extern const Matrix33 gIdentity33;   // 0x01639100
 struct cTransformOps {   // this = the transform in ecx
     void PreTransformBy(const void* p);   // 0x00537f40

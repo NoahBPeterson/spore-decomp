@@ -1347,7 +1347,7 @@ struct cSpacePlayerWarData {
 // ---- items of slice s00c77380 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char    g_szSimulator[];                 // 0x013f09b4  "Simulator"
 extern char    g_szAllocatorH[];                // 0x013ebb38  "...EASTL/allocator.h"
-extern float   g_fMilliToSeconds;               // 0x013f9428  0.001f
+static const float g_fMilliToSeconds = 0.001f;               // 0x013f9428  0.001f
 float g_fTwoTo32 = 4.2949673e+09f;                      // 0x013f4fd0  4.2949673e+09f
 float g_fUFOSpeedSlow = 500.0f;                 // 0x01465544
 float g_fUFOSpeedFast = 100.0f;                 // 0x013ec4d0

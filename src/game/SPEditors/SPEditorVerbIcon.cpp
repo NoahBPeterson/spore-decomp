@@ -24,7 +24,6 @@
 #include "sse_helpers.h"
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float g_1471064;   // 0x01471064 kHalf
 namespace SP {
 struct cVerbIconInterpolationValue_s005e_16c0 {
     float mTarget;      // +0x00
@@ -1177,7 +1176,7 @@ cSPEditorVerbIcon_s005e_2470::cSPEditorVerbIcon_s005e_2470()
   mWin24.mpObject = 0;
   mWinFlashingGlow.mpObject = 0;
   mWinChargeDial.mpObject = 0;
-  const float half = g_1471064;
+  const float half = 0.5f;
   for (int i = 0; i < 5; ++i)
     mWinLevelPips[i].mpObject = 0;
   pad44 = 0;

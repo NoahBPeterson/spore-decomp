@@ -13,7 +13,6 @@ extern int   g_16fa168, g_16fa16c, g_16fa164;
 extern int   g_16fa1a0, g_16fa19c, g_16fa1a4;
 extern int   g_16fa248, g_16fa244, g_16fa24c;
 extern int   g_16fa210, g_16fa20c, g_16fa214;
-extern float g_140e8f8;
 #include <intrin.h>
 #include <stddef.h>
 #include <math.h>
@@ -107,10 +106,10 @@ extern int   g_16fa168, g_16fa16c, g_16fa164;
 extern int   g_16fa1a0, g_16fa19c, g_16fa1a4;
 extern int   g_16fa248, g_16fa244, g_16fa24c;
 extern int   g_16fa210, g_16fa20c, g_16fa214;
-extern float g_140e8f8;
+
 void cShadowWorld::Apply()
 {
-    if (mUnk14 != 0 && mUnk1ac >= g_140e8f8)
+    if (mUnk14 != 0 && mUnk1ac >= 1.5f)
         mUnk44 = 3;
     else
         mUnk44 = 2;
@@ -250,8 +249,8 @@ extern cPropertyList* g_AppProperties;
 // ---- items of slice s007819d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gDefaultDirection[3] = {0.0f, 0.0f, 1.0f};
 float gModelZeroVector[3];
-extern float g_1470f1c, g_1485720, g_1486110;
-extern float g_13ef61c, g_13ec4d0, g_13eb1bc, g_1488874;
+extern float g_1470f1c;
+extern float g_13ef61c, g_1488874;
 struct IRefObj {
     virtual void AddRef();
     virtual void Release();
@@ -419,7 +418,6 @@ struct cShadowWorld_s0078_19d0 {
 // ---- items of slice s00782860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int gFactorials[13] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600};
 float g_13f4fd0 = 4.2949673e+09f;
-extern float g_14853e0;
 float g_153ae10 = 3.14159274f;
 float gSqrt2;
 int gSqrt2Initialized;
@@ -674,12 +672,12 @@ cShadowWorld_s0078_19d0* __fastcall cShadowWorld_ctor(cShadowWorld_s0078_19d0* p
     p->f184 = gModelZeroVector[0];  p->f188 = gModelZeroVector[1];  p->f18c = gModelZeroVector[2];
     p->f190 = gDefaultDirection[0];  p->f194 = gDefaultDirection[1];  p->f198 = gDefaultDirection[2];
     p->f19c = gModelZeroVector[0];  p->f1a0 = gModelZeroVector[1];  p->f1a4 = gModelZeroVector[2];
-    p->f1a8 = g_1470f1c;  p->f1ac = g_1485720;
+    p->f1a8 = g_1470f1c;  p->f1ac = 1.0f;
     p->f1b0 = gModelZeroVector[0];  p->f1b4 = gModelZeroVector[1];  p->f1b8 = gModelZeroVector[2];
     p->i1bc = 0;
     p->i1c0 = 0;
     p->b1c4 = false;
-    p->f1c8 = g_1486110;  p->f1cc = g_13ec4d0;
+    p->f1c8 = 5.0f;  p->f1cc = 1e+02f;
     p->f1d0 = 0.0f;       p->f1d4 = 0.0f;
     p->f1d8 = 0.0f;
     p->i1dc = 2;
@@ -693,11 +691,11 @@ cShadowWorld_s0078_19d0* __fastcall cShadowWorld_ctor(cShadowWorld_s0078_19d0* p
     p->i1fc = 1;
     p->p200 = (void*)g_140e914;
     p->f204 = g_13ef61c;
-    p->f208 = g_1485720;
-    p->f20c = g_13eb1bc;
-    p->f210 = g_1485720;
+    p->f208 = 1.0f;
+    p->f20c = (-1.0f);
+    p->f210 = 1.0f;
     p->f214 = g_1488874;
-    p->f218 = g_1485720;
+    p->f218 = 1.0f;
     p->f21c = 0.0f;
     p->i220 = 1;
     p->i224 = 0;
@@ -899,10 +897,10 @@ Vector4_782ce0 FUN_00782ce0(int n, const __m128* m, const float* w)
 float FUN_00782d40(int l, int m)
 {
     if (m == 0)
-        return (float)sqrt((double)((float)(l * 2 + 1) / (g_14853e0 * g_153ae10)));
+        return (float)sqrt((double)((float)(l * 2 + 1) / (4.0f * g_153ae10)));
     float a = FUN_00782bb0(l - m);
     float b = FUN_00782bb0(l + m);
-    return (float)sqrt((double)((a * (float)(l * 2 + 1)) / ((g_14853e0 * g_153ae10) * b)));
+    return (float)sqrt((double)((a * (float)(l * 2 + 1)) / ((4.0f * g_153ae10) * b)));
 }
 
 // @ 0x00782db0

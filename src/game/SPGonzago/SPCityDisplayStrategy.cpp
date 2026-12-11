@@ -373,7 +373,6 @@ extern "C" char g_1477e30[];                                       // vtbl_Simul
 extern unsigned int gHandledMessageIds[3];                 // the message ids the strategy handles
 extern const unsigned int kModeErrorReticleFlags[12];            // per-mode flag (error-reticle effect wanted)
 extern const unsigned int kModeReticleEffectIds[12];             // per-mode targeting/error reticle effect id
-extern "C" const float g_146138c;                                  // 0x0146138c
 static const float g_13eb1bc = -1.0f;                                      // 0x013eb1bc = -1.0f
 void  __cdecl FUN_0040ce80(void*);                                 // 0x0040ce80
 void  __cdecl FUN_00f33a80(void*, void*, void*);                   // 0x00f33a80
@@ -2651,7 +2650,7 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
         } while (off < 0xc);
     }
 
-    float c = g_146138c;
+    float c = (-2e+02f);
     void* el = FUN_00b3d3e0();
     gActiveCityDisplayStrategy = this;
     ((EventLogObj*)el)->Apply(0.0f, c);

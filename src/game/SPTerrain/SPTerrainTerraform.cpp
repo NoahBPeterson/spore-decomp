@@ -122,41 +122,38 @@ uint32_t TerraDistClass(float x, float y)
 }
 
 // @ 0x00fc20e0
-extern const float g_1471064;  // 0x1471064  0.5f
-extern const float g_1485720;  // 0x1485720  1.0f
 extern const float g_13eb95c;  // 0x13eb95c  3.0f
-extern const float g_1470f1c;  // 0x1470f1c  2.0f
 void TerraBlend(float* out, float a, float b)
 {
     float fhi;
     float flo;
-    float half = g_1471064;
-    float d = (float)sqrt((double)((b - g_1471064) * (b - g_1471064) + (a - g_1471064) * (a - g_1471064)));
+    float half = 0.5f;
+    float d = (float)sqrt((double)((b - 0.5f) * (b - 0.5f) + (a - 0.5f) * (a - 0.5f)));
     float* pd = (half > d) ? &d : &half;
     fhi = ((g_kMinWaterRadius - *pd) / g_kMinWaterRadius) * g_kMinWaterPerfectScore;
     flo = 0.0f;
     float* ph = (fhi > flo) ? &fhi : &flo;
     flo = *ph;
 
-    float ice = ((g_1485720 - a) * g_kMinWaterIceVacuum + g_kMinWaterIceAtmosphere * a) *
+    float ice = ((1.0f - a) * g_kMinWaterIceVacuum + g_kMinWaterIceAtmosphere * a) *
                 ((g_kMinWaterIceThreshold - b) / g_kMinWaterIceThreshold);
     float zero = 0.0f;
     float* pi = (ice > zero) ? &ice : &zero;
     ice = *pi;
 
     float vacf = ((a - g_kMinWaterVacuumThreshold) * g_kMinWaterAtmosphere) /
-                 (g_1485720 - g_kMinWaterVacuumThreshold);
+                 (1.0f - g_kMinWaterVacuumThreshold);
     float hc = SseClamp(b, g_kMinWaterHeatLow, g_kMinWaterHeatHigh);
     float h = (hc - g_kMinWaterHeatLow) / (g_kMinWaterHeatHigh - g_kMinWaterHeatLow);
-    float vac = (g_1485720 - (g_13eb95c - h * g_1470f1c) * h * h) * vacf;
+    float vac = (1.0f - (g_13eb95c - h * 2.0f) * h * h) * vacf;
 
     float* pm = (ice > vac) ? &ice : &vac;
     float* pw = (*pm > flo) ? pm : &flo;
     fhi = *pw;
 
-    float t = a - g_1485720;
-    float rad = (g_kMaxWaterT2 - (b * b + t * t)) / (g_kMaxWaterT2 - g_1471064);
-    float one = g_1485720;
+    float t = a - 1.0f;
+    float rad = (g_kMaxWaterT2 - (b * b + t * t)) / (g_kMaxWaterT2 - 0.5f);
+    float one = 1.0f;
     float* pr = (one > rad) ? &rad : &one;
     float r2 = *pr * g_kMaxWater;
     float* po = (r2 > fhi) ? &r2 : &fhi;

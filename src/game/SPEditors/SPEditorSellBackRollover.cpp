@@ -85,7 +85,6 @@ void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const
 
 extern const float g_13f8698 = 7.0f;   // 0x013f8698 (7.0f)
 extern const float g_13f8734 = 9.0f;   // 0x013f8734 (9.0f)
-extern const float g_1486110;   // 0x01486110 (5.0f)
 
 // @ 0x005cc750
 void SP::cSPEditorSellBackRollover::Show(wchar_t const * text, int price, bool bVisible)
@@ -122,7 +121,7 @@ void SP::cSPEditorSellBackRollover::Show(wchar_t const * text, int price, bool b
   float h = *pick;
 
   float textRight = mWinText->GetArea().mRight;
-  mWinPrice->SetPosition(textRight + g_13f8698, g_1486110);
+  mWinPrice->SetPosition(textRight + g_13f8698, 5.0f);
   mWinPriceShadow->SetPosition(textRight + g_13f8734, g_13f8698);
 
   const EA::RectT<float>& rootArea = mWinRoot->GetArea();

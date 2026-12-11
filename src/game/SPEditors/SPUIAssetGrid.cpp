@@ -2458,7 +2458,6 @@ void PromoteHeapEntries(SP::cSPAssetGridEntry_s0064_eb60* first, int topPosition
 
 extern "C" const float g_147b9f0 = 6.0f;   // default scroll speed (6.0f)
 extern "C" const float g_13f9428 = 0.001f;   // milliseconds to seconds (0.001f)
-extern "C" const float g_1485720;   // 1.0f
 
 // @ 0x0064fa20
 void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
@@ -2475,7 +2474,7 @@ void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
     mfScrollTarget = SseClamp(mfScrollTarget, 0.0f, mfScrollMax);
 
     if (mpWinFeedHeader && mpGridBegin != mpGridEnd && mfScrollTarget != mfScrollActual) {
-        float c = SseClamp((float)delta * step * g_13f9428, 0.0f, g_1485720);
+        float c = SseClamp((float)delta * step * g_13f9428, 0.0f, 1.0f);
         mnScrollDir = (mfScrollTarget > mfScrollActual) ? 1 : 0;
         ScrollFrame_fa20* sf = mpScrollFrame;
         float na = (mfScrollTarget - mfScrollActual) * c + mfScrollActual;
@@ -2577,7 +2576,6 @@ extern "C" b09::PropOwner* __cdecl FUN_00401030();                          // 0
 extern "C" float __cdecl FUN_004e1c70(void* props, uint32_t id, float def);   // 0x004e1c70 GetPropertyFloat
 extern "C" bool __fastcall FUN_00657dd0(void* card);                           // 0x00657dd0 AssetView::IsReady
 extern "C" bool __fastcall FUN_00659270(void* card);                           // 0x00659270
-extern const float g_1486110;                                                  // 0x01486110 (5.0f)
 extern const float g_13eb95c = 3.0f;                                                  // 0x013eb95c (3.0f)
 // ---- end of bodies
 
@@ -2720,7 +2718,7 @@ void b09::GridView::ComputeCardLayoutParameters()
 
     if (FUN_00401030() && FUN_00401030()->mpProps) {
         PropOwner* owner = FUN_00401030();
-        mOriginX = FUN_004e1c70(owner->mpProps, 0xce9d3dfau, g_1486110);
+        mOriginX = FUN_004e1c70(owner->mpProps, 0xce9d3dfau, 5.0f);
         PropOwner* owner2 = FUN_00401030();
         mStepY = FUN_004e1c70(owner2->mpProps, 0x419d8685u, g_13eb95c);
         PropOwner* owner3 = FUN_00401030();

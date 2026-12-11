@@ -708,7 +708,7 @@ struct RBNode_s0103_d380 {
 // ---- items of slice s0103d380 end
 
 // ---- items of slice s0103e8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kHalf;                                                   // 0x01471064
+static const float kHalf = 0.5f;                                                   // 0x01471064
 struct PropertyList_s0103_e8e0 {
     virtual int AddRef();
     virtual int Release();

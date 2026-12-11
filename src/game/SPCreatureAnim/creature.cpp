@@ -196,10 +196,10 @@ namespace CA {
 extern float kWorkspaceDirEps;   // 0x014471fc  1e-6f
 }
 namespace CA {
-extern float kWorkspaceMinSq;    // 0x013eb960  0.01f
+static const float kWorkspaceMinSq = 0.01f;    // 0x013eb960  0.01f
 }
 namespace CA {
-extern float kWorkspaceOne;      // 0x01485720  1.0f
+static const float kWorkspaceOne = 1.0f;      // 0x01485720  1.0f
 }
 namespace CA {
 int gExtraBoneCount = 2;      // 0x01550d58
@@ -507,7 +507,7 @@ namespace nSPCreatureAnim {
 extern const float kGoalMaxDistScale = 0.4f;    // 0x013ec434 (0.4)
 }
 namespace nSPCreatureAnim {
-extern const float kOne;                 // 0x01485720
+static const float kOne = 1.0f;                 // 0x01485720
 }
 namespace nSPCreatureAnim {
 extern const float kZero;                // 0x01485378
@@ -2340,7 +2340,6 @@ using nSPCreatureAnim::SpatialObject;
 // ---- items of slice s009b8720 end
 
 // ---- items of slice s009b95d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1485720;  // 1.0f               0x01485720
 void* __cdecl FUN_009b9250(void* q);                                     // 0x009b9250
 void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float __cdecl FUN_009b3110(void* p);                                     // 0x009b3110
@@ -5198,7 +5197,7 @@ void __fastcall FUN_009b9ac0(int* self, int* inst, int h, int prim, float dt)
         float len = sqrtf(((body->mVelX * body->mVelX + body->mVelY * body->mVelY) +
                            body->mVelZ * body->mVelZ) + body->mVelW * body->mVelW);
         if (len != 0.0f) {
-            float inv = g_1485720 / len;
+            float inv = 1.0f / len;
             body->mVelX = body->mVelX * inv;
             body->mVelY = body->mVelY * inv;
             body->mVelZ = body->mVelZ * inv;

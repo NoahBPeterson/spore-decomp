@@ -118,13 +118,13 @@ struct cCityInputStrategy
 
 // Accessors, singleton getters and constructors defined in sibling modules.
 extern "C" SP::cGameNounManager *SP_NounManager();                         // 0x00b3d300
-extern const float kOne;        // 0x1485720 == 1.0f
+static const float kOne = 1.0f;        // 0x1485720 == 1.0f
 extern "C" void  *GameTimeManager();                            // 0x00b3d380
 extern "C" void  *FUN_00b3d4f0();                               // 0x00b3d4f0
 extern "C" void FUN_00b32250();          // 0x00b32250 DecPauseGate (thiscall)
 extern "C" void   FUN_00e2f270();                               // 0x00e2f270
 extern "C" void *GameInputManager();    // 0x00b3d250
-extern const float kCivRatioConst;      // 0x1471064
+static const float kCivRatioConst = 0.5f;      // 0x1471064
 extern const float kZero;               // 0x1485378
 struct CivRatioT {
     float GetResourceRatio(u32 key);   // 0x00bf1880 cCivilization method, thiscall ret 4
@@ -144,15 +144,15 @@ extern "C" void   FUN_00b5cde0();            // 0x00b5cde0 (thiscall)
 extern "C" void  *SP_GetCameraCtl();         // 0x00b3d280
 extern "C" void   FUN_00cf28f0();            // 0x00cf28f0 cCityInputStrategy::SetDefaultPickPriorities
 extern "C" void   FUN_00b316d0();            // 0x00b316d0 (thiscall)
-extern const float k42c80000;                // 0x13ec4d0 == 100.0f
+static const float k42c80000 = 1e+02f;                // 0x13ec4d0 == 100.0f
 extern const float kCamPitch789;             // 0x169cb78
 extern const float kCamPitch77c;             // 0x169cb7c
 extern const float kCamPitch780;             // 0x169cb80
 extern const float kCamPitch784;             // 0x169cb84
-extern const float kTwoj;       // 0x1470f1c == 2.0f
-extern const float kThird;      // 0x13f26dc == 0.33333334f
-extern const float kTwoThird;   // 0x140e87c == 0.6666667f
-extern const float kNegThird;   // 0x140d0cc == -0.33333334f
+static const float kTwoj = 2.0f;       // 0x1470f1c == 2.0f
+static const float kThird = 0.33333334f;      // 0x13f26dc == 0.33333334f
+static const float kTwoThird = 0.6666667f;   // 0x140e87c == 0.6666667f
+static const float kNegThird = -0.33333334f;   // 0x140d0cc == -0.33333334f
 
 // The three civilization resource-capture keys FUN_00bf1880() switches on.  The
 // editor uses the same triple as the "next resource" ring in SPUILargeAssetView.

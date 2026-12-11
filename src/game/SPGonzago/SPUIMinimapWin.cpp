@@ -364,7 +364,6 @@ struct cTerrainRenderer {
 // ---- items of slice s00e0c2a0 end
 
 // ---- items of slice s00e0df70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1485720, g_13ec4b8, g_13f1160, g_141021c, g_13f2100;
 extern unsigned char g_16a40b8;
 extern int g_16a40bc;
 extern unsigned g_16a40c0;
@@ -1134,8 +1133,8 @@ extern void* g_vtDrawable1[];           // 0x01417874
 extern void* g_vtDrawable2[];           // 0x0141785c
 extern const char g_cityIconName[];     // "UI/CivMinimap/CityIcon"
 extern const char g_cityIconDrawableName[];
-extern const float g_epsilon;           // 0x013ec4b8
-extern const float g_half;              // 0x01471064 = 0.5
+static const float g_epsilon = 1e-08f;           // 0x013ec4b8
+static const float g_half = 0.5f;              // 0x01471064 = 0.5
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace Math {
 struct Rectangle {
@@ -1738,7 +1737,7 @@ static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& k
 extern void* g_allocator;              // 0x013ebb38
 extern void* g_feedbackBegin;           // 0x016a204c
 extern void* g_feedbackEnd;             // 0x016a2050
-extern const float g_halfConst;         // 0x01471064 (=0.5f)
+static const float g_halfConst = 0.5f;         // 0x01471064 (=0.5f)
 struct cRecSub {
     void* mp00;                         // +0x00
     u8    mb04;                         // +0x04
@@ -2773,7 +2772,7 @@ bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
         float x = dir[0];
         float y = dir[1];
         float z = dir[2];
-        float inv = 1.0f / (float)sqrt((double)(x * x + y * y + z * z + g_13ec4b8));
+        float inv = 1.0f / (float)sqrt((double)(x * x + y * y + z * z + 1e-08f));
         Vector3 n;
         n.x = x * inv;
         n.y = y * inv;
@@ -2800,7 +2799,7 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
     XForm xf;
     xf.flags = 0;
     xf.rev = 0;
-    xf.scale = g_1485720;
+    xf.scale = 1.0f;
     xf.m.Assign(g_16a2070);
     xf.SetPos(*o->GetPos());
     char tmp[0x24];
@@ -2916,27 +2915,27 @@ void MinimapWin::Update()
         v3 = *nv;
         char outb[8];
         const float* rr = FUN_00e0b580(outb, 0, &v3, m338, m344, m350, 0);
-        int rot = FtoI(rr[0] * g_13f1160) - 0x40;
+        int rot = FtoI(rr[0] * 256.0f) - 0x40;
         if ((rot != m360 && SP::GetCurrentGameMode() != SP::kTribeMode) || g_16a40b8 != 0 || (g_16a40c0 & 1) != 0) {
             m360 = rot;
             float f12 = gs->f3c;
-            int pv = FtoI((f12 + g_1485720) * g_141021c);
+            int pv = FtoI((f12 + 1.0f) * 127.5f);
             Planet* pl = GetActivePlanet();
             int idx = FtoI((float)(mGrid->count - 1) * pl->sub->f);
             int pcol = mGrid->table[idx];
             const float* fp = DebugDrawGrid()->f51();
-            int r = FtoI(fp[0] * g_13f2100);
-            int g = FtoI(fp[1] * g_13f2100);
-            int b = FtoI(fp[2] * g_13f2100);
+            int r = FtoI(fp[0] * 255.0f);
+            int g = FtoI(fp[1] * 255.0f);
+            int b = FtoI(fp[2] * 255.0f);
             unsigned col1 = (((unsigned)r << 8) | g) << 8 | b;
             unsigned col2;
             if (SP::GetCurrentGameMode() == 0x1654c10) {
                 col2 = 0xffffff;
             } else {
                 const float* fp2 = DebugDrawGrid()->f52();
-                int r2 = FtoI(fp2[0] * g_13f2100);
-                int g2 = FtoI(fp2[1] * g_13f2100);
-                int b2 = FtoI(fp2[2] * g_13f2100);
+                int r2 = FtoI(fp2[0] * 255.0f);
+                int g2 = FtoI(fp2[1] * 255.0f);
+                int b2 = FtoI(fp2[2] * 255.0f);
                 col2 = (((unsigned)r2 << 8) | g2) << 8 | b2;
             }
             UpdatePallete(g_16a38b8, pv, col1, col2, pcol, m358);

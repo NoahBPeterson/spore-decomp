@@ -7,7 +7,6 @@
 #include "EA/ArgScript/cIParser.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float DAT_01485720;   // 1.0f
 #include <math.h>
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
@@ -17,7 +16,7 @@ void* __cdecl FUN_0099c310(float* out, const float* q, const float* v);         
 int   __cdecl nSPCreatureAnim_EvaluateContextTargetQuery(void* creature, int one, int key,
                                                          void* q, int z0, int z1);  // 0x009b2340
 struct RectF { void FUN_00572600(const void* src); };                                   // 0x00572600 EA::RectT<float>::operator= (ret 4)
-extern float DAT_01485720;   // 1.0f
+// 1.0f
 // ---- items of slice s009ccfe0 end
 
 // @ 0x009cd580
@@ -150,14 +149,14 @@ void __cdecl FUN_009cd930(char* self, float* pos)
     *(float*)((char*)body + 0x58) = *(float*)((char*)body + 0x58) + p[0];
     *(float*)((char*)body + 0x5c) = p[1] + *(float*)((char*)body + 0x5c);
     *(float*)((char*)body + 0x60) = p[2] + *(float*)((char*)body + 0x60);
-    *(float*)((char*)body + 0x64) = *(float*)((char*)body + 0x64) + DAT_01485720;
+    *(float*)((char*)body + 0x64) = *(float*)((char*)body + 0x64) + 1.0f;
     int* inst = *(int**)(body);
     int* src = (int*)((char*)inst + 0x118);
     ((float*)((char*)body + 0x68))[0] = ((float*)src)[0];
     ((float*)((char*)body + 0x6c))[0] = ((float*)src)[1];
     ((float*)((char*)body + 0x70))[0] = ((float*)src)[2];
     ((float*)((char*)body + 0x74))[0] = ((float*)src)[3];
-    *(float*)((char*)body + 0x78) = DAT_01485720;
+    *(float*)((char*)body + 0x78) = 1.0f;
     int idx = *(int*)((char*)inst + 0x1f8);
     int eax = idx * 2;
     unsigned char* pb = (unsigned char*)(*(int*)((char*)body + 4) + (eax >> 3) + 0x1b8);

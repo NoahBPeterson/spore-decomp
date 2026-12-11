@@ -446,7 +446,7 @@ struct S00c8b2e0 { void __thiscall FUN_00c8b2e0(); };                   // cSpat
 struct S00c987b0 { void __thiscall FUN_00c987b0(int a); };              // on the hut noun
 struct S00c3f160 { void __thiscall FUN_00c3f160(const void* pCenter, float fRadius); };  // cHitSphere::SetSphere
 struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
-extern const float kHitGridWeight;                                      // 0x01486110
+static const float kHitGridWeight = 5.0f;                                      // 0x01486110
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
 bool  FUN_0059ab70(const void* p);                   // 0059ab70
 void* NounManager();                                 // 00b3d300

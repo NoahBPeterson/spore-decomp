@@ -55,9 +55,9 @@ float gSinCosAngleScale = 0.0f;         // 0x01677804
 extern float gSinCosInvStep;            // 0x01677768
 extern float gSinCosStep;               // 0x016777f0
 extern float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
-extern const float kFloatOne;           // 0x01485720 (1.0f)
-extern const float kFloatZero;          // 0x013eb1bc (0.0f)
-extern const float kFloatTwo;           // 0x01470f1c (2.0f)
+static const float kFloatOne = 1.0f;           // 0x01485720 (1.0f)
+static const float kFloatZero = -1.0f;          // 0x013eb1bc (0.0f)
+static const float kFloatTwo = 2.0f;           // 0x01470f1c (2.0f)
 extern const float kNegBillion = -1e+09f;         // 0x01457d54 (-1e9f)
 extern const char kSurfaceDecalsTag[] = "Swarm/SurfaceDecals";  // 0x01457d88 "Swarm/SurfaceDecals"
 float kDefaultOriginX = 0.0f;           // 0x0167776c

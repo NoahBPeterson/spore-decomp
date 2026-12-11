@@ -491,7 +491,7 @@ static __forceinline void transformPoints(const hkTransform_s0111_2950& t, const
 
 // ---- items of slice s01114370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;   // 0x01485378
-extern const float kOne;    // 0x01485720
+static const float kOne = 1.0f;    // 0x01485720
 class hkBool_s0111_4370 { public:
     char m_bool;
     hkBool_s0111_4370() {}

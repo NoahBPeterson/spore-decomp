@@ -1552,8 +1552,8 @@ static inline void ListPushBack(cModelNode* s, cModelNode* n) {
 // ---- items of slice s0074d4b0 end
 
 // ---- items of slice s0074e2b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gFltMax;           // 0x0140d674
-extern const float gNegFltMax;        // 0x013f51ac
+static const float gFltMax = 3.4028235e+38f;           // 0x0140d674
+static const float gNegFltMax = -3.4028235e+38f;        // 0x013f51ac
 struct IntVec {
     int* mpBegin; int* mpEnd; int* mpCapacity;
     int size() const { return (int)(mpEnd - mpBegin); }
@@ -2655,7 +2655,7 @@ struct PickSrc {
 // ---- items of slice s00748800 end
 
 // ---- items of slice s0074a290 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_162eb0c, g_162eb10, g_162eb14, g_1485720;
+extern float g_162eb0c, g_162eb10, g_162eb14;
 extern char g_162ec4c[];
 extern void __cdecl PropGetTransforms(void* list, unsigned key, int* count, void* out);  // 0x6a0c30
 extern "C" void* __cdecl GfxAlloc(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
@@ -5945,7 +5945,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SetExternalEffectsTransform(void* a,
                 rec->xf.f4 = g_162eb0c;
                 rec->xf.f8 = g_162eb10;
                 rec->xf.fc = g_162eb14;
-                rec->xf.f10 = g_1485720;
+                rec->xf.f10 = 1.0f;
                 *(Matrix3_s0074_a290*)&rec->xf.m[0] = *(Matrix3_s0074_a290*)g_162ec4c;
                 arg = (char*)a + 8;
             }
@@ -6063,7 +6063,7 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetBakedMeshes2(void* model, void* a
         r.f4 = g_162eb0c;
         r.f8 = g_162eb10;
         r.fc = g_162eb14;
-        r.f10 = g_1485720;
+        r.f10 = 1.0f;
         ((Matrix3_s0074_a290*)&r.m[0])->Assign((const void*)g_162ec4c);
         cModelInstance_s0074_a290_s0074_a290* inst = *(cModelInstance_s0074_a290_s0074_a290**)(base + 0x9c);
         return inst->BuildBaked(&r, arg2);

@@ -16,7 +16,6 @@ extern "C" char g_147c4d8[];
 #include "SP/cLocomotiveObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float   DAT_013ec4d0;   // 0x013ec4d0
 float DAT_01473c70 = 10.0f;   // 0x01473c70
 float DAT_0169fa68 = 0.0f;   // 0x0169fa68
 float DAT_0169fa6c = 0.0f;   // 0x0169fa6c
@@ -67,16 +66,12 @@ using SP::cCombatant;
 #pragma pack(pop)
 
 // ---- items of slice s00dc48e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float   DAT_013eb1bc;   // 0x013eb1bc
-extern float   DAT_013ec4b8;   // 0x013ec4b8
 float DAT_013eecd8 = 20.0f;   // 0x013eecd8
-extern float   DAT_01470f1c;   // 0x01470f1c
 float DAT_014763b0 = 16.0f;   // 0x014763b0
 float DAT_0147c368 = 4.0f;   // 0x0147c368
 float DAT_0147c36c = 8.0f;   // 0x0147c36c
 float DAT_0147c390 = 60.0f;   // 0x0147c390
 extern float   DAT_01485378;   // 0x01485378
-extern float   DAT_01485720;   // 0x01485720
 struct Obj;
 typedef void          (__thiscall *VfnRaw)(void);
 typedef void          (__thiscall *Vfn0)(void*);
@@ -2575,7 +2570,7 @@ char IsValidFireTarget(Obj* ctx, Obj* target)
     unsigned int hv = ((VfnR)h->mSub108.mpVtbl->mSlots[kVt10])(&h->mSub108);
     if (hv == (unsigned int)-1)
         return 0;
-    if (h->mF224 >= DAT_013ec4d0)
+    if (h->mF224 >= 1e+02f)
         return 0;
     return 1;
 }
@@ -2688,8 +2683,8 @@ void FUN_00dc51c0(Obj* self, Obj* ctx)
             float dx = start[0] - a[0];
             float dy = start[1] - a[1];
             float dz = start[2] - a[2];
-            float len = sqrtf((dx * dx + dy * dy + dz * dz) + DAT_013ec4b8);
-            float inv = DAT_01485720 / len;
+            float len = sqrtf((dx * dx + dy * dy + dz * dz) + 1e-08f);
+            float inv = 1.0f / len;
             dir[0] = start[0] + inv * dx * step;
             dir[1] = start[1] + inv * dy * step;
             dir[2] = start[2] + inv * dz * step;
@@ -2698,7 +2693,7 @@ void FUN_00dc51c0(Obj* self, Obj* ctx)
             dir[0] = q[0];
             dir[1] = q[1];
             dir[2] = q[2];
-            step -= DAT_01470f1c;
+            step -= 2.0f;
             pm = (PlanetModel*)SP_PlanetModel(dir);
             if (pm->Cb7e3e0(dir))
                 break;
@@ -2712,7 +2707,7 @@ void FUN_00dc51c0(Obj* self, Obj* ctx)
         float dx = dir[0] - a[0];
         float dy = dir[1] - a[1];
         float dz = dir[2] - a[2];
-        float inv = DAT_01485720 / sqrtf(dx * dx + dy * dy + dz * dz);
+        float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz);
         dir[0] = dir[0] + inv * dx * DAT_013eecd8;
         dir[1] = dir[1] + inv * dy * DAT_013eecd8;
         dir[2] = dir[2] + inv * dz * DAT_013eecd8;
@@ -2750,7 +2745,7 @@ float FUN_00dc54e0(Obj* self)
     Obj* h = (Obj*)self->mSub34.Cc41ec0();
     float d;
     if (h->mField5c == 0) {
-        d = DAT_013eb1bc;
+        d = (-1.0f);
     } else {
         float* c = (float*)self->mSub34.Cc421f0();
         float ex = c[0] - x1;
@@ -2758,8 +2753,8 @@ float FUN_00dc54e0(Obj* self)
         float ez = c[2] - z1;
         d = sqrtf(ez * ez + ey * ey + ex * ex);
     }
-    if ((lim < dist && (lim < d || d == DAT_013eb1bc)) ||
-        (dist < DAT_014763b0 && (d < DAT_014763b0 || d == DAT_013eb1bc)))
+    if ((lim < dist && (lim < d || d == (-1.0f))) ||
+        (dist < DAT_014763b0 && (d < DAT_014763b0 || d == (-1.0f))))
         return 1.0f;
     return 0.0f;
 }

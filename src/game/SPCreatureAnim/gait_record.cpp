@@ -35,7 +35,7 @@ void* EAAllocate(unsigned size, const char* tag, int a, int b, int* allocator, i
 
 extern int g_skipScalars;
 extern int g_useGaitPaths;             // 0x015515dc
-extern const float g_gait_default_id;  // 0x013f1cac 50.0f
+static const float g_gait_default_id = 5e+01f;  // 0x013f1cac 50.0f
 extern float g_Zero;                   // 0x01485378 0.0f
 static const float g_One = 1.0f;                    // 0x01485720 1.0f
 extern float g_Half;                   // 0x01471064 0.5f

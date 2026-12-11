@@ -128,7 +128,7 @@ struct Record56Vector
 // ---- items of slice s00423960 end
 
 // ---- items of slice s00c84120 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gDefault;                 // 0x014853bc
+static const float gDefault = 3e+01f;                 // 0x014853bc
 float gCase1 = 300.0f;                   // 0x01477fc0
 float gCase23 = 100.0f;                  // 0x013ec4d0
 namespace Simulator {
@@ -185,7 +185,6 @@ struct PropDesc {
 
 // ---- items of slice s00c830f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" uint8_t g_1579d78;                             // 0x01579d78
-extern float g_147346c;                                   // 0x0147346c
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
                    const char* file, int line);                                   // 0x00f473a0
 void operator delete[](void* p);                                                 // 0x00f47380
@@ -644,7 +643,7 @@ extern float kPi;                                          // 0x01579d48
 extern float kTwoPi;                                       // 0x01694c6c
 float gStarCache[13] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };                                     // 0x01579d10 (-1.0 = not yet computed)
 extern float gBodyColorR, gBodyColorG, gBodyColorB;                // 0x01694c94/98/9c
-extern const float kOne;                                           // 0x01485720
+static const float kOne = 1.0f;                                           // 0x01485720
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
 namespace EA {
@@ -1210,7 +1209,7 @@ bool GetFloatProperty(PropertyList_s00c8_41a0* list, unsigned int id, float* out
 // ---- items of slice s00c841a0 end
 
 // ---- items of slice s00c842a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gScale;                   // 0x01473464
+static const float gScale = 0.017453292f;                   // 0x01473464
 struct PropertyList_s00c8_42a0 {
     virtual void v0();
     virtual void v1();
@@ -1258,7 +1257,7 @@ extern float __cdecl FUN_01034630(void* pSizeSource, float fDistance,
 extern float gBodyColorR;                                       // 0x01694c94
 extern float gBodyColorG;                                       // 0x01694c98
 extern float gBodyColorB;                                       // 0x01694c9c
-extern float g_f01485720;                                       // 0x01485720 (default body radius)
+static const float g_f01485720 = 1.0f;                                       // 0x01485720 (default body radius)
 struct cSPMatrix3_s00c8_4950 {                                 // 36-byte 3x3 matrix
     float m[9];
     void Assign(const void* pSource);               // 0x0041cb40
@@ -1524,7 +1523,7 @@ void cSolarSystem_s00c8_30f0::ActivateHitSpheres(bool activate)
                 cHitSphere* sphere = noun ? (cHitSphere*)noun->v0c(0x32f9777) : 0;
                 body->mHitSphere = sphere;
                 body->mHitSphere->SetTransform(&body->mPosition, body->mHitSphereSize);
-                body->mHitSphere->SetRange(0.0f, g_147346c);
+                body->mHitSphere->SetRange(0.0f, 3.4028235e+38f);
                 body->mHitSphere->SetOwner(body);
             }
         }

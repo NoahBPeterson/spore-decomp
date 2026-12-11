@@ -62,7 +62,7 @@ struct Unknown { virtual void v0(); virtual void v1(); virtual void v2(); virtua
 // ---- items of slice s004215f0 end
 
 // ---- items of slice s00afab70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_fFLTMax;        // 0x145c45c = FLT_MAX
+static const float g_fFLTMax = 3.4028235e+38f;        // 0x145c45c = FLT_MAX
 namespace EA {
 class IRefCounted {
  public:
@@ -3249,7 +3249,7 @@ namespace SP {
 extern const uint32_t kDefaultValidationLevel[4]; // 0x015da7c4
 }
 namespace SP {
-extern const float kToolScale;              // 0x014853e0 (4.0)
+static const float kToolScale = 4.0f;              // 0x014853e0 (4.0)
 }
 namespace SP {
 struct tPaletteSelectMessage {

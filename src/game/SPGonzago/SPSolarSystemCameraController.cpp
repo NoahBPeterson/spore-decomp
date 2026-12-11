@@ -28,9 +28,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_1485720;    // 1.0f
-extern float g_13ec4d0;
-extern float g_13ebca0;
 
 // ---- items of slice s01016540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -39,9 +36,9 @@ typedef unsigned short u16;
 void* __cdecl   FUN_00b3d470();                         // 0x00b3d470
 void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 float  __cdecl  FUN_01041cd0(float a, float b, float c);  // 0x01041cd0 (ret 0xc)
-extern float g_1485720;    // 1.0f
-extern float g_13ec4d0;
-extern float g_13ebca0;
+// 1.0f
+
+
 struct Vec3 { float x, y, z; };
 struct Property {
     u8  pad_00[0x12];
@@ -683,16 +680,16 @@ class cSPSpacePlanetCameraController_s0101_80e0 {
 
 // ---- items of slice s01019f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-extern const float kFloatOne;           // 0x01485720 (_HK_REAL_ONE)
+static const float kFloatOne = 1.0f;           // 0x01485720 (_HK_REAL_ONE)
 extern const float kFacingDefaultX;     // 0x016dd444
 extern const float kFacingDefaultY;     // 0x016dd448
 extern const float kFacingDefaultZ;     // 0x016dd44c
-extern const float kCamDistance;        // 0x01465544 (1000.0f)
-extern const float kCamFOV;             // 0x013f1cac (50.0f)
-extern const float kCamMaxZoom;         // 0x01488874 (0.1f)
+static const float kCamDistance = 5e+02f;        // 0x01465544 (1000.0f)
+static const float kCamFOV = 5e+01f;             // 0x013f1cac (50.0f)
+static const float kCamMaxZoom = 0.1f;         // 0x01488874 (0.1f)
 extern char vtbl_BehaviorMessage[];     // 0x013eb90c (UI::BehaviorMessage base vtable)
 extern char vtbl_SlotMessage[];         // 0x013eb844 (SlotMessage derived vtable)
-extern const float kEffectMaxDistance;  // 0x013fec70 (1500.0f)
+static const float kEffectMaxDistance = 1.5e+03f;  // 0x013fec70 (1500.0f)
 struct Vec4 { float x, y, z, w; };
 struct Matrix34 {
     Vec4 xAxis;    // +0x00
@@ -947,9 +944,9 @@ EffectGameTimeManager* EffectGameTimeManagerFn();   // 0x00b3d380
 
 // ---- items of slice s0101aea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_015b6da0;
-extern float DAT_015b6da8, DAT_01495390, DAT_01495394, DAT_01485720;
-extern float DAT_013f4fd0, DAT_013fdf1c, DAT_013f89b8, DAT_013f9428, DAT_01470f1c;
-extern float DAT_013eb1bc, DAT_013f0e84;
+extern float DAT_015b6da8, DAT_01495390, DAT_01495394;
+extern float DAT_013f4fd0, DAT_01470f1c;
+extern float DAT_013f0e84;
 extern float DAT_016dd414, DAT_016dd418;
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long*);
 extern u32   DAT_016dd444, DAT_016dd448, DAT_016dd44c;
@@ -1349,10 +1346,8 @@ static inline Vec3_s0101_c780 Cross3(const Vec3_s0101_c780& a, const Vec3_s0101_
 }
 }
 namespace SP {
-extern float g_1477fbc;  // 0x1477fbc (200.0f)
 }
 namespace SP {
-extern float g_13eb1bc;  // 0x13eb1bc (-1.0f, the card's "g_zero" label is wrong)
 }
 namespace SP {
 extern float g_15b6dbc;  // 0x15b6dbc (solar min-zoom rate)
@@ -1516,7 +1511,7 @@ void FUN_01017390()
 // @ 0x01017410
 float cSPCameraControllerSolarSystem::FUN_01017410(int a)
 {
-    float f0 = g_1485720;      // property 0x195e020
+    float f0 = 1.0f;      // property 0x195e020
     void* prop = mpProperty_84;
     if (prop != 0) {
         Property* out;
@@ -1524,7 +1519,7 @@ float cSPCameraControllerSolarSystem::FUN_01017410(int a)
             out->mType_12 == 0xd)
             f0 = *out->GetFloat();
     }
-    float f1 = g_13ec4d0;      // property 0x195e021
+    float f1 = 1e+02f;      // property 0x195e021
     prop = mpProperty_84;
     if (prop != 0) {
         Property* out;
@@ -1532,7 +1527,7 @@ float cSPCameraControllerSolarSystem::FUN_01017410(int a)
             out->mType_12 == 0xd)
             f1 = *out->GetFloat();
     }
-    float f2 = g_1485720;      // property 0x195e022
+    float f2 = 1.0f;      // property 0x195e022
     prop = mpProperty_84;
     if (prop != 0) {
         Property* out;
@@ -1540,7 +1535,7 @@ float cSPCameraControllerSolarSystem::FUN_01017410(int a)
             out->mType_12 == 0xd)
             f2 = *out->GetFloat();
     }
-    float f3 = g_1485720;      // property 0x195e023
+    float f3 = 1.0f;      // property 0x195e023
     prop = mpProperty_84;
     if (prop != 0) {
         Property* out;
@@ -1550,7 +1545,7 @@ float cSPCameraControllerSolarSystem::FUN_01017410(int a)
     }
     float r = FUN_01041cd0(f0, f1, *(float*)&a);
     r = SseClamp(r, 0.0f, 1.0f);
-    return ((f3 - f2) * r + f2) * g_13ebca0;
+    return ((f3 - f2) * r + f2) * 0.0001f;
 }
 
 // @ 0x010175b0
@@ -2466,12 +2461,12 @@ void UFO::aea0(float delta)
 
     int mode = *(int*)(s + 0x5c);
     if (mode != 0) {
-        float k = (mode == 1) ? DAT_01485720 : DAT_013eb1bc;
+        float k = (mode == 1) ? 1.0f : (-1.0f);
         int n = *(int*)(s + 0x4c) - *(int*)(s + 0x48);
         n >>= 3;
         float q = (float)(unsigned)n / DAT_015b6da0;
         q = q * delta;
-        q = q * DAT_013fdf1c;
+        q = q * (-0.30103f);
         float z = *(float*)(s + 0x60);
         *(float*)(s + 0x60) = z + (1.0f - expf(q)) * (k - z);
     } else {
@@ -2484,7 +2479,7 @@ void UFO::aea0(float delta)
             if (gWheelSmoothDecayEnabled != 0) {
                 float z = *(float*)(s + 0x60);
                 float q = delta / gWheelDecayTimeConstant;
-                q = q * DAT_013fdf1c;
+                q = q * (-0.30103f);
                 *(float*)(s + 0x60) = z - (1.0f - expf(q)) * z;
             } else {
                 *(float*)(s + 0x60) = 0.0f;
@@ -2506,7 +2501,7 @@ void UFO::aea0(float delta)
         *(int*)(s + 0x5c) = 0;
         return;
     }
-    if (DAT_013f89b8 > z && *(float*)(s + 0x64) >= DAT_013f89b8) {
+    if ((-1.5258789e-05f) > z && *(float*)(s + 0x64) >= (-1.5258789e-05f)) {
         void* a = FUN_00a206f0();
         int r = a ? ((int(__thiscall*)(void*))VTP(a)[0x20 / 4])(a) : 0;
         RecordEvent2(0x5677db96, r);
@@ -3122,7 +3117,7 @@ void cSPSpacePlanetCameraController_s0101_c780::FUN_0101c780(float a1, float* a2
     (void)a5; (void)a6;
 
     Vec3_s0101_c780 P(a2[0], a2[1], a2[2]);
-    if (Len3(P) >= PlanetModel_s0101_c780()->GetRadius() + g_1477fbc)
+    if (Len3(P) >= PlanetModel_s0101_c780()->GetRadius() + 2e+02f)
         return;
 
     // Bring up a camera frame for the current viewer.
@@ -3179,7 +3174,7 @@ void cSPSpacePlanetCameraController_s0101_c780::FUN_0101c780(float a1, float* a2
             FUN_0059aed0(&galres.x, &mGalaxyZoom.x, rotq_n);
             mGalaxyZoom = Vec3_s0101_c780(galres.x, galres.y, galres.z);
 
-            float neg = mPlanetFarZoomHeight * g_13eb1bc;
+            float neg = mPlanetFarZoomHeight * (-1.0f);
             Vec3_s0101_c780 target(A.x + galres.x * neg, A.y + galres.y * neg, A.z + galres.z * neg);
 
             Vec3_s0101_c780 axis = Cross3(target, A);
@@ -3434,7 +3429,7 @@ template <class T> static __forceinline const T& MinRef(T& a, const T& b) { retu
 // @ 0x01020eb0
 void cSPPlanetCameraMode::FUN_01020eb0(int percent, int arg)
 {
-    FUN_0101aea0((float)MinRef(percent, 100) * DAT_013f9428);
+    FUN_0101aea0((float)MinRef(percent, 100) * 0.001f);
     int clamped = MinRef(percent, 100);
     u8 timeFlag = ((cGameTimeManager*)FUN_00b3d380())->m48 & 1;
     if (timeFlag) {

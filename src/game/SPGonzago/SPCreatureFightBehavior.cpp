@@ -398,7 +398,6 @@ namespace SP {
 extern const uint32_t kMaxFightSlotCount;          // hard cap of fight slots (31)
 }
 namespace SP {
-extern float DAT_0147bc0c;          // FLT_MAX
 }
 namespace SP {
 float DAT_01473c70 = 10.0f;          // 10.0f
@@ -410,7 +409,6 @@ namespace SP {
 extern float DAT_015d9c6c;          // 0.0f
 }
 namespace SP {
-extern float DAT_01485544;          // 0.75f
 }
 namespace SP {
 float DAT_0169ed08 = 0.0f;          // arc constant used by the slot estimate
@@ -1960,7 +1958,7 @@ TargetObj* CheckForNewTarget(cSPCreatureCitizen* me, cCombatant_s00d6_61a0* targ
     Vec3* myPos = myLoco->GetPosition();
     float myRadius = myLoco->GetRadius();
 
-    float maxDist = DAT_0147bc0c;
+    float maxDist = 3.4028235e+38f;
     if (!fighting) {
         float d = DistanceBetweenBodies(myPos, myRadius, tgtSpatial->GetPosition(),
                                         tgtSpatial->GetRadius(), true);
@@ -1970,7 +1968,7 @@ TargetObj* CheckForNewTarget(cSPCreatureCitizen* me, cCombatant_s00d6_61a0* targ
         mask.mBits[2] = 0x00ffffff;
         if (me->CheckRange(&mask, d, 0, 0, DAT_01582df5, 0, 0) != -1)
             return 0;
-        maxDist = d * DAT_01485544;
+        maxDist = d * 0.75f;
     }
 
     TargetObj* best = 0;
@@ -2092,7 +2090,7 @@ FightMem* FightMem::Init(cSPCreatureBase_s00d6_61a0* c)
     mEvalTimer = 0.0f;
     mMoveTimer = 0.0f;
     mNoActivityTimer = 0.0f;
-    mMaxRange = DAT_0147bc0c;
+    mMaxRange = 3.4028235e+38f;
     mState = 0;
     mDistance = 0.0f;
     mpCreature = c;

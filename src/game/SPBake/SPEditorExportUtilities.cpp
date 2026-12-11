@@ -260,7 +260,7 @@ static const float kMatDefaultGloss = 1.0f;                     // 0x01485720 (1
 static const float kMatDefaultSpec = 20.0f;                      // 0x013eecd8
 static const float kMatDefaultBump = 0.2f;                      // 0x013ec480
 static const float kMatDefaultHalf = 0.5f;                      // 0x01471064 (0.5f)
-extern float kDefaultLodThreshold;                 // 0x01486114
+static const float kDefaultLodThreshold = 2.5f;                 // 0x01486114
 extern int   kDefaultPieceFilter[3];               // 0x015d3e8c
 static const float kFloatMax = 3.4028234663852886e+38f;                      // 0x013eec70
 extern const float kFloatZero;                     // 0x01485378
@@ -3722,11 +3722,11 @@ void ForceEmitSerializedModelCopy(const cSerializedModelRetail& s)
 
 // UseName (0x004615b0) is LogCapabilityName: it returns the id FeedbackLookupName hands back.
 int __cdecl CapabilityNameId(int key);             // 0x004615b0
-extern const float kBabyNeckScale;                 // 0x01470f1c
-extern const float kBabyHeadScale;                 // 0x013eb1c0
-extern const float kBabyBodyScale;                 // 0x013eedbc
-extern const float kBabyLimbScale;                 // 0x013eedb8
-extern const float kBabyFootScale;                 // 0x01485548
+static const float kBabyNeckScale = 2.0f;                 // 0x01470f1c
+static const float kBabyHeadScale = 1.2f;                 // 0x013eb1c0
+static const float kBabyBodyScale = 1.4f;                 // 0x013eedbc
+static const float kBabyLimbScale = 1.6f;                 // 0x013eedb8
+static const float kBabyFootScale = 1.5f;                 // 0x01485548
 extern const float kBabyScaleEnd;                  // 0x01485378
 
 // A capability that makes a baby's bone subtree shrink, and by how much.
@@ -4664,7 +4664,7 @@ struct cBlockUvParams {
     cUvQuad mQuad;                                 // +0x0c
     cBlockUvParams();                              // 0x00472a00
 };
-extern const float kDefaultMaterialGloss;          // 0x013ebc4c
+static const float kDefaultMaterialGloss = 6e+01f;          // 0x013ebc4c
 inline void AssignJobRef(cThreadedJobObj*& slot, cThreadedJobObj* job)
 {
     if (job != slot) {

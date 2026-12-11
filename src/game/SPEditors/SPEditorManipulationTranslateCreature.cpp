@@ -463,8 +463,6 @@ class cSPEditorManipulationTranslateCreature_s005b_eaf0 : public cSPEditorManipu
 // ---- items of slice s005beaf0 end
 
 // ---- items of slice s005bdca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float F_013f7944;        // 0x013f7944  FLT_MAX
-extern "C" const float F_013f51ac;        // 0x013f51ac  -FLT_MAX
 extern "C" const float G_015eabf4[9];     // 0x015eabf4  orientation basis table
 extern "C" void* memcpy(void*, const void*, unsigned int);  // 0x011e0744
 typedef unsigned int uint;
@@ -685,10 +683,10 @@ float* cSPEditorManipulationTranslateCreature_s005b_dca0::fn5ded0(float* key)
 void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( float* offset, float* boxA, float* boxB, void* vec)
 {
   for (int i = 0; i < 3; ++i) {
-    boxA[i] = F_013f7944;
-    boxA[3 + i] = F_013f51ac;
-    boxB[i] = F_013f7944;
-    boxB[3 + i] = F_013f51ac;
+    boxA[i] = 3.4028235e+38f;
+    boxA[3 + i] = (-3.4028235e+38f);
+    boxB[i] = 3.4028235e+38f;
+    boxB[3 + i] = (-3.4028235e+38f);
   }
   if (vec != 0 && *(void**)vec != 0)
     FUN_00454280(*(void**)vec, ((void**)vec)[1]);
@@ -724,8 +722,8 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
     xform[11] = pos[2];
 
     cSPBoundingBox_s005b_dca0 box;
-    box.mMin.x = F_013f7944; box.mMin.y = F_013f7944; box.mMin.z = F_013f7944;
-    box.mMax.x = F_013f51ac; box.mMax.y = F_013f51ac; box.mMax.z = F_013f51ac;
+    box.mMin.x = 3.4028235e+38f; box.mMin.y = 3.4028235e+38f; box.mMin.z = 3.4028235e+38f;
+    box.mMax.x = (-3.4028235e+38f); box.mMax.y = (-3.4028235e+38f); box.mMax.z = (-3.4028235e+38f);
 
     if (((*(uint*)((char*)blk + 0x60) >> 7) & 1) == 0) {
       float* bb = (float*)FUN_0044ae00(blk, 0, 0);

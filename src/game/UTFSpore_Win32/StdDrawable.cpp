@@ -19,10 +19,7 @@ extern "C" char vtbl_StdDrawable_IStdDrawable[];     // 0x01445240
 extern "C" char vtbl_StdDrawable_ISerializable[];    // 0x01445280
 extern "C" char vtbl_StdDrawable_IDrawable[];        // 0x01445298
 
-extern const float g_1471064;   // 0x01471064 0.5f
-extern const float g_1485720;   // 0x01485720 1.0f
 extern const float g_13eb95c;   // 0x013eb95c 3.0f
-extern const float g_13f2100;   // 0x013f2100 255.0f
 extern const float g_13eb8b0;   // 0x013eb8b0 sign-bit mask (0x80000000), xorps operand for negation
 static inline float NegateWithMask(float x)
 {
@@ -254,19 +251,19 @@ void StdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::Re
         EA::UTFWin::cDropShadowDescriptor::CopyWithQualityAdjustment(&sd, &mShadow, EA::UTFWin::cDropShadowDescriptor::kText);
         float amp = sd.mSaturation;
         float bias = sd.mSmoothness;
-        float rad1 = sqrt(sd.mSizeX * sd.mSizeX + sd.mSizeY * sd.mSizeY) + g_1485720;
-        float centerU = (NegateWithMask(sd.mSizeX) + sd.mSizeX) * g_1471064;
-        float centerV = (NegateWithMask(sd.mSizeY) + sd.mSizeY) * g_1471064;
+        float rad1 = sqrt(sd.mSizeX * sd.mSizeX + sd.mSizeY * sd.mSizeY) + 1.0f;
+        float centerU = (NegateWithMask(sd.mSizeX) + sd.mSizeX) * 0.5f;
+        float centerV = (NegateWithMask(sd.mSizeY) + sd.mSizeY) * 0.5f;
         float spanU = sd.mSizeY - centerV;
         float spanV = sd.mSizeX - centerU;
-        float rad2 = spanV * spanV + spanU * spanU + g_1485720;
+        float rad2 = spanV * spanV + spanU * spanU + 1.0f;
         unsigned baseColor = sd.mColor & 0xffffffu;
-        for (float u = NegateWithMask(sd.mSizeX); u <= sd.mSizeX; u += g_1485720) {
+        for (float u = NegateWithMask(sd.mSizeX); u <= sd.mSizeX; u += 1.0f) {
             float v = NegateWithMask(sd.mSizeY);
             if (!(v <= sd.mSizeY))
                 continue;
             float dx = floor(u + sd.mOffsetX); // hoisted floor: only once the inner loop runs
-            for (; v <= sd.mSizeY; v += g_1485720) {
+            for (; v <= sd.mSizeY; v += 1.0f) {
                 float dy = floor(v + sd.mOffsetY);
                 if (dx != 0.0f || dy != 0.0f) {
                     EA::RectT<float> shifted;
@@ -276,10 +273,10 @@ void StdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::Re
                     shifted.mBottom = rect.mBottom + dy;
                     float eu = u - centerU;
                     float ev = v - centerV;
-                    float t = (amp / rad1) * (g_1485720 - (eu * eu + ev * ev) / rad2) + bias;
+                    float t = (amp / rad1) * (1.0f - (eu * eu + ev * ev) / rad2) + bias;
                     if (t < 0.0f) t = 0.0f;
-                    else if (t > g_1485720) t = g_1485720;
-                    unsigned alpha = static_cast<unsigned>(X87RoundToInt64(t * g_13f2100));
+                    else if (t > 1.0f) t = 1.0f;
+                    unsigned alpha = static_cast<unsigned>(X87RoundToInt64(t * 255.0f));
                     draw2D.SetColor((alpha << 24) + baseColor);
                     draw_with_image(draw2D, shifted, image);
                 }

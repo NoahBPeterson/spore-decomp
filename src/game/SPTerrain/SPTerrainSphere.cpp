@@ -1958,10 +1958,10 @@ namespace SP {
 extern int   g_16c9f50;      // 0x016c9f50
 }
 namespace SP {
-extern const float K_1div3;  // 0x013ec4d0   (1/255 scaled)
+static const float K_1div3 = 1e+02f;  // 0x013ec4d0   (1/255 scaled)
 }
 namespace SP {
-extern const float K_140;    // 0x0140f334
+static const float K_140 = 64.0f;    // 0x0140f334
 }
 class cTerrainOverlay {
 public:
@@ -2006,12 +2006,7 @@ uint32_t gMultipleStreamsVertexDesc;
 extern uint32_t g_16f9110;           // 0x016f9110  soft-state-dirty flags
 extern uint8_t  g_16ca3d4[];         // 0x016ca3d4  terrain-editor rect-id table
 extern void*    g_sAppProps;         // 0x015fd918  SP::App::sAppProperties
-extern const float  C_1485720;       // 0x01485720 = 1.0f
-extern const float  C_1471064;       // 0x01471064 effect scale
-extern const float  C_13f9428;       // 0x013f9428 lod epsilon
 extern const float  C_15b118c;       // 0x015b118c fov scale
-extern const float  C_13ec4b8;       // 0x013ec4b8 1e-08f
-extern const float  C_13eb1bc;       // 0x013eb1bc -1.0f
 extern "C" int __stdcall QueryPerformanceCounter_imp(long long* out);  // IAT 0x013cc2b8
 #undef V
 void   __cdecl FUN_00fb9aa0(float a, float b, float c);                 // 0x00fb9aa0
@@ -2173,9 +2168,9 @@ struct cTerrainSphere_s00f9_77c0 {
 // ---- items of slice s00f977c0 end
 
 // ---- items of slice s00f9a610 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kOne;        // 0x01485720 == 1.0f
+static const float kOne = 1.0f;        // 0x01485720 == 1.0f
 extern const float kTwo;        // 0x01470f1c == 2.0f
-extern const float kBig;        // 0x01465544 == 500.0f
+static const float kBig = 5e+02f;        // 0x01465544 == 500.0f
 extern void* vtbl_01490908;     // 0x01490908
 extern void* vtbl_01490904;     // 0x01490904
 extern void* vtbl_01490940;     // 0x01490940
@@ -2351,8 +2346,8 @@ struct cLightSet400 {
 
 // ---- items of slice s00f9b620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_sAppProperties;      // 0x015fd918
-extern float g_fHalf;               // 0x01471064 == 0.5f
-extern float g_fColorScale;         // 0x013eecd4 == 1/255
+static const float g_fHalf = 0.5f;               // 0x01471064 == 0.5f
+static const float g_fColorScale = 0.003921569f;         // 0x013eecd4 == 1/255
 extern uint32_t g_imgIdsA[];        // 0x014904ac
 extern uint32_t g_imgIdsB[];        // 0x0149047c
 extern uint32_t g_imgIdsC[];        // 0x01490494
@@ -2610,7 +2605,7 @@ extern const float g_1cc;         // 0x015b11cc
 extern const float g_1d0;         // 0x015b11d0
 extern const float g_1d4;         // 0x015b11d4
 extern uint8_t g_faceRecs[6 * 0x40];  // 0x015b1340
-extern const float kEps;          // 0x014904d0 = 1.5258789e-05f
+static const float kEps = 1.5258789e-05f;          // 0x014904d0 = 1.5258789e-05f
 struct Quat { float x, y, z, w; };
 struct Mat33 { float m0, m1, m2, m3, m4, m5, m6, m7, m8; };
 void*  __cdecl FUN_0067dd50();                                    // 0x0067dd50
@@ -2805,16 +2800,14 @@ extern bool __cdecl LockDraw(int a, int b, float** out, void* info);   // 0x006d
 extern void __cdecl IssueDraw(int a, uint32_t b);                 // 0x006ddd10
 extern uint32_t g_15b11f0;                                          // 0x015b11f0
 uint32_t gScatterTextureSize = 256;
-extern const float k_13ec4d8;                                       // 0x013ec4d8
 extern const float g_16c9f24;                                       // 0x016c9f24
-extern const float g_hkRealOne;                                     // 0x01485720 (_HK_REAL_ONE)
+static const float g_hkRealOne = 1.0f;                                     // 0x01485720 (_HK_REAL_ONE)
 float gScatterRadiusChangeThreshold = 10.0f;
 float gScatterMoveThreshold = 100.0f;
 uint8_t gScatterUpdateEnabled;
 extern void __cdecl IssueScatterShader(uint32_t id, uint32_t a, uint32_t b);   // 0x00777ae0
 extern "C" float __cdecl sqrtf(float);
 extern "C" float __cdecl fabsf(float);
-extern const float g_1471064;                                       // 0x01471064
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 #pragma intrinsic(sqrtf, fabsf)
 struct Raster_s00f9_df20;
@@ -4832,8 +4825,8 @@ void cTerrainSphere_s00f9_77c0::AddToEffectsSystem()
     StateMgr* sm = (StateMgr*)mpStateMgr;
     sm->FUN_00fb9aa0(f34, f38, f3c * f38);
 
-    float dist = f34 * C_1471064;
-    float add = f3c * C_1471064;
+    float dist = f34 * 0.5f;
+    float add = f3c * 0.5f;
 
     EffectVec* e;
     e = (EffectVec*)get(mgr, 0x2e892928, 0);
@@ -4881,23 +4874,23 @@ bool cTerrainSphere_s00f9_77c0::QuadDetailTest(const ViewFrame* frame, const flo
     float t8c = app->m8c;
 
     float scale = (f8c + f88);
-    float dx = verts[0] - fx * scale * C_1471064;
-    float dy = verts[1] - fy * scale * C_1471064;
-    float dz = verts[2] - fz * scale * C_1471064;
+    float dx = verts[0] - fx * scale * 0.5f;
+    float dy = verts[1] - fy * scale * 0.5f;
+    float dz = verts[2] - fz * scale * 0.5f;
     *outDist = sqrtf(dz * dz + dy * dy + dx * dx);
 
-    if (!(f30 < C_1485720 / resf + C_13f9428))
+    if (!(f30 < 1.0f / resf + 0.001f))
     {
         float lim = (float)(sqrt(2.0) * C_15b118c * f30);
-        float len = sqrtf(verts[0] * verts[0] + verts[1] * verts[1] + verts[2] * verts[2]) + C_13ec4b8;
+        float len = sqrtf(verts[0] * verts[0] + verts[1] * verts[1] + verts[2] * verts[2]) + 1e-08f;
         float lo = len < f88 ? f88 : len;
         if (f8c < lo)
             lo = f8c;
         float d = (verts[1] * fy + verts[2] * fz + verts[0] * fx) / len;
-        if (d <= C_13eb1bc)
-            d = C_13eb1bc;
-        if (C_1485720 <= d)
-            d = C_1485720;
+        if (d <= (-1.0f))
+            d = (-1.0f);
+        if (1.0f <= d)
+            d = 1.0f;
         float ang = FUN_00f63e10(d);
         float w = ang - lim;
         if (!(0.0f < w))
@@ -4910,10 +4903,10 @@ bool cTerrainSphere_s00f9_77c0::QuadDetailTest(const ViewFrame* frame, const flo
     }
     {
         ViewFrame* vf = const_cast<ViewFrame*>(frame);
-        float f64 = C_1485720;
+        float f64 = 1.0f;
         if (vf->m04) {
             float v = (t84 - *(float*)((char*)vf->m04 + 0x68)) / t88;
-            f64 = v < 0.0f ? 0.0f : (C_1485720 < v ? C_1485720 : v);
+            f64 = v < 0.0f ? 0.0f : (1.0f < v ? 1.0f : v);
         }
         vf->m64 = f64;
     }
@@ -5069,7 +5062,7 @@ bool cTerrainSphere_s00f9_77c0::UpdateAboveRaster(int face, const float* rect, u
     if (l != t && r != b) {
         void* editor = FUN_00f48a70();
         uint32_t* rectId = (uint32_t*)(g_16ca3d4 + face * 8);
-        float one = C_1485720;
+        float one = 1.0f;
         if (!FUN_00f6a960(editor, rectId, face, l, t, r, b, 0, 0, one, one, (void*)a4))
             return false;
     }
@@ -6842,7 +6835,7 @@ void cScatterSphere::InitScatterTexture2()
     clearColor.b = 0.0f;
     clearColor.a = 0.0f;
     g_scatterViewer2.SetClearColor(clearColor);
-    g_scatterViewer2.SetViewAngleY(k_13ec4d8);
+    g_scatterViewer2.SetViewAngleY(9e+01f);
 
     cViewQuad quad;
     quad.x = 0;
@@ -7045,9 +7038,9 @@ void cTerrainSphere8::RefreshTerraform()
     mpPlanet->BuildHeightHistogram();
 
     cSPVector3_s00f9_df20 v;
-    v.x = g_1471064;
-    v.y = g_1471064;
-    v.z = g_1471064;
+    v.x = 0.5f;
+    v.y = 0.5f;
+    v.z = 0.5f;
     GetPropertyAsVector3(mpPropList, 0x3a23f98u, &v);
 
     float ratio = mpPlanet->HeightToRatio(v.x);

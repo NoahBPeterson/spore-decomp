@@ -942,7 +942,7 @@ struct cBuilding_s00bd_1820 {
 // ---- items of slice s00bd1820 end
 
 // ---- items of slice s00bd2840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_f1486110;  // 0x01486110  5.0f
+static const float g_f1486110 = 5.0f;  // 0x01486110  5.0f
 extern const float g_f13ec4b8;  // 0x013ec4b8  +1e-08f
 extern const wchar_t kWUint32[] = L"uint32_t";    // 0x01401158  L"uint32_t"
 extern "C" float __fastcall SampleChildField260(void* child);       // 0x00bebe40

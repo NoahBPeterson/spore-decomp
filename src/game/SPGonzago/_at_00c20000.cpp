@@ -323,8 +323,6 @@ struct C_s00c296b0
 // ---- items of slice s00c289b0 end
 
 // ---- items of slice s00c299e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1485720;   // 1.0f                 0x01485720
-extern float g_13eb1bc;   // -1.0f                0x013eb1bc
 extern float g_1470f1c;   // 2.0f                 0x01470f1c
 extern float g_1471064;   // 0.5f                 0x01471064
 float g_1572420 = 3.14159274f;
@@ -1929,8 +1927,8 @@ float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float para
 
     float dot = (dir[2] * pf[2] + dir[1] * pf[1]) + dir[0] * pf[0];
     float d = dot;
-    if (d > g_1485720) d = g_1485720;      // 1.0f
-    if (d < g_13eb1bc) d = g_13eb1bc;      // -1.0f
+    if (d > 1.0f) d = 1.0f;      // 1.0f
+    if (d < (-1.0f)) d = (-1.0f);      // -1.0f
 
     float zero = 0.0f;
     float* chosen = &zero;
@@ -1951,8 +1949,8 @@ float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float para
         } else {
             speed = (param4 * param6) / a;
         }
-        if (speed > g_1485720)
-            speed = g_1485720;
+        if (speed > 1.0f)
+            speed = 1.0f;
 
         void* q = ((void* (__thiscall*)(void*))(*(void**)((uchar*)vt + 0x30)))(s);
         float* r = FUN_005b2500(&ref, q, local, speed);
@@ -1994,10 +1992,10 @@ void __cdecl FUN_00c29d80(cOrientation* self, float* dir, float param2, float pa
     float f2 = pf[2];
 
     float dot = (dir[0] * f0 + dir[2] * f2) + dir[1] * f1;
-    if (dot <= g_13eb1bc)
-        dot = g_13eb1bc;
-    if (g_1485720 <= dot)
-        dot = g_1485720;
+    if (dot <= (-1.0f))
+        dot = (-1.0f);
+    if (1.0f <= dot)
+        dot = 1.0f;
 
     uint dbits = *(uint*)&dot;
     if ((dbits & 0x7fffffff) != 0 && 0x7effffff < ((dbits - 0x800000u) & 0x7f800000))

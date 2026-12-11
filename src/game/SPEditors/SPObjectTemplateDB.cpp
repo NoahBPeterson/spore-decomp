@@ -7174,7 +7174,6 @@ bool LookupDB70::FUN_00562f50(void* keysOut, void* count, const void* key, void*
 }  // namespace SP
 
 namespace SP {
-extern "C" float g_13f42f4;   // 0x013f42f4 (score used for a NaN trait match)
 static inline bool IsNaNBits(float x)
 {
     return ((*(uint32_t*)&x) & 0x7fffffff) > 0x7f800000;
@@ -7187,7 +7186,7 @@ void LookupDB70::ScoreCandidates(void* query, U32Vec* list, unsigned count, PodD
         char* features = mAssetList.mpBegin[index].mFeatureVector;
         float score = mTraitQuery.Compute(query, features);
         if (IsNaNBits(score))
-            score = g_13f42f4;
+            score = 3.4028235e+38f;
         if (best->size() < count) {
             ScoredIndex_s0056_2f50 entry;
             entry.mIndex = (int)index;

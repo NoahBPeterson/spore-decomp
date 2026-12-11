@@ -14,7 +14,6 @@ extern "C" char g_1457fd8[];
 #include "EA/Swarm/cVisualEffect.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float DAT_01485720;                       // 1.0f
 extern const float DAT_0167790c;
 extern const float DAT_0167776c, DAT_01677770, DAT_01677774;
 extern char  DAT_01677818[];
@@ -33,7 +32,7 @@ namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x0
 
 // ---- items of slice s00a81110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
-extern const float DAT_01485720;                       // 1.0f
+// 1.0f
 extern const float DAT_0167790c;
 extern const float DAT_0167776c, DAT_01677770, DAT_01677774;
 extern char  DAT_01677818[];
@@ -281,15 +280,15 @@ struct Heap5
 // ---- items of slice s00a84ca0 end
 
 // ---- items of slice s00a86b30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gf_one;        // 0x01485720
+static const float gf_one = 1.0f;        // 0x01485720
 extern float gfa;           // 0x016780dc
 extern float gfb;           // 0x016780e0
 extern float gfc;           // 0x016780e4
-extern float gf_tenth;      // 0x01488874
-extern float gf_neg_10000;  // 0x01418f90
-extern float gf_pos_10000;  // 0x013f0620
+static const float gf_tenth = 0.1f;      // 0x01488874
+static const float gf_neg_10000 = -1e+04f;  // 0x01418f90
+static const float gf_pos_10000 = 1e+04f;  // 0x013f0620
 extern char  g_default_matrix[];   // 0x01678188
-extern float gf_def3c;   // 0x01457d54
+static const float gf_def3c = -1e+09f;   // 0x01457d54
 typedef unsigned int uint;
 struct ElemTail {
     int a, b, c, d, e, f;
@@ -411,10 +410,9 @@ extern "C" char g_13f21d4[];
 extern "C" char g_145812c[];
 extern "C" char g_1458130[];
 extern const float DAT_01485378;          // 0.0f
-extern const float kMinDistributeSize;    // 0.0001f, the smallest size Initialize divides by
+static const float kMinDistributeSize = 0.0001f;    // 0.0001f, the smallest size Initialize divides by
 extern const float DAT_01564f38;
 extern "C" void FUN_007ed920(void* s, void* dst);                          // embed-reader
-extern const float DAT_01486110;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
 typedef uint8_t  uint8;
@@ -666,7 +664,7 @@ void EA::Swarm::cSurfaceDecalManager::SetSurface(void* surface, void* transform)
 void* __fastcall FUN_00a81530(void* table)
 {
     int i = 0;
-    float scale = DAT_01485720 / DAT_0167790c;
+    float scale = 1.0f / DAT_0167790c;
     float* t = (float*)table;
     do {
         float a = (float)i * scale;
@@ -1378,7 +1376,7 @@ cDistributeDescInit::cDistributeDescInit()
     mParam20 = 0.0f;
     mParam28 = 0xffffffff;
     mParam2c = 0xffffffff;
-    mParam30 = DAT_01486110;
+    mParam30 = 5.0f;
 
     mCurve34.mpBegin = AllocFloats(1);
     mCurve34.mpCapacity = mCurve34.mpBegin + 1;
@@ -1387,33 +1385,33 @@ cDistributeDescInit::cDistributeDescInit()
 
     mCurve48.mpBegin = AllocFloats(1);
     mCurve48.mpCapacity = mCurve48.mpBegin + 1;
-    mCurve48.mpBegin[0] = DAT_01485720;
+    mCurve48.mpBegin[0] = 1.0f;
     mCurve48.mpEnd = mCurve48.mpBegin + 1;
 
     mCurve5c.mpBegin = AllocFloats(1);
     mCurve5c.mpCapacity = mCurve5c.mpBegin + 1;
-    mCurve5c.mpBegin[0] = DAT_01485720;
+    mCurve5c.mpBegin[0] = 1.0f;
     mCurve5c.mpEnd = mCurve5c.mpBegin + 1;
 
     mCurve70.mpBegin = AllocFloats(3);
     mCurve70.mpEnd = mCurve70.mpBegin;
     mCurve70.mpCapacity = mCurve70.mpBegin + 3;
     if (mCurve70.mpBegin != 0) {
-        mCurve70.mpBegin[0] = DAT_01485720;
-        mCurve70.mpBegin[1] = DAT_01485720;
-        mCurve70.mpBegin[2] = DAT_01485720;
+        mCurve70.mpBegin[0] = 1.0f;
+        mCurve70.mpBegin[1] = 1.0f;
+        mCurve70.mpBegin[2] = 1.0f;
     }
     mCurve70.mpEnd = mCurve70.mpBegin + 3;
 
     mCurve84.mpBegin = AllocFloats(1);
     mCurve84.mpCapacity = mCurve84.mpBegin + 1;
-    mCurve84.mpBegin[0] = DAT_01485720;
+    mCurve84.mpBegin[0] = 1.0f;
     mCurve84.mpEnd = mCurve84.mpBegin + 1;
 
     mParam98 = 0;
     mParam9c = 0;
     mParamA0 = 0;
-    mParamA4 = DAT_01485720;
+    mParamA4 = 1.0f;
     mParamA8 = 0;
     mParamAC = 0;
     mParamB0 = 0xffffffff;
@@ -1565,9 +1563,9 @@ cDistributeSimulator::cDistributeSimulator(uint32 desc)
     mCenterX = gDefaultCenter[0];
     mCenterY = gDefaultCenter[1];
     mCenterZ = gDefaultCenter[2];
-    mRadius = DAT_01485720;
+    mRadius = 1.0f;
     *(Matrix3_s00a8_5c00*)((char*)this + 0x28) = gIdentityOrientation;
-    float one = DAT_01485720;
+    float one = 1.0f;
     mParam54 = one;
     mParam58 = one;
     mParam5c = one;
@@ -1614,7 +1612,7 @@ void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
     const float* src = &d->mParam30;
     if (!(d->mParam30 > kMinDistributeSize))
         src = &minSize;
-    mParam84 = DAT_01485720 / *src;
+    mParam84 = 1.0f / *src;
 
     // Randomised size-vary around 1.0, clamped to [1-vary, 1+vary].
     {
@@ -1644,7 +1642,7 @@ void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
     if (d->mParamA0 > DAT_01485378)
         mParam6c = EA::Swarm::RandomRangeAboutZero(d->mParamA0);
     else
-        mParam6c = DAT_01485720;
+        mParam6c = 1.0f;
 
     mParam4c = mParam68;
 

@@ -154,7 +154,7 @@ struct UIImage {
 // ---- items of slice s009579f0 end
 
 // ---- items of slice s0095b310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1471064, g_1485720, g_1470f1c, g_13eb1bc_f;
+static const float g_13eb1bc_f = -1.0f;
 typedef uint8_t u8;
 typedef uint32_t u32;
 struct Node { Node* next; Node* prev; };
@@ -895,8 +895,8 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
 {
     list = lst;
     float sy, sx;
-    sx = g_1470f1c / (r->x1 - r->x0);
-    sy = g_1470f1c / (r->y1 - r->y0);
+    sx = 2.0f / (r->x1 - r->x0);
+    sy = 2.0f / (r->y1 - r->y0);
     vp.x0 = r->x0;
     vp.y0 = r->y0;
     vp.x1 = r->x1;
@@ -907,13 +907,13 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
     bool flag = dm->vFlag();
     float* t = trans;
     if (!flag) {
-        t[1] = sy * r->y0 + g_1485720;
+        t[1] = sy * r->y0 + 1.0f;
         t[0] = g_13eb1bc_f - r->x0 * sx;
-        t[2] = g_1471064;
+        t[2] = 0.5f;
     } else {
-        t[0] = g_13eb1bc_f - (r->x0 + g_1471064) * sx;
-        t[1] = (r->y0 + g_1471064) * sy + g_1485720;
-        t[2] = g_1471064;
+        t[0] = g_13eb1bc_f - (r->x0 + 0.5f) * sx;
+        t[1] = (r->y0 + 0.5f) * sy + 1.0f;
+        t[2] = 0.5f;
     }
     float* s = scale;
     s[0] = sx;
