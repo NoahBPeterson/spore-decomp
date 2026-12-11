@@ -233,16 +233,16 @@ struct cStringDetokenizer : ITokenTranslator {
 };
 }
 namespace App {
-int  ITokenTranslator::AddRef() { return 1; }
+inline int  ITokenTranslator::AddRef() { return 1; }
 }
 namespace App {
-int  ITokenTranslator::Release() { return 0; }
+inline int  ITokenTranslator::Release() { return 0; }
 }
 namespace App {
-void* ITokenTranslator::Cast(uint32_t) { return 0; }
+inline void* ITokenTranslator::Cast(uint32_t) { return 0; }
 }
 namespace App {
-bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
+inline bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
 }
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);                          // 0x011e0744
 extern "C" void __cdecl FUN_005c1dc0(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* destEnd) throw(...); // 0x005c1dc0

@@ -43,7 +43,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
 typedef float hkReal;
 typedef uint16_t hkUint16;
-void* operator new(size_t, void* p) { return p; }
+inline void* operator new(size_t, void* p) { return p; }
 class hkBool_s010a_22b0
 {
 public:

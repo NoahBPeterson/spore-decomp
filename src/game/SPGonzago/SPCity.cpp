@@ -6318,7 +6318,7 @@ cRefOps* __thiscall cRefOps::AssignRefPairObj(const cAutoRef12* pSrc)
 }
 
 // 0x00bda7d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bda7d0/s00bda7d0.cpp
-void __thiscall cRefOps::CopyTransform50Obj(const void* pSrc)
+inline void __thiscall cRefOps::CopyTransform50Obj(const void* pSrc)
 {
     void* pDst = this;
     const uint32_t* pS = (const uint32_t*)pSrc;

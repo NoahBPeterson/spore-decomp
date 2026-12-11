@@ -353,8 +353,6 @@ int Obj5467_s0054_67e0::F5467e0() { return field; }
 
 // @ 0x005507a0
 struct S_005507a0 { char pad[24]; char m; void* f(); };
-void* S_005507a0::f() { return &m; }
-
 // @ 0x005507c0
 struct S_005507c0 { char pad[32]; char m; void* f(); };
 void* S_005507c0::f() { return &m; }

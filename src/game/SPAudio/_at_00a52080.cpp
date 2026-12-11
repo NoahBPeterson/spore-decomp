@@ -38,7 +38,7 @@ struct VoiceManager {
 extern int   gOutletCount;          // 0x167545c
 
 struct CM_Hash { char pad[0x18]; int v18; int v1c; void* __thiscall GetPair(void* __restrict out); };
-struct AnyObj { void* vtbl; void* p4; int p8;
+struct AnyObj_s00a5_2080 { void* vtbl; void* p4; int p8;
   int  __thiscall Call6(int a, int b);
   void __thiscall Call4(int a);
   void __thiscall CallC(int a);
@@ -101,7 +101,7 @@ struct GroupHolder { char pad[0x38]; void* helper;
   void __thiscall Free();
 };
 
-void __thiscall AnyObj::CallC(int a)
+inline void __thiscall AnyObj_s00a5_2080::CallC(int a)
 {
   if (p4 != 0)
     (*(void(__thiscall**)(int, int))(*(int*)p4 + 0xc))(a, 0);

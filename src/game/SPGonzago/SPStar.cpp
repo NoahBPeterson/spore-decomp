@@ -277,7 +277,7 @@ struct cGameData {
 void SP_GenerateNewStarName(cStar* star);        // 0x00c8bff0
 void* __cdecl FUN_00b3d450(u32 key);             // 0x00b3d450
 template <class T> const T& MaxRef(const T& a, const T& b) { return a < b ? b : a; }
-float* FloatMap::Insert(const u32& key)
+inline float* FloatMap::Insert(const u32& key)
 {
   MapNodeF* node = mAnchor_04.mpParent_08;
   MapNodeF* lower = &mAnchor_04;
@@ -499,7 +499,7 @@ struct Attribute {
 // ---- items of slice s01353d90 end
 
 // 0x00c8b450: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8b450/s00c8b450.cpp
-bool __cdecl c8b450(int k)
+inline bool __cdecl c8b450(int k)
 {
     if (k == 0) return false;
     if (k <= 6) return false;

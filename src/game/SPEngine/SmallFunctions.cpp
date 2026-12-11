@@ -400,21 +400,6 @@ struct HT_007e2ea0 {
     static bool __cdecl eq(const char* const&, node*);
     iterator find(const char* const& k);
 };
-HT_007e2ea0::iterator HT_007e2ea0::find(const char* const& k) {
-    const unsigned char* c = (const unsigned char*)k;
-    unsigned int h = 0x811c9dc5u;
-    unsigned int ch;
-    while ((ch = *c++) != 0) h = (h * 16777619u) ^ ch;
-    const unsigned int cnt = mnBucketCount;
-    const unsigned int n = h % cnt;
-    node** const arr = mpBucketArray;
-    node** const pBucket = arr + n;
-    node* pNode = *pBucket;
-    for (; pNode; pNode = pNode->mpNext)
-        if (eq(k, pNode)) break;
-    return pNode ? iterator(pNode, pBucket) : iterator(arr + cnt);
-}
-
 // @ 0x007eaf20
 #pragma pack(push, 1)
 struct cTelemetry_s007e_af20 { char pad[0x38]; bool field; void Configure(bool a0); };

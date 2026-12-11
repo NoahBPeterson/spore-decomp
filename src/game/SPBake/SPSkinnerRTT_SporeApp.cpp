@@ -166,7 +166,7 @@ extern "C" void EffectsDispatch(Matrix44f* m, uint32_t type) throw(...);   // de
 extern uint32_t DAT_016f9238, DAT_016f923c, DAT_016f9218, DAT_016f9244;
 extern uint32_t DAT_015dea64, DAT_015dea5c, DAT_015dea58, DAT_015dea68, DAT_015dea60;
 uint32_t g_renderStateDirty = 0;   // 0x016fa388
-uint32_t g_rasterDelta = 0;        // 0x016f921c
+uint32_t gSkinnerRasterDelta = 0;        // 0x016f921c
 void ActiveStateSetTexture(int n, void* tex);                          // rw::graphics::ActiveState::SetTexture
 void FUN_011f38e0();                                                   // 0x011f38e0
 struct V2 { uint32_t x, y; };
@@ -247,7 +247,7 @@ inline void SetSrcBlendState(bool alpha)
 inline void SetRasterDeltaState(int mode)
 {
     ((uint32_t*)g_16fa38c)[0] |= 0x100;
-    g_rasterDelta = (mode != 8) ? 1 : 0;
+    gSkinnerRasterDelta = (mode != 8) ? 1 : 0;
 }
 
 // @ 0x00528e90
@@ -427,7 +427,7 @@ void cRTTBuffer18::BeginDraw()
     g_renderStateDirty |= 0x18080;
     DAT_016f9218 = DAT_015dea58;
     SetRenderState(0xa8, DAT_015dea68);
-    g_rasterDelta = (DAT_015dea60 != 8) ? 1 : 0;
+    gSkinnerRasterDelta = (DAT_015dea60 != 8) ? 1 : 0;
     g_renderStateDirty |= 0x40100;
     DAT_016f9244 = DAT_015dea60;
     ActiveStateSetTexture(0, 0);

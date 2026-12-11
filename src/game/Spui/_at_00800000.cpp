@@ -573,7 +573,7 @@ struct cSPUIInfoLineTray {
     void  __thiscall Add(const void* src);                                 // 0x80ce20
     void* __thiscall ScalarDeletingDtor(u8 flags);                         // 0x80ceb0
 };
-void __thiscall SubVec::InitInline()
+inline void __thiscall SubVec::InitInline()
 {
     u8* inl = buf;
     alloc = inl;

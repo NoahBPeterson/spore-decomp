@@ -741,7 +741,7 @@ struct CityHall {
 };
 void __cdecl FUN_00829110(MemberVec* out, cMember** begin, cMember** end,
                           cMember** pool, void* hall);     // 0x00829110
-float* FloatMap::Insert(const u32& key)
+inline float* FloatMap::Insert(const u32& key)
 {
   MapNodeF* node = mAnchor_04.mpParent_08;
   MapNodeF* lower = &mAnchor_04;

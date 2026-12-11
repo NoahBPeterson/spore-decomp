@@ -141,20 +141,6 @@ struct pool_00a1b6c0 {
     unsigned int p0[7]; void* mpHead; unsigned int p1[1]; char* mpBegin; char* mpEnd; unsigned int p2; void* mpSkip;
     void FUN_00a1b6c0(node_00a1b6c0** p, size_t n);
 };
-void pool_00a1b6c0::FUN_00a1b6c0(node_00a1b6c0** p, size_t n) {
-    for (size_t i = 0; i < n; ++i) {
-        node_00a1b6c0* pNode = p[i];
-        while (pNode) {
-            node_00a1b6c0* pCur = pNode; pNode = pNode->mpNext;
-            if (pCur != (node_00a1b6c0*)mpSkip) {
-                if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) { *(void**)pCur = mpHead; mpHead = pCur; }
-                else EASTL_allocator_deallocate(pCur);
-            }
-        }
-        p[i] = 0;
-    }
-}
-
 // @ 0x00a21bf0
 struct V_00a21bf0 { virtual void s0(); virtual void D();};
 struct NodeDtor_s00a2_1bf0 { char pad[12]; V_00a21bf0* p; void D(); };

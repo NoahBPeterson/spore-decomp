@@ -250,7 +250,7 @@ static int PostModeName(const char* pName) {
     return GetPlayModeFacade()->s14(pName);
 }
 
-char gEmptyString;                                     // 0x01667bac
+extern char gEmptyString;                                     // 0x01667bac
 
 inline const void* SerializerOwner(const void* pSelf) { return (const uint32_t*)pSelf - 1; }
 

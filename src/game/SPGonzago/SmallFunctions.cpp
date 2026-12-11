@@ -2214,8 +2214,6 @@ extern const char s_013ebb38[]; extern const char s_013f09b4[];
 struct V_00b93c60 { char* b; char* e; char* c;
   V_00b93c60* init(size_t n, int a);
 };
-V_00b93c60* V_00b93c60::init(size_t n, int a) { b = n ? (char*)EAL(n * 4, s_013f09b4, 0, 0, s_013ebb38, 209) : 0; e = b; c = b + n * 4; return this; }
-
 // @ 0x00ba6300
 struct cStarManagerList;
 #pragma pack(push, 1)
@@ -2792,12 +2790,8 @@ int S_00c0f4f0::Count() const { return (int)(mEnd - mBegin); }
 
 // @ 0x00c123f0
 void FUN_00c0e170();
-void FUN_00c123f0() { FUN_00c0e170(); }
-
 // @ 0x00c12400
 void FUN_00c0e2c0();
-void FUN_00c12400() { FUN_00c0e2c0(); }
-
 // @ 0x00c227a0
 #pragma pack(push, 1)
 struct CCitizen_s00c2_27a0 { char pad[0xff8]; int field; void UpdateEntry(int a0); };
@@ -3432,8 +3426,6 @@ void cStar_s00c8_b550::GetType() { p->FUN_00801920(); }
 
 // @ 0x00c8b770
 struct S_00c8b770 { char pad[64]; int v; void Init(); int Get(); };
-int S_00c8b770::Get() { if (v == 0) Init(); return v; }
-
 // @ 0x00c8e7c0
 struct FnC8E7C0_s00c8_e7c0 { char pad[0x554]; bool field; bool f(); };
 bool FnC8E7C0_s00c8_e7c0::f() { return field; }
@@ -3459,8 +3451,6 @@ Vec* City_s00c8_e810::GetMembers() { return (Vec*)&field; }
 
 // @ 0x00c8e820
 struct S_00c8e820 { unsigned pad[1587]; unsigned a[1]; unsigned get(int i) const; };
-unsigned S_00c8e820::get(int i) const { return a[i]; }
-
 // @ 0x00c8ea30
 #pragma pack(push, 1)
 struct C_00c8ea30 { char pad[0x2d8]; int field; void Set(int a0); };
@@ -3798,16 +3788,6 @@ unsigned int FUN_00d004b0() { return g_0169d3cc; }
 // @ 0x00d01790
 extern const char n_00d01790[];
 struct V_00d01790 { unsigned *b, *e, *c; void f(unsigned n); };
-void V_00d01790::f(unsigned n) {
-    if (n > (unsigned)(c - b)) {
-        unsigned* p = n ? (unsigned*)EASTL_allocator_allocate(n * 4, n_00d01790, 0, 0, s_file, 0xd1) : 0;
-        memcpy(p, b, (char*)e - (char*)b);
-        if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
-        unsigned* ne = p + (e - b);
-        b = p; e = ne; c = p + n;
-    }
-}
-
 // @ 0x00d01a40
 struct T_00d01a40 {
   int pad; Anc2 a; unsigned size;
@@ -3852,11 +3832,6 @@ struct Obj00d0c930 { virtual void v0(){}
     virtual void rel(){} };
 struct Node00d0c930 { Node00d0c930* l; Node00d0c930* r; char pad[12]; Obj00d0c930* o; };
 struct Tree00d0c930 { void Erase(Node00d0c930* n); };
-void Tree00d0c930::Erase(Node00d0c930* n) {
-  while (n) { Erase(n->l); Obj00d0c930* o = n->o; Node00d0c930* r = n->r; if (o) o->rel();
-    EASTL_allocator_deallocate(n); n = r; }
-}
-
 // @ 0x00d15330
 void* FUN_00d15330(VObj* const& p) {
     if (p) return p->v46(0x036be278u);
@@ -4016,8 +3991,6 @@ struct W00e1c7f0 { int pad; P* b; P* e;
   void Ins(P* pos, const P& v);
   void FUN_00e1c7f0(const P& v);
 };
-void W00e1c7f0::FUN_00e1c7f0(const P& v) { if (b < e) { new (b++) P(v); } else Ins(b, v); }
-
 // @ 0x00e205d0
 bool __fastcall FUN_00e205d0(void* p) { return *(int*)((char*)p + 60) == 1; }
 
@@ -4107,11 +4080,6 @@ struct Obj00eb6280 { virtual void v0(){}
     virtual void rel(){} };
 struct Node00eb6280 { Node00eb6280* l; Node00eb6280* r; char pad[8]; Obj00eb6280* o; };
 struct Tree00eb6280 { void Erase(Node00eb6280* n); };
-void Tree00eb6280::Erase(Node00eb6280* n) {
-  while (n) { Erase(n->l); Obj00eb6280* o = n->o; Node00eb6280* r = n->r; if (o) o->rel();
-    EASTL_allocator_deallocate(n); n = r; }
-}
-
 // @ 0x00ec0250
 extern "C" void* FUN_00ec0250(VObj* p) throw(...) {
     if (p) return p->v23(0x0175cdc9u);

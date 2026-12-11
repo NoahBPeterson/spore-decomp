@@ -3126,7 +3126,7 @@ Item& Item::operator=(const Item& o)
 }
 
 // @ 0x009d7f20
-Item* __cdecl CopyItems(Item* first, Item* last, Item* dst)
+Item* __cdecl CopyItems_s009d_0000(Item* first, Item* last, Item* dst)
 {
     if (first != last) {
         do {

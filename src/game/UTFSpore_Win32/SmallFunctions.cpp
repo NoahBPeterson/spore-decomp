@@ -285,8 +285,6 @@ struct V3_ { int a, b, c; };
 // @ 0x0083c750
 extern char g_0141b5ac[];
 struct S_0083c750 { int v; void f(); };
-void S_0083c750::f() { v = (int)g_0141b5ac; }
-
 // @ 0x0083c7f0
 #pragma pack(push, 1)
 struct cIMetaCommand_s0083_c7f0 { char pad[0x4]; int field; void OnRegister(int a0, int a1); };

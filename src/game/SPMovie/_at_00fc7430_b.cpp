@@ -46,11 +46,6 @@ struct cBuilding {
 };
 }
 
-float Simulator::cBuilding::GetCost()
-{
-  return 0.0f;
-}
-
 struct StreamFrame {
   int mField0;
   int mField4;

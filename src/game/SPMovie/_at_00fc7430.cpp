@@ -35,11 +35,6 @@ struct cBuilding {
 };
 }
 
-float Simulator::cBuilding::GetCost()
-{
-  return 0.0f;
-}
-
 bool FUN_00fc80f0(uint32_t** src, uint32_t* remaining, uint32_t* dst);
 
 // @ 0x00fc8380

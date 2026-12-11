@@ -430,7 +430,7 @@ void ReadParams(IStream* s, ParamVec* v);
 extern "C" double __cdecl asin(double);                          // 0x011e08bc lib_cblock asin
 float g_SinFreq = 0.0f;                                          // 0x016770d8 16 / 2pi
 float g_SinPeriod = 0.0f;                                        // 0x01677160 2pi / 16
-float g_TwoPi = 0.0f;                                            // 0x01677174 2pi
+float gSwarmTwoPi = 0.0f;                                            // 0x01677174 2pi
 extern "C" float gSinCosTable[32];                                     // 0x01677840 {sin, cos} of i * period
 float g_HalfPi = 0.7853982f;                                           // 0x01554b54 pi / 2
 extern float g_Three;                                            // 0x013eb95c 3.0f
@@ -1933,7 +1933,7 @@ void cRWState::Update(cRandomWalk& walk)
     }
     if (walk.mMix < 1.0f) {
         float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
-        float w = g_TwoPi;
+        float w = gSwarmTwoPi;
         mTheta = w * r + mTheta;
         float sp = walk.mTurnOffset * w;
         if (r >= 0.0f)
@@ -1943,7 +1943,7 @@ void cRWState::Update(cRandomWalk& walk)
     }
     if (walk.mMix > 0.0f) {
         float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
-        float w = g_TwoPi;
+        float w = gSwarmTwoPi;
         mGamma = w * r + mGamma;
         float sp = walk.mTurnOffset * w;
         if (r >= 0.0f)
@@ -1956,7 +1956,7 @@ void cRWState::Update(cRandomWalk& walk)
     if (turnsBegin != turnsEnd) {
         int n = (int)(turnsEnd - turnsBegin);
         unsigned i = mTurnCounter;
-        float w = g_TwoPi;
+        float w = gSwarmTwoPi;
         if (i < (unsigned)n) {
             mTheta = turnsBegin[i] * w + mTheta;
             if (mTheta > w)

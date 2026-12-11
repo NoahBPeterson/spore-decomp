@@ -4319,16 +4319,6 @@ void InitFruitManagerAttributes()
     ADD_FRUIT(9, "mTreeClumpDataMap", 0x626e1fc, 0x1e5f0, CLUMP_ATTR)
 }
 
-// @ 0x013194a0
-void InitGameDataAttributes()
-{
-    ADD_GAMEDATA(0, "mpGameDataOwner", 0x240e421, 0x2c, OWNER_ATTR)
-    ADD_GAMEDATA(1, "mIsDestroyed", 0x240e422, 0x21, BOOL_ATTR)
-    ADD_GAMEDATA(2, "mPoliticalID", 0x240e423, 0x30, SHORT_ATTR)
-    ADD_GAMEDATA(3, "mDefinitionID", 0x2e9efd3, 0x28, SHORT_ATTR)
-    ADD_GAMEDATA(4, "mID", 0x3cdd54b, 0x24, SHORT_ATTR)
-}
-
 // @ 0x0131aac0
 void InitGameNounManagerAttributes()
 {

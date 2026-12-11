@@ -71,7 +71,7 @@ struct cSPUIInfoLine {
     cSPUIInfoLine* __thiscall ctor2(const cSPUIInfoLine* o);      // 0x80cb30
 };
 
-void __thiscall SubVec::InitInline()
+inline void __thiscall SubVec::InitInline()
 {
     u8* inl = buf;
     alloc = inl;

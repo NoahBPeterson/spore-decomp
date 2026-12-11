@@ -973,7 +973,7 @@ extern "C" void  __cdecl DestroyRangeRec7(Rec7* first, Rec7* last);          // 
 extern "C" void  __cdecl FillRec7(Rec7* first, Rec7* last, const Rec7* v);   // 0x006fd140
 extern "C" Rec7  __cdecl Elem1C_ctor_range_off14(const Rec7* first, const Rec7* last, Rec7* dst) throw(...); // 0x00a993b0
 extern "C" Rec7* __cdecl AllocCopy(Rec7* dst, uint32_t n, const Rec7* v, Rec7* pos); // 0x00a99240
-struct RecVec {
+struct RecVec_s00a9_0000 {
     Rec7* mpBegin;      // 0x00
     Rec7* mpEnd;        // 0x04
     Rec7* mpCap;        // 0x08
@@ -989,10 +989,10 @@ struct RecVec {
     void    insert(Rec7* pos, uint32_t n, const Rec7& v);   // @ 0x00a99640
     void    resize(uint32_t n);                             // @ 0x00a99a10
     void    resizeZero(uint32_t n);                         // @ 0x00a99a90
-    RecVec* reserveFill(const RecVec* src);                 // @ 0x00a9a310
-    RecVec* reserveFill2(const RecVec* src);                // @ 0x00a9a370
-    RecVec* assign(const RecVec& src);                      // @ 0x00a9a3d0
-    RecVec* assignMove(const RecVec& src);                  // @ 0x00a9a500
+    RecVec_s00a9_0000* reserveFill(const RecVec_s00a9_0000* src);                 // @ 0x00a9a310
+    RecVec_s00a9_0000* reserveFill2(const RecVec_s00a9_0000* src);                // @ 0x00a9a370
+    RecVec_s00a9_0000* assign(const RecVec_s00a9_0000& src);                      // @ 0x00a9a3d0
+    RecVec_s00a9_0000* assignMove(const RecVec_s00a9_0000& src);                  // @ 0x00a9a500
 };
 static inline void FreeCounted(void* p) {
     if (p) {
@@ -3110,7 +3110,7 @@ void Elem1CVec::insert(Elem1C* pos, unsigned int n, const Elem1C* v)
 }
 
 // @ 0x00a99640
-void RecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
+void RecVec_s00a9_0000::insert(Rec7* pos, uint32_t n, const Rec7& v)
 {
     uint32_t freeSlots = capacity() - size();
     if (n > freeSlots) {
@@ -3174,7 +3174,7 @@ cEffectParams::~cEffectParams()
 }
 
 // @ 0x00a99a10
-void RecVec::resize(uint32_t n)
+void RecVec_s00a9_0000::resize(uint32_t n)
 {
     if (size() < n) {
         uint32_t extra = n - size();
@@ -3187,7 +3187,7 @@ void RecVec::resize(uint32_t n)
 }
 
 // @ 0x00a99a90
-void RecVec::resizeZero(uint32_t n)
+void RecVec_s00a9_0000::resizeZero(uint32_t n)
 {
     if (size() < n) {
         Rec7 tmp;

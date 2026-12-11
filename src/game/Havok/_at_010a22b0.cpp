@@ -13,7 +13,7 @@ extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*)
 typedef float hkReal;
 typedef uint16_t hkUint16;
 
-void* operator new(size_t, void* p) { return p; }
+inline void* operator new(size_t, void* p) { return p; }
 
 class hkBool
 {

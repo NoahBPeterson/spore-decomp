@@ -410,8 +410,6 @@ int S_00804910::f() { int t = v + 1; v = t; return t; }
 
 // @ 0x00805070
 extern "C" void SPUILayoutManager() throw(...);
-void FUN_00805070() { SPUILayoutManager(); }
-
 // @ 0x008055a0
 extern "C" void* FUN_008055a0(VObj* p) throw(...) {
     if (p) return p->v3(0x6ec581fdu);

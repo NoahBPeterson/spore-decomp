@@ -141,7 +141,7 @@ struct HtStrOwner {
   void        FUN_00b210d0(uint32_t* dst, uint32_t maxCount);
 };
 
-void HtStrOwner::FUN_00b210d0(uint32_t* dst, uint32_t maxCount)
+inline void HtStrOwner::FUN_00b210d0(uint32_t* dst, uint32_t maxCount)
 {
   HtStrNode** bucket = mTable.mpBuckets;
   HtStrNode* node = *bucket;

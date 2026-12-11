@@ -380,7 +380,7 @@ public:
     cGonzagoTimer mTransitionTimer;                      // +0x40
     uint32_t mTransitionEnd;                             // +0x60
 };
-cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
+inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 {
 }
 // ---- items of slice s00e92ca0 end
