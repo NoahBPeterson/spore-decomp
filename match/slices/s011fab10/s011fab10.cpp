@@ -192,6 +192,16 @@ static const Light* FirstLight(u32 &i0)
     return g_activeLights[i];
 }
 
+
+// @ 0x011faae0
+void __cdecl SetWorldViewProjFromGlobal(u32 a, u32 b, int c)
+{
+    if (c != 0)
+        g_d3dDeviceP->SetVertexShaderConstantF(a, &g_16f8b10, b);
+    else
+        g_d3dDeviceP->SetPixelShaderConstantF(a, &g_16f8b10, b);
+}
+
 // @ 0x011fab10
 void __cdecl SetWorldViewProjT(u32 a, u32 b, int c)
 {

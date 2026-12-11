@@ -1,0 +1,2 @@
+slices/s0085d480/s0085d480.cpp  ?FUN_0085d480@@YAXPAUJpegDecoder@@PAXPAIHPAPAX2@Z  0085d480  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+

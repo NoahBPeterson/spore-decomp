@@ -491,11 +491,11 @@ struct UVJob {
     int       infoBegin;                                       // +0x38
     int       infoEnd;                                         // +0x3c
 
-    bool Run(int unused);
+    int Run(int unused);
 };
 
 // @ 0x00729290  UVJob::Run -- rebuild one mesh's texture charts
-bool UVJob::Run(int unused)
+int UVJob::Run(int unused)
 {
     (void)unused;
     int n = (int)(meshes.mpEnd - meshes.mpBegin);
@@ -522,7 +522,7 @@ bool UVJob::Run(int unused)
 // @ 0x007292f0  the __cdecl adjustor thunk stored in the job record's first slot
 int FUN_007292f0(void* mesh, UVJob* self)
 {
-    return self->Run((int)mesh) ? 1 : 0;
+    return self->Run((int)mesh);
 }
 
 // --- the singleton lock the factory brackets the job creation with ----------
