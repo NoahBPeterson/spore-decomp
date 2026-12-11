@@ -86,7 +86,7 @@ void __fastcall RegisterShaderDataInfo(cShaderManager* mgr);
 
 }
 
-void (__fastcall* g_RegisterShaderDataInfo)(cShaderManager*) = RegisterShaderDataInfo;
+extern void (__fastcall* g_RegisterShaderDataInfo)(cShaderManager*);
 
 struct VtblTable { void* mSlots[0x100]; };
 typedef void* (__thiscall *VfnP)(void*);

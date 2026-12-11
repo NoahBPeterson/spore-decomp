@@ -311,7 +311,7 @@ struct CPL : WinProcBase, RefCountBase {
   void SetPositionAndOffset(float x, float y, float offX, float offY);
   void ForceVisibleLocation();
 };
-Elem& Elem::operator=(const Elem& o) {
+inline Elem& Elem::operator=(const Elem& o) {
   first = o.first;
   void* old = mpObject;
   void* nw = o.mpObject;
@@ -325,7 +325,7 @@ Elem& Elem::operator=(const Elem& o) {
   return *this;
 }
 Elem* ElemCopy(Elem* first, Elem* last, Elem* dst);  // 0x00828560 (defined below; used by a stub's inline body)
-void ElemVec::clear() {
+inline void ElemVec::clear() {
   Elem* first = mpBegin;
   Elem* last = mpEnd;
   Elem* newEnd = ElemCopy(last, last, first);

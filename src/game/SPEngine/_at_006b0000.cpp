@@ -231,16 +231,16 @@ namespace App {
 void ITokenTranslator::Slot00() {}
 }
 namespace App {
-int  ITokenTranslator::AddRef() { return 1; }
+inline int  ITokenTranslator::AddRef() { return 1; }
 }
 namespace App {
-int  ITokenTranslator::Release() { return 0; }
+inline int  ITokenTranslator::Release() { return 0; }
 }
 namespace App {
-void* ITokenTranslator::Cast(uint32_t) { return 0; }
+inline void* ITokenTranslator::Cast(uint32_t) { return 0; }
 }
 namespace App {
-bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
+inline bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
 }
 // ---- items of slice s006b5770 end
 

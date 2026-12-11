@@ -408,10 +408,6 @@ void C_00804820::Set(int a0) { field = a0; }
 struct S_00804910 { char pad[4]; int v; int f(); };
 int S_00804910::f() { int t = v + 1; v = t; return t; }
 
-// @ 0x00805070
-extern "C" void SPUILayoutManager() throw(...);
-void FUN_00805070() { SPUILayoutManager(); }
-
 // @ 0x008055a0
 extern "C" void* FUN_008055a0(VObj* p) throw(...) {
     if (p) return p->v3(0x6ec581fdu);

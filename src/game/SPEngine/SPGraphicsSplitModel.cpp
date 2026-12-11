@@ -243,7 +243,7 @@ static inline int count8(void* beg, void* end) {
     return (int)((char*)end - (char*)beg) >> 3;
 }
 
-void Tc::m_0079fa20(int first, int last) {
+inline void Tc::m_0079fa20(int first, int last) {
     VecBase* v = (VecBase*)this;
     char* res = (char*)FUN_0079ab00(last, (int)v->mpEnd, first);
     ((Tc*)this)->m_01023030((int)res, (int)v->mpEnd);

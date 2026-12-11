@@ -41,8 +41,8 @@ struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
 typedef void* (__thiscall *FnV0)(void*);
 typedef void* (__thiscall *FnV0i)(void*, int);
-void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
-void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
+inline void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
+inline void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
 
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)

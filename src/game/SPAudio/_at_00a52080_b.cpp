@@ -44,7 +44,7 @@ struct VoiceManager {
 
 extern int   gOutletCount;          // 0x167545c
 
-struct AnyObj { void* vtbl; void* p4; int p8;
+struct ChainObj { void* vtbl; void* p4; int p8;
   int  __thiscall Call6(int a, int b);
   void __thiscall Call4(int a);
   void __thiscall CallC(int a);
@@ -87,7 +87,7 @@ struct GroupsizeObject {
   unsigned int mOpaque30[3];
 };
 
-void __thiscall AnyObj::CallC(int a)
+inline void __thiscall ChainObj::CallC(int a)
 {
   if (p4 != 0)
     (*(void(__thiscall**)(int, int))(*(int*)p4 + 0xc))(a, 0);

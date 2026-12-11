@@ -153,7 +153,7 @@ class cDamageView : public cSpatialObjectView {
 public:
     void HandleSimulationUpdate_91190(int a, int b);
 };
-void cSpatialObjectView::BaseInit()
+inline void cSpatialObjectView::BaseInit()
 {
     uint32_t z = 0;
     *(uint32_t*)((char*)this + 8) = z;

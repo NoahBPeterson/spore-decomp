@@ -650,19 +650,19 @@ public:
     void AvoidSolarObstacles(cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3_s0105_e6d0* position);
 };  // namespace SP
 }
-int __thiscall Obstacle::GetKind()
+inline int __thiscall Obstacle::GetKind()
 {
     return mpKindData ? mpKindData->mKind : 2;
 }
-PlayerInventory* __thiscall cSPSimulatorSpaceGame::GetPlayerInventory()
+inline PlayerInventory* __thiscall cSPSimulatorSpaceGame::GetPlayerInventory()
 {
     return mpPlayerState;
 }
-bool __thiscall cSPSimulatorSpaceGame::IsGalaxyView()
+inline bool __thiscall cSPSimulatorSpaceGame::IsGalaxyView()
 {
     return false; // retail 0x00c8b7e0
 }
-int __thiscall cSPSimulatorSpaceGame::GetCurrentStarType()
+inline int __thiscall cSPSimulatorSpaceGame::GetCurrentStarType()
 {
     return 0; // retail 0x00c8b550
 }

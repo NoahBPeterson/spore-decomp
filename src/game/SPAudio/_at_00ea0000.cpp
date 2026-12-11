@@ -180,7 +180,7 @@ class cMixModeManager_s00ea_8f90 {
 namespace SP { namespace Audio { void ConfigureVector(SoundVector* v, void* cfg, u32 id); }}  // 0x00ea9550 (defined below; used by a stub's inline body)
 namespace SP {
 namespace Audio {
-void cMixMode_s00ea_8f90::ConfigurePrimitive()
+inline void cMixMode_s00ea_8f90::ConfigurePrimitive()
 {
     bool restart = (((Fnf0) VT(this, 0x1c))(this) != 0.0f);
     if (restart)

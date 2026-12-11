@@ -138,7 +138,7 @@ public:
     char     pad_15[3];
     V3       mColor;                            // +0x18
 };
-void cSpatialObjectView::BaseInit()
+inline void cSpatialObjectView::BaseInit()
 {
     uint32_t z = 0;
     *(uint32_t*)((char*)this + 8) = z;

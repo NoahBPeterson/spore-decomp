@@ -435,8 +435,8 @@ struct SimPalette {
     void        UpdateCategory(CategoryUI* cat, char flag); // 0x00ed3120
     void        RemoveCategory(int unused, void* arg);      // 0x00ed33f0
 };
-void Pal::f_ed3120(int, int) {}
-void RefMap::Nuke(RBNode* node)
+inline void Pal::f_ed3120(int, int) {}
+inline void RefMap::Nuke(RBNode* node)
 {
     while (node) {
         Nuke(node->mpLeft);
@@ -448,7 +448,7 @@ void RefMap::Nuke(RBNode* node)
         node = next;
     }
 }
-void RefMap::Insert(MapInsertResult* result, void** key, int flag)
+inline void RefMap::Insert(MapInsertResult* result, void** key, int flag)
 {
     (void)flag;
     RBNode* parent = (RBNode*)&mAnchor;
@@ -692,7 +692,7 @@ struct UIPlacement {
     int  RefreshGrids(int id, void* data);                      // 0x00f01f40
 };
 extern "C" UIPlacement g_15ad328;                               // 0x015ad328
-void Scn::Finish()
+inline void Scn::Finish()
 {
     ((ScnRecBody*)(void*)this)->Finish();
 }

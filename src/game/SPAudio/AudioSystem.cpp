@@ -1948,7 +1948,7 @@ struct SystemProps {
 // ---- items of slice s00a31f20 end
 
 // ---- items of slice s00a32f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_vec3[3];         // 0x0166da00, copied twice into the listener positions
+float gDefaultListenerPosition[3];         // 0x0166da00, copied twice into the listener positions
 extern const double g_cacheAge; // 0x01452f48
 extern "C" int atexit(void (*fn)());
 struct TagA { TagA() {} }; struct TagB { TagB() {} };   // empty hash / equal_to / allocator tag temporaries
@@ -11631,8 +11631,8 @@ System_s00a3_2f20::System_s00a3_2f20()
     sb2 = (uint32_t*)((char*)this + 0x15bb94 + 0x50);
 
     b15bbf0 = 0;
-    posA[0] = g_vec3[0]; posA[1] = g_vec3[1]; posA[2] = g_vec3[2];
-    posB[0] = g_vec3[0]; posB[1] = g_vec3[1]; posB[2] = g_vec3[2];
+    posA[0] = gDefaultListenerPosition[0]; posA[1] = gDefaultListenerPosition[1]; posA[2] = gDefaultListenerPosition[2];
+    posB[0] = gDefaultListenerPosition[0]; posB[1] = gDefaultListenerPosition[1]; posB[2] = gDefaultListenerPosition[2];
     for (int i = 0; i < 9; ++i) { mat0[i] = (i % 4 == 0) ? 1.0f : 0.0f; }
     for (int i = 0; i < 9; ++i) { mat1[i] = (i % 4 == 0) ? 1.0f : 0.0f; }
 }

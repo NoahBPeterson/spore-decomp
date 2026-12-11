@@ -33,7 +33,7 @@ struct DisplayList : DLNode {
     DisplayList() { mpNext = 0; mpPrev = 0; }
 };
 extern DLNode g_freeDL;                  // 0x154ed20 (next), 0x154ed24 (prev)
-void* __cdecl operator new(unsigned int, void* p) { return p; }
+inline void* __cdecl operator new(unsigned int, void* p) { return p; }
 // ---- items of slice s009568c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)

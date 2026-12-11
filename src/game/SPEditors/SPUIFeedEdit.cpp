@@ -1419,7 +1419,7 @@ struct SimPalette {
     void        UpdateCategory(CategoryUI* cat, char flag); // 0x00ed3120
     void        RemoveCategory(int unused, void* arg);      // 0x00ed33f0
 };
-void RefMap::Nuke(RBNode* node)
+inline void RefMap::Nuke(RBNode* node)
 {
     while (node) {
         Nuke(node->mpLeft);
@@ -1431,7 +1431,7 @@ void RefMap::Nuke(RBNode* node)
         node = next;
     }
 }
-void RefMap::Insert(MapInsertResult* result, void** key, int flag)
+inline void RefMap::Insert(MapInsertResult* result, void** key, int flag)
 {
     (void)flag;
     RBNode* parent = (RBNode*)&mAnchor;
@@ -1625,7 +1625,7 @@ struct ScnRecBody {                 // helper view (ecx == ProcessMessage this -
     void DeselectTwo(int key);      // 0x00ed39a0
     void ChooseSubCategory(void* sub, int key);  // 0x00ed3b20
 };
-void Scn::Finish()
+inline void Scn::Finish()
 {
     ((ScnRecBody*)(void*)this)->Finish();
 }

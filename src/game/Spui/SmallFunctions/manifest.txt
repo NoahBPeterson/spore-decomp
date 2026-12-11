@@ -16,7 +16,6 @@
 ../src/game/Spui/SmallFunctions.cpp  ?SetFlag@CursorTable_s0080_1930@@QAEXH@Z  00801930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SmallFunctions.cpp  ?Set@C_00804820@@QAEXH@Z  00804820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SmallFunctions.cpp  ?f@S_00804910@@QAEHXZ  00804910  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Spui/SmallFunctions.cpp  ?FUN_00805070@@YAXXZ  00805070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SmallFunctions.cpp  _FUN_008055a0  008055a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SmallFunctions.cpp  ?Cast@C_008087a0@@QBEPAXI@Z  008087a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SmallFunctions.cpp  ?SetVisible@cUILayeredObject_s0080_d7c0@@QAEX_N@Z  0080d7c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

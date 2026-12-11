@@ -434,20 +434,6 @@ cAtomicRefPtr::~cAtomicRefPtr()
         mpObject->Release();
 }
 
-// @ 0x00576650
-cAtomicRefPtr& cAtomicRefPtr::operator=(cAtomicRefObject* p)
-{
-    cAtomicRefObject* old = mpObject;
-    if (p != old) {
-        if (p)
-            p->AddRef();
-        mpObject = p;
-        if (old)
-            old->Release();
-    }
-    return *this;
-}
-
 // @ 0x005766b0
 cRefCountedModelPtr& cRefCountedModelPtr::Reset()
 {
