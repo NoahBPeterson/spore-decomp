@@ -6,7 +6,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t  g_vtbl_014bb50c[];          // 0x14bb50c  PacketPlayer vtable
-extern void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-name table
+extern "C" void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-name table
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
@@ -14,7 +14,7 @@ extern void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-n
 
 // ---- items of slice s0113baf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t  g_vtbl_014bb50c[];          // 0x14bb50c  PacketPlayer vtable
-extern void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-name table
+extern "C" void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-name table
 static inline uint8_t&  B(void* p, unsigned o) { return *(uint8_t*)((char*)p + o); }
 static inline uint16_t& W16(void* p, unsigned o) { return *(uint16_t*)((char*)p + o); }
 static inline uint32_t& W(void* p, unsigned o) { return *(uint32_t*)((char*)p + o); }

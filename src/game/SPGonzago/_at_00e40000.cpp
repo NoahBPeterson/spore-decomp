@@ -604,7 +604,7 @@ struct TimelineWin {
     virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
     virtual Vec2 Transform(Vec2 v); // +0xc0
 };
-extern "C" unsigned short DAT_01667bae;        // 0x1667bae
+extern "C" unsigned short g_1667bae;        // 0x1667bae
 struct ObjA8;
 struct IPropList;
 struct Timeline;
@@ -837,7 +837,7 @@ PL*   __cdecl FUN_00b3d410();                                    // 0xb3d410
 
 // ---- items of slice s00e47930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t* g_015a5b30;
-extern wchar_t* g_015a5b50;
+extern "C" wchar_t* g_015a5b50;  // 0x015a5b50
 void* operator new(unsigned int, const char*, int, int, int, int);
 void operator delete[](void*);   // 0x00f47380
 struct Key3 { uint32_t a, b, c; };
@@ -2954,7 +2954,7 @@ void* SPUIPropertyLayout::FUN_00e471e0()
     mbFlag6d = 0;
     mField70 = 0.0f;
     mField74 = 0.0f;
-    mpTextCap = &DAT_01667bae;
+    mpTextCap = &g_1667bae;
     mpTextBegin = &gEmptyString16;
     mpTextEnd = &gEmptyString16;
     mpOwnerH = 0;

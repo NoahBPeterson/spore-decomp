@@ -698,7 +698,7 @@ struct GridSub { char pad[0x3c]; float f3c; };
 struct PlanetModelObj { char pad[0x24]; int f24; };
 struct Planet { char pad[0x13c]; struct PlanetSub* sub; };
 struct PlanetSub { char pad[0xb4]; float f; };
-extern const Matrix3 g_16a2070;                      // 0x16a2070
+extern "C" const Matrix3 g_16a2070;                      // 0x16a2070
 TexFactory* __cdecl GetTexFactory();                 // 0x67dd60
 void        __cdecl FUN_00b3d460();
 int         __cdecl GetUniverseContext();            // 0x1021080

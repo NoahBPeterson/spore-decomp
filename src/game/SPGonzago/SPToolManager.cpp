@@ -1551,7 +1551,7 @@ void FUN_00bdd350();
 void FUN_00c2e4e0();
 void FUN_0104e750();
 void FUN_0104e780();
-extern PropDesc g_015b8850, g_015b888c, g_015b88c8, g_015b8904, g_015b8940, g_015b897c, g_015b89b8, g_015b89f4, g_015b8a30, g_015b8a6c, g_015b8aa8, g_015b8ae4, g_015b8b20, g_015b8b5c, g_015b8b98, g_015b8bd4;
+extern PropDesc g_015b8850; extern PropDesc g_015b888c; extern PropDesc g_015b88c8; extern PropDesc g_015b8904; extern PropDesc g_015b8940; extern PropDesc g_015b897c; extern PropDesc g_015b89b8; extern PropDesc g_015b89f4; extern PropDesc g_015b8a30; extern PropDesc g_015b8a6c; extern PropDesc g_015b8aa8; extern PropDesc g_015b8ae4; extern PropDesc g_015b8b20; extern PropDesc g_015b8b5c; extern PropDesc g_015b8b98; extern "C" PropDesc g_015b8bd4;  // 0x015b8bd4
 // ---- items of slice s013ac650 end
 
 

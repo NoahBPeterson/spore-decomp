@@ -221,7 +221,7 @@ float g_015bcda0 = 135.0f;                 // 0x15bcda0  rotator default angle Y
 extern uint8_t g_vtbl_014bc0fc[];        // 0x14bc0fc  shared base vtable (PlugIn-kind)
 extern uint8_t g_vtbl_014b6b84[];        // 0x14b6b84  RawPuller2 vtable
 extern uint8_t g_vtbl_014b7ee0[];        // 0x14b7ee0  Pause vtable
-extern void* volatile g_015bc450;        // 0x15bc450
+extern "C" void* volatile g_015bc450;        // 0x15bc450
 extern uint8_t g_015bc468[];             // 0x15bc468
 #pragma function(memset)
 #pragma function(memcpy)

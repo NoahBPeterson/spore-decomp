@@ -22,8 +22,8 @@ struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
 Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);      // 0x59aed0
 float __cdecl SignedDot(const Vec3* a, const Vec3* b, const Vec3* axis);  // 0x69b760
-extern const Vec3 kUp;    // 0x15f70e8
-extern const Vec3 kFwd;   // 0x15f7164
+extern "C" const Vec3 kUp_15f70e8;    // 0x15f70e8
+extern "C" const Vec3 kFwd;   // 0x15f7164
 extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 struct RefCountObj {
@@ -126,8 +126,8 @@ enum { kPathIdA = 0x452b634, kPathIdB = 0x452b64a };
 // ---- items of slice s0062ca80 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const Vec3 kUp;    // 0x15f70e8
-extern const Vec3 kFwd;   // 0x15f7164
+extern "C" const Vec3 kUp_15f70e8;    // 0x15f70e8
+extern "C" const Vec3 kFwd;   // 0x15f7164
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __fastcall FUN_0062cb90(void* self);  // 0x0062cb90 (stays in the slice: not this object's)
@@ -222,7 +222,7 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
   dir.x = p->x - pos.x;
   dir.y = p->y - pos.y;
   dir.z = p->z - pos.z;
-  float angle = -SignedDot(&dir, &fwd, &kUp);
+  float angle = -SignedDot(&dir, &fwd, &kUp_15f70e8);
   d->SetTargetAngle(angle, 0);
 }
 
@@ -345,9 +345,9 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     v30.y = v24.y - v18.y;
     v30.z = 0.0f;
     v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v24, (cSPVector3 const*)&v30);
-    v24.x = v30.y * kUp.z - kUp.y * v30.z;
-    v24.y = kUp.x * v30.z - v30.x * kUp.z;
-    v24.z = v30.x * kUp.y - v30.y * kUp.x;
+    v24.x = v30.y * kUp_15f70e8.z - kUp_15f70e8.y * v30.z;
+    v24.y = kUp_15f70e8.x * v30.z - v30.x * kUp_15f70e8.z;
+    v24.z = v30.x * kUp_15f70e8.y - v30.y * kUp_15f70e8.x;
     v24 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v30, (cSPVector3 const*)&v24);
     v3c = mData->mActualPosition;
     v18.x = v3c.x - v18.x;
@@ -357,7 +357,7 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     v30 = kFwd;
     v30 = *RotateByQuat(&tmp, &v30, &other->mAnimCreature->mRotation);
     v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&tmp, (cSPVector3 const*)&v30);
-    float dot = SignedDot(&v30, &v18, &kUp);
+    float dot = SignedDot(&v30, &v18, &kUp_15f70e8);
     float rad = other->mCollisionRadius + mCollisionRadius;
     float ox = v24.x * rad, oy = v24.y * rad, oz = v24.z * rad;
     float nx, ny, nz;

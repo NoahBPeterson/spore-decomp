@@ -526,11 +526,11 @@ struct CAnim {
 extern "C" void* FUN_006bb5d0(void);                          // 0x6bb5d0
 extern int DAT_0164dc58;
 extern float DAT_0167a390, DAT_0167a394, DAT_0167a398;
-extern int   DAT_01565ce0, DAT_01565ce4, DAT_01565ce8;
+extern "C" int   DAT_01565ce0; extern int DAT_01565ce4; extern int DAT_01565ce8;  // 0x01565ce0
 extern int   DAT_01565cec, DAT_01565cf0, DAT_01565cf8;
-extern int   DAT_01565d54, DAT_01565d58, DAT_01565d5c, DAT_01565d60;
+extern int   DAT_01565d54; extern int DAT_01565d58; extern "C" int DAT_01565d5c; extern "C" int DAT_01565d60;  // 0x01565d5c
 extern int   DAT_01565d00, DAT_01565d04, g_1565d08;  // 0x01565d08
-extern int   DAT_015d9c6c, DAT_015d9c68;
+extern "C" int   DAT_015d9c6c_s00d8_f7a0; extern "C" int g_defaultInt;  // 0x015d9c68
 struct Vec;
 struct Vec3;
 struct NearestObjectTag { bool mValue; };
@@ -618,7 +618,7 @@ static int FUN_00ac98e0_readfloat(int* p, int id, int def)
     if (!p) return def;
     if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, id, (void**)&p)) return def;
     short t = *(short*)((char*)p + 0x12);
-    if (t != 0xd && t != 0x10) { v = DAT_015d9c6c; return v; }
+    if (t != 0xd && t != 0x10) { v = DAT_015d9c6c_s00d8_f7a0; return v; }
     if (*(byte*)((char*)p + 0x10) & 0x30) return *(int*)*(int*)p;
     return *(int*)((t != 0 ? -1 : 0) & (int)p);
 }
@@ -1895,7 +1895,7 @@ void FUN_00ac98e0(int* p)
         else if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, 0x5c8390d, (void**)&p)) v = 100;
         else {
             short t = *(short*)((char*)p + 0x12);
-            if (t != 9 && t != 0x10) v = DAT_015d9c68;
+            if (t != 9 && t != 0x10) v = g_defaultInt;
             else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
             else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
         }
@@ -1907,7 +1907,7 @@ void FUN_00ac98e0(int* p)
         else if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, 0x68dc104, (void**)&p)) v = 10;
         else {
             short t = *(short*)((char*)p + 0x12);
-            if (t != 9 && t != 0x10) v = DAT_015d9c68;
+            if (t != 9 && t != 0x10) v = g_defaultInt;
             else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
             else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
         }

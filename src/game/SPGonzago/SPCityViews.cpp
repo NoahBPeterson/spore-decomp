@@ -307,7 +307,7 @@ public:
 };
 extern "C" void  SetKeyKind(void* v, u32 kind, int flag);  // 0x0068c6d0
 extern "C" void  GetPropertyT_int(void* obj, u32 tag, int* out);  // 0x0040cf10
-extern Vec3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec)
+extern "C" Vec3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec)
 // ---- items of slice s00e88c30 end
 
 // ---- items of slice s00e899b0 begin (TODO(rewrite): local stubs, replace by canonical classes)

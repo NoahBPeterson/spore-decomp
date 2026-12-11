@@ -592,7 +592,7 @@ extern uint32_t g_fcc_hdrl;   // 0x015b17c0
 }
 namespace rw {
 namespace movie {
-extern uint32_t g_fcc_RIFF;   // 0x015b179c
+extern "C" uint32_t FCC_RIFF;   // 0x015b179c
 }
 }
 namespace rw {
@@ -1127,7 +1127,7 @@ bool rw::movie::MoviePlayer_s00fc_b210::ParseAVIHeaders(int flag)
             if (ok == 0)
                 return false;
 
-            if (local_40 == rw::movie::g_fcc_RIFF || local_40 == rw::movie::g_fcc_LIST)
+            if (local_40 == rw::movie::FCC_RIFF || local_40 == rw::movie::g_fcc_LIST)
             {
                 ok = rw::movie::FUN_00fc8120(&local_48, &remaining, (uint32_t*)&local_44);
                 if (ok == 0)

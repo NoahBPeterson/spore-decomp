@@ -681,7 +681,7 @@ extern u32  g_16dad10;   // 0x016dad10
 float gDefaultOrnamentRotation[4] = { 0.0f, 0.0f, 0.0f, 1.0f };   // identity quaternion
 char gOrnamentDataVarList[8];   // cOrnamentData variable list
 extern u16  g_emptyString16_begin[1];   // 0x01667bac
-extern u16  g_emptyString16_end[1];     // 0x01667bae
+extern "C" u16  g_1667bae[1];     // 0x01667bae
 struct cVarListSerializer
 {
     u32  mData[0x280];                                   // +0x000
@@ -1218,7 +1218,7 @@ namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&g_sAttributes[IDX] = a; }
 }
 namespace Simulator {
-extern AttrSlot g_sAttributes[];
+extern "C" AttrSlot g_sAttributes[];  // 0x015b52b0
 }
 namespace Simulator {
 template<typename T> bool IRead(ISerializerReadStream*, void*);
@@ -2694,10 +2694,10 @@ cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* ecx_this, vo
     ecx_this->mFlags = 0;
     ecx_this->mBeg = g_emptyString16_begin;
     ecx_this->mEnd = g_emptyString16_begin;
-    ecx_this->mCap = g_emptyString16_end;
+    ecx_this->mCap = g_1667bae;
     ecx_this->m2Beg = g_emptyString16_begin;
     ecx_this->m2End = g_emptyString16_begin;
-    ecx_this->m2Cap = g_emptyString16_end;
+    ecx_this->m2Cap = g_1667bae;
     ecx_this->mBuildings.mBegin = 0;
     ecx_this->mBuildings.mEnd = 0;
     ecx_this->mBuildings.mCap = 0;
@@ -3108,3 +3108,4 @@ AttrSlot gAttr01397ff0[6];  // 0x015b59c0
 AttrSlot gAttr01398270[4];  // 0x015b5b68
 AttrSlot gAttr01398420[5];  // 0x015b5c98
 namespace SP { cVector3 gDefaultTribePosition; }  // 0x016dad08
+extern "C" char g_015aefd0 = 0;  // 0x015aefd0

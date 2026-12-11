@@ -102,11 +102,11 @@ void* g_texStageRaster0 = 0;             // 0x016303f8
 void* g_texStageRaster1 = 0;             // 0x016303fc
 uint32_t g_texStageCreate[3];        // 0x016304d4
 uint32_t g_texStageRasterType[3];    // 0x016304c8
-extern char kRasterRecordTypes[];           // 0x0140e000
+extern "C" char kRasterRecordTypes[];           // 0x0140e000
 static const char g_allocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";            // 0x13ebb38
 extern char g_allocFile_s0076_5f80[];
 extern char g_file[];
-extern unsigned char DAT_015d07a8[];        // 0x15d07a8
+extern "C" unsigned char DAT_015d07a8[];        // 0x15d07a8
 
 extern "C" {
 void __cdecl EA_Delete(void* p);                                                  // 0x00f47380
@@ -263,7 +263,7 @@ struct RefVec {
 struct IObj { virtual void s0(); virtual void s1(); virtual void s2(int); };
 struct Color3 { int r, g, b; };
 struct KeyDef { int a, b; int key; };
-extern Color3 g_colors[];
+extern "C" Color3 g_colors[];  // 0x016304bc
 
 struct HandleMap {
     int mField0; int mField4; int mField8; int mFieldC;

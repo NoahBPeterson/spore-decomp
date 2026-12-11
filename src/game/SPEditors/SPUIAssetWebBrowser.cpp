@@ -818,7 +818,7 @@ unsigned int g_15fa3f4 = 0;     // length of g_1526590
 extern "C" char g_13ef064[];       // "%ls"
 extern "C" char g_13ffec4[];       // "/"
 extern "C" wchar_t g_01667bac;     // eastl empty wstring begin
-extern "C" wchar_t g_01667bae;     // eastl empty wstring capacity
+extern "C" wchar_t g_1667bae;     // eastl empty wstring capacity 0x01667bae
 extern "C" char g_015268fc, g_01526908, g_01526914, g_01526920, g_0152692c, g_01526938;  // callout texts
 char FUN_0065be20(const wchar_t* path, void* out);                  // 0x0065be20 ExtractFeedPath
 int FUN_00472fe0(void* str, const char* fmt, const wchar_t* w);     // 0x00472fe0 sprintf
@@ -891,7 +891,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
             FeedEditClear(str);
             FUN_00472fe0(str, g_13ef064, dst);
             FeedEditWStr tmp;
-            tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_01667bae;
+            tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_1667bae;
             *(int*)(p + 0xa8) = 2;
             if (!FUN_0065be20(dst, &tmp)) {
               bool r = FUN_00809db0(owner, &g_01526914) != 0;
@@ -916,7 +916,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           FeedEditClear(str);
           FUN_00472fe0(str, g_13ef064, rest);
           FeedEditWStr tmp;
-          tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_01667bae;
+          tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_1667bae;
           *(int*)(p + 0xa8) = 1;
           if (!FUN_0065be20(rest, &tmp)) {
             bool r = FUN_00809db0(owner, &g_01526908) != 0;
@@ -984,3 +984,4 @@ extern "C" char g_01526908 = -121;  // 0x01526908
 extern "C" char g_01526914 = 59;  // 0x01526914
 extern "C" char g_01526920 = -121;  // 0x01526920
 extern "C" char g_0152692c = 100;  // 0x0152692c
+extern "C" char g_01526938 = 59;  // 0x01526938

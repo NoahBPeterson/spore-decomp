@@ -23,7 +23,7 @@ char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
+extern "C" const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
 static const float gTooltipX = 5.0f;              // 0x1486110
 static const float gTooltipY = -15.0f;              // 0x13f6ad8
@@ -86,7 +86,7 @@ struct UITooltip {
 };
 void* operator new(unsigned int size, int align, const char* name, void* alloc);
 void* GetAllocator();   // FUN_009512c0
-extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
+extern "C" const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
 struct GlobalPageInfo { uint32_t pad[10]; uint32_t pageCount; uint32_t field; };  // +0x28, +0x2c
 extern GlobalPageInfo* gPageInfo;          // 0x015f7cf4

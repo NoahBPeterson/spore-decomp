@@ -57,7 +57,7 @@ void  operator delete(void* p);
 bool WildcardMatch(const char* text, const char* pattern, bool ignoreCase);     // 0x0093D5D0
 
 extern char gEmptyString;                                                       // 0x01667BAC
-extern char gEmptyStringCap;                                                    // 0x01667BAD
+extern "C" char g_1667bad;                                                    // 0x01667BAD
 extern int  gGmeRefCountVtbl;                                                   // 0x13ef094
 extern int  gWorldVtblA;                                                        // 0x1455fb8
 extern int  gWorldVtblB;                                                        // 0x1455fb4
@@ -138,7 +138,7 @@ struct cGlobalParamsOps : public cGlobalParams {
 };
 
 struct StringOps : public eastl::string8 {
-    void Init() { mpBegin = &gEmptyString; mpEnd = &gEmptyString; mpCapacity = &gEmptyStringCap; }
+    void Init() { mpBegin = &gEmptyString; mpEnd = &gEmptyString; mpCapacity = &g_1667bad; }
     void Reset() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
     void Destroy() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete(mpBegin); }
     __declspec(noalias) void Assign(const char* first, const char* last);                           // 0x00454cb0
@@ -220,7 +220,7 @@ struct EffectTypeEntry {                                                        
     cIComponent* (*mpFactory)(void* resolved, int page);                        // +0x00
     char mPad04[0x20 - 0x04];
 };
-extern EffectTypeEntry gEffectTypes[];                                          // 0x01675EB8
+extern "C" EffectTypeEntry gEffectTypes[];                                          // 0x01675EB8
 
 struct GmeRefCount {
     virtual void AddRef();
@@ -606,7 +606,7 @@ cEffectsWorld::cEffectsWorld(unsigned flags, const void* params)
     _ReadWriteBarrier();
     mDebugName.mpBegin = &gEmptyString;
     mDebugName.mpEnd = &gEmptyString;
-    mDebugName.mpCapacity = &gEmptyStringCap;
+    mDebugName.mpCapacity = &g_1667bad;
 }
 
 // @ 0x00a70870

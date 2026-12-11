@@ -61,9 +61,9 @@ void* __fastcall VariantGetElements(const EA::Variant* v);                      
 void __cdecl GetNameFromDatabaseKey(EA::ResourceMan::Key* key, void* outName, EA::ResourceMan::Database* db); // 0x008ddc10
 
 extern const unsigned int kMutexWaitInfinite = 0xffffffff;                                                            // 0x01452340
-extern const uint32_t kGainPropertyId;                                                                   // 0x01452390
-extern const float kDefaultGainValue;                                                                    // 0x015d1168
-extern const EA::Variant kEmptyVariant;                                                                  // 0x0166d9a0
+extern "C" const uint32_t kGainPropertyId;                                                                   // 0x01452390
+extern "C" const float kDefaultFloatValue;                                                                    // 0x015d1168
+extern "C" const EA::Variant kEmptyVariant;                                                                  // 0x0166d9a0
 extern char gEmptyString8[];                                                                             // 0x01667bac
 extern wchar_t gEmptyString16[];                                                                         // 0x01667bac
 
@@ -1095,7 +1095,7 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
                         else
                             p = static_cast<const float*>(it->second.mPointer.mpData);
                     } else {
-                        p = &kDefaultGainValue;
+                        p = &kDefaultFloatValue;
                     }
                     gain = *p * gain;
                 }

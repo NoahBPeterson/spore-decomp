@@ -850,7 +850,7 @@ struct ShaderStackEntry {
     short pad;
     int value;
 };
-extern ShaderStackEntry g_shaderStack[];  // 0x016312f0
+extern "C" ShaderStackEntry g_shaderStack[];  // 0x016312f0
 struct D3DDevice;
 struct D3DVtbl {
     void* m_pad0[0x178 / 4];

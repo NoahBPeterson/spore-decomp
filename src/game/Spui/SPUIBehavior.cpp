@@ -42,14 +42,14 @@ extern void* vtblWinInterpolatorHandler;  // 0x01415ef8
 extern void* vtblWinInterpolatorRefCount; // 0x01415f08
 extern ActionBaseVtable vtblWinInterpolatorAction;   // 0x01415f18
 
-extern EA::UTFWin::SerTypeInfo sBehaviorEventSerTypeInfo;       // 0x01415598
-extern EA::UTFWin::SerTypeInfo sTimeFunctionSerTypeInfo;        // g_sc_7faa30
-extern EA::UTFWin::SerTypeInfo sPredicateBaseSerTypeInfo;       // g_sc_7fb250
-extern EA::UTFWin::SerTypeInfo sActionBaseSerTypeInfo;          // g_sc_7fb2e0
+extern "C" EA::UTFWin::SerTypeInfo sBehaviorEventSerTypeInfo;       // 0x01415598
+extern "C" EA::UTFWin::SerTypeInfo sTimeFunctionSerTypeInfo;        // g_sc_7faa30 0x01415538
+extern "C" EA::UTFWin::SerTypeInfo sPredicateBaseSerTypeInfo;       // g_sc_7fb250 0x01415558
+extern "C" EA::UTFWin::SerTypeInfo sActionBaseSerTypeInfo;          // g_sc_7fb2e0 0x01415578
 extern EA::UTFWin::SerTypeInfo sSerArraySerTypeInfo;            // g_serconst_7fa840
-extern EA::UTFWin::SerTypeInfo sSerRefArraySerTypeInfo;         // g_serconst_7fa8e0
-extern EA::UTFWin::SerTypeInfo sValueInterpSerTypeInfo;         // g_serconst_7fb040
-extern EA::UTFWin::SerTypeInfo sWinProcSerTypeInfo;             // g_serconst_7fb1a0
+extern "C" EA::UTFWin::SerTypeInfo sSerRefArraySerTypeInfo;         // g_serconst_7fa8e0 0x014155b8
+extern "C" EA::UTFWin::SerTypeInfo sValueInterpSerTypeInfo;         // g_serconst_7fb040 0x014156f4
+extern "C" EA::UTFWin::SerTypeInfo sWinProcSerTypeInfo;             // g_serconst_7fb1a0 0x014157a0
 
 unsigned char sBehaviorSystemInitialized = 0;  // 0x0164b1f0
 void* sPrevBehaviorWorld = 0;                  // 0x0164b410

@@ -103,7 +103,7 @@ class ThisStubs
 
 // ---- items of slice s00c4ef00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmpty16;                  // 0x01667bac
-extern wchar_t gEmpty16b;                 // 0x01667bae
+extern "C" wchar_t g_1667bae;                 // 0x01667bae
 extern float gNegOne;                                   // 0x013eb1bc (-1.0f)
 typedef unsigned int  uint;
 typedef unsigned short ushort;
@@ -831,7 +831,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
       WStringN s;
       s.mpBegin = &gEmpty16;
       s.mpEnd = &gEmpty16;
-      s.mpCap = &gEmpty16b;
+      s.mpCap = &g_1667bae;
       GetText(0xbf13693a, &s);
       FUN_00c4ecf0();
       PostAlertEvent();
@@ -850,7 +850,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
       WStringN s;
       s.mpBegin = &gEmpty16;
       s.mpEnd = &gEmpty16;
-      s.mpCap = &gEmpty16b;
+      s.mpCap = &g_1667bae;
       GetText(0xc4deccc8, &s);
       PostAlertEvent();
       void* log = SP_EventLog2(mAlertEvent, s.mpBegin);
@@ -865,7 +865,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4fa40()
       WStringN s;
       s.mpBegin = &gEmpty16;
       s.mpEnd = &gEmpty16;
-      s.mpCap = &gEmpty16b;
+      s.mpCap = &g_1667bae;
       GetText(0xa2c33a6e, &s);
       PostAlertEvent();
       void* log = SP_EventLog2(mAlertEvent, s.mpBegin);
@@ -893,7 +893,7 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
     WStringN s;
     s.mpBegin = &gEmpty16;
     s.mpEnd = &gEmpty16;
-    s.mpCap = &gEmpty16b;
+    s.mpCap = &g_1667bae;
     uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
     GetText(h, &s);
     void* ev = SP_EventLog(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
@@ -925,7 +925,7 @@ void cSPMissionEradicate_s00c4_ef00::OnAbduction(void* arg)
   WStringN s;
   s.mpBegin = &gEmpty16;
   s.mpEnd = &gEmpty16;
-  s.mpCap = &gEmpty16b;
+  s.mpCap = &g_1667bae;
   uint h = (*(char*)((char*)c + 0xb62) != 0) ? 0x0325959a : 0x2e555b9b;
   GetText(h, &s);
   void* ev = SP_EventLog(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);

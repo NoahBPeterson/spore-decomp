@@ -153,7 +153,7 @@ public:
 // ---- items of slice s00d53b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gPlanetMode;                             // 0x01654c10
 extern const float kRingRadius;                      // 0x01583d24
-extern const float kOffsetBase;                      // 0x01582e04
+extern "C" const float kOffsetBase;                      // 0x01582e04
 #define PV(n) virtual void pv##n();
 struct Vec3 { float x, y, z; };
 typedef Vec3 Vector3;
@@ -511,7 +511,7 @@ struct PosseNoun {
     char          mPadB5C[0xb5e - 0xb5c];
     uint8_t       mDeadB5e;                             // +0xb5e
 };
-extern int   gPosseTickKey;
+extern "C" int   gPosseTickKey;  // 0x01590888
 extern int   gPosseGroupKey;
 static const float gPosseEffectParam = 5.0f;
 void          PosseSim_TouchMember(PosseNoun* noun);                        // cdecl
@@ -788,3 +788,4 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
     }
     return 1;
 }
+extern "C" int gPosseTickKey = 323799337;  // 0x01590888

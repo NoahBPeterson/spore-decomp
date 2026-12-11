@@ -43,7 +43,7 @@ extern void* g_defaultZBufferRaster;         // 0x015d083c
 static const float g_tanScaleB = 0.0027777778f;                    // 0x01401c04
 float g_aspectEps = 0.01f;                    // 0x0153c98c
 float g_defaultFov = 38.55f;                   // 0x01410350
-extern uint8_t g_forceAspect;                // 0x0153c988
+extern "C" uint8_t g_forceAspect;                // 0x0153c988
 
 extern "C" float tanf(float);
 extern "C" void  ReleaseRaster_011f38f0(int a, uint32_t b);              // 0x011f38f0
@@ -881,3 +881,4 @@ float g_clearColorR = 0.0f;  // 0x01635db8
 float g_clearColorG = 0.0f;  // 0x01635dbc
 float g_clearColorB = 0.0f;  // 0x01635dc0
 float g_clearColorA = 0.0f;  // 0x01635dc4
+extern "C" uint8_t g_forceAspect = 1;  // 0x0153c988

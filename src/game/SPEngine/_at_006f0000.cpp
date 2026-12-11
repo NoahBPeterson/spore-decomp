@@ -8,8 +8,8 @@
 #include "SP/cViewer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char  g_15342b0;   // 0x15342b0
-extern char  g_1619530;   // 0x1619530
+extern "C" char  g_15342b0;   // 0x15342b0
+extern "C" char  g_1619530;   // 0x1619530
 #include <math.h>
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
@@ -24,8 +24,8 @@ void* __cdecl EASTL_allocator_allocate(unsigned size, const char* name, int a, i
                                        const char* file, int line);                 // 0xf473a0
 void  __cdecl memset_thunk(void* dst, int value, unsigned size);                    // 0x11e073e
 void* __cdecl FUN_0067dd60();                                                       // 0x67dd60
-extern char  g_15342b0;   // 0x15342b0
-extern char  g_1619530;   // 0x1619530
+extern "C" char  g_15342b0;   // 0x15342b0
+extern "C" char  g_1619530;   // 0x1619530
 static inline void** Vt(void* p) { return *(void***)p; }
 struct cViewer {
     void Copy(void* src, int a, int b);   // 0x7c50b0
@@ -2203,3 +2203,5 @@ VsTableRec g_fragTable[256];  // 0x01624710
 char* g_vs_begin = 0;  // 0x01628c20
 unsigned int g_samplerDelta[18];  // 0x016f8cb0
 int g_samplerShadow[242];  // 0x016f8d08
+extern "C" char g_15342b0 = 0;  // 0x015342b0
+extern "C" char g_1619530 = 0;  // 0x01619530

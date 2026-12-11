@@ -49,7 +49,7 @@ extern "C" long _InterlockedDecrement(volatile long*);
 
 // Retail constants & globals.
 static const float kDefaultPauseFade = 3.0f;                 // 0x013eb95c
-extern const uint32_t kPitchPropertyKey;        // 0x014527fc
+extern "C" const uint32_t kPitchPropertyKey;        // 0x014527fc
 extern const float kInitPauseGain;              // 0x013eb1bc
 extern const float kInitPriority;               // 0x013f11c8
 extern const float kInitHighPassCutoff;         // 0x0145284c

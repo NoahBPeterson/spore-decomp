@@ -47,8 +47,8 @@ void* operator new(size_t size, const char* name, int a, int b, const char* file
 extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
 extern "C" void* __cdecl FUN_0052df30(void* self, const char* msg, ...);   // SP::cError::cError(const char*, ...)
 extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
-extern "C" char g_14f9174[];                                                  // throw info of cError
-static __forceinline void ThrowCError(const char* msg) { char e[0x10]; FUN_0052df30(e, msg); FUN_011e0912(e, g_14f9174); }
+extern "C" char g_TI_cError[];                                                  // throw info of cError 0x014f9174
+static __forceinline void ThrowCError(const char* msg) { char e[0x10]; FUN_0052df30(e, msg); FUN_011e0912(e, g_TI_cError); }
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 void* operator new[](size_t size);
 void  operator delete(void* p);
@@ -81,8 +81,8 @@ extern void* gVtbl_1413628;
 extern void* gVtbl_1413614;
 extern void* gVtbl_1413610;
 extern void* gVtbl_154df28;
-extern "C" char g_behaviorMessageBaseVtbl[]; // 0x013eb90c
-extern "C" char g_behaviorMessageVtbl[];     // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[]; // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];     // 0x013eb844
 
 // ---- Local helpers and retail-vtable views
 
@@ -457,7 +457,7 @@ struct __declspec(novtable) BehaviorMessageBase {
     {
         field30 = 0;
         _ReadWriteBarrier();
-        *(const uint32_t**)this = (const uint32_t*)g_behaviorMessageBaseVtbl;
+        *(const uint32_t**)this = (const uint32_t*)vtbl_UI_BehaviorMessage;
         _ReadWriteBarrier();
         _InterlockedExchange((volatile long*)&mRefCount, 0);
     }
@@ -470,7 +470,7 @@ struct __declspec(novtable) BehaviorMessage : BehaviorMessageBase {
     {
         field38 = 0;
         _ReadWriteBarrier();
-        *(const uint32_t**)this = (const uint32_t*)g_behaviorMessageVtbl;
+        *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage;
     }
 };
 struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
@@ -479,7 +479,7 @@ struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
     int  field3c;           // +0x3c
     BehaviorMessageV()
     {
-        *(const uint32_t**)this = (const uint32_t*)g_behaviorMessageVtbl;
+        *(const uint32_t**)this = (const uint32_t*)vtbl_SlotMessage;
         _ReadWriteBarrier();
         field38 = 0;
     }

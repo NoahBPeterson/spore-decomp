@@ -86,12 +86,12 @@ extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int sta
 extern "C" double RetailFloor(double);                              // 0x011e0906 (floor)
 
 float kDefaultWindowSize = 100.0f;                                    // 0x013ec4d0
-extern unsigned char kEmptyAllocTag;                                // 0x013f6b3c
-extern char kImageCtxVtbl;                                          // 0x014178f4
+extern "C" unsigned char g_13f6b3c;                                // 0x013f6b3c
+extern "C" char kImageCtxVtbl;                                          // 0x014178f4
 float kHalf = 0.5f;                                                 // 0x01471064
 extern "C" float DAT_01485720;                                                  // 0x01485720
 extern float gRolloverMinScale;                                     // 0x01485378
-extern F4    kIdentityQuat;                                         // 0x01544384..0x01544390
+extern "C" F4    kIdentityQuat_1544384;                                         // 0x01544384..0x01544390
 extern void* kFixedAllocVtbl;                                       // 0x01417958
 extern void* kFixedAllocBaseVtbl;                                   // 0x01403934
 extern void* kWinProcBaseVtbl;                                      // 0x013fa72c
@@ -893,7 +893,7 @@ F4* AttrP1c(UIWindowInterface* p)
         Xform* q = FindByKey(p, 0x3ec2e62);
         if (q != 0) return &q->mRotation;
     }
-    return &kIdentityQuat;
+    return &kIdentityQuat_1544384;
 }
 
 // @ 0x00805290
@@ -1221,7 +1221,7 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
     cRetailTextureManager* mgr = GetTextureManager();
     void* tex = mgr->LoadTexture(arg1, arg2, 0);
     if (tex == 0) return 0;
-    ImgHelper* imgMem = static_cast<ImgHelper*>(operator new[](0x14, reinterpret_cast<const char*>(&kEmptyAllocTag), 0, 0, 0, 0));
+    ImgHelper* imgMem = static_cast<ImgHelper*>(operator new[](0x14, reinterpret_cast<const char*>(&g_13f6b3c), 0, 0, 0, 0));
     if (imgMem == 0) return 0;
     ITextureRef* img = imgMem->UI_Image_Image(tex);
     if (img == 0) return 0;
@@ -1230,7 +1230,7 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
     if (b < 0) b = img->GetWidth();
     int c = arg4;
     if (c < 0) c = img->GetHeight();
-    ImgHelper* img2Mem = static_cast<ImgHelper*>(operator new[](0x2c, reinterpret_cast<const char*>(&kEmptyAllocTag), 0, 0, 0, 0));
+    ImgHelper* img2Mem = static_cast<ImgHelper*>(operator new[](0x2c, reinterpret_cast<const char*>(&g_13f6b3c), 0, 0, 0, 0));
     if (img2Mem == 0) {
         img->Release();
         return 0;
@@ -1636,7 +1636,7 @@ void OffsetWindowIconColor(UIWindowInterface* w, float delta)
 int __fastcall IsIdentityTransform(Xform* s)
 {
     if (s->mOffsetX == 0.0f && s->mOffsetY == 0.0f && s->mScaleX == 1.0f && s->mScaleY == 1.0f) {
-        if (FeqRaw(&s->mRotation, &kIdentityQuat)) return 1;
+        if (FeqRaw(&s->mRotation, &kIdentityQuat_1544384)) return 1;
     }
     return 0;
 }
@@ -1665,7 +1665,7 @@ void ResetWindowRotation(UIWindowInterface* w)
     if (p == 0) return;
     Xform* d = static_cast<Xform*>(p->Cast(0x3ec2e62));
     if (d != 0) {
-        d->mRotation = kIdentityQuat;
+        d->mRotation = kIdentityQuat_1544384;
         if (static_cast<char>(IsIdentityTransform(d))) w->RemoveWinProc(p);
     }
     w->InvalidateTransform();
@@ -2060,10 +2060,10 @@ Xform* __fastcall WindowTransform_ctor(Xform* t)
     t->vt1 = &kWindowTransformVtbl1;
     t->mScaleX = one;
     t->mScaleY = one;
-    t->mRotation.x = kIdentityQuat.x;
-    t->mRotation.y = kIdentityQuat.y;
-    t->mRotation.z = kIdentityQuat.z;
-    t->mRotation.w = kIdentityQuat.w;
+    t->mRotation.x = kIdentityQuat_1544384.x;
+    t->mRotation.y = kIdentityQuat_1544384.y;
+    t->mRotation.z = kIdentityQuat_1544384.z;
+    t->mRotation.w = kIdentityQuat_1544384.w;
     return t;
 }
 
@@ -2105,8 +2105,8 @@ void Xform::Update(void* a, void* b)
         float v[3] = { mScaleX, mScaleY, 1.0f };
         static_cast<Mat4*>(b)->Scale(v);
     }
-    if (mRotation.x != kIdentityQuat.x || mRotation.y != kIdentityQuat.y ||
-        mRotation.z != kIdentityQuat.z || mRotation.w != kIdentityQuat.w) {
+    if (mRotation.x != kIdentityQuat_1544384.x || mRotation.y != kIdentityQuat_1544384.y ||
+        mRotation.z != kIdentityQuat_1544384.z || mRotation.w != kIdentityQuat_1544384.w) {
         ApplyWindowRotation(a, b);
     }
     if (mOffsetX != 0.0f || mOffsetY != 0.0f) {
@@ -3104,3 +3104,4 @@ void ButtonDrawableRadio::Destroy()
 // globals this file uses, with the values the game starts with
 float gRolloverMinScale = 0.0f;  // 0x01485378
 cUIAllocatorObject sUIAllocator;  // 0x0164c598
+extern "C" char kImageCtxVtbl = 19;  // 0x014178f4

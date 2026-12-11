@@ -28,7 +28,7 @@ extern "C" void* operator_new(unsigned int size, const char* area, int a, int b,
 extern "C" const char kEastlAllocFile[];                                                         // 0x013ebb38
 extern "C" void* memmove_thunk_11e0744(void* dst, const void* src, unsigned n);                  // 0x011e0744
 extern unsigned g_sizeMask[];                                                                    // 0x0140f544
-extern int g_streamTable[];                                                                      // 0x0153b208
+extern "C" int g_streamTable[];                                                                      // 0x0153b208
 void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
 void operator delete[](void*) throw();
 void operator delete(void* p);                                                                   // 0x00f47380

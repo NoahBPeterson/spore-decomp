@@ -486,9 +486,9 @@ SPVector<AutoRefCount> gLocomotiveList;         // 0x016a0058
 // ---- items of slice s00dcb8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float sqrtf(float);
 extern uint8_t  DAT_01654c10;              // current-game-mode marker
-extern void*    gVehicleTicker;            // 0x01699ab8
+extern "C" void*    gVehicleTicker;            // 0x01699ab8
 extern uint32_t gVehicleServiceTable708;   // 0x0147c708
-extern uint32_t gVehicleServiceTable714;   // 0x0147c714
+extern "C" uint32_t gVehicleServiceTable714;   // 0x0147c714
 typedef int    (__thiscall* FnI)(void*);
 typedef float* (__thiscall* FnFP)(void*);
 typedef void*  (__thiscall* FnVP)(void*, int);
@@ -1154,8 +1154,8 @@ static __forceinline cSpatialSub* ObjectSpatial(cSpatialObject_s00dc_2720* o)
 
 // ---- items of slice s00dc3940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  g_mode_1654c10;                      // 0x01654c10
-extern char* g_sounds_45a0[1];                    // 0x0147c3a8
-extern char* g_sounds_4610[1];                    // 0x0147c3b4
+extern "C" char* g_sounds_45a0[1];                    // 0x0147c3a8
+extern "C" char* g_sounds_4610[1];                    // 0x0147c3b4
 #define VFN(p, off)     (((void**)*(void**)(p))[(off) / 4])
 #define VC0(p, off)     ((int(__thiscall*)(void*))VFN(p, off))(p)
 #define D(p, off) (*(int*)((char*)(p) + (off)))
@@ -1628,7 +1628,7 @@ class RandomLinearCongruential_s00dc_a100 { public:
 }
 }
 extern EA::Random::RandomLinearCongruential_s00dc_a100 sMathRandom;           // 0x01601760
-cScoreTable g_ScoreTable;                                   // 0x0169c254
+extern "C" { cScoreTable g_Rel; }                                   // 0x0169c254
 extern cGameNounManager_s00dc_a100*  __cdecl NounManager_s00dc_a100();                   // 0x00b3d300
 extern cRelationshipManager_s00dc_a100* __cdecl RelationshipManager();        // 0x00b3d2c0
 extern cAudioSystem*      __cdecl AudioSystem();                   // 0x00b3d240
@@ -3654,7 +3654,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
 
                     cCivNoun* civNoun2 = NounManager_s00dc_a100()->Fb25f40(gd->GetNounID());
                     RelationshipManager()->Fd00d60(city->GetCivilization(), civNoun2, 1);
-                    float score = g_ScoreTable.Fceee30(city, civNoun2);
+                    float score = g_Rel.Fceee30(city, civNoun2);
 
                     if ((bA && bC) || (bB && (double)score > sMathRandom.RandomDoubleUniform()) || bSame) {
                         PlayEffectAt(0xd5475761, loco->GetPosition());
@@ -5056,3 +5056,5 @@ bool __cdecl VehicleTree_AttackCityOrder_Activate(cVehicle_s00dd_0230* pVehicle,
 // globals this file uses, with the values the game starts with
 float DAT_013eb1bc = -1.0f;  // 0x013eb1bc
 uint32_t gVehicleServiceTable708 = 0x4ebddc49u;  // 0x0147c708
+extern "C" uint32_t gVehicleServiceTable714 = 0x87ca684fu;  // 0x0147c714
+extern "C" float DAT_013f1164 = 24.0f;  // 0x013f1164

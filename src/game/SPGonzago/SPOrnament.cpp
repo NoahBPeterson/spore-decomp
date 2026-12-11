@@ -59,7 +59,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
-extern SP::cDataSerializerGeneric sOrnamentFields[]; // 0x01573fe0
+extern "C" SP::cDataSerializerGeneric sOrnamentFields[]; // 0x01573fe0
 
 // ---- items of slice s00c3ee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -462,7 +462,7 @@ struct IQuery {
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
 extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
-extern char g_varListBase[];        // 0x0157a9e0
+extern "C" char g_varListBase[];        // 0x0157a9e0
 extern "C" float __cdecl sqrtf(float fValue);   // x87 fsqrt
 class cOutStream;
 struct tAnalysisInfo {
@@ -781,7 +781,7 @@ struct MWModelSlot {                                // a counted-reference slot 
     MWModelSlot& Assign(MWModel* pModel);           // 0x00478db0 (thiscall, ret 4)
 };
 void*   CopyRefs(void* pFirst, void* pLast, void* pOut); // 0x005f4e10 (eastl copy_impl::do_copy)
-extern const Vec3_s00c8_db30  kSPColorRed;   // 0x0157a9d0
+extern "C" const Vec3_s00c8_db30  kSPColorRed;   // 0x0157a9d0
 // ---- items of slice s00c8db30 end
 
 // 0x00c40150: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c40150/s00c40150.cpp

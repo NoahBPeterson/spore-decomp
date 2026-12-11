@@ -43,7 +43,7 @@ struct String8 {
 
 // ---- items of slice s007ec220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1414388[];
-extern int g_1667bac, g_1667bae;
+extern int g_1667bac; extern "C" int g_1667bae;  // 0x01667bae
 extern float g_1639970, g_1639974;
 #undef REGISTER_TEXT_CMD
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,

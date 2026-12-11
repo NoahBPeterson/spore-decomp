@@ -60,7 +60,7 @@ extern char vtblMaterialManagerB[];                     // 0x0140c904
 extern char vtblMaterialManagerBaseA[];                 // 0x013eb938
 extern char vtblMaterialManagerBaseB[];                 // 0x013ef094
 extern char gEmptyStringChars[];                        // 0x01667bac
-extern char gEmptyStringCharsEnd[];                     // 0x01667BAD
+extern "C" char g_1667bad[];                     // 0x01667BAD
 extern "C" cDirectPropertyList* g_sAppProps;            // 0x015fd918
 
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -3198,7 +3198,7 @@ ScriptStateView::ScriptStateView()
     mMapF0.InitEmpty();
     mpLabelBegin = gEmptyStringChars;
     mpLabelEnd = gEmptyStringChars;
-    mpLabelCapacity = gEmptyStringCharsEnd;
+    mpLabelCapacity = g_1667bad;
     mMap13C.InitEmpty();
 }
 

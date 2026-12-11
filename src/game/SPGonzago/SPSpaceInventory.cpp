@@ -159,8 +159,8 @@ extern void U_01353800_8_38();   // 0x0057ce00
 
 // ---- items of slice s00c86aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t   kItemMessageIDs[1];            // 0x01473528
-extern void*      kItemSerializerList;           // 0x01579f50
-extern void*      kSpaceInventorySerializerList; // 0x01579ed8
+extern "C" void*      kItemSerializerList;           // 0x01579f50
+extern "C" void*      kSpaceInventorySerializerList; // 0x01579ed8
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);
 namespace EA {
 namespace IO {
@@ -186,7 +186,7 @@ struct ResourceKey {
     uint32_t mGroupID;
 };
 ResourceKey kDefaultItemID;               // 0x01694cc4
-extern ResourceKey kCargoPanelID;                // 0x01579eb0
+extern "C" ResourceKey kCargoPanelID;                // 0x01579eb0
 struct VObj174 {
     virtual void        AddRef();   // 0x00
     virtual void        Release();  // 0x04
@@ -1523,3 +1523,5 @@ void FUN_01353800(void)
 
 // globals this file uses, with the values the game starts with
 uint32_t kItemMessageIDs[1] = { 0xf62defu };  // 0x01473528
+extern "C" void* kSpaceInventorySerializerList = 0;  // 0x01579ed8
+extern "C" void* kItemSerializerList = 0;  // 0x01579f50

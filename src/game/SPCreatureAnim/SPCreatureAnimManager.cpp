@@ -513,8 +513,8 @@ void GetObjectColor(DrawObject* obj, Color4f* out);                    // 0x00a0
 void DrawBox(void* ctx, const Matrix3& rot, const Vector3& pos, float scale,
              const Vector3& lo, const Vector3& hi, ColorARGB color, int flags);   // 0x00a03e80
 void DrawModelShape(void* ctx, Model* m, ColorARGB c0, ColorARGB c1, int flags);  // 0x00a03f50
-extern const ColorARGB kMagenta;    // 0x01448ad4
-extern const ColorARGB kGreen;      // 0x01448ad0
+extern "C" const ColorARGB kMagenta;    // 0x01448ad4
+extern "C" const ColorARGB kGreen;      // 0x01448ad0
 static inline bool StateBit(uint32_t flags, int n) { return (flags >> n) & 1; }
 class cAnimDebugDraw {
 public:
@@ -1133,9 +1133,9 @@ struct saWorldCtor {                    // the world constructor (ecx = the new 
 // ---- items of slice s00a0c690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
 bool gDefaultBoolValue;
-extern const int      kDefaultInt32Value;       // 015d1160
+extern "C" const int      kDefaultInt32Value;       // 015d1160 0x015d1160
 extern const uint32_t kDefaultUInt32Value;      // 015d1164
-extern const float    kDefaultFloatValue;       // 015d1168
+extern "C" const float    kDefaultFloatValue;       // 015d1168 0x015d1168
 extern const float    kAnimDefaultFloatValue;   // 015d9c6c (this module's own copy)
 extern const bool     kAnimDefaultBoolValue;    // 015d9c70
 extern int      gAnimFlagB04;       // 01550b04
@@ -2327,7 +2327,7 @@ struct Vec28 {
 extern void* const s_animCreatureVtbl[];
 extern uint32_t* g_feedbackTime;        // 0x0166cc08 (+0x14 holds the time stamp)
 extern float g_variantFloatDefault;     // 0x015d1168
-extern uint32_t g_variantUintDefault;   // 0x015d9c68
+extern "C" uint32_t g_defaultInt;   // 0x015d9c68
 extern uint8_t  g_variantBoolDefault;   // 0x015d9c70
 float g_f1 = 1.0f;                   // 0x015518e0..ec (1.0f x4) -- four separate slots
 float g_f2 = 1.0f;
@@ -5979,7 +5979,7 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
         if (t == 9 || t == 0x10)
             p = (fv->mFlags & 0x30) ? (uint32_t*)fv->mValue : (t ? (uint32_t*)fv : 0);
         else
-            p = &g_variantUintDefault;
+            p = &g_defaultInt;
         flag = *p;
     }
     if (madeVariant && (tmp.mFlags & 4))

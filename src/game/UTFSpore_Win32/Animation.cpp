@@ -137,8 +137,8 @@ class ICoreAllocator;
 ICoreAllocator* GetDefaultAllocator();
 void FreeObject(void* p);
 struct TypeDesc { int x; };
-extern const TypeDesc kCurveDesc;
-extern const TypeDesc kPath2DDesc;
+extern "C" const TypeDesc kCurveDesc;  // 0x01440290
+extern "C" const TypeDesc kPath2DDesc;  // 0x014402b0
 struct PropertyRef {
   const TypeDesc* type;
   void* obj;

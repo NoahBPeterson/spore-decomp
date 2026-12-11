@@ -39,7 +39,7 @@ typedef unsigned int u32;
 extern void* g_RegVtbl;
 extern char gEmptyString[];                                                   // 0x01667bac
 extern "C" char gA[];                                                         // 0x01667bac
-extern "C" char gB[];                                                         // 0x01667bae
+extern "C" char g_1667bae[];                                                         // 0x01667bae
 extern "C" char g_bTextFlag = 0;                                                  // 0x01600c5c
 extern "C" void* g_vtbl_1403970[];                                            // 0x01403970
 
@@ -1068,7 +1068,7 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
     case 19:
       ((void**)v)[0] = gA;
       ((void**)v)[1] = gA;
-      ((void**)v)[2] = gB;
+      ((void**)v)[2] = g_1667bae;
       bResult = ok && ReadString16IO(io, v);
       break;
     case 17:
@@ -1118,7 +1118,7 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
           if (p) {
             ((void**)p)[0] = gA;
             ((void**)p)[1] = gA;
-            ((void**)p)[2] = gB;
+            ((void**)p)[2] = g_1667bae;
           }
           bResult = bResult && ReadString16IO(io, p);
           break;
@@ -1203,9 +1203,9 @@ Big2* Big2::init(void* a)
   f0 = (u32)a;
   f4 = 0; f8 = 0; fc = 0;
   f18 = 0; f1c = 0; f20 = 0;
-  f2c = gA; f30 = gA; f34 = gB;
-  f3c = gA; f40 = gA; f44 = gB;
-  f4c = gA; f50 = gA; f54 = gB;
+  f2c = gA; f30 = gA; f34 = g_1667bae;
+  f3c = gA; f40 = gA; f44 = g_1667bae;
+  f4c = gA; f50 = gA; f54 = g_1667bae;
   f5c = 0; f60 = 0; f64 = 0;
   f70 = 0;
   return this;

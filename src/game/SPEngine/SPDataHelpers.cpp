@@ -69,7 +69,7 @@ struct Hashtable {
 
 // ---- items of slice s006860e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  EASTL_dealloc(void*);                            // 0x0f47380
-extern const wchar_t kSlash[];   // 0x013fa030 L"/"
+extern "C" const wchar_t kSlash[];   // 0x013fa030 L"/"
 static inline void** VT(void* p) { return *(void***)p; }
 struct WStr {
     wchar_t* mpBegin;
@@ -835,3 +835,4 @@ extern "C" int SetCount(int n)
 
 // globals this file uses, with the values the game starts with
 extern "C" char* g_array = 0;  // 0x015fea00
+extern "C" int g_15fe7b8 = 0;  // 0x015fe7b8

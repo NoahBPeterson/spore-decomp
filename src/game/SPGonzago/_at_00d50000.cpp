@@ -172,14 +172,14 @@ struct CGrid {
     void ResetQueue(CGridQueue* pQueue);         // 0x00bcb660
     void ResetQueue();                           // 0x00bcb3d0
 };
-extern CGridQueue g_tribeQueue;                  // 0x01593270
+extern "C" CGridQueue g_tribeQueue;                  // 0x01593270
 extern bool g_bTribeQueueInit;                   // 0x0169ec24
 void __cdecl UpdateTimeScaled(CCitizen* pCitizen);                  // 0x00c0d3a0
 // ---- items of slice s00d56c30 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern EA::RandomLinearCongruential g_random;    // 0x01601760
-extern CGridQueue g_tribeQueue;                  // 0x01593270
+extern "C" CGridQueue g_tribeQueue;                  // 0x01593270
 
 // @ 0x00d576b0
 CEntry* CTribe::GetEntry(int nIndex)

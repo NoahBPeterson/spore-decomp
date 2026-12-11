@@ -94,8 +94,8 @@ class hkVector4_s0109_5320 { public:
     float x, y, z, w;
 };
 void  hkMemCpy(void* dst, const void* src, uint n);// 0x0107f440 hkString::memCpy
-extern const hkVector4_s0109_5320 DAT_016e42d0;
-extern const hkVector4_s0109_5320 DAT_015b9b50;
+extern "C" const hkVector4_s0109_5320 hkVector4_zero;  // 0x016e42d0
+extern "C" const hkVector4_s0109_5320 g_hkQuaternionIdentity;  // 0x015b9b50
 inline float SqrtF(float f) { return sqrtf(f); }
 void hkQuatSetMul(void* out, const void* a, const void* b);  // 0x01082210 ?setMul@hkQuaternion@@QAEXABV1@0@Z
 void hkQuatNormalize(void* q);                                // 0x010821a0 ?normalize@hkQuaternion@@QAEXXZ
@@ -346,7 +346,7 @@ void* hkKeyframedRigidMotion::clone()
     void* mem = g_hkMemoryInstance;
     hkKeyframedRigidMotion* p = ((hkKeyframedRigidMotion*(__fastcall*)(void*, int, unsigned int, int))(*(void***)mem)[4])(mem, 0, 0x100, 0x2b);
     p->mMemSizeAndFlags = 0x100;
-    p->init(&DAT_016e42d0, &DAT_015b9b50);
+    p->init(&hkVector4_zero, &g_hkQuaternionIdentity);
     p->mpVftable = (void*)g_hkKeyframedRigidMotionVtbl;
     p->mpSavedMotion = 0;
     p->mParticleMinInertiaDiagInvCleared = 0;

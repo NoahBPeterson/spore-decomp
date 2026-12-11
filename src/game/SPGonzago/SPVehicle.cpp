@@ -29,10 +29,10 @@ extern float  g_1485548;                               // 0x01485548 (1.5f)
 float g_1474a84 = 0.0375f;                               // 0x01474a84 (0.0375f)
 float g_157c70c = 15.0f;                               // 0x0157c70c
 float kStimulusMaxDuration = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
-extern void*  g_1699ab8;                               // 0x01699ab8
+extern "C" void*  gVehicleTicker;                               // 0x01699ab8
 extern char   g_1654c10, g_1654c04;                    // 0x01654c10 / 0x01654c04
-extern void*  g_1474a70[];                             // 0x01474a70 table
-extern void*  g_1474a5c[];                             // 0x01474a5c table
+extern "C" void*  g_1474a70[];                             // 0x01474a70 table
+extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -103,8 +103,8 @@ extern float g_negmask;                                 // 0x013eb8b0 (0x8000000
 // ---- items of slice s00c9ef20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_1699b08, g_1699b0c, g_1699b10;         // 0x01699b08..
 extern void*  g_16c7aa4;                               // 0x016c7aa4
-extern void*  g_1474a50[];                             // 0x01474a50 table
-extern void*  g_1474a44[];                             // 0x01474a44 table
+extern "C" void*  g_1474a50[];                             // 0x01474a50 table
+extern "C" void*  g_1474a44[];                             // 0x01474a44 table
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef unsigned long long u64;
@@ -514,7 +514,7 @@ extern const float kAreaScale;              // 0x013ec5b4
 extern const float kTwo;                    // 0x01470f1c
 extern const float kHalf;                   // 0x01471064
 extern const float kRealOne;                // 0x01485720
-extern const uint32_t kRadiusTable1[];      // 0x01474a28
+extern "C" const uint32_t kRadiusTable1[];      // 0x01474a28
 extern const uint32_t kRadiusTable2[15] = { 0x7d433fad, 0x8f963dcb, 0x441cd3e6, 0x9ad7d4aa, 0x1f2a25b6, 0x449c040f, 0xf670aa43, 0x2a5147a9, 0x1a4e0708, 0xc0b74287, 0xc0b74287, 0xc0b74287, 0, 0, 0 };      // 0x014749ec
 struct Float3 { float x, y, z; };
 struct Vt05 {
@@ -737,7 +737,7 @@ extern "C" void* __cdecl FUN_00b3d310(void*, const void*, void*);   // 0x00b3d31
 float gQuarterSineScale;
 float gQuarterSineStep;
 extern float g_0157c908;     // cached vector (init -1.0f)
-extern float g_0157c914;     // cached vector (init -1.0f)
+extern "C" float g_0157c914;     // cached vector (init -1.0f) 0x0157c914
 extern const float g_13eb1bc;   // -1.0f
 float kFloatRoundMagic = 12582912.0f;   // not const: cl would fold the value into the code, and retail loads it
 extern const float DAT_01471064;   // 0.5f  // 0x01471064
@@ -745,7 +745,7 @@ extern const float g_1470f1c;   // 2.0f
 extern const float g_157d284;   // 8.0f
 extern const float g_140e87c;   // 0.6666667f
 extern "C" const float DAT_01477fbc;   // 200.0f  // 0x01477fbc
-extern float gSinCosTable[];      // 16-entry (float,float) quarter-sine table  // 0x01677840
+extern "C" float gSinCosTable[];      // 16-entry (float,float) quarter-sine table  // 0x01677840
 typedef void  (__thiscall* TFnV)(void*);
 typedef void  (__thiscall* TFnVV)(void*, void*);
 typedef void  (__thiscall* TFnVF)(void*, float);
@@ -1517,7 +1517,7 @@ Vector3 gVehicleInvalidPosition;
 float g_1400a58 = 128.0f;         // 0x01400a58
 unsigned int g_list_a_flags = 0;     // 0x01699adc
 int g_list_a_data[3];            // 0x01699ac8
-extern int g_list_a_alt;                // 0x0169a104
+extern "C" int g_list_a_alt;                // 0x0169a104
 unsigned int g_list_b_flags = 0;     // 0x01699af8
 extern void* g_list_b_cell;             // 0x01699ae0
 void* g_list_b_zero = 0;             // 0x01699af0
@@ -1693,8 +1693,8 @@ extern float g_01470f1c;   // 0x01470f1c
 extern float g_013eb1bc;   // 0x013eb1bc
 extern char  g_01654c04;   // 0x01654c04
 extern wchar_t g_01667bac[];   // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA
-extern char  g_01667bad;   // 0x01667bad
-extern wchar_t g_01667bae[];   // 0x01667bae
+extern "C" char  g_1667bad;   // 0x01667bad
+extern "C" wchar_t g_1667bae[];   // 0x01667bae
 extern const wchar_t g_01565b2c[];  // 0x01565b2c
 extern const wchar_t g_01565b40[];  // 0x01565b40
 extern const wchar_t g_01565b54[];  // 0x01565b54
@@ -2273,7 +2273,7 @@ extern char g_13f94d4;                                      // 0x013f94d4
 extern "C" void* __cdecl memset(void*, int, size_t);
 extern const float kNormalizeEps;                                   // 0x013ec4b8
 extern "C" const float DAT_013eb8a0;                                        // 0x013eb8a0
-extern const float kPathTwo;                                        // 0x013eeda0
+extern "C" const float kPathTwo;                                        // 0x013eeda0
 extern const float g_13ec4d0;                                // 0x013ec4d0
 struct Vec3_s00ca_cf40 { float x, y, z; };
 #define VSLOT(o, off) ((*(void***)(o))[(off) / 4])
@@ -3247,7 +3247,7 @@ bool cVehicle::CanOccupyTerrain(int data)
     return continent == pModel->GetContinent(data);
 }
 
-extern SP::cDataSerializerGeneric gVehicleSerializationFields[]; // 0x0157cac8
+extern "C" SP::cDataSerializerGeneric gVehicleSerializationFields[]; // 0x0157cac8
 static inline void WriteVehicleType(EA::IO::IStream* stream, uint32_t type)
 {
     EA::IO::WriteUint32(stream, &type, 1, 0);
@@ -3712,18 +3712,18 @@ float* CStub_s00c9_ef20::FUN_00c9f650(Vec3& out)
 // @ 0x00c9f6c0
 void CStub_s00c9_ef20::FUN_00c9f6c0()
 {
-    if (g_1699ab8 == 0) {
+    if (gVehicleTicker == 0) {
         void* p = operator new[](0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
-        g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
+        gVehicleTicker = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i1 = mMode;
-    ((SimSingletonStub*)g_1699ab8)->FUN_00dcc300(g_1474a50[i1]);
-    if (g_1699ab8 == 0) {
+    ((SimSingletonStub*)gVehicleTicker)->FUN_00dcc300(g_1474a50[i1]);
+    if (gVehicleTicker == 0) {
         void* p = operator new[](0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
-        g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
+        gVehicleTicker = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i2 = mModeB;
-    ((SimSingletonStub*)g_1699ab8)->FUN_00dcc300(g_1474a44[i2]);
+    ((SimSingletonStub*)gVehicleTicker)->FUN_00dcc300(g_1474a44[i2]);
 }
 
 // @ 0x00c9f750
@@ -4209,13 +4209,13 @@ void __thiscall Obj::ProcessEA()
 }
 
 // 0x00ca07f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ca07f0/s00ca07f0.cpp
-extern "C" char g_01570858[];   // 0x01570858 cCombatant serializer list
+extern "C" char gCombatantSerializerList[];   // 0x01570858 cCombatant serializer list
 bool __cdecl FUN_00ca07f0(ProfileParent* parent, unsigned** range)
 {
     unsigned* begin = range[0];
     unsigned* end = range[1];
     for (; begin != end; begin++) {
-        if (*begin) parent->AddChild(*begin, g_01570858, L"cCombatant");
+        if (*begin) parent->AddChild(*begin, gCombatantSerializerList, L"cCombatant");
     }
     return true;
 }
@@ -5812,7 +5812,7 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
 
     mName.mpBegin = g_01667bac;
     mName.mpEnd = g_01667bac;
-    mName.mpCapacity = g_01667bae;
+    mName.mpCapacity = g_1667bae;
 
     mTimerCD8.FUN_00b63890();
 
@@ -5825,7 +5825,7 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
 
     mWd14.mpBegin = g_01667bac;
     mWd14.mpEnd = g_01667bac;
-    mWd14.mpCapacity = &g_01667bad;
+    mWd14.mpCapacity = &g_1667bad;
 
     mUd24 = 0;
     mFd2c = 0.0f;
@@ -7491,3 +7491,5 @@ VehicleIdEntry gVehicleIdTableA[12];  // 0x0169a118
 VehicleIdEntry gVehicleIdTableB[16];  // 0x0169a1a8
 Vector3_s00ca_46c0 g_AxisYaw;  // 0x0169a28c
 Vector3_s00ca_46c0 g_AxisPitch;  // 0x0169a298
+extern "C" float g_0157c914 = -1.0f;  // 0x0157c914
+extern "C" int g_list_a_alt = 0;  // 0x0169a104

@@ -263,7 +263,7 @@ struct CmdBaseDtor { void dtor(); };                                  // 0x83c75
 // ---- items of slice s00ad6960 end
 
 // ---- items of slice s00fe8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int gTypeTable[];                         // 0x15b46d0
+extern "C" int gTypeTable_15b46d0[];                         // 0x15b46d0
 extern "C" void* __stdcall StarManagerTake(void* cities);        // 0x00b3d2a0
 typedef unsigned int   u32;
 struct RefObj { virtual void AddRef(); virtual void Release(); };
@@ -534,7 +534,7 @@ cEmpireGrowthSim_s00fe_8630::~cEmpireGrowthSim_s00fe_8630()
 float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4, int arg5)
 {
     *typeOut = 5;
-    int idx = gTypeTable[pl->typeIdx];
+    int idx = gTypeTable_15b46d0[pl->typeIdx];
     int m = Func6fe00(item->F801920());
     int emp = pl->empire;
     void* cities = item->GetCities();

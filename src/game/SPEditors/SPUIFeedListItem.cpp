@@ -172,13 +172,13 @@ extern void* vtFeedItemInitItemRef[];      // 0x0144934c, constructor's first +0
 extern void* vtFeedItemInitRefCount[];     // 0x013ec458, constructor's first +0x0c
 extern wchar_t gEmptyStrA[], gEmptyStrB[];   // empty wide-string sentinel (begin/end) and its capacity end
 extern char gEmptyStr8B[];   // 0x01667bac, the narrow empty string's begin/end
-extern char gEmptyStr8C[];   // 0x01667bad, its capacity end
+extern "C" char g_1667bad[];   // 0x01667bad, its capacity end
 extern void* vtFeedItemBaseWinProc[];      // destructor's last stores: the bare base-class vtables
 extern void* vtFeedItemBaseMessageHandler[];
 extern void* vtFeedItemBaseRefCount[];
 extern void* vtDeleter676b0[];             // vtable the 0x006676b0 scalar-deleting wrapper stores
-extern void* vtMessageBase[];  // 0x013eb90c
-extern void* vtMessage5[];     // 0x013eb844
+extern "C" void* vtbl_UI_BehaviorMessage[];  // 0x013eb90c
+extern "C" void* vtbl_SlotMessage[];     // 0x013eb844
 extern void* vtFeedMsg0[];     // 0x0140029c
 extern void* vtFeedMsg1[];     // 0x01400298
 typedef void  (__thiscall *FnVoid)(void*);
@@ -362,7 +362,7 @@ typedef char FeedItemSizeIs0x18c[sizeof(FeedItem) == 0x18c ? 1 : -1];
 // ---- items of slice s00666cb0 end
 
 // ---- items of slice s00668be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gFmt13f5c04[];   // 0x013f5c04
+extern "C" wchar_t g_13f5c04[];   // 0x013f5c04
 extern int g_014002a8;         // Query object vtable
 extern "C" uint64_t __stdcall FUN_011e0970(uint64_t a, uint64_t b);     // 0x011e0970 _aulldiv
 extern int gVt13eb394;                                                // 0x013eb394
@@ -474,9 +474,9 @@ struct cSPUILayout_s0066_9430 {
 struct cAssetBrowser { char pad[0x18]; void* mpProps; };
 cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
 void __cdecl GetFloatProperty(void* props, unsigned id, float* out);                                    // 0x0040cf10
-extern const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
-extern const cSPColorRGBA kColorDefaultA;            // 0x01527678
-extern const cSPColorRGBA kColorDefaultB;            // 0x015275e8
+extern "C" const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
+extern "C" const cSPColorRGBA kColorDefaultA;            // 0x01527678
+extern "C" const cSPColorRGBA kColorDefaultB;            // 0x015275e8
 struct NumberHolder { char pad[0x38]; int mCount; };
 extern NumberHolder* gNumberHolder;                  // 0x015ee298
 inline void* operator new(unsigned, void* p) { return p; }
@@ -1022,7 +1022,7 @@ FeedItem* FeedItem::FUN_006676f0()
     mFeedHeader.mpCapacity = gEmptyStrA;
     mFeedURI.mpBegin = gEmptyStr8B;
     mFeedURI.mpEnd = gEmptyStr8B;
-    mFeedURI.mpCapacity = gEmptyStr8C;
+    mFeedURI.mpCapacity = g_1667bad;
     mNumFeedItems = 0;
     mLastNumFeedItems = -1;
     mFeedIconKey.mInstance = 0;
@@ -1184,10 +1184,10 @@ void FeedItem::FUN_00667b00()
     if (extraId) {
         MessageBasicRC5 extra;
         extra.mnId = extraId;
-        extra.mpVtbl = vtMessageBase;
+        extra.mpVtbl = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&extra.mnRef, 0);
         extra.mData[0][0] = mExtraMessageData;
-        extra.mpVtbl = vtMessage5;
+        extra.mpVtbl = vtbl_SlotMessage;
         extra.mnRCFlags = 0;
         ms->PostMessage((int)extra.mnId, &extra, 0);
         extra.Destruct();
@@ -1221,7 +1221,7 @@ bool FeedItem::FUN_00668be0(wchar_t* dst)
                 WStr_Format(dst, L"Content tagged \"%s\"", name);
                 return true;
             default:
-                WStr_Format(dst, gFmt13f5c04, name);
+                WStr_Format(dst, g_13f5c04, name);
                 return true;
             }
         }

@@ -124,8 +124,8 @@ void* g_16fa380 = 0;                      // 0x016fa380 matrix source
 extern float     g_16f96a8;                      // 0x016f96a8 material colour
 float g_16f96ac = 0.0f;
 float g_16f96b0 = 0.0f;
-extern float     g_16f96b4;
-extern uint32_t  g_140aef8;                      // 0x0140aef8 reset colour
+extern "C" float     g_16f96b4;  // 0x016f96b4
+extern "C" uint32_t  g_140aef8;                      // 0x0140aef8 reset colour
 extern "C" float     DAT_01485720;                      // 0x01485720 _HK_REAL_ONE
 float g_RealHalf = 0.5f;                      // 0x01471064
 extern void*     g_15fd918;                      // 0x015fd918 property list
@@ -577,7 +577,7 @@ extern void   f777b50(void*);   // 0x777b50 SP::SetShaderData            (cdecl,
 extern void   f11f1280(int, void*); // 0x11f1280 rw::graphics::ActiveState::SetTexture
 extern void   f7a4710(void*);   // 0x7a4710 SP::cStaticBuffer::Flush      (thiscall)
 extern void   f700120();        // 0x700120 cFrustumCull::FrustumTestSphere (thiscall, 3 args)
-extern int    g140afc4;         // 0x140afc4 identity/default quad state
+extern "C" int    g140afc4;         // 0x140afc4 identity/default quad state
 struct E6 {
     ushort mFlags;            // +0x00
     ushort mCount;            // +0x02
@@ -817,11 +817,11 @@ struct cERSDtor { void Shutdown(); ~cERSDtor(); static void operator delete(void
 // ---- items of slice s006ef990 end
 
 // ---- items of slice s006f0890 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_softStateDirty;     // 0x016f9528
+extern "C" unsigned g_softStateDirty;     // 0x016f9528
 extern "C" void* __cdecl MoveShorts(void* dst, const void* src, unsigned n);  // 0x011e0744
 unsigned g_samplerA = 0;           // 0x016f9530
 unsigned g_samplerB = 0;           // 0x016f9534
-extern unsigned g_renderDirty;        // 0x016fa38c
+extern "C" unsigned g_16fa38c;        // 0x016fa38c
 extern unsigned g_renderDirty2;       // 0x016fa39c
 int g_s0 = 0;  // 0x016f9fe0
     int g_s1 = 0; // 0x016f9fdc
@@ -1644,7 +1644,7 @@ struct C9A30 {
 
 // ---- items of slice s006eae40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cViewerOps { void SetBasisPtr(void* basis); };   // 0x007c4d00 (this = the viewer in ecx)
-extern int  g_16f921c, g_16f9244, g_16f9240;
+extern "C" int  g_16f921c; extern int g_16f9244; extern int g_16f9240;  // 0x016f921c
 static inline Vec3 MakeV3(float c) { Vec3 v; v.x = c; v.y = c; v.z = c; return v; }
 struct E7 {
     void GetImageResource(void*);   // refcount-copy helper (0x576650)
@@ -1929,7 +1929,7 @@ struct ColorRGBA { uint r, g, b, a; };
 extern ColorRGBA g_whiteColor;                                      // 0x0140afc4
 extern ColorRGBA g_color;                                           // 0x016f96a8
 extern uint g_renderStateDirty;                                     // 0x016fa38c
-extern uint g_softStateDirty;                                       // 0x016f9528
+extern "C" uint g_softStateDirty;                                       // 0x016f9528
 void  __cdecl SetBlendMode(uint mode);                              // 0x011f1340
 bool  __cdecl PushShaderDataNull();                                 // 0x00777bf0
 void  __cdecl SetShaderData(EmbeddedState* s);                      // 0x00777b50
@@ -6265,7 +6265,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
     m370 = 0;
     m374 = 0;
     m378 = 0;
-    g_renderDirty |= 0x8000;
+    g_16fa38c |= 0x8000;
     {
         g_softStateDirty |= 1;
         _ReadWriteBarrier();
@@ -6595,7 +6595,7 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
     unsigned skip = flags & 0x10000;
     if (skip == 0) {
         g_samplerA |= 0x20;
-        g_renderDirty |= 0x8000;
+        g_16fa38c |= 0x8000;
         g_samplerA |= 0x10;
         g_samplerA |= 0x40;
         g_samplerB |= 0x20;
@@ -6612,18 +6612,18 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
         g_fogType = 0;
         D3DCaps* caps = GetD3DCAPS9();
         if (caps->c4 <= 0xfffe0000 || caps->cc <= 0xffff0000) {
-            g_renderDirty |= 0x200000;
+            g_16fa38c |= 0x200000;
             g_r250 = 0;
         }
         if (caps->c4 <= 0xfffe0000) {
             g_renderDirty2 |= 0x20;
             g_r410 = 0;
         }
-        g_renderDirty |= 0x10080;
+        g_16fa38c |= 0x10080;
         g_b23c = 4;
         g_b218 = 1;
         SetBlendMode(0x60005);
-        g_renderDirty |= 0x60100;
+        g_16fa38c |= 0x60100;
         g_b21c = 1;
         g_b244 = 5;
         g_b240 = 0;
@@ -6655,11 +6655,11 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
         Pass2(flags, pr, arg);
     if ((flags & 1) && m5c != m60) {
         if (skip == 0) {
-            g_renderDirty |= 0x10080;
+            g_16fa38c |= 0x10080;
             g_b218 = 0;
             g_b23c = 2;
             SetBlendMode(0x60005);
-            g_renderDirty |= 0x60100;
+            g_16fa38c |= 0x60100;
             g_b21c = 1;
             g_b244 = 5;
             g_b240 = 0;
@@ -6687,18 +6687,18 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
     if (flags & 0x40)
         Pass40(flags, pr, arg);
     if (skip == 0) {
-        g_renderDirty |= 0x10080;
+        g_16fa38c |= 0x10080;
         g_b218 = 1;
         g_b23c = 2;
         SetBlendMode(0x10002);
-        g_renderDirty |= 0x40100;
+        g_16fa38c |= 0x40100;
         g_b21c = 0;
         g_b244 = 8;
     }
     if ((char)flags < 0 && m44->m110)
         Pass80(flags, pr, arg);
     if (skip == 0) {
-        g_renderDirty |= 0x8000;
+        g_16fa38c |= 0x8000;
         g_s6 = 2;
     }
 }
@@ -7037,3 +7037,7 @@ int g_16f9240 = 0;  // 0x016f9240
 int g_r410 = 0;  // 0x016f9250
 float g_16f96a8 = 0.0f;  // 0x016f96a8
 Ident4x4_006eae40 g_16fa4f0;  // 0x016fa4f0
+extern "C" int g140afc4 = 1065353216;  // 0x0140afc4
+extern "C" int g_16f921c = 0;  // 0x016f921c
+extern "C" uint32_t g_140aef8 = 0x3f800000u;  // 0x0140aef8
+extern "C" float g_16f96b4 = 0.0f;  // 0x016f96b4

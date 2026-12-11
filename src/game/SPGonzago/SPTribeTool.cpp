@@ -376,7 +376,7 @@ virtual void     v19();
 // ---- items of slice s00c9c1b0 end
 
 // ---- items of slice s00c9de50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const int      kDefaultInt32Value;   // 015d1160
+extern "C" const int      kDefaultInt32Value;   // 015d1160 0x015d1160
 extern const uint32_t kDefaultUInt32Value;  // 015d1164
 bool gTribeToolsLoaded = false;              // 01699a44
 extern const uint32_t kPropTypeIndex;       // 0157c578
@@ -1135,7 +1135,7 @@ bool cTribeTool::Write(Stream* s)
     return false;
 }
 
-extern char g_tribeToolVars_157c5d0[];   // 0x0157c5d0 cTribeTool variable table
+extern "C" char g_tribeToolVars_157c5d0[];   // 0x0157c5d0 cTribeTool variable table
 
 // @ 0x00c9db70
 // drops the owner reference, then reads it back from the stream

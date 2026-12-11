@@ -1734,7 +1734,7 @@ __declspec(noinline) EA::AutoRefCount_s0060_87b0<SP::Pollen::cLoginHelpDialog_s0
 }
 namespace SP {
 namespace Pollen {
-extern const ResourceKey_s0060_87b0 kLoginLayout;  // 0x0151e5b0
+extern "C" const ResourceKey_s0060_87b0 kLoginLayout;  // 0x0151e5b0
 }
 }
 namespace SP {

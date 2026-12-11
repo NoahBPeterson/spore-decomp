@@ -12,7 +12,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern char gStrEmpty[];   // 0x1667bac (shared empty eastl string)
 extern char gMouthNameA[];               // 0x014537e8
-extern char gMouthNameB[];               // 0x014537ec
+extern "C" char gMouthNameB[];               // 0x014537ec
 
 // ---- items of slice s00a3af80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -87,7 +87,7 @@ void operator delete(void*);       // 0x00f47380
 #define V4 V V V V
 #define V16 V4 V4 V4 V4
 extern char gMouthNameA[];               // 0x014537e8
-extern char gMouthNameB[];               // 0x014537ec
+extern "C" char gMouthNameB[];               // 0x014537ec
 namespace EA {
 namespace Audio {
 struct ResourceKey;

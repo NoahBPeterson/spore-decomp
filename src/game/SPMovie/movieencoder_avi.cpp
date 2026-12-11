@@ -11,7 +11,7 @@ extern "C" char g_1491b68[];
 #endif
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint32_t FCC_RIFF[16]; // 0x015b179c
+extern "C" const uint32_t FCC_RIFF[16]; // 0x015b179c
 extern uint32_t g_aviFlagA;   // 0x01491800
 extern uint32_t g_aviFlagB;   // 0x014917f0
 extern uint32_t g_aviFlagC;   // 0x014917f8 (audio present)
@@ -197,7 +197,7 @@ class MovieEncoder_Avi
 };
 }
 }
-extern const uint32_t FCC_RIFF[16]; // 0x015b179c
+extern "C" const uint32_t FCC_RIFF[16]; // 0x015b179c
 extern uint32_t g_aviFlagA;   // 0x01491800
 extern uint32_t g_aviFlagB;   // 0x014917f0
 extern uint32_t g_aviFlagC;   // 0x014917f8 (audio present)

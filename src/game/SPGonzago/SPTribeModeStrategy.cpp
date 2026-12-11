@@ -135,7 +135,7 @@ struct CActor_s00cd_45c0 {                                               // SP::
 extern void*  g_appProps;                                     // 0x015fd918
 extern void*  g_propList1581288;                               // 0x01581288
 extern void*  g_testSystem;                                   // 0x015fd928
-extern uint32_t g_arr157f528[];                               // 0x0157f528
+extern "C" uint32_t g_arr157f528[];                               // 0x0157f528
 extern uint32_t g_arr14774d8[];                               // 0x014774d8
 uint8_t g_157f524 = 1;                                    // 0x0157f524
 uint8_t g_157f525 = 1;                                    // 0x0157f525
@@ -253,11 +253,11 @@ struct cRefBase {
 
 // ---- items of slice s00cd5550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_fltmax = 3.4028234663852886e+38f;         // 0x01477430
-extern const float   g_flt_158133c;    // 0x0158133c
+extern "C" const float   gTokenValue;    // 0x0158133c
 extern const float   kFlagellaTurnSpeed;    // 0x01473c70
 extern const float   g_flt_1486110;    // 0x01486110
 extern const float   g_flt_15812dc;    // 0x015812dc
-extern float         g_1559bdc[];      // 0x01559bdc float table (stride 2 floats)
+extern "C" float         g_1559bdc[];      // 0x01559bdc float table (stride 2 floats)
 void*                gpSimSingleton;   // 0x0169b054 SimSingleton
 extern void*         g_157f290;        // 0x0157f290
 extern unsigned char g_rand_1601760[];  // 0x01601760 random LCG
@@ -295,8 +295,8 @@ virtual void v6();
 };
 struct cSPVector3_s00cd_5550 { float x, y, z; };
 extern unsigned char g_vt14774c4_s00cd_5550;      // 0x014774c4 element vtable
-extern const cSPVector3_s00cd_5550 g_v3_169b360;  // 0x0169b360
-extern const cSPVector3_s00cd_5550 g_v3_169b36c;  // 0x0169b36c
+extern "C" const cSPVector3_s00cd_5550 g_v3_169b360;  // 0x0169b360
+extern "C" const cSPVector3_s00cd_5550 g_v3_169b36c;  // 0x0169b36c
 void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d);  // 0x00571db0
 void* PropertyManager();                             // 0x0067de30
 void* GonzagoModelWorld();                           // 0x00b3d520
@@ -1051,7 +1051,7 @@ struct Global169b41c {
     u8    pad000[0x1c];
     void* mpObj;          // 0x1c
 };
-extern Global169b41c* gP_0169b41c;   // 0x0169b41c
+extern "C" Global169b41c* g_pSList;   // 0x0169b41c
 struct Rec16 {
     void* mpVtbl;         // 0x00
     void* mU_04;          // 0x04
@@ -1485,7 +1485,7 @@ struct cPlanetModel {
 };
 Vec3 gDefaultOrigin;                                              // 0x0169b2cc
 Mat3 gDefaultRotation;                                    // 0x0169b378
-extern const u8 gPrimeToolLabel;                                 // 0x0157ef54
+extern "C" const u8 gPrimeToolLabel;                                 // 0x0157ef54
 void RefreshUITooltips();  // 0x00b6c280
 void FUN_00cd49a0();                                             // 0x00cd49a0
 void FUN_00cc8940(cTribeDisplayStrategy_s00cd_d500* pStrategy, s32 nMode);   // 0x00cc8940
@@ -1498,7 +1498,7 @@ void FUN_00829110(void*** ppRemovedEnd, void** pFirst, void** pLast, void* pScra
 struct cTribeTuningData {
     void Init();                                                 // 0x00ce6af0
 };
-extern cTribeTuningData gTribeTuningData;                        // 0x01581208
+extern "C" cTribeTuningData g_1581208;                        // 0x01581208
 void LoadTribeToolData();                                        // 0x00c9de50
 void LoadTribeArchetypeData();                                   // 0x00c97220
 struct String16 {
@@ -3331,8 +3331,8 @@ public:
     char mData[0x40];
 };
 void* operator new(size_t, const char*, int, int, int, int);                 // 0x00f473a0
-extern Simulator::SimSingleton100* g_pSimSingleton_0169b054;                 // 0x0169b054
-extern cCitySimulator_s00cd_bb10*             g_pCitySimulator_0167a690;               // 0x0167a690
+extern "C" Simulator::SimSingleton100* g_pSimSingleton_0169b054;                 // 0x0169b054
+extern "C" cCitySimulator_s00cd_bb10*             g_pCitySimulator_0167a690;               // 0x0167a690
 ISimBase* FUN_00d51660_s00cd_bb10();                                                    // 0x00d51660
 struct cTerrainSphere_s00cd_bb10 {
     uint32_t pad[0x10f0 / 4];
@@ -3636,7 +3636,7 @@ extern "C" unsigned char g_0157f184[];
 namespace Simulator {
 }
 namespace Simulator {
-extern EA::ResourceMan::Key g_hintKeys[3];                            // 0x0157f138 (12 bytes each)
+extern "C" EA::ResourceMan::Key g_hintKeys[3];                            // 0x0157f138 (12 bytes each)
 }
 namespace Simulator {
 extern const float g_hintOffset;                             // 0x013eb1bc
@@ -3753,7 +3753,7 @@ struct TribeObjectTable {
 // ---- items of slice s00cd6e40 end
 
 // ---- items of slice s00cd6ef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* gTribeStrategyProperties; // 0x01581288
+extern "C" void* gPropertyList; // 0x01581288
 unsigned char __cdecl GetTribeProperty(void* object, int property, unsigned char defaultValue); // 0x0064f350
 
 // ---- items of slice s00cd6ef0 end
@@ -5379,7 +5379,7 @@ int cTribeModeStrategy::F_cd5750()
     void* tribe = ((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
     if (!tribe)
         return 0;
-    float f = g_flt_158133c;
+    float f = gTokenValue;
     if (mb_3a3) {
         unsigned char noKey = TerrainNotHasKey();
         if (!noKey) {
@@ -6132,7 +6132,7 @@ bool cTribeModeStrategy::HasObject(unsigned int id)
 // @ 0x00cd6ef0
 bool cTribeModeStrategy::IsObjectAllowed(unsigned int id)
 {
-    if (!AllowAllObjects() && GetTribeProperty(gTribeStrategyProperties, 0x1ccfdbe6, 0)) {
+    if (!AllowAllObjects() && GetTribeProperty(gPropertyList, 0x1ccfdbe6, 0)) {
         unsigned int key = id;
         SP::TribeObjectIterator it;
         SP::TribeObjectNode* end = Objects().End();
@@ -6846,7 +6846,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdab10()
     if (gd == 0)
         return;
 
-    gP_0169b41c->mpObj = (tribeObj != 0) ? tribeObj : tribe;
+    g_pSList->mpObj = (tribeObj != 0) ? tribeObj : tribe;
 
     u32 segCount = (u32)((u8*)gd->mpEnd - (u8*)gd->mpBegin) >> 2;
 
@@ -7662,7 +7662,7 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
     case 0x1654c03:
     case 0x1654c07:
     case 0x1654c08:
-        gTribeTuningData.Init();
+        g_1581208.Init();
         LoadTribeToolData();
         LoadTribeArchetypeData();
         break;

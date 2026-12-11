@@ -538,7 +538,7 @@ extern f32 g13ec4b8;   // 1e-8f
 extern f32 g140c6e8;   // 32.0f
 extern f32 g1485378;   // 0.0f
 extern f32 g169ec74, g169ec78, g169ec7c;
-extern f32 g169f20c, g169f210, g169f214;
+extern "C" f32 g169f20c; extern "C" f32 g169f210; extern "C" f32 g169f214;  // 0x0169f20c
 // ---- items of slice s00d93230 end
 
 // ---- items of slice s00d93fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -779,9 +779,9 @@ struct ArtifactState {                     // ArtifactMover_Tick trailing record
 // ---- items of slice s00d93fd0 end
 
 // ---- items of slice s00d95c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g169f20c;   // 0x0169f20c
-extern float g169f210;   // 0x0169f210
-extern float g169f214;   // 0x0169f214
+extern "C" float g169f20c;   // 0x0169f20c
+extern "C" float g169f210;   // 0x0169f210
+extern "C" float g169f214;   // 0x0169f214
 extern float g1470f1c;   // 0x01470f1c  2.0f
 float g13ec4b4 = 0.9f;   // 0x013ec4b4  0.9f
 float g147c0f4 = 3.402823466e+38f;   // 0x0147c0f4  FLT_MAX

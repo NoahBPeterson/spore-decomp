@@ -5,9 +5,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_150c8bc[];
 extern "C" char g_150c900[];
-extern "C" char g_1570858[];
+extern "C" char gCombatantSerializerList[];  // 0x01570858
 extern "C" char g_1571798[];
-extern "C" char g_15816b8[];
+extern "C" char g_p15816b8[];  // 0x015816b8
 extern "C" char g_1601760[];
 extern "C" unsigned g_15716d0 = 0xbfb0151c;
 
@@ -93,7 +93,7 @@ typedef Vec3f Vec3_s00c1_bad0;
 
 // ---- items of slice s00c0bd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  gF_1687a10, gF_1572040;
-extern uint8_t DAT_0169e37c;  // 0x0169e37c
+extern "C" uint8_t g_bAutoRun;  // 0x0169e37c
 void* __cdecl FUN_00b3d4c0();                          // 0xb3d4c0
 void* __cdecl FUN_00401090();                          // 0x401090
 void  __cdecl FUN_00ef1930(void*, float);              // 0xef1930
@@ -685,7 +685,7 @@ static __forceinline void PushEffect(ListAnchor* list, RefObj* obj)
 // ---- items of slice s00c19b60 end
 
 // ---- items of slice s00c1aad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kLeapMargin;                                     // 0x01582fd8 (3.0)
+extern "C" const float kLeapRadiusScale;                                     // 0x01582fd8 (3.0)
 extern const float kLeapSpeedDefault;                               // 0x01582fc0 (10.0)
 void operator_delete__(void* p);                                    // 0x00f47380 (cdecl)
 extern const Vec3f kZeroVec;                                      // 0x0168d910
@@ -2509,7 +2509,7 @@ float gF_169e3b8 = 0.0f;          // 0x0169e3b8
 float gF_169e3bc = 0.0f;          // 0x0169e3bc
 extern const char* gBodyPartsString; // 0x015716e8
 extern "C" int kEastlAllocFile;  // 0x013ebb38 (eastl allocator)
-extern const float kLeapRadiusScale; // 0x01582fd8
+extern "C" const float kLeapRadiusScale; // 0x01582fd8
 extern const float kDefaultSpeedCap; // 0x01582fc0
 extern const float kCe80Boost;       // 0x0150c900
 extern const float DAT_01471064;            // 0x01471064
@@ -3244,7 +3244,7 @@ public:
         }
     }
 };
-cVector3Vector gVec168e81c;      // 0x0168e81c
+extern "C" { cVector3Vector g_PointList_s00c4_4940; }      // 0x0168e81c
 class eastl_fixed_pool_base {
 public:
     void*   mpHead;    // +0x00
@@ -5018,7 +5018,7 @@ Vector3Ops Vector3_Normalize(const Vector3Ops& v);                              
 Matrix3 Matrix3FromFacingAndUp(const Vector3Ops& facing, const Vector3Ops& up);          // 0x0069b440
 Matrix3 Matrix3FromAxes(const Vector3Ops& x, const Vector3Ops& y, const Vector3Ops& z);     // 0x00afa0c0
 Vector3Ops RotateVector_s00c1_2640(const Vector3Ops& v, const Quaternion_s00c1_2640& q);                       // 0x0059aed0
-extern const Vector3Ops kUpAxis;                // 0x0168db54
+extern "C" const Vector3Ops kUpAxis_168db54;                // 0x0168db54
 static const uint32_t kGameDataUFO = 0x18ebadc;
 namespace EA {
 namespace Swarm {
@@ -5706,7 +5706,7 @@ extern void* g_vtbl_cSub670;           // 0x0146a388
 class cSPCreatureBase_s00c1_bad0;
 class cLocomotiveObject_s00c1_bad0;
 extern const f32 g_013ec4b4;         // 0x013ec4b4
-extern const f32 _BigFloat;            // 0x0146a32c
+extern "C" const f32 _BigFloat;            // 0x0146a32c
 extern const f32 g_13ec4d0;           // 0x013ec4d0
 extern const f32 _SmallTolerance;      // 0x013ef480
 extern f32 g_DefaultGoalDir[3];        // 0x0168d910, 0x0168d914, 0x0168d918
@@ -5962,7 +5962,7 @@ struct ResourceKey_s0133_29c0
     unsigned int mnNameHash;          // +0x00
     unsigned int mnTypeHash;          // +0x04
 };
-extern ResourceKey_s0133_29c0 g_ScenarioOverridesKey;   // 0x01572038
+extern "C" ResourceKey_s0133_29c0 g_ScenarioOverridesKey;   // 0x01572038
 // ---- items of slice s013329c0 end
 
 // @ 0x00bc96a0
@@ -7620,12 +7620,12 @@ int __thiscall C_s00c0_bd70::C0bd70(void* fields)
 {
   int sum = ((GameDataFields*)this)->GetFieldValues(fields);
   {
-    cVarListSerializer v((char*)this + 0x34, g_15816b8, 0x1a80d26);
+    cVarListSerializer v((char*)this + 0x34, g_p15816b8, 0x1a80d26);
     sum += v.GetFields(fields);
   }
   sum += ((LocoFields*)((char*)this + 0xc0))->GetFieldValues(fields);
   {
-    cVarListSerializer v((char*)this + 0x5a8, g_1570858, 0x1a80d26);
+    cVarListSerializer v((char*)this + 0x5a8, gCombatantSerializerList, 0x1a80d26);
     sum += v.GetFields(fields);
   }
   cVarListSerializer v3(this, Simulator::cCreatureBase_sAttributes, 0x1a80d26);
@@ -7673,10 +7673,10 @@ void __thiscall C_s00c0_bd70::C0bf10(int a,int b,int c,int d,float e,int f,int g
     if ((mGeneralFlags >> 9) & 1) {
       void* p = SP::GameModeManager();
       if (((DatabasePackedFile*)p)->GetLocation() == (void*)0x1654c01) {
-        DAT_0169e37c = 0;
+        g_bAutoRun = 0;
       } else {
         void* q = SP::GameModeManager();
-        if (((DatabasePackedFile*)q)->GetLocation() == (void*)0x1654c10) DAT_0169e37c = 0;
+        if (((DatabasePackedFile*)q)->GetLocation() == (void*)0x1654c10) g_bAutoRun = 0;
       }
     }
   }
@@ -10375,7 +10375,7 @@ void cCreatureBase_s00c1_2640::UpdateRangedAttacks(float deltaTime)
                 if (targetSpatial && newPos.x >= box.mMin.x && box.mMax.x >= newPos.x && newPos.y >= box.mMin.y &&
                     box.mMax.y >= newPos.y && newPos.z >= box.mMin.z && box.mMax.z >= newPos.z) {
                     // cylinder test around the target's up axis
-                    Vector3Ops axis = RotateVector_s00c1_2640(kUpAxis, targetSpatial->GetOrientation());
+                    Vector3Ops axis = RotateVector_s00c1_2640(kUpAxis_168db54, targetSpatial->GetOrientation());
                     const Vector3Ops& targetPos = targetSpatial->GetPosition();
                     Vector3Ops rel = newPos - targetPos;
                     float along = rel.z * axis.z + rel.y * axis.y + rel.x * axis.x;
@@ -12074,7 +12074,7 @@ bool cSPCreatureBase_s00c1_7350::CanReachPointWithBodyPart(cSPTransform_s00c1_73
 }
 
 extern const float kOne;                   // 0x01485720
-extern const cMatrix3 gIdentityMatrix;     // 0x0168db30
+extern "C" const cMatrix3 gIdentityMatrix_168db30;     // 0x0168db30
 
 // @ 0x00c17a30
 bool cSPCreatureBase_s00c1_7350::GetBodyPartPosition(float* outPos, uint32_t kind, bool world, int32_t part)
@@ -12116,7 +12116,7 @@ bool cSPCreatureBase_s00c1_7350::GetBodyPartPosition(float* outPos, uint32_t kin
     xf.mVersion = 0;
     xf.mOffset = gCreatureZeroVector;
     xf.mScale = kOne;
-    xf.mRot.Assign(&gIdentityMatrix);
+    xf.mRot.Assign(&gIdentityMatrix_168db30);
     xf.PreRotateY(-kPi);
 
     if (xf.mFlags & 2) {
@@ -13056,7 +13056,7 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
                     SpeciesData* sp = mpSpecies;
                     if (sp->m610 != 0) {
                         float thr = (me->GetRadius() * me->GetRadius() + otherRadius * otherRadius) +
-                                    kLeapMargin * kLeapMargin;
+                                    kLeapRadiusScale * kLeapRadiusScale;
                         const Vector3_s00c1_aad0* p = me->GetPos();
                         float dz = p->z - center.z;
                         float dy = p->y - center.y;
@@ -14286,8 +14286,8 @@ uint Creature::ChooseAbility(AbilityMask* mask, Creature* target, float dist, bo
 #define PV16 PV8 PV8
 #define CHECK_OFFSET(T, m, off) typedef char PVCAT(check_, __COUNTER__)[offsetof(T, m) == (off) ? 1 : -1]
 namespace sl_s00c1_e460 {
-float g_1582ef0 = 0.15f;      // 0x01582ef0 (attack range slack)
-float g_1582ef4 = 10.0f;      // 0x01582ef4
+extern "C" float g_01582ef0 = 0.15f;      // 0x01582ef0 (attack range slack)
+extern "C" float g_01582ef4 = 10.0f;      // 0x01582ef4
 
 float __cdecl FUN_00d38a30(int nWhich, void* pCreature);            // 0x00d38a30
 float __cdecl FUN_00d99ac0(void* pA, void* pB, bool bFlags);        // 0x00d99ac0 (distance)
@@ -14451,8 +14451,8 @@ unsigned int cSPCreatureBase::Attack(unsigned int nAttackIndex, unsigned int* pn
             mCurrentAttackAnimId = pAbility->mAnimationID;
             float fScale = FUN_00d38a30(0, this);
             mRushDistanceLeft = (pAbility->mRangeA8 + pAbility->mRangeF4) * fScale;
-            mRushDistanceLeft += g_1582ef0;
-            mRushDistanceLeft += g_1582ef4;
+            mRushDistanceLeft += g_01582ef0;
+            mRushDistanceLeft += g_01582ef4;
             mbFlags5c = pAbility->mbFlags100;
         } else if (pAbility->mType == 0x2b) {
             if (pTarget == NULL) {
@@ -14972,8 +14972,8 @@ void cCreaturePart::FUN_00c1ffb0(char enable)
 
     // Switch the part off: record the disabled state and remember its anchors.
     mField19c = 8;
-    gVec168e81c.push_back(mAnchorD4);
-    gVec168e81c.push_back(mAnchorE0);
+    g_PointList_s00c4_4940.push_back(mAnchorD4);
+    g_PointList_s00c4_4940.push_back(mAnchorE0);
 }
 
 // @ 0x00c201a0

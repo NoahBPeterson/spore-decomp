@@ -139,7 +139,7 @@ static const char s_013ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\S
 extern const float g_13f9c6c = -100.0f;                     // 0x013f9c6c
 extern const float g_13ec4d0 = 100.0f;                     // 0x013ec4d0
 extern const float g_13f1cac;                     // 0x013f1cac
-extern const cSPVector3 g_1629858;                // 0x01629858
+extern "C" const cSPVector3 g_1629858;                // 0x01629858
 extern const cSPColorRGB g_1629884;               // 0x01629884
 extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
 extern "C" char g_13ec458[];                      // 0x013ec458 RefCountVTemplate<int> vtable
@@ -252,7 +252,7 @@ virtual void q10();
 };
 struct Q4 { uint32_t x, y, z, w; };
 extern const Vec3f  g_litTriple;          // 0x01629884  (g84,g88,g8c)
-extern const Q4     g_litQuad;            // 0x01629864
+extern "C" const Q4     g_litQuad;            // 0x01629864
 struct LightCfg {
     void* m00; void* m04;            // +0x00 (zeroed as integers, like the two embedded vectors)
     float m08, m0c, m10;             // +0x08
@@ -1029,7 +1029,7 @@ struct RBTree {
 // ---- items of slice s0070a5b0 end
 
 // ---- items of slice s0070aed0 begin
-extern float gDefaultFloat;               // 0x015D1168
+extern "C" float kDefaultFloatValue;               // 0x015D1168
 void EastlFree(void* p) throw();          // 0x00F47380
 
 inline cSPVector3 MakeVec3(float x, float y, float z)
@@ -1108,7 +1108,7 @@ inline const float& AsFloat(EA::Variant* p)
 {
     if (p->mTypeId == 0xd || p->mTypeId == 0x10)
         return *static_cast<const float*>(VariantStorage(p));
-    return gDefaultFloat;
+    return kDefaultFloatValue;
 }
 inline const cSPVector3& AsVector3(EA::Variant* p)
 {

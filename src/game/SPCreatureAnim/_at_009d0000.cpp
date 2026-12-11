@@ -673,7 +673,7 @@ struct Ent
 // ---- items of slice s009d5600 end
 
 // ---- items of slice s009d63e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_15514e0;    // 1.0f
+extern "C" const float kExtentScale;    // 1.0f 0x015514e0
 extern const float g_1447a38;    // 1.6651092f
 extern const float g_166c7d4;    // exp clamp threshold
 extern int         g_15509f0;
@@ -2798,7 +2798,7 @@ float Anim::m65f0(float dt, void* e)
     if (!(dt > g_14479b0))
         return *(float*)((char*)e + 0xdc);
     float p = (float)pow(0.1, (double)(dt / f70));
-    float a = (float)fabs((double)f64) * g_15514e0;
+    float a = (float)fabs((double)f64) * kExtentScale;
     float r = (float)sqrt((double)(f4c * f4c + f50 * f50 + f54 * f54));
     float m = (a > r) ? a : r;
     f6c = (1.0f - p) * m + f6c * p;

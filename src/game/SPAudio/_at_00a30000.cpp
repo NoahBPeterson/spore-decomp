@@ -286,10 +286,10 @@ struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V
     friend V3 operator*(float s, const V3& v) { return V3(s * v.x, s * v.y, s * v.z); }
     V3& operator+=(const V3& o) { x += o.x; y += o.y; z += o.z; return *this; } };
 struct M33 { float m[9]; };
-extern const V3 kZeroVec;                          // 0x0166eae0..e8
-extern const V3 kAVec;                             // 0x0166ebf0..f8
-extern const V3 kBVec;                             // 0x0166eba8..b0
-extern const V3 kCVec;                             // 0x0166ebb8..c0
+extern "C" const V3 kZeroVec_166eae0;                          // 0x0166eae0..e8
+extern "C" const V3 kAVec;                             // 0x0166ebf0..f8
+extern "C" const V3 kBVec;                             // 0x0166eba8..b0
+extern "C" const V3 kCVec;                             // 0x0166ebb8..c0
 union FloatBits { float f; uint32_t i; };
 static inline bool IsDenormal(float f)
 {
@@ -958,8 +958,8 @@ void cListener::Update(cViewer* viewer)
     App* app = GetApp();
     if (!app)
         return;
-    V3 camPos(kZeroVec);
-    V3 p(kZeroVec);
+    V3 camPos(kZeroVec_166eae0);
+    V3 p(kZeroVec_166eae0);
     V3 vA(kAVec);
     V3 vB(kBVec);
     V3 vC(kCVec);

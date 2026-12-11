@@ -417,8 +417,8 @@ extern const uint32_t kTechLevelStringIds[7] = { 0x3eac039, 0x3eac03a, 0x3eac03b
 extern const uint32_t kTerraformingLevelStringIds[4] = { 0x3eac681, 0x3eac682, 0x3eac683, 0x3eac684 };            // 0x015b86f0, 4 entries
 extern const uint32_t kAnimalTypeStringIds[4] = { 0x3ebf7a8, 0x3ebf7a9, 0x3ebf7aa, 0x3ebf7ab };                   // 0x015b8700, 4 entries
 extern const uint32_t kPlantTypeStringIds[3] = { 0x3ebf7ae, 0x3ebf7ad, 0x3ebf7ac };                    // 0x015b8710, 3 entries
-extern const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
-extern const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
+extern "C" const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
+extern "C" const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
 namespace Simulator {
 class cCivTokenTranslator
 {

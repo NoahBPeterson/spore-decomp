@@ -44,13 +44,13 @@ struct ChildCacheNode;
 
 // Retail relocated globals and CRT/EASTL helpers (addresses in comments).
 extern "C" void* sWinProcPoolVtable[];                                                  // 0x0143e104
-extern "C" EA::UTFWin::SerTypeInfo* sSerTypeTable[];                                    // 0x0154eea0
+extern "C" EA::UTFWin::SerTypeInfo* kSerTypeTable[];                                    // 0x0154eea0
 extern "C" EA::UTFWin::IWinProc sDeletedWinProcSentinel;                                // 0x0154ef48
 extern "C" UserDataNode* sEmptyUserDataBuckets[];                                       // 0x0154df28
 extern "C" ChildCacheNode* sEmptyChildCacheBuckets[];                                   // 0x0154df28
 extern "C" ChildCacheNode sEndBucketSentinel;                                           // sentinel -1
 extern "C" wchar_t sEmptyStringBuf[];                                                   // 0x01667bac
-extern "C" wchar_t sEmptyStringEnd[];                                                   // 0x01667bae
+extern "C" wchar_t g_1667bae[];                                                   // 0x01667bae
 extern void (*gOperatorDeleteThunk)(void*);                                             // 0x016f4aec (IAT operator delete)
 
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
@@ -1235,7 +1235,7 @@ bool EA::UTFWin::WinProcListMarshaller::Write(
   dst.mCount = count;
   EA::UTFWin::IWinProc** arr = static_cast<EA::UTFWin::IWinProc**>(serializer.Allocate(count * 4, 4));
   dst.mpBase = arr;
-  dst.mpType = sSerTypeTable[prop.type & 0xfff];
+  dst.mpType = kSerTypeTable[prop.type & 0xfff];
   if (arr != 0) {
     EA::UTFWin::IWinProc** out = arr;
     for (WinProcNode* node = head->mpNext; node != head; node = node->mpNext)
@@ -1910,7 +1910,7 @@ WindowLayout::WindowLayout()
   mArea.mBottom = 0.0f;
   mCursor = 0;
   mState = 0;
-  mText.mpCapacity = sEmptyStringEnd;
+  mText.mpCapacity = g_1667bae;
   mText.mpBegin = sEmptyStringBuf;
   mText.mpEnd = sEmptyStringBuf;
   mGlobalShadeColor = 0;
@@ -1931,3 +1931,4 @@ WindowLayout::WindowLayout()
   mRenderXform = mLocalXform;
   mInvGlobalXform = mLocalXform;
 }
+extern "C" { EA::UTFWin::SerTypeInfo* kSerTypeTable[1]; }  // 0x0154eea0

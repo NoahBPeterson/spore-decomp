@@ -59,7 +59,7 @@ extern float DAT_016de6e4, DAT_016de6e8, DAT_016de6ec, DAT_016de6f0, DAT_016de6f
 // property ids kept as extern storage (dynamic keys)
 extern unsigned k_autoblaster;       // 0x016de624
 extern unsigned k_autoblaster2;      // 0x016de630
-extern unsigned k_autoblaster3;      // 0x016de63c
+extern "C" unsigned k_autoblaster3;      // 0x016de63c
 extern float DAT_016dc060[];
 extern float DAT_0147c308, DAT_0147c310;
 extern float DAT_01465544, DAT_01477fc0, DAT_01465160;
@@ -104,7 +104,7 @@ extern float DAT_016de6e4, DAT_016de6e8, DAT_016de6ec, DAT_016de6f0, DAT_016de6f
 // property ids kept as extern storage (dynamic keys)
 extern unsigned k_autoblaster;       // 0x016de624
 extern unsigned k_autoblaster2;      // 0x016de630
-extern unsigned k_autoblaster3;      // 0x016de63c
+extern "C" unsigned k_autoblaster3;      // 0x016de63c
 extern float DAT_016dc060[];
 extern float DAT_0147c308, DAT_0147c310;
 extern float DAT_01465544, DAT_01477fc0, DAT_01465160;
@@ -1764,3 +1764,4 @@ float DAT_016de6ec = 0.0f;  // 0x016de6ec
 float DAT_016de6f0 = 0.0f;  // 0x016de6f0
 float DAT_016de6f4 = 0.0f;  // 0x016de6f4
 float DAT_016de6f8 = 0.0f;  // 0x016de6f8
+extern "C" unsigned k_autoblaster3 = 0;  // 0x016de63c

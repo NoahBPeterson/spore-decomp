@@ -270,7 +270,7 @@ void  __cdecl FUN_004bafc0(void* a, void* b);                     // 0x004bafc0
 void  __cdecl FUN_0059c190(f32* mat, f32* q);                     // 0x0059c190
 void* __cdecl FUN_011e0744(void* d, const void* s, u32 n);        // 0x011e0744
 extern u16 gEmptyString16[];                       // 0x01667bac
-extern u16 gString16_b[];                          // 0x01667bae
+extern "C" u16 g_1667bae[];                          // 0x01667bae
 extern f32 gk_1471064;                                  // 0x01471064
 extern f32 gOne;                                   // 0x01485720
 extern f32 gVerbScale;                             // 0x01486114
@@ -1109,7 +1109,7 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
                 ((void (__thiscall*)(void*))VT(newMeta)[0])(newMeta);   // AddRef
             u16* ws0 = gEmptyString16;
             u16* ws1 = gEmptyString16;
-            u16* ws2 = gString16_b;
+            u16* ws2 = g_1667bae;
             MOPS(meta)->FUN_00550cf0(&ws0);
             void* mid = MOPS(meta)->FUN_005508c0();
             void* nm = MOPS(meta)->FUN_00414e10();

@@ -2223,7 +2223,7 @@ struct NounManagerStub_s00c6_cf10 {
 struct RandomGlobalStub_s00c6_cf10 {
     u32 RandomUint32Uniform(u32 n);                                 // 0x00a68fb0
 };
-extern "C" int g_150c8d8;                                           // 0x0150c8d8
+extern "C" int sTuning_150c8d8;                                           // 0x0150c8d8
 extern "C" RandomGlobalStub_s00c6_cf10 g_1601760;                   // 0x01601760
 extern "C" u32 g_169e370;                                           // 0x0169e370
 #pragma float_control(precise, off, push)
@@ -2261,7 +2261,7 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
     egg->mState = (SP::cEgg_s00c6_a550::EggState)state;
     if (bFixedHatchTime)
         FUN_00c6a100(egg);
-    egg->mTimeToHatch = g_150c8d8;
+    egg->mTimeToHatch = sTuning_150c8d8;
     if (toHatch) {
         SP::RefObj* oldToHatch = egg->mpToHatch;
         SP::RefObj* newToHatch = (SP::RefObj*)toHatch;
@@ -2815,3 +2815,4 @@ float gZeroF = 0.0f;  // 0x01485378
 namespace Simulator { AttrSlot cEgg_sAttributes[6]; }  // 0x015778f0
 u8 gUnknownFlag = 0;  // 0x015d8b55
 extern "C" u32 g_169e370 = 0;  // 0x0169e370
+extern "C" int sTuning_150c8d8 = 60000;  // 0x0150c8d8

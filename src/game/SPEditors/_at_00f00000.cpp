@@ -80,7 +80,7 @@ struct Container {                                     // object at g_mgr+0x30
     void F_00c68d20(void*);          // 0x00c68d20
 };
 struct B34Obj { void F_eeff40(); };                    // 0x00eeff40
-extern B34Obj   g_016c7b34obj;    // 0x016c7b34
+extern "C" B34Obj   g_016c7b34obj;    // 0x016c7b34
 struct STut { char CheckObject(void*); };              // 0x00efeae0 on 0x015ad328
 extern STut     g_015ad328obj;    // 0x015ad328
 struct Obj74 { void F3BBD0(int, int); void F3DA90(void*, int); }; // 0x00f3bbd0 / 0x00f3da90 on gSimulator+0x74
@@ -256,7 +256,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 // ---- items of slice s00f00610 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern B34Obj   g_016c7b34obj;    // 0x016c7b34
+extern "C" B34Obj   g_016c7b34obj;    // 0x016c7b34
 extern STut     g_015ad328obj;    // 0x015ad328
 
 // ---- items of slice s00f015b0 begin (TODO(rewrite): local stubs, replace by canonical classes)

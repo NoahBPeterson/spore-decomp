@@ -38,8 +38,8 @@ extern "C" void* g_vtblWinTextIWindow[];     // 0x01445410 (WinText for IWindow)
 extern "C" void* g_vtblWinText[];            // 0x01445530 (WinText for ISerializable)
 extern char g_vtblSubWin0;                   // 0x01414b10
 extern char g_vtblSubWin4;                   // 0x014431f8
-extern char g_vtblMsg0;                      // 0x013eb90c (UI::BehaviorMessage)
-extern char g_vtblMsg1;                      // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage;                      // 0x013eb90c (UI::BehaviorMessage)
+extern "C" char vtbl_SlotMessage;                      // 0x013eb844
 extern "C" char g_allocName_13f6b3c;                      // 0x013f6b3c (EASTL allocator name)
 static const float g_calcSizeScale = 30.0f;          // 0x014853bc
 static const float g_calcSizeMaxBound = 100000.0f;       // 0x013f6d90
@@ -354,9 +354,9 @@ struct RawSubWin {
 struct SubtitleMsgCtorHelper : public SubtitleMessage {
     SubtitleMsgCtorHelper() {
         mField30 = 0;
-        mVptr = &g_vtblMsg0;
+        mVptr = &vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&mRefCount, 0);
-        mVptr = &g_vtblMsg1;
+        mVptr = &vtbl_SlotMessage;
         mField38 = 0;
     }
 };

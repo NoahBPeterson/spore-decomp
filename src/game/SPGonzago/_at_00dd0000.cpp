@@ -438,7 +438,7 @@ union LARGE_INTEGER {
 };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INTEGER* lpCount);
 extern "C" Vec4* MakeRotation(const Vec3* axis, const Vec3* in, Vec4* out);
-extern Vec4  g_m48;                                              // 0x015a2d2c (aliases the four above)
+extern "C" Vec4  g_m48;                                              // 0x015a2d2c (aliases the four above)
 struct Timer {
     unsigned int mLo;      // +0x00 (element +0xb0)
     unsigned int mHi;      // +0x04
@@ -947,7 +947,7 @@ struct ObjA_s00dd_be40
     ~ObjA_s00dd_be40() { FUN_00dda9a0(); }
     static void operator delete(void* p) { ::operator delete[](p); }
 };
-extern ObjA_s00dd_be40* g_objA;                                     // [0x016a0b08]
+extern "C" ObjA_s00dd_be40* g_objA;                                     // [0x016a0b08]
 // ---- items of slice s00ddbe40 end
 
 // ---- items of slice s00ddcdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)

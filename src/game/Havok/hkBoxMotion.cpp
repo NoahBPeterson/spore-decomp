@@ -212,8 +212,8 @@ public:
     static hkMemory_s0109_8200* s_instance;                                      // 0x016e4178
 };
 hkMemory_s0109_8200* hkMemory_s0109_8200::s_instance;
-extern hkVector4_s0109_8200 g_hkVector4Zero;              // 0x016e42d0 (created by the hkBoxMotion ctor call)
-extern hkQuaternion g_hkQuaternionIdentity;    // 0x015b9b50
+extern "C" hkVector4_s0109_8200 hkVector4_zero;              // 0x016e42d0 (created by the hkBoxMotion ctor call)
+extern "C" hkQuaternion g_hkQuaternionIdentity;    // 0x015b9b50
 class hkString
 {
 public:
@@ -530,7 +530,7 @@ hkMotion_s0109_8200* hkBoxMotion::clone() const
 {
     hkBoxMotion* m = (hkBoxMotion*)hkMemory_s0109_8200::s_instance->allocateChunk(0x100, 0x2b);
     m->m_memSizeAndFlags = (hkInt16)0x100;
-    new (m) hkBoxMotion(g_hkVector4Zero, g_hkQuaternionIdentity);
+    new (m) hkBoxMotion(hkVector4_zero, g_hkQuaternionIdentity);
     m->m_inertiaAndMassInv.x = 1.0f;
     m->m_inertiaAndMassInv.y = 1.0f;
     m->m_inertiaAndMassInv.z = 1.0f;

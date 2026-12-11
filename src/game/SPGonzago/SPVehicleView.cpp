@@ -416,13 +416,13 @@ struct cSPTransform_s00e9_56f0 {
     }
 };
 namespace SP {
-extern const Matrix3 kIdentityMatrix3;   // 0x016C624C
+extern "C" const Matrix3 kIdentityMatrix3_16c624c;   // 0x016C624C
 }
 namespace SP {
-extern const Vector3 kWobbleAxisSin;     // 0x016C6270
+extern "C" const Vector3 kWobbleAxisSin;     // 0x016C6270
 }
 namespace SP {
-extern const Vector3 kWobbleAxisCos;     // 0x016C627C
+extern "C" const Vector3 kWobbleAxisCos;     // 0x016C627C
 }
 namespace SP {
 float gWobbleAmplitude = 3.1415927f;           // 0x015A8A54
@@ -1468,7 +1468,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     cSPTransform_s00e9_56f0 transform;
     transform.mFlags = 0;
     transform.mModificationCount = 0;
-    transform.mRotation.Assign(kIdentityMatrix3);
+    transform.mRotation.Assign(kIdentityMatrix3_16c624c);
     transform.mOffset = vehicle->mLocomotive.GetPosition();
     transform.mFlags |= 4;
     transform.mModificationCount++;

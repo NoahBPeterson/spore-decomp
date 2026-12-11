@@ -364,8 +364,8 @@ virtual void v25();
 static const float g_Milli = 0.001f;   // 0x013f9428  0.001f (ticks -> seconds)
 static const float g_Sixty = 60.0f;   // 0x013ebc4c  60.0f
 static const float g_One = 1.0f;     // 0x01485720  1.0f
-extern "C" char g_13eb90c[];  // 0x013eb90c  vtbl_UI::BehaviorMessage (symbols/vtable_names.txt)
-extern "C" char g_13eb844[];  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c  vtbl_UI::BehaviorMessage (symbols/vtable_names.txt)
+extern "C" char vtbl_SlotMessage[];  // 0x013eb844
 typedef unsigned int u32;
 typedef unsigned __int64 u64;
 void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
@@ -875,9 +875,9 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
     if (isCivilizationMode ||
         !((bool (__thiscall*)(void*, int))FUN_00c004c0)(self, (int)type)) {
         scratch.msg.mKind = 0;
-        scratch.msg.vtbl = (void**)g_13eb90c;
+        scratch.msg.vtbl = (void**)vtbl_UI_BehaviorMessage;
         _InterlockedExchange((long*)&scratch.msg.mRefCount, 0);
-        scratch.msg.vtbl = (void**)g_13eb844;
+        scratch.msg.vtbl = (void**)vtbl_SlotMessage;
         scratch.msg.m38 = 0;
         scratch.msg.mKind = kUnderAttack;
         scratch.msg.mpObject = self;

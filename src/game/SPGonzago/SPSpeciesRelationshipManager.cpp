@@ -114,7 +114,7 @@ namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern uint32_t cRelationship_sAttributes[5 * 15];              // 0x0156c208 (5 * 0x3c)
+extern "C" uint32_t cRelationship_sAttributes[5 * 15];              // 0x0156c208 (5 * 0x3c)
 }
 namespace Simulator {
 #define ADD(PBASE, IDX, ...) \

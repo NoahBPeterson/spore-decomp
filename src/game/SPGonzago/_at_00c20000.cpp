@@ -20,7 +20,7 @@ extern char DAT_018eb45e;                       // 0x018eb45e
 extern char DAT_018eb4b7;                       // 0x018eb4b7
 extern char DAT_01654c04;                       // 0x01654c04
 extern char DAT_01654c05;                       // 0x01654c05
-extern char DAT_01654c10;                       // 0x01654c10
+extern "C" char DAT_01654c10;                       // 0x01654c10
 #include <math.h>
 #include <new>
 #include <string.h>
@@ -233,7 +233,7 @@ extern char DAT_018eb45e;                       // 0x018eb45e
 extern char DAT_018eb4b7;                       // 0x018eb4b7
 extern char DAT_01654c04;                       // 0x01654c04
 extern char DAT_01654c05;                       // 0x01654c05
-extern char DAT_01654c10;                       // 0x01654c10
+extern "C" char DAT_01654c10;                       // 0x01654c10
 struct cRecord3c { u32 m[0xf]; };
 // ---- items of slice s00c278e0 end
 
@@ -346,7 +346,7 @@ extern float g_1471064;   // 0.5f                 0x01471064
 float g_1572420 = 3.14159274f;
 float g_1572484 = 1.5f;   // 1.5f                 0x01572484
 char g_1572480 = 1;   // global flag          0x01572480
-extern char  g_168de1c;   //                      0x0168de1c
+extern "C" char  g_168de1c;   //                      0x0168de1c
 float g_168de28 = 0.0f;   //                      0x0168de28
 typedef unsigned int  uint;
 typedef unsigned char uchar;
@@ -3246,3 +3246,4 @@ void __stdcall F00c2d220(Ctx* ctx)
 float g_13eb1bc = -1.0f;  // 0x013eb1bc
 Vec3 g_168dd78;  // 0x0168dd78
 float g_169e384 = 0.0f;  // 0x0169e384
+extern "C" char g_168de1c = 0;  // 0x0168de1c

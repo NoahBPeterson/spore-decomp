@@ -888,10 +888,10 @@ static __forceinline void WStr_Free(WStr_s00e2_b9d0& s)
 }
 }
 namespace civroll {
-extern const wchar_t gwPlus[];    // 0x01419de8
+extern "C" const wchar_t gwPlus[];    // 0x01419de8
 }
 namespace civroll {
-extern const wchar_t gwMinus[];   // 0x013faf54
+extern "C" const wchar_t gLineBreakSeq[];   // 0x013faf54
 }
 // ---- items of slice s00e2b9d0 end
 
@@ -1237,7 +1237,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
     {
         {
             WStr_s00e2_b9d0 tmp;
-            WStr_s00e2_b9d0* r = (WStr_s00e2_b9d0*)FUN_006309e0(&tmp, (short const*)gwMinus, (WStr const*)&text);
+            WStr_s00e2_b9d0* r = (WStr_s00e2_b9d0*)FUN_006309e0(&tmp, (short const*)gLineBreakSeq, (WStr const*)&text);
             if (r != &text)
                 text.assign(r->mpBegin, r->mpEnd);
             WStr_Free(tmp);

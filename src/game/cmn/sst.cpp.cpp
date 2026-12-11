@@ -184,7 +184,7 @@ extern uint8_t         g_streamCount;         // 0x016e7bfe
 extern SndStreamState* g_streamStates[];      // 0x016e61e0
 extern SndVoiceSlot*   g_voiceSlots;          // 0x016e7c78
 extern uint8_t         g_channelMap[];        // 0x015ba5fe
-extern int             g_numVoiceParams;      // 0x015bfe38
+extern "C" int             g_numChannels;      // 0x015bfe38
 extern uint8_t         g_defaultPanTable[];   // 0x014cafd2
 uint8_t g_callbackCount = 0;       // 0x016e7c22
 extern void*           g_callbackTable[];     // 0x016e7c58
@@ -240,7 +240,7 @@ void SndStream_startStream(SndStreamState* self)
         short s = g_voiceSlots[n].subVoices[i];
         SndVoiceSlot& slot = g_voiceSlots[s];
         char c = g_channelMap[self->numChannels * 6 + i];
-        for (int j = 0; j < g_numVoiceParams; ++j)
+        for (int j = 0; j < g_numChannels; ++j)
             slot.paramPtr[j] = self->channelGainPtr[j];
         int v = self->channels[c].volume;
         slot.vol1 = v;

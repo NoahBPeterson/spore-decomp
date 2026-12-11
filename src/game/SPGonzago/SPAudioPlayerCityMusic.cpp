@@ -137,7 +137,7 @@ struct Elem6c {
 // ---- items of slice s00ead1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy_(void* d, const void* s, unsigned n);                          // 0x011e0744
 extern "C" __declspec(dllimport) void* __cdecl memmove_imp(void* d, const void* s, unsigned n); // 0x013cc480
-extern void* g_tab_1488420[3];     // 0x01488420
+extern "C" void* g_tab_1488420[3];     // 0x01488420
 extern char PTR_01488444;          // 0x01488444 (vftable)
 extern char PTR_0148843c;          // 0x0148843c
 extern char PTR_0148842c;          // 0x0148842c

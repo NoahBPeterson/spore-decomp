@@ -1936,7 +1936,7 @@ struct Translator {
     uint32_t pad00[5];
     cSpaceInventoryItem_s0103_eff0* mpItem14;                                           // +0x14
 };
-extern Translator* gpTranslator;                                             // 0x016e0d08
+extern "C" Translator* g_16e0d08;                                             // 0x016e0d08
 template <class T> struct intrusive_ptr_s0103_eff0 {
     T* mpObject;
     intrusive_ptr_s0103_eff0() : mpObject(0) {}
@@ -4482,7 +4482,7 @@ void SP::cSPSpaceTrading_s0103_eff0::AddCommodityToInventory(const ResourceKey* 
         RareMessage msg(0xf46092d4);
         msg.SetValue(0, item->GetItemID().instance);
         MessageServer()->SendMSG(msg.mMessageID, &msg, 0);
-        gpTranslator->mpItem14 = (cSpaceInventoryItem_s0103_eff0*)item;
+        g_16e0d08->mpItem14 = (cSpaceInventoryItem_s0103_eff0*)item;
         EventLog()->PostFeedbackEvent(0x554fe3de, 0x131a9f54, 0, 0, 1, 0);
     }
 

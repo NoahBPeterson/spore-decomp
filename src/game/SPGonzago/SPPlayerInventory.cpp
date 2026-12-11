@@ -5,7 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1494d54[];
 extern "C" char g_1494d68[];
-extern "C" char g_1579ed8[];
+extern "C" char kSpaceInventorySerializerList[];  // 0x01579ed8
 
 #include "game/types.h"
 
@@ -325,7 +325,7 @@ struct cSPPlayerInventory : cSpaceInvBase {
     void  SetActiveTool();                             // 0x00ff3e80
     void* GetToolFromToolID(u32* key);                 // 0x00ff3d40
 };
-extern cTranslator* g_16e0d08;   // 0x016e0d08
+extern "C" cTranslator* g_16e0d08;   // 0x016e0d08
 u32 gToolKey[3];                 // 0x016dadec
 u32 gCargoKey[3];                // 0x016daedc
 // ---- items of slice s00ff4120 end
@@ -630,7 +630,7 @@ int __fastcall FUN_00ff4090(GameData* ecx_this, void* edx, void* host)
     int a = ecx_this->GetFieldValues(host);
 
     cVarListSerializer s1;
-    s1.Ctor(ecx_this, (void*)g_1579ed8, 0x1a80d26);
+    s1.Ctor(ecx_this, (void*)kSpaceInventorySerializerList, 0x1a80d26);
     int b = s1.GetFields(host);
     int ab = a + b;
 

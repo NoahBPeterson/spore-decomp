@@ -237,7 +237,7 @@ struct TerrainSampler {
 
     void ProjectPlanes(PlaneList* in, Plane* out);              // 0xb509b0
 };
-extern Vec3 g_normalBias;                                       // 0x1569b1c
+extern "C" Vec3 g_normalBias;                                       // 0x1569b1c
 typedef short s16;
 class hkMemory { public:
     VP4
@@ -1266,8 +1266,8 @@ struct HavokSystem {
 extern bool sRebuildBuildingBodies;      // 0x0167ece0
 bool sRebuildPlanetBodies = false;        // 0x0167ecdb
 extern bool sUseModelCollision;          // 0x0167ecda
-extern float sCollisionScaleA;           // 0x01569b0c
-extern float sCollisionScaleB;           // 0x01569b10
+extern "C" float sCollisionScaleA;           // 0x01569b0c
+extern "C" float sCollisionScaleB;           // 0x01569b10
 extern float sPhantomHeight;             // 0x01569ad0
 extern float sPhantomRadius;             // 0x01569ad4
 extern float sTreePhantomExtraHeight;    // 0x01569ae4
@@ -1613,7 +1613,7 @@ extern int* g_1686a18;   // vector begin
 extern int* g_1686a1c;   // vector end
 int* g_1686a20 = 0;   // vector capacity
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011e0744 memmove
-extern int g_1686a24;                                                  // vector allocator
+extern "C" int g_1686a24;                                                  // vector allocator 0x01686a24
 struct SPVector_00b96600 { void FUN_00b96600(void* pos, const void* key); };  // 0x00B96600
 struct EastlIntVector
 {
@@ -1695,8 +1695,8 @@ public:
     u8 pad[0x80 - 4];                                                        // motion state: transform at +0x10 (position +0x40)
     hkQuaternion_s00b5_2690 m_rotation;                                                 // 0x80
 };
-extern const hkVector4_s00b5_2690 hkVector4_zero;                                       // 0x016e42d0
-extern const hkVector4_s00b5_2690 kHalf_s00b5_2690;                                                // 0x0149d620 (-0.5 x4)
+extern "C" const hkVector4_s00b5_2690 hkVector4_zero;                                       // 0x016e42d0
+extern "C" const hkVector4_s00b5_2690 g_hkQuadRealMinusHalf;                                                // 0x0149d620 (-0.5 x4)
 class hkRigidBody_s00b5_2690 : public hkWorldObject_s00b5_2690 {
 public:
     u8 pad10[0x1c - 0x10];
@@ -3047,7 +3047,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
     float cx = (ext->upper.x + ext->lower.x) * 0.5f;
     float cy = (ext->upper.y + ext->lower.y) * 0.5f;
     float cz = (ext->upper.z + ext->lower.z) * 0.5f;
-    hkVector4_s00b5_2690 k = kHalf_s00b5_2690;
+    hkVector4_s00b5_2690 k = g_hkQuadRealMinusHalf;
     float dot = (cz * rel.z + cy * rel.y) + cx * rel.x;
     float rotatedZ = ((dot * rel.z + (rel.w * rel.w + k.z) * cz) + (cy * rel.x - rel.y * cx) * rel.w) * 2.0f;
     float heightOffset = aabb.m_min.z + rotatedZ;
@@ -4637,3 +4637,4 @@ u8 g_b1 = 0;  // 0x0167ecda
 HT HT_167ed58;  // 0x0167ed58
 HT HT_16852e8;  // 0x016852e8
 int* g_1686a18 = 0;  // 0x01686a18
+extern "C" int g_1686a24 = 0;  // 0x01686a24

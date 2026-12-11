@@ -5590,7 +5590,7 @@ public:
 extern const float g_13eb2ac;  // 0x13eb2ac
 int g_KeyA = -382626818;  // 0x13eb2cc
 int g_KeyB = -462660974;  // 0x13eb2d0
-extern int g_KeyC;  // 0x13eb2d4
+extern "C" int g_KeyC;  // 0x13eb2d4
 int g_KeyD = 555744430;  // 0x13eb2c4
 int g_KeyE = -1247775306;  // 0x13eb2c8
 struct RefreshWStr_s0040_d2d0 {                                            // eastl wstring built from a C string
@@ -11340,3 +11340,4 @@ int CEditorResourceThunk::f(void* p)
 
 // globals this file uses, with the values the game starts with
 uint32_t g_ResType5 = 0;  // 0x015d13b8
+extern "C" int g_KeyC = -1359649903;  // 0x013eb2d4

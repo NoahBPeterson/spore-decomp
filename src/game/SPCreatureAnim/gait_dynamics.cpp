@@ -575,7 +575,7 @@ float kLateralScaleB = 1.2f;        // 0x01551510 (1.2)
 float kDampRangeB = 2.5f;           // 0x01551514 (2.5)
 float kLateralScaleA = 1.2f;        // 0x01551518 (1.2)
 float kDampRangeA = 2.5f;           // 0x0155151c (2.5)
-extern float kExtentScale;          // 0x015514e0 (1.0)
+extern "C" float kExtentScale;          // 0x015514e0 (1.0)
 char gForceFullDamping = 0;     // 0x0166c6b0
 char gFreezeSpin = 0;           // 0x0166c6b1
 float kLargePos = 1e+06f;             // 0x014479b4 (1000000.0f)

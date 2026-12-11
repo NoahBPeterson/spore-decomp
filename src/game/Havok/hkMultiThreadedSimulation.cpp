@@ -105,7 +105,7 @@ extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs);
 extern void* g_hkThreadMemoryTls;    // 0x016e4174
 extern "C" char g_13ef094[];         // vtable
 extern int vtbl_014a1fe0;             // vtable
-extern void* g_imp_InitCrit;              // 0x013cc1c0
+extern "C" void* g_imp_InitCrit;              // 0x013cc1c0
 struct CritSec {                                       // hkCriticalSection, __thiscall (this = the CS)
     void enter();                                      // 0x0107f820, no stack arguments, returns via ret
 };

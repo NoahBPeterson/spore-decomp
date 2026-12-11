@@ -23,14 +23,14 @@ typedef unsigned char uint8;
 typedef unsigned int  uint32;
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32 g_DeformTable[];                                                        // 0x015506c8
+extern "C" uint32 g_DeformTable[];                                                        // 0x015506c8
 extern void   DoInsertValue(void* dst, void* src, int size);                          // 0x011e0744
 extern void   RBTreeInsert(void* node, void* where, void* head, int left);            // 0x009216a0
 extern void*  g_CmdDeformName;                                                        // 0x01551774  "deform"
 extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
 extern void   operator delete[](void* p);                                             // 0x00f47380
 extern __declspec(noreturn) void __stdcall CxxThrowException(void* a, void* b);                 // 0x011e0912
-extern void*  g_TI_cError;                                                            // 0x014f9174
+extern "C" void*  g_TI_cError;                                                            // 0x014f9174
 extern char   g_emptyStr[];                                                           // 0x01667bac
 float g_ThresholdLimit = -0.1f;                                                       // 0x01550b84
 void* g_CapabilitiesVec = 0;                                                      // 0x0166c070

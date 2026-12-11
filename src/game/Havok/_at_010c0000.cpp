@@ -215,7 +215,7 @@ class hkCdBody_s010c_3860
 
 // ---- items of slice s010c44d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkMonitorStreamCurTls;   // 0x016e42a4
-extern const char    hkTimerEnd[];              // 0x0149cc34 (timer end marker)
+extern "C" const char    g_hkTimerEndTag1[];              // 0x0149cc34 (timer end marker)
 static const char hkTtrcTriangle[] = "TriangleShp";          // 0x014a3c30 ("TtrcTriangle")
 extern "C" void hkArrayUtil_grow(void* array, int elemSize);                  // 0x0107f530
 extern "C" void hkArrayUtil_reserveExactly(void* array, int n, int elemSize); // 0x0107f4a0
@@ -238,7 +238,7 @@ static void hkTimerEndStamp()
     void* cur = TlsGetValue(g_hkMonitorStreamCurTls);
     if (cur < end) {
         hkMonitorRecord* r = (hkMonitorRecord*)cur;
-        r->m_name = hkTimerEnd;
+        r->m_name = g_hkTimerEndTag1;
         r->m_time = (uint32_t)__rdtsc();
         TlsSetValue(g_hkMonitorStreamCurTls, r + 1);
     }

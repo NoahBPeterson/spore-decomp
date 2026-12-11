@@ -155,7 +155,7 @@ extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
 extern "C" void  Obj15_200f0(void* buf);                     // 0x007200f0
 extern int g_0140e5b4[];   // 0x0140e5b4 (channel mask table)
 int g_0140e5c8[3] = { 1, 2, 3 };   // 0x0140e5c8 (semantic list)
-extern int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
+extern "C" int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
 struct Elem20 {
     int m0;              // +0x00 (copied from src+0x00)
     int m4;              // +0x04 (copied from src+0x04)

@@ -177,7 +177,7 @@ extern float kFXMaxFloat;               // 0x015B0EDC (FLT_MAX, bounding-box sen
 float kFXRandThreshold = 0.2f;          // 0x015B0EE8 (0.5 random split)
 float kFXHeightCutoff = 0.5f;           // 0x01471064 (height test for the emit map)
 float kFXSampleEpsilon = 30.0f;          // 0x015B0EEC (radius epsilon of the sample jitter)
-extern uint32_t kSurfacePinFlags;       // 0x015B0EE4 (surface record flag mask)
+extern "C" uint32_t kSurfacePinFlags;       // 0x015B0EE4 (surface record flag mask)
 extern "C" double FUN_007d45d0(float lo, float hi);
 namespace EA {
 namespace Random {
@@ -624,7 +624,7 @@ struct SinCosEntry { float s, c; };
 }
 namespace EA {
 namespace Swarm {
-extern SinCosEntry gSinCosTable[16];          // 0x01677840
+extern "C" SinCosEntry gSinCosTable[16];          // 0x01677840
 }
 }
 namespace EA {
@@ -1478,7 +1478,7 @@ extern F1 g16c9b28, g16c9b2c, g16c9b30;          // 0x016c9b28 / 2c / 30  (zero-
 extern F1 g16c9b78, g16c9b7c;                    // 0x016c9b78 / 7c
 extern F1 g16c9b80, g16c9b84, g16c9b88;          // 0x016c9b80 / 84 / 88
 extern F1 g1485720;                              // 0x01485720  (1.0f)
-extern F1 g1418f90;                              // 0x01418f90  (-10000.0f)
+extern "C" F1 g1418f90;                              // 0x01418f90  (-10000.0f)
 extern "C" F1 g_13f0620;                              // 0x013f0620  (+10000.0f)
 void operator delete(void* p);                   // 0x00f47380
 struct Matrix33Ctor {
@@ -2145,7 +2145,7 @@ typedef bool (*PhysicsUpdateFn)(cParticle_s00f7_caf0* p, float dt, cParticlesDes
 }
 namespace EA {
 namespace Swarm {
-extern PhysicsUpdateFn sPhysicsUpdate[];                          // 0x015B0EBC
+extern "C" PhysicsUpdateFn sPhysicsUpdate[];                          // 0x015B0EBC
 }
 }
 namespace EA {
@@ -4609,3 +4609,4 @@ F1 g16c9b30;  // 0x016c9b28
 PoolAllocator sPool;  // 0x016c9b58
 F1 g16c9b7c;  // 0x016c9b78
 F1 g16c9b88;  // 0x016c9b80
+extern "C" uint32_t kSurfacePinFlags = 14;  // 0x015b0ee4

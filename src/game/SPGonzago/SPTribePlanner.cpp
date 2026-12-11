@@ -900,7 +900,7 @@ int GetToolOrderSlot(void* pTool);
 // ---- items of slice s00ce3eb0 end
 
 // ---- items of slice s00ce4e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kEastlAllocatorFile[];                       // allocator.h source path
+extern "C" const char kEastlAllocFile[];                       // allocator.h source path 0x013ebb38
 void* operator_new(size_t nSize, const char* pName, int a, int b, const void* pFile, int nLine);
 void* FUN_00ce29c0(void** ppResult, void* pFirst, void* pLast, void* pDest, void* pOwner);
 void* FUN_00ce2b30(void* pFirst, void* pLast, void* pDest);
@@ -2888,7 +2888,7 @@ void* FUN_00ce4e10(void* pFirst, void* pLast, void* pDest)
             PlannerStepData* pNew = nullptr;
             if (nCount != 0)
                 pNew = (PlannerStepData*)operator_new(nCount * 0x58, "Simulator", 0, 0,
-                                                      kEastlAllocatorFile, 0xd1);
+                                                      kEastlAllocFile, 0xd1);
             pOut->mpStepsCapacity = (PlannerStepData*)((char*)pNew + nCount * 0x58);
             pOut->mpStepsBegin = pNew;
             pOut->mpStepsEnd = pNew;
@@ -3103,7 +3103,7 @@ void PlannerStepVector::FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount, con
     PlannerStepData* pNew = nullptr;
     if (nRequired != 0)
         pNew = (PlannerStepData*)operator_new(nRequired * 0x58, "Simulator", 0, 0,
-                                              kEastlAllocatorFile, 0xd1);
+                                              kEastlAllocFile, 0xd1);
     PlannerStepData* pOldBegin = pVec->mpBegin;
     PlannerStepData* pOldEnd = pVec->mpEnd;
     void* pMid = FUN_00ce2930(pOldBegin, pPos, pNew);
@@ -3204,7 +3204,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
     PlannerGroup_s00ce_4e10* pNew = nullptr;
     if (nRequired != 0)
         pNew = (PlannerGroup_s00ce_4e10*)operator_new(nRequired * 0x18, "Simulator", 0, 0,
-                                           kEastlAllocatorFile, 0xd1);
+                                           kEastlAllocFile, 0xd1);
     PlannerGroup_s00ce_4e10* pOldBegin = pVec->mpBegin;
     PlannerGroup_s00ce_4e10* pOldEnd = pVec->mpEnd;
     void* pMid = FUN_00ce4e10(pOldBegin, pPos, pNew);
@@ -3252,7 +3252,7 @@ void PlannerGroupVector::FUN_00ce5e90(PlannerGroup_s00ce_4e10* pPos, PlannerGrou
     }
     if (nNewCapacity != 0)
         pNew = (PlannerGroup_s00ce_4e10*)operator_new(nNewCapacity * 0x18, "Simulator", 0, 0,
-                                           kEastlAllocatorFile, 0xd1);
+                                           kEastlAllocFile, 0xd1);
     PlannerGroup_s00ce_4e10* pOldBegin = pVec->mpBegin;
     PlannerGroup_s00ce_4e10* pMid = (PlannerGroup_s00ce_4e10*)FUN_00ce4e10(pOldBegin, pPos, pNew);
     FUN_00ce2c10(pOldBegin, pPos, pNew);

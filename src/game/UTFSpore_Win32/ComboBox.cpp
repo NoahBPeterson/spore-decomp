@@ -22,7 +22,7 @@ extern "C" char g_vtbl_ResourceAsync[];     // 0x013fa72c
 extern "C" char g_vtbl_ComboBoxDrawable2[]; // 0x01441670
 extern "C" char g_vtbl_ComboBoxDrawable1[]; // 0x01441688
 extern "C" char g_vtbl_ComboBoxDrawable0[]; // 0x014416a0
-extern "C" char g_154eea0[];                // 0x0154eea0
+extern "C" char kSerTypeTable[];                // 0x0154eea0
 extern uint8_t g_vtbl_WinComboBox0[];       // 0x01441890
 extern uint8_t g_vtbl_WinComboBox1[];       // 0x01441770
 extern uint8_t g_vtbl_WinComboBox2[];       // 0x01440fe8
@@ -443,7 +443,7 @@ extern "C" uint8_t __cdecl WinComboBox_GetValuesProp(uint32_t* pOut, uint32_t pT
         pOut[1] = reinterpret_cast<uint32_t>(arr);
 
         uint32_t kind = (*reinterpret_cast<uint16_t*>(pInfo + 0xc)) & 0xfff;
-        pOut[0] = reinterpret_cast<uint32_t*>(g_154eea0)[kind];
+        pOut[0] = reinterpret_cast<uint32_t*>(kSerTypeTable)[kind];
 
         if (arr != 0) {
             uint32_t* dst = arr;

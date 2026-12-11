@@ -1361,7 +1361,7 @@ extern uint32_t g_nUFOInventoryArg;             // 0x0150d6dc
 extern uint32_t g_nCheatFlagKey;                // 0x061f1454
 extern uint8_t g_vtblPlayerPlanetData[];        // 0x01465d64  vtable object
 extern uint8_t g_vtblSpacePlayerWarData[];      // 0x01472cc8  vtable object
-extern wchar_t g_wstrCheatWarning[];            // 0x01472cd8  L"Hey, you just cheated! ..."
+extern "C" wchar_t g_wstrCheatWarning[];            // 0x01472cd8  L"Hey, you just cheated! ..."
 extern wchar_t g_wstrEmpty16[];                 // 0x01667bac  eastl::gEmptyString16
 void*   __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
                              const char* pFile, int32_t nLine);                 // 0x00f473a0

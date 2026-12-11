@@ -1918,9 +1918,9 @@ cSPUIAssetBrowser_s0064_c8e0* AssetBrowser_s0064_c8e0();                        
 uint32_t SPIDFromName(const char* name);                         // 0x00571cf0
 bool KeysEqual(const ResourceKey_s0064_c8e0* a, const ResourceKey_s0064_c8e0* b);      // 0x004eb930
 extern AppProperties* sAppProperties;                            // 0x015fd918
-extern const ResourceKey_s0064_c8e0 kPollinateFailedDialog;                 // 0x01525840
-extern const ResourceKey_s0064_c8e0 kConfirmDialogA;                        // 0x015258b8
-extern const ResourceKey_s0064_c8e0 kConfirmDialogB;                        // 0x015258c4
+extern "C" const ResourceKey_s0064_c8e0 kPollinateFailedDialog;                 // 0x01525840
+extern "C" const ResourceKey_s0064_c8e0 kConfirmDialogA;                        // 0x015258b8
+extern "C" const ResourceKey_s0064_c8e0 kConfirmDialogB;                        // 0x015258c4
 __forceinline void cSPUIAssetBrowser_s0064_c8e0::HideLargeViewA() {
     AuthManager_s0064_c8e0()->IsLoggedIn();
     if (mpAssetListData) {

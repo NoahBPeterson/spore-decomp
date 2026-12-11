@@ -61,10 +61,10 @@ struct cPropRecord
     uint32_t     mValue1;                 // +0x20
     uint32_t     mValue2;                 // +0x24
 };
-extern cPropRecord gPropTable_16b2c40[];  // 0x016b2c40
-extern cPropRecord gPropTable_16b1430[];  // 0x016b1430
-extern cPropRecord gPropTable_16b2f10[];  // 0x016b2f10
-extern cPropRecord gPropTable_15a7948[];  // 0x015a7948
+extern "C" cPropRecord gPropTable_16b2c40[];  // 0x016b2c40
+extern "C" cPropRecord gPropTable_16b1430[];  // 0x016b1430
+extern "C" cPropRecord gPropTable_16b2f10[];  // 0x016b2f10
+extern "C" cPropRecord gPropTable_15a7948[];  // 0x015a7948
 // ---- items of slice s01373120 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -109,13 +109,13 @@ extern cFieldDef g_16b119c[11];  // 0x016b119c
 
 // ---- items of slice s013774e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_dtCell;        // 0x016ad4b0  _DT_CELL_SP__3VcTypeDef_1_B
-extern int g_dtPopulation;  // 0x016b0a80  _DT_CELL_POPULATION...
-extern int g_dtDistribute;  // 0x016ad3fc  DT_CELL_DISTRIBUTE
-extern int g_dtCluster;     // 0x016b0d28  DT_CELL_CLUSTER
-extern int g_dtPlant;       // 0x016b0bb8  DT_CELL_PLANT
-extern int g_dtEncounter;   // 0x016b0ca4  DT_CELL_ENCOUNTER
-extern int g_dtLevelEntry;  // 0x016b10a4  DT_LEVEL_ENTRY
-extern int g_dtAdvectEntry; // 0x016b0f3c  DT_ADVECT_ENTRY
+extern "C" int g_dtPopulation;  // 0x016b0a80  _DT_CELL_POPULATION...
+extern "C" int g_dtDistribute;  // 0x016ad3fc  DT_CELL_DISTRIBUTE
+extern "C" int g_dtCluster;     // 0x016b0d28  DT_CELL_CLUSTER
+extern "C" int g_dtPlant;       // 0x016b0bb8  DT_CELL_PLANT
+extern "C" int g_dtEncounter;   // 0x016b0ca4  DT_CELL_ENCOUNTER
+extern "C" int g_dtLevelEntry;  // 0x016b10a4  DT_LEVEL_ENTRY
+extern "C" int g_dtAdvectEntry; // 0x016b0f3c  DT_ADVECT_ENTRY
 extern int g_kTilings;      // 0x01482a78  _kTilings_SP__3QBUcEnumParseInfo_ArgScript_EA__B
 cFieldDef gPartsFieldDefs[13];  // 0x016b222c
 cFieldDef gPopulationFieldDefs[7];   // 0x015a77cc
@@ -159,12 +159,12 @@ namespace SP {
     u32 sHash_s0137_b550(const char *text);                 // 0x00e4a9d0  ?sHash@SP@@YAIPBD@Z
 }
 extern const f32 DAT_013eb1bc;                    // 0x013eb1bc  -1.0f
-extern const u8 DT_EFFECTMAP_ENTRY_BACKGROUND;        // 0x016b0ad8
-extern const u8 DT_EFFECTMAP_ENTRY_FOREGROUND;        // 0x016ad5e4
-extern const u8 DT_EFFECTMAP_ENTRY_TRACER;            // 0x016b0b8c
-extern const u8 DT_EFFECTMAP_ENTRY_TRACER_BACKGROUND; // 0x016ad614
-extern const u8 DT_EFFECTMAP_ENTRY_SKYBOX;            // 0x016ad484
-extern const u8 DT_EFFECTMAP_ENTRY_TILE_BACKGROUND;   // 0x016b0cd0
+extern "C" const u8 DT_EFFECTMAP_ENTRY_BACKGROUND;        // 0x016b0ad8
+extern "C" const u8 DT_EFFECTMAP_ENTRY_FOREGROUND;        // 0x016ad5e4
+extern "C" const u8 DT_EFFECTMAP_ENTRY_TRACER;            // 0x016b0b8c
+extern "C" const u8 DT_EFFECTMAP_ENTRY_TRACER_BACKGROUND; // 0x016ad614
+extern "C" const u8 DT_EFFECTMAP_ENTRY_SKYBOX;            // 0x016ad484
+extern "C" const u8 DT_EFFECTMAP_ENTRY_TILE_BACKGROUND;   // 0x016b0cd0
 extern const u8 g_kTilingsEnumParseInfo;         // 0x01482a78
 u32 g_e311Table[79];    // 0x016b28e4 .. 0x016b2a1c  ($E311, tiling tool)
 u32 g_e315Table[69];    // 0x015a679c .. 0x015a68ac  ($E315, effect map)
@@ -172,7 +172,7 @@ u32 g_e315Table[69];    // 0x015a679c .. 0x015a68ac  ($E315, effect map)
 
 // ---- items of slice s00e4c9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  g_layerCatalog[];      // 0x015a7584
-extern char  g_15a758c[];           // 0x015a758c
+extern "C" char  g_15a758c[];           // 0x015a758c
 extern char  g_15a774c[];           // 0x015a774c
 extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/context pointer)
 extern char vtbl_1482de8[], vtbl_13ebcdc[], vtbl_13eb938[], vtbl_1482d38[], vtbl_1482d24[];
@@ -3088,3 +3088,10 @@ cFieldDef g_16b119c[11];  // 0x016b119c
 cFieldDef g_16b1584[11];  // 0x016b1584
 cFieldDef g_16b1bc4[3];  // 0x016b1bc4
 int G[512];  // 0x016b312c
+extern "C" int g_dtPopulation = 0;  // 0x016b0a80
+extern "C" int g_dtLevelEntry = 0;  // 0x016b10a4
+extern "C" int g_dtEncounter = 0;  // 0x016b0ca4
+extern "C" int g_dtAdvectEntry = 0;  // 0x016b0f3c
+extern "C" int g_dtCluster = 0;  // 0x016b0d28
+extern "C" int g_dtPlant = 0;  // 0x016b0bb8
+extern "C" int g_dtDistribute = 0;  // 0x016ad3fc

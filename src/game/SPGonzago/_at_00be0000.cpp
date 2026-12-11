@@ -672,7 +672,7 @@ float g_C480 = 0.0f;   // 0x0168c480
 float g_C484 = 0.0f;   // 0x0168c484
 float g_C488 = 0.0f;   // 0x0168c488
 float g_C48C = 0.0f;   // 0x0168c48c
-extern char g_smDataSerializerList_cCultureSet[];   // 0x0156fa30
+extern "C" char g_smDataSerializerList_cCultureSet[];   // 0x0156fa30
 #pragma function(memset)
 struct Vector3_s00be_eb70 {
     float x, y, z;
@@ -680,7 +680,7 @@ struct Vector3_s00be_eb70 {
     Vector3_s00be_eb70(const Vector3_s00be_eb70& o) : x(o.x), y(o.y), z(o.z) {}
     Vector3_s00be_eb70(float a, float b, float c) : x(a), y(b), z(c) {}
 };
-extern Vector3_s00be_eb70 g_PointOffsets[8];   // 0x01469150
+extern "C" Vector3_s00be_eb70 g_PointOffsets[8];   // 0x01469150
 struct SpVector_s00be_eb70 {
     Vector3_s00be_eb70* mpBegin;
     Vector3_s00be_eb70* mpEnd;
@@ -901,7 +901,7 @@ struct cVarListSerializer_s00be_eb70 {
 // ---- items of slice s00beeb70 end
 
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_167a60c;                                // 0x167a60c SimSingleton
+extern "C" void* gSimSingleton_167a60c;                                // 0x167a60c SimSingleton
 extern float g_1485378;                                // 0x1485378
 float g_1486374 = 0.8f;                                // 0x1486374
 extern float g_13ec480;                                // 0x13ec480
@@ -2149,15 +2149,15 @@ void CStub::FUN_00befc40(CivObject* src)
 // @ 0x00befd30
 void* SimSingletonAccessor_00befd30()
 {
-    if (g_167a60c == 0) {
+    if (gSimSingleton_167a60c == 0) {
         CtorStub* p = (CtorStub*)operator new[](0xc8, g_145f924, 0, 0, 0, 0);
         if (p) {
-            g_167a60c = p->SimSingleton_ctor();
-            return *(void**)((char*)g_167a60c + 0xac);
+            gSimSingleton_167a60c = p->SimSingleton_ctor();
+            return *(void**)((char*)gSimSingleton_167a60c + 0xac);
         }
-        g_167a60c = 0;
+        gSimSingleton_167a60c = 0;
     }
-    return *(void**)((char*)g_167a60c + 0xac);
+    return *(void**)((char*)gSimSingleton_167a60c + 0xac);
 }
 
 // @ 0x00befd80

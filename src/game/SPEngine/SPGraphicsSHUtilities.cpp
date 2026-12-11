@@ -7,10 +7,10 @@
 #include "rw/math/vpu/Vector4.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float kSH_Y_00, kSH_Y_1x;
-extern float kSH_Y_2_2, kSH_Y_2_1, kSH_Y_20, kSH_Y_21, kSH_Y_22;
-extern float kSH_Y_3_3, kSH_Y_3_2, kSH_Y_3_1, kSH_Y_30, kSH_Y_31, kSH_Y_32, kSH_Y_33;
-extern float kSH_Y_4_4, kSH_Y_4_3, kSH_Y_4_2, kSH_Y_4_1, kSH_Y_40, kSH_Y_41, kSH_Y_42, kSH_Y_43, kSH_Y_44;
+extern "C" float kSH_Y_00; extern float kSH_Y_1x;  // 0x01634100
+extern "C" float kSH_Y_2_2; extern "C" float kSH_Y_2_1; extern "C" float kSH_Y_20; extern "C" float kSH_Y_21; extern "C" float kSH_Y_22;  // 0x01634088
+extern "C" float kSH_Y_3_3; extern "C" float kSH_Y_3_2; extern "C" float kSH_Y_3_1; extern "C" float kSH_Y_30; extern "C" float kSH_Y_31; extern "C" float kSH_Y_32; extern "C" float kSH_Y_33;  // 0x01634060
+extern "C" float kSH_Y_4_4; extern "C" float kSH_Y_4_3; extern "C" float kSH_Y_4_2; extern "C" float kSH_Y_4_1; extern "C" float kSH_Y_40; extern "C" float kSH_Y_41; extern "C" float kSH_Y_42; extern "C" float kSH_Y_43; extern "C" float kSH_Y_44;  // 0x01634110
 extern float kPi; // 0x0153ae10
 #include <math.h>
 #include <string.h>
@@ -181,38 +181,38 @@ extern const float kAtmosZH3 = -0.5401834f;     // 0x0140ebd0
 extern const float kAtmosZH4 = 8.5553525e-05f;     // 0x0140ebcc
 extern const float kAtmosZH5 = 0.29785994f;     // 0x0140ebc8
 extern const float kAtmosZH6 = -0.00043937776f;     // 0x0140ebc4
-extern const CubeFaceDesc kCubeFaces[6]; // 0x0140eae8
-extern const CubeAxisMap kCubeAxes[3];   // 0x0140eac4
+extern "C" const CubeFaceDesc kCubeFaces[6]; // 0x0140eae8
+extern "C" const CubeAxisMap kCubeAxes[3];   // 0x0140eac4
 const float* CalcHGPhaseZH(float a, const float* src, int order, float* dst);
 const float* CalcHGPhaseZHAdd(float a, const float* src, int order, float* dst);
 struct ZHDesc { signed char i, j, k; char pad; float w; };
-extern const ZHDesc kZHBasisTriples3[];                         // 0x0153a330, the same table as kBasisTriples3
-extern const ZHDesc kZHBasisTriples4[];                         // 0x0153a400
-extern const ZHDesc kZHBasisTriples5[];                         // 0x0153a670
+extern "C" const ZHDesc kZHBasisTriples3[];                         // 0x0153a330, the same table as kBasisTriples3
+extern "C" const ZHDesc kZHBasisTriples4[];                         // 0x0153a400
+extern "C" const ZHDesc kZHBasisTriples5[];                         // 0x0153a670
 
-extern float kSH_Y_00;        // 0x01634100
+extern "C" float kSH_Y_00;        // 0x01634100
 float kSH_Y_1 = 0.0f;         // 0x0163414c  (shared by the three l=1 terms)
-extern float kSH_Y_2_2;       // 0x016340a4
-extern float kSH_Y_2_1;       // 0x01634088
-extern float kSH_Y_20;        // 0x01634058
-extern float kSH_Y_21;        // 0x01634138
-extern float kSH_Y_22;        // 0x0163406c
-extern float kSH_Y_3_3;       // 0x01634050
-extern float kSH_Y_3_2;       // 0x016340c4
-extern float kSH_Y_3_1;       // 0x016340f4
-extern float kSH_Y_30;        // 0x01634118
-extern float kSH_Y_31;        // 0x01634060
-extern float kSH_Y_32;        // 0x0163416c
-extern float kSH_Y_33;        // 0x016340f0
-extern float kSH_Y_4_4;       // 0x0163408c
-extern float kSH_Y_4_3;       // 0x01634128
-extern float kSH_Y_4_2;       // 0x016341e4
-extern float kSH_Y_4_1;       // 0x01634070
-extern float kSH_Y_40;        // 0x0163400c
-extern float kSH_Y_41;        // 0x016340b8
-extern float kSH_Y_42;        // 0x016341f0
-extern float kSH_Y_43;        // 0x0163412c
-extern float kSH_Y_44;        // 0x01634110
+extern "C" float kSH_Y_2_2;       // 0x016340a4
+extern "C" float kSH_Y_2_1;       // 0x01634088
+extern "C" float kSH_Y_20;        // 0x01634058
+extern "C" float kSH_Y_21;        // 0x01634138
+extern "C" float kSH_Y_22;        // 0x0163406c
+extern "C" float kSH_Y_3_3;       // 0x01634050
+extern "C" float kSH_Y_3_2;       // 0x016340c4
+extern "C" float kSH_Y_3_1;       // 0x016340f4
+extern "C" float kSH_Y_30;        // 0x01634118
+extern "C" float kSH_Y_31;        // 0x01634060
+extern "C" float kSH_Y_32;        // 0x0163416c
+extern "C" float kSH_Y_33;        // 0x016340f0
+extern "C" float kSH_Y_4_4;       // 0x0163408c
+extern "C" float kSH_Y_4_3;       // 0x01634128
+extern "C" float kSH_Y_4_2;       // 0x016341e4
+extern "C" float kSH_Y_4_1;       // 0x01634070
+extern "C" float kSH_Y_40;        // 0x0163400c
+extern "C" float kSH_Y_41;        // 0x016340b8
+extern "C" float kSH_Y_42;        // 0x016341f0
+extern "C" float kSH_Y_43;        // 0x0163412c
+extern "C" float kSH_Y_44;        // 0x01634110
 static inline const float* zhVec(const __m128* base, int idx)
 {
     return reinterpret_cast<const float*>(base + idx);
@@ -2324,3 +2324,25 @@ void CalcAtmosphereZH(int count, const float* entries, int order, void* out)
         SP_MultiplyZH(5, tmp, zh, out, kZHBasisTriples5);
     }
 }
+extern "C" float kSH_Y_31 = 0.0f;  // 0x01634060
+extern "C" float kSH_Y_3_3 = 0.0f;  // 0x01634050
+extern "C" float kSH_Y_2_1 = 0.0f;  // 0x01634088
+extern "C" float kSH_Y_2_2 = 0.0f;  // 0x016340a4
+extern "C" float kSH_Y_44 = 0.0f;  // 0x01634110
+extern "C" float kSH_Y_21 = 0.0f;  // 0x01634138
+extern "C" float kSH_Y_42 = 0.0f;  // 0x016341f0
+extern "C" float kSH_Y_33 = 0.0f;  // 0x016340f0
+extern "C" float kSH_Y_43 = 0.0f;  // 0x0163412c
+extern "C" float kSH_Y_00 = 0.0f;  // 0x01634100
+extern "C" float kSH_Y_4_3 = 0.0f;  // 0x01634128
+extern "C" float kSH_Y_41 = 0.0f;  // 0x016340b8
+extern "C" float kSH_Y_4_2 = 0.0f;  // 0x016341e4
+extern "C" float kSH_Y_4_4 = 0.0f;  // 0x0163408c
+extern "C" float kSH_Y_4_1 = 0.0f;  // 0x01634070
+extern "C" float kSH_Y_30 = 0.0f;  // 0x01634118
+extern "C" float kSH_Y_32 = 0.0f;  // 0x0163416c
+extern "C" float kSH_Y_22 = 0.0f;  // 0x0163406c
+extern "C" float kSH_Y_3_2 = 0.0f;  // 0x016340c4
+extern "C" float kSH_Y_40 = 0.0f;  // 0x0163400c
+extern "C" float kSH_Y_3_1 = 0.0f;  // 0x016340f4
+extern "C" float kSH_Y_20 = 0.0f;  // 0x01634058

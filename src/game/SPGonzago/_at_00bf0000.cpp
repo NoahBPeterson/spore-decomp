@@ -21,7 +21,7 @@ extern float g_1485720;                                // 0x1485720 1.0f
 extern float g_146935c;                                // 0x146935c 1200.0f
 extern float g_1471064;                                // 0x1471064
 extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
-extern int   g_1570840[256];                           // 0x1570840 tuning weights
+extern "C" int   g_1570840[256];                           // 0x1570840 tuning weights
 #include <math.h>
 #include "sse_helpers.h"
 #include "SP/cGameNounManager.h"
@@ -260,7 +260,7 @@ extern float g_1485720;                                // 0x1485720 1.0f
 extern float g_146935c;                                // 0x146935c 1200.0f
 extern float g_1471064;                                // 0x1471064
 extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
-extern int   g_1570840[256];                           // 0x1570840 tuning weights
+extern "C" int   g_1570840[256];                           // 0x1570840 tuning weights
 // ---- items of slice s00befc40 end
 
 // ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -311,7 +311,7 @@ static inline const Vec3* GetPos(SpatialSub* s) { return (const Vec3*)((VFP)((*(
 // ---- items of slice s00bf1ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int g_civStarCountScale = 0; // 0x0169cb64
 extern "C" int  g_cityHousingDiv;    // 0x0169c088
-extern "C" int  DAT_0167a60c;        // 0x0167a60c  Simulator::SimSingleton*
+extern "C" int  gSimSingleton_167a60c;        // 0x0167a60c  Simulator::SimSingleton*
 extern "C" char DAT_0145f924[] = "Simulator/SimSingleton";      // 0x0145f924  "Simulator/SimSingleton"
 extern "C" int  g_specialtyTable[];  // 0x01469298  int[?][3]
 typedef unsigned char byte;
@@ -1261,7 +1261,7 @@ struct Entity_s00bf_b020 {
     void SetJustEyeCandy(bool eyeCandy);       // 0x00c9ecb0 (ret 4)
 };
 struct Rel { float FUN_00ceee30(Entity_s00bf_b020* a, struct Game* g); };   // 0x00ceee30 (ret 8), object 0x169c254
-extern Rel g_Rel;                      // 0x0169c254
+extern "C" Rel g_Rel;                      // 0x0169c254
 struct Timer_s00bf_b020 {
     uint32_t pad[8];
     unsigned long long GetElapsedTime();   // 0x00bc3190
@@ -2421,18 +2421,18 @@ void* cGameData::func40h()
 
 done:
     int cityCount = (int)((mListEnd - mListBegin) >> 2);
-    if (DAT_0167a60c == 0)
+    if (gSimSingleton_167a60c == 0)
     {
         int obj = (int)EAAllocate(200, DAT_0145f924, 0, 0, 0, 0);
         if (obj != 0)
         {
             SimSingleton_ctor((void*)obj);
-            DAT_0167a60c = obj;
+            gSimSingleton_167a60c = obj;
         }
         else
-            DAT_0167a60c = 0;
+            gSimSingleton_167a60c = 0;
     }
-    if (cityCount == *(int*)(DAT_0167a60c + 0xac))
+    if (cityCount == *(int*)(gSimSingleton_167a60c + 0xac))
     {
         self[0x486] = 0;
         self[0x48c] = 0;
@@ -2815,21 +2815,21 @@ void __fastcall FUN_00bf3180(int* self)
 {
 	if ((*(int*)((char*)self + 0xa0) - *(int*)((char*)self + 0x9c)) & 0xfffffffc)
 	{
-		if (DAT_0167a60c == 0)
+		if (gSimSingleton_167a60c == 0)
 		{
 			int p = (int)EAAllocate(0xc8, DAT_0145f924, 0, 0, 0, 0);
 			if (p != 0)
 			{
 				SimSingleton_ctor((void*)p);
-				DAT_0167a60c = p;
+				gSimSingleton_167a60c = p;
 			}
 			else
 			{
-				DAT_0167a60c = 0;
+				gSimSingleton_167a60c = 0;
 			}
 		}
 
-		if (*(int*)(DAT_0167a60c + 0xb0) <= 0)
+		if (*(int*)(gSimSingleton_167a60c + 0xb0) <= 0)
 		{
 			int* civ = (int*)self[0x27];
 			if (civ != 0)
@@ -6171,3 +6171,4 @@ extern "C" byte DAT_0168bd6c = 0;  // 0x0168bd6c
 char DAT_0168cb0c[56];  // 0x0168cb0c
 unsigned char g_168d12c[64];  // 0x0168d12c
 char g_169c253 = 0;  // 0x0169c253
+extern "C" int g_civAttributes_s00bf_1ba0 = 0;  // 0x0156faa8

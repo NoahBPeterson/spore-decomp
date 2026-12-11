@@ -91,19 +91,19 @@ extern void* sVtblSubdivOwnerSecondary[];              // 0x014188c0
 // Retail constants & globals
 extern EA::Random::RandomLinearCongruential sRandom_Swarm;   // 0x016778dc
 Vec4f gDefaultSampleColor;                            // 0x01678318
-float gSinCosTable[32];                               // 0x01677840 {sin, cos} per step
+extern "C" { float gSinCosTable[32]; }                               // 0x01677840 {sin, cos} per step
 float gSinCosInvStep = 0.0f;                                 // 0x01678278
 float gSinCosStep = 0.0f;                                    // 0x01678300
-extern const Vec2f kVector2Zero;                             // 0x0167824c
-extern const Vec2f kVector2One;                              // 0x01678260
-extern const Vec3f kVector3One;                              // 0x01678230
-extern const Vec3f kVector3Zero;                             // 0x0167827c
-extern const Mat33f kMatrix3Identity;                        // 0x01678328
+extern "C" const Vec2f kVector2Zero;                             // 0x0167824c
+extern "C" const Vec2f kVector2One;                              // 0x01678260
+extern "C" const Vec3f kVector3One;                              // 0x01678230
+extern "C" const Vec3f kVector3Zero_16d6710;                             // 0x0167827c
+extern "C" const Mat33f kMatrix3Identity_1678328;                        // 0x01678328
 extern const float kDegToRad;                                // 0x01678314
 static const float kQuarter = 0.25f;                                 // 0x013eb8a0
 static const float kRingAngleOffset4 = 4.0f;                        // 0x014853e0
 static const float kRingAngleOffset6 = 6.0f;                        // 0x0147b9f0
-extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
+extern "C" const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 
 // Retail heap & random helpers
 extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
@@ -204,10 +204,10 @@ static __forceinline Mat33f MulMat33(const Mat33f& a, const Mat33f& b)
 inline EA::Swarm::cTransform::cTransform()
     : mFlags(0), mModificationCount(0)
 {
-    mTranslation.x = kVector3Zero.x;
-    mTranslation.y = kVector3Zero.y;
-    mTranslation.z = kVector3Zero.z;
-    static_cast<cSPMatrix3&>(mRotation) = kMatrix3Identity;
+    mTranslation.x = kVector3Zero_16d6710.x;
+    mTranslation.y = kVector3Zero_16d6710.y;
+    mTranslation.z = kVector3Zero_16d6710.z;
+    static_cast<cSPMatrix3&>(mRotation) = kMatrix3Identity_1678328;
     mScale = 1.0f;
 }
 
@@ -416,8 +416,8 @@ struct cHalton3D {
     int mIndex;              // +0x0c
     int mDigits3;            // +0x10
     int mDigits5;            // +0x14
-    cHalton3D() : mValue(kVector3Zero), mIndex(0), mDigits3(0), mDigits5(0) {}
-    explicit cHalton3D(int) : mIndex(0), mDigits3(0), mDigits5(0) { mValue.x = kVector3Zero.x; mValue.y = kVector3Zero.y; mValue.z = kVector3Zero.z; }
+    cHalton3D() : mValue(kVector3Zero_16d6710), mIndex(0), mDigits3(0), mDigits5(0) {}
+    explicit cHalton3D(int) : mIndex(0), mDigits3(0), mDigits5(0) { mValue.x = kVector3Zero_16d6710.x; mValue.y = kVector3Zero_16d6710.y; mValue.z = kVector3Zero_16d6710.z; }
     void Seed(int index);    // 0x00a7c540
     int Next();              // 0x00a7c450
 };
@@ -536,7 +536,7 @@ void CollectDrawInfoResources(cDistributeDrawInfo* drawInfo, unsigned char isMod
                               cResourceRecord** out, int* capacity);                       // 0x00a6c7a0
 
 typedef void (__cdecl* RenderFn)(cDistributeEffect* mesh, cITextureParticleRenderer* ctx, uint8_t* offsets);
-extern RenderFn gRenderFns[];                                                              // 0x016781b0
+extern "C" RenderFn gRenderFns[];                                                              // 0x016781b0
 
 // Helper vector routines (other TUs / this TU)
 void* UninitCopySamplesToOut(cDistributeSample** out, const cDistributeSample* first,
@@ -4594,7 +4594,7 @@ BumpFlat110_s(step); BumpInline32(step); BumpInline32(step); BumpInline32(step);
         } else {
             PushSampleCall(mSamples, *sda.Init(sampleTransform, 0));
         }
-        PushBounds(outBounds, kVector3Zero, kVector3One);
+        PushBounds(outBounds, kVector3Zero_16d6710, kVector3One);
         return;
     }
     }

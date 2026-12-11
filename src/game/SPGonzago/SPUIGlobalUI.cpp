@@ -397,7 +397,7 @@ extern char  g147f09c;        // 0x0147f09c
 extern char  g147f0a0;        // 0x0147f0a0
 extern char  g147f0a4;        // 0x0147f0a4
 extern char  g147f0a8;        // 0x0147f0a8
-extern char  g147f0ac;        // 0x0147f0ac
+extern "C" char  g147f0ac;        // 0x0147f0ac
 extern char  g15a4ae0;        // 0x015a4ae0
 void* g169e3e8 = 0;        // 0x0169e3e8  gpCreatureTokenTranslator
 extern void* g16c7aa4;        // 0x016c7aa4  (pointer to a global object)
@@ -2853,3 +2853,4 @@ char g147f0a0 = 68;  // 0x0147f0a0
 char g147f0a4 = -107;  // 0x0147f0a4
 char g147f0a8 = -105;  // 0x0147f0a8
 extern "C" char g_15a4854[12] = { -66, 117, 106, -111, 4, -79, -79, 0, -24, -3, -10, -11 };  // 0x015a4854
+extern "C" char g147f0ac = 92;  // 0x0147f0ac

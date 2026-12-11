@@ -211,8 +211,8 @@ struct cCreatureBone {                                                       // 
 
 }  // namespace nSPSkinner
 
-extern nSPSkinner::cColorVec3 gUserColorsRGB[];                              // 0x015df0f0
-extern nSPSkinner::cColorVec3 gUserColorsHSV[];                              // 0x015df204
+extern "C" nSPSkinner::cColorVec3 gUserColorsRGB[];                              // 0x015df0f0
+extern "C" nSPSkinner::cColorVec3 g_palette[];                              // 0x015df204
 nSPSkinner::cColorVec3 RGBtoHSV(nSPSkinner::cColorVec3 rgb);                 // 0x00529d30
 
 extern eastl::vector<nSPSkinner::cCreatureBone, sp_vector_allocator> gBoneInfos; // 0x015de470
@@ -1381,7 +1381,7 @@ bool nSPSkinner::cPaintSystem::RunPaintRequest(nSPSkinner::cPaintRequest* pReq)
 void SetUserColor(int idx, const nSPSkinner::cColorVec3* color)
 {
     gUserColorsRGB[idx] = *color;
-    gUserColorsHSV[idx] = RGBtoHSV(*color);
+    g_palette[idx] = RGBtoHSV(*color);
 }
 
 // @ 0x00522a40

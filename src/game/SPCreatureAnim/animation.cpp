@@ -237,7 +237,7 @@ struct S99f090 { S99f090* f(); };
 // ---- items of slice s0099e110 end
 
 // ---- items of slice s0099f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kAnimElemSize[16];        // 0x015504cc : bytes per channel element, by type nibble
+extern "C" const uint32_t kAnimElemSize[16];        // 0x015504cc : bytes per channel element, by type nibble
 int g_animSerial = 0;                        // 0x0166b260
 extern "C" const float DAT_01485720;                       // 0x01485720
 extern const float g_13f11c8;                // 0x013f11c8 (1e-6)
@@ -367,7 +367,7 @@ struct Track {
     Channel* channels;              // +0xe0
 };
 struct SlotEntry { int offset; int pad[7]; };
-extern SlotEntry g_channelSlotTable[];   // 0x01446cc0
+extern "C" SlotEntry g_channelSlotTable[];   // 0x01446cc0
 void FindNeighbours(Track* t, int* upper, int* prev, int* lower, int* next);        // 0x99c9f0
 float* QuatBlend(float* out, const float* a, const float* b, float t);               // 0x99cc70
 float* QuatMul(float* out, const float* a, const float* b);                          // 0x99cba0

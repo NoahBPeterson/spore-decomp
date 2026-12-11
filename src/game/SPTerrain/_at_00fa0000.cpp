@@ -101,7 +101,7 @@ struct cDecalHost {
     virtual int  GetTarget();                       // vtable slot +0xc
     void         MergeFaceBox(Vector4 box, int index);
 };
-extern const Matrix33 kMat_16ca604;                  // 0x16ca604
+extern "C" const Matrix33 kMat_16ca604;                  // 0x16ca604
 void operator delete(void* p);
 struct cTerrainSphereDecal {
     void*       m_vtbl;         // +0x000

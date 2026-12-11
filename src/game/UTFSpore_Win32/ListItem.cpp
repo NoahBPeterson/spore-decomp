@@ -61,9 +61,9 @@ struct cThrottleOwner {
 };
 
 // ---- Retail constants & helpers ----
-extern const wchar_t kStr_None[];                                   // 0x01437ce8
-extern const wchar_t kStr_Disc[];                                   // 0x01437ce4
-extern const wchar_t kStr_Circle[];                                 // 0x01437ce0
+extern "C" const wchar_t kStr_None[];                                   // 0x01437ce8
+extern "C" const wchar_t kStr_Disc[];                                   // 0x01437ce4
+extern "C" const wchar_t kStr_Circle[];                                 // 0x01437ce0
 extern const wchar_t kStr_DecimalFmt[] = L"%d.";                             // 0x01437cd8
 extern const wchar_t kStr_list[] = L"list";                                   // 0x013f58ac (L"list")
 extern const unsigned short kRomanSizes[26] = { 1000, 0, 900, 0, 500, 0, 400, 0, 100, 0, 90, 0, 50, 0, 40, 0, 10, 0, 9, 0, 5, 0, 4, 0, 1, 0 };                          // 0x0154cf5c

@@ -512,8 +512,8 @@ public:
 // ---- items of slice s005a4250 end
 
 // ---- items of slice s005a51c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* vtbl_SwatchMsgBase[];               // 0x013eb90c
-extern void* vtbl_SwatchMsg[];                   // 0x013eb844
+extern "C" void* vtbl_UI_BehaviorMessage[];               // 0x013eb90c
+extern "C" void* vtbl_SlotMessage[];                   // 0x013eb844
 void  operator delete[](void* p);
 struct Property_s005a_51c0 {
     char pad[0x10];
@@ -734,7 +734,7 @@ struct cSPColorRGB_s005a_51c0 {
 };
 }
 namespace SP {
-extern cSPColorRGB_s005a_51c0 gDefaultPaintColor_s005a_51c0;  // 0x0150f470
+extern "C" cSPColorRGB_s005a_51c0 gDefaultPaintColor_s005a_51c0;  // 0x0150f470
 }
 using SP::cSPColorRGB_s005a_51c0;
 struct ColorPOD { float r, g, b; };
@@ -839,9 +839,9 @@ struct SwatchMsg5 {
     uint32_t pad3c;
     SwatchMsg5() {
         mId = 0;
-        vptr = vtbl_SwatchMsgBase;
+        vptr = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&refcount, 0);
-        vptr = vtbl_SwatchMsg;
+        vptr = vtbl_SlotMessage;
         mRCFlags = 0;
     }
     int AddRef()  { return ((int(__thiscall*)(SwatchMsg5*))((void**)vptr)[1])(this); }

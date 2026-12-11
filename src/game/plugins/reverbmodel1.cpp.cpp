@@ -90,7 +90,7 @@ struct RevObj {
 // ---- items of slice s011399e0 end
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_tab014b23e0[];                // 0x014b23e0
+extern "C" const float g_tab014b23e0[];                // 0x014b23e0
 // ---- items of slice s011388f0 end
 
 // @ 0x01139920

@@ -1878,7 +1878,7 @@ void operator delete[](void* p);                                                
 #define VIRT4(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
 extern const Vector3 kUpAxisY;      // 0x015b4028 (0, 1, 0)
 extern const Vector3 kUpAxisZ;      // 0x015b4034 (0, 0, 1)
-extern const Vector3 kFlyOutScale;  // 0x015b4204 (x = 10.0)
+extern "C" const Vector3 kFlyOutScale;  // 0x015b4204 (x = 10.0)
 class cSpatialObject
 {
 public:
@@ -3356,7 +3356,7 @@ namespace SP {
 extern cAppProperties* sAppProperties_s00fe_2ab0;         // 0x15fd918
 }
 namespace SP {
-extern const uint32_t kHandlerIDs[];           // 0x1494170 20 message ids
+extern "C" const uint32_t kHandlerIDs[];           // 0x1494170 20 message ids
 }
 namespace SP {
 ISubsystem* __cdecl Subsystem1();              // 0xb3d460
@@ -3964,8 +3964,8 @@ void __thiscall cAppModeSpace::ShutdownGonzagoSubsystem()
 }  // namespace SP
 
 // @ 0x00fda530
-char DAT_016dd440 = 0;                              // 0x016dd440
-char DAT_016dd3ff = 0;                              // 0x016dd3ff
+extern "C" char g_016dd440 = 0;                              // 0x016dd440
+extern "C" char g_016dd3ff = 0;                              // 0x016dd3ff
 extern float DAT_01471064;                              // 0x01471064
 namespace SP {
 void __thiscall cAppModeSpace::SetPlanetTimeOnFirstEntry()
@@ -3976,11 +3976,11 @@ void __thiscall cAppModeSpace::SetPlanetTimeOnFirstEntry()
     void* view = ((V0c*)modeMgr)->Query(0x303154cd);
     if (view == 0)
         return;
-    if (!DAT_016dd440) {
-        if (!DAT_016dd3ff)
+    if (!g_016dd440) {
+        if (!g_016dd3ff)
             return;
     } else {
-        if (!DAT_016dd3ff && cSPLivingUniverse::GetActivePlanet_s00fd_eac0()->IsHomePlanet())
+        if (!g_016dd3ff && cSPLivingUniverse::GetActivePlanet_s00fd_eac0()->IsHomePlanet())
             return;
     }
     cPlayerInventory* pInv = (cPlayerInventory*)((cSelf*)FUN_00ffbe50())->FUN_00a1ad60();

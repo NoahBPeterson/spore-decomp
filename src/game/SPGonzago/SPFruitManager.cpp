@@ -128,8 +128,8 @@ struct SelectCommand {
 
 // ---- items of slice s0040f4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtMsgBase[];      // 0x013EB918  (base message class vtable)
-extern void* vtMsgRef[];       // 0x013EB90C  (refcounted message vtable)
-extern void* vtMsgOut[];       // 0x013EB844  (concrete 0x40-byte message vtable)
+extern "C" void* vtbl_UI_BehaviorMessage[];       // 0x013EB90C  (refcounted message vtable)
+extern "C" void* vtbl_SlotMessage[];       // 0x013EB844  (concrete 0x40-byte message vtable)
 #pragma intrinsic(_InterlockedExchange)
 void* __cdecl operator new(size_t size, const char* tag, int, int, int, int) throw();  // EASTL_allocator_allocate
 struct Variant { uint32_t value; uint32_t tag; };       // 8-byte argument slot
@@ -161,7 +161,7 @@ struct MsgCore {
 struct MsgOut : MsgCore {                               // 0x40 bytes
     uint32_t f38;                                       // +0x38
     uint32_t pad3c;
-    MsgOut(uint32_t i) : MsgCore(i) { vptr = vtMsgOut; f38 = 0; }
+    MsgOut(uint32_t i) : MsgCore(i) { vptr = vtbl_SlotMessage; f38 = 0; }
     void AddRef()  { ((void (__thiscall*)(MsgOut*))vptr[1])(this); }
     void Release() { ((void (__thiscall*)(MsgOut*))vptr[2])(this); }
 };
@@ -178,8 +178,8 @@ struct MsgOutInl {
         MsgIdBlock* h = (MsgIdBlock*)((char*)this + 8);
         h->Set(newId);
         ((MsgRefInit*)this)->Ctor();
-        vptr = vtMsgRef;
-        vptr = vtMsgOut;
+        vptr = vtbl_UI_BehaviorMessage;
+        vptr = vtbl_SlotMessage;
         f38 = 0;
     }
     void AddRef()  { ((void (__thiscall*)(MsgOutInl*))vptr[1])(this); }
@@ -1236,7 +1236,7 @@ bool Obj::Fn40fc00(MsgIn* in)
 MsgRefInit* MsgRefInit::Ctor()
 {
     vptr = vtMsgBase;
-    vptr = vtMsgRef;
+    vptr = vtbl_UI_BehaviorMessage;
     volatile long* p = &refs;
     _InterlockedExchange(p, 0);
     return this;
@@ -1253,7 +1253,7 @@ MsgDel* MsgDel::DelBase(uint32_t flags)
 // @ 0x0040fdc0
 MsgDel* MsgDel::DelRef(uint32_t flags)
 {
-    vptr = vtMsgRef;
+    vptr = vtbl_UI_BehaviorMessage;
     vptr = vtMsgBase;
     if (flags & 1) operator delete[](this);
     return this;

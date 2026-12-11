@@ -42,9 +42,9 @@ static inline uint32_t Expand565(uint16_t c)
 // ---- items of slice s007c2ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t kDefaultSavePath[];             // 0x013ec468
 extern char gEmptyStr[];                  // 0x01667bac
-extern float gDefaultDelay;                                    // 0x015d1168
+extern "C" float kDefaultFloatValue;                                    // 0x015d1168
 extern void* vtbl_BehaviorMessage[];                            // 0x013eb90c
-extern void* vtbl_MessageRC[];                                   // 0x013eb844
+extern "C" void* vtbl_SlotMessage[];                                   // 0x013eb844
 static inline unsigned DXT_Expand565(unsigned c)
 {
     unsigned t = (c & 0xf800) * 0x20 + (c & 0x1f);
@@ -432,7 +432,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                 if (p->flags & 0x30) pf = (float*)p->data;
                 else pf = (float*)(-(unsigned)(p->type != 0) & (unsigned)p);
             } else {
-                pf = &gDefaultDelay;
+                pf = &kDefaultFloatValue;
             }
             delay = *pf;
         }
@@ -485,7 +485,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                 msg.mId = 0;
                 msg.vftable = vtbl_BehaviorMessage;
                 msg.refCount = 0;
-                msg.vftable = vtbl_MessageRC;
+                msg.vftable = vtbl_SlotMessage;
                 msg.mRCFlags = 0;
                 msg.mId = 0x58b8059;
                 SetMessageString8(&msg, 0, path.mpBegin);

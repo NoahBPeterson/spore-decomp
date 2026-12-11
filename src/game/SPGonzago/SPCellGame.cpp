@@ -214,7 +214,7 @@ extern "C" void   __cdecl FUN_00e53660(int, int);
 extern "C" float  __cdecl sqrtf(float);
 extern "C" float g_1485720;      // DAT_01485720
 extern "C" float g_16b3c28_s00e5_58c0;
-uint8_t* g_16b3c0c_s00e5_58c0 = 0;       // 0x16b3c0c
+extern "C" uint8_t* gspCellState = 0;       // 0x16b3c0c
 struct IWindow;
 struct cSPUILayout_s00e5_58c0 {
     IWindow* FindWindowByID(unsigned int id, bool a) const;   // 0x8105b0
@@ -1368,7 +1368,7 @@ struct CellSpawn {
     char outB;       // 0x20
     char pad21[3];
 };
-extern CellSpawn gCellSpawns[];   // 0x01483f70
+extern "C" CellSpawn gCellSpawns[];   // 0x01483f70
 struct CellInfo {
     char pad0[0x1214];
     int mField1214;   // 0x1214
@@ -1882,7 +1882,7 @@ cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
 
 // ---- items of slice s00e72430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_00e4ff50(int);
-extern uint8_t* gspCellState;   // 0x16b3c0c
+extern "C" uint8_t* gspCellState;   // 0x16b3c0c
 extern "C" int   g_15a7c4c_s00e7_2430, g_15a7c50, g_15a7c54, g_15a7c58;  // default orientation/scale
 extern "C" float g_1486d94 = 0.125f;     // 0.125f
 extern "C" void  __cdecl FUN_00e59710(int, int, int, float, float, int);
@@ -2255,7 +2255,7 @@ struct Quat {
 extern const Vector3 kUnitZ;              // 015a7c40
 Quat kQuatIdentity = { { 0.0f, 0.0f, 0.0f }, 1.0f };   // 015a7c4c
 extern const Vector3 kVec3Zero;           // 016b3c28
-extern const Matrix3 kMatrix3Identity;    // 016b3dac
+extern "C" const Matrix3 kMatrix3Identity_16d6db0;    // 016b3dac 0x016d6db0
 extern const float kLevelSize_s00e7_4a20[];          // 01483bd0: 10, 30, 100, 300, ...
 struct cSPTransform_s00e7_4a20 {                     // 0x38 bytes
     uint16 mFlags;                        // +0x00
@@ -3687,7 +3687,7 @@ void FUN_00e56560(float* out, int* self)
 // @ 0x00e56690
 void FUN_00e56690()
 {
-    *(uint8_t*)(g_16b3c0c_s00e5_58c0 + 0x938) = 0;
+    *(uint8_t*)(gspCellState + 0x938) = 0;
     FUN_00e53660(2, 0);
     uint8_t* p = *(uint8_t**)(g_CellGame + 0x5190) + 0x80;
     *(int*)(p + 0) = 1;
@@ -3699,7 +3699,7 @@ void FUN_00e56690()
 // @ 0x00e566e0
 void FUN_00e566e0()
 {
-    *(uint8_t*)(g_16b3c0c_s00e5_58c0 + 0x938) = 0;
+    *(uint8_t*)(gspCellState + 0x938) = 0;
     FUN_00e53660(2, 0);
 }
 
@@ -3728,7 +3728,7 @@ double FUN_00e56700(int data, int count, float t)
 // @ 0x00e567c0
 void FUN_00e567c0()
 {
-    cSPUILayout_s00e5_58c0* layout = *(cSPUILayout_s00e5_58c0**)(g_16b3c0c_s00e5_58c0 + 0x90);
+    cSPUILayout_s00e5_58c0* layout = *(cSPUILayout_s00e5_58c0**)(gspCellState + 0x90);
     IWindow* w = layout->FindWindowByID(0x5af4ae5, 1);
     if (w) w->v31(1, 0);
     uint8_t* p = *(uint8_t**)(g_CellGame + 0x5190) + 0x80;
@@ -8764,7 +8764,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
     cell->mField138 = *(Vector3*)&cell->mField12c;
     cell->mField144 = 0;
     cell->mField1c0 = 1.0f;
-    cell->mVisualTransform.mRotation = kMatrix3Identity;
+    cell->mVisualTransform.mRotation = kMatrix3Identity_16d6db0;
     cell->mVisualTransform.mScale = 1.0f;
     cell->mVisualTransform.mTranslation = kVec3Zero;
     cell->mVisualTransform.mFlags = 0;

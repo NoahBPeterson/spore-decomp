@@ -84,7 +84,7 @@ struct SwarmPath {
   PathView mAlt;                                      // +0x1c
   uint32_t mUnknown24[3];                             // +0x24
 };
-extern const Vector3_s00a9_ce00 kTransformZero;                    // 0x01678f44
+extern "C" const Vector3_s00a9_ce00 g_axis_x;                    // 0x01678f44
 extern const Matrix33_s00a9_ce00 kTransformIdentity;               // 0x01679010
 struct cTransform_s00a9_ce00 {
   uint16_t mFlags;                                      // +0x00
@@ -93,7 +93,7 @@ struct cTransform_s00a9_ce00 {
   float mScale;                                         // +0x10
   Matrix33_s00a9_ce00 mRotation;                                   // +0x14
   cTransform_s00a9_ce00()
-      : mFlags(0), mModCount(0), mOffset(kTransformZero), mScale(1.0f),
+      : mFlags(0), mModCount(0), mOffset(g_axis_x), mScale(1.0f),
         mRotation(kTransformIdentity) {}
   void RotateZ(float angle);                            // @ 0x007d1ac0
   void PreRotateX(float angle);                         // @ 0x005a2d90

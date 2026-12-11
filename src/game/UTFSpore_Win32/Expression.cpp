@@ -55,7 +55,7 @@ extern "C" char     g_1667bac[];        // 0x01667bac eastl empty-string sentine
 extern "C" char     kEastlAllocFile[];        // 0x013ebb38 allocator.h file name
 extern "C" char g_141b18c[] = "ArgScript";        // 0x0141b18c "ArgScript"
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); // 0x011e0744 CRT memcpy
-extern void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
+extern "C" void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
 extern ExprMapNode* gEmptyBucketArray[]; // 0x0154df28
 extern float gOne;               // 0x01485720
 static const float gTwo = 2.0f;               // 0x01470f1c

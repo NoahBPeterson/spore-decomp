@@ -61,7 +61,7 @@ extern uint8_t g_bShaderInited;        // 0x164e90d
 SPUIShader2D* g_pShader2D = 0;      // 0x164e910
 cSPUIShaderProxy* g_pShaderProxy = 0; // 0x164ea4c
 extern FixedAllocatorBase* g_pAllocCore; // 0x15474a4
-extern void* g_pField154724c;          // 0x154724c
+extern "C" void* g_pField154724c;          // 0x154724c
 struct ViewerObj {
     void Cleanup();                             // 0x7c3c10
 };
@@ -74,7 +74,7 @@ extern wchar_t* g_defaultMat;          // 0x1547250 (pointer to the default mate
 extern const wchar_t* g_defaultMaterialName; // 0x1547250 (pointer to L"ui_material_default")
 extern "C" char g_allocName_13f6b3c;                // 0x13f6b3c
 extern "C" char kEastlAllocFile[];             // 0x13ebb38
-extern FixedAllocatorBase g_fixedAlloc[]; // 0x164e990
+extern "C" FixedAllocatorBase g_fixedAlloc[]; // 0x164e990
 extern char g_vtblBase13fa72c;         // 0x13fa72c
 extern char g_vtblProxy141a668;        // 0x141a668
 extern char g_vtblMatWinProc;          // 0x141a5e8

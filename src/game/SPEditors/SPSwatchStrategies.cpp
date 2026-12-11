@@ -853,13 +853,13 @@ namespace SP {
 void SetWindowImageInfo(IWindow_s005f_2780* window, cImageInfo* image, int index);  // 0x008068d0
 }
 namespace SP {
-extern const wchar_t* const kSwatchMaterialNormal;   // 0x0151c41c
+extern "C" const wchar_t* const kSwatchMaterialNormal;   // 0x0151c41c
 }
 namespace SP {
-extern const wchar_t* const kSwatchMaterialCost;     // 0x0151c414
+extern "C" const wchar_t* const kSwatchMaterialCost;     // 0x0151c414
 }
 namespace SP {
-extern const wchar_t* const kSwatchMaterialLocked;   // 0x0151c418
+extern "C" const wchar_t* const kSwatchMaterialLocked;   // 0x0151c418
 }
 namespace SP {
 extern const wchar_t* const kSwatchParamsBlink;      // 0x0151c420
@@ -1678,7 +1678,7 @@ namespace SP {
 float DAT_0151c568 = 3.1415927f;
 }
 namespace SP {
-extern uint32_t DAT_0151c5f8;
+extern "C" uint32_t DAT_0151c5f8;  // 0x0151c5f8
 }
 namespace SP {
 float DAT_015f1ce4 = 0.0f;
@@ -1688,7 +1688,7 @@ namespace SP {
 float DAT_015f1ce8 = 0.0f;
 }
 namespace SP {
-extern float DAT_015f1cec;
+extern "C" float DAT_015f1cec;  // 0x015f1cec
 }
 namespace SP {
 struct cEditorModelObj_s005f_36d0 {
@@ -6086,3 +6086,5 @@ float const SP::cSPSwatch::GetViewportMaxScale() const
 
 // globals this file uses, with the values the game starts with
 namespace SP { char DAT_0151c590[104] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63 }; }  // 0x0151c590
+extern "C" uint32_t DAT_0151c5f8 = 0;  // 0x0151c5f8
+extern "C" float DAT_015f1cec = 0.0f;  // 0x015f1cec

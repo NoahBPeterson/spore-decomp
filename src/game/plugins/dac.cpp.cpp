@@ -56,7 +56,7 @@ uint8_t g_16e633c = 0;                  // 0x16e633c  number of devices
 float g_14c2f6c[7] = { 22050.0f, 24000.0f, 32000.0f, 44100.0f, 48000.0f, 0.0f, 0.0f };                // 0x14c2f6c  allowed sample rates (22050...)
 int g_14c2f88[6] = { 0, 1, 2, 3, 0, 0 };                // 0x14c2f88  device ordinal table
 extern uint8_t  g_14c2fa0[];                // 0x14c2fa0  [ordinal] -> max channels
-extern uint8_t  g_14f8eb4[];                // 0x14f8eb4  DirectSound GUID
+extern "C" uint8_t  g_14f8eb4[];                // 0x14f8eb4  DirectSound GUID
 extern "C" __declspec(dllimport) void* __stdcall GetForegroundWindow();
 extern "C" __declspec(dllimport) void* __stdcall GetDesktopWindow();
 extern "C" int __stdcall FUN_0120ba6a(const void*, void*);        // 0x0120ba6a DSOUND ordinal 9 thunk

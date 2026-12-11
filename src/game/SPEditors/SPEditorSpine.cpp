@@ -2184,7 +2184,7 @@ float g_15180c0 = 15.0f;   // 0x015180c0
 float g_15180d0 = 0.037222218f;   // 0x015180d0 vertebra half width
 float g_15ba104 = 0.05f;   // 0x015ba104
 float g_13f893c = 0.01f;   // 0x013f893c
-extern void* g_15180ac;   // 0x015180ac
+extern "C" void* g_15180ac;   // 0x015180ac
 extern char g_13f1ab0[];  // 0x013f1ab0 cILayer vtable
 extern char g_13f89a4[];  // 0x013f89a4
 class cHavokMemory {

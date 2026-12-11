@@ -27,7 +27,7 @@ extern int   g_16f9110;         // soft-state dirty flags
 extern int   g_16f9138;
 extern int   g_16f913c;
 extern int   g_16f9140;
-extern void* g_16f6568;         // shader state object pointer
+extern "C" void* gRendererFns;         // shader state object pointer 0x016f6568
 
 // ---- items of slice s00961db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void (*g_free_16f4aec)(void*);   // operator delete(void*) thunk in the IAT
@@ -59,7 +59,7 @@ extern int   g_16f9110;         // soft-state dirty flags
 extern int   g_16f9138;
 extern int   g_16f913c;
 extern int   g_16f9140;
-extern void* g_16f6568;         // shader state object pointer
+extern "C" void* gRendererFns;         // shader state object pointer 0x016f6568
 // ---- items of slice s00961db0 end
 
 // ---- items of slice s00962ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -225,7 +225,7 @@ void S962f00::f()
   ((S11f36a0*)*(void**)(self + 0x18))->f();
   void* dev = g_16f89d0;
   FUN_011f21a0();
-  void* shader = g_16f6568;
+  void* shader = gRendererFns;
   int (*sfn)(int) = *(int(**)(int))((char*)shader + 0x14);
   if (!sfn(*(int*)(self + 0x20))) return;
   g_16f9110 = 0;

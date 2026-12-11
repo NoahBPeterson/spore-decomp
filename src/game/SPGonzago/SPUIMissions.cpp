@@ -790,7 +790,7 @@ extern char   g_szStatusTerraformed[];  // 0x015a56e0
 extern char   g_szStatusProbe[];        // 0x015a56ec
 extern char   g_szStatusOther[];        // 0x015a56f8
 extern char   g_szStatusLocked[];       // 0x015a5704
-extern char   g_szStatusBusy[];         // 0x015a5710
+extern "C" char   g_szStatusBusy[];         // 0x015a5710
 extern "C" float  DAT_01485720;                   // 0x01485720 1.0f
 float g_kHalf = 0.5f;                  // 0x01471064 0.5f
 float g_kTenPercent = 0.1f;            // 0x01488874 0.1f

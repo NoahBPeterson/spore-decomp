@@ -51,7 +51,7 @@ using SP::cIGonzagoSubsystem;
 // ---- items of slice s00b6f4f0 end
 
 // ---- items of slice s00b70820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t g_TerrainPropIDs[];                // 0x01464f04
+extern "C" const uint32_t g_TerrainPropIDs[];                // 0x01464f04
 struct Property {
     uint32_t pad0[4];
     uint16_t pad10;
@@ -467,7 +467,7 @@ bool __cdecl ClosestPointsOnSegments(const float* pA0, const float* pA1,
 
 // ---- items of slice s00b72b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_one;    // 0x01485720 = 1.0f
-extern const float g_eps;    // 0x013ec4b8 = 1e-8
+extern "C" const float g_eps_13ebca0;    // 0x013ec4b8 = 1e-8
 extern const float g_fb4;    // 0x0156b3b4
 extern const float g_fb8;    // 0x0156b3b8
 extern const float g_fbc;    // 0x0156b3bc
@@ -710,7 +710,7 @@ struct Iter2 {
 // ---- items of slice s00b75f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kObstacleYawRotation = -0.349066f;
 extern char g_1601760;                                          // +0x1601760 RNG global object
-extern int g_13f6254;
+extern "C" int DAT_013f6254;  // 0x013f6254
 float kRandomChoiceProbability = 0.5f;   // not const: cl would fold the value into the code, and retail loads it
 struct Vec3_s00b7_5f70 {
     float x, y, z;
@@ -1568,7 +1568,7 @@ struct cSpawner {
 extern float  DAT_01485720;                                   // 1.0f
 extern float  DAT_013ec4b8;                                   // 1e-08f
 extern float  gk_13f9428;                                   // 0.001f seconds-per-millisecond  // 0x013f9428
-extern char   DAT_0156b478[];                                 // cVarListSerializer name
+extern "C" char   DAT_0156b478[];                                 // cVarListSerializer name 0x0156b478
 extern char   DAT_013eb394[];                                 // base vtable
 extern char   DAT_014650cc[], DAT_014650e8[], DAT_014650c8[]; // manager vtables
 #pragma pack(push, 1)
@@ -2460,7 +2460,7 @@ struct cFootprint {
     eastl::vector_s00b7_8880<Vector3> mHull;         // +0x4c
 };
 extern const Vector3 kZeroVector;         // 0x01687ad4
-extern const Vector3 kFootprintAxis;      // 0x016880e0
+extern "C" const Vector3 kFootprintAxis;      // 0x016880e0
 void AddPlanetEdgePoint(HullVertex* outside, HullVertex* inside, eastl::vector_s00b7_8880<Vector3>* points,
                         cSPTransform_s00b7_8880* transform);
 void BuildHull(eastl::vector_s00b7_8880<Vector3>* points, eastl::vector_s00b7_8880<Vector3>* hull);
@@ -3230,7 +3230,7 @@ bool __cdecl Fn_00b72890(const float* pA0, float fA1, const float* pDirA, const 
 uint Sim::FUN_00b72b60(ObstaclePoint* a, ObstaclePoint* b, float c, Op* obj, char flag, float* outDist, bool* outFlag)
 {
     int   n    = obj->mType;
-    float len  = sqrtf(obj->x * obj->x + obj->y * obj->y + obj->z * obj->z) + g_eps;
+    float len  = sqrtf(obj->x * obj->x + obj->y * obj->y + obj->z * obj->z) + g_eps_13ebca0;
     float ninv = 1.0f / len;
     ObstaclePoint    nrm;                               // normalized obstacle position
     nrm.x = obj->x * ninv;
@@ -3238,7 +3238,7 @@ uint Sim::FUN_00b72b60(ObstaclePoint* a, ObstaclePoint* b, float c, Op* obj, cha
     nrm.z = obj->z * ninv;
 
     float bl   = sqrtf(b->x * b->x + b->y * b->y + b->z * b->z);
-    float binv = 1.0f / (bl + g_eps);
+    float binv = 1.0f / (bl + g_eps_13ebca0);
     ObstaclePoint    dir;                               // normalized query direction
     dir.x = b->x * binv;
     dir.y = b->y * binv;
@@ -5033,7 +5033,7 @@ bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table)
         while (*bucket == 0) ++bucket;
         node = (ResTableNode*)*bucket;
     }
-    const void* text = (s.begin == s.end) ? (const void*)&g_13f6254 : (const void*)s.begin;
+    const void* text = (s.begin == s.end) ? (const void*)&DAT_013f6254 : (const void*)s.begin;
     ((ResSink*)sink)->v00(text);
     ResTableNode* end = (ResTableNode*)buckets[table->mnBucketCount];
     while (node != end) {
@@ -5041,7 +5041,7 @@ bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table)
         node = node->mpNext;
         while (node == 0) { ++bucket; node = (ResTableNode*)*bucket; }
     }
-    const void* text2 = (s.begin == s.end) ? (const void*)&g_13f6254 : (const void*)s.begin;
+    const void* text2 = (s.begin == s.end) ? (const void*)&DAT_013f6254 : (const void*)s.begin;
     ((ResSink*)sink)->v04(text2);
     if (s.begin != 0 && (((int)((char*)s.cap - (char*)s.begin)) & 0xfffffffe) > 2)
         operator delete[](s.begin);

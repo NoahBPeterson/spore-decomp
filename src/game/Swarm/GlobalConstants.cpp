@@ -38,3 +38,16 @@ extern "C" const float g_axis_x[3] = { 0 };  // 0x01678f44
 extern "C" const float g_axis_y[3] = { 0 };  // 0x01678f48
 extern const float k9e84 = 0.0f;  // 0x01679e84
 extern const float k9e88 = 0.0f;  // 0x01679e88
+extern "C" { unsigned int kMatrix3Identity_16d6db0[126]; }  // 0x016d6db0
+extern "C" { unsigned int kDefaultDir_16770dc[33]; }  // 0x016770dc
+extern "C" { unsigned int g_defaultWorldUp[10]; }  // 0x01677a04
+extern "C" { unsigned int g_identityMatrix3[128]; }  // 0x01677ad8
+extern "C" { unsigned int g_defaultPosition[43]; }  // 0x01677a2c
+extern "C" { unsigned int kVector3Zero_1676c5c[72]; }  // 0x01676c5c
+extern "C" { unsigned int kVector3One[7]; }  // 0x01678230
+extern "C" { unsigned int kVector2One[6]; }  // 0x01678260
+extern "C" { unsigned int kVector2Zero[5]; }  // 0x0167824c
+extern "C" { unsigned int kMatrix3Identity_1678328[128]; }  // 0x01678328
+extern "C" { unsigned int gRenderFns[32]; }  // 0x016781b0
+extern "C" unsigned int kCubeFaceAxisTable[3] = { 0x20100u, 0x201u, 0x10002u };  // 0x014582d4
+extern "C" { unsigned int gEffectTypes[1]; }  // 0x01675eb8

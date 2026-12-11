@@ -40,9 +40,9 @@ extern const char  kFXIdentity4[];   // 0x01676930
 extern const char  kCameraInstr[];   // 0x01676998
 static const float kMilli = 0.001f;           // 0x013f9428 = 0.001f
 int gTblB[15];                // 0x01675eb0
-extern int   gTblBEnd;               // 0x016766b0
+extern "C" int   gTblBEnd;               // 0x016766b0
 int gTblA[7];                // 0x016759f8
-extern int   gTblAEnd;               // 0x01675e78
+extern "C" int   gTblAEnd;               // 0x01675e78
 extern const char kStatsFmt[] = "sim %4.1f ms, live:%d, run:%d, cmpts:%d, p_quad:%d/%d p_model:%d/%d p_meta:%d, mdl:%d dcl:%d rib:%d snd:%d";      // 0x01455b10
 extern const char kDensityFmt[] = ", density: %f";    // 0x01455b00
 extern const char kSwarmSurface[] = "Swarm/Surface";  // 0x01455c48
@@ -1545,3 +1545,5 @@ void cEffectsManager::FindEffects(VecBase* vec, void* b)
 
 // globals this file uses, with the values the game starts with
 RegRec24 g_RegA[32];  // 0x01675a00
+extern "C" int gTblBEnd = 0;  // 0x016766b0
+extern "C" int gTblAEnd = 0;  // 0x01675e78

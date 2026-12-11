@@ -83,7 +83,7 @@ struct AdapterBaseView_713fd0 : ADI0_713fd0, ADI1_713fd0 {
     ADSub_713fd0 mSub;    // +0x0c
     ~AdapterBaseView_713fd0();
 };
-extern char g_spIndexObj;                               // 0x162A2E8
+extern "C" char g_spIndexObj;                               // 0x162A2E8
 extern char g_spAdapterObj;                             // 0x162A3A0
 void* g_spDispatchCallback = 0;                      // 0x162A2FC
 bool __cdecl CompileVertexAndPixelShaders();            // 0x713CB0
@@ -218,3 +218,4 @@ AdapterBaseView_713fd0::~AdapterBaseView_713fd0()
 void* gVertexShaderOut = 0;  // 0x0162a218
 uint32_t g_spPSShader = 0;  // 0x0162a21c
 float g_spClipMatrixB[16];  // 0x016f8be0
+extern "C" char g_spIndexObj = 0;  // 0x0162a2e8

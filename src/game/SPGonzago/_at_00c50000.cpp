@@ -517,7 +517,7 @@ struct MissionArchive {
     virtual void slot6(); virtual void slot7();
     virtual MissionArchiveStreamHolder* GetStreamHolder(); // +0x20
 };
-extern SP::cDataSerializerGeneric gMissionMultiStepSerializerList[]; // 0x01576840
+extern "C" SP::cDataSerializerGeneric gMissionMultiStepSerializerList[]; // 0x01576840
 
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cMissionStep : public IRefCounted_s00c5_a580 {

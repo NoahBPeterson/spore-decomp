@@ -268,7 +268,7 @@ bool      CollWriteClassNew();                                                  
 
 extern t_symbol    gListSymbol;        // 0x16758ac
 extern t_symbol    gEmptySymbol;       // 0x167589c
-extern int         gOutletCount;       // 0x167545c
+extern "C" int         gOutletCount;       // 0x167545c
 void* gCollClass = 0;         // 0x16755f4
 extern const char* gBindSymbolB = 0;       // 0x16755fc
 uint32_t gBindSymbolA = 0;       // 0x16755f8

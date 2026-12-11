@@ -193,3 +193,4 @@ cBuildingTuning::cBuildingTuning()
 {
 }
 }  // namespace SP
+extern "C" float gMassThreshold = 0.0f;  // 0x015d9930

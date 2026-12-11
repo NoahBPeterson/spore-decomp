@@ -125,7 +125,7 @@ uint32_t gAnimFlags = 0;                                   // 0x016a025c
 extern "C" char*       g_listNodeOffset;                                    // 0x01440aec
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
 extern const Vec3  kAudioPos;                                    // 0x016a0260
-extern void*       g_15a2b2c;                                    // 0x015a2b2c
+extern "C" void*       g_15a2b2c;                                    // 0x015a2b2c
 #define PV(n) virtual void pv##n();
 struct SList { SList* mpNext; };
 namespace SP {
@@ -777,8 +777,8 @@ void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* ta
 // ---- items of slice s00dd30d0 end
 
 // ---- items of slice s00dd3ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t gMsgID;                                     // 0x015a2b30
-extern void* gButtonImages;                                 // 0x015a2ac0
+extern "C" uint32_t gMsgID;                                     // 0x015a2b30
+extern "C" void* gButtonImages;                                 // 0x015a2ac0
 extern "C" void* kEastlAllocFile;                               // 0x013ebb38
 float gFloatOne = 2.0f;                                     // 0x01470f1c
 float gFloat18 = 18.0f;                                      // 0x013ebc68
@@ -1009,10 +1009,10 @@ __forceinline cString_s00dd_3ed0* SetScreenClosed(cSPUICommScreen_s00dd_3ed0* s,
 
 // ---- items of slice s00dd4b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* gMoneyFormat;                                // 0x015a2960
-extern const wchar_t gMoneySymbol[];                               // 0x0147cd50
+extern "C" const wchar_t gMoneySymbol[];                               // 0x0147cd50
 int gWindowNodeOffset = -4;                                      // 0x01440aec
 extern const wchar_t gEmptyText[];                                 // 0x013ec468
-extern const wchar_t gCommSpeakerText[];                           // 0x013fa1d4
+extern "C" const wchar_t gCommSpeakerText[];                           // 0x013fa1d4
 #define PV_s00dd_4b20 virtual void PVCAT(pv_, __COUNTER__)();
 #define PV2_s00dd_4b20 PV_s00dd_4b20 PV_s00dd_4b20
 #define PV4_s00dd_4b20 PV2_s00dd_4b20 PV2_s00dd_4b20
@@ -1116,7 +1116,7 @@ struct cTuning {
 cTuning* __cdecl SpaceEconomyTuning();                             // 0x0102f810
 cTuning* __cdecl SpaceEconomyTuning(void* economyKey, int mode);   // 0x0102f810
 struct cTokenTranslator { uint32_t pad[3]; void* mpStar; };        // +0xc
-extern cTokenTranslator* gpTokenTranslator;                        // 0x016e0d08
+extern "C" cTokenTranslator* g_16e0d08;                        // 0x016e0d08
 struct INameLocale { string16 GetText(uint32_t id); };             // 0x005ecf80
 INameLocale* __cdecl LocaleManager();                              // 0x004010a0
 struct IAudioSystem { PV8_s00dd_4b20 virtual int GetPatch(); };               // slot 8 (+0x20)
@@ -1126,9 +1126,9 @@ uint32_t __cdecl ColorRGBToU32(const ColorRGB* c);                 // 0x00458a40
 void __cdecl SetTooltipText(IWindow_s00dd_4b20* w, const wchar_t* text, int a, int b);   // 0x00806de0
 int __cdecl SetMoneyString(double v, wchar_t* buf, int size, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0
 int __cdecl SetMoneyString(double v, wchar_t* buf, int size);      // 0x00b33c30 (globals read inside)
-extern ResourceKey g_kHomePlanetImage;                             // 0x015a2a80
-extern ResourceKey g_kOwnedPlanetImage;                            // 0x015a2a74
-extern ResourceKey g_kDefaultPlanetImage;                          // 0x015a29a0
+extern "C" ResourceKey g_kHomePlanetImage;                             // 0x015a2a80
+extern "C" ResourceKey g_kOwnedPlanetImage;                            // 0x015a2a74
+extern "C" ResourceKey g_kDefaultPlanetImage;                          // 0x015a29a0
 struct UIMessage {
     IWindow_s00dd_4b20*  mpSender;                                            // +0x00
     uint32_t  mUnused04;                                           // +0x04
@@ -2810,7 +2810,7 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
         }
     }
 
-    gpTokenTranslator->mpStar = star;
+    g_16e0d08->mpStar = star;
 
     const wchar_t* name;
     if (emp) {
@@ -3045,3 +3045,4 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
 // globals this file uses, with the values the game starts with
 namespace SP { AnimRow gAnimTableB[10]; }  // 0x016a0178
 namespace SP { AnimRow gAnimTableA[9]; }  // 0x016a01f0
+extern "C" uint32_t gMsgID = 0x65ff54au;  // 0x015a2b30

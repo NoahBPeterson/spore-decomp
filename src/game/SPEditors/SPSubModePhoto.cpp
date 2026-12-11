@@ -103,7 +103,7 @@ extern char gMsgA[];   // 0x01524C60
 extern char gDialogText[];   // 0x013EC468
 extern char gMsgB[], gMsgC[], gMsgD[];   // 0x01524C24, 0x01524C30, 0x01524C3C
 static uint32_t gPhotoGlobal;          // 0x01524A10
-extern const wchar_t gFmtW[];          // 0x013F5C04
+extern "C" const wchar_t g_13f5c04[];          // 0x013F5C04
 extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(__rdtsc)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
@@ -1036,7 +1036,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhoto(uint16_t a)
     msg->mGlobal = gPhotoGlobal;
     msg->mPhotoID2 = mCurrentPhotoID;
     MakeFileNameValid(mUI->GetPhotoName(), name, 4);
-    WStr_Format(&msg->mName, gFmtW, name);
+    WStr_Format(&msg->mName, g_13f5c04, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');
     cPhotoOwner* owner = (cPhotoOwner*)pad[0];
@@ -1060,7 +1060,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhotoSimple()
     msg->mb38 = false;
     msg->mPhotoID2 = mCurrentPhotoID;
     MakeFileNameValid(mUI->GetPhotoName(), name, 4);
-    WStr_Format(&msg->mName, gFmtW, name);
+    WStr_Format(&msg->mName, g_13f5c04, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');
     cSPPlayModePhotoBrowser* b = &mPhotoBrowser;

@@ -233,7 +233,7 @@ public:
 
 // ---- items of slice s01066a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*     gDAT_016e2234;   // 0x016e2234 (global "gate" object)
-float gF_016e2230 = 0.0f;     // 0x016e2230 (bullseye refresh threshold)
+extern "C" float gNextSoundTime = 0.0f;     // 0x016e2230 (bullseye refresh threshold)
 float gF_13ec4d0 = 100.0f;      // 0x013ec4d0  100.0f
 float gF_13f9c6c = -100.0f;      // 0x013f9c6c -100.0f
 float gF_13ec4b0 = 0.6f;      // 0x013ec4b0    0.6f
@@ -250,7 +250,7 @@ extern char      gImg_15b939c[];  // 0x015b939c  mid bullseye image key
 extern char      gImg_15b93a8[];  // 0x015b93a8  near bullseye image key
 typedef unsigned char  byte;
 typedef unsigned short wchar16;
-extern wchar16   gW_CivConversionBar[];  // 0x014862ec  L"CivConversionBar"
+extern "C" wchar16   gW_CivConversionBar[];  // 0x014862ec  L"CivConversionBar"
 
 
 void*     FUN_00b3d430(int a);                        // 0x00b3d430  TerraformingManager
@@ -400,7 +400,7 @@ using SP::cSPUISpace_s0106_6a40;
 // ---- items of slice s01066a40 end
 
 // ---- items of slice s010678e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const signed char kNibbleSum[];     // 0x0145d1c4 nibble checksum table
+extern "C" const signed char kNibbleSum[];     // 0x0145d1c4 nibble checksum table
 extern const float       kFloatNegOne;     // 0x013eb1bc -1.0f
 extern void*             gTooltipGate;     // 0x0169d3c8
 extern void*             gTokenTranslator; // 0x016e0d08
@@ -408,7 +408,7 @@ extern void*             gTokenTranslator; // 0x016e0d08
 typedef unsigned int  u32;
 typedef unsigned char u8;
 extern const u32 kIconTableA[3] = { 0x41d00000, 0x51dec70, 0x51decd0 };    // 0x0149c1a4
-extern const u32         kIconTableB[];    // 0x0149c1b0
+extern "C" const u32         kIconTableB[];    // 0x0149c1b0
 
 void* SP_SpaceGameGet();                   // 0x01002bd0
 
@@ -943,9 +943,9 @@ static __forceinline void VCallV2u(void* o, u32 off, u32 a, u32 b) {
 // ---- items of slice s0106a0a0 end
 
 // ---- items of slice s0106ada0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t DAT_015b9108 = 0x408a0000;   // 0x015b9108
+extern "C" uint32_t DAT_015b9108_s0107_27e0 = 0x408a0000;   // 0x015b9108
 extern void*    DAT_01667bac;   // 0x01667bac  eastl::gEmptyString16
-extern uint32_t DAT_01667bae;   // 0x01667bae
+extern "C" uint32_t g_1667bae;   // 0x01667bae
 
 extern void* FUN_00b3d3f0(int a, int b);                                // 0xb3d3f0
 extern void* FUN_00b3d3e0(int,int,int,int,int,int);                     // 0xb3d3e0 SP::EventLog
@@ -1628,7 +1628,7 @@ public:
 // ---- items of slice s010743a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t gAudioDebugA;   // 0x016e06ec
 extern uint8_t gAudioDebugB;   // 0x016e06ed
-extern float   gNextSoundTime; // 0x016e2230
+extern "C" float   gNextSoundTime; // 0x016e2230
 extern const float kSoundPeriod; // 0x0149c174 (0.77f)
 extern const float kNegOne;      // 0x013eb1bc (-1.0f)
 extern char gSoundPtrA[];        // 0x015b9274
@@ -3942,7 +3942,7 @@ struct cSpaceTokenTranslator
     uint32_t mPad14;       // +0x14
     void*    mpRecord;     // +0x24: species profile of the focused record
 };
-extern cSpaceTokenTranslator* g_16e0d08;                            // 0x016e0d08
+extern "C" cSpaceTokenTranslator* g_16e0d08;                            // 0x016e0d08
 namespace SP {
 struct cSPUIWidget;
 }
@@ -4352,7 +4352,7 @@ struct Key_s0107_1a00 {                                           // 12-byte res
     bool operator==(const Key_s0107_1a00& o) const { return a == o.a && b == o.b && c == o.c; }
 };
 extern Key_s0107_1a00 gNullKey_s0107_1a00;                                   // 0x016e224c
-extern const Key_s0107_1a00 kSlotImages[9];                       // 0x015b93b4 (3 triples of window images)
+extern "C" const Key_s0107_1a00 kSlotImages[9];                       // 0x015b93b4 (3 triples of window images)
 struct Elem;
 struct ElemVector {
     uint32_t mUnused;
@@ -5402,7 +5402,7 @@ namespace SP {
 uint32_t DAT_015b90d8 = 0xcccccccc;                              // 0x015b90d8
 }
 namespace SP {
-extern uint32_t DAT_015b9108_s0107_27e0;                              // 0x015b9108
+extern "C" uint32_t DAT_015b9108_s0107_27e0;                              // 0x015b9108
 }
 namespace SP {
 extern uint8_t  DAT_013ec468;                              // 0x013ec468
@@ -7139,7 +7139,7 @@ void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int param)
 void SP::cSPUISpace_s0106_6a40::UpdateTerraformingBullseye()
 {
     float t = ::SPUIHelpers::GetElapsedSeconds();
-    if (!(gF_016e2230 <= t))
+    if (!(gNextSoundTime <= t))
         return;
 
     ::TerraformingManager* tfm = (::TerraformingManager*)FUN_00b3d430(0);
@@ -8884,7 +8884,7 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
     BadgeNameBuf name;
     name.mBegin   = (uint32_t)(int)&DAT_01667bac;
     name.mField04 = (uint32_t)(int)&DAT_01667bac;
-    name.mTag     = DAT_01667bae;
+    name.mTag     = g_1667bae;
     ((Engine*)tribe)->FUN_00fe4710((int)this->mSetiId, &name);
     child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d3, 1);
     ((VFn_vi)VSLOT(child, 0x80))(child, (int)name.mBegin);
@@ -9166,7 +9166,7 @@ int FUN_0106b860(void* res)
     ResourceDesc desc;
     desc.mResource = res;
     desc.mKey      = 0x366a930d;
-    desc.mType     = DAT_015b9108;
+    desc.mType     = DAT_015b9108_s0107_27e0;
 
     void* out = 0;
     void* mgr = SP::ResourceManager();

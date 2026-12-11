@@ -55,7 +55,7 @@ extern "C" Vec3* normalized(Vec3* out, const Vec3* in);  // 0x00539440
 float gSinCosAngleScale = 0.0f;         // 0x01677804
 float gSinCosInvStep = 0.0f;            // 0x01677768
 float gSinCosStep = 0.0f;               // 0x016777f0
-extern float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
+extern "C" float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
 extern "C" const float DAT_01485720;           // 0x01485720 (1.0f)
 static const float kFloatZero = -1.0f;          // 0x013eb1bc (0.0f)
 static const float kFloatTwo = 2.0f;           // 0x01470f1c (2.0f)

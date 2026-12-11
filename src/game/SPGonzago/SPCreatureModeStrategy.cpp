@@ -986,12 +986,12 @@ float gCollisionRadiusSq = 25.0f;                                 // 0x01582f38
 // ---- items of slice s00d3a830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtbl_cContentValidationSummarizer_0147abec;   // 0x0147abec
 extern void* vtbl_cContentValidationSummarizer_013ec458;   // 0x013ec458
-extern float gPlanetFocusX;      // 0x0167ea30
+extern "C" float gPlanetFocusX;      // 0x0167ea30
 float gPlanetFocusY = 0.0f;      // 0x0167ea34
 float gPlanetFocusZ = 0.0f;      // 0x0167ea38
-float gLastSurfaceX = 0.0f;      // 0x0169e298
-float gLastSurfaceY = 0.0f;      // 0x0169e29c
-float gLastSurfaceZ = 0.0f;      // 0x0169e2a0
+extern "C" float g_fUnlockX = 0.0f;      // 0x0169e298
+extern "C" float g_fUnlockY = 0.0f;      // 0x0169e29c
+extern "C" float g_fUnlockZ = 0.0f;      // 0x0169e2a0
 struct Vec3 { float x, y, z; };
 class CachedObject                    // vtable: +4 release, +8 set, +0xc stop, +0x10 active
 {
@@ -1425,12 +1425,12 @@ struct cDeactivateNotifyC { void Notify(); };      // 0x00b33cf0
 // ---- items of slice s00d3b920 end
 
 // ---- items of slice s00d3d870 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const bool     kDefaultBoolValue; // 0x015d115d
-extern const int      kDefaultInt32Value; // 0x015d1160
+extern "C" const bool     kDefaultBoolValue; // 0x015d115d
+extern "C" const int      kDefaultInt32Value; // 0x015d1160
 extern const uint32_t kDefaultUInt32Value; // 0x015d1164
-extern const float    kDefaultFloatValue;   // 0x015d1168
-extern const char kTerrainTuningKeys[];                                // 0x01654c00
-extern int64_t g_01582df8;
+extern "C" const float    kDefaultFloatValue;   // 0x015d1168
+extern "C" const char g_1654c00[];                                // 0x01654c00
+extern "C" int64_t g_01582df8;  // 0x01582df8
 int g_01582e5c = 10;
 extern int g_01582ec4, g_01582ec8;
 extern float g_01582ecc, g_01582ed0;
@@ -1438,10 +1438,10 @@ float g_01550aa8 = 200.0f;
 float g_01550aac = 1.0f;
 float g_01582df0 = 1.0f;
 bool g_01582df4 = true;
-extern bool g_01582df5;
-extern bool g_01582df6;
+extern "C" bool gByte1582df5;  // 0x01582df5
+extern "C" bool g_01582df6;  // 0x01582df6
 float g_01582e00 = 30.0f;
-extern float g_01582e04;
+extern "C" float kOffsetBase;  // 0x01582e04
 float g_01582e08 = 10.0f;
 extern float g_01582e0c;
 float g_01582e10 = 1.0f;
@@ -1463,7 +1463,7 @@ float g_01582e4c = 10.0f;
 float g_01582e50 = 30.0f;
 extern float g_01582e54;
 int g_01582e58 = 30;
-float g_01582e60 = 1.0f;
+extern "C" float kA_1582e60 = 1.0f;
 float g_01582e64 = 0.5f;
 extern float g_01582e68;
 extern float gF_1582e6c;  // 0x01582e6c
@@ -1487,8 +1487,8 @@ float g_01582ee0 = 1.5f;
 float g_01582ee4 = 1.0f;
 uint32_t g_01582ee8 = 4;
 float g_01582eec = 1.0f;
-extern float g_01582ef0;
-extern float g_01582ef4;
+extern "C" float g_01582ef0;  // 0x01582ef0
+extern "C" float g_01582ef4;  // 0x01582ef4
 float g_01582ef8 = 3.0f;
 float g_01582efc = 0.2f;
 uint32_t g_01582f00 = 10;
@@ -1517,7 +1517,7 @@ float g_01582f5c = 50.0f;
 extern float gFallbackRange;  // 0x01582f60
 float g_01582f64 = 3.0f;
 float g_01582f80 = 100.0f;
-float g_01582f88 = 5.0f;
+extern "C" float kCheckForMate = 5.0f;
 extern float g_01582f8c;
 float g_01582f90 = 50.0f;
 uint32_t g_01582f94 = 5000;
@@ -1537,7 +1537,7 @@ int g_01582fc8 = 2;
 int g_01582fcc = 3;
 int g_01582fd0 = 4;
 int g_01582fd4 = 5;
-extern float g_01582fd8;
+extern "C" float kLeapRadiusScale;  // 0x01582fd8
 extern float g_01582fdc;
 extern float g_01582fe0;
 extern float kCharmThreshold;  // 0x01582fe4
@@ -1746,8 +1746,8 @@ namespace cCreatureModeTuning {
  void LoadPrivateTuningVariables(cPropertyList_s00d3_d870* pl);   // 0x00d39a10
 }
 void ReloadModifierTuning();                                           // 0x00d8b320
-extern Vector2 g_01583330;
-extern Vector3_s00d3_d870 g_01583338;
+extern "C" Vector2 g_01583330;  // 0x01583330
+extern "C" Vector3_s00d3_d870 g_01583338;  // 0x01583338
 extern FloatVector g_0169e35c;
 // ---- items of slice s00d3d870 end
 
@@ -2511,9 +2511,9 @@ extern "C" void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, unsign
 extern int* Fn_00d3b3c0(int* pSrcBegin, int* pSrcEnd, int* pDst);          // 0x00d3b3c0
 extern void Fn_00f47380(void* p);                                          // 0x00f47380
 extern unsigned char g_bUnlockFlag;                     // 0x0169e290
-extern float g_fUnlockX;                                // 0x0169e298
-extern float g_fUnlockY;                                // 0x0169e29c
-extern float g_fUnlockZ;                                // 0x0169e2a0
+extern "C" float g_fUnlockX;                                // 0x0169e298
+extern "C" float g_fUnlockY;                                // 0x0169e29c
+extern "C" float g_fUnlockZ;                                // 0x0169e2a0
 struct TutorialState {                                          // global at 0x169e230
     virtual void v00();                                         // +0x00
     virtual void v01();                                         // +0x04
@@ -3357,7 +3357,7 @@ extern KeyedEntryList g_keyedEntries;                    // 0x01583298
 // ---- items of slice s00d38f40 end
 
 // ---- items of slice s00d391d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t      g_textureKeys[];                       // 0x015834e0
+extern "C" uint8_t      g_textureKeys[];                       // 0x015834e0
 struct PropKey {
     uint32_t group;                                        // +0x00
     uint32_t x;                                            // +0x04
@@ -4861,7 +4861,7 @@ void HandleSimulationUpdate()
     dz *= dInv;
     dy *= dInv;
 
-    if (dx == gLastSurfaceX && dz == gLastSurfaceZ && dy == gLastSurfaceY)
+    if (dx == g_fUnlockX && dz == g_fUnlockZ && dy == g_fUnlockY)
         return;
 
     float basis[9];
@@ -5970,7 +5970,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
     PropertyListPtr pl;
 
     if (groupID == 0xad56080c) {
-        pl = GetTerrainMgr()->Fn1(kTerrainTuningKeys + 1, NounManager_s00d3_d870()->GetCurrentTerrainSphere() != 0);
+        pl = GetTerrainMgr()->Fn1(g_1654c00 + 1, NounManager_s00d3_d870()->GetCurrentTerrainSphere() != 0);
     } else {
         PropertyManager()->GetPropertyList(instanceID, groupID, pl);
     }
@@ -5982,7 +5982,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0xbaf251a1u, g_01582df0);
         GetBool(pl, 0x9040f372u, g_01582df4);
         GetFloat(pl, 0x724289feu, g_01582e00);
-        GetFloat(pl, 0xad0d6a72u, g_01582e04);
+        GetFloat(pl, 0xad0d6a72u, kOffsetBase);
         GetFloat(pl, 0xd02942aau, g_01582e08);
         GetFloat(pl, 0x2beb6558u, g_01582e0c);
         GetFloat(pl, 0x2acbad8u, g_01582e10);
@@ -6005,7 +6005,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
                 g_0169e35c[i] = values[i];
         }
 
-        GetFloat(pl, 0xb67c4f9au, g_01582f88);
+        GetFloat(pl, 0xb67c4f9au, kCheckForMate);
         GetFloat(pl, 0xf5c2bf12u, g_01582f8c);
         GetFloat(pl, 0x3964a33du, g_01582f90);
         GetFloat(pl, 0x11074694u, kTier0Height);
@@ -6023,7 +6023,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         g_01582e5c *= 1000;
 
         GetFloat(pl, 0x7163782eu, g_01582e74);
-        GetFloat(pl, 0x48a66eau, g_01582e60);
+        GetFloat(pl, 0x48a66eau, kA_1582e60);
         GetFloat(pl, 0x48a66eeu, g_01582e64);
         GetFloat(pl, 0x6284c0cu, g_01582e68);
         GetFloat(pl, 0x1269b5b5u, gF_169e280);
@@ -6048,7 +6048,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0x687fbcecu, g_01582ef0);
         GetFloat(pl, 0xdf6747c9u, g_01582ef4);
         GetFloat(pl, 0x516e7b63u, g_01582ef8);
-        GetBool(pl, 0xa5e247f0u, g_01582df5);
+        GetBool(pl, 0xa5e247f0u, gByte1582df5);
         GetFloat(pl, 0x18ce7bc3u, g_01582efc);
         GetUInt(pl, 0x3194b523u, g_01582f00);
         GetUInt(pl, 0x2f343a3cu, g_01582f04);
@@ -6107,7 +6107,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetInt(pl, 0xbcfd2a40u, g_01582fcc);
         GetInt(pl, 0xbcfd2a47u, g_01582fd0);
         GetInt(pl, 0xbcfd2a46u, g_01582fd4);
-        GetFloat(pl, 0x9efa4612u, g_01582fd8);
+        GetFloat(pl, 0x9efa4612u, kLeapRadiusScale);
         GetFloat(pl, 0x7195edf1u, g_01582eb0);
         GetUInt(pl, 0xac640ba9u, g_01582eb4);
         GetUInt(pl, 0x1d7441c9u, g_01582eb8);

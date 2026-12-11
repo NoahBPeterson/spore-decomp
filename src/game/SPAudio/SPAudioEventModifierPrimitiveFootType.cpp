@@ -13,8 +13,8 @@
 extern char* gDefaultFootName;     // 0x155362c
 extern char* gEpicFootName;        // 0x1553634
 extern char gStrEmpty[];                 // 0x1667bac (shared empty eastl string)
-extern char gStrSurfaceA[];              // 0x1433614
-extern char gStrSurfaceB[];              // 0x141c53c
+extern "C" char gStrSurfaceA[];              // 0x1433614
+extern "C" char g_szR[];              // 0x141c53c
 #include <ctype.h>
 #include <string.h>
 #include "SP/Audio/cListener.h"
@@ -45,8 +45,8 @@ struct ResourceKey {
 extern char* gDefaultFootName;     // 0x155362c
 extern char* gEpicFootName;        // 0x1553634
 extern char gStrEmpty[];                 // 0x1667bac (shared empty eastl string)
-extern char gStrSurfaceA[];              // 0x1433614
-extern char gStrSurfaceB[];              // 0x141c53c
+extern "C" char gStrSurfaceA[];              // 0x1433614
+extern "C" char g_szR[];              // 0x141c53c
 namespace EA {
 struct Property {
     uint32_t* mpData;
@@ -444,7 +444,7 @@ void cEventModifierPrimitiveFootTypeBase::ModifyEventWithFootName(char* footName
     Append(dst, capacity, footName, true);
     uint32_t surface;
     cmd->GetUint32(0x39fa0b1, &surface);
-    char* s = (surface & 1) ? gStrSurfaceA : gStrSurfaceB;
+    char* s = (surface & 1) ? gStrSurfaceA : g_szR;
     Append(dst, capacity, s, true);
     GetSystemAT();
     uint32_t speed;

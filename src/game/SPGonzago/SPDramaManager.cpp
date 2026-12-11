@@ -61,7 +61,7 @@ extern "C" void  *FUN_00bfc5f0(void *o);            // 0x00bfc5f0 cGameData::Set
 extern "C" void  *FUN_00c0bbd0(void *o);            // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
 extern "C" void  *PropertyManager();                // 0x0067de30
 extern "C" void *RBTreeIncrement(void *node);                            // 0x921580
-extern const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
+extern "C" const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
 extern float gVec0169e440[3];        // 0x0169e440
 
 // ---- items of slice s00d4a930 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -79,10 +79,10 @@ extern "C" void  *FUN_00c0bbd0(void *o);            // 0x00c0bbd0 cSPCreatureBas
 extern "C" void  *PropertyManager();                // 0x0067de30
 extern "C" u8     FUN_006a10c0(void *plist, u32 hash, void *out); // 0x006a10c0 GetPropertyAsVector2
 extern "C" void *RBTreeIncrement(void *node);                            // 0x921580
-extern const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
+extern "C" const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
 extern float gVec0169e440[3];        // 0x0169e440
 extern u8    gModeA;                 // 0x01654c01
-extern u8    gModeB;                 // 0x01654c02
+extern "C" u8    DAT_01654c02;                 // 0x01654c02
 extern u32   kVtblA;                 // 0x0147b108
 extern u32   kVtblB;                 // 0x013ec458
 extern u32   kVtblC;                 // 0x0147b278
@@ -217,7 +217,7 @@ extern "C" u8     FUN_00c0b770(void *o);            // 0x00c0b770
 extern "C" i32    FUN_00bca0c0(int a, int b, int c, int d); // 0x00bca0c0
 extern "C" u8     FUN_006a10c0(void *plist, u32 hash, void *out); // 0x006a10c0 GetPropertyAsVector2
 extern u8    gModeA;                 // 0x01654c01
-extern u8    gModeB;                 // 0x01654c02
+extern "C" u8    DAT_01654c02;                 // 0x01654c02
 extern u32   kVtblA;                 // 0x0147b108
 extern u32   kVtblB;                 // 0x013ec458
 extern u32   kVtblC;                 // 0x0147b278
@@ -585,7 +585,7 @@ extern char gVtbl_ContentValidationSummarizer8[]; // 0x013eb938
 extern "C" char kEastlAllocFile[];// 0x013ebb38 ("...EASTL/allocator.h")
 extern "C" char g_simulatorName_13f09b4[];// 0x013f09b4 ("Simulator")
 typedef signed int     i32_s00d4_d5c0;
-extern u32  gDramaEventToBitArray[];   // 0x0147aef4 (indexed by drama-event type)
+extern "C" u32  gDramaEventToBitArray[];   // 0x0147aef4 (indexed by drama-event type)
 u32 gspDramaManagerInstance = 0;   // 0x0169e43c
 extern u8   gDefaultVariant_015d1164[];// 0x015d1164 default property variant
 typedef void* (__thiscall *StreamGetFn)(void* self);
@@ -1293,8 +1293,8 @@ struct Matrix3 {
     Matrix3(const Matrix3& src);            // 0x0041cb40 copy ctor
 };
 struct EffectHolder;
-extern const Vec3_s00d4_f2e0    gZeroVec;              // 0x0169e494 default translation
-extern const Matrix3 gIdentityMat;          // 0x0169e4d4 default basis
+extern "C" const Vec3_s00d4_f2e0    gZeroVec_169e494;              // 0x0169e494 default translation
+extern "C" const Matrix3 gIdentityMat;          // 0x0169e4d4 default basis
 struct Transform {
     u16     mFlags;      // +0x00
     u16     mRevision;   // +0x02
@@ -1302,7 +1302,7 @@ struct Transform {
     float   mW;          // +0x10
     Matrix3 mBasis;      // +0x14
     Transform()
-        : mFlags(0), mRevision(0), mPos(gZeroVec), mW(1.0f),
+        : mFlags(0), mRevision(0), mPos(gZeroVec_169e494), mW(1.0f),
           mBasis(gIdentityMat) {}
 };
 struct EffectHolder {
@@ -1903,7 +1903,7 @@ bool Thresholded::IsBelowZero()
 Vec3 * __stdcall FUN_00d4bbd0(Vec3 *out)
 {
     u8 *mode = (u8 *)SP::GetCurrentGameMode();
-    if (mode == &gModeA || mode == &gModeB) {
+    if (mode == &gModeA || mode == &DAT_01654c02) {
         void *src = (mode == &gModeA)
             ? (u8 *)((void *(__thiscall *)(void *))FUN_00b1fdb0)(SP_NounManager()) + 0xc0
             : (u8 *)((void *(__thiscall *)(void *))FUN_00bfc5f0)(SP_NounManager()) + 0x120;
@@ -2717,7 +2717,7 @@ void cSPDramaManager_s00d4_d5c0::Init()
     u8* mode = (u8*)SP::GetCurrentGameMode();
     u32 sig;
     if (mode == &gModeA)      sig = 0xebcfbc7;
-    else if (mode == &gModeB) sig = 0xe7ca1f54;
+    else if (mode == &DAT_01654c02) sig = 0xe7ca1f54;
     else return;
 
     void* propMgr = FUN_0067de30();

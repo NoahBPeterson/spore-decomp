@@ -28,7 +28,7 @@ float gTooltipTimeoutSeconds;  // 0x164f46c
 float gTooltipDetailDelaySeconds;  // 0x164f47c
 extern const float kTooltipWindowWidth = 800.0f;  // 0x13fdcf4
 extern const float kTooltipWindowHeight = 600.0f;  // 0x13fdcf8
-extern char  sTooltipProperties;          // 0x01548560
+extern "C" char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
@@ -39,7 +39,7 @@ static inline void** VT(void* o) { return *(void***)o; }
 extern char  g_vtblTooltipMgr;   // 0x141aec8
 extern char  g_vtblContentValid; // 0x13ec458
 extern void* g_p164f328;         // 0x164f328
-extern char  sTooltipProperties;          // 0x01548560
+extern "C" char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
@@ -626,3 +626,4 @@ void cSPUITooltipWinProc_s0083_56e0::SetText(const wchar_t* text, void* data, ch
 
 // globals this file uses, with the values the game starts with
 void* g_p164f328 = 0;  // 0x0164f328
+extern "C" char sTooltipProperties = 0;  // 0x01548560

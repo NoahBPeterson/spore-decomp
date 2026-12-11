@@ -5,7 +5,7 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern int   gEmptyA;               // 0x16758a0
+extern "C" int   gEmptyA;               // 0x16758a0
 extern void* gVtblA52b40;                           // 0x1403934
 #include <math.h>
 #include <intrin.h>

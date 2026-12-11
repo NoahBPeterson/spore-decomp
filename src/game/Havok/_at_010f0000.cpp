@@ -1000,7 +1000,7 @@ class hkClass;
 // ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __int64 __rdtsc();
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
-extern const char g_hkTimerEndTag1[];               // 0x0149cc34
+extern "C" const char g_hkTimerEndTag1[];               // 0x0149cc34
 #pragma intrinsic(__rdtsc)
 typedef int   hkInt32;
 typedef unsigned short hkContactPointId;

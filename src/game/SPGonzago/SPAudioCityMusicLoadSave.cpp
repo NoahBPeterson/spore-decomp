@@ -129,7 +129,7 @@ extern uint32_t gSaveDialogKey;
 extern uint32_t gSaveDialogKey;
 
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void** vtbl_UI_BehaviorMessage;   // 0x013eb90c
+extern "C" void** vtbl_UI_BehaviorMessage;   // 0x013eb90c
 extern void** vtbl_Behavior;             // 0x01452a38
 extern void* vtbl_LoadSave_00[];         // 0x01487280
 extern void* vtbl_LoadSave_08[];         // 0x0148727c

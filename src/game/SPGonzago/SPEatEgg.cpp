@@ -11,7 +11,7 @@ cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
-extern float   g_f01687a48;          // 0x01687a48
+extern "C" float   g_f01687a48;          // 0x01687a48
 extern float   g_f0169e278;          // 0x0169e278
 extern int     g_i0156c194;          // 0x0156c194
 extern float   g_f01582e68;          // 0x01582e68
@@ -19,7 +19,7 @@ extern float   g_f01582e68;          // 0x01582e68
 // ---- items of slice s00d70fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
 typedef unsigned char u8;
-extern float   g_f01687a48;          // 0x01687a48
+extern "C" float   g_f01687a48;          // 0x01687a48
 extern float   g_f0169e278;          // 0x0169e278
 extern int     g_i0156c194;          // 0x0156c194
 extern float   g_f01582e68;          // 0x01582e68
@@ -338,3 +338,4 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
 int g_i0156c194 = 1;  // 0x0156c194
 float g_f01582e68 = 0.5f;  // 0x01582e68
 float g_f0169e278 = 0.0f;  // 0x0169e278
+extern "C" float g_f01687a48 = 0.0f;  // 0x01687a48

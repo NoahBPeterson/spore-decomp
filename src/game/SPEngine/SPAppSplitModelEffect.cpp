@@ -67,7 +67,7 @@ struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
 };
 extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
-extern const Matrix33 gIdentity33;   // 0x01639100
+extern "C" const Matrix33 gIdentity33_1639100;   // 0x01639100
 struct cTransformOps {   // this = the transform in ecx
     void PreTransformBy(const void* p);   // 0x00537f40
 };
@@ -147,7 +147,7 @@ cSplitControllerEffect::cSplitControllerEffect(void* owner)
     mTransform.mTranslation[1] = gZero3[1];
     mTransform.mTranslation[2] = gZero3[2];
     mTransform.mScale = gOne;
-    mTransform.mRotation.Assign(gIdentity33);
+    mTransform.mRotation.Assign(gIdentity33_1639100);
 }
 
 // @ 0x007e10c0

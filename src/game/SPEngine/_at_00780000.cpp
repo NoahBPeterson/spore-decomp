@@ -5,7 +5,7 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern int g_Unk153a2e8;
+extern "C" int g_Unk153a2e8;  // 0x0153a2e8
 extern int   g_16fa3a8;
 extern int   g_16f954c, g_16f9550, g_16f9558, g_16f955c;
 extern int   g_16f966c, g_16f9670, g_16f9678, g_16f967c, g_16f9680;
@@ -95,7 +95,7 @@ struct Elem12 {
     int mField8;                    // +8
 };
 extern cPropertyList* g_AppProperties;
-extern int g_Unk153a2e8;
+extern "C" int g_Unk153a2e8;  // 0x0153a2e8
 void* Graphics_67dd60();
 void* Graphics_67dda0();
 void* Graphics_67dd50();

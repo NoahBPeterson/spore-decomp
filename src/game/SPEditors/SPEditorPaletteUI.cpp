@@ -592,7 +592,7 @@ struct cCategoryInfo {
 };
 }
 namespace SP {
-extern const Vector3 kDefaultCategoryColor;  // 0x015168c0
+extern "C" const Vector3 kDefaultCategoryColor;  // 0x015168c0
 }
 namespace SP {
 class cSPPaletteCategoryUI_s005c_b060 {

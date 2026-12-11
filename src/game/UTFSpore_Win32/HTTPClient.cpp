@@ -17,7 +17,7 @@ unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
 
 // Retail globals and external helpers (address in comment)
 extern "C" char gEmptyString16[];                                   // 0x01667bac (?gEmptyString16@eastl@@3PA_WA)
-extern "C" char gEmptyString16End[];                                // 0x01667bad
+extern "C" char g_1667bad[];                                // 0x01667bad
 extern "C" char gHTTPRequestVtbl[];                                 // 0x013fb19c (vtbl_UTFInternet::HTTPRequest)
 extern "C" char gHTTPResponseVtbl[];                                // 0x0143f238 (vtbl_UTFInternet::HTTPResponse)
 extern "C" char kEastlAllocFile[];                                    // 0x013ebb38 ("Simulator")
@@ -128,7 +128,7 @@ struct TempServerString {
             mpCapacity = n1 + mpBegin;
         } else {
             mpBegin = gEmptyString16;
-            mpCapacity = gEmptyString16End;
+            mpCapacity = g_1667bad;
         }
         char* ptr = mpBegin;
         MemMoveImpl(ptr, first, n);
@@ -204,7 +204,7 @@ struct EmptyString8 : RawString8 {
     EmptyString8() {
         mpBegin = gEmptyString16;
         mpEnd = gEmptyString16;
-        mpCapacity = gEmptyString16End;
+        mpCapacity = g_1667bad;
     }
     void Destroy() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -2084,7 +2084,7 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
     eastl::RawString8 s;
     s.mpBegin = gEmptyString16;
     s.mpEnd = gEmptyString16;
-    s.mpCapacity = gEmptyString16End;
+    s.mpCapacity = g_1667bad;
 
     if (bodyStream->GetContentType(&s)) {
         req->mRequestHeaders.AddHeaderPtr(0x2a, &s);

@@ -69,9 +69,9 @@ extern char vtbl_cSPUILayoutObjectCollection_SerCollection;            // 0x0141
 extern char vtbl_SimSummarizer;
 extern char vtbl_cSPUILayoutResource;                                  // 0x014181e8
 extern char vtbl_EditorResource;
-extern char vtbl_UI_BehaviorMessage;
+extern "C" char vtbl_UI_BehaviorMessage;  // 0x013eb90c
 extern char vtbl_RefBaseA22;                                           // 0x013eb90c
-extern char vtbl_tSPMessage;                                           // 0x013eb844
+extern "C" char vtbl_SlotMessage;                                           // 0x013eb844
 extern char vtbl_Editor_cPropertyList;
 extern char vtbl_PropBaseA22;                                          // 0x013ebcdc
 extern char vtbl_cSPUILayoutManager_IHandlerRC;                        // 0x014182a4
@@ -982,7 +982,7 @@ bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p
             m->vtbl = &vtbl_RefBaseA22;
             _InterlockedExchange(&m->mRef, 0);
             m->mFlags38 = 0;
-            *reinterpret_cast<void *volatile *>(&m->vtbl) = &vtbl_tSPMessage;
+            *reinterpret_cast<void *volatile *>(&m->vtbl) = &vtbl_SlotMessage;
             reinterpret_cast<RefCountedObj *>(m)->AddRef();
             node = m;
         }
@@ -1086,7 +1086,7 @@ void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
         msg.mData[10] = 0x22568e7;
         msg.vtbl = &vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.mRef, 0);
-        msg.vtbl = &vtbl_tSPMessage;
+        msg.vtbl = &vtbl_SlotMessage;
         msg.mFlags38 = 0;
         msg.mData[0] = 1;
         msg.mData[2] = reinterpret_cast<u32>(coll);

@@ -112,13 +112,13 @@ struct EntryVec {                                // 0x15fea00
   void* mpCap;
   void Grow(int n);                              // 0x687ab0
 };
-extern EntryVec g_entryVec;                      // 0x15fea00
+extern "C" EntryVec g_array;                      // 0x15fea00
 // ---- items of slice s00687c20 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" int FUN_006abc90(unsigned root, const wchar_t* subkey, struct WStrVec* out);   // 0x6abc90
 extern "C" unsigned char FUN_006ab840(unsigned root, const wchar_t* path, const wchar_t* name, struct WStr* out);      // 0x6ab840
-extern EntryVec g_entryVec;                      // 0x15fea00
+extern "C" EntryVec g_array;                      // 0x15fea00
 
 // @ 0x00687c20
 namespace SP {
@@ -242,26 +242,26 @@ void ProfEnableAffinityMasks()
               int capped = (int)id;
               int bad = -1;
               if ((int)g_maxAddonID < (int)id) {
-                g_entryVec.Grow((int)id + 1);
+                g_array.Grow((int)id + 1);
                 g_maxAddonID = capped;
               }
-              Entry40* eb = g_entryVec.mpBegin;
-              if (capped == 2 || capped >= (int)((char*)g_entryVec.mpEnd - (char*)eb) / (int)sizeof(Entry40))
+              Entry40* eb = g_array.mpBegin;
+              if (capped == 2 || capped >= (int)((char*)g_array.mpEnd - (char*)eb) / (int)sizeof(Entry40))
                 capped = bad;
               if (capped == (int)id)
                 eb[capped].b = 1;
               unsigned packID = 0;
               if (FUN_006ab6c0(0x80000002, sPath.mpBegin, L"PackID", &packID))
-                g_entryVec.mpBegin[id].a3 = (int)packID;
+                g_array.mpBegin[id].a3 = (int)packID;
               if (FUN_006ab840(0x80000002, sPath.mpBegin, L"DataDir", &sDataDir)) {
                 if (capped == (int)id) {
-                  WStr* dst = &g_entryVec.mpBegin[capped].name;
+                  WStr* dst = &g_array.mpBegin[capped].name;
                   if (&sDataDir != dst)
                     dst->Assign((const wchar_t*)sDataDir.mpBegin, (const wchar_t*)sDataDir.mpEnd);
                 }
               }
               if (FUN_006ab840(0x80000002, sPath.mpBegin, L"ProductKey", &sProductKey)) {
-                WStr* dst = &g_entryVec.mpBegin[id].other;
+                WStr* dst = &g_array.mpBegin[id].other;
                 if (&sProductKey != dst)
                   dst->Assign((const wchar_t*)sProductKey.mpBegin, (const wchar_t*)sProductKey.mpEnd);
               }

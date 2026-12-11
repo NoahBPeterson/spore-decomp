@@ -5,7 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_146be89[];
 extern "C" char g_146be9c[];
-extern "C" char g_1570858[];
+extern "C" char gCombatantSerializerList[];  // 0x01570858
 
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -469,9 +469,9 @@ inline void GetBoolProp(cPropertyList* list, uint32_t id, bool& out) {
 extern "C" const char    g_simulatorName_13f09b4[];        // 0x13f09b4  "Simulator"
 extern "C" char          kEastlAllocFile[];   // 0x13ebb38  EASTL allocator
 extern const wchar_t g_wsz_UninitUfoName[] = L"UNINITIALIZED UFO NAME";   // 0x146be08  L"UNINITIALIZED UFO NAME"
-extern float gF_1470f1c;   // 2.0
+extern "C" float g_1470f1c;   // 2.0 0x01470f1c
 extern float gF_1485720;   // HK_REAL_ONE (1.0)
-extern float gF_13ec4b4;   // FLT_MAX
+extern "C" float gF_13ec4b4;   // FLT_MAX 0x013ec4b4
 extern float gF_146bb6c;   // 0.9
 extern float gF_168df74;
 extern float gF_168df78;
@@ -748,7 +748,7 @@ __forceinline void EmitDestParam(cSPGameDataUFO* self)
     dp.d054 = 0;
     dp.d058 = 0;
     dp.d05c = 1;
-    dp.f060 = gF_1470f1c;
+    dp.f060 = g_1470f1c;
     dp.f064 = gF_13ec4b4;
     dp.f068 = gF_146bb6c;
     dp.f06c = 0.0f;
@@ -1128,7 +1128,7 @@ namespace SP {
 extern char gGameModeSpaceAlt;                              // 0x1654c05
 }
 namespace SP {
-extern cSpaceTokenTranslator* gpSpaceTokenTranslator;       // 0x16e0d08
+extern "C" cSpaceTokenTranslator* g_16e0d08;       // 0x16e0d08
 }
 namespace SP {
 struct cUFOTuning { uint32_t pad[5]; float mImpulseScale; float mImpulseScale2;
@@ -1716,7 +1716,7 @@ inline float Length(const Vector3_s0105_b960& v)
 {
     return (float)sqrt((double)(v.z * v.z + v.y * v.y + v.x * v.x));
 }
-extern Vector3_s0105_b960 g_upAxis;                         // 0x015b8db4 = (0, 0, 1)
+extern "C" Vector3_s0105_b960 kUnit;                         // 0x015b8db4 = (0, 0, 1)
 class cGameObject;
 class cSpaceToolData_s0105_b960;
 class cSpaceShip;
@@ -1964,7 +1964,7 @@ extern void* g_vtCVS[];                 // 0x013ec458
 extern void* g_vtD180Class[];           // 0x0149bfc8
 extern void* g_vft_1475114[];            // 0x01475114
 extern void* g_vtD1D0Class[];           // 0x0149bfd8
-extern uint32_t g_warpAxisKey;                          // 0x016e2160
+extern "C" uint32_t g_warpAxisKey;                          // 0x016e2160
 extern "C" const float g_13f9428;                        // 0x013f9428 (0.001f)
 extern const float kMinWarpExtent;                      // 0x0149bfc0 (1.5258789e-05f)
 extern const float kWarpFacingThreshold;                // 0x01486cd8 (0.999f)
@@ -2880,7 +2880,7 @@ void cSPGameDataUFO_s00c3_ae70::SetNPCTool(void* pTool)
     }
 }
 
-extern U32 gUFOKinestheticsMessageIds[]; // 0x0146bb64
+extern "C" U32 gUFOKinestheticsMessageIds[]; // 0x0146bb64
 
 // @ 0x00c3b7f0
 void cUFOKinestheticsTuning_s00c3_ae70::Init()
@@ -2952,7 +2952,7 @@ int cSPGameDataUFO_s00c3_ae70::GetFieldValues(void* pOut)
     int sum = ((FnB18420*)this)->f(pOut);
     sum += ((FnC0AF90*)((char*)this + 0x34))->f(pOut);
 
-    localA14.ctor((char*)this + 0x508, (void*)g_1570858, 0x1a80d26);
+    localA14.ctor((char*)this + 0x508, (void*)gCombatantSerializerList, 0x1a80d26);
     sum += localA14.GetFields(pOut);
 
     local1428.ctor(this, (void*)&gUFOSerializerList, 0x1a80d26);
@@ -3356,7 +3356,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                     PlayEmpireDestroyedSound(empire);
                 if (GetPoliticalID() != GetPlayerEmpireID()) {
                     if (!NounManager_s00c3_cd60()->GetCurrentTerrainSphere()->HasFlag(0xfce7461)) {
-                        gpSpaceTokenTranslator->mpDestroyedUFO = this;
+                        g_16e0d08->mpDestroyedUFO = this;
                         MessageRouter()->Post(0x39c4d972, cMessageData(this, 0));
                         TriggerTutorialEvent("SPG_PlayerDestroyedPossee", 0xfce7461, 1);
                     }
@@ -3709,9 +3709,9 @@ void FUN_0105c3d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
             scale = g_scale6;
         radius = scale * mid;
     }
-    out->z = g_upAxis.z * radius;
-    out->y = g_upAxis.y * radius;
-    out->x = g_upAxis.x * radius;
+    out->z = kUnit.z * radius;
+    out->y = kUnit.y * radius;
+    out->x = kUnit.x * radius;
 }
 
 // @ 0x0105c5d0
@@ -3742,9 +3742,9 @@ void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
             ratio = maxScale;
         radius = (tuning[0x160 / 4] - tuning[0x15c / 4]) * ratio + tuning[0x15c / 4];
     }
-    out->z = g_upAxis.z * radius;
-    out->y = g_upAxis.y * radius;
-    out->x = g_upAxis.x * radius;
+    out->z = kUnit.z * radius;
+    out->y = kUnit.y * radius;
+    out->x = kUnit.x * radius;
 }
 
 // @ 0x0105c7e0
@@ -4014,3 +4014,4 @@ extern "C" char g_146be89[19] = { 0, 0, 0, 61, 61, 32, 80, 108, 97, 121, 101, 11
 float g_kZero = 0.0f;  // 0x01485378
 u32 g_168df6c = 0;  // 0x0168df6c
 u32 g_168df70 = 0;  // 0x0168df70
+extern "C" uint32_t g_warpAxisKey = 0;  // 0x016e2160

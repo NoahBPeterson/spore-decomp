@@ -323,7 +323,7 @@ float FUN_01017010(int ctx, float f);                     // 0x01017010
 void  __fastcall FUN_00ff9390(void* p);                   // 0x00ff9390
 cSPSimulatorSpaceGame* GetUFOSimulator();                 // 0x00ffbe50
 cCitySimulator*        g_167a690;        // 0x0167a690
-SimSingleton*          g_167a60c;        // 0x0167a60c
+extern "C" { SimSingleton*          gSimSingleton_167a60c; }        // 0x0167a60c
 void*                  g_167ea54;        // 0x0167ea54
 cDirectPropertyList*   g_15fd918;        // 0x015fd918
 unsigned char          g_15b743e;        // 0x015b743e
@@ -552,7 +552,7 @@ extern const float   kDist5;           // 0x015b6894  5.0f
 extern const float   kNearTargetDist;  // 0x015b6898  state-6 approach threshold
 extern const float   kNearPosDist;     // 0x01477fc0  300.0f
 extern const float   kOrbitSpeed;      // 0x016dc720  per-UFO orbit angle seed scale
-extern const Vector3 kYAxis;           // 0x015b64c4  (0,1,0)
+extern "C" const Vector3 kYAxis_15b64c4;           // 0x015b64c4  (0,1,0)
 extern const Vector3 kZAxis;           // 0x015b64d0  (0,0,1)
 extern float g_1495390;                // 0x01495390  orientation tolerance
 extern const Vector3 kChaseOffset;     // 0x016dc100  solar->galaxy destination offset
@@ -876,9 +876,9 @@ float g_16dc104 = 0.0f;     // 0x016dc104
 float g_16dc108 = 0.0f;     // 0x016dc108
 extern float         g_1485720;     // 0x01485720
 float g_16dc6f0[9];  // 0x016dc6f0
-extern const uint8_t g_16dc714[16]; // 0x016dc714
+extern "C" const uint8_t g_16dc714[16]; // 0x016dc714
 extern char          g_1667bac;     // 0x01667bac (shared empty string)
-extern char          g_1667bad;     // 0x01667bad
+extern "C" char          g_1667bad;     // 0x01667bad
 struct Str3 { char* mpBegin; char* mpEnd; char* mpCapacity; };
 struct MissionElem {
     char*   mpBegin;    // +0x00
@@ -2319,13 +2319,13 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     SP::UpdatePlanetLighting(planet);                                    // 0x01021740
 
     void* ticker = SimTicker();                              // 0x00b3d330
-    if (g_167a60c == 0)
-        g_167a60c = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
-    (*(PFNvp*)((char*)*(void**)ticker + 0x50))(ticker, g_167a60c);
+    if (gSimSingleton_167a60c == 0)
+        gSimSingleton_167a60c = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
+    (*(PFNvp*)((char*)*(void**)ticker + 0x50))(ticker, gSimSingleton_167a60c);
 
-    if (g_167a60c == 0)
-        g_167a60c = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
-    g_167a60c->SetSerializer();                              // 0x00c2e4e0
+    if (gSimSingleton_167a60c == 0)
+        gSimSingleton_167a60c = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
+    gSimSingleton_167a60c->SetSerializer();                              // 0x00c2e4e0
 
     TerraformingManager1(1)->FUN_00bc0180();                 // 0x00b3d430 / 0x00bc0180
 
@@ -3865,12 +3865,12 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromGalaxyToSolar()
                 float ax = s * kZAxis.x;
                 float ay = s * kZAxis.y;
                 float az = s * kZAxis.z;
-                ufo->mDir694.x = ((c * ay + az * ax) * kYAxis.z + (ax * ay - c * az) * kYAxis.y) * 2.0f
-                                 + (1.0f - (az * az + ay * ay) * 2.0f) * kYAxis.x;
-                ufo->mDir694.y = ((az * ay - c * ax) * kYAxis.z + (c * az + ax * ay) * kYAxis.x) * 2.0f
-                                 + (1.0f - (az * az + ax * ax) * 2.0f) * kYAxis.y;
-                ufo->mDir694.z = (c * ax + az * ay) * kYAxis.y * 2.0f + (az * ax - c * ay) * kYAxis.x
-                                 + (1.0f - (ax * ax + ay * ay) * 2.0f) * kYAxis.z;
+                ufo->mDir694.x = ((c * ay + az * ax) * kYAxis_15b64c4.z + (ax * ay - c * az) * kYAxis_15b64c4.y) * 2.0f
+                                 + (1.0f - (az * az + ay * ay) * 2.0f) * kYAxis_15b64c4.x;
+                ufo->mDir694.y = ((az * ay - c * ax) * kYAxis_15b64c4.z + (c * az + ax * ay) * kYAxis_15b64c4.x) * 2.0f
+                                 + (1.0f - (az * az + ax * ax) * 2.0f) * kYAxis_15b64c4.y;
+                ufo->mDir694.z = (c * ax + az * ay) * kYAxis_15b64c4.y * 2.0f + (az * ax - c * ay) * kYAxis_15b64c4.x
+                                 + (1.0f - (ax * ax + ay * ay) * 2.0f) * kYAxis_15b64c4.z;
 
                 if (!GetBackgroundSim()->FUN_00c8b800())
                     bErase = true;
@@ -4044,7 +4044,7 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromPlanetToSolar()
             rot[2] = s * kZAxis.z;
             rot[3] = c;
             Vector3 tmp;
-            ufo->mDir694 = *QuatRotateAxis(&tmp, &kYAxis, rot);
+            ufo->mDir694 = *QuatRotateAxis(&tmp, &kYAxis_15b64c4, rot);
         }
 
         ufo->SetDestination(planetPos);

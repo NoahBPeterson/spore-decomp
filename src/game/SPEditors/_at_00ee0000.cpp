@@ -1,7 +1,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
-extern "C" char g_13eb844[];
-extern "C" char g_13eb90c[];
+extern "C" char vtbl_SlotMessage[];  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_140b5a0[];
@@ -710,7 +710,7 @@ struct PaletteItem {
 // ---- items of slice s00ee2860 end
 
 // ---- items of slice s00ee3800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   DAT_0148a9c8[];
+extern "C" int   DAT_0148a9c8[];  // 0x0148a9c8
 extern "C" void FUN_00edd810();
 extern "C" int  FUN_00efc8c0(int);
 extern "C" int   FUN_00eece20(int);                                  // 0x00eece20 (cdecl, 1 arg)
@@ -2549,7 +2549,7 @@ struct cSpinPoint {
 // ---- items of slice s00eed3f0 end
 
 // ---- items of slice s00eede20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char gQuatRef[];              // 0x015ac960
+extern "C" char gQuatRef[];              // 0x015ac960
 struct Quaternion;
 #define SLOT(n) virtual void s##n();
 struct Spatial {
@@ -6233,9 +6233,9 @@ void Entry::NotifyChanged()
     if (p == 0) return;
     void* msg = p;
     *(int*)((uint8_t*)msg + 0x30) = 0;
-    *(void**)msg = (void*)g_13eb90c;
+    *(void**)msg = (void*)vtbl_UI_BehaviorMessage;
     _InterlockedExchange((volatile long*)((uint8_t*)msg + 4), 0);
-    *(void* volatile*)msg = (void*)g_13eb844;
+    *(void* volatile*)msg = (void*)vtbl_SlotMessage;
     *(int* volatile*)((uint8_t*)msg + 0x38) = 0;
     _ReadWriteBarrier();
     vcallv_vol<Obj, 4>((Obj*)msg);

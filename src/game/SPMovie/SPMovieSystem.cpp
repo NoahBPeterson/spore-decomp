@@ -22,7 +22,7 @@ extern "C" char g_1403758[];   // cIJobManager vtable
 extern float kFloat_14007f4;
 extern float kFloat_1486374;
 extern float kFloat_1485720;
-extern void* g_pMutexTag;                            // 0x01493900
+extern "C" void* g_pMutexTag;                            // 0x01493900
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
@@ -295,7 +295,7 @@ void            FileStream_dtor(void* p);            // 0x00931e70
 extern float kFloat_14007f4;
 extern float kFloat_1486374;
 extern float kFloat_1485720;
-extern void* g_pMutexTag;                            // 0x01493900
+extern "C" void* g_pMutexTag;                            // 0x01493900
 // ---- items of slice s00fd71e0 end
 
 // ---- items of slice s00fd8190 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -474,7 +474,7 @@ public:
 // ---- items of slice s00fd90c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float DAT_014007f4 = 15.0f;
 extern void* DAT_016e61a8;
-extern void* DAT_016f4b10;
+extern "C" void* DAT_016f4b10;  // 0x016f4b10
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 extern u32   DAT_01493980;

@@ -45,7 +45,7 @@ struct Matrix3 {
 };
 Matrix3& Matrix3FromQuaternion(Matrix3& result, const Quat& q);   // 0x0059c190
 extern const Matrix3 kIdentityMatrix;   // 0x016e00a4  identity basis
-extern const Vec3    kZeroPosition;     // 0x016e00c8  (0,0,0)
+extern "C" const Vec3    kZeroPosition;     // 0x016e00c8  (0,0,0)
 struct PathData {
     float*   mpData;     // +0x00  PathSample[] (16-byte stride)
     uint32_t mu04;       // +0x04

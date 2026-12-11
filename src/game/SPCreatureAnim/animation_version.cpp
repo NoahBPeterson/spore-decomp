@@ -14,7 +14,7 @@ struct EventPropEntry {
 // unnamed retail callees and globals (address in the comment)
 extern "C" void     operator_new__(void* p, int a, int b);          // 0x011e073e (lib_crt placement init)
 extern "C" uint32_t BitDeposit(uint32_t mask, uint32_t bits);       // 0x009a4660
-extern EventPropEntry g_eventPropTable[20];                         // 0x015507a8 (0x1c stride, 20 entries)
+extern "C" EventPropEntry g_eventPropTable[20];                         // 0x015507a8 (0x1c stride, 20 entries)
 
 namespace nSPCreatureAnim {
 namespace converters {

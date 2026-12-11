@@ -199,7 +199,7 @@ extern const float g_f147c21c;          // 0x0147c21c
 extern const float kFlagellaTurnSpeed;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
 extern const float g_13ec4d0;          // 0x013ec4d0 (100.0f)
 extern "C" const float DAT_013eecd8;          // 0x013eecd8 (20.0f)
-extern const float g_f1486110;          // 0x01486110 (5.0f)
+extern "C" const float g_f1486110;          // 0x01486110 (5.0f)
 extern const float g_f1687a0c;          // 0x01687a0c
 extern const float g_f1687a10;          // 0x01687a10
 extern const float g_f1687a14;          // 0x01687a14
@@ -1144,10 +1144,10 @@ Vec3* normalized_safe(Vec3* out, const Vec3* in);          // 0x00449c20
 
 // ---- items of slice s00dabdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float DAT_01572070 = 0.4f;
-float DAT_0157206c = 0.6f;
+extern "C" float gGroupMaxSpeed = 0.6f;  // 0x0157206c
 float DAT_01581298 = 0.0f;
-float DAT_015812a0 = 0.0f;
-float DAT_0158129c = 0.0f;
+extern "C" float g_15812A0 = 0.0f;
+extern "C" float g_158129C = 0.0f;
 extern float DAT_01687a00;
 extern float DAT_01485720;
 typedef unsigned char  byte;
@@ -4097,7 +4097,7 @@ struct OrderValueBlock {
 // ---- items of slice s00dadce0 end
 
 // ---- items of slice s00db0130 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_pProps1581288;                          // 0x1581288
+extern "C" void* gPropertyList;                          // 0x1581288
 extern const float kDefaultFeedbackTimerLimit;                          // 0x013ebc5c
 extern const float kF147c218;                          // 0x0147c218
 struct Vec3_s00db_0130 { float x, y, z; Vec3_s00db_0130() {} Vec3_s00db_0130(float a, float b, float c) : x(a), y(b), z(c) {} };
@@ -5126,7 +5126,7 @@ virtual void v31();
 // ---- items of slice s00db86a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
 extern float gGroupMinSpeed;   // 0x01572070
-extern float gGroupMaxSpeed;   // 0x0157206c
+extern "C" float gGroupMaxSpeed;   // 0x0157206c
 #pragma intrinsic(sqrt)
 inline float sqrtf_s00db_86a0(float x) { return (float)sqrt((double)x); }
 #define PV_s00db_86a0(n) virtual void pad##n();
@@ -8121,7 +8121,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                 Vec3_s00da_bdf0 n = normalized_safe(dir);
 
                 self->MoveToPointAndFacingAtSpeed(2, &vec2, &n,
-                                                  DAT_01572070, DAT_0157206c);
+                                                  DAT_01572070, gGroupMaxSpeed);
                 st->mi08 = 5;
                 return true;
             }
@@ -8162,7 +8162,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                     Vec3_s00da_bdf0 n = normalized_safe(dir);
 
                     self->MoveToPointAndFacingAtSpeed(2, &vec, &n,
-                                                      DAT_01572070, DAT_0157206c);
+                                                      DAT_01572070, gGroupMaxSpeed);
                     return true;
                 }
 
@@ -8191,7 +8191,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                     neg.z = -n.z;
 
                     self->MoveToPointAndFacingAtSpeed(2, pt, &neg,
-                                                      DAT_01572070, DAT_0157206c);
+                                                      DAT_01572070, gGroupMaxSpeed);
                     st->mi08 = 1;
                     return true;
                 }
@@ -8213,7 +8213,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                 Vec3_s00da_bdf0 n = normalized_safe(dir);
 
                 self->MoveToPointAndFacingAtSpeed(2, &vec, &n,
-                                                  DAT_01572070, DAT_0157206c);
+                                                  DAT_01572070, gGroupMaxSpeed);
                 return true;
             }
 
@@ -8232,10 +8232,10 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
         {
             CTribe* t = self->GetTribe();
             beh->FUN_00ac7d10(DAT_01581298, 0, t);
-            self->mCombat.PartialRepair(DAT_015812a0 * DAT_01581298);
+            self->mCombat.PartialRepair(g_15812A0 * DAT_01581298);
 
             float f = self->FUN_00c0b9c0();
-            self->FUN_00c0b9d0(DAT_0158129c * DAT_01581298 + f);
+            self->FUN_00c0b9d0(g_158129C * DAT_01581298 + f);
 
             st->mi08 = (st->mi10 >= 0) ? 1 : 0;
             self->SetCurrentToolEffect(0, -1);
@@ -8488,7 +8488,7 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
             CTribe* t = self->GetTribe();
             CTool* tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
             Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-            self->MoveToPointAtSpeed(2, p, DAT_01572070, DAT_0157206c);
+            self->MoveToPointAtSpeed(2, p, DAT_01572070, gGroupMaxSpeed);
             st->mi08 = 4;
 
             t = self->GetTribe();
@@ -9885,7 +9885,7 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
         float dflt = kDefaultFeedbackTimerLimit;
         g->mbFlag = false;
         g->mi18 = 0;
-        g->f1c = GetPropertyFloat(g_pProps1581288, 0xd9471e5f, dflt);
+        g->f1c = GetPropertyFloat(gPropertyList, 0xd9471e5f, dflt);
         AssignRef(g->mpTribe, (IRef*)st->mpTribe);
         AssignRef((IRef*&)g->mpOther, (IRef*)st->mpCitizen);
         if (g->mpOther)

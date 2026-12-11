@@ -157,7 +157,7 @@ int RoundToInt(float fValue);
 extern "C" void*    __cdecl FUN_00a206f0(void);            // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void*    __cdecl FUN_00df5f40(void);            // 0x00df5f40
 extern "C" void      __cdecl FUN_00de5d00(uint32_t a1, void* a2, int a3, int a4, int a5, void* a6, void* a7); // 0x00de5d00
-extern uint32_t DAT_015da784;     // 0x015da784
+extern "C" uint32_t DAT_015da784;     // 0x015da784
 uint32_t DAT_015da788 = 0;     // 0x015da788
 uint32_t DAT_015da78c = 0;     // 0x015da78c
 uint32_t DAT_015da790 = 0;     // 0x015da790
@@ -931,7 +931,7 @@ extern uint32_t g_gameFlags[8];         // 0x016a1848 bit set of live game entri
 struct cGalaxyUIState;
 extern cGalaxyUIState* g_pPanelIDs;     // 0x016a1344 the global UI panel block
 extern void*    g_pAppPreferences;      // 0x015fd91c the app's preference list
-extern uint8_t  g_cDefaultChar;         // 0x015d9c70 fallback byte for unknown value types
+extern "C" uint8_t  g_defaultBool;         // 0x015d9c70 fallback byte for unknown value types
 extern uint8_t  g_bGalaxyIntroA;        // 0x016a0e08
 extern uint8_t  g_bGalaxyIntroB;        // 0x016a0e18
 extern void*    g_pGameGlobals;         // 0x016c7aa4
@@ -1459,8 +1459,8 @@ static void AddConstraint(cConstraintList* pList, uint32_t nId, int32_t nValue)
 struct cGalaxyUIState;
 extern cGalaxyUIState* const g_kPanelIDs;              // 0x016a1344
 extern uint32_t DAT_01654c01;
-extern uint32_t DAT_01654c02;
-extern uint32_t DAT_01654c04;
+extern "C" uint32_t DAT_01654c02;  // 0x01654c02
+extern "C" uint32_t DAT_01654c04;  // 0x01654c04
 extern uint32_t DAT_01654c05;
 extern int g_vtbl_GalaxyGameEntryDeb;   // 0x0147dba8
 struct LocInfo { uint32_t mData[3]; };
@@ -1773,16 +1773,16 @@ struct CollectItems { void EnsureBaseUnlocks(uint32_t id); };  // 0x00598540
 // ---- items of slice s00dea870 end
 
 // ---- items of slice s00deb840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* vtbl_RefBaseA22[];         // 0x013eb90c
-extern void* vtbl_UIBehaviorMessage[];  // 0x013eb844
-extern const char gStateNameTable[];            // 0x01654c00
+extern "C" void* vtbl_UI_BehaviorMessage[];         // 0x013eb90c
+extern "C" void* vtbl_SlotMessage[];  // 0x013eb844
+extern "C" const char g_1654c00[];            // 0x01654c00
 extern const uint32_t kResetWindowIDs[5] = { 0x5a72f76, 0x6149c87, 0x5a72f77, 0x5a72f78, 0x5a72f79 };       // 0x0147e51c
 extern const uint32_t kButtonWindowIDs[6] = { 0x5385002, 0x5384eec, 0x5384fbb, 0x53f00c7, 0x61492b9, 0x61492b9 };      // 0x0147e4d8
 extern const wchar_t kWindowFlagParam[];         // 0x013ec468
 extern const float kfZoomDuration;              // 0x015a2df4
 extern const wchar_t* const gpSporePathBegin;   // 0x015689a8
-extern const uint32_t kAssetKey;                // 0x015a3e90
-extern const uint32_t kNotFoundText;            // 0x015a3dc8
+extern "C" const uint32_t kAssetKey;                // 0x015a3e90
+extern "C" const uint32_t kNotFoundText;            // 0x015a3dc8
 extern uint32_t gDeferredWindowMask[];          // 0x016a1848
 extern void* gpTestSystem;                      // 0x015fd928
 void* operator new(unsigned int size, const char* name, int flags, unsigned int align,
@@ -2030,9 +2030,9 @@ struct UIBehaviorMessage {
     UIBehaviorMessage()
     {
         mnMessageID = 0;
-        mpVfptr = vtbl_RefBaseA22;
+        mpVfptr = vtbl_UI_BehaviorMessage;
         _InterlockedExchange((volatile long*)&mnRefCount, 0);
-        mpVfptr = vtbl_UIBehaviorMessage;
+        mpVfptr = vtbl_SlotMessage;
         mu38 = 0;
         ((void (__thiscall*)(UIBehaviorMessage*))mpVfptr[1])(this);
     }
@@ -2586,7 +2586,7 @@ struct cGalaxyGameEntryMode {
 extern int  gvtbl_notify;      // 0x0147e618
 extern int  gvtbl_base;        // 0x0147dba8
 int gDAT_16a1570 = 0;      // 0x016a1570
-extern int  gDAT_16a1580;      // 0x016a1580
+extern "C" int  gDAT_16a1580;      // 0x016a1580
 extern "C" int  DAT_013ebc58;      // 0x013ebc58  "App"
 extern "C" int  g_simulatorName_13f09b4;      // 0x013f09b4  "Simulator"
 extern "C" int iswctype(int ch, int type);                   // import
@@ -3702,7 +3702,7 @@ extern "C" GObj_s00df_6700*   FUN_00b3d360_s00df_6700();                        
 unsigned gSwarmSpawnMin;
 unsigned gSwarmSpawnMax;
 extern int  DAT_015da7c4, DAT_015da7c8, DAT_015da7cc, DAT_015da7d0;
-extern int  kIDs[4][3];                            // 0x0147ebc8
+extern "C" int  kIDs[4][3];                            // 0x0147ebc8
 extern char LAB_00ad0e52;                          // 0x00ad0e52 a code label stored as a value
 extern char vtbl_AddRef[];                         // 0x0147dc04
 extern char vtbl_FUN_0149bad8[];                   // 0x0149bad8
@@ -4198,7 +4198,7 @@ extern "C" void  __fastcall FUN_00b5e9a0(int v);                                
 extern "C" void* __cdecl    FUN_006895b0();                                                      // 0x006895b0
 extern const char gSimulatorName[];   // "Simulator"          @ 0x013f09b4
 extern const char gPatchMgrName[] = "UI/GGE/PatchManager";    // "UI/GGE/PatchManager" @ 0x0147d3a4
-extern char gCheatArg;                // 0x0147d2ec
+extern "C" char gCheatArg;                // 0x0147d2ec
 unsigned char gFlag0c80 = 0;       // 0x016a0c80
 extern "C" unsigned __int64 __cdecl __rdtsc();
 #pragma intrinsic(memcpy)
@@ -4345,7 +4345,7 @@ void* __cdecl GetLayoutManager();                                               
 void  __fastcall FUN_00c2e4e0(void* p);                                                          // 0x00c2e4e0
 void  __fastcall FUN_00e20800(void* p);                                                          // 0x00e20800
 void* __fastcall FUN_00e20780(void* mem);                                                        // 0x00e20780
-cModelSetup* gSimulator = 0;       // 0x016a0b08
+extern "C" cModelSetup* g_objA = 0;       // 0x016a0b08
 inline void* VFn(void* p, int off) { return *(void**)(*(char**)p + off); }
 struct PanelOps {
     void M4450(int a, float b, float c, int d);   // 0x00de4450
@@ -4454,7 +4454,7 @@ float gCalloutFadePeriod = 0.0f;             // 0x016a0f48
 float gCalloutSpinRate = 0.0f;               // 0x016a114c
 float gCalloutSpinBias = 0.0f;               // 0x016a0f58
 float gCalloutTimeout = 0.0f;                // 0x016a0ed8
-extern uint32_t gCalloutMessageSpec;  // 0x015a3328
+extern "C" uint32_t gCalloutMessageSpec;  // 0x015a3328
 extern uint32_t gGalaxyMessageSpec;   // 0x015a331c
 extern const wchar_t gEmptyString16[];   // 0x01667bac
 #define VSLOT(n) virtual void _v##n();
@@ -7367,12 +7367,12 @@ extern cEditorGlobal* gpEditorGlobal;                                    // 0x01
 struct cCalloutTarget { uint32_t pad; };
 extern cCalloutTarget gCalloutTarget;                                    // 0x015a41d4
 extern const ResourceKey_s00de_8ad0 kCalloutPublish;                                // 0x015a3860
-extern const ResourceKey_s00de_8ad0 kCalloutSave;                                   // 0x015a386c
-extern const ResourceKey_s00de_8ad0 kCalloutSaveConfirm;                            // 0x015a3878
-extern const ResourceKey_s00de_8ad0 kCalloutExit;                                   // 0x015a3884
-extern const ResourceKey_s00de_8ad0 kCalloutError;                                  // 0x015a3890
-extern const ResourceKey_s00de_8ad0 kCalloutExitConfirm;                            // 0x015a389c
-extern const ResourceKey_s00de_8ad0 kCalloutCloseConfirm;                           // 0x015a38a8
+extern "C" const ResourceKey_s00de_8ad0 kCalloutSave;                                   // 0x015a386c
+extern "C" const ResourceKey_s00de_8ad0 kCalloutSaveConfirm;                            // 0x015a3878
+extern "C" const ResourceKey_s00de_8ad0 kCalloutExit;                                   // 0x015a3884
+extern "C" const ResourceKey_s00de_8ad0 kCalloutError;                                  // 0x015a3890
+extern "C" const ResourceKey_s00de_8ad0 kCalloutExitConfirm;                            // 0x015a389c
+extern "C" const ResourceKey_s00de_8ad0 kCalloutCloseConfirm;                           // 0x015a38a8
 void CalloutMessageBox(cCalloutTarget* target, const ResourceKey_s00de_8ad0* key);  // 0x00809db0
 void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
 void OpenSporepedia();                                                   // 0x00e02c40
@@ -8631,11 +8631,11 @@ struct cPanelRoot {
 extern cPanelRoot* g_panels;        // 0x016a1344
 extern void* g_editor;        // 0x016c7aa4
 extern float g_one;           // 0x013ec468 (wstring empty)
-extern int  g_arr15a4318[];      // 0x015a4318 (32 panel ids)
+extern "C" int  g_arr15a4318[];      // 0x015a4318 (32 panel ids)
 extern int  g_15da7c4;           // 0x015da7c4
-extern int  g_15da7c8;           // 0x015da7c8
+extern "C" int  g_15da7c8;           // 0x015da7c8
 extern int  g_15da7cc;           // 0x015da7cc
-extern int  g_15da7d0;           // 0x015da7d0
+extern "C" int  g_15da7d0;           // 0x015da7d0
 extern "C" char DAT_01654c10[];        // 0x01654c10
 extern void* g_appPrefs;         // 0x015fd91c
 extern char vtbl_147dc04, vtbl_149bad8, vtbl_13ec458, LAB_ad0e52;
@@ -8938,7 +8938,7 @@ void FUN_00ddd970()
         s = (cModelSetup*)FUN_00dda920(mem);
     else
         s = 0;
-    gSimulator = s;
+    g_objA = s;
     s->Setup();
 }
 
@@ -9343,9 +9343,9 @@ void cInterfaceState::NotifySequence()
 {
     cInterfaceNotifyMessage msg;
     msg.mnMessageID = 0;
-    msg.mpVfptr = vtbl_RefBaseA22;
+    msg.mpVfptr = vtbl_UI_BehaviorMessage;
     _InterlockedExchange((volatile long*)&msg.mnRefCount, 0);
-    msg.mpVfptr = vtbl_UIBehaviorMessage;
+    msg.mpVfptr = vtbl_SlotMessage;
     msg.mu38 = 0;
     msg.mnParam = 3;
     gInterfaceState_015a3158 = 2;
@@ -11482,7 +11482,7 @@ OutKey3* cGalaxyGameEntryImpl::FUN_00de56f0(OutKey3& pOut, KeyNode* key)
     return &pOut;
 }
 
-extern char g_13f09b4[];   // 0x013f09b4 "Simulator"
+extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
 extern char g_13ebb38[];   // 0x013ebb38 allocator name
 
 // @ 0x00de57b0
@@ -12306,7 +12306,7 @@ void cWatcherBase::FUN_00dea7b0(cProperty* pProperty)
         }
         else
         {
-            pByte = &g_cDefaultChar;
+            pByte = &g_defaultBool;
         }
         this->mb00 = *pByte;
     }
@@ -12828,20 +12828,20 @@ void cGalaxyGameEntryUIStateMachine::SpawnBehaviorMessage(cGameInfo* gameInfo)
     const char* name = (const char*)-1;
     switch (gameInfo->mA4) {
     case 0:
-        name = &gStateNameTable[0];
+        name = &g_1654c00[0];
         break;
     case 1:
-        name = &gStateNameTable[1];
+        name = &g_1654c00[1];
         break;
     case 2:
-        name = &gStateNameTable[2];
+        name = &g_1654c00[2];
         break;
     case 3:
     case 4:
-        name = &gStateNameTable[4];
+        name = &g_1654c00[4];
         break;
     case 5:
-        name = &gStateNameTable[5];
+        name = &g_1654c00[5];
         break;
     }
 
@@ -20297,3 +20297,6 @@ GuiPanelMgr* gGuiPanelMgr = 0;  // 0x016a1344
 extern "C" { Mat3g g_mat_16a1718; }  // 0x016a1718
 extern "C" { Vec3g g_vec_16a173c; }  // 0x016a173c
 uint DAT_016a1848[469];  // 0x016a1848
+extern "C" char gCheatArg = 103;  // 0x0147d2ec
+extern "C" uint32_t gCalloutMessageSpec = 0x22f68f1u;  // 0x015a3328
+extern "C" int gDAT_16a1580 = 0;  // 0x016a1580

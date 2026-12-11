@@ -474,7 +474,7 @@ namespace SP {
 extern const Vector3_s0105_d790 kAxis;              // 0x015b8da8  (fallback position)
 }
 namespace SP {
-extern const Vector3_s0105_d790 kUnit;              // 0x015b8db4  (reference unit vector)
+extern "C" const Vector3_s0105_d790 kUnit;              // 0x015b8db4  (reference unit vector)
 }
 namespace SP {
 extern const float kSpinMin;             // 0x015b8dfc
@@ -535,7 +535,7 @@ extern Vector3_s0105_e6d0* __cdecl RotateTowards(Vector3_s0105_e6d0* out, const 
 extern Quaternion_s0105_e6d0* __cdecl QuaternionFromFacingAndUp(Quaternion_s0105_e6d0* out, const Vector3_s0105_e6d0* facing,
                                                     const Vector3_s0105_e6d0* up);
 extern const Vector3_s0105_e6d0 kOrigin;              // 0x016e2114: (0,0,0)
-extern const Vector3_s0105_e6d0 kLocalForward;        // 0x015b8da8: local forward axis
+extern "C" const Vector3_s0105_e6d0 kLocalForward;        // 0x015b8da8: local forward axis
 struct SpatialObject {
     virtual void vf00();
     virtual void vf01();

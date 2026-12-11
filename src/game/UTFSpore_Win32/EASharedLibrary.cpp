@@ -248,7 +248,7 @@ struct ObjectVector {
 };
 }
 namespace EA {
-extern void* gpRegistryMutexName;   // 0x0143e98c
+extern "C" void* gpRegistryMutexName;   // 0x0143e98c
 }
 EA::SharedLibrary_s0093_6090::SharedLibrary_s0093_6090(uint32_t a, uint32_t b) {
     Construct(a, b);

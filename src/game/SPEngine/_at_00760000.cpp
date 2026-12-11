@@ -58,8 +58,8 @@ extern float g_16f8c70, g_16f8c74, g_16f8c78, g_16f8c7c;
 extern float g_16f8be4, g_16f8bf4, g_16f8c04, g_16f8c14;
 extern float g_16f8c80, g_16f8c84, g_16f8c88, g_16f8c8c;
 extern "C" float g_13eb1bc, DAT_01485720;  // 0x01485720
-extern int g_15fd918, g_16fa5b8;
-extern unsigned int g_16fa38c, g_16f9200, g_1485720b;
+extern int g_15fd918; extern "C" int g_16fa5b8;  // 0x016fa5b8
+extern "C" unsigned int g_16fa38c; extern "C" unsigned int g_16f9200; extern unsigned int g_1485720b;  // 0x016fa38c
 extern float g_16077c4, g_16077c8, g_13eb1bcb;
 extern float g_neg1;         // 0x013eb1bc  == -1.0f
 extern float g_1470f1c;          // 0x01470f1c  ==  2.0f
@@ -452,7 +452,7 @@ struct BitVec {
 };
 IMaterialMgr* __cdecl MaterialManager();                        // 0x0067dd70
 bool __cdecl WriteUint32(Stream* s, const uint* p, uint n, int endian);   // 0x0093aa70
-extern const uint kModelHeader;                                 // 0x0140dfd8 (4 bytes)
+extern "C" const uint kModelHeader;                                 // 0x0140dfd8 (4 bytes)
 static inline void PutU32(Stream* s, uint v) { s->Write(&v, 4); }
 template<class T> static inline int IndexOf(T* b, T* e, T v) {
     T* p = b;
@@ -2390,3 +2390,4 @@ float g_16f8c90 = 0.0f;  // 0x016f8c90
 float g_16f8c94 = 0.0f;  // 0x016f8c94
 float g_16f8c98 = 0.0f;  // 0x016f8c98
 float g_16f8c9c = 0.0f;  // 0x016f8c9c
+extern "C" int g_16fa5b8 = 0;  // 0x016fa5b8

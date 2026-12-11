@@ -1170,3 +1170,4 @@ extern "C" char kTenFloat[8] = { 0, 0, 32, 65, -37, 15, 73, 63 };  // 0x01487370
 extern "C" char kMaxFloat[4] = { -1, -1, 127, 127 };  // 0x01487378
 extern "C" char kDefaultPosX = 0;  // 0x016c6adc
 extern "C" char kDefaultPosY = 0;  // 0x016c6ae0
+extern "C" char kDefaultPosZ = 0;  // 0x016c6ae4

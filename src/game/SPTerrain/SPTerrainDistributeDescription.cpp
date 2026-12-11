@@ -25,7 +25,7 @@ using SP::cPropertyList;
 // unnamed retail callees and globals (address in the comment)
 float kFXMaxFloat = 3.402823466e+38f;                         // 0x015b0cb0
 extern wchar_t gEmptyString16;                    // 0x01667bac eastl::gEmptyString16
-extern wchar_t gEmptyString16End;                 // 0x01667bad
+extern "C" wchar_t g_1667bad;                 // 0x01667bad
 extern const char* PTR_s_terrainDistribute;       // 0x015b0c74
 extern int g_vtblReferencedObject;                // 0x013ef094 Simulator::cCreatureAbility / hkReferencedObject vtable
 extern int g_vtblTerrainDistributeDesc;           // 0x0148f288 cTerrainDistributeDescription vtable
@@ -415,7 +415,7 @@ cTerrainDistributeCommand* __fastcall cTerrainDistributeCommand_ctor(cTerrainDis
     selfRef->mUserData.mpEffectsParser = 0;
     selfRef->mString.mpBegin = &gEmptyString16;
     selfRef->mString.mpEnd = &gEmptyString16;
-    selfRef->mString.mpCapacity = &gEmptyString16End;
+    selfRef->mString.mpCapacity = &g_1667bad;
     return selfRef;
 }
 

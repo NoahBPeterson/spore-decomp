@@ -46,13 +46,13 @@ using SP::cSPTimer;
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_nounListUFO[];           // 0x018ebadc
-extern char     g_varListUFO[];        // 0x015b6378
-extern void*    g_ufoListenerVtable[]; // 0x014950d0
+extern "C" char     g_varListUFO[];        // 0x015b6378
+extern "C" void*    g_ufoListenerVtable[]; // 0x014950d0
 
 // ---- items of slice s00ffb180 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_nounListUFO[];           // 0x018ebadc
-extern char     g_varListUFO[];        // 0x015b6378
-extern void*    g_ufoListenerVtable[]; // 0x014950d0
+extern "C" char     g_varListUFO[];        // 0x015b6378
+extern "C" void*    g_ufoListenerVtable[]; // 0x014950d0
 class cOutStream;
 class cSimGameData;
 class cCityHall;
@@ -347,7 +347,7 @@ extern const float kBaseX;           // 0x016dba18
 extern const float kBaseY;           // 0x016dba1c
 extern const float kBaseZ;           // 0x016dba20
 extern uint32_t kInterplanetaryDrive; // 0x016dba90 interplanetary-drive tool key
-extern uint32_t kHealthUpgrade10;  // 0x016dbebc
+extern "C" uint32_t kHealthUpgrade10;  // 0x016dbebc
 extern uint32_t kHealthUpgrade9;   // 0x016dbeb0
 extern uint32_t kHealthUpgrade8;   // 0x016dbea4
 extern uint32_t kHealthUpgrade7;   // 0x016dbe98
@@ -357,7 +357,7 @@ extern uint32_t kHealthUpgrade4;   // 0x016dbe74
 extern uint32_t kHealthUpgrade3;   // 0x016dbe68
 extern uint32_t kHealthUpgrade2;   // 0x016dbe5c
 extern uint32_t kHealthUpgrade1;   // 0x016dbe50
-extern uint32_t kEnergyUpgrade10;  // 0x016dbe14
+extern "C" uint32_t kEnergyUpgrade10;  // 0x016dbe14
 extern uint32_t kEnergyUpgrade9;   // 0x016dbe08
 extern uint32_t kEnergyUpgrade8;   // 0x016dbdfc
 extern uint32_t kEnergyUpgrade7;   // 0x016dbdf0
@@ -640,7 +640,7 @@ extern f32 g14950d4;
 // ---- items of slice s00ffe130 end
 
 // ---- items of slice s00fff8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_15b6244;      // float bits
+extern "C" int g_15b6244;      // float bits 0x015b6244
 // Camera-follow and star-visibility tuning read by the UFO's per-frame updates (retail 0x015b6220).
 struct UFOTuning {
     float mMaxFollowTime;        // caps the follow step when the camera chases a target
@@ -722,7 +722,7 @@ extern int            g_id16dbae4;   // 0x016dbae4
 extern int            g_id16dbaf0;   // 0x016dbaf0
 extern int            g_id16dbafc;   // 0x016dbafc
 extern int            g_id16dbb08;   // 0x016dbb08
-extern int            g_id16dbb14;   // 0x016dbb14
+extern "C" int            g_id16dbb14;   // 0x016dbb14
 struct Vec3 { float x, y, z; };
 void*  __cdecl FUN_01021230();                       // 0x01021230
 int    __cdecl FUN_01021080();                       // 0x01021080  GetUniverseContext
@@ -2990,3 +2990,7 @@ uint32_t kHealthUpgrade7 = 0;  // 0x016dbe98
 uint32_t kHealthUpgrade8 = 0;  // 0x016dbea4
 uint32_t kHealthUpgrade9 = 0;  // 0x016dbeb0
 SimUniverse* gSimUniverse = 0;  // 0x016dc798
+extern "C" uint32_t kHealthUpgrade10 = 0;  // 0x016dbebc
+extern "C" int g_15b6244 = -1082130432;  // 0x015b6244
+extern "C" uint32_t kEnergyUpgrade10 = 0;  // 0x016dbe14
+extern "C" int g_id16dbb14 = 0;  // 0x016dbb14

@@ -212,7 +212,7 @@ extern float g_1470f1c;      // 2.0f  // 0x01470f1c
 extern float gk_1471064;      // 0.5f  // 0x01471064
 extern float DAT_01488874;      // 0.1f
 extern float DAT_013eecd8;      // 20.0f
-extern float DAT_0168894c;      // direction vector base
+extern "C" float DAT_0168894c;      // direction vector base 0x0168894c
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -271,7 +271,7 @@ typedef char (__thiscall *TCC_3v)(void*, void*, void*, void*);           // (a, 
 typedef int  (__thiscall *TCI_p)(void*, int);                            // (arg) ret 4
 typedef int  (__thiscall *TCI_fp)(void*, float, void*);                  // (float, out) ret 8
 typedef void (__thiscall *TCV_III)(void*, int, int, int);                // ret 0xc
-extern u8    DAT_015d9c70;
+extern "C" u8    g_defaultBool;  // 0x015d9c70
 struct ScenarioRecord {
     int mField0;        // +0x00
     int mField4;        // +0x04
@@ -531,10 +531,10 @@ struct TerrainGrid {
 // ---- items of slice s00b95160 end
 
 // ---- items of slice s00b96180 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int DAT_01688888 = 0;
-int DAT_01688884 = 0;
-float DAT_01688880 = 0.0f;
-float DAT_0168887c = 0.0f;
+extern "C" int g_1688888 = 0;  // 0x01688888
+extern "C" int g_1688884 = 0;  // 0x01688884
+extern "C" float g_1688880 = 0.0f;  // 0x01688880
+extern "C" float g_168887c = 0.0f;  // 0x0168887c
 extern char  DAT_01688890;
 extern const char kAllocFile[];
 #pragma warning(disable: 4100)
@@ -1470,8 +1470,8 @@ void __cdecl FUN_00b93750(unsigned a, void* p); // 0x00b93750
 
 // ---- items of slice s00b99ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_emptyWStr;   // 0x01667bac
-extern int g_1688884, g_1688888;
-extern float g_168887c, g_1688880;
+extern "C" int g_1688884; extern "C" int g_1688888;  // 0x01688884
+extern "C" float g_168887c; extern "C" float g_1688880;  // 0x01688880
 extern "C" int FUN_00b993c0(int v);
 extern int g_168890c;
 extern int g_1688910;
@@ -2966,7 +2966,7 @@ extern "C" void FUN_00b93f40(int pos, int selfp, int p3, int p4)
                 else
                     useDefault = *(u8*)(type != 0 ? got : 0);
             } else {
-                useDefault = DAT_015d9c70;
+                useDefault = g_defaultBool;
             }
         }
     }
@@ -3918,10 +3918,10 @@ void FUN_00b969e0(void)
     float fVar1 = FUN_00b7ec50();
     FUN_007f25c0("water_fraction", fVar1);
     FUN_007f2500();
-    DAT_01688888 = (int)FUN_007f2590("population_min");
-    DAT_01688884 = (int)FUN_007f2590("population_max");
-    DAT_01688880 = FUN_007f2590("wealth_min");
-    DAT_0168887c = FUN_007f2590("wealth_max");
+    g_1688888 = (int)FUN_007f2590("population_min");
+    g_1688884 = (int)FUN_007f2590("population_max");
+    g_1688880 = FUN_007f2590("wealth_min");
+    g_168887c = FUN_007f2590("wealth_max");
     FUN_007f1d90();
 }
 
@@ -5232,3 +5232,4 @@ void FUN_00b9ff80(StarWorld* p)
 cCubeGrid_s00b9_caa0 g_PlanetGrid;  // 0x0156c060
 char DAT_01688890 = 0;  // 0x01688890
 char g_1688924[36];  // 0x01688924
+extern "C" float DAT_0168894c = 0.0f;  // 0x0168894c

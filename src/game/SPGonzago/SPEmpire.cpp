@@ -264,7 +264,7 @@ char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetProp
 
 // ---- items of slice s00c33ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* g_16dda8c = 0;   // 0x016dda8c
-void* g_16e0d08 = 0;   // 0x016e0d08
+extern "C" void* g_16e0d08 = 0;   // 0x016e0d08
 extern "C" char     kEastlAllocFile[]; // 0x013ebb38  allocator name
 extern const float DAT_01471064;   // 0x01471064  (0.5f)
 extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
@@ -695,7 +695,7 @@ struct EVec_s00c3_2980 {                       // eastl vector header (0x14 byte
     uint32_t Size() const { return (uint32_t)(((char*)mEnd - (char*)mBegin) >> 2); }
 };
 struct cSPColorRGB_s00c3_2980 { float r, g, b; };
-float g_1572b54 = 0.35f;
+extern "C" float kPlayerColorKey = 0.35f;
 float g_1572b58 = 0.0f;
 float g_1572b5c = 0.25f;
 float g_168de78 = 0.0f;
@@ -2174,7 +2174,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         MC_s00c3_2980* sm = (MC_s00c3_2980*)SP::StarManager();
         if (sm->f_00885c90() == (int)mPoliticalID) {
             cSPColorRGB_s00c3_2980 r;
-            r.r = g_1572b54; r.g = g_1572b58; r.b = g_1572b5c;
+            r.r = kPlayerColorKey; r.g = g_1572b58; r.b = g_1572b5c;
             return r;
         }
         float slots[12];

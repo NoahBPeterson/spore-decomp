@@ -302,7 +302,7 @@ extern const float kFishC;         // 0x0169eee8
 // ---- items of slice s00d74060 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
 extern float DAT_01572070;    // 0x01572070
-extern float DAT_0157206c;    // 0x0157206c
+extern "C" float gGroupMaxSpeed;    // 0x0157206c
 extern float DAT_01687a14;    // 0x01687a14
 float DAT_01687a10 = 0.0f;    // 0x01687a10
 float DAT_0169eee0 = 0.0f;    // 0x0169eee0
@@ -315,9 +315,9 @@ extern int   DAT_0158128c;    // 0x0158128c
 int DAT_015841a8 = -1079702694;    // 0x015841a8
 int DAT_015841ac = -1214403380;    // 0x015841ac
 extern float DAT_01581298;    // 0x01581298
-extern float DAT_0158129c;    // 0x0158129c
-extern float DAT_015812a0;    // 0x015812a0
-extern char  DAT_0167ec50;    // 0x0167ec50
+extern "C" float g_158129C;    // 0x0158129c
+extern "C" float g_15812A0;    // 0x015812a0
+extern "C" char  DAT_0167ec50;    // 0x0167ec50
 extern char  cRandomGlobal;   // 0x01601760
 typedef unsigned char u8;
 typedef unsigned int  u32;
@@ -1129,7 +1129,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         ((S00b81630*)FUN_00b3d350())->FUN_00b81630(fDir, fPnt);
                         fNeg[0] = -nx; fNeg[1] = -ny; fNeg[2] = -nz;
                         CITIZEN->MoveToPointAndFacingAtSpeed(2, fDir, fNeg,
-                                                            DAT_01572070, DAT_0157206c);
+                                                            DAT_01572070, gGroupMaxSpeed);
                     }
                     pRec[0] = 4;
                     break; }
@@ -1303,8 +1303,8 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         fDir[1] = p2[1] - p1[1];
                         fDir[2] = p2[2] - p1[2];
                         SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)fPnt, (rw::math::fpu::Vector3Template<float, 0> const*)fDir);
-                        void* u = VC3(void*, SPATIAL, 0x2c, fPnt, DAT_01572070, DAT_0157206c);
-                        CITIZEN->MoveToPointAndFacingAtSpeed(2, u, fPnt, DAT_01572070, DAT_0157206c);
+                        void* u = VC3(void*, SPATIAL, 0x2c, fPnt, DAT_01572070, gGroupMaxSpeed);
+                        CITIZEN->MoveToPointAndFacingAtSpeed(2, u, fPnt, DAT_01572070, gGroupMaxSpeed);
                     }
                     pRec[0] = 0xf;
                     break; }
@@ -1482,9 +1482,9 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                 case 0x19: {
                     if (!CITIZEN->AnimationFinished(0))
                         break;
-                    CITIZEN->AddSkill(DAT_0158129c * DAT_01581298 + CITIZEN->GetSkill());
+                    CITIZEN->AddSkill(g_158129C * DAT_01581298 + CITIZEN->GetSkill());
                     ((EngSub34*)((char*)pcVar4 + 0x5a8))->Radius();
-                    F32(self, 0x94) = DAT_015812a0 * DAT_01581298;
+                    F32(self, 0x94) = g_15812A0 * DAT_01581298;
                     pRec[0] = 0x15;
                     CITIZEN->SetCurrentToolEffect(0, -1);
                     break; }
@@ -1512,3 +1512,4 @@ void cTribeGameBehaviorFish_s00d7_5400::CalledByStimulus(cGameObject* a1, cStimu
         mObj74.FUN_00d73bc0(&target)->mFlag_28 = 1;
     }
 }
+extern "C" char DAT_0167ec50 = 0;  // 0x0167ec50

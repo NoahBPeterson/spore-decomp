@@ -65,7 +65,7 @@ void SetGlobalProperty(int, float);  // 0x005ca880
 int FUN_00b6e290(int);  // 0x00b6e290
 int GetRecorderState();  // 0x00435e90
 using SP::cString;
-extern SP::cDataSerializerGeneric gCreatureMissionSerializerList[]; // 0x01572560
+extern "C" SP::cDataSerializerGeneric gCreatureMissionSerializerList[]; // 0x01572560
 
 // ---- items of slice s00c2f830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -204,7 +204,7 @@ struct AttrDesc {
     void*       mFn34;      // +0x34
     void*       mFn38;      // +0x38
 };
-extern AttrDesc g_tbl_1572618[];   // 0x01572618  table written by $E222
+extern "C" AttrDesc g_tbl_1572618[];   // 0x01572618  table written by $E222
 #define REC222(i,nm,h,of,s20,s24,s28,s2c,s30,s34,s38)           \
     d.mName = nm; d.mHash = h; d.mZero18 = 0; d.mZero1c = 0;    \
     d.mFn20 = (void*)s20; d.mFn24 = (void*)s24; d.mFn28 = (void*)s28; \
@@ -271,8 +271,8 @@ extern "C" void* __cdecl FUN_00a206f0();                                        
 extern "C" void* __cdecl FUN_0067cb30();                                          // 0x0067cb30
 // Three bytes of the game-mode records compared against by pointer
 int* g_169e3e8 = 0;                  // 0x0169e3e8 creature token translator
-int* g_169b41c = 0;                  // 0x0169b41c
-void* g_1581288 = 0;                 // 0x01581288
+extern "C" int* g_pSList = 0;                  // 0x0169b41c
+extern "C" void* gPropertyList = 0;                 // 0x01581288
 void __fastcall FUN_00d00a10(void*);    // 0x00d00a10 (this in ECX)
 struct cVarListSerializer { char mPad[0xa14]; };   // 2580-byte stack serializer
 typedef void (__fastcall *VFn)(void*);
@@ -1399,9 +1399,9 @@ void Mission::FUN_00c2fde0()
         }
     }
     g_169e3e8[0x20 / 4] = self[0x21];
-    if (g_169b41c != 0) {
-        int r = FUN_004e1c30(g_1581288, 0xb79e0065, 0x28);
-        g_169b41c[0xc / 4] = r;
+    if (g_pSList != 0) {
+        int r = FUN_004e1c30(gPropertyList, 0xb79e0065, 0x28);
+        g_pSList[0xc / 4] = r;
     }
     if (obj != 0)
         ((VFn0)(*(void***)obj)[1])(obj);

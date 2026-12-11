@@ -3310,7 +3310,7 @@ struct Msg14 {
   uint32_t mParam14;     // +0x14
 };
 void __cdecl WStr_Format14(eastl::string16_s0060_0e80* out, const wchar_t* fmt, ...);   // 0x0041e050
-extern const wchar_t g_13fa490[];   // 0x013fa490
+extern "C" const wchar_t g_13fa490[];   // 0x013fa490
 
 // @ 0x006045c0
 bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)

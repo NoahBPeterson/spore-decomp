@@ -252,7 +252,7 @@ extern const char* const gFmtMsg;      // 0x01524438
 extern const char* const gFmtMsgNoArg; // 0x0152443C
 const wchar_t* gYTPropName = L"ytlogin";   // 0x01524440
 extern char gMsgA[], gMsgB[];   // 0x0152481C, 0x015247A4
-extern const wchar_t gFmtW[];    // 0x013F5C04
+extern "C" const wchar_t g_13f5c04[];    // 0x013F5C04
 static const char gFmtS[] = "%s";       // 0x013F5B98
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);
@@ -536,7 +536,7 @@ extern const wchar_t gDflt13fe144[] = L"***";   // 0x013FE144
 extern const wchar_t gFmt13fe12c[] = L" %s";    // 0x013FE12C
 extern const uint32_t gMsgTable[12] = { 0x5493aeb, 0x55e5212, 0x55e8be4, 0x44db12e, 0x5b96086, 0x5b98f52, 0x5bd6378, 0x5dd52c7, 0x5d2c5c0, 0x62ff413, 0x62ff415, 0x62ff414 };   // 0x013FF09C
 extern void* gCalloutWhere;                                          // 0x0152481C
-extern const wchar_t gUrlDelims[];   // 0x013FA030
+extern "C" const wchar_t kSlash[];   // 0x013FA030
 extern char* gRecordingStopped;                       // 0x0152443C
 struct IWindow_s0063_caf0;
 struct IOther;
@@ -1332,7 +1332,7 @@ virtual void s20();
 struct IPropList;
 bool __cdecl GetBoolProperty(IPropList* pl, uint32_t id, bool* out);          // 0x00407190
 void __cdecl CalloutMessageBox(void* where, const Key12* key);       // 0x00809DB0
-extern Key12 gKey15247e0, gKey15247ec, gKey1524810;
+extern "C" Key12 gKey15247e0; extern "C" Key12 gKey15247ec; extern "C" Key12 gKey1524810;  // 0x015247ec
 namespace EA {
 namespace DateTime {
 class DateTime_s0063_d9e0 { public:
@@ -2955,10 +2955,10 @@ void cSPPlayModeSubModeMovie_s0063_ba50::OnMovieRecorded()
     mUI->SetEnabled(0x3a8ede4, false);
     wchar_t wbuf[0x104];
     char cbuf[0x104];
-    Sprintf16((short*)wbuf, gFmtW, ((IMovieSystem*)(void*)mpMovieSystem)->GetMovieName());
+    Sprintf16((short*)wbuf, g_13f5c04, ((IMovieSystem*)(void*)mpMovieSystem)->GetMovieName());
     EA::Text::StrncpyUTF8ToUTF16(cbuf, 0x104, wbuf, -1);
     sprintf(mCurrFilename, gFmtS, cbuf);
-    Sprintf16((short*)wbuf, gFmtW, ((ISaveArea*)SP_GetSaveArea(0x11ac197))->GetPath());
+    Sprintf16((short*)wbuf, g_13f5c04, ((ISaveArea*)SP_GetSaveArea(0x11ac197))->GetPath());
     EA::Text::StrncpyUTF8ToUTF16(cbuf, 0x104, wbuf, -1);
     sprintf(mCurrPathname, gFmtS, cbuf);
     IWindow_s0063_ba50* w = mUI->FindPlayModeUIWindow(0x42cadb8);
@@ -3109,15 +3109,15 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ConstructYouTubeVideoUploadXMLRequest(e
 bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063_caf0* in, eastl::string16_s0063_caf0* out)
 {
     WStr16 str;
-    const wchar_t* e = gUrlDelims;
+    const wchar_t* e = kSlash;
     while (*e) e += 1;
-    const wchar_t* dEnd = gUrlDelims + (e - gUrlDelims);
+    const wchar_t* dEnd = kSlash + (e - kSlash);
     const wchar_t* b = in->mpBegin;
     uint32_t len = (uint32_t)(in->mpEnd - b);
     if (len) {
         uint32_t npos = (uint32_t)-1;
         uint32_t pos = len - 1;
-        const wchar_t* r = FindLastOf(b + MinRef(pos, npos) + 1, b, gUrlDelims, dEnd);
+        const wchar_t* r = FindLastOf(b + MinRef(pos, npos) + 1, b, kSlash, dEnd);
         if (r != b) {
             int idx = (int)((r - 1) - b);
             if (idx != -1) {

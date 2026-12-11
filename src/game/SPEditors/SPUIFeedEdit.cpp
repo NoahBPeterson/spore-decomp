@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb844[];
+extern "C" char vtbl_SlotMessage[];  // 0x013eb844
 extern "C" char g_15ac2a4[];
 extern "C" char g_1489eac[];
 extern "C" char g_140b5a0[];
@@ -20,7 +20,7 @@ extern "C" char g_1489e8c[];
 extern "C" char g_1489e70[];
 extern "C" char g_1489e64[];
 extern "C" char g_1489e54[];
-extern "C" char g_13eb90c[];
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 
 #include "game/types.h"
 #include "SP/cSPUIFeedEditAssetView.h"
@@ -243,7 +243,7 @@ extern "C" void* operator_new_ea(unsigned int size, const char* tag, int, int, i
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** end, int base);
 uint32_t kFeedLayoutGroupID = 0x41464100;     // group of the feed layout resource keys
 extern wchar_t g_01667bac;
-extern wchar_t g_01667bae;
+extern "C" wchar_t g_1667bae;  // 0x01667bae
 extern void* g_154df28;  // 0x0154df28
 extern "C" void FUN_00623f40();  // 0x00623f40 (LAB_00623f40 callback)
 extern const wchar_t* g_0152694c;
@@ -1053,18 +1053,18 @@ extern const wchar_t g_13ec468[];    // L"" 0x013ec468
 struct Key12 {                       // resource key: instance/type/group
     uint32_t a, b, c;
 };
-extern Key12    g_15ac190;   // 0x015ac190
-extern Key12    g_15ac19c;   // 0x015ac19c
-extern Key12    g_15ac1cc;   // 0x015ac1cc
-extern Key12    g_15ac1f0;   // 0x015ac1f0
-extern Key12    g_15ac1fc;   // 0x015ac1fc
-extern Key12    g_15ac208;   // 0x015ac208
-extern Key12    g_15ac220;   // 0x015ac220
-extern Key12    g_15ac22c;   // 0x015ac22c
-extern Key12    g_15ac238;   // 0x015ac238
-extern Key12    g_15ac250;   // 0x015ac250
-extern Key12    g_15ac25c;   // 0x015ac25c
-extern Key12    g_15ac268;   // 0x015ac268
+extern "C" Key12    g_15ac190;   // 0x015ac190
+extern "C" Key12    g_15ac19c;   // 0x015ac19c
+extern "C" Key12    g_15ac1cc;   // 0x015ac1cc
+extern "C" Key12    g_15ac1f0;   // 0x015ac1f0
+extern "C" Key12    g_15ac1fc;   // 0x015ac1fc
+extern "C" Key12    g_15ac208;   // 0x015ac208
+extern "C" Key12    g_15ac220;   // 0x015ac220
+extern "C" Key12    g_15ac22c;   // 0x015ac22c
+extern "C" Key12    g_15ac238;   // 0x015ac238
+extern "C" Key12    g_15ac250;   // 0x015ac250
+extern "C" Key12    g_15ac25c;   // 0x015ac25c
+extern "C" Key12    g_15ac268;   // 0x015ac268
 struct IWindow_s00ed_74f0 {
 virtual void w0();
 virtual void w1();
@@ -1487,7 +1487,7 @@ void RefMap::Insert(MapInsertResult* result, void** key, int flag)
 // ---- items of slice s00ed2600 end
 
 // ---- items of slice s00ed37c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const unsigned kMsgIds[];   // 0x01489bb4 (message id table)
+extern "C" const unsigned kMsgIds[];   // 0x01489bb4 (message id table)
 template <int N> inline void VCall(void* p)
 {
     ((void(__thiscall*)(void*))(*(void***)p)[N])(p);
@@ -1800,8 +1800,8 @@ typedef unsigned int   u32;
 #define G16065EC       (*(const u32*)0x016065ec)
 #define F1485720       (*(const float*)0x01485720)     // _HK_REAL_ONE
 #define MAT_DEFAULT    ((void*)0x016c76d8)
-#define VTBL_13EB90C   ((void*)g_13eb90c)
-#define VTBL_13EB844   ((void*)g_13eb844)
+#define VTBL_13EB90C   ((void*)vtbl_UI_BehaviorMessage)
+#define VTBL_13EB844   ((void*)vtbl_SlotMessage)
 typedef void  (__thiscall* FnV0)(void*);
 typedef void  (__thiscall* FnV1)(void*, void*);
 typedef void  (__thiscall* FnPost)(void*, u32, void*, int);
@@ -2098,7 +2098,7 @@ struct Panel_s00ed_57e0 {
 // ---- items of slice s00ed57e0 end
 
 // ---- items of slice s00ed6720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern Key12 g_15ac184;              // 0x015ac184: last badge callout key
+extern "C" Key12 g_15ac184;              // 0x015ac184: last badge callout key
 struct IWindow_s00ed_6720 {
 virtual void w0();
 virtual void w1();
@@ -2914,7 +2914,7 @@ void cSPUIFeedEdit_s0065_d050::SetActive(bool b)
       wchar_t* tmp[3];
       tmp[0] = &g_01667bac;
       tmp[1] = &g_01667bac;
-      tmp[2] = &g_01667bae;
+      tmp[2] = &g_1667bae;
       mMode = 0;
       GetURL(0x5908ef2, (String8*)tmp);
       ((cXHTMLFrameSet_s0065_d050*)&mFrameSet)->HandleLocationChange(mpXHTMLWin.p, tmp[0], 0, 0);
@@ -2965,7 +2965,7 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
   WStr3 url;
   url.b = &g_01667bac;
   url.e = &g_01667bac;
-  url.c = &g_01667bae;
+  url.c = &g_1667bae;
   GetURL(0x55192fa, (String8*)&url);
   const wchar_t* t = s;
   const wchar_t* t1 = s + 1;

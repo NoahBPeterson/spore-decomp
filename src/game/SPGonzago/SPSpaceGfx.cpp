@@ -235,7 +235,7 @@ void  FUN_007c3ba0(void* p);                           // 0x007c3ba0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
 void  FUN_007c46f0(void* a, void* b);                  // 0x007c46f0
 int   FUN_00c6ff90(void* p);                           // 0x00c6ff90
-extern const Matrix3 kIdentityMatrix;  // 0x016df384
+extern "C" const Matrix3 kIdentityMatrix_16df384;  // 0x016df384
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
@@ -455,7 +455,7 @@ struct cSubSys {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
-extern const Matrix3 kIdentityMatrix;  // 0x016df384
+extern "C" const Matrix3 kIdentityMatrix_16df384;  // 0x016df384
 
 // ---- items of slice s010377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gSpaceFadeDelay = 525.0f;           // 0x0149996c
@@ -785,9 +785,9 @@ struct PhysWorld {
 PropertyManagerT* PropertyManager();      // 0x0067de30
 World* NewWorld();                        // 0x006eea10
 void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out);   // 0x006a1110
-PhysWorld g_PhysWorldA;            // 0x015b7844
-PhysWorld g_PhysWorldB;            // 0x015b79b8
-PhysWorld g_PhysWorldC;            // 0x015b7b2c
+extern "C" { PhysWorld g_15b7844; }            // 0x015b7844
+extern "C" { PhysWorld g_15b79b8; }            // 0x015b79b8
+extern "C" { PhysWorld g_15b7b2c; }            // 0x015b7b2c
 class cSPSpaceGfx_s0103_5900 {
 public:
   void InitForGame();                     // 0x01035900
@@ -934,9 +934,9 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
 
   PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, mProps.AsPPTypeParam());
   InitSub();
-  g_PhysWorldA.Init(false);
-  g_PhysWorldB.Init(false);
-  g_PhysWorldC.Init(false);
+  g_15b7844.Init(false);
+  g_15b79b8.Init(false);
+  g_15b7b2c.Init(false);
   g_SpaceCullNear = 50000.0f;
   g_SpaceCullFar = 200000.0f;
   g_SpaceFov = 90.0f;
@@ -1058,7 +1058,7 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
         xform.mPosition.y = kGalaxyOffsetB;
         xform.mPosition.z = kGalaxyOffsetC;
         xform.mfScale = kOne;
-        xform.mOrientation.Assign(kIdentityMatrix);
+        xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
         Vec3* pPos = ((PositionOwner_s0103_6830*)FUN_01021230())->FUN_00c8b360();
         xform.mPosition = *pPos;
@@ -1147,7 +1147,7 @@ void FUN_01036af0()
     xform.mPosition.y = kGalaxyOffsetB;
     xform.mPosition.z = kGalaxyOffsetC;
     xform.mfScale = kOne;
-    xform.mOrientation.Assign(kIdentityMatrix);
+    xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
     Vec3* pPos = ((cEffectByKey*)pGfx->mpEffectBC)->GetPosition();
     xform.mPosition = *pPos;
@@ -1241,7 +1241,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
     xform.mPosition.y = kGalaxyOffsetB;
     xform.mPosition.z = kGalaxyOffsetC;
     xform.mfScale = kOne;
-    xform.mOrientation.Assign(kIdentityMatrix);
+    xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
     xform.mPosition = position;
     xform.mFlags |= 4;

@@ -176,8 +176,8 @@ extern char vtbl_Reporter_04[];          // 0x014871b4
 extern char vtbl_ContentValidationSummarizer[];
 extern char vtbl_PaintSystem[];
 extern char vtbl_ITracerBase[];
-extern char DAT_015a8ba8;                // layout resource key
-extern char DAT_0148730c;                // handler key
+extern "C" char DAT_015a8ba8;                // layout resource key 0x015a8ba8
+extern "C" char DAT_0148730c;                // handler key 0x0148730c
 typedef unsigned int u32;
 typedef unsigned char u8;
 struct ReloadArgs { int a, b, c; };
@@ -1222,3 +1222,5 @@ char cCityMusicEditor_s00ea_0910::Init()
     FUN_00ea1570(this);
     return 1;
 }
+extern "C" char DAT_015a8ba8 = -5;  // 0x015a8ba8
+extern "C" char DAT_0148730c = -17;  // 0x0148730c

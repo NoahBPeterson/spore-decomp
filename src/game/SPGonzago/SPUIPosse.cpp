@@ -683,8 +683,8 @@ typedef void* Ref;
 // ---- items of slice s00e23710 end
 
 // ---- items of slice s00e24700 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* vtbl_BehaviorMessageBase[];                   // 0x013eb90c
-extern void* vtbl_BehaviorMessage[];                       // 0x013eb844
+extern "C" void* vtbl_UI_BehaviorMessage[];                   // 0x013eb90c
+extern "C" void* vtbl_SlotMessage[];                       // 0x013eb844
 static const float g_clickThreshold = 0.25f;                             // 0x01480568 (0.25f)
 void* g_pMsgRef = 0;                                    // 0x016ac278 (pending message)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
@@ -698,9 +698,9 @@ struct Msg40 {
   uint32_t mRCFlags;                                        // +0x38
   uint32_t mPad3c;                                          // +0x3c
   Msg40(uint32_t id) : mId(id) {
-    vptr = vtbl_BehaviorMessageBase;
+    vptr = vtbl_UI_BehaviorMessage;
     _InterlockedExchange(&refcount, 0);
-    vptr = vtbl_BehaviorMessage;
+    vptr = vtbl_SlotMessage;
     mRCFlags = 0;
   }
   void AddRef()  { ((void(__thiscall*)(Msg40*))((void**)vptr)[1])(this); }
@@ -824,7 +824,7 @@ struct EaVec8 {
     void  commit(void* first, void* last);                    // 0x00e23870
     void* grow(size_t n, void* first, void* last);            // 0x00e25ee0
 };
-char     g_1654c02;              // 0x01654c02  game-mode tag compared by pointer
+extern "C" { char     DAT_01654c02; }              // 0x01654c02  game-mode tag compared by pointer
 float    gMinWindowHeight;             // 0x016ac288  minimum window height
 void* SP_cTribeModeStrategy_Instance();      // 0x00cd40b0
 void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall

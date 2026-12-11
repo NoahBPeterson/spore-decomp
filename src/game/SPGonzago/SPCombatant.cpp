@@ -374,7 +374,7 @@ float SP::cCombatant::GetHealthPointPercent() const
     return mHealthPoints / GetMaxHealthPoints();
 }
 
-extern SP::cDataSerializerGeneric gCombatantSerializerList[]; // 0x01570858
+extern "C" SP::cDataSerializerGeneric gCombatantSerializerList[]; // 0x01570858
 // @ 0x00bfc4a0
 bool SP::cCombatant::Write(SP::cIObjectDatabaseOStream& stream) const
 {

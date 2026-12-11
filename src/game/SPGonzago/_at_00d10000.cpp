@@ -112,7 +112,7 @@ void   __stdcall FUN_010829f0(void* pArg);                  // 0x010829f0
 // ---- items of slice s00d1cdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned int __cdecl strlen(const char* s);
 extern char  gEmptyStr16[];      // 0x01667bac  shared eastl empty string
-extern char  gEmptyStr16b[];     // 0x01667bad  &gEmptyStr16 + 1
+extern "C" char  g_1667bad[];     // 0x01667bad  &gEmptyStr16 + 1
 extern float gDefVec_169dd88;    // 0x0169dd88  default (1,0,0)-ish vector
 extern float gDefVec_169dd8c;    // 0x0169dd8c
 extern float gDefVec_169dd90;    // 0x0169dd90
@@ -156,7 +156,7 @@ struct EaString {                // eastl::basic_string<char>
     char* mpBegin_00;
     char* mpEnd_04;
     char* mpCap_08;
-    void SetEmpty() { mpBegin_00 = gEmptyStr16; mpEnd_04 = gEmptyStr16; mpCap_08 = gEmptyStr16b; }
+    void SetEmpty() { mpBegin_00 = gEmptyStr16; mpEnd_04 = gEmptyStr16; mpCap_08 = g_1667bad; }
     void FreeIfOwned() {
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)
             operator delete[](mpBegin_00);

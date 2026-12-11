@@ -107,7 +107,7 @@ struct URLString {
 };
 extern "C" const wchar16 g_1436e9c[];               // 0x01436e9c L"file:"
 extern "C" const wchar16 g_1436e88[];               // 0x01436e88 L"localhost"
-extern "C" const wchar16 g_13fa030[];               // 0x013fa030 L"/"
+extern "C" const wchar16 kSlash[];               // 0x013fa030 L"/"
 
 // @ 0x008e3b90
 bool Fn8e3b90(wchar16* url, int* outStr)
@@ -134,12 +134,12 @@ bool Fn8e3b90(wchar16* url, int* outStr)
     wchar16* segment = url;
     wchar16* segmentEnd = Fn8e3960(url);
     if (segment[0] == 0x2f) {
-        wchar16* rootScan = (wchar16*)g_13fa030;
+        wchar16* rootScan = (wchar16*)kSlash;
         do {
             ++rootScan;
         } while (*rootScan);
-        wchar16* rootEnd = (wchar16*)g_13fa030 + (rootScan - (wchar16*)g_13fa030);
-        out->assign((wchar16*)g_13fa030, rootEnd);
+        wchar16* rootEnd = (wchar16*)kSlash + (rootScan - (wchar16*)kSlash);
+        out->assign((wchar16*)kSlash, rootEnd);
         segment += 1;
     } else if (out->mpBegin != out->mpEnd) {
         *out->mpBegin = 0;

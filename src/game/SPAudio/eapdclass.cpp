@@ -57,7 +57,7 @@ extern t_pd pd_objectmaker;    // 0x16753e8
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_pd* pd_newest;        // 0x16753f4
+extern "C" t_pd* pd_newest;        // 0x16753f4
 }
 }
 }

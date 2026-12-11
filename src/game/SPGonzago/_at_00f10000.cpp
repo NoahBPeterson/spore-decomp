@@ -239,8 +239,8 @@ extern const wchar_t g_148bf94[];             // "cursor-talkto"
 extern const wchar_t g_148bf70[];             // "cursor-talktoGoal"
 extern const wchar_t g_148bf34[];             // "cursor-target-creature-friend"
 extern const wchar_t g_148bef8[];             // "cursor-target-creature-enemy"
-extern Key g_15ad898;                         // 0x015ad898 layout key
-extern Key g_15ad8c0;                         // 0x015ad8c0 path key
+extern "C" Key g_15ad898;                         // 0x015ad898 layout key
+extern "C" Key g_15ad8c0;                         // 0x015ad8c0 path key
 extern "C" InputManager* FUN_00b3d250();
 extern "C" DevMgr* FUN_00b3d230();
 extern "C" Loc* FUN_0067de40();
@@ -265,8 +265,8 @@ struct KeyForwarder {
 // ---- items of slice s00f114a0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern Key g_15ad898;                         // 0x015ad898 layout key
-extern Key g_15ad8c0;                         // 0x015ad8c0 path key
+extern "C" Key g_15ad898;                         // 0x015ad898 layout key
+extern "C" Key g_15ad8c0;                         // 0x015ad8c0 path key
 extern "C" InputManager* FUN_00b3d250();
 extern "C" DevMgr* FUN_00b3d230();
 extern "C" Loc* FUN_0067de40();
@@ -1513,7 +1513,7 @@ void* FUN_00556140(const EA::ResourceMan::Key_s00f1_70c0* key, uint32_t name);  
 void* FUN_00556140(const EA::ResourceMan::Key_s00f1_70c0* key, uint32_t name, void* parent);  // 0x00556140
 void* FUN_00556440(void* node);                                                    // 0x00556440
 void  FUN_00555e80(void* node, void* outVector);                                   // 0x00555e80
-extern EA::ResourceMan::Key_s00f1_70c0 g_key15ad8a8;                    // 0x015ad8a8 palette key
+extern "C" EA::ResourceMan::Key_s00f1_70c0 g_key15ad8a8;                    // 0x015ad8a8 palette key
 struct Updater {
 	int ResetSlots();                                        // 0x00ae8ea0 (CommHost::ResetSlots)
 };
@@ -2388,7 +2388,7 @@ extern char gBarVtbl0[];             // 0x0148c2fc
 extern char gBarVtbl1[];             // 0x0148c2ec
 extern char gBaseVtbl1[];            // 0x013ec458
 extern char gBaseVtbl0[];            // 0x013eb394
-extern void* gMsgIdTable[20];        // 0x0148c268
+extern "C" void* gMsgIdTable[20];        // 0x0148c268
 extern uint8_t gEmptyString16[];     // 0x01667bac
 float gCfg0 = 0.0f;                  // 0x016c826c
 float gCfg1 = 0.0f;                  // 0x016c8270

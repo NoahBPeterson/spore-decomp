@@ -60,7 +60,7 @@ int g_15daa00 = 0;                        // 0x015daa00 (property group of the e
 
 struct Vec3G4f { float x, y, z; };
 struct Mat3G4f { float m[9]; };
-extern const Vec3G4f gDefaultSocketOffset;   // 0x015dabac
+extern "C" const Vec3G4f gDefaultSocketOffset;   // 0x015dabac
 extern const float g_13eb1bc;                // -1.0f
 extern const float g_13ec4cc = 0.06f;                // 0.06f
 extern const float g_13ec4c8 = -0.19f;                // -0.19f
@@ -503,7 +503,7 @@ uint32_t sValidityVersion = 0;          // 0x015da6e0
 }
 namespace SP {
 namespace EditorValidity {
-ValidityBits sBits784;              // 0x015da784
+extern "C" { ValidityBits DAT_015da784; }              // 0x015da784
 }
 }
 namespace SP {
@@ -528,12 +528,12 @@ extern ValidityBits sBitsb94;              // 0x015dab94
 }
 namespace SP {
 namespace EditorValidity {
-ValidityBits sBitsa40;              // 0x015daa40
+extern "C" { ValidityBits g_d40; }              // 0x015daa40
 }
 }
 namespace SP {
 namespace EditorValidity {
-ValidityBits sBits7ec;              // 0x015da7ec
+extern "C" { ValidityBits g_mec; }              // 0x015da7ec
 }
 }
 namespace SP {
@@ -553,7 +553,7 @@ extern ValidityBits sBits80c;              // 0x015da80c
 }
 namespace SP {
 namespace EditorValidity {
-extern ValidityBits sBits860;              // 0x015da860
+extern "C" ValidityBits sBits860;              // 0x015da860
 }
 }
 namespace SP {
@@ -839,7 +839,7 @@ struct cEditorModel {
 
 // ---- items of slice s004f01f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
-extern const float kMinSizeDefault;                  // 0x013f106c (FLT_MIN)
+extern "C" const float kMinSizeDefault;                  // 0x013f106c (FLT_MIN)
 #pragma intrinsic(fabs)
 struct ValidityBits_s004f_01f0 {
     uint32_t mWord[4];
@@ -1045,9 +1045,9 @@ float FUN_004f1ff0(int a);
 // ---- items of slice s004f1ff0 end
 
 // ---- items of slice s004f2d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_150c924[];
+extern "C" int g_150c924[];  // 0x0150c924
 struct Entry { int a; int b; };
-extern Entry g_150c920[];
+extern "C" Entry g_150c920[];  // 0x0150c920
 struct Bits128 {
     uint32_t w[4];
     Bits128() {}
@@ -2139,12 +2139,12 @@ void InitializeValidityData()
             // scope's locals by a hash of their names, and these reproduce the original frame.
             const uint32_t kL = 0x530593e;      // validity data version -> sValidityVersion
             const uint32_t kC = 0x56c4406;      // declared, never read
-            const uint32_t kQ = 0x56c4407;      // -> sBits784
-            const uint32_t kA = 0x56c4408;      // -> sBits7c4 (-1 = all of sBits784)
+            const uint32_t kQ = 0x56c4407;      // -> DAT_015da784
+            const uint32_t kA = 0x56c4408;      // -> sBits7c4 (-1 = all of DAT_015da784)
             const uint32_t kD = 0x14975ade;     // -> sBits9c8
             const uint32_t kK = 0x56c4409;      // -> sBitsb94 (-1 = all of sBits7c4)
-            const uint32_t kF = 0x56c440a;      // -> sBitsa40 (-1 = all of sBitsb94)
-            const uint32_t kG = 0x56c440b;      // -> sBits7ec
+            const uint32_t kF = 0x56c440a;      // -> g_d40 (-1 = all of sBitsb94)
+            const uint32_t kG = 0x56c440b;      // -> g_mec
             const uint32_t kM = 0x665f744;      // -> sBits8e0
             const uint32_t kB = 0x6779140;      // -> sBitsc10
             const uint32_t kI = 0x6786653;      // -> sBitsb18
@@ -2163,16 +2163,16 @@ void InitializeValidityData()
             for (int i = 0; i < (int)numTypes; i++) {
                 if (pTypes[i] == -1) {     // "all" (-1) is ignored for this set
                 } else {
-                    sBits784.set(pTypes[i]);
+                    DAT_015da784.set(pTypes[i]);
                 }
             }
-            ExpandValidity(&sBits784);
+            ExpandValidity(&DAT_015da784);
 
             numTypes = 0;
             GetPropertyAsIntArray(pValidityList.mpObject, kA, &numTypes, &pTypes);
             for (int j = 0; j < (int)numTypes; j++) {
                 if (pTypes[j] == -1)
-                    sBits7c4 |= sBits784;
+                    sBits7c4 |= DAT_015da784;
                 else
                     sBits7c4.set(pTypes[j]);
             }
@@ -2204,21 +2204,21 @@ void InitializeValidityData()
             GetPropertyAsIntArray(pValidityList.mpObject, kF, &numTypes, &pTypes);
             for (int n = 0; n < (int)numTypes; n++) {
                 if (pTypes[n] == -1)
-                    sBitsa40 |= sBitsb94;
+                    g_d40 |= sBitsb94;
                 else
-                    sBitsa40.set(pTypes[n]);
+                    g_d40.set(pTypes[n]);
             }
-            ExpandValidity(&sBitsa40);
+            ExpandValidity(&g_d40);
 
             numTypes = 0;
             GetPropertyAsIntArray(pValidityList.mpObject, kG, &numTypes, &pTypes);
             for (int o = 0; o < (int)numTypes; o++) {
                 if (pTypes[o] == -1) {
                 } else {
-                    sBits7ec.set(pTypes[o]);
+                    g_mec.set(pTypes[o]);
                 }
             }
-            ExpandValidity(&sBits7ec);
+            ExpandValidity(&g_mec);
 
             numTypes = 0;
             GetPropertyAsIntArray(pValidityList.mpObject, kB, &numTypes, &pTypes);

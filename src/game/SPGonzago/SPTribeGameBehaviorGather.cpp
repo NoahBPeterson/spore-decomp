@@ -37,7 +37,7 @@ extern const float g_14853bc;         // 0x014853bc
 static const float kFive = 5.0f;           // 0x01486110
 extern const float kSqrtEps;        // 0x013ec4b8  (1e-08)
 extern "C" const float DAT_015d9c6c_s00d8_f7a0;   // 0x015d9c6c
-extern void*      g_pTreeQueryCtx;  // 0x0158427c
+extern "C" void*      g_pTreeQueryCtx;  // 0x0158427c
 extern "C" double __cdecl sqrt(double x);
 #pragma intrinsic(sqrt)
 

@@ -205,7 +205,7 @@ extern t_symbol* gEmptySymbol;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_symbol* gInletSym = 0;                    // 0x16758a0
+extern "C" t_symbol* gEmptyA = 0;                    // 0x16758a0
 }
 }
 }
@@ -1162,7 +1162,7 @@ void glist_grab(t_glist* x, t_gobj* y, void* motionfn, void* keyfn, int xpos, in
 namespace EA { namespace Audio { namespace Eapd {
 t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c)
 {
-    t_inlet* ip = inlet_new(x, a, b, c, gEmptySymbol, gInletSym);
+    t_inlet* ip = inlet_new(x, a, b, c, gEmptySymbol, gEmptyA);
     if (!x->gl_loading && x->gl_owner && glist_isvisible(x->gl_owner)) {
         gobj_vis((t_gobj*)x, x->gl_owner, 0);
         gobj_vis((t_gobj*)x, x->gl_owner, 1);

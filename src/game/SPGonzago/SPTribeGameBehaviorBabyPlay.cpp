@@ -13,7 +13,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern const float kOneF;          // 0x01470f1c  1.0f
 extern const float kSqEps;         // 0x013ec4b8  1e-8f
-extern float kZeroA;               // 0x0157206c
+extern "C" float gGroupMaxSpeed;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
 extern const float kFearScaleF;    // 0x01581340
 extern const float kSinHalfF;      // 0x01584190
@@ -214,7 +214,7 @@ struct SteerParams {
 }
 extern const float kOneF;          // 0x01470f1c  1.0f
 extern const float kSqEps;         // 0x013ec4b8  1e-8f
-extern float kZeroA;               // 0x0157206c
+extern "C" float gGroupMaxSpeed;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
 extern const float kFearScaleF;    // 0x01581340
 extern const float kSinHalfF;      // 0x01584190
@@ -235,7 +235,7 @@ typedef unsigned short u16;
 extern Vector3 g_v0169ee40;          // 0x0169ee40, unit Z
 extern float   g_f01582e30;          // 0x01582e30
 extern float   g_f01687a00;          // 0x01687a00
-extern float   g_f01687a48;          // 0x01687a48
+extern "C" float   g_f01687a48;          // 0x01687a48
 extern float   g_f0169e278;          // 0x0169e278
 extern float   g_f0156c194f;         // 0x0156c194
 extern int     g_i0156c194;          // 0x0156c194
@@ -500,7 +500,7 @@ bool SP_FOOD_CRY_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int,
         diff.z = buf.z - pos->z;
         float inv = 1.0f / sqrtf(diff.x * diff.x + diff.z * diff.z + diff.y * diff.y + kSqEps);
         SP::cSPVector3 facing(inv * diff.x, inv * diff.y, inv * diff.z);
-        citizen->MoveToPointAndFacingAtSpeed(2, &buf, &facing, kZeroA, kZeroB);
+        citizen->MoveToPointAndFacingAtSpeed(2, &buf, &facing, gGroupMaxSpeed, kZeroB);
         *state = 1;
         break;
     }

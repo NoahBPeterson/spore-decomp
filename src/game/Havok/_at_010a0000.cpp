@@ -1885,7 +1885,7 @@ struct hkWorldCallbackUtil_s0109_f870
 	static void fireIslandActivated(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_f870* i);    // 0x0109F300
 	static void fireIslandDeactivated(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_f870* i);  // 0x0109F450
 };
-hkVector4_s0109_f870 g_hkVector4Zero;                                              // 0x016E42D0 (static zero vector, set up elsewhere)
+extern "C" { hkVector4_s0109_f870 hkVector4_zero; }                                              // 0x016E42D0 (static zero vector, set up elsewhere)
 struct hkWorldOperationUtil
 {
 	static hkConstraintInstance_s0109_f870* addConstraintImmediately(hkWorld_s0109_f870* world, hkConstraintInstance_s0109_f870* constraint, int fireCallbacks);   // 0x0109F930
@@ -1941,8 +1941,8 @@ void hkWorldOperationUtil::internalDeactivateIsland(hkWorld_s0109_f870* world, h
 	{
 		hkEntity_s0109_f870* e = island->m_entitiesData[i];
 		hkSweptTransformUtil::freezeMotionState(HK_ISLAND_TIME(island), e->m_motion->m_motionState);
-		e->m_motion->setLinearVelocity(g_hkVector4Zero);
-		e->m_motion->setAngularVelocity(g_hkVector4Zero);
+		e->m_motion->setLinearVelocity(hkVector4_zero);
+		e->m_motion->setAngularVelocity(hkVector4_zero);
 	}
 	hkWorldCallbackUtil_s0109_f870::fireIslandDeactivated(world, island);
 }

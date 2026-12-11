@@ -599,7 +599,7 @@ struct PointVector_s00c4_4940 {
             DoInsertValue(mpEnd, value);
     }
 };
-extern PointVector_s00c4_4940 g_PointList_s00c4_4940;  // 0x0168e81c
+extern "C" PointVector_s00c4_4940 g_PointList_s00c4_4940;  // 0x0168e81c
 // ---- items of slice s00c44940 end
 
 // @ 0x00c44940

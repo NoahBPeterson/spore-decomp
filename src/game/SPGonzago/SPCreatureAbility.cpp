@@ -11,7 +11,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 static const float gRealOne = 1.0f;          // 0x01485720 (_HK_REAL_ONE)
-extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
+extern "C" const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
 extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include <math.h>
 #include <wchar.h>
@@ -149,7 +149,7 @@ void* __cdecl SP_NounManager();                     // 0x00b3d300
 void* __cdecl FUN_00d51660();                       // 0x00d51660
 SocialProbe* __cdecl FUN_00b3d4c0();                // 0x00b3d4c0
 void* __cdecl GetSetting9();                        // 0x00401090
-extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
+extern "C" const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
 extern uint32_t     gTable169de64[6];  // 0x0169de64
 // ---- items of slice s00d1df40 end
 

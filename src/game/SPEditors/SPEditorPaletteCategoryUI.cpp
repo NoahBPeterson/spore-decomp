@@ -498,7 +498,7 @@ struct cSPColorRGB {
 };
 }
 namespace SP {
-extern cSPColorRGB kDefaultPaintColor;  // 0x015150b0
+extern "C" cSPColorRGB kDefaultPaintColor;  // 0x015150b0
 }
 namespace SP {
 cSPColorRGB kWhiteColor;         // 0x015ebbf8 (guessed)
@@ -590,7 +590,7 @@ class cSwatchMaterial {
 };
 }
 namespace SP {
-extern cSPColorRGB kSwatchColor;  // 0x01514eb8
+extern "C" cSPColorRGB kSwatchColor;  // 0x01514eb8
 }
 namespace SP {
 struct cSwatchMaterialSlot;
@@ -704,8 +704,8 @@ struct MessageBasicRC5 {
   uint32_t pad3c;                // +0x3c
   void Destruct();               // SlotMessage::Destruct (0x00421cf0)
 };
-extern char vtbl_MsgBase_s005c_2d30[];   // program-order vptr of the message bases
-extern char vtbl_MsgRC5_s005c_2d30[];    // final MessageBasicRC5 vptr
+extern "C" char vtbl_UI_BehaviorMessage[];   // program-order vptr of the message bases 0x013eb90c
+extern "C" char vtbl_SlotMessage[];    // final MessageBasicRC5 vptr 0x013eb844
 }
 }
 namespace EA {
@@ -824,7 +824,7 @@ cSPColorRGB ColorFromID(uint32_t colorID);  // 0x00576ab0
 extern wchar_t g_EmptyString[2];  // 0x1667bac
 static const float g_PackPaneGap = 5.0f;  // 0x1486110 (5.0f)
 static const float g_TooltipOffsetY = 10.0f;  // 0x1473c70 (10.0f)
-extern const char g_TooltipFlag[];  // 0x13f7f24
+extern "C" const char g_TooltipFlag[];  // 0x13f7f24
 typedef int(__thiscall* VF0)(void*);
 typedef int(__thiscall* VF1)(void*, int);
 typedef int(__thiscall* VF2)(void*, int, int);
@@ -2360,9 +2360,9 @@ void cSPPaletteCategoryUI_s005c_2d30::OnPageChanged(int oldIndex, int newIndex)
     SetSelectedPack(GetPageUI(mCurrentPageIndex)->GetPackID());
   EA::Messaging::MessageBasicRC5 msg;
   msg.mID = 0x8292e7f;
-  msg.mpVtbl = EA::Messaging::vtbl_MsgBase_s005c_2d30;
+  msg.mpVtbl = EA::Messaging::vtbl_UI_BehaviorMessage;
   _InterlockedExchange(&msg.mRefCount, 0);
-  msg.mpVtbl = EA::Messaging::vtbl_MsgRC5_s005c_2d30;
+  msg.mpVtbl = EA::Messaging::vtbl_SlotMessage;
   msg.mResult = 0;
   msg.mData[0].mUint32 = (uint32_t)this;
   msg.mData[1].mUint32 = newIndex;

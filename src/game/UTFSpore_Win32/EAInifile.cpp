@@ -47,7 +47,7 @@ extern "C" void* RbtreeFind(void* tree, const void* key);
 extern void* IniFile_vtable;                                     // 0x0143e7d8
 extern wchar_t gEmptyWString[];                                  // 0x01667bac
 extern char gEmptyString16;
-extern char gEmptyString16B;
+extern "C" char g_1667bae;  // 0x01667bae
 
 typedef unsigned short char16_t;
 
@@ -517,7 +517,7 @@ struct WideStrPOD {
     WideStrPOD() {
         mpBegin = reinterpret_cast<wchar_t*>(&gEmptyString16);
         mpEnd = reinterpret_cast<wchar_t*>(&gEmptyString16);
-        mpCapacity = reinterpret_cast<wchar_t*>(&gEmptyString16B);
+        mpCapacity = reinterpret_cast<wchar_t*>(&g_1667bae);
     }
 };
 
@@ -548,7 +548,7 @@ int IniFileImpl::ReadEntry(void* a, void* b, WideStr* c)
 {
     (void)c;
     void* loc[3];
-    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &gEmptyString16B;
+    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &g_1667bae;
     int r = 0;
     int rv = reinterpret_cast<int(__fastcall*)(void*, void*, void*)>(V(0x24))(this, a, loc);
     if (rv != 0) {
@@ -577,7 +577,7 @@ bool IniFileImpl::GetFileLine(WideStr* out)
         return reinterpret_cast<bool(__fastcall*)(void*, WideStr*)>(V(0x58))(this, out) != 0;
     }
     void* loc[3];
-    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &gEmptyString16B;
+    loc[0] = &gEmptyString16; loc[1] = &gEmptyString16; loc[2] = &g_1667bae;
     char ok = static_cast<char>(reinterpret_cast<int(__fastcall*)(void*, void*)>(V(0x54))(this, loc));
     if (ok) {
         EA_Text_ConvertEncoding8(loc[0], static_cast<int>(static_cast<char*>(loc[1]) - static_cast<char*>(loc[0])), 8, out);

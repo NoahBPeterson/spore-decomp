@@ -68,3 +68,16 @@ extern const float kF_16ca630 = 0.0f;  // 0x016ca630
 extern const float kBaseSamplePointX = 0.0f;  // 0x016d6710
 extern const float kBaseSamplePointY = 0.0f;  // 0x016d6714
 extern const float kBaseSamplePointZ = 0.0f;  // 0x016d6718
+extern "C" { unsigned int gCubeFaceClipPlanes[81]; }  // 0x016d6fa8
+extern "C" const unsigned char T_148f608[12] = { 0, 1, 2, 0, 2, 0, 1, 0, 1, 2, 0, 0 };  // 0x0148f608
+extern "C" { unsigned int sPhysicsUpdate[4]; }  // 0x015b0ebc
+extern "C" const unsigned char g_swizzle[16] = { 0, 1, 4, 5, 16, 17, 20, 21, 64, 65, 68, 69, 80, 81, 84, 85 };  // 0x01491464
+extern "C" unsigned int kDecalAxisSwizzle[6] = { 0x20100u, 0x201u, 0x10002u, 0x20100u, 0x10002u, 0x201u };  // 0x01491030
+extern "C" { unsigned int kMat_16ca604[9]; }  // 0x016ca604
+extern "C" unsigned int gRandomSphereRange[6] = { 0xbf800000u, 0xbf800000u, 0xbf800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u };  // 0x015b177c
+extern "C" unsigned int kVector4One[5] = { 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f490fdbu };  // 0x015b0f90
+extern "C" unsigned int gRenderDevice[22] = { 0x40a02200u, 0x40404000u, 0x3f490fdbu, 0x40c90fdbu, 0x3db2b8c3u, 0x3d0efa35u, 0x200000u, 0x3f7ffffeu, 0x40a02200u, 0x3f490fdbu, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x40490fdbu, 0x40c90fdbu, 0x3db2b8c3u, 0x3d0efa35u, 0x200000u, 0x3f7ffffeu, 0xeu, 0x40a02200u };  // 0x015b1600
+extern "C" unsigned int DAT_015b0e10[12] = { 0, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x40c90fdbu, 0x3db2b8c3u, 0x3d0efa35u, 0x200000u, 0x3f7ffffeu };  // 0x015b0e10
+extern "C" unsigned int DAT_015b0e04[3] = { 0, 0x3f800000u, 0 };  // 0x015b0e04
+extern "C" unsigned int DAT_015b0df8[3] = { 0x3f800000u, 0, 0 };  // 0x015b0df8
+extern "C" unsigned int gNormalBias[15] = { 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x40404000u, 0x3f490fdbu, 0x40c90fdbu, 0x3db2b8c3u, 0x3d0efa35u, 0x200000u, 0x3f7ffffeu, 0x40a02200u };  // 0x015b0fa4

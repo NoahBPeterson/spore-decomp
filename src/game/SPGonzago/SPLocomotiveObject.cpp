@@ -497,7 +497,7 @@ void** remove_copy_if(void** first, void** last, void** dest, Pred pred); // 0x0
 
 // ---- items of slice s00c43c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP { struct cDataSerializerGeneric; }
-extern SP::cDataSerializerGeneric gLocomotiveObjectVarList[];   // filled at runtime
+extern "C" SP::cDataSerializerGeneric gLocomotiveObjectVarList[];   // filled at runtime 0x01574258
 namespace SP {
 struct cRefCounted {
     virtual int AddRef();

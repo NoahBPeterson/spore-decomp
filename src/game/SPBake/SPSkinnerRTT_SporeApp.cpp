@@ -28,7 +28,7 @@ extern float    gTransformLocalCopy[16];  // 0x016fa4f0
 
 // ---- items of slice s005288f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int g_140e35c = 21;                  // 0x0140e35c  render-target format (0x15)
-extern uint32_t g_15dea6c;
+extern "C" uint32_t g_15dea6c;  // 0x015dea6c
 struct RwDevice {
 virtual void v00();
 virtual void v01();
@@ -449,3 +449,4 @@ uint32_t DAT_016f9238 = 0;  // 0x016f9238
 uint32_t DAT_016f923c = 0;  // 0x016f923c
 uint32_t DAT_016f9244 = 0;  // 0x016f9244
 extern "C" { char g_16fa38c[20]; }  // 0x016fa38c
+extern "C" uint32_t g_15dea6c = 0;  // 0x015dea6c

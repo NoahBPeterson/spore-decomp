@@ -3,8 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb844[];
-extern "C" char g_13eb90c[];
+extern "C" char vtbl_SlotMessage[];  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 extern "C" char g_13fb19c[];
 extern "C" char g_14948dc[];
 extern "C" char g_15b49b0[];
@@ -1297,7 +1297,7 @@ void SP::cSPMissionManager::FUN_00feba50()
     mDebugDraw = (mDebugDraw == 0);
 }
 
-extern SP::cDataSerializerGeneric gMissionManagerSerializerList[]; // 0x015b4b90
+extern "C" SP::cDataSerializerGeneric gMissionManagerSerializerList[]; // 0x015b4b90
 
 // @ 0x00febb90
 u8 SP::cSPMissionManager::Write(void* stream)
@@ -2471,9 +2471,9 @@ bool cSPMissionManager_s00fe_d430::RemoveMission(cSPMission_s00fe_d430* mission)
     {
         MessageBasicRC5 msg;
         msg.mId = 0x38cf2ff;
-        msg.vftable0 = (int)g_13eb90c;
+        msg.vftable0 = (int)vtbl_UI_BehaviorMessage;
         _InterlockedExchange((volatile long*)&msg.mRefCount, 0);
-        msg.vftable0 = (int)g_13eb844;
+        msg.vftable0 = (int)vtbl_SlotMessage;
         msg.mRCFlags = 0;
         *(void**)&msg.mData = mission;
         cMessageServer* server = MessageServer();

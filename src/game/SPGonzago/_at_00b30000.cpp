@@ -151,7 +151,7 @@ SceneB*      __cdecl GetSceneB();                        // 0xb3d320
 struct NounInfo { char pad[0xc4]; Vec3 v; };
 struct NounMgr { NounInfo* Get(); };                     // 0xb25f40
 NounMgr*     __stdcall GetNounManager(u32 id);           // 0xb3d300
-extern Vec3 g_defVec;                                    // 0x1569494
+extern "C" Vec3 g_defVec;                                    // 0x1569494
 extern PropList* g_Props;                                // 0x15fd918
 struct Owner {
     char pad0[0x2c];
@@ -179,7 +179,7 @@ struct Iter { Elem* p; Iter(Elem* q) : p(q) {} };
 // ---- items of slice s00b35300 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern Vec3 g_defVec;                                    // 0x1569494
+extern "C" Vec3 g_defVec;                                    // 0x1569494
 extern PropList* g_Props;                                // 0x15fd918
 
 // ---- items of slice s00b362c0 begin (TODO(rewrite): local stubs, replace by canonical classes)

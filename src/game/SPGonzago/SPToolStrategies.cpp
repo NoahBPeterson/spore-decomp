@@ -673,7 +673,7 @@ bool __cdecl FUN_00b8e040(void* pObject, void* pOther);             // 0x00b8e04
 // ---- items of slice s01056f40 end
 
 // ---- items of slice s01057d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_spaceTokenTranslator[];    // 0x16e0d08
+extern "C" char g_16e0d08[];    // 0x16e0d08
 typedef int                i32;
 struct cSpeciesSubRec {
     u8    mPad000[0x504];
@@ -4342,7 +4342,7 @@ extern "C" u32 __cdecl ScanBuilding(cSPCreatureBase* creature)
             v2 = species->mField50c;
             i32 v3 = species->mField504;
 
-            char* tok = *(char**)g_spaceTokenTranslator;
+            char* tok = *(char**)g_16e0d08;
             *(i32*)(tok + 0x14) = 0;
             *(void**)(tok + 0x24) = species;
 

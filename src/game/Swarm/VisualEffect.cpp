@@ -58,13 +58,13 @@ static inline uint32_t ReadBitset32(const unsigned char (&bits)[4])
 // Retail constants, vtables, and external helpers (address in comment).
 extern "C" const float DAT_01485720;                            // 0x01485720 (1.0f)
 extern const float g_zero;                           // 0x013eb1bc (0.0f)
-extern const Vector3f g_defaultPosition;             // 0x01677a2c
-extern const Vector3f g_defaultWorldUp;              // 0x01677a04
+extern "C" const Vector3f g_defaultPosition;             // 0x01677a2c
+extern "C" const Vector3f g_defaultWorldUp;              // 0x01677a04
 extern const float g_defaultRangeMin;                // 0x016779fc
 extern const float g_defaultRangeMax;                // 0x01677a00
 extern const uint32_t g_defaultRangeMinBits;         // 0x016779fc
 extern const uint32_t g_defaultRangeMaxBits;         // 0x01677a00
-extern const cSPMatrix3 g_identityMatrix3;           // 0x01677ad8
+extern "C" const cSPMatrix3 g_identityMatrix3;           // 0x01677ad8
 extern const float g_prerollTimeStep;                // 0x01457e0c
 
 extern void* g_visualEffectVtable;                   // 0x01457e50

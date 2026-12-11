@@ -866,7 +866,7 @@ void* operator new(size_t size, const char* name, int flags, unsigned debugFlags
 // ---- items of slice s0071c900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sin(double);
 extern "C" double __cdecl cos(double);
-extern const float   g_angle2Pi;   // 0x0162a8e0  (2*pi)
+extern "C" const float   g_angleStep;   // 0x0162a8e0  (2*pi)
 #pragma intrinsic(sin, cos)
 struct IVt {
     void** mpVtbl;      // +0x0
@@ -881,9 +881,9 @@ struct Vec3_s0071_c900 {
 typedef void (__thiscall* FnP)(IVt*, const Vec3_s0071_c900&);
 typedef void (__thiscall* FnPi)(IVt*, const Vec3_s0071_c900&, int);
 typedef void (__thiscall* FnPv)(IVt*, const void*);
-extern const Vector3 g_axisX;      // 0x01536700
-extern const Vector3 g_axisY;      // 0x0153670c
-extern const Vector3 g_axisZ;      // 0x01536718
+extern "C" const Vector3 g_axisX;      // 0x01536700
+extern "C" const Vector3 g_axisY;      // 0x0153670c
+extern "C" const Vector3 g_axisZ;      // 0x01536718
 typedef void (__thiscall* FnPvi)(IVt*, const void*, int);
 typedef void (__thiscall* FnVii)(IVt*, int, const int*, int);
 static const int s_boxQuads[6][4] = {
@@ -898,7 +898,7 @@ static const int s_boxQuads[6][4] = {
 
 // ---- items of slice s0071d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
-extern const float g_angleStep;    // 0x0162a8e0  sphere row angle step scale
+extern "C" const float g_angleStep;    // 0x0162a8e0  sphere row angle step scale
 extern const float DAT_01471064;      // 0x01471064  segment falloff scale
 extern const float g_discStep;     // 0x015366f0  disc row angle step scale
 #pragma intrinsic(sin, cos, fabs)
@@ -2704,12 +2704,12 @@ void __cdecl CreateDiscMesh(IVt* self, float radius, int segments)
         float fSeg = (float)segments;
         for (int ring = 0; ring <= half; ++ring) {
             float v = (float)(ring * 2) / fSeg;
-            float polar = ((float)ring / fSeg) * g_angle2Pi;
+            float polar = ((float)ring / fSeg) * g_angleStep;
             float cosP = (float)cos(polar);
             float sinP = (float)sin(polar);
             for (int i = 0; i <= segments; ++i) {
                 float u = (float)i / fSeg;
-                float az = u * g_angle2Pi;
+                float az = u * g_angleStep;
                 float cosA = (float)cos(az);
                 float sinA = (float)sin(az);
 

@@ -2347,7 +2347,7 @@ namespace rt {
 extern CmdList   gDeferredCmds;     // 0x0166da90
 }
 namespace rt {
-extern uint32_t  gDeferredGuard;    // 0x0166de90
+extern "C" uint32_t  gDeferredGuard;    // 0x0166de90
 }
 namespace rt {
 extern uint32_t  gDeferredStorage[];// 0x0166daa8
@@ -2407,7 +2407,7 @@ extern void* g_vtFactoryA[];            // 0x01452a44
 extern void* g_vtFactoryB[];            // 0x01452a78
 extern void* g_vtFactoryC[];            // 0x01452ac0
 extern const char g_audioName[] = "Audio";        // 0x0140a5a0 "Audio"
-int g_FsAllocatorManager = 0;                            // 0x016f4b10
+extern "C" int DAT_016f4b10 = 0;                            // 0x016f4b10
 extern char g_1552da0[];                // 0x01552da0
 extern const char g_systemName[] = "system";       // 0x01452d1c "system"
 extern uint32_t g_teardownFlag;             // 0x0166d9fc
@@ -10815,7 +10815,7 @@ bool cSystem::InitAT()
     AutoAudioLock lock;
     mpRWAC->SetCallback((void*)0x00b1e4d0);
     Hook1b4();
-    if (g_FsAllocatorManager == 0) {
+    if (DAT_016f4b10 == 0) {
         FsParams fp;
         fp.mpChannel = &mDebugChannel;
         fp.mpAllocator2 = &mAllocator2;
@@ -11656,3 +11656,4 @@ char g_1552da0[4] = { 74, 49, 17, -26 };  // 0x01552da0
 G48 g_g48;  // 0x0166da48
 namespace rt { CmdList gDeferredCmds; }  // 0x0166da90
 namespace rt { uint32_t gDeferredStorage[250]; }  // 0x0166daa8
+extern "C" uint32_t gDeferredGuard = 0;  // 0x0166de90

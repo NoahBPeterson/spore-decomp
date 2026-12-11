@@ -14,7 +14,7 @@ namespace EA { namespace CallbackSystem {
 struct CallbackProcessor;   // forward (removed when 0x929f80/0x92a220 stop being verbatim)
 inline CallbackProcessor* ProcFor(int proc);
 } }
-extern unsigned g_timeNone;                                // 0x143e340
+extern "C" unsigned g_timeNone;                                // 0x143e340
 static const float kFloatOne = 1.0f;                              // 0x1485720
 #include <intrin.h>
 #include <new>
@@ -38,7 +38,7 @@ inline CallbackProcessor* ProcFor(int proc)
 extern void EA_operator_delete_cdecl(void* p);
 void* operator new(size_t, const char*, int, int, int, int);
 void  EA_operator_delete_cdecl(void* p);
-extern unsigned g_timeNone;                                // 0x143e340
+extern "C" unsigned g_timeNone;                                // 0x143e340
 namespace EA {
 namespace Thread {
 struct MutexParameters {
@@ -429,3 +429,4 @@ int CallbackProcessor::Run(void* ctx)
 // globals this file uses, with the values the game starts with
 namespace EA { namespace CallbackSystem { CallbackProcessor* g_pProcA = 0; } }  // 0x01668eec
 namespace EA { namespace CallbackSystem { CallbackProcessor* g_pProcB = 0; } }  // 0x01668ef0
+extern "C" unsigned g_timeNone = 0xffffffffu;  // 0x0143e340

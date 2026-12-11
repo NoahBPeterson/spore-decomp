@@ -364,7 +364,7 @@ public:
 float gHitDefaultForce = 200.0f;                                              // 0x01550aa8
 float gHitForceScale = 1.0f;                                                // 0x01550aac
 float gHitBodyScale = 1.5f;                                                 // 0x01550ac4
-CppRandom gCreatureEventRandom;                                      // 0x0166b4b8
+extern "C" { CppRandom gRandom_166b4b8; }                                      // 0x0166b4b8
 
 extern "C" {
 extern EA::Audio::Eapd::t_symbol gEmptySymbol;                              // 0x0167589c
@@ -974,7 +974,7 @@ void ProcessEventList(creature_event_data* eventData, int count, void* manager,
                                 uint32_t probBits = nSPCreatureAnim::GetEventDataAs32Bits(
                                     eventData->mEventType, &eventData->mField4c, 1, 0, owner, 0,
                                     FloatAsBits(1.0f), evalCtx);
-                                if (gCreatureEventRandom.GenerateDouble() > BitsAsFloat(probBits))
+                                if (gRandom_166b4b8.GenerateDouble() > BitsAsFloat(probBits))
                                     probOk = false;
                             }
                             if (probOk) {

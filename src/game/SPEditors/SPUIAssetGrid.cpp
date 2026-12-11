@@ -2191,7 +2191,7 @@ bool SP::cSPUIAssetGrid_s0064_eb60::CheckFlag()
     return m1b8 && ((ViewState*)m19c)->f16;
 }
 
-extern const bool gVariantDefaultBool;   // returned by EA::Variant's bool accessor for a non-bool value
+extern "C" const bool g_defaultBool;   // returned by EA::Variant's bool accessor for a non-bool value 0x015d9c70
 
 // @ 0x0064f350
 bool ParseHelper(SP::cPropertyList* list, uint32_t id, bool def)
@@ -2206,7 +2206,7 @@ bool ParseHelper(SP::cPropertyList* list, uint32_t id, bool def)
             else
                 pValue = value->mTypeId ? &value->mBool : 0;
         } else {
-            pValue = &gVariantDefaultBool;
+            pValue = &g_defaultBool;
         }
         return *pValue;
     }
@@ -2578,7 +2578,7 @@ extern "C" b09::PropOwner* __cdecl FUN_00401030();                          // 0
 extern "C" float __cdecl FUN_004e1c70(void* props, uint32_t id, float def);   // 0x004e1c70 GetPropertyFloat
 extern "C" bool __fastcall FUN_00657dd0(void* card);                           // 0x00657dd0 AssetView::IsReady
 extern "C" bool __fastcall FUN_00659270(void* card);                           // 0x00659270
-extern const float g_1486110;                                                  // 0x01486110 (5.0f)
+extern "C" const float g_f1486110;                                                  // 0x01486110 (5.0f)
 extern const float g_13eb95c = 3.0f;                                                  // 0x013eb95c (3.0f)
 // ---- end of bodies
 
@@ -2721,7 +2721,7 @@ void b09::GridView::ComputeCardLayoutParameters()
 
     if (FUN_00401030() && FUN_00401030()->mpProps) {
         PropOwner* owner = FUN_00401030();
-        mOriginX = FUN_004e1c70(owner->mpProps, 0xce9d3dfau, g_1486110);
+        mOriginX = FUN_004e1c70(owner->mpProps, 0xce9d3dfau, g_f1486110);
         PropOwner* owner2 = FUN_00401030();
         mStepY = FUN_004e1c70(owner2->mpProps, 0x419d8685u, g_13eb95c);
         PropOwner* owner3 = FUN_00401030();

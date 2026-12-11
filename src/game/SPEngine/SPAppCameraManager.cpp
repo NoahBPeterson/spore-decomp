@@ -426,7 +426,7 @@ namespace EA {
 CheatWString* __cdecl ConvertToString16(CheatWString* out, const char* in, int len);   // 0x0093c5a0
 }
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo);   // 0x011e0912
-extern "C" char g_14f9174[];                    // 0x014f9174 throw info of SP::cError
+extern "C" char g_TI_cError[];                    // 0x014f9174 throw info of SP::cError
 struct CameraCheatError {                   // SP::cError, built by its printf-style constructor
     unsigned m0, m1, m2;
     CameraCheatError(const char* fmt, ...);                 // 0x0052df30
@@ -505,7 +505,7 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
             if (i == count)
             {
                 CameraCheatError err("No such camera: '%s'", *sel);
-                CxxThrowException_011e0912(&err, g_14f9174);
+                CxxThrowException_011e0912(&err, g_TI_cError);
             }
             mgr->SetActiveControllerByIndex(i);
             return;

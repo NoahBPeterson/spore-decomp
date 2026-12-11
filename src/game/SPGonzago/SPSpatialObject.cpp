@@ -16,14 +16,14 @@ extern "C" char g_1473758[];
 #include "rw/math/fpu/VectorTemplates.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
+extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 0x0157a1f8
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
 using SP::cVarListSerializer;
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
+extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 0x0157a1f8
 struct VObj174 {
 virtual void     v000();
 virtual void v004();
@@ -112,7 +112,7 @@ struct Transform {
     void SetRotation(const Matrix3& m) { rot = m; flags |= 2; ++version; }
 };
 extern Vec3    g_vec1695248;   // 0x01695248
-extern Quat    g_quat157a1c8;  // 0x0157a1c8
+extern "C" Quat    g_quat157a1c8;  // 0x0157a1c8
 cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern Matrix3 g_mat16952ac;   // 0x016952ac
 Vec3 g_vec1695304;   // 0x01695304
@@ -419,7 +419,7 @@ bool SP::cSpatialObject::Write(SP::cIObjectDatabaseOStream& stream) const
     uint32_t type = 0x1186577;
     VObj174* pIo = writer->v018();
     EA::IO::WriteUint32(pIo, &type, 1, 0);
-    SP::cVarListSerializer serializer(this, kSpatialObjectSerializerList, 0x1a80d26);
+    SP::cVarListSerializer serializer(this, gInteractableSpatialSerializerList, 0x1a80d26);
     return serializer.Serialize(stream);
 }
 

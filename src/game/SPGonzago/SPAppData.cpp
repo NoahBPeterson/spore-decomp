@@ -446,7 +446,7 @@ extern "C" char kEastlAllocFile[];   // 0x013ebb38  allocation category string
 extern "C" char g_simulatorName_13f09b4[];    // 0x013f09b4  "Simulator"
 char g_allocEASTL[] = "EASTL";  // 0x013f2150  ".../EASTL/allocator.h"
 extern char g_emptyStr[];    // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA  (shared empty)
-extern char g_emptyStr1[];   // 0x01667bad  &g_emptyStr + 1
+extern "C" char g_1667bad[];   // 0x01667bad  &g_emptyStr + 1
 extern char g_fmtPctS[];     // 0x013fc850
 void** g_appDataBegin = 0;   // 0x016ad100
 void** g_appDataEnd = 0;     // 0x016ad104
@@ -478,7 +478,7 @@ struct EaString {
     char* mpCap_08;      // +0x08
     void  sprintf_(const char* fmt, ...);       // 0x00472fe0
     void  assign(const void* first, const void* last); // 0x00454cb0
-    void  SetEmpty(void) { mpBegin_00 = g_emptyStr; mpEnd_04 = g_emptyStr; mpCap_08 = g_emptyStr1; }
+    void  SetEmpty(void) { mpBegin_00 = g_emptyStr; mpEnd_04 = g_emptyStr; mpCap_08 = g_1667bad; }
     // free the owned buffer when it is not the shared empty sentinel
     void  FreeIfOwned(void) {
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)

@@ -152,7 +152,7 @@ char  __fastcall FUN_00ac8d60(void* ecx_this, void* edx, void* a);  // 0x00ac8d6
 void  __fastcall FUN_00bd7d90(void* ecx_this, void* edx);           // 0x00bd7d90
 u32   __fastcall RandomUint32Uniform(void* ecx_this, void* edx, u32 n);     // 0x00a68fb0
 char  __fastcall FUN_00c004c0(void* ecx_this, void* edx, int a);     // 0x00c004c0
-extern u32   g_168d248;         // 0x0168d248
+extern "C" u32   g_168d248;         // 0x0168d248
 extern u32   g_169c088;         // 0x0169c088
 extern float g_13f1cac;         // 0x013f1cac  (50.0f)
 extern float g_13ec4b8;         // 0x013ec4b8  (1e-08f)
@@ -471,7 +471,7 @@ virtual void v3c();
 // ---- items of slice s00bd8140 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern u32   g_168d248;         // 0x0168d248
+extern "C" u32   g_168d248;         // 0x0168d248
 extern u32   g_169c088;         // 0x0169c088
 
 // ---- items of slice s00bd91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -850,12 +850,12 @@ bool                  __cdecl HasTerraformEvent(void* pOwner);   // 0x00c6fe50
 void                  __cdecl GetPropertyFloat(void* pObject, uint32_t nProperty, float* pOut); // 0x0040cf10
 extern const Vector3 kDefaultCityPosition;                  // 0x0168bd70
 extern const ResourceKey kTransitionWarningTable;           // 0x0156e29c
-extern const ResourceKey kTransitionWarningEcoHostile;      // 0x0156e254
-extern const ResourceKey kTransitionWarningEco;             // 0x0156e260
-extern const ResourceKey kTransitionWarningTrader;          // 0x0156e26c
-extern const ResourceKey kTransitionWarningTraderHostile;   // 0x0156e278
-extern const ResourceKey kTransitionWarningMilitaryHostile; // 0x0156e284
-extern const ResourceKey kTransitionWarningMilitary;        // 0x0156e290
+extern "C" const ResourceKey kTransitionWarningEcoHostile;      // 0x0156e254
+extern "C" const ResourceKey kTransitionWarningEco;             // 0x0156e260
+extern "C" const ResourceKey kTransitionWarningTrader;          // 0x0156e26c
+extern "C" const ResourceKey kTransitionWarningTraderHostile;   // 0x0156e278
+extern "C" const ResourceKey kTransitionWarningMilitaryHostile; // 0x0156e284
+extern "C" const ResourceKey kTransitionWarningMilitary;        // 0x0156e290
 // ---- items of slice s00bd91e0 end
 
 // ---- items of slice s00bdb3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -866,8 +866,8 @@ extern const float kUseToolDistanceByKind[4] = { 10.0f, 10.0f, 10.0f, 5.0f };
 rw::math::fpu::Matrix33Template<float, 0> gEffectBaseOrientation;
 rw::math::fpu::Vector3Template<float, 0> gOriginPosition;
 rw::math::fpu::Vector3Template<float, 0> gEffectBasePosition;
-extern void* g_168bda0;                                // 0x0168bda0
-extern void* g_156e16c;                                // 0x0156e16c resource key
+extern "C" void* g_168bda0;                                // 0x0168bda0
+extern "C" void* g_156e16c;                                // 0x0156e16c resource key
 typedef unsigned short u16;
 typedef unsigned long long u64;
 SP::cGameNounManager* __cdecl SP_NounManager();         // 0x00b3d300
@@ -2909,7 +2909,7 @@ struct cGameNounManager_s00bd_de70
     int GetPlayerEmpireOrMinus1();                                     // 0x00b1f9d0 (does not use this)
 };
 struct cCivModeStrategy { void SetSelectedCity(void* city); };         // 0x00cfe780 (ret 4)
-cCivModeStrategy* gCivModeStrategy = 0;                             // 0x0169d3c8
+extern "C" cCivModeStrategy* gCivModeStrategy = 0;                             // 0x0169d3c8
 struct ICityName
 {
     virtual void v00();
@@ -3359,7 +3359,7 @@ struct LogReporterVec {
 
 // ---- items of slice s00bdfd30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const unsigned kMaxEntries;                          // 0x01459c68 (= 14)
-extern int g_156e880;                                         // 0x0156e880
+extern "C" int g_156e880;                                         // 0x0156e880
 struct Point3 {
     float x, y, z;
     Point3() {}
@@ -3739,7 +3739,7 @@ namespace rw { namespace math { namespace fpu {
 bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b); // 0x0041dd30 (SPBlobShadow.cpp)
 } } }
 int   FUN_00bd92d0(void* noun);                                     // 0xbd92d0
-extern const f32 kTickThreshold;                                    // 0x169cb60
+extern "C" const f32 kTickThreshold;                                    // 0x169cb60
 struct rbNodeBase {
     void* mpNodeRight;                  // +0x00
     void* mpNodeLeft;                   // +0x04
@@ -4921,7 +4921,7 @@ public:
 // ---- items of slice s00bea930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl S_b3d380();                // 0x00b3d380
 extern char DAT_01654c04;                       // 0x01654c04
-extern char DAT_0168c398;                       // 0x0168c398
+extern "C" char DAT_0168c398;                       // 0x0168c398
 int DAT_0169cbe0 = 0;                        // 0x0169cbe0
 extern void FUN_00cd7d10();                     // 0x00cd7d10
 extern void FUN_00d3d420();                     // 0x00d3d420
@@ -9723,7 +9723,7 @@ extern "C" void  FUN_00ae6d20();                 // 0xae6d20  vector grow
 extern "C" void  FUN_00ae6a70();                 // 0xae6a70  cCitySimulator ctor
 extern "C" void  FUN_00ae7100();                 // 0xae7100  AddSubsystem
 extern "C" void  FUN_00c9f250();                 // 0xc9f250
-extern "C" int*  DAT_0167a690;                   // 0x167a690
+extern "C" int*  g_pCitySimulator_0167a690;                   // 0x167a690
 struct Be4kThis {
   Key3* FUN_00bf9770(unsigned key);              // 0xbf9770 (thiscall twin of the cdecl declaration above)
   int*  FUN_00ca71d0();                          // 0xca71d0
@@ -11813,14 +11813,14 @@ void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter)
   int m = (int)((char*)vec.cur - (char*)vec.begin) >> 2;
   for (int i = 0; i < m; ++i) {
     int* obj = ((int**)vec.begin)[i];
-    if (DAT_0167a690 == 0) {
+    if (g_pCitySimulator_0167a690 == 0) {
       void* p = operator new[](0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
       if (p == 0)
-        DAT_0167a690 = 0;
+        g_pCitySimulator_0167a690 = 0;
       else
-        DAT_0167a690 = (int*)((int* (__thiscall*)(void*))FUN_00ae6a70)(p);
+        g_pCitySimulator_0167a690 = (int*)((int* (__thiscall*)(void*))FUN_00ae6a70)(p);
     }
-    ((void (__thiscall*)(void*, void*))FUN_00ae7100)(DAT_0167a690, obj);
+    ((void (__thiscall*)(void*, void*))FUN_00ae7100)(g_pCitySimulator_0167a690, obj);
   }
   void* mgr2 = FUN_00b3d300();
   int* v2 = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(
@@ -11892,3 +11892,8 @@ AttrSlot sCityAttributes[6];  // 0x0156e2a0
 extern "C" { char g_168bd4c[32]; }  // 0x0168bd4c
 float kEmpty3[3];  // 0x0168bd70
 u32 g_169c088 = 0;  // 0x0169c088
+extern "C" u32 g_168d248 = 0;  // 0x0168d248
+extern "C" int g_156e880 = 0;  // 0x0156e880
+extern "C" char DAT_0168c398 = 0;  // 0x0168c398
+extern "C" void* g_168bda0 = 0;  // 0x0168bda0
+extern "C" void* g_156e16c = 0;  // 0x0156e16c

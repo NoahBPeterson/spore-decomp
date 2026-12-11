@@ -15,7 +15,7 @@ extern "C" void FUN_00623f40();
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned g_key_expansion_frame;    // [0x015282e4]
-extern char     g_key_xhtml_dialog;       // [0x015285a4]
+extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
 #include <stdio.h>
 #include <intrin.h>
 #include "SP/cSPUIMissingExpansionPackPage.h"
@@ -45,7 +45,7 @@ struct FrameSet {
     bool  HandleFormSubmit(unsigned a, unsigned b);              // 0x009978b0
 };
 extern unsigned g_key_expansion_frame;    // [0x015282e4]
-extern char     g_key_xhtml_dialog;       // [0x015285a4]
+extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
 struct MissingPage {
     void** vt;            // +0x00
     void** vt4;           // +0x04
@@ -72,7 +72,7 @@ extern const wchar_t kUrlBlocksNext[] = L"&blocks=";            // 0x01400974  L
 extern const wchar_t kUrlPaintsFirst[] = L"?paints=";           // 0x014009b0  L"?paints="
 extern const wchar_t kUrlPaintsNext[] = L"&paints=";            // 0x0140099c  L"&paints="
 extern const wchar_t kUrlKeyFormat[] = L"%08x!%08x";             // 0x01400960  L"%08x!%08x"
-extern const wchar_t kUrlComma[];                 // 0x013f027c  L","
+extern "C" const wchar_t kUrlComma[];                 // 0x013f027c  L","
 struct UrlString {                                // eastl::basic_string<wchar_t>
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
   UrlString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
@@ -249,3 +249,4 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
     url.Free();
     return handled;
 }
+extern "C" char g_key_xhtml_dialog = -89;  // 0x015285a4

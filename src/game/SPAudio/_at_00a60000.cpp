@@ -612,7 +612,7 @@ extern int      gDepth167545c;        // 0x0167545c  outlet recursion depth guar
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern void*    uThrowTarget;         // 0x013cc53c
+extern "C" void*    uThrowTarget;         // 0x013cc53c
 }
 }
 }
@@ -743,7 +743,7 @@ uint32_t gFieldKind_s00a6_3dd0 = 0x302e3120;        // 0x015544ac
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol gEmptySymbol_s00a6_3dd0;      // 0x01675874
+extern "C" { PgSymbol gGroupOverrideSymbol; }      // 0x01675874
 }
 }
 }
@@ -1781,8 +1781,8 @@ EamView_a63d20::~EamView_a63d20()
 namespace EA { namespace Audio { namespace Eapd {
 bool EapdAssetManager_s00a6_3dd0::Load(const char* data, unsigned size, PgSymbol* out)
 {
-    out->mHash = gEmptySymbol_s00a6_3dd0.mHash;
-    out->mpName = gEmptySymbol_s00a6_3dd0.mpName;
+    out->mHash = gGroupOverrideSymbol.mHash;
+    out->mpName = gGroupOverrideSymbol.mpName;
     if (data == 0 || size <= 0x17)
         return false;
 

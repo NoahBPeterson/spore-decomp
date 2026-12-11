@@ -1082,7 +1082,7 @@ namespace SP {
 extern const float gAxisZ;             // 0x016925a0
 }
 namespace SP {
-extern const Quat  gAttackRotation;    // 0x016925a4
+extern "C" const Quat  gAttackRotation;    // 0x016925a4
 }
 namespace SP {
 extern const float gFifteen;           // 0x014007f4 (15.0f)

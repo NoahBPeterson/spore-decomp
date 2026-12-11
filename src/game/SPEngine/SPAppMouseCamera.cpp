@@ -234,7 +234,7 @@ static const float kNegFour = -4.0f;
 static const float k0025    = 0.0024999999441206455f;
 static const float k01      = 0.10000000149011612f;
 static const float kRadToDeg = 57.295780181884766f;
-extern const cSPMatrix3_s007d_a2d0 g_identity3;      // 0x01637eb8
+extern "C" const cSPMatrix3_s007d_a2d0 g_identity3_1637eb8;      // 0x01637eb8
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
                    const char* pFile, int line);      // 0x00f473a0 EA 6-arg operator new
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
@@ -575,7 +575,7 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     t.mTranslation.y = g_subjectOrigin[1];
     t.mTranslation.z = g_subjectOrigin[2];
     t.mScale = 1.0f;
-    t.mRotation.Assign(g_identity3);
+    t.mRotation.Assign(g_identity3_1637eb8);
 
     BuildTransform(&t);
     ((cViewerArg*)ed)->ApplyTransformToScene(&t);

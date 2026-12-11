@@ -182,7 +182,7 @@ extern "C" int  FUN_00ac9480(int* p);    // 0xac9480
 extern int DAT_01565cfc;
 extern "C" char FUN_00d58460(void* p);                // 0xd58460
 extern "C" int  FUN_00acb190(void* a, int* b);        // 0xacb190
-extern int DAT_0168d248;
+extern "C" int g_168d248;  // 0x0168d248
 typedef unsigned int   uint32;
 typedef unsigned char  byte;
 struct RCObj { virtual void AddRef(); virtual void Release(); };
@@ -281,7 +281,7 @@ uint32_t g_ViewStamp = 0;        // 0x167a378
 uint32_t g_CurStamp = 0;         // 0x16881e4
 float g_ElapsedSec = 0.0f;          // 0x167a494
 extern char g_ForceRefresh;         // 0x1565cfc
-float g_RefreshPeriod = 5.0f;       // 0x1565ce0
+extern "C" float DAT_01565ce0 = 5.0f;       // 0x1565ce0
 float g_DensityMax = 20.0f;          // 0x1565ce4
 float g_DensityThresh = 30.0f;       // 0x1565ce8
 float g_SpawnTime = 100.0f;           // 0x1565cec
@@ -488,8 +488,8 @@ int g_1565d00 = 100;   // 0x01565d00
 int g_167a37c = 0;   // 0x0167a37c
 int g_167a380 = 0;   // 0x0167a380
 int g_167a384 = 0;   // 0x0167a384
-float kf_1565d5c = 100.0f;  // 0x01565d5c
-float kf_1565d60 = 250.0f;  // 0x01565d60
+extern "C" float DAT_01565d5c = 100.0f;  // 0x01565d5c
+extern "C" float DAT_01565d60 = 250.0f;  // 0x01565d60
 typedef unsigned char uchar;
 typedef void* (__thiscall *TC_p0)(void*);
 typedef void  (__thiscall *TC_v1)(void*, void*);
@@ -742,7 +742,7 @@ extern float g_c0x1471064;
 extern float g_c0x1470f1c;
 extern float g_c0x1485548;                                 // 1.5
 extern float g_c0x1485720;                                 // 1.0
-extern void* g_p0x1583e08;                                 // 0x01583e08 message id
+extern "C" void* g_p0x1583e08;                                 // 0x01583e08 message id
 struct cCityVisualizer;
 template <class R> static inline R VC0(void* o, int slot) {
     typedef R (__thiscall * Fn)(void*);
@@ -1455,7 +1455,7 @@ bool  FUN_00acca00(int* vec, int* val);
 float gTimer = 0.0f;       // 0x0167a490
 float gThreshold = 5.0f;   // 0x01565ce0
 extern int gStat0, gStat1, gStat2;   // 0x0167a37c, 0x0167a380, 0x0167a384
-extern int gCurrentID;     // 0x0169e370
+extern "C" int g_169e370;     // 0x0169e370
 int gMaxPerTick = 10;    // 0x01565d04
 extern const char kSimulatorName[];      // 0x013f09b4  "Simulator"
 extern const char kAllocatorFile[];      // 0x013ebb38  "allocator.h"
@@ -1565,7 +1565,7 @@ void F_b1e500();
 void F_ace070();
 void F_ace0f0();
 void F_accc30();
-Vec3 gPoint;        // 0x0167ea30
+extern "C" { Vec3 gPlanetFocusX; }        // 0x0167ea30
 class NounVisibility {
 public:
     char pad00[0x20];
@@ -2649,7 +2649,7 @@ void cCastingManager::FUN_00ace4e0(void* param_2)
     }
     ((Viz*)g)->Update((u64)(uint32)param_2);
     int* gg = *(int**)((char*)g + 0xaf0);
-    if (gg && DAT_0168d248) {
+    if (gg && g_168d248) {
         (*(void (__thiscall*)(int*))((char*)*gg + 0x78))(gg);
     }
 }
@@ -2771,7 +2771,7 @@ void NounVisibility::Update(int unused, uint32_t dt)
             NounObj3* p = *it;
             if (p->IsRemoved())
                 continue;
-            if (p->mbFlag84 == 0 && bModeA && gCurrentID >= 0 && (gCurrentID < p->mRangeMin || gCurrentID > p->mRangeMax)) {
+            if (p->mbFlag84 == 0 && bModeA && g_169e370 >= 0 && (g_169e370 < p->mRangeMin || g_169e370 > p->mRangeMax)) {
                 p->Func_c6ace0(false);
                 if (p->mpHelper)
                     p->mpHelper->mbFlag = 1;
@@ -2793,7 +2793,7 @@ void NounVisibility::Update(int unused, uint32_t dt)
                     p->Func_c6ace0(false);
                 } else {
                     const Vec3* pPos = p->Func_c6acc0();
-                    float dx = pPos->x - gPoint.x, dy = pPos->y - gPoint.y, dz = pPos->z - gPoint.z;
+                    float dx = pPos->x - gPlanetFocusX.x, dy = pPos->y - gPlanetFocusX.y, dz = pPos->z - gPlanetFocusX.z;
                     bool bNear = 400.0f > dz * dz + dy * dy + dx * dx;
                     if (p->mpHelper)
                         bNear = p->mpHelper->mSub.IsHidden();
@@ -3138,7 +3138,7 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
     uint32_t ms = dtAlt ? dtAlt : dt;
     g_ElapsedSec = g_ElapsedSec + (float)ms * 0.001f;
 
-    if (g_ElapsedSec > g_RefreshPeriod || g_ForceRefresh) {
+    if (g_ElapsedSec > DAT_01565ce0 || g_ForceRefresh) {
         g_ElapsedSec = 0.0f;
 
         cGameNounManager* nouns = SP_NounManager_s00ac_f4c0();
@@ -4039,7 +4039,7 @@ struct CGrid {
     void ResetQueue(CGridQueue* pQueue);         // 0x00bcb660
     void ResetQueue();                           // 0x00bcb3d0
 };
-extern CGridQueue g_cityQueue;                   // 0x01592928
+extern "C" CGridQueue g_cityQueue;                   // 0x01592928
 void __cdecl UpdateTimeScaled(CCitizen* pCitizen);                  // 0x00c0d3a0
 struct CAnimShortcut {
     void SetTarget(CCitizen* pCitizen, int nMode);                  // 0x00b48770
@@ -5076,8 +5076,8 @@ void cCastingManager::f_23c0(void* tag, int a, int b)
     Vec3 cam;
     ((cViewer2*)viewer)->GetCameraLocationInfo(&cam, 0, 0, 0);
 
-    float f1 = kf_1565d5c;
-    float f2 = kf_1565d60;
+    float f1 = DAT_01565d5c;
+    float f2 = DAT_01565d60;
     Element14 tmp;
     tmp.x = cam.x; tmp.y = cam.y; tmp.z = cam.z;
     tmp.s1 = f1 * f1; tmp.s2 = f2 * f2;
@@ -7763,7 +7763,7 @@ public:
     void Restart();                 // 0x00bc3130
 };
 float gGateRadii[7] = { -8.0f, -5.0f, -1.0f, 1.0f, 6.0f, 9.0f, 9999.0f };                     // 0x0147bb94
-extern float gWorshipChances[7][3];             // 0x0147bb40
+extern "C" float gWorshipChances[7][3];             // 0x0147bb40
 class cSPSimulatorSpaceGame {
 public:
     IGameObject* GetPlayerInventory();

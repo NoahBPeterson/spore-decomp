@@ -288,7 +288,7 @@ float gfa = 0.0f;           // 0x016780dc
 float gfb = 0.0f;           // 0x016780e0
 float gfc = 0.0f;           // 0x016780e4
 float gf_tenth = 0.1f;      // 0x01488874
-float gf_neg_10000 = -10000.0f;  // 0x01418f90
+extern "C" float g1418f90 = -10000.0f;  // 0x01418f90
 float gf_pos_10000 = 10000.0f;  // 0x013f0620
 extern char  g_default_matrix[];   // 0x01678188
 float gf_def3c = -1e+09f;   // 0x01457d54
@@ -411,7 +411,7 @@ extern "C" char g_13f21d4[];
 extern "C" char g_145812c[];
 extern "C" char g_1458130[];
 extern const float DAT_01485378;          // 0.0f
-extern const float kMinDistributeSize;    // 0.0001f, the smallest size Initialize divides by
+extern "C" const float g_eps_13ebca0;    // 0.0001f, the smallest size Initialize divides by 0x013ebca0
 extern const float DAT_01564f38;
 extern "C" void FUN_007ed920(void* s, void* dst);                          // embed-reader
 extern const float DAT_01486110;
@@ -1609,9 +1609,9 @@ void* cDistributeSimulator::Destroy(uint32 flags)
 void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
 {
     cDistributeDescInit* d = mDesc;
-    float minSize = kMinDistributeSize;
+    float minSize = g_eps_13ebca0;
     const float* src = &d->mParam30;
-    if (!(d->mParam30 > kMinDistributeSize))
+    if (!(d->mParam30 > g_eps_13ebca0))
         src = &minSize;
     mParam84 = DAT_01485720 / *src;
 
@@ -1843,7 +1843,7 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned>(self, 0x124) = 0xffffffff;
     Fld<unsigned>(self, 0x128) = 0xffffffff;
     Fld<unsigned>(self, 0x12c) = 0xffffffff;
-    Fld<float>(self, 0x130) = gf_neg_10000;
+    Fld<float>(self, 0x130) = g1418f90;
     Fld<float>(self, 0x134) = gf_pos_10000;
     Fld<unsigned>(self, 0x138) = 0xffffffff;
     Fld<unsigned>(self, 0x13c) = 0xffffffff;

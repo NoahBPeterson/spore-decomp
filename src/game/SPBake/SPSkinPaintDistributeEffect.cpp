@@ -72,8 +72,8 @@ struct VectorAutoRef {
 
 cPaintSystem* GetPaintSystem();                                             // 0x00401080
 extern RandomLinearCongruential sRandom;                                    // 0x016778dc (Swarm random)
-extern const cSPVector3 kZeroVector3;                                       // 0x015e12d8
-extern const cSPVector2 kZeroVector2;                                       // 0x015e1394
+extern "C" const cSPVector3 kZeroVector3_15e12d8;                                       // 0x015e12d8
+extern "C" const cSPVector2 kZeroVector2;                                       // 0x015e1394
 
 // Retail inlines these dev-only members (bodies written from retail's /Od code).
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3fL;
@@ -698,8 +698,8 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
                         // with the weighted t7 up axis.
                         v8.erase(v8.mpBegin, v8.mpEnd);
                         q->EvaluateWeightsAt(bucket, reinterpret_cast<eastl::vector<eastl::pair<unsigned int, float>, eastl::sp_vector_allocator>&>(v8));
-                        cSPVec3_AE n26(*(const cSPVec3_AE*)&kZeroVector3);
-                        cSPVec3_AE up(*(const cSPVec3_AE*)&kZeroVector3);
+                        cSPVec3_AE n26(*(const cSPVec3_AE*)&kZeroVector3_15e12d8);
+                        cSPVec3_AE up(*(const cSPVec3_AE*)&kZeroVector3_15e12d8);
                         for (int j = 0, n = v8.size(); j < n; j++) {
                             cRetailCreatureBlock_AE* nb = (cRetailCreatureBlock_AE*)GetElement(p30, v8[j].first);
                             if (nb != 0 && nb->mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra) {

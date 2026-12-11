@@ -26,7 +26,7 @@ extern void* gVtbl140944c;              // 0x0140944c
 extern void* gVtbl14366c8;              // 0x014366c8
 extern void* gVtbl1436678;              // 0x01436678
 extern const wchar_t gRecordValueEmptyName[]; // 0x01667bac
-extern const wchar_t gRecordValueEmptyEnd[];  // 0x01667bae
+extern "C" const wchar_t g_1667bae[];  // 0x01667bae
 extern void* gVtblIUnknown32;                 // 0x013f1ab0
 extern void* gVtblDatabase0;                  // 0x01408500
 extern void* gVtblDatabase1;                  // 0x014084f0
@@ -273,7 +273,7 @@ struct String16Init : eastl::string16 {
     {
         mpBegin = const_cast<wchar_t*>(gRecordValueEmptyName);
         mpEnd = const_cast<wchar_t*>(gRecordValueEmptyName);
-        mpCapacity = const_cast<wchar_t*>(gRecordValueEmptyEnd);
+        mpCapacity = const_cast<wchar_t*>(g_1667bae);
     }
 };
 

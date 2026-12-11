@@ -45,7 +45,7 @@ extern "C" char g_allocName_13f6b3c[];                                          
 extern "C" float sMouseXScale = 1.0f;                                              // 0x015451e8
 extern "C" float sMouseYScale = 1.0f;                                              // 0x015451ec
 extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
-extern uint32_t sMessageIdPause;                                            // 0x01545188
+extern "C" uint32_t sMessageIdPause;                                            // 0x01545188
 uint32_t sShowPauseScreenFlag = 1;                                       // 0x01545198
 extern uint32_t sCaptureUICheatId;                                          // 0x0154519c
 uint8_t sIsZhCnLocale = 0;                                               // 0x0164d211
@@ -1712,3 +1712,4 @@ bool SPUIMainWin::Init()
     }
     return true;
 }
+extern "C" uint32_t sMessageIdPause = 0x2703c9bu;  // 0x01545188

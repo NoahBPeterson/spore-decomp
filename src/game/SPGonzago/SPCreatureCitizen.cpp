@@ -62,8 +62,8 @@ using SP::cSPTimer;
 // unnamed retail callees and globals (address in the comment)
 extern float g_1687A00;   // 0x01687a00
 extern float g_1687A14;   // 0x01687a14
-extern float g_158129C;   // 0x0158129c
-extern float g_15812A0;   // 0x015812a0
+extern "C" float g_158129C;   // 0x0158129c
+extern "C" float g_15812A0;   // 0x015812a0
 extern float g_15812D4;   // 0x015812d4
 extern float g_15812D8;   // 0x015812d8
 extern float g_15812DC;   // 0x015812dc
@@ -80,8 +80,8 @@ extern void* g_158128C;   // 0x0158128c
 #define PVN(n) virtual void pv##n();
 extern float g_1687A00;   // 0x01687a00
 extern float g_1687A14;   // 0x01687a14
-extern float g_158129C;   // 0x0158129c
-extern float g_15812A0;   // 0x015812a0
+extern "C" float g_158129C;   // 0x0158129c
+extern "C" float g_15812A0;   // 0x015812a0
 extern float g_15812D4;   // 0x015812d4
 extern float g_15812D8;   // 0x015812d8
 extern float g_15812DC;   // 0x015812dc
@@ -376,7 +376,7 @@ public:
 
 // ---- items of slice s00c22fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gLeaderScaleBonus;
-extern float gFollowerScaleBonus;
+extern "C" float gFollowerScaleBonus;  // 0x015d992c
 class cSpeciesProfile_s00c2_2fc0;
 class cScaleContext {
 public:
@@ -910,7 +910,7 @@ public:
     f32 FUN_0104bdb0();                     // 0x0104bdb0
     f32 FUN_00bfc490();                     // 0x00bfc490
 };
-extern cConstObj g_1581208;                  // 0x01581208
+extern "C" cConstObj g_1581208;                  // 0x01581208
 class cSPCreatureCitizen_s00c2_5a50 {
 public:
     // callees borrowed from the creature base (masked relocations)
@@ -1402,7 +1402,7 @@ struct AttrDesc {
     void*       mFn34;      // +0x34
     void*       mFn38;      // +0x38
 };
-extern AttrDesc g_tbl_15721f0[];   // 0x015721f0  table written by $E401
+extern "C" AttrDesc g_tbl_15721f0[];   // 0x015721f0  table written by $E401
 #define REC401(i,nm,h,of,s20,s24,s28,s2c,s30,s34,s38)           \
     d.mName = nm; d.mHash = h; d.mZero18 = 0; d.mZero1c = 0;    \
     d.mFn20 = (void*)s20; d.mFn24 = (void*)s24; d.mFn28 = (void*)s28; \
@@ -4359,3 +4359,4 @@ float g_15812E0 = 0.0f;  // 0x015812e0
 float g_15812E4 = 0.0f;  // 0x015812e4
 float g_15812E8 = 0.0f;  // 0x015812e8
 float g_1581344 = 0.0f;  // 0x01581344
+extern "C" float gFollowerScaleBonus = 0.0f;  // 0x015d992c

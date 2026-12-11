@@ -50,7 +50,7 @@ extern "C" extern float DAT_01485720;            // 0x01485720 (1.0f)
 extern "C" extern void* g_p016c7aa4;           // 0x016c7aa4
 
 // ---- items of slice s00d9af60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" extern float g_f5;            // 0x01486110 (5.0f)
+extern "C" extern float g_f1486110;            // 0x01486110 (5.0f)
 extern "C" extern float g_f2;            // 0x01582f24 (2.0f)
 extern "C" extern float g_f0p1;          // 0x01582f1c (0.1f)
 typedef unsigned int uint;
@@ -884,7 +884,7 @@ struct cBandSkill {
 };
 }
 namespace SP {
-cBandSkill gBandSkill;    // 0x01581208
+extern "C" { cBandSkill g_1581208; }    // 0x01581208
 }
 namespace SP {
 struct tSlot_s00da_2360 {                   // cActionCircle::tSlot (0x18 bytes)
@@ -2241,7 +2241,7 @@ void __stdcall FUN_00d9b230(Creature* self, char* list, uint param)
             Creature* pc = band->mMembers[i].mpCreature;
             _ReadWriteBarrier();
             if (pc != 0) {
-                pc->mpBehaviorTreeData->mStimuli.SetStimulus(0x10000000, 0, g_f5, 0);
+                pc->mpBehaviorTreeData->mStimuli.SetStimulus(0x10000000, 0, g_f1486110, 0);
                 AnimHandle* h = pc->mpBehaviorTreeData->mStimuli.Play(0x10000000, 0);
                 h->mState = 3;
                 h->mId = param;
@@ -3890,7 +3890,7 @@ namespace SP {
 void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
 {
     cPlanetModel_s00da_2360* pPlanet = (cPlanetModel_s00da_2360*)SP::PlanetModel();
-    float skill = gBandSkill.GetSkill(*(int*)((char*)pBand->mpCommunity->GetLeader() + 0xb20)) + 1.0f;
+    float skill = g_1581208.GetSkill(*(int*)((char*)pBand->mpCommunity->GetLeader() + 0xb20)) + 1.0f;
 
     BandSection* sorted[4];
     BandSection* assigned[kNumSectionPositions] = { 0 };
@@ -4979,3 +4979,4 @@ extern "C" float g_13ec480 = 0.2f;  // 0x013ec480
 extern "C" float gDAT_1485378 = 0.0f;  // 0x01485378
 extern "C" float g_1486110 = 5.0f;  // 0x01486110
 extern "C" char* gPoolBase = 0;  // 0x015935a8
+extern "C" float gDAT_158137c = 0.0f;  // 0x0158137c

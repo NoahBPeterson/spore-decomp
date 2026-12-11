@@ -223,7 +223,7 @@ extern "C" unsigned char DAT_0169d2cc;                       // 0x0169d2cc
 extern "C" unsigned char DAT_015819b4;                       // 0x015819b4
 extern "C" unsigned char DAT_01654c04;                       // 0x01654c04 game-mode tag
 extern "C" unsigned char DAT_01667bac;                       // 0x01667bac
-extern "C" unsigned char DAT_01667bae;                       // 0x01667bae
+extern "C" unsigned char g_1667bae;                       // 0x01667bae
 extern "C" unsigned char DAT_018c6de8;                       // 0x018c6de8
 extern "C" unsigned char DAT_018c6d19;                       // 0x018c6d19
 extern "C" unsigned char DAT_018c43e8;                       // 0x018c43e8
@@ -895,10 +895,10 @@ virtual void v5c();
 };
 cTerrainCursor* GetGameTerrainCursor();    // 0x00b30d70
 struct cHintGlobal { void FUN_cfa3b0(); }; // 0x00cfa3b0
-extern Vector3 kHintPosSea;                // 0x01581b60
-extern Vector3 kHintPosA;                  // 0x01581b18
-extern Vector3 kHintPosB;                  // 0x01581b24
-extern Vector3 kHintPosC;                  // 0x01581b30
+extern "C" Vector3 kHintPosSea;                // 0x01581b60
+extern "C" Vector3 kHintPosA;                  // 0x01581b18
+extern "C" Vector3 kHintPosB;                  // 0x01581b24
+extern "C" Vector3 kHintPosC;                  // 0x01581b30
 extern cHintData kHintDataA;               // 0x01581bcc
 extern cHintData kHintDataSea;             // 0x01581bd0
 extern cHintData kHintDataC;               // 0x01581bd8
@@ -941,7 +941,7 @@ struct cCivModeStrategyRaw {
     uint8_t pad0[0xe8];
     struct { uint8_t pad[0x134]; bool mbFlag; }* mpInputStrategy;   // +0xe8
 };
-extern cCivModeStrategyRaw* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
+extern "C" cCivModeStrategyRaw* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
 namespace SP {
 class cGonzagoSubsystem_s00cf_d3a0 { public:
     virtual void s00();
@@ -1186,7 +1186,7 @@ struct cVehTicker {                          // 0x58 bytes, ctor 0x00dc7d70 (0x0
     void __thiscall FUN_00dcc2c0();          // 0x00dcc2c0
     void __thiscall FUN_00dced90();          // 0x00dced90
 };
-cVehTicker* DAT_01699ab8;                    // 0x01699ab8
+extern "C" { cVehTicker* gVehicleTicker; }                    // 0x01699ab8
 struct cSimMode200 {                         // 0xc8 bytes, ctor 0x00ae5c30 (0x0167a60c)
 virtual void v00();
 virtual void v01();
@@ -1227,7 +1227,7 @@ struct cSimMode64 {                          // 0x40 bytes, ctor 0x00ae6a70 (0x0
     void __thiscall FUN_00ae6570();          // 0x00ae6570
     void __thiscall AttachSubsystems();      // 0x00ae7350
 };
-cSimMode64* DAT_0167a690;                    // 0x0167a690
+extern "C" { cSimMode64* g_pCitySimulator_0167a690; }                    // 0x0167a690
 struct cSimTicker {                          // 0x00b3d330
 virtual void t00();
 virtual void t01();
@@ -1743,18 +1743,18 @@ void Strat_s00cf_7dc0::FUN_00cf8560()
 {
     cSimTicker* ticker = SP_SimTicker();
 
-    cVehTicker* veh = DAT_01699ab8;
+    cVehTicker* veh = gVehicleTicker;
     if (!veh) {
         veh = (cVehTicker*)operator new(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         veh = veh ? veh->ctor() : 0;
-        DAT_01699ab8 = veh;
+        gVehicleTicker = veh;
     }
     veh->FUN_00dced90();
-    veh = DAT_01699ab8;
+    veh = gVehicleTicker;
     if (!veh) {
         veh = (cVehTicker*)operator new(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         veh = veh ? veh->ctor() : 0;
-        DAT_01699ab8 = veh;
+        gVehicleTicker = veh;
     }
     ticker->Slot50(veh);
 
@@ -1773,18 +1773,18 @@ void Strat_s00cf_7dc0::FUN_00cf8560()
     }
     ticker->Slot50(m2);
 
-    cSimMode64* m64 = DAT_0167a690;
+    cSimMode64* m64 = g_pCitySimulator_0167a690;
     if (!m64) {
         m64 = (cSimMode64*)operator new(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         m64 = m64 ? m64->ctor() : 0;
-        DAT_0167a690 = m64;
+        g_pCitySimulator_0167a690 = m64;
     }
     m64->AttachSubsystems();
-    m64 = DAT_0167a690;
+    m64 = g_pCitySimulator_0167a690;
     if (!m64) {
         m64 = (cSimMode64*)operator new(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         m64 = m64 ? m64->ctor() : 0;
-        DAT_0167a690 = m64;
+        g_pCitySimulator_0167a690 = m64;
     }
     ticker->Slot50(m64);
 
@@ -1798,18 +1798,18 @@ void cSimModeOwner::FUN_00cf86d0()
     if (!mbPending)
         return;
 
-    cVehTicker* veh = DAT_01699ab8;
+    cVehTicker* veh = gVehicleTicker;
     if (!veh) {
         veh = (cVehTicker*)operator new(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         veh = veh ? veh->ctor() : 0;
-        DAT_01699ab8 = veh;
+        gVehicleTicker = veh;
     }
     veh->FUN_00dcc2c0();
-    veh = DAT_01699ab8;
+    veh = gVehicleTicker;
     if (!veh) {
         veh = (cVehTicker*)operator new(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         veh = veh ? veh->ctor() : 0;
-        DAT_01699ab8 = veh;
+        gVehicleTicker = veh;
     }
     ticker->Slot54(veh);
 
@@ -1828,18 +1828,18 @@ void cSimModeOwner::FUN_00cf86d0()
     }
     ticker->Slot54(m2);
 
-    cSimMode64* m64 = DAT_0167a690;
+    cSimMode64* m64 = g_pCitySimulator_0167a690;
     if (!m64) {
         m64 = (cSimMode64*)operator new(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         m64 = m64 ? m64->ctor() : 0;
-        DAT_0167a690 = m64;
+        g_pCitySimulator_0167a690 = m64;
     }
     ticker->Slot54(m64);
-    m64 = DAT_0167a690;
+    m64 = g_pCitySimulator_0167a690;
     if (!m64) {
         m64 = (cSimMode64*)operator new(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         m64 = m64 ? m64->ctor() : 0;
-        DAT_0167a690 = m64;
+        g_pCitySimulator_0167a690 = m64;
     }
     m64->FUN_00ae6570();
 
@@ -2355,7 +2355,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         *(int*)((char*)empire + 0x10) = civ->miField_0x40;
         WStr name;
         name.mpBegin = name.mpEnd = (unsigned short*)&DAT_01667bac;
-        name.mpCapacity = (unsigned short*)&DAT_01667bae;
+        name.mpCapacity = (unsigned short*)&g_1667bae;
         ((SpeciesProfile*)FUN_00c30c80(empire, 0))->GetUiName(&name);
         ((WStr*)((char*)empire + 0xc))->Assign(&name);
         unsigned int key = 2;
@@ -2894,3 +2894,6 @@ u32 g_1581bc0 = 0xd6bd767eu;  // 0x01581bc0
 u32 g_1581bc4 = 0xb1b104u;  // 0x01581bc4
 u32 g_1581bc8 = 0x3629f036u;  // 0x01581bc8
 extern "C" unsigned char DAT_01654c04 = 0;  // 0x01654c04
+extern "C" unsigned char DAT_0169d2cc = 0;  // 0x0169d2cc
+extern "C" unsigned char DAT_015819b4 = 0;  // 0x015819b4
+extern "C" unsigned char DAT_01581b80 = 54;  // 0x01581b80

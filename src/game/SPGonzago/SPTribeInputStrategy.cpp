@@ -361,14 +361,14 @@ int32_t __cdecl GetRecorderState();              // 0x00435e90
 void __cdecl SP_KillSetiEffects(const char* pName, int32_t nState);  // 0x00435ed0
 extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
 extern void* gGamePropertyOwner;                 // 0x0158128c
-extern cGameState* gGameState;                   // 0x0169b41c
+extern "C" cGameState* g_pSList;                   // 0x0169b41c
 static const uint32_t kNounKey = 0x017f243b;
 static const uint32_t kCursorDataKey = 0x01186577;
 // ---- items of slice s00cd0aa0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
-extern cGameState* gGameState;                   // 0x0169b41c
+extern "C" cGameState* g_pSList;                   // 0x0169b41c
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void*  GetGameTerrainCursor();                 // 0x00b30d70
@@ -643,7 +643,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
                 pCur++;
             }
 
-            gGameState->m_nPendingAmount = nThreshold;
+            g_pSList->m_nPendingAmount = nThreshold;
             FUN_0067cac0(0xa066f949)->Post(0xa066f949);
             list.Destruct();
             if (!bFound)
@@ -694,7 +694,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         NounManager()->GetPlayerTribe();
         if (NounManager()->GetPlayerTribe()->GetResourceCountA4()
             < (int32_t)fThreshold) {
-            gGameState->m_nPendingAmount = (int32_t)fThreshold;
+            g_pSList->m_nPendingAmount = (int32_t)fThreshold;
             FUN_0067cac0(0xa066f949)->Post(0xa066f949);
             return;
         }
@@ -883,7 +883,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
                                             0xeb69140e, 5);
 
         if (NounManager()->GetPlayerTribe()->GetResourceCountA4() < (int32_t)nPrice) {
-            gGameState->m_nPendingAmount = nPrice;
+            g_pSList->m_nPendingAmount = nPrice;
             FUN_0067cac0(0x6f902625)->Post(0x6f902625);
             return;
         }
