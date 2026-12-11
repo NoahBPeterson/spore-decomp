@@ -292,10 +292,10 @@ void Rec18Dtor_s0074_55d0::FUN_007455d0() { V_007455d0* q = p; if (q) q->FUN_007
 
 // @ 0x00758ee0
 struct V_00758ee0 { unsigned* b; unsigned* e; unsigned* c;
- void FUN_00758ee0(unsigned n); };
+ void fill(unsigned* pos, unsigned n, const unsigned& v); void FUN_00758ee0(unsigned n); };
 void V_00758ee0::FUN_00758ee0(unsigned n) {
   unsigned sz = (unsigned)(e - b);
-  if (n > sz) { unsigned v = 0; ((::IntVec*)this)->Insert((int*)e, n - sz, (int*)v); }
+  if (n > sz) { unsigned v = 0; fill(e, n - sz, v); }
   else { unsigned* f = b + n; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
 }
 

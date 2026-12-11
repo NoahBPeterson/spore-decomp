@@ -143,7 +143,8 @@ struct PQ {
 };
 struct Matrix3 {
   float v[9];
-  Matrix3(const void* p) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(p))); }
+  void Assign(const void* p) throw();
+  Matrix3(const void* p) { Assign(p); }
   Matrix3() {}
 };
 struct VBaseA { virtual void va(); };
@@ -521,7 +522,7 @@ VolState::VolState(int a)
   m3c = g_v3c;
   m40 = g_v40;
   m44 = 1.0f;
-  ((rw::math::fpu::Matrix33Template<float, 0>*)&m48)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_mat3)));
+  m48.Assign(g_mat3);
   vA.begin = 0;
   vA.end = 0;
   vA.cap = 0;
@@ -540,7 +541,7 @@ void VolState::UpdateFromFrame(int a, void* frame)
   *(float*)(loc + 0x08) = *(float*)((char*)frame + 8);
   *(float*)(loc + 0x0c) = *(float*)((char*)frame + 0xc);
   *(float*)(loc + 0x10) = *(float*)((char*)frame + 0x10);
-  ((rw::math::fpu::Matrix33Template<float, 0>*)(loc + 0x14))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((char*)frame + 0x14)));
+  ((Matrix3*)(loc + 0x14))->Assign((char*)frame + 0x14);
   ((SPTLite*)loc)->PreTransformBy(a);
   ((SPTLite*)((char*)this + 0x34))->AssignFrom(loc);
 

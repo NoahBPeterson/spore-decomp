@@ -95,6 +95,7 @@ struct Vec3 { float x, y, z; };
 struct Property {
     u8  pad_00[0x12];
     u16 mType_12;                       // +0x12
+    float* GetFloat();                  // 0x0041ea70 ret 4
 };
 static inline char* vpt(void* o) { return *(char**)o; }
 // Clamp: the vetted SseClamp in sse_helpers.h
@@ -103,15 +104,18 @@ struct Blk64 { u32 w[16]; };
 struct cVarListSerializer {
     u32  mData[0xa14 / 4];
     void Ctor(void* a, void* b, u32 c);      // 0x00692f90 ret 0xc
+    void Serialize(void* o);                 // 0x00692900 ret 4
     u8   Read(void* o);                      // 0x00693e10 ret 4
 };
 void __cdecl EA_IO_WriteUint32(void* stream, void* val, int n, int b); // 0x0093aa70 ret 0x10
 void __cdecl EA_IO_ReadInt32(void* stream, void* out, int n, int b);   // 0x0093a780 ret 0x10
 struct cSPSimulatorSpaceGame {
+    void* GetPlayerInventory();              // 0x00a1ad60 ret 4
 };
 struct UFOInv {
     void FUN_00c3daa0(float f);              // 0x00c3daa0 ret 4
     void PopToDestination();                 // 0x00c37e60
+    void FUN_00c37120();                     // 0x00c37120
     void StartPlayerDeathSequence();         // 0x00c3c520
     void SetPlanetDestination(void* dest);   // 0x00ffc350 ret 0x14
     float mCollisionTimer_540;               // +0x540
@@ -204,7 +208,12 @@ extern u32 g15b6de0;
 extern u32 g15b6de4;
 class COps {
 public:
+    bool FUN_00c8b800();
+    f32 FUN_00b7e4d0();
+    f32 FUN_00a0ab60();
+    f32 FUN_00c37120();
     void FUN_00b815a0(void* out, void* dir);
+    void* FUN_00a1ad60();
     u32 FUN_01021080();
     bool FUN_01044920();
 };
@@ -382,6 +391,7 @@ class cSPGameDataUFO_s0101_9090 { public:
 }
 namespace SP {
 class cSPSimulatorSpaceGame_s0101_9090 { public:
+    cSPGameDataUFO_s0101_9090* GetPlayerInventory();           // 0x00a1ad60
 };
 }
 namespace SP {
@@ -558,6 +568,7 @@ virtual void v10();
 struct PairIF { float key; float value; };
 struct VecPairIF {
     PairIF* begin; PairIF* end; PairIF* cap;
+    void __thiscall insertN(PairIF* pos, unsigned n, const PairIF& v);   // 0x479830
     void eraseInline(PairIF* first, PairIF* last) { end += -(last - first); }
 };
 namespace SP {
@@ -694,6 +705,7 @@ class cPlayerInventory_s0101_80e0 {
 namespace SP {
 class cSPSimulatorSpaceGame_s0101_80e0 {
  public:
+  cPlayerInventory_s0101_80e0* GetPlayerInventory();   // 0x00a1ad60
 };
 }
 namespace SP {
@@ -971,6 +983,7 @@ struct PlayerInventory {
     Vector3_s0101_9f50       mShipPosition;          // +0x750
 };
 struct cSPSimulatorSpaceGame_s0101_9f50 {
+    PlayerInventory* GetPlayerInventory();// 0x00a1ad60
 };
 cSPSimulatorSpaceGame_s0101_9f50* GetUFOSimulator_s0101_9f50(); // 0x00ffbe50
 struct EffectGameTimeManager {
@@ -1006,12 +1019,19 @@ float* __cdecl FUN_0059aed0(void*, void*, void*);    // 0x0059aed0
 float __cdecl FUN_00b0f060(float, float, float);     // KeyboardRamp
 struct Ext_s0101_aea0 {
     long long FUN_0093a3a0();                // EA::Stopwatch::GetElapsedTimeFloat
+    void FUN_0093a1a0(int);                  // EA::Stopwatch::SetUnits
     char FUN_00c8b800();                     // 0x00c8b800
+    void* FUN_00a1ad60();                    // GetPlayerInventory
+    void FUN_00c3daa0(float);                // 0x00c3daa0
     void FUN_01017fe0();                     // 0x01017fe0
     float FUN_01017790(int, int);            // 0x01017790
     float FUN_01017d30();                    // 0x01017d30
+    float FUN_00c37120();                    // 0x00c37120
     char FUN_00c37170();                     // 0x00c37170
     float FUN_00c3ae70();                    // 0x00c3ae70
+    float FUN_00fb7ba0();                    // 0x00fb7ba0
+    float FUN_00b7e4d0();                    // 0x00b7e4d0
+    float FUN_00b7ef70(void*);               // GetRadiusAt
     void* FUN_0107b70_getUFO();              // GetUFOPosition (placeholder naming)
     void* mpad00;                            // +0x00
     void* mpad04;                            // +0x04
@@ -1057,7 +1077,10 @@ struct UFO {
 // ---- items of slice s0101bd10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
 class cViewer_s0101_bd10 { public:
+    void SetNear(float v);                       // 0x007c4ba0 (thiscall, ret 4)
+    void SetFar(float v);                        // 0x007c4bc0 (thiscall, ret 4)
     void SetViewAngle(float v);                  // 0x007c5350 (thiscall, ret 4)
+    void SetCameraToWorld(const float* m);       // 0x007c4c40 (thiscall, ret 4)
 };
 }
 namespace SP {
@@ -1089,6 +1112,7 @@ class cSPGameDataUFO_s0101_bd10 { public:
 }
 namespace SP {
 class cSPSimulatorSpaceGame_s0101_bd10 { public:
+    cSPGameDataUFO_s0101_bd10* GetPlayerInventory();        // 0x00a1ad60
 };
 }
 namespace SP {
@@ -1128,6 +1152,7 @@ struct cSpaceLocation {                                       // 0x01021230 resu
 }
 namespace SP {
 struct cCivData_s0101_bd10 {                                             // 0x01021240 result
+    int GetContext();                                        // 0x00801920 (returns field +0x48)
 };
 }
 namespace SP {
@@ -1379,6 +1404,7 @@ float g_15b6dbc = 0.3f;  // 0x15b6dbc (solar min-zoom rate)
 }
 namespace SP {
 struct cPlanetModel_s0101_c780 {
+    float GetRadius();  // 0xb7e4d0
 };
 }
 namespace SP {
@@ -1392,6 +1418,7 @@ struct cCameraFrame {
 }
 namespace SP {
 struct cSPSimulatorSpaceGame_s0101_c780 {
+    void* GetPlayerInventory();  // 0xa1ad60
 };
 }
 namespace SP {
@@ -1469,8 +1496,8 @@ struct S {
 void FUN_01017150()
 {
     cSPSimulatorSpaceGame* sim = (cSPSimulatorSpaceGame*)SP_GetUFOSimulator();
-    UFOInv* inv = (UFOInv*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory();
-    ((::cSpaceShip_s00c3_7120*)inv)->GetReach();
+    UFOInv* inv = (UFOInv*)sim->GetPlayerInventory();
+    inv->FUN_00c37120();
 }
 
 struct IStreamHolder_1017 {

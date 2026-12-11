@@ -32,14 +32,6 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
-struct Vec4;
-struct cFeedbackEvent;
-struct CompactMapUU {  // defined in SPEngine/SPGraphicsModelManager.cpp
-    cFeedbackEvent*& Subscript(unsigned int const&);  // 0x0074f200
-};
-struct Vec4Vector {  // defined in SPEngine/_at_00770000.cpp
-    void DoInsertValues(Vec4*, unsigned int, Vec4 const*);  // 0x0077d510
-};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void CalcAtmosphereZH(int, float const*, int, void*);  // 0x00796420
 struct Node00d0c930;
@@ -572,6 +564,7 @@ struct LightFreeVec {
     void** mpBegin;
     void** mpEnd;
     void** mpCapacity;
+    void DoInsertValue(void** position, void* const& value);  // 0x006C1570
 };
 struct CellInfo_s0070_8100 { int x, y; };
 struct V32_s0070_8100 { union { float f[8]; uint32_t u[8]; }; };
@@ -598,6 +591,7 @@ struct LightElementVector {
     char* mpEnd;        // +0x04
     char* mpCapacity;   // +0x08
     void resize(uint32_t n);
+    void DoInsertValues16(char* position, uint32_t n, const void* value);  // 0x77d510
 };
 extern "C" void copy_705250(char* first, char* last, char* result) throw(...);    // 0x705250
 struct ClearVec {
@@ -919,7 +913,6 @@ struct FixedVec4 {
     FixedVec4(int n);                                           // 0x0070a0d0
     ~FixedVec4() { if (mpBegin && mpBegin != mpPool) EastlFree(mpBegin); }
     Vec4u& operator[](int i) { return mpBegin[i]; }
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
 };
 static inline Vector4_s0070_a5b0 Desaturate(const Vector4_s0070_a5b0& v, float t)
 {
@@ -1306,7 +1299,7 @@ struct H608 { void Free(); };                                     // 0x00702500
 struct H44c { void Free() throw(); };                                     // 0x00706a40
 struct HList { void Dtor() throw(); };                                    // 0x00620230
 struct HDeque { void Dtor(); };                                   // 0x0070c040
-struct HMap { };                           // 0x0074f200
+struct HMap { void* Find(void* key); };                           // 0x0074f200
 struct HNuke { void Nuke(void* node); };                          // 0x00707690
 struct HShut { };                                // 0x0070a3f0
 struct HNode { };                          // 0x00d0c930
@@ -3254,7 +3247,7 @@ void cLightingWorld_s0070_8100::DestroyLightingInfo(void* infoPtr)
         if (end)
             *end = node;
     } else {
-        ((::FixedVec4*)freeList)->DoInsertValue((unsigned int*)(end), (*(unsigned int const*)&(entry)));
+        freeList->DoInsertValue(end, entry);
     }
 }
 
@@ -3367,7 +3360,7 @@ void LightElementVector::resize(uint32_t n)
     const uint32_t size = (uint32_t)(end - begin);
     if (n > size) {
         Elem16 buf;
-        ((::Vec4Vector*)this)->DoInsertValues((Vec4*)end, n - size, (Vec4 const*)&buf);
+        DoInsertValues16((char*)end, n - size, &buf);
         return;
     }
     Elem16* mid = begin + n;
@@ -4468,7 +4461,7 @@ cLightingWorld_s0070_ced0* cLightingManager::MakeWorld(int owner, int a3, void* 
     ((cRetailLightingWorld*)world)->ConfigFromProperties();
     if (arg4 != 0)
         ((VObj_s0070_ced0*)world)->f12(arg4);
-    void* slot = ((::CompactMapUU*)((char*)this + 0x2c))->Subscript((*(unsigned int const*)(&owner)));
+    void* slot = ((HMap*)((char*)this + 0x2c))->Find(&owner);
     void* old = *(void**)slot;
     if (world != old)
     {

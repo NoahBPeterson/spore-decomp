@@ -288,6 +288,8 @@ extern "C" bool     __cdecl FUN_00c364e0(void* a, void* b) throw(...);          
 void*    __stdcall FUN_00c365e0(void* param1, void* param2); // 0xc365e0
 struct BaseGameData {                                   // SP::cGameData at +0
     void  Ctor();                                       // 0xb18660
+    void  Write(uint32_t s);                            // 0xb18590
+    void  Read(uint32_t s);                             // 0xb18600
     uint32_t WriteAsText(uint32_t s);                   // 0xb18420
     void  GetFieldValues(uint32_t s);                   // 0xb18550
 };
@@ -295,6 +297,7 @@ struct BaseSpatial {                                    // SP::cSpatialObject at
     void  Ctor();                                       // 0xc89630
     void  Dtor();                                       // 0xc8a420
     void  Write(uint32_t s);                            // 0xc88a90
+    void  Read(uint32_t s);                             // 0xc88b00
 };
 struct BaseInteract {                                   // SP::cInteractionTarget at +0x108
     void  Ctor();                                       // 0xac03d0
@@ -336,7 +339,9 @@ struct VObj {
 };
 struct SerObj {
     void     Ctor(void* self, void* nameTbl, uint32_t hash);   // 0x692f90
+    void     Serialize(uint32_t stream);                       // 0x692900
     void     Read(uint32_t stream);                            // 0x693e10
+    uint32_t GetFields(uint32_t vec);                          // 0x695960
 };
 struct PlanetModelT { void DirToSurface(); };
 struct C0B7C0 { uint8_t Pick(void* b); };   // 0x00c0b7c0 thiscall helper
@@ -368,6 +373,7 @@ struct NounMgr {
     GDVec*   GetGameDataVector(void* a, void* b, void* c, void* d, void* e);
 };
 struct StarMgr {
+    void* GetPlayerStar();                // 0x00885c90
 };
 struct C0B8DE30v { };        // 0x00b8de30 thiscall on planet
 struct C0BBA790v { uint32_t* Get(); };       // 0x00bba790 thiscall on star
@@ -578,6 +584,7 @@ struct FnAc0520 { };                      // 0x00ac0520
 struct CVarListSer {                                           // cVarListSerializer stack object
     uint32_t mPad00[0x14 / 4];
     void ctor(void* pOwner, void* pFields, int nFlags);         // 0x00692f90
+    int  GetFields(void* pOut);                                 // 0x00695960
 };
 struct FnC432e0 { void __thiscall f(); };                      // 0x00c432e0
 struct FnA02c30 { void __thiscall f(); };                      // 0x00a02c30 cAnimatingCreature::AddRef
@@ -997,9 +1004,9 @@ void cGameBundle::Write(uint32_t s)
 {
     char buf[0xa14];
     ((BaseSpatial*)mSpatial)->Write(s);
-    ((SP::cGameData_s00b1_81d0*)this)->Write((IStreamB*)s);
+    ((BaseGameData*)this)->Write(s);
     ((SerObj*)buf)->Ctor(this, &g_p1573038, 0x1a80d26);
-    ((SP::cVarListSerializer*)buf)->Serialize((*(SP::cIObjectDatabaseOStream*)&(s)));
+    ((SerObj*)buf)->Serialize(s);
 }
 
 // @ 0x00c35cb0
@@ -1069,9 +1076,9 @@ uint32_t cGameBundle::GetFieldValues(uint32_t s)
     Ser serHi;
     Ser serLo;
     ((SerObj*)&serHi)->Ctor(mSpatial, &gInteractableSpatialSerializerList, 0x1a80d26);
-    a += ((::VarListSerializer*)&serHi)->GetFields((*(FieldVec*)&(s)));
+    a += ((SerObj*)&serHi)->GetFields(s);
     ((SerObj*)&serLo)->Ctor(this, &g_p1573038, 0x1a80d26);
-    uint32_t c = ((::VarListSerializer*)&serLo)->GetFields((*(FieldVec*)&(s)));
+    uint32_t c = ((SerObj*)&serLo)->GetFields(s);
     return c + a;
 }
 

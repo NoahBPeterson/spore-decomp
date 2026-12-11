@@ -663,6 +663,7 @@ struct VecObj {                       // EASTL vector header {begin, end, capaci
   int* mpBegin;
   int* mpEnd;
   int* mpCapacityEnd;
+  void FUN_00b93c60(uint n, void* p); // 0x00b93c60
 };
 struct SortValue {                       // 3-float heap sort key
     float x, y, z;
@@ -768,6 +769,7 @@ bool  __cdecl FUN_00ac8050(Archive* ar, int unused, const void* name);
 bool  __cdecl FUN_0057c770(Archive* ar, int unused, const void* value, const wchar_t* type);
 struct XC {
     void  FUN_00aca9d0(void*);
+    void  FUN_00b93c60(uint, void*);
     void  FUN_00a05270();
     void  FUN_00a02c30();
 };
@@ -2366,7 +2368,7 @@ int* VecCopyStub::FUN_00aca970(int* src)
     mValue = (int*)o;
     if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
     VecObj* v = &mVec;
-    ((::V_00b93c60*)v)->init((src[2] - src[1]) >> 2, (int)(src + 4));
+    v->FUN_00b93c60((src[2] - src[1]) >> 2, src + 4);
     EmptyTag_aca970 tag;
     int t = *(volatile int*)&tag.x;
     void* dest = *(void* volatile*)&v->mpBegin;

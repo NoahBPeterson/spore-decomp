@@ -294,8 +294,11 @@ struct Obj {
     // event log / UI (b3d4a0, b3d4d0 return one of these)
     void m_aea210();
     void m_aeb3e0(int a, int b, int c, int d, int e, int f, int g, int h);
+    void m_ae0930(const char* s, int a, int b, int c, int d, int e);
     void m_ae09b0(int id, void* data, int z);
     // empire / planet
+    int m_ce6950();                       // empire id style getter ([this+0x184])
+    Obj* m_b8de30();
     Vec3* m_5c65e0();                     // cCivData::GetCities
     Obj* m_c31730();                      // cEmpire::GetHomePlanet
     int m_c30c60();
@@ -303,14 +306,18 @@ struct Obj {
     void m_c31a00(int amount);
     int m_c313d0(Vec3 v);
     // managers
+    Obj* m_ba9370(int id);                // cStarManager::GetEmpireByID
+    Obj* m_ba6dc0(Obj* p);
     float m_d06240(int a, int b, int key, float f);   // cRelationshipManager::RecordEvent
     void m_d06920(Obj* a, Obj* b);        // StartAlliance
     Obj* m_ad49b0();
+    void m_c7be30(Obj* e);
     // tuning
     int m_1030390();                      // GetTradeRouteMaxNumber
     int m_10407d0(Obj* emp);
     // trade
     // sim
+    void m_106ac90(int x);
     void m_10019a0();
     void m_1046fc0();
     // missions
@@ -321,6 +328,8 @@ struct Obj {
     void m_c485f0();
     void m_c52070();                      // ValidateProgressEvent
     Obj* m_bba790();
+    Obj* m_c8b770();                      // cStar::GetSolarSystem
+    void m_676e90(uint id, int x);        // Achievements::Controller::AutoTest
 };
 struct Planet { uint pad[79]; Obj* emp; };           // +0x13c
 struct Emp { uint pad[33]; uint f84; };              // +0x84
@@ -426,25 +435,33 @@ struct TradeMgr {
     int m_1037e40(int sysId, int empId);              // GetPlayerProgressOnTradeRoute
 };
 struct StarMgr {
+    Obj_s0102_cd90* m_ba9370(int id);                            // cStarManager::GetEmpireByID
     TradeMgr* m_ba6490();                             // trade route manager
     void m_bb59b0(Obj_s0102_cd90* p, Obj_s0102_cd90** outPlanet);           // GetOrActivatePlanet
+    Obj_s0102_cd90* m_ba6dc0(Obj_s0102_cd90* planet);                       // banner / planet lookup
 };
 struct Obj_s0102_cd90 {
     int m_bba990();
     Obj_s0102_cd90* m_bbaa60(int i);
     int m_c70c00();                   // planet: sim active?
     void m_c71e70();                  // cPlanet::PlanetSimActivate
+    int m_c70e00();
+    Obj_s0102_cd90* m_c8b770();                  // cStar::GetSolarSystem
     void m_b1dee0(Obj_s0102_cd90* a);                // 0x00b1dee0
     void m_c31a00(int amount);
     void m_ae9140(int id);
     void m_aea230(void* strVec);
     void m_ae09b0(int id, void* data, int z);
+    int m_ce6950();
     float m_d06240(int a, int b, int key, float f);   // cRelationshipManager::RecordEvent
+    void m_676e90(uint id, int x);    // Achievements::Controller::AutoTest
     int  m_d01e30(Obj_s0102_cd90* empire, Obj_s0102_cd90* player);           // cRelationshipManager::EndAlliance
     void m_d06920(Obj_s0102_cd90* empire, Obj_s0102_cd90* player);           // cRelationshipManager::StartAlliance
     void m_aea210();                                   // cCommManager::CloseCommEvent
+    Obj_s0102_cd90* m_b8de30();                                   // cBioElemSort::SortBanners
     Obj_s0102_cd90* m_b1fdb0();                                   // cGameNounManager::GetAvatar
     int  m_c30c80();
+    void m_60d860(uint id, int v);                     // cPollinator::UpdateProperty
     void m_c322f0(int v);
     char m_1075500();
 };
@@ -471,6 +488,7 @@ struct NounMgr {
 struct U32Vec {
     uint32_t* b; uint32_t* e; uint32_t* c;
     void push_back(uint32_t v);
+    void m_4558a0(uint32_t* pos, const uint32_t* val); // eastl slow path (0x004558a0)
 };
 struct SpaceGame {
     uint32_t pad_000[6];
@@ -506,6 +524,7 @@ struct LaunchData {
     void m_5a9080();                                   // cEditorLaunchData::cEditorLaunchData
 };
 struct MissionMgr {
+    Obj_s0102_cd90* m_fec590(uint id, int param, Obj_s0102_cd90* empire, int zero);  // CreateMissionFromID
 };
 struct RelTuning {
 };
@@ -628,11 +647,13 @@ struct cEmpire {
 };
 struct cStarManager {
     void  GetStarRecords(const float* cities, void* criteria, PtrVec_s0102_daa0* out); // 0x00bb1080
+    void* GetEmpireByID(uint id); // 0x00ba9370
 };
 struct cRecordOwner {
     PtrVec_s0102_daa0* GetRecords();   // 0x00bba790
 };
 struct cStarRecordRef {
+    uint GetCommContext();  // 0x00ce6950
 };
 struct cUFOSimulator {
     float GetMaxTravelDistance(); // 0x00ffbfc0  returns [this+0x48]
@@ -878,7 +899,7 @@ void TryBreakAlliance(int empireId)
 // @ 0x0102ce30
 void TryCreateAlliance(int empireId)
 {
-    Obj_s0102_cd90* empire = ((Obj_s0102_cd90*)((::cStarManager_s00ba_8830*)StarManager_s0102_cd90())->GetEmpireByID(empireId));
+    Obj_s0102_cd90* empire = StarManager_s0102_cd90()->m_ba9370(empireId);
     SpaceGameGet_s0102_cd90();
     Obj_s0102_cd90* player = GetPlayerEmpire_s0102_cd90();
     float rel = ((RelBook*)RelationshipManager_s0102_cd90())->GetRel(empireId, ((PlayerObj*)player)->empire_id, 0);
@@ -887,15 +908,15 @@ void TryCreateAlliance(int empireId)
     double r = ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform();
     if (threshold < (float)r) {
         Obj_s0102_cd90* emp = GetActivePlanet_s0102_cd90()->emp;
-        ((SpaceTool*)Fn_00b3d4a0_s0102_cd90())->FUN_00aeb720(empireId, ((int)((::cStarRecordRef_s00ce_6950*)emp)->GetCommContext()), (int)0xc8fbf7d7,
+        ((SpaceTool*)Fn_00b3d4a0_s0102_cd90())->FUN_00aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
                                 (int)0xb1519e40, 0, 0);
     } else {
         RelationshipManager_s0102_cd90()->m_d06920(empire, player);
         int v = empire->m_c30c80() + 0x504;
         uint id = 0x5ba499af;
-        ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(id, (*(EA::ResourceMan::Key const*)&(v)));
+        Pollinator_0067cb30()->m_60d860(id, v);
         Obj_s0102_cd90* emp = GetActivePlanet_s0102_cd90()->emp;
-        ((SpaceTool*)Fn_00b3d4a0_s0102_cd90())->FUN_00aeb720(empireId, ((int)((::cStarRecordRef_s00ce_6950*)emp)->GetCommContext()), (int)0xc8fbf7d7,
+        ((SpaceTool*)Fn_00b3d4a0_s0102_cd90())->FUN_00aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
                                 (int)0x12510968, 0, 0);
     }
 }
