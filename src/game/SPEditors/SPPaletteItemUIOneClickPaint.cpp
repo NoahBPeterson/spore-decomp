@@ -18,19 +18,6 @@
 #include "cSPUIPropertyLayout.h"
 #include <new>
 #include <intrin.h>
-namespace EA { namespace UTFWin { class IWindow; } }
-namespace EA {
-struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
-    void Restart();  // 0x00571e80
-    void SetUnits(int);  // 0x0093a1a0
-    void Stop();  // 0x0093a2e0
-    unsigned __int64 GetElapsedTime() const;  // 0x0093a5e0
-}; }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
-};
-struct UIWindowInterface;
-void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -254,6 +241,10 @@ class Stopwatch_s005e_e480 {
  public:
   enum Units { kUnitsCycles = 0, kUnitsMilliseconds = 4 };
   Stopwatch_s005e_e480(int nUnits = kUnitsCycles, bool bStartImmediately = false);  // 0x0093a560
+  void SetUnits(int nUnits);           // 0x0093a1a0
+  void Restart();                      // 0x00571e80
+  void Stop();                         // 0x0093a2e0
+  uint64_t GetElapsedTime() const;     // 0x0093a5e0
   bool IsRunning() const { return (mnStartTime != 0); }
   uint64_t mnStartTime;                // +0x0
   uint64_t mnTotalElapsedTime;         // +0x8
@@ -274,11 +265,13 @@ class cSPUILayout_s005e_e480 {
   virtual int AddRef();
   virtual int Release();
   bool Init(const Key_s005e_e480& key, bool bVisible, uint32_t parentID);          // 0x008120d0
+  void SetParentWin(IWindow_s005e_e480* parent, bool bFit, uint32_t parentID);     // 0x008121b0
   IWindow_s005e_e480* FindWindowByID(uint32_t id, bool recursive);                 // 0x008105b0
   void Shutdown(bool bRemove);                                          // 0x00811ad0
   uint32_t mData[5];
 };
 namespace SPUIHelpers {
+void SetWindowAreaToParent(IWindow_s005e_e480* window);              // 0x00806bf0
 }
 namespace SPUIHelpers {
 void SetWindowScale(IWindow_s005e_e480* window, float scale);        // 0x00808210
@@ -528,7 +521,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cSPPaletteItem_s005e_e480* i
     mRolloverLayout->Init(Key_s005e_e480(0xdd1d231a, 0x510a95b, 0x40464100), true, 0x5b598fa);
     mWinBase = window;
     IWindow_s005e_e480* const pThumbnail = window->FindWindowByID(0x5cb2c81, true);
-    ((cSPUILayout*)mSelectedLayout)->SetParentWin(mWinBase, true, 0x5b598fa);
+    mSelectedLayout->SetParentWin(mWinBase, true, 0x5b598fa);
     IWindow_s005e_e480* pWindow = mSelectedLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) {
       SPUIHelpers::SetWindowAreaToParent(pWindow);
@@ -556,12 +549,12 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cSPPaletteItem_s005e_e480* i
         mWinNewItem->SetFlag(2, false);
         mWinNewItem->SetFlag(0x10, true);
         mWinNewItem->SetLayer(-1);
-        ((EA::Stopwatch*)&mUnlockTimer)->SetUnits(EA::Stopwatch_s005e_e480::kUnitsMilliseconds);
+        mUnlockTimer.SetUnits(EA::Stopwatch_s005e_e480::kUnitsMilliseconds);
         mNewItem = true;
       }
       window->GetParent()->AddWindow(mWinNewItem);
     }
-    ((cSPUILayout*)mRolloverLayout)->SetParentWin(mWinThumbnail, true, 0x5b598fa);
+    mRolloverLayout->SetParentWin(mWinThumbnail, true, 0x5b598fa);
     pWindow = mRolloverLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) {
       SPUIHelpers::SetWindowAreaToParent(pWindow);
@@ -586,14 +579,14 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Update(float)
       if ((area.left + area.right) * 0.5f < (screen.right - screen.left)) {
         if (mWinBase->GetParent()->GetParent()->GetParent()->GetFlags() & 1) {
           if ((area.bottom - area.top) > 2.0f) {
-            ((EA::Stopwatch*)&mUnlockTimer)->Restart();
+            mUnlockTimer.Restart();
             RecordEvent2(0xfd91ff9d, GetAudioSystem());
           }
         }
       }
     }
     if (mUnlockTimer.IsRunning()) {
-      float t = (float)((EA::Stopwatch*)&mUnlockTimer)->GetElapsedTime() * 0.0005f;
+      float t = (float)mUnlockTimer.GetElapsedTime() * 0.0005f;
       if (t < 0.5f) {
         t = t * 2.0f;
         SPUIHelpers::SetWindowAlpha(mWinBase, 0.0f);
@@ -609,7 +602,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Update(float)
         SPUIHelpers::SetWindowAlpha(mWinBase, 1.0f);
         SPUIHelpers::SetWindowAlpha(mWinNewItem, 0.65f);
         SPUIHelpers::SetWindowScale(mWinNewItem, 0.9f);
-        ((EA::Stopwatch*)&mUnlockTimer)->Stop();
+        mUnlockTimer.Stop();
       }
     }
   }

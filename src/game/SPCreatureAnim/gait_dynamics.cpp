@@ -16,25 +16,6 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
-struct cSPVector3;
-namespace SP { class cSPEditorLimbJoint_s0048_a4e0; }
-namespace SP {
-struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
-    void CollectLimbJoints(vector_s0048_a4e0<SP::cSPEditorLimbJoint_s0048_a4e0*>*);  // 0x0048b1e0
-}; }
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
-}; }
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
-struct cSPEditorBlock_s004a_29a0;
-void SnapBlockToSocket(cSPEditorBlock_s004a_29a0*, int, cSPEditorBlock_s004a_29a0*);  // 0x004a29a0
-struct X982;
-bool FUN_004982b0(X982*, char, float, char);  // 0x004982b0
-namespace SP { class cSPEditorEffects; }
-namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
 namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace SP { class cSPEditorLimbJoint_s0048_8600; }
 namespace SP {
@@ -121,6 +102,7 @@ struct EditorPlane {
 
 struct EditorMatrix3 {
   float m[9];
+  EditorMatrix3& Assign(const EditorMatrix3& other);  // 0x0041cb40
 };
 
 struct EditorBoundingBox {
@@ -133,10 +115,10 @@ struct EditorBitset54 {
   bool test(unsigned int i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
 };
 
-EditorVec3 kSPEditorOrigin;       // 0x015e920c
-EditorVec3 kSPEditorUpAxis;       // 0x015e9308
-EditorVec3 kSPEditorRightAxis;    // 0x015e9330
-EditorVec3 kSPEditorForwardAxis;  // 0x015e9384
+extern EditorVec3 kSPEditorOrigin;       // 0x015e920c
+extern EditorVec3 kSPEditorUpAxis;       // 0x015e9308
+extern EditorVec3 kSPEditorRightAxis;    // 0x015e9330
+extern EditorVec3 kSPEditorForwardAxis;  // 0x015e9384
 bool IntersectRayPlane(const EditorVec3& origin, const EditorVec3& direction, const EditorPlane& plane, float& t);  // 0x0044e640
 
 struct EditorVectorAllocator {
@@ -239,6 +221,7 @@ namespace SP {
 class EditorViewer {
  public:
   bool GetWorldRayFromScreenCoords(float x, float y, EditorVec3& origin, EditorVec3& direction);         // 0x007c4730
+  void GetCameraLocationInfo(EditorVec3& position, EditorVec3& direction, int a, int b);                 // 0x007c3d30
 };
 
 class EditorApp {
@@ -266,6 +249,7 @@ class cEditorStateObject {
   void SetBlock(uint32_t id, EditorBlock* block);   // 0x0045b080
 };
 
+cEditorStateObject* GetEditorStateObject();  // 0x00401050
 
 class RefCountedBase {
  public:
@@ -362,6 +346,7 @@ class EditorLimbStructure {
   EditorBlock* GetRootBlock();                                           // 0x007f99a0
   BlockRefVector* GetBlocks();                                           // 0x00402ab0
   EditorBlock* GetEndBlock();                                            // 0x0048c700
+  void GetJoints(JointVector& joints);                                   // 0x0048b1e0
   EditorLimbJoint* GetJoint(EditorBlock* block);                         // 0x0048b2c0
   float GetMinHeight();                                                  // 0x0048bca0
   void Attach(EditorBlock* block);                                       // 0x0048a560
@@ -428,9 +413,11 @@ EditorBlock* PickStackTarget(EditorBlock* block, EditorVec3 origin, EditorVec3 d
                              EditorVec3* hitPosition, EditorVec3* hitNormal, BlockRefVector* blocks); // 0x00499410
 EditorBlock* PickBlock(EditorBlock* block, BlockRefVector* blocks, EditorVec3 origin, EditorVec3 direction,
                        EditorVec3* hitPosition);                                           // 0x004a3dc0
+void RepinBlock(EditorBlock* block, BlockRefVector* blocks, EditorBlock* parent);          // 0x004a29a0
 void UnpinBlock(EditorBlock* block);                                                       // 0x004a1070
 bool PlaceBlockOnBody(EditorBlock* block, BlockRefVector* blocks, EditorVec3 origin, EditorVec3 direction,
                       SkinRef skin, EditorVec3* hitPosition, int a, int b, int c);         // 0x0049a2a0
+void PlaceBlock(EditorBlock* block, int a, float scale, int b);                            // 0x004982b0
 void GetMissPlane(EditorBlock* block, EditorVec3 direction, EditorVec3* position, EditorVec3* normal); // 0x0049b8b0
 void PlaceOnMissPlane(EditorBlock* block, EditorVec3 origin, EditorVec3 direction,
                       EditorVec3 planePosition, EditorVec3 planeNormal, int b);            // 0x0049bcc0
@@ -583,7 +570,7 @@ float kDeltaZScale = 0.814f;          // 0x01551490
 float kDeltaZMax = 0.5f;            // 0x01551494
 float kDeltaZWeightScale = 0.5f;    // 0x01551498
 float kDeltaZAmplitude = 0.04f;      // 0x0155149c
-float kLimbRatioGain = 0.2f;        // 0x01550a10
+extern float kLimbRatioGain;        // 0x01550a10
 float kDeltaZMin = 0.0f;            // 0x0166c67c
 double kCurveBiasExponent = 0.0;   // 0x0166c7d0
 u8 gEnableLimbScaleA = 1;     // 0x01551254
@@ -903,7 +890,7 @@ void cSPEditorManipulationLimb::RecalculateLimbMissPlane()
   if (mLimbMissPlanePosition.z > maxHeight)
     mLimbMissPlanePosition.z = maxHeight;
   EditorVec3 cameraPosition, cameraDirection;
-  ((SP::cViewer*)App()->GetViewer())->GetCameraLocationInfo(cameraPosition, cameraDirection, 0, 0);
+  App()->GetViewer()->GetCameraLocationInfo(cameraPosition, cameraDirection, 0, 0);
   EditorVec3 toCamera = -cameraDirection;
   const float& upZ = kSPEditorUpAxis.z;
   float t = fabsf(kSPEditorUpAxis.x * cameraDirection.x + kSPEditorUpAxis.y * cameraDirection.y + upZ * cameraDirection.z);
@@ -960,10 +947,10 @@ namespace SP {
 void cSPEditorManipulationLimb::RefreshJointLists()
 {
   mAllJoints.clear();
-  ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->CollectLimbJoints(mAllJoints);
+  mLimbStructure->GetJoints(mAllJoints);
   if (mSymmetricLimbStructure) {
     mAllSymmetricJoints.clear();
-    ((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->CollectLimbJoints(mAllSymmetricJoints);
+    mSymmetricLimbStructure->GetJoints(mAllSymmetricJoints);
   }
   int count = mAllJoints.size();
   for (int i = 0; i < count; i++) {
@@ -1246,7 +1233,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       if (useBlock && repin) {
         if (hitBlock != mBlock->mpParent) {
           SetPileState(mLimbStructure->GetRootBlock(), mLimbStructure->GetBlocks());
-          SnapBlockToSocket(mBlock, mLimbStructure->GetBlocks(), hitBlock);
+          RepinBlock(mBlock, mLimbStructure->GetBlocks(), hitBlock);
         }
       } else {
         if (mBlock->mFlags.test(12))
@@ -1341,7 +1328,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         return;
       oldSign = mManipulatingJoints[0]->GetSign(true);
       EditorMatrix3 orientation;
-      ((rw::math::fpu::Matrix33Template<float, 0>*)&orientation)->Assign(mBlock->mOrientation);
+      orientation.Assign(mBlock->mOrientation);
       EditorVec3 stackPos, stackNormal, blockPos;
       EditorBlock* stackTarget = PickStackTarget(mBlock, origin, direction, SkinRef(mSkin), &stackPos, &stackNormal,
                                                  mLimbStructure->GetBlocks());
@@ -1358,7 +1345,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       if (useBlock && repin) {
         if (hitBlock != mBlock->mpParent) {
           SetPileState(mLimbStructure->GetRootBlock(), mLimbStructure->GetBlocks());
-          SnapBlockToSocket(mBlock, mLimbStructure->GetBlocks(), hitBlock);
+          RepinBlock(mBlock, mLimbStructure->GetBlocks(), hitBlock);
           mMouseOffset = mMouseOffset + (mBlock->mPosition - blockPos);
           MessageServer()->PostMessage(0x52f180, 0x12, 0);
         }
@@ -1382,10 +1369,10 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
           if (!childFlagged && block->mpParent->mFlags.test(7))
             mManipType = EditorUtils::GetFirstFootBlock(block) ? 4 : 5;
           if (mManipType != 5 && mManipType != 4)
-            FUN_004982b0((X982*)mBlock, 0, 1.0f, 0);
-          SP::EditorEffects()->SetBool(0x3f1bf5d, false);
+            PlaceBlock(mBlock, 0, 1.0f, 0);
+          GetEditorStateObject()->SetBool(0x3f1bf5d, false);
         } else {
-          SP::EditorEffects()->SetBool(0x3f1bf5d, true);
+          GetEditorStateObject()->SetBool(0x3f1bf5d, true);
         }
       }
 
@@ -1461,7 +1448,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       FinishUpdate();
       bool stacking = !placed;
       UpdateSkin(mBlock, mLimbStructure->GetBlocks(), stacking, mSkin, 0, 0, 1, 1);
-      SP::EditorEffects()->SetBlock(0x3f1bf5d, mBlock);
+      GetEditorStateObject()->SetBlock(0x3f1bf5d, mBlock);
       mIsStacking = stacking;
       return;
     }

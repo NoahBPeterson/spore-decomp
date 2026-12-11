@@ -34,17 +34,6 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
-namespace EA { namespace ResourceMan { class Key; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    bool Init(EA::ResourceMan::Key const&, bool, unsigned int);  // 0x008120d0
-};
-namespace EA {
-struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
-    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
-}; }
-namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
-void Pollinator(UIWindowInterface*, float*);  // 0x00806d10
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
@@ -119,6 +108,7 @@ class Stopwatch_s005f_f230 {
 namespace EA {
 class LimitStopwatch_s005f_f230 : public Stopwatch_s005f_f230 {
  public:
+  void SetTimeLimit(int limit, bool bStartTimer);  // 0x0093a480 (EA::LimitStopwatch::SetTimeLimit)
 };
 }
 namespace EA {
@@ -251,6 +241,7 @@ class cSPUILayout_s005f_f230 {
 };
 cSPUILayoutManager* SPUILayoutManager();  // 0x80fee0
 namespace SPUIHelpers {
+void EndModal(IWindow_s005f_f230* window, int a, int b);
 }
 struct cRefCounted {
   virtual int AddRef();
@@ -1289,7 +1280,7 @@ using SP::IAuthService;
 // ---- items of slice s00602940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyStr16[2];                          // 0x01667bac
     extern float gF1485720; // 0x01485720
-    float gF151d728 = 3.1415927f; // 0x0151d728
+    extern float gF151d728; // 0x0151d728
 namespace EA {
 namespace ResourceMan {
 bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b);
@@ -1615,6 +1606,7 @@ class cSPUILayout_s0060_2940 {
   virtual int Release();
   cSPUILayout_s0060_2940();                                                         // 0x00810000
   bool Init(const wchar_t* name, uint32_t key, int a, uint32_t b);       // 0x00812160
+  void InitTab(const wchar_t* name, int a, uint32_t b);                  // 0x008120d0
   void GetObjects();                                                     // 0x008100c0
   IWin* FindWindowByID(uint32_t id, int recursive);                      // 0x008105b0
   uint32_t pad[4];
@@ -2046,6 +2038,7 @@ struct SettingsForHandler {
   Sub1A0 m1A0;                             // +0x1b0 (settings-relative)
   bool Shutdown();                         // 0x00601e60
 };
+void EndModal(void* w, int a, int b);      // 0x00809c50
 struct LayoutModal { void* FindWindowByID(uint32_t id, int rec); };
 struct Handler14 {
   char pad0[4];
@@ -2274,7 +2267,7 @@ void SP::cSPUISettings_s005f_f230::BeginClose()
     SPUIHelpers::EndModal(window, 0, 0);
     IWindow_s005f_f230* w = mpLayout->FindWindowByID(0x5c05d20, true);
     if (w) w->SetFlag(0x10, false);
-    ((EA::LimitStopwatch*)&mLimitStopwatch)->SetTimeLimit(FloatToInt(closeTime * 1000.0f), true);
+    mLimitStopwatch.SetTimeLimit(FloatToInt(closeTime * 1000.0f), true);
   }
   if (mpModal) {
     mpModal->Close(0);
@@ -3083,7 +3076,7 @@ void cOnlineTab_s0060_2940::Init(const wchar_t* ui, void* winproc, uint32_t id)
   mWinID = id;
   mWinProc = winproc;
   cSPUILayout_s0060_2940* lay = L();
-  ((cSPUILayout*)lay)->Init(ui, 0, 0x5b598fa);
+  lay->InitTab(ui, 0, 0x5b598fa);
   lay->GetObjects();
   lay->FindWindowByID(mWinID, 1)->SetWinProc(mWinProc);
   InitUIState(0);
@@ -3398,6 +3391,7 @@ struct InitWin14 {
   PV(61) PV(62) PV(63) PV(64)
   virtual void vt104(void* pWinProc);                    // +0x104 AddProc
 };
+void __cdecl CenterWindowInArea14(InitWin14* w, float* rect);   // 0x00806d10
 
 struct IdWin14;
 struct UIMsg14 {
@@ -3607,7 +3601,7 @@ void GraphicsTabF10::Init(const EA::ResourceMan::Key& key, void* pWinProc, uint3
       if (parent) {
         const float* r = parent->vt38();
         float area[4] = { 0.0f, 0.0f, r[2] - r[0], r[3] - r[1] };
-        Pollinator(header, area);
+        CenterWindowInArea14(header, area);
       }
     }
   }
@@ -3642,7 +3636,7 @@ bool Handler14::HandleMessage(uint32_t msg, void* unused)
 {
   if (msg == 0x238de9c) {
     if (mpLayout) {
-      SPUIHelpers::EndModal(((LayoutModal*)mpLayout)->FindWindowByID(0x43c8b98, 1), 0, 0);
+      EndModal(((LayoutModal*)mpLayout)->FindWindowByID(0x43c8b98, 1), 0, 0);
     }
     ((SettingsForHandler*)((char*)this - 0x10))->Shutdown();
     return true;

@@ -9,10 +9,6 @@ extern int   gEmptyA;               // 0x16758a0
 extern void* gVtblA52b40;                           // 0x1403934
 #include <math.h>
 #include <intrin.h>
-namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
-namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
-namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 
 // ---- items of slice s00a52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int   gOutletCount;          // 0x167545c
@@ -21,6 +17,7 @@ struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void* __cdecl pd_new(void* cls);                                   // 0xa49390
 }
 }
 }
@@ -41,6 +38,7 @@ void* __cdecl outlet_new(void* obj, t_symbol s);                    // 0xa49d30;
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void  __cdecl outlet_float(void* out, float f);                    // 0xa49570
 }
 }
 }

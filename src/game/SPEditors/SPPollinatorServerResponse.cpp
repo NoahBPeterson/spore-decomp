@@ -19,7 +19,6 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 #include "position.h"
 #include "XML_Memory_Handling_Suite.h"
 void operator delete[](void*);  // 0x00f47380
-void XML_SetUserData(int*, int);  // 0x009032e0
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct Quad16;
@@ -304,6 +303,7 @@ struct XML_Memory_Handling_Suite_s0061_4f20 {
     void (*free_fcn)(void*);
 };
 extern "C" XML_Parser_s0061_4f20 XML_ParserCreate_MM(const char* enc, const XML_Memory_Handling_Suite_s0061_4f20* ms, const char* sep);   // 0x0090aed0
+extern "C" void XML_SetUserData(XML_Parser_s0061_4f20 p, void* userData);                                                       // 0x009032e0
 extern "C" void XML_SetElementHandler(XML_Parser_s0061_4f20 p, void (*start)(void*, const wchar_t*),
 void (*end)(void*, const wchar_t*));                                          // 0x00903300
 extern "C" void XML_SetCharacterDataHandler(XML_Parser_s0061_4f20 p, void (*h)(void*, const wchar_t*, int));                    // 0x00903320

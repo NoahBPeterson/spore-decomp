@@ -7,10 +7,6 @@
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Record.h"
 #include <intrin.h>
-namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
     bool NextToken();  // 0x009013e0
 };
@@ -84,8 +80,10 @@ namespace EA {
 int* ConvertToString16(int* out, int str, int len);  // 0x0093c5a0
 namespace Audio {
 namespace Eapd {
+TrixieObject* pd_new(int klass);                                                          // 0x00a49390
 Trixie* getbytes(int size, const char* tag);                                              // 0x00a49610
 int outlet_new(TrixieObject* self, int a, int b);                                         // 0x00a49d30
+int* gensym(void* out, const char* name);                                                 // 0x00a675f0
 int class_new(int a, int b, void* ctor, void* dtor, int size, int x, int y, int z);       // 0x00a48ea0
 void class_addmethod(int klass, void* fn, int a, int b, int c, int d);                    // 0x00a48a80
 namespace Debug {

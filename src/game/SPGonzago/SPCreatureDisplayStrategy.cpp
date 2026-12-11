@@ -26,15 +26,7 @@
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
-#include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    void Shutdown(bool);  // 0x00811ad0
-};
-namespace SP { void* CreatureModeStrategy(); }  // 0x00d38840
-char* __fastcall FUN_00c0bc00(Simulator::cCreatureBase*);  // 0x00c0bc00
-void __fastcall FUN_00c0b950(Simulator::cCreatureBase*);  // 0x00c0b950
-bool __fastcall FUN_00c0b7a0(Simulator::cCreatureBase*);  // 0x00c0b7a0
 class cVObj;
 struct PHNode;
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -401,11 +393,14 @@ public:
 void* __stdcall AllocHashBuckets(uint32_t nBucketCount);  // 0x00c765a0
 void __stdcall RaisePoolOverflow(int32_t nA, int32_t nB); // 0x01044f80
 void __fastcall ResetBarFade(cSPTimer* pTimer);  // 0x00bc3170
+cSPUIEventLog* EventLog();                      // 0x00b3d3e0
 void* __fastcall GetAvatarNoun(void* pManager);   // 0x00b1fdb0
 void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
 void* FindPosseItem(void* pPosse, int32_t nIndex);      // 0x00e24c90
 void SetWindowImage(void* pWindow, int32_t nImage);     // 0x00807bb0
 int32_t CreateImageFromResource2(void* pRes, void** ppImage, int32_t nA, int32_t nB, int32_t nC); // 0x00806230
+bool __fastcall FUN_00c0b7a0(void* pAvatar);   // 0x00c0b7a0
+void __fastcall FUN_00c0b950(void* pAvatar);   // 0x00c0b950
 void FUN_00d49450(void* pA);
 void FUN_00d2e4a0();
 void FUN_00d2b8f0(void* pA, void* pB);
@@ -422,9 +417,12 @@ struct cUIPosse15 {
 void FUN_00d49820(void* pA, int32_t nB);
 void FUN_00d38780(void* pA, int32_t nB);
 void FUN_00d4a570();
+void* __fastcall FUN_00c0bc00(void* pCreature); // 0x00c0bc00
 void FUN_00e39710(void* pA);
+void FUN_00d38840();
 void KillSetiEffects(uint32_t nId);             // 0x00435ed0
 void* GetRecorderState();                       // 0x00435e90
+void* App();                                    // 0x0067dd10
 void FUN_009512c0();
 void* FUN_009512d0(void* pA, int32_t nLine);
 inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
@@ -467,6 +465,7 @@ struct cRefCounted_s00d2_cea0 {
 namespace SP {
 struct cSPUILayout {
     void* mpVtable;                                          // +0x00
+    void Shutdown(int release);                              // 0x00b63380
     void Release();                                          // vtable slot 8
 };
 }
@@ -638,13 +637,13 @@ namespace SP {
 extern const float gDefaultMin;                              // 0x01470f1c
 }
 namespace SP {
-uint32_t gUnusedA = 0;                                    // 0x0169dfe4
+extern uint32_t gUnusedA;                                    // 0x0169dfe4
 }
 namespace SP {
-uint32_t gUnusedB = 0;                                    // 0x0169dfe8
+extern uint32_t gUnusedB;                                    // 0x0169dfe8
 }
 namespace SP {
-uint32_t gUnusedC = 0;                                    // 0x0169dfec
+extern uint32_t gUnusedC;                                    // 0x0169dfec
 }
 // ---- items of slice s00d2cea0 end
 
@@ -653,8 +652,8 @@ static const float kTwoPow32 = 4.2949673e+09f;        // 0x013f4fd0  4.2949673e+
 static const float kInv10000 = 0.0001f;        // 0x013ebca0  0.0001f
 static const float kHundred = 100.0f;         // 0x013ec4d0  100.0f
 static const float kInv100 = 0.01f;          // 0x013eb960  0.01f
-float kHintThresholdLo = 1.0f; // 0x01582ff0
-float kHintThresholdHi = 2.0f; // 0x01582ff4
+extern float kHintThresholdLo; // 0x01582ff0
+extern float kHintThresholdHi; // 0x01582ff4
 extern float kMadMax;          // 0x01687a0c
 extern unsigned short g_018ac46e;  // 0x018ac46e  hint-bar label id
 extern unsigned short g_018ac464;  // 0x018ac464  hint-bar label id
@@ -894,6 +893,7 @@ class cPlanetModel {
 public:
     Vector3* GetNormalAt(Vector3* pOut, const Vector3* pPos);    // 0x00b7e3b0
 };
+cPlanetModel* PlanetModel();                                     // 0x00b3d350
 void  OrthogonalVector(Vector3* pOut, const Vector3* pIn);       // 0x006985b0
 void* Matrix3FromFacingAndUp(Matrix3Rows* pOut, const Vector3* pFacing,
                              const Vector3* pUp);                // 0x0069b440
@@ -1159,7 +1159,7 @@ void cCreatureDisplayStrategy::SetUIVisible(int32_t nVisible)
             mpEventList->SetActive(0);
     }
 
-    cSPUIEventLog* pEventLog = SP::EventLog();
+    cSPUIEventLog* pEventLog = EventLog();
     if (pEventLog != nullptr)
         pEventLog->SetVisibility(nVisible);
 
@@ -1176,7 +1176,7 @@ void cCreatureDisplayStrategy::ReloadTuning()
     rw::math::fpu::Vector2Template<float,0> values;
     GetPropertyVector2(&values.x, CreatureTuningProperties(),
         0xff259ba2, cSPVector2(0.0f, -100.0f));
-    SP::EventLog()->SetPosition(values.x, values.y);
+    EventLog()->SetPosition(values.x, values.y);
 }
 
 // local helpers for AddPosseItem (0x00d2c2e0)
@@ -1272,7 +1272,7 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
     }
 
     if (nMode == 1) {
-        void* pApp = SP::App();
+        void* pApp = App();
         FUN_00c0b950(GetAvatarNoun(SP::NounManager()));
         KillSetiEffects(0x9203d717);
         FUN_00d38780(GetRecorderState(), 1);
@@ -1282,13 +1282,13 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
     }
 
     if (nMode == 2) {
-        void* pApp = SP::App();
+        void* pApp = App();
         void* pAvatarNoun = GetAvatarNoun(SP::NounManager());
         ((cCombatantHP*)((uint8_t*)pAvatarNoun + 0x5a8))->SetHealthPoints(0.0f);
         FUN_00c0b950(pAvatarNoun);
         FUN_00d4a570();
         KillSetiEffects(0xb7233c0e);
-        SP::CreatureModeStrategy();
+        FUN_00d38840();
         FUN_00d38780(this, 1);
         ((tCamCtrl*)this)->FUN_00d20950(1);
         return;
@@ -1882,7 +1882,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
             Vector3 normal;
             Vector3 tangent;
             Matrix3Rows matrix;
-            SP::PlanetModel()->GetNormalAt(&normal, &pos);
+            PlanetModel()->GetNormalAt(&normal, &pos);
             OrthogonalVector(&tangent, &normal);
             Matrix3FromFacingAndUp(&matrix, &tangent, &normal);
             xmsg.mMatrix = matrix;

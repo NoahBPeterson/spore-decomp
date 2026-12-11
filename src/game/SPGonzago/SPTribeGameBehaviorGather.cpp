@@ -413,8 +413,8 @@ bool __cdecl FUN_00d75870(SP::cSPCreatureCitizen_s00d7_6000* c, ResourceNode* r)
 int  __cdecl FUN_00dba630(SP::cSPCreatureCitizen_s00d7_6000* c, int a);
 void __cdecl FUN_00e398e0(unsigned id, void* a, void* b, void* d, int e, int f, int g);
 extern UIntMap g_map15812a4;  // 0x15812A4
-Vec3 g_v169ef40;       // 0x169EF40
-Vec3 g_v169ef8c;       // 0x169EF8C
+extern Vec3 g_v169ef40;       // 0x169EF40
+extern Vec3 g_v169ef8c;       // 0x169EF8C
 static inline Spatial* BundleOf(SP::cSPCreatureCitizen_s00d7_6000* c) { return (Spatial*)((char*)c + 0x34); }
 static inline Spatial* LocoOf(SP::cSPCreatureCitizen_s00d7_6000* c)   { return (Spatial*)((char*)c + 0xc0); }
 static inline void ReleaseRef(IRefObj*& r) { IRefObj* p = r; if (p) { r = 0; p->Release(); } }

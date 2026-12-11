@@ -43,11 +43,6 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
-    void Start();  // 0x00bc30f0
-    void Restart();  // 0x00bc3130
-}; }
 struct cStrList {  // defined in SPGonzago/SPDisplayStrategy.cpp
     void DoClear();  // 0x0091a750
 };
@@ -118,6 +113,8 @@ struct XGonzago
 };
 struct XSPTimer
 {
+    void __thiscall Restart();
+    void __thiscall Start();
 };
 struct XStopwatch
 {
@@ -276,7 +273,7 @@ void __thiscall TimerOwner::Dtor()
 // @ 0x00af1450
 void __thiscall TimerOwner::Add(const void* wstr)
 {
-    ((SP::cSPTimer*)timer)->Restart();
+    ((XSPTimer*)timer)->Restart();
     ((cStrList*)&head)->DoClear();
     ListHead* h = &head;
     h->next = (ListNode*)h;
@@ -306,7 +303,7 @@ TimerOwner* __thiscall TimerOwner::Ctor()
             u64 t = __rdtsc();
             g_stopwatch.hi = (u32)(t >> 32);
             g_stopwatch.lo = (u32)t;
-            ((SP::cSPTimer*)timer)->Start();
+            ((XSPTimer*)timer)->Start();
             return this;
         }
         LI li;
@@ -314,7 +311,7 @@ TimerOwner* __thiscall TimerOwner::Ctor()
         g_stopwatch.lo = li.s.lo;
         g_stopwatch.hi = (u32)li.s.hi;
     }
-    ((SP::cSPTimer*)timer)->Start();
+    ((XSPTimer*)timer)->Start();
     return this;
 }
 

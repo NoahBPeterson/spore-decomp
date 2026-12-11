@@ -22,29 +22,6 @@ extern "C" char g_1453948[];
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
 #include "rw/math/fpu/VectorTemplates.h"
-struct cSPVector3;
-struct Serializer {  // defined in SPAudio/_at_00a10000.cpp
-    void BeginTree(unsigned int);  // 0x00a102e0
-    void WriteFloat(int, float);  // 0x00a10390
-};
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
-}; }
-namespace EA { namespace ArgScript {
-struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
-    char const* const const* MainArguments(int*, int, int) const;  // 0x00838020
-}; } }
-namespace EA { namespace Audio {
-struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
-    float GetOutputValue(float) const;  // 0x00a1a110
-}; } }
-namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
-namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
-namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
-namespace EA { namespace Audio { namespace Eapd { void outlet_bang(EA::Audio::Eapd::t_outlet*); } } }  // 0x00a49da0
-namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     bool GetMaxInput(float*);  // 0x00a1a1a0
     bool GetMinInput(float*);  // 0x00a1a1c0
@@ -338,6 +315,7 @@ struct ResponseCurve_s00a3_bc70 {
     ResponseCurve_s00a3_bc70();                               // 0x00a1aa50 thiscall
     ~ResponseCurve_s00a3_bc70() { if (mpBegin != 0 && mpBegin != mpCapacity) FUN_00f47380(mpBegin); }
     bool InitFromConfiguration(IConfiguration_s00a3_bc70* pConfig, uint32_t tag);   // 0x00a1a9d0 thiscall ret 8
+    float GetOutputValue(float x);                 // 0x00a1a110
     void*    mpBegin;                              // +0x00
     void*    mpEnd;                                // +0x04
     uint32_t m08;                                  // +0x08
@@ -397,6 +375,7 @@ App* GetApp();                                     // 0x0067dd10
 MessageServer_s00a3_bc70* GetMessageServer();                 // 0x0067dcc0
 AudioSystem* GetAudioSystem();                     // 0x0067cb00
 struct cViewer {
+    void GetCameraLocationInfo(V3* pos, V3* a, V3* b, V3* c);   // 0x007c3d30
 };
 class cRefCountBase {
 public:
@@ -473,6 +452,7 @@ void WriteUint32(IWriter* pWriter, const void* pValue, int32_t nCount, int32_t n
 }
 namespace EA {
 namespace IO {
+void ReadInt32(IReader* pReader, void* pValue, int32_t nCount, int32_t nFlags);           // 0x0093a780
 }
 }
 struct cMapDescription {
@@ -550,6 +530,7 @@ struct EObj;   // entry object destroyed by Mixer::Release (defined below)
 namespace EA {
 namespace ArgScript {
 class cArguments_s00a3_cbb0 { public:
+    int* MainArguments(int* outCount, int mn, int mx);   // 0x00838020
 };
 }
 }
@@ -743,12 +724,14 @@ void  __cdecl outlet_list(void* o, int a, int b, int n, void* list);            
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void  __cdecl outlet_bang(void* o);                                                  // 0x00a49da0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void  __cdecl outlet_float(void* o, float f);                                        // 0x00a49570
 }
 }
 }
@@ -846,6 +829,8 @@ struct Sys2 {
     virtual void* Slot1ac();                                      // +0x1ac
 };
 struct DbgCtx {
+    void M_102e0(void* a);           // 0x00a102e0
+    void M_10390(void* a, float f);  // 0x00a10390
     void M_103b0(void* a, int v);    // 0x00a103b0
 };
 // ---- items of slice s00a3ec00 end
@@ -986,7 +971,7 @@ void cListener::Update(cViewer* viewer)
         p = mListenerOffset;
         camPos = p;
     } else {
-        ((SP::cViewer*)viewer)->GetCameraLocationInfo(&camPos, &vA, &vB, &vC);
+        viewer->GetCameraLocationInfo(&camPos, &vA, &vB, &vC);
         p = camPos;
         if (!IsFiniteInline(camPos.x) && !IsDenormal(camPos.x)) return;
         if (!IsFiniteInline(camPos.y) && !IsDenormal(camPos.y)) return;
@@ -1020,7 +1005,7 @@ void cListener::Update(cViewer* viewer)
                 float dy = camPos.y - mAnchorPos.y;
                 float dz = camPos.z - mAnchorPos.z;
                 float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-                float t = ((EA::Audio::ResponseCurve*)CurveBoom())->GetOutputValue(dist);
+                float t = CurveBoom()->GetOutputValue(dist);
                 p += dir * t;
                 float lo, hi;
                 ((ResponseCurve*)CurveBoom())->GetMinInput(&lo);
@@ -1030,7 +1015,7 @@ void cListener::Update(cViewer* viewer)
                     if (lo > dist) u = 0.0f;
                     else if (dist > hi) u = kOne;
                     else u = (dist - lo) / (hi - lo);
-                    float w = ((EA::Audio::ResponseCurve*)CurveOffset())->GetOutputValue(u);
+                    float w = CurveOffset()->GetOutputValue(u);
                     float o = mListenerOffset.x;
                     if (o != 0.0f) p += o * vC * w;
                     o = mListenerOffset.y;
@@ -1123,7 +1108,7 @@ cMapDescription* FUN_00a3cb20(EA::IO::IReader* pReader, int32_t nVersion)
 void cMixEventInlineCommand::Execute(EA::ArgScript::cArguments_s00a3_cbb0* args)
 {
     int count;
-    int* a = ((EA::ArgScript::cArguments*)args)->MainArguments(&count, 1, 3);
+    int* a = args->MainArguments(&count, 1, 3);
     if (!a) return;
     MapDescription* d = (MapDescription*)::operator new(0x14, "Swarm", 0, 0, 0, 0);
     if (d) new (d) MapDescription();
@@ -1370,7 +1355,7 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv)
     Sys2* sys = (Sys2*)EA::Audio::GetSystemAT();
     if (!sys) return;
     DbgCtx* d = (DbgCtx*)sys->Slot1ac();
-    ((Serializer*)d)->BeginTree(((char*)0x040fdf2f));
+    d->M_102e0(((char*)0x040fdf2f));
     if (gEmptySymbol == *(int*)(self + 0x28)) {
         d->M_103b0(((char*)0x040fdfd9), sym);
     } else {
@@ -1384,7 +1369,7 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv)
         int n = argc;
         do {
             if (it[-1] == 1)
-                ((Serializer*)d)->WriteFloat(((char*)0x040fdffb), *(float*)it);
+                d->M_10390(((char*)0x040fdffb), *(float*)it);
             else
                 d->M_103b0(((char*)0x040fe010), *it);
             it += 3;

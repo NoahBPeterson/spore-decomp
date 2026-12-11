@@ -17,10 +17,6 @@
 #include "eastl/vector.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include <string.h>
-struct ByteVec {  // defined in SPGonzago/_at_00420000.cpp
-    void push_back(unsigned char const&);  // 0x00421080
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 using EA::ArgScript::cArgInfo;
 using EA::ArgScript::cArguments;
@@ -50,6 +46,7 @@ __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned
 __declspec(dllimport) int __cdecl isalpha(int);
 __declspec(dllimport) long __cdecl atol(const char*);
 void __cdecl FUN_0092dc50(int, void*);
+void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line);
 void __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 void __cdecl DoInsertValue(char*, const char*, uint32_t); // 0x11e0744
 char* __cdecl SearchStr(const char*, const char*, const char*, const char*); // 0x609d50
@@ -68,6 +65,7 @@ typedef char* va_list;
 
 inline void* operator new(unsigned, void* p) { return p; }
 inline void operator delete(void*, void*) {}
+void* __cdecl AllocArgScript(uint32_t, const char*, int, int, const char*, int); // 0x00f473a0
 
 static const char g_allocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -167,7 +165,7 @@ struct ArgStr : eastl::string8 {
 struct LocalStr : ArgStr {
     __forceinline void AllocateSelf(uint32_t n) {
         if (n > 1) {
-            mpBegin = (char*)operator new[](n, g_allocName, 0, 0, g_allocFile, 0xd1);
+            mpBegin = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = gEmptyString;
@@ -181,7 +179,7 @@ struct LocalStr : ArgStr {
         const char* first = src->mpBegin;
         uint32_t cap = (uint32_t)(last - first) + 1;
         if (cap > 1) {
-            char* p = (char*)operator new[](cap, g_allocName, 0, 0, g_allocFile, 0xd1);
+            char* p = (char*)EASTL_allocator_allocate(cap, g_allocName, 0, 0, g_allocFile, 0xd1);
             mpBegin = p;
             mpEnd = p;
             mpCapacity = p + cap;
@@ -258,7 +256,7 @@ struct RetailEnumSpec {
         uint32_t n = (uint32_t)(pEnd - name);
         char* pBegin;
         if (n + 1 > 1) {
-            pBegin = (char*)operator new[]((int)(pEnd - name) + 1, g_allocName, 0, 0, g_allocFile, 0xd1);
+            pBegin = (char*)EASTL_allocator_allocate((int)(pEnd - name) + 1, g_allocName, 0, 0, g_allocFile, 0xd1);
             mName.mpCapacity = pBegin + n + 1;
         } else {
             pBegin = gEmptyString;
@@ -283,7 +281,7 @@ struct RetailEnumSpec {
         const char* first = x.mName.mpBegin;
         uint32_t cap = (uint32_t)(last - first) + 1;
         if (cap > 1) {
-            char* p = (char*)operator new[](cap, g_allocName, 0, 0, g_allocFile, 0xd1);
+            char* p = (char*)AllocArgScript(cap, g_allocName, 0, 0, g_allocFile, 0xd1);
             mName.mpBegin = p;
             mName.mpEnd = p;
             mName.mpCapacity = p + cap;
@@ -433,6 +431,7 @@ struct ArgStrExt : eastl::string8 {                 // ctor and dtor both out of
 };
 
 struct PushTarget {
+    void PushByte(const char* p);       // 0x00421080
     void PushUInt(const uint32_t* p);   // 0x00454860
     void PushFloat(const float* p);     // 0x004547f0
     __declspec(noalias) void PushDouble(const double& p);   // 0x005016f0
@@ -463,7 +462,7 @@ static __forceinline RetailEnumVec* GetRetailEnumsMut(eastl::vector<EA::ArgScrip
 
 static __forceinline cArgInfo* AllocArgInfoArray(unsigned n)
 {
-    return n ? static_cast<cArgInfo*>(operator new[](n * sizeof(cArgInfo), g_allocName, 0, 0, g_allocFile, 0xd1)) : 0;
+    return n ? static_cast<cArgInfo*>(EASTL_allocator_allocate(n * sizeof(cArgInfo), g_allocName, 0, 0, g_allocFile, 0xd1)) : 0;
 }
 
 inline cArgInfo& cArgInfo::operator=(const cArgInfo& x)
@@ -496,7 +495,7 @@ void ArgInfoVector::DoInsertValue(cArgInfo* pos, const cArgInfo& v)
     } else {
         unsigned cnt = (unsigned)(mpEnd - mpBegin);
         unsigned n = cnt > 0 ? 2 * cnt : 1;
-        cArgInfo* nb = n ? (cArgInfo*)operator new[](n * sizeof(cArgInfo), g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
+        cArgInfo* nb = n ? (cArgInfo*)EASTL_allocator_allocate(n * sizeof(cArgInfo), g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
         cArgInfo* np = UninitMoveArgInfo(mpBegin, pos, nb);
         ::new((void*)np) cArgInfo(v);
         cArgInfo* ne = UninitMoveArgInfo(pos, mpEnd, np + 1);
@@ -550,7 +549,7 @@ void RetailEnumVec::DoInsertValue(RetailEnumSpec* pos, const RetailEnumSpec& v)
         RetailEnumSpec* nb;
         if (n) {
             uint32_t bytes = n * sizeof(RetailEnumSpec);
-            nb = (RetailEnumSpec*)operator new[](bytes, g_allocName, 0, 0, g_allocFile, 0xd1);
+            nb = (RetailEnumSpec*)EASTL_allocator_allocate(bytes, g_allocName, 0, 0, g_allocFile, 0xd1);
         } else {
             nb = 0;
         }
@@ -602,7 +601,7 @@ void OptionsVector::DoInsertValue(cOptionsSpec* pos, const cOptionsSpec& v)
         cOptionsSpec* nb;
         if (n) {
             uint32_t bytes = n * sizeof(cOptionsSpec);
-            nb = (cOptionsSpec*)operator new[](bytes, g_allocName, 0, 0, g_allocFile, 0xd1);
+            nb = (cOptionsSpec*)EASTL_allocator_allocate(bytes, g_allocName, 0, 0, g_allocFile, 0xd1);
         } else {
             nb = 0;
         }
@@ -1036,7 +1035,7 @@ void Vec2Array::DoInsertValue(Vec2* pos, const Vec2& v)
     } else {
         unsigned cnt = (unsigned)(mpEnd - mpBegin);
         unsigned n = cnt > 0 ? 2 * cnt : 1;
-        Vec2* nb = n ? (Vec2*)operator new[](n * 8, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
+        Vec2* nb = n ? (Vec2*)EASTL_allocator_allocate(n * 8, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
         Vec2* np = UninitCopyVec2(mpBegin, pos, nb);
         if (np) ::new((void*)np) Vec2(v);
         Vec2* ne = UninitCopyVec2(pos, mpEnd, np + 1);
@@ -1058,7 +1057,7 @@ void Vec4Array::DoInsertValue(Vec4* pos, const Vec4& v)
     } else {
         unsigned cnt = (unsigned)(mpEnd - mpBegin);
         unsigned n = cnt > 0 ? 2 * cnt : 1;
-        Vec4* nb = n ? (Vec4*)operator new[](n * 16, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
+        Vec4* nb = n ? (Vec4*)EASTL_allocator_allocate(n * 16, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
         Vec4* beg = mpBegin;
         Vec4* np = UninitCopyVec4(beg, pos, nb);
         if (np) ::new((void*)np) Vec4(v);
@@ -1335,7 +1334,7 @@ tArgError cArgumentSpec::ParseVectorArgument(const cArgInfo& ai, const char* str
     case EA::ArgScript::kTypeBool:
         if (ai.mLocation) {
             bool b = atol(str) != 0;
-            static_cast<PushTarget*>((ByteVec*)(ai.mLocation))->push_back(reinterpret_cast<const char*>(&b));
+            static_cast<PushTarget*>(ai.mLocation)->PushByte(reinterpret_cast<const char*>(&b));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeInt32:
@@ -1379,7 +1378,7 @@ tArgError cArgumentSpec::ParseVectorArgument(const cArgInfo& ai, const char* str
     case EA::ArgScript::kTypeBool:
         if (ai.mLocation) {
             bool b = parser->ParseBool(str);
-            static_cast<PushTarget*>((ByteVec*)(ai.mLocation))->push_back(reinterpret_cast<const char*>(&b));
+            static_cast<PushTarget*>(ai.mLocation)->PushByte(reinterpret_cast<const char*>(&b));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeInt32:

@@ -33,10 +33,6 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
-struct UIWindowInterface;
-namespace EA { namespace ResourceMan { class Key; } }
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
-void Launch(unsigned int, unsigned int, unsigned int);  // 0x0064bc50
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -89,6 +85,7 @@ class IWinProc_s005b_fb90 {
 using EA::UTFWin::IWindow_s005b_fb90;
 namespace SP {
 namespace SPUIHelpers {
+void SetWindowImage(IWindow_s005b_fb90* window, const EA::ResourceMan::Key* key, int flags);
 }
 }
 namespace SP {
@@ -346,6 +343,7 @@ class cSPUIAssetBrowserCallback_s005c_0c00 {
 }
 namespace SP {
 namespace cSPUIAssetBrowser {
+void Launch(uint32_t type, cSPUIAssetBrowserCallback_s005c_0c00* callback, uint32_t flags);
 }
 }
 namespace SP {

@@ -30,18 +30,6 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace ArgScript { class cArguments; } }
-namespace EA { namespace ArgScript { class cIParser; } }
-namespace EA { namespace ArgScript {
-struct cArgumentSpec {  // defined in UTFSpore_Win32/ArgumentSpec.cpp
-    void Parse(EA::ArgScript::cArguments*, EA::ArgScript::cIParser*);  // 0x0083b9d0
-}; } }
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
-    void Release(int);  // 0x009276c0
-};
-struct ResKey;
-bool SPKeyFromName(ResKey*, char const*, unsigned int, unsigned int);  // 0x0068d5a0
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace rw { namespace movie {
 struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
     void Decode();  // 0x00fcb490
@@ -315,6 +303,11 @@ struct cMovieLetterbox {
     cMovieLetterbox* Construct();    // 0x00fd7ab0, returns the initialized receiver
 };
 typedef char MovieLetterboxSize[(sizeof(cMovieLetterbox) == 0x10) ? 1 : -1];
+IMessageServer* SP_MessageServer();                  // 0x0067dcc0
+ICheatManager*  SP_CheatManager();                   // 0x0067de20
+IHud*           FUN_0067dd50();                      // 0x0067dd50
+IFeedback*      FUN_0067dda0();                      // 0x0067dda0
+IAudioSystem*   EA_Audio_GetSystemAT();              // 0x00a206f0
 void            Font_SetUserData(void* thisp, void* user); // 0x00fd9450
 void            FileStream_ctor(void* p, int);       // 0x00931da0
 void            FileStream_dtor(void* p);            // 0x00931e70
@@ -351,12 +344,15 @@ struct EAMutex_s00fd_8190 {  // 0x009221b0 / 0x00922270
 void* GetSaveArea(const char* name);                        // 0x006b1f90
 int   FUN_009309b0(void* buf, int a, int b, int c);         // 0x009309b0
 void* GetDefaultAllocator();                                // 0x0041df40
+void* FUN_0067dd50_s00fd_8190();                                       // 0x0067dd50
 void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
+void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
 void  MemPool_Free(void* thisp, void* p);                   // 0x009276c0
 struct MovieEncoderAvi {
 };
 // Pool the recorder hands unused audio buffers back to (BindPool, thiscall Free).
 struct BindPool {
+    void Free(void* p);                                     // 0x009276c0
     void* LockedAlloc(int, int, int, int, int, int);        // 0x009289f0
 };
 extern BindPool* g_spBindPool;                              // 0x016c8b44
@@ -423,6 +419,7 @@ struct cArgumentSpec {
     char mData[0xc8];
     cArgumentSpec(int respectHelp);                             // 0x0083a9f0
     int  ConstructSpec(const char* name, const char* spec, ...); // 0x0083bcd0
+    void ParseThrowing(int argc, const char** argv);            // 0x0083b9d0
 };
 struct cCommandBase {
     void** vtbl;            // +0x00
@@ -437,6 +434,7 @@ bool  PropList_Lookup(void* list, const void* name, void** out); // 0x0041e8d0
 struct PropAcc {
     bool*  GetBool();                                           // 0x0041e920
 };
+void  SPKeyFromName(void* key, const char* name, int, int);      // 0x0068d5a0
 void  EA_ConvertToString16(void* out, const wchar_t* in, int len); // 0x0093c5a0
 // recording settings; the same struct sits at cMovieSystem+0xb8. Defaults are literals (15 fps, quality 0.8):
 // compiler constants can't alias the stores, which lets cl hoist the fps load like retail.
@@ -632,7 +630,7 @@ void cMovieSystem::DrawLayer(int, int, int, int arg3)
     if (pl != 0) {
         if (!*(bool*)(p + 0x328)) {
             *(bool*)(p + 0x328) = 1;
-            SP::MessageServer()->PostMsg(0x49731a9, 0, 0);
+            SP_MessageServer()->PostMsg(0x49731a9, 0, 0);
         }
         if (!pl->CanPlay()) {
             ((rw::movie::MoviePlayer_s00fc_b210*)pl)->Decode();
@@ -699,7 +697,7 @@ bool cMovieSystem::MovieIsPlaying()
             MovieStreamInfo* info = mPlayer->mpStreamInfo;
             int n = (info != 0) ? info->mFrameCount : 0;
             if ((float)n / mPlayer->mFrameRate >= t) {
-                SP::MessageServer()->PostMsg(0x61d72de, 0, 0);
+                SP_MessageServer()->PostMsg(0x61d72de, 0, 0);
                 ((IMovieSystemMethods*)this)->PauseMovie();
             }
             return true;
@@ -713,7 +711,7 @@ char cMovieSystem::PauseMovie2()
 {
     if (!((IMovieSystemMethods*)this)->IsPlaying())
         return 0;
-    SP::MessageServer()->PostMsg(0x61d72de, 0, 0);
+    SP_MessageServer()->PostMsg(0x61d72de, 0, 0);
     ((IMovieSystemMethods*)this)->PauseMovie();
     return 1;
 }
@@ -782,11 +780,11 @@ void cMovieLetterbox::Init()
 bool cMovieSystem::Shutdown()
 {
     MovieSystemBases* self = (MovieSystemBases*)this;
-    SP::MessageServer()->RemoveHandler(self, 0x1ee1008, -0x270f);
-    SP::MessageServer()->RemoveHandler(self, 0x1ee100e, -0x270f);
-    SP::MessageServer()->RemoveHandler(self, 0x1ee100f, -0x270f);
-    SP::MessageServer()->RemoveHandler(self, 0x44edd9a, -0x270f);
-    SP::MessageServer()->RemoveHandler(self, 0x44edd9c, -0x270f);
+    SP_MessageServer()->RemoveHandler(self, 0x1ee1008, -0x270f);
+    SP_MessageServer()->RemoveHandler(self, 0x1ee100e, -0x270f);
+    SP_MessageServer()->RemoveHandler(self, 0x1ee100f, -0x270f);
+    SP_MessageServer()->RemoveHandler(self, 0x44edd9a, -0x270f);
+    SP_MessageServer()->RemoveHandler(self, 0x44edd9c, -0x270f);
     UILayoutBox* lb = (UILayoutBox*)mLetterbox;
     if (lb != 0) {
         UILayoutChild* child = (UILayoutChild*)lb->mChild;
@@ -804,10 +802,10 @@ bool cMovieSystem::Shutdown()
             lb2->Close();
         }
     }
-    SP::CheatManager()->RunCheat("movie");
+    SP_CheatManager()->RunCheat("movie");
     ((IWindowCtl*)this)->v20();
     ((IWindowCtl*)this)->v38();
-    IAudioSystem* au = (IAudioSystem*)EA::Audio::GetSystemAT();
+    IAudioSystem* au = EA_Audio_GetSystemAT();
     if (au != 0)
         au->v60();
     if (mVideoDecoder != 0) {
@@ -962,19 +960,19 @@ bool cMovieSystem::EndRecording()
     mx->Lock(&g_pMutexTag);
     if (mRecording) {
         if (!mExcludeUI)
-            SP::Renderer()->ShowHudMessage(0x25);
+            FUN_0067dd50()->ShowHudMessage(0x25);
         else if (mPlayer == 0)
-            SP::Renderer()->ShowHudMessage(0x1b);
+            FUN_0067dd50()->ShowHudMessage(0x1b);
         mField310 = 0.0f;
         ((IVideoOps*)mWidth)->v10();
         ((IVideoOps*)&mRecordStream)->v18();
         ((IVideoOps*)mField64)->v08();
-        IFeedback* fb = SP::GraphicsSystem();
+        IFeedback* fb = FUN_0067dda0();
         fb->PostFeedback1(mFeedback);
         mFeedback = FeedbackId(-1, -1);
         operator delete[](mField30c);
         mField30c = 0;
-        IAudioSystem* au = (IAudioSystem*)EA::Audio::GetSystemAT();
+        IAudioSystem* au = EA_Audio_GetSystemAT();
         if (mAudio && au != 0) {
             ((IVideoOps*)mField68)->v08();
             au->v38_set(0x4503efa);
@@ -998,7 +996,7 @@ bool cMovieSystem::EndRecording()
         }
         mRecording = false;
         mx->Unlock();
-        SP::MessageServer()->PostMsg(0x62ff414, 0, 0);
+        SP_MessageServer()->PostMsg(0x62ff414, 0, 0);
         mx->Lock(&g_pMutexTag);
         mx->Unlock();
         return true;
@@ -1073,7 +1071,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((Fv)Vt(rec)[0x24 / 4])(rec, *(void**)(p + 0x64));
 
     if (*(bool*)(p + 0xcc)) {
-        void* au = EA::Audio::GetSystemAT();
+        void* au = EA_Audio_GetSystemAT_s00fd_8190();
         if (au) {
             for (int i = 0; i < 200; ++i)
                 ((void**)(p + 0x224))[i] = g_spBindPool->LockedAlloc(0, 0, 0, 0, 0, 0x800);
@@ -1130,10 +1128,10 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((WAppendFn)0x005c3d90)((void*)(p + 0xa4), (const wchar_t*)pInfo);
 
     if (!*(bool*)(p + 0xcd)) {
-        void* hud = SP::Renderer();
+        void* hud = FUN_0067dd50_s00fd_8190();
         ((F3)Vt(hud)[0x4c / 4])(hud, (int)(p + 4), 0x25, 0);
     } else if (*(void**)(p + 0x34) == 0) {
-        void* hud = SP::Renderer();
+        void* hud = FUN_0067dd50_s00fd_8190();
         ((F3)Vt(hud)[0x4c / 4])(hud, (int)(p + 4), 0x1b, 0);
     }
 
@@ -1169,7 +1167,7 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
         list->mpPrev->mpNext = node;
         list->mpPrev = node;
     } else {
-        ((MemPool*)g_spBindPool)->Release((void*)param);
+        g_spBindPool->Free((void*)param);
     }
     mx->Unlock();
 }
@@ -1204,7 +1202,7 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
     if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x041e19be) {
         ((F1)Vt(res)[0x0c / 4])(res, 0);
     } else if (((Fi0)Vt(res)[0x0c / 4])(res) == 0x0376840d7) {
-        if (EA::Audio::GetSystemAT() != 0) {
+        if (EA_Audio_GetSystemAT_s00fd_8190() != 0) {
             *(bool*)(p + 0x20) = true;
         }
     } else {
@@ -1268,7 +1266,7 @@ void cMovieCheat::Execute(int argc)
             *(bool*)(p + 0x10d) = *((PropAcc*)prop)->GetBool();
     }
 
-    ((EA::ArgScript::cArgumentSpec*)(p + 0x14))->Parse(argc, *(const char***)(p + 4));
+    ((cArgumentSpec*)(p + 0x14))->ParseThrowing(argc, *(const char***)(p + 4));
 
     unsigned int flags = *(unsigned int*)(p + 0x84);
     *(float*)(p + 0xec) = *(float*)(p + 0xe8);

@@ -22,50 +22,7 @@
 #include <math.h>
 #include <new>
 #include <string.h>
-#include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-struct UIImage {  // defined in UTFSpore_Win32/_at_00950000.cpp
-    UIImage* Image(void*, int, int, float, float, float, float, int);  // 0x009579f0
-};
-bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface*, float, float, float, float, bool, float);  // 0x00808d40
-namespace EA { namespace ResourceMan { class Key; } }
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
-char SetWindowIconImage(UIWindowInterface*, int, void*);  // 0x00806aa0
-class cSPUIShaderProxy;
-cSPUIShaderProxy* AcquireShaderProxy();  // 0x0082f630
-double iat_floor(double);  // 0x011e0906
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
-struct F4;
-int Feq(F4*, F4*);  // 0x008055c0
-namespace EA { namespace Allocator { class ICoreAllocator; } }
-void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
-float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
-void AnchorWindowToScreen(float*, UIWindowInterface*, int, UIWindowInterface*);  // 0x008070d0
-namespace EA { namespace UTFWin { class Image; } }
-struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
-    EA::UTFWin::Image* GetImageIcon(unsigned int);  // 0x00830cf0
-    float* GetImageIconOffset(float*, unsigned int);  // 0x00830d60
-    void SetImageIconColor(unsigned int, unsigned int);  // 0x008311f0
-    void SetImageIconOffset(unsigned int, float const*);  // 0x00831380
-    void SetImageIcon(unsigned int, EA::UTFWin::Image*);  // 0x00831760
-};
-struct RefHolder {  // defined in SPEngine/SPGraphicsTextureManager.cpp
-    unsigned int GetC();  // 0x008332a0
-    unsigned int GetE();  // 0x008332d0
-};
-struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
-    void OnMouse(bool);  // 0x008130c0
-};
-struct TexMgr {  // defined in SPEngine/SPGraphicsTextureManager.cpp
-    void Dtor();  // 0x00833a80
-};
-struct cSPUITooltipWinProc_s0083_56e0 {  // defined in Spui/SPUITooltip.cpp
-    void SetText(wchar_t const*, void*, char);  // 0x00835ed0
-};
 
 using EA::Allocator::ICoreAllocator;
 using EA::COM::IUnknown32;
@@ -93,16 +50,23 @@ struct SFV;
 
 // ---- retail externals & globals ---------------------------------------------
 
+extern "C" WMgr* SP_WindowManager();                                // 0x0067caa0
 extern "C" cRetailTextureManager* GetTextureManager();              // 0x0067dd60
+extern "C" cPropManager* SP_PropertyManager();                      // 0x0067de30
 extern "C" void* InitUIAllocator(cUIAllocatorObject*);              // 0x009512b0
 extern "C" void* GetUIAllocator();                                  // 0x009512c0
+extern "C" void* AllocUIObject(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
+extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb0
 extern "C" int   AddCore(FixedAllocBin*, int, int);                 // FixedAllocationBin::AddCore
 extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840
 extern "C" Xform* FindWinProcByKey(int key);                        // 0x008051b0 (1-arg call site)
 extern "C" void* InterfaceCastStdDrawable(void*);                   // 0x008055a0
+extern "C" char  FeqRaw(const F4*, const F4*);                      // 0x008055c0
 extern "C" char  CreateScrollFrameFromName(void*, void*, int);      // 0x0082aa20
 extern "C" void  DestroyScrollFrameVertical();                      // 0x0082a450
 extern "C" void  UpdateScrollFrameVertical();                       // 0x0082a500
+extern "C" void* SPUIShader_AcquireShaderProxy();                   // 0x0082f630
+extern "C" void* GetUTFManager();                                   // 0x00957f30
 extern "C" char  SP_GetPropertyAsUint32Array(IUnknown32*, int, int*, int**); // 0x006a0840
 extern "C" int   SP_OpenRecordAsStream(const void*, void*);         // 0x00686490
 extern "C" void __fastcall Mat4RotateX(void* self, int dummy, float angle); // 0x0095eb00
@@ -114,13 +78,17 @@ extern "C" void __fastcall Mat4Translate(void* self, int dummy, float* v);  // 0
 extern "C" void  GetMainWindowArea(float* out);                     // 0x00805ea0
 extern "C" void  WindowAreaCB(UIWindowInterface* w, void* user);
 extern "C" void  UpdateRolloverFrame(UIWindowInterface* w, float a, float b, float c, float d, int e, float f);
+extern "C" bool  UpdateRolloverFrameB(UIWindowInterface* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
 void  AnchorWindowToWindow(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other); // 0x00807340
 extern "C" char  CreateImageFromResource(const void* key, void** out, char flag, int a, int b); // 0x00806230
+extern "C" char  SetWindowIconImageC(UIWindowInterface* w, void* img, int idx);  // 0x00806aa0
+extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int state); // 0x00807bb0
+extern "C" double RetailFloor(double);                              // 0x011e0906 (floor)
 
-float kDefaultWindowSize = 100.0f;                                    // 0x013ec4d0
+extern float kDefaultWindowSize;                                    // 0x013ec4d0
 extern unsigned char kEmptyAllocTag;                                // 0x013f6b3c
 extern char kImageCtxVtbl;                                          // 0x014178f4
-float kHalf = 0.5f;                                                 // 0x01471064
+extern float kHalf;                                                 // 0x01471064
 extern float kOne;                                                  // 0x01485720
 extern float gRolloverMinScale;                                     // 0x01485378
 extern F4    kIdentityQuat;                                         // 0x01544384..0x01544390
@@ -135,15 +103,15 @@ extern void* kBtnRadioVtbl0;                                        // 0x014178b
 extern void* kBtnRadioVtbl1;                                        // 0x01417874
 extern void* kBtnRadioVtbl2;                                        // 0x0141785c
 extern void* kBtnStdVtbl0;                                          // 0x0141788c
-ICoreAllocator* sBackingAllocator = 0;                           // 0x0164c4b8
+extern ICoreAllocator* sBackingAllocator;                           // 0x0164c4b8
 extern cUIAllocatorObject sUIAllocator;                             // 0x0164c598
 extern int   gWindowNodeOffset;                                     // 0x01440aec
-uint8_t sModalFlag894 = 0;                                      // 0x0164c894
-uint8_t sModalFlag895 = 0;                                      // 0x0164c895
-uint8_t sModalFlag896 = 0;                                      // 0x0164c896
-uint32_t sModalWin898 = 0;                                       // 0x0164c898
-uint32_t sModalWin89c = 0;                                       // 0x0164c89c
-uint32_t sModalWin8a0 = 0;                                       // 0x0164c8a0
+extern uint8_t  sModalFlag894;                                      // 0x0164c894
+extern uint8_t  sModalFlag895;                                      // 0x0164c895
+extern uint8_t  sModalFlag896;                                      // 0x0164c896
+extern uint32_t sModalWin898;                                       // 0x0164c898
+extern uint32_t sModalWin89c;                                       // 0x0164c89c
+extern uint32_t sModalWin8a0;                                       // 0x0164c8a0
 extern char kDataTag13f6b3c;                                        // 0x013f6b3c
 extern char kAllocFileName[];                                       // 0x013ebb38
 extern char sSfvVtbl0;                                              // 0x0141a0f4
@@ -262,7 +230,7 @@ struct WMgr {
 
 static inline Helper* WMObj()
 {
-    WMgr* wm = (WMgr*)SP::WindowManager();
+    WMgr* wm = SP_WindowManager();
     void* r = wm->GetMainWindow();
     return r ? reinterpret_cast<Helper*>(reinterpret_cast<char*>(r) - 4) : 0;
 }
@@ -390,6 +358,7 @@ struct ImageMetrics {
 
 struct ImgHelper {
     ITextureRef* UI_Image_Image(void*);                             // 0x008333b0
+    Image* UI_Image_Image2(ITextureRef*, int, int, float, float, float, float, int); // 0x009579f0
 };
 
 struct AllocHelper {
@@ -589,6 +558,7 @@ struct IResourceManager {
     virtual void m2();
     virtual bool GetResource(const Key* key, IUnknown32** out, int a, int b, int c, int d); // +0x0c
 };
+extern "C" IResourceManager* GetResourceManager();                  // 0x008de1a0
 
 struct RolloverSlot {
     int idx;
@@ -721,13 +691,14 @@ struct IdRange {
 };
 
 __declspec(noinline) void __cdecl ClearTextSelection(UIWindowInterface* self);   // 0x00809ff0
-AutoRefIWin sMsgBoxObj;                                      // 0x0164c8f8
-UIWindowInterface* sModalWin = 0;                                       // 0x0164c890
+extern AutoRefIWin sMsgBoxObj;                                      // 0x0164c8f8
+extern UIWindowInterface*       sModalWin;                                       // 0x0164c890
 
 // ---- ScrollFrameVertical & cPropLayout types --------------------------------
 
 
 UIRectangleF* __cdecl GetWindowArea(UIRectangleF* out, UIWindowInterface* w);                  // 0x00805ef0
+void __cdecl GetBoundingScreenRect(UIRectangleF* out, UIWindowInterface* w, int a);     // 0x00808d20
 void __cdecl UpdateMouseFocus(int a);                               // 0x00804f50
 bool __cdecl Contains(UIWindowInterface* a, UIWindowInterface* b);                            // 0x00805150
 
@@ -824,7 +795,7 @@ float GetAlpha(UIWindowInterface* p)
 namespace SPUIHelpers {
 float GetElapsedSeconds()
 {
-    WMgr* wm = (WMgr*)SP::WindowManager();
+    WMgr* wm = SP_WindowManager();
     if (wm == 0) return 0.0f;
     UIWindowInterface* r = wm->GetMainWindow();
     if (r != 0) {
@@ -970,7 +941,7 @@ bool CreditsTabInit(const Key& key, unsigned id, UIWindowInterface** out)
 // @ 0x008053b0
 int IsSomething()
 {
-    WMgr* wm = (WMgr*)SP::WindowManager();
+    WMgr* wm = SP_WindowManager();
     UIWindowInterface* p = wm->GetFocus(0);
     if (p != 0) {
         if (p->GetControlID() == 0x7a7c0bb) return 1;
@@ -1036,7 +1007,7 @@ void FixedAlloc::FixedFree(ChunkHeader* p, int flags)
 // @ 0x008054f0
 void InitAlloc()
 {
-    sBackingAllocator = EA::Trace::GetDefaultAllocatorX();
+    sBackingAllocator = GetDefaultAllocator();
     InitUIAllocator(&sUIAllocator);
 }
 
@@ -1044,7 +1015,7 @@ void InitAlloc()
 void* ChooseAlloc(char b)
 {
     if (b != 0) return GetUIAllocator();
-    return EA::Trace::GetDefaultAllocatorX();
+    return GetDefaultAllocator();
 }
 
 // @ 0x00805530
@@ -1195,7 +1166,7 @@ void DrawSquareWedge(ICanvas2D* canvas, float cx, float cy, float w, float h, in
 // @ 0x00805ea0
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* out)
 {
-    WMgr* wm = (WMgr*)SP::WindowManager();
+    WMgr* wm = SP_WindowManager();
     // Window's IWindow interface follows its primary serialization interface.
     struct MainWindowView : EA::COM::IUnknown32, UIWindowInterface {};
     UIWindowInterface* windowInterface = wm->GetMainWindow();
@@ -1264,7 +1235,7 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
         img->Release();
         return 0;
     }
-    Image* r = ((UIImage*)img2Mem)->Image(img, b, c, 0.0f, 0.0f, 1.0f, 1.0f, 0);
+    Image* r = img2Mem->UI_Image_Image2(img, b, c, 0.0f, 0.0f, 1.0f, 1.0f, 0);
     img->Release();
     return r;
 }
@@ -1328,7 +1299,7 @@ void CreateImageFromResourceA(int a, int b, int c, void** out, char flag, int f,
 UIWindowInterface* CreateDefaultWindow(UIWindowInterface* parent)
 {
     void* alloc = GetUIAllocator();
-    WindowObj* mem = static_cast<WindowObj*>(AllocAligned(0x20c, 4, (char const*)("UI/Window"), (EA::Allocator::ICoreAllocator*)alloc));
+    WindowObj* mem = static_cast<WindowObj*>(AllocUIObject(0x20c, 4, "UI/Window", alloc));
     WindowObj* win = mem ? mem->UI_Window_Window() : 0;
     UIWindowInterface* esi = win ? &win->mWin : 0;
     if (esi == 0) return esi;
@@ -1360,7 +1331,7 @@ UIWindowInterface* CreateDefaultWindow(UIWindowInterface* parent)
 UIWindowInterface* CreateDefaultTextWindow(UIWindowInterface* parent)
 {
     void* alloc = GetUIAllocator();
-    WinTextObj* mem = static_cast<WinTextObj*>(AllocAligned(0x834, 4, (char const*)("UI/WinText"), (EA::Allocator::ICoreAllocator*)alloc));
+    WinTextObj* mem = static_cast<WinTextObj*>(AllocUIObject(0x834, 4, "UI/WinText", alloc));
     WinTextObj* txt = mem ? mem->UI_WinText_WinText() : 0;
     cButtonWin* btn = txt ? &txt->mText : 0;
     UIWindowInterface* esi = btn->ToWindow();
@@ -1423,7 +1394,7 @@ void InitButtonWindow(cButtonWin* win, int a, int b, UIPoint* pos, UIWindowInter
 cButtonWin* CreateButtonWithDrawable(void* drawable, int a, int b, UIPoint pos, UIWindowInterface* parent)
 {
     void* alloc = GetUIAllocator();
-    WinButtonObj* mem = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, (char const*)("UI/WinButton"), (EA::Allocator::ICoreAllocator*)alloc));
+    WinButtonObj* mem = static_cast<WinButtonObj*>(AllocUIObject(0x888, 4, "UI/WinButton", alloc));
     WinButtonObj* btn = mem ? mem->UI_WinButton_WinButton() : 0;
     cButtonWin* esi = btn ? &btn->mButton : 0;
     UIWindowInterface* w = esi->ToWindow();
@@ -1472,7 +1443,7 @@ char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex)
     if (a == 0 && b == 0) {
         void* alloc = GetUIAllocator();
         if (static_cast<unsigned>(stateIndex) < 8u) {
-            StdDrawObj* mem = static_cast<StdDrawObj*>(AllocAligned(0x7c, 4, (char const*)("UI/StdDrawable"), (EA::Allocator::ICoreAllocator*)alloc));
+            StdDrawObj* mem = static_cast<StdDrawObj*>(AllocUIObject(0x7c, 4, "UI/StdDrawable", alloc));
             StdDrawObj* obj = mem ? mem->ctor() : 0;
             IStdDrawable* sd = obj ? &obj->mDrawable : 0;
             void* r = InterfaceCastStdDrawable(sd);
@@ -1480,7 +1451,7 @@ char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex)
             if (sd == 0) return 1;
             a = sd;
         } else {
-            ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocAligned(0x50, 4, (char const*)("UI/ImageDrawable"), (EA::Allocator::ICoreAllocator*)alloc));
+            ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocUIObject(0x50, 4, "UI/ImageDrawable", alloc));
             ImgDrawObj* obj = mem ? mem->ctor() : 0;
             IImageDrawable* im = obj ? &obj->mDrawable : 0;
             if (im != 0) {
@@ -1604,8 +1575,8 @@ void Pollinator(UIWindowInterface* w, float* r)
     float r1 = r[1];
     float x = r[0];
     w->SetLocation(
-        iat_floor((((r[2] - x) - (a2 - a0)) * kHalf) + x),
-        iat_floor((((r[3] - r1) - (a3 - a1)) * kHalf) + r1));
+        RetailFloor((((r[2] - x) - (a2 - a0)) * kHalf) + x),
+        RetailFloor((((r[3] - r1) - (a3 - a1)) * kHalf) + r1));
 }
 
 // @ 0x00806db0
@@ -1665,7 +1636,7 @@ void OffsetWindowIconColor(UIWindowInterface* w, float delta)
 int __fastcall IsIdentityTransform(Xform* s)
 {
     if (s->mOffsetX == 0.0f && s->mOffsetY == 0.0f && s->mScaleX == 1.0f && s->mScaleY == 1.0f) {
-        if (Feq(&s->mRotation, &kIdentityQuat)) return 1;
+        if (FeqRaw(&s->mRotation, &kIdentityQuat)) return 1;
     }
     return 0;
 }
@@ -1743,6 +1714,7 @@ void AnchorWindowToScreen(float* rect, UIWindowInterface* win, int flags, UIWind
     tgt->SetAreaRect(out);
 }
 
+void AnchorWindowToScreenOOL(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other); // 0x008070d0
 
 // @ 0x00807340
 void AnchorWindowToWindow(UIWindowInterface* w, UIWindowInterface* target, int flags, UIWindowInterface* other)
@@ -1754,7 +1726,7 @@ void AnchorWindowToWindow(UIWindowInterface* w, UIWindowInterface* target, int f
     UIPoint p0 = *w->ToScreen(&t, UIPoint(0.0f, 0.0f));
     UIPoint p1 = *w->ToScreen(&t, UIPoint(width, height));
     float rect[4] = { p0.x, p0.y, p1.x, p1.y };
-    AnchorWindowToScreen(rect, target, flags, other);
+    AnchorWindowToScreenOOL(rect, target, flags, other);
 }
 
 // @ 0x00807430
@@ -1914,14 +1886,14 @@ UIWindowInterface* CreateImageWindow(const Key* key, float x, float y, UIWindowI
     }
     if (imgRaw != 0) {
         void* alloc = GetUIAllocator();
-        ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocAligned(0x50, 4, (char const*)("UI/ImageDrawable"), (EA::Allocator::ICoreAllocator*)alloc));
+        ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocUIObject(0x50, 4, "UI/ImageDrawable", alloc));
         if (mem != 0) {
             ImgDrawObj* d = mem->ctor();
             if (d != 0) {
                 d->AddRef();
                 d->mDrawable.SetImage(static_cast<Image*>(imgRaw));
                 void* wa = GetUIAllocator();
-                WindowObj* wm = static_cast<WindowObj*>(AllocAligned(0x20c, 4, (char const*)("UI/Window"), (EA::Allocator::ICoreAllocator*)wa));
+                WindowObj* wm = static_cast<WindowObj*>(AllocUIObject(0x20c, 4, "UI/Window", wa));
                 WindowObj* o;
                 win = (wm != 0 && (o = wm->UI_Window_Window()) != 0) ? &o->mWin : 0;
                 if (win != 0) {
@@ -1969,7 +1941,7 @@ cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
     void* alloc = GetUIAllocator();
     ButtonDrawObj* d = 0;
     if (type == 3) {
-        d = static_cast<ButtonDrawObj*>(AllocAligned(0x18, 4, (char const*)("UI/ButtonDrawableRadio"), (EA::Allocator::ICoreAllocator*)alloc));
+        d = static_cast<ButtonDrawObj*>(AllocUIObject(0x18, 4, "UI/ButtonDrawableRadio", alloc));
         if (d != 0) {
             d->ctor();
             d->mVt0 = &kBtnRadioVtbl0;
@@ -1977,7 +1949,7 @@ cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
             d->mVt2 = &kBtnRadioVtbl2;
         }
     } else {
-        d = static_cast<ButtonDrawObj*>(AllocAligned(0x18, 4, (char const*)("UI/ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)alloc));
+        d = static_cast<ButtonDrawObj*>(AllocUIObject(0x18, 4, "UI/ButtonDrawableStandard", alloc));
         if (d != 0) {
             d->ctor();
             d->mVt0 = &kBtnStdVtbl0;
@@ -1991,7 +1963,7 @@ cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
         ButtonDrawDispatch* disp = reinterpret_cast<ButtonDrawDispatch*>(d);
         disp->SetImage(img, 0);
         void* wa = GetUIAllocator();
-        WinButtonObj* wm = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, (char const*)("UI/WinButton"), (EA::Allocator::ICoreAllocator*)wa));
+        WinButtonObj* wm = static_cast<WinButtonObj*>(AllocUIObject(0x888, 4, "UI/WinButton", wa));
         cButtonWin* btn = 0;
         if (wm != 0) {
             WinButtonObj* o = wm->UI_WinButton_WinButton();
@@ -2026,7 +1998,7 @@ char SetWindowIconFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, 
     void* img = GetImageFromLayout(layout, id);
     if (img == 0) return 0;
     if (stateIndex == -1) stateIndex = 0;
-    return SetWindowIconImage(w, img, stateIndex);
+    return SetWindowIconImageC(w, img, stateIndex);
 }
 
 // @ 0x00807cb0
@@ -2037,7 +2009,7 @@ unsigned char SetWindowIconFromResource(UIWindowInterface* w, const Key* res, in
     void* img = 0;
     char c = CreateImageFromResource(res, &img, 0, 0xffffffff, 0xffffffff);
     unsigned char r = 0;
-    if (c != 0) r = SetWindowIconImage(w, img, idx);
+    if (c != 0) r = SetWindowIconImageC(w, img, idx);
     if (img != 0) static_cast<IUnknown32*>(img)->Release();
     return r;
 }
@@ -2068,7 +2040,7 @@ void* SetWindowSPShader(UIWindowInterface* w, unsigned char flag, IUnknown32* sh
     if (shader != 0)
         ctx.shader = shader;
     else
-        ctx.shader = static_cast<IUnknown32*>(AcquireShaderProxy());
+        ctx.shader = static_cast<IUnknown32*>(SPUIShader_AcquireShaderProxy());
     VisitWindowTreeDepthFirst(w, reinterpret_cast<bool (*)(UIWindowInterface*, void*)>(SetWindowShaderCallback), &ctx);
     IUnknown32* r = ctx.shader.mp;
     if (r) r->Release();
@@ -2150,7 +2122,7 @@ void SetWindowScaleXY(UIWindowInterface* w, float a, float b)
     Xform* t = FindWinProcByKey(0x3ec2e62);
     if (t == 0) {
         void* alloc = GetUIAllocator();
-        void* mem = AllocAligned(0x2c, 4, (char const*)("UI/cWindowTransform"), (EA::Allocator::ICoreAllocator*)alloc);
+        void* mem = AllocUIObject(0x2c, 4, "UI/cWindowTransform", alloc);
         t = mem ? WindowTransform_ctor(static_cast<Xform*>(mem)) : 0;
         w->AddWinProc(t);
     }
@@ -2173,7 +2145,7 @@ void SetWindowRotation(UIWindowInterface* w, const F4* want)
     Xform* t = FindWinProcByKey(0x3ec2e62);
     if (t == 0) {
         void* alloc = GetUIAllocator();
-        void* mem = AllocAligned(0x2c, 4, (char const*)("UI/cWindowTransform"), (EA::Allocator::ICoreAllocator*)alloc);
+        void* mem = AllocUIObject(0x2c, 4, "UI/cWindowTransform", alloc);
         t = mem ? WindowTransform_ctor(static_cast<Xform*>(mem)) : 0;
         w->AddWinProc(t);
     }
@@ -2191,7 +2163,7 @@ void SetWindowOffset(UIWindowInterface* w, float a, float b)
     Xform* t = FindWinProcByKey(0x3ec2e62);
     if (t == 0) {
         void* alloc = GetUIAllocator();
-        void* mem = AllocAligned(0x2c, 4, (char const*)("UI/cWindowTransform"), (EA::Allocator::ICoreAllocator*)alloc);
+        void* mem = AllocUIObject(0x2c, 4, "UI/cWindowTransform", alloc);
         t = mem ? WindowTransform_ctor(static_cast<Xform*>(mem)) : 0;
         w->AddWinProc(t);
     }
@@ -2282,7 +2254,7 @@ void AddWindowCallback(UIWindowInterface* w, void* fn, int ctx, void* a, void* b
         }
     };
     void* alloc = GetUIAllocator();
-    void* mem = AllocAligned(0x1c, 4, (char const*)("UI/cCallbackWinProc "), (EA::Allocator::ICoreAllocator*)alloc);
+    void* mem = AllocUIObject(0x1c, 4, "UI/cCallbackWinProc ", alloc);
     LocalCb* p = new (mem) LocalCb();
     p->f14 = a;
     p->f18 = ctx;
@@ -2297,7 +2269,7 @@ int OpenRecordAsStream(char useSearch, int* rec, void* stream)
     int result = -1;
     if (useSearch != 0) {
         RefOutPtr<IUnknown32> list;
-        cPropManager* prop = (cPropManager*)SP::PropertyManager();
+        cPropManager* prop = SP_PropertyManager();
         if (prop->GetPropertyList(0x5c770db7, list.AsOutParam())) {
             int* arr = 0;
             int count = 0;
@@ -2361,18 +2333,18 @@ cButtonWin* SPUIHelpers_SetButtonImages(ButtonImages* images, int a, int b, UIPo
     if (images == 0)
         return 0;
 
-    WinButtonObj* mem = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, (char const*)("UI/WinButton"), (EA::Allocator::ICoreAllocator*)(GetUIAllocator())));
+    WinButtonObj* mem = static_cast<WinButtonObj*>(AllocUIObject(0x888, 4, "UI/WinButton", GetUIAllocator()));
     WinButtonObj* o;
     cButtonWin* btn = (mem != 0 && (o = mem->UI_WinButton_WinButton()) != 0) ? &o->mButton : 0;
     UIWindowInterface* area = btn->ToWindow();
-    SetWindowImage(area, &images->state[0], 0);
-    SetWindowImage(area, &images->state[1], 1);
-    SetWindowImage(area, &images->state[2], 2);
-    SetWindowImage(area, &images->state[3], 3);
-    SetWindowImage(area, &images->state[4], 4);
-    SetWindowImage(area, &images->state[5], 5);
-    SetWindowImage(area, &images->state[6], 6);
-    SetWindowImage(area, &images->state[7], 7);
+    SetWindowImageC(area, &images->state[0], 0);
+    SetWindowImageC(area, &images->state[1], 1);
+    SetWindowImageC(area, &images->state[2], 2);
+    SetWindowImageC(area, &images->state[3], 3);
+    SetWindowImageC(area, &images->state[4], 4);
+    SetWindowImageC(area, &images->state[5], 5);
+    SetWindowImageC(area, &images->state[6], 6);
+    SetWindowImageC(area, &images->state[7], 7);
     InitButtonWindow(btn, a, b, &v, c);
 
     UIWindowInterface* drawable = area->GetDrawable();
@@ -2382,7 +2354,7 @@ cButtonWin* SPUIHelpers_SetButtonImages(ButtonImages* images, int a, int b, UIPo
             Key key = images->extra;
             key.mType = 0x19aef76;
             Ref<IUnknown32> res;
-            IResourceManager* rm = (IResourceManager*)EA::ResourceMan::GetManager();
+            IResourceManager* rm = GetResourceManager();
             if (rm->GetResource(&key, res.AsPPTypeParam(), 0, 0, 0, 0) && res.p != 0) {
                 void* r = res.p->AsInterface(static_cast<EA::COM::InterfaceId>(0xf074e1c8));
                 if (r != 0)
@@ -2457,6 +2429,7 @@ float* SPUIHelpers_GetBoundingScreenRect(float* out, UIWindowInterface* w, char 
     return out;
 }
 
+void AnchorWindowToScreenOOL(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other); // 0x008070d0
 
 // @ 0x00808d40
 bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, float p3, float p4, float p5, bool showAll, float scale)
@@ -2472,7 +2445,7 @@ bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, float p3, f
     float rect[4] = { p2 - 0.5f, p3 - 0.5f, p2 + 0.5f, p3 + 0.5f };
     Ref<UIWindowInterface> win1(LayoutFindWin(lay, 0x4aa0748, false));
     win1->SetSize(1.0f, 1.0f);
-    AnchorWindowToScreen(rect, win1.p, 0x300, 0);
+    AnchorWindowToScreenOOL(rect, win1.p, 0x300, 0);
     Ref<UIWindowInterface> win2(LayoutFindWin(lay, 0x4a61af0, true));
     Ref<UIWindowInterface> win3(LayoutFindWin(lay, 0x4a612b0, true));
 
@@ -2550,7 +2523,7 @@ bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, float p3, f
             UIRectangleF rf(x - 0.5f, y - 0.5f, x + 0.5f, y + 0.5f);
             *reinterpret_cast<UIRectangleF*>(rect) = rf;
         }
-        AnchorWindowToScreen(rect, (UIWindowInterface*)za3, s->flags, win2.p);
+        AnchorWindowToScreenOOL(rect, (UIWindowInterface*)za3, s->flags, win2.p);
         ComputeBoundingScreenRect(A, win2, 0);
         float r0 = A[0] > M[0] ? M[0] : A[0];
         float r1 = A[1] > M[1] ? M[1] : A[1];
@@ -2585,7 +2558,7 @@ UIWindowInterface* SPUIHelpers_CreateRolloverFrame(const wchar_t* layoutName, fl
         && layout->mLayout.FindWindowByID(0x4a612b0, true)) {
         Ref<UIWindowInterface> root(LayoutFindWin(&layout->mLayout, 0x4aa0748, false));
         root->SetUserData(0x4a61af0, layout);
-        if (!SPUIHelpers_UpdateRolloverFrame(root, a, b, c, d, flag, scale)) {
+        if (!UpdateRolloverFrameB(root, a, b, c, d, flag, scale)) {
             DestroyRolloverFrame(root.p);
             return 0;
         }
@@ -2666,8 +2639,8 @@ void set8a0(uint32_t v)
 // @ 0x00809970
 int HasActiveModalWindow()
 {
-    if ((WMgr*)SP::WindowManager() != 0) {
-        if (((WMgr*)SP::WindowManager())->GetFrontModal() != 0) {
+    if (SP_WindowManager() != 0) {
+        if (SP_WindowManager()->GetFrontModal() != 0) {
             return 1;
         }
     }
@@ -2690,12 +2663,12 @@ bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag)
             sModalWin = 0;
         }
     }
-    SP::WindowManager()->EndModalWindow(w, result);
+    SP_WindowManager()->EndModalWindow(w, result);
     if (flag) {
         if (win->GetParent()) win->GetParent()->RemoveWindow(win);
     }
     if (sAppInstance->inner->mFlag != 0 && (sModalFlag894 != 0 || sModalFlag895 != 0)) {
-        UIWindowInterface* m = ((WMgr*)SP::WindowManager())->GetFrontModal();
+        UIWindowInterface* m = SP_WindowManager()->GetFrontModal();
         if (m && sModalWin == 0 && (m == reinterpret_cast<UIWindowInterface*>(sModalWin898) || m == reinterpret_cast<UIWindowInterface*>(sModalWin89c))) {
             m->GetParent()->AddWindow(sMsgBoxObj.p);
             m->GetParent()->BringToFront(m);
@@ -2710,7 +2683,7 @@ bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag)
 // @ 0x00809e40
 void __fastcall FUN_00809e40(HelperObj* self)
 {
-    void* mgr = EA::UTFWin::GetManager();
+    void* mgr = GetUTFManager();
     if (!mgr) return;
     if (self->m8.p) {
         if (!vp0(self->m8.p, 0x10) || !WalkAll(self->m8.p)) {
@@ -2826,7 +2799,7 @@ void cPropLayout::UpdateLayout(bool active)
                 if (!mMoved) mOffset = r30.r - r30.l;
                 if (!m30.p && m2c.p) {
                     UIRectangleF bound;
-                    SPUIHelpers_GetBoundingScreenRect(&bound, m28.p, 0);
+                    GetBoundingScreenRect(&bound, m28.p, 0);
                     m30 = m28.p->GetParent();
                     m30.p->RemoveWindow(m28.p);
                     m2c.p->AddWindow(m28.p);
@@ -2874,7 +2847,7 @@ void cPropLayout::Tick()
     if (m10) {
         act = m10->IsDragging();
     } else {
-        UIWindowInterface* f = ((WMgr*)SP::WindowManager())->GetFocus(1);
+        UIWindowInterface* f = SP_WindowManager()->GetFocus(1);
         act = Contains(m28.p, f) != 0;
     }
     UpdateLayout(act);

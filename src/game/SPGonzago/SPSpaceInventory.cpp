@@ -43,16 +43,6 @@ extern "C" void FUN_00c87630();
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
-namespace SP { class cSPPalettePage_s005c_1d70; }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-}; }
-namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defined in UTFSpore_Win32/EASharedLibrary.cpp
-    EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>* erase(EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*, EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*);  // 0x005c2170
-}; }
-namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cbd0(int);  // 0x0104cbd0
@@ -184,6 +174,7 @@ bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endi
 }
 namespace EA {
 namespace IO {
+bool ReadInt32(void* pStream, uint32_t* pData, uint32_t nCount, int endian);
 }
 }
 namespace EA {
@@ -199,7 +190,7 @@ struct ResourceKey {
     uint32_t mTypeID;
     uint32_t mGroupID;
 };
-ResourceKey kDefaultItemID;               // 0x01694cc4
+extern ResourceKey kDefaultItemID;               // 0x01694cc4
 extern ResourceKey kCargoPanelID;                // 0x01579eb0
 struct VObj174 {
     virtual void        AddRef();   // 0x00
@@ -358,8 +349,11 @@ struct RawPtrVec {
 struct cProperty {
     char      pad00[0x12];
     uint16_t  mType;            // 0x12
+    uint32_t* GetUInt();        // 0x0041ea00
     float*    GetFloat();       // 0x0041ea70
 };
+VObj174*     SP_PropertyManager();                       // 0x0067de30
+VObj174*     SP_ObjectTemplateDB();                      // 0x0067cb40
 bool         SP_GetPropertyAsUint32Array(void* pList, uint32_t key, uint32_t& dstCount, void** pDst); // 0x006a0840
 VObj174*     GetUniverseContext();                      // 0x01021080
 typedef SP::cString cLocalizedString;
@@ -661,6 +655,7 @@ struct InvVec {
     struct Alloc { char* mpName; uint32_t mFlags; } mAllocator;  // 0x0c
     ~InvVec() throw();                                      // 0x005c7f10
     void InsertAt(cSpaceInventoryItem_s00c8_7be0** p, void* v) throw(); // 0x00f14270
+    cSpaceInventoryItem_s00c8_7be0** Erase(cSpaceInventoryItem_s00c8_7be0** first, cSpaceInventoryItem_s00c8_7be0** last); // 0x005c2170
     __forceinline void push_back(cSpaceInventoryItem_s00c8_7be0* p) {
         AutoRefCount<cSpaceInventoryItem_s00c8_7be0> value(p);
         if (mpEnd < mpCapacity) {
@@ -1088,7 +1083,7 @@ void cSpaceInventoryItem::SetPropList(cPropertyList* pPropList)
         SP::GetPropertyAsText((SP::cPropertyList const*)pPropList, 0x4cad19b, (SP::cString*)&mDetailDescription);
         cProperty* pProp;
         if (pPropList->v024(0x1bfc1dee, &pProp) && pProp->mType == 0xa)
-            mItemPosition = *((EA::Variant*)pProp)->GetUint32();
+            mItemPosition = *pProp->GetUInt();
         ParseProp();
     }
 }
@@ -1113,7 +1108,7 @@ void CreateMultiDeliveryObject(const ResourceKey& key, cSpaceInventoryItem** pDs
     pItem->mItemType = kItemMultiDeliveryObject;
     pItem->SetItemID(key);
     VObj174* pPropList = 0;
-    VObj174* pPropertyManager = SP::PropertyManager();
+    VObj174* pPropertyManager = SP_PropertyManager();
     if (pPropList) { VObj174* pOld = pPropList; pPropList = 0; pOld->Release(); }
     pPropertyManager->v02c(key.mInstanceID, 0x37d494e, &pPropList);
     pItem->SetPropList((cPropertyList*)pPropList);
@@ -1135,19 +1130,19 @@ bool cSpaceInventoryItem::Read(void* pStream)
     switch (mItemType) {
     case kItemPlant:
     case kItemSentient:
-        SP::ObjectTemplateDB()->v060(&pItem->GetItemID());
+        SP_ObjectTemplateDB()->v060(&pItem->GetItemID());
         break;
     case kItemTool:
         pPropList = 0;
-        SP::PropertyManager()->v02c(pItem->GetPropertyListParent(0x30608f0b, &pPropList));
+        SP_PropertyManager()->v02c(pItem->GetPropertyListParent(0x30608f0b, &pPropList));
         break;
     case kItemTradingObject:
         pPropList = 0;
-        SP::PropertyManager()->v02c(pItem->GetPropertyListParent(0x34d97fa, &pPropList));
+        SP_PropertyManager()->v02c(pItem->GetPropertyListParent(0x34d97fa, &pPropList));
         break;
     case kItemMultiDeliveryObject:
         pPropList = 0;
-        SP::PropertyManager()->v02c(pItem->GetPropertyListParent(0x37d494e, &pPropList));
+        SP_PropertyManager()->v02c(pItem->GetPropertyListParent(0x37d494e, &pPropList));
         break;
     default:
         break;
@@ -1360,7 +1355,7 @@ bool cSpaceInventory_s00c8_7be0::Read(void* pStream)
     InvVec* pVec = &mInventoryItems;
     cSpaceInventoryItem_s00c8_7be0** pBegin = pVec->mpBegin;
     cSpaceInventoryItem_s00c8_7be0** pEnd = pVec->mpEnd;
-    ((eastl::sp_ref_vector<SP::cSPPalettePage_s005c_1d70>*)pVec)->erase(pBegin, pEnd);
+    pVec->Erase(pBegin, pEnd);
     uint32_t version;
     VObj174_s00c8_7be0* pIo = ((VObj174_s00c8_7be0*)pStream)->v020()->v018();
     EA::IO::ReadInt32(pIo, &version, 1, 0);

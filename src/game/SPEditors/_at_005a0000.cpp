@@ -43,10 +43,6 @@ extern char vtbl_5a2300_b;
 #include "SP/cSPEditorTuning.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
-struct Transform;
-struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
-    void TransformBy(Transform const&);  // 0x00409dd0
-};
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cLocalInputState;
 #pragma intrinsic(fabs)
@@ -191,10 +187,10 @@ namespace SP {
 struct cSPMatrix3 { float m[9]; cSPMatrix3() {} cSPMatrix3(const cSPMatrix3&); void Assign(const cSPMatrix3&); };  // 0x0041cb40
 }
 namespace SP {
-cSPVector3 gSpineOffset;   // 0x015e7e34
+extern cSPVector3 gSpineOffset;   // 0x015e7e34
 }
 namespace SP {
-cSPMatrix3 gSpineOrient;   // 0x015e7f64
+extern cSPMatrix3 gSpineOrient;   // 0x015e7f64
 }
 namespace SP {
 struct cSPBBTransform {
@@ -210,6 +206,7 @@ namespace SP {
 struct cSPBoundingBox {
     float v[6];
     cSPBoundingBox(const cSPBoundingBox& o) { for (int i = 0; i < 6; ++i) v[i] = o.v[i]; }
+    void Transform(const cSPBBTransform& t);  // 0x00409dd0
 };
 }
 namespace SP {
@@ -275,7 +272,7 @@ public:
 };
 }
 namespace SP {
-cSPVector3 gGeneralAxis;          // 0x015e7abc
+extern cSPVector3 gGeneralAxis;          // 0x015e7abc
 }
 namespace SP {
 extern float gAxisZero;                  // 0x01485378
@@ -574,7 +571,7 @@ SP::cSPVector3* SP::cSPEditorHandleSpine_s005a_7d00::GetAttachPoint(cSPVector3* 
         t.rot = mBlock->mRot;
         t.count += 1;
         t.flags |= 2;
-        ((BoundingBox*)&bb)->TransformBy(t);
+        bb.Transform(t);
         const float* M = mBlock->mRot.m;
         float ox = mOffset.x, oy = mOffset.y, oz = mOffset.z;
         float rx = (M[3] * oy + M[6] * oz) + M[0] * ox;

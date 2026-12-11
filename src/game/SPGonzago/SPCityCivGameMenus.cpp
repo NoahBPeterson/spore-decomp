@@ -7,11 +7,6 @@
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { class allocator; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
     WStr_s00b7_cc60* copy(WStr_s00b7_cc60 const*);  // 0x00b7cfa0
 };
@@ -53,6 +48,7 @@ void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cStri
 void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);     // 0x00ba4e60
 void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);     // 0x00ba4520
 void* __cdecl FUN_00ba57a0(void* veh, s32 a);       // 0x00ba57a0
+void* __cdecl FUN_00a206f0();                        // 0x00a206f0 EA::Audio::GetSystemAT
 void  __fastcall FUN_00ad92d0(void* self, void* edx);              // 0x00ad92d0 vector dtor
 void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
 void* __fastcall FUN_00f67d90(void* self, void* edx);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
@@ -76,6 +72,7 @@ struct WStr {
     int   f10;       // +0x10
     int   f14;       // +0x14
     void  AllocateSelf(int n);                                  // 0x00429760
+    void  assign(const void* begin, const void* end);           // 0x00423650
 };
 extern short gEmptyString16[];                                  // 0x01667bac
 struct WStrVec {
@@ -97,7 +94,7 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
     while (*p != 0)
         p++;
     int len = (int)(p - name);
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&local)->assign((wchar_t const*)name, (wchar_t const*)(name + len));
+    local.assign(name, name + len);
     local.f10 = a3;
     local.f14 = a4;
     WStrVec* vec = (WStrVec*)self;
@@ -454,7 +451,7 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
         return 0;
       }
     }
-    void* audio = EA::Audio::GetSystemAT();
+    void* audio = FUN_00a206f0();
     void* s = 0;
     if (audio != 0) {
       s = (void*)((void*(__thiscall*)(void*))(*(void***)audio)[0x20 / 4])(audio);

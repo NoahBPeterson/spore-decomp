@@ -19,12 +19,6 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
-namespace EA { namespace ArgScript {
-struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
-    bool HasFlag(char const*);  // 0x008380b0
-}; } }
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-float* ParseRangedVector3(float*, int*, int, float, float);  // 0x00840e10
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -54,9 +48,9 @@ static const float kCloudAlphaScale = 0.003921569f;   // 0x013eecd4
 extern const float kDefaultAxisX;      // 0x016c9234
 extern const float kDefaultAxisY;      // 0x016c9238
 extern const float kDefaultAxisZ;      // 0x016c923c
-float g_fUnset = 3.402823466e+38f;                 // 0x015b0be8
+extern float g_fUnset;                 // 0x015b0be8
 static const float g_fEpsilon = 1e-08f;               // 0x013ec4b8
-Vector3 g_cloudDir;             // 0x016c9234
+extern Vector3 g_cloudDir;             // 0x016c9234
 extern const char* kCloudCommandName;  // 0x015b0af4  ("cloud")
 extern uint16_t    gEmptyString16[];   // 0x01667bac
 static const char kTerrain[] = "terrain";         // 0x01455e4c  ("terrain")
@@ -74,15 +68,18 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 
 namespace EA {
 namespace IO {
+void ReadInt32(void* r, void* d, int n, int f);
 void ReadTriple(void* r, void* d, int n, int f);
 }
 namespace ArgScript {
 float ParseRangedFloat(void* parser, const char* s, float lo, float hi); // 0x00840d50
+Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* text, float minValue, float maxValue); // 0x00840e10
 
 // Keep const-qualified wrapper for cPinCommand/cScoutCommand/cStrengthCommand/cStrengthExCommand/cCloudAlphaCommand
 // (EA/ArgScript/cArguments.h has non-const HasFlag/OptionArguments, and 00f54c00.c2force keys on cArguments_s00f5_4af0).
 struct cArguments_s00f5_4af0 {
     const char** MainArguments(int* count, int minArgs, int maxArgs) const;   // 0x00838020
+    bool HasFlag(const char* name) const;                                     // 0x008380b0
     const char** OptionArguments(const char* name, int minArgs) const;        // 0x00838330
     const char* operator[](int index) const;                                  // 0x00837f20
 };
@@ -98,7 +95,7 @@ struct HT_00a6e9e0 {
     iterator find(const char* const& k);                        // 0x00a6e9e0
 };
 struct T00a6ea80 { void* FUN_00a6ea80(void* o, int a); };       // 0x00a6ea80
-struct MapStrFind { void Find(void**, void*); };        // 0x00b20930
+struct MapStrFind { void FUN_00b20930(void** out, void* key); };        // 0x00b20930
 // The source's bounding box (min corner, max corner) and the three retail members that grow it. They are
 // thiscall members of the box (this = the box in ecx), defined as members of three differently named classes.
 struct S5 { void m9910(float d); };                                  // 0x006e9910 grow by d on every axis
@@ -301,7 +298,7 @@ public:
     long long EffectsMapID(const char* s);                                              // 0x00a6e600
     int       MapFindC(const char* s, int idx);                                         // 0x00a6ebd0
     long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
-    __int64 LookupRes(int, char const*);                               // 0x00a6ec40
+    long long ParseDrawInfoRes(int n, const char* value);                               // 0x00a6ec40
     void      ParseDrawInfoOptions(EA::ArgScript::cArguments* args, void* obj, void* t);// 0x00a6ed80
     const char** GetInheritedDescription(const char** argv, int count, int type);       // 0x00a6f090
 };
@@ -655,6 +652,7 @@ struct Archive {
     virtual void Read(void* dst, int size); // +0x30
 };
 
+void __cdecl ReadInt32 (Archive* ar, void* out, int count, int flags);  // 0x0093a780
 void __cdecl ReadSubA  (Archive* ar, void* v);                          // 0x007ed920
 void __cdecl ReadSubB  (Archive* ar, void* v);                          // 0x00a9a870
 void __cdecl ReadSubC  (Archive* ar, void* v);                          // 0x00a87f50
@@ -859,7 +857,7 @@ void BattleCommand::FloatListParentCommand(EA::ArgScript::cArguments* args)
         float value = ((cArgParser*)mIface)->ToFloat(list[i]);
         mDesc->mParentVec.push_back(value);
     }
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("parentScale"))
+    if (args->HasFlag("parentScale"))
         mDesc->mFlags |= 1;
 }
 
@@ -980,7 +978,7 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
         if (((mFlags >> 1) & 1) == 0) {
             void* it[2];
             MapStrFind* msf = (MapStrFind*)((char*)this + 0x3d4 + idx * 0x1c);
-            msf->Find(it, nameStr);
+            msf->FUN_00b20930(it, nameStr);
             if ((int)it[0] == (int)((char*)this + 0x3d8 + idx * 0x1c))
                 ((T00a6ea80*)msf)->FUN_00a6ea80(it, (int)nameStr);
         }
@@ -1031,9 +1029,9 @@ void ParseEffectLifetimeOptions(EA::ArgScript::cArguments* args, EffectParams& o
     if (hasMode)
         out.m_7c = u16;
 
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("sizeScale"))   out.m_flags |= 0x100;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("areaScale"))   out.m_flags |= 0x200;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("volumeScale")) out.m_flags |= 0x400;
+    if (args->HasFlag("sizeScale"))   out.m_flags |= 0x100;
+    if (args->HasFlag("areaScale"))   out.m_flags |= 0x200;
+    if (args->HasFlag("volumeScale")) out.m_flags |= 0x400;
 
     p = args->OptionArguments("speedScale", 1);
     if (p != 0)
@@ -1195,7 +1193,7 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
     args->MainArguments(0);
     mParams->mFlags &= ~0x10u;
 
-    if (!((EA::ArgScript::cArguments*)args)->HasFlag("point")) {
+    if (!args->HasFlag("point")) {
         if ((a = args->OptionArguments("square", 1)) != 0) {
             float d = ParseFloat(mParser, a[0]);
             if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
@@ -1250,8 +1248,8 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
     mParams->mPosMinX = bounds.mMin.x;
     mParams->mPosMinY = bounds.mMin.y;
     mParams->mPosMinZ = bounds.mMin.z;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("scaleCloud"))    mParams->mFlags |= 0x800u;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("resetIncoming")) mParams->mFlags |= 0x4000000u;
+    if (args->HasFlag("scaleCloud"))    mParams->mFlags |= 0x800u;
+    if (args->HasFlag("resetIncoming")) mParams->mFlags |= 0x4000000u;
 }
 
 // @ 0x00f54040
@@ -1296,8 +1294,8 @@ void cCloudSourceCommand::Speed(EA::ArgScript::cArguments* args)
             mParams->mDirMaxZ = uz + bz;
         }
     }
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("base"))          mParams->mFlags |= 0x8u;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("scaleExisting")) mParams->mFlags |= 0x2000000u;
+    if (args->HasFlag("base"))          mParams->mFlags |= 0x8u;
+    if (args->HasFlag("scaleExisting")) mParams->mFlags |= 0x2000000u;
 }
 
 // @ 0x00f54290
@@ -1330,7 +1328,7 @@ void cCloudSourceCommand::Delay(EA::ArgScript::cArguments* args)
     if (a)
         mParams->mMix = EA::ArgScript::ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
 
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("wait"))
+    if (args->HasFlag("wait"))
         mParams->mFlags |= 0x100000u;
 }
 
@@ -1360,7 +1358,7 @@ void cCloudSourceCommand::SetCount(EA::ArgScript::cArguments* args)
     int n;
     const char* const* a = args->MainArguments(&n, 0, 1);
     if (n > 0)
-        mParams->mDrawInfoId = mParams->mpEffectsParser->LookupRes(1, a[0]);
+        mParams->mDrawInfoId = mParams->mpEffectsParser->ParseDrawInfoRes(1, a[0]);
     mParams->mDrawInfoType = 0x0f;
     const char* const* p = args->OptionArguments("overrideSet", 1);
     if (p) {
@@ -1378,7 +1376,7 @@ void cCloudSourceCommand::Tile(EA::ArgScript::cArguments* args)
     int n;
     const char* const* a = args->MainArguments(&n, 0, 1);
     if (n > 0)
-        mParams->mDrawInfoId = mParams->mpEffectsParser->LookupRes(0, a[0]);
+        mParams->mDrawInfoId = mParams->mpEffectsParser->ParseDrawInfoRes(0, a[0]);
     const char* const* t = args->OptionArguments("tile", &n, 1, 2);
     if (t) {
         mParams->mTileU = (*(FN_BOOL*)((char*)(*(void**)mParser) + 0xa0))(mParser, t[0]);
@@ -1393,7 +1391,7 @@ void cCloudSourceCommand::Tile(EA::ArgScript::cArguments* args)
         mParams->mOverrideSet = (*(FN_BOOL*)((char*)(*(void**)mParser) + 0xa0))(mParser, p[0]);
     else
         mParams->mOverrideSet = 0;
-    bool accept = ((EA::ArgScript::cArguments*)args)->HasFlag("acceptComposite");
+    bool accept = args->HasFlag("acceptComposite");
     u32& flags = mParams->mFlags;
     if (accept) flags |= 0x400000u;
     else        flags &= 0xffbfffffu;
@@ -1405,11 +1403,11 @@ void cCloudSourceCommand::Material(EA::ArgScript::cArguments* args)
     int n;
     const char* const* a = args->MainArguments(&n, 0, 1);
     if (n > 0)
-        mParams->mDrawInfoId = mParams->mpEffectsParser->LookupRes(2, a[0]);
+        mParams->mDrawInfoId = mParams->mpEffectsParser->ParseDrawInfoRes(2, a[0]);
     mParams->mFlags |= 0x200000u;
     const char* const* m = args->OptionArguments("material", 1);
     if (m) {
-        mParams->mMaterialId = mParams->mpEffectsParser->LookupRes(1, m[0]);
+        mParams->mMaterialId = mParams->mpEffectsParser->ParseDrawInfoRes(1, m[0]);
         mParams->mDrawInfoType = 0x0f;
     }
     const char* const* p = args->OptionArguments("overrideSet", 1);
@@ -1448,7 +1446,7 @@ void cCloudSourceCommand::HeightRange(EA::ArgScript::cArguments* args)
     const char* const* a = args->MainArguments(1);
     mParams->mHeightMapId = mParams->mpEffectsParser->EffectsMapID(a[0]);
 
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("pinToSurface"))
+    if (args->HasFlag("pinToSurface"))
         mParams->mFlags |= 0x20u;
 
     const char* const* p = args->OptionArguments("belowHeight", 1);
@@ -1471,7 +1469,7 @@ void cCloudSourceCommand::HeightRange(EA::ArgScript::cArguments* args)
         d = &mParams->mBelowHeight;
         *d = (*(FN_FLOAT*)((char*)(*(void**)mParser) + 0x98))(mParser, p[1]);
     }
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("density"))
+    if (args->HasFlag("density"))
         mParams->mFlags |= 0x80u;
 }
 
@@ -1494,7 +1492,7 @@ void cPinCommand::ParseLine(const cArguments_s00f5_4af0& args)
         mEffect->mId = 0;
     }
     mEffect->mFlags |= 0x2000;
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("pinToMap")) {
+    if (args.HasFlag("pinToMap")) {
         mEffect->mFlags |= 0x40000;
         mEffect->mPinDistance = 0.0f;
     } else {
@@ -1502,7 +1500,7 @@ void cPinCommand::ParseLine(const cArguments_s00f5_4af0& args)
         if (option)
             mEffect->mPinDistance = mParser->ToFloat(option[0]);
     }
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (args.HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
     const char** death = args.OptionArguments("death", 1);
     if (death)
@@ -1536,7 +1534,7 @@ void cScoutCommand::ParseLine(const cArguments_s00f5_4af0& args)
     const char** killHeight = args.OptionArguments("killHeight", 1);
     if (killHeight)
         mEffect->mKillHeight = mParser->ToFloat(killHeight[0]);
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (args.HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 
@@ -1553,7 +1551,7 @@ void cStrengthCommand::ParseLine(const cArguments_s00f5_4af0& args)
         mEffect->mStrength = mParser->ToFloat(option[0]);
     else
         mEffect->mStrength = 1.0f;
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (args.HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 
@@ -1570,7 +1568,7 @@ void cStrengthExCommand::ParseLine(const cArguments_s00f5_4af0& args)
         mEffect->mStrength = mParser->ToFloat(option[0]);
     else
         mEffect->mStrength = 1.0f;
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (args.HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 }} // namespace EA::ArgScript
@@ -1686,7 +1684,7 @@ void cCloudSurfaceCommand::Execute(EA::ArgScript::cArguments& args)
     info.m48 = 0;
     info.m4c = 0;
 
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("reset"))
+    if (args.HasFlag("reset"))
         mState->mSurfaces.clear();
 
     ParseSurfaceOptions(argv[0], &args, &info.m04, mState->mpEffectsParser);
@@ -1722,11 +1720,11 @@ void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
 void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590* desc)
 {
     int tmp;
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&tmp, 1, 0);
+    ReadInt32(ar, &tmp, 1, 0);
     desc->m08 = tmp;
 
     ar->Read(&desc->f0c, 8);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f14, 1, 0);
+    ReadInt32(ar, &desc->f14, 1, 0);
     ar->Read(&desc->f18, 8);
     ar->Read(&desc->f20, 8);
     char* p = (char*)&desc->f28;
@@ -1738,20 +1736,20 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ar->Read(p, 0xc);
     p += 0xc;
     ar->Read(p, 0xc);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f60, 1, 0);
+    ReadInt32(ar, &desc->f60, 1, 0);
     ReadIntVector(ar, &desc->v64);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f78, 1, 0);
+    ReadInt32(ar, &desc->f78, 1, 0);
     EA::IO::ReadUint16((EA::IO::IStream*)ar, (unsigned short*)&desc->w7c, 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f80, 1, 0);
+    ReadInt32(ar, &desc->f80, 1, 0);
     ReadIntVector(ar, &desc->v84);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f98, 1, 0);
+    ReadInt32(ar, &desc->f98, 1, 0);
     ReadIntVector(ar, &desc->v9c);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->fb0, 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->fc8, 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->fcc, 1, 0);
+    ReadInt32(ar, &desc->fb0, 1, 0);
+    ReadInt32(ar, &desc->fc8, 1, 0);
+    ReadInt32(ar, &desc->fcc, 1, 0);
     ReadIntVector(ar, &desc->vb4);
     ReadIntVector(ar, &desc->vf0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f104, 1, 0);
+    ReadInt32(ar, &desc->f104, 1, 0);
     ReadSubA(ar, &desc->d0);
     ar->Read(&desc->fe4, 0xc);
     ReadBlob(ar, desc->blob108);
@@ -1763,15 +1761,15 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[5], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[6], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[7], 1);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f130[0], 1, 0);
+    ReadInt32(ar, &desc->f130[0], 1, 0);
     ar->Read(&desc->f130[1], 0xc);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f130[4], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f130[5], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f130[6], 1, 0);
+    ReadInt32(ar, &desc->f130[4], 1, 0);
+    ReadInt32(ar, &desc->f130[5], 1, 0);
+    ReadInt32(ar, &desc->f130[6], 1, 0);
     ar->Read(&desc->f130[7], 0xc);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f130[10], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f130[11], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f130[12], 1, 0);
+    ReadInt32(ar, &desc->f130[10], 1, 0);
+    ReadInt32(ar, &desc->f130[11], 1, 0);
+    ReadInt32(ar, &desc->f130[12], 1, 0);
     ReadSubB(ar, &desc->s164);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[0], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b178[1], 1);
@@ -1780,13 +1778,13 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadSubA(ar, &desc->s180);
     ReadIntVector(ar, &desc->v194);
     ReadSubC(ar, &desc->s1a8);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f1bc[0], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f1bc[1], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f1bc[2], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f1bc[3], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f1bc[4], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f1bc[5], 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)ar, (int*)&desc->f1bc[6], 1, 0);
+    ReadInt32(ar, &desc->f1bc[0], 1, 0);
+    ReadInt32(ar, &desc->f1bc[1], 1, 0);
+    ReadInt32(ar, &desc->f1bc[2], 1, 0);
+    ReadInt32(ar, &desc->f1bc[3], 1, 0);
+    ReadInt32(ar, &desc->f1bc[4], 1, 0);
+    ReadInt32(ar, &desc->f1bc[5], 1, 0);
+    ReadInt32(ar, &desc->f1bc[6], 1, 0);
     ar->Read(&desc->f1bc[7], 8);
     EA::IO::ReadUint64((EA::IO::IStream*)ar, (unsigned __int64*)&desc->a1e0[0], 1, 0);
     EA::IO::ReadUint64((EA::IO::IStream*)ar, (unsigned __int64*)&desc->a1e0[2], 1, 0);

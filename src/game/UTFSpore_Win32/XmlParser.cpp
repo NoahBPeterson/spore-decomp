@@ -11,12 +11,6 @@
 #include "EA/IO/IStream.h"
 #include "EA/XHTML/DOM/Document.h"
 void operator delete[](void*);  // 0x00f47380
-void XML_SetUserData(int*, int);  // 0x009032e0
-void XML_SetElementHandler(char*, int, int);  // 0x00903300
-void FUN_00903350(char*, int);  // 0x00903350
-void FUN_00903340(char*, int);  // 0x00903340
-void XML_SetCharacterDataHandler(char*, int);  // 0x00903320
-void FUN_00903370(char*, int, int);  // 0x00903370
 int FUN_009033d0(char*, int);  // 0x009033d0
 void XmlGetParsingStatus(char*, int*);  // 0x009035d0
 int XmlFlushTailA(char*);  // 0x00903610
@@ -94,6 +88,12 @@ extern "C" void* XML_GetBuffer(void* parser, int len);                          
 extern "C" int   XML_ParseBuffer(void* parser, int len, int isFinal);           // 0x00904580
 extern "C" void  XML_DefaultCurrent(void* parser);
 extern "C" int   XML_GetErrorCode(void* parser);                                // 0x00903b40
+extern "C" void  XML_SetUserData(void* parser, void* userData);                 // 0x009032e0
+extern "C" void  XML_SetElementHandler(void* parser, XML_StartElementHandler start, XML_EndElementHandler end); // 0x00903300
+extern "C" void  XML_SetCharacterDataHandler(void* parser, XML_CharacterDataHandler handler); // 0x00903320
+extern "C" void  XML_SetCommentHandler(void* parser, XML_CommentHandler handler); // 0x00903340
+extern "C" void  XML_SetDefaultHandlerExpand(void* parser, XML_DefaultHandler handler); // 0x00903350
+extern "C" void  XML_SetCdataSectionHandler(void* parser, XML_CdataSectionHandler start, XML_CdataSectionHandler end); // 0x00903370
 extern "C" void  XML_SetExternalEntityRefHandler(void* parser, XML_ExternalEntityRefHandler handler); // 0x009033b0
 extern "C" void  XML_SetSkippedEntityHandler(void* parser, XML_SkippedEntityHandler handler); // 0x009033c0
 extern "C" void  XmlNoOpHandler(void);                                          // 0x00c2e4e0
@@ -306,8 +306,8 @@ int XmlParser::ExternalEntityRefHandler(void* top, void* entity, const char* bas
             if (parser != 0) {
                 XML_SetElementHandler(parser, 0, 0);
                 XML_SetCharacterDataHandler(parser, 0);
-                FUN_00903340(parser, 0);
-                FUN_00903370(parser, 0, 0);
+                XML_SetCommentHandler(parser, 0);
+                XML_SetCdataSectionHandler(parser, 0, 0);
                 XML_SetUserData(parser, self);
                 FUN_009033d0((char*)parser, 2);
                 if (XML_Parse(parser, static_cast<const char*>(stream), ctx, 1) == 0)
@@ -452,10 +452,10 @@ XmlParser::XmlParser(Document* doc)
     mpExpatParser = XML_ParserCreate(0);
     XML_SetElementHandler(mpExpatParser, &StartElementHandler, &EndElementHandler);
     XML_SetCharacterDataHandler(mpExpatParser, &CharacterDataHandler);
-    FUN_00903340(mpExpatParser, &CommentHandler);
-    FUN_00903370(mpExpatParser, &XmlNoOpHandler, &XmlNoOpHandler);
+    XML_SetCommentHandler(mpExpatParser, &CommentHandler);
+    XML_SetCdataSectionHandler(mpExpatParser, &XmlNoOpHandler, &XmlNoOpHandler);
     XML_SetExternalEntityRefHandler(mpExpatParser, &ExternalEntityRefHandler);
-    FUN_00903350(mpExpatParser, &DefaultHandler);
+    XML_SetDefaultHandlerExpand(mpExpatParser, &DefaultHandler);
     XML_SetSkippedEntityHandler(mpExpatParser, &SkippedEntityHandler);
     XML_SetUserData(mpExpatParser, this);
     FUN_009033d0((char*)mpExpatParser, 1);
@@ -475,10 +475,10 @@ void XmlParser::ReInitParser()
     XML_ParserReset(xp, 0);
     XML_SetElementHandler(xp, &StartElementHandler, &EndElementHandler);
     XML_SetCharacterDataHandler(xp, &CharacterDataHandler);
-    FUN_00903340(xp, &CommentHandler);
-    FUN_00903370(xp, &XmlNoOpHandler, &XmlNoOpHandler);
+    XML_SetCommentHandler(xp, &CommentHandler);
+    XML_SetCdataSectionHandler(xp, &XmlNoOpHandler, &XmlNoOpHandler);
     XML_SetExternalEntityRefHandler(xp, &ExternalEntityRefHandler);
-    FUN_00903350(xp, &DefaultHandler);
+    XML_SetDefaultHandlerExpand(xp, &DefaultHandler);
     XML_SetSkippedEntityHandler(xp, &SkippedEntityHandler);
     XML_SetUserData(xp, this);
     FUN_009033d0((char*)xp, 1);

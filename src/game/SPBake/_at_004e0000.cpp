@@ -8,9 +8,6 @@
 #include "SP/cSpeciesProfile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
 struct IconVec;
 struct VerbOwner;
 void Collect6720(VerbOwner*, IconVec*);  // 0x004e6720
@@ -290,9 +287,9 @@ struct EntryOwner_s004e_7990 {
 // ---- items of slice s004e7990 end
 
 // ---- items of slice s004e88a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_015da588 = 0.0f; // 0x015da588
-float g_015da58c = 0.0f; // 0x015da58c
-float g_015da590 = 0.0f; // 0x015da590
+extern float    g_015da588; // 0x015da588
+extern float    g_015da58c; // 0x015da58c
+extern float    g_015da590; // 0x015da590
 struct Key5 {
     int m0, m1, m2, m3, m4;
 };
@@ -302,6 +299,7 @@ struct NodeAlloc {
 };
 struct Matrix33 {
     float m[9];
+    void Assign(const void* src); // 0x0041cb40
 };
 struct RefVtbl {
     void (__thiscall* mAddRef)(void* self);              // +0x00
@@ -584,7 +582,7 @@ RWXform::RWXform()
     mVec14.x = g_015da588;
     mVec14.y = g_015da58c;
     mVec14.z = g_015da590;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMat20)->Assign(&g_015da458);
+    mMat20.Assign(&g_015da458);
     mInt44 = -1;
     mChar48 = 0;
 }

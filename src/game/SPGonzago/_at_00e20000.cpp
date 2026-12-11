@@ -19,7 +19,6 @@ using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
     void FUN_00662c10(void*);  // 0x00662c10
@@ -254,6 +253,7 @@ struct TestWin {
 
     void Refresh();
 };
+TribeStrategy* TribeInstance();                    // 0x00cd40b0
 Target* GetDefaultTarget();                        // 0x00e5c4f0
 struct Key64 { uint32 lo, hi; };
 Key64 __cdecl MakeKey(uint32 hi, uint32 lo);   // 0x00593980
@@ -329,7 +329,7 @@ void TestWin::Refresh()
         break;
     }
     case 0x1654c02:
-        if (id != 0x6722bd6) target = ((TribeStrategy*)SP::TribeModeStrategy())->selected;
+        if (id != 0x6722bd6) target = TribeInstance()->selected;
         break;
     }
     {
@@ -373,14 +373,14 @@ void TestWin::Refresh()
                     ++idx;
                 }
             } else if (id == 0x6722bd6) {
-                TribeStrategy* t = (TribeStrategy*)SP::TribeModeStrategy();
+                TribeStrategy* t = TribeInstance();
                 TribeNode** pb = t->buckets;
                 TribeNode* n = *pb;
                 if (!n) {
                     do { ++pb; } while (!*pb);
                     n = *pb;
                 }
-                t = (TribeStrategy*)SP::TribeModeStrategy();
+                t = TribeInstance();
                 TribeNode* endNode = t->buckets[t->nBuckets];
                 uint32 idx = 0;
                 while (n != endNode) {
@@ -453,6 +453,7 @@ void TestWin::Refresh()
     }
     group->Release();
 }
+TribeStrategy* TribeInstance();                    // 0x00cd40b0 (decl above)
 Target* __cdecl GetPlayerTribe(NounMgr* mgr);      // 0x00bfc5f0 (cGameNounManager::GetPlayerTribe)
 bool __cdecl IsHerbivoreTribe();                   // 0x00c8e850
 uint32 __cdecl SPIDFromName(const char* name, uint32 a, uint32 b); // 0x00571cf0
@@ -588,6 +589,7 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
 typedef          short s16;
+void* __cdecl FUN_0067cad0();        // 0x0067cad0 cSPBoundingBox::AddBoundingBox()
 void* __cdecl FUN_006c10e0();        // 0x006c10e0 Sound/Audio::GetSystemAT
 void  __cdecl FUN_00478db0(void*);   // 0x00478db0
 void* __cdecl FUN_0080fac0(void*, void*, int);  // 0x0080fac0 cSPUILayeredObject::MethodFAC0
@@ -1415,7 +1417,7 @@ void __fastcall FUN_00e20e80(SwModelPair* self)
 // @ 0x00e20f10
 void __cdecl FUN_00e20f10(void* model, float* dir)
 {
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(SP::Canvas());   // Sound/Audio get
+  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(FUN_0067cad0());   // Sound/Audio get
   void* ob  = ((void*(__thiscall*)(void*, void*, int))(*(void***)sys)[0xa8 / 4])(sys, model, -1);
   if (!ob)
     return;
@@ -1490,7 +1492,7 @@ void __cdecl FUN_00e210b0(void* effect)
   } else {
     ((void(__thiscall*)(void*, void**, void**))FUN_004558a0)((char*)ca + 8, cur, &mdv);
   }
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(SP::Canvas());
+  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(FUN_0067cad0());
   ((void(__thiscall*)(void*, void*, void*, int))(*(void***)sys)[0xa4 / 4])(sys, effect, ca, -1);
 }
 

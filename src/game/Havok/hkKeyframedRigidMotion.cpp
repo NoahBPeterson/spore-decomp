@@ -12,10 +12,6 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
-class hkQuaternion_s0108_2350;
-struct hkRotation_s0108_2350 {  // defined in Havok/hkRotation.cpp
-    void set(hkQuaternion_s0108_2350 const&);  // 0x010824a0
-};
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -130,6 +126,7 @@ public:
 class hkRotation_s0109_60e0 : public hkMatrix3_s0109_60e0
 {
 public:
+	void set(const hkQuaternion_s0109_60e0& q);                             // 0x010824A0
 };
 class hkTransform_s0109_60e0
 {
@@ -523,7 +520,7 @@ void hkKeyframedRigidMotion_s0109_60e0::applyForcesAndStep(const hkStepInfo_s010
 	ms.m_deltaAngle.w = (float)sqrt((double)angleSq) * 3.1415927f;
 
 	ms.m_sweptTransform.m_rotation1 = rotation;
-	((hkRotation_s0108_2350*)&ms.m_transform.m_rotation)->set(ms.m_sweptTransform.m_rotation1);
+	ms.m_transform.m_rotation.set(ms.m_sweptTransform.m_rotation1);
 
 	// rebuild the transform translation from the centre of mass and the local centre of mass offset
 	hkVector4_s0109_60e0 rcom;

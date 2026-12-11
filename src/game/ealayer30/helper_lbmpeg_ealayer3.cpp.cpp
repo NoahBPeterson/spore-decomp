@@ -7,11 +7,6 @@
 #include <string.h>
 #include "rw/audio/core/System.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core {
-struct System {  // defined in cmn/system.cpp.cpp
-    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
-}; } } }
 struct Row;
 void NegateRows(Row*);  // 0x011675c0
 
@@ -371,6 +366,7 @@ namespace audio {
 namespace core {
 class System_s0115_a5b0 {
 public:
+    void* Alloc(unsigned size, const char* name, unsigned align, unsigned flags); // 0x0112c820
     void  Free(void* p, unsigned flags);                                          // 0x0112c850
 };
 }
@@ -1074,7 +1070,7 @@ int HELPER_CEALayer3_s0115_a5b0::Open(const void* data, unsigned size)
     if (mpDecodedFrame == 0) {
         mFrameSamples = 0x240;
         unsigned bytes = (unsigned)mChannels * 0x900;
-        mpDecodedFrame = (float*)((rw::audio::core::System*)g_pSystem)->Alloc(bytes, "EaLayer3DecodedFrame", 0x10, 0);
+        mpDecodedFrame = (float*)g_pSystem->Alloc(bytes, "EaLayer3DecodedFrame", 0x10, 0);
         if (mpDecodedFrame == 0)
             return -1;
     }

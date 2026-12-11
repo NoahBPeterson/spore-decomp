@@ -22,14 +22,6 @@ extern "C" char g_147f604[];
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { class allocator; }
-namespace SP {
-struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
-}; }
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_FloatOne;                               // 0x01485720  1.0f
@@ -37,6 +29,7 @@ extern wchar_t gEmptyString16[];                             // 0x01667bac  east
 
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
+void  __cdecl FUN_00571db0(void*, void*, void*, void*, void*);  // 0x00571db0 EA::Messaging::RemoveHandler
 char  __cdecl FUN_00807690(void* window, int32_t refresh);    // 0x00807690
 extern const float g_FloatOne;                               // 0x01485720  1.0f
 extern wchar_t gEmptyString16[];                             // 0x01667bac  eastl::gEmptyString16
@@ -56,6 +49,7 @@ struct cNameProvider {                                        // queried with 0x
 };
 struct WString;                                               // eastl::basic_string<wchar_t>
 struct cSpeciesName {
+    void GetUiName(WString* out);                             // 0x004da330
 };
 struct WString {                                              // eastl::basic_string<wchar_t>
     wchar_t* mBegin;                                          // +0x00
@@ -290,7 +284,7 @@ const wchar_t* __cdecl FUN_00e09b10(cGameObject* obj)
             void* profile = ((cSPCreatureBase*)creature)->GetSpeciesProfile();
             if (profile != 0) {
                 static WString s_Name;
-                ((SP::cSpeciesProfile*)profile)->GetUiName(&s_Name);
+                ((cSpeciesName*)profile)->GetUiName(&s_Name);
                 return s_Name.mBegin;
             }
         }
@@ -414,7 +408,7 @@ void cGrid::Destroy()
     if (mHandler != 0) {
         void* handler = mHandler;
         mHandler = 0;
-        EA::Messaging::RemoveHandler(handler, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
+        FUN_00571db0(handler, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
     if (mRowBegin != 0 && ((int32_t*)mRowBegin)[-1] != 0) {
         operator delete[](mRowBegin);

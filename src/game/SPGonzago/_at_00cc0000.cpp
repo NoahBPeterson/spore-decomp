@@ -14,21 +14,7 @@
 #include "EA/Messaging/Server.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-#include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cTribe; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
-}; }
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
-namespace EA {
-struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
-    void Restart();  // 0x00571e80
-}; }
-namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void* GiveOrder(void*, void*, void*);  // 0x00c275b0
 };
@@ -118,6 +104,7 @@ template <class R> inline R V0(void* o, int off) { return ((R (__thiscall *)(voi
 template <class R, class A> inline R V1(void* o, int off, A a) { return ((R (__thiscall *)(void*, A))(*(void***)o)[off / 4])(o, a); }
 template <class R, class A, class B> inline R V2(void* o, int off, A a, B b) { return ((R (__thiscall *)(void*, A, B))(*(void***)o)[off / 4])(o, a, b); }
 template <class R, class A, class B, class C> inline R V3(void* o, int off, A a, B b, C c) { return ((R (__thiscall *)(void*, A, B, C))(*(void***)o)[off / 4])(o, a, b, c); }
+Server* GetServer();                                                 // 0x883860
 int  __stdcall GetPauseGateCount(u32 gate);                          // 0x00b320d0 (ret 4)
 void __cdecl EndBanMode(int on);                                     // 0x00dd1840 (ret 4)
 void __cdecl ToggleBanningContent(int on);                           // 0x00dd17f0 (ret 4)
@@ -144,6 +131,7 @@ struct Stopwatch                                                     // EA::Stop
     u32 mStop;                                                       // +0x04
     u32 mDelta;                                                      // +0x08
     u32 mPad;                                                        // +0x0c
+    void Restart();                                                  // 0x00571e80
 };
 struct TcTerrain                                                     // the planet view at +0x40
 {
@@ -194,6 +182,7 @@ extern char  g_169b240[];                                         // 0x0169b240
 struct Vec3 { float x, y, z; };
 struct Mat33 {
     float m[9];
+    void Ctor(const void* src);                                   // 0x0041cb40
 };
 struct SelRecord {
     unsigned short flags;                                         // +0x00
@@ -245,6 +234,7 @@ struct CurMgrT {
     unsigned char FindLocal(uint32_t id);    // 0x00801bb0, thiscall ret 4
 };
 struct NounOwnerT {
+    void*  GetOwner();                       // 0x00bfc5f0, thiscall
 };
 struct StackVec {
     void**  mpBegin;    // +0x00
@@ -355,7 +345,7 @@ void cSPUITCCCursorStrategy::FUN_00cce940()
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mH48, (unsigned int const*)mH4c, mH50, mH54);
     }
     g_msgToken169b1c4 = 0;
-    V3<void>(EA::Messaging::GetServer(), 0x14, 0x706bf688, 0, 0);
+    V3<void>(GetServer(), 0x14, 0x706bf688, 0, 0);
 }
 
 // @ 0x00cce9b0
@@ -388,7 +378,7 @@ void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
             old->Release();
         }
     } else {
-        ((EA::Stopwatch*)&mStop)->Restart();
+        mStop.Restart();
         if (obj != 0) {
             TcRefObj* old = mpRefC0;
             if (obj != old) {
@@ -442,7 +432,7 @@ void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
         rec.x = g_169b264;
         rec.y = g_169b268;
         rec.z = g_169b26c;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&rec.mat)->Assign(g_169b240);
+        rec.mat.Ctor(g_169b240);
         rec.flags |= 4;
         rec.count++;
         rec.x = vec.x;
@@ -585,7 +575,7 @@ void FUN_00ccff40()
     case 33: esi = 0x03febe42; break;
     case 34: esi = 0x03febe3f; break;
     case 38: {
-        void* o2 = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+        void* o2 = ((NounOwnerT*)SP::NounManager())->GetOwner();
         FUN_00b69990((IV_s00b6_94a0*)(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2)));
         break;
     }

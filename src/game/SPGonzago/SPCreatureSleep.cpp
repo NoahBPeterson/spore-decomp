@@ -11,14 +11,6 @@
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
-struct Vec3f;
-namespace SP {
-struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
-    void PartialRepair(float);  // 0x00bfd1a0
-}; }
-struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
-};
 namespace SP { class cSPCreatureBase; }
 struct LayoutTableManager {  // defined in SPGonzago/LayoutTables.cpp
     bool LookupA(SP::cSPCreatureBase*, int, float*);  // 0x00af0af0
@@ -80,6 +72,7 @@ struct Combatant {
     virtual float GetHealth();                        // +0x58
     uint32_t pad04[13];                               // 0x04 .. 0x38
     float    m38;                                     // +0x38 == creature +0x5e0
+    void PartialRepair(float);                        // 0x00bfd1a0
     void FUN_00f924e0(float);                         // 0x00f924e0
 };
 }
@@ -162,6 +155,7 @@ public:
     int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
     int   PlayAnimationWithTarget2(unsigned id, void* t, int a, int b);   // 0x00c14940
     bool  WaitForAnimEventOrEnd(unsigned a, unsigned& out, unsigned id, void* h, bool b);  // 0x00c14ef0
+    void  MoveToPointAtSpeed(int stt, const Vec3* p, float f0, float f1);                   // 0x00c1c1d0
     void  MoveToPointAndFacingAtSpeed(int stt, const Vec3* p, const Vec3* d, float f0, float f1); // 0x00c1c5c0
 };
 }
@@ -193,7 +187,7 @@ namespace SP {
 static const float kThree2 = 0.3f;        // 0x13eb8c8  (0.3)
 }
 namespace SP {
-unsigned gU_15840fc = 0x81d12704;        // 0x15840fc
+extern unsigned gU_15840fc;        // 0x15840fc
 }
 namespace SP {
 bool SLEEP_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, unsigned a3, int* st, int, float dt);
@@ -232,7 +226,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         float hp = self->mCombatant.GetHealth();
         unsigned fl = self->mFlags.raw;
         float mult = ((fl >> 8) & 1) ? SP::kA_1687a28 : SP::kA_1687a20;
-        ((SP::cCombatant*)&self->mCombatant)->PartialRepair(hp * mult * dt);
+        self->mCombatant.PartialRepair(hp * mult * dt);
     }
 
     if (!self->FUN_00c0b770()) {
@@ -286,7 +280,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         }
         if (!self->mLoco.SlotF8())
             ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
-        ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed(2, &pt, SP::kThree2, SP::kTwo);
+        self->MoveToPointAtSpeed(2, &pt, SP::kThree2, SP::kTwo);
         *st = 2;
         return true;
     }

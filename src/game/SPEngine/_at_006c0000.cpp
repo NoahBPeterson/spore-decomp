@@ -12,9 +12,6 @@ extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSP
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
-void SortHeap(Rec24*, Rec24*);  // 0x006c3430
-struct Rec24;
-void MakeHeap(Rec24*, Rec24*);  // 0x006c33b0
 unsigned int* Median3(unsigned int*, unsigned int*, unsigned int*);  // 0x006c2970
 void InsertionSortOne(unsigned int*, unsigned int*);  // 0x006c28a0
 unsigned int* InsertionSort6(unsigned int*, unsigned int*);  // 0x006c27b0
@@ -177,6 +174,8 @@ inline bool operator<(const Rec24_s006c_3b90& a, const Rec24_s006c_3b90& b) {
   return a.k0 < b.k0 || (a.k0 == b.k0 && a.k1 < b.k1);
 }
 void AdjustHeap(Rec24_s006c_3b90* base, int hole, int len, int top, Rec24_s006c_3b90 value); // 0x006c2bc0
+void MakeHeap(Rec24_s006c_3b90* first, Rec24_s006c_3b90* last);                              // 0x006c33b0
+void SortHeap(Rec24_s006c_3b90* first, Rec24_s006c_3b90* last);                              // 0x006c3430
 struct Mat4_s006c_3b90 {
   float m[16];
   void SetRows(const float* r0, const float* r1, const float* r2, const float* r3);

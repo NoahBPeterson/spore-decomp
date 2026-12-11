@@ -20,11 +20,6 @@ extern "C" char g_13f6b3c[];
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
-struct Modifier {  // defined in SPGonzago/SPFruitManager.cpp
-    void Accumulate(Modifier const&);  // 0x0040ccb0
-};
-struct Matrix33T;
-Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace Simulator { struct SpatialEffect; }
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -513,6 +508,7 @@ struct XformMsg {
     float scale;      // +0x10
     float rot[9];     // +0x14
     XformMsg();                           // 0x00434040
+    void Combine(const void* src);        // 0x0040ccb0
 };
 struct cSpatialObject_s00e8_ffa0 {
     void  CreateEffect(int effId, int p3, int id);    // 0x00c8b130
@@ -545,6 +541,7 @@ cPlanetModel_s00e8_ffa0*      PlanetModel();                      // 0x00b3d350
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
 char*              GetActivePlanet();                  // 0x01021260
 u32                SPIDFromName(const char* name);     // 0x00571cf0
+float*             Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
 bool               Vector3_NotEqual(const Vec3* a, const Vec3* b);   // 0x0041dd30
 extern const u32 kGeyserEffectIds[33] = { 0x16dd36c4, 0x16dd36c5, 0x16dd36c6, 0x16dd36c7, 0x16dd36c0, 0x16dd36c1, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x6f5f7265, 0x6e616563, 0x7061635f, 0x5f646570, 0x6e6f6369, 0, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x635f7265, 0x65707061, 0x63695f64, 28271, 0x20100, 513, 0x10002, 0x20100, 0x10002, 513, 0x7f7fffff };                 // 0x014868b0
 namespace SP {
@@ -1486,7 +1483,7 @@ void SP::cTotemPoleView_s00e8_ffa0::HandleSimulationUpdate_90820(int a, int b)
             for (int j = 0; j < 9; ++j)
                 combined.rot[j] = msg.rot[j];
 
-            ((Modifier*)&combined)->Accumulate(&part);
+            combined.Combine(&part);
             seg->mTransform.NotEqual(&combined);
             scaleDelta += seg->mScale - seg->mBaseScale;
         }

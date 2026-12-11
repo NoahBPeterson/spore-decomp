@@ -45,18 +45,6 @@
 #include "SP/cSPEditorVerbIcon.h"
 #include "cSPVerbIconRollover.h"
 #include <xmmintrin.h>
-#include "SP/Accessor.h"
-namespace Math { struct Rectangle; }
-namespace SP {
-struct cSPEditorVerbIconTray_s005e_5d40 {  // defined in SPEditors/SPEditorVerbIconTray.cpp
-    float GetHeight();  // 0x005e6390
-    void SetMaxArea(Math::Rectangle const&);  // 0x005e63b0
-}; }
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 using SP::cPropertyList;
 using SP::cString;
 
@@ -314,6 +302,7 @@ virtual void m24();
     virtual void m28();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList** out);  // +0x2c
 };
+IPropertyManager* PropertyManager();                                       // 0x0067de30
 bool GetPropertyAsKeyInstance(cPropertyList* list, uint32_t id, uint32_t* value);  // 0x006a12a0
 bool GetPropertyArrayKey(cPropertyList* list, uint32_t id, int* count, void** keys);  // 0x006a0ae0
 bool GetPropertyAsText(cPropertyList* list, uint32_t id, cString& out);   // 0x006a1360
@@ -376,7 +365,9 @@ virtual void t2c();
     virtual IEditorWidget* GetWindow();                    // +0x30
     TrayData* GetData();                                   // 0x00a42730 (inlined getter)
     void SetVerbIconList(void* list);                      // 0x005e8470
+    void SetMaxArea(const Math::Rectangle& area);          // 0x005e63b0
 };
+uint32_t ColorRGBAToU32(const ColorRGBA* color);           // 0x004580c0
 struct ILegacyRef {
     virtual void l00();
     virtual void l04();
@@ -641,6 +632,7 @@ class cSPUILayout_s005e_16c0 {
 namespace SP {
 class cSPEditorVerbIconTray_s005e_16c0 : public EA::UTFWin::IWindow_s005e_16c0 {
  public:
+    float GetHeight();                                                    // 0x005e6390
 };
 }
 namespace SP {
@@ -756,10 +748,13 @@ class cPropertyManager_s005e_16c0 {
 };
 }
 namespace SP {
+cPropertyManager_s005e_16c0* PropertyManager_s005e_16c0();            // 0x0067de30
 }
 namespace SP {
+void GetPropertyAsKey(void* property, unsigned int id, EA::ResourceMan::Key_s005e_16c0* out);   // 0x006a1250
 }
 namespace SP {
+void* operator_new(unsigned int size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 }
 namespace SP {
 struct cConnectionDialogCtor {
@@ -1620,7 +1615,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
     mPages.erase(mPages.mpBegin, mPages.mpEnd);
 
     AutoRefCount_s005e_0930<cPropertyList> typeList;
-    SP::PropertyManager()->GetPropertyList(mTypeKey.instanceID, mTypeKey.groupID,
+    PropertyManager()->GetPropertyList(mTypeKey.instanceID, mTypeKey.groupID,
                                        typeList.AsOutParam());
 
     mPages.erase(mPages.mpBegin, mPages.mpEnd);
@@ -1631,7 +1626,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
         for (int i = 0; i < count; i++) {
             const uint32_t* entry = (const uint32_t*)keys + i * 3;
             AutoRefCount_s005e_0930<cPropertyList> abilityList;
-            if (SP::PropertyManager()->GetPropertyList(entry[0], 0x1b68db4,
+            if (PropertyManager()->GetPropertyList(entry[0], 0x1b68db4,
                                                    abilityList.AsOutParam())) {
                 uint32_t subKey = 0;
                 if (abilityList->HasProperty(0x626efe0))
@@ -1789,7 +1784,7 @@ void VehicleTray::Layout()
         area.y2 = area.y1 + height;
         area.x1 = centerX - width * 0.5f;
         area.x2 = area.x1 + width;
-        ((SP::cSPEditorVerbIconTray_s005e_5d40*)tray)->SetMaxArea(area);
+        tray->SetMaxArea(area);
     }
 
     bottom = r1.y1;
@@ -1804,7 +1799,7 @@ void VehicleTray::Layout()
         area.y2 = area.y1 + height;
         area.x1 = centerX - width * 0.5f;
         area.x2 = area.x1 + width;
-        ((SP::cSPEditorVerbIconTray_s005e_5d40*)tray)->SetMaxArea(area);
+        tray->SetMaxArea(area);
     }
 
     bottom = r0.y1;
@@ -1819,7 +1814,7 @@ void VehicleTray::Layout()
         area.y2 = area.y1 + height;
         area.x1 = centerX - width * 0.5f;
         area.x2 = area.x1 + width;
-        ((SP::cSPEditorVerbIconTray_s005e_5d40*)tray)->SetMaxArea(area);
+        tray->SetMaxArea(area);
     }
 }
 
@@ -1829,15 +1824,15 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
     InitTraysBase(key, p, n);
 
     void* temp = 0;
-    cPropertyManager_s005e_16c0* pm = SP::PropertyManager();
+    cPropertyManager_s005e_16c0* pm = PropertyManager_s005e_16c0();
     pm->GetProperty(key.mType, key.mInstance, &temp);
 
     EA::ResourceMan::Key_s005e_16c0 layoutKey;
-    SP::GetPropertyAsKey(temp, 0x6309cac, &layoutKey);
+    GetPropertyAsKey(temp, 0x6309cac, &layoutKey);
     layoutKey.mGroup = 0x510a95b;
     layoutKey.mInstance = 0x40464100;
 
-    void* mem = operator new[](0x18, kEditorAllocName, 0, 0, 0, 0);
+    void* mem = operator_new(0x18, kEditorAllocName, 0, 0, 0, 0);
     if (mem != 0)
         mLayout = ((cConnectionDialogCtor*)mem)->Ctor();
     else
@@ -1886,7 +1881,7 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
     mPage8c = GetPage(3);
     mWin58.mpObject->SetPage(mPage8c.mpObject, 0);
 
-    mHeight = ((SP::cSPEditorVerbIconTray_s005e_5d40*)mPage84.mpObject)->GetHeight() - 10.0f;
+    mHeight = mPage84.mpObject->GetHeight() - 10.0f;
 
     if (temp != 0)
         ((EA::UTFWin::IWindow_s005e_16c0*)temp)->Release();

@@ -9,10 +9,6 @@
 #include <math.h>
 #include <intrin.h>
 #include <string.h>
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetFarClip(float);  // 0x007c4bc0
-}; }
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetViewWindowArgs(float, float);  // 0x007c4b00
     void SetCameraToWorldFromBasis(float*);  // 0x007c4d20
@@ -143,6 +139,7 @@ virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virt
 IGfxService* GetGfxService();                                            // 0x0067dd50
 IGfxDevice*  GetGfxDevice();                                             // 0x0067dda0
 struct cFaceCamera {                                                      // a capture view (thiscall members)
+    void SetFarClip(float f);                                             // 0x007c4bc0
     void SetTarget(void* raster);                                         // 0x007c3cc0
     void SetViewportRect(int x, int y, int w, int h);                     // 0x007c5310
     void SetClearColor(const float* rgba);                                // 0x007c3c20
@@ -421,7 +418,7 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
 
     for (int face = 0; face < 6; face++) {
         cFaceCamera* cam = cameras[face];
-        ((SP::cViewer*)cam)->SetFarClip(farClip);
+        cam->SetFarClip(farClip);
 
         Vec3 d;
         switch (face) {

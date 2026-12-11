@@ -10,10 +10,6 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA {
-struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
-    void SetUnits(int);  // 0x0093a1a0
-}; }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
@@ -87,6 +83,7 @@ extern const wchar_t g_spinnerFmt[];                             // 0x13f01bc
 struct WinBase { void ctor962a10(); void dtor962740(); };
 struct Sw {                                     // EA::Stopwatch
     void ctor(unsigned a, unsigned b);          // 0x0093a560
+    void SetUnits(int u);                       // 0x0093a1a0
 };
 struct IWinSub {
     void SetFlag(unsigned flag, unsigned char on);  // 0x00961760 EA::UTFWin::Window::SetFlag
@@ -549,7 +546,7 @@ void* WinSpinner::Ctor()
     sw->ctor(0, 0);
     *(void**)((char*)self + 0x248) = 0;
     FUN_011e073e((char*)self + 0x24c, 0, 0x30);
-    ((EA::Stopwatch*)sw)->SetUnits(4);
+    sw->SetUnits(4);
     sub->SetFlag(8, 1);
     return self;
 }

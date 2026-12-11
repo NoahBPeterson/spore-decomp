@@ -34,57 +34,6 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
-#include "SP/Accessor.h"
-namespace EA { namespace SSL { class FileSystem; } }
-namespace EA { namespace SSL {
-struct SSLManager {  // defined in UTFSpore_Win32/SSLManager.cpp
-    void RegisterFileSystem(EA::SSL::FileSystem*, bool);  // 0x0094f080
-    bool AddCAFile(char const*);  // 0x0094f0b0
-}; } }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-}; }
-namespace EA {
-struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
-    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
-}; }
-namespace EA { namespace IO {
-struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
-    unsigned int GetFileName(wchar_t*, unsigned int);  // 0x00930cb0
-    unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
-}; } }
-namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    int GetIntProperty(unsigned int) const;  // 0x006a2660
-}; }
-struct bio_method_st;
-struct bio_st;
-bio_st* BIO_new(bio_method_st*);  // 0x01177470
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-struct IPropertyMap;
-bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
-void SetSaveAreaFlag(unsigned char);  // 0x006b1d40
-void SetFlag1630180(unsigned char);  // 0x00762f00
-struct KeyRef6;
-struct Res6;
-bool SP_SaveNamedResource(KeyRef6*, wchar_t const*, Res6*);  // 0x006b4010
-namespace EA { namespace IO { wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
-void FUN_006bb1c0(char const*, unsigned int, unsigned int, char const*);  // 0x006bb1c0
-void FUN_006b2400(unsigned int);  // 0x006b2400
-struct RCObj;
-RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
-void FUN_006b4730();  // 0x006b4730
-void FUN_006bae50();  // 0x006bae50
-int GetSystemPath(int, wchar_t*, bool);  // 0x009323c0
-void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
-bool FUN_006baec0(void*);  // 0x006baec0
-struct EntryFindData;
-void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
-struct ResDerived;
-ResDerived* CreateResDerived();  // 0x007f18e0
-namespace SP { class cApp; }
-SP::cApp* CreateApp();  // 0x007d8dc0
 namespace SP { void SporeAlert(char const*, int, int); }  // 0x006baff0
 void NoOp();  // 0x00c2e4e0
 void* SetSSLManagerGlobal(void*);  // 0x0094f0e0
@@ -161,6 +110,7 @@ struct MServer {
     virtual void PostMessage(int id, void* data, int c); // +0x14
     virtual void SendMessage(int a, int b, int c, int d); // +0x18
 };
+MServer* SP_MessageServer(); // 0x0067dcc0
 
 struct Canvas {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -260,6 +210,7 @@ struct PropWatcher {
 
 struct WatcherVariant : Variant {
     const int32_t* GetInt32() const; // 0x004e41c0
+    uint32_t* GetUInt();             // 0x0041ea00
     bool* GetBool();                 // 0x0041e920
     void SetInt(const unsigned int* v); // 0x00427fd0
 };
@@ -301,6 +252,7 @@ struct JobStopwatch {
     float mfCoeff;
     uint64_t mnEndTime;
     void ctor(int a, int b);             // 0x0093a560
+    void SetTimeLimit(int limit, int b); // 0x0093a480
 };
 
 void SetAsyncResourceManagerGlobal(int); // 0x008d5d10
@@ -443,6 +395,8 @@ struct SSLManager {
     char pad[0x190];
     SSLManager(void* allocator);                                   // 0x0094fc40
     void Init();                                                   // 0x0094fed0
+    void SetLoading(const void* a, int b);                         // 0x0094f080
+    void SetCAFile(const wchar_t* path);                           // 0x0094f0b0
 };
 struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); };    // 0x007c78a0
 }
@@ -960,7 +914,7 @@ void cAppSystem::DeactivateApp()
 {
     mMinimize = true;
     if (mLockCount)
-        ((MServer*)SP::MessageServer())->SendMessage(0x462dde3, 0, 0, 0);
+        SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
 }
 
 // @ 0x007e5f00
@@ -969,7 +923,7 @@ void cAppSystem::ToggleFullscreen()
     bool locked = mLockCount != 0;
     mToggleFullscreen = true;
     if (locked)
-        ((MServer*)SP::MessageServer())->SendMessage(0x462dde3, 0, 0, 0);
+        SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
 }
 
 // @ 0x007e5f30
@@ -978,7 +932,7 @@ void cAppSystem::ToggleDisplay()
     bool locked = mLockCount != 0;
     mToggleDisplay = true;
     if (locked)
-        ((MServer*)SP::MessageServer())->SendMessage(0x462dde3, 0, 0, 0);
+        SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
 }
 
 // @ 0x007e5f60
@@ -1100,7 +1054,7 @@ void cAppSystem::RunJobs(int timeLimit)
 {
     JobStopwatch sw;
     sw.ctor(4, 0);
-    ((EA::LimitStopwatch*)&sw)->SetTimeLimit(timeLimit, 1);
+    sw.SetTimeLimit(timeLimit, 1);
     JobManagerIface* jm = (JobManagerIface*)mJobManager;
     jm->RunJobs(mBaseThread, &sw, 1);
 }
@@ -1213,9 +1167,9 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     AppInit::SSLManager* ssl = new("App", 0, 0, 0, 0) AppInit::SSLManager(EA::Trace::GetDefaultAllocatorX());
     SetSSLManagerGlobal(ssl);
-    ((EA::SSL::SSLManager*)GetSSLManager())->RegisterFileSystem(gSSLGlobal, 1);
+    GetSSLManager()->SetLoading(gSSLGlobal, 1);
     GetSSLManager()->Init();
-    ((EA::SSL::SSLManager*)GetSSLManager())->AddCAFile(gSSLFileSystem.GetCAFileName());
+    GetSSLManager()->SetCAFile(gSSLFileSystem.GetCAFileName());
 
     SetSaveAreaFlag(mDevDirs == false);
     SP_CreateDefaultSaveAreas();
@@ -1242,7 +1196,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     if (mPreferences) {
         const Variant* prop;
-        if (!mPreferences->GetProperty(0x4754439, &prop) || prop->mTypeId != 10 || *((EA::Variant*)prop)->GetUint32() != 9) {
+        if (!mPreferences->GetProperty(0x4754439, &prop) || prop->mTypeId != 10 || *((WatcherVariant*)prop)->GetUInt() != 9) {
             cPropertyList* old = mPreferences;
             if (old) {
                 mPreferences = 0;
@@ -1389,7 +1343,7 @@ bool cAppSystem::HandleMessage(uint32_t msg, void* data)
             if (handle)
                 ((void (__thiscall*)(void*))(*(void***)handle)[4 / 4])(handle);
         }
-        MServer* server = (MServer*)SP::MessageServer();
+        MServer* server = SP_MessageServer();
         if (server)
             server->PostMessage(0xf62ade, data, 0);
         return true;
@@ -1428,7 +1382,7 @@ void QuitCheat::Execute(cArguments* args)
         m->f38 = 0;
     }
     m->val = (int)v;
-    SP::MessageServer()->SendMessage(0x153c326, (int)m, 0, 0);
+    SP_MessageServer()->SendMessage(0x153c326, (int)m, 0, 0);
 }
 
 // the stack viewer the configure step opens a window with
@@ -1921,7 +1875,7 @@ void cAppSystem::OpenURL(const wchar_t* url)
         mURLsToOpen.push_back(s);
     }
     if (mLockCount)
-        ((MServer*)SP::MessageServer())->SendMessage(0x462dde3, 0, 0, 0);
+        SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
 }
 
 // @ 0x007e9db0

@@ -35,37 +35,6 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
-class cInteractable;
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { class cGameData; }
-namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
-}; }
-namespace SP {
-struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
-}; }
-namespace SP {
-struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
-}; }
-namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    bool BoolProp(unsigned int) const;  // 0x006a25a0
-    int GetIntProperty(unsigned int) const;  // 0x006a2660
-}; }
-struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
-    void FUN_00b23560(cInteractable*);  // 0x00b23560
-};
-struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
-    void** FUN_00c73520(void**);  // 0x00c73520
-};
-namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
-struct Matrix33T;
-Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
-void FUN_00b93750(int, int);  // 0x00b93750
 struct UintArray;
 class cCity_s00bf_4170;
 class cTool;
@@ -276,11 +245,11 @@ extern "C" void  FUN_00b93f40(int pos, int self, int p3, int p4);// 0x00b93f40
 extern "C" int   FUN_00b94090(void* a0, void* a1, int type, int id,
                               int unused, int* out, char load);  // 0x00b94090
 extern "C" __declspec(dllimport) int __cdecl msvcr90_rand();     // 0x013cc560 imported rand
-float DAT_01465960 = 70.0f;      // 70.0f
-float DAT_01465984 = 3.402823466e+38f;      // FLT_MAX
-float DAT_014659c8 = 55.0f;      // 55.0f
-float DAT_01465a04 = 48.5f;      // 0x42420000
-float DAT_01465a08 = 65.573f;      // 0x42832560
+extern float DAT_01465960;      // 70.0f
+extern float DAT_01465984;      // FLT_MAX
+extern float DAT_014659c8;      // 55.0f
+extern float DAT_01465a04;      // 0x42420000
+extern float DAT_01465a08;      // 0x42832560
 extern float DAT_013ec4b8;      // 1e-08f
 extern float DAT_01470f1c;      // 2.0f
 extern float DAT_01471064;      // 0.5f
@@ -364,8 +333,8 @@ virtual int v14();
     virtual int v1c();
     virtual int GetSubStream();                             // +0x20
 };
-ScenarioRecord* DAT_0168890c = 0;    // 0x0168890c begin
-ScenarioRecord* DAT_01688910 = 0;    // 0x01688910 end
+extern ScenarioRecord* DAT_0168890c;    // 0x0168890c begin
+extern ScenarioRecord* DAT_01688910;    // 0x01688910 end
 static int RoundEven(float x)
 {
     if (x >= 4194304.0f || x <= -4194304.0f)
@@ -392,17 +361,18 @@ struct BucketArray {
 // ---- items of slice s00b930c0 end
 
 // ---- items of slice s00b94150 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_169ca74 = 0;                                  // 0x169ca74
+extern int   g_169ca74;                                  // 0x169ca74
 extern float g_1688890;                                  // 0x1688890  Vec3 sentinel .x
-float g_1688894 = 0.0f;                                  // 0x1688894  Vec3 sentinel .y
-float g_1688898 = 0.0f;                                  // 0x1688898  Vec3 sentinel .z
+extern float g_1688894;                                  // 0x1688894  Vec3 sentinel .y
+extern float g_1688898;                                  // 0x1688898  Vec3 sentinel .z
 extern float g_1485720;                                  // 0x1485720  1.0f
 extern char  g_1688924[];                                // 0x1688924  Matrix33 const
-float g_1688948 = 0.0f;                                  // 0x1688948  RandomRange hi
-int g_1465a0c[10] = { 1, 2, 3, 4, 6, 5, 7, 8, 9, 10 };                              // 0x1465a0c  tool type ids
-float g_1465968 = 32.0f;                                  // 0x1465968  20.0f
+extern float g_1688948;                                  // 0x1688948  RandomRange hi
+extern int   g_1465a0c[10];                              // 0x1465a0c  tool type ids
+extern float g_1465968;                                  // 0x1465968  20.0f
 void* __cdecl SP_CreateTribe(void*, int, int, int, int, int);   // 0xc93160
 void  __cdecl operator_delete_(void*);                   // 0xf47380
+float* __cdecl Matrix3FromQuaternion(void* dest, const void* quat);      // 0x59c190
 char   __cdecl FUN_00b90cb0(float* pos, float r);                        // 0xb90cb0
 struct cSPTransformOps {
   char raw[0x40];
@@ -421,6 +391,7 @@ struct cTribeBase {
   void  ReserveToolsSlots(int n);                        // 0xc998c0
 };
 struct ListProvider {
+  void  GetList(void* out);                              // 0xc73520
   void* GetPtrList();                                    // 0xc71010
 };
 struct Range { int* begin; int* end; };                  // {begin,end} pair
@@ -508,7 +479,7 @@ extern void __cdecl SwapElems2(void* a, void* b);   // 0xb2af00
 extern "C" int __stdcall SP_WrapCubeFace(int face, unsigned int* a, int* b, int* c, int d, int e); // 0x684ca0
 extern "C" void __stdcall SP_GridFaceTransform(int* a, int* b, int* c);                            // 0xb906f0
 extern "C" unsigned int __stdcall SP_GridFaceMask(int a, int b, int c);                            // 0xb907a0
-int g_156c084int = 128;   // 0x156c084
+extern int g_156c084int;   // 0x156c084
 extern int g_156c060;   // 0x156c060
 extern void* __stdcall SP_CellRecord(int face, int x, int y);  // 0xb90750
 typedef void* (__thiscall* Thiscall0)(void*);
@@ -602,10 +573,10 @@ struct TerrainGrid {
 // ---- items of slice s00b95160 end
 
 // ---- items of slice s00b96180 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int DAT_01688888 = 0;
-int DAT_01688884 = 0;
-float DAT_01688880 = 0.0f;
-float DAT_0168887c = 0.0f;
+extern int   DAT_01688888;
+extern int   DAT_01688884;
+extern float DAT_01688880;
+extern float DAT_0168887c;
 extern char  DAT_01688890;
 extern const char kAllocFile[];
 #pragma warning(disable: 4100)
@@ -863,6 +834,7 @@ virtual void s7();
 };
 class cSPEditorSpeciesManager {
 public:
+    const void* GetProfile(const Key& key);    // 0x004df550
 };
 cSPEditorSpeciesManager* GetSetting9();        // 0x00401090
 void __cdecl FUN_00ae2ed0(void* obj, Key* key);                          // 0x00ae2ed0
@@ -930,6 +902,7 @@ public:
 cGameNounManager_s00b9_81a0* NounManager_s00b9_81a0();      // 0x00b3d300
 class cDirectPropertyList_s00b9_81a0 {
 public:
+    int GetIntProperty(u32 id) const; // 0x006a2660
 };
 extern cDirectPropertyList_s00b9_81a0* g_AppProperties;   // 0x015fd918
 extern RandomLinearCongruential g_Random;      // 0x016888e8
@@ -943,10 +916,10 @@ extern "C" void __cdecl FUN_00cd7d10();     // 0x00cd7d10
 extern "C" void __cdecl FUN_00d3d420();     // 0x00d3d420
 extern "C" void __cdecl FUN_00accbb0();     // 0x00accbb0
 extern "C" void __cdecl FUN_00b1e500();     // 0x00b1e500
-extern const char kNumTribesNearWater[] = "num_tribes_near_water";      // 0x01465bc8
-extern const char kMinDistToNeighborTribe[] = "min_dist_to_neighbor_tribe";  // 0x01465bac
-extern const char kMaxDistToNeighborTribe[] = "max_dist_to_neighbor_tribe";  // 0x01465b90
-extern const char kMaxTribeLocationSlope[] = "max_tribe_location_slope";   // 0x01465b74
+extern const char kNumTribesNearWater[];      // 0x01465bc8
+extern const char kMinDistToNeighborTribe[];  // 0x01465bac
+extern const char kMaxDistToNeighborTribe[];  // 0x01465b90
+extern const char kMaxTribeLocationSlope[];   // 0x01465b74
 extern const float kFloatMax;                 // 0x01465984  FLT_MAX
 extern "C" int  __cdecl FUN_00b3d440();                               // 0x00b3d440
 extern "C" bool __cdecl GetPropertyAsUint32Array(int list, int prop,
@@ -1048,7 +1021,7 @@ struct StarTable {
 
 // ---- items of slice s00b9caa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_1565b18[];   // path-finder grid object
-extern const uint32_t g_TribeSetupLists[15] = { 0xac5c3dad, 0x2beb12f4, 0xec30c6f8, 0xd7ed5418, 0x4832b4f, 0x777ac81d, 0, 0, 0, 0x3bce99e9, 0x3bce99e9, 0x3bce99e9, 0x3bce99e9, 0x3bce99e9, 0x3bce99e9 };   // 0x0146598c, indexed by terrain kind + 3
+extern const uint32_t g_TribeSetupLists[];   // 0x0146598c, indexed by terrain kind + 3
 #pragma intrinsic(sqrt)
 void operator delete[](void* p);                                     // 0x00f47380
 struct Vector3 {
@@ -1147,6 +1120,7 @@ __forceinline bool GetPropertyFloat(PropertyList* list, uint32_t id, float& valu
 bool     GetFloatProperty(PropertyList* list, uint32_t id, float* out);                 // 0x0040cf10
 class cDirectPropertyList {
 public:
+    bool GetBool(uint32_t id);   // 0x006a25a0
 };
 extern cDirectPropertyList* g_DebugProperties;   // 0x015fd918
 #define VPAD4(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
@@ -1532,6 +1506,7 @@ void __cdecl FUN_00bf55d0();                    // 0x00bf55d0
 void __cdecl FUN_00b9fa40();                    // 0x00b9fa40
 void __cdecl FUN_00b9a4d0(void* p);             // 0x00b9a4d0
 void __cdecl FUN_00b96fa0(void* p);             // 0x00b96fa0
+void __cdecl FUN_00b93750(unsigned a, void* p); // 0x00b93750
 // ---- items of slice s00b9f9b0 end
 
 // ---- items of slice s00b99ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1541,7 +1516,7 @@ extern float g_168887c, g_1688880;
 extern "C" int FUN_00b993c0(int v);
 extern int g_168890c;
 extern int g_1688910;
-unsigned char g_1688920 = 0;
+extern unsigned char g_1688920;
 struct Vector3_s00b9_9ed0 {
     float x, y, z;
     Vector3_s00b9_9ed0() {}
@@ -1686,6 +1661,7 @@ struct CivMode {
     Obj* f104;
     ModeObj* FUN_00cf7500();                     // 0x00cf7500
 };
+extern "C" CivMode* FUN_00cf74c0();
 struct TestSys { char pad[0x70]; void* listNext; };
 extern TestSys* g_015fd928;                      // 0x015fd928
 struct Iface {                                   // embedded interface object (vptr at its start)
@@ -1864,6 +1840,7 @@ struct Req {
     int mode;
     char pad3[0x48 - 0x38];
     Vector3_s00b9_9ed0 out;
+    int FUN_00a1ad10();                           // 0x00a1ad10
     void FUN_00ae38f0(int z);                     // 0x00ae38f0
 };
 struct TerrainSphere {
@@ -1877,7 +1854,9 @@ struct NounMgr {
     Tribe* GetPlayerTribe();                      // 0x00bfc5f0
     void FUN_00b21410(void* n);                   // 0x00b21410
     int FUN_00b20790(Req* r);                     // 0x00b20790
+    void FUN_00b23560(Civ* c);                    // 0x00b23560
     TerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
+    void RemoveNoun(int id);                      // 0x00b225d0
 };
 struct Settings {
     SpeciesProfile* GetAvatarProfile();           // 0x004df420
@@ -3193,7 +3172,7 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
     bl = pm->FUN_00b832d0(pos, 20.0f) ? 1 : 0;
 
   Range arr;
-  ((PlanetCls*)self)->FUN_00c73520(&arr);
+  ((ListProvider*)self)->GetList(&arr);
   int n = (int)(((char*)arr.end - (char*)arr.begin) >> 2);
   if (n > 0 && bl) {
     for (int i = 0; i < n; i++) {
@@ -3249,7 +3228,7 @@ bool __cdecl FUN_00b94670(void* self, float* pos, float r1, float r2, float r3, 
   char result = (len < r5) ? 1 : 0;
 
   Range arr;
-  ((PlanetCls*)self)->FUN_00c73520(&arr);
+  ((ListProvider*)self)->GetList(&arr);
   int n = (int)(((char*)arr.end - (char*)arr.begin) >> 2);
   if (n > 0) {
     for (int i = 0; i < n; i++) {
@@ -4507,7 +4486,7 @@ bool FUN_00b98c00(IOSource* source)
         stream = source->GetStreamSource()->GetStream();
         EA::IO::ReadBool8((EA::IO::IStream*)stream, &keep);
 
-        const void* profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetProfile(key);
+        const void* profile = mgr->GetProfile(key);
         if (profile)
         {
             Entry entry;
@@ -4554,7 +4533,7 @@ bool FUN_00b98f00(Vector3_s00b9_81a0* outPos, NounObject** chosen)
 
     if (objects.mpBegin != objects.mpEnd)
     {
-        int index = ((SP::cDirectPropertyList*)g_AppProperties)->GetIntProperty(0x508662a);
+        int index = g_AppProperties->GetIntProperty(0x508662a);
         if (index < 0 || index >= (int)(objects.mpEnd - objects.mpBegin))
             index = (int)g_Random.RandomUint32Uniform((u32)(objects.mpEnd - objects.mpBegin));
         FUN_00d1bef0(index);
@@ -4591,15 +4570,15 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         v = lo;
     float f = (float)v;
     int mode = req->mode;
-    if (((CivMode*)SP::CivModeStrategy())->flag29 == 1) {
+    if (FUN_00cf74c0()->flag29 == 1) {
         if (!g_015fd928 || g_015fd928->listNext == &g_015fd928->listNext) {
-            Obj* o = ((CivMode*)SP::CivModeStrategy())->f104;
+            Obj* o = FUN_00cf74c0()->f104;
             if (o) {
                 o->refs++;
                 ReleaseObj(o);
             }
             o->owner->Cancel(o, 0);
-            Obj** slot = &((CivMode*)SP::CivModeStrategy())->f104;
+            Obj** slot = &FUN_00cf74c0()->f104;
             Obj* old = *slot;
             if (old) {
                 *slot = 0;
@@ -4628,7 +4607,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
             nm->FUN_00b21410(civ);
             civ->ApplyRequest(req);
             if (nm->FUN_00b20790(req) <= 4)
-                ((cListenerBase*)nm)->FUN_00b23560((cInteractable*)civ);
+                nm->FUN_00b23560(civ);
             city->FUN_00be8680(&p, f, pick, 0, 1, 0, 0, mode, rot, 1);
             ((cCommunityEditor*)FUN_00b3d300()->GetPlayerCivilization())->RebuildCityFromTerrainSphere();
             CityHall* hall = city->GetCityHall();
@@ -4639,9 +4618,9 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
             ts->v1178 = ((int*)tv)[0];
             ts->v117c = ((int*)tv)[1];
             ts->v1180 = ((int*)tv)[2];
-            int r = ((SP::cCityData*)req)->GetSize();
+            int r = req->FUN_00a1ad10();
             if (r) {
-                ((SP::cGameNounManager*)FUN_00b3d300())->RemoveNoun((SP::cGameData*)r);
+                FUN_00b3d300()->RemoveNoun(r);
                 req->FUN_00ae38f0(0);
             }
         }
@@ -4659,7 +4638,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         city->F73d0(FUN_00bef920(req->f28), 0);
         ((cCommunityEditor*)civ)->ReduceCitiesOnPlanet((cCity_s00bf_4170*)city);
         city->FUN_00be8680(pos, f, pick, 0, 1, 0, 0, mode, rot, 1);
-        ((SP::cGameNounManager*)FUN_00b3d300())->RemoveNoun((SP::cGameData*)(FUN_00b993c0(req->id)));
+        FUN_00b3d300()->RemoveNoun(FUN_00b993c0(req->id));
         req->id = -1;
     }
     ((cCommunityEditor*)FUN_00b3d300()->GetPlayerCivilization())->CreateVehicleFromTerrainSphere();
@@ -4674,7 +4653,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
     g_SimSingleton->FUN_00ae3230(1);
     uint32_t key2 = 0xb;
     city->f34.v0(civ->f44.find(key2).node->value);
-    ((Simulator::cCityDisplayStrategy*)SP::CivModeStrategy()->FUN_00cf7500())->RefreshCityObject(city);
+    ((Simulator::cCityDisplayStrategy*)FUN_00cf74c0()->FUN_00cf7500())->RefreshCityObject(city);
     return city;
 }
 
@@ -5122,7 +5101,7 @@ void FUN_00b9caa0(void)
             placed += n;
     }
 
-    bool buildPaths = ((SP::cDirectPropertyList*)g_DebugProperties)->BoolProp(0x04d8f5e6);
+    bool buildPaths = g_DebugProperties->GetBool(0x04d8f5e6);
     uint32_t maxPaths = FUN_00ac8fa0((int*)(list.get()), 0xd914eed2, 3);
     float halfWidth = SP::GetPropertyFloat((SP::cPropertyList const*)(list.get()), 0x1d92aa9d, 1.0f) * 0.5f;
     float range = SP::GetPropertyFloat((SP::cPropertyList const*)(list.get()), 0x7f8d0f30, 250.0f);

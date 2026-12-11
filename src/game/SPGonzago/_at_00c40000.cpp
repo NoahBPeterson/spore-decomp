@@ -31,21 +31,6 @@ extern "C" char g_146dfc8[];
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cTribe; }
-namespace SP {
-struct cSPMission {  // defined in SPGonzago/SPMission.cpp
-    void PickRewards();  // 0x00c4a0c0
-}; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
-}; }
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-}; }
-namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
-namespace SP { namespace Achievements { void* GetController(); } }  // 0x00675250
 struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
     void RemoveToolVector194();  // 0x00c46160
 };
@@ -312,6 +297,8 @@ public:
 // ---- items of slice s00c4bc00 end
 
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_01002bd0();                   // SpaceGameGet
+extern "C" void* __cdecl FUN_00675250();
 extern "C" void  __cdecl FUN_006a12a0(void* prop, int key, void* out);   // SP::GetPropertyAsKeyInstance
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)
 extern "C" void  __cdecl FUN_00676e90(void* a, int key, int n);
@@ -330,6 +317,7 @@ struct cPropertyList_s00c4_cb90 : VPad<9, IEmpty> {
 struct cProperty_s00c4_cb90 {
     u8    pad00[0x12];
     short mType;                                                 // +0x12
+    int*  GetUInt();                                             // 0x0041ea00
 };
 struct IMission0 : VPad<27, IEmpty> {
     virtual void StartCompletedFeedbackTimer();                  // 0x06c
@@ -391,6 +379,7 @@ struct cTribe {
     void FUN_00fe5430(int a, int b);                         // 0x00fe5430
 };
 struct cSpaceGame {
+    cTribe* GetPlayerTribe();                                // 0x00bfc5f0
     void    FUN_01005d80(int a, int b);                      // 0x01005d80
 };
 struct cNounObj {                                            // object returned by NounManager::FUN_00f67d90
@@ -527,7 +516,7 @@ extern "C" void  __cdecl FUN_00c48d40(void* self, void* out);
 extern float gNegOneF;   // 0x013eb1bc  -1.0f
 extern float gPosOneF;   // 0x01485720   1.0f
 extern float gZeroF;     // 0x01485378   0.0f
-float gHugeF = 3.402823466e+38f;     // 0x0146dfa0   3.4028235e+38f
+extern float gHugeF;     // 0x0146dfa0   3.4028235e+38f
 extern "C" char g_1601760[];   // cRandomGlobal
 struct FnA68fb0 {
     u32 f(int n);   // 0x00a68fb0 RandomUint32Uniform, thiscall ret 4
@@ -561,6 +550,7 @@ class ThisStubs
     void  RemoveEvent();                 // 0x00dd6d10 cSPUIEventLog::RemoveEvent
     bool  RegisterCallback();            // 0x00dd6b20 cSPUIEventLog::RegisterCallback
     void  MoveNestInit(void* a, void* b);  // 0x00c4db90
+    void  PostInit();                    // 0x00c4a0c0
     bool  GetTagString(int tag, void* out); // 0x00c491c0 cSPMission::GetTagString
     int   HandleMessage(u32 msg, void* arg);  // 0x00c4a6b0 cSPMission::HandleMessage, thiscall ret 8
 };
@@ -668,7 +658,7 @@ struct Vec3Range_s00c4_bdc0 { Vec3_s00c4_bdc0* mpBegin; Vec3_s00c4_bdc0* mpEnd; 
 float g_168f5e8 = 0.0f;   // 0x0168f5e8
 float g_168f5ec = 0.0f;   // 0x0168f5ec
 float g_168f5f0 = 0.0f;   // 0x0168f5f0
-float g_146da4c = 3.402823466e+38f;   // 0x0146da4c
+extern float g_146da4c;   // 0x0146da4c
 
 // the element of the range nearest to *p (a default point when the range is empty)
 Vec3_s00c4_bdc0 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vec3_s00c4_bdc0* p)
@@ -740,9 +730,9 @@ void cSPMissionBiosphere::TriggerHerbivoreBonus()
     case 0xf9f35d90u: ev = 0x2b35f523; break;
     }
     ((cPropertyObject_s00c7_5cc0*)((cNounManager*)SP::NounManager())->FUN_00f67d90())->FUN_00c75cc0(0x2db6dad3, ev);
-    ((SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe()->FUN_00fe5430(0x1e, 1);
-    ((c6_75250Obj*)SP::Achievements::GetController())->FUN_00676e90(0x4a559e78, 1);
-    ((cSpaceGame*)SP::SpaceGameGet())->FUN_01005d80(0, 1);
+    ((cSpaceGame*)FUN_01002bd0())->GetPlayerTribe()->FUN_00fe5430(0x1e, 1);
+    ((c6_75250Obj*)FUN_00675250())->FUN_00676e90(0x4a559e78, 1);
+    ((cSpaceGame*)FUN_01002bd0())->FUN_01005d80(0, 1);
     ((cB3d3d0Obj*)SP::SpaceTrading())->FUN_0103dcc0();
 }
 
@@ -786,7 +776,7 @@ void cSPMissionBiosphere::GetPropertyInstance(void* key, int* out)
     cProperty_s00c4_cb90* p;
     if (prop->GetProperty(0xf924ed02, &p))
         if (p->mType == 10)
-            *out = *((EA::Variant*)p)->GetUint32();
+            *out = *p->GetUInt();
 }
 
 // @ 0x00c4dbf0
@@ -826,7 +816,7 @@ char __fastcall FUN_00c4dce0(void* ecx_this, void* edx)
     if (!((SP::ThisStubs*)ecx_this)->Init())
         return 0;
     ((SP::ThisStubs*)ecx_this)->MoveNestInit((char*)ecx_this + 0x1f4, (char*)ecx_this + 0x1f8);
-    ((SP::cSPMission*)ecx_this)->PickRewards();
+    ((SP::ThisStubs*)ecx_this)->PostInit();
     return 1;
 }
 

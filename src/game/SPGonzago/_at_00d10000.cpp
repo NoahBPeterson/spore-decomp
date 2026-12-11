@@ -26,11 +26,6 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cTribe; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
-}; }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -131,7 +126,7 @@ extern float gDefVec_169dd90;    // 0x0169dd90
 extern float gDefUp_169dd94;     // 0x0169dd94
 extern float g_c5_1486110;       // 0x01486110  5.0f
 extern float g_c1_1485720;       // 0x01485720  1.0f
-float g_c10_1473c70 = 10.0f;      // 0x01473c70  10.0f
+extern float g_c10_1473c70;      // 0x01473c70  10.0f
 typedef unsigned int   uint;
 typedef unsigned char  u8;
 void __fastcall cGameData_ctor(void* self);         // 0x00b18660
@@ -228,7 +223,7 @@ struct cRefObj {
     cRefObj* Init(void* o);
     void Destroy();
 };
-void* gCurrentRot_169dda0 = 0; // 0x0169dda0
+extern void* gCurrentRot_169dda0; // 0x0169dda0
 // ---- items of slice s00d1cdf0 end
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -306,6 +301,7 @@ void* FUN_00f67d90();                     // 0x00f67d90 thiscall GetCurrentTerra
 // ---- items of slice s00d1f650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_gameModeTribe2;    // 0x01654c02
 struct cGameNounManager_s00d1_f650 {
+    void* GetPlayerTribe();                    // 0x00bfc5f0
 };
 struct cTribe {
     int   GetToolOfType(int type);             // 0x00c8f6e0
@@ -885,7 +881,7 @@ unsigned char F_d1fa20(int* p)
     if (p[3] == 4)
         return FUN_00d1f400(p);
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        cTribe* tribe = ((SP::cGameNounManager*)(cTribe*)((cGameNounManager_s00d1_f650*)SP::NounManager()))->GetPlayerTribe();
+        cTribe* tribe = (cTribe*)((cGameNounManager_s00d1_f650*)SP::NounManager())->GetPlayerTribe();
         switch (p[2]) {
         case 5:  return tribe->GetToolOfType(4) != 0;
         case 6:  return tribe->GetToolOfType(5) != 0;

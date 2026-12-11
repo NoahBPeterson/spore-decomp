@@ -18,8 +18,6 @@
 #include "EA/Text/TextStyle.h"
 #include "rw/core/arena/Arena.h"
 void operator delete[](void*);  // 0x00f47380
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 #pragma intrinsic(_InterlockedExchange)
 
 using EA::Allocator::ICoreAllocator;
@@ -100,6 +98,7 @@ struct RectSet {
     void DoInsertValue(void* result, const Rectangle& v, unsigned bForceToLeft); // 0x0089a7d0
 };
 
+RectNode* RBTreeIncrement(RectNode* p); // 0x00921580
 
 struct FixedUIntVec {
     uint32_t* mpBegin;

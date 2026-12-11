@@ -32,8 +32,6 @@
 #include "Spui/cSPUICustomRenderer.h"
 #include "Spui/cSPUILayerManager.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 void CopyRectGlobal(int*);  // 0x0082e4c0
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
@@ -106,6 +104,8 @@ struct IModelMgr {
     virtual uint32_t GetModelGroup(uint32_t id, const char* name);          // slot 10 (+0x28)
 };
 
+extern EA::UTFWin::WindowMgr* __cdecl EA_UTFWin_GetManager();               // 0x00957f30
+extern IModelMgr* __cdecl SP_ModelManager();                                // 0x0067dd80
 
 struct IRefSlot12 {
     virtual ~IRefSlot12();                                                  // slot 0 (+0x00)
@@ -122,6 +122,7 @@ struct IEffectsWorldMgr {
     virtual IRefObject* CreateEffectsWorld(uint32_t id, const char* name);  // slot 19 (+0x4c)
     virtual void RemoveEffectsWorld(uint32_t id);                           // slot 20 (+0x50)
 };
+extern IEffectsWorldMgr* __cdecl SP_EffectsManager();                       // 0x0067ddd0
 
 struct RasterInfo {
     uint32_t mData[7];
@@ -137,6 +138,7 @@ struct IDisplayRaster {
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
     virtual void UnregisterLayer(int id);                                   // slot 20 (+0x50)
 };
+extern IDisplayRaster* __cdecl SP_DisplayRaster();                          // 0x0067dd50
 
 struct ILightingWorldObj : IRefObject {
     virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
@@ -580,7 +582,7 @@ void CustomRenderer::RenderPass(const RectT<int>* rect, void* a2, void* a3, void
         uint32_t w = rect->mRight - rect->mLeft;
         uint32_t h = rect->mBottom - rect->mTop;
         if (w > 0 && h > 0) {
-            RasterInfo* info = SP::Renderer()->GetRasterInfo();
+            RasterInfo* info = SP_DisplayRaster()->GetRasterInfo();
             float f = (float)w * info->mAspectScale / (float)h;
             mViewer.SetAspectRatio(f);
         }
@@ -621,7 +623,7 @@ void CustomRenderer::ReleaseAll()
         mpModelWorld = 0;
         obj->Release();
     }
-    SP::ModelManager()->RemoveModelWorld(mModelWorldId);
+    SP_ModelManager()->RemoveModelWorld(mModelWorldId);
     mModelWorldId = 0;
     _ReadWriteBarrier();
     if (mpEffectsWorld) {
@@ -631,7 +633,7 @@ void CustomRenderer::ReleaseAll()
         _ReadWriteBarrier();
         obj->Release();
     }
-    SP::EffectsManager()->RemoveEffectsWorld(mEffectsWorldId);
+    SP_EffectsManager()->RemoveEffectsWorld(mEffectsWorldId);
     mEffectsWorldId = 0;
     mpLightingWorld->ShutdownWorld();
     if (mpLightingWorld) {
@@ -705,7 +707,7 @@ void LayeredObject::RenderEnd()
     while (it != end) {
         RetailMWModel** cur = it++;
         RetailMWModel* model = *cur;
-        IModelMgr* mgr = (IModelMgr*)SP::ModelManager();
+        IModelMgr* mgr = SP_ModelManager();
         uint32_t idx = mgr->GetModelGroup(0x32fab27, 0);
         if (idx < 0x40) {
             model->mGroups[idx >> 5] &= ~(1u << (idx & 0x1f));
@@ -852,7 +854,7 @@ bool LayeredObject::RenderBegin(int id)
 
     for (; it != end; ++it) {
         RetailMWModel* obj = *it;
-        uint32_t idx = ((IModelMgr*)SP::ModelManager())->GetModelGroup(0x32fab27, 0);
+        uint32_t idx = SP_ModelManager()->GetModelGroup(0x32fab27, 0);
         if (idx < 0x40) {
             obj->mGroups[idx >> 5] |= 1u << (idx & 0x1f);
         }
@@ -1288,7 +1290,7 @@ void cSPUICustomRenderer::AddLayer(SP::cILayer* obj, unsigned int a, unsigned in
 void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsWorldId, void* lightingWorld)
 {
     mModelWorldId = modelWorldId;
-    IRefObject* world = ((IModelMgr*)SP::ModelManager())->CreateModelWorld(modelWorldId, 0, false);
+    IRefObject* world = SP_ModelManager()->CreateModelWorld(modelWorldId, 0, false);
     if (world != mpModelWorld) {
         IRefObject* old = mpModelWorld;
         if (world) world->AddRef();
@@ -1311,7 +1313,7 @@ void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsW
         mpLightingWorld->SetLightingWorld(lightingWorld);
         AddLayer(mpLightingWorld->AsLayer(), 0x12, 0);
         mEffectsWorldId = effectsWorldId;
-        IRefObject* ew = ((IEffectsWorldMgr*)SP::EffectsManager())->CreateEffectsWorld(effectsWorldId, 0);
+        IRefObject* ew = SP_EffectsManager()->CreateEffectsWorld(effectsWorldId, 0);
         if (ew != mpEffectsWorld) {
             IRefObject* old = mpEffectsWorld;
             if (ew) ew->AddRef();
@@ -1396,7 +1398,7 @@ void cSPUILayerManager::RemoveAllObjects()
 // @ 0x0080f920
 void cSPUILayerManager::DrawLayer(unsigned int a, unsigned int b, const cViewer* const* c, SP::cRenderStats* d)
 {
-    EA::UTFWin::WindowMgr* mgr = (EA::UTFWin::WindowMgr*)EA::UTFWin::GetManager();
+    EA::UTFWin::WindowMgr* mgr = EA_UTFWin_GetManager();
     if (!mgr) return;
     cDirectPropertyList* props = sAppProperties;
     if (props) {
@@ -1443,7 +1445,7 @@ void cSPUIModelsAndEffectsRenderer::Init(unsigned int modelWorldId, unsigned int
 bool cSPUILayerManager::Shutdown()
 {
     if (mbInitialized) {
-        SP::Renderer()->UnregisterLayer(0x1e);
+        SP_DisplayRaster()->UnregisterLayer(0x1e);
         RemoveAllObjects();
         LayerInfoSlotVec* vec = &mLayerInfos;
         for (int i = 0; i < 15; ++i) {
@@ -1462,7 +1464,7 @@ bool cSPUILayerManager::Shutdown()
             mpModelWorld = 0;
             host->Release();
         }
-        SP::ModelManager()->RemoveModelWorld(0x032fab08);
+        SP_ModelManager()->RemoveModelWorld(0x032fab08);
         mbInitialized = 0;
     }
     return true;
@@ -1511,7 +1513,7 @@ RetailMWModel* LayeredObject::AddModel(RetailMWModel* orig)
         memcpy(&orig->mTz, &sDefaultModelTz, sizeof(float));
         orig->mTransformFlags = 0;
         orig->mModCount = 0;
-        uint32_t grp = ((IModelMgr*)SP::ModelManager())->GetModelGroup(0x032fab27, 0);
+        uint32_t grp = SP_ModelManager()->GetModelGroup(0x032fab27, 0);
         if (grp < 0x40)
             orig->mGroups[grp >> 5] &= ~(1u << (grp & 0x1f));
         orig->mRefCount++;

@@ -12,9 +12,6 @@
 #include <math.h>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
-    void InstallA(char const*, int, int);  // 0x00a6f9c0
-};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -33,7 +30,7 @@ using EA::ArgScript::cArguments;
 using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
-float kFXMaxFloat = 3.402823466e+38f;                         // 0x015b0cb0
+extern float kFXMaxFloat;                         // 0x015b0cb0
 extern wchar_t gEmptyString16;                    // 0x01667bac eastl::gEmptyString16
 extern wchar_t gEmptyString16End;                 // 0x01667bad
 extern const char* PTR_s_terrainDistribute;       // 0x015b0c74
@@ -66,6 +63,7 @@ struct cEffectsParser {
     void* GetInheritedDescription(const char* const* args, int count, int typeId); // 0x00a6fae0
 };
 struct cDescInstaller {
+    void Install(void* name, int typeId, void* desc);                           // 0x00a6f9c0
 };
 
 // Local retail layout for cTerrainDistributeInfo / cTypeInfo:
@@ -694,7 +692,7 @@ void cTerrainDistributeCommand::OnEndBlock(char end)
                 t->mEffectInfo.mpEnd = p;
             }
         }
-        ((DescInstaller*)mState)->InstallA((void*)mString.mpBegin, 0x2a, neu);
+        ((cDescInstaller*)mState)->Install((void*)mString.mpBegin, 0x2a, neu);
     }
     if (mString.mpBegin != mString.mpEnd) {
         *(char*)mString.mpBegin = 0;

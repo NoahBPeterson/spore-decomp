@@ -7,8 +7,6 @@
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
-namespace SP { class cIModelWorld; }
-namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 struct IUnknown_s00a0_3da0;
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
@@ -116,6 +114,8 @@ public:
     cGamePlantView* Create(cSpatialObject* pObject);
 };
 void* operator new(size_t nSize, void* pPlace);
+void* GonzagoModelWorld(void* pFirst, void* pSecond);
+void* GonzagoModelWorld();
 void* GetEffectManager();
 void* GetEffectSystem();
 float GetPlantGrowth();
@@ -256,7 +256,7 @@ void cGamePlantView::HandleSimulationUpdate(void* pParam2, uint32_t nParam3)
             mpAnimated->mfEffectValue = GetPlantGrowth();
             SetCreatureAttachments(mpAnimated, pModel);
             SetModelEffect(mpAnimated, mpAnimated);
-            void* pWorld = SP::GonzagoModelWorld();
+            void* pWorld = GonzagoModelWorld();
             ((cDispatchObject*)pWorld)->Call(0xb4, (void*)mpAnimated, (uint32_t)0);
         }
         uint32_t* pParams = (uint32_t*)((cDispatchObject*)pModel)->Call(0x2c);
@@ -303,7 +303,7 @@ cGamePlantView* cGamePlantView::Create(cSpatialObject* pObject)
     uint32_t nType = *(uint32_t*)((uint8_t*)pModel + 0xac);
     (void)nType;
     if (nType == 0) {
-        void* pWorld = SP::GonzagoModelWorld((uint8_t*)this + 0x24, (uint8_t*)this + 0x18);
+        void* pWorld = GonzagoModelWorld((uint8_t*)this + 0x24, (uint8_t*)this + 0x18);
         ((cDispatchObject*)pView)->Call(0x28, pObject, (uint32_t)(intptr_t)pWorld);
     } else {
         ((cDispatchObject*)pView)->Call(0x24, pObject);

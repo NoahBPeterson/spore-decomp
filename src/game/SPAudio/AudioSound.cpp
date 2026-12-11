@@ -18,11 +18,6 @@
 #include <string.h>
 #include <xmmintrin.h>
 void operator delete[](void*);  // 0x00f47380
-struct DecalCell;
-struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
-    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
-};
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct PHNode;
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
     String8Local& assign(char const*);  // 0x006a4380
@@ -74,8 +69,8 @@ extern const float kDefaultVecZ;                // 0x0166d9e8
 extern char kEmptyStringBuf[];                  // 0x01667bac
 
 struct RetailAudioSound;
-RetailAudioSound** gActiveCellsBegin = 0;    // 0x0166d9bc
-RetailAudioSound** gActiveCellsEnd = 0;      // 0x0166d9c0
+extern RetailAudioSound** gActiveCellsBegin;    // 0x0166d9bc
+extern RetailAudioSound** gActiveCellsEnd;      // 0x0166d9c0
 
 template<int N> inline void ScratchSlots() { uint32_t slots[N]; }
 inline const float& FloatMin(const float& a, const float& b) { return (b < a) ? b : a; }
@@ -260,6 +255,7 @@ struct IRetailAudioSystem {
     virtual float GetSpeed(AudioVec3* pos);                                          // +0x1a8
 };
 
+IRetailAudioSystem* GetAudioSystemAT();                                              // 0x00a206f0 EA::Audio::GetSystemAT
 
 template <class T> struct DestructRef {
     T* p;
@@ -611,6 +607,7 @@ struct SoundCellVec {
     }
     SoundCellVec* Assign(const SoundCellVec& other);                                 // 0x00a1e520
     void* DoAssign(unsigned count, void* first, void* last);
+    void Insert(RetailAudioSound** pos, RetailAudioSound** value);                   // 0x00a80dd0
 };
 
 struct CopyOnWriteVec {
@@ -907,7 +904,7 @@ void RetailAudioSound::RequestStopImpl(uint32_t reason, uint8_t flags)
         mFlags |= 0x80;
         mStopReason = reason;
         mbHardStop = flags;
-        IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+        IRetailAudioSystem* sys = GetAudioSystemAT();
         sys->PostStopEvent(0x63e3de7, mInstanceId, reason, flags, this);
     }
 }
@@ -1184,7 +1181,7 @@ void RetailAudioSound::UpdateGainAndDistanceImpl(float param)
     float gain;
     if (mPositionFlags == 0xf) {
         if (mbDirect) {
-            IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+            IRetailAudioSystem* sys = GetAudioSystemAT();
             AudioVec3* pos = sys->GetListenerPosition(mPosHandle);
             UpdateCells(param, pos);
             gain = mDirectGain1;
@@ -1194,7 +1191,7 @@ void RetailAudioSound::UpdateGainAndDistanceImpl(float param)
             mEffectiveGain = mDirectGain0 * gain;
             mDistanceToListener = (float)fabs((float)sqrt(dx * dx + dy * dy + dz * dz));
         } else {
-            IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+            IRetailAudioSystem* sys = GetAudioSystemAT();
             AudioVec3* pos = sys->GetListenerPosition(mPosHandle);
             float dx = mPosition.x - pos->x;
             float dy = mPosition.y - pos->y;
@@ -1231,7 +1228,7 @@ bool RetailAudioSound::AttachToParent()
         mFlags |= 0x10;
     }
     if (!(mFlags & 8)) {
-        IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+        IRetailAudioSystem* sys = GetAudioSystemAT();
         sys->RegisterTickable(this);
         mFlags |= 8;
     }
@@ -1274,7 +1271,7 @@ bool RetailAudioSound::ConfigurePrimitivesImpl()
             }
         }
         AudioAutoRef<IRetailAudioPrimitive> sysPrim;
-        IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+        IRetailAudioSystem* sys = GetAudioSystemAT();
         sysPrim.Reset();
         if (sys->GetPrimitive(sourceKey, &sysPrim)) {
             if (prim.p) {
@@ -1357,7 +1354,7 @@ int RetailAudioSound::TickInternalImpl(int unused, float dt, bool force)
         mPauseGain = finalGain;
         if (mbDistanceDirty && mPositionFlags == 0xf) {
             static_cast<IRetailAudioMixable*>(this)->MixSetProperty(0x8c37ecc7, mDistanceToListener, 1);
-            static_cast<IRetailAudioMixable*>(this)->MixSetProperty(0xdb495023, ((IRetailAudioSystem*)EA::Audio::GetSystemAT())->GetSpeed(&mPosition), 1);
+            static_cast<IRetailAudioMixable*>(this)->MixSetProperty(0xdb495023, GetAudioSystemAT()->GetSpeed(&mPosition), 1);
             if (mbDirect) {
                 mpEmitter->SetProperty(0x50c5d67, mDirectPosition.x, 1);
                 mpEmitter->SetProperty(0x50c5d66, mDirectPosition.y, 1);
@@ -1379,7 +1376,7 @@ int RetailAudioSound::TickInternalImpl(int unused, float dt, bool force)
                 float o3 = mWetLevelResponse.GetOutputValue(mDistanceToListener);
                 lp = FloatMax(mLowPassCutoff, o3);
                 if (mFlags & 0x4000) {
-                    AudioVec3* listenerPos = ((IRetailAudioSystem*)EA::Audio::GetSystemAT())->GetListenerPosition(mPosHandle);
+                    AudioVec3* listenerPos = GetAudioSystemAT()->GetListenerPosition(mPosHandle);
                     AudioVec3 delta;
                     delta.x = listenerPos->x - mPosition.x;
                     delta.y = listenerPos->y - mPosition.y;
@@ -1522,7 +1519,7 @@ void RetailAudioSound::SetDataImpl(uint32_t id, void* arg, uint32_t size)
     case 0xbdc98ce5: mAtmosphericResponse.SetResponseCurveData((const char*)arg, 0); break;
     case 0x2fe09c83: {
         ((String8Local*)&mSendName)->assign((char const*)arg);
-        IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+        IRetailAudioSystem* sys = GetAudioSystemAT();
         mSubmixId = sys->LookupSampleId(arg);
         break;
     }
@@ -1617,7 +1614,7 @@ bool RetailAudioSound::CompareProperties(RetailAudioSound* other)
     if (other->mSoundId != mSoundId)
         return false;
 
-    IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+    IRetailAudioSystem* sys = GetAudioSystemAT();
     if (sys->LookupPrimitiveProperty(0x71bc3009) == 0) {
         if (fabs(other->mAverageSpeed - mAverageSpeed) > 0.2f)
             return false;
@@ -1680,7 +1677,7 @@ void IRetailAudioMixable::DispatchSetProperty(uint32_t key, float value, bool ar
     if (!IsZeroOrNormalFloat(value) && !IsDenormalFloat(value))
         return;
 
-    IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+    IRetailAudioSystem* sys = GetAudioSystemAT();
     IRetailAudioPrimitive* sysPrim = sys->LookupPrimitiveProperty(key);
     if (sysPrim != 0) {
         FixedHashHeader* ht = (FixedHashHeader*)((char*)this + 0x514);
@@ -1874,7 +1871,7 @@ bool IRetailAudioMixable::DispatchConnectPrimitive(uint32_t key, IRetailAudioPri
         return true;
     }
 
-    IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+    IRetailAudioSystem* sys = GetAudioSystemAT();
     IRetailAudioPrimitive* sysPrim = sys->LookupPrimitiveProperty(key);
     if (sysPrim == 0)
         return false;
@@ -2079,7 +2076,7 @@ void RetailAudioSound::AddCellImpl(RetailAudioSound* cell)
         v->mpEnd = pos + 1;
         if (pos != 0) *pos = p;
     } else {
-        ((DecalCellVector*)v)->DoInsertValue(pos, &cell);
+        v->Insert(pos, &cell);
         p = cell;
     }
     p->AddRef();
@@ -2119,7 +2116,7 @@ void RetailAudioSound::UpdateCellsImpl(int unused, AudioVec3* listenerPos)
 
     {
         RetailAudioSound* self = this;
-        ((DecalCellVector*)&gActiveCellsBegin)->DoInsertValue(gActiveCellsEnd, &self);
+        ((SoundCellVec*)&gActiveCellsBegin)->Insert(gActiveCellsEnd, &self);
     }
 
     RetailAudioSound** begin = gActiveCellsBegin;
@@ -2221,7 +2218,7 @@ char RetailAudioSound::ConfigureNoteImpl()
     key.groupId = 0x021407ee;
     key.typeId = 0x03055f61;
 
-    IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+    IRetailAudioSystem* sys = GetAudioSystemAT();
     ResourceInstrumentBank* bank = mpInstrumentBank;
     if (bank != 0) {
         mpInstrumentBank = 0;
@@ -2258,7 +2255,7 @@ char RetailAudioSound::ConfigureNoteImpl()
     vals[3] = zone.mVolEnvRelease;
 
     for (uint32_t i = 0; i < 4; ++i) {
-        IRetailAudioSystem* audioSys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+        IRetailAudioSystem* audioSys = GetAudioSystemAT();
         uint32_t propKey = keys[i];
         IRetailAudioPrimitive* found = audioSys->LookupPrimitiveProperty(propKey);
         if (found != 0) {
@@ -2372,7 +2369,7 @@ void RetailAudioSound::Teardown()
     // mpAtmosphericPrimitive
     if (mpAtmosphericPrimitive != 0) {
         for (uint32_t* it = mRoutedGroupIds.mpBegin; it != mRoutedGroupIds.mpEnd; ++it) {
-            IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+            IRetailAudioSystem* sys = GetAudioSystemAT();
             IRetailAudioMixable* group = sys->LookupGroupMixable(*it);
             if (group != 0)
                 group->MixDisconnectPrimitive(mAtmosphericPropertyId, mpAtmosphericPrimitive);
@@ -2407,7 +2404,7 @@ void RetailAudioSound::SubscribeToGroupsFromSymbolImpl(const char* symbol)
 
         mGroups.push_back(hash);
 
-        IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+        IRetailAudioSystem* sys = GetAudioSystemAT();
         sys->SubscribeToGroup(hash, this);
 
         ch = *symbol;
@@ -2439,7 +2436,7 @@ void RetailAudioSound::UnsubscribeFromGroupsFromSymbolImpl(const char* str)
             hash = hash * 0x1000193 ^ (uint32_t)tolower((unsigned char)*p);
         mGroups.push_back(hash);
         IRetailAudioMixable* mixable = this;
-        IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+        IRetailAudioSystem* sys = GetAudioSystemAT();
         sys->UnsubscribeFromGroup(hash, mixable);
         while (*p != 0 && !isalnum(*p))
             ++p;
@@ -2485,7 +2482,7 @@ void RetailAudioSound::CreatePrimitiveImpl(uint32_t id)
 {
     float gain;
     if (mConfiguration.GetPropertyAsFloat(id, &gain)) {
-        IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+        IRetailAudioSystem* sys = GetAudioSystemAT();
         if (sys->LookupPrimitiveProperty(id)) {
             RetailFxPrimitive* p = new RetailFxPrimitive(this);
             {
@@ -2558,7 +2555,7 @@ void RetailAudioSound::CopyStateFromImpl(RetailAudioSound* src)
     else
         mFlags &= ~0x20u;
 
-    IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+    IRetailAudioSystem* sys = GetAudioSystemAT();
     sys->RegisterTickable(this);
     mFlags |= 8;
     mPauseGain = -1.0f;
@@ -2678,7 +2675,7 @@ static inline uint32_t CurveKeyId(uint32_t x) { return x; }
 bool RetailAudioSound::ConfigureSound()
 {
     ReleaseRegisterPrimitives();
-    IRetailAudioSystem* sys = (IRetailAudioSystem*)EA::Audio::GetSystemAT();
+    IRetailAudioSystem* sys = GetAudioSystemAT();
     if (sys == 0)
         return false;
     RetailConfigAggregate* cfg = &mConfiguration;
@@ -2798,7 +2795,7 @@ bool RetailAudioSound::ConfigureSound()
             static_cast<RetailFxPrimitive*>((IRetailAudioPrimitive*)mpAtmosphericPrimitive)->SetLevel(1.0f);
             while (uCount--) {
                 uint32_t id = *uArr++;
-                IRetailAudioMixable* group = ((IRetailAudioSystem*)EA::Audio::GetSystemAT())->LookupGroupMixable(id);
+                IRetailAudioMixable* group = GetAudioSystemAT()->LookupGroupMixable(id);
                 if (group)
                     group->MixConnectPrimitive(mAtmosphericPropertyId, mpAtmosphericPrimitive);
             }
@@ -2806,7 +2803,7 @@ bool RetailAudioSound::ConfigureSound()
     }
     void* sendPtr = (void*)cfg->GetPropertyAsChar16Ptr(0x2fe09c83);
     if (sendPtr)
-        mSubmixId = ((IRetailAudioSystem*)EA::Audio::GetSystemAT())->LookupSampleIdByPtr(sendPtr);
+        mSubmixId = GetAudioSystemAT()->LookupSampleIdByPtr(sendPtr);
     ConfigurePrimitives();
     return true;
 }

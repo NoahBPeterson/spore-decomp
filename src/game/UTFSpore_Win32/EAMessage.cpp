@@ -14,10 +14,6 @@
 #include "EA/Thread/Mutex.h"
 #include "EA/LimitStopwatch.h"
 void operator delete[](void*);  // 0x00f47380
-struct VMHash {  // defined in SPAudio/SPAudioVoiceManagerEAPD.cpp
-    unsigned int erase(unsigned int const&);  // 0x00a460d0
-};
-Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bb0
 struct StarDeque {  // defined in SPGonzago/SPStarmap.cpp
     void clear();  // 0x00996460
 };
@@ -34,6 +30,7 @@ typedef eastl::deque<Message, eastl::allocator, 8> MessageDequeBase;
 typedef eastl::DequeIterator<Message, Message*, Message&, 8> MessageDequeIterBase;
 
 // unnamed retail callees and globals (address in the comment)
+extern void* CopyHandlerInfoRange(void* first, void* last, void* dst);                        // 0x00951bb0
 extern void* CopyPtrArray(void* dst, const void* src, unsigned int bytes);                             // 0x011e0744
 extern "C" __declspec(dllimport) void* memmove(void* dst, const void* src, unsigned int n);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
@@ -97,6 +94,7 @@ struct HashTableOps : public HandlerInfoMap {
     void allocateBuckets(HandlerMapNode** buckets, unsigned int count); // 0x00693230
     void find(void* outIter, const unsigned int* key);                  // 0x00645ed0
     __declspec(noalias) void findNoAlias(void* outIter, const unsigned int* key) const; // 0x00645ed0
+    void eraseKey(const unsigned int* key);                             // 0x00a460d0
     HashInsertResult insertValue(const HashValPair& val, HashTrueType); // 0x00902290
     HashMapIter end() { return HashMapIter(mpBucketArray + mnBucketCount); }
 };
@@ -647,7 +645,7 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
                             operator delete[](cur);
                         }
                         operator delete[](list);
-                        ((VMHash*)tbl)->erase(&id);
+                        tbl->eraseKey(&id);
                     }
                 }
                 break;
@@ -933,10 +931,10 @@ void HandlerStackVector::insertAt(HandlerInfo* pos, HandlerInfo* val)
     if (count != 0)
         fresh = static_cast<HandlerInfo*>(operator new[](count * sizeof(HandlerInfo), "EASTL", 0, 0, kAllocFile, 0xd1));
 
-    HandlerInfo* mid = static_cast<HandlerInfo*>(uninitialized_copy_Rec20(this->mpBegin, pos, fresh));
+    HandlerInfo* mid = static_cast<HandlerInfo*>(CopyHandlerInfoRange(this->mpBegin, pos, fresh));
     if (mid != 0)
         CopyHandlerInfo(*mid, *val);
-    HandlerInfo* nend = static_cast<HandlerInfo*>(uninitialized_copy_Rec20(pos, this->mpEnd, mid + 1));
+    HandlerInfo* nend = static_cast<HandlerInfo*>(CopyHandlerInfoRange(pos, this->mpEnd, mid + 1));
     if (this->mpBegin != 0 && this->mpBegin != this->mpStackBase)
         operator delete[](this->mpBegin);
     this->mpBegin = fresh;

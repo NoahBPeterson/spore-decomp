@@ -21,14 +21,6 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-namespace eastl { class allocator; }
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-}; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     bool IsSoothingSongActive();  // 0x00c75650
 };
@@ -541,6 +533,7 @@ virtual void  M24();
 struct cProperty {
     uint8_t  mPad00[0x12];                                             // +0x00
     uint16_t mType;                                                    // +0x12
+    int* GetInt();                                                     // 0x41e990
 };
 struct cPropertyList : IRefCount {
 virtual void  L08();
@@ -868,6 +861,7 @@ struct WStr_s00e2_b9d0
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
     void RangeInitialize(const wchar_t* s);                  // 0x00579a90 (this = string)
+    void assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
 };
 }
 namespace civroll {
@@ -1103,7 +1097,7 @@ void cSPUIRolloverCivCityHall::read_properties()
             cPropertyList* list = (cPropertyList*)props.mpObject;
             cProperty* prop;
             if (list->GetProperty(0x1b53f12, &prop) && prop->mType == 9)
-                mValueA0 = (uint32_t)*((EA::Variant*)prop)->GetInt();
+                mValueA0 = (uint32_t)*prop->GetInt();
         }
     }
 }
@@ -1236,7 +1230,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
             WStr_s00e2_b9d0 tmp;
             WStr_s00e2_b9d0* r = (WStr_s00e2_b9d0*)FUN_006309e0(&tmp, (short const*)gwPlus, (WStr const*)&text);
             if (r != &text)
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(r->mpBegin, r->mpEnd);
+                text.assign(r->mpBegin, r->mpEnd);
             WStr_Free(tmp);
         }
         child->SetColor(0xff00ff00);
@@ -1247,7 +1241,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
             WStr_s00e2_b9d0 tmp;
             WStr_s00e2_b9d0* r = (WStr_s00e2_b9d0*)FUN_006309e0(&tmp, (short const*)gwMinus, (WStr const*)&text);
             if (r != &text)
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(r->mpBegin, r->mpEnd);
+                text.assign(r->mpBegin, r->mpEnd);
             WStr_Free(tmp);
         }
         child->SetColor(0xffff0000);

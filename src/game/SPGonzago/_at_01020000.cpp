@@ -13,9 +13,6 @@ using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
 void operator delete[](void*);  // 0x00f47380
-struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
-    void UpdateBodies(float);  // 0x00c86390
-};
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
@@ -91,6 +88,7 @@ extern cSPBackgroundSimManager* g_pBackgroundSim;        // 0x16dda8c
 class cSolarSystem {
 public:
     void Tick(int32_t nDelta);
+    void SetStarCharge(float fCharge);
     cDispatchObject* GetPlanet(int32_t nIndex);
 };
 class cSimPlanetLowLOD {
@@ -108,6 +106,7 @@ struct Vec3 {
     float mY;
     float mZ;
 };
+void* ObjectTemplateDB();
 void ConstraintInit(void* pOut, uint32_t nA, int nB, uint32_t nC);
 void FilterApply(void* pOut, uint32_t nCount);
 void FilterEvaluate(void* pA, void* pB);
@@ -334,7 +333,7 @@ void AdvanceBackgroundSim(int32_t nDelta)
         return;
 
     float fCharge = (float)(uint32_t)nDelta * g_fBackgroundTickScale;
-    ((cSolarSystem_s00c8_5a30*)pSystem)->UpdateBodies(fCharge);
+    pSystem->SetStarCharge(fCharge);
 }
 
 // @ 0x0102c7f0
@@ -346,7 +345,7 @@ void ApplyFilterConstraints(void* pUnused, char bSecond)
     filter.mY = 0.0f;
     filter.mZ = 0.0f;
 
-    void* pDatabase = SP::ObjectTemplateDB();
+    void* pDatabase = ObjectTemplateDB();
     (void)pDatabase;
     uint8_t constraint[0x30];
     ConstraintInit(constraint, 0x2dd90af, 0, 0x476a98c7);
@@ -573,12 +572,12 @@ void cSlotPool_s0102_f0d0::Reset()
         if ((uint)mSlotMask & (1u << slot)) {
             Triple* p = entry;
             for (int i = 7; i != 0; --i) {
-                ((VtableProto*)SP::ObjectTemplateDB())->p58(p, 0);
+                ((VtableProto*)ObjectTemplateDB())->p58(p, 0);
                 ++p;
             }
         }
         if ((uint)mCacheMask & (1u << slot))
-            ((VtableProto*)SP::ObjectTemplateDB())->p58(cache, 0);
+            ((VtableProto*)ObjectTemplateDB())->p58(cache, 0);
         ++cache;
         ++slot;
         entry += 7;

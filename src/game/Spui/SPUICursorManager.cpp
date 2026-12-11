@@ -23,10 +23,6 @@
 #include "eastl/string.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace eastl { struct rbtree_node_base; }
@@ -42,8 +38,8 @@ __declspec(dllimport) void* __stdcall LoadImageW(void* hinst, const wchar_t* nam
 }
 
 // Globals (retail addresses in comments)
-float sCursorAttachmentOffsetX = 32.0f;  // 0x015435bc
-float sCursorAttachmentOffsetY = 32.0f;  // 0x015435c0
+extern float sCursorAttachmentOffsetX;  // 0x015435bc
+extern float sCursorAttachmentOffsetY;  // 0x015435c0
 
 struct ICursorAppSystem {
   virtual void slot00();
@@ -168,6 +164,7 @@ struct ICursorProc {
 };
 
 struct CursorVariant : EA::Variant {
+  float* GetFloat() const;  // 0x0041ea70
 };
 
 struct IPropertyListView {
@@ -322,6 +319,7 @@ struct CursorByteBuffer {
 
 // External callees and vtables (retail addresses in comments)
 void* __stdcall UI_GetAllocator();                                                         // 0x009512c0
+ICursorAppSystem* __cdecl SP_AppSystem();                                                  // 0x0067dd00
 ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
 void __cdecl GetCursorPositionFloat(float* outX, float* outY);                             // 0x00804ed0
@@ -363,7 +361,7 @@ void cSPUICursorManager::Show()
 {
   if (++mHideCount == 1) {
     Refresh();
-    SP::AppSystem()->ShowSystemCursor(1);
+    SP_AppSystem()->ShowSystemCursor(1);
   }
 }
 
@@ -372,7 +370,7 @@ void cSPUICursorManager::Hide()
 {
   if (mHideCount > 0) {
     if (--mHideCount == 0) {
-      SP::AppSystem()->ShowSystemCursor(0);
+      SP_AppSystem()->ShowSystemCursor(0);
       Refresh();
     }
   }
@@ -526,10 +524,10 @@ void LoadAttachmentOffsets()
   if (pm->GetPropertyList(0x5c770db7, propList.AsOutParam())) {
     const CursorVariant* prop;
     if (propList.mpObject && propList.mpObject->GetProperty(0x1bae779, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
-      sCursorAttachmentOffsetX = *((EA::Variant*)prop)->GetFloat();
+      sCursorAttachmentOffsetX = *prop->GetFloat();
     }
     if (propList.mpObject && propList.mpObject->GetProperty(0x1bae783, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
-      sCursorAttachmentOffsetY = *((EA::Variant*)prop)->GetFloat();
+      sCursorAttachmentOffsetY = *prop->GetFloat();
     }
   }
 }

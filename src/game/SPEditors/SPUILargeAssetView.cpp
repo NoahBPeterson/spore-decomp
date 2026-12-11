@@ -11,20 +11,6 @@
 #include <stdio.h>
 struct IItem;
 struct Params;
-struct Panel {  // defined in SPEditors/SPUIAssetVerbs.cpp
-    void Update(bool, Params const*, IItem*);  // 0x006571e0
-};
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    void Shutdown(bool);  // 0x00811ad0
-};
-namespace SP { void* StatusDisplay(); }  // 0x0067de40
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-struct DeclareParam;
-bool FUN_004eb930(DeclareParam const&, DeclareParam const&);  // 0x004eb930
-struct IItem;
-struct Params;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
@@ -87,6 +73,7 @@ extern int gVt13ef094;   // 0x013ef094
 typedef void  (__thiscall *FnVoidI)(void*, int);
 struct Sub70_s0066_bf70 { void FUN_00f47040(); };   // 0x00f47040  (thiscall: pointer in ecx, no stack args)
 void* __cdecl SP_AppSystem();                        // 0x0067dd00
+void  __cdecl FUN_00571db0(void* h, void* a, void* b, void* c, void* d);
 struct RefObj_s0066_bf70 {
     virtual void v0();
     virtual int  Release();
@@ -96,8 +83,9 @@ struct cSPUILayout_s0066_bf70 {
     virtual void s0();
     virtual void s1();
     virtual int  Release();
+    void Shutdown(bool);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
-struct Sub64 { };
+struct Sub64 { void FUN_006571e0(int, int, int); };
 struct Cb70 {
     Cb70* FUN_0066cb70(unsigned flags);
 };
@@ -154,6 +142,7 @@ struct Singleton67de40
 	virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
 	virtual WinMgrObj* GetTarget();                       // +0x20
 };
+Singleton67de40* __cdecl GetSingleton67de40();            // 0x0067DE40
 struct PtrVec
 {
 	void** mBegin; void** mEnd; void** mCap;
@@ -917,7 +906,7 @@ void __fastcall FUN_0066c370(void* self)
     void* p;
     p = *(void**)((char*)self + 0xc);
     if (p) {
-        ((cSPUILayout*)p)->Shutdown(true);
+        ((cSPUILayout_s0066_bf70*)p)->Shutdown(true);
         if (p) { *(void**)((char*)self + 0xc) = 0; ((RefObj_s0066_bf70*)p)->Release2(); }
     }
     p = *(void**)((char*)self + 0x54);
@@ -931,7 +920,7 @@ void __fastcall FUN_0066c370(void* self)
         if (p) { *(void**)((char*)self + 0x58) = 0; ((RefObj_s0066_bf70*)p)->Release(); }
     }
     p = *(void**)((char*)self + 0x64);
-    if ((Panel*)(p) ((Sub64*)p))->Update(0, 0, 0);
+    if (p) ((Sub64*)p)->FUN_006571e0(0, 0, 0);
     p = *(void**)((char*)self + 0x68);
     if (p) { *(void**)((char*)self + 0x68) = 0; ((RefObj_s0066_bf70*)((char*)p + 0x10))->Release(); }
     p = *(void**)((char*)self + 0x6c);
@@ -945,7 +934,7 @@ void __fastcall FUN_0066c370(void* self)
         void* c = *(void**)((char*)self + 0xbc);
         void* d = *(void**)((char*)self + 0xc0);
         *(void**)((char*)self + 0xb0) = 0;
-        EA::Messaging::RemoveHandler(p, a, b, c, d);
+        FUN_00571db0(p, a, b, c, d);
     }
     p = *(void**)((char*)self + 0x14);
     if (p) ((FnVoidI)VT(p)[0x1e])(p, 0x1002);
@@ -963,6 +952,7 @@ extern void* vtLargeViewHandler[];        // 0x01400794
 extern void* vtLargeViewLargeView[];      // 0x01400788
 extern void* vtLargeViewAux[];            // 0x01400770
 extern void* vtLargeViewRefCount[];       // 0x01400760
+bool __cdecl FUN_004eb930(const ResKey& a, const ResKey& b);   // 0x004eb930 (resource key equality)
 namespace SP {
 struct cSwatchSource {
     uint32_t pad00[10];
@@ -1347,7 +1337,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			void* src74 = mp74;
 			if (src74)
 			{
-				WinMgrObj* target = SP::StatusDisplay()->GetTarget();
+				WinMgrObj* target = GetSingleton67de40()->GetTarget();
 				void* v = ((FnSlot4c)VT(src74)[4])(src74, 0);
 				target->Apply34(v);
 			}

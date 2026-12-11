@@ -17,13 +17,6 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-namespace EA { namespace Audio {
-struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
-    float GetOutputValue(float) const;  // 0x00a1a110
-}; } }
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-namespace eastl { class allocator; }
-namespace EA { eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>*, eastl::basic_string<wchar_t, eastl::allocator> const&); }  // 0x0093c570
 struct AmbienceTagList;
 struct ObstaclePoint;
 struct PointerVec;
@@ -274,6 +267,8 @@ struct cAmbienceLayerManager {
     uint8_t         mCurveB[0x364];               // +0x450 (ResponseCurve)
     uint8_t         mItSamplePts[0x40];           // +0x7b4
 };
+void*       EA_GetSystemAT(void);                       // 0x00a206f0
+void*       __cdecl EA_ConvertToString8(void*, const int*);   // 0x0093c570
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {
     void  FUN_00e9e220();                        // 0x00e9e220
@@ -446,7 +441,7 @@ extern cAmbienceTag_s00e9_ed80* g_freeTags;                         // [0x016c6a
 struct FixedAllocator
 {
 };
-FixedAllocator g_tagAllocator;                    // [0x016c69f4]
+extern FixedAllocator g_tagAllocator;                    // [0x016c69f4]
 struct TagNode
 {
     uint32_t pad00[5];                                   // +0x00 (parent/child/colour)
@@ -461,6 +456,7 @@ struct TagTree
 struct ResponseCurve
 {
     uint8_t pad[0x364];                                  // +0x000 (fixed data array)
+    float GetOutputValue(float x) const;                 // 0x00a1a110 (ret 4)
 };
 struct cAmbienceLayerManager_s00e9_ed80;
 struct IHandler
@@ -612,6 +608,7 @@ struct SampleVec
 };
 struct cObMgr_s00e9_f480 {
 };
+cObMgr_s00e9_f480* __cdecl FUN_00b3d3c0();                 // 0x00b3d3c0
 struct LARGE_INTEGER_T { __int64 QuadPart; };
 extern "C" int __stdcall QueryPerformanceCounter_(LARGE_INTEGER_T* p);   // kernel32
 struct EAStopwatch
@@ -1142,7 +1139,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
         pLayerProxy->v00();
 
     SampleVec samples;
-    ((cObstacleManager*)SP::ObstacleManager())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
+    ((cObstacleManager*)FUN_00b3d3c0())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
     unsigned nSamples = (unsigned)(samples.mpEnd - samples.mpBegin);
 
     for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)
@@ -1216,8 +1213,8 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
             {
             case 0:
             {
-                float a = ((EA::Audio::ResponseCurve*)&mCurveSampleRadius)->GetOutputValue(mfSampleRadius);
-                float b = ((EA::Audio::ResponseCurve*)&mCurveDistanceBetween)->GetOutputValue(mfSampleRadius);
+                float a = mCurveSampleRadius.GetOutputValue(mfSampleRadius);
+                float b = mCurveDistanceBetween.GetOutputValue(mfSampleRadius);
                 if (mbDirty != 0 || a != mfRingRadius || b != mfRingStep)
                 {
                     mfRingRadius = a;
@@ -1370,7 +1367,7 @@ bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx)
     int count = dynamic ? (int)(uintptr_t)c.mpEnd : (c.mCount != 0 ? 1 : 0);
     for (int i = 0; i < count; ++i) {
         void* tmp = 0;
-        void* s = EA::ConvertToString8(&tmp, (const int*)iter);
+        void* s = EA_ConvertToString8(&tmp, (const int*)iter);
         ((Thiscall*)self)->FUN_00e9faa0(*(void**)s);
         if (tmp)
             operator delete[](tmp);
@@ -1383,7 +1380,7 @@ bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx)
 char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
 {
     (void)edx;
-    AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
+    AudioSystem* sys = (AudioSystem*)EA_GetSystemAT();
     IConfiguration* cfg = self->mpConfiguration;
     if (cfg) {
         self->mpConfiguration = 0;

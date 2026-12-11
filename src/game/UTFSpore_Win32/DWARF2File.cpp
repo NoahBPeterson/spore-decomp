@@ -7,12 +7,13 @@
 #include "EA/IO/IStream.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-void FUN_006abeb0(void*);  // 0x006abeb0
 using EA::IO::FileStream;
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void* __cdecl FUN_006abeb0(unsigned int size);   // 0x006abeb0  allocator
 
 // ---- items of slice s009186e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_006abeb0(unsigned int size);   // 0x006abeb0  allocator
 struct IStream {
 virtual void s0();
 virtual void s1();

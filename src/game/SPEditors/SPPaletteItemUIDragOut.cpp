@@ -2,11 +2,6 @@
 // Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-namespace SP { class cSPSwatch_s005f_07e0; }
-namespace SP {
-struct cSPSwatchManager {  // defined in SPEditors/_at_005f0000.cpp
-    void ReleaseSwatch(SP::cSPSwatch_s005f_07e0*);  // 0x005f0a60
-}; }
 
 // Local stand-ins for the types below. The names keep their slice suffix because the
 // mangled names in manifest.txt spell them, so renaming them would change the symbols.
@@ -207,6 +202,7 @@ namespace SP {
 class cEditorUI {
  public:
   cSPSwatch_s005e_e480* CreateSwatch(int type);            // 0x005f0ca0
+  void RemoveContent(cSPSwatch_s005e_e480* content);       // 0x005f0a60
   ::cSPUIPropertyLayout_s005e_e480* GetPropertyLayout();  // 0x0113ae10
 };
 }
@@ -319,7 +315,7 @@ namespace SP {
 void cSPPaletteItemUIDrag::Shutdown()
 {
   if (mSwatch) {
-    ((SP::cSPSwatchManager*)GetEditorUI())->ReleaseSwatch(mSwatch);
+    GetEditorUI()->RemoveContent(mSwatch);
     mSwatch = 0;
   }
   cSPPaletteItemUI_s005e_e480::Shutdown();

@@ -19,10 +19,6 @@ extern "C" char g_1418dd4[];
 #include "SP/cString.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA {
-struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
-    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
-}; }
 struct WindowListener;
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
@@ -152,7 +148,7 @@ virtual void c11();
 };
 struct IWinMgrObj { virtual void x0(); virtual void* GetMainWindowBase(); };   // slot 1 (+0x04)
 struct MainWinW { };  // 0x00815370 (thiscall, ret 4)
-struct LimitStopwatchW { };   // 0x0093a480 (thiscall, ret 8)
+struct LimitStopwatchW { void SetTimeLimit(u32 ms, bool b); };   // 0x0093a480 (thiscall, ret 8)
 IBtn* __cdecl InterfaceCastButton(IWindow* w);                              // 0x005ca960
 static inline void ReadBoolProp(PropList* pl, u32 id, bool& out) {
   Prop* p;
@@ -384,7 +380,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
     if (ok) {
       ReadBoolProp(props.mp, 0x5108509, b2c);
       ReadUIntProp(props.mp, 0xdb8b6bf2, m34);
-      ((EA::LimitStopwatch*)&mStopwatch)->SetTimeLimit(m34, false);
+      mStopwatch.SetTimeLimit(m34, false);
       cStr s1;
       cStr s2;
       bool hasText = SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x6b8241c9, (SP::cString*)&s1);

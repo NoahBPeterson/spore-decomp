@@ -4,18 +4,6 @@
 
 #include "game/types.h"
 #include <math.h>
-struct D961 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
-    int* Find(int*, int);  // 0x00496140
-};
-struct hkCollisionListener;
-struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
-    void removeCollisionListener(hkCollisionListener*);  // 0x01088a70
-    void activate();  // 0x01088ae0
-    void addCollisionListener(hkCollisionListener*);  // 0x01088c90
-};
-struct cContactProxy {  // defined in SPGonzago/ContactProxy.cpp
-    void Update(bool, float);  // 0x00af8a10
-};
 
 // ---- items of slice s00aee680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
@@ -293,6 +281,7 @@ void FUN_00b4d8e0(void* a, hkRigidBody_s00ae_f610* body);                     //
 namespace SP {
 class D961 {
 public:
+    int* Find(int* out, int tag);                                 // 0x00496140
 };
 }
 namespace SP {
@@ -480,7 +469,7 @@ void SP::cHavokLocomotiveController::AddToWorld()
     FUN_00aef330();
 
     int local[2];
-    int* found = ((D961*)m_body)->Find(local, 1);
+    int* found = ((SP::D961*)m_body)->Find(local, 1);
     SP::cCreatureComponent* obj = (SP::cCreatureComponent*)*found;
     if (!obj)
         return;

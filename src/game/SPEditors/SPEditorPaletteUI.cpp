@@ -22,14 +22,6 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
-#include "SP/Accessor.h"
-namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
-};
-struct UIWindowInterface;
-void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP {
 struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     bool IsVisible();  // 0x005c2940
@@ -436,6 +428,7 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
+IAudioSystem* GetSystemAT();  // 0x00a206f0
 }
 }
 using EA::AutoRefCount_s005c_b060;
@@ -487,6 +480,7 @@ class cSPUILayout_s005c_b060 {
   virtual int AddRef();
   virtual int Release();
   bool Init(const Key_s005c_b060& key, bool visible, uint32_t parentID);        // 0x008120d0
+  void SetParentWin(IWindow_s005c_b060* parent, bool visible, uint32_t parentID);  // 0x008121b0
   IWindow_s005c_b060* FindWindowByID(uint32_t id, bool recursive);              // 0x008105b0
   void Shutdown(bool destroy);                                        // 0x00811ad0
   uint32_t mData[5];
@@ -506,6 +500,7 @@ namespace SPUIHelpers {
 void AnchorWindowToWindow(IWindow_s005c_b060* anchor, IWindow_s005c_b060* window, uint32_t flags, int offset);  // 0x00807340
 }
 namespace SPUIHelpers {
+void SetWindowAreaToParent(IWindow_s005c_b060* window);                                             // 0x00806bf0
 }
 namespace SPUIHelpers {
 IWinButton_s005c_b060* CreateButtonFromKeys(Key_s005c_b060* keys, int state, int index, Vector2 offset, IWindow_s005c_b060* parent);  // 0x00808930
@@ -546,6 +541,7 @@ class FadeEffect {
 void* GetUIAllocator();                                                     // 0x009512c0
 void* operator new(unsigned int size, int align, const char* name, void* allocator);  // 0x009512d0
 namespace SP {
+EA::Messaging::IMessageServer* MessageServer();  // 0x0067dcc0
 }
 namespace SP {
 }
@@ -861,9 +857,9 @@ void cSPPaletteUI_s005c_b060::SetExpanded(bool expanded)
   IWindow_s005c_b060* panel = mLayout->FindWindowByID(0x7bcefd0, true);
   ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(expanded);
   if (expanded)
-    SP::MessageServer()->MessageSend(0x7d11fe1, this, 0);
+    MessageServer()->MessageSend(0x7d11fe1, this, 0);
   else
-    SP::MessageServer()->MessageSend(0x7d11fe0, this, 0);
+    MessageServer()->MessageSend(0x7d11fe0, this, 0);
   if (expandButton) {
     expandButton->SetButtonStateFlag(4, !expanded);
     IWindow_s005c_b060* buttonWin = expandButton->ToWindow();
@@ -924,7 +920,7 @@ void cSPPaletteUI_s005c_b060::SetCurrentCategoryIndex(int index)
   SetVisibleChunk((unsigned int)index / 9);
   KillSeti(0x38eb66f8);
   RecordEvent4(0x1d6253c0, 0x3597e2da, (float)index, 0);
-  SP::MessageServer()->MessageSend(0x44ef2b8, this, 0);
+  MessageServer()->MessageSend(0x44ef2b8, this, 0);
   gCategoryToggle = (float)(gCategoryToggle == 0.0f);
   SetGlobalProperty(0x6ca71431, gCategoryToggle);
   SetExpanded(true);
@@ -993,7 +989,7 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
   mInfo = info;
   mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005c_b060();
   if (mLayout->Init(Key_s005c_b060(palette->mImageGroupID, 0x510a95b, 0x40464100), true, 0x5b598fa)) {
-    ((cSPUILayout*)mLayout)->SetParentWin(parent, true, 0x5b598fa);
+    mLayout->SetParentWin(parent, true, 0x5b598fa);
     mWinRoot = mLayout->FindWindowByID(0xffffffff, true);
     if (mWinRoot)
       SPUIHelpers::SetWindowAreaToParent(mWinRoot);

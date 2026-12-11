@@ -12,9 +12,6 @@
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
 void operator delete[](void*);  // 0x00f47380
-int FUN_00921340(unsigned int);  // 0x00921340
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void Translate(float const*);  // 0x0095e890
 };
@@ -247,6 +244,7 @@ struct Manager {
 };
 }
 namespace Cur {
+Manager* GetManager();                   // 0x957f30
 }
 namespace Cur {
 struct ReadEntry { unsigned key; int x, y; IRef* img; };
@@ -264,6 +262,7 @@ bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list);   // 0x97e140, 
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int    __cdecl FUN_009512c0();                                                 // 0x009512c0
+extern "C" void*  __cdecl Alloc_00921340(unsigned n);                                     // 0x00921340
 void __fastcall CursorWindow_ctor(void* self);      // 0x0097dad0  ?CursorWindow_ctor@@YAXPAX@Z
 #define VT_s0097_e1f0(o, i) ((*(void***)(o))[i])
 #define VCALL0_s0097_e1f0(R, o, i)        (((R(__thiscall*)(void*))VT_s0097_e1f0(o, i))(o))
@@ -471,7 +470,7 @@ namespace Cur {
 bool Provider::SetCursor(unsigned key)
 {
     bool ok = false;
-    Manager* mgr = EA::UTFWin::GetManager();
+    Manager* mgr = GetManager();
     if (!mgr) return ok;
     void* obj = VCALL0(void*, mgr, 1);
     if (!obj) return false;
@@ -624,7 +623,7 @@ FixedMap::FixedMap(const HashT& a, const PredT& b)
     pool.mpEnd = (uintptr_t)end;
     pool.mnNodeSize = 0x14;
     pool.mpBuckets = (uintptr_t)&mInlineBuckets[0];
-    buckets = FUN_00921340(0x40);
+    buckets = Alloc_00921340(0x40);
     HashtableInit(buckets, a, (PredT*)&b, (HashT*)&a, a, (HashT*)&a, &pool);
     mPolicy[0] = 0x461c4000;
     mPolicy[1] = 0x40000000;

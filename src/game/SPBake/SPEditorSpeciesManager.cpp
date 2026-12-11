@@ -66,24 +66,6 @@ namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
 #include "SP/EastlStandIns.h"
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-}; }
-struct NodeCursor {  // defined in SPGonzago/_at_00420000.cpp
-    NodeCursor* Advance();  // 0x00422c50
-};
-struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
-    void FreeBuffer();  // 0x004237d0
-};
-struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-};
-namespace eastl { struct FixedHashtableAllocator_s004c_f770; }
-namespace eastl { void* allocate_memory(eastl::FixedHashtableAllocator_s004c_f770&, unsigned int, unsigned int, unsigned int); }  // 0x004d04a0
-namespace SP { void LoadSpeciesTuning(bool); }  // 0x004d2450
-namespace eastl { class allocator; }
-namespace EA { eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>*, eastl::basic_string<wchar_t, eastl::allocator> const&); }  // 0x0093c570
 struct ResKey;
 ResKey* InvalidEditorModelKey(ResKey*, unsigned int);  // 0x0068c700
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
@@ -620,6 +602,7 @@ struct Property_s004d_2450 {
     uint16_t mFlags;            // +0x10
     uint16_t mType;             // +0x12
     bool* GetBool();            // 0x0041E920
+    uint32_t* GetUInt();        // 0x0041EA00
     float* GetFloat();          // 0x0041EA70
 };
 struct PropertyList_s004d_2450 {
@@ -647,7 +630,7 @@ inline void ReadPropertyUInt32(PropertyList_s004d_2450* pList, uint32_t id, uint
 {
     Property_s004d_2450* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32)
-        dst = *((EA::Variant*)prop)->GetUint32();
+        dst = *prop->GetUInt();
 }
 inline void ReadPropertyFloat(PropertyList_s004d_2450* pList, uint32_t id, float& dst)
 {
@@ -706,6 +689,7 @@ extern Vector3Vector sTuning_15d97fc;       // 0x33f6c3c4
 // ---- items of slice s004d34f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kOne;
 extern wchar_t gEmptyWStr[2];   // 0x01667bac
+void LoadSpeciesTuning(uint32_t which);
 #include "SP/SpeciesTuningStandIns.h"
 struct MapNode { uint32_t key; uint32_t v[5]; MapNode* next; };
 struct MapIter {
@@ -1128,7 +1112,9 @@ void operator delete[](void* p);       // 0x00f47380
 struct WString16 {                        // eastl::basic_string<wchar_t>, 12 bytes (+ empty allocator)
     wchar_t* b; wchar_t* e; wchar_t* cap;
     WString16() { b = 0; e = 0; cap = 0; b = gEmptyWStr; e = b; cap = b + 1; }
+    void FreeBuffer();                  // 0x004237d0
     void Ctor(const wchar_t* s, char* tag);   // 0x0041df50
+    void Append(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00429580
 };
 struct CString {                        // eastl::basic_string<char>
     char* b; char* e; char* cap;
@@ -1173,6 +1159,7 @@ struct RbIter {                         // rbtree_iterator
     void* node;
     void Ctor(void* n);                 // 0x00566c50
     FloatVecNode* Deref();              // 0x00564f50
+    void Inc();                         // 0x00422c50
 };
 struct RbMap {                          // eastl::map<Item12, vector<float>>
     uint32_t pad[7];
@@ -1224,6 +1211,7 @@ void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sp
 void  GetDataPath(uint32_t id, WString16* out, int flag);      // 0x00688830
 void* NewObject(uint32_t size);                              // 0x006abeb0
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
+CString* ConvertToString8(CString* out, WString16* s);              // EA::ConvertToString8  0x0093c570
 void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
 namespace SP {
 struct cSpeciesCheat_s004d_b6e0 {
@@ -2049,6 +2037,8 @@ struct FixedHashtableAllocator {
             mPool.deallocate(p);
     }
 };
+void* allocate_memory(FixedHashtableAllocator& a, unsigned int n, unsigned int alignment,
+                      unsigned int alignmentOffset);
 inline unsigned int hash_uint32(unsigned int k) { return k; }
 inline unsigned int mod_range_hashing_s004c_e770(unsigned int r, unsigned int n) { return r % n; }
 struct Hashtable {
@@ -2086,6 +2076,7 @@ struct FixedVectorPtr4 : FixedVectorBase {
     void* mBuffer[4];
     FixedVectorPtr4();
 };
+void* allocate_memory(void* a, unsigned int n, unsigned int alignment, unsigned int alignmentOffset);
 // ---- items of slice s004ce770 end
 
 // ---- items of slice s004cf770 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2755,7 +2746,7 @@ void VecU8::DoInsertValueU8(unsigned char* position, unsigned char const& value)
 // @ 0x004ce770
 HashNode_s004c_e770* Hashtable::DoAllocateNode(const HashValue& value)
 {
-    HashNode_s004c_e770* const pNode = (HashNode_s004c_e770*)eastl::allocate_memory(mAllocator, sizeof(HashNode_s004c_e770), 4, 0);
+    HashNode_s004c_e770* const pNode = (HashNode_s004c_e770*)allocate_memory(mAllocator, sizeof(HashNode_s004c_e770), 4, 0);
     ::new(&pNode->mValue) HashValue(value);
     pNode->mpNext = 0;
     return pNode;
@@ -3173,7 +3164,7 @@ void hashtable_s004c_f770::DoFreeNodes(HashNode_s004c_f770** pNodeArray, uint32_
 
 // @ 0x004d04a0
 namespace eastl {
-void* eastl::allocate_memory(FixedHashtableAllocator_s004c_f770& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset)
+void* allocate_memory(FixedHashtableAllocator_s004c_f770& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset)
 {
     if (alignment <= 8)
         return a.allocate(n);
@@ -3637,7 +3628,7 @@ int GetMatchingCreatureKeys(uint32_t* self, uint32_t manager, int maxCount, uint
 
 // @ 0x004d2450
 namespace SP {
-void SP::LoadSpeciesTuning(bool force)
+void LoadSpeciesTuning(bool force)
 {
     if (force || !sSpeciesTuningLoaded) {
         sSpeciesTuningLoaded = true;
@@ -3735,7 +3726,7 @@ void SP::LoadSpeciesTuning(bool force)
 // @ 0x004d34f0
 void InitStatics()
 {
-    SP::LoadSpeciesTuning(0);
+    LoadSpeciesTuning(0);
 }
 
 // @ 0x004d3500
@@ -4432,7 +4423,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
                 WString16 path;
                 GetManager_s004d_b6e0()->GetPath(p, &path);
                 ArgScriptOutput(mParser, "%ls\n", path.b);
-                ((WString*)&path)->FreeBuffer();
+                path.FreeBuffer();
             }
         }
         for (Item12* q = results.b; q < results.e; q = q + 1) { }
@@ -4465,7 +4456,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
                         GetFullPath(pItem, &path);
                         ArgScriptOutput(mParser, "%f\t%ls\n", (double)val, path.b);
                     }
-                    ((WString*)&path)->FreeBuffer();
+                    path.FreeBuffer();
                 }
                 for (float* q = floats.b; q < floats.e; q = q + 1) { }
                 floats.Dtor();
@@ -4549,7 +4540,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
                     Item12* pItem = (Item12*)((char*)items.b + j * 12);
                     perItem.Index(pItem)->push_back(val);
                 }
-                ((WString*)&name16)->FreeBuffer();
+                name16.FreeBuffer();
             }
             for (float* q = floats.b; q < floats.e; q = q + 1) { }
             floats.Dtor();
@@ -4560,9 +4551,9 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         {   // header row
             const wchar_t* pe = gNewlineW;
             while (*pe) pe = pe + 1;
-            ((WStr_s0042_92a0*)&line)->Append(gNewlineW, gNewlineW + (pe - gNewlineW));
+            line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
             CString tmp;
-            CString* r = EA::ConvertToString8(&tmp, &line);
+            CString* r = ConvertToString8(&tmp, &line);
             if (r != &out8) out8.assign(r->b, r->e);
             tmp.Dtor();
             pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));
@@ -4572,7 +4563,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         RbIter itEnd;
         it.Ctor(((void**)&perItem)[2]);                // begin (anchor.left)
         itEnd.Ctor(&((void**)&perItem)[1]);            // end (anchor)
-        for (; it.node != itEnd.node; ((NodeCursor*)&it)->Advance()) {
+        for (; it.node != itEnd.node; it.Inc()) {
             FloatVecNode* pNode = it.Deref();
             Item12* pKey = &pNode->key;
             VecF* pVals = &it.Deref()->vals;
@@ -4586,9 +4577,9 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
             }
             const wchar_t* pe = gNewlineW;
             while (*pe) pe = pe + 1;
-            ((WStr_s0042_92a0*)&line)->Append(gNewlineW, gNewlineW + (pe - gNewlineW));
+            line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
             CString tmp;
-            CString* r = EA::ConvertToString8(&tmp, &line);
+            CString* r = ConvertToString8(&tmp, &line);
             if (r != &out8) out8.assign(r->b, r->e);
             tmp.InlineFree();
             pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));
@@ -4597,12 +4588,12 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         pStream->Close();
         OpenFile(csvPath.b);
         perItem.DoNuke(((void**)&perItem)[3]);
-        ((WString*)&rowPath)->FreeBuffer();
+        rowPath.FreeBuffer();
         out8.Dtor();
-        ((WString*)&line)->FreeBuffer();
+        line.FreeBuffer();
         if (pStream) pStream->Release();
-        ((WString*)&dataDir)->FreeBuffer();
-        ((WString*)&csvPath)->FreeBuffer();
+        dataDir.FreeBuffer();
+        csvPath.FreeBuffer();
     }
 
     constraints.Dtor();

@@ -3,7 +3,6 @@
 #include <math.h>
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
-void FUN_006dde30(int, int, int);  // 0x006dde30
 namespace SP { class cIMaterialManager; }
 namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 
@@ -28,6 +27,7 @@ void* FUN_01021300();                                  // 0x01021300
 i32   __cdecl   FUN_006dde90(int n, void** out, void* a, void* b); // 0x006dde90
 void  __cdecl   FUN_006ddee0();                        // 0x006ddee0
 void  __cdecl   FUN_006ddef0(void* mesh);              // 0x006ddef0
+void  __cdecl   FUN_006dde30(int a, int b, void* mat); // 0x006dde30
 struct COps
 {
     u8  FUN_00bb9c00();                    // 0x00bb9c00

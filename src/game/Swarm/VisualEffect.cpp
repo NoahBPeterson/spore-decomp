@@ -27,11 +27,6 @@
 #include <string.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace EA { namespace COM { class IUnknown32; } }
 struct cRetailEffectParams {  // defined in SPEngine/SPAppGameModelEffect.cpp
     void UnknownStore(int, EA::COM::IUnknown32*);  // 0x007d4620
@@ -84,6 +79,7 @@ extern void* g_componentBaseVtable;                  // 0x013f21d4
 extern void* g_componentBaseRefCountVtable;          // 0x013f2194
 
 extern EA::Random::RandomLinearCongruential g_swarmRng; // 0x016778dc
+extern "C" EA::Messaging::Server* EA_Messaging_GetServer(); // 0x00883860
 
 // Interface mirror of EA::Swarm::cIBone (src/game/include/EA/Swarm/cIBone.h has unnamed slots).
 class IBoneMethods {
@@ -309,6 +305,7 @@ typedef char sizeof_check_VisualEffectRetail[(sizeof(VisualEffectRetail) == 0x18
 
 struct Matrix3Storage {
     float m[9];
+    void Assign(const void* src); // 0x0041cb40
 };
 typedef char sizeof_check_Matrix3Storage[(sizeof(Matrix3Storage) == 0x24) ? 1 : -1];
 
@@ -677,7 +674,7 @@ bool VisualEffectRetail::CheckIfStopped()
         }
         Stop(EA::Swarm::cIVisualEffect::kHardTransition);
         if (mNotifyMessageID) {
-            EA::Messaging::Server* srv = EA::Messaging::GetServer();
+            EA::Messaging::Server* srv = EA_Messaging_GetServer();
             if (srv) {
                 EffectStopNotifyMsg msg;
                 msg.mUserData = mNotifyMessageUserData;
@@ -786,7 +783,7 @@ void VisualEffectRetail::Start(int param)
     for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec)
         rec->mComponent->Start(param);
     if (mNotifyMessageID) {
-        EA::Messaging::Server* srv = EA::Messaging::GetServer();
+        EA::Messaging::Server* srv = EA_Messaging_GetServer();
         if (srv) {
             EffectStartNotifyMsg msg;
             msg.mUserData = mNotifyMessageUserData;
@@ -1016,7 +1013,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mRigidTransform.mTranslation.y = g_defaultPosition.y;
     mRigidTransform.mTranslation.z = g_defaultPosition.z;
     mRigidTransform.mScale = one;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mRigidTransform.mRotation)->Assign(&g_identityMatrix3);
+    mRigidTransform.mRotation.Assign(&g_identityMatrix3);
 
     mSourceTransform.mFlags = 0;
     mSourceTransform.mModificationCount = 0;
@@ -1024,7 +1021,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mSourceTransform.mTranslation.y = g_defaultPosition.y;
     mSourceTransform.mTranslation.z = g_defaultPosition.z;
     mSourceTransform.mScale = g_one;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mSourceTransform.mRotation)->Assign(&g_identityMatrix3);
+    mSourceTransform.mRotation.Assign(&g_identityMatrix3);
 
     mCmptRigidTransform.mFlags = 0;
     mCmptRigidTransform.mModificationCount = 0;
@@ -1032,7 +1029,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mCmptRigidTransform.mTranslation.y = g_defaultPosition.y;
     mCmptRigidTransform.mTranslation.z = g_defaultPosition.z;
     mCmptRigidTransform.mScale = g_one;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mCmptRigidTransform.mRotation)->Assign(&g_identityMatrix3);
+    mCmptRigidTransform.mRotation.Assign(&g_identityMatrix3);
 
     mCmptSourceTransform.mFlags = 0;
     mCmptSourceTransform.mModificationCount = 0;
@@ -1040,7 +1037,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mCmptSourceTransform.mTranslation.y = g_defaultPosition.y;
     mCmptSourceTransform.mTranslation.z = g_defaultPosition.z;
     mCmptSourceTransform.mScale = g_one;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mCmptSourceTransform.mRotation)->Assign(&g_identityMatrix3);
+    mCmptSourceTransform.mRotation.Assign(&g_identityMatrix3);
 
     float zero = g_zero;
     mComponentRecs.mpBegin = 0;

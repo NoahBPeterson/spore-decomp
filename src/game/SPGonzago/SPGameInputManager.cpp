@@ -3,10 +3,6 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include <string.h>
-namespace EA { namespace ArgScript {
-struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
-    int NumArguments() const;  // 0x00837f30
-}; } }
 
 // Local Variant stand-in for the non-canonical header EA/Variant.h (module SPEngine/SPPropertyList.obj).
 struct Variant {
@@ -454,6 +450,7 @@ namespace EA {
 namespace ArgScript {
 class cArguments_s00b1_c8d0 {
 public:
+  int NumArguments();                                                 // 0x00837f30
   const char* operator[](int i);                                      // 0x00837f20
   bool HasArgument(const char* p);                                    // 0x00837ee0
   char** OptionArguments(const char* label, int* count, int min, int max);  // 0x00838130
@@ -752,7 +749,7 @@ void Variant_s0054_2980::Construct(const Variant_s0054_2980& x, unsigned short f
 // @ 0x00b1cca0
 void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
 {
-  int numArgs = ((EA::ArgScript::cArguments*)&args)->NumArguments();
+  int numArgs = args.NumArguments();
   if (numArgs <= 0) return;
 
   eastl::string command(args[0]);

@@ -38,21 +38,6 @@ extern "C" char g_14747c0[];
 #include "SP/cVehicle.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
-namespace SP { class cIObjectDatabaseOStream; }
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
-    bool IsRunning() const;  // 0x00feba90
-    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
-    void Stop();  // 0x00bc3110
-}; }
-namespace SP {
-struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
-    void ReleaseSlots();  // 0x00bfc720
-}; }
-namespace SP {
-struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
-}; }
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
@@ -121,6 +106,7 @@ struct Stream {
 void EA_WriteUint32(void* stream, const uint32_t* p, int a, int b);   // 0x0093aa70
 struct cVarListSerializer {
     cVarListSerializer(void* owner, void* vtbl, uint32_t hash);       // 0x00692f90
+    bool Serialize(Stream* s);                                        // 0x00692900 (writer variant)
     bool SerializeRead(Stream* s);                                    // 0x00693e10 (reader variant)
     uint8_t pad[0xa14];
 };
@@ -144,6 +130,7 @@ struct LocExt {                                    // box returned by the spatia
 };
 struct cSPTimer {                                  // 8 bytes (lives at spatial +0xcc / abs 0x100)
     uint8_t pad[8];
+    void Stop();                                   // 0x00bc3110
     void Restart();                                // 0x00bc3130
 };
 struct cGonzagoTimer {                             // 0x20 bytes
@@ -232,6 +219,7 @@ struct cCombatant {
     void Ctor();                                   // 0x00bfd4e0
     bool Write(Stream* s);                         // 0x00bfc4a0
     bool Read(Stream* s);                          // 0x00bfc540
+    void FUN_00bfc720();                           // 0x00bfc720
     void FUN_00bfcd00();                           // 0x00bfcd00
     void TakeHit(float dmg, int a, uint32_t b, uint32_t c, void* d);   // 0x00bfcdd0, ret 0x14
 };
@@ -286,6 +274,8 @@ struct IRefCounted {
 };
 struct cSPTimer_s00c9_c1b0 {
     uint8_t pad00[0x10];
+    bool  IsRunning();                                                          // 00feba90 0x00feba90
+    unsigned long long GetElapsedTime();                                        // 00bc3190 0x00bc3190
 };
 struct cTribeToolData {
     uint8_t  pad00[0x10];
@@ -887,8 +877,8 @@ uint32_t cTribeTool_s00c9_c1b0::GetToolIconKey()
 // @ 0x00c9d160
 float cTribeTool_s00c9_c1b0::GetTimeSinceCreation()
 {
-    if (((SP::cSPTimer*)&mTimer200)->IsRunning()) {
-        unsigned long long t = ((SP::cSPTimer*)&mTimer200)->GetElapsedTime();
+    if (mTimer200.IsRunning()) {
+        unsigned long long t = mTimer200.GetElapsedTime();
         float f = (float)t;
         return f * g_13f9428;
     }
@@ -898,8 +888,8 @@ float cTribeTool_s00c9_c1b0::GetTimeSinceCreation()
 // @ 0x00c9d1c0
 float cTribeTool_s00c9_c1b0::GetTimeSinceLastUse()
 {
-    if (((SP::cSPTimer*)&mTimer220)->IsRunning()) {
-        unsigned long long t = ((SP::cSPTimer*)&mTimer220)->GetElapsedTime();
+    if (mTimer220.IsRunning()) {
+        unsigned long long t = mTimer220.GetElapsedTime();
         float f = (float)t;
         return f * g_13f9428;
     }
@@ -1016,7 +1006,7 @@ void cTribeTool::FUN_00c9d4d0()
         }
     }
 
-    ((SP::cCombatant*)&combatant)->ReleaseSlots();
+    combatant.FUN_00bfc720();
     interact.FUN_00ac0450();
 
     if (gameData.mp2c) {
@@ -1040,7 +1030,7 @@ void cTribeTool::SetLocalExtents(uint32_t a, float b)
 void cTribeTool::FUN_00c9d5b0(uint32_t p)
 {
     gameData.IsDestroyed(p);
-    ((SP::cSPTimer*)&combatant.mCc)->Stop();
+    ((cSPTimer*)&combatant.mCc)->Stop();
 
     int st = (int)combatant.mDefID;
     uint32_t tag;
@@ -1142,7 +1132,7 @@ bool cTribeTool::Write(Stream* s)
 
     cVarListSerializer ser(this, (void*)0x157c5d0, 0x1a80d26);
     if (ok) {
-        if (((SP::cVarListSerializer*)&ser)->Serialize(s))
+        if (ser.Serialize(s))
             return true;
     }
     return false;

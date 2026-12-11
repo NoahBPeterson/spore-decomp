@@ -9,11 +9,6 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -92,6 +87,8 @@ class Property {
   uint16_t mnFlags;   // +0x10
   uint16_t mnType;    // +0x12
   bool* GetBool();    // 0x0041e920
+  int* GetInt();      // 0x0041e990
+  float* GetFloat();  // 0x0041ea70
 };
 
 class PropertyList {
@@ -133,6 +130,7 @@ class IMessageServer {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void AddHandler(void* pHandler, uint32_t nMessageId);   // +0x24
 };
+IMessageServer* MessageManager();   // 0x0067dcc0
 namespace SP {
 
 // The space-relationship tuning object, seen from its message-handling slice:
@@ -252,7 +250,7 @@ static inline bool GetPropFloat(App::PropertyList* pList, uint32_t id, float& ds
 {
   App::Property* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropFloat) {
-    dst = *((EA::Variant*)p)->GetFloat();
+    dst = *p->GetFloat();
     return true;
   }
   return false;
@@ -262,7 +260,7 @@ static inline bool GetPropInt(App::PropertyList* pList, uint32_t id, int& dst)
 {
   App::Property* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropInt32) {
-    dst = *((EA::Variant*)p)->GetInt();
+    dst = *p->GetInt();
     return true;
   }
   return false;
@@ -449,7 +447,7 @@ void cSpaceRelationshipTuning_s0104_09b0::Init()
         mpServer->AddHandler(mpHandler, 0xf62def);
     }
   };
-  ((LocalAutoHandler*)&mpServer)->AddHandler(SP::MessageServer(), this, gSpaceRelationshipMessageIds);
+  ((LocalAutoHandler*)&mpServer)->AddHandler(MessageManager(), this, gSpaceRelationshipMessageIds);
   ReloadTuning();}
 
 // @ 0x010410e0

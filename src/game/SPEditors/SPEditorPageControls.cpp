@@ -13,15 +13,6 @@
 #include "SP/cSPPaletteCategoryUI.h"
 #include "cSPUILayout.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
-    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
-};
-namespace SP {
-struct cSPPaletteCategoryUI_s005c_2d30 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
-    bool CyclePage(int);  // 0x005c3c20
-}; }
 
 // Unnamed retail callees and globals (address in the comment).
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
@@ -224,7 +215,9 @@ class cSPUILayout_s005b_fb90 {
   virtual int AddRef();
   virtual int Release();
   cSPUILayout_s005b_fb90();
+  IWindow_s005b_fb90* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
   bool Init(const EA::ResourceMan::Key& key, bool b, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
+  void SetParentWin(IWindow_s005b_fb90* parent, bool b, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
   void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
   char pad[0x18 - 4];
 };
@@ -245,6 +238,7 @@ class cSPPaletteCategoryUI_s005b_fb90 {
   virtual void pv1();
   virtual int AddRef();
   virtual int Release();
+  void CyclePage(int direction);  // 0x005c3c20 (SP::cSPPaletteCategoryUI::CyclePage)
   bool IsPageVisible(int page);   // FUN_005c29c0
   char pad04[0x88 - 4];
   struct Page { uint32_t a, b; }* mPagesBegin;  // +0x88
@@ -292,12 +286,12 @@ void cSPEditorPageControls_s005b_fb90::Init(IWindow_s005b_fb90* parent, cSPPalet
   if (parent && categoryUI) {
     mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005b_fb90();
     mLayout->Init(EA::ResourceMan::Key(kLayoutKeyInstance, kLayoutKeyType, kLayoutKeyGroup), true, kLayoutParentID);
-    ((cSPUILayout*)mLayout)->SetParentWin(parent, true, kLayoutParentID);
-    mWinRoot = ((cSPUILayout*)mLayout)->FindWindowByID(kWinRootID, true);
+    mLayout->SetParentWin(parent, true, kLayoutParentID);
+    mWinRoot = mLayout->FindWindowByID(kWinRootID, true);
     if (mWinRoot)
       mWinRoot->AddWinProc(this);
     mCategoryUI = categoryUI;
-    mWinPageNumberText = ((cSPUILayout*)mLayout)->FindWindowByID(kWinPageNumberTextID, true);
+    mWinPageNumberText = mLayout->FindWindowByID(kWinPageNumberTextID, true);
   }
 }
 }  // namespace SP
@@ -327,10 +321,10 @@ bool cSPEditorPageControls_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* windo
   if (msg->mType == (int)kMsgPageChanged) {
     switch ((uint32_t)msg->mParam1) {
       case kMsgCyclePageNext:
-        ((SP::cSPPaletteCategoryUI_s005c_2d30*)mCategoryUI)->CyclePage(1);
+        mCategoryUI->CyclePage(1);
         break;
       case kMsgCyclePagePrev:
-        ((SP::cSPPaletteCategoryUI_s005c_2d30*)mCategoryUI)->CyclePage(-1);
+        mCategoryUI->CyclePage(-1);
         break;
     }
   }

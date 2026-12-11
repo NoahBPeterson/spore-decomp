@@ -4,10 +4,6 @@
 
 #include "game/types.h"
 #include <math.h>
-namespace EA { namespace Audio { namespace Eapd {
-struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
-    void* RealizeDollar(void*);  // 0x00a649d0
-}; } } }
 namespace EA { namespace Audio { namespace Eapd { class AnyGroup; } } }
 namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd {
@@ -361,6 +357,7 @@ namespace Audio {
 namespace Eapd {
 // the instance's group table (ObjectHashMap::GetGroup, 0xa64cb0): thiscall, the symbol passed by value
 class ObjectHashMap { public:
+    void* RealizeDollar(void* out);      // 0xa649d0
 };
 }
 }
@@ -486,56 +483,56 @@ struct PgAtomArg {           // t_atom (12 bytes)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol gPlaySymbol;      // 0x1675524
+extern PgSymbol gPlaySymbol;      // 0x1675524
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol gStealSymbol;     // 0x1675544
+extern PgSymbol gStealSymbol;     // 0x1675544
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol gBlockSymbol;     // 0x167554c
+extern PgSymbol gBlockSymbol;     // 0x167554c
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol gSetplayingSymbol;// 0x1675564
+extern PgSymbol gSetplayingSymbol;// 0x1675564
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol gSetnextSymbol;   // 0x167556c
+extern PgSymbol gSetnextSymbol;   // 0x167556c
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol gInorderSymbol;   // 0x167553c
+extern PgSymbol gInorderSymbol;   // 0x167553c
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol gRandomSymbol;    // 0x1675534
+extern PgSymbol gRandomSymbol;    // 0x1675534
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol gNorepeatSymbol;  // 0x167552c
+extern PgSymbol gNorepeatSymbol;  // 0x167552c
 }
 }
 }
@@ -825,7 +822,7 @@ void Play_s00a5_3f90::Start(float time)
     uint32_t startHash;
     const char* startName;
     if (!group) {
-        Symbol* lp = ((EA::Audio::Eapd::EapdAssetManager_s00a6_3dd0*)(Symbol*)((ObjectHashMap*)mInstance))->RealizeDollar(&name);
+        Symbol* lp = (Symbol*)((ObjectHashMap*)mInstance)->RealizeDollar(&name);
         Play::sPlayLocation = *lp;
         startHash = mName.mHash;
         startName = mName.mpName;

@@ -13,12 +13,12 @@
 #include "SP/cSPPlayModeUI.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // ---- items of slice s0063aa90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
+cAudioSys* GetSystemAT();                                               // 0x00A206F0
 class cEditorMode2 {
 public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();

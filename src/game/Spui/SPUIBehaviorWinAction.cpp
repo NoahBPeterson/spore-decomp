@@ -24,9 +24,6 @@ extern "C" char g_vtblWinStateC[];     // 0x1415fc4
 #include "EA/Stopwatch.h"
 #include <intrin.h>
 struct ActionBaseObj {  // defined in Spui/SPUIBehavior.cpp
-    bool SetEvent(void*);  // 0x007f9ae0
-};
-struct ActionBaseObj {  // defined in Spui/SPUIBehavior.cpp
     void Dtor();  // 0x007fb320
 };
 
@@ -83,6 +80,7 @@ struct BehaviorActionBase {
 
 struct EvBase {
     void Ctor();                              // 0x7fc200
+    void SetValue(int);                       // 0x7f9ae0
 };
 
 struct AutoRefSlot {
@@ -298,7 +296,7 @@ void State::SetAllocatorObj()
 // @ 0x007fdfe0
 bool State::InitWith(int v)
 {
-    ((ActionBaseObj*)this)->SetEvent(v);
+    ((EvBase*)this)->SetValue(v);
     void* w = mpValueInterp;
     if (w) {
         void* s = VCallR(w, 0xc);
@@ -337,7 +335,7 @@ void State::SetWindow(IObj* np)
             old->Release();
         }
     }
-    ((ActionBaseObj*)this)->SetEvent((int)np);
+    ((EvBase*)this)->SetValue((int)np);
 }
 
 // @ 0x007fe130

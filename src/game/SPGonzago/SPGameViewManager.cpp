@@ -13,22 +13,6 @@
 #include <math.h>
 #include <new.h>
 #include "SP/GonzagoSystems.h"
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
-namespace SP {
-struct cPropertyList {  // defined in SPGonzago/SPCastingManager.cpp
-    unsigned int GetModificationCount() const;  // 0x006237a0
-}; }
-namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    int GetIntProperty(unsigned int) const;  // 0x006a2660
-}; }
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    bool Init(bool);  // 0x007c4dd0
-}; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -152,8 +136,10 @@ struct Filter {
 struct Prop {
     char pad[0x12];
     u16 type;
+    float* GetFloat();                                   // 0x41ea70
 };
 struct PropBase {
+    int GetModificationCount();                          // 0x6237a0
 };
 struct PropList {
     VP4 VP4 VP
@@ -161,6 +147,7 @@ struct PropList {
     char pad[0x2c];
     PropBase* parent;                                    // 0x30
     int count;                                           // 0x34
+    int GetIntProperty(u32_s00b3_5300 id);                          // 0x6a2660
 };
 struct Obj;
 struct ObjMgr {
@@ -266,6 +253,7 @@ struct cSPEditorPhysicsWorld {
     char pad[0x174];
     cSPEditorPhysicsWorld();                             // 0x7c3f70
     ~cSPEditorPhysicsWorld();                            // 0x7c4000
+    void Init(int);                                      // 0x7c4dd0
     void SetMode(int a, int b);                          // 0x7c3ce0
     void Shutdown();                                     // 0x7c3ba0
 };
@@ -281,15 +269,19 @@ inline void* operator new(unsigned n, const char* name, int a, int b, int c, int
 }
 inline void operator delete(void*, const char*, int, int, int, int) {}
 Viewer*      __cdecl GetViewer();                        // 0x67dd50
+ModelMgr*    __cdecl GetModelManager();                  // 0x67dd80
+EffectsMgr*  __cdecl GetEffectsManager();                // 0x67ddd0
+LightMgr*    __cdecl GetLightMgr();                      // 0x67de00
 NameMgr*     __cdecl GetNameMgr();                       // 0x67cb20
+SceneA*      __cdecl GetSceneA();                        // 0xb3d470
 int          __cdecl GetUniverseContext();               // 0x1021080
 void         __fastcall Helper_fc3f00(RefObj* o);        // 0xfc3f00 (thiscall)
 extern PropList* g_Props;                                // 0x15fd918
 extern RefObj*   g_Lighting;                             // 0x167ea54
-Registered* g_Gonzago = 0;                            // 0x167ea58
-u32_s00b3_5300 g_a;                                          // 0x167e9f8
-u32_s00b3_5300 g_b;                                          // 0x167e9fc
-u32_s00b3_5300 g_c;                                          // 0x167ea00
+extern Registered* g_Gonzago;                            // 0x167ea58
+extern u32_s00b3_5300 g_a;                                          // 0x167e9f8
+extern u32_s00b3_5300 g_b;                                          // 0x167e9fc
+extern u32_s00b3_5300 g_c;                                          // 0x167ea00
 static inline void AssignRef(RefObj*& dst, RefObj* src) {
     RefObj* old = dst;
     if (src != old) {
@@ -420,35 +412,35 @@ void Owner::Setup()
     World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
-        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
+        int pv = g_Props->GetIntProperty(0x1d1176d);
         w->SetInt(0, 0, pv);
         GetViewer()->Add(w->GetLayer(), 12, 4);
         GetViewer()->Add(w->GetLayer(), 13, 0);
         GetViewer()->Add(w->GetLayer(), 20, 2);
         GetViewer()->Add(this, 0x1a, 7);
         w->SetFlag(1);
-        SP::ModelManager()->SetWorld(w);
+        GetModelManager()->SetWorld(w);
         PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
         PropList* gp = g_Props;
-        int a = gp->parent ? ((SP::cPropertyList*)gp->parent)->GetModificationCount() : 0;
+        int a = gp->parent ? gp->parent->GetModificationCount() : 0;
         int total = gp->count + a;
         modCount = total;
         if (t) {
-            int b = t->parent ? ((SP::cPropertyList*)t->parent)->GetModificationCount() : 0;
+            int b = t->parent ? t->parent->GetModificationCount() : 0;
             modCount = t->count + total + b;
         }
         float f = 0.0f;
         if (!GetUniverseContext()) {
             Prop* p;
             if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *((EA::Variant*)p)->GetFloat();
+                f = *p->GetFloat();
             if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *((EA::Variant*)p)->GetFloat();
+                f = *p->GetFloat();
         }
         w->SetFloat(f);
     }
     if (w1) {
-        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
+        int pv = g_Props->GetIntProperty(0x1d1176d);
         w1->SetInt(0, 0, pv);
         GetViewer()->Add(w1->GetLayer(), 13, 0);
         w1->SetFlag(1);
@@ -457,12 +449,12 @@ void Owner::Setup()
         GetViewer()->Add(this, 0xf, 0);
         w2->SetFlag(1);
     }
-    Effect* e1 = ((EffectsMgr*)SP::EffectsManager())->Get(0xeb9968);
+    Effect* e1 = GetEffectsManager()->Get(0xeb9968);
     if (e1) {
         e1->AddRef();
         e1->SetQuality(0);
-        SP::EffectsManager()->Fn58(e1);
-        EffectParams* p = ((EffectsMgr*)SP::EffectsManager())->GetParams();
+        GetEffectsManager()->Fn58(e1);
+        EffectParams* p = GetEffectsManager()->GetParams();
         *(u32_s00b3_5300*)&p->v.x = g_a;
         *(u32_s00b3_5300*)&p->v.y = g_b;
         *(u32_s00b3_5300*)&p->v.z = g_c;
@@ -471,7 +463,7 @@ void Owner::Setup()
         *(u32_s00b3_5300*)&p->w.y = g_b;
         *(u32_s00b3_5300*)&p->w.z = g_c;
     }
-    Effect* e2 = ((EffectsMgr*)SP::EffectsManager())->Get(0x23541242);
+    Effect* e2 = GetEffectsManager()->Get(0x23541242);
     if (e2) {
         e2->AddRef();
         e2->SetQuality(0);
@@ -484,7 +476,7 @@ void Owner::Setup()
             Helper_fc3f00(pl->Fn14(1));
         }
     }
-    SP::EffectsRenderer()->Fn88(g_Lighting);
+    GetLightMgr()->Fn88(g_Lighting);
     if (!g_Gonzago) {
         AssignRef((RefObj*&)g_Gonzago, GetNameMgr()->Get(L"Gonzago"));
         World* w2_ = (World*)SP::GonzagoModelWorld();
@@ -505,10 +497,10 @@ void Owner::Setup()
     }
     if (!phys) {
         phys = new ("Simulator", 0, 0, 0, 0) cSPEditorPhysicsWorld();
-        ((SP::cViewer*)phys)->Init(0);
+        phys->Init(0);
         phys->SetMode(0xf, 0);
     }
-    SP::SpaceGfx()->EnterSpaceMode();
+    GetSceneA()->EnterSpaceMode();
     // (scene object released below)
     if (e2) e2->Release();
     if (e1) e1->Release();
@@ -518,7 +510,7 @@ void Owner::Setup()
 // @ 0x00b35860
 void Owner::Teardown()
 {
-    SP::SpaceGfx()->InitForSpaceMode();
+    GetSceneA()->InitForSpaceMode();
     World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
@@ -527,7 +519,7 @@ void Owner::Teardown()
         GetViewer()->Remove(0x14);
         GetViewer()->Remove(0x1a);
         w->SetFlag(0);
-        SP::ModelManager()->SetWorld(0);
+        GetModelManager()->SetWorld(0);
     }
     if (g_Gonzago)
         GetViewer()->Remove(0xe);
@@ -537,13 +529,13 @@ void Owner::Teardown()
         GetViewer()->Remove(0xf);
         w2->SetFlag(0);
     }
-    Effect* e1 = ((EffectsMgr*)SP::EffectsManager())->Get(0xeb9968);
+    Effect* e1 = GetEffectsManager()->Get(0xeb9968);
     if (e1) {
         e1->AddRef();
         e1->Fn38();
         e1->SetQuality(2);
-        SP::EffectsManager()->Fn58(0);
-        EffectParams* p = ((EffectsMgr*)SP::EffectsManager())->GetParams();
+        GetEffectsManager()->Fn58(0);
+        EffectParams* p = GetEffectsManager()->GetParams();
         Vec3 n;
         n.x = -g_na;
         n.y = -g_nb;
@@ -551,12 +543,12 @@ void Owner::Teardown()
         p->v = n;
         p->d = 0.0f;
     }
-    Effect* e2 = ((EffectsMgr*)SP::EffectsManager())->Get(0x23541242);
+    Effect* e2 = GetEffectsManager()->Get(0x23541242);
     if (e2) {
         e2->AddRef();
         e2->SetQuality(2);
     }
-    SP::EffectsRenderer()->Fn88(0);
+    GetLightMgr()->Fn88(0);
     PlanetModel* pm = (PlanetModel*)SP::PlanetModel();
     if (pm) {
         Planet* pl = pm->planet;

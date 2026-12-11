@@ -15,9 +15,6 @@ extern "C" char g_1565550[];
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x004a9b40
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 void* ReadIntVector(void*, void*);  // 0x007d27d0
@@ -69,6 +66,7 @@ extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
 struct TextSvc { void* find(int a, int b, int c); };      // FUN_00a71410
 struct TextRef { int* assign(void* p); };                 // FUN_00b5f950
 struct MsgSelf { void notify(void* m); };                 // FUN_00a9ef80
+void* __cdecl QuaternionToMatrix(void* dst, const void* q);   // 0x004a9b40 (SP::QuaternionToMatrix)
 struct IntVec { void insert(void* pos, void* val); };     // FUN_004558a0
 struct XformMsg {                                         // ctor 0x434040, 0x40 bytes
     ushort flags;        // 0x00
@@ -212,6 +210,8 @@ virtual void s10();
 virtual void s11();
     virtual void* Read(void* dst, int size);      // slot 12 (+0x30)
 };
+bool __cdecl ReadInt32(IOStream* is, void* dst, int count, int flag);   // 0x0093a780
+bool __cdecl ReadInt64(IOStream* is, void* dst, int count, int flag);   // 0x0093a800
 struct cModelDescription {
     void* mpVtbl;                     // 0x00
     uint32_t mPad04;                  // 0x04
@@ -478,7 +478,7 @@ void GObj::on_msg(void* msg)
                 xf.pos[2] = at<float>(m, 0x18);
                 if ((*(uint*)(at<int>(this, 0xc) + 0xc) >> 2 & 1) != 0) {
                     float mt[9];
-                    SP::QuaternionToMatrix(mt, (char*)m + 0x80);
+                    QuaternionToMatrix(mt, (char*)m + 0x80);
                     for (int k = 0; k < 9; k++)
                         xf.mtx[k] = mt[k];
                     xf.flags |= 2;
@@ -764,14 +764,14 @@ void cAnimationCurveVector::resize(uint32_t n)
 IOStream* __cdecl ReadAnimationCurves(IOStream* is, cAnimationCurveVector* curves)
 {
     uint32_t count;
-    EA::IO::ReadInt32(is, &count, 1, 0);
+    ReadInt32(is, &count, 1, 0);
     curves->resize(count);
     for (uint32_t i = 0; i < count; ++i) {
         cAnimationCurve* c = curves->mpBegin + i;
         is->Read(&c->mLengthRange, 8);
         ReadIntVector(is, &c->mCurve);
-        EA::IO::ReadInt32(is, &c->mCurveVary, 1, 0);
-        EA::IO::ReadInt32(is, &c->mSpeedScale, 1, 0);
+        ReadInt32(is, &c->mCurveVary, 1, 0);
+        ReadInt32(is, &c->mSpeedScale, 1, 0);
         EA::IO::ReadBytes((EA::IO::IStream*)is, &c->mChannel, 1);
         EA::IO::ReadBytes((EA::IO::IStream*)is, &c->mMode, 1);
     }
@@ -782,14 +782,14 @@ IOStream* __cdecl ReadAnimationCurves(IOStream* is, cAnimationCurveVector* curve
 void __cdecl ReadModelDescription(IOStream* is, int unused, cModelDescription* desc)
 {
     int flags;
-    EA::IO::ReadInt32(is, &flags, 1, 0);
+    ReadInt32(is, &flags, 1, 0);
     desc->mFlags = (uint32_t)flags & 3;
-    EA::IO::ReadUint64(is, &desc->mResourceIDLo, 1, 0);
-    EA::IO::ReadInt32(is, &desc->mSize, 1, 0);
+    ReadInt64(is, &desc->mResourceIDLo, 1, 0);
+    ReadInt32(is, &desc->mSize, 1, 0);
     is->Read(&desc->mColour, 0xc);
-    EA::IO::ReadInt32(is, &desc->mAlpha, 1, 0);
+    ReadInt32(is, &desc->mAlpha, 1, 0);
     ReadAnimationCurves(is, &desc->mAnimationCurves);
-    EA::IO::ReadUint64(is, &desc->mMaterialIDLo, 1, 0);
+    ReadInt64(is, &desc->mMaterialIDLo, 1, 0);
     EA::IO::ReadBytes((EA::IO::IStream*)is, &desc->mOverrideSet, 1);
 }
 

@@ -24,16 +24,6 @@
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWin/IDrawable.h"
 void operator delete[](void*);  // 0x00f47380
-struct string16 {  // defined in SPEditors/SPPollinatorServerResponse.cpp
-    int compare_out(wchar_t const*) const;  // 0x00614950
-};
-namespace SP {
-struct HashMap {  // defined in SPEngine/SPString.cpp
-    void erase_key(unsigned int*);  // 0x006b5110
-}; }
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 typedef EA::UTFWinControls::IWinGrid::CellCoordinates CellCoordinates;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -321,6 +311,7 @@ struct VObj {
 #define VCALL2(R, p, off, a, b)    (((VObj*)(p))->s##off(a, b))
 #define VCALL3(R, p, off, a, b, c) (((VObj*)(p))->s##off(a, b, c))
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; int color; };
+RBNode* __cdecl RBTreeIncrement(RBNode*);   // 0x921580
 RBNode* __cdecl RBTreeDecrement(RBNode*);   // 0x9215c0
 struct RBTree {
     int alloc;
@@ -1005,6 +996,7 @@ static WString* FindHeading(HeadingMap& m, int key) {
 // ---- items of slice s0097a130 end
 
 // ---- items of slice s0097cea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* ea_new(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
 struct WinGridBase { void RefreshImpl(); };   // 0x97bc80, thiscall
 struct WinGridRefreshThunk { void Refresh(); };
 namespace Gr {
@@ -2440,7 +2432,7 @@ extern void* g_serTypeTable[];                                             // 0x
 void    __cdecl RBTreeInsert(RBNode*, RBNode*, RBNode*, int);              // 0x9216a0
 RBNode* __cdecl RBTreeDecrement(const RBNode*);                            // 0x9215c0
 RBNode* __stdcall CreateNodeCopy40(const RBNode*, RBNode*);                // 0x972dd0
-struct ComparatorStr { };   // 0x614950, ecx = CellData.pCellData
+struct ComparatorStr { int fn(const wchar_t* s); };   // 0x614950, ecx = CellData.pCellData
 #define EA_ALLOC(sz) operator new[](sz, "EASTL", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
 struct V28 { int f[7]; };
@@ -3259,6 +3251,7 @@ void RBTreeInsert(RBN* node, RBN* hint, RBN* anchor, int bSide);           // 0x
 }
 namespace EA {
 namespace UTFWinControls {
+RBN* RBTreeIncrement(RBN* node);                                            // 0x00921580
 }
 }
 namespace EA {
@@ -3624,6 +3617,8 @@ struct SparseMatrix_s0097_9bc0 {           // header is 0x30 bytes
     void InsertCell(int col, int row, void** v, int flag);           // 0x976f90, ret 0x10
     bool RemoveCell(int col, int row, void** out);                   // 0x9768e0, ret 0xc
 };
+void  __cdecl EAOperatorDelete(void* p);                                      // 0xf47380
+void* operator new[](size_t size, const char* name, int, int, int, int);
 #define NEW_GA(n) new ("UTFWin/Grid", 0, 0, 0, 0) char[(n)]
 struct WinGrid_s0097_9bc0 {
     char   pad0[0x250];
@@ -3844,6 +3839,7 @@ struct HashHeader {
 namespace Gr {
 struct HeadingMap_s0097_b110 : HashHeader {                 // hash_map<unsigned, WString>
     WString_s0097_b110* Index(const unsigned* key);         // 0x68d340
+    void     EraseKey(const unsigned* key);      // 0x6b5110
 };
 }
 namespace Gr {
@@ -3940,6 +3936,7 @@ inline void*    Window_s0097_b110(WinGridIface_s0097_b110* p) { return (char*)p 
 
 // ---- items of slice s0097bfb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CellEntry { int col; int row; void* cell; };                                        // 12 bytes
+void* operator new[](unsigned size, const char* name, int a, int b, int c, int d) throw(); // 0xf473a0
 namespace Gr {
 struct CellData_s0097_bfb0 {                 // 0x1c bytes, "UTFWin/Grid"
     int      mType;               // +0x00
@@ -3990,6 +3987,7 @@ namespace Gr {
 extern void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d);  // 0xf473a0
 }
 namespace Gr {
+extern void  EAFree(void* p);                                                          // 0xf47380
 }
 namespace Gr {
 struct WindowStub    { bool  Initialize();                                             // 0xb1fbf0
@@ -6419,7 +6417,7 @@ int __cdecl Comparator(CellData_s0097_3dd0* a, CellData_s0097_3dd0* b)
 {
     int t = a->nCellType;
     if (t == b->nCellType && a->pCellData != 0 && b->pCellData != 0 && t == 2)
-        return ((string16*)a->pCellData)->compare_out(*(const wchar_t**)b->pCellData);
+        return ((ComparatorStr*)a->pCellData)->fn(*(const wchar_t**)b->pCellData);
     return 0;
 }
 
@@ -8162,7 +8160,7 @@ bool WinGrid_s0097_9bc0::CopyCellData(int srcCol, int srcRow, int dstCol, int ds
         cell->mRow = dstRow;
         if (cell->mType == 1)
             DoCellWindowMove((int*)cell);
-        operator delete[](old);
+        EAOperatorDelete(old);
     }
     return true;
 }
@@ -8195,7 +8193,7 @@ float WinGrid_s0097_9bc0::GetColumnWidthInternal(int col)
                     ++it;
                 } while (--count);
             }
-            operator delete[](cells);
+            EAOperatorDelete(cells);
         }
     }
     SetSizeCachedActualForColumn(col, 1, best);
@@ -8244,7 +8242,7 @@ float WinGrid_s0097_9bc0::GetRowHeightInternal(int row)
                 it += 3;
             } while (--count);
         }
-        operator delete[](cells);
+        EAOperatorDelete(cells);
     }
     SetSizeCachedActualForRow(row, 1, h);
     return h;
@@ -8671,7 +8669,7 @@ bool WinGridIface_s0097_b110::CopyColumns(int srcStart, int dstStart, int count,
         if (s != d)
             d->assign(s->mpData, s->mnSize);
         if (bVal == 1)
-            ((SP::HashMap*)&mColumnHeadings)->erase_key(&srcKey);
+            mColumnHeadings.EraseKey(&srcKey);
 
         if (cur == last) {
             mbDirty = true;
@@ -8735,7 +8733,7 @@ bool WinGridIface_s0097_b110::CopyRows(int srcStart, int dstStart, int count, in
         if (s != d)
             d->assign(s->mpData, s->mnSize);
         if (bVal == 1)
-            ((SP::HashMap*)&mRowHeadings)->erase_key(&srcKey);
+            mRowHeadings.EraseKey(&srcKey);
 
         if (cur == last) {
             mbDirty = true;
@@ -9246,7 +9244,7 @@ bool WinGridIface_s0097_bfb0::DeleteColumns(int start, int count, int dir)
             for (int k = got; k != 0; --k, ++p)
                 Base_s0097_bfb0(this)->DisposeOfCellData(p->col, p->row, p->cell, 1);
         }
-        operator delete[](buf);
+        EAFree(buf);
     }
     mCells.RemoveCol(start, count);
 
@@ -9286,7 +9284,7 @@ bool WinGridIface_s0097_bfb0::DeleteRows(int start, int count, int dir)
             for (int k = got; k != 0; --k, ++p)
                 Base_s0097_bfb0(this)->DisposeOfCellData(p->col, p->row, p->cell, 1);
         }
-        operator delete[](buf);
+        EAFree(buf);
     }
     mCells.RemoveRow(start, count);
 
@@ -9513,7 +9511,7 @@ bool WinGridIface::SetCellWindow(int colIn, int rowIn, void* w, bool b1, bool b2
         return true;
     }
     CellData_s0097_cea0* cell = 0;
-    CellData_s0097_cea0* n = (CellData_s0097_cea0*)operator new[](0x1c, "UTFWin/Grid", 0, 0, 0, 0);
+    CellData_s0097_cea0* n = (CellData_s0097_cea0*)ea_new(0x1c, "UTFWin/Grid", 0, 0, 0, 0);
     if (n) {
         n->pad10 = 0;
         n->pad14 = 0;

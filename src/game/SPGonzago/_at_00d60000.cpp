@@ -15,16 +15,6 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/GonzagoSystems.h"
-struct Vec3f;
-class Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
-public:
-    void* GetTargetAsCreature();  // 0x00c0ee70
-};
-struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
-};
-class cSpatialObject;
-float ComputeBodyDistance(cSpatialObject*, cSpatialObject*, unsigned int);  // 0x00d99ac0
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };
@@ -82,12 +72,13 @@ struct cDramaManager {
 };
 void*             __cdecl FUN_00d51660();                 // 0x00d51660
 cSPCreatureBase*  __cdecl FUN_00d99500(void* owner);      // 0x00d99500 (ret 4 -> cdecl, 1 arg)
+cPlanetModel*     __cdecl PlanetModel();                  // 0x00b3d350 (0 args)
 struct AnimPlayRes {
     char mPad00[0xc];
     u32  mAnimId;                             // +0x0c
 };
 struct Stimuli {
-    void* Find(unsigned int, unsigned int);        // 0x00bc96a0 (ret 8)
+    AnimPlayRes* Play(u32 lo, u32 hi);        // 0x00bc96a0 (ret 8)
     void         ClearAll(u32 lo, u32 hi);    // 0x00bc98f0 (ret 8)
 };
 struct cBehaviorTreeData {
@@ -130,7 +121,9 @@ public:
 
     void*   FUN_00c0b370(s32 id);             // 0x00c0b370 (ret 4)
     HomeInfo* FUN_00c04590();                 // 0x00c04590
+    cSPCreatureBase* GetTargetAsCreature();   // 0x00c0ee70
     bool    AnimationFinished(u32 id);        // 0x00c12400 (ret 4)
+    void    MoveToPointAtSpeed(int a, const Vec3* p, f32 s0, f32 s1);  // 0x00c1c1d0 (ret 0x10)
 };
 struct cPlanetModel {
     void DirectionToSurfacePosition(Vec3* out, const Vec3* pos);              // 0x00b815a0 (ret 8)
@@ -176,6 +169,7 @@ struct Pool {
   void* Alloc(IRef** object);
 };
 typedef int (__thiscall* FnI)(void*);
+void   FUN_00d99ac0(void* a, void* b, int c);          // 0x00d99ac0
 struct CreatureLocoT {
   void UpdateLocomotion(int flag);   // 0x00c14750, thiscall ret 4
 };
@@ -341,7 +335,7 @@ bool __cdecl FUN_00d61c20(cSPCreatureBase* c, int, int, int, int, int* st)
             *st = 1;
         break;
     case 1: {
-        AnimPlayRes* r = c->mpBTree->mStimuli.Find(0, 0x10);
+        AnimPlayRes* r = c->mpBTree->mStimuli.Play(0, 0x10);
         if (r != 0)
             ((CreatureBase*)c)->PlayAnimation(r->mAnimId, 1, -1);
         c->mpBTree->mStimuli.ClearAll(0, 0x10);
@@ -419,14 +413,14 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     want.z = wz;
 
     Vec3 surf;
-    SP::PlanetModel()->DirectionToSurfacePosition(&surf, &want);
+    PlanetModel()->DirectionToSurfacePosition(&surf, &want);
 
     Vec3 rnd;
-    SP::PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
+    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
 
-    cSPCreatureBase* tc = ((Simulator_cCreatureBase*)owner)->GetTargetAsCreature();
+    cSPCreatureBase* tc = owner->GetTargetAsCreature();
     c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
-    ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
+    c->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
 
     st[0] = 0;
     st[1] = 0;
@@ -511,7 +505,7 @@ uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_
   if (ok == 0)
     ((CreatureLocoT*)self)->UpdateLocomotion(1);
 
-  ComputeBodyDistance(anchor, spatial, 1);
+  FUN_00d99ac0(anchor, spatial, 1);
 
   float* a = (float*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
   int* list = (int*)((uint8_t*)ctx + 0x168);

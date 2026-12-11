@@ -43,77 +43,7 @@ extern "C" char g_16ca404[];
 using SP::cViewer;
 using SP::cDirectPropertyList;
 #include "EA/Audio/Allocator.h"
-#include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-struct T12;
-namespace SP {
-struct cTerrainSphereQuad_s00fa_e800 {  // defined in SPTerrain/_at_00fa0000.cpp
-    void MarkVerticesDirty(int, float const*);  // 0x00faf140
-    void MarkIndicesDirty(int, float const*);  // 0x00faf400
-}; }
-struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
-    void SetExtent(float, float);  // 0x00fbd880
-    void SetTerraformValues(float, float, bool);  // 0x00fbddb0
-    void RefreshTerraformValues();  // 0x00fbdee0
-};
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
-    T12* erase(T12*, T12*);  // 0x0050f740
-};
-struct RectF {  // defined in SPEditors/SPUIAssetGrid.cpp
-    bool Equal() const;  // 0x0064e6b0
-};
-struct VertexCtx {  // defined in SPEngine/_at_006f0000.cpp
-    void SubClip(float);  // 0x006ffa80
-};
-namespace SP {
-struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
-    void Build(void const*);  // 0x006ffe00
-}; }
-namespace SP {
-struct cFrustumCull_s006f_fe00 {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
-    unsigned int FrustumTestSphere(int*, int*, unsigned int);  // 0x00700120
-}; }
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetBasisPtr(void*);  // 0x007c4d00
-};
-struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
-    void fn(unsigned int*, unsigned int*);  // 0x00b96600
-};
-struct TerrainFace {  // defined in SPTerrain/_at_00f60000.cpp
-    void ClearDepth();  // 0x00f67560
-    float GetDepth();  // 0x00f678d0
-};
-struct GmeListF {  // defined in SPTerrain/SPTerrainMap.cpp
-    void DtorF();  // 0x00f8f970
-};
-namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
-namespace SP { void* TerrainEditor(); }  // 0x00f48a70
-namespace EA { namespace Hash { unsigned int FNV1(unsigned char const*, int, unsigned int); } }  // 0x00932e50
-bool FUN_006ddcc0(int, int, int, int);  // 0x006ddcc0
-namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-struct cSPColorRGB;
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*); }  // 0x006a11b0
-void FUN_00f9aee0(float*, unsigned int, float const*);  // 0x00f9aee0
-struct RefPair;
-RefPair* FUN_00f9ae80(RefPair*, RefPair*, RefPair*);  // 0x00f9ae80
-struct IResProv;
-struct Key3;
-char FUN_006b4b60(void*, void*, IResProv*, Key3*);  // 0x006b4b60
-namespace SP { struct cMWModel_s005f_4310; }
-namespace SP { EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs(EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*); }  // 0x005f4e10
-struct Rec20;
-Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
-float* FUN_00f9b050(float*, float*, float*);  // 0x00f9b050
-int* SP_CoordToIndex(int*, int, float*);  // 0x00684bf0
-void TerraSmooth(float*, int*, float*);  // 0x00fc2c70
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 using EA::Audio::Allocator;
 using EA::Variant;
 using rw::graphics::CompiledState;
@@ -373,6 +303,7 @@ virtual void v6();
 virtual void v7();
     virtual bool AddHandler(void* handler, uint32_t messageID);   // slot 8 (+0x20)
 };
+cMessageServer* MessageServer();    // 0x0067dcc0
 struct cResourceSource {
 virtual void v0();
 virtual void v1();
@@ -548,7 +479,10 @@ struct Rec20 {
 };
 void __cdecl CopyUninitialized20(Rec20*& out, Rec20* first, Rec20* last,
                                  Rec20* dest, Rec20* position);                          // 0x00f9f8f0
+void __cdecl FillCount20(Rec20* dest, unsigned count, const Rec20* value);               // 0x00f9aee0
+void __cdecl CopyBackward20(Rec20* first, Rec20* last, Rec20* dest);                     // 0x00c50ad0
 void __cdecl FillRange20(Rec20* first, Rec20* last, const Rec20* value);                 // 0x00f96e70
+Rec20* __cdecl Copy20(Rec20* first, Rec20* last, Rec20* dest);                           // 0x00f9b050
 struct Rec20Vector {
     Rec20* begin;                               // +0x00
     Rec20* end;                                 // +0x04
@@ -650,8 +584,10 @@ virtual void v18();
     virtual bool GetPropertyAlt(uint32_t id, Property*& result); // +0x20
     virtual bool GetProperty(uint32_t id, Property*& result);    // +0x24
 };
+bool GetPropertyAsKey(cPropertyList* list, uint32_t id, ResKey* value);           // 0x006a1250
 bool GetPropertyAsVector2(cPropertyList* list, uint32_t id, Vector2* value);      // 0x006a10c0
 bool GetPropertyAsVector3(cPropertyList* list, uint32_t id, Vector3* value);      // 0x006a1110
+bool GetPropertyAsColorRGB(cPropertyList* list, uint32_t id, float* rgb);         // 0x006a11b0
 bool GetFloatProperty(cPropertyList* list, uint32_t id, float* value);            // 0x0040cf10
 static __forceinline void ReleaseRef_s00fa_3860(void* o)
 {
@@ -701,6 +637,7 @@ virtual void v48();
 virtual void v4c();
     virtual void* v50();              // +0x50
 };
+IApp* App();                          // 0x0067dd10
 struct IResourceManager {
 virtual void v00();
 virtual void v04();
@@ -849,7 +786,9 @@ struct VecRec20 {
     void FUN_00fa1840(Rec20_s00fa_3860* pos, unsigned n, void* local);   // 0x00fa1840
     void resize(unsigned n);
 };
+void* PropertyManager_s00fa_3860();                           // 0x0067de30
 void* FUN_0067dda0();                              // 0x0067dda0
+void  FreeNamed(void* p);                          // 0x00f47380
 void  FUN_00f9ae80(void* a, void* b, void* c);     // 0x00f9ae80
 Rec20_s00fa_3860* copy_Rec20(const Rec20_s00fa_3860* a, const Rec20_s00fa_3860* b, Rec20_s00fa_3860* c);   // 0x00951bf0
 struct TerrainVt {
@@ -1051,6 +990,8 @@ void ShutdownScatterTexture2();  // 0x00f9e350
 struct cFrustumCull {
     uint32_t buf[0x3b];
     cFrustumCull(void* camera);                                  // 0x006ffe00 (ret 4)
+    void SetNear(float f);                                       // 0x006ffa80 (ret 4)
+    uint32_t FrustumTestSphere(const Vec3f* centre, const float* radius, uint32_t flags);   // 0x00700120
 };
 struct SPTransform {
     short a, b;
@@ -1089,7 +1030,9 @@ struct ResRef {
             _InterlockedExchangeAdd(&mRefCount, 0);
     }
 };
+bool GetPropertyAsKey(cDirectPropertyList_s00fa_5610* list, uint32_t id, ResKey* out);   // 0x006a1250
 bool GetPropertyAsVector3(cDirectPropertyList_s00fa_5610* list, uint32_t id, Vec3f* out); // 0x006a1110
+PropertyMgr* PropertyManager_s00fa_5610();                        // 0x0067de30
 struct IResMgr {
 virtual void v00();
 virtual void v04();
@@ -1129,6 +1072,7 @@ struct ModelKeyVec {
     ResKey* mpEnd;
     ResKey* mpCapacity;
     uint32_t mAlloc[2];
+    void DoCopy(ResKey* last, ResKey* first);         // 0x0050f740 (ret 8)
 };
 struct PtrRefVec {
     void** mpBegin;
@@ -1138,6 +1082,7 @@ struct PtrRefVec {
     void DoDestroyValues(void** first, void** last);   // 0x5f3680 (ret 8)
 };
 void* DoXformCopy(void* a, void* b, void* c);       // 0x00f339d0 (cdecl, 3 args)
+void* DoPtrCopyRefs(void* a, void* b, void* c);     // 0x005f4e10 (cdecl, 3 args)
 struct Entry8_s00fa_5610 { RefObj* mObj; void* mParam; };
 struct Entry8Vec {
     Entry8_s00fa_5610* mpBegin;
@@ -1244,6 +1189,7 @@ virtual void vfn2();
 
 // ---- items of slice s00fa75f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(unsigned int size, const char* name, int a, int b, int c, int d);
+void* __cdecl AllocEA(unsigned int size, int flags, int a, const char* name, int b, int c, const char* file, int line); // 0xf473d0
 void __cdecl FreeArray(void* p);                                                                                         // 0xf47380
 struct FVec {            // eastl::vector<float> body (begin/end/capacity)
     float* b;
@@ -1260,6 +1206,7 @@ struct ImgBase {
     void Init(int n);             // 0xf92250
     void Assign(ImgBase* src);    // 0xf88360
     void Finish();                // 0xf918d0
+    void Fini();                  // 0xf8f970 (stack-image destructor)
     void CubeEdge(int face, int x, int y, float* data, const float* w, float scale);   // 0xf87d20
 };
 struct Img : ImgBase {
@@ -1352,6 +1299,7 @@ struct PropListRef {                        // intrusive ref holder
     ~PropListRef() { if (p) p->Release(); }
     PropList** AsPP() { if (p) { PropList* o = p; p = 0; o->Release(); } return &p; }
 };
+PropMgr* PropertyManager();                                                 // 0x0067de30
 bool GetPropertyAsVector3(PropList* l, uint32_t id, Vector3_s00fa_9d20& out);          // 0x006a1110
 bool GetPropertyAsVector2(PropList* l, uint32_t id, Vector2& out);          // 0x006a10c0
 struct AppProperties { bool GetDescription(uint32_t id); };                  // 0x006a25a0
@@ -1411,6 +1359,8 @@ void __cdecl ReadKeyArray(PropList* p, uint32_t id, int type, KeyVector* dst);  
 void __cdecl ReadTransformArray(PropList* p, uint32_t id, int type, XformVector* dst);   // 0x00fa9040
 struct cTerrainStateMgr_s00fa_9d20 {
     bool HasWaterSettings();                                // 0x00fb89f0
+    void SetWaterSettings(float a, float b, int c);         // 0x00fbddb0 (ret 0xc)
+    void SetTileRange(float a, float b);                    // 0x00fbd880 (ret 8)
     void SetScaleA(uint32_t v);                             // 0x00fbaf10
     void SetScaleB(uint32_t v);                             // 0x00fbaf50
     void SetVec2(Vector2* v);                               // 0x00fb7bd0
@@ -1709,6 +1659,7 @@ struct cTerrainMapJobInfo : cILayerI, IEventModifierI, cTerrainMapJobBase {
     }
     virtual void l0();                              // registers the callback
 };
+void* AllocJobInfo(size_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 struct cQuadElem {                                   // 0x110-byte element
     void*    mpBegin;                                // +0x00
     void*    mpEnd;                                  // +0x04
@@ -1851,6 +1802,8 @@ virtual void n158();
 cModelManagerVBase* ModelManager_s00fa_a5c0();                             // 0x0067dd80
 struct cTerrainSphereQuad_s00fa_a5c0 {
     void TraverseSubdivided(int level, const float* rect);      // 0x00fb0d20
+    void MarkVerticesDirty(int level, const float* rect);       // 0x00faf140
+    void MarkIndicesDirty(int level, const float* rect);        // 0x00faf400
 };
 struct cTerrainSphereRegion {
     void FUN_00fc7b30(int arg);                                 // 0x00fc7b30
@@ -1930,6 +1883,7 @@ struct cRibbonPolyList
 };
 }
 namespace SP {
+void ClipBrushPoly(cBrushVertex* verts, int* numVerts, const cSPVector3_s00fa_b2b0* plane);
 }
 namespace SP {
 extern cSPVector3_s00fa_b2b0 gCubeFacePlanes[6][4];   // 0x016d6fa8: 4 edge planes per cube face
@@ -1981,13 +1935,16 @@ static __forceinline cSPVector3_s00fa_b2b0 Normalized(const cSPVector3_s00fa_b2b
 // ---- items of slice s00f955f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchangeAdd)
 namespace SP {
+int*  Sub_67ddd0();                           // 0x0067ddd0
 }
 namespace SP {
 int   Sub_6f24a0(void* a, int b);             // 0x006f24a0
 }
 namespace SP {
+void  Sub_f47380(void* p);                    // 0x00f47380
 }
 namespace SP {
+unsigned Sub_932e50(void* data, int len, unsigned seed); // 0x00932e50
 }
 namespace SP {
 int   Sub_97ef00(void* self);                 // 0x0097ef00
@@ -2060,6 +2017,7 @@ extern "C" int __stdcall QueryPerformanceCounter_imp(long long* out);  // IAT 0x
 #undef V
 void   __cdecl FUN_00fb9aa0(float a, float b, float c);                 // 0x00fb9aa0
 float  __fastcall FUN_00fb8a00_fastcall(void* self);  // 0x00fb8a00 (alias: this function calls it with the thiscall-style getter spelling)
+uint32_t __cdecl GetTerraformPlanetType(float r);    // 0x00fc1fd0
 void   __cdecl FUN_00777ae0(uint32_t shader, const void* data, int zero); // 0x00777ae0
 typedef void (__thiscall *tq2)(void*, void*, uint32_t, uint32_t);
 typedef void (__thiscall *tq3)(void*, void*, uint32_t, uint32_t, uint32_t);
@@ -2284,6 +2242,7 @@ struct IMaterialMgr {
     uint8_t pad[0x28 - 4];
     virtual void* Get(uint32_t id);   // +0x28
 };
+IMaterialMgr* __cdecl MaterialManager();                  // 0x0067dd70
 bool __cdecl FUN_006ddcc0(int a, int b, void* c, void* d);   // 0x006ddcc0
 void __cdecl FUN_006ddd80(int a, void* b, int c, void* d);    // 0x006ddd80
 struct cSPTransform_s00f9_a610 {
@@ -2406,10 +2365,13 @@ extern void* g_dat016c9e40;         // 0x016c9e40
 extern int   g_dat016c9e44[];       // 0x016c9e44
 extern uint32_t g_colorMap[2];      // 0x015b1218
 void*  __cdecl SP_TerrainEditor();                        // 0x00f48a70
+void*  __cdecl SP_MaterialManager();                      // 0x0067dd70
 void*  __cdecl FUN_0067dd60();                            // 0x0067dd60
+void*  __cdecl FUN_0067ddc0();                            // 0x0067ddc0
 void   __cdecl FUN_006dde30(int a, int b, void* c);       // 0x006dde30
 void   __cdecl FUN_006ddef0(void* a);                     // 0x006ddef0
 void   __cdecl FUN_00777ae0(int id, void* a, int b);      // 0x00777ae0
+void   __cdecl FUN_006b4b60(void* a, void* b, int c, int d); // 0x006b4b60
 void*  __cdecl SP_GetSaveArea(uint32_t id);                // 0x006b1f90
 void   __cdecl FUN_00f97750(void* self);                  // 0x00f97750
 void   __cdecl FUN_00f96c60();                            // 0x00f96c60
@@ -2503,7 +2465,7 @@ struct cViewer_s00f9_b620 {
     void SetZoom(float f);                      // 0x007c4ba0
     void SetTexture(void* p);                   // 0x007c3cb0
 };
-struct Sync94 { };          // 0x006ffe00 (this = cTS142+0x92c)
+struct Sync94 { void Sync(void* a); };          // 0x006ffe00 (this = cTS142+0x92c)
 struct TerrainMapSet;
 struct ColorMap;
 struct RasterRes;
@@ -2657,6 +2619,7 @@ Mat33* __cdecl Matrix3FromQuaternion(Mat33* out, const Quat* q);  // 0x0059c190
 void*  __cdecl QuaternionFromMatrix33(Quat* out, const Mat33* m, float eps); // 0x00472b80
 float* __cdecl Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
 Vec3*  __cdecl OrthogonalVector(Vec3* out, const Vec3* in);       // 0x006985b0
+float* __cdecl normalized_safe(float* out, const float* in);      // 0x00449c20
 struct cTerrainMapSet_s00f9_c470 {
     float GetHeightAt(const void* pos);      // 0x00f927c0
 };
@@ -2665,6 +2628,7 @@ struct cPropList {
 };
 struct cViewerS {
     void Clear(uint32_t layer);              // 0x007c3c50
+    void SetBasis(void* basis);              // 0x007c4d00
 };
 struct Basis3 {
     uint32_t flags;      // +0x00
@@ -2703,6 +2667,7 @@ namespace SP {
 Quaternion* QuaternionFromMatrix33(Quaternion* out, const Matrix33_s00f9_d080& m, float w);       // 0x00472b80
 }
 namespace SP {
+int*        CoordToIndex(int* out, int size, float* uv);                               // 0x00684bf0
 }
 namespace SP {
 void*       GetImageResource_s00f9_d080(void* out, void* stream);                                 // 0x00576650
@@ -2711,6 +2676,7 @@ namespace SP {
 void*       MemSet(void* dst, int v, unsigned n);                                      // 0x011e073e (memset)
 }
 namespace SP {
+void*       MaterialManager_s00f9_d080();                                                         // 0x0067dd70
 }
 namespace SP {
 void        ShaderCall(int id, void* data, int flag);                                  // 0x00777ae0
@@ -2733,12 +2699,14 @@ class cTerrainMapSet_s00f9_d080;
 namespace SP {
 class cTerrainEditor {
  public:
+  float GetRandom01();                                                                 // 0x00f678d0
   void  BuildDecal(const Vector3_s00f9_d080* pos, const Quaternion* orient, float size, void* decal,
                    void* target, void* arg6, uint32_t arg7, uint32_t arg8, void* rects,
                    uint32_t arg10);                                                    // 0x00f6c940
 };
 }
 namespace SP {
+cTerrainEditor* TerrainEditor();                                                       // 0x00f48a70
 }
 namespace SP {
 class cTerrainMapSet_s00f9_d080 { public:
@@ -2834,6 +2802,7 @@ extern uint32_t g_15b1168[];       // 0x015b1168
 extern uint32_t* g_16c9e44[6];     // 0x016c9e44
 extern uint8_t g_1490418[];         // 0x01490418
 extern void __cdecl SetTexture(int slot, uint32_t h);             // 0x006dd2e0
+extern bool __cdecl LockDraw(int a, int b, float** out, void* info);   // 0x006ddcc0
 extern void __cdecl IssueDraw(int a, uint32_t b);                 // 0x006ddd10
 extern uint32_t g_15b11f0;                                          // 0x015b11f0
 uint32_t gScatterTextureSize = 256;
@@ -2910,6 +2879,7 @@ virtual void v8();
 virtual void v9();
     virtual Material* GetMaterial(uint32_t key);   // slot 10 (+0x28)
 };
+extern MaterialManager_s00f9_df20* __cdecl GetMaterialManager();   // 0x0067dd70
 struct AppIface2 {
 virtual void v0();
 virtual void v1();
@@ -2943,6 +2913,7 @@ virtual void v18();
 virtual void v19();
     virtual AppIface2* Get();  // slot 20 (+0x50)
 };
+extern AppIface* __cdecl GetApp();                      // 0x0067dd10
 struct ShConst {
     float v[60];
     void Zero();                                        // 0x0077d170
@@ -3109,6 +3080,7 @@ virtual void V44();
 virtual void V48();
     virtual void* V4c(uint32_t id, int a);                          // +0x4c
 };
+cEffectsMgrIface* EffectsManagerPtr();                              // 0x0067ddd0
 cScatterMgr* FUN_006eea10();                                        // 0x006eea10
 struct cAppHost {
 virtual void V00();
@@ -3133,6 +3105,7 @@ virtual void V48();
 virtual void V4c();
     virtual uint32_t V50();                                         // +0x50
 };
+cAppHost* GetAppHost();                                             // 0x0067dd10
 template <class T> struct ip {
     T* p;
     ip& operator=(T* o)
@@ -3191,6 +3164,7 @@ struct cTerrainSphere7 {
 };
 struct cSPVector3_s00f9_df20 { float x, y, z; };
 struct cTerrainEditorObj {
+    void FUN_00f67560();                                            // 0x00f67560
 };
 cTerrainEditorObj* __cdecl TerrainEditor_s00f9_df20();                         // 0x00f48a70
 struct cProperty {
@@ -3219,6 +3193,7 @@ struct cPlanetLike {
     void BuildHeightHistogram();                                    // 0x00fbb1a0
     float HeightToRatio(float height);                              // 0x00fbd8b0
     void FUN_00fb9420(float a, float b, float* pOut);               // 0x00fb9420
+    void RefreshTerraformValues();                                  // 0x00fbdee0
 };
 struct cTerrainSphere8 {
     uint8_t           pad00[0x28];
@@ -3263,6 +3238,7 @@ struct AtomicRef {
         return _InterlockedExchangeAdd(&mnRefCount, 0);
     }
 };
+void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void* __cdecl operator_new_arr(void* dst, unsigned int zero, unsigned int size);            // 0x011e073e
 struct ServiceObj {
     virtual void v00();
@@ -3281,6 +3257,7 @@ struct ServiceObj {
     virtual void Release(void* p);   // +0x34
 };
 ServiceObj* FUN_0067dd60_s00f9_fef0();          // 0x0067dd60
+ServiceObj* FUN_0067dd50_s00f9_fef0();          // 0x0067dd50
 ServiceObj* FUN_0067dda0_s00f9_fef0();          // 0x0067dda0
 struct TexInst {
     uint32_t* mpData;   // +0x00
@@ -3504,6 +3481,7 @@ struct cTerrainSphere_s00f9_fef0 {
 }
 namespace SP {
 }
+void* EffectsManagerPtr_s00f9_fef0();                                  // 0x0067ddd0
 void __cdecl FUN_00f9e3a0(void* self);                      // 0x00f9e3a0
 struct RegVtbl {
     void* mpad00[0x4c / 4];      // +0x00 .. +0x48
@@ -3602,6 +3580,7 @@ struct cSPTransform_s00fa_1bc0;
 extern "C" void* __cdecl DecalVecMoveBack_00f9aff0(void* first, void* last, void* dst);  // 0x00f9aff0 (alias: the module defines FUN_00f9aff0 with RefPair types)
 extern "C" void* __cdecl DecalVecCopyRange_00f9adf0(void* first, void* pos, void* dst);   // 0x00f9adf0 (alias, see above)
 extern "C" void  __cdecl DecalVecDestroyRange_00f9ae40(void* first, void* pos, void* dst);// 0x00f9ae40
+extern "C" void* __cdecl DecalVecMoveDown_00f9ae80(void* first, void* last, void* dst);   // 0x00f9ae80 (alias, see above)
 
 struct RefCounted {                     // 8-byte smart-pointer target (slot 0 = addref)
     virtual void AddRef();              // slot 0
@@ -3623,6 +3602,8 @@ struct LayerVec {                       // SPVector<uint> slot, 0x14-byte stride
     uint32_t* mEnd;                     // +4
     uint32_t* mCapacity;                // +8
     uint32_t  mPad[2];                  // +0xc
+    void AppendKey4(uint32_t* pos, const uint32_t& v);      // 0x00b96600
+    void AppendValueI(uint32_t* pos, const uint32_t& v);    // 0x004558a0
 };
 struct cTerrainSphereDecal_s00fa_1bc0 {            // 0x12c bytes; only the refcount is read here
     virtual void Destroy(int flags);    // slot 0
@@ -3782,6 +3763,7 @@ struct DecalArrayElem {                 // 0x110-byte array element (own + inlin
 
 // ---- items of slice s00fa47b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cRelevel_s00fa_47b0;
+void*     __cdecl EAAllocate(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 cRelevel_s00fa_47b0* __cdecl RelevelUninitCopy(const cRelevel_s00fa_47b0* first, const cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* dest);      // 0x00f9f730
 cRelevel_s00fa_47b0* __cdecl RelevelCopyBackward(const cRelevel_s00fa_47b0* first, const cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* dest);    // 0x00f9f8b0
 cRelevel_s00fa_47b0* __cdecl CopyRelevels_s00fa_47b0(cRelevel_s00fa_47b0* first, cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* dest);                       // 0x00f9f770
@@ -3817,6 +3799,8 @@ void FUN_00f9a760(void*, int, float);                         // 0x00f9a760
 void FUN_00f9a6f0(void*, int, void*);                         // 0x00f9a6f0
 void*     __cdecl FUN_00f48aa0();                             // 0x00f48aa0 SP::GetActiveTerrainSphere
 void      __cdecl FUN_00f48af0(void*);                        // 0x00f48af0
+void*     __cdecl FUN_00f9ae80_s00fa_47b0(void*, void*, void*);          // 0x00f9ae80
+void*     __cdecl FUN_005f4e10(void*, void*, void*);          // 0x005f4e10 eastl::copy_impl do_copy
 void TerrainDrawDestroy(void* self);  // 0x00f672b0
 typedef void (__thiscall *TC0)(void*);
 typedef void* (__thiscall *TC0p)(void*);
@@ -3859,7 +3843,7 @@ struct SPAllocator {
   const char* mpName;
   uint32_t mExtra;
   void* allocate(size_t n) {
-    return operator new[](n, "Simulator", 0, 0,
+    return EAAllocate(n, "Simulator", 0, 0,
                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                       0xd1);
   }
@@ -3929,6 +3913,7 @@ class cTerrainSphere_s00fa_47b0 {
 // ---- items of slice s00fa47b0 end
 
 // ---- items of slice s00fa6480 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void* __cdecl EAAllocate(unsigned n, const char* name, int a, int b, int c, int d); // 0x00f473a0
 void  __cdecl FUN_00f9f100();                       // 0x00f9f100 cTerrainSphereLightingRegion ctor
 void  __cdecl FUN_00f9f950();                       // 0x00f9f950 cLightDecal ctor
 void* __cdecl FUN_00f9ada0(void*, void*);           // 0x00f9ada0 direction-through-transform helper
@@ -4265,8 +4250,10 @@ struct cTerrainEditor_s00fa_9300 {
     bool IsModeA();                           // 0x00f678a0
     bool IsModeB();                           // 0x00f678c0
 };
+cTerrainEditor_s00fa_9300* TerrainEditor_s00fa_9300();              // 0x00f48a70
 struct RectT_s00fa_9300 {
     float mLeft, mTop, mRight, mBottom;
+    bool Test();                              // 0x0064e6b0
 };
 struct cSPTransform_s00fa_9300 {
     uint16_t mFlags, mModCount;
@@ -4400,6 +4387,8 @@ struct cTerrainSphere_s00fa_9300 : cITerrainSphere {
     void FaceSub2(int i, void* v);                           // 0x00fa00d0
 };
 struct cTerrainSphereQuad_s00fa_9300 {
+    void FaceSubA(int i, void* v);            // 0x00faf140
+    void FaceSubB(int i, void* v);            // 0x00faf400
     void FaceSubC(int i, void* v);            // 0x00fb0d20
 };
 struct TerrainSphereHandler {
@@ -4493,6 +4482,7 @@ struct cRibbonPolyList_s00fa_bd60
 };
 }
 namespace SP {
+void ClipBrushPoly(cBrushVertex_s00fa_bd60* verts, int* numVerts, const cSPVector3_s00fa_bd60* plane);   // 0x00fc2c70
 }
 namespace SP {
 }
@@ -4724,8 +4714,8 @@ unsigned HashTerrainDesc(void* desc, void* out)
         for (int i = 0; i < 9; ++i)
             k.mCoeffs[i] = 0;
     }
-    unsigned h = EA::Hash::FNV1((unsigned char const*)&k, sizeof(k), 0x811c9dc5);
-    return EA::Hash::FNV1((unsigned char const*)out, 0x0c, h);
+    unsigned h = SP::Sub_932e50(&k, sizeof(k), 0x811c9dc5);
+    return SP::Sub_932e50(out, 0x0c, h);
 }
 
 // @ 0x00f964a0
@@ -4743,7 +4733,7 @@ int __fastcall ReleaseRef_s00f9_55f0(int* self)
     old = _InterlockedExchangeAdd((long volatile*)p, -1);
     if (old - 1 == 0) {
         *(int*)((char*)self + 4) = 1;
-        operator delete[](self);
+        SP::Sub_f47380(self);
     }
     return old;
 }
@@ -4763,7 +4753,7 @@ void* cDynCast::Cast(unsigned id)
 // 0x00f96520: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f96520/s00f96520.cpp
 void cTerrainSphere_s00f9_55f0::RemoveFromEffectsSystem()
 {
-    int* mgr = (int*)SP::EffectsManager();
+    int* mgr = SP::Sub_67ddd0();
     SP::Sub_6f24a0((void*)SP::g_16c9f50, 0);
     void** vt = (void**)*mgr;
     typedef void (__thiscall *Fn78)(void*, int, int, unsigned);
@@ -5003,7 +4993,7 @@ void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
     FUN_00777ae0(0x255, (const void*)1, 0);
 
     uint32_t type;
-    uint32_t t = SP::GetTerraformPlanetType(GetViewFrame()->GetF());
+    uint32_t t = GetTerraformPlanetType(GetViewFrame()->GetF());
     if (t & 1)
         type = 2;
     else if (t == 2)
@@ -5544,7 +5534,7 @@ void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
     if (!viewer->Update())
         return;
     viewer->Clear(7);
-    IMaterialMgr* mm = (IMaterialMgr*)SP::MaterialManager();
+    IMaterialMgr* mm = MaterialManager();
     void* mat = mm->Get(0x44558011);
     void* buf = 0;
     void* extra = 0;
@@ -6073,7 +6063,7 @@ void cTS142::FUN_00f9b8c0(int a, int b, int flag, uint8_t f5, float f6)
 void cTS142::FUN_00f9ba40(void* mtx)
 {
     if (mtx == 0) {
-        void* app = (IApp*)SP::App();
+        void* app = SP::App();
         void* x = ((Tp0)VTO(app, 0x50))(app);
         mtx = ((Tp0)VTO(x, 0x1c))(x);
     }
@@ -6147,7 +6137,7 @@ void cTS142::FUN_00f9bc40(uint32_t a, uint32_t b)
         id = 0x2a6214d0;
     else if (mDecalIdMode == 1)
         id = 0x4a621add;
-    IImgMgr* mm = (IImgMgr*)SP::MaterialManager();
+    IImgMgr* mm = (IImgMgr*)SP_MaterialManager();
     void* mat = ((Tp1)VTO(mm, 0x28))(mm, id);
     FUN_006dde30(2, 4, mat);
     int n = (int)((uint8_t*)mpDecalEnd - (uint8_t*)mpDecalBegin) >> 4;
@@ -6170,13 +6160,13 @@ void cTS142::FUN_00f9bd00(void* p2, uint32_t a, uint32_t b)
     mpViewer->Copy(*(void**)p2, 0, 0);
     uint32_t u3 = b & 0x4000000;
     if (u3 != 0 || (b & 0x2000000) != 0)
-        ((SP::FrustumBuilder*)mMat92c)->Build((uint8_t*)mpViewer + 0xc0);
+        ((Sync94*)mMat92c)->Sync((uint8_t*)mpViewer + 0xc0);
     if (!mpViewer->Update())
         return;
     void* mgr = SP::ModelManager();
     void* obj = ((Tp1)VTO(mgr, 0x1c))(mgr, 0x3fbae24);
     if (obj != 0) {
-        void* g = SP::TextureManager();
+        void* g = FUN_0067ddc0();
         uint32_t u = (uint32_t)(uintptr_t)((Tp1)VTO(obj, 0x144))(obj, 0);
         ((Tv1)VTO(g, 0x50))(g, (int)u);
         props = (cDirectPropertyList_s00f9_b620*)g_sAppProperties;
@@ -6255,7 +6245,7 @@ void cTS142::FUN_00f9c010(int idx)
 // @ 0x00f9c0d0
 void cTS142::FUN_00f9c0d0(int face, void* renderStats)
 {
-    void* mm = SP::MaterialManager();
+    void* mm = SP_MaterialManager();
     void* mat = ((Tp1)VTO(mm, 0x28))(mm, 0x78a45ffb);
     g_renderViewer.SetTexture(g_dat016c9e40);
     if (g_renderViewer.Update()) {
@@ -6315,7 +6305,7 @@ void __stdcall FUN_00f9c470(int param_1, int param_2)
     void* appProps = g_sAppProperties;
     int i = 0;
     if (param_1 == 0) {
-        void* app = (IApp*)SP::App();
+        void* app = SP::App();
         void* v = ((FnV)(*(void***)app)[0x50 / 4])(app);
         ((FnVoid)(*(void***)v)[0x1c / 4])(v);
     }
@@ -6332,7 +6322,7 @@ void __stdcall FUN_00f9c470(int param_1, int param_2)
         s.vec.x = gTerrainZeroVec[0]; s.vec.y = gTerrainZeroVec[1]; s.vec.z = gTerrainZeroVec[2]; s.vec.w = 1.0f;
         memcpy(&s.mat, mm, sizeof(mm));
         s.Normalize(rec);
-        ((cViewerOps*)0x16ca260)->SetBasisPtr(&s);
+        ((cViewerS*)0x16ca260)->SetBasis(&s);
         AppArg a;
         a.p0 = (void*)0x16ca260; a.p1 = 0; a.p2 = 0; a.p3 = 0;
         void* o = FUN_0067dd50();
@@ -6365,7 +6355,7 @@ Quat cTS143::BuildSurfaceOrientation(const Vec3& a, const Vec3& b)
         if (len < kEps) {
             Vec3 ortho;
             Vec3* o = OrthogonalVector(&ortho, &na);
-            float* p = (float*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)((float*)&ortho), (rw::math::fpu::Vector3Template<float, 0> const*)((const float*)o));
+            float* p = normalized_safe((float*)&ortho, (const float*)o);
             c0 = p[0]; c1 = p[1]; c2 = p[2];
         } else {
             float f = 1.0f / len;
@@ -6594,14 +6584,14 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
             face = (dz < 0.0f) ? 1 : 0;
         }
         int idx[3];
-        SP_CoordToIndex(idx, map, &u);
+        CoordToIndex(idx, map, &u);
         int sz = *(int*)(map + 8);
         unsigned short* heights = *(unsigned short**)(map + 0x10);
         int i = ((idx[2] * sz + idx[1]) * sz + idx[0]);
         height = (float)(int)(heights[i] - 0x8000) * 3.051851e-05f;
         if (flag) {
-            cTerrainEditor* ed = (cTerrainEditor*)SP::TerrainEditor();
-            float r = (((TerrainFace*)ed)->GetDepth() + ((TerrainFace*)ed)->GetDepth()) - 1.0f + 0.03f;
+            cTerrainEditor* ed = TerrainEditor();
+            float r = (ed->GetRandom01() + ed->GetRandom01()) - 1.0f + 0.03f;
             if (r <= height)
                 r = height;
             height = r;
@@ -6613,8 +6603,8 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
         float b = off->y;
         float delta = 0.0f;
         if (flag) {
-            cTerrainEditor* ed = (cTerrainEditor*)SP::TerrainEditor();
-            delta = (((TerrainFace*)ed)->GetDepth() + ((TerrainFace*)ed)->GetDepth()) - 1.0f;
+            cTerrainEditor* ed = TerrainEditor();
+            delta = (ed->GetRandom01() + ed->GetRandom01()) - 1.0f;
         }
         offsetX = delta + a;
         height = delta + b;
@@ -6635,7 +6625,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
     Quaternion q;
     QuaternionFromMatrix33(&q, *(Matrix33_s00f9_d080*)&xf->mRotation, 0.0f);
 
-    cTerrainEditor* ed = (cTerrainEditor*)SP::TerrainEditor();
+    cTerrainEditor* ed = TerrainEditor();
     ed->BuildDecal((const Vector3_s00f9_d080*)&xf->mTranslation, &q, size, imageRes, target, a3, 0, 0,
                    faceBoxes, 0);
     (void)z;
@@ -6649,7 +6639,7 @@ void cTerrainSphere_s00f9_d080::UpdateScatterTexture(int face, void* raster, con
 {
     *(char*)((char*)raster + 0x12) = (char)face;
 
-    void** mm = (void**)SP::MaterialManager();
+    void** mm = (void**)MaterialManager_s00f9_d080();
     void* vtbl = *mm;
     int (*getMaterial)(void*, uint32_t) = (int (*)(void*, uint32_t)) * (void**)((char*)vtbl + 0x28);
     int* mat = (int*)getMaterial(mm, 0x1a856cf3);
@@ -6877,10 +6867,10 @@ void ShutdownScatterTexture2()
 // @ 0x00f9e3a0
 void cScatterHost::RebuildEffects()
 {
-    mpSensorMgr = (cScatterMgr*)SP::EffectsManager()->V4c(0xd0a45522u, 0);
+    mpSensorMgr = (cScatterMgr*)EffectsManagerPtr()->V4c(0xd0a45522u, 0);
     mpEffectMgr = FUN_006eea10();
     mpEffectMgr->V78(7);
-    mpEffectMgr->V84((unsigned)&gLayerRTTViewer, ((cAppHost*)SP::App())->V50());
+    mpEffectMgr->V84((unsigned)&gLayerRTTViewer, GetAppHost()->V50());
     mpSensorMgr->V1c(mpEffectMgr.p);
     mpSensorMgr->V24(2);
     mpSensorMgr->GetProbe(0x8ebc7a73u, 0, (void**)mpProbe.AsOutParam());
@@ -6899,7 +6889,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     if (mode == 3) {
         g_16fa3a8 |= 0x200;
         gCurrentRaster = 0;
-        uint32_t h = ((AppIface*)SP::App())->Get()->Get();
+        uint32_t h = GetApp()->Get()->Get();
         terrain->params->Setup(h, 100.0f, 3);
         terrain->RefreshA();
         Raster_s00f9_df20* dst = ResolveRaster(g_16c9f54);
@@ -6923,11 +6913,11 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     viewer->SetRaster(&raster, 1);
     uint32_t tex[5];
     tex[0] = tex[1] = tex[2] = tex[3] = tex[4] = 0;
-    uint32_t type = SP::GetTerraformPlanetType(terrain->GetState()->GetF());
+    uint32_t type = GetTerraformPlanetType(terrain->GetState()->GetF());
     CfgBlock* cfg = &terrain->GetState()->cfg;
     Material* mat;
     if (type & 1) {
-        mat = ((MaterialManager_s00f9_df20*)SP::MaterialManager())->GetMaterial(g_15b1150[mode]);
+        mat = GetMaterialManager()->GetMaterial(g_15b1150[mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -6943,7 +6933,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
             break;
         }
     } else if (type == 2) {
-        mat = ((MaterialManager_s00f9_df20*)SP::MaterialManager())->GetMaterial(g_15b115c[mode]);
+        mat = GetMaterialManager()->GetMaterial(g_15b115c[mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -6959,7 +6949,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
             break;
         }
     } else if (type == 4) {
-        mat = ((MaterialManager_s00f9_df20*)SP::MaterialManager())->GetMaterial(g_15b1168[mode]);
+        mat = GetMaterialManager()->GetMaterial(g_15b1168[mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -7014,7 +7004,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     if (viewer->Update()) {
         float* vb;
         uint32_t lockInfo;
-        if (FUN_006ddcc0(2, 4, &vb, &lockInfo)) {
+        if (LockDraw(2, 4, &vb, &lockInfo)) {
             memset(vb, 0, 0x60);
             PutF(vb + 4, 0.0f); PutF(vb + 5, 0.0f);
             PutF(vb + 10, 1.0f); PutF(vb + 11, 0.0f);
@@ -7052,7 +7042,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 // @ 0x00f9eda0
 void cTerrainSphere8::RefreshTerraform()
 {
-    ((TerrainFace*)TerrainEditor_s00f9_df20())->ClearDepth();
+    TerrainEditor_s00f9_df20()->FUN_00f67560();
     mpPlanet->BuildHeightHistogram();
 
     cSPVector3_s00f9_df20 v;
@@ -7078,7 +7068,7 @@ void cTerrainSphere8::RefreshTerraform()
             && *pProp->GetUInt() != 1)
             return;
     }
-    ((TerrainStateMgrLayout*)mpPlanet)->RefreshTerraformValues();
+    mpPlanet->RefreshTerraformValues();
 }
 
 // @ 0x00f9fef0
@@ -7107,7 +7097,7 @@ void TerrainSphereReg::Register(RegObj* obj)
         void* h = mi->mpVtbl->mGetHandle(mi, 10, 0);
         ((void (__thiscall*)(void*, void*))add)(obj, h);
         mi->mpVtbl->mSetActive(mi, 1);
-        EffectMgrObj* em = (EffectMgrObj*)SP::EffectsManager();
+        EffectMgrObj* em = (EffectMgrObj*)EffectsManagerPtr_s00f9_fef0();
         EffectInstObj* ei = (EffectInstObj*)em->mpVtbl->mGetInstance(em, (void*)0x03fbae24);
         ((void (__thiscall*)(void*, int))ei->mpVtbl->mApply)(ei, 0);
     }
@@ -7267,7 +7257,7 @@ void GeomMsgOwner::AddGeometryChangeMessage(int a2, int a3)
 {
     if (!mpHandler)
         return;
-    MsgObj* p = (MsgObj*)operator new[](0x40, "Terrain/Sphere/kMessageTerrainGeometryChange", 0, 0, 0, 0);
+    MsgObj* p = (MsgObj*)EAAllocate(0x40, "Terrain/Sphere/kMessageTerrainGeometryChange", 0, 0, 0, 0);
     if (p) {
         p->mpVtbl30 = 0;
         p->mpVtbl = (MsgVtbl*)0x013eb90c;
@@ -7298,7 +7288,7 @@ void GeomMsgOwner::AddGeometryChangeMessage(int a2, int a3)
 
     ((GeomHandlerOps*)mpHandler)->FUN_00f99f20(this, a3, a2, &mChangeState);
     msg.mpHandler = mpHandler;
-    msg.mpApp = (AppObj*)SP::Renderer();
+    msg.mpApp = (AppObj*)FUN_0067dd50_s00f9_fef0();
     unsigned id = msg.mpHandler->mpVtbl->mSend(msg.mpHandler, 0, &msg);
     mMsgId = msg.mpApp->mpVtbl->mRegisterId(msg.mpApp, id);
     p->mpVtbl->mRelease(p);
@@ -7514,7 +7504,7 @@ bool cTerrainSphere::Initialize(bool createWeather)
         }
     }
 
-    cMessageServer* server = (cMessageServer*)SP::MessageServer();
+    cMessageServer* server = MessageServer();
     server->AddHandler(&mHandlerBase, 0x87d5f9bf);
     server->AddHandler(&mHandlerBase, 0x3d5bf9a);
     server->AddHandler(&mHandlerBase, 0x44edd9a);
@@ -7539,10 +7529,10 @@ void Rec20Vector::insert(Rec20* pos, unsigned count, Rec20* value)
             if (count < after) {
                 CopyUninitialized20(value, oldEnd - count, oldEnd, oldEnd, pos);
                 end += count;
-                FUN_00c50ad0(pos, oldEnd - count, oldEnd);
+                CopyBackward20(pos, oldEnd - count, oldEnd);
                 FillRange20(pos, pos + count, &temp);
             } else {
-                FUN_00f9aee0((float*)oldEnd, count - after, (float const*)&temp);
+                FillCount20(oldEnd, count - after, &temp);
                 end += count - after;
                 CopyUninitialized20(pos, pos, oldEnd, end, pos);
                 end += after;
@@ -7558,9 +7548,9 @@ void Rec20Vector::insert(Rec20* pos, unsigned count, Rec20* value)
             ? (Rec20*)operator new(newCap * sizeof(Rec20), kAllocTagSimulator,
                                    0, 0, kEastlAllocFile, 0xd1)
             : 0;
-        Rec20* newEnd = FUN_00f9b050(begin, pos, newBegin);
-        FUN_00f9aee0((float*)newEnd, count, (float const*)value);
-        newEnd = FUN_00f9b050(pos, end, newEnd + count);
+        Rec20* newEnd = Copy20(begin, pos, newBegin);
+        FillCount20(newEnd, count, value);
+        newEnd = Copy20(pos, end, newEnd + count);
 
         if (begin != 0 && begin != &mInline)
             operator delete[](begin);
@@ -7905,7 +7895,7 @@ void DecalPtrVec::Insert(DecalPtr* pos, DecalPtr* value)
 // @ 0x00fa25c0
 DecalPtr* DecalPtrVec::EraseRange(DecalPtr* first, DecalPtr* last)
 {    DecalPtr* oldEnd = mEnd;
-    DecalPtr* const pos = (DecalPtr*)FUN_00f9ae80((RefPair*)last, (RefPair*)oldEnd, (RefPair*)first);
+    DecalPtr* const pos = (DecalPtr*)DecalVecMoveDown_00f9ae80(last, oldEnd, first);
     DecalPtr* e = mEnd;
     for (DecalPtr* p = pos; p < e; ++p) {
         RefCounted* o = p->mPtr;
@@ -7963,7 +7953,7 @@ uint32_t cTerrainSphere_s00fa_1bc0::AllocDecalIndex(uint32_t layer)
             if (p)
                 *p = zero;
         } else
-            ((S96600*)&dec)->fn(p, (unsigned int*)zero);
+            dec.AppendKey4(p, zero);
         return n;
     }
     uint32_t idx = fr.mEnd[-1];
@@ -7985,7 +7975,7 @@ void cTerrainSphere_s00fa_1bc0::FreeDecalIndex(uint32_t packed)
         if (p)
             *p = v;
     } else
-        ((SpUIntVector*)&fr)->DoInsertValue(p, v);
+        fr.AppendValueI(p, v);
 }
 
 // @ 0x00fa28b0
@@ -8088,7 +8078,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
         g_16fa1dc = 2;
     }
     if (viewer == 0) {
-        IApp* app = (IApp*)SP::App();
+        IApp* app = App();
         void* m = app->v50();
         viewer = ((ModeVt*)m)->v1c();
     }
@@ -8187,7 +8177,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
 {
     ResKey key = { 0, 0, 0 };
     bool bFootprintDone = false;
-    bool bSpecial = (((IApp*)SP::App())->GetCurrentMode() == (void*)&gSpecialMode);
+    bool bSpecial = (App()->GetCurrentMode() == (void*)&gSpecialMode);
 
     Vector3 fp = { 10.0f, 0.0f, 0.1f };
     if (!bSpecial && GetPropertyAsVector3(props, 0x3b28c1d, &fp)) {
@@ -8208,7 +8198,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
         cImgRes img;
         img.mpImage = 0;
         cImage* image = 0;
-        if (SP::GetPropertyAsKey((SP::cPropertyList const*)props, 0x442151e, (EA::ResourceMan::Key*)&key)) {
+        if (GetPropertyAsKey(props, 0x442151e, &key)) {
             void* res = GetResourceManager()->GetResource(key, 2);
             img.GetImageResource(res);
             image = img.mpImage;
@@ -8219,7 +8209,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
     }
 
     Vector3 fp2 = { 10.0f, 0.0f, 0.1f };
-    if (!bSpecial && SP::GetPropertyAsKey((SP::cPropertyList const*)props, 0x3b28c1b, (EA::ResourceMan::Key*)&key)) {
+    if (!bSpecial && GetPropertyAsKey(props, 0x3b28c1b, &key)) {
         GetPropertyAsVector3(props, 0x3b28c1c, &fp2);
         void* res = GetResourceManager()->GetResource(key, 2);
         if (res) {
@@ -8234,7 +8224,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
         }
     }
 
-    if (bDecal && SP::GetPropertyAsKey((SP::cPropertyList const*)props, 0x3abc381, (EA::ResourceMan::Key*)&key)) {
+    if (bDecal && GetPropertyAsKey(props, 0x3abc381, &key)) {
         Vector3 dv = { 10.0f, 0.0f, 1.0f };
         GetPropertyAsVector3(props, 0x3abc382, &dv);
         void* res = GetResourceManager()->GetResource(key, 2);
@@ -8264,7 +8254,7 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
             }
 
             float col[3] = { 1.0f, 1.0f, 1.0f };
-            if (SP::GetPropertyAsColorRGB((SP::cPropertyList const*)props, 0x3abc383, (cSPColorRGB*)col)) {
+            if (GetPropertyAsColorRGB(props, 0x3abc383, col)) {
                 decal->r = col[0];
                 decal->g = col[1];
                 decal->b = col[2];
@@ -8341,7 +8331,7 @@ void cTerrainSphere_s00fa_3860::FUN_00fa4360(void* key)
 // @ 0x00fa43e0
 void cTerrainSphere_s00fa_3860::Relevel(void* a2, char flag)
 {
-    PropertyMgr* pm = (PropertyMgr*)SP::PropertyManager();
+    PropertyMgr* pm = (PropertyMgr*)PropertyManager_s00fa_3860();
     int count = (int)((mRecEnd - mRecBase) / 0xac);
     void* cur = 0;
     if (count <= 0)
@@ -8403,7 +8393,7 @@ void cTerrainSphere_s00fa_3860::FUN_00fa44d0(int key)
     DelMgr* dm = (DelMgr*)FUN_0067dda0();
     dm->v14((void*)obj->mField1b0, (void*)obj->mField1b4);
     obj->FUN_00f9f1a0();
-    operator delete[](obj);
+    FreeNamed(obj);
 }
 
 // @ 0x00fa45c0
@@ -8455,7 +8445,7 @@ void cTerrainSphere_s00fa_3860::FUN_00fa4660(int key)
     if (src < end)
         memcpy(dst, src, (char*)end - (char*)src);
     mVec2f4.end = end - 1;
-    operator delete[](light);
+    FreeNamed(light);
 }
 
 // @ 0x00fa4730
@@ -8628,7 +8618,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     fl->mpEnd = (uint32_t*)((char*)fe - ((char*)fe - (char*)fb));
   }
   {
-    void* ms = (cMessageServer*)SP::MessageServer();
+    void* ms = SP::MessageServer();
     VT3(ms, 11, (char*)this + 8, 0x87d5f9bf, 0xffffd8f1);
     VT3(ms, 11, (char*)this + 8, 0x03d5bf9a, 0xffffd8f1);
     VT3(ms, 11, (char*)this + 8, 0x044edd9a, 0xffffd8f1);
@@ -8637,7 +8627,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
   {
     void* begin = PTR(0x8b0);
     void* end = PTR(0x8b4);
-    void* r = FUN_00f9ae80((RefPair*)end, (RefPair*)end, (RefPair*)begin);
+    void* r = FUN_00f9ae80_s00fa_47b0(end, end, begin);
     for (char* p = (char*)r; p < (char*)PTR(0x8b4); p += 8) {
       void* q = *(void**)p;
       if (q) VT0(q, 1);
@@ -8648,7 +8638,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
   {
     void* begin = PTR(0x8c4);
     void* end = PTR(0x8c8);
-    void* r = FUN_00f9ae80((RefPair*)end, (RefPair*)end, (RefPair*)begin);
+    void* r = FUN_00f9ae80_s00fa_47b0(end, end, begin);
     for (char* p = (char*)r; p < (char*)PTR(0x8c8); p += 8) {
       void* q = *(void**)p;
       if (q) VT0(q, 1);
@@ -8881,7 +8871,7 @@ void cTerrainSphere_s00fa_47b0::FlushManaged()
       void* p = v->mpBegin[i];
       if (p) ((TC1i)(*(void***)p)[91])(p, 0);
     }
-    void* res = SP::copy_refs(v->mpEnd, v->mpEnd, v->mpBegin);
+    void* res = FUN_005f4e10(v->mpEnd, v->mpEnd, v->mpBegin);
     ((TC2pp)FUN_005f3680)(v, res, v->mpEnd);
     int cnt = (int)(((char*)v->mpEnd - (char*)v->mpBegin) >> 2);
     v->mpEnd = (void**)((char*)v->mpEnd - cnt * 4);
@@ -8919,7 +8909,7 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
     Property_s00fa_5610* prop;
     if (props && props->GetProperty(0x13d7382, &prop) && prop->type == 0xd) {
         float f = *prop->GetFloat();
-        ((VertexCtx*)&cull)->SubClip(f);
+        cull.SetNear(f);
     }
 
     for (int i = 0; i < 6; ++i) {
@@ -8957,7 +8947,7 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
         }
         if (!test)
             continue;
-        uint32_t fl = ((SP::cFrustumCull_s006f_fe00*)&cull)->FrustumTestSphere((int*)&q->sphereCentre, (int*)&q->sphereRadius, item.flags);
+        uint32_t fl = cull.FrustumTestSphere(&q->sphereCentre, &q->sphereRadius, item.flags);
         if (fl & 0x40)
             continue;
         float dist;
@@ -9060,7 +9050,7 @@ void cTerrainSphere_s00fa_5610::ClearModels()
     ModelKeyVec* keys = (ModelKeyVec*)((char*)this + 0x7b0);
 
     mCount_7ac = 0;
-    ((Vec12*)keys)->erase((T12*)keys->mpBegin, (T12*)keys->mpEnd);
+    keys->DoCopy(keys->mpBegin, keys->mpEnd);
 
     char* xfBegin = (char*)mModelXforms;
     char* xfEnd = (char*)mModelXformsEnd;
@@ -9072,7 +9062,7 @@ void cTerrainSphere_s00fa_5610::ClearModels()
     PtrRefVec* ptr = (PtrRefVec*)((char*)this + 0x7d8);
     void** ptrBegin = ptr->mpBegin;
     void** ptrEnd = ptr->mpEnd;
-    void* copied = SP::copy_refs(ptrEnd, ptrEnd, ptrBegin);
+    void* copied = DoPtrCopyRefs(ptrEnd, ptrEnd, ptrBegin);
     ptr->DoDestroyValues((void**)copied, ptr->mpEnd);
     int ptrCount = (int)((char*)ptrEnd - (char*)ptrBegin) >> 2;
     ptr->mpEnd = (void**)((char*)ptr->mpEnd - ptrCount * 4);
@@ -9085,7 +9075,7 @@ void cTerrainSphere_s00fa_5610::RequestModelFootprint(cDirectPropertyList_s00fa_
     ResKey key = { 0, 0, 0 };
 
     if (GetPropertyAsVector3(list, 0x3b28c1d, &scale)) {
-        if (SP::GetPropertyAsKey((SP::cPropertyList const*)list, 0x442151e, (EA::ResourceMan::Key*)&key)) {
+        if (GetPropertyAsKey(list, 0x442151e, &key)) {
             IResMgr* mgr = GetResourceManager_s00fa_5610();
             ResRef* obj = (ResRef*)mgr->v1c(key, 0);
             if (obj) {
@@ -9095,7 +9085,7 @@ void cTerrainSphere_s00fa_5610::RequestModelFootprint(cDirectPropertyList_s00fa_
             }
         }
     }
-    if (SP::GetPropertyAsKey((SP::cPropertyList const*)list, 0x3b28c1b, (EA::ResourceMan::Key*)&key)) {
+    if (GetPropertyAsKey(list, 0x3b28c1b, &key)) {
         IResMgr* mgr = GetResourceManager_s00fa_5610();
         ResRef* obj = (ResRef*)mgr->v1c(key, 0);
         if (obj) {
@@ -9104,7 +9094,7 @@ void cTerrainSphere_s00fa_5610::RequestModelFootprint(cDirectPropertyList_s00fa_
             obj->Release();
         }
     }
-    if (SP::GetPropertyAsKey((SP::cPropertyList const*)list, 0x3abc381, (EA::ResourceMan::Key*)&key)) {
+    if (GetPropertyAsKey(list, 0x3abc381, &key)) {
         IResMgr* mgr = GetResourceManager_s00fa_5610();
         ResRef* obj = (ResRef*)mgr->v1c(key, 0);
         if (obj) {
@@ -9118,7 +9108,7 @@ void cTerrainSphere_s00fa_5610::RequestModelFootprint(cDirectPropertyList_s00fa_
 // @ 0x00fa6130
 void cTerrainSphere_s00fa_5610::AddPaintDecalsFromModels(void* param)
 {
-    PropertyMgr* mgr = (PropertyMgr*)SP::PropertyManager();
+    PropertyMgr* mgr = PropertyManager_s00fa_5610();
     RefObj* list = 0;
     for (int i = 0; i < mCount_7ac; ++i) {
         if (list) {
@@ -9191,7 +9181,7 @@ void cTerrainSphere_s00fa_5610::AddEntry8c4(RefObj* obj, void* param)
 // @ 0x00fa6480
 void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
 {
-  SP::cTerrainSphereLightingRegion* region = (SP::cTerrainSphereLightingRegion*)operator new[](0x1d8, "Terrain/Sphere/cTerrainSphereLightingRegion", 0, 0, 0, 0);
+  SP::cTerrainSphereLightingRegion* region = (SP::cTerrainSphereLightingRegion*)EAAllocate(0x1d8, "Terrain/Sphere/cTerrainSphereLightingRegion", 0, 0, 0, 0);
   region = region ? (SP::cTerrainSphereLightingRegion*)((TV0p)FUN_00f9f100)(region) : 0;
   region->mDirty = true;
   region->mpSphere = (SP::cTerrainSphere*)this;
@@ -9320,7 +9310,7 @@ void* cTerrainSphere_s00fa_6480::CreateDecal(int type, void* def, void* xform, f
 {
   if (mF2c == 0) return 0;
   if (type == 4) {
-    char* o = (char*)operator new[](0x74, "Terrain/Sphere/cLightDecal", 0, 0, 0, 0);
+    char* o = (char*)EAAllocate(0x74, "Terrain/Sphere/cLightDecal", 0, 0, 0, 0);
     o = o ? (char*)((TV0p)FUN_00f9f950)(o) : 0;
     *(int*)(o + 0x68) = 4;
     ((TV1p)FUN_00537dc0)(o, xform);
@@ -9330,7 +9320,7 @@ void* cTerrainSphere_s00fa_6480::CreateDecal(int type, void* def, void* xform, f
     return o;
   }
   if (type == 5) {
-    char* o = (char*)operator new[](0x74, "Terrain/Sphere/cLightDecal", 0, 0, 0, 0);
+    char* o = (char*)EAAllocate(0x74, "Terrain/Sphere/cLightDecal", 0, 0, 0, 0);
     o = o ? (char*)((TV0p)FUN_00f9f950)(o) : 0;
     *(int*)(o + 0x68) = 5;
     ((TV1p)FUN_00537dc0)(o, xform);
@@ -9897,7 +9887,7 @@ void Cls::BuildTerrain(const float* rects)
     {
         int n = (int)(F->v.e - F->v.b);
         FVec t;
-        void* mem = n ? operator new[](n * 4, 0x80, 0, "Simulator", 0, 0,
+        void* mem = n ? AllocEA(n * 4, 0x80, 0, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5) : 0;
         t.b = (float*)mem;
         t.c = (float*)((char*)mem + n * 4);
@@ -9943,7 +9933,7 @@ void Cls::BuildTerrain(const float* rects)
         }
     }
     outImg->Finish();
-    ((GmeListF*)&S)->DtorF();
+    S.Fini();
 }
 
 // @ 0x00fa86c0
@@ -10066,7 +10056,7 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
             h->mState = -1;
             return false;
         }
-        if (!((cTerrainEditor_s00fa_9300*)SP::TerrainEditor())->IsModeA() && !((cTerrainEditor_s00fa_9300*)SP::TerrainEditor())->IsModeB()) {
+        if (!TerrainEditor_s00fa_9300()->IsModeA() && !TerrainEditor_s00fa_9300()->IsModeB()) {
             h->mState = -1;
             return false;
         }
@@ -10099,7 +10089,7 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
     float f = mpPlanet->mF34 * 3.1415927410125732f * 0.5f;
     int count = 0;
     for (int i = 0; i < 6; i++)
-        if (((RectF*)&mFaceRect[i])->Equal())
+        if (((RectT_s00fa_9300*)&mFaceRect[i])->Test())
             count++;
 
     for (uint32_t i = 0; i < 6; i++) {
@@ -10264,8 +10254,8 @@ void cTerrainSphere_s00fa_9300::ResetQuadsCaller()
     for (int i = 0; i < 6; i++) {
         Vec4 t = mVec[i + idx * 6];
         mFaceRect[i] = t;
-        ((SP::cTerrainSphereQuad_s00fa_e800*)((SP::cTerrainSphereQuad_s00fa_e800*)mQuadsA[i]))->MarkVerticesDirty(i, (float const*)&t);
-        ((SP::cTerrainSphereQuad_s00fa_e800*)((SP::cTerrainSphereQuad_s00fa_e800*)mQuadsA[i]))->MarkIndicesDirty(i, (float const*)&t);
+        mQuadsA[i]->FaceSubA(i, &t);
+        mQuadsA[i]->FaceSubB(i, &t);
     }
     ResetQuads();
     mF33D = 0;
@@ -10341,7 +10331,7 @@ void cTerrainSphere_s00fa_9d20::SetDefinition(PropList* def)
         if (n != 0) do {
             PropListRef list;
             Property_s00fa_9d20* prop;
-            if (((PropMgr*)SP::PropertyManager())->GetPropertyList(k->instance, k->group, list.AsPP())) {
+            if (PropertyManager()->GetPropertyList(k->instance, k->group, list.AsPP())) {
                 if (GetTyped(list.p, 0xc5ae63ed, 1, prop) && *(const char*)prop->GetData() != 0) {
                     mRelevelB.push_back(cRelevel(*k, *t, 1));
                 } else {
@@ -10359,11 +10349,11 @@ void cTerrainSphere_s00fa_9d20::SetDefinition(PropList* def)
         Vector3_s00fa_9d20 v;
         if (GetPropertyAsVector3(mpDefinition, 0x3a23f98, v)) {
             if (!mpStateMgr->HasWaterSettings())
-                ((TerrainStateMgrLayout*)mpStateMgr)->SetTerraformValues(v.z, v.y, 0);
+                mpStateMgr->SetWaterSettings(v.z, v.y, 0);
         }
         if (GetPropertyAsVector3(mpDefinition, 0x3a23f9a, v) || GetPropertyAsVector3(mpDefinition, 0x3a23f99, v)) {
             if (v.x > 0.0f && v.x <= 64.0f && v.y > 0.0f && v.y <= 64.0f)
-                ((TerrainStateMgrLayout*)mpStateMgr)->SetExtent((v.x - 0.5f) * 0.015625f, (v.y - 0.5f) * 0.015625f);
+                mpStateMgr->SetTileRange((v.x - 0.5f) * 0.015625f, (v.y - 0.5f) * 0.015625f);
             mpMapSet->SetValue(v.z);
         }
         if (GetTyped(mpDefinition, 0x536250c, 10, prop))
@@ -10420,7 +10410,7 @@ void cTerrainSphere_s00fa_a5c0::SaveModifications()
 bool __cdecl CreateTerrainMapJob(cTerrainSphere_s00fa_a5c0* unused, cJob_s00fa_a5c0** out)
 {
     if (GetJobManager()->CanRegister(out)) {
-        void* info = operator new[](
+        void* info = AllocJobInfo(
             sizeof(cTerrainMapJobInfo), "Terrain/Sphere/cTerrainMapJobInfo", 0, 0, 0, 0);
         if (info) {
             ::new (info) cTerrainMapJobInfo(out);
@@ -10499,8 +10489,8 @@ void cTerrainSphere_s00fa_a5c0::UpdatePostCamera(int arg1, int arg2)
             }
             cTerrainSphereQuad_s00fa_a5c0* quad = mQuads[i];
             quad->TraverseSubdivided(i, rect);
-            ((SP::cTerrainSphereQuad_s00fa_e800*)quad)->MarkVerticesDirty(i, (float const*)rect);
-            ((SP::cTerrainSphereQuad_s00fa_e800*)quad)->MarkIndicesDirty(i, (float const*)rect);
+            quad->MarkVerticesDirty(i, rect);
+            quad->MarkIndicesDirty(i, rect);
         }
         FUN_00f96f90();
         mFlag370 = 1;
@@ -10594,7 +10584,7 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
         {
             if (numVerts == 0)
                 break;
-            TerraSmooth(verts, &numVerts, &gCubeFacePlanes[face][i]);
+            ClipBrushPoly(verts, &numVerts, &gCubeFacePlanes[face][i]);
         }
 
         if (numVerts > 2)

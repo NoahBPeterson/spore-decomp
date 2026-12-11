@@ -58,7 +58,6 @@ extern T g_015829b8, g_015829f4, g_01582a30, g_01582a6c, g_01582aa8,
 #include "SP/NoOp.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
-bool SerializeFeedback(FeedbackWriter*, wchar_t const*, FeedbackMap*);  // 0x00de7330
 struct StrBuf;
 struct Reader;
 struct WorldMap;
@@ -66,6 +65,7 @@ struct FeedbackWriter;
 struct FeedbackMap;
 void AssignVariantString8(StrBuf* dst, void* v);                                    // 0x00694c10
 void ReadWorldMap(Reader* pReader, WorldMap* pMap);                                 // 0x00de7200
+bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap);  // 0x00de7330
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 extern "C" void FUN_00572810();
 extern "C" void FUN_0057cde0();
@@ -130,9 +130,9 @@ public:
                       StimulusCallback update, const char* name);
 };
 extern cStimulus   g_loudnessStimulus;                     // 0x0169f0f0
-cStimulus g_heardRagingRoarStimulus;              // 0x0169f134
-cStimulus g_heardSirenSongStimulus;               // 0x0169f178
-cStimulus g_wasMotherStimulus;                    // 0x0169f1bc
+extern cStimulus   g_heardRagingRoarStimulus;              // 0x0169f134
+extern cStimulus   g_heardSirenSongStimulus;               // 0x0169f178
+extern cStimulus   g_wasMotherStimulus;                    // 0x0169f1bc
 
 // @ 0x01363fe0
 void FUN_01363fe0()

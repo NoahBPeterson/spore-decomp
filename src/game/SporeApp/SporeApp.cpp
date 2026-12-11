@@ -13,11 +13,6 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
-namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
-namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 struct IFocusTarget;
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
@@ -503,6 +498,7 @@ struct MainWinRef {
 };
 struct cDirectPropertyList {
     void SetBoolProperty(unsigned id, bool value);                  // 0x006a17e0
+    bool GetBool(unsigned id) const;                                // 0x006a25a0
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void SetProperty(unsigned id, Variant* v);              // +0x14
     char mPad4[0x38];
@@ -812,6 +808,7 @@ struct IFrameLimiter {
 };
 IFrameLimiter* GetFrameLimiter();                                   // 0x0068f4d0
 struct ThreadTime { int mMS; };
+void __cdecl ThreadSleep(const ThreadTime& time);                   // 0x00921df0 EA::Thread::ThreadSleep
 IMessageServer* MessageServer_s00f4_7ed0();                         // 0x0067dcc0
 
 // @ 0x00f47930
@@ -847,7 +844,7 @@ void cSporeApp::Update()
         if (sleepMS > 0) {
             ThreadTime wait;
             wait.mMS = sleepMS;
-            EA::Thread::ThreadSleep(wait);
+            ThreadSleep(wait);
             elapsed = ElapsedMS();
         }
     }
@@ -941,7 +938,7 @@ bool cSporeApp::HandleMessage(uint32_t messageID, void* pMessage)
     switch (messageID) {
     case 0x1ee1003: {
         WindowMessage* msg = (WindowMessage*)pMessage;
-        if (msg->mpEvent->mType == 0x22 && ((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0x153c178)) {
+        if (msg->mpEvent->mType == 0x22 && sAppProperties->GetBool(0x153c178)) {
             WindowEvent* e = msg->mpEvent;
             int height = e->mBottom - e->mTop;
             int width = e->mRight - e->mLeft;

@@ -4,7 +4,6 @@
 
 #include "game/types.h"
 #include <string.h>
-void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -246,6 +245,7 @@ bool      class_addlist(void* c, void* fn);                                     
 void*     outlet_new(void* x, uint32_t s1, const char* s2);                     // 0xa49d30
 void*     pd_findbyclass(uint32_t a, const char* b, void* c);                   // 0xa671f0
 bool      pd_bind(void* x, uint32_t a, const char* b);                          // 0xa67620
+void      sys_vgui(void* x, uint32_t a, const char* b);                         // 0xa671b0
 void      atom_string(Atom* a, Atom* b, int c);                                 // 0xa469b0
 struct CollIter {
     CollList* mpNode;
@@ -273,7 +273,7 @@ void* gCollClass = 0;         // 0x16755f4
 extern const char* gBindSymbolB = 0;       // 0x16755fc
 uint32_t gBindSymbolA = 0;       // 0x16755f8
 uint32_t gAtomSymbol = 0;        // 0x1675600
-uint32_t gCollWriteClass2 = 0;   // 0x1675608
+extern uint32_t    gCollWriteClass2;   // 0x1675608
 void* gCollReadClass = 0;     // 0x1675610
 uint32_t gFloatSymbol = 0;       // 0x1675614
 void* gCollWriteClass = 0;    // 0x167561c

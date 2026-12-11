@@ -18,16 +18,6 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
-#include "SP/Accessor.h"
-namespace SP {
-struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
-    void RemoveFromEffectsMask();  // 0x00448a80
-}; }
-struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
-    void SetA(int, float);  // 0x006baba0
-};
-struct cSPEditorBlock_s004a_7c30;
-void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30*, unsigned int, unsigned char);  // 0x004a7f30
 struct Blk_s0044_bcf0 {  // defined in SPBake/SPEditorBlock.cpp
     void C0e0(int&, int&, int&);  // 0x0044c0e0
     bool C4d0(int);  // 0x0044c4d0
@@ -383,6 +373,7 @@ struct Transform {
     __forceinline Transform() : mFlags(0), mChangeCount(0), mTranslation(kZeroVector), mScale(1.0f), mRotation(kIdentityMatrix) {}
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mChangeCount++; }
     void PreRotate(const Matrix3& m);                // 0x005b51b0
+    void RotateAxisAngle(const Vector3& axis, float angle);   // 0x006baba0
 };
 Vector3 Normalize(const Vector3& v);                                     // 0x00436ce0
 Matrix3 RotationBetween(const Vector3& from, const Vector3& to);         // 0x0069b1c0
@@ -497,6 +488,7 @@ public:
 };
 }
 namespace SP {
+cApp* App();                                    // 0x0067dd10
 }
 namespace SP {
 struct PileList { void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator; };
@@ -539,6 +531,7 @@ void RepinBlockToTorso(cSPEditorBlock_s005b_5a30* block, Vector3 pos, Matrix3 or
 }
 namespace SP {
 namespace EditorUtils {
+void SetSymmetricBlocksUIState(cSPEditorBlock_s005b_5a30* block, PileList* pile, int state);       // 0x004a7f30
 }
 }
 namespace SP {
@@ -661,6 +654,7 @@ public:
     virtual void v00();
     virtual int  AddRef();                          // 0x04
     virtual int  Release();                         // 0x08
+    void Refresh();                                 // 0x00448a80
     void F_0043cfc0(int h, char d);                     // 0x0043cfc0
 
     char pad00[0x24];                               // vptr is at +0x00
@@ -722,6 +716,7 @@ virtual void v50();
 virtual void v54();
     virtual cViewer* GetViewer();                   // 0x58
 };
+cApp_s005b_5110* App_s005b_5110();                                        // 0x0067dd10
 struct RotationHandle_s005b_5110 {
     void*      vtbl0;                    // +0x00
     uint8_t    bFlag04;                  // +0x04
@@ -931,7 +926,7 @@ void RotationHandle_s005b_5110::Update(float x, float y)
     mRotationModifier = kIdentityMatrix_s005b_5110;
 
     Vector3_s005b_5110 origin, dir;
-    SP::App()->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+    App_s005b_5110()->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
 
     if (mRotationHandle->GetType() != 0x50a2ed2)
         return;
@@ -969,7 +964,7 @@ bool RotationHandle_s005b_5110::DoOnMouseDown(float unused, float x, float y, ui
     f10 = y;
     d154 = z;
     Update(x, y);
-    ((SP::cSPEditorBlock_s0044_8380*)mBlock)->RemoveFromEffectsMask();
+    mBlock->Refresh();
     mBlock->F_0043cfc0((int)mRotationHandle.mpObject, 1);
     mRotationHandle->SetState(2, 1);
     return false;
@@ -1010,7 +1005,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
     float dt = deltaMs * 0.001f;
     Vector3 dir;
     Vector3 origin;
-    SP::App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, &origin, &dir);
+    App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, &origin, &dir);
     Matrix3 newOrientation(mBlock->mUserOrientation);
 
     if (mRotationHandle->GetType() == kHandleRotationRing) {
@@ -1049,7 +1044,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         float speed = 14.0f;
         Transform xf;
         xf.SetRotation(mGeometryOrientation.Mul(mInitialUserOrientation));
-        ((XForm2*)&xf)->SetA(mRotationAxis, mTargetRoll * 0.017453292f);
+        xf.RotateAxisAngle(mRotationAxis, mTargetRoll * 0.017453292f);
         ((XForm2*)&xf)->Apply((float const*)&mBlock->mBaseOrientation);
 
         Vector3 axis = kZeroVector;
@@ -1097,7 +1092,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         }
 
         xf.SetRotation(mInitialUserOrientation);
-        ((XForm2*)&xf)->SetA(mRotationAxis, mActualRoll);
+        xf.RotateAxisAngle(mRotationAxis, mActualRoll);
         newOrientation = xf.mRotation;
     } else if (mRotationHandle->GetType() == kHandleRotationBall) {
         // ---------------------------------------------------------------- ball

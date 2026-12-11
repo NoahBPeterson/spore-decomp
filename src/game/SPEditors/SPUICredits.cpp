@@ -17,15 +17,6 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
-    unsigned int* GetUint32() const;  // 0x0041ea00
-}; }
-namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 
 // ---- items of slice s005fe1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
@@ -116,6 +107,7 @@ struct Property {
   uint32_t pad00[4];
   uint16_t pad10;
   int16_t mnType;  // +0x12
+  uint32_t* GetValueUInt32();  // 0x0041ea00
 };
 }
 namespace SP {
@@ -138,8 +130,10 @@ class cPropertyManager_s005f_e1d0 {
 namespace SP {
 }
 namespace SP {
+bool GetPropertyAsKey(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut);                  // 0x006a1250
 }
 namespace SP {
+bool GetPropertyAsText(cPropertyList_s005f_e1d0* list, uint32_t id, cString_s005f_e1d0* pOut);             // 0x006a1360
 }
 namespace SP {
 bool GetPropertyArrayText(cPropertyList_s005f_e1d0* list, uint32_t id, int* pCount, cLocalizedEntry** pArray);  // 0x006a0ae0
@@ -148,7 +142,7 @@ namespace SP {
 inline bool GetPropertyUInt32(cPropertyList_s005f_e1d0* list, uint32_t id, uint32_t& value) {
   Property* prop;
   if (list && list->GetProperty(id, prop) && prop->mnType == 10) {
-    value = *((EA::Variant*)prop)->GetUint32();
+    value = *prop->GetValueUInt32();
     return true;
   }
   return false;
@@ -191,9 +185,9 @@ void cSPUICredits_s005f_e1d0::LoadNamesFromProp()
   GetPropertyUInt32(mCreditNamesProperties, 0x77384c4, mScrollSpeed);
   GetPropertyUInt32(mCreditNamesProperties, 0x7bfe364, mLineSpacing);
   GetPropertyUInt32(mCreditNamesProperties, 0x7bfe376, mFadeTime);
-  SP::GetPropertyAsKey(mCreditNamesProperties, 0x774b42e, &mBackgroundKey);
-  SP::GetPropertyAsKey(mCreditNamesProperties, 0x7a2cc3d, &mMusicKey);
-  SP::GetPropertyAsText(mCreditNamesProperties, 0x7a55691, &mTitle);
+  GetPropertyAsKey(mCreditNamesProperties, 0x774b42e, &mBackgroundKey);
+  GetPropertyAsKey(mCreditNamesProperties, 0x7a2cc3d, &mMusicKey);
+  GetPropertyAsText(mCreditNamesProperties, 0x7a55691, &mTitle);
   GetPropertyArrayText(mCreditNamesProperties, 0x463d294, &mNumCreditNames, &mCreditNames);
 }
 }  // namespace SP

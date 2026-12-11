@@ -21,14 +21,6 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
-    void Restart();  // 0x00bc3130
-    void Reset();  // 0x00bc3170
-    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
-}; }
-struct Matrix33T;
-Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace Simulator { struct SpatialEffect; }
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -61,6 +53,7 @@ uint32_t kDamageScaleFlags = 0;                           // 0x016c5c84
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
 extern const Vec3     kDefaultOffset;                        // 0x016c5c70
+float* Matrix3FromQuaternion(float* out, const Quat* q);     // 0x0059c190
 void*  GonzagoModelWorld(void* model, const Vec3* color);    // 0x00b3d520
 Vec3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
 namespace SP {
@@ -94,6 +87,9 @@ namespace SP {
 class cSPTimer_s00e9_3c60 {
  public:
     void               Start();                              // 0x00bc30f0
+    void               Restart();                            // 0x00bc3130
+    unsigned long long GetElapsedTime();                     // 0x00bc3190
+    void               FUN_00bc3170();                       // 0x00bc3170
     uint8_t pad[0x20];
 };
 }
@@ -607,7 +603,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
         else if (state == 5)
         {
             mbTransition_35 = 1;
-            ((SP::cSPTimer*)&mTimer_40)->Restart();
+            mTimer_40.Restart();
             mTimerTarget_38 = 0x12c;
             mTimerTargetHi_3c = 0;
             int mode2 = param_3->FUN_00a1ad10b();
@@ -630,12 +626,12 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
 
     if (mbTransition_35 != 0)
     {
-        unsigned long long el = ((SP::cSPTimer*)&mTimer_40)->GetElapsedTime();
+        unsigned long long el = mTimer_40.GetElapsedTime();
         uint32_t hi = (uint32_t)(el >> 32);
         uint32_t lo = (uint32_t)el;
         if (hi >= mTimerTargetHi_3c && (hi > mTimerTargetHi_3c || lo > mTimerTarget_38))
         {
-            ((SP::cSPTimer*)&mTimer_40)->Reset();
+            mTimer_40.FUN_00bc3170();
             mbTransition_35 = 0;
             changed = true;
         }

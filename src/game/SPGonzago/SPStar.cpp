@@ -24,22 +24,6 @@ extern void* vtStarAux[];        // 0x0147397c
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-struct cStar_s00c8_5a30;
-namespace eastl { class allocator; }
-namespace SP {
-struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
-}; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
-struct cSPNameGenerator_s005e_cf80 {  // defined in SPEditors/SPNameGenerator.cpp
-    void* GetName(void*, unsigned int);  // 0x005ecf80
-};
-struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
-    void InitStar(cStar_s00c8_5a30*);  // 0x00c86760
-};
-void FUN_00b96f40(int, int);  // 0x00b96f40
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8de60();  // 0x00b8de60
     void FUN_00b8df20();  // 0x00b8df20
@@ -108,7 +92,9 @@ struct StarPart {
 struct StarMgrPart {             // argument-less star manager entry point
   void FUN_00ba92e0(u32 id);
 };
+StarMgrPart* __cdecl StarManager();                           // 0x00b3d2a0
 struct cBuilding {
+  s32    GetEmpireID();          // 0x00a1ad10
   double GetValue();             // 0x00b7e0a0
 };
 struct cDistrict {
@@ -162,6 +148,7 @@ struct cSim {
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
 };
 s32 __cdecl GetPlayerEmpireID();                 // 0x01021090
+void __cdecl FUN_00b96f40(cNoun* noun, s32 level);        // 0x00b96f40
 struct GameTimeMgr {
   unsigned __int64 FUN_00b316c0();               // 0x00b316c0
 };
@@ -198,6 +185,7 @@ struct WString {
   u16* mpEnd_04;
   u16* mpCap_08;
   void append(const wchar_t* text);              // 0x005c3d90
+  void assign(const u16* first, const u16* last);  // 0x00423650
 };
 struct cString {                 // SP::cString (retail size 0x14; stand-in has no destructor so the
   u16* mpBegin_00;               //  caller runs the teardown explicitly, as retail does)
@@ -216,6 +204,7 @@ struct cTextRef {                // SP::cTextRef (localized text reference); ret
   u16* mField_0c;
 };
 struct cNameGenerator {
+  WString*  GetName(cTextRef* out, u32 key);     // 0x005ecf80
 };
 cNameGenerator* GetNameGenerator();                        // 0x004010a0 (returns the global generator)
 struct cStar {
@@ -333,6 +322,7 @@ struct cStar_s00c8_aa60 {
 struct cSolarSystem {
     char pad[0x54];
     cSolarSystem* ctor();            // thiscall, returns this in eax
+    void sub_c86760(void* owner);    // 0x00c86760
 };
 struct Owner40 {
     char pad_00[0x40];
@@ -352,6 +342,7 @@ struct ItemObj {
     u8    pad_00[0x38];
     int   mId;        // +0x38
     float mValue;     // +0x3c
+    int   GetId();            // 0x00a1ad10
     void  SetId(int id);      // 0x00ff03b0
     void  SetValue(float v);  // 0x00ff03c0
     float GetValue();         // 0x00b7e0a0
@@ -523,7 +514,7 @@ void Owner40::sub_b700()
         mpSolar = n;
         if (old) ((void(__thiscall*)(void*))(*(void***)old)[8 / 4])(old);
     }
-    ((cSolarSystem_s00c8_5a30*)mpSolar)->InitStar(this);
+    mpSolar->sub_c86760(this);
 }
 
 // @ 0x00c8b790
@@ -591,7 +582,7 @@ void __cdecl c8b820(void* view, int id)
             int n3 = (int)(obj->pItemsEnd - obj->pItems);
             for (int k = 0; k < n3; ++k) {
                 ItemObj* item = obj->pItems[k];
-                if (((SP::cCityData*)item)->GetSize() == id) {
+                if (item->GetId() == id) {
                     item->SetId(-1);
                     item->SetValue(0.0f);
                 }
@@ -614,7 +605,7 @@ bool __cdecl c8b920(void* view, int id)
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
-                    if (((SP::cCityData*)item)->GetSize() != id) return false;
+                    if (item->GetId() != id) return false;
                     if (item->GetValue() < g_13ec4d0) return false;
                 }
             }
@@ -640,8 +631,8 @@ bool __cdecl c8ba00(void* view)
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
                     if (item->GetValue() != g_13ec4d0) return false;
-                    if (first == -1) first = ((SP::cCityData*)item)->GetSize();
-                    if (first != ((SP::cCityData*)item)->GetSize()) return false;
+                    if (first == -1) first = item->GetId();
+                    if (first != item->GetId()) return false;
                 }
             }
             if (node->pObjs != node->pObjsEnd) return true;
@@ -667,7 +658,7 @@ bool FUN_00c8bb00(cSim* sim)
       s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
-        if (((SP::cCityData*)building)->GetSize() == GetPlayerEmpireID()
+        if (building->GetEmpireID() == GetPlayerEmpireID()
             && building->GetValue() > 0.0)
           return true;
       }
@@ -770,7 +761,7 @@ void cStar::Destroy()
   u32 starId = mField_48;
   mpVtbl_00 = vtStarMain;
   mpVtbl2_04 = vtStarAux;
-  SP::StarManager()->FUN_00ba92e0(starId);
+  StarManager()->FUN_00ba92e0(starId);
   if (mpPart_40) {
     mpPart_40->FUN_00c86e50();
     StarPart* part = mpPart_40;
@@ -832,9 +823,9 @@ void SP_GenerateNewStarName(cStar* star)
   case 11:
   case 12: {
     cTextRef& r = ref2;
-    WString* name = ((cSPNameGenerator_s005e_cf80*)GetNameGenerator())->GetName(&r, 0x7cab064c);
+    WString* name = GetNameGenerator()->GetName(&r, 0x7cab064c);
     if (name != &star->mName_60)
-      ((eastl::basic_string<wchar_t, eastl::allocator>*)&star->mName_60)->assign(name->mpBegin_00, name->mpEnd_04);
+      star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
     int n = (int)((u32)ref2.mpEnd_08 - (u32)ref2.mpBegin_00);
     if ((n & ~1) > 2 && ref2.mpBegin_00)
       operator delete[](ref2.mpBegin_00);
@@ -842,9 +833,9 @@ void SP_GenerateNewStarName(cStar* star)
   }
   case 2: {
     cTextRef& r = ref;
-    WString* name = ((cSPNameGenerator_s005e_cf80*)GetNameGenerator())->GetName(&r, 0xdeb2d943);
+    WString* name = GetNameGenerator()->GetName(&r, 0xdeb2d943);
     if (name != &star->mName_60)
-      ((eastl::basic_string<wchar_t, eastl::allocator>*)&star->mName_60)->assign(name->mpBegin_00, name->mpEnd_04);
+      star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
     int n = (int)((u32)ref.mpEnd_08 - (u32)ref.mpBegin_00);
     if ((n & ~1) > 2 && ref.mpBegin_00)
       operator delete[](ref.mpBegin_00);

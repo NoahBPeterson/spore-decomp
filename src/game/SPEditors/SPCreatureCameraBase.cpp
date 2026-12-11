@@ -32,26 +32,6 @@
 #include "SP/cTexturePreload.h"
 #include <float.h>
 #include <intrin.h>
-#include "SP/Accessor.h"
-#include "rw/math/fpu/VectorTemplates.h"
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    float GetFieldOfView() const;  // 0x007c40a0
-    float GetAspectRatio() const;  // 0x007c40e0
-    void SetNearClip(float);  // 0x007c4ba0
-    void SetFarClip(float);  // 0x007c4bc0
-}; }
-struct Transform {  // defined in SPBake/SPEditorBaker.cpp
-    void RotateY(float);  // 0x004099b0
-};
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetBasisPtr(void*);  // 0x007c4d00
-};
-namespace SP { class cSPUIAssetBrowser; }
-namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -78,6 +58,7 @@ struct IWinMgr {
 };
 struct AssetBrowserT { char pad[0x1c]; bool mbBusy; };
 IWinMgr* __cdecl WindowManager();
+AssetBrowserT* __cdecl AssetBrowser();
 // ---- items of slice s00623f90 end
 
 // ---- items of slice s00624fb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -162,6 +143,7 @@ struct IMessageServer {
 };
 }
 namespace SP {
+IMessageServer* __cdecl MessageServer();
 }
 namespace SP {
 class cICameraController_s0062_4fb0 { public: virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); };
@@ -301,6 +283,7 @@ virtual void v9();
   virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList*& result);  // +0x2c
 };
 }
+App::IPropertyManager* PropertyManager();     // 0x0067de30
 struct PropListPtr {
   App::PropertyList* mpObject;
   PropListPtr() : mpObject(0) {}
@@ -332,6 +315,7 @@ struct cVec3 { float x, y, z; };
 struct cQuat { float x, y, z, w; };
 struct cMat33 {
   cVec3 xAxis, yAxis, zAxis;   // +0x00/+0x0c/+0x18
+  void Assign(const void* src);   // 0x41cb40
 };
 struct cTransform {
   uint16_t mFlags;              // +0x00
@@ -339,6 +323,7 @@ struct cTransform {
   cVec3  mTranslation;          // +0x04
   float  mScale;                // +0x10
   cMat33 mRotation;             // +0x14
+  void RotateY(float a);        // 0x4099b0
   void PreRotateX(float a);     // 0x5a2d90
   cTransform& operator=(const cTransform& x);  // 0x537dc0
 };
@@ -407,6 +392,7 @@ struct cTransform_s0062_6db0 {
   float  mScale;                // +0x30
   uint32_t mFlags;              // +0x34
 };                              // size 0x38
+void* __cdecl MessageServer();                       // 0x67dcc0
 void  __cdecl Matrix3_Assign(void* dst, const void* src);   // 0x41cb40 (__thiscall shape)
 void  __cdecl Modifier_Accumulate(void* t, const void* src); // 0x40ccb0 (__thiscall shape)
 typedef void (__thiscall *Thiscall1)(void*);
@@ -614,6 +600,11 @@ struct tCameraData_s0062_7d50 {
 }
 namespace SP {
 struct ICameraHelper {   // object passed to Update (field-of-view / projection owner)
+    float GetFovBase();                         // 0x7c40a0
+    float GetFovAspect();                       // 0x7c40e0
+    void SetViewMatrix(void* pMatrix);          // 0x7c4d00
+    void SetNearClip(float f);                  // 0x7c4ba0
+    void SetFarClip(float f);                   // 0x7c4bc0
 };
 }
 namespace SP {
@@ -680,7 +671,7 @@ bool SP::cCreatureCameraBase::OnKeyDown(unsigned int a, unsigned int b)
 {
     if (mbEnabled) {
         void* r = WindowManager()->GetInputCapture();
-        AssetBrowserT* ab = SP::AssetBrowser();
+        AssetBrowserT* ab = AssetBrowser();
         if (!r && !ab->mbBusy)
             mDepends.OnKeyDown_SendMessage(a, b);
     }
@@ -749,7 +740,7 @@ bool SP::cCreatureCameraBase::OnMouseMove(float x, float y, unsigned int state)
         if (dy < 0.0f && mCameraData.bPenetrating && mCameraData.nonPenetratingPhi > 0.0f)
             pitch = 0.0f;
         mCameraData.desiredPlayerPitch = SseClamp(mCameraData.desiredPlayerPitch + pitch, mMinCameraPhi, mMaxCameraPhi);
-        SP::MessageServer()->PostMessage(0x52f180, 0x1c, 0);
+        MessageServer()->PostMessage(0x52f180, 0x1c, 0);
     }
     return false;
 }
@@ -765,7 +756,7 @@ bool SP::cCreatureCameraBase::OnMouseWheel(int delta, float x, float y, unsigned
         else
             mCameraState = (SP::cCreatureCameraBase::eCameraInputState)(((delta >= 0) - 1) & 5);
         mCameraData.desiredPlayerDistance = (1.0f - (float)delta * mMouseSensitivityZ) * mCameraData.desiredPlayerDistance;
-        SP::MessageServer()->PostMessage(0x52f180, 0x1d, 0);
+        MessageServer()->PostMessage(0x52f180, 0x1d, 0);
     }
     return false;
 }
@@ -1078,7 +1069,7 @@ void cCreatureCameraBase::FUN_00625f70()
 // @ 0x00626290
 void cCreatureCameraBase::ReloadTuning()
 {
-  App::IPropertyManager* pm = (App::IPropertyManager*)SP::PropertyManager();
+  App::IPropertyManager* pm = PropertyManager();
   PropListPtr list;
   ReadFloat(mpTuningProps, 0x01102b20, mNearClip);
   ReadFloat(mpTuningProps, 0x01102b2f, mFarClip);
@@ -1130,8 +1121,8 @@ void cCreatureCameraBase::CalculateCameraToWorldMatrix()
   t.mTranslation.z = gT2;
   t.mFlags = 0;
   t.mScale = 1.0f;
-  ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign(&gMat3);
-  ((Transform*)&t)->RotateY(mCameraData.currentPlayerTheta);
+  t.mRotation.Assign(&gMat3);
+  t.RotateY(mCameraData.currentPlayerTheta);
   t.PreRotateX(-mCameraData.currentPlayerPitch);
   float z = mCameraData.desiredLookAt.z;
   float ax, ay, az;
@@ -1183,7 +1174,7 @@ void cCreatureCameraBase::SetInitialCameraValues(uint32_t a, uint32_t b, uint32_
   t.mTranslation.z = gT2;
   t.mFlags = 0;
   t.mScale = 1.0f;
-  ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign(&gMat3);
+  t.mRotation.Assign(&gMat3);
   ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.x = gT0;
   ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.y = gT1;
   ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.z = gT2;
@@ -1196,7 +1187,7 @@ void cCreatureCameraBase::SetInitialCameraValues(uint32_t a, uint32_t b, uint32_
   mCameraData.desiredPreTranslate.x = 0.0f;
   mCameraData.desiredPreTranslate.y = -mCameraData.desiredPlayerDistance;
   mCameraData.desiredPreTranslate.z = mCameraData.desiredLookAt.z;
-  ((Transform*)&t)->RotateY(mCameraData.currentPlayerTheta);
+  t.RotateY(mCameraData.currentPlayerTheta);
   t.PreRotateX(-mCameraData.currentPlayerPitch);
   float fz = v[2] * t.mScale;
   float fy = v[1] * t.mScale;
@@ -1405,7 +1396,7 @@ void cCreatureCameraBase_s0062_6db0::Activate()
   if (mbActive) return;
   ReloadTuning();
   InitCameraData();
-  void* ms = SP::MessageServer();
+  void* ms = MessageServer();
   void* handler = (char*)this + 4;
   mpServer = ms;
   mpHandler = handler;
@@ -1474,10 +1465,10 @@ namespace SP {
 void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelper)
 {
     float dt = (float)ticks * 0.001f;
-    float a = ((SP::cViewer*)pHelper)->GetFieldOfView();
-    float b = ((SP::cViewer*)pHelper)->GetAspectRatio();
+    float a = pHelper->GetFovBase();
+    float b = pHelper->GetFovAspect();
     mFieldOfViewX = b * a * 0.017453292f;
-    mFieldOfViewY = ((SP::cViewer*)pHelper)->GetFieldOfView() * 0.017453292f;
+    mFieldOfViewY = pHelper->GetFovBase() * 0.017453292f;
     cCreatureCameraDepends_s0062_7d50* pDep = &mDepends;
     pDep->UpdateOffsets(dt);
     if (pDep->mAnimCreature)
@@ -1502,9 +1493,9 @@ void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelp
     NormalizeTheta();
     CalculateCameraToWorldMatrix();
     FUN_00627660();
-    ((cViewerOps*)pHelper)->SetBasisPtr(mCameraToWorld);
-    ((SP::cViewer*)pHelper)->SetNearClip(mNearClip);
-    ((SP::cViewer*)pHelper)->SetFarClip(mFarClip);
+    pHelper->SetViewMatrix(mCameraToWorld);
+    pHelper->SetNearClip(mNearClip);
+    pHelper->SetFarClip(mFarClip);
 }
 }  // namespace SP
 

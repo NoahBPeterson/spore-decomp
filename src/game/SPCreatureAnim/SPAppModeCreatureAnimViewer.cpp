@@ -6,10 +6,6 @@
 #include "game/types.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace ArgScript {
-struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
-    char const* const const* MainArguments(int) const;  // 0x00838320
-}; } }
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
@@ -66,6 +62,7 @@ struct RecVec {                                                      // vector<R
     void growAt(Rec* end, const Rec& value);                         // 0x00a0bcf0
 };
 struct Parser {
+    const char** MainArguments(int n);                               // 0x00838320
     const char** OptionArguments(const char* name, int n);           // 0x00838330
 };
 struct Host2 {
@@ -194,7 +191,7 @@ void __cdecl FUN_00a0d850(KF* first, KF* last, const KF* value)
 // @ 0x00a0d880
 void Cheat::Execute_880(void* parser)
 {
-    const char** a = ((EA::ArgScript::cArguments*)parser)->MainArguments(1);
+    const char** a = ((Parser*)parser)->MainArguments(1);
 
     RecVec* v = (RecVec*)(*(char**)((char*)f0c + 0x3c) - 0x18);
     v->resize((uint)(v->end - v->begin) + 1);

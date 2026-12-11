@@ -17,16 +17,6 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
-namespace EA { namespace IO { class IStream; } }
-struct ParserBlockOps {  // defined in SPBake/SPEditorResourceFactory.cpp
-    void AddBlock(int);  // 0x004be420
-};
-namespace EA { namespace XML {
-struct XmlTextWriter {  // defined in UTFSpore_Win32/XmlTextWriter.cpp
-    void SetOutputStream(EA::IO::IStream*, bool);  // 0x00901d30
-}; } }
-bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0
-bool ReadRLE(IStream_s004b_e5d0*, unsigned char*, unsigned int);  // 0x004bf2a0
 bool FUN_004bf430(int*, int);  // 0x004bf430
 struct StreamReader;
 bool FUN_004bf9f0(StreamReader*, int);  // 0x004bf9f0
@@ -35,6 +25,7 @@ int XmlSetParsingState(char*, char);  // 0x00903550
 struct CacheHolder;
 bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
 struct IStream_s004b_e5d0;
+bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 bool SetCachingType(int, void*);  // 0x006ac040
@@ -235,7 +226,7 @@ struct Matrix3
     Vector3& operator[](int i) { return m[i]; }
 };
 bool operator!=(const Matrix3& a, const Matrix3& b);   // 0x0041dd90 (operator!=<>)
-Matrix3 g_UserOrientationIdentity;   // 0x015d88c0
+extern Matrix3 g_UserOrientationIdentity;   // 0x015d88c0
 struct ModelProperties
 {
     uint32_t mModelType;          // +0x00
@@ -296,6 +287,7 @@ public:
     uint32_t mData[8];
     XmlTextWriter_s004b_cc50(int a, int b);                                        // 0x00901a10
     ~XmlTextWriter_s004b_cc50();                                                   // 0x00901a50
+    void SetOutputStream(IStream* stream, int a);                       // 0x00901d30
     void WriteXmlHeader();                                              // 0x00901960
     void BeginElement(const wchar_t* name);                             // 0x00901b30
     bool EndElement(const wchar_t* name);                               // 0x00901b90
@@ -400,6 +392,7 @@ public:
     bool Validate();
     bool ParseFloat(float* out);       // 0x004BE2E0
     bool ParseUInt(uint32_t* out);     // 0x004BE380
+    void SelectElement(uint32_t index);// 0x004BE420
 
     uint32_t pad0[0x3AA0 / 4];
     ParseData* mpData;      // 0x3AA0
@@ -687,6 +680,8 @@ struct CreatureData {
     uint32_t mFlags;                     // 0x110
     SpVector<Bone38>    mBones;          // 0x114
 };
+extern bool ReadRLE(IStream_s004b_f430* stream, uint8_t* data, uint32_t size);        // 0x4bf2a0
+extern bool WriteRLE(IStream_s004b_f430* stream, const uint8_t* data, uint32_t size); // 0x4bf0a0
 struct StreamWriter {
 virtual void v0();
 virtual void v4();
@@ -1308,7 +1303,7 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
         __declspec(align(4)) FixedWString blockId;
         ScratchSlots<3>();
         __declspec(align(4)) XmlTextWriter_s004b_cc50 xml(1, 0);
-        ((EA::XML::XmlTextWriter*)&xml)->SetOutputStream((EA::IO::IStream*)stream, 1);
+        xml.SetOutputStream(stream, 1);
         xml.WriteXmlHeader();
         xml.BeginElement(L"sporemodel");
         XmlWriteUInt(&xml, L"formatversion", 0x12);
@@ -1735,7 +1730,7 @@ bool ParseChild(XmlParseContext* ctx)
     uint32_t index = (uint32_t)-1;
     if (!ctx->ParseUInt(&index) || index >= 0x100)
         return false;
-    ((ParserBlockOps*)ctx)->AddBlock(index);
+    ctx->SelectElement(index);
     ParseElem* child = &ctx->mpData->mElems.mpBegin[index];
     if (child->mParent != -1)
         return false;

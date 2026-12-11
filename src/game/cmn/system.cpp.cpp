@@ -7,7 +7,6 @@
 #include "rw/audio/core/System.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Thread/Mutex.h"
-namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 namespace EA { namespace Thread { struct MutexParameters; } }
 namespace EA { namespace Thread {
 struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
@@ -16,6 +15,7 @@ struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void  __stdcall GetSystemInfo(void* info);
+extern void ThreadSleep(const int* ms);    // @ 0x921df0
 
 // ---- items of slice s0112be40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -83,6 +83,7 @@ struct CompiledCmd
     u32   m_a8;                // +0x8
     float m_fc;                // +0xc
 };
+extern void ThreadSleep(const int* ms);    // @ 0x921df0
 struct System;
 struct AudioObject
 {
@@ -341,7 +342,7 @@ void System::shutdown()
     {
         pump();
         int one = 1;
-        EA::Thread::ThreadSleep(&one);
+        ThreadSleep(&one);
     }
     mpMutexA->Unlock();
 

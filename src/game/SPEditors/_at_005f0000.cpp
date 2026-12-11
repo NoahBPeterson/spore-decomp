@@ -25,9 +25,6 @@
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/ResourceMan/Key.h"
 void operator delete[](void*);  // 0x00f47380
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool Remove(unsigned int);  // 0x008024e0
-};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
@@ -491,6 +488,7 @@ class cISPCreatureAnimWorld_s005f_07e0 {
 namespace SP {
 class cSPUICursorManager {
  public:
+  void RemoveCursor(uint32_t id);  // 0x008024e0
 };
 }
 namespace SP {
@@ -535,8 +533,8 @@ cSPSwatchManager::~cSPSwatchManager()
 namespace SP {
 void cSPSwatchManager::Shutdown()
 {
-  ((cSPUICursorManager*)CursorManager())->Remove(0x6493807);
-  ((cSPUICursorManager*)CursorManager())->Remove(0x648fbf1);
+  CursorManager()->RemoveCursor(0x6493807);
+  CursorManager()->RemoveCursor(0x648fbf1);
   mSwatchTimeouts.clear();
   mIDToSwatchMap.clear();
   if (mSwatchRollover) {

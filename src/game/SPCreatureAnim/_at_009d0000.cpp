@@ -21,12 +21,6 @@ extern float g_half;   // 0x01471064 = 0.5f
 using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
-namespace nSPCreatureAnim {
-struct Solver {  // defined in SPCreatureAnim/creature.cpp
-    int FindMinIndex(int*, int*);  // 0x009b57b0
-}; }
-Item* CopyItems(Item*, Item*, Item*);  // 0x009d7f20
-Item* CopyItemsBackward(Item*, Item*, Item*);  // 0x009d7fa0
 struct PhaseGroup;
 namespace nSPCreatureAnim { struct RetailDynamicsFoot; }
 struct PhaseGroupVec {  // defined in SPCreatureAnim/creature.cpp
@@ -283,7 +277,7 @@ uint8_t  gShearCorrectionEnabled = 1;   // 0x01551256  enable per-entry shear co
 float    sMaxShearAngle;   // 0x0166c680  lazily initialised: pi/2
 float    sMinAngleScale;   // 0x0166c684  lazily initialised: 75deg / 30deg
 uint32_t sAngleScaleInitFlags;   // 0x0166c688  lazy-init bit flags
-float g_big = 1e+06f;       // 0x014479b4  largest useful 1e6
+extern float    g_big;       // 0x014479b4  largest useful 1e6
 extern float    g_tiny;      // 0x01551258  1e-12
 struct Group                                        // 0x38 bytes
 {
@@ -379,10 +373,10 @@ extern const float kTiny;              // 0x14479b0  1e-6
 extern const float kSpeedBlend;        // 0x15514e0  1.0
 extern const float kAmpA;              // 0x15514e8  1.0
 extern const float kAmpB;              // 0x15514ec  1.0
-float g_RampLow = 0.0f;                // 0x166c690  runtime tuning
-float g_RampLowOut = 0.0f;             // 0x166c68c  runtime tuning
-float g_RampScale = 0.1f;              // 0x1550b70  0.1
-int g_RoundRatios = 0;              // 0x166c048
+extern float g_RampLow;                // 0x166c690  runtime tuning
+extern float g_RampLowOut;             // 0x166c68c  runtime tuning
+extern float g_RampScale;              // 0x1550b70  0.1
+extern int g_RoundRatios;              // 0x166c048
 extern const float kEpsSq;             // 0x15514bc  2.0
 extern const float kEpsK;              // 0x15514c0  0.11
 extern const float kBlendNear;         // 0x141b034  0.625
@@ -497,9 +491,9 @@ struct Locomotion {
 // ---- items of slice s009d29b0 end
 
 // ---- items of slice s009d3950 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float DAT_01551258 = 1e-12f;   // distance threshold
-float DAT_01551500 = 2.0f;   // sqrt domain constant
-float DAT_01551504 = 0.15f;   // gait time scale
+extern float DAT_01551258;   // distance threshold
+extern float DAT_01551500;   // sqrt domain constant
+extern float DAT_01551504;   // gait time scale
 float  sInvSqrtScale;                             // sScale
 typedef unsigned char  uint8;
 typedef unsigned int   uint32;
@@ -892,6 +886,8 @@ struct ItemOps {
 void* __cdecl mem_copy(void* dst, const void* src, unsigned n);                        // 0x011e0744 (memcpy)
 struct Step;
 struct Gait;
+Step* __cdecl uninit_copy_step(Step* first, Step* last, Step* dst);        // 0x009d7f20
+Step* __cdecl copy_backward_step(Step* first, Step* last, Step* dst);      // 0x009d7fa0
 Step* __cdecl uninit_move_step(Step* first, Step* last, Step* dst);        // 0x009d7ee0
 Step* __cdecl destroy_move_step(Step* first, Step* last, Step* dst);       // 0x009d6aa0
 void  __stdcall destroy_step(Step* first, Step* last);                       // 0x009c15f0
@@ -1164,6 +1160,7 @@ struct Bone;
 struct Solver {
     bool Fn3430(Bone* a, Bone* b);   // 0x009b3430
     bool Fn5700(Bone* a, Bone* b);   // 0x009b5700
+    int  Fn57b0(Bone* a, Bone* b);   // 0x009b57b0
 };
 int  FUN_009da170(Elem* first, int hole, int len, int top, Elem value, Compare cmp);  // 0x009da170
 int  FUN_009da2d0(Elem* first, int hole, int len, int top, Elem value, Compare cmp);  // 0x009da2d0
@@ -3377,8 +3374,8 @@ void merge_by_subcount(Step* f1, Step* l1, Step* f2, Step* l2, Step* out, GaitCm
         }
         ++out;
     }
-    Step* e = CopyItems(f1, l1, out);
-    CopyItems(f2, l2, e);
+    Step* e = uninit_copy_step(f1, l1, out);
+    uninit_copy_step(f2, l2, e);
 }
 
 // @ 0x009d8ab0
@@ -3396,8 +3393,8 @@ void merge_by_key(Step* f1, Step* l1, Step* f2, Step* l2, Step* out, GaitCmp2 cm
         }
         ++out;
     }
-    Step* e = CopyItems(f1, l1, out);
-    CopyItems(f2, l2, e);
+    Step* e = uninit_copy_step(f1, l1, out);
+    uninit_copy_step(f2, l2, e);
 }
 
 // @ 0x009d8be0
@@ -3439,7 +3436,7 @@ Gait* select_median_key(Gait* a, Gait* b, Gait* c, GaitCmp2 cmp)
 // @ 0x009d8e20
 Step* VectorStep::erase(Step* first, Step* last)
 {
-    Step* newend = CopyItems(last, end, first);
+    Step* newend = uninit_copy_step(last, end, first);
     destroy(newend, end);
     end -= last - first;
     return first;
@@ -3454,7 +3451,7 @@ void VectorStep::insert(Step* pos, const Step& value)
             ++v;
         if (end)
             new (end) Step(*(end - 1));
-        CopyItemsBackward(pos, end - 1, end);
+        copy_backward_step(pos, end - 1, end);
         *pos = *v;
         ++end;
         return;
@@ -3493,11 +3490,11 @@ VectorStep& VectorStep::operator=(const VectorStep& o)
             cap   = p + n;
         } else if (n > (u32)(end - begin)) {
             Step* dst = end;
-            CopyItems(o.begin, o.begin + (end - begin), begin);
+            uninit_copy_step(o.begin, o.begin + (end - begin), begin);
             void* slot;
             uninit_copy_slot(&slot, o.begin + (end - begin), o.end, dst, &o);
         } else {
-            Step* newend = CopyItems(o.begin, o.end, begin);
+            Step* newend = uninit_copy_step(o.begin, o.end, begin);
             destroy_step(newend, end);
         }
         end = begin + n;
@@ -4180,7 +4177,7 @@ int Anim_s009d_a640::A630(Solver** ps, Bone** pa, Bone** pb, int c)
     Bone* a = *pa;
     Bone* b = *pb;
     if (!s->Fn3430(a, b) || s->Fn5700(a, b)) {
-        int i = ((nSPCreatureAnim::Solver*)s)->FindMinIndex((int*)a, (int*)b);
+        int i = s->Fn57b0(a, b);
         pa = pb = (Bone**)(i * 0x30 + *(int*)((char*)this + 0x38));
     }
     unsigned n = (unsigned)((*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) / 0x104);

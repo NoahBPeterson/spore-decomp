@@ -10,13 +10,6 @@
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include <string.h>
-#include "SP/Accessor.h"
-namespace SP { namespace Audio {
-struct cMixMode {  // defined in SPAudio/SPAudioMixMode.cpp
-    bool Stop(bool);  // 0x00ea9260
-}; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -174,14 +167,15 @@ struct cGameState {
     int mValueD0;
 };
 
-KeyModeMap sMessageModes1;        // 0x016c7144
-KeyModeMap sMessageModes2;        // 0x016c715c
-KeyModeMap sMessageModes3;        // 0x016c7174
+extern KeyModeMap sMessageModes1;        // 0x016c7144
+extern KeyModeMap sMessageModes2;        // 0x016c715c
+extern KeyModeMap sMessageModes3;        // 0x016c7174
 extern cGameState* gGameState;           // 0x016c7aa4
 extern const uint32_t kHandlerIds[0x35]; // 0x01488108
 
 } // namespace Audio
 
+Audio::cAudioSystem* AudioSystem(); // 0x0067cb00
 
 namespace Audio {
 
@@ -281,6 +275,7 @@ struct IResourceManager {
 
 IResourceManager* GetManager();     // 0x0067dcd0
 SystemAT*         GetSystemAT();    // 0x00a206f0
+Server*           GetServer();      // 0x00883860
 
 extern "C" char g_014880a8[];   // the mix-mode record-key filter's vtable
 extern "C" char g_014880b0[];   // the mix-mode factory's vtable
@@ -354,13 +349,14 @@ public:
 // Declared external helpers for cMixMode and ZoneObject::operator delete
 struct cMixModeDispatch {
     bool Start();             // 0x00ea8f90
+    bool Stop(bool flag);     // 0x00ea9260
     bool IsRunning();         // 0x00ea8ec0
 };
 inline bool MixMode_Start(cMixMode* mode) {
     return ((cMixModeDispatch*)mode)->Start();
 }
 inline bool MixMode_Stop(cMixMode* mode, bool flag) {
-    return ((SP::Audio::cMixMode*)mode)->Stop(flag);
+    return ((cMixModeDispatch*)mode)->Stop(flag);
 }
 inline bool MixMode_IsRunning(cMixMode* mode) {
     return ((cMixModeDispatch*)mode)->IsRunning();
@@ -542,7 +538,7 @@ bool cMixModeManagerImpl::HandleMessage(uint32_t messageID, void* pMessage)
                 StopMode(mCurrentContext, false);
         }
         StartMode(0x3ed3bf9);
-        SP::AudioSystem()->SetPause(0.0f);
+        AudioSystem()->SetPause(0.0f);
         return true;
     }
     case 0x248975f:
@@ -869,7 +865,7 @@ bool cMixModeManagerImpl::Init()
     sMessageModes3.at(0xa56567f7) = 0x9e189fb8;
     sMessageModes3.at(0x96b24187) = 0x9e189fb8;
 
-    Server* server = EA::Messaging::GetServer();
+    Server* server = GetServer();
     mAutoHandler.mpServer = server;
     mAutoHandler.mpHandler = (EA::Messaging::IHandler*)this;
     mAutoHandler.mpIdArray = (unsigned int*)kHandlerIds;

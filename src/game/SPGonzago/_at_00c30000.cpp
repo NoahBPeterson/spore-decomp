@@ -71,15 +71,6 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cIObjectDatabaseOStream; }
-namespace eastl { class allocator; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
-namespace SP {
-struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
-}; }
 struct Big2;
 struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
     void FUN_00ac0520();  // 0x00ac0520
@@ -295,6 +286,7 @@ struct VObj {
 };
 struct SerObj {
     void     Ctor(void* self, void* nameTbl, uint32_t hash);   // 0x692f90
+    void     Serialize(uint32_t stream);                       // 0x692900
     void     Read(uint32_t stream);                            // 0x693e10
     uint32_t GetFields(uint32_t vec);                          // 0x695960
 };
@@ -395,6 +387,7 @@ struct WStr {
   u32* mBegin;   // +0x00
   u32* mEnd;     // +0x04
   u32* mCap;     // +0x08
+  void assign(u32* first, u32* last);            // 0x00423650
 };
 WStr* __cdecl PathPick(WStr* out, WStr* prefix, WStr* suffix);   // 0x00688f00
 void  __cdecl WStrFormat(WStr* out, const wchar_t* fmt, void* arg); // 0x0041e050
@@ -964,7 +957,7 @@ void cGameBundle::Write(uint32_t s)
     ((BaseSpatial*)mSpatial)->Write(s);
     ((BaseGameData*)this)->Write(s);
     ((SerObj*)buf)->Ctor(this, &g_p1573038, 0x1a80d26);
-    ((SP::cVarListSerializer*)buf)->Serialize(s);
+    ((SerObj*)buf)->Serialize(s);
 }
 
 // @ 0x00c35cb0
@@ -1337,7 +1330,7 @@ u8 __fastcall FUN_00c368c0(Ufo* self, void* dummy, ParamObj* param)
     path.mCap = 0;
     WStr* picked = PathPick(&path, &name, &fmt);
     if (picked != &gc->name) {
-      ((eastl::basic_string<wchar_t, eastl::allocator>*)&gc->name)->assign(picked->mBegin, picked->mEnd);
+      gc->name.assign(picked->mBegin, picked->mEnd);
     }
     if ((((u32)path.mEnd - (u32)path.mBegin) & ~1u) > 2 && path.mBegin)
       operator delete[](path.mBegin);
@@ -1518,7 +1511,7 @@ bool cGamePlant::Write(SP::cIObjectDatabaseOStream& stream) const
     bool ok = reinterpret_cast<const SP::cGameData*>(this)->SP::cGameData::Write(stream) &&
         reinterpret_cast<const SP::cSpatialObject*>((const char*)this + 0x34)->SP::cSpatialObject::Write(stream);
     SP::cVarListSerializer serializer(this, gGamePlantFields, SP::cVarListSerializer::kSignature);
-    if (ok && ((SP::cVarListSerializer*)&serializer)->Serialize(stream))
+    if (ok && serializer.Serialize(stream))
         return true;
     return false;
 }
@@ -1679,7 +1672,7 @@ bool cGamePlant::Read(SP::cIObjectDatabaseIStream& stream)
     bool ok = reinterpret_cast<SP::cGameData*>(this)->SP::cGameData::Read(stream) &&
         reinterpret_cast<SP::cSpatialObject*>((char*)this + 0x34)->SP::cSpatialObject::Read(stream);
     SP::cVarListSerializer serializer(this, gGamePlantFields, SP::cVarListSerializer::kSignature);
-    bool result = ok && ((SP::cVarListSerializer*)&serializer)->Serialize(stream);
+    bool result = ok && serializer.Serialize(stream);
     reinterpret_cast<Fn3e8e0*>(this)->f((char*)this + 0x650);
     return result;
 }
@@ -1787,7 +1780,7 @@ bool cHitSphere::Write(void* pData)
         }
     }
     SP::cVarListSerializer serializer(this, gHitSphereFields, SP::cVarListSerializer::kSignature);
-    if (ok && ((SP::cVarListSerializer*)&serializer)->Serialize(archive))
+    if (ok && serializer.Serialize(archive))
         return true;
     return false;
 }

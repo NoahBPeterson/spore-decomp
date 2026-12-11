@@ -19,17 +19,6 @@
 #include "cSPUITooltipWinProc.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cSettingsTab.h"
-namespace SP {
-struct cSPEditorVerbIconTray_s005e_5d40 {  // defined in SPEditors/SPEditorVerbIconTray.cpp
-    void SetLayoutID(unsigned int);  // 0x005e5e80
-    void SetHaveChargeDials(bool);  // 0x005e5ea0
-    void SetForceEnabled(bool);  // 0x005e5ec0
-    float GetHeight();  // 0x005e6390
-}; }
-namespace SP {
-struct cSPEditorVerbIconTray {  // defined in SPEditors/SPEditorVerbIconTray.cpp
-    void SetShowRollover(bool);  // 0x005e6170
-}; }
 
 // ---- items of slice s00605870 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -335,8 +324,13 @@ class cSPEditorVerbIconTray_s0060_5870 {
   virtual void Shutdown();                                                // +0x20 0x005e76b0
   void SetVerbIconList(void* list);              // 0x5e8470
   void SetValue(void* value);                    // 0x5e61b0
+  float GetLevel();                              // 0x5e6390
+  void SetLayoutGroup(uint32_t groupID);         // 0x5e5e80
   void SetLayoutKey(ResourceKey key);            // 0x5e5e60
   void SetIconKey(ResourceKey key);              // 0x5e5e40
+  void SetShowLevel(bool b);                     // 0x5e5ec0
+  void SetResizeStyle(bool b);                   // 0x5e5ea0
+  void SetShowIcons(bool b);                     // 0x5e6170
   void SetIgnoreKeyPress(bool b);                // 0x5e5ee0
   char pad[0x11c - 4];
   AutoRefCount_s0060_5870<EA::COM::IUnknown32_s0060_5870> mpCollection;  // +0x11c (retail)
@@ -500,7 +494,7 @@ float SP::cSPVerbTrayCollection_s0060_5870::GetTotalLevel()
 {
   float total = 0.0f;
   int count = (int)mVerbTrays.size();
-  for (int i = 0; i < count; i++) total += ((SP::cSPEditorVerbIconTray_s005e_5d40*)mVerbTrays[i])->GetHeight();
+  for (int i = 0; i < count; i++) total += mVerbTrays[i]->GetLevel();
   return total;
 }
 
@@ -612,21 +606,21 @@ void SP::cSPVerbTrayCollection_s0060_5870::InitTrays(ResourceKey propListKey, co
       AutoRefCount_s0060_5870<SP::cPropertyList_s0060_5870> trayProps;
       SP::PropertyManager()->GetPropertyList(keys[i].mInstance, 0xaf028f41, &trayProps.AsOutParam());
       if (keys[i].mGroup)
-        ((SP::cSPEditorVerbIconTray_s005e_5d40*)pTray)->SetLayoutID(keys[i].mGroup);
+        pTray->SetLayoutGroup(keys[i].mGroup);
       else if (layoutKey.mInstance)
         pTray->SetLayoutKey(layoutKey);
       if (iconKey.mInstance) pTray->SetIconKey(iconKey);
       if (propList->HasProperty(0x4c8b6b3)) {
         bool showLevel = false;
         SP::GetBoolProperty(propList, 0x4c8b6b3, showLevel);
-        ((SP::cSPEditorVerbIconTray_s005e_5d40*)pTray)->SetForceEnabled(showLevel);
+        pTray->SetShowLevel(showLevel);
       }
       if (propList->HasProperty(0x4c8b6ae)) {
         bool resize = false;
         SP::GetBoolProperty(propList, 0x4c8b6ae, resize);
-        ((SP::cSPEditorVerbIconTray_s005e_5d40*)pTray)->SetHaveChargeDials(resize);
+        pTray->SetResizeStyle(resize);
       }
-      ((SP::cSPEditorVerbIconTray*)pTray)->SetShowRollover(showIcons);
+      pTray->SetShowIcons(showIcons);
       pTray->SetIgnoreKeyPress(mIgnoreKeyPress);
       int useDefaultImages = 0;
       if (mImageGroup == 0xb5ac9c22) useDefaultImages = 1;

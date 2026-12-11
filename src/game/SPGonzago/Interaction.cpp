@@ -9,10 +9,6 @@
 #include "SP/cInteractionTarget.h"
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
-    void Release(int);  // 0x009276c0
-};
-bool SlotVectorInsert(SlotVector*, void*);  // 0x00abece0
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -70,6 +66,7 @@ struct SlotVector {
   int size();  // 0x00abefd0
 };
 struct BlockAllocator {
+  void release(SlotBlock* block);
 };
 struct cInteractionTarget {
   virtual void t00();
@@ -213,6 +210,7 @@ SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, SlotVector*
 extern BlockAllocator* g_pAllocator_16c8b44;
 
 // ---- items of slice s00abf0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+bool  __cdecl FUN_00abece0(void* pVector, void* ppObject);       // 0x00abece0 slot vector contains
 struct AgentFilterRange_s00ab_f0b0;
 const uint32_t kFreeSentinel   = 0x3fffffff;
 const uint32_t kInUseFlag      = 0x40000000;
@@ -698,7 +696,7 @@ void SlotVector::destroyTargets(int freeMem)
       if (data) ((cInteractionTarget*)data)->t14();
     }
     if (mEndSlot == 0) {
-      ((MemPool*)g_pAllocator_16c8b44)->Release(mpEnd[-1]);
+      g_pAllocator_16c8b44->release(mpEnd[-1]);
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -720,7 +718,7 @@ void SlotVector::destroyAgents(int freeMem)
       if (data) ((cInteractionAgent*)data)->a5c();
     }
     if (mEndSlot == 0) {
-      ((MemPool*)g_pAllocator_16c8b44)->Release(mpEnd[-1]);
+      g_pAllocator_16c8b44->release(mpEnd[-1]);
       --mpEnd;
       mEndSlot = 0x7f;
     } else {
@@ -1002,7 +1000,7 @@ bool cInteraction_s00ab_f0b0::AddAgent(cInteractionAgent_s00ab_f0b0* pAgent)
     cInteractionAgent_s00ab_f0b0* __restrict p = pAgent;
     if (p != 0)
     {
-        if (!SlotVectorInsert(&mAgents, &pAgent))
+        if (!FUN_00abece0(&mAgents, &pAgent))
         {
             pAgent = p;
             p->v60();

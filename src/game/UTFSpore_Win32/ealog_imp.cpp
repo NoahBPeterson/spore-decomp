@@ -33,8 +33,6 @@
 #include <time.h>
 #include <windows.h>
 void operator delete[](void*);  // 0x00f47380
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace Trace {
 struct TempTraceHelperMap_s0092_5770 {  // defined in UTFSpore_Win32/eatrace_imp.cpp
     void Destroy();  // 0x009257a0
@@ -154,6 +152,7 @@ inline const char* StrEnd(const char* p) {
     return p + strlen(p);
 }
 
+void* eastl_RBTreeIncrement(void* node);                             // 0x921580
 void  eastl_RBTreeErase(void* z, void* anchor);                      // 0x921880
 void  eastl_RBTreeInsert(void* node, void* parent, void* anchor, int color); // 0x9216a0
 void  eastl_copy_impl(void* first, void* last, void* dest);          // 0x6782c0
@@ -779,7 +778,7 @@ __declspec(noinline) void EA::Trace::RBTreeMap::DoNukeSubtree(EA::Trace::RBNode*
 EA::Trace::RBNode** EA::Trace::RBTreeMap::erase(EA::Trace::RBNode** outNext, EA::Trace::RBNode* pos)
 {
     mnSize--;
-    EA::Trace::RBNode* next = (EA::Trace::RBNode*)RBTreeIncrement(pos);
+    EA::Trace::RBNode* next = (EA::Trace::RBNode*)eastl_RBTreeIncrement(pos);
     eastl_RBTreeErase(pos, &mAnchor);
     mpAllocator->Free(pos, 0x18);
     *outNext = next;
@@ -792,7 +791,7 @@ bool EA::Trace::LogFilterGroupLevels::RemoveGroupLevel(char const * name)
     EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
     if (name == 0 || *name == 0) {
         eastl::rbtree_node_base* end = &tree->mAnchor;
-        for (EA::Trace::RBNode* n = (EA::Trace::RBNode*)end->mpNodeLeft; n != (EA::Trace::RBNode*)end; n = (EA::Trace::RBNode*)RBTreeIncrement(n))
+        for (EA::Trace::RBNode* n = (EA::Trace::RBNode*)end->mpNodeLeft; n != (EA::Trace::RBNode*)end; n = (EA::Trace::RBNode*)eastl_RBTreeIncrement(n))
             operator delete[]((void*)n->mpKey);
         eastl::rbtree_node_base* root = end->mpNodeParent;
         while (root) {
@@ -1214,7 +1213,7 @@ EA::Trace::ILogFilter * EA::Trace::LogFilterGroupLevels::Clone()
     eastl::rbtree_node_base* n = tree->mAnchor.mpNodeLeft;
     while (n != &tree->mAnchor) {
         r->AddGroupLevel(((EA::Trace::RBNode*)n)->mpKey, ((EA::Trace::RBNode*)n)->mnValue);
-        n = (eastl::rbtree_node_base*)RBTreeIncrement(n);
+        n = (eastl::rbtree_node_base*)eastl_RBTreeIncrement(n);
     }
     return r;
 }

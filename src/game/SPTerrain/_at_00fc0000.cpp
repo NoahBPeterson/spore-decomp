@@ -1,6 +1,5 @@
 #include "game/types.h"
 #include <math.h>
-#include "SP/Accessor.h"
 
 // rw::graphics::EmbeddedState as reached here: retail SetRaster (0x011ee6b0) takes (stage, value)
 // and D3D9GetTextureStageState (0x011ee870) takes (stage), which the canonical header spells
@@ -40,6 +39,7 @@ public:
     virtual void GetDirection(float* out);   // +0x24 (only call site: 0xfc2ab0)
 };
 namespace SP {
+ILightingManager* LightingManager();   // 0x0067dd90
 }
 void TerraVectorInsert(void* dst, const void* src, uint32_t bytes);  // 0x11e0744
 __declspec(noinline)

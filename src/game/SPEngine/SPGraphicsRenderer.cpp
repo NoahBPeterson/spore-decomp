@@ -18,12 +18,6 @@
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
 void operator delete[](void*);  // 0x00f47380
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
-    void Release(int);  // 0x009276c0
-};
-namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
-struct Elem;
-Elem* CopyForward(Elem*, Elem*, Elem*);  // 0x0075f4a0
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Elem12;
 Elem12* FUN_0077fb10(Elem12*, Elem12*, Elem12*);  // 0x0077fb10
@@ -71,6 +65,7 @@ extern "C" __declspec(dllimport) int __stdcall GetMonitorInfoA(void*, MONITORINF
 
 // External retail callees
 extern "C" void  __cdecl D3D9AdapterInfo_GetAdapterString(int);                      // @ 0x011f8310
+extern "C" void  __cdecl EAThreadSleep(unsigned int* t);                             // @ 0x00921df0
 extern "C" float __cdecl CIpow_stub(float, float);                                   // @ 0x011e08f0
 extern "C" int   __cdecl SetBoolProperty(int, int);                                  // @ 0x006a17e0
 extern "C" int   __cdecl StateCacheReset();                                          // @ 0x011fd770
@@ -96,6 +91,7 @@ extern D3DCAPS9* DevCapsManager_GetD3DCAPS9();                                  
 struct SPAllocPool {
     void* LockedAligned(unsigned int size, int a, int b, int c,
                         int d, int e, int f, int g);                                 // @ 0x00928a30
+    void Free(void* elem);                                                           // @ 0x009276c0
 };
 extern SPAllocPool* g_pAllocPool;                                                    // @ 0x016c8b44
 
@@ -111,6 +107,7 @@ void  __cdecl DevStop1();
 void  __cdecl DevStop2();
 void  __cdecl DevStop3();
 void  __cdecl timeEndPeriod_(int);
+void  __cdecl copy_layers(cLayerInfo* first, cLayerInfo* last, cLayerInfo* dest);    // @ 0x0075f4a0
 struct Raster;
 void  __cdecl ShowRaster(Raster* r);                                                 // @ 0x011f8120
 void  __cdecl RestoreVertexShader();                                                 // @ 0x011f81d0
@@ -593,7 +590,7 @@ void __stdcall RendererFlush(bool noSleep)
         while (((int(__stdcall*)(void*, int, int, int))(*(void***)g_DeviceGlobal)[0x1c / 4])(g_DeviceGlobal, 0, 0, 1) == 1) {
             if (!noSleep) {
                 unsigned int t = 0;
-                EA::Thread::ThreadSleep(&t);
+                EAThreadSleep(&t);
             }
         }
     }
@@ -721,7 +718,7 @@ bool MergeLocalLights(int adapterIdx, int w, int h, int fmt)
         } while (--c);
     }
 
-    ((MemPool*)g_pAllocPool)->Release(set.p);
+    g_pAllocPool->Free(set.p);
     return found;
 }
 
@@ -1116,7 +1113,7 @@ bool RendererImpl::ClearLayer(unsigned int layerNumber)
     if (it != mLayers.mpEnd && n == it->mLayerNumber) {
         _ReadWriteBarrier();
         if (it + 1 < mLayers.mpEnd)
-            CopyForward(it + 1, mLayers.mpEnd, it);
+            SP::copy_layers(it + 1, mLayers.mpEnd, it);
         --mLayers.mpEnd;
         cLayerInfo* e = mLayers.mpEnd;
         if (e->mLayer.get()) e->mLayer.get()->Release();

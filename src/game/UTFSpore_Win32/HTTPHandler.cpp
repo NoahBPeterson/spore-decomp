@@ -16,16 +16,6 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
-namespace SP {
-struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
-    unsigned int GetStarterWorldID() const;  // 0x00989360
-}; }
-namespace EA { namespace Internet {
-struct HTTPClient {  // defined in UTFSpore_Win32/HTTPClient.cpp
-    void SetUserAgent(char const*);  // 0x00942fb0
-}; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct IStream;
 struct ParticleSelectEntry;
 struct ResourceRequest;
@@ -114,6 +104,7 @@ struct D290 : BaseA2, BaseB2 {
 struct LogFilter {
     void AddRef();              // 0x93c3e0
     void Release();             // 0x949d90
+    unsigned GetLevelMask();    // 0x989360
 };
 struct LogFilterPtr {        // eastl/EA AutoRefCount<LogFilter>
     LogFilter* mp;
@@ -445,6 +436,7 @@ struct HClientV2 {
     virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4();
     virtual void c5();
     void SetNotificationTarget(void (__cdecl* cb)(unsigned, unsigned, int, void*), int a);     // 0x942150
+    void SetUserAgent(const char* s);                                       // 0x942fb0
 };
 struct HClient2 {
     unsigned raw[0x168 / 4];
@@ -461,6 +453,7 @@ struct MsgServer2 {
     virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
     virtual void Register(void* h, unsigned id);                    // +0x24
 };
+MsgServer2* __cdecl GetServer2();                                    // 0x883860
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, void* m);
 struct ReqProvider {
     ResourceRequest* FindRequest(int id);                           // 0x8ff320
@@ -562,7 +555,7 @@ void HTTPz::SetFilter(LogFilter* p, unsigned mask)
 {
     m1d8 = p;
     if (p) {
-        unsigned u = ((SP::cStarRecord*)p)->GetStarterWorldID();
+        unsigned u = p->GetLevelMask();
         if ((u & mask) != 0) {
             m1cc = (int)(u & mask);
             return;
@@ -779,8 +772,8 @@ bool HttpHandler2::CheckInit()
         ((ParticleSelectVector*)&jobs)->erase((ParticleSelectEntry*)jobs.mpBegin, (ParticleSelectEntry*)jobs.mpEnd);
         client.v()->c4();
         client.v()->SetNotificationTarget(HandlerMsgCb, 0);
-        ((EA::Internet::HTTPClient*)client.v())->SetUserAgent(ua.b);
-        MsgServer2* srv = (MsgServer2*)EA::Messaging::GetServer();
+        client.v()->SetUserAgent(ua.b);
+        MsgServer2* srv = GetServer2();
         if (srv) {
             srv->Register(&vt1, 0x338cd0e);
             inited = true;

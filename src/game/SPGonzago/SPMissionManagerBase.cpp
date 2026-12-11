@@ -16,19 +16,6 @@ using SP::cVarListSerializer;
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { class ILogReporter; } }
-namespace SP { class cGameData; }
-namespace eastl { struct sp_vector_allocator; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
-}; }
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    void RemoveNounsWithInterface(unsigned int);  // 0x00b227c0
-};
-namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
-    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
-}; }
 struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
     void Refresh();  // 0x00e17df0
     void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200
@@ -47,6 +34,7 @@ using eastl::rbtree_node_base;
 extern "C" bool __cdecl WriteUint32(void* stream, const void* src, int count, int endian);  // 0x0093aa70
 
 // ---- items of slice s00b6f4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern void* __cdecl FUN_00b3d400();
 extern "C" bool __cdecl ReadInt32(void* stream, void* dst, int count, int endian);          // 0x0093a780
 #define ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -114,7 +102,9 @@ struct VecOps {
     void __thiscall Dtor();                                                          // 0x00ae6970  eastl vector range dtor (this = &vec)
 };
 struct VecOps2 {
+    void __thiscall EraseRange(void* first, void* last);                             // 0x00e25bd0 (this = &vec)
 };
+void* __cdecl FUN_00b3d400();                        // 0x00b3d400  mission-card panel getter
 struct StrategyCallee {
 };
 struct TutCallee {
@@ -130,6 +120,8 @@ virtual void v6();
                        virtual void Send(unsigned a, int b, int c, int d); }; // slot 6 (+0x18)
 struct NounMgr {
     void* __thiscall CreateNoun(unsigned type);   // 0x00b20c60
+    void  __thiscall RemoveNoun(void* noun);      // 0x00b225d0
+    void  __thiscall RemoveNounType(unsigned id); // 0x00b227c0
 };
 struct SimTicker_s00b6_f4f0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -234,6 +226,7 @@ struct SimTicker {
   virtual void v19();
   virtual void Notify(void* who);  // +0x50
 };
+SimTicker* GetSimTicker();  // @ 0xb3d330
 struct cColorSet {
   virtual ~cColorSet();
   unsigned int mKey;   // +4
@@ -432,7 +425,7 @@ extern Attribute sMissionAttributes[5];    // 0x0156b198  creature / species mis
 // @ 0x00b6f4c0
 void __thiscall MissionMgr::NotifyTicker()
 {
-  SP::SimTicker()->Notify(this);
+  GetSimTicker()->Notify(this);
 }
 
 // @ 0x00b6f4f0
@@ -477,7 +470,7 @@ void __thiscall MissionMgr::Write(ISerializer* s)
 void __thiscall MissionMgr::RefreshAll(int a, int b)
 {
     (void)a; (void)b;
-    PanelCallee* panel = (PanelCallee*)SP::Timeline();
+    PanelCallee* panel = (PanelCallee*)FUN_00b3d400();
     IRefLite** begin = mObjectsBegin;
     IRefLite** end = mObjectsEnd;
     MissionStrategy* best = 0;
@@ -542,7 +535,7 @@ void __thiscall MissionMgr::RefreshCards()
 {
     SimTicker_s00b6_f4f0* ticker = (SimTicker_s00b6_f4f0*)SP::SimTicker();
     ticker->AddTicker(this);
-    PanelCallee* panel = (PanelCallee*)SP::Timeline();
+    PanelCallee* panel = (PanelCallee*)FUN_00b3d400();
     if (!panel) return;
     if (mCard68 && !panel->HasMissionCard(mCard68))
         ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mCard68, 0, 1, 0);
@@ -569,9 +562,9 @@ bool __thiscall MMgr::IsTracked(void* p)
 void __thiscall MMgr::ClearCard(void* p)
 {
     if (p == *(void**)((char*)this + 0x68)) {
-        if (SP::Timeline()) {
+        if (FUN_00b3d400()) {
             void* card = *(void**)((char*)this + 0x68);
-            ((CardPanel*)SP::Timeline())->RemoveMissionCard(card);
+            ((CardPanel*)FUN_00b3d400())->RemoveMissionCard(card);
         }
         IRefLite* c = *(IRefLite**)((char*)this + 0x68);
         if (c) {
@@ -838,7 +831,7 @@ void __thiscall MissionMgr::Shutdown()
 {
     SimTicker_s00b6_f4f0* ticker = (SimTicker_s00b6_f4f0*)SP::SimTicker();
     ticker->RemoveTicker(this);
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mObjectsBegin)->erase(mObjectsBegin, mObjectsEnd);
+    ((VecOps2*)&mObjectsBegin)->EraseRange(mObjectsBegin, mObjectsEnd);
     HashUIntARC* sm = &mStrategyMap;
     ((HashOps*)sm)->DoFreeNodes((void**)sm->mpBucket, sm->mnBucketCount);
     sm->mnElementCount = 0;
@@ -850,7 +843,7 @@ void __thiscall MissionMgr::Shutdown()
         mCard68 = 0;
         c->Release();
     }
-    ((cGameNounManager*)SP::NounManager())->RemoveNounsWithInterface(0x14066ce5);
+    ((NounMgr*)SP::NounManager())->RemoveNounType(0x14066ce5);
 }
 
 // @ 0x00b700f0
@@ -872,11 +865,11 @@ void __thiscall MissionMgr::OnStrategyGone(unsigned id)
         IRefLite* skip = 0;
         FUN_00b6f4f0((ARCObj*)p + 1, (ARCObj*)end, (ARCObj*)p, &skip);
     }
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mObjectsBegin)->erase(p, end);
+    ((VecOps2*)&mObjectsBegin)->EraseRange(p, end);
     unsigned key = (unsigned)((char*)nounObj + 0x78);
     ((StratMapErase*)&mStrategyMap)->Erase(&key);
     NounMgr* nm = (NounMgr*)SP::NounManager();
-    ((SP::cGameNounManager*)nm)->RemoveNoun(nounObj);
+    nm->RemoveNoun(nounObj);
     this->g28(0);
 }
 

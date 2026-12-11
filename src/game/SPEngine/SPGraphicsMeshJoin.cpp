@@ -45,25 +45,6 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
-namespace SP { struct cFaceCluster; }
-namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    int GetIntProperty(unsigned int) const;  // 0x006a2660
-}; }
-struct Element68;
-Element68* DestroyRange68(Element68*, Element68*, Element68*);  // 0x00720c20
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
-void SortFloatsByDist(void*);  // 0x00721240
-void FUN_007366e0(int);  // 0x007366e0
-void FUN_007368a0(int*);  // 0x007368a0
-void Obj15_20070(void*);  // 0x00720070
-namespace SP { struct cMeshData; }
-namespace SP { int GetFormatIndex(SP::cMeshData const*, int, int); }  // 0x0071e040
-struct Elem58;
-void __stdcall DestroyRange58(Elem58*, Elem58*);  // 0x006df9d0
-struct Rec20;
-Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 
 using EA::AutoRefCount;
 using EA::COM::IRefCount;
@@ -79,6 +60,8 @@ using SP::cMeshClusterer;
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);  // 0x00f47380
+extern "C" void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b,
+                                                  const char* file, int line);  // 0x00f473a0
 extern "C" void* __cdecl operator_new(uint32_t size, const char* name, int a, int b,
                                       const char* file, int line);
 extern "C" void  __cdecl op_new_array(void* dst, int zero, uint32_t size);
@@ -103,6 +86,8 @@ extern uint32_t gTypeMask[];          // 0x0140d0ac
 namespace EA {
 namespace Thread {
 typedef unsigned int ThreadTime;
+void ThreadSleep(const int& relativeTime);          // 0x00921df0
+void ThreadSleep(const ThreadTime& timeRelative);   // 0x00921df0
 }
 }
 
@@ -136,7 +121,7 @@ public:
     }
     T* data() { return this->mpBegin; }
     T* DoAllocate(size_type n) {
-        return n ? (T*)operator new[](n * sizeof(T), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+        return n ? (T*)EASTL_allocator_allocate(n * sizeof(T), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
     }
     void resize(size_type n);
     void DoInsertValues(T* position, size_type n, const T& value);
@@ -235,6 +220,7 @@ public:
 
 // ---- Local non-header / retail-layout structs (unified) ----
 
+void Obj15_Init(void* p);                            // 0x00720070
 void Obj15_Assign(void* src, void* dst, int flag);   // 0x0071fce0
 struct Obj15 {
     uint32_t m0;
@@ -509,10 +495,13 @@ struct Pt2Vec {
     void DoInsertValues(Pt2* pos, int n, const Pt2& value);  // 0x00479830
 };
 
+void __stdcall DestroyRange58(void* first, void* last);   // 0x006df9d0
 void __fastcall VecElt16_dtor(void* self);                // 0x006df3b0
 void __fastcall RefVector_dtor(void* self);               // 0x0041eb80
 int  __cdecl FindElement(SP::cMeshData* m, int a, int b, int c, int d);       // 0x0071e090
+int  __cdecl FindViewSlot(SP::cMeshData* m, int a, int b);                    // 0x0071e040
 int  __cdecl LookupView(SP::cMeshData* m, int a, int b, int c, int d);        // 0x0071ddc0
+void __cdecl PrepareSubMesh(SP::cMDSection* s);                               // 0x007368a0
 void __cdecl StoreView(SP::cMeshData* m, int a, int b, int c, int d, BufView* v); // 0x0071f0f0
 void __cdecl StoreViewE(SP::cMeshData* m, int a, int b, int c, int d, SP::cEltArrayRef* v); // 0x0071f0f0
 
@@ -529,11 +518,13 @@ void BuildConnectivity(cMeshData* mesh);                                 // 0x00
 void FinishEdges(cMeshData* mesh);                                       // 0x0073a4b0
 int  AddEltArray(cMeshData* mesh, int semantic, int number, int type, int cls, const cEltArrayRef& a);  // 0x0071f0f0
 void AddSectionElement(cMeshData* mesh, int section, int eltArray, const cIndexArrayRef& idx);          // 0x0071f040
+void PushIndices(cMeshData* meshData);                                   // 0x007366e0
 int  FindEltArrayIndex(cMeshData* meshData, int semantic, int number, int type, int classes);  // 0x0071ddc0
+int  FindSectionEltIndex(cMeshData* meshData, int section, int eltArrayIndex);  // 0x0071e040
 void CreateArray(const cIndexArrayRef& src, cIndexArrayRef& dst);        // 0x007201b0
 
 inline void* SpAllocate(uint32_t n) {
-    return operator new[](n, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+    return EASTL_allocator_allocate(n, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
 }
 inline void SpFree(void* p) {
     if (p && ((int*)p)[-1] != 0)
@@ -611,6 +602,7 @@ __forceinline void CompactTriangles(const cEltArrayRef& posIdx, cEltArrayRef& ad
     }
 }
 
+void RemoveDuplicatePoints(eastl::vector<cSPVector2, eastl::sp_vector_allocator>* v);  // 0x00721240
 void FindConvexHull(const cSPVector2* pts, int n, eastl::vector<cSPVector2, eastl::sp_vector_allocator>* out);  // 0x007247c0
 void ComputeBounds(eastl::vector<cSPVector2, eastl::sp_vector_allocator>* v, cSPVector2* bmin, cSPVector2* bmax);  // 0x00720920
 void FindBestRectAxis(const cSPVector2* pts, int n, cSPVector2* bmin, cSPVector2* bmax, cSPVector2* axis);  // 0x00721340
@@ -701,7 +693,7 @@ struct MeshXform {
     char pad2c[8];
     float vz;
 };
-struct PropList { };  // 0x006a2660
+struct PropList { int GetIntProperty(unsigned id); };  // 0x006a2660
 extern PropList* g_AppProps;                           // 0x015fd918
 void __cdecl RectPackCharts(PtrVec* meshes, RectVec* rects, float total, int size);  // 0x006e09d0
 void __cdecl FinishMesh(void* mesh);                                                 // 0x00735a90
@@ -717,15 +709,18 @@ extern "C" void FUN_00723af0(void* dst, void* end, void* src);
 extern "C" void FUN_0041eb80();
 extern "C" void FUN_007269b0(void* end, unsigned count, void* temp);
 extern "C" void FUN_00726960(void* begin, void* end);
+extern "C" void FUN_00720070(void* p);
 extern "C" void FUN_00723930(void* p);
 extern "C" void FUN_00723a70(void* dst, void* src);
 extern "C" void FUN_00723cb0(void* pos, void* oldEnd, void* newEnd);
 extern "C" void* FUN_00723c20(void* begin, void* pos, void* dst);
+extern "C" void FUN_00720c20(void* begin, void* pos, void* dst);
 extern "C" int  FUN_0071ddc0(void* p, int a, int b, int c, int d);
 extern "C" int  FUN_0071e040(void* p, int idx, int id);
 void Obj15_copyAssign(const Obj15* src, Obj15* dst);  // 0x007201d0
 extern "C" void FUN_004558a0(void* vec, void* pos, void* val);
 extern "C" void FUN_0071ee10(void* p, void* out, int idx, int a, int b);
+extern "C" void FUN_00921df0(void* ms);
 extern "C" void FUN_0011e0744(void* pos, int n, int val);
 extern "C" void FUN_0073a4b0(void* p);
 extern "C" int  FUN_00721f50(int src, int srcEnd, int dst);
@@ -790,9 +785,10 @@ struct PrimRecord {
 };
 struct VecFC {
     PrimRecord* mpBegin; PrimRecord* mpEnd; PrimRecord* mpCapacity;
-    void DoInsertValues(SP::cFaceCluster*, unsigned int, SP::cFaceCluster const*);  // 0x0071ea40
+    void DoInsertValues(PrimRecord* position, unsigned n, const PrimRecord* value);  // 0x0071ea40
     void resize(unsigned n);                                                         // 0x0071efa0
 };
+PrimRecord* CopyFC(PrimRecord* first, PrimRecord* last, PrimRecord* dest);  // 0x00951bf0
 struct FormatPair {
     short mKey;
     short mVal;
@@ -825,6 +821,7 @@ struct MeshEntries {
     char pad_00[0x1c];
     EntryFor70* mpEntries;
 };
+int FindPairIndex(MeshEntries* m, int entry, int key);  // 0x0071e040
 
 struct VertexKey {
     unsigned mA, mB, mC, mD;
@@ -881,7 +878,7 @@ void VecFC::resize(unsigned n)
     } else {
         PrimRecord* first = mpBegin + n;
         PrimRecord* last = mpEnd;
-        copy_Rec20(last, mpEnd, first);
+        CopyFC(last, mpEnd, first);
         mpEnd -= (last - first);
     }
 }
@@ -889,7 +886,7 @@ void VecFC::resize(unsigned n)
 // @ 0x0071f040
 void SetEntryKey(MeshEntries* m, int entry, int key, int arg)
 {    EntryFor70* e = &m->mpEntries[entry];
-    int idx = SP::GetFormatIndex((SP::cMeshData const*)m, entry, key);
+    int idx = FindPairIndex(m, entry, key);
     V16& recs = e->mRecs;
     if (idx >= 0) {
         e->mPairs.mpBegin[idx].mVal = (short)recs.size();
@@ -928,7 +925,7 @@ void Obj15_copy(const Obj15* src, Obj15* dst)
 {
     dst->m0 = src->m0;
     dst->m8 = src->m8;
-    Obj15_20070(dst);
+    Obj15_Init(dst);
 }
 
 // @ 0x007201d0
@@ -936,7 +933,7 @@ void Obj15_copyAssign(const Obj15* src, Obj15* dst)
 {
     dst->m0 = src->m0;
     dst->m8 = src->m8;
-    Obj15_20070(dst);
+    Obj15_Init(dst);
     Obj15_Assign((void*)src, dst, 0);
 }
 
@@ -1194,7 +1191,7 @@ void HashTable::Grow(uint32_t newSize)
 {
     uint32_t size = newSize * 4;
     if (size == -4 && 0) {}
-    char* dst = (char*)operator new[](size + 4, "Graphics", 0, 0,
+    char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     op_new_array(dst, 0, size);
     *(int*)(size + (int)dst) = -1;
@@ -1576,7 +1573,7 @@ SP::cEltArrayRefT<T> SP::cEltArrayT<T>::AsRef()
 void ChartHash::GrowF(uint32_t newSize)
 {
     uint32_t size = newSize * 4;
-    char* dst = (char*)operator new[](size + 4, "Graphics", 0, 0,
+    char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     op_new_array(dst, 0, size);
     *(int*)(size + (int)dst) = -1;
@@ -1661,7 +1658,7 @@ void ChartHash::InsertF(int* out, float* key)
         }
         n = n->next;
     }
-    FChartNode* nn = (FChartNode*)operator new[](0x14, "Graphics", 0, 0,
+    FChartNode* nn = (FChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (nn != 0) {
         nn->kx = key[0]; nn->ky = key[1]; nn->kz = key[2]; nn->f0c = *(int*)((char*)key + 0xc);
@@ -1716,7 +1713,7 @@ void ChartHash::InsertI(int* out, int* key)
         }
         n = n->next;
     }
-    IChartNode* nn = (IChartNode*)operator new[](0x14, "Graphics", 0, 0,
+    IChartNode* nn = (IChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (nn != 0) {
         nn->k0 = key[0]; nn->k1 = key[1]; nn->k2 = key[2]; nn->f0c = key[3];
@@ -1832,7 +1829,7 @@ void __thiscall VecAny::Assign(int n, int value, int dummy)
 {
     int* p;
     if (n != 0)
-        p = (int*)operator new[](n * 4, "Graphics", 0, 0,
+        p = (int*)EASTL_allocator_allocate(n * 4, "Graphics", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     else
         p = 0;
@@ -1872,7 +1869,7 @@ Xform56* Vec56::AllocateAndCopy(uint32_t count, const Xform56* first, const Xfor
 {
     Xform56* destination;
     if (count != 0)
-        destination = static_cast<Xform56*>(operator new[](
+        destination = static_cast<Xform56*>(EASTL_allocator_allocate(
             count * sizeof(Xform56), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1));
     else
         destination = 0;
@@ -1951,7 +1948,7 @@ struct ZeroVecU32 {
     uint32_t* mpCapacity;
     int mAlloc[2];
     uint32_t* DoAllocate(unsigned n) {
-        return n ? (uint32_t*)operator new[](n * sizeof(uint32_t), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+        return n ? (uint32_t*)EASTL_allocator_allocate(n * sizeof(uint32_t), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
     }
     __forceinline explicit ZeroVecU32(unsigned n) {
         uint32_t** pb = &mpBegin;
@@ -1975,7 +1972,7 @@ void MeshBuild::Build()
     if (mTotal != 0) return;
     int j = FindElement(mMesh, mMeshIdx, 1, 0, 0);
     if (j < 0) return;
-    FUN_007368a0(&mMesh->Section(mMeshIdx));
+    PrepareSubMesh(&mMesh->Section(mMeshIdx));
     int slot = LookupView(mMesh, 0x16, mMeshIdx, 0xf, 0xe);
     SP::cEltArrayRef adj(mMesh->EltArrayElts(slot));
 
@@ -2228,7 +2225,7 @@ void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
     if (key >= 0) {
         int nItems = (int)(mesh->mSections.mpEnd - mesh->mSections.mpBegin);
         for (int i = 0; i < nItems; ++i) {
-            int j = SP::GetFormatIndex(mesh, i, key);
+            int j = FindViewSlot(mesh, i, key);
             if (j < 0) continue;
             SP::cMDSection* item = &mesh->mSections.mpBegin[i];
             int count = item->mVertIndices.mNumElts;
@@ -2489,7 +2486,7 @@ void RemoveDegenerateTriangles(cMeshData* mesh)
 
     int meshCount = (int)(mesh->mSections.mpEnd - mesh->mSections.mpBegin);
     for (int mi = 0; mi < meshCount; ++mi) {
-        int tri = SP::GetFormatIndex(mesh, mi, job);
+        int tri = FindSectionEltIndex(mesh, mi, job);
         if (tri < 0)
             continue;
 
@@ -2820,7 +2817,7 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
                 cSPVector3 d = EltAt<cSPVector3>(positions, vertIndex[k]) - ci.mCentre;
                 ci.mBoundaryCoords.mpBegin[k - ci.mBorderIndicesStart] = cSPVector2(Dot(d, u), Dot(d, v));
             }
-            SortFloatsByDist(&ci.mBoundaryCoords);
+            RemoveDuplicatePoints(&ci.mBoundaryCoords);
             FindConvexHull(ci.mBoundaryCoords.mpBegin, ci.mBoundaryCoords.size(), &ci.mBoundaryCoords);
             cSPVector2 bmin, bmax, axis;
             ComputeBounds(&ci.mBoundaryCoords, &bmin, &bmax);
@@ -2861,7 +2858,7 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
         if (numBorder != 0) {
             const cSPVector2* uvData = (const cSPVector2*)uvs.mData;
             InsertBoundary(ci.mBoundaryCoords, (unsigned)(ci.mBorderIndicesEnd - ci.mBorderIndicesStart), uvData[ci.mBorderIndicesStart]);
-            SortFloatsByDist(&ci.mBoundaryCoords);
+            RemoveDuplicatePoints(&ci.mBoundaryCoords);
             FindConvexHull(ci.mBoundaryCoords.mpBegin, ci.mBoundaryCoords.size(), &ci.mBoundaryCoords);
         }
 
@@ -2956,7 +2953,7 @@ void ClusterVec::DoInsertValues(SP::cClusterInfo* pos, unsigned n, const SP::cCl
 namespace SP {
 void QuantizeVertices(SP::cMeshData* meshData, float granularity, tQuantizeType quantizeType, const cQuantizeClass* classes)
 {
-  FUN_007366e0(meshData);
+  PushIndices(meshData);
   int pointArrayIndex = FindEltArrayIndex(meshData, 1, 0, 3, 0xe);
   if (pointArrayIndex < 0 || meshData->mEltArrays.mpBegin[pointArrayIndex].mClass != 0)
     return;
@@ -3096,7 +3093,7 @@ void QuantizeVertices(SP::cMeshData* meshData, float granularity, tQuantizeType 
 
   int numSections = (int)(meshData->mSections.mpEnd - meshData->mSections.mpBegin);
   for (int is = 0; is < numSections; is++) {
-    int oldEltIndicesIndex = SP::GetFormatIndex(meshData, is, pointArrayIndex);
+    int oldEltIndicesIndex = FindSectionEltIndex(meshData, is, pointArrayIndex);
     if (oldEltIndicesIndex < 0)
       continue;
     SP::cIndexArrayRef srcEltIndices(
@@ -3160,16 +3157,16 @@ void FUN_00728020(SP::cMeshData* ctx, float f, int mode, void* p4)
     if (ctx->mSections.mpEnd - ctx->mSections.mpBegin != 0) {
         FUN_00726c20(ctx, f, 1, p4);
         int z = 0;
-        EA::Thread::ThreadSleep(&z);
+        FUN_00921df0(&z);
         FUN_00725130(ctx);
         z = 0;
-        EA::Thread::ThreadSleep(&z);
+        FUN_00921df0(&z);
         FUN_00735a90(ctx);
         z = 0;
-        EA::Thread::ThreadSleep(&z);
+        FUN_00921df0(&z);
         FUN_00737ef0(ctx);
         z = 0;
-        EA::Thread::ThreadSleep(&z);
+        FUN_00921df0(&z);
     }
 }
 
@@ -3246,11 +3243,11 @@ void Vec68::Insert(Elem68* pos, Elem68* value)
     Elem68* buf = (Elem68*)operator_new(cap * 0x68, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     Elem68* mid = (Elem68*)FUN_00723c20(mpBegin, pos, buf);
-    DestroyRange68(mpBegin, pos, buf);
+    FUN_00720c20(mpBegin, pos, buf);
     if (mid)
         FUN_00723930(value);
     Elem68* newEnd = (Elem68*)FUN_00723c20(pos, mpEnd, mid + 1);
-    DestroyRange68(pos, mpEnd, mid + 1);
+    FUN_00720c20(pos, mpEnd, mid + 1);
     if (mpBegin && *((int*)mpBegin - 1) != 0)
         FUN_00723930(mpBegin);
     mpBegin = buf;
@@ -3307,7 +3304,7 @@ void cMeshClusterer::CreateClusterInfo()
         ci.mFacesEnd = ci.mFacesStart;
     }
 
-    Obj15_20070(&mNumClusterElements);
+    FUN_00720070(&mNumClusterElements);
 
     for (int i = 0; i < faceCount; ++i) {
         int root = mFaceClusters.mpBegin[i].mParentCluster - faceCount;
@@ -3347,7 +3344,7 @@ void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* s
     UV::ChartVec charts;
     RectVec  rects;
     charts.reserve(0x20);
-    int prop = ((SP::cDirectPropertyList*)g_AppProps)->GetIntProperty(0x04474195);
+    int prop = g_AppProps->GetIntProperty(0x04474195);
     int nMeshes = (int)(meshes->mpEnd - meshes->mpBegin);
     float totalTexArea = 0.0f;
 

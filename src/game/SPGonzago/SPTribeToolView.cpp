@@ -13,18 +13,6 @@
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
-#include "rw/math/fpu/VectorTemplates.h"
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
-    void Restart();  // 0x00bc3130
-}; }
-struct cTribeTool {  // defined in SPGonzago/SPTribeTool.cpp
-    void FUN_00c9dd50();  // 0x00c9dd50
-};
-struct Matrix33T;
-Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
-namespace SP { class cIModelWorld; }
-namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace Simulator { struct SpatialEffect; }
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -164,6 +152,7 @@ public:
     unsigned char pad_38[0x120 - 0x38];
     cToolDef      mDef;                  // 0x120 the tool's definition
 
+    void UpdateTransform(void);          // 0x00c9dd50  thiscall
 };
 }
 namespace SP {
@@ -209,7 +198,7 @@ public:
 namespace SP {
 }
 namespace SP {
-    void  *SP::GonzagoModelWorld(void);      // 0x00b3d520
+    void  *GonzagoModelWorld(void);      // 0x00b3d520
 }
 struct SP_ToolDesc {
     u32 id;
@@ -304,6 +293,7 @@ struct cGonzagoTimer {
     void*    mGetTime;                       // +0x1c
     cGonzagoTimer();
     ~cGonzagoTimer() throw();
+    void Restart();
     uint64_t GetElapsedTime();
     void Cancel();
 };
@@ -383,7 +373,9 @@ class cBabySackView : public cTribeToolView_s00e9_2ca0 {
 public:
     void HandleSimulationUpdate(int a, int b);           // 0x00e939c0
 };
+void*    GonzagoModelWorld(void* key);                // 0x00b3d520
 float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
+float*   Matrix3FromQuaternion(float* out, void* q);  // 0x0059c190
 float    bfc490(void* p);                             // 0x00bfc490
 float    c104bdb0();                                  // 0x0104bdb0
 float    ce6920();                                    // 0x00ce6920
@@ -436,7 +428,7 @@ void SP::cTribeToolView::UpdateModel(void)
 
     cModel *pModel = &pTool->mModel;
     pModel->SetDesc(&desc);
-    pModel->SetWorld(SP::GonzagoModelWorld());
+    pModel->SetWorld(GonzagoModelWorld());
 
     if (pModel->GetOwner() != 0) {
         cModelOwner *pOwner = (cModelOwner *)pModel->GetOwner();
@@ -444,7 +436,7 @@ void SP::cTribeToolView::UpdateModel(void)
     }
 
     ((cTribeTool_s00c9_c1b0*)pTool)->ReleaseToolIcon();
-    ((cTribeTool*)pTool)->FUN_00c9dd50();
+    pTool->UpdateTransform();
 }
 
 // @ 0x00d0c170
@@ -489,7 +481,7 @@ cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
         model = (void*)VC1(void*, view->mpObject, 0x98, void*, &view->mColor);
     else
         model = (char*)view + 0x24;
-    view->v28(SP::GonzagoModelWorld(model));
+    view->v28(GonzagoModelWorld(model));
 
     if (view->GetModel() != 0) {
         void* o = view->GetModel();
@@ -583,12 +575,12 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             changed = true;
         } else if (state == 1) {
             mbTransition = 1;
-            ((SP::cSPTimer*)&mTransitionTimer)->Restart();
+            mTransitionTimer.Restart();
             mTransitionEnd = 500;
             mTransitionTime = 0;
         } else if (state == 5) {
             mbTransition = 1;
-            ((SP::cSPTimer*)&mTransitionTimer)->Restart();
+            mTransitionTimer.Restart();
             mTransitionEnd = 300;
             mTransitionTime = 0;
             mpObject->sub_b210(0xc3fef02b);

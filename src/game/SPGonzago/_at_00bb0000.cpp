@@ -15,21 +15,6 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cGameData; }
-namespace SP { class cSPCreatureAnimal; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
-}; }
-struct CommodityNode {  // defined in SPGonzago/_at_00bf0000.cpp
-    void FUN_00bff6e0(int);  // 0x00bff6e0
-};
-struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
-    void FUN_00c72dd0(int);  // 0x00c72dd0
-};
-namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
-namespace SP { void* GetTerraformTuning(); }  // 0x01049a10
 struct cTerraformTuning {  // defined in SPGonzago/SPTerraformTuning.cpp
     int GetMaxBuildingsForT1Colony();  // 0x01049e70
     int GetMaxBuildingsForT2Colony();  // 0x01049eb0
@@ -173,6 +158,7 @@ struct StarMgr {
     int  fn_885c90();              // 0x885c90
     float field_1bc;
 };
+extern "C" CombatTuning* FUN_01029940();  // SP::GetSpaceCombatTuning
 class TerraformingManager;
 class TerraformingManager {
 public:
@@ -188,6 +174,9 @@ public:
 extern "C" void* g_EAAllocSite;                                                          // 0x013ebb38
 extern "C" void* GetUniverseContext();                 // 0x01021080
 extern "C" void* GetPlayerEmpire();                    // 0x01021300
+extern "C" void* GetSpaceCombatTuning();               // 0x0102940
+extern "C" void* FUN_01049a10();                       // TerraformTuning getter
+extern "C" void* TerraformingManager();                // 0x00b3d430
 extern "C" int FUN_00fc2080(uint32_t a, uint32_t b);
 extern "C" int FUN_00c70e00(void* p);
 extern "C" void FUN_00c308e0(void* self, void* arg);
@@ -197,7 +186,7 @@ extern "C" void FUN_00bbcb90(int a, void* b);
 extern "C" void FUN_00401090(void* a, ...);
 extern "C" int  FUN_004df550(void* p);
 extern "C" float g_kOne;          // 0x01485720
-extern "C" float g_kTwoThirds2 = 2.0f;   // 0x01470f1c
+extern "C" float g_kTwoThirds2;   // 0x01470f1c
 extern "C" char g_1466670[];      // 0x01466670
 extern "C" char g_146666c[];      // 0x0146666c
 extern "C" char g_154df28[];  // 0x0154df28
@@ -240,7 +229,7 @@ struct ViewRecord  {                                     // record methods
     int         FUN_00bbce40();            // 0x00bbce40
 };
 struct ViewStar    { void* FUN_00885c90(); };             // 0x00885c90
-struct ViewNoun    { };                // 0x00b1fdb0
+struct ViewNoun    { void* GetAvatar(); };                // 0x00b1fdb0
 struct ViewCivData { void* GetCities(); };                // 0x005c65e0
 struct ViewSCTuning{ float* GetModelOffset(); };          // 0x0102a3e0
 struct ViewCity    { int GetNumBuildings();               // 0x00ff0870
@@ -371,6 +360,7 @@ virtual void  v44();
     int32_t   m1ec;                          // +0x1ec
 
     void  FUN_00bfe220(void* p);             // 0x00bfe220
+    void  FUN_00bff6e0(void* p);             // 0x00bff6e0
     void  FUN_00bfeaf0(void* p);             // 0x00bfeaf0
 };
 struct OtherRec {
@@ -389,6 +379,7 @@ struct GameDataVector {
 };
 struct cGameNounManager {
     void* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t type);  // 0x00b21340
+    void  RemoveNoun(void* noun);                                                // 0x00b225d0
     void* CreateNoun(uint32_t type);                                             // 0x00b20c60
 };
 inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)SP::NounManager(); }
@@ -418,6 +409,7 @@ struct PlanetRecord_s00bb_f630 {
     int    FUN_00c70e00();       // 0x00c70e00
     int    FUN_00c710c0();       // 0x00c710c0
     WNode* FUN_00c71030(int i);  // 0x00c71030
+    void   FUN_00c72dd0(void* node);  // 0x00c72dd0
 };
 struct SimSelf_s00bb_f630 {
     uint8_t  pad00[0x1c];
@@ -1039,7 +1031,7 @@ int TerraformingManager::unlocked_count(int param)
                           cities[2] * cities[2]);
         StarMgr* star3 = (StarMgr*)SP::StarManager();
         scale = star3->field_1bc;
-        m = SP::GetSpaceCombatTuning()->GetModelOffset();
+        m = FUN_01029940()->GetModelOffset();
         count = (len < m[0] * scale) ? 1u : 0u;
         if (len < m[1] * scale)
             count++;
@@ -1071,7 +1063,7 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
     void* noun = ((ViewRecord*)record)->getNoun();
     void* star = SP::StarManager();
     void* gang0 = ((ViewStar*)star)->FUN_00885c90();
-    void* avatar = ((SP::cGameNounManager*)noun)->GetAvatar();
+    void* avatar = ((ViewNoun*)noun)->GetAvatar();
 
     if (avatar == gang0) {
         void* civ = ((ViewRecord*)record)->getNoun();
@@ -1079,8 +1071,8 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
         float fVar2 = (float)sqrt(cities[0] * cities[0] + cities[1] * cities[1] + cities[2] * cities[2]);
         void* tm = SP::StarManager();
         float fVar1 = *(float*)((char*)tm + 0x1bc);
-        SP::GetSpaceCombatTuning();
-        float* lim = ((ViewSCTuning*)SP::GetSpaceCombatTuning())->GetModelOffset();
+        GetSpaceCombatTuning();
+        float* lim = ((ViewSCTuning*)GetSpaceCombatTuning())->GetModelOffset();
         int cVar10 = fVar2 < lim[0] * fVar1;
         if (fVar2 < lim[1] * fVar1)
             cVar10 += 1;
@@ -1088,19 +1080,19 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
             cVar10 += 1;
         switch (cVar10) {
         case 0: return 1;
-        case 1: return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT1Colony();
-        case 2: return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT2Colony();
-        case 3: return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT3Colony();
+        case 1: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
+        case 2: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
+        case 3: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
         }
     }
 
     if ((record->flags2c & 0x800) != 0)
         return 1;
     int tier = ((ViewRecord*)record)->FUN_00bbce40();
-    if (tier == 1) return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT1Colony();
-    if (tier == 2) return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT2Colony();
+    if (tier == 1) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
+    if (tier == 2) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
     if (tier != 3) return 1;
-    return ((cTerraformTuning*)SP::GetTerraformTuning())->GetMaxBuildingsForT3Colony();
+    return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
 }
 
 // @ 0x00bbe740
@@ -1122,7 +1114,7 @@ int SimSelf::FUN_00bbe740(PlanetRecord* record)
                 int n = ((ViewCity*)city)->GetNumBuildings();
                 int t = ((ViewCity*)city)->GetNumTurrets();
                 void* arg = (void*)record->p_13c;
-                SP::TerraformingManager();
+                TerraformingManager();
                 int mx = ((ViewTerrMgr*)arg)->FUN_00bbe5f0(arg ? record : record);
                 (void)mx;
                 if (mx < n + t) {
@@ -1382,7 +1374,7 @@ int SimSelf::FUN_00bbee30(int* buildingId, int param_2, uint8_t param_3, PlanetR
     if ((record->flags2c & 0x800) != 0) {
         if (out) *out = 0;
         int limit = 100;
-        void* tun = SP::GetTerraformTuning();
+        void* tun = FUN_01049a10();
         void* sub = *(void**)tun;
         if (sub != 0) {
             int ok = (*(int(**)(void*, uint8_t*, int))(*(int*)sub + 0x24))(sub, &flag, 0x05469bf8);
@@ -1640,7 +1632,7 @@ void SimSelf_s00bb_f630::FUN_00bbf860()
     void** it  = mVec.mpBegin;
     void** end = mVec.mpEnd;
     for (; it != end; ++it)
-        ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)(*it));
+        SP_NounManager()->RemoveNoun(*it);
 
     void* begin = mVec.mpBegin;
     void* last  = mVec.mpEnd;
@@ -1821,7 +1813,7 @@ void FUN_00bbfeb0(void* planet)
             node = 0;
         }
         ((Entry*)(*p)[i])->FUN_00bfe220(node);
-        ((PlanetCls*)planet)->FUN_00c72dd0(node);
+        ((PlanetRecord_s00bb_f630*)planet)->FUN_00c72dd0(node);
     }}
 
 // @ 0x00bbff40
@@ -1844,7 +1836,7 @@ void FUN_00bbff40(void* planet)
         c->v48(o->mpNoun);
         if (o->mState > 0) {
             if (c->m1ec <= 3)
-                ((CommodityNode*)c)->FUN_00bff6e0(c->v4c());
+                c->FUN_00bff6e0(c->v4c());
         } else {
             ((cCommunity_s00bf_d9f0*)c)->SetState(o->mState);
         }

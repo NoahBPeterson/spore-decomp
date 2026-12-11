@@ -9,13 +9,6 @@
 #include <string.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-struct cEffectsWorld {  // defined in Swarm/EffectsWorld.cpp
-    void SelectEffects(int);  // 0x00a719c0
-    void ResetVisualEffectDescriptions(int);  // 0x00a72010
-};
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
 namespace EA { namespace COM { class IUnknown32; } }
 struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
     EA::COM::IUnknown32** GetOrInsert(unsigned int const*);  // 0x00962100
@@ -41,23 +34,23 @@ extern "C" __declspec(dllimport) unsigned long strtoul(const char*, char**, int)
 extern "C" __declspec(dllimport) size_t strlen(const char*);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* p); // 0x013cc2b8
 
-float gEC = 0.0f;                    // 0x016768ec
-float gF0 = 0.0f;                    // 0x016768f0
-float gF4 = 0.0f;                    // 0x016768f4
-float gC4 = 0.0f;                    // 0x016768c4
-float gC8 = 0.0f;                    // 0x016768c8
-float gCC = 0.0f;                    // 0x016768cc
+extern float gEC;                    // 0x016768ec
+extern float gF0;                    // 0x016768f0
+extern float gF4;                    // 0x016768f4
+extern float gC4;                    // 0x016768c4
+extern float gC8;                    // 0x016768c8
+extern float gCC;                    // 0x016768cc
 extern const char  kFXIdentity4[];   // 0x01676930
 extern const char  kCameraInstr[];   // 0x01676998
 static const float kMilli = 0.001f;           // 0x013f9428 = 0.001f
-int gTblB[15];                // 0x01675eb0
+extern int   gTblB[];                // 0x01675eb0
 extern int   gTblBEnd;               // 0x016766b0
-int gTblA[7];                // 0x016759f8
+extern int   gTblA[];                // 0x016759f8
 extern int   gTblAEnd;               // 0x01675e78
-extern const char kStatsFmt[] = "sim %4.1f ms, live:%d, run:%d, cmpts:%d, p_quad:%d/%d p_model:%d/%d p_meta:%d, mdl:%d dcl:%d rib:%d snd:%d";      // 0x01455b10
-extern const char kDensityFmt[] = ", density: %f";    // 0x01455b00
-extern const char kSwarmSurface[] = "Swarm/Surface";  // 0x01455c48
-extern const char kSwarm[] = "Swarm";         // 0x013f1fdc
+extern const char  kStatsFmt[];      // 0x01455b10
+extern const char  kDensityFmt[];    // 0x01455b00
+extern const char  kSwarmSurface[];  // 0x01455c48
+extern const char  kSwarm[];         // 0x013f1fdc
 extern const float kOne;             // 0x01485720
 extern const float kTwo;             // 0x01470f1c = 2.0f
 extern const float kZero;            // 0x01485378
@@ -321,6 +314,8 @@ struct IValue : IRefCounted {
     uint32_t m04[7];                          // +0x04..+0x20
     int      mState;                          // +0x20
 
+    void SelectEffects(int i);                // 0x00a719c0
+    void ResetActiveVisualEffects(int i);     // 0x00a72010
 };
 
 struct IWorld : IRefCounted {
@@ -359,6 +354,7 @@ struct UIntVec {
     unsigned* mpEnd;        // +0x04
     unsigned* mpCapacity;   // +0x08
     void reserve(unsigned n);                             // 0x004e0880
+    void DoInsertValue(unsigned* pos, const unsigned* v); // 0x004558a0
 };
 
 typedef void (__thiscall *VfnA8)(void* self, FXParams* params);
@@ -853,7 +849,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
+                ((IValue*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             coll->v0c();
@@ -861,7 +857,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             node = HashFirst(bucket);
             end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((cEffectsWorld*)node->mValue)->ResetVisualEffectDescriptions(i);
+                ((IValue*)node->mValue)->ResetActiveVisualEffects(i);
                 HashNext(bucket, node);
             }
         }
@@ -938,7 +934,7 @@ bool cEffectsManager::RemoveCollection(ICollection* p)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
+                ((IValue*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             p->Release();
@@ -1397,7 +1393,7 @@ void cEffectsManager::GetWorldIDs(UIntVec* vec)
                 *dst = (unsigned)node->mKey;
         }
         else {
-            ((SpUIntVector*)vec)->DoInsertValue(dst, (const unsigned*)&node->mKey);
+            vec->DoInsertValue(dst, (const unsigned*)&node->mKey);
         }
         HashNext(bucket, node);
     }

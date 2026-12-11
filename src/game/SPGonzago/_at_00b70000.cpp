@@ -89,7 +89,7 @@ cPropertyManager* PropertyManager();                     // 0x0067de30
 struct cTerrainSphere { int GetIndex(); };               // 0x00c75420
 struct cNounManager { cTerrainSphere* GetCurrentTerrainSphere(); };  // 0x00f67d90
 cNounManager* NounManager();                             // 0x00b3d300
-PropertyList* g_TuningList = 0;                       // 0x016879f8 (intrusive_ptr<PropertyList>)
+extern PropertyList* g_TuningList;                       // 0x016879f8 (intrusive_ptr<PropertyList>)
 static inline void ResetList(PropertyList*& sp)
 {
     // eastl::intrusive_ptr::operator=(NULL)
@@ -230,12 +230,12 @@ struct RBTreeFind
 
 // ---- items of slice s00b71a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* gTuningSerializerList;         // cDataSerializerGeneric* list
-int gPoolCounter = 119;             // 0x0156b380
-extern const char kPoolName[] = "Simulator/cObjectPool";       // 0x01464f9c "Simulator/cObjectPool"
+extern int gPoolCounter;             // 0x0156b380
+extern const char kPoolName[];       // 0x01464f9c "Simulator/cObjectPool"
 extern unsigned gMessageIds[8];                          // 0x01465004
 extern float gTune_0156b390, gTune_0156b394, gTune_0156b398;
 struct Vec3f_s00b7_1a60 { float x, y, z; };
-Vec3f_s00b7_1a60 gVec_016880d4;
+extern Vec3f_s00b7_1a60 gVec_016880d4;
 extern float gTune_0156b39c, gTune_0156b3a0, gTune_0156b3a4, gTune_0156b3a8;
 extern float gEps13ec4b8;    // 0x013ec4b8  (1e-8f)
 void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line);
@@ -472,7 +472,7 @@ extern const float g_fb4;    // 0x0156b3b4
 extern const float g_fb8;    // 0x0156b3b8
 extern const float g_fbc;    // 0x0156b3bc
 extern const float g_fc0;    // 0x0156b3c0
-int g_cnt = 1;    // 0x0156b3b0
+extern int         g_cnt;    // 0x0156b3b0
 extern const float g_px;     // 0x01687ad4
 extern const float g_py;     // 0x01687ad8
 extern const float g_pz;     // 0x01687adc
@@ -561,9 +561,9 @@ static inline void ReleaseRc(void* p) {
 
 // ---- items of slice s00b73e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned long long __allshl(unsigned lo, unsigned hi, int sh); // 0x011e06e0
-int g_156b470 = 1080484608;
-int g_156b424 = 1080451584;
-unsigned int g_168814c = 0;   // init flag (bit 0)
+extern int g_156b470;
+extern int g_156b424;
+extern unsigned int g_168814c;   // init flag (bit 0)
 extern char g_1687ad0;
 extern float g_1485720;
 void __stdcall FUN_00a887b0(int a, float f);      // 0xa887b0  (thiscall: this, int, float)
@@ -690,7 +690,7 @@ struct DescBlock {
     float f10;           // +0x10  (0x1688124)
 };
 extern DescBlock g_desc;         // 0x1688114
-Mat3 g_mtx;               // 0x1688128
+extern Mat3 g_mtx;               // 0x1688128
 struct ObstacleMgr {
     char       mPad00[0x38];
     Hashtable2 mIdTable;                  // +0x38  keyed by two words, values are obstacles
@@ -1083,7 +1083,7 @@ struct PlanetModel_b3d350 {
     void Mark(Vec3* v, float r, u32 mask, int zero);   // 0x00b83c40 (4 args)
 };
 struct PropList { bool Has(u32 id); };                 // 0x006a25a0 thiscall ret 4
-Vec3 g_DefaultPos;     // 0x01687af0
+extern Vec3 g_DefaultPos;     // 0x01687af0
 extern PropList* g_pProps;    // 0x015fd918
 PlantMgr*   GetPlantMgr();    // 0x00b3d3b0
 SpeciesMgr* GetSpeciesMgr();  // 0x00b3d420
@@ -1103,7 +1103,7 @@ struct RefModelVec {                 // vector<AutoRefCount<cMWModel>> at Spawne
     RefModel** mpBegin;              // +0x00
     RefModel** mpEnd;                // +0x04
 };
-u32 g_MaxModelRefs = 512;           // 0x0156b3ac: cap of the live-noun list
+extern u32 g_MaxModelRefs;           // 0x0156b3ac: cap of the live-noun list
 struct Spawner {
     u32 pad0[0x38 / 4];
     HashTable mAlt;           // +0x38
@@ -1426,7 +1426,7 @@ void __fastcall FUN_00b74130(cObstacleManager* self);                           
 // ---- items of slice s00b794e0 end
 
 // ---- items of slice s00b7a4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t g_lightModel = 0;    // 0x01687b30
+extern uint32_t g_lightModel;    // 0x01687b30
 struct Vec3_s00b7_a4a0 {
     float x, y, z;
     Vec3_s00b7_a4a0() {}
@@ -1855,7 +1855,7 @@ struct cSpatialObject {
     char   pad_28[0x90 - 0x28];
     void*  mpPropertyList;      // +0x90
 };
-cSPUIPieMenuItemWinProc* g_pPieWinProc = 0;  // 0x0168817c
+extern cSPUIPieMenuItemWinProc* g_pPieWinProc;  // 0x0168817c
 extern u8_s00b7_bd50  g_bPieMenuVisible;                   // 0x01688154
 struct Property_s00b7_bd50 {
     char  pad_00[0x10];

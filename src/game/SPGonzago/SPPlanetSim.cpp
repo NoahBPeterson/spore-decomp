@@ -28,12 +28,6 @@ extern "C" char g_13f09b4[];
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cOrnamentData; }
-namespace eastl { struct sp_vector_allocator; }
-namespace eastl { struct vector<SP::cOrnamentData, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPPlanetSim.cpp
-    SP::cOrnamentData* erase(SP::cOrnamentData*, SP::cOrnamentData*);  // 0x00ff1840
-}; }
-cOrnamentDataA_s00ff_1290* CopyOrnamentRange(cOrnamentDataA_s00ff_1290*, cOrnamentDataA_s00ff_1290*, cOrnamentDataA_s00ff_1290*);  // 0x00ff1290
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8d980(bool);  // 0x00b8d980
 };
@@ -44,6 +38,7 @@ struct ExtCall;
 bool FUN_00eeea50(AssetRef*, ExtCall*);  // 0x00eeea50
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct cOrnamentDataA_s00ff_1290;
+cOrnamentDataA_s00ff_1290* CopyOrnamentRange(cOrnamentDataA_s00ff_1290*, cOrnamentDataA_s00ff_1290*, cOrnamentDataA_s00ff_1290*);  // 0x00ff1290
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using SP::cCityData;
@@ -707,6 +702,7 @@ struct VectorEC
     void* mCap;                         // +0x08
     void Erase(void* pFirst, void* pLast);      // 0x00e25bd0 vector::erase(begin,end) (general, ret 8)
     void EraseBld(void* pFirst, void* pLast);   // 0x00f28dd0 eastl::vector<cBuildingData>::erase (ret 8)
+    void EraseOrn(void* pFirst, void* pLast);   // 0x00ff1840 eastl::vector<cOrnamentData>::erase (ret 8)
     void InsertSlow(void* pos, const void* val);            // 0x00b96600 (ret 8)
     void InsertBld(void* pos, const void* val);             // 0x00ff1650 (ret 8)
     void InsertOrn(void* pos, const void* val);             // 0x00ff18a0 (ret 8)
@@ -1616,6 +1612,7 @@ struct cOrnamentDataA_s00ff_1530 {
     cOrnamentTail_s00ff_1530 mTail;           // 0x0c
 };
 void FreeArray(void* p);                                                                          // 0x00f47380
+cOrnamentDataA_s00ff_1530* CopyOrnamentRange(cOrnamentDataA_s00ff_1530* first, cOrnamentDataA_s00ff_1530* last, cOrnamentDataA_s00ff_1530* dest); // 0x00ff1290
 static const char* const kAllocName = "cOrnamentDataA";
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -2889,7 +2886,7 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
         }
     }
 
-    ((eastl::vector<SP::cOrnamentData, eastl::sp_vector_allocator>*)&ecx_this->mOrnaments)->erase(ecx_this->mOrnaments.mBegin, ecx_this->mOrnaments.mEnd);
+    ecx_this->mOrnaments.EraseOrn(ecx_this->mOrnaments.mBegin, ecx_this->mOrnaments.mEnd);
 
     VecHolder* src = city->OrnamentVec();
     u32 n = (u32)(((int*)src->mEnd - (int*)src->mBegin) >> 2);
@@ -3096,10 +3093,4 @@ void __cdecl FUN_01398420()
     { Attribute_s0139_7890 a("mPosition", 0x355ee49, 0x18, F_01398420_2_0, F_01398420_2_1, F_01398420_2_2, F_01398420_2_3, F_01398420_2_4, F_01398420_2_5); *(Attribute_s0139_7890*)&gAttr01398420[2] = a; }
     { Attribute_s0139_7890 a("mItemType", 0x355ee4a, 0, F_01398420_3_0, F_01398420_3_1, F_01398420_3_2, F_01398420_3_3, F_01398420_3_4, F_01398420_3_5); *(Attribute_s0139_7890*)&gAttr01398420[3] = a; }
     { Attribute_s0139_7890 a("mHasMoved", 0x4fcdb10, 0x14, F_01398420_4_0, F_01398420_4_1, F_01398420_4_2, F_01398420_4_3, F_01398420_4_4, F_01398420_4_5); *(Attribute_s0139_7890*)&gAttr01398420[4] = a; }
-}
-
-// @ 0x006c0200
-unsigned int SP::cCivData::GetColorID() const
-{
-    return mColorID;
 }

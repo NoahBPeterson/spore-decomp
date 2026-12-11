@@ -37,15 +37,6 @@ extern char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP {
-struct cAnimatingCreature {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    bool IsOrientStartAnim(unsigned int);  // 0x00a02710
-}; }
-struct cCreatureFactory {  // defined in SPGonzago/SPCreatureBase.cpp
-    void* FUN_00c201a0(char, void*, void*);  // 0x00c201a0
-};
-namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
-void f_00c29940(C_s00c289b0*);  // 0x00c29940
 struct Stimulus;
 struct StimulusTarget;
 struct Vec3f;
@@ -240,6 +231,7 @@ public:
     void* FUN_00b816f0(void* pOut, void* pIn);            // 0x00b816f0
     void  FUN_00b7f250(void* pOut, void* pPos, void* pDir); // 0x00b7f250
 };
+cPlanetModel* __cdecl PlanetModel();            // 0x00b3d350
 class cTribe {
 public:
     void FUN_00c8f540(Vec3* pOut, f32 fA, i32 nB, void* pC, void* pD, void* pE);  // 0x00c8f540
@@ -338,6 +330,7 @@ struct C_s00c289b0 {
 	char     _padB5f[0xf90 - 0xb5f];
 	char     mF90;           // +0xf90
 
+	void  SetFlagPair(bool b, unsigned a, unsigned c);                               // 0x00c201a0
 	void* GetEffect(unsigned id);                                                    // 0x00c14e70
 	bool  Flag388();                                                                 // 0x00c0c0e0
 	int   FnC0C2F0();                                                                // 0x00c0c2f0
@@ -354,6 +347,7 @@ struct Pm_s00c289b0 {
 	float HeightAt(const Vec3_s00c289b0* in);                                        // 0x00b7ecc0
 };
 struct Chunk_s00c296b0 { char _pad[0x100]; void Ctor(); };   // 0x00af4da0
+void*  __cdecl F_GetTriggerMgr();                        // 0x00b3d4d0
 void*  __cdecl F_GetCurrentGameMode();                   // 0x00b5b800
 extern Vec3_s00c289b0 g_168dd78_s00c2_89b0;   // 0x0168dd78
 struct C_s00c296b0
@@ -632,6 +626,7 @@ struct Anim {
     virtual void pad21();
     virtual void Q58(int* out, int a, int b, void** p);   // slot 22 (+0x58)
     virtual bool Q5c(void* p, float* den, float* num);    // slot 23 (+0x5c)
+    bool IsOrientStartAnim(int id);   // 0xa02710
 };
 struct Creature {
     virtual void pad0();
@@ -673,6 +668,7 @@ void F28700(Ctx* ctx, Creature* c, St* st, Vector3* heading, float dist, float s
 float F29b10(Creature* c, Vector3* heading, Vector3* goal, float f10, float speed, float turn, int flag);   // 0xc29b10
 float F29d80(Vector3* heading, float f10, float speed, float turn);   // 0xc29d80
 char F28b40(Ctx* ctx, Creature* c, Vector3* dir, char f7c);   // 0xc28b40
+void F29940(Creature* c);   // 0xc29940
 void normalized_safe(Vector3* out, const Vector3* in);   // 0x449c20
 char F41dd30(const Vector3* v, const Vector3* ref);   // 0x41dd30
 // ---- items of slice s00c2d220 end
@@ -1182,7 +1178,7 @@ u8* __cdecl FUN_00c28000(u8* pBegin, u8* pEnd, u8* pOut, bool (__cdecl* pPred)(u
 void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, float* p5, float* p6, float* p7)
 {
     if (bUseModel != 0) {
-        SP::PlanetModel()->FUN_00b7e430(p5, 1);
+        PlanetModel()->FUN_00b7e430(p5, 1);
 
         f32 dx = p5[0] - p1[0];
         f32 dy = p5[1] - p1[1];
@@ -1224,7 +1220,7 @@ void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, fl
     }
 
     Vec3 local;
-    SP::PlanetModel()->FUN_00b816f0(&local, p5);
+    PlanetModel()->FUN_00b816f0(&local, p5);
     p6[0] = local.x;
     p6[1] = local.y;
     p6[2] = local.z;
@@ -1514,7 +1510,7 @@ bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3_s00c289b0*
 
 	if ((self->m110 & 0x1000) == 0)
 	{
-		int st = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
+		int st = *(int*)((char*)F_GetTriggerMgr() + 0x2c);
 		bool skip = (st == 1 || st == 2) || (iVar8 < 2 && self->mF90 == 0);
 		if (skip)
 		{
@@ -1858,7 +1854,7 @@ float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289b0* p2, con
 void __cdecl f_00c29940(C_s00c289b0* self)
 {
 	bool b = (self->m110 & 0x1000) == 0x1000;
-	((cCreatureFactory*)self)->FUN_00c201a0(b, 0x2775920e, 0x48021ef);
+	self->SetFlagPair(b, 0x2775920e, 0x48021ef);
 	if (b && self->mF90 != 0)
 	{
 		Eff_s00c289b0* e = (Eff_s00c289b0*)self->GetEffect(0x48021ef);
@@ -3073,7 +3069,7 @@ void __stdcall F00c2d220(Ctx* ctx)
         void* animPtr = 0;
         int animId;
         F(Anim*, cc, 0xb54)->Q58(&animId, 0, 0, &animPtr);
-        if (((SP::cAnimatingCreature*)F(Anim*, cc, 0xb54))->IsOrientStartAnim(animId)) {
+        if (F(Anim*, cc, 0xb54)->IsOrientStartAnim(animId)) {
             float num = 0.0f;
             float den = 0.0f;
             if (!F(Anim*, cc, 0xb54)->Q5c(animPtr, &den, &num)) {
@@ -3208,7 +3204,7 @@ void __stdcall F00c2d220(Ctx* ctx)
 
     if (!F28b40(ctx, c, &dir, f7c))
         return;
-    f_00c29940(c);
+    F29940(c);
     if (near_) {
         bool doReset = f13;
         if (!doReset) {

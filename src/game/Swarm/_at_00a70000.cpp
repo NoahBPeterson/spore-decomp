@@ -9,9 +9,6 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
-Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720200
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
@@ -395,6 +392,7 @@ struct MaterialParam {          // 0x18 bytes
 };
 struct DefaultCopyTag {};
 struct GenIter { MaterialParam* p; };
+MaterialParam* UninitCopy(MaterialParam* first, MaterialParam* last, MaterialParam* dest);      // 0x00720200
 GenIter*       UninitCopyGen(GenIter* out, MaterialParam* first, MaterialParam* last, MaterialParam* dest); // 0x00720d70
 MaterialParam* CopyBackward(MaterialParam* first, MaterialParam* last, MaterialParam* destEnd); // 0x00cc8b50
 void           UninitFillN(MaterialParam* dest, uint32_t n, const MaterialParam* v);            // 0x00714910
@@ -430,11 +428,11 @@ void SetSerializer();            // 0x00c2e4e0
 
 // ---- items of slice s00a78ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl asin(double);                          // 0x011e08bc lib_cblock asin
-float g_SinFreq = 0.0f;                                          // 0x016770d8 16 / 2pi
-float g_SinPeriod = 0.0f;                                        // 0x01677160 2pi / 16
-float g_TwoPi = 0.0f;                                            // 0x01677174 2pi
+extern float g_SinFreq;                                          // 0x016770d8 16 / 2pi
+extern float g_SinPeriod;                                        // 0x01677160 2pi / 16
+extern float g_TwoPi;                                            // 0x01677174 2pi
 extern float g_SinTable[32];                                     // 0x01677840 {sin, cos} of i * period
-float g_HalfPi = 0.7853982f;                                           // 0x01554b54 pi / 2
+extern float g_HalfPi;                                           // 0x01554b54 pi / 2
 extern float g_Three;                                            // 0x013eb95c 3.0f
 #pragma intrinsic(fabs)
 typedef unsigned int uint32;
@@ -588,6 +586,7 @@ virtual void f1();
 virtual void f2();
     virtual bool Create(void* q, CollectionResource** out, int a, int b, int c, int d);   // +0xc
 };
+IFactory* GetFactory();   // 0x008de1a0
 struct QueryDesc { int mParam; uint32_t mTagA; uint32_t mTagB; };
 struct ResultObj {
     virtual void AddRef();
@@ -1707,9 +1706,9 @@ void ParamVec::insert(MaterialParam* position, uint32_t n, const MaterialParam& 
         MaterialParam* pNewData = 0;
         if (nNewSize)
             pNewData = (MaterialParam*)operator new(nNewSize * sizeof(MaterialParam), "EASTL", 0, 0, kEastlAllocFile, 0xd1);
-        MaterialParam* pNewEnd = Obj15_20200(mpBegin, position, pNewData);
+        MaterialParam* pNewEnd = UninitCopy(mpBegin, position, pNewData);
         UninitFillN(pNewEnd, n, &value, DefaultCopyTag());
-        pNewEnd = Obj15_20200(position, mpEnd, pNewEnd + n);
+        pNewEnd = UninitCopy(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -2211,7 +2210,7 @@ bool Loader::Load(IVec3Source* a, CollectionResource** out, int arg, uint32_t ta
 // @ 0x00a7bca0
 int GetResourceField(int param)
 {
-    IFactory* f = (IFactory*)EA::ResourceMan::GetManager();
+    IFactory* f = GetFactory();
     if (f) {
         QueryDesc q;
         q.mParam = param;

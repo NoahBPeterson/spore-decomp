@@ -9,7 +9,7 @@
 #include "SP/LoadSaveHelp.h"
 
 // unnamed retail callees and globals (address in the comment)
-uint8_t g_16046d8 = 0;
+extern uint8_t g_16046d8;
 #include <intrin.h>
 #include <wchar.h>
 #include "SP/cPropertyList.h"
@@ -18,11 +18,7 @@ uint8_t g_16046d8 = 0;
 #include "SP/cEditorsTokenTranslator.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/ResourceMan/Database.h"
-#include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
@@ -287,6 +283,7 @@ struct MatX {
 };
 struct Matrix3 {
     float m[9];
+    void Assign(const void* src);                                   // 0x0041cb40
 };
 struct BasisM {
     uint16_t flags;      // +0x00
@@ -914,7 +911,7 @@ void MatOwner::SetA(int a, float b)
     Matrix3 tmp;
     void* r = FUN_00453b20(&tmp, a, b);
     Matrix3 m;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&m)->Assign(r);
+    m.Assign(r);
     SetMatrix(&m);
 }
 
@@ -953,7 +950,7 @@ void XForm2::PreRotateX(float angle)
     t.flags = (uint16_t)DAT_016062c0_s006b_a2f0;
     t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
     t.scale = DAT_01485720;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.rot)->Assign(&DAT_016063f8_s006b_a2f0);
+    t.rot.Assign(&DAT_016063f8_s006b_a2f0);
     t.PreRotateX(angle);
 
     if ((flags & 2) == 0) {
@@ -980,7 +977,7 @@ void XForm2::PreRotateY(float angle)
     t.flags = (uint16_t)DAT_016062c0_s006b_a2f0;
     t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
     t.scale = DAT_01485720;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.rot)->Assign(&DAT_016063f8_s006b_a2f0);
+    t.rot.Assign(&DAT_016063f8_s006b_a2f0);
     t.PreRotateY(angle);
 
     if ((flags & 2) == 0) {
@@ -1003,7 +1000,7 @@ void XForm2::SetA(int a, float b)
     Matrix3 tmp;
     void* r = FUN_00453b20(&tmp, a, b);
     Matrix3 m;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&m)->Assign(r);
+    m.Assign(r);
 
     if ((flags & 2) == 0) {
         rot = m;

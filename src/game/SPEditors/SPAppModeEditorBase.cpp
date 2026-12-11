@@ -1725,7 +1725,7 @@ static inline void DeleteViewer(SP::cViewer_s0057_6140*& viewer)
 // ---- items of slice s00576140 end
 
 // ---- items of slice s00577130 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t g_preloadGroup = 0x40600100;                   // 0x0150cdd4
+extern uint32_t g_preloadGroup;                   // 0x0150cdd4
 #undef META
 namespace SP {
 namespace EditorUtils {
@@ -4700,8 +4700,8 @@ public:
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy/memmove thunk
 extern wchar_t gEmptyString16[2];     // 0x01667BAC
 extern float gFloatThreshold;    // 0x01485378
-float gDefaultA = 0.05f;          // 0x013EC478
-float gDefaultB = 0.028f;          // 0x013F0318
+extern float gDefaultA;          // 0x013EC478
+extern float gDefaultB;          // 0x013F0318
 typedef unsigned int uint;
 struct WStrE {   // eastl::basic_string<wchar_t> (default constructed)
     wchar_t* mb;
@@ -5332,7 +5332,7 @@ namespace SP {
 extern cDirectPropertyList_s0058_7a20* g_pAppProperties;   // 0x015fd918
 }
 namespace SP {
-uint32_t* g_pRenderFlags = 0;                // 0x016f6ee0
+extern uint32_t* g_pRenderFlags;                // 0x016f6ee0
 }
 namespace SP {
 extern uint32_t g_RenderTargetValue;            // 0x015eebec
@@ -6424,8 +6424,8 @@ extern uint32_t kGroupVehicle;                                   // 0x0150ce7c
 extern uint32_t kGroupUFO;                                       // 0x0150ce80
 extern uint32_t kGroupFlora;                                     // 0x0150ce84
 extern uint32_t kGroupCell;                                      // 0x0150ce88
-bool sTimingEnabled = false;                                      // 0x015deff8
-bool sValidityInitialized = false;                                // 0x015da6e4
+extern bool sTimingEnabled;                                      // 0x015deff8
+extern bool sValidityInitialized;                                // 0x015da6e4
 extern char gEmptyString_s0058_d430[];                                      // 0x01667bac
 struct string8 {
     char* mpBegin;
@@ -7332,7 +7332,7 @@ namespace SP {
 class cBakeManager_s0059_1fa0 { public: void Invalidate(uint32_t value); };   // 0x005d60c0
 }
 namespace SP {
-cBakeManager_s0059_1fa0* gBakeManager = 0;                          // 0x015eebec
+extern cBakeManager_s0059_1fa0* gBakeManager;                          // 0x015eebec
 }
 namespace SP {
 extern Flags128 gAllValidity;                               // 0x015dac10
@@ -11803,7 +11803,7 @@ char __cdecl FileExists_580(const wchar_t* path);                               
 cArea_580* __cdecl GetSaveArea_580(uint32_t id);                                  // 0x006b1f90
 void* __cdecl ZoneNew_580(int size, const char* name, int a, int b, int c, int d);   // 0x00926020
 void* __cdecl MemCopy_580(void* dst, const void* src, unsigned n);               // 0x011e0744
-extern const wchar_t kFmtDb[] = L"%s.db";                                                // 0x013f5c68
+extern const wchar_t kFmtDb[];                                                // 0x013f5c68
 extern const wchar_t kFmtDbTmp[];                                             // 0x013f5c74
 extern const char kSimulatorName[];                                           // 0x013f09b4
 extern char g_150d100[];                                                      // 0x0150d100

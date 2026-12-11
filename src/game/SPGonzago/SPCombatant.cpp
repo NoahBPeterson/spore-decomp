@@ -43,15 +43,6 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
-    bool IsRunning() const;  // 0x00feba90
-    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
-}; }
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
-namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
     void Destruct();  // 0x00421cf0
@@ -260,13 +251,17 @@ struct HostileEntry {
 };
 char   FUN_00bfc900(void* a);                                   // 0x00BFC900
 void   FUN_00b69930(void* a, float f);                          // 0x00B69930
+void*  SpaceGameGet();                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
     void*  GetPlayerInventory();                                    // 0x00A1AD60
     void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
     float  FUN_0104bdc0();                                          // 0x0104BDC0
+    bool   FUN_00feba90();                                          // 0x00FEBA90 IsRunning
+    unsigned long long FUN_00bc3190() const;                        // 0x00BC3190 GetElapsedTime
     void*  FUN_0108db30();                                          // 0x0108DB30
     void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
+    void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
 };
 void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c);   // 0x00D61CE0
 void   FUN_00bfca80(void* o);                                   // 0x00BFCA80
@@ -742,13 +737,13 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
         char destroyed = ((GetChar)(*(void***)o)[0xb])(o);          // +0x2c
         if (destroyed == 0) {
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                void* inv = ((ThisCall*)SP::SpaceGameGet())->GetPlayerInventory();
+                void* inv = ((ThisCall*)SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
-                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SP::SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
+                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
                     int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
-                    if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
-                        int elapsed = (int)((SP::cSPTimer*)timer)->GetElapsedTime();
+                    if (id != -1 && timer->FUN_00feba90()) {
+                        int elapsed = (int)timer->FUN_00bc3190();
                         if (id != elapsed && id - elapsed > 0) {
                             void* sim = ((ThisCall*)GetUFOSimulator())->FUN_0108db30();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
@@ -876,7 +871,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
     p.pos.y = *(float*)0x168d178;
     p.pos.z = *(float*)0x168d17c;
     p.scale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&p.basis)->Assign((const void*)0x168d150);
+    ((ThisCall*)&p.basis)->FUN_0041cb40((const void*)0x168d150);
 
     void* a = ((GetAccessor)(*(void***)self)[2])(self);
     p.pos = *((Vector3*)((GetVector)(*(void***)a)[0xb])(a));

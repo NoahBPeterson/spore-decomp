@@ -45,15 +45,6 @@ extern "C" char g_14683d0[];
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    double RandomDoubleUniform();  // 0x009360d0
-}; } }
-struct Brush_s00fe_8630;
-float* Brush_f8780(float*, float const*, float const*, Brush_s00fe_8630*, float);  // 0x00fe8780
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
@@ -206,9 +197,11 @@ float gOrbitEye_168bce8[3];      // 0x0168bce8
 #pragma warning(disable: 4100)
 typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
+void* __cdecl FUN_00fe8780(void* out, void* a, void* b, void* c, float f); // 0x00fe8780
 void  __cdecl MatrixFromTwoVectors(void* out, const void* up, const void* fwd);  // 0x0069b1c0
 struct cXform { };                    // 0x007d1ac0 (__thiscall)
 struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
+  double __thiscall RandomDoubleUniform();                   // 0x009360d0
 };
 struct IRef {
   virtual int AddRef();
@@ -371,6 +364,7 @@ using SP::cCheatObject;
 #define VT_cCelestialBody1 ((void*)g_1467e6c)
 struct Matrix3f {
   float m[9];
+  void Assign(const float* src);   // 0x0041cb40  (__thiscall)
 };
 struct OrbitFrame {
   unsigned short mFlags;    // +0x00
@@ -395,7 +389,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdateOrbit()
 {
   double range = gOrbitAngle_156def8;
   double nrange = -range;
-  double angle = ((EA::Random::RandomLinearCongruential*)0x01601760)->RandomDoubleUniform() * (range - nrange) + nrange;
+  double angle = ((cRandomLinearCongruential*)0x01601760)->RandomDoubleUniform() * (range - nrange) + nrange;
   if (angle >= range)
     angle = range;
   else if (angle < nrange)
@@ -437,7 +431,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
 {
   {
     cSPVector3_s00bd_5ea0 tmp;
-    cSPVector3_s00bd_5ea0* p = (cSPVector3_s00bd_5ea0*)Brush_f8780(&tmp, &mPosition, gPos_168bc90, &mOrbit, dt);
+    cSPVector3_s00bd_5ea0* p = (cSPVector3_s00bd_5ea0*)FUN_00fe8780(&tmp, &mPosition, gPos_168bc90, &mOrbit, dt);
     mPosition = *p;
   }
 
@@ -461,7 +455,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
   frame.mOrigin.y = gOrbitEye_168bce8[1];
   frame.mOrigin.z = gOrbitEye_168bce8[2];
   frame.mScale = 1.0f;
-  ((rw::math::fpu::Matrix33Template<float, 0>*)&frame.mBasis)->Assign(gOrbitBasis_168bcc4);
+  frame.mBasis.Assign(gOrbitBasis_168bcc4);
   ((void(__thiscall*)(IRef*, TransformFrame*))VT(mEffect, 0x20))(mEffect, &frame);
 
   if (mType == kComet) {

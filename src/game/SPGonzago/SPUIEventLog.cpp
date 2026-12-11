@@ -17,11 +17,6 @@ using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace COM { class IRefCount; } }
-struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
-    void RemoveAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f6210
-};
-void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 struct AnimationStorage;
 namespace EA { namespace COM { class IRefCount; } }
 namespace EA { namespace UTFWin { class Image; } }
@@ -47,11 +42,11 @@ uint32_t gNextEventInstanceId;   // next instance id
 float gDefaultEventPosition[3];  // default position x, y, z
 float gAlphaFadeDuration;        // animation duration
 float gEventFadeDuration;         // shade-alpha animation length
-float g_016a0adc = 0.0f;         // iconic-mode threshold
+extern float g_016a0adc;         // iconic-mode threshold
 float gEventFadeDelay;            // delay before the fade animation starts
 extern float g_0143c70;          // 10.0f (time to live)
 extern float g_013eb1bc;         // -1.0f
-float g_01477fbc = 200.0f;         // 100.0f
+extern float g_01477fbc;         // 100.0f
 extern wchar_t g_01667bac[];     // eastl empty string storage
 extern const char g_015d9c70;
 #pragma pack(push, 4)
@@ -171,6 +166,7 @@ namespace SPUIHelpers {
 float GetElapsedSeconds();                                       // 0x00805080
 }
 namespace SPUIHelpers {
+void AnchorWindowToWindow(IWindow* a, IWindow* b, int c, int d); // 0x00807340
 }
 namespace SPUIHelpers {
 void* GetImageFromLayout(uint32_t id, int a);                    // 0x008061c0
@@ -310,7 +306,7 @@ struct BytePropertyCache {
 // ---- items of slice s00dd5a30 end
 
 // ---- items of slice s00dd6a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float DAT_016a0a0c = 0.0f;        // float global
+extern float        DAT_016a0a0c;        // float global
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -357,6 +353,7 @@ struct cSPUILayout_s00dd_6a70 {
     bool     Init(void* key, int a, int b);          // 0x008120d0
 };
 struct cSPUIAnimator_s00dd_6a70 {
+    void RemoveAnimation(void* p, int z);            // 0x007f6210
 };
 struct EventString {                  // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;                 // +0x00
@@ -434,8 +431,8 @@ struct cSPUIEventLog_s00dd_6a70 {
 // ---- items of slice s00dd6a70 end
 
 // ---- items of slice s00dd4b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t gEventLogItemName[] = L"EventLogItem";                          // 0x0147cdf0
-extern const char gEventLogLayoutName[] = "UI/EventLogItemLayout";                           // 0x0147ce0c
+extern const wchar_t gEventLogItemName[];                          // 0x0147cdf0
+extern const char gEventLogLayoutName[];                           // 0x0147ce0c
 struct ChildIter {
     void* mpNode;
     ChildIter() : mpNode(0) {}
@@ -1076,7 +1073,7 @@ void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
     if ((ev->mFlags >> 9) & 1)
         this->mHistorySize--;
     if (this->mpAnimator != 0)
-        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation(ev, -1);
+        this->mpAnimator->RemoveAnimation(ev, -1);
     if (ev->mCallback != 0)
         ev->mCallback(ev->m48, ev->m5c);
 
@@ -1091,7 +1088,7 @@ void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
         w->Slot7C(1, 1);
         unsigned wid = w->Slot1C();
         w->Slot5C(wid == 0x4000548 ? 0xffffffffu : 0x00ffffffu);
-        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation(w, -1);
+        this->mpAnimator->RemoveAnimation(w, -1);
         w = wins[i];
     }
 

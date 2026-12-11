@@ -35,15 +35,7 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "EA/ArgScript/cCommandBase.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
-#include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
-void animLayoutResetAll(AnimLayout*, AnimLayout*);  // 0x009fa870
-void animLayoutEvaluateAll(AnimLayout*, AnimLayout*);  // 0x009fa770
-void animLayoutSyncMat(void*, AnimLayout*);  // 0x009f9dc0
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
 struct Cr_s009fa9a0;
 void f_009fb830(Cr_s009fa9a0*, float);  // 0x009fb830
@@ -175,7 +167,10 @@ struct B_s009fa9a0 {
 void F_009b4ba0(void* out, const void* q, int n);          // 0x009b4ba0
 void F_0099c1a0(void* out, const void* q, const void* v);  // 0x0099c1a0  checkerlib::QuaternionVectorTransform
 void F_009fa170(B_s009fa9a0* body);                        // 0x009fa170
+void F_009f9dc0(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9dc0
 void F_009f9e20(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9e20
+void F_009fa770(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009fa770
+void F_009fa870(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009fa870
 void f_009fa9a0(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
 void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
 void f_009fb090(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body);
@@ -186,6 +181,7 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt);
 // ---- items of slice s009fa9a0 end
 
 // ---- items of slice s009fb8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern void*  EA_Audio_GetSystemAT();                 // 0x00a206f0
 float g_166c978 = 0.0f;   // 0x0166c978  timer max
 extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
 float g_166ca38 = 0.0f;   // 0x0166ca38
@@ -209,7 +205,7 @@ typedef char  (__thiscall *vt_c_pii)(void*, void*, int, void**);
 typedef void* (__thiscall *vt_p0)(void*);
 #define VT(obj, off)  (*(void***)(obj))[(off) / 4]
 static const float& minf(const float& a, const float& b) { return a > b ? b : a; }
-struct FUN_0041cb40 { };   // 0x0041cb40 (thiscall, ret 4)
+struct FUN_0041cb40 { void ctor(void* src); };   // 0x0041cb40 (thiscall, ret 4)
 struct EventDesc {
     uint16 flags;      // +0x00
     uint16 count;      // +0x02
@@ -953,11 +949,11 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt)
 		{
 			if (m == 1)
 			{
-				animLayoutSyncMat(cr, el->link);
+				F_009f9dc0(cr, el->link);
 				if (cr->m1ac <= 1)
-					animLayoutResetAll(cr, el);
+					F_009fa870(cr, el);
 				else
-					animLayoutEvaluateAll(cr, el);
+					F_009fa770(cr, el);
 				el->m144 = el->m144 + 1;
 			}
 			f_009fb7c0(cr, el, dt);
@@ -1023,7 +1019,7 @@ void AdvanceTimer(void* self, float dt)
 // @ 0x009fbc50
 void AudioSetListener3(int a1, float b, float c, float d)
 {
-    void* s = EA::Audio::GetSystemAT();
+    void* s = EA_Audio_GetSystemAT();
     if (!s)
         return;
     ((vt_v_i)VT(s, 0x38))(s, 0x3475373);
@@ -1072,7 +1068,7 @@ void AudioSetEvent1(void* p, int v)
 // @ 0x009fbd70
 void AudioSetListener2(int p2, char v)
 {
-    void* s = EA::Audio::GetSystemAT();
+    void* s = EA_Audio_GetSystemAT();
     if (!s)
         return;
     ((vt_v_i)VT(s, 0x38))(s, 0x347536b);
@@ -1084,7 +1080,7 @@ void AudioSetListener2(int p2, char v)
 // @ 0x009fbdd0
 char AudioQueryA(int x)
 {
-    void* s = EA::Audio::GetSystemAT();
+    void* s = EA_Audio_GetSystemAT();
     if (s)
         return ((vt_i_i)VT(s, 0x28))(s, x);
     return 0;
@@ -1093,7 +1089,7 @@ char AudioQueryA(int x)
 // @ 0x009fbe00
 void AudioQueryB(int x)
 {
-    void* s = EA::Audio::GetSystemAT();
+    void* s = EA_Audio_GetSystemAT();
     if (s)
         ((vt_v_i)VT(s, 0x2c))(s, x);
 }
@@ -1129,7 +1125,7 @@ void EffectsEmitEvent(void* self, int group, void* mat)
     desc.f08 = g_166ca3c;
     desc.f0c = g_166ca40;
     desc.f10 = g_1485720;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)desc.m)->Assign(&g_166cb6c);
+    ((FUN_0041cb40*)desc.m)->ctor(&g_166cb6c);
 
     ((vt_v_p)VT(self, 0x20))(self, &desc);
 

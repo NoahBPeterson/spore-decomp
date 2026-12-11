@@ -15,16 +15,6 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
-#include "SP/Accessor.h"
-namespace SP { namespace Pollen {
-struct CookieHandler_s0060_a720 {  // defined in SPEditors/SPCookie.cpp
-    void Clear();  // 0x0060a960
-}; } }
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
-    void Release(int);  // 0x009276c0
-};
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 struct ResourceRequest;
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -224,6 +214,7 @@ struct CookieHandler_s005d_61b0 {
         }
         return rc;
     }
+    void Clear();                  // 0x0060A960
 };
 }
 }
@@ -284,6 +275,7 @@ virtual void v31();
 };
 }
 namespace SP {
+IWindowManager* WindowManager();   // 0x0067CAA0
 }
 namespace SP {
 void* RTTManager();                // 0x0064AB20
@@ -509,6 +501,7 @@ IResourceProvider* GetResourceProvider();   // 0x008FE480
 }
 struct cHavokMemoryPool {
     void* Alloc(uint32_t size, uint32_t align, int a, int b, int c, int d, int e, int f);   // 0x00928A30
+    void Free(void* p);                                                                      // 0x009276C0
 };
 extern cHavokMemoryPool* gHavokMemoryPool;   // 0x016C8B44
 void hkBaseSystem_quit();                    // 0x0107ED00
@@ -990,6 +983,7 @@ struct UTFResource_s0083_6bd0 {
     PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
     virtual bool Lookup(ResourceKey_s0083_6bd0* key, const wchar_t* name, int a, int b);
 };
+UTFResource_s0083_6bd0* __cdecl GetUTFResource();                                    // 0x008de1a0
 bool __cdecl ReadKey(const wchar_t* key, ResourceKey_s0083_6bd0* out);               // 0x008de0c0
 void __cdecl CloseStream(int record);                                                // 0x006861d0
 extern "C" const wchar_t* g_utfresPrefix;    // 0x01548784  L"utfres:"
@@ -1136,7 +1130,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
     }
     FUN_0092ac90(0);
     hkBaseSystem_quit();
-    ((MemPool*)gHavokMemoryPool)->Release(gHavokStackArea);
+    gHavokMemoryPool->Free(gHavokStackArea);
     gHavokStackArea = 0;
     SP::App()->GetCommandServer()->RemoveCommandHandler((void*)SP::EditorCommandHandler);
     mAutoMsgHandler.Unregister();
@@ -1149,7 +1143,7 @@ bool SP::cEditorSystem_s005d_61b0::HandleMessage(uint32_t messageID, void* pMess
     switch (messageID) {
     case 0xF40F8FE4:
         if (mAssetBrowser) {
-            if (!((IWindowManager*)SP::WindowManager())->IsModal()) {
+            if (!SP::WindowManager()->IsModal()) {
                 uint32_t param = 0;
                 if (pMessage)
                     param = *(uint32_t*)pMessage;
@@ -1160,11 +1154,11 @@ bool SP::cEditorSystem_s005d_61b0::HandleMessage(uint32_t messageID, void* pMess
         }
         break;
     case 0x05FF8006:
-        ((SP::Pollen::CookieHandler_s0060_a720*)mCookieHandler)->Clear();
+        mCookieHandler->Clear();
         break;
     case 0x044DB12E:
         if (pMessage && mCookieHandler)
-            ((SP::Pollen::CookieHandler_s0060_a720*)mCookieHandler)->Clear();
+            mCookieHandler->Clear();
         break;
     }
     return false;
@@ -1397,7 +1391,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
     (void)unused;
     if (!mpProvider)
         return false;
-    if (!(UTFResource_s0083_6bd0*)EA::ResourceMan::GetManager())
+    if (!GetUTFResource())
         return false;
 
     HandleTable_s0083_6bd0* table = &mTable;
@@ -1412,7 +1406,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
     unsigned found = name.FindStr(g_utfresPrefix, 0);
     const wchar_t* handleKey = name.mBegin + g_utfresPrefixLen;
 
-    UTFResource_s0083_6bd0* res = (UTFResource_s0083_6bd0*)EA::ResourceMan::GetManager();
+    UTFResource_s0083_6bd0* res = GetUTFResource();
     bool ok = res->Lookup(&key, handleKey, 0, 0);
     if (!ok)
         ok = ReadKey(handleKey, &key);

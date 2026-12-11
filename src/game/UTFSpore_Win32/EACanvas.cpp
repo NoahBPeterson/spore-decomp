@@ -5,10 +5,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { class allocator; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall SetWindowTextW(void* hwnd, const wchar_t* text);
@@ -27,6 +23,7 @@ struct WString {
     wchar_t* mpEnd;        // +4
     wchar_t* mpCapacity;   // +8
     uint32_t mAllocPad;    // +c
+    WString& assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 };
 struct Canvas;
 struct CanvasEventData { uint32_t v[4]; };
@@ -1435,7 +1432,7 @@ Canvas* Canvas::ScalarDtor(unsigned flags)
 // @ 0x00849df0
 void Canvas::SetCaption(const wchar_t* cap)
 {
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&msCaption)->assign(cap, cap + EAStrLenW(cap));
+    msCaption.assign(cap, cap + EAStrLenW(cap));
     SetWindowTextW(mhWndParent, cap);
 }
 

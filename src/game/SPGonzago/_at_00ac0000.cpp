@@ -11,7 +11,7 @@ extern "C" char g_145a164[];
 extern "C" char g_145a184[];
 extern "C" char g_1566000[];
 extern "C" char g_1459be5[];   // "Interaction History:\n"
-extern "C" char g_1459bd0[] = "Interaction History:\n";   // ""
+extern "C" char g_1459bd0[];   // ""
 extern "C" char g_15661a8[];
 
 #include "EA/IO/StreamAdapter.h"
@@ -32,18 +32,6 @@ extern "C" char g_15661a8[];
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
 void operator delete[](void*);  // 0x00f47380
-char* FUN_00ac97f0(char*, char*, char*);  // 0x00ac97f0
-char* FUN_00ac9740(char*, char*, char*);  // 0x00ac9740
-char* FUN_00ac96b0(char*, char*, char*);  // 0x00ac96b0
-struct NRef;
-void FUN_00ac9680(NRef**, unsigned int, NRef***);  // 0x00ac9680
-void FUN_00ac9560(char*, int, char*);  // 0x00ac9560
-struct SortValue;
-void FUN_00ac93c0(int, int, int, int*, SortValue);  // 0x00ac93c0
-void** FUN_00ac8a30(void*, void*, void**);  // 0x00ac8a30
-void** FUN_00ac89e0(void**, void**, void**);  // 0x00ac89e0
-namespace eastl { class allocator; }
-namespace EA { eastl::basic_string<wchar_t, eastl::allocator>* ConvertToString16(eastl::basic_string<wchar_t, eastl::allocator>*, eastl::basic_string<char, eastl::allocator> const&); }  // 0x0093c6d0
 struct City_s00d6_0ce0;
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
@@ -61,6 +49,7 @@ struct Rec20;
 Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
 struct StrBuf;
 void AssignVariantString8(StrBuf*, void*);  // 0x00694c10
+char* FUN_00ac97f0(char*, char*, char*);  // 0x00ac97f0
 using SP::cInteractionAgent;
 using SP::cInteractionTarget;
 
@@ -672,6 +661,7 @@ struct SortValue {                       // 3-float heap sort key
     float x, y, z;
     char FUN_00ac0730(void* a, void* b); // 0x00ac0730 distance compare (thiscall, ret 8)
 };
+void  __cdecl FUN_00ac93c0(void* arr, void* arg2, int holeIndex, void* arg5, SortValue value); // 0x00ac93c0
 void  __fastcall FUN_00d5ccf0(void* self, int, void* p);          // 0x00d5ccf0 (thiscall, ret 4)
 void  __fastcall FUN_00d5f780(void* self, int, void* p);          // 0x00d5f780 (thiscall, ret 4)
 void* __fastcall FUN_00c8e820(void* self, int, void* p);          // 0x00c8e820 (thiscall, ret 4)
@@ -687,6 +677,7 @@ struct cWideString {
     cWideString* FUN_0056e2d0(const cWideString* src); // 0x0056e2d0 copy-ctor (thiscall, ret 4)
 };
 cWideString* FUN_0093c5a0(cWideString* out, const char* src, int len); // 0x0093c5a0
+cWideString* FUN_0093c6d0(cWideString* out, const eastl::string8* src); // 0x0093c6d0
 extern char gEmptyString8[];                                           // 0x01667bac (EASTL's empty string, as char)
 #define WSTR_FREE(s) do { \
     if ((((unsigned)((char*)(s).mpCapacityEnd - (char*)(s).mpBegin) & ~1u) > 2) && (s).mpBegin) \
@@ -724,12 +715,18 @@ struct FourVecDtorStub { void* FUN_00acb150(uchar flags); };
 extern "C" const wchar_t DAT_013f6254[];   // L"map"
 extern "C" const wchar_t DAT_013f5890[] = L"int32_t";   // L"int32_t"
 extern "C" void* const DAT_0145a158;       // Element vtable for the 0xc-stride container
+void* __cdecl FUN_00ac96b0(void* a, void* b, void* c);
+void* __cdecl FUN_00ac9740(void* a, void* b, void* c);
+void* __cdecl FUN_00ac89e0(void* a, void* b, void* c);
 void* __cdecl FUN_00ac9200(void* src);
 struct Elem2c { uchar raw[0x2c]; void FUN_00ac9200(Elem2c* src); };
 void* __cdecl FUN_00ac95f0(void* outIter, void* begin, void* initVal, void* end);
 void* __cdecl FUN_00ac94c0(void* outIter, void* begin, void* initVal, void* end, void* extra);
+void  __cdecl FUN_00ac9680(void* dest, int n, const void* val);        // 4-stride
+void  __cdecl FUN_00ac9560(void* dest, int n, const void* val);        // 0c-stride
 void* __cdecl FUN_00ac9630(void* begin, void* end, void* val);
 void* __cdecl FUN_00ac9510(void* begin, void* end, void* val);
+void* __cdecl FUN_00ac8a30(void* begin, void* end, void* dest);
 void* __cdecl FUN_00ac95a0(void* begin, void* end, void* dest);        // 0c-stride
 struct RefPtr_s00ac_b1b0 {
     void* mpObject;
@@ -875,6 +872,7 @@ static int   objType(void* o)                 { return ((IntFn)vc(o, 0x20))(o); 
 static void  objRelease(void* o)              { ((VoidFn)vc(o, 0x04))(o); }
 static void* vcall0p(void* o, int slot)       { return ((PtrFn)vc(o, slot))(o); }
 static void  vcall2i(void* o, int slot, void* a, int b)  { ((Void2IntFn)vc(o, slot))(o, a, b); }
+void  __cdecl FUN_00ac97f0(void* a, void* b, void* c);
 void  __cdecl FUN_00ac89a0(void* a, void* b, void* c);
 void* __cdecl FUN_00b33f40();
 void* __cdecl FUN_01021260();
@@ -2441,7 +2439,7 @@ char FUN_00acabe0(void* pSave, const char* pFileName, void* pValue, const void* 
         WSTR_FREE(fileName);
 
         cWideString typedName;
-        EA::ConvertToString16(&typedName, &cmdLine);
+        FUN_0093c6d0(&typedName, &cmdLine);
 
         char ok;
         if (name.mpBegin == name.mpEnd) {
@@ -2488,7 +2486,7 @@ char FUN_00acadb0(void* pSave, const char* pFileName, void* pValue, const void* 
         WSTR_FREE(fileName);
 
         cWideString typedName;
-        EA::ConvertToString16(&typedName, &cmdLine);
+        FUN_0093c6d0(&typedName, &cmdLine);
 
         char ok;
         if (name.mpBegin == name.mpEnd) {
@@ -2535,7 +2533,7 @@ char FUN_00acaf80(void* pSave, const char* pFileName, void* pValue, const void* 
         WSTR_FREE(fileName);
 
         cWideString typedName;
-        EA::ConvertToString16(&typedName, &cmdLine);
+        FUN_0093c6d0(&typedName, &cmdLine);
 
         char ok;
         if (name.mpBegin == name.mpEnd) {

@@ -17,7 +17,6 @@
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/TextStyle.h"
 void operator delete[](void*);  // 0x00f47380
-char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 
 // ---- items of slice s008a0b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class IVectorAllocator {
@@ -52,6 +51,7 @@ class CWordVector {
 // ---- items of slice s008a1a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __cdecl memcpy(void* pDest, const void* pSrc, uint32_t nBytes);
 namespace SP {
+void* CopyEntriesRaw(void* pFirst, void* pLast, void* pDest);      // 0x0099efa0
 }
 namespace SP {
 struct CVectorEntry {
@@ -641,10 +641,10 @@ void CVectorEntryArray::Insert(CVectorEntry* pPos, const CVectorEntry& value)
   else
     pNew = 0;
 
-  void* pNewEnd = FUN_0099efa0(mpBegin, pPos, pNew);
+  void* pNewEnd = CopyEntriesRaw(mpBegin, pPos, pNew);
   if (pNewEnd != 0)
     *(CVectorEntry*)pNewEnd = value;
-  pNewEnd = FUN_0099efa0(pPos, mpEnd, (char*)pNewEnd + sizeof(CVectorEntry));
+  pNewEnd = CopyEntriesRaw(pPos, mpEnd, (char*)pNewEnd + sizeof(CVectorEntry));
 
   if (mpBegin != 0) {
     int nOldCap = (int)(mpCap - mpBegin);

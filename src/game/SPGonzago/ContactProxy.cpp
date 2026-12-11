@@ -48,9 +48,6 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "EA/UTFWin/Transform.h"
-class hkWorld_s00b6_5b10;
-struct RayObjList;
-void FUN_00b669b0(RadialRay*, cPlanetModel*, hkWorld_s00b6_5b10*, RayObjList*, bool, RayHitResult*, bool);  // 0x00b669b0
 struct hkEntityListener;
 struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
     void removeEntityListener(hkEntityListener*);  // 0x01088a20
@@ -190,6 +187,8 @@ public:
 
     int* Find(int* out, int value);              // 0x00496140
 };
+void SurfaceSweepQuery(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
+                       cContactRecord* out, int zero);                                    // 0x00b669b0
 Vector4* DirectionToPoint(Vector4* out, const Vector4* dir);                              // 0x00b65710
 class cContactProxy {
 public:
@@ -245,8 +244,8 @@ void* FindNounGameData(void* list, const Vector3* pos, int flag);           // 0
 // ---- items of slice s00af9aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fOne;          // 0x1485720 = 1.0f
 static const float g_f200 = 200.0f;          // 0x1477fbc = 200.0f
-float g_fPiOver3 = 1.0471976f;      // 0x1567344 = 1.0471976f
-int g_n16 = 16;           // 0x1567338 = 16
+extern float g_fPiOver3;      // 0x1567344 = 1.0471976f
+extern int   g_n16;           // 0x1567338 = 16
 extern float g_fFLTMax;       // 0x145c45c = FLT_MAX
 extern float g_fEps;          // 0x13ec4b8 = 1e-8f
 extern float g_quatIdent[4];  // 0x156737c = {0,0,0,1}
@@ -691,7 +690,7 @@ void cContactProxy::Update(bool useLocal, float extra)
     in.m_f14 = m_fAC;
     out.mpPoint = &buf;
 
-    FUN_00b669b0(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
+    SurfaceSweepQuery(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
     SetFromSource(&out);
 }
 

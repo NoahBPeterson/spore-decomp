@@ -5,11 +5,6 @@
 #include "game/types.h"
 #include <malloc.h>
 #include <windows.h>
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* symbolinlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol*); } } }  // 0x00a49ab0
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outlet* outlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d30
-namespace EA { namespace Audio { namespace Eapd { void outlet_list(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49e40
-namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* inlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_class**, EA::Audio::Eapd::t_symbol, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49740
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -168,6 +163,14 @@ void* pd_new(t_class* cls);                                           // 0x00a49
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void* outlet_new(void* obj, t_symbol sel);                            // 0x00a49d30
+}
+}
+}
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void outlet_list(void* outlet, t_symbol sel, int argc, t_atom* argv); // 0x00a49e40
 }
 }
 }
@@ -180,6 +183,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void* inlet_new(void* obj, void* target, t_symbol a, t_symbol b);      // 0x00a49740
 }
 }
 }
@@ -192,12 +196,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
+void* symbolinlet_new(void* obj, t_symbol* p);                        // 0x00a49ab0
 }
 }
 }
@@ -388,8 +387,8 @@ t_alist_obj* list_append_new(void* a, void* b, int argc, t_atom* argv)
         a->atoms = 0;
         a->cls = spAlistClass;
         alist_list(a, gListSymbol, argc, argv);
-        EA::Audio::Eapd::outlet_new(x, gListSymbol);
-        EA::Audio::Eapd::inlet_new(x, a, gEmptySymbol, gEmptySymbol);
+        outlet_new(x, gListSymbol);
+        inlet_new(x, a, gEmptySymbol, gEmptySymbol);
     }
     return x;
 }
@@ -410,7 +409,7 @@ void list_append_list(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
         buf[i] = argv[i];
     for (int i = 0; i < self->a.count; ++i)
         buf[argc + i] = self->a.atoms[i];
-    EA::Audio::Eapd::outlet_list(self->outlet, gListSymbol, n, buf);
+    outlet_list(self->outlet, gListSymbol, n, buf);
     if (n >= 100)
         EA::Audio::Eapd::freebytes(buf, bytes);
 }
@@ -433,7 +432,7 @@ void list_append_anything(t_alist_obj* self, t_symbol sel, int argc, t_atom* arg
         buf[i + 1] = argv[i];
     for (int i = 0; i < self->a.count; ++i)
         buf[argc + 1 + i] = self->a.atoms[i];
-    EA::Audio::Eapd::outlet_list(self->outlet, gListSymbol, n, buf);
+    outlet_list(self->outlet, gListSymbol, n, buf);
     if (n >= 100)
         EA::Audio::Eapd::freebytes(buf, bytes);
 }
@@ -466,8 +465,8 @@ t_alist_obj* list_prepend_new(void* a, void* b, int argc, t_atom* argv)
         a->count = 0;
         a->atoms = 0;
         alist_list(a, gListSymbol, argc, argv);
-        EA::Audio::Eapd::outlet_new(x, gListSymbol);
-        EA::Audio::Eapd::inlet_new(x, a, gEmptySymbol, gEmptySymbol);
+        outlet_new(x, gListSymbol);
+        inlet_new(x, a, gEmptySymbol, gEmptySymbol);
     }
     return x;
 }
@@ -488,7 +487,7 @@ void list_prepend_list(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
         buf[i] = self->a.atoms[i];
     for (int i = 0; i < argc; ++i)
         buf[self->a.count + i] = argv[i];
-    EA::Audio::Eapd::outlet_list(self->outlet, gListSymbol, n, buf);
+    outlet_list(self->outlet, gListSymbol, n, buf);
     if (n >= 100)
         EA::Audio::Eapd::freebytes(buf, bytes);
 }
@@ -511,7 +510,7 @@ void list_prepend_anything(t_alist_obj* self, t_symbol sel, int argc, t_atom* ar
     buf[self->a.count].s = sel;
     for (int i = 0; i < argc; ++i)
         buf[self->a.count + 1 + i] = argv[i];
-    EA::Audio::Eapd::outlet_list(self->outlet, gListSymbol, n, buf);
+    outlet_list(self->outlet, gListSymbol, n, buf);
     if (n >= 100)
         EA::Audio::Eapd::freebytes(buf, bytes);
 }
@@ -548,9 +547,9 @@ t_list_split* list_split_new(float split)
 {
     t_list_split* x = (t_list_split*)pd_new(list_split_class);
     if (x != 0) {
-        x->outlet1 = EA::Audio::Eapd::outlet_new(x, gListSymbol);
-        x->outlet2 = EA::Audio::Eapd::outlet_new(x, gListSymbol);
-        x->outlet3 = EA::Audio::Eapd::outlet_new(x, gListSymbol);
+        x->outlet1 = outlet_new(x, gListSymbol);
+        x->outlet2 = outlet_new(x, gListSymbol);
+        x->outlet3 = outlet_new(x, gListSymbol);
         EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, &x->split);
         x->split = split;
     }
@@ -567,10 +566,10 @@ void list_split_list(t_list_split* self, t_symbol sel, int argc, t_atom* argv)
         if (i < 0)
             i = 0;
         if (argc >= i) {
-            EA::Audio::Eapd::outlet_list(self->outlet2, gListSymbol, argc - i, argv + i);
-            EA::Audio::Eapd::outlet_list(self->outlet1, gListSymbol, i, argv);
+            outlet_list(self->outlet2, gListSymbol, argc - i, argv + i);
+            outlet_list(self->outlet1, gListSymbol, i, argv);
         } else {
-            EA::Audio::Eapd::outlet_list(self->outlet3, gListSymbol, argc, argv);
+            outlet_list(self->outlet3, gListSymbol, argc, argv);
         }
     }
 }
@@ -618,7 +617,7 @@ t_list_trim* list_trim_new()
 {
     t_list_trim* x = (t_list_trim*)pd_new(list_trim_class);
     if (x != 0)
-        EA::Audio::Eapd::outlet_new(x, gListSymbol);
+        outlet_new(x, gListSymbol);
     return x;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -645,8 +644,8 @@ t_list_message* list_message_new(t_symbol sel)
     t_list_message* x = (t_list_message*)pd_new(spListMessageClass);
     if (x != 0) {
         x->sel = sel;
-        EA::Audio::Eapd::symbolinlet_new(x, &x->sel);
-        EA::Audio::Eapd::outlet_new(x, gAnythingSymbol);
+        symbolinlet_new(x, &x->sel);
+        outlet_new(x, gAnythingSymbol);
     }
     return x;
 }

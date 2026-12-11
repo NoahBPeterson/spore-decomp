@@ -20,8 +20,6 @@
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
-#include "SP/GonzagoSystems.h"
-namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace civroll {
 struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
     void Index(unsigned int);  // 0x00e2ca70
@@ -207,6 +205,7 @@ struct cTriggerMgr {
 };
 }
 namespace SP {
+cGameNounManager_s0104_4360* __cdecl NounManager();                   // 0x00b3d300
 }
 namespace SP {
 void* __cdecl GetUFOSimulator();                           // 0x00ffbe50
@@ -225,6 +224,7 @@ namespace SP {
 }
 namespace SP {
 struct CommScreen_1044920 { bool IsActive(); };             // 0x00ae9390
+CommScreen_1044920* __cdecl FUN_00b3d4a0();                 // 0x00b3d4a0
 }
 namespace SP {
 char __cdecl FUN_00ae9390();                               // 0x00ae9390
@@ -245,7 +245,7 @@ struct cSPSimulatorSpaceGame {
 namespace SP {
 static __forceinline bool TravelToSystem(uint32_t actionId)
 {
-    cGameNounManager_s0104_4360* nouns = (cGameNounManager_s0104_4360*)SP::NounManager();
+    cGameNounManager_s0104_4360* nouns = NounManager();
     NounQueryResult* result = nouns->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00acdff0,
         (void*)0x00b1e500, (void*)0x018c43e8);
@@ -371,6 +371,7 @@ virtual void v28();
 	virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID,
 	                             EA::AutoRefCount_s0104_9040<cPropertyList>& out);   // +0x2c
 };
+cPropertyManager* PropertyManager();                          // 0x0067de30
 struct cTerraformTuning
 {
 	EA::AutoRefCount_s0104_9040<cPropertyList> mPropList;                 // +0x00
@@ -415,10 +416,10 @@ struct cStringVector
 	}
 	int Size() const { return (int)(mpEnd - mpBegin); }
 };
-extern const uint32_t kTechLevelStringIds[7] = { 0x3eac039, 0x3eac03a, 0x3eac03b, 0x3eac03c, 0x3eac03c, 0x3eac03e, 0 };                    // 0x015b86d4, 7 entries
-extern const uint32_t kTerraformingLevelStringIds[4] = { 0x3eac681, 0x3eac682, 0x3eac683, 0x3eac684 };            // 0x015b86f0, 4 entries
-extern const uint32_t kAnimalTypeStringIds[4] = { 0x3ebf7a8, 0x3ebf7a9, 0x3ebf7aa, 0x3ebf7ab };                   // 0x015b8700, 4 entries
-extern const uint32_t kPlantTypeStringIds[3] = { 0x3ebf7ae, 0x3ebf7ad, 0x3ebf7ac };                    // 0x015b8710, 3 entries
+extern const uint32_t kTechLevelStringIds[];                    // 0x015b86d4, 7 entries
+extern const uint32_t kTerraformingLevelStringIds[];            // 0x015b86f0, 4 entries
+extern const uint32_t kAnimalTypeStringIds[];                   // 0x015b8700, 4 entries
+extern const uint32_t kPlantTypeStringIds[];                    // 0x015b8710, 3 entries
 extern const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
 extern const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
 namespace Simulator {
@@ -758,12 +759,12 @@ bool __cdecl FUN_01044920()
     cCameraController* camera = app->GetCameraController();
     cPlanetView* view = camera->GetPlanetView();
     if (view && view->FindObject(0x303154cd)) {
-        if (!((CommScreen_1044920*)SP::GetCommManager())->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
+        if (!FUN_00b3d4a0()->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
             void* game = SpaceGameGet();
             IInventory_1044920* inventory =
                 (IInventory_1044920*)((cSPSimulatorSpaceGame*)game)->GetPlayerInventory();
             if (inventory->HasItem(gInterplanetaryDriveItemId) && !((char*)GetUFOSimulator())[0x20]) {
-                SubsystemVec* vec = ((cGameNounManager_s0104_4360*)SP::NounManager())->GetSubsystemVec(g_142db2a);
+                SubsystemVec* vec = NounManager()->GetSubsystemVec(g_142db2a);
                 ISubsystem_1044920** it = (ISubsystem_1044920**)vec->mpBegin;
                 ISubsystem_1044920** last = (ISubsystem_1044920**)vec->mpEnd;
                 for (; it != last; ++it) {
@@ -781,7 +782,7 @@ bool __cdecl FUN_01044920()
 // @ 0x01049a20
 void cTerraformTuning::Init()
 {
-	SP::PropertyManager()->GetPropertyList(0xa6d1bc70, 0x2ae0c7e, mPropList = 0);
+	PropertyManager()->GetPropertyList(0xa6d1bc70, 0x2ae0c7e, mPropList = 0);
 }
 
 // @ 0x01049f50

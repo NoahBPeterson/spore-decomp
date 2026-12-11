@@ -7,11 +7,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-namespace EA { namespace Audio { namespace Eapd { void pd_typedmess(EA::Audio::Eapd::t_class**, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a48100
-namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_object* pd_checkobject(EA::Audio::Eapd::t_class**); } } }  // 0x00a4a1c0
-bool pd_bind(void*, EA::Audio::Eapd::t_symbol);  // 0x00a67620
-namespace EA { namespace Audio { namespace Eapd { void clock_free(EA::Audio::Eapd::t_clock*); } } }  // 0x00a49260
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
@@ -229,8 +224,8 @@ t_class* gpTextClass = 0;                 // 0x016754f0
 t_class* gpGatomClass = 0;                // 0x016754f4
 extern char     gpObjTextPd[];              // 0x016753e8
 extern void*    gpNewestObject;              // 0x016753f4
-t_class* gpTextInletClass = 0;            // 0x0167582c
-t_class* gpTextOutletClass = 0;           // 0x01675830
+extern t_class* gpTextInletClass;            // 0x0167582c
+extern t_class* gpTextOutletClass;           // 0x01675830
 extern t_symbol s_symbol;                    // 0x01675894
 extern t_symbol s_;                          // 0x0167589c
 extern t_symbol s_float;                     // 0x016758c4
@@ -239,10 +234,13 @@ extern int      gBangDepth;
 static t_symbol gGensymScratch;
 
 void*     pd_new(t_class* cls);                                              // 0x00a49390
+t_text*   pd_checkobject(void* x);                                           // 0x00a4a1c0
 void      pd_pushsym();                                                      // 0x00a4a470
 void      pd_popsym();                                                       // 0x00a4a480
+void      pd_bind(t_gobj* x, t_symbol s);                                    // 0x00a67620
 void      pd_unbind(t_gobj* x, t_symbol s);                                  // 0x00a671b0
 void      pd_vmess(void* target, t_symbol s, const char* fmt, ...);          // 0x00a487f0
+void      pd_typedmess(t_text* x, t_symbol s, int argc, t_atom* argv);       // 0x00a48100
 void*     zgetfn(t_gobj* x, t_symbol s);                                     // 0x00a488d0
 void*     class_getmethod(t_class** x, t_symbol s);                          // 0x00a48890
 void      pd_send_symbol(t_symbol dest, t_symbol s);                         // 0x00a67250
@@ -316,6 +314,7 @@ void      sys_unqueuegui(void* x);
 void      gfxstub_new(void* key, void* arg, const char* s);                  // 0x00a4c470
 void      gfxstub_deleteforkey(void* key);                                   // 0x00a4c170
 
+void      clock_free(void* c);                                               // 0x00a49260
 
 bool      g_canvas_setup();
 bool      g_guiconnect_setup();
@@ -408,7 +407,7 @@ void canvas_objtext(t_glist* gl, t_binbuf* b, int16_t xpix, int16_t ypix, int cr
     if (binbuf_getnatom(b) != 0)
     {
         if (gpNewestObject != 0)
-            x = EA::Audio::Eapd::pd_checkobject(gpNewestObject);
+            x = pd_checkobject(gpNewestObject);
         if (x == 0)
         {
             char buf[1000];
@@ -587,7 +586,7 @@ void message_tick(t_message* x)
 // @ 0x00a4fa30
 void clock_free_msg(t_message* x)
 {
-    EA::Audio::Eapd::clock_free(x->m_clock);
+    clock_free(x->m_clock);
 }
 
 // @ 0x00a4fba0
@@ -1242,7 +1241,7 @@ void text_drawborder(t_text* x, t_glist* glist, const char* tag, int width2, int
         else
             sys_gui(fmt, glist_getcanvas(glist), tag, x1, y1, x2 - 4, y1, x2, y1 + 4, x2, y2, x1, y2, x1, y1);
     }
-    if ((ob = EA::Audio::Eapd::pd_checkobject(&x->g_pd)))
+    if ((ob = pd_checkobject(&x->g_pd)))
         glist_drawiofor(glist, ob, firsttime, tag, x1, y1, x2, y2);
 }
 
@@ -1282,7 +1281,7 @@ void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize)
             vec2[0].a_type == A_SYMBOL && !strcmp(vec2[0].a_w.a_symbol.mpName, "pd")) {
             t_symbol tmp;
             t_symbol* s = gensym(&tmp, "rename");
-            EA::Audio::Eapd::pd_typedmess(x, *s, natom2 - 1, vec2 + 1);
+            pd_typedmess(x, *s, natom2 - 1, vec2 + 1);
             binbuf_free(x->te_binbuf);
             x->te_binbuf = b;
         }

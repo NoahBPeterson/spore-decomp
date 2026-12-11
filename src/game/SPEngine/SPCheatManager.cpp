@@ -15,10 +15,6 @@ extern "C" void __cdecl Output(void*, const char*, ...);                // 0x008
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
 #include "EA/IO/IStream.h"
-namespace EA { namespace ArgScript {
-struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
-    bool HasFlag(char const*);  // 0x008380b0
-}; } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -257,6 +253,7 @@ struct CheatMgr : B0, B4 {
 };
 struct HelpArgs {
     char** MainArguments(int* argc, int a, int b);   // 0x00838020 EA::ArgScript::cArguments::MainArguments
+    bool HasFlag(const char* name);                  // 0x008380b0 cArguments::HasFlag
 };
 struct Cmd_eae0 {
     char pad0[4];
@@ -807,8 +804,8 @@ void Cmd_eae0::Execute(HelpArgs* args)
     }
     int mode = 0;
     if (n == 1) mode = n;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("full")) mode = 1;
-    if (((EA::ArgScript::cArguments*)args)->HasFlag("html")) mode = 2;
+    if (args->HasFlag("full")) mode = 1;
+    if (args->HasFlag("html")) mode = 2;
     for (int i = 0; i < count; ++i) {
         void* cmd = TC1(void*, p10, 0x28, const char*, list.b[i]);
         const char* desc = TC1(const char*, cmd, 4, int, mode);

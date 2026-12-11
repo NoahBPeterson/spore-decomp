@@ -8,19 +8,6 @@
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
 #include <intrin.h>
-void operator delete[](void*);  // 0x00f47380
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-}; }
-namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
-namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-struct cSPColorRGBA;
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsColorRGBA(SP::cPropertyList const*, unsigned int, cSPColorRGBA*); }  // 0x006a1200
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -29,6 +16,7 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #define PV(n) virtual void _pv##n();
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 // non-template twin of the same deallocator, so the scalar deleting destructor emits a real call
+extern "C" void __cdecl SP_AllocatorFree_nothrow(void* p) throw(); // 0x00f47380
 namespace eastl {
 union EmptyString {
   uint32_t mUint32;
@@ -72,6 +60,7 @@ struct Property_s005e_5470 {
   char pad[0x12];
   uint16_t mType;    // +0x12
   bool* GetBool();   // 0x0041e920
+  int* GetInt();     // 0x0041e990
 };
 class cPropertyList_s005e_5470 {
  public:
@@ -191,7 +180,7 @@ class cSPCreatureVerbIconData : public cSPEditorVerbIconData_s005e_4db0 {
  public:
   cSPCreatureVerbIconData();
   virtual ~cSPCreatureVerbIconData();
-  static void operator delete(void* p) { operator delete[](p); }
+  static void operator delete(void* p) { SP_AllocatorFree_nothrow(p); }
   cCreatureDataObj* mData;  // +0xc4
   int mFieldC8;    // +0xc8
   float mFieldCC;  // +0xcc
@@ -208,6 +197,10 @@ struct CreatureStats {
 };
 }
 namespace SP {
+bool GetPropertyAsKeyInstance(cPropertyList_s005e_5470* list, uint32_t id, uint32_t* out);      // 0x006a12a0
+bool GetPropertyAsKey(cPropertyList_s005e_5470* list, uint32_t id, PropKey_s005e_5470* out);    // 0x006a1250
+bool GetPropertyAsColorRGBA(cPropertyList_s005e_5470* list, uint32_t id, float* out);           // 0x006a1200
+bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, cString_s005e_4db0* out);   // 0x006a1360
 inline void ReadBoolProp(cPropertyList_s005e_5470* list, uint32_t id, bool* out)
 {
   if (list) {
@@ -221,7 +214,7 @@ inline void ReadIntProp(cPropertyList_s005e_5470* list, uint32_t id, int* out)
   if (list) {
     Property_s005e_5470* prop;
     if (list->GetProperty(id, prop) && prop->mType == 9)
-      *out = *((EA::Variant*)prop)->GetInt();
+      *out = *prop->GetInt();
   }
 }
 }
@@ -315,33 +308,33 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
   }
   if (mConfig->HasProperty(0x4abbb0d)) {
     uint32_t value;
-    SP::GetPropertyAsKeyInstance(mConfig, 0x4abbb0d, &value);
+    GetPropertyAsKeyInstance(mConfig, 0x4abbb0d, &value);
     mTypeId = value;
   } else {
     mTypeId = 0;
   }
   mField28 = -1;
-  SP::GetPropertyAsKeyInstance(mConfig, 0x4d7ff37, (uint32_t*)&mField28);
+  GetPropertyAsKeyInstance(mConfig, 0x4d7ff37, (uint32_t*)&mField28);
   mPad90 = 0;
-  SP::GetPropertyAsKeyInstance(mConfig, 0x626efe0, &mPad90);
+  GetPropertyAsKeyInstance(mConfig, 0x626efe0, &mPad90);
   mPad94 = 0;
-  SP::GetPropertyAsKeyInstance(mConfig, 0x62cc8d9, &mPad94);
+  GetPropertyAsKeyInstance(mConfig, 0x62cc8d9, &mPad94);
   mPad98 = 0;
-  SP::GetPropertyAsKeyInstance(mConfig, 0xc4548d94, &mPad98);
+  GetPropertyAsKeyInstance(mConfig, 0xc4548d94, &mPad98);
   mPad2c[4] = 0;
-  SP::GetPropertyAsKeyInstance(mConfig, 0x631d7b6, &mPad2c[4]);
-  SP::GetPropertyAsKey(mConfig, 0x64a5775, (PropKey_s005e_5470*)&mField40);
+  GetPropertyAsKeyInstance(mConfig, 0x631d7b6, &mPad2c[4]);
+  GetPropertyAsKey(mConfig, 0x64a5775, (PropKey_s005e_5470*)&mField40);
   mField44 = 0x510a95b;
   mField48 = 0x40464100;
   ((bool*)&mField4c)[0] = true;
   ReadBoolProp(mConfig, 0x64a5c75, (bool*)&mField4c);
-  SP::GetPropertyAsKey(mConfig, 0x4a20fe7, (PropKey_s005e_5470*)&mPad9c);
+  GetPropertyAsKey(mConfig, 0x4a20fe7, (PropKey_s005e_5470*)&mPad9c);
   mPadA0 = 0x510a95b;
   mPadA4 = 0x40464100;
-  SP::GetPropertyAsKey(mConfig, 0x62f16d8, (PropKey_s005e_5470*)&mPadA8);
+  GetPropertyAsKey(mConfig, 0x62f16d8, (PropKey_s005e_5470*)&mPadA8);
   mPadAc = 0x510a95b;
   mPadB0 = 0x40464100;
-  SP::GetPropertyAsKey(mConfig, 0x62f16cf, (PropKey_s005e_5470*)&mPadB4);
+  GetPropertyAsKey(mConfig, 0x62f16cf, (PropKey_s005e_5470*)&mPadB4);
   float* color = (float*)mPad2c;
   struct Rgba { float r, g, b, a; };
   Rgba white;
@@ -352,7 +345,7 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
   *(Rgba*)color = white;
   mPadB8 = 0x510a95b;
   mPadBc = 0x40464100;
-  SP::GetPropertyAsColorRGBA(mConfig, 0x631704a, color);
+  GetPropertyAsColorRGBA(mConfig, 0x631704a, color);
   mShowLevel = true;
   ReadBoolProp(mConfig, 0x4c1ab51, &mShowLevel);
   mShowZeroLevel = mShowLevel;
@@ -361,7 +354,7 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
   ReadBoolProp(mConfig, 0x639558f, &mShowHotKey);
   mField11 = false;
   ReadBoolProp(mConfig, 0x5a5f41e, &mField11);
-  SP::GetPropertyAsText(mConfig, 0x1b7c544, &mName);
+  GetPropertyAsText(mConfig, 0x1b7c544, &mName);
   ReadIntProp(mConfig, 0x4dad031, &mField14);
   if (mField14 > -1)
     SetAbilityIndex(mField14);
@@ -420,7 +413,7 @@ void cSPCreatureVerbIconData::Init(const CreatureStats* stats, cCreatureDataObj*
     int value = 5;
     Property_s005e_5470* prop;
     if (mConfig && mConfig->GetProperty(0x6678640, prop) && prop->mType == 9)
-      value = *((EA::Variant*)prop)->GetInt();
+      value = *prop->GetInt();
     maxLevel = (float)value;
   } else {
     maxLevel = g_13f9544;

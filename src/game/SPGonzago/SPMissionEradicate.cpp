@@ -13,25 +13,7 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
-#include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace ResourceMan { class Key; } }
-namespace EA { namespace Trace { class ILogReporter; } }
-namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace eastl { struct sp_vector_allocator; }
-namespace SP {
-struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
-}; }
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
-namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
-    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
-}; }
-namespace SP { void* CastingManager(); }  // 0x00b3d480
-namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct MissionWideStringAlloc;
 struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
     void RegisterIds_c44b80();  // 0x00c44b80
@@ -188,6 +170,7 @@ struct PtrVec {
   void** mpEnd;             // +0x04
   void** mpCap;             // +0x08
   void   FUN_00d01790(int n);   // 0x00d01790
+  void   erase(void** first, void** last);   // 0x00e25bd0 (thiscall, ret 8)
   uint   size() const { return (uint)(mpEnd - mpBegin); }
 };
 struct cProperty {
@@ -203,11 +186,12 @@ struct PickReq {
   uchar  m0e;               // +0x0e
 };
 struct cSpeciesManager {
+  void*  GetProfile(const Key& k);        // 0x004df550
 };
 void* __cdecl GetSetting9(const Key* k);  // 0x00401090
-uint gKeyG1;                       // 0x016901c4
-uint gKeyG2;                       // 0x016901c8
-uint gKeyG3;                       // 0x016901cc
+extern uint gKeyG1;                       // 0x016901c4
+extern uint gKeyG2;                       // 0x016901c8
+extern uint gKeyG3;                       // 0x016901cc
 struct WStringN {
   wchar_t* mpBegin;         // +0x00
   wchar_t* mpEnd;           // +0x04
@@ -247,6 +231,7 @@ struct cEradicateTarget {
   int  mD4;                 // +0x00d4
 };
 struct RandomLCG {
+  uint RandomUint32Uniform(int n);                    // 0x00a68fb0
 };
 extern RandomLCG g_1601760;
 struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
@@ -311,7 +296,9 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   void  FUN_00c48e50(void* a);                        // 0x00c48e50
   void  DestroyHerds();                               // 0x00c504a0
 };
+void* __cdecl  SP_SpaceGameGet();                       // 0x01002bd0
 void* __fastcall GetPlayerTribe(void* gm);              // 0x00bfc5f0
+void* __cdecl FUN_0067cb30();                           // 0x0067cb30
 void* __cdecl  FUN_01021240();                          // 0x01021240
 void* __fastcall FUN_00bb9b80(void* s);                 // 0x00bb9b80
 void* __cdecl  SP_GetUniverseContext();                 // 0x01021080
@@ -639,16 +626,16 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f160()
   }
   FUN_00c472e0();
   FUN_00c471c0();
-  void* t = GetPlayerTribe(SP::SpaceGameGet());
+  void* t = GetPlayerTribe(SP_SpaceGameGet());
   if (t)
     ((SP::cSPBadgeManager*)t)->FUN_00fe5430(8, 1);
   if (mMissionType == 0x389683f8) {
-    ((cPollinator*)SP::Pollinator())->FUN_0060d860(0xbe96cd0, (char*)mp16c + 0x504);
+    ((cPollinator*)FUN_0067cb30())->FUN_0060d860(0xbe96cd0, (char*)mp16c + 0x504);
     return;
   }
   if (mMissionType == 0x1e8763) {
     void* v = FUN_00bb9b80(FUN_01021240());
-    ((cPollinator*)SP::Pollinator())->FUN_0060d860(0xbe96cd0, v);
+    ((cPollinator*)FUN_0067cb30())->FUN_0060d860(0xbe96cd0, v);
   }
 }
 
@@ -678,7 +665,7 @@ void cSPMissionEradicate_s00c4_ef00::ValidateHerds()
   int total = ((int(__thiscall*)(void*))VT(this, 0x1b0))(this);
   total -= count;
   uint political = mPoliticalID;
-  void* elem = mVec220.mpBegin[((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomUint32Uniform(mVec220.size())];
+  void* elem = mVec220.mpBegin[g_1601760.RandomUint32Uniform(mVec220.size())];
   uint disease = GetDiseaseEffectID();
   AddInfectedAnimalsToHerd(mp16c, elem, total, political, disease);
 }
@@ -736,7 +723,7 @@ char cSPMissionEradicate_s00c4_ef00::FUN_00c4f4e0()
     GetAnimalSpeciesFromType(ReadTargetAnimalSpeciesType(&mKey170));
     if (mKey170.mA == gKeyG1 && mKey170.mB == gKeyG2 && mKey170.mC == gKeyG3)
       return 0;
-    mp16c = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9((Key*)&mKey170))->GetProfile(mKey170);
+    mp16c = ((cSpeciesManager*)GetSetting9((Key*)&mKey170))->GetProfile(mKey170);
     if (mp16c == 0)
       return 0;
   }
@@ -1213,6 +1200,7 @@ void __fastcall FUN_00c50460(void* ecx_this, void* edx)
     ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
+extern "C" void* __cdecl FUN_00b3d480v();                // 0x00b3d480 SP::CastingManager
 
 struct CreatureBase {
     void DestroyEffect_00c17350(int effect, int b);      // 0x00c17350
@@ -1250,13 +1238,13 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
                 uint32_t political = mPoliticalID;
                 if (FUN_00c03180b(a) == political) {
                     ((CreatureBase*)a)->DestroyEffect_00c17350(eff, 1);
-                    ((GameCreature*)SP::CastingManager())->FUN_00aca360(a);
+                    ((GameCreature*)FUN_00b3d480v())->FUN_00aca360(a);
                 }
             }
         }
         ++it;
     }
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&herds)->erase(herds.mpBegin, herds.mpEnd);
+    herds.erase(herds.mpBegin, herds.mpEnd);
 }
 
 // @ 0x00c505a0

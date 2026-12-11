@@ -10,11 +10,6 @@
 #include <direct.h>
 #include <sys/stat.h>
 void operator delete[](void*);  // 0x00f47380
-void SplitPathPtrs(unsigned short*, void**, void**, void**);  // 0x00930070
-struct WStrErase {  // defined in UTFSpore_Win32/DocURL.cpp
-    int* Fn8e3a70(unsigned int, unsigned int);  // 0x008e3a70
-};
-namespace EA { namespace IO { wchar_t const* FUN_00930ba0(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*); } }  // 0x00930ba0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);
@@ -44,6 +39,7 @@ extern "C" __declspec(dllimport) int _getdrive(void);
 typedef unsigned int uint32;
 namespace EA {
 namespace IO {
+void SplitPathPtrs(const wchar_t* path, const wchar_t** pDir, const wchar_t** pName, const wchar_t** pExt);
 }
 }
 namespace EA {

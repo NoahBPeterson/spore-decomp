@@ -12,16 +12,6 @@
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
 #include <new>
-namespace EA { namespace Text { class LineLayout; } }
-namespace EA { namespace Text {
-struct Typesetter {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::Text::LineLayout& GetLineLayout();  // 0x008976a0
-    void FinalizeLine();  // 0x0089d9a0
-}; } }
-namespace SP {
-struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetBlockComplexity() const;  // 0x00897690
-}; }
 namespace EA { namespace Text { struct RectSet; } }
 namespace EA { namespace Text {
 struct LineLayoutExt {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
@@ -187,6 +177,8 @@ public:
     Typesetter_s008e_ebb0(int a);                                   // 0x0089d820
     unsigned GetType();                                  // 0x00897680
     unsigned GetLineType();                             // 0x0089cf10
+    LineLayout_s008e_ebb0* GetLineLayout();                         // 0x008976a0
+    void FinalizeLine();                                 // 0x0089d9a0
     void NextLine(int a);                                // 0x0089c5d0
     void Reset(int a);                                   // 0x0089cdf0
     void SetRunStyle(int a);                             // 0x0089b360
@@ -383,6 +375,7 @@ public:
     void AddLineBreak(void* item, const void* pickBox);          // 0x0089b250
     void AddTextRun(const wchar_t* s, unsigned n);               // 0x0089b1e0
     void StyleAssign(void* v);                                   // 0x0089b360
+    int  ContentSize();                                          // 0x00897690
     void* GetApp();                                              // 0x006e64f0
 };
 }
@@ -521,7 +514,7 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::Place(void* item, int style
 {
     unsigned int a, b;
     if (((EA::XHTML::Layout::LayoutItem*)item)->IntersectSelection(&a, &b, *(unsigned int*)((char*)item + 0x1c))) {
-        int size = ((SP::cSPEditorBlock*)((char*)this + 4))->GetBlockComplexity();
+        int size = ((EA::XHTML::Layout::Typesetter*)((char*)this + 4))->ContentSize();
         unsigned int e = a + (unsigned int)size;
         mCount560 = tmin_s008e_dc30(e, mCount560);
         unsigned int e2 = b + (unsigned int)size;
@@ -778,10 +771,10 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout_s008
 // @ 0x008ef550
 void EA::XHTML::Layout::RenderingContext::BeginContent()
 {
-    EA::Text::LineLayout_s008e_ebb0* pLine = ((EA::Text::Typesetter*)&mTypesetter)->GetLineLayout();
+    EA::Text::LineLayout_s008e_ebb0* pLine = mTypesetter.GetLineLayout();
     ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
     while (mTypesetter.GetLineType() == 1) {
-        ((EA::Text::Typesetter*)&mTypesetter)->FinalizeLine();
+        mTypesetter.FinalizeLine();
         DrawTextLine(pLine);
         mYPos += (float)ceil((double)pLine->mLineMetrics[4]) - (float)floor((double)pLine->mLineMetrics[5]);
         EA::XHTML::Layout::InlineItem** pp = &mpFloatHead;
@@ -805,10 +798,10 @@ void EA::XHTML::Layout::RenderingContext::BeginContent()
 // @ 0x008ef6d0
 void EA::XHTML::Layout::RenderingContext::Reset()
 {
-    EA::Text::LineLayout_s008e_ebb0* pLine = ((EA::Text::Typesetter*)&mTypesetter)->GetLineLayout();
+    EA::Text::LineLayout_s008e_ebb0* pLine = mTypesetter.GetLineLayout();
     ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
     while (mTypesetter.GetType() != 2) {
-        ((EA::Text::Typesetter*)&mTypesetter)->FinalizeLine();
+        mTypesetter.FinalizeLine();
         DrawTextLine(pLine);
         mYPos += (float)ceil((double)pLine->mLineMetrics[4]) - (float)floor((double)pLine->mLineMetrics[5]);
         EA::XHTML::Layout::InlineItem** pp = &mpFloatHead;

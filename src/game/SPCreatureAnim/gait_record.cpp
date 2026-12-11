@@ -20,20 +20,6 @@ extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 #include "nSPCreatureAnim/gait_record.h"
 #include "nSPCreatureAnim/gait_record_static_data.h"
 #include "EA/Text/AnalysisInfo.h"
-struct Track2_s009d_d6a0 {  // defined in SPCreatureAnim/_at_009d0000.cpp
-    int ItemCount();  // 0x009dd6a0
-    void Grids(void*);  // 0x009dd780
-};
-struct Track2 {  // defined in SPCreatureAnim/_at_009d0000.cpp
-    int TotalItems();  // 0x009dc6a0
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void* FUN_00a08a20(void*);  // 0x00a08a20
-StepLengthKey* CopyVal3b(StepLengthKey const*, StepLengthKey const*, StepLengthKey*);  // 0x009dc300
-struct Rec1C;
-Rec1C* Copy1C(Rec1C const*, Rec1C const*, Rec1C*);  // 0x009dc1d0
-struct Rec44;
-Rec44* Copy44(Rec44 const*, Rec44 const*, Rec44*);  // 0x009dc0f0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using EA::Text::AnalysisInfo;
 
@@ -44,6 +30,8 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned debu
                    const char* file, int line);  // 0x00f473a0
 inline void* operator new(unsigned int, void* p) { return p; }
 void operator delete[](void* p);                 // 0x00f47380
+void FreeMemory(void* p);                        // 0x00f47380
+void* EAAllocate(unsigned size, const char* tag, int a, int b, int* allocator, int line);  // 0x00f473a0
 
 extern int g_skipScalars;
 extern int g_useGaitPaths;             // 0x015515dc
@@ -306,7 +294,11 @@ float __cdecl WrapRangeF(float a, float b);         // 0x009b3c10
 double WrapRange(float delta, float period);        // 0x009b3c10
 double iat_floor(double x);                         // 0x011e0906
 float __stdcall CurveClamp2(float* v);              // 0x009dc7a0
+void* CreateByName(const uint32 key);               // 0x00a08a20
 
+void CopyGaitA(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc0f0
+void CopyGaitC(GaitBndKey* first, GaitBndKey* last, GaitBndKey* result);  // 0x009dc1d0
+void CopyGaitItem(GaitFoot* first, GaitFoot* last, GaitFoot* result);     // 0x009dc300
 void CopyConstructGaitA(void* outEnd, GaitPosKey* first, GaitPosKey* last, GaitPosKey* dst, int n);  // 0x009dd530
 void CopyConstructInfo(void* outEnd, AnalysisInfo* first, AnalysisInfo* last,
                        AnalysisInfo* dst, int tag);                       // 0x00898b80
@@ -577,7 +569,10 @@ struct GaitStaticTable {
   void ResetDefault();                              // 0x009e4aa0
   void BuildFromSource(const GaitParserHolder* src);  // 0x009e4c00
   void Load(const BinaryGaitHeader* s);             // 0x009e5070
+  int ItemCount();                                  // 0x009dd6a0
+  int TotalItems();                                 // 0x009dc6a0
   void WriteStepLengthBinary(char* dst);            // 0x009dc760 (ret 4)
+  void WriteGaitKeysBinary(void* dst);              // 0x009dd780 (ret 4)
 };
 
 struct ChannelHead {
@@ -602,6 +597,7 @@ struct GaitItem {
   float dutyFactor;
   int index;
 };
+void CopyGaitItem(GaitItem* first, GaitItem* last, GaitItem* result);  // 0x009dc300
 template <typename T>
 struct Vec_s009d_e8b0 {
   T* mpBegin;
@@ -1056,20 +1052,20 @@ bool GaitChannel::ValidBlocks()
 // @ 0x009de6e0
 bool __cdecl WriteBinaryGaitRecord(GaitStaticTable* t, BinaryGaitSerializer* serializer)
 {
-    int items = ((Track2_s009d_d6a0*)t)->ItemCount();
-    int sub = ((Track2*)t)->TotalItems();
+    int items = t->ItemCount();
+    int sub = t->TotalItems();
     int rows = t->arr.count;
     int blocks = (rows << 3) + rows * 0x7c;
     uint32 size = 0x18 + items + sub + blocks;
 
-    BinaryGaitHeader* hdr = (BinaryGaitHeader*)operator new[](size, "Anim/bingr", 0, 0, 0, 0);
+    BinaryGaitHeader* hdr = (BinaryGaitHeader*)EAAllocate(size, "Anim/bingr", 0, 0, 0, 0);
     hdr->magic = 0x54494147;  // 'GAIT'
     hdr->size = size;
     hdr->version = 0xb;
     hdr->flags = 1;
 
     t->WriteStepLengthBinary((char*)hdr);
-    ((Track2_s009d_d6a0*)t)->Grids(hdr);
+    t->WriteGaitKeysBinary(hdr);
 
     uint32 expect = hdr->size;
     int got = serializer->Write(hdr, expect);
@@ -1188,9 +1184,9 @@ template <> void GaitVec<GaitPosKey>::reserve(int n)
     if ((unsigned int)n > capacity()) {
         GaitPosKey* p = n ? (GaitPosKey*)operator new(n * sizeof(GaitPosKey), "Anim/gait/untagged",
                                                       0, 0, kAllocatorFile, 0xd1) : 0;
-        Copy44(mpBegin, mpEnd, p);
+        CopyGaitA(mpBegin, mpEnd, p);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            FreeMemory(mpBegin);
         int count = size();
         mpBegin = p;
         mpEnd = p + count;
@@ -1204,9 +1200,9 @@ template <> void GaitVec<GaitBndKey>::reserve(int n)
     if ((unsigned int)n > capacity()) {
         GaitBndKey* p = n ? (GaitBndKey*)operator new(n * sizeof(GaitBndKey), "Anim/gait/untagged",
                                                       0, 0, kAllocatorFile, 0xd1) : 0;
-        Copy1C(mpBegin, mpEnd, p);
+        CopyGaitC(mpBegin, mpEnd, p);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            FreeMemory(mpBegin);
         int count = size();
         mpBegin = p;
         mpEnd = p + count;
@@ -1239,9 +1235,9 @@ template <> void Vec_s009d_e8b0<GaitItem>::reserve(int n)
             e = mpEnd;
             b = mpBegin;
         }
-        CopyVal3b(b, e, p);
+        CopyGaitItem(b, e, p);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            FreeMemory(mpBegin);
         int count = size();
         mpBegin = p;
         mpEnd = p + count;
@@ -1273,7 +1269,7 @@ template <> GaitVec<AnalysisInfo>& GaitVec<AnalysisInfo>::operator=(const GaitVe
         if (capacity() < (unsigned int)n) {
             AnalysisInfo* p = allocate_copy(n, other.mpBegin, other.mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                operator delete[](mpBegin);
+                FreeMemory(mpBegin);
             mpCapacity = p + n;
             mpBegin = p;
             mpEnd = p + n;
@@ -1757,7 +1753,7 @@ void* __stdcall FindOrCreate(const char* name, uint32 hash)
     RBNode* out = H::Find(map, hash);
     void* v;
     if (out == &map->mAnchor || (v = out->value) == 0) {
-        v = FUN_00a08a20(hash);
+        v = CreateByName(hash);
         if (v)
             *H::Ins(g_name_map, hash) = v;
     }
@@ -1995,7 +1991,7 @@ Anim::gcmdd::gcmdd()
 // @ 0x009e3740
 void GaitBlockCommand::Create(int /*unused*/)
 {
-    void* mem = operator new[](sizeof(Anim::gcmdd), "Anim/gcmdd", 0, 0, 0, 0);
+    void* mem = EAAllocate(sizeof(Anim::gcmdd), "Anim/gcmdd", 0, 0, 0, 0);
     Anim::gcmdd* g = mem ? new (mem) Anim::gcmdd() : 0;
     h30->current = g;
     mParser->StartBlock(this);
@@ -2344,7 +2340,7 @@ GaitEntryVec::GaitEntryVec(unsigned n, const GaitKeyEntry& v)
 {
     GaitKeyEntry* p;
     if (n != 0) {
-        p = (GaitKeyEntry*)operator new[](n * sizeof(GaitKeyEntry), "Anim/gait/untagged", 0, 0, &g_allocatorTag, 0xd1);
+        p = (GaitKeyEntry*)EAAllocate(n * sizeof(GaitKeyEntry), "Anim/gait/untagged", 0, 0, &g_allocatorTag, 0xd1);
     } else {
         p = 0;
     }
@@ -2387,7 +2383,7 @@ void GaitEntryVec::realloc_insert(GaitKeyEntry* pos, const GaitKeyEntry& value)
     int ncap = old ? (old * 2) : 1;
     GaitKeyEntry* buf;
     if (ncap != 0) {
-        buf = (GaitKeyEntry*)operator new[](ncap * sizeof(GaitKeyEntry), "Anim/gait/untagged", 0, 0, &g_allocatorTag, 0xd1);
+        buf = (GaitKeyEntry*)EAAllocate(ncap * sizeof(GaitKeyEntry), "Anim/gait/untagged", 0, 0, &g_allocatorTag, 0xd1);
     } else {
         buf = 0;
     }
@@ -2527,7 +2523,7 @@ void GaitStaticTable::BuildFromSource(const GaitParserHolder* src)
 // @ 0x009e4e30
 bool nSPCreatureAnim::gait_record_static_data::ReadFromText(char* a1, int a2)
 {
-    GaitStaticTable* g = (GaitStaticTable*)operator new[](sizeof(GaitStaticTable), "Anim/gcmdst", 0, 0, 0, 0);
+    GaitStaticTable* g = (GaitStaticTable*)EAAllocate(sizeof(GaitStaticTable), "Anim/gcmdst", 0, 0, 0, 0);
     if (g) {
         g->count = 0;
         g->v.mpBegin = g->v.mpEnd = g->v.mpCapacity = 0;
@@ -2543,11 +2539,11 @@ bool nSPCreatureAnim::gait_record_static_data::ReadFromText(char* a1, int a2)
         parser->Init();
         parser->SetMinMaxVersion();
 
-        GaitStaticTable* k2 = (GaitStaticTable*)operator new[](0x34, "Anim/slkblkcmd", 0, 0, 0, 0);
+        GaitStaticTable* k2 = (GaitStaticTable*)EAAllocate(0x34, "Anim/slkblkcmd", 0, 0, 0, 0);
         if (k2) { k2->count = 0; }
         parser->RegisterCommand("steplengthkey", k2);
 
-        GaitStaticTable* k3 = (GaitStaticTable*)operator new[](0x34, "Anim/ggkblkcmd", 0, 0, 0, 0);
+        GaitStaticTable* k3 = (GaitStaticTable*)EAAllocate(0x34, "Anim/ggkblkcmd", 0, 0, 0, 0);
         if (k3) { k3->count = 0; }
         parser->RegisterCommand("gaitgroupkey", k3);
 

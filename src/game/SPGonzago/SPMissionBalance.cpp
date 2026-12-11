@@ -11,10 +11,6 @@
 #include "SP/cStarManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-}; }
 using SP::cGameData;
 
 // ---- items of slice s00c4a850 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -63,6 +59,7 @@ struct cProperty {
     uint16_t  mType;                                        // +0x12
 
     bool*     GetBool();                                    // 0x0041e920
+    int32_t*  GetInt();                                     // 0x0041e990
 };
 struct cPropertyList {
     virtual void        v00();                              // +0x00
@@ -253,6 +250,7 @@ struct cTerraformingManager {
     ResourceKey* GetKeyC(ResourceKey* pOut, int32_t nLevel, void* pPlanet);                  // 0x00bbca30
     int32_t      GetLevel(void* pPlanet);                   // 0x00bbce40
 };
+cTerraformingManager*  __cdecl TerraformingManager();                   // 0x00b3d430
 long double __stdcall FUN_00c44d00(void* pA, void* pB);                 // 0x00c44d00
 void*  __fastcall FUN_00b8de30(void* pThis);                            // 0x00b8de30
 void*  __fastcall FUN_00b1fdb0(void* pThis);                            // 0x00b1fdb0
@@ -272,7 +270,7 @@ long double Simulator::cMissionBalance::GetBalanceFactor(void* pA, void* pB)
     if (FUN_00b8dab0(pA) != 1)
         return -1.0f;
     float fFactor = 1.0f;
-    if (mThreshold > SP::TerraformingManager()->GetLevel(pA))
+    if (mThreshold > TerraformingManager()->GetLevel(pA))
         return fFactor;
     fFactor = -1.0f;
     return fFactor;
@@ -284,7 +282,7 @@ int32_t cSPMissionMultiDelivery::Update(void* pArg)
     int32_t nResult = cSPMission::Update(pArg);
     if (nResult == 3 && mStatus == 0) {
         void* pPlanetData = GetTargetPlanet()->mpData13C;
-        int32_t nLevel = SP::TerraformingManager()->GetLevel(pPlanetData);
+        int32_t nLevel = TerraformingManager()->GetLevel(pPlanetData);
         if (nLevel >= (int32_t)(uint32_t)mpData1f4)
             ReturnForRewards();
     }
@@ -300,7 +298,7 @@ bool cMissionBalance::Init()
     if (mpPropertyList) {
         cProperty* pProperty;
         if (mpPropertyList->Find(0xf924ebf8, &pProperty) && pProperty->mType == 9)
-            mpData1f4 = (void*)*((EA::Variant*)pProperty)->GetInt();
+            mpData1f4 = (void*)*pProperty->GetInt();
     }
 
     if (GetTargetPlanet() == 0) {

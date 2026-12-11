@@ -27,16 +27,6 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
-#include "SP/Accessor.h"
-struct cSPQuaternion;
-namespace SP {
-struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
-}; }
-namespace SP {
-struct cActionCircle {  // defined in SPGonzago/SPClassGetters.cpp
-    cSPQuaternion const& GetOrientation() const;  // 0x00b7e380
-}; }
 namespace SP {
 struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
@@ -224,6 +214,7 @@ namespace SP {
 EA::Messaging::IMessageServer* MessageServer();                                     // 0x0067dcc0
 }
 namespace SP {
+EA::UTFWin::IWindowManager* WindowManager();                                        // 0x0067caa0
 }
 namespace SP {
 }
@@ -543,6 +534,8 @@ class cSPPaletteItem_s005c_7500 : public EA::RefCountVTemplate_s005c_7500<int>, 
   void Shutdown();                        // 0x005c6710
   // Out-of-line trivial accessors / checks called by cSPOLDPaletteItemUI::Init.
   int GetPriority();                      // 0x00641770: return [this+0x28]
+  EA::ResourceMan::Key_s005c_7500* GetPlanetKey();   // 0x00b7e380: return &[this+0x2c]
+  uint32_t GetSwatchColor();              // 0x00a1ad10: return [this+0x38]
   EA::ResourceMan::Key_s005c_7500* GetCities();      // 0x005c65e0: return &[this+0x3c]
   bool IsHidden();                        // 0x005c6620: return mbHidden
   bool CheckInfo(struct SwatchInfo* info);  // 0x005c65f0, ret 4
@@ -822,7 +815,7 @@ bool cSPPaletteItemUI_s005c_6340::DoMessage(IWindow_s005c_6340* window, const Me
   switch (message.mEventType) {
     case 0x1c:
       if (message.mParam0c == 1 && mIsRolledOver) {
-        if (!IsDescendant(mWinRoot.mpObject, ((EA::UTFWin::IWindowManager*)SP::WindowManager())->GetCapture(1))) {
+        if (!IsDescendant(mWinRoot.mpObject, WindowManager()->GetCapture(1))) {
           mIsRolledOver = false;
           OffRollover();
         }
@@ -916,7 +909,7 @@ void cSPPaletteItemRollover_s005c_6340::OnRollover()
                                                               0x14880158, 0, true));
     layout->SetItem(mpItem, mpPalette, content, true);
     ((SP::cSPPaletteItemRollover_s005e_cf80*)layout)->AddBox(2);
-    RectT_s005c_6340 screen = ((EA::UTFWin::IWindowManager*)SP::WindowManager())->GetMainWindow()->GetRealArea();
+    RectT_s005c_6340 screen = WindowManager()->GetMainWindow()->GetRealArea();
     RectT_s005c_6340 area = mpWindow->GetArea();
     layout->SetPositionAndOffset((area.left + area.right) * 0.5f, (area.top + area.bottom) * 0.5f,
                                  (screen.right - screen.left) * 0.05f, (screen.bottom - screen.top) * 0.0f);
@@ -942,7 +935,7 @@ bool cSPPaletteItemRollover_s005c_6340::DoMessage(IWindow_s005c_6340* window, co
       break;
     case 0x1c:
       if (message.mParam0c == 1 && mIsRolledOver) {
-        if (!IsDescendant(mpWindow.mpObject, ((EA::UTFWin::IWindowManager*)SP::WindowManager())->GetCapture(1))) {
+        if (!IsDescendant(mpWindow.mpObject, WindowManager()->GetCapture(1))) {
           mIsRolledOver = false;
           OffRollover();
         }
@@ -1026,11 +1019,11 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
       key.mType = 0;
       key.mGroup = 0;
       if (!checkResult) {
-        iconValue = ((SP::cCityData*)item)->GetSize();
+        iconValue = item->GetSwatchColor();
         key = *item->GetCities();
       } else {
         iconValue = item->GetPriority();
-        key = *((SP::cActionCircle*)item)->GetOrientation();
+        key = *item->GetPlanetKey();
       }
       if (key.mInstance != 0) {
         cSPUILayout layout;

@@ -31,19 +31,7 @@ namespace Simulator { int sTreeFruitCount; }  // live fruit count, shown as the 
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/TextStyle.h"
-#include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-}; }
-struct IPtrVec {  // defined in SPGonzago/_at_00420000.cpp
-    void resize(unsigned int);  // 0x00421bf0
-};
-namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
 
 // ---- items of slice s0040ccb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 {
@@ -127,9 +115,11 @@ struct SinkService {
     virtual void Accept(int h);                              // slot 23 (+0x5C)
 };
 struct Settings {
+    bool Has(unsigned id);                                   // 0x006A25A0
 };
 extern Settings* g_pSettings;                                // 0x015FD918
 SelService* GetSelService();         // 0x0067DD40
+FactoryService* GetFactory();        // 0x0067DDA0
 SinkService* GetSink();              // 0x0067DD60
 struct SelectCommand {
     bool Execute(int unused);        // 0x0040F3F0
@@ -207,6 +197,7 @@ struct SpriteList {                                     // begin/end of a pointe
     SpriteItem* end;
     int Size() { return (int)(end - begin); }
     SpriteItem& operator[](int i) { return begin[i]; }
+    void Prepare(int n);                                // FUN_00421bf0
 };
 struct BakeSprites {
     virtual void AddRef();
@@ -274,6 +265,7 @@ struct SvcRef {                                         // non-null-checked refe
 struct Prop {
     char pad[0x12];
     uint16_t type;
+    int* AsInt();                                       // FUN_0041e990
     bool* AsBool();                                     // FUN_0041e920
 };
 struct Provider {
@@ -313,7 +305,7 @@ struct Obj {
         Prop* q;
         if (pr) {
             if (pr->GetProp(id, &q) && q->type == type) {
-                *out = *((EA::Variant*)q)->GetInt();
+                *out = *q->AsInt();
                 return true;
             }
         }
@@ -493,6 +485,7 @@ virtual void v8();
 struct IPropertyEntry {
     uint8_t pad[0x12];
     uint16_t mType;
+    uint32_t* GetValue();    // 0x0041e990
 };
 struct RefCountedBase {
     virtual int AddRef();
@@ -536,6 +529,7 @@ struct EditorMessage {
     uint32_t GetArg(int idx) { return args[idx].a; }
 };
 struct ILogger {
+    bool IsEnabled(uint32_t id);        // 0x006a25a0
 };
 extern ILogger* g_pLogger;              // 0x015fd918
 inline ILogger* GetLogger() { ILogger* l = g_pLogger; return l; }
@@ -1179,11 +1173,11 @@ bool SelectCommand::Execute(int unused)
     id.a = -1;
     id.b = -1;
     Settings* s = g_pSettings;
-    if (((SP::cDirectPropertyList*)s)->BoolProp(0x1A91189C))
+    if (s->Has(0x1A91189C))
         GetSelService()->QueryPrimary(&id);
     else
         GetSelService()->QueryAlt(&id);
-    GetSink()->Accept(SP::GraphicsSystem()->Create(id.a, id.b, 0, 1, 0));
+    GetSink()->Accept(GetFactory()->Create(id.a, id.b, 0, 1, 0));
     return true;
 }
 
@@ -1211,7 +1205,7 @@ bool Obj::Fn40f820(MsgIn* in)
         if (idx >= 0 && idx < 100) {
             RefPtr<BakeSprites> bs(bake);
             bake.Assign(new ("Graphics", 0, 0, 0, 0) BakeSprites());
-            ((IPtrVec*)&bake->list)->resize(bs->list.Size());
+            bake->list.Prepare(bs->list.Size());
             SvcRef svc(GetSpriteService());
             for (int i = 0, n = bake->list.Size(); i < n; i++) {
                 BakeOne(bs->list[i], bake->list[i].Offset(), cat, idx, 0x5302B02, msg.get());
@@ -1303,7 +1297,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
 
     SimplePtr obj;
     FindObject(mpOwner.get(), mTargetId, uiFlags, obj.GetAddressForWrite());
-    if (obj.mpObject && ((SP::cDirectPropertyList*)GetLogger())->BoolProp(0x26cd3c9)) {
+    if (obj.mpObject && GetLogger()->IsEnabled(0x26cd3c9)) {
         ResourceRef ref;
         InitRef(&ref, mTargetId, 0x2f4e681c, uiFlags);
         LogResource(mpOwner.get(), &ref, LookupString(0x11ac1ac), 1);
@@ -1330,7 +1324,7 @@ bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out)
         uint32_t dead[1];
         IPropertyEntry* entry;
         if (map->Find(key, &entry) && entry->mType == 9) {
-            *out = *((EA::Variant*)entry)->GetInt();
+            *out = *entry->GetValue();
             return true;
         }
     }

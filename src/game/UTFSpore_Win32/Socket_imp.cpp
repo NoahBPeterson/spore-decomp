@@ -19,8 +19,6 @@ extern "C" char g_143fbd8[];
 #include <intrin.h>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-struct IPAddress;
-bool Sockets_GetCurrentMachineAddress(IPAddress*, unsigned int);  // 0x0094c1d0
 
 using EA::Sockets::IPAddress;
 
@@ -62,6 +60,7 @@ struct SocketErrorPOD {
 
 extern "C" int g_sockAddrInit = 0;                              // 0x0166AAA4
 extern "C" SocketAddressPOD g_sockLocalAddress;             // 0x0166AA88
+bool __cdecl Sockets_GetCurrentMachineAddress(IPAddress* out, unsigned int index);  // 0x0094C1D0
 void Fn0094d350();                                          // 0x0094D350
 
 struct TimeVal {

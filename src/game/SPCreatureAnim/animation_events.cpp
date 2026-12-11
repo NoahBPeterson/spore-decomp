@@ -10,12 +10,6 @@
 #include <intrin.h>
 #include <math.h>
 #include "SP/Accessor.h"
-namespace SP { struct cTerrainSphereConfig; }
-namespace SP {
-struct cTerrainSphere {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cTerrainSphereConfig* GetConfigPtr();  // 0x00a09f50
-}; }
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
 void AudioSetEvent1(void*, int);  // 0x009fbd50
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
@@ -147,6 +141,7 @@ struct RollList {
     float   mCyclePhase;                                           // +0x008
     uint8_t pad00c[0x024 - 0x00c];
     footstep_event_list mEvents;                                   // +0x024
+    int* End();                                                    // 0x00a09f50
     footstep_event_list* get_events();                             // 0x00a09f50
     uint8_t pad02c[0x0a8 - 0x02c];
 };
@@ -234,6 +229,7 @@ static uint32_t TableFind(uint32_t* table, uint32_t key)
 
 uint32_t EvaluateContextTargetQuery(void* p1, uint32_t p2, int p3, uint32_t* p4, int p5, char p6);
 bool     CheckEventLocationType(uint32_t flags, int loc);
+AudioIface*     GetSystemAT();                                     // ::EA::Audio::GetSystemAT 0xa206f0
 
 static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 
@@ -455,7 +451,7 @@ namespace nSPCreatureAnim {
 uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint32_t boneIdx, float* vec, char flag5, char flag6, float volume)
 {
     uint32_t handle = 0;
-    AudioIface* iface = (AudioIface*)EA::Audio::GetSystemAT();
+    AudioIface* iface = GetSystemAT();
     if (iface == 0) return handle;
 
     RetailBodyInstanceData* bone = 0;
@@ -526,7 +522,7 @@ uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint3
             iface->SetFloat(0x39fa0c4, len + len);
         }
         {
-            int* p = ((SP::cTerrainSphere*)&creature->mAnimData)->GetConfigPtr();
+            int* p = creature->mAnimData.End();
             iface->SetInt(0x39fa0b8, (p[1] - *p) / 0x108);
         }
         iface->SetInt(0x39fa0ab, bone->mpStaticData->mFootStepType);

@@ -18,16 +18,6 @@ using SP::cSpatialObject;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
-    void* Next(int*);  // 0x00b72230
-};
-struct Vector3_s005a_8d20;
-bool IntersectRaySphere(Vector3_s005a_8d20 const&, Vector3_s005a_8d20 const&, Vector3_s005a_8d20 const&, float, float*);  // 0x005a9c40
-struct Node;
-struct SphereTree;
-void FUN_00e86930(SphereTree*, Node*);  // 0x00e86930
-struct Vector3_s00e8_5dc0;
-void ComputeCenterOfMass(int, Vector3_s00e8_5dc0 const*, float const*, Vector3_s00e8_5dc0*);  // 0x00e853c0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cAnimatingCreature;
 
@@ -64,6 +54,8 @@ public:
 // ---- items of slice s00e84850 end
 
 // ---- items of slice s00e855e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void __cdecl ComputeCenterOfMass(int n, const Vector3* positions, const float* masses,
+                                 Vector3* center);
 void* __cdecl FUN_011e073e(void* dst, int value, unsigned size);
 // ---- items of slice s00e855e0 end
 
@@ -107,6 +99,7 @@ inline Vector3_s00e8_5dc0 operator*(const Vector3_s00e8_5dc0& v, const Matrix3& 
                  v.y * m.r[1].z + v.z * m.r[2].z + v.x * m.r[0].z);
 }
 extern const Vector3_s00e8_5dc0 kZeroVector;   // 0x016c4584
+void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float* masses, Vector3_s00e8_5dc0* center);   // 0x00e853c0
 void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal);                 // 0x00e851c0
 struct NodePos {
   int x, y, z;
@@ -183,10 +176,14 @@ struct EffTree {
     EffRec*   mpPending;     // +0x08  list of records to insert (linked through +0x10)
     EffRec*   mpToRemove;    // +0x0c  list of records to remove (linked through +0x14)
 };
+void  FUN_00e86930(EffTree* t, EffRec* n);                                      // 0x00e86930
 void  FUN_00e86bb0(const float* a, float aR, const float* b, float bR,
                    float* out, float* outR);                                    // 0x00e86bb0
+bool  IntersectRaySphere(const float* a, const float* b, const float* c,
+                         float r, float* out);                                  // 0x005a9c40
 struct cEffectWindow {
     int   GetPriority();                                  // 0x00e31100
+    void* Remove(int* key);                               // 0x00b72230
 };
 extern cEffectWindow g_EffectWindow;                      // 0x016c45b4
 // ---- items of slice s00e86d40 end
@@ -758,7 +755,7 @@ void treeInsertPending()
 {
     int key = g_EffectWindow.GetPriority();
     EffRec* n;
-    while ((n = (EffRec*)((cObjectPool*)&g_EffectWindow)->Next(&key)) != 0)
+    while ((n = (EffRec*)g_EffectWindow.Remove(&key)) != 0)
         treeInsert((EffTree*)n);
 }
 

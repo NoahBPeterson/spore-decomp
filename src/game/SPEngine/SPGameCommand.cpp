@@ -12,10 +12,6 @@
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { class allocator; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    void resize(unsigned int);  // 0x00429520
-}; }
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -164,6 +160,7 @@ struct WStr {
     void MakeLower();
     void AssignCStr(const wch* s);
     void Format(const wch* fmt, ...);
+    void Resize(unsigned n);                    // 0x00429520
     void push_back(unsigned c);                 // 0x004f6510
     // eastl::basic_string::find(c, 0): the index of the first c, or npos (0xffffffff)
     __forceinline u32 find(wch c) const {
@@ -1379,7 +1376,7 @@ bool StringCmdGeneratorData::ConvertCommandToString(int pCmd, IParamSet* pSet, W
 // @ 0x0068b370
 bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WStr* out)
 {
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->resize(0);
+    out->Resize(0);
     WStr local;
 
     int first = pSet->First();

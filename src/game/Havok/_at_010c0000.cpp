@@ -13,9 +13,6 @@ extern "C" char g_14a43a4[];
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
-struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
-    void deallocateChunk(void*, int, int);  // 0x0107db10
-};
 
 // ---- items of slice s010c19a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct hkCollisionDispatcherOps
@@ -587,6 +584,7 @@ struct HkMemory {
 };
 #define HKMEM (*(HkMemory**)0x016e4178)
 struct HkThreadMemory {
+    void deallocateChunk(void* p, int bytes, int align);
 };
 #define THREADMEM(p) ((HkThreadMemory*)(p))
 struct ContactMgr {
@@ -1569,7 +1567,7 @@ void hkCollisionFilterList::dtor()
     }
     if (*(int*)((char*)self + 0x20) >= 0) {
         hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        ((hkThreadMemory*)mem)->deallocateChunk(*(void**)((char*)self + 0x18),
+        mem->deallocateChunk(*(void**)((char*)self + 0x18),
                              (*(int*)((char*)self + 0x20) & 0x3fffffff) << 2, 0x14);
     }
     *(void**)((char*)self + 0x14) = (void*)0x013ef82c;
@@ -1656,7 +1654,7 @@ void* __fastcall FUN_010cea90(BvStreamAgent* self, int, unsigned flags)
     if (((unsigned)cap >> 31) == 0)
     {
         void* tm = TlsGetValue(g_hkThreadMemoryTls);
-        ((hkThreadMemory*)THREADMEM(tm))->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
+        THREADMEM(tm)->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
     }
     self->vtbl = (void*)0x13ef094;
     if (flags & 1)
@@ -1731,7 +1729,7 @@ void __fastcall FUN_010ceb90(BvStreamAgent* self, int)
     *(void* volatile*)&self->vtbl = hkBvTreeStreamAgent_vtbl;
     if ((*(volatile int*)&self->arrCap & 0x80000000) == 0) {
         void* tm = TlsGetValue(g_hkThreadMemoryTls);
-        ((hkThreadMemory*)THREADMEM(tm))->deallocateChunk(self->arr,
+        THREADMEM(tm)->deallocateChunk(self->arr,
             (self->arrCap & 0x3fffffff) * (int)sizeof(void*), 0x14);
     }
     self->vtbl = hkReferencedObject_vtbl;

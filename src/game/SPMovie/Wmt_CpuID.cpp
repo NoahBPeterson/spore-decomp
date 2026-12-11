@@ -13,12 +13,12 @@ extern "C" void* g_vp6ExpandFn;              // 0x016d9414
 #include <xmmintrin.h>
 #include <stdlib.h>
 #include <intrin.h>
-void FUN_00fd1ba0(int*, int*, int*);  // 0x00fd1ba0
 
 // ---- items of slice s00fcfe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
 typedef short          s16;
 void vp6_expand_row_16(u8* dst, u8* src, int n);   // 0x00fd1e10
+void FUN_00fd1ba0(int* a, void* b, int* c);        // 0x00fd1ba0
 void FUN_00fd1ab0();                               // 0x00fd1ab0
 void FUN_00fd1ae0();                               // 0x00fd1ae0
 void FUN_00fd60b0();                               // 0x00fd60b0

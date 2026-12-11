@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_free(EA::Audio::Eapd::t_outlet*); } } }  // 0x00a49f20
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
@@ -145,6 +144,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void  sys_gui_acquire(void* obj, void* sel_a, void* sel_b);                    // 0xa671b0
 }
 }
 }
@@ -236,7 +236,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void pd_pushsym(t_gobj* x)
 {
     if (s_stack)
-        sys_vgui(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);
+        sys_gui_acquire(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);
     sys_gui_release(x, gSysSym.s_name, gSysSym.s_thing);
     t_sysstack* s = (t_sysstack*)getbytes(0x10, "sysstack");
     s->s_next = s_stack;
@@ -256,7 +256,7 @@ void pd_popsym(_class ** x)
     t_sysstack* s = s_stack;
     s_stack = s->s_next;
     EA::Audio::Eapd::freebytes(s, 0x10);
-    sys_vgui(x, gSysSym.s_name, gSysSym.s_thing);
+    sys_gui_acquire(x, gSysSym.s_name, gSysSym.s_thing);
     if (s_stack)
         sys_gui_release(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);
 }

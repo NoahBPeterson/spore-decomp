@@ -25,17 +25,6 @@ extern "C" char g_13f6b3c[];
 using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/Allocator/GlobalOperators.h"
-namespace EA { namespace COM { class IRefCount; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    void Shutdown(bool);  // 0x00811ad0
-};
-struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
-    bool HasAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f62c0
-    void Update();  // 0x007f63b0
-};
-Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
-Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
-void EndRender(RenderContext*, cWrap*);  // 0x00828ef0
 struct Batch2D;
 struct IRenderMode;
 struct Rec20;
@@ -103,6 +92,7 @@ struct cSPUILayout_s00e3_1670 {
 };
 struct cSPUIAnimator_s00e3_1670 {
     char    mPad00[0x20];
+    bool    HasAnimation(void* anim, unsigned int id);    // 0x007f62c0
 };
 struct cSPUIWindow {
     virtual void v00();
@@ -290,6 +280,7 @@ class cSPUILayout_s00e3_3270 : public RefCountVTemplate {
     virtual int Release();                                       // vtable slot 8
     void SetReloadCallback(void (__cdecl*)(void*, cSPUILayout_s00e3_3270*, bool), void*);  // 0x00810090
     IWindow* FindWindowByID(uint id, bool recursive) const;      // 0x008105b0
+    void Shutdown(uint destroy);                                 // 0x00811ad0
 
     unsigned char mResourceKey[12];                              // +0x08
     void** mpObjectCollection;                                   // +0x14
@@ -301,6 +292,7 @@ struct Vec2f {
 class cSPUIAnimator_s00e3_3270 {
  public:
     void ClearAll();                                             // 0x007f8f00
+    void Update();                                               // 0x007f63b0
 
     void** mpVftable;                                            // +0x00
     void*  mpAnimationInfosBegin;                                // +0x04
@@ -405,8 +397,11 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
+extern "C" void       __cdecl FUN_00828ef0(RenderCtx* pCtx, void* pRenderable);                 // 0x00828ef0
 extern "C" void       __cdecl FUN_00e31d60(void* pBatch, float x, float y, float radius, int a, int b,
 float angleFrom, float angleTo, Image* pImage, float step);
+extern "C" void       __cdecl FUN_00c50ad0(cRound* first, cRound* last, cRound* result);   // 0x00c50ad0
+extern "C" cRound*    __cdecl copy_Rec20(const cRound* first, const cRound* last, cRound* dest);  // 0x00951bf0
 struct Message {
     void* mpVftable;          // +0x00
     int   mPad04;
@@ -485,9 +480,9 @@ bool cSPUISocialRainbow::HasAnim(int i, char flag)
         return false;
     if (mInstances[i].mActive != 0)
         return true;
-    bool r = ((cSPUIAnimator*)&mAnimator)->HasAnimation((EA::COM::IRefCount*)ref, (unsigned int)(i + 0x567c0de));
+    bool r = mAnimator.HasAnimation(ref, (unsigned int)(i + 0x567c0de));
     if (flag == 0)
-        return r || ((cSPUIAnimator*)&mAnimator)->HasAnimation((EA::COM::IRefCount*)mpAnimRef, (unsigned int)(i + 0x567c0c2));
+        return r || mAnimator.HasAnimation(mpAnimRef, (unsigned int)(i + 0x567c0c2));
     return r;}
 
 // @ 0x00e31bb0
@@ -1033,7 +1028,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
     Message* pMessage = (Message*)pMessageRaw;
 
     if (pMessage->mMessageID == 0x0c) {                    // kMsgUpdate
-        ((cSPUIAnimator*)&mAnimator)->Update();
+        mAnimator.Update();
 
         bool bFull = mSideInfos[1].mArcSize + mSideInfos[0].mArcSize
                          >= mArcAngleTo - mArcAngleFrom
@@ -1071,7 +1066,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
             mpArcRenderable = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
             FUN_00e31d60(mpArcRenderable, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                          mArcAngleFrom, mArcAngleTo, mpImageBarHighlight, 0.1f);
-            EndRender(pCtx, mpArcRenderable);
+            FUN_00828ef0(pCtx, mpArcRenderable);
         }
         pCtx->AddRenderable(mpArcRenderable);
 
@@ -1083,7 +1078,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                              mArcAngleFrom, mArcAngleTo, mpImageBarFull, 0.1f);
                 FUN_00e31d60(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                              mArcAngleFrom, mArcAngleTo, mpImageBarBackground, 0.1f);
-                EndRender(pCtx, mpFullBarRenderable);
+                FUN_00828ef0(pCtx, mpFullBarRenderable);
             }
             pCtx->AddRenderable(mpFullBarRenderable);
             return true;
@@ -1121,7 +1116,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                                  0.1f);
                     FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                                  segment.mAngleStart, segment.mpImage);
-                    EndRender(pCtx, side.mpDraw);
+                    FUN_00828ef0(pCtx, side.mpDraw);
                 }
                 if (side.mpDraw)
                     pCtx->AddRenderable((IRenderable*)side.mpDraw);
@@ -1150,7 +1145,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
             }
             FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000, 0x8f000000,
                          (fNext * fStep + fLow) - 0.01f, mpImageBar);
-            EndRender(pCtx, mpSegmentsRenderable);
+            FUN_00828ef0(pCtx, mpSegmentsRenderable);
         }
         pCtx->AddRenderable(mpSegmentsRenderable);
         return true;
@@ -1265,7 +1260,7 @@ bool cSPUISocialRainbow_s00e3_3270::ReleaseResources()
         pOld->Release();
     }
     mLayout.SetReloadCallback(0, 0);
-    ((cSPUILayout*)&mLayout)->Shutdown(1);
+    mLayout.Shutdown(1);
     return true;
 }
 

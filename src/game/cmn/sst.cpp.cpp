@@ -5,8 +5,6 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
-int SNDPKTPLAY_submit(int, int);  // 0x0113f5c0
-int F_011405e0(int, int);  // 0x011405e0
 int F_0113f750(int);  // 0x0113f750
 int F_0113f6c0(int);  // 0x0113f6c0
 void FUN_011406e0(int);  // 0x011406e0
@@ -171,6 +169,7 @@ struct SndFormatHeader {
 
 void*  SNDI_openStream(int handle, void* params, void* header, void* extra);          // 0x0113f250
 int    SNDI_getFirstVoice(int h);                                                     // 0x01141150
+int    SNDI_setDspParams(int a, void* b);                                             // 0x011405e0
 int    SNDI_getLineIndex(unsigned a);                                                 // 0x01141270
 int    SNDI_removeLineNode(SndLineQueue* queue, int v);                               // 0x01141230
 int    SNDI_freeLineNode(int* pool, int v);                                           // 0x011411a0
@@ -179,6 +178,7 @@ int    SNDI_popLineNode(SndLineQueue* queue);                                   
 void   SND_lock();                                                                    // 0x01133450
 void   SND_unlock();                                                                  // 0x01133460
 void   SNDI_removeCallback(void* proc);                                               // 0x011416b0
+int    SNDPKTPLAY_submit(int handle, SndPacket* packet);                              // 0x0113f5c0
 
 extern uint8_t         g_streamCount;         // 0x016e7bfe
 extern SndStreamState* g_streamStates[];      // 0x016e61e0
@@ -265,7 +265,7 @@ void SndStream_startStream(SndStreamState* self)
         }
     }
     if (self->hasDspParams != 0)
-        F_011405e0(self->voiceHandle, self->dspParams);
+        SNDI_setDspParams(self->voiceHandle, self->dspParams);
     self->state = 1;
 }
 

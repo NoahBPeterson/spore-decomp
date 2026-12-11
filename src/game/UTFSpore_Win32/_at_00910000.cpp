@@ -16,9 +16,6 @@ extern "C" char g_143cf5c[];
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { struct FixedString<64> {  // defined in UTFSpore_Win32/HTTPClient.cpp
-    eastl::FixedString<64>* assign(char const*);  // 0x00943570
-}; }
 namespace eastl {
 struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
     eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
@@ -224,6 +221,7 @@ struct FixedStr256 {
     int mnAllocPad;
     char* mpSelf;
     char mBuffer[256];
+    FixedStr256* assign(const char* s);                   // 0x00943570
 };
 struct AddressInfoStrings {
     FixedStr256 file;      // +0x000
@@ -576,7 +574,7 @@ unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned add
         line.size = 0x18;
         DWORD disp;
         if (SymGetLineFromAddr64(process, addr, &disp, &line)) {
-            ((eastl::FixedString<64>*)&strs->file)->assign(line.fileName);
+            strs->file.assign(line.fileName);
             *out = line.lineNumber;
             result = 1;
         }

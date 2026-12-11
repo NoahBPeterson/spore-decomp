@@ -8,9 +8,6 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <stdio.h>
 #include <intrin.h>
 #include <stdlib.h>
-namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
-namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outlet* outlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d30
 void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
@@ -244,6 +241,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void* outlet_new(void* x, t_symbol s);
 }
 }
 }
@@ -391,7 +389,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_gfxstub_s00a4_b3a0* gGfxstubList = 0;             // 0x01675494  (head of the gfxstub list)
+extern t_gfxstub_s00a4_b3a0* gGfxstubList;             // 0x01675494  (head of the gfxstub list)
 }
 }
 }
@@ -499,7 +497,7 @@ void* savepanel_new()
         x->x_s_a = s->s_name;
         x->x_s_b = s->s_thing;
         pd_bind(x, *s);
-        EA::Audio::Eapd::outlet_new(x, gSymbolSymbol);
+        outlet_new(x, gSymbolSymbol);
     }
     return x;
 }

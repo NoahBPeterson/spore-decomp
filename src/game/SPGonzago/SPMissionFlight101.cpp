@@ -7,17 +7,6 @@
 #include "SP/cHerd.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { class ILogReporter; } }
-namespace eastl { struct sp_vector_allocator; }
-namespace SP {
-struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
-    void FUN_00c47180(unsigned int);  // 0x00c47180
-}; }
-namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
-    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
-}; }
-namespace SP { void* CastingManager(); }  // 0x00b3d480
-namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
     void FUN_00ff4310();  // 0x00ff4310
     void FUN_00ff46e0();  // 0x00ff46e0
@@ -110,6 +99,7 @@ struct cHerd {
 };
 struct cHerdVector {
     void Clear();
+    void ReleaseHerdVector(cHerd** pBegin, cHerd** pEnd);      // 0x00e25bd0
 
     cHerd** mpBegin;                            // 0x00
     cHerd** mpEnd;                              // 0x04
@@ -270,6 +260,8 @@ void* GetActivePlanet();
 void* GetTargetPlanet(void* pMission);
 void* NounManager();
 void* SpaceGameGet();
+void* GetMissionManager();
+void* GetMissionManager(uint32_t nMissionId);
 void* GetPlanetRecordFromTargetType(void* pMission, uint32_t nType);
 void AddDiseaseEffect(void* pSpecies, uint32_t nEffect, int nValue);
 void* GetHerdEntry(void* pSpecies);
@@ -287,6 +279,7 @@ public:
 class cSpeciesScan {
 public:
 };
+cSpeciesScan* __cdecl MarkSpeciesScanned();                   // 0x00b3d480
 // the mission base's HandleMessage (0x00c4a6b0): a thiscall method of the mission object
 class cMissionBase {
 public:
@@ -304,6 +297,7 @@ extern cRandom gMathRandom;                      // 0x01601760
 struct MissionTargetBinding {
     uint32_t ReadTargetPlanetType() const;        // 0x00c45b40
     SP::cPlanetRecord* GetPlanetRecordFromTargetType(uint32_t type); // 0x00c474b0
+    void SetTargetPlanet(SP::cPlanetRecord* record); // 0x00c47180
 };
 // Flight101's retail slot 0x18c is the no-argument bool setup method.
 struct Flight101VTable {
@@ -320,6 +314,7 @@ struct MissionManager {
     void FUN_00feba60(bool enabled);
 };
 SpaceGame* SpaceGameGet();                       // 0x01002bd0
+MissionManager* GetMissionManager();             // 0x00feb9f0
 }
 // ---- items of slice s00c54f90 end
 
@@ -331,7 +326,7 @@ bool cSPMissionFlight101::BindTarget()
     SP::cPlanetRecord* record = mission->GetPlanetRecordFromTargetType(type);
     if (record == nullptr)
         return false;
-    ((SP::cSPMission_s00c4_6ab0*)mission)->FUN_00c47180(record);
+    mission->SetTargetPlanet(record);
     ((Flight101VTable*)mpVftable)->SetupHerds(this);
     return true;
 }
@@ -652,11 +647,11 @@ void cSPMissionFlight101::CollectMissionHerds()
             cSpeciesObject* pSpecies = (cSpeciesObject*)pHerd->mpSpeciesBegin[i];
             if (pSpecies != nullptr && pSpecies->GetPlanetRecord() == mpHerdTargetKey) {
                 pSpecies->AddDiseaseEffect((uint32_t)mnDiseaseEffectID, 1);
-                ((GameCreature*)SP::CastingManager())->FUN_00aca360(pSpecies);
+                ((GameCreature*)MarkSpeciesScanned())->FUN_00aca360(pSpecies);
             }
         }
     }
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mHerds)->erase(mHerds.mpBegin, mHerds.mpEnd);
+    mHerds.ReleaseHerdVector(mHerds.mpBegin, mHerds.mpEnd);
 }
 
 // @ 0x00c560c0

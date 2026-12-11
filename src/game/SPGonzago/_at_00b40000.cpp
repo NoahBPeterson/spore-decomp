@@ -40,57 +40,6 @@ extern float g_f1569648;   // 0x01569648
 #include <stddef.h>
 #include "SP/GameMode.h"
 void operator delete[](void*);  // 0x00f47380
-struct DirtyStateKey;
-struct IPropertyList;
-struct ObstaclePoint;
-struct PointerVec;
-struct Vec4;
-struct cSPBoundingBox_s00b3_ef30;
-struct cSPVector3;
-struct cSPVector3_s0049_cfd0;
-struct hkAabb_s0108_3400;
-struct cSpatialProxy {  // defined in SPGonzago/_at_00b30000.cpp
-    void GetBoundingBox(cSPBoundingBox_s00b3_ef30*);  // 0x00b3f420
-    void ApplyLinearImpulse(float*);  // 0x00b3dec0
-};
-struct cSPTransform_s0049_cfd0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
-    void TransformVector(cSPVector3_s0049_cfd0*);  // 0x0049d640
-};
-struct cSPTransform {  // defined in SPGonzago/SPDynamicRouter.cpp
-    void BackTransformPoint(cSPVector3&) const;  // 0x004ff6d0
-};
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
-};
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
-struct cDebugBehavior {  // defined in SPGonzago/_at_00ae0000.cpp
-    void AddVelocity(Vec4 const*);  // 0x00aef570
-};
-struct CapsuleShape {  // defined in SPGonzago/_at_00b40000.cpp
-    void LoadSphereTuning(IPropertyList*);  // 0x00b41390
-};
-struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
-    void* Next(int*);  // 0x00b72230
-    void Free(unsigned int);  // 0x00b72260
-};
-struct cObstacleManager {  // defined in SPGonzago/_at_00b70000.cpp
-    void Query(ObstaclePoint*, PointerVec*, unsigned int, float, char, ObstaclePoint*);  // 0x00b79c30
-};
-struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
-    bool Flag388();  // 0x00c0c0e0
-};
-struct GameData {  // defined in SPGonzago/_at_00c80000.cpp
-    float GetValue();  // 0x00c887c0
-};
-struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
-    void activateRegion(hkAabb_s0108_3400 const&);  // 0x01083ff0
-};
-struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
-    void activate();  // 0x01088ae0
-};
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
 int FUN_00921340(unsigned int);  // 0x00921340
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -114,6 +63,8 @@ struct cSPTransform_s00b4_0a20
 	float mScale;
 	float mRotation[9];
 	cSPTransform_s00b4_0a20();                          // 0x00409930
+	void BackTransformPoint(Vec3* p);        // 0x004ff6d0
+	void TransformVector(Vec3* v);           // 0x0049d640
 };
 struct Hull
 {
@@ -142,6 +93,7 @@ public:
 	float GetRadius();                            // 0x00b3d630
 	Hull* GetHull();                              // 0x00b3d6a0
 	void GetTransform(cSPTransform_s00b4_0a20* out);         // 0x00b3f6c0
+	void GetBoundingBox(BoundingBox* out);        // 0x00b3f420
 
 	int m_pad0;
 	int m_type;           // +4
@@ -548,6 +500,7 @@ struct XformMsg {
     float mScale;                          // +0x10
     Matrix3 mRotation;                     // +0x14
 
+    void SetTarget(const Vector3& pos);    // 0x00571d40
 };
 class cAttackCreature {
 public:
@@ -760,6 +713,7 @@ struct cVal {
     int           mField38;   // 0x38
     int           mField3c;   // 0x3c
 
+    void SetValue(const cSPVector3* p);    // 0x00b3dec0
 };
 struct cValH {
     void Register(const cSPVector3* a, void* b); // 0x00c446d0
@@ -1023,6 +977,7 @@ public:
 };
 struct cMoverIterator {
     int   GetPriority();          // 0x00e31100 UTCWin::IWinProc::GetPriority
+    void* Next(int* pKey);        // 0x00b72230
 };
 struct cMoverRegistry {
     char           mPad00[0x3c];
@@ -1099,6 +1054,7 @@ struct cRange {
 };
 class cRandomLCG {
 public:
+    unsigned RandomUint32Uniform(unsigned n);   // 0x00a68fb0
 };
 void Fn_010216a0(int* pA, int* pB);   // 0x010216a0
 class cAimObject {
@@ -1253,6 +1209,7 @@ struct cObj;
 struct Pool_s00b4_7600 {
     int F_b72160();
     Obj_s00b4_7600* F_b72210(int h);
+    void F_b72260(int h);           // 0x00b72260  release handle
 };
 struct HashNode {
     void* mpKey;                    // +0x00
@@ -1742,6 +1699,7 @@ virtual void s45();
     virtual void s47();
 
     int  FUN_00c0c2f0();                        // 0x00c0c2f0 (this->[0xeac])
+    bool Flag388();                             // 0x00c0c0e0  ?Flag388@C@@QAE_NXZ
 
     char     pad04[0xb58 - 0x04];
     uint32_t m_b58;                             // +0xb58  bit 9 = "strategy active" flag
@@ -1775,6 +1733,7 @@ template<class T, int N> struct FixedVector {
 struct Sim { char pad20[0x20]; int m_20; };
 Sim* GetSim_s00b4_98d0();                                  // 0x00b3d310
 struct ObjectFinder {
+    void Query(const V3* dir, void* out, uint32_t mask, float radius, int flag, const V3* p);   // 0x00b79c30
 };
 ObjectFinder* GetObjectFinder();                // 0x00b3d3c0
 void FUN_00b48f20(ActionCtx* ctx, float a, void* b, float c);   // 0x00b48f20
@@ -2247,6 +2206,7 @@ struct Owner {
     int m_intCC;                    // +0xcc
 
     const hkVector4* GetPending();                  // 0x00aef400 (returns this + 0xa0)
+    void AddImpulse(const hkVector4* v);            // 0x00aef570
 };
 class hkEntity_s00b4_ed50 {
 public:
@@ -2260,6 +2220,7 @@ public:
 
     hkPropertyValue_s00b4_ed50 getProperty(uint32_t key) const;    // 0x00496140
     hkBool_s00b4_ed50 isActive() const;                            // 0x01088ac0
+    void activate();                                    // 0x01088ae0
 };
 struct Aabb { float v[6]; };       // min xyz, max xyz
 class Loco_s00b4_ed50 {
@@ -2298,6 +2259,7 @@ virtual void s25();
     char pad76;
     bool m_grounded;                // +0x77
 
+    float FUN_00c887c0();           // 0x00c887c0
 };
 struct GoalState { char pad[0x5c]; int m_value; };
 struct GoalHolder { GoalState* FUN_00c41ec0(); };       // 0x00c41ec0
@@ -2326,6 +2288,7 @@ public:
     void* m_array;                              // +0x84
     char pad88[4];
     void* m_broadphase;                         // +0x8c
+    void addAabb(const hkVector4* aabb);        // 0x01083ff0
     void touch(const hkVector4* a, const hkVector4* b);   // 0x01083ff1 (never called)
     void removeEntity(char* flag, void* obj);   // 0x01083110
 };
@@ -2625,8 +2588,10 @@ struct Recv {
     void  FUN_00c01350(void* o);                          //  0x00c01350
     void  FUN_00c015e0(void* o);                          //  0x00c015e0
     void  FUN_00b57c40(uint param);                       //  0x00b57c40  SP::cGonzagoPhysics::UpdateHavok
+    void  FUN_00b41390(void* obj);                        //  0x00b41390
     void  FUN_00b470b0(void* p);                          //  0x00b470b0
     void  FUN_00b45ca0(float dt);                         //  0x00b45ca0
+    void* FUN_00b72230(void* it);                         //  0x00b72230
     void* FUN_00b815a0(void* out, void* in);              //  0x00b815a0  SP::cPlanetModel::DirectionToSurfacePosition
     void* FUN_00b6ff20(void* a, void* b);                 //  0x00b6ff20
 };
@@ -2884,11 +2849,11 @@ void CollideSphereShape_00b40a20(Geom* a, Geom* b, Contact* out)
 			pt.x = ca.x;
 			pt.y = ca.y;
 			pt.z = ca.z;
-			((cSPTransform*)&t)->BackTransformPoint(&pt);
+			t.BackTransformPoint(&pt);
 			float ptz = pt.z;
 			{
 				BoundingBox box;
-				((cSpatialProxy*)b)->GetBoundingBox(&box);
+				b->GetBoundingBox(&box);
 				if (ptz > box.max.z - box.min.z)
 					return;
 			}
@@ -2933,7 +2898,7 @@ void CollideSphereShape_00b40a20(Geom* a, Geom* b, Contact* out)
 				d.z = d.z * -1.0f;
 				pen = best;
 			}
-			((cSPTransform_s0049_cfd0*)&t)->TransformVector(&d);
+			t.TransformVector(&d);
 
 			float depth = rA - pen;
 			out->m_pointA[0].x = d.x * depth + ca.x;
@@ -3293,7 +3258,7 @@ void UpdateRangedAttacks(cAttackCreature* self, bool bActive, const Vector3* pPo
         if (pManager->Use(0x7484a8e4, 0, pArg)) {
             XformMsg msg;
             XformMsgCtor(&msg);
-            ((DirtyState*)&msg)->SetKey(*pPos);
+            msg.SetTarget(*pPos);
             Matrix3FromQuaternion(&msg.mRotation, pQuat);
             msg.mHeader.mFlags |= 2;
             msg.mHeader.mModCount++;
@@ -3529,7 +3494,7 @@ void __cdecl FUN_00b43710(u32 key)
         return;
     Obj_s00b4_7600* o = node->mpObj;
     F_bbc330(w->m4, o->m8);
-    ((cObjectPool*)&g_mgr->pool)->Free(o->m0);
+    g_mgr->pool.F_b72260(o->m0);
     HashIter_b43710 arg;
     arg.mpNode = node;
     arg.mpBucket = it.mpBucket;
@@ -3726,7 +3691,7 @@ void SP::cGonzagoPhysics::ApplyImpulse(SP::cSpatialObject* pObject, const cSPVec
         if (node != ht->mBuckets[ht->mBucketCount])
         {
             cVal* v = (cVal*)((cValNode*)node)->mValue;
-            ((cSpatialProxy*)v)->ApplyLinearImpulse(&impulse);
+            v->SetValue(&impulse);
             v->mFlag34 = 0;
         }
     }
@@ -4182,7 +4147,7 @@ void Fn_00b46d10(float dt)
 {
     int key = g_pMoverRegistry->mIter.GetPriority();
     cMoverIterator* pIter = &g_pMoverRegistry->mIter;
-    void* pNext = ((cObjectPool*)pIter)->Next((int*)&key);
+    void* pNext = pIter->Next(&key);
     while (pNext != 0) {
         cSurfaceMover* pMover = (cSurfaceMover*)pNext;
         bool bUpdate = false;
@@ -4209,7 +4174,7 @@ void Fn_00b46d10(float dt)
         if (bUpdate)
             pMover->Update(dt);
         pIter = &g_pMoverRegistry->mIter;
-        pNext = ((cObjectPool*)pIter)->Next((int*)&key);
+        pNext = pIter->Next(&key);
     }
 }
 
@@ -4451,7 +4416,7 @@ void Fn_00b475b0(int* pBegin, int* pEnd, cRandomLCG* pRandom)
 {
     for (int* p = pBegin + 1; p < pEnd; ++p) {
         unsigned n = (unsigned)(p - pBegin) + 1;
-        unsigned idx = ((EA::Random::RandomLinearCongruential*)pRandom)->RandomUint32Uniform(n);
+        unsigned idx = pRandom->RandomUint32Uniform(n);
         int* pOther = pBegin + idx;
         Fn_010216a0(p, pOther);
     }
@@ -4668,7 +4633,7 @@ void F_b47ee0(cObj* key)
         return;
     Obj_s00b4_7600* o = it.mpNode->mpObj;
     F_bbc330(w->m4, o->m8);
-    ((cObjectPool*)&g_mgr->pool)->Free(o->m0);
+    g_mgr->pool.F_b72260(o->m0);
     it = w->map.erase(it);
 }
 
@@ -5334,7 +5299,7 @@ void FUN_00b498d0(ActionCtx* param_1)
 
     if (GetSim_s00b4_98d0()->m_20 != 0
         || BitTest(&c->m_b58, 9)
-        || ((C_s00c0_bd70*)c)->Flag388()
+        || c->Flag388()
         || SP::GetCurrentGameMode() == SP::kSpaceMode)
     {
         uint32_t slot;                                  // placeholder for the f temp slot
@@ -5347,7 +5312,7 @@ void FUN_00b498d0(ActionCtx* param_1)
 
         FixedVector<Found*, 256> list;
         ObjectFinder* finder = GetObjectFinder();
-        ((cObstacleManager*)finder)->Query((ObstaclePoint*)(param_1->m_creature->GetDirection()), (PointerVec*)&list, 0x1f, *p, 0, 0);
+        finder->Query(param_1->m_creature->GetDirection(), &list, 0x1f, *p, 0, 0);
 
         for (Found** it = list.mpBegin; it != list.mpEnd; ++it) {
             Found* o = *it;
@@ -6210,7 +6175,7 @@ void Sim_s00b4_c270::tick(uint param)
             Recv*  ctr = (Recv*)g_167eb70_s00b4_c270->iter3c;
             uint   it[2];
             it[0] = (uint)FUN_00e31100(ctr);
-            for (void* e = ((cObjectPool*)((cObjectPool*)ctr))->Next((int*)it); e != 0; e = ((cObjectPool*)((cObjectPool*)ctr))->Next((int*)it)) {
+            for (void* e = ctr->FUN_00b72230(it); e != 0; e = ctr->FUN_00b72230(it)) {
                 char* pe = (char*)e;
                 int   kind = *(int*)(pe + 4);
                 int   ok;
@@ -6581,7 +6546,7 @@ void Sim_s00b4_c270::ce30(void* obj)
 
     switch (v) {
     case 0:
-        ((CapsuleShape*)this)->LoadSphereTuning(obj);
+        ((Recv*)this)->FUN_00b41390(obj);
         break;
     case 1:
         cbf0(obj, 1);
@@ -7083,7 +7048,7 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
 
     bool result = false;
     Owner* owner = (Owner*)ent->getProperty(4).p;
-    if (ent->isActive() && (GetSim_s00b4_ed50()->b26 || ((GameData*)obj)->GetValue() < kRestThreshold)) {
+    if (ent->isActive() && (GetSim_s00b4_ed50()->b26 || obj->FUN_00c887c0() < kRestThreshold)) {
         hkVector4 a;            // property-3 value, correction vector, then the radial/tangent split
         hkVector4 b;            // box centre scratch, then the impulse
         hkVector4 c;            // radial direction, then the tangential part / torque
@@ -7168,7 +7133,7 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
                 wScale = s;
             }
             b.w = wTerm * wScale + b.w;
-            ((cDebugBehavior*)owner)->AddVelocity(&b);
+            owner->AddImpulse(&b);
             return result;
         }
 
@@ -7188,9 +7153,9 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
         c.y = r2->y * s3;
         c.z = r2->z * s3;
         c.w = r2->w * s3;
-        ((hkEntity_s0108_8960*)ent)->activate();
+        ent->activate();
         ent->m_motion->applyLinearImpulse(b);
-        ((hkEntity_s0108_8960*)ent)->activate();
+        ent->activate();
         ent->m_motion->applyAngularImpulse(c);
     }
     return result;
@@ -7319,7 +7284,7 @@ void __cdecl FUN_00b4f6d0(Loco_s00b4_ed50* loco, hkRefObject* ent)
         box.v[5] = box.v[5] + margin;
         lo = hkVector4(box.v[0], box.v[1], box.v[2], 0.0f);
         hi = hkVector4(box.v[3], box.v[4], box.v[5], 0.0f);
-        ((hkWorld_s0108_3400*)ent->mWorld)->activateRegion(&lo);
+        ent->mWorld->addAabb(&lo);
     }
     char flag;
     ent->mWorld->removeEntity(&flag, ent);

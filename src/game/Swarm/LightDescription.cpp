@@ -6,13 +6,6 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
-namespace EA { namespace Swarm {
-struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedA(int, int, void*);  // 0x00a6f090
-}; } }
-namespace EA { namespace IO { class IStream; } }
-namespace eastl { class allocator; }
-void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
 
 // unnamed retail callees and globals (address in the comment)
 extern void  operator_delete(void* p);                                    // (0xf47380)
@@ -150,17 +143,17 @@ extern u16     gEmptyString16Cap[];   // (0x1667bad)
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // Script keywords the light parser registers its commands under (one table in retail).
 const char* gLightScriptKeywords[7] = { "light", "type", "life", "color", "strength", "size", "spotWidth" };
-extern const char g_str_LightType[] = "ArgScript/LightType";         // 0x01458974
-extern const char g_str_LightLife[] = "ArgScript/LightLife";         // 0x01458960
-extern const char g_str_LightColor[] = "ArgScript/LightColor";        // 0x01458948
-extern const char g_str_LightStrength[] = "ArgScript/LightStrength";     // 0x01458930
-extern const char g_str_LightSize[] = "ArgScript/LightSize";         // 0x0145891c
-extern const char g_str_LightSpotWidth[] = "ArgScript/LightSpotWidth";    // 0x01458900
-extern const char g_str_LightEffect[] = "ArgScript/LightEffect";       // 0x014589a0
-extern const char g_str_GroupLight[] = "ArgScript/GroupLight";        // 0x01458988
+extern const char g_str_LightType[];         // 0x01458974
+extern const char g_str_LightLife[];         // 0x01458960
+extern const char g_str_LightColor[];        // 0x01458948
+extern const char g_str_LightStrength[];     // 0x01458930
+extern const char g_str_LightSize[];         // 0x0145891c
+extern const char g_str_LightSpotWidth[];    // 0x01458900
+extern const char g_str_LightEffect[];       // 0x014589a0
+extern const char g_str_GroupLight[];        // 0x01458988
 extern const char g_str_ambient[];           // 0x01565248 (table->name)
-extern const char g_str_penumbra[] = "penumbra";          // 0x014589b8
-extern const char g_str_Swarm[] = "Swarm";             // 0x013f1fdc
+extern const char g_str_penumbra[];          // 0x014589b8
+extern const char g_str_Swarm[];             // 0x013f1fdc
 extern void* g_vtbl_LightType;      // 0x01458870
 extern void* g_vtbl_LightLife;      // 0x01458888
 extern void* g_vtbl_LightColor;     // 0x014588a0
@@ -320,6 +313,7 @@ struct cArguments {
     const char** OptionArguments(const char* name, int* count, int lo, int hi);   // 0x838130
 };
 struct cEffectsParser {
+    int GetInheritedDescription(void** argv, int n, int t);  // 0xa6f090
 };
 struct IVtScript {    virtual void v00();
     virtual void v04();
@@ -387,7 +381,7 @@ struct Elem0CVec {
 };
 extern void __stdcall ScaleCurve(Elem0C* pos, const Elem0C* v);   // 0x7ed1b0 (ret 8)
 struct DescInstaller {
-    void InstallA(char const*, int, int);   // 0xa6f9c0 (thiscall: ecx=installer)
+    void Install(void* str, int t, void* desc);   // 0xa6f9c0 (thiscall: ecx=installer)
 };
 // ---- items of slice s00a987c0 end
 
@@ -687,7 +681,7 @@ void ArgCommand::ExecuteEffect(void* argsRaw)
     ((EaString*)((char*)this + 0x90))->assign(p, p + strlen(p));
 
     if (argc > 1) {
-        int desc = ((EA::Swarm::cEffectsParser_s00a6_dfc0*)*(void**)((char*)this + 0x30))->GetInheritedA((void**)a, argc, 10);
+        int desc = ((cEffectsParser*)*(void**)((char*)this + 0x30))->GetInheritedDescription((void**)a, argc, 10);
         if (desc) sub38.operator=(*(const LightEffectSub*)desc);
     }
 
@@ -700,7 +694,7 @@ void LightEffect_s00a9_87c0::Install(char flag)
     if (flag == 0) {
         void* p = EAAlloc(0x58, g_str_Swarm);
         void* d = p ? &((LightEffectSub*)p)->copy_construct(*(const LightEffectSub*)(s + 0x38)) : 0;
-        ((DescInstaller*)*(void**)(s + 0x30))->InstallA(*(void**)(s + 0x90), 10, d);
+        ((DescInstaller*)*(void**)(s + 0x30))->Install(*(void**)(s + 0x90), 10, d);
     }
     if (*(unsigned char**)(s + 0x90) != *(unsigned char**)(s + 0x94)) {
         **(unsigned char**)(s + 0x90) = 0;

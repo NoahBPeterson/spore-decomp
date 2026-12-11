@@ -26,19 +26,6 @@ extern "C" char g_140e698[];
 #include <math.h>
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-struct cSPTransform;
-namespace rw { namespace graphics { class Raster; } }
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void GetTransform(cSPTransform*) const;  // 0x007c40f0
-    bool BeginUpdate() const;  // 0x007c4fd0
-    bool Copy(SP::cViewer const*, bool, bool);  // 0x007c50b0
-}; }
-namespace SP {
-struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
-    rw::graphics::Raster* GetRasterForRender();  // 0x0046f260
-}; }
-void FUN_00761f90(int, unsigned int, int);  // 0x00761f90
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetBasisPtr(void*);  // 0x007c4d00
 };
@@ -296,7 +283,7 @@ void introsort_loop(SortElem* first, SortElem* last, int depthLimit, SortCompare
 struct Unk770320_s0077_3f60 {
     unsigned int Method(unsigned int param_2, int* param_3);  // 0x00770320 (Unk770320::Method)
 };
-Unk770320_s0077_3f60 g_1630b68;
+extern Unk770320_s0077_3f60 g_1630b68;
 struct Idx2 {
     int m0;
     int m1;
@@ -577,11 +564,11 @@ extern "C" void*             __cdecl operator_new(uint32_t sz, const char* name,
 void* operator new(size_t sz, const char* name, int, int, int, int);       // 0xf473a0
 void operator delete(void* p, const char* name, int, int, int, int);       // 0xf47380
 extern char g_matDesc[];                 // 0x1631058
-float g_xfInit[3];                // 0x1630df8
-float g_vec4[4] = { 1.0f, 1.0f, 1.0f, 1.0f };                   // 0x1539bc8
+extern float g_xfInit[3];                // 0x1630df8
+extern float g_vec4[4];                   // 0x1539bc8
 extern float g_one;                       // 0x1485720 (1.0f)
 extern float g_two;                       // 0x1470f1c (2.0f)
-float g_vec3[3];                   // 0x1630eb8
+extern float g_vec3[3];                   // 0x1630eb8
 extern char g_emptyBuckets[];             // 0x154df28
 struct Matrix3_s0077_6730 {
     float m[9];
@@ -633,6 +620,7 @@ struct TexHash {                       // 0x20 bytes, at +0x140
 struct ActiveState {
     static void SetTexture(int slot, void* tex);   // 0x11f1280
 };
+extern "C" void __cdecl FUN_00761f90(CompiledState* cs, const void* vec, uint32_t flags);
 struct ShConst {
     char data[0x100];
     ShConst();                                                  // 0x77d170
@@ -642,6 +630,9 @@ struct cViewer {
     char mData[0x174];
     cViewer();    // 0x7c3f70
     ~cViewer();   // 0x7c4000
+    void Copy(uint32_t v, int a, int b);   // 0x7c50b0
+    void GetXform(Xform* out);             // 0x7c40f0
+    bool Update();                         // 0x7c4fd0
     void Finish();                         // 0x7c3c10
     void Init(int a);                      // 0x7c4dd0
     void Cleanup();                        // 0x7c3ba0
@@ -649,6 +640,7 @@ struct cViewer {
 struct cImageInfo { uint32_t pad[3]; uint16_t width; uint16_t height; };
 struct cImageRes {
     uint32_t pad; uint32_t flags;
+    cImageInfo* GetInfo();   // 0x46f260
 };
 struct ImgPtr {
     cImageRes* p;
@@ -737,6 +729,8 @@ virtual void m9();
 virtual void m10();
     virtual void Register(int id, const void* desc, void* data);                    // +0x2c
 };
+extern "C" IMaterialManager* __cdecl GetMaterialManager();    // 0x67dd70
+extern "C" IResSource*       __cdecl GetResSourceA();         // 0x67dda0
 extern "C" IResSource*       __cdecl GetResSourceB();         // 0x67dd40
 extern Matrix3_s0077_6730 g_identityB;              // 0x1630f38
 struct cRefObjBase {
@@ -826,16 +820,16 @@ static inline float Clamp01(float t) {
 // ---- items of slice s00776730 end
 
 // ---- items of slice s007776f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_shaderStackTop = 0;              // 0x01632bf0
+extern int g_shaderStackTop;              // 0x01632bf0
 extern char g_shaderStackRaw[];  // 0x016312e8 (= g_shaderStack - 8)
 extern int g_table1631ef0[];  // 0x01631ef0
-int* g_maxVertexCount = 0;                   // 0x016f65b4
+extern int* g_maxVertexCount;                   // 0x016f65b4
 extern void* g_shaderData[];                    // 0x016f65a8
 extern unsigned int g_shaderDirty[];            // 0x016f89f8
 extern int g_softStateUpdated;                  // 0x016f9110
-int* g_pData6dec = 0;                        // 0x016f6dec
-void* g_pData6df0 = 0;                       // 0x016f6df0
-void* g_pData6e28 = 0;                       // 0x016f6e28
+extern int* g_pData6dec;                        // 0x016f6dec
+extern void* g_pData6df0;                       // 0x016f6df0
+extern void* g_pData6e28;                       // 0x016f6e28
 float* gpShaderTime;                            // 0x016f6ec8  seconds counter the shaders animate with
 extern char g_emptyString16[];                  // 0x01667bac
 extern void* g_graphicsAllocator;               // 0x013ebb38
@@ -911,7 +905,7 @@ struct ArenaObject {
 };
 extern D3DDevice* g_d3dDevice;                  // 0x016f89d0
 extern VertexDescriptor* g_vertexDescriptor;    // 0x016f65a0
-DrawState* g_drawState = 0;                  // 0x016f65b8
+extern DrawState* g_drawState;                  // 0x016f65b8
 struct EAIOStream;
 namespace EA {
 namespace IO {
@@ -946,22 +940,23 @@ struct cShaderBase_s0077_76f0 {
 extern void* g_pDevice;  // 0x16f89d0
 float gPi = 3.14159274f;   // 0x1539ef8: pi, 360 / pi converts the projector angle
 extern float g_1470f1c;   // 0x1470f1c = 2.0f
-int* g_178fd0 = 0;   // 0x16f6e68
-float* g_179030 = 0;   // 0x16f6e6c
-char* g_1790a0 = 0;   // 0x16f6de8
-float* g_179130 = 0;   // 0x16f6e94
-float* g_179560 = 0;   // 0x16f6e0c
-float* g_179670 = 0;   // 0x16f6dbc
-float* g_179b60 = 0;   // 0x16f6e34
-int g_flag_1632f44 = 0;          // 0x1632f44
+extern int*   g_178fd0;   // 0x16f6e68
+extern float* g_179030;   // 0x16f6e6c
+extern char*  g_1790a0;   // 0x16f6de8
+extern float* g_179130;   // 0x16f6e94
+extern float* g_179560;   // 0x16f6e0c
+extern float* g_179670;   // 0x16f6dbc
+extern float* g_179b60;   // 0x16f6e34
+extern int    g_flag_1632f44;          // 0x1632f44
 extern unsigned char g_buf_1632ea0[];  // 0x1632ea0
-int g_lightsCount = 0;   // 0x16f8910
+extern int     g_lightsCount;   // 0x16f8910
 void*          gpActiveCamera;   // 0x16fa5b8  the camera whose transform the shader constants read
-float* g_16f6e40 = 0;       // 0x16f6e40
+extern float*  g_16f6e40;       // 0x16f6e40
 float*         gpCameraLightParams; // 0x16f6e38  LightParams of the camera light
 float          gFallbackShaderVec4[4];  // 0x1632c08  vec4 used when no source is set
 extern void*   FUN_011fca60(void* out, const void* in);
 extern void*   FUN_011f1120();
+extern void*   FUN_0067dd50();
 struct D3D9Vtbl { void* slots[112]; };
 typedef void (__stdcall *PFN_SetConstF)(void* self, unsigned reg, const float* data, unsigned count);
 #define SETVS(dev, reg, data, n) (((PFN_SetConstF)(((D3D9Vtbl*)(*(void**)(dev)))->slots[94]))((dev), (reg), (data), (n)))
@@ -1004,9 +999,9 @@ void __cdecl SP_MatrixFromDirection(const float* dir, float* out);
 
 // ---- items of slice s0077a160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float*              g_transform;           // 0x16f85ac  ActiveState::m_transform (Matrix44Affine*)
-int g_transformType = 0;       // 0x16f8b50  ActiveState::m_transformType (MatrixType)
-extern const float* g_inverseTransform = 0;    // 0x16f9120  ActiveState::m_inverseTransform (lazily built)
-float g_invScratch[16];      // 0x1632c90  storage for the cached inverse transform
+extern int          g_transformType;       // 0x16f8b50  ActiveState::m_transformType (MatrixType)
+extern const float* g_inverseTransform;    // 0x16f9120  ActiveState::m_inverseTransform (lazily built)
+extern float        g_invScratch[16];      // 0x1632c90  storage for the cached inverse transform
 extern float        g_M[16];               // 0x16f8be0  the 4x4 matrix that is inverted
 float* __cdecl Matrix4_invert(float* out, const float* m, int type);   // @ 0x778060
 static __forceinline float Minor3(const float* m, int r, int c) {
@@ -1060,7 +1055,7 @@ static __forceinline void UploadTransposed(const float* v, unsigned reg, unsigne
 #undef SUB
 #undef ADD
 struct Mat4_s0077_bc10 { __m128 r0, r1, r2, r3; };   // named rows (no array, so no /GS cookie)
-Mat4_s0077_bc10 g_shConstMatrix;   // 0x16f90d0
+extern Mat4_s0077_bc10  g_shConstMatrix;   // 0x16f90d0
 #define MUL _mm_mul_ps
 #define SUB _mm_sub_ps
 #define ADD _mm_add_ps
@@ -1154,16 +1149,16 @@ static __forceinline bool Invert(Mat4_s0077_bc10& out, const Mat4_s0077_bc10& m)
 // ---- items of slice s0077bc10 end
 
 // ---- items of slice s0077c8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int* g_16f6f00 = 0;   // 0x16f6f00
-float* g_16f6e60 = 0;   // 0x16f6e60
-void* g_16f6ebc = 0;   // 0x16f6ebc
-void* g_16f6e64 = 0;   // 0x16f6e64
-void* g_16f6dd0 = 0;   // 0x16f6dd0
-float* g_lights0 = 0;   // 0x16f8914
+extern int*   g_16f6f00;   // 0x16f6f00
+extern float* g_16f6e60;   // 0x16f6e60
+extern void*  g_16f6ebc;   // 0x16f6ebc
+extern void*  g_16f6e64;   // 0x16f6e64
+extern void*  g_16f6dd0;   // 0x16f6dd0
+extern float* g_lights0;   // 0x16f8914
 extern float  g_1632e28, g_1632e2c, g_1632e30, g_1632e34;  // 0x1632e28
 extern void* g_vtbl_13ef094;  // 0x13ef094
 extern void* g_vtbl_140e878;  // 0x140e878
-extern const char kAllocName[] = "Graphics"; // 0x013eb8a4  "Graphics"
+extern const char kAllocName[]; // 0x013eb8a4  "Graphics"
 extern const char kAllocFile[]; // 0x013ebb38  ".../EASTL/allocator.h"
 extern "C" void* __cdecl UninitCopyVec4(const void* first, const void* last, void* dst);      // 0x00706ab0
 extern "C" void* __cdecl FUN_0047c1c0(const void* first, const void* last, void* dest);     // 0x0047c1c0
@@ -1958,14 +1953,14 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
     (void)unused;
     if (!g.a.has) return;
     cViewer* viewer = g.a.viewer;
-    ((SP::cViewer*)viewer)->Copy(*pViewerArg, 0, 0);
+    viewer->Copy(*pViewerArg, 0, 0);
     if (scale != 1.0f || (scaleFlags & 6)) {
         Xform xf;
         xf.a = 0; xf.b = 0;
         xf.pos[0] = g_xfInit[0]; xf.pos[1] = g_xfInit[1]; xf.pos[2] = g_xfInit[2];
         xf.one = 1.0f;
         xf.m.Assign(&g_identityB);
-        ((SP::cViewer*)viewer)->GetTransform(&xf);
+        viewer->GetXform(&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
         ((cViewerOps*)viewer)->SetBasisPtr(&xf);
     }
@@ -1986,7 +1981,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
     } else if (mode == 4) {
         if (!imgRes.p) return;
         if (!(imgRes.p->flags & 1)) return;
-        cImageInfo* info = ((SP::cTextureInstance*)imgRes.p)->GetRasterForRender();
+        cImageInfo* info = imgRes.p->GetInfo();
         float w = (float)info->width;
         float h = (float)info->height;
         float invW = g_one / w;
@@ -2000,7 +1995,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
             if (m == 2) {
                 f10 = 80.0f;
             } else {
-                ((SP::cViewer*)viewer)->GetTransform(&tf);
+                viewer->GetXform(&tf);
                 float len = VectorLength((Vector3_s0040_a9c0 const*)tf.pos);
                 aux = len;
                 if (m == 0) {
@@ -2017,7 +2012,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         sh.SetIndexed(0, f1b8, f10, aux, 0.0f);
         sh.SetIndexed(2, w, h, invW, invH);
     }
-    if (((SP::cViewer*)viewer)->BeginUpdate()) {
+    if (viewer->Update()) {
         cs->Dispatch();
         if (tex) {
             ActiveState::SetTexture(0, tex);
@@ -2034,7 +2029,7 @@ void cShaderPreviewB::Draw(int unused, int unused2, cViewer** ppViewer, uint32_t
     (void)unused; (void)unused2;
     if (!g.b.flagA) return;
     void* tex = 0;
-    if (!((SP::cViewer*)(*ppViewer))->BeginUpdate()) return;
+    if (!(*ppViewer)->Update()) return;
     uint32_t k0 = g.b.key[0], k1 = g.b.key[1];
     SlotEntry** arr = slots.mpBegin;
     uint32_t mode = g.b.mode;
@@ -2069,13 +2064,13 @@ bool cShaderPreviewA::Init()
     g.a.has = 0;
     g.a.mode = 0;
     g.a.key[0] = 0xffffffff; g.a.key[1] = 0xffffffff;
-    res1b0 = SP::GraphicsSystem();
+    res1b0 = GetResSourceA();
     res1b4 = GetResSourceB();
     cViewer* v = new ("Graphics", 0, 0, 0, 0) cViewer();
     g.a.viewer = v;
     v->Init(0);
     slots.Init(10);
-    SP::MaterialManager()->Register(10, g_matDesc, slots.mpBegin);
+    GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
     return true;
@@ -2108,10 +2103,10 @@ bool cShaderPreviewB::Init()
     g.b.flagA = 0;
     g.b.mode = 0xffff;
     g.b.key[0] = 0xffffffff; g.b.key[1] = 0xffffffff;
-    res178 = SP::GraphicsSystem();
+    res178 = GetResSourceA();
     res17c = GetResSourceB();
     slots.Init(10);
-    SP::MaterialManager()->Register(10, g_matDesc, slots.mpBegin);
+    GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
     return true;
@@ -2701,7 +2696,7 @@ void FUN_00779670(unsigned reg, unsigned p2, int isVS)
 // @ 0x00779710
 void FUN_00779710(unsigned reg, unsigned p2, int isVS)
 {
-    void* p = SP::Renderer();
+    void* p = FUN_0067dd50();
     int* q = (int*)((int*(__thiscall*)(void*))((*(void***)p)[0x1c / 4]))(p);
     float v[4];
     v[0] = (float)q[2];

@@ -17,15 +17,6 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
 void operator delete[](void*);  // 0x00f47380
-struct vector_s0047_3e40<unsigned int, 4> {  // defined in SPGonzago/_at_00470000.cpp
-    unsigned int size() const;  // 0x004746a0
-    void resize(unsigned int, unsigned int const&);  // 0x004746c0
-};
-namespace eastl { struct vector_s004c_d1b0<eastl::pair_s004c_d1b0<int, int>> {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    void resize(unsigned int);  // 0x004cd440
-}; }
-void QuickSortCmp(Keyed**, Keyed**, int, unsigned char);  // 0x0050f950
-void InsertionSortSimpleCmp(Keyed**, Keyed**, unsigned char);  // 0x0050fb30
 struct RangeFreeVector {  // defined in SPGonzago/_at_00420000.cpp
     void FreeRange();  // 0x004208f0
 };
@@ -659,6 +650,7 @@ struct SkinVecU32 {
             erase(mpBegin + n, mpEnd);
         }
     }
+    void resizeFill(unsigned int n, const int& fill);                         // 0x004746c0
     void clear() { erase(mpBegin, mpEnd); }
     void Destroy();                                                           // 0x00425990
 };
@@ -694,6 +686,7 @@ struct SkinScratchVec {
     const ScratchInfo& operator[](unsigned int i) const { const ScratchInfo* p = mpBegin + i; return *p; }
     ScratchInfo* erase(ScratchInfo* first, ScratchInfo* last);                // 0x00530c80
     void insert(ScratchInfo* pos, unsigned int n, const ScratchInfo& value);  // 0x004cef00
+    void resizeTC(unsigned int n);                                            // 0x004cd440
     void resize(unsigned int n)                                               // 0x0050da10
     {
         if (n > size()) {
@@ -1119,6 +1112,8 @@ struct FloatVec {
     uint32_t* DoAllocateAndCopy(uint32_t n, uint32_t* first, uint32_t* last); // 0x0042e5b0
 };
 
+void QuickSort0E(int* first, int* last, int n, uint8_t cmp);                  // 0x0050f950
+void InsertionSortB(int* first, int* last, uint8_t cmp);                      // 0x0050fb30
 
 // ---------------------------------------------------------------------------
 // cSPUIStringConfig (0x00b26d00)
@@ -1873,6 +1868,7 @@ void SkinnerMesh::PackAndRescaleCharts(float padding)
 }
 
 struct VecU32OutSize : eastl::vector<unsigned int, eastl::sp_vector_allocator> {
+    unsigned int size_out() const;                                            // 0x004746a0
 };
 
 // @ 0x0050c6c0
@@ -1895,7 +1891,7 @@ void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
     mTangents.insert(mTangents.end(), other.mTangents.begin(), other.mTangents.end());
     mNonManifoldEdgeIndices.insert(mNonManifoldEdgeIndices.end(), other.mNonManifoldEdgeIndices.begin(), other.mNonManifoldEdgeIndices.end());
 
-    ((eastl::vector_s004c_d1b0<eastl::pair_s004c_d1b0<int, int>>*)&mTCInfos)->resize(mTextureCoordinates.size());
+    mTCInfos.resizeTC(mTextureCoordinates.size());
     ScratchSlots<4>();
     for (unsigned i = 0, tcCount = other.mTCInfos.size(); i < tcCount; i++) {
         mTCInfos.mpBegin[texCoordCount + i].unpacked_idx = other.mTCInfos[i].unpacked_idx + cCount;
@@ -1921,12 +1917,12 @@ void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
         mNonManifoldEdgeIndices.mpBegin[oldVerts + i] = other.mNonManifoldEdgeIndices[i] + startIdx;
 
     if (!other.mTextureCharts.empty()) {
-        ((vector_s0047_3e40<unsigned int, 4>*)&mChartBoundaryIndices)->resize(newTotalIdx, -1);
+        mChartBoundaryIndices.resizeFill(newTotalIdx, -1);
         ScratchSlots<2>();
         mTextureCharts.resize(other.mTextureCharts.size() + cCount);
         for (unsigned j = 0, n = other.mTextureCharts.size(); j < n; j++) {
             SkinChart* c = new("Skinner", 0, 0, 0, 0) SkinChart(*other.mTextureCharts[j]);
-            for (unsigned k = 0; k < static_cast<const VecU32OutSize*>((vector_s0047_3e40<unsigned int, 4>*)(&c->tri_idxs))->size(); k++)
+            for (unsigned k = 0; k < static_cast<const VecU32OutSize*>(&c->tri_idxs)->size_out(); k++)
                 c->tri_idxs[k] += numTris;
             c->iter = c->iter + cCount;
             mTextureCharts.mpBegin[cCount + j] = c;
@@ -2075,12 +2071,12 @@ void SortCmp(int* first, int* last, uint8_t cmp)
         int i = 0;
         for (int n = static_cast<int>((last - first) >> 2); n != 0; n >>= 1)
             ++i;
-        QuickSortCmp(first, last, i * 2 - 2, cmp);
+        QuickSort0E(first, last, i * 2 - 2, cmp);
         if (static_cast<int>((last - first) >> 2) < 0x1d) {
             InsertionSortCmp((Keyed**)first, (Keyed**)last, cmp);
         } else {
             InsertionSortCmp((Keyed**)first, (Keyed**)(first + 0x1c), cmp);
-            InsertionSortSimpleCmp(first + 0x1c, last, cmp);
+            InsertionSortB(first + 0x1c, last, cmp);
         }
     }
 }

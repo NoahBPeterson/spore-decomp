@@ -8,10 +8,6 @@
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
 #include <math.h>
-namespace EA { namespace Audio {
-struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
-    float GetOutputValue(float) const;  // 0x00a1a110
-}; } }
 struct RetailAudioSound {  // defined in SPAudio/AudioSound.cpp
     unsigned char Is3DFlag();  // 0x00a1af50
 };
@@ -104,6 +100,7 @@ class ResponseCurve_s00a4_1c40
 public:
     ResponseCurve_s00a4_1c40();                                        // 0x00a1aa50
     ~ResponseCurve_s00a4_1c40() throw();
+    float GetOutputValue(float value) const;                // 0x00a1a110
 
     void* mpData;               // +0x00
     char mPad_04[0x0c];         // +0x04
@@ -305,7 +302,7 @@ float SP::Audio::cSound_s00a4_1c40::ComputeGainAttenuation(float a, float b, flo
         return 1.0f;
     if (t > d)
         return 0.0f;
-    return ((EA::Audio::ResponseCurve*)&mCurve2174)->GetOutputValue((t - c) / (d - c));
+    return mCurve2174.GetOutputValue((t - c) / (d - c));
 }
 
 // @ 0x00a41d30
@@ -315,18 +312,18 @@ void SP::Audio::cSound_s00a4_1c40::CommitAllProperties()
     if (mFlags & 0x80000) {
         float v;
         if (((CurveSource*)this)->Slot10(0x39f9e0f, &v)) {
-            float out = ((EA::Audio::ResponseCurve*)&mCurve1e10)->GetOutputValue(v);
+            float out = mCurve1e10.GetOutputValue(v);
             ((Obj44*)mpObj44)->Slot2c(0x82beafe0, out, 1);
         }
     }
     float v2;
     if (((CurveSource*)this)->Slot10(0x39fb000, &v2)) {
         if (mFlags & 0x100000) {
-            float out = ((EA::Audio::ResponseCurve*)&mCurve24d8)->GetOutputValue(v2);
+            float out = mCurve24d8.GetOutputValue(v2);
             ((CurveSource*)this)->Slot0c(0x71bc3009, out, 1);
         }
         if (mFlags & 0x200000) {
-            float out = ((EA::Audio::ResponseCurve*)&mCurve283c)->GetOutputValue(v2);
+            float out = mCurve283c.GetOutputValue(v2);
             ((CurveSource*)this)->Slot0c(0x25df0108, out, 1);
         }
     }

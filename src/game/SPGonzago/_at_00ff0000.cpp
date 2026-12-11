@@ -36,17 +36,6 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cGameData; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
-}; }
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
-    void Start();  // 0x00bc30f0
-}; }
-struct cCityData_s00ff_21d0;
-cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0*, void*, cCity*);  // 0x00ff23b0
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -288,7 +277,7 @@ virtual void v18();
 // ---- items of slice s00ff3190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 { u32 x, y, z; };            // 0xc-byte map value / vector element
 struct CubeSample { float u, v; int face; };// argument block for SampleBilinear
-u32 _sStoredModelKeys[16] = { 0x99e92f05, 0x4e3f7777, 0x47c10953, 0x72c49181, 0x7d433fad, 0x8f963dcb, 0x441cd3e6, 0xf670aa43, 0x2a5147a9, 0x1a4e0708, 0x9ad7d4aa, 0x1f2a25b6, 0x449c040f, 0xbc1041e6, 0xc15695da, 0x2090a11b };          // 0x015b4df8 .. 0x015b4e38
+extern u32  _sStoredModelKeys[16];          // 0x015b4df8 .. 0x015b4e38
 struct cCityData_s00ff_3190
 {
     u8  pad00[0x24];
@@ -349,6 +338,7 @@ struct CitySummary
     void ResizeEntries(u32 n);                    // 0x4548d0 (ret 4)
     void AddRecord(cCityData_s00ff_3190* rec);               // 0x00ff2c70 (ret 4)
 };
+cCityData_s00ff_3190* __fastcall FUN_00ff23b0(cCityData_s00ff_3190* pThis, void* edx, cCity* src);
 struct cCubeImage
 {
     void* mpVtbl;                        // +0x00
@@ -391,11 +381,12 @@ static __forceinline int PopCount8(u8 b)
 // ---- items of slice s00ff3190 end
 
 // ---- items of slice s00ff4d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_16db738 = 0;      // [0x016db738] planet-embassy presence marker
+extern int  g_16db738;      // [0x016db738] planet-embassy presence marker
 extern void* g_vtbl_cColonySimulator;    // [0x01494ee4]
 struct cGonzagoTimer {
     void __thiscall ctor();                    // 0x00b63890
     void __thiscall dtor();                    // 0x00b638b0
+    void __thiscall Start();                   // 0x00bc30f0
     void __thiscall Restart();                 // 0x00bc3130
     long long __thiscall GetElapsedTime();     // 0x00bc3190
     char pad[0x40];
@@ -411,6 +402,7 @@ struct cColonySimulator {
     void __thiscall OnTick(int a, int b, int c);               // 0x00ff5840
 };
 struct CNounManagerC {
+    void __thiscall RemoveNoun(void* noun);                       // 0x00b225d0
     void* __thiscall GetCurrentTerrainSphere();                   // 0x00f67d90
 };
 struct CObjB8E7D0 {
@@ -917,14 +909,14 @@ cColonySimulator* __thiscall cColonySimulator::ctor()
     m04 = 0;
     mpVtbl = &g_vtbl_cColonySimulator;
     mTimer.ctor();
-    ((SP::cSPTimer*)&mTimer)->Start();
+    mTimer.Start();
     return this;
 }
 
 // @ 0x00ff5a10
 void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
 {
-    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(param_1);
+    ((CNounManagerC*)SP::NounManager())->RemoveNoun(param_1);
     ((cPropertyList*)param_2)->EraseRule(((CToolNoun*)param_1)->mPlaceRef);
     if (((CToolNoun*)param_1)->mPlaceRef == g_16db738) {
         ((SP::cPlayer_s00c7_7380*)((CNounManagerC*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);

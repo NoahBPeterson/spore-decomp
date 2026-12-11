@@ -15,17 +15,21 @@ extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
+extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
+extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
+extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
 struct cViewer { };   // 0x007c4900 (this = the viewer in ecx)
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
+extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 void __fastcall FUN_00efce30(void* p, void* a, void* b, float c);   // 0x00efce30, defined in _at_00ef0000.cpp
 struct Vec3;
@@ -38,35 +42,6 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-struct Vector3Vec;
-namespace EA { namespace Internet { class HTTPHeaders; } }
-namespace SP { class cGameData; }
-namespace EA { namespace Internet {
-struct HTTPRequest {  // defined in SPGonzago/SPClassGetters.cpp
-    EA::Internet::HTTPHeaders& GetHeaders();  // 0x00644a70
-}; } }
-namespace EA {
-struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
-    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
-}; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
-}; }
-struct PathObj_s00c6_7560__g7 {  // defined in SPGonzago/_at_00c60000.cpp
-    void Fn68190(void*);  // 0x00c68190
-};
-struct COrnList {  // defined in SPGonzago/_at_00c60000.cpp
-    void Collect(Vector3Vec*, char*);  // 0x00c688a0
-};
-char PickUpdate(Obj*);  // 0x00efd970
-float f_00eec370(float*, int, int);  // 0x00eec370
-struct XGet;
-int f_00eebf80(XGet*);  // 0x00eebf80
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-void FUN_007dcb00(float*, float const*, float const*);  // 0x007dcb00
-namespace eastl { class allocator; }
-namespace EA { eastl::basic_string<wchar_t, eastl::allocator>* ConvertToString16(eastl::basic_string<wchar_t, eastl::allocator>*, eastl::basic_string<char, eastl::allocator> const&); }  // 0x0093c6d0
 struct cSPVector3;
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
@@ -111,14 +86,17 @@ extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
+extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
+extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
 struct Container {                                     // object at g_mgr+0x30
+    void F_00c688a0(void*, char*);   // 0x00c688a0 (element, &flag)
 };
 struct B34Obj { void F_eeff40(); };                    // 0x00eeff40
 extern B34Obj   g_016c7b34obj;    // 0x016c7b34
@@ -287,9 +265,11 @@ static __forceinline float s_exp(float x)
     sc.u = ((unsigned long long)((long long)dn + 1023)) << 52;
     return (float)(p * sc.d);
 }
+extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
+extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 // ---- items of slice s00f00610 end
@@ -508,6 +488,7 @@ extern float   g_f16c7b9c;        // 0x016c7b9c
 extern float   g_f16c7ba0;        // 0x016c7ba0
 extern "C" void* __fastcall FUN_00f31fd0(void* self); // 0x00f31fd0
 extern "C" void* __cdecl FUN_00efc830(void*);               // 0x00efc830
+extern "C" void* __cdecl FUN_007dcb00(void*, const void*, const void*); // 0x007dcb00
 extern "C" void  __cdecl FUN_00f01140(void*, void*, void*, int, int);   // 0x00f01140
 extern "C" void  __cdecl FUN_00eec940(void*, int);          // 0x00eec940
 extern "C" void  __cdecl SP_QuaternionFromDirections(void*, const void*, const void*); // 0x698180
@@ -520,6 +501,7 @@ struct RectT  { void assign(const void*); };        // 0x00572600 ret 4
 struct PM     { V3* f_b82110(Plane4*, V3*, V3*); };  // 0x00b82110 ret 0xc
 struct SW {                       // EA::Stopwatch at +0xb0
     void ctor(int, int);          // 0x93a560
+    void SetTimeLimit(int, int);  // 0x93a480
 };
 
 struct V4_s00f0_2160 {
@@ -683,6 +665,7 @@ extern uint8_t  g_015ad450[];   // 0x015ad450
 extern "C" void* __cdecl FUN_00eeca30(void*);                  // 0x00eeca30
 extern "C" void  __cdecl FUN_00efcec0(void*, void*);           // 0x00efcec0
 extern "C" void* __cdecl FUN_0067dd60();                       // 0x0067dd60
+extern "C" void* __cdecl EA_ConvertToString16(void*, int);     // 0x0093c6d0
 extern "C" void  __cdecl SPUI_AutoSizeWindowForText(void*, int, int); // 0x00806e40
 extern "C" void  __cdecl EA_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
 extern "C" bool  __cdecl GetYTPrompt();                        // 0x0063b890
@@ -735,6 +718,7 @@ struct RefObj {
     virtual void v0c(int);
 };
 struct NounMgr {
+    void RemoveNoun(void*);           // 0x00b225d0 ret 4
 };
 struct MgrB {
     void f33ce0(int);                 // 0x00b33ce0 ret 4
@@ -791,10 +775,12 @@ struct PL_s00f0_31a0 {
     void f_efebb0(void*);           // 0x00efebb0 ret 4
 };
 struct Vec30_s00f0_31a0 {
+    void add(void*);                  // 0x00c68190 ret 4
     void check(void*, bool*);         // 0x00c688a0 ret 8
     void clear();                     // 0x00c68840
 };
 struct CamObj {
+    float* f_644a70();                // 0x00644a70
     float  f_c37540();                // 0x00c37540
 };
 struct IW {
@@ -934,7 +920,7 @@ void UI::SyncPlacement(int handle, float dt)
         b5 = 1;
         pGame->F45970();
     }
-    Node* n = (Node*)f_00eebf80((XGet*)handle);
+    Node* n = (Node*)FUN_00eebf80((void*)handle);
     Key key;
     FUN_00eec3d0(&key, n);
     float cur = n->f20;
@@ -968,7 +954,7 @@ char UI::ApplyPlacement(void* p)
     FUN_00efe260();
     FwdC6E0(r);
     ((ThV1)vslot(this, 0x18))(this, 1);
-    PickUpdate(r);
+    FUN_00efd970(r);
     void* gd = ((GD*)r)->F_B18530();
     if (gd != 0 && ((Obj*)gd)->fn253e0())
         ((UI*)r)->F_efcde0();
@@ -989,18 +975,18 @@ char UI::ApplyPlacementEx(void* p)
         if (t == (int)m->mp28) return 0;
         if (m->mpSelected != p) F_efec90(p);
         ((COrn*)m->mVec30)->Ed20((int*)t);
-        Node* n = (Node*)f_00eebf80((XGet*)m->mp4);
+        Node* n = (Node*)FUN_00eebf80(m->mp4);
         SNode* s = (SNode*)pGame->F3E8A0(n->vtable);
         char* base = n->p28;
         if (s->b20 == 0) {
             char flag = 0;
-            ((COrnList*)m->mVec30)->Collect(base + m->mIndex * 0x34 + 0x1c, &flag);
+            ((Container*)m->mVec30)->F_00c688a0(base + m->mIndex * 0x34 + 0x1c, &flag);
             if (flag) *(uint32_t*)(base + m->mIndex * 0x34 + 0x30) = 2;
         } else {
             int count = (int)((n->p2c - n->p28) / 0x34);
             for (int i = 0; i < count; i++) {
                 char flag = 0;
-                ((COrnList*)m->mVec30)->Collect(base + i * 0x34 + 0x1c, &flag);
+                ((Container*)m->mVec30)->F_00c688a0(base + i * 0x34 + 0x1c, &flag);
                 if (flag) *(uint32_t*)(base + i * 0x34 + 0x30) = 2;
             }
         }
@@ -1014,7 +1000,7 @@ char UI::ApplyPlacementEx(void* p)
     else if (e0) skip = true;
     if (!skip) {
         if (b6 != 0) {
-            void* h = f_00eebf80((XGet*)p);
+            void* h = FUN_00eebf80(p);
             FUN_00eef7d0(h);
         }
         pGame->F45A80();
@@ -1039,7 +1025,7 @@ char UI::ApplyPlacementEx(void* p)
             if (f) f[1] &= ~8u;
         }
     }
-    void* h2 = f_00eebf80((XGet*)p);
+    void* h2 = FUN_00eebf80(p);
     void* r2 = f_00eec0d0(pGame->F445C0(h2));
     char c = CheckObject(r2);
     pGame->F3BBD0((int)r2, c == 0);
@@ -1143,7 +1129,7 @@ void UI::Teardown()
     if (m->mpSelected != 0) { void* o = m->mpSelected; m->mpSelected = 0; do_release(o); }
     if (m->mp10 != 0) { void* o = m->mp10; m->mp10 = 0; do_release(o); }
     g_16c7d74 = (g_16c7d74 == 0.0f) ? 1.0f : 0.0f;
-    void* at = EA::Audio::GetSystemAT();
+    void* at = FUN_00a206f0();
     if (at != 0) {
         ((ThV1)vslot(at, 0x38))(at, 0x3cdd1a9);
         ((ThV2)vslot(at, 0x40))(at, 0x34753a7, (int)0xa984aa45u);
@@ -1245,7 +1231,7 @@ char UI::AddObject(void* unused)
     SetObject(r);
     pGame->F36450((int)r, (int)this->p10, 0);
     ((ThV1)vslot(this, 0x18))(this, 1);
-    PickUpdate(r);
+    FUN_00efd970(r);
     g_016c7b34obj.F_eeff40();
     void* gim = SP::GameInputManager();
     ((ThV2)vslot(gim, 0x64))(gim, 0xc9d8638f, 1);
@@ -1280,7 +1266,7 @@ void BuildScene()
 {
     Mgr* m = (Mgr*)g_mgr;
     void* sel = m->mpSelected;
-    Node* n = (Node*)f_00eebf80((XGet*)sel);
+    Node* n = (Node*)FUN_00eebf80(sel);
     uint32_t handle = (uint32_t)(size_t)FUN_00b18e00(sel);
     Vec3 base = n->pos;
     float radius = m->f78;
@@ -1326,7 +1312,7 @@ void BuildScene()
         f00eed720((cNoun*)n, (SpinOwner*)((size_t)handle), (SpinOut*)&flags);
         uint32_t f = (uint32_t)((handle >> 4) & 1);
         uint32_t sel2 = 1;
-        float dist = f_00eec370(&n->pos, f, &sel2);
+        float dist = FUN_00eec370(&n->pos, f, &sel2);
         n->f220 = dist;
         char c81 = 0, c82 = 0;
         FUN_00eec8e0(n, &c82, &c81);
@@ -1486,7 +1472,7 @@ void PL::f02160()
         return;
     }
 
-    Big* eso = (Big*)f_00eebf80((XGet*)m->fC);
+    Big* eso = (Big*)FUN_00eebf80(m->fC);
     void* w10 = m->f10;
     int state = (int)((void*(__thiscall*)(void*))((void**)*(void**)w10)[0x38 / 4])(w10);
 
@@ -1620,7 +1606,7 @@ void PL::f02700()
 {
     void* fC = MGR->fC;
     void* it = FUN_00b18e00(fC);
-    f_00eebf80((XGet*)fC);
+    FUN_00eebf80(fC);
 
     Plane4 plane;
     plane.build();                       // 0x00efd8e0
@@ -1779,7 +1765,7 @@ PL* PL::f02b80()
     *(int*)(s + 0xa8) = 0;
     *(int*)(s + 0xac) = 0;
     sw->ctor(4, 0);
-    ((EA::LimitStopwatch*)sw)->SetTimeLimit(0, 0);
+    sw->SetTimeLimit(0, 0);
     return this;
 }
 
@@ -1865,7 +1851,7 @@ void __cdecl destroy_global_2dd0()
 void PL::f02e00()
 {
     if (!g_mgr) return;
-    Big* obj = (Big*)f_00eebf80((XGet*)MGR->f4);
+    Big* obj = (Big*)FUN_00eebf80(MGR->f4);
     if (!obj) return;
     GObj_s00f0_2160* scene = (GObj_s00f0_2160*)((GObj_s00f0_2160*)pGame)->f3e8a0(obj->h0);
 
@@ -1934,7 +1920,7 @@ void PL::f03010()
 void PL::f030a0()
 {
     if (!g_mgr) return;
-    Big* obj = (Big*)f_00eebf80((XGet*)MGR->f4);
+    Big* obj = (Big*)FUN_00eebf80(MGR->f4);
     if (!obj) return;
     (*(GObj_s00f0_2160*)pGame).f45970();
 
@@ -1959,7 +1945,7 @@ void PL::f030a0()
 void PL_s00f0_31a0::f031a0()
 {
     if (g_mgr) {
-        Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)(*(void**)((char*)g_mgr + 4)));
+        Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(*(void**)((char*)g_mgr + 4));
         if (o)
             pC->assign(o);
     }
@@ -1969,7 +1955,7 @@ void PL_s00f0_31a0::f031a0()
 void PL_s00f0_31a0::f031d0()
 {
     void* current = MGR_s00f0_31a0->f4;
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)current);
+    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(current);
     if (o) {
         Big_s00f0_31a0 tmp;
         tmp.copyFrom(o);
@@ -2018,7 +2004,7 @@ bool PL_s00f0_31a0::f03320()
         return true;
     }
     ((Tut*)g_016c7b34)->f_eeff80();
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)MGR_s00f0_31a0->f4);
+    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->f4);
     GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00eeca30(o);
     void* w = FUN_00ae66d0(g);
     if (!o) {
@@ -2050,7 +2036,7 @@ bool PL_s00f0_31a0::f03320()
 void PL_s00f0_31a0::f03440()
 {
     void* h = MGR_s00f0_31a0->fC;
-    void* o = f_00eebf80((XGet*)h);
+    void* o = FUN_00eebf80(h);
     GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00(h);
 
     if (h) {
@@ -2068,8 +2054,8 @@ void PL_s00f0_31a0::f03440()
             if ((void*)r == MGR_s00f0_31a0->f28) {
                 r->v64();
             } else {
-                ((PathObj_s00c6_7560__g7*)((char*)MGR_s00f0_31a0 + 0x30))->Fn68190(r);
-                Big_s00f0_31a0* b = (Big_s00f0_31a0*)f_00eebf80((XGet*)MGR_s00f0_31a0->f4);
+                ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->add(r);
+                Big_s00f0_31a0* b = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->f4);
                 GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)pGame->f3e8a0(*(void**)b);
                 if (*(uint8_t*)((char*)q + 0x20) == 0) {
                     bool ok;
@@ -2138,7 +2124,7 @@ void PL_s00f0_31a0::f03440()
 // @ 0x00f036f0
 bool PL_s00f0_31a0::f036f0()
 {
-    Big_s00f0_31a0* o = (Big_s00f0_31a0*)f_00eebf80((XGet*)MGR_s00f0_31a0->fC);
+    Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->fC);
     GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00(MGR_s00f0_31a0->fC);
     uint8_t b6e = g->b6e;
     if (b6e)
@@ -2261,20 +2247,20 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
     ((PL_s00f0_31a0*)g_15ad328)->f03290();
     FUN_00eef4b0((char*)g_mgr + 0x8c);
 
-    { void* n = MGR_s00f0_31a0->f24; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f24) { void* p = MGR_s00f0_31a0->f24; MGR_s00f0_31a0->f24 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f18; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f18) { void* p = MGR_s00f0_31a0->f18; MGR_s00f0_31a0->f18 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f1c; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f1c) { void* p = MGR_s00f0_31a0->f1c; MGR_s00f0_31a0->f1c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f20; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f20) { void* p = MGR_s00f0_31a0->f20; MGR_s00f0_31a0->f20 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f14; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f14) { void* p = MGR_s00f0_31a0->f14; MGR_s00f0_31a0->f14 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f28; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f28) { void* p = MGR_s00f0_31a0->f28; MGR_s00f0_31a0->f28 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f2c; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f2c) { void* p = MGR_s00f0_31a0->f2c; MGR_s00f0_31a0->f2c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f24; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f24) { void* p = MGR_s00f0_31a0->f24; MGR_s00f0_31a0->f24 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f18; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f18) { void* p = MGR_s00f0_31a0->f18; MGR_s00f0_31a0->f18 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f1c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f1c) { void* p = MGR_s00f0_31a0->f1c; MGR_s00f0_31a0->f1c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f20; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f20) { void* p = MGR_s00f0_31a0->f20; MGR_s00f0_31a0->f20 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f14; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f14) { void* p = MGR_s00f0_31a0->f14; MGR_s00f0_31a0->f14 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f28; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f28) { void* p = MGR_s00f0_31a0->f28; MGR_s00f0_31a0->f28 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f2c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f2c) { void* p = MGR_s00f0_31a0->f2c; MGR_s00f0_31a0->f2c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
 
     ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->clear();
 
-    { void* n = MGR_s00f0_31a0->f5c; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f5c) { void* p = MGR_s00f0_31a0->f5c; MGR_s00f0_31a0->f5c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f60; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f60) { void* p = MGR_s00f0_31a0->f60; MGR_s00f0_31a0->f60 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f54; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f54) { void* p = MGR_s00f0_31a0->f54; MGR_s00f0_31a0->f54 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f58; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f58) { void* p = MGR_s00f0_31a0->f58; MGR_s00f0_31a0->f58 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f5c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f5c) { void* p = MGR_s00f0_31a0->f5c; MGR_s00f0_31a0->f5c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f60; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f60) { void* p = MGR_s00f0_31a0->f60; MGR_s00f0_31a0->f60 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f54; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f54) { void* p = MGR_s00f0_31a0->f54; MGR_s00f0_31a0->f54 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f58; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f58) { void* p = MGR_s00f0_31a0->f58; MGR_s00f0_31a0->f58 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
 
     if (teardown == 0) {
         IW* app = (IW*)SP::App();
@@ -2289,7 +2275,7 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
                 *(float*)((char*)cam + 0x2c30) = p1[0];
                 *(float*)((char*)cam + 0x2c34) = p1[1];
                 *(float*)((char*)cam + 0x2c38) = p1[2];
-                float* p2 = ((EA::Internet::HTTPRequest*)c)->GetHeaders();
+                float* p2 = ((CamObj*)c)->f_644a70();
                 *(float*)((char*)cam + 0x2c3c) = p2[0];
                 *(float*)((char*)cam + 0x2c40) = p2[1];
                 *(float*)((char*)cam + 0x2c44) = p2[2];
@@ -2436,7 +2422,7 @@ void UI_s00f0_31a0::f040e0(int param)
 {
     IW* w = mpLayout->FindWindowByID(0x5650498, true);
     Str16 local;
-    void* r = EA::ConvertToString16(&local, param);
+    void* r = EA_ConvertToString16(&local, param);
     w->v80(*(void**)r);
     char* begin = (char*)local.begin;
     char* end = (char*)local.end;

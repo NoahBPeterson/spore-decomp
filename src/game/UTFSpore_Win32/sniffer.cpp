@@ -4,7 +4,6 @@
 
 #include "game/types.h"
 #include <intrin.h>
-void tsi_DeleteMemhandler(int);  // 0x008d1570
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl strcmp(const char*, const char*);
@@ -22,6 +21,7 @@ extern "C" int   PeekInt16(InputStream*, void*, int);                          /
 extern "C" tsiMemObject* tsi_NewMemhandler(void*);                             // 0x008d11f0
 extern "C" void* tsi_AllocMem(tsiMemObject*, uint32);                          // 0x008d1260
 extern "C" void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
+extern "C" void  tsi_DeleteMemhandler(tsiMemObject*);                          // 0x008d1570
 extern "C" void  tsi_EmergencyShutDown(tsiMemObject*);                         // 0x008d1210
 extern "C" void* New_sfnt_OffsetTable(tsiMemObject*, InputStream*);            // 0x008cd860
 extern "C" void  Delete_sfnt_OffsetTable(void*);                               // 0x008cd910
@@ -35,6 +35,7 @@ extern "C" int   PeekInt16(InputStream*, void*, int);                          /
 extern "C" tsiMemObject* tsi_NewMemhandler(void*);                             // 0x008d11f0
 extern "C" void* tsi_AllocMem(tsiMemObject*, uint32);                          // 0x008d1260
 extern "C" void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
+extern "C" void  tsi_DeleteMemhandler(tsiMemObject*);                          // 0x008d1570
 extern "C" void  tsi_EmergencyShutDown(tsiMemObject*);                         // 0x008d1210
 extern "C" void* New_sfnt_OffsetTable(tsiMemObject*, InputStream*);            // 0x008cd860
 extern "C" void* GetTableDirEntry_sfntClass(void*, uint32);                    // 0x008cebe0

@@ -6,17 +6,6 @@
 #include <math.h>
 #include <intrin.h>
 #include "cSPUILayout.h"
-#include "SP/GonzagoSystems.h"
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
-    void Reserve(int, int);  // 0x00666630
-};
-struct VecHolder {  // defined in SPGonzago/_at_00e30000.cpp
-    void remove_head(unsigned int);  // 0x00e30a60
-};
-namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct FeedItem;
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
@@ -37,6 +26,7 @@ typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
+void* __cdecl FUN_01002bd0();                          // 0x01002bd0 SP::SpaceGameGet
 struct GameDataS {
     void* FUN_00bfc5f0();                              // 0x00bfc5f0 cGameData::SetGameDataOwner2
 };
@@ -57,15 +47,19 @@ struct PanelBaseS {
     void* FUN_00e18600(void* tag, void* arg2);         // 0x00e18600
 };
 struct SimCardMgrS {
+    void  FUN_00e30a60(void* noun);                    // 0x00e30a60
     void  FUN_00e30e20(void* a, u32 b, void* c, void* d, void* e);   // 0x00e30e20
 };
 struct FeedListS {
     void* FUN_00662960(u32 key);                       // 0x00662960 FeedList::Find
 };
 struct FeedItemS {
+    void  FUN_00666630(s32* cnt, u32** base);          // 0x00666630 CFeed::Reserve
 };
 struct UIntVecS {
+    void  FUN_004558a0(u32* pos, const u32* value);    // 0x004558a0 VectorInsertU32
 };
+void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
 void* __cdecl FUN_00f14120(void* self, void* fmt, ...); // 0x00f14120
 void* __cdecl FUN_010634b0(void* self, void* a, float b);  // 0x010634b0
 void  __cdecl FUN_00807cb0(void* a, void* b, int c);   // 0x00807cb0
@@ -182,8 +176,8 @@ u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
   if (tag == (s32)0xb3d53f95) {
     char* p19c = *(char**)(p + 0x19c);
     void* noun = *(void**)(p19c + 0x17c);
-    char* mgr = (char*)SP::MissionUI();
-    ((VecHolder*)*(void**)(mgr + 0x5c))->remove_head(noun);
+    char* mgr = (char*)FUN_00b3d3f0();
+    ((SimCardMgrS*)*(void**)(mgr + 0x5c))->FUN_00e30a60(noun);
     char* nd = *(char**)((char*)arg2 + 0x10);
     char* old = *(char**)(p + 0x19c);
     if (nd != old) {
@@ -206,7 +200,7 @@ u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
 void __fastcall FUN_01064080(void* self, void* /*edx*/)
 {
   char* p = (char*)self;
-  char* game = (char*)SP::SpaceGameGet();
+  char* game = (char*)FUN_01002bd0();
   char* tribe = (char*)((GameDataS*)game)->FUN_00bfc5f0();
 
   char* feed = (char*)((FeedListS*)*(void**)(p + 0x1a4))->FUN_00662960(0x62146e6d);
@@ -215,7 +209,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
   // Feed source: count + begin pointer of the tribe's badge-noun list.
   s32 cnt;
   u32* base;
-  ((CFeed*)feed)->Reserve(&cnt, &base);
+  ((FeedItemS*)feed)->FUN_00666630(&cnt, &base);
 
   // Selected nouns accumulate into a local eastl-style vector.
   u32* sel = 0;        // begin                 [esp+0x3c]
@@ -238,7 +232,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
             sel = cur + 1;
             if (cur != 0) *cur = noun;
           } else {
-            ((SpUIntVector*)&sel)->DoInsertValue(sel, &noun);
+            ((UIntVecS*)&sel)->FUN_004558a0(sel, &noun);
             sel = selEnd;
           }
           break;
@@ -248,7 +242,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
             sel = cur + 1;
             if (cur != 0) *cur = noun;
           } else {
-            ((SpUIntVector*)&sel)->DoInsertValue(sel, &noun);
+            ((UIntVecS*)&sel)->FUN_004558a0(sel, &noun);
             sel = selEnd;
           }
           break;
@@ -296,7 +290,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
         if (it != tribe + 0x34) {
           u32 key = *(u32*)(feed + 0x14);
           anyInv = 1;
-          char* mgr = (char*)SP::MissionUI();
+          char* mgr = (char*)FUN_00b3d3f0();
           ((SimCardMgrS*)*(void**)(mgr + 0x5c))->FUN_00e30e20((void*)noun, key, (void*)0xf45f7d78, 0, 0);
         }
       }
@@ -363,7 +357,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
       char* icon = *(char**)(feed + 0xa0);
       (*(void(__thiscall**)(char*, u32))(*(void***)icon + 0x50 / 4))(
           icon, *(u32*)(feed + 0x17c));
-      char* mgr = (char*)SP::MissionUI();
+      char* mgr = (char*)FUN_00b3d3f0();
       ((SimCardMgrS*)*(void**)(mgr + 0x5c))->FUN_00e30e20((void*)*(u32*)(feed + 0x17c),
                    *(u32*)(p + 0x14), (void*)0x2c765c39, 0, 0);
     }

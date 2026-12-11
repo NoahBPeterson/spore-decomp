@@ -16,8 +16,6 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
 void operator delete[](void*);  // 0x00f47380
-class cBlock;
-AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>*, AutoRef<cBlock>*, AutoRef<cBlock>*, AutoRef<cBlock> const*);  // 0x005aa740
 
 // ---- items of slice s005a9d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class cBigThing {
@@ -800,6 +798,9 @@ class cSPEditorManipulationObject_s005a_d9a0 : public EA::COM::IUnknown32_s005a_
 };
 }
 namespace SP {
+EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* remove_copy(EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* first, EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* last,
+                                              EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* result,
+                                              const EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>& value);  // FUN_005aa740
 }
 namespace SP {
 inline EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* remove(EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* first, EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* last,
@@ -807,7 +808,7 @@ inline EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* remove(EA::AutoRefCount<cSPE
   first = eastl::find(first, last, value);
   if (first != last) {
     EA::AutoRefCount<cSPEditorBlock_s005a_d9a0>* i(first);
-    return RemoveCopyBlocks(++i, last, first, value);
+    return remove_copy(++i, last, first, value);
   }
   return first;
 }

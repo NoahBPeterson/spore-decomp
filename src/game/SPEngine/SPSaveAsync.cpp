@@ -8,17 +8,6 @@
 #include "SP/cString.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
-namespace SP {
-struct cJob {  // defined in SPEngine/SPJobManager.cpp
-    void AddDependency(SP::cJob*);  // 0x00691380
-    void AddWeakDependency(SP::cJob*);  // 0x006913c0
-}; }
-namespace EA { namespace IO {
-struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
-}; } }
-struct ObjSec6;
-unsigned int FUN_006b4390(ObjSec6**);  // 0x006b4390
 namespace EA { namespace IO {
 struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
@@ -85,6 +74,7 @@ struct ProvPtr6 {
 struct Stream6 {
   ~Stream6();   // 0x0093bde0
   void* GetData();   // 0x0093ba70
+  void SetData(uint32_t p, uint32_t n, int a, int b, uint32_t c);   // 0x0093be30
 virtual void v0();
 virtual void v1();
 virtual void v2();
@@ -178,6 +168,8 @@ struct cJob {
     int  AddRef();                          // 0x0068f950
     int  Release();                         // 0x00690120
     void Wait();                            // 0x006926b0
+    void AddWeakDependency(cJob* pOther);   // 0x006913c0
+    void AddDependency(cJob* pOther);       // 0x00691380
     int  GetStatus();                       // 0x006909b0
     void SetResult(void* pValue);           // 0x0068f9b0
 };
@@ -190,6 +182,7 @@ struct MutexScopedLock {
 void* __cdecl FUN_0068f4d0();      // 0x0068f4d0 cJobManager getter
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
 int   __cdecl FUN_00695cf0(void* p);   // 0x00695cf0
+int   __cdecl FUN_006b4390(void** p);  // 0x006b4390
 void  __cdecl FUN_006b4710();      // 0x006b4710
 void  __cdecl FUN_006b4720();      // 0x006b4720
 void  __cdecl FUN_006b4b50();      // 0x006b4b50
@@ -431,7 +424,7 @@ bool Job6B::Prepare(JobCtx6* c)
       uint32_t d = svc->Detach();
       if (ok) {
         ((EA::IO::GraphicsFactoryAsyncRequest*)&strm)->Attach(0, 0);
-        ((EA::IO::MemoryStream_s0093_b9e0*)&strm)->SetData(m48, m4c, 1, 1, d);
+        strm.SetData(m48, m4c, 1, 1, d);
         c->Done(0);
         return true;
       }
@@ -490,7 +483,7 @@ void __cdecl FUN_006b47a0(cJob* p)
 {
     if (gSaveJobReady == 1) {
         MutexScopedLock lock(&g_saveMutex);
-        ((SP::cJob*)p)->AddWeakDependency(g_saveJob);
+        p->AddWeakDependency(g_saveJob);
         if (p != g_saveJob) {
             cJob* old = g_saveJob;
             if (p)
@@ -648,7 +641,7 @@ bool JobBaseB::Complete()
         job2->mpCallback = (void*)&FUN_006b4710;
         job2->mpCallbackData = self;
         job2->SetResult(self);
-        ((SP::cJob*)job1)->AddDependency(job2);
+        job1->AddDependency(job2);
         job1->mThreadAffinity = 4;
         job1->mpCallback = (void*)&FUN_006b4720;
         job1->mpCallbackData = self;

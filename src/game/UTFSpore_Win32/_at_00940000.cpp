@@ -12,11 +12,6 @@ extern "C" char g_1667bad[];
 #include <stdlib.h>
 #include "EA/Sockets/Address.h"
 #include "EA/Sockets/NameLookup.h"
-namespace EA { namespace Thread {
-struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
-    int Lock(unsigned int const&);  // 0x009221b0
-    int Unlock();  // 0x00922270
-}; } }
 unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 
 // unnamed retail callees and globals (address in the comment)
@@ -146,6 +141,8 @@ struct CacheNode {
 };
 struct MutexLike {
     EAMutexData mData;
+    void Lock(unsigned id);                         // 0x9221b0
+    void Unlock();                                  // 0x922270
     MutexLike(const void* name, bool recursive);    // 0x9222a0
     ~MutexLike();                                   // 0x922130
 };
@@ -335,17 +332,17 @@ unsigned int LayoutCache::Resolve(const char* name)
 {
     if (Sockets_IPIsValid(name))
         return Sockets_ParseAddress((char*)name);
-    ((EA::Thread::Mutex*)&mMutex)->Lock((unsigned)g_mutexTimeout_143f9c4);
+    mMutex.Lock((unsigned)g_mutexTimeout_143f9c4);
     unsigned int* cached = FindCached(name);
     if (cached != 0) {
         unsigned int addr = *cached;
-        ((EA::Thread::Mutex*)&mMutex)->Unlock();
+        mMutex.Unlock();
         return addr;
     }
     unsigned int addr = Sockets_LookupName(name, mDefaultTimeout);
     if (addr != (unsigned int)-1)
         AddToCache(name, addr, 0);
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
+    mMutex.Unlock();
     return addr;
 }
 

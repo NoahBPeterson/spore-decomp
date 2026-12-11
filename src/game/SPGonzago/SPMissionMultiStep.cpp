@@ -14,10 +14,6 @@
 #pragma warning(disable: 4100)
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-struct MissionWideString;
-struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
-    void GetText(MissionWideString*, int);  // 0x00c487d0
-};
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
     void SetState(unsigned int);  // 0x00c47cc0
@@ -57,6 +53,7 @@ struct CMissionOps {
     void  FUN_00c485e0();                      // 0xc485e0
     void  FUN_00c46b80();                      // 0xc46b80
     void  FUN_00c485d0();                      // 0xc485d0
+    void  FUN_00c487d0(u32 a, void* b);        // 0xc487d0 GetText
     void  FUN_00c485b0();                      // 0xc485b0 SP::cSPMission::Accept
     u8    FUN_00c45d80(u32 a);                 // 0xc45d80
 };
@@ -417,13 +414,13 @@ void cMissionMultiStep::FUN_00c5a180(u32 idx, void* out)
             if (s >= 2) {
                 if (s > 3) {
                     if (s == 9) {
-                        ((cSPMission_s00c4_7a10*)MOPS(m))->GetText(tbl[idx], out);
+                        MOPS(m)->FUN_00c487d0(tbl[idx], out);
                     }
                 } else {
                     if (!SUBV(m)->IsDone()) {
-                        ((cSPMission_s00c4_7a10*)MOPS(m))->GetText(tbl[idx], out);
+                        MOPS(m)->FUN_00c487d0(tbl[idx], out);
                     } else {
-                        ((cSPMission_s00c4_7a10*)MOPS(m))->GetText(tbl[idx + 5], out);
+                        MOPS(m)->FUN_00c487d0(tbl[idx + 5], out);
                     }
                 }
             }
@@ -454,12 +451,12 @@ void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
             if (s == 3) {
                 u8 done = (*(u8(__thiscall**)(void*))((char*)vtbl(m) + 0xf8))(m);
                 if (!done) {
-                    ((cSPMission_s00c4_7a10*)MOPS(m))->GetText(tbl[idx + 5], out);
+                    MOPS(m)->FUN_00c487d0(tbl[idx + 5], out);
                 } else {
-                    ((cSPMission_s00c4_7a10*)MOPS(m))->GetText(tbl[idx + 10], out);
+                    MOPS(m)->FUN_00c487d0(tbl[idx + 10], out);
                 }
             } else if (s == 9) {
-                ((cSPMission_s00c4_7a10*)MOPS(m))->GetText(tbl[idx], out);
+                MOPS(m)->FUN_00c487d0(tbl[idx], out);
             }
         }
     }
@@ -488,12 +485,12 @@ void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
             if (s == 3) {
                 u8 done = (*(u8(__thiscall**)(void*))((char*)vtbl(m) + 0xf8))(m);
                 if (!done) {
-                    ((cSPMission_s00c4_7a10*)MOPS(m))->GetText(tbl[idx + 5], out);
+                    MOPS(m)->FUN_00c487d0(tbl[idx + 5], out);
                 } else {
-                    ((cSPMission_s00c4_7a10*)MOPS(m))->GetText(tbl[idx + 10], out);
+                    MOPS(m)->FUN_00c487d0(tbl[idx + 10], out);
                 }
             } else if (s == 9) {
-                ((cSPMission_s00c4_7a10*)MOPS(m))->GetText(tbl[idx], out);
+                MOPS(m)->FUN_00c487d0(tbl[idx], out);
             }
         }
     }

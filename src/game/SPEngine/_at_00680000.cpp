@@ -25,28 +25,6 @@ extern "C" void FUN_00753fb0();
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
 void operator delete[](void*);  // 0x00f47380
-struct ContC;
-struct IRd12;
-namespace eastl { class allocator; }
-namespace EA { namespace Thread {
-struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
-    int Unlock();  // 0x00922270
-}; } }
-namespace EA { namespace ArgScript {
-struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
-    int NumArguments() const;  // 0x00837f30
-}; } }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-struct MapC0b {  // defined in SPEngine/_at_00680000.cpp
-    void LoadEntries(ContC*, IRd12*);  // 0x006812c0
-};
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
     bool CloseB();  // 0x0087cff0
@@ -232,6 +210,7 @@ struct VU32 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpEndCap;
+    void DoIns_4558a0(uint32_t* pos, int* val);   // 0x004558a0
 };
 struct S16 {
     void* f0;
@@ -826,6 +805,7 @@ struct WStr {
       operator delete[](mpBegin);
   }
   WStr& operator=(const WStr& x);                  // 0x5c3d90
+  void Assign(const wchar_t* b, const wchar_t* e); // 0x423650
   void push_back(wchar_t c);                       // 0x4f6510
   void AllocateSelf(int n);                        // 0x429760
   void RangeInitialize(const wchar_t* p);          // 0x579a90
@@ -855,6 +835,7 @@ extern EntryVec g_entryVec;                      // 0x15fea00
 namespace EA {
 namespace ArgScript {
 class cArguments_s0068_7c20 { public:
+  int NumArguments();                            // 0x837f30
   char* operator[](int i);                       // 0x837f20
 };
 }
@@ -926,6 +907,7 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void SetNameCallbacks(void* a, void* b);                  // 0x08dd8d0
+extern "C" void* GetResourceManager();                               // 0x067dcd0
 extern "C" char gAllocTag[];         // 0x13ebc58 "App"
 extern "C" char gEASTLFile[];        // 0x13ebb38 allocator.h path
 extern "C" void  FUN_0068d1a0();
@@ -940,7 +922,7 @@ void  GetUptime(u32* out);                                                      
 extern "C" u8    gSerTag[];                                                    // 0x140369c
 typedef bool (__thiscall *StreamFn2)(void* self, const void* p, int n);
 extern "C" u32  gMaskTable[];        // 0x1403618
-extern "C" u32 gHMNameMagic = 0x5e3ce732;        // 0x152ca8c
+extern "C" u32  gHMNameMagic;        // 0x152ca8c
 struct IWriter {
     virtual void v0();
     virtual void v1();
@@ -1086,6 +1068,7 @@ namespace Thread {
 struct Mutex_s0068_e670 {
     uint32_t _[12];
     void Lock(unsigned int nameId);   // ?Lock@Mutex@Thread@EA@@QAEXI@Z   0x09221b0
+    void Unlock();                    // ?Unlock@Mutex@Thread@EA@@QAEXXZ 0x0922270
 };
 }
 }
@@ -1216,7 +1199,7 @@ extern "C" void  __cdecl Elem1800TailDtor(void*);             // 0x0680730
 struct Obj1800CtorT { void ctor(const void* src); };               // 0x0681800
 struct ObjB50AssignT { void assign(const void* src); };            // 0x0681b50
 struct ObjACtorT { void ctor(const void* src); };                  // 0x0681a10 (thiscall)
-struct LoadEntriesT { };             // 0x06812c0
+struct LoadEntriesT { void load(void* out, IRd* r); };             // 0x06812c0
 struct ReadStrKeyT  { void read(void* out, IRd* r); };             // 0x0680560
 struct S8_s0068_2f40 {
     char* mpBegin; char* mpEnd; char* mpCap;
@@ -1451,7 +1434,7 @@ void __stdcall ReadVecU32(VU32* v, IRd12* s)
             if (p)
                 *p = (uint32_t)value;
         } else {
-            ((SpUIntVector*)v)->DoInsertValue(v->mpEnd, &value);
+            v->DoIns_4558a0(v->mpEnd, &value);
         }
     }
 }
@@ -1891,7 +1874,7 @@ void SerCtx::LoadMap1(Map1* map, IRd* r)
             ((S8_s0068_3f80*)&val->mStr)->Resize(len, 0);
             r->Read(val->mStr.mpBegin, len);
         }
-        ((MapC0b*)this)->LoadEntries((ContC*)&val->mVec, (IRd12*)r);
+        ((LoadEntriesT*)this)->load(&val->mVec, r);
     }}
 
 // Destruction view of Factory (0x00683f80): no own vtable store on entry (novtable). The buffer's erase (0x680b70) and
@@ -2042,7 +2025,7 @@ void ObjLoaderT::load1800(void* vec, IRd* r)
         ReadInt32(r, &elem.i58, 1, 0);
         ReadInt32(r, &elem.i5c, 1, 0);
         ReadInt32(r, &elem.i60, 1, 0);
-        ((MapC0b*)self)->LoadEntries((ContC*)&elem.entries, (IRd12*)r);
+        ((LoadEntriesT*)self)->load(&elem.entries, r);
         int n;
         r->Read(&n, 4);
         for (int j = 0; j < n; ++j) {
@@ -2563,16 +2546,16 @@ void EntrySet(int id, unsigned char b, int a3, const WStrRange* p4, const WStrRa
     g_entryVec.mpBegin[res].b = b;
   g_entryVec.mpBegin[id].a3 = a3;
   if (res == id && p4 != (const WStrRange*)&g_entryVec.mpBegin[res].name)
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_entryVec.mpBegin[res].name)->assign(p4->begin, p4->end);
+    g_entryVec.mpBegin[res].name.Assign(p4->begin, p4->end);
   if (p5 != (const WStrRange*)&g_entryVec.mpBegin[id].other)
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_entryVec.mpBegin[id].other)->assign(p5->begin, p5->end);
+    g_entryVec.mpBegin[id].other.Assign(p5->begin, p5->end);
 }
 
 // @ 0x00688570
 void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
 {
   if (mpEntries) {
-    int n = ((EA::ArgScript::cArguments*)args)->NumArguments();
+    int n = args->NumArguments();
     if ((unsigned)(n - 4) <= 1) {
       int id = atol(args->operator[](1));
       int capped = FUN_00687bc0(id);
@@ -2871,7 +2854,7 @@ void Citizen::Init(void* param_2, void* param_3, u32 param_4)
     if (!mInsertResult.found)
         node->mVal += 1;
     *out = node->mVal;
-    void* mgr = EA::ResourceMan::GetManager();
+    void* mgr = GetResourceManager();
     if (mgr != 0) {
         while (FUN_006b22f0(out) != 0) {
             node->mVal += 1;
@@ -3539,7 +3522,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         mJob = newJob;
         if (prev) prev->Release();
     }
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
+    mMutex.Unlock();
     ((SP::cJob*)target)->AddWeakDependency(old.mpObject);
     return true;
 }

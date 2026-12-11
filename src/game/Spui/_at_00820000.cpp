@@ -19,19 +19,6 @@ extern "C" char g_13f6b3c[];
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
 void operator delete[](void*);  // 0x00f47380
-struct Batch2D;
-struct IRenderMode;
-namespace EA { namespace UTFWin { struct IRenderable_s0095_4a00; } }
-namespace EA { namespace UTFWin {
-struct Draw2D_s0095_4a00 {  // defined in UTFSpore_Win32/Draw2D.cpp
-    EA::UTFWin::IRenderable_s0095_4a00* Flush();  // 0x009557c0
-}; } }
-struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
-    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
-};
-struct CM {  // defined in UTFSpore_Win32/Types.cpp
-    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
-};
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void RotateX(float);  // 0x0095eb00
     void RotateY(float);  // 0x0095ec30
@@ -492,9 +479,11 @@ class IRC {
 };
 class cRender2D {
  public:
+  IRef* F9557c0();   // 0x009557c0
 };
 class RenderContext {
  public:
+  cRender2D* Begin2D(IText* r);  // 0x0095bc10
 };
 IWin* F951d50();   // 0x00951d50
 class cWrap : public IResBase, public IRC {
@@ -749,6 +738,7 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
 struct V3 { float x, y, z; };
 struct Mat {
+  void RotateAxis(const V3& axis, float a);   // 0x0095f5c0
 };
 struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
   float mRotAxisX, mRotAxisY, mRotAxisZ;   // +0x64 .. +0x6f
@@ -958,7 +948,7 @@ struct Prop {                   // Pool16 record
 
 // ---- items of slice s0082dc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_d3d;            // 0x16f89d0
-void* g_counter = 0;        // 0x16f6e78
+extern void* g_counter;        // 0x16f6e78
 struct ImgHolder { int mDummy; void GetImageResource(void* r); };
 struct LayerWinProc {
   char pad0[0x178];
@@ -1052,7 +1042,7 @@ cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
   *out = w;
   ((IRef*)(*out))->AddRef();
   IText* target = (*out)->mC.p;
-  (*out)->m14 = ((RenderCtx*)ctx)->Begin2D(target);
+  (*out)->m14 = ctx->Begin2D(target);
   return (*out)->m14;
 }
 
@@ -1060,7 +1050,7 @@ cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
 void __cdecl EndRender(RenderContext* ctx, cWrap* w)
 {
   if (w && w->m14) {
-    IRef* r = ((EA::UTFWin::Draw2D_s0095_4a00*)w->m14)->Flush();
+    IRef* r = w->m14->F9557c0();
     w->m10 = r;
     w->m14 = 0;
   }
@@ -1260,7 +1250,7 @@ void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
     case 0: ((Mat4*)pMat)->RotateX(a); return;
     case 1: ((Mat4*)pMat)->RotateY(a); return;
     case 2: ((Mat4*)pMat)->RotateZ(a); return;
-    case 3: ((CM*)pMat)->SetRotationAtLeast2(*(V3*)&mRotAxisX, a); return;
+    case 3: pMat->RotateAxis(*(V3*)&mRotAxisX, a); return;
   }
 }
 

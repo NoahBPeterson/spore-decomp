@@ -19,7 +19,6 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
-void AudioSetEvent9(void*, int);  // 0x009fbcd0
 namespace EA { namespace Random {
 struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
     double GenerateDouble();  // 0x009362d0
@@ -330,7 +329,7 @@ public:
     bool  ClearClasses();                                                                // 0xa66d60
     bool  FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out);                         // 0xa66de0
     bool  Unbind(uint32_t key, const char*, void* value);                                          // 0xa66e30
-    bool Unbind(unsigned int, char const*, void*);                                  // 0xa66e30 (3-arg wrapper)
+    void  VguiBind(uint32_t a, uint32_t b, uint32_t c);                                  // 0xa66e30 (3-arg wrapper)
     __declspec(noinline) void* BindX(EA::Audio::Eapd::t_symbol s);                       // 0xa66ec0
     __declspec(noinline) EA::Audio::Eapd::t_pd* FindByClass(uint32_t key, const char* name, EA::Audio::Eapd::t_class* cls); // 0xa66f10
     __declspec(noinline) void  SendBang(EA::Audio::Eapd::t_symbol s);                    // 0xa66f70
@@ -368,7 +367,7 @@ public:
 float gHitDefaultForce = 200.0f;                                              // 0x01550aa8
 float gHitForceScale = 1.0f;                                                // 0x01550aac
 float gHitBodyScale = 1.5f;                                                 // 0x01550ac4
-CppRandom gCreatureEventRandom;                                      // 0x0166b4b8
+extern CppRandom gCreatureEventRandom;                                      // 0x0166b4b8
 
 extern "C" {
 extern EA::Audio::Eapd::t_symbol gEmptySymbol;                              // 0x0167589c
@@ -421,6 +420,7 @@ bool EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float
                        EA::Swarm::cIVisualEffect** outEffect);                      // 0x009fc050
 void AudioSetEvent1(EA::Swarm::cIVisualEffect* event, float maxDistance);           // 0x009fbd50
 void AudioSetEvent5(EA::Swarm::cIVisualEffect* event, const void* value);           // 0x009fbd30
+void AudioSetEvent9(EA::Swarm::cIVisualEffect* event, const float* value);          // 0x009fbcd0
 void AudioSetEvent10(EA::Swarm::cIVisualEffect* event, float value);                // 0x009fbcf0
 unsigned int PlaySound(const char* name, nSPCreatureAnim::creature_instance_data* creature,
                        int soundId, const float* pos, char a, uint32_t b, float volume); // 0x009a5090
@@ -1422,7 +1422,7 @@ void SymbolManager::BindingsTypedmessDispatch(uint32_t a, uint32_t, uint32_t c, 
 // @ 0x00a671b0
 void sys_vgui(uint32_t a, uint32_t b, uint32_t c)
 {
-    GetSymbolManager()->Unbind(a, b, c);
+    GetSymbolManager()->VguiBind(a, b, c);
 }
 
 // @ 0x00a671d0

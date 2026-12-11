@@ -18,7 +18,6 @@ using SP::cSPPlanetaryArtifact;
 using SP::cInputStrategy;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
-namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 class cSPSpaceToolData_s0104_e060;
 struct Key;
 namespace SP {
@@ -169,9 +168,13 @@ struct cWalkAroundInputStrategy
 Vec3 gnComparePos;                                      // 0x016e395c
 float gfNegativeOne = -1.0f;                            // 0x013eb1bc
 CSpaceTokenTranslator* gpSpaceTokenTranslator;          // 0x016e0d08
+SimGame*       SpaceGameGet();                          // 0x01002bd0
+CNounManager*  GetNounManager();                        // 0x00b3d300
 CPlanet*       GetActivePlanet();                       // 0x01021260
+CToolManager* FUN_00b3d3d0();                           // 0x00b3d3d0
 void FUN_00c878d0(Vec3 key, CToolRef* pOut);            // 0x00c878d0 (cdecl)
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
+CUIEventLog* EventLog();                                // 0x00b3d3e0
 // ---- items of slice s0107c1e0 end
 
 // ---- items of slice s0107c4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -467,7 +470,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     tool.mpTool = 0;
                     if (eState == 4)
                     {
-                        SP::SpaceTrading()->CollectSpicePile(0, pNoun);
+                        FUN_00b3d3d0()->CollectSpicePile(0, pNoun);
                     }
                     else if (eState == 5)
                     {
@@ -475,7 +478,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                         Vec3* pPos = pNoun->FUN_00ad2620(&pos);
                         FUN_00c878d0(*pPos, tool.FUN_00c463d0());
                         if (tool.mpTool != 0)
-                            SP::SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpTool, 0, 1);
+                            SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpTool, 0, 1);
                         if (tool.mpTool != 0)
                             tool.mpTool->vfn02();
                     }
@@ -487,16 +490,16 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                         {
                             CTool* pTool = tool.mpTool;
                             pTool->mField_7c = mField_11c->mField_638;
-                            SP::SpaceGameGet()->GetPlayerInventory()->UseTool(pTool, 0, 1);
+                            SpaceGameGet()->GetPlayerInventory()->UseTool(pTool, 0, 1);
 
-                            CIntVector* pInts = (CIntVector*)((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->f5180(0xf);
+                            CIntVector* pInts = (CIntVector*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180(0xf);
                             ((SP::cTelemetryItem*)pInts)->SetDataSize(9);
                             pInts->mpData[7] = *pTool->vfn06();
                             pInts->mpData[8] = 5;
 
                             gpSpaceTokenTranslator->mField_3c = pTool->mField_7c;
                             gpSpaceTokenTranslator->mField_14 = pTool;
-                            SP::EventLog()->PostFeedbackEvent(0xc417e56d, 0x131a9f54, 0, 0, 1, 0);
+                            EventLog()->PostFeedbackEvent(0xc417e56d, 0x131a9f54, 0, 0, 1, 0);
                         }
                         if (tool.mpTool != 0)
                             tool.mpTool->vfn02();
@@ -511,7 +514,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                 RemoveArtifact(pPlanet->mField_13c, pos, mField_11c->mField_638);
             }
 
-            SP::NounManager()->RemoveNoun(mField_11c);
+            GetNounManager()->RemoveNoun(mField_11c);
 
             CNoun* pOld = mField_11c;
             if (pOld != 0)

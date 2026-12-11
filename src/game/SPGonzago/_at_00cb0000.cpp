@@ -9,16 +9,6 @@
 #include <new>
 #include "EA/UTFWin/Transform.h"
 #include "SP/GonzagoSystems.h"
-#include "rw/math/fpu/VectorTemplates.h"
-struct Ctx;
-struct SweepOut;
-float SweepTick(Ctx*, Vec3 const*, Vec3 const*, float, SweepOut*);  // 0x00cb1270
-struct cSweepResult_s00af_7c60;
-bool SweepSphereVsTerrain(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0> const*, float, float, unsigned int, bool, cSweepResult_s00af_7c60*, float*);  // 0x00af7c60
-bool FUN_00af3e50(Vec3 const*, Vec3 const*, float, float, float, float, void*, float*, bool);  // 0x00af3e50
-struct Block;
-struct World;
-bool SweepWorld(World*, unsigned int, Vec3 const*, Vec3 const*, Vec3 const*, Vec3*, float, float, unsigned char, Block const*);  // 0x00af17f0
 struct TraceCache;
 TraceCache* FUN_00cb1210(unsigned int);  // 0x00cb1210
 struct Vec3_s00c289b0;
@@ -189,6 +179,12 @@ void* __cdecl FUN_00f19200(void* o);
 bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
                           const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
                           Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2);
+bool __cdecl FUN_00af17f0(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* dir,
+                          float* t, float one, float rr, int flag, SweepOut* out2);
+void __cdecl FUN_00af7c60(const Vec3* origin, const Vec3* dir, float radius, float one, int a, int b,
+                          SweepOut* out, float* t);
+void __cdecl FUN_00af3e50(const Vec3* origin, const Vec3* dir, float radius, float a, float b, float c,
+                          SweepOut* out, float* t, int zero);
 typedef void* (__thiscall* FnPtr1)(void*, unsigned);
 typedef Vec3* (__thiscall* FnVec0)(void*);
 typedef float (__thiscall* FnF0)(void*);
@@ -249,6 +245,7 @@ struct TraceCtx {                    // context handed to SweepTick
     Vec3  goal;
     float radius;
 };
+float __cdecl SweepTick(TraceCtx* ctx, const Vec3* origin, const Vec3* dir, float t, Hit_s00cb_2480* out);   // 0x00cb1270
 typedef float (__cdecl* CastFn)(TraceCtx*, const Vec3*, const Vec3*, float, Hit_s00cb_2480*);
 int __cdecl TracePlanetPath(TraceCtx* ctx, const Vec3* initDir, float p3, CastFn cast, const Vec3* start,
                             const Vec3* end, Hit_s00cb_2480* out, int maxHits, unsigned* state, float* outLen,
@@ -618,7 +615,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     ok = FUN_00af5400(out, other, origin, pos, &end0, dir, &t, 1.0f, &xf, mesh->data40,
                                       rad, mesh->mpBegin, (unsigned)(mesh->mpEnd - mesh->mpBegin), R, 0, out);
                 } else {
-                    ok = SweepWorld(out, other, origin, pos, dir, &t, 1.0f, rr2, noB71, out);
+                    ok = FUN_00af17f0(out, other, origin, pos, dir, &t, 1.0f, rr2, noB71, out);
                 }
                 if (!ok) continue;
             }
@@ -637,7 +634,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
     int mode = AT(int, self, 0xb1c);
     if (mode == 0) {
         if (t > 0.25f)
-            SweepSphereVsTerrain(origin, dir, R, 1.0f, 1, 1, out, &t);
+            FUN_00af7c60(origin, dir, R, 1.0f, 1, 1, out, &t);
         if (AT(char, self, 0xab) != 0) {
             float* v = (float*)((FnP0)VT(loco)[26])(loco);
             if (t > 0.25f) {

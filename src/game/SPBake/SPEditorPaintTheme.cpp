@@ -28,7 +28,6 @@
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { class cIPropertyManager; }
@@ -70,7 +69,7 @@ extern void* g_vtbl_ContentValidator;
 extern void* g_vtbl_PaintTheme0;
 extern void* g_vtbl_PaintTheme1;
 extern cSPColorRGB gDefaultSkinColor;       // 0x015d6b98
-cSPColorRGB gDefaultSkinResetColor;  // 0x015d6e2c
+extern cSPColorRGB gDefaultSkinResetColor;  // 0x015d6e2c
 uint32_t gPropListType = 0;              // 0x015d6cc8
 static const char kEditorAllocName[] = "Editor";       // 0x013eb430
 uint32_t gRegionMaskGroupId = 0;         // 0x015d6f64
@@ -420,7 +419,7 @@ struct EditorValidityBits { uint32_t words[4]; };
 struct EditorResourceValidity {
     EditorValidityBits* GetValidity(EditorValidityBits* out, bool stopOnFirstFailure); // 0x004babe0
 };
-EditorValidityBits gDefaultValidityTests;                                       // 0x015da860
+extern EditorValidityBits gDefaultValidityTests;                                       // 0x015da860
 EditorValidityBits* __cdecl CalculateEditorValidity(EditorValidityBits* out, EditorResourceValidity* resource,
     EditorValidityBits tests, bool stopOnFirstFailure);                                // 0x004f3de0
 
@@ -453,6 +452,7 @@ struct SpVectorAlloc : public eastl::sp_vector_allocator {
         }
     }
 };
+void* __cdecl allocate_memory(SpVectorAlloc& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset); // 0x0042dee0
 
 struct FixedVectorAlloc {
     uint32_t mOverflowAllocator;
@@ -464,10 +464,12 @@ struct FixedVectorAlloc {
         }
     }
 };
+void* __cdecl allocate_memory(FixedVectorAlloc& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 
 struct NodeAlloc : public eastl::allocator {
     void deallocate(void* p, uint32_t) { void* pBlock = p; operator delete[](pBlock); }
 };
+void* __cdecl allocate_memory(NodeAlloc& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset); // 0x0042dee0
 
 template <typename Iterator>
 class GenericIterator {
@@ -599,7 +601,7 @@ struct VectorStorage {
     ~VectorStorage();                                                       // 0x00455290
     T* DoAllocate(uint32_t n)
     {
-        return n ? static_cast<T*>(EASTL_Allocate(mAllocator, n * sizeof(T), 4, 0)) : 0;
+        return n ? static_cast<T*>(allocate_memory(mAllocator, n * sizeof(T), 4, 0)) : 0;
     }
     void DoFree(T* p, uint32_t n)
     {

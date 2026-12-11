@@ -3,8 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-void* tsi_ReAllocMem(int, char*, int);  // 0x008d1330
-void tsi_Error(int, int);  // 0x008d10c0
 
 // ---- items of slice s008af670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint8_t uint8;
@@ -25,6 +23,7 @@ struct InputStream {
     uint32 pad220[3];              // +0x220
     tsiMemObject* mem;             // +0x22c
 };
+extern "C" void tsi_Error(tsiMemObject* mem, int32 errCode);   // 0x008d10c0
 extern "C" void PrimeT2KInputStream(InputStream* in);          // 0x008cc0b0
 extern "C" void* tsi_AllocMem(tsiMemObject* mem, int32 size);  // 0x008d1260
 extern "C" void tsi_DeAllocMem(tsiMemObject* mem, void* p);    // 0x008d1440
@@ -97,6 +96,7 @@ struct GlyphClass {
 typedef InputStream InputStreamGlyph;
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
+extern "C" void tsi_Error(tsiMemObject* mem, int32 errCode);   // 0x008d10c0
 extern "C" void PrimeT2KInputStream(InputStream* in);          // 0x008cc0b0
 extern "C" void* tsi_AllocMem(tsiMemObject* mem, int32 size);  // 0x008d1260
 extern "C" void tsi_DeAllocMem(tsiMemObject* mem, void* p);    // 0x008d1440
@@ -104,6 +104,7 @@ extern "C" void* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 zero); // 0
 
 // ---- items of slice s008b0560 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct InputStream_s008b_0560;
+extern "C" void*  tsi_ReAllocMem(tsiMemObject* mem, void* p, int32 size);     // 0x008d1330
 extern "C" int16  ReadInt16(InputStream_s008b_0560* in);                                 // 0x008cc190
 struct InputStream_s008b_0560 {
     uint8*         privateBase;   // 0x000

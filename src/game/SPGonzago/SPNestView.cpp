@@ -13,13 +13,6 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
-namespace SP {
-struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
-    unsigned int GetPropThemeID();  // 0x0113ae10
-}; }
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
@@ -112,6 +105,7 @@ public:
 };
 extern void* gVtableEgg;
 struct cToolOwner_s00e8_df50 {
+    int GetCreatureAllowedState();                      // 0x0113ae10
 };
 cToolOwner_s00e8_df50* __cdecl GetToolOwner();          // 0x00d51660
 extern "C" void* __cdecl FUN_00401090();                // 0x00401090 the species manager
@@ -405,6 +399,7 @@ virtual void v48();
 };
 struct Matrix3_s00e8_e420 {
     float m[9];
+    Matrix3_s00e8_e420& Assign(const Matrix3_s00e8_e420& other);   // 0x0041cb40
 };
 struct cSPTransform_s00e8_e0d0 {                      // render transform handed to an effect
     uint16_t mMask;                        // +0x00
@@ -492,7 +487,7 @@ void cNestView::SetupNestModelKey(cSimulatorObject* pNest)
             cNestHerd_s00e8_df50* pHerd = pNest->mpHerd;
             int nState = 0;
             if (pHerd != nullptr && pHerd->mbFlag84)
-                nState = ((SP::cSPEditorPaintTheme*)GetToolOwner())->GetPropThemeID();
+                nState = GetToolOwner()->GetCreatureAllowedState();
             switch (nState) {
             case 0:
                 key.mType = 0x87b2acc2;
@@ -627,7 +622,7 @@ void __thiscall cEggView_s00e8_e0d0::CreateAndStartScaledEffect(uint32_t effectI
     transform.mMask = 0;
     transform.mOrientationMask = 0;
     transform.mScale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&transform.mBasis)->Assign(g_16c534c);
+    transform.mBasis.Assign(g_16c534c);
 
     transform.mPosition = mpObject->GetPosition();
     transform.mMask |= 4;

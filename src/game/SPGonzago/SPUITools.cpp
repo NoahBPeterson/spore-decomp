@@ -21,31 +21,6 @@ extern "C" char g_149c67c[];
 #include "SP/cSPPlanetaryArtifact.h"
 #include <intrin.h>
 #include <new>
-#include "SP/GonzagoSystems.h"
-#include "SP/Accessor.h"
-void operator delete[](void*);  // 0x00f47380
-struct FeedItem;
-struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
-    void FUN_00663350(int);  // 0x00663350
-};
-struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
-    FeedItem* FUN_00664610(unsigned int);  // 0x00664610
-};
-struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
-    bool Contains(unsigned int);  // 0x00c772c0
-};
-namespace SP {
-struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
-    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
-}; }
-struct cUITimedTooltip {  // defined in SPGonzago/_at_00e30000.cpp
-    void Hide();  // 0x00e36620
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 using SP::cSPMission;
@@ -56,6 +31,7 @@ extern "C" void* __cdecl memmove_nd(void* dst, const void* src, uint32_t n);    
 
 // ---- items of slice s004b5690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+void __cdecl EASTL_allocator_deallocate(void* p);                                                // 0xf47380
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, uint32_t n);                     // 0x11e0744 (static CRT memmove)
 namespace eastl {
 template <typename T, T v> struct integral_constant { static const T value = v; };
@@ -97,12 +73,13 @@ struct sp_vector_allocator_s004b_5690 {
     {
         if (((uint32_t*)p)[-1]) {
             void* pBlock = p;
-            operator delete[](pBlock);
+            EASTL_allocator_deallocate(pBlock);
         }
     }
 };
 }
 namespace eastl {
+void* __cdecl allocate_memory(sp_vector_allocator_s004b_5690& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x42dee0
 }
 namespace eastl {
 template <typename T> struct has_trivial_assign : public false_type {};
@@ -118,12 +95,13 @@ class fixed_vector_allocator { public:
     {
         if (p != mpPoolBegin) {
             void* pBlock = p;
-            operator delete[](pBlock);
+            EASTL_allocator_deallocate(pBlock);
         }
     }
 };
 }
 namespace eastl {
+void* __cdecl allocate_memory(fixed_vector_allocator& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 }
 namespace eastl {
 template <typename Iterator>
@@ -284,7 +262,7 @@ struct VectorBase_s004b_5690 {
     ~VectorBase_s004b_5690();                                                   // 0x455290 (for Entry32)
     T* DoAllocate(uint32_t n)
     {
-        return n ? (T*)EASTL_Allocate(mAllocator, n * sizeof(T), 4, 0) : 0;
+        return n ? (T*)allocate_memory(mAllocator, n * sizeof(T), 4, 0) : 0;
     }
     void DoFree(T* p, uint32_t n)
     {
@@ -449,10 +427,11 @@ enum RBTreeSide { kRBTreeSideLeft, kRBTreeSideRight };
 }
 namespace eastl {
 class allocator_s004b_5690 { public:
-    void deallocate(void* p, uint32_t n) { void* pBlock = p; operator delete[](pBlock); }
+    void deallocate(void* p, uint32_t n) { void* pBlock = p; EASTL_allocator_deallocate(pBlock); }
 };
 }
 namespace eastl {
+void* __cdecl allocate_memory(allocator_s004b_5690& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x42dee0
 }
 namespace eastl {
 template <typename Key, typename Value, typename Compare, typename ExtractKey>
@@ -488,7 +467,7 @@ public:
     insert_return_type insert(const value_type& value) { return DoInsertValue(value, true_type()); }
     iterator DoInsertValueImpl(node_type* pNodeParent, const value_type& value, bool bForceToLeft);
     node_type* DoCreateNode(const value_type& value);
-    node_type* DoAllocateNode() { return (node_type*)EASTL_Allocate(mAllocator, sizeof(node_type), 4, 0); }
+    node_type* DoAllocateNode() { return (node_type*)allocate_memory(mAllocator, sizeof(node_type), 4, 0); }
     void DoFreeNode(node_type* pNode)
     {
         pNode->~node_type();
@@ -618,9 +597,11 @@ template void NukeTree::DoNuke(NukeTree::node_type*);
 // ---- items of slice s004b5690 end
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
 struct cSPUILayout_s00e1_8600 { void *FUN_00810570(); };    // 0x00810570 (thiscall, no arguments)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
+extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 struct cPanelHead0c {               // +0x00
     void **m_vtbl00;                // +0x00
@@ -703,7 +684,7 @@ void cUIMissionCardPanel::ForEach(u32 a, u32 b)
     while (node != base) {
         void *obj = *(void **)((u8 *)node + 0x14);
         ((void (__thiscall *)(void *, u32))(*(void ***)obj)[0x18 / 4])(obj, b);
-        node = RBTreeIncrement(node);
+        node = FUN_00921580(node);
     }
 }
 // ---- items of slice s00e17c10 end
@@ -728,7 +709,8 @@ public:
     virtual void v000();                                 // +0x00
     virtual void Release();                              // +0x04
     void FUN_006628d0();                                 // 0x006628d0
-    void FUN_00662920(bool);                        // 0x00662920
+    void SetActive(bool bActive);                        // 0x00662920
+    void FUN_00663350(void* pWin);                       // 0x00663350
 };
 void __fastcall FUN_00e0a640(void* sub);             // 0x00e0a640
 void __fastcall FUN_00e0a390(void* sub);             // 0x00e0a390
@@ -825,6 +807,7 @@ public:
     virtual void GetProperty(uint32_t nKey, uint32_t nId,
                              cPropertyList** ppProperty); // +0x2c
 };
+cPropertyManager* PropertyManager(); // 0x0067de30
 void GetToolAvailability(cPropertyList* pProperty, uint32_t* pnTool,
                          uint32_t* pnAvailability); // 0x0107b120
 class cUIObject {
@@ -843,6 +826,7 @@ public:
 };
 class cLeftPanel {
 public:
+    void Reset();                // 0x00e36620
 };
 class cSelectionManager {
 public:
@@ -854,6 +838,7 @@ public:
     uint8_t mnPad00[0x5c];          // +0x000
     cSelectionManager* mpSelection; // +0x05c
 };
+cNounManager* NounManager();        // 0x00b3d3f0
 class cMissionCard {
 public:
     virtual void AddRef();          // +0x00
@@ -869,11 +854,14 @@ public:
 };
 class cToolPlayer {
 public:
+    bool HasGameEventOccurred(uint32_t nEvent);                     // 0x00c772c0
+    bool SignalGameEvent(uint32_t nEvent);                          // 0x00c77bf0
 };
 class cToolNounManager {
 public:
     cToolPlayer* GetCurrentPlayer();                                // 0x00f67d90
 };
+cToolNounManager* SP_ToolNounManager();                             // 0x00b3d300
 struct HintKey { uint32_t x, y, z; };
 struct HintOffset {
     float x, y, z;
@@ -965,7 +953,7 @@ void cUIMissionCardPanel::OnNotify(u32 a, u32 b, u32 c, u32 d)
     (void)key0;
     (void)key1;
     (void)key2;
-    void *raw = operator new[](0x18, (char const*)0x13f6b3c, 0, 0, 0, 0);
+    void *raw = operator_new(0x18, 0x13f6b3c, 0, 0, 0, 0);
     cSPUILayout *obj = 0;
     if (raw != 0) {
         obj = new (raw) cSPUILayout();
@@ -1115,7 +1103,7 @@ void __thiscall cToolWindow::FUN_0107ae40(void* pWin)
     OnWinProcAdd(pWin);
     if (mFlag40) {
         mTooltip.UpdateTimeoutA();
-        ((cSPUIFeedList*)mpFeedList)->FUN_00663350(pWin);
+        mpFeedList->FUN_00663350(pWin);
     }
 }
 
@@ -1184,6 +1172,7 @@ struct FeedList_s0107_afa0 {
 };
 struct FeedListCategory_s0107_afa0 {
     uint32_t FUN_00664600() const;                             // 0x00664600 Count
+    Elem_s0107_afa0* FUN_00664610(uint32_t index);             // 0x00664610 (thiscall, ret 4)
     void FUN_00666630(int* pCount, void** ppArray);            // 0x00666630 Reserve (thiscall, ret 8)
 };
 struct Widget_s0107_afa0 {
@@ -1196,6 +1185,7 @@ struct Widget_s0107_afa0 {
     void* mp148;                   // +0x148
     void FUN_0107afa0();
 };
+extern "C" void* FUN_00b3d3f0();    // 0x00b3d3f0 NounManager
 // @ 0x0107afa0
 void __thiscall Widget_s0107_afa0::FUN_0107afa0()
 {
@@ -1204,7 +1194,7 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
         return;
     uint32_t n = src->FUN_00664600();
     for (uint32_t i = 0; i < n; ++i) {
-        Elem_s0107_afa0* e = ((cSPUIFeedListCategory*)src)->FUN_00664610(i);
+        Elem_s0107_afa0* e = src->FUN_00664610(i);
         int count = 0;
         void* arr = 0;
         bool changed = false;
@@ -1221,7 +1211,7 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
             if (node != head) {
                 uint32_t v = e->mn17c;
                 changed = true;
-                cNounManager* mgr = (cNounManager*)SP::MissionUI();
+                cNounManager* mgr = (cNounManager*)FUN_00b3d3f0();
                 mgr->mpSelection->FUN_00e30e20((uint32_t)id, v, 0xf45f7d78, 0, 0);
             }
         }
@@ -1236,14 +1226,16 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
         if (changed) {
             ((void (__thiscall*)(void*, uint32_t))(*(void***)e->mpVtA0)[0x50 / 4])(e->mpVtA0, e->mn17c);
             uint32_t v = e->mn17c;
-            cNounManager* mgr = (cNounManager*)SP::MissionUI();
+            cNounManager* mgr = (cNounManager*)FUN_00b3d3f0();
             mgr->mpSelection->FUN_00e30e20(v, mn14, 0x2c765c39, 0, 0);
         }
     }
     mp144->FUN_00662c10(mp148);
 }
 
+extern "C" void*  FUN_01002bd0();   // 0x01002bd0 SpaceGameGet
 extern "C" void*  FUN_00a1ad60();   // 0x00a1ad60 GetPlayerInventory
+extern "C" uint32_t FUN_00b3d3d0(); // 0x00b3d3d0
 extern "C" bool   FUN_00ff3d10();   // 0x00ff3d10
 extern "C" bool   FUN_0104cbc0();   // 0x0104cbc0
 extern "C" uint32_t FUN_00a02d30(); // 0x00a02d30
@@ -1260,9 +1252,9 @@ struct Key_s0107_b120 {
 // @ 0x0107b120
 bool __cdecl FUN_0107b120(void* pTool, uint32_t* pnTool, uint32_t* pnAvailability)
 {
-    void* game = SP::SpaceGameGet();
+    void* game = FUN_01002bd0();
     void* invRaw = ((void* (__thiscall*)(void*))FUN_00a1ad60)(game);
-    uint32_t player = SP::SpaceTrading();
+    uint32_t player = FUN_00b3d3d0();
     if (pTool == 0 || invRaw == 0 || player == 0)
         return false;
 
@@ -1320,7 +1312,7 @@ bool cSPUITools_s0107_b260::PopulateSelected(cUIObject* pObject)
     uint32_t nTool = 0;
     uint32_t nAvailability = 0;
 
-    cPropertyManager* pManager = SP::PropertyManager();
+    cPropertyManager* pManager = PropertyManager();
     if (pProperty != 0) {
         pProperty->Release();
         pProperty = 0;
@@ -1342,14 +1334,14 @@ bool cToolsPanelLeft::PopulateLeft(uint32_t nMessage, cToolsEvent* pEvent)
     switch (pEvent->mnType) {
     case 0x1b:
         if (pEvent->mpObject->GetTypeId() == 0x51aff90) {
-            cSelectionManager* pSelection = SP::MissionUI()->mpSelection;
+            cSelectionManager* pSelection = NounManager()->mpSelection;
             void* pItem = pEvent->mpObject->GetItem();
             pSelection->Select(pItem);
             ((cSPUITools_s0107_b260*)((char*)this - 8))->PopulateSelected(pEvent->mpObject);
         }
         break;
     case 0x1c:
-        ((cUITimedTooltip*)&mLeftPanel)->Hide();
+        mLeftPanel.Reset();
         break;
     default:
         break;
@@ -1364,7 +1356,7 @@ void cSPUITools_s0107_b260::PopulateRight()
     uint32_t nTool = 0;
     uint32_t nAvailability = 0;
 
-    cPropertyManager* pManager = SP::PropertyManager();
+    cPropertyManager* pManager = PropertyManager();
     if (pProperty != 0) {
         pProperty->Release();
         pProperty = 0;
@@ -1385,7 +1377,7 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
         SP::cString name(0xf5e156f8, 0x60383cf, 0);
         SetTitle(name.c_str());
         mFlag40 = true;
-        mpFeedList->FUN_00662920(true);
+        mpFeedList->SetActive(true);
         void* pListener = (char*)this + 0xc;
         mHandler.mpHandler = SP::MessageServer();
         mHandler.mHandlerArg1 = (uint32_t)pListener;
@@ -1397,9 +1389,9 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
             pServer->AddListener(pListener, 0xb3d53f95);
         ((Widget_s0107_afa0*)this)->FUN_0107afa0();
         PopulateRight();
-        cToolPlayer* pPlayer = ((cToolNounManager*)SP::NounManager())->GetCurrentPlayer();
-        if (pPlayer && !((cHashTableD*)pPlayer)->Contains(0x65e611d)) {
-            ((SP::cPlayer_s00c7_7380*)pPlayer)->HasFlagOrInsert(0x65e611d);
+        cToolPlayer* pPlayer = SP_ToolNounManager()->GetCurrentPlayer();
+        if (pPlayer && !pPlayer->HasGameEventOccurred(0x65e611d)) {
+            pPlayer->SignalGameEvent(0x65e611d);
             HintKey key;
             key.x = 0x10b45e75;
             key.y = 0xb1b104;
@@ -1413,7 +1405,7 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
 bool cToolsMessage::OnMessage(uint32_t nMessage, cToolsEvent* pEvent)
 {
     if (nMessage == 0xb3d53f95) {
-        SP::MissionUI()->mpSelection->Select(mpSelectedMission->mpParentMission);
+        NounManager()->mpSelection->Select(mpSelectedMission->mpParentMission);
 
         cMissionCard* pNewCard = (cMissionCard*)pEvent->mpCard;
         cMissionCard* pOldCard = mpSelectedMission;

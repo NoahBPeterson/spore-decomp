@@ -25,10 +25,6 @@ extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x
 extern "C" void* __fastcall Fn00ff0420(void* p);                           // 0x00FF0420
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace SSL {
-struct SSLManager {  // defined in UTFSpore_Win32/SSLManager.cpp
-    void* GetSession(char const*, bool);  // 0x0094f870
-}; } }
 struct ssl_ctx_st;
 struct ssl_st;
 ssl_st* SSL_new(ssl_ctx_st*);  // 0x0117c560
@@ -118,6 +114,7 @@ struct SSLManager {
     char RestoreClientSession(void* ssl, unsigned char* name); // 0x0094FD20
     void* DeletingDtor(char flags);                           // 0x0094FE70
     unsigned GetSession(const char* name);                    // 0x0094F910
+    void* FindAndRelease(const char* name, char remove);      // 0x0094F870
 };
 struct FixedStr {
     char* begin;   // +0
@@ -517,7 +514,7 @@ char __fastcall StreamSSLSocket_SaveClientSession(void* self)
     char buf[0x20];
     buf[0] = 0;
     ((Sock*)self)->GetSessionName(buf);
-    void* sess = ((EA::SSL::SSLManager*)PTR(self, 0x9c))->GetSession(buf, 1);
+    void* sess = ((SSLManager*)PTR(self, 0x9c))->FindAndRelease(buf, 1);
     if (sess != 0) {
         Fn01181810(PTR(self, 0x90), sess);
         SSL_SESSION_free(sess);

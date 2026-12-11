@@ -16,24 +16,6 @@
 #include <new>
 #include "SP/Traits/cClassifierFactory.h"
 void operator delete[](void*);  // 0x00f47380
-struct Transform;
-namespace SP { namespace Pollen {
-struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
-    __int64 GetAuthorServerID();  // 0x005508a0
-    char const* GetFeedURI(unsigned int);  // 0x00550910
-    wchar_t const* GetTag(unsigned int);  // 0x005509e0
-}; } }
-struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
-    void TransformBy(Transform const&);  // 0x00409dd0
-};
-struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
-struct E12;
-E12* UninitCopy12(E12*, E12*, E12*);  // 0x00475ef0
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
-struct Unknown;
-void* QueryB(Unknown**);  // 0x00421f60
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
@@ -203,6 +185,7 @@ struct Box3 {
     V3 mx;   // +0xc
     Box3();                               // @ 0x00409c00 (BoundingBox reset)
     Box3* AddPoint(const V3& p);          // @ 0x0056aba0
+    void Transform(const Xf& t);          // @ 0x00409dd0
 };
 struct Sizer {
 virtual void v00();
@@ -841,6 +824,7 @@ struct Vec12Alloc {
     void deallocate(void* p, uint32_t n) { void* q = p; operator delete[](q); }
 };
 struct FalseTag { FalseTag() {} };
+Vec12* UninitCopy12(const Vec12* first, const Vec12* last, Vec12* dst);        // 0x00475ef0 (cdecl)
 inline Vec12* CopyImpl12(const Vec12* first, const Vec12* last, Vec12* result)
 {
     for (; first != last; ++result, ++first)
@@ -1017,10 +1001,14 @@ virtual void v1();
 virtual void v2();
     virtual bool GetResource(ResKey* key, PList** out, int a, int b, int c, int d);   // 0x0c
 };
+IObjectService* ObjectError();       // 0x008de1a0 (cdecl)
 struct Meta {
+    int64_t GetAssetKey();           // @ 0x005508a0 (thiscall, edx:eax)
     const wchar_t* GetName();        // @ 0x00550880 (thiscall)
     unsigned GetTagCount();          // @ 0x005509b0 (thiscall)
     unsigned GetCount2();            // @ 0x005508e0 (thiscall)
+    const char* GetItem(unsigned i); // @ 0x00550910 (thiscall, ret 4)
+    const wchar_t* GetTag(unsigned i);   // @ 0x005509e0 (thiscall, ret 4)
 };
 struct WStr_s0056_c570 {                         // eastl::basic_string<wchar_t>, 16 bytes
     wchar_t* mpBegin;
@@ -1042,6 +1030,7 @@ struct WStrSrc_s0056_c570 {                      // weight + description string 
     void InitEmpty();                 // @ 0x0056afc0
 };
 int WStr_Format(WStr_s0056_c570* s, const wchar_t* fmt, ...);                                    // 0x0041e050
+Meta* GetModelInfo(PListRefInline_s0056_c570* r);   // 0x00421f60 (cdecl)
 uint32_t FNV1Hash(const void* data, uint32_t length, uint32_t hash);  // 0x00932E50
 struct cAuthorClassifier {
 virtual void v0();
@@ -1174,6 +1163,7 @@ struct Vec3 {
     Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
 };
 const Vec3& Vec3Sub(Vec3* out, const Vec3* a, const Vec3* b);   // @ 0x0041db10 cdecl
+float VectorLength(const Vec3* v);            // @ 0x0040ae50 cdecl, x87 return
 struct Block_s0056_c570 {                       // creature part, 0x1d8 bytes
     char pad0[0xd4];
     uint32_t mnKeys;                 // +0xd4
@@ -1416,7 +1406,7 @@ bool cTallnessClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVe
             list.SetTranslation(g->pos);
             list.SetRotation(g->rotB * g->rotA);
             list.SetScale(g->scale);
-            ((BoundingBox*)&left)->TransformBy(list);
+            left.Transform(list);
             offset.AddPoint(left.mn);
             offset.AddPoint(left.mx);
             i = true;
@@ -1898,12 +1888,12 @@ bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s005
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = (Meta*)QueryB((Unknown**)&ref);
+    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = GetModelInfo(&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518af1d;
-            int64_t k = ((SP::Pollen::PollinatorAssetMetadata*)p)->GetAuthorServerID();
+            int64_t k = p->GetAssetKey();
             f.field1 = FNV1Hash(&k, 8, 0x811c9dc5);
             features->add(f, 100.0f);
         }
@@ -1917,12 +1907,12 @@ bool cAuthorClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s00
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = (Meta*)QueryB((Unknown**)&ref);
+    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = GetModelInfo(&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518af1d;
-            int64_t k = ((SP::Pollen::PollinatorAssetMetadata*)p)->GetAuthorServerID();
+            int64_t k = p->GetAssetKey();
             f.field1 = FNV1Hash(&k, 8, 0x811c9dc5);
             WStrSrc_s0056_c570 d;
             ScratchSlots<28>();
@@ -1940,14 +1930,14 @@ bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVecto
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = (Meta*)QueryB((Unknown**)&ref);
+    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = GetModelInfo(&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x68375d7;
             unsigned count = p->GetTagCount();
             for (unsigned i = 0; i < count; i++) {
-                const wchar_t* str = ((SP::Pollen::PollinatorAssetMetadata*)p)->GetTag(i);
+                const wchar_t* str = p->GetTag(i);
                 if (wcsncmp(str, L"set:", 4) == 0) {
                     f.field1 = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
                     features->add(f, 100.0f);
@@ -1965,14 +1955,14 @@ bool cAssetMetadata::SetMetadata(void* creature, void*, cFeatureVector_s0056_c57
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = (Meta*)QueryB((Unknown**)&ref);
+    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = GetModelInfo(&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x68375d7;
             unsigned count = p->GetTagCount();
             for (unsigned i = 0; i < count; i++) {
-                const wchar_t* str = ((SP::Pollen::PollinatorAssetMetadata*)p)->GetTag(i);
+                const wchar_t* str = p->GetTag(i);
                 if (wcscmp(str, L"set:") == 0) {
                     f.field1 = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
                     WStrSrc_s0056_c570 d;
@@ -1994,14 +1984,14 @@ bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = (Meta*)QueryB((Unknown**)&ref);
+    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = GetModelInfo(&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518b883;
             unsigned count = p->GetCount2();
             for (unsigned i = 0; i < count; i++) {
-                f.field1 = EA::Hash::FNV1_String8(((SP::Pollen::PollinatorAssetMetadata*)p)->GetFeedURI(i), 0x811c9dc5, 0);
+                f.field1 = EA::Hash::FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
                 features->add(f, 100.0f);
             }
         }
@@ -2015,17 +2005,17 @@ bool cFeedClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s0056
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
-        Meta* p = (Meta*)QueryB((Unknown**)&ref);
+    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+        Meta* p = GetModelInfo(&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518b883;
             unsigned count = p->GetCount2();
             for (unsigned i = 0; i < count; i++) {
-                f.field1 = EA::Hash::FNV1_String8(((SP::Pollen::PollinatorAssetMetadata*)p)->GetFeedURI(i), 0x811c9dc5, 0);
+                f.field1 = EA::Hash::FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
                 WStrSrc_s0056_c570 d;
                 ScratchSlots<28>();
-                WStr_Format(&d.str, L"(%ls) %hs", GetName(), ((SP::Pollen::PollinatorAssetMetadata*)p)->GetFeedURI(i));
+                WStr_Format(&d.str, L"(%ls) %hs", GetName(), p->GetItem(i));
                 d.value = 100.0f;
                 features->addDescribed(f, d);
             }

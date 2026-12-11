@@ -35,30 +35,6 @@ using SP::cSPTimer;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-class cInteractable;
-namespace SP { class cGameData; }
-namespace SP { class cIObjectDatabaseOStream; }
-namespace SP {
-struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
-}; }
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
-    void Destruct(bool);  // 0x0093db80
-}; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
-}; }
-struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
-    void FUN_00b23560(cInteractable*);  // 0x00b23560
-};
-struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
-    void* GetCivilizationData();  // 0x00bd99e0
-};
-struct Matrix33T;
-Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
-namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     void UpdateTurretLayout(void*);  // 0x00bd94a0
 };
@@ -128,6 +104,7 @@ struct IntTreeMap {                     // sizeof 0x1c
 };
 template <class T> const T& emin(const T& a, const T& b) { return a < b ? a : b; }
 struct Notifier { char pad0[0xa4]; void* p0xa4; void RemoveListener(void* o, int v); };
+Notifier* GetNotifier();                        // 0x00b3d480
 class Veh;
 class Veh {
 public:
@@ -193,7 +170,7 @@ public:
 extern char  g13ec4b8;      // 0x013ec4b8  float 1e-8f
 static const float g14853e0 = 4.0f;      // 0x014853e0  4.0f
 extern float g168c420, g168c424, g168c428;   // 0x0168c420 invalid position
-float g1468fd4 = 3.402823466e+38f;      // 0x01468fd4  FLT_MAX
+extern float g1468fd4;      // 0x01468fd4  FLT_MAX
 struct SpVector {
     Vector3* mpBegin;
     Vector3* mpEnd;
@@ -250,6 +227,7 @@ struct SpatialBase {                        // cSpatialObject
     void* AsInterface(uint32_t id);         // 0x00c884f0
 };
 struct NounMgr {                            // cGameNounManager
+    void  RemoveNoun(void* noun);           // 0x00b225d0
     void* CreateNoun(void* id);             // 0x00b20c60
 };
 struct PlanetModelT {                       // cPlanetModel
@@ -299,6 +277,7 @@ struct cCityWalls {
 extern "C" void* __cdecl FUN_00b184c0(void* p);                                   // 0x00b184c0
 extern "C" void  FUN_00bec790();                                                  // 0x00bec790
 extern "C" void* __cdecl FUN_00454cb0(void* str, const char* s);                  // 0x00454cb0
+extern "C" void* __cdecl FUN_0059c190(void* out, void* q);                        // 0x0059c190 Matrix3FromQuaternion
 extern "C" void  __cdecl FUN_00512050(void* a, void* b, void* c, void* d, void* e); // 0x00512050
 extern "C" void* __cdecl FUN_00abced0(void* a, void* b, void* c);                 // 0x00abced0 copy_backward
 extern "C" void  __cdecl FUN_00a177f0(void* a, void* b, void* c);                 // 0x00a177f0 fill
@@ -408,6 +387,7 @@ struct Variant {
     uint16_t    mType;                               // 0x12
     Variant() : mFlags(0), mType(0) {}               // default ctor only clears the flag word
     bool Construct(uint32_t a, uint32_t b, const void* data, uint32_t elem, uint32_t n);  // 0x0093dd80
+    void Destruct(int flag);                         // 0x0093db80
 };
 }
 namespace SP {
@@ -446,7 +426,7 @@ __forceinline void cPropertyList_s00be_d920::dtor()
     }
     for (PropertyPair* p = mpPropertyMapBegin; p != mpPropertyMapEnd; ++p) {
         if (p->mValue.mFlags & 4) {
-            ((EA::Variant*)&p->mValue)->Destruct(0);
+            p->mValue.Destruct(0);
         }
     }
     if (mpPropertyMapBegin) {
@@ -621,6 +601,7 @@ struct cCity {
 struct cPlanetModel {
     void FUN_00b83c40(int arg);   // 0x00b83c40
 };
+cPlanetModel* PlanetModel_s00be_e450();            // 0x00b3d350 (cdecl)
 struct cCityWalls_s00be_e450;
 struct Spatial {
 virtual void v00();
@@ -761,6 +742,7 @@ struct cCity_s00be_eb70 : IntrusiveObj {
     uint32_t pad04[0x47];
     Locator  mLocator;      // +0x120
     int      GetVehicleSpecialty();          // 0x00bd81d0 (reads +0x540)
+    const Vector3_s00be_eb70* FUN_00bd99e0();           // 0x00bd99e0
 };
 struct cPlanetModel_s00be_eb70 {
     Vector3_s00be_eb70 DirectionToSurfacePosition(const Vector3_s00be_eb70& dir);   // 0x00b815a0
@@ -926,6 +908,7 @@ struct cVarListSerializer_s00be_eb70 {
     char mData[0xa14];
     cVarListSerializer_s00be_eb70(void* context, const void* list, int id);   // 0x00692f90
     void Read(void* dest);                                          // 0x00693e10
+    void Serialize(void* dest);                                     // 0x00692900
 };
 // ---- items of slice s00beeb70 end
 
@@ -949,6 +932,7 @@ void* __stdcall SP_PlanetModel(void* pos);             // 0x00b3d350 ret 4
 int   __cdecl FUN_00b6f0c0(int id);                    // 0x00b6f0c0 ret 4
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
+    void  FUN_00b23560(void* a);                       // 0x00b23560 ret 4
     void* FUN_00b25ca0();                              // 0x00b25ca0 GetCivilizationList ret 0
 };
 struct TerrainSphereStub {
@@ -1103,7 +1087,7 @@ void Sim::sub_beb090(int id, int count)
         this->map1[id] += v;
         this->map1[VGETID(this->p590)] -= v;
     }
-    SP::CastingManager()->RemoveListener(this, 0);
+    GetNotifier()->RemoveListener(this, 0);
     ((Sim_s00be_a930*)this)->sub_beaa30();
 }
 
@@ -1118,7 +1102,7 @@ void cCityWalls::FUN_00bec060()
     }
     void* n = *(void**)(self + 0x10c);
     if (n) {
-        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(n);
+        ((NounMgr*)SP::NounManager())->RemoveNoun(n);
         void* q = *(void**)(self + 0x10c);
         if (q) {
             *(void**)(self + 0x10c) = 0;
@@ -1330,7 +1314,7 @@ float* S::FUN_00becb10(float* out, float* pos)
   flags |= 4;
   void* q = VCall0(self + 0x34, 0x30);
   Matrix33 m2;
-  m = *(Matrix33*)Matrix3FromQuaternion(&m2, q);
+  m = *(Matrix33*)FUN_0059c190(&m2, q);
   if (flags & 4) {
     float x = out[0], y = out[1], z = out[2];
     float rx = x * m.xAxis.x + y * m.yAxis.x + z * m.zAxis.x;
@@ -1648,7 +1632,7 @@ void __cdecl FUN_00bed920(uint32_t prop, uint32_t value)
         ((GonzagoWorld*)SP::GonzagoModelWorld())->v18(&list, value);
 
         if (var.mFlags & 4) {
-            ((EA::Variant*)&var)->Destruct(0);
+            var.Destruct(0);
         }
         list.dtor();
         if (keys.mpBegin && keys.mpBegin != keys.mpStorage) {
@@ -1964,7 +1948,7 @@ bool Spatial::LoadModelWalls(int arg)
 
         void* unused;
         int r = v2c(mOuterRadius, unused, 0x10000000, 0);
-        SP::PlanetModel()->FUN_00b83c40(r);
+        PlanetModel_s00be_e450()->FUN_00b83c40(r);
     ((City*)mpCity)->Fn6f90();
     }
     }
@@ -1986,7 +1970,7 @@ void cVehicleLike::Init(cCity_s00be_eb70* city, int model)
     mPos = *city->mLocator.GetPosition();
     mLocator.SetPosition(&mPos);
     mLocator.SetOrientation(city->mLocator.GetOrientation());
-    mV268 = *((cCity_s00bd_91e0*)city)->GetCivilizationData();
+    mV268 = *city->FUN_00bd99e0();
     if (model == 0)
         model = GetClassId(city->GetVehicleSpecialty(), mSpecialtyArg);
     SetModel(model);
@@ -2139,7 +2123,7 @@ void* __cdecl FUN_00befbc0(void* dest, void* context)
 void* __cdecl FUN_00befc00(void* dest, void* context)
 {
     cVarListSerializer_s00be_eb70 s(context, g_smDataSerializerList_cCultureSet, 0x1a80d26);
-    ((SP::cVarListSerializer*)&s)->Serialize(dest);
+    s.Serialize(dest);
     return dest;
 }
 
@@ -2151,7 +2135,7 @@ void CStub::FUN_00befc40(CivObject* src)
     (**(void(__thiscall**)(CStub*, int))(*(void***)this + 0x48 / 4))(this, specialty);
     nm->FUN_00b21410(src);
     if (((FeedbackMgr*)nm)->ClassifyById(specialty) < 5)
-        ((cListenerBase*)nm)->FUN_00b23560(this);
+        nm->FUN_00b23560(this);
 
     m40 = src->m234;
     int* cr = (int*)FUN_00b6f0c0(src->m234);

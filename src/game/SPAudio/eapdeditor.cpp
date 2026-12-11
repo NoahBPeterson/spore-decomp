@@ -5,12 +5,6 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <intrin.h>
-namespace EA { namespace Audio { namespace Eapd { int text_shouldvis(EA::Audio::Eapd::t_text*, EA::Audio::Eapd::t_glist*); } } }  // 0x00a50c70
-namespace EA { namespace Audio { namespace Eapd { struct t_text; } } }
-namespace EA { namespace Audio { namespace Eapd { void text_setto(EA::Audio::Eapd::t_text*, EA::Audio::Eapd::t_glist*, char const*, int); } } }  // 0x00a51510
-namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* inlet_new(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_class**, EA::Audio::Eapd::t_symbol, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49740
 namespace EA { namespace Audio { namespace Eapd { void rtext_measures(int*, int*, int*); } } }  // 0x00a4e9a0
 namespace EA { namespace Audio { namespace Eapd { struct t_glist_s00a4_e2e0; } } }
 namespace EA { namespace Audio { namespace Eapd { void glist_redraw(EA::Audio::Eapd::t_glist_s00a4_e2e0*); } } }  // 0x00a4e560
@@ -232,6 +226,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void* inlet_new(void* x, void* dest, t_symbol s1, t_symbol s2);
 }
 }
 }
@@ -314,6 +309,7 @@ t_object* pd_checkobject(t_gobj* x);
 namespace EA {
 namespace Audio {
 namespace Eapd {
+int text_shouldvis(t_object* x, t_glist* glist);
 }
 }
 }
@@ -434,6 +430,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void text_setto(t_gobj* x, t_glist* glist, char* buf, int bufsize);   // 0xa51510
 }
 }
 }
@@ -823,7 +820,7 @@ int canvas_hitbox(t_glist* x, t_gobj* y, int xpos, int ypos, int* x1p, int* y1p,
 {
     int x1, y1, x2, y2;
     t_object* ob = pd_checkobject(y);
-    if (ob && !EA::Audio::Eapd::text_shouldvis(ob, x)) return 0;
+    if (ob && !text_shouldvis(ob, x)) return 0;
     if (y->g_pd->c_wb && y->g_pd->c_wb->w_getrectfn)
         y->g_pd->c_wb->w_getrectfn(y, x, &x1, &y1, &x2, &y2);
     if (xpos >= x1 && xpos <= x2 && ypos >= y1 && ypos <= y2) {
@@ -984,7 +981,7 @@ void canvas_connect(t_glist* x, float fwhoout, float foutno, float fwhoin, float
         int nFin = (int)finno;
         _ReadWriteBarrier();
         while (nFin >= nIn) {
-            EA::Audio::Eapd::inlet_new(objsink, objsink, gEmptySymbol, gEmptySymbol);
+            inlet_new(objsink, objsink, gEmptySymbol, gEmptySymbol);
             nIn = obj_ninlets(objsink);
         }
     }
@@ -1083,7 +1080,7 @@ void glist_deselect(t_glist* x, t_gobj* y)
             char* buf;
             int bufsize;
             EA::Audio::Eapd::rtext_measures((int*)z, (int*)&buf, &bufsize);
-            EA::Audio::Eapd::text_setto(y, x, buf, bufsize);
+            text_setto(y, x, buf, bufsize);
             canvas_fixlinesfor(glist_getcanvas(x), y);
             x->gl_editor->e_textedfor = 0;
         }

@@ -16,22 +16,6 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
-struct Transform;
-namespace SP {
-struct cSPEditorBlock_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
-    bool F_43e8d0(int);  // 0x0043e8d0
-    bool F_43e920();  // 0x0043e920
-}; }
-struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
-    void TransformBy(Transform const&);  // 0x00409dd0
-};
-struct cSPBoundingBox_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
-    void Add(cSPBoundingBox_s0043_e3f0 const&);  // 0x0043f050
-};
-namespace SP {
-struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
-    void Shutdown2();  // 0x00451400
-}; }
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
 };
@@ -113,7 +97,7 @@ struct cSPBoundingBox_s004a_b690 {
 struct cSPColorRGB_s004a_b690 : Vector3T {                                          // user-provided empty ctor
     cSPColorRGB_s004a_b690() {}
 };
-cSPColorRGB_s004a_b690 gDefaultSkinColor;                                    // 0x015d68e8
+extern cSPColorRGB_s004a_b690 gDefaultSkinColor;                                    // 0x015d68e8
 namespace eastl {
 struct sp_vector_allocator_s004a_b690 {
     sp_vector_allocator_s004a_b690() {}
@@ -385,7 +369,10 @@ class cSPEditorBlock_s004a_c610 { public:
     int GetUIState() const { return mUIState; }
     int GetPartType() const { return mPartType; }
     bool IsPaintable();                                      // @ 0x44c030
+    void OnDeleted();                                        // @ 0x451400
     bool HasAnimation();                                     // @ 0x44b780
+    bool IsAnimating(bool b);                                // @ 0x43e8d0
+    bool IsPlaying();                                        // @ 0x43e920
     void StopAnimation();                                    // @ 0x43e9c0
     void ResetAnimation(bool b);                             // @ 0x43ea40
     void SetModelFlags(int flags);                           // @ 0x44b7b0
@@ -506,6 +493,8 @@ struct cSPBoundingBox_s004a_d550 {
     cSPBoundingBox_s004a_d550& operator=(const cSPBoundingBox_s004a_d550& b) { mMax = b.mMax; mMin = b.mMin; return *this; }
     cSPBoundingBox_s004a_d550();                                        // 0x409c00 (folded with Reset)
     cSPBoundingBox_s004a_d550(const cSPBoundingBox_s004a_d550& b);                 // 0x511140
+    void Add(const cSPBoundingBox_s004a_d550& b);                       // 0x43f050
+    void Transform(const cSPTransform_s004a_d550& t);                   // 0x409dd0
 };
 struct cSPColorRGB_s004a_d550 {
     float r, g, b;
@@ -862,7 +851,7 @@ bool cSPEditorModel_s004a_c610::DeleteBlock(cSPEditorBlock_s004a_c610* block, bo
     if (it != mBlockList.end()) {
         if ((block->mFlags.test(0xb) || block->mFlags.test(7)) && block->IsPaintable() && block->mFlags.test(0xa))
             mSkinNeedsUpdating = true;
-        ((SP::cSPEditorBlock_s0045_0f70*)block)->Shutdown2();
+        block->OnDeleted();
         mBlockList.erase(it);
         ScratchSlots<4>();
         SetChanged(true);
@@ -915,7 +904,7 @@ namespace SP {
 bool cSPEditorModel_s004a_c610::IsAnyBlockAnimating()
 {
     for (int i = 0, n = mBlockList.size(); i < n; i++) {
-        if (mBlockList[i]->HasAnimation() && ((SP::cSPEditorBlock_s0043_e3f0*)mBlockList[i])->F_43e8d0(true))
+        if (mBlockList[i]->HasAnimation() && mBlockList[i]->IsAnimating(true))
             return true;
     }
     return false;
@@ -927,7 +916,7 @@ namespace SP {
 bool cSPEditorModel_s004a_c610::IsAnyBlockPlaying()
 {
     for (int i = 0, n = mBlockList.size(); i < n; i++) {
-        if (mBlockList[i]->HasAnimation() && ((SP::cSPEditorBlock_s0043_e3f0*)mBlockList[i])->F_43e920())
+        if (mBlockList[i]->HasAnimation() && mBlockList[i]->IsPlaying())
             return true;
     }
     return false;
@@ -939,7 +928,7 @@ namespace SP {
 void cSPEditorModel::StopAnimations()
 {
     for (int i = 0, n = mBlockList.size(); i < n; i++) {
-        if (((SP::cSPEditorBlock_s0043_e3f0*)mBlockList[i])->F_43e920())
+        if (mBlockList[i]->IsPlaying())
             mBlockList[i]->StopAnimation();
     }
 }
@@ -970,7 +959,7 @@ void cSPEditorModel::ClearBlocks()
     SetName(kDefaultName);
     SetDescription(kDefaultName);
     for (int i = 0, n = mBlockList.size(); i < n; i++)
-        ((SP::cSPEditorBlock_s0045_0f70*)mBlockList[i])->Shutdown2();
+        mBlockList[i]->OnDeleted();
     ClearVector(mBlockList);
 }
 }  // namespace SP
@@ -996,7 +985,7 @@ cSPBoundingBox_s004a_d550 cSPEditorModel_s004a_d550::GetBoundingBox(bool selecta
         bbox = mBlockList[0]->GetBBox(0, 0, 0);
         for (int i = 1, n = mBlockList.size(); i < n; i++) {
             if (selectableOnly && !mBlockList[i]->IsSelectable()) continue;
-            ((cSPBoundingBox_s0043_e3f0*)&bbox)->Add(mBlockList[i]->GetBBox(0, 0, 0));
+            bbox.Add(mBlockList[i]->GetBBox(0, 0, 0));
         }
     }
     ScratchSlots<1>();
@@ -1024,7 +1013,7 @@ void cSPEditorModel_s004a_d550::GetBlockBoundingBoxes(vector_s004a_d550<cSPBound
         t.SetTranslation(mBlockList[i]->mPosition);
         t.SetRotation(mBlockList[i]->mOrientation);
         t.SetScale(mBlockList[i]->GetUniformScale());
-        ((BoundingBox*)&boxes[i])->TransformBy(t);
+        boxes[i].Transform(t);
         ScratchSlots<41>();
     }
     }

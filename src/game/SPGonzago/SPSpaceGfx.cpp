@@ -22,18 +22,6 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
-namespace SP { class cSPPaletteItem; }
-namespace SP {
-struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
-}; }
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    bool Init(bool);  // 0x007c4dd0
-}; }
-struct cSPVector3;
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
 void NoOp();  // 0x00c2e4e0
 namespace SP { class cSPSpaceGfx; }
 namespace SP { ::SP::cSPSpaceGfx* SpaceGfx(); }  // 0x00b3d470
@@ -235,6 +223,7 @@ public:
 };
 extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
+cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
 void* operator_delete_array(void* p);                  // 0x00f47380
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
@@ -479,6 +468,7 @@ public:
 };
 class cPlanetSubsystem {
 public:
+    cSpaceTimerOwner* GetTimerOwner();                          // 0x008414c0
 };
 class cTimerOwner {
 public:
@@ -790,12 +780,14 @@ struct AppT {
   virtual void* GetViewB();               // 0x58
 };
 struct PhysWorld {
+  void Init(bool b);                      // 0x007c4dd0 cSPEditorPhysicsWorld::Init
 };
+PropertyManagerT* PropertyManager();      // 0x0067de30
 World* NewWorld();                        // 0x006eea10
 void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out);   // 0x006a1110
-PhysWorld g_PhysWorldA;            // 0x015b7844
-PhysWorld g_PhysWorldB;            // 0x015b79b8
-PhysWorld g_PhysWorldC;            // 0x015b7b2c
+extern PhysWorld g_PhysWorldA;            // 0x015b7844
+extern PhysWorld g_PhysWorldB;            // 0x015b79b8
+extern PhysWorld g_PhysWorldC;            // 0x015b7b2c
 class cSPSpaceGfx_s0103_5900 {
 public:
   void InitForGame();                     // 0x01035900
@@ -940,11 +932,11 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
     return;
   mInitedForGame = true;
 
-  SP::PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, mProps.AsPPTypeParam());
+  PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, mProps.AsPPTypeParam());
   InitSub();
-  ((SP::cViewer*)&g_PhysWorldA)->Init(false);
-  ((SP::cViewer*)&g_PhysWorldB)->Init(false);
-  ((SP::cViewer*)&g_PhysWorldC)->Init(false);
+  g_PhysWorldA.Init(false);
+  g_PhysWorldB.Init(false);
+  g_PhysWorldC.Init(false);
   g_SpaceCullNear = 50000.0f;
   g_SpaceCullFar = 200000.0f;
   g_SpaceFov = 90.0f;
@@ -1044,7 +1036,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
     if (mProps && mProps->GetProperty(0x68c45d1, &prop) && prop->type == 10)
       mTravelLineValue = *prop->GetUInt();
   }
-  SP::GetPropertyAsVector3(mProps, 0x68c4614, &mTravelLineVec);
+  GetPropertyAsVector3(mProps, 0x68c4614, &mTravelLineVec);
   SP::ModelManager();
 }
 
@@ -1499,17 +1491,17 @@ void cSPSpaceGfx::ShutdownForGame()
     ((cEffectFull*)mpSolarBackgroundRenderer)->_v0cStop(2);
     ((cEffectFull*)mpMoneyEffectPlanet)->_v0cStop(2);
 
-    SP::EffectsManager()->ReleaseEffect(0x17f40c9);
+    EffectsManagerPtr()->ReleaseEffect(0x17f40c9);
     if (mpGalaxyEffectsWorld != 0) { void* p = mpGalaxyEffectsWorld; mpGalaxyEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->ReleaseEffect(0x17f40c7);
+    EffectsManagerPtr()->ReleaseEffect(0x17f40c7);
     if (mpTrailEffectsWorld != 0) { void* p = mpTrailEffectsWorld; mpTrailEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->ReleaseEffect(0x17f40c8);
+    EffectsManagerPtr()->ReleaseEffect(0x17f40c8);
     if (mpPtolemaicEffectsWorld != 0) { void* p = mpPtolemaicEffectsWorld; mpPtolemaicEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->ReleaseEffect(0x26f8fcb);
+    EffectsManagerPtr()->ReleaseEffect(0x26f8fcb);
     if (mpPtolemaicEffectsRenderer != 0) { void* p = mpPtolemaicEffectsRenderer; mpPtolemaicEffectsRenderer = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->ReleaseEffect(0x284e479);
+    EffectsManagerPtr()->ReleaseEffect(0x284e479);
     if (mpSolarBackgroundRenderer != 0) { void* p = mpSolarBackgroundRenderer; mpSolarBackgroundRenderer = 0; ((cEffectByName*)p)->_v04release(); }
-    SP::EffectsManager()->ReleaseEffect(0x67247e6);
+    EffectsManagerPtr()->ReleaseEffect(0x67247e6);
     if (mpMoneyEffectPlanet != 0) { void* p = mpMoneyEffectPlanet; mpMoneyEffectPlanet = 0; ((cEffectByName*)p)->_v04release(); }
 
     if (mpSolarBackgroundEffectsWorld != 0) {
@@ -1633,7 +1625,7 @@ void cSPSpaceGfx_s0103_77f0::UpdateForSpaceGame(int nArg)
             cPlanetSubsystem* pPlanet = (cPlanetSubsystem*)cSPLivingUniverse_GetActivePlanet();
             if (pPlanet == 0)
                 return;
-            cSpaceTimerOwner* pTimerOwner = ((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem();
+            cSpaceTimerOwner* pTimerOwner = pPlanet->GetTimerOwner();
             if (pTimerOwner == 0)
                 return;
             pTimerOwner->AddTimer(gSpaceGfxTimerId, gImpostorTimer, gSpaceFadeDelay, 0);

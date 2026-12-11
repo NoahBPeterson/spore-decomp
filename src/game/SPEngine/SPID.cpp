@@ -16,10 +16,6 @@
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "SP/cSwatch3DView.h"
 #include <math.h>
-namespace eastl { class allocator; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    void resize(unsigned int);  // 0x00429520
-}; }
 
 // ---- items of slice s005f7da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
@@ -372,6 +368,7 @@ struct WStr {
     void*    mAllocator;
 
     void Insert(wchar_t* pos, const wchar_t* first, const wchar_t* last); // 0x005F7DA0
+    void resize(unsigned n);                                              // 0x00429520
 };
 void* FUN_0068C680(const char* s, unsigned n);          // Resource::HashNameN
 void  FUN_0068D0B0(void* out, const void* tpl, const char* s); // fixed wstring ctor
@@ -1007,7 +1004,7 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
                 // cache the group name string (wide) in the global group->name map
                 HashMap* groupNames = (HashMap*)0x0152C864;
                 WStr* cached = (WStr*)groupNames->Lookup(&key->mGroup);
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)cached)->resize((unsigned)(bangEnd - name));
+                cached->resize((unsigned)(bangEnd - name));
                 wchar_t* dst = cached->mpBegin;
                 for (const char* q = name; q != bangEnd; ++q)
                     *dst++ = (wchar_t)(signed char)*q;

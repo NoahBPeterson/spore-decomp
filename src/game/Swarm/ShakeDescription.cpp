@@ -6,13 +6,6 @@
 #include "game/types.h"
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
-struct Vec2;
-struct SimpleVec<Vec2> {  // defined in UTFSpore_Win32/ArgumentSpec.cpp
-    void DoInsertValue(Vec2*, Vec2 const&);  // 0x008399d0
-};
-namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
-float* FUN_00abda70(float*, int, float*, float*);  // 0x00abda70
-void FUN_00abd9c0(int*, int, char*);  // 0x00abd9c0
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
@@ -73,6 +66,7 @@ extern float* g_tabB_begin;                       // 0x01679e8c
 extern const char kSwarm[];                       // 0x013f1fdc
 struct RandObj { }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
+void  __cdecl ReadU8(void* s, void* out, int n);                             // 0x0093a6c0
 extern "C" double __cdecl sqrt(double);
 struct Eff {
     char pad0[0xc];
@@ -101,7 +95,7 @@ extern RandObj g_random_16778dc;                  // 0x016778dc
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_14599a8;
 extern float g_hkRealOne;    // 0x1485720
-float g_noiseSeed = 0.0f;    // 0x1679f4c
+extern float g_noiseSeed;    // 0x1679f4c
 typedef unsigned int u32;
 namespace EA {
 namespace Swarm {
@@ -129,6 +123,7 @@ struct cShakeDescription {
 };
 }
 }
+void __cdecl FUN_00abd9c0(void* a, void* b, void* obj);
 struct INoiseConfig {
   virtual void* v00();
   virtual void* v04();
@@ -158,9 +153,11 @@ struct PairVec {                                     // 0x30 bytes
   char      mPad0c[0x24];                            // +0x0c
   void InsertN(RandPair* pos, int count, const RandPair* value);   // 0x00abb820
   void erase(RandPair* first, RandPair* last);                     // 0x00d018d0
+  void DoInsertValue(RandPair* pos, const RandPair* value);        // 0x008399d0
 };
 PairVec gNoisePairsA;                                // 0x01679e5c
 PairVec gNoisePairsB;                                // 0x01679e8c
+RandPair* __cdecl FUN_00abda70(RandPair* out, RNG* rng, const RandPair* minv, const RandPair* maxv);
 struct cNoiseSource {
   char mPad00[0x10];
   void* mField10;  // +0x10
@@ -196,7 +193,7 @@ void __cdecl FUN_00abd9c0(int* stream, int unused, char* out)
     ReadIntVector(stream, out + 0x18);
     ReadIntVector(stream, out + 0x2c);
     EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x40), 1, 0);
-    EA::IO::ReadBytes(stream, &b, 1);
+    ReadU8(stream, &b, 1);
     D(out, 0x44) = b;
     EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x48), 1, 0);
 }
@@ -446,7 +443,7 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
         *gNoisePairsA.mpEnd = *p;
         ++gNoisePairsA.mpEnd;
       } else {
-        ((SimpleVec<Vec2>*)&gNoisePairsA)->DoInsertValue(gNoisePairsA.mpEnd, p);
+        gNoisePairsA.DoInsertValue(gNoisePairsA.mpEnd, p);
       }
     }
     float scale = g_noiseSeed * 0.015625f;
@@ -458,7 +455,7 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
         *gNoisePairsB.mpEnd = p;
         ++gNoisePairsB.mpEnd;
       } else {
-        ((SimpleVec<Vec2>*)&gNoisePairsB)->DoInsertValue(gNoisePairsB.mpEnd, &p);
+        gNoisePairsB.DoInsertValue(gNoisePairsB.mpEnd, &p);
       }
     }
   }

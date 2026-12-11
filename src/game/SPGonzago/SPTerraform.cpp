@@ -29,14 +29,6 @@ extern bool gBiosphere;           // 0x016e06ee
 static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
 #include "SP/GonzagoSystems.h"
-namespace SP { class cSPPaletteItem; }
-namespace SP {
-struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
-}; }
-namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
-struct Args_s00840dc0;
-int ParseRangedInt(Args_s00840dc0*, int, int, int);  // 0x00840dc0
 struct PlanetRecord;
 struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
     int FUN_00bbe740(PlanetRecord*);  // 0x00bbe740
@@ -104,6 +96,7 @@ virtual void pv37();
 };
 using EA::ArgScript::cArguments;
 bool ParseEnumValue(const char* text, const void* table, int* out);                     // 0x008407c0 (cdecl)
+int ParseRangedInt(cIParser* parser, const char* text, int lo, int hi);                 // 0x00840dc0 (cdecl)
 extern const char kEnumNames[];       // 0x015b8618: { "...", -10 }, ... word table for atmosphere/temperature
 extern const char kCubemapNames[];    // 0x015b8658
 struct Vec3 { float x, y, z; };
@@ -198,6 +191,7 @@ struct cPlanet
 	void SetAtmosphere(float f);      // 0x00c70a00
 	void SetTemperature(float f);     // 0x00c70a50
 	void SetWater(float f);           // 0x00c71da0
+	cPlanetExtra* GetExtra();         // 0x008414c0  (planet+0x154)
 };
 struct cBiomeSub
 {
@@ -251,8 +245,12 @@ struct cTerraformMgr
 };
 struct cPlantFloodMgr { void Flood(bool b); };                             // 0x00b2bf10
 struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x00f48a60 object, +5
+cPlantSpeciesManager* PlantSpeciesManager();       // 0x00b3d420
+cAnimalSpeciesManager* AnimalSpeciesManager();     // 0x00b3d450
+cTerraformMgr* TerraformingManager();              // 0x00b3d430
 cCubemapState* CubemapState();                     // 0x00f48a60
 cUfoSim* GetUFOSimulator();                        // 0x00ffbe50
+cSpaceGame* SpaceGameGet();                        // 0x01002bd0
 int GetUniverseContext();                          // 0x01021080
 cPlanet* GetActivePlanet();                        // 0x01021260
 extern bool gBiomeColorsOn;       // 0x016e06cc
@@ -291,7 +289,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		if (planet)
 		{
 			cPlanetData* data = planet->mData;
-			cPlayerInventory* inv = SP::SpaceGameGet()->GetPlayerInventory();
+			cPlayerInventory* inv = SpaceGameGet()->GetPlayerInventory();
 			int slots = inv->GetSlotCount();
 			if (slots < 27)
 				inv->SetSlotCount(27 - slots);
@@ -300,7 +298,7 @@ void cCommandTerraform::Execute(cArguments* args)
 			int n = (int)(data->mPlantKeysEnd - data->mPlantKeysBegin);
 			for (int i = 0; i < n; ++i)
 			{
-				cPlantSpecies* species = SP::PlantSpeciesManager()->GetSpeciesFromID(&data->mPlantKeysBegin[i]);
+				cPlantSpecies* species = PlantSpeciesManager()->GetSpeciesFromID(&data->mPlantKeysBegin[i]);
 				if (species)
 				{
 					cInventoryItem* item = 0;
@@ -318,7 +316,7 @@ void cCommandTerraform::Execute(cArguments* args)
 			{
 				Vec3 pos = data->mAnimalPosBegin[j];
 				cInventoryItem* item = 0;
-				SP::AnimalSpeciesManager()->MakeInventoryItemFromSpecies(&item, &pos, 0x32, 0);
+				AnimalSpeciesManager()->MakeInventoryItemFromSpecies(&item, &pos, 0x32, 0);
 				if (item)
 				{
 					if (remaining-- > 0)
@@ -365,7 +363,7 @@ void cCommandTerraform::Execute(cArguments* args)
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
-					cPlanetExtra* ex = ((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
+					cPlanetExtra* ex = planet->GetExtra();
 					if (ex)
 						ex->mAtmosphere = extra;
 				}
@@ -389,7 +387,7 @@ void cCommandTerraform::Execute(cArguments* args)
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
-					cPlanetExtra* ex = ((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
+					cPlanetExtra* ex = planet->GetExtra();
 					if (ex)
 						ex->mTemperature = extra;
 				}
@@ -422,7 +420,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		zero.x = 0.0f;
 		zero.y = 0.0f;
 		zero.z = 0.0f;
-		SP::TerraformingManager()->Kill(&zero, 1000.0f);
+		TerraformingManager()->Kill(&zero, 1000.0f);
 	}
 
 	if (args->HasFlag("pause"))
@@ -496,7 +494,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		if (city)
 		{
 			cCityHall* hall = city->GetCityHall();
-			if (hall && SP::SpaceGameGet())
+			if (hall && SpaceGameGet())
 			{
 				cHallSub* sub = &hall->sub;
 				const Vec3* p = sub->GetPosition();
@@ -528,8 +526,8 @@ void cCommandTerraform::Execute(cArguments* args)
 					((UFO*)ufo)->func3daa0((float)sqrt((double)((target.z * target.z + target.y * target.y) + target.x * target.x)));
 					ufo->SetFlag(false);
 				}
-				if (SP::SpaceGameGet()->GetAvatar())
-					((cSPSimPlanetHighLOD_s00ff_6a50*)SP::SpaceGameGet()->GetAvatar())->Func_00ff74f0();
+				if (SpaceGameGet()->GetAvatar())
+					((cSPSimPlanetHighLOD_s00ff_6a50*)SpaceGameGet()->GetAvatar())->Func_00ff74f0();
 			}
 		}
 	}
@@ -551,7 +549,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		vu.iv[0] = 0;
 		vu.iv[1] = 0;
 		vu.iv[2] = 0;
-		cTerraformMgr* mgr = SP::TerraformingManager();
+		cTerraformMgr* mgr = TerraformingManager();
 		if (mgr)
 		{
 			Vec3 t1, t2, t3, t4, t5, t6;
@@ -594,7 +592,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		cPlanet* planet = GetActivePlanet();
 		if (planet)
 		{
-			cPlanetExtra* ex = ((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
+			cPlanetExtra* ex = planet->GetExtra();
 			if (ex)
 				((CS*)ex)->FUN_00c7e2f0(false);
 		}

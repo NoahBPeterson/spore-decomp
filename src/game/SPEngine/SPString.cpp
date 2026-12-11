@@ -16,11 +16,6 @@
 #include "SP/cJob.h"
 #include "EA/UTFWin/IWindow.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { class allocator; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
-namespace SP { void* StatusDisplay(); }  // 0x0067de40
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
@@ -39,6 +34,7 @@ struct cString_s0063_7f80 {
 };
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+    void assign(const wchar_t* b, const wchar_t* e);                    // 0x00423650
     int find(const WStr& needle, int pos);                              // 0x00608340
     int size() const { return (int)(mpEnd - mpBegin); }
 };
@@ -72,6 +68,7 @@ public:
 bool g_ColorLocalized = false;
 void __cdecl EA_Free(void* p);
 void* __cdecl FUN_0067de50();   // returns cStringManager* (global 0x15fd8fc)
+void* __cdecl FUN_0067de40();   // returns resource manager (global 0x15fd8f8)
 namespace SP {
 class cStringDetokenizer;
 }
@@ -165,7 +162,7 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     const wchar_t* t = title.c_str();
     const wchar_t* te = t;
     while (*te) te++;
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(t, t + (te - t));
+    text.assign(t, t + (te - t));
     IWindow* wa = mApp->mpEditorUI->FindWindowByID(0x5e51108);
     IWindow* wb = mApp->mpEditorUI->FindWindowByID(0x5daa660);
     WStr marker = {0, 0, 0};
@@ -174,15 +171,15 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     WStr after = {0, 0, 0};
     int pos = text.find(marker, 0);
     if (pos != -1) {
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&before)->assign(text.mpBegin, text.mpEnd);
+        before.assign(text.mpBegin, text.mpEnd);
         ((WString*)&text)->Erase(pos, before.size());
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
+        after.assign(before.mpBegin, before.mpEnd);
         // text now holds the part before the marker, 'before' the full string
         ((WString*)&before)->Erase(0, pos + marker.size());
         if (((text.mpEnd - text.mpBegin) & ~1) == 0) {
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
+            after.assign(before.mpBegin, before.mpEnd);
         } else {
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(text.mpBegin, text.mpEnd);
+            after.assign(text.mpBegin, text.mpEnd);
             iconFirst = false;
         }
     }
@@ -353,7 +350,7 @@ bool cString::Load(unsigned int tableID, unsigned int instanceID, wchar_t const 
     else
         skipLoad = (t->mKey.mInstance == tableID);
     if (!skipLoad) {
-        IResourceMgr* mgr = (IResourceMgr*)SP::StatusDisplay();
+        IResourceMgr* mgr = (IResourceMgr*)FUN_0067de40();
         mpTableResource.Reset();
         ResourceKey key;
         key.instanceID = tableID;

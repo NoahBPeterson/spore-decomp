@@ -11,7 +11,6 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include <new>
-#include "SP/Accessor.h"
 namespace EA {
 struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void Stop();  // 0x0093a2e0
@@ -125,9 +124,9 @@ struct cCameraCtl {
 extern cCameraCtl gCameraCtl;                                        // 0x015a30b8
 extern rw::math::fpu::Vector3Template<float, 0> gZeroTranslation;    // 0x016a10cc
 extern rw::math::fpu::Matrix33Template<float, 0> gUnitRotation;  // 0x016a10e0
-float gCamStep30 = 0.0f;                                             // 0x015a308c
-float gCamStep1c = 0.0f;                                             // 0x015a3090
-float gCamValue24 = 0.0f;                                            // 0x015a3094
+extern float gCamStep30;                                             // 0x015a308c
+extern float gCamStep1c;                                             // 0x015a3090
+extern float gCamValue24;                                            // 0x015a3094
 extern rw::math::fpu::Vector3Template<float, 0> gCamTranslation;     // 0x015a3048
 
 // ---- items of slice s00b318d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -215,6 +214,7 @@ struct cGonzagoSubsystemBase {
 struct cRefCountBase { virtual ~cRefCountBase(); int mnRefCount; };
 struct MessageServer { virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
                        virtual void Post(unsigned msgId, int data, int flag); };
+MessageServer* __cdecl GetMessageServer();                    // 00883860
 struct AppSystemObj;
 AppSystemObj* __cdecl SP_AppSystem();                         // 0067dd00
 #include "SP/cGameTimeManager.h"
@@ -257,13 +257,13 @@ void SP::cGameTimeManager::UpdatePauseState()
             ((EA::Stopwatch*)&sBaseTimer)->Stop();
         else
             sBaseTimer.StartIfStopped();
-        MessageServer* srv = SP::MessageServer();
+        MessageServer* srv = GetMessageServer();
         if (srv)
             srv->Post(0x03867294, nb0 ? 1 : 0, 0);
     }
     bool nb2 = ((mCachedPauseState >> 2) & 1) != 0;
     if (nb2 != (((old >> 2) & 1) != 0)) {
-        MessageServer* srv = SP::MessageServer();
+        MessageServer* srv = GetMessageServer();
         if (srv)
             srv->Post(0x0546bbb8, nb2 ? 1 : 0, 0);
     }
@@ -364,19 +364,4 @@ void cInterfaceState::PushMatrix(const cSPVector3* pVec)
 
     gCameraCtl.init(&xform.mTranslation, pVec);
     gInterfaceNotifier = (cDispatchObject*)&gCameraCtl;
-}
-
-// @ 0x00b32250
-int SP::cGameTimeManager::DecPauseGate(unsigned id)
-{
-    tPauseGate* g = &mPauseGates[mPauseGateIndexMap[id]];
-    g->count--;
-    UpdatePauseState();
-    return g->count;
-}
-
-// @ 0x00b316c0
-unsigned __int64 SP::cGameTimeManager::GetTimeAtStartOfFrame()
-{
-    return mTimeAtStartOfFrame;
 }

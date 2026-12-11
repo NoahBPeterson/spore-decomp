@@ -5,9 +5,6 @@
 #include "game/types.h"
 #include <windows.h>
 #include "EA/Random/RandomLinearCongruential.h"
-namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
-namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
-namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* floatinlet_new(EA::Audio::Eapd::t_object*, float*); } } }  // 0x00a49a00
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -35,6 +32,7 @@ void* class_new(const char* name, void* thing, void* newmethod, void* freemethod
 int class_addmethod(void* c, void* fn, ...);
 int class_doaddfloat(void* c, void* fn);
 void* outlet_new(void* x, const char* type, void* sel);
+void* floatinlet_new(void* x, void* val);
 void* g_polyClass_16756ac;
 void* g_stripnoteClass_16756b0;
 void* g_makenoteClass_16756b8;
@@ -215,6 +213,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
+void* floatinlet_new(void* owner, void* dest);                           // 0xa49a00
 }
 }
 }
@@ -329,7 +328,7 @@ void* stripnote_new()
     void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_stripnoteClass_16756b0);
     if (x != 0)
     {
-        EA::Audio::Eapd::floatinlet_new(x, (char*)x + 0x28);
+        floatinlet_new(x, (char*)x + 0x28);
         *(void**)((char*)x + 0x2c) = outlet_new(x, g_floatSymbol_16758c4.s_name,
                                                 g_floatSymbol_16758c4.s_thing);
         *(void**)((char*)x + 0x30) = outlet_new(x, g_floatSymbol_16758c4.s_name,
@@ -390,7 +389,7 @@ void* poly_new(float f1, float f2)
         }
         *(float*)((char*)x + 0x30) = 0.0f;
         *(int*)((char*)x + 0x40) = (f2 != 0.0f);
-        EA::Audio::Eapd::floatinlet_new(x, (char*)x + 0x30);
+        floatinlet_new(x, (char*)x + 0x30);
         outlet_new(x, g_floatSymbol_16758c4.s_name, g_floatSymbol_16758c4.s_thing);
         *(void**)((char*)x + 0x34) = outlet_new(x, g_floatSymbol_16758c4.s_name,
                                                 g_floatSymbol_16758c4.s_thing);
@@ -583,7 +582,7 @@ void* bag_new()
     char* x = (char*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)spBagClass);
     if (x) {
         *(float*)(x + 0x28) = 0.0f;
-        EA::Audio::Eapd::floatinlet_new(x, x + 0x28);
+        floatinlet_new(x, x + 0x28);
         outlet_new(x, gFloatSymbol);
         *(void**)(x + 0x2c) = 0;
     }

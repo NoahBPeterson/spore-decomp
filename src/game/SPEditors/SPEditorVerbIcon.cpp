@@ -22,19 +22,6 @@
 #include <new>
 #include <math.h>
 #include "sse_helpers.h"
-namespace EA { namespace UTFWin { class IWindow; } }
-struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
-    void End2D();  // 0x0095bb20
-};
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
-};
-namespace EA { namespace ResourceMan { class Key; } }
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
-namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
-struct UIWindowInterface;
-char SetWindowIconImage(UIWindowInterface*, int, void*);  // 0x00806aa0
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float g_1471064;   // 0x01471064 kHalf
@@ -189,6 +176,7 @@ class cSPUILayout_s005e_2470 {
 };
 class cSPUILayoutManager_s005e_2470 {
  public:
+  IWindow_s005e_2470* GetWorldMainWindow(uint32_t id);  // 0x00810620 (cSPUILayoutManager::GetWorldMainWindow)
 };
 namespace SP {
 namespace SPUIHelpers {
@@ -207,10 +195,12 @@ float GetWindowScaleY(IWindow_s005e_2470* w);  // FUN_00805230
 }
 namespace SP {
 namespace SPUIHelpers {
+void SetWindowImage(IWindow_s005e_2470* w, const EA::ResourceMan::Key_s005e_2470* key, bool b);
 }
 }
 namespace SP {
 namespace SPUIHelpers {
+void SetWindowAlpha(IWindow_s005e_2470* w, float alpha);
 }
 }
 namespace SP {
@@ -811,6 +801,7 @@ struct WStrOut {
   }
 };
 int SPUIHelpers_GetImageFromLayout(void* key);  // 0x00458de0 (cdecl)
+char FUN_00806aa0(IWindow_s005e_4190* w, int image, int flag);  // 0x00806aa0 (cdecl)
 struct UIMsg {
   uint32_t pad00[2];
   uint32_t id;       // +0x08
@@ -833,6 +824,7 @@ struct ICanvas2D {
 };
 struct RenderContext_s005e_4190 {
   ICanvas2D* Begin2D(int flag);  // 0x0095bc10
+  void End2D();                // 0x0095bb20
 };
 struct DrawTarget {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
@@ -1300,7 +1292,7 @@ void cSPEditorVerbIcon_s005e_2470::LayoutInit(EA::ResourceMan::Key_s005e_2470 ke
   if (mWinIcon)
     mWinIcon->AddWinProc(this);
   mWinRoot->AddWinProc(this);
-  ((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x5b598fa)->AddWinProc(this);
+  SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa)->AddWinProc(this);
   mScaleX.Reset(0.08f);
   mScaleY.Reset(0.08f);
   if (mWinHighlight) {
@@ -1376,7 +1368,7 @@ void cSPEditorVerbIcon_s005e_2470::SetArea(Math::Rectangle area)
 namespace SP {
 void cSPEditorVerbIcon_s005e_2470::LayoutShutdown()
 {
-  ((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x5b598fa)->RemoveWinProc(this);
+  SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa)->RemoveWinProc(this);
   if (mWinLevel) {
     mWinLevel->RemoveWinProc(this);
     mWinLevel = 0;
@@ -1646,9 +1638,9 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
     else
       image = SPUIHelpers_GetImageFromLayout(mIconData->mpImage90);
     if (mWinIcon)
-      SetWindowIconImage(mWinIcon, image, 0);
+      FUN_00806aa0(mWinIcon, image, 0);
     if (mWinLevel)
-      SetWindowIconImage(mWinLevel, image, 0);
+      FUN_00806aa0(mWinLevel, image, 0);
     if (mIsVisible) {
       UpdateLevelDisplay(mIconData->mLevel);
       if (mWin24 && mIconData->mUnknown7c != -1)
@@ -1786,7 +1778,7 @@ bool cSPEditorVerbIcon_s005e_4190::HandleMessage(IWindow_s005e_4190* w, void* ms
           DrawRadialWedge(p, hw, hh, mn * 0.95f, g_0151a040, g_0151a040, g_0151a184,
                        (g_0151a184 - fc) + g_015f0090, img, g_015f00e0);
         p->SetState(saved, &buf);
-        ((RenderCtx*)ctx)->End2D();
+        ctx->End2D();
         img->Release();
         return true;
       }

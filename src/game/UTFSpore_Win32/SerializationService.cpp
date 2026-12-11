@@ -17,11 +17,6 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memc
 #include <string.h>
 #include <new>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { class ILogReporter; } }
-namespace eastl { struct sp_vector_allocator; }
-namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
-    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
-}; }
 struct ARCObj;
 struct IRefLite;
 ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
@@ -84,6 +79,7 @@ struct SerializationService {
 };
 struct RcVec {                       // eastl::vector<AutoRefCount<..>, sp_vector_allocator>
   void** b; void** e; void** c; char alloc[4];
+  void __thiscall erase(void** first, void** last);   // 0xe25bd0
 };
 struct SpVec {                       // eastl::vector<T*, sp_vector_allocator>
   void** b; void** e; void** c; char alloc[4];
@@ -180,7 +176,7 @@ void SerializationService::RemovePlugin(IUnknown32* obj)
     }
   }
   if (it != plugins->e) {
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)plugins)->erase(it, plugins->e);
+    plugins->erase(it, plugins->e);
     binders->clear_all();
     void** e2 = plugins->e;
     for (void** q = plugins->b; q != e2; ++q) {
@@ -199,5 +195,5 @@ void SerializationService::ClearAll()
 {
   ((SpVec*)&mBinders.mpBegin)->clear_all();
   RcVec* plugins = (RcVec*)&mPlugins.mpBegin;
-  ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)plugins)->erase(plugins->b, plugins->e);
+  plugins->erase(plugins->b, plugins->e);
 }

@@ -8,19 +8,7 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
-#include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-struct Elem7c;
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
-struct Vec<Elem7c> {  // defined in SPGonzago/_at_00410000.cpp
-    void push_back(Elem7c const&);  // 0x0041f650
-};
-namespace eastl { struct vector_s004c_d1b0<void*> {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    void resize(unsigned int);  // 0x004cd3c0
-}; }
-void BuildMeshRenderware(void*, void*, void*, void*, void*, void*, void*, void*, void*);  // 0x0072b630
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
     void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
 };
@@ -81,6 +69,7 @@ struct RCArray {
 
 struct M3 {
   float m[9];
+  void Assign(const M3* src);  // 0x0041cb40
 };
 extern M3 g_m3MorphIdentity;   // 0x0162f16c
 
@@ -175,6 +164,7 @@ struct IntVec {
   int* mEnd;
   int* mCap;
   void resize(int n);                              // 0x004afc80
+  void clear(int n);                               // 0x004cd3c0
   void Init(int n, void* alloc);                   // 0x004aa350
   int* DoInit(unsigned n, int* first, int* last);  // 0x00758630
   void Insert(int* pos, unsigned n, int* val);     // 0x00758680
@@ -225,6 +215,7 @@ struct Elem14d {
   int a, b;
   void Init(int n, void* src);                     // 0x00733070
   Elem14d* OpAssign(Elem14d* o);                   // 0x0050d4e0
+  void Resize(unsigned n);                         // 0x004cd3c0
   void DoInsertValue(int* pos, const int* value);  // 0x004558a0
 };
 
@@ -286,6 +277,7 @@ struct Elem7cVec {
   void* mc;
   int a0c;
   int a10;
+  void push_back(const void* v);  // 0x0041f650
 };
 
 struct Obj140b {
@@ -512,14 +504,14 @@ Val7e20* Val7e20::Ctor(Val7e20* src, RCObj* a2, RCObj* a3)
   this->f08 = g_morphDefaultY;
   this->f0c = g_morphDefaultZ;
   this->f10 = g_morphDefaultW;
-  ((rw::math::fpu::Matrix33Template<float, 0>*)&this->m14)->Assign(&g_m3MorphIdentity);
+  this->m14.Assign(&g_m3MorphIdentity);
   this->w38 = src->w00;
   this->w3a = src->w02;
   this->f3c = src->f04;
   this->f40 = src->f08;
   this->f44 = src->f0c;
   this->f48 = src->f10;
-  ((rw::math::fpu::Matrix33Template<float, 0>*)&this->m4c)->Assign(&src->m14);
+  this->m4c.Assign(&src->m14);
   this->i70 = -1;
   this->p74 = a2;
   if (a2) ((void (__thiscall*)(RCObj*))(*(void***)a2)[0])(a2);
@@ -914,10 +906,10 @@ MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
   src.f08 = g_morphDefaultY;
   src.f0c = g_morphDefaultZ;
   src.f10 = g_morphDefaultW;
-  ((rw::math::fpu::Matrix33Template<float, 0>*)&src.m14)->Assign(&g_m3MorphIdentity);
+  src.m14.Assign(&g_m3MorphIdentity);
   Val7e20 tmp;
   Val7e20* vt = tmp.Ctor((Val7e20*)&src, (RCObj*)param, 0);
-  ((Vec<Elem7c>*)((char*)obj + 0x108))->push_back(vt);
+  ((Elem7cVec*)((char*)obj + 0x108))->push_back(vt);
   tmp.Dtor();
   rv.Destroy();
   return (MorphBlendModel*)obj;
@@ -931,7 +923,7 @@ void __fastcall DestroyMorphChannelArrays(MorphChannels* self)
     self->a.Clear(0);
     self->c.Clear(0);
     self->b.Clear(0);
-    ((eastl::vector_s004c_d1b0<void*>*)&self->d)->resize(0);
+    self->d.clear(0);
   }
   if (self->d.mBegin && ((int*)self->d.mBegin)[-1] != 0)
     operator delete[](self->d.mBegin);
@@ -1037,6 +1029,7 @@ struct MorphMeshInfo {
   int* mpValue;              // +0x24
 };
 
+void __cdecl BuildMeshStreams(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e);  // 0x0072b630
 void __cdecl StreamMeshToRw(void* mesh, int stream, void* shaderData, MaterialMap* materials, int a, int b);                  // 0x0072ace0
 
 // @ 0x0075a140
@@ -1047,9 +1040,9 @@ void Elem50::Rebuild(void* source)
     a.Clear(0);
     c.Clear(0);
     b.Clear(0);
-    ((eastl::vector_s004c_d1b0<void*>*)&d)->resize(0);
+    d.Resize(0);
   }
-  BuildMeshRenderware(source, 0, &a, &b, 0, 0, 0, 0, -1);
+  BuildMeshStreams(source, 0, &a, &b, 0, 0, 0, 0, -1);
   int n = (int)(a.end - a.begin);
   for (int i = 0; i < n; ++i) {
     MorphShaderHolder* holder = (MorphShaderHolder*)b.begin[i];
@@ -1113,7 +1106,7 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
         entry->a.Clear(0);
         entry->c.Clear(0);
         entry->b.Clear(0);
-        ((eastl::vector_s004c_d1b0<void*>*)&entry->d)->resize(0);
+        entry->d.Resize(0);
       }
       mpFrameCounts[i] = 0;
     }

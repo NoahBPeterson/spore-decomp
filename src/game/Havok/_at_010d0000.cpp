@@ -30,13 +30,6 @@ extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <stddef.h>
 #include <string.h>
 #include <math.h>
-class hkBoxBoxManifold_s0110_b3a0;
-struct hkBoxBoxCollisionDetection_s0110_b3a0 {  // defined in Havok/_at_01100000.cpp
-    void calcManifold(hkBoxBoxManifold_s0110_b3a0&) const;  // 0x0110b3a0
-};
-struct hkAgent1nTrack;
-struct hkCollisionInput_s0110_2fc0;
-void hkAgent1nMachine_InvalidateTim(hkAgent1nTrack&, hkCollisionInput_s0110_2fc0 const&);  // 0x01103850
 #pragma intrinsic(__rdtsc)
 
 // ---- items of slice s010cfcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1124,6 +1117,7 @@ struct hkSymmetricAgent_hkConvexListAgent : hkConvexListAgent {
     HK_DECLARE_AGENT_ALLOCATOR
     virtual void processCollision(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
 };
+extern void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input);                 // FUN_01103850
 extern void __cdecl hkAgent1nMachine_WarpTime(void* track, hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);   // FUN_01103930
 extern void __cdecl hkAgent1nMachine_Destroy(void* track, hkCollisionDispatcher_s010d_cd40* dispatcher, hkContactMgr* mgr);       // FUN_01104760
 extern void __cdecl hkGskManifold_cleanup(hkGskManifold* manifold, hkContactMgr* mgr);                    // _hkGskManifold_cleanup
@@ -2887,6 +2881,7 @@ public:
 	hkVector4_s010d_9470                 m_dinA;                   // +0xc0
 	hkVector4_s010d_9470                 m_dinB;                   // +0xd0
 
+	void calcManifold(hkBoxBoxManifold& manifold) const;                    // 0x0110b3a0
 	hkBool_s010d_9470 calculateClosestPoint(hkContactPoint_s010d_9470& point) const;              // 0x0110b260
 	int checkIntersection(const hkVector4_s010d_9470& tolerance4);                     // 0x01109460
 };
@@ -4772,7 +4767,7 @@ void hkBoxBoxAgent_s010d_9470::processCollision(const hkCdBody& bodyA, const hkC
 	cd.m_boundaryToleranceB.z = tolerance + cd.m_radiusB.z;
 	cd.m_boundaryToleranceB.w = tolerance + cd.m_radiusB.w;
 
-	((hkBoxBoxCollisionDetection_s0110_b3a0*)&cd)->calcManifold(m_manifold);
+	cd.calcManifold(m_manifold);
 
 	HK_TIMER_END_s010d_9470();
 }

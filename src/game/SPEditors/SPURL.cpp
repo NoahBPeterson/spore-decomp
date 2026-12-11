@@ -12,9 +12,6 @@ extern char  gEmptyString[];        // @ 0x1667bac
 #include <ctype.h>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-struct Obj42 {  // defined in SPEditors/SPURL.cpp
-    unsigned int* FUN_00546930(unsigned int*);  // 0x00546930
-};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -75,6 +72,7 @@ struct String8 {
   char* mpAllocator;  // +0x0c
 };
 struct URLMap {
+  String8* op_index(const void* key);                  // 0x546930
 };
 struct MapEntryIt { uint32_t* p; };
 inline bool operator!=(MapEntryIt a, MapEntryIt b) { return a.p != b.p; }
@@ -205,7 +203,7 @@ void SanitizeURL(uint32_t key, char* url)
     ((SP::Pollen::String8*)&text)->erase((int)(text.mpEnd - text.mpBegin) - 1, 1);
   }
   if (text.mpBegin != text.mpEnd) {
-    String8* slot = ((Obj42*)&gMapB)->FUN_00546930(&key);
+    String8* slot = ((URLMap*)&gMapB)->op_index(&key);
     if (slot != &text) ((BasicString*)slot)->assign(text.mpBegin, text.mpEnd);
   }
   if ((text.mpCapacity - text.mpBegin) > 1 && text.mpBegin) operator delete[](text.mpBegin);
@@ -221,7 +219,7 @@ bool RegisterURL(uint32_t storeKey, uint32_t typeKey, const char* path)
     CtorSprintf tag = { 0 };
     String8 local;
     String8* src = (String8*)String8_CtorSprintf(&local, tag, "https://%hs%hs", host, path);
-    String8* dst = ((Obj42*)&gMapB)->FUN_00546930(&storeKey);
+    String8* dst = ((URLMap*)&gMapB)->op_index(&storeKey);
     if (src != dst) ((BasicString*)dst)->assign(src->mpBegin, src->mpEnd);
     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) operator delete[](local.mpBegin);
     return true;
@@ -239,7 +237,7 @@ bool RegisterInsecureURL(uint32_t storeKey, uint32_t typeKey, const char* path)
     CtorSprintf tag = { 0 };
     String8 local;
     String8* src = (String8*)String8_CtorSprintf(&local, tag, "http://%hs%hs", host, path);
-    String8* dst = ((Obj42*)&gMapB)->FUN_00546930(&storeKey);
+    String8* dst = ((URLMap*)&gMapB)->op_index(&storeKey);
     if (src != dst) ((BasicString*)dst)->assign(src->mpBegin, src->mpEnd);
     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) operator delete[](local.mpBegin);
     return true;

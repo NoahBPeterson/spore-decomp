@@ -11,10 +11,6 @@
 extern "C" int  Release_690120(void* job);         // 0x0690120  cJob::Release
 #include <intrin.h>
 #include <string.h>
-namespace SP {
-struct cJob {  // defined in SPEngine/SPJobManager.cpp
-    int Release();  // 0x00690120
-}; }
 
 // ---- items of slice s0068e670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline void** VT(void* p) { return *(void***)p; }
@@ -41,10 +37,10 @@ struct JobLockRefHolder {
     JobLockRefObj* mp;
     ~JobLockRefHolder() { if (mp) JobLockReleaseRef(mp); }
 };
-struct JobLockJob { };   // 0x0690120 cJob::Release
+struct JobLockJob { int Release(); };   // 0x0690120 cJob::Release
 struct JobLockJobHolder {
     JobLockJob* mp;
-    ~JobLockJobHolder() { if (mp) ((SP::cJob*)mp)->Release(); }
+    ~JobLockJobHolder() { if (mp) mp->Release(); }
 };
 struct __declspec(novtable) JobLock : JobLockBase0, JobLockBase1 {
     volatile long mRef;         // +0x08 refcount (lock xchg/xadd)

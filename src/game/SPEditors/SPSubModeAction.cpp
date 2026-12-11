@@ -29,12 +29,6 @@
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "SP/Accessor.h"
-namespace SP { class cAnimatingCreature_s0059_c4c0; }
-namespace SP {
-struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
-    SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
-}; }
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace nSPCreatureAnim { struct CreatureEffect; }
 namespace SP {
 struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
@@ -149,6 +143,7 @@ struct cEffectsMgr {
     virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
     virtual void RemoveEffect(uint32_t id);                             // +0x50
 };
+cEffectsMgr* GetEffectsManager();                                       // 0x0067DDD0
 struct cWorldObj { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void SetEffectsHandle(int h); };         // +0x1c
 struct cStopObj {
@@ -233,7 +228,7 @@ struct cSPPlayModeSubModeAction {
 // ---- items of slice s00638e90 end
 
 // ---- items of slice s00639bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float gBabyRotateSpeed = 0.0f;                                 // 0x015F81B4
+extern float gBabyRotateSpeed;                                 // 0x015F81B4
 struct cAssetBrowser { char pad[0x1c]; bool mActive; };        // +0x1C
 struct IWindowManager {
     virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03(); virtual void w04();
@@ -259,6 +254,7 @@ struct cCreatureAnimMgr {
     void GetCreaturePosition(uint32_t id, Vector3* out);                      // 0x0059D110
     void SetCreatureTargetPosition(uint32_t id, Vector3 pos, int a, int b);   // 0x0059CF00
     void SetCreatureSpeeds(uint32_t id, float a, float b);                   // 0x0059D0B0
+    cAnimatingCreature* GetCreature(uint32_t id);                            // 0x0059CA70
 };
 struct Vector3 {
     float x, y, z;
@@ -274,7 +270,7 @@ struct Vector3 {
         return *this;
     }
 };
-Vector3 gZeroVector3;                                   // 0x01523E7C
+extern Vector3 gZeroVector3;                                   // 0x01523E7C
 bool RayPlaneIntersectZ(const Vector3* start, const Vector3* dir, Vector3* hit, float z);  // 0x00638E10
 void __stdcall ReleaseCreatureHandler(void* creature, uint32_t id);   // 0x00629D90
 namespace EA {
@@ -352,6 +348,7 @@ struct IApp {
     virtual void a20(); virtual void a21();
     virtual cViewer* GetViewer();                              // +0x58
 };
+IApp* App();                                                   // 0x0067DD10
 struct IModelManager {
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03(); virtual void m04();
     virtual void m05(); virtual void m06(); virtual void m07(); virtual void m08(); virtual void m09();
@@ -361,6 +358,7 @@ struct IMessageServer {
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
     virtual void PostMSG(uint32_t a, uint32_t b, int c);       // +0x14
 };
+IMessageServer* MessageServer();                               // 0x0067DCC0
 struct cGuide { char pad[0x1c]; bool mActive; };
 cGuide* SporeGuide();                                          // 0x00401040
 struct bitset64 {
@@ -493,6 +491,7 @@ struct cLayerMgr_s0063_9bd0 {
     virtual void SetRoot(void* root);                          // +0x4C
 };
 cLayerObj_s0063_9bd0* GetLayerObj();                           // 0x006EEA10
+cLayerMgr_s0063_9bd0* GetLayerMgr();                           // 0x0067DD50
 struct CursorTable_s0063_9bd0 {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050
 };
@@ -579,6 +578,7 @@ struct Stopwatch {
 int GetRecorderState();                                                 // 0x00435E90
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
+cAudioSys* GetSystemAT();                                               // 0x00A206F0
 struct cRandom { int RandomUint32Uniform(int n); };                     // 0x00A68FB0
 extern cRandom sMathRandom;                                             // 0x01601760
 class cEditorMode2 {
@@ -781,14 +781,14 @@ void SP::cSPPlayModeSubModeAction_s0063_7f80::Shutdown()
     }
     ((cSPPlayMode_s0062_9c50*)mPlayMode)->SetAllBabySitState();
     *((uint8_t*)mPlayMode + 0x4c) = 0;
-    mpField104->SetEffectsHandle(SP::EffectsManager()->GetEffectsWorldHandle());
+    mpField104->SetEffectsHandle(GetEffectsManager()->GetEffectsWorldHandle());
     mpField10c->Flush();
     cStopObj* p = mpField10c;
     if (p) {
         mpField10c = 0;
         p->Release();
     }
-    SP::EffectsManager()->RemoveEffect(0x61c8236);
+    GetEffectsManager()->RemoveEffect(0x61c8236);
     mpField104 = 0;
     mpField108 = 0;
 }
@@ -933,7 +933,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::MarkKeyInputKeyDown(uint32_t idx)
 }
 
 extern "C" char g_13ec468[];                                   // default capture folder name
-uint32_t g_1523b74[14] = { 0x5878005, 0x5877ffe, 0x5877fcf, 0x5877fbf, 0x5877f04, 0x588b78a, 0x588b794, 0x588b799, 0x588b79f, 0x588b7a3, 0x68ee7cd, 0x68ee7c8, 0x68ee7c3, 0x68ee7be };                                 // GIF animation id table
+extern uint32_t g_1523b74[14];                                 // GIF animation id table
 struct cSaveArea_s0063_9a10 {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual uint32_t GetTypeID();                              // +0x0C
@@ -1010,7 +1010,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
     BaseInit(params);
     mAnimCreatureMgr = mEditorBase->mCreatureMgr;
     mCreatureID = mEditorBase->mCreatureID;
-    mAnimCreature = ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->GetCreature(mCreatureID);
+    mAnimCreature = mAnimCreatureMgr->GetCreature(mCreatureID);
     if (HasRequiredPart(1))
         mPlayMode->mpUI->SetEnabled(0x3e99d8c, true);
     else
@@ -1047,7 +1047,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
     mBabyEventIDsTail[2] = 0x06035c10;
     memset(mKeyInputButtonState, 0, sizeof(mKeyInputButtonState));
     if (!mLayer) {
-        mViewer = SP::App()->GetViewer();
+        mViewer = App()->GetViewer();
         cLayerObj_s0063_9bd0* const pNew = GetLayerObj();
         cLayerObj_s0063_9bd0* const pOld = mLayer;
         if (pNew != pOld) {
@@ -1057,7 +1057,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
         }
         mLayer->Reset(0);
         mLayer->SetViewer(mViewer, 0);
-        cLayerMgr_s0063_9bd0* const pMgr = SP::Renderer();
+        cLayerMgr_s0063_9bd0* const pMgr = GetLayerMgr();
         void* const pRoot = mLayer->GetLayerRoot(0x1c, 0);
         pMgr->SetRoot(pRoot);
         if (!mEffectWorld) {
@@ -1216,7 +1216,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         !((cAssetBrowser*)SP::AssetBrowser())->mActive && !SporeGuide()->mActive) {
         FilterSettings filter;
         Vector3 rayStart, rayDir;
-        SP::App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, rayStart, rayDir);
+        App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, rayStart, rayDir);
         rayStart += rayDir * -500.0f;
         filter.collisionMode = 4;
         filter.SetRequiredGroup(((IModelManager*)SP::ModelManager())->GetGroupIndex(0x3e97417, 0));
@@ -1247,7 +1247,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
                     xform.SetPos(hit);
                     mCursorEffect->SetTransform(xform);
                 }
-                SP::MessageServer()->PostMSG(0x52f180, 0x19, 0);
+                MessageServer()->PostMSG(0x52f180, 0x19, 0);
             }
             if (mIsFirstClick && !mIsPickingUp) {
                 if (mPlayMode->mBabyPhotoMode) {

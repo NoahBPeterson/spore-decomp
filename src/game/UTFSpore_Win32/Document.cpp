@@ -16,11 +16,6 @@
 #include <wchar.h>
 #include <wctype.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { class ILogReporter; } }
-namespace eastl { struct sp_vector_allocator; }
-namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
-    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
-}; }
 struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void Fn8e42e0(void*);  // 0x008e42e0
 };
@@ -106,6 +101,7 @@ struct StylesheetVector {
     void DoInsertFromIterator(Stylesheet** pos, Stylesheet** first, Stylesheet** last, int tag); // 0x008e2f30
     void DoInsertValue(Stylesheet** pos, Stylesheet** value);   // 0x008e3230
     void push_back(Stylesheet** value);                         // 0x008e3620
+    Stylesheet** erase(Stylesheet** first, Stylesheet** last);  // 0x00e25bd0
 };
 
 struct StackAllocHelper : public StackAllocator {
@@ -1095,7 +1091,7 @@ void* DocumentExt::StylesheetsRebuilt()
     DocumentExt* pThis = this;
     if (pThis->mbDocumentChanged) {
         StylesheetVector* sheets = (StylesheetVector*)&pThis->mStylesheets;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)sheets)->erase(sheets->mpBegin, sheets->mpEnd);
+        sheets->erase(sheets->mpBegin, sheets->mpEnd);
         sheets->DoInsertFromIterator(
             sheets->mpEnd,
             (Stylesheet**)pThis->mUserStylesheets.mpBegin,

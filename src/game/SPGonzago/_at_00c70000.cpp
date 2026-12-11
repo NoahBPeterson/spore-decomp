@@ -25,12 +25,6 @@ extern "C" char g_1473354[];
 #include <new>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cSPCreatureAnimal; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-}; }
-namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct WKey;
 struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
     void* FindOrAdd2(WKey const*);  // 0x00ba4520
@@ -147,6 +141,7 @@ class  cGameNounManager;
 class cGameNounManager {
 public:
     void* Find(uint32_t objType, uint32_t id);                          // 0x00b21000
+    void* GetAvatar();                                                  // 0x00b1fdb0
 };
 class cKeyObj {
 public:
@@ -432,6 +427,7 @@ static inline void EraseU32Vec(u32** v)
 
 // ---- items of slice s00c7e1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CS;
+void*   SpaceGameGet_01002bd0();
 void     __fastcall FUN_00bc3170_00(void*);
 void     __fastcall cSPTimer_Start_00bc30f0(void*);
 void     __fastcall cSPTimer_Restart_00bc3130(void*);
@@ -735,7 +731,7 @@ bool __cdecl FUN_00c7d090(void* p1, int32_t* p2)
     case 2:
         return ((int32_t*)p1)[7] == p2[1];
     case 8:
-        return p1 == ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+        return p1 == ((cGameNounManager*)SP::NounManager())->GetAvatar();
     default:
         return false;
     }
@@ -1143,7 +1139,7 @@ void CS::FUN_00c7e2f0(char b)
         if (!FUN_00c70a70_00(h.mp4C))
             ((CubeMapObj*)h.mp4C)->FUN_00c70aa0(FUN_00c71d30_00(h.mp4C));
     }
-    ((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->f5180((int)(b == 0));
+    ((SP::cSPSimulatorSpaceGame*)SpaceGameGet_01002bd0())->f5180((int)(b == 0));
 }
 
 // @ 0x00c7e490

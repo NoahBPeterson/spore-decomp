@@ -21,15 +21,6 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "cSPUILayout.h"
 #include "cSPVerbIconRollover.h"
 #include "EA/COM/IUnknown32.h"
-#include "SP/Accessor.h"
-namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
-};
-namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 namespace SP {
 struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.cpp
     float GetLevel(bool);  // 0x005e2860
@@ -580,10 +571,13 @@ class cPropertyManager_s005e_7830 {
 };
 }
 namespace SP {
+cPropertyManager_s005e_7830* PropertyManager();  // 0x67de30
 }
 namespace SP {
+bool GetPropertyAsKey(cPropertyList_s005e_7830* list, uint32_t id, Key_s005e_7830& out);                      // 0x6a1250
 }
 namespace SP {
+bool GetPropertyAsKeyInstance(cPropertyList_s005e_7830* list, uint32_t id, uint32_t& out);         // 0x6a12a0
 }
 namespace SP {
 bool GetKeyArray(cPropertyList_s005e_7830* list, uint32_t id, int* count, Key_s005e_7830** arr);              // 0x6a0ae0
@@ -624,6 +618,7 @@ class cSPUILayout {
   PV(3) PV(4) PV(5)
   virtual void SetIconKeyIndex(int index);                           // +0x18
   void Init(const Key_s005e_7830* key, int a, uint32_t b);                      // 0x8120d0
+  IWindow_s005e_7830* FindWindowByID(uint32_t id, int flag);                    // 0x8105b0
   void Shutdown(uint32_t flag);                                               // 0x811ad0
 };
 }
@@ -1448,7 +1443,7 @@ namespace SP {
 void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005e_7830 trayKey, uint32_t justification, bool animateIcons, int unused)
 {
   mTrayKey = trayKey;
-  SP::PropertyManager()->GetPropertyList(trayKey.instanceID, 0xaf028f41, mVerbTrayProperties.AsOutParam());
+  PropertyManager()->GetPropertyList(trayKey.instanceID, 0xaf028f41, mVerbTrayProperties.AsOutParam());
 
   if (mVerbTrayProperties->HasProperty(0x4c1ab51))
     GetBoolProp(mVerbTrayProperties, 0x4c1ab51, mShowLevel);
@@ -1466,21 +1461,21 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
   GetBoolProp(mVerbTrayProperties, 0x4d1a4ee, mShowVerbIconWhenCollapsed);
 
   mSoundKey = 0;
-  SP::GetPropertyAsKeyInstance(mVerbTrayProperties, 0x5ac7e77, mSoundKey);
+  GetPropertyAsKeyInstance(mVerbTrayProperties, 0x5ac7e77, mSoundKey);
   mAlertID = 0;
-  SP::GetPropertyAsKeyInstance(mVerbTrayProperties, 0x5b6b8b4, mAlertID);
+  GetPropertyAsKeyInstance(mVerbTrayProperties, 0x5b6b8b4, mAlertID);
 
   if (mVerbTrayProperties->HasProperty(0x4abc0f1)) {
     mOverrideAggregate = true;
     uint32_t type;
-    SP::GetPropertyAsKeyInstance(mVerbTrayProperties, 0x4abc0f1, type);
+    GetPropertyAsKeyInstance(mVerbTrayProperties, 0x4abc0f1, type);
     mOverrideType = type;
   } else {
     mOverrideAggregate = false;
   }
 
   if (mVerbTrayProperties->HasProperty(0x4acea45)) {
-    SP::GetPropertyAsKey(mVerbTrayProperties, 0x4acea45, mRolloverLayout);
+    GetPropertyAsKey(mVerbTrayProperties, 0x4acea45, mRolloverLayout);
     mRolloverLayout.groupID = 0x40464100;
     mRolloverLayout.typeID = 0x510a95b;
   }
@@ -1491,12 +1486,12 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
     GetBoolProp(mVerbTrayProperties, 0x4c8b6ae, mIconsHaveChargeDials);
 
   mIconID = 0;
-  SP::GetPropertyAsKeyInstance(mVerbTrayProperties, 0x6286814, mIconID);
+  GetPropertyAsKeyInstance(mVerbTrayProperties, 0x6286814, mIconID);
   if (justification) {
     mLayoutJustification = justification;
   } else {
     Key_s005e_7830 keyA;
-    if (SP::GetPropertyAsKey(mVerbTrayProperties, 0x4a213b2, keyA))
+    if (GetPropertyAsKey(mVerbTrayProperties, 0x4a213b2, keyA))
       mLayoutJustification = keyA.instanceID;
     else
       mLayoutJustification = kJustificationRight_s005e_7830;
@@ -1504,7 +1499,7 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
 
   mRepresentativeAnimation = 0;
   Key_s005e_7830 keyB;
-  if (SP::GetPropertyAsKey(mVerbTrayProperties, 0x4bdc904, keyB))
+  if (GetPropertyAsKey(mVerbTrayProperties, 0x4bdc904, keyB))
     mRepresentativeAnimation = keyB.instanceID;
 
   Key_s005e_7830* abilities;
@@ -1517,7 +1512,7 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
   }
 
   if (mLayoutKey.instanceID == 0)
-    SP::GetPropertyAsKey(mVerbTrayProperties, 0x4a20fe1, mLayoutKey);
+    GetPropertyAsKey(mVerbTrayProperties, 0x4a20fe1, mLayoutKey);
   mLayoutKey.groupID = 0x40464100;
   mLayoutKey.typeID = 0x510a95b;
   mIconKey = Key_s005e_7830();
@@ -1526,7 +1521,7 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
     if (mVerbTrayProperties && mVerbTrayProperties->GetProperty(0xf1fa52af, p) && p->type == 1) {
       bool* v = (p->flags & 0x30) ? *(bool**)p : (bool*)p;
       if (*v) {
-        SP::GetPropertyAsKey(mVerbTrayProperties, 0x4a20fe7, mIconKey);
+        GetPropertyAsKey(mVerbTrayProperties, 0x4a20fe7, mIconKey);
         if (mIconKey.instanceID != 0) {
           if (mIconKey.groupID == 0 || mIconKey.groupID == 0xffffffff)
             mIconKey.groupID = 0x40464100;
@@ -1538,11 +1533,11 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
 
   mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
   mLayout->Init(&mLayoutKey, 1, 0x5b598fa);
-  mWinRoot = ((cSPUILayout*)mLayout)->FindWindowByID(0x902d3163, 1);
-  mWinIconPanel = ((cSPUILayout*)mLayout)->FindWindowByID(0x4978d2d, 1);
-  mWinLevel = ((cSPUILayout*)mLayout)->FindWindowByID(0x4a61762, 1);
-  mWinIcon = ((cSPUILayout*)mLayout)->FindWindowByID(0x4ab090b, 1);
-  mWinText = ((cSPUILayout*)mLayout)->FindWindowByID(0x62d6f99, 1);
+  mWinRoot = mLayout->FindWindowByID(0x902d3163, 1);
+  mWinIconPanel = mLayout->FindWindowByID(0x4978d2d, 1);
+  mWinLevel = mLayout->FindWindowByID(0x4a61762, 1);
+  mWinIcon = mLayout->FindWindowByID(0x4ab090b, 1);
+  mWinText = mLayout->FindWindowByID(0x62d6f99, 1);
 
   if (mWinIcon) mWinIcon->AddWinProc(this);
   if (mWinIcon.mpObject != 0 && mIconID != 0) {

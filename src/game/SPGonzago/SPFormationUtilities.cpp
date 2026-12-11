@@ -16,13 +16,6 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
-struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
-    float GetRadiusAt(unsigned int);  // 0x00b7ef70
-};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // ---- items of slice s00afab70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -133,6 +126,7 @@ class cActionCircle_s00af_ab70 {
 namespace SP {
 class cPlanetModel_s00af_ab70 {
  public:
+  float GetRadiusAt(const cSPVector3_s00af_ab70* p);               // 0xb7ef70
 };
 }
 namespace SP {
@@ -181,6 +175,7 @@ void HeapSiftUp(int* heap, int start, int pos, int value, DistCtx ctx); // 0xafb
 void ShuffleSlots(int* begin, int* end, void* rng);               // 0xafb8a0
 void HeapSiftDown(int* heap, int start, int size, int hole, int value, DistCtx ctx); // 0xafb8f0
 struct RandomLinearCongruential_s00af_ab70 {
+  u32 RandomUint32Uniform(u32 n);                                 // 0xa68fb0
 };
 // ---- items of slice s00afab70 end
 
@@ -1052,7 +1047,7 @@ void SP::cActionCircle_s00af_ab70::ProjectSlotsOntoPlanet()
     local.mX = local.mX * inv;
     local.mY = local.mY * inv;
     local.mZ = local.mZ * inv;
-    float radius = ((cPlanetModel_s00b7_ea80*)model)->GetRadiusAt(&local) + mAltitude;
+    float radius = model->GetRadiusAt(&local) + mAltitude;
     s->mPos.mX = local.mX * radius;
     s->mPos.mY = local.mY * radius;
     s->mPos.mZ = local.mZ * radius;
@@ -1269,7 +1264,7 @@ void ShuffleSlots(int* begin, int* end, void* rng)
 {
   RandomLinearCongruential_s00af_ab70* random = (RandomLinearCongruential_s00af_ab70*)rng;
   for (int* it = begin + 1; it < end; ++it) {
-    u32 idx = ((EA::Random::RandomLinearCongruential*)random)->RandomUint32Uniform((u32)(it - begin) + 1);
+    u32 idx = random->RandomUint32Uniform((u32)(it - begin) + 1);
     int* p = &begin[idx];
     int tmp = *it;
     *it = *p;

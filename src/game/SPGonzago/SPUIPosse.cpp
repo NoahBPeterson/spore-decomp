@@ -42,25 +42,6 @@ extern "C" char g_16ac2c8[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { class allocator; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
-struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
-    void Update();  // 0x007f63b0
-};
-struct cVec15b {  // defined in SPGonzago/SPUIPosse.cpp
-    int f(void*, unsigned int, void*);  // 0x00e25c30
-};
-namespace EA { namespace ResourceMan { class Key; } }
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
-namespace SP { void* GetCommandServer(); }  // 0x006895b0
-float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
-void FUN_00e26530(char*, char*, char*, void*);  // 0x00e26530
-namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-void SetWindowScale(UIWindowInterface*, float);  // 0x00808210
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 struct Variant;
 struct AnimationStorage;
 struct Batch2D;
@@ -107,6 +88,7 @@ struct PosSource_s00e2_17c0 {
   virtual const void* GetPosition();    // +0x2c
 };
 u32   __cdecl FUN_007f5eb0(u32, u32, float); // 0x007f5eb0 Color::Lerp
+void  __cdecl FUN_00808210(void*, float);    // 0x00808210 SetWindowScale
 class cSPUIPosseItem;
 struct VObj1 { void** vtbl; };
 class cSPUIPosseItem2 {
@@ -535,6 +517,7 @@ namespace SP {
 cMessageServer* __cdecl MessageServer_s00e2_1880();                   // 0x0067dcc0
 uint32_t        __cdecl GetModifierState();                // 0x008d2db0
 bool            __cdecl Contains(const uint32_t* pContainer, const uint32_t* pValue);   // 0x00805150
+float*          __cdecl GetBoundingScreenRect(float* pOut, IWindow* pWindow, char bArg);   // 0x00808d20
 void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
 // ---- items of slice s00e21880 end
 
@@ -563,6 +546,7 @@ struct cSPUILayout_s00e2_2860 {
     cSPUIWindow* FindWindowByID(int windowID, int recurse);   // 0x008105b0
 };
 struct cSPUIAnimator_s00e2_2860 {
+    void Update();                 // 0x007f63b0
 };
 struct cAudioObject;
 struct cAnimatorFrame {
@@ -577,6 +561,7 @@ struct cPossePart {
     u8    mPad0000[0x10];
     void* mpField10;               // 0x10
 };
+char   __cdecl SetWindowImage(void* window, const void* rect, int mode);   // 0x00807bb0
 void   __cdecl BuildAnimatorRect(void* a, void* b);          // 0x00804ed0
 static inline int VT_1C_0(void* p)
 {
@@ -711,6 +696,7 @@ struct LayoutDtorC { void Dtor(); };                        // modeled thiscall 
 struct PosseItemC { void SetBlinkerMotive(u32 a, u8 b); };  // modeled thiscall target (FUN_00e21cf0)
 void*  __cdecl FUN_0067de30(void);                 // 0x0067de30 SP::PropertyManager
 void*  __cdecl FUN_00e23250(void);                 // 0x00e23250 EA::Audio::GetSystem
+void*  __cdecl FUN_00a206f0(void);                 // 0x00a206f0 EA::Audio::GetSystemAT
 void   __cdecl SPUIFrameCallbackA(void);                 // 0x00e21700
 void   __cdecl FUN_00e21720(void);                 // 0x00e21720
 typedef void* Ref;
@@ -860,6 +846,7 @@ struct EaVec8 {
 };
 char     g_1654c02;              // 0x01654c02  game-mode tag compared by pointer
 float    gMinWindowHeight;             // 0x016ac288  minimum window height
+void* SP_cTribeModeStrategy_Instance();      // 0x00cd40b0
 void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall
 char  FUN_00cca090();                        // 0x00cca090  thiscall, returns char
 void  EA_Audio_GetSystem();                  // 0x00e23250  thiscall, returns uint
@@ -867,6 +854,7 @@ void  FUN_004c0530(void*, const wchar_t*, ...);   // 0x004c0530  swprintf-style 
 void  FUN_0057cb80(void*);                        // 0x0057cb80  eastl::fixed_string<wchar_t,16,1> dtor
 void  SPUIHelpers_AnchorWindowToWindow(void*, void*);  // 0x00807340
 EaPair* FUN_00e264b0(EaPair*, EaPair*);       // 0x00e264b0  partition
+void  FUN_00e26530(EaPair*, EaPair*, EaPair*, void*);   // 0x00e26530  insertion sort
 void* FUN_00e23ee0(void*, void*, void*, int); // 0x00e23ee0  lower_bound on cControlValue map
 double FUN_009360d0();                        // 0x009360d0  random double (thiscall)
 double   g_randMul;              // 0x01480fe8  = 29.0
@@ -907,6 +895,8 @@ static inline void ReleaseI(void* p) { ((void (__thiscall*)(void*))VT(p)[1])(p);
 void* __cdecl FUN_00f473a0(u32 size, void* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
 void* __cdecl FUN_007f81d0(void* out, void* win, float scale, float t, float k, int z); // 0x007f81d0
+void* __cdecl FUN_00cd40b0();                              // 0x00cd40b0
+void  __cdecl FUN_00435ed0(u32 a, void* b);                // 0x00435ed0
 void  __cdecl FUN_00e26de0(void* a, void* b, void* fn);    // 0x00e26de0
 u8    __stdcall FUN_00950ef0(u32 a, void* b);              // 0x00950ef0
 struct COps
@@ -946,6 +936,7 @@ struct cWindowVec
 {
     void* mpBegin;                                     // +0x00
     void* mpEnd;                                       // +0x04
+    void  FUN_00e25c30(void* pos, u32 n, void* value); // 0x00e25c30
     void  FUN_00e25bd0(void* a, void* b);              // 0x00e25bd0
 };
 struct cWindowArray
@@ -956,6 +947,7 @@ struct cWindowArray
 struct cWString
 {
     u8 pad[0x10];
+    void assign(const u16* first, const u16* last);    // 0x00423650
 };
 struct cVec8;
 class cSPUIPosse_s00e2_7310;
@@ -1244,6 +1236,7 @@ struct Variant {
     Variant* SetU32(unsigned int const*);                   // 0x00422eb0
     void     Destruct(int bReset);                             // 0x0093db80
 };
+cPropListFactory* PropListFactory();                           // 0x006895b0
 template <class T>
 struct RefPtr {
     T* mpObject;                                               // +0x00
@@ -1462,12 +1455,12 @@ bool __fastcall cSPUIPosseItem_blink_for_a_motive(cSPUIPosseItem2* self, s32, vo
     float scale = (self->mBlinkerScaleTo - self->mBlinkerScaleFrom) * t + self->mBlinkerScaleFrom;
     u32 color = FUN_007f5eb0(self->mBlinkerColorFrom, self->mBlinkerColorTo, t);
     ((void(__thiscall*)(void*, u32))(*(void***)window)[0x5c / 4])(window, color);
-    SetWindowScale(window, scale);
+    FUN_00808210(window, scale);
     return true;
   }
   if (0.1f > t) {
     ((void(__thiscall*)(void*, u32))(*(void***)window)[0x5c / 4])(window, 0xffffffff);
-    SetWindowScale(window, 1.0f);
+    FUN_00808210(window, 1.0f);
   }
   return 0.1f <= t;
 }
@@ -1740,8 +1733,8 @@ void cSPUIPosseItem_s00e2_1880::MotiveBarsAndBackgroundReposition(bool bShow)
 
         float aBehind[2];
         float aBars[2];
-        SPUIHelpers_GetBoundingScreenRect(aBehind, pMotiveBg, 0);
-        SPUIHelpers_GetBoundingScreenRect(aBars, pBackground, 0);
+        GetBoundingScreenRect(aBehind, pMotiveBg, 0);
+        GetBoundingScreenRect(aBars, pBackground, 0);
 
         for (int32_t i = 0; i < 2; ++i) {
             int32_t nIndex = aIndices[i];
@@ -2234,7 +2227,7 @@ bool cSPUIPosse_s00e2_2860::SetVisibility(void* window)
         UpdateLayout(0);
     cAnimatorFrame frame;
     BuildAnimatorRect(&frame.mFirst, &frame.mSecond);
-    ((cSPUIAnimator*)mpAnimator208)->Update();
+    mpAnimator208->Update();
     return true;
 }
 
@@ -2546,6 +2539,7 @@ public:
     virtual void v54();
     virtual void Commit();                         // +0x58
 };
+IPosseAudio_hn* __cdecl GetSystemAT_hn();   // 0x00a206f0
 
 // @ 0x00e23d50
 void __fastcall toggle_select_all(void* self, void* dummy)
@@ -2556,10 +2550,10 @@ void __fastcall toggle_select_all(void* self, void* dummy)
   if (posse->FUN_00e23250() != 0) cb = SPUIFrameCallbackA;
   void** vt = *(void***)self;
   ((TFvpp)vt[0xa0 / 4])(self, (void*)cb, 0);
-  IPosseAudio_hn* at = (IPosseAudio_hn*)EA::Audio::GetSystemAT();
+  IPosseAudio_hn* at = GetSystemAT_hn();
   u32 uVar3 = 0;
   if (at != 0) uVar3 = at->GetRecorderState();
-  at = (IPosseAudio_hn*)EA::Audio::GetSystemAT();
+  at = GetSystemAT_hn();
   if (at) {
     at->SetValue(0x3475365);
     at->SetParam(0x3475381, 0xa715736e);
@@ -3060,7 +3054,7 @@ void FUN_00e24d10(uint32_t nID, void* pValue)
     float    vecZero[3];
     Variant  value;
 
-    cPropListFactory* pFactory = SP::GetCommandServer();
+    cPropListFactory* pFactory = PropListFactory();
 
     // Lists are re-created from scratch: the slot is cleared first.
     pList.reset();
@@ -3774,9 +3768,9 @@ void cSPUIPosse::UpdateCaption()
 void cSPUIPosse::ToggleSelectedButton(bool flag)
 {
     if (flag && SP::GetCurrentGameMode() == SP::kTribeMode) {
-        void* s = SP::TribeModeStrategy();
+        void* s = SP_cTribeModeStrategy_Instance();
         if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) != 0) {
-            void* s2 = SP::TribeModeStrategy();
+            void* s2 = SP_cTribeModeStrategy_Instance();
             void* r = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)s2)[0x6c / 4])(s2);
             ((void(__thiscall*)(void*)) FUN_00cca0a0)(r);
             return;
@@ -3793,9 +3787,9 @@ void cSPUIPosse::ToggleSelectedButton(bool flag)
 
     char cond = 0;
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        void* s = SP::TribeModeStrategy();
+        void* s = SP_cTribeModeStrategy_Instance();
         if (((uint32_t(__thiscall*)(void*)) (*(void***)s)[0x6c / 4])(s) != 0) {
-            void* s2 = SP::TribeModeStrategy();
+            void* s2 = SP_cTribeModeStrategy_Instance();
             void* r = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)s2)[0x6c / 4])(s2);
             cond = ((char(__thiscall*)(void*)) FUN_00cca090)(r);
         }
@@ -4058,11 +4052,11 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
     do {
         if (SP::GetCurrentGameMode() == SP::kTribeMode)
         {
-            void* strat = SP::TribeModeStrategy();
+            void* strat = FUN_00cd40b0();
             void* r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
             if (r != 0)
             {
-                strat = SP::TribeModeStrategy();
+                strat = FUN_00cd40b0();
                 r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
                 MOPS(r)->FUN_00cca0a0();
                 break;
@@ -4079,11 +4073,11 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
         u8 c = 0;
         if (SP::GetCurrentGameMode() == SP::kTribeMode)
         {
-            void* strat = SP::TribeModeStrategy();
+            void* strat = FUN_00cd40b0();
             void* r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
             if (r != 0)
             {
-                strat = SP::TribeModeStrategy();
+                strat = FUN_00cd40b0();
                 r = ((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
                 c = MOPS(r)->FUN_00cca090();
             }
@@ -4194,7 +4188,7 @@ u8 cSPUIPosseItem_s00e2_7310::init(cSPUIPosse_s00e2_7310* posse)
     if (have < 3)
     {
         u32 zero = 0;
-        ((cVec15b*)&mColorWindows)->f(cwEnd, 3 - have, &zero);
+        mColorWindows.FUN_00e25c30(cwEnd, 3 - have, &zero);
     }
     else
     {
@@ -4291,7 +4285,7 @@ void cSPUIPosse_s00e2_7310::SetCaptionText(const u16* text)
     const u16* p = text;
     while (*p != 0)
         ++p;
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mCaption)->assign(text, text + (p - text));
+    mCaption.assign(text, text + (p - text));
     MOPS(this)->FUN_00e26680();
 }
 
@@ -4306,10 +4300,10 @@ u8 cSPUIPosseItemTribeBaby::init(cSPUIPosse_s00e2_7310* posse)
         ((void (__thiscall*)(void*))VT(w)[0x90 / 4])(w);
         ((void (__thiscall*)(void*, void*))VT(w)[0x104 / 4])(w, this);
 
-        void* sys = EA::Audio::GetSystemAT();
+        void* sys = FUN_00a206f0();
         void* r = sys != 0 ? ((void* (__thiscall*)(void*))VT(sys)[0x20 / 4])(sys) : 0;
 
-        RecordEvent2(*(u32*)g_16ac2c8, r);
+        FUN_00435ed0(*(u32*)g_16ac2c8, r);
         mBlinkerStart = SPUIHelpers::GetElapsedSeconds();
         return 1;
     }

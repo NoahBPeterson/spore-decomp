@@ -24,31 +24,6 @@ using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
-namespace EA { namespace ArgScript { class cArguments; } }
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    void SetSeed(unsigned int);  // 0x00936090
-}; } }
-struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
-    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
-};
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace eastl { struct sp_vector_allocator; }
-EA::IO::IStream* WriteUIntVec(EA::IO::IStream*, eastl::vector<unsigned int, eastl::sp_vector_allocator>*);  // 0x0053bd00
-namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
-namespace EA { namespace IO { bool EA::IO::WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
-namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
-void Ser360(EA::IO::IStream*, char*);  // 0x007d0360
-void* Ser2B0(EA::IO::IStream*, int*);  // 0x007d02b0
-namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
-struct Elem78;
-Elem78* CopyElems78(Elem78*, Elem78*, Elem78*);  // 0x007d6250
-namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
-rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 using EA::IO::IStream;
 typedef cSPUIAnimator::cAnimationInfo cAnimationInfo;
@@ -60,13 +35,22 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s007cf310 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void WriteUint16(void*, const uint16_t&, int, int);   // 0x0093a9d0
 void WriteUint32(void*, const uint32_t&, int, int);   // 0x0093aa70
 void WriteFloat32(void*, const float&, int, int);     // 0x0093aa70
+void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<)
 // ---- items of slice s007cf310 end
 
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl RBTreeIncrement(void* node);                                // 0x00921580
+extern "C" void  __cdecl FUN_0053bd00(void*, void*);
+void WU16(void*, const void*, int, int);   // 0x0093a9d0
 void WU32(void*, const void*, int, int);   // 0x0093aa70
+void WB(void*, const void*, int);          // 0x0093a9a0
+void Ser360(void* stream, char* p);   // 0x007d0360
+void* Ser2B0(void*, int*);            // 0x007d02b0
 struct CloneTreeOwner { void* CloneTree(int* src, void* parent); };
+bool RI32(void* stream, void* dst, int count, int flag);   // 0x0093a780
 struct RBTreeFind {
     void* DoInsert(void* out, const int* key, int value);  // 0x007d0850 (ret 0xc)
 };
@@ -298,6 +282,7 @@ inline AnimIter AnimUninitCopyWrap(cAnimationInfo* first, cAnimationInfo* last, 
     const AnimIter f(first), l(last), d(dest);
     return AnimUninitCopyIter(f, l, d, AnimFalseType());
 }
+cAnimationInfo* __cdecl AnimUninitCopy(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* dest);   // 0xa11310
 void __cdecl AnimCopyBackward(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* destEnd);          // 0xabced0
 void __cdecl AnimFill(cAnimationInfo* first, cAnimationInfo* last, const cAnimationInfo* v);                  // 0xa177f0
 void __cdecl AnimUninitFillN(cAnimationInfo* dest, unsigned n, const cAnimationInfo* v);                      // 0x6e5760
@@ -416,6 +401,7 @@ void* operator new[](size_t size, const char* pName, int flags, unsigned debugFl
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 struct cElement;
+cElement* AssignElements(cElement* first, cElement* last, cElement* dest);           // 0x007d6250 (src, srcEnd, dest)
 cElement** UninitCopyElements(cElement** out, cElement* first, cElement* last, cElement* dest); // 0x007d5aa0 (*out = dest, *out advances)
 void      DestroyElementRange(cElement* first, cElement* last);                     // 0x007d4940
 void      ResizeFloatVector(void* vec, int n);                                      // 0x007d65a0
@@ -696,6 +682,7 @@ struct EA_Stopwatch {
         }
     }
 };
+void* EA_GetMessagingServer();              // 0x00883860
 struct Msg2T {
     void* vptr;                             // +0x00
     long  mField04;                         // +0x04
@@ -758,12 +745,13 @@ virtual void v10();
 virtual void v11(int);
     virtual unsigned int v12(unsigned int);   // slot 12 (0x30), returns an id
 };
+void EDealloc(void* p);      // 0x00f47380
 struct Str {                 // EA::string8 (cString8)
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     void* mAlloc;
-    ~Str() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
+    ~Str() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) EDealloc(mpBegin); }
 };
 int g_1638280;
 int gAutomateInitFlags;
@@ -790,7 +778,7 @@ struct SimVecU {             // SP::SimpleVector<unsigned int> (0x004cd3c0 = res
     unsigned int* mpEnd;
     unsigned int* mpCapacity;
     void resize(unsigned int n);          // 0x004cd3c0
-    ~SimVecU() { if (mpBegin[-1] != 0) operator delete[](mpBegin); }
+    ~SimVecU() { if (mpBegin[-1] != 0) EDealloc(mpBegin); }
 };
 struct AutomateRunner {
     char pad0[0xc];
@@ -859,6 +847,7 @@ struct CommandRunner {
     HMODULE mModule;                 // +0x2c
     bool Run(const char* args, char* flagOut);
 };
+void __cdecl EDealloc(void*);                 // 0x00f47380
 // ---- items of slice s007db1b0 end
 
 // ---- items of slice s007df780 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -868,6 +857,7 @@ namespace EA {
 namespace Random {
 class RandomLinearCongruential_s007d_f780 { public:
     unsigned mState;
+    void   SetSeed(unsigned seed);        // 0x00936090
     double RandomDoubleUniform();         // 0x009360d0
 };
 }
@@ -887,6 +877,7 @@ class cArguments_s007d_f780 { public:
 namespace EA {
 namespace Swarm {
 class cEffectsParser { public:
+    void AddDescription(void* args, const char* name, int type, int flag);   // 0x00a6fc30
     void AddAnonDescription(void* args, int type, void* desc, int flag);     // 0x00a6fd40
 };
 }
@@ -957,7 +948,7 @@ void* Ser1F0(IStream* s, const EA::Swarm::cTransform* xform)
 {
     {
         uint16_t flags = xform->mFlags;
-        EA::IO::WriteUint16(s, flags, 1, 0);
+        WriteUint16(s, flags, 1, 0);
     }
     {
         float scale = xform->mScale;
@@ -980,7 +971,7 @@ void* Ser250(IStream* s, const eastl::vector<float>* vec)
     return s;
 }
 
-static inline void PutByteValue(void* s, uint8_t v) { EA::IO::StreamWrite(s, v, 1); }
+static inline void PutByteValue(void* s, uint8_t v) { WriteByte(s, v, 1); }
 static inline void PutFloatValue(void* s, float v) { WriteFloat32(s, v, 1, 0); }
 static inline void PutU32Value(void* s, uint32_t v) { WriteUint32(s, v, 1, 0); }
 
@@ -1014,7 +1005,7 @@ void SerTree(void* stream, char* tree)
 {
     uint32_t v = *(uint32_t*)(tree + 0x14);
     WU32(stream, &v, 1, 0);
-    for (char* n = *(char**)(tree + 8); n != tree + 4; n = (char*)RBTreeIncrement((RBNode*)n)) {
+    for (char* n = *(char**)(tree + 8); n != tree + 4; n = (char*)RBTreeIncrement(n)) {
         v = *(uint32_t*)(n + 0x10);
         WU32(stream, &v, 1, 0);
     }
@@ -1039,11 +1030,11 @@ void* SerDlg(void* stream, int* vec)
         do {
             char* e = (char*)vec[0] + off;
             uint8_t b = *(uint8_t*)e;
-            EA::IO::StreamWrite(stream, &b, 1);
+            WB(stream, &b, 1);
             uint32_t v = *(uint32_t*)(e + 4);
             WU32(stream, &v, 1, 0);
             uint16_t h = *(uint16_t*)(e + 8);
-            EA::IO::WriteUint16(stream, &h, 1, 0);
+            WU16(stream, &h, 1, 0);
             float f = *(float*)(e + 0x18);
             WU32(stream, &f, 1, 0);
             ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0x1c, 0x24);
@@ -1070,10 +1061,10 @@ void Ser6F0(void* stream, char* p)
     SerResp(stream, (int*)(p + 0x30));
     Ser2B0(stream, (int*)(p + 0x44));
     SerDlg(stream, (int*)(p + 0x58));
-    WriteUIntVec(stream, p + 0x6c);
+    FUN_0053bd00(stream, p + 0x6c);
     v = 0; WU32(stream, &v, 1, 0);
-    uint8_t b = 0; EA::IO::StreamWrite(stream, &b, 1);
-    b = 0; EA::IO::StreamWrite(stream, &b, 1);
+    uint8_t b = 0; WB(stream, &b, 1);
+    b = 0; WB(stream, &b, 1);
     v = 0; WU32(stream, &v, 1, 0);
 }
 
@@ -1116,12 +1107,12 @@ void* CloneTreeOwner::CloneTree(int* src, void* parent)
 void Read_007d0c10(void* stream, RBTreeFind* tree)
 {
     unsigned int count;
-    EA::IO::ReadInt32(stream, &count, 1, 0);
+    RI32(stream, &count, 1, 0);
     for (unsigned int i = 0; i < count; i++) {
         union { int v; char c; } value;
         int key;
         struct { void* node; unsigned int valid; } out;
-        EA::IO::ReadInt32(stream, &key, 1, 0);
+        RI32(stream, &key, 1, 0);
         value.c = 0;
         tree->DoInsert(&out, &key, value.v);
     }
@@ -1279,9 +1270,9 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
         unsigned nGrow = nPrevSize ? nPrevSize * 2 : 1;
         unsigned nNewSize = nGrow > nPrevSize + n ? nGrow : nPrevSize + n;
         cAnimationInfo* pNewData = nNewSize ? (cAnimationInfo*)operator new(nNewSize * sizeof(cAnimationInfo), "App", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
-        cAnimationInfo* pNewEnd = CopyPlugInConfigs(mpBegin, position, pNewData);
+        cAnimationInfo* pNewEnd = AnimUninitCopy(mpBegin, position, pNewData);
         AnimUninitFillN(pNewEnd, n, value);
-        pNewEnd = CopyPlugInConfigs(position, mpEnd, pNewEnd + n);
+        pNewEnd = AnimUninitCopy(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -1484,11 +1475,11 @@ CElementVector& CElementVector::operator=(const CElementVector& x)
             mpCapacity = pNew + n;
         } else if ((size_type)(mpEnd - mpBegin) < n) {
             size_type nOld = (size_type)(mpEnd - mpBegin);
-            CopyElems78(x.mpBegin, x.mpBegin + nOld, mpBegin);
+            AssignElements(x.mpBegin, x.mpBegin + nOld, mpBegin);
             cElement* cur = mpEnd;
             UninitCopyElements(&cur, x.mpBegin + nOld, x.mpEnd, mpEnd);
         } else {
-            CopyElems78(x.mpBegin, x.mpEnd, mpBegin);
+            AssignElements(x.mpBegin, x.mpEnd, mpBegin);
         }
         mpEnd = mpBegin + n;
     }
@@ -1687,7 +1678,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
 {
     if (seed == 0 || seed == -1)
         seed = 0xdeadbeef;
-    ((EA::Random::RandomLinearCongruential*)&g_sRandom)->SetSeed(seed);
+    g_sRandom.SetSeed(seed);
     g_sRandom.RandomUint32Uniform();
     g_sRandom.RandomUint32Uniform();
     g_sRandom.RandomUint32Uniform();
@@ -1725,7 +1716,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
         _InterlockedExchange(&msg.mField04, 0);
         msg.vptr = vtbl_MsgDerived;
         msg.mpText = (void*)text.c_str();
-        void* server = EA::Messaging::GetServer();
+        void* server = EA_GetMessagingServer();
         ((MsgPostFn)(*(void***)server)[5])(server, 0x11998ee, &msg, 0);
     }
     return totalMs;
@@ -1853,7 +1844,7 @@ bool cPackInfoVec::Clear()
 void* cSafeDynamicKernelStorage::CreateRandomKernel()
 {
     EA::Random::RandomLinearCongruential_s007d_f780 rng;
-    ((EA::Random::RandomLinearCongruential*)&rng)->SetSeed(0xffffffffu);
+    rng.SetSeed(0xffffffffu);
     int type = mKernelType;
     if (type == 0) {
         const float* a = (const float*)mKernelData;
@@ -1962,7 +1953,7 @@ void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
     int count;
     const char** av = args->MainArguments(&count, 0, 1);
     if (count == 1) {
-        ((cEffectsParser_s00a6_f110__g7*)mParser)->AddDescription((EA::ArgScript::cArguments*)args, av[0], 0x29, 0);
+        ((EA::Swarm::cEffectsParser*)mParser)->AddDescription(args, av[0], 0x29, 0);
         return;
     }
     void* mem = operator new[](8, "Swarm", 0, 0, 0, 0);

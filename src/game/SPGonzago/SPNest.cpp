@@ -28,24 +28,6 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP {
-struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
-}; }
-struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
-    void FUN_00ac0450();  // 0x00ac0450
-    void FUN_00ac0520();  // 0x00ac0520
-};
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
-    void Restart();  // 0x00bc3130
-}; }
-namespace SP {
-struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
-    void ReleaseSlots();  // 0x00bfc720
-}; }
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
@@ -137,7 +119,7 @@ static const float gFiveF = 5.0f;             // 0x01486110  5.0f
 extern float gWaterSearchDist;   // 0x01582e8c  100.0f
 extern float gFiftyF;            // 0x01582f5c  50.0f
 float gViewerOrigin[3];   // 0x01693e50..0x01693e58
-int gViewerGuard = 0;       // 0x01693e4c
+extern int   gViewerGuard;       // 0x01693e4c
 extern SP::cDataSerializerGeneric gEggSerializerList; // 0x015778f0
 #pragma warning(disable : 4100)
 
@@ -147,6 +129,7 @@ bool WriteUint32(void* sink, const void* src, int count, int flags);       // 0x
 }
 }
 struct cSpeciesMgr {
+void* GetProfile(const void* key);              // 0x4df550
 void* GetAvatarProfile();                       // 0x4df420
 };
 u32 gViewerData[3];     // 0x01693e40..0x01693e48
@@ -164,7 +147,7 @@ struct PlanetModelSurface {
 };
 }
 namespace SP {
-struct cSPTimerStub { };
+struct cSPTimerStub { void Restart(); };
 }
 namespace SP {
 class ThisStubs
@@ -173,7 +156,9 @@ class ThisStubs
     void A();   // 0x00b18660 cGameData ctor
     void B();   // 0x00c89630 cSpatialObject ctor
     void C();   // 0x00ac03d0 cInteractionTarget ctor
+    void D();   // 0x00ac0520 cInteractionTarget dtor-ish
     void E();   // 0x00c8a420 cSpatialObject dtor-ish
+    void G();   // 0x00ac0450 cInteractionTarget clear
     void I();   // 0x00bbc3f0 TerraformingManager footstep
     bool WriteGameData(void* stream);   // 0x00b18590
     bool WriteSpatial(void* stream);    // 0x00c88a90
@@ -655,7 +640,7 @@ namespace Simulator {
 float sDNAEvolutionThresholdDefault = 0.0f;   // 0x01693e3c
 }
 namespace Simulator {
-float sHerdDefaultVec3[3];             // 0x01693e40
+extern float sHerdDefaultVec3[3];             // 0x01693e40
 }
 namespace Simulator {
 unsigned int sHerdDefaultVec3Guard = 0;   // 0x01693e4c
@@ -1036,6 +1021,7 @@ class InteractionTarget_c6a4d0
 class Combatant_c6a4d0
 {
   public:
+    void ReleaseSlots();     // 0x00bfc720
 
   private:
     unsigned char mBytes[0xc8];
@@ -1324,7 +1310,7 @@ void Egg_c6a4d0::Shutdown()
         p->Release();
     }
     mSpatialObject.Clear();
-    ((SP::cCombatant*)&mCombatant)->ReleaseSlots();
+    mCombatant.ReleaseSlots();
     mInteractionTarget.Clear();
 }
 
@@ -1373,7 +1359,7 @@ void SP::cEgg_s00c6_a550::SetState(SP::cEgg_s00c6_a550::EggState state)
     if (state != kWell)
         FUN_00c6a100(this);
     if (state == kBroken || state == kHatched) {
-        ((SP::cSPTimer*)mBrokenTimer)->Restart();
+        ((cSPTimerStub*)mBrokenTimer)->Restart();
         UnregisterCell((char*)this + 0x34, 0);
     }
     if (state == kBroken)
@@ -1448,7 +1434,7 @@ SP::cNest_s00c6_a550::~cNest_s00c6_a550()
     _ReadWriteBarrier();
     if (mpOwner128)
         mpOwner128->Release();
-    ((cInteractionTarget*)((char*)this + 0x108))->FUN_00ac0520();         // cInteractionTarget dtor-ish
+    ((ThisStubs*)((char*)this + 0x108))->D();         // cInteractionTarget dtor-ish
     ((ThisStubs*)((char*)this + 0x34))->E();          // cSpatialObject dtor-ish
     ((SP::cGameData_s00b1_81d0*)this)->DtorBody();                          // cGameData dtor
 }
@@ -1463,7 +1449,7 @@ void SP::cNest_s00c6_a550::RemoveOwner()
         mpOwner128 = 0;
         o->Release();
     }
-    ((cInteractionTarget*)((char*)this + 0x108))->FUN_00ac0450();         // cInteractionTarget clear
+    ((ThisStubs*)((char*)this + 0x108))->G();         // cInteractionTarget clear
     if (mpOwner2c) {
         RefObj* o = mpOwner2c;
         mpOwner2c = 0;
@@ -1555,7 +1541,7 @@ void* SP::cHerd_s00c6_a550::GetProfileForGeneration(unsigned gen)
     if (gen < count) {
         _ReadWriteBarrier();
         const void* key = (const void*)(mEvolvedKeysBegin + gen * 0xc);
-        profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetProfile(key);
+        profile = ((cSpeciesMgr*)FUN_00401090())->GetProfile(key);
     }
     return profile;
 }
@@ -1753,7 +1739,7 @@ void SP::cEgg_s00c6_a550::Update(int dt)
     if (mpHerd)
         *(u8*)((char*)mpHerd + 0xfc) = 1;
     FUN_00c6a100(this);
-    ((SP::cSPTimer*)mBrokenTimer)->Restart();
+    ((cSPTimerStub*)mBrokenTimer)->Restart();
     UnregisterCell((char*)this + 0x34, 0);
 
     if (mpToHatch) {

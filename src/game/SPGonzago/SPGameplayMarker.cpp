@@ -21,7 +21,6 @@
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/UTFWin/ISerializer.h"
-#include "SP/GonzagoSystems.h"
 using EA::UTFWin::ISerializer;
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -199,6 +198,8 @@ class cGameNounManager {
 public:
     void RemoveNoun(void* pNoun);
 };
+cGameNounManager* NounManager(int id);
+cGameNounManager* NounManager();
 bool QueryProperty(void* pDefinition, int key, void* pOut);
 bool ReadInteractableSubobject(void* pData);
 void GetPropertyAsUint32(void* pDefinition, int key, void* pOut);
@@ -332,7 +333,7 @@ void cGameplayMarker::Shutdown()
         pOld->Release();
     }
     if (state->cachedObject != nullptr) {
-        SP::NounManager()->RemoveNoun(state->cachedObject);
+        NounManager()->RemoveNoun(state->cachedObject);
         if (state->cachedObject != nullptr) {
             GameplayCachedObject* pOld = state->cachedObject;
             state->cachedObject = nullptr;

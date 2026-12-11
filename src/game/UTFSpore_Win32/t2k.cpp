@@ -4,10 +4,6 @@
 #include "game/types.h"
 #include <setjmp.h>
 #include <string.h>
-void tsi_Error(int, int);  // 0x008d10c0
-void GridOutline_T2KTTClass(T2KTTClass*, GlyphClass*);  // 0x008cceb0
-void Delete_GlyphClass(GlyphClass*);  // 0x008b0280
-void ApplyHints_FFT1HintClass(FFT1HintClass*, short, short, GlyphClass*);  // 0x008a8880
 struct tsiScanConv;
 void tsi_DeleteScanConv(tsiScanConv*);  // 0x008c9a70
 struct T2KTTClass;
@@ -290,6 +286,7 @@ struct T2K {
 };
 
 // External T2K / Font Fusion helpers (retail VA in comments)
+extern "C" void tsi_Error(tsiMemObject* mem, int code);                                                        // 0x008d10c0
 extern "C" void tsi_EmergencyShutDown(tsiMemObject* mem);                                                      // 0x008d1210
 extern "C" void* tsi_AllocMem(tsiMemObject* mem, int size);                                                    // 0x008d1260
 extern "C" void tsi_DeAllocMem(tsiMemObject* mem, void* p);                                                    // 0x008d1440
@@ -297,14 +294,17 @@ extern "C" unsigned short GetUPEM(SfntFont* sfnt);                              
 extern "C" int GetNumGlyphs_sfntClass(SfntFont* sfnt);                                                         // 0x008cef90
 extern "C" void setT2KScaleFactors(int ppem, int upem, T2KScaleFactor* out);                                   // 0x008cd1b0
 extern "C" void GetFontWideOutlineMetrics(SfntFont* sfnt, FontWideMetrics* hor, FontWideMetrics* ver);         // 0x008cf460
+extern "C" void GridOutline_T2KTTClass(T2KTTState* tt, GlyphData* glyph);                                      // 0x008cceb0
 extern "C" void T2K_TransformXFunits(T2K* t, short units, int* outScaled, int* outRounded);                    // 0x008bfdb0
 extern "C" void T2K_TransformYFunits(T2K* t, short units, int* outScaled, int* outRounded);                    // 0x008bfe10
+extern "C" void Delete_GlyphClass(GlyphData* glyph);                                                           // 0x008b0280
 extern "C" unsigned short GetSfntClassGlyphIndex(SfntFont* sfnt, int ch);                                      // 0x008d0b00
 extern "C" GlyphData* GetGlyphByIndex(SfntFont* sfnt, int idx, unsigned flag, unsigned short* advX, unsigned short* advY); // 0x008cefe0
 extern "C" int IsFigure(SfntFont* sfnt, int ch);                                                               // 0x008d0b60
 extern "C" void SetupGlobalHints(void* hint, int blueScale, int blueShift, int stdHW, int blueFuzz,
                                  int* blueValues, int langGroup, int forceBold, int* stemSnapV,
                                  int* stemSnapH, int numStemSnapV, int numStemSnapH);                          // 0x008abc50
+extern "C" void ApplyHints_FFT1HintClass(void* hint, int n, int four, GlyphData* glyph);                       // 0x008a8880
 extern "C" ScanConv* tsi_NewScanConv(tsiMemObject* mem, unsigned short numContours, unsigned short* sp, short* ep,
                                      int* xs, int* ys, unsigned char* onCurve, int greyScaleLevel, char curveType,
                                      int doDropX, int doDropY, int doDropCtrl, int hintFallback,

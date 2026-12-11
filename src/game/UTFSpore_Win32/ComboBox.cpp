@@ -11,11 +11,6 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 void operator delete[](void*);  // 0x00f47380
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 struct WString;
 struct WStringVector {  // defined in UTFSpore_Win32/EACommandLine.cpp
     WString* Erase(WString*);  // 0x0092b700
@@ -42,14 +37,15 @@ extern uint8_t g_vtbl_WinComboBox3[];       // 0x01441700
 extern uint8_t g_vtbl_WinComboBox4[];       // 0x014416f4
 extern uint8_t g_vtbl_GmeEditorResBase[];   // 0x013eb938
 
-float g_kTwoThirds = 2.0f;                  // 0x01470f1c
+extern float g_kTwoThirds;                  // 0x01470f1c
 extern float g_kHalf;                       // 0x01471064
 extern float g_kOne;                        // 0x01485720
-float g_kOneThird = 0.33333334f;                   // 0x013f26dc (1/3)
-float g_kOneQuarter = 0.25f;                 // 0x013eb8a0
+extern float g_kOneThird;                   // 0x013f26dc (1/3)
+extern float g_kOneQuarter;                 // 0x013eb8a0
 extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
 
 // unnamed retail callees (address in the comment)
+extern "C" void* __cdecl UTFWin_GetManager();                                             // 0x00957f30
 extern void* GetUTFWinAllocator();                                                        // 0x009512c0
 extern "C" void* FactoryAllocCtx();                                                       // 0x009512c0
 extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
@@ -273,6 +269,7 @@ struct DropShadowDesc   {
 
 struct String16Ops : public eastl::string16 {
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+    void RangeInitialize(const wchar_t* s);                   // 0x00579a90
     void CopyCtor(String16Ops* src);                          // 0x0056e2d0
 };
 
@@ -476,14 +473,14 @@ void WinComboBox::InvalidateAll()
 // @ 0x009679c0
 bool WinComboBox::ShutdownCombo()
 {
-    void* mgr = EA::UTFWin::GetManager();
+    void* mgr = UTFWin_GetManager();
     if (mgr != 0) {
-        void* m2 = EA::UTFWin::GetManager();
+        void* m2 = UTFWin_GetManager();
         void* combo = reinterpret_cast<void*>(VCALL0R(m2, 0x84));
         if (combo != 0) {
             if (VCALL1R(combo, 0x0c, 0xaf1ee902)) {
                 if (VCALL0R(combo, 0x1c) == reinterpret_cast<uint32_t>(this)) {
-                    void* m3 = EA::UTFWin::GetManager();
+                    void* m3 = UTFWin_GetManager();
                     ((void (__thiscall*)(void*, void*, int))
                         (*reinterpret_cast<void***>(m3))[0x78 / 4])(m3, combo, 0);
                 }
@@ -1292,7 +1289,7 @@ void WinComboBox::AddValue(const wchar_t* s)
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
-    static_cast<String16Ops*>((cWString*)(&tmp))->RangeInitialize(s);
+    static_cast<String16Ops*>(&tmp)->RangeInitialize(s);
 
     WStringVectorLayout* vec = &this->mAltValues;
     eastl::string16* end = vec->mpEnd;
@@ -1318,7 +1315,7 @@ bool WinComboBox::InsertValue(unsigned idx, const wchar_t* s)
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
-    static_cast<String16Ops*>((cWString*)(&tmp))->RangeInitialize(s);
+    static_cast<String16Ops*>(&tmp)->RangeInitialize(s);
 
     WStringVectorLayout* vec = &this->mAltValues;
     vec->insert(&vec->mpBegin[idx], &tmp);

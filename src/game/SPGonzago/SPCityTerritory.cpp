@@ -29,11 +29,6 @@ extern "C" char g_1567e48[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cIObjectDatabaseOStream; }
-namespace SP {
-struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
-}; }
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
@@ -107,6 +102,7 @@ struct SpatialBase {                        // cSpatialObject
 };
 struct VarListSerializer {                  // cVarListSerializer
     void* Ctor(void* owner, void* n, uint32_t id);   // 0x00692f90
+    bool  SerializeOut(void* s);                     // 0x00692900
     bool  SerializeIn(void* s);                      // 0x00693e10
 };
 struct ColonyTuning {                       // cSPSpaceColonyTuning
@@ -334,7 +330,7 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
     } while (rows != 0);
     ((VarListSerializer*)(frame.c + 0x14))->Ctor(self, (void*)0x0156f588, 0x1a80d26);
     if (*ok) {
-        if (((SP::cVarListSerializer*)(frame.c + 0x14))->Serialize(stream))
+        if (((VarListSerializer*)(frame.c + 0x14))->SerializeOut(stream))
             return true;
     }
     return false;

@@ -16,10 +16,6 @@
 #define __PLACEMENT_NEW_INLINE
 #include <new>
 #include <string.h>
-namespace Style {
-struct StyleState {  // defined in UTFSpore_Win32/Form.cpp
-    int GetCounter(wchar_t const*);  // 0x008fbda0
-}; }
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -77,9 +73,9 @@ struct cThrottleOwner {
 extern const wchar_t kStr_None[];                                   // 0x01437ce8
 extern const wchar_t kStr_Disc[];                                   // 0x01437ce4
 extern const wchar_t kStr_Circle[];                                 // 0x01437ce0
-extern const wchar_t kStr_DecimalFmt[] = L"%d.";                             // 0x01437cd8
-extern const wchar_t kStr_list[] = L"list";                                   // 0x013f58ac (L"list")
-extern const unsigned short kRomanSizes[26] = { 1000, 0, 900, 0, 500, 0, 400, 0, 100, 0, 90, 0, 50, 0, 40, 0, 10, 0, 9, 0, 5, 0, 4, 0, 1, 0 };                          // 0x0154cf5c
+extern const wchar_t kStr_DecimalFmt[];                             // 0x01437cd8
+extern const wchar_t kStr_list[];                                   // 0x013f58ac (L"list")
+extern const unsigned short kRomanSizes[];                          // 0x0154cf5c
 extern const wchar_t* const kRomanUpperStr[];                       // 0x0154cfc4
 extern const wchar_t* const kRomanLowerStr[];                       // 0x0154cf90
 
@@ -142,6 +138,7 @@ struct StyleHashTable {
 
 class StyleState {
 public:
+    int GetCounter(const wchar_t* pName) const;                     // 0x008fbda0
     struct Edge {
         Length mMargin;
         Length mPadding;
@@ -491,7 +488,7 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
 // @ 0x008eb520
 void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingContext& ctx, const Style::StyleState& s)
 {
-    int counter = ((Style::StyleState*)&s)->GetCounter(kStr_list);
+    int counter = s.GetCounter(kStr_list);
 
     mListStyleType = s.mListStyleType;
     mMarkerImageURI = s.mListStyleImage;

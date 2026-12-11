@@ -12,10 +12,6 @@
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 void operator delete[](void*);  // 0x00f47380
-struct cIconInfo;
-struct cSPUIMinimapWin_s00e1_00e0 {  // defined in SPGonzago/SPUIMinimapWin.cpp
-    bool AddIcon(unsigned int, cIconInfo const*, int, bool);  // 0x00e10580
-};
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
@@ -66,6 +62,7 @@ class Win
 {
   public:
     void  RemoveIcon(void* city, int a, int b);            // 0x00e0f9c0
+    void  AddIcon(void* city, void* local, int a, int b);  // 0x00e10580
     Win*  GetWin();                                        // 0x01067e60
 };
 class Prop
@@ -281,7 +278,7 @@ void __fastcall FUN_00c50c30(void* ecx_this, void* edx, void* city)
     d.color = (int)0xff000000;
     ((Ref*)&d.mpText)->Assign(0);
     ((Win*)FUN_010666a0())->GetWin()->RemoveIcon(city, 1, 0);
-    ((cSPUIMinimapWin_s00e1_00e0*)FUN_010666a0())->GetWin()->AddIcon(city, &d, 0, 0);
+    ((Win*)FUN_010666a0())->GetWin()->AddIcon(city, &d, 0, 0);
     if (d.mpText)
         (*(void (__thiscall**)(void*))((char*)vtbl(d.mpText) + 4))(d.mpText);
 }

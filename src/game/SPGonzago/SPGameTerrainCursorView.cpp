@@ -14,9 +14,6 @@
 #include "cSPQuaternion.h"
 #include "EA/Variant.h"
 #include "EA/UTFWin/AllocAligned.h"
-#include "rw/math/fpu/VectorTemplates.h"
-struct Matrix33T;
-Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cIModelWorld; }
@@ -127,6 +124,7 @@ struct ModelRef {
 };
 void* operator new(unsigned int nSize, const char* pName, int nA3, int nA4, int nA5, int nA6);
 cSPUILayoutManager* GetLayoutManager();                         // 0x00805070
+void* __cdecl Matrix3FromQuaternion(void* pOut, const cSPQuaternion* pQuat);   // 0x0059c190
 float* GetDefaultColor();                                       // 0x006bb610
 void* GetAllocator();                                           // 0x009512c0
 extern SP::cDirectPropertyList* g_pAppProperties;               // 0x015fd918
@@ -139,7 +137,7 @@ struct Matrix3_s00e8_d880 {
     float m[9];
     Matrix3_s00e8_d880& Assign(const Matrix3_s00e8_d880& o);    // 0x0041cb40
 };
-Matrix3_s00e8_d880 g_16c52f0;                            // 0x016c52f0
+extern Matrix3_s00e8_d880 g_16c52f0;                            // 0x016c52f0
 struct TransformOps_s00e8_d880 {
     uint8_t mPad00[0x38];
     TransformOps_s00e8_d880* Assign(const void* p);             // 0x00537dc0

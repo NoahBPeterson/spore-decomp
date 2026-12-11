@@ -12,24 +12,7 @@
 #include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
-#include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cSPPalettePage_s005c_1d70; }
-namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defined in UTFSpore_Win32/EASharedLibrary.cpp
-    EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>* erase(EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*, EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*);  // 0x005c2170
-}; }
-void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
-void SetWindowOffset(UIWindowInterface*, float, float);  // 0x008082f0
-void SetWindowScaleXY(UIWindowInterface*, float, float);  // 0x00808190
-UIWindowInterface* CreateImageWindow(EA::ResourceMan::Key const*, float, float, UIWindowInterface*);  // 0x00807880
-namespace SP { namespace Pollen { int GetAssetState(EA::ResourceMan::Key const&); } }  // 0x00552300
-class IWindowMethods;
-struct AnimationTimerStorage;
-struct WindowPositionAnimData;
-AnimationInstance<WindowPositionAnimData>* SPUICreateWindowAnimationTargetSize(AnimationInstance<WindowPositionAnimData>*, IWindowMethods*, rw::math::fpu::Vector2Template<float, 0> const*, AnimationTimerStorage*);  // 0x007f73e0
-namespace EA { namespace ResourceMan { class Key; } }
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace EA { namespace COM { class IRefCount; } }
 struct cIntVec {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void Resize(unsigned int);  // 0x00584160
@@ -130,7 +113,7 @@ struct C64e740 {
 // ---- items of slice s00656310 end
 
 // ---- items of slice s00656c70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_15f9f40 = 0;
+extern int g_15f9f40;
 struct ITelemetry {
 virtual void v0();
 virtual void v1();
@@ -156,6 +139,7 @@ virtual void v19();
   virtual void v21();
   virtual void EndEvent();                               // 0x58
 };
+ITelemetry* GetTelemetry();  // FUN_00a206f0
 struct Vec3 { float x, y, z; };
 extern Vec3 g_1526560;
 struct Vec3Holder { Vec3 Get(); };
@@ -203,14 +187,19 @@ struct AssetViewS68 {
 // ---- items of slice s006589d0 end
 
 // ---- items of slice s0065a070 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl EA_Audio_GetSystemAT();
 void __cdecl SetGlobalProperty(int key, float v);   // 0x005ca880
 extern "C" void  __cdecl FUN_00808230(void* w, void* v);
+extern "C" void* __cdecl FUN_00807880(const void* key, float a, float b, void* parent);
 extern "C" char  __cdecl FUN_008050b0(void* w);
 extern "C" void  __cdecl cSPUISpace_KillSetiEffects(int state, int key);
 extern "C" float __cdecl GetPropertyT_f(int obj, int key, float def);
 extern "C" char  __cdecl GetTimeString(int a, int b);
 inline int   vci1(void* p, int o, int a) { return (*(int(__thiscall**)(void*, int))((char*)*(void**)p + o))(p, a); }
 extern "C" unsigned __cdecl ColorRGBAToU32(const void* c);
+extern "C" void  __cdecl FUN_008082f0(void* w, float a, float b);
+extern "C" void  __cdecl FUN_00808190(void* w, float a, float b);
+extern "C" int   __cdecl FUN_00552300(int a);
 void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
 #define EASTL_Alloc EASTL_allocator_allocate
 int g_sporeMax = 0;   // 0x15f9f40
@@ -259,6 +248,9 @@ struct cSPUIAnimator_av {
 extern "C" float __cdecl GetElapsedSeconds(float duration, int mode, void* win, int channel);   // 0x00805080
 extern "C" void* __cdecl CreateTimerInterpolation(void* out, float t);                         // 0x007f7eb0
 extern "C" void* __cdecl CreatePositionTarget(void* out, void* win, float x, float y, void* timer);   // 0x007f7050
+extern "C" void* __cdecl CreateSizeTarget(void* out, void* win, float* size, void* timer);      // 0x007f73e0
+extern "C" void  __cdecl PostSoundMessage(void* handle, int flag);                             // 0x00572020
+extern "C" void* __cdecl EA_Audio_GetSystemAT_av();                                            // 0x00a206f0
 extern char g_vtAnimTarget[];                                    // 0x013f6400
 extern char g_vtAnimTimer[];                                     // 0x013f63fc
 extern char g_vtMsgBase[];                                       // 0x013ef094
@@ -401,12 +393,13 @@ struct SpVec {
     void* begin;
     void* end;
     void* cap;
+    void  erase(void* first, void* last);
 };
 extern SpVec g_sporeVec;  // 0x15fa018
 // ---- items of slice s0065a070 end
 
 // ---- items of slice s0065af90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void** g_15fa018 = 0;
+extern void** g_15fa018;
 void** g_15fa01c = 0;
 struct ResourceKey {
   uint32_t a, b, c;
@@ -465,6 +458,7 @@ struct cSPUILayoutS69 {                                      // this+0x20
     void* FindWindowByID(uint32_t id, bool recurse);         // 0x008105B0
 };
 void  FUN_00659270(void* self);                              // 0x00659270
+void  SPUIHelpers_SetWindowImage(void* pWin, const void* pRect, int b);  // 0x00807BB0
 void  SPUIHelpers_GetBoundingScreenRect(void* pRect, void* pWin, int b);
 int   PropertyManager();                                     // 0x0067DE30
 int   GetPropertyAsKey(void* pKey, uint32_t id, void* pOut); // 0x006A1250
@@ -596,7 +590,7 @@ uint32_t FUN_004bb860(uint32_t type)
 // @ 0x00657240
 void LogEvent_3475331(uint32_t a, uint32_t b, uint32_t c)
 {
-  ITelemetry* t = (ITelemetry*)EA::Audio::GetSystemAT();
+  ITelemetry* t = GetTelemetry();
   if (t) {
     t->BeginEvent(0x3475331);
     t->AddUInt32(0x3475381, a);
@@ -609,7 +603,7 @@ void LogEvent_3475331(uint32_t a, uint32_t b, uint32_t c)
 // @ 0x006572b0
 void LogEvent_3475365(uint32_t a)
 {
-  ITelemetry* t = (ITelemetry*)EA::Audio::GetSystemAT();
+  ITelemetry* t = GetTelemetry();
   if (t) {
     t->BeginEvent(0x3475365);
     t->AddUInt32(0x3475385, a);
@@ -620,7 +614,7 @@ void LogEvent_3475365(uint32_t a)
 // @ 0x006572f0
 void LogEvent_673a567(uint32_t a, uint32_t b)
 {
-  ITelemetry* t = (ITelemetry*)EA::Audio::GetSystemAT();
+  ITelemetry* t = GetTelemetry();
   if (t) {
     t->BeginEvent(0x673a567);
     t->AddUInt32(0x4362049, a);
@@ -641,9 +635,9 @@ void * SP::cSPUIAssetView::AsInterface(EA::COM::InterfaceId id)
 // @ 0x00657370
 bool LogEvent_4e79d7d1()
 {
-  ITelemetry* t0 = (ITelemetry*)EA::Audio::GetSystemAT();
+  ITelemetry* t0 = GetTelemetry();
   int v = t0 ? t0->GetValue() : 0;
-  ITelemetry* t = (ITelemetry*)EA::Audio::GetSystemAT();
+  ITelemetry* t = GetTelemetry();
   if (t) {
     t->BeginEvent(0x3475365);
     t->AddUInt32(0x3475381, 0x4e79d7d1);
@@ -1168,7 +1162,7 @@ void cSPUIAssetView_s0065_a070::FUN_006589d0(char force)
                 wh[1] = h;
                 float e = GetElapsedSeconds(0.1f, 2, win, 0);
                 void* timer = CreateTimerInterpolation(&tm, e);
-                anim->AddAnimation(SPUICreateWindowAnimationTargetSize(&t, win, wh, timer));
+                anim->AddAnimation(CreateSizeTarget(&t, win, wh, timer));
                 t.End();
                 tm.End();
             }
@@ -1248,7 +1242,7 @@ void cSPUIAssetView_s0065_a070::FUN_00658c70(UIEvent_s0065_7bc0* ev)
         mLimit.SetTimeLimit(500, true);
     }
     SelectAsset(0, 1, 0, local_e, local_d);
-    void* audio = EA::Audio::GetSystemAT();
+    void* audio = EA_Audio_GetSystemAT_av();
     int state = audio ? vcr0(audio, 0x20) : 0;
     RecordEvent2(0x49cfcdd2, state);
 }
@@ -1307,7 +1301,7 @@ void FUN_006596b0(void* pSelf)
             if (*(int*)(self + 0x98) == 0) {
                 // No asset image: just give the window the thumbnail bitmap.
                 void* pBitmap = ((void* (*)(void*, int))(*(void***)pThumb)[0x18 / 4])(pThumb, -1);
-                SetWindowImage(*(void**)(self + 0x3c), pBitmap, -1);
+                SPUIHelpers_SetWindowImage(*(void**)(self + 0x3c), pBitmap, -1);
             } else {
                 // Build a UIImage over the asset's image and hand it to the window.
                 UIImageS69* pImage = 0;
@@ -1352,7 +1346,7 @@ void FUN_006596b0(void* pSelf)
     fSrc[2] = ((float*)pSrcRect)[2];
 
     if (nAsset == 0) {
-        SetWindowImage(*(void**)(self + 0x40), fSrc, -1);
+        SPUIHelpers_SetWindowImage(*(void**)(self + 0x40), fSrc, -1);
         return;
     }
 
@@ -1536,7 +1530,7 @@ void FUN_00659ec0(void* pSelf)
                         bool bGs = ((bool (*)(int, uint32_t, uint32_t, void*))(*(void***)pPM)[0x2c / 4])(
                             pPM, *(uint32_t*)((char*)pBegin + nIdx), 0xf865c777, &pKey);
                         if (bGs && GetPropertyAsKey(pKey, 0x54d95162, &pKey)) {
-                            SetWindowImage(pWinA, &pKey, -1);
+                            SPUIHelpers_SetWindowImage(pWinA, &pKey, -1);
                         }
                         if (pKey)
                             ((void (*)(void*))(*(void***)pKey)[1])(pKey);
@@ -1564,8 +1558,8 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
     if (mWinShine) {
         unsigned u = ColorRGBAToU32((const void*)0x1526280);
         vc1_s0065_a070(mWinShine, 0x5c, (int)u);
-        SetWindowOffset(mWinShine, 0.0f, 0.0f);
-        SetWindowScaleXY(mWinShine, 1.0f, 1.0f);
+        FUN_008082f0(mWinShine, 0.0f, 0.0f);
+        FUN_00808190(mWinShine, 1.0f, 1.0f);
     }
     if (mWinShine && mWinRoot && fFC) {
         float* r = vpf0(mWinRoot, 0x38);
@@ -1685,7 +1679,7 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
         bool direct = false;
         if (mP90 != 0) {
             int a = vci0(mP90, 0x40);
-            if (SP::Pollen::GetAssetState(a) == 1) direct = true;
+            if (FUN_00552300(a) == 1) direct = true;
             else if (vci0(mP90, 0x38) == 0x7fffffff) direct = true;
         }
         if (direct) {
@@ -1728,7 +1722,7 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
 void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
 {
     if (mP100) {
-        void* a = EA::Audio::GetSystemAT();
+        void* a = EA_Audio_GetSystemAT();
         bool keep = false;
         if (a) {
             if (vci1(a, 0x28, (int)mP100) != 0) keep = true;
@@ -1746,7 +1740,7 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
     if (mWinGameplayName == 0 && fF5 == 0 && b) {
         struct { uint32_t a, b, c; } key;
         key.a = 0x2692833b; key.b = 0x2f7d0004; key.c = 0x11c0bde;
-        void* w = CreateImageWindow(&key, 0.0f, 0.0f, mWinRoot);
+        void* w = FUN_00807880(&key, 0.0f, 0.0f, mWinRoot);
         AssignWin_s0065_a070(&mWinGameplayName, w);
         vc2_s0065_a070(mWinGameplayName, 0x7c, 0x10, 1);
         vc1_s0065_a070(mWinGameplayName, 0x5c, (int)0x88ffffff);
@@ -1840,7 +1834,7 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
 // @ 0x0065aeb0
 void SporepediaVecClear()
 {
-    ((eastl::sp_ref_vector<SP::cSPPalettePage_s005c_1d70>*)&g_sporeVec)->erase(g_sporeVec.begin, g_sporeVec.end);
+    g_sporeVec.erase(g_sporeVec.begin, g_sporeVec.end);
 }
 
 // @ 0x0065aed0

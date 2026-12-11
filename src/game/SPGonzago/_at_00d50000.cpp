@@ -7,11 +7,6 @@
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
 #include "SP/cDirectPropertyList.h"
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
-void FUN_00c0d3a0(int);  // 0x00c0d3a0
 struct Stimulus;
 struct StimulusTarget;
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
@@ -30,6 +25,7 @@ extern bool g_bTribeQueueInit;                   // 0x0169ec24
 typedef unsigned int uint;
 namespace EA {
 struct RandomLinearCongruential {
+    uint   RandomUint32Uniform(uint nRange);     // 0x00a68fb0
     double RandomDouble();                       // 0x009360d0
 };
 }
@@ -184,6 +180,7 @@ struct CGrid {
 };
 extern CGridQueue g_tribeQueue;                  // 0x01593270
 extern bool g_bTribeQueueInit;                   // 0x0169ec24
+void __cdecl UpdateTimeScaled(CCitizen* pCitizen);                  // 0x00c0d3a0
 // ---- items of slice s00d56c30 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -203,8 +200,8 @@ void __cdecl SeedCitizenTool(CCitizen* pCitizen)
         Grid_HasValidIndex((cGridQueue*)&g_tribeQueue);
         g_bTribeQueueInit = true;
     }
-    FUN_00c0d3a0(pCitizen);
+    UpdateTimeScaled(pCitizen);
     pCitizen->mpGrid->ResetQueue(&g_tribeQueue);
     ((Stimuli*)&pCitizen->mpGrid->mRange)->Add(0x1000, 0, 3.402823466e+38F, 0);
-    ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)((EA::Random::RandomLinearCongruential*)&g_random)->RandomUint32Uniform(3) + 1);
+    ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)g_random.RandomUint32Uniform(3) + 1);
 }

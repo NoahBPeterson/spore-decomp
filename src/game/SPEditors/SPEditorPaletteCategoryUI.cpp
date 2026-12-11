@@ -36,16 +36,7 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
-#include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-struct cSPPalettePageUI {  // defined in SPEditors/SPEditorPalettePageUI.cpp
-    void SetSwatchFlag(int);  // 0x005c8bf0
-};
-struct cSPEditorColorPicker {  // defined in SPEditors/SPEditorColorPicker.cpp
-    void Clear();  // 0x005a6390
-};
-namespace SP { struct PageUIEntry_s005c_2d30; }
-namespace SP { SP::PageUIEntry_s005c_2d30* uninitialized_copy_ptr(SP::PageUIEntry_s005c_2d30*, SP::PageUIEntry_s005c_2d30*, SP::PageUIEntry_s005c_2d30*); }  // 0x005c2ef0
 namespace EA { namespace UTFWin { class Image; } }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
@@ -464,6 +455,7 @@ class IPropertyManager {
 };
 }
 namespace SP {
+IPropertyManager* PropertyManager();
 }
 namespace SP {
 class cSPPalettePage_s005c_2d30 {
@@ -526,7 +518,7 @@ namespace SP {
 extern cSPColorRGB kDefaultPaintColor;  // 0x015150b0
 }
 namespace SP {
-cSPColorRGB kWhiteColor;         // 0x015ebbf8 (guessed)
+extern cSPColorRGB kWhiteColor;         // 0x015ebbf8 (guessed)
 }
 namespace SP {
 struct tSPEditorPaint_s005c_2d30 {
@@ -956,6 +948,7 @@ class cSPPalettePageUI_s005c_4500 {
  public:
   void Shutdown();  // 0x5c8cc0
   void Detach();  // 0x5c8cc0
+  void SetSwatchFlag(int flag);  // 0x5c8bf0
   cSPPalettePageUI_s005c_4500();  // 0x5c9010
   void Init(void* page, void* win, int a2, int index, bool isSubCategory);  // 0x5c9230
   static void* operator new(unsigned int sz, const char* n, int a, int b, int c, int d) {
@@ -986,6 +979,7 @@ class cSPPaletteCategory_s005c_4500 {
 namespace SP {
 class cSPEditorColorPicker_s005c_4500 {
  public:
+  void Clear();  // 0x5a6390
 };
 }
 namespace SP {
@@ -1623,6 +1617,7 @@ namespace SP {
 PageUIEntry_s005c_3cb0* copy_backward(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* resultEnd);           // 0x005c3680
 }
 namespace SP {
+PageUIEntry_s005c_3cb0* uninitialized_copy_ptr(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);     // 0x005c2ef0
 }
 namespace SP {
 PageUIEntry_s005c_3cb0* destroy_range(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);              // 0x00f9ae40 (cdecl)
@@ -2103,7 +2098,7 @@ void cSPPaletteCategoryUI_s005c_2d30::SetPackPaneVisible(bool visible)
 
 // @ 0x005c2ef0
 namespace SP {
-PageUIEntry_s005c_2d30* SP::uninitialized_copy_ptr(PageUIEntry_s005c_2d30* first, PageUIEntry_s005c_2d30* last, PageUIEntry_s005c_2d30* result)
+PageUIEntry_s005c_2d30* uninitialized_copy_ptr(PageUIEntry_s005c_2d30* first, PageUIEntry_s005c_2d30* last, PageUIEntry_s005c_2d30* result)
 {
   for (; first != last; ++first, ++result)
     ::new (result) PageUIEntry_s005c_2d30(*first);
@@ -2181,7 +2176,7 @@ void cSPPaletteCategoryUI_s005c_2d30::UpdatePreviewSwatch()
   float alpha1 = 1.0f;
   float alpha2 = 1.0f;
   EA::AutoRefCount<cPropertyList_s005c_2d30> list;
-  if (((IPropertyManager*)SP::PropertyManager())->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam()) && list) {
+  if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam()) && list) {
     GetPropFloat(list, 0x25e49bb, alpha1);
     GetPropFloat(list, 0x265fb07, alpha2);
   }
@@ -2292,7 +2287,7 @@ bool cSPPaletteCategoryUI_s005c_2d30::HandleMessage(uint32_t messageID, void* me
           if (page->GetItem(j) == item) {
             mSelectedItemID = item->mItemID;
             EA::AutoRefCount<cPropertyList_s005c_2d30> list;
-            if (((IPropertyManager*)SP::PropertyManager())->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam())) {
+            if (PropertyManager()->GetPropertyList(mSelectedItemID, kPaintPropertyGroup, list.AsOutParam())) {
               if (item->mItemType == 0xbd110a25) {
                 cSPColorRGB color1, color2;
                 GetPropertyAsColorRGB(list, 0x921a7b98, &color1);
@@ -2651,7 +2646,7 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     EA::Messaging::RemoveHandler(ids, mMsgCount, mMsgPriority, mMsgC0, mMsgC4);
   }
   if (mColorPicker1) {
-    ((cSPEditorColorPicker*)mColorPicker1)->Clear();
+    mColorPicker1->Clear();
     cSPEditorColorPicker_s005c_4500* p = mColorPicker1;
     if (p) {
       mColorPicker1 = 0;
@@ -2659,7 +2654,7 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     }
   }
   if (mColorPicker2) {
-    ((cSPEditorColorPicker*)mColorPicker2)->Clear();
+    mColorPicker2->Clear();
     cSPEditorColorPicker_s005c_4500* p = mColorPicker2;
     if (p) {
       mColorPicker2 = 0;
@@ -2798,7 +2793,7 @@ void cSPPaletteCategoryUI_s005c_4500::SetCategory(cSPPaletteCategory_s005c_4500*
     if (i == 0) {
       mPalettes.mpBegin->a = true;
       if (mPalettes.mpBegin->a) {
-        ((cSPPalettePageUI*)mPalettes.mpBegin->p)->SetSwatchFlag(1);
+        mPalettes.mpBegin->p->SetSwatchFlag(1);
         mPalettes.mpBegin->b = true;
       }
     }

@@ -27,13 +27,6 @@
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
 void operator delete[](void*);  // 0x00f47380
-struct AudioSystem {  // defined in SPAudio/AudioSystem.cpp
-    unsigned int& FUN_00a2e060(unsigned int const&);  // 0x00a2e060
-};
-struct BodyVertex28;
-BodyVertex28* FUN_009bed40(BodyVertex28 const*, BodyVertex28 const*, BodyVertex28*);  // 0x009bed40
-void AudioSetEvent9(void*, int);  // 0x009fbcd0
-void BehaviorTableDedup(int);  // 0x009fc220
 namespace nSPCreatureAnim {
 struct ChannelAccum {  // defined in SPCreatureAnim/animation.cpp
     bool Add(unsigned int, unsigned int, float, float);  // 0x0099c4a0
@@ -141,8 +134,8 @@ extern const float kFloatSmall;           // 0x013eb960 (0.01f)
 extern const float kFloatMax;             // 0x01447408 (FLT_MAX)
 extern const float kFootClearanceRatio;   // 0x0155123c
 extern const char kFormatString[];        // 0x013f5b98 ("%s")
-extern const char kDefaultFootName[] = "0x40600000!0x6b2c0771.prop";     // 0x014478ac
-extern const char kFootJointFormat[] = "fake_foot_b%d";     // 0x0144789c
+extern const char kDefaultFootName[];     // 0x014478ac
+extern const char kFootJointFormat[];     // 0x0144789c
 
 extern const char* kCmdKeywordName;       // 0x01550fe4
 extern const char* kCmdKeywordIsPlant;    // 0x01550fec
@@ -336,6 +329,7 @@ struct PartCaps {
   void Set(unsigned long fourcc, int flag);  // 0x009b3090
 };
 
+void __cdecl BehaviorTableDedup(PartCaps* caps);  // 0x009fc220
 Vec3f* __cdecl ScaledOffset(Vec3f* out, RetailBodyStaticData* b, float t);  // 0x009b53f0
 
 // Retail creature_body_static_data (0x468 bytes)
@@ -416,6 +410,7 @@ void BodyFillRange(RetailBodyStaticData* first, RetailBodyStaticData* last,
 void __cdecl BodyMoveBackward(void* first, void* last, void* dst);                               // 0x009b4310
 
 void WiggleMoveRange(WiggleStaticData* dst, WiggleStaticData* first, WiggleStaticData* last);    // 0x009be750
+void __cdecl WiggleMoveBackward(void* first, void* last, void* dst);                             // 0x009bed40
 
 struct BodyStaticVec {
   RetailBodyStaticData* mpBegin;
@@ -484,6 +479,7 @@ struct BlockIndexMapNode {
 };
 
 struct BlockIndexMap {
+  unsigned long* get(const unsigned long* key);  // 0x00a2e060
   uint32_t words[6];
 };
 
@@ -542,6 +538,7 @@ inline void EffectFreeList::push_back(CreatureEffect* const& value) {
     DoInsertValue(mpEnd, value);
 }
 
+void SetEffectColor(IVisualEffectXform* effect, const Vec3f* color);  // 0x009fbcd0
 
 bool ComputeEventLocationState(char randomize, uint32_t evFlags, uint32_t locFlags, uint32_t value,
                                RetailCreatureInstanceData* owner, RetailCreatureInstanceData* creature,
@@ -1291,7 +1288,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                 if (eff->event_flags & 0x1000)
                     AudioSetEvent1(fx, scalar);
                 if (eff->event_flags & 0x2000) {
-                    AudioSetEvent9(fx, &colorPos);
+                    SetEffectColor(fx, &colorPos);
                     AudioSetEvent10(fx, 1.0f);
                 }
             }
@@ -1863,7 +1860,7 @@ void WiggleStaticVec::resize(unsigned long n)
         return;
     }
     WiggleStaticData* p = begin + n;
-    FUN_009bed40(end, end, p);
+    WiggleMoveBackward(end, end, p);
     mpEnd -= (end - p);
 }
 }  // namespace nSPCreatureAnim
@@ -2232,7 +2229,7 @@ void nSPCreatureAnim::cParentIndexCommand::Execute(cArguments& args)
         return;
     }
     unsigned long key = (unsigned long)v;
-    unsigned long* r = ((AudioSystem*)&state->blockIndexMap)->FUN_00a2e060(&key);
+    unsigned long* r = state->blockIndexMap.get(&key);
     state->currentBlock->parent_bidx = (int)*r;
 }
 
@@ -2250,7 +2247,7 @@ void nSPCreatureAnim::cBlockBlockCommand::Execute(cArguments& args)
     unsigned long v = parser->ParseInt(*av);
     state->currentBlock->bone_idx = v;
     RetailBodyStaticData* cur = state->currentBlock;
-    unsigned long* r = ((AudioSystem*)&state->blockIndexMap)->FUN_00a2e060(&cur->bone_idx);
+    unsigned long* r = state->blockIndexMap.get(&cur->bone_idx);
     *r = cur->bidx;
     parser->StartBlock(this);
 }
@@ -2333,7 +2330,7 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
             int& sym = staticData->Bodies.mpBegin[i].symmetric_bidx;
             if (sym != -2 && sym != -1) {
                 unsigned long key = sym;
-                unsigned long* r = ((AudioSystem*)&parseState.blockIndexMap)->FUN_00a2e060(&key);
+                unsigned long* r = parseState.blockIndexMap.get(&key);
                 sym = *r;
             }
         }

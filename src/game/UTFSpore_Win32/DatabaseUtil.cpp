@@ -11,12 +11,6 @@
 #include "EA/ResourceMan/Database.h"
 #include "EA/SharedLibrary.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { class allocator; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 struct WStr;
 void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
 
@@ -87,6 +81,7 @@ extern "C" void FUN_008dd8d0(void* a, void* b)
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 extern "C" void* __cdecl FUN_00422950(int* holder);                 // 0x00422950 QueryByHolder
+extern "C" int __cdecl FUN_008de1a0(void);                          // 0x008de1a0 ObjectError
 
 // @ 0x008dd8f0
 extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, unsigned int type, unsigned int group,
@@ -159,7 +154,7 @@ extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, uns
                 }
             }
             if (manager == 0)
-                manager = (void*)EA::ResourceMan::GetManager();
+                manager = (void*)FUN_008de1a0();
             if (manager != 0) {
                 unsigned int v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
                                   (((void**)*(void**)manager)[0x88 / 4]))(manager, typeName);
@@ -274,6 +269,7 @@ struct WStr16 {
     wchar_t* mpEnd;      // +0x04
     wchar_t* mpEndCap;   // +0x08
     void*    mpAllocName;// +0x0c (left uninitialised by the stack-string constructor)
+    void assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
     void append(const wchar_t* first, const wchar_t* last);  // 0x00429580
 };
 extern wchar_t g_1667bac[2];                      // 0x01667bac (empty-string sentinel)
@@ -294,7 +290,7 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
     } else {
         const void* typeSource = manager;
         if (typeSource == 0)
-            typeSource = (const void*)EA::ResourceMan::GetManager();
+            typeSource = (const void*)FUN_008de1a0();
         if (typeSource != 0)
             typeName = ((unsigned int (__thiscall*)(const void*, unsigned int))
                         (((void**)*(void**)typeSource)[0x8c / 4]))(typeSource, key.mType);
@@ -315,7 +311,7 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
         while (*prefixScan)
             ++prefixScan;
         const wchar_t* prefixEnd = prefix + (prefixScan - prefix);
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)result)->assign(prefix, prefixEnd);
+        result->assign(prefix, prefixEnd);
         WStr16 joined;
         WStr16* appended = (WStr16*)FUN_006309e0(&joined, (short const*)g_13fe614, (WStr const*)&text);
         result->append(appended->mpBegin, appended->mpEnd);
@@ -323,7 +319,7 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
             operator delete[](joined.mpBegin);
     } else {
         if (&text != result)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)result)->assign(text.mpBegin, text.mpEnd);
+            result->assign(text.mpBegin, text.mpEnd);
     }
     if ((((char*)text.mpEndCap - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
         operator delete[](text.mpBegin);

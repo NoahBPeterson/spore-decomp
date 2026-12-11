@@ -36,27 +36,6 @@ static const float gMinusOneFloat = -1.0f;                                      
 #include "eastl/allocator.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-#include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cCivilization; }
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
-namespace EA {
-struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
-    void Restart();  // 0x00571e80
-    void SetUnits(int);  // 0x0093a1a0
-}; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
-    SP::cCivilization* GetPlayerCivilization();  // 0x00b25fb0
-}; }
-namespace SP {
-struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
-    float GetWeaponRange();  // 0x00bfc400
-}; }
-namespace SP { void* StatusDisplay(); }  // 0x0067de40
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
 struct KeyVector;
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
@@ -187,6 +166,7 @@ virtual void v44();
 virtual void v48();
 virtual void v4c();
     virtual void v50(void* pTarget);                    // +0x50 (slot 20)
+    float GetStat();                                    // 0x00bfc400 (thiscall)
 };
 class cCity : public IRefCounted {
 public:
@@ -288,10 +268,12 @@ uint32_t __cdecl GetPaletteItemPriority();                          // 0x0064177
 bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
 uint32_t __cdecl FUN_00b6f0d0(uint32_t id);                          // 0x00b6f0d0
 struct GameNounManagerObj {
+    void* GetPlayerCivilization();                                   // 0x00b25fb0 (thiscall)
 };
 struct CivModeStrategyObj {
     bool IsValid();                                                  // 0x00cf7a90 (thiscall)
 };
+CivModeStrategyObj* __cdecl CivModeStrategy();                       // 0x00cf74c0
 struct cString_s006b_47a0 {                             // SP::cString, retail 0x14 bytes
     uint32_t d[5];
     cString_s006b_47a0();                               // 0x006b5060
@@ -369,6 +351,7 @@ struct IHaveProp12 {
     PV8 PV4
     virtual void GetPropertyAt12(void* a, void* b, int c);   // +0x30 (slot 12)
 };
+void* __cdecl Mgr67de40();                              // 0x0067de40
 void* __cdecl GetPropertyAsKey(void* pHandle, uint32_t key, void* pOut);   // 0x006a1250
 void* __fastcall FUN_00b8d8e0(void* p);                        // 0x00b8d8e0 (ecx=this)
 void* __cdecl FUN_00b8d8f0(void* p);                        // 0x00b8d8f0
@@ -497,6 +480,7 @@ public:
     int mnUnits;                                 // +0x10
     float mfCoefficient;                         // +0x14
     Stopwatch_s00dd_9510(int units, bool useCycles);        // 0x0093a560
+    void Restart();                              // 0x00571e80
     long long GetElapsedTimeFloat();  // 0x0093a3a0 (EA::Stopwatch::GetElapsedTimeFloat)
 };
 }
@@ -563,6 +547,8 @@ extern float DAT_016a0b0c, DAT_016a0b10, DAT_016a0b14, DAT_016a0b58;
 extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
 float DAT_016a0b28[9];
+extern void* FUN_0067dd50();                            // 0x0067dd50
+extern void* FUN_0067cb40();                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 extern float* FUN_00dd91b0();                           // 0x00dd91b0
 struct Vec3; struct Vec4;
@@ -599,6 +585,7 @@ static __forceinline void* vc0_ret(void* o, int n)
 { return ((void*(__thiscall*)(void*))VSLOT(o, n))(o); }
 struct Mat3 {
     float m[9];                       // +0x00 (0x24 bytes)
+    void copy(const void* src);       // 0x0041cb40  thiscall (dst=ecx, src=stack)
 };
 class Rel { public: virtual void vf0(); virtual void vf1(); };
 class ObjA {
@@ -743,7 +730,7 @@ struct KeyTree
 };
 struct ResMgr { uint32_t pad[0x3c / 4]; KeyTree tree; };
 extern ResMgr* g_resMgr;                                               // [0x016a1344]
-uint g_nextKey;                                                 // [0x016a0c60]
+extern uint g_nextKey;                                                 // [0x016a0c60]
 static __declspec(noinline) void SplitKey(const Key* k, Key* a, Key* b)
 {
     if (GetKeyUtil()->IsValid(k))
@@ -779,9 +766,10 @@ virtual void v24();
     virtual void Find(uint hash, int zero, IEff** out);                // +0x2c (ret 0xc)
 };
 struct StrRange { const wchar_t* mpBegin; const wchar_t* mpEnd; };
-StrRange g_effectName;                                          // 0x016a109c
+extern StrRange g_effectName;                                          // 0x016a109c
 struct Stopwatch                                                       // 0x18 bytes
 {
+    void SetUnits(int u);                                              // 0x0093a1a0 (ret 4)
     uint32_t mStartLo;          // +0x00
     uint32_t mStartHi;          // +0x04
     uint32_t pad08;             // +0x08
@@ -903,7 +891,7 @@ struct Boid_s00dd_be40                                                          
 };
 extern Vec3_s00dd_be40 g_v0b0c;                                                   // 0x016a0b0c
 extern Vec3_s00dd_be40 g_v0ba4;                                                   // 0x016a0ba4
-Vec3_s00dd_be40 g_axis;                                                    // 0x016a0c3c
+extern Vec3_s00dd_be40 g_axis;                                                    // 0x016a0c3c
 static __declspec(noinline) Vec3_s00dd_be40* RandomOffset(Vec3_s00dd_be40* out)
 {
     static float range = k_range50;
@@ -969,7 +957,7 @@ template <class T> struct SPVec4
         }
     }
 };
-SPVec4<Boid_s00dd_be40*> g_scanList;                         // 0x016a0c64 (scratch list rebuilt each step)
+extern SPVec4<Boid_s00dd_be40*> g_scanList;                         // 0x016a0c64 (scratch list rebuilt each step)
 void FUN_013c5f50();                                     // 0x013c5f50 (scratch-list teardown)
 struct ObjA_s00dd_be40
 {
@@ -1058,6 +1046,7 @@ struct ILayerMgr {
     V4(a0) V4(a1)                                                 // slots 0..7
     virtual ILayer* GetLayer(const wchar_t* name);                // +0x20
 };
+IModelWorld* ModelWorld();                       // 0x0067dd50
 ILayerMgr* LayerManager();                       // 0x0067cb20
 inline void FreeArray(void* p)
 {
@@ -1176,14 +1165,14 @@ struct IPropertyManager_s00dd_cdc0 {
     virtual bool GetPropertyList(uint32_t id, uint32_t group, IRef** out);   // +0x2c
 };
 bool GetPropertyAsUint32Array(IRef* list, uint32_t id, int* count, uint32_t** data);   // 0x006a0840
-NameVec gNames0bb0;           // 0x016a0bb0
-NameVec gNames0bc4;           // 0x016a0bc4
-NameVec gNames0bd8;           // 0x016a0bd8
-NameVec gNames0bec;           // 0x016a0bec
+extern NameVec gNames0bb0;           // 0x016a0bb0
+extern NameVec gNames0bc4;           // 0x016a0bc4
+extern NameVec gNames0bd8;           // 0x016a0bd8
+extern NameVec gNames0bec;           // 0x016a0bec
 extern NameVec gNames0c00;           // 0x016a0c00
-NameVec gNames0c14;           // 0x016a0c14
-NameVec gNames0c28;           // 0x016a0c28
-ValueVec gValues0b90; // 0x016a0b90
+extern NameVec gNames0c14;           // 0x016a0c14
+extern NameVec gNames0c28;           // 0x016a0c28
+extern ValueVec gValues0b90; // 0x016a0b90
 struct cModelSetup {
     uint32_t pad0[0x14 / 4];
     AutoRef<IModel> mModelC;         // +0x14
@@ -1230,6 +1219,7 @@ struct IAudioAT_s00dd_fbe0 {
     PV PV PV PV PV                                                // slots 17..21
     virtual void Commit();                                        // +0x58
 };
+IAudioAT_s00dd_fbe0* GetSystemAT();                               // 0x00a206f0
 struct cViewer_s00dd_fbe0 {
     void SetViewAngle(float fAngle);                              // 0x007c5350
 };
@@ -1308,16 +1298,16 @@ extern uint8_t gInterfaceVtable[0x40];
 extern "C" char g_0147dae8[];
 extern "C" char g_0147dad8[];
 extern "C" char g_0147dad4[];
-float gViewTargetX = 0.0f;                                        // 0x016a10c0
-float gViewTargetY = 0.0f;                                        // 0x016a10bc
-float gViewSpeedX = 0.5f;                                         // 0x015a300c
-float gViewSpeedY = 5.0f;                                         // 0x015a3010
-float gViewAlpha = 0.0f;                                          // 0x015a30a4
-float gViewBeta = 0.0f;                                           // 0x015a30ac
-float gViewRatioNum = 0.0f;                                       // 0x015a30a8
-float gViewRatioDen = 2.0f;                                       // 0x015a3024
-float gInterfaceDamping = 0.0f;                                   // 0x015a3064
-int gInterfaceCameraTimer = 0;                                 // 0x015a3060
+extern float gViewTargetX;                                        // 0x016a10c0
+extern float gViewTargetY;                                        // 0x016a10bc
+extern float gViewSpeedX;                                         // 0x015a300c
+extern float gViewSpeedY;                                         // 0x015a3010
+extern float gViewAlpha;                                          // 0x015a30a4
+extern float gViewBeta;                                           // 0x015a30ac
+extern float gViewRatioNum;                                       // 0x015a30a8
+extern float gViewRatioDen;                                       // 0x015a3024
+extern float gInterfaceDamping;                                   // 0x015a3064
+extern int gInterfaceCameraTimer;                                 // 0x015a3060
 void* MessageServer();   // 0x0067dcc0
 void ResetCameraNotifier(uint32_t nMode);
 void InterpolateGlobals(float fAlpha);
@@ -1334,8 +1324,8 @@ bool cMilitaryAttackCityOrder::OnTick(float)
         return false;
     if (mpCity->GetCivilization()->v2c())
         return false;
-    if (((CivModeStrategyObj*)SP::CivModeStrategy())->IsValid()) {
-        void* pPlayerCity = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+    if (CivModeStrategy()->IsValid()) {
+        void* pPlayerCity = ((GameNounManagerObj*)SP::NounManager())->GetPlayerCivilization();
         if (((cCity*)pPlayerCity)->mpSomething_44c == mpCity)
             return false;
     }
@@ -1358,7 +1348,7 @@ bool cMilitaryAttackCityOrder::OnTick(float)
                                     + ((double)a.y - b.y) * ((double)a.y - b.y)
                                     + ((double)a.x - b.x) * ((double)a.x - b.x));
                 cCombatant* pCombatant = &pVehicle->mCombatant;
-                if (((SP::cCombatant*)pCombatant)->GetWeaponRange() > d)
+                if (pCombatant->GetStat() > d)
                     pCombatant->v50(pTarget);
             }
             bAnyTarget = true;
@@ -1750,7 +1740,7 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
                 return 0;
             }
             {
-                IMgr67de40* pMgr = (IMgr67de40*)SP::StatusDisplay();
+                IMgr67de40* pMgr = (IMgr67de40*)Mgr67de40();
                 IPropertyHandle* pH = pMgr->v20();
                 ((IHaveProp12*)pH)->GetPropertyAt12(&mString, 0, 1);
             }
@@ -1887,7 +1877,7 @@ bool Swarm::FUN_00dd9860(Boid* b, int unused)
     float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
     if (10.0f > dist) {
         b->mC8 = 3;
-        ((EA::Stopwatch*)&b->mTimer)->Restart();
+        ((EA::Stopwatch_s00dd_9510*)&b->mTimer)->Restart();
         r = false;
     }
     float f = 0.5f;
@@ -2152,9 +2142,9 @@ void CB::m3b0(char param_2)
             vc1_void(this->p1c, 0x134, 0);
             vc1_void(this->p14, 0x134, 0);
             vc1_void(this->p18, 0x134, 0);
-            vc1_void(SP::Renderer(), 0x50, 0x14);
-            vc1_void(SP::Renderer(), 0x50, 0x0d);
-            vc1_void(SP::Renderer(), 0x50, 0x1a);
+            vc1_void(FUN_0067dd50(), 0x50, 0x14);
+            vc1_void(FUN_0067dd50(), 0x50, 0x0d);
+            vc1_void(FUN_0067dd50(), 0x50, 0x1a);
             return;
         }
     } else {
@@ -2162,11 +2152,11 @@ void CB::m3b0(char param_2)
             vc1_void(this->p1c, 0x134, 1);
             vc1_void(this->p18, 0x134, 1);
             vc1_void(this->p14, 0x134, 1);
-            IModelWorld* pWorld = (IModelWorld*)SP::Renderer();
+            IModelWorld* pWorld = (IModelWorld*)FUN_0067dd50();
             pWorld->SetModelType(((IModel*)this->p18)->GetModelType(0x14, 0));
-            pWorld = (IModelWorld*)SP::Renderer();
+            pWorld = (IModelWorld*)FUN_0067dd50();
             pWorld->SetModelType(((IModel*)this->p14)->GetModelType(0x0d, 0));
-            pWorld = (IModelWorld*)SP::Renderer();
+            pWorld = (IModelWorld*)FUN_0067dd50();
             pWorld->SetModelType(((IModel*)this->p1c)->GetModelType(0x1a, 0));
         }
     }
@@ -2274,7 +2264,7 @@ ObjA* ObjA::FUN_00dda920()
     f40 = DAT_016a0b10;
     f44 = DAT_016a0b14;
     f48 = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&m4c)->Assign(DAT_016a0b28);
+    m4c.copy(DAT_016a0b28);
     p70 = 0;
     return this;
 }
@@ -2396,7 +2386,7 @@ void* FUN_00ddaf70(void* param_1, int param_2)
     v.b = 0;
     v.e = 0;
     v.c = 0;
-    void* obj = SP::ObjectTemplateDB();
+    void* obj = FUN_0067cb40();
 
     S9 t1, t2;
     ((Dest*)&t1)->FUN_00558830(0);
@@ -2465,7 +2455,7 @@ void Swarm_s00dd_be40::SpawnOne()
             boid->mFC = 0;
             boid->mResB = mpMgr->Create(kB.a, kB.c, 0);
             boid->mResB->mRef++;
-            ((EA::Stopwatch*)&boid->mWatch)->SetUnits(5);
+            boid->mWatch.SetUnits(5);
             boid->mC8 = 0;
             boid->mD5 = 0;
             boid->mCC = 0;
@@ -2606,17 +2596,17 @@ void cModelSetup::Setup()
     mLight->SetName(0x74d2735b);
 
     mModelA = modelMgr->GetModel(0x07b6877e, 0, 0);
-    IModelWorld* w1 = SP::Renderer(); w1->SetModelType(mModelA->GetModelType(0x14, 0));
+    IModelWorld* w1 = ModelWorld(); w1->SetModelType(mModelA->GetModelType(0x14, 0));
     mModelA->SetFlag(1);
     mModelA->Attach(mLight.mp, 0, 1);
 
     mModelB = modelMgr->GetModel(0x07d23d15, 0, 0);
-    IModelWorld* w2 = SP::Renderer(); w2->SetModelType(mModelB->GetModelType(0x1a, 0));
+    IModelWorld* w2 = ModelWorld(); w2->SetModelType(mModelB->GetModelType(0x1a, 0));
     mModelB->SetFlag(1);
     mModelB->Attach(mLight.mp, 0, 1);
 
     mModelC = modelMgr->GetModel(0x07d23d13, 0, 0);
-    IModelWorld* w3 = SP::Renderer(); w3->SetModelType(mModelC->GetModelType(0xd, 0));
+    IModelWorld* w3 = ModelWorld(); w3->SetModelType(mModelC->GetModelType(0xd, 0));
     mModelC->SetFlag(1);
     mModelC->Attach(mLight.mp, 0, 1);
 
@@ -2721,7 +2711,7 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
     if (fRatio > 1.0f)
         fRatio = 1.0f;
 
-    IAudioAT_s00dd_fbe0* pAudio = (IAudioAT_s00dd_fbe0*)EA::Audio::GetSystemAT();
+    IAudioAT_s00dd_fbe0* pAudio = GetSystemAT();
     if (pAudio != nullptr) {
         pAudio->SetParamKey(0x3cdd1a9);
         pAudio->SetParamPair(0x34753a7, 0x6f62c88d);

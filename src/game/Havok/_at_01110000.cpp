@@ -6,9 +6,6 @@
 #include <math.h>
 #include <string.h>
 #include <stddef.h>
-struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
-    void* allocateChunk(int, int);  // 0x0107daa0
-};
 
 // ---- items of slice s01111330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef float hkReal;
@@ -693,6 +690,7 @@ enum { HK_MEMORY_CLASS_ARRAY = 0x14 };
 class hkThreadMemory_s0111_7840
 {
 public:
+	void* allocateChunk(int nbytes, int memClass);               // 0x0107DAA0
 	void deallocateChunk(void* p, int nbytes, int memClass);     // 0x0107DB10
 	static hkThreadMemory_s0111_7840& getInstance() { return *(hkThreadMemory_s0111_7840*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 };
@@ -710,7 +708,7 @@ public:
 	int m_capacityAndFlags;
 
 	__forceinline hkArray(int size, const T& fill)
-		: m_data((T*)((hkThreadMemory*)&hkThreadMemory_s0111_7840::getInstance())->allocateChunk(size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY)),
+		: m_data((T*)hkThreadMemory_s0111_7840::getInstance().allocateChunk(size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY)),
 		  m_size(size), m_capacityAndFlags(size)
 	{
 		for (int i = 0; i < size; i++)

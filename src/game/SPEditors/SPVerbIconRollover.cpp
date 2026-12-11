@@ -9,7 +9,6 @@
 #include "cSPUIPropertyLayout.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
-#include "SP/Accessor.h"
 
 // ---- items of slice s00604890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -200,6 +199,7 @@ struct IBoundsMgr_s0060_53a0 {
   void SetHighlight(void* w, int a, int b);   // 0x0080d710
 };
 IWindowText_s0060_53a0* __cdecl FUN_005994b0(IWindow_s0060_4890* w);   // 0x005994b0
+IBoundsMgr_s0060_53a0* __cdecl FUN_0067cad0();                          // 0x0067cad0
 extern const float g_1486110;   // 0x01486110
 extern const float g_1485378;   // 0x01485378
 
@@ -269,8 +269,8 @@ void cSPVerbIconRollover_s0060_4890::Layout()
   Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)root->GetRect();
   rect.y1 = rect.y0 + y;
   root->SetArea(&rect.x0);
-  if (SP::Canvas())
-    SP::Canvas()->SetHighlight(root, 1, 1);
+  if (FUN_0067cad0())
+    FUN_0067cad0()->SetHighlight(root, 1, 1);
 }
 
 // @ 0x00605320

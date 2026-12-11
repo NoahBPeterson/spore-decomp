@@ -16,12 +16,6 @@ extern "C" char g_1436ab8[];
 #include <new>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { class allocator; }
-namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
-    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
-}; }
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace EA { namespace Allocator {
 struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
@@ -37,6 +31,7 @@ namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 
 extern "C" void RBTreeInsert_impl(void*, void*, void*, int);             // 0x009216a0
+extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00921580
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
 extern "C" void FUN_008de1c0();                                          // 0x008de1c0
 extern "C" void FUN_0089ed40();                                          // 0x0089ed40
@@ -118,7 +113,7 @@ struct AutoRefVec {
 
     void  Destroy();                                        // 0x008decb0
     __declspec(noinline) void* AllocateStorage(int n, void* pAllocPair); // 0x008def20
-    void* AllocateStorage(int, void*);         // 0x008def20 (external decl for proved 0x008e0250)
+    void* allocateStorage(int n, void* pAllocPair);         // 0x008def20 (external decl for proved 0x008e0250)
     void  ClearRange(HashNode** ppBuckets, uint32 nBuckets); // 0x008e1200
 };
 
@@ -253,6 +248,7 @@ struct WString {
     void* mpEnd;    // +0x04
     void* mpCap;    // +0x08
 
+    WString* assign(const void* pBegin, const void* pEnd);  // 0x00423650
 };
 
 struct KeyNamePair {
@@ -963,7 +959,7 @@ void EA::ResourceMan::Manager::DoDatabaseChanged(EA::ResourceMan::Database* a, e
                 node->mpFunction(a_v, item, node->mpContext);
             }
         }
-        node = static_cast<eastl_shim::RbNotificationNode*>(RBTreeIncrement(node));
+        node = static_cast<eastl_shim::RbNotificationNode*>(RBTreeIncrement_impl(node));
     } while (static_cast<eastl_shim::RbNode*>(node) != pAnchor);
 }
 
@@ -1185,7 +1181,7 @@ AutoRefVecOwner* AutoRefVecOwner::AssignRange(AutoRefVecOwner* volatile pSrc)
 AutoRefVecOwner* AutoRefVecOwner::CopyFrom(void* p1, AutoRefVec* pSrc)
 {
     mpUnk0 = *static_cast<void**>(p1);
-    vec.AllocateStorage(static_cast<int>(pSrc->mpEnd - pSrc->mpBegin), &pSrc->mAllocator);
+    vec.allocateStorage(static_cast<int>(pSrc->mpEnd - pSrc->mpBegin), &pSrc->mAllocator);
     Fn8de840(&p1, pSrc->mpBegin, pSrc->mpEnd, vec.mpBegin, p1);
     vec.mpEnd = static_cast<AutoRefObj*>(p1);
     return this;
@@ -1393,7 +1389,7 @@ bool ManagerImpl::SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName)
     const char* pScan  = pBegin;
     while (*reinterpret_cast<const wchar_t*>(pScan) != 0)
         pScan += 2;
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)pStr)->assign(pName, pBegin + ((pScan - pBegin) >> 1) * 2);
+    pStr->assign(pName, pBegin + ((pScan - pBegin) >> 1) * 2);
     mNameMutex.Unlock();
     return true;
 }

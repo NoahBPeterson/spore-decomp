@@ -10,14 +10,6 @@ extern "C" char g_14996d4[];
 #include "SP/cEmpire.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { class cTribe; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
-}; }
-namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
-struct SimCivObject_c7;
-void GetTurretAndBuildingCounts(SimCivObject_c7*, int*, int*);  // 0x00c70380
 namespace EA {
 struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
@@ -58,7 +50,8 @@ bool GetPropertyAsIntArray(cPropertyList* list, uint id, int* count, int** data)
 bool GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** data);   // 0x006a08b0
 struct cEmpire;
 struct Tribe { };                    // 0x00fe42a0
-struct cGameData { };          // 0x00bfc5f0
+struct cGameData { Tribe* GetPlayerTribe(); };          // 0x00bfc5f0
+void* SpaceGameGet();                                   // 0x01002bd0
 struct VtableDtor2 {
     virtual void e00();
     virtual void e04();
@@ -79,6 +72,7 @@ struct cSPSpaceEconomyTuning {
     void* f010308d0(char flags);                          // 0x010308d0
     float f0102f8c0(int index);                           // 0x0102f8c0
 };
+void  GetTurretAndBuildingCounts(int placeBits, int* turrets, int* buildings);   // 0x00c70380
 void* __stdcall GetStarManagerForEmpire(cEmpire* e);     // 0x00b3d2a0, ret 4
 struct StarManagerObj { void* GetHomeStar(); };          // 0x00baf700, thiscall(ecx=mgr)
 float f010307a0(void* props, uint idA, uint idB);        // 0x010307a0
@@ -234,7 +228,7 @@ float f010307a0(void* props, uint idA, uint idB)
     float value = g_1;
     if (props == 0)
         return value;
-    int tribe = (((SP::cGameNounManager*)(SP::cSPBadgeManager*)((cGameData*)SP::SpaceGameGet()))->GetPlayerTribe())->FUN_00fe42a0();
+    int tribe = ((SP::cSPBadgeManager*)((cGameData*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe42a0();
     int   countA = 0; float* dataA = 0;
     int   countB = 0; float* dataB = 0;
     float a = 0.0f, b = 0.0f;

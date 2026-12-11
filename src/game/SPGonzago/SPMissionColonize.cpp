@@ -4,16 +4,6 @@
 
 #include "game/types.h"
 #include "SP/cSPMission.h"
-namespace SP { class cPlanet; }
-namespace SP {
-struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cPlanet* GetTargetPlanet() const;  // 0x00970b30
-    unsigned int ReadTargetPlanetType() const;  // 0x00c45b40
-}; }
-namespace SP {
-struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
-    void FUN_00c47180(unsigned int);  // 0x00c47180
-}; }
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
@@ -81,6 +71,9 @@ struct SearchFilter_c4e440 {
     u32 mPad14[13];                            // +0x14
 };
 struct MissionOps_c4e440 {
+    u32   ReadTargetPlanetType();              // 0x00c45b40
+    void* GetTargetPlanet();                   // 0x00970b30
+    void  FUN_00c47180(void* record);          // 0x00c47180
 };
 // @ 0x00c4e440
 char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
@@ -91,12 +84,12 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
     u32 localFlag = 0;
     ((Mission_c4e390*)ecx_this)->FUN_00c4e390((u8*)((char*)ecx_this + 0x1f4), &localFlag, (u8*)((char*)ecx_this + 0x1f5));
     MissionOps_c4e440* ops = (MissionOps_c4e440*)ecx_this;
-    u32 type = ((SP::cSPMission*)ops)->ReadTargetPlanetType();
+    u32 type = ops->ReadTargetPlanetType();
     if (type != 0x2ca33bdbu) {
         void* rec = ((SP::cSPMission_s00c4_6ab0*)ops)->GetPlanetRecordFromTargetType(type);
         if (rec)
-            ((SP::cSPMission_s00c4_6ab0*)ops)->FUN_00c47180(rec);
-        if (((SP::cSPMission*)ops)->GetTargetPlanet() == 0) {
+            ops->FUN_00c47180(rec);
+        if (ops->GetTargetPlanet() == 0) {
             SearchFilter_c4e440 filter;
             ((HashTableCtl*)&filter)->Reset();
             filter.mFlags = 0;
@@ -119,7 +112,7 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
                 ((TwoArrayOwner*)&filter)->Free();
                 return 0;
             }
-            ((SP::cSPMission_s00c4_6ab0*)ops)->FUN_00c47180(r);
+            ops->FUN_00c47180(r);
             ((TwoArrayOwner*)&filter)->Free();
         }
     }

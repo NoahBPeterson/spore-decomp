@@ -15,17 +15,6 @@
 #include "SP/cSPEditorHandleRotationRing.h"
 #include "SP/cSPEditorLimbJoint.h"
 #include "SP/cSPEditorModel.h"
-struct Transform;
-struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
-    void TransformBy(Transform const&);  // 0x00409dd0
-};
-struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
-    void SetA(int, float);  // 0x006baba0
-};
-struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
-namespace SP { class cSPEditorTuning; }
-namespace SP { SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
 struct Model {  // defined in SPGonzago/SPFruitManager.cpp
     void SetFlag(bool);  // 0x00437f70
 };
@@ -85,6 +74,7 @@ struct TransformF {
     void SetScale(float s) { mScale = s; mModificationCount++; }
     void SetTranslation(const Vector3F& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
     float GetScale() const { return mScale; }
+    void PreRotate(const Vector3F& axis, float angle);  // 0x006baba0
 };
 
 // Trivial bounding box (cSPBoundingBox.h declares a non-inline dev-only default ctor).
@@ -92,6 +82,7 @@ struct BoundingBoxF {
     Vector3C mMin;
     Vector3C mMax;
 
+    void Transform(const TransformF& t);  // 0x00409dd0
     bool IsEmpty() const { return mMin[0] > mMax[0]; }
 };
 
@@ -108,7 +99,9 @@ Vector3F operator+(const Vector3F& a, const Vector3F& b);  // 0x0041dc10
 Vector3F& operator+=(Vector3F& a, const Vector3F& b);      // 0x0041ddb0
 bool Vector3_NotEqual(const Vector3F* a, const Vector3F* b);  // 0x0041dd30
 Vector3F* Vector3_Scale(Vector3F* out, const Vector3F* v, const float* s);  // 0x0041dca0
+float VectorLength(const Vector3F& v);                     // 0x0040ae50
 bool IntersectRayBox(const Vector3F& end, const Vector3F& origin, const BoundingBoxF& box, float* t);  // 0x006989d0
+void* EditorTuning();                                      // 0x00401070
 
 inline float Length(const Vector3F& v) { return VectorLength(v); }
 inline const float& MaxFloat(const float& a, const float& b) { return (a > b) ? a : b; }
@@ -481,7 +474,7 @@ void RetailRotationRing::Update()
     scaleTransform.SetRotation(Matrix3F::IDENTITY);
     scaleTransform.SetTranslation(kZeroVec);
     scaleTransform.SetScale(blockScale);
-    ((BoundingBox*)&bbox)->TransformBy(scaleTransform);
+    bbox.Transform(scaleTransform);
     Vector3Copy position(mBlock->GetPosition());
     Vector3Copy localOffset(kZeroVec);
     Matrix3F ringRotation(orientation);
@@ -524,7 +517,7 @@ void RetailRotationRing::Update()
     ReserveScratchSlots<40>();
     TransformF ringTransform;
     ringTransform.SetRotation(ringRotation);
-    ((XForm2*)&ringTransform)->SetA(GetRotationAxis(true), mHandleRotation);
+    ringTransform.PreRotate(GetRotationAxis(true), mHandleRotation);
     mModel->GetTransform().SetRotation(ringTransform.mRotation);
     mModel->GetTransform().SetTranslation(position);
 }
@@ -556,7 +549,7 @@ float RetailRotationRing::GetHandleRadiusBasedOnBoundingBox()
     identityTransform.SetRotation(Matrix3F::IDENTITY);
     identityTransform.SetTranslation(kZeroVec);
     identityTransform.SetScale(1.0f);
-    ((BoundingBox*)&worldBox)->TransformBy(identityTransform);
+    worldBox.Transform(identityTransform);
     ReserveScratchSlots<40>();
     Vector3C rayDir = GetHandleDirection(false);
     Vector3C origin = kZeroVec;
@@ -581,7 +574,7 @@ void RetailRotationRing::CalculateBallOffset()
         identityTransform.SetRotation(Matrix3F::IDENTITY);
         identityTransform.SetTranslation(kZeroVec);
         identityTransform.SetScale(1.0f);
-        ((BoundingBox*)&worldBox)->TransformBy(identityTransform);
+        worldBox.Transform(identityTransform);
         ReserveScratchSlots<40>();
         Vector3C rayDir = GetHandleDirection(false);
         float rayLength = 100.0f;
@@ -667,7 +660,7 @@ Vector3F* RetailRotationRing::GetPropListKey(Vector3F* out)
         uint8_t mPad[0xa8];
         Vector3F mKey;
     };
-    const TuningKey* tuning = static_cast<const TuningKey*>(SP::EditorTuning());
+    const TuningKey* tuning = static_cast<const TuningKey*>(EditorTuning());
     *out = tuning->mKey;
     return out;
 }
@@ -705,7 +698,7 @@ Vector3C RetailRotationRing::GetHandleDirection(bool useBlock)
         transform.SetRotation(mBlock->GetOrientation());
     else
         transform.SetRotation(Matrix3F::IDENTITY);
-    ((XForm2*)&transform)->SetA(GetRotationAxis(true), mHandleRotation);
+    transform.PreRotate(GetRotationAxis(true), mHandleRotation);
     switch (mRotationAxisID) {
     case 0x67489dc: return -transform.mRotation.yAxis;
     case 0x3bc16bcd: return transform.GetRotation().xAxis;

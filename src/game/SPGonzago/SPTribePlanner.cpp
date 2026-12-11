@@ -20,42 +20,6 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
-#include "SP/GonzagoSystems.h"
-namespace SP {
-struct cSPCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
-    bool IsLeader() const;  // 0x00c232d0
-}; }
-struct cTribePlannerContext_s00ce_2330;
-void DeactivatePlan(cTribePlannerContext_s00ce_2330*, unsigned int, unsigned int, char);  // 0x00ce3020
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-void FUN_00ce2a50(cTribePlanData_s00ce_2330*, cTribePlanData_s00ce_2330*, cTribePlanData_s00ce_2330 const*);  // 0x00ce2a50
-cTribePlanData_s00ce_2330* FUN_00ce2930(cTribePlanData_s00ce_2330*, cTribePlanData_s00ce_2330*, cTribePlanData_s00ce_2330*);  // 0x00ce2930
-int FUN_00ce0d90(char*, char*, char*);  // 0x00ce0d90
-void AudioSetListener3(int, float, float, float);  // 0x009fbc50
-struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
-    Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
-};
-struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
-    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
-};
-struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
-    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace SP { class cRelationshipManager; }
-namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
-namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-struct WorkerList;
-bool FUN_00ce0b60(WorkerList*, int);  // 0x00ce0b60
-struct sStimulusFlat;
-struct sStimulusRotated;
-void CopyStimulusFlat(sStimulusFlat const*, sStimulusRotated*);  // 0x00d996e0
-struct PlannerGroup_s00ce_3eb0;
-PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0*, PlannerGroup_s00ce_3eb0*, PlannerGroup_s00ce_3eb0*, PlannerGroup_s00ce_3eb0*);  // 0x00ce4ca0
-struct Tribe;
-bool __fastcall F8e850(Tribe*);  // 0x00c8e850
-void Grid_ResetEntry(double, char*, char*, char*, unsigned int*, char*);  // 0x00bc86e0
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cIPropertyManager; }
@@ -79,6 +43,7 @@ extern void FUN_00bcaf40(void* pNoun);                                          
 extern void ForceOrdersUpdate(void* pCitizen);                        // cSPCreatureCitizen
 extern void FUN_00e25bd0(void* pVector, void* pBegin, void* pEnd);             // 0x00e25bd0 eastl::vector::erase (thiscall, ret 8)
 extern void RestartTimer(void* pTimer);                                          // SP::cSPTimer::Restart
+extern void* GetSystemAT(void);                                                  // EA::Audio::GetSystemAT
 extern void __cdecl operator_delete(void* pBlock);
 
 // ---- items of slice s00cdfea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -276,6 +241,7 @@ extern void AssignVariantUInt(Variant* pVariant, uint32_t uValue);              
 extern void GetOrderPosition(void* pOrder, Vec3* pPosition);                     // +0x120 vtable +0x2c
 extern bool GetPropertyAsUint32Array(cPropertyList* pList, uint32_t uPropertyId,
                                      uint32_t** ppArray, int* piCount);          // property helper
+extern void* EventLog(uint32_t uId, uint32_t uSubId, void* pPos, int iA, int iB, int iC);
 extern void PostFeedbackEvent(void* pLog, uint32_t uId, uint32_t uSubId, void* pPos,
                               int iA, int iB, int iC);
 extern void Start3dSoundByName(uint32_t uName, int iHandle, float x, float y, float z);
@@ -339,7 +305,7 @@ extern float    g_zero;             // 0x01485378
 extern float    g_two;              // 0x01470f1c
 float g_f_01473c70 = 10.0f;       // 0x01473c70
 extern float    g_f_01485720;       // 0x01485720 (1.0f)
-float g_fltMax = 3.402823466e+38f;           // 0x01477928
+extern float    g_fltMax;           // 0x01477928
 #pragma pack(push, 1)
 #pragma pack(pop)
 #define VSLOT(n) virtual void _v##n();
@@ -519,6 +485,7 @@ cRelationshipManager* RelationshipManager();        // 0x00b3d2c0
 struct cEventLog {
     int PostFeedbackEvent(unsigned a, unsigned b, int c, int d, int e, int f);   // 0x00dd8640
 };
+cEventLog* EventLog();                              // 0x00b3d3e0
 extern RandomLinearCongruential g_random;           // 0x01601760
 bool HasPendingOrder(cTribePlanData_s00ce_1390* plan, int orderType);   // 0x00ce0b60
 void* FUN_00ac80d0(void* p, uint32_t type);                  // 0x00ac80d0
@@ -758,6 +725,7 @@ extern "C" void SP_TribeIsReady();                          // 0x00c8f3a0 (thisc
 extern "C" void SP_GetChieftain();                          // 0x00c8fd30 (thiscall pointer)
 extern "C" void* __cdecl FindFirstEligiblePlanStep(void* plan, int a, int b); // 0x00ce2f00
 extern "C" void SP_GetAny();                                // 0x00d997e0 (thiscall)
+extern "C" void __cdecl DeactivatePlan(void* plan, void* a, void* b, int flag); // 0x00ce3020
 namespace SP {
 struct PlanArgs {
     void* mpPlan;                                            // +0x00
@@ -849,6 +817,7 @@ public:
 };
 class cSPCreatureCitizen : public cSPCreatureBase {
 public:
+    bool IsLeader();
     void GiveOrder(int nOrder, int nTool, Variant_s00ce_3eb0* pParam);
     void ForceOrdersUpdate();
     Vec3_s00ce_3eb0* GetPosition();
@@ -937,8 +906,11 @@ void* FUN_00ce29c0(void** ppResult, void* pFirst, void* pLast, void* pDest, void
 void* FUN_00ce2b30(void* pFirst, void* pLast, void* pDest);
 void  FUN_00ce0e00(void* pFirst, void* pLast);                 // vector<PlannerGroup>::DoDestroyValues
 void* FUN_00ce2cc0(void* pThis, uint32_t nCount, void* pFirst, void* pLast);
+void* FUN_00ce2930(void* pFirst, void* pLast, void* pDest);
+void  FUN_00ce0d90(void* pFirst, void* pLast, void* pDest);
 void  FUN_00ce2ab0(void* pDest, uint32_t nCount, void* pValue, void* pOwner);
 void  FUN_00ce2880(void* pValue);
+void  FUN_00ce2a50(void* pFirst, void* pLast, void* pValue);
 void  FUN_00ce2ba0(void* pFirst, void* pLast, void* pDest);
 struct PlannerGroup_s00ce_4e10;
 struct PlannerStepData;
@@ -1089,6 +1061,7 @@ public:
 void* FUN_00bca2c0_s00ce_4e10();                               // cAgentOrderManager::FirstPending
 bool  FUN_00cdfea0(void* pOrder);
 void  FUN_00cdff70(void* pOrder);
+void  FUN_009fbc50(void* pTarget, float fX, float fY, float fZ);
 void  FUN_00b3d2c0(void* pObj);
 float FUN_00d00a10(void* a, void* b, uint32_t c);
 int32_t FUN_00d00780(float fValue);
@@ -1651,14 +1624,14 @@ bool PLANNER_RAIDING_Activate(cTribePlanner* pPlanner, int iUnused1, int iUnused
     Vec3 position;
     GetOrderPosition(pPlanner->mpAuxObject, &position);
 
-    void* pLog = SP::EventLog(0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
+    void* pLog = EventLog(0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
     PostFeedbackEvent(pLog, 0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
 
-    void* pSystem = EA::Audio::GetSystemAT();
+    void* pSystem = GetSystemAT();
     int iHandle = pSystem ? (*(int (__thiscall**)(void*))(*(int*)pSystem + 0x20)) (pSystem) : 0;
     Start3dSoundByName(0x3fb22e3b, iHandle, position.x, position.y, position.z);
 
-    pSystem = EA::Audio::GetSystemAT();
+    pSystem = GetSystemAT();
     iHandle = pSystem ? (*(int (__thiscall**)(void*))(*(int*)pSystem + 0x20)) (pSystem) : 0;
     pOut[3] = (uint32_t)iHandle;
     Start3dSoundByName(0x0ad1a17u, iHandle, position.x, position.y, position.z);
@@ -1783,7 +1756,7 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                             (*it.mCur)->GiveOrder(8, target, 0);
                             it.Advance();
                         }
-                        SP::EventLog()->PostFeedbackEvent(0xb87901de, 0x182cd6ce, 0, 0, 1, 0);
+                        EventLog()->PostFeedbackEvent(0xb87901de, 0x182cd6ce, 0, 0, 1, 0);
                         return true;
                     }
                 }
@@ -2512,7 +2485,7 @@ void __cdecl DeactivatePlanThunk1(void* plan, int a, int b, int c, int d, SP::Pl
 void __cdecl RaidingDeactivate(void* plan, int a, int b, int c, int d, SP::PlanArgs* ctx)
 {
     void* audioValue = ctx->mpAudioValue;
-    SP::AudioSystem* audio = (SP::AudioSystem*)EA::Audio::GetSystemAT();
+    SP::AudioSystem* audio = (SP::AudioSystem*)GetSystemAT();
     if (audio) {
         ((void (__thiscall*)(void*, uint32_t))((void**)audio->mpVtable)[0x38 / 4])(audio, 0x0347536b);
         ((void (__thiscall*)(void*, uint32_t, void*))((void**)audio->mpVtable)[0x40 / 4])(audio, 0x03475385, audioValue);
@@ -2563,7 +2536,7 @@ bool OrderNearbyCitizensToAttack(OrderContext* pContext, float fRange, float fSt
                 cSPCreatureCitizen* pCitizen = *ppCitizen;
                 if (!pCitizen->IsAvailable())
                     continue;
-                if (!((SP::cSPCreatureCitizen*)pCitizen)->IsLeader() && pPlan->mMaxWorkers == 0)
+                if (!pCitizen->IsLeader() && pPlan->mMaxWorkers == 0)
                     continue;
                 Vec3_s00ce_3eb0* pPosition = pCitizen->GetPosition();
                 float fDx = pPosition->mX - pCenter->mX;
@@ -2662,7 +2635,7 @@ bool PlannerEquipWorkersActivate(OrderContext* pStep, cSPCreatureCitizen* pCitiz
         float fDz = pPosition->mZ - pCenter->mZ;
         if (fDx * fDx + fDy * fDy + fDz * fDz >= fLimit)
             continue;
-        if (((SP::cSPCreatureCitizen*)pCreature)->IsLeader() && pPlan->mMaxWorkers != 0)
+        if (pCreature->IsLeader() && pPlan->mMaxWorkers != 0)
             continue;
 
         --nAvailable;
@@ -2670,7 +2643,7 @@ bool PlannerEquipWorkersActivate(OrderContext* pStep, cSPCreatureCitizen* pCitiz
         ClearAllOrders(pCreature, 0x1d3fbffa, 0x8124080);
         pCreature->ForceOrdersUpdate();
 
-        if (!((SP::cSPCreatureCitizen*)pCreature)->IsLeader()) {
+        if (!pCreature->IsLeader()) {
             for (uint32_t nKind = 1; nKind < 9; ++nKind) {
                 if (counts.mCounts[nKind] == 0)
                     continue;
@@ -3022,7 +2995,7 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
 
     cGameObject* pFirstMember = (cGameObject*)*ppCur;
     Vec3_s00ce_4e10* pPos = pFirstMember->GetPosition();
-    AudioSetListener3(pTargetPos, pPos->mX, pPos->mY, pPos->mZ);
+    FUN_009fbc50(pTargetPos, pPos->mX, pPos->mY, pPos->mZ);
 
     if (!pOwner || !pOwner->mpTarget)
         return 0;

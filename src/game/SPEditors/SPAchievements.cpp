@@ -24,11 +24,6 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { class ILogReporter; } }
-namespace eastl { struct sp_vector_allocator; }
-namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
-    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
-}; }
 struct UIWindowInterface;
 float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
 namespace EA { namespace IO { class IStream; } }
@@ -103,6 +98,7 @@ struct RefVec {
     int  mPad14;       // +0x14
     int  mInlineBuf[0x20];  // +0x18 .. +0x98
     void Assign(int* first, int* last, void* owner);  // 0x00679340
+    void Erase(int* first, int* last);                // 0x00e25bd0
     void Insert(int* pos, void* val);                 // 0x006791a0
     void PushBack(void* val);                         // 0x006794e0
 };
@@ -191,6 +187,8 @@ struct StrLocal { unsigned short* mpBegin; unsigned short* mpEnd; unsigned short
 // ---- items of slice s00679630 end
 
 // ---- items of slice s0067a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl GetManager();        // FUN_00957f30
+extern "C" void* __cdecl FUN_0067caf0();
 extern "C" void __cdecl BeginModal(void*, int, int);   // 0x008099a0 SPUIHelpers::BeginModal
 extern "C" void __cdecl EndModal(void*, int, int);     // 0x00809c50 SPUIHelpers::EndModal
 static inline void** VT(void* p) { return *(void***)p; }
@@ -783,7 +781,7 @@ char Container::ModifyBool(Elem* elem)
     void* pm = SP::PropertyManager();
     if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
-    { void* m = SP::ResourceManager(); mgr = ((TCp0)VS(m, 4))(m); }
+    { void* m = GetManager(); mgr = ((TCp0)VS(m, 4))(m); }
     if (pProp) {
         PropVal* out = 0;
         if (((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8e9u, (void**)&out)) {
@@ -983,7 +981,7 @@ Elem* Elem::AssignFrom(Elem* other)
     mKeyC = other->mKeyC;
     mpObj10 = other->mpObj10;
     if (&mVec != &other->mVec) {
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mVec)->erase(mVec.mpBegin, mVec.mpEnd);
+        mVec.Erase(mVec.mpBegin, mVec.mpEnd);
         RefVec* pv = &mVec;
         pv->Assign(other->mVec.mpBegin, other->mVec.mpEnd, other);
     }
@@ -1038,7 +1036,7 @@ Elem* Elem::AssignFrom(Elem* other)
 // @ 0x00679e50
 char Container::Process(Elem* elem)
 {
-    void* mgr = SP::ResourceManager();
+    void* mgr = GetManager();
     if (((char (__thiscall*)(void*, void*))VS(mgr, 0x80))(mgr, mElem.mpRef3))
         EndModal(mElem.mpRef3, 0, 0);
     IRefObj* o10 = elem->mpObj10;
@@ -1075,7 +1073,7 @@ char Container::Process(Elem* elem)
         if (p1) { elem->mpRef1 = 0; p1->Release(); }
         IRefObj* p0 = elem->mpRef0;
         if (p0) { elem->mpRef0 = 0; p0->Release(); }
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&elem->mVec)->erase(elem->mVec.mpBegin, elem->mVec.mpEnd);
+        elem->mVec.Erase(elem->mVec.mpBegin, elem->mVec.mpEnd);
         elem->mFlag = 0;
     }
     return 1;
@@ -1243,7 +1241,7 @@ void HM590::possibly(char a, char b)
 // @ 0x0067a680
 void __stdcall cb_67a680(void* unused, void* data)
 {
-    C_a590_fwd* r = (C_a590_fwd*)SP::CursorManager();
+    C_a590_fwd* r = (C_a590_fwd*)FUN_0067caf0();
     if (r)
         r->possibly((int)data, 1);
 }
@@ -1269,7 +1267,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
             Pt2 loc(msg->px, msg->py);
             loc = win->ToLocal(loc);
             void* hit = win->GetParent()->HitTest(&loc);
-            char modal = ((WinMgr*)SP::ResourceManager())->IsModal(p_ec);
+            char modal = ((WinMgr*)GetManager())->IsModal(p_ec);
             void* cur = p_ec;
             if (cur == win || modal) {
                 if (cur != win)
@@ -1285,7 +1283,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
             HMsg out = *msg;
             out.px = loc.x;
             out.py = loc.y;
-            ((WinMgr*)SP::ResourceManager())->Send(0, 0, &out);
+            ((WinMgr*)GetManager())->Send(0, 0, &out);
             return true;
         }
         if (msg->type == 6 || msg->type == 0x287259f6) {

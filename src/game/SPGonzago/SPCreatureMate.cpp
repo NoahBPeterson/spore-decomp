@@ -10,11 +10,6 @@
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-struct cGameObject;
-struct cSim_s00b4_8110 {  // defined in SPGonzago/_at_00b40000.cpp
-    void Fn_00b48770(cGameObject*, bool);  // 0x00b48770
-};
-namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 class cVObj;
 struct cSPCreatureAnimal;
 namespace SP { class cSpatialObject; }
@@ -60,6 +55,7 @@ void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x
 extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
+extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 
 
 // ---- items of slice s00d6ca50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -78,11 +74,13 @@ typedef void* (__thiscall *VFn_pii)(void*, int, int);
 extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
+extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
     void*  FUN_00b1f9c0();              // 0xb1f9c0 cSpaceInventoryItem::GetItemID
     void*  FUN_00c6cf10(void* pos, void* v, int z);  // 0xc6cf10 cHerd::AddEggInNest
     float* FUN_00c6acc0();              // 0xc6acc0 cNearNoun::GetPosition
+    void   FUN_00b48770(void* pObject, int a);   // 0xb48770
     void   FUN_00ae09b0(int key, void* target, int c);  // 0xae09b0 cTriggerMgr::PostAction
     void   FUN_00bd0bcbc8(void* a, int b, int c);  // message-server slot 0x14
     void   FUN_00b5f950(void* p, int ref);         // 0xb5f950
@@ -401,7 +399,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 ((StateNode*)st->mEgg.mpObj)->mFlags84 |= 8;
                 void* nodeSub = (char*)st->mEgg.mpObj + 0x34;
                 ((VFn_vi)VSLOT(nodeSub, 0xa0))(nodeSub, (int)res);
-                ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770(st->mEgg.mpObj, 1);
+                ((Engine*)SP::GonzagoPhysics())->FUN_00b48770(st->mEgg.mpObj, 1);
                 void* sub34 = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
                 ((SP::cGonzagoPhysics*)SP::GonzagoPhysics())->DisableCreatureCollisions((SP::cSpatialObject*)sub34);
 
@@ -410,7 +408,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                     void* actSub = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
                     ActionTarget target_;
                     ActionTarget* pat = target_.FUN_00ad7a30(actSub);
-                    ((Engine*)SP::TribeRelationshipManager())->FUN_00ae09b0(0x28930a2c, pat, 0);
+                    ((Engine*)FUN_00b3d4d0())->FUN_00ae09b0(0x28930a2c, pat, 0);
                     target_.FUN_00ad7ad0();
                     void* ms = SP::MessageServer();
                     ((VFn_viii)VSLOT(ms, 0x14))(ms, 0x445f729, 0, 0);

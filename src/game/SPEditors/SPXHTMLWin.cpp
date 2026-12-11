@@ -23,17 +23,7 @@
 #include <float.h>
 #include <wchar.h>
 #include <intrin.h>
-#include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    bool SetVisibility(bool);  // 0x00810590
-    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
-};
-namespace EA { namespace XHTML { namespace DOM {
-struct Document {  // defined in UTFSpore_Win32/Document.cpp
-    void DestroyFormControls();  // 0x008e2890
-}; } } }
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
     bool CheckFlag(bool);  // 0x008e29e0
 };
@@ -369,6 +359,8 @@ class cSPUILayout_s0062_2f20 {
   virtual ~cSPUILayout_s0062_2f20();
   virtual int AddRef();
   virtual int Release();
+  bool SetVisibility(bool b);                                                    // 0x00810590
+  void SetParentWin(EA::UTFWin::IWindow_s0062_2f20* pParent, bool b, uint32_t id);          // 0x008121b0
   bool Init(const ResourceKey& key, int a, uint32_t b);                // 0x008120d0
   EA::UTFWin::IWindow_s0062_2f20* FindWindowByID(uint32_t id, bool recursive);    // 0x008105b0
   void Shutdown(bool b);                                               // 0x00811ad0
@@ -461,6 +453,7 @@ struct DomDocument {
   uint32_t mUnk38;  // +0x38
   uint32_t mUnk3c;  // +0x3c
   DomElement* mpRoot;  // +0x40
+  void DestroyFormControls();  // 0x008e2890
 };
 }
 }
@@ -701,6 +694,7 @@ struct IPropertyMgr {
 }
 namespace SP {
 namespace Pollen {
+IPropertyMgr* PropertyManager();  // 0x0067de30
 }
 }
 namespace SP {
@@ -725,17 +719,17 @@ extern PropChangeNotifier gXHTMLWinHandlerObj;  // 0x015215a0
 }
 namespace SP {
 namespace Pollen {
-int gWindowNodeOffset = -4;  // 0x01440aec : offset from an intrusive child-list node to its IWindow
+extern int gWindowNodeOffset;  // 0x01440aec : offset from an intrusive child-list node to its IWindow
 }
 }
 namespace SP {
 namespace Pollen {
-extern const wchar_t gAttrSelected[] = L"selected";  // L"selected" at 0x013fdd28
+extern const wchar_t gAttrSelected[];  // L"selected" at 0x013fdd28
 }
 }
 namespace SP {
 namespace Pollen {
-extern const wchar_t gAttrValue_s0062_2f20[] = L"value";     // L"value"    at 0x013fda1c
+extern const wchar_t gAttrValue_s0062_2f20[];     // L"value"    at 0x013fda1c
 }
 }
 namespace SP {
@@ -1213,7 +1207,7 @@ cXHTMLWin::~cXHTMLWin()
 {
   DomDocument* doc = mpDocument;
   if (doc) {
-    ((EA::XHTML::DOM::Document*)doc)->DestroyFormControls();
+    doc->DestroyFormControls();
     doc->mUnk38 = 0;
     doc->mUnk3c = 0;
   }
@@ -1420,7 +1414,7 @@ void cSPHoverTitle::Layout()
 namespace SP { namespace Pollen {
 void cSPHoverTitle::Load()
 {
-  IPropertyMgr* pm = SP::PropertyManager();
+  IPropertyMgr* pm = PropertyManager();
   IPropertyListV** pp = &mpProps.mpObject;
   if (*pp) {
     IPropertyListV* p = *pp;
@@ -1433,8 +1427,8 @@ void cSPHoverTitle::Load()
     ResourceKey key = ResourceKey::Make(0x16bcc4fd, 0x510a95b, 0x40464100);
     mpLayout.mpObject->Init(key, 1, 0x5b598fa);
   }
-  ((cSPUILayout*)mpLayout.mpObject)->SetVisibility(false);
-  ((cSPUILayout*)mpLayout.mpObject)->SetParentWin(mpParent.mpObject, true, 0x5b598fa);
+  mpLayout.mpObject->SetVisibility(false);
+  mpLayout.mpObject->SetParentWin(mpParent.mpObject, true, 0x5b598fa);
   mpTitleWin = mpLayout.mpObject->FindWindowByID(0x7db2908, true);
   IWindow_s0062_2f20* wt = mpTitleWin.mpObject;
   if (wt) wt->SetFlag(0x10, true);

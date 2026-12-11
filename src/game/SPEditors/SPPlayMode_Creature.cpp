@@ -13,11 +13,6 @@ extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 #include <math.h>
 #include <new>
-struct cSPVector3;
-namespace SP {
-struct cSPEditorAnimatedCreatureData {  // defined in SPEditors/SPEditorAnimatedCreatureData.cpp
-    void SetTargetPosition(cSPVector3 const*, bool, bool);  // 0x0059b0f0
-}; }
 namespace App { struct intrusive_ptr; }
 namespace Simulator {
 struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
@@ -79,6 +74,7 @@ struct AnimData {
   char pad1[0x4c - 0x44];          // +0x44
   float mMovementSpeed;            // +0x4c
   float mRotationSpeed;            // +0x50
+  void SetTargetPosition(const Vec3* p, int a, int b);  // 0x59b0f0
 };
 struct PlayMode {
   char pad[0x7c];
@@ -222,7 +218,7 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
 {
   PlayModeCreature* c = (PlayModeCreature*)self;
   AnimData* d = c->mData;
-  ((SP::cSPEditorAnimatedCreatureData*)d)->SetTargetPosition(p, 0, 1);
+  d->SetTargetPosition(p, 0, 1);
   Vec3 pos = d->mActualPosition;
   if (p->x == pos.x && p->y == pos.y && p->z == pos.z) return;
   Vec3 fwd;
@@ -398,7 +394,7 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
   {
   Vec3 cur = mData->mActualPosition;
   if (Empty(mPathList)) {
-    ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition(&cur, 0, 1);
+    mData->SetTargetPosition(&cur, 0, 1);
     return mPathInWaiting.p != 0;
   }
   unsigned i = 0;
@@ -446,7 +442,7 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     } while (!done);
     return true;
   }
-  ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition(&cur, 0, 1);
+  mData->SetTargetPosition(&cur, 0, 1);
   mPlayMode->StopWalk(mAnimCreature, mCreatureID);
   if (mPathList.mpBegin[i].p->mPriority == 1) {
     if (mPathInWaiting.p != 0) mPathInWaiting.Reset();

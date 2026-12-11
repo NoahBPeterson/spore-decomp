@@ -10,21 +10,6 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cSPCreatureAnimal; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-}; }
-namespace SP {
-struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
-    float GetHealthPointPercent() const;  // 0x00bfc490
-}; }
-namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
-struct cCombatant_s00cc_15b0;
-struct cTribe;
-cCombatant_s00cc_15b0* GetBestCityTarget(cTribe*, cCombatant_s00cc_15b0*);  // 0x00cc15b0
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
@@ -154,11 +139,13 @@ struct PlanetRecord {
     int GetKind();                            // 0x00b8dab0
 };
 struct MissionRecord {
+    void* GetAvatar();                        // 0x00b1fdb0
 };
 struct StarMgrObj {
     Empire* GetEmpireByID(int id);            // 0x00ba9370 (ret 4)
 };
 int    __cdecl GetPlayerEmpireID();           // 0x01021090
+TriggerMgr* __cdecl GetTriggerMgr();          // 0x00b3d4d0
 UfoSim* __cdecl GetUFOSimulator();            // 0x00ffbe50
 PlanetRecord* __cdecl GetActivePlanetRecord();// 0x010212a0
 MissionRecord* __cdecl GetMissionRecord();    // 0x01021240
@@ -244,6 +231,7 @@ virtual void s5c();
     // 0x00bfc600 -- bounds/validity check on this component (thiscall)
     bool CheckAlive();
     // 0x00bfc490 -- scalar metric of this component (thiscall)
+    float Metric();
 };
 struct EntityRoot {
 virtual void e00();
@@ -314,6 +302,7 @@ struct StimuliCalls { };          // 0x00d997e0 behaviour_stimuli::GetAny (thisc
 void*  __cdecl f_0102c340(Behaviour* o, int a);       // 0x0102c340
 void*  __cdecl f_0102bc90(Behaviour* o, int a, int b);   // 0x0102bc90 SP::GetBestUFOTarget
 struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
+SpaceCombatTuningCalls* __cdecl f_01029940();         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
 bool   __cdecl f_01029a10(void* planet, void* record);   // 0x01029a10 IsValidSpaceCommTarget
 void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
@@ -321,11 +310,13 @@ void*  __cdecl f_01021300();                          // 0x01021300 GetPlayerEmp
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
 struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
 struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
+void*  __cdecl f_00a206f0();                          // 0x00a206f0 EA::Audio::GetSystemAT
 void*  __cdecl f_00435ed0(uint32 setId, void* system); // 0x00435ed0 cSPUISpace::KillSetiEffects
 namespace SP {
  struct cPlanetModel_s00db_f0c0 { float GetRadiusAt(); };   // 0x00b7ef70
 }
 void*  __cdecl f_006985b0(const float* src, float* dst);      // 0x006985b0 SP::OrthogonalVector
+void*  __cdecl f_00cc15b0(char* entity, void* calc);  // 0x00cc15b0
 void*  __cdecl f_00ffbe50();                          // 0x00ffbe50 SP::GetUFOSimulator
 struct Rng { };
 struct BehaviourTuning { float mMaxMetric; float mTriggerChance; };
@@ -378,7 +369,7 @@ float __cdecl FUN_00dbeca0(UfoBehaviour* self)
 // @ 0x00dbece0
 float __cdecl FUN_00dbece0()
 {
-    TriggerMgr* tm = SP::TribeRelationshipManager();
+    TriggerMgr* tm = GetTriggerMgr();
     float r;
     if (tm->mField2c == 2 && tm->mField28 == 0) r = kOne;
     else r = 0.0f;
@@ -437,7 +428,7 @@ float __cdecl FUN_00dbee30()
 // @ 0x00dbee70
 float __cdecl FUN_00dbee70(EmpireRef* obj)
 {
-    void* avatar = ((SP::cGameNounManager*)GetMissionRecord())->GetAvatar();
+    void* avatar = GetMissionRecord()->GetAvatar();
     Empire* a = ((StarMgrObj*)SP::StarManager())->GetEmpireByID((int)avatar);
     int const id = obj->GetEmpireID();
     Empire* b = ((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
@@ -772,7 +763,7 @@ float f_00dbf760(Behaviour* self)
 // @ 0x00dbf7b0
 float f_00dbf7b0(Behaviour* self)
 {
-    return (self->kind != 4 && ((SP::cCombatant*)&self->mSelf)->GetHealthPointPercent() <= gBehaviourTuning.mMaxMetric && ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
+    return (self->kind != 4 && self->mSelf.Metric() <= gBehaviourTuning.mMaxMetric && ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
 }
 
 // @ 0x00dbf810
@@ -901,7 +892,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
 
         if (s->state == 3) {
             s->timer = s->timer + dTimer;
-            float chance = ((cSPSpaceCombatTuning_s0102_97e0*)SP::GetSpaceCombatTuning())->LootChanceB(self->kind);
+            float chance = ((cSPSpaceCombatTuning_s0102_97e0*)f_01029940())->LootChanceB(self->kind);
             if (s->timer >= chance) {
                 ((BehaviourCalls*)self)->f_00c3a930(best, 3);
                 s->timer = 0.0f;
@@ -988,7 +979,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
 
     void* handle;
     if (ship != 0) {
-        handle = (void*)GetBestCityTarget((char*)ship, self->mSelf.Slot54());
+        handle = (void*)f_00cc15b0((char*)ship, self->mSelf.Slot54());
     } else {
         handle = place != 0 ? (char*)place + 0x508 : 0;
     }
@@ -1022,7 +1013,7 @@ bool f_00dbfe80(Behaviour* self)
         else
             setId = (void*)empire == f_01021300() ? 0xea351526u : 0u;
 
-        void* aud = EA::Audio::GetSystemAT();
+        void* aud = f_00a206f0();
         void* audSys = 0;
         if (aud != 0)
             audSys = ((Component*)aud)->Slot20();

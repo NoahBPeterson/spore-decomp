@@ -18,11 +18,6 @@
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
 #include "rw/math/vpu/Vector3.h"
-namespace SP { class cIObjectDatabaseOStream; }
-namespace SP {
-struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
-}; }
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -354,6 +349,7 @@ virtual void d1c();
 };
 struct cVarListSerializer_s00c9_afb0 {
     cVarListSerializer_s00c9_afb0(void* owner, void* props, int id);        // 0x00692f90
+    bool Serialize(void* io);                                    // 0x00692900
     char mData[0xa14];
 };
 void  __cdecl WriteUint32(void* stream, uint32_t* value, int count, int flag);  // 0x0093aa70
@@ -422,7 +418,7 @@ bool cTribeFoodMat::Write(void* io)
     else
         ok = false;
     cVarListSerializer_s00c9_afb0 ser(this, &g_TribeFoodProps, 0x1a80d26);
-    bool result = ok && ((SP::cVarListSerializer*)&ser)->Serialize(io);
+    bool result = ok && ser.Serialize(io);
     return result;
 }
 

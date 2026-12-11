@@ -19,52 +19,6 @@
 #include <stddef.h>
 #include "checkerlib/matrix_3x3.h"
 #include <xmmintrin.h>
-class RbtNode;
-struct LimbParams;
-namespace nSPCreatureAnim { struct GaitVector3; }
-namespace nSPCreatureAnim { struct GaitVector4; }
-struct AnimDyn {  // defined in SPCreatureAnim/_at_009d0000.cpp
-    void FUN_009d3b50(float);  // 0x009d3b50
-};
-namespace nSPCreatureAnim {
-struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
-    void UpdateStance();  // 0x009cf3c0
-}; }
-struct Locomotion {  // defined in SPCreatureAnim/_at_009d0000.cpp
-    void ComputeLimbs(LimbParams*);  // 0x009d33a0
-};
-struct Anim {  // defined in SPCreatureAnim/_at_009d0000.cpp
-    void m63e0(float);  // 0x009d63e0
-};
-namespace nSPCreatureAnim {
-struct TOwner {  // defined in SPCreatureAnim/gait_dynamics.cpp
-    int AddElem(void*, nSPCreatureAnim::GaitVector3 const*, nSPCreatureAnim::GaitVector4 const*);  // 0x009d7d10
-}; }
-struct GaitTable {  // defined in SPCreatureAnim/gait_record.cpp
-    void Reset(int, int);  // 0x009e3f70
-};
-struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
-    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
-};
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace CA { struct Creature; }
-namespace CA { void FUN_009b5ce0(CA::Creature*); }  // 0x009b5ce0
-nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstancesBackward(nSPCreatureAnim::creature_body_wiggle_instance_data*, nSPCreatureAnim::creature_body_wiggle_instance_data*, nSPCreatureAnim::creature_body_wiggle_instance_data*);  // 0x009b4b10
-nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstancesGuarded(nSPCreatureAnim::creature_body_wiggle_instance_data*, nSPCreatureAnim::creature_body_wiggle_instance_data*, nSPCreatureAnim::creature_body_wiggle_instance_data*);  // 0x009b4990
-nSPCreatureAnim::creature_body_wiggle_static_data* CopyWigglesBackward(nSPCreatureAnim::creature_body_wiggle_static_data*, nSPCreatureAnim::creature_body_wiggle_static_data*, nSPCreatureAnim::creature_body_wiggle_static_data*);  // 0x009b4870
-void FillBoneXforms(nSPCreatureAnim::bone_xform_s009b_3e40*, nSPCreatureAnim::bone_xform_s009b_3e40*, nSPCreatureAnim::bone_xform_s009b_3e40 const*);  // 0x009b4490
-nSPCreatureAnim::creature_body_wiggle_static_data* CopyWigglesGuarded(nSPCreatureAnim::creature_body_wiggle_static_data*, nSPCreatureAnim::creature_body_wiggle_static_data*, nSPCreatureAnim::creature_body_wiggle_static_data*);  // 0x009b4350
-namespace nSPCreatureAnim { struct Transform30_s009b_3e40; }
-nSPCreatureAnim::Transform30_s009b_3e40* CopyTransform30Guarded(nSPCreatureAnim::Transform30_s009b_3e40*, nSPCreatureAnim::Transform30_s009b_3e40*, nSPCreatureAnim::Transform30_s009b_3e40*);  // 0x009b4290
-namespace nSPCreatureAnim { int FUN_009b3460(int); }  // 0x009b3460
-void FUN_0099cae0(float*, float const*, float*);  // 0x0099cae0
-namespace nSPCreatureAnim { struct creature_body_wiggle_instance_data; }
-nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstances(nSPCreatureAnim::creature_body_wiggle_instance_data*, nSPCreatureAnim::creature_body_wiggle_instance_data*, nSPCreatureAnim::creature_body_wiggle_instance_data*);  // 0x009b4a20
-namespace nSPCreatureAnim { struct creature_body_wiggle_static_data; }
-nSPCreatureAnim::creature_body_wiggle_static_data* CopyWiggles(nSPCreatureAnim::creature_body_wiggle_static_data*, nSPCreatureAnim::creature_body_wiggle_static_data*, nSPCreatureAnim::creature_body_wiggle_static_data*);  // 0x009b43f0
-namespace nSPCreatureAnim { struct bone_xform_s009b_3e40; }
-nSPCreatureAnim::bone_xform_s009b_3e40* CopyBoneXforms(nSPCreatureAnim::bone_xform_s009b_3e40*, nSPCreatureAnim::bone_xform_s009b_3e40*, nSPCreatureAnim::bone_xform_s009b_3e40*);  // 0x009b4550
 float* NormalizeVec3(float*, float const*, float*);  // 0x009a49d0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 
@@ -228,10 +182,12 @@ struct BoneRecord {
   char pad00[0x58];
   u32  mIndex;                  // +0x58
   char pad5c[0x108 - 0x5c];
+  void finish();                // 0x009cf3c0
 };
 }
 namespace CA {
 struct BonePool {
+  u32          addPart(void* owner, const Vec3* local, const Vec3* world);  // 0x009d7d10
   BoneRecord** storage();                                                   // 0x00a09f50
   char pad00[0x88];
 };
@@ -249,6 +205,7 @@ namespace CA {
 int gExtraBoneCount = 2;      // 0x01550d58
 }
 namespace CA {
+u32  FUN_009b3460(CreaturePart* part);                       // 0x009b3460
 }
 namespace CA {
 struct Creature {
@@ -283,6 +240,7 @@ struct Creature {
 };
 }
 namespace CA {
+void FUN_009b5ce0(Creature* c);                             // 0x009b5ce0
 }
 namespace CA {
 void FUN_009b5f90(u32 index, Creature* c);                  // 0x009b5f90
@@ -840,11 +798,13 @@ class cGameData {
 public:
     uint32_t mData[0x8c / 4];
     int  GetPoliticalID();                // 0x0097e850
+    void F_9d33a0(int* p);                // 0x009d33a0
 };
 }
 namespace nSPCreatureAnim {
 class anim_state_x {
 public:
+    void F_9e3f70(int a, int b);          // 0x009e3f70
 };
 }
 namespace nSPCreatureAnim {
@@ -1231,6 +1191,7 @@ struct vec3p {
 };
 }
 namespace nSPCreatureAnim {
+wiggle_static_data* CopyWiggles(wiggle_static_data* first, wiggle_static_data* last, wiggle_static_data* result);   // 0x009b43f0 cdecl
 }
 namespace nSPCreatureAnim {
 struct wiggle_vec : vec3p<wiggle_static_data> {
@@ -1263,6 +1224,7 @@ struct bone_xform {                      // pair<matrix_3x3, vector_3>, size 0x3
 };
 }
 namespace nSPCreatureAnim {
+bone_xform* CopyBoneXforms(bone_xform* first, bone_xform* last, bone_xform* result);   // 0x009b4550 cdecl
 }
 namespace nSPCreatureAnim {
 struct bone_xform_vec : vec3p<bone_xform> {
@@ -1367,6 +1329,7 @@ struct wiggle_instance_data {            // element of instance mWiggles, size 0
 };
 }
 namespace nSPCreatureAnim {
+void DestroyWiggleInstances(void* first, void* last, void* result);   // 0x009b4a20 cdecl
 }
 namespace nSPCreatureAnim {
 struct wiggle_instance_vec : vec3p<wiggle_instance_data> {
@@ -1427,6 +1390,7 @@ struct RBNodeU32 {                       // rbtree node: right, left, parent, co
 };
 }
 namespace nSPCreatureAnim {
+RBNodeU32* RBTreeIncrementU32(RBNodeU32* node);                         // 0x00921580 cdecl
 }
 namespace nSPCreatureAnim {
 struct KVPair { uint32 first; void* second; };
@@ -1449,6 +1413,7 @@ struct FixedMapU32 {                     // eastl::fixed_map<unsigned, void*, 25
 
     RBNodeU32* anchor() { return (RBNodeU32*)&mpNodeRight; }
     RbInsertResult insert(const KVPair& v, RbTrueType t);               // 0x009c1700 (sret, ret 0xc)
+    void DoNukeSubtree(RBNodeU32* pNode);                               // 0x00d3b370 ret 4
 };
 }
 namespace nSPCreatureAnim {
@@ -1803,11 +1768,13 @@ namespace nSPCreatureAnim {
 void FUN_009b6b10(float* mn, float* mx, creature_static_data_s009c_4a30* c);   // 0x009b6b10
 }
 namespace nSPCreatureAnim {
+void FUN_009b5ce0(creature_static_data_s009c_4a30* c);                 // 0x009b5ce0
 }
 namespace nSPCreatureAnim {
 void FUN_009bf5c0(void* first, void* last, void* out);      // 0x009bf5c0
 }
 namespace nSPCreatureAnim {
+void FUN_009b4a20(void* first, void* last, void* out);      // 0x009b4a20
 }
 namespace nSPCreatureAnim {
 struct M3 { float f[9]; void FUN_0099ce40(); };             // 0x0099ce40
@@ -2210,6 +2177,7 @@ namespace nSPCreatureAnim {
 struct BoneGoal {                                       // stride 0x104
     uint32_t f00_0[0x100/4];                            // 0x000
     float    f100;                                      // 0x100
+    void     FUN_009d63e0(float t);                     // 0x009d63e0
 };
 }
 namespace nSPCreatureAnim {
@@ -2265,6 +2233,7 @@ struct AniDyn {                                         // receiver of the 0x9d3
     void   FUN_009d32d0();                              // 0x009d32d0
     void   FUN_009d3f70(Obj2* p);                       // 0x009d3f70
     float  FUN_009d3a20(Obj2* p, float a, int x, float b); // 0x009d3a20
+    void   FUN_009d3b50(float t);                       // 0x009d3b50
     void   FUN_009d6700(float t);                       // 0x009d6700
     Vector108* FUN_00a09f50();                          // 0x00a09f50 gait-group vector
     Vector30*  FUN_00ad2800();                          // 0x00ad2800
@@ -2376,6 +2345,7 @@ void* __cdecl FUN_009b9250(void* q);                                     // 0x00
 void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float __cdecl FUN_009b3110(void* p);                                     // 0x009b3110
 void  __cdecl FUN_009b39e0(float v);                                     // 0x009b39e0
+void  __cdecl FUN_0099cae0(void* out, void* in, int mode);               // 0x0099cae0 quat normalize
 int   __cdecl FUN_009d0460(void* out, float a);                          // 0x009d0460
 double __cdecl FUN_009d3530(void* g);                                    // 0x009d3530
 double __cdecl FUN_009ce700(void* g);                                    // 0x009ce700
@@ -2720,19 +2690,26 @@ void FUN_009b4ef0(void* p);             // -> 0x009b4ef0, cdecl pointer arg
 typedef unsigned char u8_s009c_0f60;
 typedef unsigned int u32_s009c_0f60;
 typedef unsigned short u16;
+void operator_delete__(void* p);
 #define EASTL_NEW(n) operator new[]((n), "EASTL", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
 #define EASTL_FREE(p) do { \
-    if ((p) != 0 && *(int*)((u8_s009c_0f60*)(p) - 4) != 0) operator delete[](p); \
+    if ((p) != 0 && *(int*)((u8_s009c_0f60*)(p) - 4) != 0) operator_delete__(p); \
 } while (0)
 void  FUN_009b3c80(void* p);                       // destroy / move slot (0x30)
 void  FUN_009b47f0(void* dst, void* first, void* last);
+void* FUN_009b4290(void* first, void* last, void* dst);
 void  FUN_009b3ab0(void* p);                       // destroy / copy slot (0x3c)
+void  FUN_009b4870(void* dst, void* first, void* last);
+void* FUN_009b4350(void* first, void* last, void* dst);
 void  FUN_009b41e0(const void* value);             // copy to a temporary slot
 void* FUN_009b4910(void* first, void* last, void* dst);
 void  FUN_009b44e0(void* dst, unsigned n, const void* value, void* at);
 void  FUN_009b4ab0(void* dst, void* first, void* last);
+void  FUN_009b4490(void* first, void* end, const void* temp);
 void  FUN_009b4230(const void* value);
+void* FUN_009b4990(void* first, void* last, void* dst);
+void  FUN_009b4b10(void* dst, void* first, void* last);
 void  FUN_009bef30(void* dst, unsigned n, const void* value, void* at);
 void  FUN_009beec0(void* first, void* last, const void* src);
 void  FUN_009be850(const void* value);             // 0x10c copy ctor / assign
@@ -2748,6 +2725,7 @@ void* FUN_009bf580(void* first, void* last, void* dst);
 void  FUN_009c0aa0(void* dst, unsigned n, const void* value);
 void  FUN_009c0ad0(void* dst, unsigned n, const void* value);
 void  FUN_009b4310(void* dst, void* first, void* last);
+void  FUN_009b43f0(void* dst, void* first, void* last);
 void  RBTreeInsert(void* node, void* key, void* root, u32_s009c_0f60 reuse);
 void  FUN_00a22220(u32_s009c_0f60 n);                         // hash_table::Rehash
 static unsigned grow_count(unsigned have) {
@@ -3148,11 +3126,11 @@ void __fastcall FUN_009b3180(void* self)
 
 // @ 0x009b3460
 namespace nSPCreatureAnim {
-int __cdecl nSPCreatureAnim::FUN_009b3460(int obj)
+int __cdecl FUN_009b3460(int obj)
 {
   int i = *(int*)(*(int*)(obj + 0x214) + 0x210);
   if (i == 0) {
-    i = nSPCreatureAnim::FUN_009b3460(*(int*)(obj + 0x214));
+    i = FUN_009b3460(*(int*)(obj + 0x214));
     *(int*)(obj + 0x210) = i;
     return i;
   }
@@ -4333,11 +4311,11 @@ void CA::Creature::update_part_states()
       local.x = part->mA.x * m70;
       local.y = part->mA.y * m70;
       local.z = part->mA.z * m70;
-      CA::u32 id = ((nSPCreatureAnim::TOwner*)&mPool)->AddElem(this, (nSPCreatureAnim::GaitVector3 const*)&local, (nSPCreatureAnim::GaitVector4 const*)&part->mB);
+      CA::u32 id = mPool.addPart(this, &local, &part->mB);
       m1640 = id + 1;
       CA::BoneRecord* rec = (CA::BoneRecord*)((char*)*mPool.storage() + id * 0x108);
       rec->mIndex = i;
-      ((nSPCreatureAnim::RetailDynamicsFoot*)rec)->UpdateStance();
+      rec->finish();
     }
     off += 0x2bc;
   }
@@ -4914,7 +4892,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8d50(float para
     anim_15b8.FUN_009d32d0();
     float f = gait_2f8.FUN_009dbd50();
     f = anim_15b8.FUN_009d3a20((Obj2*)this, f, (int)&root_1670, root_167c);
-    ((AnimDyn*)&anim_15b8)->FUN_009d3b50(f);
+    anim_15b8.FUN_009d3b50(f);
     anim_15b8.FUN_009d6700(param_2);
 }
 
@@ -4952,7 +4930,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8f40(float para
             Vector104* g = anim_15b8.GetPoliticalID();
             unsigned n = (unsigned)(((char*)g->end - (char*)g->begin) / 0x104);
             for (unsigned i = 0; i < n; ++i)
-                ((Anim*)((char*)g->begin + i * 0x104))->m63e0(param_2);
+                ((BoneGoal*)((char*)g->begin + i * 0x104))->FUN_009d63e0(param_2);
         }
     }
 }
@@ -5901,11 +5879,11 @@ void __cdecl FUN_009bd2b0(creature_instance_data_s009b_c580* c)
     c->saved_orientation[3] = c->orientation.w;
     int* p = (int*)&c->mpAnimState;
     if (*p == 0) {
-        ((GaitTable*)p)->Reset(6, 4);
+        ((anim_state_x*)p)->F_9e3f70(6, 4);
         c->F_9b7b10(0, 0);
     }
     if (c->gameData.GetPoliticalID() != 0)
-        ((Locomotion*)&c->gameData)->ComputeLimbs((LimbParams*)p);
+        c->gameData.F_9d33a0(p);
 }
 }  // namespace nSPCreatureAnim
 
@@ -6868,9 +6846,9 @@ void Vec30::Insert(u8_s009c_0f60* pos, u8_s009c_0f60* value)
 
     unsigned n = grow_count((unsigned)((end - begin) / 0x30));
     u8_s009c_0f60* mem = (u8_s009c_0f60*)EASTL_NEW(n * 0x30);
-    u8_s009c_0f60* mid = (u8_s009c_0f60*)CopyTransform30Guarded(begin, pos, mem);
+    u8_s009c_0f60* mid = (u8_s009c_0f60*)FUN_009b4290(begin, pos, mem);
     if (mem != 0) FUN_009b3c80(value);
-    u8_s009c_0f60* newEnd = (u8_s009c_0f60*)CopyTransform30Guarded(pos, end, mem + 0x30);
+    u8_s009c_0f60* newEnd = (u8_s009c_0f60*)FUN_009b4290(pos, end, mem + 0x30);
     EASTL_FREE(begin);
     begin = mem;
     end = newEnd;
@@ -6884,7 +6862,7 @@ void Vec3c::Insert(u8_s009c_0f60* pos, u8_s009c_0f60* value)
     if (end != cap) {
         if (pos <= value && value < end) value += 0x3c;
         if (end != 0) FUN_009b3ab0(end - 0x3c);
-        CopyWigglesBackward(pos, end - 0x3c, end);
+        FUN_009b4870(pos, end - 0x3c, end);
         FUN_009b3ab0(value);
         end += 0x3c;
         return;
@@ -6892,9 +6870,9 @@ void Vec3c::Insert(u8_s009c_0f60* pos, u8_s009c_0f60* value)
 
     unsigned n = grow_count((unsigned)((end - begin) / 0x3c));
     u8_s009c_0f60* mem = (u8_s009c_0f60*)EASTL_NEW(n * 0x3c);
-    CopyWigglesGuarded(begin, pos, mem);
+    FUN_009b4350(begin, pos, mem);
     FUN_009b3ab0(value);
-    u8_s009c_0f60* newEnd = (u8_s009c_0f60*)CopyWigglesGuarded(pos, end, mem + 0x3c);
+    u8_s009c_0f60* newEnd = (u8_s009c_0f60*)FUN_009b4350(pos, end, mem + 0x3c);
     EASTL_FREE(begin);
     begin = mem;
     end = newEnd;
@@ -6933,13 +6911,13 @@ void Vec30::InsertFill(u8_s009c_0f60* pos, unsigned n, const void* value)
         end = e + (n - tail) * 0x30;
         FUN_009b4ab0(pos, e, end);
         end += tail * 0x30;
-        FillBoneXforms(pos, pos + n * 0x30, tmp);
+        FUN_009b4490(pos, pos + n * 0x30, tmp);
     } else {
         // enough room: move the last n elements out, then shift in the fill
         u8_s009c_0f60* at = e - n * 0x30;
         FUN_009b4ab0(at, e, e);
         end = e + n * 0x30;
-        FillBoneXforms(pos, at + n * 0x30, tmp);
+        FUN_009b4490(pos, at + n * 0x30, tmp);
     }
 }
 
@@ -6952,9 +6930,9 @@ void Vec44::InsertFill(u8_s009c_0f60* pos, unsigned n, const void* value)
         unsigned want = grow_count(have);
         if (need < want) need = want;
         u8_s009c_0f60* mem = (u8_s009c_0f60*)EASTL_NEW(need * 0x2c);
-        u8_s009c_0f60* p = (u8_s009c_0f60*)CopyWiggleInstancesGuarded((nSPCreatureAnim::creature_body_wiggle_instance_data*)begin, (nSPCreatureAnim::creature_body_wiggle_instance_data*)pos, (nSPCreatureAnim::creature_body_wiggle_instance_data*)mem);
+        u8_s009c_0f60* p = (u8_s009c_0f60*)FUN_009b4990(begin, pos, mem);
         FUN_009bef30(p, n, value, pos);
-        u8_s009c_0f60* newEnd = (u8_s009c_0f60*)CopyWiggleInstancesGuarded((nSPCreatureAnim::creature_body_wiggle_instance_data*)pos, (nSPCreatureAnim::creature_body_wiggle_instance_data*)end, (nSPCreatureAnim::creature_body_wiggle_instance_data*)(p + n * 0x2c));
+        u8_s009c_0f60* newEnd = (u8_s009c_0f60*)FUN_009b4990(pos, end, p + n * 0x2c);
         EASTL_FREE(begin);
         begin = mem;
         end = newEnd;
@@ -6972,12 +6950,12 @@ void Vec44::InsertFill(u8_s009c_0f60* pos, unsigned n, const void* value)
     if (tail < n) {
         FUN_009bef30(e, n - tail, tmp, pos);
         end = e + (n - tail) * 0x2c;
-        CopyWiggleInstancesBackward((nSPCreatureAnim::creature_body_wiggle_instance_data*)pos, (nSPCreatureAnim::creature_body_wiggle_instance_data*)e, (nSPCreatureAnim::creature_body_wiggle_instance_data*)end);
+        FUN_009b4b10(pos, e, end);
         end += tail * 0x2c;
         FUN_009beec0(pos, pos + n * 0x2c, tmp);
     } else {
         u8_s009c_0f60* at = e - n * 0x2c;
-        CopyWiggleInstancesBackward((nSPCreatureAnim::creature_body_wiggle_instance_data*)at, (nSPCreatureAnim::creature_body_wiggle_instance_data*)e, (nSPCreatureAnim::creature_body_wiggle_instance_data*)e);
+        FUN_009b4b10(at, e, e);
         end = e + n * 0x2c;
         FUN_009beec0(pos, at + n * 0x2c, tmp);
     }
@@ -7212,8 +7190,8 @@ void CreatureStaticData::Clear(int)
     skin_colors[2].x3 = 1.0f;
 
     // inv_bone_rest_xforms: same destroy + whole-element rewind
-    CopyWiggles((nSPCreatureAnim::creature_body_wiggle_static_data*)inv_bone_rest_xforms.end, (nSPCreatureAnim::creature_body_wiggle_static_data*)inv_bone_rest_xforms.end,
-                 (nSPCreatureAnim::creature_body_wiggle_static_data*)inv_bone_rest_xforms.begin);
+    FUN_009b43f0(inv_bone_rest_xforms.end, inv_bone_rest_xforms.end,
+                 inv_bone_rest_xforms.begin);
     inv_bone_rest_xforms.end -= inv_bone_rest_xforms.end -
                                 inv_bone_rest_xforms.begin;
 
@@ -7414,7 +7392,7 @@ void wiggle_instance_vec::resize(unsigned n)
     } else {
         wiggle_instance_data* first = mpBegin + n;
         wiggle_instance_data* last = mpEnd;
-        CopyWiggleInstances(last, mpEnd, first);
+        DestroyWiggleInstances(last, mpEnd, first);
         mpEnd -= (last - first);
     }
 }
@@ -7531,14 +7509,14 @@ void creature_static_data_s009c_1f60::InitWiggles()
                 wiggle_static_data w;
                 if (CreateWiggle(this, (int)node->mKey, &w, 0, 0, 1, legless, 0, 0))
                     FilterAndAddWiggle(&w, false, false);
-                node = (RBNodeU32*)RBTreeIncrement((RBNode*)node);
+                node = RBTreeIncrementU32(node);
             } while (node != map.anchor());
         }
     }
 
     if (list.mpBegin && list.mpBegin != list.mpBuffer)
         operator delete[](list.mpBegin);
-    ((RbtreeMap*)&map)->DoNukeSubtree((RbtNode*)map.mpNodeParent);
+    map.DoNukeSubtree(map.mpNodeParent);
 }
 }  // namespace nSPCreatureAnim
 
@@ -8120,7 +8098,7 @@ uint32 FinalizeCreature(creature_static_data_s009c_4a30* c)
     c->FUN_009bfa20();
     c->InitWiggles();
     *(float*)((char*)c + 0x374) = c->AverageSegment();
-    CA::FUN_009b5ce0((CA::Creature*)c);
+    FUN_009b5ce0(c);
 
     int n = (int)((*(char**)((char*)c + 0x388) - *(char**)((char*)c + 0x384)) / 0x468);
     return (uint32)(n < 0x100);
@@ -8370,7 +8348,7 @@ void nSPCreatureAnim::creature_instance_data::Clear(bool flag)
     {
         creature_body_wiggle_instance_data* be = mWiggles.mpBegin;
         creature_body_wiggle_instance_data* en = mWiggles.mpEnd;
-        CopyWiggleInstances(en, en, be);
+        FUN_009b4a20(en, en, be);
         mWiggles.mpEnd += (en - be);
     }
     mHitWiggle.enabled = false;  mRootWiggle.enabled = false;

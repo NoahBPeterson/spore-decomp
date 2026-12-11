@@ -31,30 +31,6 @@ extern "C" char g_148f598[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
-struct RasterState {  // defined in SPTerrain/_at_00fc0000.cpp
-    void Clear();  // 0x00fc2830
-};
-namespace eastl { struct vector_s004c_d1b0<void*> {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    void resize(unsigned int);  // 0x004cd3c0
-}; }
-struct PairSink {  // defined in SPTerrain/_at_00f90000.cpp
-    void Set(unsigned int const*);  // 0x00f92520
-};
-void TerrainDrawDestroy(void*);  // 0x00f672b0
-namespace SP { void* TerrainEditor(); }  // 0x00f48a70
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-void DestroyIndexBufferEntry(void*);  // 0x00762a30
-void DestroyVertexBufferEntry(void*);  // 0x00762a00
-int TruncFloat_684be0(float);  // 0x00684be0
-struct TerrainPassInfo;
-struct TerrainPassState;
-int __stdcall FUN_00f67770(TerrainPassState*, TerrainPassInfo*);  // 0x00f67770
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void* FUN_00762b70(int, int, int, void*);  // 0x00762b70
-void TerraSmooth(float*, int*, float*);  // 0x00fc2c70
-float SseClamp01(float);  // 0x005a6e00
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::Random::RandomLinearCongruential;
@@ -62,8 +38,11 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 
 // ---- items of slice s00f6a960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __stdcall GetImageResource(void* handle);          // 0x00576650 (ret 4)
+extern "C" void* __cdecl operator_new(int size, const char* file, int line, int a3,
+                                      const char* name, int line2);  // 0x00f473a0
 extern "C" void  __cdecl EA_MsgRemoveHandler(void* h, void* a, void* b, void* c, void* d);  // 0x00571db0
 extern "C" void  __fastcall FUN_00f674c0(void* self);               // 0x00f674c0 (ecx=this, no args)
+extern "C" void  __cdecl FUN_00f672b0(void* p);                     // 0x00f672b0
 extern "C" void  __fastcall cViewer_dtor(void* self);               // 0x007c4000
 extern const char kAllocFile[];      // 0x013f09b4  "Simulator"
 extern const char kAllocFile2[];     // 0x013ebb38
@@ -164,6 +143,7 @@ struct ISlot {
     virtual void v0();
     virtual void Release();                             // +0x04
 };
+IViewport* __cdecl GetViewportInfo2();                              // 0x0067dda0
 static inline void RefRelease(int* p)
 {
     volatile long* c = (volatile long*)p;
@@ -313,6 +293,7 @@ struct HeightMap {
     char pad0c[0x50 - 0x0c];
     float mMinHeight;          // +0x50
     float mMaxHeight;          // +0x54
+    void SetRange(const MinMax* r);                               // 0x00F92520 (thiscall, ret 4)
 };
 }
 namespace TE {
@@ -350,12 +331,14 @@ virtual void m4();
 };
 }
 namespace TE {
+IMessageServer* MessageServer();                                  // 0x0067DCC0
 }
 namespace TE {
 struct U32Vector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
+    void resize(uint32_t n);                                      // 0x004CD3C0 (thiscall, ret 4)
 };
 }
 namespace TE {
@@ -411,6 +394,8 @@ struct ListHead
 };
 }
 namespace TE {
+void* __cdecl operator_new(uint32_t size, const char* name, int a, int b,
+                           const char* allocator, int line);       // 0x00f473a0
 }
 namespace TE {
 struct GateList
@@ -551,6 +536,7 @@ struct cTerrainEditor_s00f4_aaf0 {
                         int zero, float offset, float rotVary, int zero2, int one);
     // 0x00f6c940
 };
+cTerrainEditor_s00f4_aaf0* TerrainEditor();                          // 0x00f48a70
 class cTerrainBrushEffect {
 public:
     virtual void Initialize(void*, void*, void*);
@@ -634,6 +620,8 @@ struct cRibbonBrushPoly {             // 0x1c4
     }
 };
 }
+void* EAAllocate(size_t size, const char* name, unsigned a, unsigned b, const char* file,
+                 int line);           // 0x00f473a0
 void  operator delete[](void* p);     // 0x00f47380
 namespace eastl {
 struct sp_vector_allocator_s00f4_baa0 {
@@ -717,8 +705,10 @@ Quaternion QuaternionFromDirections(const Vector3_s00f4_c300& from, const Vector
 Quaternion Slerp(const Quaternion& a, const Quaternion& b, float t);    // 0x005b26f0
 extern const Quaternion kQuaternionIdentity;                            // 0x015b0a48
 const float& Min(const float& a, const float& b);   // 0x0059c010
+float Clamp01(float v);                             // 0x005a6e00
 float Clamp(float v, float lo, float hi);           // 0x0059ab50
 float Abs(float v);                                 // 0x00571ce0
+int   FloatToInt(float v);                          // 0x00684be0 (truncate)
 int   RoundToInt(float v);                          // 0x005e4d30 (cvtss2si)
 RandomLinearCongruential* GetRandom();              // 0x007dad70
 struct cTerrainEditor_s00f4_c300 {
@@ -866,7 +856,7 @@ __forceinline float CurveValue(const FloatVector_s00f4_c300& curve, float t)
     if (n == 0)
         return curve[0];
     t *= n;
-    int index = TruncFloat_684be0(t);
+    int index = FloatToInt(t);
     t -= index;
     if (t > 0.0f) {
         const float& lo2 = curve[index];
@@ -935,6 +925,9 @@ extern SP::cIndexBuffer* g_indexBufferLarge_s00f6_6050;              // 0x016C96
 extern SP::cIndexBuffer* g_indexBufferSmall_s00f6_6050;              // 0x016C969C
 void* __cdecl CreateRenderBuffer(cRenderDevice* device, int width, int height, int format,
                                  int usage, int flags);          // 0x00762C60
+void* __cdecl CreateMeshBuffers(void* texture, int count, int a, int b);  // 0x00762B70
+void  __cdecl ReleaseRenderBuffer(void* buffer);                 // 0x00762A30
+void  __cdecl ReleaseMeshBuffer(void* buffer);                   // 0x00762A00
 void* __cdecl LoadTexture(const void* desc);                     // 0x007C3AF0
 void* __cdecl SP_CreateMesh(int a);                              // 0x00761840
 // ---- items of slice s00f66050 end
@@ -948,6 +941,7 @@ extern float g_c_148f69c;                // 0x0148f69c = 1.0039062f (0x3f808081)
 extern float g_c_148f6a0;                // 0x0148f6a0 = 1.5259022e-05f
 extern float g_c_148f6a4;                // 0x0148f6a4
 extern float g_c_148f6a8;                // 0x0148f6a8
+void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void* __cdecl TerrainManager();                                                             // 0x0067dda0
 struct SpriteRaster {
     bool FillSpriteTexture(void* dst, unsigned rowHint, unsigned level);  // 0x011f0440
@@ -1050,12 +1044,14 @@ struct RasterDesc { u32 v0, v1; };
 struct Binding_s00f6_7e70 {
     u32 w[4];
     void Init(u32 shader, int index, u32 value);              // 0x00fc2c10
+    void Done();                                              // 0x00fc2830
 };
 struct FaceVertex { float f0, y, z, f0c, f10, f14, f18; };   // 0x1c
 struct FaceOrIdx { int count; int* data; };                  // the original keeps a raw union here
 struct Face { int count; FaceVertex v[16]; };                // 0x1c4
 struct FaceVec { Face* mpBegin; Face* mpEnd; };
 void __cdecl FUN_00777ae0(int slot, const void* data, int zero);            // 0x00777ae0
+int  __stdcall FUN_00f67770(u32 a, int* b);                                 // 0x00f67770
 extern const u8    T_148f608[]; // 0x0148f608 texture-axis table
 namespace SP {
 u32 __cdecl ColorRGBToU32(const float* rgb);                  // 0x00458a40
@@ -1110,6 +1106,7 @@ extern u32         g_16c9898;
 void* __cdecl FUN_00f672f0(const char* fmt, int a, int b);                      // 0x00f672f0
 void* __cdecl FUN_0067dda0();                                                   // 0x0067dda0
 void  __cdecl FUN_00f959f0(void* table, int a);                                 // 0x00f959f0
+void  __cdecl RemoveHandler(void* h, u32 a, u32 b, u32 c, u32 d);               // 0x00571db0
 typedef void (__thiscall *tfn1)(void*, void*);
 typedef void (__thiscall *tfnf)(void*, float);
 void  Matrix3_Assign();                                                         // 0x0041cb40
@@ -1271,6 +1268,7 @@ struct BrushTarget {
     unsigned int mHeight;   // 0x64
     unsigned int mDepth;    // 0x68
 };
+void ClipPolyToPlane(SP::cBrushVertex* verts, int* numVerts, const cSPVector3* plane);   // 0x00fc2c70
 extern const cSPVector3 gCubeFaceClipPlanes[6][4];   // 0x016d6fa8
 struct BrushCubeSplitter {
     void RenderFace(RibbonPolyVector* polys, int face, BrushTarget* target, int arg, const EA::RectT<float>* rect,
@@ -1336,7 +1334,7 @@ void cTerrainBrushEffect::SetTransform(void* p, const cTransform* t)
                     float r = RandomInRange(1.0f, mDesc->mLevelVary);
                     float lv = mDesc->mLevelValue;
                     if (lv < -1.0f) {
-                        mLevelValue = SP::TerrainEditor()->GetHeightAt(tmp.mTranslation) * r;
+                        mLevelValue = TerrainEditor()->GetHeightAt(tmp.mTranslation) * r;
                     } else {
                         mLevelValue = lv * r;
                     }
@@ -1365,7 +1363,7 @@ void RibbonPolyVector::DoInsertValue(SP::cRibbonBrushPoly* position, const SP::c
     unsigned int nPrevSize = (unsigned int)(this->mpEnd - this->mpBegin);
     unsigned int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
     SP::cRibbonBrushPoly* pNewData = nNewSize
-        ? (SP::cRibbonBrushPoly*)operator new[](nNewSize * sizeof(SP::cRibbonBrushPoly), gSimulatorName, 0, 0,
+        ? (SP::cRibbonBrushPoly*)EAAllocate(nNewSize * sizeof(SP::cRibbonBrushPoly), gSimulatorName, 0, 0,
                                         gAllocatorPath, 0xd1)
         : 0;
     SP::cRibbonBrushPoly* pNewEnd = CopyPolysForward(this->mpBegin, position, pNewData);
@@ -1491,7 +1489,7 @@ void cTerrainBrushEffect_s00f4_c300::ApplyEffect(float dt, float, cComponentStat
         if (mUserSizeParm != 9999.0f)
             size = mUserSizeParm;
         float spacingVal = mSpacingVaryVal *
-                        CurveValue(mDesc->mSpacingCurve, SseClamp01(accumTime2 * mInvLifetime));
+                        CurveValue(mDesc->mSpacingCurve, Clamp01(accumTime2 * mInvLifetime));
         float spacingDistance = size * spacingVal * mSize;
         if (mDistTraveled + travel >= spacingDistance) {
             nImprints = RoundToInt((mDistTraveled + travel) / spacingDistance);
@@ -1607,7 +1605,7 @@ void SP::cDistCellMesh::Init(const void* desc, int indexCount, int numCells)
     }
 
     mTexture = LoadTexture(desc);
-    mBuffer = (SP::cMeshBuffer*)FUN_00762b70(mTexture, mIndexCount, 1, 0);
+    mBuffer = (SP::cMeshBuffer*)CreateMeshBuffers(mTexture, mIndexCount, 1, 0);
     mDynamicBuffer = numCells ? CreateRenderBuffer(&g_renderDevice, numCells, numCells,
                                                    0x208, 4, 0) : 0;
     mMesh = SP_CreateMesh(1);
@@ -1621,18 +1619,18 @@ SP::cDistCellMesh::~cDistCellMesh()
         mMesh = 0;
     }
     if (mDynamicBuffer) {
-        DestroyIndexBufferEntry(mDynamicBuffer);
+        ReleaseRenderBuffer(mDynamicBuffer);
         mDynamicBuffer = 0;
     }
     if (mBuffer) {
-        DestroyVertexBufferEntry(mBuffer);
+        ReleaseMeshBuffer(mBuffer);
         mBuffer = 0;
     }
     mTexture = 0;
     if (--g_meshRefCount == 0) {
-        DestroyIndexBufferEntry(g_indexBufferSmall_s00f6_6050);
+        ReleaseRenderBuffer(g_indexBufferSmall_s00f6_6050);
         g_indexBufferSmall_s00f6_6050 = 0;
-        DestroyIndexBufferEntry(g_indexBufferLarge_s00f6_6050);
+        ReleaseRenderBuffer(g_indexBufferLarge_s00f6_6050);
         g_indexBufferLarge_s00f6_6050 = 0;
     }
 }
@@ -1650,7 +1648,7 @@ void TerrainDrawDestroy(void* self)
 // @ 0x00f672f0
 void* __cdecl AllocTerrainDraw(void* a, void* b, void* c)
 {
-    TerrainDraw* p = (TerrainDraw*)operator new[](0x34, "Terrain/TerrainDraw", 0, 0, 0, 0);
+    TerrainDraw* p = (TerrainDraw*)EAAllocate(0x34, "Terrain/TerrainDraw", 0, 0, 0, 0);
     TerrainDraw* r = 0;
     if (p) {
         p->mpVb = 0;
@@ -1700,7 +1698,7 @@ char TempExtract::Build(int size)
     if (hA_id != -1)
         hA_tex = (int)((void*(__thiscall*)(void*, unsigned, int))vt[0x18 / 4])(svc, out[0], out[1]);
 
-    buf0 = operator new[](size * size * 4, "Terrain/TerrainEditor/TempExtractBuffer0", 0, 0, 0, 0);
+    buf0 = EAAllocate(size * size * 4, "Terrain/TerrainEditor/TempExtractBuffer0", 0, 0, 0, 0);
 
     ((void*(__thiscall*)(void*, unsigned*, int, int, int, int, int, int))vt[0x10 / 4])(
         svc, out, size, size, 0x15, 0, (int)texB, 0);
@@ -1710,7 +1708,7 @@ char TempExtract::Build(int size)
     if (hB_id != -1)
         hB_tex = (int)((void*(__thiscall*)(void*, unsigned, int))vt[0x18 / 4])(svc, out[0], out[1]);
 
-    buf1 = operator new[](size * size * 4, "Terrain/TerrainEditor/TempExtractBuffer1", 0, 0, 0, 0);
+    buf1 = EAAllocate(size * size * 4, "Terrain/TerrainEditor/TempExtractBuffer1", 0, 0, 0, 0);
     return 1;
 }
 
@@ -2206,12 +2204,12 @@ bool cTerrainEditor_s00f6_7e70::DrawUnitQuad(int idx, u32 a, u32 b)
     Binding_s00f6_7e70 bind;
     bind.Init(shader, 0, a);
     if (!mBatch->Apply(shader, (void*)b)) {
-        ((RasterState*)&bind)->Clear();
+        bind.Done();
         return false;
     }
     mBatch->Flush();
     mViewer->Finish();
-    ((RasterState*)&bind)->Clear();
+    bind.Done();
     return true;
 }
 }  // namespace SP
@@ -2365,8 +2363,8 @@ void cTerrainEditor_s00f6_7e70::DrawRaster(int idx, u32 a, int* handle, u32 b)
         mBatch2->Flush();
         mViewer->Finish();
     }
-    ((RasterState*)&b1)->Clear();
-    ((RasterState*)&b0)->Clear();
+    b1.Done();
+    b0.Done();
 }
 }  // namespace SP
 
@@ -2734,7 +2732,7 @@ void cTerrainEditor_s00f6_9a30::Destroy()
         u32 f = mnIdArrayCount;
         u32 g = mnPriority;
         mpServer = 0;
-        EA::Messaging::RemoveHandler(h, (u32)d, (u32)e, f, g);
+        RemoveHandler(h, (u32)d, (u32)e, f, g);
     }
     mpVtbl = (void*)0x013eb394;
     mpVtblHandler = (void*)0x013eb938;
@@ -3004,7 +3002,7 @@ static inline TexDesc* uninitialized_copy_ptr_00f6b4b0(const TexDesc* first, con
 
 static inline TexDesc* DoAllocate_00f6b4b0(int n)
 {
-    return n ? (TexDesc*)operator new[](n * sizeof(TexDesc), kAllocFile, 0, 0, kAllocFile2, 0xd1) : 0;
+    return n ? (TexDesc*)operator_new(n * sizeof(TexDesc), kAllocFile, 0, 0, kAllocFile2, 0xd1) : 0;
 }
 
 // @ 0x00f6b4b0
@@ -3061,7 +3059,7 @@ void QuadMgr::Destroy()
         mpHandler08 = 0;
         EA_MsgRemoveHandler(h, (void*)m0c, (void*)m10, (void*)m14, (void*)m18);
     }
-    IViewport* vp = SP::GraphicsSystem();
+    IViewport* vp = GetViewportInfo2();
     ISlot* cb = (ISlot*)mp74;
     if (cb != 0) {
         mp74 = 0;
@@ -3097,11 +3095,11 @@ void QuadMgr::Destroy()
     gQuadNodeList.FreeAll();
     gQuadNodeList.mpNext = &gQuadNodeList;
     gQuadNodeList.mpPrev = &gQuadNodeList;
-    TerrainDrawDestroy(mp200);
+    FUN_00f672b0(mp200);
     mp200 = 0;
-    TerrainDrawDestroy(mp204);
+    FUN_00f672b0(mp204);
     mp204 = 0;
-    TerrainDrawDestroy(mp208);
+    FUN_00f672b0(mp208);
     mp208 = 0;
 }
 
@@ -3131,7 +3129,7 @@ void cTerrainEditor::ResetEditor()
 namespace TE {
 void ListHead::PushFront(const void* arg)
 {
-    ListNode* node = (ListNode*)operator new[](0x1f0, "Simulator", 0, 0,
+    ListNode* node = (ListNode*)operator_new(0x1f0, "Simulator", 0, 0,
                                              "eastl/allocator.h", 0xd1);
     struct NodePayload { char pad[8]; TilePayload mPayload; };
     if (&node->mPayload != 0)
@@ -3191,7 +3189,7 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
                 if (wFull || hFull) {
                     // large dirty area: read the whole face back
                     const uint32_t count = height * width;
-                    ((eastl::vector_s004c_d1b0<void*>*)&mTemp)->resize(count);
+                    mTemp.resize(count);
                     uint32_t* buf = mTemp.mpBegin;
                     ((void(__thiscall*)(rw::graphics::Raster*, uint32_t*, uint32_t, int))0x011F0440)(
                         mHeightRaster[face], buf, bytesPerPixel * height * width, 0);
@@ -3256,10 +3254,10 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
             MinMax range;
             range.mn = (float)((int)lo - 0x8000) * kHeightUnit;
             range.mx = (float)((int)hi - 0x8000) * kHeightUnit;
-            ((PairSink*)mpSphere->GetHeightMap())->Set(&range);
+            mpSphere->GetHeightMap()->SetRange(&range);
         }
         mpSphere->GetHeightMap()->mpData->mVersion++;
-        SP::MessageServer()->Post(0x44448ed, 0, 0);
+        MessageServer()->Post(0x44448ed, 0, 0);
     }
     return true;
 }
@@ -3292,7 +3290,7 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             for (plane = 0; plane < 4; plane++) {
                 if (numVerts == 0)
                     break;
-                TerraSmooth(verts, &numVerts, &gCubeFaceClipPlanes[face][plane]);
+                ClipPolyToPlane(verts, &numVerts, &gCubeFaceClipPlanes[face][plane]);
             }
             if (numVerts == 0)
                 continue;

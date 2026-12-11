@@ -6,7 +6,6 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #include <stddef.h>
-void checkerlib_matrix_to_quaternion(float*, float const*);  // 0x009a4f10
 void PerpPair(float*, float*, float*);  // 0x009a4a70
 
 #pragma intrinsic(sin, cos, atan2, sqrt, fabs, pow)
@@ -21,28 +20,29 @@ struct Quat {
 struct Mat3 {
     float m[9];
     void __thiscall RotateY(float angle);                                      // 0x009e5f50
-    void BuildOuterProduct(float const*, float, float);         // 0x009e6cf0
+    void __thiscall SetAxisCosSin(const Vec3& axis, float c, float s);         // 0x009e6cf0
     void BuildOuterProduct(const float* v, float a, float b);                  // 0x009e6cf0
 };
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" float __cdecl Smoothstep(float a, float b, float t);                                  // 0x009b01e0
 extern "C" Vec3* __cdecl QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v);     // 0x0099c1a0
+extern "C" Quat* __cdecl Matrix33ToQuaternion(Quat* out, const Mat3* m);                         // 0x009a4f10
 extern "C" void  __cdecl Matrix33Conjugate(Mat3* out, const Mat3* a, const Mat3* b);            // 0x009e5c30
 extern "C" Vec3* __cdecl SolvePlaneTarget(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d); // 0x009ed8c0
 extern "C" Quat* __cdecl QuaternionFromTwoVectors(Quat* out, const Vec3* a, const Vec3* b, int flag); // 0x009ac7a0
 
-int g_splineMinCount = 3;    // 0x01550a3c
-int g_ikUseRatioScale = 0;   // 0x0166bffc
-float g_ikRatioScale = 1.0f;      // 0x01550a58
-float g_ikPushRange = 0.3f;       // 0x01550a08
-float g_ikHeavyWeight = 50.0f;     // 0x01550a04
+extern int   g_splineMinCount;    // 0x01550a3c
+extern int   g_ikUseRatioScale;   // 0x0166bffc
+extern float g_ikRatioScale;      // 0x01550a58
+extern float g_ikPushRange;       // 0x01550a08
+extern float g_ikHeavyWeight;     // 0x01550a04
 extern float g_leashBase;         // 0x01550a10
-float g_leashExtra = 0.12f;        // 0x01550a14
-float g_leashAlt = 0.0f;          // 0x0166bff4
-int g_collideFlag = 1;       // 0x01550a68
-int g_holdEnabled = 1;       // 0x01550ad4
-float g_blend = 0.0f;             // 0x0166c000
+extern float g_leashExtra;        // 0x01550a14
+extern float g_leashAlt;          // 0x0166bff4
+extern int   g_collideFlag;       // 0x01550a68
+extern int   g_holdEnabled;       // 0x01550ad4
+extern float g_blend;             // 0x0166c000
 
 static const float g_negOne = -1.0f;      // 0x013eb1bc (-1.0f)
 extern const float HK_REAL_ONE;   // 0x01485720
@@ -781,13 +781,13 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
         side.y = up0.z * tan0.x - tan0.z * up0.x;
         side.z = tan0.y * up0.x - up0.y * tan0.x;
         SetColumns(basis, &up0.x, &tan0.x, &side.x);
-        checkerlib_matrix_to_quaternion(&q0, &basis);
+        Matrix33ToQuaternion(&q0, &basis);
 
         side.x = up1.y * tan1.z - up1.z * tan1.y;
         side.y = up1.z * tan1.x - tan1.z * up1.x;
         side.z = tan1.y * up1.x - up1.y * tan1.x;
         SetColumns(basis, &up1.x, &tan1.x, &side.x);
-        checkerlib_matrix_to_quaternion(&q1, &basis);
+        Matrix33ToQuaternion(&q1, &basis);
 
         if (((q1.x * q0.x + q1.w * q0.w) + q1.z * q0.z) + q1.y * q0.y < 0.0f) {
             q1.x = -q1.x; q1.y = -q1.y; q1.z = -q1.z; q1.w = -q1.w;
@@ -941,7 +941,7 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
             side.y = up.z * tan.x - tan.z * up.x;
             side.z = tan.y * up.x - up.y * tan.x;
             SetColumns(basis, &up.x, &tan.x, &side.x);
-            checkerlib_matrix_to_quaternion(&q1, &basis);
+            Matrix33ToQuaternion(&q1, &basis);
 
             float ox = b->offset.x, oy = b->offset.y, oz = b->offset.z;
             b->pos.x = sp.x + ((oy * basis.m[1] + oz * basis.m[2]) + ox * basis.m[0]);
@@ -1014,7 +1014,7 @@ void __stdcall ReconstructSpineSpline(ScaleOwner* so, SplineCtx* ctx)
             n->pivotPos.y = n->splinePos.y + ((dz * rm.m[5] + dy * rm.m[4]) + rm.m[3] * dx);
             n->pivotPos.z = n->splinePos.z + ((dz * rm.m[8] + dy * rm.m[7]) + rm.m[6] * dx);
 
-            n->quat = *checkerlib_matrix_to_quaternion(&q1, &rt);
+            n->quat = *Matrix33ToQuaternion(&q1, &rt);
 
             // accum = accum * step
             Mat3 next;
@@ -1124,7 +1124,7 @@ void __stdcall IKRigidFollow(IKContext* ctx, Body* self)
         Vec3 perp = { 0.0f, 0.0f, 0.0f };
         Vec3 other;
         PerpPair((float*)&sumCur, (float*)&perp, (float*)&other);
-        R.BuildOuterProduct(perp, -1.0f, 0.0f);
+        R.SetAxisCosSin(perp, -1.0f, 0.0f);
     }
 
     // stretch: C = t*I + (ratio - t) * a (x) a ;  M = C * R

@@ -21,11 +21,6 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
-struct Tc {  // defined in SPEngine/SPGraphicsSplitModel.cpp
-    int m_0079ff40(void*);  // 0x0079ff40
-};
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct EffectParamsRetail {  // defined in Swarm/VisualEffect.cpp
     bool GetIntParam(int, int**, unsigned int*);  // 0x00a826c0
 };
@@ -73,6 +68,7 @@ struct cMessageServer {
     virtual void m4();
     virtual void Send(uint32_t id, void* data, int z);  // +0x14
 };
+cMessageServer* __cdecl GetServer();  // 0x00883860
 double cConfigManagerUnnamedB90(float* p);  // 0x007cdb90
 
 struct Obj {
@@ -301,6 +297,7 @@ struct cSplitInstanceList {
         mDataArray.mpBegin = 0; mDataArray.mpEnd = 0; mDataArray.mpCapacity = 0;
     }
     __forceinline cSplitInstanceList(const cSplitInstanceList& x);
+    int insert(const cSplitInstance& value);  // 0x0079ff40
     ~cSplitInstanceList();
 };
 __forceinline cSplitInstanceList::cSplitInstanceList(const cSplitInstanceList& x) {
@@ -544,7 +541,7 @@ void cGameModelEffect::Stop(void* arg)
             ((void (__thiscall*)(cIModelWorld*, cMWModel*, int))(*(void***)world)[0x16c / 4])(world, p, 0);
         }
         if ((mDesc->mFlags >> 2) & 1) {
-            cMessageServer* const pServer = (cMessageServer*)EA::Messaging::GetServer();
+            cMessageServer* const pServer = GetServer();
             if (pServer) {
                 cEffectMessage msg;
                 msg.mpSource = p;
@@ -888,7 +885,7 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
         if ((unsigned char)(MWModelFlags(t2) >> 14) & 1) {
             ((void (__thiscall*)(cIModelWorld*, cMWModel*, int))(*(void***)t2->mWorld)[0x16c / 4])(t2->mWorld, t2, 1);
             if ((unsigned char)(mDesc->mFlags >> 2) & 1) {
-                cMessageServer* srv = (cMessageServer*)EA::Messaging::GetServer();
+                cMessageServer* srv = GetServer();
                 if (srv) {
                     cEffectMessageL p;
                     p.mpSource = mGameModel.mpObject;
@@ -1136,7 +1133,7 @@ cSplitInstanceRef* cSplitManager::AddSplitInstance(cSplitInstanceRef* out, int i
     if ((int)(list.mpEnd - list.mpBegin) <= index)
         list.resize((size_type)index + 1);
     cSplitInstanceList* pList = list.mpBegin + index;
-    int key = ((Tc*)pList)->m_0079ff40(cSplitInstance(a, mComponentTransform, b));
+    int key = pList->insert(cSplitInstance(a, mComponentTransform, b));
     out->mSplitID = index;
     out->mKey = key;
     return out;

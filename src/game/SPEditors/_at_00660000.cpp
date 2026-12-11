@@ -13,9 +13,6 @@ extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** 
 #include "SP/cString.h"
 #include "SP/cSPUIFeedListItem.h"
 #include <string.h>
-struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
-    void FUN_006644e0(bool);  // 0x006644e0
-};
 namespace eastl { struct rbtree_node_base; }
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void Shutdown();  // 0x00663e50
@@ -31,6 +28,7 @@ static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off 
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
     void* Ctor();                                    // 0x00664c90
     char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
+    void  SetFlag(char v);                           // 0x006644e0
 };
 struct ThProp {                                      // cSPProperty
     void* GetBoolPtr();                              // 0x0041e920
@@ -231,7 +229,7 @@ struct SpHandlerVec {                       // global vector of refcounted handl
     SpHandler** mCap;                       // +0x08
     void DoInsertValueEnd(SpHandler** pos, const struct SpRefSlot& v);   // 0x005c8480 (thiscall, ret 8)
 };
-SpHandlerVec gSpHandlers;            // 0x015fb120
+extern SpHandlerVec gSpHandlers;            // 0x015fb120
 struct SpRefSlot { SpHandler* mp; };
 struct SpRef {                              // AutoRefCount<SpHandler>
     SpHandler* mp;
@@ -330,7 +328,7 @@ void cSPUIFeedList::FUN_006634d0()
                 skip = (*(char*)((ThProp*)v)->GetBoolPtr() != 0);
             }
         }
-        if ((cSPUIFeedListCategory*)(skip) ((ThCategory*)*(void**)(p + 0x38)))->FUN_006644e0(0);
+        if (skip) ((ThCategory*)*(void**)(p + 0x38))->SetFlag(0);
     }
     if (cat) (*(FnThV)Vslot(cat, 0xc))(cat);
 }

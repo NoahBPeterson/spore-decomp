@@ -8,13 +8,6 @@
 #include <string.h>
 #include <math.h>
 #include "nSPCreatureAnim/creature_body_passes.h"
-namespace nSPCreatureAnim {
-struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
-    void FUN_009b9090();  // 0x009b9090
-}; }
-void UpdateGoalWeight(int, AnimGoal*);  // 0x009ff880
-namespace nSPCreatureAnim { struct RetailCreatureInstanceData; }
-void UpdateFootsteps(void*, nSPCreatureAnim::RetailCreatureInstanceData*);  // 0x009a6cc0
 struct AnimGoal_s009f_fa00 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void Stop(char, char);  // 0x00a00670
     void Reset();  // 0x00a00490
@@ -214,6 +207,7 @@ struct XC {
     void  FUN_009abe90(uint, uint, uint, uint);
     void  FUN_009a9b90(uint);
     void  FUN_00a008b0();
+    void  FUN_009b9090();
     float FUN_009ac2b0();                                     // baked_animation::GetScale (ret 0)
     void  FUN_009afe90(float scale, uint creature, int one, float a, float b);   // ret 0x14
     void  FUN_009ffb50(void* src);                            // AnimGoal::operator= (ret 4)
@@ -224,9 +218,11 @@ void  __cdecl FUN_009f9b40(void*);
 void  __cdecl FUN_009bcab0(void*, float, float);
 void  __cdecl FUN_009bd2b0(void*);
 void  __cdecl FUN_009bcc70(void*, float);
+void  __cdecl FUN_009a6cc0(uint, void*);
 void  __cdecl FUN_009bd6f0(void*);
 void  __cdecl FUN_009cb760(void*);
 void  __cdecl FUN_009a7f10(uint, void*, void*, uint, float);
+void  __cdecl FUN_009ff880(void*, void*);
 char  __cdecl FUN_009ffa00(void*, void*);
 // Recycled "Anim/aid" objects: [0] = begin, [1] = end of the pointer stack (empty: allocate a new one).
 uint* gAnimObjectFreeList;
@@ -546,7 +542,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
         void* cr = mCreature;
         if (*(char*)((char*)cr + 0x260) && DAT_0166bff0 &&
             !*(char*)((char*)(*(void**)cr) + 0x3f5) && *(char*)((char*)cr + 0x168c))
-            ((nSPCreatureAnim::creature_instance_data_s009b_8720*)cr)->FUN_009b9090();
+            ((XC*)cr)->FUN_009b9090();
     }
     if (!bl) {
         float v = mEaseTime;
@@ -602,7 +598,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
             }
             if ((mFlagFac || *(char*)((char*)cr + 0x2d5)) &&
                 *(char*)((char*)cr + 0x260) && (a7 & DAT_0166cbe8))
-                UpdateFootsteps(a2, cr);
+                FUN_009a6cc0(a2, cr);
             if (DAT_015509dc)
                 nSPCreatureAnim::BlendBodyPoses(a3, a4, cr, true);
             if (DAT_015509f4 && *(char*)((char*)cr + 0x168c))
@@ -677,7 +673,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                     AnimCommand* nc = &mCommands[ni];
                     ((XC*)nc)->FUN_009ffb50(c);
                     c->mCb2a = 0;
-                    UpdateGoalWeight(c, nc);
+                    FUN_009ff880(c, nc);
                     uint k = 0;
                     uint* pp = mActive;
                     do {

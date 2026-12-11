@@ -20,14 +20,6 @@
 #include "SP/cViewer.h"
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-struct cSPVector3;
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    bool GetWorldRayFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const;  // 0x007c4730
-}; }
-struct cSPEditorBlock_s0049_cfd0;
-void FUN_49cfd0(cSPEditorBlock_s0049_cfd0*);  // 0x0049cfd0
-void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30*, unsigned int, unsigned char);  // 0x004a7f30
 namespace SP {
 struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void SetIndices(int);  // 0x004ad470
@@ -214,9 +206,11 @@ class cSPEditorAnimatedEventInfo_s005b_c0f0 {
 struct cUIHints_s005b_c0f0 {
 };
 cUIHints_s005b_c0f0* GetUIHints_s005b_c0f0();   // 0x0067cac0
+void SetSymmetricBlocksUIState_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int state);   // 0x004a7f30
 void BuildPileList_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int depth);               // 0x0048c790
 void RecordBlockAndPileHistory_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);              // 0x004961d0
 void DeleteInvalidBlocks_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);                    // 0x004a6f10
+void UpdatePostBlock_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block);                                    // 0x0049cfd0
 BlockRef_s005b_c0f0* RemoveCopyBlocks_s005b_c0f0(BlockRef_s005b_c0f0* first, BlockRef_s005b_c0f0* last, BlockRef_s005b_c0f0* result,
                                                 const BlockRef_s005b_c0f0* value);                    // 0x005aa740
 struct EffectVecTemp_s005b_c0f0 { EA::Swarm::cIVisualEffect_s005b_c0f0** mpBegin; EA::Swarm::cIVisualEffect_s005b_c0f0** mpEnd; EA::Swarm::cIVisualEffect_s005b_c0f0** mpCapacity; };   // the returned temporary, freed by hand as retail does
@@ -344,6 +338,7 @@ void FUN_0049bcc0(cSPEditorBlock_s005b_ccc0* b, Vec3 origin, Vec3 dir, Vec3 a, V
 void* FUN_0067cac0(uint32_t id, int a);                                                             // 0x0067cac0
 void FUN_0067c8c0(void* p);                                                                         // 0x0067c8c0 (thiscall on result)
 struct cViewer_s005b_ccc0 {
+    void GetWorldRayFromScreenCoords(float x, float y, Vec3* origin, Vec3* dir);   // 0x007c4730
 };
 struct cIAppViewer {                 // cIApp: GetViewer is vtable slot 22 (+0x58)
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -426,7 +421,7 @@ bool cSPEditorManipulationStackingSimple::OnMouseUp(unsigned int button, float x
 
   DeleteInvalidBlocks_s005b_c0f0(mBlock.mpObject, &mPileList);
   if (mBlock.mpObject->NeedPostUpdate())
-    FUN_49cfd0(mBlock.mpObject);
+    UpdatePostBlock_s005b_c0f0(mBlock.mpObject);
   return true;
 }
 }  // namespace SP
@@ -513,7 +508,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
       ((cUIHints*)GetUIHints_s005b_c0f0())->TriggerHint(0xf49e842);
   }
 
-  SetSymmetricBlocksUIState(mBlock.mpObject, &mPileList, 0);
+  SetSymmetricBlocksUIState_s005b_c0f0(mBlock.mpObject, &mPileList, 0);
   mX = x;
   mY = y;
 
@@ -548,7 +543,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     localRot.Assign(block->mOrientation);
 
     Vec3 origin, dir;
-    ((SP::cViewer*)SP::GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
+    SP::GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
 
     block = mpBlock;
     origin.x = mMouseOffset.x + origin.x;

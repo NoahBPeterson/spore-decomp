@@ -6,12 +6,6 @@
 #include "SP/cPropertyList.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/Accessor.h"
-namespace EA {
-struct Variant {  // defined in SPGonzago/SPCommParser.cpp
-    float* GetFloat() const;  // 0x0041ea70
-}; }
-void FUN_00a817c0(float*, float*, float);  // 0x00a817c0
-void cConfigManagerUnnamedB90(void*);  // 0x007cdb90
 void AbilityRegister();  // 0x007d7f40
 void InitSplitModelDescriptions();  // 0x007e09a0
 using EA::Random::RandomLinearCongruential;
@@ -27,6 +21,8 @@ uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
 extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
 extern "C" float* SampleUnitSphere();                                            // 0x00a816d0
+extern "C" float* SampleSphereWithRadius(float* out, float* params, float rad);  // 0x00a817c0
+extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
 
 extern RandomLinearCongruential sRandom;   // 0x016778dc
 
@@ -87,6 +83,7 @@ struct GroundCoverProperty {
     char     mValue[0x10];          // 0x00
     uint16_t mFlags;                // 0x10
     uint16_t mType;                 // 0x12 (0xd = float)
+    float*   GetFloat();            // 0x0041ea70
 };
 struct GroundCoverConfig {
     virtual int AddRef();           // slot 0
@@ -188,12 +185,12 @@ void UpdateFromGroundCoverConfig()
     GroundCoverConfig* cfg = sGroundCoverConfig.mpObject;
     if (cfg) {
         if (cfg->GetProperty(0xc5e2ea1b, &prop) && prop->mType == 0xd)
-            kGroundCoverSpawnProb = *((EA::Variant*)prop)->GetFloat();
+            kGroundCoverSpawnProb = *prop->GetFloat();
         cfg = sGroundCoverConfig.mpObject;
     }
     if (cfg) {
         if (cfg->GetProperty(0x352f7423, &prop) && prop->mType == 0xd)
-            kGroundCoverRadius = *((EA::Variant*)prop)->GetFloat();
+            kGroundCoverRadius = *prop->GetFloat();
         cfg = sGroundCoverConfig.mpObject;
     }
     gGroundCoverConfigStamp = cfg->mBaseCount + (cfg->mpParent ? cfg->mpParent->GetModificationCount() : 0);
@@ -309,7 +306,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
             emitter->mXformA.TransformPoint(pos);
         } else {
-            float* v = FUN_00a817c0(&cx, emitter->mSpawnParams, sys->mSpawnRadius);
+            float* v = SampleSphereWithRadius(&cx, emitter->mSpawnParams, sys->mSpawnRadius);
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
             emitter->mXformA.TransformPoint(pos);
         }
@@ -339,7 +336,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             if (emitter->mHeightProvider->Contains(&a)) {
                 c = emitter->mHeightProvider->Get(&a);
                 float e = emitter->mHeightParam;
-                c = (float)(cConfigManagerUnnamedB90(&e) + (double)c);
+                c = (float)(EvalGroundCoverHeight(&e) + (double)c);
                 if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.TransformPoint(&a); else emitter->mXformB.InverseTransformPoint(&a);
                 pos[0] = a; pos[1] = b; pos[2] = c;
             }

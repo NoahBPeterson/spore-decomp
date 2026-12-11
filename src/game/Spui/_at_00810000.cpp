@@ -37,11 +37,6 @@ extern "C" char g_164d858[];
 #include <wchar.h>
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
-};
-namespace SP { void* StatusDisplay(); }  // 0x0067de40
 struct UIWindowInterface;
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 namespace SP { class cIMovieSystem; }
@@ -416,6 +411,7 @@ struct CalloutMessageBox {
 
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  SP_MovieSystemAnchor();
+extern "C" void* FUN_0067de40();
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
 static inline void Vv0(void* p, int off) {
@@ -527,6 +523,7 @@ struct cSPUILayoutR {
     char pad_00[0x18];
     cSPUILayoutR();                                           // 0x00810000
     bool Init(const ResourceKeyW& key, bool b, u32 flags);    // 0x008120d0
+    bool SetParentWin(void* win, bool b, u32 flags);          // 0x008121b0
     void SetReloadCallback(void (__cdecl* fn)(void*, void*, bool), void* data); // 0x00810090
 };
 cSPUILayoutManager* GetLayoutManagerW();              // 0x00805070
@@ -937,7 +934,7 @@ void __stdcall FUN_008175a0(EString* self)
 void MsgBoxB::teardown()
 {
     void* p = this ? (void*)((char*)this + 8) : 0;
-    void* o = SP::StatusDisplay();
+    void* o = FUN_0067de40();
     o = Vcp0(o, 0x20);
     Vv1(o, 0x20, (int)p);
     if (mLayout) {
@@ -1051,7 +1048,7 @@ void cSPUIMovieRecordUIFull::reload(int arg)
         if (old) Vv0c(old, 0x08);
     }
     ((cSPUILayoutR*)mLayout)->Init(gLayoutKey, false, 0x5b598fa);
-    ((cSPUILayout*)mLayout)->SetParentWin(world, true, 0x5b598fa);
+    ((cSPUILayoutR*)mLayout)->SetParentWin(world, true, 0x5b598fa);
     ((cSPUILayoutR*)mLayout)->SetReloadCallback((void (__cdecl*)(void*, void*, bool))FUN_008177e0, this);
     ((MsgBoxD*)this)->rebind();
     Vv2c(mW1, 0x7c, 1, 0);
@@ -1067,7 +1064,7 @@ void cSPUIMovieRecordUIFull::reload(int arg)
     }
     struct Sub8 { void* p0; void* p4; void* p8; };
     void* base8 = this ? (void*)&((Sub8*)this)->p8 : 0;
-    void* o = SP::StatusDisplay();
+    void* o = FUN_0067de40();
     o = Vcp0(o, 0x20);
     Vv1(o, 0x1c, (int)base8);
 }

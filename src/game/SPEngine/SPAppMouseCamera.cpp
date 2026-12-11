@@ -11,10 +11,6 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
-#include "rw/math/fpu/VectorTemplates.h"
-namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
-    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
-}; } } }
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
@@ -145,6 +141,7 @@ namespace math {
 namespace fpu {
 class Matrix33Template_s007d_a2d0 { public:
     float m[9];
+    void Assign(const Matrix33Template_s007d_a2d0&);   // 0x0041cb40
 };
 }
 }
@@ -583,7 +580,7 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     t.mTranslation.y = g_subjectOrigin[1];
     t.mTranslation.z = g_subjectOrigin[2];
     t.mScale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign(g_identity3);
+    t.mRotation.Assign(g_identity3);
 
     BuildTransform(&t);
     ((cViewerOps*)ed)->SetBasisPtr(&t);

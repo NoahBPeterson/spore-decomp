@@ -8,13 +8,6 @@ extern "C" char g_1494378[];
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
-namespace SP { class cSPCreatureAnimal; }
-namespace SP {
-struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
-}; }
-class tBadgeVec;
-bool FUN_00fe3b90(tBadgeVec*);  // 0x00fe3b90
 struct EVec;
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -46,12 +39,14 @@ extern uint32_t g_3f10658;      // 0x03f10658
 typedef unsigned int uintptr_t;
 void*  __cdecl FUN_01021300(void);                               // 0x01021300
 void*  __cdecl FUN_01021230(void);                               // 0x01021230
+void   __cdecl FUN_00fe3b90(void* a);                            // 0x00fe3b90
 struct MC {
     void* f_00c30f90();                  // 0x00c30f90
     void* f_004df550();                  // 0x004df550
     void* f_00fdf5f0();                  // 0x00fdf5f0
     void* f_0108db30();                  // 0x0108db30
     void* f_00ba6430();                  // 0x00ba6430
+    void* f_00b1fdb0();                  // 0x00b1fdb0
     bool  f_00bb9c00();                  // 0x00bb9c00
     bool  f_00bb9bd0();                  // 0x00bb9bd0
     void  f_00b962d0(void* src);         // 0x00b962d0
@@ -340,7 +335,7 @@ void cCachedEventData::RebuildPlayerColonyPlanetCache()
     {
         Vec* nv = &mNearbyEmpireStars;
         for (char* it = (char*)nv->mBegin; it != (char*)nv->mEnd; it += 4) {
-            void* id = ((SP::cGameNounManager*)*(void**)it)->GetAvatar();
+            void* id = ((MC*)*(void**)it)->f_00b1fdb0();
             ((MC*)s)->f_00a17a70(&id, &id, 0);
         }
     }

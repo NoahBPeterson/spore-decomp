@@ -27,9 +27,6 @@
 using SP::cString;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
-#include "SP/GonzagoSystems.h"
-namespace SP { class cSPEditorEffects; }
-namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
     String8Local& assign(char const*);  // 0x006a4380
 };
@@ -53,6 +50,7 @@ struct FxObj {
   void FUN_0045b150(uint32_t id);
   void FUN_0045ae10(uint32_t id, int v);
 };
+FxObj* FUN_00401050();
 struct ILightingWorld {
 virtual void v0();
 virtual void v1();
@@ -99,7 +97,7 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
   if (mLastBkgEffectID != 0 && mbChangeInitiated) {
     mChangingEnvironment = true;
     mLightingWorld->SetLighting(((BGInfo*)mBackGroundInfo.mpBegin[mCurrThumbnailNum])->mLightID);
-    SP::EditorEffects()->FUN_0045ae10(mLastBkgEffectID, 1);
+    FUN_00401050()->FUN_0045ae10(mLastBkgEffectID, 1);
     mbChangeInitiated = false;
   }
 }
@@ -334,10 +332,12 @@ virtual void s61();
 virtual void s62();
 virtual void s63();
 };
+IFat* GetPlayModeFacade();                         // 0x0067dd20
 struct ISimTicker {
     char SmoothTickToggle();   // 0x00801400
     void Enable(char enable);  // 0x010829f0
 };
+ISimTicker* SimTicker();       // 0x00b3d330
 class WindowSerializable : public RCObj {
 };
 class WindowFace : public IFat {
@@ -483,7 +483,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
         BGInfo* info = (BGInfo*)mBackGroundInfo.mpBegin[next];
         if (info != 0) {
           if (info->mType == 4) {
-            SP::EditorEffects()->FUN_0045b150(mLastBkgEffectID);
+            FUN_00401050()->FUN_0045b150(mLastBkgEffectID);
             mCrossFadeEffectID = mLastBkgEffectID;
             mLastBkgEffectID = 0;
             mLightingWorld->SetLighting(0xf1fac055);
@@ -492,7 +492,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
           uint32_t prev = mLastBkgEffectID;
           mCrossFadeEffectID = prev;
           mLastBkgEffectID = info->mEffectID;
-          if (mLastBkgEffectID != prev) SP::EditorEffects()->FUN_0045ae10(mEntryEffectID, 1);
+          if (mLastBkgEffectID != prev) FUN_00401050()->FUN_0045ae10(mEntryEffectID, 1);
           mbChangeInitiated = true;
         }
       }
@@ -704,31 +704,31 @@ void cSPPlayModeBGMgr_s0062_f6e0::Init(uint32_t a, uint32_t b, uint32_t c, uint3
 int ChangeEnvironmentMode(int fromMode, int toMode)
 {
     if (toMode == 0x01654c08)
-        return ((IFat*)SP::StateManager())->s14("LoadGame");
+        return GetPlayModeFacade()->s14("LoadGame");
     if (fromMode == 0x01654c06) {
         switch (toMode) {
-        case 0x01654c00: return ((IFat*)SP::StateManager())->s14("CellGameFromLevelEditor");
-        case 0x01654c01: return ((IFat*)SP::StateManager())->s14("CreatureGameFromLevelEditor");
-        case 0x01654c02: return ((IFat*)SP::StateManager())->s14("TribeGameFromLevelEditor");
-        case 0x01654c04: return ((IFat*)SP::StateManager())->s14("CivilisationGameFromLevelEditor");
-        case 0x01654c05: return ((IFat*)SP::StateManager())->s14("SpaceGameFromLevelEditor");
+        case 0x01654c00: return GetPlayModeFacade()->s14("CellGameFromLevelEditor");
+        case 0x01654c01: return GetPlayModeFacade()->s14("CreatureGameFromLevelEditor");
+        case 0x01654c02: return GetPlayModeFacade()->s14("TribeGameFromLevelEditor");
+        case 0x01654c04: return GetPlayModeFacade()->s14("CivilisationGameFromLevelEditor");
+        case 0x01654c05: return GetPlayModeFacade()->s14("SpaceGameFromLevelEditor");
         }
     }
     if (toMode == 0x00dbdba1) {
         switch (fromMode) {
-        case 0x01654c00: return ((IFat*)SP::StateManager())->s14("CellEditor");
-        case 0x01654c01: return ((IFat*)SP::StateManager())->s14("CreatureEditor");
-        case 0x01654c02: return ((IFat*)SP::StateManager())->s14("HutEditor");
-        case 0x01654c04: return ((IFat*)SP::StateManager())->s14("BuildingEditor");
-        case 0x01654c05: return ((IFat*)SP::StateManager())->s14("PlanetEditor");
+        case 0x01654c00: return GetPlayModeFacade()->s14("CellEditor");
+        case 0x01654c01: return GetPlayModeFacade()->s14("CreatureEditor");
+        case 0x01654c02: return GetPlayModeFacade()->s14("HutEditor");
+        case 0x01654c04: return GetPlayModeFacade()->s14("BuildingEditor");
+        case 0x01654c05: return GetPlayModeFacade()->s14("PlanetEditor");
         }
     } else if (toMode == 0x01654c06) {
         switch (fromMode) {
-        case 0x01654c00: return ((IFat*)SP::StateManager())->s14("LevelEditorFromCellGame");
-        case 0x01654c01: return ((IFat*)SP::StateManager())->s14("LevelEditorFromCreatureGame");
-        case 0x01654c02: return ((IFat*)SP::StateManager())->s14("LevelEditorFromTribeGame");
-        case 0x01654c04: return ((IFat*)SP::StateManager())->s14("LevelEditorFromCivilisationGame");
-        case 0x01654c05: return ((IFat*)SP::StateManager())->s14("LevelEditorFromSpaceGame");
+        case 0x01654c00: return GetPlayModeFacade()->s14("LevelEditorFromCellGame");
+        case 0x01654c01: return GetPlayModeFacade()->s14("LevelEditorFromCreatureGame");
+        case 0x01654c02: return GetPlayModeFacade()->s14("LevelEditorFromTribeGame");
+        case 0x01654c04: return GetPlayModeFacade()->s14("LevelEditorFromCivilisationGame");
+        case 0x01654c05: return GetPlayModeFacade()->s14("LevelEditorFromSpaceGame");
         }
     }
     EAString modeName;
@@ -748,7 +748,7 @@ int ChangeEnvironmentMode(int fromMode, int toMode)
     case 0x01654c05: modeName.append("FromSpaceGame"); break;
     case 0x01654c08: modeName.append("FromLoadGame"); break;
     }
-    int nResult = ((IFat*)SP::StateManager())->s14(modeName.c_str());
+    int nResult = GetPlayModeFacade()->s14(modeName.c_str());
     modeName.Release();
     return nResult;
 }
@@ -759,11 +759,11 @@ bool PaintSystemHost::SetPlayMode(int mode)
     if (mode == -2)
         mode = m24;
     if (mode != m20) {
-        const char bTickerEnabled = SP::SimTicker()->SmoothTickToggle();
-        SP::SimTicker()->Enable(0);
-        SP::StateManager()->s10(ChangeEnvironmentMode(m20, mode));
+        const char bTickerEnabled = SimTicker()->SmoothTickToggle();
+        SimTicker()->Enable(0);
+        GetPlayModeFacade()->s10(ChangeEnvironmentMode(m20, mode));
         mb28 = true;
-        SP::SimTicker()->Enable(bTickerEnabled);
+        SimTicker()->Enable(bTickerEnabled);
     }
     return true;
 }

@@ -9,11 +9,6 @@
 #include <stdarg.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Debug {
-struct ReportWriter {  // defined in UTFSpore_Win32/ReportWriter.cpp
-    bool WriteRegisterValues(void const*);  // 0x0091fa10
-    bool WriteRegisterMemoryView(void const*);  // 0x0091fbd0
-}; } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -76,7 +71,9 @@ struct ReportWriter {
     void WriteDisassembly(void* start, unsigned n, void* eip); // 0x91f400
     void WriteSystemInfo();                                    // 0x91ef30
     void WriteApplicationInfo();                               // 0x91f300
+    void WriteRegisterValues(Context* ctx);                    // 0x91fa10
     void WriteModuleList();                                    // 0x91f7c0
+    void WriteRegisterMemoryView(Context* ctx);                // 0x91fbd0
     int  GetTimeString(char* buf, unsigned n, void* tm);       // 0x91eca0
     int  GetDateString(char* buf, unsigned n, void* tm);       // 0x91ecf0
     int  GetAddressLocationString(void* addr, char* buf, unsigned n); // 0x91ee80
@@ -429,13 +426,13 @@ void ExceptionHandlerWin32::WriteExceptionReportInternal(ReportWriter* w)
             WriteHeader();
             WriteCallStack();
             mpReportWriter->r06("Registers");
-            ((EA::Debug::ReportWriter*)mpReportWriter)->WriteRegisterValues(mpExceptionPointers->ContextRecord);
+            mpReportWriter->WriteRegisterValues(mpExceptionPointers->ContextRecord);
             mpReportWriter->r07("Registers");
             mpReportWriter->r06("Modules");
             mpReportWriter->WriteModuleList();
             mpReportWriter->r07("Modules");
             mpReportWriter->r06("Register memory");
-            ((EA::Debug::ReportWriter*)mpReportWriter)->WriteRegisterMemoryView(mpExceptionPointers->ContextRecord);
+            mpReportWriter->WriteRegisterMemoryView(mpExceptionPointers->ContextRecord);
             mpReportWriter->r07("Register memory");
             WriteExtraData();
             mpReportWriter->r05();

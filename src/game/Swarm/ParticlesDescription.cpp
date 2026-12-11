@@ -24,9 +24,6 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned debu
 
 #include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
-struct Elem1C;
-struct Elem1CIter_b0;
-Elem1CIter_b0 Elem1C_ctor_range_off14(Elem1CIter_b0, Elem1CIter_b0, Elem1C*);  // 0x00a993b0
 struct S5 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m9910(float);  // 0x006e9910
 };
@@ -152,7 +149,7 @@ namespace Swarm {
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 
-Vec3 gDefaultVector;              // 0x016792c4
+extern Vec3 gDefaultVector;              // 0x016792c4
 extern float gEmitR;                     // 0x01679158
 extern float gEmitG;                     // 0x0167915c
 extern float gEmitB;                     // 0x01679160
@@ -714,7 +711,7 @@ inline void EA::Swarm::cParticleBBox::Inflate(const Vec3& e, float s)
     }
 }
 
-float gSentinel_15653e0 = 3.402823466e+38f;                     // 0x015653e0
+extern float gSentinel_15653e0;                     // 0x015653e0
 
 inline void EA::Swarm::cParticleBBox::Inflate2(const Vec2& e, float s, float& dy_ref)
 {
@@ -792,6 +789,7 @@ struct Rec7 {
 extern "C" Rec7* __cdecl MoveRec7(Rec7* first, Rec7* last, Rec7* out); // 0x00a7a930
 extern "C" Rec7 __cdecl RotateCopy(const Rec7* first, const Rec7* last, Rec7* dst,
                                    const Rec7* dstEnd);                // 0x00a99350
+extern "C" Rec7 __cdecl RotateCopy2(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
 
 struct RecVec {
     Rec7* mpBegin;                                  // 0x00
@@ -947,7 +945,7 @@ RecVec* RecVec::reserveFill2(const RecVec* src)
 {
     uint32_t n = src->size();
     reserve(n, &src->mpCap);
-    Elem1C_ctor_range_off14(src->mpBegin, src->mpEnd, mpBegin);
+    RotateCopy2(src->mpBegin, src->mpEnd, mpBegin);
     mpEnd = mpBegin + n;
     return this;
 }
@@ -987,7 +985,7 @@ RecVec* RecVec::assignMove(const RecVec& src)
         } else if (size() < n) {
             uint32_t have = size();
             MoveRec7(src.mpBegin, src.mpBegin + have, mpBegin);
-            Elem1C_ctor_range_off14(src.mpBegin + have, src.mpEnd, mpEnd);
+            RotateCopy2(src.mpBegin + have, src.mpEnd, mpEnd);
         } else {
             MoveRec7(src.mpBegin, src.mpEnd, mpBegin);
         }

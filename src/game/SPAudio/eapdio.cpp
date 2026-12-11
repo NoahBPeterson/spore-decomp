@@ -2,9 +2,6 @@
 // Object file: SPAudio/eapdio.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-namespace EA { namespace Audio { namespace Eapd { void canvas_rmoutlet(EA::Audio::Eapd::t_glist*, EA::Audio::Eapd::t_outlet*); } } }  // 0x00a4d610
-namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
-namespace EA { namespace Audio { namespace Eapd { void canvas_rminlet(EA::Audio::Eapd::t_glist*, EA::Audio::Eapd::t_inlet*); } } }  // 0x00a4d440
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
@@ -60,6 +57,8 @@ byte      class_addanything(t_class* c, void* fn);                    // 0x00a47
 bool      class_sethelpsymbol(t_class* c, t_symbol name);             // 0x00a47fc0
 void*     inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2);  // 0x00a49740
 t_outlet* canvas_addoutlet(t_glist* g, void* owner, t_symbol s);      // 0x00a4e0b0
+void      canvas_rminlet(t_glist* g, t_inlet* i);                     // 0x00a4d440
+void      canvas_rmoutlet(t_glist* g, t_outlet* o);                   // 0x00a4d610
 void      outlet_symbol(t_outlet* o, t_symbol s);                     // 0x00a49df0
 void      inlet_setempty(t_inlet* i, t_symbol s);                     // 0x00a49720
 void      outlet_setempty(t_outlet* o, t_symbol s);                   // 0x00a49d10
@@ -86,7 +85,7 @@ struct Obj_s00a6_17b0 {
 namespace Eapd {
 void vinlet_free(TX* x)
 {
-    EA::Audio::Eapd::canvas_rminlet((t_glist*)x->mpCanvas, (t_inlet*)x->mpPort);
+    canvas_rminlet((t_glist*)x->mpCanvas, (t_inlet*)x->mpPort);
 }
 }  // namespace Eapd
 
@@ -151,7 +150,7 @@ void voutlet_symbol(TX* x, t_symbol s)
 namespace Eapd {
 void voutlet_free(TX* x)
 {
-    EA::Audio::Eapd::canvas_rmoutlet((t_glist*)x->mpCanvas, (t_outlet*)x->mpPort);
+    canvas_rmoutlet((t_glist*)x->mpCanvas, (t_outlet*)x->mpPort);
 }
 }  // namespace Eapd
 

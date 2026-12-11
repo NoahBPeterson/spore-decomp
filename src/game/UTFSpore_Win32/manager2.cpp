@@ -32,9 +32,6 @@
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "eastl/list.h"
-struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
-    WindowLayout* GetFocusableAncestor(bool);  // 0x0095fc00
-};
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void SetIdentity();  // 0x0095e7a0
     void SetScaleTranslate(float const*, float const*);  // 0x0095e810
@@ -71,7 +68,7 @@ typedef eastl::intrusive_list_node ListNode;
 extern "C" const unsigned int g_mutexTimeout;         // 0x01440688 (EA::Thread::kTimeoutNone / Infinite)
 static const float g_zeroFloat = -1.0f;                       // 0x013eb1bc (0.0f)
 extern const float g_twoFloat;                        // 0x01470f1c (2.0f)
-uint32_t g_messageMaskTable[29] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 64, 64, 2, 4, 8, 8, 264, 1024, 1024, 16, 32, 512, 32, 1, 1, 1, 1, 64, 64 };               // 0x01440748
+extern uint32_t g_messageMaskTable[29];               // 0x01440748
 
 extern EA::Allocator::ICoreAllocator* __cdecl GetUTFWinAllocator();                                             // 0x009512c0
 extern void __cdecl ProcessPendingTextures();                                                                   // 0x00957d30
@@ -283,6 +280,7 @@ public:
     uint32_t mUserData[8];                          // +0x1ec
 
     char __thiscall AllAncestorsFocusable(int flag);     // 0x0095fbb0
+    RetailWindow* __thiscall GetFocusableAncestor(int);  // 0x0095fc00
 
     static inline RetailWindow* FromChild(ListNode* n) {
         return static_cast<RetailWindow*>(static_cast<ChildListNode*>(n));
@@ -1746,7 +1744,7 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
         }
         if (mContexts[i].mpHiddenFocus == win) {
             if (!SetFocusSlot(i, win->mpWinParent)) {
-                RetailWindow* focusable = ((WindowLayout*)win->mpWinParent)->GetFocusableAncestor(0);
+                RetailWindow* focusable = win->mpWinParent->GetFocusableAncestor(0);
                 SetFocusSlot(i, focusable);
             }
         }

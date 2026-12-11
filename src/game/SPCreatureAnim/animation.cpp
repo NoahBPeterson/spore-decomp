@@ -10,8 +10,6 @@
 #include <string.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-struct PaintSource;
-void FUN_0099f900(int, int, PaintSource*, unsigned int, int);  // 0x0099f900
 int BehaviorLookup(unsigned int*);  // 0x009fc310
 void FUN_009cd930(char*, float*);  // 0x009cd930
 namespace nSPCreatureAnim { namespace latest_version { struct animation_static_data; } }
@@ -240,7 +238,7 @@ struct S99f090 { S99f090* f(); };
 
 // ---- items of slice s0099f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint32_t kAnimElemSize[16];        // 0x015504cc : bytes per channel element, by type nibble
-int g_animSerial = 0;                        // 0x0166b260
+extern int g_animSerial;                        // 0x0166b260
 extern const float g_one;                       // 0x01485720
 extern const float kQuatEpsilon;                // 0x013f11c8 (1e-6)
 typedef unsigned int uint;
@@ -342,7 +340,7 @@ struct AnimPaintDest {
 // ---- items of slice s0099f0b0 end
 
 // ---- items of slice s0099f970 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_quatBlendFlag = 1;              // 0x015504f8
+extern int g_quatBlendFlag;              // 0x015504f8
 typedef uint32_t u32;
 typedef uint8_t u8;
 struct TrackDesc {
@@ -374,6 +372,7 @@ void FindNeighbours(Track* t, int* upper, int* prev, int* lower, int* next);    
 float* QuatBlend(float* out, const float* a, const float* b, float t);               // 0x99cc70
 float* QuatMul(float* out, const float* a, const float* b);                          // 0x99cba0
 float* QuatNormalize(float* out, const float* in, float* lenOut);                    // 0x99cae0
+void CopyFixedKey(int stride, char* data, Channel* chans, u32 count, u32* out);      // 0x99f900
 static inline float Fwd(u32 a, u32 b, float W)
 {
     if (a < b) {
@@ -679,7 +678,7 @@ void AnimWarning(const char* fmt, ...);                                         
 
 // ---- items of slice s009a2c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int  FUN_009a1c20(int, int, int);
-int g_15504e0 = -704643072;
+extern int g_15504e0;
 #pragma inline_depth(0)
 struct S9a1b00 {
   int f(int, int);                                               // 0x9a1b00
@@ -1773,7 +1772,7 @@ bool EvaluateTrack(float time, int upper, Track* trk, u32* out, int* outIndex)
     int lower = lowerIdx;
 
     if (lowerIdx == upper) {
-        FUN_0099f900(lowerIdx, trk->data, trk->channels, count, out);
+        CopyFixedKey(lowerIdx, trk->data, trk->channels, count, out);
     } else {
         u32 t1 = *(u32*)K1;
         char* K0 = data + kc->stride * prevIdx + kc->offset;

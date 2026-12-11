@@ -66,11 +66,6 @@
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-namespace nSPSkinner {
-struct cRTTBuffer {  // defined in SPBake/SPSkinnerPaintRender.cpp
-    void Swap(nSPSkinner::cRTTBuffer*);  // 0x00518b00
-    void EndTriangles();  // 0x00529690
-}; }
 struct IRefCounted;
 IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
 bool FUN_006ad050(char*);  // 0x006ad050
@@ -198,6 +193,7 @@ public:
     virtual void v70();
     virtual void AddJob(cJobBase* pJob, int flags, JobDesc* pDesc);  // +0x74
 };
+IJobManager* JobManager();                                           // 0x0067dd50
 
 // Retail SP::cITextureManager vtable is shifted +1 slot vs dev SP/cITextureManager.h from GetTexture onward
 // (GetTexture(Key) +0x1c, GetTexture(uint,uint) +0x20, HasTexture(Key) +0x24, StallUntilLoaded +0x34,
@@ -1293,7 +1289,7 @@ void cJobBase::Run(int, int, int, int)
         if (!mbDone) {
             JobDesc desc;
             desc.mPriority = 10;
-            SP::Renderer()->AddJob(this, 0, &desc);
+            JobManager()->AddJob(this, 0, &desc);
         }
     } else {
         mbDone = true;
@@ -1316,7 +1312,7 @@ void cJobBase::Schedule()
     if (!mbDone) {
         JobDesc desc;
         desc.mPriority = 10;
-        SP::Renderer()->AddJob(this, 0, &desc);
+        JobManager()->AddJob(this, 0, &desc);
     }
 }
 
@@ -1620,8 +1616,10 @@ struct RTTBufferOps_3c0 : public cRTTBuffer {
     void WriteMask_00529280(bool r, bool g, bool b, bool a);         // 0x00529280
     unsigned int BeginTriangles_00529520(unsigned int count);        // 0x00529520
     void Vertex_005295b0(const Vec2f_3c0& pos, const Vec2f_3c0& uv, const Vec3f_3c0& norm, uint32_t color); // 0x005295b0
+    void EndTriangles_00529690();                                    // 0x00529690
     void DrawQuad_005296b0(const Vec2f_3c0& a, const Vec2f_3c0& b, uint32_t color); // 0x005296b0
     void EndDraw_00529bf0();                                         // 0x00529bf0
+    void Swap_00518b00(RTTBufferOps_3c0* o);                         // 0x00518b00
 };
 static inline void SetParam_3c0(RTTBufferOps_3c0* buf, int idx, const Vec4f_3c0& v)
 {
@@ -1661,7 +1659,7 @@ bool cPaintDilateJob::Render()
         buf->Vertex_005295b0(Vec2f_3c0(kOne,  kOne),  zeroUV, zeroNormal, col1);
         buf->Vertex_005295b0(Vec2f_3c0(kZero, kOne),  zeroUV, zeroNormal, col1);
         buf->Vertex_005295b0(Vec2f_3c0(kZero, kZero), zeroUV, zeroNormal, col1);
-        ((nSPSkinner::cRTTBuffer*)buf)->EndTriangles();
+        buf->EndTriangles_00529690();
 
         cMesh* mesh = PaintMeshOf(PaintSystem());
         SP::cSkinObject* pSkin = GetCreatureSkin(PaintSystem());
@@ -1680,7 +1678,7 @@ bool cPaintDilateJob::Render()
                     zeroNormal, c0);
             }
             remaining -= triGot;
-            ((nSPSkinner::cRTTBuffer*)buf)->EndTriangles();
+            buf->EndTriangles_00529690();
         }
         buf->WriteMask_00529280(true, true, true, true);
         buf->EndDraw_00529bf0();
@@ -1700,7 +1698,7 @@ bool cPaintDilateJob::Render()
         SetTex_3c0(target, 0, buf->mTexture);
         target->DrawQuad_005296b0(Vec2f_3c0(kZero, kZero), Vec2f_3c0(kOne, kOne), 0xffffffffu);
         target->EndDraw_00529bf0();
-        ((nSPSkinner::cRTTBuffer*)target)->Swap(buf);
+        target->Swap_00518b00(buf);
         ScratchSlots<14>();
     }
     if (buf != srcBuf) {
@@ -1709,7 +1707,7 @@ bool cPaintDilateJob::Render()
         SetTex_3c0(target, 0, buf->mTexture);
         target->DrawQuad_005296b0(Vec2f_3c0(kZero, kZero), Vec2f_3c0(kOne, kOne), 0xffffffffu);
         target->EndDraw_00529bf0();
-        ((nSPSkinner::cRTTBuffer*)target)->Swap(buf);
+        target->Swap_00518b00(buf);
         ScratchSlots<14>();
     }
     mStage = mStage + capN;

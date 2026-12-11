@@ -18,37 +18,6 @@ extern "C" char g_16c45b4[];
 #include <stdlib.h>
 #include "SP/cGonzagoTimer.h"
 #include "SP/GameMode.h"
-#include "SP/GonzagoSystems.h"
-#include "rw/math/fpu/VectorTemplates.h"
-namespace SP {
-struct cPropertyList {  // defined in SPGonzago/SPCastingManager.cpp
-    unsigned int GetModificationCount() const;  // 0x006237a0
-}; }
-struct MatOwner {  // defined in SPEngine/_at_006b0000.cpp
-    void SetB(int, int);  // 0x006ba840
-};
-struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void* e580();  // 0x00c0e580
-};
-struct cCreatureFactory {  // defined in SPGonzago/SPCreatureBase.cpp
-    void* FUN_00c201a0(char, void*, void*);  // 0x00c201a0
-};
-struct Matrix33T;
-Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
-namespace SP { class cPropertyList; }
-namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
-class cVObj;
-struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    cVObj* FUN_00c1d400(unsigned int, unsigned int);  // 0x00c1d400
-    cVObj* FUN_00c1d460(unsigned int, unsigned int);  // 0x00c1d460
-};
-struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    int Selector();  // 0x00a02bd0
-};
-namespace Simulator {
-struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void UpdateEffects();  // 0x00c8aa60
-}; }
 float SseClamp01(float);  // 0x005a6e00
 extern int* gListSentinel;        // 0x016b44f0
 extern int* gField_15fd918;               // 0x015fd918
@@ -117,6 +86,7 @@ public:
     bool FUN_00c0b780();                             // 0x00c0b780
     bool FUN_00c0b7a0();                             // 0x00c0b7a0
     bool FUN_00c0c0e0();                             // 0x00c0c0e0
+    void FUN_00c201a0(bool v, u32 a, u32 b);         // 0x00c201a0
 };
 class cEffect {
 public:
@@ -200,6 +170,7 @@ struct Transform {
     float scale;
     Mat3  rot;
     Transform();                                  // 0x00409930
+    void SetB(const Vec3& up, const Vec3& dir);   // 0x006ba840 (MatOwner::SetB)
     void SetPosition(const Vec3& v) { flags |= 4; ++count; pos = v; }
     void SetScale(float s) { scale = s; ++count; }
 };
@@ -209,11 +180,14 @@ struct cPlanetModel_s00e8_c120 {
 };
 cPlanetModel_s00e8_c120* PlanetModel();                      // 0x00b3d350
 bool Vector3Equal(const Vec3* a, const Vec3* b);  // 0x004232c0 (cdecl)
+float* Matrix3FromQuaternion(float* out, const void* q);   // 0x0059c190 (cdecl)
+bool GetFloatProperty(const void* obj, u32 id, float* out); // 0x0040cf10 (cdecl)
 extern Vec3  gReferencePos;       // 0x0167ea30
 extern Vec3  gZeroVec;            // 0x016c4bd8
 void* FUN_00e8bca0(void* self, void* tracked);   // 0x00e8bca0
 void  FUN_00e92a10(void* c);       // 0x00e92a10
 struct cPropertyList_s00e8_c120 {
+    int GetModificationCount();       // 0x006237a0
 };
 struct cTerrainRecord {
     char pad[0x30];
@@ -223,6 +197,7 @@ struct cTerrainRecord {
 struct cTerrainMgr {
     cTerrainRecord* Fn2();            // 0x00b1de80
 };
+cTerrainMgr* GetTerrainMgr();                               // 0x00b3d320
 struct cGameState { char pad[0xcc]; int mMode; };
 extern cGameState* gGameState;                              // 0x016c7aa4
 struct cIVisualEffect {
@@ -273,6 +248,7 @@ struct cEffectsMgr {
     bool mEnabled;
     void Place(Transform* t, float f);   // 0x00ac7680
 };
+cEffectsMgr* GetEffectsMgr();            // 0x00b3d370
 struct cMsgTarget {
 virtual void s0();
 virtual void s1();
@@ -367,8 +343,10 @@ public:
     bool mbF90;                                   // +0xf90
 
     void SetLOD(int lod);                         // 0x00c0c300
+    const Vec3* GetBasePosition();                // 0x00c0e580
     bool FUN_00c0c130();                          // 0x00c0c130
     bool FUN_00c0c0e0();                          // 0x00c0c0e0
+    void SetEffectParam(bool v, u32 hash, u32 id);   // 0x00c201a0
     cMsgTarget* FindEffect(u32 id);               // 0x00c14e70
     void KillEffect(u32 id, int flag);            // 0x00c17350
     void CreateEffect(u32 hash, u32 id);          // 0x00c1d400
@@ -654,7 +632,7 @@ void SP::cCreatureView::CreatureCitizenUpdate(cCreature* p)
     UpdateInteractionEffects();
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         bool v = (p->mB62 != 0) && (p->mB5e == 0);
-        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(v, g_15a881c, 0x372a3c5);
+        mpCreature->FUN_00c201a0(v, g_15a881c, 0x372a3c5);
     }
 }
 
@@ -687,15 +665,15 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         return;
 
     // Refresh the squared LOD radii when the terrain property list changed.
-    cTerrainRecord* terrain = ((cTerrainMgr*)SP::GameModeManager())->Fn2();
+    cTerrainRecord* terrain = GetTerrainMgr()->Fn2();
     if (terrain) {
-        int mods = terrain->mpProps ? ((SP::cPropertyList*)terrain->mpProps)->GetModificationCount() : 0;
+        int mods = terrain->mpProps ? terrain->mpProps->GetModificationCount() : 0;
         int version = terrain->mVersion + mods;
         if (version != gTerrainPropVersion) {
             gTerrainPropVersion = version;
-            SP::GetFloatProperty(terrain, 0x52583bc, &gLodNearSq);
+            GetFloatProperty(terrain, 0x52583bc, &gLodNearSq);
             gLodNearSq = gLodNearSq * gLodNearSq;
-            SP::GetFloatProperty(terrain, 0x52583d4, &gLodMidSq);
+            GetFloatProperty(terrain, 0x52583d4, &gLodMidSq);
             gLodMidSq = gLodMidSq * gLodMidSq;
         }
     }
@@ -755,18 +733,18 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
     }
 
     // Ground-contact effect for selected / interactable creatures.
-    cEffectsMgr* fx = (cEffectsMgr*)SP::BlobShadowManager();
+    cEffectsMgr* fx = GetEffectsMgr();
     if (fx->mEnabled) {
         cEffectState* es = mpOverheadEffect->mpState;
         if (es && Bit(es->mFlags, 14) && !Bit(es->mFlags, 18)
             && mpCreature->IsReady() && mpCreature->mbF90) {
             Transform tr;
-            Vec3 p = *((CCM_s00c0_ddb0*)mpCreature)->e580();
+            Vec3 p = *mpCreature->GetBasePosition();
             if (Vector3Equal(&p, &gZeroVec))
                 p = *mpCreature->GetPosition();
             Vec3 dir;
             PlanetModel()->FUN_00b7e3b0(&dir, &p);
-            ((MatOwner*)&tr)->SetB(Vec3(0.0f, 0.0f, 1.0f), dir);
+            tr.SetB(Vec3(0.0f, 0.0f, 1.0f), dir);
             const Vec3* w = &p;
             Vec3 surf;
             if (!mpCreature->mOnPlanet)
@@ -783,7 +761,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
     cCreatureState* cs = mpCreature->mpState;
     if (cs->mCount648 > 0) {
         bool v = mpCreature->mfE58 > 0.0f;
-        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(v, 0x5e361462, 0x73e4cdf);
+        mpCreature->SetEffectParam(v, 0x5e361462, 0x73e4cdf);
         cMsgTarget* t = mpCreature->FindEffect(0x73e4cdf);
         if (t) SEND_SCALE(t, mpCreature, GetScale);
     } else {
@@ -793,13 +771,13 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
 
     if (mpCreature->mpState->mCount69c > 0) {
         bool v = mpCreature->FUN_00c0c130();
-        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(v, 0xdca300c0, 0x77492d8);
+        mpCreature->SetEffectParam(v, 0xdca300c0, 0x77492d8);
         cMsgTarget* t = mpCreature->FindEffect(0x77492d8);
         if (t) SEND_SCALE(t, mpCreature, GetScale);
     }
 
     if (mpCreature->mpState->mCount694 > 0) {
-        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(mpCreature->mbBB0, 0xdaee4c72, 0x7e2fedf);
+        mpCreature->SetEffectParam(mpCreature->mbBB0, 0xdaee4c72, 0x7e2fedf);
         cMsgTarget* t = mpCreature->FindEffect(0x7e2fedf);
         if (t) SEND_SCALE(t, mpCreature, GetScale);
     } else {
@@ -809,7 +787,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
 
     {
         bool v = mpCreature->mbE68 && !mpCreature->mbB5E;
-        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(v, 0xc29a026f, 0x7a16140);
+        mpCreature->SetEffectParam(v, 0xc29a026f, 0x7a16140);
         cMsgTarget* t = mpCreature->FindEffect(0x7a16140);
         if (t) SEND_SCALE(t, mpCreature, GetScale);
     }

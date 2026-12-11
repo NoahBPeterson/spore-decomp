@@ -9,10 +9,6 @@
 #include <intrin.h>
 #include <string.h>
 #include <emmintrin.h>
-int DecodeBitProb(BitState*);  // 0x00fcef80
-void FUN_00fcf9a0(int, int, int, unsigned char, int*);  // 0x00fcf9a0
-void FUN_00fcf770(int, short*, int);  // 0x00fcf770
-int FUN_00fcf600(int);  // 0x00fcf600
 struct BitState;
 int DecodeBit(BitState*, int);  // 0x00fcef00
 struct BitCache;
@@ -105,6 +101,7 @@ extern u32 g_bitMask[];    // 0x14923e8
 // ---- items of slice s00fce1e0 end
 
 // ---- items of slice s00fcf130 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" int  FUN_00fcef80(int reader);                    // 0xfcef80  get bit
 // Smallest value each coefficient token stands for (the extra bits are added on top).
 extern const int kDctTokenBaseValue[11] = { 0, 1, 2, 3, 4, 5, 7, 11, 19, 35, 67 };
 // Coefficient context band of each scan position (position 0 is never looked up).
@@ -200,7 +197,10 @@ struct Vp6Ctx
     u8   pad35c[(0x3b62 - 0x35c)];
     u8   mDecode3b62;           // +0x3b62
 };
+u32 FUN_00fcf600(Vp6Ctx* c);
 u32 FUN_00fcf660(Vp6Ctx* c, u32 prev, u32 tok);
+void FUN_00fcf770(Vp6Ctx* c, void* out, int n);
+void FUN_00fcf9a0(Vp6Ctx* c, int plane, u32 x, int n, void* out);
 // ---- items of slice s00fcfe60 end
 
 // @ 0x00fc85b0
@@ -640,8 +640,8 @@ byte FUN_00fcf330(int p, short* out, int ch)
 int FUN_00fcf600(int p)
 {
     int r = p + 0x10c;
-    int v = DecodeBitProb((BitState*)r) * 2;
-    v += DecodeBitProb((BitState*)r);
+    int v = FUN_00fcef80(r) * 2;
+    v += FUN_00fcef80(r);
 
     switch (v) {
     case 0:  return 0;

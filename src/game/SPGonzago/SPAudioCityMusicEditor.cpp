@@ -8,8 +8,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern const float  gRealOne;         // 0x01485720 (_HK_REAL_ONE)
 static const float gConst1486110 = 5.0f;    // 0x01486110
-uint32_t gEditorSoundHandles[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };   // 0x01487198
-uint32_t gListBase1440aec = 0xfffffffc; // 0x01440aec
+extern uint32_t     gEditorSoundHandles[6];   // 0x01487198
+extern uint32_t     gListBase1440aec; // 0x01440aec
 #include <math.h>
 #include "SP/cGameNounManager.h"
 #include "EA/COM/IRefCount.h"
@@ -19,50 +19,6 @@ using EA::COM::IRefCount;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-class cPlayerCityMusic;
-namespace EA { namespace Trace { class ILogReporter; } }
-namespace eastl { struct sp_vector_allocator; }
-namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
-    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
-}; }
-struct cCityMusicLoadSave {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
-    void SetMusic(cPlayerCityMusic*);  // 0x00ea23a0
-};
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-namespace SP { namespace Audio {
-struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
-    void LoopMelody();  // 0x00ea3120
-    void RedrawMelody(int);  // 0x00ea3420
-    void Shutdown();  // 0x00ea3ed0
-    void ReloadConfig();  // 0x00ea3f10
-    void Update();  // 0x00ea3b50
-}; } }
-namespace SP { namespace Audio {
-struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
-    void PlayMelody(unsigned int);  // 0x00eaceb0
-    void PlayNote(unsigned int);  // 0x00eacf10
-    void FUN_00ead090(int, float);  // 0x00ead090
-}; } }
-struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
-    void Scale(float const*);  // 0x0095ea30
-};
-namespace RetailCityMusic {
-struct cCityMusicLoadSave {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
-    void Load();  // 0x00ea20a0
-}; }
-struct cCityMusicLoadSave_s00ea_28f0 {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
-    void SaveDialog();  // 0x00ea2a60
-};
-struct cCityMusicNoteEditor {  // defined in SPGonzago/SPHerdEffects.cpp
-    void SetSoundProperty(bool);  // 0x00ea3040
-};
-struct PlayerMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
-    void AddNote(unsigned int*);  // 0x00eaf510
-};
-struct cPlayerCityMusic_s00eb_0ea0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
-    void ResetUndoBuffer();  // 0x00eb10d0
-    void AddUndoState();  // 0x00eb1170
-};
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Audio::IConfiguration;
@@ -165,6 +121,7 @@ struct cAmbienceLayerManager {
     uint8_t         mCurveB[0x364];               // +0x450 (ResponseCurve)
     uint8_t         mItSamplePts[0x40];           // +0x7b4
 };
+void*       EA_GetSystemAT(void);                       // 0x00a206f0
 void        __cdecl RecordEvent4(uint id, uint hash, float value, uint extra); // 0x00435f40
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {
@@ -174,6 +131,8 @@ struct Thiscall {
     void  FUN_00e9fca0();                        // 0x00e9fca0 (SetupLayers)
     void  SetWindow(IWnd* w);                    // 0x00e9fe90 (cWindowPulse::SetWindow)
     void  SetMusicNote(void* m);                 // 0x00ea2d50 (cCityMusicNoteEditor::SetMusic)
+    void  SetMusicLoad(void* m);                 // 0x00ea23a0 (cCityMusicLoadSave::SetMusic)
+    void  ResetUndoBuffer();                     // 0x00eb10d0
     unsigned char FUN_00ead820();                // 0x00ead820 (returns char)
     unsigned char FUN_00ead840();                // 0x00ead840 (returns char)
     void  FUN_00ea3b50();                        // 0x00ea3b50 (cCityMusicNoteEditor::Update)
@@ -355,6 +314,7 @@ struct PulseVec {
 
     ~PulseVec();                                                    // 0x00ea0e60
     void insert(void* pos, u32 n, void* value);                     // 0x00ea1220 (ret 0xc)
+    void erase(void* first, void* last);                            // 0x00e25bd0
 };
 struct cPlayerCityMusicConfig {
     void* mpVtbl;              // +0x00 (editor+0x10)
@@ -474,7 +434,7 @@ extern "C" void* memcpy(void* d, const void* s, u32 n);
 extern "C" void* memmove(void* d, const void* s, u32 n);
 extern "C" void  PlayEditorSound(u32 id, u32 a, float vol, int b);             // 0x00?? (EditorUtils)
 extern "C" IWinButton* InterfaceCastButton(void* p);                          // 0x005ca960
-extern const u32 DAT_01487198[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };        // editor sound ids
+extern const u32 DAT_01487198[6];        // editor sound ids
 // ---- items of slice s00ea0910 end
 
 // @ 0x00e9fe40
@@ -557,7 +517,7 @@ void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music)
     }
     ((Thiscall*)(void*)self->mpMusic)->ResetUndoBuffer();
     ((Thiscall*)(void*)self->mpNoteEditor)->SetMusicNote(music);
-    ((cCityMusicLoadSave*)(void*)self->mpLoadSave)->SetMusic(music);
+    ((Thiscall*)(void*)self->mpLoadSave)->SetMusicLoad(music);
 }
 
 // @ 0x00ea0010
@@ -573,7 +533,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
         do {
             RecordEvent4(*(uint32_t*)((char*)gEditorSoundHandles + off), 0xdb83a083, 1.0f, 0);
             uint32_t v = *(uint32_t*)((char*)gEditorSoundHandles + off);
-            AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
+            AudioSystem* sys = (AudioSystem*)EA_GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab38);
                 sys->Slot40(0x3475385, v);
@@ -581,7 +541,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
                 sys->Slot58();
             }
             v = *(uint32_t*)((char*)gEditorSoundHandles + off);   // read again for the second message
-            sys = (AudioSystem*)EA::Audio::GetSystemAT();
+            sys = (AudioSystem*)EA_GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab38);
                 sys->Slot40(0x3475385, v);
@@ -595,7 +555,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
         do {
             RecordEvent4(*(uint32_t*)((char*)gEditorSoundHandles + off), 0xdb83a083, 0.0f, 0);
             uint32_t v = *(uint32_t*)((char*)gEditorSoundHandles + off);
-            AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
+            AudioSystem* sys = (AudioSystem*)EA_GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab40);
                 sys->Slot40(0x3475385, v);
@@ -603,7 +563,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
                 sys->Slot58();
             }
             v = *(uint32_t*)((char*)gEditorSoundHandles + off);   // read again for the second message
-            sys = (AudioSystem*)EA::Audio::GetSystemAT();
+            sys = (AudioSystem*)EA_GetSystemAT();
             if (sys) {
                 sys->Slot38(0x407ab40);
                 sys->Slot40(0x3475385, v);
@@ -633,10 +593,10 @@ void __fastcall FUN_00ea0200(cCityMusicEditor* self, void* edx)
         if (e->mpWindow) {
             float a = 0.0f;
             float b = 0.0f;
-            AudioSystem* sys = (AudioSystem*)EA::Audio::GetSystemAT();
+            AudioSystem* sys = (AudioSystem*)EA_GetSystemAT();
             if (sys)
                 sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xad57725a, (void**)&a);
-            sys = (AudioSystem*)EA::Audio::GetSystemAT();
+            sys = (AudioSystem*)EA_GetSystemAT();
             if (sys)
                 sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xdf08e251, (void**)&b);
             float v = (b + a) * gConst1486110 + gRealOne;
@@ -1113,8 +1073,8 @@ void cCityMusicEditor_s00ea_0910::Shutdown()
         RemoveHandler(pServer, mHandler.mpField04, mHandler.mpField08,
                       mHandler.mpField0c, mHandler.mpField10);
     }
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mPulses)->erase(mPulses.mpBegin, mPulses.mpEnd);
-    ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Shutdown();
+    mPulses.erase(mPulses.mpBegin, mPulses.mpEnd);
+    mpNoteEditor->FUN_00ea3ed0();
     mpLoadSave->FUN_00ea26f0();
     mpLayout->Shutdown(1);
 }
@@ -1187,7 +1147,7 @@ void __fastcall FUN_00ea1570(cCityMusicEditor_s00ea_0910* self)
         u32 zero = 0;
         self->mPulses.insert(self->mPulses.mpEnd, want - have, &zero);
     } else {
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&self->mPulses)->erase((char*)self->mPulses.mpBegin + want * 4, self->mPulses.mpEnd);
+        self->mPulses.erase((char*)self->mPulses.mpBegin + want * 4, self->mPulses.mpEnd);
     }
 
     for (u32 i = 0; i < want; ++i) {
