@@ -21,3 +21,7 @@
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetEditMode@SP@@YAPAXXZ  00d1bf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?IsHUDHidden@SP@@YAHXZ  00d2e490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?DefaultColor@SP@@YAPBMXZ  006bb610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?EapdGetSingletonPtr@SP@@YAPAXXZ  00a67c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetCurrentDNA@SP@@YAMXZ  00d2e350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?CreatureFlags@SP@@YAPAXXZ  00d2e340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?SpeciesArchetypes@SP@@YAPAXXZ  00d1e660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

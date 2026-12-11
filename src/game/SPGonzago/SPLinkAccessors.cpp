@@ -215,3 +215,39 @@ float const * SP::DefaultColor()
 {
     return g_1606d44;
 }
+
+extern "C" void * g_16758d4;     // the EAPD audio system singleton
+extern "C" float g_169e398;      // the current DNA amount
+extern "C" char g_169e370[];     // creature mode flags
+extern "C" char g_169de30[];     // species archetype table
+
+namespace SP {
+void * EapdGetSingletonPtr();
+float GetCurrentDNA();
+void * CreatureFlags();
+void * SpeciesArchetypes();
+}
+
+// @ 0x00a67c60
+void * SP::EapdGetSingletonPtr()
+{
+    return g_16758d4;
+}
+
+// @ 0x00d2e350
+float SP::GetCurrentDNA()
+{
+    return g_169e398;
+}
+
+// @ 0x00d2e340
+void * SP::CreatureFlags()
+{
+    return g_169e370;
+}
+
+// @ 0x00d1e660
+void * SP::SpeciesArchetypes()
+{
+    return g_169de30;
+}
