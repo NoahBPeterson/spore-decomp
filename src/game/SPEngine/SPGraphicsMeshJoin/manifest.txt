@@ -24,3 +24,5 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AsRef@?$cEltArrayT@UcSPVector3@@@SP@@QAE?AU?$cEltArrayRefT@UcSPVector3@@@2@XZ  007217c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??$copy_backward@UChartRec@@@eastl@@YAPAUChartRec@@PAU1@00@Z  00723cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??$uninitialized_copy_ptr@UChartRec@@@eastl@@YAPAUChartRec@@PAU1@00@Z  00723c20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??$uninitialized_copy_ptr@UcClusterInfo@SP@@@eastl@@YAPAUcClusterInfo@SP@@PAU12@00@Z  00721f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??$uninitialized_copy@UcClusterInfo@SP@@@eastl@@YA?AU?$generic_iterator@UcClusterInfo@SP@@@0@U10@00@Z  00721e50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

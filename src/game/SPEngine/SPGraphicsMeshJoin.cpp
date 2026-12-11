@@ -3455,3 +3455,9 @@ template ChartRec* eastl::uninitialized_copy_ptr<ChartRec>(ChartRec*, ChartRec*,
 
 // @ 0x00723cb0
 template ChartRec* eastl::copy_backward<ChartRec>(ChartRec*, ChartRec*, ChartRec*);
+
+// @ 0x00721f50
+template SP::cClusterInfo* eastl::uninitialized_copy_ptr<SP::cClusterInfo>(SP::cClusterInfo*, SP::cClusterInfo*, SP::cClusterInfo*);
+
+// @ 0x00721e50
+template eastl::generic_iterator<SP::cClusterInfo> eastl::uninitialized_copy<SP::cClusterInfo>(eastl::generic_iterator<SP::cClusterInfo>, eastl::generic_iterator<SP::cClusterInfo>, eastl::generic_iterator<SP::cClusterInfo>);
