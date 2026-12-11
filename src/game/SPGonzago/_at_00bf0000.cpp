@@ -41,6 +41,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct T12;
 struct cCity_s00ca_75e0;
 namespace SP { class cCivilization_s00cf_e160; }

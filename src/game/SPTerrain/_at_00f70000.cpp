@@ -26,6 +26,7 @@ extern "C" char g_148ff18[];
 using rw::math::vpu::Vector2;
 #include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace EA {
 namespace Random {
