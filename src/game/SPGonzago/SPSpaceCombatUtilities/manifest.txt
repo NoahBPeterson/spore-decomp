@@ -23,3 +23,4 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?Init@cSPSpaceCombatTuning@SP@@QAEXXZ  0102b190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102b620@@YAXXZ  0102b620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetCreatureColorProperty@@YADPAX0@Z  0102c720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetSpaceCombatTuning@SP@@YAPAXXZ  01029940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -486,3 +486,12 @@ bool ShaderMsgHandler::OnMessage(int msg, void* obj)
     }
     return false;
 }
+
+extern char gSpaceRelationshipTuning[];
+namespace SP { void* GetSpaceRelationshipTuning(); }
+
+// @ 0x010407c0
+void* SP::GetSpaceRelationshipTuning()
+{
+    return gSpaceRelationshipTuning;
+}

@@ -1262,3 +1262,13 @@ int* HashTableEraser::eraseNode(int* out, HashNodeBase* self, HashNodeBase* root
     this->mnElementCount = this->mnElementCount - 1;
     return out;
 }
+
+namespace EA { namespace Messaging { class Server; }}
+EA::Messaging::Server* gMessageServer;  // 0x016514cc
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); }}
+
+// @ 0x00883860
+EA::Messaging::Server* EA::Messaging::GetServer()
+{
+    return gMessageServer;
+}

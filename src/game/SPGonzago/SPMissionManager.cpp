@@ -3486,3 +3486,11 @@ void InitE229()
     ADD3(8, "mTutorialMissionStates",     0x361c38d, 0x5c, IRead<M8>, IWrite<M8>, NoopRT, NoopWT, IValid<M8>, IToXml<M8>)
 }
 }  // namespace Simulator
+
+namespace SP { void* GetMissionManager(); }
+
+// @ 0x00feb9f0
+void* SP::GetMissionManager()
+{
+    return gMissionManagerInstance;
+}

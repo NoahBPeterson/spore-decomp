@@ -1747,3 +1747,12 @@ char GetCreatureColorProperty(void* pObject, void* pOut)
         GetPropertyAsColorRGB(gColorProperties, nProperty, pOut) != 0)
         return 1;
     return 0;}
+
+extern char gSpaceCombatTuning[];
+namespace SP { void* GetSpaceCombatTuning(); }
+
+// @ 0x01029940
+void* SP::GetSpaceCombatTuning()
+{
+    return gSpaceCombatTuning;
+}

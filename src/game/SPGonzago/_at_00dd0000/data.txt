@@ -12,3 +12,4 @@
 015a3024 gViewRatioDen
 016a10cc gZeroTranslation
 016a10e0 gIdentityRotation
+016a0b08 gpGalaxyStarLinks

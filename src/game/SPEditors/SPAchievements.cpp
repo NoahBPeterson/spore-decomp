@@ -1306,3 +1306,12 @@ void __cdecl cb_67a850(void* p)
     if (o)
         ((void (__thiscall*)(void*))VT(o)[2])(o);
 }
+
+void* gAchievementsController;  // 0x015fc250
+namespace SP { namespace Achievements { void* GetController(); }}
+
+// @ 0x00675250
+void* SP::Achievements::GetController()
+{
+    return gAchievementsController;
+}
