@@ -142,19 +142,42 @@ struct DWARF2File : B, FileStream {
 // ---- items of slice s009186e0 end
 
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl memcpy_thunk(void* dst, const void* src, unsigned n);        // 0x011e0744
+struct StrAlloc885fa0 { void Allocate(unsigned int n); };                              // 0x00885fa0 (basic_string: allocate; sets begin, end, capacity)
 #pragma intrinsic(_ReadWriteBarrier)
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 struct StrBase {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator; char* mpPoolBegin;
     StrBase() {}
-    StrBase(const StrBase& o);                       // 0x00886780
+    __declspec(noinline) StrBase(const StrBase& o)    // 0x00886780
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mpPoolBegin = o.mpPoolBegin;
+        ((StrAlloc885fa0*)this)->Allocate((unsigned)(o.mpEnd - o.mpBegin) + 1);
+        memcpy_thunk(mpBegin, o.mpBegin, (unsigned)(o.mpEnd - o.mpBegin));
+        mpEnd = mpBegin + (o.mpEnd - o.mpBegin);
+        *mpEnd = 0;
+    }
     void DeallocateSelf()                            // 0x00919a40
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
             operator delete[](mpBegin);
     }
     ~StrBase() { DeallocateSelf(); }
-    StrBase& assign(const char* first, const char* last);  // 0x009199c0
+    __declspec(noinline) StrBase& assign(const char* first, const char* last)  // 0x009199c0
+    {
+        const unsigned n = last - first;
+        if (n <= (unsigned)(mpEnd - mpBegin)) {
+            memcpy_thunk(mpBegin, first, n);
+            erase(mpBegin + n, mpEnd);
+        } else {
+            memcpy_thunk(mpBegin, first, mpEnd - mpBegin);
+            append(first + (mpEnd - mpBegin), last);
+        }
+        return *this;
+    }
     char* erase(char* f, char* l) { if (f != l) { memmove(f, l, (mpEnd - l) + 1); mpEnd -= (l - f); } return f; }
     void append(const char* first, const char* last);  // 0x00942e50
     StrBase& append(uint32_t c);                       // 0x00924c60
@@ -773,22 +796,35 @@ FixedString::FixedString()
 // @ 0x00919a80
 void FixedString::swap(FixedString& o)
 {
-    // Retail hands the argument through to noinline operator= calls, so the
-    // assignments must not be visible to the optimizer here.  The temporary
-    // is read as a plain StrBase so its destructor is not inlined into the
-    // tail (retail calls the noinline assign on the second one).
-    FixedString& other = o;
-    if (&mAllocator == &other.mAllocator) {
-        char* t;
-        t = mpBegin; mpBegin = o.mpBegin; o.mpBegin = t;
-        t = mpEnd; mpEnd = o.mpEnd; o.mpEnd = t;
-        t = mpCapacity; mpCapacity = o.mpCapacity; o.mpCapacity = t;
+    struct SwapHelper {
+        static inline void swap_ptr(char*& a, char*& b) {
+            char* t = a;
+            a = b;
+            b = t;
+        }
+    };
+    if (&mAllocator == &o.mAllocator) {
+        SwapHelper::swap_ptr(mpBegin, o.mpBegin);
+        SwapHelper::swap_ptr(mpEnd, o.mpEnd);
+        SwapHelper::swap_ptr(mpCapacity, o.mpCapacity);
         return;
     }
-    const StrBase temp(*this);
+    // The saved copy is placement-constructed into a stack buffer, so it has no
+    // implicit destructor.  Retail reads its begin pointer once (into EDI), hands
+    // that register to the second assign and reuses it when freeing the buffer.
+    struct Saved : StrBase {
+        static void* operator new(unsigned int, void* p) { return p; }
+        Saved(const StrBase& s) : StrBase(s) {}
+    };
+    char buf[sizeof(StrBase)];
+    Saved& temp = *new (buf) Saved(*this);
     StrBase::operator=(o);
-    if (temp.mpBegin != temp.mpEnd)
-        o.assign(temp.mpBegin, temp.mpEnd);
+    char* tb = temp.mpBegin;
+    StrBase& ro = o;
+    if (&temp != &ro)
+        ro.assign(tb, temp.mpEnd);
+    if ((temp.mpCapacity - tb) > 1 && tb != 0 && tb != temp.mpPoolBegin)
+        operator delete[](tb);
 }
 
 // @ 0x00919b20

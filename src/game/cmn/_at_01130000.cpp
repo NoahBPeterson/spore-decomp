@@ -654,8 +654,8 @@ extern "C" int __cdecl FUN_01132fb0(int p1, int p2, int p3, int p4, int p5, int 
 int __cdecl FUN_01132fe0(uint8_t* p)
 {
 	*(uint16_t*)(p + 8) = 0x1000;
-	*(uint16_t*)(p + 0xc) = 0xffff;
 	*(uint16_t*)(p + 0xa) = 0x1000;
+	*(uint16_t*)(p + 0xc) = 0xffff;
 	p[2] = 0x7f;
 	p[0] = 0x7f;
 	p[3] = 0x7f;
