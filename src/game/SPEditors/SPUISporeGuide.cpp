@@ -16,6 +16,13 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+};
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
+void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
@@ -26,7 +33,7 @@ struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
 struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
     void GatherUnprocessed(void*);  // 0x00838350
 };
-int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
+extern "C" int Sprintf16(short*, wchar_t const*, ...) throw(...);  // 0x009399c0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s00671840 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -34,8 +41,8 @@ struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
 typedef void* (__thiscall *FnV0)(void*);
 typedef void* (__thiscall *FnV0i)(void*, int);
-void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
-void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
+inline void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
+inline void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
 
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
@@ -46,15 +53,11 @@ struct EString {
 };
 // cXHTMLFrameSet (embedded in GuidePage at +8); every member reads `this` in ecx.
 struct FrameSet {
-  void Ctor(int a); void Dtor(); void Clear(); void Release();
-  void FUN_00996280(unsigned a, unsigned b, unsigned c, unsigned d);  // 0x00996280
-  bool FindFrames(void* pWindow, int frameSetId);                      // 0x009979f0
-  void* GetFrame(void* key);                                           // 0x00996d40
+  void Ctor(int a); void Dtor(); void Release();
 };
 // UTFWinExtras::WinXHTML (the frame GuidePage keeps at +0x6c); both members are thiscall.
 struct WinXHTML {
   void SetScrollbarDrawable(int which, void* drawable);  // 0x009941e0
-  void FUN_00992dc0(unsigned flags, bool set);       // 0x00992dc0
 };
 extern "C" void* FUN_006723e0(void* pObject);  // 0x006723e0, cdecl: interface_cast<IScrollbarDrawable>(pObject)
 void operator_delete_(void* p);
@@ -74,12 +77,10 @@ struct Detokenizer {
 };
 struct DetokSink {
   bool ProcessString(const unsigned short* a, void* b);   // 0x006b5bd0
-  void Assign(void* begin, void* end);                    // 0x00423650
 };
 // ---- items of slice s00671840 end
 
 // ---- items of slice s00673c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void DeleteObj(void* p);   // 0x00f47380
 struct EStr {
     unsigned short* mpBegin;     // +0x00
     unsigned short* mpEnd;       // +0x04
@@ -88,7 +89,6 @@ struct EStr {
     unsigned short* mpInline;    // +0x10
     unsigned short  mBuf[0x20];  // +0x14 .. +0x54
 
-    void  assign(unsigned short* first, unsigned short* last);  // 0x00672750
     EStr* Construct(const unsigned short* src);
 };
 struct EStrVec {
@@ -118,21 +118,17 @@ struct TWStr {                       // eastl::basic_string<wchar_t, eastl::allo
     wchar_t* mpCap;
     int      mAlloc;
     void append(const wchar_t* p);                    // 0x005c3d90
-    void operator_assign(const TWStr* o);             // 0x0057cb60 (operator=)
-    void assign(const wchar_t* b, const wchar_t* e);  // 0x00423650
-    void resize(unsigned n);                          // 0x00429520
-    void appendPtr(const wchar_t* p);                 // 0x00599bb0 (operator+=)
     void assign_n(unsigned n, wchar_t c);             // 0x00674230 (fill assign)
     void append_n(unsigned n, wchar_t c);             // 0x0042d2e0
 };
 struct TWStrLocal : TWStr {
-    ~TWStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) DeleteObj(mpBegin); }
+    ~TWStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
 };
 struct TCStr {                       // narrow string, begin/end/cap
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
-    ~TCStr() { if ((mpCap - mpBegin) > 1 && mpBegin) DeleteObj(mpBegin); }
+    ~TCStr() { if ((mpCap - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 bytes
     wchar_t* mpBegin;
@@ -144,7 +140,7 @@ struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 
     void Construct(const wchar_t* s);                 // 0x006743f0
 };
 struct TFStrLocal : TFStr32 {
-    ~TFStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline) DeleteObj(mpBegin); }
+    ~TFStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline) operator delete[](mpBegin); }
 };
 struct TVar;
 struct TVarVec {                     // fixed_vector of TVar (begin/end/cap)
@@ -178,7 +174,6 @@ class TArgs {                        // EA::ArgScript::cArguments, 0x38 bytes
 public:
     char mData[0x40];
     TArgs(const char* text);                                                  // 0x008386d0
-    const char** OptionArguments(const char* name, int* pCount, int a, int b);   // 0x00838130
     ~TArgs();                                                                 // 0x00837fa0
 };
 struct TArgList {                    // eastl::vector<const char*, sp_vector_allocator>
@@ -186,7 +181,7 @@ struct TArgList {                    // eastl::vector<const char*, sp_vector_all
     const char** mpEnd;
     const char** mpCap;
     int          mAlloc;
-    ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) DeleteObj(mpBegin); }
+    ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct TPropList { };   // 0x006a25a0
 extern TPropList* g_pAppProperties;                       // [0x015fd918]
@@ -197,10 +192,10 @@ struct TString {                     // SP::cString, 0x1c bytes
     bool Load(unsigned table, unsigned inst, const wchar_t* def);   // 0x006b54b0
     const wchar_t* GetText();                             // 0x006b55c0
 };
-void __cdecl GetDataPathT(unsigned id, TWStr* out, int flag);                 // 0x00688830
+extern "C" void __cdecl GetDirString(unsigned id, TWStr* out, int flag) throw(...);                 // 0x00688830
 TWStr* __cdecl ConvertToString16T(TWStr* out, const char* s, int n);          // 0x0093c5a0
 TCStr* __cdecl ConvertToString8T(TCStr* out, const TWStr* s);                 // 0x0093c570
-inline void AssignLit(TWStr& s, const wchar_t* lit) { const wchar_t* p = lit; while (*p) ++p; s.assign(lit, lit + (p - lit)); }
+inline void AssignLit(TWStr& s, const wchar_t* lit) { const wchar_t* p = lit; while (*p) ++p; ((eastl::basic_string<wchar_t, eastl::allocator>*)&s)->assign(lit, lit + (p - lit)); }
 struct Detokenizer_s0067_4640 {
     char    pad0[0x60];
     int     mState;            // +0x60
@@ -223,8 +218,6 @@ struct EString16 {
     void* mpEnd;      // +4
     void* mpCapacity; // +8
     void* mAlloc;     // +0xc
-    void  Resize(int n);                               // 0x00429520
-    void  Assign(unsigned short* b, unsigned short* e); // 0x00423650
 };
 struct CVarVec {
     void* mpBegin; void* mpEnd; void* mpCapacity;
@@ -239,7 +232,6 @@ struct Detok2 {
     void* mp94;           // +0x94
     char pad98[8];        // +0x98..0xa0
     CVarVec vecA0;        // +0xa0
-    void detokenize();    // 0x006729d0
 
     void Detokenize(const unsigned short* s, void* a2);
 };
@@ -330,7 +322,6 @@ struct FixedWString_s0067_2cf0 {
         *mpBegin = 0;
     }
 
-    void assign(const wchar_t* first, const wchar_t* last);  // 0x00672750
 };
 struct Record_s0067_2cf0 {
     FixedWString_s0067_2cf0 mName;  // +0x00
@@ -380,9 +371,9 @@ bool GuidePage::Init(void* a)
 {
   if (!a) return false;
   FrameSet* frames = (FrameSet*)((char*)this + 8);
-  frames->FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
-  if (!frames->FindFrames(a, 0x58c80f8)) return false;
-  void* fr = frames->GetFrame(g_1528cfc);
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
+  if (!((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->Attach((WindowOps*)a, 0x58c80f8)) return false;
+  void* fr = ((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->GetFrame((wchar_t const*)g_1528cfc);
   void* old = mFrame;
   if (fr != old) {
     if (fr) ((FnV1)((VObj*)fr)->vt[0])(fr);
@@ -402,7 +393,7 @@ bool GuidePage::Init(void* a)
       void* dr = FUN_006723e0(d);
       if (dr) {
         ((WinXHTML*)mFrame)->SetScrollbarDrawable(1, dr);
-        ((WinXHTML*)mFrame)->FUN_00992dc0(1, false);
+        ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetXHTMLFlag(1, false);
       }
     }
   }
@@ -412,7 +403,7 @@ bool GuidePage::Init(void* a)
 // @ 0x006725a0
 bool GuidePage::OnRelease()
 {
-  ((FrameSet*)((char*)this + 8))->Clear();
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 8))->Reset();
   if (mFrame) {
     void* p = mFrame; mFrame = 0; ReleaseObj(p);
   }
@@ -457,7 +448,7 @@ bool Detokenizer::detokenize()
                                     *(void**)(self + 0x94));
   void* p94 = *(void**)(self + 0x94);
   if (p94 != self + 0x84)
-    ((DetokSink*)(self + 0x84))->Assign(*(void**)p94, *(void**)((char*)p94 + 4));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)(self + 0x84))->assign((wchar_t const*)(*(void**)p94), (wchar_t const*)(*(void**)((char*)p94 + 4)));
   if (*(int*)(self + 0x60) != 1)
     return true;
   int off = 0;
@@ -473,7 +464,7 @@ bool Detokenizer::detokenize()
           self, *(void**)(self + 0x98), inner);
       void* q = *(void**)(self + 0x94);
       if (q != self + 0x84)
-        ((DetokSink*)(self + 0x84))->Assign(*(void**)q, *(void**)((char*)q + 4));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)(self + 0x84))->assign((wchar_t const*)(*(void**)q), (wchar_t const*)(*(void**)((char*)q + 4)));
     }
     off += 0x63c;
   }
@@ -494,9 +485,9 @@ void Detokenizer::token_action_copy(void* a, unsigned short* b)
     DetokSink* sink = (DetokSink*)*(void**)((char*)this + 0x94);
     unsigned short* e = local[0];
     while (*e) ++e;
-    sink->Assign(local[0], local[0] + (e - local[0]));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)sink)->assign((wchar_t const*)local[0], (wchar_t const*)(local[0] + (e - local[0])));
     if ((((int)((char*)local[2] - (char*)local[0]) & ~1) > 2) && local[0])
-        DeleteObj(local[0]);
+        operator delete[](local[0]);
 }
 
 // @ 0x00672c30
@@ -512,7 +503,7 @@ DetokenizerStringIterator CopyUninitializedDetokenizerStrings( DetokenizerString
 // @ 0x00672cf0
 Record_s0067_2cf0::Record_s0067_2cf0(const Record_s0067_2cf0& other)
 {
-    mName.assign(other.mName.mpBegin, other.mName.mpEnd);
+    ((::S_00672750*)&mName)->f(other.mName.mpBegin, other.mName.mpEnd);
     mValue = other.mValue;
 }
 
@@ -530,7 +521,7 @@ void Detokenizer_s0067_3c50::Ctor()
 { }
 
 // @ 0x00674170
-void* FillN(unsigned short* first, unsigned n, unsigned short value)
+extern "C" void* FillN_00674170(unsigned short* first, unsigned n, unsigned short value) throw(...)
 {
     unsigned short* p = first;
     unsigned short* end = first + n;
@@ -609,7 +600,7 @@ EStr* MoveAssignBackward(EStr* first, EStr* last, EStr* dst)
         if (dst != last) {
             unsigned short* b = dst->mpBegin;
             if (b != dst->mpEnd) { *b = 0; dst->mpEnd = dst->mpBegin; }
-            dst->assign(last->mpBegin, last->mpEnd);
+            ((::S_00672750*)dst)->f((wchar_t const*)last->mpBegin, (wchar_t const*)last->mpEnd);
         }
     }
     return dst;
@@ -626,7 +617,7 @@ EStr* UninitCopy(EStr* first, EStr* last, EStr* dst)
             dst->mpBegin = inl;
             dst->mpCapacity = inl + 0x20;
             *inl = 0;
-            dst->assign(first->mpBegin, first->mpEnd);
+            ((::S_00672750*)dst)->f((wchar_t const*)first->mpBegin, (wchar_t const*)first->mpEnd);
         }
         ++first; ++dst;
     }
@@ -639,7 +630,7 @@ EStr* DestroyValues(EStr* first, EStr* last, EStr* dst)
     while (first != last) {
         unsigned short* b = first->mpBegin;
         if ((((char*)first->mpCapacity - (char*)b) & ~1) > 2 && b && b != first->mpInline)
-            DeleteObj(b);
+            operator delete[](b);
         ++first;
         ++dst;
     }
@@ -658,7 +649,7 @@ EStr* EStr::Construct(const unsigned short* src)
     *inl = 0;
     const unsigned short* p = src;
     while (*p) ++p;
-    assign((unsigned short*)src, (unsigned short*)src + (p - src));
+    ((::S_00672750*)this)->f((wchar_t const*)((unsigned short*)src), (wchar_t const*)((unsigned short*)src + (p - src)));
     return this;
 }
 
@@ -682,7 +673,7 @@ void EStrVec::push_back(const EStr& v)
             e->mpEnd = inl;
             e->mpBegin = inl;
             *inl = 0;
-            e->assign(v.mpBegin, v.mpEnd);
+            ((::S_00672750*)e)->f((wchar_t const*)v.mpBegin, (wchar_t const*)v.mpEnd);
         }
         return;
     }
@@ -712,7 +703,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             path.mpBegin = gEmptyWStr;
             path.mpEnd = gEmptyWStr;
             path.mpCap = gEmptyWStr + 1;
-            GetDataPathT(0xa0214b, &path, 0);
+            GetDirString(0xa0214b, &path, 0);
             out.append(path.mpBegin);
         }
         return true;
@@ -756,7 +747,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             TVar* v = vars.mpEnd - 1;
             v->id = EA::Hash::FNV1_String8(list.mpBegin[idx], 0x811c9dc5, 1);
             int count;
-            const char** vals = args.OptionArguments(list.mpBegin[idx], &count, 0, 0x7fffffff);
+            const char** vals = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments(list.mpBegin[idx], &count, 0, 0x7fffffff));
             for (int j = 0; j < count; ++j) {
                 if (j == 0) {
                     TWStrLocal w;
@@ -777,7 +768,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
                 }
             }
         }
-        out.resize(0);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&out)->resize(0);
         mpCurAux = 0;
         mpCurVar = 0;
         mState = 1;
@@ -785,7 +776,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
     }
     if (mState == 1 && mpCurVar && mpCurAux) {
         if (wcscmp(token, L"text") == 0) {
-            out.operator_assign(&str84);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&out)->assign((*(eastl::basic_string<wchar_t, eastl::allocator> const*)(&str84)));
             return true;
         }
         if (wcscmp(token, L"value") == 0) {
@@ -799,7 +790,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
         }
     }
     out.assign_n(1, L'~');
-    out.appendPtr(token);
+    ((UrlString_s0059_9bb0*)&out)->AppendString(token);
     out.append_n(1, L'~');
     return true;
 }
@@ -808,15 +799,15 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
 void Detok2::Detokenize(const unsigned short* s, void* a2)
 {
     mp94 = 0;
-    str84.Resize(0);
-    str74.Resize(0);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&str84)->resize(0);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&str74)->resize(0);
     vecA0.erase(vecA0.mpBegin, vecA0.mpEnd);
     m60 = 0;
     const unsigned short* p = s;
     while (*p) ++p;
-    str84.Assign((unsigned short*)s, (unsigned short*)(s + (p - s)));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&str84)->assign((wchar_t const*)((unsigned short*)s), (wchar_t const*)((unsigned short*)(s + (p - s))));
     mp94 = a2;
-    detokenize();
+    ((Detokenizer*)this)->detokenize();
 }
 
 // @ 0x00674dc0

@@ -15,7 +15,7 @@ extern int g_153ed8c;                         // filter argument
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 
 // ---- items of slice s007db1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PtrVec {
@@ -37,7 +37,7 @@ void* PtrVec::Find(int key)
 extern void* vtPropFilter[];                  // 0x013f662c
 extern void* vtIMsgHandler[];                 // 0x013eb394
 extern int g_153ed8c;                         // filter argument
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int) throw(); // 0x00f473a0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw(); // 0x00f473a0
 struct PackKey3 { uint32_t a, b, c; PackKey3() { a = 0; b = 0; c = 0; } };
 struct PackCString {                          // SP::cString (0x14 bytes)
     uint32_t d[5];
@@ -100,7 +100,7 @@ virtual void v13();
     virtual int GetRecordKeyList(void* outVec, void* filter, void* dbs);       // +0x38
 };
 IPackResMgr* __cdecl PackGetManager();        // 0x0067dcd0  EA::ResourceMan::GetManager
-void __cdecl GetPropertyAsText(IPackProps*, uint32_t, void*);        // 0x006a1360
+extern "C" void __cdecl GetPropertyAsText(IPackProps*, uint32_t, void*) throw(...);        // 0x006a1360
 void __cdecl GetPropertyAsKeyInstance(IPackProps*, uint32_t, void*); // 0x006a12a0
 struct PackAutoRef {                          // EA::AutoRefCount<IPackProps>
     IPackProps* p;
@@ -173,8 +173,8 @@ bool cPackManager::Init()
                 info->mSequenceNumber = *val;
             }
             GetPropertyAsKeyInstance(list.p, 0x5dfef47, &info->mLayoutID);
-            SP::GetPropertyAsKey((SP::cPropertyList const*)list.p, 0x5e4de4e, (EA::ResourceMan::Key*)&info->mButtonIconKey);
-            SP::GetPropertyAsKey((SP::cPropertyList const*)list.p, 0x5dfef48, (EA::ResourceMan::Key*)&info->mName);
+            SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)list.p, 0x5e4de4e, (EA::ResourceMan::Key*)&info->mButtonIconKey);
+            SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)list.p, 0x5dfef48, (EA::ResourceMan::Key*)&info->mName);
             PackInfo** e2 = mAvailablePacks.mpEnd;
             PackInfo** pos;
             for (pos = mAvailablePacks.mpBegin; pos != e2; ++pos) {
@@ -191,3 +191,6 @@ bool cPackManager::Init()
     }
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+int g_153ed8c = 1077952512;  // 0x0153ed8c

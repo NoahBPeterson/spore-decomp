@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCellData.cpp  ?SP_LoadAdvectMap@@YAXPAX0@Z  00e4cc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4cce0@@YAPAXH@Z  00e4cce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  _FUN_00e4cce0  00e4cce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?SP_sIsLayerDataPacked@@YA_NXZ  00e4ccf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?CellDataShutdownForApp@SP@@YAXXZ  00e4cd50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4cde0@@YAXXZ  00e4cde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

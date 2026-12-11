@@ -76,7 +76,7 @@ struct t_outlet {             // 0x1c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int gOutletCount;                    // 0x167545c
+extern "C" int gOutletCount;                    // 0x167545c
 }
 }
 }
@@ -97,7 +97,7 @@ t_class* spFloatRandomClass = 0;         // 0x16756c4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* pd_new(t_class* c);                                                // 0xa49390
+extern "C" void* pd_new(t_class* c) throw(...);                                                // 0xa49390
 }
 }
 }
@@ -125,9 +125,7 @@ namespace Audio {
 namespace Eapd {
 struct RandomLinearCongruential_s00a5_e0f0 {
     unsigned mnSeed;
-    unsigned RandomUint32Uniform();            // 0x9360b0
     unsigned RandomUint32UniformN(unsigned n); // 0xa68fb0
-    void     SetSeed(unsigned seed);           // 0x936090
     float    NextFloat();                      // 0xa69020 (thiscall)
 };
 }
@@ -153,7 +151,6 @@ namespace Eapd {
 struct RandomLinearCongruential {
     char pad[0x2c];
     unsigned RandomUint32Uniform();            // 0x9360b0
-    unsigned RandomUint32UniformN(unsigned n); // 0xa68fb0
     void     SetSeed(unsigned seed);           // 0x936090
     float    NextFloat();                      // 0xa69020 (thiscall)
 };
@@ -189,7 +186,7 @@ void* frandom_new(float f)
     char* x = (char*)pd_new(spFloatRandomClass);
     if (x) {
         *(float*)(x + 0x28) = f;
-        (*(RandomLinearCongruential_s00a5_e0f0*)(x + 0x2c)).SetSeed(sSystemRandom.RandomUint32Uniform());
+        ((EA::Random::RandomLinearCongruential*)&(*(RandomLinearCongruential_s00a5_e0f0*)(x + 0x2c)))->SetSeed(((EA::Random::RandomLinearCongruential*)&sSystemRandom)->RandomUint32Uniform());
         EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, (float*)(x + 0x28));
         outlet_new(x, gFloatSymbol);
     }
@@ -204,7 +201,7 @@ void random_bang(char* x)
     if (*(float*)(x + 0x28) < 0.0f)
         *(float*)(x + 0x28) = 0.0f;
     int      n = SseTruncToInt(*(float*)(x + 0x28));
-    unsigned r = (*(RandomLinearCongruential*)(x + 0x2c)).RandomUint32UniformN(n);
+    unsigned r = ((EA::Random::RandomLinearCongruential*)&(*(RandomLinearCongruential*)(x + 0x2c)))->RandomUint32Uniform(n);
     float    v = (float)r;
     t_outlet* o = *(t_outlet**)(x + 0xc);
     outlet_cnt(o, v);

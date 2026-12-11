@@ -9,7 +9,7 @@ extern "C" char g_14659e8[];
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl FUN_006a1250(void* src, unsigned int id, void* out);              // 0x006a1250
+extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* src, unsigned int id, void* out) throw(...);              // 0x006a1250
 extern "C" void* __cdecl FUN_00401090(void* key);                                          // 0x00401090
 extern "C" void* __cdecl FUN_004df440(void* mgr, void* key);                               // 0x004df440
 extern "C" void* __cdecl FUN_00b1f9c0(void* item);                                         // 0x00b1f9c0
@@ -79,18 +79,18 @@ struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
     void SetKey(SP::cInt3 const*);  // 0x00ff0430
 }; }
 namespace SP { void* CreateCityObject(rw::math::fpu::Vector3Template<float, 0> const*, void*); }  // 0x00bd9d70
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 int SP_WrapCubeFace(int, unsigned int*, unsigned int*, int*, int*, int*);  // 0x00684ca0
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
-int FUN_00ac8fa0(int*, int, int);  // 0x00ac8fa0
+extern "C" int FUN_00ac8fa0(int*, int, int) throw(...);  // 0x00ac8fa0
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
-EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*) throw(...);  // 0x00edba80
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
@@ -99,7 +99,7 @@ typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00b8f230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_006a1250(void* src, unsigned int id, void* out);              // 0x006a1250
+extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* src, unsigned int id, void* out) throw(...);              // 0x006a1250
 extern "C" void* __cdecl FUN_00401090(void* key);                                          // 0x00401090
 extern "C" void* __cdecl FUN_004df440(void* mgr, void* key);                               // 0x004df440
 extern "C" void* __cdecl FUN_00b1f9c0(void* item);                                         // 0x00b1f9c0
@@ -233,7 +233,7 @@ extern "C" int   FUN_00ae2e40(int* self, int* stream);           // 0x00ae2e40
 extern "C" int   EA_IO_WriteUint32(void* s, void* p, int n, int z); // 0x0093aa70
 extern "C" int   EA_IO_StreamWrite(void* s, void* p, int n);     // 0x0093a9a0
 extern "C" void  SP_GetPropertyAsKey(void* obj, int key, void* out3); // 0x006a1250
-extern "C" void* FUN_006bb5e0();                                 // 0x006bb5e0
+extern "C" void* DefaultVector3() throw(...);                                 // 0x006bb5e0
 extern "C" int   FUN_00b90b10(int* arr, int top, int index, int* elem,
                               float kx, float ky, float kz);      // 0x00b90b10
 extern "C" char  FUN_00b931c0(void* self, int type, int id);     // 0x00b931c0
@@ -585,7 +585,7 @@ typedef unsigned char undefined1;
 typedef unsigned int undefined4;
 #define ROUND(x) ((int)((x) + 0.5f))
 int  operator_new(int size, const char* n, int a, int b, const char* path, int line);
-void RBTreeInsert(void* node, void* parent, void* header, unsigned isLeft);
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* header, unsigned isLeft) throw(...);
 int FUN_00b95340(int a, int b, void* c, undefined4 d);
 int FUN_00b952e0(int a, int b, void* c, undefined4 d);
 void FUN_00b3f260(int* out, int a, int b, int c, int d);
@@ -607,7 +607,7 @@ void FUN_00b8ef00(int a);
 int  FUN_00ff34c0(float f);
 int  FUN_00ff1cb0();
 void FUN_00bfc460(int a);
-uint32_t GetClassId(int a, int b);  // 0x00bebc90
+extern "C" uint32_t GetClassId(int a, int b) throw(...);  // 0x00bebc90
 void FUN_00ff0380(int a);
 void FUN_00ff2c70(void* p);
 void FUN_00b8eec0(void* p);
@@ -912,8 +912,8 @@ void __cdecl FUN_00d1bef0(int value);          // 0x00d1bef0
 // ---- items of slice s00b9bed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  __cdecl FUN_00b969a0(int, int, int);   // 0xb969a0
 extern "C" void __cdecl FUN_00b9bb40(int);             // 0xb9bb40
-extern "C" void __cdecl FUN_00cd7d10();     // 0x00cd7d10
-extern "C" void __cdecl FUN_00d3d420();     // 0x00d3d420
+extern "C" void __cdecl CreateGameDataVector() throw(...);     // 0x00cd7d10
+extern "C" void __cdecl Fn_00d3d420() throw(...);     // 0x00d3d420
 extern "C" void __cdecl FUN_00accbb0();     // 0x00accbb0
 extern "C" void __cdecl FUN_00b1e500();     // 0x00b1e500
 extern const char kNumTribesNearWater[] = "num_tribes_near_water";      // 0x01465bc8
@@ -1502,7 +1502,7 @@ struct StarWorld
     void     remove(int i); // 0x00c71150
 };
 extern Vector3_s00b9_f9b0 g_starPos;                       // 0x01688890
-void __cdecl FUN_00bf55d0();                    // 0x00bf55d0
+extern "C" void __cdecl FUN_00bf55d0() throw(...);                    // 0x00bf55d0
 void __cdecl FUN_00b9fa40();                    // 0x00b9fa40
 void __cdecl FUN_00b9a4d0(void* p);             // 0x00b9a4d0
 void __cdecl FUN_00b96fa0(void* p);             // 0x00b96fa0
@@ -1661,7 +1661,7 @@ struct CivMode {
     Obj* f104;
     ModeObj* FUN_00cf7500();                     // 0x00cf7500
 };
-extern "C" CivMode* FUN_00cf74c0();
+extern "C" CivMode* CivModeStrategy() throw(...);
 struct TestSys { char pad[0x70]; void* listNext; };
 extern TestSys* g_015fd928;                      // 0x015fd928
 struct Iface {                                   // embedded interface object (vptr at its start)
@@ -1893,7 +1893,7 @@ struct SimSingleton {
     SimSingleton();                               // 0x00ae5c30
     void FUN_00ae3230(int v);                     // 0x00ae3230
 };
-void* operator new(unsigned int sz, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 extern SimSingleton* g_SimSingleton;              // 0x0167a60c
 extern "C" NounMgr* FUN_00b3d300();
 extern "C" Settings* FUN_00401090_s00b9_9ed0();
@@ -1949,7 +1949,7 @@ struct SelArg {
     IntVec*  FUN_00c71000();                       // 0x00c71000
     SList*   FUN_00c71030(int index);              // 0x00c71030
 };
-uint32_t FUN_00b6e050();                           // 0x00b6e050
+extern "C" uint32_t FUN_00b6e050() throw(...);                           // 0x00b6e050
 void*    FUN_00b93550(CityData* data, SelArg* arg); // 0x00b93550
 struct CleanupRef {
     int m_ref;                                    // +0x04
@@ -2179,15 +2179,15 @@ void S::FUN_00b900a0(void* speciesProfile)
     ((void (*)(void*, unsigned, void**))VFn(prop, 0x2c))(prop, (*(unsigned*)(p2 + 0x50c) & 0xffff62ffu) | 0x6200u, &local_obj);
     if (local_obj != 0) {
       unsigned v = 0;
-      FUN_006a1250(local_obj, 0xf9efbb, &v);
+      GetPropertyAsKey_006a1250(local_obj, 0xf9efbb, &v);
       *(int*)(keybuf + 0x7c) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      FUN_006a1250(local_obj, 0xf9efbc, &v);
+      GetPropertyAsKey_006a1250(local_obj, 0xf9efbc, &v);
       *(int*)(keybuf + 0x80) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      FUN_006a1250(local_obj, 0xf9efbd, &v);
+      GetPropertyAsKey_006a1250(local_obj, 0xf9efbd, &v);
       *(int*)(keybuf + 0x84) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      FUN_006a1250(local_obj, 0xf9efbe, &v);
+      GetPropertyAsKey_006a1250(local_obj, 0xf9efbe, &v);
       *(int*)(keybuf + 0x88) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      FUN_006a1250(local_obj, 0x279a9c8, &v);
+      GetPropertyAsKey_006a1250(local_obj, 0x279a9c8, &v);
       *(int*)(keybuf + 0x8c) = (v != 0x2ebcd6a6u) ? (int)v : 0;
       if (local_obj != 0) {
         unsigned propOut = 0;
@@ -2772,7 +2772,7 @@ float* FUN_00b938d0(float* out, int* prop, int mode, float fx, float fy, float f
                 else
                     src = (float*)(type != 0 ? p : 0);
             } else {
-                src = (float*)FUN_006bb5e0();
+                src = (float*)DefaultVector3();
             }
             Float3* o = (Float3*)out;
             o->x = src[0];
@@ -3376,7 +3376,7 @@ Elem16* LowerBound16(Elem16* first, Elem16* last, const unsigned int* key)
 }
 
 // @ 0x00b95340
-Elem16* UpperBound16(Elem16* first, Elem16* last, const unsigned int* key)
+extern "C" Elem16* UpperBound16(Elem16* first, Elem16* last, const unsigned int* key) throw(...)
 {
     int n = (int)((char*)last - (char*)first) >> 4;
     while (n > 0) {
@@ -3423,7 +3423,7 @@ RbNode* RbClone(RbNode* src, RbNode* parent)
 }
 
 // @ 0x00b95480
-void* Partition4(void** first, void** last, void* pred, int (*cmp)(void*, void*))
+extern "C" void* Partition4(void** first, void** last, void* pred, int (*cmp)(void*, void*)) throw(...)
 {
     for (;;) {
         while (cmp(*first, pred)) ++first;
@@ -3627,7 +3627,7 @@ HashTableIter HashTable::Find(const unsigned int* key)
 }
 
 // @ 0x00b95fe0
-void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsigned int a6)
+extern "C" void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsigned int a6) throw(...)
 {
     // make-heap (variant that also inlines the same helper)
     {
@@ -3665,7 +3665,7 @@ void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsign
 }
 
 // @ 0x00b96130
-void Shuffle4(void** first, void** last, RandomLinearCongruential* rng)
+extern "C" void Shuffle4(void** first, void** last, RandomLinearCongruential* rng) throw(...)
 {
     void** it = first + 1;
     if (it >= last) return;
@@ -3697,7 +3697,7 @@ S96180Iter S96180::fn(const S96180Pair* param_3, int)
     S96180Pair* v = &node->mValue;
     if (v != 0)
         *v = *param_3;
-    RBTreeInsert(node, parent, &mHeader, isLeft);
+    RBTreeInsert_009216a0(node, parent, &mHeader, isLeft);
     mSize++;
     S96180Iter it;
     it.mpNode = node;
@@ -3854,7 +3854,7 @@ void S96710::fn(undefined4* param_2, undefined4* param_3)
             puVar3[2] = puVar3[-2];
             puVar3[3] = puVar3[-1];
         }
-        do_copy((EA::Text::Typesetter::RunInfo*)param_2, (EA::Text::Typesetter::RunInfo*)(param_1[1] + -0x10), (EA::Text::Typesetter::RunInfo*)param_1[1]);
+        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)param_2, (EA::Text::Typesetter::RunInfo*)(param_1[1] + -0x10), (EA::Text::Typesetter::RunInfo*)param_1[1]);
         *param_2 = *param_3;
         param_2[1] = param_3[1];
         param_2[2] = param_3[2];
@@ -3903,7 +3903,7 @@ void S96820::fn(undefined4* param_2, int param_3, uint* param_4, char param_5)
         puVar1 = (undefined4*)operator_new(*(undefined4*)(param_1 + 0x28), "Simulator", 0, 0, kAllocFile, 0xd1);
     if (puVar1 + 4 != 0)
         puVar1[4] = *param_4;
-    RBTreeInsert(puVar1, (void*)param_3, (void*)(param_1 + 4), uVar2);
+    RBTreeInsert_009216a0(puVar1, (void*)param_3, (void*)(param_1 + 4), uVar2);
     *(int*)(param_1 + 0x14) = *(int*)(param_1 + 0x14) + 1;
     *param_2 = (int)puVar1;
 }
@@ -4106,7 +4106,7 @@ void FUN_00b96d40(undefined4 param_1)
 }
 
 // @ 0x00b96f40
-void FUN_00b96f40(int param_1, int param_2)
+extern "C" void FUN_00b96f40(int param_1, int param_2) throw(...)
 {
     if (param_1 != 0) {
         switch (param_2) {
@@ -4570,15 +4570,15 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         v = lo;
     float f = (float)v;
     int mode = req->mode;
-    if (FUN_00cf74c0()->flag29 == 1) {
+    if (CivModeStrategy()->flag29 == 1) {
         if (!g_015fd928 || g_015fd928->listNext == &g_015fd928->listNext) {
-            Obj* o = FUN_00cf74c0()->f104;
+            Obj* o = CivModeStrategy()->f104;
             if (o) {
                 o->refs++;
                 ReleaseObj(o);
             }
             o->owner->Cancel(o, 0);
-            Obj** slot = &FUN_00cf74c0()->f104;
+            Obj** slot = &CivModeStrategy()->f104;
             Obj* old = *slot;
             if (old) {
                 *slot = 0;
@@ -4653,7 +4653,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
     g_SimSingleton->FUN_00ae3230(1);
     uint32_t key2 = 0xb;
     city->f34.v0(civ->f44.find(key2).node->value);
-    ((Simulator::cCityDisplayStrategy*)FUN_00cf74c0()->FUN_00cf7500())->RefreshCityObject(city);
+    ((Simulator::cCityDisplayStrategy*)CivModeStrategy()->FUN_00cf7500())->RefreshCityObject(city);
     return city;
 }
 
@@ -4736,7 +4736,7 @@ void CleanupHolder::FUN_00b9a630()
 }
 
 // @ 0x00b9a750
-int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag)
+extern "C" int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag) throw(...)
 {
     int chosen = 0;
     unsigned char flag = 0;
@@ -4842,7 +4842,7 @@ void __cdecl FUN_00b9bed0(void* arg)
     cGameNounManager_s00b9_bed0* nouns = SP::NounManager();                      // 0xb3d300
     if (nouns == 0) return;
     VecOut<void>* data = nouns->GetGameDataVector(
-        &FUN_00cd7d10, &FUN_00d3d420, &FUN_00accbb0, &FUN_00b1e500,
+        &CreateGameDataVector, &Fn_00d3d420, &FUN_00accbb0, &FUN_00b1e500,
         kTribeTypeTag);                                              // 0xb21340
     int nounCount = (int)(data->mVec.mpEnd - data->mVec.mpBegin);
     cPlanetModel_s00b9_bed0* model = SP::PlanetModel();                          // 0xb3d350
@@ -5110,7 +5110,7 @@ void FUN_00b9caa0(void)
     if (buildPaths && maxPaths > 0) {
         SpatialPtrVector sites;
         sites.reserve(placed);
-        GameDataPtrVector& data = NounManager_s00b9_caa0()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+        GameDataPtrVector& data = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                         (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                         0x036be27e)->mData;
         for (cGameData** it = data.mpBegin, **itEnd = data.mpEnd; it != itEnd; ++it) {
@@ -5167,7 +5167,7 @@ void FUN_00b9caa0(void)
     eastl::fixed_set_uint8 continents;
     uint32_t continent = planet->GetContinent(pos);
     continents.insert(continent);
-    GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                                 (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                                 0x036be27e)->mData;
     for (cGameData** it = sites.mpBegin, **itEnd = sites.mpEnd; it != itEnd; ++it) {

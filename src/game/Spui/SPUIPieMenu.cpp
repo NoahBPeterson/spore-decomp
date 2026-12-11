@@ -5,7 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char kIWinProcBaseVtable[];           // 0x013eb938
 extern "C" char kRefCountBaseVtable[];           // 0x013ec458
-extern "C" char kEASTLAllocName[];               // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c[];               // 0x013f6b3c
 extern "C" char kWindowSerializableVtable[];     // 0x01414b10
 extern "C" char kPieMenuItemVtable[];            // 0x01418ef8
 extern "C" char kPieMenuRefCountVtable[];        // 0x01418f94
@@ -27,6 +27,11 @@ extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
+};
+void NoOp();  // 0x00c2e4e0
 namespace SP {
 struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
     int Contains(float const*);  // 0x005f2350
@@ -54,12 +59,10 @@ struct cPieMenuItemInfo;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void SPKeyFromName(Key* out, const wchar_t* name, u32 typeId, void* group);
-extern "C" void AnchorWindowToWindow(PieWindow* target, PieWindow* anchor, int flags, int zero); // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(PieWindow* target, PieWindow* anchor, int flags, int zero) throw(...); // 0x00807340
 
 char SetWindowImage(PieWindow* win, EA::COM::IUnknown32* image, int index);             // 0x00806aa0
-void* GetUTFWinAllocator();                                                             // 0x009512c0
-void EASTLFree(void* p);                                                                // 0x00f47380
-void OnPieMenuLayoutReload(void*, cSPUILayout*, bool);                                  // 0x00c2e4e0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                             // 0x009512c0
 void UpdateMouseFocus(int);                                                             // 0x00804f50
 
 template <typename T>
@@ -340,7 +343,7 @@ void __stdcall DestroyPieItemRange(cPieMenuItemInfo* first, cPieMenuItemInfo* la
 
 static inline cPieMenuItemInfo* AllocPieItems(int cap) {
     return cap ? static_cast<cPieMenuItemInfo*>(operator new[](
-        cap * sizeof(cPieMenuItemInfo), kEASTLAllocName, 0, 0,
+        cap * sizeof(cPieMenuItemInfo), g_allocName_13f6b3c, 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)) : 0;
 }
 
@@ -348,7 +351,7 @@ struct PieItemVector : public eastl::VectorBase<cPieMenuItemInfo, eastl::sp_vect
     PieItemVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~PieItemVector() {
         DestroyRange(mpBegin, mpEnd);
-        if (mpBegin && HasHeapHeader(mpBegin)) EASTLFree(mpBegin);
+        if (mpBegin && HasHeapHeader(mpBegin)) operator delete[](mpBegin);
     }
     void DestroyRange(cPieMenuItemInfo* first, cPieMenuItemInfo* last); // 0x00819f10 (callee ignores ecx)
     void Clear() {
@@ -390,9 +393,6 @@ struct StackSPUILayout {
     cSPUILayoutObjectCollection* mpObjectCollection;                    // +0x14
     StackSPUILayout();                                                  // 0x00dd1ca0
     ~StackSPUILayout();                                                 // 0x00811fe0
-    bool Init(const Key& k, bool a, u32 b);                             // 0x008120d0
-    PieWindow* FindWindowByID(u32 id, bool a) const;                    // 0x008105b0
-    void Shutdown(bool a);                                              // 0x00811ad0
 };
 
 struct RawWindowStorage {
@@ -402,7 +402,6 @@ struct RawWindowStorage {
 };
 
 struct LayoutMgr {
-    PieWindow* GetWorldMainWindow(u32 id);                              // 0x00810620
 };
 LayoutMgr* GetLayoutManager();                                          // 0x00805070
 
@@ -797,7 +796,7 @@ cSPUIPieMenuItem::cSPUIPieMenuItem()
     mFlags = 3;
     mRayWidth = 10.0f;
     mpRayImage = 0; mpLHSWindow = 0; mpRHSWindow = 0; mpIconWindow = 0; mpParentWindow = 0;
-    void* mem = AllocAligned(0x20, 4, "UI/ItemWinProc", (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
+    void* mem = AllocAligned(0x20, 4, "UI/ItemWinProc", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     PieMenuItemWinProc* wp = mem ? new (mem) PieMenuItemWinProc() : 0;
     mpWinProc = wp;
     if (wp) wp->AddRef();
@@ -867,7 +866,7 @@ void cSPUIPieMenuItem::Update()
                     { const EA::RectT<float>& a = cmp->GetWindow()->GetPhysicalArea(); ra.mLeft = a.mLeft; ra.mRight = a.mRight; }
                     cmp->FitToText(0);
                     int fl = (mpCurrentWindow != mpLHSWindow ? 0x40 : 0x20) | 0x200;
-                    AnchorWindowToWindow(target, cmp->GetWindow(), fl, 0);
+                    AnchorWindowToWindow_00807340(target, cmp->GetWindow(), fl, 0);
                     { const EA::RectT<float>& q = mpCurrentWindow->GetPhysicalArea(); rc.mLeft = q.mLeft; rc.mTop = q.mTop; rc.mRight = q.mRight; rc.mBottom = q.mBottom; }
                     const EA::RectT<float>& b = cmp->GetWindow()->GetPhysicalArea();
                     rc.mRight = (b.mRight - b.mLeft) - (ra.mRight - ra.mLeft) + rc.mRight;
@@ -1194,16 +1193,16 @@ bool cSPUIPieMenuItem::Init(PieWindow* parentWin, const Key* key, bool useImageI
     AssignRef(mpParentWindow, parentWin);
     if (mpLHSWindow && mpRHSWindow) Shutdown();
     StackSPUILayout lay;
-    if (lay.Init(*key, true, 0x5b598fa)) {
-        AssignRef(mpLHSWindow, lay.FindWindowByID(0x123ebe3, true));
-        AssignRef(mpRHSWindow, lay.FindWindowByID(0x123ebe4, true));
-        PieWindow* w = lay.FindWindowByID(0x4332b60, true);
+    if (((cSPUILayout*)&lay)->Init(*key, true, 0x5b598fa)) {
+        AssignRef(mpLHSWindow, ((PieWindow*)((cSPUILayout*)&lay)->FindWindowByID(0x123ebe3, true)));
+        AssignRef(mpRHSWindow, ((PieWindow*)((cSPUILayout*)&lay)->FindWindowByID(0x123ebe4, true)));
+        PieWindow* w = ((PieWindow*)((cSPUILayout*)&lay)->FindWindowByID(0x4332b60, true));
         if (w) {
             const EA::RectT<float>& r = w->GetPhysicalArea();
             mRayWidth = r.mRight - r.mLeft;
             AssignRef(mpRayImage, (EA::COM::IUnknown32*)GetWindowDrawableImage((UIWindowInterface*)w, -1));
         }
-        lay.Shutdown(true);
+        ((cSPUILayout*)&lay)->Shutdown(true);
         if (mpRHSWindow && mpLHSWindow) {
             mpRHSWindow->AddProc(mpWinProc);
             mpLHSWindow->AddProc(mpWinProc);
@@ -1378,7 +1377,7 @@ cSPUIPieMenu::~cSPUIPieMenu()
 // @ 0x0081a350
 bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWindow* parent, bool startAtTop)
 {
-    void* mem = AllocAligned(0x20c, 4, "UI/PieMenu", (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
+    void* mem = AllocAligned(0x20c, 4, "UI/PieMenu", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     PieWindow* w;
     if (mem) {
         RawWindowStorage* raw = static_cast<RawWindowStorage*>(mem);
@@ -1394,7 +1393,7 @@ bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWin
     mpRootWin.p->SetFlag(0x10, 1);
     mpRootWin.p->SetFlag(1, 0);
     mpRootWin.p->SetFillColor(0);
-    if (!parent) parent = GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+    if (!parent) parent = ((PieWindow*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
     parent->ChildAdd(mpRootWin.p);
     mpRootWin.p->SetPosition(0.0f, 0.0f);
     mpRootWin.p->SetSize(1.0f, 1.0f);
@@ -1405,7 +1404,7 @@ bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWin
     if (pk->mInstance != 0 || pk->mType != 0 || pk->mGroup != 0) {
         if (mMenuLayout.Init(*pk, true, 0x5b598fa)) {
             mMenuLayout.SetParentWin(0, false, 0x5b598fa);
-            mMenuLayout.SetReloadCallback(OnPieMenuLayoutReload, this);
+            mMenuLayout.SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&NoOp, this);
             ReloadIcons();
         }
     }
@@ -1413,7 +1412,7 @@ bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWin
     *pk2 = *k1;
     if (mItemLayout.Init(*pk2, true, 0x5b598fa)) {
         mItemLayout.SetParentWin(0, false, 0x5b598fa);
-        mItemLayout.SetReloadCallback(OnPieMenuLayoutReload, this);
+        mItemLayout.SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&NoOp, this);
         return true;
     }
     return false;
@@ -1449,7 +1448,7 @@ void PieItemVector::DoInsertValue(cPieMenuItemInfo* pos, const cPieMenuItemInfo*
     cPieMenuItemInfo* oe = mpEnd;
     cPieMenuItemInfo* ne = UninitializedCopyPieItems(pos, oe, np + 1);
     DestroyPieItemsAdv(pos, oe, np + 1);
-    if (mpBegin && HasHeapHeader(mpBegin)) EASTLFree(mpBegin);
+    if (mpBegin && HasHeapHeader(mpBegin)) operator delete[](mpBegin);
     mpBegin = nb;
     mpEnd = ne;
     mpCapacity = nb + cap;

@@ -27,6 +27,11 @@
 using SP::cString;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
+struct D_0045ae10 {  // defined in SPBake/_at_0045ae10.cpp
+    void FUN_0045ae10(int, int);  // 0x0045ae10
+};
+namespace SP { class cSPEditorEffects; }
+namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
     String8Local& assign(char const*);  // 0x006a4380
 };
@@ -48,7 +53,6 @@ struct BGInfo { uint32_t pad[2]; uint32_t mEffectID; uint32_t pad2; uint32_t mTy
 struct FxObj {
   int FUN_0045b210(uint32_t id);
   void FUN_0045b150(uint32_t id);
-  void FUN_0045ae10(uint32_t id, int v);
 };
 FxObj* FUN_00401050();
 struct ILightingWorld {
@@ -97,7 +101,7 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
   if (mLastBkgEffectID != 0 && mbChangeInitiated) {
     mChangingEnvironment = true;
     mLightingWorld->SetLighting(((BGInfo*)mBackGroundInfo.mpBegin[mCurrThumbnailNum])->mLightID);
-    FUN_00401050()->FUN_0045ae10(mLastBkgEffectID, 1);
+    ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mLastBkgEffectID, 1);
     mbChangeInitiated = false;
   }
 }
@@ -107,7 +111,7 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) { return p; }
 template <class T> struct AutoRef {
     T* mpObject;
@@ -140,7 +144,6 @@ struct Effect {
     void f0045b150(uint32_t id);
     void f0045ae10(uint32_t id, int);
 };
-Effect* GetEffect();   // FUN_00401050
 struct ResourceKey { uint32_t instance, type, group; };
 struct PropertyList;
 struct Property {
@@ -214,10 +217,6 @@ struct cSPPlayModeBGMgr_s0062_f6e0 {
     __declspec(noinline) void LoadBackground(const ResourceKey* key);  // 0x0062f9f0 (cSPPlayModeBGMgr::LoadBackground)
     void LoadAllBGInfoFromGroup(uint8_t group);
     void Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint8_t e);  // 0x0062fc90 (cSPPlayModeBGMgr::Init)
-    void SetBGHilite(uint32_t id);  // 0x0062f340 (cSPPlayModeBGMgr::SetBGHilite)
-    void UpdateBGCountText();  // 0x0062f540 (cSPPlayModeBGMgr::UpdateBGCountText)
-    void UpdateBGHilite();  // 0x0062f480 (cSPPlayModeBGMgr::UpdateBGHilite)
-    void FUN_0062f610();  // 0x0062f610 (cSPPlayModeBGMgr::FUN_0062f610)
 };
 struct SharedLibList {
     virtual void v0();
@@ -492,7 +491,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
           uint32_t prev = mLastBkgEffectID;
           mCrossFadeEffectID = prev;
           mLastBkgEffectID = info->mEffectID;
-          if (mLastBkgEffectID != prev) FUN_00401050()->FUN_0045ae10(mEntryEffectID, 1);
+          if (mLastBkgEffectID != prev) ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mEntryEffectID, 1);
           mbChangeInitiated = true;
         }
       }
@@ -550,18 +549,18 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
     case 0x47ed5b8:
         if (mPageCount > 0) {
             mPageCount = mPageCount - 1;
-            UpdateBGCountText();
+            ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
             ShowBGThumbnails();
-            UpdateBGHilite();
+            ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
             result = true;
         }
         return result;
     case 0x47ed640:
         if (mPageCount < mLightingWorld) {
             mPageCount = mPageCount + 1;
-            UpdateBGCountText();
+            ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
             ShowBGThumbnails();
-            UpdateBGHilite();
+            ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
             result = true;
         }
         return result;
@@ -574,8 +573,8 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
         return result;
     mCurrBkgEffectID = target;
     result = true;
-    SetBGHilite(id);
-    FUN_0062f610();
+    ((SP::cSPPlayModeBGMgr*)this)->SetBGHilite(id);
+    ((cSPPlayModeBGMgr*)this)->FUN_0062f610();
     return result;
 }
 
@@ -592,11 +591,11 @@ void cSPPlayModeBGMgr_s0062_f6e0::Shutdown()
 {
     if (mBG.size() != 0) {
         cSPPlayModeBGInfo* info = mBG.mpBegin[0].mpObject;
-        if (GetEffect()->f0045b210(mLastBkgEffectID))
-            GetEffect()->f0045b150(mLastBkgEffectID);
-        if (!GetEffect()->f0045b210(info->mEntryEffectID) &&
-            GetEffect()->f0045b210(info->mEntryEffectID))
-            GetEffect()->f0045ae10(info->mEntryEffectID, 1);
+        if (((Effect*)SP::EditorEffects())->f0045b210(mLastBkgEffectID))
+            ((Effect*)SP::EditorEffects())->f0045b150(mLastBkgEffectID);
+        if (!((Effect*)SP::EditorEffects())->f0045b210(info->mEntryEffectID) &&
+            ((Effect*)SP::EditorEffects())->f0045b210(info->mEntryEffectID))
+            ((Effect*)SP::EditorEffects())->f0045ae10(info->mEntryEffectID, 1);
         mLastBkgEffectID = info->mEntryEffectID;
         for (uint32_t i = 0; i < mBG.size(); ++i) {
             AutoRef<cSPPlayModeBGInfo>* slot = &mBG.mpBegin[i];
@@ -691,7 +690,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::Init(uint32_t a, uint32_t b, uint32_t c, uint3
         mUIPtr->SetUIGroupVisible(0x47ed4c0, true);
     else
         mUIPtr->SetUIGroupVisible(0x47ed4c0, false);
-    UpdateBGCountText();
+    ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
     ShowBGThumbnails();
     mUIPtr->SetUIGroupVisible(0x459b0f0, true);
     mUIPtr->SetUIGroupVisible(0x459b298, false);

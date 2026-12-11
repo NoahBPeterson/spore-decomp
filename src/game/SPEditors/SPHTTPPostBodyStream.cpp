@@ -17,7 +17,6 @@
 #include "evp_cipher_ctx_st.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // E8 call (0x011e0744)
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
@@ -31,6 +30,10 @@ extern char gEmptyString[];  // 0x01667bac
 #include "SP/cPollinator.h"
 #include "SP/cPollinatorCheat.h"
 #include "eastl/list.h"
+struct list_0060c4a0 {  // defined in SPEditors/SmallFunctions.cpp
+    void clear_0060c4a0();  // 0x0060c4a0
+};
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO {
 struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
@@ -38,11 +41,10 @@ struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.
 using eastl::ListNodeBase;
 
 // ---- items of slice s0060b730 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // E8 call (0x011e0744)
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(unsigned int, void* p) { return p; }
 extern char gEmptyString[];  // 0x01667bac
 namespace eastl {
@@ -78,7 +80,7 @@ struct basic_string_s0060_b730 {
     if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   __forceinline basic_string_s0060_b730(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) {
     const size_type n = (size_type)strlen(p);
@@ -201,10 +203,9 @@ struct IStreamList {
     mNode.mpNext = &mNode;
     mNode.mpPrev = &mNode;
   }
-  ~IStreamList() { DoClear(); }
+  ~IStreamList() { ((list_0060c4a0*)this)->clear_0060c4a0(); }
   ListNodeBase mNode;
   uint32_t mAllocator;
-  void DoClear();  // 0x0060c4a0
 };
 }
 }
@@ -315,7 +316,7 @@ struct basic_string_s0060_c780 {
     if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   __forceinline basic_string_s0060_c780(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) {
     const size_type n = (size_type)strlen(p);

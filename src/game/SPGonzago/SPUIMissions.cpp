@@ -38,6 +38,32 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+void FUN_00c485d0();  // 0x00c485d0
+struct Q0fd_s0098_92e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetArg();  // 0x009892e0
+};
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+struct S_00f19bc0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00f19bc0
+};
+struct cMissionMultiStep {  // defined in SPGonzago/SPMissionMultiStep.cpp
+    void* GetCurrSubMission();  // 0x00c59d90
+};
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+struct cSPUIFeedListCategory_s0066_4c90 {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    void ShutdownChildren();  // 0x006657a0
+};
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void SetVisibleInStarmap(bool);  // 0x00c44ed0
+}; }
+struct C {  // defined in SPGonzago/_at_00e40000.cpp
+    void Close();  // 0x00e492d0
+};
 struct FeedItem;
 namespace UI {
 struct cScenarioPlayProgressBar_s00f1_8eb0 {  // defined in SPGonzago/_at_00f10000.cpp
@@ -83,14 +109,14 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct cSPUIAssetBrowserLaunch;
-void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990
 struct UIWindowInterface;
 char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 void* FUN_010666a0();  // 0x010666a0
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
-void FUN_00e12fa0(void*, int);  // 0x00e12fa0
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" void FUN_00e12fa0(void*, int) throw(...);  // 0x00e12fa0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s00e14a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -122,7 +148,6 @@ public:
     bool SetVisibility(bool visible);  // 0x00810590 (cSPUILayout::SetVisibility)
     bool Init(const wchar_t* pName, uint32_t instanceId, bool bFlag, uint32_t resourceId);  // 0x00812160 (cSPUILayout::Init)
     bool Init(const void* pKey, bool bFlag, uint32_t resourceId);  // 0x008120d0 (cSPUILayout::Init)
-    IWindow* FindWindowByID(uint32_t windowId, bool bRecursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
     void* Construct();                                             // 0x00810000 the constructor, run on raw memory; returns this
 
     // +0x00 vftable, rest opaque.
@@ -399,7 +424,7 @@ public:
     uint8_t GetKind(int index);
     float GetProgressF();
 };
-void* operator new(size_t size, const char* pSource, int a, int b, int c, int d);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 bool IsJournalOpen();
 // ---- items of slice s00e14a30 end
 
@@ -423,9 +448,8 @@ extern "C" void  *FUN_006c0200(void *o);                     // 0x006c0200
 extern "C" void   FUN_006782c0(void *first, void *last, void *dst); // 0x006782c0 copy
 extern "C" bool   FUN_00c44c80(void *mission);               // 0x00c44c80 cSPMission::IsActive
 extern "C" void  *FUN_00febc70(void *mgr);                   // 0x00febc70
-extern "C" void  *GetMissionManager();                       // 0x00feb9f0
 extern "C" void  *FUN_00fedd50(void *mgr);                   // 0x00fedd50 GetMissionList
-extern "C" void  *SP_SpaceGameGet();                         // 0x01002bd0
+extern "C" void  *SpaceGameGet() throw(...);                         // 0x01002bd0
 extern "C" void  *FUN_00bfc5f0(void *o);                     // 0x00bfc5f0 SetGameDataOwner2
 extern "C" void  *FUN_00575ea0(void *o);                     // 0x00575ea0 GetDefaultIconDrawable
 extern "C" bool   FUN_00e15cd0(void *panel, void *mission);  // 0x00e15cd0 HasMissionCard
@@ -651,7 +675,6 @@ public:
     virtual void SetOwner(void* pOwner);        // +0x104
     virtual void OnActivate(void* pOwner);      // +0x108
 };
-void __cdecl operator_delete_array(void* pBlock);               // 0x00f47380
 class WString {
 public:
     wchar_t* mpBegin;           // +0x00
@@ -668,7 +691,7 @@ public:
     ~WString()
     {
         if (mpEnd - mpBegin > 1 && mpBegin != nullptr)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 
     void push_back(wchar_t wc);                                     // 0x004f6510
@@ -680,6 +703,8 @@ class FeedList {
 public:
     void FUN_00662920(bool);           // 0x00662920
     void FUN_00662c10(void*);           // 0x00662c10
+    public: void FUN_006628d0();  // 0x006628d0
+    public: void* FUN_00662a40(int);  // 0x00662a40
 };
 class FeedListCategory {
 public:
@@ -748,10 +773,9 @@ public:
     int32_t mnSelected;             // +0x050  (panel+0x90)
     int32_t mnMessage;              // +0x054  (panel+0x94)
 };
-void __cdecl FUN_00c485d0();        // 0x00c485d0
 MissionList* __cdecl FUN_009892e0();                // 0x009892e0
-uint32_t __cdecl FUN_00d37cb0();                    // 0x00d37cb0
-uint32_t __cdecl FUN_00cd3440();                    // 0x00cd3440
+extern "C" uint32_t __cdecl GetCreatureMissionManager() throw(...);                    // 0x00d37cb0
+extern "C" uint32_t __cdecl TribeMissionManager() throw(...);                    // 0x00cd3440
 uint32_t __cdecl FUN_00d004b0();                    // 0x00d004b0
 void __cdecl FUN_00e1c7f0(cSPMission_s00e1_d020** ppMission);  // 0x00e1c7f0
 void __cdecl FUN_00e1c830(void** pSlots, void** pEnd, int32_t nSelected);   // 0x00e1c830
@@ -780,7 +804,7 @@ __forceinline void AppendMissions(SlotVector* pSlots, uint32_t (*pfnGet)(), bool
                 continue;
             if (!pMission->IsVisibleInUI())
                 continue;
-            if (!pMission->IsActive())
+            if (!((SP::cSPMission*)pMission)->IsActive())
                 continue;
             cSPMission_s00e1_d020* pRef = pMission;
             FUN_00e1c7f0(&pRef);
@@ -830,11 +854,11 @@ extern char   g_szStatusTerraformed[];  // 0x015a56e0
 extern char   g_szStatusProbe[];        // 0x015a56ec
 extern char   g_szStatusOther[];        // 0x015a56f8
 extern char   g_szStatusLocked[];       // 0x015a5704
-extern char   g_szStatusBusy[];         // 0x015a5710
-extern float  g_kOne;                   // 0x01485720 1.0f
+extern "C" char   g_szStatusBusy[];         // 0x015a5710
+extern "C" float  DAT_01485720;                   // 0x01485720 1.0f
 float g_kHalf = 0.5f;                  // 0x01471064 0.5f
 float g_kTenPercent = 0.1f;            // 0x01488874 0.1f
-extern float  g_kTwenty;                // 0x013eecd8 20.0f
+extern float  gK_13eecd8;                // 0x013eecd8 20.0f
 void*    __stdcall TerraformingManager(void* pNoun);                   // 0x00b3d430
 class tIWindow;
 class tIWindowEx;
@@ -1011,7 +1035,6 @@ public:
     void*             mpd0;                     // +0x0d0
     void*             mpd4;                     // +0x0d4
 
-    int32_t GetNounType();                      // 0x00b8dab0
 };
 struct tArea {
     float x;                        // +0x00
@@ -1169,9 +1192,9 @@ struct cUICard_s00e1_2f80 {
   IWindow_s00e1_2f80* DoVcallF0(int);               // 0xe13390
   bool HandleMessage(int unused, void* msg);  // 0xe130b0
 };
-extern "C" void __cdecl AutoSizeWindowForText(IWindow_s00e1_2f80* w, int a, int b);   // 0x806e40
-IWinExt*   __cdecl QueryWinExt(IWindow_s00e1_2f80** ref);                              // 0x5e1fd0
-IWinButton* __cdecl CastWinButton(IWindow_s00e1_2f80* w);                              // 0x5ca960
+extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWindow_s00e1_2f80* w, int a, int b) throw(...);   // 0x806e40
+extern "C" IWinExt*   __cdecl FUN_005e1fd0(IWindow_s00e1_2f80** ref) throw(...);                              // 0x5e1fd0
+extern "C" IWinButton* __cdecl FUN_005ca960(IWindow_s00e1_2f80* w) throw(...);                              // 0x5ca960
 AnimTmp __cdecl SPUICreateWindowAnimationTargetSize(IWindow_s00e1_2f80* win, const Vec2& size,
                                                     float duration, float from, int type);   // 0x7f8230
 struct cUIMissionCard_s00e1_2f80 : cUICard_s00e1_2f80 {
@@ -1415,7 +1438,6 @@ virtual void m85();
     void SetFlag(bool v);                               // 0x00c44ed0 (declared only)
 };
 struct IMissionMultiStep : IMissionBase {
-    IMissionBase* GetCurrSubMission();                  // 0x00c59d90 (declared only)
 };
 struct CMissionView {                                   // object returned by q->GetView()
     char mPad[0x504];
@@ -2011,9 +2033,9 @@ struct CivStrategy {
     char mPad[0x148];
     uint8_t mFlag148;                                   // +0x148
 };
-CivStrategy* __cdecl GetCivStrategy();                   // 0x00cf74c0
+extern "C" CivStrategy* __cdecl CivModeStrategy() throw(...);                   // 0x00cf74c0
 struct TribeStrategy { };       // 0x00cd44a0
-TribeStrategy* __cdecl GetTribeStrategy();               // 0x00cd40b0
+extern "C" TribeStrategy* __cdecl TribeModeStrategy() throw(...);               // 0x00cd40b0
 struct SpaceUi { };                  // 0x01065e20
 struct ScrollHost { char mPad[0xb8]; int mCount; };      // +0xb8
 struct ScrollSource { int GetScrollPos(); };             // 0x00f3be30
@@ -2022,7 +2044,7 @@ struct ScrollGlobals {
     ScrollSource* mpSource;                             // +0x74
     ScrollHost*   mpHost;                               // +0x78
 };
-struct CSPUILayout { void SetVisibility(bool on); };     // 0x00810590
+struct CSPUILayout { };     // 0x00810590
 union F32Bits { float f; uint32_t u; };
 struct CardLayout {                                     // retail cards, 0xf8 bytes
     void*    mpVtbl0;                                   // +0x00
@@ -2071,7 +2093,7 @@ struct CardLayout {                                     // retail cards, 0xf8 by
 // ---- items of slice s00e13b50 end
 
 // ---- items of slice s00e15c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gNameUI[];       // 0x013f6b3c
+extern "C" const char g_allocName_13f6b3c[];       // 0x013f6b3c
 typedef wchar_t char16;
 struct Rect_s00e1_5c00 {
     float x1, y1, x2, y2;
@@ -2081,8 +2103,7 @@ struct Rect_s00e1_5c00 {
 extern char16 gEmptyString[];   // 0x01667bac
 extern const char16 gStr13ec468[];   // 0x013ec468
 void operator delete[](void* p);  // 0x00f47380
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   int file, int line);   // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct string16 {
     char16* mpBegin;
     char16* mpEnd;
@@ -2239,7 +2260,6 @@ public:
     virtual void Release();                                         // 0x08
     uint32_t d[5];
     cSPUILayout_s00e1_5c00();                                                  // 0x00810000
-    IWindow_s00e1_5c00* FindWindowByID(uint32_t id, bool recursive);           // 0x008105b0
     void Shutdown(int arg);                                         // 0x00811ad0
     void Init(const ResourceKey* key, int arg, uint32_t id);        // 0x008120d0
     bool SetParentWin(IWindow_s00e1_5c00* win, int arg, uint32_t id);          // 0x008121b0
@@ -2276,8 +2296,7 @@ template<class T> struct RefPtr {
 typedef RefPtr<cSPUIRelationshipStrip_s00e1_5c00> StripPtr;
 typedef RefPtr<cSPUILayout_s00e1_5c00> LayoutPtr;
 void SetImageFromLayout(IWindow_s00e1_5c00* w, void* cache, int layoutId, int flags);   // 0x00806a60 (cdecl)
-void* GetImageCache();                                                       // 0x00b3d400 (cdecl)
-IWinText* CastToText(IWindow_s00e1_5c00* w);                                            // 0x005994b0 (cdecl)
+extern "C" IWinText* FUN_005994b0(IWindow_s00e1_5c00* w) throw(...);                                            // 0x005994b0 (cdecl)
 void UpdateProgessIcons(cSPUILayout_s00e1_5c00* layout, IMission* mission);             // 0x00e2e790 (cdecl)
 class cImageCacheOwner {
 public:
@@ -2405,7 +2424,6 @@ class cMissionLog {
 public:
     void  GetTitle(string16* out);        // 0x00f1b9b0
     void  GetObjectiveTitle(string16* out);   // 0x00f1ba00
-    int   GetEntryCount();                // 0x00f19bc0
     bool  IsEntryComplete(int i);         // 0x00f19be0
     void  GetEntryText(int i, string16* out);   // 0x00f1ba50
     bool  IsEntryNew(int i);              // 0x00f19c80
@@ -2537,7 +2555,6 @@ struct cMissionLog_s00e1_8d40 {
     unsigned FUN_00e19c70(int mode);                                // 0x00e19c70
     void FUN_00e19d10(int x);                                       // 0x00e19d10
 };
-void* SP_GetMissionManager();                           // 0x00feb9f0
 // ---- items of slice s00e18d40 end
 
 // ---- items of slice s00e1bbc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2798,7 +2815,6 @@ extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
 #pragma intrinsic(wcscmp)
 void* __fastcall FUN_00c451e0(void* record);   // 0xc451e0 owner empire of record
 void* __fastcall FUN_005c65e0(void* empire);   // 0x5c65e0 -> &empire->mName (+0x3c)
-u32   __cdecl    FUN_01021090();               // 0x1021090 local player empire id
 struct KeyObject_s00e19f60 {
     virtual void* GetSlot0();
     virtual void* GetSlot1();
@@ -2826,7 +2842,6 @@ struct cIObject {
     virtual cSPMission* AsInterface(uint32_t iid);   // vtable +0x0c
 };
 struct cSPMission {
-    cPlanet* GetSourcePlanet();                      // 0x00c45ce0
 };
 struct cPlanet {
     char pad00[0x13c];
@@ -2912,19 +2927,19 @@ struct cMissionPanelDerived : cUIMissionCardPanelStub
 // ---- items of slice s00e1b2d0 end
 
 // @ 0x00e12f80
-void FUN_00e12f80(void* p, int v)
+extern "C" void FUN_00e12f80(void* p, int v) throw(...)
 {
   if (p) ((void(__thiscall*)(void*, int, int))Vt(p)[0x7c / 4])(p, 1, v);
 }
 
 // @ 0x00e12fa0
-void FUN_00e12fa0(void* p, int v)
+extern "C" void FUN_00e12fa0(void* p, int v) throw(...)
 {
   if (p) ((void(__thiscall*)(void*, int, int))Vt(p)[0x7c / 4])(p, 2, v);
 }
 
 // @ 0x00e12fc0
-void FUN_00e12fc0(void* p, int v)
+extern "C" void FUN_00e12fc0(void* p, int v) throw(...)
 {
   if (p) ((void(__thiscall*)(void*, int))Vt(p)[0x80 / 4])(p, v);
 }
@@ -3023,14 +3038,14 @@ void cUICard_s00e1_2f80::Teardown()
   q = p24;
   if (q) { p24 = 0; ((void(__thiscall*)(void*))Vt(q)[4 / 4])(q); }
   q = p1c;
-  ((cSPUILayout_s00e1_2f80*)q)->Shutdown(1);
+  ((cSPUILayout*)q)->Shutdown(1);
   q = p1c;
   if (q) { p1c = 0; ((void(__thiscall*)(void*))Vt(q)[8 / 4])(q); }
   q = p28;
   if (q) { ((void(__thiscall*)(void*, int))Vt(q)[0 / 4])(q, 1); p28 = 0; }
   q = p0c;
   if (q) {
-    ((cSPUILayout_s00e1_2f80*)q)->Shutdown(1);
+    ((cSPUILayout*)q)->Shutdown(1);
     q = p0c;
     if (q) { p0c = 0; ((void(__thiscall*)(void*))Vt(q)[8 / 4])(q); }
   }
@@ -3077,7 +3092,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   const Rect& area3c = p3c->GetArea();
   const Rect& cardArea = card->GetArea();
   const Rect& area44 = p44->GetArea();
-  AutoSizeWindowForText(p30, 0, 1);
+  AutoSizeWindowForText_00806e40(p30, 0, 1);
   const Rect& bgArea = p30->GetArea();
   float top0 = bgArea.top;
   float bottom0 = bgArea.bottom;
@@ -3100,14 +3115,14 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   if (p2c && p2c->GetCaption()) {
     IWindow_s00e1_2f80* dw = p2c;
     dw->SetLayoutLocation(dw->GetArea().left, y);
-    QueryWinExt(&p2c)->SetOption(true);
+    FUN_005e1fd0(&p2c)->SetOption(true);
     const Rect& d = p2c->GetArea();
     y = (d.bottom - d.top) + y;
   }
   IWindow_s00e1_2f80* cw = p34;
   cw->SetLayoutLocation(cw->GetArea().left, y);
   bool notMode = SP::GetCurrentGameMode() != 0x1654c10;
-  IWinExt* ext = QueryWinExt(&p34);
+  IWinExt* ext = FUN_005e1fd0(&p34);
   if (notMode) ext->SetOption(true);
   const Rect& c = p34->GetArea();
   float y2 = (c.bottom - c.top) + c.top;
@@ -3164,7 +3179,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   }
   IWindow_s00e1_2f80* bw = DoVcallF0(0x5397388);
   if (bw) {
-    IWinButton* btn = CastWinButton(bw);
+    IWinButton* btn = FUN_005ca960(bw);
     if (btn) btn->Command(4, 1);
   }
 }
@@ -3218,7 +3233,7 @@ void CardLayout::RefreshChildWindows()
     if (mi) {
         IMissionBase* m = mi->Cast(0x2aa5ada);
         if (m)
-            m->SetFlag(false);
+            ((SP::cSPMission_s00c4_6ab0*)m)->SetVisibleInStarmap(false);
     }
     IWindow_s00e1_3b50* w = mpMainWin->FindWindowByID(0x94a4a6ea, true);
     if (w)
@@ -3229,7 +3244,7 @@ void CardLayout::RefreshChildWindows()
     w = mpMainWin->FindWindowByID(0x5397388, true);
     if (w)
         w->SetOwner(this);
-    ((cUICard_s00e1_3b50*)this)->UpdateLayout();
+    ((cUICard_s00e1_2f80*)this)->Teardown();
 }
 
 // @ 0x00e142c0
@@ -3247,7 +3262,7 @@ uint32_t CardLayout::GetCardColor()
         IMissionBase* m = c->Cast(0x422227c);
         if (!m)
             return 0;
-        c = ((IMissionMultiStep*)m)->GetCurrSubMission();
+        c = ((IMissionBase*)((cMissionMultiStep*)m)->GetCurrSubMission());
         if (!c)
             return 0;
     }
@@ -3268,7 +3283,7 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
             if (mpMission) {
                 IMissionBase* m = mpMission->Cast(0x2aa5ada);
                 if (m)
-                    m->SetFlag(w == (IWindow_s00e1_3b50*)ev->mpSender);
+                    ((SP::cSPMission_s00c4_6ab0*)m)->SetVisibleInStarmap(w == (IWindow_s00e1_3b50*)ev->mpSender);
             }
         }
     }
@@ -3280,9 +3295,9 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
         return true;
     case 0x5235138:
         if (ev->mType == 0x287259f6) {
-            if (SP::GetCurrentGameMode() == SP::kCivMode && GetCivStrategy()->mFlag148)
+            if (SP::GetCurrentGameMode() == SP::kCivMode && CivModeStrategy()->mFlag148)
                 return true;
-            if (SP::GetCurrentGameMode() == SP::kTribeMode && ((TM*)GetTribeStrategy())->F_cd44a0())
+            if (SP::GetCurrentGameMode() == SP::kTribeMode && ((TM*)TribeModeStrategy())->F_cd44a0())
                 return true;
             if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((T5d20*)FUN_010666a0())->isStateSpecial())
                 return true;
@@ -3436,9 +3451,9 @@ CardLayout* CardLayout::InitC()
     mpVtbl1 = (void*)0x0147fe9c;
     m98.f = 0.0f;
     mWatch0.Init(5, false);
-    mWatch0.SetTimeLimit(0, false);
+    ((EA::LimitStopwatch*)&mWatch0)->SetTimeLimit(0, false);
     mWatch1.Init(4, false);
-    mWatch1.SetTimeLimit(0, false);
+    ((EA::LimitStopwatch*)&mWatch1)->SetTimeLimit(0, false);
     mF0 = 0;
     mF4 = 0;
     return this;
@@ -3448,7 +3463,7 @@ CardLayout* CardLayout::InitC()
 void CardLayout::ShowCard()
 {
     if (m1C) {
-        m1C->SetVisibility(true);
+        ((cSPUILayout*)m1C)->SetVisibility(true);
         if (mpMainWin)
             mpMainWin->SetVisible(1, 1);
     }
@@ -3688,7 +3703,7 @@ bool cUICard::Init(bool bVisible)
         mLayout.mpObject->Init(pLayoutName, 1, true, 0xec2fd2c3);
 
     IWindow* pOldMain = mpMainWin.mpObject;
-    IWindow* pNewMain = mLayout.mpObject->FindWindowByID(0x55ebc68, true);
+    IWindow* pNewMain = ((IWindow*)((cSPUILayout*)mLayout.mpObject)->FindWindowByID(0x55ebc68, true));
     if (pNewMain != pOldMain) {
         if (pNewMain != nullptr)
             pNewMain->AddRef();
@@ -3804,7 +3819,7 @@ void cUIMissionCardPanel::UpdateProgressWindows(bool bShowRows)
         return;
 
     cMissionLog* pLog = (cMissionLog*)(*(ScrollGlobals**)g_16c7aa4)->mpHost;
-    int count = pLog->GetEntryCount();
+    int count = ((S_00f19bc0*)pLog)->Count();
     if (count > 0) {
         int id = 0x792dcc5;
         for (int i = 0; i < count; ++i) {
@@ -3840,7 +3855,7 @@ void cUIMissionCardPanel::UpdateScenarioWindows()
         pMain->FindWindowByID(0x7a286d0 + i, 1)->Show(1, 1);
     }
 
-    if (pProgress->GetProgressF() <= 0.0f) {
+    if (((UI::cScenarioPlayProgressBar_s00f1_8eb0*)pProgress)->GetProgressF() <= 0.0f) {
         IWindow* pBar = pMain->FindWindowByID(0x754f66e, 1);
         if (pBar != nullptr)
             pBar = pBar->FindChild(0xf15f4bd);
@@ -4066,15 +4081,15 @@ void cMissionTracker::FUN_00e16090(IMission* m)
             rc.x1 = rc.x2;
             wCount->SetLayoutArea(rc);
         } else {
-            IWinText* t = CastToText(wCount);
+            IWinText* t = FUN_005994b0(wCount);
             if (t)
                 t->SetEnabled(0);
         }
         bool hasLayout = false;
-        int layoutId = m->FUN_00c2ec30();
+        int layoutId = ((SP::cSPCreatureMission*)m)->GetProgressLayoutID();
         if (layoutId) {
             hasLayout = true;
-            void* cache = ((cImageCacheOwner*)GetImageCache())->FUN_00e14c70();
+            void* cache = ((SP::cUIMissionCardPanel*)SP::Timeline())->GetPanelLayout();
             SetImageFromLayout(wIcon, cache, layoutId, -1);
         } else {
             wIcon->SetFlag(1, false);
@@ -4114,7 +4129,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         IWindow_s00e1_5c00* wImage = mpRoot->FindWindowByID(0x5235098, true);
         int tex = 0;
         if (wImage && img->GetLoadedIcon(&tex)) {
-            cTextureInstanceWrapper* wrap = new(gNameUI, 0, 0, 0, 0) cTextureInstanceWrapper(tex);
+            cTextureInstanceWrapper* wrap = new(g_allocName_13f6b3c, 0, 0, 0, 0) cTextureInstanceWrapper(tex);
             UIImage* im = new("UI/Image", 0, 0, 0, 0)
                 UIImage(wrap, ((RefHolder*)wrap)->GetC(), ((RefHolder*)wrap)->GetE(), 0.0f, 0.0f, 1.0f, 1.0f, 0);
             if (im)
@@ -4127,10 +4142,10 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         IWindow_s00e1_5c00* wStrip = mpRoot->FindWindowByID(0x94a4a6ea, true);
         if (wStrip) {
             if (!mpStrip.p) {
-                mpStrip.Set(new(gNameUI, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
+                mpStrip.Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
                 mpStrip.p->Init(wStrip);
             }
-            mpStrip.p->FUN_00e2ed70(stripVal);
+            ((cSPUIRelationshipStrip*)mpStrip.p)->FUN_00e2ed70(stripVal);
             wStrip->SetFlag(1, true);
         }
     }
@@ -4141,10 +4156,10 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         IWindow_s00e1_5c00* wStrip = mpRoot->FindWindowByID(0x94a4a6ea, true);
         if (wStrip) {
             if (!mpStrip.p) {
-                mpStrip.Set(new(gNameUI, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
+                mpStrip.Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
                 mpStrip.p->Init(wStrip);
             }
-            mpStrip.p->FUN_00e2ef80(v);
+            ((cSPUIRelationshipStrip*)mpStrip.p)->FUN_00e2ef80(v);
             wStrip->SetOwner(this);
             wStrip->SetFlag(1, true);
         }
@@ -4152,22 +4167,22 @@ void cMissionTracker::FUN_00e16090(IMission* m)
 
     int iconWinId = ((MissionPropertyReader*)m)->FUN_00c2ec80();
     if (iconWinId) {
-        IWindow_s00e1_5c00* wIcons = mpPanelLayout->FindWindowByID(iconWinId, true);
+        IWindow_s00e1_5c00* wIcons = ((IWindow_s00e1_5c00*)((cSPUILayout*)mpPanelLayout)->FindWindowByID(iconWinId, true));
         if (wIcons) {
             ResourceKey key = {0, 0, 0};
             if (m->GetProgressIconLayout(&key)) {
                 LayoutPtr* slot = &mpLayout;
                 if (slot->p) {
-                    slot->p->Shutdown(1);
+                    ((cSPUILayout*)slot->p)->Shutdown(1);
                     if (slot->p) {
                         cSPUILayout_s00e1_5c00* old = slot->p;
                         slot->p = 0;
                         old->Release();
                     }
                 }
-                slot->Set(new(gNameUI, 0, 0, 0, 0) cSPUILayout_s00e1_5c00());
+                slot->Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUILayout_s00e1_5c00());
                 slot->p->Init(&key, 1, 0x5b598fa);
-                slot->p->SetParentWin(wIcons, 1, 0x5b598fa);
+                ((cSPUILayout*)slot->p)->SetParentWin((EA::UTFWin::IWindow*)wIcons, 1, 0x5b598fa);
                 wIcons->v94();
                 wIcons->SetFlag(1, true);
                 UpdateProgessIcons(slot->p, m);
@@ -4175,8 +4190,8 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         }
     }
 
-    FUN_00e145b0(m);
-    FUN_00e14690(m);
+    ((CardLayout*)this)->UpdateButtonStateA((IWindow_s00e1_3b50*)m);
+    ((CardLayout*)this)->UpdateButtonStateB((ISelectable*)m);
     mfProgress = m->GetProgress();
     m->OnDone();
 }
@@ -4208,7 +4223,7 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
             uint32_t colorB = mpRoot->FindWindowByID(0x792f6d1, true)->GetFillColor();
             uint32_t colorC = mpRoot->FindWindowByID(0x7d78b80, true)->GetFillColor();
             int i = 0;
-            int count = log->GetEntryCount();
+            int count = ((S_00f19bc0*)log)->Count();
             int* pProgress = mnProgress;
 
             for (; i < 3; i++, pProgress++) {
@@ -4250,7 +4265,7 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
                     if (!done && !mbAlerted[i]) {
                         mbAlerted[i] = 1;
                         FUN_00e154d0(0);
-                        mAlertTimer.SetTimeLimit(g_AlertTimeLimit, 1);
+                        ((EA::LimitStopwatch*)&mAlertTimer)->SetTimeLimit(g_AlertTimeLimit, 1);
                     }
                 } else {
                     mbAlerted[i] = 0;
@@ -4325,8 +4340,8 @@ void cMissionPanel::FUN_00e170f0()
         QueryPerformanceCounter(&now);
         __int64 diff = mAlertTimer.mDeadline - now.QuadPart;
         if (diff < 0) {
-            mAlertTimer.SetBoolProperty();
-            HideButtons();
+            ((EA::Stopwatch*)&mAlertTimer)->Stop();
+            ((CardLayout*)this)->HideButtons();
         }
     }
 
@@ -4335,31 +4350,31 @@ void cMissionPanel::FUN_00e170f0()
         if (!(mpRoot->FindWindowByID(0x7a15027, true)->GetState28() & 1)) {
             if (mpRoot)
                 mpRoot->SetFlag(2, false);
-            mStateTimer.SetTimeLimit(g_Limit15a4ccc, 1);
+            ((EA::LimitStopwatch*)&mStateTimer)->SetTimeLimit(g_Limit15a4ccc, 1);
             mState = 2;
         }
         break;
     case 2:
         if (mStateTimer.mStart && ((EA::LimitStopwatch_s005f_e1d0*)&mStateTimer)->IsTimeUp()) {
             FUN_00e12fa0(mpRoot, 1);
-            FUN_00e14900();
+            ((CardLayout*)this)->UpdateScrollButtons();
             FUN_00e16a70(false);
-            FUN_00e133b0(0, 0);
+            ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(0, 0);
             v2c(0);
-            mStateTimer.SetTimeLimit(g_Limit15a4ccc, 1);
+            ((EA::LimitStopwatch*)&mStateTimer)->SetTimeLimit(g_Limit15a4ccc, 1);
             mState = 3;
         }
         break;
     case 3:
         if (mStateTimer.mStart && ((EA::LimitStopwatch_s005f_e1d0*)&mStateTimer)->IsTimeUp()) {
-            mStateTimer.SetTimeLimit(g_Limit15a4cd0, 1);
+            ((EA::LimitStopwatch*)&mStateTimer)->SetTimeLimit(g_Limit15a4cd0, 1);
             mState = 4;
         }
         break;
     case 4:
         if (mStateTimer.mStart && ((EA::LimitStopwatch_s005f_e1d0*)&mStateTimer)->IsTimeUp()) {
             v28(1);
-            mStateTimer.SetTimeLimit(g_Limit15a4cd4, 1);
+            ((EA::LimitStopwatch*)&mStateTimer)->SetTimeLimit(g_Limit15a4cd4, 1);
             mState = 5;
         }
         break;
@@ -4367,7 +4382,7 @@ void cMissionPanel::FUN_00e170f0()
         if (mStateTimer.mStart && ((EA::LimitStopwatch_s005f_e1d0*)&mStateTimer)->IsTimeUp()) {
             cMissionLog* log = g_pGame->mpLog;
             int noPlayers = (g_pGame->mnPlayerCount == 0);
-            int count = log->GetEntryCount();
+            int count = ((S_00f19bc0*)log)->Count();
             for (int i = 0; i < count; ++i) {
                 if (log->IsEntryComplete(i) || noPlayers) {
                     IWindow_s00e1_6a70* w = mpRoot->FindWindowByID(i + 0x795a200, true);
@@ -4376,16 +4391,16 @@ void cMissionPanel::FUN_00e170f0()
                     break;
                 }
             }
-            mStateTimer.SetBoolProperty();
+            ((EA::Stopwatch*)&mStateTimer)->Stop();
             mState = 0;
         }
         break;
     }
 
     SPUIHelpers_GetElapsedSeconds();
-    if (mpAnimator && !mpAnimator->Empty()) {
+    if (mpAnimator && !((cSPUIAnimator*)mpAnimator)->Empty()) {
         mbAnimDirty = 1;
-        mpAnimator->Update();
+        ((cSPUIAnimator*)mpAnimator)->Update();
     }
 }
 
@@ -4717,7 +4732,7 @@ void cUIMissionCardList::ReleaseAll()
         }
     }
     if (m_field3c) {
-        ((MissionCardHandler*)m_field3c)->Shutdown();
+        ((C*)m_field3c)->Close();
         MissionCardHandler* handler = (MissionCardHandler*)m_field3c;
         if (handler) {
             m_field3c = 0;
@@ -4817,8 +4832,8 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
         }
         if (((bool (__thiscall *)(void *, void *))FUN_00e15cd0)(this, mission)) {
             if (((bool (__thiscall *)(void *))FUN_00c44c80)(mission)) {
-                if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(GetMissionManager(), mission, 0)
-                    || ((void *(__thiscall *)(void *))FUN_00febc70)(GetMissionManager()) == mission) {
+                if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(SP::GetMissionManager(), mission, 0)
+                    || ((void *(__thiscall *)(void *))FUN_00febc70)(SP::GetMissionManager()) == mission) {
                     self->UpdateCardDetails(mission);
                 } else {
                     self->RemoveMissionCard(mission);
@@ -4828,7 +4843,7 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
             }
             return 0;
         }
-        if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(GetMissionManager(), mission, 0)) {
+        if (((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(SP::GetMissionManager(), mission, 0)) {
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 self->SetupMissionCard(mission, 1, 1, 0);
             } else {
@@ -4837,7 +4852,7 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
             }
             return 0;
         }
-        if (((void *(__thiscall *)(void *))FUN_00febc70)(GetMissionManager()) == mission) {
+        if (((void *(__thiscall *)(void *))FUN_00febc70)(SP::GetMissionManager()) == mission) {
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 self->SetupMissionCard(mission, 1, 1, 0);
             } else {
@@ -4867,7 +4882,7 @@ void cUIMissionCardPanel_s00e1_7c10::RefreshFromMissionList()
     if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
         return;
     }
-    void *list = ((void *(__thiscall *)(void *))FUN_00fedd50)(GetMissionManager());
+    void *list = ((void *(__thiscall *)(void *))FUN_00fedd50)(SP::GetMissionManager());
     int n = (int)(*(void ***)((u8 *)list + 4) - *(void ***)list);
     for (int i = 0; i < n; i++) {
         void *m = (*(void ***)list)[i];
@@ -4881,13 +4896,13 @@ void cUIMissionCardPanel_s00e1_7c10::RefreshFromMissionList()
         if (((bool (__thiscall *)(void *, void *))FUN_00e15cd0)(this, mission)) {
             continue;
         }
-        if ((mission != 0 && ((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(GetMissionManager(), mission, 0))
-            || ((void *(__thiscall *)(void *))FUN_00febc70)(GetMissionManager()) == mission) {
+        if ((mission != 0 && ((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(SP::GetMissionManager(), mission, 0))
+            || ((void *(__thiscall *)(void *))FUN_00febc70)(SP::GetMissionManager()) == mission) {
             SetupMissionCard(mission, 0, 1, 0);
         }
     }
     void *o = ((void *(__thiscall *)(void *))FUN_00575ea0)(
-        ((void *(__thiscall *)(void *))FUN_00bfc5f0)(SP_SpaceGameGet()));
+        ((void *(__thiscall *)(void *))FUN_00bfc5f0)(SpaceGameGet()));
     if (o != 0) {
         AddMissionCard((u32)o);
     }
@@ -4909,7 +4924,7 @@ unsigned cMissionLog_s00e1_8d40::FUN_00e19c70(int mode)
 // @ 0x00e19d10
 void cMissionLog_s00e1_8d40::FUN_00e19d10(int x)
 {
-    if (((cSPUILayout_s00e1_8d40*)mLayout)->IsVisible() && mField6c) {
+    if (((cSPUILayout*)mLayout)->IsVisible() && mField6c) {
         ((cSPUIFeedList*)mField6c)->FUN_00663350(x);
     }
 }
@@ -4919,7 +4934,7 @@ bool cSortMissions::operator()(int* a, int* b)
 {
     int* pa = a ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)a) + 0xc))(a, 0x2aa5ada) : 0;
     int* pb = b ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)b) + 0xc))(b, 0x2aa5ada) : 0;
-    void* list = ((cSPMissionManager_s00fe_d430*)SP_GetMissionManager())->GetMissionList();
+    void* list = ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList();
     int* cur = (int*)*(int*)list;
     int n = (*((int*)list + 1) - (int)cur) >> 2;
     int k1 = -1;
@@ -4937,7 +4952,6 @@ bool cSortMissions::operator()(int* a, int* b)
 // @ 0x00e19dd0
 // Item ordering in the current game mode: true when a's entry comes after b's.
 struct cOrderedItemSource {
-    void* GetOrderedItems();   // 0x009892e0
 };
 extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b)
 {
@@ -4946,7 +4960,7 @@ extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b)
     case 0x1654c05: {
         int* pa = a ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)a) + 0xc))(a, 0x2aa5ada) : 0;
         int* pb = b ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)b) + 0xc))(b, 0x2aa5ada) : 0;
-        void* list = ((cSPMissionManager_s00fe_d430*)GetMissionManager())->GetMissionList();
+        void* list = ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList();
         int* cur = (int*)*(int*)list;
         int n = (*((int*)list + 1) - (int)cur) >> 2;
         int k1 = -1;
@@ -4966,10 +4980,10 @@ extern "C" bool __stdcall cSortMissionsByMode(int* a, int* b)
         int* pa = a ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)a) + 0xc))(a, 0x14066ce5) : 0;
         int* pb = b ? (int*)(*(int(__thiscall**)(int*, int))((char*)(*(int**)b) + 0xc))(b, 0x14066ce5) : 0;
         void* src;
-        if (mode == 0x1654c01) src = (void*)FUN_00d37cb0();
-        else if (mode == 0x1654c02) src = (void*)FUN_00cd3440();
+        if (mode == 0x1654c01) src = (void*)GetCreatureMissionManager();
+        else if (mode == 0x1654c02) src = (void*)TribeMissionManager();
         else src = (void*)FUN_00d004b0();
-        void* list = ((cOrderedItemSource*)src)->GetOrderedItems();
+        void* list = ((Q0fd_s0098_92e0*)src)->GetArg();
         int* cur = (int*)*(int*)list;
         int n = (*((int*)list + 1) - (int)cur) >> 2;
         int k1 = -1;
@@ -5005,7 +5019,7 @@ bool __stdcall CompareWString(void* pa, void* pb)
     if (!eb)
         return true;
 
-    u32 playerEmpire = FUN_01021090();
+    u32 playerEmpire = SP::GetPlayerEmpireID();
 
     if (ea->mEmpireID == playerEmpire && eb->mEmpireID != playerEmpire)
         return true;
@@ -5023,8 +5037,8 @@ bool __stdcall CompareMissionsByDistanceToReference(cIObject* a, cIObject* b)
     cSPMission* missionA = a ? a->AsInterface(kMissionInterfaceId) : 0;
     cSPMission* missionB = b ? b->AsInterface(kMissionInterfaceId) : 0;
 
-    cPlanet* planetA = missionA->GetSourcePlanet();
-    cPlanet* planetB = missionB->GetSourcePlanet();
+    cPlanet* planetA = ((cPlanet*)((SP::cSPMission*)missionA)->GetSourcePlanet());
+    cPlanet* planetB = ((cPlanet*)((SP::cSPMission*)missionB)->GetSourcePlanet());
     if (!planetA)
         return false;
     if (!planetB)
@@ -5481,7 +5495,7 @@ void cUIMissionButton::Shutdown()
     }
     if (mpCategoryA != 0)
     {
-        mpCategoryA->ShutdownChildren();
+        ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryA)->ShutdownChildren();
         if (mpCategoryA != 0)
         {
             cSPUIFeedCategory* pOld = mpCategoryA;
@@ -5491,7 +5505,7 @@ void cUIMissionButton::Shutdown()
     }
     if (mpCategoryB != 0)
     {
-        mpCategoryB->ShutdownChildren();
+        ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryB)->ShutdownChildren();
         if (mpCategoryB != 0)
         {
             cSPUIFeedCategory* pOld = mpCategoryB;
@@ -5521,7 +5535,7 @@ void cUIMissionButton::Shutdown()
     }
     if (mpObj60 != 0)
     {
-        mpObj60->Stop();
+        ((cSPUIRelationshipStrip*)mpObj60)->FUN_00e2ed40();
         if (mpObj60 != 0)
         {
             IObj60* pOld = mpObj60;
@@ -5532,7 +5546,7 @@ void cUIMissionButton::Shutdown()
     mStars.erase(mStars.mpBegin, mStars.mpEnd);
     if (mpFeedList != 0)
     {
-        mpFeedList->Shutdown();
+        ((FeedList*)mpFeedList)->FUN_006628d0();
         if (mpFeedList != 0)
         {
             cSPUIFeedList_s00e1_bbc0* pOld = mpFeedList;
@@ -5639,7 +5653,7 @@ void cUIMissionButton::CreateMissionButton(void* p1, void* p2, void* p3, void* p
     pFeed->AddWindow(mpLayout->FindWindowByID(0x519ab80, 1), 0x215ee951, 0, 0);
 
     {
-        void* pNewCatA = mpFeedList->FindEntry(0x9e5ecccf);
+        void* pNewCatA = ((FeedList*)mpFeedList)->FUN_00662a40(0x9e5ecccf);
         cSPUIFeedCategory* pOldCatA = mpCategoryA;
         if (pNewCatA != pOldCatA)
         {
@@ -5651,7 +5665,7 @@ void cUIMissionButton::CreateMissionButton(void* p1, void* p2, void* p3, void* p
         }
     }
     {
-        void* pNewCatB = mpFeedList->FindEntry(0x897576da);
+        void* pNewCatB = ((FeedList*)mpFeedList)->FUN_00662a40(0x897576da);
         cSPUIFeedCategory* pOldCatB = mpCategoryB;
         if (pNewCatB != pOldCatB)
         {
@@ -5714,9 +5728,9 @@ void cUIMissionButton::CreateMissionButton(void* p1, void* p2, void* p3, void* p
     }
 
     if (mpCategoryA != 0)
-        mpCategoryA->ShutdownChildren();
+        ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryA)->ShutdownChildren();
     if (mpCategoryB != 0)
-        mpCategoryB->ShutdownChildren();
+        ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryB)->ShutdownChildren();
     mStars.erase(mStars.mpBegin, mStars.mpEnd);
     SetTracked();
 
@@ -5749,11 +5763,11 @@ namespace SP {
 void cUIMissionButton::ShutdownList()
 {
     if (mpFeedList != 0)
-        mpFeedList->SetEnabled(false);
+        ((FeedList*)mpFeedList)->FUN_00662920(false);
     if (mpCategoryA != 0)
-        mpCategoryA->ShutdownChildren();
+        ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryA)->ShutdownChildren();
     if (mpCategoryB != 0)
-        mpCategoryB->ShutdownChildren();
+        ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryB)->ShutdownChildren();
     mStars.erase(mStars.mpBegin, mStars.mpEnd);
     SetTracked();
     ::cUIHints* pHints = FUN_0067cac0();
@@ -5767,25 +5781,25 @@ void cUIMissionButton::ShutdownList()
 void cUIMissionCardPanel_s00e1_d020::Refresh()
 {
     if (mpCategoryA != nullptr)
-        mpCategoryA->ShutdownChildren();
+        ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryA)->ShutdownChildren();
     if (mpCategoryB != nullptr)
-        mpCategoryB->ShutdownChildren();
+        ((cSPUIFeedListCategory_s0066_4c90*)mpCategoryB)->ShutdownChildren();
 
     mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
     SetTracked();
 
     switch (mnMissionType) {
     case 0x1654c01:
-        AppendMissions(&mSlots, FUN_00d37cb0, false);
+        AppendMissions(&mSlots, GetCreatureMissionManager, false);
         break;
     case 0x1654c02:
-        AppendMissions(&mSlots, FUN_00cd3440, false);
+        AppendMissions(&mSlots, TribeMissionManager, false);
         break;
     case 0x1654c04:
         AppendMissions(&mSlots, FUN_00d004b0, false);
         break;
     case 0x1654c05:
-        AppendMissions(&mSlots, FUN_00d37cb0, true);
+        AppendMissions(&mSlots, GetCreatureMissionManager, true);
         if (mMissionButtonId == 0x67a2be0)
             FUN_00e1c9b0(mSlots.mpBegin, mSlots.mpEnd, mnSelected);
         else if (mMissionButtonId == 0x67a2b48)
@@ -5825,9 +5839,9 @@ void cUIMissionCardPanel_s00e1_d020::Refresh()
                 } else {
                     cSPMission_s00e1_d020* pMission = (cSPMission_s00e1_d020*)pSlot->GetObject(0x14066ce5);
                     if (pMission != nullptr) {
-                        void* pCities = pMission->GetOwnerEmpire();
+                        void* pCities = ((SP::cSPMission*)pMission)->GetOwnerEmpire();
                         if (pCities != nullptr)
-                            sText.assign((const wchar_t*)pCities, (const wchar_t*)pCities);
+                            ((eastl::basic_string<wchar_t, eastl::allocator>*)&sText)->assign((const wchar_t*)pCities, (const wchar_t*)pCities);
                     }
                     FUN_006668e0(gDefaultCardColors, gDefaultCardColors + 1,
                                  gDefaultCardColors + 2);
@@ -5992,7 +6006,7 @@ void __cdecl UpdateProgessIcons(cSPUILayout_s00e2_e6e0* pLayout, tIWindowEx* pWi
     uint32_t nNeutral = pCounts->v58();
     uint32_t nHostile = pCounts->v5c();
     uint32_t i = 0;
-    tIWindowEx* pSlot = (tIWindowEx*)pLayout->FindWindowByID(0xf4440000, 1);
+    tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)pLayout)->FindWindowByID(0xf4440000, 1);
     while (pSlot != 0)
     {
         tIWindowEx* pIcon = (tIWindowEx*)pSlot->v0c(0x0105a93d);
@@ -6019,12 +6033,12 @@ void __cdecl UpdateProgessIcons(cSPUILayout_s00e2_e6e0* pLayout, tIWindowEx* pWi
             }
         }
         ++i;
-        pSlot = (tIWindowEx*)pLayout->FindWindowByID(0xf4440000 + i, 1);
+        pSlot = (tIWindowEx*)((cSPUILayout*)pLayout)->FindWindowByID(0xf4440000 + i, 1);
     }
 }
 
 // @ 0x00e2e8a0
-void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, uint32_t nKeyB)
+extern "C" void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, uint32_t nKeyB) throw(...)
 {
     uint32_t* p = (uint32_t*)pBegin;
     uint32_t* pLast = (uint32_t*)pEnd;
@@ -6034,7 +6048,7 @@ void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, uint32_t nK
 }
 
 // @ 0x00e2e8d0
-void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag)
+extern "C" void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag) throw(...)
 {
     float fHalfW = (pEdge->x1 - pEdge->x0) * g_kHalf;
     float fHigh = (pEdge->y1 - pEdge->y0) + fOffset;
@@ -6066,8 +6080,8 @@ void __cdecl FUN_00e2e990(tArea* pVec, float fOffset, tRectEdge* pEdge, float* p
 
     tArea area;
     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-    *pfX = (vView.x + g_kOne) * area.z * g_kHalf;
-    *pfY = (g_kOne - vView.y) * area.w * g_kHalf;
+    *pfX = (vView.x + DAT_01485720) * area.z * g_kHalf;
+    *pfY = (DAT_01485720 - vView.y) * area.w * g_kHalf;
 
     float fHalfW = (pEdge->x1 - pEdge->x0) * g_kHalf;
     float fHigh = (pEdge->y1 - pEdge->y0) + fOffset;
@@ -6096,12 +6110,12 @@ void __cdecl FUN_00e2eab0(tIWindowEx* pWindow, uint32_t nA, uint32_t nB, uint32_
 {
     tArea vCamera;
     tArea vDir;
-    ((tApp2*)SP::App())->v58()->GetCameraLocationInfo(0, 0, &vCamera, &vDir);
+    ((SP::cViewer*)((tApp2*)SP::App())->v58())->GetCameraLocationInfo(0, 0, (cSPVector3*)&vCamera, (cSPVector3*)&vDir);
 
     float fDistance = pWindow->v70();
     fDistance *= g_kTenPercent;
-    if (fDistance <= g_kTwenty)
-        fDistance = g_kTwenty;
+    if (fDistance <= gK_13eecd8)
+        fDistance = gK_13eecd8;
 
     tArea* pPos = (tArea*)pWindow->v2c();
     tArea vOffset;
@@ -6115,7 +6129,7 @@ void __cdecl FUN_00e2eab0(tIWindowEx* pWindow, uint32_t nA, uint32_t nB, uint32_
 // @ 0x00e2eba0
 char* __cdecl FUN_00e2eba0(cSimNoun* pNoun)
 {
-    switch (pNoun->GetNounType())
+    switch (((SimCivObject_c7_s00b8_dab0*)pNoun)->GetRecordType())
     {
     case 1:
         if (((cPlanetModel_s00b8_d190*)pNoun)->FUN_00b8d9b0() != 0)
@@ -6146,3 +6160,13 @@ cSPUIRelationshipStrip::cSPUIRelationshipStrip()
     mpVtable = (uint32_t)g_stripVtable;
     mp08 = 0;
 }
+
+// globals this file uses, with the values the game starts with
+float g_f5 = 5.0f;  // 0x01486110
+char g_szStatusNone[12] = { -20, -58, -75, -5, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56bc
+char g_szStatusUnknown[12] = { 127, -59, -3, -36, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56c8
+char g_szStatusTerraform[12] = { -36, -33, 67, 41, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56d4
+char g_szStatusTerraformed[12] = { -97, -73, 119, 39, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56e0
+char g_szStatusProbe[12] = { 96, -26, 67, 45, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56ec
+char g_szStatusOther[12] = { 54, -14, 106, 43, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56f8
+char g_szStatusLocked[12] = { 50, -52, -54, 26, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a5704

@@ -8,6 +8,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);   // 0x011e0744 (memcpy thunk)
 #include <intrin.h>
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 
 // ---- items of slice s0093a9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -28,7 +31,6 @@ namespace IO {
 struct CoreAllocator {
     void* Alloc(size_type size, int a, int b, int c, int d, int e);   // 0x009289f0 (equiv t2)
     void* Realloc(void* p, size_type size, int a);
-    void  Free(void* p);
 };
 }
 }
@@ -521,8 +523,8 @@ StreamBuffer::~StreamBuffer()
         mpStream = 0;
     }
     if (mpReadBuffer != 0)
-        gpCoreAllocator->Free(mpReadBuffer);
+        ((::MemPool*)gpCoreAllocator)->Release((int)(mpReadBuffer));
     if (mpWriteBuffer != 0)
-        gpCoreAllocator->Free(mpWriteBuffer);
+        ((::MemPool*)gpCoreAllocator)->Release((int)(mpWriteBuffer));
 }
 }}  // namespace EA::IO

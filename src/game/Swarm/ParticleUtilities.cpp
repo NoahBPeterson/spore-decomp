@@ -51,7 +51,7 @@ struct VertexVec {
     void PushSlow(Vertex* pEnd, const Vertex* v);   // 0x00a7a9d0
     Vertex* erase(Vertex* first, Vertex* last);    // 0x00d73090 (thiscall, ret 8)
 };
-extern const Vec3 kDefaultDir;                      // 0x016770dc
+extern "C" const Vec3 kDefaultDir_16770dc;                      // 0x016770dc
 template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 struct PathBuilder {
@@ -77,7 +77,7 @@ static inline float SegLen(const Vec3& a, const Vec3& b)
 // ---- items of slice s00a7b370 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const Vec3 kDefaultDir;                      // 0x016770dc
+extern "C" const Vec3 kDefaultDir_16770dc;                      // 0x016770dc
 
 // ---- items of slice s00a78ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(fabs)
@@ -110,7 +110,6 @@ struct HXform {            // Transform: flags / offset / scale / rotation
     float off[3];          // +0x04
     float scale;           // +0x10
     float m[9];            // +0x14
-    void TransformDir(V3* v);    // 0xa797f0
 };
 struct HState {
     float time;            // +0x00
@@ -232,8 +231,8 @@ inline Vector3 operator-(const Vector3& a, const Vector3& b) {
 inline Vector3 operator+(const Vector3& a, const Vector3& b) {
     Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
 }
-void* operator new(unsigned int size, const char* name, int, int, int, int);   // 0x00f473a0
-void* operator new(unsigned int size, const char* name, int, int, const char*, int);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void*);                                                 // 0x00f47380
 void* operator_new_array(void*, int, unsigned int);                            // 0x011e073e
 namespace EA {
@@ -309,8 +308,6 @@ namespace EA {
 namespace ArgScript {
 class cArguments_s00a7_a580 {
  public:
-    char const* const* MainArguments(int) const; // 0x00838320
-    bool HasFlag(const char*);                   // 0x008380b0
 };
 }
 }
@@ -673,7 +670,7 @@ bool SnapParticleToPath(HState* s, float dt, HKeyVec* keys, V3* defPos, V3* defT
         s->vel.y = ((dn * ppy + dp * py) + d2 * pty) + d1 * ty;
         s->vel.z = ((dn * ppz + dp * pz) + d2 * ptz) + d1 * tz;
         ((GroundCoverTransform*)xf)->TransformVectorByMatrix((float*)&s->pos);
-        xf->TransformDir(&s->vel);
+        ((Xform*)xf)->TransformDir((Vec3*)&s->vel);
     }
     return true;
 }
@@ -915,7 +912,7 @@ void BuildPath(int count, Vector3* pts, float spdScale, cPathOpts* opts, SampleV
 namespace SwarmImpl {
 void cPathPointCommand::Execute(cArguments_s00a7_a580* args)
 {
-    mState->mPositions.push_back(mParser->ParseVector3(args->MainArguments(1)[0]));
+    mState->mPositions.push_back(mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]));
 }
 }  // namespace SwarmImpl
 
@@ -923,7 +920,7 @@ void cPathPointCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathDeltaPointCommand::Execute(cArguments_s00a7_a580* args)
 {
-    Vector3 v = mParser->ParseVector3(args->MainArguments(1)[0]);
+    Vector3 v = mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
     Vec<Vector3>& pos = mState->mPositions;
     if (pos.begin() == pos.end()) {
         pos.push_back(v);
@@ -942,7 +939,7 @@ void cPathDeltaPointCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathVelocityCommand::Execute(cArguments_s00a7_a580* args)
 {
-    mState->mDeltaPositions.push_back(mParser->ParseVector3(args->MainArguments(1)[0]));
+    mState->mDeltaPositions.push_back(mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]));
 }
 }  // namespace SwarmImpl
 
@@ -950,7 +947,7 @@ void cPathVelocityCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathSpeedCommand::Execute(cArguments_s00a7_a580* args)
 {
-    float v = mParser->ParseFloat(args->MainArguments(1)[0]);
+    float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
     mState->mSpeeds.push_back(v);
 }
 }  // namespace SwarmImpl
@@ -959,7 +956,7 @@ void cPathSpeedCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathTimeCommand::Execute(cArguments_s00a7_a580* args)
 {
-    float v = mParser->ParseFloat(args->MainArguments(1)[0]);
+    float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
     mState->mTimes.push_back(v);
 }
 }  // namespace SwarmImpl
@@ -968,7 +965,7 @@ void cPathTimeCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathDeltaTimeCommand::Execute(cArguments_s00a7_a580* args)
 {
-    float v = mParser->ParseFloat(args->MainArguments(1)[0]);
+    float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
     VecF& times = mState->mTimes;
     if (times.begin() == times.end()) {
         times.push_back(0.0f);
@@ -983,8 +980,8 @@ void cPathDeltaTimeCommand::Execute(cArguments_s00a7_a580* args)
 // @ 0x00a7b2d0
 void SwarmImpl::cPathCommand::Execute(cArguments_s00a7_a580* args)
 {
-    args->MainArguments(0);
-    *mChildState.mTractor = args->HasFlag("tractor");
+    ((EA::ArgScript::cArguments*)args)->MainArguments(0);
+    *mChildState.mTractor = ((EA::ArgScript::cArguments*)args)->HasFlag("tractor");
     mChildState.mPositions.erase(mChildState.mPositions.begin(), mChildState.mPositions.end());
     mChildState.mDeltaPositions.erase(mChildState.mDeltaPositions.begin(), mChildState.mDeltaPositions.end());
     mChildState.mSpeeds.erase(mChildState.mSpeeds.begin(), mChildState.mSpeeds.end());
@@ -1076,7 +1073,7 @@ void PathBuilder::Build(bool skip)
                 v.dir.y = d.y * s;
                 v.dir.z = d.z * s;
             } else {
-                v.dir = kDefaultDir;
+                v.dir = kDefaultDir_16770dc;
             }
         } else if (nTan > 0) {
             const Vec3& t = (nTan > 1) ? mTangents.mpBegin[i] : mTangents.mpBegin[0];

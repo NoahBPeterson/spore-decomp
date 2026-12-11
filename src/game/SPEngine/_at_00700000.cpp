@@ -16,9 +16,12 @@ extern "C" char g_13ebcdc[];
 #include <float.h>
 #include <new>
 #include <intrin.h>
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
 void operator delete[](void*);  // 0x00f47380
 struct RefPtr;
-RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*);  // 0x006df700
+extern "C" RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*) throw(...);  // 0x006df700
 
 // Destroy() flag: also hand the object's own storage back to the allocator.
 const unsigned kDestroyFreeThis = 1;
@@ -26,11 +29,11 @@ const unsigned kDestroyFreeThis = 1;
 // Unnamed retail callees (address in the comment).
 void* __cdecl FUN_011e073e(void* p, int value, unsigned size);     // 0x011e073e (memset)
 void  __cdecl FUN_00762a00(int a);                                 // 0x00762a00
-void  __cdecl FUN_00762a30(int a);                                 // 0x00762a30
+extern "C" void  __cdecl DestroyIndexBufferEntry(int a) throw(...);                                 // 0x00762a30
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
 void* __cdecl operator_new(unsigned size, int align, int flags, const char* name,
                            int a, int b, int c, int d);           // 0x00f473d0
-void  __stdcall FUN_0059c410(void* a, void* b);                    // 0x0059c410 ReleaseAutoRefRange
+extern "C" void  __stdcall ReleaseAutoRefRange(void* a, void* b) throw(...);                    // 0x0059c410 ReleaseAutoRefRange
 
 struct SpCellRecord {
     struct Vec4 {
@@ -165,7 +168,6 @@ struct Vec4b {
     int* end;     // +0x04
     int* cap;     // +0x08
     void PushBack(const int* v);
-    void Grow(void* pos, const void* v);
 };
 
 // Vector buffers are refcounted: word before the block holds the reference count.
@@ -284,7 +286,7 @@ void Vec4b::PushBack(const int* v)
         if (slot)
             *slot = *v;
     } else {
-        Grow(slot, v);
+        ((S8*)this)->m4a0((int*)slot, (int*)v);
     }
 }
 
@@ -303,7 +305,7 @@ void cCellList::Clear()
 
     n = (int)((char*)v040.end - (char*)v040.begin) >> 2;
     for (int i = 0; i < n; i++)
-        FUN_00762a30(*(int*)(v040.begin + i * 4));
+        DestroyIndexBufferEntry(*(int*)(v040.begin + i * 4));
     ErasePtrRange(v040);
 
     n = (int)((char*)v090.end - (char*)v090.begin) >> 2;
@@ -318,7 +320,7 @@ void cCellList::Clear()
         int* first = (int*)v0f4.begin;
         int* last  = (int*)v0f4.end;
         void* range = CopyRefPtr((RefPtr*)last, (RefPtr*)last, (RefPtr*)first);
-        FUN_0059c410(range, v0f4.end);
+        ReleaseAutoRefRange(range, v0f4.end);
         v0f4.end = (char*)((int*)v0f4.end - (last - first));
     }
 

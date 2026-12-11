@@ -12,12 +12,15 @@
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
 struct GmeBatchItem;
 struct GmeModelPtrVec;
 void MergeMeshesIntoModels(int, GmeBatchItem**, unsigned int*, GmeModelPtrVec*, void*);  // 0x0072d6a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*);  // 0x006acfe0
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
 bool SetCachingType(int, void*);  // 0x006ac040
 #pragma intrinsic(_InterlockedExchange)
 
@@ -55,7 +58,7 @@ struct FixedBoolVector : FixedBoolVectorBase_0072c1e0 {
 #pragma pack(pop)
 typedef unsigned int u32;
 typedef unsigned short u16;
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void* p);  // 0x00f47380
 struct IRC {
     virtual int AddRef() = 0;
@@ -240,8 +243,7 @@ virtual void v34();
     virtual void* MakeEntry(void* obj, void* a5);                    // +0x40 vtable slot 16 (ret 8)
 };
 void __cdecl FUN_0072f9b0(void* resource, void* outMeshes);                   // 0x0072f9b0
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                                 // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                 // 0x00f473a0
 namespace palette {
 typedef unsigned int u32_s0072_f830;
 }
@@ -325,13 +327,12 @@ struct PtrVector {
     int size() const { return (int)(mpEnd - mpBegin); }
     PtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~PtrVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-    void DoInsertValue(void** pos, void* const& value);      // 0x006ec4a0, thiscall ret 8
     void push_back(void* const& value)
     {
         if (mpEnd < mpCapacity)
             ::new((void*)mpEnd++) (void*)(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((S8*)this)->m4a0((int*)mpEnd, (int*)&value);
     }
     void clear()
     {
@@ -508,7 +509,7 @@ namespace resfac {
 // ---- items of slice s0072f830 end
 
 // @ 0x00720200
-Vertex3D* Obj15_20200(Vertex3D* first, Vertex3D* last, Vertex3D* dest)
+extern "C" Vertex3D* Obj15_20200(Vertex3D* first, Vertex3D* last, Vertex3D* dest) throw(...)
 {    while (first != last) {
         if (dest)
             *dest = *first;
@@ -625,7 +626,7 @@ void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrus
 }
 
 // @ 0x0072fff0
-void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::intrusive_ptr<resfac::PartHolder> >* out)
+extern "C" void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::intrusive_ptr<resfac::PartHolder> >* out) throw(...)
 {
     using namespace resfac;
 

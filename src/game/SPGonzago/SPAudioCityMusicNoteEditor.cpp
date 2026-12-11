@@ -37,13 +37,12 @@ typedef cCityMusicNoteEditor::cNoteVec cNoteVec;
 typedef cCityMusicNoteEditor::MsgValue MsgValue;
 typedef cCityMusicNoteEditor::Msg Msg;
 void*  __cdecl operator new(unsigned int size);
-void*  __cdecl operator new(unsigned int size, const char* area,
-                            int, int, int, int);                           // tagged operator new
+void*  __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // tagged operator new
 void*  __cdecl memcpy(void* dst, const void* src, unsigned int size);
-void __cdecl uninitialized_copy_RefElem(RefElem* first, RefElem* last, RefElem* dst);  // 0x01022c60
-void __cdecl copy_backward_ool(RefElem* first, RefElem* last, RefElem* dst);           // 0x005c1dc0
-void __cdecl fill_ool(RefElem* first, RefElem* last, const RefElem& value);            // 0x00657f20
-void __cdecl uninitialized_fill_n_ref(RefElem* first, u32 n, const RefElem& value);    // 0x005769d0
+extern "C" void __cdecl FUN_01022c60(RefElem* first, RefElem* last, RefElem* dst) throw(...);  // 0x01022c60
+extern "C" void __cdecl FUN_005c1dc0(RefElem* first, RefElem* last, RefElem* dst) throw(...);           // 0x005c1dc0
+extern "C" void __cdecl FUN_00657f20(RefElem* first, RefElem* last, const RefElem& value) throw(...);            // 0x00657f20
+extern "C" void __cdecl uninitialized_fill_n_ref(RefElem* first, u32 n, const RefElem& value) throw(...);    // 0x005769d0
 struct cWindowManager;
 cWindowManager* __cdecl WindowManager();                          // 0x0067caa0
 struct cWindowManager {                    // only the vtable slots this file calls
@@ -60,9 +59,9 @@ u32 gNoteLayoutKeys[3] = { 0xb4d7a4c9, 0x9e5eaf7d, 0xf1839789 };    // 0x014872a
 // ---- items of slice s00ea34f0 end
 
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char* gNoteLayoutTable;                                  // 0x01440aec
+extern "C" char* g_listNodeOffset;                                  // 0x01440aec
 static inline void** VTP(void* p) { return *(void***)p; }
-void __cdecl RecursiveButtonSelect(void* window, s32 select);   // 0x00ea03e0
+extern "C" void __cdecl RecursiveButtonSelect(void* window, s32 select) throw(...);   // 0x00ea03e0
 struct NoteLayoutRow {
     s32  mNext_00;
     u8   mPad_04[0x0c];
@@ -164,7 +163,7 @@ void __cdecl RedrawNoteDuration(cUILayout* p, s32 value)
     ((NoteLayoutVt*)p)->FirstChild(&first);
     ((NoteLayoutVt*)p)->LastChild(&last);
     for (; first.mp != last.mp; first.mp = (s32*)*first.mp)
-        RedrawNoteDuration((cUILayout*)(gNoteLayoutTable + (s32)first.mp), value);
+        RedrawNoteDuration((cUILayout*)(g_listNodeOffset + (s32)first.mp), value);
     ((NoteLayoutVt*)p)->SetDuration(2, value);
 }
 
@@ -547,16 +546,16 @@ void cNoteVec::Insert(RefElem* pos, u32 count, RefElem* value)
     u32 tailCount = (u32)(mpEnd_04 - pos);
     if (count < tailCount) {
       RefElem* split = mpEnd_04 - count;
-      uninitialized_copy_RefElem(split, mpEnd_04, mpEnd_04);
+      FUN_01022c60(split, mpEnd_04, mpEnd_04);
       mpEnd_04 += count;
-      copy_backward_ool(pos, split, mpEnd_04);
-      fill_ool(pos, pos + count, item);
+      FUN_005c1dc0(pos, split, mpEnd_04);
+      FUN_00657f20(pos, pos + count, item);
     } else {
       uninitialized_fill_n_ref(mpEnd_04, count - tailCount, item);
       mpEnd_04 += count - tailCount;
-      uninitialized_copy_RefElem(pos, mpEnd_04 - (count - tailCount), mpEnd_04);
+      FUN_01022c60(pos, mpEnd_04 - (count - tailCount), mpEnd_04);
       mpEnd_04 += tailCount;
-      fill_ool(pos, pos + tailCount, item);
+      FUN_00657f20(pos, pos + tailCount, item);
     }
     if (item.mpObject)
       item.mpObject->Release();

@@ -45,6 +45,30 @@ extern "C" char g_14683d0[];
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+void FormatVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695010
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+void NoOp();  // 0x00c2e4e0
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+namespace eastl { class allocator; }
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
@@ -115,7 +139,6 @@ typedef bool (*ValidateFunction_t)();
 typedef bool (*ToXmlFunction_t)(void*, const char*, int);
 typedef void* (*OffsetFunction_t)(void*);
 typedef void (*SetDefaultFunction_t)(void*);
-void* DefaultOffset(void* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 struct Attribute
 {
     // Offset is written last, after every callback slot -- matches the binary.
@@ -129,7 +152,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(void*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -155,33 +178,16 @@ struct Attribute
     /* 34h */ ValidateFunction_t validateFunction;
     /* 38h */ ToXmlFunction_t toXmlFunction;
 };
-bool Read_00572810(void*, void*);                                     // 0x00572810
-bool Write_00572840(void*, void*);                                    // 0x00572840
-void ReadText_00692ff0(const string8_s0132_abc0&, void*);                        // 0x00692ff0
-void WriteText_00694ee0(char*, void*);                                // 0x00694ee0
 struct TType{}; struct TPosition{}; struct TRotationRate{}; struct TName{}; struct THitSphereSize{};
 template<typename T> bool Valid();                                    // 0x00b1fbf0
-bool ToXml_0057cde0(void*, const char*, int);                         // 0x0057cde0
-bool Read_00b8db30(void*, void*);                                     // 0x00b8db30
-bool Write_00b8db50(void*, void*);                                    // 0x00b8db50
-void ReadText_00c2e4e0(const string8_s0132_abc0&, void*);                        // 0x00c2e4e0
-void WriteText_00692fb0(char*, void*);                                // 0x00692fb0
+extern "C" bool FUN_00b8db30(void*, void*) throw(...);                                     // 0x00b8db30
+extern "C" bool FUN_00b8db50(void*, void*) throw(...);                                    // 0x00b8db50
 bool Valid_00b8db10();                                                // 0x00b8db10
-bool ToXml_00ac8050(void*, const char*, int);                         // 0x00ac8050
 bool Read_00b6e3a0(void*, void*);                                     // 0x00b6e3a0
-bool Write_00ac88c0(void*, void*);                                    // 0x00ac88c0
-void ReadText_006930f0(const string8_s0132_abc0&, void*);                        // 0x006930f0
-void WriteText_00695010(char*, void*);                                // 0x00695010
-bool ToXml_00acbba0(void*, const char*, int);                         // 0x00acbba0
-bool Write_00ac88f0(void*, void*);                                    // 0x00ac88f0
-void ReadText_006930b0(const string8_s0132_abc0&, void*);                        // 0x006930b0
-void WriteText_00694fc0(char*, void*);                                // 0x00694fc0
-bool ToXml_00acbb80(void*, const char*, int);                         // 0x00acbb80
-bool Read_00ac87c0(void*, void*);                                     // 0x00ac87c0
-bool Write_00ac87f0(void*, void*);                                    // 0x00ac87f0
-void ReadText_00694c80(const string8_s0132_abc0&, void*);                        // 0x00694c80
-void WriteText_00694c10(char*, void*);                                // 0x00694c10
-bool ToXml_00acbbc0(void*, const char*, int);                         // 0x00acbbc0
+extern "C" bool FUN_00ac88f0(void*, void*) throw(...);                                    // 0x00ac88f0
+extern "C" bool FUN_00ac87c0(void*, void*) throw(...);                                     // 0x00ac87c0
+extern "C" bool FUN_00ac87f0(void*, void*) throw(...);                                    // 0x00ac87f0
+extern "C" void AssignVariantString8(char*, void*) throw(...);                                // 0x00694c10
 struct AttrSlot { uint32_t d[15]; };
 extern AttrSlot sCelestialBodyAttributes[6];
 #define ADD_ATTR(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&TABLE[IDX] = a; }
@@ -201,7 +207,6 @@ void* __cdecl FUN_00fe8780(void* out, void* a, void* b, void* c, float f); // 0x
 void  __cdecl MatrixFromTwoVectors(void* out, const void* up, const void* fwd);  // 0x0069b1c0
 struct cXform { };                    // 0x007d1ac0 (__thiscall)
 struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
-  double __thiscall RandomDoubleUniform();                   // 0x009360d0
 };
 struct IRef {
   virtual int AddRef();
@@ -364,7 +369,6 @@ using SP::cCheatObject;
 #define VT_cCelestialBody1 ((void*)g_1467e6c)
 struct Matrix3f {
   float m[9];
-  void Assign(const float* src);   // 0x0041cb40  (__thiscall)
 };
 struct OrbitFrame {
   unsigned short mFlags;    // +0x00
@@ -389,7 +393,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdateOrbit()
 {
   double range = gOrbitAngle_156def8;
   double nrange = -range;
-  double angle = ((cRandomLinearCongruential*)0x01601760)->RandomDoubleUniform() * (range - nrange) + nrange;
+  double angle = ((EA::Random::RandomLinearCongruential*)0x01601760)->RandomDoubleUniform() * (range - nrange) + nrange;
   if (angle >= range)
     angle = range;
   else if (angle < nrange)
@@ -455,7 +459,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
   frame.mOrigin.y = gOrbitEye_168bce8[1];
   frame.mOrigin.z = gOrbitEye_168bce8[2];
   frame.mScale = 1.0f;
-  frame.mBasis.Assign(gOrbitBasis_168bcc4);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)&frame.mBasis)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(gOrbitBasis_168bcc4)));
   ((void(__thiscall*)(IRef*, TransformFrame*))VT(mEffect, 0x20))(mEffect, &frame);
 
   if (mType == kComet) {
@@ -484,10 +488,13 @@ void SP::cCelestialBody_s00bd_5ea0::UpdatePosition(float dt)
 // @ 0x0132b6b0
 void FUN_0132b6b0()
 {
-    ADD_ATTR(sCelestialBodyAttributes, 0, "mType", 0x038cfe0e, 0x34, Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0, Valid<TType>, ToXml_0057cde0)
-    ADD_ATTR(sCelestialBodyAttributes, 1, "mOrbit", 0x038cfe26, 0x38, Read_00b8db30, Write_00b8db50, ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b8db10, ToXml_00ac8050)
-    ADD_ATTR(sCelestialBodyAttributes, 2, "mPosition", 0x038cfe48, 0xa0, Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, Valid<TPosition>, ToXml_00acbba0)
-    ADD_ATTR(sCelestialBodyAttributes, 3, "mRotationRate", 0x038cfe5c, 0xac, Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Valid<TRotationRate>, ToXml_00acbb80)
-    ADD_ATTR(sCelestialBodyAttributes, 4, "mName", 0x038cfe6d, 0xb0, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, Valid<TName>, ToXml_00acbbc0)
-    ADD_ATTR(sCelestialBodyAttributes, 5, "mHitSphereSize", 0x038e5030, 0xc8, Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Valid<THitSphereSize>, ToXml_00acbb80)
+    ADD_ATTR(sCelestialBodyAttributes, 0, "mType", 0x038cfe0e, 0x34, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, Valid<TType>, Simulator::ToXmlInt32)
+    ADD_ATTR(sCelestialBodyAttributes, 1, "mOrbit", 0x038cfe26, 0x38, FUN_00b8db30, FUN_00b8db50, (void (__cdecl*)(const string8_s0132_abc0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00b8db10, Simulator::ToXmlObjectPtr)
+    ADD_ATTR(sCelestialBodyAttributes, 2, "mPosition", 0x038cfe48, 0xa0, Read_00b6e3a0, (bool (__cdecl*)(void*, void*))&Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, Valid<TPosition>, Simulator::ToXmlInt32x3)
+    ADD_ATTR(sCelestialBodyAttributes, 3, "mRotationRate", 0x038cfe5c, 0xac, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, Valid<TRotationRate>, Simulator::ToXmlFloat)
+    ADD_ATTR(sCelestialBodyAttributes, 4, "mName", 0x038cfe6d, 0xb0, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&FUN_00694c80, AssignVariantString8, Valid<TName>, Simulator::ToXmlInt32x4)
+    ADD_ATTR(sCelestialBodyAttributes, 5, "mHitSphereSize", 0x038e5030, 0xc8, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, Valid<THitSphereSize>, Simulator::ToXmlFloat)
 }
+
+// globals this file uses, with the values the game starts with
+AttrSlot sCelestialBodyAttributes[6];  // 0x0156df10

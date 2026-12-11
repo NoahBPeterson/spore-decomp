@@ -14,8 +14,8 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ??0Big@@QAE@ABU0@@Z  0047bb70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ??0Obj29C@@QAE@ABU0@@Z  0047bbf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?Median@@YAABUSortKey@@ABU1@00UKeyLess@@@Z  0047c2c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/InteractionAgent.cpp  ?get_partition@@YAPAUFloatKeyPair@@PAU1@0U1@UFloatKeyLess@@@Z  0047c400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/InteractionAgent.cpp  ?partial_sort@@YAXPAUFloatKeyPair@@00UFloatKeyLess@@@Z  0047c4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  _get_partition_0047c400  0047c400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  _partial_sort_0047c4e0  0047c4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?reserve@string@@QAEXI@Z  0047c600  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?set_capacity@string@@QAEXI@Z  0047d240  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?RangeInitialize@string@@QAEXPBD0@Z  0047d390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

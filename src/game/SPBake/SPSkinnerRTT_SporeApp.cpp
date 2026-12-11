@@ -21,14 +21,14 @@ using SP::cRenderTargetRectID;
 // unnamed retail callees and globals (address in the comment)
 uint32_t g_15dea68 = 0;
 uint32_t* g_dec10 = 0;   // 0x015dec10
-extern uint32_t g_softStateDirty;      // 0x016f9528
+extern uint32_t gSoftStateDirty;      // 0x016f9528
 uint32_t g_transformType = 0;       // 0x016f96a0
 void* g_transform = 0;           // 0x016fa380
-extern float    g_transformLocal[16];  // 0x016fa4f0
+extern float    gTransformLocalCopy[16];  // 0x016fa4f0
 
 // ---- items of slice s005288f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int g_140e35c = 21;                  // 0x0140e35c  render-target format (0x15)
-extern uint32_t g_15dea6c;
+extern "C" uint32_t g_15dea6c;  // 0x015dea6c
 struct RwDevice {
 virtual void v00();
 virtual void v01();
@@ -50,7 +50,7 @@ virtual void v16();
 virtual void v17();
     virtual void v18(cRenderTargetRectID id, const char* name);                                    // +0x48
 };
-RwDevice* GetDevice();                 // 0x0067dda0
+extern "C" RwDevice* GraphicsSystem_0067dda0() throw(...);                 // 0x0067dda0
 void FreeObj(void* p);                 // 0x00f47410
 void SetRenderState(int state, uint32_t value);       // 0x00529350
 struct VPi {
@@ -160,13 +160,13 @@ struct DrawCtx {
 // ---- items of slice s005288f0 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-void EffectsDispatch(Matrix44f* m, uint32_t type);   // defined at 0x005291f0, called earlier in the TU
+extern "C" void EffectsDispatch(Matrix44f* m, uint32_t type) throw(...);   // defined at 0x005291f0, called earlier in the TU
 
 // ---- items of slice s005296b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t DAT_016f9238, DAT_016f923c, DAT_016f9218, DAT_016f9244;
 extern uint32_t DAT_015dea64, DAT_015dea5c, DAT_015dea58, DAT_015dea68, DAT_015dea60;
 uint32_t g_renderStateDirty = 0;   // 0x016fa388
-uint32_t g_rasterDelta = 0;        // 0x016f921c
+uint32_t gSkinnerRasterDelta = 0;        // 0x016f921c
 void ActiveStateSetTexture(int n, void* tex);                          // rw::graphics::ActiveState::SetTexture
 void FUN_011f38e0();                                                   // 0x011f38e0
 struct V2 { uint32_t x, y; };
@@ -196,10 +196,10 @@ cRTTBuffer_s0052_88f0::cRTTBuffer_s0052_88f0(uint32_t w, uint32_t h)
     mHeight = h;
     mTexture = 0;
     short flags = 0;
-    RwDevice* dev = GetDevice();
+    RwDevice* dev = GraphicsSystem_0067dda0();
     mRTTRect = dev->v04(w, h, g_140e35c, flags, 0xffffffffu, 0);
-    GetDevice()->v18(mRTTRect, "SkinPaint");
-    mTexture = (void*)GetDevice()->v06(mRTTRect);
+    GraphicsSystem_0067dda0()->v18(mRTTRect, "SkinPaint");
+    mTexture = (void*)GraphicsSystem_0067dda0()->v06(mRTTRect);
     mCamera = GetCamera();
     SetViewport((uint16_t)mHeight, (uint16_t)mWidth, 0, 0, 1.0f, 0.0f, mCamera);
     SetProjType(mCamera, 2);
@@ -226,7 +226,7 @@ cRTTBuffer_s0052_88f0::cRTTBuffer_s0052_88f0(uint32_t w, uint32_t h)
 namespace nSPSkinner {
 void cRTTBuffer_s0052_88f0::Destroy()
 {
-    GetDevice()->v05(mRTTRect);
+    GraphicsSystem_0067dda0()->v05(mRTTRect);
     FreeObj(mCamera);
 }
 }  // namespace nSPSkinner
@@ -247,7 +247,7 @@ inline void SetSrcBlendState(bool alpha)
 inline void SetRasterDeltaState(int mode)
 {
     ((uint32_t*)g_16fa38c)[0] |= 0x100;
-    g_rasterDelta = (mode != 8) ? 1 : 0;
+    gSkinnerRasterDelta = (mode != 8) ? 1 : 0;
 }
 
 // @ 0x00528e90
@@ -256,7 +256,7 @@ inline void SetRasterDeltaState(int mode)
 namespace nSPSkinner {
 bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 {
-    RwDevice* dev = GetDevice();
+    RwDevice* dev = GraphicsSystem_0067dda0();
     dev->v13(mRTTRect.mPageID, mRTTRect.mAllocID, mCamera, 1);
     if (!mCamera->Check())
         return false;
@@ -289,13 +289,13 @@ bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 }  // namespace nSPSkinner
 
 // @ 0x005291f0
-void EffectsDispatch(Matrix44f* m, uint32_t type)
+extern "C" void EffectsDispatch(Matrix44f* m, uint32_t type) throw(...)
 {
-    g_softStateDirty |= 1;
+    gSoftStateDirty |= 1;
     g_transformType = type;
-    g_transform = g_transformLocal;
+    g_transform = gTransformLocalCopy;
     for (int i = 0; i < 16; ++i)
-        g_transformLocal[i] = ((const float*)m)[i];
+        gTransformLocalCopy[i] = ((const float*)m)[i];
 }
 
 // @ 0x00529280
@@ -427,7 +427,7 @@ void cRTTBuffer18::BeginDraw()
     g_renderStateDirty |= 0x18080;
     DAT_016f9218 = DAT_015dea58;
     SetRenderState(0xa8, DAT_015dea68);
-    g_rasterDelta = (DAT_015dea60 != 8) ? 1 : 0;
+    gSkinnerRasterDelta = (DAT_015dea60 != 8) ? 1 : 0;
     g_renderStateDirty |= 0x40100;
     DAT_016f9244 = DAT_015dea60;
     ActiveStateSetTexture(0, 0);
@@ -436,3 +436,17 @@ void cRTTBuffer18::BeginDraw()
     FUN_011f38e0();
     mCamera->m_raster[0] = 0;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t DAT_015dea58 = 0;  // 0x015dea58
+uint32_t DAT_015dea5c = 0;  // 0x015dea5c
+uint32_t DAT_015dea60 = 0;  // 0x015dea60
+uint32_t DAT_015dea64 = 0;  // 0x015dea64
+uint32_t DAT_015dea68 = 0;  // 0x015dea68
+extern "C" { char g_16f91e0[32]; }  // 0x016f91e0
+uint32_t DAT_016f9218 = 0;  // 0x016f9218
+uint32_t DAT_016f9238 = 0;  // 0x016f9238
+uint32_t DAT_016f923c = 0;  // 0x016f923c
+uint32_t DAT_016f9244 = 0;  // 0x016f9244
+extern "C" { char g_16fa38c[20]; }  // 0x016fa38c
+extern "C" uint32_t g_15dea6c = 0;  // 0x015dea6c

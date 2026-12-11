@@ -43,11 +43,11 @@ extern "C" char g_1417874[];                         // 0x01417874 ButtonDrawabl
 extern "C" char g_141785c[];                         // 0x0141785c ButtonDrawable IButtonDrawable vtable
 extern const float kQuarter;                         // 0x013eb8a0 (0.25f)
 extern const float kSixth;                           // 0x01440f84 (1/6)
-extern const float kOne;                             // 0x01485720 (1.0f)
+extern "C" const float DAT_01485720;                             // 0x01485720 (1.0f)
 extern int gWindowNodeOffset;                        // 0x01440aec
 
 // UTFWin heap allocation helpers (retail MultiHeapObject pool).
-extern "C" void* __cdecl GetDefaultWinAllocator();                                             // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                             // 0x009512c0
 
 namespace EA {
 namespace Text {
@@ -751,7 +751,7 @@ void ButtonDrawable::CreateRenderables(RenderContext* ctx, const float* rc, cons
                 edge[1] = 0.33333334f;
                 edge[2] = 0.6666667f;
                 edge[3] = 0.6666667f;
-                EA::UTFWin::Drawing::BltEdgeStretch(g, rc, src, mFields.mpImage, edge, kOne, kOne);
+                EA::UTFWin::Drawing::BltEdgeStretch(g, rc, src, mFields.mpImage, edge, DAT_01485720, DAT_01485720);
             } else {
                 g->DrawImageScaled(rc, mFields.mpImage, src);
             }
@@ -837,7 +837,7 @@ bool ButtonDrawableStandard::GetSourceRect(uint32_t stateFlags, float* outRect)
         outRect[0] = (float)cell * kQuarter;
         outRect[1] = 0.0f;
         outRect[2] = (float)(cell + 1) * kQuarter;
-        outRect[3] = kOne;
+        outRect[3] = DAT_01485720;
         return true;
     }
     return false;
@@ -938,7 +938,7 @@ void WinButton::Destroy()
 ButtonDrawablePod* BasicFactory_ButtonDrawableStandard::CreateInstance(uint32_t, void* heap)
 {
     if (heap == 0)
-        heap = GetDefaultWinAllocator();
+        heap = GetDefaultAllocator_009512c0();
     ButtonDrawablePod* p = (ButtonDrawablePod*)AllocAligned(
         0x18, 4, (char const*)("UTFWin/EA::UTFWinControls::ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)heap);
     if (p != 0) {
@@ -958,7 +958,7 @@ ButtonDrawablePod* BasicFactory_ButtonDrawableStandard::CreateInstance(uint32_t,
 ButtonDrawablePod* BasicFactory_ButtonDrawableRadio::CreateInstance(uint32_t, void* heap)
 {
     if (heap == 0)
-        heap = GetDefaultWinAllocator();
+        heap = GetDefaultAllocator_009512c0();
     ButtonDrawablePod* p = (ButtonDrawablePod*)AllocAligned(
         0x18, 4, (char const*)("UTFWin/EA::UTFWinControls::ButtonDrawableRadio"), (EA::Allocator::ICoreAllocator*)heap);
     if (p != 0) {
@@ -1046,7 +1046,7 @@ void* WinButton::ScalarDeletingDestructor(uint8_t flags)
 // @ 0x009671c0
 IWinButton* __cdecl WinButton::CreateDefault(uint32_t buttonType, uint32_t buttonFlags, uint32_t groupId)
 {
-    void* heap = GetDefaultWinAllocator();
+    void* heap = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(sizeof(WinButton), 4, (char const*)("UTFWin/WinButton"), (EA::Allocator::ICoreAllocator*)heap);
     if (mem == 0)
         return 0;
@@ -1059,7 +1059,7 @@ IWinButton* __cdecl WinButton::CreateDefault(uint32_t buttonType, uint32_t butto
         iface->SetButtonFlags(buttonFlags);
         iface->SetButtonGroupID(groupId);
 
-        void* drawableHeap = GetDefaultWinAllocator();
+        void* drawableHeap = GetDefaultAllocator_009512c0();
         ButtonDrawablePod* drawable = reinterpret_cast<ButtonDrawablePod*>(AllocAligned(
             sizeof(ButtonDrawablePod), 4, (char const*)("UTFWin/ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)drawableHeap));
         IButtonDrawable* drawableIface = 0;

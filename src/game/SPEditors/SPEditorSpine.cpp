@@ -23,7 +23,7 @@
 #include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;
-Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
+extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
 struct hkTransform_s005c_cc90;
 void FUN_005cd670(hkTransform_s005c_cc90*, int);  // 0x005cd670
 namespace SP { namespace EditorUtils { float GetExactSkinRadius(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5bd0
@@ -42,8 +42,7 @@ void HavokAlignedRoutine(void*, void*);  // 0x004a92c0
 namespace SP { int AddTwo(int); }  // 0x005efd70
 
 // ---- items of slice s005ccc90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 class hkMemory_s005c_cc90 {
  public:
   virtual void v0();
@@ -886,7 +885,7 @@ struct hkThreadMem {
     void deallocateChunk(void* p, int size, int type);   // 0x0107db10
 };
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430
-void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0 (EA)
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EA)
 struct Block_s005d_27e0;
 template <class T> struct AutoRef {
     T* mp;
@@ -1153,7 +1152,7 @@ struct cSPEditorHandleSpine {
   cSPEditorHandleSpine();  // @ 0x005a8ad0
   void Init(cSPEditorBlock* blk, const float* offset, const float* basis);  // @ 0x005a8970, ret 0xc
 };
-void* operator new(unsigned int, const char*, int, int, int, int);  // @ 0x00f473a0
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // @ 0x00f473a0
 struct Tuning { uint32_t pad[7]; float f1c; };
 struct VNodeBase { VNodeBase* right; VNodeBase* left; VNodeBase* parent; uint32_t color; };
 struct VNode : VNodeBase { cSPEditorBlock* key; hkRigidBody_s005d_36e0* body; uint32_t pad[3]; };
@@ -1290,7 +1289,7 @@ struct PathCurve {
 
   float* Walk(float* out, float t);
 };
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00F473A0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00F473A0
 void operator delete(void* p);                                                                                           // 0x00F47380
 namespace SPB {
 struct Vec2_s005d_4630 { float x, y; };
@@ -1477,8 +1476,7 @@ char FindEnd(CircleVec_s005d_4630* v, Vec2_s005d_4630* dir, Circle_s005d_4630* f
 // ---- items of slice s005d53e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744
 extern float kTwoPi;  // 0x015ee798
-void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags, const char* file,
-                     int line);
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vector2 {
   float x, y;
   Vector2() {}
@@ -1531,7 +1529,7 @@ struct PathIntersection {
   Vector2 mPosition;     // +0x8
   int mFlags;            // +0x10
 };
-int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result);  // below
+extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result) throw(...);  // below
 struct Circle_s005d_53e0 {
   Vector2 mCenter;
   float mRadius;
@@ -1886,7 +1884,7 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
 
 
 // @ 0x005ce7b0
-int FUN_005ce7b0(void*, float*, int, char, float*, void*)
+extern "C" int FUN_005ce7b0(void*, float*, int, char, float*, void*) throw(...)
 { return 0; }
 
 // @ 0x005ce9b0
@@ -2114,7 +2112,7 @@ void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
 }
 
 // @ 0x005cf7a0
-SP::E20Iter CopyE20(SP::E20Iter first, SP::E20Iter last, SP::E20Iter dest)
+extern "C" SP::E20Iter CopyE20(SP::E20Iter first, SP::E20Iter last, SP::E20Iter dest) throw(...)
 {
   SP::E20Iter currentDest(dest);
   for (; first != last; ++first, ++currentDest)
@@ -2184,7 +2182,7 @@ float g_15180c0 = 15.0f;   // 0x015180c0
 float g_15180d0 = 0.037222218f;   // 0x015180d0 vertebra half width
 float g_15ba104 = 0.05f;   // 0x015ba104
 float g_13f893c = 0.01f;   // 0x013f893c
-extern void* g_15180ac;   // 0x015180ac
+extern "C" void* g_15180ac;   // 0x015180ac
 extern char g_13f1ab0[];  // 0x013f1ab0 cILayer vtable
 extern char g_13f89a4[];  // 0x013f89a4
 class cHavokMemory {
@@ -2233,7 +2231,7 @@ struct SPSpineCollisionFilter : hkReferencedSpine {
   void disableCollisionsUsingBitfield(int a, int b);          // 0x005effa0
   void enableCollisionsBetween(int a, int b);                 // 0x005eff70
 };
-void* FUN_006abeb0(int size);             // 0x006abeb0 (cdecl)
+extern "C" void* FUN_006abeb0(int size) throw(...);             // 0x006abeb0 (cdecl)
 
 // @ 0x005d0ea0
 cSpine76* cSpine76::Construct()
@@ -2388,7 +2386,7 @@ cSpine75* cSpine75::RecordBlockCoordinates(const cSpine75& other)
 
 // @ 0x005d13f0
 namespace SP {
-Elem24* CopyElem24(Elem24* first, Elem24* last, Elem24* dest)
+extern "C" Elem24* CopyElem24(Elem24* first, Elem24* last, Elem24* dest) throw(...)
 {
   if (first != last) {
     do {
@@ -3709,7 +3707,7 @@ float cPathShape::FindNextIntersection(const Vector2& point, bool clockwise, Pat
 }
 
 // @ 0x005d5630
-int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result)
+extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result) throw(...)
 {
   float x2 = p2.x - center.x;
   float x1 = p1.x - center.x;
@@ -3828,3 +3826,9 @@ void cPathShape::IntersectLine(const Vector2& p1, const Vector2& p2, cPathShape*
       AddIntersection(*(Vector2*)&points[2], 1, other);
   }
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float g_1485378 = 0.0f; }  // 0x01485378
+namespace SP { float g_1485720 = 1.0f; }  // 0x01485720
+float g_015ba0d0 = 1.0f;  // 0x015ba0d0
+float g_015ba0d4 = 0.05f;  // 0x015ba0d4

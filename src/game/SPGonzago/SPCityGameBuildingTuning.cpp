@@ -206,3 +206,6 @@ void cBuildingTuning::SetValues()
     SETSTR(kDefenseBuildingName, "Defense");
     SETSTR(kMissionBuildingName, "Mission");
 }
+
+// globals this file uses, with the values the game starts with
+PropList* g_propList = 0;  // 0x0169c1e4

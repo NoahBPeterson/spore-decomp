@@ -19,6 +19,16 @@
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
 #include <string.h>
+struct hkCdPointCollector;
+struct hkCollidable;
+struct hkLinearCastInput_s0108_2350;
+struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
+    void linearCast(hkCollidable const*, hkLinearCastInput_s0108_2350 const&, hkCdPointCollector&, hkCdPointCollector*) const;  // 0x01082b90
+};
+namespace SP {
+struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
+    bool F_43bbc0(int);  // 0x0043bbc0
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
@@ -104,8 +114,7 @@ namespace SP {
 struct cSPMatrix3_s005b_c0f0 {
   float m[9];
   cSPMatrix3_s005b_c0f0() {}
-  cSPMatrix3_s005b_c0f0(const cSPMatrix3_s005b_c0f0& o) { Assign(o); }
-  void Assign(const cSPMatrix3_s005b_c0f0& o);   // 0x0041cb40
+  cSPMatrix3_s005b_c0f0(const cSPMatrix3_s005b_c0f0& o) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(o))); }
 };
 struct cSPEditorModelRefCount_s005b_c0f0 {   // EA::RefCountTemplate<int> sub-object of cSPEditorModel (vptr at +4, count at +8)
   virtual void Destroy(int flag);
@@ -148,7 +157,6 @@ class cSPEditorBlock_s005b_c0f0 {
   char pad348[0xdc8 - 0x348];
   volatile unsigned int mFlagsA;    // +0xdc8 (read afresh at every test, as retail does)
   volatile unsigned int mFlagsB;    // +0xdcc
-  bool Unk43bbc0(int a);                // 0x0043bbc0
   bool NeedPostUpdate();                // 0x00435c80
 };
 }
@@ -231,8 +239,7 @@ struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) { x = o.x; y = o.y; z
 struct Mat3 {                       // 3x3 float matrix, by-value copies go through Matrix3::Assign (0x0041cb40)
     float m[9];
     Mat3() {}
-    Mat3(const Mat3& o) { Assign(o); }
-    void Assign(const Mat3& o);     // @ 0x0041cb40
+    Mat3(const Mat3& o) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(o))); }
 };
 class hkMotionState { public: char pad[0x40]; Vec3 pos; };                 // position at +0x40
 struct hkRigidBody_s005b_ccc0 {
@@ -259,7 +266,6 @@ struct CdCollector {                // closest-point collector at +0xd0 of the f
     int* hitBody;                   // +0x38
 };
 struct hkWorld_s005b_ccc0 {
-    void linearCast(void* collidable, hkLinearCastInput_s005b_ccc0* in, CdCollector* collector, void* startCollector);   // @ 0x01082b90
 };
 struct cSPEditorPhysicsWorld_s005b_ccc0 {
     char pad[0xc];
@@ -333,12 +339,11 @@ namespace EditorUtils {
 }
 bool FUN_004a0900(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, Vec3 origin, Vec3 dir, Vec3* out);   // 0x004a0900
 void* FUN_004a37f0(void* tmpVec, cSPEditorModel_s005b_ccc0* m, uint32_t id);                                   // 0x004a37f0
-void FUN_004a6d20(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, int flag, int a, int c, int d, int e, int f);   // 0x004a6d20
+extern "C" void FUN_004a6d20(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, int flag, int a, int c, int d, int e, int f) throw(...);   // 0x004a6d20
 void FUN_0049bcc0(cSPEditorBlock_s005b_ccc0* b, Vec3 origin, Vec3 dir, Vec3 a, Vec3 b2, int one);              // 0x0049bcc0
 void* FUN_0067cac0(uint32_t id, int a);                                                             // 0x0067cac0
 void FUN_0067c8c0(void* p);                                                                         // 0x0067c8c0 (thiscall on result)
 struct cViewer_s005b_ccc0 {
-    void GetWorldRayFromScreenCoords(float x, float y, Vec3* origin, Vec3* dir);   // 0x007c4730
 };
 struct cIAppViewer {                 // cIApp: GetViewer is vtable slot 22 (+0x58)
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -514,7 +519,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
 
   cSPVector3_s005b_c0f0 alignedPos = mBlock.mpObject->mPosition;
   cSPMatrix3_s005b_c0f0 localRot(mBlock.mpObject->mOrientation);
-  bool flagC = mBlock.mpObject->Unk43bbc0(0);
+  bool flagC = ((SP::cSPEditorBlock_s0043_bbc0*)mBlock.mpObject)->F_43bbc0(0);
   float score = GetAlignmentPosition_s005b_c0f0(mBlock.mpObject, &mPileList, mBlock.mpObject->mPosition, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation),
                                                 &alignedPos, &localRot, &flagC, 1, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation));
   if (score > g_13eb1bc)
@@ -540,10 +545,10 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     block = mpBlock;
     Vec3 startPos = block->mPosition;
     Mat3 localRot;
-    localRot.Assign(block->mOrientation);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&localRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(block->mOrientation)));
 
     Vec3 origin, dir;
-    SP::GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+    ((SP::cViewer*)SP::GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
 
     block = mpBlock;
     origin.x = mMouseOffset.x + origin.x;
@@ -606,7 +611,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
         col.earlyOutDistance = g_13f78bc;
         col.hitFraction = g_13f78bc;
         col.numHits = 0;
-        model->GetWorld()->World()->linearCast(&body->collidable, &in, &col, 0);
+        ((::hkWorld_s0108_2350*)model->GetWorld()->World())->linearCast((hkCollidable const*)(&body->collidable), (*(hkLinearCastInput_s0108_2350 const*)(&in)), (*(hkCdPointCollector*)(&col)), 0);
 
         char onFloor = 0;
         if (col.numHits != 0) {
@@ -648,7 +653,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             EditorUtils::RepinBlockToTorso(mpBlock, cand, mpBlock->mBaseOrientation, 0);
         }
         cand = mpBlock->mPosition;
-        localRot.Assign(mpBlock->mOrientation);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&localRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(mpBlock->mOrientation)));
         char flagC = mpBlock->Unk43bbc0(0);
         float score = EditorUtils::GetAlignmentPosition(mpBlock, &mPileList, startPos, mpBlock->mBaseOrientation, &cand, &localRot, &flagC, 1, mpBlock->mBaseOrientation);
         if (mpBlock->mpModel)

@@ -1,5 +1,4 @@
 010e0320 246 havok-equivalent; difftest UNSUPPORTED (unresolved external hkCollisionAgent::linearCast)
-010e0410 67 havok-equivalent; difftest UNSUPPORTED (0/400 valid, synthetic inputs fault)
 010e0610 156 havok-equivalent; difftest PASS (293 inputs, 72.0% cov)
 010e0730 156 havok-equivalent; difftest PASS (292 inputs, 72.0% cov)
 010e0850 215 havok-equivalent; difftest UNSUPPORTED (0/400 valid, synthetic inputs fault)

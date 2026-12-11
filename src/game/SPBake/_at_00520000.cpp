@@ -6,9 +6,29 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+struct Elem8;
+struct FieldAccumulator;
+struct Vector3;
+struct VecE8 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void DoInsertValuesE8(Elem8*, unsigned int, Elem8 const&);  // 0x004cef00
+};
+struct ForceGrid {  // defined in SPBake/_at_004f9570.cpp
+    void Apply(Vector3 const&, FieldAccumulator*);  // 0x004f9570
+};
+struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00473810(unsigned int);  // 0x00473810
+};
+struct B_004c5e70 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_004c5e70();  // 0x004c5e70
+};
+namespace SP { namespace EditorUtils { float GetExactSkinRadiusFromVertebra(float); } }  // 0x004a5b70
+struct ParticleSelectEntry;
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
 void operator delete[](void*);  // 0x00f47380
 struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 struct cSPVector3;
 cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 void* UninitCopy1c(void*, void*, void*);  // 0x00527a70
@@ -262,8 +282,7 @@ struct sp_vector_allocator_s0052_7a70 { const char* mpName; uint32_t mFlags; };
 struct Matrix33 {                                  // 0x24 bytes
     float m[9];
     Matrix33() {}
-    Matrix33(const Matrix33& o) { Assign(o); }
-    void Assign(const Matrix33& o);                // 0x0041cb40
+    Matrix33(const Matrix33& o) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(o))); }
 };
 struct B4 {
     uint8_t a, b, c, d;
@@ -332,16 +351,16 @@ float _DAT_0150cb00 = 0.866f;
 extern "C" const float g_zero0;     // 0x01485378
 extern uint8_t DAT_013f1f10[64];
 void  ClustersAndEdges(void* mesh, int flags);                     // 0x00735470 / CreateClustersAndEdges
-int   MeshOp1(void* mesh);                                         // 0x00733ed0
+extern "C" int   FUN_00733ed0(void* mesh) throw(...);                                         // 0x00733ed0
 int   MeshOp2(void* mesh, int, int, int, int);                     // 0x0071ddc0
-int   MeshOp3(void* mesh, int, int*, int*, int, int*, int);           // 0x0071ded0
+extern "C" int   SelectStreams(void* mesh, int, int*, int*, int, int*, int) throw(...);           // 0x0071ded0
 void  MeshOp4(void* mesh);                                         // 0x00736b00
-int   MeshOp5(void* mesh);                                         // 0x0071e230
+extern "C" int   MatchingIndices(void* mesh) throw(...);                                         // 0x0071e230
 int   RasterFill(void* r, int);                                    // rw::graphics::Raster::Fill
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
 void* TextureManager();                                            // 0x0067dd60
 void  ReleaseRaster(void*);                                        // 0x00402420
-struct Vec3Array { void FUN_00473810(int n); };       // 0x00473810
+struct Vec3Array { };       // 0x00473810
 struct Pair8Vec { void FUN_00473dc0(uint32_t n); };   // 0x00473dc0
 struct SkinVec50d3c0 { void FUN_0050d3c0(uint32_t n); };   // 0x0050d3c0
 struct PtrVec { void FUN_004cd3c0(uint32_t n); };     // 0x004cd3c0
@@ -395,9 +414,7 @@ struct PairVec {
     PairIF* mpEnd;
     PairIF* mpCapacity;
     uint32_t mFlags[2];
-    void DoInsertValues_004cef00(PairIF* position, uint32_t n, const PairIF& value);
-    PairIF* EraseRange_00530c80(PairIF* first, PairIF* last);
-    void insert(PairIF* position, uint32_t n, const PairIF& value) { DoInsertValues_004cef00(position, n, value); }
+    void insert(PairIF* position, uint32_t n, const PairIF& value) { ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(position), n, (*(Elem8 const*)&(value))); }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void resize(uint32_t n, const PairIF& value);
 };
@@ -408,7 +425,6 @@ float g_150cb04 = 0.7f;                                                         
 struct Vec3 { float x, y, z; };
 Vec3 __cdecl Vec3Sub(const Vec3& a, const Vec3& b);                 // 0041db10
 void __cdecl MakeBoneTip(Vec3* out, const Vec3* p, const Vec3* q, float r);   // 004a5c70
-float __cdecl GetExactSkinRadiusFromVertebra(float v);              // 004a5b70 (SP::EditorUtils)
 struct Row {                       // one output row: four bone bytes and four weights (0x14 bytes)
     unsigned char bone[4];
     float         weight[4];
@@ -461,8 +477,6 @@ struct PairVec_s0052_b340 {                                                     
     int     mOverflowFlag;                                                          // +0x14 (read by Free as begin[-1])
     PairIF  mBuffer[32];                                                            // +0x18
     void Construct(const char* n);                                                  // 00540470
-    void Init();                                                                    // 004c5e70
-    void erase(PairIF* first, PairIF* last);                                        // 00530c80
     void resize(unsigned n, const PairIF* v);                                       // 0052c570 0x0052ae30
     void insert(PairIF* pos, const PairIF* v);                                      // 0052c2e0
     void Free();                                                                    // 0045daf0
@@ -474,15 +488,14 @@ struct ScratchVec {                                                             
     void Free();                                                                    // 0045daf0
     ~ScratchVec() { for (char* p = mpBegin; p < mpEnd; p += 8) {} Free(); }
 };
-struct WeightSource { void Query(const Vec3* pt, PairVec_s0052_b340* out); };                  // 004f9570
+struct WeightSource { };                  // 004f9570
 void __cdecl SkinBoneWeights(Row* src, Row* dst, ScratchVec* tmp, PointSet* pts, float f);   // 0052aeb0
 // ---- items of slice s0052b340 end
 
 // ---- items of slice s0052c230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots_s0052_c230() { uint32_t slots[N]; }
 template <> inline void ScratchSlots_s0052_c230<0>() {}
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                            // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                            // 0x00f473a0
 struct sp_vector_allocator_s0052_c230 {
     uint32_t mFlags[2];
     sp_vector_allocator_s0052_c230() {}
@@ -1109,7 +1122,7 @@ Elem40_s0052_7a70::Elem40_s0052_7a70(const Elem40_s0052_7a70& x)
 }
 
 // @ 0x00529d30
-float* RGBtoHSV(float* out, float r, float g, float b)
+extern "C" float* RGBtoHSV(float* out, float r, float g, float b) throw(...)
 {
     int which;
     float mx;
@@ -1153,7 +1166,7 @@ float* RGBtoHSV(float* out, float r, float g, float b)
 }
 
 // @ 0x0052a030
-float* HSVtoRGB(float* out, float param_2, float param_3)
+extern "C" float* HSVtoRGB(float* out, float param_2, float param_3) throw(...)
 {
     float local_10 = param_2 * 0.016666668f;
     int local_c = (int)local_10;
@@ -1268,7 +1281,7 @@ int CreatePlaceholderTextures(int a, int b, int c, int* out1, int* out2, float* 
 // @ 0x0052a700
 int LoadSkinnerMesh(int mesh, int md)
 {
-    MeshOp1((void*)mesh);
+    FUN_00733ed0((void*)mesh);
     ClustersAndEdges((void*)mesh, 1);
     uint32_t i = 0;
     uint32_t nBlocks = (uint32_t)((*(int*)(mesh + 0x20) - *(int*)(mesh + 0x1c)) / 0x8c);
@@ -1286,7 +1299,7 @@ int LoadSkinnerMesh(int mesh, int md)
     int local_48[4] = { 1, 2, 3, 8 };
     int local_38[4] = { 3, 3, 3, 2 };
     int local_24[4] = { -1, -1, -1, -1 };
-    uint32_t uVar4 = (uint32_t)MeshOp3((void*)mesh, 4, local_24, local_48, 0, local_38, 0);
+    uint32_t uVar4 = (uint32_t)SelectStreams((void*)mesh, 4, local_24, local_48, 0, local_38, 0);
     if ((uVar4 & 0xff) == 0)
         return uVar4 & 0xffffff00u;
 
@@ -1298,13 +1311,13 @@ int LoadSkinnerMesh(int mesh, int md)
     int local_4c = (*(int*)(md + 0x20) - *(int*)(md + 0x1c)) / 0xc;
     int local_14 = (*(int*)(md + 0x48) - *(int*)(md + 0x44)) / 0x18;
     int local_50 = (*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3;
-    ((Vec3Array*)(md + 8))->FUN_00473810(local_c + *local_10);
+    ((V_00473810*)(md + 8))->FUN_00473810(local_c + *local_10);
     for (uint32_t k = 0; k < *local_10; k++) {
         uint32_t* src = (uint32_t*)(*(uint16_t*)((char*)local_10 + 10) * k + local_10[1]);
         uint32_t* dst = (uint32_t*)(*(int*)(md + 8) + (local_c + k) * 0xc);
         dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
     }
-    ((Vec3Array*)(md + 0x1c))->FUN_00473810(local_4c + *local_54);
+    ((V_00473810*)(md + 0x1c))->FUN_00473810(local_4c + *local_54);
     for (uint32_t k = 0; k < *local_54; k++) {
         uint32_t* dst = (uint32_t*)((local_4c + k) * 0xc + *(int*)(md + 0x1c));
         char tmp[12];
@@ -1333,7 +1346,7 @@ int LoadSkinnerMesh(int mesh, int md)
     ((PairVec*)(md + 0x124))->resize((uint32_t)(*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3, *(const PairIF*)pairv);
     for (uint32_t b = 0; b < (uint32_t)((*(int*)(mesh + 0x20) - *(int*)(mesh + 0x1c)) / 0x8c); b++) {
         uint32_t* blk = (uint32_t*)(b * 0x8c + *(int*)(mesh + 0x1c));
-        char ok = (char)MeshOp5(blk + 5);
+        char ok = (char)MatchingIndices(blk + 5);
         if (ok) {
             uint32_t cnt = *blk;
             int local_8c = (*(int*)(md + 0x5c) - *(int*)(md + 0x58)) >> 2;
@@ -1360,7 +1373,7 @@ void PairVec::resize(uint32_t n, const PairIF& value)
         insert(mpEnd, n - size(), value);
         ScratchSlots<6>();
     } else {
-        EraseRange_00530c80(mpBegin + n, mpEnd);
+        ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)((ParticleSelectEntry*)(mpBegin + n)), (ParticleSelectEntry*)((ParticleSelectEntry*)mpEnd));
     }
 }
 
@@ -1453,7 +1466,7 @@ void BoneWeightList::CopyTop(int param_2)
 }
 
 // @ 0x0052b340
-void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, RemapTable* remap, WeightSource* src, PointSet* pts, SkeletonObj* skel, int passes, float biasDist)
+extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, RemapTable* remap, WeightSource* src, PointSet* pts, SkeletonObj* skel, int passes, float biasDist) throw(...)
 {
     (void)unused4;
     // leading run of bones with kind == 5
@@ -1482,12 +1495,12 @@ void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, Re
     segWeight.Init();
     PairVec_s0052_b340 cand;
     cand.Construct(&dummyB);
-    cand.Init();
+    ((B_004c5e70*)&cand)->FUN_004c5e70();
 
     for (unsigned p = 0; p < nPoints; ++p) {
-        cand.erase(cand.mpBegin, cand.mpEnd);
+        ((ParticleSelectVector*)&cand)->erase((ParticleSelectEntry*)cand.mpBegin, (ParticleSelectEntry*)cand.mpEnd);
         Vec3* pt = &pts->ptBegin[p];
-        src->Query(pt, &cand);
+        ((::ForceGrid*)src)->Apply((*(Vector3 const*)(pt)), (FieldAccumulator*)(&cand));
         float zero = 0.0f;
         segWeight.resize(nSegs, &zero);
 
@@ -1576,7 +1589,7 @@ void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, Re
                     Bone* bone = &bones[b];
                     Vec3 tip;
                     MakeBoneTip(&tip, &bone->b, &bone->a, bone->radius);
-                    float skinRadius = GetExactSkinRadiusFromVertebra(bone->radius);
+                    float skinRadius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(bone->radius);
                     Vec3 rel = Vec3Sub(*pt, tip);
                     Vec3 relCopy = rel;
                     float dist = VectorLength((Vector3_s0040_a9c0 const*)&relCopy) - skinRadius;
@@ -1773,3 +1786,8 @@ void adjust_heap(PairIF_s0052_c230* first, int topPosition, int heapSize, int po
     promote_heap(first, topPosition, position, value, compare);
 }
 }  // namespace eastl
+
+// globals this file uses, with the values the game starts with
+signed char DAT_013f18d0[3] = { 1, 1, -2 };  // 0x013f18d0
+signed char DAT_013f18d8[3] = { 2, -1, -1 };  // 0x013f18d8
+uint8_t DAT_013f1f10[64] = { 255, 127, 127, 0, 255, 127, 127, 0, 255, 127, 127, 0, 255, 127, 127, 0, 0, 0, 128, 0, 255, 255, 127, 127, 53, 250, 142, 60, 225, 46, 101, 66, 84, 248, 45, 64, 219, 15, 73, 64, 219, 15, 201, 63, 219, 15, 73, 63, 0, 0, 0, 52, 0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 127 };  // 0x013f1f10

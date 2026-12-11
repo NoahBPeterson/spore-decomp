@@ -11,6 +11,14 @@ extern "C" char g_14a181c[];
 #include <stddef.h>
 #include <math.h>
 #include <new>
+class hkGenericConstraintDataScheme;
+class hkpContactMgrFactory;
+struct hkGenericConstraintData_s008d_c790 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    hkGenericConstraintDataScheme* getScheme();  // 0x008dc790
+};
+struct hkCollisionDispatcher {  // defined in Havok/_at_010cca60.cpp
+    void registerContactMgrFactoryWithAll(hkpContactMgrFactory*, int);  // 0x010ccbd0
+};
 void f010aa180(float*, float*, int*);  // 0x010aa180
 int f010aa3c0(int*, float*, int*);  // 0x010aa3c0
 
@@ -245,7 +253,6 @@ class hkCollisionFilter_s0108_2350 : public hkReferencedObject_s0108_2350, publi
     hkCollisionFilter_s0108_2350() {}
 };
 class hkCollisionDispatcher_s0108_2350 { public:
-    void registerContactMgrFactory(hkContactMgrFactory* f, int responseType);   // 0x010ccbd0
 };
 struct hkSimpleConstraintContactMgrFactory : hkContactMgrFactory {
     hkWorld_s0108_2350* m_world;                                // +8
@@ -445,7 +452,6 @@ class hkGenericConstraintDataScheme { public:
 class hkConstraintData_s0108_8960 : public hkReferencedObject_s0108_8960 { public: uint32_t m_userData; };  // +0x08
 class hkGenericConstraintData : public hkConstraintData_s0108_8960 { public:
     hkGenericConstraintDataScheme m_scheme;  // +0x0c
-    hkGenericConstraintDataScheme* getScheme();                          // 0x008DC790
     virtual void getConstraintInfo(hkConstraintInfo& out) const;
     struct RuntimeInfo { int m_sizeOfExternalRuntime; int m_numSolverResults; };
     virtual void getRuntimeInfo(hkBool_s0108_8960 wantRuntime, RuntimeInfo& infoOut) const;
@@ -598,24 +604,24 @@ struct hk1dLinearMotorInfo {
     float       m_targetVelocity;       // +0x24
     char        m_scratch[36];          // +0x28
 };
-extern "C" void hk1dAngularBilateralConstraintBuildJacobian( const hk1dAngularBilateralInfo* info,
-                                                            const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
-extern "C" void hk1dLinearLimitBuildJacobian( const hk1dLinearLimitInfo* info,
-                                             const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
-extern "C" void hk1dAngularLimitBuildJacobian( const hk1dAngularLimitInfo* info,
-                                              const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
-extern "C" void hk1dLinearFrictionBuildJacobian( const hk1dLinearFrictionInfo* info,
-                                                const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
+extern "C" void f010aa1e0( const hk1dAngularBilateralInfo* info,
+                                                            const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out ) throw(...);
+extern "C" void FUN_010aae10( const hk1dLinearLimitInfo* info,
+                                             const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out ) throw(...);
+extern "C" void FUN_010ab0e0( const hk1dAngularLimitInfo* info,
+                                              const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out ) throw(...);
+extern "C" void FUN_010aa5f0( const hk1dLinearFrictionInfo* info,
+                                                const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out ) throw(...);
 extern "C" void hk1dAngularVelocityMotorBeginJacobian( const hkVector4_s0108_98f0* axisW, const hkConstraintQueryIn* in,
                                                       void* constraintInternal, void* infoOut );
-extern "C" void hk1dAngularVelocityMotorCommitJacobian( const void* infoTail,
-                                                       const hkConstraintQueryIn* in, float targetAngle );
+extern "C" void f010aa0d0( const void* infoTail,
+                                                       const hkConstraintQueryIn* in, float targetAngle ) throw(...);
 extern "C" void hk1dLinearVelocityMotorBeginJacobian( const hkVector4_s0108_98f0* dofW, const hkVector4_s0108_98f0* pivotBw,
                                                      const hkConstraintQueryIn* in, void* constraintInternal,
                                                      void* infoOut );
 namespace hkInternalConstraintUtils {
-    void calcRelativeAngle( const hkVector4_s0108_98f0& a, const hkVector4_s0108_98f0& b, const hkVector4_s0108_98f0& c,
-                            const hkVector4_s0108_98f0& d, hkVector4_s0108_98f0& out, float& angle );
+    extern "C" void hkInternalConstraintUtils_calcRelativeAngle( const hkVector4_s0108_98f0& a, const hkVector4_s0108_98f0& b, const hkVector4_s0108_98f0& c,
+                            const hkVector4_s0108_98f0& d, hkVector4_s0108_98f0& out, float& angle ) throw(...);
 }
 float __fastcall hkGenericConstraint_calcAngle( int axis, const hkVector4_s0108_98f0* rows );
 class hkGenericConstraintData_s0108_98f0 {
@@ -721,7 +727,7 @@ public:
     ~hkArray_s0108_a3f0()
     {
         if ( ( m_capacityAndFlags & 0x80000000 ) == 0 )
-            hkThreadMemory_s0108_a3f0::getCurrent()->deallocateChunk(
+            ((hkThreadMemory*)hkThreadMemory_s0108_a3f0::getCurrent())->deallocateChunk(
                 m_data, ( m_capacityAndFlags & 0x3fffffff ) * (int)sizeof(T), 0x14 );
     }
 };
@@ -831,10 +837,10 @@ private:
                          hkGenericConstraintDataParameters_s0108_a3f0& v,
                          const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const;
 };
-extern "C" void hkBeginConstraints( const hkConstraintQueryIn_s0108_a3f0* in, hkConstraintQueryOut_s0108_a3f0* out,
-        int numResults, int extra );                                               // 0x10aa080
-extern "C" void hkReplacePreviousRhs( float value, const hkConstraintQueryIn_s0108_a3f0* in,
-        hkConstraintQueryOut_s0108_a3f0* out, int count );                               // 0x10aa050
+extern "C" void f010aa080( const hkConstraintQueryIn_s0108_a3f0* in, hkConstraintQueryOut_s0108_a3f0* out,
+        int numResults, int extra ) throw(...);                                               // 0x10aa080
+extern "C" void f010aa050( float value, const hkConstraintQueryIn_s0108_a3f0* in,
+        hkConstraintQueryOut_s0108_a3f0* out, int count ) throw(...);                               // 0x10aa050
 extern "C" void hkMatrix3_setIdentity( hkMatrix3_s0108_a3f0* m );                             // 0x48daf0
 extern "C" hkBool_s0108_a3f0 hkMath_equal( float a, float b, float eps );                     // 0x1080e40
 typedef void  (*ModifierFn)( hkGenericConstraintDataParameters_s0108_a3f0*, int );
@@ -1090,7 +1096,7 @@ hkBallSocketChainData::~hkBallSocketChainData()
 		return;
 	// hkThreadMemory::getInstance()
 	hkThreadMemory_s0108_b2f0* pThreadMemory = (hkThreadMemory_s0108_b2f0*)TlsGetValue(g_hkThreadMemoryTls_s0108_b2f0);
-	pThreadMemory->deallocateChunk(m_chain.m_data,
+	((hkThreadMemory*)pThreadMemory)->deallocateChunk(m_chain.m_data,
 	                               (uint32_t)(m_chain.m_capacityAndFlags & 0x3fffffff) * 0x20u, 0x14);
 }
 class hkWorld_s0108_b2f0;
@@ -1194,7 +1200,6 @@ class hkThreadMemory_s0108_e080 { public:
     // 0x0107daa0
     void* allocateChunk(int size, int memClass);  // 0x0107daa0 (hkThreadMemory::allocateChunk)
     // 0x0107db10
-    void  deallocateChunk(void* p, int size, int memClass);  // 0x0107db10 (hkThreadMemory::deallocateChunk)
 };
 class hkVector4_s0108_e080 { public: float m_x, m_y, m_z, m_w; };
 class hkAabb_s0108_e080 { public: hkVector4_s0108_e080 m_min, m_max; };
@@ -1320,7 +1325,7 @@ struct RuntimeInfo
 // ---- items of slice s0108eb30 end
 
 // @ 0x01082910
-void hkWorld_updatePhantomOverlap(hkPhantom_s0108_2350* phantom, hkLinkedCollidable_s0108_2350* other, const hkCollisionFilter_s0108_2350* filter)
+extern "C" void hkWorld_updatePhantomOverlap(hkPhantom_s0108_2350* phantom, hkLinkedCollidable_s0108_2350* other, const hkCollisionFilter_s0108_2350* filter) throw(...)
 {
     hkBool_s0108_2350 added = phantom->isOverlappingCollidableAdded(other);
     // the filter call goes through the hkCollidableCollidableFilter sub-object (filter + 8), slot 1
@@ -1355,9 +1360,9 @@ void hkWorld_registerContactMgrFactories(hkWorld_s0108_2350* world, hkCollisionD
     hkReactiveContactMgrFactory* reactive = new hkReactiveContactMgrFactory(world);
     hkNullContactMgrFactory* nullF = new hkNullContactMgrFactory();
     nullF->m_type = 1;
-    d->registerContactMgrFactory(simple, 1);
-    d->registerContactMgrFactory(reactive, 2);
-    d->registerContactMgrFactory(nullF, 3);
+    ((hkCollisionDispatcher*)d)->registerContactMgrFactoryWithAll((hkpContactMgrFactory*)simple, 1);
+    ((hkCollisionDispatcher*)d)->registerContactMgrFactoryWithAll((hkpContactMgrFactory*)reactive, 2);
+    ((hkCollisionDispatcher*)d)->registerContactMgrFactoryWithAll((hkpContactMgrFactory*)nullF, 3);
     simple->removeReference();
     reactive->removeReference();
     nullF->removeReference();
@@ -1542,7 +1547,7 @@ void hkEntity_s0108_8960::deallocateInternalArrays()
 // @ 0x01089280
 void hkConstraintConstructionKit::begin(hkGenericConstraintData* data)
 {
-    m_scheme = data->getScheme();                // FUN_008dc790: lea eax,[ecx+0xc]
+    m_scheme = ((hkGenericConstraintData_s008d_c790*)data)->getScheme();                // FUN_008dc790: lea eax,[ecx+0xc]
     m_constraint = data;
     m_stiffnessReference = 0;
     m_dampingReference = 0;
@@ -1700,7 +1705,7 @@ void hkGenericConstraintData_s0108_98f0::constrainToAngularW( int*& currentComma
     info.m_axisB = vars.m_angularBasisAw[ s_mod3[axis + 1] ];
     info.m_axisA = vars.m_angularBasisAw[ s_mod3[axis + 2] ];
     info.m_axisW = vars.m_angularBasisBw[ axis ];
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     hkVector4_s0108_98f0 negB;
     negB.x = -info.m_axisB.x;
@@ -1709,7 +1714,7 @@ void hkGenericConstraintData_s0108_98f0::constrainToAngularW( int*& currentComma
     negB.w = -info.m_axisB.w;
     info.m_axisB = info.m_axisA;
     info.m_axisA = negB;
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     vars.m_currentResult += 2;
 }
@@ -1722,17 +1727,17 @@ void hkGenericConstraintData_s0108_98f0::constrainAllAngularW( int*& currentComm
     info.m_axisA = vars.m_angularBasisAw[0];
     info.m_axisW = vars.m_angularBasisBw[1];
     info.m_axisB = vars.m_angularBasisAw[2];
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     info.m_axisA = vars.m_angularBasisAw[1];
     info.m_axisW = vars.m_angularBasisBw[2];
     info.m_axisB = vars.m_angularBasisAw[0];
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     info.m_axisA = vars.m_angularBasisAw[2];
     info.m_axisW = vars.m_angularBasisBw[0];
     info.m_axisB = vars.m_angularBasisAw[1];
-    hk1dAngularBilateralConstraintBuildJacobian( &info, &in, &out );
+    f010aa1e0( &info, &in, &out );
 
     vars.m_currentResult += 3;
 }
@@ -1751,7 +1756,7 @@ void hkGenericConstraintData_s0108_98f0::setLinearLimitW( int*& currentCommand, 
     info.m_min = limits->x;
     info.m_max = limits->y;
 
-    hk1dLinearLimitBuildJacobian( &info, &in, &out );
+    FUN_010aae10( &info, &in, &out );
     vars.m_currentResult += 1;
 }
 
@@ -1780,7 +1785,7 @@ void hkGenericConstraintData_s0108_98f0::setAngularLimitW( int*& currentCommand,
     }
     limits->z = info.m_angle;
 
-    hk1dAngularLimitBuildJacobian( &info, &in, &out );
+    FUN_010ab0e0( &info, &in, &out );
     vars.m_currentResult += 1;
 }
 
@@ -1823,7 +1828,7 @@ void hkGenericConstraintData_s0108_98f0::setConeLimitW( int*& currentCommand, hk
         info.m_min = data->x;
         info.m_max = data->y;
 
-        hk1dAngularLimitBuildJacobian( &info, &in, &out );
+        FUN_010ab0e0( &info, &in, &out );
         vars.m_currentResult += 1;
     }
 }
@@ -1837,7 +1842,7 @@ void hkGenericConstraintData_s0108_98f0::setTwistLimitW( int*& currentCommand, h
     hk1dAngularLimitInfo info;
     info.m_tau = 0.5f;
 
-    hkInternalConstraintUtils::calcRelativeAngle( vars.m_angularBasisAw[ axisA ],
+    hkInternalConstraintUtils::hkInternalConstraintUtils_calcRelativeAngle( vars.m_angularBasisAw[ axisA ],
                                                  vars.m_angularBasisBw[ axisA ],
                                                  vars.m_angularBasisAw[ axisB ],
                                                  vars.m_angularBasisBw[ axisB ],
@@ -1847,7 +1852,7 @@ void hkGenericConstraintData_s0108_98f0::setTwistLimitW( int*& currentCommand, h
     info.m_min = limits->x;
     info.m_max = limits->y;
 
-    hk1dAngularLimitBuildJacobian( &info, &in, &out );
+    FUN_010ab0e0( &info, &in, &out );
     vars.m_currentResult += 1;
 }
 
@@ -1903,7 +1908,7 @@ void hkGenericConstraintData_s0108_98f0::setAngularMotorW( int*& currentCommand,
         info.m_unknown = 0;
 
         motor->update( &info, info.m_scratch );
-        hk1dAngularVelocityMotorCommitJacobian( &info.m_unknown, &in, angle );
+        f010aa0d0( &info.m_unknown, &in, angle );
     }
     vars.m_currentResult += 1;
 }
@@ -1975,7 +1980,7 @@ void hkGenericConstraintData_s0108_98f0::setLinearFrictionW( int*& currentComman
     info.m_deltaPivot.w = vars.m_pivotAw.w - vars.m_pivotBw.w;
     info.m_maxImpulse = currentData++->x;
     info.m_solver     = info.m_solver + vars.m_currentResult * 8;
-    hk1dLinearFrictionBuildJacobian( &info, &in, &out );
+    FUN_010aa5f0( &info, &in, &out );
     vars.m_currentResult += 1;
 }
 
@@ -2112,7 +2117,7 @@ void hkGenericConstraintData_s0108_a3f0::buildJacobianInternal( const hkGenericC
             break;
         case 25: {
             const float f = ( *(ModifierFloatFn)*currentModifier )( &vars, currentCommand[ 1 ] );
-            hkReplacePreviousRhs( f, &inCopy, &out, 1 );
+            f010aa050( f, &inCopy, &out, 1 );
             currentCommand += 2;
             ++currentModifier;
             break;
@@ -2145,7 +2150,7 @@ hkGenericConstraintData_s0108_a3f0::~hkGenericConstraintData_s0108_a3f0()
 // @ 0x0108aaf0
 void hkGenericConstraintData_s0108_a3f0::buildJacobian( const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out )
 {
-    hkBeginConstraints( &in, &out, (int)(size_t)in.m_solverResults, 8 );
+    f010aa080( &in, &out, (int)(size_t)in.m_solverResults, 8 );
     buildJacobianInternal( m_scheme, in, out );
 }
 
@@ -2157,7 +2162,7 @@ void hkConstraintChainInstance::entityRemovedCallback( hkEntity_s0108_a3f0* enti
     world->removeActionImmediately( m_action );
     hkWorldOperationUtil_removeConstraintImmediately( world, this, 1 );
     if ( --world->m_refCount == 0 && world->m_pending != 0 && world->m_flag94 == 0 )
-        world->executePendingOperations();
+        ((hkWorld_s0108_2350*)world)->executePendingOperations();
 }
 
 // @ 0x0108ac30
@@ -2461,7 +2466,7 @@ hkPhantom_s0108_e080* hkAabbPhantom::clone() const
     if ((e->m_overlapListeners.m_capacityAndFlags & 0x3fffffff) < m_overlapListeners.m_size) {
         if (e->m_overlapListeners.m_capacityAndFlags >= 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(e->m_overlapListeners.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(e->m_overlapListeners.m_data,
                                            (e->m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
         }
         void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
@@ -2477,7 +2482,7 @@ hkPhantom_s0108_e080* hkAabbPhantom::clone() const
     if ((e->m_phantomListeners.m_capacityAndFlags & 0x3fffffff) < m_phantomListeners.m_size) {
         if (e->m_phantomListeners.m_capacityAndFlags >= 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(e->m_phantomListeners.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(e->m_phantomListeners.m_data,
                                            (e->m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
         }
         void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
@@ -2499,7 +2504,7 @@ void hkAabbPhantom::deallocateInternalArrays()
     if (m_overlappingCollidables.m_size == 0) {
         if ((m_overlappingCollidables.m_capacityAndFlags & 0x80000000) == 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(m_overlappingCollidables.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(m_overlappingCollidables.m_data,
                                            (unsigned)(m_overlappingCollidables.m_capacityAndFlags & 0x3fffffff) * 4u, 0x14);
         }
         m_overlappingCollidables.m_data = 0;
@@ -2520,7 +2525,7 @@ void* hkAabbPhantom::scalarDeletingDestructor(unsigned int flags)
     _ReadWriteBarrier();
     if ((m_overlappingCollidables.m_capacityAndFlags & 0x80000000) == 0) {
         void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-        ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(m_overlappingCollidables.m_data,
+        ((hkThreadMemory*)tls)->deallocateChunk(m_overlappingCollidables.m_data,
                                        (unsigned)(m_overlappingCollidables.m_capacityAndFlags & 0x3fffffff) * 4u, 0x14);
     }
     this->hkPhantom_s0108_e080::~hkPhantom_s0108_e080();
@@ -2643,7 +2648,7 @@ void hkPhantom_s0108_e080::deallocateInternalArrays()
     if (m_overlapListeners.m_size == 0) {
         if (m_overlapListeners.m_capacityAndFlags >= 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(m_overlapListeners.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(m_overlapListeners.m_data,
                                            (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
         }
         int cap = (int32_t)((m_overlapListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
@@ -2654,7 +2659,7 @@ void hkPhantom_s0108_e080::deallocateInternalArrays()
     if (m_phantomListeners.m_size == 0) {
         if (m_phantomListeners.m_capacityAndFlags >= 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(m_phantomListeners.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(m_phantomListeners.m_data,
                                            (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
         }
         int cap = (int32_t)((m_phantomListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);

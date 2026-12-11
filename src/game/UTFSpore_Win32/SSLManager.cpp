@@ -18,6 +18,16 @@
 
 #include <intrin.h>
 #include <string.h>
+struct V_0089cb60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void FUN_0089cb60(unsigned int);  // 0x0089cb60
+};
+void DynLockDestroy(EA::Thread::Mutex*);  // 0x0094f850
+namespace EA { namespace Thread { class Mutex; } }
+EA::Thread::Mutex* DynLockCreate();  // 0x0094f120
+class RbtNode;
+struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
+};
 void operator delete[](void*);  // 0x00f47380
 
 #pragma intrinsic(strlen, strcmp)
@@ -34,11 +44,9 @@ extern "C" void FUN_0094ee60(); // 0x0094ee60
 extern "C" void FUN_0094eb40(); // 0x0094eb40
 extern "C" void FUN_0094eb50(); // 0x0094eb50
 extern "C" void FUN_0094f0f0(); // 0x0094f0f0
-extern "C" void FUN_0094f120(); // 0x0094f120
-extern "C" void FUN_0094f850(); // 0x0094f850
 extern "C" void FUN_01192e50(); // 0x01192e50 d2i_DHparams
 
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* __cdecl operator new(unsigned int, void* p) throw() { return p; }
 void* __cdecl memcpy_impl(void* dst, const void* src, unsigned n); // 0x011e0744
 
@@ -70,8 +78,7 @@ struct RTreeU {
     void* mpRoot;
     void find(void** out, const unsigned* key); // 0x00e5c780
     void erase(void* a, void* b);               // 0x00898b20
-    void DoNukeSubtree(void* node);             // 0x00d3b370
-    void NukeRoot() { DoNukeSubtree(mpRoot); }
+    void NukeRoot() { ((RbtreeMap*)this)->DoNukeSubtree((RbtNode*)mpRoot); }
 };
 
 struct FixedMapOps {
@@ -79,7 +86,6 @@ struct FixedMapOps {
 };
 
 struct FixedVecOps {
-    void resize(unsigned n); // 0x0089cb60
 };
 
 struct StreamSSLSocketCtor {
@@ -739,7 +745,7 @@ int __cdecl THREAD_setup()
 {
     EA::Allocator::ICoreAllocator* alloc = g_spSSLManager->mpCoreAllocator;
     unsigned n = CRYPTO_num_locks();
-    ((FixedVecOps*)&g_spSSLManager->mMutexPtrArray)->resize(n);
+    ((V_0089cb60*)&g_spSSLManager->mMutexPtrArray)->FUN_0089cb60(n);
     for (unsigned i = 0; i < n; ++i) {
         EA::Thread::Mutex* m = (EA::Thread::Mutex*)alloc->Alloc(sizeof(EA::Thread::Mutex), g_szUTFUp, 0, 8, 0);
         EA::Thread::Mutex* r;
@@ -751,9 +757,9 @@ int __cdecl THREAD_setup()
     }
     CRYPTO_set_id_callback((void*)FUN_0094eb40);
     CRYPTO_set_locking_callback((void*)FUN_0094f0f0);
-    CRYPTO_set_dynlock_create_callback((void*)FUN_0094f120);
+    CRYPTO_set_dynlock_create_callback((void*)&DynLockCreate);
     CRYPTO_set_dynlock_lock_callback((void*)FUN_0094eb50);
-    CRYPTO_set_dynlock_destroy_callback((void*)FUN_0094f850);
+    CRYPTO_set_dynlock_destroy_callback((void*)&DynLockDestroy);
     return 1;
 }
 
@@ -982,3 +988,13 @@ ssl_st* SSL_new(ssl_ctx_st* ctx)
     ERR_put_error(0x14, 0xba, 0x41, 0, 0);
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_szEmpty[4]; }  // 0x013ec47c
+extern "C" char g_szW[40] = { 119, 0, 0, 0, 37, 108, 115, 46, 98, 108, 111, 99, 107, 115, 0, 0, 115, 112, 111, 114, 101, 108, 105, 99, 105, 111, 117, 115, 46, 114, 97, 119, 0, 0, 0, 0, 119, 98, 0, 0 };  // 0x013ef03c
+extern "C" char g_szA[120] = { 97, 0, 0, 0, 0, 0, 0, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 127, 67, 0, 0, 0, 0, 0, 0, -16, 127, -1, -1, 127, 127, 0, 0, 0, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 127, 67, 0, 0, 0, 0, 0, 0, -16, 127, -1, -1, -1, -1, -1, -1, -1, 127 };  // 0x01414a98
+extern "C" char g_szDNS[] = "DNS";  // 0x0143fe34
+extern "C" char g_szClose[4] = { 39, 41, 0, 0 };  // 0x0143ff14
+extern "C" char g_szWPlus[4] = { 119, 43, 0, 0 };  // 0x0143ff18
+extern "C" char g_szRPlus[4] = { 114, 43, 0, 0 };  // 0x0143ff1c
+extern "C" char g_szAPlus[4] = { 97, 43, 0, 0 };  // 0x0143ff20

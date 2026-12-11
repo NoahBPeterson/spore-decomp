@@ -3,4 +3,4 @@
 ../src/game/UTFSpore_Win32/red_black_tree.cpp  ?RBTreeRotateLeft@eastl@@YAPAUrbtree_node_base@1@PAU21@0@Z  00921600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/red_black_tree.cpp  ?RBTreeRotateRight@eastl@@YAPAUrbtree_node_base@1@PAU21@0@Z  00921650  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/red_black_tree.cpp  ?RBTreeIncrement@@YAPAURBNode@@PAU1@@Z  00921580  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/red_black_tree.cpp  ?RBTreeInsert@eastl@@YAXPAUrbtree_node_base@1@00W4RBTreeSide@1@@Z  009216a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/red_black_tree.cpp  _RBTreeInsert_009216a0  009216a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

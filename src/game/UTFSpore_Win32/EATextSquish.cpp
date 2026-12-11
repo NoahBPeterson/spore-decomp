@@ -60,7 +60,7 @@ private:
     int   m_remap[16];
     unsigned char m_transparent;
 };
-Sym3x3 ComputeWeightedCovariance(int n, Vec3_s008a_5700 const* points, float const* weights);   // 0x008A4A20
+extern "C" Sym3x3 WeightedCovariance(int n, Vec3_s008a_5700 const* points, float const* weights) throw(...);   // 0x008A4A20
 Vec3_s008a_5700 ComputePrincipleComponent(Sym3x3 const& matrix);                                // 0x008A53E0
 class ColourFit {
 public:
@@ -142,7 +142,7 @@ ClusterFit::ClusterFit(ColourSet const* colours)
 
     Vec3_s008a_5700 principle;
     {
-        Sym3x3 covariance = ComputeWeightedCovariance(count, values, weights);
+        Sym3x3 covariance = WeightedCovariance(count, values, weights);
         Vec3_s008a_5700 p = ComputePrincipleComponent(covariance);
         principle = p;
     }

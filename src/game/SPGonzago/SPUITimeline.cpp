@@ -917,7 +917,7 @@ struct Image {
     void BindA(void* pWindow, void* pVector, int index);            // 0x00677df0
     void BindB(void* pWindow, void* pVector, uint32_t key, int index); // 0x00677d90
 };
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct IEditorData {
     PV2 PV                         // slots 0..2
     virtual void* FindService(uint32_t id);         // slot 3  (+0x0c)
@@ -2454,7 +2454,7 @@ public:
     void FUN_00cc5bc0(KeyVector_s00e4_3270* keys);    // 0x00cc5bc0 (thiscall, pops 4)
 };
 extern cSimSingleton* gSimSingleton;       // 0x0169b054
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 const uint32_t gCreaturePropertyIDs[7] = {
     0x99e92f05, 0x4e3f7777, 0x47c10953, 0x72c49181, 0x2090a11b, 0xbc1041e6, 0xc15695da
 };

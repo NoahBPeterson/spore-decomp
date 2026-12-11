@@ -35,7 +35,7 @@ void operator delete[](void*);  // 0x00f47380
 void CopyRectGlobal(int*);  // 0x0082e4c0
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 using EA::RectT;
 using SP::cDirectPropertyList;
@@ -55,7 +55,7 @@ extern "C" char sVtblModelsRenderer1[];                                     // 0
 extern "C" char sVtblModelsRenderer0[];                                     // 0x01417e18
 extern "C" char sVtblLayeredObject[];                                       // 0x01417dc4
 extern "C" char sVtblCustomRendererBase0[];                                 // 0x014426a0
-extern "C" char sUiAllocTag[];                                              // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c[];                                              // 0x013f6b3c
 
 extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
 extern float sDefaultModelRot[9];
@@ -78,15 +78,15 @@ void __fastcall TransformInit(cSPTransform* state);                           //
 void __fastcall BoundingBox_TransformBy(cSPBoundingBox* box, void* unused, const cSPTransform* xform); // 0x00409dd0
 void __fastcall DestroyFixedLayerVec(void* vec);                            // 0x008e2b20
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10
-void __cdecl SetLayerDrawStateA(SP::cRenderStats* stats);                    // 0x0082e4b0
-SP::cRenderStats* __cdecl GetDefaultDrawContext();                          // 0x0082e4a0
+extern "C" void __cdecl FUN_0082e4b0(SP::cRenderStats* stats) throw(...);                    // 0x0082e4b0
+extern "C" SP::cRenderStats* __cdecl FUN_0082e4a0() throw(...);                          // 0x0082e4a0
 uint8_t __cdecl IsWindowVisibleInTree(void* win);                           // 0x008050b0
 bool __cdecl IsLayerUsed(unsigned layer);                                   // 0x0082e700
 
 typedef uint8_t (__cdecl *WindowTreeVisitor)(void* win, uint8_t* ctx);
 uint8_t __cdecl sApplyLayerShift(void* win, uint8_t* ctx);                  // 0x0080d670
-uint8_t __cdecl sCollectLayerBounds(void* win, uint8_t* ctx);               // 0x0080d6d0
-void __cdecl VisitWindowTree(void* win, WindowTreeVisitor fn, void* ctx);   // 0x00807d30
+extern "C" uint8_t __cdecl FUN_0080d6d0(void* win, uint8_t* ctx) throw(...);               // 0x0080d6d0
+extern "C" void __cdecl VisitWindowTreeDepthFirst(void* win, WindowTreeVisitor fn, void* ctx) throw(...);   // 0x00807d30
 
 struct IRefObject {
     virtual void AddRef();                                                  // slot 0 (+0x00)
@@ -104,7 +104,7 @@ struct IModelMgr {
     virtual uint32_t GetModelGroup(uint32_t id, const char* name);          // slot 10 (+0x28)
 };
 
-extern EA::UTFWin::WindowMgr* __cdecl EA_UTFWin_GetManager();               // 0x00957f30
+extern "C" EA::UTFWin::WindowMgr* __cdecl GetManager_00957f30() throw(...);               // 0x00957f30
 extern IModelMgr* __cdecl SP_ModelManager();                                // 0x0067dd80
 
 struct IRefSlot12 {
@@ -138,7 +138,7 @@ struct IDisplayRaster {
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
     virtual void UnregisterLayer(int id);                                   // slot 20 (+0x50)
 };
-extern IDisplayRaster* __cdecl SP_DisplayRaster();                          // 0x0067dd50
+extern "C" IDisplayRaster* __cdecl Renderer_0067dd50() throw(...);                          // 0x0067dd50
 
 struct ILightingWorldObj : IRefObject {
     virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
@@ -157,7 +157,7 @@ struct ILightingWorldObj : IRefObject {
     virtual void v27();
     virtual SP::cILayer* AsLayer();                                    // slot 40 (+0xa0)
 };
-extern ILightingWorldObj* __cdecl SP_CreateSwarmRenderer();                 // 0x006eea10
+extern "C" ILightingWorldObj* __cdecl FUN_006eea10() throw(...);                 // 0x006eea10
 
 struct IModelWorldInitOps : IRefObject {
     virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
@@ -490,7 +490,7 @@ struct RefPtrVec {
     void Insert1(IRefObject** pos, IRefObject** val);                       // 0x0080efe0
 };
 
-extern cSPUILayerManager* __cdecl SP_LayerManager();                             // 0x0067cad0
+extern "C" cSPUILayerManager* __cdecl Canvas_0067cad0() throw(...);                             // 0x0067cad0
 void __cdecl GrowModelVector(RetailMWModel** pos, RetailMWModel** val);     // 0x0080efe0
 
 struct ILayerWindowHolder {
@@ -574,7 +574,7 @@ int* CustomRenderer::AllocViewportSlot(ILayerWindow* win)
 void CustomRenderer::RenderPass(const RectT<int>* rect, void* a2, void* a3, void* a4, void* a5)
 {
     (void)a2; (void)a3; (void)a4; (void)a5;
-    cSPUILayerManager* lm = SP_LayerManager();
+    cSPUILayerManager* lm = Canvas_0067cad0();
     if (lm->mCurrentDrawLayerId != 0) return;
     if (mbAutoViewport && rect != 0) {
         mViewer.SetViewport(*rect);
@@ -582,7 +582,7 @@ void CustomRenderer::RenderPass(const RectT<int>* rect, void* a2, void* a3, void
         uint32_t w = rect->mRight - rect->mLeft;
         uint32_t h = rect->mBottom - rect->mTop;
         if (w > 0 && h > 0) {
-            RasterInfo* info = SP_DisplayRaster()->GetRasterInfo();
+            RasterInfo* info = Renderer_0067dd50()->GetRasterInfo();
             float f = (float)w * info->mAspectScale / (float)h;
             mViewer.SetAspectRatio(f);
         }
@@ -596,7 +596,7 @@ void CustomRenderer::RenderPass(const RectT<int>* rect, void* a2, void* a3, void
     for (i = 0; i < n; ++i) {
         SP::cILayer* o = mpBegin[i].mpObj;
         LayerEntry* e = &mpBegin[i];
-        o->DrawLayer(e->mParamB, e->mParamA, &local.viewer, GetDefaultDrawContext());
+        o->DrawLayer(e->mParamB, e->mParamA, &local.viewer, FUN_0082e4a0());
     }
 }
 
@@ -667,23 +667,23 @@ void __stdcall ShiftWindowLayers(void* win, int targetLayer, uint8_t flag)
     query.mValue = 10000;
     query.mLimit = 0xffffd8f0;
     query.mFlag = 1;
-    VisitWindowTree(win, sCollectLayerBounds, &query);
+    VisitWindowTreeDepthFirst(win, FUN_0080d6d0, &query);
     LayerApplyRecord apply;
     apply.mFlag = flag;
     apply.mDelta = targetLayer - query.mValue;
-    if (apply.mDelta != 0) VisitWindowTree(win, sApplyLayerShift, &apply);
+    if (apply.mDelta != 0) VisitWindowTreeDepthFirst(win, sApplyLayerShift, &apply);
 }
 
 // 0x0080dd50: not byte-exact; the byte-exact version is the lifted one in match/slices/s0080dd50/s0080dd50.cpp
 int LayeredObject::GetLayerId()
 {
     if (!mpWindow) return 0;
-    SP_LayerManager();
+    Canvas_0067cad0();
     LayerBoundsQuery local;
     local.mFlag = 0;
     local.mLo = 10000;
     local.mHi = -10000;
-    VisitWindowTree(mpWindow, sCollectLayerBounds, &local);
+    VisitWindowTreeDepthFirst(mpWindow, FUN_0080d6d0, &local);
     return local.mLo;
 }
 
@@ -783,7 +783,7 @@ void LayeredObject::CameraLocZoom(float* outVec3, float* outZoom)
     box.mMin = cSPVector3(3.402823466e+38F, 3.402823466e+38F, 3.402823466e+38F);
     box.mMax = cSPVector3(-3.402823466e+38F, -3.402823466e+38F, -3.402823466e+38F);
 
-    cSPUILayerManager* lm = SP_LayerManager();
+    cSPUILayerManager* lm = Canvas_0067cad0();
     IModelWorldCreator* world = static_cast<IModelWorldCreator*>(static_cast<void*>(lm->mpModelWorld));
     uint32_t n = (uint32_t)(mModels.mpEnd - mModels.mpBegin);
     _ReadWriteBarrier();
@@ -930,7 +930,7 @@ bool LayeredObject::RenderBegin(int id)
 void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, const cViewer* const* c, SP::cRenderStats* d)
 {
     mCurrentDrawLayerId = layer;
-    SetLayerDrawStateA(d);
+    FUN_0082e4b0(d);
     CopyRectGlobal((int*)c);
     if (mgr) {
         ILayerWindow* win = reinterpret_cast<ILayerWindow*>(mgr->GetMainWindow());
@@ -942,7 +942,7 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
         area.mBottom = r->mBottom;
         mgr->Plot(area);
     }
-    cSPUILayerManager* lm = SP_LayerManager();
+    cSPUILayerManager* lm = Canvas_0067cad0();
     struct RenderContextArg { cViewer* viewer; int a, b, c; } local;
     local.viewer = 0; local.a = 0; local.b = 0; local.c = 0;
     struct LayerMsg { uint8_t flag; IRefObject** layer; };
@@ -972,7 +972,7 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
     *endFlag = 0;
     SP::MessageServer()->MessageSend(0x24e5e7f, endFlag, 0);
     mCurrentDrawLayerId = -1;
-    SetLayerDrawStateA(0);
+    FUN_0082e4b0(0);
 }
 
 // @ 0x0080e850
@@ -1224,7 +1224,7 @@ void RefPtrVec::Insert1(IRefObject** pos, IRefObject** val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, sUiAllocTag, 0, 0, 0, 0)) : 0;
+    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, g_allocName_13f6b3c, 0, 0, 0, 0)) : 0;
     mpBegin = mem;
     mpEnd = mpBegin;
     mpCap = mem + nc;
@@ -1250,7 +1250,7 @@ void LayerEntryVecBase::Insert12(LayerEntry* pos, LayerEntry* val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), sUiAllocTag, 0, 0, 0, 0) : 0;
+    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), g_allocName_13f6b3c, 0, 0, 0, 0) : 0;
     (void)mem;
 }
 
@@ -1301,7 +1301,7 @@ void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsW
     static_cast<IModelWorldInitOps*>(mpModelWorld)->SetActive(true);
     AddLayer(static_cast<IModelWorldInitOps*>(mpModelWorld)->AsLayer(), 0xd, 0x7f00);
     if (effectsWorldId != 0) {
-        ILightingWorldObj* sw = SP_CreateSwarmRenderer();
+        ILightingWorldObj* sw = FUN_006eea10();
         if (sw != mpLightingWorld) {
             ILightingWorldObj* old = mpLightingWorld;
             if (sw) sw->AddRef();
@@ -1398,7 +1398,7 @@ void cSPUILayerManager::RemoveAllObjects()
 // @ 0x0080f920
 void cSPUILayerManager::DrawLayer(unsigned int a, unsigned int b, const cViewer* const* c, SP::cRenderStats* d)
 {
-    EA::UTFWin::WindowMgr* mgr = EA_UTFWin_GetManager();
+    EA::UTFWin::WindowMgr* mgr = GetManager_00957f30();
     if (!mgr) return;
     cDirectPropertyList* props = sAppProperties;
     if (props) {
@@ -1428,7 +1428,7 @@ uint32_t ObjectWinProc::OnMessage(void* win, void* msg)
     if (header->mType == 0x12) {
         LayeredObject* obj = mpOwner;
         if (obj && obj->mpWindow == win && obj->mbAttached) {
-            cSPUILayerManager* lm = SP_LayerManager();
+            cSPUILayerManager* lm = Canvas_0067cad0();
             lm->RemoveObject(obj);
         }
     }
@@ -1445,7 +1445,7 @@ void cSPUIModelsAndEffectsRenderer::Init(unsigned int modelWorldId, unsigned int
 bool cSPUILayerManager::Shutdown()
 {
     if (mbInitialized) {
-        SP_DisplayRaster()->UnregisterLayer(0x1e);
+        Renderer_0067dd50()->UnregisterLayer(0x1e);
         RemoveAllObjects();
         LayerInfoSlotVec* vec = &mLayerInfos;
         for (int i = 0; i < 15; ++i) {
@@ -1474,15 +1474,15 @@ bool cSPUILayerManager::Shutdown()
 SP::cMWModel* cSPUILayeredObject::AddModel(unsigned int instanceID, unsigned int groupID,
                                            SP::cMWModel* (__cdecl* pCreateModel)(unsigned int, unsigned int, SP::cIModelWorld*))
 {
-    cSPUILayerManager* lm = SP_LayerManager();
+    cSPUILayerManager* lm = Canvas_0067cad0();
     SP::cIModelWorld** picked;
     if (mpWindow) {
         uint32_t local = 0x2710;
         uint32_t local2 = 0xffffd8f0;
         uint8_t local3 = 0;
         (void)local2;
-        SP_LayerManager();
-        VisitWindowTree(mpWindow, sCollectLayerBounds, &local3);
+        Canvas_0067cad0();
+        VisitWindowTreeDepthFirst(mpWindow, FUN_0080d6d0, &local3);
         if (local < 0xf)
             picked = static_cast<SP::cIModelWorld**>(static_cast<void*>(lm->mLayerInfos.mpBegin + local));
         else

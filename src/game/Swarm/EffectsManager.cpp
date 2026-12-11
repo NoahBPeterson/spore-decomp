@@ -8,13 +8,19 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IUnknown32; } }
 struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
     EA::COM::IUnknown32** GetOrInsert(unsigned int const*);  // 0x00962100
 };
 namespace eastl { struct string8_s0084_0250; }
-void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(...);  // 0x008409b0
 
 using EA::Stopwatch;
 using EA::Swarm::cGlobalParams;
@@ -44,17 +50,17 @@ extern const char  kFXIdentity4[];   // 0x01676930
 extern const char  kCameraInstr[];   // 0x01676998
 static const float kMilli = 0.001f;           // 0x013f9428 = 0.001f
 int gTblB[15];                // 0x01675eb0
-extern int   gTblBEnd;               // 0x016766b0
+extern "C" int   gTblBEnd;               // 0x016766b0
 int gTblA[7];                // 0x016759f8
-extern int   gTblAEnd;               // 0x01675e78
+extern "C" int   gTblAEnd;               // 0x01675e78
 extern const char kStatsFmt[] = "sim %4.1f ms, live:%d, run:%d, cmpts:%d, p_quad:%d/%d p_model:%d/%d p_meta:%d, mdl:%d dcl:%d rib:%d snd:%d";      // 0x01455b10
 extern const char kDensityFmt[] = ", density: %f";    // 0x01455b00
 extern const char kSwarmSurface[] = "Swarm/Surface";  // 0x01455c48
 extern const char kSwarm[] = "Swarm";         // 0x013f1fdc
-extern const float kOne;             // 0x01485720
+extern "C" const float DAT_01485720;             // 0x01485720
 extern const float kTwo;             // 0x01470f1c = 2.0f
 extern const float kZero;            // 0x01485378
-extern const float kPoint1;          // 0x01488874
+extern "C" const float k1488874;          // 0x01488874
 static const float kPoint9 = 0.9f;          // 0x013ec4b4
 static const float kPoint4 = 0.4f;          // 0x013ec434
 extern char  gEmptyString16[];       // 0x01667bac
@@ -177,6 +183,8 @@ struct Ctx {
 
 struct cEffectsWorld {
     cEffectsWorld* ctor(void* mgr, float* density); // 0x00a70780
+    void SelectEffects(int);  // 0x00a719c0
+    void ResetVisualEffectDescriptions(int);  // 0x00a72010
 };
 
 struct IDrawableCall {
@@ -184,7 +192,6 @@ struct IDrawableCall {
 };
 
 struct VectorObj {
-    void dtor();                                    // 0x00ae6970
 };
 
 struct HashOps {
@@ -314,8 +321,6 @@ struct IValue : IRefCounted {
     uint32_t m04[7];                          // +0x04..+0x20
     int      mState;                          // +0x20
 
-    void SelectEffects(int i);                // 0x00a719c0
-    void ResetActiveVisualEffects(int i);     // 0x00a72010
 };
 
 struct IWorld : IRefCounted {
@@ -354,7 +359,6 @@ struct UIntVec {
     unsigned* mpEnd;        // +0x04
     unsigned* mpCapacity;   // +0x08
     void reserve(unsigned n);                             // 0x004e0880
-    void DoInsertValue(unsigned* pos, const unsigned* v); // 0x004558a0
 };
 
 typedef void (__thiscall *VfnA8)(void* self, FXParams* params);
@@ -849,7 +853,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((IValue*)node->mValue)->SelectEffects(i);
+                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             coll->v0c();
@@ -857,7 +861,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             node = HashFirst(bucket);
             end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((IValue*)node->mValue)->ResetActiveVisualEffects(i);
+                ((cEffectsWorld*)node->mValue)->ResetVisualEffectDescriptions(i);
                 HashNext(bucket, node);
             }
         }
@@ -901,10 +905,10 @@ void cEffectsManager::DoUpdate(float a, float b)
     float fB = m58;
     float fC = m5c;
     if (fA != 0.0f && (float)m6c > fA) {
-        mDensity = (((kOne - fC) * fA) / (float)m6c + fC) * mDensity;
+        mDensity = (((DAT_01485720 - fC) * fA) / (float)m6c + fC) * mDensity;
     }
     else if (fB > mDensity) {
-        float x = ((kOne - fC) * fA + (float)m6c * fC) * mDensity;
+        float x = ((DAT_01485720 - fC) * fA + (float)m6c * fC) * mDensity;
         if ((float)m6c * fB <= x)
             mDensity = fB;
         else
@@ -912,7 +916,7 @@ void cEffectsManager::DoUpdate(float a, float b)
     }
 
     float sim = mTimer.GetElapsedTimeCycles() * mTimer.mfStopwatchCyclesToUnitsCoefficient;
-    mDampedSimTimeInMS = (sim - mDampedSimTimeInMS) * kPoint1 + mDampedSimTimeInMS;
+    mDampedSimTimeInMS = (sim - mDampedSimTimeInMS) * k1488874 + mDampedSimTimeInMS;
 }
 }}  // namespace EA::Swarm
 
@@ -934,7 +938,7 @@ bool cEffectsManager::RemoveCollection(ICollection* p)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((IValue*)node->mValue)->SelectEffects(i);
+                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             p->Release();
@@ -1012,7 +1016,7 @@ const char* cEffectsManager::GetStatsString()
             mResInfo.f00, mResInfo.f04, mResInfo.f08,
             mResInfo.f14, mResInfo.f10, mResInfo.f1c, mResInfo.f18,
             mResInfo.f24, mResInfo.f20, mResInfo.f28, mResInfo.f30, mResInfo.f2c);
-    if (mDensity < kOne) {
+    if (mDensity < DAT_01485720) {
         char* e = buf + strlen(buf);
         sprintf(e, kDensityFmt, (double)mDensity);
     }
@@ -1026,7 +1030,7 @@ namespace EA { namespace Swarm {
 bool cEffectsManager::GetEffectInfo(int a, const char* name)
 {
     mName.assign(name, name + strlen(name));
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&mName);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
 
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
     for (int i = 0; i < n; ++i) {
@@ -1236,7 +1240,7 @@ cEffectsManager::~cEffectsManager()
     if (mRenderer != 0)
         mRenderer->Release();
 
-    ((VectorObj*)&mCollectionsBegin)->dtor();
+    ((C_00ae6970*)&mCollectionsBegin)->Run();
     mpRefVtbl = (void*)kVtGme;
 }
 }}  // namespace EA::Swarm
@@ -1251,11 +1255,11 @@ bool cEffectsManager::Init()
     MemSet(&mResInfo, 0, sizeof(mResInfo));
 
     FXParams params;
-    params.f0 = kOne;
-    params.f4 = kOne;
+    params.f0 = DAT_01485720;
+    params.f4 = DAT_01485720;
     params.f8 = kPoint9;
     params.fc = kZero;
-    params.f10 = kOne;
+    params.f10 = DAT_01485720;
     params.b14 = true;
     params.f18 = kPoint4;
     params.i1c = 0;
@@ -1393,7 +1397,7 @@ void cEffectsManager::GetWorldIDs(UIntVec* vec)
                 *dst = (unsigned)node->mKey;
         }
         else {
-            vec->DoInsertValue(dst, (const unsigned*)&node->mKey);
+            ((::SpUIntVector*)vec)->DoInsertValue(dst, (*(unsigned int const*)((const unsigned*)&node->mKey)));
         }
         HashNext(bucket, node);
     }
@@ -1466,10 +1470,10 @@ void* cEffectsManager_ctor(void* self)
     mgr->m4c = 0;
     mgr->m50 = 0.0f;
     mgr->m54 = 0;
-    mgr->m58 = kOne;
+    mgr->m58 = DAT_01485720;
     mgr->m5c = kPoint9;
     mgr->m60 = 0.0f;
-    mgr->m64 = kOne;
+    mgr->m64 = DAT_01485720;
     mgr->m68 = 0;
     mgr->m6c = 0;
     mgr->m70 = 0;
@@ -1485,7 +1489,7 @@ void* cEffectsManager_ctor(void* self)
     mgr->mHash.mpBucketArray = (HashNode**)0x154df28;
     mgr->mHash.mnBucketCount = 1;
     mgr->mHash.mnElementCount = 0;
-    *(float*)&mgr->mHash.mExtra[0] = kOne;
+    *(float*)&mgr->mHash.mExtra[0] = DAT_01485720;
     *(float*)&mgr->mHash.mExtra[1] = kTwo;
     mgr->mHash.mExtra[2] = 0;
     mgr->mWorld = 0;
@@ -1545,3 +1549,8 @@ void cEffectsManager::FindEffects(VecBase* vec, void* b)
     }
 }
 }}  // namespace EA::Swarm
+
+// globals this file uses, with the values the game starts with
+RegRec24 g_RegA[32];  // 0x01675a00
+extern "C" int gTblBEnd = 0;  // 0x016766b0
+extern "C" int gTblAEnd = 0;  // 0x01675e78

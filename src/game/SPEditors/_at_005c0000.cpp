@@ -47,11 +47,12 @@ void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     void SetVisibility(bool);  // 0x005c2960
+    void Update(int);  // 0x005c28b0
 }; }
 namespace EA { namespace ResourceMan { class Key; } }
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int) throw(...);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float) throw(...); }  // 0x00804fc0
 struct UIWindowInterface;
 float GetAlpha(UIWindowInterface*);  // 0x00805040
 
@@ -603,7 +604,7 @@ static const float kRealOne = 1.0f;   // 0x01485720  _HK_REAL_ONE
 static const float kScrollRate = 0.01f;   // 0x013eb960
 float kMinRatio = 0.001f;           // 0x013f9428
 static const float kHalf = 0.5f;               // 0x01471064
-extern char g_1516838[];   // 0x01516838 .. 0x0151688c  the palette icon keys (a key every 0xc bytes, used from +0, +0x18, +0x24, +0x30, +0x48, +0x54)
+extern "C" char g_1516838[];   // 0x01516838 .. 0x0151688c  the palette icon keys (a key every 0xc bytes, used from +0, +0x18, +0x24, +0x30, +0x48, +0x54)
 namespace EA {
   // namespace EA
 }
@@ -719,7 +720,6 @@ class cSPPaletteSubCategoryUI {
   void Update(unsigned int deltaMs);
 };
 struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header's Update and SetVisibility are dev-only
-  void Update(unsigned int dt);         // 0x005c28b0
 };
 // ---- items of slice s005c9230 end
 
@@ -888,7 +888,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
   // Refresh every category UI.
   const int ccount = (int)(mVec6c.mpEnd - mVec6c.mpBegin);
   for (int i = 0; i < ccount; ++i)
-    ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->Update(deltaMs);
+    ((SP::cSPPaletteCategoryUI_s005c_1d70*)mVec6c.mpBegin[i])->Update(deltaMs);
 
   // Pick each entry's icon from its state flags and push it to the window.
   const int icount = (int)(mVec30.mpEnd - mVec30.mpBegin);
@@ -912,7 +912,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       else
         image = g_1516838;
     }
-    SetWindowImage((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)image, -1);
+    SetWindowImage_00807bb0((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)image, -1);
   }
 }
 

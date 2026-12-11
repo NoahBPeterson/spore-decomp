@@ -14,17 +14,16 @@ extern float   g_015ad360;        // 0x015ad360  approach-rate constant
 extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
-extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
 extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
+extern "C" void  __cdecl FUN_00efd970(void*) throw(...);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
-extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);              // 0x00a206f0 EA::Audio::GetSystemAT
 struct cViewer { };   // 0x007c4900 (this = the viewer in ecx)
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
@@ -41,6 +40,61 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Scenario9 {  // defined in SPGonzago/_at_00f455e0_b.cpp
+    void f45970();  // 0x00f45970
+    void f45a80();  // 0x00f45a80
+};
+struct Obj4e90 {  // defined in SPEditors/_at_00ed4730_b.cpp
+    void f();  // 0x00ed4e90
+};
+struct Obj4f00 {  // defined in SPEditors/_at_00ed4730_b.cpp
+    void f(int);  // 0x00ed4f00
+};
+struct ScenarioObj {  // defined in SPGonzago/_at_00f41cf0_b.cpp
+    void f_42a00(int);  // 0x00f42a00
+};
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    unsigned int GetDefinition();  // 0x00b18530
+}; }
+struct VObj;
+void* FUN_00b18e00(VObj*);  // 0x00b18e00
+namespace EA { namespace UTFWin { class IWindow; } }
+struct SScenario_s00b3_3ce0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void B33CE0(int);  // 0x00b33ce0
+};
+struct SScenario_s00b3_3cf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void B33CF0(int);  // 0x00b33cf0
+};
+struct CamObj_s00c3_7540 {  // defined in SPGonzago/SmallFunctions.cpp
+    float f_c37540();  // 0x00c37540
+};
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
+};
+struct Vector3Vec;
+struct UI_s00ef_ee60 {  // defined in SPEditors/_at_00ef0000.cpp
+    void f_eff0c0();  // 0x00eff0c0
+    void f_eff230(void*);  // 0x00eff230
+    void f_eff4c0(void*, float);  // 0x00eff4c0
+    void* f_eff590();  // 0x00eff590
+    void f_eff280(void*);  // 0x00eff280
+    void f_eff360(void*);  // 0x00eff360
+    void f_eff3b0();  // 0x00eff3b0
+    void f_efee60(void*);  // 0x00efee60
+    void* f_efeee0(int);  // 0x00efeee0
+};
+struct Scene {  // defined in SPEditors/_at_00ef0000.cpp
+    void FUN_00efebb0(void*);  // 0x00efebb0
+    void FUN_00efec90(void*);  // 0x00efec90
+    void SetSelectedWindow(void*);  // 0x00efe930
+};
+struct COrnList {  // defined in SPGonzago/_at_00c60000.cpp
+    void Collect(Vector3Vec*, char*);  // 0x00c688a0
+};
+struct CUI {  // defined in SPEditors/_at_00ef0000.cpp
+    void f_efbbe0(int, int);  // 0x00efbbe0
+};
 void operator delete[](void*);  // 0x00f47380
 struct cSPVector3;
 namespace SP {
@@ -55,6 +109,7 @@ struct PathObj {  // defined in SPGonzago/_at_00c60000.cpp
 };
 struct PathObj_s00c6_7560__g7 {  // defined in SPGonzago/_at_00c60000.cpp
     bool Fn68250(void*);  // 0x00c68250
+    void Fn68190(void*);  // 0x00c68190
 };
 struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
     char Ed20(int*);  // 0x00c68d20
@@ -72,7 +127,7 @@ struct SpinOut;
 struct SpinOwner;
 struct cNoun;
 void f00eed720(cNoun*, SpinOwner*, SpinOut*);  // 0x00eed720
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 void FUN_00efe260();  // 0x00efe260
 void* f_00eec0d0(void*);  // 0x00eec0d0
 void UpdateMouseFocus(int);  // 0x00804f50
@@ -85,21 +140,19 @@ extern float   g_015ad360;        // 0x015ad360  approach-rate constant
 extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
 extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
-extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
 extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
+extern "C" void  __cdecl FUN_00efd970(void*) throw(...);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
 struct Container {                                     // object at g_mgr+0x30
-    void F_00c688a0(void*, char*);   // 0x00c688a0 (element, &flag)
 };
 struct B34Obj { void F_eeff40(); };                    // 0x00eeff40
-extern B34Obj   g_016c7b34obj;    // 0x016c7b34
+extern "C" B34Obj   g_016c7b34obj;    // 0x016c7b34
 struct STut { char CheckObject(void*); };              // 0x00efeae0 on 0x015ad328
 extern STut     g_015ad328obj;    // 0x015ad328
 struct Obj74 { void F3BBD0(int, int); void F3DA90(void*, int); }; // 0x00f3bbd0 / 0x00f3da90 on gSimulator+0x74
@@ -170,8 +223,6 @@ struct GObj {
     void  F36450(int, int, void*); // 0x00f36450 ret 0xc
     void* F336A0(void*);       // 0x00f336a0 ret 4
     void  F38330(int);         // 0x00f38330 ret 4
-    void  F45970();            // 0x00f45970
-    void  F45A80();            // 0x00f45a80
     void  F3DA90(void*, int);  // 0x00f3da90 ret 8
     char  F3EC90(void*);       // 0x00f3ec90 ret 4
     char  F326D0(void*);       // 0x00f326d0 ret 4
@@ -212,15 +263,8 @@ struct UI {
     void* p10;         // +0x10
     char  F_efc660(void*);         // 0x00efc660 ret 4
     char  F_efc7d0(void*, void*);  // 0x00efc7d0 ret 8
-    void  F_efec90(void*);         // 0x00efec90 ret 4
     void  F_efcde0();              // 0x00efcde0
     void  FwdC6E0(void*);          // 0x00efc6e0 ret 4
-    void  SetObject(void*);        // 0x00eff230 ret 4
-    void  UpdateVisibility();      // 0x00eff0c0
-    void  Adjust(void*, float);    // 0x00eff4c0 ret 8
-    void* Place(void*);            // 0x00efeee0 ret 4
-    void* GetPlacement();          // 0x00eff590
-    void  ToggleHint(int, int);    // 0x00efbbe0 ret 8
     char  CheckObject(void*);      // 0x00efeae0 ret 4
     void  f00b50();                // 0x00f00b50
     void  f00ba0();                // 0x00f00ba0
@@ -234,7 +278,7 @@ struct UI {
     void  Dispatch();                  // 0x00f00f80
     char  AddObject(void*);            // 0x00f01090 ret 4
 };
-struct GD { void* F_B18530(); char dummy; };   // 0x00b18530 object accessor
+struct GD { char dummy; };   // 0x00b18530 object accessor
 struct CGameData { };         // 0x00f253e0
 struct Rec { int f0; float f1, f2, f3, f4, f5, f6, f7; };
 typedef void  (__thiscall *ThV0)(void*);
@@ -265,7 +309,7 @@ static __forceinline float s_exp(float x)
     sc.u = ((unsigned long long)((long long)dn + 1023)) << 52;
     return (float)(p * sc.d);
 }
-extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);              // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
@@ -275,7 +319,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 // ---- items of slice s00f00610 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern B34Obj   g_016c7b34obj;    // 0x016c7b34
+extern "C" B34Obj   g_016c7b34obj;    // 0x016c7b34
 extern STut     g_015ad328obj;    // 0x015ad328
 
 // ---- items of slice s00f015b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -418,11 +462,10 @@ public:
   uint8_t pad64[0x28];                                    // +0x64
   SpVectorPtr m8c;                                        // +0x8c
 };
-extern char g_TutorialsEnabled;                            // 0x016065f8
+extern char g_16065f8;                            // 0x016065f8
 extern void* g_pActiveTutorial;                            // 0x015ad298
 struct cScenarioTutorials {
   bool CheckObject(uint32_t handle);                       // 0x00efeae0
-  void SetSelectedWindow(uint32_t handle);                 // 0x00efe930
 };
 extern cScenarioTutorials g_ScenarioTutorials;             // 0x015ad328
 struct cTutorialQuery {                                   // result of the 0x11966ed query
@@ -501,7 +544,6 @@ struct RectT  { void assign(const void*); };        // 0x00572600 ret 4
 struct PM     { V3* f_b82110(Plane4*, V3*, V3*); };  // 0x00b82110 ret 0xc
 struct SW {                       // EA::Stopwatch at +0xb0
     void ctor(int, int);          // 0x93a560
-    void SetTimeLimit(int, int);  // 0x93a480
 };
 
 struct V4_s00f0_2160 {
@@ -540,10 +582,7 @@ struct GObj_s00f0_2160 {
     void* vtable;                 // +0x00
     char  pad04[0x1c];            // +0x04 .. +0x1f
     uint8_t b20;                  // +0x20
-    void  f45970();               // 0x00f45970
-    void  f45a80();               // 0x00f45a80
     void  f414b0();               // 0x00f414b0
-    void  f42a00(void*);          // 0x00f42a00 ret 4
     GObj_s00f0_2160* f3e8a0(void*);          // 0x00f3e8a0 ret 4
     void  f3da90(void*, int);     // 0x00f3da90 ret 8
     void  f3bbd0(void*, int);     // 0x00f3bbd0 ret 8
@@ -595,7 +634,6 @@ struct VecBox {
 };
 struct Vec30 {
     char  pad[4];
-    void  check(void*, bool*);    // 0x00c688a0 ret 8
 };
 struct Mgr_s00f0_2160 {
     int   curIdx;                 // +0x00
@@ -636,8 +674,6 @@ struct PL {
     void  f02700();              // 0x00f02700
     int   f02a10(int, int, float); // 0x00f02a10 ret 0xc
     void  f02b00();              // 0x00f02b00
-    void  Dispatch_f00f80();     // 0x00f00f80
-    void  Tail_eff0c0();         // 0x00eff0c0
     PL*   f02b80();              // 0x00f02b80
     PL*   ctor_2cd0();           // 0x00f02cd0
     void  f02c50();              // 0x00f02c50
@@ -645,12 +681,6 @@ struct PL {
     void  f02e00();              // 0x00f02e00
     void  f03010();              // 0x00f03010
     void  f030a0();              // 0x00f030a0
-    void  SetObjectEx(void*);        // 0x00eff280 ret 4
-    void  CommitObject(void*);       // 0x00eff360 ret 4
-    void  AdjustPlacement(void*, float); // 0x00f01030 ret 8
-    char  UpdatePlacement(void*);    // 0x00f00e50 ret 4
-    void  MsgTeardown();             // 0x00f00d10
-    void  ClearObject();             // 0x00eff3b0
     char  CheckObject(void*);        // 0x00efeae0 ret 8
 };
 // ---- items of slice s00f02160 end
@@ -666,7 +696,7 @@ extern "C" void* __cdecl FUN_00eeca30(void*);                  // 0x00eeca30
 extern "C" void  __cdecl FUN_00efcec0(void*, void*);           // 0x00efcec0
 extern "C" void* __cdecl FUN_0067dd60();                       // 0x0067dd60
 extern "C" void* __cdecl EA_ConvertToString16(void*, int);     // 0x0093c6d0
-extern "C" void  __cdecl SPUI_AutoSizeWindowForText(void*, int, int); // 0x00806e40
+extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void*, int, int) throw(...); // 0x00806e40
 extern "C" void  __cdecl EA_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
 extern "C" bool  __cdecl GetYTPrompt();                        // 0x0063b890
 struct Big_s00f0_31a0 {
@@ -694,22 +724,17 @@ struct GObj_s00f0_31a0 {
     void f40370();                    // 0x00f40370
     void f414b0();                    // 0x00f414b0
     void f427c0();                    // 0x00f427c0
-    void f42a00(void*);               // 0x00f42a00 ret 4
-    void f45a80();                    // 0x00f45a80
     char ScenarioNode_Load(void*);    // 0x00f3ff70 ret 4
     void f32880(void*);               // 0x00f32880 ret 4
     void f347e0();                    // 0x00f347e0
     void f3da90(void*, int);          // 0x00f3da90 ret 8
     void f3bbd0(void*, int);          // 0x00f3bbd0 ret 8
     void* f3e8a0(void*);              // 0x00f3e8a0 ret 4
-    void f_ed4e90();                  // 0x00ed4e90
-    void f_ed4f00(int);               // 0x00ed4f00 ret 4
 };
 struct Tut {
     void f_eeff80();                  // 0x00eeff80
 };
 struct HintObj {
-    void ToggleHint(int, int);        // 0x00efbbe0 ret 8
 };
 struct RefObj {
     virtual void v0();
@@ -718,11 +743,8 @@ struct RefObj {
     virtual void v0c(int);
 };
 struct NounMgr {
-    void RemoveNoun(void*);           // 0x00b225d0 ret 4
 };
 struct MgrB {
-    void f33ce0(int);                 // 0x00b33ce0 ret 4
-    void f33cf0(int);                 // 0x00b33cf0 ret 4
 };
 struct Mgr_s00f0_31a0 {
     int   f0;           // +0x00
@@ -767,21 +789,13 @@ struct PL_s00f0_31a0 {
     bool f036f0();
     int  f03890(int, int, float);   // ret 0xc
     void f00610(void*, float);      // 0x00f00610 ret 8
-    char f00850(void*);             // 0x00f00850 ret 4
-    void f02670();                  // 0x00f02670
-    void f_efec90(void*);           // 0x00efec90 ret 4
-    void f_efee60(void*);           // 0x00efee60 ret 4
     char Scenario_CheckObj(void*);  // 0x00efeae0 ret 8
-    void f_efebb0(void*);           // 0x00efebb0 ret 4
 };
 struct Vec30_s00f0_31a0 {
-    void add(void*);                  // 0x00c68190 ret 4
-    void check(void*, bool*);         // 0x00c688a0 ret 8
     void clear();                     // 0x00c68840
 };
 struct CamObj {
     float* f_644a70();                // 0x00644a70
-    float  f_c37540();                // 0x00c37540
 };
 struct IW {
     virtual void* v00();
@@ -850,7 +864,6 @@ struct IW {
     virtual void* vfc();
 };
 struct Layout {
-    IW* FindWindowByID(unsigned, bool);   // 0x008105b0 ret 8
 };
 struct Q2c {
     virtual void* d00();
@@ -918,7 +931,7 @@ void UI::SyncPlacement(int handle, float dt)
     if (b5 == 0) {
         g_016c7b34obj.F_eeff40();
         b5 = 1;
-        pGame->F45970();
+        ((::Scenario9*)pGame)->f45970();
     }
     Node* n = (Node*)FUN_00eebf80((void*)handle);
     Key key;
@@ -930,9 +943,9 @@ void UI::SyncPlacement(int handle, float dt)
     n->f20 = res;
     if (res != cur) {
         if (key.b == 0x2b978c46) {
-            ((UI*)((Simulator*)gSimulator)->pD4)->ToggleHint(0x23, 0x24);
+            ((CUI*)((Simulator*)gSimulator)->pD4)->f_efbbe0(0x23, 0x24);
         } else if (FUN_00eece20(&key) == 0xe137ff08) {
-            ((UI*)((Simulator*)gSimulator)->pD4)->ToggleHint(0x37, 0x38);
+            ((CUI*)((Simulator*)gSimulator)->pD4)->f_efbbe0(0x37, 0x38);
         }
     }
     pGame->F3DA90(n, 0);
@@ -948,14 +961,14 @@ char UI::ApplyPlacement(void* p)
         ((ThV3)vslot(ms, 0x14))(ms, 0x78c406b, 0, 0);
         return 0;
     }
-    pGame->F45970();
+    ((::Scenario9*)pGame)->f45970();
     b6 = 1;
-    void* r = f_00eec0d0(Place(p));
+    void* r = f_00eec0d0(((::UI_s00ef_ee60*)this)->f_efeee0((int)(p)));
     FUN_00efe260();
     FwdC6E0(r);
     ((ThV1)vslot(this, 0x18))(this, 1);
     FUN_00efd970(r);
-    void* gd = ((GD*)r)->F_B18530();
+    void* gd = ((void*)((SP::cGameData_s00b1_81d0*)r)->GetDefinition());
     if (gd != 0 && ((Obj*)gd)->fn253e0())
         ((UI*)r)->F_efcde0();
     g_016c7b34obj.F_eeff40();
@@ -973,24 +986,24 @@ char UI::ApplyPlacementEx(void* p)
         int t = ((ThI1)vslot(obj, 0xc))(obj, 0x76c67df);
         if (t == 0) return 0;
         if (t == (int)m->mp28) return 0;
-        if (m->mpSelected != p) F_efec90(p);
+        if (m->mpSelected != p) ((Scene*)this)->FUN_00efec90(p);
         ((COrn*)m->mVec30)->Ed20((int*)t);
         Node* n = (Node*)FUN_00eebf80(m->mp4);
         SNode* s = (SNode*)pGame->F3E8A0(n->vtable);
         char* base = n->p28;
         if (s->b20 == 0) {
             char flag = 0;
-            ((Container*)m->mVec30)->F_00c688a0(base + m->mIndex * 0x34 + 0x1c, &flag);
+            ((COrnList*)m->mVec30)->Collect((Vector3Vec*)((Vector3Vec*)((Vector3Vec*)(base + m->mIndex * 0x34 + 0x1c))), (char*)&flag);
             if (flag) *(uint32_t*)(base + m->mIndex * 0x34 + 0x30) = 2;
         } else {
             int count = (int)((n->p2c - n->p28) / 0x34);
             for (int i = 0; i < count; i++) {
                 char flag = 0;
-                ((Container*)m->mVec30)->F_00c688a0(base + i * 0x34 + 0x1c, &flag);
+                ((COrnList*)m->mVec30)->Collect((Vector3Vec*)((Vector3Vec*)((Vector3Vec*)(base + i * 0x34 + 0x1c))), (char*)&flag);
                 if (flag) *(uint32_t*)(base + i * 0x34 + 0x30) = 2;
             }
         }
-        ((UI*)((Simulator*)gSimulator)->pD4)->ToggleHint(0x63, 0x64);
+        ((CUI*)((Simulator*)gSimulator)->pD4)->f_efbbe0(0x63, 0x64);
         return 1;
     }
     if (!F_efc660(p)) return 0;
@@ -1003,16 +1016,16 @@ char UI::ApplyPlacementEx(void* p)
             void* h = FUN_00eebf80(p);
             FUN_00eef7d0(h);
         }
-        pGame->F45A80();
+        ((::Scenario9*)pGame)->f45a80();
         b6 = 0;
     }
-    pGame->F45970();
+    ((::Scenario9*)pGame)->f45970();
     void* n3 = SP::GameViewManager();
     void* r = ((ThP0)vslot(n3, 0x34))(n3);
     int t = 0;
     if (r != 0) t = ((ThI1)vslot(r, 0xc))(r, 0x17f243b);
     if (t != (int)p) {
-        Node* o = (Node*)FUN_00b18e00(p);
+        Node* o = (Node*)FUN_00b18e00((VObj*)p);
         if (o != 0) {
             void* h = FUN_00ae66d0(o);
             ((ThV1)vslot(o, 0x28))(o, 0);
@@ -1031,7 +1044,7 @@ char UI::ApplyPlacementEx(void* p)
     pGame->F3BBD0((int)r2, c == 0);
     FUN_00efe260();
     FwdC6E0(r2);
-    ((UI*)((Simulator*)gSimulator)->pD4)->ToggleHint(0x21, 0x22);
+    ((CUI*)((Simulator*)gSimulator)->pD4)->f_efbbe0(0x21, 0x22);
     b7 = 1;
     FUN_00eef4b0(&m->begin8c);
     return 1;
@@ -1104,7 +1117,7 @@ void UI::CommitPlacement(void* p)
         if (old4 != 0) do_release(old4);
     }
     if (p == 0 && m->mp8 != 0) { void* o = m->mp8; m->mp8 = 0; do_release(o); }
-    UpdateVisibility();
+    ((UI_s00ef_ee60*)this)->f_eff0c0();
     if (old4 != p) {
         void* gim = SP::GameInputManager();
         uint32_t arg = (p != 0 ? 0x463ccfb9u : 0u) + 0x91247de4u;
@@ -1116,7 +1129,7 @@ void UI::CommitPlacement(void* p)
 void UI::Teardown()
 {
     Mgr* m = (Mgr*)g_mgr;
-    Node* x = (Node*)FUN_00b18e00(m->mp10);
+    Node* x = (Node*)FUN_00b18e00((VObj*)m->mp10);
     if (x != 0) {
         void* h = FUN_00ae66d0(x);
         ((ThV1)vslot(x, 0x28))(x, 0);
@@ -1129,7 +1142,7 @@ void UI::Teardown()
     if (m->mpSelected != 0) { void* o = m->mpSelected; m->mpSelected = 0; do_release(o); }
     if (m->mp10 != 0) { void* o = m->mp10; m->mp10 = 0; do_release(o); }
     g_16c7d74 = (g_16c7d74 == 0.0f) ? 1.0f : 0.0f;
-    void* at = FUN_00a206f0();
+    void* at = GetSystemAT();
     if (at != 0) {
         ((ThV1)vslot(at, 0x38))(at, 0x3cdd1a9);
         ((ThV2)vslot(at, 0x40))(at, 0x34753a7, (int)0xa984aa45u);
@@ -1155,7 +1168,7 @@ char UI::UpdatePlacement(void* p)
     if (b5 != 0) b5 = 0;
     else if (e0) skip = true;
     if (!skip) {
-        void* o = (void*)FUN_00b18e00(p);
+        void* o = (void*)FUN_00b18e00((VObj*)p);
         if (o != 0) {
             void* h = FUN_00ae66d0(o);
             ((ThV1)vslot(o, 0x28))(o, 0);
@@ -1169,7 +1182,7 @@ char UI::UpdatePlacement(void* p)
     }
     pGame->F33BF0();
     void* r = pGame->F336A0(n);
-    SetObject(r);
+    ((UI_s00ef_ee60*)this)->f_eff230(r);
     pGame->F36450((int)r, 0, n);
     b7 = 1;
     return 1;
@@ -1183,7 +1196,7 @@ void UI::Dispatch()
     if (obj == 0 || m->mpSelected == 0) return;
     ((ThV0)vslot(obj, 0x5c))(obj);
     if (obj == m->mp20) {
-        void* a = FUN_00b18e00(m->mpSelected);
+        void* a = FUN_00b18e00((VObj*)m->mpSelected);
         ((ThP1)vslot(a, 0x3c))(a, (char*)obj + 0x1a4);
         return;
     }
@@ -1191,7 +1204,7 @@ void UI::Dispatch()
         float v = ((Mp10Obj*)obj)->F_efc4c0() + g_0148cfe8;
         uint8_t old = b5;
         b5 = 1;
-        Adjust(m->mpSelected, v);
+        ((UI_s00ef_ee60*)this)->f_eff4c0(m->mpSelected, v);
         b5 = old;
         return;
     }
@@ -1210,7 +1223,7 @@ void UI::f01030(void* p, float f)
         pGame->F33BF0();
         pGame->F36450((int)p, 0, 0);
     }
-    Adjust(p, ((VObjF34*)FUN_00b18e00(p))->GetValue() + f * 0.01f);
+    ((UI_s00ef_ee60*)this)->f_eff4c0(p, ((VObjF34*)FUN_00b18e00((VObj*)p))->GetValue() + f * 0.01f);
 }
 
 // @ 0x00f01090
@@ -1227,8 +1240,8 @@ char UI::AddObject(void* unused)
     }
     b6 = 1;
     pGame->F33BF0();
-    void* r = GetPlacement();
-    SetObject(r);
+    void* r = ((UI_s00ef_ee60*)this)->f_eff590();
+    ((UI_s00ef_ee60*)this)->f_eff230(r);
     pGame->F36450((int)r, (int)this->p10, 0);
     ((ThV1)vslot(this, 0x18))(this, 1);
     FUN_00efd970(r);
@@ -1239,7 +1252,7 @@ char UI::AddObject(void* unused)
 }
 
 // @ 0x00f01140
-void** __cdecl f01140(void** out, const Rec* begin, const Rec* end, Rec* dst)
+extern "C" void** __cdecl f01140(void** out, const Rec* begin, const Rec* end, Rec* dst) throw(...)
 {
     *out = dst;
     if (begin == end) return out;
@@ -1267,7 +1280,7 @@ void BuildScene()
     Mgr* m = (Mgr*)g_mgr;
     void* sel = m->mpSelected;
     Node* n = (Node*)FUN_00eebf80(sel);
-    uint32_t handle = (uint32_t)(size_t)FUN_00b18e00(sel);
+    uint32_t handle = (uint32_t)(size_t)FUN_00b18e00((VObj*)sel);
     Vec3 base = n->pos;
     float radius = m->f78;
 
@@ -1431,9 +1444,9 @@ static __declspec(noinline) void SetPlacement_00f01e60(void* thing) // 0x00efccd
 }
 
 // @ 0x00f01e60
-void FUN_00f01e60(uint32_t handle)
+extern "C" void FUN_00f01e60(uint32_t handle) throw(...)
 {
-  if (g_TutorialsEnabled == 0)
+  if (g_16065f8 == 0)
     return;
   if (((cTutorialManager*)g_pActiveTutorial)->IsSuppressed())
     return;
@@ -1448,7 +1461,7 @@ void FUN_00f01e60(uint32_t handle)
   Thing* pThing = GetThing(handle);
   if (pEnt != 0) {
     if (g_pActiveTutorial == (void*)&g_ScenarioTutorials)
-      g_ScenarioTutorials.SetSelectedWindow(handle);
+      ((::Scene*)&g_ScenarioTutorials)->SetSelectedWindow((void*)(handle));
     SetPlacement_00f01e60(pThing);
     pQuery->Finish();
     return;
@@ -1527,14 +1540,14 @@ void PL::f02160()
         if (sc->b20 == 0) {
             char* e = eso->begin + m->curIdx * 0x34;
             bool ok;
-            VEC30->check(e + 0x1c, &ok);
+            ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
             if (ok) *(int*)(e + 0x30) = 2;
         } else {
             int n = (int)((eso->end - eso->begin) / 0x34);
             for (int i = 0; i < n; ++i) {
                 char* e = eso->begin + i * 0x34;
                 bool ok;
-                VEC30->check(e + 0x1c, &ok);
+                ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
                 if (ok) *(int*)(e + 0x30) = 2;
             }
         }
@@ -1605,7 +1618,7 @@ void PL::f02670()
 void PL::f02700()
 {
     void* fC = MGR->fC;
-    void* it = FUN_00b18e00(fC);
+    void* it = FUN_00b18e00((VObj*)fC);
     FUN_00eebf80(fC);
 
     Plane4 plane;
@@ -1651,26 +1664,26 @@ int PL::f02a10(int msg, int, float c)
     switch (msg) {
     case 1:
         if (b4 != 0 && MGR->fC == 0) {
-            if (MGR->f10 != 0) { SetObjectEx(f4); return 1; }
-            CommitObject(f4);
+            if (MGR->f10 != 0) { ((UI_s00ef_ee60*)this)->f_eff280(f4); return 1; }
+            ((UI_s00ef_ee60*)this)->f_eff360(f4);
             return 1;
         }
         return 0;
     case 0:
         if (MGR->f10 == 0) {
-            if (MGR->fC != 0) ClearObject();
+            if (MGR->fC != 0) ((UI_s00ef_ee60*)this)->f_eff3b0();
         } else {
-            MsgTeardown();
+            ((UI*)this)->Teardown();
         }
         MGR->f68 = 0;
         ((void(__thiscall*)(PL*, int))((void**)vtable)[0x18 / 4])(this, 0);
         b6 = 0;
         return 1;
     case 6:
-        AdjustPlacement(f4, c);
+        ((UI*)this)->f01030(f4, c);
         return 1;
     case 0xb:
-        if (b4 != 0) return (int)(unsigned char)UpdatePlacement(f4);
+        if (b4 != 0) return (int)(unsigned char)((UI*)this)->UpdatePlacement(f4);
         return 0;
     default:
         return 1;
@@ -1724,14 +1737,14 @@ void PL::f02b00()
             return;
         MgrQ_s00f0_2b00* m = (MgrQ_s00f0_2b00*)g_mgr;
         if (m->m10 != 0) {
-            Dispatch_f00f80();
+            ((UI*)this)->Dispatch();
         } else if (m->mc != 0) {
             f02700();
         } else if (b5) {
-            Dispatch_f00f80();
+            ((UI*)this)->Dispatch();
         }
     }
-    Tail_eff0c0();
+    ((UI_s00ef_ee60*)this)->f_eff0c0();
 }
 
 // @ 0x00f02b80
@@ -1765,7 +1778,7 @@ PL* PL::f02b80()
     *(int*)(s + 0xa8) = 0;
     *(int*)(s + 0xac) = 0;
     sw->ctor(4, 0);
-    sw->SetTimeLimit(0, 0);
+    ((EA::LimitStopwatch*)sw)->SetTimeLimit(0, 0);
     return this;
 }
 
@@ -1860,22 +1873,22 @@ void PL::f02e00()
         void* w = ((void*(__thiscall*)(void*, unsigned))((void**)wf8->vtable)[0x0c / 4])(wf8, 0x76c67df);
         if (w && w != MGR->f28) {
             if (!((PathObj_s00c6_7560__g7*)VEC30)->Fn68250(w)) return;
-            (*(GObj_s00f0_2160*)pGame).f45970();
+            ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
             if (scene->b20 == 0) {
                 char* e = obj->begin + MGR->curIdx * 0x34;
                 bool ok;
-                VEC30->check(e + 0x1c, &ok);
+                ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
                 if (ok) *(int*)(e + 0x30) = 2;
             } else {
                 int n = (int)((obj->end - obj->begin) / 0x34);
                 for (int i = 0; i < n; ++i) {
                     char* e = obj->begin + i * 0x34;
                     bool ok;
-                    VEC30->check(e + 0x1c, &ok);
+                    ((COrnList*)VEC30)->Collect((Vector3Vec*)((Vector3Vec*)(e + 0x1c)), (char*)&ok);
                     if (ok) *(int*)(e + 0x30) = 2;
                 }
             }
-            (*(GObj_s00f0_2160*)pGame).f45a80();
+            ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45a80();
             if (MGR->f10 == MGR->f8 && MGR->f10) {
                 void* p = MGR->f10;
                 MGR->f10 = 0;
@@ -1890,15 +1903,15 @@ void PL::f02e00()
         }
     }
 
-    (*(GObj_s00f0_2160*)pGame).f45970();
+    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
     VecBox local;
     local.fromVec(&MGR->vec8c);
     ((void(__thiscall*)(PL*, int))((void**)vtable)[0x20 / 4])(this, 0);
-    (*(GObj_s00f0_2160*)pGame).f42a00(obj);
+    ((::ScenarioObj*)&(*(GObj_s00f0_2160*)pGame))->f_42a00((int)(obj));
     if (g_015acb40) FUN_00eec940(&local, 0);
     FUN_00eef4b0(&local);
     (*(GObj_s00f0_2160*)pGame).f414b0();
-    (*(GObj_s00f0_2160*)pGame).f45a80();
+    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45a80();
     if (local.begin && ((int*)local.begin)[-1]) operator delete[](local.begin);
 }
 
@@ -1922,7 +1935,7 @@ void PL::f030a0()
     if (!g_mgr) return;
     Big* obj = (Big*)FUN_00eebf80(MGR->f4);
     if (!obj) return;
-    (*(GObj_s00f0_2160*)pGame).f45970();
+    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
 
     VecBox local;
     int n = (int)(((char*)MGR->vec8c.end - (char*)MGR->vec8c.begin) >> 5);
@@ -1933,11 +1946,11 @@ void PL::f030a0()
     ((Big*)pC)->assign(obj);
 
     ((void(__thiscall*)(PL*, int))((void**)vtable)[0x20 / 4])(this, 0);
-    (*(GObj_s00f0_2160*)pGame).f42a00(obj);
+    ((::ScenarioObj*)&(*(GObj_s00f0_2160*)pGame))->f_42a00((int)(obj));
     if (g_015acb40) FUN_00eec940(&local, 0);
     FUN_00eef4b0(&local);
     (*(GObj_s00f0_2160*)pGame).f414b0();
-    (*(GObj_s00f0_2160*)pGame).f45a80();
+    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45a80();
     if (local.begin && ((int*)local.begin)[-1]) operator delete[](local.begin);
 }
 
@@ -2021,7 +2034,7 @@ bool PL_s00f0_31a0::f03320()
         f031d0();
         pGame->f401a0();
     } else {
-        pGame->f45a80();
+        ((::Scenario9*)pGame)->f45a80();
         pGame->f427c0();
         GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x18);
         q->f32880((void*)o);
@@ -2037,7 +2050,7 @@ void PL_s00f0_31a0::f03440()
 {
     void* h = MGR_s00f0_31a0->fC;
     void* o = FUN_00eebf80(h);
-    GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00(h);
+    GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00((VObj*)h);
 
     if (h) {
         IW* q = (IW*)((IW*)h)->v0c(0x074e0069);
@@ -2054,12 +2067,12 @@ void PL_s00f0_31a0::f03440()
             if ((void*)r == MGR_s00f0_31a0->f28) {
                 r->v64();
             } else {
-                ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->add(r);
+                ((PathObj_s00c6_7560__g7*)((char*)MGR_s00f0_31a0 + 0x30))->Fn68190(r);
                 Big_s00f0_31a0* b = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->f4);
                 GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)pGame->f3e8a0(*(void**)b);
                 if (*(uint8_t*)((char*)q + 0x20) == 0) {
                     bool ok;
-                    ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->check(b->begin + MGR_s00f0_31a0->f0 * 0x34 + 0x1c, &ok);
+                    ((COrnList*)((char*)MGR_s00f0_31a0 + 0x30))->Collect((Vector3Vec*)(b->begin + MGR_s00f0_31a0->f0 * 0x34 + 0x1c), (char*)&ok);
                     if (ok)
                         *(int*)(b->begin + MGR_s00f0_31a0->f0 * 0x34 + 0x30) = 2;
                 } else {
@@ -2067,12 +2080,12 @@ void PL_s00f0_31a0::f03440()
                     for (int i = 0; i < n; ++i) {
                         char* e = b->begin + i * 0x34;
                         bool ok;
-                        ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->check(e + 0x1c, &ok);
+                        ((COrnList*)((char*)MGR_s00f0_31a0 + 0x30))->Collect((Vector3Vec*)(e + 0x1c), (char*)&ok);
                         if (ok)
                             *(int*)(e + 0x30) = 2;
                     }
                 }
-                ((HintObj*)*(void**)((char*)g_Simulator + 0xd4))->ToggleHint(0x61, 0x62);
+                ((CUI*)*(void**)((char*)g_Simulator + 0xd4))->f_efbbe0(0x61, 0x62);
             }
         }
     }
@@ -2083,7 +2096,7 @@ void PL_s00f0_31a0::f03440()
             f031d0();
             pGame->f414b0();
         } else {
-            pGame->f45a80();
+            ((::Scenario9*)pGame)->f45a80();
             pGame->f414b0();
         }
     } else if (g_015acb40 && MGR_s00f0_31a0->f4) {
@@ -2094,7 +2107,7 @@ void PL_s00f0_31a0::f03440()
     void* pvt = *(void**)p;
     void* cur = ((void* (__thiscall*)(void*))*(void**)((char*)pvt + 0x34))(p);
     if (cur != MGR_s00f0_31a0->f10) {
-        GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)FUN_00b18e00(MGR_s00f0_31a0->f10);
+        GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)FUN_00b18e00((VObj*)MGR_s00f0_31a0->f10);
         if (q) {
             void* x = FUN_00ae66d0(q);
             ((IW*)q)->v28(0);
@@ -2125,7 +2138,7 @@ void PL_s00f0_31a0::f03440()
 bool PL_s00f0_31a0::f036f0()
 {
     Big_s00f0_31a0* o = (Big_s00f0_31a0*)FUN_00eebf80(MGR_s00f0_31a0->fC);
-    GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00(MGR_s00f0_31a0->fC);
+    GObj_s00f0_31a0* g = (GObj_s00f0_31a0*)FUN_00b18e00((VObj*)MGR_s00f0_31a0->fC);
     uint8_t b6e = g->b6e;
     if (b6e)
         FUN_00efcec0(MGR_s00f0_31a0->fC, g);
@@ -2135,11 +2148,11 @@ bool PL_s00f0_31a0::f036f0()
     bool finished = false;   // the paths that skip the main load below
     if (b6e) {
         if (bb) {
-            pGame->f42a00(o);
+            ((::ScenarioObj*)pGame)->f_42a00((int)(o));
             pGame->f414b0();
             pGame->KillThing();
             (*(void (__thiscall**)(PL_s00f0_31a0*, int))((char*)vtable + 0x20))(this, 0);
-            ((GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x14))->f_ed4e90();
+            ((::Obj4e90*)*(void**)((char*)g_Simulator + 0x14))->f();
             result = true;
             finished = true;
         } else if (!MGR_s00f0_31a0->fA4) {
@@ -2162,9 +2175,9 @@ bool PL_s00f0_31a0::f036f0()
             pGame->f414b0();
 
         pGame->f401a0();
-        pGame->f45a80();
+        ((::Scenario9*)pGame)->f45a80();
         pGame->f427c0();
-        f_efebb0(o);
+        ((Scene*)this)->FUN_00efebb0(o);
         {
             IW* q = (IW*)((IW*)g)->vb8(0x074e0069);
             if (q) {
@@ -2199,10 +2212,10 @@ int PL_s00f0_31a0::f03890(int msg, int, float c)
         if (MGR_s00f0_31a0->f10 != 0 && MGR_s00f0_31a0->fC != 0)
             return 0;
         if (MGR_s00f0_31a0->f10 != 0) {
-            f_efec90(f4);
+            ((Scene*)this)->FUN_00efec90(f4);
             return 1;
         }
-        f_efee60(f4);
+        ((UI_s00ef_ee60*)this)->f_efee60(f4);
         return 1;
     case 0:
         {
@@ -2226,7 +2239,7 @@ int PL_s00f0_31a0::f03890(int msg, int, float c)
     case 0xb:
         if (!b4)
             return 0;
-        return (int)(unsigned char)f00850(f4);
+        return (int)(unsigned char)((UI*)this)->ApplyPlacementEx(f4);
     default:
         return 1;
     }
@@ -2235,32 +2248,32 @@ int PL_s00f0_31a0::f03890(int msg, int, float c)
 // @ 0x00f039a0
 void __cdecl ScenarioTutorials_Teardown(char teardown)
 {
-    ((MgrB*)SP::GameViewManager())->f33ce0(0);
-    ((MgrB*)SP::GameViewManager())->f33cf0(0);
+    ((SScenario_s00b3_3ce0*)SP::GameViewManager())->B33CE0(0);
+    ((SScenario_s00b3_3cf0*)SP::GameViewManager())->B33CF0(0);
 
     { void* p = MGR_s00f0_31a0->f8;  if (p) { MGR_s00f0_31a0->f8  = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
     { void* p = MGR_s00f0_31a0->f4;  if (p) { MGR_s00f0_31a0->f4  = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
     { void* p = MGR_s00f0_31a0->f10; if (p) { MGR_s00f0_31a0->f10 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
     { void* p = MGR_s00f0_31a0->fC;  if (p) { MGR_s00f0_31a0->fC  = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
 
-    ((PL_s00f0_31a0*)g_16c7c08)->f02670();
+    ((PL*)g_16c7c08)->f02670();
     ((PL_s00f0_31a0*)g_15ad328)->f03290();
     FUN_00eef4b0((char*)g_mgr + 0x8c);
 
-    { void* n = MGR_s00f0_31a0->f24; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f24) { void* p = MGR_s00f0_31a0->f24; MGR_s00f0_31a0->f24 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f18; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f18) { void* p = MGR_s00f0_31a0->f18; MGR_s00f0_31a0->f18 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f1c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f1c) { void* p = MGR_s00f0_31a0->f1c; MGR_s00f0_31a0->f1c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f20; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f20) { void* p = MGR_s00f0_31a0->f20; MGR_s00f0_31a0->f20 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f14; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f14) { void* p = MGR_s00f0_31a0->f14; MGR_s00f0_31a0->f14 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f28; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f28) { void* p = MGR_s00f0_31a0->f28; MGR_s00f0_31a0->f28 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f2c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f2c) { void* p = MGR_s00f0_31a0->f2c; MGR_s00f0_31a0->f2c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f24; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f24) { void* p = MGR_s00f0_31a0->f24; MGR_s00f0_31a0->f24 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f18; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f18) { void* p = MGR_s00f0_31a0->f18; MGR_s00f0_31a0->f18 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f1c; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f1c) { void* p = MGR_s00f0_31a0->f1c; MGR_s00f0_31a0->f1c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f20; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f20) { void* p = MGR_s00f0_31a0->f20; MGR_s00f0_31a0->f20 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f14; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f14) { void* p = MGR_s00f0_31a0->f14; MGR_s00f0_31a0->f14 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f28; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f28) { void* p = MGR_s00f0_31a0->f28; MGR_s00f0_31a0->f28 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f2c; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f2c) { void* p = MGR_s00f0_31a0->f2c; MGR_s00f0_31a0->f2c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
 
     ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->clear();
 
-    { void* n = MGR_s00f0_31a0->f5c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f5c) { void* p = MGR_s00f0_31a0->f5c; MGR_s00f0_31a0->f5c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f60; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f60) { void* p = MGR_s00f0_31a0->f60; MGR_s00f0_31a0->f60 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f54; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f54) { void* p = MGR_s00f0_31a0->f54; MGR_s00f0_31a0->f54 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f58; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f58) { void* p = MGR_s00f0_31a0->f58; MGR_s00f0_31a0->f58 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f5c; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f5c) { void* p = MGR_s00f0_31a0->f5c; MGR_s00f0_31a0->f5c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f60; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f60) { void* p = MGR_s00f0_31a0->f60; MGR_s00f0_31a0->f60 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f54; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f54) { void* p = MGR_s00f0_31a0->f54; MGR_s00f0_31a0->f54 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f58; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f58) { void* p = MGR_s00f0_31a0->f58; MGR_s00f0_31a0->f58 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
 
     if (teardown == 0) {
         IW* app = (IW*)SP::App();
@@ -2280,7 +2293,7 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
                 *(float*)((char*)cam + 0x2c40) = p2[1];
                 *(float*)((char*)cam + 0x2c44) = p2[2];
                 *(float*)((char*)cam + 0x2c48) = p2[3];
-                *(float*)((char*)cam + 0x2c4c) = ((CamObj*)c)->f_c37540();
+                *(float*)((char*)cam + 0x2c4c) = ((CamObj_s00c3_7540*)c)->f_c37540();
             }
         }
     }
@@ -2339,7 +2352,7 @@ void UI_s00f0_31a0::f03de0()
 // @ 0x00f03e20
 void UI_s00f0_31a0::f03e20()
 {
-    IW* w = mpLayout->FindWindowByID(0x5b5ef50, true);
+    IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5b5ef50, true));
     w->v7c(1, false);
 }
 
@@ -2356,20 +2369,20 @@ void UI_s00f0_31a0::f03e40()
 // @ 0x00f03e90
 void UI_s00f0_31a0::f03e90()
 {
-    IW* w1 = mpLayout->FindWindowByID(0x5baefc8, true);
-    SPUI_AutoSizeWindowForText(w1, 0, 0);
-    IW* w2 = mpLayout->FindWindowByID(0x5652348, true);
-    SPUI_AutoSizeWindowForText(w2, 1, 0);
-    IW* w3 = mpLayout->FindWindowByID(0x5b5bd80, true);
-    SPUI_AutoSizeWindowForText(w3, 1, 0);
+    IW* w1 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5baefc8, true));
+    AutoSizeWindowForText_00806e40(w1, 0, 0);
+    IW* w2 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5652348, true));
+    AutoSizeWindowForText_00806e40(w2, 1, 0);
+    IW* w3 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5b5bd80, true));
+    AutoSizeWindowForText_00806e40(w3, 1, 0);
     if (w2 && w3) {
         float* a = w2->v38();
         float* b = w3->v38();
         w3->v70(a[0] - (b[2] - b[0]), b[1]);
     }
-    IW* w4 = mpLayout->FindWindowByID(0x5650568, true);
+    IW* w4 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5650568, true));
     w4->v7c(1, true);
-    IW* w5 = mpLayout->FindWindowByID(0x5665f58, true);
+    IW* w5 = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5665f58, true));
     IW* o = w5 ? (IW*)w5->v0c(0x8ed27e7a) : 0;
     o->v34(4, !GetYTPrompt());
     mStep = 3;
@@ -2378,14 +2391,14 @@ void UI_s00f0_31a0::f03e90()
 // @ 0x00f03fa0
 void UI_s00f0_31a0::f03fa0()
 {
-    IW* w = mpLayout->FindWindowByID(0x5650568, true);
+    IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5650568, true));
     w->v7c(1, false);
 }
 
 // @ 0x00f03fc0
 void UI_s00f0_31a0::f03fc0(int b)
 {
-    IW* w = mpLayout->FindWindowByID(0x3f67620, true);
+    IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x3f67620, true));
     w->v7c(1, b);
 }
 
@@ -2414,13 +2427,13 @@ void UI_s00f0_31a0::f04070(char b)
     }
     GObj_s00f0_31a0* s = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x14);
     if (s)
-        s->f_ed4f00(arg);
+        ((::Obj4f00*)s)->f(arg);
 }
 
 // @ 0x00f040e0
 void UI_s00f0_31a0::f040e0(int param)
 {
-    IW* w = mpLayout->FindWindowByID(0x5650498, true);
+    IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5650498, true));
     Str16 local;
     void* r = EA_ConvertToString16(&local, param);
     w->v80(*(void**)r);
@@ -2448,7 +2461,6 @@ void __cdecl UpdateScenarioState(void* context, int* state)
     }
 }
 struct ScenarioObjectView {
-    void* GetData(); // 0x00b18530
 };
 int __cdecl GetScenarioValue(ScenarioObjectView* object); // 0x00f0a5a0
 struct ScenarioLimitView {
@@ -2462,7 +2474,7 @@ struct ScenarioSimulatorLimitView {
 // @ 0x00f0a640
 bool __cdecl IsScenarioValueWithinLimit(ScenarioObjectView* object)
 {
-    if (!object->GetData())
+    if (!((SP::cGameData_s00b1_81d0*)object)->GetDefinition())
         return false;
     int value = GetScenarioValue(object);
     if (value == -1)
@@ -2485,3 +2497,11 @@ void __cdecl SetScenarioCoordinates(void* object, const ScenarioCoordinatePair* 
     ((void(__thiscall*)(void*, ScenarioCoordinatePair*, ScenarioCoordinatePair))(*(void***)window)[0x31])(window, &result, *position);
     ((void(__thiscall*)(void*, float, float))(*(void***)object)[0x19])(object, result.x, result.y);
 }
+
+// globals this file uses, with the values the game starts with
+float g_0148cfe8 = 3.0f;  // 0x0148cfe8
+float g_015ad360 = 0.04f;  // 0x015ad360
+uint8_t g_015ad450[12] = { 52, 118, 72, 158, 4, 177, 177, 0, 69, 105, 15, 73 };  // 0x015ad450
+uint8_t g_015ad45c[12] = { 113, 225, 255, 118, 4, 177, 177, 0, 69, 105, 15, 73 };  // 0x015ad45c
+uint8_t g_015ad468[60] = { 19, 143, 3, 172, 4, 177, 177, 0, 69, 105, 15, 73, 7, 216, 229, 27, 4, 177, 177, 0, 69, 105, 15, 73, 140, 250, 96, 255, 4, 177, 177, 0, 69, 105, 15, 73, 162, 225, 60, 233, 4, 177, 177, 0, 69, 105, 15, 73, 243, 89, 16, 68, 4, 177, 177, 0, 69, 105, 15, 73 };  // 0x015ad468
+float g_16c7d74 = 0.0f;  // 0x016c7d74

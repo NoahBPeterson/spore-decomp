@@ -25,6 +25,10 @@
 #include "SP/cJobManager.h"
 #include "SP/cJobThread.h"
 #include "eastl/list.h"
+struct node_0068fb70;
+struct pool_0068fb70 {  // defined in SPEngine/SmallFunctions.cpp
+    void FUN_0068fb70(node_0068fb70**, unsigned int);  // 0x0068fb70
+};
 void operator delete[](void*);  // 0x00f47380
 
 using EA::AutoRefCount;
@@ -60,9 +64,9 @@ namespace Thread {
 void* GetThreadId();                                                // 0x00921cc0
 }
 }
-unsigned int GetCurrentThreadTime();                                // 0x00921d70
+extern "C" unsigned int GetCurrentThreadPriority() throw(...);                                // 0x00921d70
 
-void* operator new(size_t, const char* name, int, unsigned, const char* file, int line); // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define K_TIMEOUT ((unsigned int)&g_MutexFlags)
@@ -200,7 +204,6 @@ struct JobSet {
 
     JobSet(const Tag& a, const Tag& b);               // 0x00691400
     HashInsertResult insert(cJobData* const& key, Tag t); // 0x006909e0
-    void FreeBuckets(HashNode** p, unsigned int n);   // 0x0068fb70
     unsigned int count(cJobData* const& k) const {
         unsigned int n = 0;
         for (HashNode* p = mpBuckets[(unsigned int)k % mnBuckets]; p; p = p->mpNext)
@@ -209,7 +212,7 @@ struct JobSet {
         return n;
     }
     ~JobSet() {
-        FreeBuckets(mpBuckets, mnBuckets);
+        ((pool_0068fb70*)this)->FUN_0068fb70((node_0068fb70**)mpBuckets, mnBuckets);
         mnElements = 0;
         if (mnBuckets > 1 && mpBuckets != mpFixedBuckets) {
             if ((char*)mpBuckets < mpPoolBegin || mpPoolEnd <= (char*)mpBuckets)
@@ -1153,7 +1156,7 @@ void cJobManagerExt::CheckDependentPriority(cJobData* job, int priority)
 }
 
 // @ 0x00690b80
-void WaitingList1_Insert(void* vec, void* pos, void* value)
+extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...)
 {
     (void)vec; (void)pos; (void)value;
 }
@@ -1469,7 +1472,7 @@ void cJobManagerExt::WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job)
         return;
     void* tid = EA::Thread::GetThreadId();
     cJobThread* thread = 0;
-    SyncThreadTime(GetCurrentThreadTime());
+    SyncThreadTime(GetCurrentThreadPriority());
     JobWaitNode* node = 0;
     for (intrusive_list_node* t = mThreads.mAnchor.mpNext; t != &mThreads.mAnchor; t = t->mpNext) {
         cJobThread* ct = static_cast<cJobThread*>(static_cast<JobThreadNode*>(t));
@@ -1610,3 +1613,7 @@ bool cJobManager::Run(cJobThread* thread, EA::LimitStopwatch* budget, bool noWai
     MutexScopedLock lock(&mMutex);
     return static_cast<cJobManagerExt*>(this)->RunUnderLock(&lock, thread, (TimeBudget*)budget, noWait);
 }
+
+// globals this file uses, with the values the game starts with
+char g_DefaultJobName[4];  // 0x013ec47c
+unsigned int g_MutexFlags = 0xffffffffu;  // 0x01403750

@@ -10,9 +10,29 @@
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/Record.h"
 #include <string.h>
+struct T008da3a0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void* FUN_008da3a0(void*, int);  // 0x008da3a0
+};
+namespace EA {
+namespace Allocator {
+struct BigFile {  // defined in UTFSpore_Win32/_at_00928b00_b.cpp
+    char FUN_00929290();  // 0x00929290
+}; } }
+struct RbTree_00a21dc0 {  // defined in SPAudio/AudioSystem.cpp
+    void* Find(void**, void*);  // 0x00a21dc0
+};
+struct FileStreamV2_s0092_8f70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int GetLastError();  // 0x00928f70
+};
+namespace eastl_shim { struct RbNode; }
+namespace eastl_shim {
+struct ChangeSet {  // defined in UTFSpore_Win32/Manager.cpp
+    void DoFreeNodes(eastl_shim::RbNode*);  // 0x008de4f0
+}; }
 struct HoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
     void FUN_006bff10(HoleTable*);  // 0x006bff10
     bool FUN_006bff90(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bff90
+    void FUN_006bfda0(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bfda0
 };
 struct PFHoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
     void FUN_006bef70(unsigned int, unsigned int);  // 0x006bef70
@@ -30,7 +50,7 @@ extern char kVtblDbpfRefCount[];                // 0x013f1ab0
 extern char kVtblDbpfDtorSecondary[];           // 0x013eb938
 extern char kVtblDbpfDtorPrimary[];             // 0x013effb8
 extern wchar_t gEmptyString16[];                // 0x01667bac  eastl::gEmptyString16
-extern wchar_t gEmptyString16End[];             // 0x01667bae
+extern "C" wchar_t g_1667bae[];             // 0x01667bae
 static const float kRatio095 = 0.95f;                   // 0x0140a098  (0.95f, kCompressRatio)
 static const float kRatio015 = 0.15f;                   // 0x0140a094  (0.15f, kHoleRatio)
 
@@ -62,14 +82,12 @@ struct AutoLock {
 
 // Retail DBPF v2 embeds a 0x434-byte 64-bit FileStream (different from 0x22c-byte EA::IO::FileStream).
 struct FileStreamV2 {
-    int GetLastError();                                             // 0x00928f70
     void SetPath(const wchar_t* path);                              // 0x00928f80
     uint64 GetSize();                                               // 0x00928fc0
     bool Flush();                                                   // 0x009290c0
     int Read(void* dst, uint32 n);                                  // 0x00929100
     void Construct(const void* params);                             // 0x00929220
     void AddRef();                                                  // 0x00928e10
-    void Close();                                                   // 0x00929290
     ~FileStreamV2();                                                // 0x00929450
     bool Open(uint32 access, int disposition, int sharing, int hints); // 0x00929470
     bool SetSize(int lo, int hi);                                   // 0x009297a0
@@ -87,7 +105,6 @@ struct PFHoleTableV2 {
     ~PFHoleTableV2();                                               // 0x006bef60
     void Init();                                                    // 0x006bf5a0
     int64_t Allocate(uint32 lo, uint32 hi);                         // 0x006bfc50
-    void Free(uint32 posLo, uint32 posHi, uint32 sizeLo, uint32 sizeHi); // 0x006bfda0
 };
 
 struct PFHeader {
@@ -179,10 +196,7 @@ struct RecMap {
         u.field = &mRight;
         return u.node;
     }
-    ~RecMap() { DoFreeNodes(mParent); }
-    RecNode** Find(RecNode** out, const Key* key);                  // 0x00a21dc0
-    void Insert(void* access, OpenRecordPair* pair);                // 0x008da3a0
-    void DoFreeNodes(RecNode* root);                                // 0x008de4f0
+    ~RecMap() { ((eastl_shim::ChangeSet*)this)->DoFreeNodes((eastl_shim::RbNode*)mParent); }
 };
 
 struct WString16 {
@@ -440,9 +454,9 @@ bool DatabasePackedFile::FreeSpace(uint32 posLo, uint32 posHi, uint32 sizeLo, ui
     if ((posLo | posHi) != 0 && (sizeLo | sizeHi) != 0) {
         bool usePrimary = (mnHoleFlags & 0x10) == 0 || immediate != 0;
         if (usePrimary)
-            mHoleTable0.Free(posLo, posHi, sizeLo, sizeHi);
+            ((HoleTable*)&mHoleTable0)->FUN_006bfda0(posLo, posHi, sizeLo, sizeHi);
         else
-            mHoleTable1.Free(posLo, posHi, sizeLo, sizeHi);
+            ((HoleTable*)&mHoleTable1)->FUN_006bfda0(posLo, posHi, sizeLo, sizeHi);
         mbHoleTableDirty = true;
     }
     return true;
@@ -551,7 +565,7 @@ bool DatabasePackedFile::Open(uint32 desiredAccess, int createDisposition, bool 
                 }
             }
             if (!ok)
-                mFile.Close();
+                ((EA::Allocator::BigFile*)&mFile)->FUN_00929290();
         }
     }
     if (!ok)
@@ -662,7 +676,7 @@ bool DatabasePackedFile::WriteHeader()
 {
     if ((mnAccessFlags & 2) == 0)
         return false;
-    if (mFile.GetLastError() == -2)
+    if (((FileStreamV2_s0092_8f70*)&mFile)->GetLastError() == -2)
         return false;
     if (!mbHeaderDirty)
         return true;
@@ -784,7 +798,7 @@ bool DatabasePackedFile::RemoveRecord(const Key* key)
         }
         if (mpIndex->FindRecord(key) != 0) {
             RecNode* out;
-            RecNode** it = mOpenRecords.Find(&out, key);
+            RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&out), (void*)(key)));
             if (*it == mOpenRecords.Anchor()) {
                 MakeIndexModifiableV();
                 PFRecordInfoV2 ri;
@@ -937,7 +951,7 @@ char DatabasePackedFile::Close(char flush)
             if (flush != 0 && ok != 0)
                 FlushDb();
         }
-        mFile.Close();
+        ((EA::Allocator::BigFile*)&mFile)->FUN_00929290();
         mnAccessFlags = 0;
     }
     DestroyIndexV(mpIndex);
@@ -954,7 +968,7 @@ int DatabasePackedFile::CountOpenRecords(Key* key)
     int count = 0;
     if (mnAccessFlags != 0) {
         RecNode* out;
-        RecNode** it = mOpenRecords.Find(&out, key);
+        RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&out), (void*)(key)));
         RecNode* end = mOpenRecords.Anchor();
         for (RecNode* n = *it;
              n != end && n->mKey.mInstance == key->mInstance &&
@@ -1013,7 +1027,7 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
             return false;
 
         RecNode* found;
-        RecNode* it = *mOpenRecords.Find(&found, &key);
+        RecNode* it = *((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&found), (void*)(&key)));
         for (;;) {
             if (it == end)
                 return false;
@@ -1144,14 +1158,14 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
         } else if (bAlloc) {
             if ((diskLo | diskHi) != 0) {
                 if (storedSize != 0) {
-                    mHoleTable0.Free(diskLo, diskHi, (uint32)storedSize, (uint32)(storedSize >> 32));
+                    ((HoleTable*)&mHoleTable0)->FUN_006bfda0(diskLo, diskHi, (uint32)storedSize, (uint32)(storedSize >> 32));
                     mbHoleTableDirty = true;
                 }
             }
         }
 
         RecNode* found2;
-        RecNode* it2 = *mOpenRecords.Find(&found2, &key);
+        RecNode* it2 = *((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&found2), (void*)(&key)));
         for (;;) {
             if (it2 == end)
                 break;
@@ -1185,7 +1199,7 @@ struct WString16Ctor {
     wchar_t* mpCapacity;
     void*    mpAllocator;
 
-    WString16Ctor() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16End) {}
+    WString16Ctor() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(g_1667bae) {}
     ~WString16Ctor() {
         int nChars = mpCapacity - mpBegin;
         if (nChars > 1 && mpBegin != 0)
@@ -1423,7 +1437,7 @@ bool DatabasePackedFile::OpenRecord(Key* key, PFRecordV2** ppRecord, uint32 desi
 
                 RecNode* node = 0;
                 if ((desiredAccess & 2) == 0) {
-                    RecNode** it = mOpenRecords.Find(&node, key);
+                    RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&node), (void*)(key)));
                     if (*it == end) {
                         record = CreateReadRecord(desiredAccess, rec, key);
                     } else {
@@ -1432,7 +1446,7 @@ bool DatabasePackedFile::OpenRecord(Key* key, PFRecordV2** ppRecord, uint32 desi
                             record = CreateSharedRecord(desiredAccess, openInfo, key);
                     }
                 } else {
-                    RecNode** it = mOpenRecords.Find(&node, key);
+                    RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&mOpenRecords)->Find((void**)(&node), (void*)(key)));
                     if (*it == end) {
                         if (create) {
                             record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
@@ -1467,7 +1481,7 @@ bool DatabasePackedFile::OpenRecord(Key* key, PFRecordV2** ppRecord, uint32 desi
                 OpenRecordPair pair;
                 pair.mKey = *key;
                 pair.mpRecord = record;
-                mOpenRecords.Insert(&desiredAccess, &pair);
+                ((::T008da3a0*)&mOpenRecords)->FUN_008da3a0(&desiredAccess, (int)(&pair));
             }
         }
     }
@@ -1531,7 +1545,7 @@ bool DBPWriteHelper::WriteRecord(DatabasePackedFile* self, uint32 instance, uint
 
     RecNode* end = self->mOpenRecords.Anchor();
     RecNode* found = 0;
-    RecNode** it = self->mOpenRecords.Find(&found, &key);
+    RecNode** it = ((RecNode**)((::RbTree_00a21dc0*)&self->mOpenRecords)->Find((void**)(&found), (void*)(&key)));
     if (*it != end)
         return false;
 
@@ -1543,13 +1557,13 @@ bool DBPWriteHelper::WriteRecord(DatabasePackedFile* self, uint32 instance, uint
     OpenRecordPair pair;
     pair.mKey = key;
     pair.mpRecord = record;
-    self->mOpenRecords.Insert(&flags, &pair);
+    ((::T008da3a0*)&self->mOpenRecords)->FUN_008da3a0(&flags, (int)(&pair));
     self->MakeIndexModifiableV();
 
     bool written = self->WriteFileSpan(record, instance, type, group);
 
     RecNode* found2 = 0;
-    RecNode** it2 = self->mOpenRecords.Find(&found2, &key);
+    RecNode** it2 = ((RecNode**)((::RbTree_00a21dc0*)&self->mOpenRecords)->Find((void**)(&found2), (void*)(&key)));
     if (*it2 != end) {
         --self->mOpenRecords.mnSize;
         record->Release();

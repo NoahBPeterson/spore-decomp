@@ -25,12 +25,22 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace EA {
+struct Variant_s0093_d740 {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    bool Construct(unsigned short, unsigned short, void const*, unsigned int, unsigned int);  // 0x0093dd80
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
     void resize(unsigned int);  // 0x00478930
 };
 namespace eastl { struct string8_s0084_0250; }
-void SprintfAppend(eastl::string8_s0084_0250*, char const*, ...);  // 0x00840c70
+extern "C" void SprintfAppend(eastl::string8_s0084_0250*, char const*, ...) throw(...);  // 0x00840c70
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
 namespace EA { namespace IO { class IStream; } }
@@ -42,31 +52,30 @@ typedef eastl::pair<unsigned int, EA::Variant> PropertyEntry;
 
 // Retail external functions and globals.
 void* __cdecl RBTreeIncrement(void* node);                                                               // 0x00921580
-void __cdecl RBTreeInsert(void* node, void* parent, void* head, int side);                               // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...);                               // 0x009216a0
 __declspec(noalias) PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* first, const PropertyEntry* last,
                                      const uint32_t* key, bool compare);                                 // 0x00612db0
 // EA::Variant::Construct is protected in the header and carries no address; this stand-in is the retail thiscall.
 struct VariantConstructor {
-    bool Construct(unsigned short type, unsigned short flags, const void* data, uint32_t size, uint32_t count);   // 0x0093dd80
 };
 void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
+extern "C" bool FUN_00694bd0(EA::IO::IStream* reader, void* dst) throw(...);                                                 // 0x00593840
 bool ReadByteStream(EA::IO::IStream* reader, void* dst);                                                 // 0x00593840
-bool ReadWordStream(EA::IO::IStream* reader, void* dst, int z);                                          // 0x00692720
-bool ReadDwordStream(EA::IO::IStream* reader, void* dst, int z);                                         // 0x00692740
-bool ReadQwordStream(EA::IO::IStream* reader, void* dst, int z);                                         // 0x00692760
+extern "C" bool IO_Fwd_A(EA::IO::IStream* reader, void* dst, int z) throw(...);                                          // 0x00692720
+extern "C" bool IO_ReadInt32(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692740
+extern "C" bool IO_Fwd_B(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692760
 // eastl::vector<PropertyEntry>::resize(n), a thiscall
 struct PropertyMapVector {
     void resize(unsigned n);                                                                                 // 0x006a2b80
 };
-EA::ResourceMan::Manager* GetResourceManager();                                                          // 0x008de1a0
 int __fastcall VariantGetElementCount(const EA::Variant* v);                                               // 0x00571ef0
-void* __fastcall VariantGetElements(const EA::Variant* v);                                               // 0x00446ff0
+extern "C" void* __fastcall Sub_446ff0(const EA::Variant* v) throw(...);                                               // 0x00446ff0
 void __cdecl GetNameFromDatabaseKey(EA::ResourceMan::Key* key, void* outName, EA::ResourceMan::Database* db); // 0x008ddc10
 
 extern const unsigned int kMutexWaitInfinite = 0xffffffff;                                                            // 0x01452340
-extern const uint32_t kGainPropertyId;                                                                   // 0x01452390
-extern const float kDefaultGainValue;                                                                    // 0x015d1168
-extern const EA::Variant kEmptyVariant;                                                                  // 0x0166d9a0
+extern "C" const uint32_t kGainPropertyId;                                                                   // 0x01452390
+extern "C" const float kDefaultFloatValue;                                                                    // 0x015d1168
+extern "C" const EA::Variant kEmptyVariant;                                                                  // 0x0166d9a0
 extern char gEmptyString8[];                                                                             // 0x01667bac
 extern wchar_t gEmptyString16[];                                                                         // 0x01667bac
 
@@ -98,7 +107,7 @@ struct AudioSystemSymbolLookup {
     virtual void Slot56(); virtual void Slot57(); virtual void Slot58();
     virtual const char* ConvertIdToSymbol(uint32_t id);                                                  // +0xec
 };
-AudioSystemSymbolLookup* GetAudioSystemAT();                                                             // 0x00a206f0
+extern "C" AudioSystemSymbolLookup* GetSystemAT() throw(...);                                                             // 0x00a206f0
 
 union UintFloatBits {
     uint32_t u;
@@ -275,9 +284,8 @@ struct PropertyTypeMap : public eastl::map<uint32_t, uint32_t> {
         mAnchor.mColor = 0;
         mnSize = 0;
     }
-    ~PropertyTypeMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    ~PropertyTypeMap() { ((WorldMapStorage*)this)->DoNukeSubtree(mAnchor.mpNodeParent); }
     uint32_t& operator[](const uint32_t& key);                                                           // 0x00643a40
-    void DoNukeSubtree(eastl::rbtree_node_base* node);                                                   // 0x009a9600
 };
 typedef char sizeof_check_PropertyTypeMap[(sizeof(PropertyTypeMap) == 0x1c) ? 1 : -1];
 
@@ -337,8 +345,7 @@ struct FactoryConfigBase {
     ~FactoryConfigBase() {}
 };
 struct FactoryConfigTree : public eastl::map<uint32_t, uint32_t> {
-    void DoNukeSubtree(eastl::rbtree_node_base* node);                                                   // 0x009a9600
-    ~FactoryConfigTree() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    ~FactoryConfigTree() { ((WorldMapStorage*)this)->DoNukeSubtree(mAnchor.mpNodeParent); }
 };
 struct FactoryConfigString {
     char* mpBegin;
@@ -540,7 +547,7 @@ void** ConfigurationPropertySet::DoInsertValue(void** out, ConfigurationProperty
     uint32_t* value = &node->mValue;
     if (value != 0)
         new (value) uint32_t(*key);
-    RBTreeInsert(node, parent, &mAnchor, side);
+    RBTreeInsert_009216a0(node, parent, &mAnchor, side);
     void** volatile& output = out;
     void** result = output;
     volatile uint32_t& size = mnSize;
@@ -707,7 +714,7 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
             uint32_t propId = cur->mValue;
             WrStr8 line;
 
-            const char* propName = GetAudioSystemAT()->ConvertIdToSymbol(propId);
+            const char* propName = GetSystemAT()->ConvertIdToSymbol(propId);
             const EA::Variant* payload;
             if (propName != 0 && AsConfigInterface(cfg)->GetProperty(propId, &payload)) {
                 switch (payload->mTypeId) {
@@ -717,7 +724,7 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop bool %s", propName);
                     else
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop bools %s", propName);
-                    const char* boolElems = static_cast<const char*>(VariantGetElements(payload));
+                    const char* boolElems = static_cast<const char*>(Sub_446ff0(payload));
                     for (int i = 0; i < n; ++i) {
                         if (boolElems[i])
                             line.AppendRange(" true", " true" + 5);
@@ -732,7 +739,7 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop int %s", propName);
                     else
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop ints %s", propName);
-                    const int* elems = static_cast<const int*>(VariantGetElements(payload));
+                    const int* elems = static_cast<const int*>(Sub_446ff0(payload));
                     for (int i = 0; i < n; ++i)
                         SprintfAppend((eastl::string8_s0084_0250*)&line, " %d", elems[i]);
                     break;
@@ -743,7 +750,7 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop uint %s", propName);
                     else
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop uints %s", propName);
-                    const uint32_t* elems = static_cast<const uint32_t*>(VariantGetElements(payload));
+                    const uint32_t* elems = static_cast<const uint32_t*>(Sub_446ff0(payload));
                     for (int i = 0; i < n; ++i)
                         SprintfAppend((eastl::string8_s0084_0250*)&line, " %d", elems[i]);
                     break;
@@ -754,7 +761,7 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop float %s", propName);
                     else
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop floats %s", propName);
-                    const float* elems = static_cast<const float*>(VariantGetElements(payload));
+                    const float* elems = static_cast<const float*>(Sub_446ff0(payload));
                     for (int i = 0; i < n; ++i)
                         SprintfAppend((eastl::string8_s0084_0250*)&line, " %.3f", elems[i]);
                     break;
@@ -765,7 +772,7 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop string8 %s", propName);
                     else
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop string8s %s", propName);
-                    const eastl::string8* strElems = static_cast<const eastl::string8*>(VariantGetElements(payload));
+                    const eastl::string8* strElems = static_cast<const eastl::string8*>(Sub_446ff0(payload));
                     for (int i = 0; i < n; ++i)
                         SprintfAppend((eastl::string8_s0084_0250*)&line, " %s", strElems[i].mpBegin);
                     break;
@@ -776,7 +783,7 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop string %s", propName);
                     else
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop strings %s", propName);
-                    const eastl::string16* strElems = static_cast<const eastl::string16*>(VariantGetElements(payload));
+                    const eastl::string16* strElems = static_cast<const eastl::string16*>(Sub_446ff0(payload));
                     for (int i = 0; i < n; ++i) {
                         WrStr8 tmp = ConvertToString8Ret(&strElems[i]);
                         SprintfAppend((eastl::string8_s0084_0250*)&line, " %s", tmp.mpBegin);
@@ -790,18 +797,18 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop key %s", propName);
                     else
                         SprintfAppend((eastl::string8_s0084_0250*)&line, "prop keys %s", propName);
-                    EA::ResourceMan::Key* keyElems = static_cast<EA::ResourceMan::Key*>(VariantGetElements(payload));
+                    EA::ResourceMan::Key* keyElems = static_cast<EA::ResourceMan::Key*>(Sub_446ff0(payload));
                     for (int i = 0; i < n; ++i) {
                         WrStr16 keyName;
                         {
                             DeadEh5 eh5;
                             int zero = 0;
                             if (zero)
-                                GetResourceManager();
+                                EA::ResourceMan::GetManager();
                         }
                         keyElems[i].mGroup = 0x21407ee;
                         keyElems[i].mType = 0x2b9f662;
-                        ResourceManagerVtbl* rm = reinterpret_cast<ResourceManagerVtbl*>(GetResourceManager());
+                        ResourceManagerVtbl* rm = reinterpret_cast<ResourceManagerVtbl*>(EA::ResourceMan::GetManager());
                         rm->GetNameFromKey(keyElems[i], keyName);
                         if (keyName.find(L'!', 0) != -1) {
                             GetNameFromDatabaseKey(&keyElems[i], &keyName, db);
@@ -1097,7 +1104,7 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
                         else
                             p = static_cast<const float*>(it->second.mPointer.mpData);
                     } else {
-                        p = &kDefaultGainValue;
+                        p = &kDefaultFloatValue;
                     }
                     gain = *p * gain;
                 }
@@ -1112,7 +1119,7 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
                 mAggregatedGroupsVariant.mTypeId = EA::Variant::kTypeFloat;
                 mAggregatedGroupsVariant.mFlags = f;
             } else {
-                ((VariantConstructor*)&mAggregatedGroupsVariant)->Construct(EA::Variant::kTypeFloat, 0, &gain, 4, 1);
+                ((EA::Variant_s0093_d740*)&mAggregatedGroupsVariant)->Construct(EA::Variant::kTypeFloat, 0, &gain, 4, 1);
             }
         }
     }
@@ -1273,17 +1280,17 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
         case EA::Variant::kTypeChar16:
         case EA::Variant::kTypeInt16:
         case EA::Variant::kTypeUint16:
-            if (ok && ReadWordStream(reader, &v, 0)) return true;
+            if (ok && IO_Fwd_A(reader, &v, 0)) return true;
             break;
         case EA::Variant::kTypeInt32:
         case EA::Variant::kTypeUint32:
         case EA::Variant::kTypeFloat:
-            if (ok && ReadDwordStream(reader, &v, 0)) return true;
+            if (ok && IO_ReadInt32(reader, &v, 0)) return true;
             break;
         case EA::Variant::kTypeInt64:
         case EA::Variant::kTypeUint64:
         case EA::Variant::kTypeDouble:
-            if (ok && ReadQwordStream(reader, &v, 0)) return true;
+            if (ok && IO_Fwd_B(reader, &v, 0)) return true;
             break;
         case EA::Variant::kTypeIUnknown32:
             v.mTypeId = 0;
@@ -1343,17 +1350,17 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
             case EA::Variant::kTypeChar16:
             case EA::Variant::kTypeInt16:
             case EA::Variant::kTypeUint16:
-                if (!ok3 || !ReadWordStream(reader, p, 0)) ok3 = false;
+                if (!ok3 || !IO_Fwd_A(reader, p, 0)) ok3 = false;
                 break;
             case EA::Variant::kTypeInt32:
             case EA::Variant::kTypeUint32:
             case EA::Variant::kTypeFloat:
-                if (!ok3 || !ReadDwordStream(reader, p, 0)) ok3 = false;
+                if (!ok3 || !IO_ReadInt32(reader, p, 0)) ok3 = false;
                 break;
             case EA::Variant::kTypeInt64:
             case EA::Variant::kTypeUint64:
             case EA::Variant::kTypeDouble:
-                if (!ok3 || !ReadQwordStream(reader, p, 0)) ok3 = false;
+                if (!ok3 || !IO_Fwd_B(reader, p, 0)) ok3 = false;
                 break;
             case EA::Variant::kTypeVoid:
                 if (!ok3 || !reader->Read(p, 0)) ok3 = false;
@@ -1423,7 +1430,7 @@ bool EA::Audio::ResourceConfiguration::Read(EA::IO::IStream* reader)
         EA::ResourceMan::Key parentKey;
         if (!EA::IO::ReadInt32(reader, (int*)&parentKey, 3, 0)) return false;
 
-        EA::ResourceMan::Manager* mgr = GetResourceManager();
+        EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
         EA::Audio::ResourceConfiguration* oldParent = mParent.mpObject;
         if (oldParent != 0) {
             mParent.mpObject = 0;
@@ -1509,7 +1516,7 @@ bool EA::Audio::FactoryConfiguration::ReadResource(
             parentKey.mType = 0x2b9f662u;
 
         AutoRef_00a19fb0<EA::ResourceMan::Resource> res;
-        EA::ResourceMan::Manager* mgr = GetResourceManager();
+        EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
         if (mgr->GetResource(parentKey, res.Put(), 0, 0, 0, 0)) {
             parent = static_cast<EA::Audio::ResourceConfiguration*>(res.mpObject);
         }

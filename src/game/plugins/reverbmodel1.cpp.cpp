@@ -6,7 +6,7 @@
 #include "rw/audio/core/TimerManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int  FUN_0114dca0(void*);                 // 0x0114dca0  cdecl, ret
+extern "C" int  CombFilterReset(void*) throw(...);                 // 0x0114dca0  cdecl, ret
 #include <xmmintrin.h>
 #include <math.h>
 #include "rw/audio/core/DecoderRegistry.h"
@@ -15,6 +15,9 @@ extern "C" int  FUN_0114dca0(void*);                 // 0x0114dca0  cdecl, ret
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/System.h"
 #include "rw/audio/core/TimerHandle.h"
+struct AllPassFilter_s0114_e210 {  // defined in cmn/MoreSmallFunctions.cpp
+    void FUN_0114e210(float, float);  // 0x0114e210
+};
 namespace rw { namespace audio { namespace core {
 class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
 public:
@@ -61,7 +64,6 @@ namespace audio {
 namespace core {
 class AllPassFilter { public:
     void FUN_0114e230();                 // 0x0114e230  ctor
-    void FUN_0114e210(float, float);     // 0x0114e210  ret 8
 };
 }
 }
@@ -94,7 +96,7 @@ struct RevObj {
 // ---- items of slice s011399e0 end
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_tab014b23e0[];                // 0x014b23e0
+extern "C" const float g_tab014b23e0[];                // 0x014b23e0
 // ---- items of slice s011388f0 end
 
 // @ 0x01139920
@@ -162,7 +164,7 @@ int RevObj::F_9e0(int out, float sr)
         if (A<float>(p, 0x38) < f) A<float>(p, 0x38) = f;
         int* pi = (int*)((char*)p + 0x17c);
         for (int i = 0; i < 6; i++, pi++) {
-            FUN_0114dca0((char*)p + 0x1dc + i * 0x24);
+            CombFilterReset((char*)p + 0x1dc + i * 0x24);
             DelayLine* dl = (DelayLine*)((char*)p + 0x2b4 + i * 0x3c);
             dl->FUN_0114d840(*pi + 3);
             dl->Reset(*pi + 1);
@@ -311,7 +313,7 @@ int RevObj::F_fe0(void* sys)
         }
         q = (int*)((char*)p + 0x428);
         for (int i = 0; i < (int)A<u8>(p, 0x439); i++, q++) {
-            ((AllPassFilter*)((char*)p + 0x40 + i * 0x18))->FUN_0114e210(
+            ((::AllPassFilter_s0114_e210*)((char*)p + 0x40 + i * 0x18))->FUN_0114e210(
                 A<float>(p, 0x41c + i * 4), A<float>(p, 0x434));
             DelayLine* dl = (DelayLine*)((char*)p + 0x88 + i * 0x3c);
             if (dl->FUN_0114d840(*q + 2) == 0) return 0;
@@ -347,7 +349,7 @@ void __cdecl FUN_0113a4c0(void* self)
     if (!(A<float>(self, 0x158) > 0.0f)) return;
     for (int i = 0; i < 6; i++) {
         ((DelayLine*)((char*)self + 0x2b4 + i * 0x3c))->Reset(A<int>(self, 0x17c + i * 4) + 1);
-        FUN_0114dca0((char*)self + 0x1dc + i * 0x24);
+        CombFilterReset((char*)self + 0x1dc + i * 0x24);
     }
     for (int i = 0; i < (int)A<u8>(self, 0x439); i++)
         ((DelayLine*)((char*)self + 0x88 + i * 0x3c))->Reset(A<int>(self, 0x428 + i * 4));

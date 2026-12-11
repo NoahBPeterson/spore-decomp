@@ -8,18 +8,21 @@
 #include "SP/cSpeciesProfile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
 struct IconVec;
 struct VerbOwner;
 void Collect6720(VerbOwner*, IconVec*);  // 0x004e6720
 struct RefVec_s004e_7990;
-void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
+extern "C" void FillRefVec18(RefVec_s004e_7990*, unsigned int) throw(...);  // 0x004e7990
 struct VerbObject2;
 void AccumulateVerbIconData(VerbObject2*, int*, unsigned int*);  // 0x004e5960
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s004e5d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* pFile = 0, int line = 0); // 0xf473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 struct PropertyList {
     virtual void AddRef();   // +0
     virtual void Release();  // +4
@@ -35,7 +38,6 @@ struct PropListRef {
     PropertyList* mp;
     PropListRef(PropertyList* p) : mp(p) { if (mp) mp->AddRef(); }
     ~PropListRef() { if (mp) mp->Release(); }
-    PropertyList** AsPPVoidParam();   // 0x0041d870
 };
 struct PropertyManager {
 virtual void v00();
@@ -150,7 +152,7 @@ struct PctItem {
     float pad2;
     float pct;        // +0x20
 };
-void* __cdecl operator new(unsigned int size, const char* tag, int a, int b, int c, int d) throw();  // 0x00f473a0
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();  // 0x00f473a0
 struct IRefObj {
     virtual int AddRef();
     virtual int Release();
@@ -299,7 +301,6 @@ struct NodeAlloc {
 };
 struct Matrix33 {
     float m[9];
-    void Assign(const void* src); // 0x0041cb40
 };
 struct RefVtbl {
     void (__thiscall* mAddRef)(void* self);              // +0x00
@@ -347,7 +348,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
     uint32_t id1 = CapabilityManager::GetPropIDForAbility(0x4d18efd, 0);
     PropListRef plist((PropertyList*)0);
     if (id1 != 0) {
-        GetPropertyManager()->GetPropertyList(id1, 0x1b68db4, plist.AsPPVoidParam());
+        GetPropertyManager()->GetPropertyList(id1, 0x1b68db4, ((OwnPtrV1*)&plist)->Reset());
     }
     cSPEditorVerbIconData* icon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData();
     icon->SetPropertyList(plist.mp);
@@ -431,7 +432,7 @@ void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
 }
 
 // @ 0x004e6bc0
-void BuildDispatch6bc0(void* owner, VerbSink* sink)
+extern "C" void BuildDispatch6bc0(void* owner, VerbSink* sink) throw(...)
 {
     RefVec vec;
     Collect6720((VerbOwner*)owner, (IconVec*)&vec);
@@ -465,7 +466,7 @@ void ScaleColorForKind(int kind, float r, float g, float b, float* pR, float* pG
 }
 
 // @ 0x004e7610
-void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int key)
+extern "C" void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int key) throw(...)
 {
     int nCount = (int)(entries->mEnd - entries->mBegin);
     cSPEditorVerbIconData_s004e_6c60* a = 0;
@@ -582,7 +583,10 @@ RWXform::RWXform()
     mVec14.x = g_015da588;
     mVec14.y = g_015da58c;
     mVec14.z = g_015da590;
-    mMat20.Assign(&g_015da458);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMat20)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_015da458)));
     mInt44 = -1;
     mChar48 = 0;
 }
+
+// globals this file uses, with the values the game starts with
+Matrix33 g_015da458;  // 0x015da458

@@ -16,6 +16,21 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
+struct RefObj;
+struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
+    void SetStream(RefObj*);  // 0x00836480
+};
+struct S_0093c3e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int f();  // 0x0093c3e0
+};
+void operator delete[](void*);  // 0x00f47380
+namespace SP {
+struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetStarterWorldID() const;  // 0x00989360
+}; }
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 struct IStream;
 struct ParticleSelectEntry;
 struct ResourceRequest;
@@ -28,6 +43,7 @@ struct INetFileCache_s0094_8de0 {  // defined in UTFSpore_Win32/INetFileCache.cp
 }; } }
 struct ResourceProvider {  // defined in UTFSpore_Win32/ResourceProvider.cpp
     void FinishRequest(ResourceRequest*, int);  // 0x008ffb40
+    void* FindRequest(unsigned int);  // 0x008ff320
 };
 struct HTTPClientImpl {  // defined in UTFSpore_Win32/HTTPClient.cpp
     bool CancelJob(unsigned int);  // 0x00943910
@@ -102,9 +118,6 @@ struct D290 : BaseA2, BaseB2 {
     __declspec(noinline) D290(int x);
 };
 struct LogFilter {
-    void AddRef();              // 0x93c3e0
-    void Release();             // 0x949d90
-    unsigned GetLevelMask();    // 0x989360
 };
 struct LogFilterPtr {        // eastl/EA AutoRefCount<LogFilter>
     LogFilter* mp;
@@ -112,10 +125,10 @@ struct LogFilterPtr {        // eastl/EA AutoRefCount<LogFilter>
         if (p != mp) {
             LogFilter* old = mp;
             if (p)
-                p->AddRef();
+                ((S_0093c3e0*)p)->f();
             mp = p;
             if (old)
-                old->Release();
+                ((EA::Internet::INetFileCache*)old)->Release();
         }
         return *this;
     }
@@ -128,7 +141,6 @@ struct HTTPz {
     void SetFilter(LogFilter* p, unsigned mask);
 };
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-void __cdecl operator_delete__(void*);
 struct MsgObj { virtual void v0(int); virtual void v1(); virtual void v2(); };
 struct MsgServer {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
@@ -218,7 +230,7 @@ inline void RelNA(RCObj* p)
 inline void StrFree(EStr16& s)
 {
     if (s.c - s.b > 1 && s.b)
-        operator_delete__(s.b);
+        operator delete[](s.b);
 }
 void __fastcall CacheRelease(void* p);
 extern const float kDefLMRatio;     // 0x013ec480
@@ -250,7 +262,6 @@ struct ResourceRequest {
     char pad2d[0x38 - 0x2d];
     unsigned mKey;              // +0x38
     bool SetEncoding(int, int);   // 0x9002f0
-    void SetStream(IStreamLike* s);     // 0x836480
 };
 inline void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
 {
@@ -297,7 +308,7 @@ struct NStrI : NStrBase {                       // fully inline
     ~NStrI()
     {
         if (c - b > 1 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct NStrD : NStrBase {                       // inline ctor, out-of-line dtor
@@ -337,7 +348,7 @@ struct NStrS : NStrBase {                       // sprintf constructed
     ~NStrS()
     {
         if (c - b > 1 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct NStrE : NStrBase {                       // default constructed + member sprintf
@@ -351,7 +362,7 @@ struct NStrE : NStrBase {                       // default constructed + member 
     ~NStrE()
     {
         if (c - b > 1 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct WStrE {
@@ -363,8 +374,7 @@ struct WStrE {
         c = gEmptyWStr + 2;
     }
     void sprintf(const wchar_t* fmt, ...);      // 0x41e050
-    void DeallocateSelf();                      // 0x933960
-    ~WStrE() { DeallocateSelf(); }
+    ~WStrE() { ((WideStr*)this)->DeallocateSelf(); }
 };
 struct FileCache {
     bool Exists(const char* name);                                          // 0x948860
@@ -436,7 +446,6 @@ struct HClientV2 {
     virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4();
     virtual void c5();
     void SetNotificationTarget(void (__cdecl* cb)(unsigned, unsigned, int, void*), int a);     // 0x942150
-    void SetUserAgent(const char* s);                                       // 0x942fb0
 };
 struct HClient2 {
     unsigned raw[0x168 / 4];
@@ -456,7 +465,6 @@ struct MsgServer2 {
 MsgServer2* __cdecl GetServer2();                                    // 0x883860
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, void* m);
 struct ReqProvider {
-    ResourceRequest* FindRequest(int id);                           // 0x8ff320
 };
 struct AuthSvc {
     virtual void a0();
@@ -555,7 +563,7 @@ void HTTPz::SetFilter(LogFilter* p, unsigned mask)
 {
     m1d8 = p;
     if (p) {
-        unsigned u = p->GetLevelMask();
+        unsigned u = ((SP::cStarRecord*)p)->GetStarterWorldID();
         if ((u & mask) != 0) {
             m1cc = (int)(u & mask);
             return;
@@ -625,7 +633,7 @@ HttpHandler::~HttpHandler()
         }
     }
     if (m1e0)
-        operator_delete__(m1e0);
+        operator delete[](m1e0);
     RelNA(auth);
     if (cache)
         CacheRelease(cache);
@@ -772,7 +780,7 @@ bool HttpHandler2::CheckInit()
         ((ParticleSelectVector*)&jobs)->erase((ParticleSelectEntry*)jobs.mpBegin, (ParticleSelectEntry*)jobs.mpEnd);
         client.v()->c4();
         client.v()->SetNotificationTarget(HandlerMsgCb, 0);
-        client.v()->SetUserAgent(ua.b);
+        ((EA::Internet::HTTPClient*)client.v())->SetUserAgent(ua.b);
         MsgServer2* srv = GetServer2();
         if (srv) {
             srv->Register(&vt1, 0x338cd0e);
@@ -854,7 +862,7 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
             const char* mime = 0;
             if (((EA::Internet::INetFileCache_s0094_8de0*)cache)->GetCachedDataStream(url.b, (IStream**)&cached, &mime)) {
                 SetRequestTypeInfo(req, mime);
-                req->SetStream(cached);
+                ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)cached);
                 ((ResourceProvider*)mpProvider)->FinishRequest(req, 2);
                 return true;
             }
@@ -908,7 +916,7 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
     if (((HttpHandler2*)((char*)this - 0xc))->inited && id == 0x338cd0e) {
         if (msg)
             msg->AddRef();
-        ResourceRequest* req = ((HttpHandler2*)((char*)this - 0xc))->mpProvider->FindRequest(msg->reqId);
+        ResourceRequest* req = ((ResourceRequest*)((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FindRequest(msg->reqId));
         if (req == 0) {
             msg->Release();
             return true;
@@ -931,7 +939,7 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
             } else {
                 ((MemStream*)stream)->Open(0, 0);
             }
-            req->SetStream((IStreamLike*)resp->stream);
+            ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)((IStreamLike*)resp->stream));
             ((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FinishRequest(req, 2);
             key = req->mKey;
         } else {

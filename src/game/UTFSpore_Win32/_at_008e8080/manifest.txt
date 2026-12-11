@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_008e8080.cpp  ??1StyleState@Style@XHTML@EA@@QAE@XZ  008e8650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

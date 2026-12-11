@@ -8,6 +8,13 @@
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+struct Ref;
+struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    void push_back(Ref const&);  // 0x0041ef20
+};
+struct D_004c0570 {  // defined in SPBake/_at_004c0570.cpp
+    int FUN_004c0570(int, int);  // 0x004c0570
+};
 void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cMDBoneTransform; }
 struct ComplexityBlock {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -26,7 +33,7 @@ struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
 }; }
 struct Model;
 struct Stream;
-Stream* FindStream(Model const*, int, int, int, int);  // 0x0071de40
+extern "C" Stream* FindStream_0071de40(Model const*, int, int, int, int) throw(...);  // 0x0071de40
 struct RuntimeModelBuilder;
 bool CompareModelBuilders(RuntimeModelBuilder*, RuntimeModelBuilder*);  // 0x00774f80
 struct FC20A;
@@ -37,7 +44,7 @@ bool BuildElementIndex(void*, void*);  // 0x007754d0
 
 // ---- items of slice s00775760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 __declspec(noinline) int FUN_00776320(int a, int b, int c, int d, int e);   // @ 0x00776320
-void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete(void*, const char*, int, int, int, int) {}
 struct RCObj { void** vptr; volatile long rc; };
 inline void RC_AddRef(RCObj* o) { _InterlockedExchangeAdd(&o->rc, 1); }
@@ -77,7 +84,6 @@ struct RefVec {                                               // vector of intru
     RefVec() : b(0), e(0), cap(0) {}
     ~RefVec() { sub_41eb80(); }
     void sub_41eb80();
-    void sub_41ef20(GmeObj** p);                              // push_back(const intrusive_ptr<GmeObj>&)
     void sub_424430(RCObj** pos, RCObj** val);                // DoInsertValue, ret 8
 };
 __forceinline void PushBack(RefVec* v, RCObj** src) {
@@ -90,8 +96,7 @@ __forceinline void PushBack(RefVec* v, RCObj** src) {
     }
 }
 struct FixBase { char* b; char* e; char* cap; uint32_t alloc; char* pool; uint32_t pad; };
-struct FixA : FixBase { uint32_t buf[256]; void sub_4c0570(int n, int v);
-    ~FixA() { if (b && b != pool) operator delete[](b); } };
+struct FixA : FixBase { uint32_t buf[256];    ~FixA() { if (b && b != pool) operator delete[](b); } };
 struct FixB : FixBase { uint32_t buf[12 * 256]; void sub_774df0(int n);
     ~FixB() { if (b && b != pool) operator delete[](b); } };
 struct FixC : FixBase { uint32_t buf[44 * 256]; void sub_774e50(int n);
@@ -114,12 +119,12 @@ struct Inst {
     ArenaRes* sub_73d160();                                   // GetArenaResource
     void sub_73ba50(void (*fn)());                            // ret 4
 };
-struct Builder { void sub_775230(void** p); };                // ret 4
+struct Builder { };                // ret 4
 extern Builder g_builder_1630b68;
-void FUN_007740f0();
-int FUN_006ac0a0(int a, void* p);
+extern "C" void FUN_007740f0() throw(...);
+extern "C" int FUN_006ac0a0(int a, void* p) throw(...);
 bool FUN_00757d20(void* p);
-void FUN_0072fff0(void* p, RefVec* out);
+extern "C" void FUN_0072fff0(void* p, RefVec* out) throw(...);
 int FUN_0071ddc0(void* m, int a, int b, int c, int d);
 BakeRec* FUN_0076fb10(void* p);
 void FUN_0076fc90(SkelInfo* a, void* idx, int n, int m, void* b, void* c, void* d);
@@ -160,14 +165,14 @@ void __cdecl AllocB0(int self, int zero, int size);    // 0x011e073e
 // ---- items of slice s0076ed30 end
 
 // ---- items of slice s00774f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void eastl_sort_14(void* first, void* last, void* compare);  // 0x007749e0
+extern "C" void sort_range(void* first, void* last, void* compare) throw(...);  // 0x007749e0
 extern "C" void* LessPage;   // 0x0076f540
 extern "C" int   Model_findStreamEntry(void* m, int semantic, int usageIdx, int number, int type);  // 0x0071ddc0
 extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
 extern "C" void  Obj15_200f0(void* buf);                     // 0x007200f0
 extern int g_0140e5b4[];   // 0x0140e5b4 (channel mask table)
 int g_0140e5c8[3] = { 1, 2, 3 };   // 0x0140e5c8 (semantic list)
-extern int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
+extern "C" int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
 struct Elem20 {
     int m0;              // +0x00 (copied from src+0x00)
     int m4;              // +0x04 (copied from src+0x04)
@@ -322,7 +327,7 @@ struct Elem20Full {
 // ---- items of slice s00774f80 end
 
 // @ 0x0076fb10
-int __cdecl BakeToArena(int baker)
+extern "C" int __cdecl BakeToArena(int baker) throw(...)
 {
     if (baker == 0)
         return 0;
@@ -375,7 +380,7 @@ bool __cdecl HelperFC20(FC20A* a, FC20B* b, int** c)
 }
 
 // @ 0x0076fc90
-void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a7)
+extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a7) throw(...)
 {
     A_1630b68 = a1; A_1630b6c = a3; A_1630b70 = count; A_1630b74 = a2;
     A_1630b7c = a5; A_1630b80 = a6; A_1630b78 = a7;
@@ -400,6 +405,27 @@ void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a
         a5 += 0x30;
         a6 += 0xb0;
     }
+}
+
+// @ 0x0076ffd0
+#include <new>
+struct Pair8 {
+    int a, b;
+};
+struct Pair8Iter {
+    Pair8* mp;
+    Pair8Iter(Pair8* p) : mp(p) {}
+    Pair8Iter(const Pair8Iter& o) : mp(o.mp) {}
+    Pair8Iter& operator++() { ++mp; return *this; }
+    bool operator!=(const Pair8Iter& o) const { return mp != o.mp; }
+};
+extern "C" Pair8Iter copy8(Pair8Iter first, Pair8Iter last, Pair8Iter dest) throw(...)
+{
+    Pair8Iter cur(dest);
+    for (; first != last; ++first, ++cur) {
+        new (cur.mp) Pair8(*first.mp);
+    }
+    return cur;
 }
 
 // @ 0x00774110
@@ -428,8 +454,8 @@ bool CompareModelBuilders(RuntimeModelBuilder* a, RuntimeModelBuilder* b)
     vecA.init_range((void*)a->m_pFixBegin, (void*)a->m_pFixEnd);
     vecB.init_range((void*)b->m_pFixBegin, (void*)b->m_pFixEnd);
 
-    eastl_sort_14(vecA.mpBegin, vecA.mpEnd, &LessPage);
-    eastl_sort_14(vecB.mpBegin, vecB.mpEnd, &LessPage);
+    sort_range(vecA.mpBegin, vecA.mpEnd, &LessPage);
+    sort_range(vecB.mpBegin, vecB.mpEnd, &LessPage);
 
     const int n = (int)(((char*)vecA.mpEnd - (char*)vecA.mpBegin)) / 0x14;
     const int* pa = vecA.mpBegin;
@@ -533,7 +559,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
 {
     void* target = arg1;   // the mesh whose stream/index we build
     void* source = arg2;   // the mesh we read values from
-    void* stream = FindStream((Model const*)target, 1, -1, 3, 0xe);
+    void* stream = FindStream_0071de40((Model const*)target, 1, -1, 3, 0xe);
     if (((int*)stream)[1] == 0)
         return false;
 
@@ -581,7 +607,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
 }
 
 // @ 0x007756b0
-void PushElem20(void* self, Elem20* src)
+extern "C" void PushElem20(void* self, Elem20* src) throw(...)
 {
     Elem20Full tmp(src);
     ((Vec20*)((char*)self + 8))->push_back(*(const Elem20*)&tmp);
@@ -638,7 +664,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     }
     int M = rb ? rb->count : 0;
 
-    FixA A; A.sub_4c0570(N, -1);
+    FixA A; ((D_004c0570*)&A)->FUN_004c0570(N, -1);
     FixB B; B.sub_774df0(M);
     FixC C; C.sub_774e50(M);
     FixD D; D.sub_774eb0(N);
@@ -657,7 +683,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
             if (!HelperFC20((FC20A*)arena, (FC20B*)rb, (int**)&A)) return 6;
             FUN_0076fc90(arena, A.b, N, M, B.b, C.b, D.b);
             inst->sub_73ba50(FUN_007740f0);
-            g_builder_1630b68.sub_775230(out4);
+            ((RuntimeModelBuilder*)&g_builder_1630b68)->BuildCellArray(out4);
             Obj15_20070(&S);
             FUN_00774110(&S, *out4, FUN_0076fb10(sub), arg8);
         } else {
@@ -670,7 +696,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
         GmeObj* o = new ("Graphics", 0, 0, 0, 0) GmeObj();
         if (o) _InterlockedExchangeAdd(&o->rc, 1);
         if (arena && FUN_0073a110(D.b, v2.b[i], o)) {
-            v3.sub_41ef20(&o);
+            ((::RefVector*)&v3)->push_back((*(Ref const*)(&o)));
         } else {
             PushBack(&v3, &v2.b[i]);
         }
@@ -715,3 +741,6 @@ bool GetRuntimeMeshes(int param_1, int param_2, int param_3, int param_4, int pa
 // @ 0x01213750
 void __cdecl FUN_01213750()
 {}
+
+// globals this file uses, with the values the game starts with
+int g_0140e5b4[8] = { 872415232, 255, 65535, 16777215, -1, 1, 2, 3 };  // 0x0140e5b4

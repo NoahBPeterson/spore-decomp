@@ -35,7 +35,7 @@ struct ShadowDesc {
     unsigned f1c;
     unsigned f20;
     unsigned f24;
-    void SetMode(int m);   // 0x830150
+    void SetMode2(int);   // 0x830150
 };
 struct BoolVec {
     void* v[3];
@@ -66,7 +66,7 @@ void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int qua
     } else if (q == 1) {
         dst->f04 += 1;
         if (dst->f04 > 9) dst->f04 = 9;
-        dst->SetMode((int)dst->f04);
+        dst->SetMode2((int)dst->f04);
         dst->f00 = 0;
         dst->f14 = 0.0f;
         dst->f18 = 0.0f;
@@ -91,7 +91,7 @@ void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int qua
     if (halve) {
         dst->f04 += 2;
         if (dst->f04 > 9) dst->f04 = 9;
-        dst->SetMode((int)dst->f04);
+        dst->SetMode2((int)dst->f04);
         dst->f00 = 0;
         dst->f14 = (float)iat_floor((double)(src->f14 * 0.5f));
         dst->f18 = (float)iat_floor((double)(src->f18 * 0.5f));
@@ -134,7 +134,7 @@ void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsi
     local.f00 = 0; local.f04 = 2; local.f08 = 3;
     local.f0c = 0.0f; local.f10 = 0.0f; local.f14 = 0.0f; local.f18 = 0.0f;
     local.f24 = 0;
-    local.SetMode(2);
+    local.SetMode2(2);
     CopyWithQualityAdjustment(&local, (ShadowDesc*)this, 0);
     float amp   = *(float*)&local.f20;
     float bias  = *(float*)&local.f1c;
@@ -180,3 +180,7 @@ void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsi
     }
     (*(void(__thiscall**)(int*, void*, void*, unsigned))((char*)*(void**)sink + 0x30))(sink, a, glyphs, count);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { void* g_vec1c0[1]; }  // 0x0166b1c0
+extern "C" { void* g_vec1d4[1]; }  // 0x0166b1d4

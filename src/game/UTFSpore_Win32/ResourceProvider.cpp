@@ -11,8 +11,12 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+struct RefObject;
+struct RefVec {  // defined in Swarm/_at_00a691c0.cpp
+    void DestroyRange(RefObject**, RefObject**);  // 0x00a693f0
+};
 void operator delete[](void*);  // 0x00f47380
-void** CopyRefs(void**, void**, void**);  // 0x00d3b3c0
+extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**) throw(...);  // 0x00d3b3c0
 unsigned short const* FindFirstOf(unsigned short const*, unsigned short const*, unsigned short const*, unsigned short const*);  // 0x008fe3f0
 
 #pragma function(memcpy)
@@ -24,10 +28,10 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 typedef unsigned short wchar16;
 
 extern "C" void* gResourceProvider = 0;  // 0x01667b24
-extern const uint16_t gSep1[];       // 0x01430254
-extern const uint16_t gSep2[];       // 0x01430258
+extern "C" const uint16_t gSep1[];       // 0x01430254
+extern "C" const uint16_t gSep2[];       // 0x01430258
 extern uint16_t gEmptyStr[2];        // 0x01667bac
-extern const uint16_t gDefaultMsg[]; // 0x01439fe4
+extern "C" const uint16_t gDefaultMsg[]; // 0x01439fe4
 extern void* gEmptyBuckets[1];       // 0x0154df28
 
 
@@ -394,7 +398,7 @@ struct VObj {
     VObj* CopyCtor(VObj* src);
 };
 
-void __cdecl EastlCopy(void** out, void* first, void* last, void* dst, void* tag); // 0x0076ffd0
+extern "C" void __cdecl copy8(void** out, void* first, void* last, void* dst, void* tag) throw(...); // 0x0076ffd0
 
 struct ILogger {
     virtual void Slot0();
@@ -453,7 +457,7 @@ struct UPair {
     ResourceRequest* second;
 };
 
-UPair* __cdecl LowerBound(const UPair* b, const UPair* e, unsigned* key, uint8_t flag); // 0x00d01260
+extern "C" UPair* __cdecl LowerBoundId(const UPair* b, const UPair* e, unsigned* key, uint8_t flag) throw(...); // 0x00d01260
 
 struct UMap {
     UPair* mpBegin;    // +0
@@ -490,14 +494,13 @@ struct RCVec {
     }
     void Destroy()
     {
-        DestroyRange(mpBegin, mpEnd);
+        ((RefVec*)this)->DestroyRange((RefObject**)mpBegin, (RefObject**)mpEnd);
         RCObjN** b = mpBegin;
         if (b && b != mpFixed)
             operator delete[](b);
     }
     RCObjN** erase(RCObjN** pos);
     void InsertValue(RCObjN** pos, RCObjN** val);
-    void DestroyRange(RCObjN** f, RCObjN** l); // 0x00a693f0
     RCObjN** find(RCObjN* f)
     {
         RCObjN** p = mpBegin;
@@ -549,7 +552,6 @@ struct CbVec {
     VBase v;          // +4 (node +8)
     char alloc[4];    // +0x10
     int mReserved14;  // +0x14
-    CbVec* CopyCtor(CbVec* src); // 0x008ff0b0
 };
 
 struct CbVecRaw {
@@ -604,7 +606,6 @@ struct WMap {
     }
     WNode* DoFindNode(WNode* head, const uint16_t* const* key, uint32_t hash); // 0x008fe7e0
     void DoRehash(unsigned n);                                                 // 0x008fe710
-    void find(WIter* out, const uint16_t* const* key);                         // 0x008fe9a0
     WIter* erase(WIter* out, WIter it);                                        // 0x008ff3c0
     WIns* DoInsertValue(WIns* out, WKV* kv, TagT);
     void FreeNodes(WNode** b, unsigned n);                                     // 0x008ff110
@@ -618,7 +619,7 @@ struct WMap {
     __forceinline void Notify(Evt* evt)
     {
         WIter wi;
-        find(&wi, &evt->url);
+        ((SMap*)this)->find((SIter*)&wi, &evt->url);
         if (wi.node != mBuckets[mBucketCount]) {
             CbPair* ce = wi.node->mpEnd;
             for (CbPair* p = wi.node->mpBegin; p != ce; p++)
@@ -1135,7 +1136,7 @@ VObj* VObj::CopyCtor(VObj* src)
 {
     x = src->x;
     v.AllocInit(((char*)src->v.mpEnd - (char*)src->v.mpBegin) >> 3, &src->alloc);
-    EastlCopy((void**)&src, src->v.mpBegin, src->v.mpEnd, v.mpBegin, src);
+    copy8((void**)&src, src->v.mpBegin, src->v.mpEnd, v.mpBegin, src);
     v.mpEnd = src;
     return this;
 }
@@ -1219,7 +1220,7 @@ void ResourceProvider::RegisterHandlers(IHandlerList* l, bool add)
 void* ResourceProvider::FindRequest(unsigned key)
 {
     UPair* e = mRequests.mpEnd;
-    UPair* it = LowerBound(mRequests.mpBegin, e, &key, mRequests.mFlag);
+    UPair* it = LowerBoundId(mRequests.mpBegin, e, &key, mRequests.mFlag);
     if (it == e || key < it->first || it == it + 1)
         it = e;
     _ReadWriteBarrier();
@@ -1232,7 +1233,7 @@ void* ResourceProvider::FindRequest(unsigned key)
 RCObjN** RCVec::erase(RCObjN** pos)
 {
     if (pos + 1 < mpEnd)
-        CopyRefs((void**)(pos + 1), (void**)mpEnd, (void**)pos);
+        CopyRefs_00d3b3c0((void**)(pos + 1), (void**)mpEnd, (void**)pos);
     mpEnd -= 1;
     RCObjN* o = *mpEnd;
     if (o)
@@ -1278,7 +1279,7 @@ VOut* __cdecl BuildVec(VOut* out, const uint16_t* key, void* valPtr, char* begin
     o->val.x = valPtr;
     o->val.v.AllocInit((end - begin) >> 3, &alloc);
     void* endOut = 0;
-    EastlCopy(&endOut, begin, end, o->val.v.mpBegin, o);
+    copy8(&endOut, begin, end, o->val.v.mpBegin, o);
     o->val.v.mpEnd = endOut;
     if (begin && ((int*)begin)[-1] != 0)
         operator delete[](begin);
@@ -1347,7 +1348,7 @@ void RCVec::InsertValue(RCObjN** pos, RCObjN** val)
 bool ResourceProvider::CancelRequest(unsigned id)
 {
     UPair* e = mRequests.mpEnd;
-    UPair* it = (UPair*)LowerBound(mRequests.mpBegin, e, &id, mRequests.mFlag);
+    UPair* it = (UPair*)LowerBoundId(mRequests.mpBegin, e, &id, mRequests.mFlag);
     if (it == e || id < it->first)
         it = e;
     else if (it == it + 1)
@@ -1448,7 +1449,7 @@ bool ResourceProvider::CancelAll()
 unsigned UMap::erase(unsigned* key)
 {
     UPair* e = mpEnd;
-    UPair* it = (UPair*)LowerBound(mpBegin, e, key, mFlag);
+    UPair* it = (UPair*)LowerBoundId(mpBegin, e, key, mFlag);
     if (it == e || *key < it->first)
         it = e;
     else if (it == it + 1)
@@ -1483,7 +1484,7 @@ WIns* WMap::DoInsertValue(WIns* out, WKV* kv, TagT)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         if (node) {
             node->key = kv->key;
-            ((CbVec*)&node->req)->CopyCtor(&kv->val);
+            ((VObj*)&node->req)->CopyCtor((VObj*)&kv->val);
         }
         node->next = 0;
         if (r.rehash) {
@@ -1629,7 +1630,7 @@ bool ResourceProvider::Request(unsigned* outId, const uint16_t* url, ReqCb cb, v
         }
     }
     WIter wi;
-    mWaiting.find(&wi, &url);
+    ((SMap*)&mWaiting)->find((SIter*)&wi, &url);
     if (wi.node != mWaiting.mBuckets[mWaiting.mBucketCount]) {
         WNode* n = wi.node;
         CbPair cp;
@@ -1666,7 +1667,7 @@ bool ResourceProvider::Request(unsigned* outId, const uint16_t* url, ReqCb cb, v
     BuildVec(&bv, r->mpURL, VecVal());
     WKV kv;
     kv.key = bv.key;
-    kv.val.CopyCtor(&bv.val);
+    ((VObj*)&kv.val)->CopyCtor((VObj*)&bv.val);
     WIns ins;
     mWaiting.DoInsertValue(&ins, &kv, TagT());
     if (kv.val.v.mpBegin && ((int*)kv.val.v.mpBegin)[-1] != 0)

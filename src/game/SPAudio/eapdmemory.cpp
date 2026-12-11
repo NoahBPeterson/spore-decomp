@@ -36,7 +36,7 @@ void  memfill(void* d, int c, int n);                                          /
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* getbytes(int n, const char* tag);                                        // 0xa49610
+extern "C" void* getbytes(int n, const char* tag) throw(...);                                        // 0xa49610
 }
 }
 }
@@ -75,7 +75,7 @@ struct EapdAllocator {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-EapdAllocator* System_GetAllocator();                            // 0xa67cb0
+extern "C" EapdAllocator* FUN_00a67cb0() throw(...);                            // 0xa67cb0
 }
 }
 }
@@ -121,7 +121,7 @@ void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, uint32_t tag)
     uint32_t n = newsize;
     if (n < 1)
         n = 1;
-    newp = System_GetAllocator()->Alloc(n, tag);
+    newp = FUN_00a67cb0()->Alloc(n, tag);
     if (newp)
         memset(newp, 0, n);
     if (!newp)
@@ -132,7 +132,7 @@ void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, uint32_t tag)
     } else {
         memcpy(newp, ptr, newsize);
     }
-    System_GetAllocator()->Free(ptr);
+    FUN_00a67cb0()->Free(ptr);
     return newp;
 }
 }}}  // namespace EA::Audio::Eapd

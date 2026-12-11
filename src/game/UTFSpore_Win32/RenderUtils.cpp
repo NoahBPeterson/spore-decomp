@@ -250,7 +250,6 @@ struct RectF_s0095_c260 {
   RectF_s0095_c260() {}
   RectF_s0095_c260(float l, float t, float r, float b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
   float mLeft, mTop, mRight, mBottom;
-  bool Intersect(RectF_s0095_c260 const& a, RectF_s0095_c260 const& b);  // 0x00634b60 (RectF::Intersect)
 };
 }
 namespace EA {
@@ -293,16 +292,16 @@ using EA::TileSource;
 void DrawClippedRect(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pRect, void* pObj, RectF_s0095_c260 const* pDst);
 void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, void* pObj,
                   RectF_s0095_c260 const* pClip);
-void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy,
-                  float offx, float offy);
-void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
-                  float sx, float sy, float offx, float offy);
+extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy,
+                  float offx, float offy) throw(...);
+extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
+                  float sx, float sy, float offx, float offy) throw(...);
 void FUN_0095c800(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float sx, float offx);
 void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float sy, float offy);
-void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
-                  float const* pSlices, float sx, float sy);
+extern "C" void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
+                  float const* pSlices, float sx, float sy) throw(...);
 // ---- items of slice s0095c260 end
 
 // @ 0x0095c0d0
@@ -349,7 +348,7 @@ void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
   float h = pDst->mBottom - pDst->mTop;
   if (1.0f > w || 1.0f > h) return;
   RectF_s0095_c260 inter(*pDst);
-  inter.Intersect(*pDst, *pClip);
+  ((::RectF*)&inter)->Intersect((*(RectF const*)&(*pDst)), (*(RectF const*)&(*pClip)));
   if (inter.mLeft != inter.mRight && inter.mTop != inter.mBottom) {
     float invW = 1.0f / w;
     float invH = 1.0f / h;
@@ -365,7 +364,7 @@ void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095c420
-void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy, float offx, float offy)
+extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy, float offx, float offy) throw(...)
 {
   float w = (float)pObj->mWidth * sx;
   float h = (float)pObj->mHeight * sy;
@@ -396,7 +395,7 @@ void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095c5f0
-void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float sx, float sy, float offx, float offy)
+extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float sx, float sy, float offx, float offy) throw(...)
 {
   float w = ((pUV->mRight - pUV->mLeft) * (float)pObj->mWidth) * sx;
   float h = ((pUV->mBottom - pUV->mTop) * (float)pObj->mHeight) * sy;
@@ -467,7 +466,7 @@ void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095ca40
-void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float const* pSlices, float sx, float sy)
+extern "C" void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float const* pSlices, float sx, float sy) throw(...)
 {
   float a = pSlices[0];
   float b = pSlices[1];

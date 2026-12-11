@@ -30,7 +30,7 @@ class cMixMode_s00ea_a9a0 { public:
     virtual void Release();                             // +4
     uint32_t pad[0x1c];
     cMixMode_s00ea_a9a0(ResourceKey key, void* mgr);               // 0x00ea9320 (ret 0x10: key by value + manager)
-    static void* operator new(size_t sz, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+    static void* operator new(size_t sz, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
 };
 }
 }
@@ -107,17 +107,17 @@ struct MessageModeMap {
 }
 namespace SP {
 namespace Audio {
-extern MessageModeMap sMessageModes1;                   // 0x016c7144
+extern "C" MessageModeMap sMessageModes1;                   // 0x016c7144
 }
 }
 namespace SP {
 namespace Audio {
-extern MessageModeMap sMessageModes2;                   // 0x016c715c
+extern "C" MessageModeMap sMessageModes2;                   // 0x016c715c
 }
 }
 namespace SP {
 namespace Audio {
-extern MessageModeMap sMessageModes3;                   // 0x016c7174
+extern "C" MessageModeMap sMessageModes3;                   // 0x016c7174
 }
 }
 namespace SP {
@@ -181,7 +181,7 @@ virtual void v14();
 }
 namespace SP {
 namespace Audio {
-cAudioSystem* GetSystemAT();                            // 0x00a206f0
+extern "C" cAudioSystem* GetSystemAT() throw(...);                            // 0x00a206f0
 }
 }
 namespace SP {
@@ -208,7 +208,7 @@ IMessageServer* GetServer();                            // 0x00883860
 namespace SP {
 namespace Audio {
 struct ZoneObject {
-    static void* operator new(size_t sz, const char* name, int a, int b, int c, int d);  // 0x00926020
+    static void* operator new(size_t sz, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00926020
 };
 }
 }
@@ -231,7 +231,7 @@ namespace Audio {
 }
 namespace SP {
 namespace Audio {
-extern const uint32_t kHandlerIds[0x35];                // 0x01488108
+extern "C" const uint32_t kHandlerIds[0x35];                // 0x01488108
 }
 }
 namespace SP {
@@ -429,13 +429,13 @@ class cNPCCityMusicManager;
 }
 namespace SP {
 namespace Audio {
-cNPCCityMusicManager* GetMusicManager();               // 0x00b3d500
+extern "C" cNPCCityMusicManager* FUN_00b3d500() throw(...);               // 0x00b3d500
 }
 }
 
 namespace SP {
 namespace Audio {
-void __cdecl UpdateAudioPosition(void* handle, void* object, float x, float y, float z);  // 0x00571f80
+extern "C" void __cdecl Start3dSoundByName_00571f80(void* handle, void* object, float x, float y, float z) throw(...);  // 0x00571f80
 }
 }
 namespace SP {
@@ -445,12 +445,12 @@ void __cdecl ReleaseAudioObject(void* object, int flags);                       
 }
 namespace SP {
 namespace Audio {
-void __cdecl SetAudioObjectEnabled(void* object, uint8_t enabled);               // 0x00a37290
+extern "C" void __cdecl PauseSound(void* object, uint8_t enabled) throw(...);               // 0x00a37290
 }
 }
 namespace SP {
 namespace Audio {
-void __cdecl SetAudioVector(void* object, float x, float y, float z);            // 0x009fbc50
+extern "C" void __cdecl AudioSetListener3(void* object, float x, float y, float z) throw(...);            // 0x009fbc50
 }
 }
 namespace SP {
@@ -512,7 +512,7 @@ public:
 }
 namespace SP {
 namespace Audio {
-ChannelNode* ChannelMap::FindNode(uint32_t key) {
+inline ChannelNode* ChannelMap::FindNode(uint32_t key) {
     if (!mnBucketCount)
         return 0;
     ChannelNode* node = mpBucketArray[key % mnBucketCount];
@@ -524,7 +524,7 @@ ChannelNode* ChannelMap::FindNode(uint32_t key) {
 }
 namespace SP {
 namespace Audio {
-ChannelNode* ChannelMap::InsertNode(uint32_t key) {
+inline ChannelNode* ChannelMap::InsertNode(uint32_t key) {
     if (!mnBucketCount) {
         mnBucketCount = 8;
         mpBucketArray = new ChannelNode*[8]();
@@ -609,7 +609,7 @@ bool cNPCCityMusic::Read(SP::cIObjectDatabaseIStream& stream)
         SP::cVarListSerializer::kSignature);
     bool ok = serializer.Serialize(stream);
     if (ok)
-        GetMusicManager()->AddChannelRef(mId, mHandle);
+        FUN_00b3d500()->AddChannelRef(mId, mHandle);
     return ok;
 }
 }}  // namespace SP::Audio
@@ -621,7 +621,7 @@ void cNPCCityMusic::SetPosition(const Vector3* position)
     cAudioSystem* system = GetSystemAT();
     void* object = system ? system->CreateAudioObject() : 0;
     mpAudioObject = object;
-    UpdateAudioPosition(mHandle, object, position->x, position->y, position->z);
+    Start3dSoundByName_00571f80(mHandle, object, position->x, position->y, position->z);
 }
 }}  // namespace SP::Audio
 
@@ -641,7 +641,7 @@ namespace SP { namespace Audio {
 void cNPCCityMusic::SetEnabled(uint8_t enabled)
 {
     if (mpAudioObject && mEnabled != enabled) {
-        SetAudioObjectEnabled(mpAudioObject, enabled);
+        PauseSound(mpAudioObject, enabled);
         mEnabled = enabled;
     }
 }
@@ -652,7 +652,7 @@ namespace SP { namespace Audio {
 void cNPCCityMusic::SetVector(const Vector3* value)
 {
     if (mpAudioObject)
-        SetAudioVector(mpAudioObject, value->x, value->y, value->z);
+        AudioSetListener3(mpAudioObject, value->x, value->y, value->z);
 }
 }}  // namespace SP::Audio
 
@@ -668,7 +668,7 @@ cNPCCityMusic::cNPCCityMusic(uint32_t id)
     mHandle = 0;
     mpAudioObject = 0;
     mEnabled = 0;
-    mHandle = GetMusicManager()->AcquireChannel(id);
+    mHandle = FUN_00b3d500()->AcquireChannel(id);
 }
 }}  // namespace SP::Audio
 
@@ -697,8 +697,8 @@ cNPCCityMusic* cNPCCityMusic::Destroy(int flags)
 {
     mpVtable0 = (void*)g_1488224;
     mpVtable1 = (void*)g_1488214;
-    if (GetMusicManager())
-        GetMusicManager()->ReleaseChannel(mId, mHandle);
+    if (FUN_00b3d500())
+        FUN_00b3d500()->ReleaseChannel(mId, mHandle);
     mpVtable1 = (void*)g_13ec458;
     mpVtable0 = (void*)g_13eb938;
     if (flags & 1)

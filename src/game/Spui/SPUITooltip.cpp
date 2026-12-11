@@ -11,6 +11,9 @@
 #include "EA/ResourceMan/Key.h"
 #include <new>
 #include "EA/UTFWin/MultiHeapObject.h"
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 struct WindowAreaVec4;
@@ -28,7 +31,7 @@ float gTooltipTimeoutSeconds;  // 0x164f46c
 float gTooltipDetailDelaySeconds;  // 0x164f47c
 extern const float kTooltipWindowWidth = 800.0f;  // 0x13fdcf4
 extern const float kTooltipWindowHeight = 600.0f;  // 0x13fdcf8
-extern char  sTooltipProperties;          // 0x01548560
+extern "C" char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
@@ -39,7 +42,7 @@ static inline void** VT(void* o) { return *(void***)o; }
 extern char  g_vtblTooltipMgr;   // 0x141aec8
 extern char  g_vtblContentValid; // 0x13ec458
 extern void* g_p164f328;         // 0x164f328
-extern char  sTooltipProperties;          // 0x01548560
+extern "C" char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
@@ -90,10 +93,9 @@ struct WString {
     wchar_t* mpCapacity;
     uint32_t mAllocator;
     WString() : mpBegin(&g_emptyStr), mpEnd(&g_emptyStr), mpCapacity(&g_emptyCap) {}
-    WString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(s); }
+    WString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(s); }
     ~WString() { DeallocateSelf(); }
     void DeallocateSelf();
-    void RangeInitialize(const wchar_t* s);
     void assign(const wchar_t* first, const wchar_t* last);
 };
 void WString::DeallocateSelf() {
@@ -354,7 +356,7 @@ bool TooltipManager::LoadProps()
 struct TitleScreenBBoxMgr {
     void SetHighlight(void* win, int a, int b);  // 0x0080d710
 };
-TitleScreenBBoxMgr* __cdecl GetTitleScreenBBoxMgr();  // 0x0067cad0
+extern "C" TitleScreenBBoxMgr* __cdecl Canvas_0067cad0() throw(...);  // 0x0067cad0
 
 // @ 0x00835660
 void cSPUITooltipManager::CreateTooltipWindow(int wndID, const wchar_t* text, uint32_t data)
@@ -371,7 +373,7 @@ void cSPUITooltipManager::CreateTooltipWindow(int wndID, const wchar_t* text, ui
     void* w = mpTooltipWindow;
     if (w) {
         VFn<void(__thiscall*)(void*, int, int)>(w, 0x7c)(w, 0x10, 1);
-        GetTitleScreenBBoxMgr()->SetHighlight(mpTooltipWindow, 0xe, 1);
+        Canvas_0067cad0()->SetHighlight(mpTooltipWindow, 0xe, 1);
         SetTooltipText(text, data);
     }
 }
@@ -623,3 +625,7 @@ void cSPUITooltipWinProc_s0083_56e0::SetText(const wchar_t* text, void* data, ch
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+void* g_p164f328 = 0;  // 0x0164f328
+extern "C" char sTooltipProperties = 0;  // 0x01548560

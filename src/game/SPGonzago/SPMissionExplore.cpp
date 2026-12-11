@@ -11,6 +11,9 @@
 #include "SP/cIObjectDatabaseOStream.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
+struct H_00c4c2b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    unsigned int f();  // 0x00c4c2b0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
@@ -19,7 +22,7 @@ struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
 void* FUN_010666a0();  // 0x010666a0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl FUN_006a1250(void* a, int key, void* out);           // 0x006a1250 SP::GetPropertyAsKey
+extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* a, int key, void* out) throw(...);           // 0x006a1250 SP::GetPropertyAsKey
 extern "C" int   __cdecl FUN_00e31100d();                       // 0x00e31100 UTFWin::IWinProc::GetPriority
 #pragma warning(disable : 4100)
 
@@ -51,7 +54,6 @@ class Mob
     void  Unk47a10();                     // 0x00c47a10
     void  Unk48e50(int id);               // 0x00c48e50
     void  SetState(int v);                // 0x00c4eec0
-    int   UnkC2b0();                      // 0x00c4c2b0
     void  BaseGetProp(void* out);          // 0x00c4bda0
     void  SerializeRecord(void* rec);     // 0x00c50ba0
     int   GetClosestDiseasedAnimalInner(void* a, void* out); // 0x00c4bdc0
@@ -201,7 +203,7 @@ bool __fastcall FUN_00c50ac0(void* ecx_this, void* edx)
 }
 
 // @ 0x00c50ad0
-Rec20* __cdecl FUN_00c50ad0(Rec20* first, Rec20* last, Rec20* dstEnd)
+extern "C" Rec20* __cdecl FUN_00c50ad0(Rec20* first, Rec20* last, Rec20* dstEnd) throw(...)
 {
     while (last != first) {
         --last;
@@ -310,7 +312,7 @@ void __fastcall FUN_00c50dd0(void* ecx_this, void* edx, void* out)
 {
     (void)edx;
     if (ldb(ecx_this, 0x1f4) != 0) {
-        FUN_006a1250((void*)ld32(ecx_this, 0x180), (int)0xff60c676, out);
+        GetPropertyAsKey_006a1250((void*)ld32(ecx_this, 0x180), (int)0xff60c676, out);
         return;
     }
     ((Mob*)ecx_this)->BaseGetProp(out);
@@ -363,7 +365,7 @@ int Mob::FUN_00c50eb0()
         }
         return result;
     }
-    return UnkC2b0();
+    return ((::H_00c4c2b0*)this)->f();
 }
 
 // @ 0x00c5bd00

@@ -12,6 +12,20 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
+struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+};
+struct RefObj;
+struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
+    void SetStream(RefObj*);  // 0x00836480
+};
+void operator delete[](void*);  // 0x00f47380
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+struct string {  // defined in SPGonzago/InteractionAgent.cpp
+    void set_capacity(unsigned int);  // 0x0047d240
+};
 struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
 };
@@ -28,11 +42,10 @@ struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_eastlTag[];
+extern "C" char g_allocName_13f6b3c[];  // 0x013f6b3c
 
 // ---- items of slice s00836910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 const wchar_t* gDataUriPrefix = L"data:";   // 0x01548788
-void  __cdecl operator_delete__(void*);                                    // 0x00f47380
 void  __cdecl VectorBool_DoInsertValue(void*, const void*, uint32_t);
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 void  __cdecl memmove_1(void*, const void*, uint32_t);                     // 0x013cc480 msvcr90!memmove
@@ -49,7 +62,6 @@ struct RawFixed {
     void Init(const RawFixed& other);                 // 0x00836850
     RawFixed& Assign(const void* first, const void* last); // 0x00836910
     void AppendRange(const void* first, const void* last); // 0x0045f430
-    void AssignStr(const wchar_t* first, const wchar_t* last); // 0x00672750
     RawFixed* AssignCStr(const wchar_t* s);           // 0x008369e0
     RawFixed* SubstrInto(RawFixed* dst, uint32_t pos, uint32_t len); // 0x00836a30
     void Swap(RawFixed& other);                       // 0x00836a90
@@ -84,7 +96,7 @@ struct FixedString : RawFixed {
     ~FixedString() {
         if ((((int)((char*)mCapacity - (char*)mBegin) & -2) > 2) && mBegin &&
             mBegin != mBuffer) {
-            operator_delete__(mBegin);
+            operator delete[](mBegin);
         }
     }
 };
@@ -112,13 +124,12 @@ struct EaString {
 
     EaString& operator+=(const wchar_t* s);                            // 0x00599bb0
     EaString* AppendChar(uint32_t count, wchar_t c);                   // 0x0042d2e0
-    EaString* AppendRange(const wchar_t* first, const wchar_t* last);  // 0x00429580
     EaString* AllocateSelf(uint32_t n);                                // 0x00429760
     EaString& operator=(const EaString& other);                        // 0x0056e2d0
 
     ~EaString() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct CharStr {
@@ -129,7 +140,7 @@ struct CharStr {
 
 
     ~CharStr() {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin);
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
     }
 };
 static inline bool Unreserved(uint8_t c) {
@@ -237,7 +248,7 @@ struct WideString256 {
     }
     ~WideString256() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin && mpBegin != mpBuffer)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     void set_capacity(unsigned n);                       // 0x004c29c0
     void append(unsigned n, wchar_t c);                  // 0x004c1ff0
@@ -255,9 +266,8 @@ struct CharString {
         mAllocator = 0;
     }
     ~CharString() {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin);
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
     }
-    void set_capacity(unsigned n);                       // 0x0047d240
     void append(const char* first, const char* last);    // 0x00455d60
 };
 bool __cdecl Base64DecodeString(int* src, int* dst);     // 0x00941af0
@@ -280,10 +290,10 @@ struct cDataURI_s0083_7820 {
     ~cDataURI_s0083_7820() {
         if ((((int)((char*)mValue.mpCapacity - (char*)mValue.mpBegin) & -2) > 2) &&
             mValue.mpBegin && mValue.mpBegin != mValue.mpBuffer)
-            operator_delete__(mValue.mpBegin);
+            operator delete[](mValue.mpBegin);
         if ((((int)((char*)mScheme.mpCapacity - (char*)mScheme.mpBegin) & -2) > 2) &&
             mScheme.mpBegin && mScheme.mpBegin != mScheme.mpBuffer)
-            operator_delete__(mScheme.mpBegin);
+            operator delete[](mScheme.mpBegin);
     }
     bool GetStream(void** out);  // 0x00836990 (cDataURI::GetStream)
 };
@@ -311,7 +321,7 @@ struct CharFixed32 {
         *p = 0;
     }
     ~CharFixed32() {
-        if ((c - a) > 1 && a && a != e) operator_delete__(a);
+        if ((c - a) > 1 && a && a != e) operator delete[](a);
     }
     void Reserve2(unsigned n);                            // 0x00837230
     CharFixed32* AppendN(unsigned count, unsigned char ch); // 0x00837270
@@ -328,7 +338,7 @@ struct EStr {
     unsigned find(const wchar_t* needle, unsigned pos);   // 0x00608340
     ~EStr() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin && mpBegin != mpInline)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct CharAssignString {
@@ -341,7 +351,6 @@ struct ResourceRequest {
     char mPad00[0x0c];
     const wchar_t* mPath;    // +0x0c
     CharAssignString mMime;  // +0x10
-    void SetStream(void* stream);                         // 0x00836480
 };
 struct ResourceProvider {
     void FinishRequest(ResourceRequest* req, int status); // 0x008ffb40
@@ -380,7 +389,7 @@ int UShortVec::ReverseFind(uint16_t c, uint32_t position)
 void BoolVec::ReserveBuffer(uint32_t n)
 {
     if (n > 1) {
-        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_eastlTag, 0, 0,
+        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_allocName_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         mpBegin = m;
@@ -410,7 +419,7 @@ uint32_t ResFinder::FindByExt(wchar_t* name)
                 if (strstr_s0083_56e0(node->mKey, ext.mpBegin)) {
                     uint32_t v = node->mValue;
                     if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
-                        operator_delete__(ext.mpBegin);
+                        operator delete[](ext.mpBegin);
                     return v;
                 }
                 node = node->mpNext;
@@ -421,7 +430,7 @@ uint32_t ResFinder::FindByExt(wchar_t* name)
             } while (node != map->mpBuckets[map->mBucketCount]);
         }
         if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
-            operator_delete__(ext.mpBegin);
+            operator delete[](ext.mpBegin);
     }
     return 0;
 }
@@ -478,7 +487,7 @@ RawFixed* RawFixed::AssignCStr(const wchar_t* s)
         *begin = 0;
         mEnd = mBegin;
     }
-    AssignStr(s, s + CharStrlen(s));
+    ((::S_00672750*)this)->f(s, s + CharStrlen(s));
     return this;
 }
 
@@ -518,7 +527,7 @@ void RawFixed::Swap(RawFixed& other)
     uint8_t* pTmpBegin = tmp.mBegin;
     if (&tmp != &other) other.Assign((void*)pTmpBegin, (void*)tmp.mEnd);
     if (((tmp.mCapacity - pTmpBegin) > 1) && pTmpBegin && pTmpBegin != tmp.mBuffer)
-        operator_delete__((void*)pTmpBegin);
+        operator delete[]((void*)pTmpBegin);
 }
 
 // @ 0x00836d50
@@ -595,14 +604,14 @@ void cDataURI::init(const wchar_t* p)
 void RawFixed::Reserve(uint32_t n)
 {
     if (n != 0xffffffffu && n > (uint32_t)(mEnd - mBegin)) {
-        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_eastlTag, 0, 0,
+        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_allocName_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         uint32_t size = (uint32_t)(mEnd - mBegin);
         VectorBool_DoInsertValue(m, (void*)mBegin, size);
         m[size] = 0;
         uint8_t* old = mBegin;
-        if ((((mCapacity - old) > 1) && old) && old != mBuffer) operator_delete__((void*)old);
+        if ((((mCapacity - old) > 1) && old) && old != mBuffer) operator delete[]((void*)old);
         mBegin = m;
         mEnd = m + size;
         mCapacity = m + n;
@@ -615,7 +624,7 @@ void RawFixed::Reserve(uint32_t n)
     tmp.Init(*this);
     Swap(tmp);
     if ((((tmp.mCapacity - tmp.mBegin) > 1) && tmp.mBegin) && tmp.mBegin != tmp.mBuffer)
-        operator_delete__((void*)tmp.mBegin);
+        operator delete[]((void*)tmp.mBegin);
 }
 
 // @ 0x008371e0
@@ -756,7 +765,7 @@ EaString* __cdecl PackDataIntoURIString(EaString* out, const uint8_t* data, uint
                 temp[3] = L'%';
                 temp[4] = HexDigit((u >> 4) & 0xf);
                 temp[5] = HexDigit(u & 0xf);
-                uri.AppendRange(temp, temp + 6);
+                ((WStr_s0042_92a0*)&uri)->Append((unsigned short const*)temp, (unsigned short const*)(temp + 6));
             }
         }
     } else {
@@ -768,7 +777,7 @@ EaString* __cdecl PackDataIntoURIString(EaString* out, const uint8_t* data, uint
                 temp[0] = L'%';
                 temp[1] = HexDigit(b >> 4);
                 temp[2] = HexDigit(b & 0xf);
-                uri.AppendRange(temp, temp + 3);
+                ((WStr_s0042_92a0*)&uri)->Append((unsigned short const*)temp, (unsigned short const*)(temp + 3));
             }
         }
     }
@@ -819,7 +828,7 @@ bool cDataURI_s0083_7820::GetStream(void** out)
     if (mbBase64) {
         CharString encoded;
         unsigned n = (unsigned)(decoded.mpEnd - decoded.mpBegin) + 1;
-        if (n > 1) encoded.set_capacity(n);
+        if (n > 1) ((string*)&encoded)->set_capacity(n);
         const wchar_t* q = decoded.mpBegin;
         const wchar_t* qe = decoded.mpEnd;
         while (q < qe) {
@@ -882,7 +891,7 @@ bool cSPUInHandler::ProcessRequest(ResourceRequest* req, int unused)
         return false;
     }
 
-    req->SetStream(stream);
+    ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)stream);
 
     CharFixed32 mime;
     int n = (int)(data.mScheme.mpEnd - data.mScheme.mpBegin);

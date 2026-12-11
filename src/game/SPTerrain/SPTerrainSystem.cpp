@@ -14,7 +14,7 @@ void  __cdecl FUN_00f580f0();
 void  __cdecl FUN_00f61a70();
 void  __cdecl FUN_00f52b70(int, const char*);
 void  __cdecl FUN_00f58230(int, void*);
-void  __cdecl FUN_00aa7fa0(int, void*);
+extern "C" void  __cdecl FUN_00aa7fa0(int, void*) throw(...);
 void __cdecl FUN_00fc5480();
 void __cdecl FUN_00f4b690();
 
@@ -124,15 +124,15 @@ struct CSwarmCommandSet_00fc19a0 {
 };
 void __cdecl SWARM_TerrainBrushAddCommands();     // 0x00f4ac10
 void __cdecl FUN_00f4b0c0();                      // 0x00f4b0c0
-void __cdecl FUN_00f49020();                      // 0x00f49020
-void __cdecl SWARM_TerrainScriptAddCommands();    // 0x00f94d00
-void __cdecl FUN_00f95400();                      // 0x00f95400
+extern "C" void __cdecl FUN_00f49020() throw(...);                      // 0x00f49020
+extern "C" void __cdecl SWARM_TerrainScriptAddCommands() throw(...);    // 0x00f94d00
+extern "C" void __cdecl FUN_00f95400() throw(...);                      // 0x00f95400
 void __cdecl FUN_00f94cb0();                      // 0x00f94cb0
-void __cdecl FUN_00f94dd0();                      // 0x00f94dd0
-void __cdecl FUN_00f63650();                      // 0x00f63650
+extern "C" void __cdecl FUN_00f94dd0() throw(...);                      // 0x00f94dd0
+extern "C" void __cdecl SWARM_TerrainDistributeAddCommands() throw(...);                      // 0x00f63650
 void __cdecl SWARM_TerrainDistributeCreate();     // 0x00f65320
 void __cdecl FUN_00f63d50();                      // 0x00f63d50
-void __cdecl FUN_00f63170();                      // 0x00f63170
+extern "C" void __cdecl FUN_00f63170() throw(...);                      // 0x00f63170
 void __cdecl FUN_00fc4eb0();                      // 0x00fc4eb0
 
 int g_TerrainBrushField18_00fc19a0 = 2;        // 0x015b0994
@@ -173,7 +173,7 @@ bool __stdcall FUN_00fc19a0(int unused)
     g_TerrainScriptCommands_00fc19a0 = desc;
 
     desc.mpName = 0;
-    desc.mpHandler0 = (void*)FUN_00f63650;
+    desc.mpHandler0 = (void*)SWARM_TerrainDistributeAddCommands;
     desc.mpHandler1 = (void*)SWARM_TerrainDistributeCreate;
     desc.mpHandler2 = (void*)FUN_00f63d50;
     desc.mpHandler3 = (void*)FUN_00f63170;

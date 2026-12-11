@@ -22,7 +22,7 @@ extern Settings* g_settings;           // 0x015fd918
 // ---- items of slice s005a8d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
 #pragma intrinsic(_InterlockedExchange)
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);  // 0x00f47380
 inline void* operator new(size_t, void* p) { return p; }
 namespace EA {
@@ -493,7 +493,7 @@ public:
 struct cGameModeManager { };                      // 0x00801BB0
 cGameModeManager* GameModeManager();                                             // 0x0067CAB0
 struct cTutorialFlags { void SetFlags(uint32_t propID, uint32_t mask, bool value); };   // 0x00676ED0
-cTutorialFlags* TutorialFlags();                                                 // 0x00675250
+extern "C" cTutorialFlags* GetController_00675250() throw(...);                                                 // 0x00675250
 struct cAppSettings { char pad_0[0x118]; int mbDisableTutorials; };
 struct cAppPropertiesHolder { char pad_0[0x3c]; cAppSettings* mpSettings; };
 extern cAppPropertiesHolder* sAppProperties;   // 0x015FD918
@@ -534,7 +534,7 @@ virtual void Unk16();
 uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key);  // 0x005a8f80 (stays in the slice: not this object's)
 
 // @ 0x005a8ed0
-bool GetPropertyListForResource(EA::ResourceMan::Key key, SP::cPropertyList_s005a_8d20** ppList)
+extern "C" bool GetPropertyListForResource(EA::ResourceMan::Key key, SP::cPropertyList_s005a_8d20** ppList) throw(...)
 {
     EA::AutoRefCount_s005a_8d20<SP::cResource> resource;
     if (SP::ResourceManager()->GetResource(key, resource.AsPPTypeParam(), 0, 0, 0, 0) && resource &&
@@ -618,7 +618,7 @@ bool SP::Editor::Launch(SP::Editor::cEditorLaunchData_s005a_8d20* pData)
     case (int)0x1d2ec0a0: case (int)0x1d2ec0a4: case (int)0x1d2ec0a5: case (int)0x1d2ec0a6: case (int)0x1d2ec0a7: editorIndex = 5; break;
     }
     if (!sAppProperties->mpSettings->mbDisableTutorials && editorIndex)
-        TutorialFlags()->SetFlags(0xd082675a, 1 << editorIndex, true);
+        GetController_00675250()->SetFlags(0xd082675a, 1 << editorIndex, true);
     return true;
 }
 

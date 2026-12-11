@@ -18,11 +18,19 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 #include "SP/Pollen/cTransactionQueue.h"
 #include "position.h"
 #include "XML_Memory_Handling_Suite.h"
+void f_47410(void*, void*);  // 0x00f47410
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
+struct WString {  // defined in SPGonzago/_at_00420000.cpp
+    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 namespace eastl { wchar_t const* CharTypeStringRFindFirstNotOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*); }  // 0x00549840
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(wcscmp)
@@ -35,10 +43,10 @@ struct XML_ParserStruct_s0061_4050;
 typedef XML_ParserStruct_s0061_4050* XML_Parser;
 extern "C" int XML_Parse(XML_Parser p, const char* s, int len, int isFinal);
 extern "C" void XML_ParserFree(XML_Parser p);
-extern "C" int XML_GetErrorCode(XML_Parser p);
+extern "C" int FUN_00903b40(XML_Parser p) throw(...);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 inline void* operator new(unsigned int, void* p) { return p; }
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00926020 (ZoneObject::operator new)
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00926020 (ZoneObject::operator new)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 struct IRefCounted {
     virtual int AddRef();
@@ -95,7 +103,7 @@ struct string16 {
     }
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
         const size_type n = (size_type)(pEnd - pBegin);
-        AllocateSelf(n + 1);
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
         mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
@@ -104,11 +112,7 @@ struct string16 {
             if (mpBegin) operator delete[](mpBegin);
         }
     }
-    void AllocateSelf(size_type n);                      // 0x00429760
-    string16& erase(size_type position, size_type n);   // 0x004228e0
     size_type find_first_not_of(const wchar_t* p, size_type pos) const;   // 0x00579af0
-    void resize(size_type n);                            // 0x00429520
-    void append(const wchar_t* b, const wchar_t* e);     // 0x00429580
     void RangeInitialize(const wchar_t* p);              // 0x00579a90 (string(const wchar_t*))
     static int Compare(const wchar_t* a, const wchar_t* b, size_type n) {
         for (; n > 0; ++a, ++b, --n)
@@ -152,7 +156,7 @@ struct HandlerRange {
     HandlerPair* first;
     HandlerPair* second;
 };
-HandlerPair* lower_bound(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less c);
+extern "C" HandlerPair* lower_bound_00614a30(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less c) throw(...);
 struct HandlerMap {
     HandlerPair* mpBegin;
     HandlerPair* mpEnd;
@@ -166,7 +170,7 @@ struct HandlerMap {
 extern HandlerMap gElementHandlers;   // 0x015f5088
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; char color; char side; };
 struct StrNode : RBNode { StrPair mValue; };
-void RBTreeInsert(RBNode* n, RBNode* parent, RBNode* anchor, int side);   // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(RBNode* n, RBNode* parent, RBNode* anchor, int side) throw(...);   // 0x009216a0
 struct StrMapIter { StrNode* mpNode; StrMapIter() {} StrMapIter(StrNode* n) : mpNode(n) {} };  // user ctors: returned through a hidden pointer, as retail does
 struct StrMap {
     char pad0[4];
@@ -250,7 +254,7 @@ struct cPollenAsset : IRefCounted {
     u64 GetId() const { return mId; }
     char mData[0x130 - 0x20];       // +0x20
     cPollenAsset(u64 id);           // 0x00612f00
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00f473a0
     void SetData(uint32_t a, uint32_t b, void* c);   // 0x00613140
 };
 struct AssetEntry {
@@ -288,7 +292,7 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" int XML_Parse(XML_Parser p, const char* s, int len, int isFinal);
 extern "C" void XML_ParserFree(XML_Parser p);
-extern "C" int XML_GetErrorCode(XML_Parser p);
+extern "C" int FUN_00903b40(XML_Parser p) throw(...);
 extern HandlerMap gElementHandlers;   // 0x015f5088
 
 // ---- items of slice s00614f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -327,13 +331,11 @@ struct string16_s0061_4f20 {
     }
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
         const size_type n = (size_type)(pEnd - pBegin);
-        AllocateSelf(n + 1);
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
         mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     void RangeInitialize(const wchar_t* p);                       // 0x00579a90 (string(const wchar_t*))
-    void AllocateSelf(size_type n);                               // 0x00429760
-    string16_s0061_4f20& erase(size_type position, size_type n);            // 0x004228e0
     size_type find_first_not_of(const wchar_t* p, size_type pos) const;   // 0x00579af0
     __forceinline size_type find_last_not_of(const wchar_t* p, size_type position, size_type n) const {
         const wchar_t* const pBegin = mpBegin;
@@ -404,7 +406,6 @@ struct HandlerMap_s0061_4f20 {
     int pad4;
     char16less_s0061_4f20 mCompare;     // +0x14
     HandlerRange_s0061_4f20 equal_range(const wchar_t* const& k);             // 0x00614d20
-    void reserve(size_type n);                                     // 0x00614c40
     HandlerPair_s0061_4f20* vector_insert(HandlerPair_s0061_4f20* pos, const HandlerPair_s0061_4f20& v);   // 0x00676370
     HandlerInsertResult insert(const HandlerPair_s0061_4f20& value);          // 0x00615080
     void clear() {
@@ -591,7 +592,7 @@ int SP::Pollen::cServerResponse::GetAccessFlags() const
 int SP::Pollen::cServerResponse_s0061_4050::GetState() const
 {
     if (mbOpen) {
-        if (mParseStatus != 1) return XML_GetErrorCode(mpXMLParser);
+        if (mParseStatus != 1) return FUN_00903b40(mpXMLParser);
         return 0;
     }
     return -2;
@@ -621,7 +622,7 @@ __declspec(noinline) StrPair::StrPair(const StrPair& x) : first(x.first), second
 }
 
 // @ 0x00614a30
-HandlerPair* lower_bound(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less compare)
+extern "C" HandlerPair* lower_bound_00614a30(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less compare) throw(...)
 {
     int nLength = (int)(last - first);
     while (nLength > 0) {
@@ -639,7 +640,7 @@ HandlerPair* lower_bound(HandlerPair* first, HandlerPair* last, const wchar_t* c
 // @ 0x00614ab0
 void SP::Pollen::cServerResponse_s0061_4050::GetStatus()
 {
-    mCharacterData.erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
+    ((WString*)&mCharacterData)->Erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
     if (mCharacterData.compare(kSuccessText) == 0) {
         mnReturnCode = 0;
         return;
@@ -677,7 +678,7 @@ StrPair MakeStrPair(string16 a, string16 b)
 HandlerRange HandlerMap::equal_range(const wchar_t* const& k)
 {
     HandlerRange r;
-    HandlerPair* it = lower_bound(mpBegin, mpEnd, k, mCompare);
+    HandlerPair* it = lower_bound_00614a30(mpBegin, mpEnd, k, mCompare);
     if (it != mpEnd && !mCompare(k, it->first)) {
         r.first = it;
         r.second = it + 1;
@@ -691,7 +692,7 @@ HandlerRange HandlerMap::equal_range(const wchar_t* const& k)
 // @ 0x00614da0
 void SP::Pollen::cServerResponse_s0061_4050::CharacterData(SP::Pollen::cServerResponse_s0061_4050* self, const wchar_t* s, int len)
 {
-    self->mCharacterData.append(s, s + len);
+    ((WStr_s0042_92a0*)&self->mCharacterData)->Append((unsigned short const*)s, (unsigned short const*)(s + len));
 }
 
 // @ 0x00614dc0
@@ -706,7 +707,7 @@ StrMapIter StrMap::DoInsertValueImpl(RBNode* pNodeParent, const StrPair& value, 
         side = 1;
     StrNode* n = (StrNode*)operator new[](0x30, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (&n->mValue) new (&n->mValue) StrPair(value);
-    RBTreeInsert(n, pNodeParent, &mAnchor, side);
+    RBTreeInsert_009216a0(n, pNodeParent, &mAnchor, side);
     ++mnSize;
     StrMapIter it(n);
     return it;
@@ -730,7 +731,7 @@ const wchar_t* SP::Pollen::cServerResponse_s0061_4050::GetField(const wchar_t* n
 // @ 0x00614ed0
 void SP::Pollen::cServerResponse_s0061_4050::StartElement(SP::Pollen::cServerResponse_s0061_4050* self, const wchar_t* name)
 {
-    self->mCharacterData.resize(0);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&self->mCharacterData)->resize(0);
     HandlerRange r = gElementHandlers.equal_range(name);
     if (r.first != r.second && r.first != gElementHandlers.mpEnd) {
         typedef void (__thiscall *Fn)(void*);
@@ -798,8 +799,8 @@ void StrMap_s0061_4f20::DoNukeSubtree(StrNode_s0061_4f20* pNode)
 // @ 0x00615180
 void SP::Pollen::cServerResponse_s0061_4f20::DefaultEndTag(const wchar_t* tag)
 {
-    mCharacterData.erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
-    mCharacterData.erase(mCharacterData.find_last_not_of(L" \t\n\f\r") + 1, (size_type)-1);
+    ((WString*)&mCharacterData)->Erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
+    ((WString*)&mCharacterData)->Erase(mCharacterData.find_last_not_of(L" \t\n\f\r") + 1, (size_type)-1);
     mFieldDict.insert(MakeStrPair(string16_s0061_4f20(tag), mCharacterData));
 }
 
@@ -861,8 +862,8 @@ bool SP::Pollen::cServerResponse::SetPosition(long position, EA::IO::PositionTyp
 // @ 0x00615520
 void SP::Pollen::cServerResponse_s0061_4f20::IDListElement()
 {
-    mCharacterData.erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
-    mCharacterData.erase(mCharacterData.find_last_not_of(L" \t\n\f\r") + 1, (size_type)-1);
+    ((WString*)&mCharacterData)->Erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
+    ((WString*)&mCharacterData)->Erase(mCharacterData.find_last_not_of(L" \t\n\f\r") + 1, (size_type)-1);
     mAssetList.push_back(mCharacterData);
 }
 
@@ -879,22 +880,21 @@ void SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse()
 }
 
 // the game's allocator entry points that XML_ParserCreate_MM is given
-extern void* __cdecl XMLAlloc(size_t size);                  // 0x006abeb0
-extern void* __cdecl XMLRealloc(void* p, size_t size);       // 0x00900b10
-extern void __cdecl XMLFree(void* p);                        // 0x00f47410
+extern "C" void* __cdecl FUN_006abeb0(size_t size) throw(...);                  // 0x006abeb0
+extern "C" void* __cdecl FUN_00900b10(void* p, size_t size) throw(...);       // 0x00900b10
 
 // @ 0x006155f0
 void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
 {
     HandlerPair_s0061_4f20 p;
     gStartHandlers.clear();
-    gStartHandlers.reserve(2);
+    ((HandlerMap*)&gStartHandlers)->DoReallocate(2);
     SetHandler(p, L"AssetIdList", &SP::Pollen::cServerResponse_s0061_4f20::Noop);             // L"AssetIdList"
     gStartHandlers.insert(p);
     SetHandler(p, L"PollinatorResponse", &SP::Pollen::cServerResponse_s0061_4f20::StartPollinatorResponse);   // L"PollinatorResponse"
     gStartHandlers.insert(p);
     gEndHandlers.clear();
-    gEndHandlers.reserve(4);
+    ((HandlerMap*)&gEndHandlers)->DoReallocate(4);
     SetHandler(p, L"Id", &SP::Pollen::cServerResponse_s0061_4f20::IDListElement);    // L"Id"
     gEndHandlers.insert(p);
     SetHandler(p, L"AssetIdList", &SP::Pollen::cServerResponse_s0061_4f20::Noop);             // L"AssetIdList"
@@ -903,9 +903,9 @@ void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
     gEndHandlers.insert(p);
     SetHandler(p, L"Status", &SP::Pollen::cServerResponse_s0061_4f20::GetStatus);        // L"Status"
     gEndHandlers.insert(p);
-    gXMLMemorySuite.malloc_fcn = XMLAlloc;
-    gXMLMemorySuite.realloc_fcn = XMLRealloc;
-    gXMLMemorySuite.free_fcn = XMLFree;
+    gXMLMemorySuite.malloc_fcn = FUN_006abeb0;
+    gXMLMemorySuite.realloc_fcn = FUN_00900b10;
+    gXMLMemorySuite.free_fcn = (void (__cdecl*)(void*))&f_47410;
     gbDictInit = true;
 }
 
@@ -923,3 +923,8 @@ void* PollenResponsePairsVector::insert(void* pos, const void* value)
     (void)pos; (void)value;
     return pos;
 }
+
+// globals this file uses, with the values the game starts with
+XML_Memory_Handling_Suite_s0061_4f20 gXMLMemorySuite;  // 0x015f4e78
+HandlerMap_s0061_4f20 gEndHandlers;  // 0x015f5024
+HandlerMap gElementHandlers;  // 0x015f5088

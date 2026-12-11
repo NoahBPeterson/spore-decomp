@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 0071e390  370  SP::WriteMesh: complete stream writer; frame/local layout (byte buffer slot) differs from original
 0071e600  338  budget walk over primitives with inline AutoRefCount assign: complete; type range test compiles to unsigned-range trick and regalloc differs
-0071e7d0  143  Rec20 range assignment with refcounted member: complete; original strength-reduces src/dest pointers and spills the old pointer; difftest still UNSUPPORTED: 0 valid inputs (random first/last never form a 0x20-stride range, every input faults or loops); added the // @ 0x0071e7d0 marker so the symbol is found
 0071ea40  394  vector<cFaceCluster>::DoInsertValues: complete; helper call arg slots and register choices differ (483 vs 470 bytes); difftest PASS (--inputs 1000 --alias 0.3; 62.5% coverage; WEAK at default 400 inputs) after adding the // @ marker
 0071f300  232  0x8c entry assignment loop: complete; ref-assign register allocation and spills differ

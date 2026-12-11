@@ -34,6 +34,39 @@ extern "C" char g_1567e48[];
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+struct FeedbackMgr {  // defined in SPGonzago/SPGameNounManager.cpp
+    int ClassifyById(unsigned int);  // 0x00b20790
+};
+struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
+    int Get();  // 0x00885c90
+};
+struct Noun_s00c3_1c50 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool Finish();  // 0x00c31c50
+};
+struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetIndex();  // 0x00c75420
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
+struct ISerializer;
+struct RelTree;
+void WriteVarMap(ISerializer*, RelTree*);  // 0x00d00ff0
+void NoOp();  // 0x00c2e4e0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
@@ -63,15 +96,14 @@ namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl EaFree(void* p);                                     // 0x00f47380
 extern "C" void* __cdecl MemCopyThunk(void* d, const void* s, unsigned n);    // 0x011e0744
 extern "C" void  __cdecl WriteUint32(void* stream, const uint32_t* v, int count, int endian); // 0x0093aa70
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern char kVarListDescB[];   // 0x01581f50
+extern "C" char kVarListDescB[];   // 0x01581f50
 extern char kEmptyStr[];         // 0x01667bac
-extern char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
-extern char vtbl_SlotMessage[];          // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];          // 0x013eb844
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(memcpy)
@@ -79,7 +111,6 @@ extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
 
 // ---- items of slice s00d00ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl EaFree(void* p);                                     // 0x00f47380
 extern "C" void* __cdecl MemCopyThunk(void* d, const void* s, unsigned n);    // 0x011e0744
 extern "C" void  __cdecl WriteUint32(void* stream, const uint32_t* v, int count, int endian); // 0x0093aa70
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
@@ -152,7 +183,6 @@ virtual void v18();
     char pad2[1];
     uint8_t mFlag89;             // +0x89
     void NotifyOther(Noun* o);   // 0x00c32830
-    void Finish();               // 0x00c31c50
     float GetPower();            // 0x00c31990
 };
 extern char kEmptyStr[];         // 0x01667bac
@@ -169,13 +199,12 @@ struct String {
         e = d + n;
         *d = 0;
     }
-    ~String() { if ((c - b) > 1 && b) EaFree(b); }
+    ~String() { if ((c - b) > 1 && b) operator delete[](b); }
     String& sprintf(const char* fmt, ...);        // 0x00472fe0 (cdecl, this pushed)
     void RangeInitialize(unsigned n);             // 0x00475ab0
 };
 struct cGameNounManager {
     Noun* GetPlayerCivilization();                 // 0x00b25fb0
-    void* GetNoun(uint32_t id);                    // 0x00b20790
     String UpdateDebugUI(void* noun);              // 0x00b20ee0
 };
 Noun* GetPlayerEmpire();                           // 0x01021300
@@ -192,8 +221,8 @@ namespace Messaging {
  IMessageServer* GetServer(); 
 }  // 0x00883860
 }
-extern char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
-extern char vtbl_SlotMessage[];          // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];          // 0x013eb844
 struct BehaviorMsg {
     const void* vptr; volatile long refCount; uint32_t slot0; uint32_t padA; uint32_t slot1; uint32_t body[7]; uint32_t arg; uint32_t padB; uint32_t mask; uint32_t padC;
 };
@@ -263,13 +292,11 @@ struct cRelObj32 {
 struct cRelationshipManager {
   u32  FUN_00d01ab0(u32 a, u32 b, u32 c, u32 d);   // 0x00d01ab0
   void* FUN_00d01410(u32 x);                       // 0x00d01410
-  float FUN_00d01470(u32 tree, u32 a, u32 b, u32 kind);   // 0x00d01470 (FindRelFeedback)
   u32  FindTree(u32 a, u32 b);                     // 0x00d01ab0 (same function as FUN_00d01ab0: retail passes it two ids)
   u8 IsAtWar(cEmpire* a, cEmpire* b);               // 0x00d01f50
 };
 cEmpire* __cdecl GetPlayerEmpire_s00d0_1f50();                // 0x01021300
 struct cTerrainSphere {
-  u32 FUN_00c75420();                            // 0x00c75420
 };
 struct cNounManager {
   cTerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
@@ -334,7 +361,6 @@ struct cTree {
   u8  pad10;                                     // 0x10
   u8  pad11[3];                                  // 0x11
   u32 f14;                                       // 0x14
-  void DoNukeSubtree(void* node);                // 0x009a9600
   void FUN_00ba8420(void* out, void* in, u32 flag);  // 0x00ba8420
 };
 struct cStreamInner {
@@ -378,7 +404,6 @@ struct IdVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    void reserve(int n);                          // FUN_00d01790
     void DoInsertValue(uint32_t* pos, const uint32_t& v);  // FUN_00b96600
     void push_back(const uint32_t& v) {
         if (mpEnd < mpCapacity) { uint32_t* p = mpEnd++; if (p) *p = v; }
@@ -422,7 +447,6 @@ namespace SP {
 struct tRelChainSub {
     uint8_t pad000[0x0c];                               // +0x00 .. +0x0b
 
-    void DoNukeSubtree(uint32_t id);                     // 0x009a9600
 };
 }
 namespace SP {
@@ -439,7 +463,6 @@ struct tRelNode {
 // ---- items of slice s00d04750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Sub04 {
   uint8_t mData[0x0c];                                   // +0x04 .. +0x0f
-  void FUN_00d03b10(void* arg);                          // 0x00d03b10 (ecx=this, stack arg)
   void FUN_00d048a0(void* src);                          // 0x00d048a0 (ecx=this, stack arg)
 };
 struct Elem20 {                                          // 0x20-byte vector element
@@ -449,7 +472,7 @@ struct Elem20 {                                          // 0x20-byte vector ele
   uint8_t  mTail[0x0c]; // +0x14 .. +0x1f
 };
 struct Pair { uint32_t mKey; };                          // key/value pair passed to vec ops
-Elem20* FUN_00d04f90(void* a, Elem20* end, void* b);      // 0x00d04f90 (cdecl)
+extern "C" Elem20* FUN_00d04f90(void* a, Elem20* end, void* b) throw(...);      // 0x00d04f90 (cdecl)
 Elem20* FUN_00d01210(Elem20* begin, Elem20* end, Pair* key, uint8_t flag); // 0x00d01210 (cdecl)
 struct Vec20 {
   Elem20*  mpBegin;     // +0x00
@@ -512,17 +535,12 @@ public:
 // ---- items of slice s00d06710 end
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void fn_00692ca0();
-extern "C" void fn_00b1fbf0();
-extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
 extern "C" void fn_00d022e0();
 extern "C" void fn_00d04aa0();
-extern "C" void fn_00d00ff0();
 extern "C" void fn_00d00c00();
 extern "C" void fn_00d03a40();
-extern "C" void fn_00c761c0();
-extern "C" void fn_00eafe40();
+extern "C" void WriteU32Vector() throw(...);
+extern "C" void PlayerMusic_FromString() throw(...);
 typedef void (__cdecl *fp)();
 struct T {
     const char* name;
@@ -663,7 +681,7 @@ RelData* RelBook::FindRel(RelTree* t, uint32_t a, uint32_t b)
         r = (RelData*)((char*)it + 0x18);
     return r;}
 
-extern char kVarListDescA[]; // 0x01582008
+extern "C" char kVarListDescA[]; // 0x01582008
 
 // @ 0x00d00ff0
 void __cdecl WriteVarMap(ISerializer* ser, RelTree* tree)
@@ -730,7 +748,7 @@ String RelBook::A1bb0(uint32_t a, uint32_t b)
     cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     bool same = (a == b);
     if (same) {
-        String name = nm->UpdateDebugUI(nm->GetNoun(a));
+        String name = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
         RelData* d = FindRel(A1ab0(a, b), a, b);
         if (d)
             result.sprintf("%s 0x%08x -> self = %.1f", name.b, a, (double)d->value);
@@ -739,8 +757,8 @@ String RelBook::A1bb0(uint32_t a, uint32_t b)
         return result;
     }
     NormalizePair(&a, &b);
-    String nameA = nm->UpdateDebugUI(nm->GetNoun(a));
-    String nameB = nm->UpdateDebugUI(nm->GetNoun(b));
+    String nameA = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
+    String nameB = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(b)));
     String val;
     bool has = FindRel(A1ab0(a, b), a, b) != 0;
     if (has)
@@ -792,8 +810,8 @@ void RelBook::A1e30(Noun* a, Noun* b)
         EA::Messaging::GetServer()->Post(0x4445d44, &msg, 0);
         ((SlotMessage*)&msg)->Destruct();
     }
-    a->Finish();
-    b->Finish();
+    ((Noun_s00c3_1c50*)a)->Finish();
+    ((Noun_s00c3_1c50*)b)->Finish();
 }
 
 // @ 0x00d01f20
@@ -827,7 +845,7 @@ __declspec(noinline) u8 __fastcall FUN_00d01f50(cRelationshipManager* self, void
 }
 
 // @ 0x00d01fb0
-u8 __fastcall FUN_00d01fb0(cRelationshipManager* self, void* dummy, cEmpire* a, cEmpire* b)
+extern "C" u8 __fastcall FUN_00d01fb0(cRelationshipManager* self, void* dummy, cEmpire* a, cEmpire* b) throw(...)
 {
   u32 x = self->FUN_00d01ab0((u32)a, (u32)b, (u32)a, (u32)b);
   cRelObj32* y = (cRelObj32*)self->FUN_00d01410(x);
@@ -870,11 +888,11 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
     void* a = p1->v4c();
     void* b = p2->v4c();
     FUN_00d009a0(&a, &b);
-    float f = self->FUN_00d01470(
-        self->FindTree((u32)a, (u32)b), (u32)a, (u32)b, 0x526e501);
+    float f = ((RelBook*)self)->FindRelFeedback(
+        (RelTree*)(self->FindTree((u32)a, (u32)b)), (u32)a, (u32)b, 0x526e501);
     if (!(f > 0.0f)) {
-      f = self->FUN_00d01470(
-          self->FindTree((u32)a, (u32)b), (u32)a, (u32)b, 0x526e504);
+      f = ((RelBook*)self)->FindRelFeedback(
+          (RelTree*)(self->FindTree((u32)a, (u32)b)), (u32)a, (u32)b, 0x526e504);
       if (!(f > 0.0f))
         return g_rel3;
     }
@@ -908,7 +926,7 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
     break;
   }
   if (p2->f89 != 0) {
-    u32 t = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->FUN_00c75420();
+    u32 t = ((cTerrainSphere_s00c7_5420*)((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
     if (t == 0) {
       r += g_rel2;
     } else if (t == 2) {
@@ -921,7 +939,7 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
 }
 
 // @ 0x00d022e0
-u8 __cdecl FUN_00d022e0(cCmdCtx* ctx, u32 key, cTree* tree)
+extern "C" u8 __cdecl FUN_00d022e0(cCmdCtx* ctx, u32 key, cTree* tree) throw(...)
 {
   u8 result = 1;
   if (tree->f14 == 0)
@@ -962,7 +980,7 @@ u8 __cdecl FUN_00d022e0(cCmdCtx* ctx, u32 key, cTree* tree)
 // @ 0x00d02440
 void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
 {
-  tree->DoNukeSubtree((eastl::rbtree_node_base*)tree->count);
+  ((WorldMapStorage*)tree)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)tree->count));
   void** head = (void**)((char*)tree + 4);
   *head = head;
   tree->root = head;
@@ -998,7 +1016,7 @@ void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
 }
 
 // @ 0x00d02570
-u8 __cdecl FUN_00d02570(cCmdCtx* ctx, u32 key, cTree* tree)
+extern "C" u8 __cdecl FUN_00d02570(cCmdCtx* ctx, u32 key, cTree* tree) throw(...)
 {
   u8 result = 1;
   if (tree->f14 == 0)
@@ -1040,7 +1058,7 @@ IdVec* GetRelationshipEvents()
 {
     uint32_t id;
     if (gRelationshipEvents.mpBegin == gRelationshipEvents.mpEnd) {
-        gRelationshipEvents.reserve(0x40);
+        ((V_00d01790*)&gRelationshipEvents)->f(0x40);
         id = 0x526e4e5; gRelationshipEvents.push_back(id);
         id = 0x526e4ee; gRelationshipEvents.push_back(id);
         id = 0x526e4f2; gRelationshipEvents.push_back(id);
@@ -1127,9 +1145,7 @@ namespace SP {
 struct cPeaceTerrainSphere {
 };
 struct cPeaceNounManager {
-    cPeaceTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
-cPeaceNounManager* NounManagerForPeace();
 }
 
 // @ 0x00d038e0
@@ -1156,11 +1172,11 @@ void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpi
         civilizationA->CacheRemoveEnemy(civilizationB);
         civilizationB->CacheRemoveEnemy(civilizationA);
         if (civilizationB == player) {
-            ((SP::cPlayer_s00c7_7380*)SP::NounManagerForPeace()->GetCurrentTerrainSphere())->NoteWarEndedWithPlayer(civilizationA);
+            ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->NoteWarEndedWithPlayer(civilizationA);
         }
     }
-    ((Noun*)civilizationA)->Finish();
-    ((Noun*)civilizationB)->Finish();
+    ((Noun_s00c3_1c50*)civilizationA)->Finish();
+    ((Noun_s00c3_1c50*)civilizationB)->Finish();
 }
 
 // @ 0x00d03b10
@@ -1173,7 +1189,7 @@ void __thiscall tRelSub::FUN_00d03b10(tRelNode* pNode)
         tRelNode* pNext = pNode->mpNext;
         tRelChainSub& sub = pNode->mSub;
         while (pChild) {
-            sub.DoNukeSubtree(pChild->mId);
+            ((WorldMapStorage*)&sub)->DoNukeSubtree((eastl::rbtree_node_base*)pChild->mId);
             tRelChild* pChildNext = pChild->mpNext;
             delete[] pChild;
             pChild = pChildNext;
@@ -1258,7 +1274,7 @@ int Vec20::FUN_00d051e0(void* a1, void* a2)
     SubStep* p = (SubStep*)&e->mSub;
     unsigned n = (((unsigned)((char*)mpEnd - (char*)e)) - 1 >> 5) + 1;
     do {
-      p->mSub.FUN_00d03b10(p->mField10);
+      ((SP::tRelSub*)&p->mSub)->FUN_00d03b10((SP::tRelNode*)p->mField10);
       ++p;
     } while (--n);
   }
@@ -1295,7 +1311,7 @@ int Vec20::FUN_00d05560(Pair* key)
       FUN_00d04f90(p + 1, end, p);
     mpEnd = mpEnd - 1;
     Elem20* q = mpEnd;
-    q->mSub.FUN_00d03b10(q->mField10);
+    ((SP::tRelSub*)&q->mSub)->FUN_00d03b10((SP::tRelNode*)q->mField10);
     return 1;
   }
   return 0;
@@ -1406,15 +1422,14 @@ struct TreeRoot {
 struct cTerrainSphere2 {
     bool GetFlag5(uint32_t id);                         // 0x00c7a890
 };
-struct cTerrainEditor2 { cTerrainSphere2* GetCurrentTerrainSphere(); };
-extern uint32_t GetPlayerEmpireID_d064b0();            // 0x01021090
-extern bool  FUN_00ba6650(uint32_t id);                // 0x00ba6650
+struct cTerrainEditor2 { };
+extern "C" bool  FUN_00ba6650(uint32_t id) throw(...);                // 0x00ba6650
 
 void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d064b0(void* p, uint32_t a1, uint32_t a2, float a3)
 {
     cTerrainEditor2* nounManager = (cTerrainEditor2*)SP::NounManager();
-    cTerrainSphere2* terrainSphere = nounManager->GetCurrentTerrainSphere();
-    uint32_t player = GetPlayerEmpireID_d064b0();
+    cTerrainSphere2* terrainSphere = ((cTerrainSphere2*)((SP::cTerrainEditor*)nounManager)->GetCurrentTerrainSphere());
+    uint32_t player = SP::GetPlayerEmpireID();
     TreeRoot* root = (TreeRoot*)p;
     Node0* node = (Node0*)root->mAnchor.left;
     p = &root->mAnchor;
@@ -1468,7 +1483,6 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d068c0(uint32_t a1, uint3
 struct PlAllyNoun {
 };
 struct PlStarMgr {
-    int GetHomeStarEmpireId();   // 0x00885c90
 };
 void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire * allianceId)
 {
@@ -1503,10 +1517,10 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire *
         EA::Messaging::GetServer()->Post(0x4445d43, &msg, 0);
         ((SlotMessage*)&msg)->Destruct();
     }
-    ((Noun*)civB)->Finish();
-    ((Noun*)pOther)->Finish();
+    ((Noun_s00c3_1c50*)civB)->Finish();
+    ((Noun_s00c3_1c50*)pOther)->Finish();
     uint32_t idHome = civB->mPoliticalID;
-    if ((int)idHome == ((PlStarMgr*)SP::StarManager())->GetHomeStarEmpireId()) {
+    if ((int)idHome == ((C_00885c90*)SP::StarManager())->Get()) {
         ((cRelationshipManager_s00d0_58a0*)this)->FUN_00d068c0(player->mPoliticalID, 0x68b2938, 1.0f);
     }
 }
@@ -1523,8 +1537,8 @@ void __thiscall cCountedSlot::FUN_00d06c30(int first, int value)
 // @ 0x013621a0
 void FUN_013621a0()
 {
-    gRelationshipsMemberDesc = T("mRelationships", 0x56920bau, 0x24, fn_00692ca0, fn_00d04aa0, fn_00d00ff0, fn_00c2e4e0, fn_00692fb0, fn_00d00c00, fn_00d022e0);
-    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, fn_00692ca0, fn_00d03a40, fn_00c761c0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00eafe40);
+    gRelationshipsMemberDesc = T("mRelationships", 0x56920bau, 0x24, (void (__cdecl*)())&Info_AddOffset, fn_00d04aa0, (void (__cdecl*)())&WriteVarMap, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00d00c00, fn_00d022e0);
+    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, (void (__cdecl*)())&Info_AddOffset, fn_00d03a40, WriteU32Vector, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, PlayerMusic_FromString);
 }
 
 // @ 0x00d038a0
@@ -1539,7 +1553,6 @@ bool RelBook::GetFlag8(uint32_t a, uint32_t b)
 }
 
 struct RelationshipPlanet {
-    unsigned int FindEmbassy(); // 0x00ce6950
 };
 RelationshipPlanet* GetRelationshipPlanet(); // 0x010212a0
 struct RelationshipSnapshot {
@@ -1548,7 +1561,6 @@ struct RelationshipSnapshot {
     void Assign(const RelationshipSnapshot* source); // 0x00d049d0
 };
 struct RelationshipSnapshotVector {
-    int Erase(const unsigned int* key); // 0x00d05560
     RelationshipSnapshot* Index(const unsigned int* key); // 0x00d055d0
 };
 struct RelationshipCountMap {
@@ -1565,8 +1577,8 @@ struct RelationshipSnapshotManager {
 // @ 0x00d056c0
 void RelationshipSnapshotManager::Capture(const RelationshipSnapshotManager* source)
 {
-    unsigned int key = GetRelationshipPlanet()->FindEmbassy();
-    snapshots.Erase(&key);
+    unsigned int key = ((unsigned int)((::cStarRecordRef_s00ce_6950*)GetRelationshipPlanet())->GetCommContext());
+    ((Vec20*)&snapshots)->FUN_00d05560((Pair*)&key);
     RelationshipSnapshot* destination = snapshots.Index(&key);
     destination->Assign(&source->current);
     unsigned int count = snapshots.Index(&key)->count;
@@ -1593,7 +1605,7 @@ void RelBook::ClearEvents(uint32_t a, uint32_t b)
     RelData* data = FindRel(tree, first, second);
     if (!data) data = InsertRel(tree, first, second);
     RelationshipFeedbackTree* feedback = reinterpret_cast<RelationshipFeedbackTree*>(reinterpret_cast<char*>(data) + 8);
-    ((WorldMapStorage*)feedback)->DoNukeSubtree((eastl::rbtree_node_base*)feedback->root);
+    ((WorldMapStorage*)feedback)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)feedback->root));
     feedback->last = &feedback->first;
     feedback->first = &feedback->first;
     _ReadWriteBarrier();
@@ -1626,8 +1638,8 @@ float RelBook::FindRelFeedback(RelTree* tree, uint32_t a, uint32_t b, uint32_t k
     return result;
 }
 
-extern const char kRelationshipAllocatorName[]; // 0x013f09b4
-extern const char kRelationshipAllocatorFile[]; // 0x013ebb38
+extern "C" const char g_simulatorName_13f09b4[]; // 0x013f09b4
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38
 struct RelationshipEventTree {
     void Copy(const RelationshipEventTree* source); // 0x00d01a40
 };
@@ -1645,7 +1657,7 @@ struct RelationshipNodeFactory {
 // @ 0x00d03e90
 void* RelationshipNodeFactory::Create(const RelationshipNodePayload* value)
 {
-    char* node = static_cast<char*>(operator new[](0x3c, kRelationshipAllocatorName, 0, 0, kRelationshipAllocatorFile, 0xd1));
+    char* node = static_cast<char*>(operator new[](0x3c, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1));
     RelationshipNodePayload* payload = reinterpret_cast<RelationshipNodePayload*>(node + 0x10);
     if (payload) {
         payload->first = value->first;
@@ -1657,7 +1669,7 @@ void* RelationshipNodeFactory::Create(const RelationshipNodePayload* value)
     return node;
 }
 
-extern "C" void __cdecl InsertRelationshipTreeNode(RBNode* node, RBNode* parent, RBNode* anchor, int side); // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(RBNode* node, RBNode* parent, RBNode* anchor, int side) throw(...); // 0x009216a0
 struct RelationshipInsertionTree {
     unsigned int allocator;
     RBNode anchor;
@@ -1674,7 +1686,7 @@ Iter RelationshipInsertionTree::Insert(RBNode* parent, const RelationshipNodePay
         (first = value->first, _ReadWriteBarrier(),
          !(parentKey[0] > first || (!(parentKey[0] < first) && value->second < parentKey[1])));
     RBNode* node = static_cast<RBNode*>(reinterpret_cast<RelationshipNodeFactory*>(this)->Create(value));
-    InsertRelationshipTreeNode(node, parent, &anchor, side);
+    RBTreeInsert_009216a0(node, parent, &anchor, side);
     ++size;
     return Iter(node);
 }
@@ -1701,3 +1713,6 @@ int RelBook::GetRelLevel(uint32_t a, uint32_t b, int flag)
     if (result <= mDislikedThreshold && result > mHatedThreshold) return 1;
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+IdVec gRelationshipEvents;  // 0x0169d410

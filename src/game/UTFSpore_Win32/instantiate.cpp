@@ -16,6 +16,29 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
+struct Elem8;
+struct ParticleSelectEntry;
+struct D_00455cf0 {  // defined in SPBake/_at_00455cf0.cpp
+    int FUN_00455cf0(int);  // 0x00455cf0
+};
+struct CallbackRegistry_00475580 {  // defined in SPGonzago/_at_00475580.cpp
+    void RegisterX(unsigned int);  // 0x00475580
+};
+struct PairVector_s0056_a0e0 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    void* AllocCopy(int, unsigned int, unsigned int);  // 0x0056a0e0
+};
+struct VecE8 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void DoInsertValuesE8(Elem8*, unsigned int, Elem8 const&);  // 0x004cef00
+};
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
+struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
+    void Reset();  // 0x00409c00
+};
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 void operator delete[](void*);  // 0x00f47380
 struct RangeFreeVector {  // defined in SPGonzago/_at_00420000.cpp
     void FreeRange();  // 0x004208f0
@@ -42,8 +65,7 @@ __declspec(dllimport) void __cdecl memmove(void* dst, const void* src, unsigned 
 
 void* EASTL_Allocate(void* alloc, uint bytes, uint align, uint flags);        // 0x0042dee0
 void  operator delete(void* p);                                               // 0x00f47380
-void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
-                   const char* pFile, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(unsigned int, void* p) { return p; }
 
 namespace eastl {
@@ -79,7 +101,7 @@ struct E8 {
     float a, b;
     E8(const E8& o) : a(o.a), b(o.b) {}
 };
-E8* __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dest);               // 0x004763a0
+extern "C" E8* __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...);               // 0x004763a0
 
 template<class In, class Out>
 inline Out PairCopyBackwardImpl(In first, In last, Out result)
@@ -205,7 +227,6 @@ struct NodeVec {
     void* mpOverflow;
     char  mFixed[0x40];
     NodeVec* Construct();                                                     // 0x004727a0
-    NodeVec* ConstructFrom(const NodeVec& src);                               // 0x00455cf0
     void     Destroy();                                                       // 0x0045daf0
 };
 struct RbTree {
@@ -376,7 +397,6 @@ struct SpAlloc {
 struct RefObj {
     int vptr;
     int mnRefCount;
-    void Release();                                                           // 0x00453540
 };
 struct ThreadedObject {
     void Release();                                                           // 0x00404f90
@@ -391,7 +411,7 @@ struct TargetPtr {
     RefObj* mp;
     TargetPtr() : mp(0) {}
     TargetPtr(RefObj* p) : mp(0) { Init(p); }
-    ~TargetPtr() { if (mp) mp->Release(); }
+    ~TargetPtr() { if (mp) ((EA::RefCountTemplate<int>*)mp)->Release(); }
     TargetPtr& Init(RefObj* p);                                               // 0x0041ccc0
 };
 struct PartTransform {
@@ -430,7 +450,6 @@ struct RangeSink {
 struct FixedTransformVec {
     cSPTransform* mpBegin;
     cSPTransform* mpEnd;
-    bool empty() const;                                                       // 0x00526430
 };
 template<class T>
 struct HandleVec {
@@ -497,7 +516,6 @@ struct HandleState {
     uint32_t mStateHeader[6];     // +0x00 .. +0x17
     int      mbDone;              // +0x18
     int      mnNext;              // +0x1c
-    void Continue(EditorHandles* h);                                          // 0x00475580
     void Finish(EditorHandles* h);                                            // 0x00478260
 };
 int  CountTarget(void* res, int key);                                         // 0x0071dd80
@@ -548,7 +566,7 @@ void __fastcall VectorPushBackU32(void* vec, int unused, const unsigned& v);  //
 
 Vec3f* __cdecl SubV3(Vec3f* out, const Vec3f* a, const Vec3f* b);             // 0x0041db10
 Vec3f* __cdecl AbsV3(Vec3f* out, const Vec3f* in);                            // 0x0050a880
-int    __cdecl DominantAxis(const Vec3f* v);                                  // 0x004fddb0
+extern "C" int    __cdecl MaxIndex(const Vec3f* v) throw(...);                                  // 0x004fddb0
 
 cSPVector2& operator+=(cSPVector2& a, const cSPVector2& b);                   // 0x0050e570
 cSPVector2& operator*=(cSPVector2& a, const float& s);                        // 0x0050d020
@@ -573,7 +591,6 @@ struct PairSet {
     unsigned int size() const;                                                // 0x00474050
     Pair2& operator[](unsigned int i) { return mpBegin[i]; }
     void push_back(const Pair2& v);                                           // 0x005402c0
-    void erase(Pair2* first, Pair2* last);                                    // 0x00530c80
 };
 
 template <class T>
@@ -663,7 +680,6 @@ struct SkinChartPtrVec {
 
     SkinChartPtrVec(const Alloc& a) : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(a) {}
     SkinChartPtrVec& operator=(const SkinChartPtrVec& o);                     // 0x0050d4e0
-    bool empty() const;                                                       // 0x00526430
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     SkinChart*& operator[](unsigned int i) { return mpBegin[i]; }
     SkinChart* const& operator[](unsigned int i) const { SkinChart* const* p = mpBegin + i; return *p; }
@@ -684,8 +700,6 @@ struct SkinScratchVec {
     ScratchInfo* end() { return mpEnd; }
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     const ScratchInfo& operator[](unsigned int i) const { const ScratchInfo* p = mpBegin + i; return *p; }
-    ScratchInfo* erase(ScratchInfo* first, ScratchInfo* last);                // 0x00530c80
-    void insert(ScratchInfo* pos, unsigned int n, const ScratchInfo& value);  // 0x004cef00
     void resizeTC(unsigned int n);                                            // 0x004cd440
     void resize(unsigned int n)                                               // 0x0050da10
     {
@@ -695,9 +709,9 @@ struct SkinScratchVec {
             value.chart_tc_idx = 0;
             unsigned int diff = n - size();
             ScratchInfo* pos = mpEnd;
-            insert(pos, diff, value);
+            ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(pos), diff, (*(Elem8 const*)&(value)));
         } else {
-            erase(mpBegin + n, mpEnd);
+            ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)(mpBegin + n), (ParticleSelectEntry*)mpEnd);
         }
     }
     void Destroy();                                                           // 0x0045daf0
@@ -713,8 +727,7 @@ inline void FillScratchEntries(ScratchInfo* first, ScratchInfo* last, const Scra
 struct SkinBounds {
     Vec3f mMin;
     Vec3f mMax;
-    SkinBounds() { MakeEmpty(); }
-    void MakeEmpty();                                                         // 0x00409c00 (cSPBoundingBox::MakeEmpty)
+    SkinBounds() { ((BoundingBox*)this)->Reset(); }
 };
 
 struct GmeRefCount {
@@ -822,7 +835,7 @@ int SkinnerMesh::ComputeTriangleTextureFacing(int face)
     SubV3(&d1, p1, p0);
     Cross((cSPVector3*)&cross, (cSPVector3 const*)&d1, (cSPVector3 const*)&d2);
     AbsV3(&abs, &cross);
-    int idx = DominantAxis(&abs);
+    int idx = MaxIndex(&abs);
     float c = idx == 0 ? cross.x : (idx == 1 ? cross.y : cross.z);
     return idx * 2 + (c < 0.0f ? 1 : 0);
 }
@@ -1006,10 +1019,7 @@ struct PairVector {
     P2*      mpCapacity;    // 0x08
     uint32_t mAlloc;        // 0x0c
 
-    P2*  AllocCopy(uint32_t n, const P2* first, const P2* last);              // 0x0056a0e0
-    void DoInsertValues(P2* position, uint32_t n, const P2& value);           // 0x004cef00
-    void insert(P2* position, uint32_t n, const P2& value) { DoInsertValues(position, n, value); }
-    void EraseRange(P2* first, P2* last);                                     // 0x00530c80
+    void insert(P2* position, uint32_t n, const P2& value) { ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(position), n, (*(Elem8 const*)&(value))); }
 
     PairVector& operator=(const PairVector& x);
     void resize(uint32_t n);
@@ -1035,7 +1045,7 @@ struct TripleVector {
     TripleVector& operator=(const TripleVector& x);
 };
 
-T12* __cdecl UninitCopy12(T12* first, T12* last, T12* dest);                  // 0x0050eb40
+extern "C" T12* __cdecl FUN_0050eb40(T12* first, T12* last, T12* dest) throw(...);                  // 0x0050eb40
 inline void DoFree12(T12* p)
 {
     if (p && static_cast<const uint32_t*>(static_cast<const void*>(p))[-1]) {
@@ -1112,8 +1122,8 @@ struct FloatVec {
     uint32_t* DoAllocateAndCopy(uint32_t n, uint32_t* first, uint32_t* last); // 0x0042e5b0
 };
 
-void QuickSort0E(int* first, int* last, int n, uint8_t cmp);                  // 0x0050f950
-void InsertionSortB(int* first, int* last, uint8_t cmp);                      // 0x0050fb30
+extern "C" void QuickSortCmp(int* first, int* last, int n, uint8_t cmp) throw(...);                  // 0x0050f950
+extern "C" void InsertionSortSimpleCmp(int* first, int* last, uint8_t cmp) throw(...);                      // 0x0050fb30
 
 // ---------------------------------------------------------------------------
 // cSPUIStringConfig (0x00b26d00)
@@ -1175,7 +1185,7 @@ unsigned* RbUIntMap2::find_or_insert(const unsigned* key)
         value.mKey = *key;
         value.mValue = 0;
         NodeVec scratchB;
-        scratchB.ConstructFrom(scratchA);
+        ((::D_00455cf0*)&scratchB)->FUN_00455cf0((int)(&(scratchA)));
         RbIter out;
         insert(&out, found, &value);
         found = out;
@@ -1262,7 +1272,7 @@ inline void Destruct8Wrap_004763a0(E8* first, E8* last, E8* dest)
 }
 
 // @ 0x004763a0
-E8* UninitCopy8Destruct(E8* first, E8* last, E8* dest)
+extern "C" E8* UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...)
 {
     E8* const pResult = UninitCopy8Wrap_004763a0(first, last, dest);
     Destruct8Wrap_004763a0(first, last, dest);
@@ -1345,7 +1355,7 @@ void EditorHandles::Update(HandleState* st)
             if (res) {
                 int tri0 = model->triCount();
                 unsigned uv0 = model->uvCount();
-                if (bBack == 0 && fixedRef.empty())
+                if (bBack == 0 && ((VectorU32*)&fixedRef)->empty())
                     ApplyResource(res, model, 0);
                 else if (bBack == 0)
                     ApplyResource(res, model, &fixedRef.mpBegin[slot]);
@@ -1384,7 +1394,7 @@ void EditorHandles::Update(HandleState* st)
         st->mnNext = idx;
     }
     if (st->mnNext < nCount * 2) {
-        st->Continue(this);
+        ((::CallbackRegistry_00475580*)st)->RegisterX((unsigned int)(this));
     } else {
         st->mbDone = 1;
         st->Finish(this);
@@ -1582,7 +1592,7 @@ void SkinnerMesh::DiscoverCharts()
         region->t_min = kFloatMax;
         region->t_max = -kFloatMax;
         region->packing_flags = 0;
-        pending.erase(pending.mpBegin, pending.mpEnd);
+        ((::ParticleSelectVector*)&pending)->erase((ParticleSelectEntry*)pending.mpBegin, (ParticleSelectEntry*)pending.mpEnd);
         qPos = 0;
         err = AllocateTextureCoordinate(f * 3, region, -1);
         err = AllocateTextureCoordinate(f * 3 + 1, region, -1);
@@ -1916,7 +1926,7 @@ void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
     for (unsigned i = 0; i < static_cast<unsigned>(otherV); i++)
         mNonManifoldEdgeIndices.mpBegin[oldVerts + i] = other.mNonManifoldEdgeIndices[i] + startIdx;
 
-    if (!other.mTextureCharts.empty()) {
+    if (!((VectorU32*)&other.mTextureCharts)->empty()) {
         mChartBoundaryIndices.resizeFill(newTotalIdx, -1);
         ScratchSlots<2>();
         mTextureCharts.resize(other.mTextureCharts.size() + cCount);
@@ -1964,7 +1974,7 @@ PairVector& PairVector::operator=(const PairVector& x)
     if (&x != this) {
         uint32_t n = static_cast<uint32_t>(x.mpEnd - x.mpBegin);
         if (n > static_cast<uint32_t>(mpCapacity - mpBegin)) {
-            P2* const pNewData = AllocCopy(n, x.mpBegin, x.mpEnd);
+            P2* const pNewData = ((P2*)((::PairVector_s0056_a0e0*)this)->AllocCopy(n, (unsigned int)(x.mpBegin), (unsigned int)(x.mpEnd)));
             ScratchPad<9>();
             eastl::destruct(mpBegin, mpEnd);
             DoFree8(mpBegin, static_cast<uint32_t>(mpCapacity - mpBegin));
@@ -1990,7 +2000,7 @@ void PairVector::resize(uint32_t n)
         insert(mpEnd, n - static_cast<uint32_t>(mpEnd - mpBegin), P2());
         ScratchPad<6>();
     } else {
-        EraseRange(mpBegin + n, mpEnd);
+        ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)(mpBegin + n), (ParticleSelectEntry*)mpEnd);
     }
 }
 
@@ -2007,7 +2017,7 @@ TripleVector& TripleVector::operator=(const TripleVector& x)
             mpCapacity = mpBegin + n;
         } else if (static_cast<uint32_t>(mpEnd - mpBegin) < n) {
             Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-            UninitCopy12(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            FUN_0050eb40(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
             Copy(x.mpBegin, x.mpEnd, mpBegin);
             for (T12* p = mpBegin + n; p < mpEnd; ++p) {}
@@ -2039,7 +2049,7 @@ void ChartRowVector::push_back(const ChartRow& value)
 }
 
 // @ 0x0050e4b0
-int* Unique(int* first, int* last)
+extern "C" int* Unique(int* first, int* last) throw(...)
 {
     first = AdjacentFind(first, last);
     if (first != last) {
@@ -2071,12 +2081,12 @@ void SortCmp(int* first, int* last, uint8_t cmp)
         int i = 0;
         for (int n = static_cast<int>((last - first) >> 2); n != 0; n >>= 1)
             ++i;
-        QuickSort0E(first, last, i * 2 - 2, cmp);
+        QuickSortCmp(first, last, i * 2 - 2, cmp);
         if (static_cast<int>((last - first) >> 2) < 0x1d) {
             InsertionSortCmp((Keyed**)first, (Keyed**)last, cmp);
         } else {
             InsertionSortCmp((Keyed**)first, (Keyed**)(first + 0x1c), cmp);
-            InsertionSortB(first + 0x1c, last, cmp);
+            InsertionSortSimpleCmp(first + 0x1c, last, cmp);
         }
     }
 }

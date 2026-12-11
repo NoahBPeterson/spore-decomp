@@ -6,6 +6,12 @@
 #include "game/types.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
+struct V_00999fb0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void FUN_00999fb0(unsigned int);  // 0x00999fb0
+};
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 void operator delete[](void*);  // 0x00f47380
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
@@ -52,7 +58,6 @@ inline void FreeWString(WString& s) {
 struct ByteVector {      // eastl::vector<unsigned char>
     uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity;
     ByteVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    void resize(unsigned n);          // 0x004c0410
     void clear();
 };
 inline void ByteVector::clear() {
@@ -151,7 +156,7 @@ virtual void c35();
     virtual void c36();
     virtual void* c37();
 };
-IHandler::~IHandler() {}
+inline IHandler::~IHandler() {}
 class IMEServer {
 public:
 virtual void v00();
@@ -214,7 +219,7 @@ public:
     bool AssignComposition(const wchar_t* s, int len);   // @ 0084aab0
     bool SetCompositionData(const wchar_t* s, int len);  // @ 0084ab80
 };
-IMEServerWin32::IMEServerWin32() {
+inline IMEServerWin32::IMEServerWin32() {
 }
 // ---- items of slice s00849f70 end
 
@@ -279,7 +284,6 @@ struct CharPtrVec {
     wchar_t** mpBegin;   // +0x00
     wchar_t** mpEnd;     // +0x04
     wchar_t** mpCapacity;// +0x08
-    void resize(unsigned nCount);                                           // 0x00999fb0
 };
 struct IMECompositionStringDataEx_s0084_af40 {
     // The candidate vector lives at +0x90 absolute, i.e. at +0x24 of this object.  The two vector
@@ -579,7 +583,7 @@ void IMEServer::WriteCompositionString(HWND hwnd, int a, int b, unsigned flags)
         return;
     if (flags & 0x10) {
         LONG n = ImmGetCompositionStringW(h, 0x10, 0, 0);
-        mCompData.mTextAttributeData.resize((unsigned)n);
+        ((D_004c0410*)&mCompData.mTextAttributeData)->FUN_004c0410((unsigned)n);
         if (n > 0)
             ImmGetCompositionStringW(h, 0x10, mCompData.mTextAttributeData.mpBegin,
                                      (unsigned)(mCompData.mTextAttributeData.mpEnd - mCompData.mTextAttributeData.mpBegin));
@@ -651,7 +655,7 @@ void IMECompositionStringDataEx_s0084_af40::RebuildCandidates()
     }
     unsigned nCount = (unsigned)(mCandidates.mpEnd - mCandidates.mpBegin);
     mnStringDataArrayLength = nCount;
-    mPtrs.resize(nCount);
+    ((::V_00999fb0*)&mPtrs)->FUN_00999fb0(nCount);
 
     for (unsigned i = 0; i < mnStringDataArrayLength; ++i) {
         WString_s0084_af40* pStr = &mCandidates.mpBegin[i];

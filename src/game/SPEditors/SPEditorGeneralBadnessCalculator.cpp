@@ -20,6 +20,11 @@
 #include <math.h>
 #include "SP/Accessor.h"
 namespace SP {
+class cSPEditorLimbJoint_s0048_4e40 {  // defined in SPBake/_at_00480000.cpp
+public:
+    SP::cSPEditorLimbJoint_s0048_4e40* GetUpperUpperJoint();  // 0x00485900
+}; }
+namespace SP {
 struct cSPEditorBlock_s0043_a460 {  // defined in SPBake/_at_00430000.cpp
     float Length2();  // 0x0043a500
 }; }
@@ -76,7 +81,6 @@ public:
     cSPVector3 mOriginalPosition;  // +0x34
     void GetUpperDirection(cSPVector3* out, int n);  // 0x00487e90
     void GetLowerDirection(cSPVector3* out, int n);  // 0x004878e0
-    cSPEditorLimbJoint_s005a_7d00* GetOtherJoint();             // 0x00485900
 };
 }
 namespace SP {
@@ -137,8 +141,8 @@ cSPEditorGeneralBadnessCalculator::~cSPEditorGeneralBadnessCalculator()
 }  // namespace SP
 
 uint32_t g_151042c = 0x40606500;   // property group id of the editor tuning lists
-extern float g_15d1168;      // float returned for a property that is missing or of another type
-extern bool g_15d115d;       // bool returned for a property that is missing or of another type
+extern "C" float kDefaultFloatValue;      // float returned for a property that is missing or of another type 0x015d1168
+extern bool gDefaultBoolValue;       // bool returned for a property that is missing or of another type  // 0x015d115d
 namespace SP {
 struct Property_s005a_7930 {   // one value of a property list; the value is inline unless the array/pointer flags are set
     char mInline[0x10];                        // +0x00 (the first dword holds the pointer when mFlags & 0x30)
@@ -146,8 +150,8 @@ struct Property_s005a_7930 {   // one value of a property list; the value is inl
     char pad11;
     unsigned short mType;                      // +0x12
     void* ValueAddress() { return (mFlags & 0x30) ? *(void**)this : (mType ? (void*)this : 0); }
-    float GetFloat() { return (mType == 0xd || mType == 0x10) ? *(float*)ValueAddress() : g_15d1168; }
-    bool GetBool() { return (mType == 1 || mType == 0x10) ? *(bool*)ValueAddress() : g_15d115d; }
+    float GetFloat() { return (mType == 0xd || mType == 0x10) ? *(float*)ValueAddress() : kDefaultFloatValue; }
+    bool GetBool() { return (mType == 1 || mType == 0x10) ? *(bool*)ValueAddress() : gDefaultBoolValue; }
 };
 struct cTuningList_s005a_7930 {
     virtual int AddRef();
@@ -208,7 +212,7 @@ void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(cSPEditor
     if (maxLen < up || maxLen < lo || up < minLen || lo < minLen)
         mInvalidLength = fabsf(lo * 10.0f + up);
     cSPVector3 P(j->mOriginalPosition.x, j->mOriginalPosition.y, j->mOriginalPosition.z);
-    cSPEditorLimbJoint_s005a_7d00* j2 = j->GetOtherJoint();
+    cSPEditorLimbJoint_s005a_7d00* j2 = ((cSPEditorLimbJoint_s005a_7d00*)((SP::cSPEditorLimbJoint_s0048_4e40*)j)->GetUpperUpperJoint());
     float nx = -c.x, ny = -c.y, nz = -c.z;
     float d = -((U.y * ny + nx * U.x) + nz * U.z);
     float cp = ((nx * a.x + nz * a.z) + ny * a.y) + d;

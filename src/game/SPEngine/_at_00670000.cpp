@@ -1,3 +1,6 @@
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 // src/game/SPEngine/_at_00670000.cpp
 // Object file: SPEngine/_at_00670000.obj.
 // D3D9 register helpers and the register-table setup that feeds them.
@@ -35,7 +38,6 @@ extern D3D9Device* g_016f89d0;  // 0x016f89d0: D3D9 device object (vtable owner)
 
 struct Allocator {  // name is a guess
   void* Alloc(unsigned int size, int a, int b, int c, int d, int e);
-  void Free(void* p);
 };
 extern Allocator* g_16c8b44;  // 0x016c8b44
 
@@ -161,5 +163,5 @@ extern "C" void* __cdecl FUN_0067d230(void* opaque, unsigned int items, unsigned
 // @ 0x0067d260
 extern "C" void __cdecl FUN_0067d260(void* opaque, void* p)
 {
-  g_16c8b44->Free(p);
+  ((::MemPool*)g_16c8b44)->Release((int)(p));
 }

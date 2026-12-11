@@ -4,9 +4,14 @@
 
 #include "game/types.h"
 #include "SP/cSPMission.h"
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+    void FUN_00c47180(unsigned int);  // 0x00c47180
 }; }
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
     HashTableCtl* Reset();  // 0x00ba7bd0
@@ -31,7 +36,6 @@ struct Prop_c4e390 {
     char pad[0x12];
     short mType;                               // +0x12
     u8*  FUN_0041e920();                       // Property::GetBool
-    u32* FUN_0041ea00();                       // Property::GetUInt
 };
 struct IPropList_c4e390 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); 
@@ -53,7 +57,7 @@ void Mission_c4e390::FUN_00c4e390(u8* pb, u32* pu, u8* pflag)
     if (IPropList_c4e390* pl = mpPropList) {
         Prop_c4e390* prop;
         if (pl->GetProperty(0x1f707861u, &prop) && prop->mType == 10)
-            *pu = *prop->FUN_0041ea00();
+            *pu = *((EA::Variant*)prop)->GetUint32();
     }
     if (IPropList_c4e390* pl = mpPropList) {
         Prop_c4e390* prop;
@@ -71,9 +75,6 @@ struct SearchFilter_c4e440 {
     u32 mPad14[13];                            // +0x14
 };
 struct MissionOps_c4e440 {
-    u32   ReadTargetPlanetType();              // 0x00c45b40
-    void* GetTargetPlanet();                   // 0x00970b30
-    void  FUN_00c47180(void* record);          // 0x00c47180
 };
 // @ 0x00c4e440
 char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
@@ -84,12 +85,12 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
     u32 localFlag = 0;
     ((Mission_c4e390*)ecx_this)->FUN_00c4e390((u8*)((char*)ecx_this + 0x1f4), &localFlag, (u8*)((char*)ecx_this + 0x1f5));
     MissionOps_c4e440* ops = (MissionOps_c4e440*)ecx_this;
-    u32 type = ops->ReadTargetPlanetType();
+    u32 type = ((SP::cSPMission*)ops)->ReadTargetPlanetType();
     if (type != 0x2ca33bdbu) {
         void* rec = ((SP::cSPMission_s00c4_6ab0*)ops)->GetPlanetRecordFromTargetType(type);
         if (rec)
-            ops->FUN_00c47180(rec);
-        if (ops->GetTargetPlanet() == 0) {
+            ((SP::cSPMission_s00c4_6ab0*)ops)->FUN_00c47180((unsigned int)(rec));
+        if (((SP::cSPMission*)ops)->GetTargetPlanet() == 0) {
             SearchFilter_c4e440 filter;
             ((HashTableCtl*)&filter)->Reset();
             filter.mFlags = 0;
@@ -112,7 +113,7 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
                 ((TwoArrayOwner*)&filter)->Free();
                 return 0;
             }
-            ops->FUN_00c47180(r);
+            ((SP::cSPMission_s00c4_6ab0*)ops)->FUN_00c47180((unsigned int)(r));
             ((TwoArrayOwner*)&filter)->Free();
         }
     }

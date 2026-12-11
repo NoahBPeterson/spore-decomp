@@ -69,7 +69,7 @@ struct HeapString16 : string16_s006b_5770 {
         mpEnd = gEmptyStringRep;
         mpCapacity = gEmptyStringRep + 1;
     }
-    static void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+    static void* operator new(unsigned size, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00f473a0
 };
 }
 namespace eastl {
@@ -233,19 +233,19 @@ struct cStringDetokenizer : ITokenTranslator {
 };
 }
 namespace App {
-int  ITokenTranslator::AddRef() { return 1; }
+inline int  ITokenTranslator::AddRef() { return 1; }
 }
 namespace App {
-int  ITokenTranslator::Release() { return 0; }
+inline int  ITokenTranslator::Release() { return 0; }
 }
 namespace App {
-void* ITokenTranslator::Cast(uint32_t) { return 0; }
+inline void* ITokenTranslator::Cast(uint32_t) { return 0; }
 }
 namespace App {
-bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
+inline bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
 }
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);                          // 0x011e0744
-void __cdecl copy_backward_ool(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* destEnd); // 0x005c1dc0
+extern "C" void __cdecl FUN_005c1dc0(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* destEnd) throw(...); // 0x005c1dc0
 static inline unsigned CharStrlen16(const wchar16* p)
 {
     return wcslen((const wchar_t*)p);
@@ -320,7 +320,7 @@ void App::TranslatorVector::DoInsertValue(App::intrusive_ptr* pos, const App::in
         if (pValue >= pos && pValue < mpEnd)
             ++v;
         ::new (mpEnd) intrusive_ptr(mpEnd[-1]);
-        copy_backward_ool(pos, mpEnd - 1, mpEnd);
+        FUN_005c1dc0(pos, mpEnd - 1, mpEnd);
         *pos = *v;
         ++mpEnd;
     } else {

@@ -22,7 +22,7 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?ForceBabiesToIdle@cSPPlayMode@@QAEXH@Z  006296e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_006298b0@cSPPlayMode@@QAEXI@Z  006298b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_00629bd0@cSPPlayMode@@QAEMPAUCreatureStruct@@@Z  00629bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?FUN_00629d90@@YGXHH@Z  00629d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  _FUN_00629d90@8  00629d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ??0cSPPlayModeAnimation@@QAE@XZ  0062b0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ??1cSPPlayModeAnimation@@QAE@XZ  0062b160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062bec0@PM@@QAEXXZ  0062bec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

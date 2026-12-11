@@ -29,10 +29,10 @@ extern float  g_1485548;                               // 0x01485548 (1.5f)
 float g_1474a84 = 0.0375f;                               // 0x01474a84 (0.0375f)
 float g_157c70c = 15.0f;                               // 0x0157c70c
 float kStimulusMaxDuration = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
-extern void*  g_1699ab8;                               // 0x01699ab8
+extern "C" void*  gVehicleTicker;                               // 0x01699ab8
 extern char   g_1654c10, g_1654c04;                    // 0x01654c10 / 0x01654c04
-extern void*  g_1474a70[];                             // 0x01474a70 table
-extern void*  g_1474a5c[];                             // 0x01474a5c table
+extern "C" void*  g_1474a70[];                             // 0x01474a70 table
+extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -66,6 +66,82 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "EA/Swarm/SwarmMath.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Owner;
+struct Src;
+void FUN_00ae72d0(Owner*, Src*);  // 0x00ae72d0
+struct ContextInfo;
+struct RefObj3;
+struct Vec;
+struct cTribeList;
+struct Opaque_s00ae_6930 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00ae6930();  // 0x00ae6930
+};
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct cCivilization_s00be_f6c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    cTribeList* GetTribes();  // 0x00bef6c0
+};
+struct C_00bfc380 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void* F(unsigned int);  // 0x00bfc380
+};
+struct CSlot38_s00bf_c470 {  // defined in SPGonzago/SmallFunctions.cpp
+    void DoC470(bool);  // 0x00bfc470
+};
+struct PropHost_s00c4_1d00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Get34b(unsigned int) const;  // 0x00c41d00
+};
+struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
+    ContextInfo* GetContext();  // 0x00c41ec0
+};
+struct LocoPart_s00c4_21b0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetLocomotion(RefObj3*);  // 0x00c421b0
+};
+struct City_s00c8_e810 {  // defined in SPGonzago/SmallFunctions.cpp
+    Vec* GetMembers();  // 0x00c8e810
+};
+struct Loco_s00d2_0610 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetVelocity();  // 0x00d20610
+};
+struct cCity_s00fa_0e00 {  // defined in SPTerrain/SmallFunctions.cpp
+    int* GetLocation();  // 0x00fa0e00
+};
+bool FUN_00c7e9f0(void*, void**);  // 0x00c7e9f0
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+void FormatVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695010
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+void NoOp();  // 0x00c2e4e0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadObjectPtr_017f243b(Simulator::ISerializerReadStream*, void*); }  // 0x00aca060
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set3(float*);  // 0x00c88670
+    void Set4(float*);  // 0x00c886d0
+};
+struct cTargetList {  // defined in SPGonzago/_at_00c70000.cpp
+    void Update();  // 0x00c7dcb0
+};
+struct PB_s00f1_ae10 {  // defined in SPGonzago/_at_00f10000.cpp
+    void Event(void*, void*);  // 0x00f1aff0
+};
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
 void operator delete[](void*);  // 0x00f47380
 struct IUnknown_s00a0_3da0;
 namespace SP { struct cInt3; }
@@ -118,7 +194,7 @@ struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
 }; }
 struct cSPVector3;
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 void FUN_00c9f130(void*);  // 0x00c9f130
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -135,7 +211,7 @@ struct Vec3_s00ca_cf40;
 bool SimTrySpawn(SimSpawnOut*, SimObjA*, Vec3_s00ca_cf40 const*, SimSpawnSrc*);  // 0x00cadc20
 struct SimPanel;
 void SimPanelReset(SimPanel*);  // 0x00cadb50
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cIPropertyManager; class cSPToolManager; }
 namespace SP {
 cIPropertyManager* PropertyManager();  // 0x0067de30
@@ -152,8 +228,8 @@ extern float g_negmask;                                 // 0x013eb8b0 (0x8000000
 // ---- items of slice s00c9ef20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_1699b08, g_1699b0c, g_1699b10;         // 0x01699b08..
 extern void*  g_16c7aa4;                               // 0x016c7aa4
-extern void*  g_1474a50[];                             // 0x01474a50 table
-extern void*  g_1474a44[];                             // 0x01474a44 table
+extern "C" void*  g_1474a50[];                             // 0x01474a50 table
+extern "C" void*  g_1474a44[];                             // 0x01474a44 table
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef unsigned long long u64;
@@ -556,12 +632,12 @@ extern const float kModeScaleA;             // 0x01474900
 extern const float kModeScaleB;             // 0x01474904
 extern const float kModeScaleC;             // 0x01474908
 extern const float kModeScaleD;             // 0x0147490c
-extern const float kExtraRadius;            // 0x013eb95c
+extern const float g_13eb95c;            // 0x013eb95c
 extern const float kAreaScale;              // 0x013ec5b4
 extern const float kTwo;                    // 0x01470f1c
 extern const float kHalf;                   // 0x01471064
 extern const float kRealOne;                // 0x01485720
-extern const uint32_t kRadiusTable1[];      // 0x01474a28
+extern "C" const uint32_t kRadiusTable1[];      // 0x01474a28
 extern const uint32_t kRadiusTable2[15] = { 0x7d433fad, 0x8f963dcb, 0x441cd3e6, 0x9ad7d4aa, 0x1f2a25b6, 0x449c040f, 0xf670aa43, 0x2a5147a9, 0x1a4e0708, 0xc0b74287, 0xc0b74287, 0xc0b74287, 0, 0, 0 };      // 0x014749ec
 struct Float3 { float x, y, z; };
 struct Vt05 {
@@ -622,7 +698,6 @@ virtual void v50();
 virtual void v54();
     virtual bool  Slot58();                 // +0x58
 
-    void* Find(uint32_t id);                // 0x00c41d00
     bool  Write(void* ar);                  // 0x00c448a0
     void  SetValue(float v, int n);         // 0x00c9ece0
     void  SetProperty(float v, int n);      // 0x00c41d20
@@ -635,7 +710,6 @@ struct cCombatant : Vt21 {
     uint32_t pad04[(0x38 - 4) / 4];         // +0x04
     float    mValue;                        // +0x38
 
-    void* Find(uint32_t id);                // 0x00bfc380
     bool  Write(void* ar);                  // 0x00bfc4a0
     float GetValue();                       // 0x00bfc490
 };
@@ -717,7 +791,6 @@ virtual void v58();
     uint32_t mFieldD24;                     // +0xd24
     uint32_t mFieldD28;                     // +0xd28
 
-    void*  BaseFind(uint32_t id);           // 0x00b18460
     bool   BaseWriteAsText(void* ar);       // 0x00bfc860
     char   BaseRemoveOwner();               // 0x00bfc3a0
     bool   BaseWrite(void* ar);             // 0x00b18590
@@ -760,8 +833,6 @@ struct cCivilization {
 };
 struct cGameNounManager {
     int GetPlayerEmpireOrMinus1();          // 0x00b1f9d0
-    cCivilization* GetPlayerCivilization(); // 0x00b25fb0
-    cCivilization* Func00b25f40(int id);    // 0x00b25f40
 };
 cCivModeStrategy* CivModeStrategyGet();     // 0x00cf74c0
 void PropertyPairRead(const uint32_t* pair, float* outFirst, float* outSecond);  // 0x00eed0b0
@@ -772,7 +843,7 @@ extern "C" void  __stdcall FUN_00c9ff40(int, float*, float*);     // 0x00c9ff40
 extern "C" void* __cdecl FUN_00eed0b0(void*, float*, float*);       // 0x00eed0b0 PropertyPairRead
 extern "C" void* __cdecl SP_PlanetModel();                          // 0x00b3d350
 extern "C" int   __cdecl SP_GetAverageRadius(void*, const void*);   // 0x00b7e840
-extern "C" void* __cdecl SP_LayerManager();                         // 0x0067cb20
+extern "C" void* __cdecl ShadowWorld() throw(...);                         // 0x0067cb20
 extern "C" void* __cdecl FUN_00c6f660(void*);                       // 0x00c6f660
 extern "C" bool  __cdecl FUN_00c9f490(void*, void*);                // 0x00c9f490 (ret 8)
 extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f0
@@ -782,15 +853,15 @@ extern "C" void* __cdecl FUN_00b3d310(void*, const void*, void*);   // 0x00b3d31
 float gQuarterSineScale;
 float gQuarterSineStep;
 extern float g_0157c908;     // cached vector (init -1.0f)
-extern float g_0157c914;     // cached vector (init -1.0f)
+extern "C" float g_0157c914;     // cached vector (init -1.0f) 0x0157c914
 extern const float g_13eb1bc;   // -1.0f
 float kFloatRoundMagic = 12582912.0f;   // not const: cl would fold the value into the code, and retail loads it
-extern const float g_1471064;   // 0.5f
+extern const float DAT_01471064;   // 0.5f  // 0x01471064
 extern const float g_1470f1c;   // 2.0f
 extern const float g_157d284;   // 8.0f
 extern const float g_140e87c;   // 0.6666667f
-extern const float g_1477fbc;   // 200.0f
-extern float g_01677840[];      // 16-entry (float,float) quarter-sine table
+extern "C" const float DAT_01477fbc;   // 200.0f  // 0x01477fbc
+extern "C" float gSinCosTable[];      // 16-entry (float,float) quarter-sine table  // 0x01677840
 typedef void  (__thiscall* TFnV)(void*);
 typedef void  (__thiscall* TFnVV)(void*, void*);
 typedef void  (__thiscall* TFnVF)(void*, float);
@@ -971,7 +1042,6 @@ struct cVehicleState {
     int   mFlags;              // +0x5fc
 };
 struct cToolManager {
-    void  FUN_00c421b0(void* p);   // 0x00c421b0
     void  FUN_00c43fe0(void* p);   // 0x00c43fe0
 };
 struct cFlyingLocomotion {
@@ -1020,7 +1090,7 @@ struct cVehicle_s00ca_2210 {
 // ---- items of slice s00ca3030 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_14853e0;   // 0x014853e0
 extern const float g_1486114;   // 0x01486114
-extern const float g_13ec4b4;   // 0x013ec4b4
+extern const float g_013ec4b4;   // 0x013ec4b4
 #pragma intrinsic(sin, cos, sqrt)
 struct Vector3 {
     float x, y, z;
@@ -1119,7 +1189,7 @@ public:
     uint8_t mSpatialFlag;                        // +0xab  (read by 0x00ca31f0)
     uint8_t pad0ac[0xd0 - 0xac];
     // +0xd0: the property-owning sub-object; its +0x90 pointer is handed to
-    // SP::GetPropertyAsTransformArray.
+    // SP::FUN_006a0c30.
     uint8_t pad0d0[0x90];
     uint32_t mPropertyList;                      // +0x160
     uint8_t pad164[0x218 - 0x164];
@@ -1266,7 +1336,7 @@ Vector3_s00ca_46c0 g_AxisRoll;  // 0x0169a2a4
 float __cdecl SignedAngle(const Vector3_s00ca_46c0* a, const Vector3_s00ca_46c0* b, const Vector3_s00ca_46c0* axis);   // 0x0069b760
 float __cdecl ApproachAngle(float current, float target, float step);                 // 0x0069b840
 Vector3_s00ca_46c0* __cdecl RotateByQuat(Vector3_s00ca_46c0* out, const Vector3_s00ca_46c0* v, const Quaternion* q);   // 0x0059aed0
-Quaternion* __cdecl QuatMul(Quaternion* out, const Quaternion* a, const Quaternion* b); // 0x007dcb00
+extern "C" Quaternion* __cdecl FUN_007dcb00(Quaternion* out, const Quaternion* a, const Quaternion* b) throw(...); // 0x007dcb00
 struct ICameraState {
 virtual void s0();
 virtual void s1();
@@ -1329,7 +1399,7 @@ __forceinline void RotateAbout(Quaternion& cur, const Vector3_s00ca_46c0& axis, 
     q.z = s * axis.z;
     q.w = c;
     Quaternion out;
-    cur = *QuatMul(&out, &cur, &q);
+    cur = *FUN_007dcb00(&out, &cur, &q);
 }
 // ---- items of slice s00ca46c0 end
 
@@ -1560,7 +1630,7 @@ Vector3 gVehicleInvalidPosition;
 float g_1400a58 = 128.0f;         // 0x01400a58
 unsigned int g_list_a_flags = 0;     // 0x01699adc
 int g_list_a_data[3];            // 0x01699ac8
-extern int g_list_a_alt;                // 0x0169a104
+extern "C" int g_list_a_alt;                // 0x0169a104
 unsigned int g_list_b_flags = 0;     // 0x01699af8
 extern void* g_list_b_cell;             // 0x01699ae0
 void* g_list_b_zero = 0;             // 0x01699af0
@@ -1570,7 +1640,6 @@ struct ExtObj {
     void __thiscall ResetModel();                       // 0x00ca42c0
     void __thiscall ResetCreature();                    // 0x00ca3f20
     void* __thiscall GetProfile(void* key);             // 0x004df550
-    void __thiscall SetByte(unsigned char value);       // 0x00bfc470
     void __thiscall SetFlags(int, int, float, int);     // 0x00bc97f0
     void* __thiscall Get74(void* self);                 // 0x00f3f950
     void* __thiscall GetData();                         // 0x00b18530
@@ -1582,8 +1651,7 @@ struct EastlString {
 };
 void __cdecl FUN_013c4400(void);
 void __cdecl FUN_013c4420(void);
-void* __cdecl FUN_00401090(void);                       // editor species manager
-void* __cdecl FUN_00a206f0(void);                       // EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT(void) throw(...);                       // EA::Audio::GetSystemAT
 void __cdecl FUN_00421cf0(void* message);               // SlotMessage::Destruct
 void __cdecl FUN_00d9a290(int a, void* b, void* c, void* d);
 void* __cdecl FUN_00883860(void);                        // EA::Messaging::GetServer
@@ -1620,13 +1688,12 @@ struct NounContainer {
     void* mpEnd;                                                     // +0x04
 };
 struct Noun {
-    NounContainer* __thiscall GetContainer();                        // 0xbef6c0
 };
 struct cCity {
     Vec3_s00ca_6630* __thiscall GetVehicleSpawnPoint(Vec3_s00ca_6630* out, int kind);      // 0xbdca30
 };
 NounManager_s00ca_6630* __cdecl SP_NounManager();                               // 0xb3d300
-void* __cdecl FUN_00ac9310(NounContainer* c, Vec3_s00ca_6630* pos, bool flag);  // 0xac9310
+extern "C" void* __cdecl FUN_00ac9310(NounContainer* c, Vec3_s00ca_6630* pos, bool flag) throw(...);  // 0xac9310
 struct Timer {
     unsigned __int64 __thiscall GetElapsedTime();        // 0x00bc3190
     void __thiscall Restart();                           // 0x00bc3130
@@ -1728,13 +1795,13 @@ extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                      
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
 float g_01473c70 = 10.0f;   // 0x01473c70
 float g_013ef568 = 0.33f;   // 0x013ef568
-extern float g_01485720;   // 0x01485720  _HK_REAL_ONE
+extern "C" float DAT_01485720;   // 0x01485720  _HK_REAL_ONE
 extern float g_01470f1c;   // 0x01470f1c
 extern float g_013eb1bc;   // 0x013eb1bc
 extern char  g_01654c04;   // 0x01654c04
 extern wchar_t g_01667bac[];   // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA
-extern char  g_01667bad;   // 0x01667bad
-extern wchar_t g_01667bae[];   // 0x01667bae
+extern "C" char  g_1667bad;   // 0x01667bad
+extern "C" wchar_t g_1667bae[];   // 0x01667bae
 extern const wchar_t g_01565b2c[];  // 0x01565b2c
 extern const wchar_t g_01565b40[];  // 0x01565b40
 extern const wchar_t g_01565b54[];  // 0x01565b54
@@ -1798,7 +1865,6 @@ struct Opaque {
     void FUN_00c7d650();   // 0x00c7d650 dtor at +0x650
     void FUN_00ca75a0();   // 0x00ca75a0 dtor at +0xb68
     void FUN_00ca43e0();   // 0x00ca43e0 dtor at +0xc64
-    void FUN_00ae6930();   // 0x00ae6930 dtor at +0xb8c
     void FUN_00ca09f0(int); // 0x00ca09f0 deque init at +0xb2c
 };
 struct OpaqueInit { void FUN_00ca09f0(int n); };
@@ -1830,7 +1896,6 @@ struct cPlanetModel_s00ca_75e0 {
     void* FUN_00b88590(cSPVector3_s00ca_75e0* pos);     // 0x00b88590 GetContinent
 };
 struct cCity_s00ca_75e0 {
-    cSPVector3_s00ca_75e0* FUN_00fa0e00();  // 0x00fa0e00 GetPositionPtr
     void*       GetContinent();  // 0x00bd8210 GetContinent
 };
 struct OrderMgr { void FUN_00bcae90(); };  // 0x00bcb2a0 ctor / 0x00bcae90 dtor
@@ -2075,7 +2140,7 @@ struct Vector3_s00ca_8710 {
     }
 };
 struct Matrix3 { float m[9]; };
-Matrix3 MakeMatrixRows(const Vector3_s00ca_8710& a, const Vector3_s00ca_8710& b, const Vector3_s00ca_8710& c);   // 0x00afa0c0 (rows c, a, b)
+extern "C" Matrix3 FUN_00afa0c0(const Vector3_s00ca_8710& a, const Vector3_s00ca_8710& b, const Vector3_s00ca_8710& c) throw(...);   // 0x00afa0c0 (rows c, a, b)
 Quaternion QuaternionFromMatrix(const Matrix3& m);                              // 0x0046d660
 Quaternion NormalizedQuaternion(const Quaternion& q);                           // 0x00c64ad0
 struct cPlanetModel_s00ca_8710 {
@@ -2113,7 +2178,6 @@ struct ILocomotion_s00ca_8710 {
     virtual void vE0(int a, struct cMoveRequest* req); // +0xe0: this, int by value, one object by pointer
     PV2                                              // +0xe4 .. +0xe8
     virtual void OnPathFailed();                     // +0xec
-    LocoGoal* GetGoal();                             // 0x00c41ec0
     bool Forward(int a, float b, float c);           // 0x00ca9770
 };
 struct cLocomotionOwner_s00ca_8710 {
@@ -2125,7 +2189,6 @@ struct cLocomotionOwner_s00ca_8710 {
     bool mbStopped;                                  // +0xaf4
     uint8_t padaf5[7];
     bool mbAFC;                                      // +0xafc
-    int GetMoveType();                               // 0x00c9eaf0
     void ExecutePath();                              // 0x00ca72a0
     void GetOrbit(const Vector3_s00ca_8710* pos, float* radius, float* other); // 0x00c9ff40
 };
@@ -2154,11 +2217,8 @@ struct cPathLocomotion_s00ca_8710 {
     uint32_t pad90[0x10];
     float mT;                                        // +0xd0
 
-    void StartPathMode2(LocoGoal* goal);                                        // 0x00ca1c60
-    void Evaluate(void* path, float t, Vector3_s00ca_8710* pos, Vector3_s00ca_8710* dir);             // 0x00ca1dc0
     bool NextSegment();                                                         // 0x00ca2370
     bool ShouldStop(float dt);                                                  // 0x00ca28a0
-    bool WaitAtWaypoint(Waypoint* wp, float dt);                                // 0x00ca46c0
     void Steer(Vector3_s00ca_8710 dir, float dt, float speed, int accelSign);              // 0x00ca4f90
     void Turn(Vector3_s00ca_8710 dir, float dt);                                           // 0x00ca5b10
 
@@ -2305,12 +2365,12 @@ public:
 extern char kGameModeA;                                         // 0x01654c10
 extern char kTypeTribes;                                        // 0x018c6de8
 extern char kTypeTribes2;                                       // 0x018c43e8
-extern char kCreatureType;                                      // 0x013f94d4
+extern char g_13f94d4;                                      // 0x013f94d4
 extern "C" void* __cdecl memset(void*, int, size_t);
 extern const float kNormalizeEps;                                   // 0x013ec4b8
-extern const float kPathOne;                                        // 0x013eb8a0
-extern const float kPathTwo;                                        // 0x013eeda0
-extern const float kSpawnRadiusBias;                                // 0x013ec4d0
+extern "C" const float DAT_013eb8a0;                                        // 0x013eb8a0
+extern "C" const float kPathTwo;                                        // 0x013eeda0
+extern const float g_13ec4d0;                                // 0x013ec4d0
 struct Vec3_s00ca_cf40 { float x, y, z; };
 #define VSLOT(o, off) ((*(void***)(o))[(off) / 4])
 static __forceinline Vec3_s00ca_cf40* PosOf(void* o) { return ((Vec3_s00ca_cf40*(__thiscall*)(void*))VSLOT(o, 0x2c))(o); }
@@ -2374,12 +2434,12 @@ typedef void (__cdecl *GameDataFn)();
 struct NounMgr {
     GameDataVec* GetGameDataVector(GameDataFn a, GameDataFn b, GameDataFn c, GameDataFn d, void* type);  // 0x00b21340
 };
-void __cdecl fnA();     // 0x00cd7d10
-void __cdecl fnB();     // 0x00d3d420
+extern "C" void __cdecl CreateGameDataVector() throw(...);     // 0x00cd7d10
+extern "C" void __cdecl Fn_00d3d420() throw(...);     // 0x00d3d420
 void __cdecl fnC();     // 0x00ae72d0
 void __cdecl fnD();     // 0x00b1e500
 void __cdecl fnE();     // 0x00acdff0
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct SimList { void** mBegin; void** mEnd; };
 struct SimSingleton {
     char data[0x58];
@@ -2406,7 +2466,6 @@ struct Tribe {
     char pad2[0x354 - 0x121];
     void** mAgentsBegin;                                        // +0x354
     void** mAgentsEnd;                                          // +0x358
-    MemberVec* GetMembers();                                    // 0x00c8e810
     void Attach(Gauge* g);                                      // 0x00be2390
     void Detach(Gauge* g);                                      // 0x00be2420
 };
@@ -2593,7 +2652,6 @@ virtual void V54();
 virtual void V55();
 virtual void V56();
     virtual void SetDestination(const Vec3_s00ca_cf40& v, float radius);       // +0xe4
-    void* CreateSpawn();                                            // 0x00c41ec0
 };
 struct SimObjA : NormCtx {
     uint8_t pad00[0x34];
@@ -2760,8 +2818,6 @@ struct cLocomotiveObject_s00cb_02f0 {
     virtual cCreatureFlyer_s00cb_02f0* Cast(uint32_t type);     // +0xb8
     PV8 PV4
     virtual void StopMovement();                     // +0xec
-    cLocomotionRequest* GetRequest();                                       // 0x00C41EC0
-    const Vector3_s00cb_02f0* GetVelocity();                                           // 0x00D20610
 };
 struct cCreatureFlyer_s00cb_02f0 {
     uint32_t pad00[0x34 / 4];
@@ -2773,7 +2829,7 @@ struct cCreatureFlyer_s00cb_02f0 {
 };
 Vector3_s00cb_02f0 ProjectToFlightSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);         // 0x00CAE0E0
 Vector3_s00cb_02f0 AvoidSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);                   // 0x00CADB90
-Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt); // 0x00CADF50
+extern "C" Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt) throw(...); // 0x00CADF50
 bool SweepTest(cLocomotiveObject_s00cb_02f0* pObject, const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, Vector3_s00cb_02f0* pHit, int flags); // 0x00B53BC0
 struct LocoSteerParams {
     Vector3_s00cb_02f0 mVelocity;              // +0x00 (out)
@@ -2796,7 +2852,7 @@ struct cFlyingLocomotion_s00cb_02f0 {
 
 // ---- items of slice s00cb1110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_ReadWriteBarrier)
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define EASTL_ALLOCATOR_FILE \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct TraceCache
@@ -2886,13 +2942,11 @@ typedef void   (__thiscall *FnVp1v)(void*, void*);
 struct PathSlot;
 struct LocoSub34 {
     void** vt;                              // +0x00
-    PathSlot* __thiscall FUN_00c41ec0();    // 0x00c41ec0
 };
 struct RawLoco {
     void** vt;                              // +0x00
     char   pad04[0x1a0 - 0x04];
     float  mf1a0;                           // +0x1a0
-    PathSlot* __thiscall FUN_00c41ec0();    // 0x00c41ec0
     bool   __thiscall IsNearGoal();         // 0x00c42e20
     unsigned char __thiscall FUN_00c41ed0(float a, float b); // 0x00c41ed0
 };
@@ -3016,36 +3070,14 @@ struct SimAttr {
 // ---- items of slice s01354df0 end
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void E607_1_24();   // 0x00aca060
-extern void E607_1_28();   // 0x00bca960
-extern void E607_1_2C();   // 0x00c2e4e0
-extern void E607_1_30();   // 0x00692fb0
-extern void E607_1_34();   // 0x00b6f550
-extern void E607_1_38();   // 0x00ac8050
+extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
+extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
 extern void E607_2_24();   // 0x00572810
-extern void E607_2_28();   // 0x00572840
-extern void E607_2_2C();   // 0x00692ff0
-extern void E607_2_30();   // 0x00694ee0
-extern void E607_2_34();   // 0x00b1fbf0
-extern void E607_2_38();   // 0x0057cde0
 extern void E607_3_24();   // 0x00b6e3a0
-extern void E607_3_28();   // 0x00ac88c0
-extern void E607_3_2C();   // 0x006930f0
-extern void E607_3_30();   // 0x00695010
-extern void E607_3_34();   // 0x00b1fbf0
-extern void E607_3_38();   // 0x00acbba0
 extern void E607_4_24();   // 0x00572810
-extern void E607_4_28();   // 0x00572840
-extern void E607_4_2C();   // 0x00693090
-extern void E607_4_30();   // 0x00694f00
-extern void E607_4_34();   // 0x00b1fbf0
-extern void E607_4_38();   // 0x00675ca0
 extern void E611_24();     // 0x00bceb00
 extern void E611_28();     // 0x00bd1780
-extern void E611_2C();     // 0x00c2e4e0
-extern void E611_30();     // 0x00692fb0
-extern void E611_34();     // 0x00c87090
-extern void E611_38();     // 0x00ac8050
+extern "C" void WriteSingleItem() throw(...);     // 0x00c87090
 extern "C" int   __cdecl lib_atexit(void (__cdecl*)());   // 0x011e07ef
 typedef int            s32;
 typedef float          f32;
@@ -3172,11 +3204,11 @@ cVehicle* cVehicle::Find(uint32_t id)
 {
     if (id != (uint32_t)&gNullObjectKey) {
         cVehicle* pFound;
-        if ((pFound = (cVehicle*)mLoco.Find(id)) != 0)
+        if ((pFound = (cVehicle*)((PropHost_s00c4_1d00*)&mLoco)->Get34b(id)) != 0)
             return pFound;
-        if ((pFound = (cVehicle*)BaseFind(id)) != 0)
+        if ((pFound = (cVehicle*)((cGameData_s00b1_8460*)this)->AsInterface(id)) != 0)
             return pFound;
-        if ((pFound = (cVehicle*)mCombatant.Find(id)) != 0)
+        if ((pFound = (cVehicle*)((C_00bfc380*)&mCombatant)->F(id)) != 0)
             return pFound;
         if ((pFound = (cVehicle*)mChild650.Find(id)) != 0)
             return pFound;
@@ -3193,14 +3225,14 @@ bool cLoco::IsLocalPlayer()
     const uint8_t* pMode = (const uint8_t*)SP::GetCurrentGameMode();
     if (pMode == &gModeTen)
         return false;
-    int empire = ((cGameNounManager*)SP::NounManager())->GetPlayerEmpireOrMinus1();
+    int empire = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
     // mLoco sits at +0x34 of the complete vehicle object.
     cVehicle* pOwner = (cVehicle*)((char*)this - 0x34);
     return pOwner->Slot4c() == empire;
 }
 
 // @ 0x00c9e6d0
-uint32_t RadiusTableValue(int a, int b)
+extern "C" uint32_t RadiusTableValue(int a, int b) throw(...)
 {
     if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         return kRadiusTable1[b];
@@ -3214,9 +3246,9 @@ void cVehicle::UpdateDamageState()
         return;
     if (!mLoco.Slot58())
         return;
-    if (kModeScaleA >= mCombatant.GetValue()) {
-        if (mCombatant.GetValue() > 0.0f)
-            ((cGameNounManager*)SP::NounManager())->GetPlayerCivilization()->mField430 = 1;
+    if (kModeScaleA >= ((SP::cCombatant*)&mCombatant)->GetHealthPointPercent()) {
+        if (((SP::cCombatant*)&mCombatant)->GetHealthPointPercent() > 0.0f)
+            ((cCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->mField430 = 1;
     }
 }
 
@@ -3243,7 +3275,7 @@ float cVehicle::GetHealthFraction()
     float value = mCombatant.mValue;
     float ratio = value / mCombatant.GetFraction();
     ratio = SseClamp(ratio, 0.0f, 1.0f);
-    cCivilization* civilization = ((cGameNounManager*)SP::NounManager())->Func00b25f40(Slot4c());
+    cCivilization* civilization = ((cCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(Slot4c()));
     return ((cCivilization_s00bf_1ba0*)civilization)->FUN_00bf2170(mFieldB20, mFieldB1c) * (ratio * 0.5f);
 }
 
@@ -3256,7 +3288,7 @@ void cVehicle::GetC3C(Float3* out, float* a, float* b)
 }
 
 // @ 0x00c9e8e0
-bool TerrainFlagForType(int type, int data)
+extern "C" bool TerrainFlagForType(int type, int data) throw(...)
 {
     cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     switch (type) {
@@ -3282,7 +3314,7 @@ bool cVehicle::CanOccupyTerrain(int data)
     return continent == pModel->GetContinent(data);
 }
 
-extern SP::cDataSerializerGeneric gVehicleSerializationFields[]; // 0x0157cac8
+extern "C" SP::cDataSerializerGeneric gVehicleSerializationFields[]; // 0x0157cac8
 static inline void WriteVehicleType(EA::IO::IStream* stream, uint32_t type)
 {
     EA::IO::WriteUint32(stream, &type, 1, 0);
@@ -3322,7 +3354,7 @@ int cVehicle::GetMode()
 }
 
 // @ 0x00c9eb60
-float ModeRadiusScale()
+extern "C" float ModeRadiusScale() throw(...)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10)
         return kModeScaleC;
@@ -3346,7 +3378,7 @@ float cVehicle::GetModeRadius()
         return radius;
     }
     if (GetMode() == 1)
-        return kExtraRadius;
+        return g_13eb95c;
     return 0.0f;
 }
 
@@ -3404,7 +3436,7 @@ int WeaponClassFromHash(uint32_t hash)
 }
 
 // @ 0x00c9ed80
-int WeaponSlotFromHash(uint32_t hash)
+extern "C" int WeaponSlotFromHash(uint32_t hash) throw(...)
 {
     switch (hash) {
     case 0x8f963dcb: case 0x98e03c0d: case 0x441cd3e6: case 0x7d433fad:
@@ -3441,7 +3473,7 @@ void cVehicle::ConsumeTimer()
 // @ 0x00c9eea0
 void cVehicle::PlaySomething()
 {
-    mpFieldAF0->mChild.Func(0x1000, 0, kTwo, 0);
+    ((Stimuli*)&mpFieldAF0->mChild)->Add(0x1000, 0, kTwo, 0);
 }
 
 // @ 0x00c9eed0
@@ -3469,7 +3501,7 @@ bool cVehicle::IsFlying()
 int CStub::FUN_00c9ef20()
 {
     if (mTimerCD8.IsRunning()) {
-        u64 t = mTimerCD8.GetElapsedTime();
+        u64 t = ((SP::cSPTimer*)&mTimerCD8)->GetElapsedTime();
         if (t < mCF8)
             return 1;
     }
@@ -3481,14 +3513,14 @@ void CStub::FUN_00c9ef60(u32 ms)
 {
     if (mTimerCD8.IsRunning()) {
         u32 prev = mCF8;
-        u64 t = mTimerCD8.GetElapsedTime();
+        u64 t = ((SP::cSPTimer*)&mTimerCD8)->GetElapsedTime();
         if (t < prev) {
             mCF8 = prev + ms;
             return;
         }
     }
     mCF8 = ms;
-    mTimerCD8.Restart();
+    ((SP::cSPTimer*)&mTimerCD8)->Restart();
 }
 
 // @ 0x00c9f0a0
@@ -3747,18 +3779,18 @@ float* CStub_s00c9_ef20::FUN_00c9f650(Vec3& out)
 // @ 0x00c9f6c0
 void CStub_s00c9_ef20::FUN_00c9f6c0()
 {
-    if (g_1699ab8 == 0) {
+    if (gVehicleTicker == 0) {
         void* p = operator new[](0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
-        g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
+        gVehicleTicker = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i1 = mMode;
-    ((SimSingletonStub*)g_1699ab8)->FUN_00dcc300(g_1474a50[i1]);
-    if (g_1699ab8 == 0) {
+    ((SimSingletonStub*)gVehicleTicker)->FUN_00dcc300(g_1474a50[i1]);
+    if (gVehicleTicker == 0) {
         void* p = operator new[](0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
-        g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
+        gVehicleTicker = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i2 = mModeB;
-    ((SimSingletonStub*)g_1699ab8)->FUN_00dcc300(g_1474a44[i2]);
+    ((SimSingletonStub*)gVehicleTicker)->FUN_00dcc300(g_1474a44[i2]);
 }
 
 // @ 0x00c9f750
@@ -3771,7 +3803,7 @@ void CStub::FUN_00c9f750(char on)
                 if (!((CivMgrStub*)FUN_00cf74c0())->FUN_00cf7830((void*)0x64e6678))
                     return;
             }
-            ((CStub*)((char*)this - 0x34))->FUN_00c9f6c0();
+            ((CStub_s00c9_ef20*)((char*)this - 0x34))->FUN_00c9f6c0();
             *((char*)this + 0x6c) = on;
             TryCivModeTutorial();
             return;
@@ -3874,7 +3906,7 @@ void CStub::FUN_00c9fb40(float a, int b, int c, float d, float e)
     *(int*)v = *(int*)&a;
     *(int*)&mVecC3c[1] = b;
     *(int*)&mVecC3c[2] = c;
-    float len = FUN_00c9eb80();
+    float len = ((cVehicle*)this)->GetModeRadius();
     if (len > 0.0f) {
         float x = v[0], y = v[1], z = v[2];
         float inv = 1.0f / sqrtf(z * z + (y * y + x * x) + g_13ec4b8);
@@ -3895,7 +3927,7 @@ void CStub::FUN_00c9fb40(float a, int b, int c, float d, float e)
 // @ 0x00c9fc60
 void CStub::FUN_00c9fc60(void* p)
 {
-    FUN_00c88670(p);
+    ((VecThing*)this)->Set3((float*)p);
     TimerStub* timer = *(TimerStub**)&mTimerCD8;
     if (timer != 0)
         ((SP::cCityData_s00fe_ff80*)timer)->SetKey((SP::cInt3 const*)p);
@@ -3921,7 +3953,7 @@ void CStub::FUN_00c9fc60(void* p)
 // @ 0x00c9fd40
 void CStub::FUN_00c9fd40(void* p)
 {
-    FUN_00c886d0(p);
+    ((VecThing*)this)->Set4((float*)p);
     int e = *(int*)((char*)this + 0xccc);
     if (e == 0)
         return;
@@ -4033,13 +4065,13 @@ void CStub::FUN_00c9ff40(int a, float* out1, float* out2)
     float f = pm->FUN_00b7efe0();
     if (mMode == 2) {
         PlanetStub* pm2 = (PlanetStub*)SP_PlanetModel0();
-        float wh = pm2->GetWaterHeight();
-        float base = FUN_00c9eb80() + wh;
+        float wh = ((SP::cPlanetModel*)pm2)->GetWaterHeight();
+        float base = ((cVehicle*)this)->GetModeRadius() + wh;
         *out1 = base;
         if (base - g_157c70c < f)
             *out1 = g_157c70c + f;
     } else {
-        *out1 = FUN_00c9eb80() + f;
+        *out1 = ((cVehicle*)this)->GetModeRadius() + f;
     }
     *out2 = *out1 - f;
 }
@@ -4100,7 +4132,7 @@ bool __thiscall Obj::BringGoalToAltitude(float* target)
     float dy = target[1] - pos[1];
     float dz = target[2] - pos[2];
     float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-    if (dist > g_1477fbc) return true;
+    if (dist > DAT_01477fbc) return true;
 
     float inv = g_1485720_s00c9_ffd0 / dist;
     float sx = inv * dx;
@@ -4155,7 +4187,7 @@ int __thiscall Obj::CreateInteract(int key)
 {
     int result = 0;
     if (this->mpCreature != 0) {
-        void* lm = SP_LayerManager();
+        void* lm = ShadowWorld();
         if ((*(TFnPK)VTFN(lm, 0x40 / 4))(lm, key)) {
             result = (*(TFnIII)VTFN(this->mpCreature, 2))(this->mpCreature, key, 0);
             (*(TFnVII)VTFN(this->mpCreature, 3))(this->mpCreature, result, 1);
@@ -4244,13 +4276,13 @@ void __thiscall Obj::ProcessEA()
 }
 
 // 0x00ca07f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ca07f0/s00ca07f0.cpp
-extern "C" char g_01570858[];   // 0x01570858 cCombatant serializer list
+extern "C" char gCombatantSerializerList[];   // 0x01570858 cCombatant serializer list
 bool __cdecl FUN_00ca07f0(ProfileParent* parent, unsigned** range)
 {
     unsigned* begin = range[0];
     unsigned* end = range[1];
     for (; begin != end; begin++) {
-        if (*begin) parent->AddChild(*begin, g_01570858, L"cCombatant");
+        if (*begin) parent->AddChild(*begin, gCombatantSerializerList, L"cCombatant");
     }
     return true;
 }
@@ -4554,12 +4586,12 @@ void __stdcall FUN_00ca1210(float* out, void* obj, float t)
     float f = gQuarterSineScale * t + kFloatRoundMagic;
     unsigned ecx = (unsigned&)f;
     unsigned j = (ecx & 0xf) * 2;
-    float t0 = g_01677840[j];
-    float t1 = g_01677840[j + 1];
+    float t0 = gSinCosTable[j];
+    float t1 = gSinCosTable[j + 1];
     float tt = t - (float)(int)(ecx + 0xb4c00000) * gQuarterSineStep;
     float* o = (float*)obj;
-    float c0 = (t1 - (t0 * tt) * g_1471064) * tt + t0;
-    float c1 = t1 - ((t1 * tt) * g_1471064 + t0) * tt;
+    float c0 = (t1 - (t0 * tt) * DAT_01471064) * tt + t0;
+    float c1 = t1 - ((t1 * tt) * DAT_01471064 + t0) * tt;
     out[0] = o[0x80 / 4] * c1 + o[0x8c / 4] * c0;
     out[1] = o[0x84 / 4] * c1 + o[0x90 / 4] * c0;
     out[2] = o[0x88 / 4] * c1 + o[0x94 / 4] * c0;
@@ -4895,9 +4927,9 @@ void cVehicle_s00ca_2210::FUN_00ca2e80(void)
         if (mB1c == 2) {
             cFlyingLocomotion* q = (cFlyingLocomotion*)operator new[](0x3c, (const char*)0x01474adc, 0, 0, 0, 0);
             if (q != 0)
-                mToolMgr.FUN_00c421b0(q->FUN_00caded0());
+                ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)(q->FUN_00caded0()));
             else
-                mToolMgr.FUN_00c421b0((void*)0);
+                ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)0);
             return;
         }
     } else {
@@ -4912,9 +4944,9 @@ void cVehicle_s00ca_2210::FUN_00ca2e80(void)
             p->mVal18  = 0.0f;
             p->mFlag1c = 0;
             p->mFlag1d = 0;
-            mToolMgr.FUN_00c421b0(p);
+            ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)p);
         } else {
-            mToolMgr.FUN_00c421b0((void*)0);
+            ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)0);
         }
         return;
     }
@@ -4924,9 +4956,9 @@ void cVehicle_s00ca_2210::FUN_00ca2e80(void)
         d->mVtbl    = (void*)0x01474a34;
         d->mVtbl8   = (void*)0x01475114;
         d->mField0c = 0;
-        mToolMgr.FUN_00c421b0(d);
+        ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)d);
     } else {
-        mToolMgr.FUN_00c421b0((void*)0);
+        ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)0);
     }
 }
 
@@ -5087,7 +5119,7 @@ void cSpatialObject_s00ca_3030::FUN_00ca3410(const Vector3* p, float a, float b,
         block.mWord58 = 0;
         block.mWord5c = 1;
         block.mWord60 = (uint32_t&)a;
-        block.mWord64 = (uint32_t&)g_13ec4b4;
+        block.mWord64 = (uint32_t&)g_013ec4b4;
         block.mWord68 = (uint32_t&)kStimulusMaxDuration_s00ca_3030;
         block.mWord6c = 0;
         block.mWord70 = 0;
@@ -5169,7 +5201,7 @@ void cOwner::Clear()
 bool cVehicle_s00ca4320::FUN_00ca4320(void* param)
 {
     if (mpInventoryD94 != 0) {
-        ProcessEA();
+        ((Obj*)this)->ProcessEA();
 
         cObjectInstanceInventoryItem* item = (cObjectInstanceInventoryItem*)
             operator new[](0x80, "Simulator/cObjectInstanceInventoryItem", 0, 0, 0, 0);
@@ -5181,7 +5213,7 @@ bool cVehicle_s00ca4320::FUN_00ca4320(void* param)
                 mpInventoryD94->AddItem(item, 0, 1);
 
                 if (SP::GetCurrentGameMode() == 0x1654c10)
-                    gpGameGlobal->m_at78->Func(this, param);
+                    ((PB_s00f1_ae10*)gpGameGlobal->m_at78)->Event(this, param);
                 item->Func8();
                 return true;
             }
@@ -5193,7 +5225,7 @@ bool cVehicle_s00ca4320::FUN_00ca4320(void* param)
 }
 
 // @ 0x00ca4600
-void ShiftClosest(RefCounted_s00ca_4600** slot, int pos, Vec4_s00ca_4600 p)
+extern "C" void ShiftClosest(RefCounted_s00ca_4600** slot, int pos, Vec4_s00ca_4600 p) throw(...)
 {
     RefCounted_s00ca_4600** it = (RefCounted_s00ca_4600**)pos;
 
@@ -5314,7 +5346,7 @@ void cPathLocomotion::Steer(Vector3_s00ca_4f90 dir, float dt, float speed, int a
     bool before = mT < mSpanStart;
     bool after = mT > mSpanLength + mSpanStart && mBankAfter > 0.0f;
     float targetRoll = 0.0f;
-    if (speed > 0.0f && (before || after) && mpOwner->GetMoveType() != 4) {
+    if (speed > 0.0f && (before || after) && ((cVehicle*)mpOwner)->GetMode() != 4) {
         bool bank = before ? mbBankBefore : mbBankAfter;
         targetRoll = kQuarterPi;
         if (!bank)
@@ -5322,7 +5354,7 @@ void cPathLocomotion::Steer(Vector3_s00ca_4f90 dir, float dt, float speed, int a
     }
 
     float targetPitch = SignedAngleNormalized(forward, RejectFrom(dir, right), right);
-    if (mpOwner->GetMoveType() == 5) {
+    if (((cVehicle*)mpOwner)->GetMode() == 5) {
         if (accelSign > 0)
             targetPitch -= kQuarterPi * 0.75f;
         else if (accelSign < 0)
@@ -5364,7 +5396,7 @@ void cPathLocomotion_s00ca_5b10::Turn(Vector3_s00ca_5b10 dir, float dt)
     float turn = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, facing, up));
 
     Vector3_s00ca_5b10 pathPos, pathDir;
-    Evaluate(mPath, mT + 16.0f, &pathPos, &pathDir);
+    ((PathSolver*)this)->Evaluate((PathSegment*)((PathSegment*)mPath), mT + 16.0f, (Vec3_s00ca_1310*)((Vec3_s00ca_1310*)&pathPos), (Vec3_s00ca_1310*)((Vec3_s00ca_1310*)&pathDir));
     float targetTurn = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, RejectFrom_s00ca_5b10(pathDir, up), up));
 
     pitch = WrapAngle_s00ca_5b10(AngleStepToward(pitch, 0.0f, gPitchRate * dt) - pitch);
@@ -5383,7 +5415,7 @@ void cPathLocomotion_s00ca_5b10::Turn(Vector3_s00ca_5b10 dir, float dt)
 }
 
 // @ 0x00ca6db0
-void __fastcall FUN_00ca6db0(Self6db0* self)
+extern "C" void __fastcall FUN_00ca6db0(Self6db0* self) throw(...)
 {
     int* game = (int*)G_GAME_DATA;
     int* settings = *(int**)((char*)game + 0x78);
@@ -5394,13 +5426,13 @@ void __fastcall FUN_00ca6db0(Self6db0* self)
     FUN_00d9a290(count, self->mp18, result, self->mpB00);
 
     char* status = (char*)((ExtObj*)(*(int**)((char*)game + 0x74)))->Get74(self);
-    ((ExtObj*)((char*)self + 0x508))->SetByte((unsigned char)status[1]);
+    ((CSlot38_s00bf_c470*)((char*)self + 0x508))->DoC470((unsigned char)status[1]);
 
     count = *(int*)((char*)(*(int**)((char*)game + 0x78)) + 0xb8);
     if (count > 0) {
         char* data = (char*)((ExtObj*)self)->GetData();
         if (((ExtObj*)status)->Test(count * 0x4e0 - 0x4e0 + *(int*)(data + 0x70)))
-            ((ExtObj*)((char*)self->mpAf0 + 8))->SetFlags(1, 0,
+            ((Stimuli*)((char*)self->mpAf0 + 8))->Add(1, 0,
                                                          *(float*)0x014749a8, 0);
     }
 
@@ -5417,7 +5449,7 @@ void __fastcall FUN_00ca6db0(Self6db0* self)
     ((void (__thiscall*)(ObjectAt508*))sub->mpVtbl[0xf4 / 4])(sub);
     self->m2a0 = *(float*)(status + 0x484);
     result = ((void* (__thiscall*)(ObjectAt508*))sub->mpVtbl[0x2c / 4])(sub);
-    ((ExtObj*)self)->SetA(result);
+    ((cGameData_s00ca_3030*)self)->FUN_00ca33b0((Vector3 const*)result);
     self->mAfC = 1;
 }
 
@@ -5468,7 +5500,7 @@ unsigned __fastcall FUN_00ca6f70(BlockList* self)
 // @ 0x00ca6ff0
 void Self6ff0::FUN_00ca6ff0(void* arg)
 {
-    if (mTimer1.GetElapsedTime() > 1000) {
+    if (((SP::cSPTimer*)&mTimer1)->GetElapsedTime() > 1000) {
         MessageBasicRC5 msg;
         msg.mpVtbl = (void*)0x013eb90c;
         msg.mRefCount = 0;
@@ -5482,7 +5514,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
         ((void (__thiscall*)(void*, unsigned, MessageBasicRC5*, int))
          (*(void***)server)[0x14 / 4])(server, msg.mId, &msg, 0);
 
-        mTimer1.Restart();
+        ((SP::cSPTimer*)&mTimer1)->Restart();
         mBcc = 1;
         FUN_00421cf0(&msg);
     }
@@ -5490,12 +5522,12 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         if ((*(unsigned*)((char*)mpAf0 + 0x5fc) & 0x3000) == 0)
             return;
-        if (mTimer2.GetElapsedTime() <= 10000)
+        if (((SP::cSPTimer*)&mTimer2)->GetElapsedTime() <= 10000)
             return;
 
-        mTimer2.Restart();
+        ((SP::cSPTimer*)&mTimer2)->Restart();
         unsigned audio = 0;
-        void* sys = FUN_00a206f0();
+        void* sys = GetSystemAT();
         if (sys)
             audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
         RecordEvent2(g_1474b10[mB20], audio);
@@ -5506,10 +5538,10 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
                    mSub34.mpVtbl[0x58 / 4])(&mSub34);
     if (!active)
         return;
-    if (mTimer2.GetElapsedTime() <= 60000)
+    if (((SP::cSPTimer*)&mTimer2)->GetElapsedTime() <= 60000)
         return;
 
-    mTimer2.Restart();
+    ((SP::cSPTimer*)&mTimer2)->Restart();
     if (arg != 0) {
         void* obj = ((void* (__thiscall*)(void*, void*))
                      (*(void***)arg)[0x5c / 4])(arg, (void*)0x0137e8e0);
@@ -5521,14 +5553,14 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
     }
 
     unsigned audio = 0;
-    void* sys = FUN_00a206f0();
+    void* sys = GetSystemAT();
     if (sys)
         audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
     RecordEvent2(g_1474af8[mB20], audio);
 }
 
 // @ 0x00ca71d0
-void* __fastcall FUN_00ca71d0(Object71d0* self)
+extern "C" void* __fastcall FUN_00ca71d0(Object71d0* self) throw(...)
 {
     int one = 1;
     if ((g_list_b_flags & one) == 0) {
@@ -5614,14 +5646,14 @@ void __fastcall FUN_00ca72a0(Self72a0* self)
         }
     }
 
-    Noun* noun = (Noun*)SP_NounManager()->FindNoun(
+    Noun* noun = (Noun*)((SP::cGameNounManager*)SP_NounManager())->GetCivilizationById(
         ((unsigned int (__thiscall*)(ObjectAt508*))
          self->m508.mpVtbl[0x10 / 4])(&self->m508));
     if (noun != 0) {
-        NounContainer* container = noun->GetContainer();
+        NounContainer* container = ((NounContainer*)((cCivilization_s00be_f6c0*)noun)->GetTribes());
         if (container->mpBegin != container->mpEnd) {
             bool flag = false;
-            NounContainer* slots = noun->GetContainer();
+            NounContainer* slots = ((NounContainer*)((cCivilization_s00be_f6c0*)noun)->GetTribes());
             cCity* city = (cCity*)FUN_00ac9310(slots, &here, flag);
             here = *city->GetVehicleSpawnPoint(&scratch, self->mB1c);
             if (here.x != gVehicleInvalidPosition.x ||
@@ -5641,19 +5673,19 @@ void SpatialObject::FUN_00ca7520(ModelKey* key)
     switch (key->mMagic) {
     case 0x24682294:
     case 0x476a98c7:
-        ((ExtObj*)((char*)this - 0x34))->ClearCreature();
+        ((Obj*)((char*)this - 0x34))->ClearCreature();
         mpProfile = 0;
         ((SpatialModel*)this)->SetModelKey3((unsigned int*)key);
         return;
 
     case 0x2b978c46: {
-        void* profile = ((ExtObj*)FUN_00401090())->GetProfile(key);
+        void* profile = ((ExtObj*)SP::GetSpeciesManagerInstance())->GetProfile(key);
         mpProfile = profile;
         if (profile == 0)
             return;
         SpatialObject* base = (SpatialObject*)((char*)this - 0x34);
-        ((ExtObj*)base)->ClearCreature();
-        ((ExtObj*)base)->ResetModel();
+        ((Obj*)base)->ClearCreature();
+        ((cOwner*)base)->Clear();
         ((ExtObj*)base)->ResetCreature();
         return;
     }
@@ -5756,7 +5788,7 @@ void __cdecl FUN_00ca77b0(char* begin, char* end, cSPVector4_s00ca_75e0 v)
 extern "C" void  __cdecl FUN_00ca4600(void* begin, void* end, Vec4c_ca77 v);                           // 0x00ca4600 heap pop
 
 // @ 0x00ca7830
-void __cdecl FUN_00ca7830(char* begin, char* end, cSPVector4_s00ca_75e0 v)
+extern "C" void __cdecl FUN_00ca7830(char* begin, char* end, cSPVector4_s00ca_75e0 v) throw(...)
 {
     void** first = (void**)begin;
     for (void** last = (void**)end; (last - first) > 1; --last)
@@ -5832,8 +5864,8 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mFc54 = g_013ef568;
     mFc58 = g_013ef568;
     mUc38 = 0;
-    mFc5c = g_01485720;
-    mFc60 = g_01485720;
+    mFc5c = DAT_01485720;
+    mFc60 = DAT_01485720;
     mContainerC64.m[0] = 0;
     mContainerC64.m[1] = 0;
     mContainerC64.m[2] = 0;
@@ -5847,7 +5879,7 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
 
     mName.mpBegin = g_01667bac;
     mName.mpEnd = g_01667bac;
-    mName.mpCapacity = g_01667bae;
+    mName.mpCapacity = g_1667bae;
 
     mTimerCD8.FUN_00b63890();
 
@@ -5860,7 +5892,7 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
 
     mWd14.mpBegin = g_01667bac;
     mWd14.mpEnd = g_01667bac;
-    mWd14.mpCapacity = &g_01667bad;
+    mWd14.mpCapacity = &g_1667bad;
 
     mUd24 = 0;
     mFd2c = 0.0f;
@@ -5872,7 +5904,7 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mUd64 = 0;
     mFd8c = 0.0f;
     mFd90 = 0.0f;
-    mFd68 = g_01485720;
+    mFd68 = DAT_01485720;
     mUd6c = 0; mUd70 = 0; mUd74 = 0; mUd78 = 0;
     mUd7c = 0; mUd80 = 0; mUd84 = 0; mUd88 = 0;
     mPd94 = 0;
@@ -5953,7 +5985,7 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
         pBc0->Release();
 
     mTimerBA0.FUN_00b638b0();
-    ((Opaque*)&mB8C)->FUN_00ae6930();
+    ((Opaque_s00ae_6930*)&mB8C)->FUN_00ae6930();
 
     IReleaseAtC0* pB7c = mPb7c;
     if (pB7c)
@@ -5987,8 +6019,8 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca80e0(uint32_t v)
 // @ 0x00ca8120
 void Simulator::cVehicle_s00ca_75e0::ContinueAngryCrowdAttack(bool force)
 {
-    if (mTimerBF8.FUN_00feba90() || force) {
-        mTimerBF8.FUN_00bc3130();
+    if (((SP::cSPTimer*)&mTimerBF8)->IsRunning() || force) {
+        ((SP::cSPTimer*)&mTimerBF8)->Restart();
         mEvents.push_back(0x1a);
     }
 }
@@ -5996,7 +6028,7 @@ void Simulator::cVehicle_s00ca_75e0::ContinueAngryCrowdAttack(bool force)
 // @ 0x00ca8180
 void Simulator::cVehicle_s00ca_75e0::EndAngryCrowdAttack()
 {
-    mTimerBF8.FUN_00bc3110();
+    ((SP::cSPTimer*)&mTimerBF8)->Stop();
     mEvents.push_back(0x1b);
 }
 
@@ -6038,7 +6070,7 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
     ((RcObj*)r2)->FUN_00ac65d0();
 
     mUbc8 = 0;
-    mTimerBA0.FUN_00bc3110();
+    ((SP::cSPTimer*)&mTimerBA0)->Stop();
 }
 
 // @ 0x00ca8340
@@ -6068,11 +6100,11 @@ bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
             pos = ((GetPosFn)VF(&mpVtbl034, 0x2c / 4))(&mpVtbl034);
             cont = (uint8_t*)pm->FUN_00b88590(pos);
         }
-        cSPVector3_s00ca_75e0* cp = city->FUN_00fa0e00();
+        cSPVector3_s00ca_75e0* cp = ((cSPVector3_s00ca_75e0*)((cCity_s00fa_0e00*)city)->GetLocation());
         if (cp->x == gVehicleInvalidPosition.x && cp->y == gVehicleInvalidPosition.y && cp->z == gVehicleInvalidPosition.z)
             return false;
         if (SP::GetCurrentGameMode() != SP::kCivMode)
-            return cont == pm->FUN_00b88590(city->FUN_00fa0e00());
+            return cont == pm->FUN_00b88590(((cSPVector3_s00ca_75e0*)((cCity_s00fa_0e00*)city)->GetLocation()));
         return true;
     }
     if (mode == 2)
@@ -6113,7 +6145,7 @@ bool __cdecl FUN_00ca8470(cListArchive* a, int key, UIntDeque* d)
 }
 
 // @ 0x00ca85c0
-bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v)
+extern "C" bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v) throw(...)
 {
     if (v[0] == v[1])
         return true;
@@ -6137,7 +6169,7 @@ bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v)
 }
 
 // @ 0x00ca8710
-bool ValidateDebugList(DebugListOwner* owner, const char* name, DebugRange* range)
+extern "C" bool ValidateDebugList(DebugListOwner* owner, const char* name, DebugRange* range) throw(...)
 {
     bool ok = true;
     if (range->mpBegin != range->mpEnd) {
@@ -6182,7 +6214,7 @@ void UpdateClosest(RefCounted** slot, RefCounted** begin, RefCounted** end, Vec4
 // @ 0x00ca8b10
 void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
 {
-    LocoGoal* goal = mpOwner->mLocomotion.GetGoal();
+    LocoGoal* goal = ((LocoGoal*)((Spatial*)&mpOwner->mLocomotion)->GetContext());
     if (mMode == 1 && ((cPlanetModel_s00ca_8710*)SP::PlanetModel())->mbF0)
         return;
 
@@ -6199,9 +6231,9 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
             if (mMode == 1)
                 FUN_00c9f130(goal);
             else if (mMode == 2)
-                StartPathMode2(goal);
+                ((PathSolver*)this)->FUN_00ca1c60((PathSplineData*)goal);
             if (1.5258789e-05f > mSpeed &&
-                (mpOwner->GetMoveType() == 5 || mpOwner->GetMoveType() == 1 || mpOwner->GetMoveType() == 6)) {
+                (((cVehicle*)mpOwner)->GetMode() == 5 || ((cVehicle*)mpOwner)->GetMode() == 1 || ((cVehicle*)mpOwner)->GetMode() == 6)) {
                 mbWaiting = true;
             } else if (!NextSegment()) {
                 mpOwner->mLocomotion.OnPathFailed();
@@ -6241,7 +6273,7 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
     }
 
     if (mbWaiting) {
-        if (!WaitAtWaypoint(&goal->mCurrent, params->mDeltaTime)) {
+        if (!((cCameraFollow*)this)->Step((Vector3_s00ca_46c0 const*)&goal->mCurrent, params->mDeltaTime)) {
             params->mVelocity = kZeroVector;
             return;
         }
@@ -6307,13 +6339,13 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
         float end = mPathEnd;
         float nextT = params->mDeltaTime * mSpeed + mT;
         if (end > nextT) {
-            Evaluate(mPath, nextT, &pos, &dir);
+            ((PathSolver*)this)->Evaluate((PathSegment*)mPath, nextT, (Vec3_s00ca_1310*)&pos, (Vec3_s00ca_1310*)&dir);
             mT = nextT;
             break;
         }
         remaining -= (end - mT) / mSpeedOnSpan;
         mT = end;
-        Evaluate(mPath, end, &pos, &dir);
+        ((PathSolver*)this)->Evaluate((PathSegment*)mPath, end, (Vec3_s00ca_1310*)&pos, (Vec3_s00ca_1310*)&dir);
         if (goal->mpBegin == goal->mpEnd) {
             mpOwner->mLocomotion.OnPathFailed();
             break;
@@ -6335,16 +6367,16 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
 
     switch (mMode) {
     case 0:
-        if (mpOwner->GetMoveType() == 6) {
+        if (((cVehicle*)mpOwner)->GetMode() == 6) {
             mpOwner->mLocomotion.SetOrientation(((cPlanetModel_s00ca_8710*)SP::PlanetModel())->BuildSurfaceOrientation(pos, dir));
             return;
         }
-        if (mpOwner->GetMoveType() == 0) {
+        if (((cVehicle*)mpOwner)->GetMode() == 0) {
             Vector3_s00ca_8710 forward = dir;
             Vector3_s00ca_8710 up = ((cPlanetModel_s00ca_8710*)SP::PlanetModel())->GetSurfaceNormal(pos);
             Vector3_s00ca_8710 side = forward.Cross(up);
             forward = up.Cross(side);
-            Quaternion q = QuaternionFromMatrix(MakeMatrixRows(forward, up, side));
+            Quaternion q = QuaternionFromMatrix(FUN_00afa0c0(forward, up, side));
             q = NormalizedQuaternion(q);
             mpOwner->mLocomotion.SetOrientation(q);
             return;
@@ -6400,7 +6432,7 @@ void cVehicle_s00ca_8710::UpdateCrowdTimers()
     }
     if (mTimerBF8.IsRunning()) {
         if (mTimerBF8.GetElapsedTime() > 0x1388) {
-            EndAngryCrowdAttack();
+            ((Simulator::cVehicle_s00ca_75e0*)this)->EndAngryCrowdAttack();
             return;
         }
     }
@@ -6410,7 +6442,7 @@ void cVehicle_s00ca_8710::UpdateCrowdTimers()
 bool ILocomotion_s00ca_8710::Forward(int a, float b, float c)
 {
     cVehicle_s00ca_8710* owner = (cVehicle_s00ca_8710*)((char*)this - 0x34);
-    owner->Move(a, b, c, 1);
+    ((Simulator::cVehicle_s00ca_75e0*)owner)->FUN_00ca81d0((cSPVector3_s00ca_75e0*)a, b, c, 1);
     return true;
 }
 
@@ -6481,16 +6513,16 @@ void Agent34::Update()
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         OwnerInfo* info = ((OwnerInfo*(__thiscall*)(void*))VSLOT(this, 0x68))(this);
         mOwnerValue = info->v14;
-        mTracker.Update();
+        ((cTargetList*)&mTracker)->Update();
     }
     float range;
     if (SP::GetCurrentGameMode() != 0x1654c10)
-        range = mGauge.GetBaseRange() + 60.0f;
+        range = ((SP::cCombatant*)&mGauge)->GetWeaponRange() + 60.0f;
     else
         range = mSenseRange;
 
     // 1. all other tribes
-    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(fnA, fnB, fnC, fnD, &kTypeTribes)->vec;
+    PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, fnC, fnD, &kTypeTribes)->vec;
     void** it = gv->mBegin;
     void** end = gv->mEnd;
     if (it != end) {
@@ -6528,7 +6560,7 @@ void Agent34::Update()
     if (GetCivStrategy()) {
         float bestDist = 3.40282346e+38f;
         Tribe* best = 0;
-        PtrRange* gv2 = &((NounMgr*)SP::NounManager())->GetGameDataVector(fnA, fnB, fnE, fnD, &kTypeTribes2)->vec;
+        PtrRange* gv2 = &((NounMgr*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, fnE, fnD, &kTypeTribes2)->vec;
         int n = (int)(gv2->mEnd - gv2->mBegin);
         for (int i = 0; i < n; ++i) {
             Tribe* t = (Tribe*)gv2->mBegin[i];
@@ -6546,7 +6578,7 @@ void Agent34::Update()
             }
             TribeInfo* ti = ((TribeInfo*(__thiscall*)(void*))VSLOT(t, 0x6c))(t);
             if (d - ti->radius < range) {
-                MemberVec* mv = t->GetMembers();
+                MemberVec* mv = ((MemberVec*)((City_s00c8_e810*)t)->GetMembers());
                 void** mp = mv->mBegin;
                 void** me = mv->mEnd;
                 if (mp != me) {
@@ -6605,7 +6637,7 @@ void Agent34::Update()
         do {
             void* item = *np;
             void* c;
-            if (item && (c = SpCast(item, (uint32_t)&kCreatureType)) != 0) {
+            if (item && (c = SpCast(item, (uint32_t)&g_13f94d4)) != 0) {
                 void* q1 = CastOrNull(np, 0x4f176642);
                 void* q2 = CastOrNull(np, 0x403df5f);
                 void* q3 = CastOrNull(np, 0x116d858);
@@ -6621,7 +6653,7 @@ void Agent34::Update()
                         if (v == myId || v == -1) {
                             void* r = ((void*(__thiscall*)(void*, uint32_t))VSLOT(c, 0x5c))(c, 0xce9f6639);
                             if (r)
-                                add = ((CrHelper*)r)->Test();
+                                add = ((C_s00c0_bd70*)r)->Flag388();
                         } else {
                             void* rel = ((void*(__thiscall*)(void*))VSLOT(c, 0xc))(c);
                             int a = ((int(__thiscall*)(void*))VSLOT(R(), 0x4c))(R());
@@ -6694,7 +6726,7 @@ void SimPanelReset(SimPanel* panel)
 }
 
 // @ 0x00cadb90
-void ScaleNormalizedVec(Vec3_s00ca_cf40* out, const Vec3_s00ca_cf40* v, NormCtx* ctx)
+extern "C" void ScaleNormalizedVec(Vec3_s00ca_cf40* out, const Vec3_s00ca_cf40* v, NormCtx* ctx) throw(...)
 {
     float scale = ctx->GetScale(*v);
     float inv = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z + kNormalizeEps);
@@ -6714,7 +6746,7 @@ bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const Vec3_s00ca_cf40* target,
         return true;
 
     float radiusIn = src->mRadiusIn;
-    float radius = src->mRadiusIn + src->mScale + kSpawnRadiusBias;
+    float radius = src->mRadiusIn + src->mScale + g_13ec4d0;
     if (self->mFlags & 4)
         return true;
 
@@ -6729,7 +6761,7 @@ bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const Vec3_s00ca_cf40* target,
     out->mPos.z = 0.0f;
 
     self->mSub.SetDestination(src->mVec, radiusIn);
-    SimSpawnOut* spawn = (SimSpawnOut*)self->mSub.CreateSpawn();
+    SimSpawnOut* spawn = (SimSpawnOut*)((Spatial*)&self->mSub)->GetContext();
     spawn->mVel = src->mVel;
     spawn->mKind = src->mKind;
     spawn->mScale = src->mScale;
@@ -6737,7 +6769,7 @@ bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const Vec3_s00ca_cf40* target,
 }
 
 // @ 0x00cadd50
-void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, bool armed, float dt)
+extern "C" void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, bool armed, float dt) throw(...)
 {
     if (dt < b->mTimer && !(a->mFlags & 0xb))
     {
@@ -6745,7 +6777,7 @@ void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, bool armed, fl
         return;
     }
     b->mTimer2 += step->mStep;
-    if (b->mTimer2 <= kPathOne)
+    if (b->mTimer2 <= DAT_013eb8a0)
         return;
 
     Vec3_s00ca_cf40 dir;
@@ -6804,7 +6836,7 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
 {
     if (mbReset) {
         cCreatureFlyer_s00cb_02f0* pFlyer = params->mpObject ? params->mpObject->Cast(0x137E8E0) : 0;
-        cLocomotionRequest* request = params->mpObject->GetRequest();
+        cLocomotionRequest* request = ((cLocomotionRequest*)((Spatial*)params->mpObject)->GetContext());
         if (request->mMode != 0) {
             int count = (int)(request->mpEnd - request->mpBegin);
             for (int i = 0; i < count; i++) {
@@ -6819,7 +6851,7 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
 
     cCreatureFlyer_s00cb_02f0* pFlyer = params->mpObject ? params->mpObject->Cast(0x137E8E0) : 0;
     cLocomotiveObject_s00cb_02f0* loco = &pFlyer->mLocomotion;
-    cLocomotionRequest* request = loco->GetRequest();
+    cLocomotionRequest* request = ((cLocomotionRequest*)((Spatial*)loco)->GetContext());
     if (request->mMode == 0) {
         Vector3_s00cb_02f0 target = ProjectToFlightSurface(*loco->GetPosition(), pFlyer);
         FlyTo(pFlyer, target, params);
@@ -6914,7 +6946,7 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
     }
 
     steer = TurnTowards(facing, steer, pFlyer->mTurnRate, params->mDeltaTime);
-    float speed = loco->GetVelocity()->Length();
+    float speed = ((const Vector3_s00cb_02f0*)((Loco_s00d2_0610*)loco)->GetVelocity())->Length();
     float maxSpeed = pFlyer->GetMaxSpeed();
     float desiredSpeed = maxSpeed;
     if (request->mpBegin == request->mpEnd && maxSpeed > dist)
@@ -6974,7 +7006,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
     float mtx[12];
     ((FnVp1v)((VObj*)&world->mSub)->vt[0x5c / 4])(&world->mSub, mtx);
 
-    PathSlot* p = raw->FUN_00c41ec0();
+    PathSlot* p = ((PathSlot*)((Spatial*)raw)->GetContext());
     int hasRoute = p->mCount5c;
     bool nearGoal = raw->IsNearGoal();
 
@@ -7004,7 +7036,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
                 return;
         }
 
-        float ratio = world->FUN_00c9f380() / world->mf21c;
+        float ratio = ((CStub_s00c9_ef20*)world)->FUN_00c9f380() / world->mf21c;
         float sel = (ratio > 1.0f) ? ratio : 1.0f;
         arg.f = (p->mBegin == p->mEnd) ? p->mf20 : (sel * 2.0f);
 
@@ -7061,7 +7093,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
     uint32_t flags = world->mFlags2a4;
     if (flags & 0xb) {
         LocoSub34* sub = &world->mSub;
-        PathSlot* st = sub->FUN_00c41ec0();
+        PathSlot* st = ((PathSlot*)((Spatial*)sub)->GetContext());
         if (((flags & 2) == 0) || st->mf6c <= 2.0f) {
             if (st->mf6c <= 30.0f) {
                 float* pp = ((FnVp0p)((VObj*)sub)->vt[0x2c / 4])(sub);
@@ -7109,7 +7141,7 @@ void Sim34d0::FUN_00cb34d0(NavObj* obj)
     char* pm;
     if (world->mB1c != 1 || (pm = (char*)SP::PlanetModel(), pm[0xf0] == 0)) {
         if (mb4 != 0) {
-            PathSlot* p = obj->mp14->FUN_00c41ec0();
+            PathSlot* p = ((PathSlot*)((Spatial*)obj->mp14)->GetContext());
             if (p->mCount5c != 0) {
                 int count = (int)(p->mEnd - p->mBegin) / 0x3c;
                 if (count > 0) {
@@ -7443,12 +7475,12 @@ void FUN_01357d00(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = E607_1_24;
-    d.mFn28 = E607_1_28;
-    d.mFn2C = E607_1_2C;
-    d.mFn30 = E607_1_30;
-    d.mFn34 = E607_1_34;
-    d.mFn38 = E607_1_38;
+    d.mFn24 = (void (__cdecl*)())&Simulator::ReadObjectPtr_017f243b;
+    d.mFn28 = FUN_00bca960;
+    d.mFn2C = NoOp;
+    d.mFn30 = (void (__cdecl*)())&ClearBuffer;
+    d.mFn34 = FUN_00b6f550;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlObjectPtr;
     d.mType = 0x0;
     gTargetPropDesc = d;
 
@@ -7458,11 +7490,11 @@ void FUN_01357d00(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = E607_2_24;
-    d.mFn28 = E607_2_28;
-    d.mFn2C = E607_2_2C;
-    d.mFn30 = E607_2_30;
-    d.mFn34 = E607_2_34;
-    d.mFn38 = E607_2_38;
+    d.mFn28 = (void (__cdecl*)())&WriteUint32Value;
+    d.mFn2C = (void (__cdecl*)())&ParseLong;
+    d.mFn30 = (void (__cdecl*)())&FormatUInt32;
+    d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlInt32;
     d.mType = 0x10;
     gActionPropDesc = d;
 
@@ -7472,11 +7504,11 @@ void FUN_01357d00(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = E607_3_24;
-    d.mFn28 = E607_3_28;
-    d.mFn2C = E607_3_2C;
-    d.mFn30 = E607_3_30;
-    d.mFn34 = E607_3_34;
-    d.mFn38 = E607_3_38;
+    d.mFn28 = (void (__cdecl*)())&Simulator::WriteInt32x3;
+    d.mFn2C = (void (__cdecl*)())&ParseVector3;
+    d.mFn30 = (void (__cdecl*)())&FormatVector3;
+    d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlInt32x3;
     d.mType = 0x4;
     gMovePointPropDesc = d;
 
@@ -7486,11 +7518,11 @@ void FUN_01357d00(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = E607_4_24;
-    d.mFn28 = E607_4_28;
-    d.mFn2C = E607_4_2C;
-    d.mFn30 = E607_4_30;
-    d.mFn34 = E607_4_34;
-    d.mFn38 = E607_4_38;
+    d.mFn28 = (void (__cdecl*)())&WriteUint32Value;
+    d.mFn2C = (void (__cdecl*)())&ParseULong;
+    d.mFn30 = (void (__cdecl*)())&FormatInt32;
+    d.mFn34 = (void (__cdecl*)())&SP::AlwaysTrue;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlUint32;
     d.mType = 0x14;
     gPlayerIDPropDesc = d;
 }
@@ -7507,10 +7539,24 @@ void FUN_01357eb0(void)
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = E611_24;
     d.mFn28 = E611_28;
-    d.mFn2C = E611_2C;
-    d.mFn30 = E611_30;
-    d.mFn34 = E611_34;
-    d.mFn38 = E611_38;
+    d.mFn2C = NoOp;
+    d.mFn30 = (void (__cdecl*)())&ClearBuffer;
+    d.mFn34 = WriteSingleItem;
+    d.mFn38 = (void (__cdecl*)())&Simulator::ToXmlObjectPtr;
     d.mType = 0x0;
     g_157ca50 = d;
 }
+
+// globals this file uses, with the values the game starts with
+float g_013eb1bc = -1.0f;  // 0x013eb1bc
+float g_0157c908 = -1.0f;  // 0x0157c908
+void* g_list_b_cell = 0;  // 0x01699ae0
+float g_1699b08 = 0.0f;  // 0x01699b08
+float g_1699b0c = 0.0f;  // 0x01699b0c
+float g_1699b10 = 0.0f;  // 0x01699b10
+VehicleIdEntry gVehicleIdTableA[12];  // 0x0169a118
+VehicleIdEntry gVehicleIdTableB[16];  // 0x0169a1a8
+Vector3_s00ca_46c0 g_AxisYaw;  // 0x0169a28c
+Vector3_s00ca_46c0 g_AxisPitch;  // 0x0169a298
+extern "C" float g_0157c914 = -1.0f;  // 0x0157c914
+extern "C" int g_list_a_alt = 0;  // 0x0169a104

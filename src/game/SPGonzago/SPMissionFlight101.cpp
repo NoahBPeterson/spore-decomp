@@ -6,6 +6,48 @@
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+    void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+}; }
+struct cCreatureBase_s00c0_3180 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetEmpireID();  // 0x00c03180
+};
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
+struct MissionManager_s00fe_ba60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00feba60(bool);  // 0x00feba60
+};
+namespace SP { void* CastingManager(); }  // 0x00b3d480
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+struct cMissionMultiStep {  // defined in SPGonzago/SPMissionMultiStep.cpp
+    void FUN_00c59dc0();  // 0x00c59dc0
+    void FUN_00c59e20();  // 0x00c59e20
+    void* GetCurrSubMission();  // 0x00c59d90
+};
+struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
+    void PostLoad();  // 0x00c466d0
+    void OnReject();  // 0x00c468b0
+};
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPMission.cpp
+    unsigned int ReadTargetPlanetType() const;  // 0x00c45b40
+}; }
+struct cMissionMultiStep_dtor {  // defined in SPGonzago/SPMissionMultiStep.cpp
+    void Destroy();  // 0x00c5a7d0
+};
+struct cMissionMultiStep_s00c5_a580 {  // defined in SPGonzago/SPMissionMultiStep.cpp
+    void Shutdown();  // 0x00c5ab80
+};
 void operator delete[](void*);  // 0x00f47380
 struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
     void FUN_00ff4310();  // 0x00ff4310
@@ -98,7 +140,6 @@ struct cHerd {
     void** mpSpeciesEnd;                        // 0x044
 };
 struct cHerdVector {
-    void Clear();
     void ReleaseHerdVector(cHerd** pBegin, cHerd** pEnd);      // 0x00e25bd0
 
     cHerd** mpBegin;                            // 0x00
@@ -151,7 +192,6 @@ public:
     void* Destroy(char bDelete);
     cSubMission* GetEradicateSubMission();
     cSubMission* GetHerdSubMission();
-    cSubMission* GetCurrSubMission();
     void* GetTargetPlanet();
     void* UpdateBase(void* pParam);
     void BaseCtor();
@@ -171,15 +211,9 @@ public:
     void DestroyObjects();
     void CollectMissionHerds();
     void SetupEradicateObjects();
-    void BaseShutdown();
     char BaseInit();
-    void BasePostLoad();
-    void BaseOnReject();
-    void BaseOnAccept();
     void Fulfill();                              // 0x00c558f0
-    void BaseFulfill();                          // 0x00c59dc0
     bool BindTarget();                           // 0x00c557c0
-    void BaseDestroy();
     void* GetText(uint32_t nPropertyId, void* pParam);
     void* GetSubMissionMediumText(void* pParam);
     void* GetSubMissionLongText(void* pParam);
@@ -252,9 +286,7 @@ struct cHerdEntryList {
 // the global herd-entry table the lookup runs on
 class cHerdEntryTable {
 public:
-    void* Lookup(void* pEntry);                 // 0x004df550
 };
-cHerdEntryTable* GetHerdEntryTable();           // 0x00401090
 int32_t GetUniverseContext();
 void* GetActivePlanet();
 void* GetTargetPlanet(void* pMission);
@@ -272,14 +304,12 @@ uint32_t ReadTargetPlanetType();
 // the species a herd holds (retail calls these thiscall on the species object)
 class cSpeciesObject {
 public:
-    void* GetPlanetRecord();                              // 0x00c03180
     void AddDiseaseEffect(uint32_t nEffect, int nValue);  // 0x00c17350
 };
 // the scan record MarkSpeciesScanned returns, on which the collection runs
 class cSpeciesScan {
 public:
 };
-cSpeciesScan* __cdecl MarkSpeciesScanned();                   // 0x00b3d480
 // the mission base's HandleMessage (0x00c4a6b0): a thiscall method of the mission object
 class cMissionBase {
 public:
@@ -295,9 +325,6 @@ public:
 };
 extern cRandom gMathRandom;                      // 0x01601760
 struct MissionTargetBinding {
-    uint32_t ReadTargetPlanetType() const;        // 0x00c45b40
-    SP::cPlanetRecord* GetPlanetRecordFromTargetType(uint32_t type); // 0x00c474b0
-    void SetTargetPlanet(SP::cPlanetRecord* record); // 0x00c47180
 };
 // Flight101's retail slot 0x18c is the no-argument bool setup method.
 struct Flight101VTable {
@@ -311,7 +338,6 @@ struct SpaceGame {
     Inventory* GetPlayerInventory();             // 0x00a1ad60
 };
 struct MissionManager {
-    void FUN_00feba60(bool enabled);
 };
 SpaceGame* SpaceGameGet();                       // 0x01002bd0
 MissionManager* GetMissionManager();             // 0x00feb9f0
@@ -322,11 +348,11 @@ MissionManager* GetMissionManager();             // 0x00feb9f0
 bool cSPMissionFlight101::BindTarget()
 {
     MissionTargetBinding* mission = (MissionTargetBinding*)this;
-    uint32_t type = mission->ReadTargetPlanetType();
-    SP::cPlanetRecord* record = mission->GetPlanetRecordFromTargetType(type);
+    uint32_t type = ((SP::cSPMission*)mission)->ReadTargetPlanetType();
+    SP::cPlanetRecord* record = ((SP::cPlanetRecord*)((SP::cSPMission_s00c4_6ab0*)mission)->GetPlanetRecordFromTargetType(type));
     if (record == nullptr)
         return false;
-    mission->SetTargetPlanet(record);
+    ((SP::cSPMission_s00c4_6ab0*)mission)->FUN_00c47180((unsigned int)(record));
     ((Flight101VTable*)mpVftable)->SetupHerds(this);
     return true;
 }
@@ -334,7 +360,7 @@ bool cSPMissionFlight101::BindTarget()
 // @ 0x00c557f0
 void cSPMissionFlight101::Shutdown()
 {
-    BaseShutdown();
+    ((cMissionMultiStep_s00c5_a580*)this)->Shutdown();
     mpEradicateMission = nullptr;
 }
 
@@ -362,7 +388,7 @@ void cSPMissionFlight101::SetupEradicateObjects()
     mnDiseaseEffectID = (int32_t)((SP::cSPMissionEradicate*)mpEradicateMission)->GetDiseaseEffectID();
 
     FUN_00feff80(
-        GetHerdEntryTable()->Lookup(mTextBuilder),
+        ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(mTextBuilder))),
         ((cSubMissionV_00c55810*)mpEradicateMission)->GetV1b0(),
         ((cSubMissionV_00c55810*)mpEradicateMission)->GetV1b4(),
         ((cSubMissionV_00c55810*)mpEradicateMission)->GetV1b8(),
@@ -374,37 +400,37 @@ void cSPMissionFlight101::SetupEradicateObjects()
 // @ 0x00c558f0
 void cSPMissionFlight101::Fulfill()
 {
-    BaseFulfill();
+    ((cMissionMultiStep*)this)->FUN_00c59dc0();
     Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr)
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
-    Flight101Native::GetMissionManager()->FUN_00feba60(true);
+    ((MissionManager_s00fe_ba60*)Flight101Native::GetMissionManager())->FUN_00feba60(true);
 }
 
 // @ 0x00c55920
 void cSPMissionFlight101::OnReject()
 {
-    BaseOnReject();
+    ((cMissionMultiStep*)this)->FUN_00c59e20();
     ((cSPMissionManager_s00fe_d430*)Flight101Native::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
     Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr) {
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
         ((cSPPlayerInventory*)inventory)->FUN_00ff4310();
     }
-    Flight101Native::GetMissionManager()->FUN_00feba60(true);
+    ((MissionManager_s00fe_ba60*)Flight101Native::GetMissionManager())->FUN_00feba60(true);
 }
 
 // @ 0x00c55970
 void cSPMissionFlight101::OnAccept()
 {
-    BaseOnAccept();
+    ((cSPMission_s00c4_5860*)this)->OnReject();
     ((cSPMissionManager_s00fe_d430*)Flight101Native::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
     Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr) {
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
         ((cSPPlayerInventory*)inventory)->FUN_00ff4310();
     }
-    Flight101Native::GetMissionManager()->FUN_00feba60(true);
+    ((MissionManager_s00fe_ba60*)Flight101Native::GetMissionManager())->FUN_00feba60(true);
 }
 
 // @ 0x00c559e0
@@ -438,7 +464,7 @@ cSubMission* cSPMissionFlight101::GetHerdSubMission()
 // @ 0x00c55a80
 void cSPMissionFlight101::OnSubMissionAccept()
 {
-    cSubMission* pCurr = GetCurrSubMission();
+    cSubMission* pCurr = ((cSubMission*)((::cMissionMultiStep*)this)->GetCurrSubMission());
     if (pCurr == nullptr)
         return;
 
@@ -487,7 +513,7 @@ char cSPMissionFetch::SetupHerds()
         void* pEntry = (uint8_t*)pList->mpBegin + i * 0xc;
         if (((PlanetCls*)GetTargetPlanet())->SetSpeciesAsScanned(pEntry))
             continue;
-        mpSelectedHerd = GetHerdEntryTable()->Lookup(pEntry);
+        mpSelectedHerd = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(pEntry)));
         break;
     }
 
@@ -560,7 +586,7 @@ int cSPMissionFlight101::Update(void* pParam)
 void cSPMissionFlight101::GetUIMediumDescription(void* pParam)
 {
     cSubMission* pHerd = GetHerdSubMission();
-    if (GetCurrSubMission() == pHerd) {
+    if (((cSubMission*)((::cMissionMultiStep*)this)->GetCurrSubMission()) == pHerd) {
         if (pHerd->IsComplete() == 0) {
             if (pHerd->mnState == 1) {
                 GetText(0xa391d92c, pParam);
@@ -577,7 +603,7 @@ void cSPMissionFlight101::GetUIMediumDescription(void* pParam)
 void cSPMissionFlight101::GetUILongDescription(void* pParam)
 {
     cSubMission* pHerd = GetHerdSubMission();
-    if (GetCurrSubMission() == pHerd) {
+    if (((cSubMission*)((::cMissionMultiStep*)this)->GetCurrSubMission()) == pHerd) {
         if (pHerd->IsComplete() == 0) {
             if (pHerd->mnState == 1) {
                 GetText(0xfa62ca8f, pParam);
@@ -601,7 +627,7 @@ bool cSPMissionFlight101::Init()
 // @ 0x00c55ef0
 void cSPMissionFlight101::PostLoad()
 {
-    BasePostLoad();
+    ((cSPMission_s00c4_5860*)this)->PostLoad();
     mpEradicateMission = GetEradicateSubMission();
 }
 
@@ -628,8 +654,8 @@ void* cSPMissionFlight101::Destroy(char bDelete)
     mpVftable = &gVtableFlight101;
     mpVftable2 = &gVtableFlight101Unk;
     mpVftable3 = &gVtableFlight101Extra;
-    mHerds.Clear();
-    BaseDestroy();
+    ((C_00ae6970*)&mHerds)->Run();
+    ((cMissionMultiStep_dtor*)this)->Destroy();
     if ((bDelete & 1) != 0)
         operator delete[](this);
     return this;
@@ -645,9 +671,9 @@ void cSPMissionFlight101::CollectMissionHerds()
         int32_t nCount = (int32_t)(pHerd->mpSpeciesEnd - pHerd->mpSpeciesBegin);
         for (int32_t i = 0; i < nCount; ++i) {
             cSpeciesObject* pSpecies = (cSpeciesObject*)pHerd->mpSpeciesBegin[i];
-            if (pSpecies != nullptr && pSpecies->GetPlanetRecord() == mpHerdTargetKey) {
+            if (pSpecies != nullptr && ((void*)((::cCreatureBase_s00c0_3180*)pSpecies)->GetEmpireID()) == mpHerdTargetKey) {
                 pSpecies->AddDiseaseEffect((uint32_t)mnDiseaseEffectID, 1);
-                ((GameCreature*)MarkSpeciesScanned())->FUN_00aca360(pSpecies);
+                ((GameCreature*)SP::CastingManager())->FUN_00aca360(pSpecies);
             }
         }
     }
@@ -678,7 +704,7 @@ void cSPMissionFlight101::HandleMessage(int nMessage, void* pParam)
 // @ 0x00c56170
 void cSPMissionFlight101::OnSubMissionComplete()
 {
-    cSubMission* pCurr = GetCurrSubMission();
+    cSubMission* pCurr = ((cSubMission*)((::cMissionMultiStep*)this)->GetCurrSubMission());
     if (pCurr == nullptr)
         return;
     if (pCurr->HasKey(0x2f9998c) == nullptr)

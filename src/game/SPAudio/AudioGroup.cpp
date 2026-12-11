@@ -10,6 +10,13 @@
 #include <string.h>
 #include <new>
 #include "SP/Audio/cMixMode.h"
+struct PAggC_s00a1_6a90 {  // defined in SPAudio/SmallFunctions.cpp
+    void SetMethod(int);  // 0x00a16a90
+};
+struct PAggC_s00a1_6a30 {  // defined in SPAudio/SmallFunctions.cpp
+    void SetMessageServer(int);  // 0x00a16a30
+};
+struct PHNode;
 
 // ---- items of slice s00a12f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -34,6 +41,7 @@ struct PHTable {
     HashIter erase(HashIter it);           // 0x00d2c9f0
 
     PHNode* AllocNode(const NodePair* pair);   // 0x00a135c0
+    void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
 };
 struct Group {
     void* mVtbl;             // +0x00
@@ -66,8 +74,6 @@ SystemAT* FUN_00a206f0();                      // EA::Audio::GetSystemAT
 void* FUN_00a16ad0(u32 size);
 struct PAggC {
     PAggC(int group); // 0x00a16d00 (retail passes the owning Group in this int)
-    void SetMessageServer(u32 id);   // 0x00a16a30 (stores at +0x5c)
-    void SetMethod(void* handle);    // 0x00a16a90 (stores at +0x54)
 };
 struct AggInsertResult { PHNode* node; PHNode** bucket; bool inserted; };
 struct AggPair { u32 key; void* value; };   // value is ref-counted: AddRef = vtable[0], Release = vtable[1]
@@ -91,7 +97,6 @@ struct PHTable_s00a1_3fc0 {
     u32      m2c;
     void*    mpInline;         // +0x30
 
-    void FreeBuckets(PHNode** buckets, u32 count);  // 0x00a24480 (PHTable::FreeBuckets)
     AggIterator find(const u32& key) const;         // 0x00645ed0
     AggIterator begin();                            // 0x00594410
     AggInsertResult* Insert(AggInsertResult* out, const AggPair* pair, bool unused);  // 0x00a136f0
@@ -99,7 +104,7 @@ struct PHTable_s00a1_3fc0 {
 };
 PHTable_s00a1_3fc0::~PHTable_s00a1_3fc0()
 {
-    FreeBuckets(mpBuckets, mnBucketCount);
+    ((PHTable*)this)->FreeBuckets(mpBuckets, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1 && mpBuckets != (PHNode**)mpInline) {
         if ((char*)mpBuckets < (char*)mpPoolBegin || (char*)mpPoolEnd <= (char*)mpBuckets)
@@ -146,8 +151,8 @@ struct Group_s00a1_3fc0 : MixableBase, RefCountBase {
 
 // ---- items of slice s00ea8f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable: 4100)
-void* __cdecl  GetSystemAT();                          // 0x00a206f0  EA::Audio::GetSystemAT
-bool  __cdecl  PauseSound(u32, int);                   // 0x00a37290
+extern "C" void* __cdecl  GetSystemAT() throw(...);                          // 0x00a206f0  EA::Audio::GetSystemAT
+extern "C" bool  __cdecl  PauseSound(u32, int) throw(...);                   // 0x00a37290
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 static inline void* VT(void* obj, int off) { return ((void**) (*(void**) obj))[off / 4]; }
 typedef void  (__thiscall *Fn1u)(void*, u32);
@@ -317,7 +322,7 @@ namespace Audio {
 }
 namespace SP {
 namespace Audio {
-void cMixMode_s00ea_8f90::ConfigurePrimitive()
+inline void cMixMode_s00ea_8f90::ConfigurePrimitive()
 {
     bool restart = (((Fnf0) VT(this, 0x1c))(this) != 0.0f);
     if (restart)
@@ -437,8 +442,8 @@ bool Group_s00a1_3fc0::ConnectPrimitive(u32 id, void* prim)
             ((void (__thiscall*)(void*))(*(void***)fresh)[0x00 / 4])(fresh);
             obj = fresh;
         }
-        obj->SetMessageServer(id);
-        obj->SetMethod(handle);
+        ((PAggC_s00a1_6a30*)obj)->SetMessageServer(id);
+        ((::PAggC_s00a1_6a90*)obj)->SetMethod((int)(handle));
         sub = (char*)obj + 4;
         ((void (__thiscall*)(void*, void*))(*(void***)sub)[0x10 / 4])(sub, prim);
         ((void (__thiscall*)(void*))(*(void***)obj)[0x10 / 4])(obj);
@@ -503,7 +508,7 @@ bool Group_s00a1_3fc0::Shutdown()
         n = n->next;
         if (!n) { do { n = b[++bi]; } while (!n); }
     }
-    mRegisters.mTable.FreeBuckets(mRegisters.mTable.mpBuckets, mRegisters.mTable.mnBucketCount);
+    ((PHTable*)&mRegisters.mTable)->FreeBuckets(mRegisters.mTable.mpBuckets, mRegisters.mTable.mnBucketCount);
     mRegisters.mTable.mnElementCount = 0;
 
     // 3. release the remaining aggregates
@@ -520,7 +525,7 @@ bool Group_s00a1_3fc0::Shutdown()
         n = n->next;
         if (!n) { do { n = b[++bi]; } while (!n); }
     }
-    mAggregates.mTable.FreeBuckets(mAggregates.mTable.mpBuckets, mAggregates.mTable.mnBucketCount);
+    ((PHTable*)&mAggregates.mTable)->FreeBuckets(mAggregates.mTable.mpBuckets, mAggregates.mTable.mnBucketCount);
     mAggregates.mTable.mnElementCount = 0;
     return true;
 }

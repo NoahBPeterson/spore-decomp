@@ -14,7 +14,12 @@ extern "C" char g_14869bc[];
 #include <new>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+class cCity;
+struct cSPVector3_s00b2_5c30;
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    cCity* GetPlayerCityAtPosition(cSPVector3_s00b2_5c30 const&);  // 0x00b262c0
+};
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -25,7 +30,6 @@ typedef unsigned int       u32;
 struct Vec3 { float x, y, z; };
 struct cGameNounManager_s00e8_ffa0 {
     char* GetObject(int id);                          // 0x00b25f40 (thiscall, ret 4)
-    void* GetObjectByKey(const void* key);            // 0x00b262c0 (thiscall, ret 4)
 };
 namespace SP {
 class cSpatialObjectView {
@@ -218,7 +222,7 @@ void SP::cPlaceholderColonyEditorCursorAttachment::HandleSimulationUpdate_c40(in
     (void)VCall0(this, 0x2c);
     cGameNounManager_s00e8_ffa0* mgr = (cGameNounManager_s00e8_ffa0*)SP::NounManager();
     cPlaceholderModel* model = (cPlaceholderModel*)VCall0(this, 0x2c);
-    void* noun = mgr->GetObjectByKey(&model->mKey);
+    void* noun = ((::cGameNounManager_s00b2_5c30*)mgr)->GetPlayerCityAtPosition((*(cSPVector3_s00b2_5c30 const*)(&model->mKey)));
     Vec3 c;
     if (noun) {
         c.x = 0.0f;

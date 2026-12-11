@@ -28,6 +28,28 @@ extern const float kNodeRatioThreshold;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCivilization();  // 0x00bd9bf0
+};
+namespace SP {
+struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetWebpageID() const;  // 0x00cf74f0
+}; }
+struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    void* FindWindowByID(void*);  // 0x00e012b0
+};
+struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
+    void* FindItem(int);  // 0x00e24c90
+};
+struct cUILayeredObject_s0093_b6c0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetBuffer();  // 0x0093b6c0
+};
+struct GameData {  // defined in SPGonzago/_at_00c80000.cpp
+    float GetValue();  // 0x00c887c0
+};
+struct MinimapWin {  // defined in SPGonzago/SPUIMinimapWin.cpp
+    void Update();  // 0x00e0e1a0
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
@@ -35,8 +57,8 @@ namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -259,9 +281,9 @@ typedef unsigned int uint;
 typedef unsigned char u8;
 typedef unsigned int u32;
 void  __cdecl FUN_00ce8d00(void*, void*, void*);                   // 0x00ce8d00
-void* __cdecl FUN_00cf74c0();                                      // 0x00cf74c0 cCivModeStrategy::Get
-void  __fastcall FUN_00cf74d0(void* self, void* edx);                                      // 0x00cf74d0
-void* __cdecl FUN_00a206f0();                                      // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl CivModeStrategy() throw(...);                                      // 0x00cf74c0 cCivModeStrategy::Get
+extern "C" void  __fastcall FUN_00cf74d0(void* self, void* edx) throw(...);                                      // 0x00cf74d0
+extern "C" void* __cdecl GetSystemAT() throw(...);                                      // 0x00a206f0 EA::Audio::GetSystemAT
 u8    __fastcall FUN_00e01380(void* self, void* edx);                                 // 0x00e01380
 void* __fastcall FUN_00b10260(void* self, void* edx);                                 // 0x00b10260 cTerrainCameraController::GetTarget
 void  __fastcall FUN_00b146a0(void* self, void* edx, void* pos, int a, int b);                       // 0x00b146a0
@@ -277,10 +299,8 @@ struct CIcon {
     void  RefreshAlt();       // 0x00e21980
     void  SetEnabled(u8);     // 0x00e215d0
     void* GetTaskSource();    // 0x00ca71d0
-    void* FindItem(void*);    // 0x00e24c90
 };
 struct CSPUILayout {
-    void* GetLayout();                 // 0x0093b6c0 (on cSPUIGlobalUICiv)
     void* FindWindowByID(u32 id, int); // 0x008105b0
     void  Shutdown(uint);              // 0x00811ad0
 };
@@ -296,7 +316,7 @@ struct MapValue {
 };
 inline void cSPUIPosse::Refresh() { ((CIcon*)this)->Refresh(); }        // 0x00e21960
 inline void cSPUIPosse::RefreshAlt() { ((CIcon*)this)->RefreshAlt(); }  // 0x00e21980
-inline void* cSPUIPosse::FindItem(void* key) { return ((CIcon*)this)->FindItem(key); } // 0x00e24c90
+inline void* cSPUIPosse::FindItem(void* key) { return ((::cSPUIPosse_s00e2_4700*)this)->FindItem((int)(key)); } // 0x00e24c90
 struct cGameData {
     char pad00[0xb1c];
     int  mContinent;   // +0xb1c
@@ -360,7 +380,6 @@ struct EffectDesc {
 void* __fastcall FUN_00cf74f0(void* self, void* edx);                                 // 0x00cf74f0 GetState
 void* __cdecl FUN_00bda200(void*, int, int*);                      // 0x00bda200
 void  __cdecl FUN_00dd8da0(void* self, u8 v);        // 0x00dd8da0 SP::cSPUIEventLog::SetVisibility
-void* __cdecl FUN_00b3d400();                        // 0x00b3d400 mission card panel accessor
 void  __cdecl FUN_00e14c10(void* self, u8 v);        // 0x00e14c10 cUIMissionCardPanel::SetCardsVisibility
 // Window id looked up in the global civ UI by FindGlobalCivUIWindow (the window's role is unknown).
 enum { kCivWindowId = 0x5e66e88 };
@@ -448,11 +467,9 @@ virtual void s44();
     virtual void Release();                                            // slot 48 (+0xc0)
     uint8_t m_pad[0x73];
     uint8_t m_isPlanetSurface;     // +0x77
-    float DistanceToCamera();      // FUN_00c887c0 (thiscall, float in st0)
 };
 struct cSpatialObjectComponent { uint8_t pad[0xb1c]; int m_state; };   // +0xb1c
 struct cViewer {
-    void GetCameraLocationInfo(Vector3* pos, Vector3* dir, int a, int b);   // 0x007c3d30
 };
 struct cPlanetModel {
     const Vector3* FUN_00b7e3b0(Vector3* out, const Vector3* in);          // 0x00b7e3b0
@@ -499,7 +516,6 @@ struct TransformVec {
     Transform* m_begin; Transform* m_end; Transform* m_cap;
     int m_pad; Transform* m_fixed; int m_pad2;
     Transform m_buf[64];
-    void push_back_default();                      // FUN_00ceb350
 };
 struct FloatVec {
     float* m_begin; float* m_end; float* m_cap;
@@ -507,6 +523,8 @@ struct FloatVec {
     float m_buf[64];
     void push_back(const float& v);                // FUN_00a1a4d0
     void grow_push_back(float* pos, const float& v);   // FUN_00a1a1e0
+    void pushBack(float const&);                // FUN_00a1a4d0
+    void insert(float*, float const&);   // FUN_00a1a1e0
 };
 struct ITerrainCursor {
 virtual void t0();
@@ -581,7 +599,7 @@ uint8_t  g_funAE72D0;                   // 0x00ae72d0 game-data vector callback
 uint8_t  g_classKey403df5c[4];          // 0x0403df5c the class the first vehicle lookup walks
 uint8_t  g_classKey18c43e8[4];          // 0x018c43e8 the class the city-object lookup walks
 uint8_t  g_classKey18c6de8[4];          // 0x018c6de8 the class the second vehicle lookup walks
-void* __cdecl FUN_009512c0();                                                       // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                       // 0x009512c0
 void* __cdecl FUN_00b993c0(int32_t nTribeId);                                       // 0x00b993c0
 void* __cdecl FUN_00b25c30(void* pManager);                                         // 0x00b25c30
 void* __fastcall FUN_00e057a0(void* pCivUI, void* edx);                                           // 0x00e057a0
@@ -633,7 +651,6 @@ public:
     uint8_t        mPad004[0x64];               // +0x004 .. +0x067
     cWindowListener mListener;                  // +0x068
 
-    cWindowObject* FindWindowByID(uint32_t nWindowID);                 // 0x00e012b0
 };
 }  // namespace Simulator
 class cWindowObject {
@@ -727,7 +744,7 @@ public:
     uint8_t  mPad000[0x34];                     // +0x000 .. +0x033
     cLookAt  mLookAt;                           // +0x034
 };
-void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap);                         // 0x00ce8f70
+extern "C" void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap) throw(...);                         // 0x00ce8f70
 // ---- items of slice s00cec6d0 end
 
 // ---- items of slice s00b8bb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -735,8 +752,7 @@ void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap);                         
 struct SVector3 {
     float x, y, z;
 };
-void* operator new(size_t size, const char* pName, int nFlags, unsigned nDebugFlags,
-                   const char* pFile, int nLine);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 class RCSub {
 public:
     virtual void Del(int);
@@ -964,7 +980,6 @@ virtual void v48();
     IPositionSource   mNodeValue;              // +0x34
     char              pad38[0x120 - 0x38];
     IPositionSource   mPosition;               // +0x120
-    cCivilization*    GetCivilization();       // 0x00bd9bf0
 };
 class cPlaceholder {
 public:
@@ -1087,7 +1102,7 @@ public:
     void Shutdown();                                                   // 0x00b8c0f0
     void AddResourceNodes();                                           // 0x00b8bba0
 };
-extern "C" cEffMgr* __cdecl GetEffMgr();                               // 0x00b26930
+extern "C" cEffMgr* __cdecl FUN_00b26930() throw(...);                               // 0x00b26930
 extern "C" cPlaceholder* __cdecl FindPlaceholder(int nID);             // 0x00b993c0
 // ---- items of slice s00b8bb70 end
 
@@ -1121,7 +1136,7 @@ struct Basis {
     Basis(const Basis& other) throw();
     Basis& operator=(const Basis& other) throw();
 };
-extern const Basis g_DefaultBasis; // 0x0169c054
+extern "C" const Basis g_DefaultBasis; // 0x0169c054
 struct Elem {
     uint16_t m_Flags;   // +0x00
     uint16_t m_Id;      // +0x02
@@ -1211,7 +1226,7 @@ void cPlanetModel_s00b8_bb70::AddResourceNodes()
     if (SP::GetCurrentGameMode() != SP::kCivMode)
         return;
 
-    int nSlots = GetEffMgr()->mnSlotCount;
+    int nSlots = FUN_00b26930()->mnSlotCount;
     for (int i = 0; i < nSlots; ++i) {
         Simulator::SimSingleton* pSim = Simulator::SimSingleton::sInstance;
         if (pSim == 0)
@@ -1267,7 +1282,7 @@ void cPlanetModel_s00b8_bb70::AddResourceNodes()
 
     for (int i = 0; i < nCities; ++i) {
         cCity* pCity = cityList.mpBegin[i];
-        if (pCity != 0 && pCity->GetCivilization() != 0) {
+        if (pCity != 0 && ((cCivilization*)((::cCity_s00bd_9bf0*)pCity)->GetCivilization()) != 0) {
             const SVector3* pPos = pCity->mPosition.GetPosition();
             float ax = fabsf(pPos->x);
             float ay = fabsf(pPos->y);
@@ -1306,7 +1321,7 @@ void cPlanetModel_s00b8_bb70::AddResourceNodes()
         if (node.mbResourceNode) {
             int nCiv = -1;
             if (node.mpCity != 0)
-                nCiv = node.mpCity->GetCivilization()->GetID();
+                nCiv = ((cCivilization*)((::cCity_s00bd_9bf0*)node.mpCity)->GetCivilization())->GetID();
             if (node.mnID != nCiv) {
                 mpMinimapGfx->mbDirty = true;
                 node.mnID = nCiv;
@@ -1366,7 +1381,7 @@ void Simulator::cSelectionEffectStreamer::DestroyEffect()
 void* Simulator::cCityDisplayStrategy::FindGlobalCivUIWindow()
 {
     if (mpGlobalCivUI != 0) {
-        return mpGlobalCivUI->FindWindowByID(kCivWindowId);
+        return ((cWindowObject*)((::GlobalUI*)mpGlobalCivUI)->FindWindowByID((void*)(kCivWindowId)));
     }
     return 0;
 }
@@ -1395,9 +1410,9 @@ void Simulator::cCityDisplayStrategy::SetVisibility(u8 visible)
         n--;
     } while (n != 0);
     ((void(__thiscall*)(void*, u8))FUN_00dd8da0)(SP::EventLog(), visible);
-    char* pp = (char*)FUN_00b3d400();
+    char* pp = (char*)SP::Timeline();
     if (pp != 0) {
-        ((void(__thiscall*)(void*, u8))FUN_00e14c10)((void*)FUN_00b3d400(), visible);
+        ((void(__thiscall*)(void*, u8))FUN_00e14c10)((void*)SP::Timeline(), visible);
     }
 }
 
@@ -1442,7 +1457,7 @@ void Simulator::cCityDisplayStrategy::AccumulatePosseArea(Vec4* out)
 void __fastcall FUN_00ce8d00(void* self, void* /*edx*/, void* cmd, void* owner)
 {
   char* o = (char*)owner;
-  float r = ((CityDisplayRatioCalls*)(o + 0x508))->NodeRatio();
+  float r = ((SP::cCombatant*)(o + 0x508))->GetHealthPointPercent();
   CityDisplayCommandCalls* command = (CityDisplayCommandCalls*)cmd;
   if (r < kNodeRatioThreshold) {
     command->Slot84(0, 2);
@@ -1513,7 +1528,7 @@ void Simulator::cCityDisplayStrategy::RefreshCityObject(void* pCity)
 }
 
 // @ 0x00ce8f70
-void __cdecl FUN_00ce8f70(void* obj, void* win)
+extern "C" void __cdecl FUN_00ce8f70(void* obj, void* win) throw(...)
 {
   char* o = (char*)obj;
   FUN_00e0f9c0(win, 0, o, 1, 0);
@@ -1700,10 +1715,10 @@ void Simulator::cCityDisplayStrategy::UpdateUI(int dummy)
     void* civUI = mpGlobalCivUI;
     cTerrainCamera* cam = (cTerrainCamera*)SP::ActiveGameCamera();
     if (civUI == 0 || cam == 0) return;
-    void* layout = ((CSPUILayout*)civUI)->GetLayout();
+    void* layout = ((cUILayeredObject_s0093_b6c0*)civUI)->GetBuffer();
     if (layout == 0) return;
 
-    void* w = ((CSPUILayout*)layout)->FindWindowByID(0x4cab570, 1);
+    void* w = ((cSPUILayout*)layout)->FindWindowByID(0x4cab570, 1);
     if (w != 0) {
         void* c = ((void*(__thiscall*)(void*, u32))(*(void**)(*(char**)w + 0xc)))(w, 0x8ed27e7a);
         if (c != 0) {
@@ -1711,7 +1726,7 @@ void Simulator::cCityDisplayStrategy::UpdateUI(int dummy)
             cam->mbFlag14 = (u8)(v >> 1) & 1;
         }
     }
-    w = ((CSPUILayout*)layout)->FindWindowByID(0x4cab571, 1);
+    w = ((cSPUILayout*)layout)->FindWindowByID(0x4cab571, 1);
     if (w != 0) {
         void* c = ((void*(__thiscall*)(void*, u32))(*(void**)(*(char**)w + 0xc)))(w, 0x8ed27e7a);
         if (c != 0) {
@@ -1719,7 +1734,7 @@ void Simulator::cCityDisplayStrategy::UpdateUI(int dummy)
             cam->mbFlag15 = (u8)(v >> 1) & 1;
         }
     }
-    w = ((CSPUILayout*)layout)->FindWindowByID(0x4cab56f, 1);
+    w = ((cSPUILayout*)layout)->FindWindowByID(0x4cab56f, 1);
     if (w != 0) {
         void* c = ((void*(__thiscall*)(void*, u32))(*(void**)(*(char**)w + 0xc)))(w, 0x8ed27e7a);
         if (c != 0) {
@@ -1727,7 +1742,7 @@ void Simulator::cCityDisplayStrategy::UpdateUI(int dummy)
             cam->mbFlag17 = (u8)(v >> 1) & 1;
         }
     }
-    w = ((CSPUILayout*)layout)->FindWindowByID(0x4cab56e, 1);
+    w = ((cSPUILayout*)layout)->FindWindowByID(0x4cab56e, 1);
     if (w != 0) {
         void* c = ((void*(__thiscall*)(void*, u32))(*(void**)(*(char**)w + 0xc)))(w, 0x8ed27e7a);
         if (c != 0) {
@@ -1770,7 +1785,7 @@ void Simulator::cCityDisplayStrategy::SetReticlesVisible(u8 visible)
     int i;
     for (i = 0; i < 3; i++) {
         unsigned int snd = mAudioIds[i];
-        void* sys = FUN_00a206f0();
+        void* sys = GetSystemAT();
         if (sys != 0) {
             ((void(__thiscall*)(void*, u32))(*(void**)(*(char**)sys + 0x38)))(sys, 0x347536b);
             ((void(__thiscall*)(void*, u32, u32))(*(void**)(*(char**)sys + 0x40)))(sys, 0x3475385, snd);
@@ -1784,7 +1799,7 @@ void Simulator::cCityDisplayStrategy::SetReticlesVisible(u8 visible)
 void Simulator::cCityDisplayStrategy::ShutdownAll()
 {
     int i;
-    ((CSPUILayout*)mpPosseIconLayout)->Shutdown(1);
+    ((cSPUILayout*)mpPosseIconLayout)->Shutdown(1);
     void* layout = mpPosseIconLayout;
     if (layout != 0) {
         mpPosseIconLayout = 0;
@@ -1829,7 +1844,7 @@ void Simulator::cCityDisplayStrategy::ShutdownAll()
     for (i = 0; i < 3; i++) {
         unsigned int snd = mAudioIds[i];
         if (snd != 0) {
-            void* sys = FUN_00a206f0();
+            void* sys = GetSystemAT();
             if (sys != 0) {
                 ((void(__thiscall*)(void*, unsigned int))(*(void**)(*(char**)sys + 0x2c)))(sys, snd);
             }
@@ -1874,7 +1889,7 @@ int Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
                     if (b != 0) {
                         FUN_00e05930(self->mpGlobalCivUI, 0, -1);
                     }
-                    FUN_00cf74d0(FUN_00cf74c0(), 0);
+                    FUN_00cf74d0(CivModeStrategy(), 0);
                 }
                 node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node);
             }
@@ -1900,7 +1915,7 @@ int Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
                     void* p = ((void*(__thiscall*)(void*))vt[0x2c / 4])(&vel->mSub34);
                     void* cam2 = SP::ActiveGameCamera();
                     FUN_00b146a0(cam2, 0, p, 1, 1);
-                    void* civ = FUN_00cf74c0();
+                    void* civ = CivModeStrategy();
                     FUN_00cf8d70(civ, 0, (void*)0);
                 }
             }
@@ -1950,7 +1965,7 @@ void Simulator::cCityDisplayStrategy::SelectVehicle(void* vehicle, int bSetEnabl
         RefPtr::Release(vehicle);
         if (found != (void*)anchor) {
             void* key = found->mValue.second;
-            void* item = ((CIcon*)mPosses[i])->FindItem(key);
+            void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[i])->FindItem((int)(key));
             if (item != 0) {
                 if (bSetEnabled != 0) {
                     ((CIcon*)item)->SetEnabled((u8)bEnabled);
@@ -1973,7 +1988,7 @@ void Simulator::cCityDisplayStrategy::RefreshVehicleIcons(cGameData* vehicle)
     cPlanetModel_s00ce_90c0* pm;
     for (; node != (void*)anchor; node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node)) {
         cGameData* other = (cGameData*)node->mValue.first;
-        void* item = ((CIcon*)mPosses[idx])->FindItem(node->mValue.second);
+        void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[idx])->FindItem((int)(node->mValue.second));
         if (other == 0 || item == 0) continue;
         if (other->mContinent != vehicle->mContinent) continue;
         pm = (cPlanetModel_s00ce_90c0*)SP::PlanetModel();
@@ -2005,7 +2020,7 @@ void Simulator::cCityDisplayStrategy::UpdateVehicleContinent(cGameData* vehicle)
         VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)anchor->mpNodeLeft;
         for (; node != (void*)anchor; node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node)) {
             cGameData* other = (cGameData*)node->mValue.first;
-            void* item = ((CIcon*)posse)->FindItem(node->mValue.second);
+            void* item = ((::cSPUIPosse_s00e2_4700*)posse)->FindItem((int)(node->mValue.second));
             if (other == 0 || item == 0) continue;
             u32 u = other->mContinent;
             if (u != 2) {
@@ -2127,7 +2142,7 @@ void Simulator::cCityDisplayStrategy::Init()
     unsigned int* arr = mAudioIds;
     int n = 3;
     do {
-        void* sys = FUN_00a206f0();
+        void* sys = GetSystemAT();
         unsigned int r;
         if (sys != 0) {
             typedef unsigned int (__thiscall* M)(void*);   // EA::Audio::ISystem::AllocateId, slot 9
@@ -2143,7 +2158,7 @@ void Simulator::cCityDisplayStrategy::Init()
 // @ 0x00cea1a0
 void Simulator::cCityDisplayStrategy::Update()
 {
-    char* st = (char*)FUN_00cf74f0(FUN_00cf74c0(), 0);
+    char* st = (char*)FUN_00cf74f0(CivModeStrategy(), 0);
     int idx = *(int*)(st + 0x140);
     if (idx == -1) return;
 
@@ -2233,7 +2248,6 @@ struct State_00cea6f0 {
     int mModeIdx;
 };
 struct CivMode_00cea6f0 {
-    State_00cea6f0* GetState(); // 0x00cf74f0
 };
 struct PlanetModel_00cea6f0 {
     Quat_00cea6f0 BuildSurfaceOrientation(const Vec3_00cea6f0& pos); // 0x00b7f190
@@ -2259,7 +2273,7 @@ void __cdecl Matrix3FromQuaternion_00cea6f0(Mat3_00cea6f0* out, const Quat_00cea
 // @ 0x00cea6f0
 void Simulator::cCityDisplayStrategy::PlayModeEffect(void* a)
 {
-    State_00cea6f0* st = ((CivMode_00cea6f0*)FUN_00cf74c0())->GetState();
+    State_00cea6f0* st = ((State_00cea6f0*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID());
     int idx = st->mModeIdx;
     if (idx == -1) return;
     if (kModeVisualEffectIds[idx] == 0) return;
@@ -2303,7 +2317,7 @@ void Simulator::cCityDisplayStrategy::RefreshCivUI()
         float fn = (float)n;
         if (f < fn) n -= 1;
         void* v = mpGlobalCivUI;
-        void* ms = FUN_00cf74c0();
+        void* ms = CivModeStrategy();
         float r = ((float(__thiscall*)(void*, int))0xcf8e20)(ms, n);
         typedef void(__thiscall* S)(void*, float);
         ((S)0xe04540)(v, r);
@@ -2519,7 +2533,7 @@ struct Elem_00ceaf70 {
     Elem_00ceaf70(const Elem_00ceaf70& other);
     Elem_00ceaf70& operator=(const Elem_00ceaf70& other);
 };
-Elem_00ceaf70* __cdecl copy_backward_00ceaf70(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result);
+extern "C" Elem_00ceaf70* __cdecl FUN_00f33a80(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result) throw(...);
 Elem_00ceaf70* __cdecl uninitialized_copy_00ceaf70(Elem_00ceaf70* first, Elem_00ceaf70* last, Elem_00ceaf70* result);
 struct FixedAlloc_00ceaf70 {
     int mPad;
@@ -2560,7 +2574,7 @@ void FixedVec_00ceaf70::DoInsertValue(Elem_00ceaf70* position, const Elem_00ceaf
         if ((pValue >= position) && (pValue < e))
             ++pValue;
         new ((void*)e) Elem_00ceaf70(*(e - 1));
-        copy_backward_00ceaf70(position, mpEnd - 1, mpEnd);
+        FUN_00f33a80(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
         return;
@@ -2722,7 +2736,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
 
     cViewer* viewer = ((cApp*)SP::App())->GetLayer()->GetViewer();
     if (viewer) {
-        viewer->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
         hasCamera = true;
     }
 
@@ -2744,7 +2758,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
         }
         if (alt != (m_mode == 2)) continue;
 
-        float dist = obj->DistanceToCamera();
+        float dist = ((GameData*)obj)->GetValue();
         if (m_fadeMode == 0 && dist > 300.0f) continue;
         if (m_fadeMode == 1 && 200.0f > dist) continue;
 
@@ -2756,7 +2770,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
             SP::normalized_safe(&n1, &pos);
             if ((n1.x * camDir.x + camDir.y * n1.y) + camDir.z * n1.z > 0.0f) continue;
 
-            transforms.push_back_default();
+            ((ElemVector*)&transforms)->push_back();
             Transform* t = transforms.m_end - 1;
             Vector3 d = { camPos.x - pos.x, camPos.y - pos.y, camPos.z - pos.z };
             Vector3 n2;
@@ -2811,7 +2825,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
             facing.z = np->z - dd * up.z;
         }
 
-        transforms.push_back_default();
+        ((ElemVector*)&transforms)->push_back();
         Transform* t = transforms.m_end - 1;
         Matrix3 m;
         const Matrix3* r = Matrix3FromFacingAndUp(&m, &facing, &up);
@@ -2831,7 +2845,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
             float sc = obj->GetScale() * 1.5f;
             t->m_count += 1;
             t->m_scale = sc;
-            float s = obj->DistanceToCamera() * 0.010000001f;
+            float s = ((GameData*)obj)->GetValue() * 0.010000001f;
             s = _mm_cvtss_f32(_mm_min_ss(_mm_max_ss(_mm_set_ss(s), _mm_set_ss(0.1f)), _mm_set_ss(0.5f)));
             Vector3 off = { pp->x + s * up.x, pp->y + s * up.y, pp->z + s * up.z };
             t->m_flags |= 4;
@@ -3008,7 +3022,7 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
     // one bar per political category
     for (int32_t i = 0; i < 4; ++i)
     {
-        cSPUIPosse* pNew = (cSPUIPosse*)AllocAligned(0x20c, 4, "UI/Posse", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+        cSPUIPosse* pNew = (cSPUIPosse*)AllocAligned(0x20c, 4, "UI/Posse", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
         if (pNew != 0)
             pNew = pNew->PosseCtor();
 
@@ -3065,7 +3079,7 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
     }
 
     // the minimap window, sized from the civ UI's map rect
-    cWindowObject* pCivWindow = (mpGlobalCivUI)->FindWindowByID(0x190722e);
+    cWindowObject* pCivWindow = ((cWindowObject*)((::GlobalUI*)(mpGlobalCivUI))->FindWindowByID((void*)(0x190722e)));
     fRect* pMapRect = pCivWindow->GetRect();
     fRect afRect;
     afRect.fLeft = pMapRect->fLeft;
@@ -3074,7 +3088,7 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
     afRect.fBottom = pMapRect->fBottom;
 
     cSPUIMinimapWin* pNewMap = (cSPUIMinimapWin*)AllocAligned(0x9a8, 8, "UI/CivMinimap",
-                                                            (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+                                                            (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     if (pNewMap != 0)
     {
         fVector2 fMin;
@@ -3118,7 +3132,7 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
         cLookAt* pLookAt;
         if (*g_pSimSingleton->mpPlayerTribeId == -1)
         {
-            cTribeObject* pTribe = (cTribeObject*)NounManager()->SetGameDataOwner2();
+            cTribeObject* pTribe = (cTribeObject*)((SP::cGameNounManager*)NounManager())->GetPlayerTribe();
             if (pTribe != 0)
                 pLookAt = &pTribe->mLookAt;
             else
@@ -3144,7 +3158,7 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
         pMap->mfAngles[1] = 0.0f;
         pMap->mfAngles[2] = g_fRealOne;
         pMap->SetViewMode(4);
-        pMap->Refresh();
+        ((MinimapWin*)pMap)->Update();
 
         // refresh every city object and vehicle the new map covers
         for (void** pp = pCityObjects->mVector.mpBegin; pp != pCityObjects->mVector.mpEnd; ++pp)

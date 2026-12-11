@@ -16,6 +16,73 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+struct MissionWideString;
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct O_00c48e50 {  // defined in SPGonzago/SmallFunctions.cpp
+    void push(unsigned int);  // 0x00c48e50
+};
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
+    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
+};
+class Key;
+struct cKey3;
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+struct cPlanetEco_s00b8_dad0 {  // defined in SPGonzago/SmallFunctions.cpp
+    Key* GetCommodityKey();  // 0x00b8dad0
+};
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    cKey3* FUN_00b8e090();  // 0x00b8e090
+};
+struct S {  // defined in SPGonzago/_at_00b90000.cpp
+    void* FUN_00b90410(void*);  // 0x00b90410
+};
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+struct cEmpire;
+struct MissionWideStringAlloc;
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c471c0();  // 0x00c471c0
+    void FUN_00c472e0();  // 0x00c472e0
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+    void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+}; }
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void SetState(unsigned int);  // 0x00c47cc0
+    void FUN_00c48470(int*);  // 0x00c48470
+    void TriggerUIUpdate();  // 0x00c47d80
+    void GetText(MissionWideString*, int);  // 0x00c487d0
+};
+struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
+    unsigned int GetTypeId_c44cb0();  // 0x00c44cb0
+};
+struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
+    unsigned int CalculateDuration();  // 0x00c45a10
+};
+struct SPObject {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c49140(MissionWideStringAlloc*);  // 0x00c49140
+};
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 void operator delete[](void*);  // 0x00f47380
 struct cArtifactParams;
 struct cSPPlanetaryArtifact;
@@ -30,17 +97,17 @@ struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlan
 };
 namespace SP { bool IsItemARare(unsigned int*); }  // 0x0103a3c0
 namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct MissionThing;
 float __stdcall GetFactor_c44d00(MissionThing*, bool const*);  // 0x00c44d00
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 void** __fastcall ReleaseRefMember(void**);  // 0x00c463d0
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 using SP::cString;
 using SP::cDataSerializationInfo;
 
@@ -58,7 +125,6 @@ struct cProperty {
     u8    mPad0000[0x12];
     unsigned short mType12;        // 0x12  property data type (1 = bool, 0xd = float)
     bool* GetBool();               // 0x0041e920
-    float* GetFloat();             // 0x0041ea70
 };
 struct cPropertyList {
     // vtable slot 9 (offset 0x24), true when the key exists
@@ -119,14 +185,12 @@ struct cPlayerInventory {
     cVec3Vector  mItems718;        // 0x718
 };
 struct cSPSimulatorSpaceGame {
-    cPlayerInventory* GetPlayerInventory();   // 0x00a1ad60
 };
 cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();    // 0x00ffbe50
 cVec3* __cdecl FindInventoryItem(cVec3* out, cVec3Vector* list,
                                  cVec3Vector* inventory);  // 0x00c4bdc0
 struct SimCivObject_c7;
 struct cWorldObj_c7 {
-    void* GetAvatar();                          // 0x00b1fdb0
 };
 struct cTerraformMgr_c7 {
     int GetTerraformLevel();                    // 0x00bbc670
@@ -142,8 +206,6 @@ struct SimCivObject_c7 {
     u8               mPad00c4[0xd0 - 0xc4];
     void*            mpAnimalKeysBegin;         // 0xd0
     void*            mpAnimalKeysEnd;           // 0xd4
-    int              GetRecordType();           // 0x00b8dab0
-    cWorldObj_c7*    GetWorldObj();             // 0x00b8de30
 };
 struct cSPMissionFetch {
     u8              mPad0000[0x78];
@@ -167,18 +229,9 @@ struct cSPMissionFetch {
     float           mValue24c;              // 0x24c
     void*           mpData250;              // 0x250
 
-    bool  IsActive();                       // 0x00c44c80
     float GetRewardFactor(SimCivObject_c7* pObject, bool const* pFlag); // 0x00c52280
-    void  GetText(int key, void* out);      // 0x00c487d0
     bool  GetTagString(int tag, void* out); // 0x00c491c0
-    void  ProcessTagOut(int out);           // 0x00c49140
-    int   GetResponseValue();               // 0x00c44cb0
-    int   CalculateDuration();              // 0x00c45a10
     cPlanet* GetTargetPlanet();             // 0x00970b30
-    void  ValidateProgressEvent();          // 0x00c44f20
-    void  TriggerUIUpdate();                // 0x00c47d80
-    void  AfterUpdate();                    // 0x00c472e0
-    void  FinishUpdate();                   // 0x00c471c0
     ~cSPMissionFetch();                     // (destructor under test)
 
     bool  GetTagValue(int tag, void* out);          // 0x00c52080
@@ -192,6 +245,7 @@ struct cSPMissionFetch {
     void  EnterConversationState();                 // 0x00c52e30
     void  EnterStateTwo();                          // 0x00c52ea0
     cSPMissionFetch* Destroy(char flags);           // 0x00c53120
+    bool HasPickedFetchItem();  // 0x00c52930
 };
 struct cFlagState {
     bool mEnabled;                 // 0x00
@@ -225,7 +279,6 @@ public:
     WString(const wchar_t* pStr);                      // 0x0041df50
     ~WString();                                        // 0x00933960
     WString& operator=(const WString& rhs);            // 0x0057cb60
-    void assign(const wchar_t* first, const wchar_t* last); // 0x00423650
 };
 class cFetchSampleVector {
 public:
@@ -307,12 +360,9 @@ public:
 };
 class cSpeciesManager {
 public:
-    cSpeciesProfile* GetSpeciesFromID(const Key* pKey);      // 0x00b90410
 };
 class cPlanetEco {
 public:
-    Key* GetCommodityKey();    // 0x00b8dad0
-    Key* GetAnimalKey();       // 0x00b8e090
 };
 class cPlanet_s00c5_3180 {
 public:
@@ -343,11 +393,9 @@ public:
     int32_t mGiveOnAcceptMoney;      // +0x184
     uint8_t mnPad188[0x68];          // +0x188
     int32_t Update(int32_t nDelta);                        // 0x00c478b0
-    void TriggerUIUpdate();                                // 0x00c47d80
-    void ValidateProgressEvent();                          // 0x00c44f20
     void Fulfill();                                        // 0x00c2e4e0
     cPlanet_s00c5_3180* GetTargetPlanet();                            // 0x00970b30
-    void GetText(uint32_t nTextId, WString* pOut);         // 0x00c487d0
+    public: void SetEmpire(cEmpire*);  // 0x00c45250
 };
 class cSPMissionFlight101 : public cSPMission {
 public:
@@ -373,9 +421,6 @@ public:
     void GetFetchItemName(WString* pOut);               // 0x00c53800
     bool PickFetchItem();                               // 0x00c53bc0
     bool IsSatisfied();                                 // 0x00c52a70
-    void OnComplete();                                  // 0x00c52ea0
-    void SetFetchState(int32_t nState);                 // 0x00c5ed90
-    void Expire();                                      // 0x00c471c0
 };
 class cVarListSerializer {
 public:
@@ -410,16 +455,16 @@ cSpeciesManager* PlantSpeciesManager(const Key* pKey);     // 0x00b3d420
 cSpeciesManager* AnimalSpeciesManager(const Key* pKey);    // 0x00b3d450
 cSpeciesProfile* GetSpeciesProfile(const Key* pKey);       // 0x004df550
 cInventoryItem* MakeInventoryItemFromKey(const Key* pKey); // 0x00ac0cb0
-cInventoryItem* MakeArtifactFromKey(Key* pKey);            // 0x00c878d0
+extern "C" cInventoryItem* CreateMultiDeliveryObject(Key* pKey) throw(...);            // 0x00c878d0
 void AddCommodityToInventory(const Key* pKey, int32_t nCount); // 0x00b3d3d0
-cSpaceGame* SpaceGameGet();                                // 0x01002bd0
+extern "C" cSpaceGame* SpaceGameGet() throw(...);                                // 0x01002bd0
 cCommManager_s00c5_3180* CommManager();                               // 0x00b3d4a0
 void* GetPlayerProperty(void* pInventory);                 // 0x00ff3f00
 bool CompareDeclareParam(void* a, void* b);                // 0x004eb930
 bool PlayerHasDropCargo(void* pObject);                    // 0x0104bd50
 void* GetSetting9(const Key* pKey);                        // 0x00401090
 int32_t GetUniverseContext();                              // 0x01021080
-cUniverseContext* GetArchivedContext();                    // 0x01021240
+extern "C" cUniverseContext* FUN_01021240() throw(...);                    // 0x01021240
 cUniverseContext* GetActivePlanetRecord();                 // 0x010212a0
 uint32_t RandomUint32Uniform(uint32_t nRange);             // 0x00a68fb0
 void* GetPlanetCapability(cPlanet_s00c5_3180* pPlanet);               // 0x008414c0
@@ -478,8 +523,7 @@ extern Key_s00c5_4110  gNullKey;      // 0x016907d4
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAlloc;
     WStr() { mpBegin = gEmptyWString; mpEnd = gEmptyWString; mpCapacity = gEmptyWString + 1; }
-    void DeallocateSelf();            // 0x00933960
-    ~WStr() { DeallocateSelf(); }
+    ~WStr() { ((WideStr*)this)->DeallocateSelf(); }
 };
 struct Msg { uint32_t f0; uint32_t f4; uint8_t* src; uint32_t fc; void* f10; uint32_t f14; uint32_t f18; };
 struct PosProv {
@@ -497,20 +541,11 @@ virtual void v9();
     virtual Vec3* GetPos();           // slot 0x2c
 };
 struct Mission {
-    void  TriggerUIUpdate();                 // 0x00c47d80
-    void* GetTargetPlanet();                 // 0x00970b30
-    void* GetModel();                        // 0x00c45ce0
-    void* GetOwnerEmpire();                  // 0x00c451e0
-    void  GetText(uint32_t key, WStr* out);  // 0x00c487d0
-    void  PostEvent(void* ev);               // 0x00c48e50
     void  FUN_00c5ed90(int a);               // 0x00c5ed90
-    void  FUN_00c47180(void* planet);        // 0x00c47180
-    void  Complete();                        // 0x00c52ea0
 };
 struct Avatar {
 };
 struct GameNounMgr {
-    Avatar* GetAvatar();                     // 0x00b1fdb0
 };
 struct SpecimenMgr {
     void* Lookup(Msg* m);                    // 0x00b2b1e0
@@ -530,13 +565,11 @@ struct NounMgr {
 };
 struct EventLog {
     void* PostFeedbackEvent(uint32_t a, uint32_t b, int c, int d, int e, int f);  // 0x00dd8640
-    void  ModifyEventText(void* ev, wchar_t* text);                               // 0x00dd6df0
 };
 struct CommMgr {
     void AddEntry(int empire, int ctx, int text, uint32_t key, void* obj, int a, int b); // 0x00aeb160
 };
 struct StarRec {
-    int GetCommContext();                    // 0x00ce6950
 };
 struct Vec3Vec {
     void push_back(const Vec3* v);           // 0x004739d0
@@ -545,13 +578,13 @@ void*  __cdecl GetActivePlanet();                  // 0x01021260
 GameNounMgr* __cdecl SpaceGameGet_s00c5_4110();               // 0x01002bd0
 EventLog* __cdecl GetEventLog();                   // 0x00b3d3e0
 CommMgr* __cdecl GetCommManager();                 // 0x00b3d4a0
-bool   __cdecl KeyEq(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x004eb930
+extern "C" bool   __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);  // 0x004eb930
 bool   __cdecl KeyNe(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x005f78f0
 Vec3*  __cdecl FindVec3(Vec3* first, Vec3* last, const Vec3* v);  // 0x00c52d30
-ArtItem*   __cdecl CastArt(void* p);               // 0x00c52220
-PlantItem* __cdecl CastPlant(void* p);             // 0x00c52240
-AnimItem*  __cdecl CastAnimal(void* p);            // 0x00c52260
-AnimItem*  __cdecl CastAnimal2(void* p);           // 0x00c4bbe0
+extern "C" ArtItem*   __cdecl FUN_00c52220(void* p) throw(...);               // 0x00c52220
+extern "C" PlantItem* __cdecl FUN_00c52240(void* p) throw(...);             // 0x00c52240
+extern "C" AnimItem*  __cdecl FUN_00c52260(void* p) throw(...);            // 0x00c52260
+extern "C" AnimItem*  __cdecl FUN_00c4bbe0(void* p) throw(...);           // 0x00c4bbe0
 struct SpawnParams {
     uint32_t a; Key_s00c5_4110 pos; uint16_t w; uint8_t b12; uint8_t pad; float f; uint32_t g[4]; uint8_t t28;
 };
@@ -616,28 +649,14 @@ struct FetchMission {
     void ValidateSpecies(Key_s00c5_4110* pKey);         // 0x00c54110
     bool Init();                             // 0x00c54380
     // cSPMission base helpers
-    void SetState(int s);                    // 0x00c47cc0
-    void FUN_00c48470(Key_s00c5_4110* pKey);            // 0x00c48470
-    void FUN_00c53a90();                     // 0x00c53a90
-    bool FUN_00c53bc0();                     // 0x00c53bc0
     bool InitBase();                         // 0x00c4ad50 cSPMission::Init
-    void ReadDropOffFields();                // 0x00c52580
-    uint32_t ReadTargetPlanetType();         // 0x00c45b40
-    void* GetPlanetRecordFromTargetType(uint32_t t); // 0x00c474b0
-    void FUN_00c47180(void* planet);         // 0x00c47180
     void* GetTargetPlanet();                 // 0x00970b30
     uint32_t ReadTargetAnimalSpeciesType(Key_s00c5_4110* out); // 0x00c45b60
-    void GetAnimalSpeciesFromType(uint32_t t, Key_s00c5_4110* out); // 0x00c47610
     void* PickPlanet(PickParams* p);         // 0x00c47e20
-    bool HasPickedFetchItem();               // 0x00c52930
-    void FUN_00c45250(void* p);              // 0x00c45250
-    void FUN_00c4a0c0();                     // 0x00c4a0c0
 };
-bool  __cdecl KeyEq3(const Key_s00c5_4110* a, const Key_s00c5_4110* b);      // 0x004eb930
-void* __cdecl FUN_00401090();                          // 0x00401090 species mgr
-void* __cdecl FUN_00b3d420();                          // 0x00b3d420 plant species mgr
-struct SpeciesMgr { void* GetByKey(const Key_s00c5_4110* k); };   // 0x004df550 (editor) / 0x00b90410 (plant)
-void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y); // 0x00bc1b10
+extern "C" bool  __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);      // 0x004eb930
+struct SpeciesMgr { };   // 0x004df550 (editor) / 0x00b90410 (plant)
+extern "C" void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y) throw(...); // 0x00bc1b10
 void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
 void  FUN_0103aa00(void* p);                           // 0x0103aa00 (thiscall)
 void* __cdecl FUN_00c71e30(void* planet);              // 0x00c71e30
@@ -715,7 +734,6 @@ public:
     cSearchVector* GetHerdSearchList();
 };
 void* GetTargetPlanet(void* pMission);
-void* NounManager();
 char CompareResourceHandle(const void* pHandle, const void* pValue);
 void* FindAliensSubMission(void* pSearch, void* pTarget);
 void* FindHerdSubMission(void* pSearch, void* pTarget);
@@ -775,7 +793,7 @@ bool cSPMissionFetch::GetTagValue(int tag, void* out)
         return true;
     }
     if (tag == 0x68e2e9c6 && mTag1f4 == 0x69412983) {
-        ProcessTagOut((int)out);
+        ((SPObject*)this)->FUN_00c49140((MissionWideStringAlloc*)((int)out));
         return true;
     }
     return GetTagString(tag, out);
@@ -792,7 +810,7 @@ int cSPMissionFetch::GetConversationGroupID()
         case 3: return (int)0x11fd3bf3;
         }
     }
-    return GetResponseValue();
+    return ((MissionGameObject*)this)->GetTypeId_c44cb0();
 }
 
 // @ 0x00c52130
@@ -809,11 +827,11 @@ int cSPMissionFetch::GetProgressTextID()
 // @ 0x00c52160
 void cSPMissionFetch::GetUIMediumDescription(void* out)
 {
-    if (IsActive()) {
+    if (((SP::cSPMission*)this)->IsActive()) {
         switch (mState1f0) {
-        case 0: GetText(0xd79a86a8, out); break;
-        case 2: GetText(0x81128ae1, out); break;
-        case 3: GetText(0xa6f2b74a, out); break;
+        case 0: ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xd79a86a8), (int)(out)); break;
+        case 2: ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x81128ae1), (int)(out)); break;
+        case 3: ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xa6f2b74a), (int)(out)); break;
         }
     }
 }
@@ -821,11 +839,11 @@ void cSPMissionFetch::GetUIMediumDescription(void* out)
 // @ 0x00c521c0
 void cSPMissionFetch::GetUILongDescription(void* out)
 {
-    if (IsActive()) {
+    if (((SP::cSPMission*)this)->IsActive()) {
         switch (mState1f0) {
-        case 0: GetText(0x247d8d51, out); break;
-        case 2: GetText(0xba93258e, out); break;
-        case 3: GetText(0x1ec90679, out); break;
+        case 0: ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x247d8d51), (int)(out)); break;
+        case 2: ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xba93258e), (int)(out)); break;
+        case 3: ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x1ec90679), (int)(out)); break;
         }
     }
 }
@@ -837,18 +855,18 @@ float cSPMissionFetch::GetRewardFactor(SimCivObject_c7* pObject, bool const* pFl
     if (factor <= 0.0f)
         return factor;
 
-    if (pObject->GetWorldObj()->GetAvatar() == mpField8c)
+    if (((SP::cGameNounManager*)((::cBioElemSort*)pObject)->SortBanners())->GetAvatar() == mpField8c)
         return -1.0f;
 
     switch ((int)mTag1f4) {
     case 0xfb3b1635:
-        return pObject->GetRecordType() == 2 ? 1.0f : -1.0f;
+        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 2 ? 1.0f : -1.0f;
     case 0xbfb44ccc:
         return SimCivObject_AnyCityHasBuildings(pObject) ? 1.0f : -1.0f;
     case 0x6d5c48c:
         if (pObject->mpPlantKeysBegin == pObject->mpPlantKeysEnd)
             return -1.0f;
-        return pObject->GetRecordType() == 5 ? 1.2f : 1.0f;
+        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.2f : 1.0f;
     case 0x23da98ff:
     case 0x736c417f: {
         int nTerraformLevel = GetTerraformingMgr_c7(pObject)->GetTerraformLevel();
@@ -858,21 +876,21 @@ float cSPMissionFetch::GetRewardFactor(SimCivObject_c7* pObject, bool const* pFl
             return -1.0f;
         if (nTerraformLevel != 1)
             return -1.0f;
-        return pObject->GetRecordType() == 5 ? 1.2f : 1.0f;
+        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.2f : 1.0f;
     }
     case 0x2dc69129:
         if (pObject->mpAnimalKeysBegin == pObject->mpAnimalKeysEnd)
             return -1.0f;
         if (pObject->mFlags2c & 0x800)
             return -1.0f;
-        return pObject->GetRecordType() == 5 ? 1.2f : 1.0f;
+        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.2f : 1.0f;
     case 0x3e994b2b:
-        return pObject->GetRecordType() == 4 ? 1.0f : -1.0f;
+        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 4 ? 1.0f : -1.0f;
     case 0x69412983:
-        return pObject->GetRecordType() == 5 ? 1.0f : -1.0f;
+        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.0f : -1.0f;
     case 0x19ec2c8b:
     case 0x7ecbe6f5:
-        return pObject->GetRecordType() == 5 ? 1.2f : 1.0f;
+        return ((SimCivObject_c7_s00b8_dab0*)pObject)->GetRecordType() == 5 ? 1.2f : 1.0f;
     default:
         return -1.0f;
     }
@@ -893,7 +911,7 @@ void cSPMissionFetch::ReadDropOffFields()
         cProperty* prop;
         if (mpPropertyList180->GetProperty(0x056242c7, &prop)) {
             if (prop->mType12 == 0x0d)
-                mValue24c = *prop->GetFloat();
+                mValue24c = *((EA::Variant*)prop)->GetFloat();
         }
     }
 }
@@ -912,7 +930,7 @@ bool cSPMissionFetch::IsHighlighted()
 // @ 0x00c528a0
 int cSPMissionFetch::UpdateDuration()
 {
-    int value = CalculateDuration();
+    int value = ((cSPMission_s00c4_5860*)this)->CalculateDuration();
     mField80 = value;
     if (mTag1f4 == 0x23da98ff) {
         cPlanet* planet = GetTargetPlanet();
@@ -949,15 +967,15 @@ void cSPMissionFetch::EnterConversationState()
         else
             owner = this;
         GetCommManager(-1, -1, owner)->RemoveMatching();
-        ValidateProgressEvent();
+        ((SP::cSPMission*)this)->ValidateProgressEvent();
     }
     VT_70_0(this);
     if (mState1f0 != 3) {
         mState1f0 = 3;
-        TriggerUIUpdate();
+        ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
-    AfterUpdate();
-    FinishUpdate();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
 }
 
 // @ 0x00c52ea0
@@ -968,7 +986,7 @@ void cSPMissionFetch::EnterStateTwo()
     VT_6C_0(this);
     if (mState1f0 != 2) {
         mState1f0 = 2;
-        TriggerUIUpdate();
+        ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
     if (mFlag248 && mField78 == 0xbb448992) {
         void* owner;
@@ -978,8 +996,8 @@ void cSPMissionFetch::EnterStateTwo()
             owner = this;
         GetCommManager(-1, -1, owner)->RemoveMatching();
     }
-    AfterUpdate();
-    FinishUpdate();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
 }
 
 // @ 0x00c52f20
@@ -987,7 +1005,7 @@ bool FindPlayerItem(cVec3Vector* list, cVec3* out)
 {
     if (list->mpBegin != list->mpEnd) {
         cSPSimulatorSpaceGame* sim = GetUFOSimulator();
-        cPlayerInventory* inventory = sim->GetPlayerInventory();
+        cPlayerInventory* inventory = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
         cVec3 local;
         cVec3* item = FindInventoryItem(&local, list, &inventory->mItems718);
         *out = *item;
@@ -997,7 +1015,7 @@ bool FindPlayerItem(cVec3Vector* list, cVec3* out)
 }
 
 // @ 0x00c52f80
-void SP_SetMissionFlagDefault(void* a, void* b)
+extern "C" void SP_SetMissionFlagDefault(void* a, void* b) throw(...)
 {
     cFlagState state;
     state.mEnabled = false;
@@ -1037,7 +1055,7 @@ int32_t cSPMissionFetch_s00c5_3180::Update(int32_t nDelta)
     case 0:
         if (IsSatisfied() && !mDropOffRequired) {
             if (!CommManager()->IsActive())
-                OnComplete();
+                ((cSPMissionFetch*)this)->EnterStateTwo();
         }
         break;
     case 1:
@@ -1049,14 +1067,14 @@ int32_t cSPMissionFetch_s00c5_3180::Update(int32_t nDelta)
                      && PlayerHasDropCargo(pObject))) {
                 if (mFetchMissionState != 0) {
                     mFetchMissionState = 0;
-                    TriggerUIUpdate();
+                    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
                 }
             }
         }
         break;
     case 2:
         if (!mDropOffRequired && !IsSatisfied())
-            SetFetchState(0);
+            ((Mission*)this)->FUN_00c5ed90(0);
         break;
     default:
         break;
@@ -1065,8 +1083,8 @@ int32_t cSPMissionFetch_s00c5_3180::Update(int32_t nDelta)
     {
         cSPMission* pParent = mpParentMission != 0 ? mpParentMission : this;
         CommManager()->RemoveMatching(-1, -1, pParent);
-        ValidateProgressEvent();
-        Expire();
+        ((SP::cSPMission*)this)->ValidateProgressEvent();
+        ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
     }
 
     if (*(const uint32_t*)&mRewardMoney == 0xbb448992 && mpParentMission != 0) {
@@ -1085,7 +1103,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
     switch (mTypeOfFetch) {
     case 0x6d5c48c: {
         cSpeciesManager* pManager = PlantSpeciesManager(&mFetchPlantSpeciesKey);
-        cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&mFetchPlantSpeciesKey);
+        cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchPlantSpeciesKey));
         if (pProfile == 0)
             break;
         cInventoryItem* pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
@@ -1102,7 +1120,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
     case 0x3e994b2b:
     case 0x69412983: {
         cSpeciesManager* pManager = AnimalSpeciesManager(&mFetchAnimalSpeciesKey);
-        cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&mFetchAnimalSpeciesKey);
+        cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchAnimalSpeciesKey));
         if (pProfile != 0) {
             cInventoryItem* pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
             SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
@@ -1113,7 +1131,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
             || mFetchPlantSpeciesKey.mType != EmptyKey()->mType
             || mFetchPlantSpeciesKey.mGroup != EmptyKey()->mGroup) {
             cSpeciesManager* pPlantManager = PlantSpeciesManager(&mFetchPlantSpeciesKey);
-            cSpeciesProfile* pPlant = pPlantManager->GetSpeciesFromID(&mFetchPlantSpeciesKey);
+            cSpeciesProfile* pPlant = ((cSpeciesProfile*)((S*)pPlantManager)->FUN_00b90410(&mFetchPlantSpeciesKey));
             if (pPlant != 0) {
                 cInventoryItem* pItem = pPlant->MakeInventoryItem(ReleaseRefMember(0));
                 SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
@@ -1125,7 +1143,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
     }
     case 0x19ec2c8b: {
         Key key = mFetchArtifactCargoItemID;
-        cInventoryItem* pItem = MakeArtifactFromKey(&key);
+        cInventoryItem* pItem = CreateMultiDeliveryObject(&key);
         if (pItem != 0) {
             SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
             pItem->Release();
@@ -1141,7 +1159,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
                 pItem = MakeInventoryItemFromKey(&pSample->mSpeciesKey);
             } else {
                 cSpeciesManager* pManager = PlantSpeciesManager(&pSample->mSpeciesKey);
-                cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&pSample->mSpeciesKey);
+                cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&pSample->mSpeciesKey));
                 if (pProfile != 0)
                     pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
             }
@@ -1164,7 +1182,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
         break;
     }
 
-    OnComplete();
+    ((cSPMissionFetch*)this)->EnterStateTwo();
 }
 
 // @ 0x00c53720
@@ -1177,7 +1195,7 @@ void cSPMissionFetch_s00c5_3180::GetUIShortDescription(WString* pOut)
         case 0:
             if (*(const uint32_t*)&mRewardMoney == 0x809ab04a) {
                 if (GetUniverseContext() == 1
-                    && (pContext = GetArchivedContext()) != 0
+                    && (pContext = FUN_01021240()) != 0
                     && pContext->IsArchived()) {
                     nTextId = 0x639f0b00;
                 } else if (GetUniverseContext() == 0
@@ -1190,23 +1208,23 @@ void cSPMissionFetch_s00c5_3180::GetUIShortDescription(WString* pOut)
             } else {
                 nTextId = 0xaad9c0b3;
             }
-            GetText(nTextId, pOut);
+            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(nTextId), (int)(pOut));
             break;
         case 2:
-            GetText(0x4e1f8fa8, pOut);
+            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x4e1f8fa8), (int)(pOut));
             break;
         case 3:
-            GetText(0x0b4dfecf, pOut);
+            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x0b4dfecf), (int)(pOut));
             break;
         default:
             break;
         }
 
         if (pOut != &mUIText)
-            mUIText.assign(pOut->mpBegin, pOut->mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&mUIText)->assign(pOut->mpBegin, pOut->mpEnd);
     } else {
         if (pOut != &mUIText)
-            pOut->assign(mUIText.mpBegin, mUIText.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(mUIText.mpBegin, mUIText.mpEnd);
     }
 }
 
@@ -1232,7 +1250,7 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
         SP::GetPropertyAsText((SP::cPropertyList const*)pValue, 0x3068d95d, &text);
         WString temp(text.c_str());
         if (pOut != &temp)
-            pOut->assign(temp.mpBegin, temp.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(temp.mpBegin, temp.mpEnd);
         temp.~WString();
         text.~cString();
         break;
@@ -1247,7 +1265,7 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
             || mFetchPlantSpeciesKey.mType != EmptyKey()->mType
             || mFetchPlantSpeciesKey.mGroup != EmptyKey()->mGroup) {
             cSpeciesManager* pManager = PlantSpeciesManager(&mFetchPlantSpeciesKey);
-            cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&mFetchPlantSpeciesKey);
+            cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchPlantSpeciesKey));
             if (pProfile != 0) {
                 WString temp(pProfile->GetName());
                 *pOut = temp;
@@ -1257,7 +1275,7 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
                    || mFetchAnimalSpeciesKey.mType != EmptyKey()->mType
                    || mFetchAnimalSpeciesKey.mGroup != EmptyKey()->mGroup) {
             cSpeciesManager* pManager = PlantSpeciesManager(&mFetchAnimalSpeciesKey);
-            cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&mFetchAnimalSpeciesKey);
+            cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchAnimalSpeciesKey));
             if (pProfile != 0) {
                 WString temp(pProfile->GetName());
                 *pOut = temp;
@@ -1324,7 +1342,7 @@ bool cSPMissionFetch_s00c5_3180::PickFetchItem()
     switch (mTypeOfFetch) {
     case 0xbfb44ccc: {
         cPlanetEco* pEco = GetTargetPlanet()->mpEco;
-        mFetchCommodityKey = *pEco->GetCommodityKey();
+        mFetchCommodityKey = *((cPlanetEco_s00b8_dad0*)pEco)->GetCommodityKey();
         return true;
     }
     case 0x23da98ff: {
@@ -1382,7 +1400,7 @@ bool cSPMissionFetch_s00c5_3180::PickFetchItem()
         cPlanet_s00c5_3180* pPlanet = GetTargetPlanet();
         if (pPlanet == 0 || pPlanet->mpEco == 0)
             return true;
-        mFetchAnimalSpeciesKey = *pPlanet->mpEco->GetAnimalKey();
+        mFetchAnimalSpeciesKey = *((Key*)((cPlanetModel_s00b8_d190*)pPlanet->mpEco)->FUN_00b8e090());
         return true;
     }
     case 0x736c417f: {
@@ -1400,7 +1418,7 @@ bool cSPMissionFetch_s00c5_3180::PickFetchItem()
         for (uint32_t i = 0; i < nPlants; ++i) {
             Key key = pPlanet->mpPlantKeysBegin[i];
             cSpeciesManager* pManager = PlantSpeciesManager(&key);
-            cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&key);
+            cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&key));
             if (pProfile != 0)
                 pProfile->GetName();
         }
@@ -1465,13 +1483,13 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
             if (*(uint32_t*)&mKeyA != *(uint32_t*)0x016907d4 ||
                 *(uint32_t*)((char*)&mKeyA + 4) != *(uint32_t*)0x016907d8 ||
                 *(uint32_t*)((char*)&mKeyA + 8) != *(uint32_t*)0x016907dc) {
-                if (((SpeciesMgr*)FUN_00b3d420())->GetByKey(&mKeyA) &&
-                    (pKey == 0 || !KeyEq3(pKey, &mKeyA))) {
-                    if (FUN_00c53bc0())
+                if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::PlantSpeciesManager())->GetProfile((*(EA::ResourceMan::Key const*)(&mKeyA))) &&
+                    (pKey == 0 || !FUN_004eb930(pKey, &mKeyA))) {
+                    if (((cSPMissionFetch_s00c5_3180*)this)->PickFetchItem())
                         mValidateState = 0;
                     else {
                         mKeyA = *(Key_s00c5_4110*)0x016907d4;
-                        SetState(1);
+                        ((cSPMission_s00c4_7a10*)this)->SetState(1);
                     }
                 }
             }
@@ -1479,13 +1497,13 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
             if (*(uint32_t*)&mKeyB != *(uint32_t*)0x016907d4 ||
                 *(uint32_t*)((char*)&mKeyB + 4) != *(uint32_t*)0x016907d8 ||
                 *(uint32_t*)((char*)&mKeyB + 8) != *(uint32_t*)0x016907dc) {
-                if (((SpeciesMgr*)FUN_00401090())->GetByKey(&mKeyB) &&
-                    (pKey == 0 || !KeyEq3(pKey, &mKeyB)) &&
-                    FUN_00c53bc0()) {
+                if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(&mKeyB))) &&
+                    (pKey == 0 || !FUN_004eb930(pKey, &mKeyB)) &&
+                    ((cSPMissionFetch_s00c5_3180*)this)->PickFetchItem()) {
                     mValidateState = 0;
                 } else {
                     mKeyB = *(Key_s00c5_4110*)0x016907d4;
-                    SetState(1);
+                    ((cSPMission_s00c4_7a10*)this)->SetState(1);
                 }
             }
             break;
@@ -1498,22 +1516,22 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
                 Key_s00c5_4110* k = (Key_s00c5_4110*)(e + 4);
                 void* profile;
                 if (*e != 0) {
-                    profile = ((SpeciesMgr*)FUN_00401090())->GetByKey(k);
+                    profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(k)));
                 } else {
-                    profile = ((SpeciesMgr*)FUN_00b3d420())->GetByKey(k);
+                    profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::PlantSpeciesManager())->GetProfile((*(EA::ResourceMan::Key const*)(k)));
                 }
-                if (!profile || (pKey != 0 && KeyEq3(pKey, k))) {
+                if (!profile || (pKey != 0 && FUN_004eb930(pKey, k))) {
                     found = true;
                     break;
                 }
                 off += 0x10;
             }
             if (found) {
-                if (FUN_00c53bc0()) {
+                if (((cSPMissionFetch_s00c5_3180*)this)->PickFetchItem()) {
                     mValidateState = 0;
                 } else {
-                    FUN_00c53a90();
-                    SetState(1);
+                    ((cFetchSampleVector*)this)->clear();
+                    ((cSPMission_s00c4_7a10*)this)->SetState(1);
                 }
             }
             break;
@@ -1522,7 +1540,7 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
             break;
         }
     }
-    FUN_00c48470(pKey);
+    ((cSPMission_s00c4_7a10*)this)->FUN_00c48470((int*)pKey);
 }
 
 // @ 0x00c54380
@@ -1535,11 +1553,11 @@ bool FetchMission::Init()
     ((VFn0)(*(void***)this)[0x16c / 4])(this);
 
     int prop[3] = { 0, 0, 0 };
-    if (SP::GetPropertyAsKey((SP::cPropertyList const*)mpPropTable, 0xac10e58a, (EA::ResourceMan::Key*)prop))
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mpPropTable, 0xac10e58a, (EA::ResourceMan::Key*)prop))
         mType = prop[0];
 
-    ReadDropOffFields();
-    uint32_t t = ReadTargetPlanetType();
+    ((cSPMissionFetch*)this)->ReadDropOffFields();
+    uint32_t t = ((SP::cSPMission*)this)->ReadTargetPlanetType();
     char one = 1;
     if (t == 0x2ca33bdb) {
         if (mSubtype == 0x809ab04a) {
@@ -1555,12 +1573,12 @@ bool FetchMission::Init()
             ((TwoArrayOwner*)&pp)->Free();
         }
     } else {
-        void* rec = GetPlanetRecordFromTargetType(t);
+        void* rec = ((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(t);
         if (rec)
-            FUN_00c47180(rec);
+            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(rec));
         if (mSubtype == 0xbb448992) {
             uint32_t sp = ReadTargetAnimalSpeciesType(&mKeyB);
-            GetAnimalSpeciesFromType(sp, &mKeyB);
+            ((SP::cSPMission*)this)->GetAnimalSpeciesFromType(sp, (*(EA::ResourceMan::Key*)(&mKeyB)));
         }
         if (GetTargetPlanet() == 0) {
             PickParams pp;
@@ -1600,23 +1618,23 @@ bool FetchMission::Init()
                 ((TwoArrayOwner*)&pp)->Free();
                 return false;
             }
-            FUN_00c47180(pl);
+            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pl));
             void* tp = GetTargetPlanet();
             FUN_00bc1b10((TerraMgr*)FUN_00b3d3d0(tp), tp, 0, 0);
             ((TwoArrayOwner*)&pp)->Free();
         }
     }
 
-    if (!HasPickedFetchItem() && !FUN_00c53bc0())
+    if (!((::cSPMissionFetch*)this)->HasPickedFetchItem() && !((cSPMissionFetch_s00c5_3180*)this)->PickFetchItem())
         return false;
     ((VFn0)(*(void***)this)[0x188 / 4])(this);
     if (!((VFnB)(*(void***)this)[0x128 / 4])(this))
         return false;
     if (mType == 0x69412983) {
         void* tp = GetTargetPlanet();
-        FUN_00c45250(FUN_00c71e30(tp));
+        ((cSPMission*)this)->SetEmpire((cEmpire*)(FUN_00c71e30(tp)));
     }
-    FUN_00c4a0c0();
+    ((SP::cSPMission*)this)->PickRewards();
     ((VFn0)(*(void***)this)[0x170 / 4])(this);
     return true;
 }
@@ -1629,15 +1647,15 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
     case 0x2489766: case 0x248976a:
         if (F<int>(0x1bc) != 0) break;
         if (F<uint32_t>(0x44) == 0x809ab04a)
-            Mis()->TriggerUIUpdate();
+            ((cSPMission_s00c4_7a10*)Mis())->TriggerUIUpdate();
         break;
     case 0x248975f:
         if (F<uint32_t>(0x1c0) == 0x19ec2c8b) {
             if (F<int>(0x1bc) == 0) {
                 Mission* mi = Mis();
                 void* target = m->f10;
-                if (mi->GetTargetPlanet() == target) {
-                    Avatar* av = SpaceGameGet_s00c5_4110()->GetAvatar();
+                if (((SP::cSPMission*)mi)->GetTargetPlanet() == target) {
+                    Avatar* av = ((Avatar*)((SP::cGameNounManager*)SpaceGameGet_s00c5_4110())->GetAvatar());
                     if (av) {
                         SpawnParams sp;
                         sp.a = F<uint32_t>(0x1c4);
@@ -1661,14 +1679,14 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             break;
         }
         if (F<uint32_t>(0x44) == 0x809ab04a)
-            Mis()->TriggerUIUpdate();
+            ((cSPMission_s00c4_7a10*)Mis())->TriggerUIUpdate();
         break;
     case 0x2e9977e:
         if (F<uint32_t>(0x1c0) == 0x6d5c48c) {
             uint8_t* src = m->src;
             if (src && m->f18 && m->f18 != 0x2ebcd6a6) {
                 void* sp = ((SpecimenMgr*)SP::GamePlantManager())->Lookup(m);
-                if (sp && KeyEq((Key_s00c5_4110*)sp, &F<Key_s00c5_4110>(0x1dc))) {
+                if (sp && FUN_004eb930((Key_s00c5_4110*)sp, &F<Key_s00c5_4110>(0x1dc))) {
                     Vec3 pos = *(Vec3*)(src + 4);
                     Vec3* b = F<Vec3*>(0x21c);
                     Vec3* e = F<Vec3*>(0x220);
@@ -1680,7 +1698,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         break;
     case 0x3029f12: {
         Mission* mi = Mis();
-        void* model = mi->GetModel();
+        void* model = ((SP::cSPMission*)mi)->GetSourcePlanet();
         if (GetActivePlanet() != model) break;
         if (!F<uint8_t>(0x214)) break;
         bool hasTarget = m->f10 != 0;
@@ -1689,21 +1707,21 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         PosProv* pp = 0;
         switch ((int)F<uint32_t>(0x1c0)) {
         case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
-            AnimItem* a = CastAnimal2(src);
-            if (a && KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8)))
+            AnimItem* a = FUN_00c4bbe0(src);
+            if (a && FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8)))
                 pp = (PosProv*)((char*)a + 0xc0);
             break;
         }
         case (int)0xbfb44ccc: {
-            ArtItem* a = CastArt(src);
+            ArtItem* a = FUN_00c52220(src);
             if (a && *(int*)((char*)a + 0x658) == 4 &&
-                KeyEq(a->GetKey(&f12art1), &F<Key_s00c5_4110>(0x1f4)))
+                FUN_004eb930(a->GetKey(&f12art1), &F<Key_s00c5_4110>(0x1f4)))
                 pp = (PosProv*)((char*)a + 0x34);
             break;
         }
         case 0x19ec2c8b: {
-            ArtItem* a = CastArt(src);
-            if (a && KeyEq(a->GetKey(&f12art2), &F<Key_s00c5_4110>(0x1c4))) {
+            ArtItem* a = FUN_00c52220(src);
+            if (a && FUN_004eb930(a->GetKey(&f12art2), &F<Key_s00c5_4110>(0x1c4))) {
                 pp = (PosProv*)((char*)a + 0x34);
                 F<Vec3>(0x1d0) = *pp->GetPos();
             }
@@ -1712,14 +1730,14 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         case 0x2dc69129: case 0x6d5c48c: case 0x736c417f: {
             Key_s00c5_4110* kp = &F<Key_s00c5_4110>(0x1dc);
             if (KeyNe(kp, &gNullKey)) {
-                PlantItem* a = CastPlant(src);
-                if (a && KeyEq(a->GetKey(&f12plant), kp))
+                PlantItem* a = FUN_00c52240(src);
+                if (a && FUN_004eb930(a->GetKey(&f12plant), kp))
                     pp = (PosProv*)((char*)a + 0x34);
             } else {
                 kp = &F<Key_s00c5_4110>(0x1e8);
                 if (KeyNe(kp, &gNullKey)) {
-                    AnimItem* a = CastAnimal(src);
-                    if (a && KeyEq(a->GetKey(), kp))
+                    AnimItem* a = FUN_00c52260(src);
+                    if (a && FUN_004eb930(a->GetKey(), kp))
                         pp = (PosProv*)((char*)a + 0xc0);
                 }
             }
@@ -1741,7 +1759,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                 Vec3* p = o->GetPos();
                 float dz = p->z - pos.z, dy = p->y - pos.y, dx = p->x - pos.x;
                 if (r2 > dz * dz + dy * dy + dx * dx) {
-                    mi->Complete();
+                    ((cSPMissionFetch*)mi)->EnterStateTwo();
                     completed = true;
                     break;
                 }
@@ -1749,41 +1767,41 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         }
         if (!completed) {
             WStr text;
-            mi->GetText(0x959d4317, &text);
+            ((::cSPMission_s00c4_7a10*)mi)->GetText((MissionWideString*)(0x959d4317), (int)(&text));
             void* ev = GetEventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-            GetEventLog()->ModifyEventText(ev, text.mpBegin);
-            mi->PostEvent(ev);
+            ((::cSPUIEventLog_s00dd_6a70*)GetEventLog())->ModifyEventText((unsigned int)(ev), (wchar_t const*)(text.mpBegin));
+            ((::O_00c48e50*)mi)->push((unsigned int)(ev));
         }
         break;
     }
     case 0x3029f11: {
         Mission* mi = Mis();
-        void* tp = mi->GetTargetPlanet();
+        void* tp = ((SP::cSPMission*)mi)->GetTargetPlanet();
         bool proceed = false;
         if (tp == 0) {
             if (F<uint32_t>(0x1c0) == 0x7ecbe6f5) {
-                ArtItem* a = CastArt(m->src);
+                ArtItem* a = FUN_00c52220(m->src);
                 if (a) proceed = SP::IsItemARare((unsigned int*)(a->GetKey(&f11rare)));
             }
         } else {
-            void* tp2 = mi->GetTargetPlanet();
+            void* tp2 = ((SP::cSPMission*)mi)->GetTargetPlanet();
             uint8_t* src = m->src;
             if (GetActivePlanet() == tp2 && src) {
                 switch ((int)F<uint32_t>(0x1c0)) {
                 case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
-                    AnimItem* a = CastAnimal2(src);
-                    if (a) proceed = KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
+                    AnimItem* a = FUN_00c4bbe0(src);
+                    if (a) proceed = FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
                     break;
                 }
                 case (int)0xbfb44ccc: {
-                    ArtItem* a = CastArt(src);
+                    ArtItem* a = FUN_00c52220(src);
                     if (a && *(int*)((char*)a + 0x658) == 4)
-                        proceed = KeyEq(a->GetKey(&f11art1), &F<Key_s00c5_4110>(0x1f4));
+                        proceed = FUN_004eb930(a->GetKey(&f11art1), &F<Key_s00c5_4110>(0x1f4));
                     break;
                 }
                 case 0x19ec2c8b: {
-                    ArtItem* a = CastArt(src);
-                    if (a && KeyEq(a->GetKey(&f11art2), &F<Key_s00c5_4110>(0x1c4))) {
+                    ArtItem* a = FUN_00c52220(src);
+                    if (a && FUN_004eb930(a->GetKey(&f11art2), &F<Key_s00c5_4110>(0x1c4))) {
                         F<Vec3>(0x1d0) = gDefaultPos;
                         proceed = true;
                     }
@@ -1791,11 +1809,11 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                 }
                 case 0x2dc69129: case 0x6d5c48c: case 0x736c417f: {
                     if (KeyNe(&F<Key_s00c5_4110>(0x1dc), &gNullKey)) {
-                        PlantItem* a = CastPlant(src);
-                        if (a) proceed = KeyEq(a->GetKey(&f11plant), &F<Key_s00c5_4110>(0x1dc));
+                        PlantItem* a = FUN_00c52240(src);
+                        if (a) proceed = FUN_004eb930(a->GetKey(&f11plant), &F<Key_s00c5_4110>(0x1dc));
                     } else if (KeyNe(&F<Key_s00c5_4110>(0x1e8), &gNullKey)) {
-                        AnimItem* a = CastAnimal(src);
-                        if (a) proceed = KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
+                        AnimItem* a = FUN_00c52260(src);
+                        if (a) proceed = FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
                     }
                     break;
                 }
@@ -1811,15 +1829,15 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             mi->FUN_00c5ed90(1);
             void* obj = F<void*>(0x148);
             if (!obj) obj = mi;
-            int owner = *(int*)((char*)mi->GetModel() + 0x13c);
-            int empire = *(int*)((char*)mi->GetOwnerEmpire() + 0x84);
+            int owner = *(int*)((char*)((SP::cSPMission*)mi)->GetSourcePlanet() + 0x13c);
+            int empire = *(int*)((char*)((SP::cSPMission*)mi)->GetOwnerEmpire() + 0x84);
             int text = SlotId(mi);
-            int ctx = ((StarRec*)owner)->GetCommContext();
+            int ctx = ((int)((::cStarRecordRef_s00ce_6950*)owner)->GetCommContext());
             GetCommManager()->AddEntry(empire, ctx, text, 0x932a66fe, obj, 0, 0);
         } else {
             void* pl = GetActivePlanet();
-            if (pl) mi->FUN_00c47180(*(void**)((char*)pl + 0x13c));
-            mi->Complete();
+            if (pl) ((SP::cSPMission_s00c4_6ab0*)mi)->FUN_00c47180((unsigned int)(*(void**)((char*)pl + 0x13c)));
+            ((cSPMissionFetch*)mi)->EnterStateTwo();
         }
         break;
     }
@@ -1843,7 +1861,7 @@ char cSPMissionFetch_s00c5_4f90::VerifyTargetPlanet(void* pTarget, void* pOut)
     uint32_t nType = mnTargetType;
     if ((int32_t)nType >= 0x3e994b2c) {
         if (nType == 0x69412983) {
-            cSearchVector* pSearch = ((cNounManager*)NounManager())->GetHerdSearchList();
+            cSearchVector* pSearch = ((cNounManager*)SP::NounManager())->GetHerdSearchList();
             if (pSearch->mpBegin == pSearch->mpEnd)
                 return 0;
             void* pFound = FindHerdSubMission(pSearch, pTarget);
@@ -1863,7 +1881,7 @@ char cSPMissionFetch_s00c5_4f90::VerifyTargetPlanet(void* pTarget, void* pOut)
     }
 
     if (nType == 0x3e994b2b) {
-        cSearchVector* pSearch = ((cNounManager*)NounManager())->GetHerdSearchList();
+        cSearchVector* pSearch = ((cNounManager*)SP::NounManager())->GetHerdSearchList();
         if (pSearch->mpBegin == pSearch->mpEnd)
             return 0;
         void* pFound = FindHerdSubMission(pSearch, pTarget);
@@ -1876,7 +1894,7 @@ char cSPMissionFetch_s00c5_4f90::VerifyTargetPlanet(void* pTarget, void* pOut)
         return 1;
     }
     if (nType == 0xfb3b1635) {
-        cSearchVector* pSearch = ((cNounManager*)NounManager())->GetAlienSearchList();
+        cSearchVector* pSearch = ((cNounManager*)SP::NounManager())->GetAlienSearchList();
         if (pSearch->mpBegin == pSearch->mpEnd)
             return 0;
         void* pFound = FindAliensSubMission(pSearch, pTarget);
@@ -1917,3 +1935,6 @@ void FUN_01342770()
     ATTR(s_fetchAttrs[8], "mDropOffDistance", 0x3f69500, 0x24c,
          0x692ca0, 0x572810, 0xac88f0, 0x6930b0, 0x694fc0, 0xb1fbf0, 0xacbb80);
 }
+
+// globals this file uses, with the values the game starts with
+Key_s00c5_4110 gNullKey;  // 0x016907d4

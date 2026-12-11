@@ -28,8 +28,12 @@ extern "C" char g_154df28[];
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+struct DecalCell;
+struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
+    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+};
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 using EA::ResourceMan::KeyFilter;
 
 // unnamed retail callees and globals (address in the comment)
@@ -53,7 +57,6 @@ struct VecPB {
     unsigned* mEnd;     // +4
     unsigned* mCap;     // +8
     __declspec(noinline) void push_back(unsigned* v);
-    void DoInsertValue(unsigned* pos, unsigned* v);     // 0xa80dd0 (thiscall on the vector)
 };
 extern "C" char g_vtbl_GmeRefCount[];   // 0x013ef094 ??_7GmeRefCount@@6B@
 extern "C" char g_vtbl_1446838[];       // 0x01446838 Obj33 primary vtable
@@ -79,7 +82,7 @@ struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
     void f98140();                 // 0x998140
     void f98f80(int* p);           // 0x998f80
-    void f98fc0(void* o);          // 0x998fc0
+    void FUN_00998fc0(void* o);          // 0x998fc0
 };
 struct Key3 { unsigned a, b, c; };
 struct KV   { Key3 k; unsigned v; };
@@ -117,8 +120,6 @@ struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+
 };
 struct Mutex {
     char s[0x20];
-    void __thiscall Lock(const char* name);        // 0x9221b0
-    void __thiscall Unlock();                      // 0x922270
     void __thiscall ctor(int a, int b);            // 0x9222a0
     void __thiscall dtor();                        // 0x922130
 };
@@ -208,7 +209,7 @@ void VecPB::push_back(unsigned* v)
             *p = *v;
         return;
     }
-    DoInsertValue(p, v);
+    ((DecalCellVector*)this)->DoInsertValue((DecalCell**)p, (DecalCell**)v);
 }
 
 // @ 0x00997b60
@@ -381,7 +382,7 @@ void __cdecl ReloadChangedLayouts(void* iface)
 // @ 0x00998d70
 void __cdecl OnResourceChanged(int a, Key3* key, SerAutoUpdate* self)
 {    (void)a;
-    self->mMutex.Lock(g_mutexName_1446a78);
+    ((EA::Thread::Mutex*)&self->mMutex)->Lock((*(unsigned int const*)(g_mutexName_1446a78)));
     {
         struct HInsRes { HIter it; bool ok; };
         KeyHT* files = &self->mFiles;
@@ -396,7 +397,7 @@ void __cdecl OnResourceChanged(int a, Key3* key, SerAutoUpdate* self)
             self->mChanged.insert(&res.it, key, false_type());
         }
     }
-    self->mMutex.Unlock();}
+    ((EA::Thread::Mutex*)&self->mMutex)->Unlock();}
 
 // @ 0x00998df0
 SerAutoUpdate* SerAutoUpdate::ctor(void* owner)

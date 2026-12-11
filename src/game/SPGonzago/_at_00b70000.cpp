@@ -42,6 +42,91 @@ extern "C" char g_13ebb38[];
 #include <emmintrin.h>
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+class PieWindow;
+class cListIterator;
+class cListNode;
+struct PHNode;
+struct T12;
+struct node_00a1b6c0;
+namespace SP { class cTerrainSphere; }
+struct cSPUIPieMenu {  // defined in Spui/SPUIPieMenu.cpp
+    bool SetItemTextColor(unsigned int, int);  // 0x00818250
+    bool ContainsWindow(PieWindow*);  // 0x00818370
+};
+struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00473810(unsigned int);  // 0x00473810
+};
+struct T005dd750 {  // defined in SPEditors/SmallFunctions.cpp
+    T005dd750* FUN_005dd750(int);  // 0x005dd750
+};
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a1b6c0(node_00a1b6c0**, unsigned int);  // 0x00a1b6c0
+};
+struct cStarRecordVector_s00ae_6970 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Destroy();  // 0x00ae6970
+};
+struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetIndex();  // 0x00c75420
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct Transform {  // defined in SPBake/SPEditorBaker.cpp
+    void RotateY(float);  // 0x004099b0
+};
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
+struct MatX {  // defined in SPEngine/_at_006b0000.cpp
+    void Rotate(float);  // 0x006b9050
+};
+struct PHTable {  // defined in SPAudio/AudioSystem.cpp
+    void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
+};
+namespace EA {
+namespace Swarm {
+struct cDistributeEffect {  // defined in Swarm/DistributeEffect.cpp
+    void SetSampleAlpha(int, float);  // 0x00a887b0
+}; } }
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
+};
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    bool FUN_00b8d8a0(unsigned int, bool, unsigned int);  // 0x00b8d8a0
+};
+struct S {  // defined in SPGonzago/_at_00b80000.cpp
+    int FUN_00b8f860();  // 0x00b8f860
+    void* FUN_00b90410(void*);  // 0x00b90410
+};
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    void* GetByFieldID();  // 0x00ba93b0
+};
+struct GameData {  // defined in SPGonzago/_at_00c80000.cpp
+    float GetValue();  // 0x00c887c0
+};
+struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
+    void SetRampEnabled(bool);  // 0x00fbd6b0
+};
+struct cNodeList {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
+    cListIterator* Erase(cListIterator*, cListNode*, cListNode**);  // 0x00d2c9f0
+};
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::UTFWin::ISerializer;
@@ -103,7 +188,7 @@ static inline bool GetFloatProp(PropertyList* list, uint32_t id, float& dst)
 {
     Property* prop;
     if (list && list->GetProperty(id, prop) && prop->mnType == 0xd) {
-        dst = *prop->GetFloat();
+        dst = *((EA::Variant*)prop)->GetFloat();
         return true;
     }
     return false;
@@ -112,7 +197,7 @@ static inline bool GetUIntProp(PropertyList* list, uint32_t id, uint32_t& dst)
 {
     Property* prop;
     if (list && list->GetProperty(id, prop) && prop->mnType == 0xa) {
-        dst = *prop->GetUInt();
+        dst = *((EA::Variant*)prop)->GetUint32();
         return true;
     }
     return false;
@@ -238,8 +323,8 @@ struct Vec3f_s00b7_1a60 { float x, y, z; };
 Vec3f_s00b7_1a60 gVec_016880d4;
 extern float gTune_0156b39c, gTune_0156b3a0, gTune_0156b3a4, gTune_0156b3a8;
 extern float gEps13ec4b8;    // 0x013ec4b8  (1e-8f)
-void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line);
-void  operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
 int   __cdecl SP_ReadInt32(void* pStream, void* pDest, int nCount, int nStride);   // 0x0093a780
@@ -1466,14 +1551,13 @@ struct IntVector {
     int count() const { return (int)(mpEnd - mpBegin); }
     void insert(uint32_t* pos, int n, const uint32_t* value);      // 0x00b97280
     void resize(int n);                                            // 0x00b98ea0
-    void DoInsertKey4(uint32_t* pos, const uint32_t& value);       // 0x00b96600
     IntVector& operator=(const IntVector& other);                  // 0x00ebf480
     void push_back(uint32_t value)
     {
         if (mpEnd < mpCapacity) {
             *mpEnd++ = value;
         } else {
-            DoInsertKey4(mpEnd, value);
+            ((::S96600*)this)->fn(mpEnd, (unsigned int*)&(value));
         }
     }
     // eastl's erase: shift the tail down over [first,last) and drop it.  The only
@@ -1876,7 +1960,7 @@ struct PropertyList_s00b7_bd50 {
     }
     float GetFloatProperty(u32_s00b7_bd50 key) {
         Property_s00b7_bd50* p;
-        if (GetProperty(key, &p) && p->mType == 0xd) return *p->sub_41ea70();
+        if (GetProperty(key, &p) && p->mType == 0xd) return *((EA::Variant*)p)->GetFloat();
         return 0.0f;
     }
     bool GetBoolProperty(u32_s00b7_bd50 key) {
@@ -2535,9 +2619,9 @@ void cTuning_b708d0::Load(uint32_t instanceID)
 {
     int index = 1;
     if (NounManager()) {
-        cTerrainSphere* sphere = NounManager()->GetCurrentTerrainSphere();
+        cTerrainSphere* sphere = ((cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere());
         if (sphere)
-            index = sphere->GetIndex();
+            index = ((::cTerrainSphere_s00c7_5420*)sphere)->GetIndex();
     }
     cPropertyManager* pm = PropertyManager();
     if (index < 0)
@@ -2782,7 +2866,7 @@ void cOwner::RemoveFeedback(IStream* pStream)
 
     if (it.mpNode != (eastl::rbtree_node_base*)&mFeedback.mAnchor) {
         void* pNoun = ((FeedbackNode*)it.mpNode)->mpEvent;
-        SP_NounManager()->RemoveNoun(pNoun);
+        ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)pNoun);
         ((MotiveMap*)&mFeedback)->erase(it);
     }
 }
@@ -3082,9 +3166,9 @@ char* __cdecl Fn_00b72430(char* first, char* last, char (*pPred)(char*, char*))
 // @ 0x00b72520
 void cXform::PreRotateXYZ(float a, float b, float c)
 {
-    this->PreRotateY(a);
+    ((::Transform*)this)->RotateY(a);
     this->PreRotateX(b);
-    this->RotateY(c);
+    ((::MatX*)this)->Rotate(c);
 }
 
 // @ 0x00b72560
@@ -3146,22 +3230,22 @@ void cModeTuning::UpdateFromGameMode(void* pArg)
 
     cProp* pProp;
     if (pList->GetProperty(0x4d04a47, &pProp) && pProp->mType == 0xd)
-        mField5480 = *pProp->GetFloat();
+        mField5480 = *((EA::Variant*)pProp)->GetFloat();
     if (pList->GetProperty(0x27b6c6e, &pProp) && pProp->mType == 0xd)
-        mField5484 = *pProp->GetFloat();
+        mField5484 = *((EA::Variant*)pProp)->GetFloat();
     if (pList->GetProperty(0x27b6d2a, &pProp) && pProp->mType == 0xd)
-        mField5488 = *pProp->GetFloat();
+        mField5488 = *((EA::Variant*)pProp)->GetFloat();
 
     SP_GetPropertyAsVector3(pList, 0x27b6d44, &mField548c);
 
     if (pList->GetProperty(0x55c1350, &pProp) && pProp->mType == 0xd)
-        mField5498 = *pProp->GetFloat();
+        mField5498 = *((EA::Variant*)pProp)->GetFloat();
     if (pList->GetProperty(0x55c1357, &pProp) && pProp->mType == 0xd)
-        mField549c = *pProp->GetFloat();
+        mField549c = *((EA::Variant*)pProp)->GetFloat();
     if (pList->GetProperty(0x56bf073, &pProp) && pProp->mType == 0xd)
-        mField54a0 = *pProp->GetFloat();
+        mField54a0 = *((EA::Variant*)pProp)->GetFloat();
     if (pList->GetProperty(0x5b59e03, &pProp) && pProp->mType == 0xd)
-        mField54a4 = *pProp->GetFloat();
+        mField54a4 = *((EA::Variant*)pProp)->GetFloat();
 
     pList->Release();
 }
@@ -3658,7 +3742,7 @@ void* __fastcall GetTransform(int self)
         g_desc.f2 = 0;
         g_desc.f0 = 0;
         g_desc.f10 = g_1485720;
-        g_mtx.Assign(&gBoxIdentityMatrix);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&g_mtx)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gBoxIdentityMatrix)));
     }
     return &g_desc;
 }
@@ -3745,7 +3829,7 @@ void __fastcall FUN_00b74130(cObstacleManager* self)
     float fv = *p;
 
     HierGrid* g = (HierGrid*)self->mpHierGrid;
-    if (g->mBegin != g->mEnd) g->Shutdown();
+    if (g->mBegin != g->mEnd) ((SP::cHierGrid*)g)->Shutdown();
 
     if (x0 <= x1) {
         float t = fv * 2.0f;
@@ -3761,7 +3845,7 @@ void __fastcall FUN_00b74130(cObstacleManager* self)
         if (b2 - 1 < 7) maxLevel = b2 - 1;
         if (maxLevel < minLevel) maxLevel = minLevel;
         Vec3f v; v.x = x0; v.y = y0; v.z = z0;
-        g->Init(v, fv, minLevel, maxLevel);
+        ((SP::cHierGrid*)g)->Init((*(cSPVector3 const*)&(v)), fv, minLevel, maxLevel);
     }
 }
 

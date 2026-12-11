@@ -12,7 +12,6 @@
 namespace EA {
 namespace Audio {
 struct Command_s00a3_3ee0 {
-    uint32_t* EnumParameter(uint32_t* pOffset, uint32_t* pType, void* pUnused, int flags);   // 0x00a0f880
 };
 }
 }
@@ -37,7 +36,7 @@ bool cEapdMessage::GetNextFloat(float* out)
     bool ok = false;
     uint32_t type;
     char unused[4];
-    uint32_t* p = mpCommand->EnumParameter(&mCurrentOffset, &type, unused, 0);
+    uint32_t* p = ((uint32_t*)((EA::Audio::Command*)mpCommand)->EnumParameter((*(unsigned int*)(&mCurrentOffset)), &type, (unsigned int*)(unused), 0));
     if (p && type == 0x40fdffb) {
         *out = *(float*)p;
         ok = true;

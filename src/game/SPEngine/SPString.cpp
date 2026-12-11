@@ -34,12 +34,11 @@ struct cString_s0063_7f80 {
 };
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
-    void assign(const wchar_t* b, const wchar_t* e);                    // 0x00423650
     int find(const WStr& needle, int pos);                              // 0x00608340
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 namespace SPUIHelpers {
-void AutoSizeWindowForText(IWindow* w, bool a, bool b);                 // 0x00806E40
+extern "C" void AutoSizeWindowForText_00806e40(IWindow* w, bool a, bool b) throw(...);                 // 0x00806E40
 }
 struct cPaletteStub { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void SetEnabled(int a); };
 namespace SP {
@@ -66,9 +65,8 @@ public:
 
 // ---- items of slice s006b47a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool g_ColorLocalized = false;
-void __cdecl EA_Free(void* p);
-void* __cdecl FUN_0067de50();   // returns cStringManager* (global 0x15fd8fc)
-void* __cdecl FUN_0067de40();   // returns resource manager (global 0x15fd8f8)
+extern "C" void* __cdecl FUN_0067de50() throw(...);   // returns cStringManager* (global 0x15fd8fc)
+extern "C" void* __cdecl StatusDisplay() throw(...);   // returns resource manager (global 0x15fd8f8)
 namespace SP {
 class cStringDetokenizer;
 }
@@ -162,7 +160,7 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     const wchar_t* t = title.c_str();
     const wchar_t* te = t;
     while (*te) te++;
-    text.assign(t, t + (te - t));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(t, t + (te - t));
     IWindow* wa = mApp->mpEditorUI->FindWindowByID(0x5e51108);
     IWindow* wb = mApp->mpEditorUI->FindWindowByID(0x5daa660);
     WStr marker = {0, 0, 0};
@@ -171,21 +169,21 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     WStr after = {0, 0, 0};
     int pos = text.find(marker, 0);
     if (pos != -1) {
-        before.assign(text.mpBegin, text.mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&before)->assign(text.mpBegin, text.mpEnd);
         ((WString*)&text)->Erase(pos, before.size());
-        after.assign(before.mpBegin, before.mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
         // text now holds the part before the marker, 'before' the full string
         ((WString*)&before)->Erase(0, pos + marker.size());
         if (((text.mpEnd - text.mpBegin) & ~1) == 0) {
-            after.assign(before.mpBegin, before.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
         } else {
-            after.assign(text.mpBegin, text.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(text.mpBegin, text.mpEnd);
             iconFirst = false;
         }
     }
     if (wb) {
         wb->SetText(after.mpBegin);
-        SPUIHelpers::AutoSizeWindowForText(wb, false, false);
+        SPUIHelpers::AutoSizeWindowForText_00806e40(wb, false, false);
     }
     const EA::RectT<float>& ra = wa->GetPhysicalArea();
     float baseX = ra.mLeft;
@@ -236,7 +234,7 @@ void __cdecl SP_cString_SetColorLocalized(bool b)
 }
 
 // @ 0x006b5040
-void __cdecl FUN_006b5040(uint32_t a, uint32_t b, uint32_t c, uint32_t* out)
+extern "C" void __cdecl FUN_006b5040(uint32_t a, uint32_t b, uint32_t c, uint32_t* out) throw(...)
 {
     out[0] = a;
     out[1] = b;
@@ -286,8 +284,8 @@ cString::~cString()
         eastl::string16* s = mpLocalString;
         wchar_t* p = s->mpBegin;
         if ((((int)(size_t)s->mpCapacity - (int)(size_t)p) & -2) > 2 && p != 0)
-            EA_Free(p);
-        EA_Free(s);
+            operator delete[](p);
+        operator delete[](s);
         mpLocalString = 0;
     }
     if (mPlaceholderId != 0) {
@@ -339,8 +337,8 @@ bool cString::Load(unsigned int tableID, unsigned int instanceID, wchar_t const 
         wchar_t* p = mpLocalString->mpBegin;
         int n = ((int)(size_t)mpLocalString->mpCapacity - (int)(size_t)p) & 0xfffffffe;
         if (n > 2 && p != 0)
-            EA_Free(p);
-        EA_Free(mpLocalString);
+            operator delete[](p);
+        operator delete[](mpLocalString);
     }
     EA::ResourceMan::Resource* t = mpTableResource.mpObject;
     mpLocalString = 0;
@@ -350,7 +348,7 @@ bool cString::Load(unsigned int tableID, unsigned int instanceID, wchar_t const 
     else
         skipLoad = (t->mKey.mInstance == tableID);
     if (!skipLoad) {
-        IResourceMgr* mgr = (IResourceMgr*)FUN_0067de40();
+        IResourceMgr* mgr = (IResourceMgr*)StatusDisplay();
         mpTableResource.Reset();
         ResourceKey key;
         key.instanceID = tableID;
@@ -398,7 +396,7 @@ const wchar_t* cString::c_str() const
 }  // namespace SP
 
 // @ 0x006b56d0
-void __cdecl FUN_006b56d0(SP::ResourceKey* key, SP::cString* out)
+extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey* key, SP::cString* out) throw(...)
 {
     out->Load(key->instanceID, key->typeID, 0);
 }

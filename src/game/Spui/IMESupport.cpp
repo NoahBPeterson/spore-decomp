@@ -8,6 +8,14 @@
 #include "EA/Text/LineLayout.h"
 #include <new>
 #include <intrin.h>
+struct IMEServerWin32Ctor_s0084_a340 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetCanvas(int);  // 0x0084a340
+};
+struct IMEServerWin32Ctor_s0084_a350 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetSomething(int);  // 0x0084a350
+};
+struct VObj;
+extern "C" void* FUN_005febd0(VObj*) throw(...);  // 0x005febd0
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { struct TextStyle; } }
 namespace EA { namespace Text {
@@ -54,15 +62,15 @@ extern const char g_name_mpWinComposition[] = "UI/IME/mpWinComposition";
 extern const float g_compDx;
 extern const float g_compDy;
 
-extern void* UTFWinGetManager();
-extern void* UTFWinGetMgr();
-void* __cdecl GetAllocCaller();                                                     // 0x009512c0
+extern "C" void* GetManager_00957f30() throw(...);
+extern "C" void* GetManager_00957f30() throw(...);
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                     // 0x009512c0
 void* __cdecl op_new(int size, const char* name, int a, int b, int c, int d);
 void* __cdecl GetLocaleManager();                                                   // 0x0067de40
 void* __cdecl SP_Canvas();
 void* __cdecl GetInputManager();                                                    // 0x0067dce0
 void* __cdecl EA_Messaging_GetServer();
-void* __cdecl EA_UTFWin_GetManager();
+extern "C" void* __cdecl GetManager_00957f30() throw(...);
 void* __cdecl interface_cast(void* window);
 bool  __cdecl DoFindNode(void* table, const wchar_t* key);
 void* __cdecl GetTypesetter();                                                      // 0x0095fba0
@@ -72,8 +80,6 @@ struct WinTextEditCtor { void Ctor(); };
 struct WinTextEditDtorStub { void Dtor(); };
 struct IMEServerWin32Ctor {
     void* Ctor();                // 0x0084b2e0
-    void SetCanvas(void*);       // 0x0084a340
-    void SetSomething(void*);    // 0x0084a350
 };
 extern "C" void* __cdecl FUN_00883860();                                              // 0x00883860 EA::Messaging::GetServer
 extern "C" void* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
@@ -85,9 +91,9 @@ struct IMECandidateList {
 struct IMECompositionInitHelper { void Init(void* msg); };
 struct IMECompositionCtorStub { IMECompositionCtorStub* Construct(); };
 struct IMEProxyInit { bool Init(void* server, void* svc); };
-struct IMEProxyMisc { void M1(); void M2(); };
+struct IMEProxyMisc { };
 struct AutoRefAssign { void* Assign(void* p); };
-struct IMEProxyShutdown { void Shutdown(); };
+struct IMEProxyShutdown { };
 
 struct SubObj {
     void* Get();
@@ -149,8 +155,7 @@ static inline uint32_t WLen(const wchar16* s)
     return (uint32_t)(p - s);
 }
 
-extern "C" void* __cdecl FUN_0067de40();                          // 0x0067de40 locale manager
-extern "C" void* __cdecl FUN_005febd0(void* window);              // 0x005febd0 interface_cast<IWinTextEdit>
+extern "C" void* __cdecl StatusDisplay() throw(...);                          // 0x0067de40 locale manager
 struct RefHolder {
     void* mp;
     void Init(void* p);                                           // 0x00572660 IRefCountPtr::IRefCountPtr
@@ -316,7 +321,7 @@ bool IMEProxyS::Init(void* server, int)
     mbInitialized = true;
     mpMessageServer = SP::MessageServer();
     mpIMEServer = server;
-    mpWinMgr = UTFWinGetManager();
+    mpWinMgr = GetManager_00957f30();
     ((void(__thiscall*)(void*, void*, int))VSLOT(mpMessageServer, 0x20))(mpMessageServer, this, 0x2ac44c0e);
     ((void(__thiscall*)(void*, void*, int))VSLOT(mpMessageServer, 0x20))(mpMessageServer, this, 0x2ac44c11);
     ((void(__thiscall*)(void*, void*, int))VSLOT(mpMessageServer, 0x20))(mpMessageServer, this, 0x2ac44ed1);
@@ -423,7 +428,7 @@ struct TextSize2 {
     TextSize2(float ax, float ay) : x(ax), y(ay) {}
 };
 // @ 0x007f3b00
-TextSize2 CalculateTextSize(int text, int style, int len, void* typesetter)
+extern "C" TextSize2 CalculateTextSize(int text, int style, int len, void* typesetter) throw(...)
 {
     if (text != 0 && len != 0) {
         TS* ts = (TS*)typesetter;
@@ -452,7 +457,7 @@ bool IMECompositionS::OnChar(int, unsigned short ch)
         msg.mod = 0;
         msg.flags = 0;
         void* win = (char*)mp68c + 4;
-        void* mgr = UTFWinGetMgr();
+        void* mgr = GetManager_00957f30();
         ((void(__thiscall*)(void*, int, void*, void*, int))VSLOT(mgr, 0x10))(
             mgr, 0, win, &msg, 0);
         ((void(__thiscall*)(void*))VSLOT(this, 0x8c))(this);
@@ -575,11 +580,11 @@ bool IMEProxyS::Update()
                 ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, 0);
         }
         localFlag = 0;
-        void* mgr = FUN_0067de40();
+        void* mgr = StatusDisplay();
         void* key = ((FPR0)VTOBJ(mgr)[0x14 / 4])(mgr);
         if (FUN_006ab760(key, g_ja_jp)) {
             RefHolder h;
-            h.Init(FUN_005febd0(focus));
+            h.Init(FUN_005febd0((VObj*)focus));
             if (h.mp) {
                 localFlag = (uint8_t)((FPCI)VTOBJ(h.mp)[0x48 / 4])(h.mp, 0x80);
                 ((FV0)VTOBJ(h.mp)[4 / 4])(h.mp);
@@ -636,7 +641,7 @@ void IMEProxyS::StartCandidateList()
         return;
     IWin* window = ((IWinMgr*)mpWinMgr)->GetMainWindow();
     if (mpWinCandidateList == 0) {
-        void* mem = AllocAligned(0x244, 4, g_name_IMECandidateList, (EA::Allocator::ICoreAllocator*)(GetAllocCaller()));
+        void* mem = AllocAligned(0x244, 4, g_name_IMECandidateList, (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
         ((AutoRefAssign*)&mpWinCandidateList)->Assign(mem ? ((IMECandidateList*)mem)->Ctor() : 0);
     }
     if (mpWinCandidateList == 0)
@@ -689,8 +694,8 @@ bool IMEServiceS::Init()
         srv = 0;
     }
     mpIMEServer = srv;
-    ((IMEServerWin32Ctor*)srv)->SetCanvas(FUN_0067dcf0());
-    ((IMEServerWin32Ctor*)srv)->SetSomething(FUN_0067dce0());
+    ((::IMEServerWin32Ctor_s0084_a340*)srv)->SetCanvas((int)(FUN_0067dcf0()));
+    ((::IMEServerWin32Ctor_s0084_a350*)srv)->SetSomething((int)(FUN_0067dce0()));
     ((void(__thiscall*)(void*, void*))VTOBJ(srv)[0x18 / 4])(srv, server);
     ((FV0)VTOBJ(srv)[4 / 4])(srv);
 
@@ -739,7 +744,7 @@ namespace UI {
 void IMEServiceShutdown()
 {
     if (g_pIMEProxy) {
-        ((IMEProxyShutdown*)g_pIMEProxy)->Shutdown();
+        ((IMEProxyS*)g_pIMEProxy)->ShutdownProxy();
         void* p = g_pIMEProxy;
         if (p) {
             g_pIMEProxy = 0;
@@ -810,7 +815,7 @@ void IMEProxyS::StartComposition()
         return;
     void* window = ((FPR0)VTOBJ(mpWinMgr)[4 / 4])(mpWinMgr);
     if (mpWinComposition == 0) {
-        void* caller = GetAllocCaller();
+        void* caller = GetDefaultAllocator_009512c0();
         void* mem = AllocAligned(0x6c0, 8, g_name_mpWinComposition, (EA::Allocator::ICoreAllocator*)caller);
         void* obj;
         if (mem) {
@@ -860,7 +865,7 @@ bool IMEProxyS::HandleMessage(uint32_t msgId, void* param)
         return true;
     }
     case 0x2ac44c0e: {
-        void* mgr = EA_UTFWin_GetManager();
+        void* mgr = GetManager_00957f30();
         void* w = ((FPRI)VTOBJ(mgr)[0x48 / 4])(mgr, 0);
         if (w) {
             void* t = ((FPRI)VTOBJ(w)[0xc / 4])(w, (int)0xcf428691);
@@ -880,10 +885,10 @@ bool IMEProxyS::HandleMessage(uint32_t msgId, void* param)
         return true;
     }
     case 0x2ac44c11:
-        ((IMEProxyMisc*)this)->M1();
+        ((IMEProxyS*)this)->Shutdown();
         return true;
     case 0x2ac44ed4:
-        ((IMEProxyMisc*)this)->M2();
+        ((IMEProxyS*)this)->ShutdownCandidateListImpl();
         return true;
     }
     return true;
@@ -917,3 +922,10 @@ void Obj::M5300(void* p)
     void* sub = &comp->mpVtbl4;
     ((FV0)VTOBJ(sub)[0x90 / 4])(sub);
 }
+
+
+// @ 0x007f54d0
+#pragma pack(push, 1)
+struct C_007f54d0 { char pad[0x10]; int field; int Get(); };
+#pragma pack(pop)
+int C_007f54d0::Get() { return field; }

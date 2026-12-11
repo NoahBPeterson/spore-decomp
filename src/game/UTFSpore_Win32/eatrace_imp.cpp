@@ -23,7 +23,7 @@ extern "C" char g_154df28[];
 #include "EA/Trace/TraceHelper.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned g_timeout_143dffc;
+extern "C" unsigned g_timeout_143dffc;  // 0x0143dffc
 #include <windows.h>
 #include <stddef.h>
 #include <string.h>
@@ -31,9 +31,12 @@ extern unsigned g_timeout_143dffc;
 #include <time.h>
 #include <new>
 #include <intrin.h>
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s009245b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -47,13 +50,11 @@ namespace Thread {
 class Mutex_s0092_45b0 {
 public:
     EAMutexData mMutexData;
-    void Lock(unsigned* pTimeout);  // 0x009221b0 (EA::Thread::Mutex::Lock)
-    int  Unlock();  // 0x00922270 (EA::Thread::Mutex::Unlock)
     ~Mutex_s0092_45b0();
 };
 }
 }
-extern unsigned g_timeout_143dffc;
+extern "C" unsigned g_timeout_143dffc;  // 0x0143dffc
 namespace EA {
 namespace Trace {
 }
@@ -250,8 +251,6 @@ struct Mutex {
     char d[0x30];
     Mutex* Init(const char* name, bool b);    // 0x009222a0 (Mutex::Mutex)
     void Destroy();                           // 0x00922130 (~Mutex)
-    void Lock(const void* ctx);               // 0x009221b0
-    int  Unlock();                            // 0x00922270
 };
 }
 }
@@ -406,7 +405,6 @@ struct FixedPool {
     void* mBufEnd;
     int   mNodeSize;
     void* mAlloc;
-    void init(void* buf, unsigned size, unsigned nodeSize, unsigned align, unsigned off);   // 0x00921260
 };
 }
 }
@@ -512,7 +510,7 @@ int DisplayTraceDialog(char const * msg, char const * a2)
 namespace EA { namespace Trace {
 void TraceHelperTable::UpdateTracer(ITracer_s0092_45b0* pTracer)
 {
-    mMutex.Lock(&g_timeout_143dffc);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeout_143dffc)));
     mTracer = pTracer;
     char** it = mHelpers.mpBegin;
     char** end = mHelpers.mpEnd;
@@ -522,7 +520,7 @@ void TraceHelperTable::UpdateTracer(ITracer_s0092_45b0* pTracer)
         h->mbEnabled = true;
         h->mbDisabled = false;
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 }}  // namespace EA::Trace
 
@@ -603,10 +601,10 @@ void TraceHashtable::DoRehash(unsigned nNewBucketCount)
 namespace EA { namespace Trace {
 TraceHelper_s0092_45b0* TraceHelperTable::ReserveHelper(unsigned type, const char* name, int level, const int* loc)
 {
-    mMutex.Lock(&g_timeout_143dffc);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeout_143dffc)));
     void* m = operator new[](0x24, "EATrace/TraceHelper", 0, 0, 0, 0);
     TraceHelper_s0092_45b0* h = m ? new (m) TraceHelper_s0092_45b0(type, name, level, loc) : 0;
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return h;
 }
 }}  // namespace EA::Trace
@@ -630,7 +628,7 @@ TraceHelperTable::TraceHelperTable()
 namespace EA { namespace Trace {
 void TempTraceHelperMap::ReleaseHelpers()
 {
-    mMutex.Lock(&g_timeout_143dffc);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeout_143dffc)));
     TempNode** pBucket = mTable.mpBucketArray;
     TempNode* pNode = *pBucket;
     if (!pNode) {
@@ -653,7 +651,7 @@ void TempTraceHelperMap::ReleaseHelpers()
     mTable.DoFreeNodes(mTable.mpBucketArray, mTable.mnBucketCount);
     mTable.mnElementCount = 0;
     mbHelpersReserved = false;
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 }}  // namespace EA::Trace
 
@@ -743,13 +741,13 @@ TraceHelperTable_s0092_5770* CreateHelperTable()
 namespace EA { namespace Trace {
 void TraceHelperTable_s0092_5770::UnregisterHelper(TraceHelper_s0092_5770* h)
 {
-    mMutex.Lock((const void*)&g_timeout_143dffc);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)((const void*)&g_timeout_143dffc)));
     h->mTracer = 0;
     h->mIsFiltered = true;
     h->mIsFilterEvaluated = false;
     TraceHelper_s0092_5770** it = mVec.find(h);
     if (it != mVec.mpEnd) mVec.erase(it);
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 }}  // namespace EA::Trace
 
@@ -780,7 +778,7 @@ TraceHashtable_s0092_5770* TraceHashtable_s0092_5770::Init(unsigned a1, unsigned
     {
         pool.mpHead = 0;
         char* buf = self + 0x138;
-        pool.init(buf, 0x2f4, 0xc, 4, 0);
+        ((::FixedPool*)&pool)->init((unsigned char*)buf, 0x2f4, 0xc, 4, 0);
         pool.mBuf = buf;
         char* alloc = self + 0x34;
         buf += 0x2f4;
@@ -818,11 +816,12 @@ HelperTablePtr* HelperTablePtr::Init()
 namespace EA { namespace Trace {
 void TraceHelperTable_s0092_5770::RegisterHelper(TraceHelper_s0092_5770* h)
 {
-    mMutex.Lock((const void*)&g_timeout_143dffc);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)((const void*)&g_timeout_143dffc)));
     h->mTracer = mTracer;
     h->mIsFiltered = true;
     h->mIsFilterEvaluated = false;
     mVec.push_back(h);
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 }}  // namespace EA::Trace
+extern "C" unsigned g_timeout_143dffc = 0xffffffffu;  // 0x0143dffc

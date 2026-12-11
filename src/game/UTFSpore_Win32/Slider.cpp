@@ -6,6 +6,11 @@
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWinControls/IWinSpinner.h"
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
@@ -52,7 +57,6 @@ virtual void v21();
 namespace EA {
 namespace UTFWin {
 struct RenderContext_s0098_4a70 {
-    Graphics2D* __thiscall Begin2D(int flags);   // 0x95bc10
 };
 }
 }
@@ -94,7 +98,7 @@ class SliderDrawable { public:
 
 // ---- items of slice s00985ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
-void* GetDefaultAllocator();                                                       // 009512C0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 009512C0
 namespace EA {
 namespace UTFWinControls {
 extern void* vtbl_Resource_Async[];
@@ -155,7 +159,7 @@ namespace EA { namespace UTFWinControls {
 void __thiscall SliderDrawable::Paint(UTFWin::RenderContext_s0098_4a70* ctx, const float* rc, const DrawState* st)
 {
     using namespace UTFWin;
-    Graphics2D* g = ctx->Begin2D(0);
+    Graphics2D* g = ((Graphics2D*)((RenderCtx*)ctx)->Begin2D(0));
     g->SetColor(0xffffffff);
     int n = st->imageIndex - 1;
     Image_s0098_4a70* img = mImages[n];
@@ -245,7 +249,7 @@ void __thiscall SliderDrawable::Paint(UTFWin::RenderContext_s0098_4a70* ctx, con
 EA::UTFWinControls::SliderDrawable_s0098_5ad0* EA::UTFWinControls::BasicFactory_SliderDrawable::CreateInstance(int unused, void* alloc)
 {
     (void)unused;
-    if (alloc == 0) alloc = GetDefaultAllocator();
+    if (alloc == 0) alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x1c, 4, "UTFWin/EA::UTFWinControls::SliderDrawable", (EA::Allocator::ICoreAllocator*)alloc);
     if (mem) return new (mem) EA::UTFWinControls::SliderDrawable_s0098_5ad0();
     return 0;

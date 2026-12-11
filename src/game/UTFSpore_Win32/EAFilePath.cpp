@@ -9,6 +9,9 @@
 #include <string.h>
 #include <direct.h>
 #include <sys/stat.h>
+struct WStrErase {  // defined in UTFSpore_Win32/DocURL.cpp
+    int* Fn8e3a70(unsigned int, unsigned int);  // 0x008e3a70
+};
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -18,8 +21,8 @@ extern "C" void WString_insert2(void*, const void*, unsigned);
 // ---- items of slice s0092f220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);
 extern "C" void WString_insert2(void*, const void*, unsigned);
-bool EnsureTrailingPathSeparator(unsigned short* path, int length);
-int  ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2);
+extern "C" bool EnsureTrailingPathSeparator(unsigned short* path, int length) throw(...);
+extern "C" int  ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2) throw(...);
 namespace EA {
 namespace IO {
 class FilePath { public:
@@ -91,7 +94,7 @@ void* VectorDoInsertValue(void* self, const void* value, uint32 pos); // 0x011e0
 
 // ---- items of slice s00931460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* kTempPathPrefix[23];  // 0x0154e028
-extern const wchar_t kReservedSubstring[];   // 0x0143e664
+extern "C" const wchar_t kReservedSubstring[];   // 0x0143e664
 struct FixedPathString {
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
@@ -109,7 +112,6 @@ struct FixedPathString {
     }
     void assign(const wchar_t* b, const wchar_t* e);           // 0x0088c3d0
     void make_lower();                                         // 0x005e8e80
-    void erase(unsigned pos, unsigned n);                      // 0x008e3a70
     void DeallocateSelf() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b && b != mpFixed)
@@ -125,6 +127,8 @@ static inline unsigned CharStrlen(const wchar_t* s) {
     return (unsigned)(p - s);
 }
 // ---- items of slice s00931460 end
+
+static inline bool IsSepChar(int c) { return c == '\\' || c == '/' || c == ':'; }
 
 // @ 0x0092fcd0
 bool EA::IO::FilePath::SafeReplace(const unsigned short* arg0, const unsigned short* arg1, const unsigned short* arg2, const unsigned short* arg3, unsigned short ch0, unsigned short ch1)
@@ -160,7 +164,7 @@ bool EA::IO::FilePath::SafeReplace(const unsigned short* arg0, const unsigned sh
 }
 
 // @ 0x0092fe00
-bool EnsureTrailingPathSeparator(unsigned short* path, int length)
+extern "C" bool EnsureTrailingPathSeparator(unsigned short* path, int length) throw(...)
 {    if (length == -1) {
         length = (int)wcslen((const wchar_t*)path);
     }
@@ -179,7 +183,7 @@ static inline bool IsTrailingPathSeparator(const unsigned short* componentEnd)
 }
 
 // @ 0x0092fe60
-int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2)
+extern "C" int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2) throw(...)
 {
     unsigned short* p = dst;
     const unsigned short* start = c1;
@@ -264,14 +268,16 @@ void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd)
     unsigned short* lastSep = 0;
     unsigned short* dot = 0;
     unsigned short* p = path;
-    while (*p) {
-        if (*p == '\\' || *p == '/' || *p == ':') {
+    unsigned short c = *p;
+    while (c) {
+        int ci = c;
+        if (ci == '\\' || ci == '/' || ci == ':') {
             if (firstSep == 0) firstSep = p;
             lastSep = p;
             dot = 0;
         }
-        if (*p == '.') dot = p;
-        ++p;
+        if (c == '.') dot = p;
+        c = *++p;
     }
     *pFile = path;
     if (path[0] == '\\' && path[1] == '\\') {
@@ -280,7 +286,7 @@ void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd)
         while (*p) {
             if (*p == '\\') {
                 if (++seps == 2) break;
-            } else if (*p == '/' || *p == ':') {
+            } else if (IsSepChar(*p)) {
                 break;
             }
             ++p;
@@ -297,9 +303,8 @@ void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd)
         *pEnd = dot;
         return;
     }
-    unsigned short* e = (unsigned short*)*pFile;
-    while (*e) ++e;
-    *pEnd = e;
+    *pEnd = p;
+    while (*(unsigned short*)*pEnd) *pEnd = (unsigned short*)*pEnd + 1;
 }
 
 // @ 0x00930180
@@ -682,7 +687,7 @@ bool FUN_00930950(const wchar_t* path, int len)
 
 // @ 0x009309b0
 namespace EA { namespace IO {
-wchar_t* FUN_009309b0(wchar_t* dest, const wchar_t* src, const wchar_t* arg3, int arg4)
+extern "C" wchar_t* FUN_009309b0(wchar_t* dest, const wchar_t* src, const wchar_t* arg3, int arg4) throw(...)
 {
     if (FUN_00930950(src, 4)) {
         if (wcslen(src) < 0x103) {
@@ -768,7 +773,7 @@ bool IsSubdirectory(const wchar_t* parent, const wchar_t* child, int mode)
 
 // @ 0x00930ba0
 namespace EA { namespace IO {
-const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast)
+extern "C" const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast) throw(...)
 {
     for (; first != last; ++first) {
         const wchar_t* ps = setFirst;
@@ -1018,7 +1023,7 @@ bool __cdecl CheckPathName(const wchar_t* name, int mode)
                     if (p != s2.mpEnd) {
                         unsigned idx = (unsigned)(p - s2.mpBegin);
                         if (idx != (unsigned)-1)
-                            s2.erase(idx, (unsigned)-1);
+                            ((WStrErase*)&s2)->Fn8e3a70(idx, (unsigned)-1);
                     }
                     break;
                 }

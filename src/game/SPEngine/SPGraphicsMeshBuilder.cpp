@@ -20,6 +20,20 @@ using SP::cMDBoneTransform;
 #include "SP/cMDFormatEntry.h"
 using SP::cMDFormatEntry;
 #include "SP/cMDPrimitive.h"
+struct Bone;
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct Vec30 {  // defined in SPEngine/_at_00710000.cpp
+    void resize(unsigned int, void const*);  // 0x00717820
+};
+struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
+    Bone* erase(Bone*, Bone*);  // 0x009c69f0
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct Elem50;
 Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
 using SP::cMDPrimitive;
@@ -96,12 +110,12 @@ struct cMeshBuilder {
 void __stdcall eh_vector_ctor(void* base, unsigned elemSize, unsigned count,
                               void* ctor, void* dtor);
 void __stdcall eh_vector_dtor(void* base, unsigned elemSize, unsigned count, void* dtor);
-void __cdecl elem_ctor_6e5790(void* self);   // shared element constructor
+extern "C" void __cdecl ZeroTriple(void* self) throw(...);   // shared element constructor
 void __cdecl elem_dtor_4cddd0(void* self);
-void __cdecl elem_dtor_7a41a0(void* self);
+extern "C" void __cdecl FreeArrayBlock(void* self) throw(...);
 void __cdecl elem_dtor_4e1bf0(void* self);
-void __stdcall release_range_714b40(void* first, void* last);
-void __stdcall clear_range_714f20(void* first, void* last);
+extern "C" void __stdcall DestroyRes50Range(void* first, void* last) throw(...);
+extern "C" void __stdcall f714f20(void* first, void* last) throw(...);
 void __cdecl release_vec_714d70(void* self);
 struct RefObj { void** vtbl; int* refcount; };
 // ---- items of slice s00714f20 end
@@ -184,19 +198,15 @@ struct Mat34Vec {
     Mat34*   mpCapacity;   // +0x08
     uint32_t mAlloc[1];    // +0x0c
     uint32_t mAfter;       // +0x10
-    void erase(void* first, void* last);                     // 0x009c69f0
-    void resize(uint32_t n, const Mat34& value);             // 0x00717820
 };
 struct Vec3Erase {
     cSPVector3_s0071_9e10* mpBegin;   // +0x00
     cSPVector3_s0071_9e10* mpEnd;     // +0x04
     cSPVector3_s0071_9e10* mpCapacity; // +0x08
     uint32_t    mAlloc[1]; // +0x0c
-    void erase(void* first, void* last);                     // 0x0050f740
 };
 struct UVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
-    void DoInsertValue(uint32_t* position, const uint32_t& value);   // 0x004558a0 (ret 8)
     void push_back(const uint32_t& value)
     {
         if (mpEnd < mpCapacity) {
@@ -204,7 +214,7 @@ struct UVec {
             if (p)
                 *p = value;
         } else {
-            DoInsertValue(mpEnd, value);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
         }
     }
     void clear()
@@ -318,8 +328,7 @@ static __forceinline bool IsSingle(const UVec& v)
 // ---- items of slice s00719e10 end
 
 // ---- items of slice s0071ac50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);             // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);             // 0x00f473a0
 void operator delete[](void* p);                           // 0x00f47380
 namespace EA {
 namespace COM {
@@ -530,7 +539,6 @@ struct cMorphTarget {
 class cMeshBuilder_s0071_ac50 {
 public:
     void CreateMeshData();
-    void ClearMeshInfo();                              // 0x0071a650
 
     void* mpVtbl;                                      // +0x000
     int mRefCount;                                     // +0x004
@@ -575,8 +583,8 @@ cMeshBuilder::cMeshBuilder()
     mp1c = 0; mp20 = 0; mp24 = 0;
 
     // Two EH-constructed arrays of 0x14-byte elements.
-    eh_vector_ctor(arr30, 0x14, 4, (void*)elem_ctor_6e5790, (void*)elem_dtor_4cddd0);
-    eh_vector_ctor(arr80, 0x14, 2, (void*)elem_ctor_6e5790, (void*)elem_dtor_7a41a0);
+    eh_vector_ctor(arr30, 0x14, 4, (void*)ZeroTriple, (void*)elem_dtor_4cddd0);
+    eh_vector_ctor(arr80, 0x14, 2, (void*)ZeroTriple, (void*)FreeArrayBlock);
 
     mpa8 = 0; mpac = 0; mpb0 = 0;
     mpbc = 0; mpc0 = 0; mpc4 = 0;
@@ -602,8 +610,8 @@ cMeshBuilder::cMeshBuilder()
     mp19c = 0; mp1a0 = 0; mp1a4 = 0;
 
     // Second pair of EH-constructed arrays.
-    eh_vector_ctor(arr1b0, 0x14, 4, (void*)elem_ctor_6e5790, (void*)elem_dtor_4e1bf0);
-    eh_vector_ctor(arr200, 0x14, 2, (void*)elem_ctor_6e5790, (void*)elem_dtor_4e1bf0);
+    eh_vector_ctor(arr1b0, 0x14, 4, (void*)ZeroTriple, (void*)elem_dtor_4e1bf0);
+    eh_vector_ctor(arr200, 0x14, 2, (void*)ZeroTriple, (void*)elem_dtor_4e1bf0);
 
     // Zero the two trailing run arrays at +0x170..+0x180 and +0x180..+0x188.
     for (void** p = mp170; p != (void**)((char*)this + 0x180); ++p)
@@ -634,10 +642,10 @@ cMeshBuilder::~cMeshBuilder()
         }
     }
 
-    release_range_714b40(mp134, mp138);
+    DestroyRes50Range(mp134, mp138);
     ea_del(mp134);
 
-    clear_range_714f20(mp120, mp124);
+    f714f20(mp120, mp124);
     ea_del(mp120);
 
     ea_del(mp10c);
@@ -648,7 +656,7 @@ cMeshBuilder::~cMeshBuilder()
     ea_del(mpbc);
     ea_del(mpa8);
 
-    eh_vector_dtor(arr80, 0x14, 2, (void*)elem_dtor_7a41a0);
+    eh_vector_dtor(arr80, 0x14, 2, (void*)FreeArrayBlock);
     eh_vector_dtor(arr30, 0x14, 4, (void*)elem_dtor_4cddd0);
 
     ea_del(mp1c);
@@ -887,13 +895,13 @@ void cMeshBuilder_s0071_9e10::ClearMeshInfo()
 {
     // The four vertex-attribute streams whose erase stays out of line (0x50f740).
     Vec3Erase* p0 = (Vec3Erase*)&mPositions.v;
-    p0->erase(p0->mpBegin, p0->mpEnd);
+    ((::Vec12*)p0)->erase((T12*)p0->mpBegin, (T12*)p0->mpEnd);
     Vec3Erase* p1 = (Vec3Erase*)&mNormals.v;
-    p1->erase(p1->mpBegin, p1->mpEnd);
+    ((::Vec12*)p1)->erase((T12*)p1->mpBegin, (T12*)p1->mpEnd);
     Vec3Erase* p2 = (Vec3Erase*)&mV0.v;
-    p2->erase(p2->mpBegin, p2->mpEnd);
+    ((::Vec12*)p2)->erase((T12*)p2->mpBegin, (T12*)p2->mpEnd);
     Vec3Erase* p3 = (Vec3Erase*)&mV1.v;
-    p3->erase(p3->mpBegin, p3->mpEnd);
+    ((::Vec12*)p3)->erase((T12*)p3->mpBegin, (T12*)p3->mpEnd);
 
     for (int i = 0; i < 4; ++i) {
         EraseView_mb<cSPVector2_s0071_9e10>* v = (EraseView_mb<cSPVector2_s0071_9e10>*)&mTexCoords[i].v;
@@ -904,7 +912,7 @@ void cMeshBuilder_s0071_9e10::ClearMeshInfo()
         v->clear();
     }
 
-    mV4.erase(mV4.mpBegin, mV4.mpEnd);                       // 0x009c69f0
+    ((::BoneVector*)&mV4)->erase((Bone*)mV4.mpBegin, (Bone*)mV4.mpEnd);                       // 0x009c69f0
 
     V5View_mb* v5 = (V5View_mb*)&mV5.v;
     v5->erase(v5->mpBegin, v5->mpEnd);
@@ -953,7 +961,7 @@ void cMeshBuilder_s0071_9e10::TransformStreams(uint32_t param)
     mtx.r[0] = Vec4_0071ab60(1.0f, 0.0f, 0.0f, 0.0f);
     mtx.r[1] = Vec4_0071ab60(0.0f, 1.0f, 0.0f, 0.0f);
     mtx.r[2] = Vec4_0071ab60(0.0f, 0.0f, 1.0f, 0.0f);
-    mV4.resize(param, mtx);                                            // 0x00717820
+    ((::Vec30*)&mV4)->resize(param, (void const*)&(mtx));                                            // 0x00717820
 }
 
 // @ 0x0071ac50
@@ -1110,5 +1118,5 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
         mMeshData->mPrimitives.push_back(mPrimitives[i]);
 
     MeshData_ResolveArrays(mMeshData.mp);
-    ClearMeshInfo();
+    ((cMeshBuilder_s0071_9e10*)this)->ClearMeshInfo();
 }

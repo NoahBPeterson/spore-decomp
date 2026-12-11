@@ -9,6 +9,11 @@
 #include "EA/Stopwatch.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <math.h>
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -43,7 +48,6 @@ struct Graphics2D {
 namespace EA {
 namespace UTFWin {
 struct RenderContext_s0098_6680 {
-    Graphics2D* __thiscall Begin2D(int flags);   // 0x95bc10
 };
 }
 }
@@ -73,17 +77,16 @@ class SpinnerDrawable { public:
 // ---- items of slice s00986680 end
 
 // ---- items of slice s009873a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_009512c0(void);                        // 0x9512c0
+extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
 extern "C" void  FUN_00951330(void* p);                      // 0x951330 operator delete
 extern "C" void* FUN_011e073e(void* dst, int zero, unsigned size); // 0x11e073e operator_new[]
 extern "C" wchar_t g_emptyW[2];                                  // 0x1667bac (eastl empty string rep)
 extern "C" void __cdecl WStr_Format(void* str, const wchar_t* fmt, ...) throw();   // 0x41e050 eastl::basic_string<wchar_t>::sprintf
-extern const wchar_t g_spinnerFmt[];                             // 0x13f01bc
+extern "C" const wchar_t g_13f01bc[];                             // 0x13f01bc
 #pragma intrinsic(sqrt)
 struct WinBase { void ctor962a10(); void dtor962740(); };
 struct Sw {                                     // EA::Stopwatch
     void ctor(unsigned a, unsigned b);          // 0x0093a560
-    void SetUnits(int u);                       // 0x0093a1a0
 };
 struct IWinSub {
     void SetFlag(unsigned flag, unsigned char on);  // 0x00961760 EA::UTFWin::Window::SetFlag
@@ -423,7 +426,7 @@ namespace EA { namespace UTFWinControls {
 void __thiscall SpinnerDrawable::CreateRenderables(UTFWin::RenderContext_s0098_6680* ctx, const float* rc, const DrawState* st)
 {
     using namespace UTFWin;
-    Graphics2D* g = ctx->Begin2D(0);
+    Graphics2D* g = ((Graphics2D*)((RenderCtx*)ctx)->Begin2D(0));
     g->SetColor(0xffffffff);
     uint32_t part = st->part;
     Image_s0098_6680* img = mImages[part];
@@ -546,7 +549,7 @@ void* WinSpinner::Ctor()
     sw->ctor(0, 0);
     *(void**)((char*)self + 0x248) = 0;
     FUN_011e073e((char*)self + 0x24c, 0, 0x30);
-    sw->SetUnits(4);
+    ((EA::Stopwatch*)sw)->SetUnits(4);
     sub->SetFlag(8, 1);
     return self;
 }
@@ -576,7 +579,7 @@ void* __stdcall BasicFactory_SpinnerDrawable_CreateInstance(int unused, int allo
 {
     (void)unused;
     if (alloc == 0)
-        alloc = (int)FUN_009512c0();
+        alloc = (int)GetDefaultAllocator_009512c0();
     void* p = AllocAligned(0x1c, 4, (char const*)("UTFWin/EA::UTFWinControls::SpinnerDrawable"), (EA::Allocator::ICoreAllocator*)alloc);
     if (p) {
         *(void* volatile*)((char*)p + 4) = (void*)0x13fa72c;
@@ -659,7 +662,7 @@ void WinSpinner::Refresh()
     }
     if (*(void**)(self + 0x248)) {
         WStrTmp str;
-        WStr_Format(&str, g_spinnerFmt, *(int*)(self + 0x210));
+        WStr_Format(&str, g_13f01bc, *(int*)(self + 0x210));
         void* t1 = *(void**)(self + 0x248);
         (*(void(__thiscall**)(void*, wchar_t*))((char*)*(void**)t1 + 0x80))(t1, str.b);
         void* t2 = *(void**)(self + 0x248);

@@ -164,3 +164,24 @@ u8* DisassemblerX86::ScalarDtor(u8 flags)
         operator delete[](this);
     return (u8*)this;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" int g_IAT_GetProcAddress = 17864976;  // 0x013cc0bc
+extern "C" int g_IAT_LoadLibraryA = 17865154;  // 0x013cc0e8
+extern "C" char g_s_fmt08x[] = "%08x";  // 0x013fa098
+extern "C" char g_s_getproductinfo[] = "GetProductInfo";  // 0x01409dbc
+extern "C" char g_s_kernel32[] = "kernel32.dll";  // 0x01409dcc
+extern "C" char g_s_formatinsn[] = "DasmX86_format_insn";  // 0x0143cdc0
+extern "C" char g_s_disasm[] = "DasmX86_disasm";  // 0x0143cdd4
+extern "C" char g_s_cleanup[] = "DasmX86_cleanup";  // 0x0143cde4
+extern "C" char g_s_dasminit[] = "DasmX86_init";  // 0x0143cdf4
+extern "C" char g_s_dasmdll[] = "DasmX86Dll.dll";  // 0x0143ce04
+extern "C" char g_s_nodll[] = "DLL not found, no disassembly.";  // 0x0143ce1c
+extern "C" char g_s_invalid[] = "(invalid) 0x%02x";  // 0x0143ce3c
+extern "C" int g_fnInit = 0;  // 0x01667b64
+extern "C" int g_fnCleanup = 0;  // 0x01667b68
+extern "C" int g_fnDisasm = 0;  // 0x01667b6c
+extern "C" int g_fnFormatInsn = 0;  // 0x01667b70
+extern "C" int g_hDasmDll = 0;  // 0x01667b74
+extern "C" u8 g_osProbed = 0;  // 0x01667b78
+extern "C" u8 g_hasGetProductInfo = 0;  // 0x01667b79

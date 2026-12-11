@@ -51,14 +51,17 @@ struct VectorBase<EA::AutoRefCount<SP::cTextureInstance>, sp_vector_allocator> {
 #include "SP/cImageDataRaw.h"
 #include "SP/cIRTTManager.h"
 #include "SP/cRenderTargetRectID.h"
+struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp
+    void DestroyRange(void**, void**);  // 0x0070f520
+};
 struct PageRecord;
 PageRecord* CopyPageRecords(PageRecord*, PageRecord*, PageRecord*);  // 0x0076de80
 struct Endpoint;
 void CopyEndpointRange(Endpoint*, Endpoint*, Endpoint const*);  // 0x007af620
 struct cJob;
-void FUN_006b47a0(cJob*);  // 0x006b47a0
+extern "C" void FUN_006b47a0(cJob*) throw(...);  // 0x006b47a0
 struct IRefCounted;
-IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 
@@ -306,8 +309,8 @@ struct CJob {
 struct AutoJob {
     CJob* p;
     AutoJob() : p(0) {}
-    ~AutoJob() { if (p) p->Release(); }
-    void Reset() { CJob* t = p; if (t) { p = 0; t->Release(); } }
+    ~AutoJob() { if (p) ((SP::cJob*)p)->Release(); }
+    void Reset() { CJob* t = p; if (t) { p = 0; ((SP::cJob*)t)->Release(); } }
 };
 
 struct Sched {
@@ -646,7 +649,7 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned db
 {
     return operator new[]((uint32_t)size, pName, flags, (int)dbg, file, line);
 }
-void operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 // Forward declarations of internal functions
 void DownsampleAlpha2x2(uint8_t* dest, int destStride, uint8_t* src, int srcStride, int width, int height); // @ 0x007ace40
@@ -664,9 +667,9 @@ void MapDXTBlock(const uint32_t* src, DxtColorBlock* dst, uint32_t cB, uint32_t 
 uint32_t MapRedBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ade70
 uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ae0b0
 void CopyEndpointRange(Endpoint* first, Endpoint* last, const Endpoint* val); // @ 0x007af620
-void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src); // @ 0x007af670
+extern "C" void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src) throw(...); // @ 0x007af670
 bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** out); // @ 0x007b0430
-bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler); // @ 0x007b06c0
+extern "C" bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler) throw(...); // @ 0x007b06c0
 bool CreateMipmapChainJob(Img* img, CJob** out, char flag);     // @ 0x007b13b0
 bool BuildMipmapChain(Img* image, VecDst* outImages, void* message, ICom* handler); // @ 0x007b1830
 
@@ -1492,7 +1495,7 @@ void CopyEndpointRange(Endpoint* first, Endpoint* last, const Endpoint* src)
 }
 
 // @ 0x007af670
-void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src)
+extern "C" void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src) throw(...)
 {
     Endpoint* d = dest;
     while (n > 0) {
@@ -1562,7 +1565,7 @@ bool DxtImage::WriteStream(int unused)
 }
 
 // @ 0x007af8b0
-bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b)
+extern "C" bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b) throw(...)
 {
     if (!a.p || !b.p)
         return false;
@@ -1708,7 +1711,7 @@ bool DxtJobData::RunJob(CJob* job)
 // @ 0x007aff00
 // Creates a texture for a mip chain of raw images (format 2, or DXT1, DXT3 or DXT5) and gives each level's data to
 // its raster.
-bool WriteImageDataAsTexture(ImgVec* images, int a, int b, ImgObj** out)
+extern "C" bool WriteImageDataAsTexture(ImgVec* images, int a, int b, ImgObj** out) throw(...)
 {
     Img* first = images->b[0];
     uint32_t format;
@@ -1859,7 +1862,7 @@ bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** 
 }
 
 // @ 0x007b06c0
-bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler)
+extern "C" bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler) throw(...)
 {
     AutoJob job;
     if (!CreateDXTCompressJob(src, mode, quality, &job.p))
@@ -1870,7 +1873,7 @@ bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mod
     SP::cImageDataRaw* img = rec->mOutput.p;
     *out = img;
     img->AddRef();
-    job.p->GetStatus();
+    ((SP::cJob*)job.p)->Resume();
     if (msgId == 0) {
         job.p->Wait();
         return job.p->mpReturn == rec->mOutput.p;
@@ -1906,12 +1909,12 @@ void** VecDst::Assign(MipVec* other)
     } else {
         unsigned int cur = (unsigned int)(mpEnd - mpBegin);
         if (n > cur) {
-            CopyPtrs((IRefCounted**)otherBegin, (IRefCounted**)(otherBegin + cur), (IRefCounted**)mpBegin);
+            CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)(otherBegin + cur), (IRefCounted**)mpBegin);
             void* scratch[4];
             ApplyCopyLoop8ee0((void**)scratch, otherBegin + cur, otherEnd, mpEnd, other);
             mpEnd = mpBegin + n;
         } else {
-            void** copyEnd = (void**)CopyPtrs((IRefCounted**)otherBegin, (IRefCounted**)otherEnd, (IRefCounted**)mpBegin);
+            void** copyEnd = (void**)CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)otherEnd, (IRefCounted**)mpBegin);
             ((VecCore*)this)->DestroyRange(copyEnd, mpEnd);
             mpEnd = mpBegin + n;
         }
@@ -2103,7 +2106,7 @@ int C20::Alloc()
 }
 
 // @ 0x007b10d0
-bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async)
+extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async) throw(...)
 {
     Img** it = images->b;
     int n = (int)(images->e - it);
@@ -2155,11 +2158,11 @@ bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool as
             job.p->mpCallbackData = o;
             job.p->mThreadAffinity = 4;
             FUN_006b47a0((cJob*)job.p);
-            job.p->GetStatus();
+            ((SP::cJob*)job.p)->Resume();
             ok = true;
         }
     } else {
-        ok = o->Upload(0);
+        ok = ((DxtImage*)o)->WriteStream(0);
     }
     return ok;
 }
@@ -2225,7 +2228,7 @@ bool SP_DXTCompress(Img* image, VecDst* outImages, void* message, ICom* handler)
     d->mHandler = handler;
     MipVec* v = d->chain.p;
     outImages->Assign(v);
-    job.p->GetStatus();
+    ((SP::cJob*)job.p)->Resume();
     if (!message) {
         job.p->Wait();
         void* r = job.p->mpReturn;
@@ -2245,7 +2248,7 @@ bool BuildMipmapChain(Img* image, VecDst* outImages, void* message, ICom* handle
     d->mHandler = handler;
     MipVec* v = d->chain.p;
     outImages->Assign(v);
-    job.p->GetStatus();
+    ((SP::cJob*)job.p)->Resume();
     if (!message) {
         job.p->Wait();
         void* r = job.p->mpReturn;
@@ -2261,13 +2264,13 @@ void C20::clear()
     void** e1 = v0.e;
     PVec* p = &v0;
     void** r = CopyRefPtrRange(e1, e1, b1);
-    p->DestroyRange(r, p->e);
+    ((VecBase*)p)->DestroyRange(r, p->e);
     p->e -= (e1 - b1);
     void** e2 = v2.e;
     p = &v2;
     void** b2 = p->b;
     r = CopyRefPtrRange(e2, e2, b2);
-    p->DestroyRange(r, p->e);
+    ((VecBase*)p)->DestroyRange(r, p->e);
     p->e -= (e2 - b2);
 }
 

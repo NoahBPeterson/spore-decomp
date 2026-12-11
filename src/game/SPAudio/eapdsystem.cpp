@@ -6,11 +6,36 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+struct cInputManager_s006c_10e0 {  // defined in SPEngine/SmallFunctions.cpp
+    void* GetCaptured();  // 0x006c10e0
+};
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdMapBase {  // defined in SPAudio/_at_00a60000.cpp
+    bool HasKeyField(unsigned int, int);  // 0x00a636b0
+}; } } }
+struct InstanceManager_s005a_acf0 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetActiveCount();  // 0x005aacf0
+};
+struct AssetManager_s00a6_3490 {  // defined in SPAudio/SmallFunctions.cpp
+    void Setup(int);  // 0x00a63490
+};
+struct InstanceObj_s00a6_4a00 {  // defined in SPAudio/SmallFunctions.cpp
+    bool GetFlag();  // 0x00a64a00
+};
+struct EapdInstance_s00ff_5b80 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetInputIface();  // 0x00ff5b80
+};
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
 namespace EA { namespace Audio { namespace Eapd {
 struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
     void MakeFloatHandler2(unsigned char);  // 0x00a64aa0
 }; } } }
-char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::PgSymbol* GetGroupSymbol(EA::Audio::Eapd::PgSymbol*); } } }  // 0x00a635d0
 struct cIntPair;
@@ -28,8 +53,8 @@ namespace EA { namespace Audio { namespace Eapd { bool sys_close(); } } }  // 0x
 
 // ---- External globals & C helpers (retail addresses in comments) ----
 
-extern "C" extern float g_ten_k;                  // 0x013f0620
-extern "C" extern float g_two;                    // 0x01470f1c
+extern "C" extern float g_13f0620;                  // 0x013f0620
+extern "C" extern float DAT_01470f1c;                    // 0x01470f1c
 extern "C" extern float g_0p05;                   // 0x01455768
 extern "C" extern char  g_vtbl_1403934[];         // 0x01403934  IInternalAllocator vftable
 extern "C" extern char  g_vtbl_1454fac[];         // 0x01454fac  EapdAllocator vftable
@@ -39,9 +64,9 @@ extern "C" extern char  g_vtbl_145581c[];         // 0x0145581c  init allocator 
 extern "C" extern char  g_vtbl_1455828[];         // 0x01455828  Eapd::System vftable
 
 extern "C" void     EapdStubCall(void* p);                 // 0x00a5ecb0
-extern "C" uint32_t EapdSymbolHash(const char* s);         // 0x00a66970
-extern "C" void     EapdSetErrorCallback(int p);           // 0x00a646e0
-extern "C" void     EapdSetPlayConfig(int p);              // 0x00a53300
+extern "C" uint32_t EapdHashString(const char* s) throw(...);         // 0x00a66970
+extern "C" void     FUN_00a646e0(int p) throw(...);           // 0x00a646e0
+extern "C" void     FUN_00a53300(int p) throw(...);              // 0x00a53300
 
 // ---- Generic 8-byte pair vector helpers (0x00a52da0..0x00a52fa0) ----
 
@@ -70,10 +95,10 @@ struct PairVec {
 
 struct CopyTag {};
 struct PairIter { Pair8* p; PairIter() {} };
-PairIter __cdecl   eastl_copy(Pair8*, Pair8*, Pair8*, CopyTag);          // 0x0076ffd0
+extern "C" PairIter __cdecl   copy8(Pair8*, Pair8*, Pair8*, CopyTag) throw(...);          // 0x0076ffd0
 void   __cdecl   uninitialized_fill_n8(Pair8*, unsigned, const Pair8*);  // 0x006ac440
-void   __stdcall vector_erase_tail(Pair8*, Pair8*);                      // 0x00d018d0
-NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value); // 0x00a52da0
+extern "C" void   __stdcall Fd018d0(Pair8*, Pair8*) throw(...);                      // 0x00d018d0
+extern "C" NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value) throw(...); // 0x00a52da0
 
 // ---- EA::Audio::Eapd core pool / play / group types ----
 
@@ -229,7 +254,6 @@ struct VectorOfSymbol {                           // 0x18 bytes
     void*   mpAlloc;                              // +0x08
     uint32_t mReserved[3];                        // +0x0c
 
-    void Resize(unsigned n);                      // 0x00a52fa0
 };
 
 class Group {                                     // 0x20 bytes
@@ -251,8 +275,8 @@ public:
 
 Symbol*      atom_gensym(Symbol* out, void* atom);
 Symbol*      gensym(Symbol* out, const char* s);
-AssetLoader* getEapdSystemData();                                    // 0x00a67d20
-NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name); // 0x00a53310
+extern "C" AssetLoader* FUN_00a67d20() throw(...);                                    // 0x00a67d20
+extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name) throw(...); // 0x00a53310
 
 }  // namespace Eapd
 }  // namespace Audio
@@ -362,8 +386,6 @@ public:
     bool Init(int a, AllocA& alloc, AllocB& overflow); // 0x00a64390
     bool Shutdown();                              // 0x00a64560
     void Update();                                // 0x00a645c0
-    int  GetActiveCount();                        // 0x00a1ad10
-    int  GetPeakCount();                          // 0x006c10e0
 };
 
 typedef char CallbackCurrentListSize[(sizeof(IntrusiveListBase) == 8) ? 1 : -1];
@@ -439,7 +461,6 @@ public:
     void*    Allocate(const int* src);            // 0x00a682d0
     NOINLINE void FreeChains(InputNode** buckets, unsigned n); // 0x00a68330
     InputIter erase(InputIter it);                // 0x00a68430
-    void     Grow(unsigned n);                    // 0x00a67f60
     NOINLINE bool Init(int a, int b, int c);      // 0x00a685e0
 };
 
@@ -491,10 +512,8 @@ public:
     virtual void v0();                            // slot 0 (+0x00)
     virtual bool OnX(unsigned char v);            // slot 1 (+0x04)
     virtual bool Shutdown();                      // slot 2 (+0x08)
-    void Setup(int v);                            // 0x00a63490
     bool FindA(uint32_t a, uint32_t* out);        // 0x00a63860
     bool FindB(uint32_t a, uint32_t b, uint32_t* out); // 0x00a63dd0
-    bool OpC(uint32_t a, const char* b);          // 0x00a636b0
 
     NamedAllocator mAllocator;                    // +0x04
     void*          mpCallback;                    // +0x10
@@ -517,8 +536,6 @@ public:
 
 class InstanceObj {
 public:
-    bool                 GetFlag();               // 0x00a64a00
-    InstanceInputTarget* GetSub();                // 0x00ff5b80
 };
 
 class InstanceManager {                           // 0xec bytes
@@ -531,7 +548,6 @@ public:
     bool         Op(uint32_t a, const char* b, uint32_t c); // 0x00a657a0
     bool         Op2(uint32_t a, uint32_t b);     // 0x00a663e0
     bool         Op3(uint32_t a, uint32_t b);     // 0x00a66410
-    int          GetActiveCount();                // 0x005aacf0
     int          GetPeakCount();                  // 0x008e7f80
 
     void*                      mpOwner;           // +0x00
@@ -722,13 +738,13 @@ typedef char EapdSystemFullSize[(sizeof(EapdSystemFull) == 0x330) ? 1 : -1];
 
 extern "C" EapdSystemImpl* spEapdSystem = 0;          // 0x016758d4
 
-void* GetVoiceManager();                          // 0x00a67d00
+extern "C" void* GetVoiceManager() throw(...);                          // 0x00a67d00
 void __stdcall SysGfxStubFree(void* p);           // 0x00a67c50
 
 // ---- Function definitions ----
 
 // @ 0x00a52da0
-NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value)
+extern "C" NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value) throw(...)
 {
     for (; first != last; ++first) {
         first->first = value->first;
@@ -748,7 +764,7 @@ NOINLINE void __thiscall PairVec::Insert(Pair8* pos, unsigned n, Pair8* value)
             const unsigned after = (unsigned)(pcur - pos);
             if (n < after) {
                 CopyTag t;
-                eastl_copy(end - n, end, end, t);
+                copy8(end - n, end, end, t);
                 cur += n;
                 copy_backward8((cIntPair*)pos, (cIntPair*)(end - n), (cIntPair*)end);
                 fill_pair8(pos, pos + n, &tmp);
@@ -756,7 +772,7 @@ NOINLINE void __thiscall PairVec::Insert(Pair8* pos, unsigned n, Pair8* value)
                 uninitialized_fill_n8(end, n - after, &tmp);
                 cur += n - after;
                 CopyTag t;
-                eastl_copy(pos, end, cur, t);
+                copy8(pos, end, cur, t);
                 cur += after;
                 fill_pair8(pos, end, &tmp);
             }
@@ -794,7 +810,7 @@ void __thiscall PairVec::Resize(unsigned n)
         Insert(cur, n - (unsigned)(cur - begin), &tmp);
         return;
     }
-    vector_erase_tail(begin + n, cur);
+    Fd018d0(begin + n, cur);
 }
 
 // @ 0x00a52ff0
@@ -805,7 +821,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
         Symbol loc;
         EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
         mLocation = loc;
-        mSamples.Resize(nAtoms);
+        ((PairVec*)&mSamples)->Resize(nAtoms);
         for (int i = 0; i < nAtoms; ++i) {
             mSamples.mpBegin[i] = *atom_gensym(&loc, argv);
             argv = (char*)argv + 0xc;
@@ -815,7 +831,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
 
     int count;
     EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)((Symbol*)&count));
-    AssetLoader* sys = getEapdSystemData();
+    AssetLoader* sys = FUN_00a67d20();
     if (!sys->Load((Symbol*)&count, assetContext, assetId, assetContext, &count, 0))
         return false;
 
@@ -828,7 +844,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
     EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
     mLocation = loc;
     unsigned n = *(unsigned*)argv;
-    mSamples.Resize(n);
+    ((PairVec*)&mSamples)->Resize(n);
 
     char* p = (char*)argv + 4;
     char* end = (char*)argv + count;
@@ -912,7 +928,7 @@ NOINLINE void* FixedPool::Alloc()
 
 // @ 0x00a53310
 namespace EA { namespace Audio { namespace Eapd {
-NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name)
+extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name) throw(...)
 {
     if (x->bIsDynamic) {
         if (x->play.mName.mHash != hash)
@@ -990,7 +1006,7 @@ SymbolManager::SymbolManager()
   mSymbolBuffer(),
   mSymbols("EAPd/Symbols"),
   mBindings("EAPd/Bindings"),
-  mHashFunction(EapdSymbolHash)
+  mHashFunction(EapdHashString)
 {
 }
 
@@ -1029,7 +1045,7 @@ bool EapdSystemImpl::GetInstanceFlag(uint32_t a)
     bool r = false;
     InstanceObj* o = mInstanceManager.Find(a);
     if (o)
-        r = o->GetFlag();
+        r = ((InstanceObj_s00a6_4a00*)o)->GetFlag();
     return r;
 }
 
@@ -1051,7 +1067,7 @@ bool EapdSystemImpl::InstanceVfn10(uint32_t a, uint32_t b, float c)
     bool r = false;
     InstanceObj* o = mInstanceManager.Find(a);
     if (o)
-        r = o->GetSub()->Vfn10(b, c);
+        r = ((InstanceInputTarget*)((EapdInstance_s00ff_5b80*)o)->GetInputIface())->Vfn10(b, c);
     return r;
 }
 
@@ -1061,7 +1077,7 @@ bool EapdSystemImpl::InstanceVfnC(uint32_t a, uint32_t b, uint32_t c)
     bool r = false;
     InstanceObj* o = mInstanceManager.Find(a);
     if (o)
-        r = o->GetSub()->VfnC(b, c);
+        r = ((InstanceInputTarget*)((EapdInstance_s00ff_5b80*)o)->GetInputIface())->VfnC(b, c);
     return r;
 }
 
@@ -1071,7 +1087,7 @@ bool EapdSystemImpl::InstanceVfn14(uint32_t a, uint32_t b)
     bool r = false;
     InstanceObj* o = mInstanceManager.Find(a);
     if (o)
-        r = o->GetSub()->Vfn14(b);
+        r = ((InstanceInputTarget*)((EapdInstance_s00ff_5b80*)o)->GetInputIface())->Vfn14(b);
     return r;
 }
 
@@ -1109,7 +1125,7 @@ bool EapdSystemImpl::AssetOpC(uint32_t a)
     bool r = false;
     EA::Audio::Eapd::Symbol sym;
     if (mSymbolManager.FindSym(a, &sym))
-        r = mAssetManager.OpC(sym.mHash, sym.mpName);
+        r = ((EA::Audio::Eapd::EapdMapBase*)&mAssetManager)->HasKeyField(sym.mHash, (int)(sym.mpName));
     return r;
 }
 
@@ -1131,7 +1147,7 @@ float EapdSystemImpl::GetVoiceStartTime(float t)
 }
 
 // @ 0x00a67d00
-void* GetVoiceManager()
+extern "C" void* GetVoiceManager() throw(...)
 {
     if (spEapdSystem)
         return spEapdSystem->mpVoiceManager;
@@ -1244,8 +1260,8 @@ void EapdSystemImpl::UpdateNoTime()
 // @ 0x00a68140
 void EapdSystemImpl::GetInfoA(int* out)
 {
-    out[0] = mInstanceManager.GetActiveCount();
-    out[1] = mCallbackManager.GetActiveCount();
+    out[0] = ((InstanceManager_s005a_acf0*)&mInstanceManager)->GetActiveCount();
+    out[1] = ((SP::cCityData*)&mCallbackManager)->GetSize();
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnCurrentSize;
     mSymbolManager.FillActiveCounts(&out[3], &out[4], &out[5]);
 }
@@ -1254,7 +1270,7 @@ void EapdSystemImpl::GetInfoA(int* out)
 void EapdSystemImpl::GetInfoB(int* out)
 {
     out[0] = mInstanceManager.GetPeakCount();
-    out[1] = mCallbackManager.GetPeakCount();
+    out[1] = ((int)((::cInputManager_s006c_10e0*)&mCallbackManager)->GetCaptured());
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnPeakSize;
     mSymbolManager.FillPeakCounts(&out[3], &out[4], &out[5]);
 }
@@ -1397,15 +1413,15 @@ NOINLINE bool InputHashtable::Init(int a, int b, int c)
     EA::Audio::Eapd::FixedHashtableAllocator* am = &mAllocator;
     bool r = am->Initialize(a, b, c);
     if (r) {
-        Grow(am->mnBucketCount - 1);
+        ((SymbolHashtable*)this)->RehashTo(am->mnBucketCount - 1);
         RehashPolicy v;
-        v.mfMaxLoadFactor = g_ten_k;
-        v.mfGrowthFactor = g_two;
+        v.mfMaxLoadFactor = g_13f0620;
+        v.mfGrowthFactor = DAT_01470f1c;
         v.mnNextResize = 0;
         mRehashPolicy = v;
         unsigned n = v.GetBucketCount(mnElementCount);
         if (n > mnBucketCount)
-            Grow(n);
+            ((SymbolHashtable*)this)->RehashTo(n);
     }
     return r;
 }
@@ -1432,7 +1448,7 @@ NOINLINE InputHashtable::~InputHashtable()
 NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)
 {
     if (a->m34)
-        EapdSetErrorCallback(a->m34);
+        FUN_00a646e0(a->m34);
     mOverflowAllocator.mData = a->m1c;
     bool ok = (mSymbolManager.Init(a->m0c, a->m10, a->m14, mAllocator, mOverflowAllocator, a->m30) & 1);
     ok &= mCallbackManager.Init(a->m04, mAllocator, mOverflowAllocator);
@@ -1441,9 +1457,9 @@ NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)
     ok &= mInstanceManager.Init(a->m00, mAllocator, mOverflowAllocator);
     ok &= EA::Audio::Eapd::conf_init();
     if (ok) {
-        EapdSetPlayConfig(a->m24);
+        FUN_00a53300(a->m24);
         if (a->m2c)
-            mAssetManager.Setup(a->m2c);
+            ((AssetManager_s00a6_3490*)&mAssetManager)->Setup(a->m2c);
         if (a->m38)
             mGlobalInputManager.OnAdd((void*)a->m38);
         if (a->m3c)

@@ -33,7 +33,7 @@ extern char gEmptyString[];  // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s0060a720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace eastl {
@@ -200,7 +200,7 @@ struct FixedString512 {
   char mBuffer[512];
   FixedString512& append(const char* pBegin, const char* pEnd);  // 0x0060a150
 };
-void AppendFormat(FixedString512* pString, const char* pFormat, ...);  // 0x00619510 (sprintf_append)
+extern "C" void FUN_00619510(FixedString512* pString, const char* pFormat, ...) throw(...);  // 0x00619510 (sprintf_append)
 struct FixedCookieVector {
   SP::Pollen::cCookie_s0060_a720** mpBegin;
   SP::Pollen::cCookie_s0060_a720** mpEnd;
@@ -540,7 +540,7 @@ bool CookieHandler_s0060_a720::Filter(HTTPRequest* pRequest)
       header.mpBegin = header.mpEnd = header.mBuffer;
       header.mpPoolBegin = header.mBuffer;
       header.mpCapacity = header.mBuffer + 512;
-      if (version > 0) AppendFormat(&header, "$Version=%d; ", version);
+      if (version > 0) FUN_00619510(&header, "$Version=%d; ", version);
       for (cCookie_s0060_a720** pp = matches.mpBegin; pp != matches.mpEnd; ++pp) {
         const char* const pName = (*pp)->mName.mpBegin;
         const char* const pValue = (*pp)->mValue.mpBegin;

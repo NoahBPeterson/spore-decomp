@@ -16,7 +16,7 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef1430@@YGEII@Z  00ef1430  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef1660@Strategy@@QAEXXZ  00ef1660  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef1930@cSim@@QAEXHM@Z  00ef1930  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef19f0@@YAPAHXZ  00ef19f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  _FUN_00ef19f0  00ef19f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef1a50@@YAEXZ  00ef1a50  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef2370@cSim@@QAEEH@Z  00ef2370  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef25a0@cSim@@QAEEXZ  00ef25a0  /O2 /MD /Gy /TP /Isrc/game/include
@@ -63,7 +63,7 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc850@@YAXXZ  00efc850  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc860@@YAXXZ  00efc860  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc890@@YAXXZ  00efc890  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc910@@YAHXZ  00efc910  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  _FUN_00efc910  00efc910  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe240@@YAHXZ  00efe240  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe610@@YA_NPAX@Z  00efe610  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?SetSelectedWindow@Scene@@QAEXPAX@Z  00efe930  /O2 /MD /Gy /TP /Isrc/game/include
@@ -77,7 +77,7 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef4490@@YIPAUResKey@@PAUcLayerKeyProvider@@PAXPAU1@@Z  00ef4490  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7740@@YAHXZ  00ef7740  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef77d0@@YAHXZ  00ef77d0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc8f0@@YAHXZ  00efc8f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  _FUN_00efc8f0  00efc8f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7950@@YIXPAUCScenarioTutorialsChecklistUI@@@Z  00ef7950  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc530@@YA_NPAH@Z  00efc530  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ??0cScenarioTutorials@@QAE@XZ  00ef9d90  /O2 /MD /Gy /TP /Isrc/game/include

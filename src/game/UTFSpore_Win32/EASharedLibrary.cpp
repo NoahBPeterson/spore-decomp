@@ -38,6 +38,9 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "EA/Random/RandomMersenneTwister.h"
+struct S_005c6710 {  // defined in SPEditors/SmallFunctions.cpp
+    void f();  // 0x005c6710
+};
 void operator delete[](void*);  // 0x00f47380
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
@@ -250,7 +253,7 @@ struct ObjectVector {
 };
 }
 namespace EA {
-extern void* gpRegistryMutexName;   // 0x0143e98c
+extern "C" void* gpRegistryMutexName;   // 0x0143e98c
 }
 EA::SharedLibrary_s0093_6090::SharedLibrary_s0093_6090(uint32_t a, uint32_t b) {
     Construct(a, b);
@@ -367,7 +370,6 @@ class cSPPaletteItem_s005c_7500 : public EA::RefCountVTemplate_s005c_7500<int>, 
   int mIndex;                             // +0x48
   bool mbHidden;                          // +0x4c
   AutoRefCount_s005c_7500<EA::COM::IUnknown32_s005c_7500> mpData;  // +0x50
-  void Shutdown();                        // 0x005c6710
   // Out-of-line trivial accessors / checks called by cSPOLDPaletteItemUI::Init.
   int GetPriority();                      // 0x00641770: return [this+0x28]
   EA::ResourceMan::Key_s005c_7500* GetPlanetKey();   // 0x00b7e380: return &[this+0x2c]
@@ -442,7 +444,7 @@ void cSPPalettePage_s005c_7500::Shutdown()
   for (int i = 0; i < count; i++) {
     cSPPaletteItem_s005c_7500* item = mItems.mpBegin[i];
     if (item)
-      item->Shutdown();
+      ((S_005c6710*)item)->f();
   }
 }
 }  // namespace SP

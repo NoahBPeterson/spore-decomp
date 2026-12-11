@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_008b6400.cpp  _backwardsATOI  008b6b50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

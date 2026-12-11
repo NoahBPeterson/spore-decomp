@@ -13,7 +13,10 @@
 #include <math.h>
 #include <new.h>
 #include "SP/GonzagoSystems.h"
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct TerrainMgr {  // defined in SPGonzago/_at_00b1d870.cpp
+    int Fn2();  // 0x00b1de80
+};
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 
@@ -102,7 +105,6 @@ struct CAct {                                   // game mode teardown object
 };
 void    __cdecl FUN_00761110(void* p);                                  // 0x00761110
 struct CObj3ba0 {
-    void FUN_007c3ba0();                                                // 0x007c3ba0
 };
 // ---- items of slice s00b34610 end
 
@@ -136,10 +138,8 @@ struct Filter {
 struct Prop {
     char pad[0x12];
     u16 type;
-    float* GetFloat();                                   // 0x41ea70
 };
 struct PropBase {
-    int GetModificationCount();                          // 0x6237a0
 };
 struct PropList {
     VP4 VP4 VP
@@ -147,7 +147,6 @@ struct PropList {
     char pad[0x2c];
     PropBase* parent;                                    // 0x30
     int count;                                           // 0x34
-    int GetIntProperty(u32_s00b3_5300 id);                          // 0x6a2660
 };
 struct Obj;
 struct ObjMgr {
@@ -253,26 +252,22 @@ struct cSPEditorPhysicsWorld {
     char pad[0x174];
     cSPEditorPhysicsWorld();                             // 0x7c3f70
     ~cSPEditorPhysicsWorld();                            // 0x7c4000
-    void Init(int);                                      // 0x7c4dd0
-    void SetMode(int a, int b);                          // 0x7c3ce0
-    void Shutdown();                                     // 0x7c3ba0
 };
 struct SceneA {                                                       // FUN_00b3d470 result
     void EnterSpaceMode();                                            // 0x010363a0
     void InitForSpaceMode();                                          // 0x010364b0
 };
 struct SceneB {                                          // FUN_00b3d320 result
-    PropList* Fn2();                                     // 0xb1de80
 };
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
     return operator new[](n, name, a, b, (char const*)c, d);
 }
 inline void operator delete(void*, const char*, int, int, int, int) {}
-Viewer*      __cdecl GetViewer();                        // 0x67dd50
+extern "C" Viewer*      __cdecl Renderer_0067dd50() throw(...);                        // 0x67dd50
 ModelMgr*    __cdecl GetModelManager();                  // 0x67dd80
 EffectsMgr*  __cdecl GetEffectsManager();                // 0x67ddd0
-LightMgr*    __cdecl GetLightMgr();                      // 0x67de00
-NameMgr*     __cdecl GetNameMgr();                       // 0x67cb20
+extern "C" LightMgr*    __cdecl EffectsRenderer() throw(...);                      // 0x67de00
+extern "C" NameMgr*     __cdecl ShadowWorld() throw(...);                       // 0x67cb20
 SceneA*      __cdecl GetSceneA();                        // 0xb3d470
 int          __cdecl GetUniverseContext();               // 0x1021080
 void         __fastcall Helper_fc3f00(RefObj* o);        // 0xfc3f00 (thiscall)
@@ -355,7 +350,7 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
         ((IObjRef*)eff)->v00();
         ((IEffects*)SP::EffectsManager())->v50(0xeb9968);
     }    if (ecx_this->mE8 != 0) {
-        ((CObj3ba0*)ecx_this->mE8)->FUN_007c3ba0();
+        ((SP::cViewer*)ecx_this->mE8)->Shutdown();
         ecx_this->mE8 = 0;
     }
     if (ecx_this->mF0 != 0) {
@@ -412,41 +407,41 @@ void Owner::Setup()
     World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
-        int pv = g_Props->GetIntProperty(0x1d1176d);
+        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
         w->SetInt(0, 0, pv);
-        GetViewer()->Add(w->GetLayer(), 12, 4);
-        GetViewer()->Add(w->GetLayer(), 13, 0);
-        GetViewer()->Add(w->GetLayer(), 20, 2);
-        GetViewer()->Add(this, 0x1a, 7);
+        Renderer_0067dd50()->Add(w->GetLayer(), 12, 4);
+        Renderer_0067dd50()->Add(w->GetLayer(), 13, 0);
+        Renderer_0067dd50()->Add(w->GetLayer(), 20, 2);
+        Renderer_0067dd50()->Add(this, 0x1a, 7);
         w->SetFlag(1);
         GetModelManager()->SetWorld(w);
-        PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
+        PropList* t = ((PropList*)((::TerrainMgr*)SP::GameModeManager())->Fn2());
         PropList* gp = g_Props;
-        int a = gp->parent ? gp->parent->GetModificationCount() : 0;
+        int a = gp->parent ? ((SP::cPropertyList*)gp->parent)->GetModificationCount() : 0;
         int total = gp->count + a;
         modCount = total;
         if (t) {
-            int b = t->parent ? t->parent->GetModificationCount() : 0;
+            int b = t->parent ? ((SP::cPropertyList*)t->parent)->GetModificationCount() : 0;
             modCount = t->count + total + b;
         }
         float f = 0.0f;
         if (!GetUniverseContext()) {
             Prop* p;
             if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *p->GetFloat();
+                f = *((EA::Variant*)p)->GetFloat();
             if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *p->GetFloat();
+                f = *((EA::Variant*)p)->GetFloat();
         }
         w->SetFloat(f);
     }
     if (w1) {
-        int pv = g_Props->GetIntProperty(0x1d1176d);
+        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
         w1->SetInt(0, 0, pv);
-        GetViewer()->Add(w1->GetLayer(), 13, 0);
+        Renderer_0067dd50()->Add(w1->GetLayer(), 13, 0);
         w1->SetFlag(1);
     }
     if (w2) {
-        GetViewer()->Add(this, 0xf, 0);
+        Renderer_0067dd50()->Add(this, 0xf, 0);
         w2->SetFlag(1);
     }
     Effect* e1 = GetEffectsManager()->Get(0xeb9968);
@@ -472,13 +467,13 @@ void Owner::Setup()
     if (pm) {
         Planet* pl = pm->planet;
         if (pl) {
-            pl->SetViewer(GetViewer());
+            pl->SetViewer(Renderer_0067dd50());
             Helper_fc3f00(pl->Fn14(1));
         }
     }
-    GetLightMgr()->Fn88(g_Lighting);
+    EffectsRenderer()->Fn88(g_Lighting);
     if (!g_Gonzago) {
-        AssignRef((RefObj*&)g_Gonzago, GetNameMgr()->Get(L"Gonzago"));
+        AssignRef((RefObj*&)g_Gonzago, ShadowWorld()->Get(L"Gonzago"));
         World* w2_ = (World*)SP::GonzagoModelWorld();
         if (w2_) {
             w2_->AddRef();
@@ -487,18 +482,18 @@ void Owner::Setup()
         }
     }
     if (g_Gonzago) {
-        GetViewer()->Add(g_Gonzago, 0xe, 1);
-        GetViewer()->Add(g_Gonzago, 0x15, 2);
+        Renderer_0067dd50()->Add(g_Gonzago, 0xe, 1);
+        Renderer_0067dd50()->Add(g_Gonzago, 0x15, 2);
     }
     if (!fx) {
-        AssignRef(fx, GetNameMgr()->Get(L"CreatureFX"));
+        AssignRef(fx, ShadowWorld()->Get(L"CreatureFX"));
         if (w2)
             ((Registered*)fx)->Attach(w2, 1, 1, 1, 0);
     }
     if (!phys) {
         phys = new ("Simulator", 0, 0, 0, 0) cSPEditorPhysicsWorld();
-        phys->Init(0);
-        phys->SetMode(0xf, 0);
+        ((SP::cViewer*)phys)->Init(0);
+        ((SP::cViewer*)phys)->SetRenderType(0xf, 0);
     }
     GetSceneA()->EnterSpaceMode();
     // (scene object released below)
@@ -514,19 +509,19 @@ void Owner::Teardown()
     World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
-        GetViewer()->Remove(0xc);
-        GetViewer()->Remove(0xd);
-        GetViewer()->Remove(0x14);
-        GetViewer()->Remove(0x1a);
+        Renderer_0067dd50()->Remove(0xc);
+        Renderer_0067dd50()->Remove(0xd);
+        Renderer_0067dd50()->Remove(0x14);
+        Renderer_0067dd50()->Remove(0x1a);
         w->SetFlag(0);
         GetModelManager()->SetWorld(0);
     }
     if (g_Gonzago)
-        GetViewer()->Remove(0xe);
+        Renderer_0067dd50()->Remove(0xe);
     if (w1)
         w1->SetFlag(0);
     if (w2) {
-        GetViewer()->Remove(0xf);
+        Renderer_0067dd50()->Remove(0xf);
         w2->SetFlag(0);
     }
     Effect* e1 = GetEffectsManager()->Get(0xeb9968);
@@ -548,17 +543,17 @@ void Owner::Teardown()
         e2->AddRef();
         e2->SetQuality(2);
     }
-    GetLightMgr()->Fn88(0);
+    EffectsRenderer()->Fn88(0);
     PlanetModel* pm = (PlanetModel*)SP::PlanetModel();
     if (pm) {
         Planet* pl = pm->planet;
         if (pl) {
-            pl->UnsetViewer(GetViewer());
+            pl->UnsetViewer(Renderer_0067dd50());
             Helper_fc3f00(pl->Fn14(0));
         }
     }
     if (phys) {
-        phys->Shutdown();
+        ((SP::cViewer*)phys)->Shutdown();
         cSPEditorPhysicsWorld* ph = phys;
         if (ph) {
             ph->~cSPEditorPhysicsWorld();

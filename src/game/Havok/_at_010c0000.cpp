@@ -13,11 +13,13 @@ extern "C" char g_14a43a4[];
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
+struct hkCollisionDispatcherOps_s010c_cbc0 {  // defined in Havok/SmallFunctions.cpp
+    void setFlag(bool);  // 0x010ccbc0
+};
 
 // ---- items of slice s010c19a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct hkCollisionDispatcherOps
 {
-    void setFlag(char v);                       // 0x010ccbc0
     static void registerAlternateShapeTypes(hkCollisionDispatcherOps* d);         // 0x010e7d70
     static void reg010e7ce0(hkCollisionDispatcherOps* d);                         // 0x010e7ce0
     static void reg010e6a70(hkCollisionDispatcherOps* d);                         // 0x010e6a70
@@ -215,7 +217,7 @@ class hkCdBody_s010c_3860
 
 // ---- items of slice s010c44d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkMonitorStreamCurTls;   // 0x016e42a4
-extern const char    hkTimerEnd[];              // 0x0149cc34 (timer end marker)
+extern "C" const char    g_hkTimerEndTag1[];              // 0x0149cc34 (timer end marker)
 static const char hkTtrcTriangle[] = "TriangleShp";          // 0x014a3c30 ("TtrcTriangle")
 extern "C" void hkArrayUtil_grow(void* array, int elemSize);                  // 0x0107f530
 extern "C" void hkArrayUtil_reserveExactly(void* array, int n, int elemSize); // 0x0107f4a0
@@ -238,7 +240,7 @@ static void hkTimerEndStamp()
     void* cur = TlsGetValue(g_hkMonitorStreamCurTls);
     if (cur < end) {
         hkMonitorRecord* r = (hkMonitorRecord*)cur;
-        r->m_name = hkTimerEnd;
+        r->m_name = g_hkTimerEndTag1;
         r->m_time = (uint32_t)__rdtsc();
         TlsSetValue(g_hkMonitorStreamCurTls, r + 1);
     }
@@ -392,7 +394,6 @@ class hkVector4_s010c_aa30 { public: float x, y, z, w; };
 struct hkConvexShapeVtbl;
 class hkConvexShape : public hkShape_s010c_aa30 { public:
     hkConvexShapeVtbl* vtbl() const { return (hkConvexShapeVtbl*)(*(void**)this); }
-    void getFirstVertex(hkVector4_s010c_aa30& out);
 };
 class hkTransform_s010c_aa30 { public:                                             // size 0x40
     float m_col[16];              // +0x00  (4 columns of hkVector4)
@@ -584,7 +585,6 @@ struct HkMemory {
 };
 #define HKMEM (*(HkMemory**)0x016e4178)
 struct HkThreadMemory {
-    void deallocateChunk(void* p, int bytes, int align);
 };
 #define THREADMEM(p) ((HkThreadMemory*)(p))
 struct ContactMgr {
@@ -735,20 +735,20 @@ void FUN_010c25a0(void* mgr_)
     hkCollisionDispatcherOps::registerAlternateShapeTypes(mgr);
     hkCollisionDispatcherOps::reg010e7ce0(mgr);
     hkCollisionDispatcherOps::reg010e6a70(mgr);
-    mgr->setFlag(0);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(0);
     hkCollisionDispatcherOps::reg010e5540(mgr);
     hkCollisionDispatcherOps::reg010e1c70(mgr);
     hkCollisionDispatcherOps::reg010ceee0(mgr);
     hkCollisionDispatcherOps::reg010e1720(mgr);
-    mgr->setFlag(1);
-    mgr->setFlag(0);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(1);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(0);
     hkCollisionDispatcherOps::reg010e1510(mgr);
-    mgr->setFlag(1);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(1);
     hkCollisionDispatcherOps::reg010e0500(mgr);
     hkCollisionDispatcherOps::reg010df500(mgr);
-    mgr->setFlag(0);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(0);
     hkCollisionDispatcherOps::reg010df2c0(mgr);
-    mgr->setFlag(1);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(1);
     hkCollisionDispatcherOps::reg010de080(mgr);
     hkCollisionDispatcherOps::reg010cef70(mgr);
     hkCollisionDispatcherOps::reg010dcfc0(mgr);
@@ -1380,7 +1380,7 @@ void hkConvexTransformShape::convertVertexIdsToVertices(const void* p1, int numI
 void hkConvexTransformShape::getFirstVertex(hkVector4_s010c_aa30& out)
 {
     hkAabb_s010c_aa30 v;
-    m_childShape->getFirstVertex(v.m_min);
+    ((hkConvexTransformShape*)m_childShape)->getFirstVertex(v.m_min);
 
     const float* m = m_transform.m_col;
     out.x = m[0] * v.m_min.x + m[4] * v.m_min.y + m[8]  * v.m_min.z + m[12];
@@ -1654,7 +1654,7 @@ void* __fastcall FUN_010cea90(BvStreamAgent* self, int, unsigned flags)
     if (((unsigned)cap >> 31) == 0)
     {
         void* tm = TlsGetValue(g_hkThreadMemoryTls);
-        THREADMEM(tm)->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
+        ((hkThreadMemory*)THREADMEM(tm))->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
     }
     self->vtbl = (void*)0x13ef094;
     if (flags & 1)
@@ -1729,7 +1729,7 @@ void __fastcall FUN_010ceb90(BvStreamAgent* self, int)
     *(void* volatile*)&self->vtbl = hkBvTreeStreamAgent_vtbl;
     if ((*(volatile int*)&self->arrCap & 0x80000000) == 0) {
         void* tm = TlsGetValue(g_hkThreadMemoryTls);
-        THREADMEM(tm)->deallocateChunk(self->arr,
+        ((hkThreadMemory*)THREADMEM(tm))->deallocateChunk(self->arr,
             (self->arrCap & 0x3fffffff) * (int)sizeof(void*), 0x14);
     }
     self->vtbl = hkReferencedObject_vtbl;
@@ -1954,3 +1954,6 @@ void* createMultiRayConvexAgent(int a, int b, int c, int d)
     p->tag4 = 0x20;
     return ((MRayAgentInit*)p)->construct((int*)a, b, c, d);
 }
+
+// globals this file uses, with the values the game starts with
+unsigned long g_hkThreadMemoryTls = 0;  // 0x016e4174

@@ -119,7 +119,7 @@ void* __cdecl FUN_00761500(int a, int b, int c, int d, KDTreeDesc* out)
 }
 
 // @ 0x00761650
-void* __cdecl FUN_00761650(int n)
+extern "C" void* __cdecl FUN_00761650(int n) throw(...)
 {
     D1 d = FUN_00761280(n);
     int local[4];
@@ -139,7 +139,7 @@ void* __cdecl FUN_007616f0(int a, int b)
 }
 
 // @ 0x007617a0
-void* __cdecl FUN_007617a0(int a)
+extern "C" void* __cdecl FUN_007617a0(int a) throw(...)
 {
     D1 d = FUN_011eec00(a, a);
     int local[4];
@@ -149,7 +149,7 @@ void* __cdecl FUN_007617a0(int a)
 }
 
 // @ 0x00761840
-void* __cdecl CreateMesh(int a)
+extern "C" void* __cdecl CreateMesh(int a) throw(...)
 {
     D2 d = FUN_007612c0(a);
     int local[4];

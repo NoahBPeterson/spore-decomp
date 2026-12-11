@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_0042f160.cpp  _CopyPtrsBackward  0042f5b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_0042f160.cpp  ?Swap@WString@@QAEXAAU1@@Z  0042f620  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_0042f160.cpp  ??FDequeIter@@QAEAAU0@XZ  0042f840  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

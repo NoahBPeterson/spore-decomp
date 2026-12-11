@@ -13,6 +13,10 @@ extern void *operator_new__(void *, int, unsigned int);
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "_at_00790000/refvec_fwd.h"
+struct FixedVec4 {  // defined in SPEngine/SPGraphicsAnimationBaker.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
+};
+void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
 struct cVecU16 {  // defined in SPEngine/_at_006f0000.cpp
     void push_back(unsigned short const&);  // 0x006f66a0
@@ -64,8 +68,7 @@ extern int V_140f568;
 extern int V_140f570;
 extern int V_140f578;
 extern "C" const char g_013eb8a4[] = "Graphics";
-extern "C" const char g_013ebb38[];
-extern void __cdecl FUN_00c2e4e0();   // 0x00c2e4e0 default transform-notify callback
+extern "C" const char kEastlAllocFile[];  // 0x013ebb38
 #define ABS(x) fabs(x)
 extern int (*DAT_01634378_s0079_8d30)(...);
 struct VObj { virtual void f0(); virtual void f1(int); };
@@ -272,7 +275,7 @@ struct PtrVec {
     void reserve(int n);                                   // 0x007658f0
     ~PtrVec() { DoFree(mpBegin); }
 };
-extern void __cdecl CompileToRwMeshes(void* model, int, PtrVec* out, int, int, int, int, int, int);   // 0x0072b630
+extern "C" void __cdecl BuildMeshRenderware(void* model, int, PtrVec* out, int, int, int, int, int, int) throw(...);   // 0x0072b630
 struct Remap {                          // 0x10-byte index remap table
     int      pad0;
     char*    mpData;                    // +4
@@ -559,8 +562,6 @@ struct SplitCtx_s0079_d190 {
     UShortVecRec_s0079_d190* mpIndexSets;  // +0x18
     int           pad1c[5];
     int           mCurIdx;      // +0x30 current index set
-    void AddVertex(int sub, int i);                       // 0x0079b4b0
-    void AddEdge(int sub, int i, int j, float t);         // 0x0079b520
     void AddIndex(uint16_t v);                            // 0x0079b590
     int VertexCount() const { return (int)(mVerts.mpEnd - mVerts.mpBegin); }
     void AddIndexInline(uint16_t v) { mpIndexSets[mCurIdx].push_back(v); }
@@ -608,7 +609,6 @@ struct SplitPlane2 {
 struct UShortVec_s0079_dce0 {
     ushort* mpBegin; ushort* mpEnd; ushort* mpCap;
     void DoInsert(ushort* pos, const ushort* val);      // 0x6f5bc0
-    void PushBackOOL(const ushort* val);                // 0x6f66a0 (cVecU16::push_back)
     void push_back(ushort v) {
         ushort tmp = v;
         if (mpEnd < mpCap) {
@@ -671,7 +671,6 @@ extern "C" void operator_delete__(void* p);
 struct UShortVec_s0079_e950 {
     ushort* mpBegin; ushort* mpEnd; ushort* mpCap;
     void DoInsert(ushort* pos, const ushort* val);      // 0x6f5bc0
-    void PushBackOOL(const ushort* val);                // 0x6f66a0 (cVecU16::push_back)
     void push_back(ushort v) {
         ushort tmp = v;
         if (mpEnd < mpCap) {
@@ -748,7 +747,6 @@ struct PtrFixedVec64 {
         if (mpBegin && mpBegin != fixed)
             operator_delete__(mpBegin);
     }
-    void DoInsert(void** pos, void* const* val);        // 0x6c1570
 };
 // ---- items of slice s0079e950 end
 
@@ -2620,7 +2618,7 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
     gPoseTransform[13] = 0.0f;
     gPoseTransform[14] = 0.0f;
     gPoseTransform[15] = 0.0f;
-    DAT_01634378_s0079_8d30 = (int (*)(...)) & FUN_00c2e4e0;
+    DAT_01634378_s0079_8d30 = (int (*)(...)) & NoOp;
     return;
 }
 
@@ -2671,7 +2669,7 @@ VCtor *VCtor::c0(const float *pSrc)
 AllocThing* AllocThing::alloc(size_t count, int)
 {
     mpBegin = count ? static_cast<uint16_t*>(operator new[](
-        count * sizeof(*mpBegin), g_013eb8a4, 0, 0, g_013ebb38, 0xd1)) : 0;
+        count * sizeof(*mpBegin), g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1)) : 0;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + count;
     return this;
@@ -2924,7 +2922,7 @@ void __cdecl CompileSplitModelElement(PairVec* out, SubmeshRef* ref)
     meshes.mpEnd = 0;
     meshes.mpCapacity = 0;
     meshes.reserve(((ModelHdr*)ref->mpModel)->mRecords.size());
-    CompileToRwMeshes(ref->mpModel, 0, &meshes, 0, 0, 0, 0, 0, -1);
+    BuildMeshRenderware(ref->mpModel, 0, &meshes, 0, 0, 0, 0, 0, -1);
     int count = meshes.mpEnd - meshes.mpBegin;
     for (int i = 0; i < count; ++i) {
         PairRec r;
@@ -3090,33 +3088,33 @@ void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* 
                     uint n = (uint)(clip->f8 - clip->f4) & 0xffff;
                     if (bA == 0) {
                         if (bB == 0) {
-                            clip->AddLerp(sIdx, c, a, cyl.Intersect(pC, pA));
-                            clip->AddLerp(sIdx, c, b, cyl.Intersect(pC, pB));
-                            clip->AddVert(sIdx, c);
+                            ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
+                            ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
+                            ((SplitCtx*)clip)->AddVertex(sIdx, c);
                         } else {
-                            clip->AddLerp(sIdx, b, a, cyl.Intersect(pB, pA));
-                            clip->AddVert(sIdx, b);
+                            ((SplitCtx*)clip)->AddEdge(sIdx, b, a, cyl.Intersect(pB, pA));
+                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
                             if (bC == 0) {
-                                clip->AddLerp(sIdx, b, c, cyl.Intersect(pB, pC));
+                                ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
                             } else {
-                                clip->AddVert(sIdx, c);
-                                clip->AddLerp(sIdx, c, a, cyl.Intersect(pC, pA));
+                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
+                                ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
                             }
                         }
                     } else {
-                        clip->AddVert(sIdx, a);
+                        ((SplitCtx*)clip)->AddVertex(sIdx, a);
                         if (bB == 0) {
-                            clip->AddLerp(sIdx, a, b, cyl.Intersect(pA, pB));
+                            ((SplitCtx*)clip)->AddEdge(sIdx, a, b, cyl.Intersect(pA, pB));
                             if (bC != 0) {
-                                clip->AddLerp(sIdx, c, b, cyl.Intersect(pC, pB));
-                                clip->AddVert(sIdx, c);
+                                ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
+                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
                             } else {
-                                clip->AddLerp(sIdx, a, c, cyl.Intersect(pA, pC));
+                                ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
                             }
                         } else {
-                            clip->AddVert(sIdx, b);
-                            clip->AddLerp(sIdx, b, c, cyl.Intersect(pB, pC));
-                            clip->AddLerp(sIdx, a, c, cyl.Intersect(pA, pC));
+                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
+                            ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
+                            ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
                         }
                     }
                     UShortVec_s0079_bfa0* iv = clip->IdxVec();
@@ -3180,33 +3178,33 @@ void __thiscall Clipper::Run(Mesh_s0079_c960* mesh, TriRange* range, UShortVec_s
       int st = range->stream;
       if (n0 == 0) {
         if (n1 == 0) {
-          co->Edge(st, i + 2, i, sphere.RayHit(p2, p0));
-          co->Edge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
-          co->Pass(st, i + 2);
+          ((SplitCtx*)co)->AddEdge(st, i + 2, i, sphere.RayHit(p2, p0));
+          ((SplitCtx*)co)->AddEdge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
+          ((SplitCtx*)co)->AddVertex(st, i + 2);
         } else {
-          co->Edge(st, i + 1, i, sphere.RayHit(p1, p0));
-          co->Pass(st, i + 1);
+          ((SplitCtx*)co)->AddEdge(st, i + 1, i, sphere.RayHit(p1, p0));
+          ((SplitCtx*)co)->AddVertex(st, i + 1);
           if (n2 == 0) {
-            co->Edge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
+            ((SplitCtx*)co)->AddEdge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
           } else {
-            co->Pass(st, i + 2);
-            co->Edge(st, i + 2, i, sphere.RayHit(p2, p0));
+            ((SplitCtx*)co)->AddVertex(st, i + 2);
+            ((SplitCtx*)co)->AddEdge(st, i + 2, i, sphere.RayHit(p2, p0));
           }
         }
       } else {
-        co->Pass(st, i);
+        ((SplitCtx*)co)->AddVertex(st, i);
         if (n1 == 0) {
-          co->Edge(st, i, i + 1, sphere.RayHit(p0, p1));
+          ((SplitCtx*)co)->AddEdge(st, i, i + 1, sphere.RayHit(p0, p1));
           if (n2 != 0) {
-            co->Edge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
-            co->Pass(st, i + 2);
+            ((SplitCtx*)co)->AddEdge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
+            ((SplitCtx*)co)->AddVertex(st, i + 2);
           } else {
-            co->Edge(st, i, i + 2, sphere.RayHit(p0, p2));
+            ((SplitCtx*)co)->AddEdge(st, i, i + 2, sphere.RayHit(p0, p2));
           }
         } else {
-          co->Pass(st, i + 1);
-          co->Edge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
-          co->Edge(st, i, i + 2, sphere.RayHit(p0, p2));
+          ((SplitCtx*)co)->AddVertex(st, i + 1);
+          ((SplitCtx*)co)->AddEdge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
+          ((SplitCtx*)co)->AddEdge(st, i, i + 2, sphere.RayHit(p0, p2));
         }
       }
       UShortVec_s0079_c960* v = &co->indexSets[co->curSet];
@@ -3288,60 +3286,60 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
             int baseA = ctxAbove->VertexCount();
             int baseB = ctxBelow->VertexCount();
             if (s0 != 0) {
-                ctxAbove->AddVertex(rng->mSub, i);
+                ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i);
                 if (s1 != 0) {
                     float t12 = mEq.Intersect(v1, v2);
                     float t02 = mEq.Intersect(v0, v2);
-                    ctxAbove->AddVertex(rng->mSub, i + 1);
-                    ctxAbove->AddEdge(rng->mSub, i + 1, i + 2, t12);
-                    ctxAbove->AddEdge(rng->mSub, i, i + 2, t02);
-                    ctxBelow->AddEdge(rng->mSub, i + 2, i, 1.0f - t02);
-                    ctxBelow->AddEdge(rng->mSub, i + 2, i + 1, 1.0f - t12);
-                    ctxBelow->AddVertex(rng->mSub, i + 2);
+                    ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 1);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 1, i + 2, t12);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i, i + 2, t02);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 2, i, 1.0f - t02);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 2, i + 1, 1.0f - t12);
+                    ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 2);
                 } else {
                     float t01 = mEq.Intersect(v0, v1);
-                    ctxAbove->AddEdge(rng->mSub, i, i + 1, t01);
-                    ctxBelow->AddEdge(rng->mSub, i + 1, i, 1.0f - t01);
-                    ctxBelow->AddVertex(rng->mSub, i + 1);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i, i + 1, t01);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 1, i, 1.0f - t01);
+                    ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 1);
                     if (s2 != 0) {
                         float t21 = mEq.Intersect(v2, v1);
-                        ctxAbove->AddEdge(rng->mSub, i + 2, i + 1, t21);
-                        ctxAbove->AddVertex(rng->mSub, i + 2);
-                        ctxBelow->AddEdge(rng->mSub, i + 1, i + 2, 1.0f - t21);
+                        ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 2, i + 1, t21);
+                        ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 2);
+                        ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 1, i + 2, 1.0f - t21);
                     } else {
                         float t02 = mEq.Intersect(v0, v2);
-                        ctxAbove->AddEdge(rng->mSub, i, i + 2, t02);
-                        ctxBelow->AddVertex(rng->mSub, i + 2);
-                        ctxBelow->AddEdge(rng->mSub, i + 2, i, 1.0f - t02);
+                        ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i, i + 2, t02);
+                        ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 2);
+                        ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 2, i, 1.0f - t02);
                     }
                 }
             } else {
-                ctxBelow->AddVertex(rng->mSub, i);
+                ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i);
                 if (s1 != 0) {
                     float t10 = mEq.Intersect(v1, v0);
-                    ctxAbove->AddEdge(rng->mSub, i + 1, i, t10);
-                    ctxAbove->AddVertex(rng->mSub, i + 1);
-                    ctxBelow->AddEdge(rng->mSub, i, i + 1, 1.0f - t10);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 1, i, t10);
+                    ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 1);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i, i + 1, 1.0f - t10);
                     if (s2 != 0) {
                         float t20 = mEq.Intersect(v2, v0);
-                        ctxAbove->AddVertex(rng->mSub, i + 2);
-                        ctxAbove->AddEdge(rng->mSub, i + 2, i, t20);
-                        ctxBelow->AddEdge(rng->mSub, i, i + 2, 1.0f - t20);
+                        ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 2);
+                        ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 2, i, t20);
+                        ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i, i + 2, 1.0f - t20);
                     } else {
                         float t12 = mEq.Intersect(v1, v2);
-                        ctxAbove->AddEdge(rng->mSub, i + 1, i + 2, t12);
-                        ctxBelow->AddEdge(rng->mSub, i + 2, i + 1, 1.0f - t12);
-                        ctxBelow->AddVertex(rng->mSub, i + 2);
+                        ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 1, i + 2, t12);
+                        ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 2, i + 1, 1.0f - t12);
+                        ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 2);
                     }
                 } else {
                     float t20 = mEq.Intersect(v2, v0);
                     float t21 = mEq.Intersect(v2, v1);
-                    ctxAbove->AddEdge(rng->mSub, i + 2, i, t20);
-                    ctxAbove->AddEdge(rng->mSub, i + 2, i + 1, t21);
-                    ctxAbove->AddVertex(rng->mSub, i + 2);
-                    ctxBelow->AddVertex(rng->mSub, i + 1);
-                    ctxBelow->AddEdge(rng->mSub, i + 1, i + 2, 1.0f - t21);
-                    ctxBelow->AddEdge(rng->mSub, i, i + 2, 1.0f - t20);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 2, i, t20);
+                    ((SplitCtx*)ctxAbove)->AddEdge(rng->mSub, i + 2, i + 1, t21);
+                    ((SplitCtx*)ctxAbove)->AddVertex(rng->mSub, i + 2);
+                    ((SplitCtx*)ctxBelow)->AddVertex(rng->mSub, i + 1);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i + 1, i + 2, 1.0f - t21);
+                    ((SplitCtx*)ctxBelow)->AddEdge(rng->mSub, i, i + 2, 1.0f - t20);
                 }
             }
             ctxAbove->AddIndexInline((uint16_t)baseA);
@@ -3424,16 +3422,16 @@ void CylinderSlicer::Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* 
                 ushort va = ib->ReadU16(a);
                 UShortVec_s0079_dce0* v;
                 if (sum > 1) {
-                    vecAllOut->PushBackOOL(&va);
+                    ((::cVecU16*)vecAllOut)->push_back((*(unsigned short const*)(&va)));
                     v = vecAllOut;
                 } else {
-                    vecAllIn->PushBackOOL(&va);
+                    ((::cVecU16*)vecAllIn)->push_back((*(unsigned short const*)(&va)));
                     v = vecAllIn;
                 }
                 ushort vb = ib->ReadU16(b);
-                v->PushBackOOL(&vb);
+                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vb)));
                 ushort vc = ib->ReadU16(c);
-                v->PushBackOOL(&vc);
+                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vc)));
                 break;
             }
             case 3: {
@@ -3575,16 +3573,16 @@ void Slicer::Run(Mesh* mesh, Job_s0079_e950* job, UShortVec_s0079_e950* vecAllOu
                 ushort va = ib->ReadU16(a);
                 UShortVec_s0079_e950* v;
                 if (sum > 1) {
-                    vecAllOut->PushBackOOL(&va);
+                    ((::cVecU16*)vecAllOut)->push_back((*(unsigned short const*)(&va)));
                     v = vecAllOut;
                 } else {
-                    vecAllIn->PushBackOOL(&va);
+                    ((::cVecU16*)vecAllIn)->push_back((*(unsigned short const*)(&va)));
                     v = vecAllIn;
                 }
                 ushort vb = ib->ReadU16(b);
-                v->PushBackOOL(&vb);
+                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vb)));
                 ushort vc = ib->ReadU16(c);
-                v->PushBackOOL(&vc);
+                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vc)));
                 break;
             }
             case 3: {
@@ -3690,7 +3688,7 @@ void ReleaseAndClear(RefVec* v)
                 if (s)
                     *s = (void*)v->mpBegin[i].p;
             } else {
-                held.DoInsert(held.mpEnd, (void* const*)&v->mpBegin[i].p);
+                ((::FixedVec4*)&held)->DoInsertValue((unsigned int*)(held.mpEnd), (*(unsigned int const*)((void* const*)&v->mpBegin[i].p)));
             }
             v->mpBegin[i].p = 0;
         }
@@ -3706,3 +3704,6 @@ void ReleaseAndClear(RefVec* v)
     }
     v->mpEnd -= (last - first);
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_IndexMask[5] = { 0x34000000u, 255, 65535, 0xffffffu, 0xffffffffu };  // 0x0140f544

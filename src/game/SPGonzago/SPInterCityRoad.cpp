@@ -19,6 +19,14 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct IRef;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void SetOwner(IRef*);  // 0x00b18550
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -49,7 +57,7 @@ extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
 extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
-struct cObjectCastBase { void* FUN_00b18460(i32 typeID); };
+struct cObjectCastBase { };
 bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
 struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
@@ -352,7 +360,6 @@ public:
     Vec3Vector mPathData;         // +0x128
     float mWidth;                 // +0x13c
     void BuildPath();             // 0x00c41360
-    void RegisterCity(void* city);                             // 0x00b18550
     void SetupCities(void* city1, void* city2, int roadType);  // 0x00c41c60
 };
 struct RefCounted
@@ -368,7 +375,7 @@ void* cInteractiveOrnament::Cast_00c40cd0(i32 typeID)
     void* self = this;
     if (typeID == 0x2bca14b)
         return self;
-    void* obj = ((cObjectCastBase*)self)->FUN_00b18460(typeID);
+    void* obj = ((cGameData_s00b1_8460*)self)->AsInterface(typeID);
     if (obj == 0)
         obj = ((cSpatialObject*)((u8*)self + 0x34))->Cast_00c884f0(typeID);
     return obj;
@@ -434,7 +441,7 @@ bool cInterCityRoad::ReadRoad(SP::cIObjectDatabaseIStream* stream)
 }
 
 // @ 0x00c40e80
-void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec)
+extern "C" void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec) throw(...)
 {    i32 n = (i32)(vec->mEnd - vec->mBegin);
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     i32 count = n;
@@ -593,7 +600,7 @@ void cInterCityRoad_s00c4_1360::BuildPath()
 // @ 0x00c41c60
 void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadType)
 {
-    RegisterCity(city1);
+    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)city1);
 
     cCity* old1 = mpCity1;
     if ((cCity*)city1 != old1)
@@ -621,3 +628,6 @@ void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadTy
     mWidth = scale;
     BuildPath();
 }
+
+// globals this file uses, with the values the game starts with
+PodVec3 g_DefaultPosition;  // 0x0168e690

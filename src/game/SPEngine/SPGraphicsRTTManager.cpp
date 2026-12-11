@@ -15,6 +15,7 @@
 void operator delete[](void*);  // 0x00f47380
 struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void AddNode(int, int);  // 0x007b0fa0
+    void Reap(int);  // 0x007b0e60
 };
 void* CopyBigRecRange2(void*, void*, void*);  // 0x0076e900
 void* CopyBigRecRangeBack(void*, void*, void*);  // 0x0076e9b0
@@ -179,7 +180,6 @@ struct PageInfo {
     int mB;             // +0x30 (height)
     int mRefCount;      // +0x34
     void* mTexture;     // +0x38
-    void Release(void* arg);  // 0x007b0e60
     int AllocRect(void* a, void* b);  // 0x007b1e70
 };
 
@@ -243,7 +243,6 @@ struct PageVec {
     PageInfo* mBegin;
     PageInfo* mEnd;
     PageInfo* mCap;
-    void destroyRange(PageInfo* first, PageInfo* last);            // 0x0076e3b0
     PageInfo* erase(PageInfo* first, PageInfo* last);              // 0x0076ed90
     void AppendPage(void* rec);                                    // 0x0076efd0
 };
@@ -287,8 +286,8 @@ struct CursorObj {
 };
 
 IRTTResolver* __cdecl GetRTTResolver();           // 0x0067dd60
-IRTTMgrLock* __cdecl CursorManager();             // 0x0067dd50 (SP::CursorManager)
-IIDGenerator* __cdecl SP_IDGenerator();           // 0x0067de60
+extern "C" IRTTMgrLock* __cdecl Renderer_0067dd50() throw(...);             // 0x0067dd50 (SP::Renderer_0067dd50)
+extern "C" IIDGenerator* __cdecl IDGenerator_0067de60() throw(...);           // 0x0067de60
 struct CaptureJobMsg;
 // the 0x18-byte rect-clear job object RegisterCaptureJob builds (a member function: thiscall, the capture rect on the stack)
 struct RectClearJob {
@@ -338,7 +337,6 @@ struct E28Vec { E28* mBegin; E28* mEnd; E28* mCap; };
 struct SysObj {
     SysObj();
     void Begin(void* p, int n);   // 0x007c4be0
-    void End(int n);              // 0x007c3c50
 };
 
 struct PrepOut {
@@ -382,7 +380,6 @@ struct SnapshotWrap {
 };
 
 struct OwnedSub {
-    void Destroy();  // 0x007c3ba0
     void Cleanup();  // 0x007c4000
 };
 struct Holder { void* m00[3]; OwnedSub* mSub; };
@@ -480,7 +477,7 @@ void SnapshotWrap::Teardown(int, int, int, int)
 {
     if (mSystem != 0) {
         mSystem->Begin(&mFlags, 1);
-        mSystem->End(7);
+        ((SP::cViewer*)mSystem)->Clear(7);
     }
 }
 
@@ -498,7 +495,7 @@ bool cRTTManager::ReleasePage(int index, void* arg)
     if (index >= 0 && index < (int)(mTexturePages.mEnd - mTexturePages.mBegin)) {
         PageInfo* p = mTexturePages.mBegin + index;
         if (p->mRefCount > 0) {
-            p->Release(arg);
+            ((::C20*)p)->Reap((int)(arg));
             --p->mRefCount;
             return true;
         }
@@ -534,7 +531,7 @@ bool __stdcall OnCaptureMessage(int msgId, void* payload)
         Holder* h = (Holder*)*(void**)((char*)payload + 8);
         OwnedSub* sub = h->mSub;
         if (sub != 0) {
-            sub->Destroy();
+            ((SP::cViewer*)sub)->Shutdown();
             sub = h->mSub;
             if (sub != 0) {
                 sub->Cleanup();
@@ -620,7 +617,7 @@ bool cRTTManager::FindPage(int a, int b, int c, int* out)
 }
 
 // @ 0x0076de20
-PageRecord* __cdecl UninitCopyPageRecords(PageRecord** out, PageRecord* first, PageRecord* last, PageRecord* dst)
+extern "C" PageRecord* __cdecl UninitCopyPageRecords(PageRecord** out, PageRecord* first, PageRecord* last, PageRecord* dst) throw(...)
 {
     *out = dst;
     if (first != last) {
@@ -678,7 +675,7 @@ void __stdcall RegisterCaptureJob(void* arg)
     msg.f00 = 1; msg.f04 = 0; msg.f08 = 0; msg.f0c = 0; msg.f10 = 0;
     msg.f14 = 0x3d037f1; msg.f18 = b; msg.f1c = 0; msg.f20 = 0; msg.f24 = 0; msg.f28 = 0;
 
-    IRTTMgrLock* mgr = CursorManager();
+    IRTTMgrLock* mgr = Renderer_0067dd50();
     mgr->AddJob(job->MakeJob(0, &msg));
 
     if (holder)
@@ -706,7 +703,7 @@ bool cRTTManager::GetScaledRect(int i, int sub, float* a, float* b)
 // @ 0x0076e110
 bool cRTTManager::AllocateNewPage(int pageId, int w, int h, int depth, void* page)
 {
-    CursorManager()->Lock();
+    Renderer_0067dd50()->Lock();
 
     IRTTResolver* resolver = GetRTTResolver();
     int buf[3];
@@ -714,7 +711,7 @@ bool cRTTManager::AllocateNewPage(int pageId, int w, int h, int depth, void* pag
     buf[1] = 0;
     buf[2] = 0x40002a00;
     if (pageId == -1)
-        SP_IDGenerator()->Generate(buf, 0x2f4e681c, 0, 0, 0x2a, 0);
+        IDGenerator_0067de60()->Generate(buf, 0x2f4e681c, 0, 0, 0x2a, 0);
     void* res = resolver->CreateRaster(buf[0], buf[2], w, h, 1, 9, depth, 0);
     if (res != 0) {
         PageInfo* pg = (PageInfo*)page;
@@ -975,7 +972,7 @@ void cRTTCheat::Execute(cArguments* args)
 PageInfo* PageVec::erase(PageInfo* first, PageInfo* last)
 {
     PageInfo* newEnd = (PageInfo*)CopyBigRecRange2(last, mEnd, first);
-    destroyRange(newEnd, mEnd);
+    ((RecVec*)this)->DestroyValues((Rec3c*)newEnd, (Rec3c*)mEnd);
     mEnd -= last - first;
     return first;
 }
@@ -1075,7 +1072,7 @@ void cRTTManager::RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, in
             rec = &mTexturePages.mBegin[idx];
             w = rec->mC;
             bool ok = (w < 0) || (w == a5) || (a5 == 0x16 && w == 0x15);
-            int* pi = (int*)((CursorObj*)CursorManager())->v7();
+            int* pi = (int*)((CursorObj*)Renderer_0067dd50())->v7();
             w = a4;
             int matched;
             if ((short)f2 == 0)

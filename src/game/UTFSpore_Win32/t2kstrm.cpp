@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <setjmp.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int setjmp3(void* buf, int unused);                                                   // 0x011e0cac
@@ -328,56 +329,52 @@ InputStream* New_InputStream2(tsiMemObject* mem, InputStream* src, uint32 offset
 // @ 0x008cc410
 InputStream* New_InputStream4(tsiMemObject* mem, void* base, uint32 end, int* errCode)
 {
-    if (errCode != 0) {
-        int r = setjmp3((uint8*)mem + 0x10, 0);
-        *errCode = r;
-        if (r != 0) {
-            tsi_EmergencyShutDown(mem);
-            return 0;
-        }
+    InputStream* in;
+    if (errCode == 0 || (*errCode = setjmp(*(jmp_buf*)((uint8*)mem + 0x10))) == 0) {
+        in = (InputStream*)tsi_AllocMem(mem, 0x23c);
+        in->mem = mem;
+        in->ReadToRamFunc = 0;
+        in->nonRamID = 0;
+        in->cacheCount = 0;
+        in->posZero = 0;
+        in->pos = 0;
+        in->baseOffset = 0;
+        in->field230 = 0;
+        in->field234 = 0;
+        in->field238 = 0;
+        in->privateBase = (uint8*)base;
+        in->streamEnd = end;
+        in->kind = 4;
+    } else {
+        in = 0;
+        tsi_EmergencyShutDown(mem);
     }
-    InputStream* in = (InputStream*)tsi_AllocMem(mem, 0x23c);
-    in->mem = mem;
-    in->ReadToRamFunc = 0;
-    in->nonRamID = 0;
-    in->cacheCount = 0;
-    in->posZero = 0;
-    in->pos = 0;
-    in->baseOffset = 0;
-    in->field230 = 0;
-    in->field234 = 0;
-    in->field238 = 0;
-    in->privateBase = (uint8*)base;
-    in->streamEnd = end;
-    in->kind = 4;
     return in;
 }
 
 // @ 0x008cc4b0
 InputStream* New_NonRamInputStream(tsiMemObject* mem, void* id, PF_READ_TO_RAM readToRam, uint32 end, int* errCode)
 {
-    if (errCode != 0) {
-        int r = setjmp3((uint8*)mem + 0x10, 0);
-        *errCode = r;
-        if (r != 0) {
-            tsi_EmergencyShutDown(mem);
-            return 0;
-        }
+    InputStream* in;
+    if (errCode == 0 || (*errCode = setjmp(*(jmp_buf*)((uint8*)mem + 0x10))) == 0) {
+        in = (InputStream*)tsi_AllocMem(mem, 0x23c);
+        in->mem = mem;
+        in->ReadToRamFunc = readToRam;
+        in->privateBase = 0;
+        in->cacheCount = 0;
+        in->posZero = 0;
+        in->pos = 0;
+        in->baseOffset = 0;
+        in->field230 = 0;
+        in->field234 = 0;
+        in->field238 = 0;
+        in->nonRamID = id;
+        in->streamEnd = end;
+        in->kind = 4;
+    } else {
+        in = 0;
+        tsi_EmergencyShutDown(mem);
     }
-    InputStream* in = (InputStream*)tsi_AllocMem(mem, 0x23c);
-    in->mem = mem;
-    in->ReadToRamFunc = readToRam;
-    in->privateBase = 0;
-    in->cacheCount = 0;
-    in->posZero = 0;
-    in->pos = 0;
-    in->baseOffset = 0;
-    in->field230 = 0;
-    in->field234 = 0;
-    in->field238 = 0;
-    in->nonRamID = id;
-    in->streamEnd = end;
-    in->kind = 4;
     return in;
 }
 #pragma optimize("y", on)

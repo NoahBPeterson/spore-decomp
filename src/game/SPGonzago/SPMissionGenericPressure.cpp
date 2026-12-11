@@ -17,6 +17,16 @@
 #include "SP/cSPMissionHappinessEvent.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cHerd.h"
+struct RefObj4;
+struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
+};
+struct O_00c48e50 {  // defined in SPGonzago/SmallFunctions.cpp
+    void push(unsigned int);  // 0x00c48e50
+};
+struct cSPMission_s00c4_98e0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c49f90();  // 0x00c49f90
+};
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8e040(unsigned int);  // 0x00b8e040
 };
@@ -79,7 +89,6 @@ public:
     void OnSubMissionAccept();
     void OnSubMissionComplete();
     void OnAbort();
-    void DestroyObjects();
     void CollectMissionHerds();
     void SetupEradicateObjects();
     void BaseShutdown();
@@ -160,7 +169,6 @@ namespace SP {
 extern wchar_t gEmptyString16[];                       // 0x01667bac `?gEmptyString16@eastl@@3PA_WA`
 }
 namespace SP {
-void __cdecl FreeArray(void* block);                   // 0x00f47380 operator delete[]
 }
 namespace SP {
 struct WString {
@@ -179,7 +187,7 @@ struct WString {
     {
         if (((int32_t)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2) {
             if (mpBegin)
-                FreeArray(mpBegin);
+                operator delete[](mpBegin);
         }
     }
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
@@ -193,7 +201,6 @@ struct cProperty {
     uint8_t  pad0c[4];
     uint16_t mFlags;                                   // +0x10 storage kind bits (0x30 = vector)
     uint16_t mType;                                    // +0x12 value type: 9 int, 10 uint32
-    int32_t* GetInt();                                 // 0x0041e990
 };
 }
 namespace SP {
@@ -343,7 +350,7 @@ public:
 };
 }
 namespace SP {
-cScaleSource* __cdecl FUN_0107bcb0();                  // 0x0107bcb0
+extern "C" cScaleSource* __cdecl FUN_0107bcb0() throw(...);                  // 0x0107bcb0
 }
 namespace SP {
 uint32_t g_placeloyaltyBooster = 0;                 // 0x01691670 `k_placeloyaltybooster`
@@ -400,7 +407,6 @@ public:
 
     void   ConstructBase();                            // 0x00c48e90
     bool   Init();                                     // 0x00c4ad50
-    void   Accept();                                   // 0x00c485b0
     void   OnAccept();                                 // 0x00c47a10
     bool   Validate();                                 // 0x00c484e0
     int32_t Update(uint32_t delta);                    // 0x00c478b0
@@ -410,9 +416,7 @@ public:
     void   TriggerUIUpdate();                          // 0x00c47d80
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
     void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
-    void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
     void   FUN_00c46b80();                             // 0x00c46b80
-    void   FUN_00c48e50(uint32_t eventID);             // 0x00c48e50
 };
 }
 namespace SP {
@@ -436,7 +440,7 @@ void cSPMissionFlight101::OnAbort()
     }
     if (mSubMissions.mpEnd != nullptr)
         ((cEventLog*)GetObjectFromKey(mSubMissions.mpEnd, 1))->RemoveEvent();
-    DestroyObjects();
+    ((cSPMission_s00c4_98e0*)this)->FUN_00c49f90();
 }
 
 // @ 0x00c562b0
@@ -463,12 +467,12 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
     if (mpMissionPropList) {
         cProperty* pProperty;
         if (mpMissionPropList->GetProperty(0x319296b, &pProperty) && pProperty->mType == 9)
-            mPressureTarget = *pProperty->GetInt();
+            mPressureTarget = *((EA::Variant*)pProperty)->GetInt();
     }
 
     bool ok = cSPMission_s00c5_62b0::Init();
-    Accept();
-    FUN_00c45cf0(mpActivePlanet);
+    ((SP::cSPMission*)this)->Accept();
+    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)mpActivePlanet);
 
     WString text;
     GetText(0xf5e91374, &text);
@@ -503,7 +507,7 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
             GetText(0x40951cd1, &text);
             uint32_t eventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
             EventLog()->ModifyEventText(eventID, text.mpBegin);
-            FUN_00c48e50(eventID);
+            ((O_00c48e50*)this)->push(eventID);
             mEventID = (int32_t)eventID;
 
             int32_t numGroups = mpActivePlanet->FUN_00c710c0();

@@ -23,8 +23,17 @@ extern "C" char g_vtblWinStateC[];     // 0x1415fc4
 #include <math.h>
 #include "EA/Stopwatch.h"
 #include <intrin.h>
+struct BehaviorActionBase_s007f_9b80 {  // defined in Spui/SmallFunctions.cpp
+    bool HandleMessageBase(int, int);  // 0x007f9b80
+};
+struct SListObj_s0098_5db0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetAllocator(int);  // 0x00985db0
+};
 struct ActionBaseObj {  // defined in Spui/SPUIBehavior.cpp
     void Dtor();  // 0x007fb320
+    void* Ctor();  // 0x007fbbc0
+    bool Activate(unsigned char);  // 0x007fb3b0
+    bool SetEvent(void*);  // 0x007f9ae0
 };
 
 using EA::Stopwatch;
@@ -73,14 +82,10 @@ struct IObj {
 };
 
 struct BehaviorActionBase {
-    void Ctor();                              // 0x7fbbc0
-    bool HandleMessageBase(int, void*);       // 0x7f9b80
-    bool SetEnabled(int);                     // 0x7fb3b0
 };
 
 struct EvBase {
     void Ctor();                              // 0x7fc200
-    void SetValue(int);                       // 0x7f9ae0
 };
 
 struct AutoRefSlot {
@@ -90,9 +95,9 @@ struct AutoRefSlot {
 
 void MultiHeapObject_operator_delete(void* p); // 0x00951330
 void SList_SetAllocator(void* p, void* a);
-void* __cdecl FUN_005ca960(void* o);           // 0x005ca960 interface_cast
+extern "C" void* __cdecl FUN_005ca960(void* o) throw(...);           // 0x005ca960 interface_cast
 
-struct SListObj { void SetAllocator(void* a); }; // 0x00985db0
+struct SListObj { }; // 0x00985db0
 struct CastObj {
     virtual void v0();
     virtual void v1();
@@ -208,7 +213,7 @@ bool Interp::HandleMessage(int msg, void* arg)
     // ECX is the sub-object at primary+0x0c; primary sits 0x0c bytes below.
     void* primary = (char*)this - 0x0c;
     InterpSub* sub = (InterpSub*)this;
-    ((BehaviorActionBase*)this)->HandleMessageBase(msg, arg);
+    ((::BehaviorActionBase_s007f_9b80*)this)->HandleMessageBase(msg, (int)(arg));
     if (msg == 0xc) {
         if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
             long long el = sub->mStopwatch.GetElapsedTimeCycles();
@@ -243,7 +248,7 @@ bool Interp::HandleMessage(int msg, void* arg)
 char Interp::SetEnabled(int v)
 {
     char before = VCallB(this, 0x18);
-    char ok = ((BehaviorActionBase*)this)->SetEnabled(v);
+    char ok = ((ActionBaseObj*)this)->Activate(v);
     if (ok == 0)
         return 0;
     if (mpTimeFunction != 0 && mpOwnerWin != 0) {
@@ -288,7 +293,7 @@ void State::SetAllocatorObj()
     if (CastObj* w = (CastObj*)mpValueInterp) {
         if (SListObj* s = w->Cast(0x254a4bb)) {
             if (mpOwnerWin)
-                s->SetAllocator(((AllocSrc*)mpOwnerWin)->GetAllocator());
+                ((::SListObj_s0098_5db0*)s)->SetAllocator((int)(((AllocSrc*)mpOwnerWin)->GetAllocator()));
         }
     }
 }
@@ -296,7 +301,7 @@ void State::SetAllocatorObj()
 // @ 0x007fdfe0
 bool State::InitWith(int v)
 {
-    ((EvBase*)this)->SetValue(v);
+    ((::ActionBaseObj*)this)->SetEvent((void*)(v));
     void* w = mpValueInterp;
     if (w) {
         void* s = VCallR(w, 0xc);
@@ -314,7 +319,7 @@ bool State::InitWith(int v)
 // @ 0x007fe070
 State::State()
 {
-    ((BehaviorActionBase*)this)->Ctor();
+    ((ActionBaseObj*)this)->Ctor();
     mpSlot = 0;
     mVtbl0 = (void*)0x1415fe8;
     mVtbl4 = (void*)0x1415fd4;
@@ -335,7 +340,7 @@ void State::SetWindow(IObj* np)
             old->Release();
         }
     }
-    ((EvBase*)this)->SetValue((int)np);
+    ((::ActionBaseObj*)this)->SetEvent((void*)((int)np));
 }
 
 // @ 0x007fe130
@@ -461,7 +466,7 @@ void* State::DeletingDtor(unsigned char flags)
 bool State::Activate(int v)
 {
     char before = VCallB(this, 0x18);
-    char ok = ((BehaviorActionBase*)this)->SetEnabled(v);
+    char ok = ((ActionBaseObj*)this)->Activate(v);
     if (ok == 0 || before != 0 || VCallB(this, 0x18) == 0)
         return true;
 
@@ -530,7 +535,7 @@ bool State::Activate(int v)
             break;
         }
     }
-    ((BehaviorActionBase*)this)->SetEnabled(0);
+    ((ActionBaseObj*)this)->Activate(0);
     return true;
 }
 
@@ -545,3 +550,11 @@ void init_1542c44()
     *(int*)g_serObjWinAction14 = 0x40;
     *(int*)g_serObjWinAction18 = 1;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_serObjWinAction[4]; }  // 0x01542c44
+extern "C" { char g_serObjWinAction4[4]; }  // 0x01542c48
+extern "C" { char g_serObjWinAction8[4]; }  // 0x01542c4c
+extern "C" { char g_serObjWinActionC[4]; }  // 0x01542c50
+extern "C" { char g_serObjWinAction10[4]; }  // 0x01542c54
+extern "C" { char g_serObjWinAction14[4]; }  // 0x01542c58

@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Util { void WriteToBigEndian(void*, unsigned int, int); } }  // 0x0092c2d0
 
 // ---- items of slice s0092c510 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -196,7 +196,7 @@ int __cdecl Refpack_iCompress(int dst, int src, int srcLen, int maxOff, int hash
 // @ 0x0092c8e0
 namespace EA {
 namespace Refpack {
-int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, unsigned int flag)
+extern "C" int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, unsigned int flag) throw(...)
 {
     int src_v = (int)src;
     int dst_v = (int)dst;

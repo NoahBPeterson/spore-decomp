@@ -21,7 +21,7 @@ using EA::ResourceMan::KeyFilter;
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator new(size_t, const char*, int, int, int, int);
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef unsigned int uint;
 struct Key { uint mInstance; uint mType; uint mGroup; };
 struct ResourceBase {

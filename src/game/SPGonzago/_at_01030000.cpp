@@ -30,6 +30,34 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    float FUN_00c70a20();  // 0x00c70a20
+};
+struct S_00c8b770 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Get();  // 0x00c8b770
+};
+struct Owner;
+struct Src;
+void FUN_00ad48b0(Owner*, Src*);  // 0x00ad48b0
+struct cSPPlayerInventory;
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct cEmpire_s00c3_0cb0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int FUN_00c30cb0();  // 0x00c30cb0
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+namespace SP { void* TerrainEditor(); }  // 0x00f48a70
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp
+    void ActivateGraphics(bool);  // 0x00c86c70
+};
 void operator delete[](void*);  // 0x00f47380
 struct SimPlanet {  // defined in SPGonzago/SPPlanet.cpp
     int GetPlanetType() const;  // 0x00c70880
@@ -38,7 +66,7 @@ namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inventory;
-struct Sim { Inventory* GetPlayerInventory(); };             // 0x00a1ad60
+struct Sim { };             // 0x00a1ad60
 Sim*   GetUFOSimulator();                                    // 0x00ffbe50
 extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 struct PropertyBlock;
@@ -117,10 +145,9 @@ struct NounVector {
     SpaceObject** mpBegin;                                  // +0x04
     SpaceObject** mpEnd;                                    // +0x08
 };
-bool FUN_00cd7d10(PropertyObject* object);
-bool FUN_00d3d420(PropertyObject* object);
-bool FUN_00ad48b0(PropertyObject* object);
-bool FUN_00b1e500(PropertyObject* object);
+extern "C" bool CreateGameDataVector(PropertyObject* object) throw(...);
+extern "C" bool Fn_00d3d420(PropertyObject* object) throw(...);
+extern "C" bool FUN_00b1e500(PropertyObject* object) throw(...);
 typedef bool (*NounFilter)(PropertyObject*);
 struct TerrainSphere {
     bool Check();                                           // 0x00c75650
@@ -130,10 +157,8 @@ struct GameNounManager {
                                   NounFilter f4, unsigned id);     // 0x00b21340
     TerrainSphere* GetCurrentTerrainSphere();               // 0x00f67d90
 };
-int   FUN_0102f820(float value);                             // 0x0102f820
-void* GetPlayerEmpire();                                     // 0x01021300
+extern "C" int   f0102f820(float value) throw(...);                             // 0x0102f820
 struct cEmpireS {
-    int FUN_00c30cb0();                                      // 0x00c30cb0
 };
 inline int RoundUp(float value)
 {
@@ -236,7 +261,6 @@ struct View {                                   // helper subject of FUN_0103468
     bool FUN_c71540();                          // 0x00c71540
 };
 struct TerraformSource {                        // object returned by FUN_01021260()
-    float FUN_c70a20();                         // 0x00c70a20
 };
 struct IfaceBank {                              // interface bank used by FUN_01034950's subject
     uint8_t  mPad00[0x60];
@@ -269,11 +293,9 @@ struct cSolarSystem {                           // SP::cSolarSystem (partial vie
     void**  mPlanetsBegin;                      // +0x10
     void**  mPlanetsEnd;                        // +0x14
 
-    void ActivateGraphics(int flag);            // 0x00c86c70
     void FUN_c86390(float value);               // 0x00c86390
 };
 struct cStarS {
-    cSolarSystem* GetSolarSystem();             // 0x00c8b770 SP::cStar::GetSolarSystem
     char FUN_00c8b800();                        // 0x00c8b800
 };
 #define G_PARTICLE_RADIUS ((*(float*)0x015b7730))
@@ -329,10 +351,8 @@ public:
 };
 class cTerrainEditor {
 public:
-    cTerrainSphere* GetCurrentTerrainSphere();                  // 0x00f67d90
 };
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
-cTerrainEditor* SP_TerrainEditor();                             // 0x00f48a70
 // ---- items of slice s010377f0 end
 
 // @ 0x01030b70
@@ -343,16 +363,16 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     float factor = 0.0f;
     GetPropertyAsFloatArray(mProperties.mpObject, 0x5e90ecf, &count, &values);
     if (count > 0) {
-        int index = FUN_0102f820(amount);
+        int index = f0102f820(amount);
         int last = count - 1;
         factor = values[(index < last) ? index : last];
     }
-    Inventory* inventory = GetUFOSimulator()->GetPlayerInventory();
+    Inventory* inventory = ((Inventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
     amount = inventory->mField540;
     amount = inventory->mSub.GetValue() - amount;
     GameNounManager* manager = (GameNounManager*)SP::NounManager();
     NounVector* nouns = manager->GetGameDataVector(
-        FUN_00cd7d10, FUN_00d3d420, FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
+        CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(PropertyObject*))&FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
     for (SpaceObject** object = nouns->mpBegin; object != nouns->mpEnd; ++object) {
         SpaceObject* noun = *object;
         if (noun->mType714 == 3) {
@@ -362,7 +382,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     }
     int result = RoundUp(amount * factor);
     if (factor > _HK_REAL_ZERO) {
-        int empire = ((cEmpireS*)GetPlayerEmpire())->FUN_00c30cb0();
+        int empire = ((cEmpire_s00c3_0cb0*)SP::GetPlayerEmpire())->FUN_00c30cb0();
         float limit = (float)((empire < result) ? empire : result) / factor;
         amount = (amount > limit) ? limit : amount;
         result = RoundUp(amount * factor);
@@ -391,7 +411,7 @@ float FUN_01034630(int index, float value, char reuse)
 }
 
 // @ 0x01034680
-int FUN_01034680(View* view)
+extern "C" int FUN_01034680(View* view) throw(...)
 {
     if (view->FUN_c71540()) {
         return 1;
@@ -465,7 +485,7 @@ void Behavior::FUN_01034880()
     if (GetUniverseContext() != 0) {
         return;
     }
-    if (SP::GetTerraformPlanetType(((TerraformSource*)FUN_01021260())->FUN_c70a20()) == 4) {
+    if (SP::GetTerraformPlanetType(((::VPlanet*)FUN_01021260())->FUN_00c70a20()) == 4) {
         mIface60->pv3(1);
         if (SP::GetCurrentGameMode() == 0x1654c10) {
             if (mIface68->pv4()) {
@@ -495,7 +515,7 @@ void Behavior::FUN_01034880()
 void Behavior::FUN_01034b90(void* star)
 {
     IfaceBank* self = (IfaceBank*)this;
-    cSolarSystem* sys = ((cStarS*)star)->GetSolarSystem();
+    cSolarSystem* sys = ((cSolarSystem*)((::S_00c8b770*)star)->Get());
     if (sys == 0) {
         return;
     }
@@ -506,7 +526,7 @@ void Behavior::FUN_01034b90(void* star)
     if (((cStarS*)star)->FUN_00c8b800()) {
         return;
     }
-    sys->ActivateGraphics(1);
+    ((cSolarSystem_s00c8_6aa0*)sys)->ActivateGraphics(1);
     Vec3 buf;
     for (int i = 0; i < G_PARTICLE_COUNT; i++) {
         ((Gfx94*)self->mIface94)->pv15(G_PARTICLE_RADIUS, G_PARTICLE_RADIUS, &buf);
@@ -519,7 +539,7 @@ void SP_CaptureImposterModel(void* pPlanet)
 {
     if (pPlanet == 0)
         pPlanet = cSPLivingUniverse_GetActivePlanet();
-    cTerrainSphere* pSphere = SP_TerrainEditor()->GetCurrentTerrainSphere();
+    cTerrainSphere* pSphere = ((cTerrainSphere*)((SP::cTerrainEditor*)SP::TerrainEditor())->GetCurrentTerrainSphere());
     if (pPlanet != 0 && pSphere != 0) {
         ((void (__thiscall*)(cTerrainSphere*))((void**)pSphere->mpVtable)[0x0c / 4])(pSphere);
         pSphere->GenerateImpostor(0x29ffa8d);

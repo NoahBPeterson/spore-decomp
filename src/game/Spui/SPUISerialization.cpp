@@ -12,6 +12,18 @@
 typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+struct UShortVec;
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
+struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
+    void BuildAssign(int const*, UShortVec*);  // 0x009574c0
+};
+struct Misc34 {  // defined in UTFSpore_Win32/SerCollection.cpp
+    void FUN_00998fc0(void*);  // 0x00998fc0
+};
 void operator delete[](void*);  // 0x00f47380
 using EA::IO::IStream;
 using EA::Allocator::StackAllocator;
@@ -284,7 +296,6 @@ struct ObjectList {
     AutoRefCount<IUnknown32>* mpEnd;        // +0x04
     void Reserve(unsigned n);                               // @ 0x82C650
     void push_back(const AutoRefCount<IUnknown32>& v);      // @ 0x82CCF0
-    void push_back_null();                                  // @ 0x82CCB0
 };
 ISerializable* interface_cast_ISerializable(AutoRefCount<IUnknown32>* slot);   // @ 0x82B900
 struct ResourceManager {
@@ -322,18 +333,15 @@ struct BindDesc {
 struct RLEHitMask_s0082_cd30 : IUnknown32 {
     char mPad[0x24];
     RLEHitMask_s0082_cd30();                                           // @ 0x82C190
-    void BuildAssign(const int* size, void* data);          // @ 0x9574C0
 };
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // @ 0xf473a0
 struct U16Buffer {
     uint16_t* mpData;
     char mPad[0x14];
     U16Buffer() {}
-    void Resize(unsigned count, const void* fill);          // @ 0x82CC60
     ~U16Buffer();                                           // @ 0x7A41A0
 };
 struct SerCollection {
-    void NotifyBound(IUnknown32* obj);                      // @ 0x998FC0
 };
 struct DeserializeHelper {
     IStream* mpStream;                      // +0x000
@@ -393,7 +401,7 @@ uint32_t Alloc::AddBlock(Blk* b)
   while (b) {
     if (b->mTag != 4) break;
     unsigned n = b->mCount * 2;
-    if (mAlloc.mCur + n <= mAlloc.mCap || mAlloc.AllocateNewBlock(n)) {
+    if (mAlloc.mCur + n <= mAlloc.mCap || ((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(n)) {
       memcpy((void*)mAlloc.mCur, b->mData, n);
       mAlloc.mCur += n;
     }
@@ -401,7 +409,7 @@ uint32_t Alloc::AddBlock(Blk* b)
   }
   if (mAlloc.mCur != mAlloc.mBase) {
     uint32_t old = mAlloc.mBase;
-    if (mAlloc.mCur + 2 <= mAlloc.mCap || mAlloc.AllocateNewBlock(2)) {
+    if (mAlloc.mCur + 2 <= mAlloc.mCap || ((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(2)) {
       *(unsigned short*)mAlloc.mCur = g_abWord;
       mAlloc.mCur += 2;
     }
@@ -440,7 +448,7 @@ Value20* SerializeHelper::NewArrayValue(int count)
   uint32_t size = (count * 0x20 + 7) & 0xfffffff8u;
   TempAlloc* pAlloc = &mTemp;
   if ((int)(pAlloc->mLimit - size) - (int)pAlloc->mCur < 0) {
-    if (!pAlloc->Grow(size)) {
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(size)) {
       memset((void*)0, 0, count * 0x20);
       return 0;
     }
@@ -470,7 +478,7 @@ void StackAlloc::AllocateNewBlock(Bookmark* b)
     mCur = mCur2;
   }
   if ((int)(mLimit - mCur) - 0x10 < 0) {
-    if (!Grow(0x10)) return;
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(0x10)) return;
   }
   uint32_t p = mCur;
   uint32_t nxt = p + 0x10;
@@ -502,7 +510,7 @@ void* SerAlloc::Allocate(uint32_t align, uint32_t size)
   TempAlloc* a = &mAlloc;
   uint32_t aligned = (align + 7) & 0xfffffff8u;
   if ((int)(a->mLimit - aligned - a->mCur) < 0) {
-    if (!a->Grow(aligned)) return 0;
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(aligned)) return 0;
   }
   uint32_t p = a->mCur;
   uint32_t nxt = p + aligned;
@@ -531,7 +539,7 @@ void RefSlot::Write64(unsigned a, unsigned b)
 Pair16* Pool16::NewPair()
 {
   if ((int)(mAlloc.mLimit - mAlloc.mCur) - 0x10 < 0) {
-    if (!mAlloc.Grow(0x10)) {
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(0x10)) {
       Pair16* p = 0;
       p->a = 0; p->b = 0; p->c = 0; p->d = 0;
       return 0;
@@ -549,7 +557,7 @@ Pair16* Pool16::NewPair()
 Tri12* Pool12::NewTri()
 {
   if ((int)(mAlloc.mLimit - mAlloc.mCur) - 0x10 < 0) {
-    if (!mAlloc.Grow(0x10)) {
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(0x10)) {
       Tri12* p = 0;
       p->a = 0; p->b = 0; p->c = 0;
       return 0;
@@ -568,15 +576,15 @@ void SerializeHelperProcessTokens2()
 {
 }
 
-extern char g_013f6b3c[];
-extern char g_013ebb38[];
+extern "C" char g_allocName_13f6b3c[];  // 0x013f6b3c
+extern "C" char kEastlAllocFile[];  // 0x013ebb38
 
 // @ 0x0082bfa0
 U16Vec* U16Vec::Setup(unsigned n, const void*)
 {
   unsigned short* p;
   if (n != 0) {
-    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), g_013f6b3c, 0, 0, (int)g_013ebb38, 0xd1));
+    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), g_allocName_13f6b3c, 0, 0, (int)kEastlAllocFile, 0xd1));
   } else {
     p = 0;
   }
@@ -789,14 +797,14 @@ bool DeserializeHelper::ProcessStream()
                         return false;
                     }
                     U16Buffer data;
-                    data.Resize(rleCount, &kind);
+                    ((U16Vec*)&data)->Init(rleCount, &kind);
                     if (mpStream->Read(data.mpData, rleCount * 2) != rleCount * 2) {
                         scope.Release();
                         return false;
                     }
                     RLEHitMask_s0082_cd30* mask = new("UTFWin/RLEHitMask", 0, 0, 0, 0) RLEHitMask_s0082_cd30;
                     int dims[2] = { size[0], size[1] };
-                    mask->BuildAssign(dims, &data);
+                    ((HitMask*)mask)->BuildAssign(dims, (UShortVec*)&data);
                     AutoRefCount<IUnknown32> ref(mask);
                     objects->push_back(ref);
                     continue;
@@ -816,7 +824,7 @@ bool DeserializeHelper::ProcessStream()
             keyDesc.pad = 0x19AEF76;
             keyDesc.c = key[2];
             mgr->GetResource(key, &resource, 0, 0, 0, &keyDesc);
-            objects->push_back_null();
+            ((U16Vec*)objects)->AddZero();
             (objects->mpEnd - 1)->Set(resource);
         }
         // fourth group: objects created through the factory by id
@@ -880,7 +888,7 @@ bool DeserializeHelper::ProcessStream()
                 return false;
             }
             if (flags & 0x8000)
-                mpOutput->NotifyBound(objects->mpBegin[index].mp);
+                ((Misc34*)mpOutput)->FUN_00998fc0(objects->mpBegin[index].mp);
             int propCount = flags & 0x7FFF;
             if (propCount > 200) {
                 scope.Release();
@@ -1027,3 +1035,6 @@ SerObject* SerializeHelper_s0082_cd30::ParseObject(Token* tok)
     }
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char DATA_141a134[32] = { 19, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  // 0x0141a134

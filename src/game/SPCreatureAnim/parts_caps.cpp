@@ -8,40 +8,48 @@
 #include <string.h>
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/Accessor.h"
+namespace EA {
+namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    char const* const const* MainArguments(int) const;  // 0x00838320
+}; } }
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-int* ErrorStringCtor(int*, char const*, ...);  // 0x0052df30
+extern "C" int* ErrorStringCtor(int*, char const*, ...) throw(...);  // 0x0052df30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 using EA::ResourceMan::KeyFilter;
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char kAllocFileSimulator[];                                                // 0x013ebb38
+extern "C" char kEastlAllocFile[];                                                // 0x013ebb38
 extern "C" char kAllocTagPartsCaps[] = "Anim/partscaps/untagged";                                                 // 0x01448758
 
 typedef unsigned char uint8;
 typedef unsigned int  uint32;
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32 g_DeformTable[];                                                        // 0x015506c8
+extern "C" uint32 g_DeformTable[];                                                        // 0x015506c8
 extern void   DoInsertValue(void* dst, void* src, int size);                          // 0x011e0744
-extern void   RBTreeInsert(void* node, void* where, void* head, int left);            // 0x009216a0
+extern "C" void   RBTreeInsert_009216a0(void* node, void* where, void* head, int left) throw(...);            // 0x009216a0
 extern void*  g_CmdDeformName;                                                        // 0x01551774  "deform"
 extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
 extern void   operator delete[](void* p);                                             // 0x00f47380
 extern __declspec(noreturn) void __stdcall CxxThrowException(void* a, void* b);                 // 0x011e0912
-extern void*  g_TI_cError;                                                            // 0x014f9174
+extern "C" void*  g_TI_cError;                                                            // 0x014f9174
 extern char   g_emptyStr[];                                                           // 0x01667bac
 float g_ThresholdLimit = -0.1f;                                                       // 0x01550b84
 void* g_CapabilitiesVec = 0;                                                      // 0x0166c070
 void* g_CapabilityNameMap = 0;                                                    // 0x0166c074
 void* g_DeformBlocksMap = 0;                                                      // 0x0166c078
 void* g_CapabilityExtraMap = 0;                                                   // 0x0166c080
-extern void   ElemDestroy3(void* a, void* b, void* c);                                // 0x009fc390
-extern void*  CopyBackwardElem(void* first, void* last, void* result);                // 0x009fca70
+extern "C" void   FUN_009fc390(void* a, void* b, void* c) throw(...);                                // 0x009fc390
+extern "C" void*  copy_backward_elem(void* first, void* last, void* result) throw(...);                // 0x009fca70
 bool g_registered = false;                                                           // 0x0166cbd0
 float g_maxAnimTime = -0.1f;                                                          // 0x01550b84
-extern "C" void __cdecl CompareCapabilityNames();                                     // 0x009fc080
+extern "C" void __cdecl FUN_009fc080() throw(...);                                     // 0x009fc080
 extern const char* g_cmdPriName;                                                      // 0x01551780
 extern const char* g_cmdCapName;                                                      // 0x01551770
 extern const char* g_cmdAggName;                                                      // 0x0155176c
@@ -75,7 +83,6 @@ struct Elem14 {
     void*  c;
     uint32 allocFlag;
     uint32 val;
-    void assign(void* begin, void* end);      // 0x00454cb0
     void RangeInitialize(int n);              // 0x00475ab0
     Elem14* ElemCopy(const Elem14* src);      // 0x009fc440
 };
@@ -103,8 +110,7 @@ struct Str16 {
     void*  c;
     uint32 allocFlag;
     Str16() : b(g_emptyStr), e(g_emptyStr), c(g_emptyStr + 1) {}
-    void assign(const char* first, const char* last);                  // 0x00454cb0
-    Str16& operator=(const char* s) { assign(s, s + strlen(s)); return *this; }
+    Str16& operator=(const char* s) { ((BasicString*)this)->assign(s, s + strlen(s)); return *this; }
 };
 
 struct CapName {
@@ -114,7 +120,7 @@ struct CapName {
     CapName(const CapName& o);                                         // 0x009fc440
     CapName& operator=(const CapName& o)
     {
-        if (&o != this) name.assign((const char*)o.name.b, (const char*)o.name.e);
+        if (&o != this) ((BasicString*)&name)->assign((const char*)o.name.b, (const char*)o.name.e);
         val = o.val;
         return *this;
     }
@@ -172,7 +178,6 @@ struct ThresholdTarget {
 };
 
 struct ArgArgs {
-    uint32* MainArguments(int n);                                      // 0x00838320 thiscall ret 4
 };
 
 struct Node16 {
@@ -435,14 +440,14 @@ void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
 {
     RBTreeNode* whereNode = (RBTreeNode*)where;
     int left = (hint == 0 && where != mHead && *key >= whereNode->keys[0]) ? 1 : 0;
-    RBTreeNode* node = (RBTreeNode*)operator new[](0x1c, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
+    RBTreeNode* node = (RBTreeNode*)operator new[](0x1c, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     uint32* dst = node->keys;
     if (dst) {
         dst[0] = key[0];
         dst[1] = key[1];
         dst[2] = key[2];
     }
-    RBTreeInsert(node, where, &mHead, left);
+    RBTreeInsert_009216a0(node, where, &mHead, left);
     count = count + 1;
     *out = node;
     _ReadWriteBarrier();
@@ -462,7 +467,7 @@ void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c)
 {
     for (Elem14* p = a; p != b; ++p) {
         if (c != p)
-            p->assign(c->b, c->e);
+            ((BasicString*)p)->assign((char const*)c->b, (char const*)c->e);
         p->val = c->val;
     }
 }
@@ -533,7 +538,7 @@ Elem14* ElemMove(Elem14* a, Elem14* b, Elem14* c)
 {
     for (; a != b; ++a, ++c) {
         if (a != c)
-            c->assign(a->b, a->e);
+            ((BasicString*)c)->assign((char const*)a->b, (char const*)a->e);
         c->val = a->val;
     }
     return c;
@@ -551,7 +556,7 @@ void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, E
                 break;
             Elem14* endE = &arr[end];
             if (pe != endE)
-                endE->assign(pe->b, pe->e);
+                ((BasicString*)endE)->assign((char const*)pe->b, (char const*)pe->e);
             endE->val = pe->val;
             end = parent;
             parent = (parent - 1) >> 1;
@@ -559,7 +564,7 @@ void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, E
     }
     Elem14* slot = &arr[end];
     if (&v != slot)
-        slot->assign(v.b, v.e);
+        ((BasicString*)slot)->assign((char const*)v.b, (char const*)v.e);
     slot->val = v.val;
     if ((int)((char*)v.c - (char*)v.b) > 1 && v.b)
         operator delete[](v.b);
@@ -576,7 +581,7 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
                 Elem14* out = 0;
                 ElemConstructRange(&out, (Elem14*)(end - n), (Elem14*)end, (Elem14*)end);
                 end += n;
-                CopyBackwardElem(out, end - n, end);
+                copy_backward_elem(out, end - n, end);
                 ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + n), (Elem14*)&temp);
             }
             else {
@@ -601,12 +606,12 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
         if (nNewSize)
             pNewData = (CapName*)operator new[](nNewSize * sizeof(CapName), "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1);
         CapName* pNewEnd = (CapName*)ElemCopyRange((Elem14*)begin, (Elem14*)pos, (Elem14*)pNewData);
-        ElemDestroy3(begin, pos, pNewData);
+        FUN_009fc390(begin, pos, pNewData);
         ElemFill((Elem14*)pNewEnd, n, (Elem14*)&value);
         CapName* pTail = pNewEnd + n;
         CapName* pOldEnd = end;
         CapName* pRes = (CapName*)ElemCopyRange((Elem14*)pos, (Elem14*)pOldEnd, (Elem14*)pTail);
-        ElemDestroy3(pos, pOldEnd, pTail);
+        FUN_009fc390(pos, pOldEnd, pTail);
         if (begin != 0 && *(uint32*)((char*)begin - 4) != 0)
             operator delete[](begin);
         begin = pNewData;
@@ -657,7 +662,7 @@ void cRemapCommand::Execute(ArgArgs* args)
     if (g_ThresholdLimit >= target->thr)
         return;
     void* tree = g_CapabilityNameMap;
-    uint32* a = args->MainArguments(2);
+    uint32* a = ((uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(2));
     void* iter;
     uint32 hash;
     hash = EA::Hash::FNV1_String8((const char*)a[1], 0x811c9dc5, 1);
@@ -795,7 +800,7 @@ void CapVec::resize(uint32 n)
 // @ 0x009fe350
 void cSetThresholdCommand::Execute(ArgArgs* args)
 {
-    uint32* a = args->MainArguments(1);
+    uint32* a = ((uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(1));
     pc->thr = ((Fn_fp)p4->vtbl[0x98 / 4])(p4, a[0]);
     if (g_ThresholdLimit < pc->thr)
         PurgeCapabilityTables();
@@ -806,7 +811,7 @@ void cAddCapabilityCommand::Execute(ArgArgs* args)
 {
     if (!(g_ThresholdLimit >= pc->thr)) {
         CapVec* v = (CapVec*)g_CapabilitiesVec;
-        const char** a = (const char**)args->MainArguments(2);
+        const char** a = (const char**)((uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(2));
         v->resize((uint32)(v->end - v->begin) + 1);
         v->end[-1].name = a[0];
         uint32 fourcc = PackFourCC(a[1]);
@@ -879,7 +884,7 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
                     ((CmdBase*)opened)->Execute();   // intrusive Release of the opened record
             }
         }
-        sort_elem((CapName*)g_resList->begin, (CapName*)g_resList->end, (CapCmp)CompareCapabilityNames);
+        sort_elem((CapName*)g_resList->begin, (CapName*)g_resList->end, (CapCmp)FUN_009fc080);
         g_registered = true;
         parser->v3();
         parser->v1();

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_007e2600.cpp  ??0cActions@cAppStateManager@SP@@QAE@XZ  007e2600  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

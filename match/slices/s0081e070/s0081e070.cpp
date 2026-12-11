@@ -300,19 +300,29 @@ void cPropertyUI::UpdateVisible() {
 // ===========================================================================
 // @ 0x0081e230
 void cPropertyUI::ReloadPropResource() {
+  // BehaviorMessage: the App allocator (class-level operator new) and its inline
+  // constructor; the null result skips the constructor and yields a null message.
+  struct MsgL {
+    void* vt; long rc; uint32_t f8, fc, f10, f14, f18, f1c, f20, f24;
+    static void* operator new(unsigned int size) {
+      return Alloc(size, gMsgName, 0, 0, 0, 0);
+    }
+    MsgL() {
+      f20 = 0;
+      *(void* volatile*)&vt = vtRefBaseA22;
+      _InterlockedExchange(&rc, 0);
+      *(void* volatile*)&vt = vtDrvBA22;
+    }
+  };
   void* ms = GetMsgServer();
-  Msg* m = (Msg*)Alloc(0x28, gMsgName, 0, 0, 0, 0);
+  MsgL* m = new MsgL;
   if (m) {
-    m->f20 = 0;
-    *(void* volatile*)&m->vt = vtRefBaseA22;
-    _InterlockedExchange(&m->rc, 0);
-    *(void* volatile*)&m->vt = vtDrvBA22;
     VC0(void, m, 4);                          // AddRef
   }
   m->f8 = 0xb1b104;
   m->f10 = mCurrentGroupID;
   m->f18 = mCurrentInstanceID;
-  ((void(__thiscall*)(void*, uint32_t, Msg*, int))VT(ms, 0x14))(ms, 0xf62ade, m, 0);   // MessageServer::Post
+  ((void(__thiscall*)(void*, uint32_t, Msg*, int))VT(ms, 0x14))(ms, 0xf62ade, (Msg*)m, 0);   // MessageServer::Post
   VC0(void, m, 8);                            // Release
 }
 

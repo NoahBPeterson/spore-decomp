@@ -11,6 +11,14 @@
 #include "SP/cStarManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+    void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+}; }
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
 using SP::cGameData;
 
 // ---- items of slice s00c4a850 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -59,7 +67,6 @@ struct cProperty {
     uint16_t  mType;                                        // +0x12
 
     bool*     GetBool();                                    // 0x0041e920
-    int32_t*  GetInt();                                     // 0x0041e990
 };
 struct cPropertyList {
     virtual void        v00();                              // +0x00
@@ -199,14 +206,9 @@ virtual void v180();
 
     char           Init();                                  // 0x00c4ad50
     void           PickGiveOnAcceptItems();                 // 0x00c4a980
-    cPlanet*       GetTargetPlanet();                       // 0x00970b30
-    void           SetTargetPlanet(void* pPlanet);          // 0x00c47180
-    void           SetInitialized();                        // 0x00c4a0c0
     void           TriggerUIUpdate();                       // 0x00c47d80
     int32_t        Update(void* pArg);                      // 0x00c478b0
     void*          PickPlanet(cPlanetSearch* pSearch);      // 0x00c47e20
-    uint32_t       ReadTargetPlanetType();                  // 0x00c45b40
-    cPlanetRecord* GetPlanetRecordFromTargetType(uint32_t nType);   // 0x00c474b0
 };
 struct cSPMissionMultiDelivery : cSPMission {
     void    ReturnForRewards();                             // 0x00c4b760
@@ -243,14 +245,12 @@ struct cMissionBalance {
 struct cStarManager {
     bool PickRandomAsset();                                 // 0x00bb7940
     cGameData* GetBannerByID(uint32_t nID);                 // 0x00ba6d80
-    void* GetEmpireByID(void* pEmpireID);                   // 0x00ba9370
 };
 struct cTerraformingManager {
     ResourceKey* GetKey(ResourceKey* pOut, int32_t nLevel, int32_t nIndex, void* pPlanet);   // 0x00bbc950
     ResourceKey* GetKeyC(ResourceKey* pOut, int32_t nLevel, void* pPlanet);                  // 0x00bbca30
     int32_t      GetLevel(void* pPlanet);                   // 0x00bbce40
 };
-cTerraformingManager*  __cdecl TerraformingManager();                   // 0x00b3d430
 long double __stdcall FUN_00c44d00(void* pA, void* pB);                 // 0x00c44d00
 void*  __fastcall FUN_00b8de30(void* pThis);                            // 0x00b8de30
 void*  __fastcall FUN_00b1fdb0(void* pThis);                            // 0x00b1fdb0
@@ -265,12 +265,12 @@ long double Simulator::cMissionBalance::GetBalanceFactor(void* pA, void* pB)
         return fResult;
     void* pObject = FUN_00b8de30(pA);
     void* pAvatar = FUN_00b1fdb0(pObject);
-    if (((cStarManager*)SP::StarManager())->GetEmpireByID(pAvatar))
+    if (((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)(pAvatar)))
         return -1.0f;
     if (FUN_00b8dab0(pA) != 1)
         return -1.0f;
     float fFactor = 1.0f;
-    if (mThreshold > TerraformingManager()->GetLevel(pA))
+    if (mThreshold > ((cTerraformingManager*)SP::TerraformingManager())->GetLevel(pA))
         return fFactor;
     fFactor = -1.0f;
     return fFactor;
@@ -281,8 +281,8 @@ int32_t cSPMissionMultiDelivery::Update(void* pArg)
 {
     int32_t nResult = cSPMission::Update(pArg);
     if (nResult == 3 && mStatus == 0) {
-        void* pPlanetData = GetTargetPlanet()->mpData13C;
-        int32_t nLevel = TerraformingManager()->GetLevel(pPlanetData);
+        void* pPlanetData = ((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet())->mpData13C;
+        int32_t nLevel = ((cTerraformingManager*)SP::TerraformingManager())->GetLevel(pPlanetData);
         if (nLevel >= (int32_t)(uint32_t)mpData1f4)
             ReturnForRewards();
     }
@@ -298,21 +298,21 @@ bool cMissionBalance::Init()
     if (mpPropertyList) {
         cProperty* pProperty;
         if (mpPropertyList->Find(0xf924ebf8, &pProperty) && pProperty->mType == 9)
-            mpData1f4 = (void*)*pProperty->GetInt();
+            mpData1f4 = (void*)*((EA::Variant*)pProperty)->GetInt();
     }
 
-    if (GetTargetPlanet() == 0) {
+    if (((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet()) == 0) {
         if ((mFlags >> 3) & 1) {
-            cPlanetRecord* pRecord = GetPlanetRecordFromTargetType(ReadTargetPlanetType());
+            cPlanetRecord* pRecord = ((cPlanetRecord*)((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(((SP::cSPMission*)this)->ReadTargetPlanetType()));
             if (pRecord) {
-                SetTargetPlanet(pRecord);
+                ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pRecord));
             } else {
                 cPlanetSearch search;
                 search.mKind = 0x20;
                 void* pPlanet = PickPlanet(&search);
                 if (!pPlanet)
                     return false;
-                SetTargetPlanet(pPlanet);
+                ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pPlanet));
             }
         } else {
             cPlanetSearch search;
@@ -320,11 +320,11 @@ bool cMissionBalance::Init()
             void* pPlanet = PickPlanet(&search);
             if (!pPlanet)
                 return false;
-            SetTargetPlanet(pPlanet);
+            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pPlanet));
         }
     }
     if (!CheckTargetValid())
         return false;
-    SetInitialized();
+    ((SP::cSPMission*)this)->PickRewards();
     return true;
 }

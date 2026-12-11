@@ -39,7 +39,7 @@ void operator delete(void* p) throw();
 inline void operator delete(void*, void*) throw() {}
 
 namespace EA { namespace Text {
-ICoreAllocator* GetAllocator(); // 0x008859d0
+extern "C" ICoreAllocator* FUN_008859d0() throw(...); // 0x008859d0
 
 struct Rectangle { float mLeft, mTop, mRight, mBottom; };
 struct Span { float mfBegin, mfEnd; };
@@ -207,7 +207,7 @@ struct SpanList {
 };
 
 // @ 0x00705250
-Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result)
+extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result) throw(...)
 {
     for (; first != last; ++first, ++result)
         *result = *first;
@@ -520,7 +520,7 @@ EA::Text::LineLayout::LineLayout(const EA::Text::LineLayout& x)
         InitVec(&mCharIndexArray, d);
     }
 
-    ICoreAllocator* a = EA::Text::GetAllocator();
+    ICoreAllocator* a = EA::Text::FUN_008859d0();
     mpCoreAllocator = a;
     mCharArray.mAllocator.mpCoreAllocator = a;
     mAnalysisInfoArray.mAllocatorSlot.mAllocator.mpCoreAllocator = a;

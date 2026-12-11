@@ -14,6 +14,11 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };
@@ -35,7 +40,7 @@ extern char    gPropFunc0Vtable[];                                            //
 extern char    gPropFuncURLVtable[];                                          // 0x01439a60
 extern char    gFontFamilyVtable[];                                           // 0x01439a6c
 extern wchar_t gEmptyStr[1];                                                  // 0x01667bac
-extern wchar_t gEmptyStrEnd;                                                  // 0x01667bae
+extern "C" wchar_t g_1667bae;                                                  // 0x01667bae
 extern char    gTokStart[];                                                   // 0x01667b04
 int gTokFlag = 0;                                                      // 0x01667b08
 extern char    gIdentPred[];                                                  // 0x01439ac4
@@ -54,12 +59,11 @@ namespace Allocator {
 // dev header EA/Allocator/StackAllocator.h declares it returning void at 0x0082b0d0).
 class cStackAllocator : public StackAllocator {
  public:
-    bool AllocateNewBlockBool(unsigned int nSize);                            // 0x00928ba0
 
     void* AllocateBytes(unsigned int size)
     {
         if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(size) < 0) {
-            if (!AllocateNewBlockBool(size))
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -501,8 +505,8 @@ struct PropCtx {
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj,
                                int vbase, int vdisp);                         // 0x008f2550
 Property* CreateURLPropertyFunc(cStackAllocator* pool, PropCtx ctx, void* url); // 0x008f25f0
-Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj,
-                                 int vbase, int vdisp, int arg);              // 0x008f25f0
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj,
+                                 int vbase, int vdisp, int arg) throw(...);              // 0x008f25f0
 Property* CreatePropertyFunc_float(cStackAllocator* a, void* setter, int adj,
                                    int vbase, int vdisp, float value);        // 0x008f3020
 Property* CreatePropertyFunc_Length(cStackAllocator* a, void* setter, int adj,
@@ -686,7 +690,7 @@ void SelectorList::Append(Selector* node)
 // @ 0x008f2550
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || pool->AllocateNewBlockBool(0x18)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x18)) {
         Property* node = static_cast<Property*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x18;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
@@ -722,9 +726,9 @@ void PropFunc_Int::ApplyVirtual(char* pTarget)
 }
 
 // @ 0x008f25f0
-Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg)
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg) throw(...)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || pool->AllocateNewBlockBool(0x20)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x20)) {
         PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x20;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
@@ -1474,7 +1478,7 @@ void* CSSTokenReader::Init(wchar_t* s)
     wchar_t* g = gEmptyStr;
     mMatchText.mpBegin = g;
     mMatchText.mpEnd = g;
-    mMatchText.mpCapacity = &gEmptyStrEnd;
+    mMatchText.mpCapacity = &g_1667bae;
     mResult = 0;
     return this;
 }
@@ -1488,7 +1492,7 @@ void* CSSParser::InitRange(cStackAllocator* pAlloc, wchar_t* begin, wchar_t* end
     mReader.mCurrentLine = 1;
     mReader.mpScanEnd = end;
     wchar_t* ga = gEmptyStr;
-    wchar_t* ge = &gEmptyStrEnd;
+    wchar_t* ge = &g_1667bae;
     mReader.mMatchText.mpBegin = ga;
     mReader.mMatchText.mpEnd = ga;
     mReader.mMatchText.mpCapacity = ge;
@@ -1518,7 +1522,7 @@ void* CSSParser::InitCount(cStackAllocator* pAlloc, wchar_t* begin, int count)
     mReader.mCurrentLine = 1;
     mReader.mpScanEnd = begin + count;
     wchar_t* ga = gEmptyStr;
-    wchar_t* ge = &gEmptyStrEnd;
+    wchar_t* ge = &g_1667bae;
     mReader.mMatchText.mpBegin = ga;
     mReader.mMatchText.mpEnd = ga;
     mReader.mMatchText.mpCapacity = ge;
@@ -2291,10 +2295,10 @@ bool CSSParser::ParsePropertyByID(int propID, wchar_t* pSource, cStackAllocator*
     parser.mReader.Init(pSource);
     parser.mTokenValue.mpBegin = gEmptyStr;
     parser.mTokenValue.mpEnd = gEmptyStr;
-    parser.mTokenValue.mpCapacity = &gEmptyStrEnd;
+    parser.mTokenValue.mpCapacity = &g_1667bae;
     parser.mConvertedText.mpBegin = gEmptyStr;
     parser.mConvertedText.mpEnd = gEmptyStr;
-    parser.mConvertedText.mpCapacity = &gEmptyStrEnd;
+    parser.mConvertedText.mpCapacity = &g_1667bae;
     parser.mDefaultUnits = units;
     parser.mToken = 0;
     parser.mTokenLine = 0;
@@ -2473,3 +2477,6 @@ bool CSSParser::Parse(Stylesheet* pSheet)
 }  // namespace Style
 }  // namespace XHTML
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+extern "C" { char gTokStart[4]; }  // 0x01667b04

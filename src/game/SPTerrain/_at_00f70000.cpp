@@ -26,6 +26,26 @@ extern "C" char g_148ff18[];
 using rw::math::vpu::Vector2;
 #include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
+    void TransformVectorByMatrix(float*);  // 0x007cdee0
+};
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
+namespace EA {
+namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+    void RotateZ(float);  // 0x007d1ac0
+}; }
+namespace EA {
+namespace Allocator {
+struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
+}; } }
 struct PoolNode;
 PoolNode* AllocPoolNode();  // 0x00f75fc0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
@@ -176,17 +196,17 @@ extern float kFXMaxFloat;               // 0x015B0EDC (FLT_MAX, bounding-box sen
 float kFXRandThreshold = 0.2f;          // 0x015B0EE8 (0.5 random split)
 float kFXHeightCutoff = 0.5f;           // 0x01471064 (height test for the emit map)
 float kFXSampleEpsilon = 30.0f;          // 0x015B0EEC (radius epsilon of the sample jitter)
-extern uint32_t kSurfacePinFlags;       // 0x015B0EE4 (surface record flag mask)
+extern "C" uint32_t kSurfacePinFlags;       // 0x015B0EE4 (surface record flag mask)
 extern "C" double FUN_007d45d0(float lo, float hi);
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s00f7_4fe0 { public: double RandomDoubleUniform(); };   // 0x009360d0
+class RandomLinearCongruential_s00f7_4fe0 { };   // 0x009360d0
 }
 }
 extern EA::Random::RandomLinearCongruential_s00f7_4fe0 sRandom_Swarm;                  // 0x016778dc
 static __forceinline double RandRange(double lo, double hi)
 {
-    double r = sRandom_Swarm.RandomDoubleUniform();
+    double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
     double v = r * (hi - lo) + lo;
     if (v >= hi) return hi;
     if (v < lo) return lo;
@@ -381,7 +401,6 @@ virtual void t14();
     virtual float GetRange(Vec3* point);                    // +0x20
 };
 struct RandomGlobal {
-    double RandomDouble();                                  // 0x009360d0
 };
 extern RandomGlobal _sRandomGlobal;                         // 0x016778dc
 namespace SP {
@@ -424,7 +443,6 @@ struct PoolNode {
 struct PoolAllocator {
     uint32_t  mPad[4];
     PoolNode* mpFreeHead;                                   // +0x10 (0x016c9b68)
-    bool AddCore(int a, int b);                             // 0x00926650
 };
 extern PoolAllocator sPool;                                 // 0x016c9b58
 // ---- items of slice s00f75c10 end
@@ -623,7 +641,7 @@ struct SinCosEntry { float s, c; };
 }
 namespace EA {
 namespace Swarm {
-extern SinCosEntry gSinCosTable[16];          // 0x01677840
+extern "C" SinCosEntry gSinCosTable[16];          // 0x01677840
 }
 }
 namespace EA {
@@ -974,8 +992,6 @@ namespace Random {
 class RandomLinearCongruential_s00f7_9bb0
 { public:
     uint32_t mnSeed;
-    double   RandomDoubleUniform();                 // 0x009360d0
-    uint32_t RandomUint32Uniform(uint32_t nLimit);  // 0x00a68fb0
 };  // namespace Random
 }
 }
@@ -1013,7 +1029,7 @@ namespace EA {
 namespace Swarm {
 static __forceinline double RandomRangeM(double lo, double hi)
 {
-    double v = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    double v = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform() * (hi - lo) + lo;
     if (v >= hi)
         return hi;
     if (lo > v)
@@ -1026,7 +1042,7 @@ namespace EA {
 namespace Swarm {
 static __forceinline double RandomRangeS(double lo, double hi)
 {
-    double v = sRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    double v = ((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform() * (hi - lo) + lo;
     if (v >= hi)
         return hi;
     if (lo > v)
@@ -1280,7 +1296,6 @@ public:
     uint8_t                mPad201[3];
     cPathPoints            mPathPoints;         // +0x204
 
-    bool PlaceParticleOnSurface(cParticle_s00f7_9bb0* particle);   // 0x00f75c10 (name guessed)
     bool InitParticle(cParticle_s00f7_9bb0* particle);             // 0x00f79bf0 (name guessed)
 
     bool PlaceOnPath(cParticle_s00f7_9bb0* particle)
@@ -1377,8 +1392,6 @@ struct cTransform_s00f7_a710 {               // 0x38
     Vector3_s00f7_a710 mTranslation;
     float mScale;
     Matrix3 mRotation;
-    void RotateZ(float angle);                         // 0x007d1ac0
-    void PostTransformBy(const cTransform_s00f7_a710& parent);    // 0x00a8a140
 };
 void __cdecl BuildBasisMode2(const Vector3_s00f7_a710* dir, Matrix3* out);   // 0x00a81a20
 void __cdecl BuildBasisMode3(const Vector3_s00f7_a710* dir, Matrix3* out);   // 0x00a818f0
@@ -1477,11 +1490,10 @@ extern F1 g16c9b28, g16c9b2c, g16c9b30;          // 0x016c9b28 / 2c / 30  (zero-
 extern F1 g16c9b78, g16c9b7c;                    // 0x016c9b78 / 7c
 extern F1 g16c9b80, g16c9b84, g16c9b88;          // 0x016c9b80 / 84 / 88
 extern F1 g1485720;                              // 0x01485720  (1.0f)
-extern F1 g1418f90;                              // 0x01418f90  (-10000.0f)
-extern F1 g13f0620;                              // 0x013f0620  (+10000.0f)
+extern "C" F1 g1418f90;                              // 0x01418f90  (-10000.0f)
+extern "C" F1 g_13f0620;                              // 0x013f0620  (+10000.0f)
 void operator delete(void* p);                   // 0x00f47380
 struct Matrix33Ctor {
-    void Assign(const void* pSrc);                           // 0x0041cb40
 };
 struct IntrusiveListBase {
     void Destroy();                                          // 0x00620230
@@ -1736,9 +1748,7 @@ struct cTransform_s00f7_caf0
     Vector3_s00f7_caf0 mTranslation;                                         // +0x04
     float mScale;                                                 // +0x10
     float mRotation[9];                                           // +0x14
-    void TransformPoint(Vector3_s00f7_caf0& v) const;                        // 0x007CDEE0
     void InverseTransformPoint(Vector3_s00f7_caf0& v) const;                 // 0x007CDA70
-    void BackTransformVector(Vector3_s00f7_caf0& v) const;                   // 0x00A78E90
 };
 }
 }
@@ -2144,7 +2154,7 @@ typedef bool (*PhysicsUpdateFn)(cParticle_s00f7_caf0* p, float dt, cParticlesDes
 }
 namespace EA {
 namespace Swarm {
-extern PhysicsUpdateFn sPhysicsUpdate[];                          // 0x015B0EBC
+extern "C" PhysicsUpdateFn sPhysicsUpdate[];                          // 0x015B0EBC
 }
 }
 namespace EA {
@@ -2996,10 +3006,10 @@ bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* 
     float dotSq = dot * dot;
 
     if (dotSq < limit) {
-        if ((float)sRandom_Swarm.RandomDoubleUniform() >= kFXRandThreshold) {
+        if ((float)((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform() >= kFXRandThreshold) {
             // pull the particle towards the emission axis by a random fraction
             float s = dot / distSqEmit;
-            double r = sRandom_Swarm.RandomDoubleUniform();
+            double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
             float t = (s / (float)sqrt((double)(distSqPos - s * dot))) * eps;
             float f = (float)(2.0 * (r + (1.0 - r) * (double)t));
             particle->mBase.mPosition = Vector3((emit.x * s - pos.x) * f + pos.x,
@@ -3188,7 +3198,7 @@ bool AttachPointUpdater::UpdateAttachPoint(AttachPoint* io)
         if (range > mMaxRange)
             return false;
     } else if (bRandomCheck) {
-        if (!(_sRandomGlobal.RandomDouble() < range))
+        if (!(((EA::Random::RandomLinearCongruential*)&_sRandomGlobal)->RandomDoubleUniform() < range))
             return false;
     }
     unsigned flags2 = mpConfig->mFlags;
@@ -3221,7 +3231,7 @@ PoolNode* AllocPoolNode()
         p = sPool.mpFreeHead;
         if (p)
             break;
-    } while (sPool.AddCore(0, 0));
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&sPool)->AddCore(0, 0));
     if (!p)
         return 0;
     sPool.mpFreeHead = p->mpNext;
@@ -3482,9 +3492,9 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
     if (mDesc->mFrameRandom > 0)
     {
         if (mDesc->mFrameStride > 0)
-            particle->mFrame += (uint8_t)(sRandom.RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
+            particle->mFrame += (uint8_t)(((EA::Random::RandomLinearCongruential*)&sRandom)->RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
         else
-            particle->mFrame += (uint8_t)sRandom.RandomUint32Uniform(mDesc->mFrameRandom);
+            particle->mFrame += (uint8_t)((EA::Random::RandomLinearCongruential*)&sRandom)->RandomUint32Uniform(mDesc->mFrameRandom);
     }
 
     const bool onPath = TestBit((uint32_t)mDesc->mFlags, 31) && PlaceOnPath(particle);
@@ -3500,7 +3510,7 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
             particle->mBase.mPosition = RandomPointInBox(mEmissionVolume);
 
         if ((mDesc->mFlags & kSurfaceEmitFlags) != 0)
-            placed = PlaceParticleOnSurface(particle);
+            placed = ((AttachPointUpdater*)this)->UpdateAttachPoint((AttachPoint*)particle);
 
         particle->mBase.mVelocity = RandomPointInBox(mDesc->mEmitDirection);
         speed = RandomInRange(Vector2_s00f7_9bb0(mDesc->mEmitSpeed)) * mEmitVelocityScale;
@@ -3533,8 +3543,8 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
         Vector3_s00f7_9bb0 p = particle->mBase.mPosition;
         if (mEmitColorMapInWorldSpace)
         {
-            mSourceTransform.Transform(p);
-            mRigidTransform.Transform(p);
+            ((::GroundCoverTransform*)&mSourceTransform)->TransformVectorByMatrix((float*)&(p));
+            ((::GroundCoverTransform*)&mRigidTransform)->TransformVectorByMatrix((float*)&(p));
         }
         if (mEmitColorMap->PointInMap(p))
         {
@@ -3716,8 +3726,8 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
                 }
                 float rot = EvalCurve(mpInfo->mSpinCurve,
                                       (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
-                xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
-                xf.PostTransformBy(mWorld);
+                ((SP::cTransform*)&xf)->RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
+                ((EA::Swarm::cTransform*)&xf)->PostTransformBy((*(EA::Swarm::cTransform const*)&(mWorld)));
                 float s = xf.mScale;
                 OutRow* d = (OutRow*)(buf + offMatrix);
                 d[0].v = xf.mRotation.row[0] * s;
@@ -3798,7 +3808,7 @@ cParticlesEffect_s00f7_a710* cParticlesEffect_s00f7_a710::Init(void* pDesc, uint
     one = g1485720.f;
     mF0c0 = one;
 
-    ((Matrix33Ctor*)&mMatrix0)->Assign((const void*)0x16c9b34);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix0)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x16c9b34)));
 
     mF0e8 = 0;
     mF0ea = 0;
@@ -3808,7 +3818,7 @@ cParticlesEffect_s00f7_a710* cParticlesEffect_s00f7_a710::Init(void* pDesc, uint
     one = g1485720.f;
     mF0f8 = one;
 
-    ((Matrix33Ctor*)&mMatrix1)->Assign((const void*)0x16c9b34);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix1)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x16c9b34)));
 
     mF120 = g16c9b28.f;
     mF124 = g16c9b2c.f;
@@ -3832,7 +3842,7 @@ cParticlesEffect_s00f7_a710* cParticlesEffect_s00f7_a710::Init(void* pDesc, uint
     mF164 = g16c9b88.f;
     mF168 = 0;
     mF16c = g1418f90.f;
-    mF170 = g13f0620.f;
+    mF170 = g_13f0620.f;
     mF174 = one;
     mF178 = one;
     mF17c = one;
@@ -4371,7 +4381,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
 
     if (mDesc->mFlags.test(kParticleFlagAttractor)) {
         mAttractorLocation = mDesc->mAttractorOrigin;
-        mSourceTransform.TransformPoint(mAttractorLocation);
+        ((::GroundCoverTransform*)&mSourceTransform)->TransformVectorByMatrix((float*)&(mAttractorLocation));
         mAttractorIntensity = 1.0f;
     }
 
@@ -4379,7 +4389,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
 
     mDirectionalForcesSum = Vector3_s00f7_caf0::Scaled(mDesc->mGravityStrength, mGlobalParams->mGravityDirection);
     mDirectionalForcesSum += Vector3_s00f7_caf0::Scaled(mDesc->mWindStrength, mGlobalParams->mWindDirection);
-    mRigidTransform.BackTransformVector(mDirectionalForcesSum);
+    ((EA::Swarm::cTransform*)&mRigidTransform)->BackTransformDirection((*(rw::math::fpu::Vector3Template<float, 0>*)&(mDirectionalForcesSum)));
     mDirectionalForcesSum += mDesc->mDirectionalForcesSum;
 
     if (!mSurfaceStateData.empty() && !mSurfaceStateDataValid) {
@@ -4601,3 +4611,11 @@ void __thiscall cParticlesEffectView::F7d990(cParticlesDescription_s00f7_caf0* d
     core()->F7d3d0(mgr);
 }
 }}  // namespace EA::Swarm
+
+// globals this file uses, with the values the game starts with
+extern "C" { int g_1676430[8]; }  // 0x01676430
+F1 g16c9b30;  // 0x016c9b28
+PoolAllocator sPool;  // 0x016c9b58
+F1 g16c9b7c;  // 0x016c9b78
+F1 g16c9b88;  // 0x016c9b80
+extern "C" uint32_t kSurfacePinFlags = 14;  // 0x015b0ee4

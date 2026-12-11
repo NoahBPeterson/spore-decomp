@@ -30,6 +30,7 @@
 #include "EA/COM/IUnknown32.h"
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     float GetFovH();  // 0x007c4050
+    void SetBasisPtr(void*);  // 0x007c4d00
 };
 
 #pragma intrinsic(_ReadWriteBarrier)
@@ -37,7 +38,7 @@ struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
 namespace SP { class cICameraManager; }
 namespace EA { namespace IO { class IStream; } }
 
-extern const float g_1473c70;          // 0x01473c70
+extern const float kFlagellaTurnSpeed;          // 0x01473c70
 extern const float g_13ef580;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
 extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
@@ -52,11 +53,10 @@ static const float kDegToRad = 0.017453292f;
 struct Quat { float x, y, z, w; };
 struct Matrix3 {
     float m[9];
-    Matrix3& Assign(const Matrix3& other);                 // 0x0041cb40 (thiscall, ret 4)
 };
 Quat* __cdecl FUN_00472b80(Quat* out, const Matrix3* m, float epsilon);   // 0x00472b80 (QuaternionFromMatrix33)
 extern cSPVector3 g_kVec3Zero3;         // 0x016389dc
-extern Quat g_kQuatIdent;               // 0x016389f8
+extern "C" Quat g_kQuatIdent;               // 0x016389f8
 Matrix3 g_kMatrix3Identity;      // 0x01638b1c
 
 static inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -169,7 +169,7 @@ struct AutoRefCountPL {
 // ---- Update's helpers: a view transform and the viewer (retail: cSPTransform and SP::cViewer, whose headers do not
 // carry these addresses/layouts yet)
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);                         // 0x0059c190 (cdecl)
-Quat* Slerp(Quat* out, const Quat* a, const Quat* b, float t);                       // 0x005b2500 (cdecl)
+extern "C" Quat* Slerp_005b2500(Quat* out, const Quat* a, const Quat* b, float t) throw(...);                       // 0x005b2500 (cdecl)
 struct Transform {
     short mnFlags;                      // +0x00
     short mnTransformCount;             // +0x02
@@ -178,7 +178,7 @@ struct Transform {
     Matrix3 mRotation;                  // +0x14
     Transform() : mnFlags(0), mnTransformCount(0), mOffset(g_kVec3Zero3.x, g_kVec3Zero3.y, g_kVec3Zero3.z), mfScale(1.0f)
     {
-        mRotation.Assign(g_kMatrix3Identity);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_kMatrix3Identity)));
     }
     void SetOffset(const cSPVector3& v)
     {
@@ -196,10 +196,6 @@ struct Transform {
 struct cViewer {
     float GetNearPlane();                       // 0x007c3c90
     float GetFarPlane();                        // 0x007c3ca0
-    void GetViewTransform(Transform* out);      // 0x007c40f0 (hidden return pointer, ret 4)
-    void SetNearPlane(float v);                 // 0x007c4ba0
-    void SetFarPlane(float v);                  // 0x007c4bc0
-    void SetCameraTransform(const Transform& t);// 0x007c4d00
     void SetViewAngle(float degrees);           // 0x007c5350
 };
 
@@ -572,7 +568,7 @@ bool cSmoothCameraController::HandleRequest(unsigned int id)
         return true;
     case 0x0101b527: {
         float f = mZoomLevels.mpBegin[mCurrentZoomLevel];
-        float d = ConstrainDistanceAlongCurve(f - (f + g_1473c70) * mKeyboardZoomScale * g_13ef580);
+        float d = ConstrainDistanceAlongCurve(f - (f + kFlagellaTurnSpeed) * mKeyboardZoomScale * g_13ef580);
         mContinuousZoomDistance = d;
         unsigned int n = (unsigned int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin) - 1;
         unsigned int i = 0;
@@ -693,7 +689,7 @@ void cSmoothCameraController::OnUpdateTargetSet()
 }
 
 // @ 0x007dcb00
-void FUN_007dcb00(float* out, const float* a, const float* b)
+extern "C" void FUN_007dcb00(float* out, const float* a, const float* b) throw(...)
 {
     float b1 = b[1], b2 = b[2], a1 = a[1], a2 = a[2];
     float b0 = b[0], a0 = a[0], b3 = b[3], a3 = a[3];
@@ -953,7 +949,7 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
 
     {
         Quat out;
-        Quat tmp = *Slerp(&out, &mRelativeOrientation.mCurrent, &mRelativeOrientation.mTarget, kLerpFactor);
+        Quat tmp = *Slerp_005b2500(&out, &mRelativeOrientation.mCurrent, &mRelativeOrientation.mTarget, kLerpFactor);
         mRelativeOrientation.mCurrent = tmp;
     }
 
@@ -964,16 +960,16 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
         ViewerPositionAndOrientationFromDistanceAlongCurve(&pos, &rot, mBufferedDistanceAlongCurve.mCurrent, true);
 
         Transform t;
-        viewer->GetViewTransform(&t);
+        ((SP::cViewer*)viewer)->GetTransform((cSPTransform*)&t);
         if (g_cameraDebug)
             ViewerOrientationFromPositionAndLookAt(pos, mBufferedLookAtPosition.mCurrent, t.mRotation, &rot);
 
         float nearPlane = mBufferedNearClip.mCurrent;
         if (viewer->GetNearPlane() != nearPlane)
-            viewer->SetNearPlane(nearPlane);
+            ((SP::cViewer*)viewer)->SetNearClip(nearPlane);
         float farPlane = mBufferedFarClip.mCurrent;
         if (viewer->GetFarPlane() != farPlane)
-            viewer->SetFarPlane(farPlane);
+            ((SP::cViewer*)viewer)->SetFarClip(farPlane);
         float angle = mBufferedFOV.mCurrent * kRadToDeg;
         if (((cViewerOps*)viewer)->GetFovH() != angle)
             viewer->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);
@@ -981,7 +977,7 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
         t.SetOffset(pos);
         Matrix3 rotMatrix;
         t.SetRotation(*Matrix3FromQuaternion(&rotMatrix, &rot));
-        viewer->SetCameraTransform(t);
+        ((::cViewerOps*)viewer)->SetBasisPtr((void*)&(t));
     }
 }
 
@@ -1267,3 +1263,6 @@ void cSmoothCameraController::SetClipPlanes(const FloatVec& nearClip, const Floa
     mNearClipPlanes = nearClip;
     mFarClipPlanes = farClip;
 }
+
+// globals this file uses, with the values the game starts with
+cSPVector3 g_kVec3Zero3;  // 0x016389dc

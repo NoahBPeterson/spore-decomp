@@ -1,8 +1,8 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?IsPlanetAttackableByPlayer@@YA_NPAUPlanet_s0102_97e0_fp@@@Z  01029950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?PlayerHasAnyAutoblaster@@YAHXZ  010299c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_01029a10@@YA_NHH@Z  01029a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_01029a60@@YA_NPAUPlanet@@_N@Z  01029a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_01029a10  01029a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_01029a60  01029a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetAirRaidSirenTimeMS@cSPSpaceCombatTuning_s0102_97e0@@QAEHXZ  01029af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetBackgroundFighterDPS@cSPSpaceCombatTuning_s0102_97e0@@QAEMH@Z  01029cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetBackgroundBomberDPS@cSPSpaceCombatTuning_s0102_97e0@@QAEMH@Z  01029d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -16,11 +16,11 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetTurretHealth@cSPSpaceCombatTuning_s0102_97e0@@QAEMH@Z  0102a780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?LootChanceA@cSPSpaceCombatTuning_s0102_97e0@@QAEMH@Z  0102a840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?LootChanceB@cSPSpaceCombatTuning_s0102_97e0@@QAEMH@Z  0102a8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?SP_CreateUFOForSolarOrGalaxy@@YAPAXHH@Z  0102ac50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102adf0@@YA_NPAUObj4c@@@Z  0102adf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _SP_CreateUFOForSolarOrGalaxy  0102ac50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102adf0  0102adf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102ae60@@YA_NPAUObj4c@@@Z  0102ae60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102b140@Owner01402@@QAEPAXE@Z  0102b140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?Init@cSPSpaceCombatTuning@SP@@QAEXXZ  0102b190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102b620@@YAXXZ  0102b620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetCreatureColorProperty@@YADPAX0@Z  0102c720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetSpaceCombatTuning@SP@@YAPAXXZ  01029940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _GetCreatureColorProperty  0102c720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _GetSpaceCombatTuning  01029940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -20,6 +20,7 @@
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace civroll {
 struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
     void Index(unsigned int);  // 0x00e2ca70
@@ -211,7 +212,7 @@ namespace SP {
 void* __cdecl GetUFOSimulator();                           // 0x00ffbe50
 }
 namespace SP {
-void* __cdecl FUN_00ac9310(GameDataVec* vec, void* key, char flag); // 0x00ac9310
+extern "C" void* __cdecl FUN_00ac9310(GameDataVec* vec, void* key, char flag) throw(...); // 0x00ac9310
 }
 namespace SP {
 Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing,
@@ -224,7 +225,6 @@ namespace SP {
 }
 namespace SP {
 struct CommScreen_1044920 { bool IsActive(); };             // 0x00ae9390
-CommScreen_1044920* __cdecl FUN_00b3d4a0();                 // 0x00b3d4a0
 }
 namespace SP {
 char __cdecl FUN_00ae9390();                               // 0x00ae9390
@@ -233,7 +233,7 @@ namespace SP {
 void* __cdecl GameTimeManager();                           // 0x00b3d3d0
 }
 namespace SP {
-void* __cdecl SpaceGameGet();                              // 0x00b1e500
+extern "C" void* __cdecl SpaceGameGet() throw(...);                              // 0x00b1e500
 }
 namespace SP {
 struct cSPSimulatorSpaceGame {
@@ -420,8 +420,8 @@ extern const uint32_t kTechLevelStringIds[7] = { 0x3eac039, 0x3eac03a, 0x3eac03b
 extern const uint32_t kTerraformingLevelStringIds[4] = { 0x3eac681, 0x3eac682, 0x3eac683, 0x3eac684 };            // 0x015b86f0, 4 entries
 extern const uint32_t kAnimalTypeStringIds[4] = { 0x3ebf7a8, 0x3ebf7a9, 0x3ebf7aa, 0x3ebf7ab };                   // 0x015b8700, 4 entries
 extern const uint32_t kPlantTypeStringIds[3] = { 0x3ebf7ae, 0x3ebf7ad, 0x3ebf7ac };                    // 0x015b8710, 3 entries
-extern const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
-extern const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
+extern "C" const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
+extern "C" const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
 namespace Simulator {
 class cCivTokenTranslator
 {
@@ -759,7 +759,7 @@ bool __cdecl FUN_01044920()
     cCameraController* camera = app->GetCameraController();
     cPlanetView* view = camera->GetPlanetView();
     if (view && view->FindObject(0x303154cd)) {
-        if (!FUN_00b3d4a0()->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
+        if (!((CommScreen_1044920*)SP::GetCommManager())->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
             void* game = SpaceGameGet();
             IInventory_1044920* inventory =
                 (IInventory_1044920*)((cSPSimulatorSpaceGame*)game)->GetPlayerInventory();
@@ -821,10 +821,14 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 }
 
 extern char gTerraformTuning[];
-namespace SP { void* GetTerraformTuning(); }
+namespace SP { extern "C" void* GetTerraformTuning() throw(...); }
 
 // @ 0x01049a10
 void* SP::GetTerraformTuning()
 {
     return gTerraformTuning;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_014853bc = 30.0f;  // 0x014853bc
+float _HK_REAL_ONE = 1.0f;  // 0x01485720

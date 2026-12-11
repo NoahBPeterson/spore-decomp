@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Swarm/_at_00a691c0.cpp  ?DestroyRange@RefVec@@QAEXPAPAURefObject@@0@Z  00a693f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPMovie/_at_00fc7430.cpp  ?Get@StreamF@@QAEPAXXZ  00fc8380  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

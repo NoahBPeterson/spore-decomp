@@ -14,6 +14,7 @@ extern "C" char g_14a181c[];
 #include <intrin.h>
 struct hkPhantom_s0108_e080 {  // defined in Havok/_at_01080000.cpp
     void firePhantomRemoved();  // 0x0108e300
+    void firePhantomAdded();  // 0x0108e370
 };
 
 // ---- items of slice s01082350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -207,7 +208,6 @@ class hkEntity_s0108_2350 : public hkWorldObject_s0108_2350 { public:
     uint32_t m_uid;                                    // +0xcc
 };
 class hkPhantom_s0108_2350 : public hkWorldObject_s0108_2350 { public:
-    void firePhantomAdded();                           // 0x0108e370
     // hkPhantom virtual slots after the four hkWorldObject ones (used by hkWorld_updatePhantomOverlap, 0x01082910)
     virtual void slot5() = 0;
     virtual void addOverlappingCollidable(hkLinkedCollidable_s0108_2350* c) = 0;                          // slot 6 (+0x18)
@@ -431,7 +431,6 @@ struct hkThreadMemory_s0108_3400 {
     void* mpFreeList;                                         // +0x4c
     char  mPad50[0x90 - 0x50];                                // +0x50
     int   mNumChunks;                                         // +0x90
-    void deallocateChunk(void* p, int bytes, int align);      // 0x0107db10
 };
 extern uint  g_hkThreadMemoryTls;                             // 0x016e4174
 struct hkBroadPhaseEntry {
@@ -516,7 +515,7 @@ static __forceinline void releaseArray(void* pData, int sizeInBytes, uint capaci
 {
     if ((capacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue(g_hkThreadMemoryTls);
-        pThreadMemory->deallocateChunk(pData, sizeInBytes, 0x14);
+        ((::hkThreadMemory*)pThreadMemory)->deallocateChunk(pData, sizeInBytes, 0x14);
     }
 }
 static __forceinline void releaseOpQueue(hkOpQueue* pQueue)
@@ -572,7 +571,6 @@ public:
     virtual void* allocateChunk(u32 size);  // +0x0c 0x0107daa0
     virtual void  freeStackAlloc(void* p);  // +0x10
 
-    void deallocateChunk(void* p, u32 size, int align);   // 0x0107db10
 
     u8*   m_stackCurrent;   // 0x20
     u8*   m_stackMark;      // 0x24
@@ -600,7 +598,7 @@ static void hkStackRelease(void* p) {
 }
 static void hkArrayFree(void* data, int caps, int elemSize) {
     if ((caps & 0x80000000) == 0)
-        hkThreadMemoryInstance()->deallocateChunk(
+        ((::hkThreadMemory*)hkThreadMemoryInstance())->deallocateChunk(
             data, (u32)(caps & 0x3fffffff) * (u32)elemSize, 0x14);
 }
 class hkWorld_s0108_4cf0; class hkEntity_s0108_4cf0; class hkPhantom_s0108_4cf0; class hkSimulationIsland_s0108_4cf0;
@@ -611,7 +609,7 @@ public:
 };
 void hkArrayUtil_reserveExact(void* arr, int newCap, int elemSize);   // 0x0107f4a0
 void hkArrayUtil_reserveGrow(void* arr, int elemSize);                // 0x0107f530
-void worldUpdatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
+extern "C" void hkWorld_updatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter) throw(...);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
 class hkTypedBroadPhaseDispatcher_s0108_4cf0 {
 public:
     void addPairs(void* pairs, int numPairs, const void* filter);   // 0x010cc410
@@ -619,7 +617,7 @@ public:
 void FUN_010cc560(void* a, void* b);                 // 0x010cc560
 void FUN_01209b70(int a, int b, void* c);            // 0x01209b70
 void FUN_010a39f0(void* entity);                     // 0x010a39f0
-void FUN_010fb9c0(void* entity, void* input);        // 0x010fb9c0
+extern "C" void hkAgentNnMachine_UpdateShapeCollectionFilter(void* entity, void* input) throw(...);        // 0x010fb9c0
 void FUN_0109ebc0(void* world, void* entity);        // 0x0109ebc0
 void FUN_0109e730(void* entity);                     // 0x0109e730
 void* hkMemoryAllocate(u32 size, int align);         // hkMemory::allocate
@@ -945,7 +943,7 @@ hkPhantom_s0108_2350* hkWorld_s0108_2350::addPhantom(hkPhantom_s0108_2350* phant
     m_phantoms.pushBack(phantom);
     hkWorldOperationUtil::addPhantomBP(this, phantom);
     hkWorldCallbackUtil::firePhantomAdded(this, phantom);
-    phantom->firePhantomAdded();
+    ((::hkPhantom_s0108_e080*)phantom)->firePhantomAdded();
     m_lockCount = m_lockCount - 1;
     if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
         executePendingOperations();
@@ -1190,7 +1188,7 @@ void hkWorld_s0108_3400::activateRegion(const hkAabb_s0108_3400& aabb)
     }
     if (result.mCapacityAndFlags >= 0) {
         hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue(g_hkThreadMemoryTls);
-        pThreadMemory->deallocateChunk(result.mpData, (result.mCapacityAndFlags & 0x3fffffff) * 8, 0x14);
+        ((::hkThreadMemory*)pThreadMemory)->deallocateChunk(result.mpData, (result.mCapacityAndFlags & 0x3fffffff) * 8, 0x14);
     }
 }
 
@@ -1224,7 +1222,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* ph
     hkTimerEnd("StUpdateOverlaps");
     for (int i = 0; i < overlaps.m_size; i++) {
         if (overlaps.m_data[i].m_b != handle)
-            worldUpdatePhantomOverlap(phantom, overlaps.m_data[i].m_b->owner(), m_collisionFilter);
+            hkWorld_updatePhantomOverlap(phantom, overlaps.m_data[i].m_b->owner(), m_collisionFilter);
     }
 
     if (mode != 0) {
@@ -1274,7 +1272,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
             char* owner = (char*)overlaps.m_data[i].m_b->owner();
             if (owner[0x18] == 2) {
                 int* collidable = (int*)(owner + *(int*)(owner + 0x10));
-                worldUpdatePhantomOverlap(collidable, &entity->m_collidable, m_collisionFilter);
+                hkWorld_updatePhantomOverlap(collidable, &entity->m_collidable, m_collisionFilter);
                 if (collectionMode != 0)
                     (*(void(**)(void))(*collidable + 0x28))();
                 overlaps.m_size -= 1;
@@ -1317,7 +1315,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
             i -= 1;
             *(u8*)(*(int*)((char*)entity + 0x5c) + 0x26) = 1;
         } else if (collectionMode == 1) {
-            FUN_010fb9c0(entries[i].m_objectA, m_collisionInput);
+            hkAgentNnMachine_UpdateShapeCollectionFilter(entries[i].m_objectA, m_collisionInput);
         }
     }
 

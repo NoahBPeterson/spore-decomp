@@ -5,7 +5,7 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned char g_01582786, g_0169defc;
+extern unsigned char g_01582786, g_169defc;  // 0x0169defc
 extern "C" void fn_00692ca0();
 extern "C" void fn_00ac8050();
 extern "C" void fn_00572840();
@@ -15,7 +15,7 @@ extern "C" void fn_00b1fbf0();
 extern "C" void fn_00675ca0();
 extern "C" void fn_00c2e4e0();
 extern "C" void fn_00692fb0();
-extern "C" void fn_00ac88f0();
+extern "C" void FUN_00ac88f0() throw(...);
 extern "C" void fn_006930b0();
 extern "C" void fn_00694fc0();
 extern "C" void fn_00acbb80();
@@ -23,7 +23,7 @@ extern "C" void fn_00692ff0();
 extern "C" void fn_00694ee0();
 extern "C" void fn_00aff840();
 extern "C" void fn_00aff870();
-extern "C" void fn_00692fd0();
+extern "C" void ParseInt64_00692fd0() throw(...);
 extern "C" void fn_00694ec0();
 extern "C" void fn_00595a70();
 extern "C" void fn_00c143c0();
@@ -65,7 +65,7 @@ struct FeedbackWriter;
 struct FeedbackMap;
 void AssignVariantString8(StrBuf* dst, void* v);                                    // 0x00694c10
 void ReadWorldMap(Reader* pReader, WorldMap* pMap);                                 // 0x00de7200
-bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap);  // 0x00de7330
+extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap) throw(...);  // 0x00de7330
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 extern "C" void FUN_00572810();
 extern "C" void FUN_0057cde0();
@@ -137,18 +137,18 @@ cStimulus g_wasMotherStimulus;                    // 0x0169f1bc
 // @ 0x01363fe0
 void FUN_01363fe0()
 {
-    g_0169defc = g_01582786;
+    g_169defc = g_01582786;
 }
 
 // @ 0x01364240
 void FUN_01364240()
 {
     g_015829b8 = T("mCurrentBrainLevel", 0xb4177e0eu, 0x0, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
-    g_015829f4 = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, fn_00692ca0, fn_00572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
+    g_015829f4 = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, fn_00692ca0, fn_00572810, FUN_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
     g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
     g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, fn_00692ca0, fn_00572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
-    g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, fn_00692ca0, fn_00572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
-    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, fn_00692ca0, fn_00aff840, fn_00aff870, fn_00692fd0, fn_00694ec0, fn_00b1fbf0, fn_00595a70);
+    g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, fn_00692ca0, fn_00572810, FUN_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
+    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, fn_00692ca0, fn_00aff840, fn_00aff870, ParseInt64_00692fd0, fn_00694ec0, fn_00b1fbf0, fn_00595a70);
     g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, fn_00692ca0, fn_00c143c0, fn_00c143e0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00ac8050);
 }
 
@@ -359,3 +359,12 @@ void init_15a3a60()
     a.mLocation = 0;
     g_scenarioTerrainAttributes[3] = a;
 }
+
+// globals this file uses, with the values the game starts with
+T g_015829b8;  // 0x015829b8
+T g_015829f4;  // 0x015829f4
+T g_01582a30;  // 0x01582a30
+T g_01582a6c;  // 0x01582a6c
+T g_01582aa8;  // 0x01582aa8
+Attribute g_spaceGameDataAttributes[6];  // 0x015a38b8
+Attribute g_scenarioTerrainAttributes[4];  // 0x015a3a60

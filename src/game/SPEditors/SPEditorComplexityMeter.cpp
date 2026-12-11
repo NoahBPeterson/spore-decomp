@@ -37,7 +37,7 @@ extern float    g_highlightRGB[3];     // @ 0x0150f738
 
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace EA {
 namespace Messaging {
 int RemoveHandler(void* server, void* owner, void* userData, int n, int flags);   // @ 0x00571db0
@@ -116,8 +116,6 @@ public:
     cSPVerbIconRollover_s005a_6e60();
     cSPVerbIconRollover_s005a_6e60* ctor();                   // @ 0x006051d0 (returns this)
     void UpdateCurve();                            // @ 0x006052f0
-    void SetPositionAndOffset(float a, float b, float c, float d);  // @ 0x008283a0
-    void* GetRootWindow();                         // @ 0x00828100
 };
 class IRolloverTarget {
 public:
@@ -474,13 +472,13 @@ bool SP::cSPEditorComplexityMeter_s005a_6e60::SetValueTextForRollover(void* unus
             float dx = (scr[2] - scr[0]) * 0.025f;
             float dy = (scr[3] - scr[1]) * 0.033333335f;
 
-            IWindow_s005a_6e60* root = (IWindow_s005a_6e60*)f40->GetRootWindow();
+            IWindow_s005a_6e60* root = (IWindow_s005a_6e60*)((cSPUIPropertyLayout*)f40)->GetRootWindow();
             if (root != 0) {
                 const float* rr = root->GetRect38();
                 dx = -(rr[2] - rr[0]) - dx;
             }
             f40->UpdateCurve();
-            f40->SetPositionAndOffset(0.0f, 0.0f, dx, dy);
+            ((cSPUIPropertyLayout*)f40)->SetPositionAndOffset(0.0f, 0.0f, dx, dy);
         }
     }
     return false;

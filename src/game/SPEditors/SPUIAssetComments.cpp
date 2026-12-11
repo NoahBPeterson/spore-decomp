@@ -14,7 +14,7 @@ extern "C" char g_1525ba4[];
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
-extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
+extern "C" int64_t __cdecl FUN_0092d710(wchar_t*, int, int) throw(...);
 extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
@@ -28,7 +28,7 @@ extern char g_vtbl_cEditorResource[];               // 0x013eb938
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cSPUIAssetVerbs.h"
 void operator delete[](void*);  // 0x00f47380
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
 extern uint32_t g_140042c;             // 0x0140042c: value word written into a fresh FlagKey
 extern void* gEmptyBucketArray;                                                  // 0x154df28 (empty hashtable sentinel)
@@ -45,7 +45,7 @@ struct PBase2 {
     PBase2() : mRef(0) {}
 };
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
-extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
+extern "C" int64_t __cdecl FUN_0092d710(wchar_t*, int, int) throw(...);
 extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
@@ -74,7 +74,7 @@ struct cSPUIAssetComments_s0064_dbd0 : PBase1, PBase2 {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void* __cdecl AuthManager();             // FUN_00607a60
 extern "C" void  __cdecl FUN_4e0850(void*, const wchar_t*, int64_t);
-extern "C" int64_t __cdecl PollenGetURL(uint32_t, void*);    // FUN_006214c0
+extern "C" int64_t __cdecl GetURL(uint32_t, void*) throw(...);    // FUN_006214c0
 
 // @ 0x0064e170
 SP::cSPUIAssetComments_s0064_dbd0::cSPUIAssetComments_s0064_dbd0() : mFrameSet((EA::UTFWinExtras::cXHTMLFrameSet::FrameFactoryFn)FUN_00623f40)
@@ -147,7 +147,7 @@ bool SP::cSPUIAssetComments_s0064_dbd0::DoMessage(void* sender, int* msg)
             if (wcsncmp((const wchar_t*)*pp, (const wchar_t*)g_sporeprofile, g_sporeprofileLen) == 0) {
                 wchar_t* rest = (wchar_t*)(*pp + g_sporeprofileLen * 2);
                 if (rest) {
-                    int64_t parsed = StrtoU6416(rest, 0, 10);
+                    int64_t parsed = FUN_0092d710(rest, 0, 10);
                     void* ms = MessageServer();
                     ((void(__thiscall*)(void*, uint32_t, int64_t*, int))VT(ms)[0x14 / 4])(ms, 0x6299932, &parsed, 0);
                 }
@@ -200,10 +200,13 @@ bool SP::cSPUIAssetComments::LoadAssetComments(unsigned __int64 a1)
     buf[0] = 0x1667bac;
     buf[1] = 0x1667bac;
     buf[2] = 0x1667bae;
-    PollenGetURL(0x53f0df9, buf);
+    GetURL(0x53f0df9, buf);
     int64_t val = *(int64_t*)(buf + 4);
     FUN_4e0850(buf + 2, L"%I64u", val);
     void* ms = MessageServer();
     (void)ms;
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_sporeprofileLen = 0;  // 0x015f9a28

@@ -68,10 +68,10 @@ using SP::cGameNounManager;
 
 // ---- items of slice s00af7c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;     // 0x01485378 (0.0f, loaded from memory by the original)
-extern const float kDefaultPointX;     // 0x016e42d0
-extern const float kDefaultPointY;     // 0x016e42d4
-extern const float kDefaultPointZ;     // 0x016e42d8
-extern const float kDefaultPointW;     // 0x016e42dc
+extern "C" const float hkVector4_zero;     // 0x016e42d0
+extern "C" const float kDefaultPointY;     // 0x016e42d4
+extern "C" const float kDefaultPointZ;     // 0x016e42d8
+extern "C" const float kDefaultPointW;     // 0x016e42dc
 extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
 Vector3* normalized_safe(Vector3* out, const Vector3* v);   // 0x00449c20 (cdecl)
 struct IProps;
@@ -187,8 +187,8 @@ public:
 
     int* Find(int* out, int value);              // 0x00496140
 };
-void SurfaceSweepQuery(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
-                       cContactRecord* out, int zero);                                    // 0x00b669b0
+extern "C" void FUN_00b669b0(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
+                       cContactRecord* out, int zero) throw(...);                                    // 0x00b669b0
 Vector4* DirectionToPoint(Vector4* out, const Vector4* dir);                              // 0x00b65710
 class cContactProxy {
 public:
@@ -409,7 +409,6 @@ class cEntityListener {
   float mac;                  // +0xac
   int mb0, mb4;               // +0xb0
 
-  void Attach(int, int, int);          // 0xaf8840
   void AddId(unsigned int id);         // 0xaf9ac0
   void RemoveId(unsigned int id);      // 0xaf9b00
   cEntityListener();                   // 0xaf9b50
@@ -672,7 +671,7 @@ void cContactProxy::Update(bool useLocal, float extra)
         dir.y = out.mPoint.y;
         dir.z = out.mPoint.z;
         dir.w = out.mPoint.w;
-        out.mPoint.x = kDefaultPointX;
+        out.mPoint.x = hkVector4_zero;
         out.mPoint.y = kDefaultPointY;
         out.mPoint.z = kDefaultPointZ;
         out.mType = 0;
@@ -690,14 +689,14 @@ void cContactProxy::Update(bool useLocal, float extra)
     in.m_f14 = m_fAC;
     out.mpPoint = &buf;
 
-    SurfaceSweepQuery(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
+    FUN_00b669b0(&in, mpB4, mpB0, &mpCtx9c, !useLocal, &out, 0);
     SetFromSource(&out);
 }
 
 // @ 0x00af9aa0
 void SP::cListenerHolder::Detach(int unused)
 {
-  m_pListener->Attach(0, 0, 0);
+  ((cContactProxy*)m_pListener)->SetEntity(0, 0, 0);
 }
 
 // @ 0x00af9ac0
@@ -757,7 +756,7 @@ SP::cEntityListener::cEntityListener()
 // @ 0x00af9ca0
 void SP::cEntityListener::Destroy()
 {
-  Attach(0, 0, 0);
+  ((cContactProxy*)this)->SetEntity(0, 0, 0);
   if ((m9c.m_capacityAndFlags & 0x80000000) == 0) {
     int count = m9c.m_capacityAndFlags & 0x3fffffff;
     hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);

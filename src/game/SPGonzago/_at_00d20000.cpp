@@ -19,11 +19,17 @@ using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+class cTool;
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 namespace SP {
 struct cRoundedQueue {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
     void Append(float);  // 0x00d2d560
 }; }
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -92,7 +98,7 @@ struct AbilityCreature {
     int            FUN_00c22dc0();             // 0x00c22dc0
 };
 struct cTribe {
-    int   GetToolOfType(int type);             // 0x00c8f6e0
+    cTool* GetToolOfType(int);             // 0x00c8f6e0
 };
 typedef void         (__thiscall *TerrainCursorGetObjectsVfn)(void*, SpatialVec*);  // 0x00b30d70 result vftable slot 0x5c
 typedef void*        (__thiscall *SpatialCastVfn)(void*, unsigned);                 // cSpatialObject vftable slot 0xb8
@@ -115,7 +121,6 @@ public:
 class cGameNounManager_s00d2_dd20 {
 public:
     cAvatar*        GetAvatar();                     // 0x00b1fdb0
-    cTerrainSphere* GetCurrentTerrainSphere();       // 0x00f67d90
 };
 class cAvatarMood {
 public:
@@ -330,7 +335,7 @@ void cCreatureModeEventSink::Update(float value)
 // @ 0x00d2e410
 double GetTierBaseHeight(int tier)
 {
-    float base = ((cGameNounManager_s00d2_dd20*)SP::NounManager())->GetCurrentTerrainSphere()->mHeight;
+    float base = ((cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->mHeight;
     switch (tier) {
     case 1:
         base = base - kTier0Height;

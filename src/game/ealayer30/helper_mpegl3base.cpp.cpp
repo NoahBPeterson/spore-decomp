@@ -232,7 +232,7 @@ static __forceinline void i_stereo_k_values(float k[2][kLines], unsigned int is_
 // ---- items of slice s0116e4f0 end
 
 // ---- items of slice s011666d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kImdctWindows[4][36];  // 0x014d7370
+extern "C" const float kImdctWindows[4][36];  // 0x014d7370
 extern "C" void* __cdecl memset(void* pDst, int nValue, unsigned int nBytes);
 void HELPER_Imdct12X1(float* pOut, float* pIn);
 extern void* (*const g_pfnAudioAlloc)(unsigned int nBytes);
@@ -426,7 +426,7 @@ struct Resampler {
 };
 }
 namespace Snd {
-void FUN_01173100(void* state);                                        // 0x01173100
+extern "C" void Clear8(void* state) throw(...);                                        // 0x01173100
 }
 namespace Snd {
 void FUN_01173130(void* state, int count, float* out0, float* out1);   // 0x01173130
@@ -499,7 +499,6 @@ namespace audio {
 namespace core {
 class System_s0116_efb0 {
 public:
-    void* Alloc(int size, const char* name, int align, int flags);  // 0x0112c820
 };
 }
 }
@@ -1104,7 +1103,7 @@ int FUN_01168580(Resampler* self)
     self->field_1b = 0;
     self->field_04 = 0;
     self->process = FUN_01168520;
-    FUN_01173100(&self->step);
+    Clear8(&self->step);
     return 0;
 }
 }  // namespace Snd
@@ -2157,7 +2156,7 @@ void cMpegHybridDecoder::Hybrid(int gr, int ch, float* buf)
     __declspec(align(16)) float tmp[0x240 / 4];
 
     if (mpHybridHistory == 0) {
-        mpHybridHistory = (float*)g_audioSystem->Alloc(mChannels * 0x900, "MP3HybridHistory", 0x10, 0);
+        mpHybridHistory = (float*)((rw::audio::core::System*)g_audioSystem)->Alloc(mChannels * 0x900, "MP3HybridHistory", 0x10, 0);
         if (mpHybridHistory == 0) {
             // The original stores a zero dword here (the Alloc result was already 0 in EAX);
             // an integer store keeps the same bytes without touching XMM.

@@ -13,6 +13,14 @@
 #include "EA/ArgScript/cIBlockCommand.h"
 #include <string.h>
 #include <intrin.h>
+namespace EA {
+namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedB(int, int, void*);  // 0x00a6f0d0
+}; } }
+struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
+    void InstallA(char const*, int, int);  // 0x00a6f9c0
+};
 void operator delete[](void*);  // 0x00f47380
 
 using EA::ArgScript::cError;
@@ -26,7 +34,7 @@ extern const char* gCmdKeySplitKernelOffset;        // 0x0153f1b8
 extern const char* gCmdKeySplitKernelRadius;        // 0x0153f1bc
 extern const char* gCmdKeySplitKernelDirection;     // 0x0153f1c0
 extern const char* gCmdKeySplitKernelOrigin;        // 0x0153f1c4
-extern const cSPVector3 gDefaultVector;             // 0x01638c48
+extern "C" const cSPVector3 gDefaultVector_1638c48;             // 0x01638c48
 
 int gSplitModelKernelInfoA = 0;                  // 0x01675c54
 int gSplitModelKernelInfoB = 0;                  // 0x01675c58
@@ -39,7 +47,7 @@ int gSplitControllerGuiFunc = 0;                 // 0x016763e0
 int gSplitControllerFlagA = 0;                   // 0x016763e8
 int gSplitControllerFlagB = 0;                   // 0x016763ec
 
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
 namespace EA {
 namespace ArgScript {
@@ -55,8 +63,6 @@ extern void* kDescriptionVtable[];                                              
 
 class cEffectsParser {
 public:
-    void* GetInheritedDescription(const char* const* argv, int count, int type);             // 0x00a6f0d0
-    void InstallDescription(const char* name, int type, void* desc);                         // 0x00a6f9c0
 };
 }  // namespace Swarm
 }  // namespace EA
@@ -330,7 +336,7 @@ void cSplitControllerEffectCommand::OnEndBlock(bool atEnd)
 {
     if (!atEnd) {
         cMapDescription* desc = new (operator new[](sizeof(cMapDescription), "Swarm", 0, 0, 0, 0)) cMapDescription();
-        mpEffectsParser->InstallDescription(mName.mpBegin, 0x29, desc);
+        ((::DescInstaller*)mpEffectsParser)->InstallA(mName.mpBegin, 0x29, (int)(desc));
     }
 }
 
@@ -399,7 +405,7 @@ void cSafeDynamicKernelStorage::SetOrigin(const cSPVector3& value, const cSPVect
     throw cError("Either type not specified or type does not support this parameter");
 }
 
-void cSafeDynamicKernelStorage::SetRadius(float value, float variation)
+inline void cSafeDynamicKernelStorage::SetRadius(float value, float variation)
 {
     if (mKernelType == 1) {
         mKernelData.sphere->radius = value;
@@ -510,7 +516,7 @@ void cSplitControllerEffectCommand::Execute(EA::ArgScript::cArguments& args)
     while (*end) ++end;
     mName.assign(start, end);
     if (count > 1)
-        mpEffectsParser->GetInheritedDescription(argv, count, 0x29);
+        ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)(argv), count, (void*)(0x29)));
     RetailParser(mParser)->StartBlock(this);
 }
 
@@ -614,7 +620,7 @@ void cSplitModelKernelNormalCommand::Execute(EA::ArgScript::cArguments& args)
         cSPVector3 variation = mParser->ParseVector3(optionArgs[0]);
         mState->mDesc.mData.SetNormal(value, variation);
     } else {
-        mState->mDesc.mData.SetNormal(value, gDefaultVector);
+        mState->mDesc.mData.SetNormal(value, gDefaultVector_1638c48);
     }
 }
 
@@ -628,7 +634,7 @@ void cSplitModelKernelOriginCommand::Execute(EA::ArgScript::cArguments& args)
         cSPVector3 variation = mParser->ParseVector3(optionArgs[0]);
         mState->mDesc.mData.SetOrigin(value, variation);
     } else {
-        mState->mDesc.mData.SetOrigin(value, gDefaultVector);
+        mState->mDesc.mData.SetOrigin(value, gDefaultVector_1638c48);
     }
 }
 
@@ -642,7 +648,7 @@ void cSplitModelKernelDirectionCommand::Execute(EA::ArgScript::cArguments& args)
         cSPVector3 variation = mParser->ParseVector3(optionArgs[0]);
         mState->mDesc.mData.SetDirection(value, variation);
     } else {
-        mState->mDesc.mData.SetDirection(value, gDefaultVector);
+        mState->mDesc.mData.SetDirection(value, gDefaultVector_1638c48);
     }
 }
 
@@ -662,7 +668,7 @@ void cSplitModelKernelEffectCommand::Execute(EA::ArgScript::cArguments& args)
     mData = emptyStorage;
     if (count > 1) {
         cSplitModelKernelDescription* inherited = static_cast<cSplitModelKernelDescription*>(
-            mpEffectsParser->GetInheritedDescription(argv, count, 0x10));
+            ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)(argv), count, (void*)(0x10))));
         if (inherited)
             mData = inherited->mData;
     }

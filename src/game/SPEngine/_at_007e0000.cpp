@@ -10,10 +10,13 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm { struct cSurfaceRec; } }
 namespace EA { namespace Swarm { EA::Swarm::cSurfaceRec* UninitCopySurfaceRecs(EA::Swarm::cSurfaceRec*, EA::Swarm::cSurfaceRec*, EA::Swarm::cSurfaceRec*); } }  // 0x00a88250
-char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
 // unnamed retail callees and globals (address in the comment)
@@ -21,7 +24,7 @@ extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
 
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
     uint16_t mFlags;        // +0x00
@@ -84,7 +87,7 @@ virtual void v4();
 virtual void v5();
     virtual void v6(int a, int b);   // +0x18
 };
-    void* operator new(unsigned int, char*, int, int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007e06b0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -174,7 +177,7 @@ struct VolState : MidBase, VBaseC {
   ~VolState() throw();
   void UpdateFromFrame(int a, void* frame);
 };
-extern void* operator new(unsigned size, const char* name, int, int, const char*, int);  // 0x00f473a0
+extern void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct SPTLite {
   void PreTransformBy(int a);                                    // 0x00537f40
   void AssignFrom(const void* src);                              // 0x00537dc0
@@ -261,12 +264,11 @@ struct UIntVector {          // eastl::vector<unsigned int, sp_vector_allocator>
   unsigned* mpBegin;
   unsigned* mpEnd;
   unsigned* mpCapacity;
-  void DoInsertValue(unsigned* position, const unsigned& value);   // 0x004558a0
   void push_back(const unsigned& value) {
     if (mpEnd < mpCapacity)
       new (mpEnd++) unsigned(value);
     else
-      DoInsertValue(mpEnd, value);
+      ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
   }
 };
 struct Edge {

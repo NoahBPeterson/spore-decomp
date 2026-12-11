@@ -5,6 +5,12 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+struct Hashtable {  // defined in SPAudio/eapdinstancemanager.cpp
+    void* InsertParam(unsigned int*);  // 0x00a66070
+};
+namespace EA { namespace Audio { namespace Eapd { int SendSymbolToAll(void*); } } }  // 0x00a64820
+namespace EA { namespace Audio { namespace Eapd { int SendSymbolList(void*); } } }  // 0x00a64870
+namespace EA { namespace Audio { namespace Eapd { int SendFloatToAll(void*); } } }  // 0x00a647b0
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
@@ -31,9 +37,6 @@ extern "C" void*         gGroupMapVtbl[];       // 0x01455668
 extern "C" AllocatorVtbl gInstanceManagerVtbl;  // 0x014556c0
 extern "C" void*         gEmptyBucketSentinel[];// 0x0154df28
 
-extern "C" void SendFloatToAll();               // 0x00a647b0
-extern "C" void SendSymbolToAll();              // 0x00a64820
-extern "C" void SendSymbolList();               // 0x00a64870
 
 extern "C" void* memset_f(void* d, int c, unsigned n); // 0x011e073e
 
@@ -94,13 +97,13 @@ struct PgSymbol {              // t_symbol: by-value pair (hash, name pointer)
 };
 
 extern PgSymbol gEmptySymbol;         // 0x0167589c
-extern PgSymbol gGroupOverrideSymbol; // 0x01675874
+extern "C" PgSymbol gGroupOverrideSymbol; // 0x01675874
 
-PgSymbol* canvas_realizedollar2(PgSymbol* out, void* glist);    // 0x00a4a5d0
-void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600
+extern "C" PgSymbol* canvas_findtext(PgSymbol* out, void* glist) throw(...);    // 0x00a4a5d0
+extern "C" void      glist_getname(PgSymbol* out, void* glist) throw(...);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
 PgSymbol* gensym(PgSymbol* out, const char* s);                 // 0x00a675f0
-void      pd_free(void* p);                                     // 0x00a493d0
+extern "C" void      pd_free(void* p) throw(...);                                     // 0x00a493d0
 
 struct VirtualStlAllocator {
     virtual void  Slot0();
@@ -267,7 +270,7 @@ struct CallbackManager {
     __declspec(noinline) void ClearLists(void* owner);                                // 0x00a646a0
 };
 
-CallbackManager* SystemGetCallbackManager(); // 0x00a67ce0 (EA::Audio::Eapd::System::GetCallbackManager)
+extern "C" CallbackManager* FUN_00a67ce0() throw(...); // 0x00a67ce0 (EA::Audio::Eapd::System::GetCallbackManager)
 
 // ---- Small 0x28-byte hashtables (Instance::mGroups and GroupMap::mGroups) ----
 class AnyGroup {
@@ -341,7 +344,6 @@ struct InputHashTableBase {
     __declspec(noinline) InputHashTableBase* Construct(const StlAllocator* nameSlot);                  // 0x00a64f80
     __declspec(noinline) InputHashTableBase* InitNamed(const StlAllocator* nameSlot, const char* name);// 0x00a65180
     __declspec(noinline) void Dispose();                                                               // 0x00a65000
-    void           ResizeBuckets(uint32_t newCount);                                                   // 0x00a64ad0
     void           DisposeArray(InputHashNode** arr, uint32_t n);                                      // 0x00a64c50
     InputHashIter* EraseNode(InputHashIter* out, InputHashNode* node, InputHashNode** bucket);         // 0x00a64cf0
     InputInsertResult* Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey); // 0x00a64d70
@@ -381,7 +383,6 @@ struct GroupHashTableBase {
     void     Resize(uint32_t newCount);                                                                // 0x00a64ad0
     uint32_t Erase(uint32_t* key);                                                                     // 0x00a64be0
     void     FindNode(GroupHashIter* out, const uint32_t* key);                                        // 0x00685f30
-    void     Insert(GroupInsertResult* out, const GroupHashNode* pair, const uint32_t* pKey);          // 0x00a64d70
 };
 
 struct GroupHashTable {
@@ -392,7 +393,6 @@ struct GroupHashTable {
     HashPolicy               mPolicy;       // +0x10
     VirtualStlAllocatorOwned mAlloc;        // +0x1c
 
-    void DisposeArray(GroupHashNode** arr, uint32_t n); // 0x00a64a50
     ~GroupHashTable();                                  // 0x00a64b70
 };
 
@@ -601,7 +601,6 @@ public:
     uint32_t                mnNextResize;    // +0x18
     FixedHashtableAllocator mAlloc;          // +0x1c
 
-    InstanceValue*    InsertParam(uint32_t* key);                                                    // 0x00a66070
     void              InstanceMapInit(const char* name);                                             // 0x00a66260
     InstanceMapNode** AllocBuckets20(uint32_t n);                                                    // 0x00a65960
     InstanceMapNode** Rehash20(uint32_t newCount);                                                   // 0x00a659e0
@@ -744,7 +743,7 @@ AnyGroup* Instance::CreateGroup(uint32_t* sym, void* a3, void* a4, uint32_t a5)
     pair.mpGroup = group;
     pair.mpNext  = 0;
     GroupInsertResult res;
-    mGroups.Insert(&res, &pair, 0);
+    ((EA::Audio::Eapd::InputHashTableBase*)&mGroups)->Insert((EA::Audio::Eapd::InputInsertResult*)&res, (EA::Audio::Eapd::InputHashNode const*)&pair, 0);
     return group;
 }
 
@@ -818,7 +817,7 @@ PgSymbol* GetGroupSymbol(PgSymbol* out)
     void* canvas = EA::Audio::Eapd::canvas_getcurrent();
     if (canvas != 0) {
         PgSymbol tmp;
-        PgSymbol* r = canvas_realizedollar2(&tmp, canvas);
+        PgSymbol* r = canvas_findtext(&tmp, canvas);
         PgSymbol v;
         v.mHash = r->mHash;
         v.mpName = r->mpName;
@@ -897,7 +896,7 @@ InputChannel* InputChannel::Init(InputObject* entry)
 namespace EA { namespace Audio { namespace Eapd {
 __declspec(noinline) void InputChannel::ResetAndClear()
 {
-    CallbackManager* sys = SystemGetCallbackManager();
+    CallbackManager* sys = FUN_00a67ce0();
     sys->ClearLists(this);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -952,8 +951,8 @@ bool InputChannel::MakeFloatHandler(float value)
 {
     bool ok = false;
     if (mType == 0) {
-        CallbackManager* sys = SystemGetCallbackManager();
-        CallbackNode* e = sys->NewEntryNode(this, SendFloatToAll);
+        CallbackManager* sys = FUN_00a67ce0();
+        CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendFloatToAll);
         if (e) {
             e->mKind = 1;
             e->mFloat = value;
@@ -972,8 +971,8 @@ bool InputChannel::MakeSymbolHandler(const char* name)
     if (mType == 1) {
         PgSymbol sym;
         gensym(&sym, name);
-        CallbackManager* sys = SystemGetCallbackManager();
-        CallbackNode* e = sys->NewEntryNode(this, SendSymbolToAll);
+        CallbackManager* sys = FUN_00a67ce0();
+        CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendSymbolToAll);
         if (e) {
             e->mKind = 2;
             e->mSymHash = sym.mHash;
@@ -991,8 +990,8 @@ bool InputChannel::MakeListHandler()
 {
     bool ok = false;
     if (mType == 2) {
-        CallbackManager* sys = SystemGetCallbackManager();
-        CallbackNode* e = sys->NewEntryNode(this, SendSymbolList);
+        CallbackManager* sys = FUN_00a67ce0();
+        CallbackNode* e = sys->NewEntryNode(this, (void (__cdecl*)())&EA::Audio::Eapd::SendSymbolList);
         if (e)
             ok = true;
     }
@@ -1045,7 +1044,7 @@ void GroupHashTableBase::Resize(uint32_t newCount)
 namespace EA { namespace Audio { namespace Eapd {
 GroupHashTable::~GroupHashTable()
 {
-    DisposeArray(mpBucketArray, mnBucketCount);
+    ((EA::Audio::Eapd::GroupHashTableBase*)this)->DisposeArray(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1)
         mAlloc.Free(mpBucketArray);
@@ -1176,7 +1175,7 @@ InputInsertResult* InputHashTableBase::Insert(InputInsertResult* __restrict out,
     if (check.mbChanged)
     {
         idx = key % check.mnNewCount;
-        ResizeBuckets(check.mnNewCount);
+        ((EA::Audio::Eapd::GroupHashTableBase*)this)->Resize(check.mnNewCount);
     }
 
     fresh->mpNext = mpBucketArray[idx];
@@ -1300,7 +1299,7 @@ void Instance::Destroy()
         } while (mGroups.mpBucketArray[mGroups.mnBucketCount] != node);
     }
 
-    CallbackManager* owner = SystemGetCallbackManager();
+    CallbackManager* owner = FUN_00a67ce0();
     owner->ClearLists(this);
 
     mGroupMap.mGroups.Dispose();
@@ -1550,7 +1549,7 @@ Instance* InstanceManager::AddInstance(void* glist)
         mCurId2 = 0xffffffffu;
         return 0;
     }
-    InstanceValue* v = mBindings.InsertParam(&mCurId2);
+    InstanceValue* v = ((InstanceValue*)((Hashtable*)&mBindings)->InsertParam(&mCurId2));
     v->mId = mCurId2;
     v->mpInstance = inst;
     CursorValue sym;

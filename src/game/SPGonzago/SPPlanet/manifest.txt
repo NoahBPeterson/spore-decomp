@@ -99,7 +99,6 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?Write@VisiblePlanet@@QAE_NPAX@Z  00c6ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Write2@VisiblePlanet@@QAE_NPAX@Z  00c70010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Read@VisiblePlanet@@QAE_NPAX@Z  00c70090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  ?InsertionSortVec3Pointers@@YAXPAPAUVec3@@0MMM@Z  00b00b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?InsertionSortByDistance_Positioned@@YAXPAPAUcPositionedObject@@0PBUVec3@@@Z  00b00820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?InsertionSortByDistance_Node@@YAXPAPAUcNode@@0MMM@Z  00b009b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?erase@PoolVec@@QAEPAUPoolElem_s00b0_a590@@PAU2@0@Z  00b0aee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -111,3 +110,12 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?copyNode@RBTree@@QAEPAXPAUPoolElem@@0@Z  00b05000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?F05d80@RefVec@@QAEPAXPAX@Z  00b05d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?ReadTreeRefVector@Stream@@SAXPAU1@PAUTreeVec_s00b0_a310@@@Z  00b0a310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$insertion_sort@PAUcSortPoint@@UcNearestPointFirst@@@eastl@@YAXPAPAUcSortPoint@@0UcNearestPointFirst@@@Z  00b00b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$insertion_sort_simple@PAUcSortPoint@@UcNearestPointFirst@@@eastl@@YAXPAPAUcSortPoint@@0UcNearestPointFirst@@@Z  00b00c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$partial_sort@PAUcSortPoint@@UcNearestPointFirst@@@eastl@@YAXPAPAUcSortPoint@@00UcNearestPointFirst@@@Z  00b047b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$quick_sort_impl@PAUcSortPoint@@UcNearestPointFirst@@@eastl@@YAXPAPAUcSortPoint@@0HUcNearestPointFirst@@@Z  00b055c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$sort@PAUcSortPoint@@UcNearestPointFirst@@@eastl@@YAXPAPAUcSortPoint@@0UcNearestPointFirst@@@Z  00b06420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$get_partition@PAUcNode@@UcNearestNodeFirst@@@eastl@@YAPAPAUcNode@@PAPAU1@0PAU1@UcNearestNodeFirst@@@Z  00b03a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$partial_sort@PAUcNode@@UcNearestNodeFirst@@@eastl@@YAXPAPAUcNode@@00UcNearestNodeFirst@@@Z  00b04670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$quick_sort_impl@PAUcNode@@UcNearestNodeFirst@@@eastl@@YAXPAPAUcNode@@0HUcNearestNodeFirst@@@Z  00b054a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$sort@PAUcNode@@UcNearestNodeFirst@@@eastl@@YAXPAPAUcNode@@0UcNearestNodeFirst@@@Z  00b06340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -5,11 +5,13 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+struct S_00a47f90;
+extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
-namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
-void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
+extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Audio::Eapd::t_class*, void*, ::EA::Audio::Eapd::t_symbol, int); } } }  // 0x00a48a30
@@ -225,7 +227,6 @@ t_class*  class_new(t_symbol name, void* newmethod, void* freemethod,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool      class_addanything(t_class* c, void* fn);                     // 0xa47f90
 }
 }
 }
@@ -238,7 +239,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*     pd_new(t_class* c);                                          // 0xa49390
+extern "C" void*     pd_new(t_class* c) throw(...);                                          // 0xa49390
 }
 }
 }
@@ -369,7 +370,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void guiconnect_signoff(t_guiconnect* gc)
 {
     if (gc->gc_target == 0) {
-        sys_vgui((unsigned)(size_t)gc, gc->gc_symA.s_hash, (unsigned)(size_t)gc->gc_symA.s_name);
+        sys_vgui_00a671b0((unsigned)(size_t)gc, gc->gc_symA.s_hash, (unsigned)(size_t)gc->gc_symA.s_name);
         gc->gc_symA = gEmptySymbol;
         EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)gc);
     }
@@ -398,7 +399,7 @@ bool g_guiconnect_setup()
     s = gensym(&tmp, "guiconnect");
     spGuiconnectClass = class_new(*s, 0, (void*)guiconnect_unlink, 0x3c, 1, 0);
     ok = (spGuiconnectClass != 0);
-    ok &= class_addanything(spGuiconnectClass, (void*)guiconnect_anything);
+    ok &= FUN_00a47f90((S_00a47f90*)spGuiconnectClass, (void*)guiconnect_anything);
     s = gensym(&tmp, "signoff");
     ok &= EA::Audio::Eapd::class_addmethod(spGuiconnectClass, (void*)guiconnect_signoff, *s, 0);
     guiconnectlist = 0;

@@ -36,12 +36,12 @@ void* tsi_AllocMem(tsiMemObject* mem, uint32 size);                 // 0x008d126
 void* tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);      // 0x008d1330
 void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 void  tsi_Error(void*, int);                                        // 0x008d10c0
-void  ff_KernShellSort(void* pairs, int n);                         // 0x008cfac0
+extern "C" void  FF_SortMapRecords(void* pairs, int n) throw(...);                         // 0x008cfac0
 
 void  Delete_GlyphClass(void* g);                                   // 0x008b0280
 int   get_using_uint16_hashClass(void*, int, void*);                // 0x008d1ac0
-T1CharStrings* T1NewCharStrings(tsiMemObject* mem, int count, void* callback, T1Class* owner); // 0x008d1a00
-void  T1AddCharString(T1CharStrings* table, uint32 name, uint16 code, uint16 length); // 0x008d1c50
+extern "C" T1CharStrings* New_hashClass(tsiMemObject* mem, int count, void* callback, T1Class* owner) throw(...); // 0x008d1a00
+extern "C" void  put_hashClass(T1CharStrings* table, uint32 name, uint16 code, uint16 length) throw(...); // 0x008d1c50
 uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
 
 int16 ReadInt16(void*);                                             // 0x008cc190
@@ -1476,7 +1476,7 @@ void ParseT1CharStrings(T1Class* t)
     t->glyphMap = static_cast<int16*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 2));
     t->adobeCodes = static_cast<int16*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 2));
     t->charStringOffsets = static_cast<uint32*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 4));
-    T1CharStrings* csTable = T1NewCharStrings(t->mem, glyphCount, reinterpret_cast<void*>(T1stringsAreEqual), t);
+    T1CharStrings* csTable = New_hashClass(t->mem, glyphCount, reinterpret_cast<void*>(T1stringsAreEqual), t);
     t->hashClass = reinterpret_cast<T1Hash*>(csTable);
 
     for (int i = 0; i < glyphCount; ++i) {
@@ -1543,7 +1543,7 @@ void ParseT1CharStrings(T1Class* t)
         t->glyphMap[glyph] = (int16)glyph;
 
         if (csTable)
-            T1AddCharString(csTable, (uint32)(name - base), (uint16)glyph, (uint16)dataLen);
+            put_hashClass(csTable, (uint32)(name - base), (uint16)glyph, (uint16)dataLen);
 
         data += (uint16)dataLen;
         p = data;
@@ -1770,7 +1770,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
             if (i == 0)
                 return result;
             result->numPairs = i;
-            ff_KernShellSort(result->pairs, i);
+            FF_SortMapRecords(result->pairs, i);
             return result;
         }
     }
@@ -1806,7 +1806,7 @@ struct T1Stream {
     char    pad00d[0x238 - 0x00d];
     uint8   flag;
 };
-void* GetEntireStreamIntoMemory(void*);                             // 0x008cc2c0
+extern "C" void* GetEntireStreamIntoMemory(void*) throw(...);                             // 0x008cc2c0
 void  BuildMetricsEtc(T1Class*);                                    // 0x008b8890
 
 // @ 0x008b9e10

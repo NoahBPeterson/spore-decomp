@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/SPAudioSystem.cpp  ??0cSound@Audio@SP@@QAE@XZ  00a41ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/SPAudioSystem.cpp  ?FUN_00a41fc0@@YANXZ  00a41fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  _FUN_00a41fc0  00a41fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?ConstructcEmitterModelSound@@YAPAVcEmitterModelSound@Audio@SP@@XZ  00a42190  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?StaticConvertSymbolToId@Audio@SP@@YAIPBD@Z  00a42200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?PreInit@cAudioSystem@Audio@SP@@QAE_NPAX@Z  00a42220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -17,6 +17,15 @@ extern "C" char g_13f05a8[];
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
+struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
+    void Free();  // 0x004c0b80
+};
+struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
+    void push_back(unsigned int const&);  // 0x00422380
+};
+struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    void resize(unsigned int);  // 0x0041ee90
+};
 struct ParticleSelectEntry;
 struct SkinnerMesh {  // defined in UTFSpore_Win32/instantiate.cpp
     void DiscoverCharts();  // 0x0050a0a0
@@ -26,7 +35,7 @@ struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescrip
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
 struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
@@ -44,7 +53,7 @@ struct cSPMatrix3_s004c_a6e0 {
 };
 cSPVector3_s004c_a6e0 operator+(const cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);              // 0x0041DC10
 cSPVector3_s004c_a6e0 operator*(const cSPVector3_s004c_a6e0& v, const float& s);                   // 0x0041DCA0
-cSPVector3_s004c_a6e0 RotateVector(const cSPVector3_s004c_a6e0& v, const cSPMatrix3_s004c_a6e0& m);           // 0x0041DAF0
+extern "C" cSPVector3_s004c_a6e0 Unchecked_idl0(const cSPVector3_s004c_a6e0& v, const cSPMatrix3_s004c_a6e0& m) throw(...);           // 0x0041DAF0
 cSPVector3_s004c_a6e0& operator+=(cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);                  // 0x0041DDB0
 static inline void AssignVector(cSPVector3_s004c_a6e0* pDst, const cSPVector3_s004c_a6e0& src)
 {
@@ -85,7 +94,7 @@ struct IndexMap {
     {
         for (int* p = mpBegin; p < mpEnd; ++p) {
         }
-        DestroyBase();
+        ((::StrWriter*)this)->Free();
     }
 };
 struct BoneIndexList {  // eastl::fixed_vector<unsigned int, 4>
@@ -111,7 +120,7 @@ struct BoneVector {
     SkinBone* mpBegin; SkinBone* mpEnd; SkinBone* mpCapacity; uint32_t mAlloc;
     void erase(SkinBone* first, SkinBone* last);        // 0x00530C80
     void resize(int n);                                 // 0x004CD440
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     SkinBone* begin() { return mpBegin; }
 };
 struct TransformVector {
@@ -1022,7 +1031,7 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
         } else if (pBlock->mBlockType == 3) {
             if (i == pBlock->mNodeIndex) {
                 cSPVector3_s004c_a6e0 pos(0.0f, -pBlock->mJointLength, 0.0f);
-                pos = RotateVector(pos, pBlock->mRotation);
+                pos = Unchecked_idl0(pos, pBlock->mRotation);
                 pos += pBlock->mTranslation;
                 nodes[i].mPosition = pos;
             } else {

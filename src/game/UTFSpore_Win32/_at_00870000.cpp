@@ -11,8 +11,8 @@ extern "C" size_t __cdecl wcslen(const wchar_t*);
 // unnamed retail callees and globals (address in the comment)
 extern const int g_01424c88[];   // base_length   0x1424c88
 extern const int g_01424340[];   // extra_lbits   0x1424340
-extern const int g_014243c8[];   // extra_dbits   0x14243c8
-extern const int g_01424d00[];   // base_dist     0x1424d00
+extern "C" const int g_014243c8[];   // extra_dbits   0x14243c8
+extern "C" const int g_01424d00[];   // base_dist     0x1424d00
 #include <string.h>
 #include <wchar.h>
 #include <stdlib.h>
@@ -53,13 +53,13 @@ struct deflate_state {
     u16  bi_buf;                   // +0x16b8
     int  bi_valid;                 // +0x16bc
 };
-extern const u8  g_01424b88[];   // _length_code  0x1424b88
-extern const u8  g_01424988[];   // _dist_code    0x1424988
+extern "C" const u8  g_01424b88[];   // _length_code  0x1424b88
+extern "C" const u8  g_01424988[];   // _dist_code    0x1424988
 extern const int g_01424c88[];   // base_length   0x1424c88
 extern const int g_01424340[];   // extra_lbits   0x1424340
-extern const int g_014243c8[];   // extra_dbits   0x14243c8
-extern const int g_01424d00[];   // base_dist     0x1424d00
-extern const u8  g_014243a2[];   // bl_order      0x14243a2
+extern "C" const int g_014243c8[];   // extra_dbits   0x14243c8
+extern "C" const int g_01424d00[];   // base_dist     0x1424d00
+extern "C" const u8  g_014243a2[];   // bl_order      0x14243a2
 void scan_tree(deflate_state* s, ct_data* tree, int max_code);   // 0x0087b570
 void build_tree(deflate_state* s, tree_desc* desc);              // 0x0087c4f0
 static void put_short(deflate_state* s, u16 w) {
@@ -125,9 +125,9 @@ void* g_01424e40[16];   // 0x1424e40  B vtable
 // ---- items of slice s0087bdc0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const u8  g_01424b88[];   // _length_code  0x1424b88
-extern const u8  g_01424988[];   // _dist_code    0x1424988
-extern const u8  g_014243a2[];   // bl_order      0x14243a2
+extern "C" const u8  g_01424b88[];   // _length_code  0x1424b88
+extern "C" const u8  g_01424988[];   // _dist_code    0x1424988
+extern "C" const u8  g_014243a2[];   // bl_order      0x14243a2
 
 // @ 0x0087bdc0
 void lib_zlib_compress_block(deflate_state* s, const ct_data* ltree, const ct_data* dtree)
@@ -213,7 +213,7 @@ bool FUN_0087cc80(void* file, char* out, int n)
 }
 
 // @ 0x0087cde0
-Stream* __fastcall Stream_CtorA(Stream* self)
+extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...)
 {
     self->vtbl = g_01424e20;
     self->file = 0;

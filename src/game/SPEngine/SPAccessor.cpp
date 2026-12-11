@@ -12,6 +12,12 @@
 #include "SP/cVarListSerializer.h"
 #include <xmmintrin.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
+bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern void* GetManager();   // 0x0067dcd0
@@ -29,13 +35,13 @@ struct IResourceManager {
 
 // ---- items of slice s0080d670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
-void  __cdecl  VisitTree(void*, void*, void*);    // 0x807d30 SPUIHelpers::VisitWindowTreeDepthFirst
+extern "C" void  __cdecl  VisitWindowTreeDepthFirst(void*, void*, void*) throw(...);    // 0x807d30 SPUIHelpers::VisitWindowTreeDepthFirst
 // ---- items of slice s0080d670 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 u8 __cdecl FUN_0080d6b0(void* p, u8* p2)  // 0x0080d6b0 (stays in the slice: not this object's)
 {
-    VisitTree(p, 0, (void*)*(int*)(p2 + 4));
+    VisitWindowTreeDepthFirst(p, 0, (void*)*(int*)(p2 + 4));
     return *p2;
 }
 
@@ -46,7 +52,6 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl wcschr(const wchar_t*, wchar_t
 #pragma intrinsic(_ReadWriteBarrier)
 #define VT(p) (*(void***)(p))
 #define VFN(p, off, T) ((T)(VT(p)[(off) / 4]))
-void  __cdecl operator_delete__(void* p);                    // 00f47380
 struct IRef { virtual void r0(); virtual void Release(); };
 struct cTranslatorBase {
     int mBase4;
@@ -56,9 +61,8 @@ struct cTranslatorBase {
 };
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
-    WStr(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { RangeInit(s); }
-    ~WStr() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
-    void RangeInit(const wchar_t* s);                            // 00579a90
+    WStr(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
+    ~WStr() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
     void append(const wchar_t* s);                               // 005c3d90
     void assign(const wchar_t* b, const wchar_t* e);             // 00423650
     unsigned size() const { return mpEnd - mpBegin; }
@@ -66,14 +70,12 @@ struct WStr {
 struct WStrEmpty {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WStrEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
-    ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
+    ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
 };
-bool __cdecl WStrEquals(const WStrEmpty* s, const wchar_t* lit);  // 006ab760
-void* __cdecl SP_StringDetokenizer();                            // 0067de50
+extern "C" void* __cdecl FUN_0067de50() throw(...);                            // 0067de50
 void* __cdecl SP_PropertyManager();                              // 0067de30
 bool __cdecl GetFloatProperty(void* plist, unsigned id, float* out);   // 0040cf10
-bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out); // 00410370
-void __cdecl SetNumberStringD(double v, wchar_t* buf, unsigned cap, int flags);  // 00881ea0
+extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370
 void __cdecl SetNumberStringI(__int64 v, wchar_t* buf, unsigned cap);             // 00881ae0
 struct cTokenTranslator : cTranslatorBase {
     IRef* mpPropList;                                            // +8
@@ -92,12 +94,12 @@ void ResourceManager(uint32_t param)
 }
 
 // @ 0x0080d710
-void __stdcall SetHighlight(void* a, int b, u8 c)
+extern "C" void __stdcall SetHighlight(void* a, int b, u8 c) throw(...)
 {
     u8 local[8];
     local[0] = c;
     *(int*)(local + 4) = b;
-    VisitTree(a, (void*)FUN_0080d6b0, local);
+    VisitWindowTreeDepthFirst(a, (void*)FUN_0080d6b0, local);
 }
 
 // @ 0x00b324f0
@@ -129,12 +131,12 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         WStrEmpty str2;
         const wchar_t* t2 = s.mpBegin + idx[0] + 1;
         if (!Lookup(t2, &str2)) {
-            void* det = SP_StringDetokenizer();
+            void* det = FUN_0067de50();
             void* d2 = VFN(det, 0x10, void*(__thiscall*)(void*))(det);
             if (!VFN(d2, 0x10, bool(__thiscall*)(void*, const wchar_t*, void*))(d2, t2, &str2))
                 return result;
         }
-        if (WStrEquals(&str2, L"1"))
+        if (FUN_006ab760(&str2, L"1"))
             out->append(s.mpBegin + idx[1] + 1);
         else
             out->append(s.mpBegin + idx[2] + 1);
@@ -162,7 +164,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
             unsigned id = wcstoul(tok + 13, 0, 16);
             float fv;
             if (GetFloatProperty(mpPropList, id, &fv)) {
-                SetNumberStringD((double)fv, buf, 0x100, 0);
+                EA::Locale::SetNumberString((double)fv, buf, 0x100, 0);
                 out->append(buf);
                 result = true;
             }
@@ -304,25 +306,25 @@ SP::cIPropertyManager* SP::PropertyManager()
 }
 
 void* gCanvas;  // 0x015fcc58
-namespace SP { void* Canvas(); }
+namespace SP { extern "C" void* Canvas_0067cad0() throw(...); }
 
 // @ 0x0067cad0
-void* SP::Canvas()
+void* SP::Canvas_0067cad0()
 {
     return gCanvas;
 }
 
 void* gCursorManager;  // 0x015fcc60
-namespace SP { void* CursorManager(); }
+namespace SP { extern "C" void* CursorManager_0067caf0() throw(...); }
 
 // @ 0x0067caf0
-void* SP::CursorManager()
+void* SP::CursorManager_0067caf0()
 {
     return gCursorManager;
 }
 
 void* gShadowWorld;  // 0x015fcc6c
-namespace SP { void* ShadowWorld(); }
+namespace SP { extern "C" void* ShadowWorld() throw(...); }
 
 // @ 0x0067cb20
 void* SP::ShadowWorld()
@@ -332,54 +334,54 @@ void* SP::ShadowWorld()
 
 namespace SP { class cPollinator; }
 SP::cPollinator* gPollinator;  // 0x015fcc70
-namespace SP { SP::cPollinator* Pollinator(); }
+namespace SP { extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...); }
 
 // @ 0x0067cb30
-SP::cPollinator* SP::Pollinator()
+SP::cPollinator* SP::Pollinator_0067cb30()
 {
     return gPollinator;
 }
 
 void* gObjectTemplateDB;  // 0x015fcc74
-namespace SP { void* ObjectTemplateDB(); }
+namespace SP { extern "C" void* ObjectTemplateDB_0067cb40() throw(...); }
 
 // @ 0x0067cb40
-void* SP::ObjectTemplateDB()
+void* SP::ObjectTemplateDB_0067cb40()
 {
     return gObjectTemplateDB;
 }
 
 void* gRenderer;  // 0x015fd8c0
-namespace SP { void* Renderer(); }
+namespace SP { extern "C" void* Renderer_0067dd50() throw(...); }
 
 // @ 0x0067dd50
-void* SP::Renderer()
+void* SP::Renderer_0067dd50()
 {
     return gRenderer;
 }
 
 namespace SP { class cIGraphicsSystem; }
 SP::cIGraphicsSystem* gGraphicsSystem;  // 0x015fd8d4
-namespace SP { SP::cIGraphicsSystem* GraphicsSystem(); }
+namespace SP { extern "C" SP::cIGraphicsSystem* GraphicsSystem_0067dda0() throw(...); }
 
 // @ 0x0067dda0
-SP::cIGraphicsSystem* SP::GraphicsSystem()
+SP::cIGraphicsSystem* SP::GraphicsSystem_0067dda0()
 {
     return gGraphicsSystem;
 }
 
 void* gTextureManager;  // 0x015fd8dc
-namespace SP { void* TextureManager(); }
+namespace SP { extern "C" void* TextureManager_0067ddc0() throw(...); }
 
 // @ 0x0067ddc0
-void* SP::TextureManager()
+void* SP::TextureManager_0067ddc0()
 {
     return gTextureManager;
 }
 
 namespace SP { class cIEffectsRenderer; }
 SP::cIEffectsRenderer* gEffectsRenderer;  // 0x015fd8f4
-namespace SP { SP::cIEffectsRenderer* EffectsRenderer(); }
+namespace SP { extern "C" SP::cIEffectsRenderer* EffectsRenderer() throw(...); }
 
 // @ 0x0067de00
 SP::cIEffectsRenderer* SP::EffectsRenderer()
@@ -388,7 +390,7 @@ SP::cIEffectsRenderer* SP::EffectsRenderer()
 }
 
 void* gStatusDisplay;  // 0x015fd8f8
-namespace SP { void* StatusDisplay(); }
+namespace SP { extern "C" void* StatusDisplay() throw(...); }
 
 // @ 0x0067de40
 void* SP::StatusDisplay()
@@ -397,16 +399,16 @@ void* SP::StatusDisplay()
 }
 
 void* gIDGenerator;  // 0x015fd900
-namespace SP { void* IDGenerator(); }
+namespace SP { extern "C" void* IDGenerator_0067de60() throw(...); }
 
 // @ 0x0067de60
-void* SP::IDGenerator()
+void* SP::IDGenerator_0067de60()
 {
     return gIDGenerator;
 }
 
 void* gOnlineSystem;  // 0x015fd910
-namespace SP { void* OnlineSystem(); }
+namespace SP { extern "C" void* OnlineSystem() throw(...); }
 
 // @ 0x0067de90
 void* SP::OnlineSystem()

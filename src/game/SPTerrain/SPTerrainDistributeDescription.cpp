@@ -11,6 +11,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
+    void InstallA(char const*, int, int);  // 0x00a6f9c0
+};
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -20,8 +23,8 @@ struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
     int MapFindA(char const*);  // 0x00a6eaf0
 }; } }
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -32,7 +35,7 @@ using SP::cPropertyList;
 // unnamed retail callees and globals (address in the comment)
 float kFXMaxFloat = 3.402823466e+38f;                         // 0x015b0cb0
 extern wchar_t gEmptyString16;                    // 0x01667bac eastl::gEmptyString16
-extern wchar_t gEmptyString16End;                 // 0x01667bad
+extern "C" wchar_t g_1667bad;                 // 0x01667bad
 extern const char* PTR_s_terrainDistribute;       // 0x015b0c74
 extern int g_vtblReferencedObject;                // 0x013ef094 Simulator::cCreatureAbility / hkReferencedObject vtable
 extern int g_vtblTerrainDistributeDesc;           // 0x0148f288 cTerrainDistributeDescription vtable
@@ -63,7 +66,6 @@ struct cEffectsParser {
     void* GetInheritedDescription(const char* const* args, int count, int typeId); // 0x00a6fae0
 };
 struct cDescInstaller {
-    void Install(void* name, int typeId, void* desc);                           // 0x00a6f9c0
 };
 
 // Local retail layout for cTerrainDistributeInfo / cTypeInfo:
@@ -420,7 +422,7 @@ cTerrainDistributeCommand* __fastcall cTerrainDistributeCommand_ctor(cTerrainDis
     selfRef->mUserData.mpEffectsParser = 0;
     selfRef->mString.mpBegin = &gEmptyString16;
     selfRef->mString.mpEnd = &gEmptyString16;
-    selfRef->mString.mpCapacity = &gEmptyString16End;
+    selfRef->mString.mpCapacity = &g_1667bad;
     return selfRef;
 }
 
@@ -569,7 +571,7 @@ struct cTerrainRegistrar {
 };
 
 // @ 0x00f63650
-void __cdecl SWARM_TerrainDistributeAddCommands(cTerrainRegistrar* groupReg, cTerrainRegistrar* cmdReg)
+extern "C" void __cdecl SWARM_TerrainDistributeAddCommands(cTerrainRegistrar* groupReg, cTerrainRegistrar* cmdReg) throw(...)
 {
     void* obj = operator new[](0x124, "ArgScript/TerrainDistributeEffect", 0, 0, 0, 0);
     if (obj != 0)
@@ -692,7 +694,7 @@ void cTerrainDistributeCommand::OnEndBlock(char end)
                 t->mEffectInfo.mpEnd = p;
             }
         }
-        ((cDescInstaller*)mState)->Install((void*)mString.mpBegin, 0x2a, neu);
+        ((::DescInstaller*)mState)->InstallA((char const*)((void*)mString.mpBegin), 0x2a, (int)(neu));
     }
     if (mString.mpBegin != mString.mpEnd) {
         *(char*)mString.mpBegin = 0;
@@ -777,3 +779,6 @@ void __cdecl SP_ReadDescription(void* reader, int count, SP::cTerrainDistributeD
         ++level;
     }
 }
+
+// globals this file uses, with the values the game starts with
+unsigned int g_terrainDistributePropKeys[5] = { 0xf9efbcu, 0xf9efbdu, 0xd124fce4u, 0xd124fce7u, 0xf9efbeu };  // 0x0148f1d4

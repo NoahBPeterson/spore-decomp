@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPCreatureAnim/MoreSmallFunctions.cpp  ?SetFloat@AnimGoalInfo_s009f_ef50@@QAEXM@Z  009fef50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/MoreSmallFunctions.cpp  ?FUN_00a02ba0@O_00a02ba0@@QAEHXZ  00a02ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/MoreSmallFunctions.cpp  ?FUN_00a02bc0@M_s00a0_2bc0@@QAEXXZ  00a02bc0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include

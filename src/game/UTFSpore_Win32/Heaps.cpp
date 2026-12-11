@@ -11,19 +11,17 @@
 extern void*  g_pFreeRLChunk;        // 0x166b0f8
 extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
-extern const char g_scopeHeaps[];    // 0x1440548
+extern "C" const char g_scopeHeaps[];    // 0x1440548
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0xf473a0 (EA allocator, name/flags form)
 extern void*  g_pFreeRLChunk;        // 0x166b0f8
 extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
-extern const char g_scopeHeaps[];    // 0x1440548
+extern "C" const char g_scopeHeaps[];    // 0x1440548
 struct Mutex {
-    void Lock(const char*);   // 0x9221b0
-    void Unlock();            // 0x922270
 };
 struct RLChunk { RLChunk* p0; void* p4; };
 struct DLNode { DLNode* mpNext; DLNode* mpPrev; };
@@ -35,7 +33,7 @@ struct DisplayList : DLNode {
     DisplayList() { mpNext = 0; mpPrev = 0; }
 };
 extern DLNode g_freeDL;                  // 0x154ed20 (next), 0x154ed24 (prev)
-void* __cdecl operator new(unsigned int, void* p) { return p; }
+inline void* __cdecl operator new(unsigned int, void* p) { return p; }
 // ---- items of slice s009568c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -51,33 +49,33 @@ void __cdecl FreeRenderableListChunks(RLChunk* p, RLChunk* q)
             q = q->p0;
     }
     Mutex* m = (Mutex*)g_mutexHeaps;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     q->p0 = (RLChunk*)g_pFreeRLChunk;
     g_pFreeRLChunk = p;
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
 }
 
 // @ 0x00956e90
 void __cdecl FreeDisplayListEntry(int* e)
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     e[0] = (int)g_pFreeDLHead;
     e[1] = (int)&g_pFreeDLHead;
     g_pFreeDLHead = e;
     *(int**)(e[0] + 4) = e;
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
 }
 
 // @ 0x00956ed0
 RLChunk* __cdecl AllocRenderableListChunk()
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     RLChunk* p = (RLChunk*)g_pFreeRLChunk;
     if (p != 0)
         g_pFreeRLChunk = p->p0;
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
     if (p == 0)
         p = (RLChunk*)operator new[](0x30, "UTFWin/RenderableListChunk", 0, 0, 0, 0);
     p->p4 = 0;
@@ -122,7 +120,7 @@ EA::UTFWin::HeapsInternal::UTFWinHeapCleanup::~UTFWinHeapCleanup()
 void __cdecl FreeDisplayListEntries(DLNode* pList)
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     DLNode* pFirst = pList->mpNext;
     if (pFirst != pList) {
         DLNode* pPos = g_freeDL.mpNext;
@@ -135,7 +133,7 @@ void __cdecl FreeDisplayListEntries(DLNode* pList)
         pList->mpNext = pList;
         pList->mpPrev = pList;
     }
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
 }
 
 // @ 0x00956ff0
@@ -143,7 +141,7 @@ DisplayList* __cdecl AllocDisplayListEntry()
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
     DisplayList* p = 0;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     DLNode* pAnchor = &g_freeDL;
     if (g_freeDL.mpPrev != pAnchor) {
         p = (DisplayList*)g_freeDL.mpNext;
@@ -154,10 +152,14 @@ DisplayList* __cdecl AllocDisplayListEntry()
             p->mpNext = 0;
         }
     }
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
     if (p == 0)
         p = new("UTFWin/DisplayList", 0, 0, 0, 0) DisplayList;
     p->f1c = 0;
     p->f18 = 0;
     return p;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_pFreeRLChunk = 0;  // 0x0166b0f8
+char g_mutexHeaps[24];  // 0x0166b100

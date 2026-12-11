@@ -36,9 +36,18 @@ extern "C" char g_164d858[];
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
+    void f();  // 0x005725a0
+};
+namespace EA {
+namespace UTFWinControls {
+class WinButton {  // defined in UTFSpore_Win32/Button.cpp
+public:
+    EA::UTFWinControls::WinButton* Construct();  // 0x00966f90
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
-void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 namespace SP { class cIMovieSystem; }
 namespace SP { ::SP::cIMovieSystem* MovieSystem(); }  // 0x0067cb10
 namespace EA { namespace Messaging { class Server; } }
@@ -411,7 +420,7 @@ struct CalloutMessageBox {
 
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  SP_MovieSystemAnchor();
-extern "C" void* FUN_0067de40();
+extern "C" void* StatusDisplay() throw(...);
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
 static inline void Vv0(void* p, int off) {
@@ -518,12 +527,10 @@ struct Prop {                                   // Property
 };
 extern const u32 gMsgIds[4] = { 0x62ff413, 0x62ff415, 0x62ff414, 0x604c6e0 };                // 0x01418e40
 extern const ResourceKeyW gLayoutKey;       // 0x01545b10
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);  // 0x00f473a0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct cSPUILayoutR {
     char pad_00[0x18];
     cSPUILayoutR();                                           // 0x00810000
-    bool Init(const ResourceKeyW& key, bool b, u32 flags);    // 0x008120d0
-    bool SetParentWin(void* win, bool b, u32 flags);          // 0x008121b0
     void SetReloadCallback(void (__cdecl* fn)(void*, void*, bool), void* data); // 0x00810090
 };
 cSPUILayoutManager* GetLayoutManagerW();              // 0x00805070
@@ -531,7 +538,6 @@ struct cTokBase {
     void* mVt;      // +0
     int   mRef;     // +4
     void  Construct();   // 0x006b5870
-    void  Destroy();     // 0x005725a0
 };
 struct Str16 {
     void* mBegin;   // +0
@@ -617,7 +623,7 @@ extern void Mark1();
 extern void Mark2();
 extern void Mark3();
 #pragma intrinsic(wcslen)
-struct PopupButtonBase { void Construct(); };  // 0x00966f90 UI::WinButton::WinButton
+struct PopupButtonBase { };  // 0x00966f90 UI::WinButton::WinButton
 struct ItemWinCtor {
   char pad[0x888];
   int mChildIndex;
@@ -728,7 +734,7 @@ extern char  Zoom_vt_1418500[];   // 0x01418500
 extern char  Zoom_vt_14184e4[];   // 0x014184e4
 extern char  Zoom_vt_13fa72c[];   // 0x013fa72c
 extern char  Zoom_vt_14426a0[];   // 0x014426a0
-extern float Zoom_one_1485720;    // 0x01485720  (1.0f)
+extern "C" float DAT_01485720;    // 0x01485720  (1.0f)
 Zoom::Zoom()
 {
     *(void* volatile*)((char*)this + 0x4) = (void*)&Zoom_vt_13fa72c;
@@ -747,7 +753,7 @@ Zoom::Zoom()
     m2c = 0.0f;
     m30 = 0.0f;
     m34 = 0.0f;
-    float one = Zoom_one_1485720;
+    float one = DAT_01485720;
     m38 = one;
     m3c = one;
     mpMyWindow = 0;
@@ -773,7 +779,7 @@ void __cdecl PostMouseEdgeMsg(void* data)
 }
 
 // @ 0x00812d00
-bool __cdecl DispatchMouseMsg(void*, void* p, Q12* q)
+extern "C" bool __cdecl DispatchMouseMsg(void*, void* p, Q12* q) throw(...)
 {
     if (*(int*)((char*)p + 8) == 6)
         q->q12(0, 0xc0, 0);
@@ -916,7 +922,7 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
             Vv1(world, 0xd8, (int)win);
         Vv2(win, 0x7c, 1, 1);
         if (b5c) {
-            AnchorWindowToWindow((UIWindowInterface*)(Vi0(wm, 0x04)), (UIWindowInterface*)win, 0x300, 0);
+            AnchorWindowToWindow_00807340((UIWindowInterface*)(Vi0(wm, 0x04)), (UIWindowInterface*)win, 0x300, 0);
         }
         if (!Vb1(wm, 0x80, (int)win))
             SPUIHelpers_BeginModal(win, mpCallback, 0);
@@ -934,7 +940,7 @@ void __stdcall FUN_008175a0(EString* self)
 void MsgBoxB::teardown()
 {
     void* p = this ? (void*)((char*)this + 8) : 0;
-    void* o = FUN_0067de40();
+    void* o = StatusDisplay();
     o = Vcp0(o, 0x20);
     Vv1(o, 0x20, (int)p);
     if (mLayout) {
@@ -1047,8 +1053,8 @@ void cSPUIMovieRecordUIFull::reload(int arg)
         mLayout = lay;
         if (old) Vv0c(old, 0x08);
     }
-    ((cSPUILayoutR*)mLayout)->Init(gLayoutKey, false, 0x5b598fa);
-    ((cSPUILayoutR*)mLayout)->SetParentWin(world, true, 0x5b598fa);
+    ((::cSPUILayout*)mLayout)->Init((*(EA::ResourceMan::Key const*)&(gLayoutKey)), false, 0x5b598fa);
+    ((cSPUILayout*)mLayout)->SetParentWin((EA::UTFWin::IWindow*)world, true, 0x5b598fa);
     ((cSPUILayoutR*)mLayout)->SetReloadCallback((void (__cdecl*)(void*, void*, bool))FUN_008177e0, this);
     ((MsgBoxD*)this)->rebind();
     Vv2c(mW1, 0x7c, 1, 0);
@@ -1064,7 +1070,7 @@ void cSPUIMovieRecordUIFull::reload(int arg)
     }
     struct Sub8 { void* p0; void* p4; void* p8; };
     void* base8 = this ? (void*)&((Sub8*)this)->p8 : 0;
-    void* o = FUN_0067de40();
+    void* o = StatusDisplay();
     o = Vcp0(o, 0x20);
     Vv1(o, 0x1c, (int)base8);
 }
@@ -1127,7 +1133,7 @@ void __fastcall FUN_00817b00raw(cSPUIMovieRecordUIFull* p)
     if (p->mW2) Vv0(p->mW2, 0x04);
     if (p->mW1) Vv0(p->mW1, 0x04);
     if (p->mLayout) Vv0(p->mLayout, 0x08);
-    base.Destroy();
+    ((S_005725a0*)&base)->f();
     p->mVt1 = (void*)g_13eb394;
     p->mVt0 = (void*)g_13eb938;
     *(void**)g_164d858 = 0;
@@ -1183,7 +1189,7 @@ void PieMenuTimeText::UpdateTimeText()
 // @ 0x0081aa00
 ItemWinCtor* ItemWinCtor::Ctor()
 {
-  ((PopupButtonBase*)this)->Construct();
+  ((EA::UTFWinControls::WinButton*)this)->Construct();
   *(void**)this = (void*)&Mark1;
   *(void**)((char*)this + 4) = (void*)&Mark2;
   *(void**)((char*)this + 0x20c) = (void*)&Mark3;
@@ -1196,3 +1202,7 @@ __declspec(noinline) void cSPUIMovieRecordUIHandler::callSetVisible(int on)
 {
     ((cSPUIMovieRecordUI*)((char*)this - 4))->setVisible(on);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_15451e8[4] = { 0, 0, -128, 63 };  // 0x015451e8
+extern "C" { char g_164d858[1024]; }  // 0x0164d858

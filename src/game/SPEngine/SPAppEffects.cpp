@@ -20,8 +20,8 @@ uint32_t gGroundCoverConfigStamp = 0; // 0x01636c20
 uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
 extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
-extern "C" float* SampleUnitSphere();                                            // 0x00a816d0
-extern "C" float* SampleSphereWithRadius(float* out, float* params, float rad);  // 0x00a817c0
+extern "C" float* FUN_00a816d0() throw(...);                                            // 0x00a816d0
+extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);  // 0x00a817c0
 extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
 
 extern RandomLinearCongruential sRandom;   // 0x016778dc
@@ -83,7 +83,6 @@ struct GroundCoverProperty {
     char     mValue[0x10];          // 0x00
     uint16_t mFlags;                // 0x10
     uint16_t mType;                 // 0x12 (0xd = float)
-    float*   GetFloat();            // 0x0041ea70
 };
 struct GroundCoverConfig {
     virtual int AddRef();           // slot 0
@@ -135,7 +134,6 @@ struct AnimXform {
     float   mOrigin[3];                        // 0x04
     float   mScale;                            // 0x10
     float   mBasis[3][3];                      // 0x14
-    void TransformPoint(float* v);             // 0x007cdee0 basis, scale, then origin
     void InverseTransformPoint(float* v);      // 0x007cda70 minus origin, 1/scale, then basis
 };
 
@@ -171,11 +169,11 @@ extern "C" void InitEffectsModule6();           // 0x007edc10
 extern "C" void InitEffectsModule7();           // 0x007ee450
 extern "C" void InitEffectsModule8();           // 0x00a99150
 extern "C" void UpdateFloatAnimCallback();      // 0x007cdff0
-extern "C" void RegisterEffectPhysics(int, void (*)()); // 0x00aa7fa0
+extern "C" void FUN_00aa7fa0(int, void (*)()) throw(...); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
 
 // @ 0x007cdb90
-void cConfigManagerUnnamedB90(void*)
+extern "C" void cConfigManagerUnnamedB90(void*) throw(...)
 {}
 
 // @ 0x007cdcd0
@@ -185,12 +183,12 @@ void UpdateFromGroundCoverConfig()
     GroundCoverConfig* cfg = sGroundCoverConfig.mpObject;
     if (cfg) {
         if (cfg->GetProperty(0xc5e2ea1b, &prop) && prop->mType == 0xd)
-            kGroundCoverSpawnProb = *prop->GetFloat();
+            kGroundCoverSpawnProb = *((EA::Variant*)prop)->GetFloat();
         cfg = sGroundCoverConfig.mpObject;
     }
     if (cfg) {
         if (cfg->GetProperty(0x352f7423, &prop) && prop->mType == 0xd)
-            kGroundCoverRadius = *prop->GetFloat();
+            kGroundCoverRadius = *((EA::Variant*)prop)->GetFloat();
         cfg = sGroundCoverConfig.mpObject;
     }
     gGroundCoverConfigStamp = cfg->mBaseCount + (cfg->mpParent ? cfg->mpParent->GetModificationCount() : 0);
@@ -241,7 +239,7 @@ void GroundCoverTransform::TransformVectorByMatrix(float* v)
 }
 
 // @ 0x007cdff0
-void UpdateFloatAnim(void*, void*, float)
+extern "C" void UpdateFloatAnim(void*, void*, float) throw(...)
 {}
 
 // @ 0x007ce500
@@ -302,13 +300,13 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             if ((sys->mFlags >> 4 & 1) == 0)
                 v = SampleEffectBox(&cx, emitter->mSpawnParams);
             else
-                v = SampleUnitSphere();
+                v = FUN_00a816d0();
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
-            emitter->mXformA.TransformPoint(pos);
+            ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(pos);
         } else {
-            float* v = SampleSphereWithRadius(&cx, emitter->mSpawnParams, sys->mSpawnRadius);
+            float* v = FUN_00a817c0(&cx, emitter->mSpawnParams, sys->mSpawnRadius);
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
-            emitter->mXformA.TransformPoint(pos);
+            ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(pos);
         }
         self->mAlpha = 1.0f;
         if (emitter->mHasFilters != 0) {
@@ -332,18 +330,18 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         }
         if (((sys->mFlags >> 5 & 1) != 0) && emitter->mHeightProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else emitter->mXformB.TransformPoint(&a);
+            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             if (emitter->mHeightProvider->Contains(&a)) {
                 c = emitter->mHeightProvider->Get(&a);
                 float e = emitter->mHeightParam;
                 c = (float)(EvalGroundCoverHeight(&e) + (double)c);
-                if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.TransformPoint(&a); else emitter->mXformB.InverseTransformPoint(&a);
+                if (emitter->mHeightInWorldSpace == 0) ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&a); else emitter->mXformB.InverseTransformPoint(&a);
                 pos[0] = a; pos[1] = b; pos[2] = c;
             }
         }
         if (emitter->mColorProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mColorInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else emitter->mXformB.TransformPoint(&a);
+            if (emitter->mColorInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             if (emitter->mColorProvider->Contains(&a)) {
                 emitter->mColorProvider->Sub(&a, &a);
                 self->mGroundNormal[0] = a;
@@ -354,7 +352,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         }
         if (emitter->mHeightProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else emitter->mXformB.TransformPoint(&a);
+            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
             float d = emitter->mHeightProvider->Get(&a);
             if (d < 0.5f) self->mAlpha = 0.0f;
         }
@@ -376,11 +374,14 @@ void InitAppEffects()
     InitEffectsModule7();
     InitEffectsModule8();
     AbilityRegister();
-    RegisterEffectPhysics(3, UpdateFloatAnimCallback);
-    RegisterEffectPhysics(4, reinterpret_cast<void (*)()>(GroundCoverCirclePhysics));
+    FUN_00aa7fa0(3, UpdateFloatAnimCallback);
+    FUN_00aa7fa0(4, reinterpret_cast<void (*)()>(GroundCoverCirclePhysics));
     IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     sGroundCoverConfig = 0;
     if (pm->GetProperty(0xc6db66f9, 0xea5118b1, &sGroundCoverConfig))
         UpdateFromGroundCoverConfig();
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+AutoRefT<GroundCoverConfig> sGroundCoverConfig;  // 0x01636e18

@@ -6,7 +6,6 @@
 00a1e320 82 complete; EA::Audio factory ctor (eastl fixed_hashtable + fixed_pool, EH frame); reconstruction, not byte-exact; difftest FAIL (5/5 inputs, ours faults on a write the original does not) after ECX-this fix (now Sound74 member)
 00a1e420 84 complete; EA::Audio factory ctor (larger fixed hashtable + fixed_pool); reconstruction, not byte-exact; difftest FAIL (5/5 inputs, ours faults in memset where the original returns) after ECX-this fix (now Sound74 member)
 00a1e520 155 complete; eastl vector<T>::operator= / assign; register-allocation and clone/move-tail layout differ from the original builtin
-00a1e5f0 83 regalloc: SP::SimpleVector<CellData*>::push_back complete; only register picks differ (retail holds p in esi and this in edi and reloads p from its home for *pos; cl keeps this in esi, p in [esp+8]). vector base as SimpleVecPush* (this+0xc7c) with mpEnd/mpCap, grow path v->Insert(pos, &p) correct; c2force reg this/edi alone gets partway, reg p/esi makes it worse (106 bytes), order directives refused
 00a1e6d0 699 complete; Sound per-frame cell accumulator update (large float/global/vtable reconstruction), not byte-exact
 00a1eef0 550 complete; Sound teardown (multi-hashtable drain + refcounted vector release), reconstruction not byte-exact
 00a1f180 235 complete; Sound::SubscribeToGroupsFromSymbol; cl hoists the isalnum import into ebp and uses a different hash register than the reconstruction

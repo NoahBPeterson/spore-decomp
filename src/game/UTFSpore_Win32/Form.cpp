@@ -13,6 +13,18 @@ extern "C" void* __cdecl FUN_011e073e(void* p, int nVal, unsigned int nSize);
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "EA/IO/FileStream.h"
 #include <intrin.h>
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
+    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
+};
+namespace EA { namespace XHTML { namespace Style { struct LengthContext; } } }
+namespace EA {
+namespace XHTML {
+namespace Style {
+struct Length {  // defined in UTFSpore_Win32/_at_008f0000.cpp
+    float ToPixelsNonNeg(float, EA::XHTML::Style::LengthContext const*) const;  // 0x008f9660
+    float ToPixels(float, EA::XHTML::Style::LengthContext const*) const;  // 0x008f95c0
+}; } } }
 void operator delete[](void*);  // 0x00f47380
 double iat_floor(double);  // 0x011e0906
 namespace Style { unsigned int BlendColor(unsigned int, unsigned int); }  // 0x008fb7e0
@@ -206,7 +218,6 @@ struct Node {                 // sizeof 0x18
     u32   mnType;             // 0x0c
     void* mpDocument;         // 0x10  Document*
     void* mpParent;           // 0x14  Element*
-    int      Type();                                // 0x00fc7e50
     Element* AsElement();                           // 0x008e52f0
     void*    Init(void* doc, int type);             // 0x008e52b0
 };
@@ -360,8 +371,8 @@ struct Box5 {
         uint32_t u[5];
     };
 };
-struct UnitA { int v; float Resolve(float base, const Box5* box); };   // 0x8f9660
-struct UnitB { int v; float Resolve(float base, const Box5* box); };   // 0x8f95c0
+struct UnitA { int v; };   // 0x8f9660
+struct UnitB { int v; };   // 0x8f95c0
 struct FontMetrics_s008f_c670 {
     int f0;
     int f4;
@@ -537,7 +548,7 @@ void Form::ExcludeGroups(Element* elem, const u16* group, const u16* value)
     void* end = (char*)elem + 0x18;
     Node* first = ListHead(list);
     for (Node* n = first; n != ListEndP(end); n = ListNext(n)) {
-        if (n->Type() == 1)
+        if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
             self->ExcludeGroups((Element*)n, group, value);
     }
 }
@@ -599,7 +610,7 @@ void Form::GatherControlValues(Element* elem, void* cb, void* ctx, void* arg4)
         IntList* list = &elem->mChildNodes;
         void* end = (char*)elem + 0x18;
         for (Node* n = ListHead(list); n != ListEndP(end); n = ListNext(n)) {
-            if (n->Type() == 1)
+            if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
                 self->GatherControlValues((Element*)n, cb, ctx, arg4);
         }
     }
@@ -661,7 +672,7 @@ void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
     IntList* list = &elem->mChildNodes;
     void* end = (char*)elem + 0x18;
     for (Node* n = ListHead(list); n != ListEndP(end); n = ListNext(n)) {
-        if (n->Type() == 1)
+        if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
             self->ResetControlValues((Element*)n, map);
     }
 }
@@ -1043,12 +1054,12 @@ void TextStyle_s008f_c670::Update()
         if (m288 == 10)
             sz = base.v[0];
         else
-            sz = (float)iat_floor((double)u284.Resolve(base.v[0], &base) + 0.5f);
+            sz = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u284)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base) + 0.5f);
         float lineSz;
         if (m29c == 10)
             lineSz = 12.0f;
         else
-            lineSz = u298.Resolve(base.v[0], &base);
+            lineSz = ((EA::XHTML::Style::Length*)&u298)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base);
         float lo = 6.0f;
         float hi = 256.0f;
         const float& r = Clamp(sz, lo, hi);
@@ -1074,9 +1085,9 @@ void TextStyle_s008f_c670::Update()
                 fo->Release();
             }
         }
-        f278 = (float)iat_floor((double)u2cc.Resolve(base.v[0], &base));
-        f27c = (float)iat_floor((double)u2c4.Resolve(base.v[0], &base));
-        f280 = (float)iat_floor((double)u290.Resolve(base.v[0], &base));
+        f278 = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u2cc)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
+        f27c = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u2c4)->ToPixels(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
+        f280 = (float)iat_floor((double)((EA::XHTML::Style::Length*)&u290)->ToPixelsNonNeg(base.v[0], (EA::XHTML::Style::LengthContext const*)&base));
         dirty = 0;
     }
     unsigned c = color;

@@ -19,6 +19,14 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+struct cFeedManager_s00a9_adf0 {  // defined in Swarm/SmallFunctions.cpp
+    bool CheckA();  // 0x00a9adf0
+};
+namespace EA {
+namespace CallbackSystem {
+struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp
+    bool Cancel();  // 0x00929c60
+}; } }
 void operator delete[](void*);  // 0x00f47380
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
@@ -26,9 +34,9 @@ struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     void Destruct(bool);  // 0x0093db80
 }; }
 struct EntryFindData;
-void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
+extern "C" void EntryFindFinish(EntryFindData*) throw(...);  // 0x0092e9b0
 struct cJob;
-void FUN_006b47a0(cJob*);  // 0x006b47a0
+extern "C" void FUN_006b47a0(cJob*) throw(...);  // 0x006b47a0
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 
 // unnamed retail callees and globals (address in the comment)
@@ -84,7 +92,7 @@ extern wchar_t gEmptyStringW[];  // 0x01667bac
 extern "C" void F_93c440(void* dst, const wchar_t* first, int last);  // cdecl, 3 args
 #pragma intrinsic(strlen, wcslen, wcscmp)
 #define PV(n) virtual void pv##n();
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ICoreAllocator;
 void* operator new(unsigned int size, int alignment, const char* name, ICoreAllocator* pAllocator);
 namespace eastl {
@@ -434,7 +442,7 @@ struct EncryptedStreamCtor {
   void* Ctor(void* stream);                                                         // 0x00609790
 };
 void* __cdecl JobManager();                                                         // 0x68f4d0
-void* __cdecl Pollinator();                                                         // 0x67cb30
+extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                                                         // 0x67cb30
 struct PollinatorRequest {
   void*    mpVtbl0;     // +0x00
   void*    mpVtbl1;     // +0x04
@@ -488,7 +496,7 @@ struct String8_s0061_ecf0 {            // eastl::basic_string<char>, 16 bytes
   ~String8_s0061_ecf0();               // 0x530670
 };
 String8_s0061_ecf0* __cdecl String8_Format(String8_s0061_ecf0* self, EmptyAlloc a, const char* fmt, ...);  // 0x472f50
-void __cdecl EmitLine(IEventSink* pOut, const char* str);                             // 0x61dea0
+extern "C" void __cdecl PollenWrapper(IEventSink* pOut, const char* str) throw(...);                             // 0x61dea0
 struct EVariant {
   void*    mpValue;       // +0x00
   uint32_t mPad04;
@@ -517,8 +525,8 @@ struct cEventDisplay {
 
   bool Show(IEventSink* pOut);  // 0x0061ecf0
 };
-#define EMIT_STR(str) EmitLine(pOut, (str))
-#define EMIT_FMT(fmt, ...) { String8_s0061_ecf0 s_; EmitLine(pOut, String8_Format(&s_, EmptyAlloc(), fmt, __VA_ARGS__)->mpBegin); }
+#define EMIT_STR(str) PollenWrapper(pOut, (str))
+#define EMIT_FMT(fmt, ...) { String8_s0061_ecf0 s_; PollenWrapper(pOut, String8_Format(&s_, EmptyAlloc(), fmt, __VA_ARGS__)->mpBegin); }
 struct Base0 {
   virtual void b0();
   char pad[0x34];
@@ -552,8 +560,6 @@ struct cFeedManager : Base0, EA::Messaging::IHandler_s0061_ecf0 {
   virtual bool HandleMessage(uint32_t, void*);  // 0061fb50
   bool Dispatch2(uint32_t, void*);          // 0061fbc0
   void HeaderHandler();                     // 0x61e5b0
-  bool CheckA();                            // 0xa9adf0
-  void DoB();                               // 0x929c60
   void SetState(int a);                     // 0x92a7a0
 };
 struct Job {
@@ -562,11 +568,9 @@ struct Job {
   uint32_t mPad08[4];
   uint32_t mAffinity;     // +0x18
   void AddRequest(void* req);   // 0x68f9b0
-  void Submit();                // 0x6909b0
-  void GetStatus();             // 0x690120
 };
-void FUN_0061ecb0();        // job callback used by StartJob
-void FUN_0061eca0();        // job callback used by OnPoll
+extern "C" void FUN_0061ecb0() throw(...);        // job callback used by StartJob
+extern "C" void FUN_0061eca0() throw(...);        // job callback used by OnPoll
 typedef void (__thiscall *FReq_V)(void*);
 // ---- items of slice s0061ecf0 end
 
@@ -642,8 +646,6 @@ struct WorkItem {
     mpFunc = fn;
     mpContext = ctx;
   }
-  void Release();  // 0x00690120
-  void Submit();   // 0x006909b0
 };
 }
 }
@@ -671,13 +673,13 @@ struct WorkItemRef {
   WorkItem* mp;
   WorkItemRef() : mp(0) {}
   ~WorkItemRef() {
-    if (mp) mp->Release();
+    if (mp) ((SP::cJob*)mp)->Release();
   }
   WorkItem*& AsOutParam() {
     if (mp) {
       WorkItem* p = mp;
       mp = 0;
-      p->Release();
+      ((SP::cJob*)p)->Release();
     }
     return mp;
   }
@@ -691,7 +693,7 @@ void WorkFn_61fad0();
 }
 namespace SP {
 namespace Pollen {
-void WorkFn_61fae0();
+extern "C" void FUN_0061fae0() throw(...);
 }
 }
 namespace SP {
@@ -727,7 +729,7 @@ IPropertyManager* PropertyManager();  // 0x0067de30
 }
 namespace SP {
 namespace Pollen {
-bool FUN_00688830(uint32_t id, void* dst, int flag);
+extern "C" bool GetDirString(uint32_t id, void* dst, int flag) throw(...);
 }
 }
 namespace SP {
@@ -847,7 +849,7 @@ extern const wchar_t* g_1520738;                                                
 extern const wchar_t g_13eb9cc[] = L"%ls%ls";                                                             // 0x013eb9cc  L"%ls%ls"
 int __cdecl PollenFindFirst(const wchar_t* dir, const wchar_t* mask, PollenDirIter* it, int flags);  // 0x0092e730
 int __cdecl PollenFindNext(PollenDirIter* it, int flags);                                    // 0x0092e8e0
-int __cdecl PollenSprintf16(wchar_t* out, const wchar_t* fmt, ...);                          // 0x009399c0
+extern "C" int __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...) throw(...);                          // 0x009399c0
 
 bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
 {
@@ -859,7 +861,7 @@ bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
   if (PollenFindFirst(m70a, g_1520738, &iter, 0)) {
     do {
       if (!iter.mIsDirectory) {
-        PollenSprintf16(path, g_13eb9cc, iter.mName, iter.mBasePath);
+        Sprintf16(path, g_13eb9cc, iter.mName, iter.mBasePath);
         const int64_t t = EA::IO::File::GetTime(path, EA::IO::kFileTimeTypeCreation);
         if (t != 0) {
           if (best == 0 || (mode == 1 ? t < best : (mode == 0 && t > best))) {
@@ -985,7 +987,7 @@ struct CallbackBase_0061e4a0 {
   void Set(void*, void*, int);
   virtual ~CallbackBase_0061e4a0();
 };
-extern "C" void __cdecl CallbackFn_00ed1cf0(char*, int, int);
+extern "C" void __cdecl FUN_00ed1cf0(char*, int, int) throw(...);
 template <typename T>
 struct MemberCallback_0061e4a0 : CallbackBase_0061e4a0 {
   T* mpObject;
@@ -995,7 +997,7 @@ struct MemberCallback_0061e4a0 : CallbackBase_0061e4a0 {
   {
     mpFn = pFn;
     mpObject = pObj;
-    Set((void*)&CallbackFn_00ed1cf0, this, 0);
+    Set((void*)&FUN_00ed1cf0, this, 0);
   }
   virtual ~MemberCallback_0061e4a0() {}
 };
@@ -1374,7 +1376,7 @@ void cFeedManager::OnPoll(void* pFeed)
       ((void(__thiscall*)(void*))Vt(req)[0])(req);
       Job* job = 0;
       void* mgr = JobManager();
-      if (job) { Job* old = job; job = 0; old->GetStatus(); }
+      if (job) { Job* old = job; job = 0; ((SP::cJob*)old)->Release(); }
       bool ok = ((FBool_VP)Vt(mgr)[4])(mgr, &job);   // +0x10
       if (ok) {
         job->AddRequest(req);
@@ -1384,13 +1386,13 @@ void cFeedManager::OnPoll(void* pFeed)
           job->mpData = this;
           job->mAffinity = 4;
           FUN_006b47a0((cJob*)job);
-          job->Submit();
-          if (job) job->GetStatus();
+          ((SP::cJob*)job)->Resume();
+          if (job) ((SP::cJob*)job)->Release();
           ((FReq_V)Vt(req)[1])(req);
           return;
         }
       }
-      if (job) job->GetStatus();
+      if (job) ((SP::cJob*)job)->Release();
     }
     char buf[0x104];
     int r = ((FInt_VPV)Vt(pFeed)[18])(pFeed, buf, 0x104);  // +0x48
@@ -1574,11 +1576,11 @@ bool cFeedManager::StartJob()
     return false;
   }
   mBusy = 1;
-  void* poll = Pollinator();
+  void* poll = Pollinator_0067cb30();
   if (poll != 0 && *(uint8_t*)((char*)poll + 0xf1) != 0) {
     Job* job = 0;
     void* mgr = JobManager();
-    if (job) { Job* old = job; job = 0; old->GetStatus(); }
+    if (job) { Job* old = job; job = 0; ((SP::cJob*)old)->Release(); }
     bool ok = ((FBool_VP)Vt(mgr)[4])(mgr, &job);   // +0x10
     if (ok) {
       mBusy = 1;
@@ -1587,12 +1589,12 @@ bool cFeedManager::StartJob()
       qjob->mpData = this;
       job->mAffinity = 4;
       FUN_006b47a0((cJob*)job);
-      job->Submit();
-      if (job) job->GetStatus();
+      ((SP::cJob*)job)->Resume();
+      if (job) ((SP::cJob*)job)->Release();
       LeaveCriticalSection((char*)this + 0x48);
       return true;
     }
-    if (job) job->GetStatus();
+    if (job) ((SP::cJob*)job)->Release();
   }
   mBusy = 0;
   LeaveCriticalSection((char*)this + 0x48);
@@ -1606,7 +1608,7 @@ void cFeedManager::Init()
   EA::Messaging::IHandler_s0061_ecf0* h = this;
   MsgListener(MessageServer_s0061_ecf0(), h, 0x44db12e, -9999);
   MsgListener(MessageServer_s0061_ecf0(), h, 0x685f4af, -9999);
-  if (CheckA()) DoB();
+  if (((cFeedManager_s00a9_adf0*)this)->CheckA()) ((EA::CallbackSystem::Callback*)this)->Cancel();
   StartJob();
 }
 
@@ -1619,8 +1621,8 @@ bool cFeedManager::HandleMessage(uint32_t messageID, void* pMessage)
   }
   if (messageID == 0x44db12e) {
     if (pMessage == 0) {
-      if (CheckA()) {
-        DoB();
+      if (((cFeedManager_s00a9_adf0*)this)->CheckA()) {
+        ((EA::CallbackSystem::Callback*)this)->Cancel();
         return true;
       }
     } else {
@@ -1663,7 +1665,7 @@ bool cPollinatorPoller::Init()
     if (props.mpObject->GetProperty(0x609d3d5, &value) && value->mType == 10) secs = *((EA::Variant*)value)->GetUint32();
   }
   SetPeriod(secs * 1000);
-  if (FUN_00688830(0x60ba02f, mBuffer, 0)) {
+  if (GetDirString(0x60ba02f, mBuffer, 0)) {
     EA::Messaging::IHandler_s0061_e250* h = (EA::Messaging::IHandler_s0061_e250*)mHandler;
     MessageServer()->AddListener(h, 0x44db12e);
     MessageServer()->AddListener(h, 0x60ba744);
@@ -1674,7 +1676,7 @@ bool cPollinatorPoller::Init()
       item.mp->mpContext = this;
       item.mp->mPriority = 4;
       SubmitWorkItem(item.mp);
-      item.mp->Submit();
+      ((SP::cJob*)item.mp)->Resume();
       return true;
     }
   }
@@ -1696,10 +1698,10 @@ bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
             ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
-            item.mp->SetCallback((void*)WorkFn_61fae0, this);
+            item.mp->SetCallback((void*)FUN_0061fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
-            item.mp->Submit();
+            ((SP::cJob*)item.mp)->Resume();
             return true;
           }
         }
@@ -1724,10 +1726,10 @@ bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
             ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
-            item.mp->SetCallback((void*)WorkFn_61fae0, this);
+            item.mp->SetCallback((void*)FUN_0061fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
-            item.mp->Submit();
+            ((SP::cJob*)item.mp)->Resume();
             return true;
           }
         }

@@ -15,6 +15,10 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+struct cEditorObj_s00f6_78a0 {  // defined in SPTerrain/SmallFunctions.cpp
+    bool Reset();  // 0x00f678a0
+};
+void operator delete[](void*);  // 0x00f47380
 namespace TE {
 struct cTerrainEditor {  // defined in SPTerrain/SPTerrainEditor.cpp
     void ResetEditor();  // 0x00f6bc10
@@ -25,12 +29,12 @@ struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
 void FUN_006b4840();  // 0x006b4840
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-unsigned int TerraDistClass(float, float);  // 0x00fc2080
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern "C" unsigned int TerraDistClass(float, float) throw(...);  // 0x00fc2080
 namespace SP { void SetEffectSeed(unsigned int); }  // 0x007dade0
 struct cSPVector3;
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 
 using EA::ResourceMan::DatabasePackedFile;
@@ -47,21 +51,20 @@ extern int g_rdata1490158;
 extern cPropertyList* g_appProperties;                     // 0x015fd918 SP app-properties cDirectPropertyList*
 extern wchar_t* gEmptyString16;                            // 0x01667bac eastl::gEmptyString16
 
-void  __cdecl op_delete(void*);                            // 0x00f47380
-void* __cdecl SP_CreateTerrainSphere();                    // 0x00fa23a0
+extern "C" void* __cdecl FUN_00fa23a0() throw(...);                    // 0x00fa23a0
 void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
 extern "C" void* __cdecl ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" DatabasePackedFile* __cdecl DatabasePackedFile_ctor(void*, int, int); // 0x008d9f80
 extern "C" int   __cdecl PropertyList_GetKeyArray(cPropertyList*, int, void*, void*); // 0x006a0ae0
-extern "C" int   __cdecl PropertyList_GetKeyArrayOpt(cPropertyList*, int, void*, void*); // 0x006a0990
+extern "C" int   __cdecl GetPropertyAsVector3Array_006a0990(cPropertyList*, int, void*, void*) throw(...); // 0x006a0990
 extern "C" void  __cdecl PropertyRefresh(void*, void*);    // 0x00bed3e0
 extern "C" void* __cdecl Vec12_DoInsertValue(void*, void*); // 0x00425d30
 extern "C" void* __cdecl Vec12_SetSize(void*, int);        // 0x004548d0
 extern "C" void* __cdecl SpVectorKey_DoInsertKey(void*, void*); // 0x004e3e10
 extern "C" void  __cdecl EA_IO_ReadInt32(void*, void*, int, int); // 0x0093a780
 extern "C" void  __cdecl EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
-extern "C" int   __cdecl SP_AsyncSave(cPropertyList*, void*); // 0x006b4b60
+extern "C" int   __cdecl FUN_006b4b60(cPropertyList*, void*) throw(...); // 0x006b4b60
 extern "C" cPropertyList* __cdecl PropertyList_ctor(void*, const char*); // 0x006a1b90
 extern "C" void  __cdecl PropertyList_SetParent(cPropertyList*, void*); // 0x006a1710
 extern "C" void  __cdecl RangeConstruct12(void*, void*, void*, void*); // 0x00512050
@@ -101,7 +104,6 @@ struct cRefCountedObj {
 
 struct cEditorObj {
     bool IsInitialized();                                  // 0x00f699a0
-    void Reset();                                          // 0x00f678a0
 };
 
 struct GmeRefCount {
@@ -193,10 +195,10 @@ void* cTerrainResourceManager::Create(cPropertyList* props, int a3, int a4, floa
     const EA::Variant* propVal = 0;
     bool ok = props->GetProperty(0x2a907b7, &propVal);
     if (ok && propVal->mTypeId == EA::Variant::kTypeUint32) {
-        int* r = (int*)SP_CreateTerrainSphere();
+        int* r = (int*)FUN_00fa23a0();
         v2 = *r;
     }
-    void* sphere = SP_CreateTerrainSphere();
+    void* sphere = FUN_00fa23a0();
     if (sphere != 0)
         ((cRefCountedObj*)sphere)->AddRef();
     void* stateMem = operator new[](0xc40, "Terrain/ResourceManager/cTerrainStateMgr", 0, 0, 0, 0);
@@ -241,7 +243,7 @@ cTerrainResourceManager::~cTerrainResourceManager()
     for (;;) {
         void* d = (--q)->mpBegin;
         if (d != 0 && *(int*)((char*)d - 4) != 0)
-            op_delete(d);
+            operator delete[](d);
         if (--i < 0)
             break;
     }
@@ -256,7 +258,7 @@ bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float
         ((TE::cTerrainEditor*)editor)->ResetEditor();
     }
     editor = (cEditorObj*)SP_TerrainEditor();
-    editor->Reset();
+    ((cEditorObj_s00f6_78a0*)editor)->Reset();
 
     cSPVector3 key;
     key.x = *(float*)((char*)out + 0);
@@ -367,7 +369,7 @@ extern "C" void SP_ClearSaveAreaPlanets(void* vec)
             ((VCallI1)(*(void***)sa)[0x40 / 4])(sa, base + i);
     }
     if (block[0] && *(unsigned int*)(block[0] - 4))
-        op_delete((void*)block[0]);
+        operator delete[]((void*)block[0]);
 }
 
 // @ 0x00f939b0
@@ -450,7 +452,7 @@ extern "C" void __fastcall SpVector12_Insert(void* self, int, int position, int 
     void* finalEnd = (char*)newEnd + (unsigned int)(v[1] - position);
     unsigned int oldBegin = v[0];
     if (oldBegin && oldBegin != v[4])
-        op_delete((void*)oldBegin);
+        operator delete[]((void*)oldBegin);
     v[0] = (unsigned int)buf;
     v[1] = (unsigned int)finalEnd;
     v[2] = (unsigned int)buf + newCap * 0xc;
@@ -521,7 +523,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrai
         }
     }
     if ((((unsigned int)((char*)str[2] - (char*)str[0]) & ~1u) > 2) && str[0])
-        op_delete(str[0]);
+        operator delete[](str[0]);
     return result;
 }
 
@@ -569,11 +571,11 @@ extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResou
         if (var.mFlags & EA::Variant::kfDestruct)
             Variant_Destruct(&var, 0);
         if (ebeg && ebeg != extra + 24)
-            op_delete(ebeg);
+            operator delete[](ebeg);
     }
 
     unsigned int count = 0, ptr = 0;
-    if ((unsigned char)PropertyList_GetKeyArrayOpt(props, 0x40d6a39, &count, &ptr)) {
+    if ((unsigned char)GetPropertyAsVector3Array_006a0990(props, 0x40d6a39, &count, &ptr)) {
         unsigned int r = RandomUint32Uniform((void*)0x016778dc, 0, count);
         Key* src = (Key*)ptr + r;
         EA::Variant var;
@@ -589,7 +591,7 @@ extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResou
     }
 
     if (vbeg && vbeg != vecBuf)
-        op_delete(vbeg);
+        operator delete[](vbeg);
 }
 
 // @ 0x00f940a0
@@ -681,7 +683,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrain
             ((VCallI0)(*(void***)(void*)wv[1])[0x24 / 4])((void*)wv[1]);
         }
         if (wv[0] && *(unsigned int*)(wv[0] - 4))
-            op_delete((void*)wv[0]);
+            operator delete[]((void*)wv[0]);
     }
 
     ((VCallI0)(*(void***)self)[0x24 / 4])(self);
@@ -741,7 +743,7 @@ extern "C" cPropertyList* __fastcall cTerrainResourceManager_CreatePlanetProps(
         Variant_Destruct(&var, 0);
 
     void* sa = SP_GetSaveArea(0x31389b5);
-    SP_AsyncSave(cls, sa);
+    FUN_006b4b60(cls, sa);
 
     if (local)
         local->Release();
@@ -832,12 +834,12 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
 
     if (failed != 0) {
         if (vecA[0] && *(unsigned int*)((char*)vecA[0] - 4))
-            op_delete(vecA[0]);
+            operator delete[](vecA[0]);
         ((VCallV0)(*(void***)*(void**)((char*)db + 4))[4 / 4])(db);
         if (vecB[0])
-            op_delete(vecB[0]);
+            operator delete[](vecB[0]);
         if (strA[0])
-            op_delete(strA[0]);
+            operator delete[](strA[0]);
         return 0;
     }
 
@@ -864,15 +866,15 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
         ((VCallV1)(*(void***)self)[0x1c / 4])(self, (int)vecA[2]);
 
     if (strA[0] && strA[0] != (void*)0x1667bac)
-        op_delete(strA[0]);
+        operator delete[](strA[0]);
     if (strB[0] && strB[0] != (void*)0x1667bac)
-        op_delete(strB[0]);
+        operator delete[](strB[0]);
     if (strC[0])
-        op_delete(strC[0]);
+        operator delete[](strC[0]);
     if (vecA[0] && *(unsigned int*)((char*)vecA[0] - 4))
-        op_delete(vecA[0]);
+        operator delete[](vecA[0]);
     ((VCallV0)(*(void***)*(void**)((char*)db + 4))[4 / 4])(db);
     if (vecB[0])
-        op_delete(vecB[0]);
+        operator delete[](vecB[0]);
     return moved;
 }

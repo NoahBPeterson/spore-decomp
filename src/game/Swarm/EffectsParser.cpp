@@ -7,13 +7,32 @@
 #include "EA/Swarm/cTransform.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void op_del_arr(void* p);   // 0xf47380 operator_delete__
 float g_degToRad = 0.0f;                                 // 0x1676aa4
 #include <xmmintrin.h>
 #include <string.h>
-int ParseEnum(char const*, int*);  // 0x00840bb0
+struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
+    void FUN_00a6f010(unsigned int);  // 0x00a6f010
+};
+void operator delete[](void*);  // 0x00f47380
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct MatX {  // defined in SPEngine/_at_006b0000.cpp
+    void Rotate(float);  // 0x006b9050
+};
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+    void RotateZ(float);  // 0x007d1ac0
+}; }
+namespace EA {
+namespace Swarm {
+struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
+    int MapFindB(char const*, int);  // 0x00a6eb60
+    __int64 LookupRes(int, char const*);  // 0x00a6ec40
+}; } }
+extern "C" int ParseEnum(char const*, int*) throw(...);  // 0x00840bb0
 namespace eastl { struct string8_s0084_0250; }
-void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(...);  // 0x008409b0
 
 // ---- items of slice s00a6f110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -30,20 +49,17 @@ struct FVec {
         if (e < c) { new (e) float(v); ++e; }
         else DoInsertValue(e, v);
     }
-    ~FVec() { if (b && ((int*)b)[-1]) op_del_arr(b); }
+    ~FVec() { if (b && ((int*)b)[-1]) operator delete[](b); }
 };
 struct LodScale { float emit, size, alpha; };
 struct LodVec {
     LodScale* b; LodScale* e; LodScale* c;
-    void resize(int n);                                  // 0xa6f010 thiscall ret 4
 };
 struct cTransform {
     u16 flags;
     u16 count;
     Vec3 pos;                                            // +0xc in the record
     float scale;                                         // +0x18
-    void RotateZ(float a);                               // 0x7d1ac0 ret 4
-    void RotateY(float a);                               // 0x6b9050 ret 4 (MatX::Rotate)
     void PreRotateX(float a);                            // 0x5a2d90 ret 4
 };
 struct DescRec {
@@ -104,7 +120,6 @@ struct EString {
     char* mpEnd;        // +0x04
     char* mpCapacity;   // +0x08
     void* mpAlloc;      // +0x0c
-    void assign(const char* first, const char* last);   // 0x00454cb0
 };
 }
 }
@@ -134,7 +149,6 @@ class cEffectsParser_s00a6_dfc0 { public:
     long long MapFindA(const char* s);                              // 00a6eaf0
     long long MapFindB(const char* s, int idx);                     // 00a6eb60
     long long MapFindC(const char* s, int idx);                     // 00a6ebd0
-    long long LookupRes(int idx, const char* s);                    // 00a6ec40
     void      ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t); // 00a6ed80 0x00a6ed80
     int       GetInheritedA(int a, int depth, void* c);             // 00a6f090
     int       GetInheritedB(int a, int depth, void* c);             // 00a6f0d0
@@ -164,7 +178,6 @@ struct DrawInfoTarget {
 // ---- items of slice s00a6f110_g7 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct EString_s00a6_f110__g7 {
     char data[0x10];
-    void assign(const char* begin, const char* end);      // 0x454cb0 ret 8
 };
 struct HTInsertOut {
     u32   mnHash;                                        // +0x00
@@ -237,7 +250,7 @@ struct cTransform_s00a6_f110__g7 {
 };
 struct FVec_s00a6_f110__g7 {
     float* b; float* e; float* c;
-    ~FVec_s00a6_f110__g7() { if (b && ((int*)b)[-1]) op_del_arr(b); }
+    ~FVec_s00a6_f110__g7() { if (b && ((int*)b)[-1]) operator delete[](b); }
 };
 struct DescRec_s00a6_f110__g7 {
     int        type;                                     // +0x00
@@ -289,8 +302,6 @@ struct cEffectsParser_s00a6_f110__g7 {
     u8     mFlag39c;                                     // +0x39c
     u8     mFlag39d;                                     // +0x39d
 
-    int  MapFindB(const char* name, int type);           // 0x00a6eb60 ret 8
-    void ParseDescRecOptions(cArguments* args, DescRec_s00a6_f110__g7* rec);   // 0x00a6f110 ret 8
 
     void AddDescription(cArguments* args, const char* name, int type, bool flag);  // 0x00a6fc30 (cEffectsParser::AddDescription)
     void AddAnonDescription(cArguments* args, int a, int b, bool flag);  // 0x00a6fd40 (cEffectsParser::AddAnonDescription)
@@ -309,8 +320,8 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj
             char* name = (char*)oa[0];
             char* e = name;
             while (*e) ++e;
-            ((EString*)(ebp + 0x3c4))->assign(name, e);
-            MakeCaseInsensitive((eastl::string8_s0084_0250*)(ebp + 0x3c4));
+            ((BasicString*)(ebp + 0x3c4))->assign(name, e);
+            MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)(ebp + 0x3c4));
             char* ep = ebp + 0xb8;
             void* local[3];
             {
@@ -353,7 +364,7 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj
         if (oa != 0) {
             t->mType = (char)ParseEnum((char const*)oa[0], (int*)gDecalEnumTbl);
             if (lc > 1) {
-                long long r = this->LookupRes(0, oa[1]);
+                long long r = ((EA::Swarm::cEffectsParser*)this)->LookupRes(0, oa[1]);
                 t->mResA = (unsigned)r;
                 t->mResB = (unsigned)(r >> 32);
             }
@@ -449,25 +460,25 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
     }
 
     p = args->OptionArguments("rotateZ", 1);
-    if (p) rec->xf.RotateZ(ParseFloat(p[0]) * g_degToRad);
+    if (p) ((SP::cTransform*)&rec->xf)->RotateZ(ParseFloat(p[0]) * g_degToRad);
     p = args->OptionArguments("rotateY", 1);
-    if (p) rec->xf.RotateY(ParseFloat(p[0]) * g_degToRad);
+    if (p) ((MatX*)&rec->xf)->Rotate(ParseFloat(p[0]) * g_degToRad);
     p = args->OptionArguments("rotateX", 1);
     if (p) rec->xf.PreRotateX(ParseFloat(p[0]) * g_degToRad);
 
     p = args->OptionArguments("rotateXYZ", 3);
     if (p) {
         cTransform* xf = &rec->xf;
-        xf->RotateZ(ParseFloat(p[2]) * g_degToRad);
-        xf->RotateY(ParseFloat(p[1]) * g_degToRad);
+        ((SP::cTransform*)xf)->RotateZ(ParseFloat(p[2]) * g_degToRad);
+        ((MatX*)xf)->Rotate(ParseFloat(p[1]) * g_degToRad);
         xf->PreRotateX(ParseFloat(p[0]) * g_degToRad);
     }
     p = args->OptionArguments("rotateZXY", 3);
     if (p) {
         cTransform* xf = &rec->xf;
-        xf->RotateY(ParseFloat(p[2]) * g_degToRad);
+        ((MatX*)xf)->Rotate(ParseFloat(p[2]) * g_degToRad);
         xf->PreRotateX(ParseFloat(p[1]) * g_degToRad);
-        xf->RotateZ(ParseFloat(p[0]) * g_degToRad);
+        ((SP::cTransform*)xf)->RotateZ(ParseFloat(p[0]) * g_degToRad);
     }
 
     p = args->OptionArguments("scale", 1);
@@ -532,7 +543,7 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
 
     if (nLods != 0) {
         if (nLods != 1) nLods = lodCount;
-        rec->lod.resize(nLods);
+        ((V_00a6f010*)&rec->lod)->FUN_00a6f010(nLods);
         int nE = (int)(emit.e - emit.b);
         int nS = (int)(size.e - size.b);
         int nA = (int)(alpha.e - alpha.b);
@@ -599,8 +610,8 @@ void** HashTable::FindOrInsert(const EString_s00a6_f110__g7& key)
 // @ 0x00a6f9c0
 void DescInstaller::InstallA(const char* name, int index, int arg)
 {
-    mName.assign(name, name + strlen(name));
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&mName);
+    ((BasicString*)&mName)->assign(name, name + strlen(name));
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
 
     HashTable* table = &mTablesA[index];
     HashTable::iterator it = table->find(mName);
@@ -613,8 +624,8 @@ void DescInstaller::InstallA(const char* name, int index, int arg)
 // @ 0x00a6fa50
 void DescInstaller::InstallB(const char* name, int index, int arg)
 {
-    mName.assign(name, name + strlen(name));
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&mName);
+    ((BasicString*)&mName)->assign(name, name + strlen(name));
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
 
     HashTable* table = &mTablesB[index];
     HashTable::iterator it = table->find(mName);
@@ -627,7 +638,7 @@ void DescInstaller::InstallB(const char* name, int index, int arg)
 // @ 0x00a6fc30
 void cEffectsParser_s00a6_f110__g7::AddDescription(cArguments* args, const char* name, int type, bool flag)
 {    DescRec_s00a6_f110__g7 rec;
-    rec.field80 = MapFindB(name, type);
+    rec.field80 = ((EA::Swarm::cEffectsParser*)this)->MapFindB(name, type);
     if (rec.field80 < 0)
         return;
 
@@ -638,7 +649,7 @@ void cEffectsParser_s00a6_f110__g7::AddDescription(cArguments* args, const char*
     if (mFlag39d) rec.flags |= 8; else rec.flags &= ~8u;
     if (flag)     rec.flags |= 1; else rec.flags &= ~1u;
 
-    ParseDescRecOptions(args, &rec);
+    ((cEffectsParser*)this)->ParseDescRecOptions(args, (DescRec*)&rec);
     mDescs.push_back(rec);
     mFlags |= rec.appFlagsMask;
 }
@@ -653,7 +664,7 @@ void cEffectsParser_s00a6_f110__g7::AddAnonDescription(cArguments* args, int a, 
     rec.field78 = mField390;
     if (flag) rec.flags |= 1; else rec.flags &= ~1u;
 
-    ParseDescRecOptions(args, &rec);
+    ((cEffectsParser*)this)->ParseDescRecOptions(args, (DescRec*)&rec);
     mDescs.push_back(rec);
     mFlags |= rec.appFlagsMask;
 }

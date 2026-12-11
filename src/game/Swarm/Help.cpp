@@ -18,6 +18,11 @@ using eastl::vector;
 typedef cSPVector3 Vector3;
 using EA::Random::RandomLinearCongruential;
 #include "EA/Swarm/cIEffectsManager.h"
+namespace SP {
+namespace Pollen {
+struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
+    SP::Pollen::String8* erase(unsigned int, unsigned int);  // 0x0061e200
+}; } }
 void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 namespace EA { namespace Swarm { struct CopyRec; } }
 namespace EA { namespace Swarm { EA::Swarm::CopyRec* CopyEffectInfos(EA::Swarm::CopyRec*, EA::Swarm::CopyRec*, EA::Swarm::CopyRec*); } }  // 0x00a6d8c0
@@ -30,7 +35,6 @@ extern char gEmptyString[];                     // 0x01667bac
 // ---- items of slice s00a73110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char* gActive;          // 0x01554938 -> 0x01456170 "active"
 extern const int gZeroValue;         // 0x013ec47c (first dword of a default table)
-void __cdecl operator_delete__(void* p);                                        // 0x00f47380
 struct string {
     char* mpBegin;
     char* mpEnd;
@@ -41,11 +45,10 @@ struct string {
     ~string()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     string& operator=(const string& x);                        // 0x00579c60
     unsigned int rfind(char c, unsigned int pos) const;        // 0x00609f40
-    string& erase(unsigned int pos, unsigned int n);           // 0x0061e200
     struct string_tmp substr(unsigned int pos, unsigned int n) const;   // 0x006082a0
     bool empty() const { return mpBegin == mpEnd; }
     const char* c_str() const { return mpBegin; }
@@ -62,11 +65,12 @@ struct IntVector {                 // eastl::vector<int, sp_vector_allocator>, o
     ~IntVector()
     {
         if (mpBegin && mpBegin[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
     int* data() { return mpBegin; }
     int& operator[](int i) { return mpBegin[i]; }
+    void resize(unsigned int);  // 0x00a730c0
 };
 struct StringVector {
     string* mpBegin;
@@ -157,7 +161,6 @@ struct EffectPtr {
     }
 };
 struct EffectVector : vector<EffectPtr> {
-    void resize(int n);                                        // 0x00a730c0
 };
 struct cIEffectWorld {
     virtual void v00();
@@ -243,13 +246,11 @@ struct cEffectsManager : cEffectsManagerVT {
 };
 bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a72cd0 EA::Swarm::OpenEffectsFile
 struct RandomLinearCongruential_s00a7_3110 {
-    void SetSeed(unsigned int seed);                           // 0x00936090
 };
 extern RandomLinearCongruential_s00a7_3110 sRandom_s00a7_3110;                       // 0x016778dc
 struct cFormatParser;
-void __cdecl Output(cFormatParser* p, const char* fmt, ...);   // 0x00841000 EA::ArgScript::Output
+extern "C" void __cdecl Output_00841000(cFormatParser* p, const char* fmt, ...) throw(...);   // 0x00841000 EA::ArgScript::Output_00841000
 struct cArguments_s00a7_3110 {
-    int NumArguments() const;                                  // 0x00837f30
 };
 struct cArgumentSpec_s00a7_3110 {
     void Parse(const cArguments_s00a7_3110& args, cFormatParser* parser); // 0x0083b9d0
@@ -422,11 +423,11 @@ struct EAString {
 };
 namespace EA {
 namespace ArgScript {
-void __cdecl Sprintf(EAString* out, const char* fmt, ...);                        // 0x00840c20
+extern "C" void __cdecl Sprintf(EAString* out, const char* fmt, ...) throw(...);                        // 0x00840c20
 }
 }
 struct EnumName { const char* mpName; int mValue; };
-const char* __cdecl GetEnumName(int value, const EnumName* table);               // 0x00840810
+extern "C" const char* __cdecl LookupInt8(int value, const EnumName* table) throw(...);               // 0x00840810
 extern const EnumName kWorldStateNames[];                                         // 0x01554938 (active, paused, ...)
 bool __cdecl OpenEffectFile(const char* path);                                    // 0x00a72f70
 struct cEffectStats {                       // 0x4c bytes, filled by IEffectStats::GetStats
@@ -620,7 +621,6 @@ struct cEffectsManager_s00a7_4260 {
 namespace EA {
 namespace ArgScript {
 struct cArgumentSpec_s00a7_4260 {
-    void Parse(const Line& line, ArgParser* parser);                              // 0x0083b9d0
 };
 }
 }
@@ -675,7 +675,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
 
     if (mEffectName) {
         if (mID >= mTestEffects.size()) {
-            mTestEffects.resize(mID + 1);
+            ((IntVector*)&mTestEffects)->resize(mID + 1);
         } else if (mTestEffects[mID]) {
             mTestEffects[mID]->SetIsPaused(false);
             if (Flag(kHard))
@@ -729,10 +729,10 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
             unsigned int pos = fileName.rfind(':', (unsigned int)-1);
             if (pos != (unsigned int)-1) {
                 subName = fileName.substr(pos + 1, (unsigned int)-1);
-                fileName.erase(pos, (unsigned int)-1);
+                ((SP::Pollen::String8*)&fileName)->erase(pos, (unsigned int)-1);
             }
             if (!OpenEffectsFile(fileName.c_str(), subName.c_str()))
-                Output(mpFormatParser, "Couldn't open '%s'\n", fileName.c_str(), subName.c_str());
+                Output_00841000(mpFormatParser, "Couldn't open '%s'\n", fileName.c_str(), subName.c_str());
         }
     }
 
@@ -816,7 +816,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
 
     if (mEffectName || Flag(kStart)) {
         if (Flag(kSetSeed))
-            sRandom_s00a7_3110.SetSeed(mSeed);
+            ((EA::Random::RandomLinearCongruential*)&sRandom_s00a7_3110)->SetSeed(mSeed);
         if (Flag(kHard))
             mTestEffects[mID]->Start(1);
         else if (Flag(kSoft))
@@ -825,7 +825,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
             mTestEffects[mID]->Start(0);
     }
 
-    if (args.NumArguments() < 2 || Flag(kStop)) {
+    if (((EA::ArgScript::cArguments*)&args)->NumArguments() < 2 || Flag(kStop)) {
         if (Flag(kHard))
             mTestEffects[mID]->Stop(1);
         else if (Flag(kSoft))
@@ -918,7 +918,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
     mpCollectionName = 0;
     mRecordId = 0;
     mpSource = 0;
-    mArgSpec.Parse(line, mpParser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)&(line), (EA::ArgScript::cIParser*)(mpParser));
 
     if (IsSet(0))
         Output_s00a7_4260(mpParser, "%s\n", mpManager->GetStatusString());
@@ -940,7 +940,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
             world->GetEffects(&effects, mpWorldName, mode);
             if (effects.mpBegin != effects.mpEnd || IsSet(4)) {
                 Output_s00a7_4260(mpParser, "world 0x%08x [%s]%s:\n", it.mpNode->mKey,
-                       GetEnumName(world->mState, kWorldStateNames),
+                       LookupInt8(world->mState, kWorldStateNames),
                        world != mpManager->mpDefaultWorld ? "" : " [default]");
                 Output_s00a7_4260(mpParser, " %-60.60s  %-5s %-5s %-5s %-5s %-5s %-5s %-5s %-5s\n", "effect name",
                        "sim_ms", "effects", "cmpts", "meta", "quad", "model", "decal", "ribbon");
@@ -1047,7 +1047,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         for (; it != itEnd; it.increment()) {
             cEffectsWorld* world = it.mpNode->mpWorld;
             Output_s00a7_4260(mpParser, "world 0x%08x, %d effects, %s %s\n", it.mpNode->mKey, world->mNumEffects,
-                   GetEnumName(world->mState, kWorldStateNames),
+                   LookupInt8(world->mState, kWorldStateNames),
                    world != mpManager->mpDefaultWorld ? "" : "[default]");
         }
     }

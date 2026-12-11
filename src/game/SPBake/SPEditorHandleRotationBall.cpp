@@ -37,7 +37,6 @@ struct RotationBall {
     void Destroy();
     void* AsInterface(uint32_t id);
     void UpdateOffset();
-    void CalculateBallOffset();
     void Init(void* o, void* block, float x, float y, float z, bool flag);
     Vector3* GetTuningOffset(Vector3* out);
 
@@ -82,7 +81,7 @@ void RotationBall::Init(void* o, void* block, float x, float y, float z, bool fl
     this->mOffset.x = x;
     this->mOffset.y = y;
     this->mOffset.z = z;
-    this->CalculateBallOffset();
+    ((SP::cSPEditorHandleRotationBall*)this)->CalculateBallOffset();
     this->mExists = true;
     this->mIsHidden = false;
     void* b = this->mBlock;

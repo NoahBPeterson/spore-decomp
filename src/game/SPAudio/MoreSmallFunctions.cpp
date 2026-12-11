@@ -1,0 +1,132 @@
+struct VMHash {  // defined in SPAudio/SPAudioVoiceManagerEAPD.cpp
+    unsigned int erase(unsigned int const&);  // 0x00a460d0
+};
+// Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
+inline void* operator new(unsigned, void* p) { return p; }
+
+struct B { bool b; };
+
+struct Node { int a; int val; };
+
+struct It { Node* n; Node** b; };
+
+struct VT { int key; int val; };
+
+struct P { It it; bool b; };
+
+struct Z { bool b; };
+
+struct M {
+  int pad; Node** buckets; unsigned nb;
+  It find(const int& k);
+  P insertz(const VT& v, Z b);
+};
+
+// @ 0x00a14780
+struct V_00a14780 { unsigned* b; unsigned* e; unsigned* c; void ins(unsigned*, const unsigned&);
+  void push_back(const unsigned& x) { if (e < c) { ::new((void*)e++) unsigned(x); } else ins(e, x); } };
+struct O_00a14780 { char pad[8]; V_00a14780 v; void push(unsigned x); };
+void O_00a14780::push(unsigned x) { v.push_back(x); }
+
+// @ 0x00a14800
+extern char g_01551c00;
+extern "C" void* FUN_00a14800() throw(...) { return &g_01551c00; }
+
+// @ 0x00a149a0
+extern char g_01552000;
+extern "C" void* FUN_00a149a0() throw(...) { return &g_01552000; }
+
+// @ 0x00a151c0
+extern char g_015521f8;
+extern "C" void* FUN_00a151c0() throw(...) { return &g_015521f8; }
+
+// @ 0x00a158d0
+extern char g_015523f8;
+extern "C" void* FUN_00a158d0() throw(...) { return &g_015523f8; }
+
+// @ 0x00a15d30
+extern char g_01552510;
+extern "C" void* FUN_00a15d30() throw(...) { return &g_01552510; }
+
+// @ 0x00a161b0
+extern char g_015527e0;
+extern "C" void* FUN_00a161b0() throw(...) { return &g_015527e0; }
+
+// @ 0x00a1af70
+#pragma pack(push, 1)
+struct SoundOrd_s00a1_af70 { char pad[0x70]; float field; float Key1(); };
+#pragma pack(pop)
+float SoundOrd_s00a1_af70::Key1() { return field; }
+
+// @ 0x00a274d0
+struct T00a274d0 { void* FUN_00a274d0(void* o, int a); void m2(void* o, int a, B); };
+void* T00a274d0::FUN_00a274d0(void* o, int a) { m2(o, a, B()); return o; }
+
+// @ 0x00a27500
+struct T00a27500 { void* FUN_00a27500(void* o, int a); void m2(void* o, int a, B); };
+void* T00a27500::FUN_00a27500(void* o, int a) { m2(o, a, B()); return o; }
+
+// @ 0x00a2a510
+int* __fastcall FUN_00a2a510(M* m, int, const int& k) {
+  Node* n;
+  { It it = m->find(k); n = it.n; }
+  if (n == m->buckets[m->nb]) {
+    VT v = { k, 0 };
+    Z z; z.b = false;
+    P r = m->insertz(v, z);
+    return &r.it.n->val;
+  }
+  return &n->val;
+}
+
+// @ 0x00a34ed0
+#pragma pack(push, 1)
+struct cAmbienceLayer_s00a3_4ed0 { char pad[0x6c]; float field; float FUN_00a34ed0(); };
+#pragma pack(pop)
+float cAmbienceLayer_s00a3_4ed0::FUN_00a34ed0() { return field; }
+
+// @ 0x00a37ae0
+extern char g_015d115d;
+#pragma pack(push, 1)
+struct C_00a37ae0 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *Get(); };
+#pragma pack(pop)
+void *C_00a37ae0::Get() {
+  if (type != 1 && type != 0x10) return &g_015d115d;
+  if (fl & 0x30) return p;
+  return type ? this : 0;
+}
+
+// @ 0x00a46150
+struct S_00a46150 { int b[1]; };
+struct M_00a46150_00a460d0 { };
+struct cEAPDVoiceMgr_s00a4_6150 { char pad[12]; M_00a46150_00a460d0 m; void UnregisterInstanceGroup(S_00a46150); };
+void cEAPDVoiceMgr_s00a4_6150::UnregisterInstanceGroup(S_00a46150 s) { ((::VMHash*)&m)->erase((*(unsigned int const*)&(s))); }
+
+// @ 0x00a466b0
+struct M_00a466b0 { int& at(const int&); };
+struct S_00a466b0 { char p[12]; M_00a466b0 m; void set(int i, int v); };
+void S_00a466b0::set(int i, int v) { m.at(i) = v; }
+
+// @ 0x00a53300
+extern unsigned int g_01675560;
+extern "C" void FUN_00a53300(unsigned int p0) throw(...) { g_01675560 = p0; }
+
+// @ 0x00a5ec80
+void FUN_00a5ebe0();
+extern "C" void FUN_00a5ec80() throw(...) { FUN_00a5ebe0(); }
+
+// @ 0x00a646e0
+extern unsigned int g_015544bc;
+extern "C" void FUN_00a646e0(unsigned int p0) throw(...) { g_015544bc = p0; }
+
+// @ 0x00a67cc0
+extern char* g_016758d4;
+extern "C" char* FUN_00a67cc0() throw(...) { return g_016758d4 + 0x7c; }
+
+// @ 0x00a67cf0
+extern char* g_016758d4;
+extern "C" char* FUN_00a67cf0() throw(...) { return g_016758d4 + 0x294; }
+
+// @ 0x00a67d20
+extern char* g_016758d4;
+extern "C" char* FUN_00a67d20() throw(...) { return g_016758d4 + 0x1c; }

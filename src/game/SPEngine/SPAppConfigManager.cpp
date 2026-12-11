@@ -35,6 +35,16 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/vector_map.h"
 #include "eastl/string.h"
+struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
+    UintArray* Self();  // 0x00572590
+};
+void operator delete[](void*);  // 0x00f47380
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct DateTime {  // defined in UTFSpore_Win32/EADateTime.cpp
     unsigned int SetDate(unsigned int, unsigned int, int, int, int, unsigned int);  // 0x0092e200
 };
@@ -87,7 +97,7 @@ struct DateTime_s0092_e3d0 {
     void Set(int utc);                                                             // 0x0092e3d0 (DateTime::Set)
     void Add(int unit, int amount);                                                // 0x0092e470 (AddTime)
 };
-void __cdecl EA_Free(void* p) throw();                                          // @ 0x00f47380
+void __cdecl operator delete[](void* p) throw();                                          // @ 0x00f47380
 struct IParser;
 struct IFileParser;
 struct IResAreaMgr;
@@ -99,13 +109,13 @@ ICheat* __cdecl CheatManager();                                                 
 IResAreaMgr* __cdecl ResourceManager();                                         // @ 0x0067dcd0
 void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
 void* __cdecl GetSaveAreaById(uint32_t id);                                     // @ 0x006b1f90
-bool __cdecl SaveResource(void* res, void* area, int flags);                    // @ 0x006b1d50
-void* __cdecl FormatString(int idx, const char* fmt, const char* arg);          // @ 0x00840810
+extern "C" bool __cdecl SP_SaveResource(void* res, void* area, int flags) throw(...);                    // @ 0x006b1d50
+extern "C" void* __cdecl LookupInt8(int idx, const char* fmt, const char* arg) throw(...);          // @ 0x00840810
 void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   // @ 0x0092d730
 void* __cdecl DesktopDisplayMode(void* out);                                    // @ 0x011f8270
-int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out);        // @ 0x00410370
-int __cdecl Output(void* stream, const char* fmt, ...);                         // @ 0x00841000
-void __cdecl DoAlert(void* a, void* b, void* c, void* d);                       // @ 0x006bb1c0
+extern "C" int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out) throw(...);        // @ 0x00410370
+extern "C" int __cdecl Output_00841000(void* stream, const char* fmt, ...) throw(...);                         // @ 0x00841000
+extern "C" void __cdecl FUN_006bb1c0(void* a, void* b, void* c, void* d) throw(...);                       // @ 0x006bb1c0
 void __cdecl RegisterConfigScriptCommands(void* parser);                        // @ 0x007c8530
 void __cdecl cBlockCommandBase_OnRegister();                                    // @ 0x0083c780 EA::ArgScript::cBlockCommandBase::OnRegister
 bool __cdecl IsConfigFlagDisabled();                                            // @ 0x006b8250
@@ -134,7 +144,7 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned db
 {
     return operator new[]((unsigned)size, pName, flags, (int)dbg, file, line);
 }
-void operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 #define VSLOT(obj, byteoff) (*(void***)(obj))[(byteoff) / 4]
 typedef void (__thiscall* VFn0)(void*);
@@ -172,7 +182,7 @@ struct AutoRefVecBase {
     IAutoRef** mpCap;       // +0x08
     char mOverflowAlloc[4]; // +0x0c
     void* mInline[4];       // +0x10
-    ~AutoRefVecBase() { if (mpBegin != 0 && mpBegin != mInline[0]) EA_Free(mpBegin); }
+    ~AutoRefVecBase() { if (mpBegin != 0 && mpBegin != mInline[0]) operator delete[](mpBegin); }
 };
 
 struct AutoRefVec : AutoRefVecBase {
@@ -239,14 +249,13 @@ struct UIntVec {
             UIntVecPushSlow(this, &v);
         }
     }
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);       // @ 0x004558a0
     void push_back_ref(const uint32_t& v) {
         if (mpEnd < mpCap) {
             uint32_t* p = mpEnd;
             mpEnd = p + 1;
             if (p) *p = v;
         } else {
-            DoInsertValue(mpEnd, v);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
         }
     }
 };
@@ -256,15 +265,14 @@ struct SpUIntVec {
     uint32_t* mpEnd;
     uint32_t* mpCap;
     SpUIntVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~SpUIntVec() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EA_Free(mpBegin); }
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);       // @ 0x004558a0
+    ~SpUIntVec() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     void push_back(const uint32_t& v) {
         if (mpEnd < mpCap) {
             uint32_t* p = mpEnd;
             mpEnd = p + 1;
             if (p) *p = v;
         } else {
-            DoInsertValue(mpEnd, v);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
         }
     }
 };
@@ -274,7 +282,6 @@ struct Str16 {
     char* mpEnd;
     char* mpCap;
     int mAlloc;
-    void assign(const char* b, const char* e);                  // @ 0x00454cb0
     void clear() {
         if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
     }
@@ -285,8 +292,7 @@ struct EaString {
     char* mpEnd;
     char* mpCap;
     EaString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCap(gEmptyString + 1) {}
-    ~EaString() { if (mpCap - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
-    void assign(const char* b, const char* e);                  // @ 0x00454cb0
+    ~EaString() { if (mpCap - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
     void append(const char* b, const char* e);                  // @ 0x00455d60
 };
 
@@ -308,8 +314,7 @@ struct CfgVariant {
     template <typename T> explicit CfgVariant(const T& x) : flags(0), type(0) { *this = x; }
     template <typename T> CfgVariant& operator=(const T& x);
     void Store(const unsigned* v);
-    void Free(int a);                                           // @ 0x0093db80
-    ~CfgVariant() { if (flags & 4) Free(0); }
+    ~CfgVariant() { if (flags & 4) ((EA::Variant*)this)->Destruct(0); }
     uint32_t GetUInt32() const { return *((flags & 0x30) ? (const uint32_t*)data[0] : &data[0]); }
     void Set(int t, int f, const void* d, int itemSize, int count); // @ 0x0093dd80
     void SetKey(const Key& k) { data[0] = k.mInstance; data[1] = k.mType; data[2] = k.mGroup; type = 0x20; }
@@ -496,7 +501,7 @@ struct EastlVector : EastlVectorBase<T, A> {
         if (n == 0) return 0;
         return (T*)operator new[]((unsigned int)(n * sizeof(T)), "App", 0, 0, 0, 0xd1);
     }
-    void DoFree(T* p, size_type) { if (p) EA_Free(p); }
+    void DoFree(T* p, size_type) { if (p) operator delete[](p); }
     T* DoRealloc(size_type n, const T* first, const T* last) {
         T* p = DoAllocate(n);
         EastlUninitCopyPtr(first, last, p);
@@ -989,7 +994,6 @@ struct PathObj {
     wchar_t mPath[520]; // size 0x410
     PathObj(const wchar_t* s);                                  // @ 0x00930f60
     const wchar_t* GetFirst();                                  // @ 0x00930bf0
-    const wchar_t* GetSecond();                                 // @ 0x00572590
 };
 
 struct DevCaps {
@@ -1038,10 +1042,10 @@ DispMode D3D9GetDesktopDisplayMode();                           // @ 0x011f8270
 // The strings EA::ConvertToString16/8 return. eastl/string.h (hand-maintained) gives basic_string no destructor;
 // retail frees each returned temporary after use (eastl DeallocateSelf: when the capacity holds more than the 0).
 struct ConvertedString16 : eastl::basic_string<wchar_t, eastl::allocator> {
-    ~ConvertedString16() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+    ~ConvertedString16() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct ConvertedString8 : EaString8 {
-    ~ConvertedString8() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+    ~ConvertedString8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 namespace EA {
 ConvertedString16 ConvertToString16(const EaString8& s);        // @ 0x0093c6d0
@@ -1084,7 +1088,7 @@ struct VVecStorage {
     VPair* mpBegin;
     VPair* mpEnd;
     VPair* mpEndCap;
-    ~VVecStorage() { if (mpBegin) EA_Free(mpBegin); }
+    ~VVecStorage() { if (mpBegin) operator delete[](mpBegin); }
 };
 struct VVec : VVecStorage {
     ~VVec();
@@ -1097,7 +1101,7 @@ struct VecCommon {
     void destructRange(void* first, void* last) throw();       // @ 0x007cefd0
     void destroy();                                             // @ 0x007cef60
 };
-struct Big2Block { void* p; ~Big2Block() { if (p) EA_Free(p); } };
+struct Big2Block { void* p; ~Big2Block() { if (p) operator delete[](p); } };
 struct Big2Vec {
     void* mpBegin;
     void* mpEnd;
@@ -1105,7 +1109,7 @@ struct Big2Vec {
     ~Big2Vec() {
         ((VecCommon*)this)->destructRange(mpBegin, mpEnd);
         if (mpBegin)
-            EA_Free(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct Vec64 { void dtor(); };                                  // @ 0x004b5440
@@ -1154,7 +1158,7 @@ void cInitCommand::Execute(cArguments*)
 }
 
 // @ 0x00541680
-char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
+extern "C" char SP_ConfigManager_Init(void* dateStrPtr, int* outPair) throw(...)
 {
     char parsed = 0;
     DateTime_s0092_e3d0 dt;
@@ -1214,7 +1218,7 @@ bool cConfigManager::SavePreferences()
 {
     void* prefs = g_sAppPreferences;
     if (prefs != 0)
-        return SaveResource(prefs, GetSaveArea(g_saveAreaName), 0);
+        return SP_SaveResource(prefs, GetSaveArea(g_saveAreaName), 0);
     return false;
 }
 
@@ -1246,12 +1250,12 @@ void ConfigStateView::DumpAll(void* args)
     __declspec(align(64)) char buf[92];
     for (int i = 0; i < 0x21; i++) {
         FormatDouble((double)mConfigNumbers[i], buf, 0x1f, 6, 0);
-        void* s = FormatString(i, "cpuSpeed", buf);
+        void* s = LookupInt8(i, "cpuSpeed", buf);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
     Str16* p = mConfigStrings;
     for (int off = 0, j = 0; off < 0xe0; off += 0x10, p++, j++) {
-        void* s = FormatString(j, "userName", p->mpBegin);
+        void* s = LookupInt8(j, "userName", p->mpBegin);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
 }
@@ -1364,7 +1368,7 @@ struct RefPairIt {
 };
 
 // @ 0x007c7d70
-RefPairIt UninitCopyRefPair(RefPairIt first, RefPairIt last, RefPairIt dest)
+extern "C" RefPairIt UninitCopyRefPair(RefPairIt first, RefPairIt last, RefPairIt dest) throw(...)
 {
     RefPairIt result(dest);
     for (; first != last; ++first, ++result)
@@ -1373,7 +1377,7 @@ RefPairIt UninitCopyRefPair(RefPairIt first, RefPairIt last, RefPairIt dest)
 }
 
 // @ 0x007c7e10
-AutoRef* CopyAutoRef(AutoRef* first, AutoRef* last, AutoRef* dest)
+extern "C" AutoRef* CopyAutoRef(AutoRef* first, AutoRef* last, AutoRef* dest) throw(...)
 {
     while (first != last) {
         dest->m0 = first->m0;
@@ -1467,7 +1471,7 @@ AutoRefVec::~AutoRefVec()
 }
 
 // @ 0x007c8160
-uint32_t* LowerBoundPair(uint32_t* first, uint32_t* last, uint32_t* key)
+extern "C" uint32_t* LowerBoundPair_007c8160(uint32_t* first, uint32_t* last, uint32_t* key) throw(...)
 {
     int n = (int)((char*)last - (char*)first) >> 4;
     while (n > 0) {
@@ -1575,7 +1579,7 @@ void* __cdecl CopyStrings(void* first, void* last, void* dest)
 {
     while (first != last) {
         if (first != dest)
-            ((Str16*)dest)->assign(((Str16*)first)->mpBegin, ((Str16*)first)->mpEnd);
+            ((BasicString*)dest)->assign(((Str16*)first)->mpBegin, ((Str16*)first)->mpEnd);
         first = (char*)first + 0x10;
         dest = (char*)dest + 0x10;
     }
@@ -1671,7 +1675,7 @@ void cAlertCommand::Execute(cArguments* args)
         int* opt = (int*)args->OptionArguments((const char*)0x13fc890, 1);
         if (opt)
             v = *opt;
-        DoAlert((void*)id, (void*)delay, (void*)(size_t)type, (void*)(size_t)v);
+        FUN_006bb1c0((void*)id, (void*)delay, (void*)(size_t)type, (void*)(size_t)v);
     }
     if (type == 2) {
         st->mAbortApp = true;
@@ -1692,7 +1696,7 @@ void cCardCommand::Execute(cArguments* args)
     const char* name = a[1];
     if (id == (int)mpState->mCardID) {
         mpState->mFoundCard = true;
-        mpState->mCardName.assign(name, name + strlen(name));
+        ((BasicString*)&mpState->mCardName)->assign(name, name + strlen(name));
         void* flag = mpState->mFoundCard ? (void*)g_13fc77c : (void*)g_13fc778;
         ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_isCardFound, flag);
         ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_cardName, (void*)name);
@@ -1715,8 +1719,8 @@ void cUnknownCmd::Execute(cArguments* args)
         ConfigStateView* st = mState;
         int id = mpParser->GetUInt((void*)mainArgs[i]);
         if (id == (int)st->mVendorID) {
-            st->mCurrentCardVendor.assign(name, name + strlen(name));
-            mState->mCardVendor.assign(name, name + strlen(name));
+            ((BasicString*)&st->mCurrentCardVendor)->assign(name, name + strlen(name));
+            ((BasicString*)&mState->mCardVendor)->assign(name, name + strlen(name));
             ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_cardVendor, (void*)name);
         }
     }
@@ -1736,7 +1740,7 @@ void cOptionCheatCmd::Execute(cArguments* args)
         if (count == 1) {
             int def = ((VFnI1)VSLOT(mManager, 0x30))(mManager, (void*)id);
             int cur = ((VFnI2)VSLOT(mManager, 0x34))(mManager, (void*)id, (void*)def);
-            Output(mpParser, "%s: default: %d, current: %d\n", mainArgs[0], def, cur);
+            Output_00841000(mpParser, "%s: default: %d, current: %d\n", mainArgs[0], def, cur);
         } else {
             int v = mpParser->GetInt((void*)mainArgs[1]);
             ((void (__thiscall*)(void*, int, int))VSLOT(mManager, 0x2c))(mManager, id, v);
@@ -1791,12 +1795,12 @@ void cConfigManager::SetScriptPath(const char* path)
     mFileParser->Begin();
 
     EaString options;
-    options.assign(path, path + strlen(path));
+    ((BasicString*)&options)->assign(path, path + strlen(path));
     options.append("Options.txt", "Options.txt" + 11);
     mFileParser->SetPath(options.mpBegin, 4);
 
     EaString config;
-    config.assign(path, path + strlen(path));
+    ((BasicString*)&config)->assign(path, path + strlen(path));
     config.append("ConfigManager.txt", "ConfigManager.txt" + 17);
     mFileParser->SetPath(config.mpBegin, 5);
 }
@@ -1862,7 +1866,7 @@ bool cConfigManager::GetConfigString(unsigned i, Str16* out)
         _ReadWriteBarrier();
         Str16* p = mState.mConfigStrings + i;
         if (p != out)
-            out->assign(p->mpBegin, p->mpEnd);
+            ((BasicString*)out)->assign(p->mpBegin, p->mpEnd);
         return true;
     }
     return false;
@@ -2027,7 +2031,7 @@ void AutoRefVecView::DoAssignFromIterator(AutoRef* first, AutoRef* last)
         AutoRef* nb = (AutoRef*)VecAllocGrow(n, first, last);
         VecDestroyRange16(b, mpEnd);
         if (b != 0 && b != mInline)
-            EA_Free(b);
+            operator delete[](b);
         mpBegin = nb;
         mpEnd = nb + n;
         mpCap = nb + n;
@@ -2053,7 +2057,7 @@ PairVec& PairVec::operator=(const PairVec& x)
         if (n > (unsigned)(mpCap - mpBegin)) {
             Pair16* nb = (Pair16*)Reserve(n, x.mpBegin, x.mpEnd);
             DestroyRange(mpBegin, mpEnd);
-            if (mpBegin) EA_Free(mpBegin);
+            if (mpBegin) operator delete[](mpBegin);
             mpBegin = nb;
             mpEnd = nb + n;
             mpCap = nb + n;
@@ -2116,7 +2120,7 @@ void cConfigManager::Initialize(const char* path)
     mFileParser->Begin();
 
     EaString str;
-    str.assign(path, path + strlen(path));
+    ((BasicString*)&str)->assign(path, path + strlen(path));
     str.append("Options.txt", "Options.txt" + 11);
     mFileParser->SetPath(str.mpBegin, 5);
     if (!mFileParser->Run())
@@ -2354,7 +2358,7 @@ void SP::cConfigScriptState::GatherInformation()
 
     PathObj path(EA::ConvertToString16(*(EaString8*)&sysInfo.s[8]).mpBegin);
     AssignString(ConfigStrVec(&mConfigStrings)->mpBegin[2], EA::ConvertToString8(path.GetFirst(), -1));
-    AssignString(ConfigStrVec(&mConfigStrings)->mpBegin[3], EA::ConvertToString8(path.GetSecond(), -1));
+    AssignString(ConfigStrVec(&mConfigStrings)->mpBegin[3], EA::ConvertToString8(((const wchar_t*)((UintArray*)&path)->Self()), -1));
 
     ConfigNumVec(&mConfigNumbers)->mpBegin[0] = sysInfo.cpuSpeed;
     ConfigNumVec(&mConfigNumbers)->mpBegin[1] = (float)sysInfo.numCores;
@@ -2455,16 +2459,16 @@ struct CssStrVecDtor {
     void DestroyRange(void* first, void* last);                 // @ 0x006a4950
     ~CssStrVecDtor() {
         DestroyRange(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1]) EA_Free(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
 };
 struct CssNumbersDtor {
     float* mpBegin; float* mpEnd; float* mpCapacity;
-    ~CssNumbersDtor() { if (mpBegin && ((int*)mpBegin)[-1]) EA_Free(mpBegin); }
+    ~CssNumbersDtor() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct CssStrDtor {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
-    ~CssStrDtor() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+    ~CssStrDtor() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct CssBaseDtor {
     char mPad00[0x10];
@@ -2809,3 +2813,7 @@ void SP::cConfigManager::ParseConfigFile()
     }
     cmdLine.fini();
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13fc778[4] = { 48, 0, 0, 0 };  // 0x013fc778
+extern "C" char g_13fc77c[212] = { 49, 0, 0, 0, 95, 37, 100, 0, 44, 32, 48, 120, 37, 48, 56, 120, 0, 0, 0, 0, 37, 108, 108, 117, 0, 0, 0, 0, 48, 120, 37, 48, 56, 120, 0, 0, 37, 108, 108, 100, 0, 0, 0, 0, 114, 97, 116, 105, 110, 103, 0, 0, 65, 100, 100, 79, 110, 75, 101, 121, 115, 0, 0, 0, 44, 48, 120, 37, 48, 56, 120, 61, 37, 108, 115, 0, 48, 120, 37, 48, 56, 120, 61, 37, 108, 115, 0, 0, 83, 112, 111, 114, 101, 45, 80, 114, 111, 100, 117, 99, 116, 67, 111, 100, 101, 0, 0, 0, 71, 97, 109, 101, 45, 83, 101, 115, 115, 105, 111, 110, 45, 73, 68, 0, 97, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110, 47, 111, 99, 116, 101, 116, 45, 115, 116, 114, 101, 97, 109, 0, 0, 0, 0, 67, 97, 110, 99, 101, 108, 108, 101, 100, 32, 98, 121, 32, 80, 111, 108, 108, 105, 110, 97, 116, 111, 114, 0, 65, 117, 116, 104, 61, 37, 115, 10, 89, 111, 117, 84, 117, 98, 101, 85, 115, 101, 114, 61, 37, 115, 0, 0, 47, 37, 115, 47, 117, 112, 108, 111, 97, 100, 115, 0 };  // 0x013fc77c

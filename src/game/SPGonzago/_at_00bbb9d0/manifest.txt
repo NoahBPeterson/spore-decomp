@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00bbb9d0.cpp  ?StarGridNextFree@@YAPAXPBHPAH@Z  00bbbe20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

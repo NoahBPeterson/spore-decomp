@@ -8,6 +8,21 @@ extern "C" char g_1494378[];
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
+class tU32Tree;
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
+struct tStarManager_s00ba_6430 {  // defined in SPGonzago/SmallFunctions.cpp
+    tU32Tree* GetBadgeTree();  // 0x00ba6430
+};
+struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
+    void* GetShipList();  // 0x0108db30
+};
+namespace SP { class cSPCreatureAnimal; }
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
 struct EVec;
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -44,14 +59,10 @@ struct MC {
     void* f_00c30f90();                  // 0x00c30f90
     void* f_004df550();                  // 0x004df550
     void* f_00fdf5f0();                  // 0x00fdf5f0
-    void* f_0108db30();                  // 0x0108db30
-    void* f_00ba6430();                  // 0x00ba6430
-    void* f_00b1fdb0();                  // 0x00b1fdb0
     bool  f_00bb9c00();                  // 0x00bb9c00
     bool  f_00bb9bd0();                  // 0x00bb9bd0
     void  f_00b962d0(void* src);         // 0x00b962d0
     void  f_00bb1080(void* pPos, void* pQuery, void* pOut);   // 0x00bb1080 (ret 12)
-    void  f_00ae6970();                  // 0x00ae6970  vector dtor
     void  f_00e25bd0(void* first, void* last);   // 0x00e25bd0  vector::erase
     void  f_00a17a70(void* a, void* b, void* c);// 0x00a17a70  rbtree insert
     struct InsertTag { char c; };
@@ -138,12 +149,12 @@ cCachedEventData::~cCachedEventData()
     mLocalEmpires.Nuke();
     mNearbyEmpires.Nuke();
 
-    ((MC*)&mNearbyKnownEmpireStars)->f_00ae6970();
-    ((MC*)&mNearbyEmpireStars)->f_00ae6970();
-    ((MC*)&mHomeworldStarsList)->f_00ae6970();
-    ((MC*)&mGrobPlanetList)->f_00ae6970();
-    ((MC*)&mColonizedPlanetList)->f_00ae6970();
-    ((MC*)&mPlayerAllyColonyPlanets)->f_00ae6970();
+    ((C_00ae6970*)&mNearbyKnownEmpireStars)->Run();
+    ((C_00ae6970*)&mNearbyEmpireStars)->Run();
+    ((C_00ae6970*)&mHomeworldStarsList)->Run();
+    ((C_00ae6970*)&mGrobPlanetList)->Run();
+    ((C_00ae6970*)&mColonizedPlanetList)->Run();
+    ((C_00ae6970*)&mPlayerAllyColonyPlanets)->Run();
 
     if (mpHandlerServer != 0) {
         EA::Messaging::Server* server = mpHandlerServer;
@@ -177,7 +188,7 @@ void cCachedEventData::RebuildInactivePlayersCache()
 
     void* cur = FUN_01021300();
     void* sm  = SP::StarManager();
-    void* all = ((MC*)sm)->f_00ba6430();
+    void* all = ((tStarManager_s00ba_6430*)sm)->GetBadgeTree();
 
     char* it  = *(char**)((char*)all + 8);
     char* end = (char*)all + 4;
@@ -268,7 +279,7 @@ void cCachedEventData::RebuildAllyColonyPlanetCache()
     if (empire == 0)
         return;
 
-    void* list = ((MC*)empire)->f_0108db30();
+    void* list = ((cEmpire_s0108_db30*)empire)->GetShipList();
     int count = (int)((*(void***)((char*)list + 4) - *(void***)list));
     for (int i = 0; i < count; ++i) {
         void* e = (*(void***)list)[i];
@@ -335,7 +346,7 @@ void cCachedEventData::RebuildPlayerColonyPlanetCache()
     {
         Vec* nv = &mNearbyEmpireStars;
         for (char* it = (char*)nv->mBegin; it != (char*)nv->mEnd; it += 4) {
-            void* id = ((MC*)*(void**)it)->f_00b1fdb0();
+            void* id = ((SP::cGameNounManager*)*(void**)it)->GetAvatar();
             ((MC*)s)->f_00a17a70(&id, &id, 0);
         }
     }

@@ -7,6 +7,10 @@
 #include "sse_helpers.h"
 #include <math.h>
 #include "rw/graphics/EmbeddedState.h"
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 float kLavaThreshold = 0.85f;
@@ -27,7 +31,6 @@ float g_kMaxWater = 0.0f;                // 0x16d6f30  kMaxWater
 float g_kMaxWaterT2 = 0.0f;              // 0x16d6f34  kMaxWaterThreshold2
 class Property {
 public:
-    float*   GetValueFloat();     // 0x41ea70  SP::GetPropertyAsFloat
     uint16_t pad[9];
     uint16_t mnType;              // +0x12  (0xd = float)
 };
@@ -66,7 +69,7 @@ namespace SP {
 struct PropListRef {
     PropertyList* mpObject;
 };
-uint32_t TerraDistClass(float x, float y);                       // 0xfc2080
+extern "C" uint32_t TerraDistClass(float x, float y) throw(...);                       // 0xfc2080
 void     TerraBlend(float* out, float a, float b);               // 0xfc20e0
 float    TerraStrengthPick(float a, float b, float radius);      // 0xfc2300
 float g_kTerraformRadiusT1 = 0.3f;       // 0x15b1660  kTerraformRadiusT1
@@ -109,7 +112,7 @@ float __cdecl FUN_00fc2040(float x, float y)
 }
 
 // @ 0x00fc2080
-uint32_t TerraDistClass(float x, float y)
+extern "C" uint32_t TerraDistClass(float x, float y) throw(...)
 {
     float r = (float)sqrt((double)((y - 0.5f) * (y - 0.5f) + (x - 0.5f) * (x - 0.5f)));
     if (r < 0.1f)
@@ -122,41 +125,41 @@ uint32_t TerraDistClass(float x, float y)
 }
 
 // @ 0x00fc20e0
-extern const float g_1471064;  // 0x1471064  0.5f
-extern const float g_1485720;  // 0x1485720  1.0f
+extern const float DAT_01471064;  // 0x1471064  0.5f
+extern "C" const float DAT_01485720;  // 0x1485720  1.0f
 extern const float g_13eb95c;  // 0x13eb95c  3.0f
-extern const float g_1470f1c;  // 0x1470f1c  2.0f
+extern const float g_01470f1c;  // 0x1470f1c  2.0f
 void TerraBlend(float* out, float a, float b)
 {
     float fhi;
     float flo;
-    float half = g_1471064;
-    float d = (float)sqrt((double)((b - g_1471064) * (b - g_1471064) + (a - g_1471064) * (a - g_1471064)));
+    float half = DAT_01471064;
+    float d = (float)sqrt((double)((b - DAT_01471064) * (b - DAT_01471064) + (a - DAT_01471064) * (a - DAT_01471064)));
     float* pd = (half > d) ? &d : &half;
     fhi = ((g_kMinWaterRadius - *pd) / g_kMinWaterRadius) * g_kMinWaterPerfectScore;
     flo = 0.0f;
     float* ph = (fhi > flo) ? &fhi : &flo;
     flo = *ph;
 
-    float ice = ((g_1485720 - a) * g_kMinWaterIceVacuum + g_kMinWaterIceAtmosphere * a) *
+    float ice = ((DAT_01485720 - a) * g_kMinWaterIceVacuum + g_kMinWaterIceAtmosphere * a) *
                 ((g_kMinWaterIceThreshold - b) / g_kMinWaterIceThreshold);
     float zero = 0.0f;
     float* pi = (ice > zero) ? &ice : &zero;
     ice = *pi;
 
     float vacf = ((a - g_kMinWaterVacuumThreshold) * g_kMinWaterAtmosphere) /
-                 (g_1485720 - g_kMinWaterVacuumThreshold);
+                 (DAT_01485720 - g_kMinWaterVacuumThreshold);
     float hc = SseClamp(b, g_kMinWaterHeatLow, g_kMinWaterHeatHigh);
     float h = (hc - g_kMinWaterHeatLow) / (g_kMinWaterHeatHigh - g_kMinWaterHeatLow);
-    float vac = (g_1485720 - (g_13eb95c - h * g_1470f1c) * h * h) * vacf;
+    float vac = (DAT_01485720 - (g_13eb95c - h * g_01470f1c) * h * h) * vacf;
 
     float* pm = (ice > vac) ? &ice : &vac;
     float* pw = (*pm > flo) ? pm : &flo;
     fhi = *pw;
 
-    float t = a - g_1485720;
-    float rad = (g_kMaxWaterT2 - (b * b + t * t)) / (g_kMaxWaterT2 - g_1471064);
-    float one = g_1485720;
+    float t = a - DAT_01485720;
+    float rad = (g_kMaxWaterT2 - (b * b + t * t)) / (g_kMaxWaterT2 - DAT_01471064);
+    float one = DAT_01485720;
     float* pr = (one > rad) ? &rad : &one;
     float r2 = *pr * g_kMaxWater;
     float* po = (r2 > fhi) ? &r2 : &fhi;
@@ -201,70 +204,70 @@ void UpdateTerrainTerraformTuning()
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x32a52a3u, p) && p->mnType == 0xd)
-        g_kLavaThreshold = *p->GetValueFloat();
+        g_kLavaThreshold = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x32a52a9u, p) && p->mnType == 0xd)
-        g_kLavaMaxCoverage = *p->GetValueFloat();
+        g_kLavaMaxCoverage = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     list.mpObject->GetProperty(0x32a54beu, p);
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x32a54beu, p) && p->mnType == 0xd)
-        g_kTerraformRadiusT1 = *p->GetValueFloat();
+        g_kTerraformRadiusT1 = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x32a5609u, p) && p->mnType == 0xd)
-        g_kTerraformRadiusT2 = *p->GetValueFloat();
+        g_kTerraformRadiusT2 = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x32a560au, p) && p->mnType == 0xd)
-        g_kTerraformRadiusT3 = *p->GetValueFloat();
+        g_kTerraformRadiusT3 = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x32a4b09u, p) && p->mnType == 0xd)
-        g_kMinWaterPerfectScore = *p->GetValueFloat();
+        g_kMinWaterPerfectScore = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x32a4b27u, p) && p->mnType == 0xd)
-        g_kMinWaterRadius = *p->GetValueFloat();
+        g_kMinWaterRadius = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x333abe8u, p) && p->mnType == 0xd)
-        g_kMinWaterIceThreshold = *p->GetValueFloat();
+        g_kMinWaterIceThreshold = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x333af28u, p) && p->mnType == 0xd)
-        g_kMinWaterIceVacuum = *p->GetValueFloat();
+        g_kMinWaterIceVacuum = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x333ade9u, p) && p->mnType == 0xd)
-        g_kMinWaterIceAtmosphere = *p->GetValueFloat();
+        g_kMinWaterIceAtmosphere = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x333b2c0u, p) && p->mnType == 0xd)
-        g_kMinWaterAtmosphere = *p->GetValueFloat();
+        g_kMinWaterAtmosphere = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x333b6e5u, p) && p->mnType == 0xd)
-        g_kMinWaterVacuumThreshold = *p->GetValueFloat();
+        g_kMinWaterVacuumThreshold = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x3349823u, p) && p->mnType == 0xd)
-        g_kMinWaterHeatLow = *p->GetValueFloat();
+        g_kMinWaterHeatLow = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x334982bu, p) && p->mnType == 0xd)
-        g_kMinWaterHeatHigh = *p->GetValueFloat();
+        g_kMinWaterHeatHigh = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x32a4b46u, p) && p->mnType == 0xd)
-        g_kMaxWater = *p->GetValueFloat();
+        g_kMaxWater = *((EA::Variant*)p)->GetFloat();
 
     if (!list.mpObject) return;
     if (list.mpObject->GetProperty(0x32a4b62u, p) && p->mnType == 0xd)
-        g_kMaxWaterT2 = *p->GetValueFloat();
+        g_kMaxWaterT2 = *((EA::Variant*)p)->GetFloat();
 
     if (list.mpObject)
         list.mpObject->Release();

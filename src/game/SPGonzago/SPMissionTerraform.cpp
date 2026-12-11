@@ -13,8 +13,36 @@
 #include "SP/cTerrainSphere.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const wchar_t kIntFormat[];                      // 0x013f01bc
+extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 #include <math.h>
+#include "SP/GonzagoSystems.h"
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+    void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+}; }
+struct cSPPlayerInventory;
+struct cTool_s00a0_2d30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int GetStackCount();  // 0x00a02d30
+};
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+namespace SP { class cSPPaletteItem; }
+struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
+    void RemoveToolVector1bc();  // 0x00c461d0
+    void RemoveToolVector1a8();  // 0x00c46250
+};
+namespace SP {
+struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void TriggerUIUpdate();  // 0x00c47d80
+};
 namespace SP {
 struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
     int GetNumTurrets() const;  // 0x00ff0760
@@ -57,7 +85,6 @@ inline bool operator!=(const ResourceKey& a, const ResourceKey& b)
 struct cProperty {
     uint16_t pad00[9];              // +0x00
     uint16_t mwType;                // +0x12 (property type tag; 9 == int)
-    int* GetInt();                  // 0x0041e990
 };
 struct cPropertyList {
     PV8 PV
@@ -85,7 +112,6 @@ struct cToolID {
 };
 struct cTool {
     uint32_t pad00[0x7c / 4];
-    int GetStackCount();            // 0x00a02d30
     bool FUN_00ac0c30();            // 0x00ac0c30
     bool FUN_00ac0c50();            // 0x00ac0c50
 };
@@ -112,7 +138,6 @@ struct cSPSimulatorSpaceGame {
     cPlayerInventory* mpPlayerInventory;    // +0x40
     uint8_t pad44[0x54 - 0x44];
     void* mpAvatar;                         // +0x54
-    cPlayerInventory* GetPlayerInventory(); // 0x00a1ad60
     void* GetAvatar();                      // 0x00b1fdb0
 };
 struct cTerraformingManager {
@@ -156,20 +181,11 @@ public:
 
     bool Init();                                        // 0x00c4ad50
     bool IsActive();                                    // 0x00c44c80
-    uint32_t ReadTargetPlanetType();                    // 0x00c45b40
-    void* GetPlanetRecordFromTargetType(uint32_t type); // 0x00c474b0
-    void FUN_00c47180(void* pRecord);                   // 0x00c47180
-    cPlanet* GetTargetPlanet();                         // 0x00970b30
     cPlanet* PickPlanet(const cPlanetPickParams* pParams);   // 0x00c47e20
-    void FUN_00c4a0c0();                                // 0x00c4a0c0
-    void TriggerUIUpdate();                             // 0x00c47d80
     void GetText(uint32_t id, wstring* pOut);           // 0x00c487d0
     void GetUITitle(wstring* pOut);                     // 0x00c48d40
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c491c0
     float FUN_00c44d00(cPlanet* pPlanet, void* arg);    // 0x00c44d00
-    void* FUN_00c451e0();                               // 0x00c451e0
-    void FUN_00c461d0();                                // 0x00c461d0
-    void FUN_00c46250();                                // 0x00c46250
     int FUN_00c478b0(int deltaMs);                      // 0x00c478b0
     cMissionVtbl* Vtbl() { return (cMissionVtbl*)this; }
 };
@@ -198,19 +214,16 @@ public:
     float ScoreTerraformStep(cPlanet* pPlanet, void* arg);  // 0x00c60fa0
     void GetUITitle(wstring* pOut);                     // 0x00c61070
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c61300
-    void FUN_00c61390(int arg);                         // 0x00c61390
-    void FUN_00c61570();                                // 0x00c61570
     int FUN_00c615c0(int deltaMs);                      // 0x00c615c0
 };
-void* __cdecl SpaceGameGet();                           // 0x01002bd0
-cTerraformingManager* __cdecl TerraformingManager();    // 0x00b3d430
+extern "C" void* __cdecl SpaceGameGet() throw(...);                           // 0x01002bd0
 void __cdecl WStr_Format(wstring* pOut, const wchar_t* pFormat, int value);  // 0x0041e050
-extern const wchar_t kIntFormat[];                      // 0x013f01bc
-extern const ResourceKey kNoPlanetKey;                  // 0x01693170
+extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
+extern "C" const ResourceKey kNoPlanetKey;                  // 0x01693170
 // ---- items of slice s00c602b0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const ResourceKey kNoPlanetKey;                  // 0x01693170
+extern "C" const ResourceKey kNoPlanetKey;                  // 0x01693170
 
 // ---- items of slice s00c61390 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  uint8;
@@ -253,13 +266,11 @@ struct Mission {
     void* FUN_005c65e0();
     char  FUN_00ae9390();
     void  FUN_00dd8640(int a, int b, int c, int d, int e, int f);
-    void* FUN_008414c0();
     void* FUN_00ba6dc0(int arg);
     void* FUN_00b1fdb0();
 };
 void* FUN_01021260();
 void* FUN_01021080();
-void* FUN_01021300();
 void* FUN_00b3d430();
 char  FUN_005f78f0(const void* a, const void* b);
 char  FUN_00c70150(void* civs, void* owner, int flag);
@@ -271,7 +282,7 @@ typedef char (__thiscall* VTCFn)(void*);
 bool cSPMissionTerraform::HasAnyRequiredTool()
 {
     cPlayerInventory* pInventory =
-        ((cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
+        ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
     if (pInventory == 0)
         return false;
     int count = (int)(mpToolIDsEnd - mpToolIDsBegin);
@@ -280,7 +291,7 @@ bool cSPMissionTerraform::HasAnyRequiredTool()
         const cToolID* pID = &mpToolIDsBegin[i];
         if (pInventory->HasToolID(pID)) {
             cTool* pTool = pInventory->GetToolFromToolID(pID);
-            if (pTool != 0 && pTool->GetStackCount() > 0)
+            if (pTool != 0 && ((cTool_s00a0_2d30*)pTool)->GetStackCount() > 0)
                 found = true;
         }
     }
@@ -295,7 +306,7 @@ int cSPMissionTerraform::GetTargetPlanetScore()
     if (pList != 0) {
         cProperty* pProperty;
         if (pList->Find(0xd7a6baad, &pProperty) && pProperty->mwType == 9)
-            score = *pProperty->GetInt();
+            score = *((EA::Variant*)pProperty)->GetInt();
     }
     return score;
 }
@@ -308,7 +319,7 @@ int cSPMissionTerraform::GetTargetTerraformScore()
     if (pList != 0) {
         cProperty* pProperty;
         if (pList->Find(0xe51c23d2, &pProperty) && pProperty->mwType == 9)
-            score = *pProperty->GetInt();
+            score = *((EA::Variant*)pProperty)->GetInt();
     }
     return score == -1 ? 3 : score;
 }
@@ -320,17 +331,17 @@ bool cSPMissionTerraform::IsStageOneComplete()
         return false;
     int score = GetTargetTerraformScore();
     ResourceKey value;
-    bool bLevelA = *TerraformingManager()->QueryLevelValues(&value, score, 0x6d60a1cc, 0) !=
+    bool bLevelA = *((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&value, score, 0x6d60a1cc, 0) !=
                    kNoPlanetKey;
-    bool bLevelB = *TerraformingManager()->QueryLevelValues(&value, score, 0x29c388a, 0) !=
+    bool bLevelB = *((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&value, score, 0x29c388a, 0) !=
                    kNoPlanetKey;
-    bool bLevelC = *TerraformingManager()->QueryLevelValues(&value, score, 0x3a8be428, 0) !=
+    bool bLevelC = *((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&value, score, 0x3a8be428, 0) !=
                    kNoPlanetKey;
     bool bToolA = false;
     bool bToolB = false;
     bool bToolC = false;
     cPlayerInventory* pInventory =
-        ((cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
+        ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
     int count = pInventory->GetToolCount();
     for (int i = 0; i < count; i++) {
         cInventoryEntry* pEntry = (cInventoryEntry*)pInventory->GetToolEntry(i);
@@ -369,15 +380,15 @@ bool cSPMissionTerraform::IsStageTwoComplete()
     ResourceKey faceKey;
     ResourceKey valueKey;
     int score = GetTargetTerraformScore();
-    bool bFaceA = *TerraformingManager()->QueryFaceValues(&faceKey, score, 0, 0) != kNoPlanetKey;
-    bool bFaceB = *TerraformingManager()->QueryFaceValues(&valueKey, score, 1, 0) != kNoPlanetKey;
-    bool bValue = *TerraformingManager()->QueryValue(&valueKey, score, 0) != kNoPlanetKey;
+    bool bFaceA = *((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&faceKey, score, 0, 0) != kNoPlanetKey;
+    bool bFaceB = *((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&valueKey, score, 1, 0) != kNoPlanetKey;
+    bool bValue = *((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&valueKey, score, 0) != kNoPlanetKey;
     int faces = (bFaceB ? 1 : 0) + (bFaceA ? 1 : 0);
     int values = bValue ? 1 : 0;
     int countA = 0;
     int countB = 0;
     cPlayerInventory* pInventory =
-        ((cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
+        ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
     int count = pInventory->GetToolCount();
     for (int i = 0; i < count; i++) {
         cInventoryEntry* pEntry = (cInventoryEntry*)pInventory->GetToolEntry(i);
@@ -401,12 +412,12 @@ bool cSPMissionTerraform::Init()
 {
     if (!cSPMission::Init())
         return false;
-    uint32_t type = ReadTargetPlanetType();
+    uint32_t type = ((SP::cSPMission*)this)->ReadTargetPlanetType();
     if (type != 0x2ca33bdb) {
-        void* pRecord = GetPlanetRecordFromTargetType(type);
+        void* pRecord = ((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(type);
         if (pRecord != 0)
-            FUN_00c47180(pRecord);
-        if (GetTargetPlanet() == 0) {
+            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pRecord));
+        if (((SP::cSPMission*)this)->GetTargetPlanet() == 0) {
             int score = GetTargetPlanetScore();
             cPlanetPickParams params;
             switch (score) {
@@ -427,12 +438,12 @@ bool cSPMissionTerraform::Init()
             cPlanet* pPlanet = PickPlanet(&params);
             if (pPlanet == 0)
                 return false;
-            FUN_00c47180(pPlanet);
+            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pPlanet));
         }
     }
     if (!Vtbl()->IsReady())
         return false;
-    FUN_00c4a0c0();
+    ((SP::cSPMission*)this)->PickRewards();
     Vtbl()->RefreshProgress();
     return true;
 }
@@ -443,7 +454,7 @@ float cSPMissionTerraform::ScoreTerraformStep(cPlanet* pPlanet, void* arg)
     float value = FUN_00c44d00(pPlanet, arg);
     if (0.0f < value) {
         int score = GetTargetPlanetScore();
-        int level = TerraformingManager()->GetTerraformLevel(pPlanet);
+        int level = ((cTerraformingManager*)SP::TerraformingManager())->GetTerraformLevel(pPlanet);
         if (score == -1) {
             if (level == 3)
                 return 1.0f;
@@ -461,12 +472,12 @@ bool cSPMissionTerraform::GetTagString(uint32_t tag, wstring* pOut)
 {
     if (tag == 0xd1ebc6a6) {
         int score = GetTargetPlanetScore();
-        WStr_Format(pOut, kIntFormat, score);
+        WStr_Format(pOut, g_13f01bc, score);
         return true;
     }
     if (tag == 0x6b6f15e7) {
         int score = GetTargetTerraformScore();
-        WStr_Format(pOut, kIntFormat, score);
+        WStr_Format(pOut, g_13f01bc, score);
         return true;
     }
     return cSPMission::GetTagString(tag, pOut);
@@ -483,88 +494,88 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
         return rc;
 
     if (VTC(this, 0xf8) == 0) {
-        void* planet = GetTargetPlanet();
+        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
         if (FUN_01021260() == planet) {
-            int f = ((Mission*)GetTargetPlanet())->FUN_00c70fb0();
+            int f = ((Mission*)((SP::cSPMission*)this)->GetTargetPlanet())->FUN_00c70fb0();
             int score = GetTargetTerraformScore();
             st = *(int*)((char*)this + 0x1f0);
             if (st != 0 && score > f) {
                 if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                    FUN_00c61390(0);
+                    ((Mission*)this)->FUN_00c61390(0);
                 *(int*)((char*)this + 0x1f0) = 0;
-                TriggerUIUpdate();
+                ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
             } else if (st != 1 && IsStageOneComplete()) {
                 if (*(int*)((char*)this + 0x1f0) != 1) {
                     if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                        FUN_00c61390(0);
+                        ((Mission*)this)->FUN_00c61390(0);
                     *(int*)((char*)this + 0x1f0) = 1;
-                    TriggerUIUpdate();
+                    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
                 }
-                FUN_00c461d0();
+                ((cSPMission_s00c4_5860*)this)->RemoveToolVector1bc();
             } else if (*(int*)((char*)this + 0x78) == (int)0xd85005e9 &&
                        st != 2 && IsStageTwoComplete()) {
                 if (*(int*)((char*)this + 0x1f0) != 2) {
                     if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                        FUN_00c61390(0);
+                        ((Mission*)this)->FUN_00c61390(0);
                     *(int*)((char*)this + 0x1f0) = 2;
-                    TriggerUIUpdate();
+                    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
                 }
-                FUN_00c46250();
+                ((cSPMission_s00c4_5860*)this)->RemoveToolVector1a8();
             }
         }
     }
 
     switch (*(int*)((char*)this + 0x1f0)) {
     case 0: {
-        void* planet = GetTargetPlanet();
+        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
         if (FUN_01021260() == planet && FUN_01021080() == 0) {
-            int f = ((Mission*)GetTargetPlanet())->FUN_00c70fb0();
+            int f = ((Mission*)((SP::cSPMission*)this)->GetTargetPlanet())->FUN_00c70fb0();
             int score = GetTargetTerraformScore();
             if (score > f) {
                 if (*(int*)((char*)this + 0x78) == (int)0xd85005e9 &&
                     *(uint8*)((char*)this + 0x1f4) == 0) {
                     if (!HasAnyRequiredTool()) {
-                        void* body = ((Mission*)GetTargetPlanet())->FUN_008414c0();
+                        void* body = ((SP::cSPOLDPaletteItemUIDragAndBuy*)((SP::cSPMission*)this)->GetTargetPlanet())->GetPaletteItem();
                         if (body != 0 &&
                             *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd4) &&
                             *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd8)) {
                             *(uint8*)((char*)this + 0x1f4) = 1;
-                            TriggerUIUpdate();
+                            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
                         }
                     }
                 }
             } else {
                 if (*(int*)((char*)this + 0x1f0) != 1) {
                     if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                        FUN_00c61390(0);
+                        ((Mission*)this)->FUN_00c61390(0);
                     *(int*)((char*)this + 0x1f0) = 1;
-                    TriggerUIUpdate();
+                    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
                 }
-                FUN_00c461d0();
+                ((cSPMission_s00c4_5860*)this)->RemoveToolVector1bc();
             }
         }
         if (*(uint8*)((char*)this + 0x1f4) != 0 && HasAnyRequiredTool()) {
             *(uint8*)((char*)this + 0x1f4) = 0;
-            TriggerUIUpdate();
+            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
         }
         break;
     }
     case 1: {
-        void* planet = GetTargetPlanet();
+        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
         if (FUN_01021260() != planet)
             break;
         int score = GetTargetTerraformScore();
         ResourceKey k1, k2, k3;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryLevelValues(&k1, score, 0x6d60a1cc, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k1, score, 0x6d60a1cc, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryLevelValues(&k2, score, 0x029c388a, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k2, score, 0x029c388a, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryLevelValues(&k3, score, 0x3a8be428, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k3, score, 0x3a8be428, 0),
                 (void*)0x01693170))
             break;
 
@@ -573,42 +584,42 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
             break;
         }
         if (*(int*)((char*)this + 0x1f0) != 2) {
-            FUN_00c61390(0);
+            ((Mission*)this)->FUN_00c61390(0);
             *(int*)((char*)this + 0x1f0) = 2;
-            TriggerUIUpdate();
+            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
         }
-        FUN_00c46250();
+        ((cSPMission_s00c4_5860*)this)->RemoveToolVector1a8();
         break;
     }
     case 2: {
-        void* planet = GetTargetPlanet();
+        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
         if (FUN_01021260() != planet)
             break;
         int score = GetTargetTerraformScore();
         ResourceKey k1, k2, k3;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryFaceValues(&k1, score, 0, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k1, score, 0, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryFaceValues(&k2, score, 1, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k2, score, 1, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                TerraformingManager()->QueryValue(&k3, score, 0),
+                ((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&k3, score, 0),
                 (void*)0x01693170))
             break;
 
         if (*(int*)((char*)this + 0x78) == (int)0xd85005e9) {
-            void* p = GetTargetPlanet();
+            void* p = ((SP::cSPMission*)this)->GetTargetPlanet();
             int civs = *(int*)((char*)p + 0x13c);
-            if (((Mission*)FUN_01021300())->FUN_00c308e0(civs)) {
+            if (((Mission*)SP::GetPlayerEmpire())->FUN_00c308e0(civs)) {
                 if (*(int*)((char*)this + 0x1f0) == 3)
                     break;
                 if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                    FUN_00c61390(1);
+                    ((Mission*)this)->FUN_00c61390(1);
                 *(int*)((char*)this + 0x1f0) = 3;
-                TriggerUIUpdate();
+                ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
                 break;
             }
         }
@@ -616,32 +627,32 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
         break;
     }
     case 3: {
-        void* planet = GetTargetPlanet();
+        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
         if (FUN_01021260() != planet)
             break;
-        void* tp = GetTargetPlanet();
+        void* tp = ((SP::cSPMission*)this)->GetTargetPlanet();
         if (*(uint8*)((char*)this + 0x1f5) == 0) {
             void* civs = (void*)*(int*)((char*)tp + 0x13c);
-            void* owner = FUN_00c451e0();
+            void* owner = ((SP::cSPMission*)this)->GetOwnerEmpire();
             if (FUN_00c70150(civs, owner, 0) != 0) {
                 *(uint8*)((char*)this + 0x1f5) = 1;
-                TriggerUIUpdate();
+                ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
             }
             break;
         }
         {
             char* civVec = (char*)*(int*)((char*)tp + 0x13c);
-            void* owner = FUN_00c451e0();
+            void* owner = ((SP::cSPMission*)this)->GetOwnerEmpire();
             if (FUN_00c70150(civVec, owner, 0) == 0) {
                 *(uint8*)((char*)this + 0x1f5) = 0;
-                TriggerUIUpdate();
+                ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
                 break;
             }
             int n = (*(int*)(civVec + 0x160) - *(int*)(civVec + 0x15c)) >> 2;
             char found = 0;
             for (int i = 0; i < n; i++) {
                 Mission* civ = *(Mission**)(*(int*)(civVec + 0x15c) + i * 4);
-                void* owner2 = FUN_00c451e0();
+                void* owner2 = ((SP::cSPMission*)this)->GetOwnerEmpire();
                 int eid = *(int*)((char*)owner2 + 0x84);
                 if (civ->FUN_00ff0420() == eid) {
                     int* cities = (int*)civ->FUN_005c65e0();
@@ -666,6 +677,6 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
     }
 
     if (needRefresh)
-        FUN_00c61570();
+        ((Mission*)this)->FUN_00c61570();
     return rc;
 }

@@ -80,7 +80,6 @@ struct cUILayout {
     void SetRect2(float* r)
         { ((void (__thiscall*)(cUILayout*, float*))mpVtbl_00[0x6c / 4])(this, r); }             // +0x6c
 
-    cUILayout* FindWindowByID(u32 id, s32 flag);                 // 0x008105b0
     void SetVisibility(bool visible);                            // 0x00810590
 };
 struct cCityMusicNoteEditor {
@@ -123,7 +122,7 @@ void cCityMusicNoteEditor::SetSoundProperty(bool up)
     if (mpMusic_10)
         ((SP::Audio::cPlayerCityMusic*)mpMusic_10)->FUN_00eacf70(mField_60 > 0);
 
-    cUILayout* w = mpLayout_14->FindWindowByID(0x4efc540, 1);
+    cUILayout* w = ((cUILayout*)((cSPUILayout*)mpLayout_14)->FindWindowByID(0x4efc540, 1));
     if (w) {
         cUILayout* h = w->FindChildWindow(0x8ed27e7a);
         if (h)

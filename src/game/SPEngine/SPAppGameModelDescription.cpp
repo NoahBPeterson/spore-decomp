@@ -17,6 +17,22 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    V_006a40a0* init(unsigned int, int);  // 0x006a40a0
+};
+struct Vec8 {  // defined in SPEngine/_at_007cf310_b.cpp
+    void resize(unsigned int);  // 0x007cf630
+};
+struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
+    void InstallA(char const*, int, int);  // 0x00a6f9c0
+};
+namespace EA { namespace ArgScript { class cArguments; } }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 namespace eastl { struct rbtree_node_base; }
 struct MatX {  // defined in SPEngine/_at_006b0000.cpp
     void Rotate(float);  // 0x006b9050
@@ -50,7 +66,7 @@ using EA::IO::IStream;
 // unnamed retail callees and globals (address in the comment)
 float gDefaultModelCenter[3];   // x, y, z of a new model description
 extern char g_empty1[];   // 0x01667bac
-extern char g_empty2[];   // 0x01667bad
+extern "C" char g_1667bad[];   // 0x01667bad
 float kFX2Pi = 0.0f;      // 0x0163703c
 extern const char* kVisibleCommands[];                   // 0x0153d728
 extern const char* kDeformHandleCommands[];              // 0x0153d678
@@ -61,10 +77,10 @@ extern void* g_cmdGameModel;                             // 0x0153d644
 extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
 extern "C" char g_1411f48[];                             // 0x01411f48
 
-extern "C" void __cdecl RBTreeInsert(void* node, void* parent, void* anchor, int f); // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int f) throw(...); // 0x009216a0
 void* operator new[](size_t size);
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);
-void  operator delete(void* p, const char* pName, int a, int b, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p);                                                       // 0x00f47380
 void  operator delete[](void* p);
 
@@ -73,7 +89,6 @@ static void* s_vt_1411f04[1];
 
 struct Matrix3 {
     float m[9];
-    void Assign(const Matrix3& o);   // 0x0041cb40
 };
 
 struct SVec {
@@ -133,7 +148,7 @@ S0D60& S0D60::operator=(const S0D60& o)
     f10 = o.f10;
     f14 = o.f14;
     f18 = o.f18;
-    m1c.Assign(o.m1c);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&m1c)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(o.m1c)));
     f40 = o.f40;
     f44 = o.f44;
     f48 = o.f48;
@@ -208,7 +223,6 @@ struct cGameModelDescription {
 struct RdElem { int32_t a; uint8_t b; uint8_t c; uint8_t m06[2]; };
 struct RdVec {
     RdElem* mpBegin;
-    void Resize(unsigned n);   // 0x007cf630
 };
 
 struct S1140 {
@@ -314,7 +328,6 @@ struct ArgParser {
 
 struct EffectsParserProxy {
     void AddAnonDescription(cArguments* args, int type, cGameModelDescription* d, int flag);  // 0x00a6fd40
-    void AddDescription(cArguments* args, const void* key, int type, int flag);               // 0x00a6fc30
 };
 
 struct EAError { EAError(const char* msg); };
@@ -426,7 +439,7 @@ eastl::string16 ConvertToString16(const char* p, int length = -1);          // 0
 struct ResourceKey { uint32_t a, b, c; };
 void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);     // 0x0068d840
 namespace ArgScript {
-uint32_t ParseEnum(const char* value, const char** table);                  // 0x00840bb0
+extern "C" uint32_t ParseEnum(const char* value, const char** table) throw(...);                  // 0x00840bb0
 }
 namespace IO {
 bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);                // 0x0093a780
@@ -436,12 +449,11 @@ bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);                // 0
 struct VecOps {
     void InitSplit(unsigned n, void* alloc);        // 0x007d1c60
     void InitCurve(unsigned n, void* alloc);        // 0x007d1c00
-    void InitSplitter(unsigned n, void* alloc);     // 0x006a40a0
     void InitGroup(unsigned n, void* alloc);        // 0x004aa350
 };
 void* VecAssignSplit(void* out, void* a, void* b, void* c, void* d);  // 0x007d0dd0
 void* VecAssignCurve(void* out, void* a, void* b, void* c, void* d);  // 0x007d11b0
-void* VecAssignSplitter(void* out, void* a, void* b, void* c, void* d); // 0x0076ffd0
+extern "C" void* copy8(void* out, void* a, void* b, void* c, void* d) throw(...); // 0x0076ffd0
 void* VecInsertGroup(void* pos, void* first, unsigned bytes);           // 0x011e0744
 
 namespace SP {
@@ -472,7 +484,6 @@ struct UVec {
     void* a1;
     void* a2;
     void resize(unsigned n);                             // 0x004afc80
-    void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x004558a0
 };
 
 struct ModelError {
@@ -526,7 +537,7 @@ void  CopyState(void* dst, void* src);
 void  AddDescription(void* a, void* b, int c, void* d);
 
 bool ReadBytes(void* s, void* p, unsigned n);                  // 0x0093a6c0
-void* ReadIntVector(void* stream, void* vec);                  // 0x007d27d0
+extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);                  // 0x007d27d0
 void* sub_7d4190(void* stream, void* vec);
 void* sub_53bc90(void* stream, void* vec);
 void  sub_7d3670(void* vec, const void* elem);
@@ -711,7 +722,7 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if ((int*)((char*)node + 0x10) != 0)
         *(int*)((char*)node + 0x10) = *value;
-    RBTreeInsert(node, parent, (char*)this + 4, insertLeft);
+    RBTreeInsert_009216a0(node, parent, (char*)this + 4, insertLeft);
     void* o = *(void* volatile*)&out;
     ((volatile uint32_t*)this)[5] += 1;
     *(void**)o = node;
@@ -763,7 +774,7 @@ void* ReadVec(void* stream, RdVec* vec)
 {
     unsigned count;
     ReadI32_93a780(stream, &count, 1, 0);
-    vec->Resize(count);
+    ((::Vec8*)vec)->resize(count);
     for (unsigned i = 0; i < count; ++i) {
         RdElem* e = &vec->mpBegin[i];
         ReadI32_93a780(stream, &e->a, 1, 0);
@@ -822,7 +833,7 @@ S68* CopyRange1320(S68* first, S68* last, S68* dst)
 }
 
 // @ 0x007d1380
-void AssignRange1380(S2C* first, S2C* last, S2C* src)
+extern "C" void AssignRange1380(S2C* first, S2C* last, S2C* src) throw(...)
 {
     while (first != last) {
         first->a = src->a;
@@ -837,7 +848,7 @@ void AssignRange1380(S2C* first, S2C* last, S2C* src)
 }
 
 // @ 0x007d1450
-S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst)
+extern "C" S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -854,7 +865,7 @@ S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst)
 }
 
 // @ 0x007d14b0
-void AssignRange14B0(S68* first, S68* last, S68* src)
+extern "C" void AssignRange14B0(S68* first, S68* last, S68* src) throw(...)
 {
     while (first != last) {
         first->b0 = src->b0;
@@ -869,7 +880,7 @@ void AssignRange14B0(S68* first, S68* last, S68* src)
 }
 
 // @ 0x007d1510
-S68* CopyBack1510(S68* first, S68* last, S68* dst)
+extern "C" S68* CopyBack1510(S68* first, S68* last, S68* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -892,7 +903,7 @@ void cGroupGameModelCommand::Execute(cArguments* args)
     int count = 0;
     const char* const* argv = args->MainArguments(&count, 0, 1);
     if (count != 0) {
-        ((EffectsParserProxy*)*(int*)(self + 0xc))->AddDescription(args, argv[0], 0x25, 0);
+        ((cEffectsParser_s00a6_f110__g7*)*(int*)(self + 0xc))->AddDescription(args, argv[0], 0x25, 0);
         return;
     }
 
@@ -984,7 +995,7 @@ GameModelEffect::GameModelEffect()
     _ReadWriteBarrier();
     pc8 = &g_empty1;
     pcc = &g_empty1;
-    pd0 = &g_empty2;
+    pd0 = &g_1667bad;
 }
 
 // @ 0x007d1910
@@ -1115,7 +1126,7 @@ void cGameModelDeformCommand::Execute(cArguments& args)
             g->mpEnd = end + 1;
             if (end) *end = v;
         } else {
-            g->DoInsertValue(end, v);
+            ((SpUIntVector*)g)->DoInsertValue(end, v);
         }
     }
 }
@@ -1221,7 +1232,7 @@ Vec20* Vec20::CopyAnimationCurveVector(const Vec20* src)
 }
 
 // @ 0x007d27d0
-void* ReadIntVector(void* stream, void* vec)
+extern "C" void* ReadIntVector(void* stream, void* vec) throw(...)
 {
     int count;
     EA::IO::ReadInt32(stream, &count, 1, 0);
@@ -1249,12 +1260,12 @@ cGameModelDescription::cGameModelDescription(const cGameModelDescription* src)
     mGroupID = src->mGroupID;
     mWorldID = src->mWorldID;
     ((Vec20*)&mAnimationCurves)->CopyAnimationCurveVector((const Vec20*)&src->mAnimationCurves);
-    ((VecOps*)&mModelSplitters)->InitSplitter(
+    ((::V_006a40a0*)&mModelSplitters)->init(
         (unsigned)((SplitModelRef*)src->mModelSplitters.mpEnd - (SplitModelRef*)src->mModelSplitters.mpBegin),
-        (void*)&src->mModelSplitters.mAlloc1);
+        (int)((void*)&src->mModelSplitters.mAlloc1));
     {
         void* tmp = 0;
-        VecAssignSplitter(&tmp, src->mModelSplitters.mpBegin, src->mModelSplitters.mpEnd,
+        copy8(&tmp, src->mModelSplitters.mpBegin, src->mModelSplitters.mpEnd,
                           mModelSplitters.mpBegin, (void*)src);
         mModelSplitters.mpEnd = (SplitCtrl*)tmp;
     }
@@ -1363,14 +1374,14 @@ template <> void ModelVec<SplitCtrl>::DoInsertValues(SplitCtrl* pos, unsigned n,
     mpCapacity = newData + newCap;
 }
 
-struct GMDescInstaller { void InstallA(const char* name, int index, cGameModelDescription* d); };  // 0x00a6f9c0
+struct GMDescInstaller { };  // 0x00a6f9c0
 
 // @ 0x007d2ee0
 void cGameModelEffectCommand::OnEndBlock(char b)
 {
     if (b == 0) {
         cGameModelDescription* s = new ("Swarm", 0, 0, 0, 0) cGameModelDescription(&mGameModelState.mDesc);
-        ((GMDescInstaller*)mField30)->InstallA(mDescName.mpBegin, 0x25, s);
+        ((::DescInstaller*)mField30)->InstallA(mDescName.mpBegin, 0x25, (int)(s));
     }
     if (mDescName.mpBegin != mDescName.mpEnd) {
         *mDescName.mpBegin = 0;

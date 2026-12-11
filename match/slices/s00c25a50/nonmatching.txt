@@ -27,5 +27,3 @@
 
 
 00c26450  208  schedule: cSPCreatureCitizen::ForceOrdersUpdate(void); the pending-order-type -> action-bitmask map, the +0xb4c player Play() call and the +0xc record patch are complete, but the bitmask switch's jump-table/load scheduling differs (614 vs 616 bytes). c2force forces scratch picks/registers but 57 bytes / 31 rdiff remain and the order directives are refused. flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-
-00c266c0   80 FUN_00c266c0(cElem18**,cElem18*,cElem18*,cElem18*): forward-copy 0x18-byte elements from [begin,end), AddRef the +4 ref-counted pointer, advance *out.  Same size (99); the only difference is register assignment -- the original keeps pBegin/pEnd in their stack home slots and reloads pBegin after the inlined AddRef (`mov edi,[esp+0x14]`), while MSVC keeps them in ebp/esi here.  equiv WEAK 107 valid inputs (need 200), 30.0% coverage (need 60%)

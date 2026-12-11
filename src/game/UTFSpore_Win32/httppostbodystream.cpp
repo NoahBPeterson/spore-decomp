@@ -28,6 +28,14 @@ extern "C" char g_143f3e0[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "eastl/list.h"
+struct list_0060c4a0 {  // defined in SPEditors/SmallFunctions.cpp
+    void clear_0060c4a0();  // 0x0060c4a0
+};
+namespace EA {
+namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
 void operator delete[](void*);  // 0x00f47380
 void EncodeFormURL(char const*, void*);  // 0x00941e80
 using eastl::ListNodeBase;
@@ -518,11 +526,9 @@ struct StreamNode_s0094_6dc0 : ListNode_s0094_6dc0 {
     void* mpStream;      // +8
 };
 struct ListBase {
-    void DoClear();      // 0x0060c4a0
 };
 struct MemoryStream {
     void Construct(const char* name);            // 0x0093bd50
-    void SetOption(int option, float value);     // 0x0093bb40
 };
 struct StreamChild {
     void Construct(void* stream, unsigned start, unsigned len);   // 0x0093b7d0
@@ -910,9 +916,9 @@ HTTPMultipartFormDataPostBodyStream::HTTPMultipartFormDataPostBodyStream()
             if (old)
                 VCALL0(old, 8);
         }
-        ((MemoryStream*)mpMemStream)->SetOption(1, 1.0f);
-        ((MemoryStream*)mpMemStream)->SetOption(2, 0.0f);
-        ((MemoryStream*)mpMemStream)->SetOption(3, *(const float*)0x13ef574);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream)->SetProperty(1, 1.0f);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream)->SetProperty(2, 0.0f);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream)->SetProperty(3, *(const float*)0x13ef574);
     }
 }
 
@@ -927,7 +933,7 @@ bool HTTPMultipartFormDataPostBodyStream::Close()
             ok = false;
         node = node->mpNext;
     }
-    ((ListBase*)&mListAnchor)->DoClear();
+    ((list_0060c4a0*)&mListAnchor)->clear_0060c4a0();
     ListNode_s0094_6dc0* anchor = &mListAnchor;
     anchor->mpNext = anchor;
     anchor->mpPrev = anchor;
@@ -949,7 +955,7 @@ HTTPMultipartFormDataPostBodyStream::~HTTPMultipartFormDataPostBodyStream()
         VCALL0(mpMemStream, 8);
     if (msBoundary.mpCapacity - msBoundary.mpBegin > 1 && msBoundary.mpBegin)
         operator delete(msBoundary.mpBegin);
-    ((ListBase*)&mListAnchor)->DoClear();
+    ((list_0060c4a0*)&mListAnchor)->clear_0060c4a0();
     mpVtbl2 = (void*)g_13ef094;
     mpVtbl = (void*)g_13f3a68;
 }

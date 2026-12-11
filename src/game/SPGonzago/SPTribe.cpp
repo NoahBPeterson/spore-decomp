@@ -4243,7 +4243,7 @@ int __fastcall F8e6d0(void* pSelf)
 }
 
 // @ 0x00c8e720
-void __stdcall F8e720(int nArg)
+void __stdcall FUN_00c8e720(int nArg)
 {
     Sub_c00b00(0, nArg);
 }
@@ -4276,7 +4276,7 @@ void __fastcall F8e830(Tribe* pSelf, int, void* pValue, int nIndex)
 }
 
 // @ 0x00c8e850
-bool __fastcall F8e850(Tribe* pSelf)
+bool __fastcall FUN_00c8e850(Tribe* pSelf)
 {
     void* pGrid = pSelf->mpGrid_18cc;
     if (pGrid != 0) {
@@ -4286,7 +4286,7 @@ bool __fastcall F8e850(Tribe* pSelf)
 }
 
 // @ 0x00c8e870
-bool __fastcall F8e870(Tribe* pSelf)
+bool __fastcall FUN_00c8e870(Tribe* pSelf)
 {
     void* pGrid = pSelf->mpGrid_18cc;
     if (pGrid != 0) {

@@ -29,14 +29,14 @@ struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
     void AddElem(WindowListener*);  // 0x00815370
 };
 struct IPropertyMap;
-bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct UIWindowInterface;
-void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 void UpdateMouseFocus(int);  // 0x00804f50
 
 // unnamed retail callees and globals (address in the comment)
@@ -148,8 +148,8 @@ virtual void c11();
 };
 struct IWinMgrObj { virtual void x0(); virtual void* GetMainWindowBase(); };   // slot 1 (+0x04)
 struct MainWinW { };  // 0x00815370 (thiscall, ret 4)
-struct LimitStopwatchW { void SetTimeLimit(u32 ms, bool b); };   // 0x0093a480 (thiscall, ret 8)
-IBtn* __cdecl InterfaceCastButton(IWindow* w);                              // 0x005ca960
+struct LimitStopwatchW { };   // 0x0093a480 (thiscall, ret 8)
+extern "C" IBtn* __cdecl FUN_005ca960(IWindow* w) throw(...);                              // 0x005ca960
 static inline void ReadBoolProp(PropList* pl, u32 id, bool& out) {
   Prop* p;
   if (pl && pl->GetProperty(id, p) && p->mType == 1) out = *p->GetBool();
@@ -177,7 +177,6 @@ struct cSPUIMessageBoxW {
     bool         b70;                              // +0x70
     float AutoSizeButtons();                       // 0x00816d40
     bool Init(const ResourceKeyW* key, bool flag); // 0x00817040 (thiscall, ret 8)
-    void Reset();                                  // 0x00816990 (thiscall)
     void SetButtonTextFromProperty(int id, PropList* pl);   // 0x00816b20 (thiscall, ret 8)
 };
 // ---- items of slice s00816d40 end
@@ -367,7 +366,7 @@ void* MsgBoxA::scalarDtor(u8 flags)
 // @ 0x00817040
 bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
 {
-  Reset();
+  ((CalloutMessageBox*)this)->sub816990();
   b5c = flag;
   void* wm = ((IWinMgrObj*)SP::WindowManager())->GetMainWindowBase();
   ((SPUIMainWin*)(wm ? (char*)wm - 4 : 0))->AddElem((WindowListener*)this);
@@ -380,13 +379,13 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
     if (ok) {
       ReadBoolProp(props.mp, 0x5108509, b2c);
       ReadUIntProp(props.mp, 0xdb8b6bf2, m34);
-      mStopwatch.SetTimeLimit(m34, false);
+      ((EA::LimitStopwatch*)&mStopwatch)->SetTimeLimit(m34, false);
       cStr s1;
       cStr s2;
       bool hasText = SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x6b8241c9, (SP::cString*)&s1);
       SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x4629edb4, (SP::cString*)&s2);
       ReadUIntProp(props.mp, 0x615a45e, m6c);
-      bool haveKey = SP::GetPropertyAsKey((SP::cPropertyList const*)props.mp, 0x61594ab, (EA::ResourceMan::Key*)&m60);
+      bool haveKey = SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)props.mp, 0x61594ab, (EA::ResourceMan::Key*)&m60);
       if (haveKey)
         ok = mLayout.Init(EA::ResourceMan::Key(m60.instanceID, 0x510a95b, 0x40464100), b5c, 0x5b598f7);
       else
@@ -407,7 +406,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
             if (TryGetUIntProperty((IPropertyMap*)props.mp, 0x510a385, &idx)) {
               IWindow* w = FindButtonWin(layout, idx);
               if (w) {
-                IBtn* btn = InterfaceCastButton(w);
+                IBtn* btn = FUN_005ca960(w);
                 if (btn) btn->SetButtonStateFlag(4, true);
               }
             }
@@ -442,7 +441,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
             dlg->SetPhysicalSize(rc.mRight - rc.mLeft, rc.mBottom - rc.mTop);
             dlg->InvalidateLayout();
             dlg->Invalidate();
-            AnchorWindowToWindow((UIWindowInterface*)dlg, (UIWindowInterface*)label, 0x300, 0);
+            AnchorWindowToWindow_00807340((UIWindowInterface*)dlg, (UIWindowInterface*)label, 0x300, 0);
           }
           if (hasText) {
             IWindow* title = dlg->GetChild(0x1510d07, true);

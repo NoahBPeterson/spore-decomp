@@ -31,13 +31,13 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-IAudioSystem* GetSystemAT();  // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 }
 }
 namespace SP {
 }
 namespace SP {
-void GetDirectory(uint32_t id, void* out, int flags);  // 0x00688830
+extern "C" void GetDirString(uint32_t id, void* out, int flags) throw(...);  // 0x00688830
 }
 namespace SP {
 inline int GetAudioSystem() {
@@ -49,7 +49,7 @@ inline int GetAudioSystem() {
 
 // @ 0x005cbb70
 namespace SP {
-bool EditorCommandHandler(const char* command, void* context, uint32_t* args, int* results)
+extern "C" bool EditorCommandHandler(const char* command, void* context, uint32_t* args, int* results) throw(...)
 {
   if (strcmp(command, "EditorTest") == 0)
     return true;
@@ -61,7 +61,7 @@ bool EditorCommandHandler(const char* command, void* context, uint32_t* args, in
     return true;
   }
   if (strcmp(command, "GetDirectory") == 0) {
-    GetDirectory(*args, results, 0);
+    GetDirString(*args, results, 0);
     return true;
   }
   return false;

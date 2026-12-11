@@ -14,6 +14,13 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPEditorHandleDeform_s0048_09a0 {  // defined in SPBake/SmallFunctions.cpp
+    void SetWeight(float);  // 0x004809a0
+};
+namespace SP {
+struct cSPEditorModel_s004a_d550 {  // defined in Swarm/GameEffect.cpp
+    void Update();  // 0x004ae250
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
@@ -73,7 +80,6 @@ virtual void v9();
 struct cSPTransformOps {
     u32 raw[0x38 / 4];
     cSPTransformOps* Assign(const void* src);   // 0x537dc0
-    void Apply(Vec3* v);                        // 0x44d4f0
 };
 struct cSPEditorBlock;
 struct cModelDeformationHandle;
@@ -81,7 +87,6 @@ struct IRefCounted { virtual void q0(); virtual void Release(); };
 struct cSPEditorTrianglePinningInfo {
     u32 mField0;             // +0
     void* mpRef4;            // +4 (IRefCounted)
-    void Update();           // 0x4ae250
 };
 struct cSPEditorHandle {
 virtual void v0();
@@ -179,7 +184,6 @@ struct cSPEditorHandleDeform : cSPEditorHandle {
     u8 mDoNotPlaceHandle;                      // +0x1d5
 
     EA::ResourceMan::Key* GetPropListKey(EA::ResourceMan::Key* out); // 0x00480280
-    void SetFade(float f);                                        // 0x4809a0
     void SetData(const cModelDeformationHandle* data, bool flag); // 0x47fd30
     void UpdateDirection(bool flag);                              // 0x47fe20
     void Init(cSPModelManager* mgr, cSPEditorBlock* block,
@@ -195,7 +199,7 @@ static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
         m->mGroups[bit >> 5] |= 1u << (bit % 32);
 }
 extern Vec3* Vec3_Sub(Vec3* out, void* a, void* b);                       // FUN_0041db10
-extern Mat3* Mat3_FromXform(void* out, void* xf);                         // FUN_0041ded0
+extern "C" Mat3* Matrix3_Transposed(void* out, void* xf) throw(...);                         // FUN_0041ded0
 extern Vec3* Mat3_TransformDir(Vec3* out, Mat3* m, Vec3* v);              // FUN_0047ff90
 extern Vec3* Vec3_Normalize(Vec3* out, Vec3* v);                          // FUN_00436ce0
 // ---- items of slice s0047f520 end
@@ -256,16 +260,15 @@ struct RingHandle {
     char pad1c[0xc];
     float mScale;                                           // +0x28
 
-    void GetOrientation(Mat33* out);                        // @ 0x004822d0
     void Update();                                          // @ 0x00480320
 };
 // ---- items of slice s00480320 end
 
 // ---- items of slice s00481f00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 Vector3* VSub(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041db10
-Vector3* VMul(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041daf0
+extern "C" Vector3* Unchecked_idl0(Vector3* out, const Vector3* a, const Vector3* b) throw(...);   // @ 0x0041daf0
 void     TransformPoint(void* xform, Vector3* p);                  // @ 0x0044d4f0 (ecx=xform)
-Vector3* Interp(Vector3* out, const Vector3* a, const Vector3* b, float t); // @ 0x00413cc0
+extern "C" Vector3* ComputeVector(Vector3* out, const Vector3* a, const Vector3* b, float t) throw(...); // @ 0x00413cc0
 struct Mat3_s0048_1f00 { float m[9]; };
 struct cSPTransform_s0048_1f00 {
     uint16_t mFlags;               // +0x00
@@ -274,7 +277,6 @@ struct cSPTransform_s0048_1f00 {
     float    mScale;               // +0x10
     Mat3_s0048_1f00     mRotation;            // +0x14
     cSPTransform_s0048_1f00(const cSPTransform_s0048_1f00& src);     // 0x0040ce80 (copy ctor)
-    void TransformPoint(Vector3& p);           // 0x0044d4f0
     // cSPTransform::SetTranslation / SetRotation (inline in the original)
     void SetTranslation(const Vector3& v)
     { mTranslation = v; mFlags |= 0x4; mModificationCount++; }   // kHasTranslation
@@ -318,10 +320,8 @@ struct RotHandle {
 };
 struct EntityXform {
     char pad[8];
-    void TransformPoint(Vector3* p);   // uses 0x44d4f0 on this+8
 };
 struct MatOut {
-    void Assign(const Mat3_s0048_1f00* src);   // @ 0x0041cb40
 };
 // ---- items of slice s00481f00 end
 
@@ -377,7 +377,7 @@ void __fastcall cSPEditorHandleDeform_Shutdown(cSPEditorHandle* self)
 {
     cSPEditorHandle_Shutdown(self);
     ((cSPEditorHandleDeform_s0047_f520*)self)->mSymmetricHandle = 0;
-    ((cSPEditorHandleDeform_s0047_f520*)self)->mTriangleInfo.Update();
+    ((SP::cSPEditorModel_s004a_d550*)&((cSPEditorHandleDeform_s0047_f520*)self)->mTriangleInfo)->Update();
 }
 
 // @ 0x0047fce0
@@ -398,8 +398,8 @@ void cSPEditorHandleDeform::SetData(const cModelDeformationHandle* data, bool fl
         cSPTransformOps xf;
         u32 unused[8];
         mBlock->GetTransform(&xf);
-        xf.Apply(&mData.mVec40);
-        xf.Apply(&mData.mVec4c);
+        ((::cSPTransform*)&xf)->TransformPoint((*(cSPVector3*)(&mData.mVec40)));
+        ((::cSPTransform*)&xf)->TransformPoint((*(cSPVector3*)(&mData.mVec4c)));
     }
     UpdateDirection(flag);}
 
@@ -421,14 +421,14 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
     if (!flag) {
         float d = mData.mFloat58;
         if (d < 0.0f || 1.0f < d)
-            SetFade(0.0f);
+            ((cSPEditorHandleDeform_s0048_09a0*)this)->SetWeight(0.0f);
         else
-            SetFade(d);
+            ((cSPEditorHandleDeform_s0048_09a0*)this)->SetWeight(d);
     }
     Vec3 dir;
     Vec3 tmp = *Vec3_Sub(&dir, &mData.mVec4c, &mData.mVec40);
     char xf[0x24];
-    Mat3 m = *Mat3_FromXform(xf, (char*)mBlock->mp10 + 0x1c);
+    Mat3 m = *Matrix3_Transposed(xf, (char*)mBlock->mp10 + 0x1c);
     tmp = *Mat3_TransformDir(&dir, &m, &tmp);
     Vec3 nrm;
     Vec3* n = Vec3_Normalize(&nrm, &tmp);
@@ -489,7 +489,7 @@ void RingHandle::Update()
     PointAt(&mid, 0.0f);
     PointAt(&p30, 1.0f);
     begin = p30 - mid;
-    GetOrientation(&p4);
+    ((RotHandle*)this)->GetOrientation(&p4);
     PointAt(&p18, -1.0f);
     where = mid - begin * 0.1f;
     if (m14) {
@@ -516,8 +516,8 @@ Vector3* RotHandle::GetHandlePos(Vector3* out, float t)
     if (t == -1.0f)
         t = this->mRadius;
     Vector3 local;
-    Interp(&local, &this->mP0, &this->mP1, t);
-    ((EntityXform*)(*(char**)((char*)this->mBlock + 0x10) + 8))->TransformPoint(&local);
+    ComputeVector(&local, &this->mP0, &this->mP1, t);
+    ((::cSPTransform*)(*(char**)((char*)this->mBlock + 0x10) + 8))->TransformPoint((*(cSPVector3*)(&local)));
     out->x = local.x;
     out->y = local.y;
     out->z = local.z;
@@ -533,7 +533,7 @@ Vector3* RotHandle::GetDir(Vector3* out, bool useParent)
     Vector3_Normalize((cSPVector3*)&n, (cSPVector3 const*)&d);
     if (useParent) {
         Vector3 t;
-        VMul(&t, &n, (const Vector3*)(*(char**)((char*)this->mBlock + 0x10) + 0x1c));
+        Unchecked_idl0(&t, &n, (const Vector3*)(*(char**)((char*)this->mBlock + 0x10) + 0x1c));
         n = t;
     }
     out->x = n.x;
@@ -547,7 +547,7 @@ Vector3* RotHandle::GetP0(Vector3* out, bool transform)
 {
     Vector3 v = this->mP1;
     if (transform) {
-        ((EntityXform*)(*(char**)((char*)this->mBlock + 0x10) + 8))->TransformPoint(&v);
+        ((::cSPTransform*)(*(char**)((char*)this->mBlock + 0x10) + 8))->TransformPoint((*(cSPVector3*)(&v)));
         out->x = v.x;
         out->y = v.y;
         out->z = v.z;
@@ -564,7 +564,7 @@ Vector3* RotHandle::GetP1(Vector3* out, bool transform)
 {
     Vector3 v = this->mP0;
     if (transform) {
-        ((EntityXform*)(*(char**)((char*)this->mBlock + 0x10) + 8))->TransformPoint(&v);
+        ((::cSPTransform*)(*(char**)((char*)this->mBlock + 0x10) + 8))->TransformPoint((*(cSPVector3*)(&v)));
         out->x = v.x;
         out->y = v.y;
         out->z = v.z;
@@ -582,10 +582,10 @@ void* RotHandle::GetOrientation(void* out)
     Vector3 d, t;
     Mat3_s0048_1f00 basis;
     VSub(&d, &this->mP1, &this->mP0);
-    VMul(&t, &d, (const Vector3*)(*(char**)((char*)this->mBlock + 0x10) + 0x1c));
+    Unchecked_idl0(&t, &d, (const Vector3*)(*(char**)((char*)this->mBlock + 0x10) + 0x1c));
     void BuildMatrix(Mat3_s0048_1f00*, const Vector3*, void*);   // @ 0x004a89e0
     BuildMatrix(&basis, &t, (void*)0x15d4e28);
-    ((MatOut*)out)->Assign(&basis);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&basis)));
     return out;
 }
 
@@ -600,7 +600,7 @@ void RotHandle::Update()
         ((PartTransform*)&xform)->Invert();
 
         mBasePositionOffset = mTriangleRelativeDirection;
-        xform.TransformPoint(mBasePositionOffset);
+        ((::cSPTransform*)&xform)->TransformPoint((*(cSPVector3*)&(mBasePositionOffset)));
 
         Mat3_s0048_1f00 basis;
         GetOrientation(&basis);

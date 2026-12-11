@@ -8,6 +8,14 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+namespace SP { class cSPEditorBlock; }
+namespace SP {
+struct cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
+}; }
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA {
 struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
@@ -18,7 +26,7 @@ struct IPtrVec {  // defined in SPGonzago/_at_00420000.cpp
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RefVec_s004e_7990;
-void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
+extern "C" void FillRefVec18(RefVec_s004e_7990*, unsigned int) throw(...);  // 0x004e7990
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 struct EntryOwner;
@@ -26,7 +34,7 @@ struct IconVec;
 void UpdateEntry6a10(EntryOwner*, IconVec*);  // 0x004e6a10
 struct EntryVec_s004e_6c60;
 struct RefVec_s004e_6c60;
-void BuildVerbIcons(EntryVec_s004e_6c60*, RefVec_s004e_6c60*, int);  // 0x004e7610
+extern "C" void BuildVerbIcons(EntryVec_s004e_6c60*, RefVec_s004e_6c60*, int) throw(...);  // 0x004e7610
 struct VerbObject2;
 void AccumulateVerbIconData(VerbObject2*, int*, unsigned int*);  // 0x004e5960
 unsigned int GetEditorConfigValue(unsigned int);  // 0x004d1370
@@ -70,9 +78,8 @@ struct AutoRef {
         }
         return &mp;
     }
-    void** Reset();                                    // 0x0041d870 (out of line)
 };
-extern "C" char  __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);        // 0x6a1250
+extern "C" char  __cdecl GetPropertyAsKey_006a1250(void* list, uint32_t id, void* out) throw(...);        // 0x6a1250
 uint32_t gConfigPropListGroup;
 struct Key3 { uint32_t w[3]; };
 struct PropList {
@@ -132,7 +139,7 @@ struct VerbHost {
     BitSet60  mDisabled;                // +0xdc8
     bool      IsAvailable();            // 0x44c030
 };
-void* __cdecl Func5a9050(void* id);                        // 0x5a9050
+extern "C" void* __cdecl FindEditorPropertyLists(void* id) throw(...);                        // 0x5a9050
 struct PropListVec {
     void push_back(void* const& ref);                  // 0x004b54b0
 };
@@ -259,7 +266,6 @@ struct VerbData {                   // per-verb record handed out by the owner
 };
 struct VerbOwner {
     int GetCount();                 // 0x004accf0
-    int Get(int i);                 // 0x004accb0 (VerbData* as an integer handle)
 };
 bool __cdecl IsVerbUsable(VerbData* v);                                       // 0x004e57f0
 struct SpineRefVec {
@@ -283,7 +289,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 
 // ---- items of slice s004e7990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-void* __cdecl operator new(unsigned int size, const char* tag, int a, int b, int c, int d) throw();  // 0x00f473a0 (EASTL_allocator_allocate)
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();  // 0x00f473a0 (EASTL_allocator_allocate)
 struct IRefObj {
     virtual int AddRef();
     virtual int Release();
@@ -366,7 +372,7 @@ virtual void v10();
     virtual void GetProperty(uint32_t propId, uint32_t typeId, IRefObj** out);   // vtable +0x2c
 };
 IPropertyManager* __cdecl PropertyManager();                                    // 0x0067de30
-void FillRefVec18(RefVec_s004e_7990* out, uint32_t key); // 0x004e7990
+extern "C" void FillRefVec18(RefVec_s004e_7990* out, uint32_t key) throw(...); // 0x004e7990
 void FillRefVec3(void* a, RefVec_s004e_7990* out, void* b, float c); // 0x004e7eb0
 struct VerbSink_s004e_7990 {
     virtual void v00();
@@ -386,7 +392,6 @@ struct TreeHead {
     char            pad1[3];
     int             mCount;  // +0x14
 
-    void FreeNode(TreeNode* node); // 0x004e8a30
     void Reset();                  // @ 0x004e8850
 };
 #define HASH_NAME(s) EA::Hash::FNV1_String8(s, 0x811c9dc5, 1)
@@ -464,7 +469,7 @@ struct RBSink {
 };
 inline bool KeyLess(int a, int b) { return a < b; }
 namespace eastl {
-    void RBTreeInsert(void* node, void* parent, void* header, int side); // 0x009216a0
+    extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x009216a0
     void* RBTreeDecrement(const void* node);                              // 0x009215c0
 }
 void  __fastcall FUN_005673e0(void* dst, int, const void* src);                            // 0x005673e0
@@ -512,7 +517,7 @@ Key3* GetVerbIconKeyForModelType(Key3* out, int modelType)
         local.w[0] = Lo(0);
         local.w[1] = 0;
         local.w[2] = 0;
-        if ((unsigned char)GetPropertyAsKey(p.Get(), 0x4aa3989, &local)) {
+        if ((unsigned char)GetPropertyAsKey_006a1250(p.Get(), 0x4aa3989, &local)) {
             *out = local;
             p.Rel();
             return out;
@@ -526,7 +531,7 @@ Key3* GetVerbIconKeyForModelType(Key3* out, int modelType)
 }
 
 // @ 0x004e5180
-bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType)
+extern "C" bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType) throw(...)
 {
     Key3 key;
     GetVerbIconKeyForModelType(&key, modelType);
@@ -567,7 +572,7 @@ bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType
             outKey.w[0] = 0;
             outKey.w[1] = 0;
             outKey.w[2] = 0;
-            GetPropertyAsKey(inner.mp, 0x4a20fe7, &outKey);
+            GetPropertyAsKey_006a1250(inner.mp, 0x4a20fe7, &outKey);
             outKey.w[2] = 0x40464100;
             outKey.w[1] = 0x510a95b;
 
@@ -598,7 +603,7 @@ bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType
 }
 
 // @ 0x004e5410
-char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
+extern "C" char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate) throw(...)
 {
     switch ((int)verbId) {
     // --- named-icon path: match the config name, then build by id -------------
@@ -610,7 +615,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
     {
         AutoRef cfg;
         cfg.mp = 0;
-        void* cfgPtr = cfg.Reset();
+        void* cfgPtr = ((OwnPtrV1*)&cfg)->Reset();
         char same = NameCompare(&key, cfgPtr);
         if (same) {
             int param = GetEditorConfigValue((int)verbId);
@@ -705,7 +710,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
 }
 
 // @ 0x004e57f0
-bool IsCreatureVerbEnabled(VerbHost* self)
+extern "C" bool IsCreatureVerbEnabled(VerbHost* self) throw(...)
 {
     if (self && self->IsAvailable() && !self->mDisabled.test(1) && !self->mDisabled.test(2))
         return true;
@@ -739,7 +744,7 @@ bool IsDietCategory(SP::eVerbIconCategory id)
 void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
 {
     int resId = ((int*)host)[2];        // host[2]
-    int* list = (int*)Func5a9050((void*)resId);
+    int* list = (int*)FindEditorPropertyLists((void*)resId);
     if (list == 0)
         return;
 
@@ -806,7 +811,7 @@ void Collect6720(VerbOwner* owner, IconVec* out)
     int i = 0;
     int n = owner->GetCount();
     for (; i < n; ++i) {
-        int verb = owner->Get(i);
+        int verb = ((int)((SP::cSPEditorModel*)owner)->GetBlock(i));
         if (find(seen.begin(), seen.end(), verb) == seen.end()) {
             if (IsVerbUsable((VerbData*)verb)) {
                 seen.push_back(verb);
@@ -827,7 +832,7 @@ void Collect6720(VerbOwner* owner, IconVec* out)
 }
 
 // @ 0x004e6c10
-void BuildDispatch6c10(void* owner, VerbSink* sink)
+extern "C" void BuildDispatch6c10(void* owner, VerbSink* sink) throw(...)
 {
     if (owner != 0) {
         SpineRefVec vec;
@@ -839,7 +844,7 @@ void BuildDispatch6c10(void* owner, VerbSink* sink)
 }
 
 // @ 0x004e7990
-void FillRefVec18(RefVec_s004e_7990* out, uint32_t key)
+extern "C" void FillRefVec18(RefVec_s004e_7990* out, uint32_t key) throw(...)
 {
     uint32_t hash = 0;
     switch ((int)key) {
@@ -872,7 +877,7 @@ void FillRefVec18(RefVec_s004e_7990* out, uint32_t key)
 }
 
 // @ 0x004e7da0
-void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink)
+extern "C" void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink) throw(...)
 {    if (owner) {
         struct LocalEntryVec : EntryVec {
             __forceinline ~LocalEntryVec() {
@@ -890,7 +895,7 @@ void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink)
     }}
 
 // @ 0x004e7eb0
-void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float minValue)
+extern "C" void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float minValue) throw(...)
 {
     if (rig) {
         SpeciesVecInit vecInit;
@@ -961,7 +966,7 @@ void BigBuilder2368(EditorRig* rig, RefVec_s004e_7990* out, void* arg3, float mi
 }
 
 // @ 0x004e87f0
-void BuildAndDispatch3(void* a, VerbSink_s004e_7990* sink, void* b, float c)
+extern "C" void BuildAndDispatch3(void* a, VerbSink_s004e_7990* sink, void* b, float c) throw(...)
 {
     uint32_t scratch[6];
     RefVec_s004e_7990 vec;
@@ -972,7 +977,7 @@ void BuildAndDispatch3(void* a, VerbSink_s004e_7990* sink, void* b, float c)
 // @ 0x004e8850
 void TreeHead::Reset()
 {
-    FreeNode(mRoot);
+    ((FreeCtx*)this)->FreeNodes(mRoot);
     mNext = &mNext;
     mPrev = &mNext;
     mRoot = 0;
@@ -1071,7 +1076,7 @@ RBSink* RBTree::InsertNode(RBSink* result, RBNode* pos, const Key5* value, char 
     else
         side = 0;
     RBNode* node = (RBNode*)reinterpret_cast<NodeAlloc*>(this)->Allocate(value);
-    eastl::RBTreeInsert(node, pos, (char*)this + 4, side);
+    eastl::RBTreeInsert_009216a0(node, pos, (char*)this + 4, side);
     this->mCount += 1;
     result->Init(node);
     return result;

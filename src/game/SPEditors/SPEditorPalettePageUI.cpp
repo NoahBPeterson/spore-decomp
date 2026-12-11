@@ -13,10 +13,14 @@ static const float g_one = 1.0f;  // 0x01485720
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSPPaletteItem.h"
 #include "SP/cSPPalettePage.h"
+namespace SP {
+struct cSPPaletteItemRollover_s005c_6340 {  // defined in SPEditors/SPEditorPaletteItemUI.cpp
+    void Shutdown();  // 0x005c7320
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using SP::cSPPaletteItem;
 
 // ---- items of slice s005c85d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -78,7 +82,6 @@ class cRefObj : public cBase1, public IRefCount_s005c_85d0 {
 class cRefNode : public cBase1, public IRefCount_s005c_85d0 {
  public:
   virtual void Accept(int value);  // +0x18
-  void Shutdown();                 // 0x005c7320
 };
 
 namespace EA {
@@ -175,7 +178,7 @@ struct PagePartDef {
 void PagePartCopyBackward(AutoRefCount_s005c_85d0<cSPPaletteItem>* first, AutoRefCount_s005c_85d0<cSPPaletteItem>* last,
                           AutoRefCount_s005c_85d0<cSPPaletteItem>* dest);          // 0x005c2fa0
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
-extern "C" char g_13ebb38[];                // 0x013ebb38 EASTL allocator name
+extern "C" char kEastlAllocFile[];                // 0x013ebb38 EASTL allocator name
 void* EaBulkMove(void* a, const void* b, unsigned n);                   // 0x011e0744
 // ---- items of slice s005c85d0 end
 
@@ -249,7 +252,7 @@ void cSPPalettePageUI::Shutdown()
 {
   int count = (int)(mNodes20.mpEnd - mNodes20.mpBegin);
   for (int i = 0; i < count; i++)
-    mNodes20.mpBegin[i]->Shutdown();
+    ((SP::cSPPaletteItemRollover_s005c_6340*)mNodes20.mpBegin[i])->Shutdown();
   int count2 = (int)(mRefs34.mpEnd - mRefs34.mpBegin);
   for (int i = 0; i < count2; i++)
     mRefs34.mpBegin[i]->pv2();
@@ -428,7 +431,7 @@ void cPaletteItemVector::InsertAux(void* pos, void* value)
   // ---- full: grow to max(1, 2*size) and rebuild ----
   int count = (int)(v[1] - v[0]) >> 2;
   uint32_t newCap = count > 0 ? (uint32_t)count * 2 : 1;
-  uint32_t* buf = newCap ? (uint32_t*)operator new[](newCap * 4, kEditorAllocName, 0, 0, (char const*)((int)g_13ebb38), 0xd1) : 0;
+  uint32_t* buf = newCap ? (uint32_t*)operator new[](newCap * 4, kEditorAllocName, 0, 0, (char const*)((int)kEastlAllocFile), 0xd1) : 0;
 
   uint32_t* begin = (uint32_t*)v[0];
   uint32_t* p = (uint32_t*)vpos;

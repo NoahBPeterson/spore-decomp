@@ -17,6 +17,14 @@
 #include "EA/Sockets/StreamSocket.h"
 #include "WSAData.h"
 #include <new>
+struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
+    int FUN_0047bf30(int, int);  // 0x0047bf30
+};
+namespace SP {
+namespace Pollen {
+struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
+    SP::Pollen::String8* erase(unsigned int, unsigned int);  // 0x0061e200
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
     void push_back(char);  // 0x005306c0
@@ -102,14 +110,14 @@ public:
 }
 namespace EA {
 namespace Internet {
-URL_s0094_9cc0::URL_s0094_9cc0()
+inline URL_s0094_9cc0::URL_s0094_9cc0()
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
 }
 }
 }
 namespace EA {
 namespace Internet {
-URL_s0094_9cc0::URL_s0094_9cc0(const char* p)
+inline URL_s0094_9cc0::URL_s0094_9cc0(const char* p)
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
     if (p) msURL.assign(p, p + strlen(p));
 }
@@ -117,7 +125,7 @@ URL_s0094_9cc0::URL_s0094_9cc0(const char* p)
 }
 namespace EA {
 namespace Internet {
-URL_s0094_9cc0& URL_s0094_9cc0::operator=(const URL_s0094_9cc0& o) {
+inline URL_s0094_9cc0& URL_s0094_9cc0::operator=(const URL_s0094_9cc0& o) {
     if (&o != this) {
         mbStrictConformance = o.mbStrictConformance;
         mnMaxComponentLength = o.mnMaxComponentLength;
@@ -146,7 +154,6 @@ struct Str {
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     void assign(const char* first, const char* last);           // 0x00454cb0
     Str& assign(int n, char c);                                 // 0x0094acc0 (defined here)
-    void erase(unsigned int pos, unsigned int n);               // 0x0061e200
     void append(const char* first, const char* last);           // 0x00455d60
     void resize(int n, char c);                                 // 0x0047bf30
 };
@@ -244,11 +251,7 @@ struct URL_s0094_bb50 {
     void Construct(const char* p);                 // 0x0094a560
     void Destroy();                                // 0x0060a100
     URL_s0094_bb50& Assign(const URL_s0094_bb50& o);                     // 0x0094a630
-    void SetComponent(int index, const char* p);   // 0x0094a6f0
-    void SetPort(unsigned int port);               // 0x0094a750
-    eastl::string_s0094_bb50* GetComponent(int index);        // 0x0094baf0
     bool ParseURL(eastl::string_s0094_bb50* pstr);            // 0x0094b760
-    void Finalize();                               // 0x0094b8e0
     static void CanonicalizePath(const char* pszPath, eastl::string_s0094_bb50* pstr);  // 0x0094a7a0
 
     bool FUN_0094bb50(char* a, char* b);
@@ -548,12 +551,12 @@ bool URL::ParseScheme(Str& param)
     if (param.find("URL:", 0) == 0 || param.find("url:", 0) == 0) {
         unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
         unsigned int k = sz < 4 ? sz : 4;
-        param.erase(0, k);
+        ((SP::Pollen::String8*)&param)->erase(0, k);
     }
 
     if (param.find("mailto:", 0) == 0) {
         c0->assign(param.mpBegin, param.mpBegin + 6);
-        param.erase(0, 7);
+        ((SP::Pollen::String8*)&param)->erase(0, 7);
         return true;
     }
 
@@ -563,7 +566,7 @@ bool URL::ParseScheme(Str& param)
             ((string_s0053_00d0*)c0)->push_back((char)tolower((unsigned char)param.mpBegin[i]));
         unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
         unsigned int k = sz < u + 1 ? sz : u + 1;
-        param.erase(0, k);
+        ((SP::Pollen::String8*)&param)->erase(0, k);
     }
 
     if (c0->mpEnd != c0->mpBegin) {
@@ -610,7 +613,7 @@ bool URL::ParseScheme(Str& param)
         }
         mURLType = kURLTypeUnknown;
         msURL.assign(param.mpBegin, param.mpBegin + uc);
-        param.erase(0, uc + 1);
+        ((SP::Pollen::String8*)&param)->erase(0, uc + 1);
     }
     return true;
 }
@@ -624,7 +627,7 @@ bool URL::ParseServerAndPort(Str& param)
     if (c4->mpBegin != c4->mpEnd) { *c4->mpBegin = 0; c4->mpEnd = c4->mpBegin; }
 
     if (param.find("//", 0) == 0) {
-        param.erase(0, 2);
+        ((SP::Pollen::String8*)&param)->erase(0, 2);
         unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
         if (mURLType == kURLTypeFile)
             return true;
@@ -641,32 +644,32 @@ bool URL::ParseServerAndPort(Str& param)
                 ++i; ++n;
             }
             c3->assign(param.mpBegin, param.mpBegin + colon);
-            param.erase(0, colon + n + 1);
+            ((SP::Pollen::String8*)&param)->erase(0, colon + n + 1);
             return true;
         }
         if (slash < sz) {
             c3->assign(param.mpBegin, param.mpBegin + slash);
-            param.erase(0, slash);
+            ((SP::Pollen::String8*)&param)->erase(0, slash);
             return true;
         }
         if (mURLType == kURLTypeHTTP || mURLType == kURLTypeHTTPS) {
             unsigned int semi = FindChar(&param, ';');
             if (semi < sz) {
                 c3->assign(param.mpBegin, param.mpBegin + semi);
-                param.erase(0, semi);
+                ((SP::Pollen::String8*)&param)->erase(0, semi);
             }
             if (c3->mpEnd == c3->mpBegin) {
                 unsigned int q = FindChar(&param, '?');
                 if (q < (unsigned int)(param.mpEnd - param.mpBegin)) {
                     c3->assign(param.mpBegin, param.mpBegin + q);
-                    param.erase(0, q);
+                    ((SP::Pollen::String8*)&param)->erase(0, q);
                 }
             }
             if (c3->mpEnd == c3->mpBegin) {
                 unsigned int h = FindChar(&param, '#');
                 if (h < (unsigned int)(param.mpEnd - param.mpBegin)) {
                     c3->assign(param.mpBegin, param.mpBegin + h);
-                    param.erase(0, h);
+                    ((SP::Pollen::String8*)&param)->erase(0, h);
                 }
             }
         }
@@ -702,7 +705,7 @@ bool URL::ParseURLHTTP(Str& param)
             if (c5->mpEnd == c5->mpBegin)
                 c5->assign(param.mpBegin, param.mpBegin + semi);
             msComponent[kParms].assign(param.mpBegin + semi, param.mpBegin + e);
-            param.erase(0, e);
+            ((SP::Pollen::String8*)&param)->erase(0, e);
         }
     }
     {
@@ -714,7 +717,7 @@ bool URL::ParseURLHTTP(Str& param)
             if (c5->mpEnd == c5->mpBegin)
                 c5->assign(param.mpBegin, param.mpBegin + q);
             msComponent[kQuery].assign(param.mpBegin + q, param.mpBegin + e);
-            param.erase(0, e);
+            ((SP::Pollen::String8*)&param)->erase(0, e);
         }
     }
     {
@@ -966,52 +969,52 @@ bool URL_s0094_bb50::FUN_0094bb50(char* a, char* b)
     urlB.Construct(b);
     urlB.ParseURL(&tb);
 
-    if (!urlA.GetComponent(0)->empty()) {
+    if (!((eastl::string_s0094_bb50*)((URL*)&urlA)->GetPart(0))->empty()) {
         msURL.AssignCStr(a);
     } else {
-        urlA.SetComponent(0, urlB.GetComponent(0)->mpBegin);
+        ((EA::Internet::URL_s0094_9cc0*)&urlA)->SetComponent(0, ((eastl::string_s0094_bb50*)((URL*)&urlB)->GetPart(0))->mpBegin);
 
-        if (urlA.GetComponent(3)->empty())
-            urlA.SetComponent(3, urlB.GetComponent(3)->mpBegin);
-        if (urlA.GetComponent(1)->empty())
-            urlA.SetComponent(1, urlB.GetComponent(1)->mpBegin);
-        if (urlA.GetComponent(2)->empty())
-            urlA.SetComponent(2, urlB.GetComponent(2)->mpBegin);
+        if (((eastl::string_s0094_bb50*)((URL*)&urlA)->GetPart(3))->empty())
+            ((EA::Internet::URL_s0094_9cc0*)&urlA)->SetComponent(3, ((eastl::string_s0094_bb50*)((URL*)&urlB)->GetPart(3))->mpBegin);
+        if (((eastl::string_s0094_bb50*)((URL*)&urlA)->GetPart(1))->empty())
+            ((EA::Internet::URL_s0094_9cc0*)&urlA)->SetComponent(1, ((eastl::string_s0094_bb50*)((URL*)&urlB)->GetPart(1))->mpBegin);
+        if (((eastl::string_s0094_bb50*)((URL*)&urlA)->GetPart(2))->empty())
+            ((EA::Internet::URL_s0094_9cc0*)&urlA)->SetComponent(2, ((eastl::string_s0094_bb50*)((URL*)&urlB)->GetPart(2))->mpBegin);
 
         unsigned long port = strtoul(urlA.msComponent[4].mpBegin, 0, 10);
         if (port == 0) {
             port = strtoul(urlB.msComponent[4].mpBegin, 0, 10);
-            urlA.SetPort((unsigned int)port);
+            ((EA::Internet::URL*)&urlA)->SetPort((unsigned int)port);
         }
 
-        eastl::string_s0094_bb50* c5 = urlA.GetComponent(5);
+        eastl::string_s0094_bb50* c5 = ((eastl::string_s0094_bb50*)((URL*)&urlA)->GetPart(5));
         if ((int)(c5->mpEnd - c5->mpBegin) >= 1) {
             if (*c5->mpBegin != '/') {
                 eastl::string_s0094_bb50 path;
-                path.CopyFrom(*urlB.GetComponent(5));
+                path.CopyFrom(*((eastl::string_s0094_bb50*)((URL*)&urlB)->GetPart(5)));
                 unsigned int pos = path.RFind('/', 0xffffffff);
                 unsigned int plen = path.length();
                 if (pos < plen)
                     path.Erase(pos + 1, (plen - pos) - 1);
-                eastl::string_s0094_bb50* ac5 = urlA.GetComponent(5);
+                eastl::string_s0094_bb50* ac5 = ((eastl::string_s0094_bb50*)((URL*)&urlA)->GetPart(5));
                 path.Append(ac5->mpBegin, ac5->mpEnd);
                 URL_s0094_bb50::CanonicalizePath(path.mpBegin, &path);
-                urlA.SetComponent(5, path.mpBegin);
+                ((EA::Internet::URL_s0094_9cc0*)&urlA)->SetComponent(5, path.mpBegin);
                 path.Destroy();
             }
         } else {
-            urlA.SetComponent(5, urlB.GetComponent(5)->mpBegin);
-            if (urlA.GetComponent(6)->empty()) {
-                urlA.SetComponent(6, urlB.GetComponent(6)->mpBegin);
-                if (urlA.GetComponent(7)->empty()) {
-                    urlA.SetComponent(7, urlB.GetComponent(7)->mpBegin);
-                    if (urlA.GetComponent(8)->empty())
-                        urlA.SetComponent(8, urlB.GetComponent(8)->mpBegin);
+            ((EA::Internet::URL_s0094_9cc0*)&urlA)->SetComponent(5, ((eastl::string_s0094_bb50*)((URL*)&urlB)->GetPart(5))->mpBegin);
+            if (((eastl::string_s0094_bb50*)((URL*)&urlA)->GetPart(6))->empty()) {
+                ((EA::Internet::URL_s0094_9cc0*)&urlA)->SetComponent(6, ((eastl::string_s0094_bb50*)((URL*)&urlB)->GetPart(6))->mpBegin);
+                if (((eastl::string_s0094_bb50*)((URL*)&urlA)->GetPart(7))->empty()) {
+                    ((EA::Internet::URL_s0094_9cc0*)&urlA)->SetComponent(7, ((eastl::string_s0094_bb50*)((URL*)&urlB)->GetPart(7))->mpBegin);
+                    if (((eastl::string_s0094_bb50*)((URL*)&urlA)->GetPart(8))->empty())
+                        ((EA::Internet::URL_s0094_9cc0*)&urlA)->SetComponent(8, ((eastl::string_s0094_bb50*)((URL*)&urlB)->GetPart(8))->mpBegin);
                 }
             }
         }
 
-        urlA.Finalize();
+        ((URL*)&urlA)->Fn94b8e0();
         Assign(urlA);
     }
 

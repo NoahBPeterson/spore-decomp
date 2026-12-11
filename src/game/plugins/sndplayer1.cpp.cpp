@@ -16,6 +16,8 @@
 #include <emmintrin.h>
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/TimerManager.h"
+extern "C" void* FUN_011390a0() throw(...);  // 0x011390a0
+extern "C" void* FUN_01138cf0() throw(...);  // 0x01138cf0
 struct Node;
 struct NodeList {  // defined in cmn/system.cpp.cpp
     Node* insert(Node*);  // 0x0112cd60
@@ -106,91 +108,91 @@ struct PlugInDescRunTime_s0112_ce20
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_1136c30(); // 0x01136c30
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_01136c30() throw(...); // 0x01136c30
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_1136c40(); // 0x01136c40
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_01136c40() throw(...); // 0x01136c40
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_1136c50(); // 0x01136c50
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_01136c50() throw(...); // 0x01136c50
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_1136af0(); // 0x01136af0
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_01136af0() throw(...); // 0x01136af0
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_1134ad0(); // 0x01134ad0
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_01134ad0() throw(...); // 0x01134ad0
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_1134730(); // 0x01134730
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_01134730() throw(...); // 0x01134730
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_1134720(); // 0x01134720
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_01134720() throw(...); // 0x01134720
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_1134710(); // 0x01134710
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_01134710() throw(...); // 0x01134710
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_11346f0(); // 0x011346f0
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_011346f0() throw(...); // 0x011346f0
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_11346d0(); // 0x011346d0
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_011346d0() throw(...); // 0x011346d0
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_11346c0(); // 0x011346c0
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_011346c0() throw(...); // 0x011346c0
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_11343a0(); // 0x011343a0
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_011343a0() throw(...); // 0x011343a0
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-PlugInDescRunTime_s0112_ce20* GetPlugInDesc_1134370(); // 0x01134370
+extern "C" PlugInDescRunTime_s0112_ce20* FUN_01134370() throw(...); // 0x01134370
 }
 }
 }
@@ -230,7 +232,7 @@ class DecoderRegistry_s0112_ce20;
 namespace rw {
 namespace audio {
 namespace core {
-DecoderRegistry_s0112_ce20* CreateDecoderRegistry(System_s0112_ce20* system); // 0x01133f80
+extern "C" DecoderRegistry_s0112_ce20* FUN_01133f80_01133f80(System_s0112_ce20* system) throw(...); // 0x01133f80
 }
 }
 }
@@ -426,280 +428,278 @@ extern "C" void  FUN_01137090(); // 0x01137090
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113e7e0();
+extern "C" void* FUN_0113e7e0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113e660();
+extern "C" void* FUN_0113e660() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113e5c0();
+extern "C" void* FUN_0113e5c0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113e4d0();
+extern "C" void* FUN_0113e4d0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113cdc0();
+extern "C" void* FUN_0113cdc0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113cb10();
+extern "C" void* FUN_0113cb10() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113caa0();
+extern "C" void* FUN_0113caa0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c940();
+extern "C" void* FUN_0113c940() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c860();
+extern "C" void* FUN_0113c860() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c790();
+extern "C" void* FUN_0113c790() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c700();
+extern "C" void* FUN_0113c700() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c610();
+extern "C" void* FUN_0113c610() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c540();
+extern "C" void* FUN_0113c540() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c450();
+extern "C" void* FUN_0113c450() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c350();
+extern "C" void* FUN_0113c350() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c280();
+extern "C" void* FUN_0113c280() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c1c0();
+extern "C" void* FUN_0113c1c0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c110();
+extern "C" void* FUN_0113c110() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113c050();
+extern "C" void* FUN_0113c050() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113b9c0();
+extern "C" void* FUN_0113b9c0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113b740();
+extern "C" void* FUN_0113b740() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113b320();
+extern "C" void* FUN_0113b320() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113af60();
+extern "C" void* FUN_0113af60() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113ae20();
+extern "C" void* FUN_0113ae20() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113ad00();
+extern "C" void* FUN_0113ad00() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113abc0();
+extern "C" void* FUN_0113abc0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113aba0();
+extern "C" void* FUN_0113aba0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113aad0();
+extern "C" void* FUN_0113aad0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_0113a760();
+extern "C" void* FUN_0113a760() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_01139890();
+extern "C" void* FUN_01139890() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_01139720();
+extern "C" void* FUN_01139720() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_01139380();
+extern "C" void* FUN_01139380() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_011390a0();
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_01138f80();
+extern "C" void* FUN_01138f80() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_01138cf0();
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_011376c0();
+extern "C" void* FUN_011376c0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_011373b0();
+extern "C" void* FUN_011373b0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_01137120();
+extern "C" void* FUN_01137120() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_011370c0();
+extern "C" void* FUN_011370c0() throw(...);
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_01136e00();
+extern "C" void* FUN_01136e00() throw(...);
 }
 }
 }
@@ -863,8 +863,6 @@ class System_s0113_7aa0 { public:
     char pad24[0x90];
     unsigned int mCommandIndex;  // +0xb4
 
-    void* Alloc(int size, const char* name, int align, int alloc); // 0x0112c820
-    void  Free(void* p, int alloc);                                // 0x0112c850
     void  RemoveTimer(TimerHandle_s0113_7aa0* t);                             // 0x0112dad0
     int   Lock();                                                  // 0x0112c600
     int   Unlock();                                                // 0x0112c620
@@ -1196,7 +1194,6 @@ namespace audio {
 namespace core {
 struct System_s0113_88f0 {
     char pad00[0x20]; char* mpCommandBuffer; char pad24[0x90]; unsigned int mCommandIndex; // +0xb4
-    void* Alloc(int size, const char* name, int align, int alloc);  // 0x0112c820
     void Free(void* p, int alloc);                                   // 0x0112c850
     void RemoveTimer(TimerHandle_s0113_88f0* t);                     // 0x0112dad0
     int Lock();                                                      // 0x0112c600
@@ -1332,19 +1329,19 @@ PlugIn_s0112_ce20* PlugIn_s0112_ce20::Initialize_SndPlayer1()
 namespace rw { namespace audio { namespace core {
 void PlugInRegistry_s0112_ce20::RegisterBuiltInPlugIns()
 {
-    RegisterPlugInRunTime(GetPlugInDesc_1136c30());
-    RegisterPlugInRunTime(GetPlugInDesc_1136c40());
-    RegisterPlugInRunTime(GetPlugInDesc_1136c50());
-    RegisterPlugInRunTime(GetPlugInDesc_1136af0());
-    RegisterPlugInRunTime(GetPlugInDesc_1134ad0());
-    RegisterPlugInRunTime(GetPlugInDesc_1134730());
-    RegisterPlugInRunTime(GetPlugInDesc_1134720());
-    RegisterPlugInRunTime(GetPlugInDesc_1134710());
-    RegisterPlugInRunTime(GetPlugInDesc_11346f0());
-    RegisterPlugInRunTime(GetPlugInDesc_11346d0());
-    RegisterPlugInRunTime(GetPlugInDesc_11346c0());
-    RegisterPlugInRunTime(GetPlugInDesc_11343a0());
-    RegisterPlugInRunTime(GetPlugInDesc_1134370());
+    RegisterPlugInRunTime(FUN_01136c30());
+    RegisterPlugInRunTime(FUN_01136c40());
+    RegisterPlugInRunTime(FUN_01136c50());
+    RegisterPlugInRunTime(FUN_01136af0());
+    RegisterPlugInRunTime(FUN_01134ad0());
+    RegisterPlugInRunTime(FUN_01134730());
+    RegisterPlugInRunTime(FUN_01134720());
+    RegisterPlugInRunTime(FUN_01134710());
+    RegisterPlugInRunTime(FUN_011346f0());
+    RegisterPlugInRunTime(FUN_011346d0());
+    RegisterPlugInRunTime(FUN_011346c0());
+    RegisterPlugInRunTime(FUN_011343a0());
+    RegisterPlugInRunTime(FUN_01134370());
 }
 }}}  // namespace rw::audio::core
 
@@ -1354,7 +1351,7 @@ DecoderRegistry_s0112_ce20* System_s0112_ce20::GetDecoderRegistry()
 {
     extern System_s0112_ce20* g_pAudioSystem; // 0x016e61a8
     if (mpDecoderRegistry == 0)
-        mpDecoderRegistry = CreateDecoderRegistry(g_pAudioSystem);
+        mpDecoderRegistry = FUN_01133f80_01133f80(g_pAudioSystem);
     return mpDecoderRegistry;
 }
 }}}  // namespace rw::audio::core
@@ -1525,8 +1522,8 @@ void SndPlayer1::FreeRequest(int index)
             cb(dec);
         void* buf = *(void**)((char*)dec + 0x10);
         if (buf)
-            g_pSystem->Free(buf, 0);
-        g_pSystem->Free(dec, 0);
+            ((rw::audio::core::System*)g_pSystem)->Free(buf, 0);
+        ((rw::audio::core::System*)g_pSystem)->Free(dec, 0);
         ri->pDecoder = 0;
     }
 
@@ -1549,7 +1546,7 @@ void SndPlayer1::FreeRequest(int index)
         sys->Unlock();
     }
     if (re->pStreamLoopFileName)
-        sys->Free(re->pStreamLoopFileName, 0);
+        ((rw::audio::core::System*)sys)->Free(re->pStreamLoopFileName, 0);
     ri->state = 0;
     if (re->expelMode == 1)
         mpVoice->FUN_0112e450();
@@ -1589,7 +1586,7 @@ void SndPlayer1::Shutdown()
     if (mTimerAdded == 1)
         mpSystem->RemoveTimer(&mTimerHandle);
     if (mpRequestHandle)
-        mpSystem->Free(mpRequestHandle, 0);
+        ((rw::audio::core::System*)mpSystem)->Free(mpRequestHandle, 0);
 }
 }}}  // namespace rw::audio::core
 
@@ -1706,7 +1703,7 @@ unsigned int __cdecl FUN_01137de0(void* recv)
                     while (*e)
                         e++;
                     unsigned int len = (unsigned int)(e - nm) + 1;
-                    void* dst = sys->Alloc((int)len, "SndPlayer1 StreamLoopFileName", 0x10, 0);
+                    void* dst = ((rw::audio::core::System*)sys)->Alloc((int)len, "SndPlayer1 StreamLoopFileName", 0x10, 0);
                     re->pStreamLoopFileName = (char*)dst;
                     if (!dst)
                         ok = false;
@@ -2188,7 +2185,7 @@ bool __cdecl FUN_01138af0(SndPlayer1_s0113_88f0* self, float* pReq)
     self->mDeclickBufferOffset = (u16)(b - a);
     A<int>(self, 0xc) = (int)((char*)self + 0x28);
     self->mTimerAdded = 0;
-    void* buf = self->mpSystem->Alloc(count * 0x50 + 4, "SndPlayer1 RequestHandle and RequestExternal array", 0x10, 0);
+    void* buf = ((rw::audio::core::System*)self->mpSystem)->Alloc(count * 0x50 + 4, "SndPlayer1 RequestHandle and RequestExternal array", 0x10, 0);
     self->mpRequestHandle = (float*)buf;
     if (!buf) return false;
     self->mpRequestExternal = (RequestExternal_s0113_88f0*)((char*)buf + 4);

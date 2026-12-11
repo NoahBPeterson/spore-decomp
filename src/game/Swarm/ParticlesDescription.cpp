@@ -17,12 +17,22 @@
 
 static inline float FastSqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
 
-extern "C" void operator_delete__(void* p);             // 0x00f47380, global operator delete
 
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);         // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 
 #include "sse_helpers.h"
+struct Vec28 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    Vec28* Construct(int, int);  // 0x00a05830
+};
+struct Vec0C {  // defined in SPEngine/_at_006f0000.cpp
+    Vec0C& Assign(Vec0C const*);  // 0x006f5cd0
+};
+struct SimVector58 {  // defined in Swarm/_at_00a80000.cpp
+    SimVector58* Assign(SimVector58*);  // 0x00a87b90
+};
+struct cSampleRange {  // defined in Swarm/_at_00a90000.cpp
+    void Erase(rw::math::fpu::Vector3Template<float, 0> const&);  // 0x00a93c60
+};
 void operator delete[](void*);  // 0x00f47380
 struct S5 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m9910(float);  // 0x006e9910
@@ -221,7 +231,7 @@ struct SimpleVectorF {
 SimpleVectorF::~SimpleVectorF()
 {
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
 }
 
 void SimpleVectorF::push_back(float value)
@@ -247,13 +257,12 @@ struct SimpleVectorV3 {
     void push_back(const Vec3& value);
     void Insert(Vec3* pEnd, const Vec3& value);
     void* erase(void* first, void* last);                           // 0x009e0480
-    void Assign(const SimpleVectorV3& rhs);                         // 0x006f5cd0
 };
 
 SimpleVectorV3::~SimpleVectorV3()
 {
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
 }
 
 void SimpleVectorV3::push_back(const Vec3& value)
@@ -279,7 +288,7 @@ struct SimpleVectorW : ::cElemVec {
 SimpleVectorW::~SimpleVectorW()
 {
     if (m_begin && reinterpret_cast<int*>(m_begin)[-1] != 0)
-        operator_delete__(m_begin);
+        operator delete[](m_begin);
 }
 
 struct cSurfaceVector {
@@ -290,7 +299,6 @@ struct cSurfaceVector {
 
     cSurfaceVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void FreeRange(cSurfaceElement* pBegin, cSurfaceElement* pEnd); // 0x00a87300
-    void Assign(const cSurfaceVector& rhs);                         // 0x00a87b90
     void GrowInsert(cSurfaceElement* end, const cSurfaceElement* src); // 0x00a87d20
     __declspec(nothrow) ~cSurfaceVector();
 
@@ -311,7 +319,7 @@ cSurfaceVector::~cSurfaceVector()
 {
     FreeRange(mpBegin, mpEnd);
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
 }
 
 struct SimpleVectorTail {
@@ -328,7 +336,7 @@ struct SimpleVectorTail {
 SimpleVectorTail::~SimpleVectorTail()
 {
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
 }
 
 struct GmeRefCount {
@@ -341,8 +349,6 @@ struct GmeRefCount {
 struct cParticleBBox {
     Vec3 mMin;
     Vec3 mMax;
-    void Set(float a, float b, float c);                            // 0x00a9a1c0
-    void From(const Vec3& v);                                       // 0x00a93c60
     inline void Inflate3(float dx, float dy, float dz, float s);
     inline void Inflate2(const Vec2& e, float s, float& dy_ref);
     inline void Translate(const Vec3& __restrict v, float s);
@@ -799,7 +805,6 @@ struct RecVec {
     uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
     uint32_t capacity() const { return static_cast<uint32_t>(mpCap - mpBegin); }
 
-    void    reserve(uint32_t n, const void* tag);                      // 0x00a05830
     void    UninitialisedFill(Rec7* out, uint32_t n, const Rec7* v);   // 0x00a99410
     Rec7*   AllocCopyN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a250
     Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a2b0
@@ -934,7 +939,7 @@ void Float6::Shift(float dx, float dy, float dz)
 RecVec* RecVec::reserveFill(const RecVec* src)
 {
     uint32_t n = src->size();
-    reserve(n, &src->mpCap);
+    ((::Vec28*)this)->Construct(n, (int)(&src->mpCap));
     RotateCopy(src->mpBegin, src->mpEnd, mpBegin, 0);
     mpEnd = mpBegin + n;
     return this;
@@ -944,7 +949,7 @@ RecVec* RecVec::reserveFill(const RecVec* src)
 RecVec* RecVec::reserveFill2(const RecVec* src)
 {
     uint32_t n = src->size();
-    reserve(n, &src->mpCap);
+    ((::Vec28*)this)->Construct(n, (int)(&src->mpCap));
     RotateCopy2(src->mpBegin, src->mpEnd, mpBegin);
     mpEnd = mpBegin + n;
     return this;
@@ -1270,7 +1275,7 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
             } else if ((a = args.OptionArguments("circle", 1)) != 0) {
                 mState->mDesc.mFlags |= 0x10u;
                 float f = Parser()->ParseFloat(a[0]);
-                box.Set(f, f, 0.0f);
+                ((Float6*)&box)->Shift(f, f, 0.0f);
                 doFrom = false;
             } else if ((a = args.OptionArguments("sphere", 1)) != 0) {
                 mState->mDesc.mFlags |= 0x10u;
@@ -1286,7 +1291,7 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
             } else if ((a = args.OptionArguments("ring", 2)) != 0) {
                 float f = Parser()->ParseFloat(a[0]);
                 mState->mDesc.mRingThickness = ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-                box.Set(f, f, 0.0f);
+                ((Float6*)&box)->Shift(f, f, 0.0f);
                 doFrom = false;
             } else if ((a = args.OptionArguments("torus", 2)) != 0) {
                 Parser()->ParseVector3(&tmp.x, a[0]);
@@ -1297,7 +1302,7 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
             if (doParseV3)
                 Parser()->ParseVector3(&tmp.x, a[0]);
             if (doFrom)
-                box.From(tmp);
+                ((cSampleRange*)&box)->Erase(tmp);
         }
     }
 
@@ -2182,7 +2187,7 @@ cParticlesDescription& cParticlesDescription::operator=(const cParticlesDescript
     mRotationCurve.Assign(other.mRotationCurve);
     mRotationVary    = other.mRotationVary;
     mRotationOffset  = other.mRotationOffset;
-    mColorCurve.Assign(other.mColorCurve);
+    ((::Vec0C*)&mColorCurve)->Assign((Vec0C const*)&(other.mColorCurve));
     mColorVary       = other.mColorVary;
     mAlphaCurve.Assign(other.mAlphaCurve);
     mAlphaVary       = other.mAlphaVary;
@@ -2216,9 +2221,9 @@ cParticlesDescription& cParticlesDescription::operator=(const cParticlesDescript
     mBloomAlphaMax   = other.mBloomAlphaMax;
     mBloomSizeMin    = other.mBloomSizeMin;
     mBloomSizeMax    = other.mBloomSizeMax;
-    mLoopBoxColorCurve.Assign(other.mLoopBoxColorCurve);
+    ((::Vec0C*)&mLoopBoxColorCurve)->Assign((Vec0C const*)&(other.mLoopBoxColorCurve));
     mLoopBoxAlphaCurve.Assign(other.mLoopBoxAlphaCurve);
-    mSurfaces.Assign(other.mSurfaces);
+    ((::SimVector58*)&mSurfaces)->Assign((SimVector58*)&(other.mSurfaces));
     mBounce          = other.mBounce;
     mInterval        = other.mInterval;
     mStrength        = other.mStrength;
@@ -2289,7 +2294,7 @@ void cParticlePhysicsCommand::Execute(EA::ArgScript::cArguments& args)
     mState->mDesc.mFlags |= 0x1000u;
 
     if (opts.offsetX != 0 && opts.offsetX[-1] != 0)
-        operator_delete__(opts.offsetX);
+        operator delete[](opts.offsetX);
 }
 
 // @ 0x00aa7a80

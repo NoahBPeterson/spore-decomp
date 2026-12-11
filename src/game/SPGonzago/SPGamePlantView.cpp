@@ -7,6 +7,9 @@
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
+struct cPlant_e8d1e0_s00c3_e260 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetPlantEffectScale();  // 0x00c3e260
+};
 struct IUnknown_s00a0_3da0;
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
@@ -104,7 +107,7 @@ public:
     cSpatialObject* mpObjectLegacy;             // 0x38
     Frame* mpFrame;                             // 0x3c
 };
-struct cPlant_e8d1e0 { float GetPlantEffectScale(); };   // 0x00c3e260 (thiscall)
+struct cPlant_e8d1e0 { };   // 0x00c3e260 (thiscall)
 class cGamePlantView : public cSpatialObjectView {
 public:
     cGamePlantView();
@@ -130,7 +133,7 @@ void* CreateObject(size_t nSize, const char* pName);
 extern void* gVtableGamePlant;
 extern void* g_vtable_0148657c;
 struct PlantComponent { };
-void* GetEffectManager_00b33f40();
+extern "C" void* FUN_00b33f40() throw(...);
 // ---- items of slice s00e8d0e0 end
 
 // @ 0x00e8d0e0
@@ -166,7 +169,7 @@ cGamePlantView::~cGamePlantView()
     }
     if (mpAnimated != nullptr) {
         ((cAnimatingCreature_s00a0_3da0*)mpAnimated)->FUN_00a04af0(nullptr);
-        void* manager = GetEffectManager_00b33f40();
+        void* manager = FUN_00b33f40();
         ((void (__thiscall*)(void*, cAnimatingCreature*))(*(void***)manager)[0x3c / 4])(manager, mpAnimated);
         cAnimatingCreature* old = mpAnimated;
         if (old != nullptr) {
@@ -181,7 +184,7 @@ cGamePlantView::~cGamePlantView()
 // @ 0x00e8d1e0
 void cGamePlantView::UpdateEffectScale(cPlant_e8d1e0* pPlant)
 {
-    float fScale = pPlant->GetPlantEffectScale();
+    float fScale = ((::cPlant_e8d1e0_s00c3_e260*)pPlant)->GetPlantEffectScale();
     bool bChanged = !(mpAnimated == nullptr && fScale == 1.0f);
     if (mpAnimated != nullptr)
         mpAnimated->mfEffectValue = fScale;

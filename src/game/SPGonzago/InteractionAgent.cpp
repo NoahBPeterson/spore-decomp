@@ -7,6 +7,12 @@
 #include <math.h>
 #include <stdarg.h>
 #include <new>
+struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
+    int FUN_0047bf30(int, int);  // 0x0047bf30
+};
+struct cEltDescRaw {  // defined in SPBake/SPEditorExportUtilities.cpp
+    cEltDescRaw* InitZero();  // 0x0046f1f0
+};
 void operator delete[](void*);  // 0x00f47380
 struct P8;
 P8** Shift8Out(P8**, P8*, P8*, P8*);  // 0x00479c00
@@ -28,7 +34,6 @@ struct BasicString { char* mpBegin; char* mpEnd; char* mpCapacity;
 // ---- items of slice s00454330 end
 
 // ---- items of slice s004553b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* EASTL_allocator_deallocate(void* p, int n); // 0x00f47380
 extern void* FUN_11e0744_alloc(unsigned int n);
 extern void  FUN_11e0744_copy(void* dst, void* src, int n);
 // ---- items of slice s004553b0 end
@@ -37,18 +42,17 @@ extern void  FUN_11e0744_copy(void* dst, void* src, int n);
 extern "C" unsigned int __cdecl strlen(const char* p);                          // inlined (intrinsic)
 #pragma intrinsic(strlen)
 void* EASTL_Allocate(void* alloc, uint32_t n, uint32_t align, uint32_t flags); // @ 0x0042dee0
-void  EASTL_allocator_deallocate(void* p);                                      // @ 0x00f47380
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 struct sp_vector_allocator {
     uint32_t mDummy;
-    void deallocate(void* p, uint32_t) { void* q = p; EASTL_allocator_deallocate(q); }
+    void deallocate(void* p, uint32_t) { void* q = p; operator delete[](q); }
 };
 struct Counted { void Release(); };                                  // 0x40f360
 struct AutoRefCount {
     Counted* mpObject;
     AutoRefCount() : mpObject(0) {}
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 struct Pair8 { int first; float second; Pair8() {} };                 // 8-byte, empty default ctor
 template<class T> struct ResizeHoles { enum { N = 6 }; };
@@ -165,7 +169,7 @@ inline Elem16Iter uninitialized_copy(Elem16* first, Elem16* last, Elem16* dest)
 struct AutoRefCount_s0047_3e40 {
     IRefCounted* mpObject;
     ~AutoRefCount_s0047_3e40() { if (mpObject) mpObject->Release(); }
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 template<> struct ResizeHoles_s0047_3e40<AutoRefCount_s0047_3e40> { enum { N = 15 }; };
 AutoRefCount_s0047_3e40* CopyRange_Ref(AutoRefCount_s0047_3e40* first, AutoRefCount_s0047_3e40* last, AutoRefCount_s0047_3e40* dest);              // @ 0x0042f530
@@ -293,8 +297,7 @@ struct StreamDesc {                    // 0x10 bytes (the "Desc" of s0046e450)
     unsigned short mStride;            // +0x8
     unsigned short mStride2;           // +0xa
     IRefObj* mpOwner;                  // +0xc
-    StreamDesc() { init0(); }
-    StreamDesc* init0();                                            // 0x46f1f0
+    StreamDesc() { ((cEltDescRaw*)this)->InitZero(); }
     StreamDesc* init(int count, void* data, IRefObj* owner, int);   // 0x46f140
     StreamDesc* initFromVec(const IndexVec* v, IRefObj* owner, int); // 0x4755a0
 };
@@ -317,7 +320,7 @@ struct StreamElem {                    // 0x20 bytes
             ~Owner() { if (mp) mp->Release(); }
         } mpOwner;
     } mDesc;
-    StreamElem() : mUsage(0), mIndex(0), mType(0), mSlot(14) { ((StreamDesc*)&mDesc)->init0(); }
+    StreamElem() : mUsage(0), mIndex(0), mType(0), mSlot(14) { ((cEltDescRaw*)&mDesc)->InitZero(); }
 };
 struct Vec32 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
@@ -342,7 +345,6 @@ struct basic_string_s0047_4bd0 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     basic_string_s0047_4bd0& append_sprintf_va_list(const char* fmt, void* args);
     void RangeInitialize(uint n);
-    void set_capacity(uint n);                         // 0x478930
 };
 }
 // ---- items of slice s00474bd0 end
@@ -365,7 +367,6 @@ struct Counted_s0047_8930 {
 struct Str8 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     void Shrink(char* first, char* last);           // @ 0x0045f080
-    void ResizeFill(uint n, char c);                // @ 0x00478930 (recursive)
     void resize(uint n);
 };
 int* CopyIntRange(int* first, int* last, int* dest);           // @ 0x0047c700
@@ -415,9 +416,8 @@ struct P16 { uint a, b, c, d; };
 struct AllocBlock { uint mPad0; uint mHeapFlag; };
 struct V8 { P8* mpBegin; P8* mpEnd; P8* mpCapacity; uint mAlloc; void Insert8(P8* position, uint n, const P8& value); };
 void  Construct8 (void* dst, uint n, const void* v);          // @ 0x0047ca70
-void* UninitCopy8Destruct(void* first, void* last, void* dest);  // @ 0x004763a0
+extern "C" void* UninitCopy8Destruct(void* first, void* last, void* dest) throw(...);  // @ 0x004763a0
 void* Copy8Range (const void* first, const void* last, void* dest);  // @ 0x00476290
-void  operator_delete__(void* p);                              // @ 0x00f47380
 void  Construct16(void* dst, uint n, const void* v);          // @ 0x0052c8f0
 void* Copy16Range(const void* first, const void* last, void* dest);
 void  Shift16Range(void* out, void* first, void* last, void* dest);  // @ 0x00541450
@@ -676,7 +676,6 @@ struct string {
     string(const string& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
     ~string();                                            // @ 0x00530670
     void AllocateSelf(uint32_t n);                        // @ 0x00475ab0 (RangeInitialize helper)
-    void resize(uint32_t n);                              // @ 0x00478930
     void swap(string& x);                                 // @ 0x0047d570
     void RangeInitialize(const char* pBegin, const char* pEnd);
     void reserve(uint32_t n);
@@ -684,7 +683,7 @@ struct string {
 
     char* DoAllocate(uint32_t n) { ScratchSlots<3>(); return (char*)mAllocator.allocate(n); }
     void DoFree(char* p, uint32_t n) { if (p) Deallocate(p, n); }
-    void Deallocate(char* p, uint32_t) { char* q = p; EASTL_allocator_deallocate(q); }
+    void Deallocate(char* p, uint32_t) { char* q = p; operator delete[](q); }
     void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin)); }
     static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
     {
@@ -706,14 +705,13 @@ struct string_s0053_00d0 {
     StrAllocator mAllocator;
     ~string_s0053_00d0();                                                    // @ 0x00530670
     void push_back(char c);                                       // @ 0x005306c0
-    void reserve(uint32_t n);                                     // @ 0x0047c600
     void DeallocateSelf()
     {
         if ((mpCapacity - mpBegin) > 1)
             DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
     }
     void DoFree(char* p, uint32_t n) { if (p) Deallocate(p, n); }
-    void Deallocate(char* p, uint32_t) { char* q = p; EASTL_allocator_deallocate(q); }
+    void Deallocate(char* p, uint32_t) { char* q = p; operator delete[](q); }
 };
 // ---- items of slice s005300d0 end
 
@@ -758,7 +756,7 @@ int* StringAppend(int* self, const char* first, const char* last)
             p[oldSize + n] = 0;
             if (self[2] - self[0] > 1) {
                 if (self[0] != 0)
-                    EASTL_allocator_deallocate((void*)self[0], 0);
+                    operator delete[]((void*)self[0], 0);
             }
             self[0] = (int)p;
             self[1] = (int)(p + oldSize + n);
@@ -790,7 +788,7 @@ void Vec16::resize(uint n)
 {
     if (n > (uint)(mpEnd - mpBegin)) {
         StreamElem::Desc tmp;
-        ((StreamDesc*)&tmp)->init0();
+        ((cEltDescRaw*)&tmp)->InitZero();
         Insert(mpEnd, n - (uint)(mpEnd - mpBegin), (StreamDesc&)tmp);
     } else {
         ScratchSlots_s0047_4bd0<11>();
@@ -827,12 +825,12 @@ basic_string_s0047_4bd0& basic_string_s0047_4bd0::append_sprintf_va_list(const c
             uint b = 7;
             uint nCap = (a < 8) ? b : a;     // max(2*size, 8)-1 style growth
             for (; n < 0 && nCap < 1000000; nCap <<= 1) {
-                set_capacity(nCap);
+                ((Str8*)this)->resize(nCap);
                 n = Vsnprintf8(mpBegin + nPrevLength, (nCap + 1) - nPrevLength, fmt, args);
             }
         }
     } else {
-        set_capacity(nPrevLength + n);
+        ((Str8*)this)->resize(nPrevLength + n);
         n = Vsnprintf8(mpBegin + nPrevLength, n + 1, fmt, args);
     }
     if (-1 < n)
@@ -859,7 +857,7 @@ void basic_string_s0047_4bd0::RangeInitialize(uint n)
 }  // namespace eastl
 
 // @ 0x00475ef0
-E12* UninitCopy12(E12* first, E12* last, E12* dest)
+extern "C" E12* UninitCopy12_00475ef0(E12* first, E12* last, E12* dest) throw(...)
 {
     E12* result = dest;
     for (E12* p = first; p != last; ++p, ++result) {
@@ -888,7 +886,7 @@ void Str8::resize(uint n)
     if (n < cur) {
         Shrink(mpBegin + n, mpEnd);
     } else if (n > cur) {
-        ResizeFill(n - cur, 0);
+        ((D_0047bf30*)this)->FUN_0047bf30(n - cur, 0);
     }
 }
 
@@ -903,7 +901,7 @@ void IntVec::IntVectorInsert(int* position, uint n, const int& value)
         int* p = CopyIntRange(mpBegin, position, pNew);
         FillInts(p, n, value);
         int* pNewEnd = CopyIntRange(position, mpEnd, p + n);
-        if (mpBegin) EASTL_allocator_deallocate(mpBegin);
+        if (mpBegin) operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
@@ -949,7 +947,7 @@ void Vec29c::Elem29Insert(Elem29c* position, uint n, const Elem29c& value)
         Elem29c* p = Copy29Range(mpBegin, position, pNew);
         Construct29Range(p, n, value);
         Elem29c* pNewEnd = Copy29Range(position, mpEnd, p + n);
-        if (mpBegin) EASTL_allocator_deallocate(mpBegin);
+        if (mpBegin) operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
@@ -984,7 +982,7 @@ void Vec12::Elem12Insert(E12_s0047_8930* position, uint n, const E12_s0047_8930&
         E12_s0047_8930* pNewEnd = (E12_s0047_8930*)Move12Range(position, mpEnd, p + n);
         // eastl's debug header in front of the block gates the release.
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
@@ -1003,7 +1001,7 @@ void Vec12::Elem12Insert(E12_s0047_8930* position, uint n, const E12_s0047_8930&
         } else {
             Construct12Range(mpEnd, n - tail, &v);
             mpEnd += n - tail;
-            UninitCopy12((E12*)position, (E12*)oldEnd, (E12*)mpEnd);
+            UninitCopy12_00475ef0((E12*)position, (E12*)oldEnd, (E12*)mpEnd);
             mpEnd += tail;
             for (E12_s0047_8930* w = position; w != oldEnd; ++w) *w = v;
         }
@@ -1034,7 +1032,7 @@ void V8::Insert8(P8* position, uint n, const P8& value)
         Construct8(p, n, &value);
         P8* pNewEnd = (P8*)UninitCopy8Destruct(position, mpEnd, p + n);
         if (mpBegin && ((AllocBlock*)mpBegin)[-1].mHeapFlag != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
@@ -1574,7 +1572,7 @@ const SortKey& Median(const SortKey& a, const SortKey& b, const SortKey& c, KeyL
 }
 
 // @ 0x0047c400
-FloatKeyPair* get_partition(FloatKeyPair* first, FloatKeyPair* last, FloatKeyPair pivotValue, FloatKeyLess compare)
+extern "C" FloatKeyPair* get_partition_0047c400(FloatKeyPair* first, FloatKeyPair* last, FloatKeyPair pivotValue, FloatKeyLess compare) throw(...)
 {
     for (; ; ++first) {
         while (compare(*first, pivotValue))
@@ -1591,7 +1589,7 @@ FloatKeyPair* get_partition(FloatKeyPair* first, FloatKeyPair* last, FloatKeyPai
 }
 
 // @ 0x0047c4e0
-void partial_sort(FloatKeyPair* first, FloatKeyPair* middle, FloatKeyPair* last, FloatKeyLess compare)
+extern "C" void partial_sort_0047c4e0(FloatKeyPair* first, FloatKeyPair* middle, FloatKeyPair* last, FloatKeyLess compare) throw(...)
 {
     make_heap(first, middle, compare);
     for (FloatKeyPair* i = middle; i < last; ++i) {
@@ -1619,7 +1617,7 @@ void string::set_capacity(uint32_t n)
 {
     if ((n == (uint32_t)-1) || (n <= (uint32_t)(mpEnd - mpBegin))) {
         if (n < (uint32_t)(mpEnd - mpBegin))
-            resize(n);
+            ((Str8*)this)->resize(n);
         string temp(*this);
         swap(temp);
     } else {
@@ -1653,7 +1651,7 @@ void string_s0053_00d0::push_back(char c)
         uint32_t nNeeded = (uint32_t)(mpEnd - mpBegin) + 1;
         uint32_t nCapacity = (uint32_t)(mpCapacity - mpBegin) - 1;
         uint32_t nNewCapacity = (nCapacity > 8) ? nCapacity * 2 : 8;
-        reserve(Max(nNewCapacity, nNeeded));
+        ((string*)this)->reserve(Max(nNewCapacity, nNeeded));
     }
     *mpEnd = c;
     mpEnd = mpEnd + 1;

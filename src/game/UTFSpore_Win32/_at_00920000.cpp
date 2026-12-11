@@ -11,6 +11,9 @@ extern "C" char g_143d824[];
 extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 #include <string.h>
 #include <intrin.h>
+struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+};
 void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 #pragma intrinsic(__readfsdword)
@@ -104,8 +107,8 @@ extern "C" char g_154df28[];
 extern "C" __declspec(dllimport) void __stdcall OutputDebugStringA(const char*);
 wchar_t* g_pNullStr = 0;             // 0x1667b88
 extern "C" char g_143d820[];   // 0x143d820  (lock timeout)
-extern unsigned g_boundLo[];   // 0x143d850
-extern unsigned g_boundHi[];   // 0x143dc50
+extern "C" unsigned g_boundLo[];   // 0x143d850
+extern "C" unsigned g_boundHi[];   // 0x143dc50
 #pragma warning(disable:4035)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 struct EapdLock {
@@ -125,7 +128,6 @@ struct RangeMapper {   // receiver arrives in ECX
 struct Range {
     wchar_t* begin;
     wchar_t* end;
-    void append(const wchar_t* first, const wchar_t* last);   // 0x672750
     void appendChar(wchar_t c);                               // 0x8e3f10
 };
 Range* FUN_00920f30(Range* r, char flag);
@@ -754,7 +756,7 @@ wchar_t* FindExtension(wchar_t* first, wchar_t* last)
 }
 
 // @ 0x00920ee0
-void NormalizeSeparators2(Range* r)
+extern "C" void NormalizeSeparators2(Range* r) throw(...)
 {
     FindExtension(r->begin, r->end);
 }
@@ -863,19 +865,19 @@ Range* FUN_00921150(Range* out, wchar_t* first, wchar_t* last)
         if (out->begin != out->end) {
             *out->begin = 0;
             out->end = out->begin;
-            out->append(first, last);
+            ((::S_00672750*)out)->f(first, last);
             return out;
         }
     } else if (out->begin == out->end ||
                (out->end[-1] != L'\\' && out->end[-1] != L'/')) {
         out->appendChar(L'\\');
     }
-    out->append(first, last);
+    ((::S_00672750*)out)->f(first, last);
     return out;
 }
 
 // @ 0x00921210
-void FUN_00921210(void* out, Range* r)
+extern "C" void FUN_00921210(void* out, Range* r) throw(...)
 {
     FUN_00921150((Range*)out, r->begin, r->end);
     FUN_00920f30((Range*)out, 1);
@@ -926,3 +928,6 @@ int FUN_00921340(unsigned key)
     unsigned* p = UpperBound(g_boundLo, g_boundHi, &key);
     return (int)p[-1];
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_143d820[4] = { -1, -1, -1, -1 };  // 0x0143d820

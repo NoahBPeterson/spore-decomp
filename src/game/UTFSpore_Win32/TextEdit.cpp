@@ -24,6 +24,24 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+struct Batch2D;
+struct IRenderMode;
+struct WindowIface_s0095_fa40 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetBaseStyle(int);  // 0x0095fa40
+};
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
+struct UIMessage;
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool HandleMessage(UIMessage*);  // 0x00950bb0
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
 void operator delete[](void*);  // 0x00f47380
 struct IData_s0092_abb0;
 namespace EA { namespace Clipboard { class IData; } }
@@ -56,12 +74,12 @@ extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(uint64_t* p);
 extern "C" unsigned __stdcall GetDoubleClickTime(void);
 
-void* GetDefaultAllocator();                                                                                   // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                                                   // 0x009512c0
 void VectorClear(void* begin, void* end, void* zero);                                                          // 0x011e0744
 
 typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
 CharFilterHookFn g_charFilterHook;                                                                      // 0x0166b210
-extern "C" uint32_t g_SerTypeTable[];                                                                          // 0x0154eea0
+extern "C" uint32_t kSerTypeTable[];                                                                          // 0x0154eea0
 
 #define VSLOT_CAT2(a, b) a##b
 #define VSLOT_CAT(a, b) VSLOT_CAT2(a, b)
@@ -180,13 +198,13 @@ public:
     virtual unsigned GetSize();                                                                                // 0x14
 };
 
-IData* CreateTextData(const wchar_t* text, int len);                                                           // 0x0092ab60
+extern "C" IData* CreateTextData(const wchar_t* text, int len) throw(...);                                                           // 0x0092ab60
 
 class ClipboardService {
 public:
 };
 
-ClipboardService* GetClipboard(int which);                                                                     // 0x0092ad50
+extern "C" ClipboardService* FUN_0092ad50(int which) throw(...);                                                                     // 0x0092ad50
 
 }  // namespace Clipboard
 }  // namespace EA
@@ -199,7 +217,6 @@ struct Batch2D;
 }  // namespace EA
 
 struct RenderCtxStandIn {
-    EA::UTFWin::Batch2D* Begin2D(EA::UTFWin::IRenderMode* mode);   // 0x0095bc10
 };
 
 namespace eastl {
@@ -473,7 +490,6 @@ struct UIntVector {
     uint32_t* mpCap;                                                                                           // +0x08
     uint32_t mAllocator;                                                                                       // +0x0c
     UIntVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void DoInsertValue(uint32_t* pos, const uint32_t& v);                                                      // 0x004558a0
     uint32_t* erase(uint32_t* first, uint32_t* last) {
         VectorClear(first, last, (void*)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
@@ -489,7 +505,7 @@ struct UIntVector {
             if (p)
                 *p = v;
         } else {
-            DoInsertValue(mpEnd, v);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
         }
     }
 };
@@ -532,7 +548,6 @@ struct WindowOps {
     void Shutdown();                                                                                           // 0x00961e80
     void SetFlag(unsigned flag, char on);                                                                      // 0x00961760
     void SetCursor(unsigned id);                                                                               // 0x00960020
-    void SerUpdate();                                                                                          // 0x009614a0
 };
 
 struct StopwatchOps {
@@ -755,7 +770,6 @@ public:
     bool GetSelectionBounds(unsigned* start, unsigned* end) { return AsEditIface()->GetSelectionBounds(start, end); }
 
     EA::Text::Typesetter* GetTypesetter();                                                                     // 0x0095fba0
-    bool DoMessageBase(void* msg);                                                                              // 0x00950bb0
     void InitDequeStorage(int capacity);                                                                       // 0x0098b830
 
     void SendErrorMessage(uint32_t errorCode);                                                                 // 0x00989240
@@ -996,7 +1010,7 @@ bool __cdecl SerWriteDwordArray(SerWriteOut* out, SerReadTarget* srcObj, SerProp
     if (dst != 0) {
         out->mpData = dst;
         out->mCount = prop->mCount;
-        out->mTypeId = g_SerTypeTable[prop->mTypeCode & 0xfff];
+        out->mTypeId = kSerTypeTable[prop->mTypeCode & 0xfff];
         for (uint32_t i = 0; i < prop->mCount; i++)
             *dst++ = *src++;
         return true;
@@ -1232,7 +1246,7 @@ bool EA::UTFWinControls::WinTextEdit::DoMessage(void* msg)
 {
     TextMsg* m = static_cast<TextMsg*>(msg);
     if (m->type != 0x8ef0c8dd)
-        return DoMessageBase(msg);
+        return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
     Point2 pt;
     pt.x = mScroll.mScrollbars[0].scrollbar ? static_cast<float>(mScroll.mScrollbars[0].scrollbar->GetValue()) : 0.0f;
     pt.y = mScroll.mScrollbars[1].scrollbar ? static_cast<float>(mScroll.mScrollbars[1].scrollbar->GetValue()) : 0.0f;
@@ -1264,7 +1278,7 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
     }
 
     if (sb == 0) {
-        void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinTextEdit/Scrollbar", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
+        void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinTextEdit/Scrollbar", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
         EA::UTFWinControls::IWinScrollbar* ni;
         if (mem) {
             void* ws = static_cast<RetailWinScrollbar*>(mem)->Construct();
@@ -1298,7 +1312,7 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
     if (sb != 0) {
         EA::UTFWin::IDrawable* d = static_cast<EA::UTFWin::IDrawable*>(static_cast<void*>(s->drawable));
         if (d == 0) {
-            void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
+            void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
             d = mem
                 ? static_cast<EA::UTFWin::IDrawable*>(static_cast<RetailScrollbarDrawable*>(mem)->Construct())
                 : 0;
@@ -1847,7 +1861,7 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
     case 0x43:
     case 0x58: {
         if (ctrl && !shift && !alt && bit6 && !FlagBit(mTextEditFlags, 7) && !AsWindowIface()->HasCapture(1)) {
-            EA::Clipboard::ClipboardService* clip = EA::Clipboard::GetClipboard(0);
+            EA::Clipboard::ClipboardService* clip = EA::Clipboard::FUN_0092ad50(0);
             if (clip) {
                 unsigned selStart, selEnd;
                 if (GetSelectionBounds(&selStart, &selEnd)) {
@@ -1871,7 +1885,7 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
     }
     case 0x56: {
         if (ctrl && !shift && !alt && !AsWindowIface()->HasCapture(1)) {
-            EA::Clipboard::ClipboardService* clip = EA::Clipboard::GetClipboard(0);
+            EA::Clipboard::ClipboardService* clip = EA::Clipboard::FUN_0092ad50(0);
             if (bit6 && !readOnly && clip) {
                 EA::Clipboard::IData* d;
                 if (((EA::Clipboard::Clipboard*)clip)->GetClipboardData(3, &d)) {
@@ -2323,7 +2337,7 @@ void EA::UTFWinControls::WinTextEdit::SerUpdate()
     mDirtyFlags |= 4;
     mDropShadow.SetSize(mDropShadow.mSize);
     mDropShadow.SetStrength(mDropShadow.mStrength);
-    AsWindowOps()->SerUpdate();
+    ((WindowLayout*)AsWindowOps())->SerUpdate();
 }
 
 // @ 0x0098c520
@@ -2787,7 +2801,7 @@ bool EA::UTFWinControls::WinTextEdit::OnAutoSize(uint32_t, float* out)
 // @ 0x0098d630
 void EA::UTFWinControls::WinTextEdit::OnRebuild(EA::UTFWin::IRenderMode* mode)
 {
-    Batch2DCanvas* batch = static_cast<Batch2DCanvas*>(static_cast<void*>(reinterpret_cast<RenderCtxStandIn*>(mode)->Begin2D(0)));
+    Batch2DCanvas* batch = static_cast<Batch2DCanvas*>(static_cast<void*>(reinterpret_cast<RenderCtxStandIn*>((EA::UTFWin::Batch2D*)((RenderCtx*)(mode))->Begin2D(0))));
     float dx0 = 0.0f, dy0 = 0.0f;
     float dw = mVisibleArea.mRight - mVisibleArea.mLeft;
     float dh = mVisibleArea.mBottom - mVisibleArea.mTop;

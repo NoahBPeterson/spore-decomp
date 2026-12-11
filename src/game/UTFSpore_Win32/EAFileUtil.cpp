@@ -9,10 +9,10 @@
 #include <direct.h>
 #include <sys/stat.h>
 #include <wchar.h>
-bool EnsureTrailingPathSeparator(unsigned short*, int);  // 0x0092fe00
+extern "C" bool EnsureTrailingPathSeparator(unsigned short*, int) throw(...);  // 0x0092fe00
 
 // Cached temp path, empty until GetTempDirectoryPath first fills it.
-extern wchar_t gTempPath[];   // 0x01668f28
+extern "C" wchar_t gTempPath[];   // 0x01668f28
 
 // Appends a path separator when missing. Defined at 0x0092fe00 (EAFilePath.cpp).
 

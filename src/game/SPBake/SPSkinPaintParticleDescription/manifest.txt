@@ -1,9 +1,9 @@
 # source  symbol  va  flags
-../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?normalized@@YAPAUcSPVector3@@PAU1@ABU1@@Z  00539440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  _normalized_00539440  00539440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Assign@ParticleDescRef@@QAEPAU1@PAUcSPSkinPaintParticleDescription@@@Z  0053b160  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ??4cPaintVarEvalList@nSPSkinner@@QAEAAU01@ABU01@@Z  0053a420  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ??4cPaintBrushDescription@nSPSkinner@@QAEAAU01@ABU01@@Z  0053a2b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?WriteUIntVec@@YAPAVIStream@IO@EA@@PAV123@PAV?$vector@IUsp_vector_allocator@eastl@@@eastl@@@Z  0053bd00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  _WriteUIntVec  0053bd00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?UninitCopyEntries@@YAPAPAUEntry@cPaintVarEvalList@nSPSkinner@@PAPAU123@PAU123@11E@Z  0053d1a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?AddDesc@cSPSkinPaintParticleAddDescCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  0053a460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticledelayCommand@?A0xf27fd280@@QAEXAAVcArguments@ArgScript@EA@@@Z  00538e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -21,8 +21,8 @@ namespace EA { namespace IO { class IStream; } }
 using EA::IO::IStream;
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
-void* operator new[](size_t size, const char* pName, int a, int b, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct IRefObj { virtual void AddRef(); virtual void Release(); };   // slots 0 (AddRef), 1 (Release)
 struct B4 {                      // second base at +4: vptr + counter
     virtual ~B4() {}

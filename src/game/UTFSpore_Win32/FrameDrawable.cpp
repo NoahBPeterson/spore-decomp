@@ -6,7 +6,7 @@
 extern "C" char g_13fa72c[];
 extern "C" char g_14424bc[];
 extern "C" char g_14424d4[];
-extern "C" char g_1485720[];
+extern "C" char DAT_01485720[];  // 0x01485720
 
 #include "game/types.h"
 #include <math.h>
@@ -144,7 +144,7 @@ int FrameDrawable::CreateRenderables(UTFWin::RenderContext_s0096_f3f0* ctx, void
 namespace EA { namespace UTFWinControls {
 FrameDrawable::FrameDrawable()
 {
-    const float one = *(const float*)g_1485720;
+    const float one = *(const float*)DAT_01485720;
     *(void* volatile*)((char*)this + 4) = (void*)g_13fa72c;
     *(void**)((char*)this + 0) = (void*)g_14424d4;
     *(void* volatile*)((char*)this + 4) = (void*)g_14424bc;

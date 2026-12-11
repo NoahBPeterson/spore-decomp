@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPAudio/_at_00a52080.cpp  _FUN_00a528b0  00a528b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a52080.cpp  ?GetPair@CM_Hash@@QAEPAXPIAX@Z  00a529c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

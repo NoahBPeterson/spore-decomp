@@ -9,6 +9,10 @@
 #include "SP/Traits/cFeatureVector.h"
 #include <new>
 #include <math.h>
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
 void operator delete[](void*);  // 0x00f47380
 struct WeightVector;
 struct cFeatureVector_s0057_09b0__g7;
@@ -31,7 +35,6 @@ struct KeyVector {
     Allocator mAllocator;
 
     ~KeyVector();                                                            // 0x5719a0 (frees the buffer)
-    void erase(Key12* first, Key12* last);                                   // 0x50f740
     Key12* insert(Key12* position, const Key12& value);                      // 0x5718f0
 };
 struct InsertResult {
@@ -110,9 +113,6 @@ struct FeatureVector {
     void*    mpEnd;                     // +4
     void*    mpCapacity;                // +8
     uint32_t mAllocator;                // +0xc
-    void* begin();                      // 0x005716c0
-    void* end();                        // 0x005716e0
-    void  clear();                      // 0x00571680
     float add(const void* key, float weight);   // 0x00571790 (thiscall ret 8)
 };
 struct Elem12 {                         // entry of a cFeatureVector: 8-byte key + float
@@ -136,7 +136,7 @@ struct Key12_s0057_18f0 {
     uint32_t mC;
     bool operator<(const Key12_s0057_18f0& rhs) const;      // 0x5715d0
 };
-Key12_s0057_18f0* __cdecl UninitializedCopyKey12(Key12_s0057_18f0* first, Key12_s0057_18f0* last, Key12_s0057_18f0* dest);   // 0x50f8b0
+extern "C" Key12_s0057_18f0* __cdecl FUN_0050f8b0(Key12_s0057_18f0* first, Key12_s0057_18f0* last, Key12_s0057_18f0* dest) throw(...);   // 0x50f8b0
 inline Key12_s0057_18f0* copy_backward_impl(Key12_s0057_18f0* first, Key12_s0057_18f0* last, Key12_s0057_18f0* resultEnd)
 {
     while (last != first)
@@ -184,12 +184,12 @@ float TraitData::Intersect(FeatureVector* lhs, FeatureVector* rhs)
 {
     // Declaration order chosen to reproduce the original /Od slot order.
     ScratchSlots<17>();
-    Elem12* itA = (Elem12*)lhs->begin();
+    Elem12* itA = (Elem12*)((cFeatureVector*)lhs)->begin();
     Elem12* endA;
     Elem12* endB;
-    Elem12* itB = (Elem12*)rhs->begin();
-    endA = (Elem12*)lhs->end();
-    endB = (Elem12*)rhs->end();
+    Elem12* itB = (Elem12*)((cFeatureVector*)rhs)->begin();
+    endA = (Elem12*)((cFeatureVector*)lhs)->end();
+    endB = (Elem12*)((cFeatureVector*)rhs)->end();
     float sum = 0.0f;
     while (itA != endA && itB != endB) {
         while (itA != endA && itB != endB && itA->key < itB->key) {
@@ -259,14 +259,14 @@ void TraitData::Blend(bool positive, FeatureVector* vec, uint32_t amount)
     float n30 = 1.0f;
     if (!positive)
         n30 = -n30;
-    Elem12* p30 = (Elem12*)vec->begin();
-    Elem12* v = (Elem12*)vec->end();
+    Elem12* p30 = (Elem12*)((cFeatureVector*)vec)->begin();
+    Elem12* v = (Elem12*)((cFeatureVector*)vec)->end();
     for (; p30 != v; ++p30) {
         mBase.add(p30, n30);
     }
-    mExtra.clear();
-    Elem12* t32 = (Elem12*)mBase.begin();
-    Elem12* t21 = (Elem12*)mBase.end();
+    ((cFeatureVector*)&mExtra)->clear();
+    Elem12* t32 = (Elem12*)((cFeatureVector*)&mBase)->begin();
+    Elem12* t21 = (Elem12*)((cFeatureVector*)&mBase)->end();
     for (; t32 != t21; ++t32) {
         Elem12* b = t32;
         mExtra.add(b, amount / b->f);
@@ -322,7 +322,7 @@ float cTraitQuery::Compute(cFeatureVector* a, cFeatureVector* b)
 // 0x00571720: not byte-exact; the byte-exact version is the lifted one in match/slices/s00571720/s00571720.cpp
 void cFeatureVector::assign(const cFeatureVector& other)
 {
-    erase(mpBegin, mpEnd);
+    ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd);
     for (const Key12* p = other.mpBegin; p != other.mpEnd; ++p)
         insertValue(*p);
     mfLen = other.mfLen;
@@ -399,10 +399,10 @@ void KeyVector_s0057_18f0::DoInsertValue(Key12_s0057_18f0* position, const Key12
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         Key12_s0057_18f0* const pNewData = DoAllocate(nNewSize);
-        Key12_s0057_18f0* pNewEnd = UninitializedCopyKey12(mpBegin, position, pNewData);
+        Key12_s0057_18f0* pNewEnd = FUN_0050f8b0(mpBegin, position, pNewData);
         ::new(pNewEnd) Key12_s0057_18f0(value);
         ++pNewEnd;
-        pNewEnd = UninitializedCopyKey12(position, mpEnd, pNewEnd);
+        pNewEnd = FUN_0050f8b0(position, mpEnd, pNewEnd);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;

@@ -6,18 +6,21 @@
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/Allocator/GlobalOperators.h"
+struct VObj;
+extern "C" void* FUN_005ca960(VObj*) throw(...);  // 0x005ca960
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl FUN_01002bd0();                          // 0x01002bd0 SP::SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet() throw(...);                          // 0x01002bd0 SP::SpaceGameGet
 void* __cdecl FUN_00bfc5f0(void* self);                // 0x00bfc5f0 cGameData::SetGameDataOwner2
 s32   __cdecl FUN_00fe4150(void* self, void* noun);    // 0x00fe4150 cSPBadgeManager::GetBadgeState
 void* __cdecl FUN_00fe41c0(void* self, void* noun);    // 0x00fe41c0 cSPBadgeManager::GetReplacement
@@ -28,19 +31,17 @@ float __cdecl FUN_00fe6690(void* self, void* noun);    // 0x00fe6690
 void* __cdecl FUN_00fe6800(void* self, void* noun, void* a);  // 0x00fe6800
 u8    __cdecl FUN_00fe46a0(void* self, void* noun);    // 0x00fe46a0
 u8    __cdecl FUN_00fe4180(void* self, void* noun);    // 0x00fe4180 DoInsertValue
-void* __cdecl FUN_00a206f0();                          // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
 void* __cdecl FUN_00e36650(void* self, u32 id, int b); // 0x00e36650 FindWindowByID (layout)
 void  __cdecl FUN_00e369f0(void* self);                // 0x00e369f0
 void  __cdecl FUN_00e365a0(void* self, void* a);       // 0x00e365a0
 void  __cdecl FUN_00e36620(void* self);                // 0x00e36620
 void  __cdecl FUN_00e18860(void* self, void* a);       // 0x00e18860
 void  __cdecl FUN_00e18890(void* self, void* a);       // 0x00e18890
-void* __cdecl FUN_005ca960(void* self);                // 0x005ca960 interface_cast
 void* __cdecl FUN_00575ea0(void* self);                // 0x00575ea0 GetDefaultIconDrawable
 void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
 void  __cdecl FUN_00e30a60(void* self, void* a);       // 0x00e30a60
 s32   __cdecl FUN_00febe90(void* self);                // 0x00febe90
-void* __cdecl FUN_00feb9f0();                          // 0x00feb9f0 SP::GetMissionManager
 void  __cdecl FUN_00fe3cc0(void* self, void* a);       // 0x00fe3cc0
 void* __cdecl FUN_00f67d90(void* self);                // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 u8    __cdecl FUN_00c772c0(void* self, u32 id);        // 0x00c772c0
@@ -84,7 +85,7 @@ void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)
   char* p = (char*)self;
   void* noun = arg1;
 
-  void* game = FUN_01002bd0();
+  void* game = SpaceGameGet();
   void* badges = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(game);
 
   void* used = (*(void* (__thiscall**)(void*))(*(void***)noun + 0x1c / 4))(noun);
@@ -95,7 +96,7 @@ void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)
     }
   }
 
-  void* audio1 = FUN_00a206f0();
+  void* audio1 = GetSystemAT();
   void* soundKey;
   if (audio1 != 0) {
     soundKey = (*(void* (__thiscall**)(void*))(*(void***)audio1 + 0x20 / 4))(audio1);
@@ -103,7 +104,7 @@ void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)
     soundKey = 0;
   }
 
-  void* audio = FUN_00a206f0();
+  void* audio = GetSystemAT();
   if (audio != 0) {
     (*(void(__thiscall**)(void*, u32))(*(void***)audio + 0x38 / 4))(audio, 0x3475365);
     (*(void(__thiscall**)(void*, u32, u32))(*(void***)audio + 0x40 / 4))(
@@ -192,7 +193,7 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
     if (kind != (void*)0x51aff90) {
       return false;
     }
-    void* audio = FUN_00a206f0();
+    void* audio = GetSystemAT();
     void* soundKey;
     if (audio != 0) {
       soundKey = (*(void* (__thiscall**)(void*))(*(void***)audio + 0x20 / 4))(audio);
@@ -200,12 +201,12 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
       soundKey = 0;
     }
     FUN_00435ed0((void*)0x806318da, (u32)soundKey);
-    void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(FUN_01002bd0());
+    void* tribe = ((void* (__thiscall*)(void*))FUN_00bfc5f0)(SpaceGameGet());
     if (tribe == 0) {
       return false;
     }
     if (*(void**)(m + 0x14) != 0) {
-      void* mm = FUN_00feb9f0();
+      void* mm = SP::GetMissionManager();
       s32 lvl = ((s32(__thiscall*)(void*))FUN_00febe90)(mm);
       if (lvl >= 3) {
         u32 box[3];
@@ -213,7 +214,7 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
         box[1] = 0x00b1b104;
         box[2] = 0xf5f6fde8;
         FUN_00809db0(0, box);
-        void* w = FUN_005ca960(*(void**)m);
+        void* w = FUN_005ca960((VObj*)(*(void**)m));
         if (w != 0) {
           (*(void(__thiscall**)(void*, int, int))(*(void***)w + 0x28 / 4))(w, 4, 0);
         }
@@ -222,7 +223,7 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
       void* icon = ((void* (__thiscall*)(void*))FUN_00575ea0)(tribe);
       if (icon != 0) {
         void* w = ((cSPUILayout*)*(void**)(p + 0x10))->FindWindowByID((unsigned int)icon, true);
-        void* btn = FUN_005ca960(w);
+        void* btn = FUN_005ca960((VObj*)w);
         if (btn != 0) {
           (*(void(__thiscall**)(void*, int, int))(*(void***)btn + 0x28 / 4))(btn, 4, 0);
         }

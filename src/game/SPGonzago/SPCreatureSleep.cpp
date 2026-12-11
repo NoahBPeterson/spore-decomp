@@ -11,6 +11,15 @@
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+};
+namespace SP { struct Vec3; }
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
 namespace SP { class cSPCreatureBase; }
 struct LayoutTableManager {  // defined in SPGonzago/LayoutTables.cpp
     bool LookupA(SP::cSPCreatureBase*, int, float*);  // 0x00af0af0
@@ -72,7 +81,6 @@ struct Combatant {
     virtual float GetHealth();                        // +0x58
     uint32_t pad04[13];                               // 0x04 .. 0x38
     float    m38;                                     // +0x38 == creature +0x5e0
-    void PartialRepair(float);                        // 0x00bfd1a0
     void FUN_00f924e0(float);                         // 0x00f924e0
 };
 }
@@ -107,7 +115,6 @@ struct HomeInfo {
     uint32_t pad_108[(0x160 - 0x108) / 4];
     SpatialObj* m160;                                 // +0x160
     cSPCreatureBase_s00d7_0080* m164;                            // +0x164
-    Vec3* GetPosition();                              // 0x00c6acc0 (cNearNoun::GetPosition)
 };
 }
 namespace SP {
@@ -143,7 +150,6 @@ public:
 
     cSPCreatureBase_s00d7_0080* GetTargetAsCreature();           // 0x00c0ee70
     void* ApplyCombatTarget();                        // 0x00c0ee90
-    bool  FUN_00c0b770();                             // 0x00c0b770
     HomeInfo* GetHomeInfo();                          // 0x00c04590
     float FUN_00c0bb10();                             // 0x00c0bb10
     float FUN_00c0b9c0();                             // 0x00c0b9c0
@@ -155,7 +161,6 @@ public:
     int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
     int   PlayAnimationWithTarget2(unsigned id, void* t, int a, int b);   // 0x00c14940
     bool  WaitForAnimEventOrEnd(unsigned a, unsigned& out, unsigned id, void* h, bool b);  // 0x00c14ef0
-    void  MoveToPointAtSpeed(int stt, const Vec3* p, float f0, float f1);                   // 0x00c1c1d0
     void  MoveToPointAndFacingAtSpeed(int stt, const Vec3* p, const Vec3* d, float f0, float f1); // 0x00c1c5c0
 };
 }
@@ -226,10 +231,10 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         float hp = self->mCombatant.GetHealth();
         unsigned fl = self->mFlags.raw;
         float mult = ((fl >> 8) & 1) ? SP::kA_1687a28 : SP::kA_1687a20;
-        self->mCombatant.PartialRepair(hp * mult * dt);
+        ((SP::cCombatant*)&self->mCombatant)->PartialRepair(hp * mult * dt);
     }
 
-    if (!self->FUN_00c0b770()) {
+    if (!((SP::cSPCreatureBase*)self)->IsAdult()) {
         SP::cSPCreatureBase_s00d7_0080* c = (SP::cSPCreatureBase_s00d7_0080*)self->GetHomeInfo()->m164;
         if (!c || c->mpBehaviorTree->m1d8 != 0x2d852f4)
             return false;
@@ -252,7 +257,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         break;
     }
     case 1: {
-        if (!self->FUN_00c0b770()) {
+        if (!((SP::cSPCreatureBase*)self)->IsAdult()) {
             // near the home: look at the creature currently there
             SP::cSPCreatureBase_s00d7_0080* c = (SP::cSPCreatureBase_s00d7_0080*)self->GetHomeInfo()->m164;
             float tR = c->mLoco.GetFootprintRadius();
@@ -274,13 +279,13 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
             float sum = sr + f40;
             float r125 = self->mLoco.GetFootprintRadius() * SP::kA_13f08e4;
             float dist = sqrtf(sum * sum + (float)count * r125 * r125);
-            SP::Vec3 ctr = *self->GetHomeInfo()->GetPosition();
+            SP::Vec3 ctr = *((SP::cNearNoun*)self->GetHomeInfo())->GetPosition();
             SP::cPlanetModel_s00d7_0080* pm = (cPlanetModel_s00d7_0080*)SP::PlanetModel();
             pm->MakeRandomWorldPosition(&pt, &ctr, f40, dist);
         }
         if (!self->mLoco.SlotF8())
             ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
-        self->MoveToPointAtSpeed(2, &pt, SP::kThree2, SP::kTwo);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&pt), SP::kThree2, SP::kTwo);
         *st = 2;
         return true;
     }

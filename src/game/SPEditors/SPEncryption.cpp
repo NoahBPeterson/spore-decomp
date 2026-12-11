@@ -145,7 +145,7 @@ template <> string8& string8::assign(const char* p, size_type n)
 }
 
 // @ 0x0060bcf0
-void Encrypt(const string8& plain, string8& out)
+extern "C" void Encrypt(const string8& plain, string8& out) throw(...)
 {
   if (plain.mpEnd - plain.mpBegin == 0) {
     out.assign("", "");
@@ -195,7 +195,7 @@ void Encrypt(const string8& plain, string8& out)
 }
 
 // @ 0x0060bf00
-void Decrypt(const string8& encrypted, string8& out)
+extern "C" void Decrypt(const string8& encrypted, string8& out) throw(...)
 {
   if (encrypted.size() == 0) {
     out.assign("", "");

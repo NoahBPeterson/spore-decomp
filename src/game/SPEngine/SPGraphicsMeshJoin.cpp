@@ -71,11 +71,9 @@ extern "C" int   __cdecl ComparePairs(const void* a, const void* b);
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" void* __cdecl memset(void*, int, size_t);
 
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                     const char* file, int line);  // 0x00f473a0
-void operator delete[](void* p, const char* name, int flags, unsigned int debugFlags,
-                       const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void operator delete[](void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void __cdecl operator_delete__(void* p);  // 0x00f47380
 
 extern float g_chartMinX, g_chartMinY;

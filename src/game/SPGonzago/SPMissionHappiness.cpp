@@ -15,6 +15,10 @@
 #include "SP/cSPGenericPressureEvent.h"
 #include "SP/cSPMission.h"
 #include "SP/cTerrainSphere.h"
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
     unsigned int SortBanners();  // 0x00b8de30
 };
@@ -137,7 +141,6 @@ public:
     bool    FUN_00b8e040(uint32_t key);                // 0x00b8e040 loyalty booster present
     bool    FUN_00b8d970();                            // 0x00b8d970
     int32_t FUN_00b8dab0();                            // 0x00b8dab0
-    void*   GetCommContext();                          // 0x00ce6950
     int32_t GetNumItemGroups();                        // 0x00c710c0
     void*   GetItemGroup(int32_t index);               // 0x00c71030
 };
@@ -205,7 +208,6 @@ public:
 };
 }
 namespace SP {
-cCommManager* __cdecl CommManager();   // 0x00b3d4a0
 }
 namespace SP {
 struct tU32Vector {
@@ -263,8 +265,6 @@ public:
     void   OnAccept();                                 // 0x00c47a10
     bool   Validate();                                 // 0x00c484e0
     int32_t Update(uint32_t delta);                    // 0x00c478b0
-    cPlanet_s00c5_62b0* GetTargetPlanet();                        // 0x00970b30
-    cEmpire_s00c5_62b0* GetOwnerEmpire();                         // 0x00c451e0
     void   SetState(int32_t state);                    // 0x00c47cc0
     void   TriggerUIUpdate();                          // 0x00c47d80
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
@@ -289,21 +289,21 @@ namespace SP {
 void cSPMissionHappinessEvent_s00c5_62b0::OnAcceptMission()
 {
     cSPMission_s00c5_62b0::OnAccept();
-    cPlanet_s00c5_62b0* pTargetPlanet = GetTargetPlanet();
+    cPlanet_s00c5_62b0* pTargetPlanet = ((cPlanet_s00c5_62b0*)((SP::cSPMission*)this)->GetTargetPlanet());
     pTargetPlanet->mPendingEventCount++;
 
-    cEmpire_s00c5_62b0* pOwnerEmpire = GetOwnerEmpire();
+    cEmpire_s00c5_62b0* pOwnerEmpire = ((cEmpire_s00c5_62b0*)((SP::cSPMission*)this)->GetOwnerEmpire());
     cEmpire_s00c5_62b0* pPlayerEmpire = FUN_01021300();
     if (!pOwnerEmpire)
         return;
     if (pOwnerEmpire != pPlayerEmpire && !pOwnerEmpire->FUN_00c31bc0(pPlayerEmpire))
         return;
 
-    cStarRecordRef* pStarRecord = GetTargetPlanet()->mpStarRecord;
-    cStarRecordRef* pContextRecord = GetTargetPlanet()->mpStarRecord;
+    cStarRecordRef* pStarRecord = ((cPlanet_s00c5_62b0*)((SP::cSPMission*)this)->GetTargetPlanet())->mpStarRecord;
+    cStarRecordRef* pContextRecord = ((cPlanet_s00c5_62b0*)((SP::cSPMission*)this)->GetTargetPlanet())->mpStarRecord;
     uint32_t empireKey = pOwnerEmpire->mKey;
-    mpCommTarget = CommManager()->FUN_00aeb3e0(empireKey, ((cBioElemSort*)pContextRecord)->SortBanners(),
-                                               pStarRecord->GetCommContext(), GetSlotId(),
+    mpCommTarget = ((cCommManager*)SP::GetCommManager())->FUN_00aeb3e0(empireKey, ((cBioElemSort*)pContextRecord)->SortBanners(),
+                                               ((cStarRecordRef_s00ce_6950*)pStarRecord)->GetCommContext(), GetSlotId(),
                                                0x8b756f4b, 2, this, pOwnerEmpire == pPlayerEmpire);
 }
 }  // namespace SP
@@ -314,7 +314,7 @@ int32_t cSPMissionHappinessEvent_s00c5_62b0::Update(uint32_t delta)
 {
     int32_t result = cSPMission_s00c5_62b0::Update(delta);
     if (result == 3) {
-        cStarRecordRef* pStarRecord = GetTargetPlanet()->mpStarRecord;
+        cStarRecordRef* pStarRecord = ((cPlanet_s00c5_62b0*)((SP::cSPMission*)this)->GetTargetPlanet())->mpStarRecord;
         tCivDataList* pCivList = &pStarRecord->mCivDataList;
         if (pCivList->size() > 0) {
             tCityList* pCities = pCivList->mpBegin[0]->GetCities();

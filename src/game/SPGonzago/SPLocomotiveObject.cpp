@@ -25,6 +25,23 @@ using SP::cCityWalls;
 using SP::cSpatialObject;
 #include "SP/cCity.h"
 #include "SP/GonzagoSystems.h"
+struct Elem44;
+struct cGameObject;
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
+struct Vec44 {  // defined in SPGonzago/_at_00b40000.cpp
+    void DoInsertValue(Elem44*, Elem44 const&);  // 0x00b47600
+};
+struct CAStar {  // defined in SPGonzago/_at_00ac4060.cpp
+    bool release(void*);  // 0x00ac4ef0
+};
+struct cCreatureBase_s00c0_b700 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool GetFlagB64();  // 0x00c0b700
+};
+struct cContentValidationSummarizer;
+cContentValidationSummarizer* GetContentValidationSummarizer();  // 0x00c14350
+bool FUN_00d9a9c0(void*, void*);  // 0x00d9a9c0
 void operator delete[](void*);  // 0x00f47380
 struct Rule;
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
@@ -34,7 +51,7 @@ struct RuleVector {  // defined in SPGonzago/SPEmpireGrowthSim.cpp
     Rule* erase(Rule*, Rule*);  // 0x00fea240
 };
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
-EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*) throw(...);  // 0x00edba80
 struct Elem16;
 Elem16* UninitMove16(Elem16*, Elem16*, Elem16*);  // 0x00ba7920
 namespace SP { class cAStar; }
@@ -52,7 +69,6 @@ struct cSpatialVector {
     void* mpBegin;                                           // +0x00
     void* mpEnd;                                             // +0x04
     void* mpCapacity;                                        // +0x08
-    void erase(void* first, void* last);                     // 0x00b48e40
 };
 }
 namespace SP {
@@ -323,7 +339,6 @@ virtual void v16();
 virtual void v17();
     virtual void AddEffect(void* effect);              // +0x48
 };
-void __cdecl EffectCallback0(void* a);                 // 0x00d9a9c0
 // ---- items of slice s00c41360 end
 
 // ---- items of slice s00c41dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -503,7 +518,7 @@ void** remove_copy_if(void** first, void** last, void** dest, Pred pred); // 0x0
 
 // ---- items of slice s00c43c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP { struct cDataSerializerGeneric; }
-extern SP::cDataSerializerGeneric gLocomotiveObjectVarList[];   // filled at runtime
+extern "C" SP::cDataSerializerGeneric gLocomotiveObjectVarList[];   // filled at runtime 0x01574258
 namespace SP {
 struct cRefCounted {
     virtual int AddRef();
@@ -526,13 +541,12 @@ void FUN_00c88b00();                                               // 0xc88b00 c
 namespace SP {
 }
 namespace SP {
-void* __cdecl FUN_00c14350();                                      // 0xc14350 (context arrives in ecx)
 }
 // ---- items of slice s00c43c10 end
 
 // ---- items of slice s00c43cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_szSimulator[];   // 0x013f09b4 "Simulator"
-extern char g_szAllocatorH[];  // 0x013ebb38 ".../EASTL/allocator.h"
+extern "C" char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
+extern "C" char kEastlAllocFile[];  // 0x013ebb38 ".../EASTL/allocator.h"
 struct Elem16_s00c4_3cc0 {
     float a;
     float b;
@@ -590,7 +604,6 @@ struct cGoalData {
     cGoalData& operator=(const cGoalData& o); // 0x00c43de0
 };
 struct cPathGraph {
-    void release(void* node);        // 0x00ac4ef0
 };
 struct cGoalCache {
     cGoalCache(const cGoalData& goal); // 0x00b46d90
@@ -623,7 +636,6 @@ struct Vec16 {
     Elem16* mpBegin;
     Elem16* mpEnd;
     Elem16* mpCapacity;
-    void Slow(Elem16* pos, const Elem16* v); // 0x00c43cc0
     Elem16* FUN_00c43f20(Elem16* pos, const Elem16* v);
 };
 // ---- items of slice s00c43f20 end
@@ -710,7 +722,6 @@ struct ForceVectorStub {
     tForceDataStub* mpEnd;
     tForceDataStub* mpCap;
 
-    void DoInsertValue(tForceDataStub* position, tForceDataStub const& value);  // 0x00b47600
 };
 struct tSteeringDataStub {
     Vector3_s00c4_4080            curPosition;  // +0x00
@@ -764,7 +775,6 @@ struct cCreatureBase {
     // carried through a bool temporary, as an inlined accessor returning bool does.
     bool IsSteeringBlocked() const { return (mFlagsB58 >> 9) & 1; }
 
-    bool GetFlagB64();                                       // 0x00c0b700
 };
 struct cLocomotiveObject_s00c4_4610 {
     uint8_t  mPad000[0x190];                                 // +0x000 .. +0x18f
@@ -773,7 +783,6 @@ struct cLocomotiveObject_s00c4_4610 {
 
     float DistanceSquaredToGoal();                           // 0x00c422c0
     bool  HasId(uint32_t id);                                // 0x00c426e0
-    void  RemoveId(uint32_t id);                             // 0x00c42140
     void  InsertUnique(uint32_t id);                         // 0x00c43fe0
     void  UpdateSteeringForMovementStyle();                  // 0x00c44610
 };
@@ -823,7 +832,7 @@ int __fastcall FUN_00c41ed0(cRoad* this_, float a, float b)
 }
 
 // @ 0x00c420f0
-float __cdecl FUN_00c420f0(cRandomGlobal* r, float a, float b)
+extern "C" float __cdecl FUN_00c420f0(cRandomGlobal* r, float a, float b) throw(...)
 {
     float r1 = r->RandomDouble();
     float r2 = r->RandomDouble();
@@ -925,7 +934,7 @@ void __fastcall FUN_00c42350(cRoad* this_)
         return;
     AvatarHolder2* holder = (AvatarHolder2*)SP::GameViewManager();
     holder->AddEffect(((EntityRef*)this_)->BuildEffect(this_->mF26c, &this_->mV278,
-                                                       0, (void*)EffectCallback0,
+                                                       0, (void*)&FUN_00d9a9c0,
                                                        ((IdLookupSource*)this_)->Find(0x17f243b)));
 }
 
@@ -971,7 +980,7 @@ void cLocomotiveObject::ClearGoalAndStop()
 }  // namespace SP
 
 // @ 0x00c43790
-void __cdecl WriteSTLSequenceT( IStreamWrite* stream, SpatialObjectVector* objects )
+extern "C" void __cdecl WriteSTLSequenceT_00c43790( IStreamWrite* stream, SpatialObjectVector* objects ) throw(...)
 {
     unsigned int count =
         (unsigned int)(objects->mpEnd - objects->mpBegin);
@@ -1026,7 +1035,7 @@ bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream& stream)
     cVarListSerializer serializer(this, gLocomotiveObjectVarList, cVarListSerializer::kSignature);
     bool ok = serializer.Serialize(stream);
 
-    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))FUN_00c14350)(SP::GonzagoPhysics());
+    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))(void* (__cdecl*)())&GetContentValidationSummarizer)(SP::GonzagoPhysics());
     cRefCounted* pOld = mpRef4cc;
     if (pNew != pOld) {
         if (pNew)
@@ -1056,7 +1065,7 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
             end->c = last->c;
             end->d = last->d;
         }
-        do_copy((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
+        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
         *(uint32_t*)&pos->a = *(const uint32_t*)&value->a;
         uint32_t b = *(const uint32_t*)&value->b;
         *(uint32_t*)&pos->b = b;
@@ -1074,8 +1083,8 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
             n = 1;
         Elem16_s00c4_3cc0* pNew;
         if (n)
-            pNew = (Elem16_s00c4_3cc0*)operator new[](n << 4, g_szSimulator, 0, 0,
-                                                    g_szAllocatorH, 0xd1);
+            pNew = (Elem16_s00c4_3cc0*)operator new[](n << 4, g_simulatorName_13f09b4, 0, 0,
+                                                    kEastlAllocFile, 0xd1);
         else
             pNew = 0;
         Elem16_s00c4_3cc0* const begin = mpBegin;
@@ -1122,7 +1131,7 @@ void cLocomotiveObject::SetGoal(cGoalData* pGoal)
 
     if (bApply) {
         if (mFlags & 4) {
-            ((cPathGraph*)SP::GamePathManager())->release(&mPath);
+            ((CAStar*)SP::GamePathManager())->release(&mPath);
             mFlags &= ~4u;
         }
         mGoal = *pGoal;
@@ -1150,7 +1159,7 @@ Elem16* Vec16::FUN_00c43f20(Elem16* pos, const Elem16* v)
         }
         return mpBegin + index;
     }
-    Slow(pos, v);
+    ((Vec16_s00c4_3cc0*)this)->Insert((Elem16_s00c4_3cc0*)pos, (Elem16_s00c4_3cc0 const*)v);
     return mpBegin + index;
 }
 
@@ -1163,7 +1172,7 @@ void cLocomotiveObject_s00c4_32e0::Shutdown()
         mpField4cc = 0;
         ((void (__thiscall*)(void*))((void**)*(void**)previous)[0x04 / 4])(previous);
     }
-    mNeighbors.erase(mNeighbors.mpBegin, mNeighbors.mpEnd);
+    ((::cSpatialVec*)&mNeighbors)->erase((cGameObject**)mNeighbors.mpBegin, (cGameObject**)mNeighbors.mpEnd);
     mSubD4.Reset();
     FUN_00c8b2e0(this);
 }
@@ -1226,7 +1235,7 @@ Vector3_s00c4_4080 cRoadStub::ExecuteSteeringFunctions()
             if (p)
                 p->forcePriority = 1;
         } else {
-            sd.forces.DoInsertValue(sd.forces.mpEnd, force);
+            ((::Vec44*)&sd.forces)->DoInsertValue((Elem44*)(sd.forces.mpEnd), (*(Elem44 const*)&(force)));
         }
         tForceDataStub* f = sd.forces.mpEnd - 1;
         f->forcePriority = 1;
@@ -1279,7 +1288,7 @@ Vector3_s00c4_4080 cRoadStub::ExecuteSteeringFunctions()
             if (p)
                 p->forcePriority = 1;
         } else {
-            sd.forces.DoInsertValue(sd.forces.mpEnd, force);
+            ((::Vec44*)&sd.forces)->DoInsertValue((Elem44*)(sd.forces.mpEnd), (*(Elem44 const*)&(force)));
         }
         tForceDataStub* f = sd.forces.mpEnd - 1;
         f->forceType = 2;
@@ -1338,7 +1347,7 @@ void cLocomotiveObject_s00c4_4610::UpdateSteeringForMovementStyle()
     if (creature->IsSteeringBlocked())
         return;
 
-    if (creature->GetFlagB64()) {
+    if (((cCreatureBase_s00c0_b700*)creature)->GetFlagB64()) {
         if (this->DistanceSquaredToGoal() > g_GoalDistanceThreshold) {
             if (this->HasId((int)FUN_00b49a50))
                 return;
@@ -1348,7 +1357,7 @@ void cLocomotiveObject_s00c4_4610::UpdateSteeringForMovementStyle()
     }
 
     if (this->HasId((int)FUN_00b49a50)) {
-        this->RemoveId((int)FUN_00b49a50);
+        ((cRoad*)this)->RemoveInt((int)FUN_00b49a50);
         this->mbGoalFlag = 0;
         this->mGoalPosition = kZeroGoalPosition;
     }
@@ -1384,3 +1393,6 @@ void cMarkerOwner::AddMarker(const float* pos, bool front)
         v.DoInsertValue(v.mpEnd, marker);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_HkRealZero = 0.0f;  // 0x01485378

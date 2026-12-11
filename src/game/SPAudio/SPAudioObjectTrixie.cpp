@@ -7,6 +7,15 @@
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Record.h"
 #include <intrin.h>
+struct XmlReader_s0090_0690 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int Name();  // 0x00900690
+};
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct TrackVec {  // defined in SPAudio/SPAudioObjectPixie.cpp
+    void DoInsertValue(int*, int*);  // 0x00a3d6e0
+};
 struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
     bool NextToken();  // 0x009013e0
 };
@@ -27,7 +36,7 @@ typedef unsigned int u32;
 typedef unsigned int size_type;
 
 extern char gEmptyString16[];  // 0x01667bac eastl::gEmptyString16
-extern char kEastlFile[];      // 0x013ebb38 "...EASTL/allocator.h"
+extern "C" char kEastlAllocFile[];      // 0x013ebb38 "...EASTL/allocator.h"
 char kEastlTag[] = "EASTL";       // 0x013f2150 "EASTL"
 
 int gTrixieClass = 0;       // 0x0166ef44
@@ -80,8 +89,8 @@ namespace EA {
 int* ConvertToString16(int* out, int str, int len);  // 0x0093c5a0
 namespace Audio {
 namespace Eapd {
-TrixieObject* pd_new(int klass);                                                          // 0x00a49390
-Trixie* getbytes(int size, const char* tag);                                              // 0x00a49610
+extern "C" TrixieObject* pd_new(int klass) throw(...);                                                          // 0x00a49390
+extern "C" Trixie* getbytes(int size, const char* tag) throw(...);                                              // 0x00a49610
 int outlet_new(TrixieObject* self, int a, int b);                                         // 0x00a49d30
 int* gensym(void* out, const char* name);                                                 // 0x00a675f0
 int class_new(int a, int b, void* ctor, void* dtor, int size, int x, int y, int z);       // 0x00a48ea0
@@ -97,12 +106,12 @@ EapdObj* ObjectError();                                            // 0x008de1a0
 }  // namespace Audio
 }  // namespace EA
 
-void trixie_read(void);  // 0x00a3f090
+extern "C" void trixie_read(void) throw(...);  // 0x00a3f090
 void trixie_free(void);  // 0x00a3fdc0
 
 TrackEntry** __cdecl UninitCopyTrackEntriesOut(TrackEntry** out, TrackEntry* first, TrackEntry* last,
                                                TrackEntry* dst, const void* ctx);   // 0x00a3f660
-void* __cdecl DestroyItemRange(tItem* first, tItem* last, tItem* dst);              // 0x00bda890
+extern "C" void* __cdecl FUN_00bda890(tItem* first, tItem* last, tItem* dst) throw(...);              // 0x00bda890
 TrackEntry* __cdecl CopyBackwardTrackEntries(TrackEntry* first, TrackEntry* last,
                                              TrackEntry* dst);                      // 0x00a3fcd0
 TrackEntry* __cdecl CopyForwardTrackEntries(TrackEntry* first, TrackEntry* last,
@@ -111,7 +120,7 @@ TrackEntry* __cdecl UninitCopyTrackEntries(TrackEntry* first, TrackEntry* last,
                                            TrackEntry* dst);                        // 0x00a3f6e0
 int __cdecl DestroyTrackEntryRange(TrackEntry* first, TrackEntry* last, int acc);   // 0x00a3f3f0
 Track* __cdecl UninitCopyTracks(Track* first, Track* last, Track* dst);             // 0x00a3fc40
-int __cdecl DestroyTrackRange(Track* first, Track* last, int acc);                  // 0x00a3f840
+extern "C" int __cdecl FUN_00a3f840(Track* first, Track* last, int acc) throw(...);                  // 0x00a3f840
 Track* __cdecl CopyBackwardTracks(Track* first, Track* last, Track* dst);           // 0x00a401d0
 
 struct RawStr {
@@ -126,7 +135,6 @@ struct TeString {
     char* mpEnd;       // +0x04
     char* mpCapacity;  // +0x08
     int   mAlloc;      // +0x0c
-    void Assign(char* first, char* last);  // 0x00454cb0
     void RangeInit(int n);                 // 0x00475ab0 (eastl RangeInitialize)
     TeString() {}
     __forceinline TeString(const TeString& s) {
@@ -141,7 +149,7 @@ struct TeString {
         *mpEnd = 0;
     }
     TeString& operator=(const TeString& x) {
-        if (&x != this) Assign(x.mpBegin, x.mpEnd);
+        if (&x != this) ((BasicString*)this)->assign(x.mpBegin, x.mpEnd);
         return *this;
     }
     ~TeString() throw() {
@@ -181,7 +189,6 @@ struct tAtomVec {
     void CopyCtor(const tAtomVec& s);                      // 0x00a3d5b0 (vector<_atom> copy ctor)
     void Assign(const tAtomVec& s);                        // 0x00a6a6a0 (vector<_atom>::operator=)
     _atom* back() { return mpEnd - 1; }
-    void DoInsertValue(_atom* pos, const _atom* value);    // 0x00a3d6e0
     void PushBackDefault() {
         _atom* e = mpEnd;
         if (e < mpCapacity) {
@@ -191,7 +198,7 @@ struct tAtomVec {
         }
         _atom local;
         local.a_type = 0; local.sym[0] = 0; local.sym[1] = 0;
-        DoInsertValue(e, &local);
+        ((TrackVec*)this)->DoInsertValue((int*)e, (int*)&local);
     }
 };
 
@@ -291,7 +298,6 @@ struct XmlReader {
     void Ctor(int a);                  // 0x00900b30
     void Dtor();                       // 0x00900b70
     int NodeType();                    // 0x00900660
-    const wchar_t* Name();             // 0x00900690
     int AttrCount();                   // 0x009006a0
     const wchar_t* AttrName(int i);    // 0x009006c0
     const wchar_t* AttrValue(int i);   // 0x009006f0
@@ -443,15 +449,15 @@ void VecTItem::DoInsertAtom(tItem* pos, const tItem* value)
     tItem* nd;
     if (n == 0) {
         n = 1;
-        nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     } else {
         n = n * 2;
         if (n == 0) nd = 0;
-        else nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        else nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     }
     tItem* p = mpBegin;
     tItem* endp = UninitCopyItems(p, pos, nd);
-    DestroyItemRange(p, pos, nd);
+    FUN_00bda890(p, pos, nd);
     if (endp) {
         endp->a = value->a;
         endp->b = value->b;
@@ -460,7 +466,7 @@ void VecTItem::DoInsertAtom(tItem* pos, const tItem* value)
     }
     tItem* save = mpEnd;
     tItem* ni = UninitCopyItems(pos, save, endp + 1);
-    DestroyItemRange(pos, save, endp + 1);
+    FUN_00bda890(pos, save, endp + 1);
     tItem* ob = mpBegin;
     if (ob != 0 && ((int*)ob)[-1] != 0) operator delete(ob);
     mpBegin = nd;
@@ -474,7 +480,7 @@ VecTE::VecTE(const VecTE& src)
     int n = src.mpEnd - src.mpBegin;
     TrackEntry* p = 0;
     if (n != 0)
-        p = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        p = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     mpBegin = p;
     mpEnd = p;
     mpCapacity = p + n;
@@ -534,7 +540,7 @@ TrackEntry* CopyBackwardTrackEntries(TrackEntry* first, TrackEntry* last, TrackE
             last -= 1;
             dst -= 1;
             if (last != dst)
-                dst->mName.Assign(last->mName.mpBegin, last->mName.mpEnd);
+                ((BasicString*)&dst->mName)->assign(last->mName.mpBegin, last->mName.mpEnd);
             dst->mItems.Assign(last->mItems);
         } while (last != first);
     }
@@ -547,7 +553,7 @@ TrackEntry* CopyForwardTrackEntries(TrackEntry* first, TrackEntry* last, TrackEn
     if (first != last) {
         do {
             if (first != dst)
-                dst->mName.Assign(first->mName.mpBegin, first->mName.mpEnd);
+                ((BasicString*)&dst->mName)->assign(first->mName.mpBegin, first->mName.mpEnd);
             dst->mItems.Assign(first->mItems);
             first += 1;
             dst += 1;
@@ -572,7 +578,7 @@ void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value)
             ::new (end) TrackEntry(*(end - 1));
         CopyBackwardTrackEntries(pos, end - 1, end);
         if (v != pos)
-            pos->mName.Assign(v->mName.mpBegin, v->mName.mpEnd);
+            ((BasicString*)&pos->mName)->assign(v->mName.mpBegin, v->mName.mpEnd);
         pos->mItems.Assign(v->mItems);
         mpEnd = end + 1;
         return;
@@ -581,11 +587,11 @@ void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value)
     TrackEntry* nd;
     if (n == 0) {
         n = 1;
-        nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     } else {
         n = n * 2;
         if (n == 0) nd = 0;
-        else nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        else nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     }
     TrackEntry* oldBegin = mpBegin;
     TrackEntry* endp = UninitCopyTrackEntries(oldBegin, pos, nd);
@@ -683,7 +689,7 @@ Track* CopyBackwardTracks(Track* first, Track* last, Track* dst)
             last -= 1;
             dst -= 1;
             if (last != dst)
-                dst->mName.Assign(last->mName.mpBegin, last->mName.mpEnd);
+                ((BasicString*)&dst->mName)->assign(last->mName.mpBegin, last->mName.mpEnd);
             dst->mShufflers = last->mShufflers;
             dst->mRythms = last->mRythms;
         } while (last != first);
@@ -702,7 +708,7 @@ void VecTrack::DoInsertValue(Track* pos, const Track& value)
             ::new (end) Track(*(end - 1));
         CopyBackwardTracks(pos, end - 1, end);
         if (v != pos)
-            pos->mName.Assign(v->mName.mpBegin, v->mName.mpEnd);
+            ((BasicString*)&pos->mName)->assign(v->mName.mpBegin, v->mName.mpEnd);
         pos->mShufflers = v->mShufflers;
         pos->mRythms = v->mRythms;
         mpEnd = end + 1;
@@ -712,20 +718,20 @@ void VecTrack::DoInsertValue(Track* pos, const Track& value)
     Track* nd;
     if (n == 0) {
         n = 1;
-        nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     } else {
         n = n * 2;
         if (n == 0) nd = 0;
-        else nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        else nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
     }
     Track* oldBegin = mpBegin;
     Track* endp = UninitCopyTracks(oldBegin, pos, nd);
-    DestroyTrackRange(oldBegin, pos, reinterpret_cast<int>(nd));
+    FUN_00a3f840(oldBegin, pos, reinterpret_cast<int>(nd));
     if (endp)
         ::new (endp) Track(value);
     Track* oldEnd = mpEnd;
     Track* ni = UninitCopyTracks(pos, oldEnd, endp + 1);
-    DestroyTrackRange(pos, oldEnd, reinterpret_cast<int>(endp + 1));
+    FUN_00a3f840(pos, oldEnd, reinterpret_cast<int>(endp + 1));
     if (oldBegin != 0 && ((int*)oldBegin)[-1] != 0) operator delete(oldBegin);
     mpEnd = ni;
     mpBegin = nd;
@@ -755,16 +761,16 @@ bool Trixie::ReadTrack(XmlReader* r)
     {
         RawStr t;
         ConvertToString8Impl(&t, name, 0xffffffff);
-        tr->mName.Assign(t.b, t.e);
+        ((BasicString*)&tr->mName)->assign(t.b, t.e);
         if (1 < (int)(t.c - t.b) && t.b != 0) operator delete(t.b);
     }
     for (;;) {
         while (r->NodeType() == 1) {
             TrackEntry* entry;
-            if (wcscmp(r->Name(), L"shuffler") == 0) {
+            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"shuffler") == 0) {
                 tr->mShufflers.PushBackDefault();
                 entry = tr->mShufflers.back();
-            } else if (wcscmp(r->Name(), L"rhythm") == 0) {
+            } else if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"rhythm") == 0) {
                 tr->mRythms.PushBackDefault();
                 entry = tr->mRythms.back();
             } else {
@@ -843,7 +849,7 @@ bool Trixie::ReadTrack(XmlReader* r)
             if (!r->Next()) return false;
         }
         if (r->NodeType() == 2) {
-            if (wcscmp(r->Name(), L"track") == 0) { r->Next(); return true; }
+            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"track") == 0) { r->Next(); return true; }
             r->Next();
             continue;
         }
@@ -865,7 +871,7 @@ bool Trixie::Read()
     {
         RawStr s;
         ConvertToString8(&s, &name);
-        if (reinterpret_cast<TeString*>(&s) != &mResourceName) mResourceName.Assign(s.b, s.e);
+        if (reinterpret_cast<TeString*>(&s) != &mResourceName) ((BasicString*)&mResourceName)->assign(s.b, s.e);
         if (1 < (int)(s.c - s.b) && s.b != 0) operator delete(s.b);
     }
     EA::ResourceMan::Database* db = obj->FindDatabase(this);
@@ -882,12 +888,12 @@ bool Trixie::Read()
     rd->SetStream(rec->GetStream(), 0);
     ((XmlTextReader*)rd)->NextToken();
     bool result = false;
-    if (rd->NodeType() == 1 && wcscmp(rd->Name(), L"tracks") == 0) {
+    if (rd->NodeType() == 1 && wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)rd)->Name()), L"tracks") == 0) {
         ((XmlTextReader*)rd)->NextToken();
         result = true;
         for (;;) {
             if (rd->NodeType() == 1) {
-                if (wcscmp(rd->Name(), L"track") != 0) { result = false; break; }
+                if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)rd)->Name()), L"track") != 0) { result = false; break; }
                 if (!ReadTrack(rd)) { result = false; break; }
             } else {
                 if (rd->NodeType() == 2) break;
@@ -957,7 +963,7 @@ TrixieObject* trixie_new(int a, int b, int argc, const _atom* argv)
 }
 
 // @ 0x00a40e80
-bool SP_Audio_Trixie_Register()
+extern "C" bool SP_Audio_Trixie_Register() throw(...)
 {
     int buf[2];
     int* __restrict g;
@@ -995,3 +1001,6 @@ bool SP_Audio_Trixie_Register()
                                      gSymUseLo, gSymUseHi, 2, 0);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+char kStrSymUse[] = "use";  // 0x01453a40

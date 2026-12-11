@@ -10,6 +10,19 @@
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
+struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
+    bool NextToken();  // 0x009013e0
+};
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
@@ -175,12 +188,11 @@ public:
 
     void Init(unsigned defBlockSize, void* a, void* b, void* c, void* d); // 0x928b00
     void Reset();
-    bool AllocateNewBlock(unsigned n);                                    // 0x928ba0
 
     __forceinline void* Allocate(unsigned n) {
         n = (n + 7) & ~7u;
         if (mpCurrentBlockEnd - mpCurrentObjectBegin - (int)n < 0) {
-            if (!AllocateNewBlock(n)) return 0;
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(n)) return 0;
         }
         char* p = mpCurrentObjectBegin;
         mpCurrentObjectBegin = p + n;
@@ -235,8 +247,6 @@ public:
     XmlTextReader(EA::Allocator::ICoreAllocator* alloc); // 0x900b30
     ~XmlTextReader();                                    // 0x900b70
     bool       Begin(EA::IO::IStream* s, int flags);     // 0x901440
-    bool       Next();                                   // 0x9013e0
-    TokenNode* GetToken();                               // 0xa1ad60
 };
 
 class XmlReader {
@@ -762,8 +772,8 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
         unsigned int data[0x20];
         LocalMemoryStream ms(data, 0x80, true, false, 0, "XML/TokenReader");
         ms.SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
-        while (tr.Next()) {
-            TokenNode* t = cur = tr.GetToken();
+        while (((::XmlTextReader*)&tr)->NextToken()) {
+            TokenNode* t = cur = ((TokenNode*)((SP::cSPSimulatorSpaceGame*)&tr)->GetPlayerInventory());
             if ((flags & 8) && t->mToken == 4 && IsWhiteSpace(t->msName) && IsWhiteSpace(t->msValue))
                 continue;
             ms.SetPosition(0, EA::IO::kPositionTypeBegin);

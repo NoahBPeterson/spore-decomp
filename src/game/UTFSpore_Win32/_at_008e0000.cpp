@@ -31,6 +31,20 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/GlyphInfo.h"
+struct Element;
+namespace EA {
+namespace XHTML {
+namespace DOM {
+struct Node {  // defined in UTFSpore_Win32/Document.cpp
+    void* Init(void*, int);  // 0x008e52b0
+}; } } }
+struct StylesheetQueue_s008e_2900 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int Fn8e2900(unsigned int);  // 0x008e2900
+};
+namespace SP {
+struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetBlockComplexity() const;  // 0x00897690
+}; }
 struct ValueFlagPair;
 namespace EA { namespace COM { class IUnknown32; } }
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
@@ -131,14 +145,13 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 // ---- items of slice s008e1d50 end
 
 // ---- items of slice s008e2dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int  __fastcall Fn8e42c0(void* p);                                  // 0x008e42c0 (defined below)
+extern "C" int  __fastcall Fn8e42c0(void* p) throw(...);                                  // 0x008e42c0 (defined below)
 struct StylesheetQueue;                                             // defined below
 struct DocumentVec {
     void Fn962210(void* end, void** out);
 };
 struct StylesheetQueue {
     void Fn8e42e0(void* arg);       // @ 0x008e42e0 (thiscall)
-    void Fn8e2900(int id);          // 0x008e2900 (thiscall)
 };
 // ---- items of slice s008e2dd0 end
 
@@ -156,7 +169,7 @@ void  Fn429580(void* wstr, const u16* b, const u16* e);  // 0x00429580  WStr::Ap
 struct Node;
 struct Element;
 struct Attr;
-void* Fn8e3fa0(void** a, u16* b, u16* c);                // 0x008e3fa0
+extern "C" void* Fn8e3fa0(void** a, u16* b, u16* c) throw(...);                // 0x008e3fa0
 struct Node {                 // sizeof 0x18
     void* vftable;            // 0x00
     void* link0;              // 0x04
@@ -245,7 +258,7 @@ struct Element : Node {       // sizeof 0x44
     void    Dtor1();                                   // 0x008e4bd0
     void    GatherValues(void* a, void* b);            // 0x008e4f00
     Element* Ctor1(void* doc, const u16* tag);         // 0x008e4940
-    Element* Ctor2(void* doc, void* tag);              // 0x008e4400
+    Element* Ctor2(void*, void*, void*);              // 0x008e4400
 };
 struct Attr {                 // sizeof 0x20
     void* vftable;            // 0x00
@@ -295,18 +308,16 @@ struct XmlParser {
     int   Fn8e60a0(void* stream);                    // 0x008e60a0
 };
 struct GuiThing {
-    void Fn8e4400(int a, int b, int c);   // thiscall
     __declspec(noinline) void* Fn8e5370(int a, int b, int c);
 };
 struct GuiThing2 {
-    void Fn8e52b0(int a, int n);          // thiscall
     __declspec(noinline) void* Fn8e55d0(int a, int b, int c);
 };
 struct GuiThing3 {
     __declspec(noinline) void* Fn8e6130(void* a);
 };
-struct SubA { void* Fn8ec910(); };
-struct SubB { void Fn8eb910(void* a, void* arg); };
+struct SubA { };
+struct SubB { };
 struct Q18 { __declspec(noinline) void Fn8e6180(void* arg); };
 // ---- items of slice s008e5320 end
 
@@ -631,7 +642,6 @@ public:
     int LayoutLine(const wchar_t* pText, int nLength, float fX, float fY,
                    const TextStyle* pStyle);                                  // 0x0089db20
     LineLayout* GetLineLayout();                                              // 0x008976a0
-    uint GetState();                                                          // 0x00897690
 };
 }
 }
@@ -1308,7 +1318,6 @@ public:
     void FinalizeLine();                                 // 0x0089d9a0
     void NextLine(int a);                                // 0x0089c5d0
     void Reset(int a);                                   // 0x0089cdf0
-    void SetRunStyle(int a);                             // 0x0089b360
     void AddTextRun(const wchar_t* s, unsigned n);       // 0x0089b1e0
     void AddLineBreak(const wchar_t* s, unsigned n, int a, int b);   // 0x0089b250
 };
@@ -1651,17 +1660,17 @@ __declspec(noinline) int __fastcall Fn8e3850(void* pThis)
 }
 
 // @ 0x008e42c0
-int __fastcall Fn8e42c0(void* p)
+extern "C" int __fastcall Fn8e42c0(void* p) throw(...)
 {
     return *(int*)((char*)p + 0x2c) != -1;
 }
 
 // @ 0x008e42d0
-void __fastcall Fn8e42d0(void* p)
+extern "C" void __fastcall Fn8e42d0(void* p) throw(...)
 {
     void* sub = *(void**)((char*)p + 0x10);
     int   id  = *(int*)((char*)p + 0x2c);
-    ((StylesheetQueue*)sub)->Fn8e2900(id);
+    ((StylesheetQueue_s008e_2900*)sub)->Fn8e2900(id);
 }
 
 // @ 0x008e42e0
@@ -1734,7 +1743,7 @@ char __stdcall Fn8e5320(float* out)
 // @ 0x008e5370
 void* GuiThing::Fn8e5370(int a, int b, int c)
 {
-    Fn8e4400(a, b, c);
+    ((::Element*)this)->Ctor2((void*)(a), (void*)(b), (void*)(c));
     *(void**)this = (void*)g_1436da8;
     return this;
 }
@@ -1742,7 +1751,7 @@ void* GuiThing::Fn8e5370(int a, int b, int c)
 // @ 0x008e55d0
 void* GuiThing2::Fn8e55d0(int a, int b, int c)
 {
-    Fn8e52b0(a, 2);
+    ((EA::XHTML::DOM::Node*)this)->Init((void*)(a), 2);
     *(void**)this = (void*)g_1437bd8;
     *(int*)((char*)this + 0x18) = b;
     *(int*)((char*)this + 0x1c) = c;
@@ -1750,7 +1759,7 @@ void* GuiThing2::Fn8e55d0(int a, int b, int c)
 }
 
 // @ 0x008e5980
-void Fn8e5980(void* self, short* p, int n)
+extern "C" void Fn8e5980(void* self, short* p, int n) throw(...)
 {
     ((EA::XHTML::DOM::XmlParser*)self)->RecordContextChars(p, n);
 }
@@ -1780,10 +1789,10 @@ void Q18::Fn8e6180(void* arg)
 {
     char* c = (char*)this;
     if (*(int*)(c + 0x10) == -1) {
-        void* s = ((SubA*)*(void**)(c + 0xc))->Fn8ec910();
+        void* s = ((void*)((EA::XHTML::Layout::Page*)*(void**)(c + 0xc))->AllocateResourceSlot());
         *(void**)(c + 0x10) = s;
     }
-    ((SubB*)*(void**)(c + 0xc))->Fn8eb910(*(void**)(c + 0x10), arg);
+    ((EA::XHTML::Layout::Page*)*(void**)(c + 0xc))->SetResource((unsigned int)(*(void**)(c + 0x10)), (EA::COM::IUnknown32*)(arg));
 }
 
 // @ 0x008eaba0
@@ -1805,14 +1814,14 @@ bool EA::XHTML::Layout::ContainerItem::Pick(EA::XHTML::Layout::PickingContext& c
 // @ 0x008ead40
 void EA::XHTML::Layout::Block::PlaceControls(EA::XHTML::Layout::RenderingContext& ctx)
 {
-    mPlaceStateA = ctx.mTypesetter.GetState();
+    mPlaceStateA = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
     mPlaceStateB = 0xffffffff;
     if (mpBorder != 0 || mpBackground != 0 || (mBgColor & 0xff000000) != 0) {
         mpPlaceChain = ctx.mpPlaceChain;
         ctx.mpPlaceChain = this;
     }
     RenderContent(&ctx);
-    mPlaceStateB = ctx.mTypesetter.GetState();
+    mPlaceStateB = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
 }
 
 // @ 0x008eadb0
@@ -1962,14 +1971,14 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollViewport(float a, flo
 // @ 0x008ef8d0
 void EA::XHTML::Layout::SizingContext_s008e_ebb0::AddRun(const wchar_t* s, unsigned n, int style)
 {
-    SetRunStyle(style);
+    ((EA::Text::Typesetter*)this)->AddStyleChange((EA::Text::TextStyle const*)style);
     AddTextRun(s, n);
 }
 
 // @ 0x008efa50
 void EA::XHTML::Layout::RenderingContext_s008e_ebb0::AddTextRun(const wchar_t* s, unsigned n, int style)
 {
-    mTypesetter.SetRunStyle(style);
+    ((EA::Text::Typesetter*)&mTypesetter)->AddStyleChange((EA::Text::TextStyle const*)style);
     mTypesetter.AddTextRun(s, n);
     mFlag574 = 0;
     mfSelectionStart = 0.0f;

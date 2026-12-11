@@ -134,11 +134,11 @@ struct Vector3 {
 struct CurvePoint { float t, v; };
 namespace UTFWin {
 class ICoreAllocator;
-ICoreAllocator* GetDefaultAllocator();
+extern "C" ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);
 void FreeObject(void* p);
 struct TypeDesc { int x; };
-extern const TypeDesc kCurveDesc;
-extern const TypeDesc kPath2DDesc;
+extern "C" const TypeDesc kCurveDesc;  // 0x01440290
+extern "C" const TypeDesc kPath2DDesc;  // 0x014402b0
 struct PropertyRef {
   const TypeDesc* type;
   void* obj;
@@ -333,7 +333,7 @@ namespace UTFWin {
 Object* AnimationPath2DFactory::Create(unsigned, ICoreAllocator* alloc)
 {
   if (!alloc)
-    alloc = GetDefaultAllocator();
+    alloc = GetDefaultAllocator_009512c0();
   return new (alloc) AnimationPath2D();
 }
 
@@ -341,7 +341,7 @@ Object* AnimationPath2DFactory::Create(unsigned, ICoreAllocator* alloc)
 Object* AnimationCurveFactory::Create(unsigned, ICoreAllocator* alloc)
 {
   if (!alloc)
-    alloc = GetDefaultAllocator();
+    alloc = GetDefaultAllocator_009512c0();
   return new (alloc) AnimationCurve();
 }
 

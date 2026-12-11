@@ -535,12 +535,13 @@ int* PartitionTasks(int* first, int* last, int* pivot, void* ctx)
 // @ 0x00f09430
 void ReorderTasks(int* base, int* first, int* last, void* ctx)
 {
+    void* volatile& vctx = ctx;
     FUN_00f090e0(base, first, ctx);
     for (int* it = first; it < last; it++) {
         int v = *it;
-        if (TaskRank(*(int*)(v + 0x24)) <= TaskRank(*(int*)(*base + 0x24))) {
-            *it = *base;
-            SiftDownTaskHeap(base, 0, (int)((char*)first - (char*)base) >> 2, 0, (void*)v, ctx);
+        int top = *base;
+        if (TaskRank(*(int*)(v + 0x24)) <= TaskRank(*(int*)(top + 0x24))) {
+            SiftDownTaskHeap(base, 0, (int)((char*)first - (char*)base) >> 2, 0, (*it = top, (void*)v), vctx);
         }
     }
     FUN_00f09120(base, first, ctx);
@@ -874,15 +875,17 @@ int* HashTbl::FindOrInsertTextStyle(int* key)
 // @ 0x00f09c90
 int HashTbl::TaskGroupLookup(int* key)
 {
-    int local[6];
-    find(local, key);
-    if (local[0] == *(int*)((char*)buckets + bucketCount * 4)) {
-        int k0 = *(int*)key;
-        local[0] = *(int*)key;
-        local[1] = 0;
-        local[2] = 0;
-        *(InsertRet*)(local + 3) = insert(local, (uint)k0 & 0xffffff00);
-        local[0] = local[3];
+    {
+        struct Iter2 { void* node; void** bucket; };
+        Iter2 it;
+        find(&it, key);
+        if (it.node != (void*)(*(int*)((char*)buckets + bucketCount * 4)))
+            return (int)((char*)it.node + 4);
     }
-    return local[0] + 4;
+    struct ValPair2 { void* first; int second; ValPair2() : first(0), second(0) {} };
+    struct Entry2 { int first; ValPair2 second; Entry2(const int& k, const ValPair2& v) : first(k), second(v) {} };
+    const Entry2& value = Entry2(*key, ValPair2());
+    bool flag = false;
+    InsertRet p = insert(&value, *(uint*)&flag);
+    return (int)((char*)p.node + 4);
 }

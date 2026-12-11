@@ -24,6 +24,10 @@ template<class HsT> __forceinline HsT hs_cp(HsT x) { HsT r = x; return r; }
 #include "rw/audio/core/Voice.h"
 #include <math.h>
 #include <stddef.h>
+struct Node;
+struct NodeList {  // defined in cmn/system.cpp.cpp
+    Node* find(unsigned int);  // 0x0112cd30
+};
 struct Key4_s00a2_8120;
 struct Sys_s00a2_8120 {  // defined in SPAudio/AudioSystem.cpp
     void AddTextureRef(Key4_s00a2_8120*);  // 0x00a28a20
@@ -266,7 +270,7 @@ struct AudioSystemAT {
 
 };
 
-AudioSystemAT* __cdecl GetAudioSystemAT();                                                         // 0x00a206f0 (EA::Audio::GetSystemAT)
+extern "C" AudioSystemAT* __cdecl GetSystemAT() throw(...);                                                         // 0x00a206f0 (EA::Audio::GetSystemAT)
 
 // Retail vtable interface for EA::Audio::IConfiguration (EA/Audio/IConfiguration.h has unnamed slots).
 struct AudioConfiguration {
@@ -645,7 +649,7 @@ bool EmitterSndPlayer::Init()
 {
     if (mFlags & 1) return false;
     mFlags |= 1;
-    GetAudioSystemAT()->GetPerformanceData(&mPerformanceLevel, 0, 0);
+    GetSystemAT()->GetPerformanceData(&mPerformanceLevel, 0, 0);
     return true;
 }
 
@@ -687,7 +691,7 @@ bool EmitterSndPlayer::SetData(uint32_t id, const char* data, uint32_t)
         }
         return true;
     }
-    uint32_t submixId = GetAudioSystemAT()->ConvertSymbolToIdByValue(data);
+    uint32_t submixId = GetSystemAT()->ConvertSymbolToIdByValue(data);
     mVoiceContainer.AsCanonical()->SetLastSend(submixId);
     mVoiceContainer.AsCanonical()->Reconnect();
     return true;
@@ -696,7 +700,7 @@ bool EmitterSndPlayer::SetData(uint32_t id, const char* data, uint32_t)
 // @ 0x00a11190
 void EmitterSndPlayer::Tick()
 {
-    GetAudioSystemAT()->PostNotification(0x3a0fd6e, mSoundId, 0, 0, 0);
+    GetSystemAT()->PostNotification(0x3a0fd6e, mSoundId, 0, 0, 0);
     Stop();
 }
 
@@ -738,7 +742,7 @@ void EmitterSndPlayer::FinishStop()
     if (!gRwAudioSystem->IsCommandComplete(mStopTimeStamp)) return;
     if (mFlags & 2) {
         mFlags &= ~2;
-        GetAudioSystemAT()->RemoveFromTick(static_cast<EA::Audio::ITickable*>(this));
+        GetSystemAT()->RemoveFromTick(static_cast<EA::Audio::ITickable*>(this));
     }
     OnFinished();
 }
@@ -816,7 +820,7 @@ bool EmitterSndPlayer::Create()
 // @ 0x00a114a0
 bool EmitterSndPlayer::Start(double t)
 {
-    AudioSystemAT* sys = GetAudioSystemAT();
+    AudioSystemAT* sys = GetSystemAT();
     if (!sys) return false;
 
     mFlags &= ~0x80;
@@ -1000,7 +1004,7 @@ void EmitterTickable::Tick(int, float v)
         finished = (tmp[1] != 0.0f);
     }
     if (finished) {
-        GetAudioSystemAT()->PostNotification(0x3a0fd6e, mSoundId, 0, 0, 0);
+        GetSystemAT()->PostNotification(0x3a0fd6e, mSoundId, 0, 0, 0);
         reinterpret_cast<EmitterSndPlayer*>(reinterpret_cast<char*>(this) - 4)->Stop();
         return;
     }
@@ -1076,9 +1080,9 @@ bool EmitterSndPlayer::ParseResource()
 
     if (mCompression == 0.0f || mbStreamed) {
         if (mpSampleData)
-            GetAudioSystemAT()->ReleaseResourceCache(mpSampleData);
+            GetSystemAT()->ReleaseResourceCache(mpSampleData);
         if (mpSeekTable)
-            GetAudioSystemAT()->ReleaseResourceCache(mpSeekTable);
+            GetSystemAT()->ReleaseResourceCache(mpSeekTable);
         mbPrimed = 1;
         return true;
     }
@@ -1204,7 +1208,7 @@ void EmitterSndPlayer::UpdatePerformanceLevel(int level)
     uint32_t* data = 0;
     uint32_t size = 0;
 
-    GetAudioSystemAT()->GetPerformanceData(0, &data, &size);
+    GetSystemAT()->GetPerformanceData(0, &data, &size);
 
     switch (level) {
     case 1:
@@ -1228,7 +1232,7 @@ bool EmitterSndPlayer::Load()
 {
     mbPrimed = 0;
 
-    AudioSystemAT* sys = GetAudioSystemAT();
+    AudioSystemAT* sys = GetSystemAT();
 
     ReleaseRef(mpSampleData);
     ReleaseRef(mpSampleRequest);
@@ -1238,15 +1242,15 @@ bool EmitterSndPlayer::Load()
 
     EA::ResourceMan::Key key = mSampleKey;
     key.mType = 0x1eef63a;
-    bool streamed = (GetAudioSystemAT()->FindDatabase(&key) != 0);
+    bool streamed = (GetSystemAT()->FindDatabase(&key) != 0);
     mbStreamed = streamed;
     if (!streamed) return true;
 
     {
-        ((Sys_s00a2_8120*)GetAudioSystemAT())->AddTextureRef((Key4_s00a2_8120*)&key);
+        ((Sys_s00a2_8120*)GetSystemAT())->AddTextureRef((Key4_s00a2_8120*)&key);
         key.mType = 0x42c9cbb;
 
-        AudioSystemAT* sys4 = GetAudioSystemAT();
+        AudioSystemAT* sys4 = GetSystemAT();
         ReleaseRef(mpSeekTable);
         ReleaseRef(mpSeekTableRequest);
         sys4->RequestBinaryResource(&key, &mpSeekTableRequest.mpObject, &mpSeekTable);
@@ -1262,7 +1266,7 @@ bool EmitterSndPlayer::CommitPosition(float* pos)
     mDirtyFlags &= keep;
     mFlags &= keep;
 
-    AudioSystemAT* sys = GetAudioSystemAT();
+    AudioSystemAT* sys = GetSystemAT();
     if (!sys) return false;
 
     float lp[3];        // listener position
@@ -1425,7 +1429,6 @@ EmitterSndPlayer::EmitterSndPlayer()
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int size); // 0x011e0744
 
 struct RwPlugInRegistryLocal {
-    rw::audio::core::PlugInDescRunTime* Find(uint32_t guid); // 0x0112cd30
 };
 struct RwSystemLocal {
     RwPlugInRegistryLocal* GetPlugInRegistry(); // 0x0112ce00
@@ -1528,16 +1531,16 @@ bool ResourceVoiceTemplate::ConstructVoice(int mode, EA::Audio::VoiceContainer& 
             if (notMono) {
                 skip = true;
             } else {
-                mode = GetAudioSystemAT()->GetDacOutputChannels();
+                mode = GetSystemAT()->GetDacOutputChannels();
             }
         } else if (plugin.mGUID == 0x506e3231) {          // 'Pn21'
-            mode = GetAudioSystemAT()->GetDacOutputChannels();
+            mode = GetSystemAT()->GetDacOutputChannels();
         }
 
         if (skip)
             continue;
 
-        rw::audio::core::PlugInDescRunTime* node = reg->Find(plugin.mGUID);
+        rw::audio::core::PlugInDescRunTime* node = ((rw::audio::core::PlugInDescRunTime*)((NodeList*)reg)->find(plugin.mGUID));
         if (node == 0)
             return false;
 
@@ -1591,7 +1594,7 @@ bool EmitterSndPlayer::CreateVoice()
     key.mGroup = 0x21407ee;
 
     ResourceHandle handle;
-    AudioSystemAT* sys = GetAudioSystemAT();
+    AudioSystemAT* sys = GetSystemAT();
     if (!sys->GetResource(&key, &handle))
         return false;
 
@@ -1604,7 +1607,7 @@ bool EmitterSndPlayer::CreateVoice()
     if (mpConfiguration->HasProperty(0x2fe09c83)) {
         const char* submixName = mpConfiguration->GetPropertyAsChar8Ptr(0x2fe09c83);
         if (submixName) {
-            uint32_t submixId = GetAudioSystemAT()->ConvertSymbolToId(submixName);
+            uint32_t submixId = GetSystemAT()->ConvertSymbolToId(submixName);
             mVoiceContainer.AsCanonical()->SetLastSend(submixId);
         }
     }

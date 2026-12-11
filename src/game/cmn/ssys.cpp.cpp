@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct VoiceList {  // defined in cmn/system.cpp.cpp
+    void* getOrCreate();  // 0x0112ce00
+};
 int F_0113ee40(unsigned int*);  // 0x0113ee40
 int F_0113eda0(unsigned int*);  // 0x0113eda0
 
@@ -10,16 +13,16 @@ int F_0113eda0(unsigned int*);  // 0x0113eda0
 extern void*   g_sysObj;                  // 0x016e61a8  Snd9 system object
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
-extern int   __cdecl FUN_011390a0(void);               // 0x011390a0
-extern int   __cdecl FUN_01138cf0(void);               // 0x01138cf0
+extern "C" int   __cdecl FUN_011390a0(void) throw(...);               // 0x011390a0
+extern "C" int   __cdecl FUN_01138cf0(void) throw(...);               // 0x01138cf0
 extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_sysObj;                  // 0x016e61a8  Snd9 system object
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
-extern int   __cdecl FUN_011390a0(void);               // 0x011390a0
-extern int   __cdecl FUN_01138cf0(void);               // 0x01138cf0
+extern "C" int   __cdecl FUN_011390a0(void) throw(...);               // 0x011390a0
+extern "C" int   __cdecl FUN_01138cf0(void) throw(...);               // 0x01138cf0
 extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
 class NodeList
 {
@@ -32,7 +35,6 @@ public:
 	void Lock(void);                 // 0x0112c600
 	void Unlock(void);               // 0x0112c620
 	bool FUN_0112c640(int);          // 0x0112c640
-	NodeList* FUN_0112ce00(void);    // 0x0112ce00  (getOrCreate)
 	int  FUN_00ff35d0(void);         // 0x00ff35d0
 	void FUN_0112ccc0(int, void*);   // 0x0112ccc0  __thiscall, ret 8
 };
@@ -82,7 +84,7 @@ int __cdecl Snd9_System_Init(int param_1)
 	F_0113ee40((unsigned int*)dev);
 	SNDSYSI_init();
 	sys->Lock();
-	NodeList* list = sys->FUN_0112ce00();
+	NodeList* list = ((NodeList*)((VoiceList*)sys)->getOrCreate());
 	int u2 = list->FUN_0112cd60(FUN_011390a0());
 	int u4 = list->FUN_0112cd60(FUN_01138cf0());
 
@@ -109,3 +111,6 @@ int __cdecl Snd9_System_Init(int param_1)
 	}
 	return 0;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_voice = 0;  // 0x016e6260

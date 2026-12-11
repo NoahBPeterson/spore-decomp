@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include <math.h>
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -19,8 +22,8 @@ extern "C" __declspec(dllimport) double __cdecl strtod(const char* s, char** end
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 
-void* operator new(unsigned int, const char*, int, int, int, int);
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void*);
 void  operator delete[](void*);
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -77,11 +80,11 @@ struct PdObj {
 };
 
 tSymbol* __cdecl gensym(void* out, const void* name);                              // 0x00a675f0
-int      __cdecl pd_new(void* cls);                                                // 0x00a49390
+extern "C" int      __cdecl pd_new(void* cls) throw(...);                                                // 0x00a49390
 int      __cdecl class_new(void* a, void* b, void* newfn, void* dtor,
                            int size, int a6, int a7, int a8);                      // 0x00a48ea0
 void     __cdecl class_addmethod(int cls, void* fn, int a, int b, int c, int d);   // 0x00a48a80
-void*    __cdecl getbytes(int n, const char* tag);                                 // 0x00a49610
+extern "C" void*    __cdecl getbytes(int n, const char* tag) throw(...);                                 // 0x00a49610
 int      __cdecl outlet_new(void* self, int a, int b);                             // 0x00a49d30
 
 namespace Debug {
@@ -144,7 +147,6 @@ struct WString16 {
     wchar_t* mpCapacity; // +0x08
     int      mAlloc;     // +0x0c
 
-    void DeallocateSelf();      // 0x00933960
 };
 
 struct TrackVec {
@@ -211,7 +213,6 @@ struct VecAtom {
     int   mA1;          // +0x0c
     int   mA2;          // +0x10
 
-    void  DoInsertValue(Atom* pos, const Atom* value);   // 0x00a3d6e0
     Atom* erase(Atom* first, Atom* last);                // 0x009e0480
     void  resize(int n);                                 // 0x00a6f010
     ~VecAtom() throw();                                  // 0x007a41a0
@@ -224,7 +225,7 @@ struct VecAtom {
             return;
         }
         Atom tmp = value;
-        DoInsertValue(e, &tmp);
+        ((TrackVec*)this)->DoInsertValue((int*)e, (int*)&tmp);
     }
 };
 
@@ -408,7 +409,7 @@ void TrackVec::DoInsertValue(int* pos, int* value)
 }
 
 // @ 0x00a3d810
-TrackIt TrackUninitCopy(TrackIt first, TrackIt last, TrackIt dest)
+extern "C" TrackIt TrackUninitCopy(TrackIt first, TrackIt last, TrackIt dest) throw(...)
 {
     TrackIt result(dest);
     for (; first != last; ++first, ++result)
@@ -723,12 +724,12 @@ bool Pixie::Read()
                 out->Slot9();
             }
             if (out) out->Slot2();
-            s16.DeallocateSelf();
+            ((WideStr*)&s16)->DeallocateSelf();
             return ok;
         }
         if (out) out->Slot2();
     }
-    s16.DeallocateSelf();
+    ((WideStr*)&s16)->DeallocateSelf();
     return false;
 }
 
@@ -808,7 +809,7 @@ int pixie_new(void* a, void* b, int argc, Atom* argv)
 }
 
 // @ 0x00a3edb0
-bool Pixie_Register(void)
+extern "C" bool Pixie_Register(void) throw(...)
 {
     int eapdOut[2];
     tSymbol* g;
@@ -836,3 +837,6 @@ bool Pixie_Register(void)
         spEapdSyms.mClass, reinterpret_cast<void*>(pixie_use), spEapdSyms.mUse.a, spEapdSyms.mUse.b, 2, 0);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+char kSymUse[] = "use";  // 0x01453a40

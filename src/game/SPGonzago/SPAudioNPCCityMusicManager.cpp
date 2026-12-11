@@ -25,7 +25,7 @@ class cMixMode_s00ea_a9a0 { public:
     virtual void Release();                             // +4
     uint32_t pad[0x1c];
     cMixMode_s00ea_a9a0(ResourceKey key, void* mgr);               // 0x00ea9320 (ret 0x10: key by value + manager)
-    static void* operator new(size_t sz, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+    static void* operator new(size_t sz, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
 };
 }
 }
@@ -208,7 +208,7 @@ public:
 }
 namespace SP {
 namespace Audio {
-ChannelNode* ChannelMap::FindNode(uint32_t key) {
+inline ChannelNode* ChannelMap::FindNode(uint32_t key) {
     if (!mnBucketCount)
         return 0;
     ChannelNode* node = mpBucketArray[key % mnBucketCount];
@@ -220,7 +220,7 @@ ChannelNode* ChannelMap::FindNode(uint32_t key) {
 }
 namespace SP {
 namespace Audio {
-ChannelNode* ChannelMap::InsertNode(uint32_t key) {
+inline ChannelNode* ChannelMap::InsertNode(uint32_t key) {
     if (!mnBucketCount) {
         mnBucketCount = 8;
         mpBucketArray = new ChannelNode*[8]();

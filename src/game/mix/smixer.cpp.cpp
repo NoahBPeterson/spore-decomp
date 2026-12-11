@@ -87,3 +87,7 @@ void MIX_stop(int voice)
     v->state = 0;
 }
 }  // namespace 
+
+// globals this file uses, with the values the game starts with
+extern "C" int g_numChannels = 1;  // 0x015bfe38
+extern "C" uint8_t g_numOutputs = 0;  // 0x016e8079

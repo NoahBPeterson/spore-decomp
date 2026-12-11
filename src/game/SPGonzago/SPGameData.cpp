@@ -8,6 +8,23 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
+namespace SP { class cIObjectDatabaseOStream; }
+namespace SP {
+struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
+}; }
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadObjectPtr_017f243b(Simulator::ISerializerReadStream*, void*); }  // 0x00aca060
+void NoOp();  // 0x00c2e4e0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
@@ -60,7 +77,6 @@ namespace SP {
 class cVarListSerializer_s00b1_81d0 { public:
   char mBuf[0xa14];
   cVarListSerializer_s00b1_81d0(cGameData_s00b1_81d0* gd, const void* table, unsigned id);  // 0x00692f90 (ret 0xc)
-  void Serialize(IStreamB* s);                                       // 0x00692900 (ret 4)
 };
 }
 namespace SP {
@@ -171,7 +187,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -192,7 +207,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -285,7 +300,6 @@ namespace Simulator {
 bool Read_00b1fbf0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00aca060(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00aca090(ISerializerReadStream* pStream, void* pData);
@@ -294,7 +308,7 @@ namespace Simulator {
 bool Read_00acdf10(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);
@@ -327,10 +341,10 @@ namespace Simulator {
 bool Write_00ba94e0(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
@@ -342,25 +356,21 @@ namespace Simulator {
 void ReadText_00693150(const string8_s0131_8c70& text, void* pData);
 }
 namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0131_8c70& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694f00(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 void WriteText_00695080(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool Validate_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 bool Validate_00b6f860();
@@ -384,13 +394,10 @@ namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_0057ce00(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00675ca0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_00ae5720(void* pData, const char* pName, int depth);
@@ -423,7 +430,7 @@ namespace Simulator {
 #define SHORT_ATTR    Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0
 }
 namespace Simulator {
-#define BOOL_ATTR     Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
+#define BOOL_ATTR     FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
 }
 namespace Simulator {
 #define STATIC_INT_ATTR  Read4<int>, Write4<int>, ReadTextInt<int>, WriteText_00694f00, AlwaysValid<int>
@@ -444,19 +451,19 @@ namespace Simulator {
 #define CLUMP_ATTR    Read_00b0c730, Write_00b02630, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b00520, ToXml_00b04120
 }
 namespace Simulator {
-#define OWNER_ATTR    Read_00aca060, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
+#define OWNER_ATTR    Read_00aca060, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
-#define AVATAR_ATTR   Read_00b20510, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
+#define AVATAR_ATTR   Read_00b20510, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
-#define AVATARHERD_ATTR Read_00b20540, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
+#define AVATARHERD_ATTR Read_00b20540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
-#define PTRIBE_ATTR   Read_00aca090, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
+#define PTRIBE_ATTR   Read_00aca090, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
-#define PPLAYER_ATTR  Read_00b20570, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
+#define PPLAYER_ATTR  Read_00b20570, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050
 }
 namespace Simulator {
 #define POSSE_ATTR    Read_00acdf10, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
@@ -498,6 +505,20 @@ bool cGameData_s00b1_81d0::Init(void* a, int, int)
     return mView != 0;
   }
   return false;
+}
+
+// @ 0x00b18460
+struct C_00b18460 { void* Cast(unsigned int type) const; };
+void* C_00b18460::Cast(unsigned int type) const
+{
+    if (type == 0xee3f516eu)
+        return (void*)this;
+    else if (type == 0x0179c807u)
+        return (void*)this;
+    else if (type == 0x017f243bu)
+        return (void*)this;
+    else
+        return 0;
 }
 
 // @ 0x00b18490
@@ -557,7 +578,23 @@ void cGameData_s00b1_81d0::Write(IStreamB* s)
   void* w = ww->Get18();
   SP::WriteUint32(w, &magic, 1, 0);
   SP::cVarListSerializer_s00b1_81d0 ser(this, SP::gVarTable, 0x1a80d26);
-  ser.Serialize(s);
+  ((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(s)));
+}
+
+// @ 0x00b18600
+struct Obj2_00b18600 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* v6(); };
+struct Strm { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual Obj2_00b18600* v8(); };
+void __cdecl ScopeInit(void* o, void* local, int a, int b);
+extern const char g_01567e48;
+struct R_00b18600 { R_00b18600(void* o, const void* d, const wchar_t* n); bool Read(void* x); unsigned pad[645]; };
+struct C_00b18600 { void Read(Strm* x); };
+void C_00b18600::Read(Strm* x)
+{
+    unsigned l;
+    void* o = x->v8()->v6();
+    ScopeInit(o, &l, 1, 0);
+    R_00b18600 r(this, &g_01567e48, (const wchar_t*)0x01a80d26);
+    r.Read(x);
 }
 
 // @ 0x00b18660
@@ -583,10 +620,13 @@ cGameData_s00b1_81d0::cGameData_s00b1_81d0()
 namespace Simulator {
 void InitGameDataAttributes()
 {
-    { Attribute a("mpGameDataOwner", 0x240e421, 0x2c, Read_00aca060, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050); *(Attribute*)&GameData_sAttributes[0] = a; }
-    { Attribute a("mIsDestroyed", 0x240e422, 0x21, Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00); *(Attribute*)&GameData_sAttributes[1] = a; }
-    { Attribute a("mPoliticalID", 0x240e423, 0x30, Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0); *(Attribute*)&GameData_sAttributes[2] = a; }
-    { Attribute a("mDefinitionID", 0x2e9efd3, 0x28, Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0); *(Attribute*)&GameData_sAttributes[3] = a; }
-    { Attribute a("mID", 0x3cdd54b, 0x24, Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0); *(Attribute*)&GameData_sAttributes[4] = a; }
+    { Attribute a("mpGameDataOwner", 0x240e421, 0x2c, Simulator::ReadObjectPtr_017f243b, FUN_00bca960, (void (__cdecl*)(const string8_s0131_8c70&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00b6f550, Simulator::ToXmlObjectPtr); *(Attribute*)&GameData_sAttributes[0] = a; }
+    { Attribute a("mIsDestroyed", 0x240e422, 0x21, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (void (__cdecl*)(char*, void*))&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool); *(Attribute*)&GameData_sAttributes[1] = a; }
+    { Attribute a("mPoliticalID", 0x240e423, 0x30, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[2] = a; }
+    { Attribute a("mDefinitionID", 0x2e9efd3, 0x28, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[3] = a; }
+    { Attribute a("mID", 0x3cdd54b, 0x24, Read4<short>, Write4<short>, ReadTextInt<short>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32); *(Attribute*)&GameData_sAttributes[4] = a; }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot GameData_sAttributes[5]; }  // 0x01567e48

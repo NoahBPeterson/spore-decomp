@@ -16,6 +16,15 @@
 #include "SP/cIModelManager.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cRelationshipManager.h"
+class RetailWindow;
+struct WindowMsg;
+struct RetailWindowMgr {  // defined in UTFSpore_Win32/manager2.cpp
+    bool DispatchTree(WindowMsg*, bool);  // 0x009592e0
+    bool DispatchUp(RetailWindow*, WindowMsg*, bool);  // 0x009593d0
+};
+struct cSPPieMenu {  // defined in SPGonzago/_at_00b70000.cpp
+    void* sub_b7c480(void*);  // 0x00b7c480
+};
 namespace SP { class cIModelManager; }
 namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
 typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
@@ -203,9 +212,7 @@ struct WM {
     // @ 0x9592a0
     void __thiscall LinkTickable(Win* w);
     // @ 0x9592e0
-    bool __thiscall DispatchTree(Msg* m, bool flag);
     // @ 0x9593d0
-    bool __thiscall DispatchUp(Win* w, Msg* m, bool flag);
     // @ 0x9594b0
     bool __thiscall PopFocus(IWin* w, IWin* arg);
     // @ 0x959640
@@ -319,8 +326,8 @@ inline bool IsNormalOrZero(float f)
     return (bits & 0x7fffffffu) == 0 || ((bits - 0x00800000u) & 0x7f800000u) < 0x7f000000u;
 }
 struct C7C;
+extern "C" SP::cRelationshipManager* __cdecl FUN_010212f0() throw(...);   // 0x010212f0
 C7C* __cdecl FUN_00b3d3c0();                  // 0x00b3d3c0
-SP::cRelationshipManager* __cdecl FUN_010212f0();   // 0x010212f0
 // The object behind SP::cCollidable::pObject, as the methods below read it.
 struct SP::cCollidable::Object {
     char pad0[0x44];
@@ -335,7 +342,6 @@ struct SP::cCollidable::Object {
 };
 struct C7C {
     void* f360(void* pFirst, void* pSecond);   // 0x00b7c360 (ret 8)
-    void* f480(void* pObject);                 // 0x00b7c480 (ret 4)
 };
 struct C4F { SP::cRelationshipManager* f(); };    // 0x00c4f030 (ecx = g_167eae4)
 // ---- items of slice s00b3cf00 end
@@ -354,12 +360,12 @@ bool __thiscall WM::SendMsgFull(IWin* src, IWin* win, Msg* m, bool a4, bool a5)
         hook->Notify(0, 0, &msg);
     bool r = false;
     if (a5) {
-        r = DispatchUp(w, &msg, 0);
+        r = ((RetailWindowMgr*)this)->DispatchUp((RetailWindow*)w, (WindowMsg*)&msg, 0);
         f688 = saved;
         return r;
     }
     if (a4) {
-        r = DispatchTree(&msg, 0);
+        r = ((RetailWindowMgr*)this)->DispatchTree((WindowMsg*)&msg, 0);
         f688 = saved;
         return r;
     }
@@ -464,7 +470,7 @@ void* SP::cCollidable::M_d6a0()
         return FUN_00b3d3c0()->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 2:
-        return FUN_00b3d3c0()->f480(pObject);
+        return ((cSPPieMenu*)FUN_00b3d3c0())->sub_b7c480(pObject);
     }
     return 0;
 }

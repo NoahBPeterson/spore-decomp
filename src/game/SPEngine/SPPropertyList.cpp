@@ -21,8 +21,21 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+namespace EA { struct Variant; }
+struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
+    Variant* SetChar(char const*);  // 0x00422e20
+    Variant* SetU32(unsigned int const*);  // 0x00422eb0
+};
+struct CSink {  // defined in SPEngine/_at_006b0000.cpp
+    void FUN_006b4fd0(EA::Variant*);  // 0x006b4fd0
+    void FUN_006b4fa0(EA::Variant*);  // 0x006b4fa0
+    void Accumulate(bool);  // 0x006b4f90
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 bool ReadVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00694440
 namespace EA { struct Variant; }
@@ -38,16 +51,14 @@ typedef unsigned __int64 u64;
 
 // unnamed retail callees and globals (address in the comment)
 extern EA::Variant g_sNullVariant;                                            // 0x016027d0
-extern const float kDefaultFloat;                                             // 0x015d1168
-extern const int kDefaultInt;                                                 // 0x015d1160
+extern "C" const float kDefaultFloatValue;                                             // 0x015d1168
+extern "C" const int kDefaultInt32Value;                                                 // 0x015d1160
 
-void EASTLFree(void* p);                                                      // 0x00f47380
-void* operator new[](size_t size, const char* pName, int flags,
-                     unsigned debugFlags, const char* file, int line);        // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0x00f473a0
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
-SP::cPollinator* GetPollinator();                                             // 0x0067cb30
+extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...);                                             // 0x0067cb30
 
 namespace EA {
 namespace IO {
@@ -97,7 +108,7 @@ struct VariantTemp {
   void Destruct(bool);  // 0x0093db80
 };
 
-extern const bool kDefaultBoolValue;  // 0x015d115d
+extern "C" const bool kDefaultBoolValue;  // 0x015d115d
 
 static __forceinline const void* VariantData(const EA::Variant* v, unsigned short tA,
                                              unsigned short tB, const void* emptyPtr) {
@@ -125,7 +136,7 @@ struct fixed_vector_allocator {
   const char* mpName;
   void* mpPoolBegin;
   void deallocate(void* p) {
-    if (p != mpPoolBegin) EASTLFree(p);
+    if (p != mpPoolBegin) operator delete[](p);
   }
   void* allocate(size_t n) {
     return operator new[]((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
@@ -370,7 +381,7 @@ struct Elem16VectorD {
   ~Elem16VectorD() {
     Elem16* const pEnd = mpEnd;
     for (Elem16* p = mpBegin; p < pEnd; ++p) p->~Elem16();
-    if (mpBegin) EASTLFree(mpBegin);
+    if (mpBegin) operator delete[](mpBegin);
   }
 };
 
@@ -390,14 +401,13 @@ struct cStreamWriter {
   int mEndian;
   bool mbOk;
   cStreamWriter(EA::IO::IStream* pStream, bool bBigEndian);                   // 0x006b4f60
-  void Accumulate(bool bResult);                                              // 0x006b4f90
   void WriteVariant(const EA::Variant* v);                                    // 0x006b4fa0
   ~cStreamWriter();                                                           // 0x006b5000
   void WriteU32(uint32_t v) {
-    if (mbOk) Accumulate(EA::IO::WriteUint32(mpStream, &v, 1, mEndian));
+    if (mbOk) ((::CSink*)this)->Accumulate(EA::IO::WriteUint32(mpStream, &v, 1, mEndian));
   }
   void WriteU64(uint64_t v) {
-    if (mbOk) Accumulate(EA::IO::WriteUint64(mpStream, &v, 1, mEndian));
+    if (mbOk) ((::CSink*)this)->Accumulate(EA::IO::WriteUint64(mpStream, &v, 1, mEndian));
   }
 };
 
@@ -442,7 +452,7 @@ struct PropMap {
   ~PropMap() {
     mVec.DestructRangeV(mVec.mpBegin, mVec.mpEnd);
     if (mVec.mpBegin && mVec.mpBegin != mVec.mAllocator.mpPoolBegin)
-      EASTLFree(mVec.mpBegin);
+      operator delete[](mVec.mpBegin);
   }
   const PropPair* find(const uint32_t& key) const {
     const PropPair* const itEnd = mVec.mpEnd;
@@ -507,7 +517,7 @@ struct FixedUIntSet {
   eastl::fixed_vector<uint32_t, 20> mVec;
   eastl::MapCompare mCompare;
   ~FixedUIntSet() {
-    if (mVec.mpBegin && mVec.mpBegin != mVec.mpPoolBegin) EASTLFree(mVec.mpBegin);
+    if (mVec.mpBegin && mVec.mpBegin != mVec.mpPoolBegin) operator delete[](mVec.mpBegin);
   }
 };
 
@@ -625,7 +635,7 @@ struct AssetRange {
   AssetEntry* second;
 };
 
-AssetEntry* lower_bound_asset(AssetEntry* b, AssetEntry* e, const u64* key, bool flag); // 0x007c8160
+extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag) throw(...); // 0x007c8160
 
 struct AssetMap {
   AssetEntry* mpBegin;
@@ -638,7 +648,7 @@ struct AssetMap {
   AssetEntry* find(const u64& key) {
     AssetRange r;
     AssetEntry* const itEnd = mpEnd;
-    AssetEntry* it = lower_bound_asset(mpBegin, itEnd, &key, mbFlag);
+    AssetEntry* it = LowerBoundPair_007c8160(mpBegin, itEnd, &key, mbFlag);
     if (it != itEnd && !(key < it->key)) {
       r.first = it;
       r.second = it + 1;
@@ -699,8 +709,8 @@ void cAssetCache::AddAsset(u64 id, const void* data)
     asset->AddRef();
   } else {
     EA::ResourceMan::Key localKey;
-    if (!GetPollinator()->mpAsssetDirectory->GetLocalKey(id, &localKey)) return;
-    if (!AssetDirectoryHasAsset(GetPollinator()->mpAsssetDirectory, 0, id)) {
+    if (!Pollinator_0067cb30()->mpAsssetDirectory->GetLocalKey(id, &localKey)) return;
+    if (!AssetDirectoryHasAsset(Pollinator_0067cb30()->mpAsssetDirectory, 0, id)) {
       if (!GetManager()->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
     }
     EA::ResourceMan::Key key;
@@ -752,7 +762,7 @@ bool cPropertyListWriter::Write(EA::IO::IStream* pStream, const cPropertyBag* pB
     EA::Variant v;
     v = it->second;
     w.WriteU32(key);
-    w.WriteVariant(&v);
+    ((CSink*)&w)->FUN_006b4fa0(&v);
   }
   return w.mbOk;
 }
@@ -857,7 +867,7 @@ void eastl::PropVector_s0061_3240::DoInsertValue(PropPair_s0061_3240* position, 
     ::new (pNewEnd) PropPair_s0061_3240(value);
     ++pNewEnd;
     pNewEnd = RelocatePairs_3240(position, mpEnd, pNewEnd);
-    if (mpBegin && mpBegin != mAllocator.mpPoolBegin) EASTLFree(mpBegin);
+    if (mpBegin && mpBegin != mAllocator.mpPoolBegin) operator delete[](mpBegin);
     mpEnd = pNewEnd;
     mpBegin = pNewData;
     mpCapacity = pNewData + nNewSize;
@@ -880,7 +890,7 @@ bool cPropertyBag::GetFloat(uint32_t key, float* pOut)
         else
           *pOut = *(const float*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
       } else {
-        *pOut = kDefaultFloat;
+        *pOut = kDefaultFloatValue;
       }
     }
     return true;
@@ -904,7 +914,7 @@ bool cPropertyBag::GetInt32(uint32_t key, int32_t* pOut)
         else
           *pOut = *(const int*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
       } else {
-        *pOut = kDefaultInt;
+        *pOut = kDefaultInt32Value;
       }
     }
     return true;
@@ -943,11 +953,11 @@ bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
 {
   cStreamReader reader(pStream, true);
   int32_t version = 0;
-  if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
+  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
   if (!reader.mbOk || (uint32_t)version < 3) return false;
-  if (reader.mbOk) reader.Accumulate(EA::IO::ReadUint64(reader.mpStream, &pBag->mId, 1, reader.mEndian));
+  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadUint64(reader.mpStream, &pBag->mId, 1, reader.mEndian));
   int32_t count = 0;
-  if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &count, 1, reader.mEndian));
+  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &count, 1, reader.mEndian));
   if (!reader.mbOk) return false;
   pBag->mMap.mVec.reserve((size_t)count);
   for (uint32_t i = 0; i < (uint32_t)count; ++i) {
@@ -956,8 +966,8 @@ bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
     v.mInt32 = 0;
     v.mTypeId = 9;
     v.mFlags = 0;
-    if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
-    reader.ReadVariant(&v);
+    if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
+    ((CSink*)&reader)->FUN_006b4fd0(&v);
     if (!reader.mbOk) break;
     pBag->mMap[key] = v;
   }
@@ -973,7 +983,7 @@ bool cAssetCache::ReadRecord(void* rec, cPollenAsset* obj, uint32_t unused, uint
     cPollenAsset* asset = (cPollenAsset*)obj->Cast(0xaaff1cde);
     if (asset) {
       IAssetRecord* r = (IAssetRecord*)rec;
-      if (LoadAssetData(r->GetSize(), asset)) {
+      if (((cPropertyReader*)this)->Read((EA::IO::IStream*)(r->GetSize()), (cPropertyBag*)asset)) {
         obj->mKey = *r->GetKey();
         return true;
       }
@@ -1354,7 +1364,7 @@ bool SP::cDirectPropertyList::BoolProp(unsigned int key) const
     const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToStr(&it->second);
     const void* p = VariantData(rv, 1, 0x10, &kDefaultBoolValue);
     bool r = *(const bool*)p;
-    if (v.mFlags & 4) v.Destruct(0);
+    if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     return r;
   }
   return false;
@@ -1368,9 +1378,9 @@ int SP::cDirectPropertyList::GetIntProperty(unsigned int index) const
   if (it != mPropertyMap.mpEnd) {
     VariantTemp v;
     const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToInt(&it->second);
-    const void* p = VariantData(rv, 9, 0x10, &kDefaultInt);
+    const void* p = VariantData(rv, 9, 0x10, &kDefaultInt32Value);
     int r = *(const int*)p;
-    if (v.mFlags & 4) v.Destruct(0);
+    if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     return r;
   }
   return 0;
@@ -1384,9 +1394,9 @@ float SP::cDirectPropertyList::GetFloatProperty(unsigned int index) const
   if (it != mPropertyMap.mpEnd) {
     VariantTemp v;
     const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToFloat(&it->second);
-    const void* p = VariantData(rv, 0xd, 0x10, &kDefaultFloat);
+    const void* p = VariantData(rv, 0xd, 0x10, &kDefaultFloatValue);
     float r = *(const float*)p;
-    if (v.mFlags & 4) v.Destruct(0);
+    if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     return r;
   }
   return 0.0f;
@@ -1585,7 +1595,7 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
         v->mpEnd = e + 1;
         if (e) *e = i;
       } else {
-        v->DoInsertValue(e, i);
+        ((SpUIntVector*)v)->DoInsertValue(e, i);
       }
     }
   }

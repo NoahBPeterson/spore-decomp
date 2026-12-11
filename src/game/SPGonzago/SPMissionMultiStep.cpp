@@ -13,10 +13,15 @@
 #include "SP/cVarListSerializer.h"
 #pragma warning(disable: 4100)
 #include <intrin.h>
+struct MissionWideString;
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
 void operator delete[](void*);  // 0x00f47380
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
     void SetState(unsigned int);  // 0x00c47cc0
+    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -53,8 +58,6 @@ struct CMissionOps {
     void  FUN_00c485e0();                      // 0xc485e0
     void  FUN_00c46b80();                      // 0xc46b80
     void  FUN_00c485d0();                      // 0xc485d0
-    void  FUN_00c487d0(u32 a, void* b);        // 0xc487d0 GetText
-    void  FUN_00c485b0();                      // 0xc485b0 SP::cSPMission::Accept
     u8    FUN_00c45d80(u32 a);                 // 0xc45d80
 };
 #define MOPS(p) ((CMissionOps*)(p))
@@ -163,7 +166,6 @@ public:
 };
 class cSPMission : public cGameData {
 public:
-    bool IsActive();                        // 0x00
     bool Init();
     void Accept();
     uint32_t GetTargetPlanet();
@@ -224,7 +226,7 @@ void ShutdownMissionStepState();
 extern u32 g_vtbl_0146f400;      // 0x0146f400  cMissionMultiStep vtable (+0x00)
 extern u32 g_vtbl_0146f3f0;      // 0x0146f3f0  cMissionMultiStep interface vtable (+0x04)
 extern u32 g_vtbl_0146f3e0;      // 0x0146f3e0  cMissionMultiStep interface vtable (+0x34)
-struct VectorDtorStub { void Destroy(); };   // 0x00ae6970  vector<T*>::~vector
+struct VectorDtorStub { };   // 0x00ae6970  vector<T*>::~vector
 struct MissionDtorStub { void Destroy(); };  // 0x00c47680  cSPMission::~cSPMission
 struct cMissionMultiStep_dtor {
     u32   mVtbl00;              // +0x00
@@ -288,7 +290,7 @@ void cMissionMultiStep::FUN_00c59e70()
 void cMissionMultiStep::FUN_00c59eb0()
 {
     void* m = GetCurrSubMission();
-    MOPS(m)->FUN_00c485b0();
+    ((SP::cSPMission*)MOPS(m))->Accept();
     (*(void(__thiscall**)(void*))((char*)vtbl(this) + 0x1a8))(this);
 }
 
@@ -414,13 +416,13 @@ void cMissionMultiStep::FUN_00c5a180(u32 idx, void* out)
             if (s >= 2) {
                 if (s > 3) {
                     if (s == 9) {
-                        MOPS(m)->FUN_00c487d0(tbl[idx], out);
+                        ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
                     }
                 } else {
                     if (!SUBV(m)->IsDone()) {
-                        MOPS(m)->FUN_00c487d0(tbl[idx], out);
+                        ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
                     } else {
-                        MOPS(m)->FUN_00c487d0(tbl[idx + 5], out);
+                        ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
                     }
                 }
             }
@@ -451,12 +453,12 @@ void cMissionMultiStep::FUN_00c5a280(u32 idx, void* out)
             if (s == 3) {
                 u8 done = (*(u8(__thiscall**)(void*))((char*)vtbl(m) + 0xf8))(m);
                 if (!done) {
-                    MOPS(m)->FUN_00c487d0(tbl[idx + 5], out);
+                    ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
                 } else {
-                    MOPS(m)->FUN_00c487d0(tbl[idx + 10], out);
+                    ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
                 }
             } else if (s == 9) {
-                MOPS(m)->FUN_00c487d0(tbl[idx], out);
+                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
             }
         }
     }
@@ -485,12 +487,12 @@ void cMissionMultiStep::FUN_00c5a3b0(u32 idx, void* out)
             if (s == 3) {
                 u8 done = (*(u8(__thiscall**)(void*))((char*)vtbl(m) + 0xf8))(m);
                 if (!done) {
-                    MOPS(m)->FUN_00c487d0(tbl[idx + 5], out);
+                    ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 5]), (int)(out));
                 } else {
-                    MOPS(m)->FUN_00c487d0(tbl[idx + 10], out);
+                    ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx + 10]), (int)(out));
                 }
             } else if (s == 9) {
-                MOPS(m)->FUN_00c487d0(tbl[idx], out);
+                ((::cSPMission_s00c4_7a10*)MOPS(m))->GetText((MissionWideString*)(tbl[idx]), (int)(out));
             }
         }
     }
@@ -532,7 +534,7 @@ u8 cMissionMultiStep::FUN_00c5a520(u32 a)
 // @ 0x00c5a580
 void cMissionMultiStep_s00c5_a580::UpdateActiveStep()
 {
-    if (IsActive()) {
+    if (((SP::cSPMission*)this)->IsActive()) {
         void* pStep = ((cMissionMultiStep*)this)->GetCurrSubMission();
         if (pStep != 0)
             (*(void(__thiscall**)(void*))((char*)vtbl(pStep) + 0x114))(pStep);
@@ -586,7 +588,7 @@ void cMissionMultiStep_s00c5_a580::OnAccept()
         _ReadWriteBarrier();
         pFirst = self->SubAt(0);
     }
-    MOPS(pFirst)->FUN_00c485b0();
+    ((SP::cSPMission*)MOPS(pFirst))->Accept();
     (*(void(__thiscall**)(void*))((char*)vtbl(this) + 0x1a8))(this);
 }
 
@@ -603,7 +605,7 @@ void cMissionMultiStep_dtor::Destroy()
     if (mpRewardPtr != 0 && *(i32*)((u8*)mpRewardPtr - 4) != 0) {
         operator delete[](mpRewardPtr);
     }
-    ((VectorDtorStub*)((u8*)this + 0x1f0))->Destroy();
+    ((C_00ae6970*)((u8*)this + 0x1f0))->Run();
     ((MissionDtorStub*)this)->Destroy();
 }
 
@@ -681,7 +683,7 @@ void cMissionMultiStep_s00c5_a580::Shutdown()
 // @ 0x00c5ac60
 void cMissionMultiStep_s00c5_a580::GetUILongDescriptionSoFar(void* pString)
 {
-    if (!IsActive())
+    if (!((SP::cSPMission*)this)->IsActive())
         return;
 
     void** pStr = (void**)pString;

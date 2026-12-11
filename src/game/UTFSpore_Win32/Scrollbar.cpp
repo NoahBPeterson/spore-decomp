@@ -6,6 +6,14 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
+namespace EA {
+struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+    void Restart();  // 0x00571e80
+    void Stop();  // 0x0093a2e0
+}; }
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
 
 // ---- items of slice s00982780 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -95,16 +103,15 @@ class ScrollbarDrawable { public:
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(T, obj, off) ((T)(*(void***)(obj))[(off) / 4])
-struct XWin { void SerUpdate(); void InvalidateLayout(); };            // 009614a0 / 009609b0
+struct XWin { void InvalidateLayout(); };            // 009614a0 / 009609b0
 struct XStopwatch {
     bool IsRunning() const { return *(const int64_t*)this != 0; }
-    void Restart();                                                    // 00571e80
     void Init(int a, int b);                                           // 0093a560
     void SetUnits(int u);                                              // 0093a1a0
     int64_t GetElapsed();                                              // 0093a5e0
     int64_t GetElapsedFloat();                                         // 0093a3a0
 };
-struct XPropList { void SetBoolProperty(); };                          // 0093a2e0
+struct XPropList { };                          // 0093a2e0
 namespace EA {
 namespace UTFWinControls {
 class WinScrollbar_s0098_0760;
@@ -451,7 +458,7 @@ inline WinScrollbar* IWinScrollbar::win() { return (WinScrollbar*)((char*)this -
 void EA::UTFWinControls::WinScrollbar_s0098_0760::UpdateAndSync()
 {
     VSLOT(void(__thiscall*)(void*, int), this, 0x94)(this, 1);
-    ((XWin*)this)->SerUpdate();
+    ((WindowLayout*)this)->SerUpdate();
 }
 
 // @ 0x00981030
@@ -612,8 +619,8 @@ void EA::UTFWinControls::WinScrollbar_s0098_0760::SetRefreshFlag(char on)
 {
     XStopwatch* sw = (XStopwatch*)((char*)this + 0x248);
     const bool old = sw->IsRunning();
-    if (on) sw->Restart();
-    else ((XPropList*)sw)->SetBoolProperty();
+    if (on) ((EA::Stopwatch*)sw)->Restart();
+    else ((EA::Stopwatch*)sw)->Stop();
     if (old != sw->IsRunning())
         SetFlag(8, ((EA::UTFWinControls::ScrollbarActiveCall*)this)->IsActive());
 }

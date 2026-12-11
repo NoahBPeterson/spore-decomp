@@ -7,7 +7,7 @@
 #include "SP/cTerrainDistributeInfo.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint8_t g_swizzle[16];                    // 0x01491464
+extern "C" const uint8_t g_swizzle[16];                    // 0x01491464
 #include <math.h>
 #include "EA/Swarm/cEffectParams.h"
 #include "SP/cTerrainMapSet.h"
@@ -16,6 +16,10 @@ extern const uint8_t g_swizzle[16];                    // 0x01491464
 #include <new>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct BoundsVec3;
+struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
+    void Extend(BoundsVec3 const&);  // 0x0041bd50
+};
 void TerraSmooth(float*, int*, float*);  // 0x00fc2c70
 double RandomRange(float, float);  // 0x007d45d0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -141,7 +145,7 @@ class cDistGrid { public:                      // 0x108+
     int* CellIndex(int level, int face, unsigned char a, unsigned char b);
 };
 }
-extern const uint8_t g_swizzle[16];                    // 0x01491464
+extern "C" const uint8_t g_swizzle[16];                    // 0x01491464
 // ---- items of slice s00f63a50 end
 
 // ---- items of slice s00f66050 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -291,7 +295,6 @@ struct BoundingBox {
                     hi(-FLT_MAX, -FLT_MAX, -FLT_MAX) {}
     explicit BoundingBox(const Vector3& p) : lo(p), hi(p) {}
     bool IsEmpty() const { return lo.x > hi.x; }
-    void Extend(const Vector3& p);              // 0x0041bd50 (out of line)
     __forceinline void ExtendInline(const Vector3& p)       // same body, inlined in the clip loop
     {
         if (IsEmpty()) {
@@ -333,8 +336,8 @@ struct FaceRect { float minU, minV, maxU, maxV; };
 extern "C" const Vector3    DAT_015b0df8;       // base axis U
 extern "C" const Vector3    DAT_015b0e04;       // base axis V
 extern "C" const Vector3    DAT_015b0e10;       // random-spin axis
-extern "C" const Vector3    DAT_016d6fa8[6][4]; // side-plane normals per cube face
-extern "C" const u8         DAT_0148f608[6 / 2][4]; // per-axis component permutation
+extern "C" const Vector3    gCubeFaceClipPlanes[6][4]; // side-plane normals per cube face 0x016d6fa8
+extern "C" const u8         T_148f608[6 / 2][4]; // per-axis component permutation 0x0148f608
 Vector3 FUN_0059aed0(const Vector3& v, const Quaternion& q);    // 0x0059aed0 rotate v by q
 static __forceinline int CubeFaceUV(const Vector3& d, float& u, float& v)
 {
@@ -730,9 +733,9 @@ void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, fl
         for (int i = 0; i < 4; ++i)
             pts[i] = Vector3(u[i] * w, v[i] * h, 0.0f);
         BoundingBox box(Vector3(u[1], v[1], 0.0f));
-        box.Extend(Vector3(u[0], v[0], 0.0f));
-        box.Extend(Vector3(u[3], v[3], 0.0f));
-        box.Extend(Vector3(u[2], v[2], 0.0f));
+        ((::BoundsBox*)&box)->Extend((*(BoundsVec3 const*)&(Vector3(u[0], v[0], 0.0f))));
+        ((::BoundsBox*)&box)->Extend((*(BoundsVec3 const*)&(Vector3(u[3], v[3], 0.0f))));
+        ((::BoundsBox*)&box)->Extend((*(BoundsVec3 const*)&(Vector3(u[2], v[2], 0.0f))));
         FaceRect* r = &rects[face1];
         r->minU = box.lo.x;
         r->minV = box.lo.y;
@@ -751,14 +754,14 @@ void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, fl
         for (int k = 0; k < 4; ++k) {
             if (count == 0)
                 break;
-            TerraSmooth((float*)poly, &count, (float*)(&DAT_016d6fa8[face][k]));
+            TerraSmooth((float*)poly, &count, (float*)(&gCubeFaceClipPlanes[face][k]));
         }
         if (count == 0)
             continue;
 
         BoundingBox box;
         float sign = (face & 1) ? -1.0f : 1.0f;
-        const u8* perm = DAT_0148f608[face >> 1];
+        const u8* perm = T_148f608[face >> 1];
         float flip[3];
         flip[0] = sign;
         flip[1] = 1.0f;

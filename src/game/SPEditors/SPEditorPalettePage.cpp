@@ -18,16 +18,18 @@
 #include "SP/cSPPalettePageUI.h"
 #include "SP/cPropertyList.h"
 #include "EA/AutoRefCount.h"
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 struct IPropertyMap;
-bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 using SP::cSPPalettePage;
 
 // ---- items of slice s005c7500 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pEditor;  // 0x015fd918
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>
@@ -119,8 +121,7 @@ class wstring {
   wchar_t* mpCapacity;
   wstring()
       : mpBegin(&gEmptyWString), mpEnd(&gEmptyWString), mpCapacity(&gEmptyWString + 1) {}
-  ~wstring() { DeallocateSelf(); }
-  void DeallocateSelf();  // 0x00933960
+  ~wstring() { ((WideStr*)this)->DeallocateSelf(); }
 };
 }
 namespace EA {
@@ -292,6 +293,21 @@ cSPPalettePage_s005c_7500::cSPPalettePage_s005c_7500() : mItems(eastl::NoInit_s0
   mItems.mpCapacity = 0;
 }
 }  // namespace SP
+
+void operator delete[](void*);  // 0x00f47380
+// @ 0x005c7f10
+struct V_005c7f10 { virtual void v0(); virtual void v1(); virtual void f(); };
+struct E_005c7f10 { V_005c7f10* p; };
+struct C_005c7f10 { E_005c7f10* b; E_005c7f10* e; void Run(); };
+void C_005c7f10::Run()
+{
+    E_005c7f10* last = e;
+    for (E_005c7f10* i = b; i < last; ++i)
+        if (i->p)
+            i->p->f();
+    if (b && ((int*)b)[-1])
+        operator delete[](b);
+}
 
 // @ 0x005c7ff0
 namespace SP {

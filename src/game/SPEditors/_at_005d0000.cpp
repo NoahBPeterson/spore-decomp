@@ -9,6 +9,9 @@
 #include <new>
 #include <math.h>
 #include <intrin.h>
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 void operator delete[](void*);  // 0x00f47380
 
 // ---- 2D geometry helpers ---------------------------------------------------
@@ -52,7 +55,7 @@ struct CircXY {
 };
 
 // Debug-new used by the placement-new loop above.
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // ---- SPEditors token translator and module globals -------------------------
 
@@ -66,12 +69,11 @@ class string16_s005d_53e0 {
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   int mAllocator;
-  string16_s005d_53e0(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+  string16_s005d_53e0(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
   ~string16_s005d_53e0() {
     if (((mpCapacity - mpBegin) > 1) && mpBegin)
       operator delete[](mpBegin);
   }
-  void RangeInitialize(const wchar_t* p);         // 0x00579a90
   string16_s005d_53e0& operator=(const string16_s005d_53e0& x);         // 0x0057cb60
   string16_s005d_53e0& operator=(const wchar_t* p);          // 0x005c3d90
   string16_s005d_53e0& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
@@ -144,8 +146,7 @@ class cDataDirectory {
 };
 
 // ---- items of slice s005d53e0_nosse begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags, const char* file,
-                     int line);  // 0x00f473a0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 struct Vector2 {
   float x, y;
@@ -310,7 +311,7 @@ cEditorsTokenTranslator_s005d_53e0::cEditorsTokenTranslator_s005d_53e0()
 }  // namespace SP
 
 // @ 0x005d60f0
-void* LoadResource(void* a, void* b)
+extern "C" void* LoadResource_005d60f0(void* a, void* b) throw(...)
 {
   return gResourceLoader->Load(a, b, 0, 0, 0, 0, 0, 0);
 }
@@ -328,3 +329,6 @@ const wchar_t* cDataDirectory::GetDirectoryName(int index)
 {
   return index == 0 ? L"data" : 0;
 }
+
+// globals this file uses, with the values the game starts with
+cSharedObject* gSharedObject = 0;  // 0x016e4184

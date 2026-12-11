@@ -5,6 +5,11 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+struct cSPVector3;
+namespace SP {
+struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
+    float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
+}; }
 struct VarMap {  // defined in SPEngine/SPArithmetica.cpp
     float GetVar(char const*);  // 0x007f2590
     void SetVar(char const*, float);  // 0x007f25c0
@@ -121,7 +126,6 @@ struct TerrainSphereS {
     float FUN_00f987f0();                                   // 0x00f987f0
 };
 struct MapSetS {
-    float GetHeightAt(const void* pos) const;               // 0x00f927c0
 };
 struct CameraVarMapS {
 };
@@ -344,7 +348,7 @@ float BezierEval(float* a, float* b, float* c, float* d, float p5, float p6)
 }
 
 // @ 0x00b0fd00
-void RotateTowards(float* out, float* a, float* b, float t)
+extern "C" void RotateTowards_00b0fd00(float* out, float* a, float* b, float t) throw(...)
 {
   (void)out; (void)a; (void)b; (void)t;
 }
@@ -388,7 +392,7 @@ void cTerrainCameraController_s00b1_0200::FUN_00b102c0()
     if (!grid) return;
     float a = ((TerrainSphereS*)grid)->FUN_00f987f0();
     void* set = vcall0<void*>(grid, 0xc);
-    float b = ((MapSetS*)set)->GetHeightAt(&m6c);
+    float b = ((SP::cTerrainMapSet*)set)->GetHeightAt((*(cSPVector3 const*)(&m6c)));
     float v = a;
     if (!(a <= b)) v = b;
     float h = m2b4 + v;
@@ -496,3 +500,10 @@ void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
     m2a0 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
     m2a4 = ((VarMap*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
 }
+
+// globals this file uses, with the values the game starts with
+float g_zero_s00b1_0200 = 0.0f;  // 0x01485378
+float g_edgeX = 0.0f;  // 0x0167bc14
+float g_edgeY = 0.0f;  // 0x0167bc18
+extern "C" { char g_167bc78[152]; }  // 0x0167bc78
+float g_kClamp = 0.0f;  // 0x0167bd10

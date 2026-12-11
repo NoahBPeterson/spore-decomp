@@ -11,6 +11,10 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetViewOffsetArgs(float, float);  // 0x007c4ad0
+    void SetViewWindowArgs(float, float);  // 0x007c4b00
+};
 
 #pragma warning(disable:4035)
 #pragma intrinsic(_InterlockedExchangeAdd, sqrt, fabs, tan)
@@ -22,33 +26,33 @@ using rw::graphics::Raster;
 typedef cSPMatrix4 ShadowMat44;
 
 // unnamed retail callees and globals (address in the comment)
-extern void* FUN_0067dd50();
+extern "C" void* Renderer_0067dd50() throw(...);
 extern "C" void* __cdecl FUN_0067dd60();                                                // 0x0067dd60
 extern "C" void* __cdecl F_67dd70();                                                    // 0x0067dd70
 extern "C" void  __cdecl F_777ae0(int cmd, void* p, int a);                             // 0x00777ae0
-extern "C" void  __cdecl F_6de020(void* tex, void* slot, int arg);                      // 0x006de020
+extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg) throw(...);                      // 0x006de020
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
-extern "C" void  __cdecl F_6a10c0(void* bag, int id, void* out1);                       // 0x006a10c0
+extern "C" void  __cdecl GetPropertyAsVector2(void* bag, int id, void* out1) throw(...);                       // 0x006a10c0
 extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);                       // 0x0040cf10
 extern "C" void  __cdecl F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
 
 extern void* g_15fd918;             // 0x015fd918
 int g_1633c90 = 0;             // 0x01633c90
-int g_153a2e8 = 1075847424;             // 0x0153a2e8
-extern int   g_Unk153a2e8;          // 0x0153a2e8
+extern "C" int g_Unk153a2e8 = 1075847424;             // 0x0153a2e8
+extern "C" int   g_Unk153a2e8;          // 0x0153a2e8
 int g_table1633e34[6];      // 0x01633e34
-extern const float g_1486110;       // 0x01486110
+extern "C" const float g_f1486110;       // 0x01486110
 extern const float g_13ec4d0;       // 0x013ec4d0
-extern const float g_1485720;       // 0x01485720
+extern "C" const float DAT_01485720;       // 0x01485720
 extern const float g_13ef61c;       // 0x013ef61c
 extern const float g_13eb1bc;       // 0x013eb1bc
-extern const float g_1488874;       // 0x01488874
+extern "C" const float k1488874;       // 0x01488874
 extern const float g_140e968;       // 0x0140e968
 extern const float g_140e964;       // 0x0140e964  1/32
-extern const float g_153a108;       // 0x0153a108  pi
+extern "C" const float g_FovToTan;       // 0x0153a108  pi
 extern const float g_13eb95c;       // 0x013eb95c  3.0
 extern const float g_13f8698;       // 0x013f8698  7.0
-extern const float g_1471064;       // 0x01471064
+extern const float DAT_01471064;       // 0x01471064
 float g_140e8f8 = 1.5f;             // 0x0140e8f8
 
 extern unsigned int g_stageFlags;   // 0x016fa3a8
@@ -75,7 +79,7 @@ extern int g_16fa1a0, g_16fa19c, g_16fa1a4;
 extern int g_16fa248, g_16fa244, g_16fa24c;
 extern int g_16fa210, g_16fa20c, g_16fa214;
 
-extern const float g_FovToTan;      // 0x0153a108
+extern "C" const float g_FovToTan;      // 0x0153a108
 extern const float g_DotToStrength; // 0x0153a2f0
 extern const float g_BiasScale;     // 0x01633bc4
 extern const bool  g_UseViewWindow; // 0x0153a2ec
@@ -90,14 +94,14 @@ static __forceinline void SetVec3(Vec3& out, float px, float py, float pz) {
     _ReadWriteBarrier();
     out.x = px; out.y = py; out.z = pz;
 }
-extern const Vec3  g_CameraBase;    // 0x01633bd0
-extern const Vec3  g_AxisUp;        // 0x0153a124
+extern "C" const Vec3  g_CameraBase;    // 0x01633bd0
+extern "C" const Vec3  g_AxisUp;        // 0x0153a124
 
 struct Mat33 {
     float m[9];
     Mat33(const Mat33& o);          // 0x0041cb40
 };
-extern const Mat33 g_IdentityRot;   // 0x01633d14
+extern "C" const Mat33 g_IdentityRot;   // 0x01633d14
 
 namespace SP {
 unsigned int ColorRGBAToU32(const float* c);   // 0x004580c0
@@ -324,7 +328,7 @@ struct BoolFlagHolder {
 
 extern cPropertyList* g_AppProperties; // 0x015fd918
 void* Graphics_67dd60();
-void* Graphics_67dda0();
+extern "C" void* GraphicsSystem_0067dda0() throw(...);
 
 static void AssignRef(void** slot, void* p);  // 0x00780270
 
@@ -469,7 +473,7 @@ void ShadowWorld::Init(int)
 
     mShadowDB = CreateRaster(width, width, 1, 2, 0x50);
 
-    void* g = Graphics_67dda0();
+    void* g = GraphicsSystem_0067dda0();
     int rid[2];
     ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rid, width, width, 0x15, 0, 0xd24f7, 0);
     mShadowMapRectIDs[1].a = rid[0];
@@ -808,9 +812,9 @@ struct ShadowSub {
 
 void  EastlDeallocate(void* p, int a);
 void  __fastcall FUN_00781a60(Vec12* self, int dummy, const Vec12* src);
-E36*  FUN_00781b80(E36* first, E36* last, E36* dst);
-void  FUN_00781cb0(E36* first, E36* last, E36* dst);
-void  FUN_00782470(E36* first, E36* last, E36* dst);
+extern "C" E36*  Func_00781B80(E36* first, E36* last, E36* dst) throw(...);
+extern "C" void  Func_00781CB0(E36* first, E36* last, E36* dst) throw(...);
+extern "C" void  Func_00782470(E36* first, E36* last, E36* dst) throw(...);
 void  __fastcall FUN_00782270(Vec12* self, int dummy, const Vec12* src);
 void  __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src);
 void  __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* value);
@@ -846,23 +850,23 @@ ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld*
     if (count > 0) {
         Element174* e = &self->mElems[0];
         for (int i = 0; i < count; ++i) {
-            e->F_7c4dd0(0);
-            e->F_7c4a60(vec);
-            e->F_7c3ce0(0xa, 0);
-            e->F_7c3c20((void*)0x153a208);
-            e->F_7c4b00(1.0f, 1.0f);
+            ((SP::cViewer*)e)->Init(0);
+            ((SP::cViewer*)e)->SetViewport((*(EA::RectT<int> const*)(vec)));
+            ((SP::cViewer*)e)->SetRenderType(0xa, 0);
+            ((SP::cViewer*)e)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
+            ((cViewerOps*)e)->SetViewWindowArgs(1.0f, 1.0f);
             RectID* slot = &self->mWorld->mShadowMapRectIDs[0];
             if (slot->a != -1) {
                 e->F_7c4be0(slot, 1);
-                e->F_7c3cc0(self->mWorld->mShadowDB);
+                ((SP::cViewer*)e)->SetDepthRaster(self->mWorld->mShadowDB);
             }
             ++e;
         }
     }
-    self->mOwner.F_7c4dd0(0);
-    self->mOwner.F_7c4a60(vec);
-    self->mOwner.F_7c3c20((void*)0x153a208);
-    self->mOwner.F_7c3cc0(0);
+    ((SP::cViewer*)&self->mOwner)->Init(0);
+    ((SP::cViewer*)&self->mOwner)->SetViewport((*(EA::RectT<int> const*)(vec)));
+    ((SP::cViewer*)&self->mOwner)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
+    ((SP::cViewer*)&self->mOwner)->SetDepthRaster(0);
 
     void* s = g_15fd918;
     if (s != 0) {
@@ -913,7 +917,7 @@ void __fastcall FUN_0077f210(ShadowWorldEditor* self)
 void __fastcall FUN_0077f2c0(ShadowWorldEditor* self, int index, void* arg2)
 {
     Element174* e = &self->mElems[index];
-    e->F_7c3c50(7);
+    ((SP::cViewer*)e)->Clear(7);
 
     ShadowWorld* w = self->mWorld;
     F_777ae0(0x223, &w->mUnk44, 0);
@@ -944,11 +948,11 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
     ShadowWorld* w = self->mWorld;
 
     self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
-    self->mOwner.F_7c3c50(7);
-    if (self->mOwner.F_7c4fd0()) {
+    ((SP::cViewer*)&self->mOwner)->Clear(7);
+    if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
         F_777ae0(0x201, 0, 0);
-        F_6de020(tex, w->mShadowMaps[0], c);
-        self->mOwner.F_7c3c10();
+        DrawFullscreenQuad(tex, w->mShadowMaps[0], c);
+        ((SP::cViewer*)&self->mOwner)->EndUpdate();
     }
 
     if (self->mFlag46c) {
@@ -956,18 +960,18 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
         void* tex2 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr2)[0x28 / 4])(mgr2, 0x52d76551);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b + 2], 1);
-        if (self->mOwner.F_7c4fd0()) {
-            F_6de020(tex2, w->mShadowBasisMaps[a][b], c);
-            self->mOwner.F_7c3c10();
+        if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
+            DrawFullscreenQuad(tex2, w->mShadowBasisMaps[a][b], c);
+            ((SP::cViewer*)&self->mOwner)->EndUpdate();
         }
 
         void* mgr3 = F_67dd70();
         void* tex3 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr3)[0x28 / 4])(mgr3, 0x356a4c94);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
-        if (self->mOwner.F_7c4fd0()) {
-            F_6de020(tex3, w->mShadowBasisMaps[a][b + 2], c);
-            self->mOwner.F_7c3c10();
+        if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
+            DrawFullscreenQuad(tex3, w->mShadowBasisMaps[a][b + 2], c);
+            ((SP::cViewer*)&self->mOwner)->EndUpdate();
         }
     }
 }
@@ -978,9 +982,9 @@ void ShadowCtx::FUN_0077f510(int v)
     if (f218 == v)
         return;
     if (f04 && f1b4) {
-        ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)FUN_0067dd50();
+        ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)Renderer_0067dd50();
         m->f50(f218);
-        m = (ShadowGraphicsMgr*)FUN_0067dd50();
+        m = (ShadowGraphicsMgr*)Renderer_0067dd50();
         m->f4c(f1b4, v, 0);
     }
     f218 = v;
@@ -1005,11 +1009,11 @@ void __fastcall FUN_0077f640(char* p)
 {
     if (p[0xd] && *(int*)(p + 0x1bc)) {
         if (p[0xc] && p[0xe]) {
-            ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)FUN_0067dd50();
+            ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)Renderer_0067dd50();
             m->f4c(*(int*)(p + 0x1bc), *(int*)(p + 0x220), 0);
             return;
         }
-        ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)FUN_0067dd50();
+        ShadowGraphicsMgr* m = (ShadowGraphicsMgr*)Renderer_0067dd50();
         m->f50(*(int*)(p + 0x220));
     }
 }
@@ -1017,9 +1021,9 @@ void __fastcall FUN_0077f640(char* p)
 // @ 0x0077f6a0
 void __fastcall FUN_0077f6a0(ShadowWorld* self)
 {
-    self->mF1c8 = g_1486110;
+    self->mF1c8 = g_f1486110;
     self->mF1cc = g_13ec4d0;
-    self->mF1d8 = g_1485720;
+    self->mF1d8 = DAT_01485720;
     self->mI1d0 = 0;
     self->mI1d4 = 0;
     self->mI1dc = 2;
@@ -1033,10 +1037,10 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
     self->mI1fc = 1;
     self->mI200 = 0x140e914;
     self->mF204 = g_13ef61c;
-    self->mF208 = g_1485720;
+    self->mF208 = DAT_01485720;
     self->mF20c = g_13eb1bc;
-    self->mF210 = g_1485720;
-    self->mF214 = g_1488874;
+    self->mF210 = DAT_01485720;
+    self->mF214 = k1488874;
     self->mF218 = 0.0f;
     self->mF21c = 0.0f;
     self->mReady = 0;
@@ -1051,7 +1055,7 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
     if (!self->mReady)
         return;
 
-    F_6a10c0(bag, 0x27f36b9, &self->mF1c8);
+    GetPropertyAsVector2(bag, 0x27f36b9, &self->mF1c8);
     F_6a08b0(bag, 0x27f36ba, &self->mI1dc, &self->mI1e0);
     if (!self->mReady)
         return;
@@ -1063,9 +1067,9 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
         F_6a08b0(bag, 0x614a8f1, &self->mF1c8, &self->mI200);
 
     F_6a08b0(bag, 0x6148bad, &self->mI1fc, &self->mI200);
-    F_6a10c0(bag, 0x68ce755, &self->mI1d0);
+    GetPropertyAsVector2(bag, 0x68ce755, &self->mI1d0);
     F_40cf10(bag, 0x692e9aa, &self->mI1dc);
-    F_6a10c0(bag, 0x625e847, &self->mI1d4);
+    GetPropertyAsVector2(bag, 0x625e847, &self->mI1d4);
     F_40cf10(bag, 0x681a110, &self->mF204);
     F_40cf10(bag, 0x5879278, &self->mF208);
     F_40cf10(bag, 0x5879279, &self->mF20c);
@@ -1176,7 +1180,7 @@ void __cdecl FUN_0077fbb0()
     static const unsigned int kRasterName = 0x7543c109u;
 
     ShadowGraphicsMgr* mgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-    RasterRef* ref = mgr->create(kRasterName, (unsigned int)g_153a2e8, 0x40, 2, 1, 8, 0x15, 0);
+    RasterRef* ref = mgr->create(kRasterName, (unsigned int)g_Unk153a2e8, 0x40, 2, 1, 8, 0x15, 0);
 
     if (ref)
         _InterlockedIncrement(&ref->mRefCount);
@@ -1191,24 +1195,24 @@ void __cdecl FUN_0077fbb0()
         unsigned int* row0 = (unsigned int*)locked.pixelData;
         unsigned int* row1 = (unsigned int*)((char*)locked.pixelData + 0x100);
         for (unsigned int i = 0; i < 0x40; ++i) {
-            float t = ((float)(int)i + g_1471064) * g_140e964;
-            float a = g_153a108 * t;
+            float t = ((float)(int)i + DAT_01471064) * g_140e964;
+            float a = g_FovToTan * t;
             float b = a * g_13eb95c;
 
             float c0[4];
-            c0[0] = (cosf(a) + 1.0f) * g_1471064;
-            c0[1] = (cosf(b) + 1.0f) * g_1471064;
-            c0[2] = (sinf(a) + 1.0f) * g_1471064;
-            c0[3] = (sinf(b) + 1.0f) * g_1471064;
+            c0[0] = (cosf(a) + 1.0f) * DAT_01471064;
+            c0[1] = (cosf(b) + 1.0f) * DAT_01471064;
+            c0[2] = (sinf(a) + 1.0f) * DAT_01471064;
+            c0[3] = (sinf(b) + 1.0f) * DAT_01471064;
             row0[i] = SP::ColorRGBAToU32(c0);
 
-            float d = a * g_1486110;
+            float d = a * g_f1486110;
             float e = a * g_13f8698;
             float c1[4];
-            c1[0] = (cosf(d) + 1.0f) * g_1471064;
-            c1[1] = (cosf(e) + 1.0f) * g_1471064;
-            c1[2] = (sinf(d) + 1.0f) * g_1471064;
-            c1[3] = (sinf(e) + 1.0f) * g_1471064;
+            c1[0] = (cosf(d) + 1.0f) * DAT_01471064;
+            c1[1] = (cosf(e) + 1.0f) * DAT_01471064;
+            c1[2] = (sinf(d) + 1.0f) * DAT_01471064;
+            c1[3] = (sinf(e) + 1.0f) * DAT_01471064;
             row1[i] = SP::ColorRGBAToU32(c1);
         }
 
@@ -1229,7 +1233,7 @@ void __cdecl FUN_0077fbb0()
 void __cdecl FUN_0077fde0()
 {
     ShadowGraphicsMgr* mgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-    RasterRef* ref = mgr->create((unsigned int)g_1633c90, (unsigned int)g_153a2e8,
+    RasterRef* ref = mgr->create((unsigned int)g_1633c90, (unsigned int)g_Unk153a2e8,
                                  0x40, 1, 1, 8, 0x15, 0);
 
     if (ref)
@@ -1244,7 +1248,7 @@ void __cdecl FUN_0077fde0()
     if (ref->mRaster->Lock(2, 0, locked)) {
         unsigned int* row = (unsigned int*)locked.pixelData;
         for (int i = 0; i < 0x40; ++i) {
-            float t = ((float)i + g_1471064) * g_140e968;
+            float t = ((float)i + DAT_01471064) * g_140e968;
             float c[4];
             c[0] = t;
             c[1] = t * t;
@@ -1621,7 +1625,7 @@ Vec12* Vec12::Assign(const Vec12& src)
         E12* fresh = Allocate(newCount, src.begin, src.end);
         DestroyRange(begin, end);
         if (begin && ((int*)begin)[-1] != 0)
-            EastlFree(begin);
+            operator delete[](begin);
         cap = fresh + newCount;
         begin = fresh;
         end = fresh + newCount;
@@ -1670,7 +1674,7 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
         tmp.a = end[-1].a;
         tmp.b = end[-1].b;
         tmp.c = end[-1].c;
-        FUN_00782470((E36*)pos, end - 1, end);
+        Func_00782470((E36*)pos, end - 1, end);
         E36* dst = (E36*)pos;
         dst->p0 = value->p0;
         FUN_00782270(&dst->v, 0, &value->v);
@@ -1685,8 +1689,8 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
     int alloc = cap * sizeof(E36);
     E36* buf = (E36*)EastlAllocate(alloc, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    E36* e1 = FUN_00781b80(vec->begin, (E36*)pos, buf);
-    FUN_00781cb0(vec->begin, (E36*)pos, buf);
+    E36* e1 = Func_00781B80(vec->begin, (E36*)pos, buf);
+    Func_00781CB0(vec->begin, (E36*)pos, buf);
     if (e1) {
         e1->p0 = value->p0;
         FUN_00781a60(&e1->v, 0, &value->v);
@@ -1695,8 +1699,8 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
         e1->c = value->c;
     }
     E36* oldEnd = vec->end;
-    E36* e2 = FUN_00781b80((E36*)pos, oldEnd, e1 + 1);
-    FUN_00781cb0((E36*)pos, oldEnd, e1 + 1);
+    E36* e2 = Func_00781B80((E36*)pos, oldEnd, e1 + 1);
+    Func_00781CB0((E36*)pos, oldEnd, e1 + 1);
     if (vec->begin && ((int*)vec->begin)[-1] != 0)
         EastlDeallocate(vec->begin, 0);
     vec->end = e2;
@@ -1721,3 +1725,9 @@ void __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src)
         FUN_00782860(vec, 0, end, src);
     }
 }
+
+// globals this file uses, with the values the game starts with
+int g_16f966c = 0;  // 0x016f966c
+int g_16f9670 = 0;  // 0x016f9670
+int g_16f967c = 0;  // 0x016f967c
+int g_16f9680 = 0;  // 0x016f9680

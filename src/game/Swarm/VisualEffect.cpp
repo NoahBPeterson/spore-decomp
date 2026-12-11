@@ -60,15 +60,15 @@ static inline uint32_t ReadBitset32(const unsigned char (&bits)[4])
 }
 
 // Retail constants, vtables, and external helpers (address in comment).
-extern const float g_one;                            // 0x01485720 (1.0f)
+extern "C" const float DAT_01485720;                            // 0x01485720 (1.0f)
 extern const float g_zero;                           // 0x013eb1bc (0.0f)
-extern const Vector3f g_defaultPosition;             // 0x01677a2c
-extern const Vector3f g_defaultWorldUp;              // 0x01677a04
+extern "C" const Vector3f g_defaultPosition;             // 0x01677a2c
+extern "C" const Vector3f g_defaultWorldUp;              // 0x01677a04
 extern const float g_defaultRangeMin;                // 0x016779fc
 extern const float g_defaultRangeMax;                // 0x01677a00
 extern const uint32_t g_defaultRangeMinBits;         // 0x016779fc
 extern const uint32_t g_defaultRangeMaxBits;         // 0x01677a00
-extern const cSPMatrix3 g_identityMatrix3;           // 0x01677ad8
+extern "C" const cSPMatrix3 g_identityMatrix3;           // 0x01677ad8
 extern const float g_prerollTimeStep;                // 0x01457e0c
 
 extern void* g_visualEffectVtable;                   // 0x01457e50
@@ -305,7 +305,6 @@ typedef char sizeof_check_VisualEffectRetail[(sizeof(VisualEffectRetail) == 0x18
 
 struct Matrix3Storage {
     float m[9];
-    void Assign(const void* src); // 0x0041cb40
 };
 typedef char sizeof_check_Matrix3Storage[(sizeof(Matrix3Storage) == 0x24) ? 1 : -1];
 
@@ -422,7 +421,7 @@ float EA::Swarm::SmoothStepClamp(float x, float lo, float hi)
 void VisualEffectRetail::Init(IEffectsWorldMethods* world, EA::Swarm::cIEffectsManager* mgr,
                               EffectParamsRetail* params)
 {
-    float one = g_one;
+    float one = DAT_01485720;
 
     mFlags = 0;
     mCurrentLOD = 0;
@@ -1002,7 +1001,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mCurrentLOD = 0;
     mCurrentRange.x = g_defaultRangeMin;
     mCurrentRange.y = g_defaultRangeMax;
-    float one = g_one;
+    float one = DAT_01485720;
     mLODDistanceScale = one;
     mNotifyMessageID = 0;
     mNotifyMessageUserData = 0;
@@ -1013,31 +1012,31 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mRigidTransform.mTranslation.y = g_defaultPosition.y;
     mRigidTransform.mTranslation.z = g_defaultPosition.z;
     mRigidTransform.mScale = one;
-    mRigidTransform.mRotation.Assign(&g_identityMatrix3);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mRigidTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
 
     mSourceTransform.mFlags = 0;
     mSourceTransform.mModificationCount = 0;
     mSourceTransform.mTranslation.x = g_defaultPosition.x;
     mSourceTransform.mTranslation.y = g_defaultPosition.y;
     mSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mSourceTransform.mScale = g_one;
-    mSourceTransform.mRotation.Assign(&g_identityMatrix3);
+    mSourceTransform.mScale = DAT_01485720;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mSourceTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
 
     mCmptRigidTransform.mFlags = 0;
     mCmptRigidTransform.mModificationCount = 0;
     mCmptRigidTransform.mTranslation.x = g_defaultPosition.x;
     mCmptRigidTransform.mTranslation.y = g_defaultPosition.y;
     mCmptRigidTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptRigidTransform.mScale = g_one;
-    mCmptRigidTransform.mRotation.Assign(&g_identityMatrix3);
+    mCmptRigidTransform.mScale = DAT_01485720;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mCmptRigidTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
 
     mCmptSourceTransform.mFlags = 0;
     mCmptSourceTransform.mModificationCount = 0;
     mCmptSourceTransform.mTranslation.x = g_defaultPosition.x;
     mCmptSourceTransform.mTranslation.y = g_defaultPosition.y;
     mCmptSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptSourceTransform.mScale = g_one;
-    mCmptSourceTransform.mRotation.Assign(&g_identityMatrix3);
+    mCmptSourceTransform.mScale = DAT_01485720;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mCmptSourceTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_identityMatrix3)));
 
     float zero = g_zero;
     mComponentRecs.mpBegin = 0;

@@ -83,7 +83,7 @@ struct AdapterBaseView_713fd0 : ADI0_713fd0, ADI1_713fd0 {
     ADSub_713fd0 mSub;    // +0x0c
     ~AdapterBaseView_713fd0();
 };
-extern char g_spIndexObj;                               // 0x162A2E8
+extern "C" char g_spIndexObj;                               // 0x162A2E8
 extern char g_spAdapterObj;                             // 0x162A3A0
 void* g_spDispatchCallback = 0;                      // 0x162A2FC
 bool __cdecl CompileVertexAndPixelShaders();            // 0x713CB0
@@ -149,14 +149,14 @@ int __cdecl InvalidMaterialDispatchCallback()
     clipA = g_spClipMatrix;
 
     // 0.5 is a float constant here, unlike the 1.0 which is a double.
-    extern const float g_halfConst;                     // 0x1471064
+    extern const float DAT_01471064;                     // 0x1471064
     D3DXMatrixMultiplyTranspose(pmat, clipA, g_spClipMatrixB);
     __int64 t = g_spStopwatch.GetElapsedTimeCycles();
     float x = (float)t * g_spStopwatch.mfStopwatchCyclesToUnitsCoefficient;
     float zero = 0.0f;
     float y = x * g_spTimeScale;
     float sn = (float)sin((double)y + (double)y);
-    float s = (float)(((double)sn + 1.0) * g_halfConst);
+    float s = (float)(((double)sn + 1.0) * DAT_01471064);
     void* dev = g_spRenderDevice;
     void** vt = *(void***)dev;
     struct { float m0, m1, m2, m3; } consts;
@@ -178,7 +178,7 @@ int __cdecl InvalidMaterialDispatchCallback()
 
 // @ 0x00713f20
 namespace SP {
-void RegisterInvalidShader()
+extern "C" void RegisterInvalidShader() throw(...)
 {
     if (FUN_11fa000(0x7ffffffe))
         return;
@@ -213,3 +213,9 @@ void* Adapter20::Init()
 AdapterBaseView_713fd0::~AdapterBaseView_713fd0()
 {
 }
+
+// globals this file uses, with the values the game starts with
+void* gVertexShaderOut = 0;  // 0x0162a218
+uint32_t g_spPSShader = 0;  // 0x0162a21c
+float g_spClipMatrixB[16];  // 0x016f8be0
+extern "C" char g_spIndexObj = 0;  // 0x0162a2e8

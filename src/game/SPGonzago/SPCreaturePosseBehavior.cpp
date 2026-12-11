@@ -11,6 +11,9 @@
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void d1e0(int);  // 0x00c0d1e0
+};
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimationWithTarget(unsigned int, void*, int);  // 0x00c14910
 };
@@ -209,8 +212,6 @@ public:
     int   CountValid();                               // 0x00c0f570
     void  FUN_00c14750(int a);                        // 0x00c14750
     void  FUN_00c19940(int a);                        // 0x00c19940
-    void  FUN_00c0d1e0(const Vec3* p);                // 0x00c0d1e0
-    void  FUN_00c0b370(unsigned id);                  // 0x00c0b370
     int   PlayAnimation(unsigned id, int a, int b);                       // 0x00c12190
     int   InterruptAnimation(unsigned id, int a, int b);                  // 0x00c12310
     bool  AnimationFinished(int x) const;                                 // 0x00c123f0
@@ -223,7 +224,6 @@ public:
 }
 namespace SP {
 struct cGameNounManager_s00d7_0080 {
-    cSPCreatureBase_s00d7_0080* GetAvatar();                     // 0x00b1fdb0
 };
 }
 namespace SP {
@@ -303,7 +303,7 @@ void __fastcall FUN_00d6fef0(cBehaviorActor* this_, int unused)
 SP::Vec3* SP::WARN_AVATAR_memory_block::FindAnimTargetPosition(SP::Vec3* out, SP::cSPCreatureBase_s00d7_0080* self)
 {
     (void)this;
-    SP::cSPCreatureBase_s00d7_0080* avatar = ((cGameNounManager_s00d7_0080*)SP::NounManager())->GetAvatar();
+    SP::cSPCreatureBase_s00d7_0080* avatar = ((cSPCreatureBase_s00d7_0080*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
     SP::Vec3* ap = avatar->mLoco.GetPosition();
     out->x = ap->x;
     out->y = ap->y;
@@ -357,7 +357,7 @@ bool SP::WARN_AVATAR_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, i
         break;
     case 1: {
         SP::Vec3* p = ((SP::WARN_AVATAR_memory_block*)st)->FindAnimTargetPosition(&va, self);
-        self->FUN_00c0d1e0(p);
+        ((::CCB_s00c0_ce80*)self)->d1e0((int)(p));
         if (self->AnimationFinishedHandle(st[2]))
             return false;
         break;
@@ -371,7 +371,7 @@ bool SP::AVATAR_PARTY_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, i
 {
     if (st)
         st[2] = 0;
-    self->FUN_00c0b370(0x5406e32d);
+    ((SP::cSPCreatureBase*)self)->SetForcedIdleAnimation(0x5406e32d);
     st[1] = 0;
     return true;
 }

@@ -14,6 +14,21 @@ extern "C" char g_147a96c[];
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
+struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    void RefreshCards();  // 0x00b6f760
+    void Shutdown();  // 0x00b70070
+    void Dtor();  // 0x00b705a0
+};
+struct MMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    bool IsTracked(void*);  // 0x00b6f800
+};
+struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    int Erase(unsigned int*);  // 0x00b6faa0
+};
 void operator delete[](void*);  // 0x00f47380
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     float GetTraitProgress(bool) const;  // 0x00c75680
@@ -23,14 +38,13 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 };
 struct ARCObj;
 struct IRefLite;
-ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
+extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
-extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
-extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
+extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...); // 0x00829110
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 extern void* g_CreatureMissionManager;     // 0x00169e230
 
@@ -41,8 +55,7 @@ struct RectT_M { u32 a, b, c; };
 typedef void  (__thiscall *FnV0)(void*);
 static inline void** VTBL(void* p) { return *(void***)p; }
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
-extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
-extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
+extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...); // 0x00829110
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 struct NounVec {                           // cGameNounManager::GetGameDataVector result
     u32   mField00;                        // +0x00
@@ -55,7 +68,6 @@ struct PtrVec {                            // local eastl vector<void*> used by 
     void** mpBegin;                        // +0x00
     void** mpEnd;                          // +0x04
     void** mpCapacity;                     // +0x08
-    void ctor(u32 n, void* src);           // 0x00b93c60
 };
 struct BoolTag {                           // EASTL bool tag passed by value to the insert
     bool b;
@@ -96,7 +108,6 @@ struct HashTableU32 {                      // eastl hash_map<uint> sub-object (0
     u32   mField10;                        // +0x10
     u32   mField14;                        // +0x14
     u32   mField18;                        // +0x18
-    int   EraseU32(void* key);             // 0x00b6faa0
 };
 struct ARCList {                           // eastl vector<AutoRefCount<mission>>
     void* mpBegin;                         // +0x00
@@ -124,7 +135,6 @@ struct cARC {                              // EA::AutoRefCount<mission>
 struct cGameNounManager {
     void*     GetAvatar();                                     // 0x00b1fdb0
     void*     CreateNoun(u32 typeID);                          // 0x00b20c60
-    void      RemoveNoun(void* noun);                          // 0x00b225d0
     NounVec*  GetGameDataVector(u32,u32,u32,u32,u32);          // 0x00b21340
 };
 struct cTerrainEditor {
@@ -150,12 +160,8 @@ extern void* g_CreatureMissionManager;     // 0x00169e230
 class cSPMissionManagerBase {
 public:
     void  InitBase();                          // 0x00b70820   base ctor
-    void  TermBase();                          // 0x00b705a0   base dtor
     bool  WriteBase(void* stream);             // 0x00b6f570
     bool  ReadBase(void* stream);              // 0x00b6f5e0
-    void  RefreshCards();                      // 0x00b6f760
-    void  FUN_b70070();                        // 0x00b70070
-    bool  IsTrackedBase(void* p);              // 0x00b6f800
     void  NotifyAll();                         // 0x00b6f7d0
     void  FUN_b6f650(void* a, void* b);        // 0x00b6f650
 };
@@ -197,7 +203,7 @@ public:
 // @ 0x00d37ea0
 void cSPCreatureMissionManager::SetupNestMissionCard()
 {
-    RefreshCards();
+    ((MissionMgr*)this)->RefreshCards();
     cMissionCardPanel* panel = (cMissionCardPanel*)X_GetCardPanel();
     if (panel != 0 && mNestMission.mpObj != 0)
         ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mNestMission.mpObj, 0, 1, 1);
@@ -206,7 +212,7 @@ void cSPCreatureMissionManager::SetupNestMissionCard()
 // @ 0x00d37ed0
 void cSPCreatureMissionManager::ReleaseNestMission()
 {
-    FUN_b70070();
+    ((MissionMgr*)this)->Shutdown();
     if (mNestMission.mpObj != 0)
     {
         void* p = mNestMission.mpObj;
@@ -220,7 +226,7 @@ bool cSPCreatureMissionManager::IsTracked(void* p)
 {
     if (p == mNestMission.mpObj)
         return true;
-    return IsTrackedBase(p);
+    return ((MMgr*)this)->IsTracked(p);
 }
 
 // @ 0x00d37f50
@@ -236,7 +242,7 @@ void* cSPCreatureMissionManager::ScalarDeletingDtor(u32 flags)
     if (mNestMission.mpObj != 0)
         ((FnV0)VTBL(mNestMission.mpObj)[1])(mNestMission.mpObj);
 
-    TermBase();
+    ((MissionMgr*)this)->Dtor();
 
     if ((flags & 1) != 0)
         operator delete[](this);
@@ -335,9 +341,9 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
     NounVec* v = nm->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00d384b0, 0x00b1e500, 0x1406a572);
 
     PtrVec local;
-    local.ctor((u32)(v->mpEnd - v->mpBegin), &v->mField10);
+    ((::V_00b93c60*)&local)->init((u32)(v->mpEnd - v->mpBegin), (int)(&v->mField10));
 
-    X_FUN_00829110(&local, v->mpBegin, v->mpEnd, local.mpEnd, nm);
+    UninitCopyRefs_00829110(&local, v->mpBegin, v->mpEnd, local.mpEnd, nm);
 
     for (void** it = local.mpBegin; it != local.mpEnd; ++it)
     {
@@ -357,9 +363,9 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
         // drop it from both hash maps
         mSpeciesMissions.Erase((u32*)((cMission*)noun)->FUN_c2e7a0());
         if (*(void**)((char*)noun + 0x78) != 0)
-            mCreatureMissions.EraseU32((u32*)((char*)noun + 0x78));
+            ((StratMapErase*)&mCreatureMissions)->Erase((u32*)((char*)noun + 0x78));
 
-        nm->RemoveNoun(noun);
+        ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)noun);
 
         if (mDisplayedSpeciesMission.mpObj == noun)
         {
@@ -395,14 +401,14 @@ float FUN_00d386a0()
     if (0.0f < total)
         t = (a - b) / total;
 
-    if (X_GlobalGet() != 0)
-        t = t + ((Cls_e3f7a0*)X_GlobalGet())->F(0xa426730b);
+    if (SP::Adjectives() != 0)
+        t = t + ((Cls_e3f7a0*)SP::Adjectives())->F(0xa426730b);
 
     return SseClamp(t, -1.0f, 1.0f);
 }
 
 // @ 0x00d38780
-u32 FUN_00d38780()
+extern "C" u32 FUN_00d38780() throw(...)
 {
     float f = FUN_00d386a0();
     if (f >= 0.33333334f)
@@ -411,3 +417,6 @@ u32 FUN_00d38780()
         return 0xfd159d91;
     return 0xb9de15f2;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_CreatureMissionManager = 0;  // 0x0169e230

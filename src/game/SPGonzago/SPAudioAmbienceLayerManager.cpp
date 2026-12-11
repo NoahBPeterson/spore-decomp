@@ -17,6 +17,18 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSPVector3;
+namespace SP {
+struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
+    float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
+}; }
+namespace eastl { struct rbtree_node_base; }
+struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
+    void FreeBuffer();  // 0x004237d0
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 struct AmbienceTagList;
 struct ObstaclePoint;
 struct PointerVec;
@@ -100,8 +112,7 @@ struct TagMap {
     uint8_t  pad11[3];
     uint32_t mUnk14;     // +0x14
     void find(void* result, void* key);              // 0x00e5c780
-    void DoNukeSubtree(void* node);                  // 0x009a9600
-    void Destroy() { DoNukeSubtree(mRootNode); }     // the inlined eastl::rbtree destructor body
+    void Destroy() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mRootNode); }     // the inlined eastl::rbtree destructor body
 };
 struct Config {
     virtual void s0();
@@ -267,13 +278,11 @@ struct cAmbienceLayerManager {
     uint8_t         mCurveB[0x364];               // +0x450 (ResponseCurve)
     uint8_t         mItSamplePts[0x40];           // +0x7b4
 };
-void*       EA_GetSystemAT(void);                       // 0x00a206f0
+extern "C" void*       GetSystemAT(void) throw(...);                       // 0x00a206f0
 void*       __cdecl EA_ConvertToString8(void*, const int*);   // 0x0093c570
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {
     void  FUN_00e9e220();                        // 0x00e9e220
-    void  FUN_00e9faa0(void* s);                 // 0x00e9faa0
-    void  FUN_00e9fbc0();                        // 0x00e9fbc0
     void  FUN_00e9fca0();                        // 0x00e9fca0 (SetupLayers)
     void  SetWindow(IWnd* w);                    // 0x00e9fe90 (cWindowPulse::SetWindow)
     void  SetMusicNote(void* m);                 // 0x00ea2d50 (cCityMusicNoteEditor::SetMusic)
@@ -311,8 +320,7 @@ struct String16 {                    // eastl::basic_string<wchar_t>: 0x0c bytes
     wchar_t* mpEnd;                  // +0x04
     wchar_t* mpCapacity;             // +0x08
     String16(const wchar_t* p, const Alloc& a = Alloc());  // 0x0041df50 (by value: sret)
-    void FreeBuffer();                                     // 0x004237d0
-    ~String16() { FreeBuffer(); }
+    ~String16() { ((WString*)this)->FreeBuffer(); }
 };
 struct LinkStringMap {               // vector_map<unsigned int, String8, less<unsigned int>>
     String8* mpBegin;                // +0x00
@@ -377,7 +385,7 @@ struct Ctx40 {
 
 // ---- items of slice s00e9ed80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);              // 0x011e0744
-extern char g_eastlAllocator;                            // 0x013ebb38
+extern "C" char kEastlAllocFile;                            // 0x013ebb38
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -424,7 +432,7 @@ template <class T> struct SPVec4
         }
     }
 };
-void* operator new(unsigned size, const char* tag, int a, int b, void* c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete[](void* p);                                                  // 0x00f47380
 struct cSPVector3_s00e9_ed80
 {
@@ -456,7 +464,6 @@ struct TagTree
 struct ResponseCurve
 {
     uint8_t pad[0x364];                                  // +0x000 (fixed data array)
-    float GetOutputValue(float x) const;                 // 0x00a1a110 (ret 4)
 };
 struct cAmbienceLayerManager_s00e9_ed80;
 struct IHandler
@@ -526,11 +533,9 @@ public:
     bool  InsertTag(uint32_t key, float x, float y, float z, uint32_t id);              // @ 0x00e9f9c0
     bool  FUN_00e9faa0(const char* name);                                               // @ 0x00e9faa0
     void  ResetCubeMap();                                                               // @ 0x00e9fbc0
-    void  DestroyCubeMap();                                                             // 0x00e9e350
     void  GenerateDynamicAmbienceTagsBegin();                                           // 0x00e9dd80
     void  RemoveDynamicTags();                                                          // 0x00e9ea40
     bool  FUN_00e9dd20(uint32_t hash);                                                  // 0x00e9dd20
-    bool  FUN_00e9ed00(cAmbienceTag_s00e9_ed80* tag);                                              // 0x00e9ed00
     void  SamplePointsRebuild();                                                        // 0x00e9ed80
     void  FUN_00e9e8f0(cAmbienceLayer** pos, cAmbienceLayer** pValue);                  // 0x00e9e8f0
 };
@@ -560,7 +565,6 @@ public:
     float    mfWaterHeight;                              // +0x3c
     float    mfWaterDelta;                               // +0x40
     float    mfBeachHeight;                              // +0x44
-    float GetHeightAt(const cSPVector3_s00e9_ed80* pSample);        // 0x00f927c0 (ret 4)
 };
 struct cTerrainSample
 {
@@ -608,7 +612,6 @@ struct SampleVec
 };
 struct cObMgr_s00e9_f480 {
 };
-cObMgr_s00e9_f480* __cdecl FUN_00b3d3c0();                 // 0x00b3d3c0
 struct LARGE_INTEGER_T { __int64 QuadPart; };
 extern "C" int __stdcall QueryPerformanceCounter_(LARGE_INTEGER_T* p);   // kernel32
 struct EAStopwatch
@@ -1008,7 +1011,7 @@ void Vector3Vec::DoInsertValue(Vector3* position, const Vector3& value)
     const int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
     Vector3* const pNewData = nNewSize
         ? (Vector3*)operator new(nNewSize * sizeof(Vector3), "Simulator", 0, 0,
-                                 &g_eastlAllocator, 0xd1)
+                                 &kEastlAllocFile, 0xd1)
         : 0;
 
     Vector3* const pBegin = mpBegin;
@@ -1139,7 +1142,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
         pLayerProxy->v00();
 
     SampleVec samples;
-    ((cObstacleManager*)FUN_00b3d3c0())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
+    ((cObstacleManager*)SP::ObstacleManager())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
     unsigned nSamples = (unsigned)(samples.mpEnd - samples.mpBegin);
 
     for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)
@@ -1159,7 +1162,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
             cTerrainMapSet* pMap = pSurface->GetMap();
             float height = (pMap->mfBeachHeight + pMap->mfWaterHeight) * pMap->mfMaxHeight
                          + pMap->mfRadius;
-            float terrainH = pSurface->GetMap()->GetHeightAt(mItSamplePts);
+            float terrainH = ((SP::cTerrainMapSet*)pSurface->GetMap())->GetHeightAt((*(cSPVector3 const*)(mItSamplePts)));
             if (terrainH < height)
                 InsertDynamicTag(&mDynamicViewTagsIterator, mItSamplePts, 0x9a1731dc);
         }
@@ -1213,8 +1216,8 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
             {
             case 0:
             {
-                float a = mCurveSampleRadius.GetOutputValue(mfSampleRadius);
-                float b = mCurveDistanceBetween.GetOutputValue(mfSampleRadius);
+                float a = ((EA::Audio::ResponseCurve*)&mCurveSampleRadius)->GetOutputValue(mfSampleRadius);
+                float b = ((EA::Audio::ResponseCurve*)&mCurveDistanceBetween)->GetOutputValue(mfSampleRadius);
                 if (mbDirty != 0 || a != mfRingRadius || b != mfRingStep)
                 {
                     mfRingRadius = a;
@@ -1278,7 +1281,7 @@ bool cAmbienceLayerManager_s00e9_ed80::InsertTag(uint32_t key, float x, float y,
     tag->mPosition = pos;
     tag->mType = id;
     tag->mInstanceId = key;
-    return FUN_00e9ed00(tag);
+    return ((cAmbLayer*)this)->FUN_00e9ed00((cAmbienceTag*)tag);
 }
 
 // @ 0x00e9faa0
@@ -1328,7 +1331,7 @@ bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
 // @ 0x00e9fbc0
 void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
 {
-    DestroyCubeMap();
+    ((cAmbLayer*)this)->DestroyCubeMap();
     int nFaces = mnCubeMapSize * mnCubeMapSize * 6;
     mCubeMapFaces.resize(nFaces);
     for (int i = 0; i < nFaces; ++i)
@@ -1336,7 +1339,7 @@ void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
         PtrVec100* pList = new ("Audio", 0, 0, 0, 0) PtrVec100();
         if ((uint32_t)(pList->mpCapacity - pList->mpBegin) < 100)
         {
-            void** pNew = (void**)operator new(400, "Simulator", 0, 0, &g_eastlAllocator, 0xd1);
+            void** pNew = (void**)operator new(400, "Simulator", 0, 0, &kEastlAllocFile, 0xd1);
             memcpy(pNew, pList->mpBegin, (char*)pList->mpEnd - (char*)pList->mpBegin);
             if (pList->mpBegin != 0)
                 operator delete[](pList->mpBegin);
@@ -1368,7 +1371,7 @@ bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx)
     for (int i = 0; i < count; ++i) {
         void* tmp = 0;
         void* s = EA_ConvertToString8(&tmp, (const int*)iter);
-        ((Thiscall*)self)->FUN_00e9faa0(*(void**)s);
+        ((cAmbienceLayerManager_s00e9_ed80*)self)->FUN_00e9faa0((char const*)(*(void**)s));
         if (tmp)
             operator delete[](tmp);
         iter = (char*)iter + 0x10;
@@ -1380,7 +1383,7 @@ bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx)
 char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
 {
     (void)edx;
-    AudioSystem* sys = (AudioSystem*)EA_GetSystemAT();
+    AudioSystem* sys = (AudioSystem*)GetSystemAT();
     IConfiguration* cfg = self->mpConfiguration;
     if (cfg) {
         self->mpConfiguration = 0;
@@ -1394,7 +1397,11 @@ char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
     self->mpConfiguration->Slot30(0xf5a18499, (void**)&self->mItSamplePts);
     ((ResponseCurve_s00a1_a590*)(void*)self->mCurveA)->InitFromConfiguration(self->mpConfiguration, 0xdc079eb6);
     ((ResponseCurve_s00a1_a590*)(void*)self->mCurveB)->InitFromConfiguration(self->mpConfiguration, 0x2f826725);
-    ((Thiscall*)self)->FUN_00e9fbc0();
+    ((cAmbienceLayerManager_s00e9_ed80*)self)->ResetCubeMap();
     ((Thiscall*)self)->FUN_00e9fca0();
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t gAmbCheatArg = 0x626d61u;  // 0x01487138
+cAmbienceTag* gTagFreeListHead = 0;  // 0x016c6a04

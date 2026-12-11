@@ -11,6 +11,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/ArgScript/cIParser.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
+struct FPWatcherObj_s0092_f5d0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetOwner(int, int);  // 0x0092f5d0
+};
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
@@ -33,7 +36,7 @@ void* __cdecl MakeFileNotifyNode(int* key);                                // 0x
 void  __cdecl HashDoRehash(void* bucketArray, int n);                      // 0x0083f9b0
 void  __cdecl HashFindFileNotify(void* self, void* out, void* key);        // 0x007e2ea0
 int   __cdecl HashFindNode(const void* key, void* node);                   // 0x00554fb0
-int*  __cdecl DestroySpecsRange(int* first, int* last);                    // 0x009fc390
+extern "C" int*  __cdecl FUN_009fc390(int* first, int* last) throw(...);                    // 0x009fc390
 void** __fastcall PairCtorRefPtr(void** self, int, void** src, int* val);  // 0x0083fa80
 void** __fastcall InputFileSpecCopy(void** self, int, void** src);         // 0x0083fae0
 void  __cdecl MakeCaseInsensitive2(const char* p, eastl::string8* s);      // 0x00840cc0
@@ -56,7 +59,7 @@ struct ParseFilesMessage {
 };
 
 // Win32 / FileWatcher declarations
-extern "C" unsigned GetCurrentThreadIdCallback();               // 0x00922930
+extern "C" unsigned FUN_00922930() throw(...);               // 0x00922930
 extern void* g_pfnTable;             // 0x01668f20
 extern void* g_pfnReadDirectory;     // 0x00fcc210
 extern char  g_vtbl_143e540;         // primary vtable
@@ -86,7 +89,7 @@ extern "C" __declspec(dllimport) HANDLE __stdcall FindFirstChangeNotificationW(c
 extern "C" __declspec(dllimport) BOOL   __stdcall FindNextChangeNotification(HANDLE);
 extern "C" __declspec(dllimport) BOOL   __stdcall FindCloseChangeNotification(HANDLE);
 extern "C" __declspec(dllimport) DWORD  __stdcall GetLongPathNameW(const unsigned short*, unsigned short*, DWORD);
-int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2);
+extern "C" int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2) throw(...);
 
 struct ThreadRef {
     void* mpData;                                  // +0x00
@@ -689,11 +692,11 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val)
     char* pNewData = nNewSize
         ? (char*)operator new[](nNewSize * 0x14, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
     int* pNewEnd = UninitCopySpecs((int*)self[0], (int*)pos, (int*)pNewData);
-    DestroySpecsRange((int*)self[0], (int*)pos);
+    FUN_009fc390((int*)self[0], (int*)pos);
     InputFileSpecCopy((void**)pNewEnd, 0, (void**)val);
     int* pNewEnd2 = pNewEnd + 5;
     pNewEnd = UninitCopySpecs((int*)pos, (int*)self[1], pNewEnd2);
-    DestroySpecsRange((int*)pos, (int*)self[1]);
+    FUN_009fc390((int*)pos, (int*)self[1]);
     if (self[0] && *(int*)((char*)self[0] - 4))
         operator delete[]((void*)self[0]);
     self[1] = (int)pNewEnd;
@@ -865,11 +868,9 @@ struct FPWatcherObj {
         operator delete[](p);
     }
     void Setup();                          // 0x008de220
-    void SetOwner(void* cb, void* owner);  // 0x0092f5d0
     bool SetPath(const unsigned short* p); // 0x0092fa50
     bool SetFlags(unsigned f);             // 0x0092fa90
     bool SetShareMode(unsigned f);         // 0x0092fac0
-    bool Start();                          // 0x0092faf0
 };
 
 struct FPWatcherPtr {
@@ -1022,12 +1023,12 @@ void __fastcall FileParser_AddFilePath(int* self, int, char* path, int flags)
             const FPWatcherPtr w(new (g_allocName, 0, 0, 0, 0) FPWatcherObj);
             if (w.p) {
                 w.p->Setup();
-                w.p->SetOwner((void*)&FileMessageCallback, fp);
+                ((::FPWatcherObj_s0092_f5d0*)w.p)->SetOwner((int)((void*)&FileMessageCallback), (int)(fp));
                 FPStr8 tmp(dn);
                 w.p->SetPath(FP_ConvertToString16(&tmp).mpBegin);
                 w.p->SetFlags(8);
                 w.p->SetShareMode(5);
-                w.p->Start();
+                ((FileWatcher*)w.p)->Start();
                 m->Slot(&dir)->Assign(w);
             }
         }
@@ -1198,7 +1199,7 @@ bool FileWatcher::Start()
     m_bRunning = true;
     ThreadParams params;
     params.InitParams();
-    unsigned threadId = GetCurrentThreadIdCallback();
+    unsigned threadId = FUN_00922930();
     m_thread.StartThread(&params, 0, (void*)threadId, this);
     return true;
 }

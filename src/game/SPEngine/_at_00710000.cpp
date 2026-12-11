@@ -15,10 +15,18 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <stddef.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct P;
+struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
+    void FUN_007a6ac0(P const&);  // 0x007a6ac0
+};
+struct Bone;
+struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
+    Bone* erase(Bone*, Bone*);  // 0x009c69f0
+};
 void operator delete[](void*);  // 0x00f47380
 struct Elem50;
 Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* DestroyRes50(void*, void*, char*);  // 0x00714a20
 void* DestroyRes28(void*, void*, char*);  // 0x00714c70
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -93,7 +101,6 @@ struct AdapterVec {
     void* mpBegin;                      // +0x00
     void* mpEnd;                        // +0x04
     void* mpCap;                        // +0x08
-    void push_back(const void* item);   // 0x7A6AC0
 };
 struct AdapterList {
     void* mVt0; void* mVt1;             // +0x00
@@ -340,7 +347,7 @@ static __forceinline u32 PackColor(const Vec4_s0071_6110& c)
 // ---- items of slice s00716110 end
 
 // ---- items of slice s007173e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned char g_eastlAllocator;                              // 0x13ebb38
+extern "C" unsigned char kEastlAllocFile;                              // 0x13ebb38
 struct VecN {
     void* mpBegin; void* mpEnd; void* mpCapacity;
     VecN& operator=(const VecN& o);   // masked (eastl::vector<T>::operator=)
@@ -354,7 +361,6 @@ struct Elem30_717820 { char data[0x30]; };
 struct Vec30 {
     Elem30_717820* mpBegin; Elem30_717820* mpEnd; Elem30_717820* mpCapacity;
     void  insert(Elem30_717820* pos, unsigned n, const void* value);   // masked (0x715470)
-    void  erase(Elem30_717820* first, Elem30_717820* last);              // masked (0x9c69f0)
     void  resize(unsigned n, const void* value);
 };
 struct Vec18 {
@@ -448,7 +454,7 @@ static unsigned* gfxCountArray(int count)
 {
     unsigned* a = 0;
     if (count != 0) {
-        a = (unsigned*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
+        a = (unsigned*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
         for (int k = 0; k < count; ++k)
             a[k] = 0;
     }
@@ -456,7 +462,7 @@ static unsigned* gfxCountArray(int count)
 }
 struct IntVec { int* begin; int* end; int* cap; };
 void __fastcall FUN_0052c730(IntVec* self, int unused, IntVec* other); // 0x0052c730 eastl vector swap (this in ecx)
-int  __cdecl FUN_00921240(int* vec);                               // 0x00921240 sort key for a group vector
+extern "C" int  __cdecl FUN_00921240(int* vec) throw(...);                               // 0x00921240 sort key for a group vector
 void __cdecl FUN_00715e50(int* first, int* last, int key);         // 0x00715e50 stable sort by that key
 static void PushU32(IntVec* v, int value)
 {
@@ -470,7 +476,7 @@ static void PushU32(IntVec* v, int value)
     int ncap = cap * 2;
     if (ncap < cur + 1)
         ncap = cur + 1;
-    int* p = (int*)operator new[]((unsigned)(ncap * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
+    int* p = (int*)operator new[]((unsigned)(ncap * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
     for (int k = 0; k < cur; ++k)
         p[k] = v->begin[k];
     p[cur] = value;
@@ -530,7 +536,6 @@ struct MeshBuilder8 {
     void addIndicesSlot6(int count, const int* values, int index, int delta);
     void finish();
     // callees (other slices / TUs), masked
-    void FUN_00718820();
     void FUN_00717ce0();
     void FUN_007173e0();
     void FUN_00718050();
@@ -859,14 +864,13 @@ struct Vec28_s0071_9e10 {
 // ---- items of slice s00719e10 end
 
 // ---- items of slice s0071ac50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);             // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);             // 0x00f473a0
 // ---- items of slice s0071ac50 end
 
 // ---- items of slice s0071c900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sin(double);
 extern "C" double __cdecl cos(double);
-extern const float   g_angle2Pi;   // 0x0162a8e0  (2*pi)
+extern "C" const float   g_angleStep;   // 0x0162a8e0  (2*pi)
 #pragma intrinsic(sin, cos)
 struct IVt {
     void** mpVtbl;      // +0x0
@@ -881,9 +885,9 @@ struct Vec3_s0071_c900 {
 typedef void (__thiscall* FnP)(IVt*, const Vec3_s0071_c900&);
 typedef void (__thiscall* FnPi)(IVt*, const Vec3_s0071_c900&, int);
 typedef void (__thiscall* FnPv)(IVt*, const void*);
-extern const Vector3 g_axisX;      // 0x01536700
-extern const Vector3 g_axisY;      // 0x0153670c
-extern const Vector3 g_axisZ;      // 0x01536718
+extern "C" const Vector3 g_axisX;      // 0x01536700
+extern "C" const Vector3 g_axisY;      // 0x0153670c
+extern "C" const Vector3 g_axisZ;      // 0x01536718
 typedef void (__thiscall* FnPvi)(IVt*, const void*, int);
 typedef void (__thiscall* FnVii)(IVt*, int, const int*, int);
 static const int s_boxQuads[6][4] = {
@@ -898,8 +902,8 @@ static const int s_boxQuads[6][4] = {
 
 // ---- items of slice s0071d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
-extern const float g_angleStep;    // 0x0162a8e0  sphere row angle step scale
-extern const float g_subdivK;      // 0x01471064  segment falloff scale
+extern "C" const float g_angleStep;    // 0x0162a8e0  sphere row angle step scale
+extern const float DAT_01471064;      // 0x01471064  segment falloff scale
 extern const float g_discStep;     // 0x015366f0  disc row angle step scale
 #pragma intrinsic(sin, cos, fabs)
 struct Rend {
@@ -981,7 +985,7 @@ void AdapterList::Remove(void* item)
         } while (i < n);
     }
     SmartPtr local(item);
-    mVec.push_back(&local);
+    ((::W007a6ac0*)&mVec)->FUN_007a6ac0((*(P const*)(&local)));
 }
 
 // @ 0x007140e0
@@ -1026,7 +1030,7 @@ __declspec(noinline) void __cdecl CollectTextures(void* obj, void* outVec, Textu
 }
 
 // @ 0x007141e0
-void __cdecl DispatchAll(DispatchTarget* obj, void* a, void* filter)
+extern "C" void __cdecl DispatchAll(DispatchTarget* obj, void* a, void* filter) throw(...)
 {
     for (void** it = obj->mB8; it != obj->mBC; ++it) {
         void* element = *it;
@@ -1296,7 +1300,7 @@ void __cdecl HeapSiftUp(uint32_t* base, int root, int hole, uint32_t value, Reco
 }
 
 // @ 0x00714b40
-void __stdcall DestroyRes50Range(void* first, void* last)
+extern "C" void __stdcall DestroyRes50Range(void* first, void* last) throw(...)
 {
     while ((uintptr_t)first < (uintptr_t)last) {
         EastlFreeGuarded(*(void**)((char*)first + 0x3c));
@@ -1313,7 +1317,7 @@ struct PairIter_00714bc0 {
     PairIter_00714bc0(uint32_t* q) : p(q) {}
 };
 // @ 0x00714bc0
-PairIter_00714bc0 __cdecl CopyPairs(PairIter_00714bc0 first, PairIter_00714bc0 last, PairIter_00714bc0 dst)
+extern "C" PairIter_00714bc0 __cdecl CopyPairs_00714bc0(PairIter_00714bc0 first, PairIter_00714bc0 last, PairIter_00714bc0 dst) throw(...)
 {    PairIter_00714bc0 out(dst);
     if (first.p != last.p) {
         uint32_t* d = dst.p;
@@ -1408,7 +1412,7 @@ void __stdcall AllocAndCopy(uint32_t n, uint32_t* first, uint32_t* last)
 }
 
 // @ 0x00714f20
-void __stdcall f714f20(Elem40* first, Elem40* last)
+extern "C" void __stdcall f714f20(Elem40* first, Elem40* last) throw(...)
 {
     for (Elem40* it = first; it < last; ++it) {
         void* a = it->p14;
@@ -2022,7 +2026,7 @@ void Vec30::resize(unsigned n, const void* value)
     if (n > (unsigned)(mpEnd - mpBegin))
         insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
     else
-        erase(mpBegin + n, mpEnd);
+        ((BoneVector*)this)->erase((Bone*)(mpBegin + n), (Bone*)mpEnd);
 }
 
 // @ 0x00717890
@@ -2071,7 +2075,7 @@ Elem50* copyFwd50(Elem50* first, Elem50* last, Elem50* dst)
 }
 
 // @ 0x00717b70
-Elem50* copyBack50(Elem50* first, Elem50* last, Elem50* dst)
+extern "C" Elem50* copyBack50(Elem50* first, Elem50* last, Elem50* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -2092,7 +2096,7 @@ void __cdecl FUN_00717bd0(int* map, int* dstRaw)
     int n = (int)(map[1] - map[0]) >> 2;
     out.begin = 0;
     if (n != 0)
-        out.begin = (int*)operator new[]((unsigned)(n * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
+        out.begin = (int*)operator new[]((unsigned)(n * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
     out.end = out.begin + n;
     for (int k = 0; k < n; ++k)
         out.begin[k] = 0;
@@ -2132,7 +2136,7 @@ void __fastcall FUN_00717ce0(SelEditor* self)
             FUN_00715e50(order, order + count, FUN_00921240((int*)&r->idxBegin));
         int* gids = 0;
         if (count != 0) {
-            gids = (int*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
+            gids = (int*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
             for (int k = 0; k < count; ++k)
                 gids[k] = -1;
         }
@@ -2245,7 +2249,7 @@ void* __fastcall FUN_00718370(int* self, int unused, int* src)
 }
 
 // @ 0x00718520
-void assignFwd50(Elem50* first, Elem50* last, Elem50* src)
+extern "C" void assignFwd50(Elem50* first, Elem50* last, Elem50* src) throw(...)
 {
     while (first != last) {
         first->v0 = src->v0;
@@ -2269,7 +2273,7 @@ Elem28* copyFwd28(Elem28* first, Elem28* last, Elem28* dst)
 }
 
 // @ 0x00718640
-Elem28_s0071_8640* copyBack28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, Elem28_s0071_8640* dst)
+extern "C" Elem28_s0071_8640* copyBack28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, Elem28_s0071_8640* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -2452,7 +2456,7 @@ FixedIdVector6* FixedIdVector6::Assign(const FixedIdVector6& x)
 }
 
 // @ 0x00719200
-void fill28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, const Elem28_s0071_8640* value)
+extern "C" void fill28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, const Elem28_s0071_8640* value) throw(...)
 {
     while (first != last) {
         first->v0 = value->v0;
@@ -2474,7 +2478,7 @@ void MeshBuilder8::finish()
         MeshVec8_719240& v = *(MeshVec8_719240*)((char*)pD0 + n160 * 0xd0 + 0xbc);
         *(int*)((char*)pE8 - 8) = v.size();
     }
-    FUN_00718820();
+    ((MeshBuilderUV*)this)->CompactAttributeVertices();
     FUN_00717ce0();
     FUN_007173e0();
     FUN_00718050();
@@ -2678,7 +2682,7 @@ void Vec28_s0071_9e10::resize(uint32_t n)
 }
 
 // @ 0x0071c900
-void SimCmd_exec_c900(IVt* self)
+extern "C" void SimCmd_exec_c900(IVt* self) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);                          // +0xc
     ((Fn1)self->mpVtbl[0x13])(self, 0);                    // +0x4c(0)
@@ -2694,7 +2698,7 @@ void SimCmd_exec_c900(IVt* self)
 }
 
 // @ 0x0071c9e0
-void __cdecl CreateDiscMesh(IVt* self, float radius, int segments)
+extern "C" void __cdecl CreateDiscMesh(IVt* self, float radius, int segments) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);       // +0xc  begin mesh
     ((Fn1)self->mpVtbl[0x13])(self, 0); // +0x4c  texture stage 0
@@ -2704,12 +2708,12 @@ void __cdecl CreateDiscMesh(IVt* self, float radius, int segments)
         float fSeg = (float)segments;
         for (int ring = 0; ring <= half; ++ring) {
             float v = (float)(ring * 2) / fSeg;
-            float polar = ((float)ring / fSeg) * g_angle2Pi;
+            float polar = ((float)ring / fSeg) * g_angleStep;
             float cosP = (float)cos(polar);
             float sinP = (float)sin(polar);
             for (int i = 0; i <= segments; ++i) {
                 float u = (float)i / fSeg;
-                float az = u * g_angle2Pi;
+                float az = u * g_angleStep;
                 float cosA = (float)cos(az);
                 float sinA = (float)sin(az);
 
@@ -2753,7 +2757,7 @@ void __cdecl CreateDiscMesh(IVt* self, float radius, int segments)
 }
 
 // @ 0x0071cc20
-void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
+extern "C" void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vector3& vmax) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);
 
@@ -2794,7 +2798,7 @@ void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
 }
 
 // @ 0x0071cde0
-void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
+extern "C" void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);
 
@@ -2843,8 +2847,8 @@ void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
 }
 
 // @ 0x0071d2f0
-extern const float g_1485720;   // 0x01485720 (1.0f)
-extern const float g_1488874;   // 0x01488874 (0.1f)
+extern "C" const float DAT_01485720;   // 0x01485720 (1.0f)
+extern "C" const float k1488874;   // 0x01488874 (0.1f)
 extern const float g_13eb964;   // 0x013eb964 (-0.1f)
 void __cdecl CreateMesh_d2f0(IVt* self, float size)
 {
@@ -2852,12 +2856,12 @@ void __cdecl CreateMesh_d2f0(IVt* self, float size)
 
     // Twelve vertices of a three-part gizmo (one part per 4 vertices).
     const float s_verts[36] = {
-        0.0f, 0.0f, g_1488874,   g_1485720, 0.0f, 0.0f,
-        0.0f, g_1488874, 0.0f,   0.0f, g_13eb964, 0.0f,
-        0.0f, 0.0f, g_1488874,   0.0f, g_1485720, 0.0f,
-        g_1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
-        0.0f, g_1488874, 0.0f,   0.0f, 0.0f, g_1485720,
-        g_1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
+        0.0f, 0.0f, k1488874,   DAT_01485720, 0.0f, 0.0f,
+        0.0f, k1488874, 0.0f,   0.0f, g_13eb964, 0.0f,
+        0.0f, 0.0f, k1488874,   0.0f, DAT_01485720, 0.0f,
+        k1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
+        0.0f, k1488874, 0.0f,   0.0f, 0.0f, DAT_01485720,
+        k1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
     };
 
     for (int k = 0; k < 12; ++k) {
@@ -2886,7 +2890,7 @@ void __cdecl CreateMesh_d2f0(IVt* self, float size)
 }
 
 // @ 0x0071d550
-void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, int seg, int subdiv, char flag)
+extern "C" void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, int seg, int subdiv, char flag) throw(...)
 {
     w->v3();
     if (flag == 0)
@@ -2923,7 +2927,7 @@ void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, int seg, int 
                 w->v8(&uv, 0);
 
                 float base = (float)(seg - 1) * colN;
-                float denom = (float)subdiv * g_subdivK;
+                float denom = (float)subdiv * DAT_01471064;
                 for (int k = 0; k < seg; ++k) {
                     double f = 1.0 - fabs((double)base - (double)k) / (double)denom;
                     if (f > 0.0)
@@ -2999,7 +3003,7 @@ void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, int seg, int 
 }
 
 // @ 0x0071d960
-void __cdecl EmitDisc(Rend* w, float a, float b, char flag, int count)
+extern "C" void __cdecl EmitDisc(Rend* w, float a, float b, char flag, int count) throw(...)
 {
     w->v3();
     w->v19(0);
@@ -3096,3 +3100,6 @@ void VecInt::resize(unsigned n)
         erase(mpBegin + n, mpEnd);
     }
 }
+
+// globals this file uses, with the values the game starts with
+u32 gUVMask = 252;  // 0x015366b8

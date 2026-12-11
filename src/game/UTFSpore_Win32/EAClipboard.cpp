@@ -10,7 +10,7 @@
 #include "EA/Thread/Thread.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned g_timeClip;                                // 0x143e3a0
+extern "C" unsigned g_timeClip;                                // 0x143e3a0
 #include <intrin.h>
 #include <new>
 void operator delete[](void*);  // 0x00f47380
@@ -24,7 +24,7 @@ struct wstring {  // defined in SPBake/SPEditorValidity.cpp
 // ---- items of slice s00929a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void*, const void*, size_t);
 extern "C" void* memset(void*, int, size_t);
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 extern unsigned g_timeClip;                                // 0x143e3a0
 namespace EA {
 namespace Thread {
@@ -43,8 +43,6 @@ struct Mutex_s0092_9a70 {
     Mutex_s0092_9a70(const MutexParameters* p, bool bDefault);        // 0x9222a0
     ~Mutex_s0092_9a70();                                              // 0x922130
     bool Init(const MutexParameters* p);                   // 0x922150
-    int  Lock(unsigned* pTimeout);                         // 0x9221b0
-    int  Unlock();                                         // 0x922270
 };
 }
 }
@@ -196,7 +194,7 @@ extern "C" __declspec(dllimport) LONG __stdcall SetWindowLongA(HWND, int, LONG);
 extern "C" __declspec(dllimport) HWND __stdcall CreateWindowExA(DWORD, LPCSTR, LPCSTR, DWORD, int, int, int, int, HWND, void*, HMODULE, LPVOID);
 extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleA(LPCSTR);
 extern "C" __declspec(dllimport) DWORD __stdcall GetVersion();
-void* FUN_006abeb0(unsigned n);              // 0x6abeb0
+extern "C" void* FUN_006abeb0(unsigned n) throw(...);              // 0x6abeb0
 struct PoolStub {
     void* LockedAlloc(int size, int a, int b, int c, int d, int e);   // 0x9289f0
 };
@@ -258,7 +256,6 @@ struct Win32Clipboard_s0092_abb0 {
     DWORD mnLocale;      // +0x18
     Win32Clipboard_s0092_abb0(Clipboard_s0092_abb0* owner);   // @ 0092afb0 0x0092afb0
     bool WindowProcedure(WString* text); // @ 0092adb0 0x0092adb0
-    bool WriteText(const wchar_t* t, int n);   // 0x92aa20
 };
 bool SetClipboardText(Clipboard_s0092_abb0* clipboard, const wchar_t* s, int len);
 // ---- items of slice s0092abb0 end
@@ -278,7 +275,7 @@ Clipboard::Clipboard()
 namespace EA { namespace Clipboard {
 bool Clipboard::GetClipboardData(unsigned type, IData** out)
 {
-    mMutex.Lock(&g_timeClip);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeClip)));
     for (int i = 0; mDataInfoArray[i].mnType != 0; ++i) {
         if (mDataInfoArray[i].mnType == type) {
             if (out) {
@@ -286,14 +283,14 @@ bool Clipboard::GetClipboardData(unsigned type, IData** out)
                 *out = d;
                 d->AddRef();
             }
-            mMutex.Unlock();
+            ((EA::Thread::Mutex*)&mMutex)->Unlock();
             return true;
         }
     }
     if (out) {
         *out = 0;
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return false;
 }
 }}  // namespace EA::Clipboard
@@ -302,7 +299,7 @@ bool Clipboard::GetClipboardData(unsigned type, IData** out)
 namespace EA { namespace Clipboard {
 int Clipboard::Clear(unsigned type)
 {
-    mMutex.Lock(&g_timeClip);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeClip)));
     int n = 0;
     if (type == (unsigned)-1) {
         if (mDataInfoArray[0].mnType != 0) {
@@ -316,7 +313,7 @@ int Clipboard::Clear(unsigned type)
                 p = &mDataInfoArray[n];
             } while (p->mnType != 0);
         }
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return n;
     }
     for (int i = 0; mDataInfoArray[i].mnType != 0; ++i) {
@@ -331,11 +328,11 @@ int Clipboard::Clear(unsigned type)
                     ++i;
                 } while (mDataInfoArray[i - 1].mnType != 0);
             }
-            mMutex.Unlock();
+            ((EA::Thread::Mutex*)&mMutex)->Unlock();
             return n;
         }
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return n;
 }
 }}  // namespace EA::Clipboard
@@ -396,7 +393,7 @@ DataText16::DataText16(const wchar_t* s, int len)
 
 // @ 0x0092ab60
 namespace EA { namespace Clipboard {
-DataText16* CreateTextData(const wchar_t* s, int len)
+extern "C" DataText16* CreateTextData(const wchar_t* s, int len) throw(...)
 {
     void* m = g_pMemPool->LockedAlloc(len * 2 + 0x1a, 0, 0, 0, 0, 0);
     DataText16* d = m ? new (m) DataText16(s, len) : 0;
@@ -433,7 +430,7 @@ bool Clipboard_s0092_abb0::SetClipboardData(IData_s0092_abb0* pData, bool b)
             mMutex.Unlock();
             Win32Clipboard_s0092_abb0* os = mpOSData;
             int len = (int)(pData->i5() >> 1) - 1;
-            os->WriteText(pData->i4(), len);
+            ((EA::Clipboard::Win32Clipboard*)os)->WriteText(pData->i4(), len);
             mMutex.Lock((void*)g_143e3a0);
         }
     }
@@ -482,7 +479,7 @@ bool Clipboard_s0092_abb0::DestroyPlatform()
 }
 
 // @ 0x0092ad50
-void* FUN_0092ad50(bool create)
+extern "C" void* FUN_0092ad50(bool create) throw(...)
 {
     char* g = (char*)g_ClipboardAutoPtr;
     if (*(void**)(g + 0x10) == 0 && create) {
@@ -612,3 +609,4 @@ bool Clipboard_s0092_abb0::FUN_0092b140()
     mMutex.Unlock();
     return true;
 }
+extern "C" unsigned g_timeClip = 0xffffffffu;  // 0x0143e3a0

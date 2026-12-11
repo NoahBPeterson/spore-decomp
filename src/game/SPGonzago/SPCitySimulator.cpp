@@ -4,6 +4,22 @@
 
 #include "game/types.h"
 #include <new>
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+namespace Simulator { bool ToXmlKeyList(void*, char const*, int); }  // 0x00ae5700
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+void NoOp();  // 0x00c2e4e0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 
 // ---- items of slice s01313370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -44,7 +60,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -63,7 +78,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -106,7 +121,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -135,22 +150,22 @@ struct Attribute
 };
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00aca090(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0131_3370& text, void* pData);
@@ -171,7 +186,7 @@ namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool Validate_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0131_3370& text, void* pData);
@@ -216,7 +231,7 @@ namespace Simulator {
 bool ToXml_00ae5700(void*, const char*, int);
 }
 namespace Simulator {
-bool Read_00ae3430(ISerializerReadStream*, void*);
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream*, void*) throw(...);
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream*, void*);
@@ -297,7 +312,7 @@ namespace Simulator {
 #define SHORT_ATTR Read4s, Write4s, ReadTextShort, WriteText_00694f00, AV_short, ToXml_00675ca0
 }
 namespace Simulator {
-#define BOOL_ATTR  Read_00ac8750, Write_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00
+#define BOOL_ATTR  FUN_00ac8750, FUN_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cCity_sAttributes[IDX] = a; }
@@ -314,18 +329,18 @@ void InitCityAttributes()
     ADD(1,  "mPosition", 0x0632c957, 0x4, Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, AV_v1, ToXml_00acbba0)
     ADD(2,  "mOrientation", 0x0632c95d, 0x10, Read_00ae33d0, Write_00ae3400, ReadText_00693120, WriteText_00695040, AV_v2, ToXml_00ae5700)
     ADD(3,  "miContinent", 0x04a3bae4, 0x20, INT_ATTR_A(3))
-    ADD(4,  "mbIsPlayerCity", 0x04a3baeb, 0x24, Read_00ac8750, Write_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
-    ADD(5,  "mbIsNeutral", 0x04a3c9bc, 0x25, Read_00ac8750, Write_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
-    ADD(6,  "mbIsPlayerContinent", 0x066ce9b5, 0x26, Read_00ac8750, Write_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
+    ADD(4,  "mbIsPlayerCity", 0x04a3baeb, 0x24, FUN_00ac8750, FUN_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
+    ADD(5,  "mbIsNeutral", 0x04a3c9bc, 0x25, FUN_00ac8750, FUN_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
+    ADD(6,  "mbIsPlayerContinent", 0x066ce9b5, 0x26, FUN_00ac8750, FUN_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
     ADD(7,  "miPersonality", 0x04a3c9c0, 0x28, INT_ATTR_A(7))
     ADD(8,  "miAppearanceOrder", 0x04a3c9c3, 0x2c, INT_ATTR_A(8))
-    ADD(9,  "mbHasAppeared", 0x04a3c9c7, 0x30, Read_00ac8750, Write_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
-    ADD(10, "mbIsCoastalCity", 0x050a4cd0, 0x31, Read_00ac8750, Write_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
+    ADD(9,  "mbHasAppeared", 0x04a3c9c7, 0x30, FUN_00ac8750, FUN_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
+    ADD(10, "mbIsCoastalCity", 0x050a4cd0, 0x31, FUN_00ac8750, FUN_00ac8780, ReadTextInt, WriteText_00694fa0, AV_bool, ToXml_0057ce00)
     ADD(11, "miWallOffset", 0x050a4ceb, 0x34, INT_ATTR_B(11))
-    ADD(12, "mpTribe", 0x050f758c, 0x38, Read_00aca090, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050)
+    ADD(12, "mpTribe", 0x050f758c, 0x38, Read_00aca090, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
     ADD(13, "mPoliticalID", 0x052f20e5, 0x3c, Read4s, Write4s, ReadTextShort, WriteText_00694f00, AV_short, ToXml_00675ca0)
     ADD(14, "miCivColorID", 0x0549651f, 0x44, INT_ATTR_B(14))
-    ADD(15, "mWallPropKey", 0x0667bfd9, 0x48, Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AV_v3, ToXml_00ae5720)
+    ADD(15, "mWallPropKey", 0x0667bfd9, 0x48, ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AV_v3, ToXml_00ae5720)
 }
 }  // namespace Simulator
 
@@ -379,6 +394,10 @@ void InitGlobalAttributes()
     ADD_GBL(2, "mNumCitiesTotal",      0x04a37f39, 0xac, INT_ATTR)
     ADD_GBL(3, "mNumCitiesNotAppearedYet", 0x04a37f66, 0xb0, INT_ATTR)
     ADD_GBL(4, "mCityAppearanceInfo",  0x04a38663, 0x14,
-            Read_00ae6060, Write_00ae3930, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae39d0, ToXml_00ae5a20)
+            Read_00ae6060, Write_00ae3930, (void (__cdecl*)(const string8_s0131_3370&, void*))&NoOp, WriteText_00692fb0, Validate_00ae39d0, ToXml_00ae5a20)
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cCity_sAttributes[16]; }  // 0x015665f0
+namespace Simulator { AttrSlot s_GlobalAttributes[5]; }  // 0x015669f0

@@ -15,6 +15,20 @@
 #include <string.h>
 #include <new>
 #include <float.h>
+namespace SP { class cSPEditorBlock_s0048_8600; }
+namespace eastl { struct rbtree_node_base; }
+namespace SP {
+struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void Clear();  // 0x00488980
+    void Init(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace SP {
+struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
+    void SetFlag(bool, int);  // 0x005d1600
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cSpine76 {  // defined in SPEditors/SPEditorSpine.cpp
@@ -23,9 +37,9 @@ struct cSpine76 {  // defined in SPEditors/SPEditorSpine.cpp
 using SP::cSPEditorBlock;
 
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // EA 6-arg operator new (0x00f473a0)
-void* operator new(size_t n, const char* name, int a, int b, const char* file, int line);
-void RBTreeInsert(void* node, void* parent, void* anchor, int side);   // 0x009216a0
+void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EA 6-arg operator new (0x00f473a0)
+void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side) throw(...);   // 0x009216a0
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; } };
 typedef Vec3 Vec3C;
 inline void* operator new(size_t, void* p, int) { return p; }
@@ -138,7 +152,6 @@ namespace EditorUtils {
     void DeleteInvalidBlocks(int count, int flag);                     // 0x004a6f10
 }
 struct cViewer_s005b_ccc0 {
-    void GetWorldRayFromScreenCoords(float x, float y, Vec3* origin, Vec3* dir);   // 0x007c4730
 };
 struct cIAppViewer {                 // cIApp: GetViewer is vtable slot 22 (+0x58)
 virtual void v00();
@@ -191,8 +204,7 @@ struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbt
     PosMapAnchor anchor;               // +4
     uint32_t mnSize;                   // +0x14
     char pad18[0x1c - 0x18];
-    ~PosMap() { DoNukeSubtree((void*)anchor.parent); }
-    void DoNukeSubtree(void* node);   // @ 0x009a9600 (rbtree::DoNukeSubtree)
+    ~PosMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)anchor.parent); }
     struct Value { cSPEditorBlock* key; Vec3C v; Value() {} };
     struct Iter { void* node; Iter(void* n) : node(n) {} Iter(const Iter& o) : node(o.node) {} };
     Iter DoInsertValueImpl(void* hint, const Value& v, bool bForceToLeft);   // 0x005bdb60
@@ -263,7 +275,7 @@ class cSPEditorManipulationTranslateCreature : public cSPEditorManipulationBase,
 // ---- items of slice s005bccc0 end
 
 // ---- items of slice s005beaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace rw {
 namespace math {
 namespace fpu {
@@ -407,20 +419,17 @@ class cSPEditorModel_s005b_eaf0 {
   void SetUsingSymmetry(bool b);         // FUN_004adc20
   bool IsUsingSymmetry();                // FUN_004adc40
   int GetNumBlocks();                    // FUN_004accf0
-  cSPEditorBlock_s005b_eaf0* GetBlock(int index);   // FUN_004accb0
 };
 }
 namespace SP {
 class cSPEditorSpine_s005b_eaf0 {
  public:
-  void Rebuild(bool a, bool b);  // FUN_005d1600
 };
 }
 namespace SP {
 class cSPEditorLimbStructure_s005b_eaf0 {
  public:
   cSPEditorLimbStructure_s005b_eaf0();                                   // FUN_00488850
-  void Init(cSPEditorBlock_s005b_eaf0* limbRoot, int a, int b);          // FUN_004891a0
   char pad[0x54];
 };
 }
@@ -488,8 +497,8 @@ void FUN_004adc20(uint x);                           // 0x004adc20
 void* FUN_007f99a0();                                // 0x007f99a0
 void FUN_004890e0(int x);                            // 0x004890e0
 void FUN_00489ae0();                                 // 0x00489ae0
-void FUN_004a6d20(int* vertebrae, int a, int b, int c,
-                  int d, int e, int f, int g);       // 0x004a6d20
+extern "C" void FUN_004a6d20(int* vertebrae, int a, int b, int c,
+                  int d, int e, int f, int g) throw(...);       // 0x004a6d20
 void FUN_00409dd0(void* box, const void* xform);     // 0x00409dd0  BoundingBox_TransformBy
 void FUN_005ce680(void* spine, float a, uchar* p,
                   float* out);                       // 0x005ce680  CalcVertebraPhysicsBoundingBox
@@ -500,7 +509,6 @@ void* FUN_0044ae00(void* blk, int a, int b);         // 0x0044ae00  cSPEditorBlo
 void* FUN_005bd7c0(void* self, void* out, float a,
                    float b, float c);                // 0x005bd7c0  PickPlaneOfSymmetry
 struct cSPEditorLimbStructure {
-  void Release();                 // 0x00488980
   void Destroy();                 // 0x00488900
 };
 struct cSPEditorManipulationTranslateCreature_s005b_dca0 {
@@ -572,7 +580,7 @@ namespace SP {
 Vec3* cSPEditorManipulationTranslateCreature::PickPlaneOfSymmetry(Vec3* out, float x, float y, float)
 {
     Vec3 o, d;
-    SP::GetViewer()->GetWorldRayFromScreenCoords(x, y, &o, &d);
+    ((SP::cViewer*)SP::GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&o, (cSPVector3*)&d);
 
     // direction to the origin in the ground plane
     float inv = 1.0f / sqrtf((-o.x) * (-o.x) + (-o.y) * (-o.y));
@@ -637,7 +645,7 @@ PosMap::Iter PosMap::DoInsertValueImpl(void* hint, const Value& v, bool bForceTo
     char* node = (char*)operator new(0x20, "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     new (node + 0x10, 0) Value(v);
-    RBTreeInsert(node, hint, &anchor, side);
+    RBTreeInsert_009216a0(node, hint, &anchor, side);
     mnSize++;
     return Iter(node);
 }
@@ -649,7 +657,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::fn5de60()
   int n = (int)((char*)mLimbsEnd - (char*)mLimbsBegin) >> 2;
   for (int i = 0; i < n; ++i) {
     void* p = ((void**)mLimbsBegin)[i];
-    ((cSPEditorLimbStructure*)p)->Release();
+    ((SP::cSPEditorLimbStructure_s0048_8600*)p)->Clear();
     p = ((void**)mLimbsBegin)[i];
     if (p != 0) {
       ((cSPEditorLimbStructure*)p)->Destroy();
@@ -924,7 +932,7 @@ bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseDown(int button
     mModel->SetUsingSymmetry(false);
     int numBlocks = mModel->GetNumBlocks();
     for (int i = 0; i < numBlocks; i++) {
-      EA::AutoRefCount_s005b_eaf0<cSPEditorBlock_s005b_eaf0> block(mModel->GetBlock(i));
+      EA::AutoRefCount_s005b_eaf0<cSPEditorBlock_s005b_eaf0> block(((cSPEditorBlock_s005b_eaf0*)((SP::cSPEditorModel*)mModel)->GetBlock(i)));
       block->mHistoryPosition = block->mPosition;
       block->mHistoryOrientation = block->mOrientation;
       block->mHistoryBaseOrientation = block->mBaseOrientation;
@@ -933,16 +941,16 @@ bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseDown(int button
     }
     if (numBlocks > 0) {
       eastl::sp_vector<cSPEditorBlock_s005b_eaf0*> limbs;
-      EditorUtils::GetAllLimbs(mModel->GetBlock(0), limbs, 0);
+      EditorUtils::GetAllLimbs(((cSPEditorBlock_s005b_eaf0*)((SP::cSPEditorModel*)mModel)->GetBlock(0)), limbs, 0);
       int numLimbs = limbs.size();
       for (int i = 0; i < numLimbs; i++) {
         cSPEditorLimbStructure_s005b_eaf0* limb = new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s005b_eaf0();
-        limb->Init(limbs[i], 0, 0);
+        ((SP::cSPEditorLimbStructure_s0048_8600*)limb)->Init((SP::cSPEditorBlock_s0048_8600*)limbs[i], 0, 0);
         mLimbs.push_back(limb);
       }
     }
     if (mSpine)
-      mSpine->Rebuild(false, true);
+      ((SP::cSpine75*)mSpine)->SetFlag(false, true);
     mOriginalPlanarPosition = PickPlaneOfSymmetry(x, y, false);
     cSPBoundingBox_s005b_eaf0 limits(cSPVector3_s005b_eaf0(FLT_MAX, FLT_MAX, FLT_MAX), cSPVector3_s005b_eaf0(-FLT_MAX, -FLT_MAX, -FLT_MAX));
     CalcBoundsForMovement(cSPVector3_s005b_eaf0(0.0f, 0.0f, 0.0f), mCurrModelBounds, limits, false);

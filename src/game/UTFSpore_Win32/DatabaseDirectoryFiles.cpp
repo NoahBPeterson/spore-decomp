@@ -14,9 +14,23 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+};
+struct RbTree_00a21dc0 {  // defined in SPAudio/AudioSystem.cpp
+    void* Find(void**, void*);  // 0x00a21dc0
+};
+struct list_0060c4a0 {  // defined in SPEditors/SmallFunctions.cpp
+    void clear_0060c4a0();  // 0x0060c4a0
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetDirectory(wchar_t*, unsigned int);  // 0x00930c30
+    wchar_t const* GetExtension();  // 0x00930c10
 }; } }
 struct HoleSet_s008d_a140 {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
     void Erase(void**, void*);  // 0x008dae70
@@ -33,7 +47,7 @@ extern void* gVtbl140944c;              // 0x0140944c
 extern void* gVtbl14366c8;              // 0x014366c8
 extern void* gVtbl1436678;              // 0x01436678
 extern const wchar_t gRecordValueEmptyName[]; // 0x01667bac
-extern const wchar_t gRecordValueEmptyEnd[];  // 0x01667bae
+extern "C" const wchar_t g_1667bae[];  // 0x01667bae
 extern void* gVtblIUnknown32;                 // 0x013f1ab0
 extern void* gVtblDatabase0;                  // 0x01408500
 extern void* gVtblDatabase1;                  // 0x014084f0
@@ -85,7 +99,6 @@ uint64_t GetTime(const wchar_t* pPath, int nType);                              
 class FilePath {
 public:
     FilePath(const wchar_t* pPath);                                                      // 0x00930f60
-    wchar_t* GetExtension();                                                             // 0x00930c10
 private:
     wchar_t mPath[520];                                                                  // +0x000
 };
@@ -109,7 +122,6 @@ struct ListAnchor {
     ListAnchor* mpNext; // +0x00
     ListAnchor* mpPrev; // +0x04
 
-    void DoClear();     // 0x0060c4a0 (thiscall)
 };
 
 class DDFRecord {
@@ -211,7 +223,6 @@ struct RBTree {
         mnCount = 0;
     }
 
-    void Find(RBNode** ppOut, const Key* pKey);                            // 0x00a21dc0
     void HoleFind(void** ppOut, const void* pKey);                         // 0x00e5c780
     void ExtTreeDoNukeSubtree(RBNode* pNode);                              // 0x008d6be0
     void EraseRecord(void* pArg, RBNode* pNode);                           // 0x008d7200
@@ -278,7 +289,7 @@ struct String16Init : eastl::string16 {
     {
         mpBegin = const_cast<wchar_t*>(gRecordValueEmptyName);
         mpEnd = const_cast<wchar_t*>(gRecordValueEmptyName);
-        mpCapacity = const_cast<wchar_t*>(gRecordValueEmptyEnd);
+        mpCapacity = const_cast<wchar_t*>(g_1667bae);
     }
 };
 
@@ -314,7 +325,6 @@ struct KeyVec {
 };
 
 struct KeyVector_008d7a70 {
-    void push_back(const Key& key); // 0x004e19a0
 };
 
 class DatabaseDirectoryFiles : public DdfDatabase {
@@ -487,7 +497,7 @@ namespace EA { namespace ResourceMan {
 bool DatabaseDirectoryFiles::OpenRecordFromPath(const wchar_t* pPath, void* pResult)
 {
     EA::IO::FilePath filePath(pPath);
-    wchar_t* pExtension = filePath.GetExtension();
+    wchar_t* pExtension = ((wchar_t*)((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension());
     wchar_t sDirectory[0x104];
     ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDirectory(sDirectory, 0x100);
     return OpenRecord(sDirectory, pExtension, const_cast<wchar_t*>(pPath), static_cast<RecordOpenResult*>(pResult));
@@ -618,7 +628,7 @@ bool DatabaseDirectoryFiles::RemoveRecord(DDFRecord* pRecord)
     mMutex.Lock(kTimeoutNone);
 
     RBNode* pNode = 0;
-    mRecordDataMap.Find(&pNode, pRecord->GetKey());
+    ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&pNode), (void*)(pRecord->GetKey()));
 
     if (pNode != &mRecordDataMap.mAnchor)
     {
@@ -845,12 +855,11 @@ namespace EA { namespace ResourceMan {
 struct TrueType_008d6c40 {};
 struct ExtInsertResult_008d6c40 { RBNode* first; bool second; };
 struct String16_008d6c40 : public eastl::string16 {
-    void RangeInitialize(const wchar_t* pStr); // 0x00579a90
     String16_008d6c40(const wchar_t* pStr) {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        RangeInitialize(pStr);
+        ((cWString*)this)->RangeInitialize(pStr);
     }
     ~String16_008d6c40() {
         FreeString16(this);
@@ -896,7 +905,7 @@ RBNodeIter RBTree::Erase(RBNodeIter it)
     it.mpNode = static_cast<RBNode*>(RBTreeIncrement(pNode));
     RBTreeErase(pNode, &mAnchor);
     KeyRBNode* pKeyNode = static_cast<KeyRBNode*>(pNode);
-    pKeyNode->mValue.mValue.mRecords.DoClear();
+    ((list_0060c4a0*)&pKeyNode->mValue.mValue.mRecords)->clear_0060c4a0();
     FreeString16(&pKeyNode->mValue.mValue.mName);
     FreeTreeNode(this, pNode, 0x48);
     return it;
@@ -1155,7 +1164,7 @@ bool DatabaseDirectoryFiles::DeleteRecord(const Key& key)
     if (mbInitialized && (mnAccessFlags & 2))
     {
         RBNode* pNode = 0;
-        mRecordDataMap.Find(&pNode, &key);
+        ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&pNode), (void*)(&key));
         if (pNode != &mRecordDataMap.mAnchor)
         {
             DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pNode)->mValue.mValue;
@@ -1300,7 +1309,7 @@ bool DatabaseDirectoryFiles::AddFileRecord(const Key& key, const wchar_t* pFileN
     wchar_t directory[260];
 
     EA::IO::FilePath filePath(pFileName);
-    const wchar_t* pExt = filePath.GetExtension();
+    const wchar_t* pExt = ((wchar_t*)((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension());
     ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDirectory(directory, 0x100);
 
     if (_wcsicmp(directory, L"DDFMap") == 0)
@@ -1449,7 +1458,7 @@ int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector
     int nResult = 0;
 
     EA::IO::FilePath filePath(pFileName);
-    const wchar_t* pExt = filePath.GetExtension();
+    const wchar_t* pExt = ((wchar_t*)((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension());
 
     Key key;
     wchar_t directory[260];
@@ -1462,7 +1471,7 @@ int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector
         mMutex.Lock(kTimeoutNone);
 
         RBNode* found;
-        mRecordDataMap.Find(&found, &key);
+        ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&found), (void*)(&key));
         RBNode* pNode = found;
         bool bFound = (pNode != &mRecordDataMap.mAnchor);
 
@@ -1505,13 +1514,13 @@ int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector
                         static_cast<KeyRBNode*>(pNode)->mValue.mValue.mnTimeLow  = static_cast<uint32_t>(nTime >> 32);
                         nResult = 1;
                         if (pKeys != 0)
-                            pKeys->push_back(key);
+                            ((::TripleVector_004e19a0*)pKeys)->push_back((*(Triple_004e19a0 const*)&(key)));
                     }
                 }
             }
             ++nResult;
             if (pKeys != 0)
-                pKeys->push_back(key);
+                ((::TripleVector_004e19a0*)pKeys)->push_back((*(Triple_004e19a0 const*)&(key)));
         }
 
         mMutex.Unlock();

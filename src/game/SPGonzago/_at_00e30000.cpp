@@ -30,6 +30,9 @@ using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct TransactionDeque_e2fd40 {  // defined in SPGonzago/_at_00e20000.cpp
+    void pop_front();  // 0x00e2fd40
+};
 struct cSPUILayout_s0066_afd0;
 struct AnimationStorage;
 namespace EA { namespace COM { class IRefCount; } }
@@ -47,15 +50,15 @@ struct RefPtr_s00ac_8d00 {  // defined in SPGonzago/_at_00ac0000.cpp
     RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00*);  // 0x00ac9480
 };
 struct UIWindowInterface;
-void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 class cSPUIShaderProxy;
-cSPUIShaderProxy* AcquireShaderProxy();  // 0x0082f630
+extern "C" cSPUIShaderProxy* AcquireShaderProxy() throw(...);  // 0x0082f630
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
@@ -192,7 +195,7 @@ void* CreateRotationAnimation(void* pBuffer, void* pTarget, int a, int b, int c,
                              float fDuration);
 void* CreateTimerInterpolation(void* pBuffer, float fDuration);
 void* CreateScaleAnimationFloat(void* pBuffer, void* pTarget, uint32_t fScale, void* pTimer);
-void SetWindowScale(void* pWindow, int a);
+extern "C" void SetWindowScale_00808210(void* pWindow, int a) throw(...);
 void SetWindowPosition(void* pWindow, float fX, float fY);
 void UpdateWindowState(void* pWindow);
 void* GetTutorialArea(WindowAreaVec4* pOut);
@@ -222,7 +225,7 @@ extern void* g_vt_gon2;      // 0x14818c0
 #pragma intrinsic(sinf)
 void* __cdecl FUN_00847ff0(void*, void*, void*);                               // 0x847ff0
 int   __cdecl SP_PropertyManager(void);                                        // 0x67de30
-void* __cdecl FUN_00e2e8a0(void*, void*, void*, int);                          // 0xe2e8a0
+extern "C" void* __cdecl FUN_00e2e8a0(void*, void*, void*, int) throw(...);                          // 0xe2e8a0
 struct TC {
     void  f_d73090(void*, void*);      // 0x00d73090
     void  f_d018d0(void*, void*);      // 0x00d018d0
@@ -356,7 +359,6 @@ struct MgrCard {
     void AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e);
     void Wrapper(int a, int b, int c, int d);
     void Destroy();
-    void applyFrame(FrameValue* fv);   // 0x00e2fcb0
 };
 struct Card {
     void** vt0;    // +0x00
@@ -413,7 +415,7 @@ struct Variant {
 // ---- items of slice s00e31670 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gColourCfgName[];      // 0x013f6b3c
+extern "C" const char g_allocName_13f6b3c[];      // 0x013f6b3c
 extern const wchar_t gMissingText[] = L"<Missing>";     // 0x013ffd4c L"<Missing>"
 struct IUnknown32_s00e3_3270 {
     virtual int AddRef();                    // +0x00
@@ -598,8 +600,7 @@ class Key_s00e3_3270 {
 };
 }
 }
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
@@ -859,7 +860,7 @@ void ReloadAssetSwatch(void* pContext, cSPUILayout_s00e3_4290* pLayout);  // 0x0
 // ---- items of slice s00e34290 end
 
 // ---- items of slice s00e36150 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t* gspUIElementBase;                // 0x01440aec
+extern "C" uint8_t* g_listNodeOffset;                // 0x01440aec
 struct cTooltipSlot {
     float m_fX;
     float m_fY;
@@ -914,11 +915,6 @@ public:
     virtual void AddRef0();                      // +0x00
     virtual void Release1();                     // +0x04
     virtual void Release2();                     // +0x08
-    void Shutdown(uint32_t nFlags);              // 0x00811ad0
-    void SetVisibility(bool bVisible);           // 0x00810590
-    bool IsVisible();                            // 0x00810070
-    void* FindWindowByID(uint32_t nId, bool bFlag);            // 0x008105b0
-    bool SetParentWin(void* pWin, bool bFlag, uint32_t nId);   // 0x008121b0
     bool Init(const void* pKey, bool bFlag, uint32_t nId);     // 0x008120d0
     void SetReloadCallback(void (__cdecl* pCallback)(void*, cSPUILayout_s00e3_6150*,
                                                      bool),
@@ -1002,10 +998,9 @@ public:
                            uint32_t a3);         // +0x0c
 };
 void* __cdecl SP_WindowManager();                // 0x0067caa0
-void* __cdecl cSPBoundingBox_AddBoundingBox();   // 0x0067cad0
-void* __cdecl FUN_009512c0();                    // 0x009512c0
+extern "C" void* __cdecl Canvas_0067cad0() throw(...);   // 0x0067cad0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                    // 0x009512c0
 void* __fastcall FUN_00962a10(void* pWindow);   // 0x00962a10 (thiscall constructor, ecx = the window)
-void __stdcall operator_delete_array(void* pObject);           // 0x00f47380
 Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep,
                                   bool bFilter);  // 0x00e36670
 class cSPUITooltipPanel : public IBase {
@@ -1105,7 +1100,7 @@ public:
     virtual void v8();
     virtual bool GetProperty(uint32_t id, Variant_s00e3_9ab0** ppValue);   // +0x24
 };
-float* GetDefaultColor();              // 0x006bb610
+extern "C" float* DefaultColor() throw(...);              // 0x006bb610
 struct ColorPropertyBinding {
     void*    mpVtbl;           // +0x00
     uint32_t mPropertyId;      // +0x04
@@ -1185,7 +1180,7 @@ void cSPUIAssetDiscoveryManager::Shutdown()
     }
 
     if (mpAnimator != nullptr) {
-        mpAnimator->Update();
+        ((cSPUIAnimator*)mpAnimator)->Update();
         mpAnimator = nullptr;
     }
 }
@@ -1205,7 +1200,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
                 ResetDiscoveryAnimation();
                 SetGlobalProperty(0xb6225e24u, 0x3f800000u);
                 void* pTarget = GetCardTarget(mpSelectedCard);
-                SetWindowScale(pTarget, 0);
+                SetWindowScale_00808210(pTarget, 0);
 
                 cSPUIAssetDiscoveryCard* pView = *(cSPUIAssetDiscoveryCard**)(mpSelectedCard + 1);
                 if (pView != nullptr) {
@@ -1231,7 +1226,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
                 ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 0);
                 UpdateWindowState(pTarget);
                 ((IRefCounted*)pTarget)->AddRef();
-                ReleaseCurrentCard();
+                ((TransactionDeque_e2fd40*)this)->pop_front();
                 mnElapsed = 0;
                 mnAnimationState = 1;
             }
@@ -1242,7 +1237,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
         if (mnElapsed >= (uint64_t)mnStopHigh) {
             if (mnElapsed != (uint64_t)mnStopHigh || (uint64_t)mnStopLow < mnElapsed) {
                 void* pTarget = GetCardTarget(mpSelectedCard);
-                mpAnimator->RemoveAnimation(pTarget, -1);
+                ((cSPUIAnimator*)mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)pTarget, -1);
                 float fDuration = GetElapsedSeconds(mnSlideOutStart, 1, pTarget, 0);
                 void* pAnimation = CreateScaleAnimation(nullptr, pTarget, 0x3f800000, fDuration);
                 ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 0);
@@ -1257,7 +1252,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
         if (mnElapsed >= (uint64_t)mnScaleHigh) {
             if (mnElapsed != (uint64_t)mnScaleHigh || (uint64_t)mnScaleLow < mnElapsed) {
                 void* pTarget = GetCardTarget(mpSelectedCard);
-                mpAnimator->RemoveAnimation(pTarget, -1);
+                ((cSPUIAnimator*)mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)pTarget, -1);
                 float fDuration = GetElapsedSeconds(mnRotateStart, 1, pTarget, 2);
                 void* pAnimation = CreateRotationAnimation(nullptr, pTarget, 0, 0x3f800000, 0,
                                                            gRotationAngle, fDuration);
@@ -1282,7 +1277,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
         if (mnElapsed >= (uint64_t)mnZoomHigh) {
             if (mnElapsed != (uint64_t)mnZoomHigh || (uint64_t)mnZoomLow < mnElapsed) {
                 void* pTarget = GetCardTarget(mpSelectedCard);
-                mpAnimator->RemoveAnimation(pTarget, -1);
+                ((cSPUIAnimator*)mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)pTarget, -1);
                 WindowAreaVec4 area;
                 SPUIHelpers_GetMainWindowArea(&area);
                 float fDuration = GetElapsedSeconds(mnZoomStart, 1, pTarget, 0);
@@ -1322,7 +1317,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
         if (pCard->mpParentWin != nullptr)
             FlushCardAnimations();
     }
-    mpAnimator->Update();
+    ((cSPUIAnimator*)mpAnimator)->Update();
 }
 
 // @ 0x00e30680
@@ -1644,7 +1639,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
             fv->mText.assign(AcquireShaderProxy());
             fv->mFlag08 = 0;
             ((RefPtr_s00ac_8d00*)&fv->mProp)->assign((RefPtr_s00ac_8d00*)((void**)&prop));
-            applyFrame(fv);
+            ((cSPUIAssetDiscoveryCard*)this)->ApplyFrame((int*)fv);
             el->f18 = (uint32_t)fv;
         }
     }
@@ -1862,7 +1857,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
     mpIconWindow = mpLayout->FindWindowByID(0xf3c6dc19, true);
     if (mpIconWindow.Get()) {
         mpIconWindow->SetLayoutArea((void*)(PA_Agg*)this);
-        SetWindowAreaToParent((UIWindowInterface*)(mpIconWindow.Get()));
+        SetWindowAreaToParent_00806bf0((UIWindowInterface*)(mpIconWindow.Get()));
     }
 
     mpTitleWindow = mpLayout->FindWindowByID(0x53d6fe29, true);
@@ -1883,7 +1878,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
 
     mpValueWindow = mpLayout->FindWindowByID(0x5e62a30, true);
 
-    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, gColourCfgName, 0, 0, 0, 0);
+    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, g_allocName_13f6b3c, 0, 0, 0, 0);
     if (pCfg)
         pCfg = new (pCfg) ColourCfg();
     mpColourCfg = pCfg;
@@ -1978,7 +1973,7 @@ void cAssetSwatchWidget::InitLayout()
             pOld->v08();
     }
     mpLayout->Init(EAKey(0xf0f17503, 0x0510a95b, 0x40464100), true, 0x05b598fa);
-    mpLayout->SetParentWin(mpParent, true, 0x05b598fa);
+    ((cSPUILayout*)mpLayout)->SetParentWin((EA::UTFWin::IWindow*)mpParent, true, 0x05b598fa);
     mpLayout->SetReloadCallback(ReloadAssetSwatch, this);
     LoadLayoutOfWidget(this);
 }
@@ -2060,7 +2055,7 @@ void cAssetView::RefreshRecord(uint32_t flags)
         cNounTag* pTag = ResolveNounTag(&mRecord);
         mbRecordValid = pTag->IsValid();
         if (mbRecordValid)
-            RefreshSwatch();
+            ((cAssetSwatchWidget*)this)->CreateSwatch();
     }
     if (mpHolder)
         mpHolder->Release();
@@ -2114,11 +2109,11 @@ cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayou
 
     m_pTargetWin1c = (UIWindowInterface*)m_pLayout10->GetWindow();
     m_pWindow0c = (UIWindowInterface*)AllocAligned(0x20c, 4, "UI/UTFWin/Window",
-                                      (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+                                      (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     if (m_pWindow0c != nullptr)
         m_pWindow0c = (UIWindowInterface*)FUN_00962a10(m_pWindow0c);
 
-    m_pLayout10->SetParentWin(m_pWindow0c, true, 0x5b598fa);
+    ((cSPUILayout*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)m_pWindow0c, true, 0x5b598fa);
 }
 
 // @ 0x00e36260
@@ -2130,7 +2125,7 @@ cSPUITooltipPanel::~cSPUITooltipPanel()
             m_pWindow0c->SetAreaRect(&m_rect20.l);
         }
     } else {
-        m_pLayout10->SetParentWin(m_pTargetWin1c, false, 0x5b598fa);
+        ((cSPUILayout*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)m_pTargetWin1c, false, 0x5b598fa);
     }
 
     if (m_pTargetWin1c != nullptr)
@@ -2147,7 +2142,7 @@ void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a
     cWindowManager* pManager = (cWindowManager*)SP_WindowManager();
     cViewer viewer;
     viewer.Construct();
-    viewer.Init(false);
+    ((SP::cViewer*)&viewer)->Init(false);
     viewer.SetRaster(&m_pRaster14, true);
 
     IView* pView = (IView*)pManager->GetView();
@@ -2165,7 +2160,7 @@ void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a
     points.y = 0.0f;
     points.z = 0.0f;
     points.w = 0.0f;
-    cBoundingBox* pBox = (cBoundingBox*)cSPBoundingBox_AddBoundingBox();
+    cBoundingBox* pBox = (cBoundingBox*)Canvas_0067cad0();
     pBox->AddPoints(a4, a4, &points, a4);
 
     pManager->SetViewport(m_rect20.r - m_rect20.l + (bounds.x - a3),
@@ -2209,7 +2204,7 @@ cUITimedTooltip::~cUITimedTooltip()
 void cUITimedTooltip::Shutdown()
 {
     if (m_pLayout != nullptr)
-        m_pLayout->Shutdown(1);
+        ((cSPUILayout*)m_pLayout)->Shutdown(1);
     if (m_pLayout != nullptr) {
         cSPUILayout_s00e3_6150* pLayout = m_pLayout;
         m_pLayout = nullptr;
@@ -2229,7 +2224,7 @@ void cUITimedTooltip::UpdateTimeoutA()
     if (m_swA.m_nStart == 0)
         return;
     if ((uint64_t)m_swA.GetElapsedTime() > (uint64_t)m_nTimeoutA) {
-        m_pLayout->SetVisibility(true);
+        ((cSPUILayout*)m_pLayout)->SetVisibility(true);
         EA::Stopwatch_s00e3_6150* pSw = &m_swA;
         pSw->m_nStart = 0;
         pSw->m_nStop = 0;
@@ -2244,24 +2239,24 @@ void cUITimedTooltip::UpdateTimeoutB(UIWindowInterface* pWindow)
 
     if (m_swB.m_nStart != 0) {
         if ((uint64_t)m_swB.GetElapsedTime() > (uint64_t)m_nTimeoutB) {
-            m_pLayout->SetVisibility(true);
+            ((cSPUILayout*)m_pLayout)->SetVisibility(true);
             EA::Stopwatch_s00e3_6150* pSw = &m_swB;
             pSw->m_nStart = 0;
             pSw->m_nStop = 0;
             return;
         }
     }
-    m_swA.Restart();}
+    ((EA::Stopwatch*)&m_swA)->Restart();}
 
 // @ 0x00e36620
 void cUITimedTooltip::Hide()
 {
     if (m_pLayout == nullptr)
         return;
-    if (!m_pLayout->IsVisible())
+    if (!((cSPUILayout*)m_pLayout)->IsVisible())
         return;
-    m_pLayout->SetVisibility(false);
-    m_swB.Restart();
+    ((cSPUILayout*)m_pLayout)->SetVisibility(false);
+    ((EA::Stopwatch*)&m_swB)->Restart();
 }
 
 // @ 0x00e36650
@@ -2269,7 +2264,7 @@ void* cUITimedTooltip::FindWindow(uint32_t nId, bool bFlag)
 {
     void* result = nullptr;
     if (m_pLayout != nullptr)
-        result = m_pLayout->FindWindowByID(nId, bFlag);
+        result = ((cSPUILayout*)m_pLayout)->FindWindowByID(nId, bFlag);
     return result;
 }
 
@@ -2287,7 +2282,7 @@ Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep, bo
     pNode->Sd0(&pEnd);
 
     while (pIter != pEnd) {
-        IWinNode* pChild = (IWinNode*)(gspUIElementBase + *pIter);
+        IWinNode* pChild = (IWinNode*)(g_listNodeOffset + *pIter);
         if (!bFilter || (pChild->S28() & 1) != 0) {
             UIRectangleF childRect = *pChild->S38();
             UIRectangleF grown = childRect;
@@ -2352,7 +2347,7 @@ void* cUITimedTooltip::DestroyDeleting(bool bDelete)
     if (m_pLayout != nullptr)
         m_pLayout->Release2();
     if (bDelete)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2365,7 +2360,7 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bD
     cUITimedTooltip* pTooltip = (cUITimedTooltip*)pUser;
     UIWindowInterface* pFound = nullptr;
     if (pTooltip->m_pLayout != nullptr)
-        pFound = (UIWindowInterface*)pTooltip->m_pLayout->FindWindowByID(pTooltip->m_nKey08,
+        pFound = (UIWindowInterface*)((cSPUILayout*)pTooltip->m_pLayout)->FindWindowByID(pTooltip->m_nKey08,
                                                             true);
 
     if (pFound != pTooltip->m_pWindow) {
@@ -2386,9 +2381,9 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bD
         return;
     }
 
-    pTooltip->m_pLayout->SetVisibility(false);
+    ((cSPUILayout*)pTooltip->m_pLayout)->SetVisibility(false);
     pTooltip->m_pWindow->SetFlag(true, false);
-    pTooltip->m_pLayout->SetParentWin(nullptr, true, 0x5b598f6);
+    ((cSPUILayout*)pTooltip->m_pLayout)->SetParentWin((EA::UTFWin::IWindow*)nullptr, true, 0x5b598f6);
 
     Vector4 bounds;
     AccumulateBounds(&bounds, (IWinNode*)pTooltip->m_pWindow, true, true);
@@ -2418,7 +2413,7 @@ void cUITimedTooltip::UpdateLayout()
         ((IWinNode*)m_pWindow)->Scc(&pIter);
         ((IWinNode*)m_pWindow)->Sd0(&pEnd);
         while (pIter != pEnd) {
-            IWinNode* pNode = (IWinNode*)(gspUIElementBase + (uint32_t)(uintptr_t)pIter);
+            IWinNode* pNode = (IWinNode*)(g_listNodeOffset + (uint32_t)(uintptr_t)pIter);
             UIRectangleF* pRect = pNode->S38();
             pNode->S70(pRect->l + fDX, pRect->t + fDY);
             pIter = (uint32_t*)*pIter;
@@ -2474,9 +2469,9 @@ bool cUITimedTooltip::Init(const uint32_t& nKey, uint32_t nId, uint32_t nWidth, 
 bool cUITimedTooltip::UpdateA()
 {    EA::Stopwatch_s00e3_6150& sw = m_sw418;
     bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold430
-        && m_pAnimator458->Empty();
+        && ((cSPUIAnimator*)m_pAnimator458)->Empty();
     if (result) {
-        sw.SetBoolProperty();
+        ((EA::Stopwatch*)&sw)->Stop();
     }
     return result;
 }
@@ -2486,7 +2481,7 @@ bool cUITimedTooltip::UpdateB()
 {    EA::Stopwatch_s00e3_6150& sw = m_sw3f8;
     bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold410;
     if (result) {
-        sw.SetBoolProperty();
+        ((EA::Stopwatch*)&sw)->Stop();
     }
     return result;
 }
@@ -2496,7 +2491,7 @@ bool cUITimedTooltip::UpdateC()
 {    EA::Stopwatch_s00e3_6150& sw = m_sw438;
     bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold450;
     if (result) {
-        sw.SetBoolProperty();
+        ((EA::Stopwatch*)&sw)->Stop();
     }
     return result;
 }
@@ -2520,7 +2515,7 @@ bool ColorPropertyBinding::SetValue(IPropertyList_s00e3_9ab0* pList)
         pData = (pValue->mFlags & 0x30) ? (float*)pValue->mpData
               : (float*)((type != 0 ? -1 : 0) & (int32_t)pValue);
     else
-        pData = GetDefaultColor();
+        pData = DefaultColor();
     float value[4] = { pData[0], pData[1], pData[2], pData[3] };
     if (mValue[0] == value[0] && mValue[1] == value[1]
         && mValue[2] == value[2] && mValue[3] == value[3])
@@ -2531,3 +2526,6 @@ bool ColorPropertyBinding::SetValue(IPropertyList_s00e3_9ab0* pList)
     mValue[3] = value[3];
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { float DAT_016ac5ec[3]; }  // 0x016ac5ec

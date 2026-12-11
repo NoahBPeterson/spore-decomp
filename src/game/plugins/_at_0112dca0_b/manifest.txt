@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/plugins/_at_0112dca0_b.cpp  ?QueueRelease@StreamPool@core@audio@rw@@QAEXXZ  0112e410  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/_at_0112dca0_b.cpp  ?Voice_GetDecayProgress@core@audio@rw@@YINH@Z  0112e440  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/_at_0112dca0_b.cpp  ?Voice_StartDecay@core@audio@rw@@YIXH@Z  0112e450  /O2 /MD /Gy /TP /Isrc/game/include

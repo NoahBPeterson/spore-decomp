@@ -17,21 +17,23 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
+struct IObj;
+void* FUN_004c0500(IObj*);  // 0x004c0500
 bool FUN_004bf430(int*, int);  // 0x004bf430
 struct StreamReader;
 bool FUN_004bf9f0(StreamReader*, int);  // 0x004bf9f0
 unsigned int FUN_004bd850(unsigned int);  // 0x004bd850
 int XmlSetParsingState(char*, char);  // 0x00903550
 struct CacheHolder;
-bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*) throw(...);  // 0x006ac0a0
 struct IStream_s004b_e5d0;
 bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 bool SetCachingType(int, void*);  // 0x006ac040
-namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
-bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
 int FUN_004bd9c0(int);  // 0x004bd9c0
 bool FUN_004bf770(int*, int);  // 0x004bf770
 using SP::cMeshData;
@@ -41,13 +43,12 @@ struct StreamObject;
 extern void FUN_004c07e0(void* begin, void* end, char flag);               // 0x4c07e0
 extern void FUN_006adc60(int, int);                                        // 0x6adc60
 bool g_typeTableInit = false;                                               // 0x15d8600
-extern int* FUN_004c0500(uint32_t key);                            // 0x4c0500
 extern bool FUN_004bdc00(int n);                                   // 0x4bdc00
 extern bool FUN_004bdae0();                                        // 0x4bdae0
 extern int FUN_004bd9f0(int);                                      // 0x4bd9f0
 extern bool Write(int a, int b, bool c);                    // 0x4bdc60
 extern bool FUN_004be5d0();                                        // 0x4be5d0
-extern int WriteBinaryEditorModel(int data);                       // 0x4b0010
+extern "C" int FUN_004b0010(int data) throw(...);                       // 0x4b0010
 extern void DestroyFixedBufferShared(void*);                       // 0x4bca10
 extern char g_vtbl_Anim_BackgroundLoading[];
 extern char g_vtbl_Resource_PFRecordRead[];
@@ -193,11 +194,7 @@ struct cEditorModelParser_s004b_bfb0 : EA::Allocator::FixedBufferAllocator_s004b
     int mLength;                // +0x42b0
     int mCursor;                // +0x42b4
 
-    void FUN_004bd9f0(int data);                 // 0x4bd9f0
-    int  FUN_004bdc00(int n);                    // 0x4bdc00
     bool Write(int* buf, int n, int done); // 0x4bdc60
-    bool FUN_004be5d0();                         // 0x4be5d0
-    void FUN_004bdae0();                         // 0x4bdae0
 };
 struct FactoryObject {
     void* vptr;          // +0x0
@@ -287,7 +284,6 @@ public:
     uint32_t mData[8];
     XmlTextWriter_s004b_cc50(int a, int b);                                        // 0x00901a10
     ~XmlTextWriter_s004b_cc50();                                                   // 0x00901a50
-    void SetOutputStream(IStream* stream, int a);                       // 0x00901d30
     void WriteXmlHeader();                                              // 0x00901960
     void BeginElement(const wchar_t* name);                             // 0x00901b30
     bool EndElement(const wchar_t* name);                               // 0x00901b90
@@ -390,9 +386,6 @@ struct ParseData {
 class XmlParseContext {
 public:
     bool Validate();
-    bool ParseFloat(float* out);       // 0x004BE2E0
-    bool ParseUInt(uint32_t* out);     // 0x004BE380
-    void SelectElement(uint32_t index);// 0x004BE420
 
     uint32_t pad0[0x3AA0 / 4];
     ParseData* mpData;      // 0x3AA0
@@ -504,9 +497,9 @@ public:
 
 // ---- items of slice s004bd850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* FUN_0090aed0(int a, void* table, int b);            // 0x90aed0
-extern void XML_SetUserData(void* parser, void* thiz);              // 0x9032e0
-extern void XML_SetElementHandler(void* parser, void* start, void* end);  // 0x903300
-extern void XML_SetCharacterDataHandler(void* parser, void* cb);                // 0x903320
+extern "C" void XML_SetUserData(void* parser, void* thiz) throw(...);              // 0x9032e0
+extern "C" void XML_SetElementHandler(void* parser, void* start, void* end) throw(...);  // 0x903300
+extern "C" void XML_SetCharacterDataHandler(void* parser, void* cb) throw(...);                // 0x903320
 extern char PTR_FUN_0150c50c[];
 extern void StartElementCb();   // 0x4bdcd0
 extern void EndElementCb();     // 0x4be100
@@ -517,7 +510,7 @@ static const float HK_REAL_ONE = 1.0f;   // 0x1485720  (_HK_REAL_ONE, Havok's 1.
 extern int FUN_00903400(void* parser, int param);                       // 0x903400
 extern int FUN_00905740(void* parser, int a, int b, int c);             // 0x905740
 extern float FUN_0092ddc0(const wchar_t*, wchar_t**);   // 0x92ddc0
-extern int FUN_00903b40(void* parser);   // 0x903b40
+extern "C" int FUN_00903b40(void* parser) throw(...);   // 0x903b40
 extern "C" void* __cdecl memcpy_impl(void* dst, const void* src, uint32_t n);  // 0x11e0744
 #pragma intrinsic(wcscmp)
 struct cEditorModelParser;
@@ -568,8 +561,8 @@ struct EditorModelElem {
     void*           mpArg;      // +0x14
 };
 extern EditorModelElem g_editorModelElems[];    // 0x150c518, 36 entries
-extern EditorModelElem* FUN_004c0600(EditorModelElem* first, EditorModelElem* last,
-                                     const uint32_t* value, uint8_t ordered);  // 0x4c0600
+extern "C" EditorModelElem* FUN_004c0600(EditorModelElem* first, EditorModelElem* last,
+                                     const uint32_t* value, uint8_t ordered) throw(...);  // 0x4c0600
 struct ModelBlock {                  // 0x1d8 bytes
     int   mField00;                  // +0x00
     int   mField04;                  // +0x04
@@ -775,7 +768,6 @@ struct VecBase {
 
 // ---- items of slice s004b11f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots_s004b_11f0() { uint32_t s[N]; }
-void EASTLFree(void* p);                                                         // 0x00F47380 operator delete[]
 namespace eastl {
 struct false_type {};
 }
@@ -879,7 +871,7 @@ class vector_s004b_11f0 { public:
     inline T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     inline void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
+    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
     void DoInsertValues(T* position, uint32_t n, const T& value);
     T* DoRealloc(uint32_t n, const T* first, const T* last);                      // 0x0050E750 (S24)
     void DoAssignFromIterator(const T* first, const T* last, random_access_iterator_tag);
@@ -1115,7 +1107,7 @@ bool cSPEditorResourceFactory::ReadResource(StreamObject_s004b_bfb0* stream, uin
         bool ok = ReadResourceFromStream((StreamObject_s004b_bfb0*)data, param_2, p[1]);
         return ok;
     }
-    int handle = (int)FUN_004c0500(param_2);
+    int handle = (int)FUN_004c0500((IObj*)param_2);
     bool ok = false;
     if (handle != 0) {
         int data = stream->v18(handle, 0);
@@ -1132,7 +1124,7 @@ bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, ui
     (void)param_2;
     WriteTarget* target = (WriteTarget*)(uint32_t)param_1;
     if (typeHash == 0xf43029a) {
-        int handle = (int)FUN_004c0500((uint32_t)stream);
+        int handle = (int)FUN_004c0500((IObj*)((uint32_t)stream));
         bool ok = false;
         if (handle != 0) {
             int data = target->v18(handle);
@@ -1151,7 +1143,7 @@ bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, ui
 // @ 0x004bc6d0
 bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* stream, uint32_t key, int typeHash)
 {
-    int data = WriteBinaryEditorModel(key);
+    int data = FUN_004b0010(key);
     if (data == 0)
         return false;
     if (typeHash == 0x1a99b06b)
@@ -1159,11 +1151,11 @@ bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* s
     cEditorModelParser_s004b_bfb0 parser;
     parser.mpBufferInfo = 0;
     parser.Create(parser.mBuffer, 15000, 0);
-    parser.FUN_004bd9f0(data);
+    ((cEditorModelParser*)&parser)->FUN_004bd9f0(data);
     bool ok = true;
     bool done = false;
     while (ok && !done) {
-        int n = parser.FUN_004bdc00(0x200);
+        int n = ((cEditorModelParser*)&parser)->FUN_004bdc00(0x200);
         if (n == 0) {
             ok = false;
         } else {
@@ -1174,8 +1166,8 @@ bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* s
         }
     }
     if (ok)
-        ok = parser.FUN_004be5d0();
-    parser.FUN_004bdae0();
+        ok = ((XmlParseContext*)&parser)->Validate();
+    ((cEditorModelParser*)&parser)->FUN_004bdae0();
     if (parser.mpBufferInfo != 0 && (parser.mpBufferInfo[1].mSignature & 0x40000000) != 0)
         parser.destroy_shared();
     parser.mpBufferInfo = 0;
@@ -1303,7 +1295,7 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
         __declspec(align(4)) FixedWString blockId;
         ScratchSlots<3>();
         __declspec(align(4)) XmlTextWriter_s004b_cc50 xml(1, 0);
-        xml.SetOutputStream(stream, 1);
+        ((EA::XML::XmlTextWriter*)&xml)->SetOutputStream((EA::IO::IStream*)stream, 1);
         xml.WriteXmlHeader();
         xml.BeginElement(L"sporemodel");
         XmlWriteUInt(&xml, L"formatversion", 0x12);
@@ -1503,7 +1495,7 @@ bool cEditorModelParser::Write(int a, int b, uint8_t c)
 }
 
 // @ 0x004bdcd0
-void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const wchar_t** atts)
+extern "C" void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const wchar_t** atts) throw(...)
 {
     cEditorModelParser* nCount = (cEditorModelParser*)userData;
     unsigned long p15;
@@ -1553,7 +1545,7 @@ void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const 
 }
 
 // @ 0x004be070
-void FUN_004be070(void* self, const void* src, int n)
+extern "C" void FUN_004be070(void* self, const void* src, int n) throw(...)
 {
     void* p = self;
     if ((uint32_t)(*(int*)((char*)p + 0x42b0) + n) > 0x3ff)
@@ -1565,7 +1557,7 @@ void FUN_004be070(void* self, const void* src, int n)
 }
 
 // @ 0x004be100
-void FUN_004be100(void* userData, const wchar_t* name)
+extern "C" void FUN_004be100(void* userData, const wchar_t* name) throw(...)
 {
     cEditorModelParser* self = (cEditorModelParser*)userData;
     uint32_t hash = EA::Hash::FNV1_String16((wchar_t const*)name, 0x811c9dc5, 0);
@@ -1695,20 +1687,20 @@ bool ParseBoolAttr(XmlParseContext* ctx, void* out, int size)
 // @ 0x004be8d0
 bool ParseUIntAttr(XmlParseContext* ctx, void* out, int size)
 {
-    return size == 4 && ctx->ParseUInt((uint32_t*)out);
+    return size == 4 && ((cEditorModelParser*)ctx)->ReadULong((unsigned long*)((uint32_t*)out));
 }
 
 // @ 0x004be910
 bool ParseFloatAttr(XmlParseContext* ctx, void* out, int size)
 {
-    return size == 4 && ctx->ParseFloat((float*)out);
+    return size == 4 && ((cEditorModelParser*)ctx)->ReadFloat((float*)out);
 }
 
 // @ 0x004be950
 bool ParseVector3Attr(XmlParseContext* ctx, void* out, int size)
 {
     float* v = (float*)out;
-    return size == 12 && ctx->ParseFloat(v) && ctx->ParseFloat(v + 1) && ctx->ParseFloat(v + 2);
+    return size == 12 && ((cEditorModelParser*)ctx)->ReadFloat(v) && ((cEditorModelParser*)ctx)->ReadFloat(v + 1) && ((cEditorModelParser*)ctx)->ReadFloat(v + 2);
 }
 
 // @ 0x004be9c0
@@ -1717,7 +1709,7 @@ bool ParseKindAndType(XmlParseContext* ctx)
     ParseElem* node = &ctx->mpData->mElems.mpBegin[ctx->mCurrent];
     uint32_t kind = (uint32_t)-1;
     uint32_t type = (uint32_t)-1;
-    if (!ctx->ParseUInt(&kind) || !ctx->ParseUInt(&type))
+    if (!((cEditorModelParser*)ctx)->ReadULong((unsigned long*)&kind) || !((cEditorModelParser*)ctx)->ReadULong((unsigned long*)&type))
         return false;
     node->mKind = FUN_004bd850(kind);
     node->mType = FUN_004bd9c0(type);
@@ -1728,9 +1720,9 @@ bool ParseKindAndType(XmlParseContext* ctx)
 bool ParseChild(XmlParseContext* ctx)
 {
     uint32_t index = (uint32_t)-1;
-    if (!ctx->ParseUInt(&index) || index >= 0x100)
+    if (!((cEditorModelParser*)ctx)->ReadULong((unsigned long*)&index) || index >= 0x100)
         return false;
-    ctx->SelectElement(index);
+    ((ParserBlockOps*)ctx)->AddBlock(index);
     ParseElem* child = &ctx->mpData->mElems.mpBegin[index];
     if (child->mParent != -1)
         return false;
@@ -1744,7 +1736,7 @@ bool ParseValue(XmlParseContext* ctx)
     ParseElem* elem = &ctx->mpData->mElems.mpBegin[ctx->mCurrent];
     if (elem->mNumValues >= 8)
         return false;
-    if (!ctx->ParseFloat(&elem->mValues[elem->mNumValues]))
+    if (!((cEditorModelParser*)ctx)->ReadFloat(&elem->mValues[elem->mNumValues]))
         return false;
     elem->mValueIds[elem->mNumValues] = ctx->mCurrentId;
     elem->mNumValues++;
@@ -2044,7 +2036,7 @@ bool FUN_004bf770(int* stream, int data)
 // @ 0x004bf9f0
 bool FUN_004bf9f0(StreamReader* r, int data)
 {
-    int buf = WriteBinaryEditorModel(data);
+    int buf = FUN_004b0010(data);
     if (buf == 0)
         return false;
     int local_1c;
@@ -2071,7 +2063,7 @@ bool FUN_004bf9f0(StreamReader* r, int data)
 // @ 0x004bfb20
 bool FUN_004bfb20(StreamWriter* w, int data)
 {
-    int buf = WriteBinaryEditorModel(data);
+    int buf = FUN_004b0010(data);
     if (buf != 0) {
         int header[2];
         header[0] = 0x48657ed3;

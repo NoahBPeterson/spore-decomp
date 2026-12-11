@@ -26,6 +26,23 @@
 #include <intrin.h>
 #include <new>
 #include <stdio.h>
+struct Record56;
+struct Record56Vector {  // defined in SPGonzago/SPSolarSystem.cpp
+    void DoInsertValue(Record56*, Record56 const*);  // 0x00423960
+};
+struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_004c5e30();  // 0x004c5e30
+};
+struct B_004c5e70 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_004c5e70();  // 0x004c5e70
+};
+struct Elem38;
+struct Elem38Vector {  // defined in SPGonzago/SPSolarSystem.cpp
+    Elem38* erase(Elem38*, Elem38*);  // 0x004238c0
+};
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void resize(unsigned int);  // 0x0041ee90
 };
@@ -33,12 +50,12 @@ namespace nSPSkinner {
 struct cPaintSystem {  // defined in SPBake/SPSkinnerPaintSystem.cpp
     void ResetEditorAOCache();  // 0x005227a0
 }; }
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement)
 
 static const char kEditorAllocName[] = "Editor";  // 0x013eb430
-void* __cdecl operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, int a, int b) throw();
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();
 void __cdecl operator delete(void*);       // 0x00f47380
 
 template <int N>
@@ -51,7 +68,7 @@ inline void ReserveScratchSlots()
 namespace SP {
 
 bool Vector3_NotEqual(const cSPVector3& a, const cSPVector3& b);  // 0x0041dd30
-bool Matrix3_NotEqual(const cSPMatrix3& a, const cSPMatrix3& b);  // 0x0041dd90
+extern "C" bool NotEqual(const cSPMatrix3& a, const cSPMatrix3& b) throw(...);  // 0x0041dd90
 bool CollectPartsRec(cSPEditorBlock* block, void* parts);         // 0x0048ccf0
 
 // Retail cSPEditorBlock has mPosition (+0x48), mOrientation (+0x60), mUniformScale (+0x1d8),
@@ -159,10 +176,9 @@ struct TransformVectorOps {
     SkinTransform* mpCapacity;
     uint32_t mAlloc[2];
 
-    void erase(SkinTransform* first, SkinTransform* last);  // 0x004238c0
     void DoInsertValue(SkinTransform* pos, const SkinTransform& v);
     void EmplaceBack();                                     // 0x004c5eb0
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((Elem38Vector*)this)->erase((Elem38*)mpBegin, (Elem38*)mpEnd); }
     void push_back_default()
     {
         EmplaceBack();
@@ -284,7 +300,6 @@ struct TransformVector {
     RetailTransform* mpCapacity;
 
     void EmplaceBack5eb0();               // 0x004c5eb0
-    void DoInsertValue(RetailTransform* pos, const RetailTransform& v);
 };
 
 // Retail nSPSkinner::cPaintRequest inserts 1 bool before mUseEditorAOCache (+0x6a),
@@ -310,7 +325,6 @@ struct SkinElementVector {
     SkinElement** mpBegin;
     SkinElement** mpEnd;
     SkinElement** mpCapacity;
-    bool empty() const;  // 0x00526430
 };
 
 struct SkinModelElems {
@@ -367,7 +381,6 @@ struct MeshVector {
     MeshVector() : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(AllocTag()) {}
     ~MeshVector();                                                                     // 0x0041eb80
     void erase(EA::AutoRefCount<cMeshData>* first, EA::AutoRefCount<cMeshData>* last);  // 0x00426280
-    bool empty() const;                                                                // 0x00526430
     void clear() { erase(mpBegin, mpEnd); }
     EA::AutoRefCount<cMeshData>& operator[](int n) { return mpBegin[n]; }
 };
@@ -400,7 +413,6 @@ struct BlockSet128 {
     uint32_t mBuffer[128];
 
     BlockSet128(const AllocTag& a);        // 0x00540470
-    void Init();                           // 0x004c5e30
     void push_back(const uint32_t& v);     // 0x00454860
     ~BlockSet128()
     {
@@ -419,7 +431,6 @@ struct BlockSet64 {
     uint32_t mBuffer[64];
 
     BlockSet64(const AllocTag& a);         // 0x00540470
-    void Init();                           // 0x004c5e70
     void push_back(const uint32_t& v);     // 0x00454860
     ~BlockSet64();                         // 0x004e1bf0
 };
@@ -581,7 +592,7 @@ struct RasterIdGenerator {
     virtual void i0();
     virtual void Generate(EA::ResourceMan::Key* key, uint32_t type, int a, int b, int c, int d);   // +0x04
 };
-RasterIdGenerator* GetRasterIdGenerator();          // 0x0067de60
+extern "C" RasterIdGenerator* IDGenerator_0067de60() throw(...);          // 0x0067de60
 void RegisterCreatureModels(int instance, unsigned int group, int diffuse, int normal, int e);   // 0x004615e0
 extern "C" char g_15d8e28[];                        // 0x015d8e28
 struct RasterSkinPart : public SP::cSPEditorSkinPart {
@@ -593,7 +604,7 @@ void __fastcall create_ui_raster(SP::cSPEditorSkinManager* self, int, SP::cAppMo
     self->mApp = app;
     self->mModel = model;
     self->mSceneObjectModelWorld = world;
-    GetRasterIdGenerator()->Generate(&self->mTextureKey, 0x2f4e681c, 0x60, 0, 0x29, 0);
+    IDGenerator_0067de60()->Generate(&self->mTextureKey, 0x2f4e681c, 0x60, 0, 0x29, 0);
     RasterTexRef& normal = reinterpret_cast<RasterTexRef&>(self->mNormalTex);
     RasterTexRef& diffuse = reinterpret_cast<RasterTexRef&>(self->mDiffuseTex);
     normal.Reset();
@@ -632,7 +643,7 @@ void cSPEditorSkinManager::UpdateTorso(cEditorUIState uiState)
                 SkinTransform* transform = PrevTransforms(this).mpBegin + index;
                 if (transform->GetScale() != torsoList[index]->GetScale() ||
                     Vector3_NotEqual(transform->mTranslation, torsoList[index]->GetPosition()) ||
-                    Matrix3_NotEqual(transform->mRotation, torsoList[index]->GetOrientation())) {
+                    NotEqual(transform->mRotation, torsoList[index]->GetOrientation())) {
                     dirty = true;
                     break;
                 }
@@ -679,7 +690,7 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
         uint8_t anyFlag = 0;
         AllocTag alloc;
         BlockSet128 blocks(alloc);
-        blocks.Init();
+        ((B_004c5e30*)&blocks)->FUN_004c5e30();
         FixedVec16 counts;
         uint8_t countInit = 0;
         counts.Init(static_cast<int>(mLimbSkins.size()), &countInit);
@@ -738,7 +749,7 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
 
             AllocTag partAlloc;
             BlockSet64 parts(partAlloc);
-            parts.Init();
+            ((B_004c5e70*)&parts)->FUN_004c5e70();
             uint32_t rawBlock = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(blockList[i]));
             parts.push_back(rawBlock);
             if (CollectPartsRec(blockList[i], &parts) ||
@@ -798,7 +809,7 @@ void cSPEditorSkinManager::UpdatePaintedSkin()
         tag = 4;
 
     SkinModelElems* skinModel = static_cast<SkinModelElems*>(completePart->mSkinModel);
-    if (skinModel != 0 && !skinModel->mElems.empty()) {
+    if (skinModel != 0 && !((VectorU32*)&skinModel->mElems)->empty()) {
         SkinElement* elem = skinModel->mElems.mpBegin[0];
         if (elem->mType == 0x210)
             SetPaintValues(static_cast<PaintShaderData*>(elem->mData), tag, paintReq);
@@ -807,7 +818,7 @@ void cSPEditorSkinManager::UpdatePaintedSkin()
     int matCount = static_cast<int>(completePart->mMatEnd - completePart->mMatBegin);
     for (int i = 0; i < matCount; i++) {
         SkinModelElems* info = static_cast<SkinModelElems*>(completePart->mMatBegin[i]);
-        if (info == 0 || info->mElems.empty())
+        if (info == 0 || ((VectorU32*)&info->mElems)->empty())
             continue;
         SkinElement* elem = info->mElems.mpBegin[0];
         if (elem->mType != 0x210)
@@ -840,7 +851,7 @@ void cSPEditorSkinManager::SetPaintingEnabled(bool enable)
                 cMWModel* model = blocks[i]->mModel;
                 meshes.clear();
                 model->mWorld->GetBakedMeshesUnscaled(model, AsMeshes(&meshes));
-                if (!meshes.empty())
+                if (!((VectorU32*)&meshes)->empty())
                     AssignMesh(mCompleteSkin->mBakedParts.mpBegin[i], meshes[0]);
             }
         }
@@ -902,7 +913,7 @@ void TransformVector::EmplaceBack5eb0()
     if (mpEnd < mpCapacity)
         new (mpEnd++) RetailTransform();
     else
-        DoInsertValue(mpEnd, RetailTransform());
+        ((::Record56Vector*)this)->DoInsertValue((Record56*)(mpEnd), (Record56 const*)&(RetailTransform()));
     ReserveScratchSlots<26>();
 }
 }  // namespace SP
@@ -979,3 +990,6 @@ void cExportHelper::ExportMeshBegin(unsigned int numSubmeshes, bool ascii)
     fprintf(file, "<MESH VERSION=\"1000\" NUMSUBMESH=\"%d\">\n", export_num_meshes);
 }
 }  // namespace nSPSkinner
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_15d8e28[2192]; }  // 0x015d8e28

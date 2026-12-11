@@ -17,6 +17,9 @@ using SP::cSpatialObject;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+struct cUIElement_s0081_2d90 {  // defined in Spui/SmallFunctions.cpp
+    bool FUN_00812d90();  // 0x00812d90
+};
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cAnimatingCreature;
@@ -44,7 +47,6 @@ public:
 };
 class cUIElement : public cHeaderPart, public cLinkBody {
 public:
-    void FUN_00812d90();                                 // 0x00812d90
 };
 class cWindow {
 public:
@@ -98,7 +100,7 @@ inline Vector3_s00e8_5dc0 operator*(const Vector3_s00e8_5dc0& v, const Matrix3& 
                  v.z * m.r[2].y + v.x * m.r[0].y + v.y * m.r[1].y,
                  v.y * m.r[1].z + v.z * m.r[2].z + v.x * m.r[0].z);
 }
-extern const Vector3_s00e8_5dc0 kZeroVector;   // 0x016c4584
+extern "C" const Vector3_s00e8_5dc0 kZeroVector_16c4584;   // 0x016c4584
 void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float* masses, Vector3_s00e8_5dc0* center);   // 0x00e853c0
 void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal);                 // 0x00e851c0
 struct NodePos {
@@ -150,7 +152,7 @@ static __forceinline void FreeSphereNode(SphereTree* tree, Node* node)
 // ---- items of slice s00e85dc0 end
 
 // ---- items of slice s00e86d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kHalf;          // 0x01471064 (0.5f)
+extern const float DAT_01471064;          // 0x01471064 (0.5f)
 typedef unsigned char      u8;
 struct EffRec {
     union {
@@ -183,7 +185,6 @@ bool  IntersectRaySphere(const float* a, const float* b, const float* c,
                          float r, float* out);                                  // 0x005a9c40
 struct cEffectWindow {
     int   GetPriority();                                  // 0x00e31100
-    void* Remove(int* key);                               // 0x00b72230
 };
 extern cEffectWindow g_EffectWindow;                      // 0x016c45b4
 // ---- items of slice s00e86d40 end
@@ -251,7 +252,7 @@ int __stdcall FUN_00e82340(int* param_1)
 }
 
 // @ 0x00e82420
-int* FUN_00e82420(int param_1, int param_2)
+extern "C" int* FUN_00e82420(int param_1, int param_2) throw(...)
 {
     int* puVar1 = gListSentinel;
     int* puVar2 = (int*)*gListSentinel;
@@ -302,16 +303,16 @@ void __cdecl FUN_00e85190()
 {
     cLinkBody* pLink = ((cWindow*)SP::WindowManager())->GetLink();
     cUIElement* pElement = pLink ? (cUIElement*)pLink : 0;
-    pElement->FUN_00812d90();
+    ((cUIElement_s0081_2d90*)pElement)->FUN_00812d90();
 }
 
 extern const float kJacobiEps = 1e-05f;                // 0x013f89bc
-extern const Matrix3 kIdentity3;              // 0x016c4590
+extern "C" const Matrix3 kIdentity3_16c4590;              // 0x016c4590
 
 // @ 0x00e851c0
 void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal)
 {
-  eigenvectors = kIdentity3;
+  eigenvectors = kIdentity3_16c4590;
   diagonal = m;
   float* __restrict a = &diagonal.r[0].x;
   float* __restrict e = &eigenvectors.r[0].x;
@@ -345,7 +346,7 @@ void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal)
 // @ 0x00e853c0
 void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float* masses, Vector3_s00e8_5dc0* center)
 {
-  *center = kZeroVector;
+  *center = kZeroVector_16c4584;
   for (int i = 0; i < n; ++i) {
     Vector3_s00e8_5dc0 w = positions[i] * masses[i];
     center->x = center->x + w.x;
@@ -451,7 +452,7 @@ void FUN_00e85a60(int n, const Vector3* pts, const float* masses, Vector3* centr
 void ComputeShapeMatchGoals(int n, const Vector3_s00e8_5dc0* restOffsets, const float* masses, const Matrix3& Aqq, const Vector3_s00e8_5dc0* positions, float scale, float beta, Vector3_s00e8_5dc0* goals, Matrix3& R, Matrix3& T)
 {
   float invScale = 1.0f / scale;
-  Vector3_s00e8_5dc0 center = kZeroVector;
+  Vector3_s00e8_5dc0 center = kZeroVector_16c4584;
   ComputeCenterOfMass(n, positions, masses, &center);
 
   Matrix3 Apq[3];   // the original clears 0x6c bytes; only the first matrix is used
@@ -503,7 +504,7 @@ Node* FUN_00e86880(SphereTree* tree, const Vector3_s00e8_5dc0* pos, float f, int
 }
 
 // @ 0x00e868f0
-void FUN_00e868f0(SphereTree* tree, const Vector3_s00e8_5dc0* pos, float f, int data)
+extern "C" void FUN_00e868f0(SphereTree* tree, const Vector3_s00e8_5dc0* pos, float f, int data) throw(...)
 {
   Node* node = FUN_00e86880(tree, pos, f, data);
   node->parent = 0;
@@ -525,7 +526,7 @@ void FUN_00e86930(SphereTree* tree, Node* node)
 }
 
 // @ 0x00e86980
-void FUN_00e86980(SphereTree* tree, Node* node)
+extern "C" void FUN_00e86980(SphereTree* tree, Node* node) throw(...)
 {  if (tree->root == node) {
     tree->root = 0;
   } else {
@@ -580,7 +581,7 @@ void FUN_00e86ae0()
 }
 
 // @ 0x00e86b60
-void FUN_00e86b60()
+extern "C" void FUN_00e86b60() throw(...)
 {
   int priority = ((SimulatorGlobal*)&g_16c45b4)->FUN_00e31100();
   SimEntry* e = (SimEntry*)g_16c45b4.Next(&priority);
@@ -755,7 +756,7 @@ void treeInsertPending()
 {
     int key = g_EffectWindow.GetPriority();
     EffRec* n;
-    while ((n = (EffRec*)g_EffectWindow.Remove(&key)) != 0)
+    while ((n = (EffRec*)((cObjectPool*)&g_EffectWindow)->Next(&key)) != 0)
         treeInsert((EffTree*)n);
 }
 
@@ -835,7 +836,7 @@ int collectSphere(EffTree* t, const float* a, const float* b, void** out, int ma
 }
 
 // @ 0x00e87260
-int collectSphereBFS(EffTree* t, float* pos, float radius, void** out, int max, EffRec** out2)
+extern "C" int collectSphereBFS(EffTree* t, float* pos, float radius, void** out, int max, EffRec** out2) throw(...)
 {
     if (t->mpToRemove != 0)
         treeInsert(t);
@@ -884,9 +885,9 @@ int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float 
         return 0;
 
     float mid[3];
-    mid[0] = a[0] + b[0] * kHalf;
-    mid[1] = a[1] + b[1] * kHalf;
-    mid[2] = a[2] + b[2] * kHalf;
+    mid[0] = a[0] + b[0] * DAT_01471064;
+    mid[1] = a[1] + b[1] * DAT_01471064;
+    mid[2] = a[2] + b[2] * DAT_01471064;
 
     EffRec* list[513];
     int count = collectSphereBFS(t, mid, sqrtf(r2 * r2 + r1 * r1), out, max, list + 1);
@@ -919,3 +920,6 @@ cNestView::cNestView()
     mpVftable = &gVtableNest;
     mColor = c;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { cObjectPool g_16c45b4; }  // 0x016c45b4

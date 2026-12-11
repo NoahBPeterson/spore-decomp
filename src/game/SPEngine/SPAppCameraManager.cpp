@@ -12,6 +12,16 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+struct cSPColorRGBA;
+struct V4_;
+struct Viewer_s007c_3d00 {  // defined in SPEngine/SmallFunctions.cpp
+    void SetColor1(V4_ const&);  // 0x007c3d00
+};
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetRenderType(int, int);  // 0x007c3ce0
+    void SetClearColor(cSPColorRGBA const&);  // 0x007c3c20
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
@@ -25,7 +35,6 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
 struct HashIter { void* node; void* other; };
 extern "C" void __fastcall HashFind_645ed0(void* self, int dummy, HashIter* out, const unsigned int* key); // 0x00645ed0
-extern "C" void  operator_delete__(void* p);   // 0x00f47380
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
@@ -159,7 +168,7 @@ struct HMap {
 };
 struct HMapHolder { int pad; HMap m; };
 extern HMapHolder gTable;
-int FUN_007625d0(const char*);
+extern "C" int FUN_007625d0(const char*) throw(...);
 // ---- items of slice s007c2ab0 end
 
 // @ 0x007c3af0
@@ -205,10 +214,8 @@ struct ColorRGBA_007c6200 {
     ColorRGBA_007c6200(const ColorRGBA_007c6200& o) : r(o.r), g(o.g), b(o.b), a(o.a) {}
 };
 struct Viewer_007c6200 {
-    void SetColor0(const ColorRGBA_007c6200& c); // 0x007c3c20
-    void SetColor1(const ColorRGBA_007c6200& c); // 0x007c3d00
 };
-const ColorRGBA_007c6200* __cdecl GetDefaultColorRGBA_007c6200(); // 0x006bb610
+extern "C" const ColorRGBA_007c6200* __cdecl DefaultColor() throw(...); // 0x006bb610
 
 static inline const ColorRGBA_007c6200* VariantGetColorRGBA_007c6200(const EA::Variant* v)
 {
@@ -221,7 +228,7 @@ static inline const ColorRGBA_007c6200* VariantGetColorRGBA_007c6200(const EA::V
             p = (t != 0) ? (const void*)v : 0;
         return (const ColorRGBA_007c6200*)p;
     }
-    return GetDefaultColorRGBA_007c6200();
+    return DefaultColor();
 }
 
 // @ 0x007c6200
@@ -232,13 +239,13 @@ void SP::cCameraManager::UpdateFromControllerProperties()
     if (propList != 0) {
         if (propList->HasProperty(0xed392a)) {
             ColorRGBA_007c6200 c(*VariantGetColorRGBA_007c6200(&propList->GetProperty(0xed392a)));
-            ((Viewer_007c6200*)mViewer)->SetColor0(c);
+            ((SP::cViewer*)mViewer)->SetClearColor((*(cSPColorRGBA const*)&(c)));
         }
         SP::GetPropertyAsVector4(propList, 0x30bc65a, (cSPVector4*)&clip);
         unsigned int parentMods = propList->mParent.mpObject ? propList->mParent.mpObject->GetModificationCount() : 0;
         mPropModCount = propList->mModificationCount + parentMods;
     }
-    ((Viewer_007c6200*)mViewer)->SetColor1(clip);
+    ((::Viewer_s007c_3d00*)mViewer)->SetColor1((*(V4_ const*)&(clip)));
 }
 
 // @ 0x007c6370
@@ -422,22 +429,20 @@ struct CheatWString {                       // eastl::basic_string<wchar_t>, bui
     ~CheatWString()
     {
         if ((int)((char*)mpCapacity - (char*)mpBegin) > 2 && mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 namespace EA {
 CheatWString* __cdecl ConvertToString16(CheatWString* out, const char* in, int len);   // 0x0093c5a0
 }
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo);   // 0x011e0912
-extern "C" char g_14f9174[];                    // 0x014f9174 throw info of SP::cError
+extern "C" char g_TI_cError[];                    // 0x014f9174 throw info of SP::cError
 struct CameraCheatError {                   // SP::cError, built by its printf-style constructor
     unsigned m0, m1, m2;
     CameraCheatError(const char* fmt, ...);                 // 0x0052df30
     CameraCheatError(const CameraCheatError&);
 };
 struct CameraViewer_s007c_6750 {            // SP::cViewer
-    void SetClearColor(const float* rgba);                  // 0x007c3c20
-    void SetRenderType(int type, int flags);                // 0x007c3ce0
 };
 struct CameraApp_s007c_6750 {               // the object SP::App() returns
     virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4();
@@ -448,7 +453,7 @@ struct CameraApp_s007c_6750 {               // the object SP::App() returns
     virtual CameraViewer_s007c_6750* Viewer();              // slot 0x58
 };
 CameraApp_s007c_6750* __cdecl App_007c6750();               // 0x0067dd10
-extern "C" void __cdecl FUN_00841000(void* host, const char* fmt, ...);   // 0x00841000 (host output: printf style)
+extern "C" void __cdecl Output_00841000(void* host, const char* fmt, ...) throw(...);   // 0x00841000 (host output: printf style)
 typedef unsigned (__thiscall* HostParseFn)(void*, const char*);
 typedef const float* (__thiscall* HostColorFn)(void*, float* out, const char* text);
 typedef void* (__thiscall* PropListGetFn)(void*);
@@ -481,7 +486,7 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
 {
     SP::cCameraManager* mgr = mpManager;
     if (args->NumArguments() == 1) {
-        FUN_00841000(mpHost, "Current controller: %ls\n", CameraNameAt(mgr, mgr->ActiveControllerIndex()));
+        Output_00841000(mpHost, "Current controller: %ls\n", CameraNameAt(mgr, mgr->ActiveControllerIndex()));
         return;
     }
 
@@ -508,7 +513,7 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
             if (i == count)
             {
                 CameraCheatError err("No such camera: '%s'", *sel);
-                CxxThrowException_011e0912(&err, g_14f9174);
+                CxxThrowException_011e0912(&err, g_TI_cError);
             }
             mgr->SetActiveControllerByIndex(i);
             return;
@@ -538,9 +543,9 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
                 desc = *(const wchar_t* const*)decoded;
             }
             if (nm != 0)
-                FUN_00841000(mpHost, " %s  %-40.40ls    '%ls'\n", marker, nm, desc);
+                Output_00841000(mpHost, " %s  %-40.40ls    '%ls'\n", marker, nm, desc);
             else
-                FUN_00841000(mpHost, " %s  0x%08x%-30.30s    '%ls'\n", marker, mgr->ControllerIDByIndex(i), "", desc);
+                Output_00841000(mpHost, " %s  0x%08x%-30.30s    '%ls'\n", marker, mgr->ControllerIDByIndex(i), "", desc);
         }
     }
 
@@ -553,12 +558,12 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
         color[1] = src[1];
         color[2] = src[2];
         color[3] = src[3];
-        App_007c6750()->Viewer()->SetClearColor(color);
+        ((SP::cViewer*)App_007c6750()->Viewer())->SetClearColor((*(cSPColorRGBA const*)(color)));
     }
     const char* const* renderType = args->OptionArguments("renderType", 1);
     if (renderType != 0) {
         int type = ((int (__thiscall*)(void*, const char*))(*(void***)mpHost)[0x9c / 4])(mpHost, *renderType);
-        App_007c6750()->Viewer()->SetRenderType(type, 0);
+        ((SP::cViewer*)App_007c6750()->Viewer())->SetRenderType(type, 0);
     }
 }
 
@@ -634,7 +639,7 @@ struct NameString_s007c_7270 {               // eastl::basic_string<wchar_t>
     ~NameString_s007c_7270()
     {
         if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct NamesVec_s007c_7270 {                 // vector<basic_string<wchar_t>, sp_vector_allocator>
@@ -792,3 +797,6 @@ cCameraManager_007c75e0::cCameraManager_007c75e0()
 {
     mActiveControllerIndex = -1;
 }
+
+// globals this file uses, with the values the game starts with
+eastl::string16 gDefaultCameraString;  // 0x01636248

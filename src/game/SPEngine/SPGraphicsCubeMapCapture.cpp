@@ -56,7 +56,7 @@ static inline Vec3 NormalizeSafe(const Vec3& v)
 }
 static inline Vec3 Neg(const Vec3& v) { return V3(-v.x, -v.y, -v.z); }
 struct Xform { float m[4][4]; };
-void* operator new(size_t, const char* name, int, int, int, int);        // EA 6-arg new (0x00f473a0)
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // EA 6-arg new (0x00f473a0)
 struct Handle {                  // {object, id} pair returned by the device; default is {-1,-1}
     void* p; int id;
     Handle() : p((void*)-1), id(-1) {}
@@ -136,15 +136,10 @@ virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virt
     virtual void s29();
     virtual void Submit(cPipeline* p, int zero, SubmitReq* req);          // +0x78
 };
-IGfxService* GetGfxService();                                            // 0x0067dd50
-IGfxDevice*  GetGfxDevice();                                             // 0x0067dda0
+extern "C" IGfxService* Renderer_0067dd50() throw(...);                                            // 0x0067dd50
+extern "C" IGfxDevice*  GraphicsSystem_0067dda0() throw(...);                                             // 0x0067dda0
 struct cFaceCamera {                                                      // a capture view (thiscall members)
-    void SetFarClip(float f);                                             // 0x007c4bc0
-    void SetTarget(void* raster);                                         // 0x007c3cc0
     void SetViewportRect(int x, int y, int w, int h);                     // 0x007c5310
-    void SetClearColor(const float* rgba);                                // 0x007c3c20
-    void Func7c3ce0(int a, int b);                                        // 0x007c3ce0
-    void Func7c3c50(int mode);                                            // 0x007c3c50
 };
 static inline bool SkipAttrType(uint32_t t)
 {
@@ -161,7 +156,7 @@ struct Matrix44_s006e_3f70 {
 // ---- items of slice s006e3f70 end
 
 // ---- items of slice s006e4210 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct TargetHandle { unsigned a, b; };               // render-target id pair (two dwords)
 struct TargetInfo { char pad[0xc]; unsigned short width, height; };   // +0xc / +0xe
 struct IGraphicsDevice {                              // FUN_0067dda0
@@ -240,7 +235,6 @@ struct IEffectsManager {                              // SP::EffectsManager()
 };
 struct IRenderTarget {                                // pOut[i]
     void SetViewportRect(int x, int y, int w, int h); // 0x007c5310 (cViewer_SetViewportRect)
-    void Clear(const float* rgba);                    // 0x007c3c20
 };
 struct cViewer_s006e_4210 {                                      // stack object; only the transform is used
     float m[16];
@@ -260,7 +254,7 @@ namespace SP {
 void CaptureCubeMap(int* pOut, float* pPosition, float* pRotation,
                     unsigned short size, int arg5, int arg6, bool flip, int arg8);  // namespace SP
 }
-    void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s006e4210 end
 
 // ---- items of slice s006e51b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -273,7 +267,7 @@ extern int   __cdecl FUN_00688cf0(int a);
 extern char g_sentinel;   // 0x1667bac (shared empty-string sentinel)
 #pragma function(memcpy)
 void __cdecl operator delete[](void*);   // 0xf47380
-void* operator new(unsigned int n, const char* name, int a, int b, int c, int d);   // 0xf473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 struct Vec4 { float v[4]; };
 struct CoeffRef { const void* p; int i; };
 struct CubeFace {
@@ -403,8 +397,8 @@ cViewer* cViewer::UpdateTransforms(float* p)
 // @ 0x006e3100
 void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, float py, float pz, uint16_t size, char flip, int p9, int p10, int p11)
 {
-    IGfxService* service = GetGfxService();
-    IGfxDevice* device = GetGfxDevice();
+    IGfxService* service = Renderer_0067dd50();
+    IGfxDevice* device = GraphicsSystem_0067dda0();
 
     Handle created;
     Handle target;
@@ -418,7 +412,7 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
 
     for (int face = 0; face < 6; face++) {
         cFaceCamera* cam = cameras[face];
-        cam->SetFarClip(farClip);
+        ((SP::cViewer*)cam)->SetFarClip(farClip);
 
         Vec3 d;
         switch (face) {
@@ -466,13 +460,13 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
         xf.m[3][2] = pz + d.z * farClip;
 
         ((cViewerOps*)cam)->SetCameraToWorldFromBasis((float*)&xf);
-        cam->SetTarget(raster);
+        ((SP::cViewer*)cam)->SetDepthRaster((rw::graphics::Raster*)raster);
         cam->SetViewportRect(0, 0, surface->w, surface->h);
         ((cViewerOps*)cam)->SetViewWindowArgs(half, half);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        cam->SetClearColor(clear);
-        cam->Func7c3ce0(p10, 0);
-        cam->Func7c3c50(7);
+        ((SP::cViewer*)cam)->SetClearColor((*(cSPColorRGBA const*)(clear)));
+        ((SP::cViewer*)cam)->SetRenderType(p10, 0);
+        ((SP::cViewer*)cam)->Clear(7);
 
         Ref<cCaptureMessage> msg(new("Graphics", 0, 0, 0, 0) cCaptureMessage);
         msg->mFace = face;
@@ -672,7 +666,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
         ((cViewerOps*)pTarget)->SetCameraToWorldFromBasis(M);
         pTarget->SetViewportRect(0, 0, pInfo->width, pInfo->height);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        pTarget->Clear(clear);
+        ((SP::cViewer*)pTarget)->SetClearColor((*(cSPColorRGBA const*)(clear)));
 
         Ref_s006e_4210<CaptureMsgA> msgA(new("Graphics", 0, 0, 0, 0) CaptureMsgA);
         msgA->mTarget = (unsigned)pOut[face];
@@ -714,7 +708,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
 }
 
 // @ 0x006e51b0
-void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int extra, float x, float y, float z)
+extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int extra, float x, float y, float z) throw(...)
 {
     static const int faceMap[6] = { 5, 1, 4, 0, 3, 2 };
     __declspec(align(16)) Vec4 coeffs[25];

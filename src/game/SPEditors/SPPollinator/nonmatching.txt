@@ -2,12 +2,7 @@
 0060d3c0 39 deque DoReallocPtrArray: complete; only register assignment of mpPtrArray/mItBegin node differs
 0060d7a0 8 Pollinator::cJobResultMessage ctor: complete; mov edx,1 is scheduled after the add ecx,4
 006103d0 90 SP::cPollinator::GetAssetFeed candidate (137 B): behaviorally complete; register allocation and the inlined deque fast path differ.
-00610460 85 SP::cPollinator::EatFeed candidate (132 B): behaviorally complete; see above.
-006104f0 78 SP::cPollinator::CreateMyFeed (222 B): behaviorally complete (sprintf args and deque push omitted in the outline).
 006105d0 78 SP::cPollinator::UpdateMyFeed (273 B): behaviorally complete outline.
-006106f0 103 regalloc: DeleteMyFeed (129 B) behaviorally complete, near miss. Retail inlines the deque fast path as store t + vtable AddRef ([eax]=esi; mov edx,[esi]; call [edx+4]) with this in ebx, queue in edi, t in esi; ours calls the AutoRefCount copy ctor from a stack temporary and picks esi=this. Tried: *--mpCurrent=ref, placement new from ref and from t, push_front(ref), explicit p->mpObject=t; t->AddRef(); c2force forcing this/ref still differs at 8+ bytes (branch polarity jne/je and the un-inlined copy)
-00610780 89 SP::cPollinator::SubscribeToFeed (136 B): behaviorally complete outline.
-00610810 83 SP::cPollinator::UnsubscribeToFeed (129 B): behaviorally complete outline.
 00610c20 109 regalloc: PostGetAssetFeedEx (137 B) behaviorally complete; identical tail to 006106f0: retail inlines the deque store + AddRef with this in ebx and calls DoPushFrontSlow inline after a je, ours emits the copy-ctor call and je/jne in the other order
 00611860 2083 complete (every message id/arm, all calls; size 2574 vs 2563 = 1.004x, 98/98 calls, same per-target call counts incl. 1 inlined + 4 called string dtors); residual: stack-slot packing (orig frame 0x88 with separate slots per Variant, mine 0x78), block placement of the shared Add(0,0) failure path, one erase call site tail-merged
 00612270 1385 ProcessTransactionTick complete: iterator/AutoRef register allocation and block layout of the 3 queue loops differ flags: /O2 /MD /Gy /TP /arch:SSE /GS-

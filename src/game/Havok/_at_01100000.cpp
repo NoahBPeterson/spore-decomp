@@ -8,6 +8,15 @@
 #include <emmintrin.h>
 #include <stddef.h>
 #include <float.h>
+class hkConvexShape_s0110_e510;
+class hkTransform_s0110_e510;
+class hkVector4;
+struct hkTriangleUtil {  // defined in Havok/_at_0110c160.cpp
+    void sortFeatureIndices(void*);  // 0x0110cd00
+};
+struct hkBoxBoxOriginCache {  // defined in Havok/_at_010d0000.cpp
+    void update();  // 0x010d93e0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_hkPredGskAgent3_createFunc;            // 0x010FF820
@@ -796,7 +805,6 @@ struct BoxBoxDetector {
   char           mPadB0[0x30];   // +0xb0
   DepthSlot      mDepth[5][4];   // +0xe0
 
-  void FUN_010d93e0();                                   // 0x010d93e0
   int  FUN_01109460(CollisionInput* in);                 // 0x01109460
   void FUN_0110a0d0(FeaturePointCache* d, int id);       // 0x0110a0d0
   void FUN_0110a2b0(FeaturePointCache* d, int id);       // 0x0110a2b0
@@ -1000,7 +1008,6 @@ public:
 
     void calcManifold(hkBoxBoxManifold_s0110_b3a0& manifold) const;
 
-    void initVars() const;   // 0x010d93e0
     void faceAVertexBValidationDataFromFeatureId(hkFeaturePointCache& fpp, const hkFeatureContactPoint_s0110_b3a0& fcp) const;   // 0x01108940
     void faceBVertexAValidationDataFromFeatureId(hkFeaturePointCache& fpp, const hkFeatureContactPoint_s0110_b3a0& fcp) const;   // 0x01108ac0
     hkBool_s0110_b3a0 edgeEdgeValidationDataFromFeatureId(hkFeaturePointCache& fpp) const;                                     // 0x0110a600
@@ -1123,8 +1130,6 @@ struct GskFeatureQuery {
     int pad8;
     int padC;
     int valid;          // +0x10 -> [esp+0x30]? used as the 0x110cd00 guard
-    void getClosestFeature(void* shapeA, void* shapeB, void* transform, float* closest);   // 0x0110e510 hkGsk::getClosestFeature
-    void sortFeatureIndices(void* shape);                                                  // 0x0110cd00 hkTriangleUtil::sortFeatureIndices
 };
 static inline void* VSlot(void* obj, int byte_offset)
 {
@@ -1406,8 +1411,7 @@ public:
     };
     enum { TRIANGLE_INSIDE = 14 };
 
-    int getClosestFeature(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB,
-                          const hkTransform_s0110_e510& aTb, hkVector4_s0110_e510& separatingNormalOut);
+    int getClosestFeature(hkConvexShape_s0110_e510 const*, hkConvexShape_s0110_e510 const*, hkTransform_s0110_e510 const&, hkVector4&);
 
 protected:
     int checkTriangleBoundaries(const hkVector4_s0110_e510& point, hkVector4_s0110_e510* triangle, SupportTypes type);  // 0x0110c330
@@ -1595,7 +1599,7 @@ void hkMoppObbVirtualMachine::queryAabb(const hkMoppCode_s0110_1c00* code, const
 }
 
 // @ 0x01103850
-void __cdecl hkAgent1nMachine_InvalidateTim(hkAgent1nTrack& track, const hkCollisionInput_s0110_2fc0& input)
+extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(hkAgent1nTrack& track, const hkCollisionInput_s0110_2fc0& input) throw(...)
 {
     hkAgent1nSector* sector = track.m_sectorsData[0];
     uint8_t* p = sector->m_data;
@@ -3237,7 +3241,7 @@ void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
 
   list.FUN_010ec500();
   pair.mPad = 0;
-  FUN_010d93e0();
+  ((hkBoxBoxOriginCache*)this)->update();
 
   if (FUN_01109460(&mInput) == 0) {
     if (findClosestPoint(&list, pair.mFeature, &data) != 2) {
@@ -3280,7 +3284,7 @@ void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
 // @ 0x0110b3a0
 void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_b3a0& manifold) const
 {
-    initVars();
+    ((hkBoxBoxOriginCache*)this)->update();
 
     hkProcessCdPoint_s0110_b3a0* firstPoint = m_result->m_firstFreeContactPoint;
 
@@ -3751,10 +3755,10 @@ int FUN_0110fa20(int* q, unsigned char* shape, float* outA, float* outB)
     closest[1] = 0.0f;
     closest[2] = 0.0f;
     closest[3] = 0.0f;
-    query.getClosestFeature(objA, objB, (void*)q[0], closest);
+    ((::hkGsk_s0110_e510*)&query)->getClosestFeature((hkConvexShape_s0110_e510 const*)(objA), (hkConvexShape_s0110_e510 const*)(objB), (*(hkTransform_s0110_e510 const*)((void*)q[0])), (*(hkVector4*)(closest)));
 
     if (query.pad8 != 0)
-        query.sortFeatureIndices(shape);
+        ((hkTriangleUtil*)&query)->sortFeatureIndices(shape);
 
     float dist = closest[3] - *(float*)((char*)objA + 0xc) - *(float*)((char*)objB + 0xc);
 
@@ -3858,7 +3862,7 @@ void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p)
 struct hkRemovePointSink { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void addCdPoint(int idx); };
 
 // @ 0x0110fdd0
-void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work)
+extern "C" void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work) throw(...)
 {
     for (int i = 0; i < p[2]; i++) {
         unsigned short cur = *(unsigned short*)(p + 6 + i * 8);

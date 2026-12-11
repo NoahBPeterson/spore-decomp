@@ -47,13 +47,11 @@ struct String8 {
 
 // ---- items of slice s007ec220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1414388[];
-extern int g_1667bac, g_1667bae;
+extern int g_1667bac; extern "C" int g_1667bae;  // 0x01667bae
 extern float g_1639970, g_1639974;
 #undef REGISTER_TEXT_CMD
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
-                     const char* file, int line); // 0x00f473a0
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p);  // 0x00f47380
 namespace EA {
 namespace IO {
@@ -144,8 +142,6 @@ struct EffGuard {
   }
 };
 struct ArgsOps {
-  void** MainArguments(void* out, int minArgs, int maxArgs);  // 0x838020
-  void** OptionArguments(const char* name, int n);            // 0x838330
   char HasFlag(const char* name);                            // 0x8380b0
 };
 struct EffParserOps {
@@ -251,8 +247,8 @@ extern "C" void WriteSwarmEffect(void* writer, char* e)
 
 // eastl::vector<Vec3> helpers retail calls (cdecl; the copy helpers return their end through *out and read four of
 // the five words pushed)
-extern "C" char g_13ebb38[];   // EASTL allocator.h path
-extern "C" char g_13ebc58[];   // "App"
+extern "C" char kEastlAllocFile[];   // EASTL allocator.h path  // 0x013ebb38
+extern "C" char DAT_013ebc58[];   // "App"  // 0x013ebc58
 extern "C" void __cdecl FUN_00951740(Vec3** out, Vec3* first, Vec3* last, Vec3* dst, Vec3* tag);   // 0x00951740
 extern "C" void __cdecl FUN_00abced0(Vec3* first, Vec3* last, Vec3* destEnd);                      // 0x00abced0 copy_backward
 extern "C" void __cdecl FUN_00a177f0(Vec3* first, Vec3* last, const Vec3* value);                  // 0x00a177f0 fill
@@ -270,7 +266,7 @@ uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
     uint32_t nNeed = nCount + n;
     if (nNewCap > nNeed)
       nNeed = nNewCap;
-    Vec3* data = nNeed ? (Vec3*)operator new[](nNeed * 0xc, g_13ebc58, 0, 0, g_13ebb38, 0xd1) : 0;
+    Vec3* data = nNeed ? (Vec3*)operator new[](nNeed * 0xc, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
     Vec3* mid = CopyVec3Range(mpBegin, position, data);
     CopyVec12(mid, n, value);
     Vec3* tail = CopyVec3Range(position, mpEnd, mid + n);
@@ -308,17 +304,17 @@ void GroupModelCommand::Execute(void* args)
   void* subArgs;
   GroupModelCommand* cmd = this;
   ArgsOps* A = (ArgsOps*)args;
-  void** p = A->MainArguments(&subArgs, 0, 0x7fffffff);
+  void** p = ((void**)((EA::ArgScript::cArguments*)A)->MainArguments((int*)&subArgs, 0, 0x7fffffff));
   if (subArgs == 0) {
     SwarmEffect* eff = (SwarmEffect*)operator new(0x80, (const char*)0x13f1fdc, 0, 0, 0, 0);
     if (eff) new ((void*)eff) SwarmEffect();  // 0x007EC5E0
     if (eff) ++eff->f04;
     {
       EffGuard guard = {eff};
-      void** opt = A->OptionArguments((const char*)0x1408a34, 1);
+      void** opt = ((void**)((EA::ArgScript::cArguments*)A)->OptionArguments((const char*)0x1408a34, 1));
       if (!opt) throw cError_s007e_c220("Need at least -string for anonymous text effect");
       WStr_Format((char*)eff + 0xc, (const void*)0x13f3da0, (int)*opt);
-      void** q = A->OptionArguments((const char*)0x13f293c, 1);
+      void** q = ((void**)((EA::ArgScript::cArguments*)A)->OptionArguments((const char*)0x13f293c, 1));
       if (q) eff->f28 = ArgToFloat(*(void**)((char*)this + 4), *q);
       if (A->HasFlag((const char*)0x14143bc)) eff->f08 |= 1;
       ((EffParserOps*)*(void**)((char*)this + 0xc))->AddAnonDescription(args, 0x2f, eff, 0);
@@ -327,3 +323,7 @@ void GroupModelCommand::Execute(void* args)
   }
   ((cEffectsParser_s00a6_f110__g7*)*(void**)((char*)cmd + 0xc))->AddDescription((EA::ArgScript::cArguments*)args, (char const*)(*p), 0x2f, 0);
 }
+
+// globals this file uses, with the values the game starts with
+float g_1639970 = 0.0f;  // 0x01639970
+float g_1639974 = 0.0f;  // 0x01639974

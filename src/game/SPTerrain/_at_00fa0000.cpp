@@ -18,11 +18,16 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace rw { namespace graphics { class Raster; } }
+namespace SP {
+struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
+    rw::graphics::Raster* GetRasterForRender();  // 0x0046f260
+}; }
 struct BoxElem;
 BoxElem* CopyBoxElems(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad0a0
-void* CreateMesh(int);  // 0x00761840
+extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void DestroyIndexBufferEntry(void*);  // 0x00762a30
+extern "C" void DestroyIndexBufferEntry(void*) throw(...);  // 0x00762a30
 void DestroyVertexBufferEntry(void*);  // 0x00762a00
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -49,9 +54,9 @@ struct BoxElem {
     uint32_t mKey;                              // +0x0
     float mVal[4];                              // +0x4
 };
-BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst);
+extern "C" BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst) throw(...);
 BoxElem* CopyBoxElems(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst);
-BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd);
+extern "C" BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd) throw(...);
 // ---- items of slice s00fac5c0 end
 
 // ---- items of slice s00fad550 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -79,7 +84,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 struct Matrix33 {
     float m[9];
-    void  Assign(const Matrix33& src);
 };
 struct DecalEntry {
     int     m_index;    // +0x00
@@ -101,7 +105,7 @@ struct cDecalHost {
     virtual int  GetTarget();                       // vtable slot +0xc
     void         MergeFaceBox(Vector4 box, int index);
 };
-extern const Matrix33 kMat_16ca604;                  // 0x16ca604
+extern "C" const Matrix33 kMat_16ca604;                  // 0x16ca604
 void operator delete(void* p);
 struct cTerrainSphereDecal {
     void*       m_vtbl;         // +0x000
@@ -148,7 +152,6 @@ struct cTerrainSphereDecal {
     cTerrainSphereDecal* Construct();
     void  Uninit();
     bool  DispatchStaticDecal(int index, int param3);
-    void  Reset();              // 00fad000
 };
 static void CopyEntry(DecalEntry* dst, const DecalEntry* src)
 {
@@ -510,13 +513,13 @@ Mesh_s00fa_e800* gTerrainAtmosphereMesh = 0;      // 0x016d6648
 namespace SP {
 }
 namespace SP {
-VertexBuffer_s00fa_e800* CreateVertexBuffer(void* device, unsigned int numVertices,
-                                 unsigned int a, unsigned int b);  // 0x00762b70
+extern "C" VertexBuffer_s00fa_e800* FUN_00762b70(void* device, unsigned int numVertices,
+                                 unsigned int a, unsigned int b) throw(...);  // 0x00762b70
 }
 namespace SP {
-IndexBuffer_s00fa_e800* CreateIndexBuffer(void* desc, unsigned int numIndices,
+extern "C" IndexBuffer_s00fa_e800* FUN_00762c60(void* desc, unsigned int numIndices,
                                unsigned int maxIndex, unsigned int a,
-                               unsigned int b, unsigned int c);    // 0x00762c60
+                               unsigned int b, unsigned int c) throw(...);    // 0x00762c60
 }
 namespace SP {
 }
@@ -594,7 +597,6 @@ class cTextureInstance
 {
 public:
     int  mFirst;                    // +0x00
-    int  GetRaster();               // 0x0046f260
 };
 extern cTextureInstance* g_pTextureInstance;    // 0x016c9f58
 class cTerrainSphere
@@ -628,7 +630,7 @@ public:
     void FUN_00faf4e0(int key, RasterState* states, int flag);  // 0x00faf4e0
 };
 unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);
-int* FUN_00f48a60();                                                    // 0x00f48a60
+extern "C" int* CubemapState() throw(...);                                                    // 0x00f48a60
 cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly,
                                         const cSPVector2_s00fa_f4e0& facePos);      // 0x00fafb50
 char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2,
@@ -646,7 +648,7 @@ void DecalHost::DetachDecal()
 }
 
 // @ 0x00fad040
-BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst)
+extern "C" BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst) throw(...)
 {
     if (pFirst != pLast) {
         float* dstF = &pDst->mVal[2];
@@ -688,7 +690,7 @@ BoxElem* CopyBoxElems(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst
     return pDst;}
 
 // @ 0x00fad0f0
-BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd)
+extern "C" BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd) throw(...)
 {
     if (pLast != pFirst) {
         const float* srcF;
@@ -718,7 +720,7 @@ cTerrainSphereDecal* cTerrainSphereDecal::Construct()
     m_10 = kF_16ca62c;
     m_14 = kF_16ca630;
     m_18 = 1.0f;
-    m_mat.Assign(kMat_16ca604);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&m_mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMat_16ca604)));
     m_40[0] = 1.0f;
     m_40[1] = 1.0f;
     m_40[2] = 1.0f;
@@ -826,7 +828,7 @@ void cTerrainSphereDecal::Uninit()
 {
     if ((m_b8 >> 3 & 1) == 0) {
         if ((m_b8 >> 4 & 1) != 0)
-            Reset();
+            ((DecalHost*)this)->DetachDecal();
     } else {
         if ((u32)(((char*)m_84 - (char*)m_80) / 0x14) != 0) {
             u32 i = 0;
@@ -960,23 +962,23 @@ void SP::cTerrainMeshListHolder::Create(void* device, int res)
     SP::gTerrainMeshSlots[0].mpPrev = 0;
     SP::gTerrainMeshSlots[0].mpNext = &SP::gTerrainMeshSlots[1];
     SP::gTerrainMeshSlots[0].mpVertexBuffer =
-        CreateVertexBuffer(device, numVertices, 0, 0);
+        FUN_00762b70(device, numVertices, 0, 0);
     SP::gTerrainMeshSlots[0].mpIndexBuffer =
-        CreateIndexBuffer(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
+        FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
 
     mpHeadB = &SP::gTerrainMeshSlots[0xBFF];
     SP::gTerrainMeshSlots[0xBFF].mpPrev = &SP::gTerrainMeshSlots[0xBFE];
     SP::gTerrainMeshSlots[0xBFF].mpNext = 0;
     SP::gTerrainMeshSlots[0xBFF].mpVertexBuffer =
-        CreateVertexBuffer(device, numVertices, 0, 0);
+        FUN_00762b70(device, numVertices, 0, 0);
     SP::gTerrainMeshSlots[0xBFF].mpIndexBuffer =
-        CreateIndexBuffer(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
+        FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
 
     TerrainMeshSlot* slot = &SP::gTerrainMeshSlots[1];
     do {
-        slot->mpVertexBuffer = CreateVertexBuffer(device, numVertices, 0, 0);
+        slot->mpVertexBuffer = FUN_00762b70(device, numVertices, 0, 0);
         slot->mpIndexBuffer =
-            CreateIndexBuffer(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
+            FUN_00762c60(&SP::gIndexBufferDesc, numPrimitives, numIndices, 8, 4, 0);
         slot->mpPrev = slot - 1;
         slot->mpNext = slot + 1;
         ++slot;
@@ -1029,8 +1031,8 @@ void SP::InitTerrainAtmosphereMesh()
     SP::gTerrainAtmosphereMesh = (Mesh_s00fa_e800*)CreateMesh(2);
 
     VertexBuffer_s00fa_e800* secondVB = (VertexBuffer_s00fa_e800*)SP::gTerrainDeviceB;
-    SP::gTerrainAtmosphereVB = CreateVertexBuffer(SP::gTerrainDeviceA, 3, 0, 0);
-    SP::gTerrainAtmosphereIB = CreateIndexBuffer(&SP::gIndexBufferDesc, 1, 3, 8, 4, 0);
+    SP::gTerrainAtmosphereVB = FUN_00762b70(SP::gTerrainDeviceA, 3, 0, 0);
+    SP::gTerrainAtmosphereIB = FUN_00762c60(&SP::gIndexBufferDesc, 1, 3, 8, 4, 0);
 
     IndexBuffer_s00fa_e800::Locked locked;
     SP::gTerrainAtmosphereIB->Lock(2, locked);
@@ -1201,7 +1203,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
     g_lastFace = key;
     g_lastKey = mFace;
 
-    int* table = FUN_00f48a60();
+    int* table = CubemapState();
     int entry = *(int*)((char*)table + 0x5c + key * 4);
     if (entry == 0)
         return;
@@ -1261,7 +1263,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
     case 9:
         states[0].Assign(pState, 0, mSphere->GetQuadKeyB(mFace));
         states[1].Assign(pState, 1, flag);
-        states[2].Assign(pState, 2, g_pTextureInstance->GetRaster());
+        states[2].Assign(pState, 2, ((int)((SP::cTextureInstance*)g_pTextureInstance)->GetRasterForRender()));
         break;
     case 10:
         {
@@ -1271,7 +1273,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
             arr[2] = mSphere->GetQuadKeyB(mFace);
             arr[3] = mSphere->GetQuadKeyC(mFace);
             arr[4] = mSphere->GetKeyD(mFace);
-            int* t = FUN_00f48a60();
+            int* t = CubemapState();
             states[0].Assign(pState, 0, arr[*(int*)((char*)t + 8)]);
         }
         break;
@@ -1454,3 +1456,6 @@ void cRibbonFacePoly::FUN_00faff10()
     FUN_00faf920(this, &mPatch[0].mPos.x, &mPatch[1].mPos.x, range * 0.3f + local_c);
     FUN_00faf920(this, &mPatch[2].mPos.x, &mPatch[3].mPos.x, range * 0.6f + local_c);
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { TerrainMeshSlot gTerrainMeshSlots[3072]; }  // 0x016ca640

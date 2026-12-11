@@ -8,6 +8,11 @@
 #include "EA/Audio/ResponseCurve.h"
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include "SP/Audio/cListener.h"
+namespace SP {
+namespace Audio {
+struct cEventModifierPrimitive_s00a3_9ce0 {  // defined in SPAudio/SPAudioEventModifierPrimitive.cpp
+    void Append(char*, int, char*, bool);  // 0x00a3a4c0
+}; } }
 namespace EA { namespace Audio {
 struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
@@ -16,7 +21,7 @@ struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
 // unnamed retail callees and globals (address in the comment)
 extern char gStrEmpty[];   // 0x1667bac (shared empty eastl string)
 extern char gMouthNameA[];               // 0x014537e8
-extern char gMouthNameB[];               // 0x014537ec
+extern "C" char gMouthNameB[];               // 0x014537ec
 
 // ---- items of slice s00a3af80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -91,7 +96,7 @@ void operator delete(void*);       // 0x00f47380
 #define V4 V V V V
 #define V16 V4 V4 V4 V4
 extern char gMouthNameA[];               // 0x014537e8
-extern char gMouthNameB[];               // 0x014537ec
+extern "C" char gMouthNameB[];               // 0x014537ec
 namespace EA {
 namespace Audio {
 struct ResourceKey;
@@ -135,7 +140,7 @@ struct AudioSystem {
 }
 namespace EA {
 namespace Audio {
-AudioSystem* GetSystemAT();                                    // 0x00a206f0
+extern "C" AudioSystem* GetSystemAT() throw(...);                                    // 0x00a206f0
 }
 }
 namespace SP {
@@ -148,7 +153,6 @@ struct cEventModifierPrimitive_s00a3_af80 {
     uint32 mKeyGroup;                            // +0x10
     EA::Audio::IConfiguration_s00a3_af80* mConfiguration;   // +0x14
     bool ReadTuningValues(const EA::Audio::ResourceKey* pKey);    // 0x00a3a610
-    void Append(char* pDst, int nCapacity, char* pStr, bool bSep); // 0x00a3a4c0
 };
 }
 }
@@ -174,7 +178,7 @@ void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af8
     if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39fb001u, &v0) && v0 != 0) {
         StrIter it = mTable.find(v0);
         if (it != mTable.end())
-            Append(pDst, nCapacity, it.mpNode->mValue.second.mpBegin, true);
+            ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, it.mpNode->mValue.second.mpBegin, true);
         return;
     }
     uint32 u;
@@ -200,11 +204,14 @@ void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af8
         pName = it.mpNode->mValue.second.mpBegin;
     }
     if (pName == 0) return;
-    Append(pDst, nCapacity, pName, false);
-    Append(pDst, nCapacity, (w < 5) ? gMouthNameA : gMouthNameB, false);
+    ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, pName, false);
+    ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (w < 5) ? gMouthNameA : gMouthNameB, false);
     uint32 b = 1;
     if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x44d63a2u, &b) && b == 0) pDst[0] = 'b';
     uint32 e = 0;
     if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x48def6du, &e) && e != 0) pDst[0] = 'e';
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+char gMouthNameA[4] = { 67, 114, 0, 0 };  // 0x014537e8

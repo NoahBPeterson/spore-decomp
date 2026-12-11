@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_010d4280();
 extern "C" void FUN_010d4b00();
 extern "C" void FUN_010d4ed0();
 extern "C" void FUN_010ebc80();
@@ -30,6 +29,12 @@ extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <stddef.h>
 #include <string.h>
 #include <math.h>
+class hkBoxBoxManifold_s0110_b3a0;
+struct hkBoxBoxCollisionDetection_s0110_b3a0 {  // defined in Havok/_at_01100000.cpp
+    void calcManifold(hkBoxBoxManifold_s0110_b3a0&) const;  // 0x0110b3a0
+};
+void* hkCapsuleCapsuleAgent__create(void const*, void const*, void const*, void*);  // 0x010d4280
+void NoOp();  // 0x00c2e4e0
 #pragma intrinsic(__rdtsc)
 
 // ---- items of slice s010cfcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -147,7 +152,7 @@ class __declspec(align(16)) hkVector4_s010d_18c0 { public: float x, y, z, w; };
 // ---- items of slice s010d28c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char hkTtrcCapsuleTri[] = "TtCapsuleTri";               // 0x014a4620 ("TtCapsuleTri")
 extern const char hkTtrcCapsTriangle[] = "TtCapsTriangle";             // 0x014a4630 ("TtCapsTriangle")
-extern const char hkTtrcEnd[];                      // 0x0149cc34
+extern "C" const char g_hkTimerEndTag1[];                      // 0x0149cc34
 struct __declspec(align(16)) hkVector4_s010d_28c0
 {
     float x, y, z, w;
@@ -473,9 +478,9 @@ struct hkCapsCapsClosestPointResult
     float     m_distanceSquared;    // +0x20
     float     m_pad0;               // +0x24
 };
-extern "C" int __cdecl hkCollideCapsuleUtilClostestPointCapsVsCaps(
+extern "C" int __cdecl hkCollideCapsuleManifoldCapsVsCapsTol(
     const hkVector4_s010d_4730* capA, float radiusA, const hkVector4_s010d_4730* capB, float radiusB,
-    float tolerance, hkCapsCapsClosestPointResult* out);         // 0x01106f80
+    float tolerance, hkCapsCapsClosestPointResult* out) throw(...);         // 0x01106f80
 class hkMemory_s010d_4730
 {
 public:
@@ -1117,7 +1122,7 @@ struct hkSymmetricAgent_hkConvexListAgent : hkConvexListAgent {
     HK_DECLARE_AGENT_ALLOCATOR
     virtual void processCollision(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
 };
-extern void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input);                 // FUN_01103850
+extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input) throw(...);                 // FUN_01103850
 extern void __cdecl hkAgent1nMachine_WarpTime(void* track, hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);   // FUN_01103930
 extern void __cdecl hkAgent1nMachine_Destroy(void* track, hkCollisionDispatcher_s010d_cd40* dispatcher, hkContactMgr* mgr);       // FUN_01104760
 extern void __cdecl hkGskManifold_cleanup(hkGskManifold* manifold, hkContactMgr* mgr);                    // _hkGskManifold_cleanup
@@ -2881,7 +2886,6 @@ public:
 	hkVector4_s010d_9470                 m_dinA;                   // +0xc0
 	hkVector4_s010d_9470                 m_dinB;                   // +0xd0
 
-	void calcManifold(hkBoxBoxManifold& manifold) const;                    // 0x0110b3a0
 	hkBool_s010d_9470 calculateClosestPoint(hkContactPoint_s010d_9470& point) const;              // 0x0110b260
 	int checkIntersection(const hkVector4_s010d_9470& tolerance4);                     // 0x01109460
 };
@@ -3081,7 +3085,7 @@ void hkCapsuleTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdB
         }
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d2d80
@@ -3118,7 +3122,7 @@ void hkCapsuleTriangleAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdB
             collector.addCdPoint(&manifold.m_contact[0]);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d32a0
@@ -3158,7 +3162,7 @@ void hkCapsuleTriangleAgent::staticGetClosestPoints(const hkCdBody& bodyA, const
             collector.addCdPoint(&manifold.m_contact[0]);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d37d0
@@ -3189,7 +3193,7 @@ void hkCapsuleTriangleAgent_s010d_37d0::getPenetrations(const hkCdBody& bodyA, c
     {
         collector.addCdBodyPair(bodyA, bodyB);
     }
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d3c10
@@ -3228,7 +3232,7 @@ void hkCapsuleTriangleAgent_s010d_37d0::staticGetPenetrations(const hkCdBody& bo
     {
         collector.addCdBodyPair(bodyA, bodyB);
     }
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d4070
@@ -3317,7 +3321,7 @@ void hkCapsuleCapsuleAgent::processCollision(const void* bodyA, const void* body
             *(unsigned short*)((char*)p + 0x20) = m_keys[i];
         }
     }
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d4730
@@ -3339,13 +3343,13 @@ void hkCapsuleCapsuleAgent_s010d_4730::getClosestPoints(const hkCdBody& bodyA, c
     HK_XFORM_ONE_s010d_4730(segB[1], capB->m_vertexB, xfB)
 
     hkCapsCapsClosestPointResult result;
-    if (hkCollideCapsuleUtilClostestPointCapsVsCaps(segA, capA->m_radius, segB, capB->m_radius,
+    if (hkCollideCapsuleManifoldCapsVsCapsTol(segA, capA->m_radius, segB, capB->m_radius,
                                                     input.m_tolerance, &result) == 0)
     {
         collector.addCdPoint(&result);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d4b00
@@ -3367,13 +3371,13 @@ void hkCapsuleCapsuleAgent_s010d_4730::staticGetClosestPoints(const hkCdBody& bo
     HK_XFORM_ONE_s010d_4730(segB[1], capB->m_vertexB, xfB)
 
     hkCapsCapsClosestPointResult result;
-    if (hkCollideCapsuleUtilClostestPointCapsVsCaps(segA, capA->m_radius, segB, capB->m_radius,
+    if (hkCollideCapsuleManifoldCapsVsCapsTol(segA, capA->m_radius, segB, capB->m_radius,
                                                     input.m_tolerance, &result) == 0)
     {
         collector.addCdPoint(&result);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d4ed0
@@ -3407,7 +3411,7 @@ void hkCapsuleCapsuleAgent_s010d_4730::staticGetPenetrations(const hkCdBody& bod
         collector.addCdBodyPair(bodyA, bodyB);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d5320
@@ -3416,7 +3420,7 @@ void __cdecl hkCapsuleCapsuleAgent__registerAgent(hkCollisionDispatcher_s010d_47
     hkAgentFuncs funcs;
     funcs.m_isFlipped = 0;
     funcs.m_isPredictive = 0;
-    funcs.m_createFunc = (hkAgentCreateFunc)FUN_010d4280;
+    funcs.m_createFunc = (hkAgentCreateFunc)(void (__cdecl*)())&hkCapsuleCapsuleAgent__create;
     funcs.m_getPenetrationsFunc = (hkAgentGetPenetrationsFunc)FUN_010d4ed0;
     funcs.m_getClosestPointFunc = (hkAgentGetClosestPointsFunc)FUN_010d4b00;
     funcs.m_linearCastFunc = (hkAgentLinearCastFunc)FUN_010ebc80;
@@ -3531,7 +3535,7 @@ void hkSphereBoxAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& b
                 m_contactMgr->removeContactPoint(m_contactPointId);
                 m_contactPointId = 0xffff;
             }
-            hkTimerCommand(hkTtrcEnd);
+            hkTimerCommand(g_hkTimerEndTag1);
             return;
         }
 
@@ -3568,7 +3572,7 @@ void hkSphereBoxAgent::processCollision(const hkCdBody& bodyA, const hkCdBody& b
         output.m_firstFreeContactPoint = output.m_firstFreeContactPoint + 1;
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d5850
@@ -3644,7 +3648,7 @@ void hkSphereBoxAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& b
 
         if (sep > input.m_tolerance)
         {
-            hkTimerCommand(hkTtrcEnd);
+            hkTimerCommand(g_hkTimerEndTag1);
             return;
         }
 
@@ -3669,7 +3673,7 @@ void hkSphereBoxAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBody& b
 
     collector.addCdPoint(&point);
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d5ca0
@@ -3745,7 +3749,7 @@ void hkSphereBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdB
 
         if (sep > input.m_tolerance)
         {
-            hkTimerCommand(hkTtrcEnd);
+            hkTimerCommand(g_hkTimerEndTag1);
             return;
         }
 
@@ -3770,7 +3774,7 @@ void hkSphereBoxAgent::staticGetClosestPoints(const hkCdBody& bodyA, const hkCdB
 
     collector.addCdPoint(&point);
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d60f0
@@ -3810,7 +3814,7 @@ void hkSphereBoxAgent::staticGetPenetrations(const hkCdBody& bodyA, const hkCdBo
         collector.addCdBodyPair(bodyA, bodyB);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d63a0
@@ -3934,7 +3938,7 @@ void hkSphereTriangleAgent::processCollision(const hkCdBody& bodyA, const hkCdBo
         }
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d6a80
@@ -3970,7 +3974,7 @@ void hkSphereTriangleAgent::getClosestPoints(const hkCdBody& bodyA, const hkCdBo
         collector.addCdPoint(&point);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d6e00
@@ -4010,7 +4014,7 @@ void hkSphereTriangleAgent::staticGetClosestPoints(const hkCdBody& bodyA, const 
         collector.addCdPoint(&point);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d7190
@@ -4036,7 +4040,7 @@ void hkSphereTriangleAgent::getPenetrations(const hkCdBody& bodyA, const hkCdBod
         collector.addCdBodyPair(bodyA, bodyB);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d7300
@@ -4066,7 +4070,7 @@ void hkSphereTriangleAgent::staticGetPenetrations(const hkCdBody& bodyA, const h
         collector.addCdBodyPair(bodyA, bodyB);
     }
 
-    hkTimerCommand(hkTtrcEnd);
+    hkTimerCommand(g_hkTimerEndTag1);
 }
 
 // @ 0x010d7470
@@ -4767,7 +4771,7 @@ void hkBoxBoxAgent_s010d_9470::processCollision(const hkCdBody& bodyA, const hkC
 	cd.m_boundaryToleranceB.z = tolerance + cd.m_radiusB.z;
 	cd.m_boundaryToleranceB.w = tolerance + cd.m_radiusB.w;
 
-	cd.calcManifold(m_manifold);
+	((::hkBoxBoxCollisionDetection_s0110_b3a0*)&cd)->calcManifold((*(hkBoxBoxManifold_s0110_b3a0*)&(m_manifold)));
 
 	HK_TIMER_END_s010d_9470();
 }
@@ -5438,3 +5442,7 @@ void __cdecl hkTransformAgent::staticGetPenetrations(const hkCdBody_s010d_f100& 
     dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(childBody, bodyB, input, collector);
     HK_TIMER_END();
 }
+
+// globals this file uses, with the values the game starts with
+unsigned long g_hkMonitorStreamCurrentTls = 0;  // 0x016e42a4
+unsigned long g_hkMonitorStreamEndTls = 0;  // 0x016e42a8

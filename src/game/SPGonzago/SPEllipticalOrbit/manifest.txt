@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPEllipticalOrbit.cpp  ?init_15b4568@@YAXXZ  01396110  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

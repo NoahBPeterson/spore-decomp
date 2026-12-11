@@ -101,16 +101,16 @@ public:
     unsigned int GetPort();
 };
 
-URL_s0094_9cc0::URL_s0094_9cc0()
+inline URL_s0094_9cc0::URL_s0094_9cc0()
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
 }
 
-URL_s0094_9cc0::URL_s0094_9cc0(const char* p)
+inline URL_s0094_9cc0::URL_s0094_9cc0(const char* p)
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
     if (p) msURL.assign(p, p + strlen(p));
 }
 
-URL_s0094_9cc0& URL_s0094_9cc0::operator=(const URL_s0094_9cc0& o) {
+inline URL_s0094_9cc0& URL_s0094_9cc0::operator=(const URL_s0094_9cc0& o) {
     if (&o != this) {
         mbStrictConformance = o.mbStrictConformance;
         mnMaxComponentLength = o.mnMaxComponentLength;
@@ -167,7 +167,7 @@ struct LayoutCache {
     unsigned int* FindCached(const char* name);                            // 0x0094d0e0 cached address of name, or 0
     void          AddToCache(const char* name, unsigned int addr, int flags);    // 0x0094cf60 add to the cache
 };
-extern char g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
+extern "C" char g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
 void  __cdecl RBTree1_eraseSys(void** out, void* node);      // 0x00812310
 void  __cdecl MapStrFind_Find(void** out, void* key);        // 0x00b20930
 void  __cdecl eastl_DoInsertValue(void* dst, const char* src, unsigned n);  // 0x011e0744
@@ -259,7 +259,7 @@ void InvokeVariantOpChecked(int a, void* b, void* c, void* d, void* e, void* f)
 }
 
 // @ 0x00941bb0
-__int64 GetTime64()
+extern "C" __int64 GetTime64() throw(...)
 {
     return _time64(0);
 }
@@ -411,7 +411,11 @@ void SockIface_s0094d310::Forward(int code, int a, int b)
 }
 
 // @ 0x0094d350
-void __cdecl Socket_CloseRaw(unsigned s)
+extern "C" void __cdecl Socket_CloseRaw(unsigned s) throw(...)
 {
     closesocket(s);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_1667bad[1]; }  // 0x01667bad
+extern "C" { void* g_variantOps[1024]; }  // 0x016699c0

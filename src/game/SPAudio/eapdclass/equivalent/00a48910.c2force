@@ -1,3 +1,3 @@
 # 0x00a48910: c2's choices that make cl 15.00 build retail's bytes from eapdclass.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-order ?class_addfloat@Eapd@Audio@EA@@YAXPAXM@Z 0 8 < 9 < 6
+order _class_addfloat 0 8 < 9 < 6

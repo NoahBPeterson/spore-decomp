@@ -28,7 +28,7 @@ struct C_801d80 { uint8_t f(void* param_2, int param_3, int param_4); };
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char sb_a[], sb_b[], sb_c[];
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
-void* __cdecl EA_UTFWin_GetManager();
+extern "C" void* __cdecl GetManager_00957f30() throw(...);
 struct C_803020 {
   char data[0x50];
   C_803020* Ctor();
@@ -95,7 +95,7 @@ void __cdecl f_803750(void* a, void* b)
   uint32_t buf[7];
   *(void**)((char*)buf + 8) = *(void**)b;
   *(void**)((char*)buf + 0x18) = b;
-  void* mgr = EA_UTFWin_GetManager();
+  void* mgr = GetManager_00957f30();
   ((void (__thiscall*)(void*, int, void*, void*, int))VFN(mgr, 0x10))(mgr, 0, a, buf, 0);
 }
 

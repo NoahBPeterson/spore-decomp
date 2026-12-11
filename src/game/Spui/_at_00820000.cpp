@@ -18,6 +18,17 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+struct CM {  // defined in UTFSpore_Win32/Types.cpp
+    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
+};
+struct Batch2D;
+struct IRenderMode;
+namespace EA { namespace UTFWin { struct IRenderable_s0095_4a00; } }
+namespace EA {
+namespace UTFWin {
+struct Draw2D_s0095_4a00 {  // defined in UTFSpore_Win32/Draw2D.cpp
+    EA::UTFWin::IRenderable_s0095_4a00* Flush();  // 0x009557c0
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void RotateX(float);  // 0x0095eb00
@@ -26,6 +37,7 @@ struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
 };
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void End2D();  // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
 namespace EA { namespace IO {
 struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
@@ -249,7 +261,7 @@ struct CPL : WinProcBase, RefCountBase {
   void SetPositionAndOffset(float x, float y, float offX, float offY);
   void ForceVisibleLocation();
 };
-Elem& Elem::operator=(const Elem& o) {
+inline Elem& Elem::operator=(const Elem& o) {
   first = o.first;
   void* old = mpObject;
   void* nw = o.mpObject;
@@ -263,7 +275,7 @@ Elem& Elem::operator=(const Elem& o) {
   return *this;
 }
 Elem* ElemCopy(Elem* first, Elem* last, Elem* dst);  // 0x00828560 (defined below; used by a stub's inline body)
-void ElemVec::clear() {
+inline void ElemVec::clear() {
   Elem* first = mpBegin;
   Elem* last = mpEnd;
   Elem* newEnd = ElemCopy(last, last, first);
@@ -479,13 +491,11 @@ class IRC {
 };
 class cRender2D {
  public:
-  IRef* F9557c0();   // 0x009557c0
 };
 class RenderContext {
  public:
-  cRender2D* Begin2D(IText* r);  // 0x0095bc10
 };
-IWin* F951d50();   // 0x00951d50
+extern "C" IWin* GetDefaultMode() throw(...);   // 0x00951d50
 class cWrap : public IResBase, public IRC {
  public:
   AutoRef<IText> mC;     // +0xc
@@ -493,7 +503,7 @@ class cWrap : public IResBase, public IRC {
   cRender2D* m14;        // +0x14
   cWrap(IProv* prov, IRef* ref);
   static void operator delete(void* p);
-  void* operator new(unsigned sz, const void* name, int a, int b, int c, int d);
+  void* operator new(unsigned sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 };
 class PropRefVec {
  public:
@@ -738,7 +748,6 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
 struct V3 { float x, y, z; };
 struct Mat {
-  void RotateAxis(const V3& axis, float a);   // 0x0095f5c0
 };
 struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
   float mRotAxisX, mRotAxisY, mRotAxisZ;   // +0x64 .. +0x6f
@@ -810,7 +819,7 @@ struct SPUILayout : ObjT2 {
   bool SetParentWin(ObjT1* parent, bool a, unsigned id);
   void Shutdown(int a);
 };
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef ObjT1 Win;
 struct SFV {
   volatile ObjT1* vtbl0;      // +0x00
@@ -1013,7 +1022,7 @@ cWrap::cWrap(IProv* prov, IRef* ref)
 : m10(ref) {
   m14 = 0;
   IWin* w = prov->GetWindow();
-  if (!w) w = F951d50();
+  if (!w) w = GetDefaultMode();
   IText* t;
   if (w) t = w->QueryText(0x5234b49);
   else t = 0;
@@ -1042,15 +1051,15 @@ cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
   *out = w;
   ((IRef*)(*out))->AddRef();
   IText* target = (*out)->mC.p;
-  (*out)->m14 = ctx->Begin2D(target);
+  (*out)->m14 = ((cRender2D*)((RenderCtx*)ctx)->Begin2D((IRenderMode*)target));
   return (*out)->m14;
 }
 
 // @ 0x00828ef0
-void __cdecl EndRender(RenderContext* ctx, cWrap* w)
+extern "C" void __cdecl EndRender(RenderContext* ctx, cWrap* w) throw(...)
 {
   if (w && w->m14) {
-    IRef* r = w->m14->F9557c0();
+    IRef* r = ((IRef*)((EA::UTFWin::Draw2D_s0095_4a00*)w->m14)->Flush());
     w->m10 = r;
     w->m14 = 0;
   }
@@ -1091,7 +1100,7 @@ struct RefIter_00829110 {
 };
 
 // @ 0x00829110
-RefIter_00829110 __cdecl UninitCopyRefs(RefIter_00829110 first, RefIter_00829110 last, RefIter_00829110 dest)
+extern "C" RefIter_00829110 __cdecl UninitCopyRefs_00829110(RefIter_00829110 first, RefIter_00829110 last, RefIter_00829110 dest) throw(...)
 {  RefIter_00829110 res(dest.mp);
   for (; first.mp != last.mp; ++first.mp, ++res.mp) {
     if (res.mp) {
@@ -1250,7 +1259,7 @@ void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
     case 0: ((Mat4*)pMat)->RotateX(a); return;
     case 1: ((Mat4*)pMat)->RotateY(a); return;
     case 2: ((Mat4*)pMat)->RotateZ(a); return;
-    case 3: pMat->RotateAxis(*(V3*)&mRotAxisX, a); return;
+    case 3: ((::CM*)pMat)->SetRotationAtLeast2((float*)&(*(V3*)&mRotAxisX), a); return;
   }
 }
 
@@ -1289,7 +1298,7 @@ void LayerWinProcInit()
 }
 
 // @ 0x0082e1d0
-bool __cdecl LayerProc1(char* p)
+extern "C" bool __cdecl LayerProc1(char* p) throw(...)
 {
   if (*(void**)(p + 0x1c)) {
     void* m = operator new[](0x24, (char const*)g_13f6b3c, 0, 0, 0, 0);

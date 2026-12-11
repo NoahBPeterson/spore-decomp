@@ -56,9 +56,9 @@
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetAccessFlags@DatabasePackedFile@ResourceMan@EA@@UBEHXZ  00ff0420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetPriority@CustomWinProc@UTFWin@EA@@UBEHXZ  00e31100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?OnAdd@CustomWinProc@UTFWin@EA@@UAEXPAVIWindow@23@@Z  010829f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPClassGetters.cpp  ?AppModeSpace@SP@@YAPAXXZ  00fd9c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPClassGetters.cpp  ?GetHud@SP@@YAPAXXZ  01015df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPClassGetters.cpp  ?GetCreatureMissionManager@SP@@YAPAXXZ  00d37cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPClassGetters.cpp  ?TribeMissionManager@SP@@YAPAXXZ  00cd3440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  _AppModeSpace  00fd9c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  _GetHud  01015df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  _GetCreatureMissionManager  00d37cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  _TribeMissionManager  00cd3440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?PropValF@SP@@YAIH@Z  00e4a9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetOwnerEmpire@cSPMission@SP@@QBEPAVcEmpire@2@XZ  00c451e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

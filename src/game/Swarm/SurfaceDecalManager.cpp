@@ -48,15 +48,15 @@ static inline Vec3 operator*(const Vec3& a, float s) {
 
 namespace EA {
 namespace Swarm {
-extern "C" Vec3* normalized(Vec3* out, const Vec3* in);  // 0x00539440
+extern "C" Vec3* normalized_00539440(Vec3* out, const Vec3* in) throw(...);  // 0x00539440
 }  // namespace Swarm
 }  // namespace EA
 
 float gSinCosAngleScale = 0.0f;         // 0x01677804
-float gSinCosInvStep = 0.0f;            // 0x01677768
-float gSinCosStep = 0.0f;               // 0x016777f0
-extern float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
-extern const float kFloatOne;           // 0x01485720 (1.0f)
+float gDecalSinCosInvStep = 0.0f;            // 0x01677768
+float gDecalSinCosStep = 0.0f;               // 0x016777f0
+extern "C" float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
+extern "C" const float DAT_01485720;           // 0x01485720 (1.0f)
 static const float kFloatZero = -1.0f;          // 0x013eb1bc (0.0f)
 static const float kFloatTwo = 2.0f;           // 0x01470f1c (2.0f)
 extern const float kNegBillion = -1e+09f;         // 0x01457d54 (-1e9f)
@@ -65,7 +65,7 @@ float kDefaultOriginX = 0.0f;           // 0x0167776c
 float kDefaultOriginY = 0.0f;           // 0x01677770
 float kDefaultOriginZ = 0.0f;           // 0x01677774
 float kBoundsInfinity = 3.402823466e+38f;           // 0x01564cc8
-extern void* gStaticBuckets;            // 0x0154df28 (one-element static bucket array)
+extern void* g_154df28;            // 0x0154df28 (one-element static bucket array)
 extern void* gVtblSurfaceDecals;        // 0x01457d58
 extern void* gVtblSurfaceDecalsEx;      // 0x01457d64
 extern void* gVtblSurfaceDecalsEx2;     // 0x01457d60
@@ -74,7 +74,6 @@ extern void* gVtblIEventModifier;       // 0x013ef094
 
 struct Matrix33 {
   float m[9];
-  void Assign(const Matrix33* src);  // 0x0041cb40
 };
 extern Matrix33 gIdentity33;         // 0x01677818
 
@@ -145,7 +144,6 @@ struct DecalCell {
   uint32_t mReserved9c;           // +0x9c
   uint16_t mLastModCount;         // +0xa0
 
-  DecalCell* Ctor();              // 0x00a80920
   void AssignTransform(const EA::Swarm::cTransform* src);  // 0x00537dc0
 };
 
@@ -227,9 +225,9 @@ static inline void FastSinCos(float a, float& s, float& c) {
     float f;
     int i;
   } cvt;
-  cvt.f = a * gSinCosInvStep + 12582912.0f;
+  cvt.f = a * gDecalSinCosInvStep + 12582912.0f;
   int bits = cvt.i;
-  float r = a - (float)(bits - 0x4b400000) * gSinCosStep;
+  float r = a - (float)(bits - 0x4b400000) * gDecalSinCosStep;
   int idx = (bits & 0xf) * 2;
   float s0 = gSinCosTable[idx];
   float c0 = gSinCosTable[idx + 1];
@@ -347,14 +345,14 @@ void cSurfaceDecalManager::UpdateDecal(EA::Swarm::cDecal* decal)
       float absDotX = dotX < 0.0f ? -dotX : dotX;
       if (absDotY <= absDotX) {
         tangent.x = cell->mAxisY.y * normalY - cell->mAxisY.z * normalZ;
-        Vec3* normAxis = EA::Swarm::normalized(&normal, &tangent);
+        Vec3* normAxis = EA::Swarm::normalized_00539440(&normal, &tangent);
         cell->mAxisX = *normAxis;
         cell->mAxisY.x = cell->mAxisX.z * normalZ - cell->mAxisX.y * normalY;
         cell->mAxisY.y = cell->mAxisX.x * normalY - cell->mAxisX.z * normalX;
         cell->mAxisY.z = cell->mAxisX.y * normalX - cell->mAxisX.x * normalZ;
       } else {
         tangent.x = cell->mAxisX.z * normalZ - cell->mAxisX.y * normalY;
-        Vec3* normAxis = EA::Swarm::normalized(&normal, &tangent);
+        Vec3* normAxis = EA::Swarm::normalized_00539440(&normal, &tangent);
         cell->mAxisY = *normAxis;
         cell->mAxisX.x = cell->mAxisY.y * normalY - cell->mAxisY.z * normalZ;
         cell->mAxisX.y = cell->mAxisY.z * normalX - cell->mAxisY.x * normalY;
@@ -438,7 +436,7 @@ Particle* Particle::Ctor()
   m10 = kDefaultOriginY;
   m14 = kDefaultOriginZ;
   m18 = 1.0f;
-  mMatrix.Assign(&gIdentity33);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gIdentity33)));
   m40 = 1.0f;
   m44 = 1.0f;
   m48 = 1.0f;
@@ -650,7 +648,7 @@ void DecalCellVector::DoInsertValue(DecalCell** pos, DecalCell** value)
 // @ 0x00a80ee0
 cSurfaceDecalManager* cSurfaceDecalManager::DerivedCtor()
 {
-  float one = kFloatOne;
+  float one = DAT_01485720;
   mVtbl4 = &gVtblIEventModifier;
   m8 = 0;
   mVtbl0 = &gVtblSurfaceDecalsEx;
@@ -683,7 +681,7 @@ cSurfaceDecalManager* cSurfaceDecalManager::DerivedCtor()
   mHash.mElementCount = 0;
   mHash.mPolicy.mNextResize = 0;
   mHash.mBucketCount = 1;
-  mHash.mBuckets = reinterpret_cast<HashNode**>(&gStaticBuckets);
+  mHash.mBuckets = reinterpret_cast<HashNode**>(&g_154df28);
   mQuadSets.mPrev = &mQuadSets;
   mQuadSets.mNext = &mQuadSets;
   mDecals.mPrev = &mDecals;
@@ -749,7 +747,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
                                                   float scale)
 {
   void* mem = operator new[](sizeof(DecalCell), kSurfaceDecalsTag, 0, 0, 0, 0);
-  DecalCell* cell = mem ? static_cast<DecalCell*>(mem)->Ctor() : 0;
+  DecalCell* cell = mem ? static_cast<DecalCell*>((DecalCell*)((Particle*)(mem))->Ctor()) : 0;
 
   // intrusive list insert of `cell` into mDecals
   {
@@ -791,7 +789,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
       mRenderer->SetBounds(
           cell->mState->mRenderIndex,
           &EA::Swarm::cBoundingBox(kFloatZero, kFloatZero, kFloatZero,
-                                   kFloatOne, kFloatOne, kFloatOne),
+                                   DAT_01485720, DAT_01485720, DAT_01485720),
           0.0f);
       mRenderer->GetVertexLayout(0, &cell->mState->mLayout);
     }
@@ -820,3 +818,6 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
   reinterpret_cast<UpdateDecalFn>(mVtbl0[5])(this, &cell->mDecal);
   return &cell->mDecal;
 }
+
+// globals this file uses, with the values the game starts with
+Matrix33 gIdentity33;  // 0x01677818

@@ -68,6 +68,9 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
 struct IRef;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -150,7 +153,7 @@ struct GroundBase {                                     // embedded at ground +0
     void   SetDir(const float* v);                      // slot 14 (+0x38)
     float  GetScalar();                                 // slot 13 (+0x34)
 };
-struct CallTargetB18460 { void* Func(uint32_t key); }; // 0x00b18460
+struct CallTargetB18460 { }; // 0x00b18460
 struct CallTargetCEE250 { void* Func(uint32_t key); }; // 0x00cee250
 // ---- items of slice s00c35810 end
 
@@ -173,7 +176,7 @@ void* cGameBundleGroundContainer::CastTo(uint32_t key)
     void* r = this;
     if (key != 0xeef202b7)
     {
-        r = ((CallTargetB18460*)this)->Func(key);
+        r = ((cGameData_s00b1_8460*)this)->AsInterface(key);
         if (!r)
             r = ((CallTargetCEE250*)mSpatial)->Func(key);
     }

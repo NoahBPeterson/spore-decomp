@@ -18,6 +18,27 @@ extern "C" char g_147bdb0[];
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cSPSpaceToolData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetMilitaryRewardCount() const;  // 0x00c9d9e0
+}; }
+struct ContextInfo;
+struct Citizen_s00c2_32c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsValidTarget_c232c0();  // 0x00c232c0
+};
+struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
+    ContextInfo* GetContext();  // 0x00c41ec0
+};
+struct cTribe_s00c8_e7d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetParty(bool);  // 0x00c8e7d0
+};
+class cTool;
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct cTribe {  // defined in SPGonzago/SPTribe.cpp
+    cTool* GetToolOfType(int);  // 0x00c8f6e0
+};
 namespace SP { class cGameData_s00af_9aa0; }
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -42,7 +63,7 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void FUN_00d9aa20(void*);  // 0x00d9aa20
-void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float) throw(...);  // 0x00571f80
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -128,7 +149,7 @@ struct FnC22F50  { void*  __thiscall f(); };
 struct FnC14750  { void   __thiscall f(bool); };
 struct FnC232C0  { char   __thiscall f(); };
 struct FnC8E7C0  { char   __thiscall f(); };
-struct FnC9D9E0  { void*  __thiscall f(); };
+struct FnC9D9E0  { };
 struct FnC8E7D0  { void   __thiscall f(int); };
 struct FnC8F6E0  { void*  __thiscall f(int); };
 struct FnD79FD0  { void   __thiscall f(); };
@@ -147,7 +168,7 @@ struct AgentArgs {
     U32   m10;               // +0x14
 };
 struct FnD7A020  { void   __thiscall f(AgentArgs args); };
-extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 side);
+extern "C" void  RBTreeInsert_009216a0(void* pNode, void* pParent, void* pHeader, U32 side) throw(...);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
 extern "C" void  FUN_00DA6270(void* pObj, int arg);
 extern const char  gAllocFileName;     // 0x13ebb38
@@ -232,7 +253,7 @@ struct Comparator {
 // ---- items of slice s00d78ad0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 side);
+extern "C" void  RBTreeInsert_009216a0(void* pNode, void* pParent, void* pHeader, U32 side) throw(...);
 
 // ---- items of slice s00d79470 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete[](void* p);   // 0x00f47380
@@ -363,7 +384,6 @@ struct cLocomotionState {
 namespace SP {
 class cLocomotiveObject_s00d7_9470 : public cSpatialObject_s00d7_9470 {
 public:
-    cLocomotionState* GetState();          // 0x00c41ec0
     bool IsNearGoal();                     // 0x00c42e20
 };
 }
@@ -382,7 +402,6 @@ public:
     enum eSpeedState { kSpeedRun = 2 };
     void MoveToPointAndFacingAtSpeed(eSpeedState speed, const cSPVector3& point,
                                      const cSPVector3& facing, float f1, float f2);   // 0x00c1c5c0
-    bool IsInSubInteraction();                                     // 0x00c232c0 (field +0x1014 != 0)
     bool IsIdle(int a, int b);                                     // 0x00c25480
     bool AnimationFinished(int a);                                 // 0x00c123f0
 };
@@ -436,7 +455,6 @@ virtual void va8();
     virtual class cPartyTarget* GetLeader();  // +0xac
     uint32_t pad04[0x99];
     float mPartyRadius;                    // +0x268
-    void SetParty(bool b);                 // 0x00c8e7d0
 };
 }
 namespace SP {
@@ -445,7 +463,6 @@ public:
     virtual void v00();
     uint32_t pad04[0xc];
     cSpatialObject_s00d7_9470 mSpatial;               // +0x34
-    cTribe_s00d7_9470* GetTribe();                    // 0x00c9d9e0
 };
 }
 namespace SP {
@@ -547,7 +564,7 @@ namespace SP {
 extern float kPartyWalkSpeedA;           // 0x01572070
 }
 namespace SP {
-extern float kPartyWalkSpeedB;           // 0x0157206c
+extern "C" float gGroupMaxSpeed;           // 0x0157206c
 }
 namespace SP {
 enum InteractionState {
@@ -633,7 +650,7 @@ virtual void v1c();
 }
 namespace SP {
 namespace EA_Audio {
-IAudioSystem* GetSystemAT();               // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);               // 0x00a206f0
 }
 }
 namespace SP {
@@ -750,7 +767,7 @@ char cTribeGameBehaviorParty::CanJoin(void* pAgent, U32 unused)
                 if (reinterpret_cast<U32>(((VT*)pObj)->q22()) == 10 && citizen != 0) {
                     if (((FnC22F50*)citizen)->f() != 0) {
                         if (((FnC8E7C0*)((FnC22F50*)citizen)->f())->f() == 0) {
-                            void* pA = ((FnC9D9E0*)pObj)->f();
+                            void* pA = ((void*)((SP::cSPSpaceToolData*)pObj)->GetMilitaryRewardCount());
                             void* pB = ((FnC22F50*)citizen)->f();
                             return (pB == pA) ? 1 : 0;
                         }
@@ -812,7 +829,7 @@ void cTribeGameBehaviorParty::PostAction()
         if (pBuf != 0) {
             void* pObj = ((VT*)pBuf)->q01(0x116d858);
             if (pObj != 0) {
-                void* pRef = ((FnC9D9E0*)pObj)->f();
+                void* pRef = ((void*)((SP::cSPSpaceToolData*)pObj)->GetMilitaryRewardCount());
                 if (pRef != 0) {
                     ((FnC8E7D0*)pRef)->f(0);
                 }
@@ -841,7 +858,7 @@ RBNode16** RBTree16::InsertNode(RBNode16** ppOut, RBNodeBase* pParent, const RBV
     if (pDst != 0) {
         *pDst = *pValue;
     }
-    FUN_009216A0(pNode, pParent, &mAnchor, side);
+    RBTreeInsert_009216a0(pNode, pParent, &mAnchor, side);
     mSize++;
     *ppOut = pNode;
     return ppOut;
@@ -979,9 +996,9 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
 
     if (mUpdateConfiguration) {
         // place every participant on the action circle around the party target
-        cTribe_s00d7_9470* pTribe = pTarget->GetTribe();
+        cTribe_s00d7_9470* pTribe = ((cTribe_s00d7_9470*)((SP::cSPSpaceToolData*)pTarget)->GetMilitaryRewardCount());
         mUpdateConfiguration = false;
-        pTribe->SetParty(true);
+        ((cTribe_s00c8_e7d0*)pTribe)->SetParty(true);
         int count = ((SlotVector*)&mAgentList)->size();
         float slotRadius = pTribe->mPartyRadius;
         float radius = pTarget->mSpatial.GetBoundingRadius() + slotRadius;
@@ -1032,10 +1049,10 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
                 cSPVector3 facing = (center - pSlot->mPosition).Normalized();
                 ((SP::cActionCircle_s00af_9aa0::tSlot*)pSlot)->Reserve((SP::cGameData_s00af_9aa0*)pCreature);
                 // (re)send the creature unless it is already heading to this slot
-                cLocomotionState* pState = pCreature->mLocomotion.GetState();
+                cLocomotionState* pState = ((cLocomotionState*)((Spatial*)&pCreature->mLocomotion)->GetContext());
                 if (pState->field_5c == 0 || (pState->GetGoal() - pSlot->mPosition).LengthSquared() > 1.5258789e-05f) {
                     pCreature->MoveToPointAndFacingAtSpeed(cSPCreatureBase_s00d7_9470::kSpeedRun, pSlot->mPosition, facing,
-                                                           kPartyWalkSpeedA, kPartyWalkSpeedB);
+                                                           kPartyWalkSpeedA, gGroupMaxSpeed);
                     mAgentInfoMap[&pCreature->mAgent].mState = kInSubInteraction;
                 }
             } else {
@@ -1051,7 +1068,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
     for (; !it.IsDone(); ((AgentFilterRange*)&it)->advance()) {
         cInteractionAgentObject* pAgent = it.Get();
         cSPCreatureBase_s00d7_9470* pCreature;
-        if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && pCreature->IsInSubInteraction() &&
+        if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && ((Citizen_s00c2_32c0*)pCreature)->IsValidTarget_c232c0() &&
             IsActiveAgent(&pCreature->mAgent)) {
             cAgentInfo& info = mAgentInfoMap[&pCreature->mAgent];
             switch (info.mState) {
@@ -1101,12 +1118,12 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
             EA_Audio::IAudioSystem* pAudio = EA_Audio::GetSystemAT();
             mSoundHandle = pAudio ? pAudio->NewHandle() : 0;
             const cSPVector3& pos = pTarget->mSpatial.GetPosition();
-            Start3dSoundByName(0x19dc06df, mSoundHandle, pos.x, pos.y, pos.z);
+            Start3dSoundByName_00571f80(0x19dc06df, mSoundHandle, pos.x, pos.y, pos.z);
         }
         for (; !it2.IsDone(); ((AgentFilterRange*)&it2)->advance()) {
             cInteractionAgentObject* pAgent = it2.Get();
             cSPCreatureBase_s00d7_9470* pCreature;
-            if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && pCreature->IsInSubInteraction() &&
+            if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && ((Citizen_s00c2_32c0*)pCreature)->IsValidTarget_c232c0() &&
                 IsActiveAgent(&pCreature->mAgent))
                 mAgentInfoMap[&pCreature->mAgent].mState = kStartDancing;
         }

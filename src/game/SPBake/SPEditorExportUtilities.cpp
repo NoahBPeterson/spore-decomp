@@ -94,6 +94,68 @@ struct pair<unsigned int, unsigned int> {
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
+struct B_00472b40 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_00472b40();  // 0x00472b40
+};
+struct BlobShadowThreadedObject;
+struct ParticleSelectEntry;
+struct RcHolder;
+struct ShaderState {  // defined in SPEngine/_at_00770000.cpp
+    void setSlotU0(int, char);  // 0x00777a60
+    void setSlotU1(int, char);  // 0x00777a80
+    void setSlotV0(int, char);  // 0x00777aa0
+    void setSlotV1(int, char);  // 0x00777ac0
+};
+namespace SP {
+struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
+    int F_43c040();  // 0x0043c040
+    SP::cSPEditorHandleDeform_s0043_bbc0* F_43c270(int);  // 0x0043c270
+}; }
+struct Vec32 {  // defined in SPGonzago/_at_00470000.cpp
+    int size() const;  // 0x00475240
+    void resize(unsigned int);  // 0x00475260
+};
+struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
+    int Release();  // 0x00402420
+};
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
+struct ThreadedRef {  // defined in SPGonzago/SPBlobShadow.cpp
+    ThreadedRef* Assign(BlobShadowThreadedObject*);  // 0x0041d8b0
+};
+struct RcHolderRef {  // defined in SPGonzago/SPBlobShadow.cpp
+    RcHolderRef* Assign(RcHolder*);  // 0x0041d980
+};
+struct FixedVec1536 {  // defined in SPGonzago/SPBlobShadow.cpp
+    void Init();  // 0x0041da70
+};
+struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
+    void FreeBuffer();  // 0x004237d0
+};
+struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void reserve(unsigned int);  // 0x0042e610
+};
+namespace SP {
+struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/_at_00440000.cpp
+    void InitDeformAnimationsA();  // 0x00448b10
+}; }
+struct Vec16 {  // defined in SPGonzago/InteractionAgent.cpp
+    void resize(unsigned int);  // 0x004751a0
+};
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
+struct FlagObj {  // defined in SPEngine/_at_00730000.cpp
+    void SetFlags(bool, bool);  // 0x0073a800
+};
+struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    void resize(unsigned int);  // 0x0041ee90
+};
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(::SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
@@ -232,10 +294,8 @@ extern "C" size_t __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
 
 inline void* operator new(unsigned int, void* p) { return p; }
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line); // 0x00f473a0
-void* operator new[](unsigned int size, const char* name, int flags, int debugFlags,
-                     int file, int line); // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void* __cdecl EAAllocate(unsigned int size, const char* name, int flags, unsigned int debugFlags,
                          const char* file, int line);   // 0x00f473a0
 void operator delete[](void* p);
@@ -247,7 +307,7 @@ template <> inline void ScratchSlots<0>() {}
 extern int kShaderDataVtbl[];                      // 0x013ef0a0 (vtbl60)
 
 extern const char* kBoneTypeNames[];               // 0x0150c4ac
-extern const uint32_t kIndexMask[];                // 0x013eec84
+extern "C" const uint32_t kIndexMask[];                // 0x013eec84
 extern const char kPrimCountBias[];                // 0x0140cf84
 extern const char kPrimCountDiv[];                 // 0x0140cf90
 extern const char kBuildTag[];                     // 0x015d4034
@@ -270,7 +330,7 @@ static const float kBoundEpsilon = 0.05f;                  // 0x013ec478
 static const float kDefaultBoundRadius = 0.1f;            // 0x01488874
 extern const float kDefaultBoundX;                 // 0x015d4104
 extern const float kDefaultBoundY;                 // 0x015d4108
-extern const uint32_t kModePropGroup;              // 0x015d3eb4
+extern "C" const uint32_t kModePropGroup;              // 0x015d3eb4
 
 // ---- Core small value types ----
 struct Vec2Copy : public Vec2F {
@@ -473,7 +533,7 @@ struct EmptyVectorCheck {
 
 inline bool IsVectorEmpty(const void* vec)
 {
-    return ((const EmptyVectorCheck*)vec)->empty();
+    return ((VectorU32*)((const EmptyVectorCheck*)vec))->empty();
 }
 
 // ---- Retail interface workarounds (vtable shifts & missing headers) ----
@@ -774,7 +834,6 @@ struct cRetailEditorBlock {
     Bitset<60> mFlags;                             // +0xdc8
 
     int GetPartModelCount();                       // 0x0043c040
-    cPartModelInfo* GetPartModel(int index);       // 0x0043c270
     uint32_t GetPropertyValue(uint32_t id);        // 0x00435c20
     cSPBoundingBox GetBBox(int type, bool a, bool b); // 0x0044ae00
     void InitNonDeformAnimations();                // 0x00448b10
@@ -1101,7 +1160,7 @@ struct UploadVec12 : UploadVec<Vec3CopyCall> {
 struct UploadVecPairIF : UploadVec<PairIF> {
     int count() const;                             // 0x00474050
     void erase(PairIF* first, PairIF* last);       // 0x00530c80
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
 };
 struct UploadVecPairFF : UploadVec<Vec2Copy> {
     int count() const;                             // 0x00474050
@@ -1822,7 +1881,7 @@ void cExportModelLayout::Destroy()
     if (*b != 0)
         (*b)->Release();
     mBlocks.Destroy();
-    mName.Free();
+    ((WString*)&mName)->FreeBuffer();
     ScratchSlots<11>();
 }
 
@@ -2051,7 +2110,7 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
             b0 = dae.mUVs.size();
             int m = dae.mBoneParents.size();
 
-            v0->InitNonDeformAnimations();
+            ((SP::cSPEditorBlock_s0044_8380*)v0)->InitDeformAnimationsA();
             cModelIdVec m2((AllocTag()));
             cTransformExport xf;
 
@@ -2649,7 +2708,7 @@ template <class T>
 struct cModelIntrusivePtr {
     T* mpObject;
     cModelIntrusivePtr(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~cModelIntrusivePtr() { if (mpObject) mpObject->Release(); }
+    ~cModelIntrusivePtr() { if (mpObject) ((EA::RefCountTemplate<int>*)mpObject)->Release(); }
     operator T*() const { T* p = mpObject; return p; }
 };
 struct cTexIdPair { int lo; int hi; };
@@ -2708,7 +2767,7 @@ void ExportBakedModelToXMF(SP::cSPEditorModel* model, const wchar_t* dir, EA::Re
                 cModelIntrusivePtr<cBakedModelRoot> rootTmp(new ("Graphics", 0, 0, 0, 0) cBakedModelRoot());
                 cModelIntrusivePtr<cBakedModelInst> instC(new ("Graphics", 0, 0, 0, 0) cBakedModelInst());
                 rootTmp.mpObject->Init(rA);
-                instC.mpObject->SetFlags(false, false);
+                ((FlagObj*)instC.mpObject)->SetFlags(false, false);
                 instC.mpObject->ConstructFromGameModelResource(rA);
                 rootTmp.mpObject->SetInstance(instC);
                 rootTmp.mpObject->Collect(&xfD, &modelsC);
@@ -3061,7 +3120,7 @@ struct JobRef {
     ~JobRef()
     {
         if (p)
-            p->Release();
+            ((SP::cJob*)p)->Release();
     }
     CJob** Reset();                        // 0x0041d940
     JobRef& operator=(CJob* o)
@@ -3069,10 +3128,10 @@ struct JobRef {
         if (o != p) {
             CJob* old = p;
             if (o)
-                o->AddRef();
+                ((SP::cJob*)o)->AddRef();
             p = o;
             if (old)
-                old->Release();
+                ((SP::cJob*)old)->Release();
         }
         return *this;
     }
@@ -3191,7 +3250,7 @@ bool BuildModelResource(uint32_t instance, uint32_t type, Creature* pHolder, Bui
     if (flag) {
         Vec14& parts = pJob->mSeven.v[4];
         parts.erase(parts.mpBegin, parts.mpEnd);
-        pJob->mSeven.v[4].resize(nParts);
+        ((RefVector*)&pJob->mSeven.v[4])->resize(nParts);
     }
     JobRef pNewJob;
     if (!GetJobManager()->AddJob(pNewJob.Reset()))
@@ -3510,7 +3569,7 @@ struct cAtomicPtr {
     ~cAtomicPtr()
     {
         if (mp)
-            mp->Release();
+            ((AtomicRefCounted*)mp)->Release();
     }
     cAtomicObj** Reset();                          // 0x00472b00
     cAtomicObj** operator&() { return Reset(); }
@@ -3551,7 +3610,6 @@ struct cTransformVec {
     uint32_t mWords[(0xe18 - 4) / 4];
     __forceinline cTransformVec() { AllocTag t; Construct(t); }
     void Construct(const AllocTag&);               // 0x00540470
-    void Init();                                   // 0x00472b40
     void resize(int n);                            // 0x0041e3b0
     void Free();                                   // 0x0041e090
     cSPTransform* data() const { return mpBegin; }
@@ -3647,7 +3705,7 @@ void BuildEditorCreature(cRetailSkinPart* ed, EA::ResourceMan::Key* key, int p3,
     RegisterCreatureModelsCall(key->mInstance, key->mGroup, &f, &u,
                                (char*)ed->GetSkinData() + 0x38);
     BuildMaterialInfoCall(x.get(), key->mType, f, u, gMaterialParam, 0);
-    ((cJobSlotRef*)((char*)ed + 0xb8))->Set(x.get());
+    ((ThreadedRef*)((char*)ed + 0xb8))->Assign((BlobShadowThreadedObject*)((BlobShadowThreadedObject*)(x.get())));
     cEditorJobPtr y; // job3 (-0x10)
     cEditorJobPtr m15; // job2 (-0x08)
     cEditorJobPtr n; // job1 (-0x1c)
@@ -3659,7 +3717,7 @@ void BuildEditorCreature(cRetailSkinPart* ed, EA::ResourceMan::Key* key, int p3,
         SetBabyKey(pBaby.operator->(), EA::ResourceMan::Key((uint32_t)GetKeyInstance64(key), 0x2b978c46, flags));
         SP::EditorUtils::MakeBabyRuntimeCreature((SP::cRuntimeCreatureResource*)pBaby.get());
         cTransformVec xf;
-        xf.Init();
+        ((B_00472b40*)&xf)->FUN_00472b40();
         xf.resize(m14);
         for (int i = 0; i < m14; i++) {
             cEditorTransform t;
@@ -3683,17 +3741,17 @@ void BuildEditorCreature(cRetailSkinPart* ed, EA::ResourceMan::Key* key, int p3,
     BuildModelWrap(key, p5, ed->GetSkinData(), q.get(), p3, x.get(), kBuildTag, 1, 0,
                    &y, m15.get());
     if (n.mp)
-        n.mp->Flush();
+        ((SP::cJob*)n.mp)->Resume();
     if (m15.mp)
-        m15.mp->Flush();
+        ((SP::cJob*)m15.mp)->Resume();
     if (y.mp)
-        y.mp->Flush();
+        ((SP::cJob*)y.mp)->Resume();
     if (n.mp)
-        n.mp->Release();
+        ((SP::cJob*)n.mp)->Release();
     if (m15.mp)
-        m15.mp->Release();
+        ((SP::cJob*)m15.mp)->Release();
     if (y.mp)
-        y.mp->Release();
+        ((SP::cJob*)y.mp)->Release();
 }
 
 // @ 0x0046a510
@@ -4017,7 +4075,7 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
     cRetailCreatureBlock* z = ((cRuntimeMakeOutput*)out)->mCreature->mBlocks.mpBegin; // parts (-0x644)
     int a = ((cRuntimeMakeOutput*)out)->mCreature->mBlocks.size(); // n (-0x04)
     cBBoxVec f; // boxes (-0x630)
-    f.Init();
+    ((FixedVec1536*)&f)->Init();
     f.reserve(a);
     for (int i = 0; i < a; i++) {
         cSPBoundingBox x = BlockSlotAt(ed, i)->GetBBox(2, true, false); // bb (-0x69c)
@@ -4050,7 +4108,7 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
     m1->SetProperty(0x3704e55, cKeyVariant(true));
     ((cRuntimeMakeOutput*)out)->mpModel = GetCreatorRetail()->GetHost()->GetModel(n.mInstance, n.mGroup, 0);
     RegisterModelInWorld(((cRuntimeMakeOutput*)out)->mpModel.get());
-    ((cRuntimeMakeOutput*)out)->mJob.Set(s.p);
+    ((ThreadedRef*)&((cRuntimeMakeOutput*)out)->mJob)->Assign((BlobShadowThreadedObject*)s.p);
 
     for (int y = 0, c = ((cRuntimeMakeOutput*)out)->mCreature->mBlocks.size(); y < c; y++)
         Vec3_AddAssign((Vec3Copy*)&((cRuntimeMakeOutput*)out)->mCreature->mBlocks.mpBegin[y].mTranslation, &q);
@@ -4364,7 +4422,7 @@ void CreateExportCreatureModel(cRetailSkinPart* pSkin, const wchar_t* modelpath,
                                nSPSkinner::cExportHelper* helper, bool ignorePartModels)
 {
     EasyWString tempString;
-    tempString.reserve(0x100);
+    ((WString_s0042_dee0*)&tempString)->reserve(0x100);
 
     cSkinBoneEntry* blocks = pSkin->GetSkinData()->mBones.mpBegin;
     int numBlocks = (int)pSkin->GetSkinData()->mBones.size();
@@ -4490,9 +4548,9 @@ void CreateExportCreatureModel(cRetailSkinPart* pSkin, const wchar_t* modelpath,
 
         joint->mNumDeforms = 0;
         if (!ignorePartModels && joint->mSubmeshIndex != -1) {
-            joint->mNumDeforms = pBlock->GetPartModelCount();
+            joint->mNumDeforms = ((SP::cSPEditorBlock_s0043_bbc0*)pBlock)->F_43c040();
             for (int m = 0; m < joint->mNumDeforms; ++m) {
-                cPartModelInfo* pPart = pBlock->GetPartModel(m);
+                cPartModelInfo* pPart = ((cPartModelInfo*)((SP::cSPEditorBlock_s0043_bbc0*)pBlock)->F_43c270(m));
                 if (pPart) {
                     joint->mDeforms[m].id = pPart->mModelID;
                     joint->mDeforms[m].value = pPart->mScale;
@@ -4569,9 +4627,8 @@ struct cEditorModelPtr {
     ~cEditorModelPtr()
     {
         if (mp)
-            mp->mRef.Release();
+            ((EA::RefCountTemplate<int>*)&mp->mRef)->Release();
     }
-    void Reset_0041d980(cEditorModelObj* p);          // 0x0041d980 (AutoRefCount::operator=)
     cEditorModelObj* operator->() const { return mp; }
 };
 struct cEditorSkinObj {                            // 0xbc bytes, atomically reference counted
@@ -4640,7 +4697,7 @@ bool BuildCreatureSkinBlocks(cEditorModelRes* in, cEditorThumbRes* out)
     bool ok = skin->UpdateBlocks(model->GetBlocks(), model->GetBlockCount(), 0);
     skin = 0;
     model->Clear();
-    model.Reset_0041d980(0);
+    ((RcHolderRef*)&model)->Assign(0);
     out->mSerialized = in->mSerialized;
     return ok;
 }
@@ -4684,7 +4741,7 @@ void BuildEditorMaterials(cRetailSkinPart* ed, uint32_t id, cAtomicObj* a, cAtom
     AssignJobRef(ed->mpMaterialJob, new (EAAllocate(sizeof(cThreadedJobObj), "Editor", 0, 0, 0, 0)) cThreadedJobObj());
     BuildMaterialInfoCall(ed->mpMaterialJob, id, a, b, gloss, 1);
     ed->mBlockMaterialJobs.clear();
-    ed->mBlockMaterialJobs.resize(ed->mBlocks.size());
+    ((RefVector*)&ed->mBlockMaterialJobs)->resize(ed->mBlocks.size());
     for (int i = 0, n = ed->mBlocks.size(); i < n; i++) {
         if (ed->mpBlocks[i] && !ed->mpBlocks[i]->IsFlagSet(10)) {
             EA::RectT<float>* rect = &ed->mUVRects.mpBegin[i];
@@ -4888,13 +4945,13 @@ void ExportCurrentCreatureToZPR(SP::cSPEditorSkinPart* src, const wchar_t* name)
     ScratchSlots<3>();
     cSectionEntry* val = &hi->mBatches.back();
     ScratchSlots<12>();
-    hi.p->mStreams.resize(2);
+    ((Vec32*)&hi.p->mStreams)->resize(2);
     hi->mStreams[0] = cStreamElem(1, 0, 3, 0, cEltDesc(offset->mVertices.size(), offset->mVertices.begin(), 12, 0));
     hi->mStreams[1] = cStreamElem(8, 0, 2, 2, cEltDesc(offset->mTextureCoordinates.size(), offset->mTextureCoordinates.begin(), 8, 0));
     int owner = (int)offset->mVertexIndices_TV.size();
     val->mVertexCount = (int)offset->mVertices.size();
     ScratchSlots<8>();
-    val->mIndexDescs.resize(2);
+    ((Vec16*)&val->mIndexDescs)->resize(2);
     val->mIndexDescs[0] = cEltDesc(owner, offset->mVertexIndices_TV.begin(), (IObject*)0, 0);
     val->mIndexDescs[1] = cEltDesc(owner, offset->mTextureIndices_TV.begin(), (IObject*)0, 0);
     val->mStreamIndices.push_back_fixed(cStreamIndex(0, 0));

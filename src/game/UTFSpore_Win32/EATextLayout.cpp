@@ -15,6 +15,9 @@
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
 #include "EA/Text/VAlignment.h"
+struct V_00890490 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void FUN_00890490(unsigned int);  // 0x00890490
+};
 void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -205,7 +208,6 @@ struct AnalysisArray {
     int32_t     mFlags;
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     Analysis&    back() { return mpEnd[-1]; }
-    void         resize(unsigned int nNewSize); // 0x00890490
 };
 
 struct RunInfoArray {
@@ -240,8 +242,8 @@ struct GlyphAdvanceSlot {
 };
 
 extern int32_t          g_glyphIndex[];      // 0x016519cc
-extern GlyphAttributes  g_glyphAttributes[]; // 0x016539d0
-extern GlyphAdvanceSlot g_glyphAdvance[];    // 0x016539c4
+extern "C" GlyphAttributes  g_glyphAttributes[]; // 0x016539d0
+extern "C" GlyphAdvanceSlot g_glyphAdvance[];    // 0x016539c4
 extern int32_t          g_glyphClusters[];   // 0x016529d0
 RunInfoArray g_runInfoLine;       // 0x01667a18
 extern ClusterArray     g_runInfoPara;       // 0x01667a04
@@ -825,7 +827,7 @@ unsigned int Layout::LayoutText(const TextRun* pRuns, int nRuns, unsigned int nS
 // @ 0x00890500
 int Layout::AnalyzeText(const TextAnalysisInfo* pInfo, int nCount, AnalysisArray* pOut, int)
 {
-    pOut->resize(pOut->size() + 1);
+    ((::V_00890490*)pOut)->FUN_00890490(pOut->size() + 1);
     Analysis* pAnalysis = &pOut->back();
 
     const TextAnalysisInfo* pEnd = pInfo + nCount;
@@ -1129,3 +1131,9 @@ float Layout::GetMinDescent(const TextStyle* pStyle)
 
 }  // namespace Text
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Text { int32_t g_glyphIndex[1024]; } }  // 0x016519cc
+namespace EA { namespace Text { int32_t g_glyphClusters[1021]; } }  // 0x016529d0
+namespace EA { namespace Text { uint8_t g_csText[52]; } }  // 0x016679d0
+namespace EA { namespace Text { ClusterArray g_runInfoPara; } }  // 0x01667a04

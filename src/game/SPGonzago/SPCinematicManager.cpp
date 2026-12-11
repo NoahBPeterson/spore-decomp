@@ -35,6 +35,16 @@
 #include "SP/DirtyState.h"
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
+struct WString;
+struct R0045d750 {  // defined in SPBake/SmallFunctions.cpp
+    void F();  // 0x0045d750
+};
+struct R00540520 {  // defined in SPBake/SmallFunctions.cpp
+    void F();  // 0x00540520
+};
+struct cIMetaCommand_s0083_c7f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void OnRegister(int, int);  // 0x0083c7f0
+};
 int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
 unsigned short* WSearch(unsigned short*, unsigned short*, unsigned short*, unsigned short*);  // 0x004297f0
 
@@ -49,12 +59,11 @@ struct WStr {
 };
 
 extern char vtbl_App_cLocaleChangeMessage[];     // 0x013eb918
-extern char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
-extern char vtbl_SlotMessage[];                  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];                  // 0x013eb844
 struct Holder {
     uint32_t pad[3];
     uint32_t mValue;
-    void Apply(uint32_t a, uint32_t b);      // 0x0083c7f0
     void Set(uint32_t a, uint32_t b);
 };
 struct MessageHeader { uint32_t data[10]; uint32_t arg; };
@@ -80,6 +89,7 @@ struct WString {
     void AllocateBuf(unsigned n);                                  // 0x00429760
     void Append(const wchar_t* first, const wchar_t* last);        // 0x00429580
     void Erase(wchar_t* first, wchar_t* last);                     // 0x0042e2f0
+    void Swap(WString&);  // 0x0042f620
 };
 
 static const char g_EditorName[] = "Editor";     // "Editor"
@@ -128,7 +138,6 @@ struct WString_s0042_f160 {
     void AllocateSelf(const uint16_t* b, const uint16_t* e);  // 0x00423820
     void FreeBuffer();                                         // 0x004237d0
     void Resize(uint32_t n);                                   // 0x00429520
-    void Swap(WString_s0042_f160& x);                                     // 0x0042f620
     void SetCapacity(uint32_t n);                              // 0x0042f360
     WString_s0042_f160& AssignRange(const uint16_t* b, const uint16_t* e);    // 0x0042f920
     void Assign(const uint16_t* b, const uint16_t* e);         // 0x00423650
@@ -161,7 +170,7 @@ struct VecPair {
     VecPair& operator=(const VecPair& o);
 };
 
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
@@ -176,7 +185,7 @@ class cAudioSystem {
   PV_s005c_a070(17) PV_s005c_a070(18) PV_s005c_a070(19) PV_s005c_a070(20) PV_s005c_a070(21)
   virtual void Flush();                    // +0x58
 };
-cAudioSystem* GetSystemAT();  // 0x00a206f0
+extern "C" cAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 
 // ---- items of slice s00423110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];   // 0x01667BAC
@@ -193,7 +202,7 @@ struct ByteFixedBuf {
     void DoFree(char* p, int n) { if (p && p != mFixed) { char* q = p; operator delete[](q); } }
     void DoFreeNoFixed(char* p, int n) { if (p) { char* q = p; operator delete[](q); } }
 };
-wchar16* __cdecl WFindChar(wchar16* first, wchar16* last, wchar16 c);
+extern "C" wchar16* __cdecl RFindChar(wchar16* first, wchar16* last, wchar16 c) throw(...);
 // ---- items of slice s004292a0 end
 
 // ---- items of slice s0042dee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -239,8 +248,6 @@ struct VecHdr {                         // vector header + sp_vector_allocator (
     void dtor8();                       // 0x45daf0  (8-byte elements)
     void dtor12();                      // 0x5156b0  (12-byte elements: Vector3)
     void dtor16();                      // 0x554b10  (16-byte elements: Vector4f)
-    void dtor64();                      // 0x45d750  (64-byte elements: Matrix4)
-    void dtorVec3();                    // 0x540520  (out-of-line vector<Vector3> dtor)
 };
 struct PadVec {                         // 0x14: vector whose allocator is constructed separately
     void*    mpBegin;                   // +0x00
@@ -248,7 +255,6 @@ struct PadVec {                         // 0x14: vector whose allocator is const
     void*    mpCapacity;                // +0x08
     AllocObj mAllocator;                // +0x0c
     PadVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mAllocator.ctor(VAlloc()); }
-    void dtor64();                      // 0x45d750
 };
 struct WString_s0045_aa70 {
     void*    mpBegin;                   // +0x00
@@ -390,7 +396,7 @@ WStr::WStr(const wchar_t* s, int unused)
     mCap = 0;
     const wchar_t* p = s;
     while (*p) ++p;
-    Assign(s, s + (p - s));
+    ((WString*)this)->AllocateSelf(s, s + (p - s));
 }
 
 // @ 0x0041e050
@@ -423,7 +429,7 @@ SlotMessage* SlotMessage::Construct(uint32_t arg)
 void Holder::Set(uint32_t a, uint32_t b)
 {
     mValue = b;
-    Apply(a, b);
+    ((cIMetaCommand_s0083_c7f0*)this)->OnRegister(a, b);
 }
 
 // @ 0x004234b0
@@ -455,7 +461,7 @@ WString& WString::AppendSprintfVa(const wchar_t* fmt, va_list args)
 }
 
 // @ 0x00423650
-template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
+template <> __declspec(noinline) inline eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
 {
     const unsigned n = (unsigned)(last - first);
     if (n <= (unsigned)(mpEnd - mpBegin)) {
@@ -505,7 +511,7 @@ void WString::FreeBuffer()
 void WString::AllocateSelf(const wchar_t* first, const wchar_t* last)
 {
     const unsigned n = (unsigned)(last - first);
-    AllocateBuf(n + 1);
+    ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
     wchar_t* pNew = mpBegin;
     memcpy(pNew, first, (last - first) * 2);
     mpEnd = pNew + (last - first);
@@ -545,7 +551,7 @@ WStr_s0042_92a0* WStr_s0042_92a0::Append(const wchar16* first, const wchar16* la
             yfv = WCopy(first, last, yfv);
             *yfv = 0;
             Nop3();
-            FreeBuffer();
+            ((WString*)this)->FreeBuffer();
             mBegin = pNewBegin; mEnd = yfv; mCap = pNewBegin + k;
         } else {
             tvi = first; ++tvi;
@@ -575,11 +581,11 @@ void WStr_s0042_92a0::AllocateSelf(uint32_t n)
 wchar16* WSearch(wchar16* first1, wchar16* last1, wchar16* first2, wchar16* last2)
 {
     if (first1 == last1 || first2 == last2) return first1;
-    if (first2 + 1 == last2) return WFindChar(first1, last1, *first2);
+    if (first2 + 1 == last2) return RFindChar(first1, last1, *first2);
     if ((last2 - first2) > (last1 - first1)) return last1;
     wchar16* cur = last1 - (last2 - first2) + 1;
     while (cur != first1) {
-        wchar16* found = WFindChar(first1, cur, *first2);
+        wchar16* found = RFindChar(first1, cur, *first2);
         if (found == cur) return last1;
         wchar16* p = first2;
         while (*found++ == *p++) {
@@ -607,7 +613,7 @@ void WString_s0042_dee0::reserve(size_t n)
     size_t size = mEnd - mBegin;
     n = eastl_max(n, size) + 1;
     if (n > (size_t)(mCapEnd - mBegin))
-        reserve_internal(n);
+        ((WString_s0042_f160*)this)->SetCapacity(n);
 }
 
 // @ 0x0042f360
@@ -616,11 +622,11 @@ void WString_s0042_f160::SetCapacity(uint32_t n)
     uint32_t dead0;
     if (n == (uint32_t)-1 || n <= (uint32_t)(mpEnd - mpBegin)) {
         if (n < (uint32_t)(mpEnd - mpBegin))
-            Resize(n);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->resize(n);
         struct { uint16_t* b; uint16_t* e; uint16_t* c; } tmp = {0, 0, 0};
-        ((WString_s0042_f160*)&tmp)->AllocateSelf(mpBegin, mpEnd);
-        Swap(*(WString_s0042_f160*)&tmp);
-        ((WString_s0042_f160*)&tmp)->FreeBuffer();
+        ((WString*)&tmp)->AllocateSelf((wchar_t const*)mpBegin, (wchar_t const*)mpEnd);
+        ((::WString*)this)->Swap((*(WString*)&(*(WString_s0042_f160*)&tmp)));
+        ((WString*)&tmp)->FreeBuffer();
     } else {
         uint16_t* pNew;
         uint16_t* pEnd;
@@ -630,7 +636,7 @@ void WString_s0042_f160::SetCapacity(uint32_t n)
             pEnd = pNew;
             pEnd = UninitializedCopy16(mpBegin, mpEnd, pNew);
             *pEnd = 0;
-            FreeBuffer();
+            ((WString*)this)->FreeBuffer();
             mpBegin = pNew;
             mpEnd = pEnd;
             mpCapacity = pNew + n;
@@ -642,10 +648,10 @@ void WString_s0042_f160::SetCapacity(uint32_t n)
 // 0x0045b9a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0045b9a0/s0045b9a0.cpp
 ColladaExport::~ColladaExport()
 {
-    mPad13c.dtor64();
-    mBoneMatrices.dtor64();
-    mPad114.dtor64();
-    mBindMatrices.dtor64();
+    ((R0045d750*)&mPad13c)->F();
+    ((R0045d750*)&mBoneMatrices)->F();
+    ((R0045d750*)&mPad114)->F();
+    ((R0045d750*)&mBindMatrices)->F();
     mBoneParents.dtor4();
     mBoneNames.dtor4();
     mUVIndices.dtor4();
@@ -657,8 +663,8 @@ ColladaExport::~ColladaExport()
     mTangents.dtor12();
     mUVs.dtor8();
     mNormals.dtor12();
-    mPositions.dtorVec3();
-    mName.Free();
+    ((R00540520*)&mPositions)->F();
+    ((WString*)&mName)->FreeBuffer();
 }
 
 // @ 0x0045de10
@@ -672,12 +678,12 @@ Str* Str::SprintfCore(const char* fmt, void* args)
         nReturnValue = Vsnprintf(end, (unsigned int)(cap - end), fmt, args);
     }
     if (nReturnValue >= (int)(cap - end)) {
-        resize(nInitialSize + nReturnValue);
+        ((DStr_s0045_df90*)this)->resize(nInitialSize + nReturnValue);
         nReturnValue = Vsnprintf(begin + nInitialSize, nReturnValue + 1, fmt, args);
     } else if (nReturnValue < 0) {
         unsigned int n = max_alt((unsigned int)7, (unsigned int)((end - begin) * 2));
         for (; nReturnValue < 0 && n < 1000000; n = n * 2) {
-            resize(n);
+            ((DStr_s0045_df90*)this)->resize(n);
             nReturnValue = Vsnprintf(begin + nInitialSize, (n + 1) - nInitialSize, fmt, args);
         }
     }
@@ -731,7 +737,7 @@ void DStr_s0045_df90::resize(unsigned int n)
 }
 
 // @ 0x0045ec30
-float __cdecl FUN_0045ec30(const float* m)
+extern "C" float __cdecl FUN_0045ec30(const float* m) throw(...)
 {
     return
         m[0] * ((m[10] * m[15] - m[11] * m[14]) * m[5]

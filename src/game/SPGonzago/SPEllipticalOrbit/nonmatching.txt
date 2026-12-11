@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-01396110 - regalloc: complete (five PropertyDesc records built on the stack and copied into g_15b4568[0..4], one name per address); 501 vs 514 bytes, same stores and copies; cl keeps both the 0x692ca0 and 0xb1fbf0 constants in registers (pushes ebx) where retail hoists only 0x692ca0 into edx.

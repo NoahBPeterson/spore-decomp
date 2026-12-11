@@ -14,7 +14,7 @@
 static const char kEditorAllocName[] = "Editor";                                 // 0x013eb430
 float kBudgetColor[3];                                         // 0x015d2998
 extern void* SP_MessageServer();                    // 0x0067dcc0
-extern int   FUN_00458b80(int id);                  // 0x00458b80
+extern "C" int   FUN_00458b80(int id) throw(...);                  // 0x00458b80
 static const float kOne = 1.0f;                                  // 0x01485720
 #include <xmmintrin.h>
 #include <math.h>
@@ -138,9 +138,9 @@ struct WinList {
 struct SimpleVectorU {
     void push_back(const unsigned int& v);   // 0x00454860 (thiscall, ret 4)
 };
-void* GetAllocContext();                                              // 0x009512c0
-void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                              // 0x009512c0
+extern "C" void SetMoneyString_008822e0(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym) throw(...);   // 0x008822e0 (cdecl)
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct cSPEditorBudget {
     char pad0[0x14];
     unsigned short mCurrencyChar;           // +0x14
@@ -262,14 +262,14 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
             sym[0] = mCurrencyChar;
             sym[1] = 0;
             wchar_t buf[40];
-            SetMoneyString((double)mActualWealth, buf, 0x28, L"%-F%-p", sym);
+            SetMoneyString_008822e0((double)mActualWealth, buf, 0x28, L"%-F%-p", sym);
             w->SetCaption(buf);
         }
     }
     if (tooltipText) {
         IWinX* win = (IWinX*)mLayout.get()->FindWindowByID(0x6526734, true);
         if (win) {
-            cSPUITooltipWinProc_s0045_75d0* raw2 = (cSPUITooltipWinProc_s0045_75d0*)AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetAllocContext()));
+            cSPUITooltipWinProc_s0045_75d0* raw2 = (cSPUITooltipWinProc_s0045_75d0*)AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
             mTooltip = raw2 ? raw2->Construct() : 0;
             ((cSPUITooltipWinProc_s0083_56e0*)mTooltip.get())->SetText(tooltipText, (void*)-1, 1);
             win->AddWinProc(mTooltip.get());

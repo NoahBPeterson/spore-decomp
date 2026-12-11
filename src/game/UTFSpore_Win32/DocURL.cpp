@@ -7,6 +7,9 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
+struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+};
 struct Range;
 Range* NormalizeSeparators(Range*);  // 0x00920f00
 
@@ -99,7 +102,6 @@ struct URLString {
     wchar16* mpBegin;
     wchar16* mpEnd;
     void* assign(wchar16* first, wchar16* last);    // 0x00678ee0
-    void* append(wchar16* first, wchar16* last);    // 0x00672750
     void* assignCStr(const wchar16* text);          // 0x00678ff0
     int   find(int ch, int from);                   // 0x008364c0
     void* appendCStr(const wchar16* text);          // 0x005d6fc0
@@ -107,7 +109,7 @@ struct URLString {
 };
 extern "C" const wchar16 g_1436e9c[];               // 0x01436e9c L"file:"
 extern "C" const wchar16 g_1436e88[];               // 0x01436e88 L"localhost"
-extern "C" const wchar16 g_13fa030[];               // 0x013fa030 L"/"
+extern "C" const wchar16 kSlash[];               // 0x013fa030 L"/"
 
 // @ 0x008e3b90
 bool Fn8e3b90(wchar16* url, int* outStr)
@@ -134,12 +136,12 @@ bool Fn8e3b90(wchar16* url, int* outStr)
     wchar16* segment = url;
     wchar16* segmentEnd = Fn8e3960(url);
     if (segment[0] == 0x2f) {
-        wchar16* rootScan = (wchar16*)g_13fa030;
+        wchar16* rootScan = (wchar16*)kSlash;
         do {
             ++rootScan;
         } while (*rootScan);
-        wchar16* rootEnd = (wchar16*)g_13fa030 + (rootScan - (wchar16*)g_13fa030);
-        out->assign((wchar16*)g_13fa030, rootEnd);
+        wchar16* rootEnd = (wchar16*)kSlash + (rootScan - (wchar16*)kSlash);
+        out->assign((wchar16*)kSlash, rootEnd);
         segment += 1;
     } else if (out->mpBegin != out->mpEnd) {
         *out->mpBegin = 0;
@@ -150,7 +152,7 @@ bool Fn8e3b90(wchar16* url, int* outStr)
         out->assign(segment, segmentEnd);
         out->mpBegin[1] = 0x3a;
     } else {
-        out->append(segment, segmentEnd);
+        ((::S_00672750*)out)->f((wchar_t const*)segment, (wchar_t const*)segmentEnd);
     }
     NormalizeSeparators((Range*)out);
     return true;
@@ -168,7 +170,7 @@ static __forceinline wchar16* WEnd16(wchar16* text)
 }
 
 // @ 0x008e3fa0
-void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel)
+extern "C" void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel) throw(...)
 {
     URLString* result = (URLString*)out;
 
@@ -185,7 +187,7 @@ void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel)
     if (rel[0] == 0x23) {
         result->assign(base, WEnd16(base));
         ((WStrErase*)result)->Fn8e3a70((uint32)result->find(0x23, 0), 0xffffffffu);
-        result->append(rel, WEnd16(rel));
+        ((::S_00672750*)result)->f((wchar_t const*)rel, (wchar_t const*)(WEnd16(rel)));
         return out;
     }
 
@@ -210,7 +212,7 @@ void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel)
         if (rel[0] != 0x2f) {
             wchar16* dirEnd = Fn8e3960(q);
             wchar16* segEnd = Fn8e3960(rel);
-            result->append(q, dirEnd);
+            ((::S_00672750*)result)->f((wchar_t const*)q, (wchar_t const*)dirEnd);
             if (rel < segEnd) {
                 Fn8e3a10((int*)result, (int)(dirEnd - base));
                 wchar16* c0 = rel;

@@ -19,11 +19,16 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+namespace EA {
+namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedA(int, int, void*);  // 0x00a6f090
+}; } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 namespace eastl { struct string8_s0084_0250; }
-void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(...);  // 0x008409b0
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace Swarm { struct cAttractor; } }
@@ -32,10 +37,10 @@ namespace EA { namespace Swarm { struct cRandomWalk; } }
 void ReadRecordA(EA::IO::IStream*, EA::Swarm::cRandomWalk*);  // 0x00a7b9a0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
-void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 struct Vec3Vec;
 void ScaleVec3Vec(float, Vec3Vec*);  // 0x007ecc30
-void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef unsigned int  u32;
@@ -56,12 +61,9 @@ extern uint16_t    gEmptyString16[];   // 0x01667bac
 static const char kTerrain[] = "terrain";         // 0x01455e4c  ("terrain")
 static const char kWater[] = "water";           // 0x01455e44  ("water")
 
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
-                     const char* file, int line); // 0x00f473a0
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line); // 0x00f473a0
-void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
-                     const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p); // 0x00f47380
 void operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
@@ -72,15 +74,12 @@ void ReadInt32(void* r, void* d, int n, int f);
 void ReadTriple(void* r, void* d, int n, int f);
 }
 namespace ArgScript {
-float ParseRangedFloat(void* parser, const char* s, float lo, float hi); // 0x00840d50
-Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* text, float minValue, float maxValue); // 0x00840e10
+extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi) throw(...); // 0x00840d50
+extern "C" Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* text, float minValue, float maxValue) throw(...); // 0x00840e10
 
 // Keep const-qualified wrapper for cPinCommand/cScoutCommand/cStrengthCommand/cStrengthExCommand/cCloudAlphaCommand
 // (EA/ArgScript/cArguments.h has non-const HasFlag/OptionArguments, and 00f54c00.c2force keys on cArguments_s00f5_4af0).
 struct cArguments_s00f5_4af0 {
-    const char** MainArguments(int* count, int minArgs, int maxArgs) const;   // 0x00838020
-    bool HasFlag(const char* name) const;                                     // 0x008380b0
-    const char** OptionArguments(const char* name, int minArgs) const;        // 0x00838330
     const char* operator[](int index) const;                                  // 0x00837f20
 };
 }
@@ -95,7 +94,7 @@ struct HT_00a6e9e0 {
     iterator find(const char* const& k);                        // 0x00a6e9e0
 };
 struct T00a6ea80 { void* FUN_00a6ea80(void* o, int a); };       // 0x00a6ea80
-struct MapStrFind { void FUN_00b20930(void** out, void* key); };        // 0x00b20930
+struct MapStrFind { void Find(void**, void*); };        // 0x00b20930
 // The source's bounding box (min corner, max corner) and the three retail members that grow it. They are
 // thiscall members of the box (this = the box in ecx), defined as members of three differently named classes.
 struct S5 { void m9910(float d); };                                  // 0x006e9910 grow by d on every axis
@@ -300,7 +299,6 @@ public:
     long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
     long long ParseDrawInfoRes(int n, const char* value);                               // 0x00a6ec40
     void      ParseDrawInfoOptions(EA::ArgScript::cArguments* args, void* obj, void* t);// 0x00a6ed80
-    const char** GetInheritedDescription(const char** argv, int count, int type);       // 0x00a6f090
 };
 }
 }
@@ -656,7 +654,7 @@ void __cdecl ReadInt32 (Archive* ar, void* out, int count, int flags);  // 0x009
 void __cdecl ReadSubA  (Archive* ar, void* v);                          // 0x007ed920
 void __cdecl ReadSubB  (Archive* ar, void* v);                          // 0x00a9a870
 void __cdecl ReadSubC  (Archive* ar, void* v);                          // 0x00a87f50
-void __cdecl ReadBlob  (Archive* ar, void* v);                          // 0x00a85b00
+extern "C" void __cdecl FUN_00a85b00  (Archive* ar, void* v) throw(...);                          // 0x00a85b00
 void __cdecl ReadSubF  (Archive* ar, void* v);                          // 0x00a9a8d0
 
 void __cdecl ParseSurfaceOptions(const char* name, EA::ArgScript::cArguments* args,
@@ -900,7 +898,7 @@ long long cEffectsParser::EffectsMapID(const char* s)
     const char* end = s + strlen(s);
     EString* nameStr = (EString*)mName;
     ((BasicString*)nameStr)->assign(s, end);
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)nameStr);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)nameStr);
     if (strcmp(kTerrain, s) == 0)
         return 0;
     if (strcmp(kWater, s) == 0)
@@ -940,7 +938,7 @@ int cEffectsParser::MapFindC(const char* s, int idx)
     const char* end = s + strlen(s);
     EString& name = *(EString*)mName;
     ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
     int off = idx << 5;
     char* arr = (char*)m78;
     EffectNameMap_00a6ebd0::iterator it = ((EffectNameMap_00a6ebd0*)(arr + off))->find(name);
@@ -956,7 +954,7 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
     const char* p = s;
     do { } while (*p++ != 0);
     ((BasicString*)nameStr)->assign(s, p - 1);
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)nameStr);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)nameStr);
     if (idx < 0x13) {
         HT_00a6e9e0* ep = (HT_00a6e9e0*)(mEditors + idx * 0x20);
         HT_00a6e9e0::iterator found = ep->find(reinterpret_cast<const char* const&>(nameStr->mpBegin));
@@ -978,7 +976,7 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
         if (((mFlags >> 1) & 1) == 0) {
             void* it[2];
             MapStrFind* msf = (MapStrFind*)((char*)this + 0x3d4 + idx * 0x1c);
-            msf->FUN_00b20930(it, nameStr);
+            msf->Find(it, nameStr);
             if ((int)it[0] == (int)((char*)this + 0x3d8 + idx * 0x1c))
                 ((T00a6ea80*)msf)->FUN_00a6ea80(it, (int)nameStr);
         }
@@ -1485,24 +1483,24 @@ namespace EA { namespace ArgScript {
 void cPinCommand::ParseLine(const cArguments_s00f5_4af0& args)
 {
     int count;
-    const char** main = args.MainArguments(&count, 0, 1);
+    const char** main = ((const char**)((EA::ArgScript::cArguments*)&args)->MainArguments(&count, 0, 1));
     if (count > 0) {
         mEffect->mId = mEffect->mpEffectsParser->EffectsMapID(main[0]);
     } else {
         mEffect->mId = 0;
     }
     mEffect->mFlags |= 0x2000;
-    if (args.HasFlag("pinToMap")) {
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("pinToMap")) {
         mEffect->mFlags |= 0x40000;
         mEffect->mPinDistance = 0.0f;
     } else {
-        const char** option = args.OptionArguments("bounce", 1);
+        const char** option = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("bounce", 1));
         if (option)
             mEffect->mPinDistance = mParser->ToFloat(option[0]);
     }
-    if (args.HasFlag("killOutsideMap"))
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
-    const char** death = args.OptionArguments("death", 1);
+    const char** death = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("death", 1));
     if (death)
         mEffect->mDeathTime = ParseRangedFloat(mParser, death[0], 0.0f, 1.0f);
 }
@@ -1511,7 +1509,7 @@ void cPinCommand::ParseLine(const cArguments_s00f5_4af0& args)
 void cScoutCommand::ParseLine(const cArguments_s00f5_4af0& args)
 {
     int count;
-    const char** main = args.MainArguments(&count, 2, 3);
+    const char** main = ((const char**)((EA::ArgScript::cArguments*)&args)->MainArguments(&count, 2, 3));
     const char* third;
     if (count > 2) {
         mEffect->mId = mEffect->mpEffectsParser->EffectsMapID(main[0]);
@@ -1525,16 +1523,16 @@ void cScoutCommand::ParseLine(const cArguments_s00f5_4af0& args)
     mEffect->mStrength = mParser->ToFloat(third);
     mEffect->mFlags |= 0x2000;
     mEffect->mFlags |= 0x4000;
-    const char** option = args.OptionArguments("scout", 1);
+    const char** option = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("scout", 1));
     if (option)
         mEffect->mScout = mParser->ToFloat(option[0]);
-    const char** vertical = args.OptionArguments("vertical", 1);
+    const char** vertical = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("vertical", 1));
     if (vertical)
         mEffect->mVertical = mParser->ToFloat(vertical[0]);
-    const char** killHeight = args.OptionArguments("killHeight", 1);
+    const char** killHeight = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("killHeight", 1));
     if (killHeight)
         mEffect->mKillHeight = mParser->ToFloat(killHeight[0]);
-    if (args.HasFlag("killOutsideMap"))
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 
@@ -1542,16 +1540,16 @@ void cScoutCommand::ParseLine(const cArguments_s00f5_4af0& args)
 void cStrengthCommand::ParseLine(const cArguments_s00f5_4af0& args)
 {
     int count;
-    const char** main = args.MainArguments(&count, 1, 0x7fffffff);
+    const char** main = ((const char**)((EA::ArgScript::cArguments*)&args)->MainArguments(&count, 1, 0x7fffffff));
     mEffect->mId = mEffect->mpEffectsParser->EffectsMapID(main[0]);
     mEffect->mFlags |= 0x2000;
     mEffect->mFlags |= 0x8000;
-    const char** option = args.OptionArguments("strength", 1);
+    const char** option = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("strength", 1));
     if (option)
         mEffect->mStrength = mParser->ToFloat(option[0]);
     else
         mEffect->mStrength = 1.0f;
-    if (args.HasFlag("killOutsideMap"))
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 
@@ -1559,16 +1557,16 @@ void cStrengthCommand::ParseLine(const cArguments_s00f5_4af0& args)
 void cStrengthExCommand::ParseLine(const cArguments_s00f5_4af0& args)
 {
     int count;
-    const char** main = args.MainArguments(&count, 1, 0x7fffffff);
+    const char** main = ((const char**)((EA::ArgScript::cArguments*)&args)->MainArguments(&count, 1, 0x7fffffff));
     mEffect->mId = mEffect->mpEffectsParser->EffectsMapID(main[0]);
     mEffect->mFlags |= 0x2000;
     mEffect->mFlags |= 0x10000;
-    const char** option = args.OptionArguments("strength", 1);
+    const char** option = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("strength", 1));
     if (option)
         mEffect->mStrength = mParser->ToFloat(option[0]);
     else
         mEffect->mStrength = 1.0f;
-    if (args.HasFlag("killOutsideMap"))
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 }} // namespace EA::ArgScript
@@ -1587,12 +1585,12 @@ namespace EA { namespace ArgScript {
 void cCloudAlphaCommand::Execute(const cArguments_s00f5_4af0& args)
 {
     int count;
-    const char** main = args.MainArguments(&count, 1, 0x7fffffff);
+    const char** main = ((const char**)((EA::ArgScript::cArguments*)&args)->MainArguments(&count, 1, 0x7fffffff));
     Vec3Vec* curve = &mEffect->mCurve;
     curve->erase(curve->mpBegin, curve->mpEnd);
     for (int i = 0; i < count; ++i)
         mEffect->mCurve.push_back(mParser->EvaluateVector(main[i]));
-    const char** option = args.OptionArguments("vary", 1);
+    const char** option = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("vary", 1));
     if (option) {
         Vector3 temp;
         mEffect->mVary = *ParseRangedVector3(&temp, mParser, option[0], 0.0f, 1.0f);
@@ -1709,7 +1707,7 @@ void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
     mFlag2c0 = 0;
     mFlag2c1 = 0;
     if (count > 1) {
-        const char* inh = (const char*)mOwner->GetInheritedDescription((const char**)argv, count, 0x2b);
+        const char* inh = (const char*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mOwner)->GetInheritedA((int)((const char**)argv), count, (void*)(0x2b));
         if (inh)
             mCmd = *(const cCloudDescription*)inh;
     }
@@ -1752,7 +1750,7 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
     ReadInt32(ar, &desc->f104, 1, 0);
     ReadSubA(ar, &desc->d0);
     ar->Read(&desc->fe4, 0xc);
-    ReadBlob(ar, desc->blob108);
+    FUN_00a85b00(ar, desc->blob108);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[0], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[1], 1);
     EA::IO::ReadBytes((EA::IO::IStream*)ar, &desc->b128[2], 1);

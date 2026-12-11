@@ -43,3 +43,6 @@ uint32_t CRC32(const uint8_t* p, int len, uint32_t crc, bool finalize)
         crc = ~crc;
     return crc;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { uint32_t g_crc32Table[256]; }  // 0x01669530

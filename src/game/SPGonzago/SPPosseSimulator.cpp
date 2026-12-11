@@ -17,6 +17,26 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct RefObj4;
+struct cTurret_s00bc_e480 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FaceAtTarget(RefObj4*);  // 0x00bce480
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
+void RemovePosseMember(void*, int, char, char);  // 0x00d53490
+void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
+namespace SP { class cSPCreatureAnimal; }
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
@@ -49,8 +69,6 @@ extern "C" void  __cdecl FUN_00bbf130(void*, void*, void*, void*);
 struct Property {
     uint8_t pad_00[0x12];
     uint16_t type12;
-    uint32_t* GetUInt();   // 0x0041ea00
-    float*    GetFloat();  // 0x0041ea70
 };
 struct PropList {
     virtual void v00();
@@ -100,7 +118,7 @@ static __forceinline void PropGetUInt32(PropList* pl, uint32_t id, uint32_t& out
     if (pl) {
         Property* p;
         if (pl->GetProperty(id, &p) && p->type12 == 0xa) {
-            out = *p->GetUInt();
+            out = *((EA::Variant*)p)->GetUint32();
         }
     }
 }
@@ -108,7 +126,7 @@ static __forceinline void PropGetFloat(PropList* pl, uint32_t id, float& out) {
     if (pl) {
         Property* p;
         if (pl->GetProperty(id, &p) && p->type12 == 0xd) {
-            out = *p->GetFloat();
+            out = *((EA::Variant*)p)->GetFloat();
         }
     }
 }
@@ -128,7 +146,6 @@ struct SlotVec {                           // the vector at PosseSim+0x20
     Slot** mpBegin;                        // +0x00
     Slot** mpEnd;                          // +0x04
     Slot** mpCapacity;                     // +0x08
-    void Reserve(uint32_t nCount);         // 0x00d01790
 };
 class PosseSim {
 public:
@@ -159,7 +176,7 @@ public:
 // ---- items of slice s00d53b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gPlanetMode;                             // 0x01654c10
 extern const float kRingRadius;                      // 0x01583d24
-extern const float kOffsetBase;                      // 0x01582e04
+extern "C" const float kOffsetBase;                      // 0x01582e04
 #define PV(n) virtual void pv##n();
 struct Vec3 { float x, y, z; };
 typedef Vec3 Vector3;
@@ -206,11 +223,10 @@ struct Entry {
     float mAngle;                                    // +4
     float mScore;                                    // +8
 };
-struct NounMgr { Noun* GetAvatar(); };               // 0x00b1fdb0
+struct NounMgr { };               // 0x00b1fdb0
 NounMgr* NounManager();                              // 0x00b3d300
 struct PlanetModelT { Vec3* Project(Vec3* out, const Vec3* in); };   // 0x00b816f0 (ret 8)
 PlanetModelT* PlanetModel();                         // 0x00b3d350
-void FUN_00d99e20(const Vec3* pos, Vec3* res);       // cdecl
 struct cCreatureHungerView {
 };
 extern const float kPosseHungerClamp;                // 0x01687a00
@@ -297,7 +313,6 @@ struct cTurret_s00d5_3b50
     TurretTransform   mTransform;                           // +0x120
     char              pad124[0x588 - 0x124];
     WeaponEffectSlot  mEffect;                              // +0x588
-    void FaceAtTarget(int nTarget);                         // 0x00bce480
 };
 }
 namespace SP {
@@ -331,7 +346,7 @@ extern "C" int __cdecl F52c90(int a, int b)
 }
 
 // @ 0x00d52cb0
-void __cdecl F52cb0(int* arr, int start, int hole, int value, Cmp cmp)
+extern "C" void __cdecl FUN_00d52cb0(int* arr, int start, int hole, int value, Cmp cmp) throw(...)
 {
     for (int parent = (hole - 1) >> 1; (hole > start) && cmp(arr[parent], value); parent = (hole - 1) >> 1) {
         arr[hole] = arr[parent];
@@ -516,7 +531,7 @@ struct PosseNoun {
     char          mPadB5C[0xb5e - 0xb5c];
     uint8_t       mDeadB5e;                             // +0xb5e
 };
-extern int   gPosseTickKey;
+extern "C" int   gPosseTickKey;  // 0x01590888
 extern int   gPosseGroupKey;
 static const float gPosseEffectParam = 5.0f;
 void          PosseSim_TouchMember(PosseNoun* noun);                        // cdecl
@@ -525,7 +540,7 @@ int           PosseSim_MemberReady(PosseNoun* noun);                        // t
 int           PosseSim_MemberLeaving(PosseNoun* noun);                      // thiscall body
 extern "C" void* __cdecl FUN_00c04590();                                    // 0xc04590 Creature::Get
 void          PosseSim_QueueEffect(void*, int, int, float, int);            // thiscall body
-void* __stdcall PosseSim_FindGroup(void* key, int n);                       // stdcall
+extern "C" void* __stdcall GetController_00675250(void* key, int n) throw(...);                       // stdcall
 void          PosseSim_SetGroupFlag(void* group);                           // thiscall body
 void          PosseSim_RemoveMember(PosseSim*, PosseNoun*, int, int);       // thiscall body
 // ---- items for PosseSim::OnTick end
@@ -546,7 +561,7 @@ void PosseSim::OnTick(int arg1, int arg2)
                 if (((int(__thiscall*)(PosseNoun*))PosseSim_MemberLeaving)(noun) == 0 ||
                     ((PosseNounInfo*)((void*(__thiscall*)(PosseNoun*))FUN_00c04590)(noun))->mField192 == 0) {
                     ((void(__thiscall*)(void*))PosseSim_SetGroupFlag)(
-                        ((void* (__stdcall*)(void*, int))PosseSim_FindGroup)((void*)0xfbf10c5eu, 1));
+                        ((void* (__stdcall*)(void*, int))GetController_00675250)((void*)0xfbf10c5eu, 1));
                 }
                 ((void(__thiscall*)(PosseSim*, PosseNoun*, int, int))PosseSim_RemoveMember)(self, noun, 1, 0);
                 end = list->mpEnd;
@@ -652,7 +667,7 @@ void PosseSim_InitPosse(PosseSim* self)
     struct cPosseSlot { RefObj* occupant; float angle; float diff; };
     self->ReloadTuning();
     if (self->mpBegin == self->mpEnd) {
-        ((SlotVec*)&self->mpBegin)->Reserve(6);
+        ((V_00d01790*)&self->mpBegin)->f(6);
         float base = *(float*)0x1583d20;
         float scaled = base * 1.5f;
         for (unsigned int i = 0; i < 6; ++i) {
@@ -681,7 +696,7 @@ void PosseSim_InitPosse(PosseSim* self)
 // @ 0x00d53b50
 Entry* cRingPlacer::Place(Noun* target, Vec3* outPos)
 {
-    NounSub* av = (NounSub*)((char*)NounManager()->GetAvatar() + 0xc0);
+    NounSub* av = (NounSub*)((char*)((SP::cGameNounManager*)NounManager())->GetAvatar() + 0xc0);
     const Vec3* p = av->GetPosition();
     float px = p->x;
     float invLen = 1.0f / sqrtf((px * px + p->y * p->y) + p->z * p->z + 1e-8f);
@@ -767,7 +782,7 @@ Entry* cRingPlacer::Place(Noun* target, Vec3* outPos)
     t.y = pa->y + off.y;
     Vec3* proj = PlanetModel()->Project(&off, &t);
     *outPos = *proj;
-    FUN_00d99e20(tsub->GetPosition(), outPos);
+    ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)(tsub->GetPosition()), (rw::math::fpu::Vector3Template<float, 0>*)outPos);
     return chosen;
 }
 
@@ -780,7 +795,7 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
     bool bEnemy = false;
     if (pMode != 0x1654c10)
         bEnemy = true;
-    if (!NounManager()->GetAvatar())
+    if (!((SP::cGameNounManager*)NounManager())->GetAvatar())
         return 0;
     if (pTurret->mpTarget == pCreature)
         return 0;
@@ -789,7 +804,8 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
     if (pCreature) {
         SP::cTurret_s00d5_3b50* pNew = (SP::cTurret_s00d5_3b50*)((SP::SPObject*)pCreature)->QueryInterface(0x436f315);
         if (pNew)
-            pNew->FaceAtTarget(0);
+            ((cTurret_s00bc_e480*)pNew)->FaceAtTarget(0);
     }
     return 1;
 }
+extern "C" int gPosseTickKey = 323799337;  // 0x01590888

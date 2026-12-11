@@ -43,6 +43,10 @@ extern char vtbl_5a2300_b;
 #include "SP/cSPEditorTuning.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct Transform;
+struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
+    void TransformBy(Transform const&);  // 0x00409dd0
+};
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cLocalInputState;
 #pragma intrinsic(fabs)
@@ -184,7 +188,7 @@ namespace SP {
 struct cSPVector3 { float x, y, z; cSPVector3() {} cSPVector3(float a, float b, float c) : x(a), y(b), z(c) {} cSPVector3(const cSPVector3& c) : x(c.x), y(c.y), z(c.z) {} };
 }
 namespace SP {
-struct cSPMatrix3 { float m[9]; cSPMatrix3() {} cSPMatrix3(const cSPMatrix3&); void Assign(const cSPMatrix3&); };  // 0x0041cb40
+struct cSPMatrix3 { float m[9]; cSPMatrix3() {} cSPMatrix3(const cSPMatrix3&); };  // 0x0041cb40
 }
 namespace SP {
 cSPVector3 gSpineOffset;   // 0x015e7e34
@@ -206,7 +210,6 @@ namespace SP {
 struct cSPBoundingBox {
     float v[6];
     cSPBoundingBox(const cSPBoundingBox& o) { for (int i = 0; i < 6; ++i) v[i] = o.v[i]; }
-    void Transform(const cSPBBTransform& t);  // 0x00409dd0
 };
 }
 namespace SP {
@@ -338,7 +341,6 @@ struct Vector3_s005a_8d20 {
 };
 struct Matrix3 {
     float m[9];
-    Matrix3& SetRotation(const Quaternion& q);   // 0x0041CB40
 };
 Matrix3 operator*(const Matrix3& a, const Matrix3& b);   // 0x0041DE20
 struct Transform {
@@ -554,7 +556,7 @@ void cHandleish::SetEnabled(bool enabled)
 // @ 0x005a8ad0
 SP::cSPEditorHandleSpine_s005a_7d00::cSPEditorHandleSpine_s005a_7d00()
 : mOffset(SP::gSpineOffset) {
-    mOrient.Assign(SP::gSpineOrient);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mOrient)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(SP::gSpineOrient)));
 }
 
 // @ 0x005a8b20
@@ -571,7 +573,7 @@ SP::cSPVector3* SP::cSPEditorHandleSpine_s005a_7d00::GetAttachPoint(cSPVector3* 
         t.rot = mBlock->mRot;
         t.count += 1;
         t.flags |= 2;
-        bb.Transform(t);
+        ((::BoundingBox*)&bb)->TransformBy((*(Transform const*)&(t)));
         const float* M = mBlock->mRot.m;
         float ox = mOffset.x, oy = mOffset.y, oz = mOffset.z;
         float rx = (M[3] * oy + M[6] * oz) + M[0] * ox;
@@ -596,10 +598,15 @@ void SP::cSPEditorRigblockModel::UpdateModelTransforms()
         mpModel->mTransform.SetOffset(position);
         mpModelLOD->mTransform.SetOffset(position);
         Matrix3 rotation;
-        rotation.SetRotation(mOrientation);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&rotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(mOrientation)));
         if (mpParent)
             rotation = rotation * *(Matrix3*)((char*)mpParent + 0x60);
         mpModel->mTransform.SetRotation(rotation);
         mpModelLOD->mTransform.SetRotation(rotation);
     }
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float gAxisZero = 0.0f; }  // 0x01485378
+float kDiv_150f2c4 = 1.5707964f;  // 0x0150f2c4
+float k0_1_150f2c8 = 3.1415927f;  // 0x0150f2c8

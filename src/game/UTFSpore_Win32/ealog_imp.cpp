@@ -32,10 +32,19 @@
 #include <string.h>
 #include <time.h>
 #include <windows.h>
+namespace EA { namespace Trace { struct TempTraceHelperMap_s0092_5770; } }
+struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void v0a360(void*, void*);  // 0x00a0a360
+};
+namespace eastl {
+struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace {
 struct TempTraceHelperMap_s0092_5770 {  // defined in UTFSpore_Win32/eatrace_imp.cpp
     void Destroy();  // 0x009257a0
+    EA::Trace::TempTraceHelperMap_s0092_5770* Init();  // 0x009259d0
 }; } }
 struct VString {  // defined in UTFSpore_Win32/EAAddressRep.cpp
     VString* AppendVSprintf(char const*, void*);  // 0x0091a530
@@ -72,7 +81,6 @@ struct WString {
     void DoFree(wchar_t* p, unsigned n) { if (p) mAllocator.deallocate(p, n); }
     ~WString() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin)); }
 
-    WString& assign(const wchar_t* pBegin, const wchar_t* pEnd);  // 0x423650
 };
 inline size_t WStrlen(const wchar_t* p) {
     const wchar_t* q = p;
@@ -95,8 +103,8 @@ inline IServer::~IServer() {}
 inline ITracer::ITracer() {}
 inline ITracer::~ITracer() {}
 
-void* GetTracer();               // 0x009250f0
-void* GetTraceHelperTable();     // 0x009250e0
+extern "C" void* FUN_009250f0() throw(...);               // 0x009250f0
+extern "C" void* FUN_009250e0() throw(...);     // 0x009250e0
 void* GetServer();
 void  UpdateLogFilters();
 void  ServerRefreshAsserts(void* self);  // 0x697bb0
@@ -131,7 +139,6 @@ struct FixedString2048 {
     void* mpAlloc;
     void* mpPool;
     char buffer[2048];
-    void assign(const char* first, const char* last);   // 0x942e50
     void push_back(char c);                              // 0x00924c60
     void reserve(unsigned n);                            // 0x00887090
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
@@ -154,7 +161,7 @@ inline const char* StrEnd(const char* p) {
 
 void* eastl_RBTreeIncrement(void* node);                             // 0x921580
 void  eastl_RBTreeErase(void* z, void* anchor);                      // 0x921880
-void  eastl_RBTreeInsert(void* node, void* parent, void* anchor, int color); // 0x9216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int color) throw(...); // 0x9216a0
 void  eastl_copy_impl(void* first, void* last, void* dest);          // 0x6782c0
 
 struct RBNode {
@@ -369,7 +376,6 @@ class LogServerState {
 class TempTraceHelperMap {
  public:
     char mData[0x58];
-    TempTraceHelperMap* Init();   // 0x009259d0
 };
 
 struct ILogManager;
@@ -447,7 +453,7 @@ namespace EA { namespace Trace {
 LogManager::LogManager()
 {
     mbField98 = true;
-    mHelperMap.Init();
+    ((EA::Trace::TempTraceHelperMap_s0092_5770*)&mHelperMap)->Init();
 }
 }}  // namespace EA::Trace
 
@@ -463,9 +469,9 @@ LogManager::~LogManager()
 namespace EA { namespace Trace {
 void LogManager::SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c)
 {
-    mName0.assign(a, a + eastl::WStrlen(a));
-    mName1.assign(b, b + eastl::WStrlen(b));
-    mName2.assign(c, c + eastl::WStrlen(c));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mName0)->assign(a, a + eastl::WStrlen(a));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mName1)->assign(b, b + eastl::WStrlen(b));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mName2)->assign(c, c + eastl::WStrlen(c));
     RefreshAsserts();
 }
 }}  // namespace EA::Trace
@@ -510,7 +516,7 @@ int EA::Trace::LogReporter::Release()
 // @ 0x009234c0
 void* EA::Trace::GetServer()
 {
-    EA::Trace::ITracer* p = (EA::Trace::ITracer*)EA::Trace::GetTracer();
+    EA::Trace::ITracer* p = (EA::Trace::ITracer*)EA::Trace::FUN_009250f0();
     if (p != 0)
         return p->AsInterface((EA::COM::InterfaceId)0x23ab34a1);
     return 0;
@@ -519,7 +525,7 @@ void* EA::Trace::GetServer()
 // @ 0x009234e0
 void EA::Trace::UpdateLogFilters()
 {
-    EA::Trace::ITraceHelperTable* p = (EA::Trace::ITraceHelperTable*)EA::Trace::GetTraceHelperTable();
+    EA::Trace::ITraceHelperTable* p = (EA::Trace::ITraceHelperTable*)EA::Trace::FUN_009250e0();
     p->UpdateLogFilters();
 }
 
@@ -882,7 +888,7 @@ EA::Trace::RBNode** EA::Trace::RBTreeMap::DoInsertValueImpl(EA::Trace::RBNode** 
         pKey[0] = *(const char**)value;
         *(int*)(pKey + 1) = *(int*)((char*)value + 4);
     }
-    eastl_RBTreeInsert(node, parent, &mAnchor, color);
+    RBTreeInsert_009216a0(node, parent, &mAnchor, color);
     EA::Trace::RBNode** pOut = out;
     mnSize++;
     *pOut = node;
@@ -1072,7 +1078,7 @@ EA::Trace::LogFormatterSimple_s0092_34f0::LogFormatterSimple_s0092_34f0(const ch
     b->mpBegin = b->buffer;
     b->mpCapacity = b->mpBegin + 0x800;
     b->buffer[0] = 0;
-    ((EA::Trace::FixedString2048*)&mName)->assign(name, name + strlen(name));
+    ((eastl::String8*)&mName)->assignRange(name, name + strlen(name));
     EA::Trace::FixedString2048* l = &mLine;
     l->mpPool = l->buffer;
     l->mpEnd = l->buffer;
@@ -1091,7 +1097,7 @@ void EA::Trace::LogFormatterSimple::SetName(char const * name)
             *p = 0;
             s->mpEnd = s->mpBegin;
         }
-        s->assign(name, name + strlen(name));
+        ((eastl::String8*)s)->assignRange(name, name + strlen(name));
     }
 }
 
@@ -1275,7 +1281,6 @@ void EA::Trace::Server::Init()
 
 namespace EA { namespace Trace {
 struct ReporterVecInsert {
-    void DoInsertValue(EA::AutoRefCount<EA::Trace::ILogReporter>* pos, EA::AutoRefCount<EA::Trace::ILogReporter>* v);  // 0x00a0a360
 };
 } }
 
@@ -1321,7 +1326,7 @@ bool EA::Trace::Server::AddLogReporter(EA::Trace::ILogReporter * rep)
             if (p) { *p = rep; rep->AddRef(); }
             rel = rep;
         } else {
-            ((EA::Trace::ReporterVecInsert*)v)->DoInsertValue(v->mpEnd, (EA::AutoRefCount<ILogReporter>*)&tmp);
+            ((SL71*)v)->v0a360(v->mpEnd, (EA::AutoRefCount<ILogReporter>*)&tmp);
             rel = tmp;
         }
         if (rel) rel->Release();
@@ -1409,7 +1414,7 @@ void EA::Trace::FixedString2048::push_back(char c)
 const char* EA::Trace::LogFormatterSimpleDtor::FormatRecord(const EA::Trace::LogRecord& r)
 {
     const char* text = r.GetMessageText();
-    mLine.assign(text, text + strlen(text));
+    ((eastl::String8*)&mLine)->assignRange(text, text + strlen(text));
     unsigned n = mLine.size();
     if (n == 0 || mLine.mpBegin[n - 1] != '\n') mLine.push_back('\n');
     const EA::Trace::TraceHelper* info = r.mTraceHelper;
@@ -1438,7 +1443,7 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
             } else {
                 strftime(buf, 32, "%H:%M:%S ", tmv);
             }
-            line->assign(buf, StrEnd(buf));
+            ((eastl::String8*)line)->assignRange(buf, StrEnd(buf));
             if (mnFlags & kFlagDeltaTimeStamp) mTimer.Restart();
         }
         if (mnFlags & kFlagDate) {
@@ -1446,19 +1451,19 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
             struct tm* tmv = _localtime64(&now);
             char buf[32];
             strftime(buf, 32, "%b %d %H:%M:%S ", tmv);
-            line->assign(buf, StrEnd(buf));
+            ((eastl::String8*)line)->assignRange(buf, StrEnd(buf));
         }
         if (mnFlags & kFlagGroup) {
             const char* g = info->mGroupName;
-            line->assign(g, StrEnd(g));
+            ((eastl::String8*)line)->assignRange(g, StrEnd(g));
             line->push_back(' ');
         }
         if (mnFlags & kFlagLevel) {
             const char* g = r.GetLevelName();
-            line->assign(g, StrEnd(g));
+            ((eastl::String8*)line)->assignRange(g, StrEnd(g));
             line->push_back(' ');
         }
-        line->assign(text, StrEnd(text));
+        ((eastl::String8*)line)->assignRange(text, StrEnd(text));
         unsigned n = ((EA::Trace::FixedString2048*)mLine)->size();
         if (n == 0 || line->mpBegin[n - 1] != '\n') line->push_back('\n');
         if (info->mLevel >= mnFileInfoLevel)

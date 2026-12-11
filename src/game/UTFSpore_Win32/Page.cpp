@@ -21,6 +21,13 @@
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct DocX {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+    int LookupStyle();  // 0x008e24a0
+};
+struct FixedPtrVec {  // defined in UTFSpore_Win32/Document.cpp
+    void Free();  // 0x008e2b20
+};
 void operator delete[](void*);  // 0x00f47380
 
 // Retail vtables relocated here for layout item constructors and destructors.
@@ -125,7 +132,6 @@ struct AttrNode {
     uint32_t mExtra[5];     // +0x08..+0x1b
     uint32_t mValue;        // +0x1c
 
-    unsigned int GetKind() const;  // 0x008e24a0 (DocX::LookupStyle; retail reads `this` in ecx)
 };
 
 class Link {
@@ -472,7 +478,6 @@ struct ResourceTableOps : public eastl::fixed_vector<EA::AutoRefCount<EA::COM::I
     void Grow(EA::AutoRefCount<EA::COM::IUnknown32>* pEnd, EA::COM::IUnknown32** pOut);  // 0x00962210
     void Erase(EA::AutoRefCount<EA::COM::IUnknown32>* pFirst,
                EA::AutoRefCount<EA::COM::IUnknown32>* pLast);                            // 0x00e25bd0
-    void Free();                                                                         // 0x008e2b20
 };
 
 // Helper subclass for Page::Pick (commented UNDECLARABLE in EA/XHTML/Layout/Page.h).
@@ -484,15 +489,15 @@ public:
 };
 
 // External helpers called by Page methods.
-Resource::IResourceProvider* GetResourceProvider();                                      // 0x008fe480
-void ImageRequestCallbackThunk();                                                        // 0x008ec010
+extern "C" Resource::IResourceProvider* FUN_008fe480() throw(...);                                      // 0x008fe480
+extern "C" void ImageRequestCallbackThunk() throw(...);                                                        // 0x008ec010
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
 bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
 
 }  // namespace Layout
 
 namespace DOM {
-void ResolveRelativeURL(Layout::WString* pOut, const wchar_t* pBase, const wchar_t* pURL);  // 0x008e3fa0
+extern "C" void Fn8e3fa0(Layout::WString* pOut, const wchar_t* pBase, const wchar_t* pURL) throw(...);  // 0x008e3fa0
 }  // namespace DOM
 
 }  // namespace XHTML
@@ -508,8 +513,6 @@ unsigned int __stdcall ComputeStyleHash(const EA::Text::TextStyle* pStyle);     
 bool TextStyle_Equals(const EA::Text::TextStyle* a, const EA::Text::TextStyle* b);                 // 0x008942a0
 EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
                                                          const EA::Text::TextStyle* pSrc);         // 0x008945a0
-void* EAAllocate(unsigned int nSize, const char* pName, int a, int b,
-                 const char* pFile, int line);
 void Hashtable_GetRehashHint(EA::XHTML::Layout::RehashHint* pOut,
                              unsigned int nBucketCount, unsigned int nSize, int a);
 
@@ -540,7 +543,7 @@ struct IntRange {
     int* mpEnd;
 };
 
-int IntRange_Equals(IntRange* a, IntRange* b);  // 0x008eba70
+extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...);  // 0x008eba70
 
 namespace {
 
@@ -696,7 +699,7 @@ void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::Jo
 }
 
 // @ 0x008eba70
-int IntRange_Equals(IntRange* a, IntRange* b)
+extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...)
 {
     if ((b->mpEnd - b->mpBegin) == (a->mpEnd - a->mpBegin)) {
         int* p = a->mpBegin;
@@ -838,7 +841,7 @@ void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Elemen
     const DOM::AttrNode* pAnchor = reinterpret_cast<const DOM::AttrNode*>(&pElement->mAttrAnchor);
     while (pCur != pAnchor) {
         unsigned int tagId = pElement->mTagId;
-        unsigned int kind = pCur->GetKind();
+        unsigned int kind = ((DocX*)pCur)->LookupStyle();
         switch (kind) {
         case 7:
             if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
@@ -901,7 +904,7 @@ EA::XHTML::Layout::TextStyleHashNode* EA::XHTML::Layout::TextStyleHashtable::All
 {
     void* pMem = mpFreeList;
     if (!pMem) {
-        pMem = EAAllocate(mnNodeSize, "EASTL", 0, 0,
+        pMem = operator new[](mnNodeSize, "EASTL", 0, 0,
                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
                           "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                           0xd1);
@@ -1107,7 +1110,7 @@ void EA::XHTML::Layout::Page::LoadImage(EA::XHTML::Layout::ImageRequester* pRequ
     const wchar_t* pBase = mpDocument->mpBaseURI;
     if (!pBase)
         pBase = mpDocument->mpDocumentURI;
-    DOM::ResolveRelativeURL(&url, pBase, pURL);
+    DOM::Fn8e3fa0(&url, pBase, pURL);
 
     pRequester->mpNextLoading = mpImagesLoading;
     mpImagesLoading = pRequester;
@@ -1181,7 +1184,7 @@ EA::XHTML::Layout::Page::Page()
     mpRootItem = 0;
     PageResourceTable(this)->InitInPlace();
     mpImagesLoading = 0;
-    mpResourceProvider = GetResourceProvider();
+    mpResourceProvider = FUN_008fe480();
     mpActiveLink = 0;
     mpHoverNode = 0;
     mCursorPos = 0;
@@ -1216,7 +1219,7 @@ EA::XHTML::Layout::Page::~Page()
         }
     }
 
-    table->Free();
+    ((FixedPtrVec*)table)->Free();
 
     if (mpBuiltInStyles.mpObject)
         mpBuiltInStyles.mpObject->Release();

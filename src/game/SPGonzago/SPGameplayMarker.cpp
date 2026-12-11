@@ -21,23 +21,36 @@
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/UTFWin/ISerializer.h"
+#include "SP/GonzagoSystems.h"
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set3(float*);  // 0x00c88670
+    void Set4(float*);  // 0x00c886d0
+};
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 using EA::UTFWin::ISerializer;
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_146c388[];
 extern "C" char g_146c44c[];
 extern "C" char g_146c460[];
-struct FnB184c0 { void __thiscall f(); };                      // 0x00b184c0 cGameData::~cGameData
+struct FnB184c0 { };                      // 0x00b184c0 cGameData::~cGameData
 struct FnC8a420 { void __thiscall f(); };                      // 0x00c8a420
-struct Fn88670 { void __thiscall f(void*); };                 // 0x00c88670
-struct Fn886d0 { void __thiscall f(void*); };                 // 0x00c886d0
+struct Fn88670 { };                 // 0x00c88670
+struct Fn886d0 { };                 // 0x00c886d0
 struct C3ebd0 { void f(int* p); };                             // 0x00c3ebd0
 struct C3ec00 { void f(int* p); };                             // 0x00c3ec00
 struct C3ec40 { void f(); };                                   // 0x00c3ec40
 // ---- items of slice s00c3daa0 end
 
 // ---- items of slice s00c3ee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char sGameplayMarkerFields; // 0x01573ad8
+extern "C" char sGameplayMarkerFields; // 0x01573ad8
 typedef unsigned int uint;
 #define nullptr 0
 struct Vec3 {
@@ -94,7 +107,7 @@ struct GameplayMarkerState {
     char pad1a8[0x1c];
     bool needsRecreation; // +0x1c4
 };
-struct FnC8b2e0 { void __thiscall f(); };                     // 0x00c8b2e0 cSpatialObject teardown
+struct FnC8b2e0 { };                     // 0x00c8b2e0 cSpatialObject teardown
 struct GameplaySpatialReader {
     bool Read(SP::cIObjectDatabaseIStream&); // 0x00c88b00
 };
@@ -196,10 +209,7 @@ public:
 };
 class cGameNounManager {
 public:
-    void RemoveNoun(void* pNoun);
 };
-cGameNounManager* NounManager(int id);
-cGameNounManager* NounManager();
 bool QueryProperty(void* pDefinition, int key, void* pOut);
 bool ReadInteractableSubobject(void* pData);
 void GetPropertyAsUint32(void* pDefinition, int key, void* pOut);
@@ -210,7 +220,7 @@ void ShutdownMarkerExtras();
 void C3ebd0::f(int* p)
 {
     char* self = (char*)this;
-    ((Fn88670*)self)->f(p);
+    ((VecThing*)self)->Set3((float*)p);
     *(int*)(self + 0x174) = p[0];
     *(int*)(self + 0x178) = p[1];
     *(int*)(self + 0x17c) = p[2];
@@ -220,7 +230,7 @@ void C3ebd0::f(int* p)
 void C3ec00::f(int* p)
 {
     char* self = (char*)this;
-    ((Fn886d0*)self)->f(p);
+    ((VecThing*)self)->Set4((float*)p);
     *(int*)(self + 0x180) = p[0];
     *(int*)(self + 0x184) = p[1];
     *(int*)(self + 0x188) = p[2];
@@ -245,7 +255,7 @@ void C3ec40::f()
     if (p) { typedef void(__thiscall* Vf)(void*); ((Vf)(*(void**)(*(char**)p + 4)))(p); }
 
     ((FnC8a420*)p34)->f();
-    ((FnB184c0*)self)->f();
+    ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
 }
 
 // @ 0x00c3ed20
@@ -333,14 +343,14 @@ void cGameplayMarker::Shutdown()
         pOld->Release();
     }
     if (state->cachedObject != nullptr) {
-        NounManager()->RemoveNoun(state->cachedObject);
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)state->cachedObject);
         if (state->cachedObject != nullptr) {
             GameplayCachedObject* pOld = state->cachedObject;
             state->cachedObject = nullptr;
             pOld->Release();
         }
     }
-    ((FnC8b2e0*)((char*)this + 0x34))->f();
+    ((Simulator::cSpatialObject*)((char*)this + 0x34))->sub_b2e0();
 }
 
 // 0x00c3efb0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c3efb0/s00c3efb0.cpp
@@ -385,3 +395,4 @@ bool cGameplayMarker::InitFromDefinition(void* pData, int a, int b)
     }
     return true;
 }
+extern "C" char sGameplayMarkerFields = 0;  // 0x01573ad8

@@ -46,8 +46,9 @@ void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator {
 struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     void Reset(void*);  // 0x00928c40
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s005fe1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -124,13 +125,12 @@ using EA::ResourceMan::Key_s005f_e1d0;
 using EA::UTFWin::IWindow_s005f_e1d0;
 class cSPUILayoutManager_s005f_e1d0 {
  public:
-  IWindow_s005f_e1d0* GetWorldMainWindow(uint32_t id);  // 0x00810620
 };
 namespace SPUIHelpers {
 cSPUILayoutManager_s005f_e1d0* GetLayoutManager();                                                // 0x00805070
 }
 namespace SPUIHelpers {
-void AnchorWindowToWindow(IWindow_s005f_e1d0* anchor, IWindow_s005f_e1d0* window, uint32_t flags, int a);    // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(IWindow_s005f_e1d0* anchor, IWindow_s005f_e1d0* window, uint32_t flags, int a) throw(...);    // 0x00807340
 }
 namespace SPUIHelpers {
 void BeginModal(IWindow_s005f_e1d0* window, void* callback, int a);                              // 0x008099a0
@@ -139,7 +139,7 @@ namespace SPUIHelpers {
 void EndModal(IWindow_s005f_e1d0* window, uint32_t result, int a);                               // 0x00809c50
 }
 namespace SPUIHelpers {
-void* GetImageFromLayout(cSPUILayout_s005f_e1d0* layout, uint32_t id);                           // 0x008061c0
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout_s005f_e1d0* layout, uint32_t id) throw(...);                           // 0x008061c0
 }
 namespace SPUIHelpers {
 void SetWindowImage(IWindow_s005f_e1d0* window, void* image, int a);                             // 0x008068d0
@@ -205,7 +205,7 @@ struct cStringKey {  // table/instance pair with an inline text buffer
 };
 }
 namespace SP {
-void LookupLocalizedString(const cStringKey& key, cString_s005f_e1d0& out);  // 0x006b56d0
+extern "C" void FUN_006b56d0(const cStringKey& key, cString_s005f_e1d0& out) throw(...);  // 0x006b56d0
 }
 namespace SP {
 struct cLocalizedEntry {  // 12-byte localized string reference
@@ -296,12 +296,11 @@ public:
 
     StackAllocator_s0090_0410(void* pBlock = 0, uint32 blockSize = 0xffffffff, void* alloc = 0,
                    void* free = 0, void* ctx = 0);                 // 0x00928cd0
-    bool AllocateNewBlock(uint32 size);                            // 0x00928ba0
     void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx); // 0x00928b00
     void Reset();                                                  // 0x00928dc0
     void* Allocate(uint32 size) {
         if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
-            if (!AllocateNewBlock(size))
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -355,7 +354,7 @@ struct MemPool { void LockedRealloc(void* p, uint32 size, int align); };
 extern MemPool* g_memPool;
 void XML_ParserFree(void* parser);                                       // 0x009055d0
 int  XML_Parse(void* parser, const char* buf, int len, int isFinal);     // 0x00905740
-int  FUN_00903b40(void* parser);
+extern "C" int  FUN_00903b40(void* parser) throw(...);
 void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a); // 0x00900900
 extern "C" void g_use_ptr(uint32*);
 static Token* AllocToken(XmlTextReader* t, uint32 size)
@@ -455,7 +454,7 @@ const wchar_t* cSPUICredits_s005f_e1d0::GetCreditName(uint16_t index)
       cStringKey key;
       key.mTableID = mCreditNames[index].mTableID;
       key.mInstanceID = mCreditNames[index].mInstanceID;
-      LookupLocalizedString(key, text);
+      FUN_006b56d0(key, text);
       mReturnString = text.GetText();
     }
   }
@@ -557,11 +556,11 @@ void cSPUIChoiceDialog::OnLayoutReload(void* pData, uint32_t, bool bLoaded)
       if (IWindow_s005f_e1d0* window = self->mpLayout->FindWindowByID(0x61b2daa, true)) window->RemoveWinProc(self);
     }
   } else {
-    IWindow_s005f_e1d0* parent = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+    IWindow_s005f_e1d0* parent = ((IWindow_s005f_e1d0*)((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
     self->mpLayout->SetParentWin(parent, true, 0x5b598fa);
     if (IWindow_s005f_e1d0* window = self->mpLayout->FindWindowByID(0x61b2daa, true)) {
       window->AddWinProc(self);
-      SPUIHelpers::AnchorWindowToWindow(parent, window, 0x300, 0);
+      SPUIHelpers::AnchorWindowToWindow_00807340(parent, window, 0x300, 0);
     }
   }
 }
@@ -573,23 +572,23 @@ void cSPUIChoiceDialog::Init(uint32_t imageID, bool bShowExtra)
   const Key_s005f_e1d0 key(0x90a57bfa, 0x510a95b, 0x40464100);
   mpLayout->Init(key, true, 0x5b598fa);
   mpLayout->SetReloadCallback(OnLayoutReload, this);
-  IWindow_s005f_e1d0* parent = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+  IWindow_s005f_e1d0* parent = ((IWindow_s005f_e1d0*)((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
   mpLayout->SetParentWin(parent, true, 0x5b598fa);
   if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61b2daa, true)) {
     window->AddWinProc(this);
-    SPUIHelpers::AnchorWindowToWindow(parent, window, 0x300, 0);
+    SPUIHelpers::AnchorWindowToWindow_00807340(parent, window, 0x300, 0);
   }
   if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61f3c8b, true)) window->SetFlag(1, bShowExtra);
   if (imageID) {
     if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x62e9622, true)) {
-      void* image = SPUIHelpers::GetImageFromLayout(mpLayout, imageID);
+      void* image = SPUIHelpers::GetImageFromLayout_008061c0(mpLayout, imageID);
       SPUIHelpers::SetWindowImage(window, image, -1);
     }
   }
 }
 
 // @ 0x006abeb0
-void FUN_006abeb0(void* p)
+extern "C" void FUN_006abeb0(void* p) throw(...)
 {
     ((CacheManager*)g_cacheManager)->Method(p, 0, 0, 0, 0, 0);
 }
@@ -599,7 +598,7 @@ void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a)
 {
     uint32 n = ((uint32)wcslen((const wchar_t*)s) * 2 + 9) & ~7u;
     char* dst;
-    if ((int)((a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - n) < 0 && !a->AllocateNewBlock(n)) {
+    if ((int)((a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - n) < 0 && !((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(n)) {
         dst = 0;
     } else {
         dst = a->mpCurrentObjectBegin;
@@ -670,7 +669,7 @@ void* XmlReader::DeletingDtor(char flags)
 }
 
 // @ 0x00900b10
-void FUN_00900b10(void* p, uint32 size)
+extern "C" void FUN_00900b10(void* p, uint32 size) throw(...)
 {
     g_memPool->LockedRealloc(p, size, 0);
 }

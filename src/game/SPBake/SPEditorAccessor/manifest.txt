@@ -6,3 +6,4 @@
 ../src/game/SPBake/SPEditorAccessor.cpp  ?EditorTuning@SP@@YAPAVcSPEditorTuning@1@XZ  00401070  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorAccessor.cpp  ?SwatchManager@SP@@YAPAVcSPSwatchManager@1@XZ  00401020  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorAccessor.cpp  ?GetSpeciesManagerInstance@SP@@YAPAVcSPEditorSpeciesManager@1@XZ  00401090  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorAccessor.cpp  _NameGenerator  004010a0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

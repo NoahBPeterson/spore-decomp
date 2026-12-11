@@ -9,12 +9,27 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+namespace SP { class cSPSwatchManager; }
+namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
+namespace SP {
+struct cSpaceInventory {  // defined in SPEditors/_at_00599040.cpp
+    void FUN_00599530();  // 0x00599530
+    void FUN_00599560();  // 0x00599560
+}; }
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
+namespace SP {
+namespace Pollen {
+struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    __int64 GetAuthorServerID();  // 0x005508a0
+}; } }
 struct IItem;
 struct Params;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     float GetFloatProperty(unsigned int) const;  // 0x006a2710
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPCommParser.cpp
@@ -28,7 +43,7 @@ struct cSPUIPropertyLayout {  // defined in Spui/SPUIPropertyLayout.cpp
 };
 struct UIWindowInterface;
 bool WalkAll(UIWindowInterface*);  // 0x008050b0
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
@@ -56,7 +71,6 @@ struct cSPUILayout_s0066_afd0 {
     virtual void s0();
     virtual void s1();
     virtual int  Release();
-    IWindow* FindWindowByID(unsigned id, int flag);   // 0x008105b0
 };
 void* __cdecl SP_AssetBrowser();                   // 0x00401030
 struct Prop { };                // 0x0041ea70
@@ -83,7 +97,6 @@ struct cSPUILayout_s0066_bf70 {
     virtual void s0();
     virtual void s1();
     virtual int  Release();
-    void Shutdown(bool);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
 struct Sub64 { void FUN_006571e0(int, int, int); };
 struct Cb70 {
@@ -110,7 +123,6 @@ struct Message
 };
 struct cPropertyList
 {
-	bool GetDescription(uint32_t id) const;   // 0x006A25A0 (returns "has property id")
 };
 extern cPropertyList* sAppProperties;         // 0x015FD918
 int      __cdecl KeyGetAxis(ResKey* key, uint32_t axis);                  // 0x00556140
@@ -142,7 +154,7 @@ struct Singleton67de40
 	virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
 	virtual WinMgrObj* GetTarget();                       // +0x20
 };
-Singleton67de40* __cdecl GetSingleton67de40();            // 0x0067DE40
+extern "C" Singleton67de40* __cdecl StatusDisplay() throw(...);            // 0x0067DE40
 struct PtrVec
 {
 	void** mBegin; void** mEnd; void** mCap;
@@ -156,8 +168,6 @@ struct SpaceInv
 	virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
 	virtual void v8();                                    // +0x20
 	void SetItem(void* item);                             // 0x00599BE0 (TraitSuperPowerRollover wrapper)
-	void SetActive();                                     // 0x00599530
-	void SetInactive();                                   // 0x00599560
 };
 void __cdecl SetWindowParent(void* w, void* root, int flag);   // 0x00808B20
 struct TextZoomName
@@ -184,7 +194,6 @@ struct ObjHolder3c   // objects at this+0x3c / +0x40 (vtable +0x10 is used with 
 };
 struct MetaObj
 {
-	__int64 GetAssetKey() const;   // 0x005508A0
 };
 struct ChildPanel    // object at this+0x7c: window-ish with HandleMessage at +0x18, +0x34 getter, +0x118 flags object
 {
@@ -276,7 +285,6 @@ struct IWindow_s0066_daf0 {
 }
 namespace SP {
 struct cSPUILayout {
-    IWindow_s0066_daf0* FindWindowByID(uint32_t id, bool recursive);   // 008105B0
 };
 }
 namespace SP {
@@ -421,7 +429,6 @@ namespace SP {
 struct cDirectPropertyList_s0066_daf0 {
     uint32_t pad[0x3c / 4];
     cDirectValues* mpValues;                                // +0x3C
-    bool GetDescription(uint32_t propertyID);               // 006A25A0 0x006a25a0
 };
 }
 namespace SP {
@@ -648,7 +655,7 @@ namespace SP {
 IAuthManager* __cdecl AuthManager();                                      // 00607A60
 }
 namespace SP {
-cDownloadManager* __cdecl DownloadManager();                              // 0x0067cb30
+extern "C" cDownloadManager* __cdecl Pollinator_0067cb30() throw(...);                              // 0x0067cb30
 }
 namespace SP {
 IResourceManager* __cdecl GetManager();  // EA::ResourceMan::GetManager 0067DCD0 (not the SP::ResourceManager wrapper 004DA3A0)
@@ -660,13 +667,11 @@ namespace SP {
 IModelManager* __cdecl ModelManager();                                    // 0067DD80
 }
 namespace SP {
-cSPSwatchManager* __cdecl SwatchManager();                                // 00401020
 }
 namespace SP {
 struct cAssetBrowser { uint32_t pad[0x1cc / 4]; uint32_t mFilterModelType; };
 }
 namespace SP {
-cAssetBrowser* __cdecl AssetBrowser();                                    // 00401030
 }
 namespace SP {
 int __cdecl GetEditorForModelType(uint32_t modelType);                    // 004BB860
@@ -823,7 +828,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
     }
     if (!layout) return;
     {
-        IWindow* w = layout->FindWindowByID(0x4cab570, 1);
+        IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab570, 1));
         if (w) {
             IWindow* child = w->FindWindow(0x8ed27e7a);
             IWindow* old = *(IWindow**)((char*)this + 8);
@@ -835,7 +840,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
         }
     }
     {
-        IWindow* w = layout->FindWindowByID(0x4cab571, 1);
+        IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab571, 1));
         if (w) {
             IWindow* child = w->FindWindow(0x8ed27e7a);
             IWindow* old = *(IWindow**)((char*)this + 0xc);
@@ -847,7 +852,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
         }
     }
     {
-        IWindow* w = layout->FindWindowByID(0x4cab56f, 1);
+        IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab56f, 1));
         if (w) {
             IWindow* child = w->FindWindow(0x8ed27e7a);
             IWindow* old = *(IWindow**)((char*)this + 0x10);
@@ -859,7 +864,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
         }
     }
     {
-        IWindow* w = layout->FindWindowByID(0x4cab56e, 1);
+        IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab56e, 1));
         if (w) {
             IWindow* child = w->FindWindow(0x8ed27e7a);
             IWindow* old = *(IWindow**)((char*)this + 0x14);
@@ -906,7 +911,7 @@ void __fastcall FUN_0066c370(void* self)
     void* p;
     p = *(void**)((char*)self + 0xc);
     if (p) {
-        ((cSPUILayout_s0066_bf70*)p)->Shutdown(true);
+        ((cSPUILayout*)p)->Shutdown(true);
         if (p) { *(void**)((char*)self + 0xc) = 0; ((RefObj_s0066_bf70*)p)->Release2(); }
     }
     p = *(void**)((char*)self + 0x54);
@@ -942,7 +947,7 @@ void __fastcall FUN_0066c370(void* self)
 
 // ---- the large asset view's message handlers and constructor body -----------------------------------------
 extern const char kUserTagFormat[] = "tag:spore.com,2006:user/%I64u";       // 0x014007c4  "tag:spore.com,2006:user/%I64u"
-extern const char kShareMessageText[];    // 0x01527f38
+extern "C" const char kShareMessageText[];    // 0x01527f38
 extern float kHalf;                       // 0x01471064
 extern void* vtLargeViewWinProcInit[];    // 0x013eb384 (transient, stored by the base constructors first)
 extern void* vtLargeViewAuxInit[];        // 0x01400744
@@ -952,7 +957,7 @@ extern void* vtLargeViewHandler[];        // 0x01400794
 extern void* vtLargeViewLargeView[];      // 0x01400788
 extern void* vtLargeViewAux[];            // 0x01400770
 extern void* vtLargeViewRefCount[];       // 0x01400760
-bool __cdecl FUN_004eb930(const ResKey& a, const ResKey& b);   // 0x004eb930 (resource key equality)
+extern "C" bool __cdecl FUN_004eb930(const ResKey& a, const ResKey& b) throw(...);   // 0x004eb930 (resource key equality)
 namespace SP {
 struct cSwatchSource {
     uint32_t pad00[10];
@@ -1189,7 +1194,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 	}
 	case 1:
 	{
-		if (sAppProperties->GetDescription(0xb4daca6a) && mp74)
+		if (((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0xb4daca6a) && mp74)
 		{
 			ResKey key = *((FnGetKey)VT(mp74)[0x40 / 4])(mp74);
 			if (key.type == 0x2b978c46)
@@ -1314,7 +1319,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			{
 				mp84->SetItem(item);
 				mp84->v8();
-				mp84->SetActive();
+				((SP::cSpaceInventory*)mp84)->FUN_00599530();
 				SetWindowParent(w, ((cSPUIPropertyLayout*)mp84)->GetRootWindow(), 1);
 			}
 		}
@@ -1328,7 +1333,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 		{
 			if (!mp78)
 				return false;
-			__int64 k = mp78->GetAssetKey();
+			__int64 k = ((SP::Pollen::PollinatorAssetMetadata*)mp78)->GetAuthorServerID();
 			GetMessageServer()->Send(0x6299932, &k, 0);
 			return true;
 		}
@@ -1337,7 +1342,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			void* src74 = mp74;
 			if (src74)
 			{
-				WinMgrObj* target = GetSingleton67de40()->GetTarget();
+				WinMgrObj* target = StatusDisplay()->GetTarget();
 				void* v = ((FnSlot4c)VT(src74)[4])(src74, 0);
 				target->Apply34(v);
 			}
@@ -1388,7 +1393,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 		if (id + 0x4b2511b0u > 4)
 			return false;
 		if (mp84)
-			mp84->SetInactive();
+			((SP::cSpaceInventory*)mp84)->FUN_00599560();
 		return false;
 	}
 	}
@@ -1402,7 +1407,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
     if (mIsLoaded)
         return;
 
-    mWinRoot = mLayout->FindWindowByID(0xf3c6dc19, true);
+    mWinRoot = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0xf3c6dc19, true));
     if (mWinRoot) {
         mWinRoot->AddWinProc(this);
         SPUIHelpers::SetWindowAreaToParent(mWinRoot);
@@ -1417,8 +1422,8 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         mInventory->Show();
     }
 
-    mWinBakingArea = mLayout->FindWindowByID(0x65f79e0, true);
-    mWin28 = mLayout->FindWindowByID(0x65f79d8, true);
+    mWinBakingArea = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x65f79e0, true));
+    mWin28 = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x65f79d8, true));
     if (mWinBakingArea)
         mBakingArea = mWinBakingArea->GetArea();
 
@@ -1427,11 +1432,11 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
 
     IWindow_s0066_daf0* shareIconWin;
     if (gAppProperties->mpValues->mOfflineMode == 0) {
-        mWinShare = mLayout->FindWindowByID(0x6135298, true);
+        mWinShare = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x6135298, true));
         if (mWinShare && !AuthManager()->IsOffline()) {
             bool downloaded = false;
             if (mpMetadata) {
-                cDownloadList* list = &DownloadManager()->mList;
+                cDownloadList* list = &Pollinator_0067cb30()->mList;
                 unsigned count = list->size();
                 for (unsigned i = 0; i < count; ++i) {
                     cDownloadEntry* entry = &list->mpBegin[i];
@@ -1441,7 +1446,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                     }
                 }
             }
-            mWinDownloaded = mLayout->FindWindowByID(0x615c7a8, true);
+            mWinDownloaded = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x615c7a8, true));
             if (mWinDownloaded)
                 mWinDownloaded->SetFlag(1, downloaded);
             mWinShare->SetFlag(1, mpMetadata != 0 && !downloaded &&
@@ -1450,33 +1455,33 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         } else if (mWinShare) {
             mWinShare->SetFlag(1, false);
         }
-        mWinShareIcon = mLayout->FindWindowByID(0x6136d30, true);
+        mWinShareIcon = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x6136d30, true));
         shareIconWin = mWinShareIcon;
     } else {
-        mWinShare = mLayout->FindWindowByID(0x6135298, true);
+        mWinShare = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x6135298, true));
         shareIconWin = mWinShare;
     }
     if (shareIconWin)
         shareIconWin->SetFlag(1, false);
 
-    mWinAssetVerbs = mLayout->FindWindowByID(0x34af0c8f, true);
+    mWinAssetVerbs = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x34af0c8f, true));
     if (mWinAssetVerbs) {
         mAssetVerbs = new("UI", 0, 0, 0, 0) cSPUIAssetVerbs_s0066_daf0();
         mAssetVerbs->Init(mWinAssetVerbs);
     }
 
-    mWinRenderWindow = mLayout->FindWindowByID(0xf3c6d819, true);
+    mWinRenderWindow = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0xf3c6d819, true));
     if (mWinRenderWindow)
         mWinRenderWindow->SetFlag(1, false);
 
-    mWinName = mLayout->FindWindowByID(0x53d6fe29, true);
+    mWinName = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x53d6fe29, true));
     if (mWinName && mAssetData) {
         mWinName->SetCaption(mAssetData->GetName() ? mAssetData->GetName() : L"<Missing>");
         mTextZoom = new("UI/cSPUITextZoom", 0, 0, 0, 0) TextZoomName_s0066_daf0();
         mTextZoom->SetTargetWindow(mWinName ? mWinName->Cast(0xf15f4bd) : 0, 0, 0, 0, ResourceKey(0, 0, 0));
     }
 
-    mWinAuthor = mLayout->FindWindowByID(0x53d6fe2a, true);
+    mWinAuthor = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x53d6fe2a, true));
     if (mWinAuthor && mAssetData) {
         mWinAuthor->SetCaption(mAssetData->GetAuthor() ? mAssetData->GetAuthor() : L"<Missing>");
         SPUIHelpers::AutoSizeWindowForText(mWinAuthor, 0, 0);
@@ -1506,18 +1511,18 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             mWinAuthor->SetFlag(0x10, false);
     }
 
-    mWinPublished = mLayout->FindWindowByID(0x56e3f98, true);
+    mWinPublished = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x56e3f98, true));
     if (mWinPublished && mAssetData)
         mWinPublished->SetFlag(1, mAssetData->IsPublished());
 
-    mWinDescription = mLayout->FindWindowByID(0xb456a483, true);
+    mWinDescription = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0xb456a483, true));
     const wchar_t* description = mAssetData->GetDescription();
     if (mWinDescription && mAssetData && description)
         mWinDescription->SetCaption(description);
     if (mWinDescription && mWinDescription->GetParent())
         mWinDescription->GetParent()->AddWinProc(this);
 
-    mWinTags = mLayout->FindWindowByID(0xb456a47a, true);
+    mWinTags = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0xb456a47a, true));
     if (mWinTags && mAssetData) {
         string16 tags;
         mAssetData->GetTags(tags);
@@ -1526,9 +1531,9 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
     if (mWinTags && mWinTags->GetParent())
         mWinTags->GetParent()->AddWinProc(this);
 
-    mWin5c = mLayout->FindWindowByID(0x6664868, true);
-    mWin30 = mLayout->FindWindowByID(0x3431bd1e, true);
-    mWinBakingForeground = mLayout->FindWindowByID(0x34a0979a, true);
+    mWin5c = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x6664868, true));
+    mWin30 = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x3431bd1e, true));
+    mWinBakingForeground = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x34a0979a, true));
     if (mWinBakingForeground)
         mWinBakingForeground->SetFlag(1, false);
 
@@ -1553,13 +1558,13 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         if (mWinRenderWindow)
             mWinRenderWindow->SetFlag(1, 0);
     } else {
-        mWinVerbContainer = mLayout->FindWindowByID(0x3fbba82, true);
+        mWinVerbContainer = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x3fbba82, true));
         if (mWinVerbContainer && resource) {
             ResourceKey verbKey;
             ResourceKey layoutKey;
             uint32_t modelType = mAssetData->GetModelType();
-            if (AssetBrowser() && AssetBrowser()->mFilterModelType) {
-                uint32_t filterType = AssetBrowser()->mFilterModelType;
+            if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mFilterModelType) {
+                uint32_t filterType = ((cAssetBrowser*)SP::AssetBrowser())->mFilterModelType;
                 if (GetEditorForModelType(filterType) == GetEditorForModelType(modelType))
                     modelType = filterType;
             }
@@ -1574,7 +1579,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                     if (mVerbIcons)
                         mVerbIcons->Clear();
                     bool editorTray = false;
-                    IWindow_s0066_daf0* trayWindow = mLayout->FindWindowByID(0x630c829, true);
+                    IWindow_s0066_daf0* trayWindow = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x630c829, true));
                     GetBoolProperty(verbProps, 0x630a7a2, editorTray);
                     if (editorTray) {
                         mVerbIcons = new("Editor", 0, 0, 0, 0) cSPVerbTray();
@@ -1610,7 +1615,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                 } else {
                     FillUFOVerbTray(interface_cast_EditorResource(resource), mVerbIcons);
                 }
-                IWindow_s0066_daf0* trayWindow = mLayout->FindWindowByID(0x630c829, true);
+                IWindow_s0066_daf0* trayWindow = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x630c829, true));
                 if (trayWindow) {
                     if (mVerbIcons && mVerbIcons->GetIconCount() > 0) {
                         Rect trayArea = trayWindow->GetRealArea();
@@ -1621,7 +1626,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                     }
                 }
             } else {
-                IWindow_s0066_daf0* trayWindow = mLayout->FindWindowByID(0x630c829, true);
+                IWindow_s0066_daf0* trayWindow = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x630c829, true));
                 if (trayWindow)
                     trayWindow->SetFlag(1, false);
             }
@@ -1629,7 +1634,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
 
         if ((mAssetData && (GetAssetKeyType(mAssetData->GetKey()) == 1 ||
                             mAssetData->GetParentID() == 0x7fffffff)) ||
-            gAppProperties->GetDescription(0xb4daca6a))
+            ((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0xb4daca6a))
             UpdateDescription();
 
         IAssetData* asset = mAssetData;
@@ -1653,7 +1658,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         }
 
         if (!mSwatch)
-            mSwatch = SwatchManager()->CreateSwatch(0);
+            mSwatch = SP::SwatchManager()->CreateSwatch(0);
         if (mSwatch) {
             ResourceKey key = *mAssetData->GetKey();
             bool isAdventure = false;
@@ -1702,11 +1707,15 @@ void SP::cSPUILargeAssetViewAux::FUN_0066f090(uint32_t unused, uint32_t messageI
 {
     cSPUILargeAssetView_s0066_daf0* view = (cSPUILargeAssetView_s0066_daf0*)((char*)this - 8);
     if (messageID != 0x5107b1a) return;
-    if (!DownloadManager()) return;
+    if (!Pollinator_0067cb30()) return;
     if (view->mWinShareIcon) view->mWinShareIcon->SetFlag(1, true);
     if (view->mWinShare) view->mWinShare->SetFlag(1, false);
     if (view->mpMetadata) {
         Str8 feed(0, kUserTagFormat, view->mpMetadata->GetAssetKey());
-        DownloadManager()->SubscribeToFeed(feed.mpBegin);
+        Pollinator_0067cb30()->SubscribeToFeed(feed.mpBegin);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float gF13eb960 = 0.01f;  // 0x013eb960
+float gF13ef580 = 0.02f;  // 0x013ef580

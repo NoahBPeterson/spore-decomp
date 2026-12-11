@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_005545c0.cpp  ?DoRehash@PollenKeySet@@QAEXI@Z  005545c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

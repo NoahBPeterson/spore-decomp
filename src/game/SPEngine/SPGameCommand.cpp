@@ -11,14 +11,22 @@
 #include "SP/cCommandServer.h"
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
+struct Node00eb6280;
+struct Tree00eb6280 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Erase(Node00eb6280*);  // 0x00eb6280
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+    void AllocateSelf(unsigned int);  // 0x00429760
 };
 int VariantToString(unsigned short const*, int, unsigned short, void**, int);  // 0x0093d740
 struct cStrCmp;
 void __fastcall cStrCmp_Destroy(cStrCmp*);  // 0x00d167e0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
@@ -65,8 +73,8 @@ extern wch gLiteral1403384[];
 
 extern wch gEmptyWStr16[];    // 0x01667bac
 extern "C" void* __cdecl CrtMemcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
-extern char gAllocTag[];      // 0x013ebc58 "App"
-extern char gEASTLFile[];     // 0x013ebb38 allocator.h path
+extern "C" char DAT_013ebc58[];      // 0x013ebc58 "App"
+extern "C" char kEastlAllocFile[];     // 0x013ebb38 allocator.h path
 extern wchar_t gEmptyW;
 extern wchar_t gEmptyWEnd;
 extern void* gVtCpsBase2[1];
@@ -80,7 +88,7 @@ extern void* gDefaultWStr[3];
 void* RBTreeDecrement(void* node);
 void* RBTreeIncrement(void* node);
 void* FUN_0068A2E0();
-void* operator new(size_t sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
+void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int, void*);
 
 // ============================================================================
@@ -153,7 +161,6 @@ struct WStr {
         void* mpAlloc;
     };
 
-    void AllocateSelf(unsigned n);
     void Assign(const wch* b, const wch* e);
     void AppendCStr(const wch* s);              // 0x005c3d90
     void Insert(wch* pos, const wch* b, const wch* e);
@@ -197,7 +204,7 @@ struct WStr {
         unsigned cap = n + 1;
         if (cap > 1) {
             unsigned bytes = cap * 2;
-            mpBegin = (wch*)operator new[](bytes, gAllocTag, 0, 0, gEASTLFile, 0xd1);
+            mpBegin = (wch*)operator new[](bytes, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1);
             mpEndCap = (wch*)((char*)mpBegin + bytes);
         } else {
             mpBegin = (wch*)&gEmptyW;
@@ -208,7 +215,7 @@ struct WStr {
     }
     void RangeInit(const wch* b, const wch* e) {
         unsigned n = (unsigned)(e - b);
-        AllocateSelf(n + 1);
+        ((::WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
         mpEnd = (wch*)((char*)MemcpyT(mpBegin, b, n * 2) + n * 2);
         *mpEnd = 0;
     }
@@ -503,7 +510,6 @@ struct RbTreeBase {
     RbNode mAnchor;
     uint32 mnSize;
 
-    void DoNuke(RbNode* node);
     void Find(void* out, void* key);
     void* Insert(void* a, void* b, void* c);
     __forceinline void reset() {
@@ -595,14 +601,13 @@ struct UintVec {
     unsigned* mpCapacity;
     void* mAllocator;
 
-    void DoInsertValue(unsigned* pos, const unsigned& v);
     __forceinline void push_back(const unsigned& v) {
         unsigned* e = mpEnd;
         if (e < mpCapacity) {
             mpEnd = e + 1;
             if (e) *e = v;
         } else {
-            DoInsertValue(e, v);
+            ((::SpUIntVector*)this)->DoInsertValue(e, v);
         }
     }
 };
@@ -621,7 +626,7 @@ public:
         ~CmdMap() { DestroyNodes(mAnchor.mpParent); }
     };
     struct GenSet : RbTreeBase {
-        ~GenSet() { DoNuke(mAnchor.mpParent); }
+        ~GenSet() { ((::Tree00eb6280*)this)->Erase((Node00eb6280*)mAnchor.mpParent); }
     };
 
     CmdMap mCommandInfoMap;
@@ -668,8 +673,7 @@ struct CmdGenSetView {
     uint8 mAnchor[0xc];
     void* mpRoot;
     uint8 mTail[8];
-    void DoNuke(void* node);
-    ~CmdGenSetView() { DoNuke(mpRoot); }
+    ~CmdGenSetView() { ((::Tree00eb6280*)this)->Erase((Node00eb6280*)mpRoot); }
 };
 struct CmdSrvDtorBase { virtual void v0(); ~CmdSrvDtorBase() { (void)this; } };
 struct CommandServerDtorView : CmdSrvDtorBase {
@@ -944,7 +948,7 @@ u32 CommandServerView::FindCommandInfoByName(const wch* name)
 // @ 0x0068a250
 VMapNode* __stdcall FUN_0068a250(const PairUV* src)
 {
-    VMapNode* n = (VMapNode*)operator new(0x28, gAllocTag, 0u, 0u, gEASTLFile, 0xd1u);
+    VMapNode* n = (VMapNode*)operator new(0x28, DAT_013ebc58, 0u, 0u, kEastlAllocFile, 0xd1u);
     new (&n->mKey) PairUVCopy(*src);
     return n;
 }
@@ -1535,7 +1539,7 @@ bool CommandServerImpl::Shutdown()
     }
     struct GenClear {
         static __forceinline void clear(RbTreeBase* p) {
-            p->DoNuke(p->mAnchor.mpParent);
+            ((::Tree00eb6280*)p)->Erase((Node00eb6280*)p->mAnchor.mpParent);
             p->reset();
         }
     };
@@ -1694,7 +1698,7 @@ CommandServerCtor_0068c040::CommandServerCtor_0068c040()
 {
 }
 
-namespace SP { void* GetCommandServer(); }
+namespace SP { extern "C" void* GetCommandServer() throw(...); }
 
 // @ 0x006895b0
 void* SP::GetCommandServer()

@@ -29,7 +29,7 @@
 #include "eastl/string.h"
 void operator delete[](void*);  // 0x00f47380
 struct RCObj;
-RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 void FUN_007a4320();  // 0x007a4320
 void DestroyEffectsRendererSystem();  // 0x006efc10
 namespace SP { void FlushCache(int); }  // 0x006ad7c0
@@ -61,18 +61,18 @@ extern "C" void  DestroyShadowWorld();                             // 0x00782b00
 extern "C" __declspec(noinline) void  ShutdownGraphicsSubsystems();                     // 0x007a8360
 extern "C" void  ShutdownTextureSubsystems();                      // 0x006ddc90
 extern "C" void  ShutdownMaterialSubsystems();                     // 0x007c3910
-extern "C" void  NotifyRendererShutdown(int);                      // 0x0067df60
-extern "C" void  NotifyMaterialManagerShutdown(int);               // 0x0067df70
-extern "C" void  NotifyTextureManagerShutdown(int);                // 0x0067df80
-extern "C" void  NotifyModelManagerShutdown(int);                  // 0x0067df90
-extern "C" void  NotifyLightingManagerShutdown(int);               // 0x0067dfa0
-extern "C" void  NotifyRTTManagerShutdown(int);                    // 0x0067dfb0
-extern "C" void  NotifyThumbnailManagerShutdown(int);              // 0x0067dfc0
-extern "C" void  NotifyShadowWorldShutdown(int);                   // 0x0067dfd0
-extern "C" void  NotifyEffectsResourcesShutdown(int);              // 0x0067e010
-extern "C" void  NotifyEffectsRendererShutdown(int);               // 0x0067e020
-extern "C" void  NotifyShaderManagerShutdown(void*);               // 0x0067dfe0
-extern "C" void* GetShaderManager();                               // 0x0067de10
+extern "C" void  FUN_0067df60(int) throw(...);                      // 0x0067df60
+extern "C" void  FUN_0067df70(int) throw(...);               // 0x0067df70
+extern "C" void  FUN_0067df80(int) throw(...);                // 0x0067df80
+extern "C" void  FUN_0067df90(int) throw(...);                  // 0x0067df90
+extern "C" void  FUN_0067dfa0(int) throw(...);               // 0x0067dfa0
+extern "C" void  FUN_0067dfb0(int) throw(...);                    // 0x0067dfb0
+extern "C" void  FUN_0067dfc0(int) throw(...);              // 0x0067dfc0
+extern "C" void  FUN_0067dfd0(int) throw(...);                   // 0x0067dfd0
+extern "C" void  FUN_0067e010(int) throw(...);              // 0x0067e010
+extern "C" void  FUN_0067e020(int) throw(...);               // 0x0067e020
+extern "C" void  FUN_0067dfe0(void*) throw(...);               // 0x0067dfe0
+extern "C" void* FUN_0067de10() throw(...);                               // 0x0067de10
 extern "C" void* GetGraphicsSystem();                              // 0x0067dd40
 extern "C" int   TryGetUIntProperty(void* props, int key, int* out);
 extern "C" void* CreateDefaultRenderer();                          // 0x0075fb90
@@ -102,10 +102,8 @@ extern char      g_VtblGraphicsSystemIGraphics[];
 extern char      g_VtblGraphicsSystemRefCount[];
 extern char      g_VtblRefCountBase[];
 
-void* operator new(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);
-void  operator delete(void* p, const char* name, int flags, unsigned debugFlags,
-                      const char* file, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 struct RectID {
     int mPageID;
@@ -155,8 +153,6 @@ struct TextureHandle {
 };
 
 struct DirectPropertyView {
-    bool GetDescription(uint32_t id) const; // 0x006a25a0
-    int  GetIntProperty(uint32_t id) const; // 0x006a2660
 };
 
 struct LazyBuffer {
@@ -250,7 +246,7 @@ struct ViewportInfo {
     virtual void pv4(); virtual void pv5(); virtual void pv6();
     virtual ViewportExtent* GetExtent(); // +0x1c
 };
-extern "C" ViewportInfo* GetViewportInfo(); // 0x0067dd50
+extern "C" ViewportInfo* Renderer_0067dd50() throw(...); // 0x0067dd50
 
 struct DebugDrawState {
     unsigned char mHeader[0x174];
@@ -686,15 +682,15 @@ struct BuiltinVec3 {
 };
 
 cIMeshBuilder* CreateMeshBuilder();                                                  // 0x00715de0
-void CreateBoxMesh(cIMeshBuilder* mb, const BuiltinVec3& vmin, const BuiltinVec3& vmax); // 0x0071cde0
-void CreateMesh_c900(cIMeshBuilder* mb);                                             // 0x0071c900
-void CreateDiscMesh(cIMeshBuilder* mb, float radius, int segments);                 // 0x0071c9e0
-void CreateQuadMesh(cIMeshBuilder* mb, const BuiltinVec3& vmin, const BuiltinVec3& vmax); // 0x0071cc20
-void CreateMesh_d550(cIMeshBuilder* mb, float a, float b, int c, int d, int e, int f); // 0x0071d550
-void CreateMesh_d960(cIMeshBuilder* mb, float a, float b, int c, int d);           // 0x0071d960
-void CreateArrowheadMesh(cIMeshBuilder* mb, float size);                             // 0x0071d0d0
+extern "C" void CreateBoxMesh(cIMeshBuilder* mb, const BuiltinVec3& vmin, const BuiltinVec3& vmax) throw(...); // 0x0071cde0
+extern "C" void SimCmd_exec_c900(cIMeshBuilder* mb) throw(...);                                             // 0x0071c900
+extern "C" void CreateDiscMesh(cIMeshBuilder* mb, float radius, int segments) throw(...);                 // 0x0071c9e0
+extern "C" void CreateQuadMesh(cIMeshBuilder* mb, const BuiltinVec3& vmin, const BuiltinVec3& vmax) throw(...); // 0x0071cc20
+extern "C" void EmitSphere(cIMeshBuilder* mb, float a, float b, int c, int d, int e, int f) throw(...); // 0x0071d550
+extern "C" void EmitDisc(cIMeshBuilder* mb, float a, float b, int c, int d) throw(...);           // 0x0071d960
+extern "C" void SP_CreateArrowheadMesh(cIMeshBuilder* mb, float size) throw(...);                             // 0x0071d0d0
 void CreateMesh_d2f0(cIMeshBuilder* mb, float size);                                 // 0x0071d2f0
-void CompileMeshData(cMeshData* data, cGameModelResource* model, int a, int b);      // 0x0072c0a0
+extern "C" void BuildMeshFromModel(cMeshData* data, cGameModelResource* model, int a, int b) throw(...);      // 0x0072c0a0
 extern const BuiltinVec3 kOneVector;                                                 // 0x0153b70c
 
 struct BuiltinModelVector {
@@ -725,7 +721,7 @@ __forceinline void cGraphicsSystemModelBuilder::AddBuiltinModel(cIMeshBuilder* m
         cGameModelResource* model = new ("Graphics", 0, 0, 0, 0) cGameModelResource();
         mBuiltinModels.push_back(model);
     }
-    CompileMeshData(mb->GetMeshData(), mBuiltinModels.back(), -1, 0);
+    BuildMeshFromModel(mb->GetMeshData(), mBuiltinModels.back(), -1, 0);
     RegisterModelResource(mBuiltinModels.back(), instanceID, kBuiltinModelGroup);
 }
 } // namespace SP
@@ -802,7 +798,7 @@ void cGraphicsSystemView::SetDebugParam(unsigned short v)
 unsigned int cGraphicsSystemView::ShouldShowDebug()
 {
     if (mShowDebug != 0) {
-        if (((DirectPropertyView*)sAppProperties)->GetDescription(0x64574abu))
+        if (((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0x64574abu))
             return 1;
     }
     return 0;
@@ -888,7 +884,7 @@ bool cGraphicsSystem::InitRenderer()
     }
     SP::cIRenderer* const cur = mRenderer.mpObject;
     if (((char(__thiscall*)(SP::cIRenderer*))(*(void***)cur)[3])(cur) != 0) {
-        NotifyRendererShutdown((int)cur);
+        FUN_0067df60((int)cur);
         return true;
     }
     SP::cIRenderer* const dead = mRenderer.mpObject;
@@ -1047,7 +1043,7 @@ void cGraphicsSystemBakeView::UpdateRendering(int delta)
     if (mEffectsRenderer != 0)
         mEffectsRenderer->UpdateEffects(delta);
     if (mField188) {
-        if (gAppProperties->GetDescription(0x64574ab))
+        if (((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x64574ab))
             UpdateDebugDraw((DebugDrawState*)this);
     }
     mTextureFlags = 0x01010101;
@@ -1075,8 +1071,8 @@ bool cGraphicsSystemBakeView::InitSplatterTexture()
 // @ 0x007a5370
 bool cGraphicsSystemBakeView::InitAnimGifExportTexture()
 {
-    int w = gAppProperties->GetIntProperty(0x5893ed4);
-    int h = gAppProperties->GetIntProperty(0x5893ee8);
+    int w = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ed4);
+    int h = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
     RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
@@ -1093,8 +1089,8 @@ bool cGraphicsSystemBakeView::InitAnimGifExportTexture()
 // @ 0x007a5410
 bool cGraphicsSystemBakeView::InitEditGifExportTexture()
 {
-    int w = gAppProperties->GetIntProperty(0x5893ed4);
-    int h = gAppProperties->GetIntProperty(0x5893ee8);
+    int w = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ed4);
+    int h = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
     RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
@@ -1206,7 +1202,7 @@ bool cGraphicsSystemBakeView::InitSmallFinalBakedTexture()
 // @ 0x007a5730
 bool cGraphicsSystemBakeView::InitDepthTexture()
 {
-    ViewportExtent* extent = GetViewportInfo()->GetExtent();
+    ViewportExtent* extent = Renderer_0067dd50()->GetExtent();
     unsigned short width = extent->mWidth;
     unsigned short height = extent->mWidth2;
     RectID tmp;
@@ -1224,7 +1220,7 @@ bool cGraphicsSystemBakeView::InitDepthTexture()
 // @ 0x007a57d0
 bool cGraphicsSystemBakeView::InitShadowTexture()
 {
-    GetViewportInfo()->GetExtent();
+    Renderer_0067dd50()->GetExtent();
     RectID tmp;
     RectID* rt = mRTTManager->CreateRenderTarget(&tmp, 0x200, 0x200, 0x15, 8, 0xf19d8d5, 0);
     int pageID = rt->mPageID;
@@ -1243,7 +1239,7 @@ bool cGraphicsSystemBakeView::InitShadowTexture()
 // @ 0x007a5860
 bool cGraphicsSystemBakeView::InitShadowBlurTexture()
 {
-    ViewportExtent* extent = GetViewportInfo()->GetExtent();
+    ViewportExtent* extent = Renderer_0067dd50()->GetExtent();
     unsigned short width = extent->mWidth;
     unsigned short height = extent->mWidth2;
     RectID tmp;
@@ -1261,7 +1257,7 @@ bool cGraphicsSystemBakeView::InitShadowBlurTexture()
 // @ 0x007a5900
 bool cGraphicsSystemBakeView::InitSnapshotTexture()
 {
-    int* extent = (int*)GetViewportInfo()->GetExtent();
+    int* extent = (int*)Renderer_0067dd50()->GetExtent();
     int width = extent[0];
     int height = extent[1];
     RectID tmp;
@@ -1281,7 +1277,7 @@ bool cGraphicsSystemBakeView::InitSnapshotTexture()
 // @ 0x007a5990
 bool cGraphicsSystemBakeView::InitLargeThumbnailTexture()
 {
-    int dim = gAppProperties->GetIntProperty(0x8649077);
+    int dim = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x8649077);
     RectID tmp;
     RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
     int pageID = rt->mPageID;
@@ -1407,7 +1403,7 @@ void cGraphicsSystemView::InitBufferTexture(int index)
         divisor = n;
     }
 
-    int* extent = (int*)GetViewportInfo()->GetExtent();
+    int* extent = (int*)Renderer_0067dd50()->GetExtent();
     unsigned short w = (unsigned short)(extent[0] / divisor);
     unsigned short h = (unsigned short)(extent[1] / divisor);
 
@@ -1536,13 +1532,13 @@ bool cGraphicsSystemView::Shutdown()
         mBuiltin.clear();
 
         if (mThumbnailManager) {
-            NotifyThumbnailManagerShutdown(0);
+            FUN_0067dfc0(0);
             ((void(__thiscall*)(void*))((*(void***)mThumbnailManager)[0x10 / 4]))(mThumbnailManager);
             void* p = mThumbnailManager;
             if (p) { mThumbnailManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
         }
         if (mModelManager) {
-            NotifyModelManagerShutdown(0);
+            FUN_0067df90(0);
             ((void(__thiscall*)(void*))((*(void***)mModelManager)[0x10 / 4]))(mModelManager);
             void* p = mModelManager;
             if (p) { mModelManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
@@ -1556,29 +1552,29 @@ bool cGraphicsSystemView::Shutdown()
             ((void(__thiscall*)(void*))((*(void***)mEffectsRenderer)[0x7c / 4]))(mEffectsRenderer);
             void* p = mEffectsRenderer;
             if (p) { mEffectsRenderer = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
-            NotifyEffectsRendererShutdown(0);
+            FUN_0067e020(0);
         }
         DestroyEffectsRendererSystem();
         if (mEffectsResources) {
             ((void(__thiscall*)(void*))ClearEffectsResources)(mEffectsResources);
             void* p = mEffectsResources;
             if (p) { mEffectsResources = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
-            NotifyEffectsResourcesShutdown(0);
+            FUN_0067e010(0);
         }
         if (mLightingManager) {
-            NotifyLightingManagerShutdown(0);
+            FUN_0067dfa0(0);
             ((void(__thiscall*)(void*))((*(void***)mLightingManager)[0x10 / 4]))(mLightingManager);
             void* p = mLightingManager;
             if (p) { mLightingManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
         }
         if (mMaterialManager) {
-            NotifyMaterialManagerShutdown(0);
+            FUN_0067df70(0);
             ((void(__thiscall*)(void*))((*(void***)mMaterialManager)[0x10 / 4]))(mMaterialManager);
             void* p = mMaterialManager;
             if (p) { mMaterialManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
         }
         if (mShadowWorld) {
-            NotifyShadowWorldShutdown(0);
+            FUN_0067dfd0(0);
             ((void(__thiscall*)(void*))DestroyShadowWorld)(mShadowWorld);
             DtorShadowWorld* p = mShadowWorld.mp;
             if (p) {
@@ -1627,14 +1623,14 @@ bool cGraphicsSystemView::Shutdown()
         ReleaseTextureInl(this, mShadowTexture, mShadowTextureRectID);
 
         if (mRTTManager) {
-            NotifyRTTManagerShutdown(0);
+            FUN_0067dfb0(0);
             ((void(__thiscall*)(void*))((*(void***)mRTTManager)[0x0c / 4]))(mRTTManager);
             void* p = mRTTManager;
             if (p) { mRTTManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
         }
         ShutdownGraphicsSubsystems();
         if (mTextureManager) {
-            NotifyTextureManagerShutdown(0);
+            FUN_0067df80(0);
             ((void(__thiscall*)(void*))((*(void***)mTextureManager)[0x10 / 4]))(mTextureManager);
             void* p = mTextureManager;
             if (p) { mTextureManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
@@ -1659,7 +1655,7 @@ bool cGraphicsSystemView::Shutdown()
     }
 
     if (mRenderer) {
-        NotifyRendererShutdown(0);
+        FUN_0067df60(0);
         ((void(__thiscall*)(void*))((*(void***)mRenderer)[0x10 / 4]))(mRenderer);
         void* p = mRenderer;
         if (p) { mRenderer = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
@@ -1699,7 +1695,7 @@ void cGraphicsSystemModelBuilder::CreateBuiltinModels()
     }
     AddBuiltinModel(mb, 0x1565205f);
 
-    CreateMesh_c900(mb);
+    SimCmd_exec_c900(mb);
     AddBuiltinModel(mb, 0x2ebcd6a6);
 
     CreateDiscMesh(mb, 1.0f, 10);
@@ -1714,13 +1710,13 @@ void cGraphicsSystemModelBuilder::CreateBuiltinModels()
     CreateBoxMesh(mb, -kOneVector, kOneVector);
     AddBuiltinModel(mb, 0x2099b900);
 
-    CreateMesh_d550(mb, 1.0f, 4.0f, 10, 2, 2, 0);
+    EmitSphere(mb, 1.0f, 4.0f, 10, 2, 2, 0);
     AddBuiltinModel(mb, 0xc7862c87);
 
-    CreateMesh_d960(mb, 1.0f, 4.0f, 1, 10);
+    EmitDisc(mb, 1.0f, 4.0f, 1, 10);
     AddBuiltinModel(mb, 0xddc5a098);
 
-    CreateArrowheadMesh(mb, 1.0f);
+    SP_CreateArrowheadMesh(mb, 1.0f);
     AddBuiltinModel(mb, 0x7990c40a);
 
     CreateMesh_d2f0(mb, 1.0f);
@@ -1753,9 +1749,9 @@ extern "C" void InitTextRenderer(cTextRenderer* self)
 // @ 0x007a8360
 void ShutdownGraphicsSubsystems()
 {
-    void* p = GetShaderManager();
+    void* p = FUN_0067de10();
     if (p) {
-        NotifyShaderManagerShutdown(0);
+        FUN_0067dfe0(0);
         ((void(__thiscall*)(void*))((*(void***)p)[0x0c / 4]))(p);
     }
 }

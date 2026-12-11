@@ -27,13 +27,13 @@ extern "C" __declspec(dllimport) double __cdecl ldexp(double, int);   // msvcr90
 #define Ad(a)  (*(double*)(a))
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
 extern "C" __declspec(dllimport) double __cdecl ldexp(double, int);   // msvcr90
-void  __cdecl F_0113fec0(int);                          // 0x113fec0 (slice 16)
-int   __cdecl Sub_1141150(int);                         // 0x1141150
+extern "C" void  __cdecl F_0113fec0(int) throw(...);                          // 0x113fec0 (slice 16)
+extern "C" int   __cdecl FUN_01141150(int) throw(...);                         // 0x1141150
 int   __cdecl Sub_1156660(int, int*);                   // 0x1156660
 void  __cdecl Sub_1142a20(int, int, float);             // 0x1142a20
 void  __cdecl Sub_1156310(int, int);                    // 0x1156310
-void  __cdecl Sub_1156b40(int, int, int);               // 0x1156b40 (MIX_filteradd)
-void  __cdecl Sub_1142730(int);                         // 0x1142730
+extern "C" void  __cdecl MIX_filteradd(int, int, int) throw(...);               // 0x1156b40 (MIX_filteradd)
+extern "C" void  __cdecl FUN_01142730(int) throw(...);                         // 0x1142730
 int   __cdecl Sub_1156800(void);                        // 0x1156800
 #define D  (A32(0x16e7c78))
 void FUN_01140930(int a, int val);
@@ -188,7 +188,7 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-s32 DelayLine::ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 count) const
+inline s32 DelayLine::ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 count) const
 {
     if (count == 0)
         return 0;
@@ -211,7 +211,7 @@ s32 DelayLine::ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::WriteData(const ChannelPointers* p, const f32* src, s32 backOffset, s32 count) const
+inline void DelayLine::WriteData(const ChannelPointers* p, const f32* src, s32 backOffset, s32 count) const
 {
     f32* dst = p->mpCursor - backOffset;
     if (dst < p->mpStart || p->mpEnd <= dst)
@@ -230,7 +230,7 @@ void DelayLine::WriteData(const ChannelPointers* p, const f32* src, s32 backOffs
 namespace rw {
 namespace audio {
 namespace core {
-f32* DelayLine::LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount) const
+inline f32* DelayLine::LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount) const
 {
     taps[0].miSelect = 0;
     if (tapCount == 2) {
@@ -268,7 +268,7 @@ f32* DelayLine::LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::IncrementalClean(s32 count, s32 offset, TapContext* c) const
+inline void DelayLine::IncrementalClean(s32 count, s32 offset, TapContext* c) const
 {
     if (miCleanCursor >= miCapacity)
         return;
@@ -300,7 +300,7 @@ void DelayLine::IncrementalClean(s32 count, s32 offset, TapContext* c) const
 namespace rw {
 namespace audio {
 namespace core {
-s32 DelayLine::MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* c)
+inline s32 DelayLine::MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* c)
 {
     ChannelPointers ptrs;
     TapRecord taps[2];
@@ -331,7 +331,7 @@ s32 DelayLine::MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* 
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::UnmarshalDelayData(s32 channel, s32 count, TapContext* c)
+inline void DelayLine::UnmarshalDelayData(s32 channel, s32 count, TapContext* c)
 {
     ChannelPointers ptrs;
     CalcChannelPointers(&ptrs, channel, 0);
@@ -343,7 +343,7 @@ void DelayLine::UnmarshalDelayData(s32 channel, s32 count, TapContext* c)
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src)
+inline void DelayLine::ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src)
 {
     f32 ramp[128];
     if (mbFilterChanged) {
@@ -435,7 +435,7 @@ class CombFilter { public:
 namespace rw {
 namespace audio {
 namespace core {
-CombFilter* CombFilterReset(CombFilter* self);     // 0x0114dca0
+extern "C" CombFilter* CombFilterReset(CombFilter* self) throw(...);     // 0x0114dca0
 }
 }
 }
@@ -584,7 +584,7 @@ class FastFirEngine { public:
 namespace rw {
 namespace audio {
 namespace core {
-void* FFT_Free(void** handle); // 0x0115e3c0
+extern "C" void* FFT_Free(void** handle) throw(...); // 0x0115e3c0
 }
 }
 }
@@ -612,7 +612,7 @@ class ReverbIR1 { public:
 int F_01140030(int a, int val)
 {
     if (*(unsigned char*)&g_16e7c1c == 0) return -10;
-    int handle = Sub_1141150(a);
+    int handle = FUN_01141150(a);
     if (handle >= 0) {
         int local = -1;
         int r = Sub_1156660(handle, &local);
@@ -628,7 +628,7 @@ int F_01140030(int a, int val)
 int F_011400a0(int a, int val)
 {
     if (*(unsigned char*)&g_16e7c1c == 0) return -10;
-    int handle = Sub_1141150(a);
+    int handle = FUN_01141150(a);
     if (handle >= 0) {
         int local = -1;
         int r = Sub_1156660(handle, &local);
@@ -815,10 +815,10 @@ void SndDecoder::DecodeMul(int srcs, int n)
 }
 
 // @ 0x011405e0
-int F_011405e0(int a, int val)
+extern "C" int F_011405e0(int a, int val) throw(...)
 {
     if (*(unsigned char*)&g_16e7c1c == 0) return -10;
-    int handle = Sub_1141150(a);
+    int handle = FUN_01141150(a);
     if (handle >= 0) {
         int local = -1;
         int r = Sub_1156660(handle, &local);
@@ -831,7 +831,7 @@ int F_011405e0(int a, int val)
 }
 
 // @ 0x01140650
-void FUN_01140650(int a)
+extern "C" void FUN_01140650(int a) throw(...)
 {
     int o = a * 0x84 + D;
     int tbl = A32(0x16e804c) + a * 0x18;
@@ -878,7 +878,7 @@ int F_01140760(void)
 // @ 0x01140780
 int F_01140780(void)
 {
-    Sub_1142730(gMixState.chans);
+    FUN_01142730(gMixState.chans);
     if (g_16e7c1c != 0) {
         int v = gMixState.chans;
         gMixState.a = gSavedMixState.a;
@@ -907,7 +907,7 @@ int F_01140b20(int a, int val)
     if (*(unsigned char*)(o + 0x23) > 0) {
         short* ps = (short*)(o + 4);
         do {
-            Sub_1156b40(*ps, i, val);
+            MIX_filteradd(*ps, i, val);
             i++;
             ps++;
         } while (i < (int)*(unsigned char*)(o + 0x23));
@@ -961,7 +961,7 @@ void* CombFilterApply(CombFilter* self, s32 count, s32 src, s32 /*channel*/, Tap
 
 // @ 0x0114dca0
 namespace rw { namespace audio { namespace core {
-CombFilter* CombFilterReset(CombFilter* self)
+extern "C" CombFilter* CombFilterReset(CombFilter* self) throw(...)
 {
     self->mfState = 0.0f;
     return self;
@@ -1119,3 +1119,6 @@ f32 FastFirEngine::EstimateLoad(s32 a2, s32 a3, s32 a4, s32 a5)
            (float)(a3 / a5);
 }
 }}}  // namespace rw::audio::core
+
+// globals this file uses, with the values the game starts with
+unsigned char g_16e7c23 = 0;  // 0x016e7c23

@@ -12,7 +12,7 @@ void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-bool EnsureTrailingPathSeparator(unsigned short*, int);  // 0x0092fe00
+extern "C" bool EnsureTrailingPathSeparator(unsigned short*, int) throw(...);  // 0x0092fe00
 int __stdcall GetComputerNameHelper(char*, unsigned int);  // 0x0091ed40
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
 
@@ -66,17 +66,11 @@ struct ReportWriter {
     virtual int  r14();                        // +0x38
 
     // out-of-line members
-    void WriteCallStack(Context* ctx);                         // 0x91fca0
     void WriteStackMemoryView(DWORD esp, unsigned n);          // 0x91fe60
     void WriteDisassembly(void* start, unsigned n, void* eip); // 0x91f400
     void WriteSystemInfo();                                    // 0x91ef30
     void WriteApplicationInfo();                               // 0x91f300
-    void WriteRegisterValues(Context* ctx);                    // 0x91fa10
     void WriteModuleList();                                    // 0x91f7c0
-    void WriteRegisterMemoryView(Context* ctx);                // 0x91fbd0
-    int  GetTimeString(char* buf, unsigned n, void* tm);       // 0x91eca0
-    int  GetDateString(char* buf, unsigned n, void* tm);       // 0x91ecf0
-    int  GetAddressLocationString(void* addr, char* buf, unsigned n); // 0x91ee80
     void Construct();        // 0x91e970
     void Destroy();          // 0x91fe40
 
@@ -223,7 +217,6 @@ struct ExceptionHandler_s0091_e650 {
     ExceptionHandler_s0091_e650();                             // e810 0x0091e810
     ~ExceptionHandler_s0091_e650();                            // e8d0 0x0091e810
     void SetBuildDescription(const char* s);        // e650 0x0091e650
-    void NotifyClients(int action);                 // 91e3b0 (other slice) 0x0091e3b0
 };
 struct ExceptionHandlerWin32_s0091_e650 {
     ExceptionHandler_s0091_e650* mpOwner;   // +0x00
@@ -240,8 +233,6 @@ struct ExceptionHandlerWin32_s0091_e650 {
     char mBaseReportName[0x40];  // +0x48
     ExceptionHandlerWin32_s0091_e650(ExceptionHandler_s0091_e650* owner); // e770 0x0091e770
     unsigned ExceptionFilter(void* ep);             // e690 0x0091e690
-    void WriteMiniDump();                           // 91e190 (other slice) 0x0091e190
-    void WriteExceptionReport();                    // 91e5c0 (other slice) 0x0091e5c0
 };
 ExceptionHandlerWin32_s0091_e650* g_pExceptionHandler;   // 0x1667b7c
 // ---- items of slice s0091e650 end
@@ -275,7 +266,7 @@ void ExceptionHandlerWin32::GetExceptionString(char* buf, unsigned n)
 void ExceptionHandlerWin32::WriteCallStack()
 {
     mpReportWriter->r06("Call stack");
-    mpReportWriter->WriteCallStack(mpExceptionPointers->ContextRecord);
+    ((EA::Debug::ReportWriter*)mpReportWriter)->WriteCallStack(mpExceptionPointers->ContextRecord);
     mpReportWriter->r07("Call stack");
     mpReportWriter->r06("Stack data");
     mpReportWriter->WriteStackMemoryView(mpExceptionPointers->ContextRecord->Esp, 0x100);
@@ -315,8 +306,8 @@ int ExceptionHandlerWin32::GetReportFilePath(char* buf, unsigned n, int type)
     char ext[16];
     EA::Text::StrncpyUTF8ToUTF16(dir, 0x100, mpOwner->mDir, -1);
     GetComputerNameHelper(names, 0x80);
-    mpReportWriter->GetTimeString(timebuf, 0x40, mTime);
-    mpReportWriter->GetDateString(datebuf, 0x40, mTime);
+    ((EA::Debug::ReportWriter*)mpReportWriter)->GetTimeString(timebuf, 0x40, (tm const*)mTime);
+    ((EA::Debug::ReportWriter*)mpReportWriter)->GetDateString(datebuf, 0x40, (tm const*)mTime);
     const char* fmt;
     if (type == 1) {
         *(unsigned*)ext = 0x6d646d2e;      // ".mdm"
@@ -373,13 +364,13 @@ void ExceptionHandlerWin32::WriteHeader()
     mpReportWriter->r07("Application info");
     mpReportWriter->r06("Exception info");
     char buf[256];
-    mpReportWriter->GetDateString(buf, 0x100, mTime);
+    ((EA::Debug::ReportWriter*)mpReportWriter)->GetDateString(buf, 0x100, (tm const*)mTime);
     mpReportWriter->r10("date", buf);
-    mpReportWriter->GetTimeString(buf, 0x100, mTime);
+    ((EA::Debug::ReportWriter*)mpReportWriter)->GetTimeString(buf, 0x100, (tm const*)mTime);
     mpReportWriter->r10("time", buf);
     GetExceptionString(buf, 0x100);
     mpReportWriter->r10("type", buf);
-    mpReportWriter->GetAddressLocationString((void*)mpExceptionAddress, buf, 0x100);
+    ((EA::Debug::ReportWriter*)mpReportWriter)->GetAddressLocationString((void*)mpExceptionAddress, buf, 0x100);
     mpReportWriter->r10("address", buf);
     mpReportWriter->r07("Exception info");
 }
@@ -426,13 +417,13 @@ void ExceptionHandlerWin32::WriteExceptionReportInternal(ReportWriter* w)
             WriteHeader();
             WriteCallStack();
             mpReportWriter->r06("Registers");
-            mpReportWriter->WriteRegisterValues(mpExceptionPointers->ContextRecord);
+            ((EA::Debug::ReportWriter*)mpReportWriter)->WriteRegisterValues(mpExceptionPointers->ContextRecord);
             mpReportWriter->r07("Registers");
             mpReportWriter->r06("Modules");
             mpReportWriter->WriteModuleList();
             mpReportWriter->r07("Modules");
             mpReportWriter->r06("Register memory");
-            mpReportWriter->WriteRegisterMemoryView(mpExceptionPointers->ContextRecord);
+            ((EA::Debug::ReportWriter*)mpReportWriter)->WriteRegisterMemoryView(mpExceptionPointers->ContextRecord);
             mpReportWriter->r07("Register memory");
             WriteExtraData();
             mpReportWriter->r05();
@@ -483,12 +474,12 @@ unsigned ExceptionHandlerWin32_s0091_e650::ExceptionFilter(void* ep)
     memcpy(mTime, lt, 0x24);
     void* prev = SetUnhandledExceptionFilter(mPreviousFilter);
     if (mpOwner != 0)
-        mpOwner->NotifyClients(0);
+        ((ExceptionHandler*)mpOwner)->NotifyClients(0);
     if (mReportFieldMask != 0)
-        WriteExceptionReport();
-    WriteMiniDump();
+        ((ExceptionHandlerWin32*)this)->WriteExceptionReport();
+    ((ExceptionHandlerWin32*)this)->WriteMiniDump();
     if (mpOwner != 0)
-        mpOwner->NotifyClients(1);
+        ((ExceptionHandler*)mpOwner)->NotifyClients(1);
     SetUnhandledExceptionFilter(prev);
     if (mAction == 1) {
         TerminateProcess(GetCurrentProcess(), (UINT)mnTerminateReturnValue);
@@ -560,7 +551,7 @@ ExceptionHandler_s0091_e650::ExceptionHandler_s0091_e650()
         } else {
             mpPlatformHandler = 0;
         }
-        NotifyClients(2);
+        ((ExceptionHandler*)this)->NotifyClients(2);
     }
 }
 
@@ -568,7 +559,7 @@ ExceptionHandler_s0091_e650::ExceptionHandler_s0091_e650()
 ExceptionHandler_s0091_e650::~ExceptionHandler_s0091_e650()
 {
     if (mpPlatformHandler != 0 && !mbRunningTrapped) {
-        NotifyClients(3);
+        ((ExceptionHandler*)this)->NotifyClients(3);
         ExceptionHandlerWin32_s0091_e650* w = (ExceptionHandlerWin32_s0091_e650*)mpPlatformHandler;
         if (w != 0) {
             g_pExceptionHandler = 0;

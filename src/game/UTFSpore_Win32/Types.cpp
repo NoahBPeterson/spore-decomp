@@ -20,7 +20,7 @@ extern "C" __declspec(dllimport) double __cdecl cos(double);
 extern "C" char __cdecl MatInvertFull(void*, void*);                    // 0x0095E0B0
 extern "C" void __cdecl FUN_0045EAC0(void* out, const void* a, const void* b); // 0x0045EAC0
 struct CM;
-struct CMV { void BuildMat33V(const float* src); };  // 0x0095F0F0 (callee result unused by Inv3)
+struct CMV { };  // 0x0095F0F0 (callee result unused by Inv3)
 extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det);       // 0x0095F490
 struct CM {
     float m[16];
@@ -54,7 +54,7 @@ float FUN_0095e040(const float* m)
 }
 
 // @ 0x0095e0b0
-bool FUN_0095e0b0(const float* p, float* o)
+extern "C" bool FUN_0095e0b0(const float* p, float* o) throw(...)
 {
     float fVar1 = p[10];
     float fVar2 = p[0xb];
@@ -208,7 +208,7 @@ extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det)
         n--;
         p++;
     } while (n != 0);
-    ((CMV*)out)->BuildMat33V(tmp);
+    ((CM*)out)->BuildMat33(tmp);
     return out;
 }
 

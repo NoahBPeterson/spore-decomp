@@ -6,9 +6,19 @@
 #include "EA/UTFWin/SerTypeInfo.h"
 #include <cstddef>
 #include <math.h>
+struct VObj;
+void* FUN_007fe970(VObj*);  // 0x007fe970
+namespace EA { namespace COM { class IRefCount; } }
+struct BehaviorEventOwner {  // defined in Spui/SPUIBehavior.cpp
+    void SerUpdate();  // 0x007fa1d0
+};
+struct EventActivateSubobject {  // defined in Spui/SPUIBehavior.cpp
+    bool Activate(unsigned char);  // 0x007fb480
+};
 namespace EA { namespace COM { class IRefCount; } }
 struct BehaviorMsg {  // defined in Spui/SPUIBehavior.cpp
     bool SetUnknown(int, EA::COM::IRefCount*);  // 0x007fa6d0
+    EA::COM::IRefCount* GetUnknown(int);  // 0x007fa690
 };
 struct BehaviorPredicateCalls;
 bool EvaluatePredicates(BehaviorPredicateCalls***, int, int*);  // 0x007fa520
@@ -16,7 +26,7 @@ bool EvaluatePredicates(BehaviorPredicateCalls***, int, int*);  // 0x007fa520
 using EA::UTFWin::SerItem;
 using EA::UTFWin::SerTypeInfo;
 
-extern SerTypeInfo gBoolStateEventSerTypeInfo; // 0x014161f4
+extern "C" SerTypeInfo gBoolStateEventSerTypeInfo; // 0x014161f4
 extern char kWinEventVtbl0[], kWinEventVtbl4[], kWinEventVtbl8[], kWinEventVtbl10[], kWinEventVtbl18[];
 extern char kWinBoolEventVtbl0[], kWinBoolEventVtbl4[], kWinBoolEventVtbl8[], kWinBoolEventVtbl10[], kWinBoolEventVtbl18[];
 
@@ -78,7 +88,6 @@ struct IBehaviorMsg {
   virtual void Slot17();
   virtual void SetActive(int val);       // +0x48
 
-  void* GetAt(int i);                    // 0x007fa690
 };
 
 struct BehaviorMsgData {
@@ -144,9 +153,8 @@ struct BehaviorMsgRef {
 
 extern void* EA_Messaging_GetServer();                            // 0x00883860
 extern void MultiHeapDelete(void* p);                             // 0x00951330
-extern void* GetBehaviorWindowRef(void* p);                       // 0x007fe950
-extern void* FUN_005c2570(void* p);                               // 0x005c2570
-extern void* FUN_007fe970(void* p);                               // 0x007fe970
+extern "C" void* FUN_007fe950(void* p) throw(...);                       // 0x007fe950
+extern "C" void* FUN_005c2570(void* p) throw(...);                               // 0x005c2570
 extern void CreateBehaviorMsg(void* out, void* arg);              // 0x007fcc40
 
 struct WinEvent {
@@ -170,7 +178,6 @@ struct WinEvent {
   void BaseCtor();                       // 0x007fbf40
   void BaseDtor();                       // 0x007fc200
   void BaseSetValue(int);                // 0x007f9ae0
-  void BaseSerUpdate();                  // 0x007fa1d0
   void SerUpdateWin();                   // 0x007feb70
   __declspec(noinline) WinEvent* Ctor(unsigned type, unsigned winId, bool broadcast); // 0x007ff400
   void* DeletingDtor(unsigned char flags); // 0x007fea90
@@ -204,7 +211,6 @@ struct BoolStateBehavior : IBehaviorMsg {
     return reinterpret_cast<WinBoolStateEvent*>(reinterpret_cast<char*>(this) - offsetof(WinEvent, mpTarget));
   }
   void Activate(bool on);                // 0x007fe8c0
-  void BaseActivate(bool on);            // 0x007fb480
 };
 
 static int CreateStateFlagMsg(WinEvent* ev, void** out, unsigned kind, BehaviorEventArgs* args) {
@@ -218,7 +224,7 @@ static int CreateStateFlagMsg(WinEvent* ev, void** out, unsigned kind, BehaviorE
   void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
   CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
   unsigned flags = win->GetFlags();
-  ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(GetBehaviorWindowRef(&ev->mpWindow)));
+  ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe950(&ev->mpWindow)));
   reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = flags & mask;
   reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
   *out = local;
@@ -300,7 +306,7 @@ void BoolStateBehavior::Activate(bool on) {
       }
     }
   }
-  BaseActivate(on);
+  ((EventActivateSubobject*)this)->Activate(on);
 }
 
 // @ 0x007fea90
@@ -336,7 +342,7 @@ bool SerReadB(SerItem* out, void* src) {
 
 // @ 0x007feb70
 void WinEvent::SerUpdateWin() {
-  BaseSerUpdate();
+  ((BehaviorEventOwner*)this)->SerUpdate();
   unsigned u = mMessageType;
   IMsgServer* s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
   if (s && mbMessageTargetRegistered) {
@@ -415,7 +421,7 @@ bool WinEvent::CreateBehaviorMessage(void** out, unsigned kind, BehaviorEventArg
       CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
       IBehaviorWindow* win = mpWindow;
       void* target = (args == 0) ? win->GetManager()->GetActiveFocus(expectedSubType) : args->mpNested;
-      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(GetBehaviorWindowRef(&mpWindow)));
+      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe950(&mpWindow)));
       reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = (target == win);
       reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
       *out = local;
@@ -443,7 +449,7 @@ bool WinEvent::CreateBehaviorMessage(void** out, unsigned kind, BehaviorEventArg
       void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
       CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
       IBehaviorWindow* win = mpWindow;
-      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe970(FUN_005c2570(&mpWindow))));
+      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe970((VObj*)(FUN_005c2570(&mpWindow)))));
       reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = 1;
       reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
       *out = local;
@@ -543,7 +549,7 @@ bool WinEventListener::BoolHandleMessage(unsigned msg, BehaviorMsgData* arg) {
     matchesTarget = (targetWinId == sourceWinId);
   }
   if (matchesTarget) {
-    if (isInitial || (node = static_cast<IBehaviorMsg*>(arg->vtbl.GetAt(0))) == 0) {
+    if (isInitial || (node = static_cast<IBehaviorMsg*>(((void*)((BehaviorMsg*)&arg->vtbl)->GetUnknown(0)))) == 0) {
       clearNode = true;
     } else {
       node = static_cast<IBehaviorMsg*>(node->AsInterface(0xeeee8218));

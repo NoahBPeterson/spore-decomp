@@ -374,9 +374,9 @@ extern "C" void hkPoweredChain_OverwriteVelocityWithExplicitImpulse(int constrai
 extern "C" void hkPoweredChain_ScanAndEnableMotors(hkPoweredChainSolverInfo* info, int* constraintIndexOut,
                                                    int* motorIndexOut, hkReal* maxError,
                                                    hkPoweredChainMotorInfo_s010b_3b20* motorInfo);
-extern "C" void hkPoweredChain_ScanAndDisableMotors(hkPoweredChainSolverInfo* info, int* constraintIndexOut,
+extern "C" void _hkPoweredChain_ScanAndDisableMotors(hkPoweredChainSolverInfo* info, int* constraintIndexOut,
                                                     int* motorIndexOut, hkReal* maxError,
-                                                    hkPoweredChainMotorInfo_s010b_3b20* motorInfo);
+                                                    hkPoweredChainMotorInfo_s010b_3b20* motorInfo) throw(...);
 extern "C" void hkPoweredChain_UpdateLuDecomposition(int constraintIndex, int numConstraints,
                                                      hkPoweredChainMotorInfo_s010b_3b20* motorInfo,
                                                      hkPoweredChainConstraintMatrices_s010b_3b20* matrices);
@@ -1168,7 +1168,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
     constraintIndex = -1;
     motorIndex = -1;
     maxError = 0.0f;
-    hkPoweredChain_ScanAndDisableMotors(&info, &constraintIndex, &motorIndex, &maxError, info.m_motorInfo);
+    _hkPoweredChain_ScanAndDisableMotors(&info, &constraintIndex, &motorIndex, &maxError, info.m_motorInfo);
     while (constraintIndex >= 0) {
         hkPoweredChain_UpdateLuDecomposition(constraintIndex, info.m_numConstraints, info.m_motorInfo,
                                              info.m_matrices);
@@ -1178,7 +1178,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
         constraintIndex = -1;
         motorIndex = -1;
         maxError = 0.0f;
-        hkPoweredChain_ScanAndDisableMotors(&info, &constraintIndex, &motorIndex, &maxError, info.m_motorInfo);
+        _hkPoweredChain_ScanAndDisableMotors(&info, &constraintIndex, &motorIndex, &maxError, info.m_motorInfo);
     }
 
     // Back substitution: vel[i] = velocities[i+1] - m2[i] * vel[i+1], then apply vel[i] as impulses.
@@ -1239,7 +1239,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
 }
 
 // @ 0x010b48b0
-void hkSolver_solveJacobianSchemas(hkSolverInfo_s010b_48b0& info, hkJacobianSchema* schemas, char* accumulators, hkJacobianElement* jacobians, float* temp)
+extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b_48b0& info, hkJacobianSchema* schemas, char* accumulators, hkJacobianElement* jacobians, float* temp) throw(...)
 {
     float savedDamping = info.m_damping;
     float savedTau = info.m_tau;

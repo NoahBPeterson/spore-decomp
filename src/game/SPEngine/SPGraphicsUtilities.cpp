@@ -8,10 +8,12 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
     bool CloseB();  // 0x0087cff0
     char OpenByIdB(int, int);  // 0x0087d2a0
+    bool ReadB(int, int, int);  // 0x0087d030
 };
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
@@ -34,8 +36,8 @@ struct cBumpMapTable {
 };
 struct WuContext;
 WuContext* WU_open();                                                        // 0x006e1d10
-int  __stdcall WU_read(int ctx, int desc, int pixels, int stride);                     // 0x006e1d50
-void* __stdcall WU_close(int ctx, int nColors, int* outPal, int* outCount);            // 0x006e1db0
+extern "C" int  __stdcall WU_read(int ctx, int desc, int pixels, int stride) throw(...);                     // 0x006e1d50
+extern "C" void* __stdcall WU_close(int ctx, int nColors, int* outPal, int* outCount) throw(...);            // 0x006e1db0
 struct cDirectPropertyListCR { };     // 0x006a2660
 extern cDirectPropertyListCR* g_sAppProperties_CR;                           // 0x015fd918
 struct ColorReduceDst { char pad[0x24]; int mCount; unsigned char mPalette[1]; };
@@ -54,17 +56,16 @@ static inline uint32_t Expand565(uint16_t c)
 // ---- items of slice s007c2ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t kDefaultSavePath[];             // 0x013ec468
 extern char gEmptyStr[];                  // 0x01667bac
-extern float gDefaultDelay;                                    // 0x015d1168
+extern "C" float kDefaultFloatValue;                                    // 0x015d1168
 extern void* vtbl_BehaviorMessage[];                            // 0x013eb90c
-extern void* vtbl_MessageRC[];                                   // 0x013eb844
+extern "C" void* vtbl_SlotMessage[];                                   // 0x013eb844
 static inline unsigned DXT_Expand565(unsigned c)
 {
     unsigned t = (c & 0xf800) * 0x20 + (c & 0x1f);
     return (((c & 0x7e0) * 0x20 + ((c & 0x7e0) >> 1)) & 0xff00) + (((t >> 2) + t * 8) & 0xff00ff);
 }
-void* __cdecl operator new(size_t size, const char* tag, int, int, int, int);   // 0x00f473a0
+void* __cdecl operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
-void __cdecl operator_delete_array(void* p);                                    // 0x00f47380
 struct IStream_ {                         // EA::IO::FileStream
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5();
@@ -93,7 +94,6 @@ struct GifInfo {                          // 0x2a70 bytes
 struct GifWriter {                        // local object at +0x44
     char pad[0x40];
     GifWriter();                          // 0x0087cf40
-    void WriteFrame(GifInfo* i, void* data, unsigned w);   // 0x0087d030
     ~GifWriter();                         // 0x0087d260
 };
 struct BitmapSrc {
@@ -112,7 +112,7 @@ static const unsigned kSaveAreaId = 0x011ac198;      // save-area key (an id val
 struct StrBuf {                           // eastl::basic_string<char> in place
     char* mpBegin; char* mpEnd; char* mpCapacity;
     void sprintf(const char* fmt, ...);   // 0x00472fe0
-    ~StrBuf() { if (mpCapacity - mpBegin > 1 && mpBegin) operator_delete_array(mpBegin); }
+    ~StrBuf() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct Prop { int data; char pad[0xc]; unsigned char flags; char pad2; short type; };
 struct IPropList {
@@ -440,7 +440,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                 if (p->flags & 0x30) pf = (float*)p->data;
                 else pf = (float*)(-(unsigned)(p->type != 0) & (unsigned)p);
             } else {
-                pf = &gDefaultDelay;
+                pf = &kDefaultFloatValue;
             }
             delay = *pf;
         }
@@ -477,15 +477,15 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                     dst += info.width;
                 }
                 info.frameIndex = j;
-                gif.WriteFrame(&info, frameBuf, info.width);
+                ((::Stream*)&gif)->ReadB((int)(&info), (int)(frameBuf), info.width);
             }
             if (padEnd) {
                 for (int n = 10; n != 0; --n)
-                    gif.WriteFrame(&info, frameBuf, info.width);
+                    ((::Stream*)&gif)->ReadB((int)(&info), (int)(frameBuf), info.width);
             }
-            operator_delete_array(full);
-            operator_delete_array(reduced);
-            operator_delete_array(frameBuf);
+            operator delete[](full);
+            operator delete[](reduced);
+            operator delete[](frameBuf);
             ((Stream*)&gif)->CloseB();
             stream->Close();
             if (sendMsg) {
@@ -493,7 +493,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                 msg.mId = 0;
                 msg.vftable = vtbl_BehaviorMessage;
                 msg.refCount = 0;
-                msg.vftable = vtbl_MessageRC;
+                msg.vftable = vtbl_SlotMessage;
                 msg.mRCFlags = 0;
                 msg.mId = 0x58b8059;
                 SetMessageString8(&msg, 0, path.mpBegin);

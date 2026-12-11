@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00401b80_b.cpp  ??RFieldSetHash@@QBEIABUFieldSet@@@Z  00401bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401b80_b.cpp  ??RFieldSetEqualTo@@QBE_NABUFieldSet@@0@Z  00401ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401b80_b.cpp  ?SetValue@ResourceKeyAbility@@QAE_NABUResourceKeyValue@@@Z  00401ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

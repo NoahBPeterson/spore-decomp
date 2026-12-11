@@ -15,8 +15,18 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <math.h>
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+struct IP_00bab900;
+struct AgentVector_s00af_b7a0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void Destroy();  // 0x00afb7a0
+};
+struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
+};
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // ---- items of slice s00afab70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -86,7 +96,6 @@ class cActionCircle_s00af_ab70 {
     EA::AutoRefCount_s00af_ab70<cInteractionAgent_s00af_ab70>* mpEnd;     // +0x4
     EA::AutoRefCount_s00af_ab70<cInteractionAgent_s00af_ab70>* mpCapacity;// +0x8
     int mAllocator[2];                              // +0xc
-    void Destroy();                                 // 0xafb7a0
   };
 
   struct SlotVector {
@@ -120,13 +129,11 @@ class cActionCircle_s00af_ab70 {
   void ProjectSlotsOntoPlanet();                        // 0xafaec0
   void ClearSlots();                                    // 0xafafd0
   void RemoveSlotsByReservingId(unsigned int id);       // 0xafb020
-  int FindClosestFreeSlot(const cSPVector3_s00af_ab70* p);         // 0xafa5d0
 };
 }
 namespace SP {
 class cPlanetModel_s00af_ab70 {
  public:
-  float GetRadiusAt(const cSPVector3_s00af_ab70* p);               // 0xb7ef70
 };
 }
 namespace SP {
@@ -165,17 +172,16 @@ static float SlotDist2(const cSPVector3_s00af_ab70& p, const cSPVector3_s00af_ab
   float dz = p.mZ - s.mZ;
   return (dz * dz + dy * dy) + dx * dx;
 }
-void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z,
-                          cActionCircle_s00af_ab70* circle);                 // 0xafb230
-void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z,
-                          cActionCircle_s00af_ab70* circle);                 // 0xafb340
-int* MedianOfThree(int* a, int* b, int* c, DistCtx ctx);          // 0xafb430
-void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx); // 0xafb540
+extern "C" void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z,
+                          cActionCircle_s00af_ab70* circle) throw(...);                 // 0xafb230
+extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z,
+                          cActionCircle_s00af_ab70* circle) throw(...);                 // 0xafb340
+extern "C" int* MedianOfThree_00afb430(int* a, int* b, int* c, DistCtx ctx) throw(...);          // 0xafb430
+extern "C" void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx) throw(...); // 0xafb540
 void HeapSiftUp(int* heap, int start, int pos, int value, DistCtx ctx); // 0xafb6a0
 void ShuffleSlots(int* begin, int* end, void* rng);               // 0xafb8a0
-void HeapSiftDown(int* heap, int start, int size, int hole, int value, DistCtx ctx); // 0xafb8f0
+extern "C" void HeapSiftDown_00afb8f0(int* heap, int start, int size, int hole, int value, DistCtx ctx) throw(...); // 0xafb8f0
 struct RandomLinearCongruential_s00af_ab70 {
-  u32 RandomUint32Uniform(u32 n);                                 // 0xa68fb0
 };
 // ---- items of slice s00afab70 end
 
@@ -194,7 +200,7 @@ float g_fVec88 = 1.0f;           // 0x01567388
 extern float    g_f8c5448;          // 0x01485548
 extern const float kUnsetFloat = -1.0f;   // 0x013eb1bc
 int32_t g_nSlots = 1;           // 0x0156734c
-extern void*    g_pSlotVtable;      // 0x0154df28
+extern void*    g_154df28;      // 0x0154df28
 static const float g_f1_48 = 1.0f;            // 0x01485720  (1.0f)
 struct tFloat4 {
     float       x;
@@ -207,15 +213,15 @@ struct tFloat4 {
     ~tFloat4() {}
 };
 void    __stdcall FUN_00afb0d0(void* pOut, const void* pKey);                   // 0x00afb0d0
-void    __cdecl FUN_00c83c90(void* pDst, void* pEnd, void* pSrc);               // 0x00c83c90
+extern "C" void    __cdecl FUN_00c83c90(void* pDst, void* pEnd, void* pSrc) throw(...);               // 0x00c83c90
 void*   __cdecl FUN_00afa430(void* pFirst, void* pLast, void* pOut);            // 0x00afa430
 void*   __cdecl FUN_00afa380(void* pFirst, void* pLast, void* pOut);            // 0x00afa380
-void*   __cdecl FUN_00afa3f0(void* pFirst, void* pLast, void* pOut);            // 0x00afa3f0
+extern "C" void*   __cdecl FUN_00afa3f0(void* pFirst, void* pLast, void* pOut) throw(...);            // 0x00afa3f0
 void*   __cdecl FUN_00afa4a0(void* pFirst, void* pLast, void* pOut);            // 0x00afa4a0
 void*   __cdecl FUN_00afb430(void* pA, void* pB, void* pC, tFloat4 v1, tFloat4 v2); // 0x00afb430
 void*   __cdecl FUN_00afb540(void* pFirst, void* pLast, int32_t nPivot);        // 0x00afb540
 void    __cdecl FUN_00afc2a0(void** pFirst, void** pLast, void** pLast2, tFloat4 v); // 0x00afc2a0
-void    __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v); // 0x00afc500
+extern "C" void    __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v) throw(...); // 0x00afc500
 void    __cdecl FUN_00afb8f0(int32_t* pBase, int32_t nFirst, int32_t nCount, int32_t nRoot,
                              int32_t nKey, tFloat4 v);                          // 0x00afb8f0
 void    __cdecl FUN_00afbf40(int32_t* pBase, int32_t* pLast, tFloat4 v);        // 0x00afbf40
@@ -364,7 +370,6 @@ public:
     void**  mpCap;                                  // +0x08
 
     void        PushBack(void** ppValue);           // 0x00afc470
-    void        Grow(void* pEnd, void** ppValue);   // 0x00bab900
 };
 // ---- items of slice s00afbaf0 end
 
@@ -718,7 +723,7 @@ long double FUN_00af9dd0(float param_1, int param_2)
 }
 
 // @ 0x00af9e20
-long double FUN_00af9e20(float param_1, int param_2)
+extern "C" long double FUN_00af9e20(float param_1, int param_2) throw(...)
 {
   float step = param_1 * 2.0f;
   float f = step;
@@ -790,7 +795,7 @@ void SP::cActionCircle_s00af_9aa0::tSlot::Clear()
 }
 
 // @ 0x00afa0c0
-void FUN_00afa0c0(cSPVector3_s00af_9aa0* dst, const cSPVector3_s00af_9aa0* a, const cSPVector3_s00af_9aa0* b, const cSPVector3_s00af_9aa0* c)
+extern "C" void FUN_00afa0c0(cSPVector3_s00af_9aa0* dst, const cSPVector3_s00af_9aa0* a, const cSPVector3_s00af_9aa0* b, const cSPVector3_s00af_9aa0* c) throw(...)
 {  cSPVector3_s00af_9aa0* __restrict d = dst;
   const cSPVector3_s00af_9aa0* __restrict pa = a;
   const cSPVector3_s00af_9aa0* __restrict pb = b;
@@ -1015,7 +1020,7 @@ int SP::cActionCircle_s00af_ab70::FindSlotByAgent(cGameData_s00af_ab70* agent)
 // @ 0x00afad70
 SP::cActionCircle_s00af_ab70::tSlot* SP::cActionCircle_s00af_ab70::FindClosestFreeSlotPtr(const cSPVector3_s00af_ab70* p)
 {
-  int index = FindClosestFreeSlot(p);
+  int index = ((SP::cActionCircle_s00af_9aa0*)this)->FindClosestFreeSlot((SP::cSPVector3_s00af_9aa0 const*)p);
   if ((unsigned int)index >= (unsigned int)mSlots.GetSize()) return 0;
   return &mSlots.mpBegin[index];
 }
@@ -1047,7 +1052,7 @@ void SP::cActionCircle_s00af_ab70::ProjectSlotsOntoPlanet()
     local.mX = local.mX * inv;
     local.mY = local.mY * inv;
     local.mZ = local.mZ * inv;
-    float radius = model->GetRadiusAt(&local) + mAltitude;
+    float radius = ((::cPlanetModel_s00b7_ea80*)model)->GetRadiusAt((unsigned int)(&local)) + mAltitude;
     s->mPos.mX = local.mX * radius;
     s->mPos.mY = local.mY * radius;
     s->mPos.mZ = local.mZ * radius;
@@ -1109,7 +1114,7 @@ void __stdcall CopyAllocNode(const AllocNode* src)
 }
 
 // @ 0x00afb230
-void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle)
+extern "C" void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle) throw(...)
 {
   if (begin == end) return;
   for (int* it = begin + 1; it != end; ++it) {
@@ -1136,7 +1141,7 @@ void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z, cActi
 }
 
 // @ 0x00afb340
-void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle)
+extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle) throw(...)
 {
   for (; begin != end; ++begin) {
     int value = *begin;
@@ -1164,7 +1169,7 @@ void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z, cActi
 }
 
 // @ 0x00afb430
-int* MedianOfThree(int* a, int* b, int* c, DistCtx ctx)
+extern "C" int* MedianOfThree_00afb430(int* a, int* b, int* c, DistCtx ctx) throw(...)
 {
   const cActionCircle_s00af_ab70::tSlot* sa = &ctx.mCircle->mSlots.mpBegin[*a];
   float dza = ctx.mP.mZ - sa->mPos.mZ;
@@ -1187,7 +1192,7 @@ int* MedianOfThree(int* a, int* b, int* c, DistCtx ctx)
 }
 
 // @ 0x00afb540
-void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx)
+extern "C" void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx) throw(...)
 {
   const cActionCircle_s00af_ab70::tSlot* pivot = &ctx.mCircle->mSlots.mpBegin[pivotIndex];
   while (true) {
@@ -1264,7 +1269,7 @@ void ShuffleSlots(int* begin, int* end, void* rng)
 {
   RandomLinearCongruential_s00af_ab70* random = (RandomLinearCongruential_s00af_ab70*)rng;
   for (int* it = begin + 1; it < end; ++it) {
-    u32 idx = random->RandomUint32Uniform((u32)(it - begin) + 1);
+    u32 idx = ((EA::Random::RandomLinearCongruential*)random)->RandomUint32Uniform((u32)(it - begin) + 1);
     int* p = &begin[idx];
     int tmp = *it;
     *it = *p;
@@ -1273,7 +1278,7 @@ void ShuffleSlots(int* begin, int* end, void* rng)
 }
 
 // @ 0x00afb8f0
-void HeapSiftDown(int* heap, int start, int size, int hole, int value, DistCtx ctx)
+extern "C" void HeapSiftDown_00afb8f0(int* heap, int start, int size, int hole, int value, DistCtx ctx) throw(...)
 {
   float x = ctx.mP.mX, y = ctx.mP.mY, z = ctx.mP.mZ;
   int right;
@@ -1334,7 +1339,7 @@ SP::cActionCircle_s00af_ab70::cActionCircle_s00af_ab70()
 SP::cActionCircle_s00af_ab70::~cActionCircle_s00af_ab70()
 {
   mSlots.Destroy();
-  mAgents.Destroy();
+  ((::AgentVector_s00af_b7a0*)&mAgents)->Destroy();
 }
 
 // @ 0x00afbaf0
@@ -1347,7 +1352,7 @@ cActionCircle::cActionCircle()
     mfField4c = g_f2f1c;
     mfField48 = g_f1_48;
     mnField40 = 1;
-    mpField3c = &g_pSlotVtable;
+    mpField3c = &g_154df28;
     mnField44 = 0;
     mSlots2.mpBegin = 0;
     mSlots2.mpCap = 0;
@@ -1602,11 +1607,11 @@ void cPtrVec::PushBack(void** ppValue)
         }
         return;
     }
-    Grow(p, ppValue);
+    ((::V_00bab900*)this)->f((IP_00bab900*)(p), (*(IP_00bab900 const*)(ppValue)));
 }
 
 // @ 0x00afc4b0
-bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey)
+extern "C" bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey) throw(...)
 {
     void** p = (void**)pVec[0];
     void** pEnd = (void**)pVec[1];
@@ -1637,7 +1642,7 @@ bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey)
 }
 
 // @ 0x00afc500
-void __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v)
+extern "C" void __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v) throw(...)
 {
     uint32_t nBytes = (uint32_t)((char*)pLast - (char*)pFirst) & 0xFFFFFFFC;
     while ((int32_t)nBytes > 0x70 && nLimit > 0) {
@@ -1898,3 +1903,10 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 		angle = angle + step;
 	}
 }
+
+// globals this file uses, with the values the game starts with
+float g_quatIdent[4] = { 0.0f, 0.0f, 0.0f, 1.0f };  // 0x0156737c
+float g_defCenter[3];  // 0x0167aec4
+float g_defFacing[4];  // 0x0167af08
+cSPVector3_s00af_d1c0 g_defaultAxis;  // 0x0167af18
+cSPVector3_s00af_d1c0 g_defaultAxisAlt;  // 0x0167af24

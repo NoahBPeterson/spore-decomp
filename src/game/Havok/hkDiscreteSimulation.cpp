@@ -269,7 +269,7 @@ virtual void v2c();
                       void (*collideFunc)(void* pair, void* input, void* output));  // 0x01099be0
     void FUN_01099cb0(void* entities, int numEntities, void* world);              // 0x01099cb0
 };
-void _hkAgentNnMachine_InvalidateTimInAgent(void* entry, const void* sibling);   // 0x010fba10
+extern "C" void hkAgentNnMachine_InvalidateTimInAgent(void* entry, const void* sibling) throw(...);   // 0x010fba10
 typedef void (*hkCollideFunc)(void* pair, void* input, void* output);   // 0x01099670 as passed by the caller
 // ---- items of slice s01098e50 end
 
@@ -292,7 +292,7 @@ typedef void (*hkCollideFunc)(void* pair, void* input, void* output);   // 0x010
 void hkDiscreteSimulation::processAgentResetCollisionInformation(void* entry, const void* input, void* output)
 {
     (void)output;
-    _hkAgentNnMachine_InvalidateTimInAgent(entry, input);
+    hkAgentNnMachine_InvalidateTimInAgent(entry, input);
 }
 
 // @ 0x01099690
