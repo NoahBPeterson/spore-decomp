@@ -2582,16 +2582,12 @@ struct Obj {
     bool OnClear(int arg);      // 0x40e9c0 (message 0x029D252F)
     bool OnReset(int arg);      // 0x40eab0 (message 0x02458018)
     bool OnA(int arg);          // 0x40e5b0
-    bool Fn40eb70();
-    bool Fn40f110();
     bool Fn40f3f0(int);
     bool Fn40f4a0(int);
     bool Fn40f820(int);
     bool Fn40fc00(int);
     bool Fn40fe00(int);
     bool Fn4103c0(int);
-    bool Fn410dd0(int);
-    bool Fn410f90(int);
 };
 struct Dispatcher {   // this = Obj + 4 (second base)
     char pad[0x255];
@@ -4274,14 +4270,14 @@ struct SlotC { uint32_t p[5]; void __thiscall Reserve(int n); };
 struct SlotD { uint32_t p[5]; void __thiscall Reserve(int n); };
 struct SlotE { uint32_t p[5]; void __thiscall Reserve(int n); };
 struct Task;
-struct Request { uint32_t pad[7]; uint32_t f1c; void __thiscall Dispatch(Task* t); };
+struct Updater;
 struct Task {
     uint32_t pad[9];
     Owner_s0041_9000* owner;
     uint32_t pad2;
     uint32_t f2c;
     SlotA a; SlotB b; SlotC c; SlotC c2; SlotA a2; SlotD d; SlotE e;
-    void __thiscall Prepare(Request* req);
+    void __thiscall Prepare(Updater* req);
 };
 struct TimeBudget {
     uint32_t pad[6];
@@ -6413,7 +6409,7 @@ struct RequestState {
 struct Updater {
     char        pad0[0x18];
     uint32_t    flags18;                    // +0x18
-    char        pad1c[4];
+    uint32_t    f1c;                        // +0x1c
     uint16_t    flags20;                    // +0x20
     char        pad22[2];
     Scene*      scene;                      // +0x24
@@ -8834,18 +8830,18 @@ bool Dispatcher::Handle(uint32_t id, int arg)
     switch (id) {
     case 0x29D252F: return OBJ->OnClear(arg);
     case 0x2458018: return OBJ->OnReset(arg);
-    case 0x67B65F1: return OBJ->Fn40eb70();
-    case 0x67B65F2: return OBJ->Fn40f110();
+    case 0x67B65F1: return ((EditorPartList*)OBJ)->ProcessBatch();
+    case 0x67B65F2: return ((EditorPartList*)OBJ)->Rescan();
     case 0x245801E: return OBJ->Fn40f3f0(arg);
     case 0x522264D: return OBJ->Fn40f4a0(arg);
     case 0x52DEB99: return OBJ->Fn40f820(arg);
     case 0x5302B02: return OBJ->Fn40fc00(arg);
     case 0x530781E: return OBJ->Fn40fe00(arg);
     case 0x52DEB9E: return OBJ->Fn4103c0(arg);
-    case 0x29D3C4C: return OBJ->Fn410dd0(arg);
+    case 0x29D3C4C: return ((EditorHost*)OBJ)->OnUpdate(arg);
     case 0x29D57F4:
         if (enabled)
-            return OBJ->Fn410f90(arg);
+            return ((EditorHost2*)OBJ)->OnFrame(arg);
         else
             return false;
         break;
@@ -10544,7 +10540,7 @@ char LoadTask::Run(Finisher* fin)
 }
 
 // 0x00419690: not byte-exact; the byte-exact version is the lifted one in match/slices/s00419690/s00419690.cpp
-void __thiscall Task::Prepare(Request* req)
+void __thiscall Task::Prepare(Updater* req)
 {
     f2c = 0;
     Owner_s0041_9000* o = owner;
