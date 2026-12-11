@@ -8,6 +8,7 @@
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
+void operator delete[](void*);  // 0x00f47380
 struct CursorResource;
 bool __stdcall LoadCursorFromFile(wchar_t const*, CursorResource*);  // 0x008026b0
 

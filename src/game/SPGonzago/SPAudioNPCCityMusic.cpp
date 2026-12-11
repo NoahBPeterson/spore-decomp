@@ -14,6 +14,7 @@ extern "C" char g_1488224[];
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/Audio/cMixModeManager.h"
+void operator delete[](void*);  // 0x00f47380
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00eaa9a0 begin (TODO(rewrite): local stubs, replace by canonical classes)

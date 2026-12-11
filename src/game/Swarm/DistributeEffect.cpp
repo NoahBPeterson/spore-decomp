@@ -101,8 +101,8 @@ extern const Vec3f kVector3Zero;                             // 0x0167827c
 extern const Mat33f kMatrix3Identity;                        // 0x01678328
 extern const float kDegToRad;                                // 0x01678314
 static const float kQuarter = 0.25f;                                 // 0x013eb8a0
-extern const float kRingAngleOffset4;                        // 0x014853e0
-extern const float kRingAngleOffset6;                        // 0x0147b9f0
+static const float kRingAngleOffset4 = 4.0f;                        // 0x014853e0
+static const float kRingAngleOffset6 = 6.0f;                        // 0x0147b9f0
 extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 
 // Retail heap & random helpers

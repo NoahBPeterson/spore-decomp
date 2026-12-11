@@ -237,13 +237,13 @@ namespace SP {
 Vec3* FUN_0059aed0(Vec3* out, const void* basis, void* x);        // 0x0059aed0
 }
 namespace SP {
-extern const float kEps_13ec4b8;   // 0x13ec4b8
+static const float kEps_13ec4b8 = 1e-08f;   // 0x13ec4b8
 }
 namespace SP {
 extern const float kZero;          // 0x1485378
 }
 namespace SP {
-extern const float kFive;          // 0x1486110
+static const float kFive = 5.0f;          // 0x1486110
 }
 namespace SP {
 extern const char  gBasis_169ee04[];   // 0x169ee04

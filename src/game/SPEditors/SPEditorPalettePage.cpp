@@ -246,7 +246,7 @@ class cSPPalettePage_s005c_7500 : public cSPPalettePageBase_s005c_7500 {
 };
 }
 namespace SP {
-extern float g_one;  // 0x01485720
+static const float g_one = 1.0f;  // 0x01485720
 }
 namespace SP {
 struct SwatchInfo {

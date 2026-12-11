@@ -7,6 +7,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s0091a680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cWString {

@@ -818,3 +818,12 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 	mMoneyFormatString.Load(tableId, kMoneyFormatInstanceId, 0);
 	mUiSpaceName.Load(0x2db6dad3, kUiSpaceNameInstanceId, 0);
 }
+
+extern char gTerraformTuning[];
+namespace SP { void* GetTerraformTuning(); }
+
+// @ 0x01049a10
+void* SP::GetTerraformTuning()
+{
+    return gTerraformTuning;
+}

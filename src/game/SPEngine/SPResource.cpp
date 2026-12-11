@@ -18,6 +18,7 @@ extern LRUCacheStorage sLRUCaches[11]; // 0x016032a8, 11 cache slots of stride 0
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
+void operator delete[](void*);  // 0x00f47380
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 struct Pair8;
 void fill_pair8(Pair8*, Pair8*, Pair8 const*);  // 0x00a52da0

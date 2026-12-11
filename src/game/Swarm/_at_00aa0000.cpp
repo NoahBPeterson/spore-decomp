@@ -14,6 +14,7 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 void* ReadIntVector(void*, void*);  // 0x007d27d0
@@ -33,10 +34,10 @@ extern "C" const float  g_axis_y[3];      // 0x1678f48
 static const float g_one = 1.0f;            // 0x1485720
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
-extern "C" const float  g_minf;           // 0x13f0620
-extern "C" const float  g_maxf;           // 0x1418f90
+static const float g_minf = 10000.0f;           // 0x13f0620
+static const float g_maxf = -10000.0f;           // 0x1418f90
 extern "C" const float  g_half;           // 0x1565420
-extern "C" const double g_neg_one;        // 0x1454410
+static const double g_neg_one = -1.0;        // 0x1454410
 
 // ---- items of slice s00aa0030 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char uchar;
@@ -81,11 +82,11 @@ extern "C" const float  g_axis_x[3];      // 0x1678f44
 extern "C" const float  g_axis_y[3];      // 0x1678f48
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
-extern "C" const float  g_minf;           // 0x13f0620
-extern "C" const float  g_maxf;           // 0x1418f90
+// 0x13f0620
+// 0x1418f90
 extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
 extern "C" const float  g_half;           // 0x1565420
-extern "C" const double g_neg_one;        // 0x1454410
+// 0x1454410
 struct GObj {
     // 0x000 vtable ptr
     // 0x004 vtable ptr (second base)

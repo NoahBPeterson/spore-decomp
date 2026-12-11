@@ -53,6 +53,7 @@ using SP::cPropertyList;
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 void*         NounManager();                                  // 0x00b3d300
 void* PlanetModel();                                 // 0x00b3d350
 void*         SimTicker();                                    // 0x00b3d330
@@ -8576,4 +8577,12 @@ void FUN_0135db90()
     g_0157f434 = T("mPlayerSpearOrnaments", 0x681efbau, 0x258, fn_00692ca0, fn_00cd6680, fn_00cd6f60, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, fn_00ac8050);
     g_0157f470 = T("mNPCSpearOrnaments", 0x681efbbu, 0x2a8, fn_00692ca0, fn_00cd6680, fn_00cd6f60, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, fn_00ac8050);
     g_0157f4ac = T("mbMatingAllowed", 0x68c86b2u, 0x3a3, fn_00692ca0, fn_00ac8750, fn_00ac8780, fn_00693090, fn_00694fa0, fn_00b1fbf0, fn_0057ce00);
+}
+
+namespace SP { void* TribeModeStrategy(); }
+
+// @ 0x00cd40b0
+void* SP::TribeModeStrategy()
+{
+    return gpTribeModeObject;
 }

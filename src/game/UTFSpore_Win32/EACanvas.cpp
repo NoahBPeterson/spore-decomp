@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall SetWindowTextW(void* hwnd, const wchar_t* text);

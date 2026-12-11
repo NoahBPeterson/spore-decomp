@@ -13,6 +13,7 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* 
 #include <string.h>
 #include <math.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
 EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80

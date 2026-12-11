@@ -7,6 +7,7 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00cecf10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Property {

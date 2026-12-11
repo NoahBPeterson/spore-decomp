@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include <string.h>
 #include "rw/audio/core/System.h"
+void operator delete[](void*);  // 0x00f47380
 struct Row;
 void NegateRows(Row*);  // 0x011675c0
 

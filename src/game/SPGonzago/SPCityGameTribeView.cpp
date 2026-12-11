@@ -41,7 +41,7 @@ using SP::cGonzagoTimer;
 // ---- items of slice s00e93c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t  gGameModeSentinel;                           // 0x01654c04
 extern const float    kZeroPoint999;                         // 0x01486cd8  (0.999f)
-extern const float    kEpsilon;                              // 0x013ec4b8  (1e-8f)
+static const float kEpsilon = 1e-08f;                              // 0x013ec4b8  (1e-8f)
 static const float kQuarter = 0.25f;                              // 0x013ec480  (0.2f)
 extern const float kOneThousandTwentyFour = 1024.0f;                // 0x013ef574  (1024.0f)
 static const float kTwenty = 20.0f;                               // 0x013eecd8  (20.0f)

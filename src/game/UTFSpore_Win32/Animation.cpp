@@ -9,6 +9,7 @@ extern "C" char g_1440250[];
 #include "game/types.h"
 #include <string.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 

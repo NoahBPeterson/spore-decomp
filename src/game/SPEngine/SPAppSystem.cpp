@@ -132,6 +132,8 @@ void* __cdecl memcpy(void*, const void*, size_t);
 void operator_delete__(void* p); // 0x00f47380
 }
 
+void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
+void* operator_new(uint32_t sz, void* alloc, int a, int b, int c, int d);
 void* operator new(unsigned int sz, void* alloc, int a, int b, int c, int d); // 0x00f473a0
 void* operator new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 void operator delete(void* p, const char* name, int a, int b, int c, int d); // 0x00f47410
@@ -168,6 +170,7 @@ struct AppSystemIface {
 };
 AppSystemIface* SP_AppSystem();
 
+void FreeWString(void* p);
 struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -177,7 +180,7 @@ struct WString {
     WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
     ~WString() {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            operator delete[](mpBegin);
+            FreeWString(mpBegin);
     }
     void RangeInitialize(const wchar_t* p);
     void assign(const wchar_t* first, const wchar_t* last);
@@ -288,6 +291,7 @@ struct JobStopwatch {
 void SetAsyncResourceManagerGlobal(int); // 0x008d5d10
 void RegisterAsyncResourceManager(int);  // 0x0067e090
 void ShutdownAsyncResourceManager();     // 0x006ae940
+void SetGarbageFlag(int);                // 0x00762f00
 void DrainFreeQueue();                   // 0x0068c460
 void RegisterAppObj(int);                // 0x0067df00
 void RegisterAppStateMgr(int);           // 0x0067df30
@@ -435,11 +439,16 @@ void __cdecl RegisterLocaleManager(void*);
 void* __cdecl CreateCommandServer();
 void __cdecl RegisterCommandServer(void*);
 void __cdecl RegisterTelemetry(void*);
+void __cdecl InitAppPropertiesEarly();
 void* __cdecl CreatePropertyManager();
 void __cdecl RegisterPropertyManager(void*);
 void __cdecl SetSocketsManager(void*);
 AppInit::SocketsGlobal* __cdecl GetSocketsManager();
 AppInit::SSLManager* __cdecl GetSSLManager();                      // 0x0094f0d0
+void __cdecl SetSaveAreaFlag(bool);
+AppInit::cSaveArea* __cdecl GetSaveArea(uint32_t id);              // 0x006b1f90
+void __cdecl RemoveSaveArea(uint32_t id);
+void __cdecl SaveNamedResource(cPropertyList* prefs, const wchar_t* name, AppInit::cResourceHolder* area); // 0x006b4010
 void __cdecl RegisterPreferences(void*);
 void __cdecl RegisterPackManager(void*);
 void __cdecl SetInputManagerGlobal(void*);
@@ -447,12 +456,14 @@ void __cdecl RegisterInputManager(void*);
 void __cdecl RegisterCanvas(void*);
 void __cdecl SetDropTargetSlot(void* dropTarget, void* slot);
 AppInit::cGraphicsSystem* __cdecl CreateGraphicsSystem();
+void __cdecl ShowFatalAlert(const char* msg, int code, int a, int b);
 void __cdecl InitAudioSystemA(int);
 void __cdecl InitAudioSystemB(int);
 AppInit::cAppStateManager* __cdecl CreateAppStateManager();
 void __cdecl RegisterAppStateManager(void*);
 AppInit::cConfigManager* __cdecl CreateConfigManager();
 void __cdecl RegisterConfigManager(void*);
+void __cdecl PostAppConfigInit();
 void __cdecl RegisterAppSystemGlobal(void*);
 AppInit::SSLFileSystemGlobal gSSLFileSystem;                       // 0x0153fb2c
 
@@ -525,7 +536,7 @@ inline WStr::WStr(const WStr& o) {
     size_t cap = n + 1;
     wchar_t* p;
     if (cap > 1) {
-        p = (wchar_t*)operator new[](cap * 2, (char const*)("App"), 0, 0, (char const*)kEastlAllocFile, 0xd1);
+        p = (wchar_t*)operator_new(cap * 2, "App", 0, 0, kEastlAllocFile, 0xd1);
         mpCapacity = p + cap;
     } else {
         p = gEmptyWStr;
@@ -552,18 +563,23 @@ namespace File { bool Exists(const wchar_t* path); }
 void __cdecl SetDirFromID(uint32_t id, const wchar_t* path, int flags); // 0x00688bb0
 bool __cdecl GetDirOverride(uint32_t id, WStr* out, int flags);          // 0x00688830
 const wchar_t* __cdecl GetPluginsDir();                                  // 0x00688cd0
+bool __cdecl FindDirectoryUp(WStr* path);                                // 0x006baec0
 bool __cdecl RegistryGetString(uint32_t hive, const wchar_t* key, const wchar_t* val, WStr* out); // 0x006ab840
 char __cdecl GetElemWStr(int idx, WStr* out);                            // 0x00686250
 bool __cdecl HasWorldLayoutFlag(int b);                                  // 0x00685520
+void __cdecl ResolvePath(wchar_t* out, const wchar_t* name, const wchar_t* dir, int n); // 0x009309b0
+void __cdecl GetSystemPath(int id, wchar_t* out, int flags);             // 0x009323c0
 void __cdecl EnsureDirectoryExists(const wchar_t* path);                 // 0x00932ae0
 const wchar_t* __cdecl EntryFindFirst(const wchar_t* dir, const wchar_t* mask, int a, int b); // 0x0092e730
 int __cdecl EntryFindNext(const wchar_t* entry, int a);                  // 0x0092e8e0
+void __cdecl EntryFindFinish(const wchar_t* entry);                      // 0x0092e9b0
 
 struct PluginRegistry {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void Load(const wchar_t* path, int flag); // +0x10
 };
 struct RCObj { virtual int AddRef(); virtual int Release(); };
+RCObj** __cdecl RCCopyBackward(RCObj** first, RCObj** last, RCObj** destEnd); // 0x00ac97a0
 struct RCVec {
     RCObj** mpBegin;
     RCObj** mpEnd;
@@ -643,8 +659,10 @@ void  SetResourceManagerGlobal(IResMgr* p);          // 0x008de1b0
 void  RegisterResourceManager(IResMgr* p);           // 0x0067dec0
 void  SetAsyncResMgrGlobal(IAsyncResMgr* p);         // 0x008d5d10
 void  RegisterAsyncResMgrGlobal(IAsyncResMgr* p);    // 0x0067e090
+IPlainRes* CreatePlainResourceFactory();             // 0x007f18e0
 void  InitPreAppSubsystems();                        // 0x00761190
 void  InitResourceSystem(IResMgr* p);                // 0x006adc90
+IRefObj* CreateApp();                                // 0x007d8dc0
 void  RegisterApp(IRefObj* p);                       // 0x0067df00
 IRefObj* CreateCheatManager();                       // 0x0067fb50
 void  RegisterCheatManager(IRefObj* p);              // 0x0067e030
@@ -867,6 +885,7 @@ void* sk_new_null();
 void free_string(void* str);
 int strcmp(const char* a, const char* b);
 const void* BIO_s_file(void);
+BIO* BIO_new(const void* type);
 int BIO_read(BIO* b, void* data, int len);
 void EVP_MD_CTX_init(void* ctx);
 int EVP_MD_CTX_cleanup(void* ctx);
@@ -1017,7 +1036,7 @@ int cAppSystem::PreShutdown()
         SetAsyncResourceManagerGlobal(0); RegisterAsyncResourceManager(0); ShutdownAsyncResourceManager();
         VC0(mAsyncResourceManager, 4); mAsyncResourceManager = 0;
     }
-    if (mGarbageMan) { SetFlag1630180(0); DrainFreeQueue(); }
+    if (mGarbageMan) { SetGarbageFlag(0); DrainFreeQueue(); }
     VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdA);
     VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdB);
     ShutdownCheatManager();
@@ -1164,7 +1183,7 @@ bool cAppSystem::Init(CommandLine* cmd)
     }
 
     gAppProperties->AddRef();
-    FUN_006bae50();
+    InitAppPropertiesEarly();
     SetRef(mPropertyManager, (AppInit::cPropertyManager*)CreatePropertyManager());
     {
         AppInit::cPropertyManager* pm = mPropertyManager;
@@ -1185,7 +1204,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     SetSaveAreaFlag(mDevDirs == false);
     SP_CreateDefaultSaveAreas();
-    AppInit::cSaveArea* area = (AppInit::cSaveArea*)SP_GetSaveArea(0x11ac192);
+    AppInit::cSaveArea* area = GetSaveArea(0x11ac192);
     Key key;
     key.mInstance = 0xd9bd3ca1;
     key.mType = 0xb1b104;
@@ -1222,7 +1241,7 @@ bool cAppSystem::Init(CommandLine* cmd)
     if (mPreferences) {
         const Variant* prop2;
         if (mPreferences->GetProperty(0x43f2ae3, &prop2) && prop2->mTypeId == 1 && *((WatcherVariant*)prop2)->GetBool()) {
-            FUN_006b2400(0x11ac1ac);
+            RemoveSaveArea(0x11ac1ac);
             mPreferences->RemoveProperty(0x43f2ae3);
             savePrefs = true;
         }
@@ -1237,14 +1256,14 @@ bool cAppSystem::Init(CommandLine* cmd)
         if (((AppInit::cPropertyManager*)mPropertyManager)->GetPropertyList(0x4483e856, 0, &defaults.mpObject))
             mPreferences->Copy(defaults.mpObject);
         else
-            FUN_006bb1c0("Could not find the default preferences.\n\nThe data directory is missing or corrupt.", 0x3ec, 0, 0);
+            ShowFatalAlert("Could not find the default preferences.\n\nThe data directory is missing or corrupt.", 0x3ec, 0, 0);
         VariantUInt v(&gPrefsVersion);
         mPreferences->SetProperty(0x4754439, *(const Variant*)&v);
         savePrefs = true;
     }
     if (savePrefs && area) {
         cPropertyList* prefs = mPreferences;
-        SP_SaveNamedResource((KeyRef6*)prefs, L"Preferences", (Res6*)((AppInit::cResourceHolder*)area));
+        SaveNamedResource(prefs, L"Preferences", (AppInit::cResourceHolder*)area);
     }
     {
         cPropertyList* prefs2 = mPreferences;
@@ -1278,7 +1297,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     SetRef(mGraphicsSystem, CreateGraphicsSystem());
     if (!mGraphicsSystem->Start()) {
-        FUN_006bb1c0("Could not start the renderer.\nPlease ensure your display is set to 32 bits.", 0x3e9, 2, 0);
+        ShowFatalAlert("Could not start the renderer.\nPlease ensure your display is set to 32 bits.", 0x3e9, 2, 0);
         return false;
     }
 
@@ -1302,7 +1321,7 @@ bool cAppSystem::Init(CommandLine* cmd)
         gAppProperties->SetBoolProperty(0xd77e97, true);
     if (cmd->FindSwitch(L"noVSync", 0, 0, 0) != -1)
         gAppProperties->SetBoolProperty(0xd77e97, false);
-    FUN_006b4730();
+    PostAppConfigInit();
     RegisterAppSystemGlobal(this);
     return true;
 }
@@ -1385,7 +1404,7 @@ void QuitCheat::Execute(cArguments* args)
     long v = 0;
     if (count > 0)
         v = atol(argv[0]);
-    MsgObj* m = (MsgObj*)operator new[](0x40, (char const*)&gAllocator_13ebc58, 0, 0, 0, 0);
+    MsgObj* m = (MsgObj*)operator_new(0x40, &gAllocator_13ebc58, 0, 0, 0, 0);
     if (m) {
         m->f30 = 0;
         m->vt = &gVtbl_13eb90c;
@@ -1407,8 +1426,10 @@ struct cViewerLocal {
     void Run();                                 // 0x007c3ba0
     void Destroy();                             // 0x007c4000
 };
+bool __cdecl TryGetUIntProperty(void* props, uint32_t id, int* out);   // 0x00410370
 bool __cdecl GetBoolProperty(void* props, uint32_t id, char* out);     // 0x00407190
 void __cdecl AutomateEntry(CommandLine* cmd, char* out);               // 0x007db570
+void __cdecl ReportFatal(const char* msg, unsigned code, unsigned severity, const char* extra); // 0x006bb1c0
 bool __cdecl ResetVertexShader();                                      // 0x011f8160
 void __cdecl RestoreVertexShader();                                    // 0x011f81d0
 void __cdecl ShowRaster(void* raster);                                 // 0x011f8120
@@ -1421,7 +1442,7 @@ bool cAppSystem::Configure(CommandLine* cmd)
     VC1(mCanvas, 0x50, 0);
     void* graphics = GetCursorManager();
     if (graphics && !((bool (__thiscall*)(void*, int, int, int, int))(*(void***)graphics)[0x14 / 4])(graphics, 0x280, 0x1e0, 0, 0)) {
-        FUN_006bb1c0("Could not create the Graphics Device.\nDirect X is unavailable.", 0x3ea, 2, 0);
+        ReportFatal("Could not create the Graphics Device.\nDirect X is unavailable.", 0x3ea, 2, 0);
         return false;
     }
     if (!((bool (__thiscall*)(void*))(*(void***)mConfigManager)[0x28 / 4])(mConfigManager))
@@ -1439,12 +1460,12 @@ bool cAppSystem::Configure(CommandLine* cmd)
     mode.flag = 0;
     int minWidth = 0;
     int minHeight = 0;
-    TryGetUIntProperty((IPropertyMap*)properties, 0x38d0a06, (unsigned int*)&width);
-    TryGetUIntProperty((IPropertyMap*)properties, 0x38d0a07, (unsigned int*)&height);
-    TryGetUIntProperty((IPropertyMap*)properties, 0x38d0a08, (unsigned int*)&third);
+    TryGetUIntProperty(properties, 0x38d0a06, &width);
+    TryGetUIntProperty(properties, 0x38d0a07, &height);
+    TryGetUIntProperty(properties, 0x38d0a08, &third);
     GetBoolProperty(properties, 0x38d0a09, &mode.flag);
-    TryGetUIntProperty((IPropertyMap*)properties, 0x46c0c15, (unsigned int*)&minWidth);
-    TryGetUIntProperty((IPropertyMap*)properties, 0x46c0c16, (unsigned int*)&minHeight);
+    TryGetUIntProperty(properties, 0x46c0c15, &minWidth);
+    TryGetUIntProperty(properties, 0x46c0c16, &minHeight);
 
     WStr sizeSwitch;
     int parsedWidth;
@@ -1534,14 +1555,14 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
             }
         } else if (dataDir.empty()) {
             dataDir.appendC(L"Data/");
-            if (!FUN_006baec0(&dataDir)) dataDir.appendC(L"./");
+            if (!FindDirectoryUp(&dataDir)) dataDir.appendC(L"./");
         }
     }
     if (!useRegistry) {
         if (cmd->FindSwitch(L"baseGame", 0, 0, 0) != -1) mBaseGameMode = true;
         if (mBaseGameMode) {
             dataDir.assignC(L"BaseData");
-            if (!FUN_006baec0(&dataDir) && !dataDir.empty()) {
+            if (!FindDirectoryUp(&dataDir) && !dataDir.empty()) {
                 *dataDir.mpBegin = 0;
                 dataDir.mpEnd = dataDir.mpBegin;
             }
@@ -1562,19 +1583,19 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
             configDir.assign(reg.mpBegin, reg.mpEnd);
         } else {
             configDir.assignC(L"Data/");
-            if (!FUN_006baec0(&configDir)) configDir.appendC(L"./");
+            if (!FindDirectoryUp(&configDir)) configDir.appendC(L"./");
         }
     } else {
         if (mBaseGameMode) {
             configDir.assignC(L"BaseData/");
-            if (!FUN_006baec0(&configDir)) configDir.appendC(L"Data/");
-            if (!FUN_006baec0(&configDir)) configDir.appendC(L"./");
+            if (!FindDirectoryUp(&configDir)) configDir.appendC(L"Data/");
+            if (!FindDirectoryUp(&configDir)) configDir.appendC(L"./");
         } else {
             configDir.assignC(L"Data/");
-            if (!FUN_006baec0(&configDir)) configDir.appendC(L"./");
+            if (!FindDirectoryUp(&configDir)) configDir.appendC(L"./");
         }
     }
-    EA::IO::FUN_009309b0(cfgBuf, L"Config/", configDir.mpBegin, 4);
+    ResolvePath(cfgBuf, L"Config/", configDir.mpBegin, 4);
     SetDirFromID(0xa0214f, cfgBuf, 0);
 
     WStr userDir(L"UserData/");
@@ -1605,7 +1626,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     bool skip = false;
     if (cmd->FindSwitch(L"dataBaseDir", 0, (eastl::string16*)&dbDir, 0) == -1 && mDevDirs && !mBaseGameMode) {
         dbDir.appendC(L"BaseData");
-        if (!FUN_006baec0(&dbDir)) {
+        if (!FindDirectoryUp(&dbDir)) {
             if (!dbDir.empty()) {
                 *dbDir.mpBegin = 0;
                 dbDir.mpEnd = dbDir.mpBegin;
@@ -1642,7 +1663,7 @@ bool cAppSystem::LoadPlugins()
                 mPluginLibraries.Load(full.mpBegin, 1);
             }
         } while (EntryFindNext(name, 0));
-        EntryFindFinish((EntryFindData*)name); // 0x0092e9b0
+        EntryFindFinish(name); // 0x0092e9b0
     }
     return true;
 }
@@ -1658,7 +1679,7 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
             *pEnd = pEnd[-1];
             if (*pEnd) (*pEnd)->AddRef();
         }
-        FUN_00ac97a0(position, mpEnd - 1, mpEnd);
+        RCCopyBackward(position, mpEnd - 1, mpEnd);
         RCObj* nv = *pValue;
         RCObj* old = *position;
         if (nv != old) {
@@ -1671,7 +1692,7 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
     }
     size_t n = mpEnd - mpBegin;
     size_t newCap = n ? n * 2 : 1;
-    RCObj** p = newCap ? (RCObj**)operator new[](newCap * 4, (char const*)("App"), 0, 0, (char const*)kEastlAllocFile, 0xd1) : 0;
+    RCObj** p = newCap ? (RCObj**)operator_new(newCap * 4, "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
     size_t before = (char*)position - (char*)mpBegin;
     RCObj** newPos = (RCObj**)memcpy(p, mpBegin, before) + (before >> 2);
     if (newPos) {
@@ -1701,7 +1722,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     void* garbageMan = FreeQueueCreate();
     mGarbageMan = garbageMan;
     RegisterGarbageMan(garbageMan);
-    SetFlag1630180(1);
+    SetGarbageFlag(1);
     EA::CallbackSystem::Init();
     IJobMgr* jobManager = CreateJobManager();
     mJobManager = jobManager;
@@ -1758,7 +1779,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     SetAsyncResMgrGlobal(mAsyncResourceManager);
     RegisterAsyncResMgrGlobal(mAsyncResourceManager);
 
-    IPlainRes* res = (IPlainRes*)CreateResDerived();
+    IPlainRes* res = CreatePlainResourceFactory();
     res->AddRef();
     mResourceManager->RegisterFactory(1, res, 0);
 
@@ -1785,7 +1806,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
 
     InitPreAppSubsystems();
     InitResourceSystem(mResourceManager);
-    AssignRef(mApp, (IRefObj*)CreateApp());
+    AssignRef(mApp, CreateApp());
     IRefObj* appp = mApp;
     RegisterApp(appp);
     SetupDirectories(cmd);
@@ -2458,7 +2479,7 @@ int pem_read_bio_x509_aux(BIO* bio, X509_EXT_INFO** out, const char* name, const
 
     if (bio == 0)
     {
-        bio = (BIO*)BIO_new((bio_method_st*)(BIO_s_file()));
+        bio = BIO_new(BIO_s_file());
         if (bio == 0)
         {
             ERR_put_error(9, 0x74, 0x41, 0, 0);

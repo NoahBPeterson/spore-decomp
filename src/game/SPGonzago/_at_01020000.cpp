@@ -710,3 +710,12 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
         *out = lo;
     return result;
 }
+
+extern char gSpaceEconomyTuning[];
+namespace SP { void* GetSpaceEconomyTuning(); }
+
+// @ 0x0102f810
+void* SP::GetSpaceEconomyTuning()
+{
+    return gSpaceEconomyTuning;
+}

@@ -65,6 +65,7 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct IRefCounted;
 IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
 bool FUN_006ad050(char*);  // 0x006ad050

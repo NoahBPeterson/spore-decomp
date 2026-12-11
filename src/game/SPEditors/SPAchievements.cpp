@@ -23,6 +23,7 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
 namespace EA { namespace IO { class IStream; } }
@@ -1305,4 +1306,13 @@ void __cdecl cb_67a850(void* p)
     o->possibly(0, 0);
     if (o)
         ((void (__thiscall*)(void*))VT(o)[2])(o);
+}
+
+void* gAchievementsController;  // 0x015fc250
+namespace SP { namespace Achievements { void* GetController(); }}
+
+// @ 0x00675250
+void* SP::Achievements::GetController()
+{
+    return gAchievementsController;
 }

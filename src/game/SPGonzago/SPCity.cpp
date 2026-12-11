@@ -72,6 +72,7 @@ using SP::cAnimatingCreature;
 using SP::cDirectPropertyList;
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 void FUN_00c004a0();  // 0x00c004a0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;

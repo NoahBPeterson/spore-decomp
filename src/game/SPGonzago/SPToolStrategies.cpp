@@ -1230,7 +1230,7 @@ bool __cdecl ScanColony(void* pColony);                           // 0x010533d0
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
 float g_radius100 = 100.0f;                        // 0x013ec4d0 = 100.0f
-extern float g_radius10;                         // 0x01473c70 = 10.0f
+static const float g_radius10 = 10.0f;                         // 0x01473c70 = 10.0f
 extern char g_spaceMode;                         // 0x01654c05 (current-game-mode token)
 #pragma intrinsic(sqrt)
 struct Vector3_s0105_b960 {

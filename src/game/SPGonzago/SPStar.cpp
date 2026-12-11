@@ -846,6 +846,46 @@ void SP_GenerateNewStarName(cStar* star)
   }
 }
 
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Row0_00572810();
+void Row0_00572840();
+void Row0_00692ff0();
+void Row0_00694ee0();
+void Row0_00b1fbf0();
+void Row0_0057cde0();
+void Row1_00572810();
+void Row1_00572840();
+void Row1_00692ff0();
+void Row1_00694ee0();
+void Row1_00b1fbf0();
+void Row1_0057cde0();
+void Row2_00ac8750();
+void Row2_00ac8780();
+void Row2_00693090();
+void Row2_00694fa0();
+void Row2_00b1fbf0();
+void Row2_0057ce00();
+void Row3_00572810();
+void Row3_00572840();
+void Row3_00693090();
+void Row3_00694f00();
+void Row3_00b1fbf0();
+void Row3_00675ca0();
+void Row4_00c8bfa0();
+void Row4_01006600();
+void Row4_00c2e4e0();
+void Row4_00692fb0();
+void Row4_00fd9e80();
+void Row4_00ac8050();
+void Row5_00ac8750();
+void Row5_00ac8780();
+void Row5_00693090();
+void Row5_00694fa0();
+void Row5_00b1fbf0();
+void Row5_0057ce00();
+
 // @ 0x013547b0
 void InitAttributeTable()
 {
@@ -856,12 +896,12 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = &Read4Int;
-        d.mpWrite = &Write4;
-        d.mpParse = &ParseLong;
-        d.mpTextWrite = &WriteTextLong;
-        d.mpValid = &AlwaysValid;
-        d.mpToXml = &ToXmlInt;
+        d.mpRead = &Row0_00572810;
+        d.mpWrite = &Row0_00572840;
+        d.mpParse = &Row0_00692ff0;
+        d.mpTextWrite = &Row0_00694ee0;
+        d.mpValid = &Row0_00b1fbf0;
+        d.mpToXml = &Row0_0057cde0;
         d.mOffset = 0x34;
         gAttributeTable[0] = d;
     }
@@ -873,12 +913,12 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = &Read4Int;
-        d.mpWrite = &Write4;
-        d.mpParse = &ParseLong;
-        d.mpTextWrite = &WriteTextLong;
-        d.mpValid = &AlwaysValid;
-        d.mpToXml = &ToXmlInt;
+        d.mpRead = &Row1_00572810;
+        d.mpWrite = &Row1_00572840;
+        d.mpParse = &Row1_00692ff0;
+        d.mpTextWrite = &Row1_00694ee0;
+        d.mpValid = &Row1_00b1fbf0;
+        d.mpToXml = &Row1_0057cde0;
         d.mOffset = 0x38;
         gAttributeTable[1] = d;
     }
@@ -890,12 +930,12 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = &ReadULong;
-        d.mpWrite = &WriteULong;
-        d.mpParse = &ParseULong;
-        d.mpTextWrite = &WriteTextULong;
-        d.mpValid = &AlwaysValid;
-        d.mpToXml = &ToXmlULong;
+        d.mpRead = &Row2_00ac8750;
+        d.mpWrite = &Row2_00ac8780;
+        d.mpParse = &Row2_00693090;
+        d.mpTextWrite = &Row2_00694fa0;
+        d.mpValid = &Row2_00b1fbf0;
+        d.mpToXml = &Row2_0057ce00;
         d.mOffset = 0x3c;
         gAttributeTable[2] = d;
     }
@@ -907,12 +947,12 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = &Read4Int;
-        d.mpWrite = &Write4;
-        d.mpParse = &ParseULong;
-        d.mpTextWrite = &WriteTextKey;
-        d.mpValid = &AlwaysValid;
-        d.mpToXml = &ToXmlKey;
+        d.mpRead = &Row3_00572810;
+        d.mpWrite = &Row3_00572840;
+        d.mpParse = &Row3_00693090;
+        d.mpTextWrite = &Row3_00694f00;
+        d.mpValid = &Row3_00b1fbf0;
+        d.mpToXml = &Row3_00675ca0;
         d.mOffset = 0x4c;
         gAttributeTable[3] = d;
     }
@@ -924,12 +964,12 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = &FUN_00c8bfa0;
-        d.mpWrite = &WriteSolarSystem;
-        d.mpParse = &FUN_00c2e4e0;
-        d.mpTextWrite = &WriteTextSolarSystem;
-        d.mpValid = &ValidSolarSystem;
-        d.mpToXml = &ToXmlSolarSystem;
+        d.mpRead = &Row4_00c8bfa0;
+        d.mpWrite = &Row4_01006600;
+        d.mpParse = &Row4_00c2e4e0;
+        d.mpTextWrite = &Row4_00692fb0;
+        d.mpValid = &Row4_00fd9e80;
+        d.mpToXml = &Row4_00ac8050;
         d.mOffset = 0x40;
         gAttributeTable[4] = d;
     }
@@ -941,12 +981,12 @@ void InitAttributeTable()
         d.mUnk18 = 0;
         d.mUnk1c = 0;
         d.mpDefaultOffset = &DefaultOffset;
-        d.mpRead = &ReadULong;
-        d.mpWrite = &WriteULong;
-        d.mpParse = &ParseULong;
-        d.mpTextWrite = &WriteTextULong;
-        d.mpValid = &AlwaysValid;
-        d.mpToXml = &ToXmlULong;
+        d.mpRead = &Row5_00ac8750;
+        d.mpWrite = &Row5_00ac8780;
+        d.mpParse = &Row5_00693090;
+        d.mpTextWrite = &Row5_00694fa0;
+        d.mpValid = &Row5_00b1fbf0;
+        d.mpToXml = &Row5_0057ce00;
         d.mOffset = 0x44;
         gAttributeTable[5] = d;
     }

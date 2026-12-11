@@ -598,7 +598,7 @@ class cPaletteWidget {
 
 // ---- items of slice s005c9230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kRealOne = 1.0f;   // 0x01485720  _HK_REAL_ONE
-extern const float kScrollRate;   // 0x013eb960
+static const float kScrollRate = 0.01f;   // 0x013eb960
 float kMinRatio = 0.001f;           // 0x013f9428
 static const float kHalf = 0.5f;               // 0x01471064
 extern char g_1516838[];   // 0x01516838 .. 0x0151688c  the palette icon keys (a key every 0xc bytes, used from +0, +0x18, +0x24, +0x30, +0x48, +0x54)

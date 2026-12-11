@@ -32,6 +32,7 @@ using eastl::rbtree_node_base;
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace EA { namespace ResourceMan { class Manager; } }

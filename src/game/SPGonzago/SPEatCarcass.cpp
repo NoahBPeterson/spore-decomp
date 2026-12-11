@@ -200,7 +200,7 @@ namespace SP {
 extern const float kZero;          // 0x1485378
 }
 namespace SP {
-extern const float kFive;          // 0x1486110
+static const float kFive = 5.0f;          // 0x1486110
 }
 namespace SP {
 extern const float kThree = 3.0f;         // 0x13eb95c

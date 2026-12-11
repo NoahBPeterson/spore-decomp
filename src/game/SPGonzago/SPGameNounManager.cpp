@@ -43,6 +43,7 @@ extern "C" char g_145ef78[];
 #include "SP/cVisiblePlanet.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cStarManager; }

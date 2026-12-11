@@ -16,6 +16,7 @@ extern void* vtEditorBase[];      // 0x013eb938
 extern void* vtRefCountBase[];    // 0x013ec458
 #include <string.h>
 #include <stddef.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00ea34f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;

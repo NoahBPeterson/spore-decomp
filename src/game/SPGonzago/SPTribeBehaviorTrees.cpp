@@ -41,6 +41,7 @@ using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
 void UpdateCreatureToolInteractions(void*);  // 0x00c238b0

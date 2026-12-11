@@ -1,1 +1,0 @@
-01339640 5 regalloc: all 9 records and callbacks equal retail (read off the retail initializer); cl assigns the hoisted validate/xml constants to ebp/ebx the other way round and orders the stores of the record temp differently

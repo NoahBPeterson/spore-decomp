@@ -9,6 +9,7 @@
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 int BehaviorLookup(unsigned int*);  // 0x009fc310
 void FUN_009cd930(char*, float*);  // 0x009cd930
 namespace nSPCreatureAnim { namespace latest_version { struct animation_static_data; } }
@@ -430,10 +431,10 @@ static inline float Clamp01(float f)
 // ---- items of slice s0099bf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
 extern "C" double acos(double);
-extern const float g_eps;    // 0x013ebca0  0.0001f
+static const float g_eps = 0.0001f;    // 0x013ebca0  0.0001f
 extern const float g_zero;   // 0x01485378  0.0f
-extern const float g_two;    // 0x01470f1c  2.0f
-extern const float g_negone; // 0x013eb1bc
+static const float g_two = 2.0f;    // 0x01470f1c  2.0f
+static const float g_negone = -1.0f; // 0x013eb1bc
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 #pragma intrinsic(sqrt)
 #pragma intrinsic(acos, sin)

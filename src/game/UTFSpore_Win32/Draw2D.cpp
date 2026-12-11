@@ -25,6 +25,7 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include <math.h>
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
+void operator delete[](void*);  // 0x00f47380
 struct Rec40;
 Rec40* uninitialized_copy_Rec40(Rec40 const*, Rec40 const*, Rec40*);  // 0x00951c30
 struct Rec20;
@@ -895,7 +896,7 @@ struct Draw2DWindowMgr {
 
 // ---- items of slice s00953430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_half;       // 0x01471064
-extern float g_one;        // 0x01485720
+static const float g_one = 1.0f;        // 0x01485720
 void FUN_011e0744(void* dst, const void* src, uint32_t bytes);                                  // 0x011e0744
 struct MemPool_s0095_3430 {
   void* LockedAlloc(uint32_t size, int, int, int, int, int);  // 0x009289f0

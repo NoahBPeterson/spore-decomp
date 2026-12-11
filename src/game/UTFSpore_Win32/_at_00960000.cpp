@@ -13,6 +13,7 @@ extern "C" char g_14422f8[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include "EA/Text/GlyphLayoutInfo.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::Text::GlyphLayoutInfo;
 

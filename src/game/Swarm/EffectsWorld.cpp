@@ -25,6 +25,7 @@
 #include "sse_helpers.h"
 #include <new>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 void* CopyElem38(void*, void*, void const*);  // 0x007d5590
 
 extern "C" void _ReadWriteBarrier(void);

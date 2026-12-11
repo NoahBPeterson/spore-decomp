@@ -36,6 +36,7 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 void FUN_00e85a60(int, rw::math::fpu::Vector3Template<float, 0> const*, float const*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, float*);  // 0x00e85a60
 bool SetCachingType(int, void*);  // 0x006ac040
 

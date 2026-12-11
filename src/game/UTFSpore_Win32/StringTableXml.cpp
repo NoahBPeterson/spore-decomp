@@ -16,6 +16,7 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memc
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/Key.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::ResourceMan::Key;
 #pragma intrinsic(_InterlockedExchange)

@@ -155,6 +155,8 @@ virtual void v09();
 virtual void v10();
     virtual bool GetPropertyList(unsigned id, unsigned key, cPropertyList** out);  // +0x2c
 };
+cPropertyManager* PropertyManager();                               // 0x0067de30
+bool GetPropertyAsVector3(const cPropertyList*, unsigned, cSPVector3_s00e9_72b0*);  // 0x006a1110
 struct cEffectFactory
 {
     virtual void v00();
@@ -166,6 +168,7 @@ struct cEffectsHolder
     char            mPad00[0x9c];
     cEffectFactory* mpFactory;                                     // +0x9c
 };
+cEffectsHolder* GetEffectsHolder();                                // 0x00b3d470
 struct cCreatedEffect
 {
     virtual int  AddRef();                                         // +0x00
@@ -217,6 +220,7 @@ struct cMapDescription
     float          m_f00c[16];     // +0x0c
 };
 struct cAbilityFactory;
+cAbilityFactory* FUN_00b3d240();                                   // 0x00b3d240
 void* FUN_00b3d360(...);                                           // 0x00b3d360
 bool  FUN_00b7d4f0(void*);                                         // 0x00b7d4f0
 void  FUN_00b7daf0(void*);                                         // 0x00b7daf0
@@ -411,10 +415,16 @@ virtual void v9();
 
     cModelInstance* GetSecondaryModel();                                          // 0x00c71460 (name guessed)
 };
+int   __cdecl GetCreatureMode(cCreature_s00e9_7bf0* c);                          // 0x01034680 (name guessed)
 void  __cdecl Matrix3FromQuaternion(Matrix33* out, const float* q);   // 0x0059c190
+void  __cdecl SetModelBasis(cTransform* t, const Matrix33* m);        // 0x0073a850 (name guessed)
 void  __cdecl Vector3_Normalize(Vector3* out, const Vector3* in);     // 0x00436ce0
+void  __cdecl EraseEffects(cIVisualEffect_s00e9_7bf0** first, cIVisualEffect_s00e9_7bf0** last, cIVisualEffect_s00e9_7bf0** dest);   // 0x0042f530 (name guessed)
 int   __cdecl GetUniverseContext_s00e9_7bf0();                                   // 0x01021080
 int   __cdecl GetPlayerEmpireID();                                    // 0x01021090
+cEffectsManager* __cdecl GetEffectsManager();                         // 0x0067ddd0
+cModelWorld*     __cdecl GetModelWorld();                             // 0x00b3d520
+cEffectsHolder_s00e9_7bf0*  __cdecl GetEffectsHolder_s00e9_7bf0();                          // 0x00b3d470
 struct cAvatarHolder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
 virtual void v5();
 virtual void v6();
@@ -441,6 +451,7 @@ virtual void v17();
 virtual void v18();
 virtual void v19();
     virtual cViewerHolder* GetViewerHolder(); };                       // +0x50
+cApp* __cdecl GetApp();                                               // 0x0067dd10
 extern Matrix33 gIdentityMatrix;                                      // 0x016c6320
 class cCreatureCameraEffects_s00e9_7bf0
 {
@@ -483,7 +494,7 @@ static __forceinline void SetModelTransform(cModelInstance* m, const Vector3* po
 }
 static __forceinline void FaceModelOutward(cCreature_s00e9_7bf0* creature, cModelInstance* model)
 {
-    cModelEntry* entry = ((cModelWorld*)SP::GonzagoModelWorld())->FindModel(model, -1);
+    cModelEntry* entry = GetModelWorld()->FindModel(model, -1);
     if (entry)
     {
         void* basis = entry->mpRef->mpBasis->mpBasis;
@@ -555,7 +566,7 @@ void cCreatureCameraEffects::ClearEffects(EffectList* list)
 void cCreatureCameraEffects::AddModelGroupImpostors()
 {
     cModelManager*   pModels  = ModelManager();                              // 0x0067dd80
-    cAbilityFactory* pFactory = (cAbilityFactory*)SP::GameViewManager();                              // 0x00b3d240
+    cAbilityFactory* pFactory = FUN_00b3d240();                              // 0x00b3d240
     void*            pMgr     = VTSLOT(pFactory, 0x70, PF_this_v)(pFactory); // vtbl + 0x70
 
     if (GetUniverseContext() != 0)                                           // 0x01021080
@@ -717,14 +728,14 @@ void cCreatureCameraEffects::UpdateSelectionEffect()
     v4.z = 0.0f;
 
     cPropertyList*    props = 0;
-    cPropertyManager* pm    = (cPropertyManager*)SP::PropertyManager();                            // 0x0067de30
+    cPropertyManager* pm    = PropertyManager();                            // 0x0067de30
     if (pm->GetPropertyList(0x12e95823, 0x243ad2b, &props))                 // vtbl + 0x2c
     {
-        SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x60321d8, (cSPVector3*)&v1);                        // 0x006a1110
-        SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x60321e4, (cSPVector3*)&v2);
-        SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x60321e7, (cSPVector3*)&v0);
-        SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x60321e9, (cSPVector3*)&v3);
-        SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x60321ee, (cSPVector3*)&v4);
+        GetPropertyAsVector3(props, 0x60321d8, &v1);                        // 0x006a1110
+        GetPropertyAsVector3(props, 0x60321e4, &v2);
+        GetPropertyAsVector3(props, 0x60321e7, &v0);
+        GetPropertyAsVector3(props, 0x60321e9, &v3);
+        GetPropertyAsVector3(props, 0x60321ee, &v4);
     }
     if (props)
         props->Release();
@@ -752,7 +763,7 @@ void cCreatureCameraEffects::UpdateSelectionEffect()
         sel = v4;
 
     cCreatedEffect* pEffect = 0;
-    cEffectsHolder* pHolder = (cEffectsHolder*)SP::SpaceGfx();                           // 0x00b3d470
+    cEffectsHolder* pHolder = GetEffectsHolder();                           // 0x00b3d470
     if (pHolder->mpFactory->Create(id, 0, (void**)&pEffect))                // vtbl + 0x08
     {
         if (mpCreature->mpVec170End < mpCreature->mpVec170Cap)
@@ -791,7 +802,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     delta.x = camPos.x - cp->x;
     delta.y = camPos.y - cp->y;
     delta.z = camPos.z - cp->z;
-    int mode = FUN_01034680((View*)mpCreature);
+    int mode = GetCreatureMode(mpCreature);
     float distScale = FUN_01034630(mode, sqrtf((delta.x * delta.x + delta.z * delta.z) + delta.y * delta.y),
                                            GetUniverseContext_s00e9_7bf0() == 0);
     const Vector3* pos = mpCreature->GetPosition();
@@ -829,7 +840,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
 
         if (!mHiddenEffect.mp)
         {
-            cEffectsWorld* world = ((cEffectsHolder_s00e9_7bf0*)SP::SpaceGfx())->mpWorld9c;
+            cEffectsWorld* world = GetEffectsHolder_s00e9_7bf0()->mpWorld9c;
             mHiddenEffect.Reset();
             if (world->CreateEffect(0x77f5813c, 0, &mHiddenEffect.mp))
                 mHiddenEffect.mp->Start(0);
@@ -873,7 +884,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     {
         SetModelTransform(modelA, pos, rot, scale);
         if (universeContext == 0)
-            ScaleMat((Mat43In const*)&modelA->mTransform, (Mat44Out*)&quatMatrix);
+            SetModelBasis(&modelA->mTransform, &quatMatrix);
     }
     if (modelB && ((modelB->mFlags >> 15) & 1))
         SetModelTransform(modelB, pos, rot, scale);
@@ -883,7 +894,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
         bool have = mSelectedEffect.mp != 0;
         if (!have)
         {
-            cEffectsManager* em = (cEffectsManager*)SP::EffectsManager();
+            cEffectsManager* em = GetEffectsManager();
             if (em->CreateEffect(0x69244d69, 0, mSelectedEffect.AsPPTypeParam()))
                 mSelectedEffect.mp->Start(0);
             have = mSelectedEffect.mp != 0;
@@ -908,7 +919,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
 
     void* avatarSub = mpCreature ? (void*)&mpCreature->mSub : 0;
     EffectList_s00e9_7bf0* active;
-    if (((cAvatarHolder*)SP::GameViewManager())->GetAvatar() == avatarSub)
+    if (GetAvatarHolder()->GetAvatar() == avatarSub)
     {
         ClearEffects(&mEffectsA);
         if (mEffectsB.mpBegin == mEffectsB.mpEnd)
@@ -916,7 +927,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
             if (mpCreature->mpOwner->IsAvatarA() || mpCreature->mpOwner->IsAvatarB())
             {
                 RefPtr_s00e9_7bf0 ref;
-                cEffectsWorld* world = ((cEffectsHolder_s00e9_7bf0*)SP::SpaceGfx())->mpWorld94;
+                cEffectsWorld* world = GetEffectsHolder_s00e9_7bf0()->mpWorld94;
                 if (world->CreateEffect(0xc22c8057, 0, ref.AsPPTypeParam()))
                 {
                     mEffectsB.push_back(&ref);
@@ -957,7 +968,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
                 else
                 {
                     if (next < active->mpEnd)
-                        CopyPtrs((IRefCounted**)next, (IRefCounted**)active->mpEnd, (IRefCounted**)it);
+                        EraseEffects(next, active->mpEnd, it);
                     active->mpEnd -= 1;
                     cIVisualEffect_s00e9_7bf0* last = *active->mpEnd;
                     if (last)

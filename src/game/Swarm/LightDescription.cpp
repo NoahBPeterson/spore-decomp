@@ -6,16 +6,15 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
-namespace EA { namespace IO { class IStream; } }
-namespace eastl { class allocator; }
-void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
 
 // unnamed retail callees and globals (address in the comment)
+extern void  operator_delete(void* p);                                    // (0xf47380)
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
-extern float   g_realOne;             // (0x1485720)
+extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
+static const float g_realOne = 1.0f;             // (0x1485720)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
 extern char vtable_Light0[];          // (0x145884c)
 extern char vtable_Light1[];          // (0x1458848)
@@ -24,11 +23,13 @@ extern char vtable_Light1[];          // (0x1458848)
 typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef unsigned int   u32;
+extern void  operator_delete(void* p);                                    // (0xf47380)
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
-extern float   g_realOne;             // (0x1485720)
+extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
+// (0x1485720)
 extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern u16     gEmptyString16Cap[];   // (0x1667bad)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
@@ -43,7 +44,7 @@ struct Str16                          // eastl::string16-ish (0xc bytes)
 static inline void DestroySpVector(void* mpBegin)
 {
 	if (mpBegin && ((int*)mpBegin)[-1])
-		operator delete[](mpBegin);
+		operator_delete(mpBegin);
 }
 struct EffectObjB
 {
@@ -414,8 +415,8 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 	}
 
 	FUN_007ec580(stream, o->mVec18);
-	Ser250((EA::IO::IStream*)stream, (eastl::vector<float, eastl::allocator> const*)o->mVec2c);
-	Ser250((EA::IO::IStream*)stream, (eastl::vector<float, eastl::allocator> const*)o->mVec40);
+	FUN_007d0250(stream, o->mVec2c);
+	FUN_007d0250(stream, o->mVec40);
 
 	{
 		float f = o->mf54;

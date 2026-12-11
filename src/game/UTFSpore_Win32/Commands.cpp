@@ -14,6 +14,7 @@
 #include "EA/ArgScript/cEnumSpec.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cOptionsSpec.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned __cdecl strlen(const char*);

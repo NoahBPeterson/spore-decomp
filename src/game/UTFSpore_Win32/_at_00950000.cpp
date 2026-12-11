@@ -26,6 +26,7 @@ extern "C" char g_154edec[];
 #include "EA/UTFWin/IRenderer.h"
 #include "EA/Text/Typesetter.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd)
 
 // ---- items of slice s0094fb80 begin (TODO(rewrite): local stubs, replace by canonical classes)

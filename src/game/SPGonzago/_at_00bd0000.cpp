@@ -105,7 +105,7 @@ extern "C" char    Fn_00bfc600(void* pThis, void* pEdx);                  // 0x0
 extern "C" int     GetDamageState(void* pThis, void* pEdx);               // 0x008e7f80
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
-extern float gEffectSize;    // 0x0147b9f0
+static const float gEffectSize = 6.0f;    // 0x0147b9f0
 extern char  gAppTag[];      // 0x01654c05
 extern char cTurretVtableVtbl8[];   // 0x013ec458 (interim vptr at +0x08)
 extern char cTurretVtable000[];     // 0x01466c50
@@ -156,6 +156,7 @@ extern char cBuildingScenario_vtable5[];         // 0x01467aac
 extern "C" void __fastcall ctor_cGonzagoTimer(void* p);      // 0x00b63890
 extern "C" void __fastcall dtor_cBuilding(void* p);          // 0x00bd0dd0
 void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
+void  FreeObj(void* p);                                      // 0x00f47380 operator delete
 void  __fastcall Fn_00bd0000(void* pThis, void* pEdx);                 // 0x00bd0000
 void  Fn_00c3f2d0(void* pThis);                                        // 0x00c3f2d0
 void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c421b0
@@ -322,6 +323,7 @@ struct cBuildingScenario : cBuilding {
 struct cVec3f  { float x, y, z; };
 struct cQuat4f { float x, y, z, w; };
 struct cMat33f { float m[9]; };
+extern "C" cVec3f* normalized_safe(cVec3f* pOut, const cVec3f* pIn);      // 0x00449c20
 extern "C" void    Fn_00576b00(cMat33f* pOut, const cVec3f* pAxis, float fAngle); // 0x00576b00
 extern "C" double  _CIacos(double fValue);
 extern "C" char    Fn_0059ab10(float fValue);                             // 0x0059ab10
@@ -335,7 +337,7 @@ extern "C" int     GetDamageState(void* pThis, void* pEdx);               // 0x0
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
 extern u32   gBehaviorId;    // 0x0169ebbc
-extern float gEffectSize;    // 0x0147b9f0
+// 0x0147b9f0
 extern char  gAppTag[];      // 0x01654c05
 struct cPosObject;
 struct cRefObject;
@@ -449,6 +451,7 @@ extern "C" void* __fastcall GetEmpireByID(void* pThis, void* pEdx, u32 nId);    
 extern "C" int  __fastcall GetWeaponryLevel(void* pThis, void* pEdx);               // 0x00c317a0
 extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);           // 0x00b20c60
 extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);           // 0x00c3f160
+extern "C" void* NewObj(u32 nSize, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 struct cTurretRotator {
     void*  mpVtbl0;    // +0x00
     void*  mpVtbl1;    // +0x04
@@ -498,6 +501,7 @@ struct cFlattenOuter {
 // ---- items of slice s00bd1820 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
+extern "C" cVec3f* normalized_safe(cVec3f* pOut, const cVec3f* pIn);      // 0x00449c20
 extern "C" void    Fn_00576b00(cMat33f* pOut, const cVec3f* pAxis, float fAngle); // 0x00576b00
 extern "C" void    Fn_005b26f0(cQuat4f* pOut, const cQuat4f* pA,
                                const cQuat4f* pB, float fT);              // 0x005b26f0
@@ -507,6 +511,7 @@ extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
 extern u32   gBehaviorId;    // 0x0169ebbc
 extern "C" void* __fastcall GetEmpireByID(void* pThis, void* pEdx, u32 nId);        // 0x00ba9370
 extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);           // 0x00b20c60
+extern "C" void* NewObj(u32 nSize, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gVarTable_B[];        // 0x0156df10
@@ -514,6 +519,7 @@ extern char  gVarTable_B[];        // 0x0156df10
 typedef unsigned int   uint;
 typedef unsigned short ushort;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
+void  __cdecl operator_delete__(void* p);                    // 0x00f47380
 struct cVarListSerializer_s00bd_5ea0 {
   uint32_t mData[645];                                   // size 0xa14
   void ctor(void* owner, const void* table, uint id);    // 0x00692f90
@@ -522,6 +528,7 @@ struct cVarListSerializer_s00bd_5ea0 {
   int  GetFields(void* out);                             // 0x00695960
 };
 void  __fastcall FUN_00ac0520(void* p);                      // 0x00ac0520
+void  __fastcall FUN_00c8a420(void* p);                      // 0x00c8a420
 void  __fastcall FUN_00b184c0(void* p);                      // 0x00b184c0
 void  __cdecl FUN_00f924e0_hack(float v);                    // 0x00f924e0
 void  __cdecl FUN_00c0b9d0_hack(float v);                    // 0x00c0b9d0
@@ -758,7 +765,7 @@ void* cBuildingIndustry::Delete(u8 flags)
     mpVtblPlaceable = (void*)&cBuildingIndustry_vtable5;
     dtor_cBuilding(this);
     if ((flags & 1) != 0)
-        operator delete[](this);
+        FreeObj(this);
     return this;
 }
 
@@ -795,7 +802,7 @@ void* cBuildingEntertainment::Delete(u8 flags)
     mpVtblPlaceable = (void*)&cBuildingEntertainment_vtable5;
     dtor_cBuilding(this);
     if ((flags & 1) != 0)
-        operator delete[](this);
+        FreeObj(this);
     return this;
 }
 
@@ -841,7 +848,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
         vDelta.x = vTarget.x - vPos.x;
         vDelta.y = vTarget.y - vPos.y;
         vDelta.z = vTarget.z - vPos.z;
-        cVec3f* pNorm = (cVec3f*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&mFacing, (rw::math::fpu::Vector3Template<float, 0> const*)&vDelta);
+        cVec3f* pNorm = normalized_safe(&mFacing, &vDelta);
         mFacing = *pNorm;
         mMode = 1;
     }
@@ -856,7 +863,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
             mMode = 0;
 
             cVec3f vPositionDir;
-            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vPositionDir, (rw::math::fpu::Vector3Template<float, 0> const*)&vPos);
+            normalized_safe(&vPositionDir, &vPos);
 
             cVec3f vMuzzleOut;
             cVec3f* pMuzzle = pObj->mpWeapon->mpVtbl->GetMuzzle(pObj->mpWeapon, 0, &vMuzzleOut);
@@ -866,7 +873,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
             vToMuzzle.z = vPos.z - pMuzzle->z;
 
             cVec3f vToMuzzleDir;
-            cVec3f* pToMuzzle = (cVec3f*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vToMuzzleDir, (rw::math::fpu::Vector3Template<float, 0> const*)&vToMuzzle);
+            cVec3f* pToMuzzle = normalized_safe(&vToMuzzleDir, &vToMuzzle);
 
             float fAlong = vPositionDir.x * pToMuzzle->x +
                            vPositionDir.y * pToMuzzle->y +
@@ -875,7 +882,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
             vTangent.x = pToMuzzle->x - vPositionDir.x * fAlong;
             vTangent.y = pToMuzzle->y - vPositionDir.y * fAlong;
             vTangent.z = pToMuzzle->z - vPositionDir.z * fAlong;
-            cVec3f vTangentDir = *(cVec3f*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vTangent, (rw::math::fpu::Vector3Template<float, 0> const*)&vTangent);
+            cVec3f vTangentDir = *normalized_safe(&vTangent, &vTangent);
 
             float fRoll = 0.0f;
             if ((mCounter & 1) == 0)
@@ -904,7 +911,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
                     vOffset.y = vPositionDir.y * 0.6666667f + vRotated.y;
                     vOffset.z = vPositionDir.z * 0.6666667f + vRotated.z;
                 }
-                vRotated = *(cVec3f*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vOffset, (rw::math::fpu::Vector3Template<float, 0> const*)&vOffset);
+                vRotated = *normalized_safe(&vOffset, &vOffset);
             }
 
             mFacing = vRotated;
@@ -913,7 +920,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
 
     {
         cVec3f vUp;
-        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vUp, (rw::math::fpu::Vector3Template<float, 0> const*)&vPos);
+        normalized_safe(&vUp, &vPos);
         cQuat4f qFacing;
         QuaternionFromFacingAndUp(&qFacing, &mFacing, &vUp);
 
@@ -1019,7 +1026,7 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
 
     {
         cTurretRotator* pRotator =
-            (cTurretRotator*)operator new[](0x24, "Simulator/cTurretRotatorLocomotion", 0, 0, 0, 0);
+            (cTurretRotator*)NewObj(0x24, "Simulator/cTurretRotatorLocomotion", 0, 0, 0, 0);
         if (pRotator != 0)
         {
             pRotator->mpVtbl2 = (void*)&cTurretVtableVtbl8;
@@ -1082,7 +1089,7 @@ void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
 
     cPair* pBegin = vec.mpBegin;
     if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
-        operator delete[](pBegin);
+        FreeObj(pBegin);
 }
 
 // @ 0x00bd2600
@@ -1168,7 +1175,7 @@ void __fastcall cCelestialBody_Dtor(cCelestialBody_s00bd_5ea0* self)
   char* nameBegin = (char*)self->mNameBegin;
   int diff = (int)((char*)self->mNameCap - nameBegin);
   if (((diff & ~1) > 2) && nameBegin)
-    operator delete[](nameBegin);
+    operator_delete__(nameBegin);
   self->DtorBody();
 }
 
@@ -1216,7 +1223,7 @@ void __fastcall cCheatObject_Dtor(cCheatObject* self)
     ((void(__thiscall*)(IRef*))VT(p, 4))(p);
   }
   FUN_00ac0520(it);
-  F8a420((Spatial*)sp);
+  FUN_00c8a420(sp);
   FUN_00b184c0(self);
 }
 

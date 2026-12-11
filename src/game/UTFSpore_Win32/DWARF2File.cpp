@@ -6,6 +6,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 using EA::IO::FileStream;
 
 // unnamed retail callees and globals (address in the comment)

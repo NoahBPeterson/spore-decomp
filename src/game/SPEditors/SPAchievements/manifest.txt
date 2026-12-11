@@ -11,3 +11,4 @@
 ../src/game/SPEditors/SPAchievements.cpp  ?cb_67a850@@YAXPAX@Z  0067a850  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?Serialize@CVarList@@QAEXPAH@Z  00675260  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006792f0@@YIXPAD@Z  006792f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?GetController@Achievements@SP@@YAPAXXZ  00675250  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

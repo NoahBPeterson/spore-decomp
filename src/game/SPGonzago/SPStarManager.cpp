@@ -7,6 +7,7 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
+void operator delete[](void*);  // 0x00f47380
 struct E8;
 E8* UninitCopy8Destruct(E8*, E8*, E8*);  // 0x004763a0
 struct E12;

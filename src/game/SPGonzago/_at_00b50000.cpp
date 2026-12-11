@@ -46,6 +46,7 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 unsigned int FUN_00b52230(void*, void*);  // 0x00b52230
 void FUN_010c25a0(void*);  // 0x010c25a0
 void FUN_00b523e0(void*, void*);  // 0x00b523e0

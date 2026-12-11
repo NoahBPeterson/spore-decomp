@@ -1625,12 +1625,11 @@ extern void __fastcall FUN_00c87660(void* self);   // 0x00c87660 cSpaceInventory
 extern "C" char g_1465798[];                        // 0x01465798 cPlantCargoInfo vtable
 extern "C" char g_1465790[];                        // 0x01465790
 extern "C" char g_146576c[];                        // 0x0146576c
-extern "C" const float g_1470f1c;                   // 0x01470f1c
 cPlantCargoInfo* S::FUN_00b8f690()
 {
   cPlantCargoInfo* self = this;
   FUN_00c87660(this);
-  self->mImposterScale = g_1470f1c;
+  self->mImposterScale = 2.0f;
   self->mModelIDLOD0 = 0;
   self->mModelIDLOD1 = 0;
   self->mModelIDLOD2 = 0;

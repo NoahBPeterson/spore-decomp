@@ -27,6 +27,7 @@ extern char g_vtbl_cEditorResource[];               // 0x013eb938
 #include "SP/cPollinator.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cSPUIAssetVerbs.h"
+void operator delete[](void*);  // 0x00f47380
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
 extern uint32_t g_140042c;             // 0x0140042c: value word written into a fresh FlagKey

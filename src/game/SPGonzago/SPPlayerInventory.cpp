@@ -34,6 +34,7 @@ extern "C" void* __cdecl FUN_0102f810();               // SP::GetSpaceEconomyTun
 #include <string.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
 using SP::cDataSerializationInfo;
 #pragma warning(disable : 4100)

@@ -43,6 +43,7 @@ using SP::cSPEditorBudget;
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
 int WeaponClassFromHash(unsigned int);  // 0x00c9ed00
@@ -62,7 +63,7 @@ struct Unknown { virtual void v0(); virtual void v1(); virtual void v2(); virtua
 // ---- items of slice s004215f0 end
 
 // ---- items of slice s00afab70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_fFLTMax;        // 0x145c45c = FLT_MAX
+static const float g_fFLTMax = 3.402823466e+38f;        // 0x145c45c = FLT_MAX
 namespace EA {
 class IRefCounted {
  public:

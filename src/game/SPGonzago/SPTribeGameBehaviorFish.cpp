@@ -12,11 +12,11 @@
 #include "SP/cTribe.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float kFloatMax;      // 0x0147bd98  FLT_MAX
-extern const float kOneF;          // 0x01470f1c  1.0f
-extern const float kSqEps;         // 0x013ec4b8  1e-8f
-extern const float kHundredF;      // 0x013ec4d0  100.0f
-extern const float kEatBoostF;     // 0x013ec4bc  0.07f
+static const float kFloatMax = 3.402823466e+38f;      // 0x0147bd98  FLT_MAX
+static const float kOneF = 2.0f;          // 0x01470f1c  1.0f
+static const float kSqEps = 1e-08f;         // 0x013ec4b8  1e-8f
+static const float kHundredF = 100.0f;      // 0x013ec4d0  100.0f
+static const float kEatBoostF = 0.07f;     // 0x013ec4bc  0.07f
 extern const float kFishA;         // 0x0169eee0
 extern const float kFishB;         // 0x0169eee4
 extern const float kFishC;         // 0x0169eee8
@@ -321,11 +321,11 @@ public:
     void* mpOrderManager;   // +0xb4c
 };
 }
-extern const float kFloatMax;      // 0x0147bd98  FLT_MAX
-extern const float kOneF;          // 0x01470f1c  1.0f
-extern const float kSqEps;         // 0x013ec4b8  1e-8f
-extern const float kHundredF;      // 0x013ec4d0  100.0f
-extern const float kEatBoostF;     // 0x013ec4bc  0.07f
+// 0x0147bd98  FLT_MAX
+// 0x01470f1c  1.0f
+// 0x013ec4b8  1e-8f
+// 0x013ec4d0  100.0f
+// 0x013ec4bc  0.07f
 extern const float kFishA;         // 0x0169eee0
 extern const float kFishB;         // 0x0169eee4
 extern const float kFishC;         // 0x0169eee8

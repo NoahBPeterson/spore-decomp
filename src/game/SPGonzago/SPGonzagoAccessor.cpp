@@ -322,6 +322,7 @@ inline bool IsNormalOrZero(float f)
     return (bits & 0x7fffffffu) == 0 || ((bits - 0x00800000u) & 0x7f800000u) < 0x7f000000u;
 }
 struct C7C;
+C7C* __cdecl FUN_00b3d3c0();                  // 0x00b3d3c0
 SP::cRelationshipManager* __cdecl FUN_010212f0();   // 0x010212f0
 // The object behind SP::cCollidable::pObject, as the methods below read it.
 struct SP::cCollidable::Object {
@@ -458,11 +459,11 @@ void* SP::cCollidable::M_d6a0()
     switch (mType) {
     case 0: {
         Object* o = pObject;
-        return ((C7C*)SP::ObstacleManager())->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
+        return FUN_00b3d3c0()->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 1: {
         Object* o = pObject;
-        return ((C7C*)SP::ObstacleManager())->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
+        return FUN_00b3d3c0()->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 2:
         return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c480(pObject);
@@ -496,6 +497,7 @@ class cSPSpaceTrading;
 class cSPToolManager;
 class cSPUIEventLog;
 class cStarManager;
+class cTerraformingManager;
 
 // The Gonzago subsystems (member names from the dev build; retail's members past +0x64 are not mapped yet).
 struct cGonzagoSystems {
@@ -525,6 +527,22 @@ struct cGonzagoSystems {
     cSPLivingUniverse* mpSPLivingUniverse;  // +0x5c
     cSPSpaceTrading* mpSPSpaceTrading;  // +0x60
     cSPUIEventLog* mpSPUIEventLog;  // +0x64
+    void* mpAdjectives;  // +0x68
+    void* mpPlantSpeciesManager;  // +0x6c
+    cTerraformingManager* mpTerraformingManager;  // +0x70
+    void* mpFruitManager;  // +0x74
+    void* mpAnimalSpeciesManager;  // +0x78
+    void* mpCastingManager;  // +0x7c
+    void* mpUnmapped80;  // +0x80 (no accessor yet)
+    void* mpCommManager;  // +0x84
+    void* mpUnmapped88;  // +0x88 (no accessor yet)
+    void* mpSpeciesRelationshipManager;  // +0x8c
+    void* mpTribeRelationshipManager;  // +0x90
+    void* mpCinematicManager;  // +0x94
+    void* mpUnmapped98;  // +0x98 (no accessor yet)
+    void* mpMissionUI;  // +0x9c
+    void* mpTimeline;  // +0xa0
+    void* mpVignetteManager;  // +0xa4
 };
 }  // namespace SP
 
@@ -684,4 +702,82 @@ SP::cSPLivingUniverse* SP::LivingUniverse()
 SP::cSPSpaceGfx* SP::SpaceGfx()
 {
     return gGonzagoSystems.mpSPSpaceGfx;
+}
+
+// @ 0x00b3d3f0
+void* SP::MissionUI()
+{
+    return gGonzagoSystems.mpMissionUI;
+}
+
+// @ 0x00b3d400
+void* SP::Timeline()
+{
+    return gGonzagoSystems.mpTimeline;
+}
+
+// @ 0x00b3d410
+void* SP::Adjectives()
+{
+    return gGonzagoSystems.mpAdjectives;
+}
+
+// @ 0x00b3d420
+void* SP::PlantSpeciesManager()
+{
+    return gGonzagoSystems.mpPlantSpeciesManager;
+}
+
+// @ 0x00b3d430
+SP::cTerraformingManager* SP::TerraformingManager()
+{
+    return gGonzagoSystems.mpTerraformingManager;
+}
+
+// @ 0x00b3d440
+void* SP::FruitManager()
+{
+    return gGonzagoSystems.mpFruitManager;
+}
+
+// @ 0x00b3d450
+void* SP::AnimalSpeciesManager()
+{
+    return gGonzagoSystems.mpAnimalSpeciesManager;
+}
+
+// @ 0x00b3d480
+void* SP::CastingManager()
+{
+    return gGonzagoSystems.mpCastingManager;
+}
+
+// @ 0x00b3d4a0
+void* SP::GetCommManager()
+{
+    return gGonzagoSystems.mpCommManager;
+}
+
+// @ 0x00b3d4c0
+void* SP::SpeciesRelationshipManager()
+{
+    return gGonzagoSystems.mpSpeciesRelationshipManager;
+}
+
+// @ 0x00b3d4d0
+void* SP::TribeRelationshipManager()
+{
+    return gGonzagoSystems.mpTribeRelationshipManager;
+}
+
+// @ 0x00b3d4e0
+void* SP::CinematicManager()
+{
+    return gGonzagoSystems.mpCinematicManager;
+}
+
+// @ 0x00b3d4f0
+void* SP::VignetteManager()
+{
+    return gGonzagoSystems.mpVignetteManager;
 }

@@ -21,6 +21,7 @@ extern "C" char g_14ce514[];                // CMpegBase's vtable (one virtual-d
 #define _WIN32_WCE 1
 #include <intrin.h>
 #include "rw/audio/core/System.h"
+void operator delete[](void*);  // 0x00f47380
 
 // vftable and the two float tables this layer-3 decoder points at (absolute addresses
 // in the shipped image).

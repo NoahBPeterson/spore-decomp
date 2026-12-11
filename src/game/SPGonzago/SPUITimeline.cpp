@@ -42,6 +42,7 @@ using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 float FUN_00cdb8b0();  // 0x00cdb8b0
 unsigned int GetGameModeHash();  // 0x00e36c80
 unsigned int GetGameModeIndex(unsigned int);  // 0x00e36f50
@@ -2041,7 +2042,7 @@ extern const float kTimelineF_8 = 8.0f;             // 0x013eeda0 = 8.0
 extern const float kTimelineF_0_25 = 0.25f;          // 0x013eb8a0 = 0.25
 extern const float kTimelineF_5 = 5.0f;             // 0x01481c9c = 5.0
 extern const float kTimelineF_0_3 = 0.3f;           // 0x01481cd0 = 0.3
-extern const float kTimelineF_1;             // 0x01485720 = 1.0
+static const float kTimelineF_1 = 1.0f;             // 0x01485720 = 1.0
 extern const float kTimelineF_2 = 2.0f;             // 0x01470f1c = 2.0
 namespace EA {
 class Stopwatch_s00e4_3270 { public:

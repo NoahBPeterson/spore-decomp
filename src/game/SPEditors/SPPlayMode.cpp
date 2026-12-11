@@ -243,11 +243,11 @@ struct cAppModeEditorBaseT {
 
 // ---- items of slice s00628d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float gAngleRef; // 0x15f6e6c (opaque constant block)
-extern const float gTwo;       // 0x1470f1c
-extern const float gMs;        // 0x13f9428 (0.001f)
+static const float gTwo = 2.0f;       // 0x1470f1c
+static const float gMs = 0.001f;        // 0x13f9428 (0.001f)
 extern const float gOne;       // 0x15f6de4
 extern const float gAngleScale;// 0x15f6ee4
-extern const float gA; // 0x013fe0e4
+static const float gA = 1.35f; // 0x013fe0e4
 extern const float gB; // 0x01522250
 extern const float gC; // 0x015224b0
 extern const float gSpeed; // 0x013fe0a8

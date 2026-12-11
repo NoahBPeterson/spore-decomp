@@ -647,10 +647,10 @@ extern uint32_t gUnusedC;                                    // 0x0169dfec
 // ---- items of slice s00d2cea0 end
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kTwoPow32;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
-extern float kInv10000;        // 0x013ebca0  0.0001f
-extern float kHundred;         // 0x013ec4d0  100.0f
-extern float kInv100;          // 0x013eb960  0.01f
+static const float kTwoPow32 = 4.2949673e+09f;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
+static const float kInv10000 = 0.0001f;        // 0x013ebca0  0.0001f
+static const float kHundred = 100.0f;         // 0x013ec4d0  100.0f
+static const float kInv100 = 0.01f;          // 0x013eb960  0.01f
 extern float kHintThresholdLo; // 0x01582ff0
 extern float kHintThresholdHi; // 0x01582ff4
 extern float kMadMax;          // 0x01687a0c
