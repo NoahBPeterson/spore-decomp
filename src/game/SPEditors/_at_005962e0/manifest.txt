@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_005962e0.cpp  ?LockItem@cCollectableItems@SP@@QAEX_K@Z  00596d70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005962e0.cpp  ?UnlockItem@cCollectableItems@SP@@QAE_N_KH@Z  00596da0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005962e0.cpp  ?ResetItem@cCollectableItems@SP@@QAE_N_K@Z  00596e10  /O2 /MD /Gy /TP /GS- /Isrc/game/include

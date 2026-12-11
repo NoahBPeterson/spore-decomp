@@ -1,0 +1,70 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?f@S_0083c750@@QAEXXZ  0083c750  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?OnRegister@cIMetaCommand_s0083_c7f0@@QAEXHH@Z  0083c7f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0083f660@@YIXPAD@Z  0083f660  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?find@HT_00842790@@QAE?AUiterator@1@ABQBD@Z  00842790  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetCanvas@IMEServerWin32Ctor_s0084_a340@@QAEXH@Z  0084a340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetSomething@IMEServerWin32Ctor_s0084_a350@@QAEXH@Z  0084a350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00850370@@YAXXZ  00850370  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0086aec0@@YAPAXXZ  0086aec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0087cef0@@YAXXZ  0087cef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00883870@@YAII@Z  00883870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?m_885c90@Obj_s0088_5c90@@QAEHXZ  00885c90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetOtherVec@cMissionManager_s0089_7670@@QAEPAXXZ  00897670  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0089cb60@V_0089cb60@@QAEXI@Z  0089cb60  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_008ac360@@YAHHH@Z  008ac360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_008c20c0@@YAPAXXZ  008c20c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_008d3110@@YAIXZ  008d3110  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Count@S_008d3ac0@@QBEHXZ  008d3ac0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_008d5d00@@YAIXZ  008d5d00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_008d5d10@@YAII@Z  008d5d10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?getScheme@hkGenericConstraintData_s008d_c790@@QAEPAVhkGenericConstraintDataScheme@@XZ  008dc790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Fn8e2900@StylesheetQueue_s008e_2900@@QAEHI@Z  008e2900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetControl@RegElement_s008e_4b60@@QAEXPAURefObj@@@Z  008e4b60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?f@S_008e52e0@@QAEXXZ  008e52e0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_008eb830@cSPUILayeredObjectX_s008e_b830@@QAEXPAURefObj@@@Z  008eb830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetResource@Page_s008e_b960@@QAEHI@Z  008eb960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Set@C_008f2810@@QAEXH@Z  008f2810  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?HasBackground@StyleState_s008f_ba70@@QAE_NXZ  008fba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_008fe480@@YAIXZ  008fe480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00900680@XmlReader_s0090_0680@@QAEHXZ  00900680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Name@XmlReader_s0090_0690@@QAEHXZ  00900690  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00903b40@@YAPAXPAD@Z  00903b40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_009200a0@@YAII@Z  009200a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00921240@@YAIXZ  00921240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_009227f0@@YAIXZ  009227f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00922920@@YAIXZ  00922920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00922bf0@@YAIXZ  00922bf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00926640@@YAXXZ  00926640  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetLastError@FileStreamV2_s0092_8f70@@QAEHXZ  00928f70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0092d6f0@@YAXPAX00@Z  0092d6f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0092d710@@YAXPAX00@Z  0092d710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetOwner@FPWatcherObj_s0092_f5d0@@QAEXHH@Z  0092f5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00936400@@YAIXZ  00936400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetBuffer@cUILayeredObject_s0093_b6c0@@QAEPAXXZ  0093b6c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetData@MemoryStream_s0093_ba70@@QAEHXZ  0093ba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?f@S_0093c3e0@@QAEHXZ  0093c3e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?find@HT_009486e0@@QAE?AUiterator@1@ABQBD@Z  009486e0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0094cd40@@YAIXZ  0094cd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0094d340@@YAXXZ  0094d340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0094f0d0@@YAIXZ  0094f0d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00950ea0@@YG_NHH@Z  00950ea0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?AddRef@C_0095f990@@QAEHXZ  0095f990  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetLaneInfo@City_s0095_fa00@@QAEPAULaneArray@@XZ  0095fa00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetBaseStyle@WindowIface_s0095_fa40@@QAEXH@Z  0095fa40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_0095fba0@S_0095fba0@@QAEXXZ  0095fba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetFxRecord@cCommodityNode_s0096_00f0@@QAEPAUcFxRecord@@XZ  009600f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetGameDataOwner@cGameDataStub_s0096_7e70@@QAEHXZ  00967e70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetValue114@cCreatureBase_s0096_b8f0@@QAEHXZ  0096b8f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?FUN_00972db0@@YAPAXABQAUVObj@@@Z  00972db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetC@cBiomeSub_s0097_ef00@@QAEMXZ  0097ef00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetPosition@cSpawnHandle_s0098_0c20@@QAEXABUV3_@@@Z  00980c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetAllocator@SListObj_s0098_5db0@@QAEXH@Z  00985db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetState@TutorialRoot_s0098_5e40@@QAEHXZ  00985e40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?AddPlugin@RWSystem_s0098_79d0@@QAEXH@Z  009879d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetArg@Q0fd_s0098_92e0@@QAEPAXXZ  009892e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetMode@WinTextEditObj_s0098_96c0@@QAEXH@Z  009896c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?GetReservedSpots@ReservationGrid_s0098_f5a0@@QAEPAXXZ  0098f5a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?ActiveControllerIndex@cCameraManager_s0098_f940@@QAEPAXXZ  0098f940  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Init@SerCollection_s0099_8f60@@QAEXHH@Z  00998f60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?Check@SerCollection_s0099_8fb0@@QAE_NI@Z  00998fb0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

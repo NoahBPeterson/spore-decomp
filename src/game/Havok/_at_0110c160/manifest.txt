@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_0110c160.cpp  ?sortFeatureIndices@hkTriangleUtil@@QAEXPAX@Z  0110cd00  /O2 /MD /Gy /TP /vc71 /Isrc/game/include

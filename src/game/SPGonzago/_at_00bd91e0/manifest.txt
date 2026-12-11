@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00bd91e0.cpp  ?GetCultureTarget@cCity@@QAEPAUtCultureTargetInfo@@H@Z  00bd9e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd91e0.cpp  ?SetCultureTargetBuckets@cCity@@QAEXHHH@Z  00bd9ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd91e0.cpp  ?SetTarget810@cCity@@QAEXPAUcGameData@@@Z  00bda120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

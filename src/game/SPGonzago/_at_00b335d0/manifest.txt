@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00b335d0.cpp  ?FUN_00b33d20@StateObj@@QAEXXZ  00b33d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b335d0.cpp  ?FUN_00b33e10@StateObj@@QAEEI@Z  00b33e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00466320.cpp  ?GetCorners@cSPBoundingBox@@QBEXQAUcSPVector3@@@Z  00466320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

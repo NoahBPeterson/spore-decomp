@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00897790.cpp  ?GetGlyphsForChar@Typesetter@@QAEIPB_WIPBUAnalysisInfo@@PAGAAI0I@Z  00897790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

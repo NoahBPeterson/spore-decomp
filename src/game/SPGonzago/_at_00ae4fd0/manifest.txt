@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00ae4fd0.cpp  ?ShutdownEntries@SimSingleton@@QAEXXZ  00ae5930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
