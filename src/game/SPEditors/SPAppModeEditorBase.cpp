@@ -1326,9 +1326,6 @@ public:
     static int compare(const T* pBegin1, const T* pEnd1, const T* pBegin2, const T* pEnd2);
 };
 }
-namespace eastl {
-template <typename T> int Compare(const T* p1, const T* p2, size_t n);       // 0x00572930
-}
 class IRefCounted {
 public:
     virtual void Destroy();
@@ -4265,9 +4262,7 @@ void PlaceSymmetric(cSPEditorBlock_s0058_2250* block, Vector3 pos, Vector3 dir,
 namespace SP {
 void GetAllLimbs(cSPEditorBlock_s0058_2250* block, vector<cSPEditorBlock_s0058_2250*>* out, bool unique);  // 0x004a0020
 }
-namespace SP {
-void SetSoundSymbol(uint32_t a, uint32_t b, const char* name);       // 0x00572070
-}
+void __cdecl SetSoundSymbol(uint32_t objectId, uint32_t symbolId, const char* value);       // 0x00572070
 namespace SP {
 void PlayEditorSound(uint32_t a, uint32_t b, float v, int c);         // 0x00435f40
 }
@@ -4302,8 +4297,8 @@ struct Matrix3_s0058_2fe0 {
 extern const Vector3 kVecDefault;                                // 0x015e4f18
 extern const Vector3 kAxisUp;                                    // 0x015e5024
 extern const Vector3 kApproachDir;                               // 0x015e50a4
-float RandomFloatRange(float lo, float hi);                      // 0x00572a10
-float RandomFloat(float range);                                  // 0x00572a60
+float __cdecl RandomRange(float a, float b);                       // 0x00572a10
+float __cdecl RandomSigned(float x);                              // 0x00572a60
 Matrix3_s0058_2fe0 MakeRotation(const Vector3& axis, float angle);          // 0x00453b20
 float SignedAngle(const Vector3& a, const Vector3& b, const Vector3& axis, bool c);  // 0x0069b760
 Vector3 GetModelCenter(struct cSPEditorModel_s0058_2fe0* pModel);           // 0x0046bfd0
@@ -5614,7 +5609,7 @@ struct PropList_s0058_9ce0 {
 };
 extern PropList_s0058_9ce0* sAppProperties_s0058_9ce0;   // 0x015FD918
 const wchar_t* __cdecl GetTypeExtension(uint typeId);                                      // 0x004BB490
-int  __cdecl WStrNCompare(const wchar_t* a, const wchar_t* b, int n);                      // 0x00572930
+int  __cdecl CompareI16(const wchar_t* a, const wchar_t* b, uint32_t n);                   // 0x00572930
 const wchar_t* __cdecl FindFirstOfRev(const wchar_t* pEnd, const wchar_t* pBegin,
                                       const wchar_t* dBegin, const wchar_t* dEnd);         // 0x005728F0
 bool __cdecl ReadResourceFromStream(FileStream* fs, RawResource* res, int flags);          // 0x004BC6D0
@@ -9392,7 +9387,7 @@ template <> int eastl::basic_string_s0057_6140<wchar_t>::compare(const wchar_t* 
 {
     const int n1 = (int)(pEnd1 - pBegin1);
     const int n2 = (int)(pEnd2 - pBegin2);
-    const int cmp = Compare(pBegin1, pBegin2, (size_t)eastl::min(n1, n2));
+    const int cmp = CompareI16(pBegin1, pBegin2, (size_t)eastl::min(n1, n2));
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
 }
 
@@ -12256,9 +12251,9 @@ bool cAppModeEditorBase_s0058_2fe0::RunSkinPaintOnEditorModel(int kind, void* pE
                                 else if (size > 3.75f)
                                     size = 3.75f;
 
-                                mRecs.mpBegin[idx].mApproachDistance = RandomFloatRange(3.7f, 5.5f);
-                                mRecs.mpBegin[idx].mOffset.x = RandomFloat(0.3f);
-                                mRecs.mpBegin[idx].mOffset.y = RandomFloat(0.3f);
+                                mRecs.mpBegin[idx].mApproachDistance = RandomRange(3.7f, 5.5f);
+                                mRecs.mpBegin[idx].mOffset.x = RandomSigned(0.3f);
+                                mRecs.mpBegin[idx].mOffset.y = RandomSigned(0.3f);
 
                                 pos.z = 0.0f;
                                 Matrix3_s0058_2fe0 rot = Matrix3_s0058_2fe0(MakeRotation(kAxisUp, (float)(count - 1) / count * kAngleScale));
@@ -13613,7 +13608,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::FUN_00589ce0(const wchar_t* path)
             while (*e) e++;
             int len = (e - ext);
             int cmpN = len < 3 ? len : 3;
-            if (WStrNCompare(s.mb, ext, cmpN) == 0 && len == 3) {
+            if (CompareI16(s.mb, ext, cmpN) == 0 && len == 3) {
                 FileStream* fs = (FileStream*)operator new[](0x22c, "Editor", 0, 0, 0, 0);
                 if (fs) fs = fs->Init(0);
                 if (fs) fs->AddRef();
