@@ -34,15 +34,6 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
-void FUN_007c79e0();  // 0x007c79e0
-struct cTelemetry_s007e_af20 {  // defined in SPEngine/SmallFunctions.cpp
-    void Configure(bool);  // 0x007eaf20
-};
-void operator delete[](void*);  // 0x00f47380
-struct bio_method_st;
-struct bio_st;
-bio_st* BIO_new(bio_method_st*);  // 0x01177470
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool Shutdown();  // 0x007c3ba0
@@ -129,8 +120,11 @@ __declspec(dllimport) long __cdecl _wtol(const wchar_t*);
 __declspec(dllimport) int __cdecl _wcsnicmp(const wchar_t*, const wchar_t*, size_t);
 long __cdecl atol(const char*);
 void* __cdecl memcpy(void*, const void*, size_t);
+void operator_delete__(void* p); // 0x00f47380
 }
 
+void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
+void* operator_new(uint32_t sz, void* alloc, int a, int b, int c, int d);
 void* operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f47410
@@ -167,6 +161,7 @@ struct AppSystemIface {
 };
 AppSystemIface* SP_AppSystem();
 
+void FreeWString(void* p);
 struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -176,7 +171,7 @@ struct WString {
     WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
     ~WString() {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            operator delete[](mpBegin);
+            FreeWString(mpBegin);
     }
 };
 struct WStringVec {
@@ -285,6 +280,7 @@ extern "C" void SetFlag1630180(int) throw(...);                // 0x00762f00
 void DrainFreeQueue();                   // 0x0068c460
 void RegisterAppObj(int);                // 0x0067df00
 void RegisterAppStateMgr(int);           // 0x0067df30
+void ShutdownCheatManager();             // 0x007c79e0
 void* SP_CheatManager2();
 
 typedef void (__thiscall *VF0)(void*);
@@ -330,6 +326,7 @@ struct cTelemetry {
     struct RefSub { virtual void AddRef(); virtual void Release(); } mRef; // +8
     char padc[0x40 - 0xc];
     cTelemetry();                                                  // 0x007ec0a0
+    void Configure(bool dump);                                     // 0x007eaf20
     void AddRef() { mRef.AddRef(); }
     void Release() { mRef.Release(); }
 };
@@ -495,7 +492,7 @@ struct WStr {
     WStr(const WStr& o);
     void DoFree(wchar_t* p, size_t n) {
         if (p)
-            operator delete[](p);
+            operator_delete__(p);
     }
     void DeallocateSelf() {
         if ((mpCapacity - mpBegin) > 1)
@@ -520,7 +517,7 @@ inline WStr::WStr(const WStr& o) {
     size_t cap = n + 1;
     wchar_t* p;
     if (cap > 1) {
-        p = (wchar_t*)operator new[](cap * 2, (char const*)("App"), 0, 0, (char const*)kEastlAllocFile, 0xd1);
+        p = (wchar_t*)operator_new(cap * 2, "App", 0, 0, kEastlAllocFile, 0xd1);
         mpCapacity = p + cap;
     } else {
         p = gEmptyWStr;
@@ -650,6 +647,7 @@ extern "C" IRefObj* CreateApp() throw(...);                                // 0x
 void  RegisterApp(IRefObj* p);                       // 0x0067df00
 IRefObj* CreateCheatManager();                       // 0x0067fb50
 void  RegisterCheatManager(IRefObj* p);              // 0x0067e030
+void  InitCheatManager();                            // 0x007c79e0
 bool  PluginEnumCallback();                          // 0x007e6100
 void  InitPluginLibraries(IPluginLibs* p);           // 0x00936410
 void  InitCodecA();                                  // 0x0084ebc0
@@ -868,6 +866,7 @@ void* sk_new_null();
 void free_string(void* str);
 int strcmp(const char* a, const char* b);
 const void* BIO_s_file(void);
+BIO* BIO_new(const void* type);
 int BIO_read(BIO* b, void* data, int len);
 void EVP_MD_CTX_init(void* ctx);
 int EVP_MD_CTX_cleanup(void* ctx);
@@ -1021,7 +1020,7 @@ int cAppSystem::PreShutdown()
     if (mGarbageMan) { SetFlag1630180(0); DrainFreeQueue(); }
     VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdA);
     VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdB);
-    FUN_007c79e0();
+    ShutdownCheatManager();
     NoOp();
     VC3(mMessageServer, 0x2c, (char*)this + 4, 0xf62add, 0xffffd8f1);
     VC3(mMessageServer, 0x2c, (char*)this + 4, (int)0xae1cfe73, 0xffffd8f1);
@@ -1075,7 +1074,7 @@ void cAppSystem::RunJobs(int timeLimit)
 // @ 0x007e6690
 void PtrDel::del()
 {
-    operator delete[](p);
+    operator_delete__(p);
 }
 
 // @ 0x007e66a0
@@ -1161,7 +1160,7 @@ bool cAppSystem::Init(CommandLine* cmd)
         AppInit::cTelemetry* t = mTelemetry;
         RegisterTelemetry(t);
         AppInit::cTelemetry* t2 = mTelemetry;
-        ((cTelemetry_s007e_af20*)t2)->Configure(dumpTelemetry);
+        t2->Configure(dumpTelemetry);
     }
 
     gAppProperties->AddRef();
@@ -1386,7 +1385,7 @@ void QuitCheat::Execute(cArguments* args)
     long v = 0;
     if (count > 0)
         v = atol(argv[0]);
-    MsgObj* m = (MsgObj*)operator new[](0x40, (char const*)&gAllocator_13ebc58, 0, 0, 0, 0);
+    MsgObj* m = (MsgObj*)operator_new(0x40, &gAllocator_13ebc58, 0, 0, 0, 0);
     if (m) {
         m->f30 = 0;
         m->vt = &gVtbl_13eb90c;
@@ -1671,7 +1670,7 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
     }
     size_t n = mpEnd - mpBegin;
     size_t newCap = n ? n * 2 : 1;
-    RCObj** p = newCap ? (RCObj**)operator new[](newCap * 4, (char const*)("App"), 0, 0, (char const*)kEastlAllocFile, 0xd1) : 0;
+    RCObj** p = newCap ? (RCObj**)operator_new(newCap * 4, "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
     size_t before = (char*)position - (char*)mpBegin;
     RCObj** newPos = (RCObj**)memcpy(p, mpBegin, before) + (before >> 2);
     if (newPos) {
@@ -1680,7 +1679,7 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
     }
     size_t after = (char*)mpEnd - (char*)position;
     RCObj** newEnd = (RCObj**)memcpy(newPos + 1, position, after) + (after >> 2);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin);
     mpEnd = newEnd;
     mpBegin = p;
     mpCapacity = p + newCap;
@@ -1794,7 +1793,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     IRefObj* cmp = mCheatManager;
     RegisterCheatManager(cmp);
     NoOp();
-    FUN_007c79e0();
+    InitCheatManager();
     FUN_007e7b50();
 
     if (!EA::IO::Directory::Exists(SP::GetDataDir())) {
@@ -1951,7 +1950,7 @@ struct DumpStringVec {
         for (WStr* p = mpBegin; p != mpEnd; ++p)
             p->DeallocateSelf();
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete[](mpBegin);
+            operator_delete__(mpBegin);
     }
 };
 struct DumpU32Vec {
@@ -1961,7 +1960,7 @@ struct DumpU32Vec {
     DumpU32Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~DumpU32Vec() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete[](mpBegin);
+            operator_delete__(mpBegin);
     }
 };
 
@@ -2458,7 +2457,7 @@ int pem_read_bio_x509_aux(BIO* bio, X509_EXT_INFO** out, const char* name, const
 
     if (bio == 0)
     {
-        bio = (BIO*)BIO_new((bio_method_st*)(BIO_s_file()));
+        bio = BIO_new(BIO_s_file());
         if (bio == 0)
         {
             ERR_put_error(9, 0x74, 0x41, 0, 0);

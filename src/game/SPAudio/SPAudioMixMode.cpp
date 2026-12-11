@@ -100,6 +100,7 @@ struct PackedFileRef {
     u32 GetAccessFlags();   // 0x00ff0420
 };
 struct DbHandleRef {
+    PackedFileRef* GetPackedFile();   // 0x00a0f9f0
 };
 void* __cdecl MemCopyBytes(void*, const void*, u32);                                  // 0x011e0744
 
@@ -228,6 +229,7 @@ struct Prim {
 
     bool Init();                                        // 0x00a16f60
     void BaseUpdate(float dt, u32 id);                  // 0x00a16ed0
+    bool BaseShutdown();                                // 0x00a16e70
     void SetValue(float v);                             // 0x00ea53d0
 
     void* ScalarDeletingDtor(unsigned char flags);      // 0x00ea5350
@@ -283,6 +285,7 @@ struct PlanetModel {
     float GetWaterHeight();                             // 0x00b7e390
     bool  CheckAbove(float h);                          // 0x00b7e3e0
     float GetWaterDepth(float h, int o);                // 0x00b7e430
+    bool  GetIsPlanetLoaded();                          // 0x00b7ec40
     float* DirectionToSurfaceOrWaterPosition(void* out, const float* dir); // 0x00b81630
 };
 
@@ -721,7 +724,7 @@ bool Prim::MsgShutdown()
         ((void (__thiscall*)(void*, void*, u32, u32))vtbl[0x2c / 4])(
             srv, self, (u32)0x1959007, (u32)0xffffd8f1);
     }
-    return ((PrimBase*)this)->Shutdown();
+    return this->BaseShutdown();
 }
 
 // @ 0x00ea56a0

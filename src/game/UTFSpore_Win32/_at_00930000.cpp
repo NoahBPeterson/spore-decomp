@@ -168,6 +168,7 @@ namespace EA {
 namespace Random {
 struct MTOpsShim {
     void Reload();
+    void InitState(uint32_t seed);
 };
 }
 }
@@ -1400,7 +1401,7 @@ RandomMersenneTwister_s0093_6090* RandomMersenneTwister_s0093_6090::SetSeed(uint
 {
     mpNext = 0;
     mnCount = 0x270;
-    ((EA::Random::RandomMersenneTwister_s0093_6090*)this)->InitState(seed);
+    ((MTOpsShim*)this)->InitState(seed);
     return this;
 }
 }}  // namespace EA::Random

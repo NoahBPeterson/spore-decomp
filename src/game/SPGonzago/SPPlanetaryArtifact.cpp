@@ -68,6 +68,7 @@ struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x
 struct cCombatant { void TakeHit(float d, int a, int b, int c, int e); };  // 0x00bfcdd0
 struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
+    void  RemoveNoun(void* noun);      // 0x00b225d0
 };
 struct MovableOrn { void cMovOrnCtor(); void cMovOrnDtor(); };
 struct Pod12 { void* a; void* b; void* c; };
@@ -365,7 +366,7 @@ void cPlanetaryArtifact::FUN_00c74c20(float dmg, int a, int b, int c, int d)
             void* p = FUN_01021260();
             if (p != 0)
                 RemoveArtifact(*(void**)((char*)p + 0x13c), (void*)&m144, m130);
-            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)(this - 0x508));
+            ((NounMgr*)SP::NounManager())->RemoveNoun((char*)this - 0x508);
         }
     }
 }

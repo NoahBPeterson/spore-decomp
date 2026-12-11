@@ -194,6 +194,7 @@ virtual void* v0fc();
 };
 class cSPUILayout_s00e0_1750 {
 public:
+    cVtblObj* FindWindowByID(uint32_t id, int a);       // va 008105b0 0x008105b0
 };
 class cSPUITooltipWinProc_s00e0_1750 {
 public:
@@ -644,6 +645,7 @@ struct BanTranslator {
     BanVec   mList;      // +0x30
 
     bool __thiscall Format(const wchar_t* key, wchar_t* out);      // 0x00e03b80
+    void __thiscall DestroyTokens();                               // 0x005725a0
     void __thiscall InitTokens();                                  // 0x006b5870 cStringTokenTranslator ctor
 };
 struct BanContent {
@@ -812,6 +814,7 @@ struct NetObj {
 };
 struct SPUILayout {
     void* FindWindowByID(void* id, int a);
+    void  SetVisibility(void* v);
     char  IsVisible();
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
@@ -1227,13 +1230,13 @@ void GlobalUI::SetVisibility(void* v)
 {
     SPUILayout* p = (SPUILayout*)f08;
     if (p != 0) {
-        ((cSPUILayout*)p)->SetVisibility(v);
+        p->SetVisibility(v);
     }
     void* p2 = f04;
     if (p2 != 0) {
         SPUILayout* p3 = *(SPUILayout**)((char*)p2 + 0x10);
         if (p3 != 0) {
-            ((cSPUILayout*)p3)->SetVisibility(v);
+            p3->SetVisibility(v);
         }
     }
 }

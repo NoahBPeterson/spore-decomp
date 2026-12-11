@@ -217,7 +217,9 @@ struct ShaderCallbackCtx {
 struct Helper {
     void   H70(void*, void*);
     void   Hf0(float, float);
+    void   Hc0(int);
     void   ScreenToWindow(float, float, float*, float*);            // 0x00813040
+    void   Hb0();
     float  H70b();
 };
 
@@ -377,6 +379,7 @@ struct ITextureRef {
     virtual void s2();
     virtual void* Cast(uint32_t iid);                               // +0x0c
     int GetWidth();                                                 // 0x008332a0
+    int GetHeight();                                                // 0x008332d0
 };
 
 struct TextureInfo {
@@ -395,6 +398,7 @@ struct ImageMetrics {
 
 struct ImgHelper {
     ITextureRef* UI_Image_Image(void*);                             // 0x008333b0
+    Image* UI_Image_Image2(ITextureRef*, int, int, float, float, float, float, int); // 0x009579f0
 };
 
 struct AllocHelper {
@@ -476,11 +480,13 @@ struct WindowObj {
 struct WinTextObj {
     uint32_t mHeader[0x83];                                         // +0x00..+0x20b
     cButtonWin mText;                                               // +0x20c
+    WinTextObj* UI_WinText_WinText();                               // 0x00989000
 };
 
 struct WinButtonObj {
     uint32_t mHeader[0x83];                                         // +0x00..+0x20b
     cButtonWin mButton;                                             // +0x20c
+    WinButtonObj* UI_WinButton_WinButton();                         // 0x00966f90
 };
 
 struct StdDrawObj {
@@ -797,7 +803,7 @@ void HelpWFun(void* p1, void* p2)
 // @ 0x00804f50
 void UpdateMouseFocus(int v)
 {
-    ((SPUIMainWin*)WMObj())->OnMouse(v);
+    WMObj()->Hc0(v);
 }
 
 // @ 0x00804f80

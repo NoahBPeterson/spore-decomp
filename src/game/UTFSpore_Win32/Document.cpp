@@ -907,6 +907,7 @@ struct CSSParserHere {
     uint32_t mG58;
     uint32_t mG5c;
     uint32_t mG60;
+    void  Init(void* sheetBase, wchar_t* a, wchar_t* b); // 0x008f3900
     char  Parse(void* sheet);                            // 0x008f9220
 };
 
@@ -969,7 +970,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         }
 
         CSSParserHere parser;
-        ((EA::XHTML::Style::CSSParser*)&parser)->InitRange((EA::Allocator::cStackAllocator*)(sheet + 8), str.a, str.b);
+        parser.Init((char*)sheet + 8, str.a, str.b);
         parser.mpErrorListener = mpErrorListener;
         if (parser.Parse(sheet)) {
             ((StylesheetQueue*)e)->Fn8e42e0(sheet);

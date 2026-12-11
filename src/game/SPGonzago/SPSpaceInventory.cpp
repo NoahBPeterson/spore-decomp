@@ -1,7 +1,16 @@
 // addresses retail relocates here, named so the build relocates them too
+int Info_AddOffset(void* p);  // 0x00692ca0
+extern "C" void FUN_00692fb0();
+extern "C" void FUN_00693150();
+extern "C" void FUN_00695080();
+extern "C" void FUN_00ac8050();
 extern "C" void ReadKey_00ae3430() throw(...);
+extern "C" void FUN_00ae3450();
+extern "C" void FUN_00ae5720();
 extern "C" void FUN_00bd1780();
+extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c87090();
+extern "C" void FUN_00c87630();
 
 #include <intrin.h>
 // src/game/SPGonzago/SPSpaceInventory.cpp -- migrated from slice(s) s0104bcc0, s00c87be0, s00c86aa0, s01351ae0 by tools/migrate/rewrite.py
@@ -34,39 +43,6 @@ extern "C" void FUN_00c87090();
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
-struct VObj3;
-struct VSink;
-bool FUN_00c87630(VSink*, VObj3**);  // 0x00c87630
-struct cTool_s00a0_2d30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
-    int GetStackCount();  // 0x00a02d30
-};
-struct ToolInst_s0104_cbc0 {  // defined in SPGonzago/SmallFunctions.cpp
-    bool HasFlag();  // 0x0104cbc0
-};
-void NoOp();  // 0x00c2e4e0
-namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
-namespace Simulator { class ISerializerWriteStream; }
-namespace Simulator { bool WriteKey(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3450
-namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
-void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695080
-void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693150
-void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
-namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
-void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
-void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
-void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
-void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
-namespace eastl { class allocator; }
-void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
-struct ISerializer;
-bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
-namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
-namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
-namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
-namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
-namespace SP { struct cDataSerializerGeneric; }
-void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cbd0(int);  // 0x0104cbd0
@@ -81,10 +57,43 @@ namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 // unnamed retail callees and globals (address in the comment)
+extern void S3800_F34A();   // 0x00b1fbf0
+extern void S3800_F34B();   // 0x00b1fbf0
+extern void S3800_F38A();   // 0x0057cde0
+extern void S3800_F38B();   // 0x00675ca0
+extern void U_01353800_0_34();   // 0x00b1fbf0
+extern void U_01353800_1_24();   // 0x00572810
+extern void U_01353800_1_28();   // 0x00572840
+extern void U_01353800_1_2c();   // 0x00692ff0
+extern void U_01353800_1_30();   // 0x00694ee0
+extern void U_01353800_2_24();   // 0x00572810
+extern void U_01353800_2_28();   // 0x00572840
+extern void U_01353800_2_2c();   // 0x00692ff0
+extern void U_01353800_2_30();   // 0x00694ee0
+extern void U_01353800_3_24();   // 0x00572810
+extern void U_01353800_3_28();   // 0x00572840
+extern void U_01353800_3_2c();   // 0x00693090
+extern void U_01353800_3_30();   // 0x00694f00
 extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
 extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
+extern void U_01353800_4_2c();   // 0x00693090
+extern void U_01353800_4_30();   // 0x00694fa0
+extern void U_01353800_4_34();   // 0x00b1fbf0
+extern void U_01353800_4_38();   // 0x0057ce00
+extern void U_01353800_6_24();   // 0x00572810
+extern void U_01353800_6_28();   // 0x00572840
+extern void U_01353800_6_2c();   // 0x00693090
+extern void U_01353800_6_30();   // 0x00694f00
+extern void U_01353800_7_24();   // 0x00572810
+extern void U_01353800_7_28();   // 0x00572840
+extern void U_01353800_7_2c();   // 0x00693090
+extern void U_01353800_7_30();   // 0x00694f00
 extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
 extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
+extern void U_01353800_8_2c();   // 0x00693090
+extern void U_01353800_8_30();   // 0x00694fa0
+extern void U_01353800_8_34();   // 0x00b1fbf0
+extern void U_01353800_8_38();   // 0x0057ce00
 
 // ---- items of slice s01351ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -114,10 +123,43 @@ PropDesc gPropCargoSlot;   // descriptor of the "mCargoSlot" property
 PropDesc gPropPoliticalId;   // descriptor of the "mPoliticalId" property
 PropDesc gPropItemPosition;   // descriptor of the "mItemPosition" property
 PropDesc gPropIsActive;   // descriptor of the "mIsActive" property
+extern void S3800_F34A();   // 0x00b1fbf0
+extern void S3800_F34B();   // 0x00b1fbf0
+extern void S3800_F38A();   // 0x0057cde0
+extern void S3800_F38B();   // 0x00675ca0
+extern void U_01353800_0_34();   // 0x00b1fbf0
+extern void U_01353800_1_24();   // 0x00572810
+extern void U_01353800_1_28();   // 0x00572840
+extern void U_01353800_1_2c();   // 0x00692ff0
+extern void U_01353800_1_30();   // 0x00694ee0
+extern void U_01353800_2_24();   // 0x00572810
+extern void U_01353800_2_28();   // 0x00572840
+extern void U_01353800_2_2c();   // 0x00692ff0
+extern void U_01353800_2_30();   // 0x00694ee0
+extern void U_01353800_3_24();   // 0x00572810
+extern void U_01353800_3_28();   // 0x00572840
+extern void U_01353800_3_2c();   // 0x00693090
+extern void U_01353800_3_30();   // 0x00694f00
 extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
 extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
+extern void U_01353800_4_2c();   // 0x00693090
+extern void U_01353800_4_30();   // 0x00694fa0
+extern void U_01353800_4_34();   // 0x00b1fbf0
+extern void U_01353800_4_38();   // 0x0057ce00
+extern void U_01353800_6_24();   // 0x00572810
+extern void U_01353800_6_28();   // 0x00572840
+extern void U_01353800_6_2c();   // 0x00693090
+extern void U_01353800_6_30();   // 0x00694f00
+extern void U_01353800_7_24();   // 0x00572810
+extern void U_01353800_7_28();   // 0x00572840
+extern void U_01353800_7_2c();   // 0x00693090
+extern void U_01353800_7_30();   // 0x00694f00
 extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
 extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
+extern void U_01353800_8_2c();   // 0x00693090
+extern void U_01353800_8_30();   // 0x00694fa0
+extern void U_01353800_8_34();   // 0x00b1fbf0
+extern void U_01353800_8_38();   // 0x0057ce00
 // ---- items of slice s01351ae0 end
 
 // ---- items of slice s00c86aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -496,6 +538,8 @@ struct IResourceManager {
     virtual bool IsLoaded(const ResourceKey& key, void* a, void* b, void* c, void* d, void* e); // 0x0c
 };
 struct ToolMethods {
+    bool ToolCheck();               // 0x0104cbc0
+    int  ToolCount();               // 0x00a02d30
 };
 void FUN_00ba57f0(const ResourceKey& key, int action);  // 0x00ba57f0
 void FUN_00ba5650(const ResourceKey& key, int action);  // 0x00ba5650
@@ -1181,8 +1225,8 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
     if (pItem->mItemType == 2 && amount != -1) {
         cSpaceInventoryItem_s00c8_7be0* pTool = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
         cSpaceInventoryItem_s00c8_7be0* pOutItem = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pOut->mpObject)->Cast(0x707459f0);
-        if ((pTool && ((ToolInst_s0104_cbc0*)pTool)->HasFlag()) || pOut) {
-            int n = ((cTool_s00a0_2d30*)pTool)->GetStackCount();
+        if ((pTool && ((ToolMethods*)pTool)->ToolCheck()) || pOut) {
+            int n = ((ToolMethods*)pTool)->ToolCount();
             if (n >= amount)
                 ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104cc00(amount);
             if (pOutItem)
@@ -1214,10 +1258,10 @@ bool cSpaceInventory_s00c8_7be0::AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, 
             if (p->mItemType == 2) {
                 cSpaceInventoryItem_s00c8_7be0* pToolA = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(p)->Cast(0x707459f0);
                 cSpaceInventoryItem_s00c8_7be0* pToolB = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
-                if (((ToolInst_s0104_cbc0*)pToolA)->HasFlag()) {
+                if (((ToolMethods*)pToolA)->ToolCheck()) {
                     if (!bAdd)
                         return true;
-                    int n = ((cTool_s00a0_2d30*)pToolB)->GetStackCount();
+                    int n = ((ToolMethods*)pToolB)->ToolCount();
                     ((SP::cSPSpaceToolData_s0104_bcc0*)pToolA)->FUN_0104cbd0(n);
                     return true;
                 }
@@ -1356,13 +1400,13 @@ void FUN_01353800(void)
     d.mHash = 0x223eb9d;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)&Info_AddOffset;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)ReadKey_00ae3430;
-    d.mFn28 = (void*)&Simulator::WriteKey;
-    d.mFn2C = (void*)&ParseColorRGB;
-    d.mFn30 = (void*)&FormatColorRGB;
-    d.mFn34 = (void*)&SP::AlwaysTrue;
-    d.mFn38 = (void*)&Simulator::ToXmlResourceKey;
+    d.mFn28 = (void*)FUN_00ae3450;
+    d.mFn2C = (void*)FUN_00693150;
+    d.mFn30 = (void*)FUN_00695080;
+    d.mFn34 = (void*)U_01353800_0_34;
+    d.mFn38 = (void*)FUN_00ae5720;
     d.mType = 0x5c;
     gPropItemID = d;
 
@@ -1370,13 +1414,13 @@ void FUN_01353800(void)
     d.mHash = 0x223eb9e;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)&Simulator::ReadInt32;
-    d.mFn28 = (void*)&WriteUint32Value;
-    d.mFn2C = (void*)&ParseLong;
-    d.mFn30 = (void*)&FormatUInt32;
-    d.mFn34 = (void*)&SP::AlwaysTrue;
-    d.mFn38 = (void*)&Simulator::ToXmlInt32;
+    d.mDefault = (void*)Info_AddOffset;
+    d.mFn24 = (void*)U_01353800_1_24;
+    d.mFn28 = (void*)U_01353800_1_28;
+    d.mFn2C = (void*)U_01353800_1_2c;
+    d.mFn30 = (void*)U_01353800_1_30;
+    d.mFn34 = (void*)S3800_F34A;
+    d.mFn38 = (void*)S3800_F38A;
     d.mType = 0x10;
     gPropItemCount = d;
 
@@ -1384,13 +1428,13 @@ void FUN_01353800(void)
     d.mHash = 0x362aeb9;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)&Simulator::ReadInt32;
-    d.mFn28 = (void*)&WriteUint32Value;
-    d.mFn2C = (void*)&ParseLong;
-    d.mFn30 = (void*)&FormatUInt32;
-    d.mFn34 = (void*)&SP::AlwaysTrue;
-    d.mFn38 = (void*)&Simulator::ToXmlInt32;
+    d.mDefault = (void*)Info_AddOffset;
+    d.mFn24 = (void*)U_01353800_2_24;
+    d.mFn28 = (void*)U_01353800_2_28;
+    d.mFn2C = (void*)U_01353800_2_2c;
+    d.mFn30 = (void*)U_01353800_2_30;
+    d.mFn34 = (void*)S3800_F34A;
+    d.mFn38 = (void*)S3800_F38A;
     d.mType = 0x14;
     gPropItemType = d;
 
@@ -1398,13 +1442,13 @@ void FUN_01353800(void)
     d.mHash = 0x362aeba;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)&Simulator::ReadInt32;
-    d.mFn28 = (void*)&WriteUint32Value;
-    d.mFn2C = (void*)&ParseULong;
-    d.mFn30 = (void*)&FormatInt32;
-    d.mFn34 = (void*)&SP::AlwaysTrue;
-    d.mFn38 = (void*)&Simulator::ToXmlUint32;
+    d.mDefault = (void*)Info_AddOffset;
+    d.mFn24 = (void*)U_01353800_3_24;
+    d.mFn28 = (void*)U_01353800_3_28;
+    d.mFn2C = (void*)U_01353800_3_2c;
+    d.mFn30 = (void*)U_01353800_3_30;
+    d.mFn34 = (void*)S3800_F34B;
+    d.mFn38 = (void*)S3800_F38B;
     d.mType = 0x18;
     gPropItemCost = d;
 
@@ -1412,13 +1456,13 @@ void FUN_01353800(void)
     d.mHash = 0x362aebb;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)&Info_AddOffset;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00ac8750;
     d.mFn28 = (void*)FUN_00ac8780;
-    d.mFn2C = (void*)&ParseULong;
-    d.mFn30 = (void*)&FormatBool8;
-    d.mFn34 = (void*)&SP::AlwaysTrue;
-    d.mFn38 = (void*)&Simulator::ToXmlBool;
+    d.mFn2C = (void*)U_01353800_4_2c;
+    d.mFn30 = (void*)U_01353800_4_30;
+    d.mFn34 = (void*)U_01353800_4_34;
+    d.mFn38 = (void*)U_01353800_4_38;
     d.mType = 0x1c;
     gPropIsUnique = d;
 
@@ -1426,13 +1470,13 @@ void FUN_01353800(void)
     d.mHash = 0x223eba1;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)&FUN_00c87630;
+    d.mDefault = (void*)Info_AddOffset;
+    d.mFn24 = (void*)FUN_00c87630;
     d.mFn28 = (void*)FUN_00bd1780;
-    d.mFn2C = (void*)&NoOp;
-    d.mFn30 = (void*)&ClearBuffer;
+    d.mFn2C = (void*)FUN_00c2e4e0;
+    d.mFn30 = (void*)FUN_00692fb0;
     d.mFn34 = (void*)FUN_00c87090;
-    d.mFn38 = (void*)&Simulator::ToXmlObjectPtr;
+    d.mFn38 = (void*)FUN_00ac8050;
     d.mType = 0x2c;
     gPropCargoSlot = d;
 
@@ -1440,13 +1484,13 @@ void FUN_01353800(void)
     d.mHash = 0x5d28f83;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)&Simulator::ReadInt32;
-    d.mFn28 = (void*)&WriteUint32Value;
-    d.mFn2C = (void*)&ParseULong;
-    d.mFn30 = (void*)&FormatInt32;
-    d.mFn34 = (void*)&SP::AlwaysTrue;
-    d.mFn38 = (void*)&Simulator::ToXmlUint32;
+    d.mDefault = (void*)Info_AddOffset;
+    d.mFn24 = (void*)U_01353800_6_24;
+    d.mFn28 = (void*)U_01353800_6_28;
+    d.mFn2C = (void*)U_01353800_6_2c;
+    d.mFn30 = (void*)U_01353800_6_30;
+    d.mFn34 = (void*)S3800_F34B;
+    d.mFn38 = (void*)S3800_F38B;
     d.mType = 0x20;
     gPropPoliticalId = d;
 
@@ -1454,13 +1498,13 @@ void FUN_01353800(void)
     d.mHash = 0x61d7ac0;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)&Simulator::ReadInt32;
-    d.mFn28 = (void*)&WriteUint32Value;
-    d.mFn2C = (void*)&ParseULong;
-    d.mFn30 = (void*)&FormatInt32;
-    d.mFn34 = (void*)&SP::AlwaysTrue;
-    d.mFn38 = (void*)&Simulator::ToXmlUint32;
+    d.mDefault = (void*)Info_AddOffset;
+    d.mFn24 = (void*)U_01353800_7_24;
+    d.mFn28 = (void*)U_01353800_7_28;
+    d.mFn2C = (void*)U_01353800_7_2c;
+    d.mFn30 = (void*)U_01353800_7_30;
+    d.mFn34 = (void*)S3800_F34B;
+    d.mFn38 = (void*)S3800_F38B;
     d.mType = 0x24;
     gPropItemPosition = d;
 
@@ -1468,13 +1512,13 @@ void FUN_01353800(void)
     d.mHash = 0x61d7ac9;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
-    d.mDefault = (void*)&Info_AddOffset;
+    d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00ac8750;
     d.mFn28 = (void*)FUN_00ac8780;
-    d.mFn2C = (void*)&ParseULong;
-    d.mFn30 = (void*)&FormatBool8;
-    d.mFn34 = (void*)&SP::AlwaysTrue;
-    d.mFn38 = (void*)&Simulator::ToXmlBool;
+    d.mFn2C = (void*)U_01353800_8_2c;
+    d.mFn30 = (void*)U_01353800_8_30;
+    d.mFn34 = (void*)U_01353800_8_34;
+    d.mFn38 = (void*)U_01353800_8_38;
     d.mType = 0x28;
     gPropIsActive = d;
 }

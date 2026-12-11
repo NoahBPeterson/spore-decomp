@@ -159,6 +159,7 @@ struct RefObjA {                                   // v0 takes one argument
     virtual void v1(int a);
 };
 struct cSPUILayout_s0107_59c0 {
+    IWindow* FindWindowByID(unsigned id, int recursive);   // 0x008105b0
     void     Shutdown(unsigned a);                          // 0x00811ad0
 };
 struct cUITimedTooltip {
@@ -184,6 +185,7 @@ struct Vec3 {
     void* mpBegin;                                 // +0x00
     void* mpEnd;                                   // +0x04
     void* mpCap;                                   // +0x08
+    void Destroy();                                // 0x005c7f10
 };
 struct TradeItem {
 virtual void  p0();
@@ -402,6 +404,9 @@ struct CountedObj { char pad0[0x10]; int mCount; };    // +0x10
 struct TradingGlobal {                                // *(void**)0x0167eb20
     void* F1039ab0(int id);                           // 0x01039ab0 (ret 4)
     void* F1039ad0(int id);                           // 0x01039ad0 (ret 4)
+    int   F1039b70(void* item);                       // 0x01039b70 (ret 4)
+    CountedObj* F1039c00(void* item);                 // 0x01039c00 (ret 4)
+    int   F103b950(int a, int flag, void* item, int b); // 0x0103b950 (ret 0x10)
 };
 struct Sender { char pad0[0x10]; int mCount; };        // +0x10
 struct UIRoot61C {
@@ -456,6 +461,7 @@ virtual void Pad7();
 virtual void Pad8();
 virtual void Pad9();
     void Shutdown(uint32_t flags);                           // 0x00811ad0 (ret 4)
+    IWindow_s0107_6540* FindWindowByID(uint32_t id, int recursive);     // 0x008105b0 (ret 8)
     cSPUILayout_s0107_6540* Ctor();                                     // 0x00810000
     bool Init(const wchar_t* name, uint32_t a, uint32_t b, uint32_t c);  // 0x00812160 (ret 0x10)
 };
@@ -595,6 +601,7 @@ struct cSPSpaceTrading_s0107_6540 {
     void CreateNPCInventory(uint32_t planet, uint32_t arg);   // 0x0103e8e0
     uint32_t Fn103b950(uint32_t a, uint32_t isUser, TradeItem_s0107_6540* item, uint32_t d);   // 0x0103b950
     void Fn103dbd0(uint32_t a);                               // 0x0103dbd0
+    TradeItemInfo* Fn1039c00(TradeItem_s0107_6540* item);                // 0x01039c00
     uint32_t Fn1039b70(TradeItem_s0107_6540* item);                      // 0x01039b70
     void* Fn103a540(TradeItem_s0107_6540* item);                         // 0x0103a540
 };
@@ -764,8 +771,10 @@ struct TooltipKey {
 struct cUITimedTooltip_s0107_7470 {
     u8   mPad00[0x30];
     char Init(TooltipKey key, u32 a4, int a5, int a6);          // 0x00e36b30
+    Obj* FindWindow(int id, bool flag);                          // 0x00e36650
 };
 struct cTerrainEditor {
+    SP::cPlayer_s00c7_7380* GetCurrentTerrainSphere(); // 0x00f67d90
 };
 struct cSPSpaceTrading_s0107_7470 {
     void CreateNPCInventory(void* planetRef, void* arg);   // 0x0103e8e0 (ret 8)
@@ -947,7 +956,7 @@ void cTrading::RemoveExistingItem()
         if (it)
         {
             while (it->mCount)
-                ((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(0, mFlag124, (cSpaceInventoryItem*)it, 1);
+                ((TradingGlobal*)SP::SpaceTrading())->F103b950(0, mFlag124, it, 1);
         }
     }
     mId120 = -1;
@@ -988,10 +997,10 @@ void cTrading::F1075760()
 // @ 0x01075810
 void cTrading::F1075810(int flag, void* item)
 {
-    int n = (flag & 0xff) ? ((CountedObj*)((SP::cSPSpaceTrading*)SP::SpaceTrading())->FindStoreItem((cSpaceInventoryItem*)((cSpaceInventoryItem*)item)))->mCount
-                          : ((SP::cSPSpaceTrading*)SP::SpaceTrading())->GetItemValue((cSpaceInventoryItem*)item);
+    int n = (flag & 0xff) ? ((TradingGlobal*)SP::SpaceTrading())->F1039c00(item)->mCount
+                          : ((TradingGlobal*)SP::SpaceTrading())->F1039b70(item);
     if (item && ((Sender*)item)->mCount < n &&
-        ((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(1, flag, (cSpaceInventoryItem*)item, 0) == 0)
+        ((TradingGlobal*)SP::SpaceTrading())->F103b950(1, flag, item, 0) == 0)
     {
         mLayout->FindWindowByID(0x4c1510f, 1)->SetVisible(2, 1);
         mLayout->FindWindowByID(0x5db90d0, 1)->SetVisible(2, 1);
@@ -1002,7 +1011,7 @@ void cTrading::F1075810(int flag, void* item)
         mLayout->FindWindowByID(0x5db90d0, 1)->SetVisible(2, 0);
     }
     if (item && ((Sender*)item)->mCount != 0 &&
-        ((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(0, flag, (cSpaceInventoryItem*)item, 0) == 0)
+        ((TradingGlobal*)SP::SpaceTrading())->F103b950(0, flag, item, 0) == 0)
     {
         mLayout->FindWindowByID(0x4c1510d, 1)->SetVisible(2, 1);
         mLayout->FindWindowByID(0x5db90d1, 1)->SetVisible(2, 1);

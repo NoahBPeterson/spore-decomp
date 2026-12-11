@@ -13,19 +13,6 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
-struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
-    bool IsActive();  // 0x00a98020
-};
-struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
-    void Run();  // 0x00ae6970
-};
-struct Rect;
-struct Handler {  // defined in Spui/_at_00820000.cpp
-    void Reset();  // 0x00829d30
-};
-struct cPropLayout {  // defined in Spui/_at_00820000.cpp
-    void SetRect2(Rect const*, bool);  // 0x008294c0
-};
 void operator delete[](void*);  // 0x00f47380
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
@@ -66,6 +53,7 @@ struct FeedItem {
     int      m188;               // +0x188
     void FUN_00667690(int v);    // 0x00667690
     void FUN_00668550(int v);    // 0x00668550
+    void FUN_00666590(float* r); // 0x00666590
     void FUN_00666680(int v);    // 0x00666680
 };
 struct AutoRefCountT {
@@ -170,11 +158,12 @@ struct WindowManager {
     virtual void* w18(int v);                         // 0x48
 };
 struct D4Obj {
+    void FUN_00829d30();   // 0x00829d30
     void FUN_00829c50(void* a, void* b, void* c, void* d);   // 0x00829c50
 };
-struct FeedD4 { char pad0[9]; bool f9; bool fa; }; // 0x008294c0 thiscall
+struct FeedD4 { char pad0[9]; bool f9; bool fa; void FUN_008294c0(void* p, int v); }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
-struct PredObj { };
+struct PredObj { bool FUN_00a98020(); };
 extern "C" void* __cdecl GetSystemAT() throw(...);                               // 0x00a206f0
 void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
 void* __cdecl FUN_005c2570(void* p);                          // 0x005c2570 interface_cast
@@ -259,7 +248,7 @@ static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off 
 // the vector dtor called on the child list at +0x88 (0x00ae6970)
 struct ChildListElemVt { virtual void f0(); virtual void f1(); };
 struct ChildListElem { ChildListElemVt* p; };
-struct ChildListStore { ChildListElem* begin; ChildListElem* end; };
+struct ChildListStore { ChildListElem* begin; ChildListElem* end; void Run(); };
 struct Vec8 {
     void* begin; void* end; void* cap;
     void push_back(void* val);
@@ -303,7 +292,7 @@ struct cSPUIFeedListCategory_s0066_4c90 {
     __declspec(noinline) void  Populate();  // 0x00665c50 (cSPUIFeedListCategory::Populate)
     __declspec(noinline) void* Refresh(int param, int* count);
 };
-struct CatChild { };
+struct CatChild { void FUN_006664f0(); };
 // ---- items of slice s00664c90 end
 
 // ---- items of slice s00665d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -385,6 +374,7 @@ struct Dlg {
   int a, b, c, d, e;
   Dlg();                                                      // 0x00810000
   bool Init(const void* key, bool a, uint32_t id);            // 0x008120d0 cSPUILayout::Init
+  bool SetParentWin(void* w, bool a, uint32_t id);            // 0x008121b0 cSPUILayout::SetParentWin
   void SetReloadCallback(void* cb, void* self);               // 0x00810090 cSPUILayout::SetReloadCallback
 };
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -518,7 +508,7 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
 void cSPUIFeedListCategory::Shutdown()
 {
     if (md4) {
-        ((Handler*)md4)->Reset();
+        ((D4Obj*)md4)->FUN_00829d30();
         void* p = md4;
         if (p) { md4 = 0; ((cSPUILayout*)p)->Release(); }
     }
@@ -555,7 +545,7 @@ void cSPUIFeedListCategory::FUN_00663ef0(int param)
         (void)h;
         float r[4];
         (void)span;
-        ((CFeed*)it)->SetIconKey(r);
+        it->FUN_00666590(r);
     }
     m5c = total + *(float*)&g_fp1;
     m7c->SetFlag(1, m9c);
@@ -569,7 +559,7 @@ void cSPUIFeedListCategory::FUN_00664390(float a, float b, float c, float d)
 {
     FeedD4* d4 = (FeedD4*)md4;
     if (d4 && (d4->f9 || d4->fa)) {
-        ((cPropLayout*)d4)->SetRect2((Rect const*)(this + 0x48), 1);
+        d4->FUN_008294c0((char*)this + 0x48, 1);
     } else if (m74) {
         float r[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         m74->SetArea(r);
@@ -636,7 +626,7 @@ void cSPUIFeedListCategory::FUN_006644e0(bool b)
 bool cSPUIFeedListCategory::FUN_00664550(bool b)
 {
     if (b)
-        return m14 && m60 && ((cHud_s00a9_8020*)m60)->IsActive();
+        return m14 && m60 && ((PredObj*)m60)->FUN_00a98020();
     return m14;
 }
 
@@ -868,7 +858,7 @@ void cSPUIFeedListCategory_s0066_4c90::Dtor()
     if (h) { *(void**)(p + 0xbc) = 0; EA_Messaging_RemoveHandler(h, *(void**)(p + 0xc0), *(void**)(p + 0xc4), *(void**)(p + 0xc8), *(void**)(p + 0xcc)); }
     a = *(void**)(p + 0xb8); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0xa0); if (a && *(int*)((char*)a - 4) != 0) operator delete[](a);
-    ((C_00ae6970*)(p + 0x88))->Run();
+    ((ChildListStore*)(p + 0x88))->Run();
     a = *(void**)(p + 0x84); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x80); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x7c); if (a) (*(FnP)Vslot(a, 4))(a);
@@ -1033,7 +1023,7 @@ void cSPUIFeedListCategory_s0066_4c90::ShutdownChildren()
     char* v = (char*)this + 0x88;
     int n = (int)((*(char**)(v + 4) - *(char**)v) >> 2);
     for (int i = 0; i < n; ++i)
-        ((CFeed*)(*(void**)(*(int*)v + i * 4)))->Teardown();
+        ((CatChild*)(*(void**)(*(int*)v + i * 4)))->FUN_006664f0();
     ((VecAutoRef4*)v)->erase(*(void**)v, *(void**)(v + 4));
 }
 
@@ -1084,7 +1074,7 @@ void ReloadCallback(CFull* self, void* layout, char reload)
     if (self->m80) ((FnV1p)((VObj*)self->m80)->vt[66])(self->m80, (char*)self + 4);
     if (self->m84) ((FnV1p)((VObj*)self->m80)->vt[66])(self->m80, (char*)self + 4);
     if (self->md4) {
-      ((Handler*)self->md4)->Reset();
+      ((D4Obj*)self->md4)->FUN_00829d30();
       void** p = &self->md4;
       if (*p) { *p = 0; ((FnV1)((VObj*)*p)->vt[2])(*p); }
     }
@@ -1170,7 +1160,7 @@ bool CCat::Init(void* a, void* b, int c, void* d)
   int arr[3];
   arr[0] = 0x5a71fb79; arr[1] = 0x510a95b; arr[2] = g_1527554;
   ((Dlg*)m64)->Init(arr, true, 0x5b598fa);
-  ((cSPUILayout*)m64)->SetParentWin((EA::UTFWin::IWindow*)m68, true, 0x5b598fa);
+  ((Dlg*)m64)->SetParentWin(m68, true, 0x5b598fa);
   ((Dlg*)m64)->SetReloadCallback((void*)&ReloadCallback, this);
   ReloadCallback((CFull*)this, m64, 1);
   void* ms = SP::MessageServer();

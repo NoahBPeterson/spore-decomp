@@ -236,6 +236,7 @@ struct DefaultRefCounted_s0040_1b80 {
     int Release();  // 0x00453540
 };
 struct Object690120 {
+    int Release();  // 0x00690120
 };
 struct AtomicRefCounted {
     void* vftable;
@@ -461,6 +462,8 @@ struct PreloadSource {
 };
 struct LoadHandle {
     void AddRef();  // 0x0068F950
+    void Release();  // 0x00690120
+    void Cancel(bool b);  // 0x00692400
     int GetState();  // 0x0068F970
 };
 template <>
@@ -624,6 +627,7 @@ class BlockLoader {
 public:
     void Update();
     void ApplyResult(Result* result, bool flag);    // 0x00402470
+    void Finish();                                  // 0x00402b30
 
     unsigned int mVTable;
     unsigned int mField4;
@@ -861,6 +865,8 @@ struct EditorResourceD : EdB0, EdB1 { virtual ~EditorResourceD(); EditorResource
 struct Property_s0042_f9d0 {
     char pad[0x12];
     uint16_t type;                                        // +0x12, 9 = int, 0xd = float
+    int*   GetInt();                                      // @ 0x0041E990
+    float* GetFloat();                                    // @ 0x0041EA70
 };
 struct IPropHost {
     virtual void _v0();
@@ -1298,6 +1304,7 @@ public:
     virtual void v14(); virtual void v18(); virtual void v1c();
     virtual bool Initialize();
     void Reset(int);          // 0x00411890
+    void LoadSettings();      // 0x004124b0
 
     unsigned int pad08[(0x30 - 0x08) / 4];
     BufferMap mBuffers;       // 0x30
@@ -1331,6 +1338,7 @@ struct LinearAllocator {
     char* mpCurrent;  // +0x0c
     char* mpLast;     // +0x10
 
+    bool Grow(unsigned int size);  // 0x00928ba0
     void* Allocate(unsigned int size, bool allowGrow);
 };
 namespace ArgScript {
@@ -1808,12 +1816,15 @@ public:
         mnRefCount = mnRefCount + 1;
         return count;
     }
+    int Release();                      // 0x00453540
     void Unload();                      // 0x0055bee0
 
     int mnRefCount;
 };
 class BakeJob {
 public:
+    int AddRef();                       // 0x0068f950
+    int Release();                      // 0x00690120
     void Cancel(int reason);            // 0x00692400
 };
 class IVirtualRefCounted_s0040_5000 {
@@ -1934,6 +1945,7 @@ struct BakeBatch {
     }
 };
 struct BakeQueue {
+    void Clear();                                  // 0x00402b30
     unsigned int mData[26];
 };
 struct BakeMap {
@@ -1961,6 +1973,7 @@ struct BakeMap {
 
     iterator begin();                              // 0x00420200
     iterator end();                                // 0x00420350
+    void clear();                                  // 0x00420440
     unsigned int mData[0x58];
 };
 class Baker_s0040_5000 {
@@ -2164,6 +2177,7 @@ public:
     uint32_t mStorage[0x398 / 4 - 2];
     void* begin() const { return mpBegin; }
     void* end() const { return mpEnd; }
+    void* erase(void* first, void* last);                     // 0x004238c0
     void DoAssign(const void* first, const void* last);       // 0x00422d90
     void assign(const void* first, const void* last) { DoAssign(first, last); }
     FixedVectorB& operator=(const FixedVectorB& x)
@@ -2217,6 +2231,7 @@ public:
     uint32_t mStorage[0x118 / 4 - 2];
     void* begin() const { return mpBegin; }
     void* end() const { return mpEnd; }
+    void clear();                                             // 0x004208f0
     void DoAssign(const void* first, const void* last);       // 0x00422dc0
     void assign(const void* first, const void* last) { DoAssign(first, last); }
     FixedVectorE& operator=(const FixedVectorE& x)
@@ -2234,6 +2249,7 @@ public:
     uint32_t mStorage[0x118 / 4 - 2];
     void* begin() const { return mpBegin; }
     void* end() const { return mpEnd; }
+    void clear();                                             // 0x00420980
     void DoAssign(const void* first, const void* last);       // 0x00422df0
     void assign(const void* first, const void* last) { DoAssign(first, last); }
     FixedVectorF& operator=(const FixedVectorF& x)
@@ -2497,9 +2513,11 @@ struct WorldObject {
 };
 struct World {
     int GetObjectCount();                            // 0x4ACCF0
+    WorldObject* GetObject(int index);               // 0x4ACCB0
 };
 struct ObjectVector {
     WorldObject** begin; WorldObject** end; WorldObject** cap;
+    void Resize(int n);                              // 0x4207E0
     void Remove(WorldObject** it);                   // 0x422380
     int Size() const { return (int)(end - begin); }
 };
@@ -2661,10 +2679,14 @@ struct Obj {
     bool OnClear(int arg);      // 0x40e9c0 (message 0x029D252F)
     bool OnReset(int arg);      // 0x40eab0 (message 0x02458018)
     bool OnA(int arg);          // 0x40e5b0
+    bool Fn40eb70();
+    bool Fn40f110();
     bool Fn40f4a0(int);
     bool Fn40f820(MsgIn*);
     bool Fn40fc00(MsgIn*);
     bool Fn4103c0(int);
+    bool Fn410dd0(int);
+    bool Fn410f90(int);
 };
 struct Dispatcher {   // this = Obj + 4 (second base)
     char pad[0x255];
@@ -2819,6 +2841,8 @@ struct IntVec {
     uint32_t mPad[3];
     IntVec();                       // 0x0041D590
     ~IntVec();                      // 0x004209B0
+    void push_back(const int& v);   // 0x00422380
+    bool empty() const;             // 0x00526430
     void push_back(unsigned int const&);   // 0x00422380
     int* data() const {
         uint32_t dead[8];
@@ -2956,6 +2980,7 @@ struct Entry { uint32_t key; int count; int offset; };
 struct IRefCounted_s0041_24b0;
 struct RefSlot {
     IRefCounted_s0041_24b0* p;
+    IRefCounted_s0041_24b0** Out();   // 0x0041d870
 };
 struct IRefCounted_s0041_24b0 {
     virtual void Unused0() {}
@@ -3029,6 +3054,8 @@ struct ThreadedObject_s0041_3cc0 {
 };
 }
 struct LoadHandle_s0041_3cc0 {
+    int AddRef();                                   // 0x0068f950
+    int Release();                                  // 0x00690120
     void Cancel();                                  // 0x006926b0
     void Attach(void* owner);                       // 0x004227d0
     uint32_t pad[6];
@@ -3119,6 +3146,7 @@ struct IntVector_s0041_3cc0 {
     int* mpEnd;
     int* mpCapacity;
     IntVector_s0041_3cc0(int n, int value);                    // 0x00422740
+    void Free();                                    // 0x004c0b80
     ~IntVector_s0041_3cc0() { for (int* p = mpBegin; p < mpEnd; ++p) {} ((StrWriter*)this)->Free(); }
     int& operator[](int i) { return mpBegin[i]; }
 };
@@ -3177,6 +3205,7 @@ struct ResourceKey_s0041_45c0 {
 struct ExtraInfo { int a; unsigned short flags; unsigned short pad; };   // 8 bytes; low flag bits tested below
 struct Property_s0041_45c0 {
     char pad0[0x12]; unsigned short type;
+    int* GetInt();  // 0x0041e990 (Property::GetInt)
     bool* GetBool();
 };
 struct IPropList_s0041_45c0 : IRefCounted_s0041_45c0 {
@@ -3490,6 +3519,7 @@ struct Iter {
     }
     inline bool operator!=(const Iter& o) const { return !(*this == o); }
     inline Entry_s0041_6180* operator->() { return sub.Deref(); }
+    Iter& Next();                // 0x00421f00
 };
 struct EntryList {
     int pad[1];
@@ -3575,6 +3605,7 @@ struct Iter_s0041_6990 {
     }
     inline bool operator!=(const Iter_s0041_6990& o) const { return !(*this == o); }
     inline Entry_s0041_6990* operator->() { return sub.Deref(); }
+    Iter_s0041_6990& Next();                // 0x00421f00
 };
 struct EntryList_s0041_6990 {
     int pad[1];
@@ -3585,6 +3616,7 @@ struct EntryList_s0041_6990 {
     Iter_s0041_6990 EndCV();
     Iter_s0041_6990* Erase(Iter_s0041_6990* out, Iter_s0041_6990 it);   // 0x00420390
     Iter_s0041_6990 ErasePV(Iter_s0041_6990 it);
+    int Size();                        // 0x00420480
 };
 struct EditorMessage_s0041_6990 : Message {
     int unk38;
@@ -3698,6 +3730,7 @@ struct Variant {
         Store((bool*)&b);
     }
     void Store(bool* p);        // 0x00422e20
+    void Free(int a);           // 0x0093db80
     ~Variant() { if (flags & 4) ((EA::Variant*)this)->Destruct(0); }
     Variant* SetU32(unsigned int const*);  // 0x00422eb0
 };
@@ -4041,6 +4074,7 @@ extern const float kDefaultItemScale = 0.01f;  // 0x013EB2B0
 struct DefaultRefCounted_s0041_86c0 {
     uint32_t pad0;
     int mRefCount;
+    void Release();  // 0x00453540
     void AddRef() { int r = mRefCount + 1; mRefCount = mRefCount + 1; }
 };
 struct ItemA : DefaultRefCounted_s0041_86c0 {  // 0x1D0 bytes
@@ -4109,6 +4143,7 @@ struct PropertyListValue {
     uint32_t pad00[4];
     uint16_t pad10;
     uint16_t type;  // +0x12
+    float* GetFloat();  // 0x0041EA70
 };
 struct PropertyList_s0041_86c0 : Object {
     virtual void v08(); virtual void v0C(); virtual void v10(); virtual void v14();
@@ -4137,6 +4172,7 @@ struct PropManager_s0041_86c0 {
 struct LoadHandle_s0041_86c0 {
     uint32_t pad00[6];
     uint32_t mState;  // +0x18
+    void Release();  // 0x00690120
     void SetState(uint32_t s) { mState = s; }
     void Attach(void* p);  // 0x00422990 (editor resource)
     void SetTarget(void* p);  // 0x0068F9B0
@@ -4342,6 +4378,7 @@ struct TimeBudget {
     uint32_t pad[6];
     int64_t deadline;                      // +0x18
     void __thiscall Init(int ms, int flag);   // 0x0093A560
+    void __thiscall Arm(int a, int b);        // 0x0093A480
 };
 struct Transform_s0041_9000 {  // 0x5C bytes with 4-byte header
     uint32_t pad[0x17];
@@ -4429,6 +4466,7 @@ struct IPropertyList {                       // vtable only needs Release at +4
 };
 struct PropListPtr {                         // EA::AutoRefCount<PropertyList>
     IPropertyList* mp;
+    void** AsPPVoidParam();                  // 0x0041d870
 };
 struct IPropertyManager {                    // SP::PropertyManager() 0x0067de30
 virtual void v0();
@@ -4572,6 +4610,7 @@ virtual void v10();
 struct DatabasePackedFile : IPkgPrimary, IPkgSecondary {
     char pad[0x380];
     DatabasePackedFile(const wchar_t* path, void* alloc);                        // 0x008d9f80
+    bool SetHoleUse(int mode, float f);                                          // 0x008d8530
 };
 struct MemoryStream {
     uint32_t pad[9];
@@ -4691,12 +4730,15 @@ virtual void v20();
 // ---- items of slice s00411b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace A {
 struct Owned_s0041_1b90 {
+    void __thiscall AddRef();       // 0x0068f950
+    void __thiscall Release();      // 0x00690120
 };
 }
 namespace A {
 struct Shared {
     char pad[0x40];
     int refCount;
+    void __thiscall Release();      // 0x0040f360
 };
 }
 namespace A {
@@ -4707,6 +4749,7 @@ inline void AssignShared(Shared** pdst, Shared* src) {
 namespace A {
 struct Opaque4 {
     uint32_t pad;
+    void __thiscall Set(uint32_t);  // 0x0041d980
 };
 }
 namespace A {
@@ -4752,6 +4795,7 @@ namespace A {
 struct Range_s0041_1b90 {
     uint32_t* first;
     uint32_t* last;
+    void __thiscall Assign(uint32_t*, uint32_t*);   // 0x00423650
 };
 }
 namespace A {
@@ -4948,6 +4992,7 @@ bool __cdecl FindEntry(IKeyHolder*, uint32_t, uint32_t*);   // 0x6a1250
 namespace B {
 struct Str16 {
     uint32_t pad[4]; uint16_t kind; uint16_t flags;
+    Str16& Assign(const uint32_t& v);          // 0x00422eb0
     void   Destruct(bool);                     // 0x0093db80
 };
 }
@@ -5109,6 +5154,8 @@ public:
 bool LoadEditorModel(const ResourceKey_s0040_63d0& key, EditorModel** ppModel, int flags);  // 0x004badd0
 class Task_s0040_63d0 {
 public:
+    int AddRef();     // 0x0068f950
+    int Release();    // 0x00690120
     int GetState();   // 0x0068f970
     bool IsReady() { switch (GetState()) { case 7: case 8: return true; default: return false; } }
     void SetOwner(void* owner);  // 0x00421f40
@@ -5215,6 +5262,9 @@ struct Modifier {
 };
 struct EditorRefSlot {               // { object pointer, released via its vtable or 0x453540 }
     void* mpObject;                  // +0x00
+    void* GetRaw();                  // 0x0041d900
+    void* GetParam();                // 0x0041d870
+    void  Release();                 // 0x00453540
 };
 struct AutoRefPair {                 // { int id; void* object; } used by 0x0041cc20
     int   mId;
@@ -5227,13 +5277,16 @@ struct RefVector_s0040_aeb0 {
     void*  mAllocator;               // +0x0c
 
     void  Construct(const void* tag);          // 0x00540470  (VSet ctor)
+    bool  empty() const;                       // 0x00526430
     void  erase(void* first, void* last);      // 0x00426280
+    void  resize(int n);                       // 0x0041ee90
     void  push_back(void* const& value);       // 0x0041ef20
     int   size() const { return ((char*)mpEnd - (char*)mpBegin) >> 2; }
     void* at(int i) const { return ((void**)mpBegin)[i]; }
 };
 struct ByteVector {
     uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity; void* mAllocator;
+    void push_back(const uint8_t& value);      // 0x00421080
 };
 struct ModifierVector {
     Modifier* mpBegin; Modifier* mpEnd; Modifier* mpCapacity; void* mAllocator;
@@ -5251,6 +5304,7 @@ struct TripleVector {                          // three-float elements
 };
 struct IntVector_s0040_aeb0 {
     int* mpBegin; int* mpEnd; int* mpCapacity; void* mAllocator;
+    void push_back(const int& value);          // 0x00422380
     int  size() const { return mpEnd - mpBegin; }
 };
 struct PartAbilitySlot;                        // forward (ability object built per material)
@@ -5261,6 +5315,7 @@ struct Item24 {                                // element of the +0x3c8 vector
 };
 struct Item24Vector {
     Item24* mpBegin; Item24* mpEnd; Item24* mpCapacity; void* mAllocator;
+    void push_back(const Item24& value);       // 0x004215f0
 };
 struct IntMap {                                // eastl hash map, 0x18 bytes
     int* mpBuckets;                            // +0x00
@@ -5291,6 +5346,7 @@ struct PartKeyVec {
 struct TransformVec2 {                         // 0x30-byte transform array (0x41d510)
     void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator;
     void Init(int count);                      // 0x0041d510
+    void Done();                               // 0x004222a0
 };
 class MaterialManager {
 public:
@@ -5371,6 +5427,7 @@ struct ResourceKey_s0040_aeb0 {                           // 12-byte rw resource
     uint32_t mFlags;                           // +0x08
 };
 struct RefCounted_s0040_aeb0 {
+    void Release();                            // 0x00402420
 };
 struct CreatureAbility {
     uint32_t mPad00;
@@ -5798,6 +5855,7 @@ struct RangeVector {                 // 16-byte elements, pointer at +0xc of eac
 struct Timer {                       // 0x93a2e0 / 0x93a3a0 helpers
     uint8_t pad[0x14];
     float mScale;
+    void Update();                   // 0x0093a2e0
     int64_t Read();                  // 0x0093a3a0
 };
 struct TimeSource {                  // FUN_0067dd40, slot 10 (+0x28)
@@ -5918,6 +5976,7 @@ virtual void v4();
 namespace SendSel {
 struct TRef {
     Target* p;
+    Target** Out();                 // 0x41d870
     bool Has(uint32_t id) { return p->Has(id); }
     void SetBool(uint32_t id, bool b) { Variant_s0041_11e0 v(&b); p->SetProp(id, &v); }
 };
@@ -5992,11 +6051,13 @@ struct TmpB {
 }
 namespace ResetSel {
 struct Preloader_s0041_11e0 {
+    void Reset();      // 0x00402b30
 };
 }
 namespace ResetSel {
 struct Obj330 {
     void Release(int);     // 0x00692400
+    void Free();           // 0x00690120
     int AddRef();          // 0x0068f950
 };
 }
@@ -6271,6 +6332,8 @@ void __cdecl RunProcess(const wchar_t* exe, const wchar_t* verb, const wchar_t* 
 void __cdecl RunProcess(const wchar_t* exe, const wchar_t* a, const wchar_t* b, const wchar_t* c, int wait); // 0x006bb4b0
 struct WStringOps {
     int __thiscall Find(int ch, int pos);                   // 0x004f6ab0
+    void __thiscall Erase(int pos, int n);                  // 0x004228e0
+    void __thiscall Insert(int pos, const wchar_t* s);      // 0x00422880
 };
 // ---- items of slice s00417210 end
 
@@ -6299,6 +6362,7 @@ struct ResultList {
     ResultList(unsigned char* tag);      // @ 0x00540470
     void Destroy();                      // @ 0x0041EB80
     void Assign(ObjectRef* items, int count);  // @ 0x00426280
+    bool IsEmpty();                      // @ 0x00526430
     void Release2(ObjectRef* items, int count); // @ 0x004243E0
     void Free();                         // @ 0x00425990
     ObjectRef* begin() { return items + 0; }
@@ -6531,10 +6595,12 @@ struct BehaviorMessage {
     uint32_t pad34;
     uint32_t field38;
     inline MsgArg& Arg(int i) { return args[i]; }
+    void Init(int msgId);                    // 0x00423110
 };
 struct Variant_s0041_a0c0 {
     char data[16]; uint16_t flags; uint16_t type;
     void Assign(const Value& v);             // 0x00422f40
+    void Destruct(bool b);                   // 0x0093db80
 };
 struct Field13c_s0041_a0c0 {
     void Copy(void* src);                    // 0x004535d0
@@ -6585,6 +6651,7 @@ struct BoundsBox {
     BoundsVec3 lo;
     BoundsVec3 hi;
     inline bool IsEmpty() const { return lo[0] > hi[0]; }
+    void Reset();                                        // 0x00409c00
     void Extend(const BoundsVec3& p);               // 0x0041bd50
 };
 // ---- items of slice s0041bd50 end
@@ -6731,6 +6798,7 @@ struct WString_s0042_f160 {
     WString_s0042_f160& AssignRange(const uint16_t* b, const uint16_t* e);    // 0x0042f920
     void Assign(const uint16_t* b, const uint16_t* e);         // 0x00423650
     void EraseRange(uint16_t* b, uint16_t* e);                 // 0x0042e2f0
+    void AppendRange(const uint16_t* b, const uint16_t* e);    // 0x0042f9d0
 };
 struct DequeElem {
     uint32_t data[12];
@@ -6843,6 +6911,7 @@ virtual void v11();
 };
 struct TRef_s0041_57d0 {
     Target_s0041_57d0* p;                                              // +0x00
+    Target_s0041_57d0** Out();                                         // 0x41d870
 };
 struct KeyedRecord_s0041_57d0 {
     uint32_t mKey00;            // +0x00
@@ -7536,7 +7605,7 @@ void Baker_s0040_5000::Shutdown()
                     AddRef(pObject);
                 self->mpObject = pObject;
                 if (pTemp)
-                    ((EA::RefCountTemplate<int>*)pTemp)->Release();
+                    pTemp->Release();
             }
         }
     };
@@ -8927,7 +8996,7 @@ bool EditorPartList::ProcessBatch()
             b = QueryPart(key, 8, 2, 0, 0xe);
             if (b >= 0)
                 vec.push_back(b);
-            if (!((VectorU32*)&vec)->empty()) {
+            if (!vec.empty()) {
                 ApplyShapes(key, (unsigned)(vec.mpEnd - vec.mpBegin), vec.data());
             }
         }
@@ -11281,6 +11350,9 @@ struct SceneObj_s0042_f9d0 {
     uint32_t mState;                                      // +0x18
     void Fn68f9b0(BakeSpritesResource* r);                // @ 0x0068F9B0
     void Fn432dc0(BakeSpritesResource* r);                // @ 0x00432DC0
+    void Fn691380(SceneObj_s0042_f9d0* o);                // @ 0x00691380
+    void Fn6909b0();                                      // @ 0x006909B0
+    void Fn690120();                                      // @ 0x00690120
 };
 struct ObjRef_s0042_f9d0 {
     SceneObj_s0042_f9d0* p;

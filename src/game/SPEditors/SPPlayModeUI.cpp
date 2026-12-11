@@ -499,6 +499,7 @@ struct cSPPlayModeSubModePhoto_s0063_6560 {
     uint32_t pad00[0x50 / 4];
     cPhotoQueue mQueue;                                       // +0x50
     cPhotoQueue* GetQueue() { return &mQueue; }
+    void FUN_0063ece0(int a);                                 // 0x0063ECE0
 };
 struct cSPPlayMode_s0063_6560 {
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
@@ -610,6 +611,7 @@ struct cSPEditorUI_s0063_73e0 {
 struct cSPUILayout_s0063_73e0 {
     char pad[0x18];
     bool IsVisible();                                         // 0x00810070
+    IWindow_s0063_73e0* FindWindowByID(uint32_t id, bool recurse);       // 0x008105B0
     void Shutdown(bool b);                                    // 0x00811AD0
 };
 struct IOther_s0063_73e0 {
@@ -887,14 +889,18 @@ struct UIObjVec {
 struct cSPUILayout_s0063_4490 {
     uint32_t pad[6];
     cSPUILayout_s0063_4490();                                   // 0x00810000
+    UIWin* FindWindowByID(uint32_t id, bool recurse);   // 0x008105b0
     UIObjVec* GetObjects();                          // 0x008100c0
 };
 struct cSPEditorNaming_s0063_4490 {
+    void SetTagField(uint32_t v);                    // 0x005bfc90
 };
 struct cSPEditorUI_s0063_4490 {
     UIWin* FindWindowByID(uint32_t id);              // 0x005dc310
     void DoCommand(uint32_t cmd);                    // 0x005dfd00
+    void EnableUIButton(uint32_t id, uint32_t v);    // 0x005dc610
     void Show();                                     // 0x005dd070
+    void FUN_005de690(uint32_t a, uint32_t b);       // 0x005de690
 };
 struct FxController;
 struct cAppMode {
@@ -1372,8 +1378,8 @@ void cSPPlayModeUI_s0063_4490::SetPrompt(uint32_t v)
 // @ 0x00635350
 void cSPPlayModeUI_s0063_4490::FUN_00635350(uint32_t a, uint32_t b)
 {
-    ((EditorUI*)mApp->mEditorUI)->EnableBasicEditorButtons(a, b);
-    ((SP::cSPEditorUI*)mApp->mEditorUI)->EnableUIButton(0x58b74e8, a);
+    mApp->mEditorUI->FUN_005de690(a, b);
+    mApp->mEditorUI->EnableUIButton(0x58b74e8, a);
 }
 
 // @ 0x00635380
@@ -1399,7 +1405,7 @@ void cSPPlayModeUI_s0063_4490::SetTagField(uint32_t v)
 {
     cSPEditorNaming_s0063_4490* n = mApp->mNaming;
     if (n)
-        ((SP::cSPEditorNaming_s005b_fb90*)n)->SetTagField(v);
+        n->SetTagField(v);
 }
 
 // @ 0x00635400

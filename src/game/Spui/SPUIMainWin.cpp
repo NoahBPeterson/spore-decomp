@@ -144,6 +144,7 @@ struct IMovieSystem {
 extern "C" IMovieSystem* SP_MovieSystem();                                  // 0x0067de10
 
 struct IWindowMgrSub {
+    void ClearMouseFocus(int x, int y);                                     // 0x00959050
 };
 
 struct MainWinWindowVtbl {
@@ -263,6 +264,7 @@ struct IRefSlot3 {
 struct StringManRef {
     virtual ~StringManRef();                                                // slot 0  (+0x00)
     int mRefCount;                                                          // +0x04
+    void Close();                                                           // 0x00999790
 };
 
 static __forceinline void StoreVolatilePtr(void*& dst, void* val) {
@@ -304,6 +306,7 @@ struct WindowListenerVec {
     WindowListener** mpCap;                                                 // +0x08
     void erase(WindowListener** first, WindowListener** last);              // 0x00e25bd0
     void Grow(WindowListener** pos, WindowListener** val);                  // 0x00814a30
+    void Destroy();                                                         // 0x008e2b20
     void push_back(WindowListener*& tmp, WindowListener* elem) {
         WindowListener** end = mpEnd;
         if (end < mpCap) {
@@ -1138,6 +1141,7 @@ struct ReadmeWString {
             operator delete[](p);
         }
     }
+    void RangeInitialize(const wchar_t* s);                                 // 0x00579a90
     void assign(const wchar_t* first, const wchar_t* last);                 // 0x00423650
     void append(const wchar_t* first, const wchar_t* last);                 // 0x00429580
 
@@ -1469,6 +1473,8 @@ struct RawInitObj {
     RawInitObj* CtorSerialA();                                              // 0x00833790
     RawInitObj* CtorSerialDebug();                                          // 0x008320d0
     RawInitObj* CtorSerialB();                                              // 0x00997b60
+    RawInitObj* CtorWindowSerial(void* wm);                                 // 0x00998df0
+    RawInitObj* CtorLayoutMgr();                                            // 0x00811f20
     void InitLayoutMessaging();                                             // 0x008115a0
     RawInitObj* CtorCursorMgr();                                            // 0x008025e0
     void AddStandardCursors();                                              // 0x00802160
@@ -1572,7 +1578,7 @@ bool SPUIMainWin::Init()
         }
         {
             void* o = operator new(0x98, "", 0, 0, 0, 0);
-            if (o) o = static_cast<RawInitObj*>((RawInitObj*)((SerAutoUpdate*)(o))->ctor(mpWindowMgr));
+            if (o) o = static_cast<RawInitObj*>(o)->CtorWindowSerial(mpWindowMgr);
             else o = 0;
             static_cast<ISerialService*>(mpSerial)->RegisterService(o);
         }
@@ -1597,7 +1603,7 @@ bool SPUIMainWin::Init()
 
     {
         void* lm = operator new(0x44, "", 0, 0, 0, 0);
-        if (lm) static_cast<RawInitObj*>((RawInitObj*)((LayoutManagerStorage*)(lm))->Construct());
+        if (lm) static_cast<RawInitObj*>(lm)->CtorLayoutMgr();
     }
     GetLayoutManager()->InitLayoutMgr();
     static_cast<RawInitObj*>(static_cast<void*>(GetLayoutManager()))->InitLayoutMessaging();

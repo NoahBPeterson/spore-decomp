@@ -609,6 +609,7 @@ struct SNounMgr {
     void __thiscall B20FB0();                          // 0xb20fb0, ret 0
     void __thiscall B5E9A0(u32 a);                     // 0xb5e9a0, ret 4
     void __thiscall B5CDE0(u32 a);                     // 0xb5cde0, ret 4
+    SAvatarObj* __thiscall B1FDB0();                   // 0xb1fdb0 GetAvatar
     void __thiscall B22930(u32 a);                     // 0xb22930, ret 4
     void __thiscall B1FD50(u32 a);                     // 0xb1fd50, ret 4
     void __thiscall B225D0(u32 a);                     // 0xb225d0, ret 4
@@ -627,6 +628,8 @@ struct SSimCtor {
     CSimSingleton* __thiscall F30BC0();                // 0xf30bc0, ret 0
 };
 struct SScenario {
+    void __thiscall B33CE0(u32 v);                     // 0xb33ce0, ret 4
+    void __thiscall B33CF0(u32 v);                     // 0xb33cf0, ret 4
     void __thiscall C2E4E0();                          // 0xc2e4e0, no-op thiscall
     void __thiscall E180D0();                          // 0xe180d0, ret 0
     void __thiscall BA3310();                          // 0xba3310, ret 0
@@ -868,6 +871,7 @@ struct Setter    { void FUN_0045b150(); };                            // 0x45b15
 struct GTM       { void FUN_00b316d0(float, float, float, float); };   // 0xb316d0/0xb32220/0xb32250 (thiscall)
 struct Vec2v {                                                        // eastl vector of 4-byte elems
     void* mpBegin; void* mpEnd; void* mpCapacity; u32 mAlloc;
+    void Reserve(int n);                  // 0xd01790 (thiscall, ret 4)
     void Reserve4(int n);                 // 0x41e4d0 (thiscall, ret 4)
     void Erase(void* first, void* last);  // 0x50f740 (thiscall, ret 8)
 };
@@ -1513,6 +1517,7 @@ struct cAssetMetadata_s00ef_50a0 {
     uint64_t GetAssetKey();                                        // 0x005508a0
 };
 class cSPUILayout_s00ef_50a0 { public:
+    IWindow* FindWindowByID(uint32_t id, bool recursive);          // 0x008105b0
 };
 namespace SPUIHelpers {
     extern "C" void SetWindowAreaToParent_00806bf0(IWindow* w) throw(...);                        // 0x00806bf0
@@ -1760,6 +1765,7 @@ virtual void vec();
     virtual IWindow_s00ef_5dd0* FindWindowByID(uint32_t id, int recursive);   // +0xf0
 };
 class cSPUILayout_s00ef_5dd0 { public:
+    IWindow_s00ef_5dd0* FindWindowByID(uint32_t id, int recursive);           // 0x008105b0
     bool Init(const EA::ResourceMan::Key& key, bool a, uint32_t b);                 // 0x008120d0
     bool SetParentWin(IWindow_s00ef_5dd0* parent, bool a, uint32_t b);        // 0x008121b0
     void SetReloadCallback(void (*cb)(void*, void*, bool), void* ctx);  // 0x00810090
@@ -2124,10 +2130,12 @@ struct CSPUILayout {
     void* FindWindowByID(int, int);
 };
 struct CPlayerInventory {
+    int  FindCategoryIndex();
     void f5cb180(int);
     void f5ca910();
     CPlayerInventory* f5cae30(int);   // 0x005cae30 GetSubCategory
     CPlayerInventory* f5c2e50(int);   // 0x005c2e50 GetPageUI
+    CPlayerInventory* GetPlayerInventory(); // 0x00a1ad60
     // byte-exact callers (0xef7740, 0xef77d0) were matched with these shapes; their pushes happen before the call
     CPlayerInventory* f5cae30(); // 0x005cae30
     CPlayerInventory* f5c2e50(); // 0x005c2e50
@@ -2174,6 +2182,7 @@ struct CAssetView {
     void sub_ef7600(int category, int a, int b);
     void sub_ef7640(int category, char flag);
     void sub_ef76a0(int category, char flag);
+    void sub_efa0b0(int, int);
     void sub_ef4bd0();
     void clear();
 };
@@ -2584,6 +2593,7 @@ struct StepSet {
     eastl::fixed_hashtable_allocator mAllocator;    // +0x1c
 
     void DoRehash(uint32_t nNewBucketCount);                              // 0x00ef7c00
+    void DoFreeNodes(StepNode** pNodeArray, uint32_t n);                  // 0x0068fb70
     StepInsertResult DoInsertValue(const int& key, eastl::true_type);            // 0x00ef8cc0
 
     void set_max_load_factor(float f)
@@ -2736,6 +2746,7 @@ virtual void s2c();
 IConfigManager_s00ef_8dc0* ConfigManager();                                          // 0x0067dd30 (SP::ConfigManager)
 struct TutorialRoot {
     cTutorialPage* GetPage(int index);                                    // 0x00ed4b50
+    int GetState();                                                       // 0x00985e40
 };
 struct TutorialApp {
     char pad[0x14];
@@ -2900,6 +2911,7 @@ struct StepSetSmall_s00ef_9e40 {
 
     StepSetSmall_s00ef_9e40(const HashFn_s00ef_9e40& h = HashFn_s00ef_9e40(), const EqFn_s00ef_9e40& e = EqFn_s00ef_9e40()); // 0x00ef9950
 
+    void DoFreeNodes(StepNode** buckets, uint32_t count);              // 0x0068fb70
     void DoInsertRange(StepNode* first, StepNode** firstBucket,
                        StepNode* last, StepNode** lastBucket);         // 0x00ef9a20
     StepInsertResult_s00ef_9e40 DoInsertValue(const int& key, true_type_s00ef_9e40);         // 0x00ef8cc0
@@ -3185,8 +3197,14 @@ virtual void w19();
 virtual void w20();
   virtual void SetTarget(void* v);   // +0x54
   void F658e0(void* a);              // 0x00c658e0 (Simulator::cMorphHandle)
+  void F666f0(float a, float b);     // 0x00c666f0
+  void SetTLerp(float t);            // 0x00c65b50 (cSimpleRotationRing::SetTLerp)
+  void SetT(float t);                // 0x00c65af0 (cSimpleRotationRing::SetT)
+  void F68ae0(void* a);              // 0x00c68ae0
 };
 struct Setter_s00ef_d020 {
+  void F68d70(void* a, void* b);     // 0x00c68d70
+  void F68850(void* a);              // 0x00c68850
 };
 struct Viewer {
   void GetCameraRay(V3_s00ef_d020* origin, V3_s00ef_d020* dir);                          // 0x007c4900
@@ -3356,13 +3374,16 @@ virtual void c31();
   virtual Thing2* V46(unsigned id);   // +0xb8
   bool F88940(unsigned id);           // 0x00c88940
   void F8b1a0(unsigned id);           // 0x00c8b1a0
+  void F88a00(unsigned id, float v);  // 0x00c88a00
   void F8a020(unsigned id, float v);  // 0x00c8a020
+  void F8ad30(unsigned id, int v);    // 0x00c8ad30
 };
 float __cdecl ResourceScaledFloat(ThingB* p);    // 0x00eec820
 float* GetRefCountedQ(ObjQ* o);                   // 0x00eebf80
 struct Owner { void* F3e900(ObjQ* o); };          // 0x00f3e900
 struct Res {                                      // object returned by Owner::F3e900
   bool F253e0();                                  // 0x00f253e0
+  bool F255d0();                                  // 0x00f255d0
 };
 struct InputMgr { virtual void i0(); virtual void i1(); virtual void i2(); virtual void i3(); virtual void i4(); virtual void i5(); virtual bool IsKey(unsigned k); };
 InputMgr* GameInputManager_s00ef_d020();                     // 0x00b3d250
@@ -3403,6 +3424,8 @@ extern int*  g_15ad298_s00ef_dee0;                // 0x015ad298
 typedef int  (__thiscall *FN2_ip_s00ef_dee0)(void*, int, void*);
 struct PluginObj {
     void  FUN_00b5cde0(int);                            // 0x00b5cde0
+    void  FUN_00b11870(void*);                          // 0x00b11870
+    void  FUN_00b10760(float, float, float);            // 0x00b10760
     void  FUN_00b0f950(int);                            // 0x00b0f950
     void  FUN_00b10c40(int);                            // 0x00b10c40
     void  FUN_00b159e0(int);                            // 0x00b159e0
@@ -6629,10 +6652,10 @@ void CAssetView::sub_ef75b0(int category, int a, int b)
     cScenarioNode* sg = g_16c7aa4->mpField14;
     CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
-        CPlayerInventory* pinv = ((CPlayerInventory*)((SP::cSPSimulatorSpaceGame*)inv)->GetPlayerInventory());
-        if (((cSPPaletteUI*)pinv)->FindCategoryIndex() == category) {
-            ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(a, 0);
-            ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(b, 0);
+        CPlayerInventory* pinv = inv->GetPlayerInventory();
+        if (pinv->FindCategoryIndex() == category) {
+            sub_efa0b0(a, 0);
+            sub_efa0b0(b, 0);
         }
     }
 }
@@ -6643,8 +6666,8 @@ void CAssetView::sub_ef7600(int category, int a, int b)
     cScenarioNode* sg = g_16c7aa4->mpField14;
     char* o = (char*)sg->f_00641770();
     if (o != 0 && *(int*)(o + 0x28) == category) {
-        ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(a, 0);
-        ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(b, 0);
+        sub_efa0b0(a, 0);
+        sub_efa0b0(b, 0);
     }
 }
 

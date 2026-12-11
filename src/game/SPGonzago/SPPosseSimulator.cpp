@@ -17,16 +17,6 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
-#include "rw/math/fpu/VectorTemplates.h"
-struct RefObj4;
-struct cTurret_s00bc_e480 {  // defined in SPGonzago/SmallFunctions.cpp
-    void FaceAtTarget(RefObj4*);  // 0x00bce480
-};
-struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
-    void f(unsigned int);  // 0x00d01790
-};
-void RemovePosseMember(void*, int, char, char);  // 0x00d53490
-void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
 namespace SP { class cSPCreatureAnimal; }
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPCommParser.cpp
@@ -146,6 +136,7 @@ struct SlotVec {                           // the vector at PosseSim+0x20
     Slot** mpBegin;                        // +0x00
     Slot** mpEnd;                          // +0x04
     Slot** mpCapacity;                     // +0x08
+    void Reserve(uint32_t nCount);         // 0x00d01790
 };
 class PosseSim {
 public:
@@ -227,6 +218,7 @@ struct NounMgr { };               // 0x00b1fdb0
 NounMgr* NounManager();                              // 0x00b3d300
 struct PlanetModelT { Vec3* Project(Vec3* out, const Vec3* in); };   // 0x00b816f0 (ret 8)
 PlanetModelT* PlanetModel();                         // 0x00b3d350
+void FUN_00d99e20(const Vec3* pos, Vec3* res);       // cdecl
 struct cCreatureHungerView {
 };
 extern const float kPosseHungerClamp;                // 0x01687a00
@@ -313,6 +305,7 @@ struct cTurret_s00d5_3b50
     TurretTransform   mTransform;                           // +0x120
     char              pad124[0x588 - 0x124];
     WeaponEffectSlot  mEffect;                              // +0x588
+    void FaceAtTarget(int nTarget);                         // 0x00bce480
 };
 }
 namespace SP {
@@ -542,6 +535,7 @@ extern "C" void* __cdecl FUN_00c04590();                                    // 0
 void          PosseSim_QueueEffect(void*, int, int, float, int);            // thiscall body
 extern "C" void* __stdcall GetController_00675250(void* key, int n) throw(...);                       // stdcall
 void          PosseSim_SetGroupFlag(void* group);                           // thiscall body
+void          PosseSim_RemoveMember(PosseSim*, PosseNoun*, int, int);       // thiscall body
 // ---- items for PosseSim::OnTick end
 
 // @ 0x00d53790
@@ -562,7 +556,7 @@ void PosseSim::OnTick(int arg1, int arg2)
                     ((void(__thiscall*)(void*))PosseSim_SetGroupFlag)(
                         ((void* (__stdcall*)(void*, int))GetController_00675250)((void*)0xfbf10c5eu, 1));
                 }
-                ((void(__thiscall*)(PosseSim*, PosseNoun*, int, int))(void (__cdecl*)(PosseSim*, PosseNoun*, int, int))&RemovePosseMember)(self, noun, 1, 0);
+                ((void(__thiscall*)(PosseSim*, PosseNoun*, int, int))PosseSim_RemoveMember)(self, noun, 1, 0);
                 end = list->mpEnd;
             } else {
                 if (noun->mpFieldB4c->mpField00 != (void*)&gPosseTickKey) {
@@ -666,7 +660,7 @@ void PosseSim_InitPosse(PosseSim* self)
     struct cPosseSlot { RefObj* occupant; float angle; float diff; };
     self->ReloadTuning();
     if (self->mpBegin == self->mpEnd) {
-        ((V_00d01790*)&self->mpBegin)->f(6);
+        ((SlotVec*)&self->mpBegin)->Reserve(6);
         float base = *(float*)0x1583d20;
         float scaled = base * 1.5f;
         for (unsigned int i = 0; i < 6; ++i) {
@@ -781,7 +775,7 @@ Entry* cRingPlacer::Place(Noun* target, Vec3* outPos)
     t.y = pa->y + off.y;
     Vec3* proj = PlanetModel()->Project(&off, &t);
     *outPos = *proj;
-    ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)(tsub->GetPosition()), (rw::math::fpu::Vector3Template<float, 0>*)outPos);
+    FUN_00d99e20(tsub->GetPosition(), outPos);
     return chosen;
 }
 
@@ -803,7 +797,7 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
     if (pCreature) {
         SP::cTurret_s00d5_3b50* pNew = (SP::cTurret_s00d5_3b50*)((SP::SPObject*)pCreature)->QueryInterface(0x436f315);
         if (pNew)
-            ((cTurret_s00bc_e480*)pNew)->FaceAtTarget(0);
+            pNew->FaceAtTarget(0);
     }
     return 1;
 }

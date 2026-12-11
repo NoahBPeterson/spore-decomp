@@ -199,12 +199,15 @@ struct COps
     void  FUN_00e352c0();                              // 0x00e352c0
     void* FUN_00cf74f0();                              // 0x00cf74f0
     Simulator::cCityDisplayStrategy* FUN_00cf7500();   // 0x00cf7500
+    void  FUN_00e34ea0(void* a);                       // 0x00e34ea0
     void  FUN_00571e80();                              // 0x00571e80
     u32   FUN_00b2fa60();                              // 0x00b2fa60
     void  FUN_00cf8d70(u32 a);                         // 0x00cf8d70
+    void  FUN_00cf7470(u32 a);                         // 0x00cf7470
     void  FUN_00b10c40(u32 a);                         // 0x00b10c40
     u32   FUN_00c44f10();                              // 0x00c44f10
     void  FUN_00b5f950(void* a);                       // 0x00b5f950
+    void  FUN_00b2fba0(u32 a);                         // 0x00b2fba0
     u8    FUN_00d09660();                              // 0x00d09660
     void  FUN_00b146a0(u32 a);                         // 0x00b146a0
     void  FUN_00b32250(u32 a);                         // 0x00b32250
@@ -508,6 +511,7 @@ struct TreeOps {
 struct ArgCmd {
     void Ctor(void* arg);            // 0x00b198d0
     void Finish();                   // 0x00b19b60
+    void Destroy();                  // 0x0083c750
     u8   mPad[0x14];
 };
 struct Stopwatch {
@@ -534,6 +538,7 @@ struct AutoRefVector {
     u32  mpEnd;                      // +0x04
     u32  mpCap;                      // +0x08
     u8   mPad[8];                    // +0x0c
+    void Dtor();                     // 0x00ae6970
 };
 struct TreeHalf_cf4ea0 {
     u32 mn00, mn04, mn08;
@@ -767,6 +772,7 @@ struct CommManager {
     void ShowCommEvent(void* a, void* b, void* c, uint32_t d, uint32_t e, int f);   // 0x00aeb760 (ret 0x18)
 };
 struct StarRef {
+    void* GetCommContext();                    // 0x00ce6950 (mov eax,[ecx+0x184])
 };
 struct Planet {
     char pad[0x13c];
@@ -799,6 +805,7 @@ struct Sel {                                         // object behind this+0x10c
 struct Obj118 {                                // object behind this+0x118
     char pad[0x588];
     CostIface120 mIface588;
+    City* Func_BCE5C0();                       // 0x00bce5c0 (mov eax,[ecx+0x688])
     float Func_BD0110();                       // 0x00bd0110 (float in st0)
 };
 struct Cursor {                                      // terrain cursor
@@ -820,6 +827,7 @@ struct ObjVec {                    // eastl::vector<AutoRefCount<cSpatialObject>
     Obj** mpBegin; Obj** mpEnd; Obj** mpCap;
     int mAllocFields[2];           // allocator state, not initialised by the inlined constructor
     ObjVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    void Destroy();                // 0x00ad92d0 (out-of-line ~vector)
 };
 struct VRef {                      // EA::AutoRefCount<cVehicle>
     Vehicle* p;
@@ -926,6 +934,7 @@ Vehicle_s00cf_3bf0*       __cdecl CastVehicle_s00cf_3bf0(void** it);    // 0x00b
 void*          __fastcall Func_BCE5C0(void* x, void* edx);   // 0x00bce5c0 (thiscall on x, no args)
 struct ObjVec_s00cf_3bf0 {                    // eastl::vector<AutoRefCount<cSpatialObject>, sp_vector_allocator>
     Obj_s00cf_3bf0** mpBegin; Obj_s00cf_3bf0** mpEnd; Obj_s00cf_3bf0** mpCap;
+    void Destroy();                // 0x00ad92d0 (out-of-line ~vector)
 };
 struct VRef_s00cf_3bf0 {                      // EA::AutoRefCount<cVehicle>
     Vehicle_s00cf_3bf0* p;
@@ -1381,7 +1390,7 @@ void cCityInputStrategy::FUN_00cf1500(u32 param_1)
 {
     if (SP::GetCurrentGameMode() == 0x01654c04u)
     {
-        ((cToolButton*)MOPS(mFielde4))->SetEnabled((void*)param_1);
+        MOPS(mFielde4)->FUN_00e34ea0((void*)param_1);
         MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetVisibility(param_1);
     }
 }

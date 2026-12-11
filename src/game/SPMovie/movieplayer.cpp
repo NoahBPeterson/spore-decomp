@@ -72,6 +72,10 @@ namespace movie {
 class MovieRenderer
 { public:
     MovieRenderer* Ctor(ICoreAllocator* a);   // 0x00fcbc70
+    void SetVideoPositionX(float v);   // 0x00fcbf10
+    void SetVideoPositionY(float v);   // 0x00fcbf50
+    void SetVideoScaleX(float v);      // 0x00fcbf90
+    void SetVideoScaleY(float v);      // 0x00fcbfd0
 };
 }
 }
@@ -641,6 +645,7 @@ struct MovieStreamerContext
 class EventLogger
 { public:
     void Dump();       // 0x00fc8660
+    void Destroy();    // 0x00fc9050
 };
 }
 }
@@ -1067,7 +1072,7 @@ void rw::movie::MoviePlayer::SetVideoPositionX(float v)
 {
     if (mState <= 4) {
         mVideoPositionX = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionX(v);
+        mMovieRenderer->SetVideoPositionX(v);
     }
 }
 
@@ -1076,7 +1081,7 @@ void rw::movie::MoviePlayer::SetVideoPositionY(float v)
 {
     if (mState <= 4) {
         mVideoPositionY = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionY(v);
+        mMovieRenderer->SetVideoPositionY(v);
     }
 }
 
@@ -1085,7 +1090,7 @@ void rw::movie::MoviePlayer::SetVideoScaleX(float v)
 {
     if (mState <= 4) {
         mVideoScaleX = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleX(v);
+        mMovieRenderer->SetVideoScaleX(v);
     }
 }
 
@@ -1094,7 +1099,7 @@ void rw::movie::MoviePlayer::SetVideoScaleY(float v)
 {
     if (mState <= 4) {
         mVideoScaleY = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleY(v);
+        mMovieRenderer->SetVideoScaleY(v);
     }
 }
 
