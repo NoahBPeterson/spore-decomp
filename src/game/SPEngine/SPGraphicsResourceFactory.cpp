@@ -51,7 +51,7 @@
 #include "SP/Accessor.h"
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
 void* FUN_00761650(int);  // 0x00761650
-void* FUN_00761840(int);  // 0x00761840
+void* CreateMesh(int);  // 0x00761840
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 bool SetCachingType(int, void*);  // 0x006ac040
 int tableLookup(unsigned short);  // 0x00778050
@@ -1360,7 +1360,7 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
 }
 
 // @ 0x00762c60
-void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
+void* __cdecl CreateIndexBuffer(int a, int b, int c, int d, int e, void* out)
 {
     int desc[8];
     FUN_011f51d0(desc, a, b, c, d, e);
@@ -3300,7 +3300,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
             return false;
         if (!EA::IO::HasRoom(stream, bytes, 1))
             return false;
-        void* ib = FUN_00762c60((int)(DAT_015d07a8 + ((fmt >> 4) * 8)), 1, count, 8,
+        void* ib = CreateIndexBuffer((int)(DAT_015d07a8 + ((fmt >> 4) * 8)), 1, count, 8,
                                 (int)id, (void*)&key);
         uint32_t lock[3] = { 0, 0, 0 };
         if (!FUN_011f4f20(ib, 0, 2, lock))
@@ -3394,7 +3394,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
             return false;
         uint32_t vb = *(uint32_t*)(*(uint32_t*)model->mVertexBuffers + vi * 4);
         uint32_t ib = *(uint32_t*)(*(uint32_t*)model->mIndexBuffers + mi * 4);
-        void* mesh = FUN_00761840(1);
+        void* mesh = CreateMesh(1);
         FUN_011f9670(mesh, 0, 0, (void*)vb);
         FUN_011f96e0(mesh, 0, (void*)ib);
         FUN_011f96b0(mesh, 0, *(uint32_t*)(ib + 8));

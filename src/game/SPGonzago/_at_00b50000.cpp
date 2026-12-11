@@ -3414,7 +3414,7 @@ extern "C" void FUN_00b53b20(void)
 }
 
 // @ 0x00b53bc0
-extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
+extern "C" char SweepTest(CObj* p, float* a2, float* a3, float* a4, char a5)
 {
     SP::PlanetModel();                                     // SP::PlanetModel()
     EditEntity* ent = (EditEntity*)FUN_00b53940(p);
