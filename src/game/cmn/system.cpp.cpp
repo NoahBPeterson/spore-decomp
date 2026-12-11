@@ -36,6 +36,8 @@ struct Mutex
     Mutex* ctor(void* p, int recursive);   // @ 0x9222a0
     Mutex(void* p, int recursive);         // @ 0x9222a0
 
+    void   Lock(u32 id);                   // @ 0x9221b0
+    void   Unlock();                       // @ 0x922270
     void   dtor();                         // @ 0x922130
 };
 struct Voice
@@ -183,12 +185,12 @@ struct System
     TimerManager* timer() { return (TimerManager*)m_timer; }
     __forceinline void LockInline()
     {
-        if (mpLockFn == 0) ((EA::Thread::Mutex*)mpMutexB)->Lock((u32)g_14a7c44);
+        if (mpLockFn == 0) mpMutexB->Lock((u32)g_14a7c44);
         else ((void (__cdecl*)())mpLockFn)();
     }
     __forceinline void UnlockInline()
     {
-        if (mpUnlockFn == 0) ((EA::Thread::Mutex*)mpMutexB)->Unlock();
+        if (mpUnlockFn == 0) mpMutexB->Unlock();
         else ((void (__cdecl*)())mpUnlockFn)();
     }
 };
@@ -335,14 +337,14 @@ void System::shutdown()
     }
     Unlock();
 
-    ((EA::Thread::Mutex*)mpMutexA)->Lock(0x14a7c44);
+    mpMutexA->Lock(0x14a7c44);
     while (m_b4 != 0 || (int)m_e4 > 0)
     {
         pump();
         int one = 1;
         ThreadSleep(&one);
     }
-    ((EA::Thread::Mutex*)mpMutexA)->Unlock();
+    mpMutexA->Unlock();
 
     Lock();
 

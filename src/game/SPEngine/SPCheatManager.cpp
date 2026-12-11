@@ -15,11 +15,6 @@ extern "C" void __cdecl Output_00841000(void*, const char*, ...) throw(...);    
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
 #include "EA/IO/IStream.h"
-struct Node00eb6280;
-struct Tree00eb6280 {  // defined in SPGonzago/SPLinkMissingB.cpp
-    void Erase(Node00eb6280*);  // 0x00eb6280
-};
-void operator delete[](void*);  // 0x00f47380
 struct NukeNode;
 struct NukeTree {  // defined in SPGonzago/SPCellSlowCompile.cpp
     void Nuke(NukeNode*);  // 0x00e84940
@@ -39,6 +34,7 @@ namespace EA { namespace Trace { void* GetServer(); } }  // 0x009234c0
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 static inline void** VT(void* p) { return *(void***)p; }
 struct Arguments {
+    void* MainArguments(void** out, int a, int b);   // 0x00838020 EA::ArgScript::cArguments::MainArguments
 };
 struct CheatManager;
 struct Cmd_ec70 {
@@ -194,7 +190,8 @@ struct RefSet {
     NodeHdr a;
     int count;
     int ext;
-    ~RefSet() { ((Tree00eb6280*)this)->Erase((Node00eb6280*)a.parent); }
+    void Nuke(NodeHdr* root);                                          // 0xeb6280
+    ~RefSet() { Nuke(a.parent); }
     NodeHdr* InsertRaw(IRef* p);
     __declspec(noinline) InsResult Insert(const ConsoleRef& v, UniqueTag tag)   // 0x68a140
     {
@@ -256,6 +253,7 @@ struct CheatMgr : B0, B4 {
     void Print(const char* s);                  // 0x0067e7b0
 };
 struct HelpArgs {
+    char** MainArguments(int* argc, int a, int b);   // 0x00838020 EA::ArgScript::cArguments::MainArguments
 };
 struct Cmd_eae0 {
     char pad0[4];
@@ -271,7 +269,7 @@ extern "C" void __cdecl FUN_00690b80(void*, void*);
 
 // ---- items of slice s0067d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-extern "C" void __cdecl eaFree(void* p) throw(...);
+extern "C" void __cdecl eaFree(void* p);
 extern bool __stdcall FlagCheckA(void* pObj);
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -794,7 +792,7 @@ int ConsoleDispatch::Handle(void* pArg)
 void Cmd_eae0::Execute(HelpArgs* args)
 {
     int argc;
-    char** r = ((char**)((EA::ArgScript::cArguments*)args)->MainArguments((int*)&argc, 0, 1));
+    char** r = args->MainArguments(&argc, 0, 1);
     const char* key = argc > 0 ? *r : "*";
     PtrVec list = {0, 0, 0};
     int n = ((int (__thiscall*)(void*, const char*, PtrVec*))VT(p10)[0x2c / 4])(p10, key, &list);
@@ -828,7 +826,7 @@ void Cmd_eae0::Execute(HelpArgs* args)
 // @ 0x0067ec70
 void Cmd_ec70::Execute(void* args)
 {
-    void* r = ((void*)((EA::ArgScript::cArguments*)args)->MainArguments((int*)&args, 0, 1));
+    void* r = ((Arguments*)args)->MainArguments(&args, 0, 1);
     unsigned v = 0x32;
     if ((int)args > 0)
         v = ((unsigned (__thiscall*)(void*, void*))VT(p4)[0x9c / 4])(p4, *(void**)r);
@@ -838,7 +836,7 @@ void Cmd_ec70::Execute(void* args)
 // @ 0x0067ecb0
 void Cmd_ecb0::Execute(void* args)
 {
-    ((EA::ArgScript::cArguments*)args)->MainArguments((int*)&args, 0, 0);
+    ((Arguments*)args)->MainArguments(&args, 0, 0);
     char* base = (char*)p10;
     for (void* n = *(void**)(base + 0x50); n != base + 0x4c;
          n = RBTreeIncrement((RBNode*)n)) {
@@ -1034,7 +1032,7 @@ bool CheatMgr::Shutdown()
         mParser.p = 0;
         TC0(void, p, 4);
     }
-    ((Tree00eb6280*)&mConsoles)->Erase((Node00eb6280*)mConsoles.a.parent);
+    mConsoles.Nuke(mConsoles.a.parent);
     mConsoles.a.left = &mConsoles.a;
     mConsoles.a.parent = 0;
     mConsoles.a.color = 0;

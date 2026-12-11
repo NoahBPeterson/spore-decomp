@@ -8,8 +8,6 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/Accessor.h"
-void operator delete[](void*);  // 0x00f47380
-namespace SP { bool GetPropertyAsUint32(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x004af210
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -76,7 +74,7 @@ struct Hashtable {
 };
 
 // ---- items of slice s006860e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  EASTL_dealloc(void*) throw(...);                            // 0x0f47380
+extern "C" void  EASTL_dealloc(void*);                            // 0x0f47380
 extern "C" const wchar_t kSlash[];   // 0x013fa030 L"/"
 static inline void** VT(void* p) { return *(void***)p; }
 struct WStr {
@@ -136,6 +134,7 @@ int  __cdecl BN_dec2bn(void** a, const char* str);                              
 int  __cdecl FUN_0117a150(int type, const void* m, uint32_t mlen, void* sig, uint32_t siglen, void* rsa); // 0x0117a150 (RSA_verify)
 struct RSAKey { uint32_t pad[4]; void* n; void* e; };                              // +0x10 n, +0x14 e
 void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
+bool __cdecl GetPropertyAsUint32(cPropertyList*, uint32_t id, uint32_t* out);      // 0x004af210
 struct ResKey { uint32_t instance, type, group; };
 bool __cdecl GetBoolProperty(cPropertyList*, uint32_t id, bool* out);             // 0x00407190
 bool __cdecl GetPropertyAsUint32Array(cPropertyList*, uint32_t id, int* count, uint32_t** out); // 0x006a0840
@@ -199,8 +198,8 @@ bool ReadPropRecords(void* src, int dflt) {
                 pl.Assign(new ("App", 0, 0, 0, 0) cPropertyList());
                 ok = ((bool (__thiscall*)(void*, void*))VT(pl.p)[0x3c / 4])(pl.p, RecStream(r1.p));
                 ResKey K = {0, 0, 0};
-                SP::GetPropertyAsUint32((SP::cPropertyList const*)pl.p, 0x6ef59e7, &key);
-                if (!SP::GetPropertyAsUint32((SP::cPropertyList const*)pl.p, 0x6ef59e7, &key)) {
+                GetPropertyAsUint32(pl.p, 0x6ef59e7, &key);
+                if (!GetPropertyAsUint32(pl.p, 0x6ef59e7, &key)) {
                     if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pl.p, 0x6ef59e7, (EA::ResourceMan::Key*)&K))
                         key = K.instance;
                 }
@@ -239,7 +238,7 @@ bool ReadPropRecords(void* src, int dflt) {
                                     uint32_t u32 = 0;
                                     WStrL S1;
                                     WStrL S2;
-                                    if (SP::GetPropertyAsUint32((SP::cPropertyList const*)&plB, 0x6ef59e8, &u32) &&
+                                    if (GetPropertyAsUint32(&plB, 0x6ef59e8, &u32) &&
                                         SP::GetPropertyAsString16((SP::cPropertyList const*)&plB, 0x6ef59ea, (eastl::basic_string<wchar_t, eastl::allocator>*)&S1) &&
                                         SP::GetPropertyAsString16((SP::cPropertyList const*)&plB, 0x6ef59e9, (eastl::basic_string<wchar_t, eastl::allocator>*)&S2)) {
                                         wchar_t buf[260];
@@ -310,7 +309,7 @@ struct RefGuard {
 struct WPath {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WPath(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
-    ~WPath() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) operator delete[](mpBegin); }
+    ~WPath() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
     WPath& operator+=(const wchar_t* s) {
         const wchar_t* e = s;
         while (*e) ++e;
@@ -460,7 +459,7 @@ struct VecWStrT {
     ~VecWStrT() {
         DoDestroyValues(mBegin, mEnd);
         if (mBegin && *(uint32_t*)((char*)mBegin - 4) != 0)
-            operator delete[](mBegin);
+            EASTL_dealloc(mBegin);
     }
     void push_back(const WStrT* v);                                // 0x00553f10
     void DoDestroyValues(WStrT* first, WStrT* last);               // 0x0084aad0
@@ -676,7 +675,7 @@ void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
             pNewEnd = UninitReloc28(position, e, pNewEnd);
             DestroyRange28(position, e, pNewEnd);
             if (b && ((int*)b)[-1] != 0)
-                operator delete[](b);
+                EASTL_dealloc(b);
             b = pNewData;
             e = pNewEnd;
             c = pNewData + nNewSize;

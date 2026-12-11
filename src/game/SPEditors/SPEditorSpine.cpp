@@ -21,57 +21,6 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
-namespace SP { class cSPEditorBlock; }
-struct D_00440020 {  // defined in SPBake/_at_00440020.cpp
-    void FUN_00440020(float, int);  // 0x00440020
-};
-struct D_00440090 {  // defined in SPBake/_at_00440090.cpp
-    void FUN_00440090(float, int);  // 0x00440090
-};
-class IModelWorld_s0044_1440;
-class hkPhantom_s0108_2350;
-struct hkPhantom_s0108_3400;
-namespace SP { class cSPEditorBlock_s004a_c610; }
-namespace SP { struct cSPMatrix3; }
-namespace SP { struct cSPVector3; }
-namespace eastl { struct rbtree_node_base; }
-namespace SP {
-class cSPEditorBlock_s0044_1440 {  // defined in SPBake/SPEditorBlock.cpp
-public:
-    bool BuildBlock(unsigned int, unsigned int, IModelWorld_s0044_1440*, SP::cSPEditorBlock_s0044_1440*, float, bool, bool, bool);  // 0x00441440
-}; }
-namespace SP {
-struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
-    void Shutdown2();  // 0x00451400
-}; }
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-namespace SP {
-struct cSPEditorModel_s004a_c610 {  // defined in SPBake/_at_004a0000.cpp
-    bool DeleteBlock(SP::cSPEditorBlock_s004a_c610*, bool);  // 0x004acab0
-}; }
-namespace SP {
-struct cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
-    void ClearBlocks();  // 0x004ad280
-    SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
-}; }
-namespace SP {
-struct cSPEditorHandleSpine_s005a_7d00 {  // defined in SPEditors/SPEditorHandleSpine.cpp
-    void Init(void*, SP::cSPVector3 const*, SP::cSPMatrix3 const*);  // 0x005a8970
-}; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
-struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
-    void deallocateChunk(void*, int, int);  // 0x0107db10
-};
-struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
-    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350*);  // 0x01083320
-};
-struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
-    void removePhantom(hkPhantom_s0108_3400*);  // 0x01083400
-};
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;
 extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
@@ -421,7 +370,7 @@ struct OutPath {           // vector of dwords + helpers
 };
 }
 namespace SP {
-struct Curve { };                      // 0x005D5050
+struct Curve { void Eval(Vec2* out, float t); };                      // 0x005D5050
 }
 namespace SP {
 struct SpineNode {
@@ -565,6 +514,7 @@ struct U32Vector_s005d_12c0 {
   unsigned* mpBegin;     // +0x00
   unsigned* mpEnd;       // +0x04
   unsigned* mpCapacity;  // +0x08
+  void DoInsertValueI(unsigned* pos, const unsigned& value);  // 0x004558a0
 };
 struct E20TagType { E20TagType() {} };
 E20Iter CopyE20Tagged(E20Iter first, E20Iter last, E20Iter dest, E20TagType);  // 0x005cf7a0 (same function as CopyE20: retail's caller also pushes the empty tag)
@@ -588,6 +538,7 @@ class cSpine75 {
   E20* AllocCopy(unsigned n, const E20* first, const E20* last);   // 0x005d0e40
   void RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys);   // 0x005d1780
   void RepinArea(float lo, float hi, int a4);   // 0x005d19e0
+  void Extrude(cSPEditorBlock_s005d_12c0* block, float t, float s, int a4);   // 0x005cf4f0
 };
 }
 // ---- items of slice s005d12c0 end
@@ -865,12 +816,15 @@ class cSpine76 {
   void FUN_005d1f30();                               // 0x005d1f30 (ReconstructChain)
   void DisableBody();                                // 0x005d14a0
   cSpine76* Construct();                             // 0x005d0ea0 (the constructor)
+  void LoadStaticTuning();                           // 0x005cf830
   bool UpdateBlockCoordinates();                     // 0x005d1640
+  struct SpineVec2* NearestParam(struct SpineVec2* out, struct SpineBlock* block);   // 0x005cf110
   void EnableBody();                                 // 0x005d1530
   __declspec(noinline) void FUN_005d2480(int key);   // 0x005d2480
   __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 0x005d25c0
   __declspec(noinline) int* AddVertebraBody(int* pOut, float f, const hkTransform_s005d_1f30& t);
   // 0x005ce060
+  void FUN_005cdae0(cSPEditorVertebraInfo_s005d_1f30* info);  // 0x005cdae0
 };
 }
 namespace SP {
@@ -924,8 +878,11 @@ struct HkWorld : HkRef {
     void removeAction(HkRef* a);                     // 0x01086f40 hkWorld::removeAction
     void removeConstraint(char* tmp, void* c);       // 0x01086e90 hkWorld::removeConstraint
     void removeEntity(char* tmp, void* b);           // 0x01083110
+    void addPhantom(HkRef* p);                       // 0x01083320 hkWorld::addPhantom
+    void removePhantom(HkRef* p);                    // 0x01083400 hkWorld::removePhantom
 };
 struct hkThreadMem {
+    void deallocateChunk(void* p, int size, int type);   // 0x0107db10
 };
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EA)
@@ -958,12 +915,13 @@ struct VMap {                       // eastl::map<unsigned, VertVal> at spine+0x
     unsigned size;                  // +0xe0
     VertVal* Index(const unsigned* k);                   // 0x00632e90 map::operator[]
     VIter* Find(VIter* out, const unsigned* k);          // 0x00e5c780 rbtree::find
-    ~VMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)root); }
+    void DoNukeSubtree(RbNode* n);                       // 0x009a9600
+    ~VMap() { DoNukeSubtree(root); }
     __forceinline void Clear() {
         RbNode* p = root;
         RbNode* nxt = 0;
         while (p) {
-            ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)p->mpRight);
+            DoNukeSubtree(p->mpRight);
             nxt = p->mpLeft;
             operator delete[](p);
             p = nxt;
@@ -1018,6 +976,8 @@ struct BlockT : RefObj {
     void BuildBlock(void* a, unsigned b, void* c, void* world, float x, int d, int e, int f);   // 0x00441440
     void FUN_00448e90(float* pos, int v);               // 0x00448e90
     void FUN_00449420(float* rot, int v);               // 0x00449420
+    void FUN_00440090(float s, int v);                  // 0x00440090
+    void FUN_00440020(float s, int v);                  // 0x00440020
 };
 struct FixedVec8 {
     BlockT** mpBegin; BlockT** mpEnd; BlockT** mpCap;
@@ -1037,6 +997,7 @@ struct Ob {
     void FUN_0048a4c0();
     void FUN_005d59c0();
     void FUN_00438700(BlockT* b);
+    void FUN_004acab0(BlockT* b, int v);
 };
 class hkTransform_s005d_27e0 { public: float rot[3][4]; float pos[4]; };
 struct Mat3 { float m[9]; };
@@ -1104,9 +1065,12 @@ struct Spine {
     void FUN_005d14a0();
     void FUN_005d1e70();
     void FUN_005d1f30();
+    void FUN_005d2740(unsigned k);
     BlockT* FUN_005d27e0(BlockT* src, float* dir, float* rot);
     HkRef* CreateVertebraShape(float scale);            // 0x005cd9a0
+    unsigned MakeVertKey(float scale, int idx);         // 0x005cdb30
     void FUN_005ce060(VertVal* out, float scale, class hkTransform_s005d_27e0* xf);   // 0x005ce060
+    void FUN_005d2790();
     bool FUN_005d3010(unsigned key, int, int, int, int, int, int);
     float FUN_005d3100();
     void FUN_005d31b0();
@@ -1176,6 +1140,9 @@ struct cSPEditorBlock {
   uint32_t pad3;
   float defaultOrient[2];  // +0x1e0
   cSPEditorBlock();  // @ 0x004346b0
+  bool BuildBlock(uint32_t instance, uint32_t group, void* pWorld, void* pParent, float field30,
+                  bool a, bool b, bool c);  // @ 0x00441440, ret 0x20
+  void Shutdown2();                          // @ 0x00451400
   void SetPosition(const float* v, int flag);  // @ 0x00448e90
   void LinkNext(cSPEditorBlock* o);           // @ 0x00438700
 };
@@ -1183,6 +1150,7 @@ struct cSPEditorHandleSpine {
   virtual void AddRef();   // +0
   virtual void Release();  // +4
   cSPEditorHandleSpine();  // @ 0x005a8ad0
+  void Init(cSPEditorBlock* blk, const float* offset, const float* basis);  // @ 0x005a8970, ret 0xc
 };
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // @ 0x00f473a0
 struct Tuning { uint32_t pad[7]; float f1c; };
@@ -1204,10 +1172,12 @@ struct VMap_s005d_36e0 {
 void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct cBlockList {
   uint32_t Count();                    // @ 0x004accf0
+  cSPEditorBlock* At(uint32_t i);      // @ 0x004accb0
 };
 void FUN_005cd670(hkTransform_s005d_36e0* t, int);
 struct cPhysWorldHolder { hkWorld_s005d_36e0* World(); };  // @ 0x004b91c0
 struct cEditorCtx {
+  void FUN_004ad280();
   float FUN_004adaa0();
   float FUN_004adb00();
   float FUN_004adb40();
@@ -1249,6 +1219,9 @@ struct cSPEditorSpine {
 
   void FUN_005d1530();
   void FUN_005d25c0(cSPEditorBlock* b);
+  float FUN_005d3100();
+  void FUN_005d31b0();
+  void FUN_005d2790();
   hkRigidBody_s005d_36e0* CreateVertebraBody(float scale, hkTransform_s005d_36e0* t);  // @ 0x005cdd00
 
   __forceinline void BuildHandles() {
@@ -1262,7 +1235,7 @@ struct cSPEditorSpine {
     }
     float V[3];
     V[0] = 0.0f; V[1] = -tuning->f1c; V[2] = 0.0f;
-    ((SP::cSPEditorHandleSpine_s005a_7d00*)firstHandle)->Init(firstBlock, (SP::cSPVector3 const*)V, (SP::cSPMatrix3 const*)g_BasisMat.m);
+    firstHandle->Init(firstBlock, V, g_BasisMat.m);
     Mat3 M = g_BasisMat;
     M.m[4] = -1.0f;
     M.m[8] = -1.0f;
@@ -1274,7 +1247,7 @@ struct cSPEditorSpine {
       if (old) old->Release();
     }
     V[0] = 0.0f; V[1] = tuning->f1c; V[2] = 0.0f;
-    ((SP::cSPEditorHandleSpine_s005a_7d00*)lastHandle)->Init(lastBlock, (SP::cSPVector3 const*)V, (SP::cSPMatrix3 const*)M.m);
+    lastHandle->Init(lastBlock, V, M.m);
   }
 
   bool FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, float c, float d, float e, float f);
@@ -1354,6 +1327,7 @@ struct Circle_s005d_4630 {          // 0x24 bytes
     return *this;
   }
   ~Circle_s005d_4630() {}
+  void FUN_005d5be0(Circle_s005d_4630* other);                           // 0x005D5BE0 (thiscall, ret 4)
   void FUN_005d5cf0(Vec2_s005d_4630* p0, Vec2_s005d_4630* p1, Circle_s005d_4630* c);           // 0x005D5CF0 (thiscall, ret 0xc)
   void FUN_005d5b60(Vec2_s005d_4630* p, int a, int b);                   // 0x005D5B60 (thiscall, ret 0xc)
 };
@@ -1386,7 +1360,7 @@ namespace SPB {
 Circle_s005d_4630* UninitCopyCircle(Circle_s005d_4630* first, Circle_s005d_4630* last, Circle_s005d_4630* dest);      // 0x005D13F0
 }
 namespace SPB {
-extern "C" void    FUN_005cf7f0(Circle_s005d_4630* first, Circle_s005d_4630* last, Circle_s005d_4630* dest);    // 0x005CF7F0
+void    DestroyCircleRange(Circle_s005d_4630* first, Circle_s005d_4630* last, Circle_s005d_4630* dest);    // 0x005CF7F0
 }
 namespace SPB {
 }
@@ -1489,6 +1463,7 @@ struct SpineHandle_s005d_4630 {
 
   bool FUN_005d4970();
   bool Drag(SpineNode_s005d_4630** pBlock, float a, float b, float c, float d, float e, float f);          // 0x005D4630
+  float Mass();                                                                                  // 0x005D3100
   uint32_t* NearestParam(Vec2_s005d_4630* res, SpineNode_s005d_4630* o);                                              // 0x005CF110 (thiscall, ret 8)
   bool WalkBelt(PathObj* out, CircleVec_s005d_4630* v, int idx, float px, float py, unsigned flag);        // 0x005CE9B0 (thiscall, ret 0x18; this unused)
 };
@@ -2057,8 +2032,8 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   float t = 0.05f;
   SP::Vec2 A, B, Q;
   do {
-    ((PathCurve*)c1)->Walk((float*)&A, t);
-    ((PathCurve*)c2)->Walk((float*)&B, t);
+    c1->Eval(&A, t);
+    c2->Eval(&B, t);
     FUN_0069b650(&Q, &P, &A, &B);
     float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
     if (d < bestD) {
@@ -2073,8 +2048,8 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   float hi = MinRef(b, one);
   float mid = (hi + lo) * 0.5f;
   for (;;) {
-    ((PathCurve*)c1)->Walk((float*)&A, mid);
-    ((PathCurve*)c2)->Walk((float*)&B, mid);
+    c1->Eval(&A, mid);
+    c2->Eval(&B, mid);
     FUN_0069b650(&Q, &P, &A, &B);
     float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
     if (d <= 0.001f) break;
@@ -2094,8 +2069,8 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
 void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
 {
   SP::Vec2 A, B;
-  ((PathCurve*)c1)->Walk((float*)&A, t);
-  ((PathCurve*)c2)->Walk((float*)&B, t);
+  c1->Eval(&A, t);
+  c2->Eval(&B, t);
   float dx = B.x - A.x, dy = B.y - A.y;
   float qx = dx * s + A.x, qy = A.y + dy * s;
   float mx = dx * 0.5f + A.x, my = A.y + dy * 0.5f;
@@ -2253,7 +2228,7 @@ struct hkRigidBodySpine : hkReferencedSpine {
 };
 struct SPSpineCollisionFilter : hkReferencedSpine {
   SPSpineCollisionFilter();                                   // 0x005effe0
-  void disableCollisionsUsingBitfield(unsigned int, unsigned int);          // 0x005effa0
+  void disableCollisionsUsingBitfield(int a, int b);          // 0x005effa0
   void enableCollisionsBetween(int a, int b);                 // 0x005eff70
 };
 extern "C" void* FUN_006abeb0(int size) throw(...);             // 0x006abeb0 (cdecl)
@@ -2300,7 +2275,7 @@ cSpine76* cSpine76::Construct()
   *(float*)(base + 0x0c) = g_015ba0d0;
   *(float*)(base + 0x10) = g_015ba0d4;
 
-  ((SP::cSPEditorSpine*)this)->LoadStaticTuning();
+  LoadStaticTuning();
 
   hkWorldCinfoSpineAligned worldInfo;
   float broadPhaseSize = g_15180c0;
@@ -2515,7 +2490,7 @@ bool cSpine76::UpdateBlockCoordinates()
       bool flagged = (bits >> 7) & 1;
       if (!flagged) {
         SpineVec2 param;
-        ((SP::SpineHandle*)this)->NearestParam((SP::Vec2*)&param, (SP::SpineNode*)child);
+        NearestParam(&param, child);
         child->mSpineParam = param;
       }
       child->Release();
@@ -2563,7 +2538,7 @@ void cSpine75::RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys)
           blocks.mpEnd = slot + 1;
           if (slot) *slot = val;
         } else {
-          ((SpUIntVector*)&blocks)->DoInsertValue(blocks.mpEnd, val);
+          blocks.DoInsertValueI(blocks.mpEnd, val);
         }
       }
       child->Release();
@@ -2621,7 +2596,7 @@ void cSpine75::RepinArea(float lo, float hi, int a4)
           blocks.mpEnd = slot + 1;
           if (slot) *slot = val;
         } else {
-          ((SpUIntVector*)&blocks)->DoInsertValue(blocks.mpEnd, val);
+          blocks.DoInsertValueI(blocks.mpEnd, val);
         }
       }
       child->Release();
@@ -2637,7 +2612,7 @@ void cSpine75::RepinArea(float lo, float hi, int a4)
   int nb = (int)(blocks.mpEnd - blocks.mpBegin);
   for (int i = 0; i < nb; ++i) {
     cSPEditorBlock_s005d_12c0* b = (cSPEditorBlock_s005d_12c0*)blocks.mpBegin[i];
-    ((SP::SpineHandle*)this)->Extrude((SP::Block*)b, b->mFieldDC0, b->mFieldDC4, a4);
+    Extrude(b, b->mFieldDC0, b->mFieldDC4, a4);
   }
   if (blocks.mpBegin && ((int*)blocks.mpBegin)[-1]) {
     operator delete[](blocks.mpBegin);
@@ -2870,7 +2845,7 @@ void cSpine76::FUN_005d2480(int key)
                                     ? 0
                                     : &mVertebrae.At(keyLocal);
 
-  ((SP::cSPEditorSpine_s005c_cc90*)this)->RemoveVertebraFromWorld((int*)info);
+  FUN_005cdae0(info);
 
   __declspec(align(16)) hkTransform_s005d_1f30 xf = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
                                           0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
@@ -3005,11 +2980,11 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     FUN_005cd670(&xf, 0);
 
     HkRef* shape = CreateVertebraShape(scale);
-    unsigned key = ((cSpine*)this)->MakeVertKey(scale, (RefObj*)src == firstVertebra.mp ? -1 : (int)vertebrae.size);
+    unsigned key = MakeVertKey(scale, (RefObj*)src == firstVertebra.mp ? -1 : (int)vertebrae.size);
     hkSimpleShapePhantom* ph =
         new (g_hkMemory_s005d_27e0->Alloc(0x130, 0x2e)) hkSimpleShapePhantom(shape, &xf, key);
     ph->memSize = 0x130;
-    ((hkWorld_s0108_2350*)world)->addPhantom((hkPhantom_s0108_2350*)ph);
+    world->addPhantom(ph);
     ph->removeReference();
 
     PointCollector col;
@@ -3042,7 +3017,7 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     } else {
         ok = true;
     }
-    ((hkWorld_s0108_3400*)world)->removePhantom((hkPhantom_s0108_3400*)ph);
+    world->removePhantom(ph);
     shape->release();
 
     BlockT* nb = 0;
@@ -3055,14 +3030,14 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
         float x = ((Cookie*)cookie)->F4adaa0(1, 1, 1);
         PhysW* pw = ((Cookie*)cookie)->F4ad450();
         void* wld = pw->World();
-        nb->BuildBlock(pFC, inst104, (IModelWorld_s0044_1440*)pF0, (SP::cSPEditorBlock_s0044_1440*)wld, x, 1, 1, 1);
+        nb->BuildBlock(pFC, inst104, pF0, wld, x, 1, 1, 1);
         nb->model;  // SP::ModelManager()
         if (nb->model)
             nb->model->f58 = 0.0f;
         nb->FUN_00448e90(pos, 0);
         nb->FUN_00449420(m9c.m, 0);
-        ((D_00440090*)nb)->FUN_00440090(scale, 0);
-        ((D_00440020*)nb)->FUN_00440020(scale, 1);
+        nb->FUN_00440090(scale, 0);
+        nb->FUN_00440020(scale, 1);
         unsigned k2 = (unsigned)nb;
         VertVal* v = vertebrae.Index(&k2);
         *v = tmp;
@@ -3077,12 +3052,12 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
             lastVertebra = (RefObj*)nb;
             lastHandle.mp->SetState(lastVertebra.mp);
         }
-        ((SP::cSpine76*)this)->Refresh();
+        FUN_005d2790();
     }
     col.vt = vtbl_collector;
     if ((int)col.capFlags >= 0) {
         hkThreadMem* tm = (hkThreadMem*)TlsGetValue(g_tlsThreadMem);
-        ((hkThreadMemory*)tm)->deallocateChunk(col.data, (col.capFlags & 0x3fffffff) * 0x30, 0x14);
+        tm->deallocateChunk(col.data, (col.capFlags & 0x3fffffff) * 0x30, 0x14);
     }
     return nb;
 }
@@ -3107,7 +3082,7 @@ bool Spine::FUN_005d3010(unsigned key, int, int, int, int, int, int)
     RbNode* endN = (RbNode*)((char*)this + 0xd0);
     RbNode* it = vertebrae.LowerFind(k);
     if (it != endN && vertebrae.Index(&key)) {
-        ((SP::cSpine76*)this)->SetTuning(k);
+        FUN_005d2740(k);
         if (action) {
             world->removeAction(action);
             action->release();
@@ -3242,7 +3217,7 @@ void Spine::FUN_005d3300(BlockT* b)
         RBTreeErase(y, vertebrae.Anchor());
         operator delete[](y);
     }
-    ((SP::cSPEditorModel_s004a_c610*)cookie)->DeleteBlock((SP::cSPEditorBlock_s004a_c610*)b, 0);
+    ((Ob*)cookie)->FUN_004acab0(b, 0);
     FUN_005d1f30();
     if (next) next->Release();
 }
@@ -3278,13 +3253,13 @@ void cSPEditorSpine::FUN_005d36e0(cEditorCtx* ctx, cSPEditorBlock* sceneWorld, u
   sceneBlock = sceneWorld;
   if (firstBlock) { cSPEditorBlock* p = firstBlock; firstBlock = 0; p->Release(); }
   if (lastBlock) { cSPEditorBlock* p = lastBlock; lastBlock = 0; p->Release(); }
-  ((SP::cSPEditorModel*)ctx)->ClearBlocks();
-  ((Spine*)this)->FUN_005d31b0();
+  ctx->FUN_004ad280();
+  FUN_005d31b0();
   cSPEditorBlock* tmp = new ("Editor", 0, 0, 0, 0) cSPEditorBlock;
-  ((SP::cSPEditorBlock_s0044_1440*)tmp)->BuildBlock(keyInstance, keyGroup, (IModelWorld_s0044_1440*)sceneBlock, 0, 0.0f, false, false, true);
+  tmp->BuildBlock(keyInstance, keyGroup, sceneBlock, 0, 0.0f, false, false, true);
   f40 = tmp->defaultOrient[0];
   f44 = tmp->defaultOrient[1];
-  ((SP::cSPEditorBlock_s0045_0f70*)tmp)->Shutdown2();
+  tmp->Shutdown2();
   tmp->Dtor(1);
   if (!wallsCreated) {
     float width = ctx->FUN_004adaa0();
@@ -3334,7 +3309,7 @@ void cSPEditorSpine::FUN_005d36e0(cEditorCtx* ctx, cSPEditorBlock* sceneWorld, u
     *(uint16_t*)((char*)rb + 0x96) = 0;
     cSPEditorBlock* blk = new ("Editor", 0, 0, 0, 0) cSPEditorBlock;
     float f30 = ctx->FUN_004adaa0();
-    ((SP::cSPEditorBlock_s0044_1440*)blk)->BuildBlock(keyInstance, keyGroup, (IModelWorld_s0044_1440*)sceneBlock, (SP::cSPEditorBlock_s0044_1440*)(ctx->FUN_004ad450()->World()), f30, true, true, true);
+    blk->BuildBlock(keyInstance, keyGroup, sceneBlock, ctx->FUN_004ad450()->World(), f30, true, true, true);
     float V[3];
     V[0] = 0.0f; V[1] = off; V[2] = third;
     blk->SetPosition(V, 0);
@@ -3370,10 +3345,10 @@ void cSPEditorSpine::FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk)
 {
   if (firstBlock) { cSPEditorBlock* p = firstBlock; firstBlock = 0; p->Release(); }
   if (lastBlock) { cSPEditorBlock* p = lastBlock; lastBlock = 0; p->Release(); }
-  ((Spine*)this)->FUN_005d31b0();
+  FUN_005d31b0();
   uint32_t n = blocks->Count();
   for (uint32_t i = 0; i < n; i++) {
-    cSPEditorBlock* blk = ((cSPEditorBlock*)((SP::cSPEditorModel*)blocks)->GetBlock(i));
+    cSPEditorBlock* blk = blocks->At(i);
     if (((AT(uint32_t, blk, 0xdc8)) >> 7) & 1) {
       float scale = blk->scale;
       hkTransform_s005d_36e0 T;
@@ -3416,7 +3391,7 @@ void cSPEditorSpine::FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk)
   }
   if (firstBlock && lastBlock) {
     sceneBlock = sceneBlk;
-    ((SP::cSpine76*)this)->Refresh();
+    FUN_005d2790();
     BuildHandles();
     return;
   }
@@ -3463,7 +3438,7 @@ bool cSPEditorSpine::FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, flo
           act->memSizeAndFlags = 0x50;
           act = act->Construct(local, mouse, springDamping, springElasticity, 1.0f, info->body);
           spring = act;
-          float s = ((Spine*)this)->FUN_005d3100();
+          float s = FUN_005d3100();
           float mass = info->body->motion->getMass();
           spring->setMaxRelativeForce(springMaxForce / mass * s);
           world->addAction(spring);
@@ -3497,7 +3472,7 @@ bool SpineHandle_s005d_4630::Drag(SpineNode_s005d_4630** pBlock, float a, float 
   mouse->y = cy;
   mouse->z = cz;
   mouse->w = 0.0f;
-  float s = ((Spine*)this)->FUN_005d3100();
+  float s = Mass();
   float mass = ((HkBody*)info->body)->motion->getMass();
   action->setMaxRelativeForce(springMaxForce / mass * s);
   return true;
@@ -3525,10 +3500,10 @@ void CircleVec_s005d_4630::DoInsertValue(Circle_s005d_4630* position, const Circ
     Circle_s005d_4630* pPos = position;
     Circle_s005d_4630* pOld = mpBegin;
     Circle_s005d_4630* pNewEnd = UninitCopyCircle(pOld, pPos, pNewData);
-    FUN_005cf7f0(pOld, pPos, pNewData);
+    DestroyCircleRange(pOld, pPos, pNewData);
     ::new ((void*)pNewEnd) Circle_s005d_4630(value);
     Circle_s005d_4630* pNewEnd2 = UninitCopyCircle(pPos, mpEnd, ++pNewEnd);
-    FUN_005cf7f0(pPos, mpEnd, pNewEnd2);
+    DestroyCircleRange(pPos, mpEnd, pNewEnd2);
     if (pOld && ((uint32_t*)pOld)[-1] != 0) operator delete(pOld);
     mpBegin = pNewData;
     mpEnd = pNewEnd2;
@@ -3559,7 +3534,7 @@ bool SPB::SpineHandle_s005d_4630::FUN_005d4970()
     do {
       if (k < count) {
         SPB::Circle_s005d_4630* q = a + 1;
-        for (unsigned m = count - k; m; --m, ++q) ((cPathShape*)a)->IntersectWith((cPathShape*)q);
+        for (unsigned m = count - k; m; --m, ++q) a->FUN_005d5be0(q);
       }
       unsigned m = count - 1;
       if (m) {

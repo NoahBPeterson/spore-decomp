@@ -6,22 +6,12 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
-extern "C" void EASTL_allocator_deallocate(void* p) throw(...);  // 0xf47380
+extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
-void operator delete[](void*);  // 0x00f47380
-namespace Simulator { class ISerializerWriteStream; }
-namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
-namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
-namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
-namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool ReadInt32x3(Simulator::ISerializerReadStream*, void*); }  // 0x00b6e3a0
-void NoOp();  // 0x00c2e4e0
-namespace SP { struct cDataSerializerGeneric; }
-void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
@@ -32,7 +22,7 @@ namespace EA { namespace IO { extern "C" wchar_t* FUN_009309b0(wchar_t*, wchar_t
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
-extern "C" void EASTL_allocator_deallocate(void* p) throw(...);  // 0xf47380
+extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
@@ -71,7 +61,7 @@ struct WStr {
   }
   ~WStr() {
     if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-      operator delete[](mpBegin);
+      EASTL_allocator_deallocate(mpBegin);
   }
   WStr& operator=(const WStr& x);                  // 0x5c3d90
   void Assign(const wchar_t* b, const wchar_t* e); // 0x423650
@@ -148,6 +138,7 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
+void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -166,7 +157,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
+        offsetFunction = DefaultOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -226,6 +217,7 @@ namespace Simulator {
 void WriteText_00694f00(char* pBuffer, void* pData);
 }
 namespace Simulator {
+bool ToXml_00675ca0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0132_0f20& text, void* pData);
@@ -234,11 +226,13 @@ namespace Simulator {
 void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
+void ReadText_00c2e4e0(const string8_s0132_0f20& text, void* pData);
 }
 namespace Simulator {
 void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
+bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
@@ -250,8 +244,10 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
+bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
+bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);
@@ -323,7 +319,7 @@ namespace Simulator {
 #define SPECIES_ATTR Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TSpecies>, ToXmlT<TSpecies>
 }
 namespace Simulator {
-extern "C" void FUN_00b6e230(Attribute* pAttr) throw(...);                 // 0x00b6e230  setDefault of mIDColorID
+void FUN_00b6e230(Attribute* pAttr);                 // 0x00b6e230  setDefault of mIDColorID
 }
 namespace Simulator {
 extern Attribute sColorAttributes[2];      // 0x0156b0d8  cIDColor records
@@ -393,13 +389,13 @@ void InitIDColorAttributes()
 {
     {
         Attribute a("mIDColorID", 0x5594700, 4, Read4<uint64_t>, Write4<uint64_t>,
-                    ReadText_00693090, WriteText_00694f00, Valid<TU64>, Simulator::ToXmlUint32,
+                    ReadText_00693090, WriteText_00694f00, Valid<TU64>, ToXml_00675ca0,
                     FUN_00b6e230);
         sColorAttributes[0] = a;
     }
     {
-        Attribute a("mCachedColor", 0x6cf7f50, 0x24, Simulator::ReadInt32x3, Simulator::WriteInt32x3,
-                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, WriteText_00692fb0, Valid<TRotAxis>, Simulator::ToXmlObjectPtr);
+        Attribute a("mCachedColor", 0x6cf7f50, 0x24, Read_00b6e3a0, Write_00ac88c0,
+                    ReadText_00c2e4e0, WriteText_00692fb0, Valid<TRotAxis>, ToXml_00ac8050);
         sColorAttributes[1] = a;
     }
     gColorAttributeId = 0x53dbcf2;
