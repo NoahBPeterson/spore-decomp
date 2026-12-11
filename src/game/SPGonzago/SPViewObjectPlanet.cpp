@@ -6,37 +6,6 @@
 #include "game/types.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
-#include "SP/GonzagoSystems.h"
-#include "SP/Accessor.h"
-struct DirtyStateKey;
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
-};
-struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
-    void SetB(int, int);  // 0x006bac90
-};
-cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
-struct Matrix33T;
-Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
-struct cSPVector3;
-struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
-    void Build(float*);  // 0x006b9440
-};
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
-}; }
-struct Mat43In;
-struct Mat44Out;
-int ScaleMat(Mat43In const*, Mat44Out*);  // 0x0073a850
-struct cSPVector3;
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
-namespace SP { class cIModelWorld; }
-namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
-struct View;
-int FUN_01034680(View*);  // 0x01034680
-struct IRefCounted;
-IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
 float FUN_01034630(int, float, char);  // 0x01034630
 bool c8b920(void*, int);  // 0x00c8b920
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -271,6 +240,7 @@ struct XformMsg
     Vector3  mTranslation;
     char     mPad[0x34 - 0x10];
     XformMsg();                                      // 0x00434040
+    void SetPosition(const Vector3* p);              // 0x00571d40 (name guessed)
 };
 struct cIVisualEffect_s00e9_7bf0
 {
@@ -371,6 +341,8 @@ struct cLookTransform
 {
     __declspec(align(16)) char mData[0x38];
     cLookTransform();                                // 0x00409930
+    void Orient(const Vector3* dir, const Vector3* up);   // 0x006bac90 (name guessed)
+    void Build(void* basis);                         // 0x006b9440 (name guessed)
 };
 struct cModelInstance                                // model with a transform at +8 (name guessed)
 {
@@ -423,6 +395,11 @@ virtual void v9();
 
     cModelInstance* GetSecondaryModel();                                          // 0x00c71460 (name guessed)
 };
+int   __cdecl GetCreatureMode(cCreature_s00e9_7bf0* c);                          // 0x01034680 (name guessed)
+void  __cdecl Matrix3FromQuaternion(Matrix33* out, const float* q);   // 0x0059c190
+void  __cdecl SetModelBasis(cTransform* t, const Matrix33* m);        // 0x0073a850 (name guessed)
+void  __cdecl Vector3_Normalize(Vector3* out, const Vector3* in);     // 0x00436ce0
+void  __cdecl EraseEffects(cIVisualEffect_s00e9_7bf0** first, cIVisualEffect_s00e9_7bf0** last, cIVisualEffect_s00e9_7bf0** dest);   // 0x0042f530 (name guessed)
 int   __cdecl GetUniverseContext_s00e9_7bf0();                                   // 0x01021080
 int   __cdecl GetPlayerEmpireID();                                    // 0x01021090
 cEffectsManager* __cdecl GetEffectsManager();                         // 0x0067ddd0
@@ -509,8 +486,8 @@ static __forceinline void FaceModelOutward(cCreature_s00e9_7bf0* creature, cMode
         up.x = 0.0f;
         up.y = 0.0f;
         up.z = 1.0f;
-        ((XForm2*)&xf)->SetB(&dir, &up);
-        ((BasisM*)&xf)->Build((float*)basis);
+        xf.Orient(&dir, &up);
+        xf.Build(basis);
     }
 }
 struct CreatureOps { void Detach(); };                   // 0x00c723d0 (thiscall, this=creature)
@@ -906,7 +883,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
         if (have)
         {
             XformMsg msg;
-            ((DirtyState*)&msg)->SetKey(mpCreature->GetPosition());
+            msg.SetPosition(mpCreature->GetPosition());
             mSelectedEffect.mp->SetTransform(&msg);
         }
     }

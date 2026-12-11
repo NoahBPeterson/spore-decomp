@@ -20,48 +20,6 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <new>
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
-void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace COM { class IRefCount; } }
-struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
-    bool SetVisibility(bool);  // 0x00810590
-};
-struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
-    void RemoveAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f6210
-};
-FeedEntry* FeedRangeAssign(FeedEntry*, FeedEntry*, FeedEntry*);  // 0x00660d70
-FeedEntry* FeedUninitCopy(FeedEntry*, FeedEntry*, FeedEntry*);  // 0x00660b30
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-struct Vec34;
-void FUN_00661900(unsigned int, Vec34*);  // 0x00661900
-struct AnimationStorage;
-namespace EA { namespace COM { class IRefCount; } }
-struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
-    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
-};
-struct FeedEntry;
-FeedEntry* FeedDestroyRange(FeedEntry*, FeedEntry*, FeedEntry*);  // 0x00660510
-struct UIWindowInterface;
-void SetWindowScale(UIWindowInterface*, float);  // 0x00808210
-namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
-struct FeedFilterB;
-void cSPUIFeedFilter_ReloadCallback(FeedFilterB*, void*, char);  // 0x0065faa0
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
-namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
-namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-namespace EA { namespace Allocator { class ICoreAllocator; } }
-void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 using EA::ResourceMan::Key;
@@ -418,6 +376,8 @@ struct AnimTarget {    // temporary animation target; its inlined dtor resets tw
     ~AnimTarget() { vtbl = g_animTargetVtbl; vtbl2 = g_animTargetVtbl2; if (pWin) pWin->Release(); }
 };
 struct cSPUIAnimator_s0065_f970 {
+    void __thiscall RemoveAnimation(IWindow_s0065_f970* win, int channel);                  // 0x007f6210
+    void __thiscall AddAnimation(AnimTarget* t, IWindow_s0065_f970* win, int channel);      // 0x007f8d10
 };
 float __cdecl GetElapsedSeconds(float duration, int zero);                       // 0x00805080
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindow_s0065_f970* win, float x, float y, float dur);   // 0x007f80d0
@@ -461,6 +421,9 @@ extern "C" void __stdcall FUN_00660720(void* a, void* b);   // 0x00660720
 extern "C" void  EA_Messaging_RemoveHandler(void* a, void* b, void* c, void* d, void* e);
 extern "C" void  DoCopyKeys(void* first, void* last, void* dest);
 extern "C" void  Fun0066_0ad0(void** out, void* first, void* last, void* init);   // 0x00660ad0 (equiv t1)
+extern "C" void* Fun0066_0b30(void* a, void* b, void* c);   // 0x00660b30 (equiv t1)
+extern "C" void  Fun0066_0510(void* a, void* b, void* c);   // 0x00660510 (equiv t1)
+extern "C" void* Fun0066_0d70(void* a, void* b, void* c);   // 0x00660d70 (equiv t1)
 extern "C" void* FUN_006603d0();   // 0x006603d0  AreaRec::AssignChecked (__thiscall dst,key,src; ret 8)
 extern "C" void  FUN_00660ca0();   // 0x00660ca0  map node insert (__thiscall map,out,node,value,key; ret 0x10)
 extern "C" char  FUN_006a12a0(void* obj, int k, void* out);
@@ -766,6 +729,10 @@ virtual void s4();
 };
 void  __cdecl ReloadCallback(void* self, void* layout, char b);                          // 0x0065faa0
 void  __cdecl FUN_00660b90(void* self);                                                  // 0x00660b90
+void  __cdecl FUN_00661900(void* a, void* b);                                            // 0x00661900
+IMessageServer* __cdecl SP_MessageServer();                                              // 0x0067dcc0
+void* __cdecl SP_GetSystemAT();                                                          // 0x00a206f0
+void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);                                 // 0x00435ed0
 struct ElemA { int Method(void* arg); };   // 0x00664640
 struct Obj50 { virtual int AddRef(); virtual int Release(); void SetActive(bool); };  // 0x006673a0
 struct Obj34 { char pad[0x20]; void* m20; };
@@ -920,6 +887,7 @@ virtual int Release();
     CFLayout* Construct();                               // 0x00810000
     void Init(const CFKey* k, int a, uint32_t key);      // 0x008120d0
     void SetParentWin(CFWin* w, int a, uint32_t key);    // 0x008121b0
+    void SetVisibility(int v);                           // 0x00810590
     CFWin* FindWindowByID(uint32_t id, bool recurse);    // 0x008105b0
     char pad[0x14];
 };
@@ -1183,7 +1151,7 @@ void EventLog::DoMessage()
                 SetWindowAlpha(it->mWin, 1.0f);
                 it->mWin->SetLocation(x, y);
             } else {
-                ((cSPUIAnimator*)anim)->RemoveAnimation(it->mWin, -1);
+                anim->RemoveAnimation(it->mWin, -1);
                 if (!(it->mWin->GetFlags() & 0x10)) {
                     AnimTarget t;
                     anim->AddAnimation(CreatePositionTarget(&t, it->mWin, x, y, GetElapsedSeconds(0.5f, 3)), it->mWin, 1);
@@ -1204,7 +1172,7 @@ void EventLog::DoMessage()
                 SetWindowScale(it->mWin, 1.52587890625e-05f);
                 SetWindowAlpha(it->mWin, 0.0f);
             } else {
-                ((cSPUIAnimator*)anim)->RemoveAnimation(it->mWin, -1);
+                anim->RemoveAnimation(it->mWin, -1);
                 { AnimTarget t;
                   anim->AddAnimation(CreateScaleTarget(&t, it->mWin, 1.52587890625e-05f, GetElapsedSeconds(0.5f, 1)), it->mWin, 0); }
                 { AnimTarget t;
@@ -1680,13 +1648,13 @@ __declspec(noinline) Vec34* Vec34::FUN_00661390(Vec34* o)
         }
         unsigned have = (unsigned)(end - begin);
         if (have < n) {
-            FeedRangeAssign((FeedEntry*)o->begin, (FeedEntry*)(o->begin + have), (FeedEntry*)begin);
+            Fun0066_0d70(o->begin, o->begin + have, begin);
             void* tmp = o->end;
             Fun0066_0ad0(&tmp, o->begin + have, o->end, end);
             end = begin + n;
             return this;
         }
-        E34* last = (E34*)FeedRangeAssign((FeedEntry*)o->begin, (FeedEntry*)o->end, (FeedEntry*)begin);
+        E34* last = (E34*)Fun0066_0d70(o->begin, o->end, begin);
         FUN_00646d70(last, end);
         end = begin + n;
     }
@@ -1720,12 +1688,12 @@ __declspec(noinline) E34* Vec34::FUN_006614d0(E34* pos, E34* value)
     if (nc) buf = (E34*)operator new[](nc * 0x34, kEditorAllocName, 0, 0,
                                                 kEastlAllocFile, 0xd1);
     if (buf) {
-        E34* p = (E34*)FeedUninitCopy(v->begin, pos, buf);
-        FeedDestroyRange((FeedEntry*)v->begin, (FeedEntry*)pos, (FeedEntry*)buf);
+        E34* p = (E34*)Fun0066_0b30(v->begin, pos, buf);
+        Fun0066_0510(v->begin, pos, buf);
         if (p) { E34* s = (E34*)value; p->a=s->a; p->b=s->b; p->c.Assign(&s->c); p->d=s->d; p->e.Assign(&s->e); }
-        E34* p2 = (E34*)FeedUninitCopy(pos, v->end, (char*)p + 0x34);
-        FeedDestroyRange((FeedEntry*)pos, (FeedEntry*)v->end, (FeedEntry*)(p + 0x34));
-        if (v->begin && *(int*)((char*)v->begin - 4) != 0) operator delete[](v->begin);
+        E34* p2 = (E34*)Fun0066_0b30(pos, v->end, (char*)p + 0x34);
+        Fun0066_0510(pos, v->end, (char*)p + 0x34);
+        if (v->begin && *(int*)((char*)v->begin - 4) != 0) EASTL_allocator_deallocate(v->begin);
         v->end = p2; v->begin = buf; v->cap = buf + nc;
     }
     return pos;
@@ -1765,7 +1733,7 @@ __declspec(noinline) void Vec34::FUN_00661700()
     Vec34* v = this;
     E34* begin = v->begin;
     E34* end = v->end;
-    E34* u = (E34*)FeedRangeAssign((FeedEntry*)end, (FeedEntry*)end, (FeedEntry*)begin);
+    E34* u = (E34*)Fun0066_0d70(end, end, begin);
     { typedef void (__thiscall *FRange2)(void*, void*, void*);
       ((FRange2)&FUN_00646d70)(v, u, v->end); }
     int n = (int)((char*)end - (char*)begin);
@@ -1962,7 +1930,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                         layout.Ctor(nl);
                         layout.p->Init(&k, 1, 0x5b598fa);
                         layout.p->SetParentWin((CFWin*)m6c, 1, 0x5b598fa);
-                        ((cSPUILayout*)layout.p)->SetVisibility(0);
+                        layout.p->SetVisibility(0);
                         h->Index(&k)->Assign(&layout);
                     }
                     w.Assign(layout.p->FindWindowByID(winId, true));
@@ -2148,7 +2116,7 @@ void FeedList::FUN_00662750(int param2, int param3, char param4)
         FUN_00660b90();
     }
     FUN_00662540();
-    SP::MessageServer()->PostMessage(0xd43aca3c, 0, 0);
+    SP_MessageServer()->PostMessage(0xd43aca3c, 0, 0);
 }
 
 // @ 0x006627d0
@@ -2156,11 +2124,11 @@ bool FeedList::FUN_006627d0(void* a, int* msg)
 {
     (void)a;
     if (*(int*)((char*)msg + 8) != 0x287259f6) return false;
-    void* at = EA::Audio::GetSystemAT();
+    void* at = SP_GetSystemAT();
     void* r = at ? ((AudioAT*)at)->Slot20() : 0;
-    RecordEvent2(0x43ae5220, r);
+    SP_KillSetiEffects(0x43ae5220, r);
     m18 = *(int*)((char*)msg + 0xc);
     FUN_00662540();
-    SP::MessageServer()->PostMessage(0xd43aca3c, 0, 0);
+    SP_MessageServer()->PostMessage(0xd43aca3c, 0, 0);
     return true;
 }
