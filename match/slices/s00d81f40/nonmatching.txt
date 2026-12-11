@@ -1,1 +1,1 @@
-00d81f40 0 schedule: not byte-exact after 3-4 tries (float/register scheduling); same calls, branches and stores as retail
+00d81f40 0 schedule: retail adds the step to the position through the GetPosition pointer (no Vec3 copy); `const Vec3* pPos = pLoco->GetPosition(); float tx = pPos->x + step.x; ty..; tz..; Vec3 target = {tx,ty,tz};` brings it to 18 diff lines (from 58), only the three addss loads/stores remain in y,z,x instead of x,y,z order (declaring z,y,x or x,z,y: 12 lines; c2force reg on xmm registers is not reached)
