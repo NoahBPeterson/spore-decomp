@@ -15,7 +15,8 @@ extern "C" int  FUN_0114dca0(void*);                 // 0x0114dca0  cdecl, ret
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/System.h"
 #include "rw/audio/core/TimerHandle.h"
-namespace rw { namespace audio { namespace core { class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+namespace rw { namespace audio { namespace core {
+class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
 public:
     rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }

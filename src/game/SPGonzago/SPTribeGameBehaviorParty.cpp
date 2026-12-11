@@ -29,7 +29,8 @@ struct AgentFilterRange {  // defined in SPGonzago/Interaction.cpp
 struct SlotVector {  // defined in SPGonzago/Interaction.cpp
     int size();  // 0x00abefd0
 };
-namespace SP { namespace cActionCircle_s00af_9aa0 { struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP { namespace cActionCircle_s00af_9aa0 {
+struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
     void Reserve(SP::cGameData_s00af_9aa0*);  // 0x00afa030
 }; } }
 struct cSurfaceDecal {  // defined in SPGonzago/SurfaceDecalManager.cpp

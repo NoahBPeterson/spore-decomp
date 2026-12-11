@@ -38,7 +38,8 @@ struct wstring {  // defined in SPBake/SPEditorValidity.cpp
 struct TM {  // defined in SPGonzago/SPTribeModeStrategy.cpp
     bool F_cd44a0();  // 0x00cd44a0
 };
-namespace SP { struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
     void ShutdownCard();  // 0x00e18810
 }; }
 struct cStripListener {  // defined in SPGonzago/SPUIShared.cpp

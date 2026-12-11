@@ -26,7 +26,8 @@
 #include "rw/graphics/CompiledState.h"
 struct cMeshCtx;
 struct cMeshDrawObj;
-namespace SP { struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+namespace SP {
+struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     void DispatchMesh(cMeshDrawObj*, unsigned int, int, cMeshCtx*);  // 0x0073ede0
 }; }
 struct Quad16;

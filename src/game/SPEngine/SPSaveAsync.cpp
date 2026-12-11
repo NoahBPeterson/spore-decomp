@@ -8,7 +8,8 @@
 #include "SP/cString.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
-namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
     bool Attach(void*, unsigned int);  // 0x0093bf70
 }; } }

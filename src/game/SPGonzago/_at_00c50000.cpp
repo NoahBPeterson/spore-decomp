@@ -40,7 +40,8 @@ struct TwoArrayOwner {  // defined in SPGonzago/_at_00ba0000.cpp
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
 };
-namespace SP { struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
     SP::Vec3 const* GetPosition();  // 0x00c6acc0
 }; }
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp

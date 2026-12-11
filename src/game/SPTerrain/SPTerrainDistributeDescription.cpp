@@ -15,7 +15,8 @@ void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-namespace EA { namespace Swarm { struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
+namespace EA { namespace Swarm {
+struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
     int MapFindA(char const*);  // 0x00a6eaf0
 }; } }
 struct Quad16;

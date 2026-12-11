@@ -40,7 +40,8 @@ struct SPObject {  // defined in SPGonzago/SPMission.cpp
 struct cSPMission_s00c4_a850 {  // defined in SPGonzago/SPMission.cpp
     char Init();  // 0x00c4ad50
 };
-namespace SP { struct cSPMissionManager {  // defined in SPGonzago/SPMissionManager.cpp
+namespace SP {
+struct cSPMissionManager {  // defined in SPGonzago/SPMissionManager.cpp
     int FUN_00febf80(void*);  // 0x00febf80
 }; }
 typedef cSPUIPropertyLayout::cProperty cProperty;

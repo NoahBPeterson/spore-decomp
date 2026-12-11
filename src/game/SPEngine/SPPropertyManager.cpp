@@ -64,10 +64,12 @@ struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
 struct HTable {  // defined in SPEngine/SPAppStateManager.cpp
     void DoFreeNodes(HashStrNode**, unsigned int);  // 0x006a85b0
 };
-namespace EA { namespace ArgScript { struct cParser {  // defined in UTFSpore_Win32/Parser.cpp
+namespace EA { namespace ArgScript {
+struct cParser {  // defined in UTFSpore_Win32/Parser.cpp
     void SubstituteVariables(eastl::cString8*, int);  // 0x00843650
 }; } }
-namespace SP { namespace Audio { struct SoundHashTable {  // defined in SPAudio/SPAudioEventModifier.cpp
+namespace SP { namespace Audio {
+struct SoundHashTable {  // defined in SPAudio/SPAudioEventModifier.cpp
     void DoFreeNodes(void**, unsigned int);  // 0x00a39c20
 }; } }
 int* Unique(int*, int*);  // 0x0050e4b0

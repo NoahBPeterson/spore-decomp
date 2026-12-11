@@ -18,10 +18,12 @@
 #include "rw/math/fpu/VectorTemplates.h"
 namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace SP { class cSPEditorLimbJoint_s0048_8600; }
-namespace SP { struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
+namespace SP {
+struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
     void UpdateSymmetryModels(bool, bool);  // 0x0048ae30
 }; }
-namespace SP { struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/_at_00480000.cpp
+namespace SP {
+struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/_at_00480000.cpp
     void UpdateSymmetry();  // 0x00488a50
     void UpdateTargetPositions(bool);  // 0x00488d00
     void MoveToBlock(SP::cSPEditorBlock_s0048_8600*);  // 0x00488e80

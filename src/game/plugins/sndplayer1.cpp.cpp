@@ -725,7 +725,7 @@ extern const float g_reqHandleMax = 4194304.0f;               // 0x014ab748
 extern const int   g_codecTable[];               // 0x014ab6f8
 extern "C" int ResetCommand(void* rec);          // 0x01137cd0
 extern "C" int FUN_01137a30(void* rec);          // 0x01137a30
-extern "C" int SndPlayer1_ChunkHeaderCallback(unsigned char* data, unsigned int size, int, int, int, int, unsigned int* out);
+extern "C" int FUN_01137d60(unsigned char* data, unsigned int size, int, int, int, int, unsigned int* out);
 namespace rw {
 namespace audio {
 namespace core {
@@ -1616,7 +1616,7 @@ extern "C" int ResetCommand(void* recv)
 }
 
 // @ 0x01137d60
-extern "C" int SndPlayer1_ChunkHeaderCallback(unsigned char* data, unsigned int size, int, int, int, int, unsigned int* out)
+extern "C" int FUN_01137d60(unsigned char* data, unsigned int size, int, int, int, int, unsigned int* out)
 {
     if (size < 8)
         return 0;
@@ -1718,7 +1718,7 @@ unsigned int __cdecl FUN_01137de0(void* recv)
                         __int64 off = (__int64)((double)re->seekChunkOffset + re->streamFileOffset);
                         int id = re->pRwCoreStream->QueueFile(
                             (int)rec->name, (int)(unsigned int)off,
-                            (int)((unsigned __int64)off >> 32), (void*)&SndPlayer1_ChunkHeaderCallback, (int)self);
+                            (int)((unsigned __int64)off >> 32), (void*)&FUN_01137d60, (int)self);
                         re->streamerRequestId = id;
                     }
                     if (ri->f18 >= 0 &&
@@ -1727,7 +1727,7 @@ unsigned int __cdecl FUN_01137de0(void* recv)
                             __int64 off = (__int64)((double)re->loopStartStreamOffset + re->streamFileOffset);
                             int id = re->pRwCoreStream->QueueFile(
                                 (int)rec->name, (int)(unsigned int)off,
-                                (int)((unsigned __int64)off >> 32), (void*)&SndPlayer1_ChunkHeaderCallback, (int)self);
+                                (int)((unsigned __int64)off >> 32), (void*)&FUN_01137d60, (int)self);
                             if (re->streamerRequestId == 0)
                                 re->streamerRequestId = id;
                         }
@@ -2041,7 +2041,7 @@ bool SndPlayer1::HandleSampleEnd(int index, unsigned char* out)
         __int64 off = (__int64)((double)re->loopStartStreamOffset + re->streamFileOffset);
         re->pRwCoreStream->QueueFile((int)re->pStreamLoopFileName, (int)(unsigned int)off,
                                      (int)((unsigned __int64)off >> 32),
-                                     (void*)&SndPlayer1_ChunkHeaderCallback, (int)this);
+                                     (void*)&FUN_01137d60, (int)this);
         re->numSamplesFed = ri->f18;
         if (StreamNextChunk(index, 1, 0) == 0)
             return 0;
@@ -2059,7 +2059,7 @@ bool SndPlayer1::HandleSampleEnd(int index, unsigned char* out)
             __int64 off = (__int64)((double)re->loopStartStreamOffset + re->streamFileOffset);
             re->pRwCoreStream->QueueFile((int)re->pStreamLoopFileName, (int)(unsigned int)off,
                                          (int)((unsigned __int64)off >> 32),
-                                         (void*)&SndPlayer1_ChunkHeaderCallback, (int)this);
+                                         (void*)&FUN_01137d60, (int)this);
             if (re->gigaSamplesInRam <= ri->f18) {
                 if (StreamNextChunk(index, 1, 0) == 0)
                     return 0;

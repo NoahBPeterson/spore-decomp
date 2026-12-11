@@ -11,7 +11,8 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
     void SetFarClip(float);  // 0x007c4bc0
 }; }

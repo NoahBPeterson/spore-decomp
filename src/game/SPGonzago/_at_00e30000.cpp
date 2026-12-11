@@ -36,7 +36,8 @@ namespace EA { namespace COM { class IRefCount; } }
 struct Transform {  // defined in SPBake/SPEditorBaker.cpp
     void RotateY(float);  // 0x004099b0
 };
-namespace SP { struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
 }; }
 struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp

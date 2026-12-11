@@ -679,8 +679,8 @@ struct Behavior {                               // large behaviour/editor subjec
     bool FUN_00abf640(int value);               // 0x00abf640
     void baseRemoveAgent(RemoveArgs args);      // 0x00abedb0
 
-    int  Action();
-    void SetDeathType(int deathType);
+    int  FUN_01033f50();
+    void FUN_01034260(int deathType);
     void FUN_01034950(int mode, int unused);
     void FUN_01034b90(void* star);
 

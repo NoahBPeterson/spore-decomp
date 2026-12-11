@@ -48,7 +48,8 @@ struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
 };
-namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
     void SetDataSize(int);  // 0x007eb820
 }; }
 struct CStub {  // defined in SPGonzago/SPCity.cpp
@@ -69,13 +70,15 @@ struct cDepthCounter {  // defined in SPGonzago/SPPlayer.cpp
 struct cDefaultAoEArea {  // defined in SPGonzago/SPWeapons.cpp
     void FUN_00cb5cf0(void*);  // 0x00cb5cf0
 };
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void* f5180(int);  // 0x01005180
 }; }
 struct cSPSimulatorWalkAround {  // defined in SPGonzago/SPSimulatorWalkAround.cpp
     void SetHighLODPlant(void*);  // 0x010166c0
 };
-namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+namespace SP {
+struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cc00(int);  // 0x0104cc00
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
@@ -1209,7 +1212,7 @@ void** __fastcall ReleaseRefMember(void** self);
 void* __cdecl FUN_00c77bf0(cTerrainEditor* pEditor, uint32_t id); // 0x00c77bf0
 void* __cdecl FUN_00c878d0(void* pObject);                        // 0x00c878d0
 void* __cdecl FUN_00ad2620(cArtifact* pArtifact, void* pOut);     // 0x00ad2620
-void __cdecl MakeInventoryItemFromSpecies(void* pList, void* pSpecies, int a, int b);  // 0x00ac0cb0
+void __cdecl FUN_00ac0cb0(void* pList, void* pSpecies, int a, int b);  // 0x00ac0cb0
 void* __cdecl FUN_00acd2d0(void* pObject, void* pArg);            // 0x00acd2d0
 void* __cdecl FUN_00b90410(void* pManager, void* pSpecies);       // 0x00b90410
 void* __cdecl FUN_0061df40(void* pList, void* pItem);             // 0x0061df40
@@ -4809,7 +4812,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                         void* pSpecies = pBuilding->FUN_00c0bc00(1, bHas);
                         void* pList = ReleaseRefMember(0);
                         void* pMgr = FUN_00b3d450();
-                        MakeInventoryItemFromSpecies(pList, pSpecies, 1, bHas);
+                        FUN_00ac0cb0(pList, pSpecies, 1, bHas);
                         if (pUFO->field714 == 0)
                             bFailed = true;
                     }

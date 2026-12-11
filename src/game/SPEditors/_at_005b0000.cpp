@@ -28,19 +28,23 @@
 #include "hkShape.h"
 #include "hkTransform.h"
 #include "hkVector4.h"
-namespace SP { struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
     bool F_43bbc0(int);  // 0x0043bbc0
 }; }
-namespace SP { struct cSPEditorBlock_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
     float F_43f250();  // 0x0043f250
 }; }
 struct Y9c0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void Set(char);  // 0x0049c0f0
 };
-namespace SP { struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+namespace SP {
+struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void NumberBlocks();  // 0x004ad4e0
 }; }
-namespace SP { struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
+namespace SP {
+struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
     void SetFlag(bool, int);  // 0x005d1600
 }; }
 struct BlockVector_s004a_6690;

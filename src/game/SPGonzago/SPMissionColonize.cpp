@@ -4,7 +4,8 @@
 
 #include "game/types.h"
 #include "SP/cSPMission.h"
-namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
 }; }
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp

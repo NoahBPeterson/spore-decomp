@@ -20,7 +20,8 @@ struct IStream;
 struct ParticleSelectEntry;
 struct ResourceRequest;
 struct RetailHTTPRequest;
-namespace EA { namespace Internet { struct INetFileCache_s0094_8de0 {  // defined in UTFSpore_Win32/INetFileCache.cpp
+namespace EA { namespace Internet {
+struct INetFileCache_s0094_8de0 {  // defined in UTFSpore_Win32/INetFileCache.cpp
     bool RemoveCachedData(char const*);  // 0x00949530
     bool CommitNewCachedDataStream(IStream*, char const*, unsigned int, bool, char const*, unsigned int);  // 0x00949620
     bool GetCachedDataStream(char const*, IStream**, char const**);  // 0x009498c0
@@ -38,7 +39,8 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
-namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
 }; } }
 struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp

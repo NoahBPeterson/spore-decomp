@@ -45,7 +45,8 @@ extern "C" char g_14683d0[];
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20

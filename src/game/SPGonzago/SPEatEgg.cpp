@@ -4,7 +4,8 @@
 
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetHealthPointPercent() const;  // 0x00bfc490
 }; }
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp

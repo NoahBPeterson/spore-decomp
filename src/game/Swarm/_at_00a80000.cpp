@@ -28,12 +28,6 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "cSPTransform.h"
 #include <intrin.h>
 #include <new>
-namespace SP { struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
-    void RotateZ(float);  // 0x007d1ac0
-}; }
-namespace EA { namespace Swarm { struct cEffectsManager {  // defined in Swarm/_at_00a60000.cpp
-    void* FUN_00a6e4b0();  // 0x00a6e4b0
-}; } }
 namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
 namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
@@ -148,7 +142,7 @@ extern void  __cdecl FUN_00a84d40(void* s, void* d);                        // 0
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { void __thiscall Assign(const void* src); };                  // 0x0041cb40
 struct Xf    { void __thiscall RotateZ(float); void __thiscall PreRotateX(float);
- };                           // 0x7d1ac0/0x5a2d90/0x6b9050
+               void __thiscall RotateY(float); };                           // 0x7d1ac0/0x5a2d90/0x6b9050
 struct Trn   { void __thiscall PreTransformBy(const void* src); };          // 0x537f40
 struct SpTr  { void* __thiscall Assign(const void* src); };                 // 0x537dc0
 struct Cfg
@@ -261,6 +255,7 @@ struct Tmp84
     void*    p44;        // 0x44
     uint32_t s48, s4c, s50, s54, s58, s5c, s60;
     uint32_t s64, s68, s6c, s70, s74, s78, s7c, s80;
+    void* __thiscall New();
 };
 struct Vec84
 {
@@ -977,7 +972,7 @@ void __thiscall Vec84::Reserve(uint32_t n)
 {
     if (n > (uint32_t)(((char*)this->end - (char*)this->begin) / 0x84)) {
         Tmp84 tmp;
-        void* p = ((EA::Swarm::cEffectsManager*)&tmp)->FUN_00a6e4b0();
+        void* p = tmp.New();
         this->Grow(this->end,
                    n - (uint32_t)(((char*)this->end - (char*)this->begin) / 0x84), p);
         if (tmp.p44 != 0 && *(int32_t*)((char*)tmp.p44 - 4) != 0)
@@ -1216,7 +1211,7 @@ void __thiscall Sim::Build()
 
     c = this->cfg;
     if (c->arr3c != c->e3c)
-        ((SP::cTransform*)&local)->RotateZ(Curve(c->arr3c, c->e3c, this->f1c) * *(float*)0x1677e14);
+        local.RotateY(Curve(c->arr3c, c->e3c, this->f1c) * *(float*)0x1677e14);
 
     c = this->cfg;
     if (c->arr50 != c->e50)

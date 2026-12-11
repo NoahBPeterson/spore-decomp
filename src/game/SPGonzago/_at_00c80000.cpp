@@ -48,7 +48,8 @@ struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
@@ -67,7 +68,8 @@ struct cEmpire {  // defined in SPGonzago/_at_00c30000.cpp
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
     bool Contains(unsigned int);  // 0x00c772c0
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
 struct cCitySummary {  // defined in SPGonzago/SPPlanetSim.cpp

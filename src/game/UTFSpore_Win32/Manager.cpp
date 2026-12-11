@@ -17,7 +17,8 @@ extern "C" char g_1436ab8[];
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
-namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+namespace EA { namespace Allocator {
+struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
     bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
 }; } }
 struct AutoRefObj;

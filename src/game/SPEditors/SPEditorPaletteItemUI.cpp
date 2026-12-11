@@ -27,11 +27,13 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
-namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+namespace SP {
+struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
     void ResetRollover();  // 0x005ed6c0
 }; }
-namespace SP { struct cCollectableItems_s0059_3840 {  // defined in SPEditors/SPCollectableItems.cpp
+namespace SP {
+struct cCollectableItems_s0059_3840 {  // defined in SPEditors/SPCollectableItems.cpp
     bool IsItemUnlocked(unsigned __int64);  // 0x00595110
 }; }
 struct UIWindowInterface;

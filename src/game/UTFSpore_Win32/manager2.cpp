@@ -45,7 +45,8 @@ struct CM {  // defined in UTFSpore_Win32/_at_00950000.cpp
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void RemoveAllProcs();  // 0x00961ae0
 };
-namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal { struct XmlReaderState {  // defined in UTFSpore_Win32/XmlDeserializer.cpp
+namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
+struct XmlReaderState {  // defined in UTFSpore_Win32/XmlDeserializer.cpp
     void Splice(void*);  // 0x0099a9d0
 }; } } }
 struct RLChunk;

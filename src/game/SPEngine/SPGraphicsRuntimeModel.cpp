@@ -16,10 +16,12 @@ struct ComplexityBlock {  // defined in SPEditors/SPAppModeEditorBase.cpp
 struct Obj13 {  // defined in SPEngine/SPGraphicsMeshData.cpp
     bool func_dc90(int);  // 0x0071dc90
 };
-namespace SP { struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+namespace SP {
+struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     bool GetMeshes(void*);  // 0x0073eb90
 }; }
-namespace SP { struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+namespace SP {
+struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     int GetBoneTransforms(SP::cMDBoneTransform*);  // 0x00740550
 }; }
 struct Model;

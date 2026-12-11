@@ -12,7 +12,8 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/Key.h"
-namespace SP { namespace Pollen { struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+namespace SP { namespace Pollen {
+struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     __int64 GetAuthorServerID();  // 0x005508a0
 }; } }
 namespace EA { namespace ResourceMan { class Key; } }

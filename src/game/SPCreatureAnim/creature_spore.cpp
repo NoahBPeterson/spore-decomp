@@ -27,7 +27,8 @@
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
 void operator delete[](void*);  // 0x00f47380
-namespace nSPCreatureAnim { struct ChannelAccum {  // defined in SPCreatureAnim/animation.cpp
+namespace nSPCreatureAnim {
+struct ChannelAccum {  // defined in SPCreatureAnim/animation.cpp
     bool Add(unsigned int, unsigned int, float, float);  // 0x0099c4a0
 }; }
 unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90

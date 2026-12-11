@@ -37,10 +37,12 @@ struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
 };
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
 }; }
-namespace SP { struct cSPMissionManager {  // defined in SPGonzago/SPMissionManager.cpp
+namespace SP {
+struct cSPMissionManager {  // defined in SPGonzago/SPMissionManager.cpp
     void FUN_00febf20(void*);  // 0x00febf20
 }; }
 struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp

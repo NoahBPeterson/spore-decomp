@@ -13,7 +13,8 @@
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 namespace EA { namespace ResourceMan { class Key; } }

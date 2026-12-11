@@ -22,7 +22,8 @@ namespace SP { struct RetailSkinPart; }
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
 };
-namespace SP { struct SkinPartRef {  // defined in SPBake/SPEditorSkinManager.cpp
+namespace SP {
+struct SkinPartRef {  // defined in SPBake/SPEditorSkinManager.cpp
     SP::SkinPartRef& Assign5d80(SP::RetailSkinPart*);  // 0x004c5d80
 }; }
 struct VertexRange;

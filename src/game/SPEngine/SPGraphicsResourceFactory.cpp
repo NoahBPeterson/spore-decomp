@@ -1360,7 +1360,7 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
 }
 
 // @ 0x00762c60
-void* __cdecl CreateIndexBuffer(int a, int b, int c, int d, int e, void* out)
+void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
 {
     int desc[8];
     FUN_011f51d0(desc, a, b, c, d, e);
@@ -3300,7 +3300,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
             return false;
         if (!EA::IO::HasRoom(stream, bytes, 1))
             return false;
-        void* ib = CreateIndexBuffer((int)(DAT_015d07a8 + ((fmt >> 4) * 8)), 1, count, 8,
+        void* ib = FUN_00762c60((int)(DAT_015d07a8 + ((fmt >> 4) * 8)), 1, count, 8,
                                 (int)id, (void*)&key);
         uint32_t lock[3] = { 0, 0, 0 };
         if (!FUN_011f4f20(ib, 0, 2, lock))

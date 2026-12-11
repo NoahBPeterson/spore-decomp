@@ -46,7 +46,8 @@ extern "C" char g_14683d0[];
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 struct IStreamB;
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void Write(IStreamB*);  // 0x00b18590
 }; }
 namespace SP { class cGameInputManager; }

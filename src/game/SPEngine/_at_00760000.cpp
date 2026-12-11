@@ -23,7 +23,8 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
-namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void Resume();  // 0x006909b0
 }; }
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp

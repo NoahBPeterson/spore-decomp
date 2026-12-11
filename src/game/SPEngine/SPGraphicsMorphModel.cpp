@@ -12,7 +12,8 @@ void operator delete[](void*);  // 0x00f47380
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
     void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 struct Model {  // defined in SPEngine/SPGraphicsMeshData.cpp

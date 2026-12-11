@@ -44,7 +44,8 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int FindFirstEmpty();  // 0x00c0f620
     unsigned int FindFirstValid();  // 0x00c0f780
 };
-namespace Simulator { struct cScenarioPlayMode_s00f1_9e70 {  // defined in SPGonzago/_at_00f10000.cpp
+namespace Simulator {
+struct cScenarioPlayMode_s00f1_9e70 {  // defined in SPGonzago/_at_00f10000.cpp
     int FUN_00f1a320(Avatar_s00f1_9e70*, ObjHdr*, char*);  // 0x00f1a320
     bool FUN_00f1a440(int, ObjHdr*);  // 0x00f1a440
     bool FUN_00f1a640(int);  // 0x00f1a640
@@ -52,7 +53,8 @@ namespace Simulator { struct cScenarioPlayMode_s00f1_9e70 {  // defined in SPGon
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void FUN_00c1c080(unsigned int, Vec3f*, Vec3f*, float, float);  // 0x00c1c080
 };
-namespace SP { struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
     void SetEnabled(unsigned char);  // 0x00c6ace0
     void SpawnAnimalsIfUnderfilled();  // 0x00c6b540
 }; }
@@ -65,7 +67,8 @@ struct PaintSystemHost {  // defined in SPEditors/SPPlayModeBGMgr.cpp
 struct cAgentOrderManager {  // defined in SPGonzago/_at_00bc0000.cpp
     unsigned int FindSlot(int, int, int, int);  // 0x00bca0c0
 };
-namespace Simulator { struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void ClampHunger(float);  // 0x00c0b9d0
 }; }
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -77,7 +80,8 @@ struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlag(unsigned int);  // 0x00c773d0
 }; }
 struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
@@ -92,7 +96,8 @@ struct cCreatureModeStrategy_s00d3_9360 {  // defined in SPGonzago/SPCreatureMod
 struct cCreatureModeStrategy_s00d3_b920 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void FUN_00d3c6a0(char);  // 0x00d3c6a0
 };
-namespace SP { struct cCreatureModeStrategy_s00d3_c970 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+namespace SP {
+struct cCreatureModeStrategy_s00d3_c970 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void SignalCreatureEvent(unsigned int);  // 0x00d3cdc0
 }; }
 struct cDescTree {  // defined in SPGonzago/SPAppData.cpp

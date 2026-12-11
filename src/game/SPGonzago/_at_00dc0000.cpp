@@ -76,7 +76,8 @@ struct cGameData_s00ca_3030 {  // defined in SPGonzago/SPVehicle.cpp
 struct StringOwner {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00ca7250(char*);  // 0x00ca7250
 };
-namespace Simulator { struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
+namespace Simulator {
+struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00ca80e0(unsigned int);  // 0x00ca80e0
 }; }
 struct Planet;

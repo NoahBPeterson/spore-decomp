@@ -39,7 +39,8 @@ struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
     void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
 };
-namespace SP { struct cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
+namespace SP {
+struct cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
     void EnableCreatureCollisions(SP::cSpatialObject*);  // 0x00b453a0
     void DisableCreatureCollisions(SP::cSpatialObject*);  // 0x00b45410
 }; }
@@ -52,10 +53,12 @@ struct cUIHints {  // defined in Spui/SPHints.cpp
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool QueryB(int);  // 0x00a02b70
 };
-namespace SP { namespace Audio { struct cEapdMessage {  // defined in SPAudio/SPAudioEapdMessage.cpp
+namespace SP { namespace Audio {
+struct cEapdMessage {  // defined in SPAudio/SPAudioEapdMessage.cpp
     bool GetNextFloat(float*);  // 0x00a34e30
 }; } }
-namespace SP { namespace cActionCircle_s00af_9aa0 { struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP { namespace cActionCircle_s00af_9aa0 {
+struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
     void Reserve(SP::cGameData_s00af_9aa0*);  // 0x00afa030
 }; } }
 struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp

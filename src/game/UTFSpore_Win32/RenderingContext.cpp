@@ -13,7 +13,8 @@
 #include <intrin.h>
 #include <new>
 namespace EA { namespace Text { struct RectSet; } }
-namespace EA { namespace Text { struct LineLayoutExt {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+namespace EA { namespace Text {
+struct LineLayoutExt {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
     unsigned int GetGlyphSelection(unsigned int, unsigned int, EA::Text::RectSet*);  // 0x0089c110
     unsigned int GetGlyphDecoration(int, unsigned int, unsigned int, EA::Text::RectSet*);  // 0x0089c2d0
 }; } }

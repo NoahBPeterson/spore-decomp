@@ -22,7 +22,8 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 namespace Simulator { struct SpatialEffect; }
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
     void F00(int, float);  // 0x00c88a00
     void DestroyEffect(int, int);  // 0x00c8ad30

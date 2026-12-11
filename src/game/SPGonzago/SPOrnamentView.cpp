@@ -21,7 +21,8 @@ extern "C" char g_13f6b3c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 namespace Simulator { struct SpatialEffect; }
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
     bool HasEffect(int);  // 0x00c88910
     void F00(int, float);  // 0x00c88a00
@@ -30,7 +31,8 @@ namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatial
 struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
     float GetPhaseRatio();  // 0x00bfdea0
 };
-namespace RetailInteractableObject { struct cInteractableObject {  // defined in SPGonzago/SPInteractableObject.cpp
+namespace RetailInteractableObject {
+struct cInteractableObject {  // defined in SPGonzago/SPInteractableObject.cpp
     void SetModelState(int, bool);  // 0x00c3f8b0
 }; }
 struct Effects {  // defined in SPGonzago/_at_00c80000.cpp

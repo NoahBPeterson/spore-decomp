@@ -10,11 +10,13 @@ extern uint8_t* g_sys;                      // 0x16e61a8  rw::audio::core::Syste
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
-namespace rw { namespace audio { namespace core { class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+namespace rw { namespace audio { namespace core {
+class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
 public:
     rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }
-namespace rw { namespace audio { namespace core { struct DelayLine {  // defined in cmn/delayline.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct DelayLine {  // defined in cmn/delayline.cpp.cpp
     bool Init(int, int, int);  // 0x0114d7b0
 }; } } }
 
@@ -52,7 +54,7 @@ struct Ctx {
     // slice functions
     void     FUN_0113bb30();
     bool     FUN_0113bb90(int);
-    bool     StartPlaying();
+    bool     FUN_0113bc60();
     void     FUN_0113bf10(int, uint32_t*);
     void     FUN_0113ca00(int, uint8_t*);
     void     FUN_0113cb20();

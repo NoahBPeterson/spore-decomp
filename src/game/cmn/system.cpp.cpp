@@ -8,7 +8,8 @@
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Thread/Mutex.h"
 namespace EA { namespace Thread { struct MutexParameters; } }
-namespace EA { namespace Thread { struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+namespace EA { namespace Thread {
+struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     bool Init(EA::Thread::MutexParameters const*);  // 0x00922150
 }; } }
 

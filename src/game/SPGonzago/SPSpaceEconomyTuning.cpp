@@ -10,11 +10,13 @@ extern "C" char g_14996d4[];
 #include "SP/cEmpire.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
     float* GetFloat() const;  // 0x0041ea70
 }; }
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     int FUN_00fe42a0() const;  // 0x00fe42a0
 }; }
 float RandomRange(float, float);  // 0x00572a10

@@ -2157,7 +2157,7 @@ void  __cdecl FUN_008182c0(void* fn, void* arg);
 void  __cdecl FUN_0081a940(int a, int b, int c, int d);
 void  __cdecl FUN_00819ad0(void* a, void* b, void* c, int d);
 void  __cdecl FUN_00804ed0(void* a, void* b);
-void  __cdecl ProjectToScreen(void* a, void* b);
+void  __cdecl FUN_007c4180(void* a, void* b);
 void  __cdecl FUN_00805ea0(void* out);
 void  __cdecl FUN_00b7c790();
 void __cdecl PieMenuAcceptCallback(int param, int unused, char condition);  // 0x00b7c750
@@ -7358,7 +7358,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
         pt.z = (r->f5 + r->f2) * 0.5f;
         void* app = SP_App();
         void* app2 = ((void*(__thiscall*)(void*, void*, void*))VT(app, 0x58))(app, &out, &pt);
-        ((void(__fastcall*)(void*, int, void*, void*))ProjectToScreen)(app2, 0, &out, &pt);
+        ((void(__fastcall*)(void*, int, void*, void*))FUN_007c4180)(app2, 0, &out, &pt);
         FUN_00805ea0(&wa);
         f1 = ((out.x + 1.0f) * wa.mWidth) * 0.5f;
         f2 = ((1.0f - out.y) * wa.mHeight) * 0.5f;

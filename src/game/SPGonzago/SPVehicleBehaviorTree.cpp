@@ -62,7 +62,8 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include "SP/GameMode.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData_s00af_9aa0; }
-namespace SP { struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
+namespace SP {
+struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     float GetMoney();  // 0x00bef6d0
     void SpendMoney(float);  // 0x00bef710
     bool IsBelowTopState();  // 0x00bef7e0
@@ -79,13 +80,16 @@ struct CStub_s00c9_ef20 {  // defined in SPGonzago/SPVehicle.cpp
     void* FUN_00c9f3d0();  // 0x00c9f3d0
     void FUN_00c9fa30(void*);  // 0x00c9fa30
 };
-namespace SP { namespace cActionCircle_s00af_9aa0 { struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP { namespace cActionCircle_s00af_9aa0 {
+struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
     void Reserve(SP::cGameData_s00af_9aa0*);  // 0x00afa030
 }; } }
-namespace SP { struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP {
+struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
     void ClearSlots();  // 0x00afafd0
 }; }
-namespace SP { struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP {
+struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
     void SetSpiralSlots(float, int);  // 0x00afd1c0
 }; }
 struct cCity_s00bd_a190 {  // defined in SPGonzago/SPCity.cpp
@@ -107,7 +111,8 @@ struct RefOps {  // defined in SPGonzago/SPVehicle.cpp
 struct StringOwner {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00ca7250(char*);  // 0x00ca7250
 };
-namespace Simulator { struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
+namespace Simulator {
+struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00ca80e0(unsigned int);  // 0x00ca80e0
 }; }
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp

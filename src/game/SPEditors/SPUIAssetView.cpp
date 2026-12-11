@@ -1072,7 +1072,7 @@ void AssetView::UpdateVerbIcon()
 }
 
 // @ 0x00657f70
-void* AssetDiscovery_View(void* self, void* parent)
+void* FUN_00657f70(void* self, void* parent)
 {
     (void)parent;
     return self;

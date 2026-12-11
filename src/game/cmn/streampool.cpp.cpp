@@ -5,10 +5,12 @@
 #include "game/types.h"
 #include <string.h>
 namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
     void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
 }; } } }
-namespace rw { namespace audio { namespace core { class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+namespace rw { namespace audio { namespace core {
+class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
 public:
     rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }

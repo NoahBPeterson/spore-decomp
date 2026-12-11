@@ -44,7 +44,8 @@
 #include "nSPSkinner/cPaintRequest.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace nSPSkinner { struct cMeshAORenderRetail {  // defined in SPBake/SPSkinnerPaintRender.cpp
+namespace nSPSkinner {
+struct cMeshAORenderRetail {  // defined in SPBake/SPSkinnerPaintRender.cpp
     void Unload();  // 0x00516d30
 }; }
 struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp

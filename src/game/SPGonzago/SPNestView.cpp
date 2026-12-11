@@ -14,7 +14,8 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
 }; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;

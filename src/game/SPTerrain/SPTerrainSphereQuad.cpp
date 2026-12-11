@@ -48,7 +48,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);                  
 extern "C" int   __cdecl atexit(void (*)());                                                // 0x011e07ef
 extern "C" void __cdecl   FUN_00762a30(int);                       // 0x00762a30
 extern "C" void  __cdecl FUN_013c9d50(void);                                                    // 0x013c9d50
-extern "C" int   __cdecl CreateIndexBuffer(void* pool, unsigned a, unsigned b, int c, int d, int e); // 0x00762c60
+extern "C" int   __cdecl FUN_00762c60(void* pool, unsigned a, unsigned b, int c, int d, int e); // 0x00762c60
 unsigned        sScratchIndicesGuard;       // function-local static guard bit for sScratchIndices
 char            DAT_015d07b0;               // 0x015d07b0  index-buffer pool
 struct UShortVec {
@@ -250,7 +250,7 @@ unsigned char __thiscall SP::cTerrainSphereQuad_s00fb_39b0::RebuildDecalIndices(
             param_2[1] = 0;
         }
         if (param_2[1] == 0) {
-            param_2[1] = (unsigned int)CreateIndexBuffer(&DAT_015d07b0, count / 3, count, 8, 4, 0);
+            param_2[1] = (unsigned int)FUN_00762c60(&DAT_015d07b0, count / 3, count, 8, 4, 0);
         }
         {
             int locked[3];

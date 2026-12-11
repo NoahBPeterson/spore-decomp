@@ -5,7 +5,8 @@
 #include "game/types.h"
 #include "rw/audio/core/Collection.h"
 namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
     void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
 }; } } }
 

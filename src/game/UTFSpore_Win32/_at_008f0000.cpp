@@ -25,16 +25,20 @@ extern "C" char g_1439a3c[];
 #include "EA/Internet/HTTPRequest.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include <string.h>
-namespace EA { namespace XHTML { namespace Layout { struct PickingContext {  // defined in UTFSpore_Win32/PickingContext.cpp
+namespace EA { namespace XHTML { namespace Layout {
+struct PickingContext {  // defined in UTFSpore_Win32/PickingContext.cpp
     void PickTextItem(void*, int);  // 0x008ee400
 }; } } }
-namespace EA { namespace XHTML { namespace Layout { struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/RenderingContext.cpp
+namespace EA { namespace XHTML { namespace Layout {
+struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/RenderingContext.cpp
     void Place(void*, int);  // 0x008ee990
 }; } } }
-namespace EA { namespace XHTML { namespace Layout { struct SizingContext_s008e_ebb0 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+namespace EA { namespace XHTML { namespace Layout {
+struct SizingContext_s008e_ebb0 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void AddRun(wchar_t const*, unsigned int, int);  // 0x008ef8d0
 }; } } }
-namespace EA { namespace XHTML { namespace Layout { struct RenderingContext_s008e_ebb0 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+namespace EA { namespace XHTML { namespace Layout {
+struct RenderingContext_s008e_ebb0 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void AddTextRun(wchar_t const*, unsigned int, int);  // 0x008efa50
 }; } } }
 using EA::Text::LineLayout;

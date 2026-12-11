@@ -55,10 +55,12 @@
 #include "nSPSkinner/cPaintVarEvalList.h"
 void operator delete[](void*);  // 0x00f47380
 struct LayeredObject;
-namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+namespace SP {
+struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
 }; }
-namespace SP { class cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
+namespace SP {
+class cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
 public:
     void Clear();  // 0x004ad330
 }; }

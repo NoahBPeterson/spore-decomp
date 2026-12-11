@@ -30,7 +30,8 @@
 struct cCivData;
 struct cEmpire;
 struct cSPMission_s00fe_e3d0;
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 struct cEmpire {  // defined in SPGonzago/SPEmpire.cpp
@@ -48,7 +49,8 @@ struct cPlayerPropertySource {  // defined in SPGonzago/SPPlayer.cpp
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
     bool Contains(unsigned int);  // 0x00c772c0
 };
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
 }; }
 struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
@@ -57,7 +59,8 @@ struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.
 struct cSPSpaceEconomyTuning {  // defined in SPGonzago/_at_01020000.cpp
     int f0102f8d0(cEmpire*, float*);  // 0x0102f8d0
 };
-namespace SP { struct cStarMap_s0104_88e0 {  // defined in SPGonzago/SPStarmap.cpp
+namespace SP {
+struct cStarMap_s0104_88e0 {  // defined in SPGonzago/SPStarmap.cpp
     void FilterHelperRebuildAll();  // 0x01048ce0
 }; }
 struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp

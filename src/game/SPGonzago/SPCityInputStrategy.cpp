@@ -39,7 +39,8 @@ struct CStub {  // defined in SPGonzago/_at_00be0000.cpp
 struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
     void SetTimer(int);  // 0x00c9ee30
 };
-namespace Simulator { struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
+namespace Simulator {
+struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00ca80e0(unsigned int);  // 0x00ca80e0
 }; }
 struct cStateMachineHost {  // defined in SPGonzago/SPCreatureInputStrategy.cpp
@@ -69,11 +70,13 @@ struct cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
 struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
     void DestroyAgent(cNoun*);  // 0x00be33e0
 };
-namespace SP { struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
+namespace SP {
+struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     void SpendMoney(float);  // 0x00bef710
     void* GetSpeciesProfile();  // 0x00bef950
 }; }
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
 struct cCityGameTuning_s00cf_0cf0 {  // defined in SPGonzago/SPCityGameTuning.cpp

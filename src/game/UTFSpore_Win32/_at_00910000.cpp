@@ -16,7 +16,8 @@ extern "C" char g_143cf5c[];
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+namespace eastl {
+struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
     eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
 }; }
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10

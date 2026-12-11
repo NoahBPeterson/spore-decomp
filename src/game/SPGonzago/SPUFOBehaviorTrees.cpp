@@ -24,7 +24,8 @@ struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
 };
-namespace SP { struct cSPDramaManager_s00d4_bc60 {  // defined in SPGonzago/SPDramaManager.cpp
+namespace SP {
+struct cSPDramaManager_s00d4_bc60 {  // defined in SPGonzago/SPDramaManager.cpp
     void* GetActiveEventTuning(unsigned int);  // 0x00d4cb50
 }; }
 namespace SP { class cPropertyList; }

@@ -36,7 +36,8 @@ struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
     void SnapshotPending();  // 0x007a4650
     unsigned int GetVertexBuffer(unsigned int, unsigned int*, unsigned int*);  // 0x007a47c0
 };
-namespace SP { struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
+namespace SP {
+struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
     void Build(void const*);  // 0x006ffe00
 }; }
 struct cStaticBufferDraw_s007a_41c0 {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp

@@ -874,9 +874,9 @@ struct S : cPlantCargoInfo {
   // Simulator::cPlantCargoInfo
   cPlantCargoInfo* FUN_00b8f690();                                          // 0x00b8f690
   cPlantCargoInfo* FUN_00b8f730(cPlantCargoInfo* other);                    // 0x00b8f730
-  void  Duplicate(void** out);                                           // 0x00b8f7f0
+  void  FUN_00b8f7f0(void** out);                                           // 0x00b8f7f0
   int   FUN_00b8f860();                                                     // 0x00b8f860
-  void  GetImageID(int* out);                                             // 0x00b8f9b0
+  void  FUN_00b8f9b0(int* out);                                             // 0x00b8f9b0
   bool  FUN_00b8fa40(void* stream);                                         // 0x00b8fa40
   bool  FUN_00b8fad0(void* stream);                                         // 0x00b8fad0
   char  IsAvailableInCurrentPlanet();                                                     // 0x00b8fb70
@@ -1671,7 +1671,7 @@ cPlantCargoInfo* S::FUN_00b8f730(cPlantCargoInfo* other)
 }
 
 // @ 0x00b8f7f0
-void S::Duplicate(void** out)
+void S::FUN_00b8f7f0(void** out)
 {
   cPlantCargoInfo* p = (cPlantCargoInfo*)EastlNew(0xa4, "Simulator/cPlantCargoInfo", 0, 0, 0, 0);
   if (p == 0) { *out = 0; return; }
@@ -1703,7 +1703,7 @@ int S::FUN_00b8f860()
 }
 
 // @ 0x00b8f9b0
-void S::GetImageID(int* out)
+void S::FUN_00b8f9b0(int* out)
 {
   cPlantCargoInfo* self = this;
   const SP::cSpeciesProfile* p = self->mpProfile;

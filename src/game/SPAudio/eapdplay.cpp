@@ -6,7 +6,8 @@
 #include <math.h>
 namespace EA { namespace Audio { namespace Eapd { class AnyGroup; } } }
 namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
-namespace EA { namespace Audio { namespace Eapd { struct Instance {  // defined in SPAudio/eapdinstance.cpp
+namespace EA { namespace Audio { namespace Eapd {
+struct Instance {  // defined in SPAudio/eapdinstance.cpp
     EA::Audio::Eapd::AnyGroup* GetGroup(EA::Audio::Eapd::PgSymbol);  // 0x00a64cb0
 }; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }

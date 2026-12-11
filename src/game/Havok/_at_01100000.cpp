@@ -811,7 +811,7 @@ struct BoxBoxDetector {
 
   int  findClosestPoint(FeaturePairList* list, unsigned char* out,
                     FeaturePointCache* d);
-  void calculateClosestPoint(unsigned char* out, CdPoint* result);
+  void FUN_0110b260(unsigned char* out, CdPoint* result);
 };
 static unsigned char PackSigns1(const float* dir, float scale)
 {
@@ -3227,7 +3227,7 @@ int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, 
 }
 
 // @ 0x0110b260
-void BoxBoxDetector::calculateClosestPoint(unsigned char* out, CdPoint* result)
+void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
 {
   FeaturePairList    list;
   FeaturePointCache  data;
@@ -3719,7 +3719,7 @@ void __cdecl hkGsk_getClosestPointFromSimplex(const hkVector4_s0110_cec0* vertic
 }
 
 // @ 0x0110fa20
-int hkGsk_closestPoints(int* q, unsigned char* shape, float* outA, float* outB)
+int FUN_0110fa20(int* q, unsigned char* shape, float* outA, float* outB)
 {
     float* matrix = (float*)q[1];
     void* objA = (void*)q[2];
@@ -3858,7 +3858,7 @@ void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p)
 struct hkRemovePointSink { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void addCdPoint(int idx); };
 
 // @ 0x0110fdd0
-void hkGskManifold_cleanup(unsigned char* p, hkRemovePointSink* work)
+void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work)
 {
     for (int i = 0; i < p[2]; i++) {
         unsigned short cur = *(unsigned short*)(p + 6 + i * 8);

@@ -10,7 +10,8 @@
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
-namespace SP { struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
+namespace SP {
+struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
     int Contains(float const*);  // 0x005f2350
 }; }
 

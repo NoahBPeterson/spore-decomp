@@ -33,7 +33,8 @@ struct cUIHints {  // defined in Spui/SPHints.cpp
 struct Obj48 {  // defined in SPGonzago/SPStar.cpp
     bool CanHavePlanets() const;  // 0x00c8b800
 };
-namespace SP { struct cSPSimulatorPlayerUFO_s00ff_e130 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
+namespace SP {
+struct cSPSimulatorPlayerUFO_s00ff_e130 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void FUN_00ffe3d0(float, bool);  // 0x00ffe3d0
 }; }
 struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp

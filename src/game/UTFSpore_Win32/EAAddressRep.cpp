@@ -11,7 +11,8 @@ void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-namespace eastl { struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+namespace eastl {
+struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
     eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
 }; }
 namespace EA { namespace Text { char const* GetTextLine(char const*, char const*, char const**); } }  // 0x0093d0b0

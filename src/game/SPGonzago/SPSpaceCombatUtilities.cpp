@@ -25,11 +25,13 @@ extern "C" char g_1499570[];
 void operator delete[](void*);  // 0x00f47380
 struct cArtifactParams;
 struct cSPPlanetaryArtifact;
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     int FUN_00fe42a0() const;  // 0x00fe42a0
     void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
 }; }
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 struct S28 {  // defined in SPGonzago/_at_00ac0000.cpp
@@ -38,7 +40,8 @@ struct S28 {  // defined in SPGonzago/_at_00ac0000.cpp
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3dae0(float*);  // 0x00c3dae0
 };
-namespace SP { struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     void DoPlayerWarVictory(unsigned int);  // 0x00c75520
 }; }
 struct cPlayerPropertySource {  // defined in SPGonzago/SPPlayer.cpp
@@ -1317,7 +1320,7 @@ void __cdecl FUN_0102b780(void* param_1, float* param_2)
 }
 
 // @ 0x0102ba30
-void __cdecl DropLoot(uint32_t param_1, uint32_t param_2, uint32_t param_3, void* param_4)
+void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_t param_3, void* param_4)
 {
     void* planetRec = FUN_010212a0();
     int iVar4 = ((int(__thiscall*)(void*))VF(param_4, 0x4c))(param_4);

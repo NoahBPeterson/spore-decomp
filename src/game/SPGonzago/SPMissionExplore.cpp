@@ -12,7 +12,8 @@
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
 void* FUN_010666a0();  // 0x010666a0

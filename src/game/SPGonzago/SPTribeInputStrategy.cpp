@@ -22,7 +22,8 @@ struct cPtrVec {  // defined in SPGonzago/SPFormationUtilities.cpp
 struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
     IRefLite* AddTutorialMission(unsigned int);  // 0x00b706a0
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
 struct TM {  // defined in SPGonzago/SPTribeModeStrategy.cpp
@@ -33,7 +34,7 @@ struct PropertyHolder;
 int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
-char DomesticateAnimal(void*, void*);  // 0x00db5e80
+char FUN_00db5e80(void*, void*);  // 0x00db5e80
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -880,7 +881,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         void* pTameState = FUN_00b3d4c0((uint8_t*)pAnimal + 0xb28, 0, 0);
         if (((S00ba3f90*)pTameState)->FUN_00ba3f90(0, 0, 0) == 6) {
             cTribe_s00cd_0aa0* pTribe = NounManager()->GetPlayerTribe();
-            if (!DomesticateAnimal(pAnimal, pTribe))
+            if (!FUN_00db5e80(pAnimal, pTribe))
                 return;
             SetTribeMode(0x19, pAnimal, 0);
             return;

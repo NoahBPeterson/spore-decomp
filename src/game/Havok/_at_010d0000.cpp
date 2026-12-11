@@ -2932,7 +2932,7 @@ void __fastcall FUN_010d0000(hkMultiSphereTriangleAgent* self)
 }
 
 // @ 0x010d0070
-void* __cdecl createMultiSphereTriangleAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
+void* __cdecl FUN_010d0070(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
 {
     void* mem = ((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
     hkAgent44* node = (hkAgent44*)mem;
@@ -2952,7 +2952,7 @@ void* __cdecl createMultiSphereTriangleAgent(const hkCdBody& bodyA, const hkCdBo
 }
 
 // @ 0x010d00d0
-void* __cdecl createTriangleMultiSphereAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
+void* __cdecl FUN_010d00d0(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
 {
     void* mem = ((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
     hkAgent44* node = (hkAgent44*)mem;

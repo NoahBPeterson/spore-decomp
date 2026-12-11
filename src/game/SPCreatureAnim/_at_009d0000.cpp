@@ -26,13 +26,16 @@ namespace nSPCreatureAnim { struct RetailDynamicsFoot; }
 struct PhaseGroupVec {  // defined in SPCreatureAnim/creature.cpp
     void DestroyValues(PhaseGroup*, PhaseGroup*);  // 0x009c3240
 };
-namespace nSPCreatureAnim { struct FootPair {  // defined in SPCreatureAnim/gait_dynamics.cpp
+namespace nSPCreatureAnim {
+struct FootPair {  // defined in SPCreatureAnim/gait_dynamics.cpp
     void BlendFeet(float*, float*, nSPCreatureAnim::RetailDynamicsFoot*, nSPCreatureAnim::RetailDynamicsFoot*, float, float, float*);  // 0x009cfb00
 }; }
-namespace nSPCreatureAnim { struct Host40 {  // defined in SPCreatureAnim/gait_dynamics.cpp
+namespace nSPCreatureAnim {
+struct Host40 {  // defined in SPCreatureAnim/gait_dynamics.cpp
     void ApplyVelocity(float*, void*, float);  // 0x009cfd40
 }; }
-namespace nSPCreatureAnim { struct HostBC {  // defined in SPCreatureAnim/gait_dynamics.cpp
+namespace nSPCreatureAnim {
+struct HostBC {  // defined in SPCreatureAnim/gait_dynamics.cpp
     void ComputeFootBounds(float*, float*, float*, float*, float*, float*);  // 0x009cfdc0
 }; }
 struct GaitChannel {  // defined in SPCreatureAnim/gait_record.cpp

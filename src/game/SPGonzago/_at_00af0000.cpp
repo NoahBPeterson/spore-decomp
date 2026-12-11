@@ -46,7 +46,8 @@ void operator delete[](void*);  // 0x00f47380
 struct cStrList {  // defined in SPGonzago/SPDisplayStrategy.cpp
     void DoClear();  // 0x0091a750
 };
-namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetUnits(int);  // 0x0093a1a0
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

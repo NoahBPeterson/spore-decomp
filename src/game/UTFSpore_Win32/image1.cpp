@@ -39,7 +39,7 @@ void DrawClippedRect(IRenderer*, RectF const*, RectF const*, RectF const*);  // 
 namespace EA { struct IRenderer_s0095_c260; }
 namespace EA { struct RectF_s0095_c260; }
 namespace EA { struct TileSource; }
-void BltEdgeTiled(EA::IRenderer_s0095_c260*, EA::RectF_s0095_c260 const*, EA::RectF_s0095_c260 const*, EA::TileSource*, float const*, float, float);  // 0x0095ca40
+void FUN_0095ca40(EA::IRenderer_s0095_c260*, EA::RectF_s0095_c260 const*, EA::RectF_s0095_c260 const*, EA::TileSource*, float const*, float, float);  // 0x0095ca40
 extern "C" void FUN_00830280(void);   // 0x00830280  cDropShadowDescriptor::SetSize
 extern "C" void FUN_00830150(void);   // 0x00830150  cDropShadowDescriptor::SetStrength
 typedef void (__thiscall* EmptyThunkFn)(void* self);
@@ -114,7 +114,7 @@ static __forceinline void DrawTiling(Cr::ImageDrawable* d, Cr::Target2D* t, cons
         float inner[4]; float uv[4];
         inner[0] = (1.0f / 3.0f); inner[1] = (1.0f / 3.0f); inner[2] = (2.0f / 3.0f); inner[3] = (2.0f / 3.0f);
         uv[0] = 0.0f; uv[1] = 0.0f; uv[2] = 1.0f; uv[3] = 1.0f;
-        BltEdgeTiled((EA::IRenderer_s0095_c260*)t, (EA::RectF_s0095_c260 const*)dst, (EA::RectF_s0095_c260 const*)uv, (EA::TileSource*)d->mpImage, (float const*)inner, d->mfScale, d->mfScale);
+        FUN_0095ca40((EA::IRenderer_s0095_c260*)t, (EA::RectF_s0095_c260 const*)dst, (EA::RectF_s0095_c260 const*)uv, (EA::TileSource*)d->mpImage, (float const*)inner, d->mfScale, d->mfScale);
     } else if (d->mnTiling == 1) {
         DrawImageTiled(t, dst, d->mpImage, d->mfScale, d->mfScale, 0.0f, 0.0f);
     } else {

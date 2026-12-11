@@ -26,7 +26,8 @@ extern "C" void FUN_00623f40();
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "Spui/SPUIHelpers.h"
-namespace EA { namespace XHTML { namespace DOM { struct Element {  // defined in UTFSpore_Win32/Document.cpp
+namespace EA { namespace XHTML { namespace DOM {
+struct Element {  // defined in UTFSpore_Win32/Document.cpp
     void ReleaseChildren();  // 0x008e48a0
     void ReleaseChildren2();  // 0x008e48f0
 }; } } }

@@ -30,11 +30,13 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cSwatch3DView.h"
-namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+namespace SP {
+struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
     void ResetRollover();  // 0x005ed6c0
 }; }
-namespace SP { struct cSPPaletteSwatch_s005f_4310 {  // defined in SPEditors/SPSwatchStrategies.cpp
+namespace SP {
+struct cSPPaletteSwatch_s005f_4310 {  // defined in SPEditors/SPSwatchStrategies.cpp
     void SetShowCost(bool);  // 0x005f49a0
 }; }
 namespace EA { namespace Allocator { class ICoreAllocator; } }

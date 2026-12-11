@@ -57,7 +57,8 @@ struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cSpaceInventoryItem {  // defined in SPGonzago/SPSpaceInventory.cpp
     void SetPropList(cPropertyList*);  // 0x00c877f0
 };
-namespace SP { struct cAppModeSpace_s00fd_cd40 {  // defined in SPGonzago/SPAppModeSpace.cpp
+namespace SP {
+struct cAppModeSpace_s00fd_cd40 {  // defined in SPGonzago/SPAppModeSpace.cpp
     void TransitionFromPlanetToSolar(void*, int);  // 0x00fdd390
 }; }
 struct cAppModeSpace_s00fd_dba0 {  // defined in SPGonzago/SPAppModeSpace.cpp
@@ -701,7 +702,7 @@ struct ToolDataInit_s0104_e340 {             // a freshly built cSpaceToolData
 extern "C" Key g_16e12d8;                    // 0x016e12d8 the empty tool key
 void* FUN_00b3d420(void);                    // 0x00b3d420
 void* FUN_00b3d450(void);                    // 0x00b3d450
-void __fastcall MakeInventoryItemFromSpecies(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
+void __fastcall FUN_00ac0cb0(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
 class cSPToolManager : public IRefCounted {
 public:
     bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut);   // 0x0104e340 (ret 8)
@@ -2283,7 +2284,7 @@ void cSPToolManager::SelectTool(IToolOwner_s0104_e570* pOwner, const Key* pKey, 
         return;
 
     IToolSelection_s0104_e570* pSelection = nullptr;
-    MakeInventoryItemFromSpecies(FUN_00b3d450(), nArg4, &pSelection, pKey, nArg4, 0);
+    FUN_00ac0cb0(FUN_00b3d450(), nArg4, &pSelection, pKey, nArg4, 0);
     if (pSelection != nullptr) {
         bool bHandled = pOwner->v70(pSelection->mnKey14, pSelection->v18());
         if (*pnCount > 0 || bHandled) {

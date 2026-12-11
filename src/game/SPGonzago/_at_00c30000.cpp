@@ -94,7 +94,8 @@ struct cCommunity {  // defined in SPGonzago/_at_00c80000.cpp
 struct SpatialPos {  // defined in SPGonzago/_at_00c80000.cpp
     void Fn();  // 0x00c88870
 };
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
 int FUN_00ac8fa0(int*, int, int);  // 0x00ac8fa0

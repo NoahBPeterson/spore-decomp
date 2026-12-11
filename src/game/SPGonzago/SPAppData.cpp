@@ -54,7 +54,8 @@ struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     wchar_t const* GetExtension();  // 0x00930c10
 }; } }
 struct NukeTree {  // defined in SPGonzago/SPCellSlowCompile.cpp

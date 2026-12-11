@@ -7,7 +7,8 @@
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "SP/Accessor.h"
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
     unsigned int* GetUint32() const;  // 0x0041ea00
     float* GetFloat() const;  // 0x0041ea70

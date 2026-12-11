@@ -18,7 +18,8 @@ struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
     void SetState(unsigned int);  // 0x00c47cc0
 };
-namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c46ab0();  // 0x00c46ab0
 }; }
 using SP::cEmpire;

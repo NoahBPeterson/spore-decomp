@@ -46,7 +46,8 @@ struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
 struct GoalVec {  // defined in SPGonzago/_at_00ba0000.cpp
     int* Emplace(char*, char*);  // 0x00ba4de0
 };
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     int FUN_00fe42a0() const;  // 0x00fe42a0
     void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
 }; }

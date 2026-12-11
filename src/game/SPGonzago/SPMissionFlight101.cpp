@@ -11,13 +11,15 @@ struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
     void FUN_00ff4310();  // 0x00ff4310
     void FUN_00ff46e0();  // 0x00ff46e0
 };
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
     void FUN_00aca360(void*);  // 0x00aca360
 };
-namespace SP { struct cSPMissionEradicate {  // defined in SPGonzago/SPMissionEradicate.cpp
+namespace SP {
+struct cSPMissionEradicate {  // defined in SPGonzago/SPMissionEradicate.cpp
     unsigned int GetDiseaseEffectID();  // 0x00c4bd60
 }; }
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp

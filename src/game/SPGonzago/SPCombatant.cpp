@@ -47,7 +47,8 @@ struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
     void Destruct();  // 0x00421cf0
 };
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     unsigned int GetDefinition();  // 0x00b18530
 }; }
 struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -57,7 +58,8 @@ struct Obj {  // defined in SPGonzago/_at_00f20000.cpp
     bool fn25330();  // 0x00f25330
     bool fn25370();  // 0x00f25370
 };
-namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+namespace SP {
+struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     int FUN_0104bde0();  // 0x0104bde0
 }; }
 class cSPCreatureBase;

@@ -27,7 +27,8 @@ extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
-namespace SP { struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
+namespace SP {
+struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
     int Contains(float const*);  // 0x005f2350
 }; }
 struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp

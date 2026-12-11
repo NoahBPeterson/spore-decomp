@@ -21,7 +21,8 @@ void operator delete[](void*);  // 0x00f47380
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
 };
-namespace Simulator { struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void ClampHunger(float);  // 0x00c0b9d0
 }; }
 

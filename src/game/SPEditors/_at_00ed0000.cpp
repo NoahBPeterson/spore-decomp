@@ -19,29 +19,6 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-class cSPUIPopupMenuItemWin;
-namespace SP { struct cSPEditorNaming_s005b_fb90 {  // defined in SPEditors/SPEditorNaming.cpp
-    void SetPrompt(wchar_t const*);  // 0x005c0320
-}; }
-namespace SP { struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
-    void SetPageVisible(int, bool);  // 0x005c29a0
-}; }
-class cSPUIPopupMenuWin {  // defined in Spui/SPUIPopupMenu.cpp
-public:
-    void OnMenuItemSelected(cSPUIPopupMenuWin*, cSPUIPopupMenuItemWin*);  // 0x0081bef0
-};
-struct Huge {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
-    void Destroy();  // 0x00dfbba0
-};
-struct V4e0 {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
-    V4e0* AssignWrap(V4e0*);  // 0x00dfed90
-};
-struct C40 {  // defined in SPEditors/_at_00ee0000.cpp
-    void Update();  // 0x00ee9260
-};
-struct CEditor_s00ef_7d90 {  // defined in SPEditors/_at_00ef0000.cpp
-    void FUN_00ef8860();  // 0x00ef8860
-};
 struct XGet;
 int f_00eebf80(XGet*);  // 0x00eebf80
 struct cGameObject;
@@ -309,6 +286,7 @@ struct CategoryUI {
     uint32_t  mPad90[0x10 / 4];
     int   mCurrentPage;   // +0xa0
     PageUI* GetPageUI(int index);        // 0x005c2e50
+    void    SetPageVisible(int, int);    // 0x005c29a0
     int     SetPageIndex(int);           // 0x005c3bd0
     void    Update(unsigned);            // 0x005c28b0
 };
@@ -329,6 +307,7 @@ struct Pal {
     void* f_ed1f40(void*);
     void  f_ed3120(int, int);
     void* f_280f0();
+    void  f_dfbba0();
     void  f_ed3350(int a);
     void  f_ed33a0(int a);
 };
@@ -558,6 +537,7 @@ struct Sub {
     void  FUN_00f455e0(int key);               // 0x00f455e0
 };
 struct Assign70 {
+    void AssignWrap(void* src);                // 0x00dfed90
 };
 extern Globals* g_16c7aa4_s00ed_37c0;                                   // 0x016c7aa4
 struct Record {
@@ -762,6 +742,7 @@ struct cSim {                                        // *(g + 0x74)
 };
 struct cTutorials {
     void MarkDirty();                                // 0x00ef72c0
+    void f8860();                                    // 0x00ef8860
 };
 struct cHintPanel { void f69a0(int a); };            // *(g + 0xd8); 0x00f069a0
 struct cGlobals {
@@ -984,6 +965,7 @@ extern "C" void  FUN_00f01e60(void*);                 // 0x00f01e60
 extern "C" void  cUIBanningContent_ShowConfirmationDialog(int); // 0x00dd1aa0
 struct Menu2 { private: char mPad[1]; };
 struct Menu2Opener {   // the vtable/this shape of Menu2's onclick entry point
+    void OnMenuItemSelected(Menu2* sender, uint32_t item);   // 0x0081bef0
 };
 extern "C" void* Hashtable_DoFindNode(void*, const void*);      // 0x006ab760
 struct TriggerMsg14;
@@ -1004,6 +986,7 @@ struct ModeObj {
 };
 extern ModeObj g_modeObj;          // 0x016065d8
 struct UpdateObj {
+    void FUN_00ee9260();           // 0x00ee9260
 };
 struct PaletteItemObj {
     UpdateObj* GetPriority();      // 0x00641770
@@ -1120,6 +1103,7 @@ struct cSPEditorNamingBase {
     void SetExpanded(int on);              // 0x005c0380
     bool HandleUIMessage(void* window, void* msg); // 0x005c0100
     void Init(void* provider, int* level, uint32_t id, bool bExpanded, uint32_t msgId);   // 0x005bfd40
+    void SetPrompt(const wchar_t* text);   // 0x005c0320
     void ctor();                           // 0x005bfff0
 };
 struct GameDataObj {
@@ -1851,7 +1835,7 @@ void SimPalette::UpdateCategory(CategoryUI* cat, char flag)
             else if (found > 0)
                 flags.mpBegin[i] = -1;
 
-            ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(i, flags.mpBegin[i] != 0);
+            cat->SetPageVisible(i, flags.mpBegin[i] != 0);
             if (flags.mpBegin[i] != 0)
                 visible++;
             if (flags.mpBegin[i] == -1)
@@ -1859,7 +1843,7 @@ void SimPalette::UpdateCategory(CategoryUI* cat, char flag)
         }
 
         if (!visible) {
-            ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(cat->mCurrentPage, 1);
+            cat->SetPageVisible(cat->mCurrentPage, 1);
         } else if (visible < pageCount) {
             if (flags.mpBegin[cat->mCurrentPage] == 0) {
                 for (int i = 0; i < pageCount; i++) {
@@ -1876,14 +1860,14 @@ void SimPalette::UpdateCategory(CategoryUI* cat, char flag)
                     if (idx == pageCount)
                         idx = 0;
                     if (flags.mpBegin[idx] == 0) {
-                        ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(idx, 1);
+                        cat->SetPageVisible(idx, 1);
                         break;
                     }
                 } while (idx != cat->mCurrentPage);
             }
         }
     } else {
-        ((SP::cSPPaletteCategoryUI_s005c_1d70*)cat)->SetPageVisible(cat->mCurrentPage, 1);
+        cat->SetPageVisible(cat->mCurrentPage, 1);
     }
 
     cat->Update(0);
@@ -1961,7 +1945,7 @@ struct Elem4e0_00ed34a0 {
 inline void DestroyRange_00ed34a0(Elem4e0_00ed34a0* first, Elem4e0_00ed34a0* last)
 {
     for (; first < last; ++first)
-        ((Huge*)first)->Destroy();
+        ((Pal*)first)->f_dfbba0();
 }
 struct FixedVec_00ed34a0 {
     Elem4e0_00ed34a0* mpBegin;
@@ -2337,7 +2321,7 @@ bool ScnRec::ProcessMessage(unsigned id, Any* arg)
                 Sub* gsub = g_16c7aa4_s00ed_37c0->sub;
                 Any* p = gsub->FUN_00f3e8a0(((Resource*)x)->GetAllocator());
                 Any* q = gsub->FUN_00f3e8a0(((Resource*)y)->GetAllocator());
-                ((V4e0*)((char*)p + 0x70))->AssignWrap((V4e0*)(q + 0x70));
+                ((Assign70*)((char*)p + 0x70))->AssignWrap((char*)q + 0x70);
             }
         }
         g_16c7aa4_s00ed_37c0->sub->FUN_00f45a80();
@@ -2431,7 +2415,7 @@ bool Panel::FUN_00ed8130(int msg, int type, int extra)
             }
         }
     }
-    ((CEditor_s00ef_7d90*)g_16c7aa4_s00ed_74f0->tutorials)->FUN_00ef8860();
+    g_16c7aa4_s00ed_74f0->tutorials->f8860();
     return true;
 }
 
@@ -3236,7 +3220,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
             if (g_modeObj.FUN_00ed4840()) {
                 RecordEvent2(0x5416f867u, GetRecorderState_s00ed_af10());
                 g_modeObj.FUN_00ed9c20();
-                ((C40*)((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
+                ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
         }
         return true;
@@ -3245,7 +3229,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
             if (g_modeObj.FUN_00ed48b0()) {
                 RecordEvent2(0x370d9c35u, GetRecorderState_s00ed_af10());
                 g_modeObj.FUN_00ed9c60();
-                ((C40*)((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
+                ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
         }
         return true;
@@ -3430,7 +3414,7 @@ void InputStrategy::FUN_00edaca0()
         if ((unsigned)(i * 0xc) >= 0x78)
             return;
         if (*(uint32_t*)((char*)g_menuTable + i * 0xc) == code) {
-            ((cSPUIPopupMenuWin*)mpMenu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)mpNamingItems[i]);
+            ((Menu2Opener*)mpMenu)->OnMenuItemSelected(0, mpNamingItems[i]);
             return;
         }
     }
@@ -3574,7 +3558,7 @@ void ActsBarUI::FUN_00edb4c0(int* level)
     char* mgr = *(char**)(g_pMagic + 0x74);
     ((cSPEditorNamingBase*)self)->Init(mgr ? mgr + 4 : 0, level, 0x3109197d, true, 0x7e1310a);
     cString prompt(0x21851ebe, 0x7312e6e, 0);
-    ((SP::cSPEditorNaming_s005b_fb90*)self)->SetPrompt(prompt.c_str());
+    ((cSPEditorNamingBase*)self)->SetPrompt(prompt.c_str());
     char* layout = *(char**)(self + 0x18);
     char* w = layout ? (char*)((cSPUILayout*)layout)->FindWindowByID(0x730f688, true) : 0;
     char* menu = w ? (char*)(*(FnPI)(*(void**)(*(char**)w + 0xc)))(w, 0x4c058d5) : 0;

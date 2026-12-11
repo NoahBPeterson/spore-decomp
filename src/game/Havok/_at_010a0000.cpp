@@ -2989,7 +2989,7 @@ hkBool_s010a_3ed0 hkConstraintSolverSetup::internalIsMemoryOkForNewAccumulators(
 }
 
 // @ 0x010a6860
-void addConstraint(void* unused, Edge* e)
+void FUN_010a6860(void* unused, Edge* e)
 {
   if (e->f4 != 0)
     e->f6++;
@@ -3885,7 +3885,7 @@ int f010aa3c0(int* p, float* b, int* stack_)
 }
 
 // @ 0x010aa5f0
-extern "C" void hk1dLinearFrictionBuildJacobian(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+extern "C" void FUN_010aa5f0(hkReal* a, hkConstraintCore* c, hkJacobian* out)
 {
     hkReal* dst = (hkReal*)out->m_cursor;
     hkMassAndVelocity* bodyA = c->m_bodyA;
@@ -3967,7 +3967,7 @@ extern "C" void hk1dLinearFrictionBuildJacobian(hkReal* a, hkConstraintCore* c, 
 }
 
 // @ 0x010aa890
-extern "C" void hk1dLinearBilateralConstraintBuildJacobian(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+extern "C" void FUN_010aa890(hkReal* a, hkConstraintCore* c, hkJacobian* out)
 {
     hkMassAndVelocity* bodyA = c->m_bodyA;
     hkReal tau = c->m_f18;
@@ -4047,7 +4047,7 @@ extern "C" void hk1dLinearBilateralConstraintBuildJacobian(hkReal* a, hkConstrai
 }
 
 // @ 0x010aab50
-extern "C" void hk1dLinearBilateralConstraintUserTauBuildJacobian(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+extern "C" void FUN_010aab50(hkReal* a, hkConstraintCore* c, hkJacobian* out)
 {
     hkMassAndVelocity* bodyA = c->m_bodyA;
     hkReal tau = c->m_f14;
@@ -4128,7 +4128,7 @@ extern "C" void hk1dLinearBilateralConstraintUserTauBuildJacobian(hkReal* a, hkC
 }
 
 // @ 0x010aae10
-extern "C" void hk1dLinearLimitBuildJacobian(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+extern "C" void FUN_010aae10(hkReal* a, hkConstraintCore* c, hkJacobian* out)
 {
     hkReal* dst = (hkReal*)out->m_cursor;
     hkReal f4 = c->m_f14;
@@ -4213,7 +4213,7 @@ extern "C" void hk1dLinearLimitBuildJacobian(hkReal* a, hkConstraintCore* c, hkJ
 }
 
 // @ 0x010ab0e0
-extern "C" void hk1dAngularLimitBuildJacobian(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+extern "C" void FUN_010ab0e0(hkReal* a, hkConstraintCore* c, hkJacobian* out)
 {
     hkReal f1 = a[7];
     hkReal* dst = (hkReal*)out->m_cursor;

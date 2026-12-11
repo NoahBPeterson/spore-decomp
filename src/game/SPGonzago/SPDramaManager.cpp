@@ -63,7 +63,8 @@ struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
 struct cCreatureModeStrategy_s00d3_9360 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void OnCreatureEvent(unsigned int, cKillInfo*);  // 0x00d39360
 };
-namespace SP { struct cCreatureModeStrategy_s00d3_c970 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+namespace SP {
+struct cCreatureModeStrategy_s00d3_c970 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void SignalCreatureEvent(unsigned int);  // 0x00d3cdc0
 }; }
 struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp

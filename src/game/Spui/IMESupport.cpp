@@ -10,7 +10,8 @@
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { struct TextStyle; } }
-namespace EA { namespace Text { struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+namespace EA { namespace Text {
+struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
     unsigned int LayoutLine(wchar_t const*, unsigned int, float, float, EA::Text::TextStyle const*);  // 0x0089db20
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

@@ -20,7 +20,8 @@
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
-namespace civroll { struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
+namespace civroll {
+struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
     void Index(unsigned int);  // 0x00e2ca70
 }; }
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80

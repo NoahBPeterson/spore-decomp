@@ -37,11 +37,13 @@ static const float gMinusOneFloat = -1.0f;                                      
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 struct KeyVector;
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
     void SetFarClip(float);  // 0x007c4bc0
 }; }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }

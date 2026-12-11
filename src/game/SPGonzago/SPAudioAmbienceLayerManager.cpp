@@ -21,19 +21,23 @@ struct AmbienceTagList;
 struct ObstaclePoint;
 struct PointerVec;
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
-namespace SP { namespace Audio { struct cAmbienceLayer {  // defined in SPAudio/SPAudioAmbienceLayer.cpp
+namespace SP { namespace Audio {
+struct cAmbienceLayer {  // defined in SPAudio/SPAudioAmbienceLayer.cpp
     void UpdatePrimitives(float, int);  // 0x00a34ee0
     void BeginUpdate();  // 0x00a35c00
     void ProcessTags(AmbienceTagList*, float);  // 0x00a35c40
     bool Init();  // 0x00a36570
 }; } }
-namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+namespace EA {
+struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
 }; }
-namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+namespace EA { namespace Allocator {
+struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
     bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
 }; } }
-namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
 }; }
 struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp

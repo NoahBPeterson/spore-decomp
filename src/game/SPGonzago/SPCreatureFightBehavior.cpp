@@ -21,7 +21,8 @@ namespace SP { class cSPCreatureBase; }
 struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int FUN_00c12410(unsigned int const*, float, char, char, char, char, char);  // 0x00c12410
 };
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct EntryState {  // defined in SPGonzago/_at_00bc0000.cpp
@@ -36,7 +37,8 @@ struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
 struct CSetId {  // defined in SPGonzago/SPCreatureBase.cpp
     void set(int);  // 0x00c073a0
 };
-namespace Simulator { struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int TimerDelta(Simulator::cCreatureBase*);  // 0x00c0b8e0
 }; }
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -1261,7 +1263,7 @@ struct LocoState_s00d6_97a0 {
     int      mHasPath;      // +0x5c
     uint32_t pad60[(0x70 - 0x60) / 4];
     uint32_t mMoveFlags;    // +0x70
-    Vec3* GetPos();         // GetFallbackPoint
+    Vec3* GetPos();         // FUN_00c423c0
 };
 }
 namespace SP {

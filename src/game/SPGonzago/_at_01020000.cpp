@@ -13,7 +13,8 @@ using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 void ApplyFilterConstraints(void*, char);  // 0x0102c7f0

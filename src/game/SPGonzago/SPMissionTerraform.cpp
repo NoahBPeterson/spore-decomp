@@ -15,7 +15,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t kIntFormat[];                      // 0x013f01bc
 #include <math.h>
-namespace SP { struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
+namespace SP {
+struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
     int GetNumTurrets() const;  // 0x00ff0760
     int GetNumBuildings() const;  // 0x00ff0870
 }; }

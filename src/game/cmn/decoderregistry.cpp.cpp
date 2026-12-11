@@ -4,7 +4,8 @@
 
 #include "game/types.h"
 namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
     void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
 }; } } }
 
@@ -25,7 +26,7 @@ extern "C" void* __cdecl FUN_01143430(int, int, int, int, int, void*);   // 0x01
 // ---- items of slice s01133a80 end
 
 // @ 0x01133fc0
-void* __stdcall DecoderFactory(int* desc, int param_2, int param_3, System* param_4)
+void* __stdcall FUN_01133fc0(int* desc, int param_2, int param_3, System* param_4)
 {
 	int iStack_8 = ((int (__cdecl*)(int, int**))desc[0])(param_2, &desc);
 	int iStack_4 = param_3 * 0x14;

@@ -6,7 +6,8 @@
 #include <math.h>
 #include <string.h>
 #include <new>
-namespace EA { namespace Audio { namespace Eapd { struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
+namespace EA { namespace Audio { namespace Eapd {
+struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
     void MakeFloatHandler2(unsigned char);  // 0x00a64aa0
 }; } } }
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0

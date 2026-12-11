@@ -15,7 +15,8 @@
 void operator delete[](void*);  // 0x00f47380
 class cSPSpaceToolData_s0104_e060;
 struct Key;
-namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
     void SetDataSize(int);  // 0x007eb820
 }; }
 struct cDepthCounter {  // defined in SPGonzago/SPPlayer.cpp
@@ -24,13 +25,16 @@ struct cDepthCounter {  // defined in SPGonzago/SPPlayer.cpp
 struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
     bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
 };
-namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
+namespace SP {
+struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void CalcMaxTravelDistance();  // 0x00ffc6d0
 }; }
-namespace SP { struct cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
+namespace SP {
+struct cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
     void MarkNPCStores(bool);  // 0x01039b00
 }; }
-namespace SP { struct cSPSpaceTrading_s0103_c3a0 {  // defined in SPGonzago/SPSpaceTrading.cpp
+namespace SP {
+struct cSPSpaceTrading_s0103_c3a0 {  // defined in SPGonzago/SPSpaceTrading.cpp
     void ConsiderRareGroupRequest(unsigned int);  // 0x0103d360
 }; }
 struct cSPToolManager {  // defined in SPGonzago/SPToolManager.cpp

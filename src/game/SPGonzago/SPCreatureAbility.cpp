@@ -33,13 +33,15 @@ struct cSPCreatureBase_s00c1_7de0 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cSPCreatureBase_s00c1_8b40 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int FUN_00c196a0(unsigned int, bool, bool);  // 0x00c196a0
 };
-namespace sl_s00c1_e460 { namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace sl_s00c1_e460 { namespace SP {
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
 }; } }
 struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void* GiveOrder(void*, void*, void*);  // 0x00c275b0
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
 void* SP_GetGameTerrainCursor();  // 0x00b30d70

@@ -119,7 +119,8 @@ struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.
 struct cCitySummary {  // defined in SPGonzago/SPPlanetSim.cpp
     void AddRecord(cCityData_s00ff_21d0*);  // 0x00ff2c70
 };
-namespace SP { struct cSPUISpace_s0106_6a40 {  // defined in SPGonzago/SPUISpace.cpp
+namespace SP {
+struct cSPUISpace_s0106_6a40 {  // defined in SPGonzago/SPUISpace.cpp
     void FUN_01066d60();  // 0x01066d60
     void FUN_01066dd0();  // 0x01066dd0
 }; }

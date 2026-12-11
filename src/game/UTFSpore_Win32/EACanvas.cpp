@@ -1350,7 +1350,7 @@ void Canvas::OnInput(int, int, int)
 }
 
 // @ 0x00849230
-void __cdecl CanvasWindowProc()
+void __cdecl FUN_00849230()
 {}
 
 extern "C" char g_1667bac[];  // 0x01667bac: eastl::gEmptyString16

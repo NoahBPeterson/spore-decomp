@@ -43,7 +43,8 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Allocator { struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+namespace EA { namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     void Reset(void*);  // 0x00928c40
 }; } }
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0

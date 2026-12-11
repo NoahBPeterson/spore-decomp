@@ -13,13 +13,6 @@ typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-struct UShortVec;
-struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
-    void BuildAssign(int const*, UShortVec*);  // 0x009574c0
-};
-struct Misc34 {  // defined in UTFSpore_Win32/SerCollection.cpp
-    void f98fc0(void*);  // 0x00998fc0
-};
 using EA::IO::IStream;
 using EA::Allocator::StackAllocator;
 
@@ -329,6 +322,7 @@ struct BindDesc {
 struct RLEHitMask_s0082_cd30 : IUnknown32 {
     char mPad[0x24];
     RLEHitMask_s0082_cd30();                                           // @ 0x82C190
+    void BuildAssign(const int* size, void* data);          // @ 0x9574C0
 };
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // @ 0xf473a0
 struct U16Buffer {
@@ -339,6 +333,7 @@ struct U16Buffer {
     ~U16Buffer();                                           // @ 0x7A41A0
 };
 struct SerCollection {
+    void NotifyBound(IUnknown32* obj);                      // @ 0x998FC0
 };
 struct DeserializeHelper {
     IStream* mpStream;                      // +0x000
@@ -801,7 +796,7 @@ bool DeserializeHelper::ProcessStream()
                     }
                     RLEHitMask_s0082_cd30* mask = new("UTFWin/RLEHitMask", 0, 0, 0, 0) RLEHitMask_s0082_cd30;
                     int dims[2] = { size[0], size[1] };
-                    ((HitMask*)mask)->BuildAssign(dims, (UShortVec*)&data);
+                    mask->BuildAssign(dims, &data);
                     AutoRefCount<IUnknown32> ref(mask);
                     objects->push_back(ref);
                     continue;
@@ -885,7 +880,7 @@ bool DeserializeHelper::ProcessStream()
                 return false;
             }
             if (flags & 0x8000)
-                ((Misc34*)mpOutput)->f98fc0(objects->mpBegin[index].mp);
+                mpOutput->NotifyBound(objects->mpBegin[index].mp);
             int propCount = flags & 0x7FFF;
             if (propCount > 200) {
                 scope.Release();

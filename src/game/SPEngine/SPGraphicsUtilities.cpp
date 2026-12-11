@@ -16,7 +16,8 @@ struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90

@@ -36,7 +36,8 @@ struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
     IRefLite* AddTutorialMission(unsigned int);  // 0x00b706a0
     bool HintClear(unsigned int);  // 0x00b707a0
 };
-namespace SP { struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
+namespace SP {
+struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     int CountFlags();  // 0x00befab0
 }; }
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
@@ -46,7 +47,8 @@ struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
 };
-namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
     void SetDataSize(int);  // 0x007eb820
 }; }
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp

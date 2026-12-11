@@ -20,7 +20,8 @@ extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 using SP::cVarListSerializer;

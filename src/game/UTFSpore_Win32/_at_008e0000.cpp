@@ -36,7 +36,8 @@ namespace EA { namespace COM { class IUnknown32; } }
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
     void SetAt(unsigned int, EA::COM::IUnknown32*);  // 0x008e28b0
 };
-namespace EA { namespace XHTML { namespace DOM { struct XmlParser {  // defined in UTFSpore_Win32/XmlParser.cpp
+namespace EA { namespace XHTML { namespace DOM {
+struct XmlParser {  // defined in UTFSpore_Win32/XmlParser.cpp
     void RecordContextChars(short*, int);  // 0x008e5600
 }; } } }
 struct TextStyle_s008f_c670 {  // defined in UTFSpore_Win32/Form.cpp

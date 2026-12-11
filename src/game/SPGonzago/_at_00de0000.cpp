@@ -14,7 +14,8 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
-namespace SP { struct cSpaceInventory {  // defined in SPEditors/SPCollectableItems.cpp
+namespace SP {
+struct cSpaceInventory {  // defined in SPEditors/SPCollectableItems.cpp
     bool FUN_00599440(int, int, int);  // 0x00599440
 }; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -761,7 +762,7 @@ struct EffectNode : RbNode {
 };
 struct GlobalMgr {
 };
-void  UpdateTitle(void* pThis);                    // 0x00de4850
+void  FUN_00de4850(void* pThis);                    // 0x00de4850
 void* FUN_00df5f40();                               // 0x00df5f40
 void  RemoveHandler(void* pServer, void* pTarget, uint* pTable, uint nCount, uint nZero);   // 0x00571db0
 struct SimTeardown {
@@ -1805,7 +1806,7 @@ void Ctl::Ctor()
 // @ 0x00de7eb0
 void SimTeardown::Teardown()
 {
-    UpdateTitle(this);
+    FUN_00de4850(this);
     ReleaseSlot(mpC174, 4);
     if (FUN_00df5f40())
         ((cGalaxyGameEntryScreen_s00df_8730*)FUN_00df5f40())->ClearGames();

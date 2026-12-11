@@ -52,10 +52,12 @@ struct CStub {  // defined in SPGonzago/SPCity.cpp
 struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
     void F090();  // 0x00c69090
 };
-namespace SP { struct cCityData_s00fe_ff80 {  // defined in SPGonzago/_at_00ff0000.cpp
+namespace SP {
+struct cCityData_s00fe_ff80 {  // defined in SPGonzago/_at_00ff0000.cpp
     void AddValue(float);  // 0x00ff0350
 }; }
-namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
+namespace SP {
+struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void CalcMaxTravelDistance();  // 0x00ffc6d0
 }; }
 float __stdcall FUN_01005c60(unsigned int);  // 0x01005c60

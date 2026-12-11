@@ -10,7 +10,8 @@ extern void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-n
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
-namespace rw { namespace audio { namespace core { class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+namespace rw { namespace audio { namespace core {
+class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
 public:
     rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }
@@ -53,7 +54,7 @@ struct Ctx {
     // slice functions
     void     FUN_0113bb30();
     bool     FUN_0113bb90(int);
-    bool     StartPlaying();
+    bool     FUN_0113bc60();
     void     FUN_0113bf10(int, uint32_t*);
     void     FUN_0113ca00(int, uint8_t*);
     void     FUN_0113cb20();
@@ -135,7 +136,7 @@ bool Ctx::FUN_0113bb90(int param_2)
 }
 
 // @ 0x0113bc60
-bool Ctx::StartPlaying()
+bool Ctx::FUN_0113bc60()
 {
     uint8_t* sys = (uint8_t*)P(this, 4);
     uint8_t* feed = (uint8_t*)P(this, 0x48);
@@ -169,7 +170,7 @@ uint32_t FUN_0113bcf0(uint32_t* rec)
     B(q, 4) = B(self, 0x154);
     uint8_t st = B(self, 0x152);
     if (st == 4 || st == 0)
-        ((Ctx*)self)->StartPlaying();
+        ((Ctx*)self)->FUN_0113bc60();
     return 0x14;
 }
 
@@ -192,7 +193,7 @@ void FUN_0113bd60(uint8_t* p)
         if (*(uint8_t*)((char*)p + 0x55 + (uint32_t)B(p, 0x167) * 0xc) != 0)
             return;
         if (c == 1) {
-            if (!((Ctx*)p)->StartPlaying())
+            if (!((Ctx*)p)->FUN_0113bc60())
                 return;
             B(p, 0x152) = 2;
         } else if (c != 2) {

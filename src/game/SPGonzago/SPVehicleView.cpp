@@ -31,7 +31,8 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void StartEffect(int, int);  // 0x00c88980
     void F00(int, float);  // 0x00c88a00
     void DestroyEffect(int, int);  // 0x00c8ad30
