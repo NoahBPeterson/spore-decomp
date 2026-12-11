@@ -118,7 +118,7 @@ extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 
 // Retail heap & random helpers
 extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line) throw(...); // 0x00f473a0
-extern "C" void  __cdecl OperatorDelete(void* p) throw(...);                                                               // 0x00f47380
+extern "C" void  __cdecl OperatorDelete(void* p);                                                               // 0x00f47380
 extern "C" void* __cdecl MemMove(void* dst, const void* src, unsigned n);                                       // 0x011e0744
 
 static const char* const kEASTLFile = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -131,7 +131,7 @@ struct AllocHeader {
 static inline void FreeBlock(void* p)
 {
     if (p != 0 && static_cast<AllocHeader*>(p)[-1].mOwnsBlock != 0)
-        operator delete[](p);
+        OperatorDelete(p);
 }
 
 static __forceinline double RandRange(double lo, double hi)

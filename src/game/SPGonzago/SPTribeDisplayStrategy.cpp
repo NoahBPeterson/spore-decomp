@@ -1954,11 +1954,11 @@ public:
     T& operator*() const { return *mIterator; }
 };
 // @ 0x00cca110
-extern "C" GenericIter_cca110<Pair_cca110> FUN_00cca110_impl(
+GenericIter_cca110<Pair_cca110> FUN_00cca110_impl(
     GenericIter_cca110<const Pair_cca110> first,
     GenericIter_cca110<const Pair_cca110> last,
     GenericIter_cca110<Pair_cca110> dest,
-    FalseType_cca110) throw(...)
+    FalseType_cca110)
 {
     GenericIter_cca110<Pair_cca110> currentDest(dest);
     for (; first.mIterator != last.mIterator; ++first, ++currentDest)

@@ -75,7 +75,6 @@ struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 void f_47410(void*, void*);  // 0x00f47410
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
@@ -1482,7 +1481,7 @@ struct FixedAlloc_s00bc_6360 {
     void Commit();                                 // 0x00926640
 };
 void __fastcall DestroyList(void* p);              // 0x00bc53f0
-extern "C" void __fastcall FUN_00926640(void* p) throw(...);              // 0x00926640
+void __fastcall CommitAlloc(void* p);              // 0x00926640
 // ---- items of slice s00bc6360 end
 
 // ---- items of slice s00bc74d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2119,7 +2118,7 @@ struct cSerializer {
 };
 void  FUN_00bc8fa0(void*);                             // 0x00bc8fa0
 void  FUN_00542b80(void*, void*);                      // 0x00542b80 Variant::operator=
-extern "C" void  FUN_00926640(void*) throw(...);                             // 0x00926640 ~FixedAllocatorBase thunk
+void  FUN_00926640(void*);                             // 0x00926640 ~FixedAllocatorBase thunk
 extern void (*g_0168B54C)(void*);                      // 0x0168b54c Gonzago class callback (FUN_00bca670)
 extern void (*g_0168B550)(void*);                      // 0x0168b550 Gonzago class callback (FUN_00bca6a0)
 void FUN_00bca670(void* p);                            // 0x00bca670
@@ -4308,7 +4307,7 @@ void SimClass::Destroy()
         operator delete[](m->buckets);
     ListHead* l = &list;
     DestroyList(l);
-    FUN_00926640(&l->alloc);
+    CommitAlloc(&l->alloc);
     BaseDtor();
 }
 

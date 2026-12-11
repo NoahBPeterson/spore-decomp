@@ -11215,7 +11215,7 @@ FixedHashMap::FixedHashMap(uint a, uint b)
 struct HashTmpObj {
     uint32_t t0, t1;
     char rest[0x3f8];
-    HashTmpObj(uint32_t* src) { ((AudioSystem*)this)->Ctor(src); }
+    HashTmpObj(uint32_t* src) { ((HashTmp*)this)->Ctor(src); }
     ~HashTmpObj() { ((HashTmp*)this)->Dtor(); }
 };
 

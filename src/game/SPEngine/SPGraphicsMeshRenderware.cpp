@@ -170,7 +170,7 @@ struct FixedSmallVector {
     }
     ~FixedSmallVector() {
         if (mpBegin && mpBegin != mpPoolBegin)
-            operator delete[](mpBegin);
+            EA_FreeNoThrow(mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
@@ -1003,7 +1003,7 @@ struct FixedBoolVec {
     FixedBoolVec(int n, const char& value);                     // @ 0x0072c1e0
     ~FixedBoolVec() {
         if (mpBegin && mpBegin != mpFixed)
-            operator delete[](mpBegin);
+            EA_FreeNoThrow(mpBegin);
     }
 };
 
