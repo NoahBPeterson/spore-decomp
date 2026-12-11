@@ -28,7 +28,7 @@ namespace SP {
 
 // dev size 0x158 -> retail size 0x174 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 8)
-class cAppStateManager : public SP::cIAppStateManager /* +0x0 */, public EA::Messaging::IHandlerRC /* +0x4 */, public EA::RefCountTemplate<int> /* +0x8 */, public EA::ArgScript::cState /* +0x10 */ {
+class cAppStateManager : public SP::cIAppStateManager /* +0x0 */, public EA::Messaging::IHandlerRC /* +0x4 */, public EA::ArgScript::cState /* +0x10 */, public EA::RefCountTemplate<int> /* +0x8 */ {
  public:
   enum {
     kStateID = -823232951,

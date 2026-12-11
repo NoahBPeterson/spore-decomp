@@ -31,3 +31,4 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cTransitionCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007e34f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?OnEndBlock@cStateCommand@@QAEXD@Z  007e5ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?find@HT_007e2ea0@@QAE?AUiterator@1@ABQBD@Z  007e2ea0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ??0cAppStateManager@SP@@QAE@XZ  007e5220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
