@@ -53,6 +53,23 @@ using SP::cPropertyList;
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void*         NounManager();                                  // 0x00b3d300
+void* PlanetModel();                                 // 0x00b3d350
+void*         SimTicker();                                    // 0x00b3d330
+void*         GameTimeManager();                              // 0x00b3d380
+void*         GetCameraCtl();                                 // 0x00b3d280
+void*         GetGameInputManager();                         // 0x00b3d250
+void*         FUN_00b3d400(void);                            // 0x00b3d400
+void*  FUN_00b3d300();                         // 0x00b3d300  SP::NounManager
+void*  FUN_00b3d350();                         // 0x00b3d350  SP::PlanetModel
+void* FUN_00b3d230();                                       // 0x00b3d230
+void* FUN_00b3d320();                                       // 0x00b3d320
+void* FUN_00b3d340();                                       // 0x00b3d340
+void* FUN_00b3d380();                                       // 0x00b3d380
+void* FUN_00b3d410();                                       // 0x00b3d410
+void* FUN_00b3d440();                                       // 0x00b3d440
+void* FUN_00b3d480();                                       // 0x00b3d480
+void* FUN_00b3d520();                                       // 0x00b3d520  GetGonzagoModelWorld (the goto function 0x00cde660 still calls it so)
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
@@ -4491,7 +4508,7 @@ void TM::SetMission(void* a)
     HashIter it;
     t->find(&it, &key);
     if (it.mNode == (HashNode*)t->mppBuckets[t->mnBucketCount]) {
-        void* noun = ((CGameNounMgr*)SP::NounManager())->CreateNoun(0x5436411a);
+        void* noun = ((CGameNounMgr*)NounManager())->CreateNoun(0x5436411a);
         ((CMission*)noun)->SetTribe(tribe);
         void** slot = t->operator[](&key);
         void* old = *slot;
@@ -7960,7 +7977,7 @@ void cMode::FUN_00cde660(int arg1)
 
     case 2:
     {
-        ((cSelf*)SP::PlanetModel())->FUN_00b8c330(arg1, 0, 0);
+        ((cSelf*)FUN_00b3d350())->FUN_00b8c330(arg1, 0, 0);
 
         cRowSet* s = (cRowSet*)FUN_00b3d440();
         if (s->m1e5f0 == s->m1e5f4 && mSub.m22c <= 0x3e8)
@@ -8007,11 +8024,11 @@ void cMode::FUN_00cde660(int arg1)
         break;
 
     case 4:
-        ((cSelf*)SP::PlanetModel())->FUN_00b8c330(arg1, 0, 0);
+        ((cSelf*)FUN_00b3d350())->FUN_00b8c330(arg1, 0, 0);
         if (mSub.m22c <= 5)
             goto tail;
         {
-            void* obj = ((cTribeAux*)SP::PlanetModel())->mp24;
+            void* obj = ((cTribeAux*)FUN_00b3d350())->mp24;
             if (!((cVtV50*)obj)->v50())
                 goto tail;
         }
@@ -8031,14 +8048,14 @@ void cMode::FUN_00cde660(int arg1)
             ((cSelf*)this)->FUN_00cd53e0();
         }
         {
-            cTribeView* tribe = (cTribeView*)((cSelf*)SP::NounManager())->FUN_00bfc5f0();
+            cTribeView* tribe = (cTribeView*)((cSelf*)FUN_00b3d300())->FUN_00bfc5f0();
             if (tribe)
             {
                 void* p = ((cVtV2c2*)&tribe->m120)->v2c(DAT_014763b8, DAT_014771f8);
                 ((cSelf*)FUN_00b3d480())->FUN_00acc700(p);
             }
-            ((cVtV2c1*)SP::GonzagoSystem())->v2c(arg1);
-            ((cVtV30*)SP::GonzagoSystem())->v30(arg1);
+            ((cVtV2c1*)FUN_00b3d230())->v2c(arg1);
+            ((cVtV30*)FUN_00b3d230())->v30(arg1);
         }
         goto tail;
 
@@ -8079,24 +8096,24 @@ void cMode::FUN_00cde660(int arg1)
                 mSub.mp390 = 0;
                 ((cVtV4*)old)->v4();
             }
-            ((cSelf*)SP::GameModeManager())->FUN_00b1dfc0();
+            ((cSelf*)FUN_00b3d320())->FUN_00b1dfc0();
         }
 
-        ((cSelf*)((cSelf*)SP::NounManager())->FUN_00bfc5f0())->FUN_00c93a40();
+        ((cSelf*)((cSelf*)FUN_00b3d300())->FUN_00bfc5f0())->FUN_00c93a40();
 
         if (msg == 0x2ccd1d2 || msg == 0xffffffffu || msg == 0x1654c01)
         {
             if (!DAT_015fd928 ||
                 ((cStateList*)DAT_015fd928)->mp70 == &((cStateList*)DAT_015fd928)->mp70)
-                ((cSelf*)SP::GamePersistenceManager())->FUN_00b2a100();
+                ((cSelf*)FUN_00b3d340())->FUN_00b2a100();
             FUN_00cd4280();
         }
 
         if (mSub.m395 && mSub.m396)
         {
             mSub.m396 = 0;
-            ((cSelf*)SP::GameModeManager())->FUN_00b1e410(0x1654c04);
-            ((cSelf*)SP::GameTimeManager())->FUN_00b32250(0x4bf38a7);
+            ((cSelf*)FUN_00b3d320())->FUN_00b1e410(0x1654c04);
+            ((cSelf*)FUN_00b3d380())->FUN_00b32250(0x4bf38a7);
         }
 
         if (mSub.m394)
@@ -8146,11 +8163,11 @@ void cMode::FUN_00cde660(int arg1)
         if (msg != 0xdbdba1 && !listEmpty)
             ((cSelf*)FUN_00b3d410())->FUN_00e3e350(0, 0x1654c02, 1);
         mSub.m220 = 0xb;
-        ((cSelf*)SP::GameTimeManager())->FUN_00b32250(0x4bf38a7);
+        ((cSelf*)FUN_00b3d380())->FUN_00b32250(0x4bf38a7);
     }
 
 tail:
-    ((cSelf*)SP::GonzagoSystem())->FUN_00b5e9a0(arg1);
+    ((cSelf*)FUN_00b3d230())->FUN_00b5e9a0(arg1);
 }
 
 // @ 0x00cdec80
