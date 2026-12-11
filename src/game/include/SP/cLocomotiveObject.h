@@ -127,7 +127,6 @@ class cLocomotiveObject : public SP::cSpatialObject /* +0x0 */, public SP::cASta
   // UNDECLARABLE (names spstl::sp_fixed_vector, which no header defines): spstl::sp_fixed_vector<EA::AutoRefCount<SP::cSpatialObject>, 128> const & GetNeighbors() const; // dev only
   void RemoveSteeringFunction(void (__cdecl *)(SP::tSteeringData &));    // dev only
   void TakeAndUseLocomotionObject(SP::cILocomotion *);                   // dev only
-  void SetLocomotion(SP::cILocomotion *);                                // 0x00c421b0
   SP::tNavigationWaypoint const & GetFinalWaypoint() const;              // dev only
   bool IsWithinStoppingDistance(float, float) const;                     // dev only
   bool HasSteeringFunction(void (__cdecl *)(SP::tSteeringData &));       // dev only
@@ -158,26 +157,24 @@ class cLocomotiveObject : public SP::cSpatialObject /* +0x0 */, public SP::cASta
   cSPVector3 mPrEnd;                                           // 0x0e0 (dev 0x0d8) relaid
   float mPrMin;                                                // 0x0ec (dev 0x0e4) relaid
   float mPrMax;                                                // 0x0f0 (dev 0x0e8) relaid
-  unsigned char mUnknown_0xf4_0xd4[212];                     // 0x0f4 UNIDENTIFIED: members of the steering state; retail places mVelocity at 0x1c8, mGoal at 0x1f4, mpLocomotion at 0x4cc
-  cSPVector3 mVelocity;                                        // 0x1c8 (dev 0x0ec) relaid
-  cSPVector3 mAngularVelocity;                                 // 0x1d4 (dev 0x0f8) relaid
-  float mDesiredSpeed;                                         // 0x1e0 (dev 0x104) relaid
-  float mStandardSpeed;                                        // 0x1e4 (dev 0x108) relaid
-  float mTurnRate;                                             // 0x1e8 (dev 0x10c) relaid
-  float mAngleVelocity;                                        // 0x1ec (dev 0x110) relaid
-  SP::cLocomotiveObject::ePlanetCorrection mPlanetCorrection;  // 0x1f0 (dev 0x114) relaid
-  SP::tNavigationGoal mGoal;                                   // 0x1f4 (dev 0x118) relaid
-  bool mbSelfPowered;                                          // 0x268 (dev 0x188) relaid
-  float mNeighborCheckRadius;                                  // 0x26c (dev 0x18c) relaid
-  unsigned int mMoveStatusFlags;                               // 0x270 (dev 0x190) relaid
-  unsigned char mUnknown_0x274_0x4[4];                       // 0x274 retail alignment pad before the 8-byte-aligned fixed vector
-  unsigned char mNeighbors[0x218] /* spstl::sp_fixed_vector<EA::AutoRefCount<SP::cSpatialObject>,128>: no hand template for spstl::sp_fixed_vector */; // 0x278 (dev 0x194) relaid
-  unsigned char mSteeringFunctions[0x28] /* spstl::sp_fixed_vector<void (__cdecl*)(SP::tSteeringData &),4>: no hand template for spstl::sp_fixed_vector */; // 0x490 (dev 0x3a8) relaid
-  eastl::vector<SP::tNavigationWaypoint,eastl::sp_vector_allocator> mPathInQueue; // 0x4b8 (dev 0x3cc) relaid
-  EA::AutoRefCount<SP::cILocomotion> mpLocomotion;             // 0x4cc (dev 0x3dc) relaid
+  cSPVector3 mVelocity;                                        // 0x0f4 (dev 0x0ec) relaid
+  cSPVector3 mAngularVelocity;                                 // 0x100 (dev 0x0f8) relaid
+  float mDesiredSpeed;                                         // 0x10c (dev 0x104) relaid
+  float mStandardSpeed;                                        // 0x110 (dev 0x108) relaid
+  float mTurnRate;                                             // 0x114 (dev 0x10c) relaid
+  float mAngleVelocity;                                        // 0x118 (dev 0x110) relaid
+  SP::cLocomotiveObject::ePlanetCorrection mPlanetCorrection;  // 0x11c (dev 0x114) relaid
+  SP::tNavigationGoal mGoal;                                   // 0x120 (dev 0x118) relaid
+  bool mbSelfPowered;                                          // 0x194 (dev 0x188) relaid
+  float mNeighborCheckRadius;                                  // 0x198 (dev 0x18c) relaid
+  unsigned int mMoveStatusFlags;                               // 0x19c (dev 0x190) relaid
+  unsigned char mNeighbors[0x218] /* spstl::sp_fixed_vector<EA::AutoRefCount<SP::cSpatialObject>,128>: no hand template for spstl::sp_fixed_vector */; // 0x1a0 (dev 0x194) relaid
+  unsigned char mSteeringFunctions[0x28] /* spstl::sp_fixed_vector<void (__cdecl*)(SP::tSteeringData &),4>: no hand template for spstl::sp_fixed_vector */; // 0x3b8 (dev 0x3a8) relaid
+  eastl::vector<SP::tNavigationWaypoint,eastl::sp_vector_allocator> mPathInQueue; // 0x3e0 (dev 0x3cc) relaid
+  EA::AutoRefCount<SP::cILocomotion> mpLocomotion;             // 0x3f4 (dev 0x3dc) relaid
 };
 #pragma pack(pop)
-// sizeof(cLocomotiveObject) expected 0x4d0 (unverified)
+// sizeof(cLocomotiveObject) expected 0x3f8 (unverified)
 
 }  // namespace SP
 

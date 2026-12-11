@@ -5,8 +5,6 @@
 #include "SP/cSPLivingUniverse.h"
 #include "SP/cStarManager.h"
 #include "SP/cTerrainEditor.h"
-#include "SP/cLocomotiveObject.h"
-#include "SP/cILocomotion.h"
 #include "EA/Allocator/GlobalOperators.h"
 
 // The living-universe singleton (retail global 0x016dda8c; SPEmpire.cpp defines it).
@@ -78,26 +76,3 @@ cSPDramaManagerObject * SP::DramaManagerInstance()
     return g_169e43c;
 }
 
-// @ 0x00d20610
-cSPVector3 const & SP::cLocomotiveObject::GetVelocity() const
-{
-    return mVelocity;
-}
-
-// @ 0x00c41ec0
-SP::tNavigationGoal & SP::cLocomotiveObject::GetGoal()
-{
-    return mGoal;
-}
-
-// @ 0x00c41d60
-void SP::cLocomotiveObject::SetVelocity(cSPVector3 const & velocity)
-{
-    mVelocity = velocity;
-}
-
-// @ 0x00c421b0
-void SP::cLocomotiveObject::SetLocomotion(SP::cILocomotion * pLocomotion)
-{
-    mpLocomotion = pLocomotion;
-}

@@ -5,7 +5,3 @@
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetPlayerEmpire@SP@@YAPAVcEmpire@1@XZ  01021300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetDefaultAllocator@UTFWin@EA@@YAPAXXZ  009512c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?DramaManagerInstance@SP@@YAPAVcSPDramaManagerObject@@XZ  00d51660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetVelocity@cLocomotiveObject@SP@@QBEABUcSPVector3@@XZ  00d20610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetGoal@cLocomotiveObject@SP@@QAEAAUtNavigationGoal@2@XZ  00c41ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLinkAccessors.cpp  ?SetVelocity@cLocomotiveObject@SP@@QAEXABUcSPVector3@@@Z  00c41d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLinkAccessors.cpp  ?SetLocomotion@cLocomotiveObject@SP@@QAEXPAVcILocomotion@2@@Z  00c421b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
