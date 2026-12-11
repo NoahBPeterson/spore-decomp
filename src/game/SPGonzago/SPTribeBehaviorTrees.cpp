@@ -14036,7 +14036,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
     if (owner) {
         handle = owner->mMoveHandle;
         if (handle == 0) {
-            handle = ((GroupMovementPool*)&gMovePool)->CreateObject();
+            handle = gMovePool.CreateObject();
             owner->mMoveHandle = handle;
             MoveState* gm = gMovePool.GetObject(handle);
             Tribe_s00db_e140* tribe = NounManager_s00db_e140()->FUN_00bfc5f0();
@@ -14059,7 +14059,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             gm->mb244 = self->FUN_00c0c160() != -1;
             gm->mb23c = 0;
         }
-        ((cGroupMovement_s00db_6e60*)gMovePool.GetObject(handle))->FUN_00db6ef0((cLocomotiveObject_s00db_6e60*)&self->mLoco);
+        gMovePool.GetObject(handle)->FUN_00db6ef0(&self->mLoco);
         resOut = res;
     } else {
         MoveBlock blk;
@@ -14070,7 +14070,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
         if (!st) {
             st = FUN_00bc9b00_s00db_e140()->FUN_00bcb0b0(0x4eb9c78, 0x20, self->GetNounID(), kMoveName);
             st->mpFunc224 = (void*)0xdb4a20;
-            int const h = ((GroupMovementPool*)&gMovePool)->CreateObject();
+            int const h = gMovePool.CreateObject();
             st->mMoveHandle = h;
             MoveState* gm = gMovePool.GetObject(h);
             float spd;
@@ -14093,7 +14093,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
         }
         resOut = res;
         self->mpAnimMgr->FUN_00bcb480(st, self, resOut, (void*)0xdb3e90);
-        ((cGroupMovement_s00db_6e60*)gMovePool.GetObject(st->mMoveHandle))->FUN_00db6ef0((cLocomotiveObject_s00db_6e60*)&self->mLoco);
+        gMovePool.GetObject(st->mMoveHandle)->FUN_00db6ef0(&self->mLoco);
     }
 
     self->FUN_00c14750(1);

@@ -457,7 +457,7 @@ struct PropertyListPtr
     void reset() { PropertyList* o = p; if (o) { p = 0; o->Release(); } }
 };
 
-struct KeyVec { uint32_t* b; uint32_t* e; };   // 0x4cd3c0
+struct KeyVec { uint32_t* b; uint32_t* e; void resize(unsigned n); };   // 0x4cd3c0
 
 // Helper functions implemented on cSPUIShaderProxy (not modifying cSPUIShaderProxy.h)
 __declspec(noinline) cSPUIShaderProxy* __fastcall ConstructShaderProxy(cSPUIShaderProxy* self); // 0x0082f410
@@ -1162,7 +1162,7 @@ uint32_t* ParamMap::findInsert(uint32_t* key)
 // @ 0x0082f9a0
 bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args)
 {
-    ((D_004548d0*)&g_keyVec)->FUN_004548d0(0);
+    g_keyVec.resize(0);
     {
         ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
         MapEntry* f = (MapEntry*)pm->mpBegin;

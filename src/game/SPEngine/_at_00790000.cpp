@@ -562,6 +562,7 @@ struct SplitCtx_s0079_d190 {
     UShortVecRec_s0079_d190* mpIndexSets;  // +0x18
     int           pad1c[5];
     int           mCurIdx;      // +0x30 current index set
+    void AddIndex(uint16_t v);                            // 0x0079b590
     int VertexCount() const { return (int)(mVerts.mpEnd - mVerts.mpBegin); }
     void AddIndexInline(uint16_t v) { mpIndexSets[mCurIdx].push_back(v); }
 };
@@ -3354,9 +3355,9 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
                 base = baseA;
                 quad = ctxAbove;
             }
-            ((SplitCtx*)quad)->AddIndex((uint16_t)base);
-            ((SplitCtx*)quad)->AddIndex((uint16_t)(base + 2));
-            ((SplitCtx*)quad)->AddIndex((uint16_t)(base + 3));
+            quad->AddIndex((uint16_t)base);
+            quad->AddIndex((uint16_t)(base + 2));
+            quad->AddIndex((uint16_t)(base + 3));
             break;
         }
         default:

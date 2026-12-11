@@ -1095,7 +1095,7 @@ CursorMgr* GetCursorManager();         // 0x0067cab0
 extern "C" Widget* FUN_005dc6a0(Widget* w) throw(...);                      // 0x005dc6a0 (cdecl)
 extern "C" void* FUN_004bb510(void* item, int a, int b, int c) throw(...);   // 0x004bb510 (cdecl)
 unsigned ColorRGBAToU32(const float* c);               // 0x004580c0 (cdecl)
-struct TerrainTool { };   // 0x005a2200 / 0x005a2240
+struct TerrainTool { void Brush5a2200(float v); void Brush5a2240(float v); };   // 0x005a2200 / 0x005a2240
 struct AppMode {
     bool IsAvailable();                // 0x00b1e4d0
     char pad[0x31c];
@@ -2362,12 +2362,12 @@ void EditorUI::Update(int dt)
     p = ((Widget*)((cSPUILayout*)&mPalette)->FindWindowByID(0x4cab56f, 1));
     if (p && (p->GetChild(0x8ed27e7a)->GetFlags() & 2)) {
         TerrainTool* tt = ((TerrainTool*)((SP::cAppModeEditorBase_s0057_44b0*)mApp)->GetCurrentCameraContext());
-        if (tt) ((Cam*)tt)->ZoomBy(-0.02f);
+        if (tt) tt->Brush5a2240(-0.02f);
     }
     p = ((Widget*)((cSPUILayout*)&mPalette)->FindWindowByID(0x4cab56e, 1));
     if (p && (p->GetChild(0x8ed27e7a)->GetFlags() & 2)) {
         TerrainTool* tt = ((TerrainTool*)((SP::cAppModeEditorBase_s0057_44b0*)mApp)->GetCurrentCameraContext());
-        if (tt) ((Cam*)tt)->ZoomBy(0.02f);
+        if (tt) tt->Brush5a2240(0.02f);
     }
     if (f10c) {
         ((SP::cSPEditorUI_s005d_cd80*)this)->CloseModalLayout();

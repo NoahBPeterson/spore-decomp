@@ -323,7 +323,7 @@ extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record) throw(...);  
 void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
-struct UfoSimCalls { };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
+struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
 struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
 extern "C" void*  __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
 void*  __cdecl f_00435ed0(uint32 setId, void* system); // 0x00435ed0 cSPUISpace::KillSetiEffects
@@ -941,7 +941,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
         if (ship == 0)
             return false;
         void* sim = f_00ffbe50();
-        if (ship != ((Opaque_s00bd_dd10*)sim)->F_bddd10())
+        if (ship != ((UfoSimCalls*)sim)->f_00ffc320())
             return false;
     }
 
@@ -1013,7 +1013,7 @@ bool f_00dbfe80(Behaviour* self)
         best = ((Component*)ufo)->Cast(0xb033b403);
 
     sim = f_00ffbe50();
-    void* player = ((Opaque_s00bd_dd10*)sim)->F_bddd10();
+    void* player = ((UfoSimCalls*)sim)->f_00ffc320();
 
     Component* svc = ((Behaviour_s00c3_8b80*)self)->GetService();
     uint32 empireId = (uint32)((Component*)self)->Slot4c();

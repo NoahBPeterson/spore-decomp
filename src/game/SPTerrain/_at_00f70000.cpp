@@ -1198,6 +1198,7 @@ struct cTransform_s00f7_9bb0                   // 0x38
     float    mScale;                // +0x10
     float    mRotation[3][3];       // +0x14 (row vectors)
 
+    void Transform(Vector3_s00f7_9bb0& v) const;   // 0x007cdee0 (name guessed)
 
     Vector3_s00f7_9bb0 Rotate(const Vector3_s00f7_9bb0& v) const
     {
@@ -1734,6 +1735,7 @@ struct cBoundingBox_s00f7_caf0
         if (p.z < mMin.z) mMin.z = p.z;
         if (p.z > mMax.z) mMax.z = p.z;
     }
+    void Transform(const struct cTransform_s00f7_caf0& xf);                 // 0x006E95A0
 };
 }
 }
@@ -4428,7 +4430,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
         GenerateNewParticles(deltaTime);
 
     float maxSize = mRigidTransform.mScale * mMaxParticleSize * mCurrentSizeScale * mCurrentEmitSizeScale;
-    ((::GroundCoverTransform*)&mBoundingBox)->TransformVectorByMatrix((float*)&(mRigidTransform));
+    mBoundingBox.Transform(mRigidTransform);
     if (mTextureParticlesID >= 0)
         mWorld->GetRenderer()->UpdateTextureParticles(mTextureParticlesID, mBoundingBox, maxSize);
     else if (mModelParticlesID >= 0)

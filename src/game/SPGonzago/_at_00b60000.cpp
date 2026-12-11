@@ -477,6 +477,7 @@ struct ICollisionWorld {
 ICollisionWorld* g_hkCollisionWorld = 0;            // 0x016E60A8
 typedef int (*ShapeBuilderFn)(void* owner, float scale, void* source);
 struct cModelInstance {
+    bool GetMeshes(void* out);                                // 0x0073EB90 (fills a RefVec3)
 };
 void FUN_00734d00(const cSPTransform_s00b6_4470* xf, MeshGroup* group);  // 0x00734d00
 // ---- items of slice s00b64470 end
@@ -2358,7 +2359,7 @@ extern "C" bool BuildMeshGroup(cModelInstance* model, int index, const cSPTransf
     meshes.mpBegin = 0;
     meshes.mpEnd = 0;
     meshes.mpCap = 0;
-    if (!((SP::cModelInstanceRetail*)model)->GetMeshes(&meshes))
+    if (!model->GetMeshes(&meshes))
         return false;
     int count = (int)(meshes.mpEnd - meshes.mpBegin);
     if (index >= count) {

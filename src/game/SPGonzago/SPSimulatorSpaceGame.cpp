@@ -5099,7 +5099,7 @@ void CSporeSim::UpdateMissions()
             continue;
         }
 
-        void* owner = ((::cRaidEvent*)m)->GetTargetStarRecord();
+        void* owner = m->GetOwner();
         void* starData = ((SP::cSPMission*)m)->GetTargetPlanet();
         void* sortObj = 0;
         if (starData != 0)

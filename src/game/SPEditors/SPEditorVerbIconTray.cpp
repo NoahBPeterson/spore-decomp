@@ -436,6 +436,7 @@ class cSPEditorVerbIcon_s005e_6b40 {
   PV(0)
   virtual int Release();
   void UpdateRollover(IWindow_s005e_6b40* parent);
+  void RefreshLevel();
 };
 }
 namespace SP {
@@ -1205,7 +1206,7 @@ bool cSPEditorVerbIconTray_s005e_6b40::CheckMessage(IWindow_s005e_6b40* w, void*
       if (mRollover)
         mRollover->MarkDirty();
       if (mpOwner)
-        ((cSPEditorVerbIcon_s005e_2ca0*)mpOwner)->RefreshLevel();
+        mpOwner->RefreshLevel();
     }
   }
   return false;

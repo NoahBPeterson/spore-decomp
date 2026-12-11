@@ -350,7 +350,6 @@ struct EAMutex_s00fd_8190 {  // 0x009221b0 / 0x00922270
 };
 void* GetSaveArea(const char* name);                        // 0x006b1f90
 extern "C" int   FUN_009309b0(void* buf, int a, int b, int c) throw(...);         // 0x009309b0
-extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                // 0x0041df40
 void* FUN_0067dd50_s00fd_8190();                                       // 0x0067dd50
 void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
 void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
@@ -1065,7 +1064,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((Ff1)Vt(enc)[0x34 / 4])(enc, *(float*)(p + 0xc0));
     ((F1)Vt(enc)[0x24 / 4])(enc, *(int*)(p + 0xb8));
     ((F1)Vt(enc)[0x2c / 4])(enc, *(int*)(p + 0xbc));
-    ((Fv)Vt(enc)[0x04 / 4])(enc, GetDefaultAllocator_009512c0());
+    ((Fv)Vt(enc)[0x04 / 4])(enc, EA::Trace::GetDefaultAllocatorX());
 
     void* rec = operator new[](0x74, "Graphics", 0, 0, 0, 0);
     if (rec) rec = ((rw::movie::MovieEncoder_Avi*)rec)->Ctor(0x4000);
@@ -1095,7 +1094,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
             ((F0)Vt(au)[0x58 / 4])(au);
 
             void* ar = *(void**)(p + 0x68);
-            ((Fv)Vt(ar)[0x04 / 4])(ar, GetDefaultAllocator_009512c0());
+            ((Fv)Vt(ar)[0x04 / 4])(ar, EA::Trace::GetDefaultAllocatorX());
             ((F1)Vt(ar)[0x24 / 4])(ar, *(int*)(p + 0x328));
             ((F1)Vt(ar)[0x2c / 4])(ar, 2);
             ((Fv)Vt(rec)[0x2c / 4])(rec, *(void**)(p + 0x68));
@@ -1104,8 +1103,8 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
 
     {
         void* ar2 = *(void**)(p + 0x68);
-        ((Fv)Vt(ar2)[0x04 / 4])(ar2, GetDefaultAllocator_009512c0());
-        ((Fv)Vt(rec)[0x04 / 4])(rec, GetDefaultAllocator_009512c0());
+        ((Fv)Vt(ar2)[0x04 / 4])(ar2, EA::Trace::GetDefaultAllocatorX());
+        ((Fv)Vt(rec)[0x04 / 4])(rec, EA::Trace::GetDefaultAllocatorX());
     }
 
     void* fb = FUN_0067dda0_s00fd_8190();
@@ -1198,7 +1197,7 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
         ((Fp0)Vt(res)[0x28 / 4])(res);
     }
 
-    void* alloc = GetDefaultAllocator_009512c0();
+    void* alloc = EA::Trace::GetDefaultAllocatorX();
     void* player = operator new[](0x248, "Graphics", 0, 0, 0, 0);
     *(void**)(p + 0x34) = player;
     (void)alloc; (void)n2; (void)namebuf;

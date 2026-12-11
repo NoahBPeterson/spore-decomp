@@ -1195,6 +1195,7 @@ struct HkHashTable {
     void* m_empty;           // +0x30
 
     uint32_t* FindRef(HkValueRange* key);                  // 0x00b577d0
+    HkHashIter* Find(HkHashIter* out, HkValueRange* key);   // 0x00b51bb0
     void Erase(HkValueRange* key);                          // 0x00b51c20
     void Begin(HkHashIter* out);                            // 0x00594410
     void DoFreeNodes(void** buckets, uint32_t count);       // 0x00a1b6c0
@@ -4101,7 +4102,7 @@ void HkSelectOwner::Select(HkPtrPair* pair)
 
     void* endNode = m_table.m_buckets[m_table.m_bucketCount];
     HkHashIter it;
-    ((PairTimerTable*)&m_table)->M_b51bb0((void**)&it, (int*)&key);
+    m_table.Find(&it, &key);
     if (it.m_node != endNode) {
         pair->m_flag = 1;
         return;

@@ -3692,7 +3692,7 @@ void __cdecl f00ee3230(int key, void* self)
     int other = -1;
     int found = MGR()->F3e8a0(pid);
     int keep = pid;
-    if (idx == 9 && found != 0 && !((Obj*)found)->fn254d0())
+    if (idx == 9 && found != 0 && !((Tut*)found)->F254D0())
     {
         keep = -1;
         other = pid;

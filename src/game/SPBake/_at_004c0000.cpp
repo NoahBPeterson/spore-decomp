@@ -738,6 +738,7 @@ struct NodeVec {
     VecAlloc alloc;
     NodeVec(const AllocTag& tag = AllocTag());    // 0x00540470
     ~NodeVec();                                    // 0x0041E5D0
+    void resize(unsigned n);                       // 0x004C0410
     uint8_t& operator[](int i) { return mpBegin[i]; }
 };
 class cTribePlanner {
@@ -2064,7 +2065,7 @@ SkinObj_s004c_6df0::SkinObj_s004c_6df0(Res* pResource)
     int nodeCount = 0;
     for (int j = 0; j < nBlocks; j++)
         nodeCount += 1 + ((blocks[j].flags & 2) != 0);
-    ((RefVector*)&mNodeBlockMap)->resize(nodeCount);
+    mNodeBlockMap.resize(nodeCount);
 
     int node = 0;
     for (int k = 0; k < nBlocks; k++) {

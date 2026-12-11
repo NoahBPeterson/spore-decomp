@@ -89,7 +89,7 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ??H@YA?AV?$basic_string_s0057_bfb0@_WVallocator_s0057_bfb0@eastl@@@eastl@@ABV01@PB_W@Z  0057cba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?RangeInitialize@?$basic_string_s0057_bfb0@DVallocator_s0057_bfb0@eastl@@@eastl@@QAEXPBD@Z  0057cc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?reserve@?$sp_byte_vector@D@SP@@QAEXI@Z  0057cc60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetResourceName@SP@@YAXPAUcResourceTable@1@HPB_W@Z  0057cd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  _SetResourceName  0057cd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ScalarDeletingDestructor@EditorBaseLifetime@@QAEPAU1@I@Z  0057d6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetTorsoIsSelected@cAppModeEditorBase_s0057_d710@@QAEX_N@Z  0057e160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?Delete@cResourcedObject@@QAEPAU1@I@Z  0057e1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

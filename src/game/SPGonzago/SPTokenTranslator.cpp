@@ -93,7 +93,7 @@ const wchar_t* GetUfoName(void* ufo);                 // FUN_00fe4230
 const wchar_t* GetObjectName(void* obj);              // virtual +0x28
 const wchar_t* GetBuildingName(void* b);              // virtual +0x74
 const wchar_t* GetNounName(void* noun);               // FUN_00bb9de0
-extern "C" void*    FUN_004aa2a0(void* obj, int kind) throw(...);          // EA::COM::interface_cast
+void*    InterfaceCast(void* obj, int kind);          // EA::COM::interface_cast
 int      PlantCargoKind(void* cargo);                 // FUN_00b8f860
 int      SpeciesDietKind(void* species);              // cSpeciesProfile::mHasRoots
 int      CountListElems(void* list);                  // FUN_00acd9d0
@@ -651,7 +651,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0x5683c9f5u: {                       // space tool use cost (0x1538 default)
         int cost = 0x1538;
         if (mItem) {
-            void* td = FUN_004aa2a0(mItem, 1);
+            void* td = InterfaceCast(mItem, 1);
             if (td)
                 cost = cSPSpaceToolData_GetUseCost((cSPSpaceToolData*)td);
         }
@@ -729,7 +729,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     }
     case 0x39be76f5u: {                       // plant cargo type
         out->assign(L"");
-        void* cargo = FUN_004aa2a0(mItem, 2);
+        void* cargo = InterfaceCast(mItem, 2);
         int idx;
         if (!cargo) {
             if (!mSpeciesProfile)
@@ -748,7 +748,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0xd696f412u: {                       // animal cargo type
         out->assign(L"");
         int idx = 0;
-        void* cargo = FUN_004aa2a0(mItem, 3);
+        void* cargo = InterfaceCast(mItem, 3);
         if (!cargo) {
             if (mSpeciesProfile) {
                 idx = (SpeciesDietKind(mSpeciesProfile) != 0 ? 1 : 0) |

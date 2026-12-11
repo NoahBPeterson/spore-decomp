@@ -162,6 +162,7 @@ int32_t GetUniverseContext();
 void* GetActivePlanet();
 int32_t GetPlayerEmpire();
 void* GetTargetPlanet(void* pMission);
+void* NounManager();
 void* GetPropertyAsKeyArray();
 void AssignString(void* pDst, void* pValue);
 char BaseMissionInit(void* pMission);
@@ -286,7 +287,7 @@ void cMissionFindAliens::Update(void* pParam)
         } else {
             if (GetActivePlanet() == nullptr)
                 return;
-            if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
+            if (CheckAliensComplete() != (char)(intptr_t)NounManager())
                 return;
         }
         if (mnNumAliensToFind != 0) {
@@ -310,7 +311,7 @@ void cMissionFindAliens::Update(void* pParam)
     } else {
         if (GetActivePlanet() == nullptr)
             return;
-        if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
+        if (CheckAliensComplete() != (char)(intptr_t)NounManager())
             return;
     }
     if (SetMissionState(this)) {

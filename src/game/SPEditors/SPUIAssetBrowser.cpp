@@ -341,7 +341,7 @@ struct ResourceKey {
     ResourceKey(uint32_t i, uint32_t t, uint32_t g) : inst(i), type(t), group(g) {}
 };
 struct TexturePreload { TexturePreload* ctor(int n); };
-struct BrowserB { };
+struct BrowserB { void Fn990(); };
 struct Obj3 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual Key3* GetKey(); };
 struct WinMgr { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void SetWin(uint32_t, void*); };
 WinMgr* GetWindowManager();                               // SP::WindowManager (0x67caa0)
@@ -1542,6 +1542,7 @@ struct ViewSub;
 struct IViewRef;
 struct HeldRefs_s0064_8d90;
 struct Elem_s0064_8d90 {
+  void Assign_00645db0(const HeldRefs_s0064_8d90* other);   // 0x00645db0 (ret 4; this = the entry's handle pair)
   uint32_t  key0;     // +0x00
   uint32_t  key1;     // +0x04
   uint32_t  key2;     // +0x08
@@ -2259,7 +2260,7 @@ void Browser::Fn_160()
         } while (i < (uint32_t)(AT(Ent20*, 0xd0) - AT(Ent20*, 0xcc)));
     }
     GetWindowManager()->SetWin(0, AT(void*, 0x64));
-    ((SP::cSPUIAssetBrowser*)this)->Fn_eb0();
+    ((BrowserB*)this)->Fn990();
 }
 
 // @ 0x00645260
@@ -3195,7 +3196,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
             sub->AddRef();
             held.mpSub = sub;
           }
-          ((cSPUIAssetBrowser*)self->mBan.FindOrInsert_00648ce0(&key))->FUN_00645db0((Elem*)&held);
+          self->mBan.FindOrInsert_00648ce0(&key)->Assign_00645db0(&held);
           if (held.mpSub != 0)
             held.mpSub->Release();
           if (held.mpView != 0)

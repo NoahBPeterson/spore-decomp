@@ -2217,6 +2217,7 @@ struct cPathLocomotion_s00ca_8710 {
     uint32_t pad90[0x10];
     float mT;                                        // +0xd0
 
+    bool NextSegment();                                                         // 0x00ca2370
     bool ShouldStop(float dt);                                                  // 0x00ca28a0
     void Steer(Vector3_s00ca_8710 dir, float dt, float speed, int accelSign);              // 0x00ca4f90
     void Turn(Vector3_s00ca_8710 dir, float dt);                                           // 0x00ca5b10
@@ -2823,6 +2824,7 @@ struct cCreatureFlyer_s00cb_02f0 {
     cLocomotiveObject_s00cb_02f0 mLocomotion;                   // +0x34
     uint32_t pad38[(0x21C - 0x38) / 4];
     float mTurnRate;                                 // +0x21C
+    float GetMaxSpeed();                                                    // 0x00C9F380
     float GetGroundRadius(const Vector3_s00cb_02f0& pos);                              // 0x00C9FFD0
 };
 Vector3_s00cb_02f0 ProjectToFlightSurface(const Vector3_s00cb_02f0& pos, cCreatureFlyer_s00cb_02f0* pFlyer);         // 0x00CAE0E0
@@ -6233,7 +6235,7 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
             if (1.5258789e-05f > mSpeed &&
                 (((cVehicle*)mpOwner)->GetMode() == 5 || ((cVehicle*)mpOwner)->GetMode() == 1 || ((cVehicle*)mpOwner)->GetMode() == 6)) {
                 mbWaiting = true;
-            } else if (!((cVehicle_s00ca_2210*)this)->FUN_00ca2370()) {
+            } else if (!NextSegment()) {
                 mpOwner->mLocomotion.OnPathFailed();
                 mpOwner->mFlags |= 8;
                 active = false;
@@ -6276,7 +6278,7 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
             return;
         }
         mbWaiting = false;
-        if (!((cVehicle_s00ca_2210*)this)->FUN_00ca2370()) {
+        if (!NextSegment()) {
             mpOwner->mLocomotion.OnPathFailed();
             mpOwner->mFlags |= 8;
         }
@@ -6351,7 +6353,7 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
         Waypoint* first = goal->mpBegin;
         goal->mCurrent = *first;
         goal->erase(first);
-        if (!((cVehicle_s00ca_2210*)this)->FUN_00ca2370()) {
+        if (!NextSegment()) {
             mpOwner->mLocomotion.OnPathFailed();
             break;
         }
@@ -6901,8 +6903,8 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
     }
 
     float hover = loco->GetHoverHeight();
-    float lookAhead = Min(dist, ((CStub_s00c9_ef20*)pFlyer)->FUN_00c9f380() * 2.0f + hover);
-    float clearance = Min(dist, ((CStub_s00c9_ef20*)pFlyer)->FUN_00c9f380() * 4.0f);
+    float lookAhead = Min(dist, pFlyer->GetMaxSpeed() * 2.0f + hover);
+    float clearance = Min(dist, pFlyer->GetMaxSpeed() * 4.0f);
     float altitude = pos.Length() - Max(pFlyer->GetGroundRadius(pos), target.Length());
 
     Vector3_s00cb_02f0 lateral = (dir - up * dir.Dot(up)).Normalized();
@@ -6945,7 +6947,7 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
 
     steer = TurnTowards(facing, steer, pFlyer->mTurnRate, params->mDeltaTime);
     float speed = ((const Vector3_s00cb_02f0*)((Loco_s00d2_0610*)loco)->GetVelocity())->Length();
-    float maxSpeed = ((CStub_s00c9_ef20*)pFlyer)->FUN_00c9f380();
+    float maxSpeed = pFlyer->GetMaxSpeed();
     float desiredSpeed = maxSpeed;
     if (request->mpBegin == request->mpEnd && maxSpeed > dist)
         desiredSpeed = dist;

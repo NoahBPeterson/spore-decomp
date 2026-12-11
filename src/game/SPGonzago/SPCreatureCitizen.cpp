@@ -702,6 +702,7 @@ public:
 };
 void* PlanetModelGet();
 void* GetCreatureRoot();
+float GetRandomFloat(float fMin, float fMax);
 void PreserveAnimation(uint32_t nAnimationGuid, uint32_t nFlags);
 void PlayCreatureSocialAnimation(int a, int b, void* pCreature, float fSpeed, void* pParams, int c);
 void* GetCreatureBehaviour(int nMode);
@@ -2656,7 +2657,7 @@ bool cSPCreatureCitizen::IsBefriended() const
 // @ 0x00c23e90
 char cCreatureBase::ApplyAttack(void* pTarget, void* pAttack, void* pContext)
 {
-    float fDamage = RandomRange(0.0f, 1.0f);
+    float fDamage = GetRandomFloat(0.0f, 1.0f);
     char bApplied = ApplyAttackEffect(pTarget, pAttack, pContext);
     if (bApplied == 0 || fDamage <= 0.0f)
         return bApplied;

@@ -431,6 +431,7 @@ struct Ext {
     void  FUN_00e190c0(int);                  // 0x00e190c0
     void* FUN_00e18c70(void*);                // 0x00e18c70 -> char
     int   FUN_00bb9ae0();                     // 0x00bb9ae0
+    void* FUN_00b1fdb0();                     // GetAvatar
     void  FUN_00d00a10(void*, int);           // returns float
     void* FUN_01040820();                     // returns float
     void* FUN_00c8b770();                     // cStar::GetSolarSystem
@@ -671,6 +672,7 @@ struct cSelf
     int       FUN_00bb9ae0();        // 0x00bb9ae0
     bool      FUN_00bb9fb0();        // 0x00bb9fb0
     void      FUN_00bb9b30();        // 0x00bb9b30
+    void*     FUN_00b1fdb0();        // 0x00b1fdb0  GetAvatar
     void*     FUN_00a1ad60();        // 0x00a1ad60  GetPlayerInventory
     void*     FUN_00fedd50();        // 0x00fedd50  GetMissionList
     void*     FUN_010097f0();        // 0x010097f0  StartSetiAmbush
@@ -4977,7 +4979,7 @@ bool cAppModeSpace_s00fd_bd60::OnMouseDown(int nButton, int nX, int nY, int nFla
             cSPSimulatorPlayerUFO* pUFO = (cSPSimulatorPlayerUFO*)SpaceGameGet();
             void* pRecord = pUFO->GetStarRecordUnderMouse();
             if (pRecord != nullptr) {
-                void* pAvatar = ((SP::cGameNounManager*)pRecord)->GetAvatar();
+                void* pAvatar = ((cSelf*)pRecord)->FUN_00b1fdb0();
                 SetPaused(false);
                 void* pController = GetPlayerController(pAvatar);
                 void* pCamera = *(void**)pAvatar;

@@ -4630,6 +4630,7 @@ struct cLocomotionAgent
 struct cAttackState
 {
     void* mpVtbl;                                   // +0x00
+    void  FUN_00bc9de0(int anim);                   // 0x00bc9de0
 };
 struct cGlobalManager
 {
@@ -4700,6 +4701,8 @@ struct cCreatureBase_s00c0_80b0
     void*            mp1698;        // +0x1698
 
     void  func8Ch();                // 0x00c080b0
+    void  FUN_00c0cff0(int arg);    // 0x00c0cff0
+    void  FUN_00c0d240();           // 0x00c0d240
     void  FUN_00c17350(int id, int arg);  // 0x00c17350
 };
 struct cGameData_s00c0_80b0
@@ -4817,15 +4820,21 @@ struct M
 	void* FUN_004df420();                      // 0x4df420 GetAvatarProfile
 	void* FUN_004e01b0();                      // 0x4e01b0
 	void* FUN_004e0050(int, int);              // 0x4e0050 GetSpeciesArchetype
+	void  FUN_00c0c180(void*);                 // 0xc0c180 C::SetE84
 	char  FUN_00c037c0(void*, void*, int);     // 0xc037c0 C::attach
 	char  FUN_00c0c0e0();                      // 0xc0c0e0 C::Flag388
 	void  FUN_0060d860(void*, void*);          // 0x60d860 UpdateProperty
+	void  FUN_00c0d9b0();                      // 0xc0d9b0 C::apply
 	void* FUN_00c0c1a0();                      // 0xc0c1a0 C::getActiveOrder
+	void  FUN_00c0fb80(int, int);              // 0xc0fb80 CAN::fb80
 	void* FUN_00c0bbe0();                      // 0xc0bbe0
 	void* FUN_00c042e0();                      // 0xc042e0
 	void* FUN_00c05e80();                      // 0xc05e80
 	void* FUN_00c06bf0(void*, void*);          // 0xc06bf0 vector::erase(first, last)
 	void* FUN_00c072f0(void*);                 // 0xc072f0 vector::push_back
+	float FUN_00c0e4f0();                      // 0xc0e4f0 CCM::e4f0
+	float FUN_00c0c010();                      // 0xc0c010 C::GetA
+	float FUN_00c0c040();                      // 0xc0c040 C::GetB
 	char  FUN_00c0c130();                      // 0xc0c130 C::isValid
 	char  FUN_00c0d560(void*, float, float);   // 0xc0d560 C::proximity
 	int   FUN_00c0c140();                      // 0xc0c140 C::CallFind13
@@ -6883,7 +6892,7 @@ void cCreatureBase_s00c0_80b0::func8Ch()
         }
     }
 
-    ((CCB_s00c0_ce80*)this)->cff0(0);
+    FUN_00c0cff0(0);
     agentC0.FUN_00c41d60(&gCreatureDefaultOrientation.x);
 
     fE8C = -1;
@@ -6895,9 +6904,9 @@ void cCreatureBase_s00c0_80b0::func8Ch()
     mpE9C += -((int)(mpE9C - begin) >> 2) * 4;
 
     fE3C = -1;
-    ((CCB_s00c0_ce80*)this)->d240();
+    FUN_00c0d240();
     mbDead = 1;
-    ((State1c*)mpAttackState)->ClearMask(-1);
+    mpAttackState->FUN_00bc9de0(-1);
     FUN_00c17350(0x2c4bf1c, 0);
 
     if (SP::GonzagoPhysics() != 0)
@@ -6958,8 +6967,8 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 	{
 		float scaleA = FUN_00d38a30(1, this);
 		float scaleB = FUN_00d38a30(2, this);
-		float viewRange = ((CCM*)this)->e4f0() * scaleB;
-		float fovDegrees = ((C_s00c0_bd70*)this)->GetA();
+		float viewRange = ((M*)this)->FUN_00c0e4f0() * scaleB;
+		float fovDegrees = ((M*)this)->FUN_00c0c010();
 		void* pLocoSub = self + 0xc0;
 		float cosVal = (float)cos(fovDegrees * 0.008726646f);
 
@@ -6998,7 +7007,7 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 				(canGreet = ((M*)avatar)->FUN_00c0c130()) != 0)
 			{
 				float avatarRadius = (float)avatar[0x400];
-				float fB = ((C_s00c0_bd70*)this)->GetB();
+				float fB = ((M*)this)->FUN_00c0c040();
 				int inReach;
 				if (avatarRadius <= 1.5258789e-05f || (fB * scaleA + avatarRadius) <= distance)
 					inReach = 0;
@@ -7163,7 +7172,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 		else
 			e84Value = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(*(int*)(p2 + 0x58c),
 													   *(int*)(p2 + 0x5f4));
-		((C_s00c0_bd70*)pObject)->SetE84(e84Value);
+		((M*)pObject)->FUN_00c0c180(e84Value);
 	}
 	if (flagA != 0)
 	{
@@ -7198,7 +7207,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	}
 
 	// LAB_00c09b8c
-	((CCB_s00c0_ce80*)pObject)->d9b0();
+	((M*)pObject)->FUN_00c0d9b0();
 	if (pProfileSlot != 0)
 	{
 		int slotValue = (int)((M*)pObject)->FUN_00c0c1a0();
@@ -7322,7 +7331,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	((M*)planetModel)->FUN_00b7f250(outTransform, (void*)a1, &rotX);
 	vv1((char*)pObject + 0xc0, 0x3c, outTransform);
 
-	((CAN*)pObject)->fb80(a1, (int)&cosAngle);
+	((M*)pObject)->FUN_00c0fb80(a1, (int)&cosAngle);
 	((M*)pObject)->FUN_00c0bbe0();
 	((M*)pObject)->FUN_00c042e0();
 	vv0(pObject, 0x54);

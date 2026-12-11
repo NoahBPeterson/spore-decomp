@@ -39,12 +39,12 @@ struct SpeciesMgr_00c2e7b0 {
 };
 SpeciesMgr_00c2e7b0* FUN_00401090(); // 0x00401090 (takes no argument, pops nothing)
 extern "C" void* FUN_0067dd60();
-extern "C" int   FUN_004e1c30(void*, int, int);   // 0x004e1c30 cTribeTool::GetTutorialToolPrice
+extern "C" int   FUN_004e1c30(void*, int, int) throw(...);   // 0x004e1c30 cTribeTool::GetTutorialToolPrice
 extern "C" int   __fastcall SP_GetPlayerEmpireOrMinus1(void*);  // 0x00b1f9d0 ecx=obj
 extern "C" void* SP_NounManager();
 extern "C" void* SP_RelationshipManager();
 extern "C" void* SP_cTribeModeStrategy_Instance();          // 0x00cd40b0
-extern "C" char  SP_GetPropertyAsText(int, int, void*);   // 0x006a1360
+extern "C" char  SP_GetPropertyAsText(int, int, void*) throw(...);   // 0x006a1360
 extern "C" float* __fastcall SP_GetPropertyAsFloat(void*); // 0x0041ea70
 extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include <intrin.h>
@@ -272,21 +272,21 @@ struct TriggerMgrStub {                                 // FUN_00b3d4d0()
     void FUN_00ae09b0(unsigned int id, ActionTargetStub* target, int t);  // 0x00ae09b0 PostAction
 };
 struct RelClassifyStub { };  // 0x00d00a70 ClampClassify
-extern "C" TribeStub* FUN_00cd40b0();                   // 0x00cd40b0 cTribeModeStrategy::Instance
+extern "C" TribeStub* FUN_00cd40b0() throw(...);                   // 0x00cd40b0 cTribeModeStrategy::Instance
 extern "C" TriggerMgrStub* FUN_00b3d4d0();              // 0x00b3d4d0 GetTriggerMgr
 PosseStub* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
 extern "C" void  FUN_00c46500(void*);
 extern "C" void  FUN_00c449c0();
 extern "C" void __cdecl SP_cCreatureModeStrategy_NotifyEvent(float); // 0x00d2e8a0
 extern "C" void  SP_cSPTimer_Restart(void*);
-extern "C" int   SP_GetPropertyAsKey(int, int, int);
+extern "C" int   SP_GetPropertyAsKey(int, int, int) throw(...);
 extern "C" void* FUN_00b3d300(int);     // 0x00b3d300 SP::NounManager accessor
 extern "C" void* FUN_00b3d2c0(int);     // 0x00b3d2c0 SP::RelationshipManager accessor
 extern "C" void FUN_00b18600();         // 0x00b18600 SP::cGameData::Read     (this in ECX, stack stream)
 extern "C" void FUN_00692f90();         // 0x00692f90 SP::cVarListSerializer ctor
 extern "C" void FUN_00693e10();         // 0x00693e10 SP::cVarListSerializer Read
-extern "C" void* FUN_00d37cb0();                  // 0x00d37cb0
-extern "C" MissionMgr* FUN_00cd3440();            // 0x00cd3440
+extern "C" void* FUN_00d37cb0() throw(...);                  // 0x00d37cb0
+extern "C" MissionMgr* FUN_00cd3440() throw(...);            // 0x00cd3440
 extern "C" void* FUN_00d004b0();                  // 0x00d004b0
 extern "C" void  FUN_00d2e8a0(float);             // 0x00d2e8a0 cCreatureModeStrategy::NotifyEvent
 extern "C" void  FUN_00e39710(unsigned, int, void*, int*, int*); // 0x00e39710
@@ -294,9 +294,9 @@ extern "C" void  FUN_00ba58e0(int, int);          // 0x00ba58e0
 extern "C" void* FUN_00b3d240();                  // 0x00b3d240
 extern "C" int   FUN_00bfc5f0();                  // 0x00bfc5f0
 extern "C" float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
-extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int); // 0x00806230
-extern "C" void* __cdecl FUN_00a206f0();                                          // 0x00a206f0 audio system
-extern "C" void* __cdecl FUN_0067cb30();                                          // 0x0067cb30
+extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int) throw(...); // 0x00806230
+extern "C" void* __cdecl FUN_00a206f0() throw(...);                                          // 0x00a206f0 audio system
+extern "C" void* __cdecl FUN_0067cb30() throw(...);                                          // 0x0067cb30
 // Three bytes of the game-mode records compared against by pointer
 int* g_169e3e8 = 0;                  // 0x0169e3e8 creature token translator
 extern "C" int* g_pSList = 0;                  // 0x0169b41c

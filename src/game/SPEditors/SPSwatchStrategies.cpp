@@ -3489,6 +3489,7 @@ struct ThisCallExterns {
   void FUN_005f3cf0();                       // 0x005f3cf0
   void FUN_005f5970();                       // 0x005f5970
   void FUN_005f5930();                       // 0x005f5930
+  int  FUN_005f2740();                       // 0x005f2740
   void FUN_005f58f0(const void* key);        // 0x005f58f0
   void FUN_005f3680(void* a, void* b);       // 0x005f3680
   void FUN_00423960(void* a, void* b);       // 0x00423960
@@ -5335,7 +5336,7 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
       if (camMgr == 0)
         break;
 
-      int buf = ((SP::cSPSwatchPlanner*)(s + 0x10))->GetBuffer();
+      int buf = ((ThisCallExterns*)(s + 0x10))->FUN_005f2740();
       void* sm = SwatchManager();
       ((void(__thiscall*)(void*, int))FUN_005f0320)(sm, buf);
       sm = SwatchManager();
@@ -5773,7 +5774,7 @@ void Obj10B0::f(int a1, int a2, int a3, int a4)
 // @ 0x00ed1380
 bool __fastcall FUN_00ed1380(void* self)
 {
-    if (!((SP::cSPSwatch_s005f_2780*)self)->HasCapture())
+    if (!((SwatchExt_005f3060*)self)->HasCapture_005f3060())
         return false;
     float bounds[2];
     FUN_00805fe0(bounds, *(int*)((char*)self + 0x18c));

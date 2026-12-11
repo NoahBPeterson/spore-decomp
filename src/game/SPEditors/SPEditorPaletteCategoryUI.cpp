@@ -1068,6 +1068,7 @@ class cSPPaletteCategoryUI_s005c_4500 {
   void** mPaintLikeBegin;  // +0xe8
   void** mPaintLikeEnd;  // +0xec
 
+  void SetButtonPositions();  // 0x5c2660
   void SetWindowPositions();  // 0x5c3000
   void ShowPage(uint32_t paintId);  // 0x5c3cb0
 
@@ -2641,7 +2642,7 @@ void cSPPaletteCategoryUI_s005c_4500::PopulateExpansionPackPane(cSPPaletteCatego
     if (filtered && !((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->IsPackUnique(i)) continue;
     if (((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(p->id) > 0) AddPackButton(this, container, p);
   }
-  ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetButtonPositions();
+  SetButtonPositions();
   if (n <= mExpansionPacksPerPage) return;
   void* w1 = ((cSPUILayout*)mExpansionPackLayout)->FindWindowByID(0x5d1ad44, 1);
   void* w2 = ((cSPUILayout*)mExpansionPackLayout)->FindWindowByID(0x5d1ad3f, 1);

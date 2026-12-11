@@ -239,6 +239,7 @@ public:
 
     void  Reset();              // 0xa00490
     char  Test();               // 0x9ff020
+    void  Set670(int a, int b); // 0xa00670
 };
 class CObj {
 public:
@@ -1463,7 +1464,7 @@ struct cSPCreatureAnimManager {
     uint32_t mHiddenGroup;                                              // +0x84
 };
 struct ICoreAllocator;
-extern "C" ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                                  // 00921240
+ICoreAllocator* GetDefaultAllocator();                                  // 00921240
 struct CreatureSizeCompare {
     float mThreshold;
     CreatureSizeCompare(float t) : mThreshold(t) {}
@@ -1473,7 +1474,7 @@ void StableSortCreatures(cAnimatingCreature_s00a0_c690** first, cAnimatingCreatu
 template <class Compare>
 inline void stable_sort(cAnimatingCreature_s00a0_c690** first, cAnimatingCreature_s00a0_c690** last, Compare compare)
 {
-    StableSortCreatures(first, last, *GetDefaultAllocator_009512c0(), compare);
+    StableSortCreatures(first, last, *GetDefaultAllocator(), compare);
 }
 struct CreatureVector {     // eastl::vector<cAnimatingCreature*, sp_vector_allocator>
     typedef cAnimatingCreature_s00a0_c690* value_type;
@@ -4232,7 +4233,7 @@ void anim_qb::UpdateQuery(uint32_t queryHandle, float deltaTime)
                 Remove(k);
         }
     } else {
-        ((AnimGoal_s009f_fa00*)other)->Stop(q->idle ? 0 : 1, 0);
+        other->Set670(q->idle ? 0 : 1, 0);
     }
 }
 
@@ -5747,14 +5748,14 @@ void cAnimatingCreature_s00a0_4d20::ApplyAnimState(uint32_t mode)
         v1.type = 0;
         v1.f14 = 0;
         int v1_val = 0;
-        ((Variant*)&v1)->SetU32((unsigned int const*)v1_val);
+        ((Variant*)&v1)->SetU32((unsigned int const*)&v1_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
         if ((v1.flags & 4) != 0) ((EA::Variant*)&v1)->Destruct(false);
         var_t v2;
         v2.type = 0;
         v2.f14 = 0;
         int v2_val = 0;
-        ((Variant*)&v2)->SetU32((unsigned int const*)v2_val);
+        ((Variant*)&v2)->SetU32((unsigned int const*)&v2_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
         if ((v2.flags & 4) != 0) ((EA::Variant*)&v2)->Destruct(false);
     } else {
@@ -5762,14 +5763,14 @@ void cAnimatingCreature_s00a0_4d20::ApplyAnimState(uint32_t mode)
         v1.type = 0;
         v1.f14 = 0;
         int v1_val = 1;
-        ((Variant*)&v1)->SetU32((unsigned int const*)v1_val);
+        ((Variant*)&v1)->SetU32((unsigned int const*)&v1_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
         if ((v1.flags & 4) != 0) ((EA::Variant*)&v1)->Destruct(false);
         var_t v2;
         v2.type = 0;
         v2.f14 = 0;
         int v2_val = -1;
-        ((Variant*)&v2)->SetU32((unsigned int const*)v2_val);
+        ((Variant*)&v2)->SetU32((unsigned int const*)&v2_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
         if ((v2.flags & 4) != 0) ((EA::Variant*)&v2)->Destruct(false);
     }

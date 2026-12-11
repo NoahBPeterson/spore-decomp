@@ -36,6 +36,7 @@ extern "C" int     g_numChannels;             // 0x015bfe38  output channel coun
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 static const float kChanDefault = -1000000.0f;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
+extern int   __cdecl FUN_0113f1c0(int);                // 0x0113f1c0
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
 extern "C" int   __cdecl FUN_011411a0(void*, void*) throw(...);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
@@ -49,9 +50,11 @@ extern "C" int   __cdecl FUN_011411d0(void*, void*) throw(...);       // 0x01141
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
 extern "C" int   __cdecl SndStream_getState(int) throw(...);                // 0x01132300
 extern "C" int   __cdecl FUN_01141150(int) throw(...);                // 0x01141150
+extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
 extern "C" void  __cdecl F_01140890(int) throw(...);                // 0x01140890
+extern void  __cdecl FUN_01140890(int);                // 0x01140890
 extern void  __cdecl FUN_011432a0(int);                // 0x011432a0
 extern void  __cdecl FUN_01143210(int);                // 0x01143210
 extern "C" int   __cdecl F_0113f720(int) throw(...);                // 0x0113f720
@@ -486,7 +489,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 				int base = g_numChannels * 4 + 0x208;
 				char* region = (char*)state + base;
 				char* trackArea = region + numTracks * 0x28;
-				int avail = F_0113f1c0(a3);
+				int avail = FUN_0113f1c0(a3);
 
 				SNDMEMI_alloc(state, 0x208);
 				FUN_01141190(state->m_list114);
@@ -496,7 +499,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 					FUN_011411a0(state->m_list120, region + i * 0x28);
 
 				int res = FUN_0113f1d0((void*)&rw::audio::core::SndStream_releaseCallback, (void*)&rw::audio::core::SndStream_releaseLine,
-				                       state, trackArea, F_0113f1c0(a3));
+				                       state, trackArea, FUN_0113f1c0(a3));
 				state->m_result = res;
 				if (res < 0)
 				{
@@ -724,7 +727,7 @@ void __cdecl FUN_011332c0(void)
 					t->m_68 = 0;
 				t->m_7e = 0;
 				FUN_011433b0(i);
-				F_01140890(i);
+				FUN_01140890(i);
 			}
 
 			bool changed = false;
@@ -787,7 +790,7 @@ void __cdecl FUN_011332c0(void)
 			if (changed)
 			{
 				FUN_01143210(i);
-				F_0113fec0(i);
+				FUN_0113fec0(i);
 			}
 		}
 		off += 0x84;

@@ -85,6 +85,7 @@ struct WString {
     void FreeBuffer();                                            // 0x004237d0
     void AllocateSelf(const wchar_t* first, const wchar_t* last); // 0x00423820
 
+    void reserve(unsigned n);                                      // 0x00429520
     void AllocateBuf(unsigned n);                                  // 0x00429760
     void Append(const wchar_t* first, const wchar_t* last);        // 0x00429580
     void Erase(wchar_t* first, wchar_t* last);                     // 0x0042e2f0
@@ -444,12 +445,12 @@ WString& WString::AppendSprintfVa(const wchar_t* fmt, va_list args)
     }
 
     if (nReturnValue >= (int)remaining()) {
-        ((WString_s0042_dee0*)this)->reserve(nInitialSize + nReturnValue);
+        reserve(nInitialSize + nReturnValue);
         nReturnValue = Vsnprintf16((short*)(at(nInitialSize)), nReturnValue + 1, fmt, args);
     } else if (nReturnValue < 0) {
         unsigned nLocalBufferSize = Max_s0042_3110<unsigned>(7, size() << 1);
         for (; nReturnValue < 0 && nLocalBufferSize < 1000000; nLocalBufferSize <<= 1) {
-            ((WString_s0042_dee0*)this)->reserve(nLocalBufferSize);
+            reserve(nLocalBufferSize);
             nReturnValue = Vsnprintf16((short*)(at(nInitialSize)), nLocalBufferSize + 1 - nInitialSize, fmt, args);
         }
     }

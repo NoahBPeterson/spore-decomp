@@ -3931,6 +3931,7 @@ public:
     i32    mn64c;                       // +0x64c
 
     void ResetLog();                                            // 0x00be10d0
+    Vector3* FUN_00bd9480(Vector3* pOut);                       // 0x00bd9480 ret 4
     void SetLog(void* r);                                       // 0x00be1150
     void Tick1();                                               // 0x00be11f0
     int  Activate(cSPPlanetNoun* other, int flag);              // 0x00be1340
@@ -4735,6 +4736,7 @@ struct Thing590 {
     void Fn(void* owner);                            // 0x00bf2660 (ret 4)
 };
 PlanetRec* __cdecl Fn1021260();                      // 0x01021260
+u32 __cdecl FnBebc90(u32 a, u32 b);                  // 0x00bebc90
 struct City {
     char pad[0x29c];
     u32  f29c;
@@ -9040,7 +9042,7 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
                 flag = 2;
             } else {
                 cSPVector3 na, nb;
-                Vector3* pf = ((cCity_s00bd_91e0*)this)->GetWallsCenter(&na);
+                Vector3* pf = FUN_00bd9480(&na);
                 na.x = mPos32c.x - pf->x;
                 na.y = mPos32c.y - pf->y;
                 na.z = mPos32c.z - pf->z;
@@ -9048,7 +9050,7 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
                 va.x = nn->x * 15.0f + va.x;
                 va.y = nn->y * 15.0f + va.y;
                 va.z = nn->z * 15.0f + va.z;
-                Vector3* qf = ((cCity_s00bd_91e0*)other)->GetWallsCenter(&nb);
+                Vector3* qf = other->FUN_00bd9480(&nb);
                 na.x = other->mPos32c.x - qf->x;
                 na.y = other->mPos32c.y - qf->y;
                 na.z = other->mPos32c.z - qf->z;
@@ -10375,7 +10377,7 @@ void __thiscall City::F73d0(u32 planet, u8 flag)
         if (f324) {
             f324->f108 = flag;
             Thing324* p = f324;
-            p->Fn60(GetClassId(planet, p->f34c));
+            p->Fn60(FnBebc90(planet, p->f34c));
         }
         FnBe5180();
         FnBe5dd0();

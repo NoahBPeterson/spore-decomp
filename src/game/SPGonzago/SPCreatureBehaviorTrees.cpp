@@ -1646,6 +1646,7 @@ struct MarkerRef : IRef {
 };
 struct IntVec {                                      // eastl::vector<int> at +0x1e4
     int* mpBegin; int* mpEnd; int* mpCapacity;
+    void DoInsertValue(int* pos, const int& v);      // 0x00cd0550 (thiscall, ret 8)
     void push_back(const int& v)
     {
         if (mpEnd < mpCapacity) {
@@ -1654,7 +1655,7 @@ struct IntVec {                                      // eastl::vector<int> at +0
             if (p)
                 *p = v;
         } else {
-            ((::S8*)this)->m4a0(mpEnd, (int*)v);
+            DoInsertValue(mpEnd, v);
         }
     }
 };

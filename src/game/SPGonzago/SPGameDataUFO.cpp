@@ -2073,6 +2073,9 @@ struct cSteered {
     uint32_t pad75c[(0x768 - 0x75c) / 4];
     float mTargetDist;                                  // +0x768 (read via GetTargetDist)
 
+    float GetTargetDist();                              // 0x00c37120
+    void SetTargetDist(float d);                        // 0x00c3daa0
+    float GetFollowDist();                              // 0x00c3be10
     void SetFollow(float w, const Vector3_s0105_c8d0* v);          // 0x00c3db50
 };
 struct cWarpDaemon {                                    // drive object at +0x508 (vtable)
@@ -3912,14 +3915,14 @@ void __stdcall FUN_0105c9d0(cSteered* o, const Vector3_s0105_c8d0* a2, const Vec
         ((SP::cSPTimer*)&o->mTimerA)->Stop();
         o->mb624 = 0;
         len = sqrtf(o->mTarget.x * o->mTarget.x + o->mTarget.y * o->mTarget.y + o->mTarget.z * o->mTarget.z);
-        ((UFO*)o)->func3daa0(len);
+        o->SetTargetDist(len);
     } else {
         len = sqrtf(o->mTarget.x * o->mTarget.x + o->mTarget.y * o->mTarget.y + o->mTarget.z * o->mTarget.z);
-        if (len > ((cSpaceShip_s00c3_7120*)o)->GetReach())
-            ((UFO*)o)->func3daa0(len);
+        if (len > o->GetTargetDist())
+            o->SetTargetDist(len);
     }
     ((SP::cSPTimer*)&o->mTimerB)->Restart();
-    float f = ((cSPGameDataUFO_s00c3_ae70*)o)->GetScaleRadius();
+    float f = o->GetFollowDist();
     float ia = 1.0f / sqrtf(a2->z * a2->z + (a2->y * a2->y + a2->x * a2->x) + 1e-8f);
     Vector3_s0105_c8d0 np(o->mPos.x - (a2->x * ia) * f, o->mPos.y - (a2->y * ia) * f, o->mPos.z - (a2->z * ia) * f);
     o->SetFollow(a4, &np);

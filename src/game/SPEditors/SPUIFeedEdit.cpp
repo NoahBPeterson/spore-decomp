@@ -515,6 +515,7 @@ class cSPUIFeedEdit : public FeedEditObj {
 };
 struct cSPUIFeedEdit_s0065_d050 : FeedEditObj {
 
+  void UpdateStrings();      // 0065cb90 (slice s0065bf20) 0x0065cb90
   int GetAssetIndex(int a, int b);  // 0065ccd0 (slice s0065bf20) 0x0065ccd0
 
   void UpdateGrid();         // 0065d260 0x0065d260
@@ -677,6 +678,10 @@ struct cSPUIFeedEdit_s0065_df30 {
     bool RemoveAsset(int a, int b);    // 0065e570
     void ResetPanel();                 // 0065e720
     void LoadLayout();                 // 0065e8d0 0x0065e8d0
+    void UpdateStrings();              // 0065cb90 0x0065cb90
+    void UpdateEnabledState();         // 0065cae0
+    void UpdateButtons();              // 0065cc50
+    bool SetPage(unsigned int page);  // 0x0065d4e0 (cSPUIFeedEdit::SetPage)
     int  GetAssetIndex(int a, int b);  // 0065ccd0 0x0065ccd0
 };
 // ---- items of slice s0065df30 end
@@ -3203,7 +3208,7 @@ void cSPUIFeedEdit_s0065_df30::ResetPanel()
     for (; it != end; ++it) ((cSPUIFeedEditAssetView_s0065_df30*)*it)->ClearAsset();
 
     *(int*)(p + 0xac) = -1;
-    ((cSPUIFeedEdit_s0065_d050*)this)->SetPage(0);
+    SetPage(0);
     *(int*)(p + 0xa4) = 0;
 
     void* w = *(void**)(p + 0x80);
@@ -3231,9 +3236,9 @@ void cSPUIFeedEdit_s0065_df30::ResetPanel()
     uint32_t pages = n / per;
     *(uint32_t*)(p + 0xa8) = pages;
     if (pages * per != n) *(uint32_t*)(p + 0xa8) = pages + 1;
-    ((cSPUIFeedEdit*)this)->FUN_0065cc50();
-    ((cSPUIFeedEdit*)this)->UpdateStrings();
-    ((cSPUIFeedEdit*)this)->FUN_0065cae0();
+    UpdateButtons();
+    UpdateStrings();
+    UpdateEnabledState();
 }
 
 // @ 0x0065e8d0

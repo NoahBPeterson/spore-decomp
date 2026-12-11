@@ -864,7 +864,7 @@ extern "C" Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, 
 // ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl eastl_alloc_counted(size_t n);                      // 0x00f473a0
 extern "C" void  __cdecl operator_delete_arr(void* p);                       // 0x00f47380 operator delete[]
-extern "C" void  __cdecl ClearElements(void* begin, void* end);              // 0x00a87300
+extern "C" void  __cdecl ClearElements(void* begin, void* end) throw(...);              // 0x00a87300
 inline void* operator new(size_t, void* p) { return p; }
 struct Vec3f {
     float x, y, z;

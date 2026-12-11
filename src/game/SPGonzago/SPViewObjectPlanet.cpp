@@ -432,6 +432,7 @@ virtual void v9();
 virtual void v10();
 virtual void v11();
     virtual void* GetAvatar(); };                                      // +0x30
+cAvatarHolder*   __cdecl GetAvatarHolder();                           // 0x00b3d240
 struct cViewer { };   // 0x007c3d30
 struct cViewerHolder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
     virtual cViewer* GetViewer(); };                                   // +0x1c
@@ -449,6 +450,7 @@ virtual void v17();
 virtual void v18();
 virtual void v19();
     virtual cViewerHolder* GetViewerHolder(); };                       // +0x50
+cApp* __cdecl GetApp();                                               // 0x0067dd10
 Matrix33 gIdentityMatrix;                                      // 0x016c6320
 class cCreatureCameraEffects_s00e9_7bf0
 {
@@ -792,7 +794,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     int universeContext = GetUniverseContext_s00e9_7bf0();
 
     Vector3 camPos;
-    cViewer* viewer = ((cApp*)SP::GameTimeManager())->GetViewerHolder()->GetViewer();
+    cViewer* viewer = GetApp()->GetViewerHolder()->GetViewer();
     ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
     const Vector3* cp = mpCreature->GetPosition();
     Vector3 delta;
@@ -916,7 +918,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
 
     void* avatarSub = mpCreature ? (void*)&mpCreature->mSub : 0;
     EffectList_s00e9_7bf0* active;
-    if (((cAvatarHolder*)SP::GameViewManager())->GetAvatar() == avatarSub)
+    if (GetAvatarHolder()->GetAvatar() == avatarSub)
     {
         ClearEffects(&mEffectsA);
         if (mEffectsB.mpBegin == mEffectsB.mpEnd)

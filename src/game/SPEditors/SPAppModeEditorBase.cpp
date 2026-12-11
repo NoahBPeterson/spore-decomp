@@ -2248,6 +2248,7 @@ public:
     bool HasSkin();                               // 0x577620
     void SaveSomething();                         // 0x577650
     bool LoadSomething(void* block);              // 0x577c40
+    int  FlushFactory(void* factory);             // 0x574a20 (ret 4)
     void Sub572430(ResKey3* key);                 // 0x572430 (ret 4)
     void SomeLoader();                            // 0x577dd0
 
@@ -9986,7 +9987,7 @@ void SP::cAppModeEditorBase_s0057_7130::SaveSomething()
         model->Release();
         return;
     }
-    if (((SP::cAppModeEditorBase_s0057_44b0*)this)->FlushFactory((SP::cSPEditorResourceFactory_s0057_44b0*)(Ref<void*>(this, 0x154)))) {
+    if (FlushFactory(Ref<void*>(this, 0x154))) {
         ThumbRes* t = new ("Editor", 0, 0, 0, 0) ThumbRes();
         ResRef tr(t);
         ThumbRes* th = (ThumbRes*)tr.mpObject;
@@ -12041,6 +12042,7 @@ void __cdecl FTPJobCommit_580(const wchar_t* from, const wchar_t* to);          
 void __cdecl WriteUint32_580(void* stream, void* p, int n, int endian);           // 0x0093aa70
 void* __cdecl PathJoin_580(void* out, void* a, const wchar_t* b);                 // 0x0057cba0
 char __cdecl FileExists_580(const wchar_t* path);                                 // 0x00931fa0
+cArea_580* __cdecl GetSaveArea_580(uint32_t id);                                  // 0x006b1f90
 void* __cdecl ZoneNew_580(int size, const char* name, int a, int b, int c, int d);   // 0x00926020
 void* __cdecl MemCopy_580(void* dst, const void* src, unsigned n);               // 0x011e0744
 extern const wchar_t kFmtDb[] = L"%s.db";                                                // 0x013f5c68
@@ -12071,7 +12073,7 @@ void cEditorInfoIO::ReadEditorInfo()
 
     WStrAlloc_580 full;
     full.mpBegin = 0; full.mpEnd = 0; full.mpCapacity = 0;
-    ((cWString*)&full)->RangeInitialize((wchar_t const*)(((cArea_580*)SP_GetSaveArea(0x4729a47))->GetPath()));
+    full.RangeInitialize(GetSaveArea_580(0x4729a47)->GetPath());
 
     int n = (int)(full.mpEnd - full.mpBegin);
     WStrAlloc_580 base;

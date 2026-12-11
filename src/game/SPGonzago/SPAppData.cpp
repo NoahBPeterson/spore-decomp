@@ -543,6 +543,7 @@ struct SimpleVec {                      // SimpleVector<void*> (begin/end/capaci
     void** mpEnd_04;                    // +0x04
     void** mpCap_08;                    // +0x08
     void   clear(void);                 // 0x00743b50  ?VecClear@cModelWorld
+    void   DoInsertValue(void** pEnd, void* const& v);   // 0x00a80dd0
 };
 struct cSPAppDataGlobals_s00e4_ba40 {
     void*      mpResource_00;           // +0x00
@@ -1720,7 +1721,7 @@ void cMyMagicCommand_s00e4_ba40::Execute(void* args)
                 pool->mpEnd_04 = slot + 1;
                 if (slot) *slot = p;
             } else {
-                ((::DecalCellVector*)pool)->DoInsertValue((DecalCell**)slot, (DecalCell**)p);
+                pool->DoInsertValue(slot, p);
             }
             dst = p;
         } else {

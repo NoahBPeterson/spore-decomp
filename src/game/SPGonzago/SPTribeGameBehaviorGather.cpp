@@ -368,6 +368,7 @@ virtual void k2();
     char* __thiscall FUN_00c8e820(int a);                             // ret 4
 };
 struct ResourceNode {
+    void __thiscall GetSpotPosition(Vec3* out, int idx);          // 0xB02B90
 };
 struct Positionable {   // sub-object at +0x34 of the spawned effect; slot +0x38
 V4(a) V4(b) V4(c) virtual void d0();
@@ -1005,7 +1006,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             }
             Vec3 dirTmp;
             Vec3 surf;
-            ((cFruitGroupSlots*)st->mpResource)->GetFruitPos((float*)&dirTmp, st->mSpotIndex);
+            st->mpResource->GetSpotPosition(&dirTmp, st->mSpotIndex);
             pm->DirectionToSurfacePosition(&surf, &dirTmp);
             float radius = ((float*)st->mpResource)[0x6c / 4];
             float h = loco->GetRadius();
@@ -1141,7 +1142,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 3: {
         Vec3 v = g_v169ef40;
         if (st->mpResource)
-            ((cFruitGroupSlots*)st->mpResource)->GetFruitPos((float*)&v, st->mSpotIndex);
+            st->mpResource->GetSpotPosition(&v, st->mSpotIndex);
         if (!(v != g_v169ef40))
             ((CreatureBase*)c)->PlayAnimation(0x2df4b0a, 1, -1);
         else
@@ -1153,7 +1154,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         if (c->GetCurrentAnimationGUID() == 0x2df4b0a) {
             if (st->mpResource) {
                 Vec3 tmp;
-                ((cFruitGroupSlots*)st->mpResource)->GetFruitPos((float*)&tmp, st->mSpotIndex);
+                st->mpResource->GetSpotPosition(&tmp, st->mSpotIndex);
                 c->FUN_00c0d1e0(&tmp);
             } else {
                 c->IsAnimationQueuedOrCurrent();
@@ -1197,7 +1198,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 7: {
         st->mCount++;
         Vec3 tmp;
-        ((cFruitGroupSlots*)st->mpResource)->GetFruitPos((float*)&tmp, st->mSpotIndex);
+        st->mpResource->GetSpotPosition(&tmp, st->mSpotIndex);
         c->PlayAnimationWithTarget(0x2df4b10, &tmp, -1);
         st->mState = 8;
         return true;
