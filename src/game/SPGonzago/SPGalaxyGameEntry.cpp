@@ -5286,6 +5286,7 @@ public:
     void     __thiscall FUN_00de1330(uint32_t nKey);
     void     __thiscall FUN_00de13d0(uint32_t nKey, uint32_t nArg);
     void     __thiscall FUN_00de1600(uint32_t* pValues);
+    void   __thiscall FUN_00ddd970();
     void   __thiscall FUN_00de41b0();
     uint32_t __thiscall FUN_00de4360(uint32_t nID);
     void   __thiscall FUN_00de43b0(uint32_t nArg);
