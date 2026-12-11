@@ -49,6 +49,7 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }

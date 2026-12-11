@@ -36,6 +36,7 @@ extern "C" char g_164d858[];
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IWindow; } }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0

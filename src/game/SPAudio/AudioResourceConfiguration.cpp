@@ -25,6 +25,7 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0

@@ -31,6 +31,7 @@
 #include "cSPUIResourcesKeyFilter.h"
 #include "Spui/cSPUICustomRenderer.h"
 #include "Spui/cSPUILayerManager.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 void CopyRectGlobal(int*);  // 0x0082e4c0

@@ -37,6 +37,7 @@ inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
 #include "EA/Swarm/cFastParticlesEffect.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void AddWeakDependency(SP::cJob*);  // 0x006913c0
 }; }

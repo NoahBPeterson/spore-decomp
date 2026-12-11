@@ -15,6 +15,7 @@ static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
 #include <stdlib.h>
 #include <intrin.h>
 #include "EA/Internet/URL.h"
+void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };

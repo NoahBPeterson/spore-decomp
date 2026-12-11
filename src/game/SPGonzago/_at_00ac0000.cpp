@@ -31,6 +31,7 @@ extern "C" char g_15661a8[];
 #include "SP/GameMode.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 char* FUN_00ac97f0(char*, char*, char*);  // 0x00ac97f0
 char* FUN_00ac9740(char*, char*, char*);  // 0x00ac9740
 char* FUN_00ac96b0(char*, char*, char*);  // 0x00ac96b0

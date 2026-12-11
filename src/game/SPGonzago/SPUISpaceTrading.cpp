@@ -23,6 +23,7 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
     void Update();  // 0x007f63b0

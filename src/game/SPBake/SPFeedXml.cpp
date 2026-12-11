@@ -19,6 +19,7 @@
 #include "eastl/vector_map.h"
 #include <string.h>
 #include <wchar.h>
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { class allocator; }
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0

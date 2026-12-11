@@ -17,6 +17,7 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct DecalCell;
 struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
     void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0

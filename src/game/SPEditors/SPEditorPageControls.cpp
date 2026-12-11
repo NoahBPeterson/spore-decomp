@@ -12,6 +12,7 @@
 #include "SP/cSPEditorPageControls.h"
 #include "SP/cSPPaletteCategoryUI.h"
 #include "cSPUILayout.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IWindow; } }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0

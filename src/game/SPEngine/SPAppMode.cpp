@@ -12,6 +12,7 @@ extern "C" char g_13eb844[];          // 0x013eb844 slot message vtable
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp

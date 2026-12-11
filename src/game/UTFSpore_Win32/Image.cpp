@@ -7,6 +7,7 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include <intrin.h>
 #include <xmmintrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     int Lock(unsigned int const&);  // 0x009221b0
 }; } }

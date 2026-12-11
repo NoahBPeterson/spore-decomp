@@ -24,6 +24,7 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+void operator delete[](void*);  // 0x00f47380
 struct ContC;
 struct IRd12;
 namespace eastl { class allocator; }

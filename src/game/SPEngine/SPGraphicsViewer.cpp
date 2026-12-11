@@ -21,6 +21,7 @@
 #include <math.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
 };

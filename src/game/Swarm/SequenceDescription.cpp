@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ArgScript { class cArguments; } }
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
     void AddAnonDescription(EA::ArgScript::cArguments*, int, int, bool);  // 0x00a6fd40

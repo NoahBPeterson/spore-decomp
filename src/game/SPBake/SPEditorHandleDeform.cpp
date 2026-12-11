@@ -14,6 +14,7 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPVector3;
 struct cSPTransform {  // defined in SPBake/SPEditorBlock.cpp
     void TransformPoint(cSPVector3&) const;  // 0x0044d4f0

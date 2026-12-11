@@ -63,6 +63,7 @@ using SP::cPropertyList;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cIObjectDatabaseOStream; }
 namespace SP { class cPlanet; }
 namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp

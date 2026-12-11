@@ -43,6 +43,7 @@ using SP::cSPEditorBudget;
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 struct cWString;
 namespace SP { class cGameData_s00af_9aa0; }
 struct cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp

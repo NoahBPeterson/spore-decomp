@@ -66,6 +66,7 @@ using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     float GetOutputValue(float) const;  // 0x00a1a110
 }; } }

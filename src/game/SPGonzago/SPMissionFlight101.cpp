@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace eastl { struct sp_vector_allocator; }
 namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp

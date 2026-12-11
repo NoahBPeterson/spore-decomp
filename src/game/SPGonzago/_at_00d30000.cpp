@@ -15,6 +15,7 @@ extern "C" char g_147a96c[];
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData; }
 namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0

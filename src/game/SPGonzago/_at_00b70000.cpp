@@ -44,6 +44,7 @@ extern "C" char g_13ebb38[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 class PieWindow;
 struct cSPUIPieMenu {  // defined in Spui/SPUIPieMenu.cpp
     bool ContainsWindow(PieWindow*);  // 0x00818370

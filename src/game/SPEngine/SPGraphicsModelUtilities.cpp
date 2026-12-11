@@ -24,6 +24,7 @@
 #include "SP/cPropertyList.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+void operator delete[](void*);  // 0x00f47380
 struct Elem20;
 struct cJobRef;
 struct cSrcModel;

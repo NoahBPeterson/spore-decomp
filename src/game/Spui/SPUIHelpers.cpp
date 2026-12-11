@@ -23,6 +23,7 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct UIImage {  // defined in UTFSpore_Win32/_at_00950000.cpp
     UIImage* Image(void*, int, int, float, float, float, float, int);  // 0x009579f0
 };

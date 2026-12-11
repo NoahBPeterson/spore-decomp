@@ -18,6 +18,7 @@ extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData; }
 namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0

@@ -27,6 +27,7 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void SetWindowScaleXY(UIWindowInterface*, float, float);  // 0x00808190
 void SetWindowRotation(UIWindowInterface*, F4 const*);  // 0x00808230
 void SetWindowOffset(UIWindowInterface*, float, float);  // 0x008082f0

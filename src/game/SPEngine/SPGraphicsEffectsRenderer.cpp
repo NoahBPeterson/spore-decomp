@@ -31,6 +31,7 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPVector3;
 namespace SP { struct cRenderTargetRectID; }
 namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp

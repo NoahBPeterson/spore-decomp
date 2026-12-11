@@ -17,6 +17,7 @@
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/TextStyle.h"
 #include "rw/core/arena/Arena.h"
+void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 #pragma intrinsic(_InterlockedExchange)

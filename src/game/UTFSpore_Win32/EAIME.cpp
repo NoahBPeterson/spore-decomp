@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace eastl { class allocator; }

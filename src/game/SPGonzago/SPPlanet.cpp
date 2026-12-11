@@ -42,6 +42,7 @@ extern "C" char g_145c748[];
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct Vector3;
 namespace SP { class cSpatialObject; }
 namespace SP { struct cCityData_s00fe_ff80 {  // defined in SPGonzago/_at_00ff0000.cpp

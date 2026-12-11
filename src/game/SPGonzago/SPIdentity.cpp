@@ -11,6 +11,7 @@ extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocat
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
+void operator delete[](void*);  // 0x00f47380
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };

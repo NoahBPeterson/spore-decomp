@@ -24,6 +24,7 @@
 #include <new>
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/ResourceMan/Key.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
     bool Remove(unsigned int);  // 0x008024e0
 };

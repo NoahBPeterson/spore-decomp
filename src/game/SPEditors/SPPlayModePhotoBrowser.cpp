@@ -32,6 +32,7 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPUITooltipWinProc_s0063_4490_b;
 namespace eastl { class allocator; }
 namespace SP { struct cSPPlayModeUI {  // defined in SPEditors/SPPlayModeUI.cpp

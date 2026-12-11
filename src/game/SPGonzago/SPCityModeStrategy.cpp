@@ -25,6 +25,7 @@ extern "C" void FUN_00d3d420();
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 class cGameData_s00b2_5c30;
 namespace eastl { class allocator; }
 namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp

@@ -15,6 +15,7 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace SP { class cGameData; }
 namespace eastl { struct sp_vector_allocator; }

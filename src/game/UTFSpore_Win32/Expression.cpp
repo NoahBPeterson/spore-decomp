@@ -17,6 +17,7 @@
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 using EA::ArgScript::cError;

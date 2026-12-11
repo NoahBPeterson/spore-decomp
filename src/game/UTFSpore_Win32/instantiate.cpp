@@ -16,6 +16,7 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
+void operator delete[](void*);  // 0x00f47380
 struct vector_s0047_3e40<unsigned int, 4> {  // defined in SPGonzago/_at_00470000.cpp
     unsigned int size() const;  // 0x004746a0
     void resize(unsigned int, unsigned int const&);  // 0x004746c0

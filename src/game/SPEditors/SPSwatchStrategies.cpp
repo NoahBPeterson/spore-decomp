@@ -53,6 +53,7 @@
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 class PropertyList_s0040_6ac0;
 bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190

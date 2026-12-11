@@ -16,6 +16,7 @@ extern "C" char g_1499810[];
 extern "C" char g_16df2f8[];
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
 }; }

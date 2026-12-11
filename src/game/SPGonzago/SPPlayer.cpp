@@ -40,6 +40,7 @@ extern "C" void FUN_00c76300();
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 void* DestroyTimerRange(void*, void*, void*);  // 0x0100daa0

@@ -32,6 +32,7 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+void operator delete[](void*);  // 0x00f47380
 V32* copy_7051e0(V32 const*, V32 const*, V32*);  // 0x007051e0
 struct E144;
 int FUN_00706d60(E144*, E144*, int);  // 0x00706d60

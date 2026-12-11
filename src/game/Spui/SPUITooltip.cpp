@@ -11,6 +11,7 @@
 #include "EA/ResourceMan/Key.h"
 #include <new>
 #include "EA/UTFWin/MultiHeapObject.h"
+void operator delete[](void*);  // 0x00f47380
 void PositionPopupWindow(UIWindowInterface*, UIWindowInterface*, char);  // 0x00808b20
 struct UIWindowInterface;
 struct WindowAreaVec4;

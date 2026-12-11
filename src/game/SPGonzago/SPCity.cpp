@@ -74,6 +74,7 @@ using SP::cDirectPropertyList;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 class cIntVector;
 class cVector3;
 struct IRef;

@@ -14,6 +14,7 @@ extern "C" char g_13fa1d4[];
 #include <math.h>
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cSPCreatureAnimal; }
 namespace SP { class cTribe; }
 namespace eastl { class allocator; }

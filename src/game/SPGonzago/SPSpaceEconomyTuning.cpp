@@ -9,6 +9,7 @@ extern "C" char g_14996d4[];
 #include <math.h>
 #include "SP/cEmpire.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cTribe; }
 namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0

@@ -25,6 +25,7 @@
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cTribe; }
 namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0

@@ -34,6 +34,7 @@ using eastl::rbtree_node_base;
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 class Node;
 struct GenParams;
 struct Region;

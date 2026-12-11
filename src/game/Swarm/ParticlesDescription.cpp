@@ -23,6 +23,7 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned debu
                    const char* file, int line);         // 0x00f473a0
 
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 struct Elem1C;
 struct Elem1CIter_b0;
 Elem1CIter_b0 Elem1C_ctor_range_off14(Elem1CIter_b0, Elem1CIter_b0, Elem1C*);  // 0x00a993b0

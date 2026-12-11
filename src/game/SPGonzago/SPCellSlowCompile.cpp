@@ -11,6 +11,7 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Key; } }
 namespace eastl { class allocator; }
 struct cUIHints {  // defined in Spui/SPHints.cpp

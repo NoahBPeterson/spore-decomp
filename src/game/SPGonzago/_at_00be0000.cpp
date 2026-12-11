@@ -34,6 +34,7 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 class cInteractable;
 namespace SP { class cGameData; }
 namespace SP { class cIObjectDatabaseOStream; }

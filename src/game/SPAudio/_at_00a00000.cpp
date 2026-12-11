@@ -4,6 +4,7 @@
 #include "game/types.h"
 #include "EA/Audio/Command.h"
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 
 typedef unsigned char u8;
 typedef unsigned int u32;

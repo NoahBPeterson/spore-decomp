@@ -46,6 +46,7 @@ extern "C" char g_1448d70[];
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace CA { struct Vec3; }
 namespace CA { struct Creature {  // defined in SPCreatureAnim/creature.cpp
     float set_workspace_dir(CA::Vec3 const*, CA::Vec3*);  // 0x009b6220

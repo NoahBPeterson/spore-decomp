@@ -48,6 +48,7 @@ extern "C" char g_146c56c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cIObjectDatabaseOStream; }
 namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900

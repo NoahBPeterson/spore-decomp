@@ -13,6 +13,7 @@
 #include "SP/cVarListSerializer.h"
 #pragma warning(disable: 4100)
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct MissionWideString;
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void GetText(MissionWideString*, int);  // 0x00c487d0

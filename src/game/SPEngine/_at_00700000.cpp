@@ -16,6 +16,7 @@ extern "C" char g_13ebcdc[];
 #include <float.h>
 #include <new>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void DestroyIndexBufferEntry(void*);  // 0x00762a30
 void DestroyVertexBufferEntry(void*);  // 0x00762a00
 namespace SP { class cSPEditorAnimatedEventInfo_s0059_b4b0; }

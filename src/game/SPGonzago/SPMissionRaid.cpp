@@ -21,6 +21,7 @@ extern "C" char g_146f688[];
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPPlayerInventory;
 namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetMissionID() const;  // 0x01030e10

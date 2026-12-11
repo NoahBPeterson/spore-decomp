@@ -44,6 +44,7 @@ using EA::Stopwatch;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 class cSPVectorKeys;
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp

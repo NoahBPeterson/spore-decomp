@@ -54,6 +54,7 @@ using EA::UTFWinControls::IWinText;
 #include "SP/Accessor.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct AnimationStorage;
 struct ICiv;
 struct IWindow;

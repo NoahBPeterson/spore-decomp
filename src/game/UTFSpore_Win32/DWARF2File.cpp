@@ -6,6 +6,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void FUN_006abeb0(void*);  // 0x006abeb0
 using EA::IO::FileStream;
 

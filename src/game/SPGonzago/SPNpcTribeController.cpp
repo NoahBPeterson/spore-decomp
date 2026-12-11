@@ -11,6 +11,7 @@ extern "C" char g_156ad88[];
 #include "SP/cTribeTool.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct Vertex3D;
 namespace SP { class cGameData; }
 namespace SP { class cIObjectDatabaseOStream; }

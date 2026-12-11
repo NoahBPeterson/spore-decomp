@@ -30,6 +30,7 @@ extern "C" char g_146dfc8[];
 #include <new>
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cTribe; }
 namespace SP { struct cSPMission {  // defined in SPGonzago/SPMission.cpp
     void PickRewards();  // 0x00c4a0c0

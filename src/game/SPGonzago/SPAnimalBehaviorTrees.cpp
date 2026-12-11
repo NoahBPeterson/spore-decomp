@@ -60,6 +60,7 @@ using SP::cPropertyList;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cEmpire; }
 struct cStarRecordRef;
 class cCombatant;

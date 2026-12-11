@@ -27,6 +27,7 @@ using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     void Shutdown(bool);  // 0x00811ad0
 };

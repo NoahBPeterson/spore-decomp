@@ -14,6 +14,7 @@ extern "C" char g_1488224[];
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/Audio/cMixModeManager.h"
+void operator delete[](void*);  // 0x00f47380
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0

@@ -70,6 +70,7 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cIObjectDatabaseOStream; }
 namespace eastl { class allocator; }
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp

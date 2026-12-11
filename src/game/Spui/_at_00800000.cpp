@@ -23,6 +23,7 @@ extern char dv_a[], dv_b[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "cSPUIMessageBox.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     void Shutdown(bool);  // 0x00811ad0
 };

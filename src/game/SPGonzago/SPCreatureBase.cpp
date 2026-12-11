@@ -75,6 +75,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct IRefCount_s00bc_a040;
 struct IUnknown_s00a0_3da0;
 struct PHNode;

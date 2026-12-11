@@ -8,6 +8,7 @@
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 struct CursorResource;

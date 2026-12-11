@@ -19,6 +19,7 @@ extern "C" char g_1400ea4[];
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
 }; }

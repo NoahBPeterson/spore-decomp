@@ -23,6 +23,7 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace eastl { struct sp_vector_allocator; }
 namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp

@@ -8,6 +8,7 @@
 #include "SP/cPropertyManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPVector2;
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsVector2(SP::cPropertyList const*, unsigned int, cSPVector2*); }  // 0x006a10c0

@@ -21,6 +21,7 @@
 #include <new>
 #include "EA/COM/IRefCount.h"
 #include "SPEditors/SPUIAssetGridHelpers.h"
+void operator delete[](void*);  // 0x00f47380
 struct AnimationStorage;
 struct KeyProvider;
 struct OutPair;

@@ -39,6 +39,7 @@ extern float g_f1569648;   // 0x01569648
 #include <intrin.h>
 #include <stddef.h>
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 struct DirtyStateKey;
 struct IPropertyList;
 struct ObstaclePoint;

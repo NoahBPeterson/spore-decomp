@@ -18,6 +18,7 @@ extern LRUCacheStorage sLRUCaches[11]; // 0x016032a8, 11 cache slots of stride 0
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cJob; }
 struct WaitingList {  // defined in SPEngine/SPJobManager.cpp
     void DoInsertValue(SP::cJob**, SP::cJob* const const&);  // 0x00690c90

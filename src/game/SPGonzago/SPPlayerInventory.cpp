@@ -33,6 +33,7 @@ extern "C" char g_1579ed8[];
 #include <string.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct FieldVec;
 namespace SP { class cSPPalettePage_s005c_1d70; }
 namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defined in UTFSpore_Win32/EASharedLibrary.cpp

@@ -16,6 +16,7 @@
 #include "EA/Text/GlyphMetrics.h"
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/TextStyle.h"
+void operator delete[](void*);  // 0x00f47380
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 
 // ---- items of slice s008a0b50 begin (TODO(rewrite): local stubs, replace by canonical classes)

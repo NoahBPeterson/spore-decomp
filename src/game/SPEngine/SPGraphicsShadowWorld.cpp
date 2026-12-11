@@ -11,6 +11,7 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool Init(bool);  // 0x007c4dd0
     bool BeginUpdate() const;  // 0x007c4fd0

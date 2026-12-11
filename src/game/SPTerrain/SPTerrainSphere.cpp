@@ -44,6 +44,7 @@ using SP::cViewer;
 using SP::cDirectPropertyList;
 #include "EA/Audio/Allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct T12;
 namespace SP { struct cTerrainSphereQuad_s00fa_e800 {  // defined in SPTerrain/_at_00fa0000.cpp
     void MarkVerticesDirty(int, float const*);  // 0x00faf140

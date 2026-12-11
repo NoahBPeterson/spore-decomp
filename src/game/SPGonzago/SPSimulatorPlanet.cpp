@@ -48,6 +48,7 @@ using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData; }
 namespace SP { class cPlanet; }
 namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp

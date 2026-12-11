@@ -42,6 +42,7 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IWindow; } }
 struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
     EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620

@@ -7,6 +7,7 @@
 #include "SP/cString.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0

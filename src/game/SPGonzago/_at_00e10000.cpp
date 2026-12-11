@@ -24,6 +24,7 @@ extern "C" char g_14803ac[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { class allocator; }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     bool SetVisibility(bool);  // 0x00810590

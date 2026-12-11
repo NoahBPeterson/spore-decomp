@@ -16,6 +16,7 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memc
 #include <intrin.h>
 #include <string.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace eastl { struct sp_vector_allocator; }
 namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp

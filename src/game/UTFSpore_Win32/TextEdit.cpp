@@ -24,6 +24,7 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+void operator delete[](void*);  // 0x00f47380
 struct Batch2D;
 struct IRenderMode;
 namespace eastl { struct basic_string_s005f_7da0<wchar_t> {  // defined in SPEngine/SPID.cpp

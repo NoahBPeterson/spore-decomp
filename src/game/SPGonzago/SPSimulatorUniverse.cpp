@@ -27,6 +27,7 @@ extern "C" char g_1601760[];
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cIObjectDatabaseOStream; }
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0

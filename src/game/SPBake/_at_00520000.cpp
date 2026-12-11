@@ -6,6 +6,7 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+void operator delete[](void*);  // 0x00f47380
 struct Pair8;
 struct vector<Pair8, 4> {  // defined in SPGonzago/InteractionAgent.cpp
     void resize(unsigned int);  // 0x00473dc0

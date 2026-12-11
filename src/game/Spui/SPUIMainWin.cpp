@@ -25,6 +25,7 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
+void operator delete[](void*);  // 0x00f47380
 struct IWin;
 struct V2;
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp

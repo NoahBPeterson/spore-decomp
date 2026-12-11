@@ -19,6 +19,7 @@
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct cSPVector3;
 namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool GetWorldRayFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const;  // 0x007c4730

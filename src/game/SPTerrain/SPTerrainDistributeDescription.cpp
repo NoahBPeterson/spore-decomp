@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
     void InstallA(char const*, int, int);  // 0x00a6f9c0
 };

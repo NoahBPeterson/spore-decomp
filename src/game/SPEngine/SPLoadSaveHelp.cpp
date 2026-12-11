@@ -19,6 +19,7 @@
 #include <new>
 #include <intrin.h>
 #include <wchar.h>
+void operator delete[](void*);  // 0x00f47380
 bool WriteBlob32(EA::IO::IStream*, eastl::basic_string<char, eastl::allocator> const&);  // 0x00692e00
 namespace eastl { class allocator; }
 bool WriteBlob16(EA::IO::IStream*, eastl::basic_string<wchar_t, eastl::allocator> const&);  // 0x00692e50

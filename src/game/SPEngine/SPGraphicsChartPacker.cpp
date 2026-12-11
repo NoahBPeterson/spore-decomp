@@ -7,6 +7,7 @@
 #include "SP/cRectAllocator.h"
 #include <xmmintrin.h>
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 struct vector_s0047_3e40<unsigned int, 4> {  // defined in SPGonzago/_at_00470000.cpp
     void resize(unsigned int, unsigned int const&);  // 0x004746c0
 };

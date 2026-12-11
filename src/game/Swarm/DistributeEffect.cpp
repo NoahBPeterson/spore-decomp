@@ -31,6 +31,7 @@
 #include "EA/Swarm/cDistributeEffect.h"
 #include "EA/RefCountTemplate.h"
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 double RandomRange(float, float);  // 0x007d45d0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80

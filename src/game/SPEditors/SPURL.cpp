@@ -11,6 +11,7 @@ extern char  gEmptyString[];        // @ 0x1667bac
 #include "cSPUILayout.h"
 #include <ctype.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct Obj42 {  // defined in SPEditors/SPURL.cpp
     unsigned int* FUN_00546930(unsigned int*);  // 0x00546930
 };

@@ -17,6 +17,7 @@ extern char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cRenderTargetRectID; }
 namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0

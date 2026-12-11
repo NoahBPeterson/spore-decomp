@@ -14,6 +14,7 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }

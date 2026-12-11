@@ -18,6 +18,7 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+void operator delete[](void*);  // 0x00f47380
 struct Batch2D;
 struct IRenderMode;
 namespace EA { namespace UTFWin { struct IRenderable_s0095_4a00; } }

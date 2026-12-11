@@ -30,6 +30,7 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct Vec3;
 namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
     bool IsRunning() const;  // 0x00feba90

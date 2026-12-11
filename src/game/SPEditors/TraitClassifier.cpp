@@ -15,6 +15,7 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "SP/Traits/cClassifierFactory.h"
+void operator delete[](void*);  // 0x00f47380
 struct Transform;
 namespace SP { namespace Pollen { struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     __int64 GetAuthorServerID();  // 0x005508a0

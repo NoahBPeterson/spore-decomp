@@ -32,6 +32,7 @@ extern "C" char g_1667bae[];
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 void LogEvent_673a567(unsigned int, unsigned int);  // 0x006572f0

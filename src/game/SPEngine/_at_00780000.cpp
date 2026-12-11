@@ -19,6 +19,7 @@ extern float g_140e8f8;
 #include <math.h>
 #include <stdlib.h>
 #include "SP/cPropertyList.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cPropertyList;

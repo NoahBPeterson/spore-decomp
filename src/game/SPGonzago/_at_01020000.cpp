@@ -12,6 +12,7 @@ using SP::cVarListSerializer;
 using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
     void UpdateBodies(float);  // 0x00c86390
 };

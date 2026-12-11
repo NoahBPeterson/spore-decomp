@@ -21,6 +21,7 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SP { class cTribe; }
 namespace eastl { class allocator; }

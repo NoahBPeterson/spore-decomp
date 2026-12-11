@@ -23,6 +23,7 @@ extern void* vtStarAux[];        // 0x0147397c
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cStar_s00c8_5a30;
 namespace eastl { class allocator; }
 namespace SP { struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp

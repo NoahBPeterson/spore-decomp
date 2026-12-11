@@ -42,6 +42,7 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
     bool IsRunning() const;  // 0x00feba90
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190

@@ -14,6 +14,7 @@
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
 }; }

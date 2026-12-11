@@ -9,6 +9,7 @@
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 void Fn00957c20(int, int);  // 0x00957c20
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     bool CloseB();  // 0x0087cff0

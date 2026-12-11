@@ -29,6 +29,7 @@
 #include "cSPVector3.h"
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPTransform;
 namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetTransform(cSPTransform*) const;  // 0x007c40f0

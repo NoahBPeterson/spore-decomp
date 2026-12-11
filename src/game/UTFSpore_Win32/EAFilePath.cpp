@@ -9,6 +9,7 @@
 #include <string.h>
 #include <direct.h>
 #include <sys/stat.h>
+void operator delete[](void*);  // 0x00f47380
 void SplitPathPtrs(unsigned short*, void**, void**, void**);  // 0x00930070
 struct WStrErase {  // defined in UTFSpore_Win32/DocURL.cpp
     int* Fn8e3a70(unsigned int, unsigned int);  // 0x008e3a70

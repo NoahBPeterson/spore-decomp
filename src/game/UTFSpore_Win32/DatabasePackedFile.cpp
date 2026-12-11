@@ -23,6 +23,7 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
 struct SortNode;
 void FUN_008dadd0(SortNode**, int, int, int, SortNode*, int);  // 0x008dadd0

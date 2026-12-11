@@ -39,6 +39,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+void operator delete[](void*);  // 0x00f47380
 namespace ImportRead { struct IStream_s005f_b430; }
 namespace ImportRead { struct ImportInfoData; }
 struct cImportExportEmbedded {  // defined in SPEditors/SPThumbnailImportExport.cpp

@@ -14,6 +14,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData; }
 namespace SP { class cSPCreatureAnimal; }
 namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp

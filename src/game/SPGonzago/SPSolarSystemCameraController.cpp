@@ -24,6 +24,7 @@ extern "C" char g_13ec458[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 float FUN_00c375d0(float*);  // 0x00c375d0
 void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0

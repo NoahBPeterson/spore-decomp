@@ -45,6 +45,7 @@ extern "C" char g_146ad60[];
 #include "sse_helpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct VarSource;
 class cVObj;
 struct Quaternion;

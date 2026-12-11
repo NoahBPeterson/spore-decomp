@@ -28,6 +28,7 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cIconInfo;
 namespace SP { class cTribe; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }

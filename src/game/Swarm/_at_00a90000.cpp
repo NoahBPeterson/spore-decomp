@@ -38,6 +38,7 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
+void operator delete[](void*);  // 0x00f47380
 struct Elem1C;
 Elem1C* Elem1C_copy_range(Elem1C*, Elem1C*, Elem1C*);  // 0x00a99190
 struct Rec7;

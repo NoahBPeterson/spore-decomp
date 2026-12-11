@@ -61,6 +61,7 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct UIntVec;
 struct Vec3f;
 namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp

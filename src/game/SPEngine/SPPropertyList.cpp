@@ -21,6 +21,7 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
     Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
 };

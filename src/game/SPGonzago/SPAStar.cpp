@@ -13,6 +13,7 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* 
 #include <string.h>
 #include <math.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { class allocator; }
 namespace EA { eastl::basic_string<wchar_t, eastl::allocator>* ConvertToString16(eastl::basic_string<wchar_t, eastl::allocator>*, eastl::basic_string<char, eastl::allocator> const&); }  // 0x0093c6d0
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30

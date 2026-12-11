@@ -28,6 +28,7 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
 }; }

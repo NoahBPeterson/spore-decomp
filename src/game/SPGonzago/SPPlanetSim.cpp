@@ -27,6 +27,7 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cOrnamentData; }
 namespace eastl { struct sp_vector_allocator; }
 namespace eastl { struct vector<SP::cOrnamentData, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPPlanetSim.cpp

@@ -48,6 +48,7 @@ using EA::Messaging::IHandler;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct FieldVec;
 namespace eastl { class allocator; }
 namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp

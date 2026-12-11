@@ -23,6 +23,7 @@ extern "C" char g_149c67c[];
 #include <new>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct FeedItem;
 struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00663350(int);  // 0x00663350

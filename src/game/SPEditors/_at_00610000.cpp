@@ -19,6 +19,7 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
     int Release();  // 0x00690120
 }; }

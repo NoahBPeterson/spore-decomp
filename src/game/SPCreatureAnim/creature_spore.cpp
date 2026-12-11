@@ -26,6 +26,7 @@
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+void operator delete[](void*);  // 0x00f47380
 struct AudioSystem {  // defined in SPAudio/AudioSystem.cpp
     unsigned int& FUN_00a2e060(unsigned int const&);  // 0x00a2e060
 };

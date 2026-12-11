@@ -45,6 +45,7 @@ using SP::cSPPlayModeAnimLoadInfo;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IDrawable; } }
 namespace EA { namespace UTFWinExtras { struct WinXHTML {  // defined in UTFSpore_Win32/winxhtml.cpp
     void SetFormControlDrawable(int, EA::UTFWin::IDrawable*);  // 0x00993ba0

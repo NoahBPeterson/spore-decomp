@@ -20,6 +20,7 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <new>
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IRefCount; } }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     bool SetVisibility(bool);  // 0x00810590

@@ -59,6 +59,7 @@ float DAT_0169fa70 = 0.0f;   // 0x0169fa70
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190

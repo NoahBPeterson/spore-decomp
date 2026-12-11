@@ -36,6 +36,7 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cSPPalettePage_s005c_1d70; }
 namespace SP { struct cAnimatingCreature; }
 namespace SP { struct cAnimatingCreature {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp

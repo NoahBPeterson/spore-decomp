@@ -45,6 +45,7 @@ extern "C" char g_145ef78[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cIObjectDatabaseOStream; }
 namespace eastl { struct rbtree_node_base; }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp

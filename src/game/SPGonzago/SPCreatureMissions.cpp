@@ -55,6 +55,7 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/MissionMgr.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Key; } }
 namespace eastl { class allocator; }
 namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp

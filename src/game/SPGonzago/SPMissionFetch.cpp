@@ -16,6 +16,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cKey3;
 namespace SP { class cPlanet; }
 namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp

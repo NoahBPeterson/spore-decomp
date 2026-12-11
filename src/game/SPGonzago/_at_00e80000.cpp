@@ -17,6 +17,7 @@ using SP::cSpatialObject;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
     void* Next(int*);  // 0x00b72230
 };

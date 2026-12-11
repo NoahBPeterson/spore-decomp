@@ -15,6 +15,7 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+void operator delete[](void*);  // 0x00f47380
 struct FeedItem_s0066_9430;
 void ReloadCallback(FeedItem_s0066_9430*, int, bool);  // 0x00669430
 namespace SP { void* OnlineSystem(); }  // 0x0067de90

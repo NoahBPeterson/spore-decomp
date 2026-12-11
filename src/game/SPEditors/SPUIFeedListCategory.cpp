@@ -13,6 +13,7 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+void operator delete[](void*);  // 0x00f47380
 struct ObjT1;
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace EA { namespace UTFWin { class IWindow; } }

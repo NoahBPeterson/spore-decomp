@@ -42,6 +42,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 class cInteractable;
 namespace SP { class cGameData; }
 namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp

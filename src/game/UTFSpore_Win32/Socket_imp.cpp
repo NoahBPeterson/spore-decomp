@@ -18,6 +18,7 @@ extern "C" char g_143fbd8[];
 
 #include <intrin.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct IPAddress;
 bool Sockets_GetCurrentMachineAddress(IPAddress*, unsigned int);  // 0x0094c1d0
 

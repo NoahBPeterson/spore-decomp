@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/EditorBaseHelpers.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }

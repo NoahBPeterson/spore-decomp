@@ -15,6 +15,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
+void operator delete[](void*);  // 0x00f47380
 class cBlock;
 AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>*, AutoRef<cBlock>*, AutoRef<cBlock>*, AutoRef<cBlock> const*);  // 0x005aa740
 

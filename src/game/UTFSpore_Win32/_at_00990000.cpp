@@ -28,6 +28,7 @@ extern "C" char g_154df28[];
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     int Lock(unsigned int const&);  // 0x009221b0
     int Unlock();  // 0x00922270

@@ -45,6 +45,7 @@ extern "C" char g_157a1f8[];
 #include "SP/cSPSpaceEconomyTuning.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct FieldVec;
 namespace SP { class cCivilization; }
 namespace eastl { class allocator; }

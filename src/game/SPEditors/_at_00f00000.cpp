@@ -37,6 +37,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct Vector3Vec;
 namespace EA { namespace Internet { class HTTPHeaders; } }
 namespace SP { class cGameData; }

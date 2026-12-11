@@ -30,6 +30,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct S_967690 {  // defined in UTFSpore_Win32/_at_00960000.cpp
     void m();  // 0x00967690
 };

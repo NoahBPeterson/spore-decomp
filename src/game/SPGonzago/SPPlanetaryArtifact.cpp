@@ -43,6 +43,7 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cStarManager.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData; }
 namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70

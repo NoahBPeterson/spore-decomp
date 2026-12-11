@@ -8,6 +8,7 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct cEffectsWorld {  // defined in Swarm/EffectsWorld.cpp
     void SelectEffects(int);  // 0x00a719c0
     void ResetVisualEffectDescriptions(int);  // 0x00a72010

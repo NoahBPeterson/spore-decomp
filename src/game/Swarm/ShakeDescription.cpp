@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 struct Vec2;
 struct SimpleVec<Vec2> {  // defined in UTFSpore_Win32/ArgumentSpec.cpp
     void DoInsertValue(Vec2*, Vec2 const&);  // 0x008399d0

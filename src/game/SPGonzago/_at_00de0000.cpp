@@ -7,6 +7,7 @@
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
     cPropertyList& AssignCopy(cPropertyList const&);  // 0x00b8f030
 };

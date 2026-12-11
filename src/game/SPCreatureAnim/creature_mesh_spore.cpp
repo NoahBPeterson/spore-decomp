@@ -8,6 +8,7 @@
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 cMWModel* CloneMeshInstance(cMWModel*, cIModelWorld*, unsigned int*);  // 0x009c66a0
 struct Matrix33T;

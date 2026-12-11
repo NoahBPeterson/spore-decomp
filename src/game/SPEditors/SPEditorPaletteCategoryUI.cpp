@@ -37,6 +37,7 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPPalettePageUI {  // defined in SPEditors/SPEditorPalettePageUI.cpp
     void SetSwatchFlag(int);  // 0x005c8bf0
 };

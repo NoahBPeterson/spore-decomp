@@ -12,6 +12,7 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { class Command_s00a0_f350; } }
 namespace SP { class cSPCreatureAnimal; }
 namespace SP { class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp

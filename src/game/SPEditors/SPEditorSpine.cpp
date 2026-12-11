@@ -21,6 +21,7 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 class hkVector4_s0108_8960;
 struct Matrix3_s0044_8fa0;
 namespace SP { struct cSPVector3; }

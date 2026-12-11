@@ -31,6 +31,7 @@
 #include <intrin.h>
 #include <new>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
 };

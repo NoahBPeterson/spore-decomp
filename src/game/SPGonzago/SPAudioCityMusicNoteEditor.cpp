@@ -17,6 +17,7 @@ extern void* vtRefCountBase[];    // 0x013ec458
 #include <string.h>
 #include <stddef.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 class IRefCounted;
 void uninitialized_fill_n_ref(EA::AutoRefCount_s0057_6140<IRefCounted>*, unsigned int, EA::AutoRefCount_s0057_6140<IRefCounted> const&);  // 0x005769d0
 

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/Swarm/cTransform.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 
 // unnamed retail callees and globals (address in the comment)

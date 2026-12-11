@@ -21,6 +21,7 @@ extern char     g_key_xhtml_dialog;       // [0x015285a4]
 #include "SP/cSPUIMissingExpansionPackPage.h"
 #include "SP/cSPUISearchBox.h"
 #include "SP/cTribeTool.h"
+void operator delete[](void*);  // 0x00f47380
 struct WindowOps;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace EA { namespace UTFWinExtras { class WinXHTML; } }

@@ -40,6 +40,7 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <intrin.h>
 #include <stddef.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
 void FormatInt8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f60

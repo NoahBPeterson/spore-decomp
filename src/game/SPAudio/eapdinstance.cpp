@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { namespace Eapd { struct InitAllocator; } } }
 struct Hashtable {  // defined in SPAudio/eapdinstancemanager.cpp
     void* InsertParam(unsigned int*);  // 0x00a66070

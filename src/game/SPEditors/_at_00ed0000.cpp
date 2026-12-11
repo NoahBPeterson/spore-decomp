@@ -18,6 +18,7 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cHint;
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace Simulator { struct SpatialEffect; }

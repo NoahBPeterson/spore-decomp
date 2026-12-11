@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cString.h"
+void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };

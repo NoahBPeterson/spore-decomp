@@ -63,6 +63,7 @@ extern "C" char g_15ac738[];
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cRegNode;
 namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
     void F00(int, float);  // 0x00c88a00

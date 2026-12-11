@@ -32,6 +32,7 @@ using SP::cSolarSystem;
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cSPEditorPhysicsWorld; }
 namespace SP { struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00

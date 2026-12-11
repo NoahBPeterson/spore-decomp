@@ -11,6 +11,7 @@
 #include "SP/cCommandServer.h"
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { class allocator; }
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
     void resize(unsigned int);  // 0x00429520

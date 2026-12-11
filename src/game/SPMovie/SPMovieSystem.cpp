@@ -29,6 +29,7 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ArgScript { class cArguments; } }
 namespace EA { namespace ArgScript { class cIParser; } }
 namespace EA { namespace ArgScript { struct cArgumentSpec {  // defined in UTFSpore_Win32/ArgumentSpec.cpp

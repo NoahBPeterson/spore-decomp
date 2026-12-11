@@ -8,6 +8,7 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 void ConvertOwnerEntries(EntryOwner*, VerbSink_s004e_7990*);  // 0x004e7da0
 struct VerbSink;
 void BuildDispatch6c10(void*, VerbSink*);  // 0x004e6c10

@@ -27,6 +27,7 @@
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
 #include "eastl/string.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
     int GetIntProperty(unsigned int) const;  // 0x006a2660

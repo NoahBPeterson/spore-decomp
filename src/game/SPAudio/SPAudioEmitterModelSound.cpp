@@ -8,6 +8,7 @@
 #include "EA/Audio/Sound.h"
 #include "SP/Audio/cEAPDVoiceManager.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 
 // ---- items of slice s00a36d60 begin (TODO(rewrite): local stubs, replace by canonical classes)

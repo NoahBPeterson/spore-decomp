@@ -47,6 +47,7 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct Vec4;
 struct cDebugBehavior {  // defined in SPGonzago/_at_00ae0000.cpp
     void ReleaseOwner();  // 0x00aef2f0

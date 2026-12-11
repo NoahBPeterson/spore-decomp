@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 
 // unnamed retail callees and globals (address in the comment)

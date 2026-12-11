@@ -33,6 +33,7 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace SP { class cSPPaletteItem; }
 namespace SP { class cTribe; }

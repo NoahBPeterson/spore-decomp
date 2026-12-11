@@ -23,6 +23,7 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWin/IDrawable.h"
+void operator delete[](void*);  // 0x00f47380
 struct string16 {  // defined in SPEditors/SPPollinatorServerResponse.cpp
     int compare_out(wchar_t const*) const;  // 0x00614950
 };

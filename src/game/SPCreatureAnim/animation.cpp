@@ -9,6 +9,7 @@
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct PaintSource;
 void FUN_0099f900(int, int, PaintSource*, unsigned int, int);  // 0x0099f900
 int BehaviorLookup(unsigned int*);  // 0x009fc310

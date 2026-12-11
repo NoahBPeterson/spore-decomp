@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ArgScript { struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
     char const* const const* MainArguments(int) const;  // 0x00838320
 }; } }

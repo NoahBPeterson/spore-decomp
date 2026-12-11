@@ -13,6 +13,7 @@
 #include "EA/Messaging/IMessageRC.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/LimitStopwatch.h"
+void operator delete[](void*);  // 0x00f47380
 struct VMHash {  // defined in SPAudio/SPAudioVoiceManagerEAPD.cpp
     unsigned int erase(unsigned int const&);  // 0x00a460d0
 };

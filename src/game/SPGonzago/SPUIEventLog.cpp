@@ -16,6 +16,7 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IRefCount; } }
 struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
     void RemoveAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f6210

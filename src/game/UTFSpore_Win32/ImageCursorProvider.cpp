@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
+void operator delete[](void*);  // 0x00f47380
 int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30

@@ -12,6 +12,7 @@
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct WindowOps;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace EA { namespace XHTML { namespace DOM { class Form; } } }

@@ -4,6 +4,7 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+void operator delete[](void*);  // 0x00f47380
 struct PtrVec {  // defined in Spui/SPUILayout.cpp
     void swap(PtrVec&);  // 0x00811a20
 };

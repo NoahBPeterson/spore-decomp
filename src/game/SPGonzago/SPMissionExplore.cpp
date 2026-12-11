@@ -11,6 +11,7 @@
 #include "SP/cIObjectDatabaseOStream.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
+void operator delete[](void*);  // 0x00f47380
 struct cIconInfo;
 struct cSPUIMinimapWin_s00e1_00e0 {  // defined in SPGonzago/SPUIMinimapWin.cpp
     bool AddIcon(unsigned int, cIconInfo const*, int, bool);  // 0x00e10580

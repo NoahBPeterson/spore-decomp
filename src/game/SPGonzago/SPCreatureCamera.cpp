@@ -22,6 +22,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct IntVector;
 struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
     bool SetCursorVisibility(unsigned char);  // 0x008013d0
