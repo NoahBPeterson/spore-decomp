@@ -351,7 +351,6 @@ struct Obj5467_s0054_67e0 { char pad[0x64]; int field; int F5467e0(); };
 #pragma pack(pop)
 int Obj5467_s0054_67e0::F5467e0() { return field; }
 
-// @ 0x005507a0
 struct S_005507a0 { char pad[24]; char m; void* f(); };
 // @ 0x005507c0
 struct S_005507c0 { char pad[32]; char m; void* f(); };

@@ -198,7 +198,6 @@ void XmlReader::FUN_009007b0()
 
 void* FUN_00900900(short* s, EA::Allocator::StackAllocator* a);
 
-// @ 0x00900d90 
 static void AppendTok(XmlTextReader* t, Token* p)
 {
     if (t->mpLastToken != 0) {

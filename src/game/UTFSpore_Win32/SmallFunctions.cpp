@@ -282,7 +282,6 @@ struct VObj {
 
 struct V3_ { int a, b, c; };
 
-// @ 0x0083c750
 extern char g_0141b5ac[];
 struct S_0083c750 { int v; void f(); };
 // @ 0x0083c7f0

@@ -28,7 +28,6 @@ struct DatabasePackedFile {
 
 typedef void (__cdecl* FnCB5)(int, int, int, int, int);
 
-// @ 0x00fc7f80
 namespace Simulator {
 struct cBuilding {
   float GetCost();

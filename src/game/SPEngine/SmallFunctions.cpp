@@ -392,7 +392,6 @@ P_007d4590& P_007d4590::assign(O_007d4590* q) {
   return *this;
 }
 
-// @ 0x007e2ea0
 struct HT_007e2ea0 {
     struct node { const char* key; unsigned int pad[4]; node* mpNext; };
     struct iterator { node* mpNode; node** mpBucket; iterator(node* n, node** b) : mpNode(n), mpBucket(b) {} iterator(node** b) : mpNode(*b), mpBucket(b) {} iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {} };

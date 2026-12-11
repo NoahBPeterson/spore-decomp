@@ -61,7 +61,6 @@ void StarGridInsertMeasure(const int* self, int index, const float* pa, const fl
 
 int StarGridAllocRecord(int* self, int key, const float* pa, const float* pb, int key2);
 
-// @ 0x00bbc410
 
 inline void KeySink::Store3B(int a, int b, int c)
 {
