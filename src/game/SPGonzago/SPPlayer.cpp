@@ -4846,232 +4846,430 @@ void __cdecl FUN_00c7c9b0(void* stream, cPlanetVec* vec)
     ((cStream*)stream)->c1c();
 }
 
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Row0_00c788d0();
+void Row0_00675850();
+void Shared0_00692fb0();
+void Shared1_00c2e4e0();
+void Row0_00675790();
+void Row0_00c777e0();
+void Row1_00ac8050();
+void Row1_00b6f550();
+void Row1_00bca960();
+void Row1_00ba8250();
+void Row2_00c78a50();
+void Row2_00cd6630();
+void Row2_00ac9f70();
+void Row2_00c78020();
+void Row3_00c78bd0();
+void Row3_00c76d10();
+void Row3_00c76c70();
+void Row3_00c78130();
+void Row4_00ae5720();
+void Row4_00b1fbf0();
+void Row4_00695080();
+void Row4_00693150();
+void Row4_00ae3450();
+void Row4_00ae3430();
+void Row5_00ae5720();
+void Row5_00b1fbf0();
+void Row5_00695080();
+void Row5_00693150();
+void Row5_00ae3450();
+void Row5_00ae3430();
+void Row6_00ae5720();
+void Row6_00b1fbf0();
+void Row6_00695080();
+void Row6_00693150();
+void Row6_00ae3450();
+void Row6_00ae3430();
+void Row7_00acbba0();
+void Row7_00b1fbf0();
+void Row7_00695010();
+void Row7_006930f0();
+void Row7_00ac88c0();
+void Row7_00b6e3a0();
+void Row8_0057ce00();
+void Row8_00b1fbf0();
+void Row8_00694fa0();
+void Row8_00693090();
+void Row8_00ac8780();
+void Row8_00ac8750();
+void Row9_00acbb80();
+void Row9_00b1fbf0();
+void Row9_00694fc0();
+void Row9_006930b0();
+void Row9_00ac88f0();
+void Row9_00572810();
+void Row10_00acbb80();
+void Row10_00b1fbf0();
+void Row10_00694fc0();
+void Row10_006930b0();
+void Row10_00ac88f0();
+void Row10_00572810();
+void Row11_00675ca0();
+void Row11_00b1fbf0();
+void Row11_00694f00();
+void Row11_00693090();
+void Row11_00572840();
+void Row11_00572810();
+void Row12_0057cde0();
+void Row12_00b1fbf0();
+void Row12_00694ee0();
+void Row12_00692ff0();
+void Row12_00572840();
+void Row12_00572810();
+void Row13_0057cde0();
+void Row13_00b1fbf0();
+void Row13_00694ee0();
+void Row13_00692ff0();
+void Row13_00572840();
+void Row13_00572810();
+void Row14_00675ca0();
+void Row14_00b1fbf0();
+void Row14_00694f00();
+void Row14_00693090();
+void Row14_00572840();
+void Row14_00572810();
+void Row15_0057cde0();
+void Row15_00b1fbf0();
+void Row15_00694ee0();
+void Row15_00692ff0();
+void Row15_00572840();
+void Row15_00572810();
+void Row16_00eafe40();
+void Row16_00b1fbf0();
+void Row16_00c761c0();
+void Row16_00b04e00();
+void Row17_00eafe40();
+void Row17_00b1fbf0();
+void Row17_00c761c0();
+void Row17_00b04e00();
+void Row18_00eafe40();
+void Row18_00b1fbf0();
+void Row18_00c761c0();
+void Row18_00b04e00();
+void Row19_00d022e0();
+void Row19_00c76e10();
+void Row19_00c76d60();
+void Row19_00c7aef0();
+void Row20_01011db0();
+void Row20_00b1fbf0();
+void Row20_00c75e70();
+void Row20_00c7b120();
+void Row21_00baa2b0();
+void Row21_00d011e0();
+void Row21_00c75f10();
+void Row21_00c78d50();
+void Row22_00c78ea0();
+void Row22_00c760c0();
+void Row22_00c76010();
+void Row22_00c7c9b0();
+void Row23_00ac8050();
+void Row23_00ae3310();
+void Row23_00ae3490();
+void Row23_00ae3470();
+void Row24_00acbb80();
+void Row24_00b1fbf0();
+void Row24_00694fc0();
+void Row24_006930b0();
+void Row24_00ac88f0();
+void Row24_00572810();
+void Row25_00acbb80();
+void Row25_00b1fbf0();
+void Row25_00694fc0();
+void Row25_006930b0();
+void Row25_00ac88f0();
+void Row25_00572810();
+void Row26_00ae5720();
+void Row26_00b1fbf0();
+void Row26_00695080();
+void Row26_00693150();
+void Row26_00ae3450();
+void Row26_00ae3430();
+void Row27_00c51440();
+void Row27_00c76170();
+void Row27_00c76100();
+void Row27_00c7c530();
+void Row28_0057cde0();
+void Row28_00b1fbf0();
+void Row28_00694ee0();
+void Row28_00692ff0();
+void Row28_00572840();
+void Row28_00572810();
+void Row29_0057cde0();
+void Row29_00b1fbf0();
+void Row29_00694ee0();
+void Row29_00692ff0();
+void Row29_00572840();
+void Row29_00572810();
+void Row30_0057cde0();
+void Row30_00b1fbf0();
+void Row30_00694ee0();
+void Row30_00692ff0();
+void Row30_00572840();
+void Row30_00572810();
+void Row31_0057cde0();
+void Row31_00b1fbf0();
+void Row31_00694ee0();
+void Row31_00692ff0();
+void Row31_00572840();
+void Row31_00572810();
+void Row32_0057cde0();
+void Row32_00b1fbf0();
+void Row32_00694ee0();
+void Row32_00692ff0();
+void Row32_00572840();
+void Row32_00572810();
+void Row33_00ae5720();
+void Row33_00b1fbf0();
+void Row33_00695080();
+void Row33_00693150();
+void Row33_00ae3450();
+void Row33_00ae3430();
+void Row34_00c78ff0();
+void Row34_00b1fbf0();
+void Row34_00c77890();
+void Row34_00c7b240();
+void Row35_00675ca0();
+void Row35_00b1fbf0();
+void Row35_00694f00();
+void Row35_00693090();
+void Row35_00572840();
+void Row35_00572810();
+void Row36_00c79140();
+void Row36_00b1fbf0();
+void Row36_00c761c0();
+void Row36_00c7a970();
+
 // @ 0x01350ca0
 namespace Simulator {
 void InitPlayerAttributes()
 {
     {
         Attribute a("mGameEventRecord", 0x03b1e966, 0x111c,
-                  Read_00c777e0, Write_00675790, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00675850, ToXml_00c788d0);
+                  (Simulator::ReadFunction_t)&Row0_00c777e0, (Simulator::WriteFunction_t)&Row0_00675790, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row0_00675850, (Simulator::ToXmlFunction_t)&Row0_00c788d0);
         *(Attribute*)&cPlayer_sAttributes[0] = a;
     }
     {
         Attribute a("mpCRGItems", 0x03a3a4b4, 0x10e8,
-                  Read_00ba8250, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b6f550, ToXml_00ac8050);
+                  (Simulator::ReadFunction_t)&Row1_00ba8250, (Simulator::WriteFunction_t)&Row1_00bca960, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row1_00b6f550, (Simulator::ToXmlFunction_t)&Row1_00ac8050);
         *(Attribute*)&cPlayer_sAttributes[1] = a;
     }
     {
         Attribute a("mFlags", 0x03a8d5ca, 0x698,
-                  Read_00c78020, Write_00ac9f70, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00cd6630, ToXml_00c78a50);
+                  (Simulator::ReadFunction_t)&Row2_00c78020, (Simulator::WriteFunction_t)&Row2_00ac9f70, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row2_00cd6630, (Simulator::ToXmlFunction_t)&Row2_00c78a50);
         *(Attribute*)&cPlayer_sAttributes[2] = a;
     }
     {
         Attribute a("mOneTimeEventFlags", 0x044f3d49, 0x38,
-                  Read_00c78130, Write_00c76c70, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00c76d10, ToXml_00c78bd0);
+                  (Simulator::ReadFunction_t)&Row3_00c78130, (Simulator::WriteFunction_t)&Row3_00c76c70, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row3_00c76d10, (Simulator::ToXmlFunction_t)&Row3_00c78bd0);
         *(Attribute*)&cPlayer_sAttributes[3] = a;
     }
     {
         Attribute a("mSelectedCityHallKey", 0x047696c3, 0x1150,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  (Simulator::ReadFunction_t)&Row4_00ae3430, (Simulator::WriteFunction_t)&Row4_00ae3450, (Simulator::ReadTextFunction_t)&Row4_00693150, (Simulator::WriteTextFunction_t)&Row4_00695080,
+                  (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Row4_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[4] = a;
     }
     {
         Attribute a("mSelectedVehicleKey", 0x064e5ca6, 0x115c,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  (Simulator::ReadFunction_t)&Row5_00ae3430, (Simulator::WriteFunction_t)&Row5_00ae3450, (Simulator::ReadTextFunction_t)&Row5_00693150, (Simulator::WriteTextFunction_t)&Row5_00695080,
+                  (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Row5_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[5] = a;
     }
     {
         Attribute a("mSelectedUFOKey", 0x047696e9, 0x1168,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  (Simulator::ReadFunction_t)&Row6_00ae3430, (Simulator::WriteFunction_t)&Row6_00ae3450, (Simulator::ReadTextFunction_t)&Row6_00693150, (Simulator::WriteTextFunction_t)&Row6_00695080,
+                  (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[6] = a;
     }
     {
         Attribute a("mCapitalCityPos", 0x047696ec, 0x1178,
-                  Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010,
-                  Validate_00b1fbf0, ToXml_00acbba0);
+                  (Simulator::ReadFunction_t)&Row7_00b6e3a0, (Simulator::WriteFunction_t)&Row7_00ac88c0, (Simulator::ReadTextFunction_t)&Row7_006930f0, (Simulator::WriteTextFunction_t)&Row7_00695010,
+                  (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_00acbba0);
         *(Attribute*)&cPlayer_sAttributes[7] = a;
     }
     {
         Attribute a("mHasCheated", 0x04bc7c77, 0x11f0,
-                  Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  (Simulator::ReadFunction_t)&Row8_00ac8750, (Simulator::WriteFunction_t)&Row8_00ac8780, (Simulator::ReadTextFunction_t)&Row8_00693090, (Simulator::WriteTextFunction_t)&Row8_00694fa0,
+                  (Simulator::ValidateFunction_t)&Row8_00b1fbf0, (Simulator::ToXmlFunction_t)&Row8_0057ce00);
         *(Attribute*)&cPlayer_sAttributes[8] = a;
     }
     {
         Attribute a("mCurrentGoalProgress", 0x055a9786, 0x10f0,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
-                  Validate_00b1fbf0, ToXml_00acbb80);
+                  (Simulator::ReadFunction_t)&Row9_00572810, (Simulator::WriteFunction_t)&Row9_00ac88f0, (Simulator::ReadTextFunction_t)&Row9_006930b0, (Simulator::WriteTextFunction_t)&Row9_00694fc0,
+                  (Simulator::ValidateFunction_t)&Row9_00b1fbf0, (Simulator::ToXmlFunction_t)&Row9_00acbb80);
         *(Attribute*)&cPlayer_sAttributes[9] = a;
     }
     {
         Attribute a("mGoalProgressTotal", 0x055a97a7, 0x10f4,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
-                  Validate_00b1fbf0, ToXml_00acbb80);
+                  (Simulator::ReadFunction_t)&Row10_00572810, (Simulator::WriteFunction_t)&Row10_00ac88f0, (Simulator::ReadTextFunction_t)&Row10_006930b0, (Simulator::WriteTextFunction_t)&Row10_00694fc0,
+                  (Simulator::ValidateFunction_t)&Row10_00b1fbf0, (Simulator::ToXmlFunction_t)&Row10_00acbb80);
         *(Attribute*)&cPlayer_sAttributes[10] = a;
     }
     {
         Attribute a("mThemeID", 0x058b5e0e, 0x1244,
-                  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00,
-                  Validate_00b1fbf0, ToXml_00675ca0);
+                  (Simulator::ReadFunction_t)&Row11_00572810, (Simulator::WriteFunction_t)&Row11_00572840, (Simulator::ReadTextFunction_t)&Row11_00693090, (Simulator::WriteTextFunction_t)&Row11_00694f00,
+                  (Simulator::ValidateFunction_t)&Row11_00b1fbf0, (Simulator::ToXmlFunction_t)&Row11_00675ca0);
         *(Attribute*)&cPlayer_sAttributes[11] = a;
     }
     {
         Attribute a("mMaxPosseSize", 0x05d2ac6b, 0x124c,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  (Simulator::ReadFunction_t)&Row12_00572810, (Simulator::WriteFunction_t)&Row12_00572840, (Simulator::ReadTextFunction_t)&Row12_00692ff0, (Simulator::WriteTextFunction_t)&Row12_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row12_00b1fbf0, (Simulator::ToXmlFunction_t)&Row12_0057cde0);
         *(Attribute*)&cPlayer_sAttributes[12] = a;
     }
     {
         Attribute a("mTempPosseCount", 0x066e3237, 0x1250,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  (Simulator::ReadFunction_t)&Row13_00572810, (Simulator::WriteFunction_t)&Row13_00572840, (Simulator::ReadTextFunction_t)&Row13_00692ff0, (Simulator::WriteTextFunction_t)&Row13_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row13_00b1fbf0, (Simulator::ToXmlFunction_t)&Row13_0057cde0);
         *(Attribute*)&cPlayer_sAttributes[13] = a;
     }
     {
         Attribute a("mUniqueGameID", 0x05ee017b, 0x10f8,
-                  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00,
-                  Validate_00b1fbf0, ToXml_00675ca0);
+                  (Simulator::ReadFunction_t)&Row14_00572810, (Simulator::WriteFunction_t)&Row14_00572840, (Simulator::ReadTextFunction_t)&Row14_00693090, (Simulator::WriteTextFunction_t)&Row14_00694f00,
+                  (Simulator::ValidateFunction_t)&Row14_00b1fbf0, (Simulator::ToXmlFunction_t)&Row14_00675ca0);
         *(Attribute*)&cPlayer_sAttributes[14] = a;
     }
     {
         Attribute a("mDifficultyLevel", 0x058b5e0f, 0x1248,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  (Simulator::ReadFunction_t)&Row15_00572810, (Simulator::WriteFunction_t)&Row15_00572840, (Simulator::ReadTextFunction_t)&Row15_00692ff0, (Simulator::WriteTextFunction_t)&Row15_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row15_00b1fbf0, (Simulator::ToXmlFunction_t)&Row15_0057cde0);
         *(Attribute*)&cPlayer_sAttributes[15] = a;
     }
     {
         Attribute a("mStarsVisited", 0x047696ea, 0x1184,
-                  Read_00b04e00, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, ToXml_00eafe40);
+                  (Simulator::ReadFunction_t)&Row16_00b04e00, (Simulator::WriteFunction_t)&Row16_00c761c0, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row16_00b1fbf0, (Simulator::ToXmlFunction_t)&Row16_00eafe40);
         *(Attribute*)&cPlayer_sAttributes[16] = a;
     }
     {
         Attribute a("mStarsKnown", 0x047696eb, 0x1198,
-                  Read_00b04e00, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, ToXml_00eafe40);
+                  (Simulator::ReadFunction_t)&Row17_00b04e00, (Simulator::WriteFunction_t)&Row17_00c761c0, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row17_00b1fbf0, (Simulator::ToXmlFunction_t)&Row17_00eafe40);
         *(Attribute*)&cPlayer_sAttributes[17] = a;
     }
     {
         Attribute a("mWormholesUsed", 0x0674b0b0, 0x11ac,
-                  Read_00b04e00, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, ToXml_00eafe40);
+                  (Simulator::ReadFunction_t)&Row18_00b04e00, (Simulator::WriteFunction_t)&Row18_00c761c0, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row18_00b1fbf0, (Simulator::ToXmlFunction_t)&Row18_00eafe40);
         *(Attribute*)&cPlayer_sAttributes[18] = a;
     }
     {
         Attribute a("mSpacePlayerWarData", 0x05626f25, 0x11f8,
-                  Read_00c7aef0, Write_00c76d60, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00c76e10, ToXml_00d022e0);
+                  (Simulator::ReadFunction_t)&Row19_00c7aef0, (Simulator::WriteFunction_t)&Row19_00c76d60, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row19_00c76e10, (Simulator::ToXmlFunction_t)&Row19_00d022e0);
         *(Attribute*)&cPlayer_sAttributes[19] = a;
     }
     {
         Attribute a("mPlayerCaptureProgressStars", 0x057a1100, 0x1214,
-                  Read_00c7b120, Write_00c75e70, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, ToXml_01011db0);
+                  (Simulator::ReadFunction_t)&Row20_00c7b120, (Simulator::WriteFunction_t)&Row20_00c75e70, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row20_00b1fbf0, (Simulator::ToXmlFunction_t)&Row20_01011db0);
         *(Attribute*)&cPlayer_sAttributes[20] = a;
     }
     {
         Attribute a("mEmbassies", 0x0580dbb7, 0x1228,
-                  Read_00c78d50, Write_00c75f10, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00d011e0, ToXml_00baa2b0);
+                  (Simulator::ReadFunction_t)&Row21_00c78d50, (Simulator::WriteFunction_t)&Row21_00c75f10, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row21_00d011e0, (Simulator::ToXmlFunction_t)&Row21_00baa2b0);
         *(Attribute*)&cPlayer_sAttributes[21] = a;
     }
     {
         Attribute a("mPlanetData", 0x0580dbbf, 0x11c0,
-                  Read_00c7c9b0, Write_00c76010, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00c760c0, ToXml_00c78ea0);
+                  (Simulator::ReadFunction_t)&Row22_00c7c9b0, (Simulator::WriteFunction_t)&Row22_00c76010, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row22_00c760c0, (Simulator::ToXmlFunction_t)&Row22_00c78ea0);
         *(Attribute*)&cPlayer_sAttributes[22] = a;
     }
     {
         Attribute a("mSoothingSongTimer", 0x0600bacf, 0x1258,
-                  Read_00ae3470, Write_00ae3490, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00ae3310, ToXml_00ac8050);
+                  (Simulator::ReadFunction_t)&Row23_00ae3470, (Simulator::WriteFunction_t)&Row23_00ae3490, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row23_00ae3310, (Simulator::ToXmlFunction_t)&Row23_00ac8050);
         *(Attribute*)&cPlayer_sAttributes[23] = a;
     }
     {
         Attribute a("mSocialTraitProgress", 0x06132c98, 0x1278,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
-                  Validate_00b1fbf0, ToXml_00acbb80);
+                  (Simulator::ReadFunction_t)&Row24_00572810, (Simulator::WriteFunction_t)&Row24_00ac88f0, (Simulator::ReadTextFunction_t)&Row24_006930b0, (Simulator::WriteTextFunction_t)&Row24_00694fc0,
+                  (Simulator::ValidateFunction_t)&Row24_00b1fbf0, (Simulator::ToXmlFunction_t)&Row24_00acbb80);
         *(Attribute*)&cPlayer_sAttributes[24] = a;
     }
     {
         Attribute a("mCombatTraitProgress", 0x06132ca7, 0x127c,
-                  Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0,
-                  Validate_00b1fbf0, ToXml_00acbb80);
+                  (Simulator::ReadFunction_t)&Row25_00572810, (Simulator::WriteFunction_t)&Row25_00ac88f0, (Simulator::ReadTextFunction_t)&Row25_006930b0, (Simulator::WriteTextFunction_t)&Row25_00694fc0,
+                  (Simulator::ValidateFunction_t)&Row25_00b1fbf0, (Simulator::ToXmlFunction_t)&Row25_00acbb80);
         *(Attribute*)&cPlayer_sAttributes[25] = a;
     }
     {
         Attribute a("mPirateUFOModelKey", 0x062fdfef, 0x1280,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  (Simulator::ReadFunction_t)&Row26_00ae3430, (Simulator::WriteFunction_t)&Row26_00ae3450, (Simulator::ReadTextFunction_t)&Row26_00693150, (Simulator::WriteTextFunction_t)&Row26_00695080,
+                  (Simulator::ValidateFunction_t)&Row26_00b1fbf0, (Simulator::ToXmlFunction_t)&Row26_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[26] = a;
     }
     {
         Attribute a("mSelectionGroups", 0x064909c8, 0x113c,
-                  Read_00c7c530, Write_00c76100, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00c76170, ToXml_00c51440);
+                  (Simulator::ReadFunction_t)&Row27_00c7c530, (Simulator::WriteFunction_t)&Row27_00c76100, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row27_00c76170, (Simulator::ToXmlFunction_t)&Row27_00c51440);
         *(Attribute*)&cPlayer_sAttributes[27] = a;
     }
     {
         Attribute a("mCellConsequenceTrait", 0x0679fb51, 0x10fc,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  (Simulator::ReadFunction_t)&Row28_00572810, (Simulator::WriteFunction_t)&Row28_00572840, (Simulator::ReadTextFunction_t)&Row28_00692ff0, (Simulator::WriteTextFunction_t)&Row28_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row28_00b1fbf0, (Simulator::ToXmlFunction_t)&Row28_0057cde0);
         *(Attribute*)&cPlayer_sAttributes[28] = a;
     }
     {
         Attribute a("mCreatureConsequenceTrait", 0x0679fb52, 0x1100,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  (Simulator::ReadFunction_t)&Row29_00572810, (Simulator::WriteFunction_t)&Row29_00572840, (Simulator::ReadTextFunction_t)&Row29_00692ff0, (Simulator::WriteTextFunction_t)&Row29_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row29_00b1fbf0, (Simulator::ToXmlFunction_t)&Row29_0057cde0);
         *(Attribute*)&cPlayer_sAttributes[29] = a;
     }
     {
         Attribute a("mTribeConsequenceTrait", 0x0679fb53, 0x1104,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  (Simulator::ReadFunction_t)&Row30_00572810, (Simulator::WriteFunction_t)&Row30_00572840, (Simulator::ReadTextFunction_t)&Row30_00692ff0, (Simulator::WriteTextFunction_t)&Row30_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row30_00b1fbf0, (Simulator::ToXmlFunction_t)&Row30_0057cde0);
         *(Attribute*)&cPlayer_sAttributes[30] = a;
     }
     {
         Attribute a("mCivConsequenceTrait", 0x0679fb54, 0x1108,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  (Simulator::ReadFunction_t)&Row31_00572810, (Simulator::WriteFunction_t)&Row31_00572840, (Simulator::ReadTextFunction_t)&Row31_00692ff0, (Simulator::WriteTextFunction_t)&Row31_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row31_00b1fbf0, (Simulator::ToXmlFunction_t)&Row31_0057cde0);
         *(Attribute*)&cPlayer_sAttributes[31] = a;
     }
     {
         Attribute a("mSpaceConsequenceTrait", 0x0679fb55, 0x110c,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  (Simulator::ReadFunction_t)&Row32_00572810, (Simulator::WriteFunction_t)&Row32_00572840, (Simulator::ReadTextFunction_t)&Row32_00692ff0, (Simulator::WriteTextFunction_t)&Row32_00694ee0,
+                  (Simulator::ValidateFunction_t)&Row32_00b1fbf0, (Simulator::ToXmlFunction_t)&Row32_0057cde0);
         *(Attribute*)&cPlayer_sAttributes[32] = a;
     }
     {
         Attribute a("mInitCaptainKey", 0x07be547b, 0x1290,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  (Simulator::ReadFunction_t)&Row33_00ae3430, (Simulator::WriteFunction_t)&Row33_00ae3450, (Simulator::ReadTextFunction_t)&Row33_00693150, (Simulator::WriteTextFunction_t)&Row33_00695080,
+                  (Simulator::ValidateFunction_t)&Row33_00b1fbf0, (Simulator::ToXmlFunction_t)&Row33_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[33] = a;
     }
     {
         Attribute a("mPlayerSpecificEmpireData", 0x0679fb56, 0x11d8,
-                  Read_00c7b240, Write_00c77890, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, ToXml_00c78ff0);
+                  (Simulator::ReadFunction_t)&Row34_00c7b240, (Simulator::WriteFunction_t)&Row34_00c77890, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row34_00b1fbf0, (Simulator::ToXmlFunction_t)&Row34_00c78ff0);
         *(Attribute*)&cPlayer_sAttributes[34] = a;
     }
     {
         sTotalTimeInCVGDefault = 0x7fffffff;
         Attribute a("mTotalTimeInCVG", 0x06cfb746, 0x128c,
-                  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00,
-                  Validate_00b1fbf0, ToXml_00675ca0,
+                  (Simulator::ReadFunction_t)&Row35_00572810, (Simulator::WriteFunction_t)&Row35_00572840, (Simulator::ReadTextFunction_t)&Row35_00693090, (Simulator::WriteTextFunction_t)&Row35_00694f00,
+                  (Simulator::ValidateFunction_t)&Row35_00b1fbf0, (Simulator::ToXmlFunction_t)&Row35_00675ca0,
                   SetDefault_00c75a80);
         *(Attribute*)&cPlayer_sAttributes[35] = a;
     }
     {
         Attribute a("mAdventuresCompleted", 0x07673918, 0x129c,
-                  Read_00c7a970, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00b1fbf0, ToXml_00c79140);
+                  (Simulator::ReadFunction_t)&Row36_00c7a970, (Simulator::WriteFunction_t)&Row36_00c761c0, (Simulator::ReadTextFunction_t)&Shared1_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared0_00692fb0,
+                  (Simulator::ValidateFunction_t)&Row36_00b1fbf0, (Simulator::ToXmlFunction_t)&Row36_00c79140);
         *(Attribute*)&cPlayer_sAttributes[36] = a;
     }
 }
