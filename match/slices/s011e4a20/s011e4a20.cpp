@@ -634,6 +634,7 @@ uint32 __cdecl rw_ArenaSectionAtoms_serialize(void** section, int ar)
 }
 
 // @ 0x011e56d0
+// claim: mauselol (OpenCode controller + subagent worktree wt-007c5760)
 uint32 __cdecl rw_ArenaSectionAtoms_fixup(void* ar, uint32* section)
 {
     uint32 base = *(uint32*)((char*)ar + 0x78);
