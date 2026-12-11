@@ -47,9 +47,8 @@ void insertion_sort(T* first, T* last, Compare compare)
         for (++current; current != last; ++current) {
             T value = *current;
             T* end = current;
-            T* prev = current;
-            for (; end != first && compare(value, *--prev); --end)
-                *end = *prev;
+            for (; end != first && compare(value, *(end - 1)); --end)
+                *end = *(end - 1);
             *end = value;
         }
     }
