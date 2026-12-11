@@ -15,6 +15,14 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/GonzagoSystems.h"
+struct Vec3f;
+class Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+public:
+    void* GetTargetAsCreature();  // 0x00c0ee70
+};
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+};
 class cSpatialObject;
 float ComputeBodyDistance(cSpatialObject*, cSpatialObject*, unsigned int);  // 0x00d99ac0
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -79,7 +87,7 @@ struct AnimPlayRes {
     u32  mAnimId;                             // +0x0c
 };
 struct Stimuli {
-    AnimPlayRes* Play(u32 lo, u32 hi);        // 0x00bc96a0 (ret 8)
+    void* Find(unsigned int, unsigned int);        // 0x00bc96a0 (ret 8)
     void         ClearAll(u32 lo, u32 hi);    // 0x00bc98f0 (ret 8)
 };
 struct cBehaviorTreeData {
@@ -122,9 +130,7 @@ public:
 
     void*   FUN_00c0b370(s32 id);             // 0x00c0b370 (ret 4)
     HomeInfo* FUN_00c04590();                 // 0x00c04590
-    cSPCreatureBase* GetTargetAsCreature();   // 0x00c0ee70
     bool    AnimationFinished(u32 id);        // 0x00c12400 (ret 4)
-    void    MoveToPointAtSpeed(int a, const Vec3* p, f32 s0, f32 s1);  // 0x00c1c1d0 (ret 0x10)
 };
 struct cPlanetModel {
     void DirectionToSurfacePosition(Vec3* out, const Vec3* pos);              // 0x00b815a0 (ret 8)
@@ -335,7 +341,7 @@ bool __cdecl FUN_00d61c20(cSPCreatureBase* c, int, int, int, int, int* st)
             *st = 1;
         break;
     case 1: {
-        AnimPlayRes* r = c->mpBTree->mStimuli.Play(0, 0x10);
+        AnimPlayRes* r = c->mpBTree->mStimuli.Find(0, 0x10);
         if (r != 0)
             ((CreatureBase*)c)->PlayAnimation(r->mAnimId, 1, -1);
         c->mpBTree->mStimuli.ClearAll(0, 0x10);
@@ -418,9 +424,9 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     Vec3 rnd;
     SP::PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
 
-    cSPCreatureBase* tc = owner->GetTargetAsCreature();
+    cSPCreatureBase* tc = ((Simulator_cCreatureBase*)owner)->GetTargetAsCreature();
     c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
-    c->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
+    ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
 
     st[0] = 0;
     st[1] = 0;

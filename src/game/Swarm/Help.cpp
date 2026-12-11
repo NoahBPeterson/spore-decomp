@@ -18,6 +18,9 @@ using eastl::vector;
 typedef cSPVector3 Vector3;
 using EA::Random::RandomLinearCongruential;
 #include "EA/Swarm/cIEffectsManager.h"
+namespace EA { namespace ArgScript { struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
+    int NumArguments() const;  // 0x00837f30
+}; } }
 void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 namespace EA { namespace Swarm { struct CopyRec; } }
 namespace EA { namespace Swarm { EA::Swarm::CopyRec* CopyEffectInfos(EA::Swarm::CopyRec*, EA::Swarm::CopyRec*, EA::Swarm::CopyRec*); } }  // 0x00a6d8c0
@@ -249,7 +252,6 @@ extern RandomLinearCongruential_s00a7_3110 sRandom_s00a7_3110;                  
 struct cFormatParser;
 void __cdecl Output(cFormatParser* p, const char* fmt, ...);   // 0x00841000 EA::ArgScript::Output
 struct cArguments_s00a7_3110 {
-    int NumArguments() const;                                  // 0x00837f30
 };
 struct cArgumentSpec_s00a7_3110 {
     void Parse(const cArguments_s00a7_3110& args, cFormatParser* parser); // 0x0083b9d0
@@ -825,7 +827,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
             mTestEffects[mID]->Start(0);
     }
 
-    if (args.NumArguments() < 2 || Flag(kStop)) {
+    if (((EA::ArgScript::cArguments*)&args)->NumArguments() < 2 || Flag(kStop)) {
         if (Flag(kHard))
             mTestEffects[mID]->Stop(1);
         else if (Flag(kSoft))

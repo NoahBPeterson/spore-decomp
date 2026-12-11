@@ -14,6 +14,17 @@
 #include "EA/Messaging/Server.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cTribe; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+    void Restart();  // 0x00571e80
+}; }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void* GiveOrder(void*, void*, void*);  // 0x00c275b0
@@ -130,7 +141,6 @@ struct Stopwatch                                                     // EA::Stop
     u32 mStop;                                                       // +0x04
     u32 mDelta;                                                      // +0x08
     u32 mPad;                                                        // +0x0c
-    void Restart();                                                  // 0x00571e80
 };
 struct TcTerrain                                                     // the planet view at +0x40
 {
@@ -181,7 +191,6 @@ extern char  g_169b240[];                                         // 0x0169b240
 struct Vec3 { float x, y, z; };
 struct Mat33 {
     float m[9];
-    void Ctor(const void* src);                                   // 0x0041cb40
 };
 struct SelRecord {
     unsigned short flags;                                         // +0x00
@@ -233,7 +242,6 @@ struct CurMgrT {
     unsigned char FindLocal(uint32_t id);    // 0x00801bb0, thiscall ret 4
 };
 struct NounOwnerT {
-    void*  GetOwner();                       // 0x00bfc5f0, thiscall
 };
 struct StackVec {
     void**  mpBegin;    // +0x00
@@ -377,7 +385,7 @@ void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
             old->Release();
         }
     } else {
-        mStop.Restart();
+        ((EA::Stopwatch*)&mStop)->Restart();
         if (obj != 0) {
             TcRefObj* old = mpRefC0;
             if (obj != old) {
@@ -431,7 +439,7 @@ void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
         rec.x = g_169b264;
         rec.y = g_169b268;
         rec.z = g_169b26c;
-        rec.mat.Ctor(g_169b240);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&rec.mat)->Assign(g_169b240);
         rec.flags |= 4;
         rec.count++;
         rec.x = vec.x;
@@ -574,7 +582,7 @@ void FUN_00ccff40()
     case 33: esi = 0x03febe42; break;
     case 34: esi = 0x03febe3f; break;
     case 38: {
-        void* o2 = ((NounOwnerT*)SP::NounManager())->GetOwner();
+        void* o2 = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
         FUN_00b69990((IV_s00b6_94a0*)(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2)));
         break;
     }

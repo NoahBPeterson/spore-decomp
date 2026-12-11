@@ -14,6 +14,18 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cGameData; }
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+struct CommodityNode {  // defined in SPGonzago/_at_00bf0000.cpp
+    void FUN_00bff6e0(int);  // 0x00bff6e0
+};
+struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
+    void FUN_00c72dd0(int);  // 0x00c72dd0
+};
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
 namespace SP { void* GetTerraformTuning(); }  // 0x01049a10
 struct cTerraformTuning {  // defined in SPGonzago/SPTerraformTuning.cpp
@@ -226,7 +238,7 @@ struct ViewRecord  {                                     // record methods
     int         FUN_00bbce40();            // 0x00bbce40
 };
 struct ViewStar    { void* FUN_00885c90(); };             // 0x00885c90
-struct ViewNoun    { void* GetAvatar(); };                // 0x00b1fdb0
+struct ViewNoun    { };                // 0x00b1fdb0
 struct ViewCivData { void* GetCities(); };                // 0x005c65e0
 struct ViewSCTuning{ float* GetModelOffset(); };          // 0x0102a3e0
 struct ViewCity    { int GetNumBuildings();               // 0x00ff0870
@@ -357,7 +369,6 @@ virtual void  v44();
     int32_t   m1ec;                          // +0x1ec
 
     void  FUN_00bfe220(void* p);             // 0x00bfe220
-    void  FUN_00bff6e0(void* p);             // 0x00bff6e0
     void  FUN_00bfeaf0(void* p);             // 0x00bfeaf0
 };
 struct OtherRec {
@@ -376,7 +387,6 @@ struct GameDataVector {
 };
 struct cGameNounManager {
     void* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t type);  // 0x00b21340
-    void  RemoveNoun(void* noun);                                                // 0x00b225d0
     void* CreateNoun(uint32_t type);                                             // 0x00b20c60
 };
 inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)SP::NounManager(); }
@@ -406,7 +416,6 @@ struct PlanetRecord_s00bb_f630 {
     int    FUN_00c70e00();       // 0x00c70e00
     int    FUN_00c710c0();       // 0x00c710c0
     WNode* FUN_00c71030(int i);  // 0x00c71030
-    void   FUN_00c72dd0(void* node);  // 0x00c72dd0
 };
 struct SimSelf_s00bb_f630 {
     uint8_t  pad00[0x1c];
@@ -1060,7 +1069,7 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
     void* noun = ((ViewRecord*)record)->getNoun();
     void* star = SP::StarManager();
     void* gang0 = ((ViewStar*)star)->FUN_00885c90();
-    void* avatar = ((ViewNoun*)noun)->GetAvatar();
+    void* avatar = ((SP::cGameNounManager*)noun)->GetAvatar();
 
     if (avatar == gang0) {
         void* civ = ((ViewRecord*)record)->getNoun();
@@ -1629,7 +1638,7 @@ void SimSelf_s00bb_f630::FUN_00bbf860()
     void** it  = mVec.mpBegin;
     void** end = mVec.mpEnd;
     for (; it != end; ++it)
-        SP_NounManager()->RemoveNoun(*it);
+        ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)(*it));
 
     void* begin = mVec.mpBegin;
     void* last  = mVec.mpEnd;
@@ -1810,7 +1819,7 @@ void FUN_00bbfeb0(void* planet)
             node = 0;
         }
         ((Entry*)(*p)[i])->FUN_00bfe220(node);
-        ((PlanetRecord_s00bb_f630*)planet)->FUN_00c72dd0(node);
+        ((PlanetCls*)planet)->FUN_00c72dd0(node);
     }}
 
 // @ 0x00bbff40
@@ -1833,7 +1842,7 @@ void FUN_00bbff40(void* planet)
         c->v48(o->mpNoun);
         if (o->mState > 0) {
             if (c->m1ec <= 3)
-                c->FUN_00bff6e0(c->v4c());
+                ((CommodityNode*)c)->FUN_00bff6e0(c->v4c());
         } else {
             ((cCommunity_s00bf_d9f0*)c)->SetState(o->mState);
         }

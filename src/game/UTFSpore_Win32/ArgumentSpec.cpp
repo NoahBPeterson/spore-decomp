@@ -17,6 +17,9 @@
 #include "eastl/vector.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include <string.h>
+struct ByteVec {  // defined in SPGonzago/_at_00420000.cpp
+    void push_back(unsigned char const&);  // 0x00421080
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 using EA::ArgScript::cArgInfo;
@@ -430,7 +433,6 @@ struct ArgStrExt : eastl::string8 {                 // ctor and dtor both out of
 };
 
 struct PushTarget {
-    void PushByte(const char* p);       // 0x00421080
     void PushUInt(const uint32_t* p);   // 0x00454860
     void PushFloat(const float* p);     // 0x004547f0
     __declspec(noalias) void PushDouble(const double& p);   // 0x005016f0
@@ -1333,7 +1335,7 @@ tArgError cArgumentSpec::ParseVectorArgument(const cArgInfo& ai, const char* str
     case EA::ArgScript::kTypeBool:
         if (ai.mLocation) {
             bool b = atol(str) != 0;
-            static_cast<PushTarget*>(ai.mLocation)->PushByte(reinterpret_cast<const char*>(&b));
+            static_cast<PushTarget*>((ByteVec*)(ai.mLocation))->push_back(reinterpret_cast<const char*>(&b));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeInt32:
@@ -1377,7 +1379,7 @@ tArgError cArgumentSpec::ParseVectorArgument(const cArgInfo& ai, const char* str
     case EA::ArgScript::kTypeBool:
         if (ai.mLocation) {
             bool b = parser->ParseBool(str);
-            static_cast<PushTarget*>(ai.mLocation)->PushByte(reinterpret_cast<const char*>(&b));
+            static_cast<PushTarget*>((ByteVec*)(ai.mLocation))->push_back(reinterpret_cast<const char*>(&b));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeInt32:

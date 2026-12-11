@@ -10,6 +10,10 @@
 #include <intrin.h>
 #include <math.h>
 #include "SP/Accessor.h"
+namespace SP { struct cTerrainSphereConfig; }
+namespace SP { struct cTerrainSphere {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTerrainSphereConfig* GetConfigPtr();  // 0x00a09f50
+}; }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
 void AudioSetEvent1(void*, int);  // 0x009fbd50
@@ -142,7 +146,6 @@ struct RollList {
     float   mCyclePhase;                                           // +0x008
     uint8_t pad00c[0x024 - 0x00c];
     footstep_event_list mEvents;                                   // +0x024
-    int* End();                                                    // 0x00a09f50
     footstep_event_list* get_events();                             // 0x00a09f50
     uint8_t pad02c[0x0a8 - 0x02c];
 };
@@ -522,7 +525,7 @@ uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint3
             iface->SetFloat(0x39fa0c4, len + len);
         }
         {
-            int* p = creature->mAnimData.End();
+            int* p = ((SP::cTerrainSphere*)&creature->mAnimData)->GetConfigPtr();
             iface->SetInt(0x39fa0b8, (p[1] - *p) / 0x108);
         }
         iface->SetInt(0x39fa0ab, bone->mpStaticData->mFootStepType);

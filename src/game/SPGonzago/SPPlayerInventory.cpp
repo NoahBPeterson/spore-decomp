@@ -33,6 +33,17 @@ extern "C" char g_1579ed8[];
 #include <string.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct FieldVec;
+namespace SP { class cSPPalettePage_s005c_1d70; }
+namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defined in UTFSpore_Win32/EASharedLibrary.cpp
+    EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>* erase(EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*, EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*);  // 0x005c2170
+}; }
+struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    int GetFields(FieldVec&);  // 0x00695960
+};
+namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+    void* f5180(int);  // 0x01005180
+}; }
 namespace SP { void* GetSpaceEconomyTuning(); }  // 0x0102f810
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
@@ -50,7 +61,6 @@ struct cVarListSerializer
     u32  mData[0xa14 / 4];                          // +0x000
     void Ctor(void* inst, void* dat, int tag);      // 0x692f90
     char Serialize(void* stream);                   // 0x692900
-    int  GetFields(void* fieldVec);                 // 0x695960
 };
 struct VecPtr { void* mBegin; void* mEnd; void* mCap; void Destroy(); };   // 0x5c7f10
 struct ToolObj                                     // ref-counted tool instance
@@ -215,7 +225,6 @@ struct cItemVec {                       // sp_ref_vector<T>
     cInvItem** mCap;                    // +0x08
     void FUN_00d01790(u32 n);                               // 0x00d01790
     void FUN_00f14270(cInvItem** end, cInvItem** val);      // 0x00f14270
-    void FUN_005c2170(cInvItem** first, cInvItem** last);   // 0x005c2170
 };
 struct cFillEntry {                     // 12-byte FillEntry
     void* m0; u32 m4; u32 m8;
@@ -238,7 +247,7 @@ struct cEventLog {
 };
 struct cVecElem { u8 pad00[0x1c]; u32 m1c; u32 m20; };
 struct cVec { u8 pad00[0x0c]; cVecElem* mpElems; void resize(u32 n); };  // IntVector
-struct cSimGame { void* FUN_01005180(u32 n); };                     // 0x01005180
+struct cSimGame { };                     // 0x01005180
 struct cToolSetObj { void Assign(void* src); };                     // 0x00c70110
 struct cObj508 {
 virtual void a00();
@@ -351,7 +360,6 @@ struct ToolVector {
     cRefCounted* mpBegin;                                    // +0x00
     cRefCounted* mpEnd;                                      // +0x04
     cRefCounted* mpCapacity;                                 // +0x08
-    cRefCounted* __thiscall erase(cRefCounted* first, cRefCounted* last); // 0x005c2170
 };
 struct cRefCounted {
     virtual void Dtor();                 // vt[0]
@@ -630,12 +638,12 @@ int __fastcall WriteAsText(GameData* ecx_this, void* edx, void* host)
 
     cVarListSerializer s1;
     s1.Ctor(ecx_this, (void*)g_1579ed8, 0x1a80d26);
-    int b = s1.GetFields(host);
+    int b = ((VarListSerializer*)&s1)->GetFields(host);
     int ab = a + b;
 
     cVarListSerializer s2;
     s2.Ctor(ecx_this, (void*)g_15b5ed8_s00ff_3190, 0x1a80d26);
-    int c = s2.GetFields(host);
+    int c = ((VarListSerializer*)&s2)->GetFields(host);
 
     return c + ab;
 }
@@ -821,7 +829,7 @@ void cSPPlayerInventory::FUN_00ff45e0(cFillEntry* entry)
         g_16e0d08->m14 = local;
         ((cEventLog*)SP::EventLog())->PostFeedbackEvent(0x15e1a624, 0x131a9f54, 0, 0, 1, 0);
     }
-    cVec* vec = (cVec*)((cSimGame*)SP::SpaceGameGet())->FUN_01005180(0xf);
+    cVec* vec = ((SP::cSPSimulatorSpaceGame*)(cVec*)((cSimGame*)SP::SpaceGameGet()))->f5180(0xf);
     vec->resize(9);
     vec->mpElems->m1c = (u32)entry->m0;
     vec->mpElems->m20 = 0;
@@ -1001,7 +1009,7 @@ void cSPPlayerInventory::UseToolSet(u32 set)
     ((cPropMgr*)pm)->q2c(0x59252ee9, 0x30608f0b, (void**)&prop);
     if (prop == 0) return;
     if (prop->p1c(set) == 0) return;
-    mInventoryItems.FUN_005c2170(mInventoryItems.mBegin, mInventoryItems.mEnd);
+    ((eastl::sp_ref_vector<SP::cSPPalettePage_s005c_1d70>*)((eastl::sp_ref_vector<SP::cSPPalettePage_s005c_1d70>*)&mInventoryItems))->erase(mInventoryItems.mBegin, mInventoryItems.mEnd);
     ((cSpaceInvBase*)this)->w94(10);
     void* tm = SP::ToolManager();
     if (tm != 0) ((cToolMgr*)tm)->r00();
@@ -1138,7 +1146,7 @@ bool __thiscall cPlayerInventory_s00ff_4d50::Read(SP::cIObjectDatabaseIStream* s
     ToolVector* tools = &mUnlockableTools;
     cRefCounted* first = tools->mpBegin;
     cRefCounted* last = tools->mpEnd;
-    tools->erase(first, last);
+    ((eastl::sp_ref_vector<SP::cSPPalettePage_s005c_1d70>*)tools)->erase(first, last);
 
     EA::ResourceMan::Record* stream = s->GetRecord();
     EA::IO::IStream* value = stream->GetStream();

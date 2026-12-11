@@ -11,6 +11,9 @@
 #include <math.h>
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
+    void OnNotify(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00e186d0
+}; }
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -152,7 +155,6 @@ public:
     CFeedItem*  mpSelected;     // +0xd4
 
     void InitBase_00e18bb0();
-    void FUN_00e186d0(void* a, void* b, void* c, void* d);   // 0x00e186d0 (cUIMissionCardPanel::OnNotify)
     void OnWinProcAdd_010829f0(int arg);
     void BaseDestroy_00e18810();
     void BaseDestroy2_00e18980();
@@ -218,7 +220,7 @@ void __fastcall FUN_010646f0(void* self, void* /*edx*/)
 void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void* a4, void* a5)
 {
   char* p = (char*)self;
-  ((cEmpire*)p)->FUN_00e186d0(a2, a3, a4, a5);
+  ((SP::cUIMissionCardPanel*)p)->OnNotify(a2, a3, a4, a5);
   *(u8*)(p + 0x40) = 0;
   *(u32*)(p + 0x44) = 0;
 

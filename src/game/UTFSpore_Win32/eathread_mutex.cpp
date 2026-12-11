@@ -16,6 +16,9 @@
 #include "EA/Thread/Thread.h"
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Thread { struct Semaphore {  // defined in UTFSpore_Win32/eathread_semaphore.cpp
+    int Post(int);  // 0x00922740
+}; } }
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 
 // ---- items of slice s009215c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -115,7 +118,6 @@ public:
     Semaphore_s0092_15c0(const SemaphoreParameters* p, bool bDefault);  // 0x00922820
     bool Init(const SemaphoreParameters* p);            // 0x00922620
     int  Wait(unsigned const& timeout);                 // 0x00922690
-    int  Post(int n);                                   // 0x00922740
 };
 }
 }
@@ -241,7 +243,7 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
             n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
             mConditionData.mnWaitersToUnblock += n;
             mConditionData.mUnblockLock.Unlock();
-            mConditionData.mSemaphoreBlockQueue.Post(n);
+            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
             return true;
         }
         ++mConditionData.mnWaitersToUnblock;
@@ -265,7 +267,7 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
             n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
             mConditionData.mnWaitersToUnblock = n;
             mConditionData.mUnblockLock.Unlock();
-            mConditionData.mSemaphoreBlockQueue.Post(n);
+            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
             return true;
         }
         mConditionData.mnWaitersToUnblock = 1;
@@ -273,7 +275,7 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
     }
     _InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, -1);
     mConditionData.mUnblockLock.Unlock();
-    mConditionData.mSemaphoreBlockQueue.Post(n);
+    ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
     return true;
 }
 }}  // namespace EA::Thread

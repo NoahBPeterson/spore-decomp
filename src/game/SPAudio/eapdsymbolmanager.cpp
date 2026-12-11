@@ -329,7 +329,7 @@ public:
     bool  ClearClasses();                                                                // 0xa66d60
     bool  FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out);                         // 0xa66de0
     bool  Unbind(uint32_t key, const char*, void* value);                                          // 0xa66e30
-    void  VguiBind(uint32_t a, uint32_t b, uint32_t c);                                  // 0xa66e30 (3-arg wrapper)
+    bool Unbind(unsigned int, char const*, void*);                                  // 0xa66e30 (3-arg wrapper)
     __declspec(noinline) void* BindX(EA::Audio::Eapd::t_symbol s);                       // 0xa66ec0
     __declspec(noinline) EA::Audio::Eapd::t_pd* FindByClass(uint32_t key, const char* name, EA::Audio::Eapd::t_class* cls); // 0xa66f10
     __declspec(noinline) void  SendBang(EA::Audio::Eapd::t_symbol s);                    // 0xa66f70
@@ -1421,7 +1421,7 @@ void SymbolManager::BindingsTypedmessDispatch(uint32_t a, uint32_t, uint32_t c, 
 // @ 0x00a671b0
 void sys_vgui(uint32_t a, uint32_t b, uint32_t c)
 {
-    GetSymbolManager()->VguiBind(a, b, c);
+    GetSymbolManager()->Unbind(a, b, c);
 }
 
 // @ 0x00a671d0

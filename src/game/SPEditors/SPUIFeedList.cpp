@@ -13,6 +13,10 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "EA/UTFWin/IWindow.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
+};
 int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
 namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
@@ -156,7 +160,6 @@ static inline void AssignRef(void** slot, void* v) {
     }
 }
 struct ThLayout {                                    // cSPUILayout
-    void* FindWindowByID(unsigned id, char recurse); // 0x008105b0
     char  Init(const void* key, char a, int id);     // 0x008120d0
     char  SetParentWin(void* parent, char a, int id);// 0x008121b0
     void  SetReloadCallback(void* fn, void* ctx);    // 0x00810090
@@ -611,9 +614,9 @@ void FUN_00663680(char* p, int layout, char reload)
     (void)layout;
 
     AssignRef((void**)(p + 0x2c),
-              ((ThLayout*)*(void**)(p + 0x20))->FindWindowByID(0xf3c6dc19, 1));
+              ((cSPUILayout*)*(void**)(p + 0x20))->FindWindowByID(0xf3c6dc19, 1));
     AssignRef((void**)(p + 0x30),
-              ((ThLayout*)*(void**)(p + 0x20))->FindWindowByID(0xf3c6d819, 1));
+              ((cSPUILayout*)*(void**)(p + 0x20))->FindWindowByID(0xf3c6d819, 1));
     if (*(void**)(p + 0x2c)) SetWindowAreaToParent((UIWindowInterface*)(*(void**)(p + 0x2c)));
     if (*(void**)(p + 0x30))
         (*(FnThVp)Vslot(*(void**)(p + 0x30), 0x104))(*(void**)(p + 0x30), p);

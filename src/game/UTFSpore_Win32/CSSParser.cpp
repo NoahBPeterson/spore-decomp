@@ -14,6 +14,10 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+namespace eastl { struct allocator_s0057_e480; }
+namespace eastl { struct basic_string_s0057_e480<wchar_t, eastl::allocator_s0057_e480> {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void trim();  // 0x0057eda0
+}; }
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };
@@ -153,7 +157,6 @@ static inline void SwapPtr(wchar_t*& a, wchar_t*& b)
 }
 
 struct cWideString : public eastl::basic_string<wchar_t, eastl::allocator> {
-    void trim();                                                              // 0x0057eda0
 
     void swap(cWideString& x)
     {
@@ -547,7 +550,7 @@ struct CSSTokenReader {
     char    MatchDigitPush(int);                                              // 0x008f3a10
     void    MatchDigitsPush(int);                                             // 0x008f3a40
     char    MatchDigitPushPred(const Once&);                                  // 0x008f3a10
-    void    MatchDigitsPushPred(const Once&);                                 // 0x008f3a40
+    void MatchDigitsPush(int);                                 // 0x008f3a40
     __declspec(noinline) char MatchEscape();                                  // 0x008f3a80
     char    MatchIdent();                                                     // 0x008f3c40
     template <class T> char MatchString(T c);                                 // 0x008f3d20
@@ -1653,9 +1656,9 @@ bool CSSParser::Advance()
         return true;
     }
     if (mReader.MatchCharPush(L'-') || mReader.MatchDigitPushPred(digitPred)) {
-        mReader.MatchDigitsPushPred(digitPred);
+        mReader.MatchDigitsPush(digitPred);
         if (mReader.MatchCharPush(L'.'))
-            mReader.MatchDigitsPushPred(digitPred);
+            mReader.MatchDigitsPush(digitPred);
         mToken = TokenNumber;
         return true;
     }
@@ -1726,7 +1729,7 @@ bool CSSParser::Advance()
         case L'.':
             ((wstring*)&mReader.mMatchText)->push_back(ch);
             if (mReader.MatchDigitPushPred(digitPred)) {
-                mReader.MatchDigitsPushPred(digitPred);
+                mReader.MatchDigitsPush(digitPred);
                 mToken = TokenNumber;
                 return true;
             }
@@ -1740,9 +1743,9 @@ bool CSSParser::Advance()
         case L'+':
             ((wstring*)&mReader.mMatchText)->push_back(ch);
             if (mReader.MatchDigitPushPred(digitPred)) {
-                mReader.MatchDigitsPushPred(digitPred);
+                mReader.MatchDigitsPush(digitPred);
                 if (mReader.MatchCharPush(L'.'))
-                    mReader.MatchDigitsPushPred(digitPred);
+                    mReader.MatchDigitsPush(digitPred);
                 mToken = TokenNumber;
                 return true;
             }
@@ -1951,7 +1954,7 @@ bool CSSParser::MatchURL()
                         r->mpScanPos += 1;
                     }
                 }
-                mReader.mMatchText.trim();
+                ((eastl::basic_string_s0057_e480<wchar_t, eastl::allocator_s0057_e480>*)&mReader.mMatchText)->trim();
             }
 
             mTokenValue.swap(mReader.mMatchText);

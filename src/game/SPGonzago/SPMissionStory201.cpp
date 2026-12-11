@@ -29,6 +29,22 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { class cTribe; }
+namespace eastl { class allocator; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct SimOrnament {  // defined in SPGonzago/_at_00c60000.cpp
+    void SetStyleModel(int, void*, int);  // 0x00c6f770
+};
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct cFillEntry;
@@ -82,7 +98,6 @@ struct cSPSimulatorSpaceGame {
   Inventory* GetPlayerInventory(); // 0x00a1ad60
 };
 struct cGameNounManager_s00c5_e260 {
-  void* GetPlayerTribe();          // 0x00bfc5f0
 };
 struct TribeObj {
 };
@@ -161,7 +176,6 @@ void* FUN_01021370();               // 0x01021370
 int   FUN_01021240();               // 0x01021240
 int   FUN_01021080();               // 0x01021080
 struct HomePlanetObj {
-  int FUN_00b8de30();               // 0x00b8de30
 };
 void __fastcall MissionBaseCtor(void* self);
 // ---- items of slice s00c5e260 end
@@ -172,7 +186,6 @@ public:
     unsigned short* mpBegin;      // +0x00
     unsigned short* mpEnd;        // +0x04
     unsigned short* mpCapacity;   // +0x08
-    void assign(const unsigned short* first, const unsigned short* last);  // 0x00423650
 };
 struct cPlanet {
 virtual void v000();
@@ -300,7 +313,7 @@ static bool TagNameHelper(cPlanet* planet, wstring* out)
 {
     wstring* name = planet->GetName();
     if (name != out)
-        out->assign(name->mpBegin, name->mpEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(name->mpBegin, name->mpEnd);
     return true;
 }
 // ---- items of slice s00c5f530 end
@@ -384,7 +397,6 @@ struct cGameNoun {
     cNounPropertyList mPropList;    // +0x70
     uint8_t padA4[0x148 - 0xa4];
     cNounFlagBlock mFlagBlock;      // +0x148
-    void FUN_00c6f770(uint32_t type, int32_t arg2, int32_t arg3);  // 0x00c6f770
 };
 struct cGameNounManager_s00c6_02b0 {
     cGameNoun* CreateNoun(uint32_t type);   // 0x00b20c60
@@ -417,7 +429,6 @@ struct cSPSimulatorSpaceGame_s00c6_02b0 {
     uint8_t pad44[0x54 - 0x44];
     void* mpAvatar;                         // +0x54
     cPlayerInventory* GetPlayerInventory(); // 0x00a1ad60
-    void* GetAvatar();                      // 0x00b1fdb0
 };
 struct cActionTarget {
     uint8_t mOpaque[0x20];          // +0x00
@@ -605,7 +616,7 @@ void Mission::FUN_00c5eed0(int arg)
     return;
   case 2: {
     void* p = FUN_01021370();
-    int a = ((HomePlanetObj*)p)->FUN_00b8de30();
+    int a = ((cBioElemSort*)p)->SortBanners();
     int b = FUN_01021240();
     if (a == b && FUN_01021080() != 2)
       GetText(0xed4b67a7, arg);
@@ -637,7 +648,7 @@ void Mission::FUN_00c5efb0(int arg)
     return;
   case 2: {
     void* p = FUN_01021370();
-    int a = ((HomePlanetObj*)p)->FUN_00b8de30();
+    int a = ((cBioElemSort*)p)->SortBanners();
     int b = FUN_01021240();
     if (a == b && FUN_01021080() != 2)
       GetText(0xc404af28, arg);
@@ -695,7 +706,7 @@ int Mission::FUN_00c5f150()
 void FUN_00c5f190()
 {
   FUN_00c47a10();
-  ((SP::cSPBadgeManager*)((cGameNounManager_s00c5_e260*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x11, 1);
+  (((SP::cGameNounManager*)(SP::cSPBadgeManager*)((cGameNounManager_s00c5_e260*)SP::SpaceGameGet()))->GetPlayerTribe())->FUN_00fe5430(0x11, 1);
 }
 
 // @ 0x00c5f1b0
@@ -942,7 +953,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
     case kMsgTerraformStep: {
         cPlanet_s00c6_02b0* pMessagePlanet = ((cMessage*)arg)->mpPlanet;
         if (mpScannedPlanet == pMessagePlanet) {
-            if (((cSPSimulatorSpaceGame_s00c6_02b0*)SP::SpaceGameGet())->GetAvatar()) {
+            if (((SP::cGameNounManager*)SP::SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
                 int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
@@ -952,7 +963,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                         pPlanet->mFlags &= ~1u;
                         cGameNoun* pNoun = ((cGameNounManager_s00c6_02b0*)SP::NounManager())->CreateNoun(0x018c88e4);
                         if (pNoun) {
-                            pNoun->FUN_00c6f770(0x0611a05f, -1, 0);
+                            ((SimOrnament*)pNoun)->SetStyleModel(0x0611a05f, -1, 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
                             float* pValue;
                             pNoun->mPropList.SetValue(
@@ -964,7 +975,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
             }
             ((SP::cSPMissionManager*)GetMissionManager())->FUN_00febf20(Mission());
         } else if (Mission()->GetTargetPlanet() == pMessagePlanet) {
-            if (((cSPSimulatorSpaceGame_s00c6_02b0*)SP::SpaceGameGet())->GetAvatar()) {
+            if (((SP::cGameNounManager*)SP::SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
                 int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
@@ -975,7 +986,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                         pPlanet->mFlags &= ~1u;
                         cGameNoun* pNoun = ((cGameNounManager_s00c6_02b0*)SP::NounManager())->CreateNoun(0x018c88e4);
                         if (pNoun) {
-                            pNoun->FUN_00c6f770(0x0611a05e, -1, 0);
+                            ((SimOrnament*)pNoun)->SetStyleModel(0x0611a05e, -1, 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
                             float* pValue;
                             pNoun->mPropList.SetValue(

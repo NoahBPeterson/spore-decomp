@@ -12,6 +12,18 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace Audio { class Command_s00a0_f350; } }
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+public:
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
+struct CmdQueue {  // defined in SPAudio/AudioCommandQueue.cpp
+    EA::Audio::Command_s00a0_f350* BeginRead();  // 0x00a0f9f0
+};
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+};
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
@@ -81,7 +93,6 @@ struct PackedFileRef {
     u32 GetAccessFlags();   // 0x00ff0420
 };
 struct DbHandleRef {
-    PackedFileRef* GetPackedFile();   // 0x00a0f9f0
 };
 void* __cdecl MemCopyBytes(void*, const void*, u32);                                  // 0x011e0744
 
@@ -100,7 +111,6 @@ struct AtmosphereObj {
 };
 
 struct RelMgr2 {
-    float GetRelationship(void* a, void* b, int c);                                   // 0x00d00a10
 };
 
 struct RelMgr {
@@ -112,7 +122,6 @@ struct AutoRef {
 };
 
 struct NounManager {
-    void* GetAvatar();                                                                // 0x00b1fdb0
 };
 
 struct TerrainMapSet {
@@ -635,7 +644,7 @@ void Prim::Update0(float dt, u32 id)
     LivingUniverse* lu = (LivingUniverse*)GetActiveStar();
     if (lu == 0)
         return;
-    void* avatar = lu->mpNounMgr->GetAvatar();
+    void* avatar = ((SP::cGameNounManager*)lu->mpNounMgr)->GetAvatar();
     EmpireObj* empire = (EmpireObj*)GetPlayerEmpire();
     void* owner = empire->mpAvatar;
     bool isOwner = (avatar == owner);
@@ -650,7 +659,7 @@ void Prim::Update0(float dt, u32 id)
         return;
     if (SP::RelationshipManager() == 0)
         return;
-    *(float*)&this->m28 = ((RelMgr2*)SP::RelationshipManager())->GetRelationship(avatar, owner, 0);
+    *(float*)&this->m28 = ((RelBook*)SP::RelationshipManager())->GetRel(avatar, owner, 0);
 }
 
 // 0x00ea55b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ea55b0/s00ea55b0.cpp
@@ -945,7 +954,7 @@ void Prim::Update10(float dt, u32 id)
     NounManager* nm = (NounManager*)SP::NounManager();
     if (nm == 0)
         return;
-    void* av = nm->GetAvatar();
+    void* av = ((SP::cGameNounManager*)nm)->GetAvatar();
     if (av == 0)
         return;
     struct V3 { float x, y, z; };
@@ -1009,7 +1018,7 @@ bool cMixMode::Start()
                 ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, b, a * 4);
 
             u32 h = ((Fnu0)VT(sys, 0x64))(sys);
-            u32 flags = ((DbHandleRef*)(size_t)h)->GetPackedFile()->GetAccessFlags();
+            u32 flags = ((CmdQueue*)(size_t)h)->BeginRead()->GetAccessFlags();
             mb70 = (flags != 0);
             if (mb70)
                 ((Fn0)VT(sys, 0x58))(sys);

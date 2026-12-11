@@ -66,6 +66,41 @@ char gICBMProjectileSerializerList[0x78];   // zero-initialized serializer table
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct OwnerObj;
+struct cGameData_s00bd_a190;
+namespace SP { class cCivilization; }
+namespace SP { class cGameData; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+    SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
+}; }
+namespace SP { struct cSPSpaceToolData {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetMuzzleEffectID() const;  // 0x0104bf10
+}; }
+struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
+    void FUN_00ac0450();  // 0x00ac0450
+};
+namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+struct cTribeTool {  // defined in SPGonzago/SPBuildings.cpp
+    void bcc7e0(int);  // 0x00bcc7e0
+};
+struct cVehicle {  // defined in SPGonzago/SPBuildings.cpp
+    void bcd130(int);  // 0x00bcd130
+};
+struct cCulturalTarget_s00bd_a190 {  // defined in SPGonzago/SPCity.cpp
+    bool RemoveAttacker(cGameData_s00bd_a190*);  // 0x00bdad60
+};
+struct SimData {  // defined in SPGonzago/SPCity.cpp
+    bool AddOwner(OwnerObj*);  // 0x00be0fc0
+};
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set3(float*);  // 0x00c88670
+};
+namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -362,19 +397,12 @@ typedef float          f32;
 #define VT(p)   (*(void***)(p))
 #define MOPS(p) ((COps*)(p))
 struct COps {
-    void  FUN_00c88670(u32);                          // 0x00c88670 Simulator::cCommunity::func54h
     void  FUN_00c3f160(s32, f32);                     // 0x00c3f160 cInteractableObject::SetEffectId
-    void  FUN_00c8b2e0();                             // 0x00c8b2e0
-    void  FUN_00ac0450();                             // 0x00ac0450
     void  FUN_00bc3130();                             // 0x00bc3130 SP::cSPTimer::Restart
     void  FUN_00b638b0();                             // 0x00b638b0 SP::cGonzagoTimer::~cGonzagoTimer
     void  FUN_00c8a420();                             // 0x00c8a420
     f32   FUN_0104be40();                             // 0x0104be40 SP::cSPSpaceToolData::GetDamageRadius
     u32   FUN_00ce6950();                             // 0x00ce6950 cStarRecordRef::GetCommContext
-    void  FUN_00be0fc0(u32);                          // 0x00be0fc0
-    void  FUN_00bdad60(u32);                          // 0x00bdad60
-    void  FUN_00bcc7e0(u32);                          // 0x00bcc7e0
-    void  FUN_00bcd130(u32);                          // 0x00bcd130
     u32   FUN_008e7f80();                             // 0x008e7f80 SP::cCombatant::GetDamageState
     u8    FUN_00b35d30(u32, f32, void*, u32);         // 0x00b35d30
     void* FUN_00b7f250();                             // 0x00b7f250 SP::BuildSurfaceOrientation2
@@ -732,7 +760,6 @@ public:
     void   F_18660();                       // 0x00b18660  SP::cGameData::cGameData
     void   F_c43860();                      // 0x00c43860
     void   F_c432e0();                      // 0x00c432e0
-    void   F_184c0();                       // 0x00b184c0  SP::cGameData::~cGameData
     int    F_b7e3e0();                      // 0x00b7e3e0
     void*  F_b25f40();                      // 0x00b25f40
     void   F_0041cb40(void*);               // 0x0041cb40  rw::math::Matrix3::Assign
@@ -1772,8 +1799,6 @@ int     __cdecl GetPlayerEmpireOrMinus1();                      // 0x00b1f9d0
 unsigned __cdecl RandomUint32Uniform(unsigned range);           // 0x00a68fb0 (this=gRandom)
 struct Obj_s00cb_a050 {
     int      m_8e7f80();                     // 0x008e7f80  damage state (this+0x34)
-    void     m_b225d0(void* pNoun);          // 0x00b225d0  cGameNounManager::RemoveNoun
-    void*    m_b25f40(void* pOwner);         // 0x00b25f40  noun lookup by owner
     bool     m_b81f90(Vector3* p);           // 0x00b81f90  IsPositionBelowSurface
     void     m_bfc460(int a);                // 0x00bfc460  store a at this+0x34
     Vector3* m_position();                   // vftable slot 0x2c
@@ -2731,7 +2756,6 @@ struct cSpaceToolData_s00cc_15b0 {
     virtual const ResourceKey* GetToolKey();                  // +0x18
     uint32_t pad04[(0x114 - 4) / 4];
     void* mp114;                                              // +0x114
-    uint32_t GetEffectID();                                   // 0x0104bf10
 };
 struct cSPTimer_s00cc_15b0 {
     uint32_t mData[8];
@@ -3605,7 +3629,7 @@ void cSpaceDefenseMissile::RemoveOwner()
 // @ 0x00cb5620
 void cCommunity::FUN_00cb5620(u32 a1)
 {
-    MOPS(this)->FUN_00c88670(a1);
+    ((VecThing*)MOPS(this))->Set3((float*)a1);
     void* obj = mpInteractable;
     if (obj != 0) {
         f32 k = gF_0157d350;
@@ -3638,8 +3662,8 @@ void cDefaultBeamProjectile::RemoveOwner()
         mpGameDataOwner.mpObject = 0;
         owner->Release();
     }
-    MOPS(mPad034)->FUN_00c8b2e0();
-    MOPS(mPad11c)->FUN_00ac0450();
+    ((Simulator::cSpatialObject*)MOPS(mPad034))->sub_b2e0();
+    ((cInteractionTarget*)MOPS(mPad11c))->FUN_00ac0450();
 }
 
 // @ 0x00cb56f0
@@ -3993,15 +4017,15 @@ void cDefaultAoEArea::FUN_00cb6090()
         u32 r = 0;
         if (q != 0)
             r = ((u32 (__thiscall*)(void*, u32))VT(q)[0xb8 / 4])(q, 0x17f243b);
-        MOPS(a)->FUN_00be0fc0(r);
+        ((SimData*)MOPS(a))->AddOwner((OwnerObj*)r);
         return;
     }
     if (b != 0) {
-        MOPS(b)->FUN_00bcc7e0(1);
+        ((cTribeTool*)MOPS(b))->bcc7e0(1);
         return;
     }
     if (c != 0)
-        MOPS(c)->FUN_00bcd130(1);
+        ((cVehicle*)MOPS(c))->bcd130(1);
 }
 
 // @ 0x00cb61d0
@@ -4039,15 +4063,15 @@ void cDefaultAoEArea::FUN_00cb61d0()
         u32 r = 0;
         if (q != 0)
             r = ((u32 (__thiscall*)(void*, u32))VT(q)[0xb8 / 4])(q, 0x17f243b);
-        MOPS(a)->FUN_00bdad60(r);
+        ((cCulturalTarget_s00bd_a190*)MOPS(a))->RemoveAttacker(r);
         return;
     }
     if (b != 0) {
-        MOPS(b)->FUN_00bcc7e0(0xffffffff);
+        ((cTribeTool*)MOPS(b))->bcc7e0(0xffffffff);
         return;
     }
     if (c != 0)
-        MOPS(c)->FUN_00bcd130(0xffffffff);
+        ((cVehicle*)MOPS(c))->bcd130(0xffffffff);
 }
 
 // @ 0x00cb6310
@@ -5285,7 +5309,7 @@ void* TObj::_virtual_dtor(uint8_t deleteFlags)
     TObj* sub = (TObj*)((char*)this + 0x34);
     *(uint32_t*)((char*)this + 0x504) = (int)&g_vft_145dca8;
     sub->F_c432e0();
-    ((TObj*)this)->F_184c0();
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
     if ((deleteFlags & 1) != 0) {
         operator delete[](this);
     }
@@ -5648,7 +5672,7 @@ void SP::cCombatant_s00cb_a050::TakeHit(float f, int a, int b, int c, int d)
     if (after == 2 && before != 2) {
         SP::cSpaceDefenseMissile_s00cb_a050* pMissile = (SP::cSpaceDefenseMissile_s00cb_a050*)((char*)this - 0x518);
         pMissile->Explode();
-        ((Obj_s00cb_a050*)SP::NounManager())->m_b225d0(pMissile);
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(pMissile);
     }
 }
 
@@ -5746,7 +5770,7 @@ void SP::cCulturalProjectile_s00cb_a050::Explode()
             Obj_s00cb_a050* pNoun = (Obj_s00cb_a050*)((void* (__cdecl*)(uint32_t))0x00b3d300)(owner);
             cHitObject* pHit = 0;
             if (pNoun)
-                pHit = (cHitObject*)pNoun->m_b25f40(pNoun);
+                pHit = (cHitObject*)((SP::cGameNounManager*)pNoun)->GetCivilizationById(pNoun);
             if (pHit) {
                 Vector3 tp = pHit->mPosition;
                 ((Fn_v_pi)VTSLOT(pOut, 0x44))(pOut, 3);
@@ -7378,7 +7402,7 @@ bool cDefaultToolProjectile_s00cc_15b0::UpdateBombPhase1()
     float t = (float)timer->GetElapsedTime() * 0.001f;
     if (20.0f > t) {
         if (mpEffect == 0) {
-            uint32_t effectID = mpTool->GetEffectID();
+            uint32_t effectID = ((SP::cSPSpaceToolData*)mpTool)->GetMuzzleEffectID();
             cEffectsManager_s00cc_15b0* effects = (cEffectsManager_s00cc_15b0*)SP::EffectsManager();
             if (mpEffect) {
                 IVisualEffect* e = mpEffect;

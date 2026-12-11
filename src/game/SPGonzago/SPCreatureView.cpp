@@ -20,6 +20,18 @@ extern "C" char g_16c45b4[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct cPropertyList {  // defined in SPGonzago/SPCastingManager.cpp
+    unsigned int GetModificationCount() const;  // 0x006237a0
+}; }
+struct MatOwner {  // defined in SPEngine/_at_006b0000.cpp
+    void SetB(int, int);  // 0x006ba840
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* e580();  // 0x00c0e580
+};
+struct cCreatureFactory {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* FUN_00c201a0(char, void*, void*);  // 0x00c201a0
+};
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace SP { class cPropertyList; }
@@ -101,7 +113,6 @@ public:
     bool FUN_00c0b780();                             // 0x00c0b780
     bool FUN_00c0b7a0();                             // 0x00c0b7a0
     bool FUN_00c0c0e0();                             // 0x00c0c0e0
-    void FUN_00c201a0(bool v, u32 a, u32 b);         // 0x00c201a0
 };
 class cEffect {
 public:
@@ -185,7 +196,6 @@ struct Transform {
     float scale;
     Mat3  rot;
     Transform();                                  // 0x00409930
-    void SetB(const Vec3& up, const Vec3& dir);   // 0x006ba840 (MatOwner::SetB)
     void SetPosition(const Vec3& v) { flags |= 4; ++count; pos = v; }
     void SetScale(float s) { scale = s; ++count; }
 };
@@ -200,7 +210,6 @@ extern Vec3  gZeroVec;            // 0x016c4bd8
 void* FUN_00e8bca0(void* self, void* tracked);   // 0x00e8bca0
 void  FUN_00e92a10(void* c);       // 0x00e92a10
 struct cPropertyList_s00e8_c120 {
-    int GetModificationCount();       // 0x006237a0
 };
 struct cTerrainRecord {
     char pad[0x30];
@@ -352,10 +361,8 @@ public:
     bool mbF90;                                   // +0xf90
 
     void SetLOD(int lod);                         // 0x00c0c300
-    const Vec3* GetBasePosition();                // 0x00c0e580
     bool FUN_00c0c130();                          // 0x00c0c130
     bool FUN_00c0c0e0();                          // 0x00c0c0e0
-    void SetEffectParam(bool v, u32 hash, u32 id);   // 0x00c201a0
     cMsgTarget* FindEffect(u32 id);               // 0x00c14e70
     void KillEffect(u32 id, int flag);            // 0x00c17350
     bool IsInView();                              // 0x00c35d10
@@ -640,7 +647,7 @@ void SP::cCreatureView::CreatureCitizenUpdate(cCreature* p)
     UpdateInteractionEffects();
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         bool v = (p->mB62 != 0) && (p->mB5e == 0);
-        mpCreature->FUN_00c201a0(v, g_15a881c, 0x372a3c5);
+        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(v, g_15a881c, 0x372a3c5);
     }
 }
 
@@ -675,7 +682,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
     // Refresh the squared LOD radii when the terrain property list changed.
     cTerrainRecord* terrain = ((cTerrainMgr*)SP::GameModeManager())->Fn2();
     if (terrain) {
-        int mods = terrain->mpProps ? terrain->mpProps->GetModificationCount() : 0;
+        int mods = terrain->mpProps ? ((SP::cPropertyList*)terrain->mpProps)->GetModificationCount() : 0;
         int version = terrain->mVersion + mods;
         if (version != gTerrainPropVersion) {
             gTerrainPropVersion = version;
@@ -747,12 +754,12 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         if (es && Bit(es->mFlags, 14) && !Bit(es->mFlags, 18)
             && mpCreature->IsReady() && mpCreature->mbF90) {
             Transform tr;
-            Vec3 p = *mpCreature->GetBasePosition();
+            Vec3 p = *((CCM_s00c0_ddb0*)mpCreature)->e580();
             if (Vector3Equal(&p, &gZeroVec))
                 p = *mpCreature->GetPosition();
             Vec3 dir;
             PlanetModel()->FUN_00b7e3b0(&dir, &p);
-            tr.SetB(Vec3(0.0f, 0.0f, 1.0f), dir);
+            ((MatOwner*)&tr)->SetB(Vec3(0.0f, 0.0f, 1.0f), dir);
             const Vec3* w = &p;
             Vec3 surf;
             if (!mpCreature->mOnPlanet)
@@ -769,7 +776,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
     cCreatureState* cs = mpCreature->mpState;
     if (cs->mCount648 > 0) {
         bool v = mpCreature->mfE58 > 0.0f;
-        mpCreature->SetEffectParam(v, 0x5e361462, 0x73e4cdf);
+        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(v, 0x5e361462, 0x73e4cdf);
         cMsgTarget* t = mpCreature->FindEffect(0x73e4cdf);
         if (t) SEND_SCALE(t, mpCreature, GetScale);
     } else {
@@ -779,13 +786,13 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
 
     if (mpCreature->mpState->mCount69c > 0) {
         bool v = mpCreature->FUN_00c0c130();
-        mpCreature->SetEffectParam(v, 0xdca300c0, 0x77492d8);
+        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(v, 0xdca300c0, 0x77492d8);
         cMsgTarget* t = mpCreature->FindEffect(0x77492d8);
         if (t) SEND_SCALE(t, mpCreature, GetScale);
     }
 
     if (mpCreature->mpState->mCount694 > 0) {
-        mpCreature->SetEffectParam(mpCreature->mbBB0, 0xdaee4c72, 0x7e2fedf);
+        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(mpCreature->mbBB0, 0xdaee4c72, 0x7e2fedf);
         cMsgTarget* t = mpCreature->FindEffect(0x7e2fedf);
         if (t) SEND_SCALE(t, mpCreature, GetScale);
     } else {
@@ -795,7 +802,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
 
     {
         bool v = mpCreature->mbE68 && !mpCreature->mbB5E;
-        mpCreature->SetEffectParam(v, 0xc29a026f, 0x7a16140);
+        ((cCreatureFactory*)mpCreature)->FUN_00c201a0(v, 0xc29a026f, 0x7a16140);
         cMsgTarget* t = mpCreature->FindEffect(0x7a16140);
         if (t) SEND_SCALE(t, mpCreature, GetScale);
     }

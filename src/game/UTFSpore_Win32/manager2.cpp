@@ -32,6 +32,9 @@
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "eastl/list.h"
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    WindowLayout* GetFocusableAncestor(bool);  // 0x0095fc00
+};
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void SetIdentity();  // 0x0095e7a0
     void SetScaleTranslate(float const*, float const*);  // 0x0095e810
@@ -279,7 +282,6 @@ public:
     uint32_t mUserData[8];                          // +0x1ec
 
     char __thiscall AllAncestorsFocusable(int flag);     // 0x0095fbb0
-    RetailWindow* __thiscall GetFocusableAncestor(int);  // 0x0095fc00
 
     static inline RetailWindow* FromChild(ListNode* n) {
         return static_cast<RetailWindow*>(static_cast<ChildListNode*>(n));
@@ -1743,7 +1745,7 @@ void RetailWindowMgr::DetachWindow(RetailWindow* win)
         }
         if (mContexts[i].mpHiddenFocus == win) {
             if (!SetFocusSlot(i, win->mpWinParent)) {
-                RetailWindow* focusable = win->mpWinParent->GetFocusableAncestor(0);
+                RetailWindow* focusable = ((WindowLayout*)win->mpWinParent)->GetFocusableAncestor(0);
                 SetFocusSlot(i, focusable);
             }
         }

@@ -49,6 +49,10 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cVarListSerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct IntVector;
+struct cSpawner {  // defined in SPGonzago/_at_00b70000.cpp
+    int CollectLights(float*, float*, float, IntVector*, char);  // 0x00b7a4a0
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void InitWorld2(World*, unsigned int, Vec3 const*, Vec3 const*, Vec3 const*, Vec3 const*, Vec3 const*, float);  // 0x00af1610
 struct Block;
@@ -733,7 +737,6 @@ struct ObjectList {
 };
 struct cObjectManager {
     // objects whose bounds touch the capsule start..end
-    int GetObjectsInCapsule(const Vector3* start, const Vector3* end, float radius, ObjectList* out, int flags); // 0x00b7a4a0
     cCollisionMesh* GetCollisionMesh(cSpatialObject* obj);                                                       // 0x00b7c480
 };
 bool RaySphere(const Vector3* origin, const Vector3* dirScaled, float lenSq, const Vector3* center,
@@ -2689,7 +2692,7 @@ bool SweepSphereVsTerrain(const Vector3* pos, const Vector3* dir, float radius, 
     end.x = pos->x + f * dir->x;
     end.y = pos->y + f * dir->y;
     end.z = pos->z + f * dir->z;
-    int count = mgr->GetObjectsInCapsule(pos, &end, radius, &list, 0);
+    int count = ((cSpawner*)mgr)->CollectLights((float*)pos, (float*)&end, radius, (IntVector*)&list, 0);
 
     for (int i = 0; i < count; i++) {
         cSpatialObject* obj = list[i];

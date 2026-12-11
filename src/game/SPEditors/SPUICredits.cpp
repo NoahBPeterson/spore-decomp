@@ -17,6 +17,9 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
 namespace SP { class cString; }
 namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
 namespace EA { namespace ResourceMan { class Key; } }
@@ -112,7 +115,6 @@ struct Property {
   uint32_t pad00[4];
   uint16_t pad10;
   int16_t mnType;  // +0x12
-  uint32_t* GetValueUInt32();  // 0x0041ea00
 };
 }
 namespace SP {
@@ -145,7 +147,7 @@ namespace SP {
 inline bool GetPropertyUInt32(cPropertyList_s005f_e1d0* list, uint32_t id, uint32_t& value) {
   Property* prop;
   if (list && list->GetProperty(id, prop) && prop->mnType == 10) {
-    value = *prop->GetValueUInt32();
+    value = *((EA::Variant*)prop)->GetUint32();
     return true;
   }
   return false;

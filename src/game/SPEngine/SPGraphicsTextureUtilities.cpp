@@ -51,6 +51,9 @@ struct VectorBase<EA::AutoRefCount<SP::cTextureInstance>, sp_vector_allocator> {
 #include "SP/cImageDataRaw.h"
 #include "SP/cIRTTManager.h"
 #include "SP/cRenderTargetRectID.h"
+namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+    void Resume();  // 0x006909b0
+}; }
 struct PageRecord;
 PageRecord* CopyPageRecords(PageRecord*, PageRecord*, PageRecord*);  // 0x0076de80
 struct Endpoint;
@@ -298,7 +301,6 @@ struct CJob {
     void* mpCleanup;                                            // +0x24
     int Release();                                              // @ 0x00690120
     void Attach(void* d);                                       // @ 0x0068f9b0
-    void GetStatus() const;                                     // @ 0x006909b0
     void Wait();                                                // @ 0x006926b0
     bool Continuation(void* cb, void* data);                    // @ 0x0068f9f0
 };
@@ -1870,7 +1872,7 @@ bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mod
     SP::cImageDataRaw* img = rec->mOutput.p;
     *out = img;
     img->AddRef();
-    job.p->GetStatus();
+    ((SP::cJob*)job.p)->Resume();
     if (msgId == 0) {
         job.p->Wait();
         return job.p->mpReturn == rec->mOutput.p;
@@ -2155,7 +2157,7 @@ bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool as
             job.p->mpCallbackData = o;
             job.p->mThreadAffinity = 4;
             FUN_006b47a0((cJob*)job.p);
-            job.p->GetStatus();
+            ((SP::cJob*)job.p)->Resume();
             ok = true;
         }
     } else {
@@ -2225,7 +2227,7 @@ bool SP_DXTCompress(Img* image, VecDst* outImages, void* message, ICom* handler)
     d->mHandler = handler;
     MipVec* v = d->chain.p;
     outImages->Assign(v);
-    job.p->GetStatus();
+    ((SP::cJob*)job.p)->Resume();
     if (!message) {
         job.p->Wait();
         void* r = job.p->mpReturn;
@@ -2245,7 +2247,7 @@ bool BuildMipmapChain(Img* image, VecDst* outImages, void* message, ICom* handle
     d->mHandler = handler;
     MipVec* v = d->chain.p;
     outImages->Assign(v);
-    job.p->GetStatus();
+    ((SP::cJob*)job.p)->Resume();
     if (!message) {
         job.p->Wait();
         void* r = job.p->mpReturn;

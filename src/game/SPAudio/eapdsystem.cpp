@@ -6,6 +6,10 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { struct EapdMapBase {  // defined in SPAudio/_at_00a60000.cpp
+    bool HasKeyField(unsigned int, int);  // 0x00a636b0
+}; } } }
 namespace EA { namespace Audio { namespace Eapd { struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
     void MakeFloatHandler2(unsigned char);  // 0x00a64aa0
 }; } } }
@@ -475,10 +479,10 @@ public:
 
     SymbolManager();                              // 0x00a67810
     bool Init(int a, int b, int c, AllocA& alloc, AllocB& overflow, int d); // 0x00a67670
-    bool FindSym(uint32_t a, EA::Audio::Eapd::Symbol* out);                 // 0x00a66de0
+    bool FindSym(unsigned int, EA::Audio::Eapd::t_symbol*);                 // 0x00a66de0
     bool ClearClasses();                                                    // 0x00a66d60
-    void FillActiveCounts(int* a, int* b, int* c);                          // 0x00a66c60
-    void FillPeakCounts(int* a, int* b, int* c);                            // 0x00a66c90
+    void GetCurrentUsage(unsigned int*, unsigned int*, unsigned int*);                          // 0x00a66c60
+    void GetPeakUsage(unsigned int*, unsigned int*, unsigned int*);                            // 0x00a66c90
 };
 
 typedef char SymbolManagerSize[(sizeof(SymbolManager) == 0xd8) ? 1 : -1];
@@ -493,7 +497,6 @@ public:
     void Setup(int v);                            // 0x00a63490
     bool FindA(uint32_t a, uint32_t* out);        // 0x00a63860
     bool FindB(uint32_t a, uint32_t b, uint32_t* out); // 0x00a63dd0
-    bool OpC(uint32_t a, const char* b);          // 0x00a636b0
 
     NamedAllocator mAllocator;                    // +0x04
     void*          mpCallback;                    // +0x10
@@ -526,7 +529,7 @@ public:
     ~InstanceManager();                           // 0x00a66670
     bool         Init(int a, AllocA& alloc, AllocB& overflow); // 0x00a65f90
     InstanceObj* Find(uint32_t key);              // 0x00a65d60
-    bool         Shutdown();                      // 0x00a65fe0
+    bool FlushAll();                      // 0x00a65fe0
     bool         Op(uint32_t a, const char* b, uint32_t c); // 0x00a657a0
     bool         Op2(uint32_t a, uint32_t b);     // 0x00a663e0
     bool         Op3(uint32_t a, uint32_t b);     // 0x00a66410
@@ -996,9 +999,9 @@ SymbolManager::SymbolManager()
 // @ 0x00a678d0
 NOINLINE bool EapdSystemImpl::Shutdown()
 {
-    bool b = mInstanceManager.Shutdown() & 1;
-    b &= mAssetManager.Shutdown();
-    b &= mCallbackManager.Shutdown();
+    bool b = mInstanceManager.FlushAll() & 1;
+    b &= mAssetManager.FlushAll();
+    b &= mCallbackManager.FlushAll();
     b &= EA::Audio::Eapd::g_editor_free();
     b &= EA::Audio::Eapd::sys_close();
     b &= EA::Audio::Eapd::clearallclasses();
@@ -1108,7 +1111,7 @@ bool EapdSystemImpl::AssetOpC(uint32_t a)
     bool r = false;
     EA::Audio::Eapd::Symbol sym;
     if (mSymbolManager.FindSym(a, &sym))
-        r = mAssetManager.OpC(sym.mHash, sym.mpName);
+        r = ((EA::Audio::Eapd::EapdMapBase*)&mAssetManager)->HasKeyField(sym.mHash, sym.mpName);
     return r;
 }
 
@@ -1246,7 +1249,7 @@ void EapdSystemImpl::GetInfoA(int* out)
     out[0] = mInstanceManager.GetActiveCount();
     out[1] = mCallbackManager.GetActiveCount();
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnCurrentSize;
-    mSymbolManager.FillActiveCounts(&out[3], &out[4], &out[5]);
+    mSymbolManager.GetCurrentUsage(&out[3], &out[4], &out[5]);
 }
 
 // @ 0x00a68190
@@ -1255,7 +1258,7 @@ void EapdSystemImpl::GetInfoB(int* out)
     out[0] = mInstanceManager.GetPeakCount();
     out[1] = mCallbackManager.GetPeakCount();
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnPeakSize;
-    mSymbolManager.FillPeakCounts(&out[3], &out[4], &out[5]);
+    mSymbolManager.GetPeakUsage(&out[3], &out[4], &out[5]);
 }
 
 // @ 0x00a681e0
@@ -1263,7 +1266,7 @@ bool DestroyEapdSystem() // @ 0xa681e0
 {
     if (spEapdSystem) {
         AllocRef a(spEapdSystem->mAllocator.mData, spEapdSystem->mAllocator.mpName);
-        bool r = spEapdSystem->Shutdown() & 1;
+        bool r = spEapdSystem->FlushAll() & 1;
         EapdSystemImpl* s = spEapdSystem;
         s->Dtor(0);
         IAlloc& al = a;
@@ -1509,7 +1512,7 @@ extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args)
         ok = true;
     if (!ok) {
         if (spEapdSystem) {
-            spEapdSystem->Shutdown();
+            spEapdSystem->FlushAll();
             EapdSystemImpl* s = spEapdSystem;
             s->Dtor(0);
             local.Free(s);

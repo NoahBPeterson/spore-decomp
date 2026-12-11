@@ -14,6 +14,19 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace eastl { struct sp_vector_allocator; }
+namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 namespace SP { void* CastingManager(); }  // 0x00b3d480
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct MissionWideStringAlloc;
@@ -170,7 +183,6 @@ struct PtrVec {
   void** mpEnd;             // +0x04
   void** mpCap;             // +0x08
   void   FUN_00d01790(int n);   // 0x00d01790
-  void   erase(void** first, void** last);   // 0x00e25bd0 (thiscall, ret 8)
   uint   size() const { return (uint)(mpEnd - mpBegin); }
 };
 struct cProperty {
@@ -186,7 +198,6 @@ struct PickReq {
   uchar  m0e;               // +0x0e
 };
 struct cSpeciesManager {
-  void*  GetProfile(const Key& k);        // 0x004df550
 };
 void* __cdecl GetSetting9(const Key* k);  // 0x00401090
 extern uint gKeyG1;                       // 0x016901c4
@@ -231,7 +242,6 @@ struct cEradicateTarget {
   int  mD4;                 // +0x00d4
 };
 struct RandomLCG {
-  uint RandomUint32Uniform(int n);                    // 0x00a68fb0
 };
 extern RandomLCG g_1601760;
 struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
@@ -663,7 +673,7 @@ void cSPMissionEradicate_s00c4_ef00::ValidateHerds()
   int total = ((int(__thiscall*)(void*))VT(this, 0x1b0))(this);
   total -= count;
   uint political = mPoliticalID;
-  void* elem = mVec220.mpBegin[g_1601760.RandomUint32Uniform(mVec220.size())];
+  void* elem = mVec220.mpBegin[((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomUint32Uniform(mVec220.size())];
   uint disease = GetDiseaseEffectID();
   AddInfectedAnimalsToHerd(mp16c, elem, total, political, disease);
 }
@@ -721,7 +731,7 @@ char cSPMissionEradicate_s00c4_ef00::FUN_00c4f4e0()
     GetAnimalSpeciesFromType(ReadTargetAnimalSpeciesType(&mKey170));
     if (mKey170.mA == gKeyG1 && mKey170.mB == gKeyG2 && mKey170.mC == gKeyG3)
       return 0;
-    mp16c = ((cSpeciesManager*)GetSetting9((Key*)&mKey170))->GetProfile(mKey170);
+    mp16c = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9((Key*)&mKey170))->GetProfile(mKey170);
     if (mp16c == 0)
       return 0;
   }
@@ -1241,7 +1251,7 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
         }
         ++it;
     }
-    herds.erase(herds.mpBegin, herds.mpEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&herds)->erase(herds.mpBegin, herds.mpEnd);
 }
 
 // @ 0x00c505a0

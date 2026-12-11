@@ -34,6 +34,13 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
+namespace EA { namespace ResourceMan { class Key; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool Init(EA::ResourceMan::Key const&, bool, unsigned int);  // 0x008120d0
+};
+namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
+}; }
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 void Pollinator(UIWindowInterface*, float*);  // 0x00806d10
@@ -110,7 +117,6 @@ class Stopwatch_s005f_f230 {
 namespace EA {
 class LimitStopwatch_s005f_f230 : public Stopwatch_s005f_f230 {
  public:
-  void SetTimeLimit(int limit, bool bStartTimer);  // 0x0093a480 (EA::LimitStopwatch::SetTimeLimit)
 };
 }
 namespace EA {
@@ -1607,7 +1613,6 @@ class cSPUILayout_s0060_2940 {
   virtual int Release();
   cSPUILayout_s0060_2940();                                                         // 0x00810000
   bool Init(const wchar_t* name, uint32_t key, int a, uint32_t b);       // 0x00812160
-  void InitTab(const wchar_t* name, int a, uint32_t b);                  // 0x008120d0
   void GetObjects();                                                     // 0x008100c0
   IWin* FindWindowByID(uint32_t id, int recursive);                      // 0x008105b0
   uint32_t pad[4];
@@ -2267,7 +2272,7 @@ void SP::cSPUISettings_s005f_f230::BeginClose()
     SPUIHelpers::EndModal(window, 0, 0);
     IWindow_s005f_f230* w = mpLayout->FindWindowByID(0x5c05d20, true);
     if (w) w->SetFlag(0x10, false);
-    mLimitStopwatch.SetTimeLimit(FloatToInt(closeTime * 1000.0f), true);
+    ((EA::LimitStopwatch*)&mLimitStopwatch)->SetTimeLimit(FloatToInt(closeTime * 1000.0f), true);
   }
   if (mpModal) {
     mpModal->Close(0);
@@ -3076,7 +3081,7 @@ void cOnlineTab_s0060_2940::Init(const wchar_t* ui, void* winproc, uint32_t id)
   mWinID = id;
   mWinProc = winproc;
   cSPUILayout_s0060_2940* lay = L();
-  lay->InitTab(ui, 0, 0x5b598fa);
+  ((cSPUILayout*)lay)->Init(ui, 0, 0x5b598fa);
   lay->GetObjects();
   lay->FindWindowByID(mWinID, 1)->SetWinProc(mWinProc);
   InitUIState(0);

@@ -17,6 +17,15 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Any;
+struct V3;
+struct cSPPlayerInventory;
+namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct V3Map {  // defined in SPGonzago/SPCommunityEditor.cpp
+    V3* FindOrAdd(Any* const const&);  // 0x00d0fee0
+};
 namespace SP { void* GetTerraformTuning(); }  // 0x01049a10
 void FUN_00c0d3a0(int);  // 0x00c0d3a0
 namespace SP { void* CastingManager(); }  // 0x00b3d480
@@ -275,7 +284,7 @@ Mgr60* FUN_00b3d240();
 struct Mgr2 { void Done(Creature* c); };                     // 0x00aca360 ret 4
 struct EventLogT { void PostFeedbackEvent(uint id, uint a, int b, int c, int d, int e); };  // ret 0x18
 struct Inventory;
-struct Sim { Inventory* GetPlayerInventory(); };             // 0x00a1ad60
+struct Sim { };             // 0x00a1ad60
 Sim*   GetUFOSimulator();                                    // 0x00ffbe50
 extern uint DAT_016df328;
 extern char DAT_016ded38[];
@@ -509,7 +518,6 @@ struct cAgentEvent {
     void* mpField70;             // +0x70  cleared
 };
 struct cInteractionOwner {
-    cVec3* F0FEE0(void** source);            // 0x00d0fee0
 };
 struct cAgentFilterRange {
     void* mpNoun;            // +0x00  noun owning the bit-pool agent table
@@ -776,7 +784,7 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     if (evB) {
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             void* inv = this->mInventory;
-            if (inv == GetUFOSimulator()->GetPlayerInventory())
+            if (inv == ((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())
                 ((EventLogT*)SP::EventLog())->PostFeedbackEvent(evB, 0x131a9f54, 0, 0, 1, 0);
         }
     }
@@ -881,7 +889,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
         target->mHost.F41D60(&g_016ded38);
 
         Vp source = VC0(&target->mHost, 0x2c);
-        cVec3* slot = mOwner.F0FEE0(&obj2);
+        cVec3* slot = ((V3Map*)&mOwner)->FindOrAdd(&obj2);
         *slot = *(const cVec3*)source;
 
         target->mbField528 = 0;

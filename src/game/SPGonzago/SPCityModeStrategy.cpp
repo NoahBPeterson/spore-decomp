@@ -25,6 +25,30 @@ extern "C" void FUN_00d3d420();
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+class cGameData_s00b2_5c30;
+namespace eastl { class allocator; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void OnIdle();  // 0x00b22960
+}; }
+namespace Simulator { struct cCityDisplayStrategy {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+    void ShutdownAll();  // 0x00ce97e0
+}; }
+namespace SP { struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
+}; }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
+    void FUN_00b25fe0();  // 0x00b25fe0
+};
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    bool FUN_00b8d8a0(unsigned int, bool, unsigned int);  // 0x00b8d8a0
+};
+struct CE_s00d0_fcc0 {  // defined in SPGonzago/SPCommunityEditor.cpp
+    void Deactivate(int, bool);  // 0x00d100b0
+};
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
@@ -364,8 +388,6 @@ struct Noun {
     Civ*  __thiscall GetPlayerCivilization();        // 0x00b25fb0
     void  __thiscall RemoveNounsOfType(int);         // 0x00b22650
     void* __thiscall GetCurrentTerrainSphere();      // 0x00f67d90
-    void  __thiscall PostShutdown();                 // 0x00b25fe0
-    void  __thiscall ProcessPending();               // 0x00b22960
 };
 struct GTM {
     void  __thiscall IncPauseGate(int);              // 0x00b32220
@@ -474,7 +496,6 @@ virtual void b11();
     virtual void Clear();                              // slot 0x30
 };
 struct SpeciesProfile {
-    void __thiscall GetUiName(void*);                  // 0x004da330
 };
 struct ModeSub {
 virtual void m00();
@@ -484,20 +505,17 @@ virtual void m02();
 };
 struct CommunityEditor {
     char __thiscall IsActive();                        // 0x00d09660
-    void __thiscall Deactivate(int, int);              // 0x00d100b0
 };
 struct C20 {
-    void __thiscall Clear();                           // 0x007b1950
+    void clear();                           // 0x007b1950
 };
 struct EditObj {
     void* __thiscall Active();                         // 0x00c8b370 (0 args; the editor-object key)
 };
 struct PM {
-    void __thiscall SetPlanet(void*, int, int);        // 0x00b8d8a0
 };
 struct HintTarget {
     void __thiscall Reset(int);                        // 0x00ce8ee0
-    void __thiscall Prep();                            // 0x00ce97e0
 };
 struct Preload {
     void __thiscall Free();                            // 0x007cfc60
@@ -701,7 +719,6 @@ virtual void v48();
 };
 struct cGameNounManager_s00cf_d3a0 {
     void* GetCurrentTerrainSphere();       // 0x00f67d90
-    cCity_s00cf_d3a0* GetPlayerCity();                // 0x00b25c30
     cCivilization_s00cf_d3a0* GetPlayerCivilization();   // 0x00b25fb0
 };
 struct cTerrainSphereHelper { void SetSpecies(const ResourceKey* key); };   // 0x00cf6dc0
@@ -1073,7 +1090,6 @@ virtual void m07();
     virtual void Reg(void*, unsigned);         // slot 8 (0x20)
 };
 struct RandomLCG {
-    unsigned __thiscall RandomUint32Uniform(unsigned range);   // 0x00a68fb0
     float    __thiscall RandomDouble();                        // 0x009360d0
 };
 Strat_s00cf_7dc0*       DAT_0169d2b8;                   // 0x0169d2b8
@@ -1952,7 +1968,7 @@ void __stdcall FUN_00cf8920(float* p)
                 float dy = pos[1] - p[1];
                 float dz = pos[2] - p[2];
                 float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-                score += (int)dist + (int)g_cRandomGlobal.RandomUint32Uniform(100);
+                score += (int)dist + (int)((EA::Random::RandomLinearCongruential*)&g_cRandomGlobal)->RandomUint32Uniform(100);
                 if (score > bestScore) {
                     bestIndex = i;
                     bestScore = score;
@@ -2297,7 +2313,7 @@ void __cdecl FUN_00cfa410()
         {
         Universe* uni = (Universe*)SP_01021260();
         void* planet = uni->GetPlanet();
-        ((PM*)SP::PlanetModel())->SetPlanet(planet, 1, 1);
+        ((cPlanetModel_s00b8_d190*)SP::PlanetModel())->FUN_00b8d8a0(planet, 1, 1);
         void* marker = 0;
         if (SP_GetPropertyAsUint32(holder, 0xe01c9c03, &marker) && marker != 0) {
             FUN_00d1c610((int)marker, 0);
@@ -2314,7 +2330,7 @@ void __cdecl FUN_00cfa410()
         void* x = SP::GamePlantManager();
         ((TFnPIV)VTFN((char*)x + 4, 6))((char*)x + 4, 0x2ccd1d2, &DAT_01654c04);
         FUN_00ba1c60(&DAT_01654c04);
-        ((Noun*)SP::NounManager())->ProcessPending();
+        ((SP::cGameNounManager*)SP::NounManager())->OnIdle();
         DAT_0169d2bc = 0;
         {
             Msg5 msg;
@@ -2356,7 +2372,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
 
     if ((void*)newMode != (void*)0x01654c06 && (void*)newMode != (void*)0x00dbdba1) {
     if (this->mpEditable_0x108) {
-        ((C20*)this->mpEditable_0x108)->Clear();
+        ((C20*)this->mpEditable_0x108)->clear();
         if (this->mpEditable_0x108) {
             void* p = this->mpEditable_0x108;
             this->mpEditable_0x108 = 0;
@@ -2366,7 +2382,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
     ((Preload*)this->mpPreloadA_0x10c)->Free();
     ((Preload*)this->mpPreloadB_0x110)->Free();
     FUN_00cfeac0();
-    ((BehaviorMgr*)SP::BehaviorManager())->Clear();
+    ((BehaviorMgr*)SP::BehaviorManager())->clear();
     ((VehicleTree*)FUN_00c9efc0())->Fn7540();
     ((Sub4*)((char*)this - 4))->Fn86d0();
     }
@@ -2382,7 +2398,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         WStr name;
         name.mpBegin = name.mpEnd = (unsigned short*)&DAT_01667bac;
         name.mpCapacity = (unsigned short*)&DAT_01667bae;
-        ((SpeciesProfile*)FUN_00c30c80(empire, 0))->GetUiName(&name);
+        ((SP::cSpeciesProfile*)FUN_00c30c80(empire, 0))->GetUiName(&name);
         ((cColorSet*)((char*)empire + 0xc))->LoadNames((wstr*)&name);
         unsigned int key = 2;
         void* out = 0;
@@ -2398,7 +2414,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         void* nm = SP::NounManager();
         ((cGameNounManager_s00b2_5c30*)nm)->FUN_00b25ee0();
         HotSpotsShutdown();
-        ((Noun*)SP::NounManager())->PostShutdown();
+        ((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25fe0();
     }
 
     void* editor = this->mpEditor_0xe4;
@@ -2407,7 +2423,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
             CommunityEditor* ce = *(CommunityEditor**)((char*)editor + 0x80);
             if (ce != 0 && ce->IsActive() != 0) {
                 this->mpMode_0xf4 = (void*)((cCommunityEditor_s00d0_91c0*)ce)->FUN_00d09670();
-                ce->Deactivate(1, 1);
+                ((CE_s00d0_fcc0*)ce)->Deactivate(1, 1);
             }
             ((ModeSub*)editor)->Fn0ed0();
         } else {
@@ -2419,7 +2435,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
     if ((void*)newMode != (void*)0x00dbdba1) {
         void* hint = this->mpHintTarget_0xe8;
         if (hint) {
-            ((HintTarget*)hint)->Prep();
+            ((Simulator::cCityDisplayStrategy*)hint)->ShutdownAll();
             if (this->mpHintTarget_0xe8) {
                 void* h = this->mpHintTarget_0xe8;
                 ((TFnVI)VTFN(h, 0))(h, 1);
@@ -2442,7 +2458,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         ((TFnVI)VTFN(mgr, 0x28 / 4))(mgr, 0);
         ((TFnV)VTFN(mgr, 0x24 / 4))(mgr);
     }
-    ((BehaviorMgr*)SP::BehaviorManager())->Clear();
+    ((BehaviorMgr*)SP::BehaviorManager())->clear();
     ((TFnV)VTFN(this, 0x48 / 4))(this);
     } else {
         if ((void*)newMode == (void*)0x01654c04 && (void*)oldMode != (void*)0x00dbdba1)
@@ -2672,10 +2688,10 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             break;
         uint32_t id = msg->mParam0;
         if (id == MessageManager()->GetTransitionID("TRG2CVG_CivStart")) {
-            if (!((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCity())
+            if (!((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30())
                 CivUI()->FUN_ae5930();
             cGonzagoModelWorld* world = (cGonzagoModelWorld*)SP::GonzagoModelWorld();
-            ISpatialObject* hall = &((cGameNounManager_s00cf_d3a0*)SP::NounManager())->GetPlayerCity()->GetCityHall()->mSpatial;
+            ISpatialObject* hall = &((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30()->GetCityHall()->mSpatial;
             world->SetModelVisible(hall->GetModel(), -1);
             world->SetModelLOD(hall->GetModel(), -1.0f);
             float value = 1.0f;

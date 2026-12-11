@@ -19,6 +19,31 @@
 #include <stddef.h>
 #include "checkerlib/matrix_3x3.h"
 #include <xmmintrin.h>
+class RbtNode;
+struct LimbParams;
+namespace nSPCreatureAnim { struct GaitVector3; }
+namespace nSPCreatureAnim { struct GaitVector4; }
+struct AnimDyn {  // defined in SPCreatureAnim/_at_009d0000.cpp
+    void FUN_009d3b50(float);  // 0x009d3b50
+};
+namespace nSPCreatureAnim { struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    void UpdateStance();  // 0x009cf3c0
+}; }
+struct Locomotion {  // defined in SPCreatureAnim/_at_009d0000.cpp
+    void ComputeLimbs(LimbParams*);  // 0x009d33a0
+};
+struct Anim {  // defined in SPCreatureAnim/_at_009d0000.cpp
+    void m63e0(float);  // 0x009d63e0
+};
+namespace nSPCreatureAnim { struct TOwner {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    int AddElem(void*, nSPCreatureAnim::GaitVector3 const*, nSPCreatureAnim::GaitVector4 const*);  // 0x009d7d10
+}; }
+struct GaitTable {  // defined in SPCreatureAnim/gait_record.cpp
+    void Reset(int, int);  // 0x009e3f70
+};
+struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace CA { struct Creature; }
@@ -201,12 +226,10 @@ struct BoneRecord {
   char pad00[0x58];
   u32  mIndex;                  // +0x58
   char pad5c[0x108 - 0x5c];
-  void finish();                // 0x009cf3c0
 };
 }
 namespace CA {
 struct BonePool {
-  u32          addPart(void* owner, const Vec3* local, const Vec3* world);  // 0x009d7d10
   BoneRecord** storage();                                                   // 0x00a09f50
   char pad00[0x88];
 };
@@ -815,13 +838,11 @@ class cGameData {
 public:
     uint32_t mData[0x8c / 4];
     int  GetPoliticalID();                // 0x0097e850
-    void F_9d33a0(int* p);                // 0x009d33a0
 };
 }
 namespace nSPCreatureAnim {
 class anim_state_x {
 public:
-    void F_9e3f70(int a, int b);          // 0x009e3f70
 };
 }
 namespace nSPCreatureAnim {
@@ -1426,7 +1447,6 @@ struct FixedMapU32 {                     // eastl::fixed_map<unsigned, void*, 25
 
     RBNodeU32* anchor() { return (RBNodeU32*)&mpNodeRight; }
     RbInsertResult insert(const KVPair& v, RbTrueType t);               // 0x009c1700 (sret, ret 0xc)
-    void DoNukeSubtree(RBNodeU32* pNode);                               // 0x00d3b370 ret 4
 };
 }
 namespace nSPCreatureAnim {
@@ -2188,7 +2208,6 @@ namespace nSPCreatureAnim {
 struct BoneGoal {                                       // stride 0x104
     uint32_t f00_0[0x100/4];                            // 0x000
     float    f100;                                      // 0x100
-    void     FUN_009d63e0(float t);                     // 0x009d63e0
 };
 }
 namespace nSPCreatureAnim {
@@ -2244,7 +2263,6 @@ struct AniDyn {                                         // receiver of the 0x9d3
     void   FUN_009d32d0();                              // 0x009d32d0
     void   FUN_009d3f70(Obj2* p);                       // 0x009d3f70
     float  FUN_009d3a20(Obj2* p, float a, int x, float b); // 0x009d3a20
-    void   FUN_009d3b50(float t);                       // 0x009d3b50
     void   FUN_009d6700(float t);                       // 0x009d6700
     Vector108* FUN_00a09f50();                          // 0x00a09f50 gait-group vector
     Vector30*  FUN_00ad2800();                          // 0x00ad2800
@@ -4313,11 +4331,11 @@ void CA::Creature::update_part_states()
       local.x = part->mA.x * m70;
       local.y = part->mA.y * m70;
       local.z = part->mA.z * m70;
-      CA::u32 id = mPool.addPart(this, &local, &part->mB);
+      CA::u32 id = ((nSPCreatureAnim::TOwner*)&mPool)->AddElem(this, (nSPCreatureAnim::GaitVector3 const*)&local, (nSPCreatureAnim::GaitVector4 const*)&part->mB);
       m1640 = id + 1;
       CA::BoneRecord* rec = (CA::BoneRecord*)((char*)*mPool.storage() + id * 0x108);
       rec->mIndex = i;
-      rec->finish();
+      ((nSPCreatureAnim::RetailDynamicsFoot*)rec)->UpdateStance();
     }
     off += 0x2bc;
   }
@@ -4894,7 +4912,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8d50(float para
     anim_15b8.FUN_009d32d0();
     float f = gait_2f8.FUN_009dbd50();
     f = anim_15b8.FUN_009d3a20((Obj2*)this, f, (int)&root_1670, root_167c);
-    anim_15b8.FUN_009d3b50(f);
+    ((AnimDyn*)&anim_15b8)->FUN_009d3b50(f);
     anim_15b8.FUN_009d6700(param_2);
 }
 
@@ -4932,7 +4950,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8f40(float para
             Vector104* g = anim_15b8.GetPoliticalID();
             unsigned n = (unsigned)(((char*)g->end - (char*)g->begin) / 0x104);
             for (unsigned i = 0; i < n; ++i)
-                ((BoneGoal*)((char*)g->begin + i * 0x104))->FUN_009d63e0(param_2);
+                ((Anim*)((char*)g->begin + i * 0x104))->m63e0(param_2);
         }
     }
 }
@@ -5881,11 +5899,11 @@ void __cdecl FUN_009bd2b0(creature_instance_data_s009b_c580* c)
     c->saved_orientation[3] = c->orientation.w;
     int* p = (int*)&c->mpAnimState;
     if (*p == 0) {
-        ((anim_state_x*)p)->F_9e3f70(6, 4);
+        ((GaitTable*)p)->Reset(6, 4);
         c->F_9b7b10(0, 0);
     }
     if (c->gameData.GetPoliticalID() != 0)
-        c->gameData.F_9d33a0(p);
+        ((Locomotion*)&c->gameData)->ComputeLimbs((LimbParams*)p);
 }
 }  // namespace nSPCreatureAnim
 
@@ -7518,7 +7536,7 @@ void creature_static_data_s009c_1f60::InitWiggles()
 
     if (list.mpBegin && list.mpBegin != list.mpBuffer)
         operator delete[](list.mpBegin);
-    map.DoNukeSubtree(map.mpNodeParent);
+    ((RbtreeMap*)&map)->DoNukeSubtree((RbtNode*)map.mpNodeParent);
 }
 }  // namespace nSPCreatureAnim
 

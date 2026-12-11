@@ -34,6 +34,10 @@
 #include <xmmintrin.h>
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct BoundingBoxF; }
+namespace SP { struct RetailRotationRing {  // defined in SPBake/SPEditorHandleRotationRing.cpp
+    void SetBoundingBox(SP::BoundingBoxF const&);  // 0x00485200
+}; }
 struct IPropertyMap;
 bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
 namespace EA { namespace ResourceMan { class Key; } }
@@ -2953,7 +2957,6 @@ extern V3Q g_defaultCenter;                          // 0x015d255c
 struct Handle {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void Vfn14();
-    void SetBoundingBox(BBox_s0044_ae00* b);                   // 0x00485200
     void F5650();                                   // 0x00485650
     bool IsFlagSet();                               // 0x0047f290
     void F5550();                                   // 0x00485550
@@ -8055,7 +8058,7 @@ void Blk_s0044_ae00::B640(int)
     BBox_s0044_ae00 box = GetBBox(2, false, false);
     for (int i = 0; i < 3; i++) {
         if (mRing[2 + i]) {
-            mRing[2 + i]->SetBoundingBox(&box);
+            ((SP::RetailRotationRing*)mRing[2 + i])->SetBoundingBox(&box);
         }
     }
 }

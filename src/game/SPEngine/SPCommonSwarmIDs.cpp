@@ -9,6 +9,10 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+}; }
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 using eastl::rbtree_node_base;
@@ -96,8 +100,6 @@ struct PlanetModel {
 };
 struct Timer {                           // cSPTimer / cGonzagoTimer, 0x20 bytes
     uint32_t pad[8];
-    uint64_t GetElapsedTime() const;     // 0x00bc3190
-    void Restart();                      // 0x00bc3130
     ~Timer();                            // 0x00b638b0
 };
 struct EffectDef {
@@ -237,11 +239,11 @@ void Effects::Tick(float dt)
     Entry* e = mpBegin;
     do {
         bool kill = noEffects;
-        float el = (float)e->timer.GetElapsedTime() * 0.001f;
+        float el = (float)((SP::cSPTimer*)&e->timer)->GetElapsedTime() * 0.001f;
         EffectDef* d = e->def;
         if (e->state == 0) {
             if (el > d->startDelay) {
-                e->timer.Restart();
+                ((SP::cSPTimer*)&e->timer)->Restart();
                 e->state = 1;
             }
         } else if ((unsigned)(e->state - 1) < 2) {

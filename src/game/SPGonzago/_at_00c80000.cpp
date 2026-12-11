@@ -38,6 +38,9 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -596,7 +599,6 @@ struct FloatMap {                // eastl::map<u32, float>
   float*    Find(const u32& key);
 };
 struct cBuilding {
-  s32    GetEmpireID();          // 0x00a1ad10
   double GetValue();             // 0x00b7e0a0
 };
 struct cDistrict {
@@ -778,7 +780,6 @@ public:
     void    FUN_00ff03b0(int32_t nValue);               // 0x00ff03b0 (mn38)
     void    FUN_00ff03c0(float fValue);                 // 0x00ff03c0 (mf3c)
     float   FUN_00b7e0a0();                             // 0x00b7e0a0 (mf3c)
-    int32_t FUN_00a1ad10();                             // 0x00a1ad10 (mn38)
 };
 class cCivData {
 public:
@@ -1287,10 +1288,10 @@ float FUN_00c8c5d0(cSim* sim, s32* outKey)
       total += buildingCount;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
-        if (building->GetEmpireID() != -1) {
-          float* slot = map.Find(building->GetEmpireID());
+        if (((SP::cCityData*)building)->GetSize() != -1) {
+          float* slot = map.Find(((SP::cCityData*)building)->GetSize());
           if (!slot)
-            slot = map.Insert(building->GetEmpireID());
+            slot = map.Insert(((SP::cCityData*)building)->GetSize());
           *slot = *slot + (float)building->GetValue();
         }
       }
@@ -1330,10 +1331,10 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
       total += buildingCount;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
-        if (building->GetEmpireID() != -1) {
-          float* slot = map.Find(building->GetEmpireID());
+        if (((SP::cCityData*)building)->GetSize() != -1) {
+          float* slot = map.Find(((SP::cCityData*)building)->GetSize());
           if (!slot)
-            slot = map.Insert(building->GetEmpireID());
+            slot = map.Insert(((SP::cCityData*)building)->GetSize());
           *slot = *slot + (float)building->GetValue();
         }
       }
@@ -1604,8 +1605,8 @@ void FUN_00c8d060(cPlanet* pPlanet)
                         if (pCity->FUN_00b7e0a0() < 100.0f)
                             return;
                         if (nEmpire == -1)
-                            nEmpire = pCity->FUN_00a1ad10();
-                        if (nEmpire != pCity->FUN_00a1ad10())
+                            nEmpire = ((SP::cCityData*)pCity)->GetSize();
+                        if (nEmpire != ((SP::cCityData*)pCity)->GetSize())
                             return;
                     }
                 }

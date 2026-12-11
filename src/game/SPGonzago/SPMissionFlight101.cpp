@@ -6,6 +6,14 @@
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace eastl { struct sp_vector_allocator; }
+namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+}; }
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 namespace SP { void* CastingManager(); }  // 0x00b3d480
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
@@ -98,7 +106,6 @@ struct cHerd {
 };
 struct cHerdVector {
     void Clear();
-    void ReleaseHerdVector(cHerd** pBegin, cHerd** pEnd);      // 0x00e25bd0
 
     cHerd** mpBegin;                            // 0x00
     cHerd** mpEnd;                              // 0x04
@@ -293,7 +300,6 @@ extern cRandom gMathRandom;                      // 0x01601760
 struct MissionTargetBinding {
     uint32_t ReadTargetPlanetType() const;        // 0x00c45b40
     SP::cPlanetRecord* GetPlanetRecordFromTargetType(uint32_t type); // 0x00c474b0
-    void SetTargetPlanet(SP::cPlanetRecord* record); // 0x00c47180
 };
 // Flight101's retail slot 0x18c is the no-argument bool setup method.
 struct Flight101VTable {
@@ -321,7 +327,7 @@ bool cSPMissionFlight101::BindTarget()
     SP::cPlanetRecord* record = mission->GetPlanetRecordFromTargetType(type);
     if (record == nullptr)
         return false;
-    mission->SetTargetPlanet(record);
+    ((SP::cSPMission_s00c4_6ab0*)mission)->FUN_00c47180(record);
     ((Flight101VTable*)mpVftable)->SetupHerds(this);
     return true;
 }
@@ -646,7 +652,7 @@ void cSPMissionFlight101::CollectMissionHerds()
             }
         }
     }
-    mHerds.ReleaseHerdVector(mHerds.mpBegin, mHerds.mpEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mHerds)->erase(mHerds.mpBegin, mHerds.mpEnd);
 }
 
 // @ 0x00c560c0

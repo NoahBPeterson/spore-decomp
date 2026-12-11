@@ -19,6 +19,18 @@
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
+namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void SetB(int, int);  // 0x006bac90
+};
+struct cTerrainSphere_s00fa_3860 {  // defined in SPTerrain/SPTerrainSphere.cpp
+    void Relevel(void*, char);  // 0x00fa43e0
+};
 namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 struct cSPVector4;
 namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160
@@ -108,8 +120,6 @@ struct TerrainTransform {
         mfScale = 1.0f;
         mRotation.Assign(kMatrix3Identity);
     }
-    void SetRotationFromDirs(const Vec3& dir, const Vec3& up);  // 0x006bac90
-    void ToMatrix4(Matrix4& out) const;                         // 0x006b9440
 };
 typedef char sizeof_check_TerrainTransform[(sizeof(TerrainTransform) == sizeof(cSPTransform)) ? 1 : -1];
 
@@ -296,7 +306,6 @@ struct ITerrainSphereRetail {
     virtual void DirtyFlag(int arg);          // +0x48 (slot 18)
 
     void DirtyEx();                           // 0x00fb8a10
-    void RelevelEx(int a, int b);             // 0x00fa43e0
 
     uint8_t mPad04[0x494 - 4];
     struct FaceRect { float x0, y0, x1, y1; } mFaceRects[6];  // +0x494
@@ -304,7 +313,6 @@ struct ITerrainSphereRetail {
 
 // Retail EA::Variant float accessor (not declared in dev EA/Variant.h).
 struct PropertyVariant : public EA::Variant {
-    float* GetFloat() const;  // 0x0041ea70
 };
 
 struct cTerrainEditor {
@@ -335,7 +343,7 @@ inline void ReadFloat(SP::cPropertyList* list, uint32_t id, float& dst)
 {
     const EA::Variant* prop;
     if (list && list->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-        dst = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+        dst = *static_cast<const PropertyVariant*>((EA::Variant*)(prop))->GetFloat();
 }
 
 inline EA::ResourceMan::Key MakeKey(uint32_t a, uint32_t b, uint32_t c)
@@ -1067,7 +1075,7 @@ void TerrainStateMgrLayout::ApplyHeightRatio(float ratio)
         mStateParms.mPlanetaryParms.mWaterHeight = hf;
         mpMapSet->SetWaterHeight(hf * 2.0f - 1.0f);
         mpTerrainSphere->DirtyFlag(10);
-        mpTerrainSphere->RelevelEx(0, 1);
+        ((cTerrainSphere_s00fa_3860*)mpTerrainSphere)->Relevel(0, 1);
     }
 }
 
@@ -1538,8 +1546,8 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     mStateParms.mPlanetaryParms.mLightRange[5] = Vec2Init(0.7f, 1.0f);
 
     TerrainTransform xform;
-    xform.SetRotationFromDirs(mStateParms.mPlanetaryParms.mSunDir, Vec3Init(0.0f, 0.0f, 1.0f));
-    xform.ToMatrix4(mStateParms.mPlanetaryParms.mSunMatrix);
+    ((XForm2*)&xform)->SetB(mStateParms.mPlanetaryParms.mSunDir, Vec3Init(0.0f, 0.0f, 1.0f));
+    ((BasisM*)&xform)->Build(mStateParms.mPlanetaryParms.mSunMatrix);
 
     mRenderState.m4fc = Vec4Init(0.5f, 0.5f, 0.5f, 0.5f);
     mStateParms.mTexturingParms.mRange.x = -1.0f;
@@ -1592,15 +1600,15 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     if (list) {
         const EA::Variant* prop;
         if (list->GetProperty(0x21126c2, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            mStateParms.mPlanetaryParms.mMaxAltLow = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            mStateParms.mPlanetaryParms.mMaxAltLow = *static_cast<const PropertyVariant*>((EA::Variant*)(prop))->GetFloat();
         if (list->GetProperty(0x21126ce, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            mStateParms.mPlanetaryParms.mMaxAltMid = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            mStateParms.mPlanetaryParms.mMaxAltMid = *static_cast<const PropertyVariant*>((EA::Variant*)(prop))->GetFloat();
         if (list->GetProperty(0x21126e3, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            mStateParms.mPlanetaryParms.mMaxAltHigh = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            mStateParms.mPlanetaryParms.mMaxAltHigh = *static_cast<const PropertyVariant*>((EA::Variant*)(prop))->GetFloat();
         if (list->GetProperty(0x228d235, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            minGradient = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            minGradient = *static_cast<const PropertyVariant*>((EA::Variant*)(prop))->GetFloat();
         if (list->GetProperty(0x228d23f, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            maxGradient = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            maxGradient = *static_cast<const PropertyVariant*>((EA::Variant*)(prop))->GetFloat();
     }
     mpMapSet->SetCliffGradients(minGradient, maxGradient);
 

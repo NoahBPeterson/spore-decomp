@@ -15,6 +15,10 @@ extern "C" char g_147a96c[];
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cGameData; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     float GetTraitProgress(bool) const;  // 0x00c75680
 };
@@ -120,7 +124,6 @@ struct cARC {                              // EA::AutoRefCount<mission>
 struct cGameNounManager {
     void*     GetAvatar();                                     // 0x00b1fdb0
     void*     CreateNoun(u32 typeID);                          // 0x00b20c60
-    void      RemoveNoun(void* noun);                          // 0x00b225d0
     NounVec*  GetGameDataVector(u32,u32,u32,u32,u32);          // 0x00b21340
 };
 struct cTerrainEditor {
@@ -355,7 +358,7 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
         if (*(void**)((char*)noun + 0x78) != 0)
             mCreatureMissions.EraseU32((u32*)((char*)noun + 0x78));
 
-        nm->RemoveNoun(noun);
+        ((SP::cGameNounManager*)nm)->RemoveNoun(noun);
 
         if (mDisplayedSpeciesMission.mpObj == noun)
         {

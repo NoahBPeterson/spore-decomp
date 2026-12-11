@@ -23,6 +23,10 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct UIWindowInterface;
+struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
+    void Update();  // 0x007f63b0
+};
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace EA { namespace Audio { void* (AudioSystem*)EA::Audio::GetSystemAT(); } }  // 0x00a206f0
@@ -150,7 +154,7 @@ struct cUITimedTooltip {
     void  UpdateLayout();                          // 0x00e369f0
     void  Shutdown();                              // 0x00e36500
     void  UpdateTimeoutA();                        // 0x00e36540
-    void  UpdateTimeoutB(IWindow* w);              // 0x00e365a0
+    void UpdateTimeoutB(UIWindowInterface*);              // 0x00e365a0
     void  Hide();                                  // 0x00e36620
     cUITimedTooltip* Construct();                  // 0x00e36480
     void  Destroy();                               // 0x00e364d0
@@ -600,7 +604,7 @@ virtual void v9();
     virtual void Fn28(uint32_t key, uint32_t id, uint32_t* o1, uint32_t* o2);   // +0x28
 };
 ObjAED4D0* GetAED4D0();                                       // 0x00aed4d0
-class cSPUIAnimator_s0107_6540 { public: void Update(); };                      // 0x007f63b0
+class cSPUIAnimator_s0107_6540 { };                      // 0x007f63b0
 struct Sub50 {
     void Fn36540();                                           // 0x00e36540
     void Fn36620();                                           // 0x00e36620
@@ -1524,7 +1528,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
     if (msg->type == 0xc) {
         uint32_t n = mAnimEnd - mAnimBegin;
         for (uint32_t i = 0; i < n; i++)
-            mAnimBegin[i]->Update();
+            ((cSPUIAnimator*)mAnimBegin[i])->Update();
         mSub50.Fn36540();
     }
 

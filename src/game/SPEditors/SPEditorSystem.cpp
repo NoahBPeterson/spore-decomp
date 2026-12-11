@@ -16,6 +16,12 @@
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
 #include "SP/Accessor.h"
+namespace SP { namespace Pollen { struct CookieHandler_s0060_a720 {  // defined in SPEditors/SPCookie.cpp
+    void Clear();  // 0x0060a960
+}; } }
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 struct ResourceRequest;
@@ -217,7 +223,6 @@ struct CookieHandler_s005d_61b0 {
         }
         return rc;
     }
-    void Clear();                  // 0x0060A960
 };
 }
 }
@@ -503,7 +508,6 @@ IResourceProvider* GetResourceProvider();   // 0x008FE480
 }
 struct cHavokMemoryPool {
     void* Alloc(uint32_t size, uint32_t align, int a, int b, int c, int d, int e, int f);   // 0x00928A30
-    void Free(void* p);                                                                      // 0x009276C0
 };
 extern cHavokMemoryPool* gHavokMemoryPool;   // 0x016C8B44
 void hkBaseSystem_quit();                    // 0x0107ED00
@@ -1131,7 +1135,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
     }
     FUN_0092ac90(0);
     hkBaseSystem_quit();
-    gHavokMemoryPool->Free(gHavokStackArea);
+    ((MemPool*)gHavokMemoryPool)->Release(gHavokStackArea);
     gHavokStackArea = 0;
     SP::App()->GetCommandServer()->RemoveCommandHandler((void*)SP::EditorCommandHandler);
     mAutoMsgHandler.Unregister();
@@ -1155,11 +1159,11 @@ bool SP::cEditorSystem_s005d_61b0::HandleMessage(uint32_t messageID, void* pMess
         }
         break;
     case 0x05FF8006:
-        mCookieHandler->Clear();
+        ((SP::Pollen::CookieHandler_s0060_a720*)mCookieHandler)->Clear();
         break;
     case 0x044DB12E:
         if (pMessage && mCookieHandler)
-            mCookieHandler->Clear();
+            ((SP::Pollen::CookieHandler_s0060_a720*)mCookieHandler)->Clear();
         break;
     }
     return false;

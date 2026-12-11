@@ -24,6 +24,14 @@
 #include <wchar.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetVisibility(bool);  // 0x00810590
+    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
+};
+namespace EA { namespace XHTML { namespace DOM { struct Document {  // defined in UTFSpore_Win32/Document.cpp
+    void DestroyFormControls();  // 0x008e2890
+}; } } }
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
     bool CheckFlag(bool);  // 0x008e29e0
 };
@@ -359,8 +367,6 @@ class cSPUILayout_s0062_2f20 {
   virtual ~cSPUILayout_s0062_2f20();
   virtual int AddRef();
   virtual int Release();
-  bool SetVisibility(bool b);                                                    // 0x00810590
-  void SetParentWin(EA::UTFWin::IWindow_s0062_2f20* pParent, bool b, uint32_t id);          // 0x008121b0
   bool Init(const ResourceKey& key, int a, uint32_t b);                // 0x008120d0
   EA::UTFWin::IWindow_s0062_2f20* FindWindowByID(uint32_t id, bool recursive);    // 0x008105b0
   void Shutdown(bool b);                                               // 0x00811ad0
@@ -453,7 +459,6 @@ struct DomDocument {
   uint32_t mUnk38;  // +0x38
   uint32_t mUnk3c;  // +0x3c
   DomElement* mpRoot;  // +0x40
-  void DestroyFormControls();  // 0x008e2890
 };
 }
 }
@@ -1205,7 +1210,7 @@ cXHTMLWin::~cXHTMLWin()
 {
   DomDocument* doc = mpDocument;
   if (doc) {
-    doc->DestroyFormControls();
+    ((EA::XHTML::DOM::Document*)doc)->DestroyFormControls();
     doc->mUnk38 = 0;
     doc->mUnk3c = 0;
   }
@@ -1425,8 +1430,8 @@ void cSPHoverTitle::Load()
     ResourceKey key = ResourceKey::Make(0x16bcc4fd, 0x510a95b, 0x40464100);
     mpLayout.mpObject->Init(key, 1, 0x5b598fa);
   }
-  mpLayout.mpObject->SetVisibility(false);
-  mpLayout.mpObject->SetParentWin(mpParent.mpObject, true, 0x5b598fa);
+  ((cSPUILayout*)mpLayout.mpObject)->SetVisibility(false);
+  ((cSPUILayout*)mpLayout.mpObject)->SetParentWin(mpParent.mpObject, true, 0x5b598fa);
   mpTitleWin = mpLayout.mpObject->FindWindowByID(0x7db2908, true);
   IWindow_s0062_2f20* wt = mpTitleWin.mpObject;
   if (wt) wt->SetFlag(0x10, true);

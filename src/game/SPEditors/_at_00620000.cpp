@@ -45,6 +45,10 @@ using SP::cSPPlayModeAnimLoadInfo;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace UTFWin { class IDrawable; } }
+namespace EA { namespace UTFWinExtras { struct WinXHTML {  // defined in UTFSpore_Win32/winxhtml.cpp
+    void SetFormControlDrawable(int, EA::UTFWin::IDrawable*);  // 0x00993ba0
+}; } }
 namespace SP { rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp(rw::math::fpu::QuaternionTemplate<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0> const&); }  // 0x0069b600
 struct UIWin;
 namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -76,7 +80,6 @@ struct ControlDrawable {
   void AddRefIfAny() { if (mpDrawable) ((void(__thiscall*)(Drawable*))Vt(mpDrawable)[0])(mpDrawable); }
 };
 struct WinXHTML {
-  void SetFormControlDrawable(uint32_t id, Drawable* p);
   void SetScrollbarDrawable(int which, void* p);
 };
 struct cXHTMLControlAppearance {
@@ -597,7 +600,7 @@ void cXHTMLControlAppearance::Apply(WinXHTML* w)
   ControlDrawable* p = mpBegin;
   ControlDrawable* e = mpEnd;
   for (; p != e; ++p)
-    w->SetFormControlDrawable(p->mId, p->mpDrawable);
+    ((EA::UTFWinExtras::WinXHTML*)w)->SetFormControlDrawable(p->mId, p->mpDrawable);
   w->SetScrollbarDrawable(0, mpScroll2 ? (char*)mpScroll2 + 0xc : 0);
   w->SetScrollbarDrawable(1, mpScroll1 ? (char*)mpScroll1 + 0xc : 0);}
 

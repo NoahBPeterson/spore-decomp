@@ -23,7 +23,7 @@ struct KeyListView {
 // Retail's global allocator object (a thiscall object: its methods take it in ecx).
 struct MemPool {
     void* Alloc(int size, int a, int b, int c, int d, int e);   // 0x009289f0
-    void Free(void* p);                                         // 0x009276c0
+    void Release(int);                                         // 0x009276c0
 };
 extern MemPool* g_16c8b44;                                      // 0x016c8b44
 // The record info OpenRecord fills for a packed database: position, size, size on disk, flags.
@@ -57,7 +57,7 @@ bool CopyDatabaseRecord(Database * destination, Database * source, Key const & k
                 result = 1;
             }
             if (data)
-                g_16c8b44->Free(data);
+                g_16c8b44->Release(data);
             if (result)
                 return result != 0;
         }
@@ -71,7 +71,7 @@ bool CopyDatabaseRecord(Database * destination, Database * source, Key const & k
         if (size == stream->Read(data, size))
             result = FUN_008ddb90(destination, &key, data, size, 1);
         if (data)
-            g_16c8b44->Free(data);
+            g_16c8b44->Release(data);
         record->RecordClose();
     }
     if (record) {

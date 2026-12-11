@@ -18,6 +18,24 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cHint;
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace Simulator { struct SpatialEffect; }
+namespace eastl { struct sp_vector_allocator; }
+namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
+    void F00(int, float);  // 0x00c88a00
+    void DestroyEffect(int, int);  // 0x00c8ad30
+    Simulator::SpatialEffect* CreateAndStartEffect(void*, int, void*);  // 0x00c8b130
+}; }
+struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
+    bool Empty();  // 0x007f6340
+};
+namespace SP { struct cSPPaletteUI_s005c_b060 {  // defined in SPEditors/SPEditorPaletteUI.cpp
+    void UpdateCategories(int);  // 0x005ca980
+}; }
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 void FUN_00f01e60(unsigned int);  // 0x00f01e60
@@ -302,7 +320,6 @@ struct System {
     ResDB* mp74; // +0x74
 };
 struct PaletteUI {
-    void UpdateCategories(void* arg);  // 0x005ca980
     int  GetCurrentCategoryIndex();    // 0x005ca9c0
     void* GetSubCategory(int index);   // 0x005cae30
 };
@@ -753,7 +770,7 @@ struct cUIHint {
     cText mText;                                     // +0x78
 };
 class cUIHints { public:
-    cUIHint* FindByID(uint32_t id);                  // 0x0067aee0
+    cHint* FindHint(int);                  // 0x0067aee0
     void     ShowHint(uint32_t id);                  // 0x0067c830
 };
 struct cNode;
@@ -818,9 +835,6 @@ struct cStoreObj;
 struct cPropStore {                                  // first argument of the two wrappers
     bool          Find(void* key);                   // 0x00c88940
     cStoreObj*    FindObj(void* key);                // 0x00c888e0
-    void          Remove(void* key, int value);      // 0x00c8ad30
-    void          Set3(void* a, void* b, void* c);   // 0x00c8b130
-    void          SetMax(void* key, float value);    // 0x00c88a00
     void          SetA(void* key, float value);      // 0x00c8a200
     void          SetB(void* key, char value);       // 0x00c8a110
 };
@@ -1145,11 +1159,9 @@ struct cSPActsBarOps  { void FUN_00edadd0(); };          // 0x00edadd0
 struct cSPRecorder    { int  FUN_006c0200(); };          // 0x006c0200
 struct cSPRecording   { int  FUN_00ee31d0(); };          // 0x00ee31d0
 struct ERefVec {
-    void erase(void* begin, void* end);
     void DoInsertValue(void* pos, void** pValue);   // 0x00edafd0
 };
 class cSPUIAnimator_s00ed_af10 { public:
-    bool Empty();    // 0x007f6340
     void Update();   // 0x007f63b0
     void ctor();     // 0x007f83e0
     void dtor();     // 0x007f8c20
@@ -1934,7 +1946,7 @@ void SimPalette::RemoveCategory(int unused, void* arg)
     if (!ui)
         return;
 
-    ui->UpdateCategories(arg);
+    ((SP::cSPPaletteUI_s005c_b060*)ui)->UpdateCategories(arg);
     if (!mMap.mSize)
         return;
 
@@ -2424,7 +2436,7 @@ bool Panel::FUN_00ed8130(int msg, int type, int extra)
             if (!sim->f3b920()) {
                 ShowCallout();
             } else if (key.a != 0) {
-                cUIHint* h = UIHints()->FindByID(hint);
+                cUIHint* h = UIHints()->FindHint(hint);
                 cNotifyTarget* t = SP::StatusDisplay()->GetTarget();
                 if (h == 0) t->SetText(g_13ec468, 0);
                 else        t->SetText(h->mText.GetText(), 0);
@@ -2443,13 +2455,13 @@ void FUN_00ed82e0(cPropStore* store, void* key, void* extra, char remove, float 
     bool found = store->Find(key);
     if (remove == 0) {
         if (found)
-            store->Remove(key, 0);
+            ((Simulator::cSpatialObject*)store)->DestroyEffect(key, 0);
         return;
     }
     if (found)
         return;
-    store->Set3(key, extra, key);
-    store->SetMax(key, g_148a228);
+    ((Simulator::cSpatialObject*)store)->CreateAndStartEffect(key, extra, key);
+    ((Simulator::cSpatialObject*)store)->F00(key, g_148a228);
     store->SetA(key, a);
     store->SetB(key, b);
 }
@@ -2470,15 +2482,15 @@ void FUN_00ed8350(cPropStore* store, void* key, unsigned idLo, unsigned idHi, ch
     }
 
     if (changed || (!flag && obj != 0))
-        store->Remove(key, 0);
+        ((Simulator::cSpatialObject*)store)->DestroyEffect(key, 0);
 
     if (!flag)
         return;
     if (!changed && obj != 0)
         return;
 
-    store->Set3((void*)idLo, (void*)idHi, key);
-    store->SetMax(key, g_148a228);
+    ((Simulator::cSpatialObject*)store)->CreateAndStartEffect((void*)idLo, (void*)idHi, key);
+    ((Simulator::cSpatialObject*)store)->F00(key, g_148a228);
     store->SetA(key, a);
     store->SetB(key, b);
 }
@@ -3636,7 +3648,7 @@ void ActsBarUI::FUN_00edb6c0()
         *(void**)(self + 0x38) = 0;
         (*(FnV)(*(void**)(*(char**)p + 4)))(p);
     }
-    ((ERefVec*)(self + 0x3c))->erase(*(void**)(self + 0x3c), *(void**)(self + 0x40));
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)(self + 0x3c))->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)(*(void**)(self + 0x3c)), (EA::AutoRefCount<EA::Trace::ILogReporter>*)(*(void**)(self + 0x40)));
     int h = *(int*)(self + 0xcc);
     if (h) {
         *(int*)(self + 0xcc) = 0;
@@ -3896,7 +3908,7 @@ void cScenarioEditModeScriptActsBarUI::FUN_00edbdd0(int a)
     char* c = *(char**)(s + 0x4c);
     if (c)
         (*(FnI)(*(void**)(*(char**)c + 0x18)))(c, a);
-    if (!((cSPUIAnimator_s00ed_af10*)(s + 0x2c))->Empty())
+    if (!((cSPUIAnimator*)(s + 0x2c))->Empty())
         ((cSPUIAnimator_s00ed_af10*)(s + 0x2c))->Update();
 }
 

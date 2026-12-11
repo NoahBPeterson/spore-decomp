@@ -35,6 +35,10 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "EA/ArgScript/cCommandBase.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
 void animLayoutResetAll(AnimLayout*, AnimLayout*);  // 0x009fa870
 void animLayoutEvaluateAll(AnimLayout*, AnimLayout*);  // 0x009fa770
 void animLayoutSyncMat(void*, AnimLayout*);  // 0x009f9dc0
@@ -204,7 +208,7 @@ typedef char  (__thiscall *vt_c_pii)(void*, void*, int, void**);
 typedef void* (__thiscall *vt_p0)(void*);
 #define VT(obj, off)  (*(void***)(obj))[(off) / 4]
 static const float& minf(const float& a, const float& b) { return a > b ? b : a; }
-struct FUN_0041cb40 { void ctor(void* src); };   // 0x0041cb40 (thiscall, ret 4)
+struct FUN_0041cb40 { };   // 0x0041cb40 (thiscall, ret 4)
 struct EventDesc {
     uint16 flags;      // +0x00
     uint16 count;      // +0x02
@@ -1124,7 +1128,7 @@ void EffectsEmitEvent(void* self, int group, void* mat)
     desc.f08 = g_166ca3c;
     desc.f0c = g_166ca40;
     desc.f10 = g_1485720;
-    ((FUN_0041cb40*)desc.m)->ctor(&g_166cb6c);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)desc.m)->Assign(&g_166cb6c);
 
     ((vt_v_p)VT(self, 0x20))(self, &desc);
 

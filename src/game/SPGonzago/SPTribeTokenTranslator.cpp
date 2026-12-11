@@ -13,7 +13,6 @@ struct WString {
 }
 namespace SP {
 struct cProfile {
-    void GetUiName(WString* out);                // 0x004da330
 };
 }
 namespace SP {
@@ -81,6 +80,10 @@ extern "C" float gTokenValue;                                                   
 
 // @ 0x00ce6660
 #include "sse_helpers.h"
+namespace eastl { class allocator; }
+namespace SP { struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
+}; }
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace SP { struct cSpeciesManager { cProfile* GetAvatarProfile(); }; }
 namespace SP { extern "C" cSpeciesManager* __cdecl GetSpeciesManager(); }
@@ -115,7 +118,7 @@ bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString
         return true;
     }
     case 0xb4396ad6:
-        mpProfile18->GetUiName(out);
+        ((SP::cSpeciesProfile*)mpProfile18)->GetUiName(out);
         return true;
     case 0xcb37547d:
         if (mpValue14) {
@@ -138,7 +141,7 @@ bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString
         return true;
     case 0xfd26cbf8: {
         SP::cProfile* profile = SP::GetSpeciesManager()->GetAvatarProfile();
-        profile->GetUiName(out);
+        ((SP::cSpeciesProfile*)profile)->GetUiName(out);
         return true;
     }
     default:

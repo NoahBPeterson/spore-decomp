@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace sl_s00c1_e460 { namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
+}; } }
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 class cSPCreatureBase_s00d8_4c50;
 void FUN_00d85540(cSPCreatureBase_s00d8_4c50*);  // 0x00d85540
@@ -95,7 +98,6 @@ public:
     void* GetTargetAsCreature();                         // 0x00c0ee70
     bool  AnimationFinished(int anim);                   // 0x00c12400
     int   PlayAnimationWithTargetObj(int id, void* target, int a, int b);  // 0x00c14940
-    void  Attack(cSPCreatureBase* target, int a);        // 0x00c1e460
     void  MoveToPointAndFacingAtSpeed(int speed, Vector3* pos, Vector3* facing, float a, float b);
                                                          // 0x00c1c5c0
     void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
@@ -285,7 +287,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             {
                 void* target = self->PickAttackTarget(0, 0, 0, 0, 0, 0, 0);
                 ctx->mTimer = 1.0f;
-                self->Attack((cSPCreatureBase*)target, 0);
+                ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack((cSPCreatureBase*)target, 0);
             }
         }
         FUN_00d85540(self);

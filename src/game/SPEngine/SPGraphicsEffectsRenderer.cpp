@@ -31,6 +31,19 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
+struct cSPVector3;
+namespace SP { struct cRenderTargetRectID; }
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+    float GetFloatProperty(unsigned int) const;  // 0x006a2710
+}; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+    void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0
+}; }
+struct cVecU16 {  // defined in SPEngine/_at_006f0000.cpp
+    void push_back(unsigned short const&);  // 0x006f66a0
+};
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 void* FUN_00762b70(int, int, int, void*);  // 0x00762b70
 int f6d0(int, int, int);  // 0x006ec6d0
@@ -540,8 +553,6 @@ struct CCreature {
 };
 int f8f50();
 struct PropListStub {
-    float F_6a2710(int key);      // 0x6a2710 GetFloatProperty
-    int   F_6a2660(int key);      // 0x6a2660 GetIntProperty
     uchar F_6a25a0(int key);      // 0x6a25a0 GetDescription (byte)
 };
 struct Vec3 { float x, y, z; };
@@ -1091,7 +1102,6 @@ virtual void v7();
 };
 extern struct PropList* g_pProps;  // 0x015fd918
 struct PropList : IProps {
-    float GetFloatProperty(unsigned key);  // 0x006a2710
 };
 struct Viewer250 {
     void Copy(int src, int a, int b);  // 0x007c50b0 (static-like: this = viewer)
@@ -1099,7 +1109,6 @@ struct Viewer250 {
     float GetB();                      // 0x007c3ca0
     void SetA(float f);                // 0x007c4ba0
     void SetB(float f);                // 0x007c4bc0
-    void SetRaster(int* pair, int flag);                   // 0x007c4be0
     void SetClearColor(const float* rgba);                 // 0x007c3c20
     void Clear(unsigned flags);                            // 0x007c3c50
 };
@@ -1107,7 +1116,6 @@ struct Region {
     int a, b, c, d;
     bool Update();                                                       // 0x007c4fd0
     void EndUpdate();                                                    // 0x007c3c10
-    void GetCameraLocationInfo(float* pos, float* a, float* b, float* c);  // 0x007c3d30
 };
 struct IRenderTargetMgr {
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
@@ -1992,7 +2000,6 @@ struct VecU16 {
     ushort* b;
     ushort* e;
     ushort* cap;
-    void FUN_006f66a0(const ushort* v);   // 0x006f66a0
 };
 // Reference-counted interface held by pointer in the 0x6ec8a0 vector (slot 0 = Destroy/AddRef, slot 1 = Release).
 struct RefIface {
@@ -3461,8 +3468,8 @@ void CCreature::m8810(uint* flags, void** p3, uint* p4)
         void* filterChain = mpFilterChain;
         int passIndex = (int)((int(__thiscall*)(void*))VFN(filterChain, 0x10c))(filterChain);
         PropListStub* props = (PropListStub*)g_15fd918;
-        float focalOffset = props->F_6a2710(0x637fee8);
-        int rttMode = props->F_6a2660(0x628708c);
+        float focalOffset = ((SP::cDirectPropertyList*)((SP::cDirectPropertyList*)props))->GetFloatProperty(0x637fee8);
+        int rttMode = ((SP::cDirectPropertyList*)props)->GetIntProperty(0x628708c);
         uint enablePrePass = props->F_6a25a0(0x6395f06);
         uint enablePostPass = props->F_6a25a0(0x6395efa);
         uint passFlags = (enablePostPass << 0x18) | (enablePrePass << 0x10);
@@ -5365,7 +5372,7 @@ void S8::md1a0(int idx, char v)
                 *p = v;
                 if (v != 0 && *(char*)(base + 0x49 + off) == 0) {
                     ushort t = (ushort)idx;
-                    ((VecU16*)((char*)this + 0x5c))->FUN_006f66a0(&t);
+                    ((cVecU16*)((char*)this + 0x5c))->push_back(&t);
                     *(char*)(*(int*)((char*)this + 0x48) + 0x49 + off) = 1;
                 }
             }
@@ -6285,7 +6292,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
         mLayerVecs[k].Erase(mLayerVecs[k].mpBegin, mLayerVecs[k].mpEnd);
     Region* viewer = (Region*)pr->a;
     float cam[3];
-    viewer->GetCameraLocationInfo(cam, 0, 0, 0);
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo(cam, 0, 0, 0);
     int count = (int)(m60 - m5c);
     int kept = 0;
     for (int i = 0; i < count; ++i) {
@@ -6325,7 +6332,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
             int pair[2] = { -1, -1 };
             m25c->Bind(k - 1, pair, 1);
             m24c->Copy(pr->a, 1, 1);
-            m24c->SetRaster(pair, 1);
+            ((SP::cViewer*)m24c)->SetRenderTarget(pair, 1);
             if (mLayerFlags[k]) {
                 float c[4] = { 0.5f, 0.5f, 1.0f, 0.0f };
                 m24c->SetClearColor(c);
@@ -6670,7 +6677,7 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
         Region* use;
         Region tmp;
         if (hi || (flags & 0x2000000)) {
-            float f = g_pProps->GetFloatProperty(0x637fee8);
+            float f = ((SP::cDirectPropertyList*)g_pProps)->GetFloatProperty(0x637fee8);
             m250->Copy(*(int*)pr, 0, 0);
             if (hi)
                 m250->SetA(m250->GetA() + f);

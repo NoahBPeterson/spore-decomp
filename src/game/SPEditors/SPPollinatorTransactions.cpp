@@ -52,6 +52,13 @@ extern void* kVtbl13fc52c[];
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Accessor.h"
+namespace EA { namespace COM { class IUnknown32_s005c_b060; } }
+struct cBufferedStream {  // defined in SPEditors/SPEditorResourceStream.cpp
+    bool Open(EA::COM::IUnknown32_s005c_b060*);  // 0x005cbd30
+};
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
+    void Destruct(bool);  // 0x0093db80
+}; }
 namespace SP { void* IDGenerator(); }  // 0x0067de60
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
@@ -1706,7 +1713,6 @@ namespace Pollen {
 struct DownloadSession {  // 0x42d0 bytes, ctor 0x005cbec0
   uint32_t pad[0x42d0 / 4];
   DownloadSession();
-  void Bind(void* target);  // 0x005cbd30
 };
 }
 }
@@ -3185,7 +3191,6 @@ namespace SP {
 namespace Pollen {
 struct Variant {
   Variant& operator=(const Variant& o);  // 0x542b80
-  void Destruct_0093db80(bool bFlag);    // 0x0093db80 (EA::Variant::Destruct)
 };
 }
 }
@@ -4578,7 +4583,7 @@ bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
       if (SP_GetSaveArea(0x11ac19d)) {
         mTarget.Set(new ("Pollinator", 0, 0, 0, 0) DownloadTarget());
         mSession.Set(new ("Pollinator", 0, 0, 0, 0) DownloadSession());
-        mSession.mp->Bind(mTarget.mp);
+        ((cBufferedStream*)mSession.mp)->Open(mTarget.mp);
         uint32_t* dst = (uint32_t*)((char*)mTarget.mp + 8);
         dst[0] = mKey[0];
         dst[1] = mKey[1];
@@ -5459,7 +5464,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
             }
             GetPollenMgr()->mpCache->AddAsset(ka, kb, &vv);
             for (char* vp = vv.mpBegin + 4; vp < vv.mpEnd; vp += 0x18) {
-              if (*(unsigned char*)(vp + 0x10) & 4) ((Variant*)vp)->Destruct_0093db80(false);
+              if ((EA::Variant*)(*(unsigned char*)(vp + 0x10) & 4) ((Variant*)vp))->Destruct(false);
             }
             if (vv.mpBegin && vv.mpBegin != vv.mpFixed) operator delete[](vv.mpBegin);
           }

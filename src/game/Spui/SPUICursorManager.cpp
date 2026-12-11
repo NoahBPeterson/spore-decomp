@@ -22,6 +22,9 @@
 #include "eastl/map.h"
 #include "eastl/string.h"
 #include "SP/Accessor.h"
+namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace eastl { struct rbtree_node_base; }
@@ -163,7 +166,6 @@ struct ICursorProc {
 };
 
 struct CursorVariant : EA::Variant {
-  float* GetFloat() const;  // 0x0041ea70
 };
 
 struct IPropertyListView {
@@ -522,10 +524,10 @@ void LoadAttachmentOffsets()
   if (pm->GetPropertyList(0x5c770db7, propList.AsOutParam())) {
     const CursorVariant* prop;
     if (propList.mpObject && propList.mpObject->GetProperty(0x1bae779, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
-      sCursorAttachmentOffsetX = *prop->GetFloat();
+      sCursorAttachmentOffsetX = *((EA::Variant*)prop)->GetFloat();
     }
     if (propList.mpObject && propList.mpObject->GetProperty(0x1bae783, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
-      sCursorAttachmentOffsetY = *prop->GetFloat();
+      sCursorAttachmentOffsetY = *((EA::Variant*)prop)->GetFloat();
     }
   }
 }

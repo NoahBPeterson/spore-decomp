@@ -8,6 +8,9 @@
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
 #include <intrin.h>
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
 namespace SP { class cString; }
 namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -67,7 +70,6 @@ struct Property_s005e_5470 {
   char pad[0x12];
   uint16_t mType;    // +0x12
   bool* GetBool();   // 0x0041e920
-  int* GetInt();     // 0x0041e990
 };
 class cPropertyList_s005e_5470 {
  public:
@@ -217,7 +219,7 @@ inline void ReadIntProp(cPropertyList_s005e_5470* list, uint32_t id, int* out)
   if (list) {
     Property_s005e_5470* prop;
     if (list->GetProperty(id, prop) && prop->mType == 9)
-      *out = *prop->GetInt();
+      *out = *((EA::Variant*)prop)->GetInt();
   }
 }
 }
@@ -416,7 +418,7 @@ void cSPCreatureVerbIconData::Init(const CreatureStats* stats, cCreatureDataObj*
     int value = 5;
     Property_s005e_5470* prop;
     if (mConfig && mConfig->GetProperty(0x6678640, prop) && prop->mType == 9)
-      value = *prop->GetInt();
+      value = *((EA::Variant*)prop)->GetInt();
     maxLevel = (float)value;
   } else {
     maxLevel = g_13f9544;

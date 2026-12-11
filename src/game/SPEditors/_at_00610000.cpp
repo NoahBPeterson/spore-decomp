@@ -19,6 +19,9 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+    int Release();  // 0x00690120
+}; }
 int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
 namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
@@ -562,7 +565,6 @@ struct Job {
   uint32_t mAffinity;     // +0x18
   void AddRequest(void* req);   // 0x68f9b0
   void Submit();                // 0x6909b0
-  void GetStatus();             // 0x690120
 };
 void FUN_0061ecb0();        // job callback used by StartJob
 void FUN_0061eca0();        // job callback used by OnPoll
@@ -1372,7 +1374,7 @@ void cFeedManager::OnPoll(void* pFeed)
       ((void(__thiscall*)(void*))Vt(req)[0])(req);
       Job* job = 0;
       void* mgr = JobManager();
-      if (job) { Job* old = job; job = 0; old->GetStatus(); }
+      if (job) { Job* old = job; job = 0; ((SP::cJob*)old)->Release(); }
       bool ok = ((FBool_VP)Vt(mgr)[4])(mgr, &job);   // +0x10
       if (ok) {
         job->AddRequest(req);
@@ -1383,12 +1385,12 @@ void cFeedManager::OnPoll(void* pFeed)
           job->mAffinity = 4;
           FUN_006b47a0((cJob*)job);
           job->Submit();
-          if (job) job->GetStatus();
+          if (job) ((SP::cJob*)job)->Release();
           ((FReq_V)Vt(req)[1])(req);
           return;
         }
       }
-      if (job) job->GetStatus();
+      if (job) ((SP::cJob*)job)->Release();
     }
     char buf[0x104];
     int r = ((FInt_VPV)Vt(pFeed)[18])(pFeed, buf, 0x104);  // +0x48
@@ -1576,7 +1578,7 @@ bool cFeedManager::StartJob()
   if (poll != 0 && *(uint8_t*)((char*)poll + 0xf1) != 0) {
     Job* job = 0;
     void* mgr = JobManager();
-    if (job) { Job* old = job; job = 0; old->GetStatus(); }
+    if (job) { Job* old = job; job = 0; ((SP::cJob*)old)->Release(); }
     bool ok = ((FBool_VP)Vt(mgr)[4])(mgr, &job);   // +0x10
     if (ok) {
       mBusy = 1;
@@ -1586,11 +1588,11 @@ bool cFeedManager::StartJob()
       job->mAffinity = 4;
       FUN_006b47a0((cJob*)job);
       job->Submit();
-      if (job) job->GetStatus();
+      if (job) ((SP::cJob*)job)->Release();
       LeaveCriticalSection((char*)this + 0x48);
       return true;
     }
-    if (job) job->GetStatus();
+    if (job) ((SP::cJob*)job)->Release();
   }
   mBusy = 0;
   LeaveCriticalSection((char*)this + 0x48);

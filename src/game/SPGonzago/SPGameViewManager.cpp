@@ -13,6 +13,18 @@
 #include <math.h>
 #include <new.h>
 #include "SP/GonzagoSystems.h"
+namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+namespace SP { struct cPropertyList {  // defined in SPGonzago/SPCastingManager.cpp
+    unsigned int GetModificationCount() const;  // 0x006237a0
+}; }
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    bool Init(bool);  // 0x007c4dd0
+}; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -136,10 +148,8 @@ struct Filter {
 struct Prop {
     char pad[0x12];
     u16 type;
-    float* GetFloat();                                   // 0x41ea70
 };
 struct PropBase {
-    int GetModificationCount();                          // 0x6237a0
 };
 struct PropList {
     VP4 VP4 VP
@@ -147,7 +157,6 @@ struct PropList {
     char pad[0x2c];
     PropBase* parent;                                    // 0x30
     int count;                                           // 0x34
-    int GetIntProperty(u32_s00b3_5300 id);                          // 0x6a2660
 };
 struct Obj;
 struct ObjMgr {
@@ -253,7 +262,6 @@ struct cSPEditorPhysicsWorld {
     char pad[0x174];
     cSPEditorPhysicsWorld();                             // 0x7c3f70
     ~cSPEditorPhysicsWorld();                            // 0x7c4000
-    void Init(int);                                      // 0x7c4dd0
     void SetMode(int a, int b);                          // 0x7c3ce0
     void Shutdown();                                     // 0x7c3ba0
 };
@@ -408,7 +416,7 @@ void Owner::Setup()
     World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
-        int pv = g_Props->GetIntProperty(0x1d1176d);
+        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
         w->SetInt(0, 0, pv);
         GetViewer()->Add(w->GetLayer(), 12, 4);
         GetViewer()->Add(w->GetLayer(), 13, 0);
@@ -418,25 +426,25 @@ void Owner::Setup()
         SP::ModelManager()->SetWorld(w);
         PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
         PropList* gp = g_Props;
-        int a = gp->parent ? gp->parent->GetModificationCount() : 0;
+        int a = gp->parent ? ((SP::cPropertyList*)gp->parent)->GetModificationCount() : 0;
         int total = gp->count + a;
         modCount = total;
         if (t) {
-            int b = t->parent ? t->parent->GetModificationCount() : 0;
+            int b = t->parent ? ((SP::cPropertyList*)t->parent)->GetModificationCount() : 0;
             modCount = t->count + total + b;
         }
         float f = 0.0f;
         if (!GetUniverseContext()) {
             Prop* p;
             if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *p->GetFloat();
+                f = *((EA::Variant*)p)->GetFloat();
             if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
-                f = *p->GetFloat();
+                f = *((EA::Variant*)p)->GetFloat();
         }
         w->SetFloat(f);
     }
     if (w1) {
-        int pv = g_Props->GetIntProperty(0x1d1176d);
+        int pv = ((SP::cDirectPropertyList*)g_Props)->GetIntProperty(0x1d1176d);
         w1->SetInt(0, 0, pv);
         GetViewer()->Add(w1->GetLayer(), 13, 0);
         w1->SetFlag(1);
@@ -493,7 +501,7 @@ void Owner::Setup()
     }
     if (!phys) {
         phys = new ("Simulator", 0, 0, 0, 0) cSPEditorPhysicsWorld();
-        phys->Init(0);
+        ((SP::cViewer*)phys)->Init(0);
         phys->SetMode(0xf, 0);
     }
     SP::SpaceGfx()->EnterSpaceMode();

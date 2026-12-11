@@ -30,6 +30,31 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct Vec3;
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
+    bool IsRunning() const;  // 0x00feba90
+    void Stop();  // 0x00bc3110
+    void Start();  // 0x00bc30f0
+}; }
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPClassGetters.cpp
+    bool GetIsHighlighting() const;  // 0x00bfc5d0
+    float GetHealthPointPercent() const;  // 0x00bfc490
+}; }
+struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
+    float GetFraction();  // 0x00c9ec00
+};
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+struct CStub_s00c9_ef20 {  // defined in SPGonzago/SPVehicle.cpp
+    float* FUN_00c9f650(Vec3&);  // 0x00c9f650
+};
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 class IEffect;
@@ -72,7 +97,6 @@ namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00e9_3c60 {
  public:
-    uint32_t RandomUint32Uniform(uint32_t range);            // 0x00a68fb0
 };
 }
 }
@@ -107,7 +131,6 @@ class cEffectsView;
 namespace SP {
 class cSPTimer_s00e9_3c60 {
  public:
-    void               Start();                              // 0x00bc30f0
     void               Restart();                            // 0x00bc3130
     unsigned long long GetElapsedTime();                     // 0x00bc3190
     void               FUN_00bc3170();                       // 0x00bc3170
@@ -347,8 +370,6 @@ class tHost {
 public:
     void   __thiscall FUN_00b63890();                 // 0x00b63890 SP::cGonzagoTimer::cGonzagoTimer
     void   __thiscall FUN_00b638b0();                 // 0x00b638b0 SP::cGonzagoTimer::~cGonzagoTimer
-    void*  __thiscall FUN_00c9f650(void* out);        // 0x00c9f650
-    void   __thiscall FUN_0041cb40(void* src);        // 0x0041cb40 rw::math::Matrix3::Assign
     void   __thiscall FUN_005a2d90(float angle);      // 0x005a2d90 cXform::PreRotateX
 };
 struct cTransform {
@@ -415,7 +436,6 @@ enum GameModeIDs {
 enum VehicleLocomotion { kVehicleLand = 0, kVehicleWater = 1, kVehicleAir = 2 };
 struct Matrix3 {
     float m[3][3];   // rows: x axis, y axis, z axis
-    Matrix3& Assign(const Matrix3& other);   // 0x0041CB40
 };
 struct cSPTransform_s00e9_56f0 {
     uint16_t mFlags;
@@ -483,10 +503,8 @@ namespace SP {
 namespace SP {
 class cSPTimer_s00e9_56f0 { public:
     char mData[0x20];
-    void Stop();                          // 0x00BC3110
     void Restart();                       // 0x00BC3130
     uint64_t GetElapsedTime();            // 0x00BC3190
-    bool IsRunning();                     // 0x00FEBA90
 };
 }
 namespace SP {
@@ -695,8 +713,6 @@ virtual void _v34();
 virtual void _v38();
     /* 3ch */ virtual bool IsStunned();
 
-    float GetHealthPercentage();          // 0x00BFC490
-    bool  IsUnderAttack();                // 0x00BFC5D0
     bool  IsStaticClingStunned();         // 0x00BFC600
 };
 }
@@ -767,7 +783,6 @@ public:
 
     Vector3  GetSelectionPosition();       // 0x00C9F650
     float    GetSoundPitch();              // 0x00C9EBF0
-    float    GetSoundParam();              // 0x00C9EC00
     tAttachedEffects* GetAttachedEffects();// 0x00C9EC70
     bool     ScaleAnimationSpeed();        // 0x00C9EEF0
     bool     IsHovering();                 // 0x00C9EF20
@@ -826,7 +841,6 @@ namespace SP {
 struct Property {
     char _pad[0x12];
     int16_t mnType;
-    float* GetFloat();                                // 0x0041EA70
 };
 }
 namespace SP {
@@ -1010,8 +1024,8 @@ void cTribeView::Init(void* a, void* b, void* c, void* d)
 {
     MakeView_740(a, b, c, d);
     mbZoomOutScale_b0 = 0;
-    mTimer_78.Start();
-    mMovementSoundID_a0 = sMathRandom.RandomUint32Uniform(0x188b);
+    ((SP::cSPTimer*)&mTimer_78)->Start();
+    mMovementSoundID_a0 = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(0x188b);
 }
 }  // namespace SP
 
@@ -1021,8 +1035,8 @@ void cVehicleView::Init(void* a)
 {
     cSpatialObjectView::Init(a);
     mbZoomOutScale_b0 = 0;
-    mTimer_78.Start();
-    mMovementSoundID_a0 = sMathRandom.RandomUint32Uniform(0x188b);
+    ((SP::cSPTimer*)&mTimer_78)->Start();
+    mMovementSoundID_a0 = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(0x188b);
 }
 }  // namespace SP
 
@@ -1173,7 +1187,7 @@ void* __thiscall cVehicleView_s00e9_4b60::FUN_00e94d10(void* param_1)
                     } else {
                         *(uint32_t*)((char*)r + 4) |= 4;
                         Vec3_s00e9_4b60 tmp;
-                        void* q = ((tHost*)param_1)->FUN_00c9f650(&tmp);
+                        void* q = ((CStub_s00c9_ef20*)param_1)->FUN_00c9f650(&tmp);
                         float* pq = (float*)q;
                         pNew->mColor.x = pq[0];
                         pNew->mColor.y = pq[1];
@@ -1291,7 +1305,7 @@ void __thiscall cVehicleView_s00e9_4b60::UpdateTowedItem(void* param_2, void* pa
     xf.mFlags = 0;
     xf.mModificationCount = 0;
     xf.mScale = 1.0f;
-    ((tHost*)&xf.mRotation)->FUN_0041cb40((void*)DAT_016c6288);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.mRotation)->Assign((void*)DAT_016c6288);
 
     float fPrevZ = mbc;
     for (int i = 0; i < 9; i++) {
@@ -1402,7 +1416,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     mpObject->IsSelected();
     bool rolledOver = mpObject->IsRolledOver();
-    bool underAttack = vehicle->mCombatant.IsUnderAttack();
+    bool underAttack = ((SP::cCombatant*)&vehicle->mCombatant)->GetIsHighlighting();
     cModel* model = mpObject->GetModel();
     bool isSpace = gameMode == kGameSpace;
 
@@ -1458,7 +1472,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         Property* prop;
         if (propManager->GetPropertyList(0xb6a5c63d, propList.p) && propList.p &&
             propList.p->GetProperty(0x1c3818d, prop) && prop->mnType == 0xd)
-            mScaleOverride = *prop->GetFloat();
+            mScaleOverride = *((EA::Variant*)prop)->GetFloat();
         mTargetScale = mScaleOverride;
     } else {
         mTargetScale = 1.0f;
@@ -1482,7 +1496,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     cSPTransform_s00e9_56f0 transform;
     transform.mFlags = 0;
     transform.mModificationCount = 0;
-    transform.mRotation.Assign(kIdentityMatrix3);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&transform.mRotation)->Assign(kIdentityMatrix3);
     transform.mOffset = vehicle->mLocomotive.GetPosition();
     transform.mFlags |= 4;
     transform.mModificationCount++;
@@ -1791,13 +1805,13 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         if (volume > 1.0f) volume = 1.0f;
         AudioSetListener3(mSoundHandle, position.x, position.y, position.z);
         RecordEvent4(mSoundHandle, gVehicleSpeedSoundParam, volume, 0);
-        RecordEvent4(mSoundHandle, 0x70e47545, vehicle->GetSoundParam(), 0);
+        RecordEvent4(mSoundHandle, 0x70e47545, ((cVehicle*)vehicle)->GetFraction(), 0);
     }
 
     // path effect (ground dust / boat wake / air contrails)
     if (speed > 0.1f) {
         if (!mpObject->GetEffect(0x2b216c7)) {
-            mPathTimer.Stop();
+            ((SP::cSPTimer*)&mPathTimer)->Stop();
             float speedStat = vehicle->mSpeedStat;
             const char* name = 0;
             switch (locomotion) {
@@ -1820,15 +1834,15 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             mpObject->CreateEffect(EA::Hash::FNV1_String8(name, 0x811c9dc5, 1), 0, 0x2b216c7);
             ((Simulator::cSpatialObject*)mpObject)->F00(0x2b216c7, 3.402823466e+38f);
             ((Effects*)mpObject)->F30(0x2b216c7, (int*)&mPosition);
-        } else if (mPathTimer.IsRunning()) {
-            mPathTimer.Stop();
+        } else if (((SP::cSPTimer*)&mPathTimer)->IsRunning()) {
+            ((SP::cSPTimer*)&mPathTimer)->Stop();
             IVisualEffect* effect = mpObject->GetEffectObject(0x2b216c7);
             float intensity = 1.0f;
             effect->SetParams(4, &intensity, 1);
         }
     } else {
         if (mpObject->GetEffect(0x2b216c7)) {
-            if (!mPathTimer.IsRunning())
+            if (!((SP::cSPTimer*)&mPathTimer)->IsRunning())
                 mPathTimer.Restart();
             if (mPathTimer.GetElapsedTime() > 1000) {
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2b216c7, 1);
@@ -1846,7 +1860,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     // damage smoke by health
     cCombatant_s00e9_56f0* combatant = &vehicle->mCombatant;
-    float health = combatant->GetHealthPercentage();
+    float health = ((SP::cCombatant*)combatant)->GetHealthPointPercent();
     // 0: healthy, 1: damaged (light smoke), 2: critical (heavy smoke)
     int damageLevel = health >= 0.66f ? 0 : health >= 0.33f ? 1 : health >= 0.0f ? 2 : -1;
     if (damageLevel >= 0) {

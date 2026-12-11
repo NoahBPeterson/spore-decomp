@@ -16,6 +16,10 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace COM { class IRefCount; } }
+struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
+    void RemoveAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f6210
+};
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 struct AnimationStorage;
 namespace EA { namespace COM { class IRefCount; } }
@@ -352,7 +356,6 @@ struct cSPUILayout_s00dd_6a70 {
     bool     Init(void* key, int a, int b);          // 0x008120d0
 };
 struct cSPUIAnimator_s00dd_6a70 {
-    void RemoveAnimation(void* p, int z);            // 0x007f6210
 };
 struct EventString {                  // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;                 // +0x00
@@ -1072,7 +1075,7 @@ void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
     if ((ev->mFlags >> 9) & 1)
         this->mHistorySize--;
     if (this->mpAnimator != 0)
-        this->mpAnimator->RemoveAnimation(ev, -1);
+        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation(ev, -1);
     if (ev->mCallback != 0)
         ev->mCallback(ev->m48, ev->m5c);
 
@@ -1087,7 +1090,7 @@ void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
         w->Slot7C(1, 1);
         unsigned wid = w->Slot1C();
         w->Slot5C(wid == 0x4000548 ? 0xffffffffu : 0x00ffffffu);
-        this->mpAnimator->RemoveAnimation(w, -1);
+        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation(w, -1);
         w = wins[i];
     }
 

@@ -34,6 +34,24 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+class cInteractable;
+namespace SP { class cGameData; }
+namespace SP { class cIObjectDatabaseOStream; }
+namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
+}; }
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
+    void Destruct(bool);  // 0x0093db80
+}; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
+    void FUN_00b23560(cInteractable*);  // 0x00b23560
+};
+struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    void* GetCivilizationData();  // 0x00bd99e0
+};
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace SP { void* CastingManager(); }  // 0x00b3d480
@@ -227,7 +245,6 @@ struct SpatialBase {                        // cSpatialObject
     void* AsInterface(uint32_t id);         // 0x00c884f0
 };
 struct NounMgr {                            // cGameNounManager
-    void  RemoveNoun(void* noun);           // 0x00b225d0
     void* CreateNoun(void* id);             // 0x00b20c60
 };
 struct PlanetModelT {                       // cPlanetModel
@@ -386,7 +403,6 @@ struct Variant {
     uint16_t    mType;                               // 0x12
     Variant() : mFlags(0), mType(0) {}               // default ctor only clears the flag word
     bool Construct(uint32_t a, uint32_t b, const void* data, uint32_t elem, uint32_t n);  // 0x0093dd80
-    void Destruct(int flag);                         // 0x0093db80
 };
 }
 namespace SP {
@@ -425,7 +441,7 @@ __forceinline void cPropertyList_s00be_d920::dtor()
     }
     for (PropertyPair* p = mpPropertyMapBegin; p != mpPropertyMapEnd; ++p) {
         if (p->mValue.mFlags & 4) {
-            p->mValue.Destruct(0);
+            ((EA::Variant*)&p->mValue)->Destruct(0);
         }
     }
     if (mpPropertyMapBegin) {
@@ -740,7 +756,6 @@ struct cCity_s00be_eb70 : IntrusiveObj {
     uint32_t pad04[0x47];
     Locator  mLocator;      // +0x120
     int      GetVehicleSpecialty();          // 0x00bd81d0 (reads +0x540)
-    const Vector3_s00be_eb70* FUN_00bd99e0();           // 0x00bd99e0
 };
 struct cPlanetModel_s00be_eb70 {
     Vector3_s00be_eb70 DirectionToSurfacePosition(const Vector3_s00be_eb70& dir);   // 0x00b815a0
@@ -906,7 +921,6 @@ struct cVarListSerializer_s00be_eb70 {
     char mData[0xa14];
     cVarListSerializer_s00be_eb70(void* context, const void* list, int id);   // 0x00692f90
     void Read(void* dest);                                          // 0x00693e10
-    void Serialize(void* dest);                                     // 0x00692900
 };
 // ---- items of slice s00beeb70 end
 
@@ -930,7 +944,6 @@ void* __stdcall SP_PlanetModel(void* pos);             // 0x00b3d350 ret 4
 int   __cdecl FUN_00b6f0c0(int id);                    // 0x00b6f0c0 ret 4
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
-    void  FUN_00b23560(void* a);                       // 0x00b23560 ret 4
     void* FUN_00b25ca0();                              // 0x00b25ca0 GetCivilizationList ret 0
 };
 struct TerrainSphereStub {
@@ -1100,7 +1113,7 @@ void cCityWalls::FUN_00bec060()
     }
     void* n = *(void**)(self + 0x10c);
     if (n) {
-        ((NounMgr*)SP::NounManager())->RemoveNoun(n);
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(n);
         void* q = *(void**)(self + 0x10c);
         if (q) {
             *(void**)(self + 0x10c) = 0;
@@ -1630,7 +1643,7 @@ void __cdecl FUN_00bed920(uint32_t prop, uint32_t value)
         ((GonzagoWorld*)SP::GonzagoModelWorld())->v18(&list, value);
 
         if (var.mFlags & 4) {
-            var.Destruct(0);
+            ((EA::Variant*)&var)->Destruct(0);
         }
         list.dtor();
         if (keys.mpBegin && keys.mpBegin != keys.mpStorage) {
@@ -1968,7 +1981,7 @@ void cVehicleLike::Init(cCity_s00be_eb70* city, int model)
     mPos = *city->mLocator.GetPosition();
     mLocator.SetPosition(&mPos);
     mLocator.SetOrientation(city->mLocator.GetOrientation());
-    mV268 = *city->FUN_00bd99e0();
+    mV268 = *((cCity_s00bd_91e0*)city)->GetCivilizationData();
     if (model == 0)
         model = GetClassId(city->GetVehicleSpecialty(), mSpecialtyArg);
     SetModel(model);
@@ -2121,7 +2134,7 @@ void* __cdecl FUN_00befbc0(void* dest, void* context)
 void* __cdecl FUN_00befc00(void* dest, void* context)
 {
     cVarListSerializer_s00be_eb70 s(context, g_smDataSerializerList_cCultureSet, 0x1a80d26);
-    s.Serialize(dest);
+    ((SP::cVarListSerializer*)&s)->Serialize(dest);
     return dest;
 }
 
@@ -2133,7 +2146,7 @@ void CStub::FUN_00befc40(CivObject* src)
     (**(void(__thiscall**)(CStub*, int))(*(void***)this + 0x48 / 4))(this, specialty);
     nm->FUN_00b21410(src);
     if (((FeedbackMgr*)nm)->ClassifyById(specialty) < 5)
-        nm->FUN_00b23560(this);
+        ((cListenerBase*)nm)->FUN_00b23560(this);
 
     m40 = src->m234;
     int* cr = (int*)FUN_00b6f0c0(src->m234);

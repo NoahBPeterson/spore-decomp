@@ -32,6 +32,17 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+struct cSPUITooltipWinProc_s0063_4490_b;
+namespace eastl { class allocator; }
+namespace SP { struct cSPPlayModeUI {  // defined in SPEditors/SPPlayModeUI.cpp
+    void SetUIGroupVisible(unsigned int, bool);  // 0x00635760
+}; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
+struct cSPPlayModeUI_s0063_4490_b {  // defined in SPEditors/SPPlayModeUI.cpp
+    void ShowToolTip(unsigned int, unsigned int, unsigned int, cSPUITooltipWinProc_s0063_4490_b*, float*);  // 0x00635040
+};
 void Fn00957c20(int, int);  // 0x00957c20
 struct UIWindowInterface;
 char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
@@ -211,7 +222,6 @@ struct WStrI {
     if ((((int)((char*)cap - (char*)begin)) & ~1) > 2 && begin) EA_Free(begin);
   }
   WStrI* Substr(WStrI* out, unsigned pos, unsigned n);              // 0x00453d20
-  WStrI* Assign(const short* first, const short* last);             // 0x00423650
   int    Compare(unsigned pos, unsigned n, const short* p) const;   // 0x00630690
   unsigned FindFirstOf(const short* set, unsigned pos) const;       // 0x00630630
 };
@@ -283,11 +293,9 @@ struct wstring16_s0063_2780 {
 };
 void WStr_Format(wstring16_s0063_2780* out, const wchar_t* fmt, ...);   // 0x0041e050
 struct cSPPlayModeUI_s0063_2780 {
-    void SetUIGroupVisible(uint32_t id, bool v);  // 0x00635760 (cSPPlayModeUI::SetUIGroupVisible)
     void SetEditorUIGroupVisible(uint32_t id, bool v);  // 0x00635790 (cSPPlayModeUI::SetEditorUIGroupVisible)
     void SetEditorUIEnabled(uint32_t id, bool v);  // 0x00634f20 (cSPPlayModeUI::SetEditorUIEnabled)
     void* FindPlayModeUIWindow(uint32_t id);  // 0x00634dc0
-    void ShowToolTip(uint32_t id, uint32_t a, const wchar_t* text, void* tip, float* pos);  // 0x00635040
 };
 template <class T> struct AutoRef_s0063_2780 {
     T* mpObject;
@@ -612,8 +620,8 @@ void SP::cSPPlayModePhotoBrowser::EnterMoveMode()
     mUI->ToggleUIGroup(0x3f6c0e8, true);
     mUI->ToggleUIGroup(0x3f6c188, true);
     mUI->ToggleUIGroup(0x3f6c1b4, true);
-    mUI->SetUIGroupVisible(0x410cf00, false);
-    mUI->SetUIGroupVisible(0x41a30c0, false);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x410cf00, false);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x41a30c0, false);
 }
 
 // @ 0x0062fe40
@@ -627,8 +635,8 @@ void SP::cSPPlayModePhotoBrowser::EnterDeleteMode()
     mUI->ToggleUIGroup(0x3f6c0e8, true);
     mUI->ToggleUIGroup(0x3f6c188, true);
     mUI->ToggleUIGroup(0x3f6c1b4, true);
-    mUI->SetUIGroupVisible(0x41a30c0, false);
-    mUI->SetUIGroupVisible(0x410cf00, false);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x41a30c0, false);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x410cf00, false);
 }
 
 // @ 0x0062fee0
@@ -702,9 +710,9 @@ void SP::cSPPlayModePhotoBrowser::ExitDeleteMode()
 {
     mMode = 0;
     if (mPhotos.size() != 0) {
-        mUI->SetUIGroupVisible(0x410cf00, true);
-        mUI->SetUIGroupVisible(0x41a30c0, true);
-        mUI->SetUIGroupVisible(0x4463e78, true);
+        ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x410cf00, true);
+        ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x41a30c0, true);
+        ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4463e78, true);
         mUI->SetEditorUIGroupVisible(0x447c040, true);
         mUI->SetEditorUIGroupVisible(0x447c4e8, true);
         mUI->SetEditorUIEnabled(0x3f67720, true);
@@ -723,9 +731,9 @@ void SP::cSPPlayModePhotoBrowser::ExitMoveMode()
 {
     mMode = 0;
     if (mPhotos.size() != 0) {
-        mUI->SetUIGroupVisible(0x41a30c0, true);
-        mUI->SetUIGroupVisible(0x410cf00, true);
-        mUI->SetUIGroupVisible(0x4463e78, true);
+        ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x41a30c0, true);
+        ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x410cf00, true);
+        ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4463e78, true);
         mUI->SetEditorUIGroupVisible(0x447c040, true);
         mUI->SetEditorUIGroupVisible(0x447c4e8, true);
         mUI->SetEditorUIEnabled(0x3f67720, true);
@@ -1252,7 +1260,7 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
         WStrI tmp;
         tmp.initEmpty();
         WStrI* const r = mid.Substr(&tmp, (unsigned)(i + 1), 3);
-        ext.Assign(r->begin, r->end);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&ext)->assign(r->begin, r->end);
         tmp.destroy();
         ((WString*)&mid)->Erase((unsigned)i, 0xffffffff);
       }
@@ -1295,12 +1303,12 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
     WStrI tail;
     tail.initEmpty();
     WStrI* const r = mid.Substr(&tail, (unsigned)(dash + 1), 8);
-    num.Assign(r->begin, r->end);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&num)->assign(r->begin, r->end);
     tail.destroy();
     WStrI tmp;
     tmp.initEmpty();
     FUN_006309e0(&tmp, (const short*)0x13fe5fc, (const WStr*)&num);
-    num.Assign(tmp.begin, tmp.end);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&num)->assign(tmp.begin, tmp.end);
     tmp.destroy();
     g_013cc4e0((const wchar_t*)num.begin, (const wchar_t*)0x13fe5f4, outHex);
     ((WString*)&mid)->Erase((unsigned)dash, 0xffffffff);
@@ -1319,7 +1327,7 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
     WStrI* const r = mid.Substr(&rest, (unsigned)(first + 1), n - (unsigned)first);
     WStrI tmp;
     tmp.initEmpty();
-    tmp.Assign(r->begin, r->end);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&tmp)->assign(r->begin, r->end);
     r->destroy();
     WStrFormat(outPath, (const short*)0x13f5c04, tmp);
     tmp.destroy();
@@ -1884,7 +1892,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ClearLoadedPhotos()
 // @ 0x00632ba0
 void cSPPlayModePhotoBrowser_s0063_2780::DeleteAll()
 {
-    mUI->SetUIGroupVisible(0x4463e78, false);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4463e78, false);
     mUI->SetEditorUIGroupVisible(0x447c040, false);
     mUI->SetEditorUIGroupVisible(0x447c4e8, false);
     mUI->SetEditorUIEnabled(0x3f67720, false);
@@ -1897,7 +1905,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::DeleteAll()
 // @ 0x00632c00
 void cSPPlayModePhotoBrowser_s0063_2780::MoveAll()
 {
-    mUI->SetUIGroupVisible(0x4463e78, false);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4463e78, false);
     mUI->SetEditorUIGroupVisible(0x447c040, false);
     mUI->SetEditorUIGroupVisible(0x447c4e8, false);
     mUI->SetEditorUIEnabled(0x3f67720, false);
@@ -1910,7 +1918,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::MoveAll()
 // @ 0x00632c60
 void cSPPlayModePhotoBrowser_s0063_2780::DeleteOne()
 {
-    mUI->SetUIGroupVisible(0x4463e78, false);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4463e78, false);
     mUI->SetEditorUIGroupVisible(0x447c040, false);
     mUI->SetEditorUIGroupVisible(0x447c4e8, false);
     mUI->SetEditorUIEnabled(0x3f67720, false);
@@ -1929,7 +1937,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::DeleteOne()
 // @ 0x00632ce0
 void cSPPlayModePhotoBrowser_s0063_2780::MoveOne()
 {
-    mUI->SetUIGroupVisible(0x4463e78, false);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4463e78, false);
     mUI->SetEditorUIGroupVisible(0x447c040, false);
     mUI->SetEditorUIGroupVisible(0x447c4e8, false);
     mUI->SetEditorUIEnabled(0x3f67720, false);
@@ -2451,8 +2459,8 @@ bool SP::cSPPlayModePhotoBrowser::HandleMessage(unsigned int messageID, void* pM
             ShowImageThumbnail();
         }
         if (self->mLoadJobCount == 0) {
-            mUI->SetUIGroupVisible(0x410cf00, true);
-            mUI->SetUIGroupVisible(0x41a30c0, true);
+            ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x410cf00, true);
+            ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x41a30c0, true);
             mUI->SetEnabled(0x3a8ede4, true);
         }
         return true;
@@ -2494,8 +2502,8 @@ bool SP::cSPPlayModePhotoBrowser::HandleMessage(unsigned int messageID, void* pM
             image->s1();
     }
     if (self->mLoadJobCount == 0) {
-        mUI->SetUIGroupVisible(0x410cf00, true);
-        mUI->SetUIGroupVisible(0x41a30c0, true);
+        ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x410cf00, true);
+        ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x41a30c0, true);
         mUI->SetEnabled(0x3a8ede4, true);
     }
     return true;
@@ -2519,7 +2527,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
         if (idx < mPhotos.size())
             p = mPhotos.mpBegin[idx].mpObject;
         if (p) {
-            mUI->ShowToolTip(ids[i], 0x583897c, g_13fe63c, mTooltip[i].mpObject, 0);
+            ((cSPPlayModeUI_s0063_4490_b*)mUI)->ShowToolTip(ids[i], 0x583897c, g_13fe63c, mTooltip[i].mpObject, 0);
             if (p->bIsLoaded) {
                 void* raster = (void*)FUN_0067dd60_s0063_2780()->Lookup(p->keyC, kCSAPhotoGroup, 0);
                 FUN_0067dd60_s0063_2780()->AddRasterRef(raster);

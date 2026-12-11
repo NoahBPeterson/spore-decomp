@@ -27,6 +27,15 @@ extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace eastl { struct sp_vector_allocator; }
+struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
+};
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 char SetWindowIconImage(UIWindowInterface*, int, void*);  // 0x00806aa0
 namespace SP { struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
@@ -363,7 +372,6 @@ struct PieItemVector : public eastl::VectorBase<cPieMenuItemInfo, eastl::sp_vect
 struct PieIconVector : public eastl::VectorBase<PieWindow*, eastl::sp_vector_allocator> {
     PieIconVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~PieIconVector();                                                   // 0x004b5440
-    void erase(PieWindow** first, PieWindow** last);                    // 0x00e25bd0
     void DoInsertValue(PieWindow** pos, PieWindow** val);               // 0x004b6000
 };
 
@@ -401,7 +409,6 @@ struct RawWindowStorage {
 };
 
 struct LayoutMgr {
-    PieWindow* GetWorldMainWindow(u32 id);                              // 0x00810620
 };
 LayoutMgr* GetLayoutManager();                                          // 0x00805070
 
@@ -1318,7 +1325,7 @@ void cSPUIPieMenu::ReloadIcons()
         ReleaseRef(mpBoundsWin.p);
     }
     PieIconVector* icons = &mIcons;
-    icons->erase(icons->mpBegin, icons->mpEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)icons)->erase(icons->mpBegin, icons->mpEnd);
     const eastl::vector<EA::COM::IUnknown32*, eastl::sp_vector_allocator>& objs = mMenuLayout.GetObjects();
     EA::COM::IUnknown32* const* it = objs.mpBegin;
     EA::COM::IUnknown32* const* last = objs.mpEnd;
@@ -1393,7 +1400,7 @@ bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWin
     mpRootWin.p->SetFlag(0x10, 1);
     mpRootWin.p->SetFlag(1, 0);
     mpRootWin.p->SetFillColor(0);
-    if (!parent) parent = GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+    if (!parent) parent = ((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7);
     parent->ChildAdd(mpRootWin.p);
     mpRootWin.p->SetPosition(0.0f, 0.0f);
     mpRootWin.p->SetSize(1.0f, 1.0f);
@@ -1460,7 +1467,7 @@ bool cSPUIPieMenu::Shutdown()
     mpCallback = 0;
     mpCallbackCtx = 0;
     mItems.Clear();
-    mIcons.erase(mIcons.mpBegin, mIcons.mpEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mIcons)->erase(mIcons.mpBegin, mIcons.mpEnd);
     mItemCount = 0;
     mMenuLayout.Shutdown(true);
     mItemLayout.Shutdown(true);

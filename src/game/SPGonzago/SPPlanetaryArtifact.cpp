@@ -43,6 +43,13 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cStarManager.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { class cGameData; }
+namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
 struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
     void F030();  // 0x00c69030
@@ -67,7 +74,6 @@ struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x
 struct cCombatant { void TakeHit(float d, int a, int b, int c, int e); };  // 0x00bfcdd0
 struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
-    void  RemoveNoun(void* noun);      // 0x00b225d0
 };
 struct MovableOrn { void cMovOrnCtor(); void cMovOrnDtor(); };
 struct Pod12 { void* a; void* b; void* c; };
@@ -152,7 +158,6 @@ struct ArtifactVariant {                   // EA::Variant tail; type id at +0x12
     u8  mPad0000[0x12];
     unsigned short mTypeId;                // 0x12 (0xd == EA::Variant::kTypeFloat)
 
-    float* GetFloat() const;               // 0x0041ea70 (typed accessor, this in ecx)
 };
 struct ArtifactPropertyList {              // SP::cPropertyList (slots used here)
     virtual int AddRef();                                          // slot 0
@@ -365,7 +370,7 @@ void cPlanetaryArtifact::FUN_00c74c20(float dmg, int a, int b, int c, int d)
             void* p = FUN_01021260();
             if (p != 0)
                 RemoveArtifact(*(void**)((char*)p + 0x13c), (void*)&m144, m130);
-            ((NounMgr*)SP::NounManager())->RemoveNoun((char*)this - 0x508);
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((char*)this - 0x508);
         }
     }
 }
@@ -403,9 +408,9 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
 
     ArtifactVariant const *value;
     if (mPropertyList != 0 && mPropertyList->GetProperty(0xe5663079u, &value) && value->mTypeId == 0xd)
-        mNormalScale = *value->GetFloat();
+        mNormalScale = *((EA::Variant*)value)->GetFloat();
     if (mPropertyList != 0 && mPropertyList->GetProperty(0x49593334u, &value) && value->mTypeId == 0xd)
-        mPlumpScale = *value->GetFloat();
+        mPlumpScale = *((EA::Variant*)value)->GetFloat();
 
     mAbductable = (SP::GetCurrentGameMode() == SP::kSpaceMode);
 

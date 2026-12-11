@@ -13,6 +13,9 @@
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cShaderDataCustom.h"
 #include "SP/cViewer.h"
+struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
+    void FUN_0077ca20(unsigned int, float, float, float, float);  // 0x0077ca20
+};
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -572,7 +575,6 @@ struct FilterBase2 { void* vtbl2; };
 // the shader-constant block at cFilterChain+0x10: retail's GfxConst::FUN_0077ca20 (ecx = the block, 5 args, ret 0x14)
 struct CustomSDRetail {
     char pad[0x100];
-    void SetParam(unsigned index, float a, float b, float c, float d);   // 0x0077ca20
 };
 
 struct cFilterChain : FilterBase0, FilterListener, FilterBase2 {
@@ -1103,8 +1105,8 @@ void cFilterChain::W6f6f40(FilterTables* t, FilterOp* op, int p3, int p4, int p5
     u = ix[4]; if (u != 0xff) b = t->floats[u];
     u = ix[5]; if (u != 0xff) { Vec2 v = t->vec2s[u]; c = v.x; e = v.y; }
     u = ix[7]; if (u != 0xff) g = t->floats[u];
-    ((CustomSDRetail*)&mCustomSD)->SetParam(0, a, b, c, e);
-    ((CustomSDRetail*)&mCustomSD)->SetParam(1, g, 0.0f, 0.0f, 0.0f);
+    ((GfxConst*)&mCustomSD)->FUN_0077ca20(0, a, b, c, e);
+    ((GfxConst*)&mCustomSD)->FUN_0077ca20(1, g, 0.0f, 0.0f, 0.0f);
     FixedVecPair vec;
     u = op->s[0]; if (u != 0xff) vec.push_back(((PairInt*)t->keys)[u]);
     u = op->s[6];

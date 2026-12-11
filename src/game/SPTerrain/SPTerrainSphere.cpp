@@ -44,6 +44,47 @@ using SP::cViewer;
 using SP::cDirectPropertyList;
 #include "EA/Audio/Allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct T12;
+namespace SP { struct cTerrainSphereQuad_s00fa_e800 {  // defined in SPTerrain/_at_00fa0000.cpp
+    void MarkVerticesDirty(int, float const*);  // 0x00faf140
+    void MarkIndicesDirty(int, float const*);  // 0x00faf400
+}; }
+struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
+    void SetExtent(float, float);  // 0x00fbd880
+    void SetTerraformValues(float, float, bool);  // 0x00fbddb0
+    void RefreshTerraformValues();  // 0x00fbdee0
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct RectF {  // defined in SPEditors/SPUIAssetGrid.cpp
+    bool Equal() const;  // 0x0064e6b0
+};
+struct VertexCtx {  // defined in SPEngine/_at_006f0000.cpp
+    void SubClip(float);  // 0x006ffa80
+};
+namespace SP { struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
+    void Build(void const*);  // 0x006ffe00
+}; }
+namespace SP { struct cFrustumCull_s006f_fe00 {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
+    unsigned int FrustumTestSphere(int*, int*, unsigned int);  // 0x00700120
+}; }
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetBasisPtr(void*);  // 0x007c4d00
+};
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+struct TerrainFace {  // defined in SPTerrain/_at_00f60000.cpp
+    void ClearDepth();  // 0x00f67560
+    float GetDepth();  // 0x00f678d0
+};
+struct GmeListF {  // defined in SPTerrain/SPTerrainMap.cpp
+    void DtorF();  // 0x00f8f970
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 namespace EA { namespace Hash { unsigned int FNV1(unsigned char const*, int, unsigned int); } }  // 0x00932e50
@@ -1006,8 +1047,6 @@ void ShutdownScatterTexture2();  // 0x00f9e350
 struct cFrustumCull {
     uint32_t buf[0x3b];
     cFrustumCull(void* camera);                                  // 0x006ffe00 (ret 4)
-    void SetNear(float f);                                       // 0x006ffa80 (ret 4)
-    uint32_t FrustumTestSphere(const Vec3f* centre, const float* radius, uint32_t flags);   // 0x00700120
 };
 struct SPTransform {
     short a, b;
@@ -1086,7 +1125,6 @@ struct ModelKeyVec {
     ResKey* mpEnd;
     ResKey* mpCapacity;
     uint32_t mAlloc[2];
-    void DoCopy(ResKey* last, ResKey* first);         // 0x0050f740 (ret 8)
 };
 struct PtrRefVec {
     void** mpBegin;
@@ -1218,7 +1256,6 @@ struct ImgBase {
     void Init(int n);             // 0xf92250
     void Assign(ImgBase* src);    // 0xf88360
     void Finish();                // 0xf918d0
-    void Fini();                  // 0xf8f970 (stack-image destructor)
     void CubeEdge(int face, int x, int y, float* data, const float* w, float scale);   // 0xf87d20
 };
 struct Img : ImgBase {
@@ -1370,8 +1407,6 @@ void __cdecl ReadKeyArray(PropList* p, uint32_t id, int type, KeyVector* dst);  
 void __cdecl ReadTransformArray(PropList* p, uint32_t id, int type, XformVector* dst);   // 0x00fa9040
 struct cTerrainStateMgr_s00fa_9d20 {
     bool HasWaterSettings();                                // 0x00fb89f0
-    void SetWaterSettings(float a, float b, int c);         // 0x00fbddb0 (ret 0xc)
-    void SetTileRange(float a, float b);                    // 0x00fbd880 (ret 8)
     void SetScaleA(uint32_t v);                             // 0x00fbaf10
     void SetScaleB(uint32_t v);                             // 0x00fbaf50
     void SetVec2(Vector2* v);                               // 0x00fb7bd0
@@ -1812,8 +1847,6 @@ virtual void n158();
 cModelManagerVBase* ModelManager_s00fa_a5c0();                             // 0x0067dd80
 struct cTerrainSphereQuad_s00fa_a5c0 {
     void TraverseSubdivided(int level, const float* rect);      // 0x00fb0d20
-    void MarkVerticesDirty(int level, const float* rect);       // 0x00faf140
-    void MarkIndicesDirty(int level, const float* rect);        // 0x00faf400
 };
 struct cTerrainSphereRegion {
     void FUN_00fc7b30(int arg);                                 // 0x00fc7b30
@@ -2466,7 +2499,7 @@ struct cViewer_s00f9_b620 {
     void SetZoom(float f);                      // 0x007c4ba0
     void SetTexture(void* p);                   // 0x007c3cb0
 };
-struct Sync94 { void Sync(void* a); };          // 0x006ffe00 (this = cTS142+0x92c)
+struct Sync94 { };          // 0x006ffe00 (this = cTS142+0x92c)
 struct TerrainMapSet;
 struct ColorMap;
 struct RasterRes;
@@ -2628,7 +2661,6 @@ struct cPropList {
 };
 struct cViewerS {
     void Clear(uint32_t layer);              // 0x007c3c50
-    void SetBasis(void* basis);              // 0x007c4d00
 };
 struct Basis3 {
     uint32_t flags;      // +0x00
@@ -2697,7 +2729,6 @@ class cTerrainMapSet_s00f9_d080;
 namespace SP {
 class cTerrainEditor {
  public:
-  float GetRandom01();                                                                 // 0x00f678d0
   void  BuildDecal(const Vector3_s00f9_d080* pos, const Quaternion* orient, float size, void* decal,
                    void* target, void* arg6, uint32_t arg7, uint32_t arg8, void* rects,
                    uint32_t arg10);                                                    // 0x00f6c940
@@ -3156,7 +3187,6 @@ struct cTerrainSphere7 {
 };
 struct cSPVector3_s00f9_df20 { float x, y, z; };
 struct cTerrainEditorObj {
-    void FUN_00f67560();                                            // 0x00f67560
 };
 cTerrainEditorObj* __cdecl TerrainEditor_s00f9_df20();                         // 0x00f48a70
 struct cProperty {
@@ -3185,7 +3215,6 @@ struct cPlanetLike {
     void BuildHeightHistogram();                                    // 0x00fbb1a0
     float HeightToRatio(float height);                              // 0x00fbd8b0
     void FUN_00fb9420(float a, float b, float* pOut);               // 0x00fb9420
-    void RefreshTerraformValues();                                  // 0x00fbdee0
 };
 struct cTerrainSphere8 {
     uint8_t           pad00[0x28];
@@ -3590,8 +3619,6 @@ struct LayerVec {                       // SPVector<uint> slot, 0x14-byte stride
     uint32_t* mEnd;                     // +4
     uint32_t* mCapacity;                // +8
     uint32_t  mPad[2];                  // +0xc
-    void AppendKey4(uint32_t* pos, const uint32_t& v);      // 0x00b96600
-    void AppendValueI(uint32_t* pos, const uint32_t& v);    // 0x004558a0
 };
 struct cTerrainSphereDecal_s00fa_1bc0 {            // 0x12c bytes; only the refcount is read here
     virtual void Destroy(int flags);    // slot 0
@@ -4236,7 +4263,6 @@ struct cTerrainEditor_s00fa_9300 {
 };
 struct RectT_s00fa_9300 {
     float mLeft, mTop, mRight, mBottom;
-    bool Test();                              // 0x0064e6b0
 };
 struct cSPTransform_s00fa_9300 {
     uint16_t mFlags, mModCount;
@@ -4370,8 +4396,6 @@ struct cTerrainSphere_s00fa_9300 : cITerrainSphere {
     void FaceSub2(int i, void* v);                           // 0x00fa00d0
 };
 struct cTerrainSphereQuad_s00fa_9300 {
-    void FaceSubA(int i, void* v);            // 0x00faf140
-    void FaceSubB(int i, void* v);            // 0x00faf400
     void FaceSubC(int i, void* v);            // 0x00fb0d20
 };
 struct TerrainSphereHandler {
@@ -6142,7 +6166,7 @@ void cTS142::FUN_00f9bd00(void* p2, uint32_t a, uint32_t b)
     mpViewer->Copy(*(void**)p2, 0, 0);
     uint32_t u3 = b & 0x4000000;
     if (u3 != 0 || (b & 0x2000000) != 0)
-        ((Sync94*)mMat92c)->Sync((uint8_t*)mpViewer + 0xc0);
+        ((SP::FrustumBuilder*)mMat92c)->Build((uint8_t*)mpViewer + 0xc0);
     if (!mpViewer->Update())
         return;
     void* mgr = SP::ModelManager();
@@ -6304,7 +6328,7 @@ void __stdcall FUN_00f9c470(int param_1, int param_2)
         s.vec.x = gTerrainZeroVec[0]; s.vec.y = gTerrainZeroVec[1]; s.vec.z = gTerrainZeroVec[2]; s.vec.w = 1.0f;
         memcpy(&s.mat, mm, sizeof(mm));
         s.Normalize(rec);
-        ((cViewerS*)0x16ca260)->SetBasis(&s);
+        ((cViewerOps*)0x16ca260)->SetBasisPtr(&s);
         AppArg a;
         a.p0 = (void*)0x16ca260; a.p1 = 0; a.p2 = 0; a.p3 = 0;
         void* o = FUN_0067dd50();
@@ -6573,7 +6597,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
         height = (float)(int)(heights[i] - 0x8000) * 3.051851e-05f;
         if (flag) {
             cTerrainEditor* ed = (cTerrainEditor*)SP::TerrainEditor();
-            float r = (ed->GetRandom01() + ed->GetRandom01()) - 1.0f + 0.03f;
+            float r = (((TerrainFace*)ed)->GetDepth() + ((TerrainFace*)ed)->GetDepth()) - 1.0f + 0.03f;
             if (r <= height)
                 r = height;
             height = r;
@@ -6586,7 +6610,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
         float delta = 0.0f;
         if (flag) {
             cTerrainEditor* ed = (cTerrainEditor*)SP::TerrainEditor();
-            delta = (ed->GetRandom01() + ed->GetRandom01()) - 1.0f;
+            delta = (((TerrainFace*)ed)->GetDepth() + ((TerrainFace*)ed)->GetDepth()) - 1.0f;
         }
         offsetX = delta + a;
         height = delta + b;
@@ -7024,7 +7048,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 // @ 0x00f9eda0
 void cTerrainSphere8::RefreshTerraform()
 {
-    TerrainEditor_s00f9_df20()->FUN_00f67560();
+    ((TerrainFace*)TerrainEditor_s00f9_df20())->ClearDepth();
     mpPlanet->BuildHeightHistogram();
 
     cSPVector3_s00f9_df20 v;
@@ -7050,7 +7074,7 @@ void cTerrainSphere8::RefreshTerraform()
             && *pProp->GetUInt() != 1)
             return;
     }
-    mpPlanet->RefreshTerraformValues();
+    ((TerrainStateMgrLayout*)mpPlanet)->RefreshTerraformValues();
 }
 
 // @ 0x00f9fef0
@@ -7935,7 +7959,7 @@ uint32_t cTerrainSphere_s00fa_1bc0::AllocDecalIndex(uint32_t layer)
             if (p)
                 *p = zero;
         } else
-            dec.AppendKey4(p, zero);
+            ((S96600*)&dec)->fn(p, (unsigned int*)zero);
         return n;
     }
     uint32_t idx = fr.mEnd[-1];
@@ -7957,7 +7981,7 @@ void cTerrainSphere_s00fa_1bc0::FreeDecalIndex(uint32_t packed)
         if (p)
             *p = v;
     } else
-        fr.AppendValueI(p, v);
+        ((SpUIntVector*)&fr)->DoInsertValue(p, v);
 }
 
 // @ 0x00fa28b0
@@ -8891,7 +8915,7 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
     Property_s00fa_5610* prop;
     if (props && props->GetProperty(0x13d7382, &prop) && prop->type == 0xd) {
         float f = *prop->GetFloat();
-        cull.SetNear(f);
+        ((VertexCtx*)&cull)->SubClip(f);
     }
 
     for (int i = 0; i < 6; ++i) {
@@ -8929,7 +8953,7 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
         }
         if (!test)
             continue;
-        uint32_t fl = cull.FrustumTestSphere(&q->sphereCentre, &q->sphereRadius, item.flags);
+        uint32_t fl = ((SP::cFrustumCull_s006f_fe00*)&cull)->FrustumTestSphere((int*)&q->sphereCentre, (int*)&q->sphereRadius, item.flags);
         if (fl & 0x40)
             continue;
         float dist;
@@ -9032,7 +9056,7 @@ void cTerrainSphere_s00fa_5610::ClearModels()
     ModelKeyVec* keys = (ModelKeyVec*)((char*)this + 0x7b0);
 
     mCount_7ac = 0;
-    keys->DoCopy(keys->mpBegin, keys->mpEnd);
+    ((Vec12*)keys)->erase((T12*)keys->mpBegin, (T12*)keys->mpEnd);
 
     char* xfBegin = (char*)mModelXforms;
     char* xfEnd = (char*)mModelXformsEnd;
@@ -9915,7 +9939,7 @@ void Cls::BuildTerrain(const float* rects)
         }
     }
     outImg->Finish();
-    S.Fini();
+    ((GmeListF*)&S)->DtorF();
 }
 
 // @ 0x00fa86c0
@@ -10071,7 +10095,7 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
     float f = mpPlanet->mF34 * 3.1415927410125732f * 0.5f;
     int count = 0;
     for (int i = 0; i < 6; i++)
-        if (((RectT_s00fa_9300*)&mFaceRect[i])->Test())
+        if (((RectF*)&mFaceRect[i])->Equal())
             count++;
 
     for (uint32_t i = 0; i < 6; i++) {
@@ -10236,8 +10260,8 @@ void cTerrainSphere_s00fa_9300::ResetQuadsCaller()
     for (int i = 0; i < 6; i++) {
         Vec4 t = mVec[i + idx * 6];
         mFaceRect[i] = t;
-        mQuadsA[i]->FaceSubA(i, &t);
-        mQuadsA[i]->FaceSubB(i, &t);
+        ((SP::cTerrainSphereQuad_s00fa_e800*)((SP::cTerrainSphereQuad_s00fa_e800*)mQuadsA[i]))->MarkVerticesDirty(i, (float const*)&t);
+        ((SP::cTerrainSphereQuad_s00fa_e800*)((SP::cTerrainSphereQuad_s00fa_e800*)mQuadsA[i]))->MarkIndicesDirty(i, (float const*)&t);
     }
     ResetQuads();
     mF33D = 0;
@@ -10331,11 +10355,11 @@ void cTerrainSphere_s00fa_9d20::SetDefinition(PropList* def)
         Vector3_s00fa_9d20 v;
         if (GetPropertyAsVector3(mpDefinition, 0x3a23f98, v)) {
             if (!mpStateMgr->HasWaterSettings())
-                mpStateMgr->SetWaterSettings(v.z, v.y, 0);
+                ((TerrainStateMgrLayout*)mpStateMgr)->SetTerraformValues(v.z, v.y, 0);
         }
         if (GetPropertyAsVector3(mpDefinition, 0x3a23f9a, v) || GetPropertyAsVector3(mpDefinition, 0x3a23f99, v)) {
             if (v.x > 0.0f && v.x <= 64.0f && v.y > 0.0f && v.y <= 64.0f)
-                mpStateMgr->SetTileRange((v.x - 0.5f) * 0.015625f, (v.y - 0.5f) * 0.015625f);
+                ((TerrainStateMgrLayout*)mpStateMgr)->SetExtent((v.x - 0.5f) * 0.015625f, (v.y - 0.5f) * 0.015625f);
             mpMapSet->SetValue(v.z);
         }
         if (GetTyped(mpDefinition, 0x536250c, 10, prop))
@@ -10471,8 +10495,8 @@ void cTerrainSphere_s00fa_a5c0::UpdatePostCamera(int arg1, int arg2)
             }
             cTerrainSphereQuad_s00fa_a5c0* quad = mQuads[i];
             quad->TraverseSubdivided(i, rect);
-            quad->MarkVerticesDirty(i, rect);
-            quad->MarkIndicesDirty(i, rect);
+            ((SP::cTerrainSphereQuad_s00fa_e800*)quad)->MarkVerticesDirty(i, (float const*)rect);
+            ((SP::cTerrainSphereQuad_s00fa_e800*)quad)->MarkIndicesDirty(i, (float const*)rect);
         }
         FUN_00f96f90();
         mFlag370 = 1;

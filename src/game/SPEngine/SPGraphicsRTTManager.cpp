@@ -12,6 +12,10 @@
 #include "rw/graphics/Raster.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+namespace SP { struct cRenderTargetRectID; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0
+}; }
 namespace SP { void* IDGenerator(); }  // 0x0067de60
 struct Rec3c;
 Rec3c* DestroyRecRange(Rec3c*, Rec3c*, Rec3c*);  // 0x0076e320
@@ -337,7 +341,6 @@ struct E28Vec { E28* mBegin; E28* mEnd; E28* mCap; };
 
 struct SysObj {
     SysObj();
-    void Begin(void* p, int n);   // 0x007c4be0
     void End(int n);              // 0x007c3c50
 };
 
@@ -478,7 +481,7 @@ int __cdecl RasterFormatSize(int width, int height, int format)
 void SnapshotWrap::Teardown(int, int, int, int)
 {
     if (mSystem != 0) {
-        mSystem->Begin(&mFlags, 1);
+        ((SP::cViewer*)mSystem)->SetRenderTarget(&mFlags, 1);
         mSystem->End(7);
     }
 }

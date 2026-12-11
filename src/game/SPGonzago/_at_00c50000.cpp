@@ -31,6 +31,14 @@ extern "C" char g_16925c8[];
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+struct cSPPlayerInventory;
+namespace eastl { class allocator; }
+namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 namespace SP { struct Vec3; }
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
     HashTableCtl* Reset();  // 0x00ba7bd0
@@ -119,7 +127,6 @@ struct NounManager {
 struct NearNoun {
 };
 struct UFOPlayer {
-    void* GetPlayerInventory();              // 0x00a1ad60
 };
 UFOPlayer* __cdecl GetUFOSim();                        // 0x00ffbe50
 // ---- items of slice s00c54110 end
@@ -222,7 +229,6 @@ struct WString {
                 FreeArray(mpBegin);
         }
     }
-    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 };
 }
 namespace SP {
@@ -746,7 +752,7 @@ bool FindNearestNoun(void* out, Key* pKey)
                            (void*)0x00accc30, (void*)0x00b1e500, 0x1be418e);
     float best = *(float*)0x0146e760;                // FLT_MAX
     int count = (*(int*)((char*)v + 8) - *(int*)((char*)v + 4)) >> 2;
-    void* inv = GetUFOSim()->GetPlayerInventory();
+    void* inv = ((SP::cSPSimulatorSpaceGame*)GetUFOSim())->GetPlayerInventory();
     const float* invPos = (const float*)((char*)inv + 0x718);
     for (int i = 0; i < count; ++i) {
         NearNoun* noun = *(NearNoun**)(*(int*)((char*)v + 4) + i * 4);
@@ -858,11 +864,11 @@ void cSPMissionTradeRoute::GetUIShortDescription(WString* pOut)
             GetText(0x4e1f8fa8, pOut);
         }
         if (pOut != &mUIShortDescription)
-            mUIShortDescription.assign(pOut->mpBegin, pOut->mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&mUIShortDescription)->assign(pOut->mpBegin, pOut->mpEnd);
     } else {
         WString* pCache = &mUIShortDescription;
         if (pCache != pOut)
-            pOut->assign(pCache->mpBegin, pCache->mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(pCache->mpBegin, pCache->mpEnd);
     }
 }
 }  // namespace SP

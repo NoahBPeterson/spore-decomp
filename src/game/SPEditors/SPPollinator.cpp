@@ -33,6 +33,9 @@
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
 #include "SP/Accessor.h"
+struct cFeedManager {  // defined in SPEditors/_at_00610000.cpp
+    void Init();  // 0x0061faf0
+};
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 namespace SP { void* OnlineSystem(); }  // 0x0067de90
 namespace EA { namespace Messaging { class Server; } }
@@ -1632,7 +1635,6 @@ struct cHTTPClient { };          // 0x00943a30
 }
 namespace SP {
 struct cFeedManager {
-    void Init();                                                 // 0x0061faf0
 };
 }
 namespace SP {
@@ -2924,7 +2926,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         cFeedManager* pFeedManager = FeedManager();
         if (pFeedManager) {
             uint32_t i = 0;
-            pFeedManager->Init();
+            ((cFeedManager*)pFeedManager)->Init();
             while (((SP::Pollen::GuardedFlag*)pFeedManager)->Get() && i++ < 40) {
                 ProcessTransactionQueue();
                 MessageServer_s0061_1860()->Update();

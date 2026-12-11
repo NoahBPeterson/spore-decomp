@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include <math.h>
+struct D961 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    int* Find(int*, int);  // 0x00496140
+};
 struct hkCollisionListener;
 struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
     void removeCollisionListener(hkCollisionListener*);  // 0x01088a70
@@ -286,7 +289,6 @@ void FUN_00b4d8e0(void* a, hkRigidBody_s00ae_f610* body);                     //
 namespace SP {
 class D961 {
 public:
-    int* Find(int* out, int tag);                                 // 0x00496140
 };
 }
 namespace SP {
@@ -474,7 +476,7 @@ void SP::cHavokLocomotiveController::AddToWorld()
     FUN_00aef330();
 
     int local[2];
-    int* found = ((SP::D961*)m_body)->Find(local, 1);
+    int* found = ((D961*)m_body)->Find(local, 1);
     SP::cCreatureComponent* obj = (SP::cCreatureComponent*)*found;
     if (!obj)
         return;

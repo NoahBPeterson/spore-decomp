@@ -15,6 +15,9 @@ static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
 #include <stdlib.h>
 #include <intrin.h>
 #include "EA/Internet/URL.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 struct WString;
 namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
@@ -393,7 +396,6 @@ struct String  { char*    mpBegin; char*    mpEnd; char*    mpCapacity; int mAll
     struct NoInit {};
     String(NoInit) {}
     String(const String& o); // (string copy ctor, not defined here)
-    void assign(const char* b, const char* e);   // 0x454cb0
     String() { mpBegin = gEmptyString; mpEnd = gEmptyString; mpCapacity = gEmptyString + 1; }
     ~String() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
@@ -1286,7 +1288,7 @@ bool EA::Internet::INetFileCache_s0094_8de0::CommitNewCachedDataStream(IStream* 
         pInfo->mnTimeTimeout = pInfo->mnTimeoutSeconds + now;
         pInfo->mnTimeCreated = now;
         pInfo->mnTimeLastUsed = now;
-        pInfo->msMIMEContentType.assign(pMIMEType, pMIMEType + strlen(pMIMEType));
+        ((BasicString*)&pInfo->msMIMEContentType)->assign(pMIMEType, pMIMEType + strlen(pMIMEType));
         pInfo->mnDataSize = pStream->GetSize();
         pInfo->mnLocation = (pStream->GetType() == 0x34722300) ? 2 : 1;
         pInfo->mpMemoryStream = 0;
@@ -1454,7 +1456,7 @@ bool EA::Internet::INetFileCache::Init()
             const wchar_t* e = buf;
             while (*e) ++e;
             unsigned int n = (unsigned int)(e - buf);
-            msCacheDirectory.assign(buf, buf + n);
+            ((BasicString*)&msCacheDirectory)->assign(buf, buf + n);
             const wchar_t* lit = L"EA Network Cache\\";
             const wchar_t* le = lit;
             while (*le) ++le;

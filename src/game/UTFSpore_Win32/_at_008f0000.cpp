@@ -25,6 +25,10 @@ extern "C" char g_1439a3c[];
 #include "EA/Internet/HTTPRequest.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include <string.h>
+class RbtNode;
+struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
+};
 namespace EA { namespace XHTML { namespace Layout { struct PickingContext {  // defined in UTFSpore_Win32/PickingContext.cpp
     void PickTextItem(void*, int);  // 0x008ee400
 }; } } }
@@ -330,7 +334,6 @@ namespace Style {
 struct RbtreeMap {
     RbtreeInsertResult FUN_009c1700(const void* pValue, RbtreeTrueType t);  // 0x009c1700
     void FUN_008f9e70();                                                    // 0x008f9e70
-    void FUN_00d3b370(void* pNode);                                         // 0x00d3b370
 };
 }
 }
@@ -740,7 +743,7 @@ void Stylesheet_s008f_9220::Clear()
                 map->FUN_009c1700(&v, RbtreeTrueType());
         }
     }
-    map->FUN_00d3b370(*(void**)(tree + 0xc));
+    ((RbtreeMap*)map)->DoNukeSubtree(*(void**)(tree + 0xc));
 }
 }}}  // namespace EA::XHTML::Style
 

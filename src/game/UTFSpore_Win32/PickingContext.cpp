@@ -6,6 +6,17 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
+struct GaitFoot;
+namespace EA { namespace Text { struct TextStyle; } }
+namespace SP { struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetBlockComplexity() const;  // 0x00897690
+}; }
+namespace EA { namespace Text { struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+    void AddStyleChange(EA::Text::TextStyle const*);  // 0x0089b360
+}; } }
+struct GaitVec<GaitFoot> {  // defined in SPCreatureAnim/gait_record.cpp
+    GaitFoot* erase(GaitFoot*, GaitFoot*);  // 0x009e0480
+};
 struct Rec12;
 struct Rec12Vector {  // defined in SPAudio/AudioSystem.cpp
     void DoInsertValue(Rec12*, Rec12 const*);  // 0x00a27910
@@ -69,7 +80,6 @@ struct TranslationVector {          // eastl vector<TranslationEntry>, 0x14
     TranslationEntry* mpEnd;        // +0x04
     TranslationEntry* mpCapacity;   // +0x08
     uint32_t mAllocator[2];         // +0x0c
-    TranslationEntry* erase(TranslationEntry* first, TranslationEntry* last);   // 0x009e0480
 };
 }
 }
@@ -84,9 +94,7 @@ namespace EA {
 namespace XHTML {
 namespace Layout {
 struct StyleOps {
-    void __thiscall Assign(int v);                             // 0x0089b360
     void __thiscall AddTextRun(const wchar_t* s, unsigned n);   // 0x0089b1e0
-    int  __thiscall ContentSize();                             // 0x00897690
 };
 }
 }
@@ -447,8 +455,8 @@ void EA::XHTML::Layout::PickingContext::PickTextItem(void* item, int a)
     mVecEnd568[-1].mValue = mVal540;
     mVecEnd568[-1].mIndex = *(int*)((char*)pItem + 0x14);
     EA::XHTML::Layout::TranslationEntry* e = mVecEnd568 - 1;
-    e->mExtra = ((EA::XHTML::Layout::StyleOps*)this)->ContentSize();
-    ((EA::XHTML::Layout::StyleOps*)this)->Assign(a);
+    e->mExtra = ((SP::cSPEditorBlock*)this)->GetBlockComplexity();
+    ((EA::Text::Typesetter*)this)->AddStyleChange(a);
     ((EA::XHTML::Layout::StyleOps*)this)->AddTextRun(
         (const wchar_t*)*(int*)((char*)pItem + 0x18),
         *(unsigned int*)((char*)pItem + 0x1c));
@@ -505,7 +513,7 @@ char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
         }
     }
     EA::XHTML::Layout::Scroll_End(this, 0, 1);
-    reinterpret_cast<EA::XHTML::Layout::TranslationVector*>(&mVecBegin564)->erase(mVecBegin564, mVecEnd568);
+    reinterpret_cast<EA::XHTML::Layout::TranslationVector*>((GaitVec<GaitFoot>*)(&mVecBegin564))->erase(mVecBegin564, mVecEnd568);
     mCount560 = 0;
     return 0;
 }

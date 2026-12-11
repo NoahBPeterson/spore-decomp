@@ -8,6 +8,9 @@
 #include "SP/cConfigManager.h"
 #include "SP/cConfigScriptState.h"
 #include "SP/cOption.h"
+struct cBitLength {  // defined in SPEngine/SPAppCertStore.cpp
+    void BitLengthInit(int, unsigned int);  // 0x007c7770
+};
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
@@ -40,7 +43,6 @@ struct cRandom {
     uint32_t mState;        // +0x14
     uint32_t mMask;         // +0x18
 
-    void Init(const uint8_t* data, uint32_t size);  // 0x007c7770
     bool Seed(const char* name);                    // 0x007c77e0
     int  Mode();                                    // 0x007c78c0
     int  Query(int which);                          // 0x007c78e0
@@ -94,7 +96,7 @@ bool cRandom::Seed(const char* name)
 // @ 0x007c7870
 cRandom* __stdcall GetRandom(const char* name, int, int)
 {
-    g_random.Init(g_randomData, 0x6d5);
+    ((cBitLength*)&g_random)->BitLengthInit(g_randomData, 0x6d5);
     g_random.Seed(name);
     return &g_random;
 }

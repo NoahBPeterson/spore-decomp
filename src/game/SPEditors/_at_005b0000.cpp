@@ -28,6 +28,13 @@
 #include "hkShape.h"
 #include "hkTransform.h"
 #include "hkVector4.h"
+namespace SP { struct cSPVector3; }
+namespace SP { struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
+    void SetPosition(SP::cSPVector3 const&, bool);  // 0x00448e90
+}; }
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct cSPEditorBlock_s004a_29a0;
 void SnapBlockToSocket(cSPEditorBlock_s004a_29a0*, int, cSPEditorBlock_s004a_29a0*);  // 0x004a29a0
 namespace SP { namespace EditorUtils { float GetSkinRadius(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5c40
@@ -110,7 +117,6 @@ struct SPVectorU {
   uint32_t* mb;                        // +0x0 begin
   uint32_t* me;                        // +0x4 end
   uint32_t* mc;                        // +0x8 capacity
-  void DoInsertValueI(uint32_t* pos, const uint32_t* value); // 0x4558a0
 };
 bool __cdecl IntersectRaySphere(const float* origin, const float* dir, const float* point,
                                 float t, float* tOut);                     // 0x5a9c40
@@ -542,7 +548,6 @@ class cSPEditorBlock_s005b_c0f0 {
   unsigned int mFlagsA;                         // +0xdc8
   unsigned int mFlagsB;                         // +0xdcc
 
-  void SetPosition(const cSPVector3_s005b_c0f0& pos, bool notify);   // 0x00448e90
   bool NeedPostUpdate();                                  // 0x00435c80
 };
 }
@@ -1250,7 +1255,7 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, float p3, f
       if (pos != 0)
         *pos = (uint32_t)cur;
     } else {
-      vec.DoInsertValueI(vec.me, (const uint32_t*)&cur);
+      ((SpUIntVector*)&vec)->DoInsertValue(vec.me, (const uint32_t*)&cur);
     }
     cur = SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)cur);
   }
@@ -1614,9 +1619,9 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
       }
 
       if (score == g_minusOne || score <= g_alignmentEpsilon) {
-        block->SetPosition(startPos, true);
+        ((SP::cSPEditorBlock_s0044_8380*)block)->SetPosition(startPos, true);
       } else {
-        block->SetPosition(mPosition, true);
+        ((SP::cSPEditorBlock_s0044_8380*)block)->SetPosition(mPosition, true);
         ((Y9c0*)block)->Set(flagC);
       }
     }

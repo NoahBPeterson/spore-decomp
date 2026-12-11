@@ -30,6 +30,10 @@
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPUIAssetGrid.h"
 #include <intrin.h>
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 void ScreenToWindow(float, float, float*, float*);  // 0x00804f80
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using EA::UTFWin::IDrawable;
@@ -206,7 +210,6 @@ class wstring {
   void RangeInitialize(const wchar_t* p);
   wstring& trim();
   void sprintf(const wchar_t* fmt, ...);
-  wstring& assign(const wchar_t* first, const wchar_t* last);  // WString_Assign (0x00423650)
   const wchar_t* c_str() const { return mpBegin; }
   bool empty() const { return mpEnd == mpBegin; }
 };
@@ -764,7 +767,7 @@ bool cSPEditorNaming_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* window, con
 namespace SP {
 void cSPEditorNaming_s005b_fb90::SetPrompt(const wchar_t* prompt)
 {
-  mNamePrompt.assign(prompt, prompt + eastl::CharStrlen(prompt));
+  ((eastl::basic_string<wchar_t, eastl::allocator>*)&mNamePrompt)->assign(prompt, prompt + eastl::CharStrlen(prompt));
   IWindow_s005b_fb90* window = mLayout->FindWindowByID(0xc7ceb1bd, true);
   if (window)
     SetDisplayText(window->GetCaption());

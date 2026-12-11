@@ -8,6 +8,17 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct Elem7c;
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+struct Vec<Elem7c> {  // defined in SPGonzago/_at_00410000.cpp
+    void push_back(Elem7c const&);  // 0x0041f650
+};
+namespace eastl { struct vector_s004c_d1b0<void*> {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void resize(unsigned int);  // 0x004cd3c0
+}; }
 void BuildMeshRenderware(void*, void*, void*, void*, void*, void*, void*, void*, void*);  // 0x0072b630
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
     void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
@@ -68,7 +79,6 @@ struct RCArray {
 
 struct M3 {
   float m[9];
-  void Assign(const M3* src);  // 0x0041cb40
 };
 extern M3 g_m3MorphIdentity;   // 0x0162f16c
 
@@ -163,7 +173,6 @@ struct IntVec {
   int* mEnd;
   int* mCap;
   void resize(int n);                              // 0x004afc80
-  void clear(int n);                               // 0x004cd3c0
   void Init(int n, void* alloc);                   // 0x004aa350
   int* DoInit(unsigned n, int* first, int* last);  // 0x00758630
   void Insert(int* pos, unsigned n, int* val);     // 0x00758680
@@ -214,7 +223,6 @@ struct Elem14d {
   int a, b;
   void Init(int n, void* src);                     // 0x00733070
   Elem14d* OpAssign(Elem14d* o);                   // 0x0050d4e0
-  void Resize(unsigned n);                         // 0x004cd3c0
   void DoInsertValue(int* pos, const int* value);  // 0x004558a0
 };
 
@@ -276,7 +284,6 @@ struct Elem7cVec {
   void* mc;
   int a0c;
   int a10;
-  void push_back(const void* v);  // 0x0041f650
 };
 
 struct Obj140b {
@@ -503,14 +510,14 @@ Val7e20* Val7e20::Ctor(Val7e20* src, RCObj* a2, RCObj* a3)
   this->f08 = g_morphDefaultY;
   this->f0c = g_morphDefaultZ;
   this->f10 = g_morphDefaultW;
-  this->m14.Assign(&g_m3MorphIdentity);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)&this->m14)->Assign(&g_m3MorphIdentity);
   this->w38 = src->w00;
   this->w3a = src->w02;
   this->f3c = src->f04;
   this->f40 = src->f08;
   this->f44 = src->f0c;
   this->f48 = src->f10;
-  this->m4c.Assign(&src->m14);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)&this->m4c)->Assign(&src->m14);
   this->i70 = -1;
   this->p74 = a2;
   if (a2) ((void (__thiscall*)(RCObj*))(*(void***)a2)[0])(a2);
@@ -905,10 +912,10 @@ MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
   src.f08 = g_morphDefaultY;
   src.f0c = g_morphDefaultZ;
   src.f10 = g_morphDefaultW;
-  src.m14.Assign(&g_m3MorphIdentity);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)&src.m14)->Assign(&g_m3MorphIdentity);
   Val7e20 tmp;
   Val7e20* vt = tmp.Ctor((Val7e20*)&src, (RCObj*)param, 0);
-  ((Elem7cVec*)((char*)obj + 0x108))->push_back(vt);
+  ((Vec<Elem7c>*)((char*)obj + 0x108))->push_back(vt);
   tmp.Dtor();
   rv.Destroy();
   return (MorphBlendModel*)obj;
@@ -922,7 +929,7 @@ void __fastcall DestroyMorphChannelArrays(MorphChannels* self)
     self->a.Clear(0);
     self->c.Clear(0);
     self->b.Clear(0);
-    self->d.clear(0);
+    ((eastl::vector_s004c_d1b0<void*>*)&self->d)->resize(0);
   }
   if (self->d.mBegin && ((int*)self->d.mBegin)[-1] != 0)
     operator delete[](self->d.mBegin);
@@ -1038,7 +1045,7 @@ void Elem50::Rebuild(void* source)
     a.Clear(0);
     c.Clear(0);
     b.Clear(0);
-    d.Resize(0);
+    ((eastl::vector_s004c_d1b0<void*>*)&d)->resize(0);
   }
   BuildMeshRenderware(source, 0, &a, &b, 0, 0, 0, 0, -1);
   int n = (int)(a.end - a.begin);
@@ -1104,7 +1111,7 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
         entry->a.Clear(0);
         entry->c.Clear(0);
         entry->b.Clear(0);
-        entry->d.Resize(0);
+        ((eastl::vector_s004c_d1b0<void*>*)&entry->d)->resize(0);
       }
       mpFrameCounts[i] = 0;
     }

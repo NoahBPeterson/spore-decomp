@@ -7,6 +7,9 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    int Unlock();  // 0x00922270
+}; } }
 namespace EA { namespace Internet { struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
     unsigned int GetPort();  // 0x0094a4a0
 }; } }
@@ -628,7 +631,6 @@ struct CellHolder {
 struct RetailMutex {
     unsigned int mData[12];
     int Lock(const unsigned* timeout);              // 0x009221b0
-    int Unlock();                                   // 0x00922270
 };
 
 struct RetailWorkerThreadInfo;
@@ -1548,17 +1550,17 @@ bool HTTPClientImpl::CancelJob(unsigned id)
                 n = n->mpNext;
             }
             EraseJobBefore(n);
-            mutex->Unlock();
+            ((EA::Thread::Mutex*)mutex)->Unlock();
             return true;
         }
     }
     RetailWorkerThreadInfo* w = WorkerInfo();
     if (w && w->mpCurrentJob && w->mpCurrentJob->mId == id) {
         w->mbCancelCurrent = true;
-        mutex->Unlock();
+        ((EA::Thread::Mutex*)mutex)->Unlock();
         return true;
     }
-    mutex->Unlock();
+    ((EA::Thread::Mutex*)mutex)->Unlock();
     return false;
 }
 
@@ -1594,11 +1596,11 @@ bool HTTPClientImpl::CancelAllJobs(bool bWait, unsigned timeout)
     RetailWorkerThreadInfo* wti = WorkerInfo();
     if (wti) {
         wti->mbCancelCurrent = true;
-        mutex->Unlock();
+        ((EA::Thread::Mutex*)mutex)->Unlock();
     } else {
-        mutex->Unlock();
+        ((EA::Thread::Mutex*)mutex)->Unlock();
     }
-    mutex->Unlock();
+    ((EA::Thread::Mutex*)mutex)->Unlock();
     if (haveThread) {
         if (timeout) {
             unsigned deadline = GetThreadTime() + timeout;
@@ -1760,7 +1762,7 @@ bool HTTPClientImpl::Shutdown()
         if (mpWriteBuffer)
             operator delete[](mpWriteBuffer);
         mbInitialized = false;
-        mutex->Unlock();
+        ((EA::Thread::Mutex*)mutex)->Unlock();
     }
     while (mFilters.mpBegin != mFilters.mpEnd) {
         EA::Internet::IRequestResponseFilter* filter = mFilters.mpEnd[-1];
@@ -2003,7 +2005,7 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
                     job->mResult = 1;
                     mutex->Lock(&kTimeoutForever);
                     JobListPtr()->insertAtNext(*job);
-                    mutex->Unlock();
+                    ((EA::Thread::Mutex*)mutex)->Unlock();
                     return true;
                 }
             }
@@ -2182,7 +2184,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
     pMutex->Lock(&kTimeoutForever);
 
     while (!info->mbShouldQuit) {
-        pMutex->Unlock();
+        ((EA::Thread::Mutex*)pMutex)->Unlock();
         if (info->mnShouldPauseCount > 0) {
             ThreadSleep(&kSleepTime);
         } else {
@@ -2228,7 +2230,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
                 t += now;
             job.mTimeoutTimeSeconds = t;
         }
-        pMutex->Unlock();
+        ((EA::Thread::Mutex*)pMutex)->Unlock();
 
         for (EA::Internet::IRequestResponseFilter** f = mFilters.begin(); f != mFilters.end(); ++f) {
             if (!(*f)->Filter(*reinterpret_cast<EA::Internet::HTTPRequest*>(job.Request()))) {
@@ -2435,7 +2437,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
     if (info->mpOwner)
         info->mpOwner->Release();
     operator delete[](info);
-    pMutex->Unlock();
+    ((EA::Thread::Mutex*)pMutex)->Unlock();
     return 0;
 }
 
@@ -2487,7 +2489,7 @@ void HTTPClientImpl::CreateWorkerThreadIfNeeded()
         RetailWorkerThreadInfo* info = WorkerInfo();
         info->mThread.Begin(StaticWorkerThreadFunction, info, 0, GetThreadPriorityDefault());
     }
-    mutex->Unlock();
+    ((EA::Thread::Mutex*)mutex)->Unlock();
 }
 
 // @ 0x00946680
@@ -2519,7 +2521,7 @@ unsigned HTTPClientImpl::AddNewJob(RetailHTTPRequest* req, void* customData, boo
     unsigned id = mnLastJobId;
     job.mId = id;
     JobListHead()->insertBeforeSelf(job);
-    mutex->Unlock();
+    ((EA::Thread::Mutex*)mutex)->Unlock();
     CreateWorkerThreadIfNeeded();
     return id;
 }

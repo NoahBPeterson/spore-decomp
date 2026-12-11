@@ -48,6 +48,21 @@ using EA::Messaging::IHandler;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct FieldVec;
+namespace eastl { class allocator; }
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Reset();  // 0x00bc3170
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+}; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
+struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    int GetFields(FieldVec&);  // 0x00695960
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
+};
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -133,7 +148,6 @@ float  __fastcall FUN_0104be30(void* t);       // 0x0104be30
 u8     __fastcall FUN_0104fff0(void* t);       // 0x0104fff0
 bool   __cdecl WriteUint32(void* stream, const u32* v, u32 n, s32 f);
 struct PlanetModelC {
-  float GetRadiusAt(float* pos);   // 0x00b7ef70
   float GetWaterHeight();          // 0x00b7e390
 };
 PlanetModelC* __cdecl PlanetModel();   // 0x00b3d350
@@ -1261,7 +1275,7 @@ struct UFO {
     void func3e0b0(float a, void* b); // 0x00c3e0b0
     void func3e010(void* s);       // 0x00c3e010
 };
-struct Str { void __thiscall assign(void*, void*); };
+struct Str { };
 extern float gF_13f7670;   // 0x013f7670  35.0f
 extern float gF_13eecd8;   // 0x013eecd8  RandomRange bound
 extern float gF_1473c70;   // 0x01473c70  RandomRange bound
@@ -1668,7 +1682,6 @@ struct cSPGameDataUFO_s00c3_ae70 {
 struct cVarListSerializer_s00c3_ae70 {
     U32 md[0xa14 / 4];
     void ctor(void* pA, void* pB, int pC);   // 0x00692f90
-    int  GetFields(void* pOut);              // 0x00695960
 };
 extern "C" cUFOKinestheticsTuning_s00c3_ae70* g_168df68_s00c3_ae70;
 struct UFOLocomotive {
@@ -2001,8 +2014,6 @@ VPAD(10);
 struct cSPTimer {
     void Stop();                                        // 0x00bc3110
     void Restart();                                     // 0x00bc3130
-    void Clear();                                       // 0x00bc3170
-    uint64_t GetElapsedTime();                          // 0x00bc3190
     bool IsRunning();                                   // 0x00feba90
 };
 struct cSteerConfig {                                   // singleton at 0x0168df68
@@ -2366,7 +2377,7 @@ float __fastcall FUN_00c37570(LocoF* self, void* dummy, s32 which)
 // @ 0x00c375d0
 float __cdecl FUN_00c375d0(float* pos)
 {
-  float radius = PlanetModel()->GetRadiusAt(pos);
+  float radius = ((cPlanetModel_s00b7_ea80*)PlanetModel())->GetRadiusAt(pos);
   float water = PlanetModel()->GetWaterHeight();
   float base = (water > radius) ? water : radius;
   float h = FUN_00b7e4d0(PlanetModel());
@@ -2959,10 +2970,10 @@ int cSPGameDataUFO_s00c3_ae70::GetFieldValues(void* pOut)
     sum += ((FnC0AF90*)((char*)this + 0x34))->f(pOut);
 
     localA14.ctor((char*)this + 0x508, (void*)g_1570858, 0x1a80d26);
-    sum += localA14.GetFields(pOut);
+    sum += ((VarListSerializer*)&localA14)->GetFields(pOut);
 
     local1428.ctor(this, (void*)&gUFOSerializerList, 0x1a80d26);
-    sum += local1428.GetFields(pOut);
+    sum += ((VarListSerializer*)&local1428)->GetFields(pOut);
 
     return sum;
 }
@@ -3449,7 +3460,7 @@ void UFO::func3dac0(void* p)
     char* dst = self + 0x7e0;
     if ((char*)p != dst) {
         void** v = (void**)p;
-        ((Str*)dst)->assign(v[0], v[1]);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)dst)->assign(v[0], v[1]);
     }
 }
 
@@ -3963,7 +3974,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
     if (ufo->mWarpState == 2) {
         if (!ufo->mWarpClock.IsRunning())
             ufo->mWarpClock.Restart();
-        float elapsed = (float)ufo->mWarpClock.GetElapsedTime() * kMsToSeconds;
+        float elapsed = (float)((SP::cSPTimer*)&ufo->mWarpClock)->GetElapsedTime() * kMsToSeconds;
         float dist = Distance(ufo->mPos, *dest);
         float travel = GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance();
         float warpTime = cfg->GetGalaxyWarpTime(2, ufo->mMode, dist / travel);
@@ -4001,7 +4012,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
             ufo->mVel.y = ufo->mVel.y * s;
             ufo->mVel.z = ufo->mVel.z * s;
         }
-        ufo->mWarpClock.Clear();
+        ((SP::cSPTimer*)&ufo->mWarpClock)->Reset();
     }
 }
 

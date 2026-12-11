@@ -36,6 +36,10 @@ extern "C" char g_164d858[];
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
+};
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 struct UIWindowInterface;
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
@@ -522,7 +526,6 @@ struct cSPUILayoutR {
     char pad_00[0x18];
     cSPUILayoutR();                                           // 0x00810000
     bool Init(const ResourceKeyW& key, bool b, u32 flags);    // 0x008120d0
-    bool SetParentWin(void* win, bool b, u32 flags);          // 0x008121b0
     void SetReloadCallback(void (__cdecl* fn)(void*, void*, bool), void* data); // 0x00810090
 };
 cSPUILayoutManager* GetLayoutManagerW();              // 0x00805070
@@ -1047,7 +1050,7 @@ void cSPUIMovieRecordUIFull::reload(int arg)
         if (old) Vv0c(old, 0x08);
     }
     ((cSPUILayoutR*)mLayout)->Init(gLayoutKey, false, 0x5b598fa);
-    ((cSPUILayoutR*)mLayout)->SetParentWin(world, true, 0x5b598fa);
+    ((cSPUILayout*)mLayout)->SetParentWin(world, true, 0x5b598fa);
     ((cSPUILayoutR*)mLayout)->SetReloadCallback((void (__cdecl*)(void*, void*, bool))FUN_008177e0, this);
     ((MsgBoxD*)this)->rebind();
     Vv2c(mW1, 0x7c, 1, 0);

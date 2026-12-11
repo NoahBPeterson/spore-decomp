@@ -17,6 +17,10 @@ extern char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+namespace SP { struct cRenderTargetRectID; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0
+}; }
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
@@ -35,7 +39,6 @@ struct cViewer {
     void f3ce0(int a, int b);             // 0x7c3ce0
     void f3c20(void* p);                  // 0x7c3c20
     void f3c50(int a);                    // 0x7c3c50
-    void f4be0(void* p, int a);           // 0x7c4be0
 };
 class cRenderInstanceSet {
 public:
@@ -985,7 +988,7 @@ cViewer* cRenderInstanceSet::RenderRange(void* src)
         mViewer174->Copy(src, 0, 0);
         unsigned short idx = *(unsigned short*)((char*)m + 8);
         void* base = *(void**)((char*)m + 0x4c);
-        mViewer174->f4be0((char*)base + idx * 8, 1);
+        ((SP::cViewer*)mViewer174)->SetRenderTarget((char*)base + idx * 8, 1);
         mViewer174->f3c20(&g_1619530);
         mViewer174->f3c50(7);
         return mViewer174;

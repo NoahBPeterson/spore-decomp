@@ -40,6 +40,13 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 namespace SP { struct Matrix33_s005f_4310; }
 namespace SP { SP::Matrix33_s005f_4310* Matrix3FromEulerXYZ(SP::Matrix33_s005f_4310*, void const*); }  // 0x005f4e80
 struct NukeNode;
@@ -482,7 +489,6 @@ void* ZoneObjectNew(int size, const char* name, int a, int b, int c, int d); // 
 void  FUN_00e4b390(void* h);                     // 0x00e4b390  SP::sFileInfo
 void* FUN_00b1c220(void);                        // 0x00b1c220  map<string,int>::operator[]
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
-    void Dtor(void* p);                                 // 0x009276c0
     void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
 };
 struct EaString {
@@ -621,7 +627,7 @@ namespace SP {
 struct Matrix33_s005f_4310 { float m[9]; };
 }
 namespace SP {
-struct M3A { void Assign(const Matrix33_s005f_4310* src); };                 // 0x0041cb40 (Matrix3::Assign)
+struct M3A { };                 // 0x0041cb40 (Matrix3::Assign)
 }
 namespace SP {
 void* Matrix33FromEulerXYZ_fpu(Matrix33_s005f_4310* out, const void* euler);  // 0x00453920
@@ -760,7 +766,7 @@ Matrix33_s005f_4310* SP::Matrix3FromEulerXYZ(Matrix33_s005f_4310* out, const voi
 {
   Matrix33_s005f_4310 tmp;
   Matrix33_s005f_4310* p = (Matrix33_s005f_4310*)Matrix33FromEulerXYZ_fpu(&tmp, euler);
-  ((M3A*)out)->Assign(p);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign(p);
   return out;
 }
 }  // namespace SP
@@ -1798,7 +1804,7 @@ void FUN_00e4c9e0()
     cCellAppData* g2 = (cCellAppData*)g_pCellAppData;
     void** it = g2->mpBegin44;
     while (it != g2->mpEnd48) {
-        ((cLightCtx*)g_lightCtx)->Dtor(*(void**)it);
+        ((MemPool*)g_lightCtx)->Release(*(void**)it);
         ++it;
         g2 = (cCellAppData*)g_pCellAppData;
     }

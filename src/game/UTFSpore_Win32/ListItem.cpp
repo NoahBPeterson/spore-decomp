@@ -16,6 +16,9 @@
 #define __PLACEMENT_NEW_INLINE
 #include <new>
 #include <string.h>
+namespace Style { struct StyleState {  // defined in UTFSpore_Win32/Form.cpp
+    int GetCounter(wchar_t const*);  // 0x008fbda0
+}; }
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -138,7 +141,6 @@ struct StyleHashTable {
 
 class StyleState {
 public:
-    int GetCounter(const wchar_t* pName) const;                     // 0x008fbda0
     struct Edge {
         Length mMargin;
         Length mPadding;
@@ -488,7 +490,7 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
 // @ 0x008eb520
 void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingContext& ctx, const Style::StyleState& s)
 {
-    int counter = s.GetCounter(kStr_list);
+    int counter = ((Style::StyleState*)&s)->GetCounter(kStr_list);
 
     mListStyleType = s.mListStyleType;
     mMarkerImageURI = s.mListStyleImage;

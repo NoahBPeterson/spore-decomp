@@ -25,6 +25,14 @@ extern "C" char g_13f6b3c[];
 using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace EA { namespace COM { class IRefCount; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    void Shutdown(bool);  // 0x00811ad0
+};
+struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
+    bool HasAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f62c0
+    void Update();  // 0x007f63b0
+};
 Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
 void EndRender(RenderContext*, cWrap*);  // 0x00828ef0
@@ -95,7 +103,6 @@ struct cSPUILayout_s00e3_1670 {
 };
 struct cSPUIAnimator_s00e3_1670 {
     char    mPad00[0x20];
-    bool    HasAnimation(void* anim, unsigned int id);    // 0x007f62c0
 };
 struct cSPUIWindow {
     virtual void v00();
@@ -283,7 +290,6 @@ class cSPUILayout_s00e3_3270 : public RefCountVTemplate {
     virtual int Release();                                       // vtable slot 8
     void SetReloadCallback(void (__cdecl*)(void*, cSPUILayout_s00e3_3270*, bool), void*);  // 0x00810090
     IWindow* FindWindowByID(uint id, bool recursive) const;      // 0x008105b0
-    void Shutdown(uint destroy);                                 // 0x00811ad0
 
     unsigned char mResourceKey[12];                              // +0x08
     void** mpObjectCollection;                                   // +0x14
@@ -295,7 +301,6 @@ struct Vec2f {
 class cSPUIAnimator_s00e3_3270 {
  public:
     void ClearAll();                                             // 0x007f8f00
-    void Update();                                               // 0x007f63b0
 
     void** mpVftable;                                            // +0x00
     void*  mpAnimationInfosBegin;                                // +0x04
@@ -480,9 +485,9 @@ bool cSPUISocialRainbow::HasAnim(int i, char flag)
         return false;
     if (mInstances[i].mActive != 0)
         return true;
-    bool r = mAnimator.HasAnimation(ref, (unsigned int)(i + 0x567c0de));
+    bool r = ((cSPUIAnimator*)&mAnimator)->HasAnimation((EA::COM::IRefCount*)ref, (unsigned int)(i + 0x567c0de));
     if (flag == 0)
-        return r || mAnimator.HasAnimation(mpAnimRef, (unsigned int)(i + 0x567c0c2));
+        return r || ((cSPUIAnimator*)&mAnimator)->HasAnimation((EA::COM::IRefCount*)mpAnimRef, (unsigned int)(i + 0x567c0c2));
     return r;}
 
 // @ 0x00e31bb0
@@ -1028,7 +1033,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
     Message* pMessage = (Message*)pMessageRaw;
 
     if (pMessage->mMessageID == 0x0c) {                    // kMsgUpdate
-        mAnimator.Update();
+        ((cSPUIAnimator*)&mAnimator)->Update();
 
         bool bFull = mSideInfos[1].mArcSize + mSideInfos[0].mArcSize
                          >= mArcAngleTo - mArcAngleFrom
@@ -1260,7 +1265,7 @@ bool cSPUISocialRainbow_s00e3_3270::ReleaseResources()
         pOld->Release();
     }
     mLayout.SetReloadCallback(0, 0);
-    mLayout.Shutdown(1);
+    ((cSPUILayout*)&mLayout)->Shutdown(1);
     return true;
 }
 

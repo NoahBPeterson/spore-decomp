@@ -30,6 +30,18 @@ using rw::math::vpu::Vector3;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPVector3;
+namespace SP { class cGameData; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    float GetHealthPointPercent() const;  // 0x00bfc490
+    void ReleaseSlots();  // 0x00bfc720
+}; }
+struct cHitSphere {  // defined in SPGonzago/_at_00c30000.cpp
+    void SetSphere(cSPVector3 const&, float);  // 0x00c3f160
+};
 void __stdcall F8e720(int);  // 0x00c8e720
 struct Stimulus;
 struct StimulusTarget;
@@ -454,13 +466,13 @@ struct cSPTimer {
 };
 extern const ResourceKey gDefaultResourceKey;        // 01699a04 (default position)
 extern SP::cDataSerializerGeneric gSerializableKey[];                 // 0157c3d0
-struct S00bfc490 { float __thiscall FUN_00bfc490(); };                  // combatant: fraction of health left
-struct S00bfc720 { void __thiscall FUN_00bfc720(); };                   // cCombatant::ReleaseSlots
+struct S00bfc490 { };                  // combatant: fraction of health left
+struct S00bfc720 { };                   // cCombatant::ReleaseSlots
 struct S00c3f2d0 { void __thiscall FUN_00c3f2d0(void* pRef); };         // intrusive-pointer assign on the hut noun
 struct S00ac0450 { void __thiscall FUN_00ac0450(); };                   // cInteractionTarget
 struct S00c8b2e0 { };                   // cSpatialObject
 struct S00c987b0 { void __thiscall FUN_00c987b0(int a); };              // on the hut noun
-struct S00c3f160 { void __thiscall FUN_00c3f160(const void* pCenter, float fRadius); };  // cHitSphere::SetSphere
+struct S00c3f160 { };  // cHitSphere::SetSphere
 struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
 extern const float kHitGridWeight;                                      // 0x01486110
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
@@ -468,7 +480,6 @@ bool  FUN_0059ab70(const void* p);                   // 0059ab70
 void* NounManager();                                 // 00b3d300
 struct cGameNounManager {
     void* CreateNoun(const void* key);               // 00b20c60
-    void  RemoveNoun(void* pNoun);                   // 00b225d0
 };
 struct cCommunity {
     void func54h(int arg);                           // 00c88670
@@ -957,10 +968,10 @@ void cTribeTool::RemoveOwner()
         mpNoun = 0;
         p->Release();
     }
-    ((S00bfc720*)mCombatant)->FUN_00bfc720();
+    ((SP::cCombatant*)mCombatant)->ReleaseSlots();
     if (mpOwner234 != 0) {
         ((S00c3f2d0*)mpOwner234)->FUN_00c3f2d0(0);
-        ((cGameNounManager*)NounManager())->RemoveNoun(mpOwner234);
+        ((SP::cGameNounManager*)NounManager())->RemoveNoun(mpOwner234);
         void* p = mpOwner234;
         mpOwner234 = 0;
         if (p != 0)
@@ -1065,7 +1076,7 @@ void cTribeTool::SetupTribeHut(int arg)
     }
     ((cCommunity*)this)->func54h(arg);
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        ((S00c3f160*)mpNoun)->FUN_00c3f160(0, 0.0f);
+        ((cHitSphere*)mpNoun)->SetSphere(0, 0.0f);
     }
     if (mDamageMdP2 != 0) {
         ((S00c987b0*)mpNoun)->FUN_00c987b0(0);
@@ -1224,7 +1235,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
             }
 
             // A hut that is nearly knocked out is flagged for the next hit.
-            if (((S00bfc490*)&mCombatant)->FUN_00bfc490() < 0.9f)                  // 013ec4b4
+            if (((SP::cCombatant*)&mCombatant)->GetHealthPointPercent() < 0.9f)                  // 013ec4b4
                 mCombatant.mnFlag34 = 1;
             return;
         }
@@ -1321,7 +1332,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         msg.Destruct();
     }
 
-    ((cGameNounManager*)NounManager())->RemoveNoun(mpNoun);
+    ((SP::cGameNounManager*)NounManager())->RemoveNoun(mpNoun);
     if (pEffect != 0)
         pEffect->Release();
 }

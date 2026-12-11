@@ -9,6 +9,14 @@
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
 #include <math.h>
+struct Matrix3_s0044_8fa0;
+namespace SP { struct cSPVector3; }
+namespace SP { struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
+    void SetPosition(SP::cSPVector3 const&, bool);  // 0x00448e90
+}; }
+struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
+    void A49420(Matrix3_s0044_8fa0 const&, bool);  // 0x00449420
+};
 #ifndef SP_EDITOR_MANIP_SCAFFOLD_H
 #endif  // SP_EDITOR_MANIP_SCAFFOLD_H
 
@@ -163,8 +171,6 @@ struct Blk {
   uint32_t flags;     // +0xdc8
   void SetBooleanAttribute(int id, bool v);      // 0x00435a10
   BBox* GetBBox(BBox* out, int a, int b, int c);  // 0x0044ae00
-  void SetPosition(const V3& p, bool notify);     // 0x00448e90
-  void SetOrientation(const M3& m, bool notify);  // 0x00449420
   void SetSymmetrySign(int sign);                 // 0x0044e980
 };
 }
@@ -378,9 +384,9 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
     MoveBlockAndPile(block, &mPile, H, block->orient);
     if (!block->socket && block->sym && (((char*)block->kidsEnd - (char*)block->kidsBegin) & ~3) == 0) {
       Blk* sym = block->sym;
-      sym->SetPosition(Mirror(H), false);
+      ((SP::cSPEditorBlock_s0044_8380*)sym)->SetPosition(Mirror(H), false);
       sym = block->sym;
-      sym->SetOrientation(MirrorMatrix(block->orient, 0), false);
+      ((cSPEditorBlock_s0044_8fa0*)sym)->A49420(MirrorMatrix(block->orient, 0), false);
     }
     BBox bb;
     block->GetBBox(&bb, 0, 0, 0);

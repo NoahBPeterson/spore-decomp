@@ -17,6 +17,9 @@ using SP::cSpatialObject;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
+    void* Next(int*);  // 0x00b72230
+};
 struct Vector3_s005a_8d20;
 bool IntersectRaySphere(Vector3_s005a_8d20 const&, Vector3_s005a_8d20 const&, Vector3_s005a_8d20 const&, float, float*);  // 0x005a9c40
 struct Node;
@@ -183,7 +186,6 @@ void  FUN_00e86bb0(const float* a, float aR, const float* b, float bR,
                    float* out, float* outR);                                    // 0x00e86bb0
 struct cEffectWindow {
     int   GetPriority();                                  // 0x00e31100
-    void* Remove(int* key);                               // 0x00b72230
 };
 extern cEffectWindow g_EffectWindow;                      // 0x016c45b4
 // ---- items of slice s00e86d40 end
@@ -755,7 +757,7 @@ void treeInsertPending()
 {
     int key = g_EffectWindow.GetPriority();
     EffRec* n;
-    while ((n = (EffRec*)g_EffectWindow.Remove(&key)) != 0)
+    while ((n = (EffRec*)((cObjectPool*)&g_EffectWindow)->Next(&key)) != 0)
         treeInsert((EffTree*)n);
 }
 

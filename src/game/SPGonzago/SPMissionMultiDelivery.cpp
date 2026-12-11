@@ -34,6 +34,12 @@ extern "C" char g_146f198[];
 using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
+namespace SP { struct cStarMap_s0104_4360 {  // defined in SPGonzago/SPStarmap.cpp
+    void SetNodeFlag(int, char);  // 0x01044d70
+}; }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
 namespace SP { class cPropertyList; }
@@ -997,7 +1003,6 @@ struct VEffect : VPad_s00c5_8920<16, IEmpty_s00c5_8920> {
 };
 struct cStarMap {
     VEffect* CreateStarRecordVisual(cStarRecord* record, u32 type, u32 param); // 0x010458f0
-    void     AddVisual(VEffect* visual, i32 flag);                            // 0x01044d70
     VEffect* FUN_01045120(u32 starID, VEffect* visual);                      // 0x01045120
     void     RemoveVisual(i32 handle, i32 flag);                             // 0x01045a60
 };
@@ -1103,7 +1108,6 @@ struct CMissionOps {
     void* FUN_00c58600(void* a);               // 0xc58600
     void* FUN_00c45f80();                      // 0xc45f80
     void* FUN_01046fc0(int a);                 // 0x1046fc0
-    void* FUN_0041e990();                      // 0x41e990 Property::GetInt
     u32   FUN_00c58030();                      // 0xc58030 GetMaxNumItems
     u32   FUN_00c57ff0();                      // 0xc57ff0 GetMinNumItems
     u8    FUN_00c59240(u32 a, u32 b);          // 0xc59240
@@ -2291,7 +2295,7 @@ i32 cSPMissionMultiDelivery_s00c5_8920::CreateStarMapDestinationIndicator(cStarR
         return -1;
 
     VEffect* visual = GetStarMap()->CreateStarRecordVisual(from, 0x166521a5u, param);
-    GetStarMap()->AddVisual(visual, 0);
+    ((SP::cStarMap_s0104_4360*)GetStarMap())->SetNodeFlag(visual, 0);
     mVisualVec.push_back(visual);
 
     Vec3 fromPos;
@@ -2588,7 +2592,7 @@ u8 cMissionMultiStep::FUN_00c59b50()
         u32 tmp;
         u8 ok = (*(u8(__thiscall**)(void*, u32, u32*))((char*)vtbl(prop) + 0x24))(prop, 0x6c319752, &tmp);
         if (ok && *(u16*)(tmp + 0x12) == 9) {
-            a = *(u32*)MOPS((void*)tmp)->FUN_0041e990();
+            a = *(u32*)((EA::Variant*)MOPS((void*)tmp))->GetInt();
         }
     }
     u32 b = 0;
@@ -2597,7 +2601,7 @@ u8 cMissionMultiStep::FUN_00c59b50()
         u32 tmp;
         u8 ok = (*(u8(__thiscall**)(void*, u32, u32*))((char*)vtbl(prop) + 0x24))(prop, 0xd2fc2218, &tmp);
         if (ok && *(u16*)(tmp + 0x12) == 9) {
-            b = *(u32*)MOPS((void*)tmp)->FUN_0041e990();
+            b = *(u32*)((EA::Variant*)MOPS((void*)tmp))->GetInt();
         }
     }
     if (!FUN_00c59540((void*)b, (void*)a)) {

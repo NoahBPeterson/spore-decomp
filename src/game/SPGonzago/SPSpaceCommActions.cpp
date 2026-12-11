@@ -14,6 +14,16 @@ extern "C" char g_13fa1d4[];
 #include <math.h>
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { class cTribe; }
+namespace eastl { class allocator; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
@@ -97,7 +107,6 @@ struct cTribe {
     int RemoveTradeRouteReward(uint32_t nId, int nValue);
 };
 struct cPlayer {
-    cTribe* GetTribe();
 };
 struct cSpiceManager {
     void AutoAddSpiceToCargo(void* pData);
@@ -404,7 +413,6 @@ struct WStr {                                              // eastl::basic_strin
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
     uint32_t mCap;
-    WStr& Assign(const wchar_t* begin, const wchar_t* end);   // 0x00423650
 };
 struct LaunchData {
     void*    vptr;                                     // +0x00
@@ -539,7 +547,6 @@ struct PtrVec_s0102_daa0 {
     void** cap;         // +0x08
 };
 struct cGameNounManager {
-    void*  GetAvatar();     // 0x00b1fdb0  returns [this+0x54] (avatar/civ id)
     float* GetCities();     // 0x005c65e0  returns this+0x3c (a cSPVector3)
     bool   Flag();          // 0x00bb9c00  ([this+0x5c] >> 5) & 1
 };
@@ -605,7 +612,7 @@ void ClearTradeRoute(void* pRoute)
 {
     int nDelta = ((cNounManager*)SP::StarManager())->GetTradeRouteManager()->RemoveTradeRoute(pRoute);
     if (nDelta > 0) {
-        ((cPlayer*)SP::SpaceGameGet())->GetTribe()->RemoveTradeRouteReward(0x19, -nDelta);
+        ((SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe()->RemoveTradeRouteReward(0x19, -nDelta);
     }
 }
 
@@ -1066,7 +1073,7 @@ void Shutdown(void)
     const wchar_t* textEnd = text;
     while (*textEnd)
         ++textEnd;
-    obj->str.Assign(text, textEnd);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&obj->str)->assign(text, textEnd);
 
     obj->f03d = 1;
     obj->f064 = 1;
@@ -1082,7 +1089,7 @@ void FUN_0102daa0(cGameNounManager* param_1)
     g_requestedPlanets.end = g_requestedPlanets.begin;
 
     // ---- Phase 1: gather the star records around the player's position.
-    void* playerAvatar = param_1->GetAvatar();
+    void* playerAvatar = ((SP::cGameNounManager*)param_1)->GetAvatar();
 
     tStarSearchCriteria criteria;
     criteria.mFlags = 0x1fff;
@@ -1112,7 +1119,7 @@ void FUN_0102daa0(cGameNounManager* param_1)
 
     for (int i = 0; i < starCount; ++i) {
         cGameNounManager* civ = (cGameNounManager*)star.begin[i];
-        void* avatar = civ->GetAvatar();
+        void* avatar = ((SP::cGameNounManager*)civ)->GetAvatar();
 
         cEmpire* empire = (cEmpire*)starMgr->GetEmpireByID((uint)avatar);
         cEmpireFlags* flags = empire->GetFlags();
@@ -1137,7 +1144,7 @@ void FUN_0102daa0(cGameNounManager* param_1)
 
         if (found < 0) {
             // CivCounterMap::GetCounter(avatar) on a missing key inserts it.
-            void* key = civ->GetAvatar();
+            void* key = ((SP::cGameNounManager*)civ)->GetAvatar();
             civMap[civMapCount].key = key;
             civMap[civMapCount].val = civ;
             ++civMapCount;

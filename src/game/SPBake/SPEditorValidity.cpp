@@ -28,6 +28,15 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
+struct Bits {  // defined in SPBake/SPEditorValidity.cpp
+    Bits* Flip();  // 0x004f65d0
+};
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
 struct ModelG4f;
 bool FUN_004f31c0(ModelG4f*, Flags128*);  // 0x004f31c0
 bool TestBounds(Model*, ValidityBits_s004e_e9b0*);  // 0x004ef190
@@ -86,7 +95,6 @@ extern const float g_1485720;                // 1.0f
 struct PropertyG4f {                         // property record: type tag at +0x12 (9 = int)
     char pad[0x12];
     unsigned short mType;
-    int* GetInt();                           // 0x0041e990
 };
 struct PropListG4f {                         // reference-counted property list
     virtual void AddRef();                   // +0x00
@@ -143,7 +151,7 @@ inline bool GetIntProp(PropListG4f* list, uint32_t id, int& out)
         return false;
     PropertyG4f* prop;
     if (list->GetProp(id, &prop) && prop->mType == 9) {
-        out = *prop->GetInt();
+        out = *((EA::Variant*)prop)->GetInt();
         return true;
     }
     return false;
@@ -458,7 +466,6 @@ struct ValidityBits {                      // eastl::bitset<128>
         for (uint32_t i = 0; i < 4; i++)
             mWord[i] |= x.mWord[i];
     }
-    ValidityBits& flip();                  // 0x004f65d0 (out of line)
 };
 struct KeyVector;
 struct KeyMap {                            // eastl::map<uint32_t, vector<ResourceKey-ish>>
@@ -989,7 +996,6 @@ struct Property_s004f_1350 {
     char pad[0x12];
     uint16_t mType;                 // +0x12 (1 = bool, 9 = int32, 0xd = float)
     bool* GetBool();                // @ 0x0041e920
-    int* GetInt32();                // @ 0x0041e990
     float* GetFloat();              // @ 0x0041ea70
 };
 struct cPropertyList_s004f_1350 : RefCounted {
@@ -1033,7 +1039,7 @@ struct cEditorModel_s004f_1350 {
 inline void GetPropertyInt(cPropertyList_s004f_1350* pList, uint32_t id, int& dst) {
     Property_s004f_1350* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == 9)
-        dst = *prop->GetInt32();
+        dst = *((EA::Variant*)((EA::Variant*)prop))->GetInt();
 }
 inline void GetPropertyFloat_s004f_1350(cPropertyList_s004f_1350* pList, uint32_t id, float& dst) {
     Property_s004f_1350* prop;
@@ -1117,7 +1123,6 @@ template<class T> struct AutoRefCount_s004f_3de0 {
 };
 namespace SP {
 struct cPropertyList_s004f_3de0 : RefCounted {
-    bool HasProperty(uint32_t propID);                       // @ 0x6a25a0
 };
 }
 namespace SP {
@@ -2255,7 +2260,7 @@ void InitializeValidityData()
             ExpandValidity(&sBits80c);
             ScratchSlots_s004e_be20<1>();
 
-            sBits860.flip();
+            ((Bits*)&sBits860)->Flip();
         }
 
         for (int typeIdx = 0, numModelTypes = 27; typeIdx < numModelTypes; typeIdx++) {
@@ -3065,7 +3070,7 @@ bool FUN_004f2210(int a, Flags128* flags)
         if (l) {
             PropertyG4f* prop;
             if (l->GetProp(0xb1b76a19u, &prop) && prop->mType == 9)
-                value = *prop->GetInt();
+                value = *((EA::Variant*)prop)->GetInt();
         }
     }
     bool ok = FUN_004f21e0(a, value);
@@ -3444,7 +3449,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
 {
     ValidityBits_s004f_3de0 validity;
 
-    if (AppProperties()->HasProperty(0x055d7ca1))   // validation disabled by app property
+    if (((SP::cDirectPropertyList*)AppProperties())->BoolProp(0x055d7ca1))   // validation disabled by app property
         return validity;
 
     if (tests.test(kValidityMissingPacks)) {

@@ -25,6 +25,20 @@ using rw::math::vpu::Quaternion;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPQuaternion;
+namespace SP { class cGameData; }
+namespace SP { struct cActionCircle {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPQuaternion const& GetOrientation() const;  // 0x00b7e380
+}; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNounsOfType(int);  // 0x00b22650
+};
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    void FUN_00b25fe0();  // 0x00b25fe0
+};
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -136,8 +150,6 @@ struct Msg5 {
 };
 struct cGameNounManager_s00d1_c010 {
     void** mpVftable;                  // +0x00
-    void   RemoveNounsOfType(int type);// 0x00b22650
-    void   FUN_00b25fe0();             // 0x00b25fe0
 };
 struct cGameTimeManager {
     void** mpVftable;                  // +0x00
@@ -272,7 +284,6 @@ extern "C" void _ReadWriteBarrier();
 extern "C" char  LoadScenario(void* self, int type, int id);     // 0x00b931c0
 #pragma intrinsic(_ReadWriteBarrier)
 struct NounManagerStub {
-    void FUN_00b225d0_RemoveNoun(int noun);                             // 0x00b225d0
     int  FUN_00b21000(int type, int id);                               // 0x00b21000
     int  FUN_00b23650(int type, int id, void* o1, void* o2, void* o3);  // 0x00b23650
 };
@@ -488,7 +499,7 @@ extern "C" char LoadScenario(void* selfp, int type, int id)
     int nm = (int)SP::NounManager();
     int* slot = (int*)((char*)self + 0x1a4);
     if (*slot != 0) {
-        ((NounManagerStub*)(void*)nm)->FUN_00b225d0_RemoveNoun(*slot);
+        ((SP::cGameNounManager*)(void*)nm)->RemoveNoun(*slot);
         int* p = (int*)*slot;
         if (p != 0) {
             *slot = 0;
@@ -786,7 +797,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
     if (mode == (void*)0x1654c06) {
         void* eff = SP::EffectsManager();
         ((VFnVii)VFN(eff, 0x98))(eff, 8, 1);
-        ((cGameNounManager_s00d1_c010*)SP::NounManager())->RemoveNounsOfType(0x36be27e);
+        ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType(0x36be27e);
         if (g15826ac != g15826b0)
             FUN_00d1c610((int)EA::Hash::FNV1_String16((wchar_t const*)g15826ac, 0x811c9dc5, 1), 1);
         void* cur = SP_GetGameTerrainCursor();
@@ -799,7 +810,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
         return;
     }
     if (mode == (void*)-1 || mode == (void*)0x2ccd1d2) {
-        ((cGameNounManager_s00d1_c010*)SP::NounManager())->FUN_00b25fe0();
+        ((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25fe0();
     } else {
         FUN_00b99670();
         FUN_00b99530(0, 0, 0);
@@ -946,7 +957,6 @@ struct cPlanetModel_s00d1_d2e0 {
     u8 mPad_00[0x24];
     void* mpTerrain;                                                  // +0x24
     char FUN_00b8d8a0(const cResKey_s00d1_d2e0* pKey, unsigned a, bool b);   // 0x00b8d8a0 (ret 12)
-    const cResKey_s00d1_d2e0* GetPlanetKey();                         // 0x00b7e380
 };
 struct cSpeciesMgrVec_s00d1_d2e0 {
 };
@@ -979,7 +989,7 @@ uint FUN_00d1d2e0(int id, void* msg)
     bool sameKey = false;
     if (g15826ac != g15826b0) {
         FUN_00d1c610((int)EA::Hash::FNV1_String16((wchar_t const*)g15826ac, 0x811c9dc5, 1), 1);
-        const cResKey_s00d1_d2e0* pk = ((cPlanetModel_s00d1_d2e0*)SP::PlanetModel())->GetPlanetKey();
+        const cResKey_s00d1_d2e0* pk = ((SP::cActionCircle*)SP::PlanetModel())->GetOrientation();
         sameKey = pk->a == key.a && pk->b == key.b && pk->c == key.c;
     }
     if (!sameKey) {

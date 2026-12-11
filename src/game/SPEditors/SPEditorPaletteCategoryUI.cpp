@@ -37,6 +37,12 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
 #include "SP/Accessor.h"
+struct cSPPalettePageUI {  // defined in SPEditors/SPEditorPalettePageUI.cpp
+    void SetSwatchFlag(int);  // 0x005c8bf0
+};
+struct cSPEditorColorPicker {  // defined in SPEditors/SPEditorColorPicker.cpp
+    void Clear();  // 0x005a6390
+};
 namespace SP { struct PageUIEntry_s005c_2d30; }
 namespace SP { SP::PageUIEntry_s005c_2d30* uninitialized_copy_ptr(SP::PageUIEntry_s005c_2d30*, SP::PageUIEntry_s005c_2d30*, SP::PageUIEntry_s005c_2d30*); }  // 0x005c2ef0
 namespace EA { namespace UTFWin { class Image; } }
@@ -948,7 +954,6 @@ class cSPPalettePageUI_s005c_4500 {
  public:
   void Shutdown();  // 0x5c8cc0
   void Detach();  // 0x5c8cc0
-  void SetSwatchFlag(int flag);  // 0x5c8bf0
   cSPPalettePageUI_s005c_4500();  // 0x5c9010
   void Init(void* page, void* win, int a2, int index, bool isSubCategory);  // 0x5c9230
   static void* operator new(unsigned int sz, const char* n, int a, int b, int c, int d) {
@@ -979,7 +984,6 @@ class cSPPaletteCategory_s005c_4500 {
 namespace SP {
 class cSPEditorColorPicker_s005c_4500 {
  public:
-  void Clear();  // 0x5a6390
 };
 }
 namespace SP {
@@ -2645,7 +2649,7 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     EA::Messaging::RemoveHandler(ids, mMsgCount, mMsgPriority, mMsgC0, mMsgC4);
   }
   if (mColorPicker1) {
-    mColorPicker1->Clear();
+    ((cSPEditorColorPicker*)mColorPicker1)->Clear();
     cSPEditorColorPicker_s005c_4500* p = mColorPicker1;
     if (p) {
       mColorPicker1 = 0;
@@ -2653,7 +2657,7 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     }
   }
   if (mColorPicker2) {
-    mColorPicker2->Clear();
+    ((cSPEditorColorPicker*)mColorPicker2)->Clear();
     cSPEditorColorPicker_s005c_4500* p = mColorPicker2;
     if (p) {
       mColorPicker2 = 0;
@@ -2792,7 +2796,7 @@ void cSPPaletteCategoryUI_s005c_4500::SetCategory(cSPPaletteCategory_s005c_4500*
     if (i == 0) {
       mPalettes.mpBegin->a = true;
       if (mPalettes.mpBegin->a) {
-        mPalettes.mpBegin->p->SetSwatchFlag(1);
+        ((cSPPalettePageUI*)mPalettes.mpBegin->p)->SetSwatchFlag(1);
         mPalettes.mpBegin->b = true;
       }
     }

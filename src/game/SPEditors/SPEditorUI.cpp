@@ -36,6 +36,10 @@ using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
+};
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 namespace SP { class cSPEditorEffects; }
@@ -1036,7 +1040,7 @@ struct TooltipProc {
 void* AllocTooltip(int size, const char* name, int a, void* pool);   // 0x009512d0 (cdecl)
 void* GetTooltipPool();                                // 0x009512c0
 struct WMgr { virtual void v0(); virtual Widget* GetRoot(); };
-struct LayoutMgr { Widget* GetWorldMainWindow(unsigned id); };    // 0x00810620
+struct LayoutMgr { };    // 0x00810620
 LayoutMgr* GetLayoutManager();    // 0x00805070
 struct CursorMgr { };           // 0x00801bb0
 CursorMgr* GetCursorManager();         // 0x0067cab0
@@ -2213,7 +2217,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         f84 = FindWindow(this, 0xf383c97d);
 
         SP::WindowManager();
-        Widget* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
+        Widget* world = ((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598fa);
         mClick.Set((Widget*)CreateDefaultWindow((UIWindowInterface*)world));
         mClick.p->SetFlag(0x40, 1);
         mClick.p->SetFlag(2, 1);
@@ -2387,7 +2391,7 @@ bool EditorUI::Shutdown()
         }
     }
     SP::WindowManager();
-    Widget* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
+    Widget* world = ((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598fa);
     FUN_005dd090(1);
     world->RemoveWinProc((char*)this + 4);
     StopListeningToMessages();

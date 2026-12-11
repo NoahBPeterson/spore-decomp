@@ -23,6 +23,15 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+struct cSPTransform;
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetViewWindow(float*, float*);  // 0x007c40c0
+    void SetNearClip(float);  // 0x007c4ba0
+    void GetTransform(cSPTransform*) const;  // 0x007c40f0
+}; }
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
 namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void Resume();  // 0x006909b0
 }; }
@@ -506,7 +515,7 @@ extern "C" extern char vtbl_140e244[];
 extern "C" extern char vtbl_140e278[];
 extern "C" extern char vtbl_140e268[];
 struct Vec3 { float x, y, z; };
-struct Matrix33 { void Assign(const void* src); };   // 0x0041cb40
+struct Matrix33 { };   // 0x0041cb40
 struct cSPTransform_s0076_acd0 {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02
@@ -515,10 +524,8 @@ struct cSPTransform_s0076_acd0 {
     float mRotation[9];                 // +0x14
 };
 struct CaptureCam76 {
-    void CopyTransformOut(cSPTransform_s0076_acd0* xf);   // 0x007c40f0
 };
 struct PhysViewer76 {
-    void SetNearClip(float v);          // 0x007c4ba0
     void SetViewAngleY(float v);        // 0x007c53d0
     bool Copy(const PhysViewer76* src, bool a, bool b);   // 0x007c50b0
 };
@@ -850,7 +857,7 @@ struct EraseThunk { void FUN_0076cbb0(E28_s0076_cc00* position); };
 struct ResetThunk { void FUN_0076b5d0(); };
 struct AppObj;
 AppObj* __cdecl FUN_0067dd10();
-struct RecordThunk { void FUN_007c40f0(unsigned short* dst); };
+struct RecordThunk { };
 struct E28Vec {
     E28_s0076_cc00* mBegin;   // +0
     E28_s0076_cc00* mEnd;     // +4
@@ -978,7 +985,6 @@ struct CapViewer {
     bool Copy(CapViewer* src, int a, int b);               // 0x007c50b0 (ret 0xc)
     void SetRaster(const void* key, int n);                // 0x007c4be0 (ret 8)
     void FUN_007c3c50(int n);                              // 0x007c3c50 (ret 4)
-    void GetSize(float* w, float* h);                      // 0x007c40c0 (ret 8)
 };
 struct CapTarget { PV2 PV virtual void Process(int a, int b, void* s, uint32_t c); };   // +0x0c
 struct EffectsMgr { PV8 PV8 virtual void SetXY(float a, float b); };                     // +0x40
@@ -1560,7 +1566,7 @@ bool __fastcall RegisterListener(RTTCapture* self, int unused)
         self->mPhysB[i] = o;
         InitPhysics(o, 0, 1);
         ((PhysViewer76*)o)->SetViewAngleY(90.0f);
-        ((PhysViewer76*)o)->SetNearClip(2.0f);
+        ((SP::cViewer*)o)->SetNearClip(2.0f);
     }
     void* app = App6750();
     ((void(__thiscall**)(void*))*(void***)app)[7](app);
@@ -1823,11 +1829,11 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, V
         xf.mTranslation.y = gCaptureTranslation.y;
         xf.mTranslation.z = gCaptureTranslation.z;
         xf.mScale = 1.0f;
-        ((Matrix33*)xf.mRotation)->Assign(&gCaptureRotation);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)xf.mRotation)->Assign(&gCaptureRotation);
         int* app = (int*)App6740();
         int* ctx = (int*)(*(int(__thiscall**)(int*))(*app + 0x50))(app);
         CaptureCam76* cam = (*(CaptureCam76*(__thiscall**)(int*))(*ctx + 0x1c))(ctx);
-        cam->CopyTransformOut(&xf);
+        ((SP::cViewer*)cam)->GetTransform(&xf);
         from = xf.mTranslation;
         float basis[16];                        // 4x4 basis the quaternion is read from
         ((BasisM*)&xf)->Build(basis);
@@ -2229,7 +2235,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 GetRasterMgr()->GetInfo(q[0], q[1], &u1, &v1, &wid1, &hei1);
                 mViewer->SetRaster(q, 1);
                 float fw, fh;
-                mViewer->GetSize(&fw, &fh);
+                ((SP::cViewer*)mViewer)->GetViewWindow(&fw, &fh);
                 fw = fw * g_two;
                 fh = fh * g_two;
                 ((cViewerOps*)mViewer)->SetViewOffsetArgs(-((fw * (float)j) / (float)(mTiles * wid1)),
@@ -2321,9 +2327,9 @@ void SnapshotWrap::push_back(int a0, int a1, float a2, float a3, float a4, float
         xf.mTranslation.y = gCaptureTranslation.y;
         xf.mTranslation.z = gCaptureTranslation.z;
         xf.mScale = 1.0f;
-        xf.mRotation.Assign(gCaptureRotation);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.mRotation)->Assign(gCaptureRotation);
         AppCtx50* ctx = FUN_0067dd10()->GetCtx50();
-        ((RecordThunk*)ctx->GetTransform())->FUN_007c40f0((unsigned short*)&xf);
+        ((SP::cViewer*)ctx->GetTransform())->GetTransform((unsigned short*)&xf);
     }
     E28_s0076_cc00& e = *(E28_s0076_cc00*)&xf;
     mField50 = a1;

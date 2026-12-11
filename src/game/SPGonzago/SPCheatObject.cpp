@@ -45,6 +45,10 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+struct FieldVec;
+struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    int GetFields(FieldVec&);  // 0x00695960
+};
 struct IStreamB;
 namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void Write(IStreamB*);  // 0x00b18590
@@ -118,7 +122,6 @@ struct cVarListSerializer_s00bd_5ea0 {
   void ctor(void* owner, const void* table, uint id);    // 0x00692f90
   int  Write(void* s);                                   // 0x00692900
   int  Read(void* s);                                    // 0x00693e10
-  int  GetFields(void* out);                             // 0x00695960
 };
 struct IRef {
   virtual int AddRef();
@@ -386,7 +389,7 @@ int SP::cCheatObject::GetFieldValuesAll(void* vec)
   cVarListSerializer_s00bd_5ea0 s;
   int n = GetFieldValues(vec);
   s.ctor((char*)this + 0x34, gVarTable_C, 0x1a80d26);
-  return s.GetFields(vec) + n;
+  return ((VarListSerializer*)&s)->GetFields(vec) + n;
 }
 
 // @ 0x00bd6c60

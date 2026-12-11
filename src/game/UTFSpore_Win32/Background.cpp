@@ -8,6 +8,7 @@
 #include <wchar.h>
 #include "EA/XHTML/Layout/Page.h"
 #include <math.h>
+namespace EA { namespace XHTML { namespace Style { struct LengthContext; } } }
 
 // ---- items of slice s008e5320 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RectF {
@@ -106,7 +107,7 @@ namespace Style {
 struct Length {
     float mValue;   // +0
     int mUnits;     // +4
-    float ToPixels(float reference, const FontMetrics& fm) const;   // 0x008f95c0
+    float ToPixels(float, EA::XHTML::Style::LengthContext const*) const;   // 0x008f95c0
 };
 }
 }

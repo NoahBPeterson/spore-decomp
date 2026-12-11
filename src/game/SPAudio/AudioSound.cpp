@@ -17,6 +17,10 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+struct DecalCell;
+struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
+    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+};
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct PHNode;
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
@@ -606,7 +610,6 @@ struct SoundCellVec {
     }
     SoundCellVec* Assign(const SoundCellVec& other);                                 // 0x00a1e520
     void* DoAssign(unsigned count, void* first, void* last);
-    void Insert(RetailAudioSound** pos, RetailAudioSound** value);                   // 0x00a80dd0
 };
 
 struct CopyOnWriteVec {
@@ -2075,7 +2078,7 @@ void RetailAudioSound::AddCellImpl(RetailAudioSound* cell)
         v->mpEnd = pos + 1;
         if (pos != 0) *pos = p;
     } else {
-        v->Insert(pos, &cell);
+        ((DecalCellVector*)v)->DoInsertValue(pos, &cell);
         p = cell;
     }
     p->AddRef();
@@ -2115,7 +2118,7 @@ void RetailAudioSound::UpdateCellsImpl(int unused, AudioVec3* listenerPos)
 
     {
         RetailAudioSound* self = this;
-        ((SoundCellVec*)&gActiveCellsBegin)->Insert(gActiveCellsEnd, &self);
+        ((DecalCellVector*)&gActiveCellsBegin)->DoInsertValue(gActiveCellsEnd, &self);
     }
 
     RetailAudioSound** begin = gActiveCellsBegin;

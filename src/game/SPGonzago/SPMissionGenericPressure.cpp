@@ -17,6 +17,10 @@
 #include "SP/cSPMissionHappinessEvent.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cHerd.h"
+struct cSPPlayerInventory;
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8e040(unsigned int);  // 0x00b8e040
 };
@@ -193,7 +197,6 @@ struct cProperty {
     uint8_t  pad0c[4];
     uint16_t mFlags;                                   // +0x10 storage kind bits (0x30 = vector)
     uint16_t mType;                                    // +0x12 value type: 9 int, 10 uint32
-    int32_t* GetInt();                                 // 0x0041e990
 };
 }
 namespace SP {
@@ -325,7 +328,7 @@ public:
 namespace SP {
 class cSPSimulatorSpaceGame {
 public:
-    cPlayerInventory* GetPlayerInventory();                        // 0x00a1ad60
+    cSPPlayerInventory* GetPlayerInventory();                        // 0x00a1ad60
     int32_t FUN_00ffc4e0(void* pOrigin, void* pDest);              // 0x00ffc4e0 travel cost
     float   FUN_00ffc490(void* pOrigin, void* pDest);              // 0x00ffc490 travel distance
 };
@@ -463,7 +466,7 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
     if (mpMissionPropList) {
         cProperty* pProperty;
         if (mpMissionPropList->GetProperty(0x319296b, &pProperty) && pProperty->mType == 9)
-            mPressureTarget = *pProperty->GetInt();
+            mPressureTarget = *((EA::Variant*)pProperty)->GetInt();
     }
 
     bool ok = cSPMission_s00c5_62b0::Init();

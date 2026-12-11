@@ -15,6 +15,15 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "SP/Traits/cClassifierFactory.h"
+struct Transform;
+namespace SP { namespace Pollen { struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    __int64 GetAuthorServerID();  // 0x005508a0
+    char const* GetFeedURI(unsigned int);  // 0x00550910
+    wchar_t const* GetTag(unsigned int);  // 0x005509e0
+}; } }
+struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
+    void TransformBy(Transform const&);  // 0x00409dd0
+};
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
 struct E12;
@@ -192,7 +201,6 @@ struct Box3 {
     V3 mx;   // +0xc
     Box3();                               // @ 0x00409c00 (BoundingBox reset)
     Box3* AddPoint(const V3& p);          // @ 0x0056aba0
-    void Transform(const Xf& t);          // @ 0x00409dd0
 };
 struct Sizer {
 virtual void v00();
@@ -1008,12 +1016,9 @@ virtual void v2();
     virtual bool GetResource(ResKey* key, PList** out, int a, int b, int c, int d);   // 0x0c
 };
 struct Meta {
-    int64_t GetAssetKey();           // @ 0x005508a0 (thiscall, edx:eax)
     const wchar_t* GetName();        // @ 0x00550880 (thiscall)
     unsigned GetTagCount();          // @ 0x005509b0 (thiscall)
     unsigned GetCount2();            // @ 0x005508e0 (thiscall)
-    const char* GetItem(unsigned i); // @ 0x00550910 (thiscall, ret 4)
-    const wchar_t* GetTag(unsigned i);   // @ 0x005509e0 (thiscall, ret 4)
 };
 struct WStr_s0056_c570 {                         // eastl::basic_string<wchar_t>, 16 bytes
     wchar_t* mpBegin;
@@ -1409,7 +1414,7 @@ bool cTallnessClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVe
             list.SetTranslation(g->pos);
             list.SetRotation(g->rotB * g->rotA);
             list.SetScale(g->scale);
-            left.Transform(list);
+            ((BoundingBox*)&left)->TransformBy(list);
             offset.AddPoint(left.mn);
             offset.AddPoint(left.mx);
             i = true;
@@ -1896,7 +1901,7 @@ bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s005
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518af1d;
-            int64_t k = p->GetAssetKey();
+            int64_t k = ((SP::Pollen::PollinatorAssetMetadata*)p)->GetAuthorServerID();
             f.field1 = FNV1Hash(&k, 8, 0x811c9dc5);
             features->add(f, 100.0f);
         }
@@ -1915,7 +1920,7 @@ bool cAuthorClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s00
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518af1d;
-            int64_t k = p->GetAssetKey();
+            int64_t k = ((SP::Pollen::PollinatorAssetMetadata*)p)->GetAuthorServerID();
             f.field1 = FNV1Hash(&k, 8, 0x811c9dc5);
             WStrSrc_s0056_c570 d;
             ScratchSlots<28>();
@@ -1940,7 +1945,7 @@ bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVecto
             f.field0 = 0x68375d7;
             unsigned count = p->GetTagCount();
             for (unsigned i = 0; i < count; i++) {
-                const wchar_t* str = p->GetTag(i);
+                const wchar_t* str = ((SP::Pollen::PollinatorAssetMetadata*)p)->GetTag(i);
                 if (wcsncmp(str, L"set:", 4) == 0) {
                     f.field1 = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
                     features->add(f, 100.0f);
@@ -1965,7 +1970,7 @@ bool cAssetMetadata::SetMetadata(void* creature, void*, cFeatureVector_s0056_c57
             f.field0 = 0x68375d7;
             unsigned count = p->GetTagCount();
             for (unsigned i = 0; i < count; i++) {
-                const wchar_t* str = p->GetTag(i);
+                const wchar_t* str = ((SP::Pollen::PollinatorAssetMetadata*)p)->GetTag(i);
                 if (wcscmp(str, L"set:") == 0) {
                     f.field1 = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
                     WStrSrc_s0056_c570 d;
@@ -1994,7 +1999,7 @@ bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_
             f.field0 = 0x518b883;
             unsigned count = p->GetCount2();
             for (unsigned i = 0; i < count; i++) {
-                f.field1 = EA::Hash::FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
+                f.field1 = EA::Hash::FNV1_String8(((SP::Pollen::PollinatorAssetMetadata*)p)->GetFeedURI(i), 0x811c9dc5, 0);
                 features->add(f, 100.0f);
             }
         }
@@ -2015,10 +2020,10 @@ bool cFeedClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s0056
             f.field0 = 0x518b883;
             unsigned count = p->GetCount2();
             for (unsigned i = 0; i < count; i++) {
-                f.field1 = EA::Hash::FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
+                f.field1 = EA::Hash::FNV1_String8(((SP::Pollen::PollinatorAssetMetadata*)p)->GetFeedURI(i), 0x811c9dc5, 0);
                 WStrSrc_s0056_c570 d;
                 ScratchSlots<28>();
-                WStr_Format(&d.str, L"(%ls) %hs", GetName(), p->GetItem(i));
+                WStr_Format(&d.str, L"(%ls) %hs", GetName(), ((SP::Pollen::PollinatorAssetMetadata*)p)->GetFeedURI(i));
                 d.value = 100.0f;
                 features->addDescribed(f, d);
             }

@@ -17,6 +17,13 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
+namespace EA { namespace IO { class IStream; } }
+struct ParserBlockOps {  // defined in SPBake/SPEditorResourceFactory.cpp
+    void AddBlock(int);  // 0x004be420
+};
+namespace EA { namespace XML { struct XmlTextWriter {  // defined in UTFSpore_Win32/XmlTextWriter.cpp
+    void SetOutputStream(EA::IO::IStream*, bool);  // 0x00901d30
+}; } }
 bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0
 bool ReadRLE(IStream_s004b_e5d0*, unsigned char*, unsigned int);  // 0x004bf2a0
 bool FUN_004bf430(int*, int);  // 0x004bf430
@@ -288,7 +295,6 @@ public:
     uint32_t mData[8];
     XmlTextWriter_s004b_cc50(int a, int b);                                        // 0x00901a10
     ~XmlTextWriter_s004b_cc50();                                                   // 0x00901a50
-    void SetOutputStream(IStream* stream, int a);                       // 0x00901d30
     void WriteXmlHeader();                                              // 0x00901960
     void BeginElement(const wchar_t* name);                             // 0x00901b30
     bool EndElement(const wchar_t* name);                               // 0x00901b90
@@ -393,7 +399,6 @@ public:
     bool Validate();
     bool ParseFloat(float* out);       // 0x004BE2E0
     bool ParseUInt(uint32_t* out);     // 0x004BE380
-    void SelectElement(uint32_t index);// 0x004BE420
 
     uint32_t pad0[0x3AA0 / 4];
     ParseData* mpData;      // 0x3AA0
@@ -1302,7 +1307,7 @@ bool cSPEditorResourceFactory_s004b_cc50::WriteResourceToStream(IStream* stream,
         __declspec(align(4)) FixedWString blockId;
         ScratchSlots<3>();
         __declspec(align(4)) XmlTextWriter_s004b_cc50 xml(1, 0);
-        xml.SetOutputStream(stream, 1);
+        ((EA::XML::XmlTextWriter*)&xml)->SetOutputStream((EA::IO::IStream*)stream, 1);
         xml.WriteXmlHeader();
         xml.BeginElement(L"sporemodel");
         XmlWriteUInt(&xml, L"formatversion", 0x12);
@@ -1729,7 +1734,7 @@ bool ParseChild(XmlParseContext* ctx)
     uint32_t index = (uint32_t)-1;
     if (!ctx->ParseUInt(&index) || index >= 0x100)
         return false;
-    ctx->SelectElement(index);
+    ((ParserBlockOps*)ctx)->AddBlock(index);
     ParseElem* child = &ctx->mpData->mElems.mpBegin[index];
     if (child->mParent != -1)
         return false;

@@ -23,6 +23,9 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+struct UIImage {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    UIImage* Image(void*, int, int, float, float, float, float, int);  // 0x009579f0
+};
 bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface*, float, float, float, float, bool, float);  // 0x00808d40
 namespace EA { namespace ResourceMan { class Key; } }
 unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
@@ -383,7 +386,6 @@ struct ImageMetrics {
 
 struct ImgHelper {
     ITextureRef* UI_Image_Image(void*);                             // 0x008333b0
-    Image* UI_Image_Image2(ITextureRef*, int, int, float, float, float, float, int); // 0x009579f0
 };
 
 struct AllocHelper {
@@ -1251,7 +1253,7 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
         img->Release();
         return 0;
     }
-    Image* r = img2Mem->UI_Image_Image2(img, b, c, 0.0f, 0.0f, 1.0f, 1.0f, 0);
+    Image* r = ((UIImage*)img2Mem)->Image(img, b, c, 0.0f, 0.0f, 1.0f, 1.0f, 0);
     img->Release();
     return r;
 }

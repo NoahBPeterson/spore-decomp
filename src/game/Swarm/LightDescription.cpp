@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+namespace EA { namespace Swarm { struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedA(int, int, void*);  // 0x00a6f090
+}; } }
 namespace EA { namespace IO { class IStream; } }
 namespace eastl { class allocator; }
 void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
@@ -312,7 +315,6 @@ struct cArguments {
     const char** OptionArguments(const char* name, int* count, int lo, int hi);   // 0x838130
 };
 struct cEffectsParser {
-    int GetInheritedDescription(void** argv, int n, int t);  // 0xa6f090
 };
 struct IVtScript {    virtual void v00();
     virtual void v04();
@@ -380,7 +382,7 @@ struct Elem0CVec {
 };
 extern void __stdcall ScaleCurve(Elem0C* pos, const Elem0C* v);   // 0x7ed1b0 (ret 8)
 struct DescInstaller {
-    void Install(void* str, int t, void* desc);   // 0xa6f9c0 (thiscall: ecx=installer)
+    void InstallA(char const*, int, int);   // 0xa6f9c0 (thiscall: ecx=installer)
 };
 // ---- items of slice s00a987c0 end
 
@@ -680,7 +682,7 @@ void ArgCommand::ExecuteEffect(void* argsRaw)
     ((EaString*)((char*)this + 0x90))->assign(p, p + strlen(p));
 
     if (argc > 1) {
-        int desc = ((cEffectsParser*)*(void**)((char*)this + 0x30))->GetInheritedDescription((void**)a, argc, 10);
+        int desc = ((EA::Swarm::cEffectsParser_s00a6_dfc0*)*(void**)((char*)this + 0x30))->GetInheritedA((void**)a, argc, 10);
         if (desc) sub38.operator=(*(const LightEffectSub*)desc);
     }
 
@@ -693,7 +695,7 @@ void LightEffect_s00a9_87c0::Install(char flag)
     if (flag == 0) {
         void* p = EAAlloc(0x58, g_str_Swarm);
         void* d = p ? &((LightEffectSub*)p)->copy_construct(*(const LightEffectSub*)(s + 0x38)) : 0;
-        ((DescInstaller*)*(void**)(s + 0x30))->Install(*(void**)(s + 0x90), 10, d);
+        ((DescInstaller*)*(void**)(s + 0x30))->InstallA(*(void**)(s + 0x90), 10, d);
     }
     if (*(unsigned char**)(s + 0x90) != *(unsigned char**)(s + 0x94)) {
         **(unsigned char**)(s + 0x90) = 0;

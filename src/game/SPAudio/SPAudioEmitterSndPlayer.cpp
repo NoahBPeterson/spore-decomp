@@ -2,6 +2,10 @@
 #include <intrin.h>
 #include "EA/Audio/ResponseCurve.h"
 #include <math.h>
+namespace rw { namespace audio { namespace core { struct PlugIn_s00a3_3ee0; } } }
+namespace EA { namespace Audio { struct VoiceContainer_s00a3_3ee0 {  // defined in SPAudio/AudioVoiceContainer.cpp
+    rw::audio::core::PlugIn_s00a3_3ee0* FindPlugin(unsigned int);  // 0x00a34230
+}; } }
 struct AttributeSet {  // defined in cmn/system.cpp.cpp
     void getFloat(int, float*);  // 0x0112cc80
 };
@@ -31,7 +35,6 @@ class EmitterSndPlayer { public:
     void Reset();                              // 0x00a124a0
 };
 struct VoiceContainer_s00a3_8e40 {
-    void* FindPlugin(uint32_t id);   // 0x00a34230
 };
 }
 }
@@ -144,7 +147,7 @@ namespace SP { namespace Audio {
 bool cEmitterSndPlayer::CreateVoice()
 {
     if (!EmitterSndPlayer::CreateVoice()) return false;
-    mpE00 = ((VoiceContainer_s00a3_8e40*)((char*)this + 0x38c))->FindPlugin(kLevelMeterPluginId);
+    mpE00 = ((EA::Audio::VoiceContainer_s00a3_3ee0*)((char*)this + 0x38c))->FindPlugin(kLevelMeterPluginId);
     return true;
 }
 }}  // namespace SP::Audio

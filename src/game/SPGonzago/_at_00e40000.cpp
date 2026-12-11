@@ -27,6 +27,46 @@ using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct Batch2D;
+struct IRenderMode;
+struct PtrVec;
+struct AnimationStorage;
+struct T12;
+struct TimelineNode;
+namespace EA { namespace COM { class IRefCount; } }
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SP { struct cSPUITimeline {  // defined in SPGonzago/SPUITimeline.cpp
+    bool FUN_00e37750();  // 0x00e37750
+    void BeginCloseTimeline();  // 0x00e37970
+    TimelineNode* FUN_00e37e50(int, int);  // 0x00e37e50
+    double FUN_00e37d70(float);  // 0x00e37d70
+}; }
+struct RefHolder {  // defined in SPEngine/SPGraphicsTextureManager.cpp
+    unsigned int GetC();  // 0x008332a0
+    unsigned int GetE();  // 0x008332d0
+};
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+namespace SP { struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.cpp
+    float GetHeight(bool);  // 0x005e2910
+}; }
+struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
+    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
+};
+struct cSPUIPropertyLayout {  // defined in Spui/SPUIPropertyLayout.cpp
+    EA::UTFWin::IWindow* GetRootWindow();  // 0x00828100
+};
+struct TimelineCards {  // defined in SPGonzago/SPUITimeline.cpp
+    void UpdateCard();  // 0x00e38240
+};
+struct cSPUITimeline_s00e3_a990 {  // defined in SPGonzago/SPUITimeline.cpp
+    void UpdateState();  // 0x00e3afb0
+    unsigned int GetSelectedPaletteId();  // 0x00e3b5d0
+};
 void SetGlobalProperty(int, float);  // 0x005ca880
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 float SseClamp01(float);  // 0x005a6e00
@@ -120,7 +160,6 @@ struct KeyVec {
     void* mpBegin;                                         // +0x00
     void* mpEnd;                                           // +0x04
     void* mpCap;                                           // +0x08
-    void  DoCopy(void* first, void* last);                 // 0x0050f740
 };
 struct cNotifier67dd50 {
     IOFF(00) IOFF(04) IOFF(08) IOFF(0c) IOFF(10) IOFF(14) IOFF(18) IOFF(1c)
@@ -409,7 +448,6 @@ class cSPUILayout_s00e4_5760 : public Object_s00e4_5760 { public:
     bool     Init();                                        // 0x00828250
     void     FUN_00827fa0(int key, int val);                // 0x00827fa0
     void*    AsInterface(int id);                           // 0x00828020
-    EA::UTFWin::IWindow* GetRootWindow();                               // 0x00828100
 };
 class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
     void*                   mpVtbl1;                        // +0x04
@@ -431,7 +469,7 @@ class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
 };
 struct AnimatorS { void Update(); };                        // 0x007f63b0
 struct RenderCtx {
-    void* Begin2D(void* mode);                              // 0x0095bc10
+    Batch2D* Begin2D(IRenderMode*);                              // 0x0095bc10
     void  End2D();                                          // 0x0095bb20
 };
 struct IntVector { uint8_t pad00[0x0c]; int* begin; int* end; int* cap; void resize(uint32_t n); };
@@ -500,17 +538,12 @@ struct cSPUITimeline_s00e4_5760 {
     void  SetItemColor(uint32_t idx, unsigned char on);    // 0x00e46210
 };
 struct cTimelinePanel {
-    void  BeginCloseTimeline();                             // 0x00e37970
-    bool  FUN_00e37750();                                   // 0x00e37750
     void  FUN_00e37f90(void* out, int idx, int which);      // 0x00e37f90
-    void* FUN_00e37e50(int idx, int which);                 // 0x00e37e50
     void  FUN_00e400f0(float v);                            // 0x00e400f0
     bool  FUN_00e3c1a0(void* a, void* b, void* c, void* d,
                        int e, int f, int g, float h);       // 0x00e3c1a0
-    void  FUN_00e423a0(int a);                              // 0x00e423a0
+    void Update(unsigned int);                              // 0x00e423a0
     void  FUN_00e45460();                                   // 0x00e45460
-    void  FUN_00e3afb0();                                   // 0x00e3afb0
-    void  FUN_00e38240();                                   // 0x00e38240
     void  Show(int a);                                      // 0x00e44200
     void  FUN_00e3b390(void* evt, int a, int b);            // 0x00e3b390
     void  FUN_00e37d70(float v);                            // 0x00e37d70
@@ -705,7 +738,6 @@ struct WString_s00e4_7520 {                             // eastl::basic_string<w
     const wchar_t* mBegin;                   // +0x00
     const wchar_t* mEnd;                     // +0x04
     const wchar_t* mCapacity;                // +0x08
-    void RangeInitialize(const wchar_t* s);  // 0x579a90
 };
 struct Variant {                             // EA::Variant
     char          mPad[0x10];                // +0x00..+0x0f
@@ -730,7 +762,7 @@ struct PtrVec {                              // SPVector<ObjA8*> at +0xac
     ObjA8** mBegin;                          // +0x00
     ObjA8** mEnd;                            // +0x04
     ObjA8** mCap;                            // +0x08
-    void assignSlow(const PtrVec& src);      // 0xb8ef40
+    PtrVec* assignSlow(PtrVec const&);      // 0xb8ef40
 };
 struct PL;                                   // cSPUIPropertyLayout
 struct ARVec {                               // SPVector<AutoRefCount> at +0xc0
@@ -776,7 +808,6 @@ struct PL {
     char   Fn46140(cString* s);                             // 0xe46140
     char   Fn46180(cString* s);                             // 0xe46180
     void   Fn3cf60(PL* t);                                  // 0xe3cf60
-    double Fn37d70(float f);                                // 0xe37d70
 
     void FUN_00e47520(int flag, PL* t);
     void FUN_00e47700(PtrVec* src);
@@ -1122,7 +1153,6 @@ virtual void p6();
     virtual void Init(IWindow_s00e4_7930* w, Key3 key, VerbIconData* d, int a, int b, uint32_t c, int d2, int e);
     VerbIcon();                // 0x005e2000
     IWindow_s00e4_7930* GetIconWindow();  // 0x007f54d0
-    float Fn2910(int a);       // 0x005e2910
     Rollover* Fn2cb0();        // 0x005e2cb0
 };
 struct ResObj {
@@ -1174,7 +1204,6 @@ struct cEditorVerbIconPanel;
 struct UIMgr {
     char pad[0x48];
     void* f48;
-    uint32_t GetModeId();                       // 0x00e3b5d0
     bool IsReady(cEditorVerbIconPanel* p);      // 0x00e3cf60
     const uint32_t* GetColor(int n);            // 0x00e36fb0
     void SetImage(IWindow_s00e4_7930* w, Key3* k);         // 0x00e3b2a0
@@ -1302,8 +1331,6 @@ struct Timeline_s00e4_8bb0 {
     void FUN_00e46d80(float a, float b, int c, float d, float e, int f); // 0xe46d80
 };
 struct TexWrap {
-    int GetWidth();                                              // 0x8332a0 (thiscall getter)
-    int GetHeight();                                             // 0x8332d0 (thiscall getter)
 };
 struct ImageObj {
     void* Construct(void* src, int w, int h, float a, float b, float c, float d, int e);   // 0x9579f0 (thiscall, ret 32)
@@ -1519,7 +1546,6 @@ struct AnimBuf {
 };
 struct cAnimator {
     void RemoveAnimation(IWindow_s00e4_9a40* win, int channel);    // 0x007f6210
-    void AddAnimation(AnimBuf* anim, IWindow_s00e4_9a40* win, int flags);   // 0x007f8d10
     void Update();                                      // 0x007f63b0
 };
 AnimBuf* __cdecl SPUICreateWindowAnimationRotation(AnimBuf* out, IWindow_s00e4_9a40* win, Vec4 rot,
@@ -1734,8 +1760,8 @@ void cSPUITimelineShutdown::Destroy()
         mpAnimatorA = 0;
     }
 
-    mCellKeys.DoCopy(mCellKeys.mpBegin, mCellKeys.mpEnd);
-    mCreatureKeys.DoCopy(mCreatureKeys.mpBegin, mCreatureKeys.mpEnd);
+    ((Vec12*)&mCellKeys)->erase((T12*)mCellKeys.mpBegin, (T12*)mCellKeys.mpEnd);
+    ((Vec12*)&mCreatureKeys)->erase((T12*)mCreatureKeys.mpBegin, (T12*)mCreatureKeys.mpEnd);
 
     if (IFlaggedRelease* animator = mpAnimatorB) {
         animator->Release(1);
@@ -2044,7 +2070,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
         if (uVar10 == 6) {
             if (*(int*)((char*)msg + 0x18) != 1000)
                 return false;
-            if (base->FUN_00e37750())
+            if (((SP::cSPUITimeline*)base)->FUN_00e37750())
                 return false;
             if (cmd == (int)(uintptr_t)mpWindow1) {
                 m_f270 = *(float*)((char*)msg + 0xc);
@@ -2080,7 +2106,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
             case 0:
                 goto code_r0x00e45bff;
             case 1:
-                if (base->FUN_00e37750())
+                if (((SP::cSPUITimeline*)base)->FUN_00e37750())
                     return false;
                 if (mb268 != 0 && cmd == (int)(uintptr_t)mpWindow1) {
                     m_f26c = (m_f270 - *(float*)((char*)msg + 0xc)) + m_f26c;
@@ -2097,7 +2123,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                     return false;
                 }
             case 2:
-                if (base->FUN_00e37750())
+                if (((SP::cSPUITimeline*)base)->FUN_00e37750())
                     return false;
                 if (cmd != (int)(uintptr_t)mpWindow1 && cmd != (int)(uintptr_t)mpWindow2)
                     return false;
@@ -2108,16 +2134,16 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                     uint8_t* gm = (uint8_t*)SP_GetCurrentGameMode();
                     if (gm != (uint8_t*)0x01654c00)
                         return false;
-                    base->FUN_00e423a0(0x14);
+                    base->Update(0x14);
                     return false;
                 }
                 if (mb36c != 0) {
                     if (mb488 == 0) {
-                        base->FUN_00e38240();
+                        ((TimelineCards*)base)->UpdateCard();
                         return false;
                     }
                     base->FUN_00e45460();
-                    base->FUN_00e3afb0();
+                    ((cSPUITimeline_s00e3_a990*)base)->UpdateState();
                     mpAnimator->Update();
                     return false;
                 }
@@ -2206,7 +2232,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                         }
                         if (DAT_015a5a85 != 0) {
                             float fStack_54 = 1.0f;
-                            cCameraManager* pcVar6 = (cCameraManager*)base->FUN_00e37e50(j, 0);
+                            cCameraManager* pcVar6 = (cCameraManager*)((SP::cSPUITimeline*)base)->FUN_00e37e50(j, 0);
                             if (pcVar6 != 0 && *(int*)((char*)pcVar6 + 0xe4) == (int)0xbeb528cb) {
                                 int idx = ((cCameraManager*)pcVar6)->ActiveControllerIndex();
                                 if (idx != 0) {
@@ -2259,13 +2285,13 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
     }
     if (!bVar11)
         return false;
-    base->BeginCloseTimeline();
+    ((SP::cSPUITimeline*)base)->BeginCloseTimeline();
     return true;
 
 code_r0x00e45bff:
     if (*(int*)((char*)msg + 0x18) != 1000)
         return false;
-    if (base->FUN_00e37750())
+    if (((SP::cSPUITimeline*)base)->FUN_00e37750())
         return false;
     if (cmd == (int)(uintptr_t)mpWindow1) {
         int* piVar2 = (int*)SP::WindowManager();
@@ -2526,7 +2552,7 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
                 ((PopupCalls*)mpPopup)->FUN_005e4560(mpWin20);
                 cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((PopupCalls*)mpPopup)->FUN_005e2cb0();
                 if (pcVar6 != 0) {
-                    void* root = pcVar6->GetRootWindow();
+                    void* root = ((cSPUIPropertyLayout*)pcVar6)->GetRootWindow();
                     FUN_00808b20(mpWin20, root, 0);
                 }
             }
@@ -3078,7 +3104,7 @@ void PL::FUN_00e47520(int flag, PL* t)
         FUN_00b3d410()->Fn3cf60(t);
 
         WString_s00e4_7520 vec = { 0, 0, 0 };
-        vec.RangeInitialize(s.c_str());
+        ((cWString*)&vec)->RangeInitialize(s.c_str());
 
         Variant var(vec);
         Fn828c30((void*)0x60c6eb8, &var, 1, 0);
@@ -3160,7 +3186,7 @@ void PL::FUN_00e47700(PtrVec* src)
             else
                 v = 0.0f;
             if (FUN_00b3d410() != 0 && mE4 != 0xbeb528cb)
-                v = (float)FUN_00b3d410()->Fn37d70(v);
+                v = (float)((SP::cSPUITimeline*)FUN_00b3d410())->FUN_00e37d70(v);
             q->mDC = v;
         }
 
@@ -3225,7 +3251,7 @@ void cEditorVerbIconPanel::RefreshUI()
 
     uint32_t sel = 0xffffffff;
     if (mId == 0x99f0d1da || mId == 0xaaf6aaac || mId == 0xdca976d0) {
-        uint32_t a = ((UIMgr*)SP::Adjectives())->GetModeId();
+        uint32_t a = ((cSPUITimeline_s00e3_a990*)SP::Adjectives())->GetSelectedPaletteId();
         if (a != 0xeca9947e) {
             IPropMgr* pm = (IPropMgr*)SP::PropertyManager();
             mProps.Clear();
@@ -3507,7 +3533,7 @@ void cEditorVerbIconPanel::RefreshUI()
                                ((r2[3] - r2[1]) - (r1[3] - r1[1])) * -0.5f);
                     float* r = w->GetRect();
                     float h = r[3] - r[1];
-                    float q = h / mIcon.p->Fn2910(0);
+                    float q = h / ((SP::cSPEditorVerbIcon_s005e_2470*)mIcon.p)->GetHeight(0);
                     float one = 1.0f;
                     float* ps = &q;
                     if (1.0 <= q) ps = &one;
@@ -3897,8 +3923,8 @@ void C::RefreshBig(int p2, int p3, int p4)
     mem = operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
     ImageObj* img = 0;
     if (mem) {
-        int h = ((TexWrap*)base)->GetHeight();
-        int w = ((TexWrap*)base)->GetWidth();
+        int h = ((RefHolder*)base)->GetE();
+        int w = ((RefHolder*)base)->GetC();
         img = (ImageObj*)((ImageObj*)mem)->Construct(base, w, h, 0.0f, 0.0f, 1.0f, 1.0f, 0);
         if (img)
             CALL0(img, 0);
@@ -4263,19 +4289,19 @@ void cMissionPanel::Update(float dt)
             qB.x = 0.0f; qB.y = 1.0f; qB.z = 0.0f; qB.w = gWindowRotationAngle + gWindowRotationOffset;
             SetWindowRotation(mpWindow, &qB);
             mpWindow->SetFlag(1, true);
-            mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animB, mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
-                                                  GetElapsedSeconds(), mDuration, 2),
-                mpWindow, 0);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                (AnimationStorage const*)(SPUICreateWindowAnimationRotation(&animB, mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
+                                                  GetElapsedSeconds(), mDuration, 2)),
+                (EA::COM::IRefCount*)mpWindow, 0);
             animB.Destroy();
             mTimer = 0.0f;
             mState = 3;
         } else {
             mpAnimator->RemoveAnimation(panelWin, -1);
-            mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animA, panelWin, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
-                                                  GetElapsedSeconds(), mDuration, 1),
-                panelWin, 0);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                (AnimationStorage const*)(SPUICreateWindowAnimationRotation(&animA, panelWin, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
+                                                  GetElapsedSeconds(), mDuration, 1)),
+                (EA::COM::IRefCount*)panelWin, 0);
             animA.Destroy();
             mTimer = 0.0f;
             mState = 2;
@@ -4291,10 +4317,10 @@ void cMissionPanel::Update(float dt)
             qC.x = 0.0f; qC.y = 1.0f; qC.z = 0.0f; qC.w = gWindowRotationAngle + gWindowRotationOffset;
             SetWindowRotation(mpWindow, &qC);
             mpWindow->SetFlag(1, true);
-            mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animC, mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
-                                                  GetElapsedSeconds(), mDuration, 2),
-                mpWindow, 0);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                (AnimationStorage const*)(SPUICreateWindowAnimationRotation(&animC, mpWindow, Vec4(0.0f, 1.0f, 0.0f, gWindowRotationAngle),
+                                                  GetElapsedSeconds(), mDuration, 2)),
+                (EA::COM::IRefCount*)mpWindow, 0);
             animC.Destroy();
             mTimer = 0.0f;
             mState = 3;
@@ -4313,10 +4339,10 @@ void cMissionPanel::Update(float dt)
         if (panelWin) panelWin->SetFlag(1, false);
         if (mTimer > mDuration2) {
             mpAnimator->RemoveAnimation(mpWindow, -1);
-            mpAnimator->AddAnimation(
-                SPUICreateWindowAnimationRotation(&animD, mpWindow, Vec4(0.0f, 1.0f, 0.0f, -gWindowRotationAngle),
-                                                  GetElapsedSeconds(), mDuration, 1),
-                mpWindow, 0);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                (AnimationStorage const*)(SPUICreateWindowAnimationRotation(&animD, mpWindow, Vec4(0.0f, 1.0f, 0.0f, -gWindowRotationAngle),
+                                                  GetElapsedSeconds(), mDuration, 1)),
+                (EA::COM::IRefCount*)mpWindow, 0);
             animD.Destroy();
             mTimer = 0.0f;
             mState = 5;
@@ -4329,10 +4355,10 @@ void cMissionPanel::Update(float dt)
             if (mbFlag == 0) {
                 mpWindow->SetFlag(1, false);
                 mpAnimator->RemoveAnimation(panelWin, -1);
-                mpAnimator->AddAnimation(
-                    SPUICreateWindowAnimationRotation(&animE, panelWin, Vec4(0.0f, 1.0f, 0.0f, -gWindowRotationAngle),
-                                                      GetElapsedSeconds(), mDuration, 2),
-                    panelWin, 0);
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                    (AnimationStorage const*)(SPUICreateWindowAnimationRotation(&animE, panelWin, Vec4(0.0f, 1.0f, 0.0f, -gWindowRotationAngle),
+                                                      GetElapsedSeconds(), mDuration, 2)),
+                    (EA::COM::IRefCount*)panelWin, 0);
                 animE.Destroy();
                 mTimer = 0.0f;
                 mState = 6;

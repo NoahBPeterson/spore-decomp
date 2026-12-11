@@ -12,6 +12,10 @@ extern "C" char g_13f2150[];
 #include "eastl/map.h"
 
 #include <string.h>
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
@@ -109,7 +113,6 @@ struct WideStr {
     }
     ~WideStr() { DeallocateSelf(); }
     __declspec(noinline) void DeallocateSelf();                 // 0x00933960
-    void assign(const wchar_t* begin, const wchar_t* end);      // 0x00423650
     void AllocateSelf(int n);                                   // 0x00429760
     void MakeLower();                                           // 0x005e8e80
 
@@ -849,9 +852,9 @@ void PairVec::insert(PairStr* position, const PairStr& value)
             new (mpEnd) PairStr(*(mpEnd - 1));
         eastl_do_copy_backward(position, mpEnd - 1, mpEnd);
         if (pValue != position)
-            position->first.assign(pValue->first.mpBegin, pValue->first.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&position->first)->assign(pValue->first.mpBegin, pValue->first.mpEnd);
         if (&pValue->second != &position->second)
-            position->second.assign(pValue->second.mpBegin, pValue->second.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&position->second)->assign(pValue->second.mpBegin, pValue->second.mpEnd);
         mpEnd = mpEnd + 1;
         return;
     }

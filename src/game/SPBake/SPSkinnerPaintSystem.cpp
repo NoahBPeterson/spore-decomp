@@ -44,6 +44,11 @@
 #include "nSPSkinner/cPaintRequest.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct DecalParams;
+struct Mesh;
+struct cDecalBuilder {  // defined in SPGonzago/SPStarManager.cpp
+    void Project(Mesh const&, DecalParams const&);  // 0x00512840
+};
 struct Vector3;
 Vector3* ScaleInPlace(Vector3*, float const*);  // 0x0041dba0
 namespace SP { class cPropertyList; }
@@ -435,7 +440,6 @@ struct cPaintListView {
     eastl::vector<nSPSkinner::cPaintList::Vertex, sp_vector_allocator> mVertices; // +0x00
     eastl::vector<nSPSkinner::cPaintList::Batch, sp_vector_allocator> mBatches;   // +0x14
     BrushHitDeque mBrushHitQueue;                                                 // +0x28
-    void ProcessBrushHit(const nSPSkinner::cMesh* mesh, const nSPSkinner::cPaintBrushHit& hit); // 0x00512840
 };
 struct cPaintMaterialView : public EA::RefCountTemplate<int> {
     cPaintListView* mpPaintList;                                                  // +0x08
@@ -2015,7 +2019,7 @@ bool nSPSkinner::cPaintSystem::ParticleTickJobCallback(SP::cJob& job, void* cont
     EA::LimitStopwatch x3(EA::Stopwatch::kUnitsMilliseconds, budget, true);
 
     while (!paintList->mBrushHitQueue.empty() && !x3.IsTimeUp()) {
-        paintList->ProcessBrushHit(mesh, paintList->mBrushHitQueue.front());
+        ((cDecalBuilder*)paintList)->Project(mesh, paintList->mBrushHitQueue.front());
         paintList->mBrushHitQueue.pop_front();
     }
 

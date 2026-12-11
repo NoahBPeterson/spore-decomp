@@ -7,6 +7,12 @@
 #include <string.h>
 #include <math.h>
 #include "SP/Accessor.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct EStr {  // defined in UTFSpore_Win32/HTTPServerPlugin.cpp
+    EStr* replace_0091ba20(unsigned int, unsigned int, char const*);  // 0x0091ba20
+};
 struct ControlDrawable;
 ControlDrawable* UninitCopyBackward(ControlDrawable*, ControlDrawable*, ControlDrawable*);  // 0x00621d50
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
@@ -172,10 +178,8 @@ struct AmbienceString {
     char* mpCapacity;
     void* mpAllocator;
 
-    void assign(const char* first, const char* last);      // 0x00454cb0
     void copyCtor(const AmbienceString* src);              // 0x0057cb10
     void append(const char* first, const char* last);      // 0x00455d60
-    void replace(int pos, int count, const char* str);     // 0x0091ba20
 };
 
 struct AmbienceMessage {
@@ -574,7 +578,7 @@ void cAmbienceLayer::SetName(const char* name)
     const char* end = name;
     while (*end++)
         ;
-    mName.assign(name, end - 1);
+    ((BasicString*)&mName)->assign(name, end - 1);
 }
 
 // @ 0x00a35610
@@ -1095,7 +1099,7 @@ bool cAmbienceLayer::ReadTuningValues()
 
     const char* nameStr = mpConfig->GetString(0x2f8b3bf4);
     if (nameStr) {
-        mName.assign(nameStr, nameStr + strlen(nameStr));
+        ((BasicString*)&mName)->assign(nameStr, nameStr + strlen(nameStr));
     }
     mpConfig->GetFloat(0xe0f9a433, &mThreshold);
     mpConfig->GetFloat(0x2bd62d35, &mLerpDuration);
@@ -1115,12 +1119,12 @@ bool cAmbienceLayer::Init()
     propName.copyCtor(&mName);
     propName.append(kSuffixUnderscoreXBegin, kSuffixUnderscoreXEnd);
     mPropIdX = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    propName.replace((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisYStr);
+    ((EStr*)&propName)->replace_0091ba20((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisYStr);
     mPropIdY = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    propName.replace((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisZStr);
+    ((EStr*)&propName)->replace_0091ba20((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisZStr);
     mPropIdZ = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     if (&mName != &propName)
-        mName.assign(propName.mpBegin, propName.mpEnd);
+        ((BasicString*)&mName)->assign(propName.mpBegin, propName.mpEnd);
     propName.append(kSuffixDensityBegin, kSuffixDensityEnd);
     mPropIdDensity = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     IMessageServer* server = SP::MessageServer();

@@ -21,6 +21,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct Tc {  // defined in SPEngine/SPGraphicsSplitModel.cpp
+    int m_0079ff40(void*);  // 0x0079ff40
+};
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct EffectParamsRetail {  // defined in Swarm/VisualEffect.cpp
@@ -298,7 +301,6 @@ struct cSplitInstanceList {
         mDataArray.mpBegin = 0; mDataArray.mpEnd = 0; mDataArray.mpCapacity = 0;
     }
     __forceinline cSplitInstanceList(const cSplitInstanceList& x);
-    int insert(const cSplitInstance& value);  // 0x0079ff40
     ~cSplitInstanceList();
 };
 __forceinline cSplitInstanceList::cSplitInstanceList(const cSplitInstanceList& x) {
@@ -1134,7 +1136,7 @@ cSplitInstanceRef* cSplitManager::AddSplitInstance(cSplitInstanceRef* out, int i
     if ((int)(list.mpEnd - list.mpBegin) <= index)
         list.resize((size_type)index + 1);
     cSplitInstanceList* pList = list.mpBegin + index;
-    int key = pList->insert(cSplitInstance(a, mComponentTransform, b));
+    int key = ((Tc*)pList)->m_0079ff40(cSplitInstance(a, mComponentTransform, b));
     out->mSplitID = index;
     out->mKey = key;
     return out;

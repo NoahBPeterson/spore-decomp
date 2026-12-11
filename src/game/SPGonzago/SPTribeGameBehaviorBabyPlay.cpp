@@ -21,6 +21,15 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool ClosestBodyPosition(rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0>&);  // 0x00a04d20
+};
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    float GetHealthPointPercent() const;  // 0x00bfc490
+}; }
+namespace sl_s00c1_e460 { namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
+}; } }
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 class cSPCreatureBase_s00d8_4c50;
 void FUN_00d85540(cSPCreatureBase_s00d8_4c50*);  // 0x00d85540
@@ -287,7 +296,6 @@ public:
 
 class cSim5a8 {
 public:
-    float NodeRatio();                     // 0x00bfc490
 };
 
 class cNotificationMgr {
@@ -354,7 +362,6 @@ public:
     bool  AnimationFinished(int anim);                   // 0x00c12400
     int   PlayAnimation(int id, int a, int b);           // 0x00c12190
     int   PlayAnimationWithTargetObj(int id, void* target, int a, int b);  // 0x00c14940
-    void  Attack(cSPCreatureBase* target, int a);        // 0x00c1e460
     void  MoveToPointAndFacingAtSpeed(int speed, Vector3* pos, Vector3* facing, float a, float b);
                                                          // 0x00c1c5c0
     void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
@@ -364,7 +371,6 @@ public:
     float SomeRatio();                                   // 0x00c0b9c0
     float SomeValue();                                   // 0x00c0bb10
     void* SomeObj();                                     // 0x00c0bc00
-    bool  CanSee(Vector3* pos, Vector3* out);            // 0x00a04d20
     void* PickAttackTarget(int, int, int, int, int, int, int);  // 0x00c12410
 
     char pad004[0x34 - 0x004];
@@ -660,7 +666,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
         {
             Vector3 spot;
             Vector3* p = (Vector3*)loco->v2c();
-            if (!target->CanSee(p, &spot))
+            if (!((cAnimatingCreature_s00a0_4d20*)target)->ClosestBodyPosition(p, &spot))
                 spot = *(Vector3*)loco->v2c();
 
             Vector3 surface;
@@ -791,7 +797,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
 
         float v = self->SomeRatio();
         bool ready = v >= g_f01687a00 &&
-                     (ctx->mbField09 == 0 || self->mObj5a8.NodeRatio() >= 1.0f);
+                     (ctx->mbField09 == 0 || ((SP::cCombatant*)&self->mObj5a8)->GetHealthPointPercent() >= 1.0f);
         if (ready)
         {
             if (((self->mFlagsB58 >> 9) & 1) != 0 && !self->SomeBool())
@@ -931,7 +937,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             {
                 void* target = self->PickAttackTarget(0, 0, 0, 0, 0, 0, 0);
                 ctx->mTimer = 1.0f;
-                self->Attack((cSPCreatureBase*)target, 0);
+                ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack((cSPCreatureBase*)target, 0);
             }
         }
         FUN_00d85540(self);
@@ -942,7 +948,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             ctx->mTimer = 0.0f;
 
             float base = self->mField5e0;
-            float maxv = self->mObj5a8.NodeRatio();
+            float maxv = ((SP::cCombatant*)&self->mObj5a8)->GetHealthPointPercent();
             float v = maxv * g_f01582e68 + base;
             if (v <= 0.0f)
                 v = 0.0f;

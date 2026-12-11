@@ -27,6 +27,9 @@ using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    void Shutdown(bool);  // 0x00811ad0
+};
 namespace SP { void* CreatureModeStrategy(); }  // 0x00d38840
 char* __fastcall FUN_00c0bc00(Simulator::cCreatureBase*);  // 0x00c0bc00
 void __fastcall FUN_00c0b950(Simulator::cCreatureBase*);  // 0x00c0b950
@@ -463,7 +466,6 @@ struct cRefCounted_s00d2_cea0 {
 namespace SP {
 struct cSPUILayout {
     void* mpVtable;                                          // +0x00
-    void Shutdown(int release);                              // 0x00b63380
     void Release();                                          // vtable slot 8
 };
 }

@@ -31,6 +31,10 @@
 #include "eastl/hash_map.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
+namespace EA { namespace Text { struct TextStyle; } }
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
 
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(fabs)
@@ -105,8 +109,8 @@ struct Layout {
     Layout();                                               // 0x00890f50
     void SetLayoutFonts(const TextStyle* style, int a, int b);  // 0x0088ffa0
     ~Layout();                                              // 0x00890560
-    float GetMaxAscent(int a);                              // 0x00890d20
-    float GetMinDescent(int a);                             // 0x00890e20
+    float GetMaxBaseline(EA::Text::TextStyle const*);                              // 0x00890d20
+    float GetMinDescent(EA::Text::TextStyle const*);                             // 0x00890e20
 };
 
 struct StyleManager {
@@ -323,7 +327,6 @@ struct RetailCustomWindow {
 
     bool WindowInitialize();                                      // 0x00b1fbf0
     void WindowShutdown();                                        // 0x00961e80
-    void WindowSerUpdate();                                       // 0x009614a0
     bool CustomWindowDoMessage(const EA::UTFWin::Message* msg);   // 0x00950bb0
     RetailCustomWindow();                                         // 0x00962a10
     ~RetailCustomWindow();                                        // 0x00962740
@@ -919,7 +922,7 @@ void WinTreeView::CalculateRowHeight()
     unsigned indent = mItemHeight;
     mRowHeight = static_cast<float>(indent);
     if (style && indent == 0) {
-        float a = layout.GetMaxAscent(0);
+        float a = layout.GetMaxBaseline(0);
         float b = layout.GetMinDescent(0);
         mRowHeight = static_cast<float>(ceil(a - b));
     }
@@ -1298,7 +1301,7 @@ void __cdecl SerUpdate(WinTreeView* w)
         w->mpExpanderDrawable->GetNaturalSize(&w->mExpanderW, 0, 0);
     }
     w->mWindow.SetFlag(8, 1);
-    w->WindowSerUpdate();
+    ((WindowLayout*)w)->SerUpdate();
 }
 }}  // namespace EA::UTFWinControls
 

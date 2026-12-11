@@ -44,6 +44,35 @@ using EA::Stopwatch;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+class cSPVectorKeys;
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
+namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
+    bool Empty();  // 0x007f6340
+};
+namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void Stop();  // 0x0093a2e0
+}; }
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+struct cGameData {  // defined in SPGonzago/_at_00bf0000.cpp
+    bool StarMapContainsMap2(int);  // 0x00bf2cb0
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    int GetConsequenceTrait(int) const;  // 0x00c756e0
+};
+struct cNpcTribeController {  // defined in SPGonzago/SPNpcTribeController.cpp
+    void CollectResourceKeys(cSPVectorKeys*);  // 0x00cc5bc0
+};
+struct C {  // defined in SPGonzago/_at_00e40000.cpp
+    void ShutdownRecursive();  // 0x00e48f60
+};
 void SPUIHelpers_BeginModal();  // 0x008099a0
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -110,7 +139,6 @@ public:
     void Restart();                              // 0x00571e80
     int64_t GetElapsedTime();                    // 0x0093a5e0
     int64_t GetElapsedTimeFloat();               // 0x0093a3a0
-    void SetBoolProperty();                      // 0x0093a2e0
 
     int64_t m_nStart;                            // +0x00
     int64_t m_nStop;                             // +0x08
@@ -195,7 +223,6 @@ virtual void Wd4();
 };
 class cSPUIAnimator_s00e3_6150 : public IBase {
 public:
-    bool Empty();                                // 0x007f6340
 };
 class cEditor {
 public:
@@ -948,7 +975,6 @@ struct cTerrainSphere {
     uint32_t mField1100;       // +0x1100
     uint32_t mField1104;       // +0x1104
     uint32_t mField1108;       // +0x1108
-    uint32_t GetTerrainIndex(uint32_t key);        // 0x00c756e0
 };
 struct cTerrainEditor {
     cTerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
@@ -2011,7 +2037,6 @@ struct SizeKeyVector {
     uint32_t* mpBegin;              // +0x00
     uint32_t* mpEnd;                // +0x04
     uint32_t* mpCapacity;           // +0x08
-    void DoInsertKey4(uint32_t* pWhere, const uint32_t& value);   // 0x00b96600
 };
 struct ModelSelectionSource {
     uint32_t  mKey;                 // +0x00
@@ -2115,7 +2140,6 @@ struct RefObject {
 struct cTimelineTrack_s00e4_3270 {
     virtual void Slot00();                 // +0x00
     virtual void Release();                // +0x04
-    void Flush();                          // 0x00e48f60 (thiscall, no arguments)
 };
 struct TraceVector {
     cTimelineTrack_s00e4_3270** mpBegin;              // +0x00
@@ -2411,7 +2435,6 @@ struct cSpeciesProfile_s00e4_3270 {
 struct cGameNoun {
     uint8_t mPad00[0xa4];                  // +0x000
     cSpeciesProfile_s00e4_3270* mpProfile;            // +0x0a4
-    bool HasProperty(uint32_t propertyID);              // 0x00bf2cb0 (thiscall, pops 4)
     ResourceKey_s00e4_3270* GetModelTypeKey(uint32_t propertyID);  // 0x00bf9770 (thiscall, pops 4)
 };
 struct SpVectorAllocatorBase {
@@ -2439,7 +2462,6 @@ public:
 struct cKeyCollector { void FUN_00acc800(); };             // 0x00acc800 (thiscall, no arguments)
 class cSPEditorSpeciesManager_s00e4_3270 {
 public:
-    cSpeciesProfile_s00e4_3270* GetAvatarProfile();                   // 0x004df420 (thiscall)
 };
 cSPEditorSpeciesManager_s00e4_3270* GetSpeciesManager();              // 0x00401090 (cdecl)
 void* GetActivePlanet();
@@ -2447,7 +2469,6 @@ class cSimSingleton {
 public:
     uint8_t mData[0x100];                  // +0x000 (0x100-byte singleton)
     cSimSingleton();                       // 0x00cc5a70
-    void FUN_00cc5bc0(KeyVector_s00e4_3270* keys);    // 0x00cc5bc0 (thiscall, pops 4)
 };
 extern cSimSingleton* gSimSingleton;       // 0x0169b054
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
@@ -2539,7 +2560,7 @@ struct cWindowManager {                                    // 0x0067caa0
     virtual void ShowWindow(int show, IWindow_s00e4_4200* window);    // +0x5c
 };
 struct cUIHints {
-    int  SetFlag(char flag, int value);                    // 0x0067c420
+    int SetEnabled(char, int);                    // 0x0067c420
 };
 struct IAudioSystem_s00e4_4200 {                                      // EA::Audio::GetSystemAT result
     IOFF(00) IOFF(04) IOFF(08) IOFF(0c) IOFF(10) IOFF(14) IOFF(18) IOFF(1c)
@@ -3052,9 +3073,9 @@ uint32_t __cdecl GetGameModeHash()
 bool cUITimedTooltip::UpdateD()
 {    EA::Stopwatch_s00e3_6150& sw = m_sw4c8;
     bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold4e0
-        && m_pAnimator458->Empty();
+        && ((cSPUIAnimator*)m_pAnimator458)->Empty();
     if (result) {
-        sw.SetBoolProperty();
+        ((EA::Stopwatch*)&sw)->Stop();
     }
     return result;
 }
@@ -3064,7 +3085,7 @@ bool cUITimedTooltip::UpdateE()
 {    EA::Stopwatch_s00e3_6150& sw = m_sw4a8;
     bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold4c0;
     if (result) {
-        sw.SetBoolProperty();
+        ((EA::Stopwatch*)&sw)->Stop();
     }
     return result;
 }
@@ -4526,7 +4547,7 @@ Image* cBigEditorObject::GetTerrainImage(uint32_t key, bool bRecompute)
     cTerrainSphere* pSphere = ((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     uint32_t index = 0;
     if (mTerrainKey.mGroupID == 0x2b978c46) {
-        index = pSphere->GetTerrainIndex(key);
+        index = ((cPlayer*)pSphere)->GetConsequenceTrait(key);
     } else {
         cCellRecord* pCell = mCells.mpEnd[-1];
         if (pCell)
@@ -5077,7 +5098,6 @@ struct MessageRC5_e3c6f0 {
     unsigned int  mPad34;          // +0x34
     unsigned int  mF38;            // +0x38
     unsigned int  mPad3c;          // +0x3c
-    void Destruct();               // 0x00421cf0 SlotMessage::Destruct
 };
 struct MsgServer_e3c6f0 {
     virtual void v00();
@@ -5103,7 +5123,7 @@ void FUN_00e3c6f0(char param_1, unsigned int param_2)
         msg.mF38 = 0;
         msg.mData1 = param_2;
         ((MsgServer_e3c6f0*)SP::MessageServer())->PostMessage(0x06256b62u, &msg, target);
-        msg.Destruct();
+        ((SlotMessage*)&msg)->Destruct();
     }
 }
 
@@ -5772,7 +5792,7 @@ bool __fastcall FUN_00e3f2a0(cSPUILayoutManager_s00e3_eca0* pThis, int, ModelSel
             }
             {
                 uint32_t iModel = (uint32_t)pNode;
-                modelsC.DoInsertKey4(modelsC.mpEnd, iModel);
+                ((S96600*)&modelsC)->fn(modelsC.mpEnd, iModel);
             }
         }
     }
@@ -6200,7 +6220,7 @@ void cTimelinePanel::Update(uint32_t dt)
             IWindow_s00e4_23a0* dst = n->second;
             if (src && dst) {
                 dst->SetLayoutArea(src->GetRealArea());
-                dst->SetFlag(1, (src->GetFlags() & 1) != 0);
+                dst->SetEnabled(1, (src->GetFlags() & 1) != 0);
             }
         }
 
@@ -6305,7 +6325,7 @@ void cUITimelineSubsystem::Reset()
         pOld->Release();
     }
     if (m1c8 != 0)
-        ((cTimelineTrack_s00e4_3270*)(void*)m1c8)->Flush();
+        ((C*)(void*)m1c8)->ShutdownRecursive();
     if (m1c8 != 0) {
         cTimelineTrack_s00e4_3270* pOld = (cTimelineTrack_s00e4_3270*)(void*)m1c8;
         m1c8 = 0;
@@ -6315,7 +6335,7 @@ void cUITimelineSubsystem::Reset()
     TraceVector* tracks = (TraceVector*)&m184;
     int nTracks = tracks->size();
     for (int i = 0; i < nTracks; ++i)
-        tracks->mpBegin[i]->Flush();
+        ((C*)tracks->mpBegin[i])->ShutdownRecursive();
     tracks->erase(tracks->mpBegin, tracks->mpEnd);
 
     TimelineEntry* entries = (TimelineEntry*)&m29c;
@@ -6366,7 +6386,7 @@ void CollectSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accc30, (void*)0x00b1e500, (void*)0x01be418e));
     keys->reserve(nouns->count() + keys->size());
-    cSpeciesProfile_s00e4_3270* avatarProfile = GetSpeciesManager()->GetAvatarProfile();
+    cSpeciesProfile_s00e4_3270* avatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManager())->GetAvatarProfile();
     for (cGameNoun** pNoun = nouns->mList.mpBegin, ** pNounEnd = nouns->mList.mpEnd; pNoun != pNounEnd;
          ++pNoun) {
         cSpeciesProfile_s00e4_3270* profile = (*pNoun)->mpProfile;
@@ -6393,7 +6413,7 @@ void CollectAllSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     }
     if (gSimSingleton == 0)
         gSimSingleton = new ("Simulator/SimSingleton", 0, 0, 0, 0) cSimSingleton();
-    gSimSingleton->FUN_00cc5bc0(keys);
+    ((cNpcTribeController*)gSimSingleton)->CollectResourceKeys(keys);
     SortKeys(keys->mpBegin, keys->mpEnd);
     ResourceKey_s00e4_3270* pNewEnd = UniqueKeys(keys->mpBegin, keys->mpEnd);
     keys->erase(pNewEnd, keys->mpEnd);
@@ -6411,7 +6431,7 @@ void CollectCivilizationModelKeys(KeyVector_s00e4_3270* keys)
     if (nouns->mList.mpBegin != nouns->mList.mpEnd) {
         cGameNoun* pCiv = *nouns->mList.mpBegin;
         for (uint32_t i = 0; i < 7; ++i) {
-            if (pCiv->HasProperty(gCreaturePropertyIDs[i]))
+            if (((cGameData*)pCiv)->StarMapContainsMap2(gCreaturePropertyIDs[i]))
                 keys->push_back(*pCiv->GetModelTypeKey(gCreaturePropertyIDs[i]));
         }
     }
@@ -6463,7 +6483,7 @@ void cSPUITimeline_s00e4_4200::Show(int show)
         }
     }
 
-    FUN_0067cac0()->SetFlag(show == 0, 1);
+    FUN_0067cac0()->SetEnabled(show == 0, 1);
 
     if (mpCreatureButton)
         mpCreatureButton->SetVisible(1, show);

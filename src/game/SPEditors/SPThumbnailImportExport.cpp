@@ -13,6 +13,24 @@
 #include "EA/IO/IStream.h"
 #include "SP/cString.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { namespace Pollen { struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    bool GetLocalKey(unsigned __int64, EA::ResourceMan::Key*) const;  // 0x0054e460
+    bool PurgeAssetById(unsigned __int64, bool);  // 0x0054ed50
+}; } }
+namespace SP { namespace Pollen { struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    wchar_t const* GetTag(unsigned int);  // 0x005509e0
+    unsigned int GetConsequenceTrait(unsigned int);  // 0x00550a60
+    void AddConsequenceTrait(unsigned int);  // 0x00550b00
+    void SetParentAssetID(unsigned __int64);  // 0x00551b60
+}; } }
+namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+    bool FUN_00930da0(wchar_t const*);  // 0x00930da0
+    void FUN_00931100(wchar_t const*, bool);  // 0x00931100
+}; } }
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace IO { int GetDriveSerialNumber(wchar_t const*, wchar_t*); } }  // 0x00932220
@@ -64,7 +82,6 @@ struct WStr_s005f_8fe0 {
   WStr_s005f_8fe0(const WStr_s005f_8fe0& o);                     // 0x0056e2d0
   WStr_s005f_8fe0& operator=(const WStr_s005f_8fe0& o);          // 0x0057cb60
   void assign(const wchar_t* b, const wchar_t* e);  // 0x00423650
-  void Append(const wchar_t* b, const wchar_t* e);  // 0x00429580
   WStr_s005f_8fe0& replace(uint32 position, uint32 n, const wchar_t* p);  // 0x005f8f80
   ~WStr_s005f_8fe0() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
@@ -327,9 +344,7 @@ struct cAssetMetadata_s005f_9920 {
   const wchar_t* GetNameW2();     // 0x00414e10
   const wchar_t* GetNameW3();     // 0x005508c0
   unsigned GetYCount();           // 0x005509b0
-  const wchar_t* GetY(unsigned i);  // 0x005509e0
   unsigned GetZCount();           // 0x00550a30
-  unsigned GetZ(unsigned i);      // 0x00550a60
 };
 namespace SP {
 namespace Pollen {
@@ -389,8 +404,6 @@ void __cdecl FixPath(WStr* s);           // 0x005f7970
 struct PathBuf {  // 0x0092fcc0
   char d[0x420];
   PathBuf();
-  void AssignW(const wchar_t* p);        // 0x00930da0 (ret 4)
-  void SetName(const wchar_t* p, int a);  // 0x00931100 (ret 8)
   const wchar_t* c_str();                // 0x00572590
 };
 struct PairWK {  // pair<wstring, key>   0x005f8690
@@ -1793,9 +1806,7 @@ struct AssetMeta {
   AssetMeta();
   void SetMetadata(Key_s005f_c330* k, uint64_t id, uint64_t t, const wchar_t* name, uint64_t aid, const wchar_t* aname,
                    const wchar_t* desc, const wchar_t* tags, const char* authors, bool b);  // 0x551620
-  void SetParentAssetID(uint64_t id);   // 0x551b60
   void SetFlag(bool b);                 // 0x550990
-  void AddTrait(uint32_t t);            // 0x550b00
 };
 }
 namespace IN {
@@ -1847,8 +1858,6 @@ struct IMsgServer {
 }
 namespace IN {
 struct AssetDirectory {
-  bool GetLocalKey(uint64_t id, Key_s005f_c330* out);          // 0x54e460
-  void RemoveMapping(uint64_t id, int b);           // 0x54ed50
   void AddMapping(uint64_t id, Key_s005f_c330* k);             // 0x54e250
 };
 }
@@ -2505,16 +2514,16 @@ bool SP::Thumbnail::cImportExport::SetupExportFolderPath(uint32 a, void* path, u
   eastl::WStr_s005f_8fe0* pPath = (eastl::WStr_s005f_8fe0*)path;
   if (!mFlag184) {
     const wchar_t* pDir = L"Thumbnails/";
-    pPath->Append(pDir, WEnd(pDir));
+    ((WStr_s0042_92a0*)pPath)->Append((unsigned short const*)pDir, (unsigned short const*)(WEnd(pDir)));
   }
   const wchar_t* pText = text.GetText();
-  pPath->Append(pText, WEnd(pText));
+  ((WStr_s0042_92a0*)pPath)->Append((unsigned short const*)pText, (unsigned short const*)(WEnd(pText)));
   const uint32 nLen = (uint32)(pPath->mpEnd - pPath->mpBegin);
   const wchar_t cLast = pPath->mpBegin[nLen - 1];
   if (cLast == (wchar_t)0xff0f) {
     pPath->replace(nLen - 1, 1, gSlashStr);
   } else if (cLast != L'/') {
-    pPath->Append(gSlashStr, WEnd(gSlashStr));
+    ((WStr_s0042_92a0*)pPath)->Append((unsigned short const*)gSlashStr, (unsigned short const*)(WEnd(gSlashStr)));
   }
   return EnsureDirectoryExists(pPath->mpBegin);
 }
@@ -2699,9 +2708,9 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
   {
     unsigned n = meta->GetYCount();
     if (n != 0) {
-      StrSprintf(&t, "%ls", meta->GetY(0));
+      StrSprintf(&t, "%ls", ((SP::Pollen::PollinatorAssetMetadata*)meta)->GetTag(0));
       for (unsigned i = 1; i < n; i++)
-        StrAppendSprintf(&t, ", %ls", meta->GetY(i));
+        StrAppendSprintf(&t, ", %ls", ((SP::Pollen::PollinatorAssetMetadata*)meta)->GetTag(i));
     } else if (t.mpBegin != t.mpEnd) {
       *t.mpBegin = 0;
       t.mpEnd = t.mpBegin;
@@ -2718,7 +2727,7 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
       do {
         if (i >= zc)
           break;
-        StrSprintf(&s, "%08x", meta->GetZ(i));
+        StrSprintf(&s, "%08x", ((SP::Pollen::PollinatorAssetMetadata*)meta)->GetConsequenceTrait(i));
         ok = ok && w->Write(s.mpBegin, s.mpEnd - s.mpBegin);
         i++;
       } while (ok);
@@ -2868,8 +2877,8 @@ bool SP::Thumbnail::cImportExport_s005f_9920::RestoreImportTable()
         WStr tmp;
         ResolveName(k.b, &tmp);
         PathBuf pb;
-        pb.AssignW(tmp.mpBegin);
-        pb.SetName(str.mpBegin, 0);
+        ((EA::IO::FilePath_s0093_0180*)&pb)->FUN_00930da0(tmp.mpBegin);
+        ((EA::IO::FilePath_s0093_0180*)&pb)->FUN_00931100(str.mpBegin, 0);
         const wchar_t* p = pb.c_str();
         const wchar_t* e = p;
         while (*e)
@@ -3378,7 +3387,7 @@ bool cImportExportCtor::ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut
       return false;
     }
     Key_s005f_c330 found = {0, 0, 0};
-    if (pollen->mpAssetDir->GetLocalKey(info.assetId, &found)) {
+    if (((SP::Pollen::PollinatorAssetDirectory*)pollen->mpAssetDir)->GetLocalKey(info.assetId, (EA::ResourceMan::Key*)&found)) {
       IN::IKeyLookup* kl = IN::GetKeyLookup();
       if (kl->Lookup(&found)) {
         *pOut = found;
@@ -3393,9 +3402,9 @@ bool cImportExportCtor::ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut
       if (pMeta) pMeta->AddRef();
       pMeta->SetMetadata(&newKey, info.assetId, info.timeCreated, info.name.b, info.authorId,
                          info.authorName.b, info.desc.b, info.tags.b, "tag:spore.com,2006:ImportedContent", true);
-      pMeta->SetParentAssetID(info.parentId);
+      ((SP::Pollen::PollinatorAssetMetadata*)pMeta)->SetParentAssetID(info.parentId);
       if (info.guid.mnMachineID == mnMachineID) pMeta->SetFlag(true);
-      for (uint32_t* p = info.idsBegin; p != info.idsEnd; ++p) pMeta->AddTrait(*p);
+      for (uint32_t* p = info.idsBegin; p != info.idsEnd; ++p) ((SP::Pollen::PollinatorAssetMetadata*)pMeta)->AddConsequenceTrait(*p);
       IN::IRecordS* pStreamRec = 0;
       IN::Database* saveArea = IN::GetSaveArea(0x11ac19d);
       IN::IResourceFactory* factory = IN::GetManager_s005f_c330()->FindFactory(newKey.typeID, (uint32_t)-1);
@@ -3440,7 +3449,7 @@ bool cImportExportCtor::ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut
           x100 = newKey.groupID;
           if (info.assetId != (uint64_t)-1) {
             IN::AssetDirectory* dir = pollen->mpAssetDir;
-            if (dir->GetLocalKey(info.assetId, 0)) dir->RemoveMapping(info.assetId, 1);
+            if (((SP::Pollen::PollinatorAssetDirectory*)dir)->GetLocalKey(info.assetId, 0)) ((SP::Pollen::PollinatorAssetDirectory*)dir)->PurgeAssetById(info.assetId, 1);
             dir->AddMapping(info.assetId, &newKey);
           }
           SP::Thumbnail::GuidKeyPair_s005f_c330 gp(info.guid, *pOut);

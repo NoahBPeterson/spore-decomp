@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+struct cSPVector3;
+namespace SP { struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
+    float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
+}; }
 struct VarMap {  // defined in SPEngine/SPArithmetica.cpp
     float GetVar(char const*);  // 0x007f2590
     void SetVar(char const*, float);  // 0x007f25c0
@@ -121,7 +125,6 @@ struct TerrainSphereS {
     float FUN_00f987f0();                                   // 0x00f987f0
 };
 struct MapSetS {
-    float GetHeightAt(const void* pos) const;               // 0x00f927c0
 };
 struct CameraVarMapS {
 };
@@ -388,7 +391,7 @@ void cTerrainCameraController_s00b1_0200::FUN_00b102c0()
     if (!grid) return;
     float a = ((TerrainSphereS*)grid)->FUN_00f987f0();
     void* set = vcall0<void*>(grid, 0xc);
-    float b = ((MapSetS*)set)->GetHeightAt(&m6c);
+    float b = ((SP::cTerrainMapSet*)set)->GetHeightAt(&m6c);
     float v = a;
     if (!(a <= b)) v = b;
     float h = m2b4 + v;

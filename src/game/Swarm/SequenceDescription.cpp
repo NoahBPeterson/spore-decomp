@@ -5,10 +5,13 @@
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
+namespace EA { namespace ArgScript { class cArguments; } }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddAnonDescription(EA::ArgScript::cArguments*, int, int, bool);  // 0x00a6fd40
+};
 
 // unnamed retail callees and globals (address in the comment)
 struct cEffectsParserAnon {
-    void AddAnonDescription(void* args, int type, void* desc, bool flag);   // 0x00a6fd40
 };
 
 // ---- items of slice s00f94660 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -60,7 +63,7 @@ extern "C" void __fastcall FUN_00f94df0(void* self, int, EA::ArgScript::cArgumen
     if (args->HasFlag("overlap"))
         *(uint32_t*)(desc + 8) |= 8;
 
-    static_cast<cEffectsParserAnon*>(*(void**)((char*)self + 0xc))->AddAnonDescription(args, 0x21, desc, false);
+    static_cast<cEffectsParserAnon*>((cEffectsParser_s00a6_f110__g7*)(*(void**)((char*)self + 0xc)))->AddAnonDescription(args, 0x21, desc, false);
 
     if (str[0] && str[0] != (void*)0x1667bac)
         operator delete[](str[0]);

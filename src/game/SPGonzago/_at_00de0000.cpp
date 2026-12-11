@@ -7,6 +7,12 @@
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
+    cPropertyList& AssignCopy(cPropertyList const&);  // 0x00b8f030
+};
+struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
+    void Activate(char, void const*, char);  // 0x00e3e350
+};
 void FUN_00ddc8d0();  // 0x00ddc8d0
 namespace SP { void* GalaxyStarLinks(); }  // 0x00dd9190
 struct RBNode;
@@ -230,7 +236,6 @@ struct CSimState {
 struct CPlanetModel {
 };
 struct CBigEditorObject {
-    void Activate(char, const char* tag, char); // 0xe3e350
 };
 struct CWString {
     wchar_t* mpBegin;   // +0x00
@@ -380,7 +385,6 @@ struct CBannerGroup;
 struct CStarManager;
 struct CPropertyList {
     void Construct();                           // 0xb8e180
-    void AssignCopy(CPropertyList* src);        // 0xb8f030
     void SetId(unsigned int* pId);              // 0xb8da30
 };
 struct CGGEPlanet {
@@ -1159,13 +1163,13 @@ void CGGEUserData::FUN_00de6650(float x, float y)
             mTree58.mCount = 0;
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                ((CBigEditorObject*)SP::Adjectives())->Activate(0, (const char*)0x1654c05, 0);
+                ((cBigEditorObject_s00e3_dca0*)SP::Adjectives())->Activate(0, (const char*)0x1654c05, 0);
         }
     } else if (DAT_016a0e08 == 0) {
         if (DAT_016a140c != 0) {
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                ((CBigEditorObject*)SP::Adjectives())->Activate(0, (const char*)0x2ccd1d2, 0);
+                ((cBigEditorObject_s00e3_dca0*)SP::Adjectives())->Activate(0, (const char*)0x2ccd1d2, 0);
         }
     } else {
         DAT_016a140c = 1;
@@ -1471,7 +1475,7 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
         ((CPropertyList*)mem)->Construct();
         list = (CPropertyList*)mem;
     }
-    list->AssignCopy(source);
+    ((cPropertyList*)list)->AssignCopy(source);
     ((cPlanetModel_s00b8_d190*)list)->FUN_00b8dde0((cKey3*)pKey, 0);
     list->SetId(pId);
     flag.mByte = 0;

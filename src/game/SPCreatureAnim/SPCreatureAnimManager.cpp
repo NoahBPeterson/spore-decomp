@@ -46,6 +46,11 @@ extern "C" char g_1448d70[];
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace CA { struct Vec3; }
+namespace CA { struct Creature {  // defined in SPCreatureAnim/creature.cpp
+    float set_workspace_dir(CA::Vec3 const*, CA::Vec3*);  // 0x009b6220
+    CA::Vec3* workspace_origin_for(CA::Vec3*, CA::Vec3 const*);  // 0x009b62c0
+}; }
 Rec* FUN_00a096e0(Rec*, Rec*, Rec*);  // 0x00a096e0
 void FUN_00a095a0(Rec*, Rec*, Rec const*);  // 0x00a095a0
 AnimGoal* GetCurrentGoal(QueuedBlender*);  // 0x009ff750
@@ -2629,8 +2634,6 @@ struct creature_instance_data_s00a0_6600 {
     uint32_t pad_16c;                    // +0x16c
     checkerlib::vector_4_s00a0_6600 q_170;                      // +0x170 (x, y, z, w)
 
-    float GetGroundHeight(const checkerlib::vector_3_s00a0_6600* pos, checkerlib::vector_3_s00a0_6600* normal);   // 0x009b6220
-    checkerlib::vector_3_s00a0_6600* GetGroundUp(checkerlib::vector_3_s00a0_6600* out, const checkerlib::vector_3_s00a0_6600* pos);      // 0x009b62c0
 };
 }
 namespace nSPCreatureAnim {
@@ -6076,7 +6079,7 @@ void nSPCreatureAnim::pose_bone_set::Refresh(float elapsed, int mode)
             continue;
 
         nSPCreatureAnim::creature_instance_data_s00a0_6600* c = bone->creature;
-        float base_height = c->GetGroundHeight(&c->position, 0);
+        float base_height = ((CA::Creature*)c)->set_workspace_dir((CA::Vec3 const*)&c->position, 0);
 
         bone->cached_axis.x = c->v_160.x;
         bone->cached_axis.y = c->v_160.y;
@@ -6141,10 +6144,10 @@ void nSPCreatureAnim::pose_bone_set::Refresh(float elapsed, int mode)
         c->orientation.z = ((qz * rx - qy * rw) + ry * qw) + rz * qx;
         c->orientation.w = ((qw * rx - rw * qx) - qy * rz) - ry * qz;
 
-        float height = c->GetGroundHeight(&c->position, 0);
+        float height = ((CA::Creature*)c)->set_workspace_dir((CA::Vec3 const*)&c->position, 0);
         float lift = height - base_height;
         checkerlib::vector_3_s00a0_6600 up;
-        c->GetGroundUp(&up, &c->position);
+        ((CA::Creature*)c)->workspace_origin_for((CA::Vec3*)&up, (CA::Vec3 const*)&c->position);
         c->position.x = up.x * lift + c->position.x;
         c->position.y = c->position.y + up.y * lift;
         c->position.z = c->position.z + up.z * lift;

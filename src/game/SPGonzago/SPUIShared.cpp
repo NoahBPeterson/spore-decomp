@@ -13,6 +13,10 @@
 #include "SP/cSPUIAssetView.h"
 #include <intrin.h>
 #include "SP/GameMode.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
+};
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
@@ -124,7 +128,6 @@ public:
     cSPUILayout_s00e2_e6e0* FUN_00810000();                                            // 0x00810000
     tIWindow* FindWindowByID(uint32_t nID, int32_t nFlag);                  // 0x008105b0
     bool      Init(const wchar_t* pName, uint32_t nColor, int32_t nA, int32_t nB); // 0x00812160
-    bool      SetParentWin(tIWindow* pParent, int32_t nA, int32_t nB);      // 0x008121b0
     void      Shutdown(uint32_t nFlag);                                     // 0x00811ad0
 };
 class cRelationshipManager {
@@ -387,7 +390,7 @@ void cSPUIRelationshipStrip::Init(tIWindow* pParent)
     }
 
     mp08->Init(g_szStripName, 0x40464100, 1, 0x5b598fa);
-    mp08->SetParentWin(pParent, 1, 0x5b598fa);
+    ((cSPUILayout*)mp08)->SetParentWin(pParent, 1, 0x5b598fa);
     pParent->v94();
     pParent->v7c(1, 1);
 

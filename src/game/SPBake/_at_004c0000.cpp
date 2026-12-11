@@ -18,6 +18,17 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
+namespace SP { struct cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
+    unsigned int GetSkinEffect(unsigned int) const;  // 0x004adc60
+    unsigned int GetSkinEffectSeed(unsigned int) const;  // 0x004adc80
+}; }
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+    float GetFloatProperty(unsigned int) const;  // 0x006a2710
+}; }
+struct Vec24 {  // defined in SPBake/_at_004b0000.cpp
+    void Wrapper(void*, void*);  // 0x004b0560
+};
 void RegisterCreatureModels(int, unsigned int, int, int, int);  // 0x004615e0
 namespace SP { struct RetailSkinPart; }
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
@@ -588,7 +599,6 @@ SkinMgrA* __cdecl GetSkinMgrA();                // @ 0x401080
 SkinMgrB* __cdecl GetSkinMgrB();                // @ 0x401010
 struct AppProps {
     int GetIntProperty(uint32_t id);            // @ 0x6a2660
-    bool GetDescription(uint32_t id);           // @ 0x6a25a0
 };
 extern AppProps* sAppProperties;                // @ 0x15fd918
 inline AppProps* AppProp() { return sAppProperties; }
@@ -597,8 +607,6 @@ struct SkinDesc {                               // the descriptor passed to the 
     char pad[0x10]; uint32_t mId; char pad2[0x44]; uint32_t mModelType;
     char pad3[0x30]; uint32_t mAbilA[3]; uint32_t mAbilB[3]; Vec3 mPos[3];
     Vec3 GetPos(int i);                         // @ 0x4adca0 (sret)
-    uint32_t GetAbilA(int i);                   // @ 0x4adc60
-    uint32_t GetAbilB(int i);                   // @ 0x4adc80
     uint32_t ModelType() { return mModelType; }
 };
 template<class T> inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -1139,7 +1147,6 @@ struct VSet {
     uint32_t mPad[3];                                // +0x08
     VSet(const Alloc& a);                            // 0x00540470
     void FUN_004c5e30();                             // 0x004c5e30
-    void FUN_004b0560(int n, int flags);             // 0x004b0560
     void FUN_00425990();                             // 0x00425990
 };
 struct BoneEntry { uint32_t f0; uint32_t f4; };      // 8-byte mBones element
@@ -1167,7 +1174,6 @@ struct BoneWeightBuilder {                           // cSkinObject +0x7c
 };
 namespace SP {
 struct cDirectPropertyList_s004c_b340 {
-    float GetFloatProperty(uint32_t key);            // 0x006a2710
     int   GetIntProperty(uint32_t key);              // 0x006a2660
 };
 }
@@ -1730,7 +1736,7 @@ bool Ed::Update5200(SkinDesc* desc)
         Skin()->mKey = mKey;
         Skin()->m5c = MaxRef(AppProp()->GetIntProperty(0xb8864eac), 0x40);
         Skin()->m60 = -1;
-        Skin()->f65 = (desc->mId != 0x3d97a8e4 && AppProp()->GetDescription(0x2853e342)) ? 1 : 0;
+        Skin()->f65 = (desc->mId != 0x3d97a8e4 && ((SP::cDirectPropertyList*)AppProp())->BoolProp(0x2853e342)) ? 1 : 0;
         Skin()->f66 = desc->mId != 0x438f6347;
         Skin()->f67 = true;
         Skin()->f68 = false;
@@ -1738,8 +1744,8 @@ bool Ed::Update5200(SkinDesc* desc)
         Skin()->f6a = true;
         for (int t28 = 0; t28 < 3; t28++) {
             Skin()->mPos[t28] = desc->GetPos(t28);
-            Skin()->mAbil[t28] = desc->GetAbilA(t28);
-            Skin()->m28[t28] = desc->GetAbilB(t28);
+            Skin()->mAbil[t28] = ((SP::cSPEditorModel*)desc)->GetSkinEffect(t28);
+            Skin()->m28[t28] = ((SP::cSPEditorModel*)desc)->GetSkinEffectSeed(t28);
         }
         IPropPtr p4;
         if (((PropMgr*)SP::PropertyManager())->GetPropList(SP::Editor::GetConfigFromModelType(desc->ModelType()), gPropGroup, p4.ResetAddr())) {
@@ -2143,7 +2149,7 @@ bool cSkinObject_s004c_b340::BuildMesh()
         return false;
 
     cDirectPropertyList_s004c_b340* props = g_015fd918;
-    float fScale = props->GetFloatProperty(0xa0304059u);
+    float fScale = ((SP::cDirectPropertyList*)props)->GetFloatProperty(0xa0304059u);
     int   prop   = props->GetIntProperty(0x4f6a84fdu);
     int   boneCount = (int)(mBones.mpEnd - mBones.mpBegin) >> 3;
     int   maxIdx = elems[count - 1].mParent + 1;
@@ -2162,7 +2168,7 @@ bool cSkinObject_s004c_b340::BuildMesh()
     Alloc alloc;
     VSet vs(alloc);
     vs.FUN_004c5e30();
-    vs.FUN_004b0560(boneCount, 0);
+    ((Vec24*)&vs)->Wrapper(boneCount, 0);
     int* out = vs.mpBegin;
     for (int i = 0; i < count; ++i) {
         int j = i;

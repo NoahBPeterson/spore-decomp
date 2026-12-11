@@ -4,6 +4,9 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+struct PtrVec {  // defined in Spui/SPUILayout.cpp
+    void swap(PtrVec&);  // 0x00811a20
+};
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
@@ -106,7 +109,6 @@ struct SerializationService {
 };
 struct SpVec {                       // eastl::vector<T*, sp_vector_allocator>
   void** b; void** e; void** c; char alloc[4];
-  void __thiscall swap(SpVec* o);                        // 0x811a20
 };
 struct SerScope {                 // eastl::hashtable member (alloc, buckets, count, elems, policy)
   char  alloc[4];
@@ -265,7 +267,7 @@ bool SerCollection_s0099_9110::Reload()
   if (mService != 0) {
     SpVec vec;
     vec.b = 0; vec.e = 0; vec.c = 0;
-    mObjects.swap(&vec);
+    ((PtrVec*)&mObjects)->swap(&vec);
     void* mgr = EA::ResourceMan::GetManager();
     if (mgr == 0)
       mService->Callback(0x4fbd0001);
@@ -293,9 +295,9 @@ bool SerCollection_s0099_9110::Reload()
           int r = VF(mService, 0x18, int(__thiscall*)(void*, void*, wchar_t*, void*, uint))(mService, reader, mName.b, this, mSerFlags);
           if (r == 0) {
             VF(stream, 0x24, void(__thiscall*)(void*))(stream);
-            mObjects.swap(&vec);
+            ((PtrVec*)&mObjects)->swap(&vec);
             FUN_00999050((char*)this);
-            mObjects.swap(&vec);
+            ((PtrVec*)&mObjects)->swap(&vec);
             OnReload();
             if (mSerFlags & 1) {
               mAutoUpdate = VF(mService, 0x10, ISvcAutoUpdate*(__thiscall*)(void*, uint))(mService, 0x2fbf2058);

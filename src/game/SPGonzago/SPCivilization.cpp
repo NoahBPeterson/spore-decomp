@@ -42,6 +42,17 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+class cInteractable;
+namespace SP { class cGameData; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
+    void FUN_00b23560(cInteractable*);  // 0x00b23560
+};
+struct cCity_s00bd_a190 {  // defined in SPGonzago/SPCity.cpp
+    bool HasTradePartnerCiv(int);  // 0x00bdb200
+};
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
@@ -272,7 +283,6 @@ public:
     int   GetVehicleSpecialty();             // 0x00bd81d0
     cCivilization* FUN_00bd9bf0();           // 0x00bd9bf0 (GetCivilization)
     cNounEntity*   FUN_00bd84e0();           // 0x00bd84e0
-    bool  FUN_00bdb200(void* ctx);           // 0x00bdb200 (ret 4)
     int   FUN_00bd7fc0(int pid);             // 0x00bd7fc0 (ret 4)
     void  FUN_00be9850(int pid, float v);    // 0x00be9850 (ret 8)
     int   GetChaseTarget();                    // 0x00c9fee0 (ret)
@@ -694,9 +704,7 @@ class cGameNounManager_s00bf_78d0 {
 public:
     cCivList* GetCivilizationList();                                   // 0x00b25ca0
     cGameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
-    void RemoveNoun(void* p);                                          // 0x00b225d0
     void FUN_00b21410(cCivilization_s00bf_78d0* civ);                             // 0x00b21410
-    void FUN_00b23560(cCivilization_s00bf_78d0* civ);                             // 0x00b23560
     void* GetCurrentTerrainSphere();                                   // 0x00f67d90
 };
 class cMessageServer {
@@ -1078,7 +1086,7 @@ bool cCivilization::FUN_00bf0db0(void* c)
 {
     int n = (int)(mCitiesEnd - mCitiesBegin);
     for (int i = 0; i < n; ++i)
-        if (mCitiesBegin[i]->FUN_00bdb200(c)) return true;
+        if (((cCity_s00bd_a190*)mCitiesBegin[i])->HasTradePartnerCiv(c)) return true;
     return false;
 }
 
@@ -1459,7 +1467,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
         cCity_s00bf_78d0* city = mCities.mpEnd[-1];
         if (city) city->AddRef();
         FUN_00bf45f0(city, 1);
-        ((cGameNounManager_s00bf_78d0*)SP::NounManager())->RemoveNoun(city);
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(city);
         if (city) city->Release();
     }
     mp274.Set(0);
@@ -1472,7 +1480,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
         }
         ((BehaviorManager_s00bf_78d0*)SP::BehaviorManager())->b3c(behavior);
         RefreshCityStatistics(unit);
-        ((cGameNounManager_s00bf_78d0*)SP::NounManager())->RemoveNoun(unit);
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(unit);
         if (unit) unit->Release();
     }
     mD4Vec.erase(mD4Vec.mpBegin, mD4Vec.mpEnd);
@@ -1609,7 +1617,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
         mp274.Set((cGameData_s00bf_78d0*)empire->FUN_00bce4c0());
     }
     if (((FeedbackMgr*)pNounManager)->ClassifyById(ownerId) <= 4)
-        pNounManager->FUN_00b23560(this);
+        ((cListenerBase*)pNounManager)->FUN_00b23560(this);
     RebuildToolPages();
 }
 

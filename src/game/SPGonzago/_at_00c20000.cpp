@@ -37,6 +37,12 @@ extern char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct cAnimatingCreature {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool IsOrientStartAnim(unsigned int);  // 0x00a02710
+}; }
+struct cCreatureFactory {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* FUN_00c201a0(char, void*, void*);  // 0x00c201a0
+};
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 void f_00c29940(C_s00c289b0*);  // 0x00c29940
 struct Stimulus;
@@ -330,7 +336,6 @@ struct C_s00c289b0 {
 	char     _padB5f[0xf90 - 0xb5f];
 	char     mF90;           // +0xf90
 
-	void  SetFlagPair(bool b, unsigned a, unsigned c);                               // 0x00c201a0
 	void* GetEffect(unsigned id);                                                    // 0x00c14e70
 	bool  Flag388();                                                                 // 0x00c0c0e0
 	int   FnC0C2F0();                                                                // 0x00c0c2f0
@@ -625,7 +630,6 @@ struct Anim {
     virtual void pad21();
     virtual void Q58(int* out, int a, int b, void** p);   // slot 22 (+0x58)
     virtual bool Q5c(void* p, float* den, float* num);    // slot 23 (+0x5c)
-    bool IsOrientStartAnim(int id);   // 0xa02710
 };
 struct Creature {
     virtual void pad0();
@@ -1852,7 +1856,7 @@ float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289b0* p2, con
 void __cdecl f_00c29940(C_s00c289b0* self)
 {
 	bool b = (self->m110 & 0x1000) == 0x1000;
-	self->SetFlagPair(b, 0x2775920e, 0x48021ef);
+	((cCreatureFactory*)self)->FUN_00c201a0(b, 0x2775920e, 0x48021ef);
 	if (b && self->mF90 != 0)
 	{
 		Eff_s00c289b0* e = (Eff_s00c289b0*)self->GetEffect(0x48021ef);
@@ -3067,7 +3071,7 @@ void __stdcall F00c2d220(Ctx* ctx)
         void* animPtr = 0;
         int animId;
         F(Anim*, cc, 0xb54)->Q58(&animId, 0, 0, &animPtr);
-        if (F(Anim*, cc, 0xb54)->IsOrientStartAnim(animId)) {
+        if (((SP::cAnimatingCreature*)F(Anim*, cc, 0xb54))->IsOrientStartAnim(animId)) {
             float num = 0.0f;
             float den = 0.0f;
             if (!F(Anim*, cc, 0xb54)->Q5c(animPtr, &den, &num)) {

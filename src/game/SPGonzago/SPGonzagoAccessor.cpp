@@ -16,6 +16,10 @@
 #include "SP/cIModelManager.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cRelationshipManager.h"
+struct cSpatialObject;
+struct cSPPieMenu {  // defined in SPGonzago/_at_00b70000.cpp
+    void* sub_b7c360(cSpatialObject*, void*);  // 0x00b7c360
+};
 struct cSPPieMenu {  // defined in SPGonzago/_at_00b70000.cpp
     void* sub_b7c480(void*);  // 0x00b7c480
 };
@@ -336,7 +340,6 @@ struct SP::cCollidable::Object {
     int  n1f0;                       // +0x1f0
 };
 struct C7C {
-    void* f360(void* pFirst, void* pSecond);   // 0x00b7c360 (ret 8)
 };
 struct C4F { SP::cRelationshipManager* f(); };    // 0x00c4f030 (ecx = g_167eae4)
 // ---- items of slice s00b3cf00 end
@@ -458,11 +461,11 @@ void* SP::cCollidable::M_d6a0()
     switch (mType) {
     case 0: {
         Object* o = pObject;
-        return ((C7C*)SP::ObstacleManager())->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
+        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 1: {
         Object* o = pObject;
-        return ((C7C*)SP::ObstacleManager())->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
+        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 2:
         return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c480(pObject);

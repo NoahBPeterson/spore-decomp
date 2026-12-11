@@ -18,6 +18,10 @@ extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { class cGameData; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
     void FUN_00b10760(float, float, float);  // 0x00b10760
 };
@@ -102,7 +106,6 @@ struct cGameNounManager {
     void* mpVTable;                                         // +0x00
     uint8_t mPad004[0x34];                                  // +0x04 .. +0x37
     void* GetGameDataVector(void* pA, void* pB, void* pC, void* pD, void* pE);   // 0x00b21340
-    void  RemoveNoun(cNoun* pNoun);                         // 0x00b225d0
     void* CreateNoun(uint32_t nType);                       // 0x00b22640
 };
 struct cParser;
@@ -128,7 +131,7 @@ struct cArguments {
 
     void  Init();                                           // 0x00837ff0
     void  Done();                                           // 0x00837fa0
-    void  SplitIntoArguments(const wchar_t* pText);         // 0x008383c0
+    void SplitIntoArguments(char const*);         // 0x008383c0
     void* MainArguments(int32_t nMin);                      // 0x00838320
     void* MainArguments(void** ppOut, int32_t nA, int32_t nB);   // 0x00838020
 };
@@ -311,7 +314,7 @@ void* cCommandGameplayMarker::ParseTypeEnum(const char* pName)
 void cCommandGameplayMarker::OnEndParse(bool bCommit)
 {
     if (bCommit)
-        SP_GetNounManager()->RemoveNoun(mpGameplayMarker);
+        ((SP::cGameNounManager*)SP_GetNounManager())->RemoveNoun(mpGameplayMarker);
 
     if (cNoun* pOld = mpGameplayMarker) {
         mpGameplayMarker = 0;

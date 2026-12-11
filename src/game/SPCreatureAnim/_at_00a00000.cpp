@@ -8,6 +8,9 @@
 #include <string.h>
 #include <math.h>
 #include "nSPCreatureAnim/creature_body_passes.h"
+namespace nSPCreatureAnim { struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
+    void FUN_009b9090();  // 0x009b9090
+}; }
 void UpdateGoalWeight(int, AnimGoal*);  // 0x009ff880
 namespace nSPCreatureAnim { struct RetailCreatureInstanceData; }
 void UpdateFootsteps(void*, nSPCreatureAnim::RetailCreatureInstanceData*);  // 0x009a6cc0
@@ -210,7 +213,6 @@ struct XC {
     void  FUN_009abe90(uint, uint, uint, uint);
     void  FUN_009a9b90(uint);
     void  FUN_00a008b0();
-    void  FUN_009b9090();
     float FUN_009ac2b0();                                     // baked_animation::GetScale (ret 0)
     void  FUN_009afe90(float scale, uint creature, int one, float a, float b);   // ret 0x14
     void  FUN_009ffb50(void* src);                            // AnimGoal::operator= (ret 4)
@@ -543,7 +545,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
         void* cr = mCreature;
         if (*(char*)((char*)cr + 0x260) && DAT_0166bff0 &&
             !*(char*)((char*)(*(void**)cr) + 0x3f5) && *(char*)((char*)cr + 0x168c))
-            ((XC*)cr)->FUN_009b9090();
+            ((nSPCreatureAnim::creature_instance_data_s009b_8720*)cr)->FUN_009b9090();
     }
     if (!bl) {
         float v = mEaseTime;

@@ -22,6 +22,10 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ArgScript { class cArguments; } }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+};
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint16(::EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
@@ -123,7 +127,6 @@ float ParseRangedFloat(ArgScriptParserRetail* parser, const char* text, float lo
 class cEffectsParser : public EA::ArgScript::cCommandBase {
 public:
     cSPSkinPaintParticleDescription* GetInheritedDescription(const char* const* argv, int count, int type); // 0x00a6f090
-    void AddDescription(EA::ArgScript::cArguments& args, const char* name, int type, int flags);            // 0x00a6fc30
     void AddComponentDescription(int type, cSPSkinPaintParticleDescription* desc);                          // 0x00a6f9c0
 };
 }  // namespace Swarm
@@ -780,7 +783,7 @@ __declspec(noinline) nSPSkinner::cPaintVarEvalList& nSPSkinner::cPaintVarEvalLis
 void cSPSkinPaintParticleAddDescCommand::AddDesc(EA::ArgScript::cArguments& args)
 {
     const char* const* argv = args.MainArguments(1);
-    mState->AddDescription(args, argv[0], 0x26, 0);
+    ((cEffectsParser_s00a6_f110__g7*)mState)->AddDescription(args, argv[0], 0x26, 0);
 }
 
 // @ 0x0053a4a0

@@ -24,6 +24,13 @@ using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
+namespace EA { namespace ArgScript { class cArguments; } }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    void SetSeed(unsigned int);  // 0x00936090
+}; } }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct sp_vector_allocator; }
@@ -860,7 +867,6 @@ namespace EA {
 namespace Random {
 class RandomLinearCongruential_s007d_f780 { public:
     unsigned mState;
-    void   SetSeed(unsigned seed);        // 0x00936090
     double RandomDoubleUniform();         // 0x009360d0
 };
 }
@@ -880,7 +886,6 @@ class cArguments_s007d_f780 { public:
 namespace EA {
 namespace Swarm {
 class cEffectsParser { public:
-    void AddDescription(void* args, const char* name, int type, int flag);   // 0x00a6fc30
     void AddAnonDescription(void* args, int type, void* desc, int flag);     // 0x00a6fd40
 };
 }
@@ -1681,7 +1686,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
 {
     if (seed == 0 || seed == -1)
         seed = 0xdeadbeef;
-    g_sRandom.SetSeed(seed);
+    ((EA::Random::RandomLinearCongruential*)&g_sRandom)->SetSeed(seed);
     g_sRandom.RandomUint32Uniform();
     g_sRandom.RandomUint32Uniform();
     g_sRandom.RandomUint32Uniform();
@@ -1847,7 +1852,7 @@ bool cPackInfoVec::Clear()
 void* cSafeDynamicKernelStorage::CreateRandomKernel()
 {
     EA::Random::RandomLinearCongruential_s007d_f780 rng;
-    rng.SetSeed(0xffffffffu);
+    ((EA::Random::RandomLinearCongruential*)&rng)->SetSeed(0xffffffffu);
     int type = mKernelType;
     if (type == 0) {
         const float* a = (const float*)mKernelData;
@@ -1956,7 +1961,7 @@ void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
     int count;
     const char** av = args->MainArguments(&count, 0, 1);
     if (count == 1) {
-        ((EA::Swarm::cEffectsParser*)mParser)->AddDescription(args, av[0], 0x29, 0);
+        ((cEffectsParser_s00a6_f110__g7*)mParser)->AddDescription((EA::ArgScript::cArguments*)args, av[0], 0x29, 0);
         return;
     }
     void* mem = operator new[](8, "Swarm", 0, 0, 0, 0);

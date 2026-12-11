@@ -31,6 +31,9 @@
 #include <intrin.h>
 #include <new>
 #include "SP/Accessor.h"
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -276,7 +279,6 @@ struct LayoutMsgPayload {
     u32 mData[12];
     u32 mFlags38;
     u32 mExtra3c;
-    void __thiscall Destruct(); // 0x00421cf0
 };
 
 struct LayoutResourceRaw {
@@ -1095,7 +1097,7 @@ void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
         msg.mData[2] = reinterpret_cast<u32>(coll);
         EA::Messaging::Server *sv = EA::Messaging::GetServer();
         sv->MessageSend(0x22568e7, &msg, 0);
-        msg.Destruct();
+        ((SlotMessage*)&msg)->Destruct();
         if (coll)
             coll->Release();
         return coll;

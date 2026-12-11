@@ -28,6 +28,17 @@ extern const float kNodeRatioThreshold;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPVector3;
+namespace SP { class cTribe; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    float GetHealthPointPercent() const;  // 0x00bfc490
+}; }
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
@@ -453,7 +464,6 @@ virtual void s44();
 };
 struct cSpatialObjectComponent { uint8_t pad[0xb1c]; int m_state; };   // +0xb1c
 struct cViewer {
-    void GetCameraLocationInfo(Vector3* pos, Vector3* dir, int a, int b);   // 0x007c3d30
 };
 struct cPlanetModel {
     const Vector3* FUN_00b7e3b0(Vector3* out, const Vector3* in);          // 0x00b7e3b0
@@ -686,7 +696,6 @@ public:
     cGameDataVector* GetGameDataVector(const void* pFilter1, const void* pFilter2,
                                        const void* pFilter3, const void* pFilter4,
                                        const void* pClassKey);                   // 0x00b21340
-    void* SetGameDataOwner2();                                                  // 0x00bfc5f0
 };
 class cIWindow {
 public:
@@ -1100,7 +1109,6 @@ void* __fastcall FUN_00b25f40(void* self, void* edx, u32 id);      // 0x00b25f40
 void* __fastcall FUN_00b6f310(void* self, void* edx);              // 0x00b6f310
 void* __fastcall FUN_00b81780(void* self, void* edx, void* out, void* a, void* b, void* c); // 0x00b81780 MakeRandomWorldPosition
 struct CityDisplayRatioCalls {
-    float NodeRatio();                              // 0x00bfc490, thiscall, no arguments
 };
 // ---- items of slice s00ce8160 end
 
@@ -1442,7 +1450,7 @@ void Simulator::cCityDisplayStrategy::AccumulatePosseArea(Vec4* out)
 void __fastcall FUN_00ce8d00(void* self, void* /*edx*/, void* cmd, void* owner)
 {
   char* o = (char*)owner;
-  float r = ((CityDisplayRatioCalls*)(o + 0x508))->NodeRatio();
+  float r = ((SP::cCombatant*)(o + 0x508))->GetHealthPointPercent();
   CityDisplayCommandCalls* command = (CityDisplayCommandCalls*)cmd;
   if (r < kNodeRatioThreshold) {
     command->Slot84(0, 2);
@@ -2721,7 +2729,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
 
     cViewer* viewer = ((cApp*)SP::App())->GetLayer()->GetViewer();
     if (viewer) {
-        viewer->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
         hasCamera = true;
     }
 
@@ -3117,7 +3125,7 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
         cLookAt* pLookAt;
         if (*g_pSimSingleton->mpPlayerTribeId == -1)
         {
-            cTribeObject* pTribe = (cTribeObject*)NounManager()->SetGameDataOwner2();
+            cTribeObject* pTribe = (cTribeObject*)((SP::cGameNounManager*)NounManager())->GetPlayerTribe();
             if (pTribe != 0)
                 pLookAt = &pTribe->mLookAt;
             else

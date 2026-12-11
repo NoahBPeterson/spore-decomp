@@ -21,7 +21,7 @@ struct Quat {
 struct Mat3 {
     float m[9];
     void __thiscall RotateY(float angle);                                      // 0x009e5f50
-    void __thiscall SetAxisCosSin(const Vec3& axis, float c, float s);         // 0x009e6cf0
+    void BuildOuterProduct(float const*, float, float);         // 0x009e6cf0
     void BuildOuterProduct(const float* v, float a, float b);                  // 0x009e6cf0
 };
 
@@ -1124,7 +1124,7 @@ void __stdcall IKRigidFollow(IKContext* ctx, Body* self)
         Vec3 perp = { 0.0f, 0.0f, 0.0f };
         Vec3 other;
         PerpPair((float*)&sumCur, (float*)&perp, (float*)&other);
-        R.SetAxisCosSin(perp, -1.0f, 0.0f);
+        R.BuildOuterProduct(perp, -1.0f, 0.0f);
     }
 
     // stretch: C = t*I + (ratio - t) * a (x) a ;  M = C * R

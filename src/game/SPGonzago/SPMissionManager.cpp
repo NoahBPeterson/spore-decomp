@@ -76,6 +76,9 @@ using SP::cSPTimer;
 #include "EA/COM/IRefCount.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+}; }
 Record38* CopyRecords(Record38*, Record38*, Record38*);  // 0x00fee2b0
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
@@ -572,7 +575,6 @@ struct cGonzagoTimer_s00fe_d430                    // 0x20 bytes
 
     cGonzagoTimer_s00fe_d430();                    // 0x00b63890
     ~cGonzagoTimer_s00fe_d430();                   // 0x00b638b0
-    void Restart();                     // 0x00bc3130
     cGonzagoTimer_s00fe_d430& operator=(const cGonzagoTimer_s00fe_d430& o)
     {
         _ReadWriteBarrier();
@@ -2325,7 +2327,7 @@ void cSPMissionManager_s00fe_d430::AddRecentMissionA(cSPMission_s00fe_d430* miss
     entry.mKey.mInstance = key->mInstance;
 
     if (restart)
-        entry.mTime.Restart();
+        ((SP::cSPTimer*)&entry.mTime)->Restart();
 
     if (mission->GetOwnerEmpire() == GetPlayerEmpire())
         mRecentNPCMissions.Add(&entry);

@@ -14,6 +14,10 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPVector3;
+struct cSPTransform {  // defined in SPBake/SPEditorBlock.cpp
+    void TransformPoint(cSPVector3&) const;  // 0x0044d4f0
+};
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
 };
@@ -72,7 +76,6 @@ virtual void v9();
 struct cSPTransformOps {
     u32 raw[0x38 / 4];
     cSPTransformOps* Assign(const void* src);   // 0x537dc0
-    void Apply(Vec3* v);                        // 0x44d4f0
 };
 struct cSPEditorBlock;
 struct cModelDeformationHandle;
@@ -397,8 +400,8 @@ void cSPEditorHandleDeform::SetData(const cModelDeformationHandle* data, bool fl
         cSPTransformOps xf;
         u32 unused[8];
         mBlock->GetTransform(&xf);
-        xf.Apply(&mData.mVec40);
-        xf.Apply(&mData.mVec4c);
+        ((cSPTransform*)&xf)->TransformPoint(&mData.mVec40);
+        ((cSPTransform*)&xf)->TransformPoint(&mData.mVec4c);
     }
     UpdateDirection(flag);}
 

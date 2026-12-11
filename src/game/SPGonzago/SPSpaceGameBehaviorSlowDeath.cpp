@@ -16,6 +16,9 @@ extern "C" char g_1499810[];
 extern "C" char g_16df2f8[];
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+}; }
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     float FUN_00a049f0(int);  // 0x00a049f0
 };
@@ -89,7 +92,6 @@ struct SlowDeathTimer {                         // SP::cGonzagoTimer (0x20 bytes
     uint8_t mPad00[0x20];
     void ctor();                                // 0x00b63890
     void dtor();                                // 0x00b638b0
-    void Restart();                             // 0x00bc3130  (this == &mTimer, cSPTimer::Restart)
 };
 struct SlowDeathCore {                          // 0xa0-byte cInteraction-derived behaviour object
     uint32_t mVt0;                              // +0x00
@@ -314,7 +316,7 @@ void Behavior::SetDeathType(int deathType)
 {
     DeathView* self = (DeathView*)this;
     self->m74 = deathType;
-    self->mTimer.Restart();
+    ((SP::cSPTimer*)&self->mTimer)->Restart();
     Queryable* q = self->pv22();
     if (q == 0) {
         return;

@@ -21,6 +21,9 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cSPCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    bool IsLeader() const;  // 0x00c232d0
+}; }
 struct cTribePlannerContext_s00ce_2330;
 void DeactivatePlan(cTribePlannerContext_s00ce_2330*, unsigned int, unsigned int, char);  // 0x00ce3020
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
@@ -834,7 +837,6 @@ public:
 };
 class cSPCreatureCitizen : public cSPCreatureBase {
 public:
-    bool IsLeader();
     void GiveOrder(int nOrder, int nTool, Variant_s00ce_3eb0* pParam);
     void ForceOrdersUpdate();
     Vec3_s00ce_3eb0* GetPosition();
@@ -2545,7 +2547,7 @@ bool OrderNearbyCitizensToAttack(OrderContext* pContext, float fRange, float fSt
                 cSPCreatureCitizen* pCitizen = *ppCitizen;
                 if (!pCitizen->IsAvailable())
                     continue;
-                if (!pCitizen->IsLeader() && pPlan->mMaxWorkers == 0)
+                if (!((SP::cSPCreatureCitizen*)pCitizen)->IsLeader() && pPlan->mMaxWorkers == 0)
                     continue;
                 Vec3_s00ce_3eb0* pPosition = pCitizen->GetPosition();
                 float fDx = pPosition->mX - pCenter->mX;
@@ -2644,7 +2646,7 @@ bool PlannerEquipWorkersActivate(OrderContext* pStep, cSPCreatureCitizen* pCitiz
         float fDz = pPosition->mZ - pCenter->mZ;
         if (fDx * fDx + fDy * fDy + fDz * fDz >= fLimit)
             continue;
-        if (pCreature->IsLeader() && pPlan->mMaxWorkers != 0)
+        if (((SP::cSPCreatureCitizen*)pCreature)->IsLeader() && pPlan->mMaxWorkers != 0)
             continue;
 
         --nAvailable;
@@ -2652,7 +2654,7 @@ bool PlannerEquipWorkersActivate(OrderContext* pStep, cSPCreatureCitizen* pCitiz
         ClearAllOrders(pCreature, 0x1d3fbffa, 0x8124080);
         pCreature->ForceOrdersUpdate();
 
-        if (!pCreature->IsLeader()) {
+        if (!((SP::cSPCreatureCitizen*)pCreature)->IsLeader()) {
             for (uint32_t nKind = 1; nKind < 9; ++nKind) {
                 if (counts.mCounts[nKind] == 0)
                     continue;

@@ -14,6 +14,9 @@
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/Accessor.h"
+namespace SP { struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
 struct SkinOut;
 namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool BeginUpdate() const;  // 0x007c4fd0
@@ -154,7 +157,6 @@ struct CallbackObj {
 struct SPRenderer2 {
     void Draw(void*, void*, unsigned);
     void DrawC(void*, void*, unsigned);
-    int FUN_00a1ad10();                        // 0xa1ad10
 };
 struct UpdObj { };               // 0x7c4fd0
 struct BlobObj {
@@ -711,7 +713,7 @@ void SPUIShader2D::Process(void* itemv, uint32_t arg)
 
     int saved = proxy->mLayerId;
     SPRenderer2* r = FUN_0067cad0();
-    if (saved != r->FUN_00a1ad10())
+    if (saved != ((SP::cCityData*)r)->GetSize())
         return;
 
     int q[4];

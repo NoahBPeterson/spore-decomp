@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace Audio { namespace Eapd { struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
+    void* RealizeDollar(void*);  // 0x00a649d0
+}; } } }
 namespace EA { namespace Audio { namespace Eapd { class AnyGroup; } } }
 namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { struct Instance {  // defined in SPAudio/eapdinstance.cpp
@@ -356,7 +359,6 @@ namespace Audio {
 namespace Eapd {
 // the instance's group table (ObjectHashMap::GetGroup, 0xa64cb0): thiscall, the symbol passed by value
 class ObjectHashMap { public:
-    void* RealizeDollar(void* out);      // 0xa649d0
 };
 }
 }
@@ -821,7 +823,7 @@ void Play_s00a5_3f90::Start(float time)
     uint32_t startHash;
     const char* startName;
     if (!group) {
-        Symbol* lp = (Symbol*)((ObjectHashMap*)mInstance)->RealizeDollar(&name);
+        Symbol* lp = ((EA::Audio::Eapd::EapdAssetManager_s00a6_3dd0*)(Symbol*)((ObjectHashMap*)mInstance))->RealizeDollar(&name);
         Play::sPlayLocation = *lp;
         startHash = mName.mHash;
         startName = mName.mpName;

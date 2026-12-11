@@ -10,6 +10,13 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    float GetHealthPointPercent() const;  // 0x00bfc490
+}; }
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
 struct cCombatant_s00cc_15b0;
 struct cTribe;
@@ -144,7 +151,6 @@ struct PlanetRecord {
     int GetKind();                            // 0x00b8dab0
 };
 struct MissionRecord {
-    void* GetAvatar();                        // 0x00b1fdb0
 };
 struct StarMgrObj {
     Empire* GetEmpireByID(int id);            // 0x00ba9370 (ret 4)
@@ -235,7 +241,6 @@ virtual void s5c();
     // 0x00bfc600 -- bounds/validity check on this component (thiscall)
     bool CheckAlive();
     // 0x00bfc490 -- scalar metric of this component (thiscall)
-    float Metric();
 };
 struct EntityRoot {
 virtual void e00();
@@ -429,7 +434,7 @@ float __cdecl FUN_00dbee30()
 // @ 0x00dbee70
 float __cdecl FUN_00dbee70(EmpireRef* obj)
 {
-    void* avatar = GetMissionRecord()->GetAvatar();
+    void* avatar = ((SP::cGameNounManager*)GetMissionRecord())->GetAvatar();
     Empire* a = ((StarMgrObj*)SP::StarManager())->GetEmpireByID((int)avatar);
     int const id = obj->GetEmpireID();
     Empire* b = ((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
@@ -764,7 +769,7 @@ float f_00dbf760(Behaviour* self)
 // @ 0x00dbf7b0
 float f_00dbf7b0(Behaviour* self)
 {
-    return (self->kind != 4 && self->mSelf.Metric() <= gBehaviourTuning.mMaxMetric && ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
+    return (self->kind != 4 && ((SP::cCombatant*)&self->mSelf)->GetHealthPointPercent() <= gBehaviourTuning.mMaxMetric && ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
 }
 
 // @ 0x00dbf810

@@ -37,6 +37,10 @@ extern "C" char g_13ff800[];
 #include "EA/UTFWin/IModalWindowCallback.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+struct Vec;
+namespace SP { namespace Thumbnail { struct cImportExport_s005f_a8d0 {  // defined in SPEditors/SPThumbnailImportExport.cpp
+    bool CreateExportThumb(void*, void*, void*, int, bool);  // 0x005fa8d0
+}; } }
 Ent20* DestroyRange(Ent20*, Ent20*, Ent20*);  // 0x006454c0
 namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
@@ -586,7 +590,6 @@ struct ThumbService {                                  // object returned by 0x0
 };
 ThumbService* __cdecl GetThumbService();               // 0x0067dd60
 struct cImportExport {                                 // SP::Thumbnail::cImportExport singleton
-    bool CreateExportThumb(ResObj* model, void* pixels, Database* saveDb, int zero, bool flag);   // 0x005fa8d0 (ret 0x14)
 };
 cImportExport* __cdecl GetImportExport();              // 0x005f7930
 struct cSPMemPool {
@@ -919,7 +922,7 @@ struct AssetList { Key_s0064_acd0* begin; Key_s0064_acd0* end; Key_s0064_acd0* c
 struct FeedItem {
     uint8_t pad[0x178];
     uint32_t id178;
-    void GetAssetList(AssetList* out);                                    // 0x668d90
+    void GetAssetList(Vec*);                                    // 0x668d90
 };
 struct WString {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
@@ -2635,7 +2638,7 @@ bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent
     void* pixels = ((SP::cTextureInstance*)img.p)->GetRasterForRender();
     if (img.p && pixels) {
         bool bFlag = !IsBakeableType(key.type, false);
-        bThumb = GetImportExport()->CreateExportThumb(spModel.p, pixels, pSave, 0, bFlag);
+        bThumb = ((SP::Thumbnail::cImportExport_s005f_a8d0*)GetImportExport())->CreateExportThumb(spModel.p, pixels, pSave, 0, bFlag);
     }
     img = 0;
     if (bThumb) {
@@ -4235,7 +4238,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
     FeedItem* it = (FeedItem*)p228;
     if (it && it->id178 == 0x11f44f6b) {
         AssetList l = { 0, 0, 0 };
-        it->GetAssetList(&l);
+        it->GetAssetList((Vec*)&l);
         if (l.begin == l.end) {
             FeedMsg fm3;
             fm3.Init(0xe2415c7d);
@@ -4846,7 +4849,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
                     if (reset)
                         mpAssetGrid->Repopulate();
                 }
-                item->GetAssetList(&assets);
+                item->GetAssetList((Vec*)&assets);
             }
         }
         if (!shownWebURL && webPageShown && mpWebBrowserA)

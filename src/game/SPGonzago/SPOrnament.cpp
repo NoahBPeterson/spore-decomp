@@ -48,6 +48,10 @@ extern "C" char g_146c56c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cIObjectDatabaseOStream; }
+namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
+}; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { struct cMWModel_s005f_4310; }
@@ -576,7 +580,6 @@ class cVarListSerializer_s00c8_c9d0 {
 public:
     uint32_t mPad00[0x05];                                  // +0x00
     void Construct(void* pOwner, void* pVarList, int32_t nLine); // 0x00692f90
-    bool Serialize(cOutStream* pStream);                    // 0x00692900
 };
 struct tVarListFrame {
     uint32_t            mnValue;            // +0x000
@@ -837,7 +840,7 @@ bool cInteractiveOrnament::Write(void* pData)
 
     bool good = cInteractableObject::Write(pData);
     SP::cVarListSerializer serializer(this, sOrnamentFields, SP::cVarListSerializer::kSignature);
-    if (good && serializer.Serialize(*output))
+    if (good && ((SP::cVarListSerializer*)&serializer)->Serialize(*output))
         return true;
     return false;
 }
@@ -1052,7 +1055,7 @@ bool cTotemPole::Write(cOutStream* pStream)
     frame.mSerializer.Construct(this, g_varListBase, 0x1a80d26);
     if (bOk)
     {
-        if (frame.mSerializer.Serialize(pStream))
+        if (((SP::cVarListSerializer*)&frame.mSerializer)->Serialize(pStream))
             return true;
     }
     return false;

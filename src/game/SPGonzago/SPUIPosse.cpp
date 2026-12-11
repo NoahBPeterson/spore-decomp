@@ -41,6 +41,16 @@ extern "C" char g_16ac2c8[];
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
+struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
+    void Update();  // 0x007f63b0
+};
+struct cVec15b {  // defined in SPGonzago/SPUIPosse.cpp
+    int f(void*, unsigned int, void*);  // 0x00e25c30
+};
 namespace EA { namespace ResourceMan { class Key; } }
 unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
 namespace SP { void* GetCommandServer(); }  // 0x006895b0
@@ -551,7 +561,6 @@ struct cSPUILayout_s00e2_2860 {
     cSPUIWindow* FindWindowByID(int windowID, int recurse);   // 0x008105b0
 };
 struct cSPUIAnimator_s00e2_2860 {
-    void Update();                 // 0x007f63b0
 };
 struct cAudioObject;
 struct cAnimatorFrame {
@@ -935,7 +944,6 @@ struct cWindowVec
 {
     void* mpBegin;                                     // +0x00
     void* mpEnd;                                       // +0x04
-    void  FUN_00e25c30(void* pos, u32 n, void* value); // 0x00e25c30
     void  FUN_00e25bd0(void* a, void* b);              // 0x00e25bd0
 };
 struct cWindowArray
@@ -946,7 +954,6 @@ struct cWindowArray
 struct cWString
 {
     u8 pad[0x10];
-    void assign(const u16* first, const u16* last);    // 0x00423650
 };
 struct cVec8;
 class cSPUIPosse_s00e2_7310;
@@ -2225,7 +2232,7 @@ bool cSPUIPosse_s00e2_2860::SetVisibility(void* window)
         UpdateLayout(0);
     cAnimatorFrame frame;
     BuildAnimatorRect(&frame.mFirst, &frame.mSecond);
-    mpAnimator208->Update();
+    ((cSPUIAnimator*)mpAnimator208)->Update();
     return true;
 }
 
@@ -4185,7 +4192,7 @@ u8 cSPUIPosseItem_s00e2_7310::init(cSPUIPosse_s00e2_7310* posse)
     if (have < 3)
     {
         u32 zero = 0;
-        mColorWindows.FUN_00e25c30(cwEnd, 3 - have, &zero);
+        ((cVec15b*)&mColorWindows)->f(cwEnd, 3 - have, &zero);
     }
     else
     {
@@ -4282,7 +4289,7 @@ void cSPUIPosse_s00e2_7310::SetCaptionText(const u16* text)
     const u16* p = text;
     while (*p != 0)
         ++p;
-    mCaption.assign(text, text + (p - text));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mCaption)->assign(text, text + (p - text));
     MOPS(this)->FUN_00e26680();
 }
 

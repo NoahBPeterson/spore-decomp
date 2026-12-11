@@ -26,6 +26,9 @@
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+struct AudioSystem {  // defined in SPAudio/AudioSystem.cpp
+    unsigned int& FUN_00a2e060(unsigned int const&);  // 0x00a2e060
+};
 struct BodyVertex28;
 BodyVertex28* FUN_009bed40(BodyVertex28 const*, BodyVertex28 const*, BodyVertex28*);  // 0x009bed40
 void AudioSetEvent9(void*, int);  // 0x009fbcd0
@@ -479,7 +482,6 @@ struct BlockIndexMapNode {
 };
 
 struct BlockIndexMap {
-  unsigned long* get(const unsigned long* key);  // 0x00a2e060
   uint32_t words[6];
 };
 
@@ -2228,7 +2230,7 @@ void nSPCreatureAnim::cParentIndexCommand::Execute(cArguments& args)
         return;
     }
     unsigned long key = (unsigned long)v;
-    unsigned long* r = state->blockIndexMap.get(&key);
+    unsigned long* r = ((AudioSystem*)&state->blockIndexMap)->FUN_00a2e060(&key);
     state->currentBlock->parent_bidx = (int)*r;
 }
 
@@ -2246,7 +2248,7 @@ void nSPCreatureAnim::cBlockBlockCommand::Execute(cArguments& args)
     unsigned long v = parser->ParseInt(*av);
     state->currentBlock->bone_idx = v;
     RetailBodyStaticData* cur = state->currentBlock;
-    unsigned long* r = state->blockIndexMap.get(&cur->bone_idx);
+    unsigned long* r = ((AudioSystem*)&state->blockIndexMap)->FUN_00a2e060(&cur->bone_idx);
     *r = cur->bidx;
     parser->StartBlock(this);
 }
@@ -2329,7 +2331,7 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
             int& sym = staticData->Bodies.mpBegin[i].symmetric_bidx;
             if (sym != -2 && sym != -1) {
                 unsigned long key = sym;
-                unsigned long* r = parseState.blockIndexMap.get(&key);
+                unsigned long* r = ((AudioSystem*)&parseState.blockIndexMap)->FUN_00a2e060(&key);
                 sym = *r;
             }
         }

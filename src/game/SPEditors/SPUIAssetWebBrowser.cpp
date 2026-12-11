@@ -12,6 +12,14 @@
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
+struct WindowOps;
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace EA { namespace XHTML { namespace DOM { class Form; } } }
+namespace EA { namespace UTFWinExtras { struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
+    void SetCursors(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00996280
+    bool Attach(WindowOps*, unsigned int);  // 0x009979f0
+    bool HandleFormSubmit(EA::UTFWin::IWindow*, EA::XHTML::DOM::Form*);  // 0x009978b0
+}; } }
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { namespace Pollen { struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
@@ -151,8 +159,6 @@ struct cXHTMLFrameSet {
   void* GetFrame(uint32_t id);
   bool HandleLocationChange(void* win, const wchar_t* url, int a, int b);
   void FUN_00997140();
-  void SetCursors(unsigned a, unsigned b, unsigned c, unsigned d);   // 0x00996280
-  bool FUN_009979f0(void* w, uint32_t id);  // 0x009979f0 (thiscall, two stack args, bool in al)
 };
 struct ILayoutObj {
 virtual void a0();
@@ -361,7 +367,6 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl wcsstr(const wchar_t*, const w
 struct cXHTMLFrameSet_s0065_bf20 {
   void* GetFrame(uint32_t id);  // 0x00996d40 (cXHTMLFrameSet::GetFrame)
   bool HandleLocationChange(void* win, const wchar_t* url, void* a, int b);  // 0x00997730 (cXHTMLFrameSet::HandleLocationChange)
-  bool HandleFormSubmit(void* win, void* form);  // 0x009978b0 (cXHTMLFrameSet::HandleFormSubmit)
   void FUN_00997140();
 };
 class cSPUIFeedEdit {
@@ -470,7 +475,7 @@ void cSPUIAssetWebBrowser::FUN_0065b380()
     return;
   ((ILayoutObj*)w)->a65(this);
   SetWindowAreaToParent((UIWindowInterface*)w);
-  if (mFrameSet.FUN_009979f0(w, 0x61c8dc0)) {
+  if (((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->Attach((WindowOps*)w, 0x61c8dc0)) {
     void* frame = mFrameSet.GetFrame((uint32_t)gWebFrameName);
     mContentRef.Assign(frame ? (char*)frame + 4 : 0);
   }
@@ -698,7 +703,7 @@ cSPUIAssetWebBrowser::~cSPUIAssetWebBrowser()
 // @ 0x0065bac0
 bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
 {
-  mFrameSet.SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
   mMode = (int)content;
   if (!mMode) {
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
@@ -730,7 +735,7 @@ bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
     return mpContentWin != 0;
   }
   ((ILayoutObj*)parent)->a65(this);
-  if (!mFrameSet.FUN_009979f0(parent, 0x5406873))
+  if (!((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->Attach((WindowOps*)parent, 0x5406873))
     return false;
   void* frame = mFrameSet.GetFrame((uint32_t)gWebFrameName);
   void* p = frame ? (char*)frame + 4 : 0;
@@ -965,7 +970,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
         return ((cXHTMLFrameSet_s0065_bf20*)(p + 0x20))->HandleLocationChange((void*)data[0], s, (void*)arg[1], 0);
       }
     } else if (kind == 0x3326e8b) {
-      return ((cXHTMLFrameSet_s0065_bf20*)(p + 0x20))->HandleFormSubmit((void*)data[0], (void*)data[6]);
+      return ((EA::UTFWinExtras::cXHTMLFrameSet*)(p + 0x20))->HandleFormSubmit((void*)data[0], (void*)data[6]);
     } else if (kind == 0x43b0aee) {
       FUN_00809db0(0, &g_015268fc);
       return true;

@@ -48,6 +48,21 @@ using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameData; }
+namespace SP { class cPlanet; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+    void OnIdle();  // 0x00b22960
+    unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
+}; }
+namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cPlanet* GetTargetPlanet() const;  // 0x00970b30
+    unsigned int GetMissionID() const;  // 0x01030e10
+}; }
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    void ValidateClassSets();  // 0x00b222a0
+    void FUN_00b25fe0();  // 0x00b25fe0
+};
 void* SP_CreateUFO(int, int*, Vec3*);  // 0x0102acb0
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
@@ -424,7 +439,6 @@ struct cGameNounManager {
     void*  CreateNoun(void*);             // 0x00b20c60
     cNounObj_s00ff_9100* FUN_00b20c60(u32 key);   // 0x00b20c60
     cCivilization* GetPlayerCivilization();       // 0x00b25fb0
-    u32    FUN_00b1f9d0();                        // 0x00b1f9d0 (GetPlayerPoliticalID)
     cCity* FUN_00b25c30();                // 0x00b25c30
 };
 struct cMoviePlayer { };   // 0x01066dd0
@@ -479,8 +493,6 @@ struct cSPSimulatorSpaceGame {
 };
 struct cMissionList { void** mBegin; void** mEnd; };
 struct cSPMission {
-    u32   GetMissionID();                 // 0x01030e10
-    void* GetTargetPlanet();              // 0x00970b30
     void  FUN_00c485e0();                 // 0x00c485e0
 };
 struct cSPMissionManager {
@@ -893,12 +905,8 @@ struct NounIter { void FUN_00ad0bd0(); };
 namespace SP {
 struct cGameNounManager_s00ff_a2c0 {
     void* GetAvatar();                                             // 0x00b1fdb0
-    void  RemoveNoun(void*);                                       // 0x00b225d0
     GdVector* GetGameDataVector(void*, void*, void*, void*, void*); // 0x00b21340
-    void  FUN_00b25fe0();                                          // 0x00b25fe0
     void  FUN_00b22bc0();                                          // 0x00b22bc0
-    void  FUN_00b22960();                                          // 0x00b22960
-    void  FUN_00b222a0();                                          // 0x00b222a0
 };
 }
 namespace SP {
@@ -2541,8 +2549,8 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6450(Vec3* v)
     cMissionList* list = ((cSPMissionManager*)SP::GetMissionManager())->GetMissionList();
     for (void** it = list->mBegin; it != list->mEnd; ++it) {
         cSPMission* m = (cSPMission*)*it;
-        if (m->GetMissionID() == 0x311cc10f) {
-            if ((void*)m->GetTargetPlanet() == (void*)FUN_01021260())
+        if (((SP::cSPMission*)m)->GetMissionID() == 0x311cc10f) {
+            if ((void*)((SP::cSPMission*)m)->GetTargetPlanet() == (void*)FUN_01021260())
                 m->FUN_00c485e0();
         }
     }
@@ -3236,7 +3244,7 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
     if (pPlayer == 0) {
         cNounObj_s00ff_9100* pCreated = FUN_00b3d300()->FUN_00b20c60(0x18c816a);
         pPlayer = pCreated ? pCreated->v0c(0x901f1362) : 0;
-        ((cCivilization_s00bf_78d0*)pPlayer)->FUN_00bf8170((int)FUN_00b3d300()->FUN_00b1f9d0(), 1, 0x53dbcf2, 0);
+        ((cCivilization_s00bf_78d0*)pPlayer)->FUN_00bf8170((int)((SP::cGameNounManager*)FUN_00b3d300())->GetPlayerPoliticalID(), 1, 0x53dbcf2, 0);
     }
     pPlayer->AddCity(pCity);
 
@@ -3340,10 +3348,10 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffa2c0()
         planet->FUN_00c70bc0(cnt10);
         planet->m108 = cnt14;
         HotSpotsShutdown();
-        nm->FUN_00b25fe0();
+        ((cGameNounManager_s00b2_5c30*)nm)->FUN_00b25fe0();
         nm->FUN_00b22bc0();
-        nm->FUN_00b22960();
-        nm->FUN_00b222a0();
+        ((SP::cGameNounManager*)nm)->OnIdle();
+        ((cGameNounManager_s00b2_5c30*)nm)->ValidateClassSets();
         BehaviorManager_()->Slot44();
         CheatManager_()->Slot1c(gU_15b8690);
         if (gSim_1699ab8 == 0) {
@@ -3416,7 +3424,7 @@ void FUN_00ffa690()
     for (int i = 0; i < cnt; i++) {
         Entity* e = vec[i];
         if (e->m658 == 7 && (uint32_t)e->m640 < u && (u - (uint32_t)e->m640) > 0x12c) {
-            NounManager()->RemoveNoun(e);
+            ((SP::cGameNounManager*)NounManager())->RemoveNoun((SP::cGameData*)e);
             return;
         }
     }
@@ -3498,7 +3506,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
         void* rr = FUN_00b26930((int)0x1058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);
         ((AeObj*)rr)->FUN_00ae49d0((int)0x1058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);
     }
-    nm->RemoveNoun(city);
+    ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)city);
     if (param3 == empId && avatar != empId && four)
         FUN_0102b690(avatar, param3, 1);
 }
@@ -3672,7 +3680,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffb030()
         if (((int*)k)[0] == (int)gKey_016db5c4 && ((int*)k)[1] == (int)gKey_016db5c8 && ((int*)k)[2] == (int)gKey_016db5cc)
             e->m10 = 1;
     }
-    NounManager()->FUN_00b25fe0();
+    ((cGameNounManager_s00b2_5c30*)NounManager())->FUN_00b25fe0();
     PlanetModel()->FUN_00b87bb0();
     SP::ActiveTerrainSphere()->SlotAC();
     EffectsManager* em = EffectsManagerPtr_s00ff_a2c0();

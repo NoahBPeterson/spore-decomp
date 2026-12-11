@@ -42,6 +42,9 @@ extern "C" char g_148be14[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { struct cCreatureCamera_s00d2_5ac0 {  // defined in SPGonzago/SPCreatureCamera.cpp
+    void UpdateCamera(float);  // 0x00d25ca0
+}; }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 void FUN_00e12fc0(void*, int);  // 0x00e12fc0
@@ -3280,7 +3283,6 @@ virtual void v4c();
               virtual IRenderer* GetRenderer(); };                                  // +0x50
 struct cCameraController
 {
-    void SetMinDistance(float f);        // 0x00d25ca0
 };
 cCameraController* GetCameraController(void* view);       // 0x00b60a50
 struct cAchievementsController { void Trigger(uint id, int count); };   // 0x00676e90
@@ -7980,7 +7982,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             cCameraController* camera = GetCameraController(((IApp*)SP::App())->GetRenderer()->GetView());
             if (camera)
             {
-                camera->SetMinDistance(12.0f);
+                ((SP::cCreatureCamera_s00d2_5ac0*)camera)->UpdateCamera(12.0f);
                 ((tCamCtrl*)camera)->FUN_00d20910(20.0f);
             }
         }

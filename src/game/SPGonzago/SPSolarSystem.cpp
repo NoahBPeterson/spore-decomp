@@ -56,6 +56,17 @@ extern "C" char g_1579e2c[];
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cCelestialBody_s00bd_5ea0 {  // defined in SPGonzago/SPCelestialBody.cpp
+    void UpdateOrbit();  // 0x00bd6300
+    void UpdatePosition(float);  // 0x00bd6590
+}; }
+struct Obj48 {  // defined in SPGonzago/SPStar.cpp
+    bool IsBinary() const;  // 0x00c8b7e0
+    bool CanHavePlanets() const;  // 0x00c8b800
+};
+struct SimPlanet {  // defined in SPGonzago/SPPlanet.cpp
+    int GetPlanetType() const;  // 0x00c70880
+};
 namespace SP { struct cMWModel_s005f_4310; }
 namespace SP { EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs(EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*); }  // 0x005f4e10
 float GetStarRotationRate(int);  // 0x00c842a0
@@ -549,7 +560,6 @@ struct cGameData_s00c8_4d60 {                          // star-system descriptio
     uint8_t  pad00[0x34];                   // +0x00 .. +0x33
     void*    mpStarA;                       // +0x34
     void*    mpStarB;                       // +0x38
-    bool  IsBinary();                       // 0x00c8b7e0
     WString* GetName();                     // 0x00c8b540
 };
 struct cAvatar {
@@ -738,8 +748,6 @@ struct cStar_s00c8_5a30;
 struct cStar_s00c8_5a30
 {
     int      GetType();                          // 0x00c8b550
-    bool     IsKnown();                          // 0x00c8b7e0 (name guessed)
-    bool     HasComets();                        // 0x00c8b800 (name guessed)
     WString_s00c8_5a30* GetName();                          // 0x00c8b540
     char     pad0[0x48];
     cStarManager_s00c8_5a30* mpPlanetManager;               // +0x48
@@ -787,8 +795,6 @@ struct cCelestialBody_s00c8_5a30 {
     cBodyEffect*     mpEffect;                                   // +0xc4
     float            mHitSphereSize;                             // +0xc8
     cCelestialBody_s00c8_5a30(int type);                                    // 0x00bd6410
-    void Setup();                                                // 0x00bd6300
-    void SetBrightness(float value);                             // 0x00bd6590
 };
 template <typename T> struct vector {
     T* mpBegin; T* mpEnd; T* mpCapacity;
@@ -1162,7 +1168,6 @@ public:
     char        padD8[0x13c - 0xd8];
     cPlanetSub* mp13c;          // 0x13c
 
-    int  GetEntityType();               // 0x00c70880
     void SetPlanetVisibility(int vis);  // 0x00c719d0
 };
 struct cProperty_s00c8_6aa0 {
@@ -1284,7 +1289,6 @@ struct cPlanet_s00c8_4950 {
     PAD8 PAD1 PAD1 PAD1                             // slots 0..10 (0x00..0x28)
     virtual const Vector3& GetPosition();           // vtable +0x2c
     virtual void*          GetTransform();          // vtable +0x30
-    int GetPlanetType();                            // 0x00c70880
     uint8_t   pad04[0x16c];                         // +0x04 .. +0x16f
     IRenderer** mpBodies170;                        // +0x170
     IRenderer** mpBodies174;                        // +0x174
@@ -1691,7 +1695,7 @@ void __stdcall FUN_00c84950(cPlanet_s00c8_4950* planet)
     item.mFlags |= 4;
     item.mCount += 1;
 
-    if (planet->GetPlanetType() != 0) {             // sun: take the body matrix and the size
+    if (((SimPlanet*)planet)->GetPlanetType() != 0) {             // sun: take the body matrix and the size
         item.mMatrix = bodyMatrix;
         item.mCount++;
         item.mFlags |= 2;
@@ -1809,7 +1813,7 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
 // @ 0x00c85200
 void SP::cSolarSystem_s00c8_4d60::InitBinarySystem(WString* name)
 {
-    if (mpGameData->IsBinary()) {
+    if (((Obj48*)mpGameData)->IsBinary()) {
         wchar_t* pLast = name->mpEnd;
         bool alpha = iswctype(*--pLast, 4) != 0;
 
@@ -2063,7 +2067,7 @@ void cSolarSystem_s00c8_5a30::InitComets()
 
         body->mOrbit.mPeriod = (float)RandomRange(300.0f, 900.0f);
         body->mOrbit.Update();
-        body->Setup();
+        ((SP::cCelestialBody_s00bd_5ea0*)body)->UpdateOrbit();
 
         {
             SP::cString_s00c8_5a30 name(0x2db6dad3, 0x3f5a128, 0);
@@ -2084,7 +2088,7 @@ void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
     if (it != end) {
         do {
             cCelestialBody_s00c8_5a30* pBody = it->mpObject;
-            pBody->SetBrightness(value);
+            ((SP::cCelestialBody_s00bd_5ea0*)pBody)->UpdatePosition(value);
 
             float bright = kOne;
             if (pBody->mType == 0) {
@@ -2152,7 +2156,7 @@ void SP::cSolarSystem::InitTuning()
 void cSolarSystem_s00c8_5a30::InitStar(cStar_s00c8_5a30* pStar)
 {
     mpStar = pStar;
-    if (pStar->IsKnown()) {
+    if (((Obj48*)((Obj48*)pStar))->IsBinary()) {
         InitStarBodyHelper(this);
     } else {
         if (!mStarBody.mpObject) {
@@ -2168,7 +2172,7 @@ void cSolarSystem_s00c8_5a30::InitStar(cStar_s00c8_5a30* pStar)
         pBody->mHitSphereSize = GetStarRadius(pStar->GetType());
     }
 
-    if (pStar->HasComets())
+    if (((Obj48*)pStar)->CanHavePlanets())
         InitComets();
 
     int type = pStar->GetType();
@@ -2227,7 +2231,7 @@ void cSolarSystem_s00c8_6aa0::ActivatePtolemaicHitSpheres(bool activate)
         return;
     do {
         cPlanet_s00c8_6aa0* pPlanet = *ppPlanet;
-        if (pPlanet->GetEntityType() != 0) {
+        if (((SimPlanet*)((SimPlanet*)pPlanet))->GetPlanetType() != 0) {
             cMWModel* pModel = pModelManager->v00c(0x2e81370, kHitSphereModelGroup, 0x10);
             VObj174* pTransform = pPlanet ? &pPlanet->mTransform : 0;
             VObj174* pOldOwner = pModel->mpOwner;
@@ -2237,7 +2241,7 @@ void cSolarSystem_s00c8_6aa0::ActivatePtolemaicHitSpheres(bool activate)
                 if (pOldOwner) pOldOwner->Release();
             }
             pModel->mFlags++;
-            pModel->mRadius = (pPlanet->GetEntityType() == 1) ? kGasGiantRadius : kRockyRadius;
+            pModel->mRadius = (((SimPlanet*)((SimPlanet*)pPlanet))->GetPlanetType() == 1) ? kGasGiantRadius : kRockyRadius;
             mPtolemaicHitSpheres.push_back(pModel);
         }
         ++ppPlanet;

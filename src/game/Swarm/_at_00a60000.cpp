@@ -19,6 +19,10 @@ extern const float gFloatA;         // 0x1676a0c
 extern const float gFloatB;         // 0x1676a10
 extern const float gFloatC;         // 0x1676a14
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -112,7 +116,6 @@ namespace EA {
 namespace Swarm {
 struct Matrix3 {
     float m[12];
-    void Assign(const float* src);      // 0x0041cb40
 };
 }
 }
@@ -170,7 +173,7 @@ void* cEffectsManager::FUN_00a6e4b0()
     *(float*)(esi + 0x10) = gFloatB;
     *(float*)(esi + 0x14) = gFloatC;
     *(float*)(esi + 0x18) = kOne;
-    ((Matrix3*)(esi + 0x1c))->Assign(gMatIdent);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(esi + 0x1c))->Assign(gMatIdent);
     float one = kOne;
     *(char*)(esi + 0x40) = (char)zb;
     *(char*)(esi + 0x41) = (char)zb;

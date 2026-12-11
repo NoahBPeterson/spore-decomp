@@ -35,6 +35,29 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+class cInteractable;
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cGameData; }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+namespace SP { struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
+namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
+struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
+    void FUN_00b23560(cInteractable*);  // 0x00b23560
+};
+struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
+    void** FUN_00c73520(void**);  // 0x00c73520
+};
 namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
@@ -392,7 +415,6 @@ struct cTribeBase {
   void  ReserveToolsSlots(int n);                        // 0xc998c0
 };
 struct ListProvider {
-  void  GetList(void* out);                              // 0xc73520
   void* GetPtrList();                                    // 0xc71010
 };
 struct Range { int* begin; int* end; };                  // {begin,end} pair
@@ -835,7 +857,6 @@ virtual void s7();
 };
 class cSPEditorSpeciesManager {
 public:
-    const void* GetProfile(const Key& key);    // 0x004df550
 };
 cSPEditorSpeciesManager* GetSetting9();        // 0x00401090
 void __cdecl FUN_00ae2ed0(void* obj, Key* key);                          // 0x00ae2ed0
@@ -903,7 +924,6 @@ public:
 cGameNounManager_s00b9_81a0* NounManager_s00b9_81a0();      // 0x00b3d300
 class cDirectPropertyList_s00b9_81a0 {
 public:
-    int GetIntProperty(u32 id) const; // 0x006a2660
 };
 extern cDirectPropertyList_s00b9_81a0* g_AppProperties;   // 0x015fd918
 extern RandomLinearCongruential g_Random;      // 0x016888e8
@@ -1121,7 +1141,6 @@ __forceinline bool GetPropertyFloat(PropertyList* list, uint32_t id, float& valu
 bool     GetFloatProperty(PropertyList* list, uint32_t id, float* out);                 // 0x0040cf10
 class cDirectPropertyList {
 public:
-    bool GetBool(uint32_t id);   // 0x006a25a0
 };
 extern cDirectPropertyList* g_DebugProperties;   // 0x015fd918
 #define VPAD4(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
@@ -1839,7 +1858,6 @@ struct Req {
     int mode;
     char pad3[0x48 - 0x38];
     Vector3_s00b9_9ed0 out;
-    int FUN_00a1ad10();                           // 0x00a1ad10
     void FUN_00ae38f0(int z);                     // 0x00ae38f0
 };
 struct TerrainSphere {
@@ -1853,9 +1871,7 @@ struct NounMgr {
     Tribe* GetPlayerTribe();                      // 0x00bfc5f0
     void FUN_00b21410(void* n);                   // 0x00b21410
     int FUN_00b20790(Req* r);                     // 0x00b20790
-    void FUN_00b23560(Civ* c);                    // 0x00b23560
     TerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
-    void RemoveNoun(int id);                      // 0x00b225d0
 };
 struct Settings {
     SpeciesProfile* GetAvatarProfile();           // 0x004df420
@@ -3171,7 +3187,7 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
     bl = pm->FUN_00b832d0(pos, 20.0f) ? 1 : 0;
 
   Range arr;
-  ((ListProvider*)self)->GetList(&arr);
+  ((PlanetCls*)self)->FUN_00c73520(&arr);
   int n = (int)(((char*)arr.end - (char*)arr.begin) >> 2);
   if (n > 0 && bl) {
     for (int i = 0; i < n; i++) {
@@ -3227,7 +3243,7 @@ bool __cdecl FUN_00b94670(void* self, float* pos, float r1, float r2, float r3, 
   char result = (len < r5) ? 1 : 0;
 
   Range arr;
-  ((ListProvider*)self)->GetList(&arr);
+  ((PlanetCls*)self)->FUN_00c73520(&arr);
   int n = (int)(((char*)arr.end - (char*)arr.begin) >> 2);
   if (n > 0) {
     for (int i = 0; i < n; i++) {
@@ -4485,7 +4501,7 @@ bool FUN_00b98c00(IOSource* source)
         stream = source->GetStreamSource()->GetStream();
         EA::IO::ReadBool8((EA::IO::IStream*)stream, &keep);
 
-        const void* profile = mgr->GetProfile(key);
+        const void* profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetProfile(key);
         if (profile)
         {
             Entry entry;
@@ -4532,7 +4548,7 @@ bool FUN_00b98f00(Vector3_s00b9_81a0* outPos, NounObject** chosen)
 
     if (objects.mpBegin != objects.mpEnd)
     {
-        int index = g_AppProperties->GetIntProperty(0x508662a);
+        int index = ((SP::cDirectPropertyList*)g_AppProperties)->GetIntProperty(0x508662a);
         if (index < 0 || index >= (int)(objects.mpEnd - objects.mpBegin))
             index = (int)g_Random.RandomUint32Uniform((u32)(objects.mpEnd - objects.mpBegin));
         FUN_00d1bef0(index);
@@ -4606,7 +4622,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
             nm->FUN_00b21410(civ);
             civ->ApplyRequest(req);
             if (nm->FUN_00b20790(req) <= 4)
-                nm->FUN_00b23560(civ);
+                ((cListenerBase*)nm)->FUN_00b23560((cInteractable*)civ);
             city->FUN_00be8680(&p, f, pick, 0, 1, 0, 0, mode, rot, 1);
             ((cCommunityEditor*)FUN_00b3d300()->GetPlayerCivilization())->RebuildCityFromTerrainSphere();
             CityHall* hall = city->GetCityHall();
@@ -4617,9 +4633,9 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
             ts->v1178 = ((int*)tv)[0];
             ts->v117c = ((int*)tv)[1];
             ts->v1180 = ((int*)tv)[2];
-            int r = req->FUN_00a1ad10();
+            int r = ((SP::cCityData*)req)->GetSize();
             if (r) {
-                FUN_00b3d300()->RemoveNoun(r);
+                ((SP::cGameNounManager*)FUN_00b3d300())->RemoveNoun((SP::cGameData*)r);
                 req->FUN_00ae38f0(0);
             }
         }
@@ -4637,7 +4653,7 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
         city->F73d0(FUN_00bef920(req->f28), 0);
         ((cCommunityEditor*)civ)->ReduceCitiesOnPlanet((cCity_s00bf_4170*)city);
         city->FUN_00be8680(pos, f, pick, 0, 1, 0, 0, mode, rot, 1);
-        FUN_00b3d300()->RemoveNoun(FUN_00b993c0(req->id));
+        ((SP::cGameNounManager*)FUN_00b3d300())->RemoveNoun((SP::cGameData*)(FUN_00b993c0(req->id)));
         req->id = -1;
     }
     ((cCommunityEditor*)FUN_00b3d300()->GetPlayerCivilization())->CreateVehicleFromTerrainSphere();
@@ -5100,7 +5116,7 @@ void FUN_00b9caa0(void)
             placed += n;
     }
 
-    bool buildPaths = g_DebugProperties->GetBool(0x04d8f5e6);
+    bool buildPaths = ((SP::cDirectPropertyList*)g_DebugProperties)->BoolProp(0x04d8f5e6);
     uint32_t maxPaths = FUN_00ac8fa0((int*)(list.get()), 0xd914eed2, 3);
     float halfWidth = SP::GetPropertyFloat((SP::cPropertyList const*)(list.get()), 0x1d92aa9d, 1.0f) * 0.5f;
     float range = SP::GetPropertyFloat((SP::cPropertyList const*)(list.get()), 0x7f8d0f30, 250.0f);

@@ -25,6 +25,10 @@
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cTribe; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -299,7 +303,6 @@ void* FUN_00f67d90();                     // 0x00f67d90 thiscall GetCurrentTerra
 // ---- items of slice s00d1f650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_gameModeTribe2;    // 0x01654c02
 struct cGameNounManager_s00d1_f650 {
-    void* GetPlayerTribe();                    // 0x00bfc5f0
 };
 struct cTribe {
     int   GetToolOfType(int type);             // 0x00c8f6e0
@@ -879,7 +882,7 @@ unsigned char F_d1fa20(int* p)
     if (p[3] == 4)
         return FUN_00d1f400(p);
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        cTribe* tribe = (cTribe*)((cGameNounManager_s00d1_f650*)SP::NounManager())->GetPlayerTribe();
+        cTribe* tribe = ((SP::cGameNounManager*)(cTribe*)((cGameNounManager_s00d1_f650*)SP::NounManager()))->GetPlayerTribe();
         switch (p[2]) {
         case 5:  return tribe->GetToolOfType(4) != 0;
         case 6:  return tribe->GetToolOfType(5) != 0;

@@ -20,6 +20,13 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <new>
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
+namespace EA { namespace COM { class IRefCount; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetVisibility(bool);  // 0x00810590
+};
+struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
+    void RemoveAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f6210
+};
 FeedEntry* FeedRangeAssign(FeedEntry*, FeedEntry*, FeedEntry*);  // 0x00660d70
 FeedEntry* FeedUninitCopy(FeedEntry*, FeedEntry*, FeedEntry*);  // 0x00660b30
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -405,7 +412,6 @@ struct AnimTarget {    // temporary animation target; its inlined dtor resets tw
     ~AnimTarget() { vtbl = g_animTargetVtbl; vtbl2 = g_animTargetVtbl2; if (pWin) pWin->Release(); }
 };
 struct cSPUIAnimator_s0065_f970 {
-    void __thiscall RemoveAnimation(IWindow_s0065_f970* win, int channel);                  // 0x007f6210
 };
 float __cdecl GetElapsedSeconds(float duration, int zero);                       // 0x00805080
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindow_s0065_f970* win, float x, float y, float dur);   // 0x007f80d0
@@ -905,7 +911,6 @@ virtual int Release();
     CFLayout* Construct();                               // 0x00810000
     void Init(const CFKey* k, int a, uint32_t key);      // 0x008120d0
     void SetParentWin(CFWin* w, int a, uint32_t key);    // 0x008121b0
-    void SetVisibility(int v);                           // 0x00810590
     CFWin* FindWindowByID(uint32_t id, bool recurse);    // 0x008105b0
     char pad[0x14];
 };
@@ -1162,7 +1167,7 @@ void EventLog::DoMessage()
                 SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)it->mWin, 1.0f);
                 it->mWin->SetLocation(x, y);
             } else {
-                anim->RemoveAnimation(it->mWin, -1);
+                ((cSPUIAnimator*)anim)->RemoveAnimation(it->mWin, -1);
                 if (!(it->mWin->GetFlags() & 0x10)) {
                     AnimTarget t;
                     ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreatePositionTarget(&t, it->mWin, x, y, GetElapsedSeconds(0.5f, 3))), (EA::COM::IRefCount*)it->mWin, 1);
@@ -1183,7 +1188,7 @@ void EventLog::DoMessage()
                 SetWindowScale((UIWindowInterface*)it->mWin, 1.52587890625e-05f);
                 SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)it->mWin, 0.0f);
             } else {
-                anim->RemoveAnimation(it->mWin, -1);
+                ((cSPUIAnimator*)anim)->RemoveAnimation(it->mWin, -1);
                 { AnimTarget t;
                   ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateScaleTarget(&t, it->mWin, 1.52587890625e-05f, GetElapsedSeconds(0.5f, 1))), (EA::COM::IRefCount*)it->mWin, 0); }
                 { AnimTarget t;
@@ -1941,7 +1946,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                         layout.Ctor(nl);
                         layout.p->Init(&k, 1, 0x5b598fa);
                         layout.p->SetParentWin((CFWin*)m6c, 1, 0x5b598fa);
-                        layout.p->SetVisibility(0);
+                        ((cSPUILayout*)layout.p)->SetVisibility(0);
                         h->Index(&k)->Assign(&layout);
                     }
                     w.Assign(layout.p->FindWindowByID(winId, true));

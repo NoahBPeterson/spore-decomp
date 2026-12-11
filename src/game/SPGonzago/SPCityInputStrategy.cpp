@@ -27,6 +27,29 @@ extern "C" char g_14771e0[];
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cTribe; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
+}; }
+namespace SP { struct cSPCreatureCitizen {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetTribe() const;  // 0x00c22f50
+}; }
+namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+    void Restart();  // 0x00571e80
+}; }
+namespace SP { struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
+    void UpdateProperty(unsigned int, EA::ResourceMan::Key const&);  // 0x0060d860
+}; }
+struct GoalVec {  // defined in SPGonzago/_at_00ba0000.cpp
+    char* FindOrAdd(unsigned int*);  // 0x00ba4e60
+};
+namespace Simulator { struct cCityDisplayStrategy {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+    void SetReticlesVisible(unsigned char);  // 0x00ce96b0
+}; }
+struct cToolButton {  // defined in SPGonzago/SPCityInputStrategy.cpp
+    void SetEnabled(bool);  // 0x00e34ea0
+};
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
@@ -141,8 +164,6 @@ struct COps
     void  FUN_00e352c0();                              // 0x00e352c0
     void* FUN_00cf74f0();                              // 0x00cf74f0
     Simulator::cCityDisplayStrategy* FUN_00cf7500();   // 0x00cf7500
-    void  FUN_00e34ea0(void* a);                       // 0x00e34ea0
-    void  FUN_00571e80();                              // 0x00571e80
     u32   FUN_00b2fa60();                              // 0x00b2fa60
     void  FUN_00cf8d70(u32 a);                         // 0x00cf8d70
     void  FUN_00cf7470(u32 a);                         // 0x00cf7470
@@ -527,7 +548,6 @@ struct NounMgr_s00cf_4660 {
     void* GetTerrain();              // 0x00f67d90
 };
 struct Sphere {
-    void* GetEntry(u32* commCtx);    // 0x00ba4e60
 };
 struct Entry8  { u8* Find(u32* sp); };   // 0x00ba4520
 struct Entry20 { u8* Find(u32* sp); };   // 0x00ba4520
@@ -540,7 +560,6 @@ struct ObjA {
     void* FUN_c9d9e0();              // 0x00c9d9e0
 };
 struct ObjB_s00cf_4660 {
-    void* GetTribe();                // 0x00c22f50
 };
 struct Obj9 {
     void Do(void* card);             // 0x00e30d20 Notify
@@ -700,11 +719,9 @@ struct TerrainSphere {
 };
 struct NounMgr {
     TerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
-    int GetPlayerEmpireOrMinus1();             // 0x00b1f9d0
     Civilization* GetPlayerCivilization();     // 0x00b25fb0
 };
 struct BanOwner {                              // object at civStrategy+0xec
-    void Func_CE96B0(int flag);                // 0x00ce96b0
 };
 struct CivModeStrategy {
     char pad[0xec];
@@ -972,7 +989,6 @@ struct cSpeciesProfile {
     SpeciesProfileKey mKey;                                // +0x504
 };
 struct cPollinator {
-    void UpdateProperty(uint32_t propertyId, const SpeciesProfileKey* key);   // 0x0060d860
 };
 cPollinator* __cdecl FUN_0067cb30();                       // 0x0067cb30
 struct cAppGlobal {
@@ -1331,7 +1347,7 @@ void cCityInputStrategy::FUN_00cf1500(u32 param_1)
 {
     if (SP::GetCurrentGameMode() == 0x01654c04u)
     {
-        MOPS(mFielde4)->FUN_00e34ea0((void*)param_1);
+        ((cToolButton*)MOPS(mFielde4))->SetEnabled((void*)param_1);
         MOPS(SP::CivModeStrategy())->FUN_00cf7500()->SetVisibility(param_1);
     }
 }
@@ -1492,7 +1508,7 @@ void cCityInputStrategy::FUN_00cf1810(void* param_1, u8 param_2)
     }
     else
     {
-        MOPS(&mFieldc0)->FUN_00571e80();
+        ((EA::Stopwatch*)MOPS(&mFieldc0))->Restart();
         if (param_1)
         {
             u32 r = ((u32 (__thiscall*)(void*, u32))VT(param_1)[0x0c / 4])(param_1, 0xed7fc07);
@@ -1954,7 +1970,7 @@ void CityInputStrategy_s00cf_2fd0::ToggleTribeBanning()
         return;
     }
     mBanId = -1;
-    GetCivModeStrategy()->GetBanOwner()->Func_CE96B0(1);
+    ((Simulator::cCityDisplayStrategy*)GetCivModeStrategy()->GetBanOwner())->SetReticlesVisible(1);
     mBanMode = 1;
     Func_CF2B70();
     ToggleTribeBanMode(1);
@@ -1970,7 +1986,7 @@ void CityInputStrategy_s00cf_2fd0::ToggleCityBanning()
         return;
     }
     mBanId = -1;
-    GetCivModeStrategy()->GetBanOwner()->Func_CE96B0(1);
+    ((Simulator::cCityDisplayStrategy*)GetCivModeStrategy()->GetBanOwner())->SetReticlesVisible(1);
     mBanMode = 2;
     Func_CF2D60();
     FUN_00e099d0(1);
@@ -2060,10 +2076,10 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     }
 
     case 0x37e95bb:
-        if (mp10c->GetPlaced()->Func_BD7FC0(((NounMgr*)SP::NounManager())->GetPlayerEmpireOrMinus1())) {
+        if (mp10c->GetPlaced()->Func_BD7FC0(((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID())) {
             ((CStub*)SP::NounManager()->GetPlayerCivilization())->FUN_00bf03e0(
                 (CivObject*)(mp10c->GetPlaced()),
-                mp10c->GetPlaced()->Func_BE9250(((NounMgr*)SP::NounManager())->GetPlayerEmpireOrMinus1()));
+                mp10c->GetPlaced()->Func_BE9250(((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID()));
             ((SP::cPlayer_s00c7_7380*)SP::NounManager()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x52da1f7);
         }
         cSPPieMenu_HideUTFMenu(1);
@@ -2495,7 +2511,7 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos)
     cSimSingleton::Instance()->Func_AE37C0(10, gSelectionPoint);
 
     void* profile = ((SP::cCivilization_s00be_eb70*)NounManager_s00cf_3bf0()->GetPlayerCivilization())->GetSpeciesProfile();
-    FUN_0067cb30()->UpdateProperty(0x3d1afc95, &((cSpeciesProfile*)profile)->mKey);
+    ((SP::cPollinator*)FUN_0067cb30())->UpdateProperty(0x3d1afc95, &((cSpeciesProfile*)profile)->mKey);
     ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(gAppNameTag);
     return true;
 }
@@ -2913,7 +2929,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
             u32 commCtx;
             commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
             void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
-            void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
+            void* node = ((GoalVec*)((char*)terrain + 0x11c0))->FindOrAdd(&commCtx);
             sp = ((ScanObj*)v1)->FUN_c0bc00();
             u8* slot = ((Entry8*)((char*)node + 8))->Find(sp);
             *slot = 1;
@@ -2929,7 +2945,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
             u32 commCtx;
             commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
             void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
-            void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
+            void* node = ((GoalVec*)((char*)terrain + 0x11c0))->FindOrAdd(&commCtx);
             sp = (u32*)((void*(__fastcall*)(void*))(*(void***)sub)[0x98 / 4])(sub);
             u8* slot = ((Entry38*)((char*)node + 0x38))->Find(sp);
             *slot = 1;
@@ -2947,7 +2963,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
                 void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
-                void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
+                void* node = ((GoalVec*)((char*)terrain + 0x11c0))->FindOrAdd(&commCtx);
                 sp = (u32*)((void*(__fastcall*)(void*))(*(void***)sub)[0x98 / 4])(sub);
                 u8* slot = ((Entry20*)((char*)node + 0x20))->Find(sp);
                 *slot = 1;
@@ -2967,7 +2983,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
                 void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
-                void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
+                void* node = ((GoalVec*)((char*)terrain + 0x11c0))->FindOrAdd(&commCtx);
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
                 void* r = FUN_00ba58e0(obj, 1);
@@ -2985,7 +3001,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
                 void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
-                void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
+                void* node = ((GoalVec*)((char*)terrain + 0x11c0))->FindOrAdd(&commCtx);
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
                 void* r = FUN_00ba58e0(obj, 1);
@@ -2995,7 +3011,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
     }
 
     if (v5 != 0) {
-        void* obj = ((ObjB_s00cf_4660*)v5)->GetTribe();
+        void* obj = ((SP::cSPCreatureCitizen*)v5)->GetTribe();
         if (obj != 0) {
             u32* sp = (u32*)((void*(__fastcall*)(void*))(*(void***)obj)[0x4c / 4])(obj);
             u32 key = (u32)sp;
@@ -3003,7 +3019,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
                 void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
-                void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
+                void* node = ((GoalVec*)((char*)terrain + 0x11c0))->FindOrAdd(&commCtx);
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
                 void* r = FUN_00ba58e0(obj, 1);
@@ -3021,7 +3037,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u32 commCtx;
                 commCtx = (u32)((StarRec*)((char*)planet + 0x13c))->GetCommContext();
                 void* terrain = ((NounMgr_s00cf_4660*)SP::NounManager())->GetTerrain();
-                void* node = ((Sphere*)((char*)terrain + 0x11c0))->GetEntry(&commCtx);
+                void* node = ((GoalVec*)((char*)terrain + 0x11c0))->FindOrAdd(&commCtx);
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
                 void* r = FUN_00ba58e0(obj, 1);

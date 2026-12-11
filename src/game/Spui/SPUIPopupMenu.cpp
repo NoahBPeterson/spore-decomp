@@ -11,6 +11,10 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWin/IWindow.h"
 #include "cSPUILayout.h"
+namespace SP { class cPropertyList; }
+namespace SP { namespace Pollen { struct PropChangeNotifier {  // defined in SPGonzago/SPProcLevelGen.cpp
+    bool Notify(SP::cPropertyList*);  // 0x006237d0
+}; } }
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 float CeilToFloat(float);  // 0x0083ce70
@@ -315,7 +319,6 @@ struct MenuSizeMeasurer {
 };
 
 struct CopyHelper {
-  void DoCopy(void*);
 };
 extern CopyHelper kPopupMenuCopyHelper; // 0x01546030
 
@@ -1005,7 +1008,7 @@ char cSPUIPopupMenuItemWin::OnMouseUp(float a1, float a2, int a3, int a4) {
     }
   }
   char r = WinButtonOnMouseUp(a1, a2, a3, a4);
-  self->Notify(&args);
+  self->Notify((SP::cPropertyList*)&args);
   return r;
 }
 
@@ -1029,7 +1032,7 @@ void cSPUIPopupMenuWin::OnAttach() {
     old->Release();
   }
   if (pm->GetProperty(0x5c770db7, &mpPropList)) {
-    kPopupMenuCopyHelper.DoCopy(mpPropList);
+    ((SP::Pollen::PropChangeNotifier*)&kPopupMenuCopyHelper)->Notify((SP::cPropertyList*)mpPropList);
   }
 }
 

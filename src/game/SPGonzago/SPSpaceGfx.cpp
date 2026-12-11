@@ -22,6 +22,13 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+namespace SP { class cSPPaletteItem; }
+namespace SP { struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    bool Init(bool);  // 0x007c4dd0
+}; }
 struct cSPVector3;
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
@@ -470,7 +477,6 @@ public:
 };
 class cPlanetSubsystem {
 public:
-    cSpaceTimerOwner* GetTimerOwner();                          // 0x008414c0
 };
 class cTimerOwner {
 public:
@@ -782,7 +788,6 @@ struct AppT {
   virtual void* GetViewB();               // 0x58
 };
 struct PhysWorld {
-  void Init(bool b);                      // 0x007c4dd0 cSPEditorPhysicsWorld::Init
 };
 World* NewWorld();                        // 0x006eea10
 extern PhysWorld g_PhysWorldA;            // 0x015b7844
@@ -934,9 +939,9 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
 
   SP::PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, mProps.AsPPTypeParam());
   InitSub();
-  g_PhysWorldA.Init(false);
-  g_PhysWorldB.Init(false);
-  g_PhysWorldC.Init(false);
+  ((SP::cViewer*)&g_PhysWorldA)->Init(false);
+  ((SP::cViewer*)&g_PhysWorldB)->Init(false);
+  ((SP::cViewer*)&g_PhysWorldC)->Init(false);
   g_SpaceCullNear = 50000.0f;
   g_SpaceCullFar = 200000.0f;
   g_SpaceFov = 90.0f;
@@ -1625,7 +1630,7 @@ void cSPSpaceGfx_s0103_77f0::UpdateForSpaceGame(int nArg)
             cPlanetSubsystem* pPlanet = (cPlanetSubsystem*)cSPLivingUniverse_GetActivePlanet();
             if (pPlanet == 0)
                 return;
-            cSpaceTimerOwner* pTimerOwner = pPlanet->GetTimerOwner();
+            cSpaceTimerOwner* pTimerOwner = ((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem();
             if (pTimerOwner == 0)
                 return;
             pTimerOwner->AddTimer(gSpaceGfxTimerId, gImpostorTimer, gSpaceFadeDelay, 0);

@@ -43,6 +43,13 @@ extern "C" void FUN_00c87630();
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+namespace SP { class cSPPalettePage_s005c_1d70; }
+namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
+namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defined in UTFSpore_Win32/EASharedLibrary.cpp
+    EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>* erase(EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*, EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*);  // 0x005c2170
+}; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
@@ -349,7 +356,6 @@ struct RawPtrVec {
 struct cProperty {
     char      pad00[0x12];
     uint16_t  mType;            // 0x12
-    uint32_t* GetUInt();        // 0x0041ea00
     float*    GetFloat();       // 0x0041ea70
 };
 bool         SP_GetPropertyAsUint32Array(void* pList, uint32_t key, uint32_t& dstCount, void** pDst); // 0x006a0840
@@ -653,7 +659,6 @@ struct InvVec {
     struct Alloc { char* mpName; uint32_t mFlags; } mAllocator;  // 0x0c
     ~InvVec() throw();                                      // 0x005c7f10
     void InsertAt(cSpaceInventoryItem_s00c8_7be0** p, void* v) throw(); // 0x00f14270
-    cSpaceInventoryItem_s00c8_7be0** Erase(cSpaceInventoryItem_s00c8_7be0** first, cSpaceInventoryItem_s00c8_7be0** last); // 0x005c2170
     __forceinline void push_back(cSpaceInventoryItem_s00c8_7be0* p) {
         AutoRefCount<cSpaceInventoryItem_s00c8_7be0> value(p);
         if (mpEnd < mpCapacity) {
@@ -1081,7 +1086,7 @@ void cSpaceInventoryItem::SetPropList(cPropertyList* pPropList)
         SP::GetPropertyAsText((SP::cPropertyList const*)pPropList, 0x4cad19b, (SP::cString*)&mDetailDescription);
         cProperty* pProp;
         if (pPropList->v024(0x1bfc1dee, &pProp) && pProp->mType == 0xa)
-            mItemPosition = *pProp->GetUInt();
+            mItemPosition = *((EA::Variant*)pProp)->GetUint32();
         ParseProp();
     }
 }
@@ -1353,7 +1358,7 @@ bool cSpaceInventory_s00c8_7be0::Read(void* pStream)
     InvVec* pVec = &mInventoryItems;
     cSpaceInventoryItem_s00c8_7be0** pBegin = pVec->mpBegin;
     cSpaceInventoryItem_s00c8_7be0** pEnd = pVec->mpEnd;
-    pVec->Erase(pBegin, pEnd);
+    ((eastl::sp_ref_vector<SP::cSPPalettePage_s005c_1d70>*)pVec)->erase(pBegin, pEnd);
     uint32_t version;
     VObj174_s00c8_7be0* pIo = ((VObj174_s00c8_7be0*)pStream)->v020()->v018();
     EA::IO::ReadInt32(pIo, &version, 1, 0);

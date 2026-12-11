@@ -23,6 +23,22 @@ extern "C" char g_149c67c[];
 #include <new>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct FeedItem;
+struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
+    void FUN_00663350(int);  // 0x00663350
+};
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    FeedItem* FUN_00664610(unsigned int);  // 0x00664610
+};
+struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
+    bool Contains(unsigned int);  // 0x00c772c0
+};
+namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+}; }
+struct cUITimedTooltip {  // defined in SPGonzago/_at_00e30000.cpp
+    void Hide();  // 0x00e36620
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct RBNode;
@@ -710,8 +726,7 @@ public:
     virtual void v000();                                 // +0x00
     virtual void Release();                              // +0x04
     void FUN_006628d0();                                 // 0x006628d0
-    void SetActive(bool bActive);                        // 0x00662920
-    void FUN_00663350(void* pWin);                       // 0x00663350
+    void FUN_00662920(bool);                        // 0x00662920
 };
 void __fastcall FUN_00e0a640(void* sub);             // 0x00e0a640
 void __fastcall FUN_00e0a390(void* sub);             // 0x00e0a390
@@ -826,7 +841,6 @@ public:
 };
 class cLeftPanel {
 public:
-    void Reset();                // 0x00e36620
 };
 class cSelectionManager {
 public:
@@ -853,8 +867,6 @@ public:
 };
 class cToolPlayer {
 public:
-    bool HasGameEventOccurred(uint32_t nEvent);                     // 0x00c772c0
-    bool SignalGameEvent(uint32_t nEvent);                          // 0x00c77bf0
 };
 class cToolNounManager {
 public:
@@ -1101,7 +1113,7 @@ void __thiscall cToolWindow::FUN_0107ae40(void* pWin)
     OnWinProcAdd(pWin);
     if (mFlag40) {
         mTooltip.UpdateTimeoutA();
-        mpFeedList->FUN_00663350(pWin);
+        ((cSPUIFeedList*)mpFeedList)->FUN_00663350(pWin);
     }
 }
 
@@ -1170,7 +1182,6 @@ struct FeedList_s0107_afa0 {
 };
 struct FeedListCategory_s0107_afa0 {
     uint32_t FUN_00664600() const;                             // 0x00664600 Count
-    Elem_s0107_afa0* FUN_00664610(uint32_t index);             // 0x00664610 (thiscall, ret 4)
     void FUN_00666630(int* pCount, void** ppArray);            // 0x00666630 Reserve (thiscall, ret 8)
 };
 struct Widget_s0107_afa0 {
@@ -1191,7 +1202,7 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
         return;
     uint32_t n = src->FUN_00664600();
     for (uint32_t i = 0; i < n; ++i) {
-        Elem_s0107_afa0* e = src->FUN_00664610(i);
+        Elem_s0107_afa0* e = ((cSPUIFeedListCategory*)src)->FUN_00664610(i);
         int count = 0;
         void* arr = 0;
         bool changed = false;
@@ -1336,7 +1347,7 @@ bool cToolsPanelLeft::PopulateLeft(uint32_t nMessage, cToolsEvent* pEvent)
         }
         break;
     case 0x1c:
-        mLeftPanel.Reset();
+        ((cUITimedTooltip*)&mLeftPanel)->Hide();
         break;
     default:
         break;
@@ -1372,7 +1383,7 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
         SP::cString name(0xf5e156f8, 0x60383cf, 0);
         SetTitle(name.c_str());
         mFlag40 = true;
-        mpFeedList->SetActive(true);
+        mpFeedList->FUN_00662920(true);
         void* pListener = (char*)this + 0xc;
         mHandler.mpHandler = SP::MessageServer();
         mHandler.mHandlerArg1 = (uint32_t)pListener;
@@ -1385,8 +1396,8 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
         ((Widget_s0107_afa0*)this)->FUN_0107afa0();
         PopulateRight();
         cToolPlayer* pPlayer = ((cToolNounManager*)SP::NounManager())->GetCurrentPlayer();
-        if (pPlayer && !pPlayer->HasGameEventOccurred(0x65e611d)) {
-            pPlayer->SignalGameEvent(0x65e611d);
+        if (pPlayer && !((cHashTableD*)pPlayer)->Contains(0x65e611d)) {
+            ((SP::cPlayer_s00c7_7380*)pPlayer)->HasFlagOrInsert(0x65e611d);
             HintKey key;
             key.x = 0x10b45e75;
             key.y = 0xb1b104;

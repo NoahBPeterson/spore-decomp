@@ -55,6 +55,13 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <math.h>
 #include <float.h>
 #include <intrin.h>
+#include "rw/math/fpu/VectorTemplates.h"
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+namespace eastl { struct vector_s004c_d1b0<void*> {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void resize(unsigned int);  // 0x004cd3c0
+}; }
 struct HashStrNode;
 namespace eastl { struct cString8; }
 struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
@@ -280,7 +287,6 @@ struct VecU32 {
     uint32_t* mpCapacity;
     VecU32* Init(unsigned n, const void* alloc);
     void Alloc(unsigned n, const void* alloc);   // 0x004aa350
-    void Resize(uint32_t n);                     // 0x004cd3c0
     void DoInsertValue(uint32_t* pos, const uint32_t* value);  // 0x004558a0
 };
 
@@ -1828,7 +1834,6 @@ Vec10s* Vec10s::Init(unsigned n, const void* value)
 // @ 0x006a5ea0
 struct Fill38Matrix {
     float m[9];
-    void Assign(const float* src);  // 0x0041cb40
 };
 struct Fill38 {
     uint16_t     mZero0;
@@ -1847,7 +1852,7 @@ Vec38b* Vec38b::Init(unsigned n, const void* volatile value)
     tmp.mPosition.y = kDefaultVector3.y;
     tmp.mPosition.z = kDefaultVector3.z;
     tmp.mOne = g_one;
-    tmp.mMatrix.Assign(g_zeroMatrix3);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&tmp.mMatrix)->Assign(g_zeroMatrix3);
     void* b = begin;
     UninitFillN56(b, n, &tmp, value);
     end = (char*)begin + n * 0x38;
@@ -3292,7 +3297,7 @@ bool cPropertyManager::GetPropertyListIDs(unsigned int groupID, eastl::vector<un
     uint32_t count = ((uint32_t(__thiscall*)(void*, void*, void*, uint32_t))VFN(mResourceManager, 0x38))(
         mResourceManager, &local, &req, 0);
 
-    v->Resize(count);
+    ((eastl::vector_s004c_d1b0<void*>*)v)->resize(count);
     for (uint32_t i = 0; i < count; i++)
         v->mpBegin[i] = *(uint32_t*)((char*)local.mpBegin + i * 0xc);
 

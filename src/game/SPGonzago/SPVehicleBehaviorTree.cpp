@@ -59,6 +59,13 @@ float DAT_0169fa70 = 0.0f;   // 0x0169fa70
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+}; }
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    float GetWeaponRange();  // 0x00bfc400
+}; }
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 void* FUN_00dc4ed0(float*, float*, Obj*, Obj*);  // 0x00dc4ed0
@@ -157,7 +164,6 @@ struct Sub {
     Vtbl* mpVtbl;                 // +0x00
     char  IsNearGoal();           // 0xc42e20  SP::cLocomotiveObject::IsNearGoal
     char  Cbfc600();              // 0xbfc600
-    float Cbfc400();              // 0xbfc400
     void* Cc41ec0();              // 0xc41ec0
     void* Cc421f0();              // 0xc421f0
 };
@@ -1512,8 +1518,6 @@ struct cSpatialObject_s00dc_a100 {
     bool Fc42210(float f);                                         // 0x00c42210
 };
 struct cSPTimer_s00dc_a100 {
-    void Restart();                                                // 0x00bc3130
-    uint64_t GetElapsedTime();                                     // 0x00bc3190
 };
 struct cCivilization_s00dc_a100 {
     char    pad[0xc4];
@@ -1995,7 +1999,6 @@ virtual void v54();
     virtual void AddRef();                             // +0x60
     virtual void Release();                            // +0x64
     char pad[0xb1c - 0x508 - 4];
-    float GetStat();                       // 0x00bfc400 (returns 0 when the +0x14 virtual returns 0)
 };
 }
 namespace SP {
@@ -2765,7 +2768,7 @@ float FUN_00dc54e0(Obj* self)
     float dy = p2[1] - y1;
     float dz = p2[2] - z1;
     float dist = sqrtf(dx * dx + (dy * dy + dz * dz));
-    float lim = ((Sub*)&self->mSub508)->Cbfc400();
+    float lim = ((SP::cCombatant*)&self->mSub508)->GetWeaponRange();
     Obj* h = (Obj*)self->mSub34.Cc41ec0();
     float d;
     if (h->mField5c == 0) {
@@ -2803,7 +2806,7 @@ char FUN_00dc5670(Obj* self, void* a1, void* a2, uint32_t flags)
     float dz = q[2] - p[2];
     float dist = sqrtf(dz * dz + (dy * dy + dx * dx));
     float extra = (flags & 0x100) ? DAT_0147c390 : 0.0f;
-    float lim = ((Sub*)&self->mSub508)->Cbfc400() + extra;
+    float lim = ((SP::cCombatant*)&self->mSub508)->GetWeaponRange() + extra;
     if (lim <= dist)
         return 0;
     ((VfnV)self->mSub508.mpVtbl->mSlots[kVt50])(&self->mSub508, target);
@@ -3661,7 +3664,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
                 if (((bB || bSame) && mem->mTime > 3.0f) || iState == 1 || iState == 2) {
                     mem->mTime = 0.0f;
                     ((Simulator::cVehicle_s00ca_75e0*)self)->FUN_00ca80e0(0x13);
-                    civNoun->mTimer128.Restart();
+                    ((SP::cSPTimer*)&civNoun->mTimer128)->Restart();
                     if (((cCity_s00bd_a190*)city)->HasTradePartnerCiv(gd->GetNounID()) == 1) {
                         return AlreadyExists(self, city, "(35) TR: already exists");
                     }
@@ -3701,7 +3704,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
                     PlayEffectAt(0x5bc0bd48, loco->GetPosition());
                     if (loco->IsPlayerControlled()) {
                         cSPTimer_s00dc_a100* timer = &city->mCommTimer;
-                        uint64_t elapsed = timer->GetElapsedTime();
+                        uint64_t elapsed = ((SP::cSPTimer*)timer)->GetElapsedTime();
                         if (elapsed > 40000) {
                             cCivilization_s00dc_a100* civ = city->GetCivilization();
                             Vector4 v;
@@ -3709,7 +3712,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
                             SP::CivModeStrategy()->Fcf9040(city, 0x8b24acc6, 0xaa9a8ed7, loco->GetPosition(), &v, 0, 0);
                             CommManager()->ShowCommEvent(city, city, GetActivePlanet()->mpStarRecord->GetCommContext(),
                                                          0xdbf385bf, 0x26546f31, 0);
-                            timer->Restart();
+                            ((SP::cSPTimer*)timer)->Restart();
                         }
                     }
                     self->Fcaa900();
@@ -4759,7 +4762,7 @@ void cVehicleGroupOrder_s00dc_f2e0::FormationMoveToTargets(int)
             pNew->mpMoveCommandFunc = (void*)FUN_00dc6430;
             AssignRef(pNew->mpTarget, pTarget);
             pNew->mMinDistance = 8.0f;
-            pNew->mMaxDistance = pVehicle->mCombatant.GetStat() * 0.75f;
+            pNew->mMaxDistance = ((SP::cCombatant*)&pVehicle->mCombatant)->GetWeaponRange() * 0.75f;
             cLocomotive_s00dc_f2e0* pLoco = &pVehicle->mLoco;
             pNew->mEntityRadius = pLoco->GetFootprintRadius() + 2.0f;
             pNew->mTimerInterval = 0.1f;
@@ -4970,7 +4973,7 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
             const cSPVector3& b = pSpatial->GetPosition();
             cSPVector3 d = b - a;
             float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-            float reach = pTarget->GetStat() + 5.0f;
+            float reach = ((SP::cCombatant*)pTarget)->GetWeaponRange() + 5.0f;
             if (dist >= reach)
                 continue;
             if (bestDist > dist) {

@@ -17,6 +17,9 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Audio { struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
+    float GetOutputValue(float) const;  // 0x00a1a110
+}; } }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace eastl { class allocator; }
 namespace EA { eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>*, eastl::basic_string<wchar_t, eastl::allocator> const&); }  // 0x0093c570
@@ -453,7 +456,6 @@ struct TagTree
 struct ResponseCurve
 {
     uint8_t pad[0x364];                                  // +0x000 (fixed data array)
-    float GetOutputValue(float x) const;                 // 0x00a1a110 (ret 4)
 };
 struct cAmbienceLayerManager_s00e9_ed80;
 struct IHandler
@@ -1209,8 +1211,8 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
             {
             case 0:
             {
-                float a = mCurveSampleRadius.GetOutputValue(mfSampleRadius);
-                float b = mCurveDistanceBetween.GetOutputValue(mfSampleRadius);
+                float a = ((EA::Audio::ResponseCurve*)&mCurveSampleRadius)->GetOutputValue(mfSampleRadius);
+                float b = ((EA::Audio::ResponseCurve*)&mCurveDistanceBetween)->GetOutputValue(mfSampleRadius);
                 if (mbDirty != 0 || a != mfRingRadius || b != mfRingStep)
                 {
                     mfRingRadius = a;

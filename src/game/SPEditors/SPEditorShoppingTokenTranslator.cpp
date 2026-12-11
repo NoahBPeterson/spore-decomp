@@ -15,6 +15,10 @@
 #include "SP/cStringTokenTranslator.h"
 #include "SP/cString.h"
 #include <intrin.h>
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
@@ -40,7 +44,6 @@ class cEAWString16 {
     mpBegin = 0; mpEnd = 0; mpCap = 0; range_initialize(s);
   }
   void range_initialize(const wchar_t* s);   // 0x00579a90
-  void Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 (eastl::wstring::assign(first, last))
   void Append(const wchar_t* s);                              // 0x005c3d90 (eastl::wstring::append(s))
 };
 class cSPEditorShoppingTokenTranslator : public cStringTokenTranslator {
@@ -132,7 +135,7 @@ void GetDayOfWeekStringStub(int day, cEAWString16* out, bool useResource)
       case 7: text.Load(0x7c6511a1, 0x5b175ee, L"*Saturday*"); break;
     }
     const wchar_t* begin = text.c_str();
-    out->Assign(begin, begin + StringLength(begin));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(begin, begin + StringLength(begin));
     return;
   }
   // the locale numbers its weekdays from Monday == 1; ours count from Sunday == 1
@@ -147,7 +150,7 @@ void GetDayOfWeekStringStub(int day, cEAWString16* out, bool useResource)
   }
   wchar_t name[0x80];
   if (GetLocaleInfoString(0xb, index, name, 0x80, g_1517d44) != -1) {
-    out->Assign(name, name + StringLength(name));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(name, name + StringLength(name));
   }
 }
 

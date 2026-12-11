@@ -19,6 +19,9 @@ extern "C" char g_1400ea4[];
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
 #include "SP/Accessor.h"
+namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+    void Restart();  // 0x00571e80
+}; }
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 namespace EA { namespace Messaging { class IHandler; } }
@@ -49,7 +52,7 @@ enum {
 struct BigInt { int lo; int hi; };
 void QueryPerformanceCounter(BigInt* out);
 
-struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); void Restart(); };
+struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); };
 struct WStrAssignStub { void Assign(unsigned short* a, unsigned short* b); };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
@@ -313,7 +316,7 @@ bool cSPUISearchBox::DoMessage(int unused, int* msg)
   }
   if (msg[2] == 0x18) {
     if (msg[3] == (int)0xd4935a8f) {
-      ((Stopwatch*)((char*)this + 0x18))->Restart();
+      ((EA::Stopwatch*)((char*)this + 0x18))->Restart();
       mSearchMessageSent = false;
       unsigned short* s = (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox);
       char got = 0;

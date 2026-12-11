@@ -37,6 +37,24 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Vector3Vec;
+namespace EA { namespace Internet { class HTTPHeaders; } }
+namespace SP { class cGameData; }
+namespace EA { namespace Internet { struct HTTPRequest {  // defined in SPGonzago/SPClassGetters.cpp
+    EA::Internet::HTTPHeaders& GetHeaders();  // 0x00644a70
+}; } }
+namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
+}; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+struct PathObj_s00c6_7560__g7 {  // defined in SPGonzago/_at_00c60000.cpp
+    void Fn68190(void*);  // 0x00c68190
+};
+struct COrnList {  // defined in SPGonzago/_at_00c60000.cpp
+    void Collect(Vector3Vec*, char*);  // 0x00c688a0
+};
 char PickUpdate(Obj*);  // 0x00efd970
 float f_00eec370(float*, int, int);  // 0x00eec370
 struct XGet;
@@ -96,7 +114,6 @@ extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
 struct Container {                                     // object at g_mgr+0x30
-    void F_00c688a0(void*, char*);   // 0x00c688a0 (element, &flag)
 };
 struct B34Obj { void F_eeff40(); };                    // 0x00eeff40
 extern B34Obj   g_016c7b34obj;    // 0x016c7b34
@@ -498,7 +515,6 @@ struct RectT  { void assign(const void*); };        // 0x00572600 ret 4
 struct PM     { V3* f_b82110(Plane4*, V3*, V3*); };  // 0x00b82110 ret 0xc
 struct SW {                       // EA::Stopwatch at +0xb0
     void ctor(int, int);          // 0x93a560
-    void SetTimeLimit(int, int);  // 0x93a480
 };
 
 struct V4_s00f0_2160 {
@@ -714,7 +730,6 @@ struct RefObj {
     virtual void v0c(int);
 };
 struct NounMgr {
-    void RemoveNoun(void*);           // 0x00b225d0 ret 4
 };
 struct MgrB {
     void f33ce0(int);                 // 0x00b33ce0 ret 4
@@ -771,12 +786,10 @@ struct PL_s00f0_31a0 {
     void f_efebb0(void*);           // 0x00efebb0 ret 4
 };
 struct Vec30_s00f0_31a0 {
-    void add(void*);                  // 0x00c68190 ret 4
     void check(void*, bool*);         // 0x00c688a0 ret 8
     void clear();                     // 0x00c68840
 };
 struct CamObj {
-    float* f_644a70();                // 0x00644a70
     float  f_c37540();                // 0x00c37540
 };
 struct IW {
@@ -976,13 +989,13 @@ char UI::ApplyPlacementEx(void* p)
         char* base = n->p28;
         if (s->b20 == 0) {
             char flag = 0;
-            ((Container*)m->mVec30)->F_00c688a0(base + m->mIndex * 0x34 + 0x1c, &flag);
+            ((COrnList*)m->mVec30)->Collect(base + m->mIndex * 0x34 + 0x1c, &flag);
             if (flag) *(uint32_t*)(base + m->mIndex * 0x34 + 0x30) = 2;
         } else {
             int count = (int)((n->p2c - n->p28) / 0x34);
             for (int i = 0; i < count; i++) {
                 char flag = 0;
-                ((Container*)m->mVec30)->F_00c688a0(base + i * 0x34 + 0x1c, &flag);
+                ((COrnList*)m->mVec30)->Collect(base + i * 0x34 + 0x1c, &flag);
                 if (flag) *(uint32_t*)(base + i * 0x34 + 0x30) = 2;
             }
         }
@@ -1761,7 +1774,7 @@ PL* PL::f02b80()
     *(int*)(s + 0xa8) = 0;
     *(int*)(s + 0xac) = 0;
     sw->ctor(4, 0);
-    sw->SetTimeLimit(0, 0);
+    ((EA::LimitStopwatch*)sw)->SetTimeLimit(0, 0);
     return this;
 }
 
@@ -2050,7 +2063,7 @@ void PL_s00f0_31a0::f03440()
             if ((void*)r == MGR_s00f0_31a0->f28) {
                 r->v64();
             } else {
-                ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->add(r);
+                ((PathObj_s00c6_7560__g7*)((char*)MGR_s00f0_31a0 + 0x30))->Fn68190(r);
                 Big_s00f0_31a0* b = (Big_s00f0_31a0*)f_00eebf80((XGet*)MGR_s00f0_31a0->f4);
                 GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)pGame->f3e8a0(*(void**)b);
                 if (*(uint8_t*)((char*)q + 0x20) == 0) {
@@ -2243,20 +2256,20 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
     ((PL_s00f0_31a0*)g_15ad328)->f03290();
     FUN_00eef4b0((char*)g_mgr + 0x8c);
 
-    { void* n = MGR_s00f0_31a0->f24; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f24) { void* p = MGR_s00f0_31a0->f24; MGR_s00f0_31a0->f24 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f18; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f18) { void* p = MGR_s00f0_31a0->f18; MGR_s00f0_31a0->f18 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f1c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f1c) { void* p = MGR_s00f0_31a0->f1c; MGR_s00f0_31a0->f1c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f20; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f20) { void* p = MGR_s00f0_31a0->f20; MGR_s00f0_31a0->f20 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f14; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f14) { void* p = MGR_s00f0_31a0->f14; MGR_s00f0_31a0->f14 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f28; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f28) { void* p = MGR_s00f0_31a0->f28; MGR_s00f0_31a0->f28 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f2c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f2c) { void* p = MGR_s00f0_31a0->f2c; MGR_s00f0_31a0->f2c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f24; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f24) { void* p = MGR_s00f0_31a0->f24; MGR_s00f0_31a0->f24 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f18; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f18) { void* p = MGR_s00f0_31a0->f18; MGR_s00f0_31a0->f18 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f1c; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f1c) { void* p = MGR_s00f0_31a0->f1c; MGR_s00f0_31a0->f1c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f20; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f20) { void* p = MGR_s00f0_31a0->f20; MGR_s00f0_31a0->f20 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f14; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f14) { void* p = MGR_s00f0_31a0->f14; MGR_s00f0_31a0->f14 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f28; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f28) { void* p = MGR_s00f0_31a0->f28; MGR_s00f0_31a0->f28 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f2c; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f2c) { void* p = MGR_s00f0_31a0->f2c; MGR_s00f0_31a0->f2c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
 
     ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->clear();
 
-    { void* n = MGR_s00f0_31a0->f5c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f5c) { void* p = MGR_s00f0_31a0->f5c; MGR_s00f0_31a0->f5c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f60; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f60) { void* p = MGR_s00f0_31a0->f60; MGR_s00f0_31a0->f60 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f54; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f54) { void* p = MGR_s00f0_31a0->f54; MGR_s00f0_31a0->f54 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f58; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f58) { void* p = MGR_s00f0_31a0->f58; MGR_s00f0_31a0->f58 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f5c; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f5c) { void* p = MGR_s00f0_31a0->f5c; MGR_s00f0_31a0->f5c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f60; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f60) { void* p = MGR_s00f0_31a0->f60; MGR_s00f0_31a0->f60 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f54; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f54) { void* p = MGR_s00f0_31a0->f54; MGR_s00f0_31a0->f54 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f58; if (n) { ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n); if (MGR_s00f0_31a0->f58) { void* p = MGR_s00f0_31a0->f58; MGR_s00f0_31a0->f58 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
 
     if (teardown == 0) {
         IW* app = (IW*)SP::App();
@@ -2271,7 +2284,7 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
                 *(float*)((char*)cam + 0x2c30) = p1[0];
                 *(float*)((char*)cam + 0x2c34) = p1[1];
                 *(float*)((char*)cam + 0x2c38) = p1[2];
-                float* p2 = ((CamObj*)c)->f_644a70();
+                float* p2 = ((EA::Internet::HTTPRequest*)c)->GetHeaders();
                 *(float*)((char*)cam + 0x2c3c) = p2[0];
                 *(float*)((char*)cam + 0x2c40) = p2[1];
                 *(float*)((char*)cam + 0x2c44) = p2[2];

@@ -8,6 +8,13 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct DirtyStateKey;
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void SetB(int, int);  // 0x006bac90
+};
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
@@ -260,7 +267,6 @@ struct XformMsg
     Vector3  mTranslation;
     char     mPad[0x34 - 0x10];
     XformMsg();                                      // 0x00434040
-    void SetPosition(const Vector3* p);              // 0x00571d40 (name guessed)
 };
 struct cIVisualEffect_s00e9_7bf0
 {
@@ -361,7 +367,6 @@ struct cLookTransform
 {
     __declspec(align(16)) char mData[0x38];
     cLookTransform();                                // 0x00409930
-    void Orient(const Vector3* dir, const Vector3* up);   // 0x006bac90 (name guessed)
 };
 struct cModelInstance                                // model with a transform at +8 (name guessed)
 {
@@ -495,7 +500,7 @@ static __forceinline void FaceModelOutward(cCreature_s00e9_7bf0* creature, cMode
         up.x = 0.0f;
         up.y = 0.0f;
         up.z = 1.0f;
-        xf.Orient(&dir, &up);
+        ((XForm2*)&xf)->SetB(&dir, &up);
         ((BasisM*)&xf)->Build((float*)basis);
     }
 }
@@ -892,7 +897,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
         if (have)
         {
             XformMsg msg;
-            msg.SetPosition(mpCreature->GetPosition());
+            ((DirtyState*)&msg)->SetKey(mpCreature->GetPosition());
             mSelectedEffect.mp->SetTransform(&msg);
         }
     }

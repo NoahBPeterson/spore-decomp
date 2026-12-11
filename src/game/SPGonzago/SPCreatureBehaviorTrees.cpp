@@ -30,6 +30,21 @@ using SP::cTribe;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace eastl { struct sp_vector_allocator; }
+struct cSPUISocialRainbow {  // defined in SPGonzago/SPUISocialRainbow.cpp
+    void SetCurrent(int, float);  // 0x00e319d0
+    bool HasAnim(int, char);  // 0x00e31aa0
+    void StartDrain(int, float, float);  // 0x00e32460
+    void Stop(int);  // 0x00e324f0
+    void Mode(int);  // 0x00e31cb0
+};
+struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
+    float func4140(int);  // 0x00c04140
+};
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 void FUN_00d9db30(void*, void*, void*);  // 0x00d9db30
 char* FUN_00d9b7f0(char*, char*, char*);  // 0x00d9b7f0
 cSPCreatureBase* FireTarget(cSPCreatureBase*);  // 0x00d994c0
@@ -258,7 +273,6 @@ virtual void s3f();
     bool   IsAnimFinished(void* h);                       // 0x00c12400 (ret 0x1c)
     uint   InterruptAnim(uint a, int b, int c);           // 0x00c12310
     int    FUN_00c0c1a0();                                // 0x00c0c1a0
-    float  func4140(int a);                               // 0x00c04140 (ret 4)
 };
 struct Loco {
     char pad0[0xc0];
@@ -276,12 +290,8 @@ struct cSPUISocialRainbow {
     void StartFill(int side, int seg, float minRate, float rate, float frac, uint color, int p); // 0x00e33ab0 (ret 0x1c)
 };
 struct SocialWidget {
-    bool  Check0(int a, int b);              // 0x00e31aa0 (ret 8)
     bool  IsBusy();                          // 0x00e31a90 (ret)
     float Get(int a);                        // 0x00e31a30 (ret 4)
-    void  Set(int a, float f);               // 0x00e319d0 (ret 8)
-    void  Fade(int a, float f, float g);     // 0x00e32460 (ret 0xc)
-    void  Clear(int a);                      // 0x00e324f0 (ret 4)
     void  Reset();                           // 0x00e31c90 (ret)
     void  SetNode(int a);                    // 0x00e31cb0 (ret 4)
 };
@@ -1959,7 +1969,6 @@ struct SocialGoal {
 struct SocialGoalRuntime {
     void SetActive(int active);               // 0x00e31a10
     void SetCount(unsigned int count);        // 0x00e31b20
-    void SetValue(int value);                 // 0x00e31cb0
 };
 struct ProposeResult {
     unsigned int mField00;                    // +0x00
@@ -2169,7 +2178,7 @@ virtual void m24();
 virtual void m28();
     virtual void m2c(void*, int, int);
 };
-struct VecErase { void erase(void*, void*); };
+struct VecErase { };
 struct cSPCreatureBase_s00d9_fb20 {
     int  FUN_00c22dc0();                                        // 0x00c22dc0
     int  InterruptAnimation(int nId, int nUnused, int nFlags);  // 0x00c12310
@@ -2192,15 +2201,15 @@ struct X {
 // @ 0x00d9b010
 bool SocialValues::AnyActive()
 {
-    return mpWidget->Check0(1, 1) || mpWidget->Check0(0, 1);
+    return ((cSPUISocialRainbow*)mpWidget)->HasAnim(1, 1) || ((cSPUISocialRainbow*)mpWidget)->HasAnim(0, 1);
 }
 
 // @ 0x00d9b040
 void SocialValues::SetDrainDelay(bool v)
 {
     mbTimerRunning = v;
-    mpWidget->Fade(1, 0.5f, 0.0f);
-    mpWidget->Fade(0, 0.5f, 0.0f);
+    ((cSPUISocialRainbow*)mpWidget)->StartDrain(1, 0.5f, 0.0f);
+    ((cSPUISocialRainbow*)mpWidget)->StartDrain(0, 0.5f, 0.0f);
 }
 
 // @ 0x00d9b090
@@ -2222,7 +2231,7 @@ int cCreatureDisplayStrategy::Drain(Creature* c)
         case 1:
             self->mb40 = 0;
             if (self->mFlags58 & 1) {
-                self->mpWidget38->Clear(0);
+                ((cSPUISocialRainbow*)self->mpWidget38)->Stop(0);
                 self->mb24 = 0;
                 self->mb25 = 0;
             }
@@ -2398,7 +2407,7 @@ void SocialValues::Update(int a0, int a1, Creature* c0, Creature* c1)
                 r = (q > g_f1) ? g_f1 : q;
             }
         }
-        mpWidget->Set(0, r);
+        ((cSPUISocialRainbow*)mpWidget)->SetCurrent(0, r);
     }
     if (c1 != 0 && mHandle1 != 0) {
         float r;
@@ -2413,10 +2422,10 @@ void SocialValues::Update(int a0, int a1, Creature* c0, Creature* c1)
                 r = (q > g_f1) ? g_f1 : q;
             }
         }
-        mpWidget->Set(1, r);
+        ((cSPUISocialRainbow*)mpWidget)->SetCurrent(1, r);
     }
-    if (mpWidget->Check0(0, 0) && c0 != 0) SetGlobalProperty(0xd02c025e, v0);
-    if (mpWidget->Check0(1, 0) && c0 != 0) SetGlobalProperty(0xeb1b600f, v1);
+    if (((cSPUISocialRainbow*)mpWidget)->HasAnim(0, 0) && c0 != 0) SetGlobalProperty(0xd02c025e, v0);
+    if (((cSPUISocialRainbow*)mpWidget)->HasAnim(1, 0) && c0 != 0) SetGlobalProperty(0xeb1b600f, v1);
     (void)a0; (void)a1;
     return;
 }
@@ -2455,7 +2464,7 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
             float frac = (t >= 0.0f) ? t : 0.0f;
             int av = c->FUN_00c0c1a0();
             float dist = FUN_00c03440(*(int*)(av + 0x330)) * *(float*)(av + 0x328) * frac;
-            float total = c->func4140(1) + dist;
+            float total = ((CreatureBase_s00c0_45a0*)c)->func4140(1) + dist;
             NotifyEvent(total);
             ((cPlayer*)((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere())->AddTraitProgress(total, 1);
             int msg[4];
@@ -3313,7 +3322,7 @@ void X::FUN_00d9ff00()
             p = &gDAT_158137c;
         *(float*)(*(int*)(self + 0xc) + 0x2cc) = *p;
     }
-    ((VecErase*)(self + 0x8c))->erase(*(void**)(self + 0x8c), *(void**)(self + 0x90));
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)(self + 0x8c))->erase(*(void**)(self + 0x8c), *(void**)(self + 0x90));
     Rel* r = *(Rel**)(self + 8);
     if (r != 0) {
         *(void**)(self + 8) = 0;
@@ -3365,7 +3374,7 @@ void X::FUN_00da0070(int* param_2)
     }
     if (it != end)
         it = (int*)FUN_00b6f4f0((ARCObj*)(it + 1), (ARCObj*)end, (ARCObj*)it, (IRefLite**)&param_2);
-    ((VecErase*)(self + 0x64))->erase(it, end);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)(self + 0x64))->erase(it, end);
     Poly* p = (Poly*)((VObj*)param_2)->p3(0x4f176642);
     if (p != 0) {
         SP::cSPCreatureCitizen* c = (SP::cSPCreatureCitizen*)p;
@@ -3393,7 +3402,7 @@ void X::FUN_00da0120(int* param_2)
     }
     if (it != end)
         it = (int*)FUN_00b6f4f0((ARCObj*)(it + 1), (ARCObj*)end, (ARCObj*)it, (IRefLite**)&param_2);
-    ((VecErase*)(self + 0x78))->erase(it, end);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)(self + 0x78))->erase(it, end);
     if (*(int*)(self + 0x78) == *(int*)(self + 0x7c))
         ((X*)mgr)->FUN_00bc9b60();
     *(int*)((char*)param_2 + 0xb58) |= 0x20;
@@ -4346,7 +4355,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     self->mResponseTime = goal->mField428;
 
     CreatureEx* partner = (CreatureEx*)(Creature_s00da_3b90*)self->mPartner;
-    runtime->SetValue(((GoalResolver*)SP::SpeciesRelationshipManager())->Resolve(&owner->mPosition, (Creature*)owner, (uint)partner));
+    ((cSPUISocialRainbow*)runtime)->Mode(((GoalResolver*)SP::SpeciesRelationshipManager())->Resolve(&owner->mPosition, (Creature*)owner, (uint)partner));
     runtime->SetActive(1);
 
     NounManager_s00da_3b90* nouns = (NounManager_s00da_3b90*)SP::NounManager();

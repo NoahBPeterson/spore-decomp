@@ -6,6 +6,9 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Window.h"
 #include <intrin.h>
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -17,7 +20,7 @@ class MultiHeapObject_s0095_0bb0 { public:
 }
 namespace EA {
 namespace UTFWin {
-struct MemPoolObj { void Free(void*); };
+struct MemPoolObj { };
 }
 }
 namespace EA {
@@ -37,7 +40,7 @@ void MultiHeapObject_s0095_0bb0::operator_delete(void* p)
         if (alloc) {
             ((void(__thiscall*)(void*, void*, int))((void**)*(void**)alloc)[3])(alloc, p, 0);
         } else {
-            g_pool16c8b44->Free(p);
+            ((MemPool*)g_pool16c8b44)->Release(p);
         }
     }
 }

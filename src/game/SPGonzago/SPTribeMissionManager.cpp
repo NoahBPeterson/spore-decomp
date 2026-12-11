@@ -8,6 +8,10 @@
 #include "SP/cLocalInputState.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cIObjectDatabaseOStream; }
+namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
+}; }
 struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
     bool RemoveMissionCard(void*);  // 0x00e17fb0
     void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200
@@ -102,7 +106,6 @@ struct MissionMgrBase {
 struct cVarListSerializer {
     char mData[0xa14];
     void Ctor(void* obj, void* list, unsigned int sig);     // 0x692f90 (ret 0xc)
-    bool Serialize(void* stream);                           // 0x692900
     bool Read(void* stream);                                // 0x693e10
 };
 void          WriteUint32(void* s, void* p, int a, int b);   // 0x0093aa70
@@ -224,7 +227,7 @@ unsigned char TM::WriteTribe(void* stream)
     cVarListSerializer ser;
     ser.Ctor((char*)this - 8, &gTribeToTribeMissionVarInfo, 0x1a80d26);
     if (b) {
-        if (ser.Serialize(stream))
+        if (((SP::cVarListSerializer*)&ser)->Serialize(stream))
             return 1;
     }
     return 0;

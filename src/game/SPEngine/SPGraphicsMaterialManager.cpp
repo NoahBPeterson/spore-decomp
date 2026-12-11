@@ -20,6 +20,16 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "SP/Accessor.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    int Unlock();  // 0x00922270
+}; } }
+struct StreamCtx {  // defined in SPEngine/_at_006f0000.cpp
+    bool ReadDecls(EA::IO::IStream*, unsigned int, void*);  // 0x006fd5d0
+};
+struct AdapterList {  // defined in SPEngine/_at_00710000.cpp
+    void Remove(void*);  // 0x00714050
+};
 namespace SP { void RegisterInvalidShader(); }  // 0x00713f20
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 void** CopyBackwardWeak14(void**, void**, void**);  // 0x0070ec30
@@ -175,7 +185,6 @@ struct ShaderStateRaw {
 };
 struct FragShaderRaw {
     int Release();                                              // 0x006fd300
-    bool ReadDecls(void* io, uint32_t a, uint32_t version);     // 0x006fd5d0
 };
 struct PtrVecRaw {
     void Shrink(void* first, void* last);                       // 0x0070fa60
@@ -394,19 +403,18 @@ struct HashNodeB { uint8_t mHead[4]; RC3b* mpRef; HashNodeB* mpNext; };
 
 struct MutexView {
     int Lock(const void* params);                               // 0x009221b0
-    int Unlock();                                               // 0x00922270
     void Construct(int a, int b);                               // 0x009222a0 (EA::Thread::Mutex::Mutex)
     void Destroy();                                             // 0x00922130 (EA::Thread::Mutex::~Mutex)
 };
 struct MutexGuard {
     MutexView* m;
     MutexGuard(MutexView* mu) : m(mu) { m->Lock(kMutexParams); }
-    ~MutexGuard() { m->Unlock(); }
+    ~MutexGuard() { ((EA::Thread::Mutex*)m)->Unlock(); }
 };
 struct MutexLock {
     MutexView* mpMutex;
     MutexLock(MutexView& m, const void* pTimeout) { mpMutex = &m; mpMutex->Lock(pTimeout); }
-    ~MutexLock() { mpMutex->Unlock(); }
+    ~MutexLock() { ((EA::Thread::Mutex*)mpMutex)->Unlock(); }
 };
 
 struct RefObj14 {
@@ -617,7 +625,6 @@ struct ArenaHolder { uint8_t mHead[0x18]; Arena* mpArena; };
 struct AutoList {
     AutoList();
     virtual void AddRef();
-    void Add(ResourceRef* r);                                   // 0x00714050
 };
 
 struct MatMap {
@@ -1831,10 +1838,10 @@ bool __fastcall cMaterialManager_HasMaterial(void* self, int, int key, unsigned 
         if (found[0] != *(int*)(vec[1] + vec[2] * 4))
         {
             char c = *(char*)(found[0] + 4);
-            m->Unlock();
+            ((EA::Thread::Mutex*)m)->Unlock();
             return c != 0;
         }
-        m->Unlock();
+        ((EA::Thread::Mutex*)m)->Unlock();
         found[2] = 0;
     }
     else
@@ -2399,7 +2406,7 @@ int32_t MaterialManagerBig::ReadMaterials(Stream* stream, int32_t count, uint32_
                         *pAutoList = l;
                         l->AddRef();
                     }
-                    ((AutoList*)*pAutoList)->Add(res.p);
+                    ((AdapterList*)*pAutoList)->Remove(res.p);
                 }
             }
         }
@@ -2574,7 +2581,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
         } else {
             obj = *(char**)((char*)it[0] + 4);
         }
-        if (!((FragShaderRaw*)obj)->ReadDecls(io, key[1], version))
+        if (!((StreamCtx*)obj)->ReadDecls(io, key[1], version))
             ok = 0;
         char** arr = *(char***)instVec;
         char* old = arr[i];
@@ -2935,7 +2942,7 @@ uint32_t MaterialManagerImpl::GetIDFromCompiledState(uint32_t state, uint32_t id
     } else {
         result = found[1];
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return result;
 }
 
@@ -2958,7 +2965,7 @@ void MaterialManagerImpl::RegisterMaterial(uint32_t key, int nFlags, const uint3
         EntryRef ref(e);
         mRegistered.push_back(ref);
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 
 // @ 0x00713070
@@ -2999,7 +3006,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
     if (!mpResource) {
         if (res)
             res->Release();
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return false;
     }
 
@@ -3011,7 +3018,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
     if (!db->GetStream(&key2, &holder, 1, 6, 1, 0)) {
         if (res)
             res->Release();
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return false;
     }
 
@@ -3022,7 +3029,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
         holder->Release();
         if (res)
             res->Release();
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return false;
     }
 
@@ -3070,7 +3077,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
     holder->Release();
     if (res)
         res->Release();
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return true;
 }
 

@@ -19,6 +19,16 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cTribe; }
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Stop();  // 0x00bc3110
+    void Reset();  // 0x00bc3170
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+}; }
+namespace SP { class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+public:
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace SP { void* GetSpaceRelationshipTuning(); }  // 0x010407c0
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
@@ -232,9 +242,6 @@ public:
 };
 struct cSPTimer {
     uint8_t m18;                  // +0x18 running flag
-    unsigned __int64 GetElapsedTime();     // 0x00bc3190
-    void    Stop();               // 0x00bc3110
-    void    FUN_00bc3170();       // 0x00bc3170
 };
 struct WinTextRef {
     void** m_assign(void* value);       // 0x00b5f950 (ret 4)
@@ -337,7 +344,6 @@ struct MC {
     void* f_00c78450(void* a);                // 0x00c78450  NoteWarEndedWithPlayer
     void* f_00dd8640(uint32_t a, uint32_t b, uint32_t c,
                      uint32_t d, uint32_t e, uint32_t f);  // 0x00dd8640 PostFeedbackEvent
-    void* f_00bfc5f0();                       // 0x00bfc5f0  SetGameDataOwner2 / GetPlayerTribe
     void* f_00fe5430(uint a, int b);          // 0x00fe5430 (ret 8)
     void  f_00c327a0(void* a);                // 0x00c327a0
     void  f_00c32830(void* a);                // 0x00c32830
@@ -1170,7 +1176,7 @@ bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self)
 // @ 0x00c30b40
 bool __fastcall cEmpireHasDemandForTributeExpired(cEmpire* self)
 {
-    float t = (float)self->mRelationshipTimer.GetElapsedTime() * g_fMilliToSeconds;
+    float t = (float)((SP::cSPTimer*)&self->mRelationshipTimer)->GetElapsedTime() * g_fMilliToSeconds;
     return t > *(float*)((char*)SP::GetSpaceRelationshipTuning() + 0x98);
 }
 
@@ -1178,8 +1184,8 @@ bool __fastcall cEmpireHasDemandForTributeExpired(cEmpire* self)
 void __fastcall cEmpireFUN_00c30bb0(cEmpire* self)
 {
     cSPTimer* t = &self->mRelationshipTimer;
-    t->Stop();
-    t->FUN_00bc3170();
+    ((SP::cSPTimer*)t)->Stop();
+    ((SP::cSPTimer*)t)->Reset();
 }
 
 // @ 0x00c30bd0
@@ -1990,7 +1996,7 @@ void __fastcall FUN_00c322f0(void* self, void* dummy, s32 arg)
 void __fastcall FUN_00c32610(void* self, void* dummy)
 {
   (void)dummy;
-  ((cSPTimer*)((char*)self + 0x128))->FUN_00bc3170();
+  ((SP::cSPTimer*)((char*)self + 0x128))->Reset();
   SP::RelationshipManager()->m_d06240(*(u32*)((char*)self + 0x84), SP_PlayerEmpireID(), 0x594afff, 1.0f);
   s32 ufo = *(s32*)((char*)self + 0xb0);
   s32 idx;
@@ -2685,7 +2691,7 @@ void SP::cEmpire_s00c3_3ab0::Destroy()
 {
     if (((MC*)SP::StarManager())->f_00885c90() == (void*)mPoliticalID) {
         void* a = SP::SpaceGameGet();
-        void* b = ((MC*)a)->f_00bfc5f0();
+        void* b = ((SP::cGameNounManager*)a)->GetPlayerTribe();
         ((MC*)b)->f_00fe5430(0xf, 1);
     }
 

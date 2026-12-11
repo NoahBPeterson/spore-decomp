@@ -12,6 +12,11 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace eastl { struct sp_vector_allocator; }
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
@@ -95,7 +100,6 @@ struct VecStub {                    // EASTL vector head (only erase is used her
     void** mpBegin;                 // +0x00
     void** mpEnd;                   // +0x04
     void** mpCapacity;              // +0x08
-    void erase(void** first, void** last);   // 0x00e25bd0 (thiscall, ret 8)
     void AddControllerRef(void** controller);   // 0x007e9350 (thiscall, ret 4)
 };
 struct IMessageServer {             // 0x67dcc0 result
@@ -589,9 +593,9 @@ bool cCameraManager_s007c_6750::Shutdown()
         void* c = mControllersBegin[i];
         if (c) ((void(__thiscall*)(void*))((void**)*(void**)c)[0x14 / 4])(c);
     }
-    ((VecStub*)(void*)&mControllersBegin)->erase(mControllersBegin, mControllersEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)(void*)&mControllersBegin)->erase(mControllersBegin, mControllersEnd);
     mIndexA8 = 0;
-    ((VecStub*)(void*)&mControllersBegin)->erase(mControllersBegin, mControllersEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)(void*)&mControllersBegin)->erase(mControllersBegin, mControllersEnd);
     return true;
 }
 

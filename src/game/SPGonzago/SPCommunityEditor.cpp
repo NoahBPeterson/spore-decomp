@@ -43,6 +43,81 @@ using SP::cSPEditorBudget;
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct cWString;
+namespace SP { class cGameData_s00af_9aa0; }
+struct cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
+    void PushVec308(void*);  // 0x00be1e80
+    void PushVec340(void*, int);  // 0x00be1ef0
+    void* MakeNoun();  // 0x00be1fb0
+};
+namespace SP { namespace cActionCircle_s00af_9aa0 { struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
+    void Reserve(SP::cGameData_s00af_9aa0*);  // 0x00afa030
+    void Clear();  // 0x00afa0a0
+}; } }
+struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
+    float* FUN_00b10200();  // 0x00b10200
+    void FUN_00b10540(float, float, float);  // 0x00b10540
+    float* FUN_00b10260();  // 0x00b10260
+};
+struct cTextHolder {  // defined in SPGonzago/SPPlanetSim.cpp
+    void SetText40(cWString const*);  // 0x00ff14f0
+    void SetText50(cWString const*);  // 0x00ff1510
+};
+namespace SP { struct cSPEditorNaming_s005b_fb90 {  // defined in SPEditors/SPEditorNaming.cpp
+    void Shutdown();  // 0x005bfb90
+}; }
+namespace SP { struct cSPPalette_s005c_53c0 {  // defined in SPEditors/_at_005c0000.cpp
+    void ShutdownChildren();  // 0x005c5c20
+}; }
+namespace SP { struct cSPPaletteUI_s005c_b060 {  // defined in SPEditors/SPEditorPaletteUI.cpp
+    void Shutdown();  // 0x005cba90
+}; }
+namespace SP { struct cSPPaletteSwatch_s005f_2780 {  // defined in SPEditors/SPSwatchStrategies.cpp
+    bool IsItemAvailable();  // 0x005f33c0
+}; }
+namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+    void SetDataSize(int);  // 0x007eb820
+}; }
+struct cSPUILayerManager {  // defined in Spui/SPUILayers.cpp
+    void SetLightingState(unsigned int);  // 0x0080dc50
+};
+struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    void NotifySectionObject();  // 0x00bd9e50
+};
+struct cCity_s00be_6310 {  // defined in SPGonzago/SPCity.cpp
+    void FUN_00be6f40();  // 0x00be6f40
+};
+namespace SP { struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
+    void* GetSpeciesProfile();  // 0x00bef950
+}; }
+struct cSPSimulatorSpaceGame_s00bf_1ba0 {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+    int SpaceTelemetry_Add(unsigned int);  // 0x00bf2100
+};
+struct cCivilization_s00bf_1ba0 {  // defined in SPGonzago/_at_00bf0000.cpp
+    float FUN_00bf2170(int, int);  // 0x00bf2170
+};
+struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
+    void SetUFOKey(int*);  // 0x00c35740
+};
+namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+    void AddToSet(unsigned int const*);  // 0x00c78420
+}; }
+namespace Simulator { struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
+    void FUN_00ca80e0(unsigned int);  // 0x00ca80e0
+}; }
+struct Strat {  // defined in SPGonzago/SPCityModeStrategy.cpp
+    void DoNext(int, char);  // 0x00cfa990
+};
+namespace SP { struct cUIMissionCardPanel {  // defined in SPGonzago/SPUIMissions.cpp
+    void SetCardsVisibility(bool);  // 0x00e14c10
+}; }
+struct cPanel {  // defined in SPGonzago/_at_00e10000.cpp
+    void FUN_00e19010();  // 0x00e19010
+};
+struct cCityMusicEditor_s00ea_0910 {  // defined in SPGonzago/SPAudioCityMusicEditor.cpp
+    void Shutdown();  // 0x00ea13e0
+};
 struct cSPUIAssetBrowserLaunch;
 void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -313,7 +388,6 @@ struct GameTime {
     u32 DecPauseGate(u32 id);            // 0x00b32250
 };
 struct CivObj {
-    float GetCost(u32 a, u32 b);         // 0x00bf2170
 };
 struct CityObj {
     CivObj* GetCivilization();            // 0x00bd9bf0
@@ -529,7 +603,6 @@ public:
 };
 class cEmpire {
 public:
-    void SetUFOKey(const ResourceKey*);                   // 0x00c35740
     const ResourceKey* GetUFOKey();                       // 0x00c326b0
 };
 class cSPGameDataUFO {
@@ -1166,11 +1239,9 @@ struct cIntPairTree {
 struct cCameraCtl {
     uint32_t pad00[4];
     void FUN_00b10340(float a, float b, float c);  // 0x00b10340
-    void FUN_00b10540(float a, float b, float c);  // 0x00b10540
     void GetAnglesA(float* a, float* b, float* c); // 0x00b0f210
     void GetAnglesB(float* a, float* b, float* c); // 0x00b0f240
     void GetTargetOrientation(Quat* out);          // 0x00b137d0
-    float* GetTargetPosition();                    // 0x00b10200
     void FUN_00b13bb0(const V3* target, bool snap); // 0x00b13bb0
 };
 cCameraCtl* GetCameraCtl_s00d0_b090();                        // 0x00b3d280
@@ -1507,11 +1578,10 @@ class cSPUILayout_s00d0_e170 { public:                                      // 0
 };
 struct CursorAttachmentLayout { void SetWindow(IWindow_s00d0_e170* w); };   // 0x008017f0
 CursorAttachmentLayout* FUN_0067cab0();
-class cUIHints { public: uint32_t pad[0x12]; int mState; void UpdateHints(int a, bool b); }; // 0x0067c350
+class cUIHints { public: uint32_t pad[0x12]; int mState; void UpdateHints(char, char); }; // 0x0067c350
 cUIHints* FUN_0067cac0();
 struct cSwatchManager {
     IWindow_s00d0_e170* FUN_0080dc90();
-    void     FUN_0080dc50(uint32_t swatchID);
 };
 cSwatchManager* FUN_0067cad0();
 struct cUnknownCF74 { void FUN_00cf7a30(); };
@@ -1988,13 +2058,13 @@ namespace SP {
 void FUN_00be2440(cCity_s00d0_e170* city, int, int);
 }
 namespace SP {
-struct cUnkB3D3F0 { void FUN_00e19010(); };
+struct cUnkB3D3F0 { };
 }
 namespace SP {
 cUnkB3D3F0* FUN_00b3d3f0();
 }
 namespace SP {
-struct cUnkB3D400 { void FUN_00e14c10(int); };
+struct cUnkB3D400 { };
 }
 namespace SP {
 cUnkB3D400* FUN_00b3d400();
@@ -2236,7 +2306,6 @@ struct cSnapEntry {
     uint32_t pad08;
     Vector3_s00d1_0840 mPosition;    // +0x0c
     void Clear();                       // 0x00afa0a0
-    void Occupy(void* pObject);         // 0x00afa030
 };
 }
 namespace SP {
@@ -2381,7 +2450,6 @@ public:
 namespace SP {
 class cTerrainSphere_s00d1_0840 {
 public:
-    void FUN_00c78420(const ResourceKey_s00d1_0840* pKey);                  // 0x00c78420
     int FUN_00c75420();                                          // 0x00c75420
 };
 }
@@ -2532,11 +2600,9 @@ struct CalleeSet {
     void  FUN_005cb240(void* a);                      // 0x005cb240
     void  FUN_004582b0(void* a);                      // 0x004582b0
     void  FUN_00bdde70(void* a);                      // 0x00bdde70
-    void  FUN_00ea13e0();                             // 0x00ea13e0
     void* FUN_00bef6c0();                             // 0x00bef6c0
     void  FUN_00b10c40(int b);                        // 0x00b10c40
     void  FUN_00b0f210();                             // 0x00b0f210
-    void* FUN_00b10260();                             // 0x00b10260
     void  FUN_00b10340();                             // 0x00b10340
     void  FUN_00b13bb0(void* a, void* b);             // 0x00b13bb0
     void* FUN_00b7f190();                             // 0x00b7f190
@@ -2837,7 +2903,6 @@ class cTerrainSphere_s00d1_30d0 {
 public:
     uint32_t pad[0x10fc / 4];
     int mColors[5];      // +0x10fc
-    void ShowUIHint(uint32_t hintID); // 0x00c77bf0
 };
 }
 namespace SP {
@@ -2883,9 +2948,7 @@ public:
         uint32_t mPoliticalID;    // +0x40
         uint32_t GetPoliticalID() const { return mPoliticalID; }
     } mData;                      // +0x3c
-    void* GetCitizenAudio();      // 0x00bef950
     uint32_t GetModelTypeKey(uint32_t modelType); // 0x00bf9770
-    int CanAffordVehicle(int specialty);          // 0x00bf2100
     void* CreateVehicleFromModelType(uint32_t modelType, const ResourceKey_s00d1_30d0& key); // 0x00bf4b10
 };
 }
@@ -2904,15 +2967,11 @@ public:
     cCivilization_s00d1_30d0* GetCivilization();         // 0x00bd9bf0
     int GetVehicleSpecialty();                // 0x00bd81d0
     Vector3_s00d1_30d0 GetVehicleSpawnPoint(int locomotion); // 0x00bdca30
-    void* CreateBuilding();                   // 0x00be1fb0
-    void AddDecoration(void* pObject);        // 0x00be1e80
-    void AddBuilding(void* pObject, int arg); // 0x00be1ef0
 };
 }
 namespace SP {
 class cCityHallBuildingSet {
 public:
-    void Refresh(); // 0x00be6f40
 };
 }
 namespace SP {
@@ -2954,7 +3013,6 @@ public:
 namespace SP {
 struct tSnapSlot {
     uint32_t data[6];
-    void StartEffect(); // 0x00afa0a0
 };
 }
 namespace SP {
@@ -3019,7 +3077,6 @@ public:
     int mLocomotion;                    // +0xb1c
     int mPurpose;                       // +0xb20
     void SetJustEyeCandy(bool value);   // 0x00c9ecb0
-    void SetSpeedBoost(int value);      // 0x00ca80e0
 };
 }
 namespace SP {
@@ -3072,7 +3129,6 @@ class cSpaceInventory {
 public:
     uint32_t pad[3];
     struct { uint32_t pad[7]; float mValue; }* mpData; // +0x0c
-    void SetMode(int mode);                           // 0x007eb820
 };
 }
 namespace SP {
@@ -3107,7 +3163,6 @@ namespace SP {
 class cCivModeStrategy {
 public:
     void OnVehicleCreated(cVehicle_s00d1_30d0* pVehicle);         // 0x00cf8ec0
-    void DoNextCivTutorial(uint32_t id, int arg);      // 0x00cfa990
 };
 }
 namespace SP {
@@ -3520,7 +3575,6 @@ public:
 namespace SP {
 class cSPPaletteSwatch {
 public:
-    bool          IsItemAvailable();       // 0x005F33C0
     bool          CheckType();             // 0x005F22D0
     cPaletteItem* GetItem();               // 0x005F33F0
 };
@@ -3601,23 +3655,15 @@ struct Any {
   Any* Bce470();                      // 0x00bce470
   void C3f160(void* a);               // 0x00c3f160
   Any* Bd81f0();                      // 0x00bd81f0
-  void Ff14f0(WStr* s);               // 0x00ff14f0
-  void Ff1510(WStr* s);               // 0x00ff1510
   void Be5700(void* vec);             // 0x00be5700
   Any* C71040(int a);                 // 0x00c71040
   void Ff3190(void* a);               // 0x00ff3190
   PtrVec_s00d0_fcc0* Bef6c0();                   // 0x00bef6c0
-  void Bd9e50();                      // 0x00bd9e50
   void Hints_Update();                // 0x0067c350
   void Hints_SetEnabled();            // 0x0067c420
-  void E14c10(int a);                 // 0x00e14c10
   void Cd6e90();                      // 0x00cd6e90
-  void Shutdown5bfb90();              // 0x005bfb90 (cSPEditorNaming::Shutdown)
-  void CityMusicShutdown();           // 0x00ea13e0
   void CityMusicSetVisibility(int v); // 0x00ea0010
   int FindCategoryIndex();            // 0x005ca9c0
-  void PaletteShutdown();             // 0x005cba90
-  void F5c5c20();                     // 0x005c5c20
   void LayoutSetVisibility(int v);    // 0x00810590
   Any* FindWindowByID(unsigned id, int a);   // 0x008105b0
   void DecPauseGate(unsigned id);     // 0x00b32250
@@ -3675,7 +3721,6 @@ struct Slot {                     // SP::cActionCircle::tSlot (0x18 bytes)
   V3   mPos;                      // +0x0c
   int  SlotId();                  // 0x00fcc210 (reads ecx)
   void Clear();                   // 0x00afa0a0
-  void Reserve(cGameData* d);     // 0x00afa030 (ret 4)
 };
 struct ActionCircle {
   char pad0[0x50];
@@ -4535,31 +4580,31 @@ int Editor8FA0::GetVehicleCost(u32 type)
 
     switch (type) {
     case 0x7d433fad:
-        return (int)city->GetCivilization()->GetCost(0, 0);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(0, 0);
     case 0x2a5147a9:
-        return (int)city->GetCivilization()->GetCost(2, 1);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 1);
     case 0x1a4e0708:
-        return (int)city->GetCivilization()->GetCost(2, 2);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 2);
     case 0x1f2a25b6:
-        return (int)city->GetCivilization()->GetCost(1, 1);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(1, 1);
     case 0x2090a11b:
-        return (int)city->GetCivilization()->GetCost(2, 2);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 2);
     case 0x441cd3e6:
-        return (int)city->GetCivilization()->GetCost(0, 2);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(0, 2);
     case 0x449c040f:
-        return (int)city->GetCivilization()->GetCost(1, 2);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(1, 2);
     case 0x8f963dcb:
-        return (int)city->GetCivilization()->GetCost(0, 1);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(0, 1);
     case 0x9ad7d4aa:
-        return (int)city->GetCivilization()->GetCost(1, 0);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(1, 0);
     case 0xbc1041e6:
-        return (int)city->GetCivilization()->GetCost(2, 0);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 0);
     case 0xc0b74287:
-        return (int)city->GetCivilization()->GetCost(2, 0);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 0);
     case 0xc15695da:
-        return (int)city->GetCivilization()->GetCost(2, 1);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 1);
     case 0xf670aa43:
-        return (int)city->GetCivilization()->GetCost(2, 0);
+        return (int)((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 0);
     }
     return 0x19;
 }
@@ -4605,7 +4650,7 @@ void cCommunityEditor_s00d0_91c0::FUN_00d091c0(uint32_t modelType)
 void cCommunityEditor_s00d0_91c0::SetKeyForModelType(uint32_t modelType, const ResourceKey* key)
 {
     if (modelType == 0x98e03c0d) {
-        GetPlayerEmpire_01021300()->SetUFOKey(key);
+        ((cEmpire_s00c3_49e0*)GetPlayerEmpire_01021300())->SetUFOKey((int*)key);
         cSPSimulatorSpaceGame* sim = GetUFOSimulator_00ffbe50();
         cSPGameDataUFO* inv = sim->GetPlayerInventory();
         if (inv) { inv->SetDesiredModel(key, 1); return; }
@@ -5455,7 +5500,7 @@ void cCommunityEditor_s00d0_b090::SetDefaultCamera(bool b)
         cam->FUN_00b10340(angles.x, phi, dist);
         if (b) {
             cam->GetAnglesA(&angles.x, &q1.x, &q2.x);
-            cam->FUN_00b10540(angles.x, angles.y, angles.z);
+            ((cTerrainCameraController_s00b1_0200*)cam)->FUN_00b10540(angles.x, angles.y, angles.z);
         }
     }
 }
@@ -5526,7 +5571,7 @@ int cCommunityEditor_s00d0_b090::GetIndexOfClosestSnapPoint(void* a, void* snapP
             cCameraCtl* cam = GetCameraCtl_s00d0_b090();
             Quat orient;
             cam->GetTargetOrientation(&orient);
-            float dist = PlanetModel()->DistanceBetweenPoints((const V3*)cam->GetTargetPosition(),
+            float dist = PlanetModel()->DistanceBetweenPoints((const V3*)((cTerrainCameraController_s00b1_0200*)cam)->FUN_00b10200(),
                                                               (const V3*)&orient);
             maxDist = zoom * dist;
         }
@@ -5961,7 +6006,7 @@ void SP::cCommunityEditor_s00d0_def0::HandleSwatchRolloverOff(SP::cSPSwatchPlann
     } else {
         if (second == 0)
             return;
-        if (!second->IsItemAvailable())
+        if (!((SP::cSPPaletteSwatch_s005f_2780*)second)->IsItemAvailable())
             return;
         if (!second->CheckType())
             return;
@@ -6024,7 +6069,7 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
 {
     SP::g_pCommunityEditor = this;
     mpWinSwatchRoot = FUN_0067cad0()->FUN_0080dc90();
-    FUN_0067cad0()->FUN_0080dc50(id("SwatchDefault"));
+    ((cSPUILayerManager*)FUN_0067cad0())->SetLightingState(id("SwatchDefault"));
 
     mbEffectsDirty = false;
     if (mActivationMode != 1)
@@ -6133,9 +6178,9 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             }
             city->FUN_00bd7f30();
             SP::FUN_00be2440(city, 0, 0);
-            SP::FUN_00b3d3f0()->FUN_00e19010();
+            ((cPanel*)SP::FUN_00b3d3f0())->FUN_00e19010();
             if (SP::FUN_00b3d400())
-                SP::FUN_00b3d400()->FUN_00e14c10(0);
+                ((SP::cUIMissionCardPanel*)SP::FUN_00b3d400())->SetCardsVisibility(0);
 
             if (!mCityMusicEditor) {
                 mCityMusicEditor = new ("Editor", 0, 0, 0, 0) SP::cCityMusicEditor();
@@ -6449,7 +6494,7 @@ int CE_s00d0_fcc0::StartObjectPlacement(Any* obj)
     slotIndex = -1;
   actionCircle->mSlots[slotIndex].Clear();
   ResetPlacement();
-  actionCircle->mSlots[slotIndex].Reserve((cGameData*)FUN_00ae66d0(placementObj));
+  ((SP::cActionCircle_s00af_9aa0::tSlot*)&actionCircle->mSlots[slotIndex])->Reserve((SP::cGameData_s00af_9aa0*)((cGameData*)FUN_00ae66d0(placementObj)));
   slotA = slotIndex;
   slotB = slotIndex;
   RebuildPlacement();
@@ -6524,7 +6569,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
         for (i = 0; i < n; i++) {
           Any* e = civ->Bef6c0()->b[i];
           if (e != 0)
-            e->Bd9e50();
+            ((cCity_s00bd_91e0*)e)->NotifySectionObject();
         }
       }
     }
@@ -6545,7 +6590,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
   GetHints(0, 1)->Hints_Update();
   GetHints(effByte, 1)->Hints_SetEnabled();
   if (paletteUI != 0) {
-    paletteUI->Shutdown5bfb90();
+    ((SP::cSPEditorNaming_s005b_fb90*)paletteUI)->Shutdown();
     Any* p = paletteUI;
     if (p != 0) {
       paletteUI = 0;
@@ -6559,7 +6604,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
     editorUIvft = 0;
   }
   if (ring != 0) {
-    ring->CityMusicShutdown();
+    ((cCityMusicEditor_s00ea_0910*)ring)->Shutdown();
     Any* p = ring;
     if (p != 0) {
       ring = 0;
@@ -6587,15 +6632,15 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
         void* sub = q->sub34;
         {
           WStr s((const wchar_t*)VCALL0(void*, sub, 4));
-          w->Ff14f0(&s);
+          ((cTextHolder*)w)->SetText40((cWString const*)&s);
         }
         {
           WStr s((const wchar_t*)VCALL0(void*, sub, 0xc));
-          w->Ff1510(&s);
+          ((cTextHolder*)w)->SetText50((cWString const*)&s);
         }
       }
       if (reasonArg == 0 && FUN_00b3d400_s00d0_fcc0() != 0)
-        FUN_00b3d400_s00d0_fcc0()->E14c10(1);
+        ((SP::cUIMissionCardPanel*)FUN_00b3d400_s00d0_fcc0())->SetCardsVisibility(1);
       {
         Any** pc = vec.mpBegin;
         Any** pe = vec.mpEnd;
@@ -6643,7 +6688,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
     D0cec0();
     if (selected != 0) {
       categoryIndex = selected->FindCategoryIndex();
-      selected->PaletteShutdown();
+      ((SP::cSPPaletteUI_s005c_b060*)selected)->Shutdown();
       Any* p = selected;
       if (p != 0) {
         selected = 0;
@@ -6656,7 +6701,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
       VCALL0(void, p, 4);
     }
     if (manip != 0) {
-      manip->F5c5c20();
+      ((SP::cSPPalette_s005c_53c0*)manip)->ShutdownChildren();
       Any* p = manip;
       if (p != 0) {
         manip = 0;
@@ -6719,8 +6764,8 @@ void CE_s00d0_fcc0::HandleSwapObject()
     PlanetModel_s00d0_fcc0()->DirectionToSurfacePosition(&out, &pos);
   }
   *swapMap.FindOrAdd(swapObject) = out;
-  actionCircle->mSlots[curSlotIndex].Reserve(
-      (cGameData*)(swapObject ? VCALL1(void*, unsigned, swapObject, 0xb8, 0x17f243b) : 0));
+  ((SP::cActionCircle_s00af_9aa0::tSlot*)&actionCircle->mSlots[curSlotIndex])->Reserve(
+      (SP::cGameData_s00af_9aa0*)((cGameData*)(swapObject ? VCALL1(void*, unsigned, swapObject, 0xb8, 0x17f243b) : 0)));
   swapObject = 0;
   curSlotIndex = -1;
 }
@@ -6773,7 +6818,7 @@ bool cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMe
                 mAnimatedObjectMap[mpSwapObject] = base + offset;
                 mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex].Clear();
             }
-            mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex].Occupy(GetObjectSnapInterface(mpManipulatedObject));
+            ((SP::cActionCircle_s00af_9aa0::tSlot*)((SP::cActionCircle_s00af_9aa0::tSlot*)&mpCurrentSnapLayout->mpEntries[mCurrentSnapPointIndex]))->Reserve((SP::cGameData_s00af_9aa0*)((SP::cGameData_s00af_9aa0*)(GetObjectSnapInterface(mpManipulatedObject))));
             bChanged = true;
         }
     }
@@ -6893,7 +6938,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                     RemoveObjectFromCommunity(mpSwapObject);
                 else if (mOriginalSnapPointIndex != -1 && !bCannotSnap)
                 {
-                    mpCurrentSnapLayout->mpEntries[mOriginalSnapPointIndex].Occupy(GetObjectSnapInterface(mpSwapObject));
+                    ((SP::cActionCircle_s00af_9aa0::tSlot*)((SP::cActionCircle_s00af_9aa0::tSlot*)&mpCurrentSnapLayout->mpEntries[mOriginalSnapPointIndex]))->Reserve((SP::cGameData_s00af_9aa0*)((SP::cGameData_s00af_9aa0*)(GetObjectSnapInterface(mpSwapObject))));
                     Vector3_s00d1_0840 snapTemp;
                     Vector3_s00d1_0840 p = *SnapPointToPlanetIfNecessary(&snapTemp, mpCurrentSnapLayout->mpEntries[mOriginalSnapPointIndex].mPosition, mpSwapObject);
                     mAnimatedObjectMap[mpSwapObject] = p;
@@ -6903,7 +6948,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                     int snapIndex = GetIndexOfClosestSnapPoint(mpCurrentSnapLayout, mpManipulatedObject->GetPosition(), 1, 0);
                     if (snapIndex != -1 && !bCannotSnap)
                     {
-                        mpCurrentSnapLayout->mpEntries[snapIndex].Occupy(GetObjectSnapInterface(mpSwapObject));
+                        ((SP::cActionCircle_s00af_9aa0::tSlot*)((SP::cActionCircle_s00af_9aa0::tSlot*)&mpCurrentSnapLayout->mpEntries[snapIndex]))->Reserve((SP::cGameData_s00af_9aa0*)((SP::cGameData_s00af_9aa0*)(GetObjectSnapInterface(mpSwapObject))));
                         Vector3_s00d1_0840 snapTemp;
                         Vector3_s00d1_0840 p = *SnapPointToPlanetIfNecessary(&snapTemp, mpCurrentSnapLayout->mpEntries[snapIndex].mPosition, mpSwapObject);
                         mAnimatedObjectMap[mpSwapObject] = p;
@@ -6939,7 +6984,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                             key.groupID = 0xaa9a8ed7;
                             cTerrainSphere_s00d1_0840* pSphere = NounManager_s00d1_0840()->GetCurrentTerrainSphere();
                             if (pSphere)
-                                pSphere->FUN_00c78420(&key);
+                                ((SP::cPlayer_s00c7_7380*)pSphere)->AddToSet((unsigned int const*)&key);
                         }
                     }
                 }
@@ -7296,7 +7341,7 @@ void Class12::FUN_00d124e0(void* pArg)
     }
     if (mB208 == 0) {
         if (GlobalManagerC()) {
-            Vec3_s00d1_24e0* w = (Vec3_s00d1_24e0*)SELF(GlobalManagerC())->FUN_00b10260();
+            Vec3_s00d1_24e0* w = (Vec3_s00d1_24e0*)((cTerrainCameraController_s00b1_0200*)SELF(GlobalManagerC()))->FUN_00b10260();
             float v[3];
             v[0] = w->x;
             v[1] = w->y;
@@ -7372,7 +7417,7 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
         if (edi == (void*)2) {
             SELF(this)->FUN_00d099c0(edi);
             if (GlobalManagerC()) {
-                Vec3_s00d1_24e0* w = (Vec3_s00d1_24e0*)SELF(GlobalManagerC())->FUN_00b10260();
+                Vec3_s00d1_24e0* w = (Vec3_s00d1_24e0*)((cTerrainCameraController_s00b1_0200*)SELF(GlobalManagerC()))->FUN_00b10260();
                 float v[3];
                 v[0] = w->x;
                 v[1] = w->y;
@@ -7565,7 +7610,7 @@ void Class12::FUN_00d12fc0()
         }
     }
     if (mpAc) {
-        SELF(mpAc)->FUN_00ea13e0();
+        ((cCityMusicEditor_s00ea_0910*)SELF(mpAc))->Shutdown();
         if (mpAc) {
             void* old = mpAc;
             mpAc = 0;
@@ -7775,7 +7820,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
         if (!pCity)
             return false;
         if (category == 0) {
-            NounManager_s00d1_30d0()->GetCurrentTerrainSphere()->ShowUIHint(0x566493f);
+            ((SP::cPlayer_s00c7_7380*)NounManager_s00d1_30d0()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x566493f);
             if (sVehicleHintShown)
                 return false;
             sVehicleHintShown = true;
@@ -7785,7 +7830,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             pMsg->mSlot = -15;
             MessageServer_s00d1_30d0()->PostMessage(pMsg->mMessageID, pMsg, 0);
         } else if (category == 1) {
-            NounManager_s00d1_30d0()->GetCurrentTerrainSphere()->ShowUIHint(0x566492c);
+            ((SP::cPlayer_s00c7_7380*)NounManager_s00d1_30d0()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x566492c);
             if (SP::GetCurrentGameMode() == SP::kSpaceMode)
                 return false;
             if (sBuildingHintShown)
@@ -7848,7 +7893,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             if (!pCity->GetCityHall())
                 return false;
             pCity->GetCityHall()->SetCityID(pItem->mInstanceID);
-            ((cCityHallBuildingSet*)pCity)->Refresh();
+            ((cCity_s00be_6310*)pCity)->FUN_00be6f40();
             return false;
 
         case 0xfcafd26: { // tribe tool
@@ -7873,7 +7918,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                     cToolSnapSet* pSnapSet = &pTribe->mToolSnapSet;
                     if (pOldTool && pSnapSet) {
                         int slot = pSnapSet->FindSlotIndex(pOldTool->mSpatial.GetSnapLocator());
-                        pSnapSet->mpSlots[slot].StartEffect();
+                        ((SP::cActionCircle_s00af_9aa0::tSlot*)&pSnapSet->mpSlots[slot])->Clear();
                         pTribe->RemoveTool(pOldTool);
                     }
                 }
@@ -7884,7 +7929,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
         case 0x142462a: { // building
             if (!pCity)
                 return false;
-            cBuilding_s00d1_30d0* pBuilding = (cBuilding_s00d1_30d0*)pCity->CreateBuilding();
+            cBuilding_s00d1_30d0* pBuilding = (cBuilding_s00d1_30d0*)((cSPPlanetNoun*)pCity)->MakeNoun();
             if (!pBuilding)
                 return false;
             pObject = &pBuilding->mSpatial;
@@ -7896,7 +7941,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             cursorID = 0x3e81;
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 cSpaceInventory* pInventory = ((cSimulatorSpaceGame*)SP::SpaceGameGet())->GetInventory(0x12);
-                pInventory->SetMode(8);
+                ((SP::cTelemetryItem*)pInventory)->SetDataSize(8);
                 pInventory->mpData->mValue =
                     GetHomeTerrainScore(GetActivePlanet()->mSurface.GetSurfaceData());
             }
@@ -7914,7 +7959,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             pDecor->SetModelProperty(0x2ae5ba7,
                                      pCity->GetCivilization()->GetModelTypeForItem(pItem->mInstanceID));
             pDecor->mbIsBeingPlaced = true;
-            pCity->AddDecoration(pDecor);
+            ((cSPPlanetNoun*)pCity)->PushVec308(pDecor);
             SetManipulatedObject(pObject);
             cursorID = 0x3e83;
             SetObjectSpecificData();
@@ -7927,7 +7972,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 return false;
             if (modelType == (uint32_t)-1)
                 return false;
-            if (!pCity->GetCivilization()->CanAffordVehicle(pCity->GetVehicleSpecialty())) {
+            if (!((cSPSimulatorSpaceGame_s00bf_1ba0*)pCity->GetCivilization())->SpaceTelemetry_Add(pCity->GetVehicleSpecialty())) {
                 MessageServer_s00d1_30d0()->MessageSend(0x2cb6a8f, 0, 0, 0);
                 return false;
             }
@@ -7950,7 +7995,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 cursorID = 0x3e85;
             } else {
                 pObject->SetPosition(pCity->GetVehicleSpawnPoint(pVehicle->mLocomotion));
-                pVehicle->SetSpeedBoost(10);
+                ((Simulator::cVehicle_s00ca_75e0*)pVehicle)->FUN_00ca80e0(10);
                 bSetCursor = false;
             }
             UpdateVehicleList();
@@ -7975,7 +8020,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                     }
                     break;
                 case 1:
-                    CivModeStrategy()->DoNextCivTutorial(0x6d3814ed, 0);
+                    ((Strat*)CivModeStrategy())->DoNext(0x6d3814ed, 0);
                     switch (pVehicle->mPurpose) {
                     case 0: eventID = 0x300602f6; break;
                     case 1: eventID = 0x10d02b2a; break;
@@ -7983,7 +8028,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                     }
                     break;
                 case 2:
-                    CivModeStrategy()->DoNextCivTutorial(0xced8b9d4, 0);
+                    ((Strat*)CivModeStrategy())->DoNext(0xced8b9d4, 0);
                     switch (pVehicle->mPurpose) {
                     case 0: eventID = 0xf5195d53; break;
                     case 1: eventID = 0x1181713f; break;
@@ -7992,7 +8037,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                     break;
                 }
                 PlayVehicleAudio(eventID,
-                                 (char*)NounManager_s00d1_30d0()->GetPlayerCivilization()->GetCitizenAudio() +
+                                 (char*)((SP::cCivilization_s00be_eb70*)NounManager_s00d1_30d0()->GetPlayerCivilization())->GetSpeciesProfile() +
                                      0x504,
                                  pObject->GetModelWorldPosition(), Vector3_s00d1_30d0(0.0f, 0.0f, 0.0f),
                                  NounManager_s00d1_30d0()->GetPlayerCivilization()->mData.GetPoliticalID(), 0, 0);
@@ -8017,10 +8062,10 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                     pNoun->SetCity(pCity);
                     pNoun->mbIsBeingPlaced = true;
                     pObject->SetModelKey(pCity->GetCivilization()->GetModelTypeKey(modelType));
-                    pCity->AddBuilding(pNoun, 0);
+                    ((cSPPlanetNoun*)pCity)->PushVec340(pNoun, 0);
                     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                         cSpaceInventory* pInventory = ((cSimulatorSpaceGame*)SP::SpaceGameGet())->GetInventory(0x11);
-                        pInventory->SetMode(8);
+                        ((SP::cTelemetryItem*)pInventory)->SetDataSize(8);
                         pInventory->mpData->mValue =
                             GetTerrainScore(GetActivePlanet()->mSurface.GetSurfaceData());
                         if (!GetActivePlanet()->IsHomeworld())

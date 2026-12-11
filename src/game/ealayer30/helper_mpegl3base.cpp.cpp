@@ -14,6 +14,10 @@ extern "C" const float    g_imdct36Win[];      // 0x014cb7d0 IMDCT36 windows / t
 #include <intrin.h>
 #include "rw/audio/core/System.h"
 #include <malloc.h>     // _alloca
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+}; } } }
 
 // ---- items of slice s01145d10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float    g_imdct12Coef[];     // 0x014cbab0 IMDCT12 constants
@@ -499,7 +503,6 @@ namespace audio {
 namespace core {
 class System_s0116_efb0 {
 public:
-    void* Alloc(int size, const char* name, int align, int flags);  // 0x0112c820
 };
 }
 }
@@ -2157,7 +2160,7 @@ void cMpegHybridDecoder::Hybrid(int gr, int ch, float* buf)
     __declspec(align(16)) float tmp[0x240 / 4];
 
     if (mpHybridHistory == 0) {
-        mpHybridHistory = (float*)g_audioSystem->Alloc(mChannels * 0x900, "MP3HybridHistory", 0x10, 0);
+        mpHybridHistory = (float*)((rw::audio::core::System*)g_audioSystem)->Alloc(mChannels * 0x900, "MP3HybridHistory", 0x10, 0);
         if (mpHybridHistory == 0) {
             // The original stores a zero dword here (the Alloc result was already 0 in EAX);
             // an integer store keeps the same bytes without touching XMM.

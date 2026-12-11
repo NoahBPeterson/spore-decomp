@@ -6,6 +6,9 @@
 #include "EA/Text/Typesetter.h"
 #include <math.h>
 #include "EA/XHTML/Layout/Page.h"
+struct StackingContext {  // defined in UTFSpore_Win32/_at_008f0000.cpp
+    void CollapseMargin(float);  // 0x008f01b0
+};
 namespace EA { namespace XHTML { namespace Style { class Rule; } } }
 namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
 namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, EA::XHTML::Style::Rule**, unsigned int, EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
@@ -171,7 +174,6 @@ namespace Layout {
 class StackingContext {
 public:
     float ClampWidth(float width);         // 0x008f0240
-    void CollapseMargin(float margin);     // 0x008f01b0
 
     void* mpContextRoot;                   // +0x0
     uint32_t mTypesetter[0x530 / 4];       // +0x4
@@ -1111,7 +1113,7 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
     if (mFloat != kFloatNone)
         sc.mPendingCollapse = 0.0f;
 
-    sc.CollapseMargin(margin.mTop);
+    ((StackingContext*)&sc)->CollapseMargin(margin.mTop);
 
     if (margin.mTop < 0.0f)
         margin.mTop = 0.0f;

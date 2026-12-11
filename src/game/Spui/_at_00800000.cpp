@@ -23,6 +23,12 @@ extern char dv_a[], dv_b[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "cSPUIMessageBox.h"
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    void Shutdown(bool);  // 0x00811ad0
+};
+struct u32vector {  // defined in Spui/SPUIShader.cpp
+    void insert(unsigned int*, unsigned int const&);  // 0x0082f170
+};
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -58,7 +64,6 @@ struct C_800060 { void* ScalarDtor(uint8_t flags); };
 // ---- items of slice s008019f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RCObj { virtual void r0(); virtual void Release(); };
 struct CursorLayout {
-  void Shutdown(bool recursive);
   void* FindWindowByID(uint32_t id, int recursive);
 };
 struct C_802890 { void* f(void* want); };
@@ -428,7 +433,6 @@ struct PtrVec {
     void*  pad14;       // +0x14
     void*  buf[11];     // +0x18 .. 0x44
     void Init() { inlineBuf = (void**)buf; cap = (void**)buf + 11; end = (void**)buf; begin = (void**)buf; }
-    void __thiscall InsertAt(void** pos, void* const* value);              // 0x82f170
     int Count() const { return (int)(end - begin); }
 };
 struct Big3 {
@@ -777,7 +781,7 @@ void* C_802890::f(void* want)
 bool __fastcall Sub_8028e0(void* self)
 {
   if (*(void**)((char*)self + 0x28)) {
-    ((CursorLayout*)((char*)self + 0x10))->Shutdown(true);
+    ((cSPUILayout*)((char*)self + 0x10))->Shutdown(true);
     RCObj* p = *(RCObj**)((char*)self + 0x28);
     if (p) {
       *(void**)((char*)self + 0x28) = 0;
@@ -1241,7 +1245,7 @@ void Big3::FUN_0080bd50(float offset)
             if (slot != 0)
                 *slot = rec;
         } else {
-            list.InsertAt(list.end, (void* const*)&rec);
+            ((u32vector*)&list)->insert(list.end, (void* const*)&rec);
         }
     }
     Win* win = (Win*)layout->FindWindowByID(0x79830aa, 1);
@@ -1298,7 +1302,7 @@ bool Big3::FUN_0080bfb0(float width)
             if (slot != 0)
                 *slot = rec;
         } else {
-            vis.InsertAt(vis.end, (void* const*)&rec);
+            ((u32vector*)&vis)->insert(vis.end, (void* const*)&rec);
         }
     }
 
@@ -1320,7 +1324,7 @@ bool Big3::FUN_0080bfb0(float width)
                 if (slot != 0)
                     *slot = rec;
             } else {
-                group.InsertAt(group.end, (void* const*)&rec);
+                ((u32vector*)&group)->insert(group.end, (void* const*)&rec);
             }
         }
     }
@@ -1477,7 +1481,7 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::ctor(const void* src)
     }
     EA::ResourceMan::Key key((u32)f8, 0x510a95b, (u32)w);
     if (!layout->Init(key, false, 0x5b598fa)) {
-        layout->Shutdown(1);
+        ((cSPUILayout*)layout)->Shutdown(1);
         if (layout) { cSPUILayout* l2 = layout; layout = 0; l2->Release(); }
         flag41c = 0;
     }
@@ -1589,7 +1593,7 @@ void __thiscall InfoVec::Insert(cSPUIInfoLine* pos, const cSPUIInfoLine* val)
 // @ 0x0080cdd0
 void __thiscall cSPUIInfoLineTray::dtor()
 {
-    if (mLayout) mLayout->Shutdown(1);
+    if (mLayout) ((cSPUILayout*)mLayout)->Shutdown(1);
     if (mLayout) {
         cSPUILayout* l = mLayout;
         mLayout = 0;

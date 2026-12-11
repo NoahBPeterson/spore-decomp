@@ -56,6 +56,27 @@ using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct AtomicRefCounted;
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace eastl { class allocator; }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
+};
+namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    float* GetFloat() const;  // 0x0041ea70
+    void Destruct(bool);  // 0x0093db80
+}; }
+struct AtomicRefVector {  // defined in SPGonzago/_at_00420000.cpp
+    void push_back(intrusive_ptr<AtomicRefCounted> const&);  // 0x00420660
+};
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(eastl::basic_string<wchar_t, eastl::allocator> const&);  // 0x0057cb60
+}; }
+namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
+}; }
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
@@ -205,7 +226,7 @@ public:
     bool SendVideoURLInfoToServer();                                    // 0x00637C90
     void FUN_00634af0();                                                // 0x00634AF0
     void FUN_00635350(bool v, int a);                                   // 0x00635350
-    void FUN_00636320(bool v);                                          // 0x00636320
+    void EnablePhotoViewerButton(bool);                                          // 0x00636320
     void FUN_006353e0(bool v);                                          // 0x006353E0
     void FUN_00635380();                                                // 0x00635380
 };
@@ -812,8 +833,6 @@ IMessageServer_s0063_caf0* GetMessageServer_s0063_caf0();   // 0x0067DCC0
 struct cProp {
     char pad12[0x12]; short mType;
     char* GetBool();        // 0x0041E920
-    uint32_t* GetUInt();    // 0x0041EA00
-    float* GetFloat();      // 0x0041EA70
 };
 struct IPropList_s0063_caf0 {
 virtual void p0();
@@ -1489,7 +1508,7 @@ virtual void p9();
 virtual void p10();
     virtual void* v2c(uint32_t key, uint32_t id, void* out);   // +0x2c
 };
-struct Variant_s0063_d9e0 { uint32_t w[4]; uint32_t flags; uint32_t pad[2]; void Destruct_0093db80(bool bFlag); };   // 0x0093db80
+struct Variant_s0063_d9e0 { uint32_t w[4]; uint32_t flags; uint32_t pad[2]; };   // 0x0093db80
 void __fastcall Variant_FromString16(Variant_s0063_d9e0* self, int edx, const void* src, int a, int b, int c,
                                      int d);                                       // 0x93dd80
 void __cdecl Encrypt(void* dst, const void* src);                                  // 0x60bcf0
@@ -1987,7 +2006,6 @@ struct cSPUILayout_s00f0_4140 {
     IWindow_s00f0_4140* FindWindowByID(uint32_t id, bool recurse);                        // 0x008105B0
     void     Shutdown(uint32_t a);                                            // 0x00811AD0
     bool     Init(const EA::ResourceMan::Key_s00f0_4140& key, bool b, uint32_t c);       // 0x008120D0
-    bool     SetParentWin(IWindow_s00f0_4140* w, bool b, uint32_t c);                    // 0x008121B0
 };
 struct Property;
 struct PropertyVtbl {
@@ -2001,8 +2019,6 @@ struct Property {
     uint16_t mnType;                                            // +0x12
     void AddRef() {}
     void Release() { mpVtbl->Release(this); }
-    const float*    GetValueFloat();                            // 0x0041EA70
-    const uint32_t* GetValueUInt();                             // 0x0041EA00
     const bool*     GetValueBool();                             // 0x0041E920
 };
 struct IAppPropsVtbl {
@@ -2252,7 +2268,6 @@ struct Variant
     int mFlags;             // type flags (bit 2 = destructible)
     int mPad[0x0b];
     void Construct(int type, int sub, const void* data, int size, int count);  // 0x93dd80
-    void Destruct(bool free);                                                  // 0x93db80
 };
 struct CPropList { CPropList* init(); };      // 0x6a1c40
 // ---- items of slice s00f05110 end
@@ -2419,7 +2434,6 @@ struct WStr {                   // SP::WString, 16 bytes (eastl string + allocat
     unsigned int   mAllocator;  // +0x0c
     void append(const wchar_t* s);              // 0x005c3d90
     void DeallocateSelf();                      // 0x00933960
-    void F_0057cb60(const WStr& src);           // 0x0057cb60  operator=
 };
 struct CharStr {                // eastl::basic_string<char>, 12 bytes
     char* mBegin;
@@ -2451,7 +2465,6 @@ struct PtrVector {              // vector of smart pointers
     void* mBegin;
     void* mEnd;
     void* mCap;
-    void F_00420660(void** value);              // 0x00420660
 };
 struct TempRef {                // smart-pointer wrapper (one pointer)
     void* mPtr;
@@ -2462,10 +2475,8 @@ struct AutoRef_s00f0_6d40 {                // wrapper around PhotoHandler::m_c4
 };
 struct LimitStopwatch {
     char mData[0x10];
-    void F_0093a480(unsigned int ms, bool b);   // 0x0093a480
 };
 struct Layout_s00f0_6d40 {
-    void* F_008105b0(int id, int flag);         // 0x008105b0
 };
 struct GameTime {
     void F_00b32250(unsigned int id);           // 0x00b32250
@@ -2687,7 +2698,7 @@ void FUN_0063b9a0()
 void cSPPlayModeSubModeMovie::FUN_0063b9f0(bool v)
 {
     mUI->FUN_00635350(v, 0);
-    mUI->FUN_00636320(v);
+    mUI->EnablePhotoViewerButton(v);
     mUI->FUN_006353e0(v);
     mUI->SetEnabled(0x3a8ede4, v);
     if (v) mUI->FUN_00635380();
@@ -2726,7 +2737,7 @@ void cConnectingDialog_s0063_ba50::HandleResults(bool b)
 void cSPPlayModeSubModeMovie_s0063_ba50::Shutdown()
 {
     mUI->FUN_00635350(1, 0);
-    mUI->FUN_00636320(1);
+    mUI->EnablePhotoViewerButton(1);
     mUI->FUN_006353e0(1);
     mUI->SetEnabled(0x3a8ede4, true);
     mUI->FUN_00635380();
@@ -2959,7 +2970,7 @@ void cSPPlayModeSubModeMovie_s0063_ba50::LoadYouTubeCredentials()
 void cSPPlayModeSubModeMovie_s0063_ba50::OnMovieRecorded()
 {
     mUI->FUN_00635350(0, 0);
-    mUI->FUN_00636320(0);
+    mUI->EnablePhotoViewerButton(0);
     mUI->FUN_006353e0(0);
     mUI->SetEnabled(0x3a8ede4, false);
     wchar_t wbuf[0x104];
@@ -3004,15 +3015,15 @@ void cSPPlayModeSubModeMovie_s0063_caf0::FUN_0063caf0(SubModeParams* p)
     if (pl) {
         void* pr;
         if (GetTyped(pl, 0x456f974, 0xd, &pr))
-            mTime = *((cProp*)pr)->GetFloat();
+            mTime = *((EA::Variant*)pr)->GetFloat();
         if (GetTyped(pl, 0x456f975, 10, &pr))
-            mWidth = *((cProp*)pr)->GetUInt();
+            mWidth = *((EA::Variant*)pr)->GetUint32();
         if (GetTyped(pl, 0x456f976, 10, &pr))
-            mHeight = *((cProp*)pr)->GetUInt();
+            mHeight = *((EA::Variant*)pr)->GetUint32();
         if (GetTyped(pl, 0x456f977, 0xd, &pr))
-            mFPS = *((cProp*)pr)->GetFloat();
+            mFPS = *((EA::Variant*)pr)->GetFloat();
         if (GetTyped(pl, 0x456f978, 0xd, &pr))
-            mQuality = *((cProp*)pr)->GetFloat();
+            mQuality = *((EA::Variant*)pr)->GetFloat();
         if (GetTyped(pl, 0x456f979, 1, &pr))
             mAudio = *((cProp*)pr)->GetBool();
     }
@@ -3440,7 +3451,7 @@ void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063dc40()
     Variant_FromString16(&v1, 0, &mYTUsername, 1, 0x10, 9, 0x12);   // 0x93dd80
     ((IPropertyList_s0063_d9e0*)pl)->v14(0x5664bf5, &v1);                   // vtbl[0x14]
     if (v1.flags & 4)
-        v1.Destruct_0093db80(false);
+        ((EA::Variant*)&v1)->Destruct(false);
 
     // 3. Encrypt the password, then publish it as a property.
     NoThrowStr enc;                                              // [esp+0x14] (wstring-shaped temp)
@@ -3449,7 +3460,7 @@ void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063dc40()
     Variant_FromString16(&v2, 0, &enc, 1, 0x10, 9, 0x12);        // 0x93dd80
     ((IPropertyList_s0063_d9e0*)pl)->v14(0x5664bf6, &v2);                   // vtbl[0x14]
     if (v2.flags & 4)
-        v2.Destruct_0093db80(false);
+        ((EA::Variant*)&v2)->Destruct(false);
 
     // 4. Save the credentials through the named save area.
     ISaveArea_s0063_d9e0* sa = (ISaveArea_s0063_d9e0*)SP_GetSaveArea(0x11ac192);                      // 0x6b1f90
@@ -3947,7 +3958,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     mLayout->Init(key, false, 0x5b598fa);
 
     cSPUILayout_s00f0_4140* lay = layout;
-    lay->SetParentWin(lay->FindWindowByID(0xffffffff, true), true, 0x5b598fa);
+    ((cSPUILayout*)lay)->SetParentWin(lay->FindWindowByID(0xffffffff, true), true, 0x5b598fa);
 
     IWindow_s00f0_4140* w = lay->FindWindowByID(0x7916468, true);
     IWindow_s00f0_4140* old38 = mpWin38;
@@ -3979,15 +3990,15 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     if (props) {
         Property* prop;
         if (props->GetProperty(0x456f974, &prop) && prop->mnType == 0xd)
-            mFloat48 = *prop->GetValueFloat();
+            mFloat48 = *((EA::Variant*)prop)->GetFloat();
         if (props->GetProperty(0x456f975, &prop) && prop->mnType == 10)
-            mWidth = *prop->GetValueUInt();
+            mWidth = *((EA::Variant*)prop)->GetUint32();
         if (props->GetProperty(0x456f976, &prop) && prop->mnType == 10)
-            mHeight = *prop->GetValueUInt();
+            mHeight = *((EA::Variant*)prop)->GetUint32();
         if (props->GetProperty(0x456f977, &prop) && prop->mnType == 0xd)
-            mFloat44 = *prop->GetValueFloat();
+            mFloat44 = *((EA::Variant*)prop)->GetFloat();
         if (props->GetProperty(0x456f978, &prop) && prop->mnType == 0xd)
-            mFloat4c = *prop->GetValueFloat();
+            mFloat4c = *((EA::Variant*)prop)->GetFloat();
         if (props->GetProperty(0x456f979, &prop) && prop->mnType == 1)
             mBool50 = *prop->GetValueBool();
         if (props->GetProperty(0x456f97a, &prop) && prop->mnType == 1)
@@ -4121,7 +4132,7 @@ void Movie::SaveUploadSettings()
     ((void (__thiscall*)(void*, int, Variant*))
      ((void**)*(void**)pl)[0x14 / 4])(pl, 0x5664bf5, &v);
     if (v.mFlags & 4)
-        v.Destruct(0);
+        ((EA::Variant*)&v)->Destruct(0);
 
     EaStr enc;
     Encrypt(&enc, (char*)this + 0x9c);
@@ -4131,7 +4142,7 @@ void Movie::SaveUploadSettings()
     ((void (__thiscall*)(void*, int, Variant*))
      ((void**)*(void**)pl)[0x14 / 4])(pl, 0x5664bf6, &v2);
     if (v2.mFlags & 4)
-        v2.Destruct(0);
+        ((EA::Variant*)&v2)->Destruct(0);
 
     void* area = SP_GetSaveArea(0x11ac192);
     if (area != 0)
@@ -4682,7 +4693,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
             if (at)
                 v = ((unsigned int (__thiscall*)(void*))((*(void***)at)[0x20 / 4]))(at);
             RecordEvent2(0xe76c9b4f, v);
-            void* win = m2c->F_008105b0(0x5b5ef50, 1);
+            void* win = ((cSPUILayout*)m2c)->FindWindowByID(0x5b5ef50, 1);
             ((void (__thiscall*)(void*, int, int))((*(void***)win)[0x7c / 4]))(win, 1, 0);
             F_00f044d0();
             return true;
@@ -4822,7 +4833,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
             else
                 ((SPUIMainWin*)0)->OnKeyDown();
         } else {
-            m_f8.F_0093a480(0x1f4, true);
+            ((EA::LimitStopwatch*)&m_f8)->SetTimeLimit(0x1f4, true);
         }
         return false;
     }
@@ -4831,7 +4842,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         tmp.mPtr = p;
         if (p)
             _InterlockedIncrement((volatile long*)((char*)p + 8));
-        m_dc.F_00420660(&tmp.mPtr);
+        ((AtomicRefVector*)&m_dc)->push_back(&tmp.mPtr);
         tmp.F_00576620();
         return false;
     }
@@ -4904,7 +4915,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         F_0041e050(&url, (const wchar_t*)0x13f5c04,
                    (const wchar_t*)((SubMsg*)msg->m10.p)->m0c);
         if (!F_0063d170(&url, &m_a4))
-            m_a4.F_0057cb60(url);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&m_a4)->assign(url);
         g_015f7cf4->m30 = m_a4.mBegin;
         url.DeallocateSelf();
         m_bc = true;

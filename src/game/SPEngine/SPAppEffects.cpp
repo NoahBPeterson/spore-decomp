@@ -6,6 +6,9 @@
 #include "SP/cPropertyList.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/Accessor.h"
+namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
 void FUN_00a817c0(float*, float*, float);  // 0x00a817c0
 void cConfigManagerUnnamedB90(void*);  // 0x007cdb90
 void AbilityRegister();  // 0x007d7f40
@@ -83,7 +86,6 @@ struct GroundCoverProperty {
     char     mValue[0x10];          // 0x00
     uint16_t mFlags;                // 0x10
     uint16_t mType;                 // 0x12 (0xd = float)
-    float*   GetFloat();            // 0x0041ea70
 };
 struct GroundCoverConfig {
     virtual int AddRef();           // slot 0
@@ -185,12 +187,12 @@ void UpdateFromGroundCoverConfig()
     GroundCoverConfig* cfg = sGroundCoverConfig.mpObject;
     if (cfg) {
         if (cfg->GetProperty(0xc5e2ea1b, &prop) && prop->mType == 0xd)
-            kGroundCoverSpawnProb = *prop->GetFloat();
+            kGroundCoverSpawnProb = *((EA::Variant*)prop)->GetFloat();
         cfg = sGroundCoverConfig.mpObject;
     }
     if (cfg) {
         if (cfg->GetProperty(0x352f7423, &prop) && prop->mType == 0xd)
-            kGroundCoverRadius = *prop->GetFloat();
+            kGroundCoverRadius = *((EA::Variant*)prop)->GetFloat();
         cfg = sGroundCoverConfig.mpObject;
     }
     gGroundCoverConfigStamp = cfg->mBaseCount + (cfg->mpParent ? cfg->mpParent->GetModificationCount() : 0);

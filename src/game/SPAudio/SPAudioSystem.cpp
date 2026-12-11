@@ -16,6 +16,12 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+struct cListener {  // defined in SPAudio/SPAudioListener.cpp
+    bool Init();  // 0x00a3c710
+};
+struct VoiceList {  // defined in cmn/system.cpp.cpp
+    void* getOrCreate();  // 0x0112ce00
+};
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
@@ -669,7 +675,6 @@ struct RwDecoderRegistry {
 };
 
 struct RwAudioSystem {
-    RwVoiceList*       GetVoiceList();       // 0x0112ce00
 };
 
 struct SoundObj {
@@ -746,7 +751,6 @@ struct TuningReader {
 
 struct AudioCache : RefCountedObj {
     AudioCache();      // 0x00a3c970
-    void Initialize(); // 0x00a3c710
     uint8_t mData[0x734 - 0x08];
 };
 
@@ -1303,7 +1307,7 @@ void SP::Audio::cAudioSystem::RegisterModules()
 {
     RegisterBuiltInModules();
     if (mpRwAudioSystem) {
-        mpRwAudioSystem->GetVoiceList()->RegisterBuiltIn();
+        ((VoiceList*)mpRwAudioSystem)->getOrCreate()->RegisterBuiltIn();
         ((rw::audio::core::PlugInRegistry_s0112_ce20*)((rw::audio::core::System_s0112_ce20*)mpRwAudioSystem)->GetDecoderRegistry())->RegisterBuiltInPlugIns();
     }
 }
@@ -1494,7 +1498,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
         mpCache = cache;
         if (old) old->Release();
     }
-    mpCache->Initialize();
+    ((cListener*)mpCache)->Init();
 
     if (pCommandLine->FindSwitch(L"nodefaultvox", false, 0, 0) != -1)
         SetGlobalProperty(0x5ac702f0, 0.0f);

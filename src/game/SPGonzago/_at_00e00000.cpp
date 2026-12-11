@@ -21,6 +21,10 @@ extern "C" char g_147f604[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
+namespace eastl { class allocator; }
+namespace SP { struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
+}; }
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -50,7 +54,6 @@ struct cNameProvider {                                        // queried with 0x
 };
 struct WString;                                               // eastl::basic_string<wchar_t>
 struct cSpeciesName {
-    void GetUiName(WString* out);                             // 0x004da330
 };
 struct WString {                                              // eastl::basic_string<wchar_t>
     wchar_t* mBegin;                                          // +0x00
@@ -285,7 +288,7 @@ const wchar_t* __cdecl FUN_00e09b10(cGameObject* obj)
             void* profile = ((cSPCreatureBase*)creature)->GetSpeciesProfile();
             if (profile != 0) {
                 static WString s_Name;
-                ((cSpeciesName*)profile)->GetUiName(&s_Name);
+                ((SP::cSpeciesProfile*)profile)->GetUiName(&s_Name);
                 return s_Name.mBegin;
             }
         }

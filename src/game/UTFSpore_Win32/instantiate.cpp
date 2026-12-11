@@ -16,6 +16,13 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
+struct vector_s0047_3e40<unsigned int, 4> {  // defined in SPGonzago/_at_00470000.cpp
+    unsigned int size() const;  // 0x004746a0
+    void resize(unsigned int, unsigned int const&);  // 0x004746c0
+};
+namespace eastl { struct vector_s004c_d1b0<eastl::pair_s004c_d1b0<int, int>> {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void resize(unsigned int);  // 0x004cd440
+}; }
 void QuickSortCmp(Keyed**, Keyed**, int, unsigned char);  // 0x0050f950
 void InsertionSortSimpleCmp(Keyed**, Keyed**, unsigned char);  // 0x0050fb30
 struct RangeFreeVector {  // defined in SPGonzago/_at_00420000.cpp
@@ -651,7 +658,6 @@ struct SkinVecU32 {
             erase(mpBegin + n, mpEnd);
         }
     }
-    void resizeFill(unsigned int n, const int& fill);                         // 0x004746c0
     void clear() { erase(mpBegin, mpEnd); }
     void Destroy();                                                           // 0x00425990
 };
@@ -687,7 +693,6 @@ struct SkinScratchVec {
     const ScratchInfo& operator[](unsigned int i) const { const ScratchInfo* p = mpBegin + i; return *p; }
     ScratchInfo* erase(ScratchInfo* first, ScratchInfo* last);                // 0x00530c80
     void insert(ScratchInfo* pos, unsigned int n, const ScratchInfo& value);  // 0x004cef00
-    void resizeTC(unsigned int n);                                            // 0x004cd440
     void resize(unsigned int n)                                               // 0x0050da10
     {
         if (n > size()) {
@@ -1867,7 +1872,6 @@ void SkinnerMesh::PackAndRescaleCharts(float padding)
 }
 
 struct VecU32OutSize : eastl::vector<unsigned int, eastl::sp_vector_allocator> {
-    unsigned int size_out() const;                                            // 0x004746a0
 };
 
 // @ 0x0050c6c0
@@ -1890,7 +1894,7 @@ void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
     mTangents.insert(mTangents.end(), other.mTangents.begin(), other.mTangents.end());
     mNonManifoldEdgeIndices.insert(mNonManifoldEdgeIndices.end(), other.mNonManifoldEdgeIndices.begin(), other.mNonManifoldEdgeIndices.end());
 
-    mTCInfos.resizeTC(mTextureCoordinates.size());
+    ((eastl::vector_s004c_d1b0<eastl::pair_s004c_d1b0<int, int>>*)&mTCInfos)->resize(mTextureCoordinates.size());
     ScratchSlots<4>();
     for (unsigned i = 0, tcCount = other.mTCInfos.size(); i < tcCount; i++) {
         mTCInfos.mpBegin[texCoordCount + i].unpacked_idx = other.mTCInfos[i].unpacked_idx + cCount;
@@ -1916,12 +1920,12 @@ void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
         mNonManifoldEdgeIndices.mpBegin[oldVerts + i] = other.mNonManifoldEdgeIndices[i] + startIdx;
 
     if (!other.mTextureCharts.empty()) {
-        mChartBoundaryIndices.resizeFill(newTotalIdx, -1);
+        ((vector_s0047_3e40<unsigned int, 4>*)&mChartBoundaryIndices)->resize(newTotalIdx, -1);
         ScratchSlots<2>();
         mTextureCharts.resize(other.mTextureCharts.size() + cCount);
         for (unsigned j = 0, n = other.mTextureCharts.size(); j < n; j++) {
             SkinChart* c = new("Skinner", 0, 0, 0, 0) SkinChart(*other.mTextureCharts[j]);
-            for (unsigned k = 0; k < static_cast<const VecU32OutSize*>(&c->tri_idxs)->size_out(); k++)
+            for (unsigned k = 0; k < static_cast<const VecU32OutSize*>((vector_s0047_3e40<unsigned int, 4>*)(&c->tri_idxs))->size(); k++)
                 c->tri_idxs[k] += numTris;
             c->iter = c->iter + cCount;
             mTextureCharts.mpBegin[cCount + j] = c;

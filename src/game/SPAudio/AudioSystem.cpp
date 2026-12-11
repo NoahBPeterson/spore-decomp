@@ -66,6 +66,9 @@ using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Audio { struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
+    float GetOutputValue(float) const;  // 0x00a1a110
+}; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
@@ -3836,7 +3839,6 @@ struct ResponseCurve {
     char raw[0x30];
     ResponseCurve();                                                     // 0x00a1aa50
     bool InitFromConfiguration(unsigned hash, IConfig* cfg);             // 0x00a1a9d0
-    float GetOutputValue(float x);                                       // 0x00a1a110
 };
 // ---- items of slice s00a28120 end
 
@@ -7782,7 +7784,7 @@ bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* 
         else {
             ResponseCurve curve;
             if (curve.InitFromConfiguration(0x1e4db1eb, cfg))
-                window = gain * curve.GetOutputValue((dist - p->mfMinDistance) /
+                window = gain * ((EA::Audio::ResponseCurve*)&curve)->GetOutputValue((dist - p->mfMinDistance) /
                                                      (p->mfMaxDistance - p->mfMinDistance));
             else
                 window = *(float*)0x01485720;

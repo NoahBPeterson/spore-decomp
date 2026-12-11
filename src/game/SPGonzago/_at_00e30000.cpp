@@ -31,6 +31,32 @@ using SP::cSPAssetData;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct IWindow;
+namespace EA { namespace COM { class IRefCount; } }
+namespace SP { struct cRenderTargetRectID; }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetVisibility(bool);  // 0x00810590
+};
+namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+    void Restart();  // 0x00571e80
+    void Stop();  // 0x0093a2e0
+}; }
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
+    Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
+};
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0
+}; }
+struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
+    void RemoveAnimation(EA::COM::IRefCount*, unsigned int);  // 0x007f6210
+    bool Empty();  // 0x007f6340
+};
+struct cSPUIRolloverCivRelationship_s00e2_d6a0 {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
+    void ShowRelationshipRollover(IWindow*, int, int);  // 0x00e2d6a0
+};
 void* FUN_00e2e8a0(void*, void*, unsigned int, unsigned int);  // 0x00e2e8a0
 struct cSPUILayout_s0066_afd0;
 struct AnimationStorage;
@@ -111,7 +137,6 @@ public:
 };
 class cSPUIAnimator_s00e2_f6e0 {
 public:
-    void RemoveAnimation(void* pTarget, int nIndex);  // 0x007f6210 (cSPUIAnimator::RemoveAnimation)
     void Update();  // 0x007f63b0 (cSPUIAnimator::Update)
 };
 class cMessageTarget {
@@ -407,7 +432,6 @@ struct Variant {
     unsigned short mType;   // +0x12
     char    mPad14[0x04];
 
-    void SetFloat(const float& v);          // 0x00428060
 };
 // ---- items of slice s00e31670 end
 
@@ -728,7 +752,6 @@ struct IWindow_s00e3_4290 {
     virtual void     v90();
 };
 struct cSPUIRolloverCivRelationship {
-    void ShowRelationshipRollover(int32_t a, int32_t b, int32_t c);   // 0x00e2d6a0
 };
 struct EAKey {
     uint32_t m0;
@@ -809,7 +832,6 @@ struct PaintBase {
     virtual void     v24();
 };
 struct cXform {
-    void Assign(const float* pMatrix);                      // 0x0041cb40
 };
 struct cSwarmTransform {
 };
@@ -897,10 +919,8 @@ class Stopwatch_s00e3_6150 {
 public:
     Stopwatch_s00e3_6150() {}
     Stopwatch_s00e3_6150(int32_t nSource, bool bStart);     // 0x0093a560
-    void Restart();                              // 0x00571e80
     int64_t GetElapsedTime();                    // 0x0093a5e0
     int64_t GetElapsedTimeFloat();               // 0x0093a3a0
-    void SetBoolProperty();                      // 0x0093a2e0
 
     int64_t m_nStart;                            // +0x00
     int64_t m_nStop;                             // +0x08
@@ -914,7 +934,6 @@ public:
     virtual void Release1();                     // +0x04
     virtual void Release2();                     // +0x08
     void Shutdown(uint32_t nFlags);              // 0x00811ad0
-    void SetVisibility(bool bVisible);           // 0x00810590
     bool IsVisible();                            // 0x00810070
     void* FindWindowByID(uint32_t nId, bool bFlag);            // 0x008105b0
     bool SetParentWin(void* pWin, bool bFlag, uint32_t nId);   // 0x008121b0
@@ -927,7 +946,6 @@ public:
 };
 class cSPUIAnimator_s00e3_6150 : public IBase {
 public:
-    bool Empty();                                // 0x007f6340
 };
 class IWinNode {
 public:
@@ -989,7 +1007,6 @@ class cViewer {
 public:
     cViewer* Construct();                        // 0x007c3f70
     bool Init(bool bFlag);                       // 0x007c4dd0
-    void SetRaster(void* pRaster, bool bFlag);   // 0x007c4be0
     void Shutdown();                             // 0x007c4000
 };
 class cBoundingBox {
@@ -1239,7 +1256,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
         if (mnElapsed >= (uint64_t)mnStopHigh) {
             if (mnElapsed != (uint64_t)mnStopHigh || (uint64_t)mnStopLow < mnElapsed) {
                 void* pTarget = GetCardTarget(mpSelectedCard);
-                mpAnimator->RemoveAnimation(pTarget, -1);
+                ((cSPUIAnimator*)mpAnimator)->RemoveAnimation(pTarget, -1);
                 float fDuration = GetElapsedSeconds(mnSlideOutStart, 1, pTarget, 0);
                 void* pAnimation = CreateScaleAnimation(nullptr, pTarget, 0x3f800000, fDuration);
                 ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((AnimationStorage const*)pAnimation, (EA::COM::IRefCount*)pTarget, 0);
@@ -1254,7 +1271,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
         if (mnElapsed >= (uint64_t)mnScaleHigh) {
             if (mnElapsed != (uint64_t)mnScaleHigh || (uint64_t)mnScaleLow < mnElapsed) {
                 void* pTarget = GetCardTarget(mpSelectedCard);
-                mpAnimator->RemoveAnimation(pTarget, -1);
+                ((cSPUIAnimator*)mpAnimator)->RemoveAnimation(pTarget, -1);
                 float fDuration = GetElapsedSeconds(mnRotateStart, 1, pTarget, 2);
                 void* pAnimation = CreateRotationAnimation(nullptr, pTarget, 0, 0x3f800000, 0,
                                                            gRotationAngle, fDuration);
@@ -1279,7 +1296,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
         if (mnElapsed >= (uint64_t)mnZoomHigh) {
             if (mnElapsed != (uint64_t)mnZoomHigh || (uint64_t)mnZoomLow < mnElapsed) {
                 void* pTarget = GetCardTarget(mpSelectedCard);
-                mpAnimator->RemoveAnimation(pTarget, -1);
+                ((cSPUIAnimator*)mpAnimator)->RemoveAnimation(pTarget, -1);
                 WindowAreaVec4 area;
                 SPUIHelpers_GetMainWindowArea(&area);
                 float fDuration = GetElapsedSeconds(mnZoomStart, 1, pTarget, 0);
@@ -1751,7 +1768,7 @@ void F0e31b30(void* unused, unsigned int* raw, Variant* out)
         base = (char*)*raw;
     else
         base = (*(unsigned short*)((char*)raw + 0x12) != 0) ? (char*)raw : 0;
-    out->SetFloat(*(float*)(base + 0x94));
+    ((Variant_s0042_7fd0*)out)->SetFloat(*(float*)(base + 0x94));
 }
 
 // @ 0x00e31b70
@@ -1951,7 +1968,7 @@ void cSPSwatchView::Update(int32_t delta)
         color[2] = 0;
         color[3] = 0x3f800000;
         cXform xform;
-        xform.Assign((const float*)&color[0]);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&xform)->Assign((const float*)&color[0]);
         mpTarget->v20();
         ((SP::cTransform*)&xform)->RotateZ(angle);
         mpTarget->v18();
@@ -2089,7 +2106,7 @@ void AssetSwatchUpdate(void* pWidget)
 // @ 0x00e35290
 void cAssetView::ShowRelationship(int32_t a, int32_t b, bool show)
 {
-    mpRollover->ShowRelationshipRollover(a, b, show == 0);
+    ((cSPUIRolloverCivRelationship_s00e2_d6a0*)mpRollover)->ShowRelationshipRollover(a, b, show == 0);
 }
 
 // @ 0x00e36150
@@ -2145,7 +2162,7 @@ void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a
     cViewer viewer;
     viewer.Construct();
     viewer.Init(false);
-    viewer.SetRaster(&m_pRaster14, true);
+    ((SP::cViewer*)&viewer)->SetRenderTarget(&m_pRaster14, true);
 
     IView* pView = (IView*)pManager->GetView();
     if (pView != nullptr)
@@ -2226,7 +2243,7 @@ void cUITimedTooltip::UpdateTimeoutA()
     if (m_swA.m_nStart == 0)
         return;
     if ((uint64_t)m_swA.GetElapsedTime() > (uint64_t)m_nTimeoutA) {
-        m_pLayout->SetVisibility(true);
+        ((cSPUILayout*)m_pLayout)->SetVisibility(true);
         EA::Stopwatch_s00e3_6150* pSw = &m_swA;
         pSw->m_nStart = 0;
         pSw->m_nStop = 0;
@@ -2241,14 +2258,14 @@ void cUITimedTooltip::UpdateTimeoutB(UIWindowInterface* pWindow)
 
     if (m_swB.m_nStart != 0) {
         if ((uint64_t)m_swB.GetElapsedTime() > (uint64_t)m_nTimeoutB) {
-            m_pLayout->SetVisibility(true);
+            ((cSPUILayout*)m_pLayout)->SetVisibility(true);
             EA::Stopwatch_s00e3_6150* pSw = &m_swB;
             pSw->m_nStart = 0;
             pSw->m_nStop = 0;
             return;
         }
     }
-    m_swA.Restart();}
+    ((EA::Stopwatch*)&m_swA)->Restart();}
 
 // @ 0x00e36620
 void cUITimedTooltip::Hide()
@@ -2257,8 +2274,8 @@ void cUITimedTooltip::Hide()
         return;
     if (!m_pLayout->IsVisible())
         return;
-    m_pLayout->SetVisibility(false);
-    m_swB.Restart();
+    ((cSPUILayout*)m_pLayout)->SetVisibility(false);
+    ((EA::Stopwatch*)&m_swB)->Restart();
 }
 
 // @ 0x00e36650
@@ -2383,7 +2400,7 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bD
         return;
     }
 
-    pTooltip->m_pLayout->SetVisibility(false);
+    ((cSPUILayout*)pTooltip->m_pLayout)->SetVisibility(false);
     pTooltip->m_pWindow->SetFlag(true, false);
     pTooltip->m_pLayout->SetParentWin(nullptr, true, 0x5b598f6);
 
@@ -2471,9 +2488,9 @@ bool cUITimedTooltip::Init(const uint32_t& nKey, uint32_t nId, uint32_t nWidth, 
 bool cUITimedTooltip::UpdateA()
 {    EA::Stopwatch_s00e3_6150& sw = m_sw418;
     bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold430
-        && m_pAnimator458->Empty();
+        && ((cSPUIAnimator*)m_pAnimator458)->Empty();
     if (result) {
-        sw.SetBoolProperty();
+        ((EA::Stopwatch*)&sw)->Stop();
     }
     return result;
 }
@@ -2483,7 +2500,7 @@ bool cUITimedTooltip::UpdateB()
 {    EA::Stopwatch_s00e3_6150& sw = m_sw3f8;
     bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold410;
     if (result) {
-        sw.SetBoolProperty();
+        ((EA::Stopwatch*)&sw)->Stop();
     }
     return result;
 }
@@ -2493,7 +2510,7 @@ bool cUITimedTooltip::UpdateC()
 {    EA::Stopwatch_s00e3_6150& sw = m_sw438;
     bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold450;
     if (result) {
-        sw.SetBoolProperty();
+        ((EA::Stopwatch*)&sw)->Stop();
     }
     return result;
 }

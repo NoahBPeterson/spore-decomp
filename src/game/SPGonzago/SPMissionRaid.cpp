@@ -21,6 +21,16 @@ extern "C" char g_146f688[];
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include "SP/GonzagoSystems.h"
+struct cSPPlayerInventory;
+namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetMissionID() const;  // 0x01030e10
+}; }
+namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
+    void EraseRule(int);  // 0x00b8e7d0
+};
 void ReleaseCreaturePosse(void*);  // 0x0102c0c0
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
@@ -491,7 +501,6 @@ struct cSPMission_s00c5_b9c0 {
   void  InitGeneric();             // 0x00c48e90
   void  Destroy();                 // 0x00c47680
   void* GetTargetPlanet();         // 0x00970b30
-  u32   GetMissionID();            // 0x01030e10
   void  GetText(u32 tag, void* out);            // 0x00c487d0
   u8    GetTagString(u32 tag, void* out);       // 0x00c491c0
   void  HandlerComplete();                      // 0x00c46b80
@@ -684,7 +693,6 @@ class cPlanetRecord_s00c5_c860 { public:
     cCityGroup** mpGroupsEnd;       // +0x160
     cOwnerNoun* GetOwner();                               // 0xb8de30
     cCityGroup* GetGroup(int i);                          // 0xb8dec0
-    void        RemoveBuildingRec(uint32_t id);           // 0xb8e7d0
     int RecCount() const { return (int)(mpRecEnd - mpRecBegin); }
     int GroupCount() const { return (int)(mpGroupsEnd - mpGroupsBegin); }
 };
@@ -919,7 +927,7 @@ namespace SP {
 struct AutoRef  { void operator=(void* p); };                        // 0x00b5f950
 }
 namespace SP {
-struct UFOSim   { void* GetPlayerInventory(); };                     // 0x00a1ad60
+struct UFOSim   { };                     // 0x00a1ad60
 }
 namespace SP {
 struct Combatant{ int GetDamageState(); };                           // 0x008e7f80
@@ -2030,7 +2038,7 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
   (void)dummy;
   ((cSPMission_s00c4_7a10*)self)->OnAccept();
 
-  if (self->b21e != 0 && self->GetMissionID() != 0xbbae6b99) {
+  if (self->b21e != 0 && ((SP::cSPMission*)self)->GetMissionID() != 0xbbae6b99) {
     cPlanet* planet = (cPlanet*)self->GetTargetPlanet();
     *(void**)(*(u32*)0x016e0d08 + 0xc) = planet->p13c;
 
@@ -2252,7 +2260,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
                     float h = rec->health - damage;
                     rec->health = h;
                     if (!(0.0f < h)) {
-                        planet->RemoveBuildingRec(rec->id);
+                        ((cPropertyList*)planet)->EraseRule(rec->id);
                         *pbHaveRec = false;
                     }
                     --n;
@@ -2846,7 +2854,7 @@ bool RaidHandler::HandleMessage_020(uint32_t msg, void* m)
 
     void* c = *(void**)((char*)m + 8);
     int   x = *(int*)((char*)m + 0x10);
-    void* inv = ((UFOSim*)GetUFOSimulator())->GetPlayerInventory();
+    void* inv = ((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
     if (inv) inv = (char*)inv + 0x508; else inv = 0;
     if (x == (int)inv) {
         if (((Combatant*)c)->GetDamageState() == 2) {

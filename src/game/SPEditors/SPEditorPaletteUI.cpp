@@ -23,6 +23,10 @@
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
 #include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
+};
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
@@ -481,7 +485,6 @@ class cSPUILayout_s005c_b060 {
   virtual int AddRef();
   virtual int Release();
   bool Init(const Key_s005c_b060& key, bool visible, uint32_t parentID);        // 0x008120d0
-  void SetParentWin(IWindow_s005c_b060* parent, bool visible, uint32_t parentID);  // 0x008121b0
   IWindow_s005c_b060* FindWindowByID(uint32_t id, bool recursive);              // 0x008105b0
   void Shutdown(bool destroy);                                        // 0x00811ad0
   uint32_t mData[5];
@@ -988,7 +991,7 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
   mInfo = info;
   mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005c_b060();
   if (mLayout->Init(Key_s005c_b060(palette->mImageGroupID, 0x510a95b, 0x40464100), true, 0x5b598fa)) {
-    mLayout->SetParentWin(parent, true, 0x5b598fa);
+    ((cSPUILayout*)mLayout)->SetParentWin(parent, true, 0x5b598fa);
     mWinRoot = mLayout->FindWindowByID(0xffffffff, true);
     if (mWinRoot)
       SPUIHelpers::SetWindowAreaToParent(mWinRoot);

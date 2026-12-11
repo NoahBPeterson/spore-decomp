@@ -16,6 +16,17 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPVector3;
+namespace SP { class cSPEditorLimbJoint_s0048_a4e0; }
+namespace SP { struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
+    void CollectLimbJoints(vector_s0048_a4e0<SP::cSPEditorLimbJoint_s0048_a4e0*>*);  // 0x0048b1e0
+}; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
 struct cSPEditorBlock_s004a_29a0;
 void SnapBlockToSocket(cSPEditorBlock_s004a_29a0*, int, cSPEditorBlock_s004a_29a0*);  // 0x004a29a0
 struct X982;
@@ -106,7 +117,6 @@ struct EditorPlane {
 
 struct EditorMatrix3 {
   float m[9];
-  EditorMatrix3& Assign(const EditorMatrix3& other);  // 0x0041cb40
 };
 
 struct EditorBoundingBox {
@@ -225,7 +235,6 @@ namespace SP {
 class EditorViewer {
  public:
   bool GetWorldRayFromScreenCoords(float x, float y, EditorVec3& origin, EditorVec3& direction);         // 0x007c4730
-  void GetCameraLocationInfo(EditorVec3& position, EditorVec3& direction, int a, int b);                 // 0x007c3d30
 };
 
 class EditorApp {
@@ -349,7 +358,6 @@ class EditorLimbStructure {
   EditorBlock* GetRootBlock();                                           // 0x007f99a0
   BlockRefVector* GetBlocks();                                           // 0x00402ab0
   EditorBlock* GetEndBlock();                                            // 0x0048c700
-  void GetJoints(JointVector& joints);                                   // 0x0048b1e0
   EditorLimbJoint* GetJoint(EditorBlock* block);                         // 0x0048b2c0
   float GetMinHeight();                                                  // 0x0048bca0
   void Attach(EditorBlock* block);                                       // 0x0048a560
@@ -891,7 +899,7 @@ void cSPEditorManipulationLimb::RecalculateLimbMissPlane()
   if (mLimbMissPlanePosition.z > maxHeight)
     mLimbMissPlanePosition.z = maxHeight;
   EditorVec3 cameraPosition, cameraDirection;
-  App()->GetViewer()->GetCameraLocationInfo(cameraPosition, cameraDirection, 0, 0);
+  ((SP::cViewer*)App()->GetViewer())->GetCameraLocationInfo(cameraPosition, cameraDirection, 0, 0);
   EditorVec3 toCamera = -cameraDirection;
   const float& upZ = kSPEditorUpAxis.z;
   float t = fabsf(kSPEditorUpAxis.x * cameraDirection.x + kSPEditorUpAxis.y * cameraDirection.y + upZ * cameraDirection.z);
@@ -948,10 +956,10 @@ namespace SP {
 void cSPEditorManipulationLimb::RefreshJointLists()
 {
   mAllJoints.clear();
-  mLimbStructure->GetJoints(mAllJoints);
+  ((SP::cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->CollectLimbJoints(mAllJoints);
   if (mSymmetricLimbStructure) {
     mAllSymmetricJoints.clear();
-    mSymmetricLimbStructure->GetJoints(mAllSymmetricJoints);
+    ((SP::cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->CollectLimbJoints(mAllSymmetricJoints);
   }
   int count = mAllJoints.size();
   for (int i = 0; i < count; i++) {
@@ -1329,7 +1337,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
         return;
       oldSign = mManipulatingJoints[0]->GetSign(true);
       EditorMatrix3 orientation;
-      orientation.Assign(mBlock->mOrientation);
+      ((rw::math::fpu::Matrix33Template<float, 0>*)&orientation)->Assign(mBlock->mOrientation);
       EditorVec3 stackPos, stackNormal, blockPos;
       EditorBlock* stackTarget = PickStackTarget(mBlock, origin, direction, SkinRef(mSkin), &stackPos, &stackNormal,
                                                  mLimbStructure->GetBlocks());

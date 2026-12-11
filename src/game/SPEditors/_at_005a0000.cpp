@@ -43,6 +43,10 @@ extern char vtbl_5a2300_b;
 #include "SP/cSPEditorTuning.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct Transform;
+struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
+    void TransformBy(Transform const&);  // 0x00409dd0
+};
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cLocalInputState;
 #pragma intrinsic(fabs)
@@ -206,7 +210,6 @@ namespace SP {
 struct cSPBoundingBox {
     float v[6];
     cSPBoundingBox(const cSPBoundingBox& o) { for (int i = 0; i < 6; ++i) v[i] = o.v[i]; }
-    void Transform(const cSPBBTransform& t);  // 0x00409dd0
 };
 }
 namespace SP {
@@ -571,7 +574,7 @@ SP::cSPVector3* SP::cSPEditorHandleSpine_s005a_7d00::GetAttachPoint(cSPVector3* 
         t.rot = mBlock->mRot;
         t.count += 1;
         t.flags |= 2;
-        bb.Transform(t);
+        ((BoundingBox*)&bb)->TransformBy(t);
         const float* M = mBlock->mRot.m;
         float ox = mOffset.x, oy = mOffset.y, oz = mOffset.z;
         float rx = (M[3] * oy + M[6] * oz) + M[0] * ox;

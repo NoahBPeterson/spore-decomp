@@ -8,6 +8,10 @@
 #include "EA/Text/LineLayout.h"
 #include <new>
 #include <intrin.h>
+namespace EA { namespace Text { class LineLayout; } }
+namespace EA { namespace Text { struct Typesetter {  // defined in SPGonzago/SPClassGetters.cpp
+    EA::Text::LineLayout& GetLineLayout();  // 0x008976a0
+}; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
@@ -93,7 +97,6 @@ struct SubObj {
 };
 
 struct TS {
-    void* GetLineLayout();
 };
 
 struct IMECompWindow {                 // subobject at +0x20c
@@ -426,7 +429,7 @@ TextSize2 CalculateTextSize(int text, int style, int len, void* typesetter)
     if (text != 0 && len != 0) {
         TS* ts = (TS*)typesetter;
         ((EA::Text::Typesetter*)ts)->LayoutLine((wchar_t const*)text, style, 0.0f, 0.0f, (EA::Text::TextStyle const*)len);
-        LineLayout* ll = (LineLayout*)ts->GetLineLayout();
+        LineLayout* ll = (LineLayout*)((EA::Text::Typesetter*)ts)->GetLineLayout();
         return TextSize2(ll->mLineMetrics.mfSpace, ll->mLineMetrics.mfBaseline - ll->mLineMetrics.mfDescent);
     }
     return TextSize2(0.0f, 0.0f);

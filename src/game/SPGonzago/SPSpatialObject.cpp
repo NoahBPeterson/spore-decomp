@@ -22,6 +22,10 @@ extern SP::cDataSerializerGeneric kSpatialObjectSerializerList[];  // 0x0157a1f8
 #include <stddef.h>
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Transform;
+struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
+    void TransformBy(Transform const&);  // 0x00409dd0
+};
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
@@ -127,7 +131,7 @@ extern Matrix3 g_mat16952ac;   // 0x016952ac
 extern Vec3    g_vec1695304;   // 0x01695304
 struct Mgr { void Fn(void* p); };                               // 0x00b76ef0 (thiscall ret 4)
 struct Matrix3Shim { float m[9]; void Assign(const Matrix3* src) const; };  // 0x0041cb40
-struct BBoxShim { Vec3 mn; Vec3 mx; void TransformBy(const Transform* t) const; };  // 0x00409dd0
+struct BBoxShim { Vec3 mn; Vec3 mx; };  // 0x00409dd0
 struct cPropertyF {
 };
 struct AutoRef { void Assign(int a); };                         // 0x00478db0 (thiscall ret 4)
@@ -760,7 +764,7 @@ bool cSO::func7Ch(char a4, float* out)
         t.version = 0;
         t.scale = 1.0f;
         LocalToWorldTransform(&t);
-        ((BBoxShim*)&box)->TransformBy(&t);
+        ((BoundingBox*)&box)->TransformBy(&t);
         ctr.x = (box.mx.x + box.mn.x) * 0.5f;
         ctr.y = (box.mx.y + box.mn.y) * 0.5f;
         ctr.z = (box.mx.z + box.mn.z) * 0.5f;

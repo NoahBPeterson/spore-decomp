@@ -5,6 +5,11 @@
 #include "game/types.h"
 #include "rw/audio/core/System.h"
 #include <math.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
+}; } } }
 
 // ---- items of slice s0115de20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -12,8 +17,6 @@ namespace audio {
 namespace core {
 class System_s0115_de20 {
  public:
-    void* Alloc(uint32_t size, const char* name, uint32_t align, uint32_t flags);  // 0x0112c820
-    void  Free(void* p, uint32_t flags);                                             // 0x0112c850
 };
 }
 }  // namespace rw::audio::core
@@ -44,7 +47,7 @@ int FFT_Alloc(int n, char flag, FftPair* out)
     unsigned size = 1u << n;
     int half = (int)(size / 2) + 1;
     unsigned bytes = (size + 2u * half + 8u) * 4u;
-    FftTable* table = (FftTable*)gAudioSystem->Alloc(bytes, "FFT instance", 0x80, 0);
+    FftTable* table = (FftTable*)((rw::audio::core::System*)gAudioSystem)->Alloc(bytes, "FFT instance", 0x80, 0);
     if (!table) {
         out->table = 0;
         out->size = 0;
@@ -65,7 +68,7 @@ int FFT_Alloc(int n, char flag, FftPair* out)
 // @ 0x0115e3c0
 int FFT_Free(FftPair* out)
 {
-    gAudioSystem->Free(out->table, 0);
+    ((rw::audio::core::System*)gAudioSystem)->Free(out->table, 0);
     out->table = 0;
     out->size = 0;
     return 0;

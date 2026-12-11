@@ -21,6 +21,11 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+    void Reset();  // 0x00bc3170
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+}; }
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace Simulator { struct SpatialEffect; }
@@ -87,9 +92,6 @@ namespace SP {
 class cSPTimer_s00e9_3c60 {
  public:
     void               Start();                              // 0x00bc30f0
-    void               Restart();                            // 0x00bc3130
-    unsigned long long GetElapsedTime();                     // 0x00bc3190
-    void               FUN_00bc3170();                       // 0x00bc3170
     uint8_t pad[0x20];
 };
 }
@@ -603,7 +605,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
         else if (state == 5)
         {
             mbTransition_35 = 1;
-            mTimer_40.Restart();
+            ((SP::cSPTimer*)&mTimer_40)->Restart();
             mTimerTarget_38 = 0x12c;
             mTimerTargetHi_3c = 0;
             int mode2 = param_3->FUN_00a1ad10b();
@@ -626,12 +628,12 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
 
     if (mbTransition_35 != 0)
     {
-        unsigned long long el = mTimer_40.GetElapsedTime();
+        unsigned long long el = ((SP::cSPTimer*)&mTimer_40)->GetElapsedTime();
         uint32_t hi = (uint32_t)(el >> 32);
         uint32_t lo = (uint32_t)el;
         if (hi >= mTimerTargetHi_3c && (hi > mTimerTargetHi_3c || lo > mTimerTarget_38))
         {
-            mTimer_40.FUN_00bc3170();
+            ((SP::cSPTimer*)&mTimer_40)->Reset();
             mbTransition_35 = 0;
             changed = true;
         }

@@ -13,6 +13,14 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/LimitStopwatch.h"
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+    void SetSeed(unsigned int);  // 0x00936090
+}; } }
+namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+    void Restart();  // 0x00571e80
+    void Stop();  // 0x0093a2e0
+}; }
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -85,7 +93,6 @@ struct Stopwatch160 {
     float    m34;                                // +0x34  (abs +0x194)
     void     Start();                            // 0x00435480
     int64_t  GetElapsedTimeFloat();              // 0x0093a3a0
-    void     SetBoolProperty();                  // 0x0093a2e0
 };
 struct cCreatureBase {
     char  pad000[0x1e0];
@@ -219,7 +226,6 @@ struct cWStrInit_00579a90 {
 };
 struct cRng_00a68fb0 {
     unsigned RandomUint32Uniform(unsigned range);    // 0x00a68fb0 (thiscall, ret 4)
-    double   RandomDoubleUniform();                  // 0x009360d0 (thiscall)
 };
 struct cFloatVec {
     float* mpBegin_00;   // +0x00
@@ -586,12 +592,10 @@ public:
 };
 class cRandom {
 public:
-    void SetSeed(uint32_t nSeed);                               // 0x00936090
 };
 class cStopwatch {
 public:
     void Init(int32_t nCycles, bool bStart);                    // 0x0093a560
-    void Restart();                                             // 0x00571e80
 
     uint8_t mPad00[0x0c];                                       // 0x00
 };
@@ -1284,7 +1288,7 @@ void SP::Audio::cPlayerCityMusic::Pause(uint8_t p)
         PauseSound(mp10c, p);
         m100 = p;
         if (p != 0)
-            m160.SetBoolProperty();
+            ((EA::Stopwatch*)&m160)->Stop();
         else
             m160.Start();
     }
@@ -2379,7 +2383,7 @@ void PlayerMusic::AddNote(u32 *pOut)
     u32 step = (u32)(long long)(frac + 0.5) + 1;
     float r;
     do {
-        r = (float)((cRng_00a68fb0*)pThis->mRng)->RandomDoubleUniform();
+        r = ((EA::Random::RandomLinearCongruential*)(float)((cRng_00a68fb0*)pThis->mRng))->RandomDoubleUniform();
         step++;
     } while (table[(step - 1) % rows] < r);
 
@@ -3148,7 +3152,7 @@ cPlayerCityMusic_s00eb_0ea0::cPlayerCityMusic_s00eb_0ea0()
 
     mbPaused = 0;
     mbQuiet = 0;
-    mRandom.SetSeed(0xffffffff);
+    ((EA::Random::RandomLinearCongruential*)&mRandom)->SetSeed(0xffffffff);
     mnMagic = 0x5293d931;
 
     mpArray10CBegin = nullptr;
@@ -3349,7 +3353,7 @@ bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMe
             return false;
         }
 
-        mStopwatch.Restart();
+        ((EA::Stopwatch*)&mStopwatch)->Restart();
         pMessage->MarkProcessed();
         return true;
     }

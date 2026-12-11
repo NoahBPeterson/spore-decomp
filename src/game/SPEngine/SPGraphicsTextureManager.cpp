@@ -37,6 +37,15 @@ inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
 #include "EA/Swarm/cFastParticlesEffect.h"
+namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+    void AddWeakDependency(SP::cJob*);  // 0x006913c0
+}; }
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
+struct StarDeque {  // defined in SPGonzago/SPStarmap.cpp
+    void clear();  // 0x00996460
+};
 struct IResProv;
 struct Key3;
 char FUN_006b4b60(void*, void*, IResProv*, Key3*);  // 0x006b4b60
@@ -431,7 +440,6 @@ private:
 
 class TextureDeque {
 public:
-    void clear(); // 0x00996460
 private:
     char mData[0x24];
 };
@@ -582,7 +590,6 @@ struct AsyncDeque {
 struct Vec128Ctor { Vec128Ctor(); ~Vec128Ctor(); int mData[2]; };
 
 struct AppPropsView {
-    int  __thiscall GetIntProperty(int id);
     char __thiscall Query(void** pOut, int id);
 };
 
@@ -1077,7 +1084,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
 
 // retail thiscall members, declared here with their addresses
 struct JobReleaser { int Release(); };                              // 0x00690120
-struct JobDependencyOwner { void AddWeakDependency(void* dep); };   // 0x006913c0
+struct JobDependencyOwner { };   // 0x006913c0
 struct JobRefSlot { void Assign(void** pJob); };                    // 0x00630540
 
 struct LocalJobRef {
@@ -1095,7 +1102,7 @@ bool __fastcall AddTextureLoadDependencyImpl(TextureManagerImpl* self, int dummy
     if (inst->mFlags & 1) return true;
     cJob* dep = inst->mLoadCompleteJob.get();
     if (dep) {
-        ((JobDependencyOwner*)mgr)->AddWeakDependency(dep);
+        ((SP::cJob*)mgr)->AddWeakDependency(dep);
         return true;
     }
     LocalJobRef job;
@@ -1109,7 +1116,7 @@ bool __fastcall AddTextureLoadDependencyImpl(TextureManagerImpl* self, int dummy
         if (!(inst->mFlags & 1)) {
             cJob* d = inst->mLoadCompleteJob.get();
             if (!d) return false;
-            ((JobDependencyOwner*)mgr)->AddWeakDependency(d);
+            ((SP::cJob*)mgr)->AddWeakDependency(d);
         }
         return true;
     }
@@ -1650,7 +1657,7 @@ void cLoadQueue::ClearEntries()
         }
         p = p + 1;
     } while (--n != 0);
-    mQueue.clear();
+    ((StarDeque*)&mQueue)->clear();
 }
 
 // @ 0x007ab0d0
@@ -1840,7 +1847,7 @@ void TextureManagerImpl::Update()
     ScopedMutex_007abc90 lock(&mMutex);
 
     {
-        int reqFrames = ((AppPropsView*)g_AppProperties)->GetIntProperty(0x0101de7d);
+        int reqFrames = ((SP::cDirectPropertyList*)g_AppProperties)->GetIntProperty(0x0101de7d);
         if (reqFrames > 0)
             mNumCacheFrames = reqFrames;
     }

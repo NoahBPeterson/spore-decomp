@@ -37,6 +37,14 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct cSPVector3;
+namespace SP { class cPlanet; }
+namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cPlanet* GetTargetPlanet() const;  // 0x00970b30
+}; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
@@ -166,7 +174,6 @@ virtual void M0f4();
     virtual bool M0f8();                         // +0xf8
 
     bool IsActive();                             // 0x00c44c80
-    void* GetTargetPlanet();                     // 0x00970b30
 };
 class cSPMissionFetch {
 public:
@@ -645,7 +652,6 @@ struct cSpatialObj {                 // creature / flying-saucer spatial object
     void SetFlag(int id, int value); // @0xc389c0
 };
 struct cViewer {                     // SP::cViewer
-    void GetCameraLocationInfo(Vector3_s00e9_98d0* pos, Vector3_s00e9_98d0* dir, int a, int b); // @0x7c3d30
 };
 extern Vector3_s00e9_98d0 g_camDefault;         // @0x16c6350
 extern Vector3_s00e9_98d0 g_spawnOffset;        // @0x16c6934
@@ -2227,7 +2233,7 @@ char __cdecl sGetClosestDiseasedCreature(void* param_1, void* param_2)
             continue;
         if (pMission->M0f8())
             continue;
-        if (pMission->GetTargetPlanet() != activePlanet)
+        if (((SP::cSPMission*)pMission)->GetTargetPlanet() != activePlanet)
             continue;
         if (pEradicate == 0)
             pEradicate = (cMission*)pMission->M00c(0x2f9998c);
@@ -2261,7 +2267,7 @@ bool FUN_00e98bd0(void* pArg1, void* pArg2)
             continue;
         if (pMission->M0f8())
             continue;
-        if (pMission->GetTargetPlanet() != pPlanet)
+        if (((SP::cSPMission*)pMission)->GetTargetPlanet() != pPlanet)
             continue;
         pFound = (cSPMissionFetch*)pMission->M00c(0x3470926);
     }
@@ -2290,7 +2296,7 @@ bool FUN_00e98c80(void* pArg1, void* pArg2)
             continue;
         if (pMission->M0f8())
             continue;
-        if (pMission->GetTargetPlanet() != pPlanet)
+        if (((SP::cSPMission*)pMission)->GetTargetPlanet() != pPlanet)
             continue;
         pFound = (cSPMissionFetch*)pMission->M00c(0x2afd27e);
     }
@@ -2788,7 +2794,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
     Vector3_s00e9_98d0 camPos = g_camDefault;
     Vector3_s00e9_98d0 camDir = g_camDefault;
     if (view != 0)
-        view->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
+        ((SP::cViewer*)view)->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
 
     cTransformSub* xf = &uni->m_transform;
     Vector3_s00e9_98d0* p0 = xf->GetPosition();

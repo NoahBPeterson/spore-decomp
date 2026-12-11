@@ -45,6 +45,25 @@ using SP::cInteraction;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPPaletteItem; }
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+}; }
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
+namespace SP { struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+struct SimOrnament {  // defined in SPGonzago/_at_00c60000.cpp
+    void SetStyleModel(int, void*, int);  // 0x00c6f770
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    bool IsSoothingSongActive();  // 0x00c75650
+};
+struct CS {  // defined in SPGonzago/_at_00c70000.cpp
+    void FUN_00c7e2f0(char);  // 0x00c7e2f0
+};
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x004a9b40
 namespace SP { void* CastingManager(); }  // 0x00b3d480
@@ -388,7 +407,6 @@ struct Property_s0104_cf20 {
     char pad[0x12];
     short type;   // 1 bool, 9 int, 0xa uint, 0xd float
     bool* GetBool();
-    int* GetInt();  // 0x0041e990 (Property::GetInt)
     uint32_t* GetUInt();   // 0x0041ea00 (Property::GetUInt)
     float* GetFloat();
 };
@@ -499,7 +517,7 @@ struct cSPSpaceToolData {
     __forceinline void ReadInt(uint32_t id, int* dst) {
         Property_s0104_cf20* p;
         PropertyList* pl = mName.mpLocalString;
-        if (pl && pl->Get(id, &p) && p->type == 9) *dst = *p->GetInt();
+        if (pl && pl->Get(id, &p) && p->type == 9) *dst = *((EA::Variant*)p)->GetInt();
     }
     __forceinline void ReadFloat(uint32_t id, float* dst) {
         Property_s0104_cf20* p;
@@ -944,7 +962,6 @@ struct cInventorySlot { char pad00[0x34]; int m34; };            // same view, i
 void* __cdecl GetPlayerEmpire();                                 // 0x01021300 cSPLivingUniverse::GetPlayerEmpire
 struct cSPTimer_s0105_0070 {
   char   pad[0x20];              // +0x00..0x1f
-  void   Restart();              // 0x00bc3130
   void   Stop();                 // 0x00bc3170
   uint64 GetElapsedTime();       // 0x00bc3190
   bool   IsRunning();            // 0x00feba90
@@ -1035,8 +1052,6 @@ public:
     void     __thiscall FUN_0083f660();                            // 0x0083f660  byte[ecx+0x28] = 1
     void     __thiscall FUN_00ffc0a0();                            // 0x00ffc0a0  ++dword[ecx+0x24]
     void*    __thiscall FUN_00f67d90();                            // 0x00f67d90  cTerrainEditor::GetCurrentTerrainSphere
-    void*    __thiscall FUN_008414c0();                            // 0x008414c0  [ecx+0x154]
-    void     __thiscall FUN_00c7e2f0(uint8_t b);                   // 0x00c7e2f0
     void     __thiscall FUN_00c75640();                            // 0x00c75640  cSPTimer::Stop(ecx+0x1258)
     void*    __thiscall FUN_01050070(void* pTool, void* pSub, Vec3_s0105_0bb0* pPos, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x01050070 UseToolStart
     uint32_t __thiscall FUN_010504a0(void* pTool, Vec3_s0105_0bb0* pPos, int flag, uint32_t d);   // 0x010504a0 UseToolUpdate
@@ -1375,7 +1390,6 @@ struct cTerrainObjectMap {
 struct cTerrainSphere {
     uint32_t pad[0x11c0 / 4];
     cTerrainObjectMap mObjects;                             // +0x11c0
-    bool Check();                                           // 0x00c75650
 };
 struct cCreatureAnimal {
     uint32_t pad[0xc0 / 4];
@@ -1392,7 +1406,6 @@ struct CreatureVector {
     cCreatureAnimal** mpEnd;
 };
 struct cOrnament {
-    void SetModelKey(uint32_t instance, int type, uint32_t group);  // 0x00c6f770
     uint32_t pad[0x70 / 4];
     cSpatialObjectI mSpatial;                               // +0x70
 };
@@ -1893,7 +1906,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
         gSoothingSongItemID.typeID == mItemID.typeID &&
         gSoothingSongItemID.groupID == mItemID.groupID) {
         cTerrainEditor* te = (cTerrainEditor*)NounManager();
-        return te->GetCurrentTerrainSphere()->Check();
+        return ((cPlayer*)te->GetCurrentTerrainSphere())->IsSoothingSongActive();
     }
     return result;
 }
@@ -2214,7 +2227,7 @@ static inline bool GetInt32Prop_0104e470(PropertyList* pl, uint32_t id, int& out
 {
     Property_s0104_cf20* p;
     if (pl && pl->Get(id, &p) && p->type == 9) {
-        out = *p->GetInt();
+        out = *((EA::Variant*)p)->GetInt();
         return true;
     }
     return false;
@@ -2264,7 +2277,7 @@ bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_
     if (pPropList != nullptr && pPropList->Get(0xf0609eceu, &pProperty) && pProperty->type == 0xa)
         pTool->mnField18 = *pProperty->GetUInt();
     if (pPropList != nullptr && pPropList->Get(0xf0609ed9u, &pProperty) && pProperty->type == 9)
-        pTool->mnCharges = *pProperty->GetInt();
+        pTool->mnCharges = *((EA::Variant*)pProperty)->GetInt();
 
     *ppOut = (cSPSpaceToolData_s0104_e060*)pTool;
     pTool->AddRef();
@@ -3111,7 +3124,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
             if ((int*)self->m114 == ip)
               ((SPUISpace*)FUN_010666a0())->ShowToolChargeBar();
           }
-          tC8->Restart();
+          ((SP::cSPTimer*)tC8)->Restart();
         }
         bCharging = true;
       }
@@ -3146,8 +3159,8 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
         if (0.0f <= (float)iv)
           self->mTimer88.Stop();
         else
-          self->mTimer88.Restart();
-        self->mTimerA8.Restart();
+          ((SP::cSPTimer*)&self->mTimer88)->Restart();
+        ((SP::cSPTimer*)&self->mTimerA8)->Restart();
         self->m80 = 1;
 
         if ((((uint)self->m174 >> 5) & 1) != 0) {
@@ -3503,8 +3516,8 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
         if (!(k->a == gToolKeyPlaceColony.a && k->b == gToolKeyPlaceColony.b && k->c == gToolKeyPlaceColony.c)) {
             void* pPlanet = FUN_01021260();
             if (pPlanet != 0) {
-                void* p154 = ((tHost*)pPlanet)->FUN_008414c0();
-                if (p154 != 0) ((tHost*)p154)->FUN_00c7e2f0(1);
+                void* p154 = ((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem();
+                if ((CS*)(p154 != 0) ((tHost*)p154))->FUN_00c7e2f0(1);
             }
         }
     }
@@ -3722,7 +3735,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         if (value == GameModeState()->GetModeID("SPG_CreatureTribeUplift")) {
             cOrnament* ornament = NounManager()->CreateNoun(0x018c88e4);
             if (ornament) {
-                ornament->SetModelKey(0x0345bd5d, -1, 0x1a4f418e);
+                ((SimOrnament*)ornament)->SetStyleModel(0x0345bd5d, -1, 0x1a4f418e);
                 ornament->mSpatial.SetPosition(field_290);
                 ornament->mSpatial.SetOrientation(PlanetModel_s0105_1850()->BuildSurfaceOrientation(field_290));
                 cToolObjectData_s0104_e290 data((SP::cToolObjectData::eToolObjectFlags)7, field_290);

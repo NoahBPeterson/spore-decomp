@@ -27,6 +27,14 @@ extern "C" void FUN_00623f40();
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "Spui/SPUIHelpers.h"
 #include "SP/Accessor.h"
+struct WindowOps;
+namespace EA { namespace UTFWinExtras { struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
+    void SetCursors(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00996280
+    bool Attach(WindowOps*, unsigned int);  // 0x009979f0
+}; } }
+namespace eastl { struct basic_string_s0060_68c0<wchar_t> {  // defined in SPEditors/SPAuthentication.cpp
+    void make_upper();  // 0x00606e60
+}; }
 void set8a0(unsigned int);  // 0x00809950
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
@@ -461,8 +469,6 @@ class cXHTMLFrameSet_s0061_fbd0 {
   virtual int AddRef();
   virtual int Release();
   void Shutdown();                                       // 0x00997140
-  void SetEventIDs(int a, int b, int c, int d);          // 0x00996280
-  bool Attach(EA::UTFWin::IWindow_s0061_fbd0* pWindow, uint32_t id);  // 0x009979f0
   bool HandleLocationChange(int a, const wchar_t* url, void* p, int b);  // 0x00997730
   void* GetFrame(const void* pName);                      // 0x00996d40
   uint32_t pad[24];
@@ -660,7 +666,6 @@ struct WString {
   wchar_t* mpCapacity;   // +0x08
   uint32_t find(const wchar_t* pFind, uint32_t pos);                                     // 0x00608340
   WString& replace(uint32_t pos, uint32_t n, const wchar_t* pText);                       // 0x005f8f80
-  void make_upper();                                                                     // 0x00606e60
 };
 struct RegElement {            // an EA::XHTML::DOM::Element of the registration form
   int  SetAttrValue(const wchar_t* pName, const wchar_t* pValue, unsigned char add);     // 0x008e45d0
@@ -1075,8 +1080,8 @@ bool cRegistrationDialog_s0061_fbd0::Show2(bool bEnterPressed)
   if (!w) return false;
   w->AddWinProc(this);
   mpXHTMLFrameSet = new ("Pollinator", 0, 0, 0, 0) cXHTMLFrameSet_s0061_fbd0((void*)FUN_00623f40);
-  mpXHTMLFrameSet.mpObject->SetEventIDs(0x1002, 0x1006, 0x1003, 0x1024);
-  if (mpXHTMLFrameSet.mpObject->Attach(w, 0x451a4c0)) {
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
+  if (((EA::UTFWinExtras::cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->Attach((WindowOps*)w, 0x451a4c0)) {
     SP::MessageServer()->PostMSG(0x5bd6378, 0, 0);
     SPUIHelpers::BeginModal(w, 0, true);
     if (gpUIRoot->mpState->mbModalCursor) {
@@ -1142,7 +1147,7 @@ void cRegDialog::SubmitRegistrationForm()
       code.replace(pos, 1, gSpaceSeq);
       pos = code.find(gLineBreakSeq, 0);
     }
-    code.make_upper();
+    ((eastl::basic_string_s0060_68c0<wchar_t>*)&code)->make_upper();
     void* pHandler = operator new[](0x50, "Pollinator/Registration/FormControl", 0, 0, 0, 0);
     RegElement* pControl = pHandler ? ((RegElement*)pHandler)->ConstructHandler(pDoc, 0x17, gRegistrationCodeName) : 0;
     pControl->SetAttrValue(gTypeAttr, L"hidden", 1);

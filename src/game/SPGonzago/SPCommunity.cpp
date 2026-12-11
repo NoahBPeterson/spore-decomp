@@ -28,6 +28,9 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+}; }
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
@@ -425,7 +428,6 @@ namespace SP {
 struct cSPTimer_s00c0_0b00 {
     unsigned char mData[0x20];
     void Restart();                          // 0x00bc3130
-    u64  GetElapsedTime() const;             // 0x00bc3190
 };
 }
 namespace SP {
@@ -903,7 +905,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
     if (type != kDiplomaticAttack && isSpaceMode) {
         int playerCiv = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(SP::NounManager());
         if (((int (__thiscall*)(void*))VSLOT(self, 0x4c))(self) == playerCiv) {
-            if (mPlayerWarningTimer.GetElapsedTime() > 15000) {
+            if (((SP::cSPTimer*)&mPlayerWarningTimer)->GetElapsedTime() > 15000) {
                 SP::cCivilization* attacker = SP::NounManager()->GetCivilizationById(attackerId);
                 if (attacker == 0) {
                     attacker = SP::NounManager()->GetPlayerCivilization();

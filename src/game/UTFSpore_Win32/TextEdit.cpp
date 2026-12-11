@@ -24,6 +24,14 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+struct Batch2D;
+struct IRenderMode;
+namespace eastl { struct basic_string_s005f_7da0<wchar_t> {  // defined in SPEngine/SPID.cpp
+    eastl::basic_string_s005f_7da0<wchar_t>& replace(wchar_t*, wchar_t*, wchar_t const*, wchar_t const*);  // 0x005f8400
+}; }
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
 struct IData_s0092_abb0;
 namespace EA { namespace Clipboard { class IData; } }
 namespace EA { namespace Text { struct ParagraphBreakIterator {  // defined in UTFSpore_Win32/_at_00880000.cpp
@@ -196,7 +204,6 @@ struct Batch2D;
 }  // namespace EA
 
 struct RenderCtxStandIn {
-    EA::UTFWin::Batch2D* Begin2D(EA::UTFWin::IRenderMode* mode);   // 0x0095bc10
 };
 
 namespace eastl {
@@ -492,7 +499,6 @@ struct UIntVector {
 };
 
 struct WTextBuffer : public eastl::string16 {
-    WTextBuffer& replace(wchar_t* first, wchar_t* last, const wchar_t* srcFirst, const wchar_t* srcLast);      // 0x005f8400
     void CopyTo(unsigned idx, void* dst, unsigned nbytes);                                                     // 0x011e0744
     unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
 };
@@ -2079,7 +2085,7 @@ void EA::UTFWinControls::WinTextEdit::ApplyUndoRedo(TextUndoAction* a)
     uint32_t cnt = static_cast<uint32_t>(a->mNewText.mpEnd - a->mNewText.mpBegin);
     uint32_t tail = static_cast<uint32_t>(mText.mpEnd - mText.mpBegin) - idx;
     const uint32_t& mn = (tail < cnt) ? tail : cnt;
-    mText.replace(mText.mpBegin + idx, mText.mpBegin + (mn + idx), a->mOldText.mpBegin, a->mOldText.mpEnd);
+    ((eastl::basic_string_s005f_7da0<wchar_t>*)&mText)->replace(mText.mpBegin + idx, mText.mpBegin + (mn + idx), a->mOldText.mpBegin, a->mOldText.mpEnd);
     mCursorIndex = a->mOldCursorIndex;
     mAnchorIndex = a->mOldAnchorIndex;
 }
@@ -2091,7 +2097,7 @@ void EA::UTFWinControls::WinTextEdit::ApplyRedoUndo(TextUndoAction* a)
     uint32_t cnt = static_cast<uint32_t>(a->mOldText.mpEnd - a->mOldText.mpBegin);
     uint32_t tail = static_cast<uint32_t>(mText.mpEnd - mText.mpBegin) - idx;
     const uint32_t& mn = (tail < cnt) ? tail : cnt;
-    mText.replace(mText.mpBegin + idx, mText.mpBegin + (mn + idx), a->mNewText.mpBegin, a->mNewText.mpEnd);
+    ((eastl::basic_string_s005f_7da0<wchar_t>*)&mText)->replace(mText.mpBegin + idx, mText.mpBegin + (mn + idx), a->mNewText.mpBegin, a->mNewText.mpEnd);
     mCursorIndex = a->mNewCursorIndex;
     mAnchorIndex = a->mNewAnchorIndex;
 }
@@ -2784,7 +2790,7 @@ bool EA::UTFWinControls::WinTextEdit::OnAutoSize(uint32_t, float* out)
 // @ 0x0098d630
 void EA::UTFWinControls::WinTextEdit::OnRebuild(EA::UTFWin::IRenderMode* mode)
 {
-    Batch2DCanvas* batch = static_cast<Batch2DCanvas*>(static_cast<void*>(reinterpret_cast<RenderCtxStandIn*>(mode)->Begin2D(0)));
+    Batch2DCanvas* batch = static_cast<Batch2DCanvas*>(static_cast<void*>(reinterpret_cast<RenderCtxStandIn*>((RenderCtx*)(mode))->Begin2D(0)));
     float dx0 = 0.0f, dy0 = 0.0f;
     float dw = mVisibleArea.mRight - mVisibleArea.mLeft;
     float dh = mVisibleArea.mBottom - mVisibleArea.mTop;

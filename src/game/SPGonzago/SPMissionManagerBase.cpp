@@ -15,6 +15,18 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace SP { class cGameData; }
+namespace eastl { struct sp_vector_allocator; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNounsWithInterface(unsigned int);  // 0x00b227c0
+};
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
     void Refresh();  // 0x00e17df0
     void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200
@@ -100,7 +112,6 @@ struct VecOps {
     void __thiscall Dtor();                                                          // 0x00ae6970  eastl vector range dtor (this = &vec)
 };
 struct VecOps2 {
-    void __thiscall EraseRange(void* first, void* last);                             // 0x00e25bd0 (this = &vec)
 };
 struct StrategyCallee {
 };
@@ -117,8 +128,6 @@ virtual void v6();
                        virtual void Send(unsigned a, int b, int c, int d); }; // slot 6 (+0x18)
 struct NounMgr {
     void* __thiscall CreateNoun(unsigned type);   // 0x00b20c60
-    void  __thiscall RemoveNoun(void* noun);      // 0x00b225d0
-    void  __thiscall RemoveNounType(unsigned id); // 0x00b227c0
 };
 struct SimTicker_s00b6_f4f0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -827,7 +836,7 @@ void __thiscall MissionMgr::Shutdown()
 {
     SimTicker_s00b6_f4f0* ticker = (SimTicker_s00b6_f4f0*)SP::SimTicker();
     ticker->RemoveTicker(this);
-    ((VecOps2*)&mObjectsBegin)->EraseRange(mObjectsBegin, mObjectsEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mObjectsBegin)->erase(mObjectsBegin, mObjectsEnd);
     HashUIntARC* sm = &mStrategyMap;
     ((HashOps*)sm)->DoFreeNodes((void**)sm->mpBucket, sm->mnBucketCount);
     sm->mnElementCount = 0;
@@ -839,7 +848,7 @@ void __thiscall MissionMgr::Shutdown()
         mCard68 = 0;
         c->Release();
     }
-    ((NounMgr*)SP::NounManager())->RemoveNounType(0x14066ce5);
+    ((cGameNounManager*)SP::NounManager())->RemoveNounsWithInterface(0x14066ce5);
 }
 
 // @ 0x00b700f0
@@ -861,11 +870,11 @@ void __thiscall MissionMgr::OnStrategyGone(unsigned id)
         IRefLite* skip = 0;
         FUN_00b6f4f0((ARCObj*)p + 1, (ARCObj*)end, (ARCObj*)p, &skip);
     }
-    ((VecOps2*)&mObjectsBegin)->EraseRange(p, end);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mObjectsBegin)->erase(p, end);
     unsigned key = (unsigned)((char*)nounObj + 0x78);
     ((StratMapErase*)&mStrategyMap)->Erase(&key);
     NounMgr* nm = (NounMgr*)SP::NounManager();
-    nm->RemoveNoun(nounObj);
+    ((SP::cGameNounManager*)nm)->RemoveNoun(nounObj);
     this->g28(0);
 }
 

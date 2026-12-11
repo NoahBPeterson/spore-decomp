@@ -32,6 +32,13 @@
 #include "hkBaseObject.h"
 #include "hkBool.h"
 #include "hkReferencedObject.h"
+namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+    void AddBox(int);  // 0x005ed320
+    void ResetRollover();  // 0x005ed6c0
+}; }
+struct cSPUIPropertyLayout {  // defined in Spui/SPUIPropertyLayout.cpp
+    void SetPositionAndOffset(float, float, float, float);  // 0x008283a0
+};
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 
@@ -345,8 +352,6 @@ class cSPUIPropertyLayout_s005e_e480 {
                bool show);
   void SetContents(const Key_s005e_e480* key, SP::cSPEditorVehicleAbilities* content, SP::cSPEditorEconomy_s005e_e480* economy,
                    wchar_t currency, bool unlocked, bool show);    // 0x005ed750
-  void SetMode(int mode);                                           // 0x005ed320
-  void SetPositionAndOffset(float x, float y, float dx, float dy);  // 0x008283a0
   char pad[0xb0];
   AutoRefCount_s005e_e480<SP::cSPPaletteInfo_s005e_e480> mpPaletteInfo;  // +0xb0
 };
@@ -695,7 +700,6 @@ class cSPSwatch_s005e_f440 : public IWinProc_s005e_f440 {
 namespace SP {
 class cSPPaletteItemRollover_s005e_f440 {
  public:
-  void Hide();  // 0x005ed6c0
 };
 }
 namespace SP {
@@ -985,9 +989,9 @@ void cSPPaletteItemUIPlannerEdit::OnRollover()
       AutoRefCount_s005e_e480<cSPEditorVehicleAbilities> content(new ("Editor", 0, 0, 0, 0) cSPEditorVehicleAbilities(
           mPaletteItem->mItemKey, mInfo->mModelType, 0xa592740e, textID, false));
       layout->SetItem(mPaletteItem, mInfo, content, true);
-      layout->SetMode(2);
+      ((SP::cSPPaletteItemRollover_s005e_cf80*)layout)->AddBox(2);
       const RectT_s005e_e480 screen = WindowManager()->GetMainWindow()->GetRealArea();
-      layout->SetPositionAndOffset(mSwatch->mX, mSwatch->mY, (screen.right - screen.left) * 0.1875f,
+      ((cSPUIPropertyLayout*)layout)->SetPositionAndOffset(mSwatch->mX, mSwatch->mY, (screen.right - screen.left) * 0.1875f,
                                    (screen.bottom - screen.top) * 0.0f);
     }
     mSwatch->SetShowLock(true);
@@ -1003,7 +1007,7 @@ namespace SP {
 void cSPPaletteItemUIPlannerEdit_s005e_f440::OffRollover()
 {
   if (cSPPaletteItemRollover_s005e_f440* rollover = SwatchManager()->GetSwatchRollover())
-    rollover->Hide();
+    ((SP::cSPPaletteItemRollover_s005e_cf80*)rollover)->ResetRollover();
   cSPPaletteItemUI_s005e_f440::OffRollover();
 }
 }  // namespace SP

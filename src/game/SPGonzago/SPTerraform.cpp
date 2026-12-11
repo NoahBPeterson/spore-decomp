@@ -29,6 +29,10 @@ extern bool gBiosphere;           // 0x016e06ee
 static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPPaletteItem; }
+namespace SP { struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct Args_s00840dc0;
 int ParseRangedInt(Args_s00840dc0*, int, int, int);  // 0x00840dc0
@@ -193,7 +197,6 @@ struct cPlanet
 	void SetAtmosphere(float f);      // 0x00c70a00
 	void SetTemperature(float f);     // 0x00c70a50
 	void SetWater(float f);           // 0x00c71da0
-	cPlanetExtra* GetExtra();         // 0x008414c0  (planet+0x154)
 };
 struct cBiomeSub
 {
@@ -361,7 +364,7 @@ void cCommandTerraform::Execute(cArguments* args)
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
-					cPlanetExtra* ex = planet->GetExtra();
+					cPlanetExtra* ex = ((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
 					if (ex)
 						ex->mAtmosphere = extra;
 				}
@@ -385,7 +388,7 @@ void cCommandTerraform::Execute(cArguments* args)
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
-					cPlanetExtra* ex = planet->GetExtra();
+					cPlanetExtra* ex = ((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
 					if (ex)
 						ex->mTemperature = extra;
 				}
@@ -590,7 +593,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		cPlanet* planet = GetActivePlanet();
 		if (planet)
 		{
-			cPlanetExtra* ex = planet->GetExtra();
+			cPlanetExtra* ex = ((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
 			if (ex)
 				((CS*)ex)->FUN_00c7e2f0(false);
 		}

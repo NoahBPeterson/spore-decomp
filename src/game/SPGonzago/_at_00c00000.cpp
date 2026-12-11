@@ -15,6 +15,15 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
+    bool IsRunning() const;  // 0x00feba90
+}; }
+namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    unsigned int GetDefinition();  // 0x00b18530
+}; }
+namespace SP { struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
+    void OnAnimalRemoved(void*);  // 0x00c6b440
+}; }
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 struct cSPCreatureBase;
@@ -108,7 +117,7 @@ void  __cdecl FUN_00c22210(void*, int);                 // 0xc22210
 void  __cdecl FUN_00c0bbe0(void*);                      // 0xc0bbe0
 void  __cdecl FUN_00c17350(void*, unsigned, int);       // 0xc17350
 void* __cdecl FUN_00c032c0(void*, void*, void*, void*); // 0xc032c0
-struct GameDataStub { int GetObjectData(); };
+struct GameDataStub { };
 struct ThingMgrStub { int GetThing(); };
 void  __cdecl FUN_00c042e0(void*);                      // 0xc042e0
 struct LocomotionRequest { void* mpData; char pad[0x48]; };
@@ -138,7 +147,6 @@ struct SpeciesProfile {
 struct HerdObj {
   virtual int AddRef();     // slot 0
   virtual int Release();    // slot 1
-  void OnAnimalRemoved(void*);
   char pad008[0x150 - 0x8];
   float mF150;              // +0x150
   char pad154[0x164 - 0x154];
@@ -214,7 +222,7 @@ void* __cdecl FUN_00bca0c0(void*, int, int, int, int);       // 0x00bca0c0 FindS
 void* __cdecl FUN_00c06000();                                 // 0x00c06000
 struct Vector3_s { float x, y, z; };
 struct FnC200  { void  __thiscall f(float); };            // 0x00c0c200
-struct FnTimer { char  __thiscall IsRunning(); unsigned long long __thiscall Elapsed(); void __thiscall Stop(); }; // 0x00feba90/0x00bc3190/0x00bc3110
+struct FnTimer { char  __thiscall IsRunning(); unsigned long long __thiscall Elapsed(); }; // 0x00feba90/0x00bc3190/0x00bc3110
 struct Fn4e50  { void  __thiscall f(float); };            // 0x00c04e50
 struct Fn17de0 { void  __thiscall f(float); };            // 0x00c17de0
 struct Fn20610 { void* __thiscall f(); };                 // 0x00d20610
@@ -377,7 +385,7 @@ void __thiscall CreatureBase_s00c0_45a0::SetHerd(SP::cHerd* herd)
 {
   AutoRef<HerdObj>& slot = *(AutoRef<HerdObj>*)((char*)this + 0x1674);
   if (slot.mpObject)
-    slot.mpObject->OnAnimalRemoved(this);
+    ((SP::cHerd_s00c6_a550*)slot.mpObject)->OnAnimalRemoved(this);
   HerdObj* old = slot.mpObject;
   if ((HerdObj*)herd != old) {
     if (herd)
@@ -447,7 +455,7 @@ extern "C" char g_1654c10[];   // 0x01654c10: the creature game mode object (Get
 void* __thiscall CreatureBase_s00c0_45a0::Sub4750()
 {
   if (SP::GetCurrentGameMode() == 0x1654c10) {
-    int g = ((GameDataStub*)this)->GetObjectData();
+    int g = ((SP::cGameData_s00b1_81d0*)this)->GetDefinition();
     if (g != 0) {
       int idx = ((ThingMgrStub*)*(int*)((char*)g_16c7aa4 + 0x74))->GetThing();
       return (void*)(idx * 0x4e0 + *(int*)((char*)g + 0x70));
@@ -473,7 +481,7 @@ int __thiscall CreatureBase_s00c0_45a0::Sub47d0()
 {  struct Helper {
     static __forceinline void* Get(CreatureBase_s00c0_45a0* self) {
       if (SP::GetCurrentGameMode() == 0x1654c10) {
-        int g = ((GameDataStub*)self)->GetObjectData();
+        int g = ((SP::cGameData_s00b1_81d0*)self)->GetDefinition();
         if (g != 0) {
           int idx = ((ThingMgrStub*)*(int*)((char*)g_16c7aa4 + 0x74))->GetThing();
           return (void*)(idx * 0x4e0 + *(int*)((char*)g + 0x70));
@@ -901,7 +909,7 @@ void CB::func58h(float dt)
     if (((FnTimer*)timer)->IsRunning()) {
         unsigned long long t = ((FnTimer*)timer)->Elapsed();
         if (t > (unsigned long long)*(uint32_t*)0x150c884)
-            ((FnTimer*)timer)->Stop();
+            ((SP::cSPTimer*)timer)->IsRunning();
     }
     if (SP::GetCurrentGameMode() != 0x1654c10)
         ((Fn4e50*)self)->f(dt);

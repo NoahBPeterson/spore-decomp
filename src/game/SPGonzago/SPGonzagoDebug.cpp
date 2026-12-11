@@ -18,6 +18,10 @@
 #include <xmmintrin.h>
 namespace EA { namespace ArgScript { class cArguments; } }
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddAnonDescription(EA::ArgScript::cArguments*, int, int, bool);  // 0x00a6fd40
+};
+namespace EA { namespace ArgScript { class cArguments; } }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
     void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
 };
 struct Vec3;
@@ -149,7 +153,6 @@ struct ArgsOps {
   char HasFlag(const char* name);                            // 0x8380b0
 };
 struct EffParserOps {
-  void AddAnonDescription(void* args, int a, void* eff, int b);   // 0xa6fd40
 };
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s007ec220 end
@@ -321,7 +324,7 @@ void GroupModelCommand::Execute(void* args)
       void** q = A->OptionArguments((const char*)0x13f293c, 1);
       if (q) eff->f28 = ArgToFloat(*(void**)((char*)this + 4), *q);
       if (A->HasFlag((const char*)0x14143bc)) eff->f08 |= 1;
-      ((EffParserOps*)*(void**)((char*)this + 0xc))->AddAnonDescription(args, 0x2f, eff, 0);
+      ((cEffectsParser_s00a6_f110__g7*)*(void**)((char*)this + 0xc))->AddAnonDescription(args, 0x2f, eff, 0);
     }
     return;
   }

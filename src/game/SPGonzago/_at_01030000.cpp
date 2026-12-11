@@ -30,6 +30,13 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSPPlayerInventory;
+namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp
+    void ActivateGraphics(bool);  // 0x00c86c70
+};
 namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 struct SimPlanet {  // defined in SPGonzago/SPPlanet.cpp
     int GetPlanetType() const;  // 0x00c70880
@@ -38,7 +45,7 @@ namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inventory;
-struct Sim { Inventory* GetPlayerInventory(); };             // 0x00a1ad60
+struct Sim { };             // 0x00a1ad60
 Sim*   GetUFOSimulator();                                    // 0x00ffbe50
 extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 struct PropertyBlock;
@@ -269,7 +276,6 @@ struct cSolarSystem {                           // SP::cSolarSystem (partial vie
     void**  mPlanetsBegin;                      // +0x10
     void**  mPlanetsEnd;                        // +0x14
 
-    void ActivateGraphics(int flag);            // 0x00c86c70
     void FUN_c86390(float value);               // 0x00c86390
 };
 struct cStarS {
@@ -346,7 +352,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
         int last = count - 1;
         factor = values[(index < last) ? index : last];
     }
-    Inventory* inventory = GetUFOSimulator()->GetPlayerInventory();
+    Inventory* inventory = ((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
     amount = inventory->mField540;
     amount = inventory->mSub.GetValue() - amount;
     GameNounManager* manager = (GameNounManager*)SP::NounManager();
@@ -505,7 +511,7 @@ void Behavior::FUN_01034b90(void* star)
     if (((cStarS*)star)->FUN_00c8b800()) {
         return;
     }
-    sys->ActivateGraphics(1);
+    ((cSolarSystem_s00c8_6aa0*)sys)->ActivateGraphics(1);
     Vec3 buf;
     for (int i = 0; i < G_PARTICLE_COUNT; i++) {
         ((Gfx94*)self->mIface94)->pv15(G_PARTICLE_RADIUS, G_PARTICLE_RADIUS, &buf);

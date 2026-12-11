@@ -19,6 +19,10 @@
 #include "eastl/vector.h"
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 namespace EA { namespace XHTML { namespace Layout { struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+    void SubStyleSetValue(EA::XHTML::Layout::Vec2 const*);  // 0x008ee740
+}; } } }
+namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
+namespace EA { namespace XHTML { namespace Layout { struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void SubStyleGet(EA::XHTML::Layout::Vec2*);  // 0x008ee770
     void ScrollViewport(float, float, float, float);  // 0x008ee7b0
 }; } } }
@@ -261,7 +265,6 @@ public:
     void EndContent();                                                                         // 0x008f0010
     void Reset();                                                                              // 0x008ef6d0
     void SetColor(int color);                                                                  // 0x008ee7a0
-    void SetParagraphStyle(const Style::ParagraphStyle& ps);                                   // 0x008ee740
     void DrawQuad(const EA::Point2DT<float>& p0, uint32_t v0, const EA::Point2DT<float>& p1, uint32_t v1,
                   const EA::Point2DT<float>& p2, uint32_t v2, const EA::Point2DT<float>& p3, uint32_t v3); // 0x008eebb0
     void DrawImage2(float, float, float, float, void*);                          // 0x008eec80
@@ -674,13 +677,13 @@ void Block::DrawContent(RenderingContext& ctx)
 
     Style::ParagraphStyle saved;
     ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleGet((EA::XHTML::Layout::Vec2*)&saved);
-    ctx.SetParagraphStyle(mParaStyle);
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleSetValue(mParaStyle);
     ctx.SetContextRectRelative(mContentRect.mLeft, mContentRect.mTop, mContentRect.mRight,
                                mContentRect.mBottom);
     ctx.mYPos = 0.0f;
     ContainerItem::Render(ctx);
     ctx.Reset();
-    ctx.SetParagraphStyle(saved);
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)&ctx)->SubStyleSetValue(saved);
 }
 }}}  // namespace EA::XHTML::Layout
 

@@ -13,6 +13,22 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+struct ObjT1;
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace eastl { struct sp_vector_allocator; }
+struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
+    void SetIconKey(float const*);  // 0x00666590
+};
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
+};
+struct Handler {  // defined in Spui/_at_00820000.cpp
+    void Func2(ObjT1*, ObjT1*, ObjT1*, unsigned int);  // 0x00829c50
+};
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct WindowAreaVec4;
@@ -63,7 +79,6 @@ struct FeedItem {
     int      m188;               // +0x188
     void FUN_00667690(int v);    // 0x00667690
     void FUN_00668550(int v);    // 0x00668550
-    void FUN_00666590(float* r); // 0x00666590
     void FUN_00666680(int v);    // 0x00666680
 };
 struct AutoRefCountT {
@@ -168,7 +183,6 @@ struct WindowManager {
     virtual void* w18(int v);                         // 0x48
 };
 struct D4Obj {
-    void FUN_00829c50(void* a, void* b, void* c, void* d);   // 0x00829c50
 };
 struct FeedD4 { char pad0[9]; bool f9; bool fa; }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
@@ -262,7 +276,6 @@ struct Vec8 {
 };
 struct VecAutoRef4 {
     void* begin; void* end; void* cap;
-    void erase(void* first, void* last);   // 0x00e25bd0
     void FUN_006650c0(void* pos, void* value);
 };
 struct cSPUIFeedListCategory_s0066_4c90 {
@@ -381,7 +394,6 @@ struct Dlg {
   int a, b, c, d, e;
   Dlg();                                                      // 0x00810000
   bool Init(const void* key, bool a, uint32_t id);            // 0x008120d0 cSPUILayout::Init
-  bool SetParentWin(void* w, bool a, uint32_t id);            // 0x008121b0 cSPUILayout::SetParentWin
   void SetReloadCallback(void* cb, void* self);               // 0x00810090 cSPUILayout::SetReloadCallback
 };
 void* operator new(size_t, const char*, int, int, int, int);  // 0x00f473a0
@@ -551,7 +563,7 @@ void cSPUIFeedListCategory::FUN_00663ef0(int param)
         (void)h;
         float r[4];
         (void)span;
-        it->FUN_00666590(r);
+        ((CFeed*)it)->SetIconKey(r);
     }
     m5c = total + *(float*)&g_fp1;
     m7c->SetFlag(1, m9c);
@@ -1030,7 +1042,7 @@ void cSPUIFeedListCategory_s0066_4c90::ShutdownChildren()
     int n = (int)((*(char**)(v + 4) - *(char**)v) >> 2);
     for (int i = 0; i < n; ++i)
         ((CatChild*)(*(void**)(*(int*)v + i * 4)))->FUN_006664f0();
-    ((VecAutoRef4*)v)->erase(*(void**)v, *(void**)(v + 4));
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(*(void**)v, *(void**)(v + 4));
 }
 
 
@@ -1074,7 +1086,7 @@ void ReloadCallback(CFull* self, void* layout, char reload)
     int n = (int)(((int)self->m8c - (int)self->m88) >> 2);
     for (int i = 0; i < n; i++)
       ((CFeed*)((void**)self->m88)[i])->Teardown();
-    ((VecAutoRef4*)&self->m88)->erase(self->m88, self->m8c);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&self->m88)->erase(self->m88, self->m8c);
     if (self->m7c) ((FnV1p)((VObj*)self->m7c)->vt[66])(self->m7c, (char*)self + 4);
     if (self->m74) ((FnV1p)((VObj*)self->m74)->vt[66])(self->m74, (char*)self + 4);
     if (self->m80) ((FnV1p)((VObj*)self->m80)->vt[66])(self->m80, (char*)self + 4);
@@ -1133,7 +1145,7 @@ void ReloadCallback(CFull* self, void* layout, char reload)
   Dlg* d = new("Sporepedia", 0, 0, 0, 0) Dlg();
   SetRefSlot(&self->md4, d);
   ((FnV1p)((VObj*)self->md4)->vt[66])(self->md4, self->m74);
-  ((D4Obj*)self->md4)->FUN_00829c50(self->m74, self->m78, self->m6c, (char*)self + 8);
+  ((Handler*)self->md4)->Func2(self->m74, self->m78, self->m6c, (char*)self + 8);
   Populate(self);
 }
 
@@ -1166,7 +1178,7 @@ bool CCat::Init(void* a, void* b, int c, void* d)
   int arr[3];
   arr[0] = 0x5a71fb79; arr[1] = 0x510a95b; arr[2] = g_1527554;
   ((Dlg*)m64)->Init(arr, true, 0x5b598fa);
-  ((Dlg*)m64)->SetParentWin(m68, true, 0x5b598fa);
+  ((cSPUILayout*)m64)->SetParentWin(m68, true, 0x5b598fa);
   ((Dlg*)m64)->SetReloadCallback((void*)&ReloadCallback, this);
   ReloadCallback((CFull*)this, m64, 1);
   void* ms = SP::MessageServer();

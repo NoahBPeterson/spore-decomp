@@ -27,6 +27,10 @@
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
 #include "eastl/string.h"
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 void FUN_007a4320();  // 0x007a4320
@@ -154,8 +158,6 @@ struct TextureHandle {
 };
 
 struct DirectPropertyView {
-    bool GetDescription(uint32_t id) const; // 0x006a25a0
-    int  GetIntProperty(uint32_t id) const; // 0x006a2660
 };
 
 struct LazyBuffer {
@@ -800,7 +802,7 @@ void cGraphicsSystemView::SetDebugParam(unsigned short v)
 unsigned int cGraphicsSystemView::ShouldShowDebug()
 {
     if (mShowDebug != 0) {
-        if (((DirectPropertyView*)sAppProperties)->GetDescription(0x64574abu))
+        if (((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0x64574abu))
             return 1;
     }
     return 0;
@@ -1045,7 +1047,7 @@ void cGraphicsSystemBakeView::UpdateRendering(int delta)
     if (mEffectsRenderer != 0)
         mEffectsRenderer->UpdateEffects(delta);
     if (mField188) {
-        if (gAppProperties->GetDescription(0x64574ab))
+        if (((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x64574ab))
             UpdateDebugDraw((DebugDrawState*)this);
     }
     mTextureFlags = 0x01010101;
@@ -1073,8 +1075,8 @@ bool cGraphicsSystemBakeView::InitSplatterTexture()
 // @ 0x007a5370
 bool cGraphicsSystemBakeView::InitAnimGifExportTexture()
 {
-    int w = gAppProperties->GetIntProperty(0x5893ed4);
-    int h = gAppProperties->GetIntProperty(0x5893ee8);
+    int w = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ed4);
+    int h = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
     RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
@@ -1091,8 +1093,8 @@ bool cGraphicsSystemBakeView::InitAnimGifExportTexture()
 // @ 0x007a5410
 bool cGraphicsSystemBakeView::InitEditGifExportTexture()
 {
-    int w = gAppProperties->GetIntProperty(0x5893ed4);
-    int h = gAppProperties->GetIntProperty(0x5893ee8);
+    int w = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ed4);
+    int h = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x5893ee8);
     int size = h * w;
     RectID tmp;
     RectID rect = *reinterpret_cast<RTTResultManager*>(mRTTManager.mp)->CreateRenderTarget(&tmp, size, size, 0x15, 0, 0xffffffff, 0);
@@ -1279,7 +1281,7 @@ bool cGraphicsSystemBakeView::InitSnapshotTexture()
 // @ 0x007a5990
 bool cGraphicsSystemBakeView::InitLargeThumbnailTexture()
 {
-    int dim = gAppProperties->GetIntProperty(0x8649077);
+    int dim = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x8649077);
     RectID tmp;
     RectID* rt = mRTTManager->CreateRenderTarget(&tmp, dim, dim, 0x15, 0, 0xffffffff, 0);
     int pageID = rt->mPageID;

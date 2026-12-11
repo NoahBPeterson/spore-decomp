@@ -46,6 +46,11 @@
 #include "cSPVerbIconRollover.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+namespace Math { struct Rectangle; }
+namespace SP { struct cSPEditorVerbIconTray_s005e_5d40 {  // defined in SPEditors/SPEditorVerbIconTray.cpp
+    float GetHeight();  // 0x005e6390
+    void SetMaxArea(Math::Rectangle const&);  // 0x005e63b0
+}; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
@@ -370,7 +375,6 @@ virtual void t2c();
     virtual IEditorWidget* GetWindow();                    // +0x30
     TrayData* GetData();                                   // 0x00a42730 (inlined getter)
     void SetVerbIconList(void* list);                      // 0x005e8470
-    void SetMaxArea(const Math::Rectangle& area);          // 0x005e63b0
 };
 struct ILegacyRef {
     virtual void l00();
@@ -636,7 +640,6 @@ class cSPUILayout_s005e_16c0 {
 namespace SP {
 class cSPEditorVerbIconTray_s005e_16c0 : public EA::UTFWin::IWindow_s005e_16c0 {
  public:
-    float GetHeight();                                                    // 0x005e6390
 };
 }
 namespace SP {
@@ -1785,7 +1788,7 @@ void VehicleTray::Layout()
         area.y2 = area.y1 + height;
         area.x1 = centerX - width * 0.5f;
         area.x2 = area.x1 + width;
-        tray->SetMaxArea(area);
+        ((SP::cSPEditorVerbIconTray_s005e_5d40*)tray)->SetMaxArea(area);
     }
 
     bottom = r1.y1;
@@ -1800,7 +1803,7 @@ void VehicleTray::Layout()
         area.y2 = area.y1 + height;
         area.x1 = centerX - width * 0.5f;
         area.x2 = area.x1 + width;
-        tray->SetMaxArea(area);
+        ((SP::cSPEditorVerbIconTray_s005e_5d40*)tray)->SetMaxArea(area);
     }
 
     bottom = r0.y1;
@@ -1815,7 +1818,7 @@ void VehicleTray::Layout()
         area.y2 = area.y1 + height;
         area.x1 = centerX - width * 0.5f;
         area.x2 = area.x1 + width;
-        tray->SetMaxArea(area);
+        ((SP::cSPEditorVerbIconTray_s005e_5d40*)tray)->SetMaxArea(area);
     }
 }
 
@@ -1882,7 +1885,7 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
     mPage8c = GetPage(3);
     mWin58.mpObject->SetPage(mPage8c.mpObject, 0);
 
-    mHeight = mPage84.mpObject->GetHeight() - 10.0f;
+    mHeight = ((SP::cSPEditorVerbIconTray_s005e_5d40*)mPage84.mpObject)->GetHeight() - 10.0f;
 
     if (temp != 0)
         ((EA::UTFWin::IWindow_s005e_16c0*)temp)->Release();

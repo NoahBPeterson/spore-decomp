@@ -6,6 +6,13 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+struct Pair8;
+struct vector<Pair8, 4> {  // defined in SPGonzago/InteractionAgent.cpp
+    void resize(unsigned int);  // 0x00473dc0
+};
+namespace eastl { struct vector_s004c_d1b0<void*> {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void resize(unsigned int);  // 0x004cd3c0
+}; }
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
 struct cSPVector3;
@@ -341,9 +348,9 @@ void  RasterMip(void* r, void* data, int);                         // D3D9GetStr
 void* TextureManager();                                            // 0x0067dd60
 void  ReleaseRaster(void*);                                        // 0x00402420
 struct Vec3Array { void FUN_00473810(int n); };       // 0x00473810
-struct Pair8Vec { void FUN_00473dc0(uint32_t n); };   // 0x00473dc0
+struct Pair8Vec { };   // 0x00473dc0
 struct SkinVec50d3c0 { void FUN_0050d3c0(uint32_t n); };   // 0x0050d3c0
-struct PtrVec { void FUN_004cd3c0(uint32_t n); };     // 0x004cd3c0
+struct PtrVec { };     // 0x004cd3c0
 struct ArrF { uint32_t FUN_00467980(int i); };           // 0x00467980
 void* V3NormalizeSafe(void* out, void* in);                        // SP::normalized_safe
 void  FUN_00533680(void*, void*, char);
@@ -1310,7 +1317,7 @@ int LoadSkinnerMesh(int mesh, int md)
         uint32_t* src = (uint32_t*)V3NormalizeSafe(tmp, (void*)(*(uint16_t*)((char*)local_54 + 10) * k + local_54[1]));
         dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
     }
-    ((Pair8Vec*)(md + 0x30))->FUN_00473dc0(local_50 + *local_28);
+    ((vector<Pair8, 4>*)(md + 0x30))->resize(local_50 + *local_28);
     ((SkinVec50d3c0*)(md + 0x44))->FUN_0050d3c0((*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3);
     for (uint32_t k = 0; k < *local_28; k++) {
         uint32_t* src = (uint32_t*)(*(uint16_t*)(local_8 + 10) * k + *(int*)(local_8 + 4));
@@ -1336,9 +1343,9 @@ int LoadSkinnerMesh(int mesh, int md)
         if (ok) {
             uint32_t cnt = *blk;
             int local_8c = (*(int*)(md + 0x5c) - *(int*)(md + 0x58)) >> 2;
-            ((PtrVec*)(md + 0x58))->FUN_004cd3c0(local_8c + cnt);
-            ((PtrVec*)(md + 0x6c))->FUN_004cd3c0(local_8c + cnt);
-            ((PtrVec*)(md + 0x80))->FUN_004cd3c0(local_8c + cnt);
+            ((eastl::vector_s004c_d1b0<void*>*)(md + 0x58))->resize(local_8c + cnt);
+            ((eastl::vector_s004c_d1b0<void*>*)(md + 0x6c))->resize(local_8c + cnt);
+            ((eastl::vector_s004c_d1b0<void*>*)(md + 0x80))->resize(local_8c + cnt);
             for (uint32_t m = 0; m < cnt; m++) {
                 int idx = ((ArrF*)blk)->FUN_00467980(m);
                 *(int*)(*(int*)(md + 0x58) + (local_8c + m) * 4) = local_c + idx;

@@ -12,6 +12,16 @@
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cTribe; }
+namespace SP { struct cSPCreatureCitizen {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetTribe() const;  // 0x00c22f50
+}; }
+struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
+    int Resolve(void const*, void*, void*);  // 0x00ba3f90
+};
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    float GetHealthPointPercent() const;  // 0x00bfc490
+}; }
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 struct IRefLite;
@@ -119,7 +129,6 @@ virtual void K54();
 class cTribe_s00cd_0aa0;
 class cSPCreatureCitizen_s00cd_0aa0 {
 public:
-    cTribe_s00cd_0aa0* GetTribe();                          // 0x00c22f50
 };
 class cSPUIInputOwner {
 public:
@@ -367,7 +376,7 @@ void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOw
 cSPUIEventObject* __cdecl FUN_0067cac0(uint32_t nKey);     // 0x0067cac0
 struct S00c04590 { void* __thiscall FUN_00c04590(); };   // 0x00c04590
 void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c0
-struct S00ba3f90 { int32_t __thiscall FUN_00ba3f90(void* a, void* b, void* c); };  // 0x00ba3f90
+struct S00ba3f90 { };  // 0x00ba3f90
 struct S00b706a0 { };  // 0x00b706a0
 void* __cdecl FUN_00c0c1a0(void* pObject);       // 0x00c0c1a0
 int32_t __cdecl GetRecorderState();              // 0x00435e90
@@ -387,7 +396,7 @@ void   FUN_00ad92d0(void*);                    // 0x00ad92d0  eastl vector dtor
 void   FUN_00ccece0(void*);                    // 0x00ccece0  ShowSelection
 void*  FUN_00c9d9e0(void*);                    // 0x00c9d9e0
 unsigned char FUN_00c8e7c0(void*);             // 0x00c8e7c0
-struct S00bfc490 { float __thiscall FUN_00bfc490(); };  // 0x00bfc490
+struct S00bfc490 { };  // 0x00bfc490
 struct PtrVec {
     void**  mpBegin;    // +0x00
     void**  mpEnd;      // +0x04
@@ -522,7 +531,7 @@ int CInput::F_cd0830(void* arg)
     void* sub = (char*)arg + 0x120;
     float f158 = *(float*)((char*)arg + 0x158);
     if (f158 > ((float(__thiscall*)(void*)) (*(void***)sub)[0x58 / 4])(sub)) {
-        if (((S00bfc490*)sub)->FUN_00bfc490() > 0.0f) {
+        if (((SP::cCombatant*)sub)->GetHealthPointPercent() > 0.0f) {
             F_cd07c0((void*)0x18, arg, 0);
             return 1;
         }
@@ -680,8 +689,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             vAnchor.z = pPos->z;
             pTribe = (cTribe_s00cd_0aa0*)pCreature;
         } else if (nKind == 0x018eb4b7) {
-            pTribe = ((cSPCreatureCitizen_s00cd_0aa0*)FUN_00ac80d0(pNoun, 0x018eb4b7))
-                         ->GetTribe();
+            pTribe = ((SP::cSPCreatureCitizen*)FUN_00ac80d0(pNoun, 0x018eb4b7))->GetTribe();
         } else if (nKind == 0x0629bafe) {
             void* pObj = FUN_00ac80d0(pNoun, 0x0629bafe);
             pTribe = (cTribe_s00cd_0aa0*)*(uint32_t*)((uint8_t*)pObj + 0x10c);
@@ -717,7 +725,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         if (pCreature == nullptr)
             return;
 
-        cTribe_s00cd_0aa0* pTribe = ((cSPCreatureCitizen_s00cd_0aa0*)pCreature)->GetTribe();
+        cTribe_s00cd_0aa0* pTribe = ((SP::cSPCreatureCitizen*)pCreature)->GetTribe();
         ((TM*)FUN_00cd3440())->SetMission(pTribe);
         SetTribeMode(9, pTribe, 0);
         float fRadius = pCursorData->GetRadiusV34();
@@ -877,7 +885,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             return;
 
         void* pTameState = FUN_00b3d4c0((uint8_t*)pAnimal + 0xb28, 0, 0);
-        if (((S00ba3f90*)pTameState)->FUN_00ba3f90(0, 0, 0) == 6) {
+        if (((Goal*)pTameState)->Resolve(0, 0, 0) == 6) {
             cTribe_s00cd_0aa0* pTribe = ((cGameNounManager_s00cd_0aa0*)SP::NounManager())->GetPlayerTribe();
             if (!DomesticateAnimal(pAnimal, pTribe))
                 return;

@@ -5,6 +5,10 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { struct InitAllocator; } } }
+struct Hashtable {  // defined in SPAudio/eapdinstancemanager.cpp
+    void* InsertParam(unsigned int*);  // 0x00a66070
+};
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -160,7 +164,7 @@ public:
     uint32_t      mnCurrentSize;      // +0x28
     uint32_t      mnPeakSize;         // +0x2c
 
-    bool  Init(uint32_t nodeSize, uint32_t count, uint32_t a1, uint32_t a2); // 0x00a53210
+    bool Init(unsigned int, int, EA::Audio::Eapd::InitAllocator*, EA::Audio::Eapd::InitAllocator*); // 0x00a53210
     void* AllocSize(uint32_t size);
     void* AllocPooled();
     ~FixedPool();                                                      // 0x00a531b0
@@ -601,7 +605,6 @@ public:
     uint32_t                mnNextResize;    // +0x18
     FixedHashtableAllocator mAlloc;          // +0x1c
 
-    InstanceValue*    InsertParam(uint32_t* key);                                                    // 0x00a66070
     void              InstanceMapInit(const char* name);                                             // 0x00a66260
     InstanceMapNode** AllocBuckets20(uint32_t n);                                                    // 0x00a65960
     InstanceMapNode** Rehash20(uint32_t newCount);                                                   // 0x00a659e0
@@ -1550,7 +1553,7 @@ Instance* InstanceManager::AddInstance(void* glist)
         mCurId2 = 0xffffffffu;
         return 0;
     }
-    InstanceValue* v = mBindings.InsertParam(&mCurId2);
+    InstanceValue* v = ((Hashtable*)&mBindings)->InsertParam(&mCurId2);
     v->mId = mCurId2;
     v->mpInstance = inst;
     CursorValue sym;

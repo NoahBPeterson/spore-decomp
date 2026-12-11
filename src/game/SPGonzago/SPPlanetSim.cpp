@@ -27,6 +27,11 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cOrnamentData; }
+namespace eastl { struct sp_vector_allocator; }
+namespace eastl { struct vector<SP::cOrnamentData, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPPlanetSim.cpp
+    SP::cOrnamentData* erase(SP::cOrnamentData*, SP::cOrnamentData*);  // 0x00ff1840
+}; }
 cOrnamentDataA_s00ff_1290* CopyOrnamentRange(cOrnamentDataA_s00ff_1290*, cOrnamentDataA_s00ff_1290*, cOrnamentDataA_s00ff_1290*);  // 0x00ff1290
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8d980(bool);  // 0x00b8d980
@@ -701,7 +706,6 @@ struct VectorEC
     void* mCap;                         // +0x08
     void Erase(void* pFirst, void* pLast);      // 0x00e25bd0 vector::erase(begin,end) (general, ret 8)
     void EraseBld(void* pFirst, void* pLast);   // 0x00f28dd0 eastl::vector<cBuildingData>::erase (ret 8)
-    void EraseOrn(void* pFirst, void* pLast);   // 0x00ff1840 eastl::vector<cOrnamentData>::erase (ret 8)
     void InsertSlow(void* pos, const void* val);            // 0x00b96600 (ret 8)
     void InsertBld(void* pos, const void* val);             // 0x00ff1650 (ret 8)
     void InsertOrn(void* pos, const void* val);             // 0x00ff18a0 (ret 8)
@@ -2884,7 +2888,7 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
         }
     }
 
-    ecx_this->mOrnaments.EraseOrn(ecx_this->mOrnaments.mBegin, ecx_this->mOrnaments.mEnd);
+    ((eastl::vector<SP::cOrnamentData, eastl::sp_vector_allocator>*)&ecx_this->mOrnaments)->erase(ecx_this->mOrnaments.mBegin, ecx_this->mOrnaments.mEnd);
 
     VecHolder* src = city->OrnamentVec();
     u32 n = (u32)(((int*)src->mEnd - (int*)src->mBegin) >> 2);

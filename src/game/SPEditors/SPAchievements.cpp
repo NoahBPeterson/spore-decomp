@@ -23,6 +23,11 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace eastl { struct sp_vector_allocator; }
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 struct UIWindowInterface;
 float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
 namespace EA { namespace IO { class IStream; } }
@@ -97,7 +102,6 @@ struct RefVec {
     int  mPad14;       // +0x14
     int  mInlineBuf[0x20];  // +0x18 .. +0x98
     void Assign(int* first, int* last, void* owner);  // 0x00679340
-    void Erase(int* first, int* last);                // 0x00e25bd0
     void Insert(int* pos, void* val);                 // 0x006791a0
     void PushBack(void* val);                         // 0x006794e0
 };
@@ -978,7 +982,7 @@ Elem* Elem::AssignFrom(Elem* other)
     mKeyC = other->mKeyC;
     mpObj10 = other->mpObj10;
     if (&mVec != &other->mVec) {
-        mVec.Erase(mVec.mpBegin, mVec.mpEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mVec)->erase(mVec.mpBegin, mVec.mpEnd);
         RefVec* pv = &mVec;
         pv->Assign(other->mVec.mpBegin, other->mVec.mpEnd, other);
     }
@@ -1070,7 +1074,7 @@ char Container::Process(Elem* elem)
         if (p1) { elem->mpRef1 = 0; p1->Release(); }
         IRefObj* p0 = elem->mpRef0;
         if (p0) { elem->mpRef0 = 0; p0->Release(); }
-        elem->mVec.Erase(elem->mVec.mpBegin, elem->mVec.mpEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&elem->mVec)->erase(elem->mVec.mpBegin, elem->mVec.mpEnd);
         elem->mFlag = 0;
     }
     return 1;

@@ -18,6 +18,15 @@ using EA::COM::IRefCount;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+class cPlayerCityMusic;
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace eastl { struct sp_vector_allocator; }
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
+struct cCityMusicLoadSave {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
+    void SetMusic(cPlayerCityMusic*);  // 0x00ea23a0
+};
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { namespace Audio { struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
     void LoopMelody();  // 0x00ea3120
@@ -161,7 +170,6 @@ struct Thiscall {
     void  FUN_00e9fca0();                        // 0x00e9fca0 (SetupLayers)
     void  SetWindow(IWnd* w);                    // 0x00e9fe90 (cWindowPulse::SetWindow)
     void  SetMusicNote(void* m);                 // 0x00ea2d50 (cCityMusicNoteEditor::SetMusic)
-    void  SetMusicLoad(void* m);                 // 0x00ea23a0 (cCityMusicLoadSave::SetMusic)
     unsigned char FUN_00ead820();                // 0x00ead820 (returns char)
     unsigned char FUN_00ead840();                // 0x00ead840 (returns char)
     void  InitFromConfiguration(void* cfg, uint id);   // 0x00a1a9d0
@@ -338,7 +346,6 @@ struct PulseVec {
 
     ~PulseVec();                                                    // 0x00ea0e60
     void insert(void* pos, u32 n, void* value);                     // 0x00ea1220 (ret 0xc)
-    void erase(void* first, void* last);                            // 0x00e25bd0
 };
 struct cPlayerCityMusicConfig {
     void* mpVtbl;              // +0x00 (editor+0x10)
@@ -530,7 +537,7 @@ void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music)
     }
     ((cPlayerCityMusic_s00eb_0ea0*)(void*)self->mpMusic)->ResetUndoBuffer();
     ((Thiscall*)(void*)self->mpNoteEditor)->SetMusicNote(music);
-    ((Thiscall*)(void*)self->mpLoadSave)->SetMusicLoad(music);
+    ((cCityMusicLoadSave*)(void*)self->mpLoadSave)->SetMusic(music);
 }
 
 // @ 0x00ea0010
@@ -1086,7 +1093,7 @@ void cCityMusicEditor_s00ea_0910::Shutdown()
         RemoveHandler(pServer, mHandler.mpField04, mHandler.mpField08,
                       mHandler.mpField0c, mHandler.mpField10);
     }
-    mPulses.erase(mPulses.mpBegin, mPulses.mpEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mPulses)->erase(mPulses.mpBegin, mPulses.mpEnd);
     ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Shutdown();
     mpLoadSave->FUN_00ea26f0();
     mpLayout->Shutdown(1);
@@ -1160,7 +1167,7 @@ void __fastcall FUN_00ea1570(cCityMusicEditor_s00ea_0910* self)
         u32 zero = 0;
         self->mPulses.insert(self->mPulses.mpEnd, want - have, &zero);
     } else {
-        self->mPulses.erase((char*)self->mPulses.mpBegin + want * 4, self->mPulses.mpEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&self->mPulses)->erase((char*)self->mPulses.mpBegin + want * 4, self->mPulses.mpEnd);
     }
 
     for (u32 i = 0; i < want; ++i) {

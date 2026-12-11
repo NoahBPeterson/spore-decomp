@@ -28,6 +28,10 @@ extern "C" char g_154df28[];
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    int Lock(unsigned int const&);  // 0x009221b0
+    int Unlock();  // 0x00922270
+}; } }
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
@@ -115,8 +119,6 @@ struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+
 };
 struct Mutex {
     char s[0x20];
-    void __thiscall Lock(const char* name);        // 0x9221b0
-    void __thiscall Unlock();                      // 0x922270
     void __thiscall ctor(int a, int b);            // 0x9222a0
     void __thiscall dtor();                        // 0x922130
 };
@@ -379,7 +381,7 @@ void __cdecl ReloadChangedLayouts(void* iface)
 // @ 0x00998d70
 void __cdecl OnResourceChanged(int a, Key3* key, SerAutoUpdate* self)
 {    (void)a;
-    self->mMutex.Lock(g_mutexName_1446a78);
+    ((EA::Thread::Mutex*)&self->mMutex)->Lock(g_mutexName_1446a78);
     {
         struct HInsRes { HIter it; bool ok; };
         KeyHT* files = &self->mFiles;
@@ -394,7 +396,7 @@ void __cdecl OnResourceChanged(int a, Key3* key, SerAutoUpdate* self)
             self->mChanged.insert(&res.it, key, false_type());
         }
     }
-    self->mMutex.Unlock();}
+    ((EA::Thread::Mutex*)&self->mMutex)->Unlock();}
 
 // @ 0x00998df0
 SerAutoUpdate* SerAutoUpdate::ctor(void* owner)

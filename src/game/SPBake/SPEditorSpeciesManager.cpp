@@ -66,6 +66,18 @@ namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
 #include "SP/EastlStandIns.h"
+namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
+struct NodeCursor {  // defined in SPGonzago/_at_00420000.cpp
+    NodeCursor* Advance();  // 0x00422c50
+};
+struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
+    void FreeBuffer();  // 0x004237d0
+};
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
 namespace eastl { struct FixedHashtableAllocator_s004c_f770; }
 namespace eastl { void* allocate_memory(eastl::FixedHashtableAllocator_s004c_f770&, unsigned int, unsigned int, unsigned int); }  // 0x004d04a0
 namespace SP { void LoadSpeciesTuning(bool); }  // 0x004d2450
@@ -607,7 +619,6 @@ struct Property_s004d_2450 {
     uint16_t mFlags;            // +0x10
     uint16_t mType;             // +0x12
     bool* GetBool();            // 0x0041E920
-    uint32_t* GetUInt();        // 0x0041EA00
     float* GetFloat();          // 0x0041EA70
 };
 struct PropertyList_s004d_2450 {
@@ -635,7 +646,7 @@ inline void ReadPropertyUInt32(PropertyList_s004d_2450* pList, uint32_t id, uint
 {
     Property_s004d_2450* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32)
-        dst = *prop->GetUInt();
+        dst = *((EA::Variant*)prop)->GetUint32();
 }
 inline void ReadPropertyFloat(PropertyList_s004d_2450* pList, uint32_t id, float& dst)
 {
@@ -1116,9 +1127,7 @@ void operator delete[](void* p);       // 0x00f47380
 struct WString16 {                        // eastl::basic_string<wchar_t>, 12 bytes (+ empty allocator)
     wchar_t* b; wchar_t* e; wchar_t* cap;
     WString16() { b = 0; e = 0; cap = 0; b = gEmptyWStr; e = b; cap = b + 1; }
-    void FreeBuffer();                  // 0x004237d0
     void Ctor(const wchar_t* s, char* tag);   // 0x0041df50
-    void Append(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00429580
 };
 struct CString {                        // eastl::basic_string<char>
     char* b; char* e; char* cap;
@@ -1163,7 +1172,6 @@ struct RbIter {                         // rbtree_iterator
     void* node;
     void Ctor(void* n);                 // 0x00566c50
     FloatVecNode* Deref();              // 0x00564f50
-    void Inc();                         // 0x00422c50
 };
 struct RbMap {                          // eastl::map<Item12, vector<float>>
     uint32_t pad[7];
@@ -4423,7 +4431,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
                 WString16 path;
                 GetManager_s004d_b6e0()->GetPath(p, &path);
                 ArgScriptOutput(mParser, "%ls\n", path.b);
-                path.FreeBuffer();
+                ((WString*)&path)->FreeBuffer();
             }
         }
         for (Item12* q = results.b; q < results.e; q = q + 1) { }
@@ -4456,7 +4464,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
                         GetFullPath(pItem, &path);
                         ArgScriptOutput(mParser, "%f\t%ls\n", (double)val, path.b);
                     }
-                    path.FreeBuffer();
+                    ((WString*)&path)->FreeBuffer();
                 }
                 for (float* q = floats.b; q < floats.e; q = q + 1) { }
                 floats.Dtor();
@@ -4540,7 +4548,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
                     Item12* pItem = (Item12*)((char*)items.b + j * 12);
                     perItem.Index(pItem)->push_back(val);
                 }
-                name16.FreeBuffer();
+                ((WString*)&name16)->FreeBuffer();
             }
             for (float* q = floats.b; q < floats.e; q = q + 1) { }
             floats.Dtor();
@@ -4551,7 +4559,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         {   // header row
             const wchar_t* pe = gNewlineW;
             while (*pe) pe = pe + 1;
-            line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
+            ((WStr_s0042_92a0*)&line)->Append(gNewlineW, gNewlineW + (pe - gNewlineW));
             CString tmp;
             CString* r = EA::ConvertToString8(&tmp, &line);
             if (r != &out8) out8.assign(r->b, r->e);
@@ -4563,7 +4571,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         RbIter itEnd;
         it.Ctor(((void**)&perItem)[2]);                // begin (anchor.left)
         itEnd.Ctor(&((void**)&perItem)[1]);            // end (anchor)
-        for (; it.node != itEnd.node; it.Inc()) {
+        for (; it.node != itEnd.node; ((NodeCursor*)&it)->Advance()) {
             FloatVecNode* pNode = it.Deref();
             Item12* pKey = &pNode->key;
             VecF* pVals = &it.Deref()->vals;
@@ -4577,7 +4585,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
             }
             const wchar_t* pe = gNewlineW;
             while (*pe) pe = pe + 1;
-            line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
+            ((WStr_s0042_92a0*)&line)->Append(gNewlineW, gNewlineW + (pe - gNewlineW));
             CString tmp;
             CString* r = EA::ConvertToString8(&tmp, &line);
             if (r != &out8) out8.assign(r->b, r->e);
@@ -4588,12 +4596,12 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         pStream->Close();
         OpenFile(csvPath.b);
         perItem.DoNuke(((void**)&perItem)[3]);
-        rowPath.FreeBuffer();
+        ((WString*)&rowPath)->FreeBuffer();
         out8.Dtor();
-        line.FreeBuffer();
+        ((WString*)&line)->FreeBuffer();
         if (pStream) pStream->Release();
-        dataDir.FreeBuffer();
-        csvPath.FreeBuffer();
+        ((WString*)&dataDir)->FreeBuffer();
+        ((WString*)&csvPath)->FreeBuffer();
     }
 
     constraints.Dtor();

@@ -31,6 +31,13 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/GlyphInfo.h"
+namespace EA { namespace COM { class IUnknown32; } }
+namespace SP { struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetBlockComplexity() const;  // 0x00897690
+}; }
+namespace EA { namespace XHTML { namespace Layout { struct Page {  // defined in UTFSpore_Win32/Page.cpp
+    void SetResource(unsigned int, EA::COM::IUnknown32*);  // 0x008eb910
+}; } } }
 struct ValueFlagPair;
 namespace EA { namespace COM { class IUnknown32; } }
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
@@ -305,7 +312,7 @@ struct GuiThing3 {
     __declspec(noinline) void* Fn8e6130(void* a);
 };
 struct SubA { void* Fn8ec910(); };
-struct SubB { void Fn8eb910(void* a, void* arg); };
+struct SubB { };
 struct Q18 { __declspec(noinline) void Fn8e6180(void* arg); };
 // ---- items of slice s008e5320 end
 
@@ -630,7 +637,6 @@ public:
     int LayoutLine(const wchar_t* pText, int nLength, float fX, float fY,
                    const TextStyle* pStyle);                                  // 0x0089db20
     LineLayout* GetLineLayout();                                              // 0x008976a0
-    uint GetState();                                                          // 0x00897690
 };
 }
 }
@@ -1782,7 +1788,7 @@ void Q18::Fn8e6180(void* arg)
         void* s = ((SubA*)*(void**)(c + 0xc))->Fn8ec910();
         *(void**)(c + 0x10) = s;
     }
-    ((SubB*)*(void**)(c + 0xc))->Fn8eb910(*(void**)(c + 0x10), arg);
+    ((EA::XHTML::Layout::Page*)*(void**)(c + 0xc))->SetResource(*(void**)(c + 0x10), arg);
 }
 
 // @ 0x008eaba0
@@ -1804,14 +1810,14 @@ bool EA::XHTML::Layout::ContainerItem::Pick(EA::XHTML::Layout::PickingContext& c
 // @ 0x008ead40
 void EA::XHTML::Layout::Block::PlaceControls(EA::XHTML::Layout::RenderingContext& ctx)
 {
-    mPlaceStateA = ctx.mTypesetter.GetState();
+    mPlaceStateA = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
     mPlaceStateB = 0xffffffff;
     if (mpBorder != 0 || mpBackground != 0 || (mBgColor & 0xff000000) != 0) {
         mpPlaceChain = ctx.mpPlaceChain;
         ctx.mpPlaceChain = this;
     }
     RenderContent(&ctx);
-    mPlaceStateB = ctx.mTypesetter.GetState();
+    mPlaceStateB = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
 }
 
 // @ 0x008eadb0

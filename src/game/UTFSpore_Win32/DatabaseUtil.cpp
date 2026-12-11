@@ -10,6 +10,10 @@
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/SharedLibrary.h"
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 struct WStr;
@@ -269,7 +273,6 @@ struct WStr16 {
     wchar_t* mpEnd;      // +0x04
     wchar_t* mpEndCap;   // +0x08
     void*    mpAllocName;// +0x0c (left uninitialised by the stack-string constructor)
-    void assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
     void append(const wchar_t* first, const wchar_t* last);  // 0x00429580
 };
 extern wchar_t g_1667bac[2];                      // 0x01667bac (empty-string sentinel)
@@ -311,7 +314,7 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
         while (*prefixScan)
             ++prefixScan;
         const wchar_t* prefixEnd = prefix + (prefixScan - prefix);
-        result->assign(prefix, prefixEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)result)->assign(prefix, prefixEnd);
         WStr16 joined;
         WStr16* appended = (WStr16*)FUN_006309e0(&joined, (short const*)g_13fe614, (WStr const*)&text);
         result->append(appended->mpBegin, appended->mpEnd);
@@ -319,7 +322,7 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
             operator delete[](joined.mpBegin);
     } else {
         if (&text != result)
-            result->assign(text.mpBegin, text.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)result)->assign(text.mpBegin, text.mpEnd);
     }
     if ((((char*)text.mpEndCap - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
         operator delete[](text.mpBegin);

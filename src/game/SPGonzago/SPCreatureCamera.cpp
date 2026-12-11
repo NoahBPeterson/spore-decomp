@@ -22,6 +22,17 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct IntVector;
+struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
+    bool SetCursorVisibility(unsigned char);  // 0x008013d0
+    void SetCustomCursorEnabled(bool);  // 0x00801980
+};
+struct cSpawner {  // defined in SPGonzago/_at_00b70000.cpp
+    int CollectLights(float*, float*, float, IntVector*, char);  // 0x00b7a4a0
+};
+struct cCreatureModeInputStrategy_s00d3_0830 {  // defined in SPGonzago/SPCreatureInputStrategy.cpp
+    bool DidDoubleClick(unsigned int);  // 0x00d30ee0
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct Vec3;
 Vec3* FUN_00d21d10(Vec3*, Vec3 const*, Vec3 const*, float);  // 0x00d21d10
@@ -215,14 +226,11 @@ virtual void pv5();
     virtual bool vf18(int id);                         // +0x18
 };
 struct cUiObject {
-    void Set40(bool on);                               // 0x008013d0
-    void Set(bool on);                                 // 0x00801980
 };
 struct cCreatureModeInputStrategy {
     char pad54[0x54];
     unsigned char mb54;                                // +0x54
     char pad55[3];
-    bool DidDoubleClick(int id);                       // 0x00d30ee0
 };
 struct cCreatureModeStrategy_s00d2_13b0 {
     char pad64[0x64];
@@ -762,7 +770,6 @@ struct cPlanetModel_s00d2_7a70 {
 cPlanetModel_s00d2_7a70* __cdecl PlanetModel_s00d2_7a70();                                // 0x00b3d350
 struct cSpatialQuery {
     int QueryNear(const Vec3_s00d2_7a70* pos, float radius, int flags, void* outHits);                          // 0x00b7a1d0
-    int QueryNearBlocked(const Vec3_s00d2_7a70* from, const Vec3_s00d2_7a70* tmp, float radius, void* outHits, int flag);  // 0x00b7a4a0
 };
 cSpatialQuery* __cdecl SpatialQuery();                              // 0x00b3d3c0
 struct cAvatarBody {
@@ -1627,7 +1634,7 @@ bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
         cCreatureModeStrategy_s00d2_13b0* strategy = cCreatureModeStrategy_s00d2_13b0::Instance();
         cCreatureModeInputStrategy*& input = strategy->mpInputStrategy;
         bool doubleClicked = false;
-        if (input && input->mb54 && input->DidDoubleClick(0x18))
+        if (input && input->mb54 && ((cCreatureModeInputStrategy_s00d3_0830*)input)->DidDoubleClick(0x18))
             doubleClicked = true;
         if (p && !doubleClicked)
             break;
@@ -1661,8 +1668,8 @@ bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
     case 0xf3327645: {
         SP::eGameMode mode = SP::GetCurrentGameMode();
         if (mode == SP::kCreatureMode || mode == 0x1654c10) {
-            ((cUiObject*)FUN_0067cab0())->Set40(true);
-            ((cUiObject*)FUN_0067cab0())->Set(false);
+            ((cSPUICursorManager*)FUN_0067cab0())->SetCursorVisibility(true);
+            ((cSPUICursorManager*)FUN_0067cab0())->SetCustomCursorEnabled(false);
             mb314 = false;
             mb315 = false;
         }
@@ -2650,7 +2657,7 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
             } else {
                 Vec3_s00d2_7a70 tmp;
                 PlanetModel_s00d2_7a70()->DirectionToSurfacePosition(&tmp, &mP1);
-                SpatialQuery()->QueryNearBlocked(&mA0, &tmp, 1.0f, &hits, 0);
+                ((cSpawner*)SpatialQuery())->CollectLights((float*)&mA0, (float*)&tmp, 1.0f, (IntVector*)&hits, 0);
             }
         } else {
             SpatialQuery()->QueryNear(&mP1, 1.0f, 0x18, &hits);

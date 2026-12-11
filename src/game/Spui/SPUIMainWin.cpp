@@ -25,6 +25,35 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
+struct IWin;
+struct V2;
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetVisibility(bool);  // 0x00810590
+};
+struct LayoutManagerOps {  // defined in Spui/SPUILayout.cpp
+    bool InitMessaging();  // 0x008115a0
+};
+struct LayoutManagerStorage {  // defined in Spui/SPUILayout.cpp
+    LayoutManagerStorage* Construct();  // 0x00811f20
+};
+struct CalloutMessageBox {  // defined in Spui/SPUIMessageBox.cpp
+    bool sub816990();  // 0x00816990
+};
+namespace SP { struct cSPUIPropertyEditor {  // defined in Spui/SPUIPropertyEditor.cpp
+    void Init();  // 0x00823a00
+}; }
+struct TooltipManager {  // defined in Spui/SPUITooltip.cpp
+    bool LoadProps();  // 0x00835610
+};
+struct FixedPtrVec {  // defined in UTFSpore_Win32/Document.cpp
+    void Free();  // 0x008e2b20
+};
+struct WM {  // defined in UTFSpore_Win32/InputMan.cpp
+    IWin* UpdateCursorWindow(V2*, bool);  // 0x00959050
+};
+struct UIStringMan_s0099_9110 {  // defined in UTFSpore_Win32/StringTable.cpp
+    void ClearList();  // 0x00999790
+};
 namespace SP { void* GetCommandServer(); }  // 0x006895b0
 struct UIWindowInterface;
 void Pollinator(UIWindowInterface*, float*);  // 0x00806d10
@@ -127,7 +156,6 @@ struct IMovieSystem {
 };
 
 struct IWindowMgrSub {
-    void ClearMouseFocus(int x, int y);                                     // 0x00959050
 };
 
 struct MainWinWindowVtbl {
@@ -247,7 +275,6 @@ struct IRefSlot3 {
 struct StringManRef {
     virtual ~StringManRef();                                                // slot 0  (+0x00)
     int mRefCount;                                                          // +0x04
-    void Close();                                                           // 0x00999790
 };
 
 static __forceinline void StoreVolatilePtr(void*& dst, void* val) {
@@ -278,7 +305,6 @@ void __cdecl SetStringManager(StringManRef* sm);                            // 0
 struct WindowListener {
     virtual void AddRef();                                                  // slot 0
     virtual void Release();                                                 // slot 1
-    void OnWindowClosed();                                                  // 0x00816990
 };
 
 void __cdecl CopyListeners(WindowListener** first, WindowListener** last, WindowListener** dst); // 0x006782c0
@@ -289,7 +315,6 @@ struct WindowListenerVec {
     WindowListener** mpCap;                                                 // +0x08
     void erase(WindowListener** first, WindowListener** last);              // 0x00e25bd0
     void Grow(WindowListener** pos, WindowListener** val);                  // 0x00814a30
-    void Destroy();                                                         // 0x008e2b20
     void push_back(WindowListener*& tmp, WindowListener* elem) {
         WindowListener** end = mpEnd;
         if (end < mpCap) {
@@ -718,7 +743,7 @@ void SPUIMainWin::OnMouse(bool active)
     }
     if (vtbl->GetManager(static_cast<MainWinWindowSub*>(this))) {
         IWindowMgrSub* mgr = vtbl->GetManager(static_cast<MainWinWindowSub*>(this));
-        mgr->ClearMouseFocus(0, 0);
+        ((WM*)mgr)->UpdateCursorWindow(0, 0);
     }
 }
 
@@ -911,7 +936,7 @@ bool SPUIMainWin::ShutdownStringFactories()
     EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
     if (mpStringMan) {
         SetStringManager(0);
-        mpStringMan->Close();
+        ((UIStringMan_s0099_9110*)mpStringMan)->ClearList();
         StringManRef* ref = mpStringMan;
         if (ref) {
             mpStringMan = 0;
@@ -1010,7 +1035,7 @@ void SPUIMainWin::Dtor()
     mStopwatch.Stop();
     if (mpDebugConsole) mpDebugConsole->Release();
     if (mpPropEditor) mpPropEditor->Release();
-    mWindowListeners.Destroy();
+    ((FixedPtrVec*)&mWindowListeners)->Free();
     if (mpCursor) mpCursor->Release();
     if (mpObject2a0) mpObject2a0->Release();
     StringManRef* ref = mpStringMan;
@@ -1226,7 +1251,7 @@ void SPUIMainWin::CloseAll()
     WindowListenerVec* vec = &mWindowListeners;
     WindowListener** it = vec->mpBegin;
     WindowListener** end = mWindowListeners.mpEnd;
-    for (; it != end; ++it) (*it)->OnWindowClosed();
+    for ((CalloutMessageBox*)(; it != end; ++it) (*it))->sub816990();
     vec->erase(vec->mpBegin, vec->mpEnd);
 }
 
@@ -1442,18 +1467,14 @@ struct RawInitObj {
     RawInitObj* CtorLayerMgr();                                             // 0x0080edb0
     void InitLayers();                                                      // 0x0080f530
     RawInitObj* CtorTooltipMgr();                                           // 0x008352d0
-    void LoadTooltipProps();                                                // 0x00835610
     RawInitObj* CtorSerialService();                                        // 0x00999520
     RawInitObj* CtorSerialA();                                              // 0x00833790
     RawInitObj* CtorSerialDebug();                                          // 0x008320d0
     RawInitObj* CtorSerialB();                                              // 0x00997b60
     RawInitObj* CtorWindowSerial(void* wm);                                 // 0x00998df0
-    RawInitObj* CtorLayoutMgr();                                            // 0x00811f20
-    void InitLayoutMessaging();                                             // 0x008115a0
     RawInitObj* CtorCursorMgr();                                            // 0x008025e0
     void AddStandardCursors();                                              // 0x00802160
     RawInitObj* CtorPropEditor();                                           // 0x0081e2b0
-    void InitPropEditor();                                                  // 0x00823a00
     RawInitObj* CtorStringBinder();                                         // 0x00803020
     void InitConsole();                                                     // 0x00802cd0
     void SetConsoleCap(int c);                                              // 0x00802a20
@@ -1462,7 +1483,6 @@ struct RawInitObj {
     RawInitObj* CtorArgSpec(int n);                                         // 0x0083a9f0
     RawInitObj* CtorConnDialog();                                           // 0x00810000
     void InitConnDialog(const wchar_t* name, uint32_t a, int b, uint32_t c); // 0x00812160
-    void SetConnVis(int v);                                                 // 0x00810590
     void* FindWinByID(uint32_t id, int rec);                                // 0x008105b0
     RawInitObj* CtorStringMgr();                                            // 0x00817a40
     void SetupStrings(int a);                                               // 0x008178b0
@@ -1516,7 +1536,7 @@ bool SPUIMainWin::Init()
         void* tm;
         INIT_NEWOBJ(tm, 0x30, "UI/TooltipManager", CtorTooltipMgr());
         InitAssignRef(reinterpret_cast<void**>(&mpTooltip), tm, 1, 2);
-        static_cast<RawInitObj*>(static_cast<void*>(mpTooltip))->LoadTooltipProps();
+        static_cast<RawInitObj*>((TooltipManager*)(static_cast<void*>(mpTooltip)))->LoadProps();
     }
 
     {
@@ -1577,10 +1597,10 @@ bool SPUIMainWin::Init()
 
     {
         void* lm = operator new(0x44, "", 0, 0, 0, 0);
-        if (lm) static_cast<RawInitObj*>(lm)->CtorLayoutMgr();
+        if (lm) static_cast<RawInitObj*>((LayoutManagerStorage*)(lm))->Construct();
     }
     GetLayoutManager()->InitLayoutMgr();
-    static_cast<RawInitObj*>(static_cast<void*>(GetLayoutManager()))->InitLayoutMessaging();
+    static_cast<RawInitObj*>((LayoutManagerOps*)(static_cast<void*>(GetLayoutManager())))->InitMessaging();
     RegisterLayoutCheat();
 
     {
@@ -1620,7 +1640,7 @@ bool SPUIMainWin::Init()
         void* pe;
         INIT_NEWOBJ(pe, 0x14, "UI/PropertyEditor", CtorPropEditor());
         InitAssignRef(reinterpret_cast<void**>(&mpPropEditor), pe, 2, 3);
-        static_cast<RawInitObj*>(static_cast<void*>(mpPropEditor))->InitPropEditor();
+        static_cast<RawInitObj*>((SP::cSPUIPropertyEditor*)(static_cast<void*>(mpPropEditor)))->Init();
     }
 
     {
@@ -1684,7 +1704,7 @@ bool SPUIMainWin::Init()
         INIT_NEWOBJ(cd, 0x18, "", CtorConnDialog());
         InitAssignRef(reinterpret_cast<void**>(&mpMsgBox), cd, 1, 2);
         static_cast<RawInitObj*>(static_cast<void*>(mpMsgBox))->InitConnDialog(L"GlobalUIPause", 0x40464100, 1, 0xa01a43c8);
-        static_cast<RawInitObj*>(static_cast<void*>(mpMsgBox))->SetConnVis(0);
+        static_cast<RawInitObj*>((cSPUILayout*)(static_cast<void*>(mpMsgBox)))->SetVisibility(0);
         BindWindowCallback(static_cast<EA::UTFWin::IWindow*>(
             static_cast<RawInitObj*>(static_cast<void*>(mpMsgBox))->FindWinByID(0x3868d60, 1)),
             sPauseWindowCallback, 1, 0, this);

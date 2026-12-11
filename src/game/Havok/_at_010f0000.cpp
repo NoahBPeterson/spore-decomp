@@ -11,6 +11,14 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+class hkBoxBoxManifold_s0110_b3a0;
+class hkQuaternion_s0108_2350;
+struct hkRotation_s0108_2350 {  // defined in Havok/hkRotation.cpp
+    void set(hkQuaternion_s0108_2350 const&);  // 0x010824a0
+};
+struct hkBoxBoxCollisionDetection_s0110_b3a0 {  // defined in Havok/_at_01100000.cpp
+    void calcManifold(hkBoxBoxManifold_s0110_b3a0&) const;  // 0x0110b3a0
+};
 int hkGsk_closestPoints(int*, unsigned char*, float*, float*);  // 0x0110fa20
 struct hkRemovePointSink;
 void hkGskManifold_cleanup(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
@@ -407,7 +415,6 @@ struct FlagList
 struct hkRotation_s010f_1350
 {
     float m_el[12];               // +0x00  three columns of four floats
-    void set(const void* quat);   // 0x010824a0 hkRotation::set
 };
 struct MotionState
 {
@@ -1162,7 +1169,6 @@ public:
     hkVector4_s010f_d4c0                 m_dinA;     // +0xc0
     hkVector4_s010f_d4c0                 m_dinB;     // +0xd0
 
-    void calcManifold(hkBoxBoxManifold& manifold) const;   // 0x0110b3a0
 };
 class hkBoxBoxManifold;
 class hkCollisionDispatcher_s010f_d4c0 {
@@ -1916,7 +1922,7 @@ void hkLs_restoreTransformOnBodiesWithUpdatedTransform(Island* island, FlagList*
         do {
             if (flagList->mData[i] == 1 || flagList->mData[i] == 2) {
                 MotionState* m = island->mBodies[i]->mMotion;
-                m->mRotation.set(&m->mQuatSource[0]);
+                ((hkRotation_s0108_2350*)&m->mRotation)->set(&m->mQuatSource[0]);
                 float x = m->mAxis[0];
                 float y = m->mAxis[1];
                 float z = m->mAxis[2];
@@ -2905,7 +2911,7 @@ void* __cdecl hkBoxBoxAgent3_process(const hkAgent3ProcessInput& input, hkAgentE
     *(float*)&cd.m_padb4[0] = 0.01f;
 
     hkBoxBoxManifold* manifold = (hkBoxBoxManifold*)agentData;
-    cd.calcManifold(*manifold);
+    ((hkBoxBoxCollisionDetection_s0110_b3a0*)&cd)->calcManifold(*manifold);
 
     entry->m_numContactPoints = manifold->m_numPoints;
 

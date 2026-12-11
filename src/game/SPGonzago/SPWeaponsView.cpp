@@ -31,6 +31,23 @@ using SP::cSPSpaceToolData;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace SP { class cCivilization; }
+namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void CreateEffect3(void*, void*, void*);  // 0x00c8b060
+    void DestroyAllEffects(int);  // 0x00c8b0a0
+    bool HasEffect(int);  // 0x00c88910
+}; }
+struct cDefaultAoEArea {  // defined in SPGonzago/SPWeapons.cpp
+    unsigned char FUN_00cb5fe0();  // 0x00cb5fe0
+    unsigned int FUN_00cb6020();  // 0x00cb6020
+    unsigned int FUN_00cb6060();  // 0x00cb6060
+};
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
+}; }
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
@@ -208,7 +225,6 @@ static inline void PM_Construct(void* pm, float* out, float* dir) {
 }
 struct Matrix33 {
     float m[9];
-    void Ctor(const void* init);                     // 0x0041cb40
 };
 struct EffectUpdate {
     Vector3  mPosition;                              // 0x00
@@ -222,9 +238,7 @@ struct cSpatialObject {
     void* mpVtbl;                                    // 0x000
     char  pad004[0x134 - 0x004];
     void* mpSpaceToolData;                           // 0x134  space-tool bound to this object
-    void  DestroyAllEffects(int a);                  // 0x00c8b0a0
     void  StartEffect(u32 kind, int a, int b);       // 0x00c8b130
-    void  CreateEffect3(u32 kind, int a, int b);     // 0x00c8b060
     void  SetEffectScale(int key, float scale);      // 0x00c88a00
     u8    GetEffect(int key);                        // 0x00c88910
     void* GetEffectObject(int key);                  // 0x00c888e0
@@ -318,9 +332,6 @@ struct cProjectileQuery {
     u32  FUN_0104bd80();                             // 0x0104bd80
 };
 struct cAoEAreaView {                                // SP::cDefaultAoEArea as the view sees it
-    u8   FUN_00cb5fe0();                             // 0x00cb5fe0
-    u32  FUN_00cb6020();                             // 0x00cb6020
-    u32  FUN_00cb6060();                             // 0x00cb6060
 };
 char GetCreatureColorProperty(void* pObject, void* pOut);   // 0x0102c720
 struct cViewSourceData {                             // what an object's Query(0x24270c4 / 0x24270c6) returns
@@ -336,7 +347,6 @@ struct cViewBeamData {                               // what an object's Query(0
     cProjectileQuery* mpTool134;                     // 0x134
 };
 struct cNounLookup {
-    void* FindNounByEmpireID(u32 id);                // 0x00b25f40
 };
 cNounLookup* __cdecl SP_NounLookup();                // 0x00b3d300
 struct cEffectHandle {
@@ -581,7 +591,6 @@ virtual void v2c();
 
     // effect list at +0xc0 (0x3c-byte entries: id at +0, running flag at +8, effect at +0x38)
     Swarm::IVisualEffect* GetEffect(uint32_t id);          // 0x00c888e0
-    bool HasEffect(uint32_t id);                           // 0x00c88910
     bool IsEffectRunning(uint32_t id);                     // 0x00c88940
     void StartEffect(uint32_t id, int hard);               // 0x00c88980
 };
@@ -800,16 +809,16 @@ cSpatialObjectView* __stdcall MakeDefaultBeamProjectileView(void* pObject)
     cProjectileQuery* pTool = pData->mpTool134;
     pObj->StartEffect(pTool->FUN_0104bf00(), 0, 0x246350a);
     pObj->StartEffect(pTool->FUN_0104bf40(), 0, 0x9138b729);
-    pObj->CreateEffect3(pTool->FUN_0104bf10(), 0, 0x246350b);
-    pObj->CreateEffect3(pTool->FUN_0104bf20(), 0, 0x246350c);
-    pObj->CreateEffect3(pTool->FUN_0104bf30(), 0, 0x246350d);
+    ((Simulator::cSpatialObject*)pObj)->CreateEffect3(pTool->FUN_0104bf10(), 0, 0x246350b);
+    ((Simulator::cSpatialObject*)pObj)->CreateEffect3(pTool->FUN_0104bf20(), 0, 0x246350c);
+    ((Simulator::cSpatialObject*)pObj)->CreateEffect3(pTool->FUN_0104bf30(), 0, 0x246350d);
     pObj->SetEffectScale(0x246350a, g_14767c8);
     pObj->SetEffectScale(0x9138b729, g_14767c8);
     pObj->SetEffectScale(0x246350b, g_14767c8);
     pObj->SetEffectScale(0x246350c, g_14767c8);
     pObj->SetEffectScale(0x246350d, g_14767c8);
     if (pTool->FUN_0104bef0() != 0) {
-        pObj->CreateEffect3(pTool->FUN_0104bef0(), 0, 0x47f791a);
+        ((Simulator::cSpatialObject*)pObj)->CreateEffect3(pTool->FUN_0104bef0(), 0, 0x47f791a);
         pObj->SetEffectScale(0x47f791a, g_14767c4);
     }
 
@@ -853,12 +862,12 @@ cSpatialObjectView* __stdcall MakeDefaultAoEAreaView(void* pObject)
         pArea = (cAoEAreaView*)((IRefCounted*)pObject)->Query((const void*)0x4167194);
 
     VT_24_1(pView, pObject);
-    if (pArea->FUN_00cb5fe0())
-        ((cSpatialObject*)pView->mpObject)->StartEffect(pArea->FUN_00cb6020(), 0, 0x4178e6e);
-    ((cSpatialObject*)pView->mpObject)->StartEffect(pArea->FUN_00cb6060(), 0, 0x4178e6f);
+    if (((cDefaultAoEArea*)pArea)->FUN_00cb5fe0())
+        ((cSpatialObject*)pView->mpObject)->StartEffect(((cDefaultAoEArea*)pArea)->FUN_00cb6020(), 0, 0x4178e6e);
+    ((cSpatialObject*)pView->mpObject)->StartEffect(((cDefaultAoEArea*)pArea)->FUN_00cb6060(), 0, 0x4178e6f);
 
     if (VT_4C_0(pArea) != -1) {
-        u8* noun = (u8*)SP_NounLookup()->FindNounByEmpireID(VT_4C_0(pArea));
+        u8* noun = (u8*)((SP::cGameNounManager*)SP_NounLookup())->GetCivilizationById(VT_4C_0(pArea));
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);
@@ -894,7 +903,7 @@ cSpatialObjectView* __stdcall cCulturalProjectileView::MakeView(void* pObject)
     pObj->SetEffectScale(0, g_14767c4);
     cEffectHandle* e = (cEffectHandle*)pObj->GetEffectObject(0);
     if (e) {
-        u8* noun = (u8*)SP_NounLookup()->FindNounByEmpireID(VT_4C_0(pObject));
+        u8* noun = (u8*)((SP::cGameNounManager*)SP_NounLookup())->GetCivilizationById(VT_4C_0(pObject));
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);
@@ -966,7 +975,7 @@ void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
     cEffectHandle* e = (cEffectHandle*)obj->GetEffectObject(0);
     if (e) {
         u32 empireId = VT_4C_0(p);
-        u8* noun = (u8*)SP_NounLookup()->FindNounByEmpireID(empireId);
+        u8* noun = (u8*)((SP::cGameNounManager*)SP_NounLookup())->GetCivilizationById(empireId);
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);
@@ -1063,7 +1072,7 @@ void* cSpatialObjectView_s00cc_3220::FUN_00cc36d0(u8 flag)
             void* t = ((cSpatialObject*)r)->mpSpaceToolData;
             if (t) {
                 if (((cSPSpaceToolData*)t)->IsInContext())
-                    ((cSpatialObject*)mpObject)->DestroyAllEffects(0);
+                    ((Simulator::cSpatialObject*)mpObject)->DestroyAllEffects(0);
             }
         }
     }
@@ -1120,7 +1129,7 @@ void* __stdcall cArtilleryProjectileView::MakeView(cSpatialObject* p)
     u32 kind = (sub->FUN_00cb37c0() == 3) ? 0x91a80211 : 0x6211b885;
     obj->StartEffect(kind, 0, 0);
     if (VT_4C_0(sub) != -1) {
-        u8* noun = (u8*)SP_NounLookup()->FindNounByEmpireID(VT_4C_0(sub));
+        u8* noun = (u8*)((SP::cGameNounManager*)SP_NounLookup())->GetCivilizationById(VT_4C_0(sub));
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);
@@ -1168,7 +1177,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
                 EffectUpdate blk;
                 blk.mFlags = 0;
                 blk.mCount = 0;
-                blk.mOrientation.Ctor((void*)0x0169b024);
+                ((rw::math::fpu::Matrix33Template<float, 0>*)&blk.mOrientation)->Assign((void*)0x0169b024);
                 float out[4];
                 PM_Construct(out, out, tmp);
                 float* surf = (float*)PM_DirToSurface(out, tmp);
@@ -1253,7 +1262,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
         blk.mPosition.x = pos[0];
         blk.mPosition.y = pos[1];
         blk.mPosition.z = pos[2];
-        blk.mOrientation.Ctor((void*)0x0169b024);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&blk.mOrientation)->Assign((void*)0x0169b024);
         SP_Matrix3FromFacingAndUp(blk.mOrientation.m, off, pos);
         blk.mFlags |= 2;
         blk.mCount = (u8)(blk.mCount + 1);
@@ -1269,7 +1278,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
         EffectUpdate blk;
         blk.mFlags = 0;
         blk.mCount = 0;
-        blk.mOrientation.Ctor((void*)0x0169b024);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&blk.mOrientation)->Assign((void*)0x0169b024);
         float out[4];
         PM_Construct(out, out, surf);
         float* p = (float*)PM_DirToSurface(out, surf);
@@ -1308,7 +1317,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3f40(u32 fbits, u32 f2)
     blk.mPosition.x = scratch[0];
     blk.mPosition.y = scratch[1];
     blk.mPosition.z = scratch[2];
-    blk.mOrientation.Ctor((void*)0x0169b024);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&blk.mOrientation)->Assign((void*)0x0169b024);
     float* q = (float*)Matrix3FromQuaternion(blk.mOrientation.m, scratch + 1);
     for (int i = 0; i < 9; ++i)
         blk.mOrientation.m[i] = q[i];
@@ -1366,9 +1375,9 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
             hidden = false;
         if (hidden != mbHidden) {
             mbHidden = hidden;
-            if (mpObject->HasEffect(kBeamEffect))
+            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(kBeamEffect))
                 mpObject->GetEffect(kBeamEffect)->SetIsHidden(hidden);
-            if (mpObject->HasEffect(kBeamStartEffect))
+            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(kBeamStartEffect))
                 mpObject->GetEffect(kBeamStartEffect)->SetIsHidden(hidden);
             if (mpObject->IsEffectRunning(kBeamEndEffectB))
                 mpObject->GetEffect(kBeamEndEffectB)->SetIsHidden(hidden);

@@ -33,6 +33,32 @@
 #include "EA/COM/IRefCount.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct CountedRef;
+struct cSPVector3;
+namespace SP { class cMWModel_s005f_2780; }
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+}; }
+namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+struct RefCountVector<CountedRef, 4> {  // defined in SPBake/SPEditorExportUtilities.cpp
+    void resize(unsigned int);  // 0x00473270
+};
+namespace eastl { struct vector_s005f_2780<EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780>> {  // defined in SPEditors/SPSwatchStrategies.cpp
+    void DoDestroyValues(EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780>*, EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780>*);  // 0x005f3680
+}; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+    bool GetWorldLineFromCursor(cSPVector3*, cSPVector3*) const;  // 0x007c46f0
+}; }
+struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
+    int Resolve(void const*, void*, void*);  // 0x00ba3f90
+};
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    void PartialRepair(float);  // 0x00bfd1a0
+}; }
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
@@ -425,7 +451,7 @@ struct cSPCreatureBase {
 struct cSub48 { };
 struct cSub4c { char pad[0x1d8]; int mState; };
 struct cB2 { char pad[2]; char mB2; };
-struct cAvatarSystem { int FUN_00ba3f90(int a, void* b, void* c); };
+struct cAvatarSystem { };
 struct cNounManager {
     cSPCreatureBase* GetAvatar();                // 0x00b1fdb0
     struct cTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
@@ -468,7 +494,6 @@ struct CSpTimer
 {
     bool     IsRunning();        // 0x00feba90
     uint64_t GetElapsedTime();   // 0x00bc3190
-    void     Restart();          // 0x00bc3130
 };
 struct CRBTreeNode
 {
@@ -680,7 +705,6 @@ struct cPosSource {
 }
 namespace SP {
 class cViewer_s00d3_1a70 { public:
-  void GetCameraRayPoints(Vector3* origin, Vector3* end);   // 0x007c46f0
 };
 }
 namespace SP {
@@ -859,7 +883,6 @@ struct MWModelVector {
     cMWModelPtr* mpBegin;     // 0x00
     cMWModelPtr* mpEnd;       // 0x04
     cMWModelPtr* mpCapacity;  // 0x08
-    void resize(size_t n);    // 0x00473270
 };
 class cCreatureModeInputStrategy_s00d3_4f90 {
 public:
@@ -923,7 +946,6 @@ class cCombatant_s00d3_5190 { public:
   float GetMaxHitPoints() { return ((float(__thiscall*)(void*))VFUNC(this, 0x58))(this); }
   int GetCombatState();          // 0x008e7f80
   bool IsInvulnerable();         // 0x00bfc480
-  void PartialRepair(float f);   // 0x00bfd1a0
 };
 }
 namespace SP {
@@ -1059,7 +1081,6 @@ struct cMessageServer {
 }
 namespace SP {
 class cViewer_s00d3_5190 { public:
-  void GetCameraLocationInfo(Vector3_s00d3_5190* pos, Vector3_s00d3_5190* right, Vector3_s00d3_5190* up, Vector3_s00d3_5190* forward);   // 0x007c3d30
 };
 }
 namespace SP {
@@ -1317,7 +1338,7 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
     cCombatant_s00d3_5190* bestBehind = 0;
     cCombatant_s00d3_5190* cur = avatar->GetTarget();
     Vector3_s00d3_5190 camPos, camRight, camUp, camForward;
-    App_s00d3_5190()->GetRenderer()->GetViewer()->GetCameraLocationInfo(&camPos, &camRight, &camUp, &camForward);
+    ((SP::cViewer*)App_s00d3_5190()->GetRenderer()->GetViewer())->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camRight, (cSPVector3*)&camUp, (cSPVector3*)&camForward);
     float curForward;
     if (cur) {
       const Vector3_s00d3_5190& p = cur->ToSpatialObject()->GetPosition();
@@ -2025,7 +2046,6 @@ struct ModelVec {                          // eastl vector<AutoRefCount<cMWModel
     void* mpBegin;                         // +0x00
     void* mpEnd;                           // +0x04
     void* mpCapacity;                      // +0x08
-    void  DoDestroyValues(void*, void*);   // 0x005f3680
 };
 struct RBTree {                            // eastl int-keyed rbtree  (0x18 bytes)
     void* mParent;                         // +0x00
@@ -2116,9 +2136,7 @@ struct Variant_s00d3_0990 {
   unsigned short mFlags;    // 0x010
   unsigned short mTypeId;   // 0x012
 
-  float* GetFloat();            // 0x0041ea70
   bool* GetBool();              // 0x0041e920
-  unsigned int* GetUInt();      // 0x0041ea00
 };
 }
 namespace SP {
@@ -2187,7 +2205,7 @@ namespace SP {
   {                                                                            \
     Variant_s00d3_0990* pv;                                                               \
     if (props->GetProperty(id, &pv) && pv->mTypeId == Variant_s00d3_0990::kTypeFloat)     \
-      dst = *pv->GetFloat();                                                   \
+      dst = *((EA::Variant*)pv)->GetFloat();                                                   \
   }
 }
 namespace SP {
@@ -2196,7 +2214,7 @@ namespace SP {
   {                                                                            \
     Variant_s00d3_0990* pv;                                                               \
     if (props->GetProperty(id, &pv) && pv->mTypeId == Variant_s00d3_0990::kTypeUint32)    \
-      dst = *pv->GetUInt();                                                    \
+      dst = *((EA::Variant*)pv)->GetUint32();                                                    \
   }
 }
 namespace SP {
@@ -2714,7 +2732,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (v >> 8 & 1) return 0xa;
         if (FUN_00d2e490() == 0) {
             if (avatar->mpB4C->mState == 0x39f6486) return 0xb;
-            if (((cAvatarSystem*)SP::SpeciesRelationshipManager())->FUN_00ba3f90(c->FUN_00c0bc00(), c, avatar) == 5 &&
+            if (((Goal*)SP::SpeciesRelationshipManager())->Resolve((void const*)(c->FUN_00c0bc00()), c, avatar) == 5 &&
                 ((cAgentOrderManager*)c->mpB48)->FindSlot(2, 1, 0, 0) == -1)
                 return 0xe;
             if (SP::GetCurrentGameMode() == 0x1654c10 && ((C_s00c0_bd70*)c)->Flag388()) return 0xe;
@@ -2732,7 +2750,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         cObjClick2a034cd* o = (cObjClick2a034cd*)ObjCast(obj, 0x2a034cd);
         if (o->mpF4 && o->mpF4->mA4 && o->mpF4->mA4 != avatar->mB20 && FUN_00d2e490() == 1 &&
             o->mState != 4 && o->mState != 5 && o->mState != 3) {
-            if (((cAvatarSystem*)SP::SpeciesRelationshipManager())->FUN_00ba3f90(o->mpF4->mA4 + 0x504, 0, 0) != 6) return 0x15;
+            if (((Goal*)SP::SpeciesRelationshipManager())->Resolve((void const*)(o->mpF4->mA4 + 0x504), 0, 0) != 6) return 0x15;
         }
         int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx == -1) return NotHandled(pHandled);
@@ -2831,12 +2849,12 @@ bool cCreatureModeInputStrategy_s00d3_0830::DidDoubleClick(uint32_t nKey)
         CSpTimer* pcTimer = it.mpNode->mpTimer;
         if (pcTimer->IsRunning() && pcTimer->GetElapsedTime() <= gnDoubleClickThreshold)
         {
-            pcTimer->Restart();
+            ((SP::cSPTimer*)pcTimer)->Restart();
             bResult = true;
         }
         else
         {
-            pcTimer->Restart();
+            ((SP::cSPTimer*)pcTimer)->Restart();
         }
     }
     return bResult;
@@ -3019,7 +3037,7 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
         if (caster && ignore) {
           float t = 0.0f;
           Vector3 origin, end;
-          App()->GetRender()->GetViewer()->GetCameraRayPoints(&origin, &end);
+          ((SP::cViewer*)App()->GetRender()->GetViewer())->GetWorldLineFromCursor(&origin, &end);
           Vector3 delta(end.x - origin.x, end.y - origin.y, end.z - origin.z);
           float len = sqrtf((delta.z * delta.z + delta.y * delta.y) + delta.x * delta.x);
           if (len > g_MaxRayLength) {
@@ -3456,7 +3474,7 @@ void cCreatureModeInputStrategy_s00d3_4f90::InitSubstate()
     if (pWorld)
         ((VFn_v)VSLOT(pWorld, 0))(pWorld);
 
-    hitBoxes.resize(5);
+    ((RefCountVector<CountedRef, 4>*)&hitBoxes)->resize(5);
 
     size_t count = hitBoxes.mpEnd - hitBoxes.mpBegin;
     for (size_t i = 0; i < count; i++) {
@@ -3633,7 +3651,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
       }
     }
     if (creature && creature->mpSpeciesProfile) {
-      creature->mCombatant.PartialRepair(20.0f);
+      ((SP::cCombatant*)&creature->mCombatant)->PartialRepair(20.0f);
       ((Simulator::cCreatureBase*)creature)->ClampHunger(creature->GetHealth() + 20.0f);
     }
     return true;
@@ -4104,7 +4122,7 @@ void cScenarioEditModeInputStrategy::Destroy()
     ((LocalTree*)&mTree6c)->Clear();
 
     ModelVec* mv = (ModelVec*)((char*)this + 0x58);
-    mv->DoDestroyValues(mv->mpBegin, mv->mpEnd);
+    ((eastl::vector_s005f_2780<EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780>>*)mv)->DoDestroyValues(mv->mpBegin, mv->mpEnd);
     if (mv->mpBegin != 0)
     {
         if (((u32*)mv->mpBegin)[-1] != 0)

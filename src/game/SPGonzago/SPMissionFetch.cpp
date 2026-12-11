@@ -16,6 +16,17 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+struct cKey3;
+namespace SP { class cPlanet; }
+namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cPlanet* GetSourcePlanet() const;  // 0x00c45ce0
+}; }
+namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    cKey3* FUN_00b8e090();  // 0x00b8e090
+};
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct cArtifactParams;
@@ -59,7 +70,6 @@ struct cProperty {
     u8    mPad0000[0x12];
     unsigned short mType12;        // 0x12  property data type (1 = bool, 0xd = float)
     bool* GetBool();               // 0x0041e920
-    float* GetFloat();             // 0x0041ea70
 };
 struct cPropertyList {
     // vtable slot 9 (offset 0x24), true when the key exists
@@ -312,7 +322,6 @@ public:
 class cPlanetEco {
 public:
     Key* GetCommodityKey();    // 0x00b8dad0
-    Key* GetAnimalKey();       // 0x00b8e090
 };
 class cPlanet_s00c5_3180 {
 public:
@@ -497,7 +506,6 @@ virtual void v9();
 struct Mission {
     void  TriggerUIUpdate();                 // 0x00c47d80
     void* GetTargetPlanet();                 // 0x00970b30
-    void* GetModel();                        // 0x00c45ce0
     void* GetOwnerEmpire();                  // 0x00c451e0
     void  GetText(uint32_t key, WStr* out);  // 0x00c487d0
     void  PostEvent(void* ev);               // 0x00c48e50
@@ -888,7 +896,7 @@ void cSPMissionFetch::ReadDropOffFields()
         cProperty* prop;
         if (mpPropertyList180->GetProperty(0x056242c7, &prop)) {
             if (prop->mType12 == 0x0d)
-                mValue24c = *prop->GetFloat();
+                mValue24c = *((EA::Variant*)prop)->GetFloat();
         }
     }
 }
@@ -1377,7 +1385,7 @@ bool cSPMissionFetch_s00c5_3180::PickFetchItem()
         cPlanet_s00c5_3180* pPlanet = GetTargetPlanet();
         if (pPlanet == 0 || pPlanet->mpEco == 0)
             return true;
-        mFetchAnimalSpeciesKey = *pPlanet->mpEco->GetAnimalKey();
+        mFetchAnimalSpeciesKey = *((cPlanetModel_s00b8_d190*)pPlanet->mpEco)->FUN_00b8e090();
         return true;
     }
     case 0x736c417f: {
@@ -1675,7 +1683,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         break;
     case 0x3029f12: {
         Mission* mi = Mis();
-        void* model = mi->GetModel();
+        void* model = ((SP::cSPMission*)mi)->GetSourcePlanet();
         if (GetActivePlanet() != model) break;
         if (!F<uint8_t>(0x214)) break;
         bool hasTarget = m->f10 != 0;
@@ -1806,7 +1814,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             mi->FUN_00c5ed90(1);
             void* obj = F<void*>(0x148);
             if (!obj) obj = mi;
-            int owner = *(int*)((char*)mi->GetModel() + 0x13c);
+            int owner = *(int*)((char*)((SP::cSPMission*)mi)->GetSourcePlanet() + 0x13c);
             int empire = *(int*)((char*)mi->GetOwnerEmpire() + 0x84);
             int text = SlotId(mi);
             int ctx = ((StarRec*)owner)->GetCommContext();

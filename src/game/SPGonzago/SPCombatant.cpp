@@ -42,6 +42,13 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
+    bool IsRunning() const;  // 0x00feba90
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+}; }
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
@@ -254,11 +261,8 @@ struct ThisCall {
     void*  GetPlayerInventory();                                    // 0x00A1AD60
     void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
     float  FUN_0104bdc0();                                          // 0x0104BDC0
-    bool   FUN_00feba90();                                          // 0x00FEBA90 IsRunning
-    unsigned long long FUN_00bc3190() const;                        // 0x00BC3190 GetElapsedTime
     void*  FUN_0108db30();                                          // 0x0108DB30
     void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
-    void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
 };
 void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c);   // 0x00D61CE0
 void   FUN_00bfca80(void* o);                                   // 0x00BFCA80
@@ -739,8 +743,8 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
                     ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SP::SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
                     int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
-                    if (id != -1 && timer->FUN_00feba90()) {
-                        int elapsed = (int)timer->FUN_00bc3190();
+                    if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
+                        int elapsed = (int)((SP::cSPTimer*)timer)->GetElapsedTime();
                         if (id != elapsed && id - elapsed > 0) {
                             void* sim = ((ThisCall*)GetUFOSimulator())->FUN_0108db30();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
@@ -868,7 +872,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
     p.pos.y = *(float*)0x168d178;
     p.pos.z = *(float*)0x168d17c;
     p.scale = 1.0f;
-    ((ThisCall*)&p.basis)->FUN_0041cb40((const void*)0x168d150);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&p.basis)->Assign((const void*)0x168d150);
 
     void* a = ((GetAccessor)(*(void***)self)[2])(self);
     p.pos = *((Vector3*)((GetVector)(*(void***)a)[0xb])(a));

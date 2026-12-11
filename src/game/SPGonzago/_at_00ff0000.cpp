@@ -35,6 +35,13 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+namespace SP { class cGameData; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Start();  // 0x00bc30f0
+}; }
 struct cCityData_s00ff_21d0;
 cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0*, void*, cCity*);  // 0x00ff23b0
 namespace eastl { struct rbtree_node_base; }
@@ -385,7 +392,6 @@ extern void* g_vtbl_cColonySimulator;    // [0x01494ee4]
 struct cGonzagoTimer {
     void __thiscall ctor();                    // 0x00b63890
     void __thiscall dtor();                    // 0x00b638b0
-    void __thiscall Start();                   // 0x00bc30f0
     void __thiscall Restart();                 // 0x00bc3130
     long long __thiscall GetElapsedTime();     // 0x00bc3190
     char pad[0x40];
@@ -401,7 +407,6 @@ struct cColonySimulator {
     void __thiscall OnTick(int a, int b, int c);               // 0x00ff5840
 };
 struct CNounManagerC {
-    void __thiscall RemoveNoun(void* noun);                       // 0x00b225d0
     void* __thiscall GetCurrentTerrainSphere();                   // 0x00f67d90
 };
 struct CObjB8E7D0 {
@@ -908,14 +913,14 @@ cColonySimulator* __thiscall cColonySimulator::ctor()
     m04 = 0;
     mpVtbl = &g_vtbl_cColonySimulator;
     mTimer.ctor();
-    mTimer.Start();
+    ((SP::cSPTimer*)&mTimer)->Start();
     return this;
 }
 
 // @ 0x00ff5a10
 void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
 {
-    ((CNounManagerC*)SP::NounManager())->RemoveNoun(param_1);
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(param_1);
     ((cPropertyList*)param_2)->EraseRule(((CToolNoun*)param_1)->mPlaceRef);
     if (((CToolNoun*)param_1)->mPlaceRef == g_16db738) {
         ((SP::cPlayer_s00c7_7380*)((CNounManagerC*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);

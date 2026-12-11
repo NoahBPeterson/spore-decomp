@@ -17,6 +17,10 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+namespace EA { namespace ArgScript { class cArguments; } }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddAnonDescription(EA::ArgScript::cArguments*, int, int, bool);  // 0x00a6fd40
+};
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace eastl { struct rbtree_node_base; }
@@ -314,7 +318,6 @@ struct ArgParser {
 };
 
 struct EffectsParserProxy {
-    void AddAnonDescription(cArguments* args, int type, cGameModelDescription* d, int flag);  // 0x00a6fd40
     void AddDescription(cArguments* args, const void* key, int type, int flag);               // 0x00a6fc30
 };
 
@@ -965,7 +968,7 @@ void cGroupGameModelCommand::Execute(cArguments* args)
         desc->mFlags |= 4;
     }
 
-    ((EffectsParserProxy*)*(int*)(self + 0xc))->AddAnonDescription(args, 0x25, desc, 0);
+    ((cEffectsParser_s00a6_f110__g7*)*(int*)(self + 0xc))->AddAnonDescription(args, 0x25, desc, 0);
     if (--desc->mRefCount == 0) {
         desc->mRefCount = 1;
         ((ReleaseFn)(desc->vftable))(desc, 1);

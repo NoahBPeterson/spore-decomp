@@ -21,6 +21,9 @@ extern float g_half;   // 0x01471064 = 0.5f
 using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
+namespace nSPCreatureAnim { struct Solver {  // defined in SPCreatureAnim/creature.cpp
+    int FindMinIndex(int*, int*);  // 0x009b57b0
+}; }
 Item* CopyItems(Item*, Item*, Item*);  // 0x009d7f20
 Item* CopyItemsBackward(Item*, Item*, Item*);  // 0x009d7fa0
 struct PhaseGroup;
@@ -1157,7 +1160,6 @@ struct Bone;
 struct Solver {
     bool Fn3430(Bone* a, Bone* b);   // 0x009b3430
     bool Fn5700(Bone* a, Bone* b);   // 0x009b5700
-    int  Fn57b0(Bone* a, Bone* b);   // 0x009b57b0
 };
 int  FUN_009da170(Elem* first, int hole, int len, int top, Elem value, Compare cmp);  // 0x009da170
 int  FUN_009da2d0(Elem* first, int hole, int len, int top, Elem value, Compare cmp);  // 0x009da2d0
@@ -4174,7 +4176,7 @@ int Anim_s009d_a640::A630(Solver** ps, Bone** pa, Bone** pb, int c)
     Bone* a = *pa;
     Bone* b = *pb;
     if (!s->Fn3430(a, b) || s->Fn5700(a, b)) {
-        int i = s->Fn57b0(a, b);
+        int i = ((nSPCreatureAnim::Solver*)s)->FindMinIndex((int*)a, (int*)b);
         pa = pb = (Bone**)(i * 0x30 + *(int*)((char*)this + 0x38));
     }
     unsigned n = (unsigned)((*(int*)((char*)this + 0x14) - *(int*)((char*)this + 0x10)) / 0x104);

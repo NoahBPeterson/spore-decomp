@@ -19,6 +19,20 @@ using EA::ArgScript::cCommandBase;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Vector3_s0041_bd50;
+struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
+    SlotMessage* Construct(unsigned int);  // 0x00421c80
+    void Destruct();  // 0x00421cf0
+};
+struct BoundingBox_s0041_bd50 {  // defined in SPBake/SPEditorBaker.cpp
+    void Extend(Vector3_s0041_bd50 const&);  // 0x0041bd50
+};
+struct PlanetWatcher {  // defined in SPGonzago/_at_00b50000.cpp
+    void Update();  // 0x00b515e0
+};
+struct HavokSystem {  // defined in SPGonzago/_at_00b50000.cpp
+    void FUN_00b5a2d0();  // 0x00b5a2d0
+};
 struct Cmp;
 struct Elem_s00b3_8e50__g7;
 void SiftDown(Elem_s00b3_8e50__g7*, int, int, int, Elem_s00b3_8e50__g7, Cmp);  // 0x00b39970
@@ -212,8 +226,6 @@ struct TerrainMgr_s00b3 {
 };
 extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
 struct SlotMessage_s00b3 {
-    SlotMessage_s00b3* Construct(unsigned int a);          // 0x00421c80
-    void Destruct();                                       // 0x00421cf0
 };
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
 extern void* __cdecl PlanetModel_Fn2(void* a);             // 0xad7360
@@ -827,7 +839,7 @@ struct C101 {
 };
 struct Neigh { bool IsValid(void* e); };          // 0x00c02600
 struct Neigh2 { bool IsValid(void* e); };         // 0x00c03520
-struct FB57  { void f_00b515e0(); void f_00b5a2d0(); };   // thiscall on C101
+struct FB57  { };   // thiscall on C101
 struct PropObj { char pad[0x12]; short mType; };  // has GetFloat()
 struct PropObjF : PropObj { float* GetFloat(); }; // 0x0041ea70
 struct C0C { void* f(); };                        // 0x00c0c2f0 (ecx = object)
@@ -873,7 +885,6 @@ struct cSPBoundingBox_s00b3_ef30
 {
     Vector3 mMin;                           // +0x00
     Vector3 mMax;                           // +0x0c
-    void Extend(const Vector3* v);          // 0x0041bd50
     void Transform(const void* m);          // 0x00409dd0
 };
 struct cSPTransform_s00b3_ef30
@@ -1591,9 +1602,9 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (v) {
                 unsigned char buf[0x40];
-                ((SlotMessage_s00b3*)buf)->Construct(0);
+                ((SlotMessage*)buf)->Construct(0);
                 *(unsigned int*)(buf + 0x20) = 0x3047cb34;
-                ((SlotMessage_s00b3*)buf)->Destruct();
+                ((SlotMessage*)buf)->Destruct();
                 return 0;
             }
         }
@@ -2348,8 +2359,8 @@ void C101Obj::UnregisterMessages()
 // @ 0x00b3d7a0
 void C101::M_d7a0()
 {
-    ((FB57*)this)->f_00b515e0();
-    ((FB57*)this)->f_00b5a2d0();
+    ((PlanetWatcher*)this)->Update();
+    ((HavokSystem*)this)->FUN_00b5a2d0();
     g_167ece0 = 1;
 }
 
@@ -2756,25 +2767,25 @@ void cSpatialProxy::GetBoundingBox(cSPBoundingBox_s00b3_ef30* out)
         a.x = v * DAT_0167ec2c;
         a.y = v * DAT_0167ec30;
         a.z = v * DAT_0167ec34;
-        out->Extend(&a);
+        ((BoundingBox_s0041_bd50*)out)->Extend(&a);
         a.x = -a.x; a.y = -a.y; a.z = -a.z;
-        out->Extend(&a);
+        ((BoundingBox_s0041_bd50*)out)->Extend(&a);
 
         float v2 = obj->mRadius;
         Vector3 b;
         b.x = v2 * DAT_0167ec44;
         b.y = v2 * DAT_0167ec48;
         b.z = v2 * DAT_0167ec4c;
-        out->Extend(&b);
+        ((BoundingBox_s0041_bd50*)out)->Extend(&b);
         b.x = -b.x; b.y = -b.y; b.z = -b.z;
-        out->Extend(&b);
+        ((BoundingBox_s0041_bd50*)out)->Extend(&b);
 
         float v3 = obj->mHalfLength;
         Vector3 c;
         c.x = v3 * DAT_0167ec38;
         c.y = v3 * DAT_0167ec3c;
         c.z = v3 * DAT_0167ec40;
-        out->Extend(&c);
+        ((BoundingBox_s0041_bd50*)out)->Extend(&c);
     }
     ScaleBox(out, mBoundsScale);
 }

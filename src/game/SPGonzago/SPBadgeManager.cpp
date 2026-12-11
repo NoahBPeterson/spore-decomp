@@ -12,6 +12,12 @@
 #include "EA/Variant.h"
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+    void* f5180(int);  // 0x01005180
+}; }
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
@@ -237,7 +243,6 @@ struct tVariant {
     uint32_t mPad00[4];                 // +0x00
     uint16_t mPad10;                    // +0x10
     uint16_t mType;                     // +0x12
-    int32_t* GetInt();                                               // 0x0041e990
 };
 class cPropertyList {
 public:
@@ -516,7 +521,6 @@ struct SpaceGame {
     char pad[0x40];
     Inventory* GetPlayerInventory();                              // 0xa1ad60
     void* GetAvatar();                                            // noun manager avatar
-    SubSystem* GetSubSystem(int v);                                   // 0x1005180 ret 4
 };
 struct TerrainSphere {
 };
@@ -876,7 +880,7 @@ uint32_t SP::cSPBadgeManager::FUN_00fe4230(uint32_t nBadge) const
         ::cPropertyList* pList = (::cPropertyList*)node->mValue;
         tVariant* pValue;
         if (pList && pList->GetProperty(0x043333dd, &pValue) && pValue->mType == 9)
-            result = *pValue->GetInt();
+            result = *((EA::Variant*)pValue)->GetInt();
     }
     return result;
 }
@@ -1199,7 +1203,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
         mStage[badge] = GetMasterBadgeCount() + 1;
     IPropList* list = mBadges[badge];
     SpaceGame* game = (SpaceGame*)SP::SpaceGameGet();
-    SubSystem* sub = game->GetSubSystem(8);
+    SubSystem* sub = ((SP::cSPSimulatorSpaceGame*)game)->f5180(8);
     ((SP::cTelemetryItem*)sub)->SetDataSize(8);
     sub->data->badge = badge;
     if (list) {

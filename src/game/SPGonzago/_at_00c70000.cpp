@@ -24,6 +24,10 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct WKey;
 struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
@@ -140,7 +144,6 @@ class  cGameNounManager;
 class cGameNounManager {
 public:
     void* Find(uint32_t objType, uint32_t id);                          // 0x00b21000
-    void* GetAvatar();                                                  // 0x00b1fdb0
 };
 class cKeyObj {
 public:
@@ -729,7 +732,7 @@ bool __cdecl FUN_00c7d090(void* p1, int32_t* p2)
     case 2:
         return ((int32_t*)p1)[7] == p2[1];
     case 8:
-        return p1 == ((cGameNounManager*)SP::NounManager())->GetAvatar();
+        return p1 == ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
     default:
         return false;
     }

@@ -35,6 +35,22 @@ using SP::cVarListSerializer;
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct ControlDrawable;
+struct cSPVector3;
+namespace SP { class cGameData; }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+namespace eastl { struct vector_s0062_1830 {  // defined in SPEditors/SPXHTMLControlAppearance.cpp
+    ControlDrawable* erase(ControlDrawable*, ControlDrawable*);  // 0x00621f50
+}; }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct ObstaclePoint;
 bool FUN_00d9a360(ObstaclePoint*, ObstaclePoint*);  // 0x00d9a360
@@ -696,7 +712,6 @@ struct RefVec {
     u8* mBegin;            // +0x00
     u8* mEnd;              // +0x04
     u8* mCap;              // +0x08
-    void eraseGD_00621f50(u8* first, u8* last);       // 0x621f50 (pair<u32,AutoRef> erase)
     void* insertAt_00d4cda0(void* pos, const void* value); // 0x00d4cda0
     void* insert_00d4d9b0(RefPair* pos, const RefPair* value); // 0x00d4d9b0
 };
@@ -730,7 +745,6 @@ struct cGonzagoTimer {
     void dtor_00b638b0();     // 0xb638b0
 };
 struct cGameNounManager {
-    void removeNoun_00b225d0(void* noun);   // 0xb225d0
 };
 struct cSPDramaManager_s00d4_d5c0 {
     void** m_vtbl;                // +0x00
@@ -929,7 +943,6 @@ struct SpawnedObj {
     u32    m_dword1af_pad;    // padding to make m_nFields reach +0xf4 range below
 };
 struct RandomLCG_s00d5_0380 {
-    u32    RandomUint32Uniform(u32 range);   // 0x00a68fb0
     double RandomDoubleUniform();            // 0x009360d0
 };
 extern RandomLCG_s00d5_0380 gRand_s00d5_0380;         // 0x01601760
@@ -939,7 +952,6 @@ struct cGameNounManager_s00d5_0380 {
     void* FUN_00b23650(u32 a, u32 b, u32 c, void* d, void* e);   // 0x00b23650 (ret 0x14)
 };
 struct cViewer_s00d5_0380 {
-    void GetCameraLocationInfo(Vector3* a, Vector3* b, int c, int d);  // 0x007c3d30
 };
 struct MegaManager {              // result of FUN_00b3d480()
     void Attach(void* creature);  // 0x00acd2d0 (ret 4)
@@ -1591,7 +1603,6 @@ virtual void s9();
 
     struct NounManager
     {
-        int          GetPlayerEmpireOrMinus1();             // 0x00b1f9d0
         GameDataVec* GetGameDataVector(Fn a, Fn b, Fn c, Fn d, unsigned type);   // 0x00b21340 (ret 0x14)
         Herd*        CreateGameData(unsigned type, int id, int zero0, const Vec3_s00d5_12f0* pos, int zero1);   // 0x00b23650 (ret 0x14)
         void*        GetAvatar();                           // 0x00b1fdb0
@@ -2570,9 +2581,9 @@ void cDramaEventInstanceData_s00d4_d5c0::ClearData()
     cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     RefVec* map = &mGameDataMap;
     for (u8* p = map->mBegin, *e = map->mEnd; p != e; p += 8) {
-        nm->removeNoun_00b225d0(*(void**)(p + 4));
+        ((SP::cGameNounManager*)nm)->RemoveNoun(*(void**)(p + 4));
     }
-    map->eraseGD_00621f50(map->mBegin, map->mEnd);
+    ((eastl::vector_s0062_1830*)map)->erase(map->mBegin, map->mEnd);
 }
 
 extern SP::cDataSerializerGeneric gDramaEventInstanceDataSerializer; // 0x015838e4
@@ -3356,7 +3367,7 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d505a0(void* pAvatar, float dt)
     v2.x = gVec0169e440[0]; v2.y = gVec0169e440[1]; v2.z = gVec0169e440[2];
 
     if (viewer != 0) {
-        viewer->GetCameraLocationInfo(&v1, &v2, 0, 0);
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo(&v1, &v2, 0, 0);
         float inv = 1.0f / (float)(sqrt((double)(v1.x * v1.x + (v1.z * v1.z + v1.y * v1.y)) + kEps));
         v1.x = inv * v1.x;
         v1.y = v1.y * inv;
@@ -3442,7 +3453,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d509f0(int flag)
     ((cDramaEventInstanceData *)this)->InitFromTuning(flag);
     if (m_pPropList40 != 0 && (u8)flag == 0) {
         int n = (int)m_thresh20.x;
-        u32 r = gRand_s00d5_0380.RandomUint32Uniform(0);
+        u32 r = ((EA::Random::RandomLinearCongruential*)&gRand_s00d5_0380)->RandomUint32Uniform(0);
         u32 key = 0x5f10ce1;
         *m_data44.Index(key) = r + (u32)n;
     }
@@ -3744,7 +3755,7 @@ int RT::Task::Activate()
 
     Herd* best = 0;
     float bestDist = 90000.0f;
-    int player = GetNounManager()->GetPlayerEmpireOrMinus1();
+    int player = ((SP::cGameNounManager*)GetNounManager())->GetPlayerPoliticalID();
     {
         GameDataVec* vec = GetNounManager()->GetGameDataVector(F_cd7d10, F_d3d420, F_accc30, F_b1e500, 0x1be418e);
         Herd** p = (Herd**)vec->mpBegin;

@@ -12,6 +12,10 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -90,7 +94,6 @@ struct WStr {
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
 
-    WStr& assign(const wchar_t* pBegin, const wchar_t* pEnd);      // 0x00423650
     ~WStr() {
         ptrdiff_t byteSpan = (static_cast<const char*>(static_cast<const void*>(mpCapacity)) -
                               static_cast<const char*>(static_cast<const void*>(mpBegin))) & ~1;
@@ -752,7 +755,7 @@ bool cLocaleManager::GetDefaultLanguage(const FixedString16& locale)
     wchar_t buf[0x80];
     if (EA::Locale::GetLocaleInfoString(2, 0, buf, 0x80, &locale) <= 0) return false;
 
-    lang.assign(buf, buf + eastl::CharStrlenW(buf));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&lang)->assign(buf, buf + eastl::CharStrlenW(buf));
     ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)lang.mpBegin, (unsigned short const*)lang.mpEnd);
     ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)gPathSep, (unsigned short const*)(gPathSep + eastl::CharStrlenW(gPathSep)));
     return EA::IO::Directory::Exists(path.mpBegin);

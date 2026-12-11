@@ -21,6 +21,15 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+class hkVector4_s0108_8960;
+struct Matrix3_s0044_8fa0;
+namespace SP { struct cSPVector3; }
+namespace SP { struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
+    void SetPosition(SP::cSPVector3 const&, bool);  // 0x00448e90
+}; }
+struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
+    void A49420(Matrix3_s0044_8fa0 const&, bool);  // 0x00449420
+};
 namespace SP { SP::Elem24* CopyElem24(SP::Elem24*, SP::Elem24*, SP::Elem24*); }  // 0x005d13f0
 class cTimeObj;
 float TimeObjValue(cTimeObj*);  // 0x005cd910
@@ -257,9 +266,9 @@ class hkConstraintConstructionKit {
  public:
   char pad[0x1c];
   void begin(hkGenericConstraintData* data);
-  int setPivotA(const hkVector4_s005c_dd00& v);
-  int setPivotB(const hkVector4_s005c_dd00& v);
-  int setLinearDofWorld(const hkVector4_s005c_dd00& v, int dof);
+  int setPivotA(hkVector4_s0108_8960 const&);
+  int setPivotB(hkVector4_s0108_8960 const&);
+  int setLinearDofWorld(hkVector4_s0108_8960 const&, int);
   void constrainLinearDof(int dof);
   void setAngularBasisABodyFrame();
   void setAngularBasisBBodyFrame();
@@ -1002,8 +1011,6 @@ struct BlockT : RefObj {
     BlockT();                                           // 0x004346b0
     void FUN_00438700(BlockT* o);                       // 0x00438700
     void BuildBlock(void* a, unsigned b, void* c, void* world, float x, int d, int e, int f);   // 0x00441440
-    void FUN_00448e90(float* pos, int v);               // 0x00448e90
-    void FUN_00449420(float* rot, int v);               // 0x00449420
     void FUN_00440090(float s, int v);                  // 0x00440090
     void FUN_00440020(float s, int v);                  // 0x00440020
 };
@@ -1167,7 +1174,6 @@ struct cSPEditorBlock {
   cSPEditorBlock();  // @ 0x004346b0
   bool BuildBlock(uint32_t instance, uint32_t group, void* pWorld, void* pParent, float field30,
                   bool a, bool b, bool c);  // @ 0x00441440, ret 0x20
-  void SetPosition(const float* v, int flag);  // @ 0x00448e90
   void LinkNext(cSPEditorBlock* o);           // @ 0x00438700
 };
 struct cSPEditorHandleSpine {
@@ -3055,8 +3061,8 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
         nb->model;  // SP::ModelManager()
         if (nb->model)
             nb->model->f58 = 0.0f;
-        nb->FUN_00448e90(pos, 0);
-        nb->FUN_00449420(m9c.m, 0);
+        ((SP::cSPEditorBlock_s0044_8380*)((SP::cSPEditorBlock_s0044_8380*)nb))->SetPosition(pos, 0);
+        ((cSPEditorBlock_s0044_8fa0*)nb)->A49420(m9c.m, 0);
         nb->FUN_00440090(scale, 0);
         nb->FUN_00440020(scale, 1);
         unsigned k2 = (unsigned)nb;
@@ -3333,7 +3339,7 @@ void cSPEditorSpine::FUN_005d36e0(cEditorCtx* ctx, cSPEditorBlock* sceneWorld, u
     blk->BuildBlock(keyInstance, keyGroup, sceneBlock, ctx->FUN_004ad450()->World(), f30, true, true, true);
     float V[3];
     V[0] = 0.0f; V[1] = off; V[2] = third;
-    blk->SetPosition(V, 0);
+    ((SP::cSPEditorBlock_s0044_8380*)blk)->SetPosition(V, 0);
     VInfo* info = vertebrae.subscript(blk);
     info->body = rb; info->a = 0; info->b = 0; info->c = 0;
     ctx->FUN_004abaf0(blk, 1);

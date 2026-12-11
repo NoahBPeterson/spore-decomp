@@ -22,6 +22,10 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "cSPVerbIconRollover.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
+};
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
@@ -619,7 +623,6 @@ class cSPUILayout {
   PV(3) PV(4) PV(5)
   virtual void SetIconKeyIndex(int index);                           // +0x18
   void Init(const Key_s005e_7830* key, int a, uint32_t b);                      // 0x8120d0
-  IWindow_s005e_7830* FindWindowByID(uint32_t id, int flag);                    // 0x8105b0
   void Shutdown(uint32_t flag);                                               // 0x811ad0
 };
 }
@@ -1534,11 +1537,11 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
 
   mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
   mLayout->Init(&mLayoutKey, 1, 0x5b598fa);
-  mWinRoot = mLayout->FindWindowByID(0x902d3163, 1);
-  mWinIconPanel = mLayout->FindWindowByID(0x4978d2d, 1);
-  mWinLevel = mLayout->FindWindowByID(0x4a61762, 1);
-  mWinIcon = mLayout->FindWindowByID(0x4ab090b, 1);
-  mWinText = mLayout->FindWindowByID(0x62d6f99, 1);
+  mWinRoot = ((cSPUILayout*)mLayout)->FindWindowByID(0x902d3163, 1);
+  mWinIconPanel = ((cSPUILayout*)mLayout)->FindWindowByID(0x4978d2d, 1);
+  mWinLevel = ((cSPUILayout*)mLayout)->FindWindowByID(0x4a61762, 1);
+  mWinIcon = ((cSPUILayout*)mLayout)->FindWindowByID(0x4ab090b, 1);
+  mWinText = ((cSPUILayout*)mLayout)->FindWindowByID(0x62d6f99, 1);
 
   if (mWinIcon) mWinIcon->AddWinProc(this);
   if (mWinIcon.mpObject != 0 && mIconID != 0) {

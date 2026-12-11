@@ -45,6 +45,26 @@ extern "C" char g_145ef78[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { class cIObjectDatabaseOStream; }
+namespace eastl { struct rbtree_node_base; }
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
+struct cSerializerLazy {  // defined in SPEngine/_at_00690000.cpp
+    bool Resolve();  // 0x00692850
+};
+namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct FlushMgr {  // defined in SPGonzago/SPGameNounManager.cpp
+    void Flush();  // 0x00b206d0
+};
+struct ArtilleryProjectile {  // defined in SPGonzago/SPWeapons.cpp
+    ArtilleryProjectile* ctor();  // 0x00cb6ed0
+};
 struct StringSlice;
 bool CompareStringSlices(StringSlice const*, StringSlice const*);  // 0x00812210
 namespace EA { namespace Messaging { class IHandler; } }
@@ -312,7 +332,7 @@ struct RBNode {
     char    mColor;       // +0xc
 };
 extern RBNode* __cdecl RBTreeIncrement(RBNode* p);   // 0x00921580
-struct S9a9600 { void f(void*); };                // 0x009a9600: rbtree DoNuke(node)
+struct S9a9600 { };                // 0x009a9600: rbtree DoNuke(node)
 struct RBTreeHeader {
     int     mPad;
     RBNode  mAnchor;   // +4
@@ -322,7 +342,6 @@ struct RBTreeHeader {
 struct cVarListSerializer_s00b1_fd50 {
     char data[0xa14];
     cVarListSerializer_s00b1_fd50(void* obj, void* info, unsigned sig);  // 0x00692f90
-    void Serialize(void* ser);                                 // 0x00692900
 };
 struct ISerializer {
 virtual void s0();
@@ -399,7 +418,7 @@ virtual void a4();
     char pad[0x540 - 8];
     static cArtilleryProjectile* Create();   // 0xb20660
 };
-struct ArtCtorObj { void Ctor(); };           // 0x00cb6ed0
+struct ArtCtorObj { };           // 0x00cb6ed0
 struct FlushMgr {
     char pad[0xb4];
     RBNode mAnchor;    // +0xb4
@@ -841,7 +860,6 @@ virtual void s42();
 struct PInfo { int pad; unsigned f4; char pad8[0x68]; char data[1]; };  // data at +0x70
 struct PNode { PNode* next; PNode* prev; IRefCount* value; };
 struct UIMessage {
-    void __thiscall Destruct();   // 0x00421cf0
     void** vptr; int rc; int d0; int padc; void* d1; char pad14[0x1c]; int id; char pad34[4]; int flags;
 };
 struct MsgServer {
@@ -1834,7 +1852,6 @@ extern cNounTypeRegistry gNounTypeRegistry;                       // 0x01568514
 extern cNounTypeTable gNounTypeTable;                             // 0x0156851c
 class cGameNounManager_s00b2_3e60 {
 public:
-    void BeginRemovalPass();                                    // 0x00b206d0
 };
 // ---- items of slice s00b23e60 end
 
@@ -2044,7 +2061,6 @@ public:
     void FUN_00b21410(cGameData_s00b2_5c30* pNoun);                         // 0x00b21410
     void FUN_00b215a0();                                         // 0x00b215a0
     void RegisterNounClasses();                                  // 0x00b24740
-    void FUN_00692850();                                         // 0x00692850
     bool IsRegistered();                                         // 0x00ab30c0
     void RemoveNoun(cGameData_s00b2_5c30* pNoun);                           // 0x00b225d0
     void RemoveNounsOfType(uint32_t classID);                    // 0x00b22650
@@ -2074,7 +2090,6 @@ class cRegNode {
 public:
     cRegNode* Construct(void* pArg);                             // 0x00692f60
     bool IsRegistered();                                         // 0x00ab30c0
-    void Build();                                                // 0x00692850
     uint32_t mVtbl;                                              // +0x00
 };
 extern cRegNode g_classRegistry0;                                // 0x0167c3ac
@@ -2091,7 +2106,7 @@ inline void InitClassRegistry(cRegNode* pNode, uint32_t maskBit, uint32_t vtable
         FUN_011e07ef(pDestructor);
     }
     if (!pNode->IsRegistered())
-        pNode->Build();
+        ((cSerializerLazy*)pNode)->Resolve();
 }
 class cMessagingListener {
 public:
@@ -2362,7 +2377,7 @@ void __thiscall GameDataBig::Write(ISerializer* ser)
     }
 
     cVarListSerializer_s00b1_fd50 ser2((char*)this - 4, &gSigInfo, 0x1a80d26);
-    ser2.Serialize(ser);
+    ((SP::cVarListSerializer*)&ser2)->Serialize(ser);
 }
 
 // @ 0x00b203e0
@@ -2476,7 +2491,7 @@ cArtilleryProjectile* __cdecl cArtilleryProjectile::Create()
 {
     cArtilleryProjectile* p = (cArtilleryProjectile*)operator new[](0x540, "Simulator/cSpear", 0, 0, 0, 0);
     if (p) {
-        ((ArtCtorObj*)p)->Ctor();
+        ((ArtilleryProjectile*)p)->ctor();
         *(void**)((char*)p + 0x00) = &gArtVtbl0;
         *(void**)((char*)p + 0x04) = &gArtVtbl1;
         *(void**)((char*)p + 0x34) = &gArtVtbl2;
@@ -2499,7 +2514,7 @@ void __thiscall FlushMgr::Flush()
     RBNode* p = *(RBNode**)((char*)this + 0xc0);
     S9a9600* const tree = (S9a9600*)((char*)this + 0xb4);
     while (p) {
-        tree->f(*(RBNode**)p);
+        ((WorldMapStorage*)tree)->DoNukeSubtree(*(RBNode**)p);
         RBNode* next = *(RBNode**)((char*)p + 4);
         operator delete[](p);
         p = next;
@@ -3045,7 +3060,7 @@ void SP::cGameNounManager::OnIdle()
         msg.d0 = 3;
         msg.d1 = obj;
         SP::MessageServer()->Post(0x1a0219e, &msg, 0);
-        msg.Destruct();
+        ((SlotMessage*)&msg)->Destruct();
         node = next;
     }
     ClearDeletedGameDataVectorMap();
@@ -3661,7 +3676,7 @@ void RemoveObjectFromCommunity(uint32_t nEditorObject)
 {
     cGameNounManager_s00b2_3e60* pNounManager =
         (cGameNounManager_s00b2_3e60*)(nEditorObject - sizeof(uint32_t));
-    pNounManager->BeginRemovalPass();
+    ((FlushMgr*)pNounManager)->Flush();
 }
 
 // @ 0x00b24740
@@ -3908,7 +3923,7 @@ cGameData_s00b2_5c30* cGameNounManager_s00b2_5c30::FUN_00b25c30()
 void FUN_00b25cd0()
 {
     GetStaticObj()->RegisterNounClasses();
-    GetStaticObj()->FUN_00692850();
+    ((cSerializerLazy*)GetStaticObj())->Resolve();
     RegisterDramaEventsFactories();
     InitClassRegistry(&g_classRegistry0, 1, (int)g_145ea00, FUN_013c2030);
     FUN_00b23c60(0x01186577, "cSpatialObject");

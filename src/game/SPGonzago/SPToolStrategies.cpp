@@ -41,6 +41,31 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { class cGameData; }
+namespace SP { class cTribe; }
+namespace SP { struct cSpeciesProfile; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSpeciesProfile const* GetSpeciesProfile() const;  // 0x00c0bbd0
+}; }
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
+    void FUN_00bbec40(int, float);  // 0x00bbec40
+};
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Stop();  // 0x00bc3110
+}; }
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    void PartialRepair(float);  // 0x00bfd1a0
+}; }
+struct cDefaultBeamProjectile {  // defined in SPGonzago/SPWeapons.cpp
+    void FUN_00cb5770(void*, float*);  // 0x00cb5770
+};
 void ShowScanEventLog(int, int, int, int, int);  // 0x010531b0
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace SP { class cTerrainSphere; }
@@ -128,7 +153,6 @@ public:
 };
 class cSPTimer {
 public:
-    void Stop();
     uint32_t mPad00[4];
 };
 class cSPUIEventLog {
@@ -428,7 +452,6 @@ struct GameObj {
 };
 struct NounMgr {
     void* CreateNoun(u32 key);                    // 0xb20c60
-    void  RemoveNoun(void* noun);                 // 0xb225d0
 };
 struct C8017f0 {
     char Set(void* a);                            // 0x8017f0
@@ -460,7 +483,6 @@ struct Projectile {
     void SetB(int a);                             // 0xcb3ce0
 };
 struct BeamProjectile {
-    void Fire(void* a, void* b);                  // 0xcb5770
 };
 struct AoEArea {
     void StartArea();                             // 0xcb6090
@@ -726,7 +748,6 @@ struct cSPCreatureBase {
     u8     mPad04[0x0b20 - 0x04];
     void*  mpField0b20;                 // 0x0b20 (active-planet-ish object)
 
-    void* GetSpeciesRecord();           // 0x00c0bbd0 -> returns species profile
 };
 struct cSpeciesProfile {
     u8    mPad000[0x504];
@@ -2112,7 +2133,6 @@ public:
     void AddAtmosphere(cPlanet_s0105_93e0* planet, float amount);              // 0x00bbc340
     void AddWater(cPlanet_s0105_93e0* planet, float amount);                   // 0x00bbc370
     void AddTemperature(cPlanet_s0105_93e0* planet, float amount);             // 0x00bbc3c0
-    void ApplyAt(Vector3_s0105_93e0* position, float radius);                  // 0x00bbec40
 };
 cTerraformingManager* TerraformingManager();                        // 0x00b3d430
 class cPlanetPainter {
@@ -2297,7 +2317,6 @@ public:
 };
 class cSpaceGame_s0105_93e0 {
 public:
-    cGameDataOwner* GetDataOwner();                                 // 0x00bfc5f0
     class cPlayer_s0105_93e0* GetPlayer();                                     // 0x00b1fdb0
 };
 class cPlayer_s0105_93e0 {
@@ -2543,7 +2562,6 @@ struct Combatant {
     virtual float Slot58();                                           // +0x58
     char pad0[0x38 - 4];
     float f38;                                                        // +0x38
-    void PartialRepair(float amount);                                 // 0x00bfd1a0
 };
 struct FVec8 {
     char pad[0xc];
@@ -2604,7 +2622,6 @@ WalkAround* F1015df0();                                                // 0x0101
 // ---- items of slice s010554c0_tools begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Matrix3Rows_s0105_54c0__tools {
     float m[9];
-    void Assign(const Matrix3Rows_s0105_54c0__tools* pOther);   // 0x0041cb40
 };
 Vector3 gZeroVector;
 extern Vector3 gDefaultPosition;              // 0x016e20fc
@@ -2619,7 +2636,7 @@ public:
         mPosition.y = gDefaultPosition.y;
         mPosition.z = gDefaultPosition.z;
         mScale = 1.0f;
-        mBasis.Assign(&gDefaultBasis);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mBasis)->Assign(&gDefaultBasis);
     }
 
     uint16_t mFlags;      // +0x00
@@ -2900,7 +2917,7 @@ int cSPEnergyRepairToolStrategy::AdjustCostPercent(int nBaseCost)
 bool cSPToolStrategy::StopTool(cSPToolStrategy_s0105_6160* pTool)
 {
     pTool->mbActive = 0;
-    pTool->mTimer.Stop();
+    ((SP::cSPTimer*)&pTool->mTimer)->Stop();
     return true;
 }
 
@@ -3280,7 +3297,7 @@ char __stdcall FUN_010541f0(int param_1)
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
             Obj* nounMgr = (Obj*)SP::NounManager();
-            ((NounMgr*)nounMgr)->RemoveNoun(obj);
+            ((SP::cGameNounManager*)nounMgr)->RemoveNoun(obj);
         }
     }
     ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
@@ -3313,7 +3330,7 @@ char __stdcall FUN_010542a0(int param_1)
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
             Obj* nounMgr = (Obj*)SP::NounManager();
-            ((NounMgr*)nounMgr)->RemoveNoun(obj);
+            ((SP::cGameNounManager*)nounMgr)->RemoveNoun(obj);
         }
     }
     ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
@@ -3438,7 +3455,7 @@ char __stdcall FUN_01054ec0(void* param_1, void* param_2)
     void* push = ((VfnP)deed->mpVtbl->mSlots[kV10])(deed);
     ((VfnV)proj->mpVtbl->mSlots[kV48])(proj, push);
 
-    ((BeamProjectile*)proj)->Fire(deed, param_2);
+    ((cDefaultBeamProjectile*)proj)->FUN_00cb5770(deed, (float*)param_2);
 
     Obj* old = tool->mpBeam124;
     if (proj != old) {
@@ -4355,7 +4372,7 @@ extern "C" u32 __cdecl ScanBuilding(cSPCreatureBase* creature)
     if (creature != 0) {
         if (VT_0C_0(creature, (void*)0xd0036e08) != 0) {
             void* planet = GetActivePlanet();
-            cSpeciesProfile* species = (cSpeciesProfile*)creature->GetSpeciesRecord();
+            cSpeciesProfile* species = (cSpeciesProfile*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile();
             cSpeciesSubRec* sub = (cSpeciesSubRec*)((char*)species + 0x504);
 
             v1 = species->mField508;
@@ -4513,7 +4530,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
     }
 
     if (pTool->GetStrategyKey().mInstanceID == 0xdcf656ba || pTool->GetStrategyKey().mInstanceID == 0xd9e70264) {
-        SpaceGameGet_s0105_93e0()->GetDataOwner()->Notify(0x17, 1);
+        ((SP::cGameNounManager*)SpaceGameGet_s0105_93e0())->GetPlayerTribe()->Notify(0x17, 1);
         MessageServer_s0105_93e0()->MessageSend(0xf46092db, 0, 0);
     }
 
@@ -4713,7 +4730,7 @@ bool __stdcall DefaultAoEOnHit(cSpaceToolData_s0105_93e0* pTool, const Vector3_s
                 Vector3_s0105_93e0 end;
                 cBeamProjectile* pBeam = pTool->mpBeamProjectile;
                 pBeam->GetEndPoints(&end, &start);
-                TerraformingManager()->ApplyAt(&start, pTool->GetEffectRadius());
+                ((SimSelf*)TerraformingManager())->FUN_00bbec40(&start, pTool->GetEffectRadius());
             }
         }
         return true;
@@ -5086,7 +5103,7 @@ bool __stdcall FUN_0105b180(Strategy* self, void* a2, int a3, void* a4)
         float cap = c->f38;
         if (c->Slot58() > cap) {
             float r = c->Slot58() * self->GetRate() * 0.01f;
-            c->PartialRepair(r);
+            ((SP::cCombatant*)c)->PartialRepair(r);
             FVec8* v = (FVec8*)((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->f5180(0xc);
             ((SP::cTelemetryItem*)v)->SetDataSize(8);
             v->mData[7] = r;

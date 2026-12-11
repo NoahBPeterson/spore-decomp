@@ -44,6 +44,37 @@ extern "C" char g_13ebb38[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+class PieWindow;
+struct cSPUIPieMenu {  // defined in Spui/SPUIPieMenu.cpp
+    bool ContainsWindow(PieWindow*);  // 0x00818370
+};
+struct Transform {  // defined in SPBake/SPEditorBaker.cpp
+    void RotateY(float);  // 0x004099b0
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
+struct MatX {  // defined in SPEngine/_at_006b0000.cpp
+    void Rotate(float);  // 0x006b9050
+};
+namespace EA { namespace Swarm { struct cDistributeEffect {  // defined in Swarm/DistributeEffect.cpp
+    void SetSampleAlpha(int, float);  // 0x00a887b0
+}; } }
+struct S {  // defined in SPGonzago/_at_00b80000.cpp
+    int FUN_00b8f860();  // 0x00b8f860
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    void* GetByFieldID();  // 0x00ba93b0
+};
+struct GameData {  // defined in SPGonzago/_at_00c80000.cpp
+    float GetValue();  // 0x00c887c0
+};
+struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
+    void SetRampEnabled(bool);  // 0x00fbd6b0
+};
 bool NotEqual(void const*, void const*);  // 0x0041dd90
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -432,9 +463,7 @@ struct cMessageListener {
 };
 struct cXform {
     virtual void Slot0();            // +0x00 vtable
-    void PreRotateY(float a);        // 0x004099b0
     void PreRotateX(float a);        // 0x005a2d90
-    void RotateY(float a);           // 0x006b9050
     void PreRotateXYZ(float a, float b, float c);   // 0x00b72520
 };
 struct cHierGrid {
@@ -754,7 +783,6 @@ char  __cdecl FUN_00ae5530(void* a, int b, void* c, const wchar_t* d); // 0xae55
 void* __cdecl FUN_00401010();                                   // 0x401010
 void  __cdecl FUN_0093c5a0(void* out, const char* s, int n);    // 0x93c5a0
 struct C579a90 {
-    void __thiscall RangeInitialize(int n);                     // 0x579a90
 };
 struct C56e2d0 {
     void __thiscall Copy(const void* src);                      // 0x56e2d0
@@ -786,7 +814,6 @@ struct CRandomGlob {
     double __thiscall RandomDoubleUniform();                    // 0x9360d0
 };
 struct CStarManager {
-    void* __thiscall GetUFO();                                  // 0xba93b0
 };
 struct CEmpire {
     int* __thiscall GetUFOKey();                                // 0xc326b0
@@ -969,7 +996,6 @@ struct Vec3A {           // user operator=: x87 fld/fstp copies
 struct Model {
     u32 vt;
     u32 pad[0xa8 / 4 - 1];
-    void SetAlpha(int idx, float a);  // 0x00a887b0
     void AddRef()  { VCALL0(this, 0x34); }
     void Release() { VCALL0(this, 0x38); }
 };
@@ -1038,7 +1064,6 @@ struct Species {
     float mSize0;        // +0x94
     float mSize1;        // +0x98
     float mSize2;        // +0x9c
-    u32 GetKind();       // 0x00b8f860
 };
 struct SpeciesMgr { Species* GetSpecies(float* pos); };   // 0x00b90410 (thiscall, ret 4)
 struct PlantMgr   { float* Find(SpawnReq* r); };          // 0x00b2b1e0 (thiscall, ret 4)
@@ -1100,7 +1125,7 @@ struct RecA { u32 pad[3]; u32* arr; };    // value of the rbtree (array at +0xc)
 struct PlanetModel_b3d350 {
     void Mark(Vec3* v, float r, u32 mask, int zero);   // 0x00b83c40 (4 args)
 };
-struct PropList { bool Has(u32 id); };                 // 0x006a25a0 thiscall ret 4
+struct PropList { };                 // 0x006a25a0 thiscall ret 4
 extern Vec3 g_DefaultPos;     // 0x01687af0
 extern PropList* g_pProps;    // 0x015fd918
 struct Global2 { u32 pad[0x55a4 / 4]; Grid* pGrid; };
@@ -1829,7 +1854,6 @@ class cSPUIPieMenuItemWinProc { public:
     void*  mpHighlightCallback; // +0x18
 
     virtual void Hide();        // 0x00818330
-    bool ContainsWindow(void* hwnd); // 0x00818370
     void SetItemTextColor(int id, int color); // 0x00b7c8d0
 };
 union Vec3_s00b7_bd50 { float f[3]; int i[3]; u32_s00b7_bd50 u[3]; };
@@ -1883,7 +1907,6 @@ struct Viewer {
     void GetCameraLocationInfo(float* out, int a, int b, int c);   // 0x007c3d30
 };
 struct OtherObj {
-    float SomeFloat();              // 0x00c887c0
 };
 static inline void* VRet(void* p, int slot) {
     return ((void*(__thiscall*)(void*))(*(void***)p)[slot / 4])(p);
@@ -2121,7 +2144,6 @@ struct cPlanetModel {
     bool  FUN_00b8d8a0(unsigned a, bool refresh, unsigned c);   // 0x00b8d8a0
 };
 struct cPlanet {
-    void SetRampEnabled(bool on);                               // 0x00fbd6b0
 };
 void* gPieMenu;
 void* gPieMenuScreen;
@@ -3062,9 +3084,9 @@ char* __cdecl Fn_00b72430(char* first, char* last, char (*pPred)(char*, char*))
 // @ 0x00b72520
 void cXform::PreRotateXYZ(float a, float b, float c)
 {
-    this->PreRotateY(a);
+    ((MatX*)((Transform*)this))->Rotate(a);
     this->PreRotateX(b);
-    this->RotateY(c);
+    ((MatX*)this)->Rotate(c);
 }
 
 // @ 0x00b72560
@@ -4825,7 +4847,7 @@ void __fastcall ReplaceModelsAwaitingLoad(cObstacleManager* self)
                 ApplyFilterConstraints(&s28, 0);
             } else {
                 void* sm = SP::StarManager();
-                void* emp = ((CStarManager*)sm)->GetUFO();
+                void* emp = ((cStarManager_s00ba_8830*)sm)->GetByFieldID();
                 int* key = ((CEmpire*)emp)->GetUFOKey();
                 s28 = key[0]; s24 = key[1]; s20 = key[2];
             }
@@ -5000,7 +5022,7 @@ bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table)
     } else {
         WStr t;
         t.begin = 0; t.end = 0; t.cap = 0;
-        ((C579a90*)&t)->RangeInitialize(0);
+        ((cWString*)&t)->RangeInitialize(0);
         ((C56e2d0*)&s)->Copy(&t);
         if (t.begin != 0 && (((int)((char*)t.cap - (char*)t.begin)) & 0xfffffffe) > 2)
             operator delete[](t.begin);
@@ -5194,13 +5216,13 @@ bool Spawner::Spawn(SpawnReq* p, u32 hash)
         Species* sp = ((SpeciesMgr*)SP::PlantSpeciesManager())->GetSpecies(e);
         if (!sp) goto done;
         defPos.x = e[0]; defPos.y = e[1]; defPos.z = e[2];
-        u32 hi = sp->GetKind();
+        u32 hi = ((S*)sp)->FUN_00b8f860();
         sx = sp->mSize0;
         value = sp->mValue;
         sy = sp->mSize1;
         key = ((u64)hi << 32) | (u64)extra;
         sz = sp->mSize2;
-        switch (sp->GetKind()) {
+        switch (((S*)sp)->FUN_00b8f860()) {
         case 0x29c388a: kind = 1; break;
         case 0x3a8be428: kind = 0; break;
         case 0x6d60a1cc: kind = 2; break;
@@ -5248,7 +5270,7 @@ foundEntry:
                 Obj* o = node->obj;
                 if (o) o->AddRef();
                 float a = (o->mFlags & 1) ? 0.0f : 1.0f;
-                ref->SetAlpha(o->mIndex, a);
+                ((EA::Swarm::cDistributeEffect*)ref)->SetSampleAlpha(o->mIndex, a);
                 if (bMain) {
                     Model* old = o->mpModel;
                     if (ref != old) {
@@ -5332,7 +5354,7 @@ foundEntry:
             if (rec && rec->arr[i]) {
                 o->mFlags |= 1;
                 if (o->mpModel) {
-                    o->mpModel->SetAlpha(o->mIndex, 0.0f);
+                    ((EA::Swarm::cDistributeEffect*)o->mpModel)->SetSampleAlpha(o->mIndex, 0.0f);
                 } else if (o->mpA) {
                     o->mpA->mFlags &= ~1u;
                     VCALL2(o->mpA->mpOwner, 0x16c, o->mpA, 0);
@@ -5343,7 +5365,7 @@ foundEntry:
                     o->mGridSlot = -1;
                 }
             }
-            if (kind == 3 && !rec && g_pProps->Has(0x4233e37)) {
+            if (kind == 3 && !rec && ((SP::cDirectPropertyList*)g_pProps)->BoolProp(0x4233e37)) {
                 planet->Mark((Vec3*)&pos, (float)sqrt(pos.x * pos.x + pos.z * pos.z + pos.y * pos.y) * 0.00390625f + o->mSize[0], 0x10000000, 0);
             }
             HtEntry ent;
@@ -5497,7 +5519,7 @@ void Spawner::ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi)
         ReleaseShared(o->mpB);
         o->mFlags &= ~1u;
         if (o->mpModel) {
-            o->mpModel->SetAlpha(o->mIndex, 1.0f);
+            ((EA::Swarm::cDistributeEffect*)o->mpModel)->SetSampleAlpha(o->mIndex, 1.0f);
         } else if (o->mpA) {
             o->mpA->mFlags |= 1;
             VCALL2(o->mpA->mpOwner, 0x16c, o->mpA, 1);
@@ -7184,7 +7206,7 @@ void __cdecl cSPPieMenu_ReleaseAndInput(int param)
 bool __cdecl cSPPieMenu_ContainsWindow(void* hwnd)
 {
     if (g_bPieMenuVisible) {
-        return g_pPieWinProc->ContainsWindow(hwnd);
+        return ((cSPUIPieMenu*)g_pPieWinProc)->ContainsWindow((PieWindow*)hwnd);
     }
     return false;
 }
@@ -7272,7 +7294,7 @@ bool cPieMenuScreenPosition::ShouldBeVisible()
     float px = pos[0], py = pos[1], pz = pos[2];
     VRetF(mpObject, 0x70);
     float f8 = planet->GetRadius();
-    ((OtherObj*)mpObject)->SomeFloat();
+    ((GameData*)mpObject)->GetValue();
     void* app = SP::App();
     Viewer* viewer = (Viewer*)VRet(app, 0x58);
     float cam[3];
@@ -7568,7 +7590,7 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
                 if (a->mField08 == b->mField00 &&
                     ((char(__thiscall*)(void*))VT(planet, 0xd8))(planet) != 0) {
                     void* r = ((void*(__thiscall*)(void*))VT(planet, 0x10))(planet);
-                    ((cPlanet*)r)->SetRampEnabled(false);
+                    ((TerrainStateMgrLayout*)r)->SetRampEnabled(false);
                     void* te = ((void*(__cdecl*)())SP_TerrainEditor)();
                     ((void(__fastcall*)(void*, int, int))FUN_00f678b0)(te, 0, 1);
                     ((void(__fastcall*)(void*, int, void*))FUN_00c70110)(&self->mpField30, 0, target);

@@ -14,6 +14,12 @@ using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+}; }
+struct cTribeTool {  // defined in SPGonzago/SPTribeTool.cpp
+    void FUN_00c9dd50();  // 0x00c9dd50
+};
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace SP { class cIModelWorld; }
@@ -156,7 +162,6 @@ public:
     unsigned char pad_38[0x120 - 0x38];
     cToolDef      mDef;                  // 0x120 the tool's definition
 
-    void UpdateTransform(void);          // 0x00c9dd50  thiscall
 };
 }
 namespace SP {
@@ -297,7 +302,6 @@ struct cGonzagoTimer {
     void*    mGetTime;                       // +0x1c
     cGonzagoTimer();
     ~cGonzagoTimer() throw();
-    void Restart();
     uint64_t GetElapsedTime();
     void Cancel();
 };
@@ -438,7 +442,7 @@ void SP::cTribeToolView::UpdateModel(void)
     }
 
     ((cTribeTool_s00c9_c1b0*)pTool)->ReleaseToolIcon();
-    pTool->UpdateTransform();
+    ((cTribeTool*)pTool)->FUN_00c9dd50();
 }
 
 // @ 0x00d0c170
@@ -577,12 +581,12 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             changed = true;
         } else if (state == 1) {
             mbTransition = 1;
-            mTransitionTimer.Restart();
+            ((SP::cSPTimer*)&mTransitionTimer)->Restart();
             mTransitionEnd = 500;
             mTransitionTime = 0;
         } else if (state == 5) {
             mbTransition = 1;
-            mTransitionTimer.Restart();
+            ((SP::cSPTimer*)&mTransitionTimer)->Restart();
             mTransitionEnd = 300;
             mTransitionTime = 0;
             mpObject->sub_b210(0xc3fef02b);

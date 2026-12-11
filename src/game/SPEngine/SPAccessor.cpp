@@ -12,6 +12,10 @@
 #include "SP/cVarListSerializer.h"
 #include <xmmintrin.h>
 #include <new>
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 
 // unnamed retail callees and globals (address in the comment)
 #pragma pack(push, 4)
@@ -58,7 +62,6 @@ struct WStr {
     ~WStr() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
     void RangeInit(const wchar_t* s);                            // 00579a90
     void append(const wchar_t* s);                               // 005c3d90
-    void assign(const wchar_t* b, const wchar_t* e);             // 00423650
     unsigned size() const { return mpEnd - mpBegin; }
 };
 struct WStrEmpty {
@@ -189,7 +192,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         return result;
     const wchar_t* e = nl;
     while (*e) ++e;
-    out->assign(nl, e);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(nl, e);
     return true;
 }
 

@@ -26,6 +26,10 @@ extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+namespace rw { namespace audio { namespace core { class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+public:
+    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+}; } } }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
     void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
@@ -244,7 +248,6 @@ struct Ctx {
     void*    SysAlloc(uint32_t, const char*, int, int); // 0x112c820 System::Alloc
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0 TimerManager::AddTimer
     void     RemoveTimer(void*);                   // 0x112dad0  System::RemoveTimer
-    void     InitSndPlayer1();                     // 0x112dbb0  PlugIn::Initialize<SndPlayer1>
     void     Init16();                             // 0x114f4f0  PlugIn::Initialize<Pan3D> (zero 16 bytes)
     float    VoiceDecayRate();                     // 0x112e440  Voice decay / sample rate
 
@@ -800,7 +803,7 @@ bool FUN_0113aeb0(uint8_t* p)
 {
     if (p != 0) {
         P(p, 0) = g_vtbl_014b7ee0;
-        ((Ctx*)(p + 0x34))->InitSndPlayer1();
+        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x34))->Initialize_SndPlayer1();
     }
     F(p, 0x28) = 0.0f;
     W(p, 0xc) = (uint32_t)(p + 0x28);

@@ -15,6 +15,10 @@ extern "C" char g_1436ab8[];
 #include <intrin.h>
 #include <new>
 #include <string.h>
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
@@ -112,7 +116,7 @@ struct AutoRefVec {
 
     void  Destroy();                                        // 0x008decb0
     __declspec(noinline) void* AllocateStorage(int n, void* pAllocPair); // 0x008def20
-    void* allocateStorage(int n, void* pAllocPair);         // 0x008def20 (external decl for proved 0x008e0250)
+    void* AllocateStorage(int, void*);         // 0x008def20 (external decl for proved 0x008e0250)
     void  ClearRange(HashNode** ppBuckets, uint32 nBuckets); // 0x008e1200
 };
 
@@ -247,7 +251,6 @@ struct WString {
     void* mpEnd;    // +0x04
     void* mpCap;    // +0x08
 
-    WString* assign(const void* pBegin, const void* pEnd);  // 0x00423650
 };
 
 struct KeyNamePair {
@@ -1180,7 +1183,7 @@ AutoRefVecOwner* AutoRefVecOwner::AssignRange(AutoRefVecOwner* volatile pSrc)
 AutoRefVecOwner* AutoRefVecOwner::CopyFrom(void* p1, AutoRefVec* pSrc)
 {
     mpUnk0 = *static_cast<void**>(p1);
-    vec.allocateStorage(static_cast<int>(pSrc->mpEnd - pSrc->mpBegin), &pSrc->mAllocator);
+    vec.AllocateStorage(static_cast<int>(pSrc->mpEnd - pSrc->mpBegin), &pSrc->mAllocator);
     Fn8de840(&p1, pSrc->mpBegin, pSrc->mpEnd, vec.mpBegin, p1);
     vec.mpEnd = static_cast<AutoRefObj*>(p1);
     return this;
@@ -1388,7 +1391,7 @@ bool ManagerImpl::SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName)
     const char* pScan  = pBegin;
     while (*reinterpret_cast<const wchar_t*>(pScan) != 0)
         pScan += 2;
-    pStr->assign(pName, pBegin + ((pScan - pBegin) >> 1) * 2);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)pStr)->assign(pName, pBegin + ((pScan - pBegin) >> 1) * 2);
     mNameMutex.Unlock();
     return true;
 }

@@ -22,6 +22,19 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSPPlayerInventory;
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { class cTribe; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
 void* SP_CreateUFOForSolarOrGalaxy(int, int);  // 0x0102ac50
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
@@ -148,7 +161,6 @@ extern char  DAT_0149954c[];
 class Obj {
 public:
     void* F_inv();                                   // 0x00a1ad60 GetPlayerInventory
-    void* F_sgd();                                   // 0x00bfc5f0 SetGameDataOwner2 -> owner
     void  F_9a40(void*);                             // 0x01009a40
     void* F_8db30();                                 // 0x0108db30
     bool  F_cce0();                                  // 0x0104cce0
@@ -164,7 +176,6 @@ public:
     int*  F_21340(void*, void*, void*, void*, void*); // 0x00b21340 GetGameDataVector
     void* F_7d90();                                  // 0x00f67d90 GetCurrentTerrainSphere
     char  F_784c0(int);                              // 0x00c784c0 TestPlayerWarVictory
-    void* F_b1fdb0();                                // 0x00b1fdb0 GetAvatar
     void  F_81780(void*, void*, float, float);       // 0x00b81780 MakeRandomWorldPosition
     void* F_7f190(void*, void*);                     // 0x00b7f190 BuildSurfaceOrientation
     void  F_aa40(void*, void*);                      // 0x00c3aa40
@@ -185,7 +196,6 @@ public:
 class RLC {
 public:
     uint32_t RandomUint32Uniform(uint32_t n);        // 0x00a68fb0
-    double   RandomDoubleUniform();                  // 0x009360d0
 };
 extern RLC DAT_1601760;
 extern Obj DAT_015b7510;
@@ -389,7 +399,6 @@ struct cSPMissionManager {
 void* GetUFOSimulator();                                    // 0x00ffbe50
 void* GetUniverseContext();                                 // 0x01021080
 struct GameNounMgr {
-    void* GetAvatar();                                      // 0x00b1fdb0
 };
 void  GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** out);  // 0x006a08b0
 struct TerrainSphere {
@@ -406,7 +415,6 @@ struct cStarManager {
 };
 struct Inventory;
 struct SpaceGame {
-    Inventory* GetPlayerInventory();   // 0x00a1ad60
 };
 struct Planet {
     Obj4c base;                              // vptr @0
@@ -575,7 +583,7 @@ bool IsPlanetAttackableByPlayer(Planet_s0102_97e0_fp* p)
 // @ 0x010299c0
 int PlayerHasAnyAutoblaster()
 {
-    Inventory* inv = ((SpaceGame*)SP::SpaceGameGet())->GetPlayerInventory();
+    Inventory* inv = ((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory();
     return inv->HasItem(&k_autoblaster) || inv->HasItem(&k_autoblaster2) ||
            inv->HasItem(&k_autoblaster3);
 }
@@ -603,7 +611,7 @@ bool FUN_01029a60(Planet* p, bool b)
         if (emp == 0 || emp->IsHostileToPlayer()) r = 1;
         else r = 0;
     }
-    UFOInv* inv = (UFOInv*)((SpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+    UFOInv* inv = ((SP::cSPSimulatorSpaceGame*)(UFOInv*)((SpaceGame*)GetUFOSimulator()))->GetPlayerInventory();
     if (r == 0) {
         int cur = (int)p->f544;
         if (cur == inv->f508.v10()) r = 1;
@@ -851,7 +859,7 @@ bool FUN_0102aa50(Planet* a, Planet* b, bool c)
         if (FUN_01029a60(a, c)) return true;
         if (aType != 8) return false;
         if (GetUniverseContext() != 0) return false;
-        if (((GameNounMgr*)FUN_01021240())->GetAvatar() != (void*)a->base.v4c()) return false;
+        if (((SP::cGameNounManager*)FUN_01021240())->GetAvatar() != (void*)a->base.v4c()) return false;
         return c != 0;
     case 1:
         if (aType != 2 && aType != 4 && aType != 5 && aType != 8) return false;
@@ -1014,7 +1022,7 @@ int __cdecl FUN_0102b010(void* p1, uint32_t param_2, uint32_t param_3)
 {
     int result = 0;
     if (p1 != 0) {
-        int iVar4 = ((SP::cSPBadgeManager*)((Obj*)SP::SpaceGameGet())->F_sgd())->FUN_00fe42a0();
+        int iVar4 = (((SP::cGameNounManager*)(SP::cSPBadgeManager*)((Obj*)SP::SpaceGameGet()))->GetPlayerTribe())->FUN_00fe42a0();
         int param_1;
         int local_18, local_14, local_10, local_c;
         int local_8[2];
@@ -1223,7 +1231,7 @@ bool __cdecl FUN_0102b690(int param_1, int param_2, uint32_t param_3)
         if (bCaptured) {
             ((SP::cPlayer*)te)->DoPlayerWarVictory(param_1);
         }
-        ((SP::cSPBadgeManager*)((Obj*)SP::SpaceGameGet())->F_sgd())->FUN_00fe5430(0x1b, 1);
+        (((SP::cGameNounManager*)(SP::cSPBadgeManager*)((Obj*)SP::SpaceGameGet()))->GetPlayerTribe())->FUN_00fe5430(0x1b, 1);
         MsgRC5 msg;
         msg.m30 = 0xf46092da;
         msg.vtbl = 0x13eb90c;
@@ -1285,7 +1293,7 @@ void __cdecl FUN_0102b780(void* param_1, float* param_2)
     scaled[1] = param_2[1] * DAT_013f56a4;
     scaled[2] = param_2[2] * DAT_013f56a4;
     ((Obj*)ufo)->F_be70(scaled);
-    float ang = (float)(DAT_1601760.RandomDoubleUniform() * 50.0);
+    float ang = (float)(((EA::Random::RandomLinearCongruential*)&DAT_1601760)->RandomDoubleUniform() * 50.0);
     float clamped = 50.0f;
     if (ang < clamped) {
         clamped = ang;
@@ -1297,7 +1305,7 @@ void __cdecl FUN_0102b780(void* param_1, float* param_2)
     *(float*)((char*)ufo + 0x694) = DAT_016de6f0 * a + DAT_016de6e4 * DAT_0147c308;
     *(float*)((char*)ufo + 0x698) = DAT_016de6f4 * a + DAT_016de6e8 * DAT_0147c308;
     *(float*)((char*)ufo + 0x69c) = DAT_016de6f8 * a + DAT_016de6ec * DAT_0147c308;
-    float ang2 = (float)(DAT_1601760.RandomDoubleUniform() * 20.0 - 10.0);
+    float ang2 = (float)(((EA::Random::RandomLinearCongruential*)&DAT_1601760)->RandomDoubleUniform() * 20.0 - 10.0);
     float clamped2 = 10.0f;
     if (ang2 < clamped2) {
         clamped2 = ang2;
@@ -1338,7 +1346,7 @@ void __cdecl DropLoot(uint32_t param_1, uint32_t param_2, uint32_t param_3, void
         fMin = DAT_015b7510.F_2a230((int)uVar6);
         fMax = DAT_015b7510.F_2a2a0((int)uVar6);
     }
-    double rd = DAT_1601760.RandomDoubleUniform();
+    double rd = ((EA::Random::RandomLinearCongruential*)&DAT_1601760)->RandomDoubleUniform();
     float res = (float)(rd * ((double)fMax - (double)fMin) + (double)fMin);
     float val = fMax;
     if (res < fMax) {
@@ -1368,7 +1376,7 @@ void __cdecl DropLoot(uint32_t param_1, uint32_t param_2, uint32_t param_3, void
         } else {
             ((Obj*)((char*)planetRec + 0x134))->F_b810(uVar2, rbuf);
         }
-        Obj* avatar = (Obj*)((Obj*)SP::SpaceGameGet())->F_b1fdb0();
+        Obj* avatar = ((SP::cGameNounManager*)((SP::cGameNounManager*)(Obj*)((Obj*)SP::SpaceGameGet())))->GetAvatar();
         int artifact = (int)((cSPSimPlanetHighLOD_s00ff_5d20*)avatar)->SpawnArtifact((cArtifactParams*)rbuf);
         *(uint32_t*)(artifact + 0x224) = 4;
         void* loco = operator new[](0x14, "Simulator/cDropToGroundLocomotion", 0, 0, 0, 0);

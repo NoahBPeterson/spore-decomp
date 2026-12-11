@@ -23,6 +23,22 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+class cVObj;
+namespace SP { class cGameData; }
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+struct cSPCreatureBase_s00c1_5310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned char FUN_00c15d50(unsigned int, unsigned int, unsigned int);  // 0x00c15d50
+};
+struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    cVObj* FUN_00c1d430(unsigned int);  // 0x00c1d430
+};
+struct PB_s00f1_ae10 {  // defined in SPGonzago/_at_00f10000.cpp
+    void Unlink(void*, void*, int);  // 0x00f1b260
+};
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct Owner;
 void FUN_00f22630(Owner*, unsigned int);  // 0x00f22630
@@ -291,7 +307,6 @@ struct Ctx {
 };
 struct Mgr {
     void  RemoveNoun(void* noun);    // 0x00b225d0
-    void* GetAvatar();               // 0x00b1fdb0
 };
 struct SimCtx {
     void  b720e0();                  // 0x00b720e0
@@ -550,7 +565,6 @@ virtual void v11();
 };
 struct Owner {
   Target* Find(uint32_t);
-  Target* Create(uint32_t);
   char pad[0xc0];
   Sub sub;
 };
@@ -580,15 +594,12 @@ struct Fns {
     void   c12310(unsigned id, int a, int b);    // 0x00c12310  InterruptAnimation
     void   c446d0(void* v, int n);               // 0x00c446d0  ApplyImpulse
     void   c6f770(int a, int b);                 // 0x00c6f770
-    void   c15d50(void* info, int a, int b);     // 0x00c15d50
     float* d20610();                             // 0x00d20610  GetVelocity
     int*   f3f950(void* noun);                   // 0x00f3f950
     int*   b18530();                             // 0x00b18530  cGameData accessor
     int**  b1f9c0();                             // 0x00b1f9c0  item list begin/end
-    void   b225d0(void* n);                      // 0x00b225d0  RemoveNoun
     void*  b20c60(void* type);                   // 0x00b20c60  CreateNoun
     void   f1be10(void* a, void* b);             // 0x00f1be10  AddObj
-    void   f1b260(void* a, void* b, void* c);    // 0x00f1b260  q3
     void   d00f80(void** out, void* key);        // 0x00d00f80  tree find
     void   d25e00();                             // 0x00d25e00
 };
@@ -914,7 +925,7 @@ struct DataObj {
   bool fn25f20();
   bool fn25f60();
 };
-struct PtrVec { bool Contains(void* p); };
+struct PtrVec { bool Contains(int); };
 struct CString { int GetText(); };
 struct Mgr6a3dd0 { void Do(); };
 struct Mgrf37690 { void Do(void* p); };
@@ -1443,7 +1454,7 @@ void __cdecl FUN_00f20ef0(V4* self)
     int fxId = (int)sub_ac8fa0(s->mProp, g_016c8408, 0);
     EffectObj_00f20ef0* obj = s->GetObj();
     Mgr* mgr = (Mgr*)SP::NounManager();
-    char* av = (char*)mgr->GetAvatar();
+    char* av = (char*)((SP::cGameNounManager*)mgr)->GetAvatar();
     if (!((Simulator::cSpatialObject*)obj)->HasEffect(fxId)) {
         obj->AddEffect(fxId);
     }
@@ -1635,7 +1646,7 @@ int __cdecl FUN_00f217c0(int* self, void* other)
 void FUN_00f22630(Owner* owner, uint32_t id)
 {
   Target* t = owner->Find(id);
-  if (!t) t = owner->Create(id);
+  if (!t) t = ((cSPCreatureBase_s00c1_c9f0*)owner)->FUN_00c1d430(id);
   t->Reset(0);
   t->Begin(0);
   Msg m;
@@ -1741,7 +1752,7 @@ void FUN_00f239f0(int* ev)
     int u1c[3];
     FUN_00f20be0(u1c, (void*)ev[6], DAT_016c83d0, 0, 0, 0);
     unsigned int spid = (unsigned int)FUN_00ac8fa0((void*)ev[6], DAT_016c83a4, 0);
-    ((Fns*)SP::NounManager())->b225d0(((Evt*)ev)->v04());
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(((Evt*)ev)->v04());
     FUN_00f21d30(pos, orient, scale, spid);
 
     if (*(int*)((char*)gd + 0x48) != 1) {
@@ -1775,9 +1786,9 @@ void FUN_00f23be0(void* a, int* b, int* c)
     FUN_00f22630(a, (void*)FUN_00ac8fa0(o, DAT_016c83b0, 0));
 
     void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
-    ((Fns*)mgr)->f1b260(((Evt*)c)->v04(), ((Evt*)b)->v04(), a);
-    ((Fns*)a)->c15d50(((Evt*)b)->v08(), 1, 0);
-    ((Fns*)SP::NounManager())->b225d0(((Evt*)b)->v04());
+    ((PB_s00f1_ae10*)mgr)->Unlink(((Evt*)c)->v04(), ((Evt*)b)->v04(), a);
+    ((cSPCreatureBase_s00c1_5310*)a)->FUN_00c15d50(((Evt*)b)->v08(), 1, 0);
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(((Evt*)b)->v04());
     ((cSPEditorVerbTray*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->Step();
 }
 

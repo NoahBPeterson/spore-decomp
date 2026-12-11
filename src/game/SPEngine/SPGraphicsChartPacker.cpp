@@ -7,6 +7,9 @@
 #include "SP/cRectAllocator.h"
 #include <xmmintrin.h>
 #include <math.h>
+struct vector_s0047_3e40<unsigned int, 4> {  // defined in SPGonzago/_at_00470000.cpp
+    void resize(unsigned int, unsigned int const&);  // 0x004746c0
+};
 struct ChartElem;
 struct ChartIt;
 void ChartFillN(ChartIt, unsigned int, ChartElem const&);  // 0x006de8f0
@@ -29,7 +32,7 @@ extern "C" long _InterlockedIncrement(volatile long*);
 extern "C" long _InterlockedDecrement(volatile long*);
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void  VecPushBackSlow(void* end, const void* value);                                              // 0x6ec4a0
-struct SpanIntVec { void FUN_004746c0(unsigned n, const int& fill); };   // 0x004746c0 (this = the vector in ecx)
+struct SpanIntVec { };   // 0x004746c0 (this = the vector in ecx)
 extern "C" int   FindVertexElement(int mesh, int usage, int index, int type, int offset);                    // 0x71ddc0
 extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);
 extern "C" void  VecIntInsertN(void* dst, uint n, void* value);                                              // 0x4cea40
@@ -996,9 +999,9 @@ bool ChartSet::BuildSpans(Cluster* cluster)
     cluster->mMaxSpansEnd = cluster->mMaxSpansBegin;
 
     int spanCount = maxCol + 1;
-    ((SpanIntVec*)&cluster->mMinSpansBegin)->FUN_004746c0(spanCount, gGridResolution);
+    ((vector_s0047_3e40<unsigned int, 4>*)&cluster->mMinSpansBegin)->resize(spanCount, gGridResolution);
     int zero = 0;
-    ((SpanIntVec*)&cluster->mMaxSpansBegin)->FUN_004746c0(spanCount, zero);
+    ((vector_s0047_3e40<unsigned int, 4>*)&cluster->mMaxSpansBegin)->resize(spanCount, zero);
 
     cluster->mMaxSpanHeight = 0;
     int count = (int)(cluster->mVertEnd - cluster->mVertBegin);

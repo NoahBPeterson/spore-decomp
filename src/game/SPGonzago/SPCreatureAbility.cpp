@@ -24,6 +24,25 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Stimulus;
+struct StimulusTarget;
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+};
+namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
+    void Destruct(bool);  // 0x0093db80
+}; }
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    char e8d0(int, int);  // 0x00c0e8d0
+};
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void FUN_00c1b020(int);  // 0x00c1b020
+};
 int FUN_00d1e5c0(IVtbl*, int);  // 0x00d1e5c0
 struct IVtbl;
 struct TuningObj;
@@ -91,7 +110,6 @@ struct Sphere {
 };
 struct AvatarProfile;
 struct SpeciesMgr {
-    AvatarProfile* GetAvatarProfile();           // 0x004df420
 };
 struct TuningObj {
     float GetBound(bool flag);                         // 0x004d3d70
@@ -105,7 +123,6 @@ struct cCreature {
     uint8_t  padB5c[0xb5e - (0xb58 + 4)];
     uint8_t  mFlagB5e;                                 // +0xb5e
     void*    FUN_00c0bc00();                           // 0x00c0bc00 (no stack args)
-    char     FUN_00c0e8d0(void* a, int b);             // 0x00c0e8d0 (ret 8)
     void*    GetSocialGoal();                          // 0x00c0e6a0
 };
 struct Elem {
@@ -205,15 +222,12 @@ struct cGameNounManager {
     cCreatureList* GetItemID();                              // 0x00b1f9c0
 };
 struct cBehaviorStimuli {
-    void  Set(unsigned int a, unsigned int b, float c, void* d);  // 0x00bc97f0
-    void* Play(unsigned int a, unsigned int b);                   // 0x00bc96a0
 };
 struct Variant {
     int            mD00, mD04, mD08, mD0c;                   // +0x00
     unsigned short mFlags;                                   // +0x10
     unsigned short mTypeId;                                  // +0x12
     Variant& SetInt(const int& value);                       // 0x00671ba0
-    void     Destruct(int freeFlag);                         // 0x0093db80
 };
 struct cCitizen {
 };
@@ -248,7 +262,6 @@ struct cCreatureBase {
     int   mE70;                                              // +0xe70
     int   mE74;                                              // +0xe74
 
-    void  FUN_00c1b020(int a);                               // 0x00c1b020
     void  FUN_00c13650();                                    // 0x00c13650
     void  FUN_00c03c20(int a);                               // 0x00c03c20
     void  FUN_00c03190(unsigned int a, unsigned int b, float c, int d, int e, int f, int g); // 0x00c03190
@@ -282,7 +295,6 @@ struct ScriptState {
     int  mValue8;                              // 0x08
 };
 struct CreatureAnim : Stimuli {
-    void* PlayIdleAnimation(int a, int b);                    // 0x00bc96a0
 };
 struct CreatureInner {
     char  pad000[0x1a8];
@@ -392,7 +404,7 @@ int __cdecl FUN_00d1e530(TuningObj* param_1, IVtbl* param_2, cCreature* param_3,
     if (param_3 != 0) {
         if (param_3->mFlagB5e != 0)
             return 7;
-        if (param_3->FUN_00c0e8d0(param_2, 6) != 0)
+        if (((CCM_s00c0_ddb0*)param_3)->e8d0(param_2, 6) != 0)
             return 0xc;
     }
     return FUN_00d1e4b0(param_1, param_3, param_4);
@@ -516,7 +528,7 @@ void* __cdecl FUN_00d1e830(int param_1)
     }
     if (SP::GetCurrentGameMode() != SP::kCreatureMode && SP::GetCurrentGameMode() != 0x1654c10)
         return 0;
-    AvatarProfile* profile = ((SpeciesMgr*)GetSetting9())->GetAvatarProfile();
+    AvatarProfile* profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9())->GetAvatarProfile();
     return (void*)(uintptr_t)profile->mpIds[param_1];
 }
 
@@ -658,7 +670,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             break;
         if (type != 0x51)
             --*(int*)((char*)FUN_00d2e340() + 8);
-        self->FUN_00c1b020((int)entry->mF104);
+        ((cSPCreatureBase*)self)->FUN_00c1b020((int)entry->mF104);
         return;
     }
 
@@ -686,8 +698,8 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             return;
         }
         cBehaviorStimuli* stim = (cBehaviorStimuli*)((char*)cb + 8);
-        stim->Set(0x10000000, 0, g_1473c70, 0);
-        void* r = stim->Play(0x10000000, 0);
+        ((Stimuli*)stim)->Add(0x10000000, 0, g_1473c70, 0);
+        void* r = ((Stimuli*)stim)->Find(0x10000000, 0);
         *(int*)((char*)r + 0x10) = index;
         *(int*)((char*)r + 0x0c) = 0;
         return;
@@ -758,7 +770,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         v.SetInt(index);
         ((cCreatureCitizen*)citizen)->GiveOrder((void*)0x16, 0, &v);
         if ((v.mFlags & 4) != 0)
-            v.Destruct(0);
+            ((EA::Variant*)&v)->Destruct(0);
         return;
     }
 
@@ -767,7 +779,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     }
 
     if (tail == TailUse)
-        self->FUN_00c1b020((int)entry->mF104);
+        ((cSPCreatureBase*)self)->FUN_00c1b020((int)entry->mF104);
     else if (tail == TailAttack)
         ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(index, 0);
 }
@@ -775,7 +787,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
 // @ 0x00d1f650
 unsigned int F_d1f650(AbilityCreature* self, int abilityId)
 {
-    if (self->mpModelBC->mAnim.PlayIdleAnimation(0, 0x20000) != 0)
+    if (((Stimuli*)&self->mpModelBC->mAnim)->Find(0, 0x20000) != 0)
         return 1;
 
     if (((FUN_00d51660_s00d1_f650()->mBits6C >> 4) & 1) != 0 && ((self->mFlagsB58 >> 9) & 1) != 0)

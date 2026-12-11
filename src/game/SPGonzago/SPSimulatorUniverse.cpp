@@ -27,6 +27,24 @@ extern "C" char g_1601760[];
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cIObjectDatabaseOStream; }
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
+}; }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+}; }
+struct cPlayerPropertySource {  // defined in SPGonzago/SPPlayer.cpp
+    float GetPropertyComponent(unsigned int);  // 0x00c75c30
+};
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace SP { class cPropertyList; }
 namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
@@ -150,7 +168,6 @@ struct cVarList;
 class cVarListSerializer {
 public:
     cVarListSerializer(cVarList* pList, const char* pName, uint32_t id);   // 0x00692f90
-    bool Serialize(cOutStream* pOut);                                      // 0x00692900
     bool SerializeRead(cOutStream* pOut);                                  // 0x00693e10
     uint8_t mBuffer[0xa00];     // inline stream buffer (object size pinned by the frame)
 };
@@ -210,7 +227,6 @@ struct cSimUniverseStore {
     cPropertyStore* mp10;               // +0x10
 };
 struct cTerrainSphere_s0100_d0d0 {
-    float GetValue(uint32_t id);        // 0x00c75c30
     void UpdateA();                     // 0x00c7ada0
     void UpdateB(uint32_t elapsedMS);   // 0x00c774b0
 };
@@ -435,7 +451,6 @@ struct U32Vec {                          // eastl::vector<unsigned int>
   u32* mpCap;                            // 0x08
   U32Vec* FUN_00b93c60(s32 count, void* alloc);  // 0x00b93c60 (reserve: allocates count elements)
   void  FUN_00ae6970();                  // 0x00ae6970 (destroy)
-  void  FUN_004558a0(u32* pos, u32* value);      // 0x004558a0 SimpleVector<u32>::DoInsertValue
   void  FUN_00aea5d0(void* pos, void* value);    // 0x00aea5d0 vector<AutoRefCount<T>>::DoInsertValue
 };
 struct StarVec {                         // SPVector<unsigned int> (with alloc)
@@ -451,7 +466,6 @@ struct cStarRefVec {                     // vector<EA::AutoRefCount<cStarRecord>
   void* FUN_01011cc0(StarVec* stars);    // 0x01011cc0
 };
 struct cTerrainSphere_s0101_37b0 : SP::cPlayer_s00c7_7380 {   // the object at the noun manager +0x74 is the player
-  float GetTerrainRadius(u32 id);        // 0x00c75c30 (cPlayerPropertySource::GetPropertyComponent)
 };
 struct cTerrainEditor_s0101_37b0 {
   cTerrainSphere_s0101_37b0* GetCurrentTerrainSphere();  // 0x00f67d90
@@ -518,7 +532,6 @@ struct cGonzagoTimer_s0101_37b0 {
   u32   mE_1c;                           // 0x1c
   cGonzagoTimer_s0101_37b0();                       // 0x00b63890
   ~cGonzagoTimer_s0101_37b0();                      // 0x00b638b0
-  void Restart();                                   // 0x00bc3130
 };
 struct tGrobShockData_s0101_37b0 {
   u32           mId_00;                  // 0x00
@@ -588,7 +601,6 @@ struct cSPUIEventLog {
   u32 PostFeedbackEvent(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);  // 0x00dd8640
 };
 struct RandomLinearCongruential_s0101_37b0 {
-  u32 RandomUint32Uniform(u32 range);    // 0x00a68fb0
 };
 struct cSimulatorUniverse_s0101_37b0 {
   u8        mPad_00[4];                  // 0x00
@@ -683,7 +695,6 @@ public:
 class cSPTimer_s0101_46c0 : public cGonzagoTimer_s0101_46c0 {
 public:
     ~cSPTimer_s0101_46c0();
-    uint64_t GetElapsedTime();                           // 0x00bc3190
 };
 namespace eastl {
 void __cdecl copy_impl_grob_shock(void* pFirst, void* pLast, void* pDest); // 0x1010bb0
@@ -791,7 +802,7 @@ uint32_t cBioElemSort::SortBanners()
 // @ 0x0100d410
 float cSPSimulatorSpaceGame::GetTimerSeconds()
 {
-    return (float)mTimer.GetElapsedTime() * kfMillisecondsPerUnit;
+    return (float)((SP::cSPTimer*)&mTimer)->GetElapsedTime() * kfMillisecondsPerUnit;
 }
 
 // @ 0x0100d500
@@ -833,7 +844,7 @@ void cSimulatorUniverse_s0100_d0d0::Write(cOutStream* pOut)
     EA_IO_WriteUint32(pOut->GetStreamObj()->GetStream(), (uint32_t*)&f1, 1, 0);
 
     cVarListSerializer serializer((cVarList*)((char*)this - 8), kSimulatorUniverseName, 0x1a80d26);
-    serializer.Serialize(pOut);
+    ((SP::cVarListSerializer*)&serializer)->Serialize(pOut);
 }
 
 // @ 0x0100d790
@@ -885,8 +896,8 @@ bool cGrobShockSelection::Get(uint32_t* pOut)
 // @ 0x0100da40
 bool sCompareGrobShockData(void* a, void* b)
 {
-    uint64_t tA = ((cSPTimer*)((char*)a + 8))->GetElapsedTime();
-    uint64_t tB = ((cSPTimer*)((char*)b + 8))->GetElapsedTime();
+    uint64_t tA = ((SP::cSPTimer*)((cSPTimer*)((char*)a + 8)))->GetElapsedTime();
+    uint64_t tB = ((SP::cSPTimer*)((cSPTimer*)((char*)b + 8)))->GetElapsedTime();
     return tA < tB;
 }
 
@@ -986,7 +997,7 @@ float WarAttackEvent::GetEventFrequency(float deltaSeconds, uint32_t deltaHi)
             fFrequency = *pProperty->GetFloat();
     }
 
-    float fRate = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * fFrequency;
+    float fRate = ((cPlayerPropertySource*)((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * fFrequency;
     if (!(fRate > 0.0f))
         return 0.0f;
 
@@ -1051,7 +1062,7 @@ int PirateRaidAllyEvent::TryCreateMission(IMission* pMission, int param)
     char* p = (char*)SP::SpaceGameGet();
     IntVector* list = &(*(SpaceGameData**)(p + 0x30))->mList;
     if ((list->mpEnd - list->mpBegin) != 0 && list->mpBegin != list->mpEnd) {
-        int v = list->mpBegin[g_random.RandomUint32Uniform(list->mpEnd - list->mpBegin)];
+        int v = list->mpBegin[((EA::Random::RandomLinearCongruential*)&g_random)->RandomUint32Uniform(list->mpEnd - list->mpBegin)];
         if (v) {
             mTimeLo = 0;
             mTimeHi = 0;
@@ -1075,7 +1086,7 @@ float GenericDisaster::GetEventFrequency(unsigned __int64 deltaMs)
     if (gSimUniverse->mTuning.mpObject &&
         gSimUniverse->mTuning.mpObject->GetProperty(0x319266b, &p) && p->mType == 13)
         secs = *p->GetFloat();
-    float area = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * secs;
+    float area = ((cPlayerPropertySource*)((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * secs;
     if (0.0f < area)
         return (float)(1.0 - exp((double)deltaMs / area * -0.000301030028)) * fraction;
     return 0.0f * fraction;
@@ -1175,7 +1186,7 @@ int PickWeightedIndex(IntVector* pWeights)
     for (int* it = pWeights->mpBegin; it != pWeights->mpEnd; ++it)
         total += (unsigned)*it;
     if (0.0 < total) {
-        double draw = (double)g_random.RandomDoubleUniform() * total;
+        double draw = (double)((EA::Random::RandomLinearCongruential*)&g_random)->RandomDoubleUniform() * total;
         if (draw < total) {
             double sum = 0.0;
             int index = 0;
@@ -1336,7 +1347,7 @@ float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
     SpaceGame* pSpaceGame = (SpaceGame*)SP::SpaceGameGet();
     if (pSpaceGame->mFlags & 0x200)
         secs *= ((SpaceGame*)SP::SpaceGameGet())->GetRaidSpeedFactor(9);
-    float radius = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * secs;
+    float radius = ((cPlayerPropertySource*)((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * secs;
     if (0.0f < averageSeconds) {
         averageSeconds = radius / averageSeconds;
         if (0.0f < averageSeconds)
@@ -1374,7 +1385,6 @@ struct UniverseEventSelector {
     virtual float GetFrequency(u64 elapsed);
 };
 struct UniverseEventRandom {
-    double RandomDoubleUniform(); // 0x009360d0
 };
 struct UniverseEventClock {
     char mPad00[0xd0];
@@ -1388,7 +1398,7 @@ struct UniverseEventClock {
 void UniverseEventClock::UpdateEvent(u64 elapsed)
 {
     float frequency = mSelector.GetFrequency(elapsed);
-    if (frequency > 0.0f && ((UniverseEventRandom*)g_1601760)->RandomDoubleUniform() < frequency) {
+    if (frequency > 0.0f && ((EA::Random::RandomLinearCongruential*)g_1601760)->RandomDoubleUniform() < frequency) {
         UniverseCandidateList candidates;
         mSelector.Choose(&mLastEvent, &candidates);
         candidates.Destroy();
@@ -1609,7 +1619,7 @@ void cSimulatorUniverse_s0101_37b0::FUN_01013a70(float key, float scale)
   }
 
   float radius =
-      ((cTerrainEditor_s0101_37b0*)SP::NounManager())->GetCurrentTerrainSphere()->GetTerrainRadius(0x24446c70);
+      ((cPlayerPropertySource*)((cTerrainEditor_s0101_37b0*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0x24446c70);
   if (*slot < hi)
     hi = lo;
   float v = *slot + radius * scale;
@@ -1837,7 +1847,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01014220(cMissionIface* iface, u32 param)
   FUN_01024df0(tmp.mpBegin, merged.mpBegin, (void*)FUN_0100d960);
 
   s32 n = (s32)(merged.mpBegin - tmp.mpBegin);
-  s32 start = (s32)((RandomLinearCongruential_s0101_37b0*)0x1601760)->RandomUint32Uniform(
+  s32 start = ((EA::Random::RandomLinearCongruential*)(s32)((RandomLinearCongruential_s0101_37b0*)0x1601760))->RandomUint32Uniform(
                         n > 2 ? 3 : n);
 
   u32 found = 0;
@@ -1900,7 +1910,7 @@ u32 GrobTeaseRaidEvent_s0101_37b0::TryCreateMission(cMissionIface* iface, u32 pa
   u32 result = 0;
   if (n != 0) {
     s32 k = n < 3 ? n : 3;
-    s32 idx = (s32)((RandomLinearCongruential_s0101_37b0*)0x1601760)->RandomUint32Uniform(k);
+    s32 idx = ((EA::Random::RandomLinearCongruential*)(s32)((RandomLinearCongruential_s0101_37b0*)0x1601760))->RandomUint32Uniform(k);
     u32 candidate = src.mpBegin[idx];
     if (candidate != 0 && gSimUniverse->FUN_0100fb00(candidate))
       result = iface->v04(candidate, param);
@@ -1959,7 +1969,7 @@ s32 __cdecl FUN_01014540(void* mission)
   if (m->mVec_134.mpEnd < m->mVec_134.mpCap) {
     *m->mVec_134.mpEnd++ = evt;
   } else {
-    m->mVec_134.FUN_004558a0(m->mVec_134.mpEnd, &evt);
+    ((SpUIntVector*)&m->mVec_134)->DoInsertValue(m->mVec_134.mpEnd, &evt);
   }
 
   ev->FUN_00c47180(mission);
@@ -2000,7 +2010,7 @@ void __thiscall cSimulatorUniverse_s0101_46c0::UpdateGrobShock(int32_t a1, int32
     if (pStart == mGrobShockEnd)
         return;
     for (tGrobShockData_s0101_46c0* p = pStart; p != mGrobShockEnd; ) {
-        if (p->mTimer.GetElapsedTime() < mShockThreshold)
+        if (((SP::cSPTimer*)&p->mTimer)->GetElapsedTime() < mShockThreshold)
             break;
         tGrobShockData_s0101_46c0* pNext = p + 1;
         if (pNext < mGrobShockEnd)
@@ -2132,7 +2142,7 @@ void __thiscall cSimulatorUniverse_s0101_46c0::StartGrobShock(cStarRecordRef* pR
     tGrobShockData_s0101_37b0 value;
     value.mId_00 = pEmpire->mId_84;
     value.mField_04 = pRecord->GetCommContext();
-    value.mTimer_08.Restart();
+    ((SP::cSPTimer*)&value.mTimer_08)->Restart();
 
     ShockVec& shocks = *(ShockVec*)&mGrobShockBegin;
     if (shocks.mpEnd < shocks.mpCap) {

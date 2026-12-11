@@ -22,6 +22,9 @@ typedef cSPUIAnimator::cAnimation cAnimation;
 using SP::cActionCircle;
 
 #include "SP/StimulusUtil.h"
+struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
+    int Resolve(void const*, void*, void*);  // 0x00ba3f90
+};
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
@@ -99,7 +102,7 @@ cSPCreatureBase* ExtinguishTarget(cSPCreatureBase* pCreature);  // 0x00d99470 (s
 typedef unsigned int uint;
 struct Query     { bool Run(); };                      // 0x00b35bf0
 struct Socialable { int GetSocialGoal(); };            // 0x00c0e6a0
-struct GoalBlob  { int Query(float* goal, void* cre, void* mem); }; // 0x00ba3f90 (__thiscall, ret 0xc)
+struct GoalBlob  { }; // 0x00ba3f90 (__thiscall, ret 0xc)
 int   FUN_00d999d0(void* p);                           // 0x00d999d0
 struct Vec3 { float x, y, z; };
 struct CreatureTail {
@@ -410,7 +413,7 @@ float FUN_00d9aea0(char* self, void* a2, void* a3, uint flags)
     if ((flags & 0x4000000) != 0) return 1.0f;
     Vec3* pcVar3 = &((CreatureTail*)self)->mCachedFlockGoal;
     char* pcVar4 = self;
-    int q = ((GoalBlob*)SP::SpeciesRelationshipManager())->Query((float*)pcVar3, pcVar4, (void*)mem);
+    int q = ((Goal*)SP::SpeciesRelationshipManager())->Resolve((float*)pcVar3, pcVar4, (void*)mem);
     if (q == 5) {
         ((Playable*)(*(char**)(self + 0xb4c) + 8))->ClearAll(0x10000, 0);
         return 0.0f;

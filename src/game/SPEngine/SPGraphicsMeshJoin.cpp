@@ -45,6 +45,10 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+namespace SP { struct cFaceCluster; }
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
 struct Element68;
 Element68* DestroyRange68(Element68*, Element68*, Element68*);  // 0x00720c20
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -696,7 +700,7 @@ struct MeshXform {
     char pad2c[8];
     float vz;
 };
-struct PropList { int GetIntProperty(unsigned id); };  // 0x006a2660
+struct PropList { };  // 0x006a2660
 extern PropList* g_AppProps;                           // 0x015fd918
 void __cdecl RectPackCharts(PtrVec* meshes, RectVec* rects, float total, int size);  // 0x006e09d0
 void __cdecl FinishMesh(void* mesh);                                                 // 0x00735a90
@@ -785,7 +789,7 @@ struct PrimRecord {
 };
 struct VecFC {
     PrimRecord* mpBegin; PrimRecord* mpEnd; PrimRecord* mpCapacity;
-    void DoInsertValues(PrimRecord* position, unsigned n, const PrimRecord* value);  // 0x0071ea40
+    void DoInsertValues(SP::cFaceCluster*, unsigned int, SP::cFaceCluster const*);  // 0x0071ea40
     void resize(unsigned n);                                                         // 0x0071efa0
 };
 struct FormatPair {
@@ -3342,7 +3346,7 @@ void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* s
     UV::ChartVec charts;
     RectVec  rects;
     charts.reserve(0x20);
-    int prop = g_AppProps->GetIntProperty(0x04474195);
+    int prop = ((SP::cDirectPropertyList*)g_AppProps)->GetIntProperty(0x04474195);
     int nMeshes = (int)(meshes->mpEnd - meshes->mpBegin);
     float totalTexArea = 0.0f;
 

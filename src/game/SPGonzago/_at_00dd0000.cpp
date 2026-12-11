@@ -36,6 +36,21 @@ extern float gMinusOneFloat;                                        // 0x013eb1b
 #include "eastl/allocator.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cCivilization; }
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+    void Restart();  // 0x00571e80
+    void SetUnits(int);  // 0x0093a1a0
+}; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    SP::cCivilization* GetPlayerCivilization();  // 0x00b25fb0
+}; }
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    float GetWeaponRange();  // 0x00bfc400
+}; }
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
@@ -167,7 +182,6 @@ virtual void v44();
 virtual void v48();
 virtual void v4c();
     virtual void v50(void* pTarget);                    // +0x50 (slot 20)
-    float GetStat();                                    // 0x00bfc400 (thiscall)
 };
 class cCity : public IRefCounted {
 public:
@@ -269,7 +283,6 @@ uint32_t __cdecl GetPaletteItemPriority();                          // 0x0064177
 bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
 uint32_t __cdecl FUN_00b6f0d0(uint32_t id);                          // 0x00b6f0d0
 struct GameNounManagerObj {
-    void* GetPlayerCivilization();                                   // 0x00b25fb0 (thiscall)
 };
 struct CivModeStrategyObj {
     bool IsValid();                                                  // 0x00cf7a90 (thiscall)
@@ -479,7 +492,6 @@ public:
     int mnUnits;                                 // +0x10
     float mfCoefficient;                         // +0x14
     Stopwatch_s00dd_9510(int units, bool useCycles);        // 0x0093a560
-    void Restart();                              // 0x00571e80
     long long GetElapsedTimeFloat();  // 0x0093a3a0 (EA::Stopwatch::GetElapsedTimeFloat)
 };
 }
@@ -582,7 +594,6 @@ static __forceinline void* vc0_ret(void* o, int n)
 { return ((void*(__thiscall*)(void*))VSLOT(o, n))(o); }
 struct Mat3 {
     float m[9];                       // +0x00 (0x24 bytes)
-    void copy(const void* src);       // 0x0041cb40  thiscall (dst=ecx, src=stack)
 };
 class Rel { public: virtual void vf0(); virtual void vf1(); };
 class ObjA {
@@ -766,7 +777,6 @@ struct StrRange { const wchar_t* mpBegin; const wchar_t* mpEnd; };
 extern StrRange g_effectName;                                          // 0x016a109c
 struct Stopwatch                                                       // 0x18 bytes
 {
-    void SetUnits(int u);                                              // 0x0093a1a0 (ret 4)
     uint32_t mStartLo;          // +0x00
     uint32_t mStartHi;          // +0x04
     uint32_t pad08;             // +0x08
@@ -1320,7 +1330,7 @@ bool cMilitaryAttackCityOrder::OnTick(float)
     if (mpCity->GetCivilization()->v2c())
         return false;
     if (((CivModeStrategyObj*)SP::CivModeStrategy())->IsValid()) {
-        void* pPlayerCity = ((GameNounManagerObj*)SP::NounManager())->GetPlayerCivilization();
+        void* pPlayerCity = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
         if (((cCity*)pPlayerCity)->mpSomething_44c == mpCity)
             return false;
     }
@@ -1343,7 +1353,7 @@ bool cMilitaryAttackCityOrder::OnTick(float)
                                     + ((double)a.y - b.y) * ((double)a.y - b.y)
                                     + ((double)a.x - b.x) * ((double)a.x - b.x));
                 cCombatant* pCombatant = &pVehicle->mCombatant;
-                if (pCombatant->GetStat() > d)
+                if (((SP::cCombatant*)pCombatant)->GetWeaponRange() > d)
                     pCombatant->v50(pTarget);
             }
             bAnyTarget = true;
@@ -1872,7 +1882,7 @@ bool Swarm::FUN_00dd9860(Boid* b, int unused)
     float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
     if (10.0f > dist) {
         b->mC8 = 3;
-        ((EA::Stopwatch_s00dd_9510*)&b->mTimer)->Restart();
+        ((EA::Stopwatch*)&b->mTimer)->Restart();
         r = false;
     }
     float f = 0.5f;
@@ -2259,7 +2269,7 @@ ObjA* ObjA::FUN_00dda920()
     f40 = DAT_016a0b10;
     f44 = DAT_016a0b14;
     f48 = 1.0f;
-    m4c.copy(DAT_016a0b28);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&m4c)->Assign(DAT_016a0b28);
     p70 = 0;
     return this;
 }
@@ -2450,7 +2460,7 @@ void Swarm_s00dd_be40::SpawnOne()
             boid->mFC = 0;
             boid->mResB = mpMgr->Create(kB.a, kB.c, 0);
             boid->mResB->mRef++;
-            boid->mWatch.SetUnits(5);
+            ((EA::Stopwatch*)&boid->mWatch)->SetUnits(5);
             boid->mC8 = 0;
             boid->mD5 = 0;
             boid->mCC = 0;

@@ -32,6 +32,14 @@
 #include "SP/FunctionalMatch/Sentinel.h"
 #include "SP/FunctionalMatch/EqualConstraint.h"
 #include "SP/FunctionalMatch/RangeConstraint.h"
+struct FeatureVector;
+struct cFeatureVector;
+struct TraitData {  // defined in SPEditors/TraitVector.cpp
+    void Blend(bool, FeatureVector*, unsigned int);  // 0x005708d0
+};
+struct cTraitQuery {  // defined in SPEditors/TraitVector.cpp
+    float Compute(cFeatureVector*, cFeatureVector*);  // 0x005709b0
+};
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 struct Creature;
@@ -1973,7 +1981,6 @@ struct Constraint_s0056_1970 {
 }
 namespace SP {
 struct TraitQuery_s0056_2f50 {
-    float Compute(void* query, void* features);   // 0x005709b0 (cTraitQuery::Compute)
 };
 struct ScoredIndex_s0056_2f50 {
     float mScore;
@@ -4524,7 +4531,7 @@ namespace SP {
 struct VecSet54 { int mPad; void* insert(void* out, const void* value); };  // 0x00554020
 }
 namespace SP {
-struct TraitData54 { int mPad; void Blend(bool use, void* asset, uint32_t value); };  // 0x005708d0
+struct TraitData54 { int mPad; };  // 0x005708d0
 }
 namespace SP {
 struct DeclareParam54 { uint32_t mParameter, mType, mValue; void ctor(uint32_t id, uint32_t value); };
@@ -6399,7 +6406,7 @@ bool EcxStub9a::FUN_005609a0(void* pKey, char flag)
     if (it != *(void**)((char*)this_ + 0xe0)) {
         value = *(uint32_t*)((char*)it + 4);
     }
-    ((TraitData54*)((char*)this_ + 0x174))->Blend(false, asset + 0x10, value);
+    ((TraitData*)((char*)this_ + 0x174))->Blend(false, (FeatureVector*)(asset + 0x10), value);
 
     IterBool54 ins;
     void* insPair = ((VecSet54*)((char*)this_ + 0x28))->insert(&ins, &index);
@@ -6714,7 +6721,7 @@ bool EcxStub9a::FUN_00561340(void* pKey)
             if (it != mapEnd) {
                 value = *(uint32_t*)((char*)it + 4);
             }
-            ((TraitData54*)((char*)this_ + 0x174))->Blend(true, asset, value);
+            ((TraitData*)((char*)this_ + 0x174))->Blend(true, (FeatureVector*)asset, value);
 
             void* srv = SP_MessageServer();
             AssetMsg54 msg;
@@ -7189,7 +7196,7 @@ void LookupDB70::ScoreCandidates(void* query, U32Vec* list, unsigned count, PodD
     for (uint32_t* it = list->mpBegin, *end = list->mpEnd; it != end; ++it) {
         uint32_t index = *it;
         char* features = mAssetList.mpBegin[index].mFeatureVector;
-        float score = mTraitQuery.Compute(query, features);
+        float score = ((cTraitQuery*)&mTraitQuery)->Compute((cFeatureVector*)query, (cFeatureVector*)features);
         if (IsNaNBits(score))
             score = g_13f42f4;
         if (best->size() < count) {

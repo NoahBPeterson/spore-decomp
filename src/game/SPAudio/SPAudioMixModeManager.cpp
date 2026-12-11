@@ -11,6 +11,9 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+namespace SP { namespace Audio { struct cMixMode {  // defined in SPAudio/SPAudioMixMode.cpp
+    bool Stop(bool);  // 0x00ea9260
+}; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace eastl { struct rbtree_node_base; }
@@ -350,14 +353,13 @@ public:
 // Declared external helpers for cMixMode and ZoneObject::operator delete
 struct cMixModeDispatch {
     bool Start();             // 0x00ea8f90
-    bool Stop(bool flag);     // 0x00ea9260
     bool IsRunning();         // 0x00ea8ec0
 };
 inline bool MixMode_Start(cMixMode* mode) {
     return ((cMixModeDispatch*)mode)->Start();
 }
 inline bool MixMode_Stop(cMixMode* mode, bool flag) {
-    return ((cMixModeDispatch*)mode)->Stop(flag);
+    return ((SP::Audio::cMixMode*)mode)->Stop(flag);
 }
 inline bool MixMode_IsRunning(cMixMode* mode) {
     return ((cMixModeDispatch*)mode)->IsRunning();

@@ -10,6 +10,15 @@ extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 #include <wchar.h>
 #include <math.h>
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
+namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
 struct cKey3;
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     cKey3* FUN_00b8e090();  // 0x00b8e090
@@ -182,7 +191,6 @@ struct WString
 	wchar_t* mpBegin;
 	wchar_t* mpEnd;
 	wchar_t* mpCapacity;
-	WString& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 	WString& operator=(const WString& other);                     // 0x0057cb60
 };
 struct cString_s0104_9040
@@ -242,7 +250,6 @@ struct cSpeciesProfile_s0104_9040
 };
 struct cSPEditorSpeciesManager
 {
-	cSpeciesProfile_s0104_9040* GetProfile(cKey3* key);                    // 0x004df550
 };
 cSPEditorSpeciesManager* GetEditorSpeciesManager();             // 0x00401090
 namespace Simulator {
@@ -298,7 +305,7 @@ public:
 // @ 0x01049f90
 void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 {
-	out->Assign(kEmptyString16, kEmptyString16);
+	((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(kEmptyString16, kEmptyString16);
 	if (mpPlanet)
 	{
 		if (((cPlanetRecord_s0104_9040*)mpPlanet)->GetCategory() > 1)
@@ -313,7 +320,7 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 			else
 			{
 				cSpeciesProfile_s0104_9040* profile =
-				    GetEditorSpeciesManager()->GetProfile(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090());
+				    ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetEditorSpeciesManager())->GetProfile(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090());
 				if (profile)
 					profile->GetUiName(out);
 			}

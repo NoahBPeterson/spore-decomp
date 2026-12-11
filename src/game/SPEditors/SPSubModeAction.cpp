@@ -29,6 +29,10 @@
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "SP/Accessor.h"
+namespace SP { class cAnimatingCreature_s0059_c4c0; }
+namespace SP { struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+    SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
+}; }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace nSPCreatureAnim { struct CreatureEffect; }
 namespace SP { struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
@@ -248,7 +252,6 @@ struct cCreatureAnimMgr {
     void GetCreaturePosition(uint32_t id, Vector3* out);                      // 0x0059D110
     void SetCreatureTargetPosition(uint32_t id, Vector3 pos, int a, int b);   // 0x0059CF00
     void SetCreatureSpeeds(uint32_t id, float a, float b);                   // 0x0059D0B0
-    cAnimatingCreature* GetCreature(uint32_t id);                            // 0x0059CA70
 };
 struct Vector3 {
     float x, y, z;
@@ -1000,7 +1003,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
     BaseInit(params);
     mAnimCreatureMgr = mEditorBase->mCreatureMgr;
     mCreatureID = mEditorBase->mCreatureID;
-    mAnimCreature = mAnimCreatureMgr->GetCreature(mCreatureID);
+    mAnimCreature = ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->GetCreature(mCreatureID);
     if (HasRequiredPart(1))
         mPlayMode->mpUI->SetEnabled(0x3e99d8c, true);
     else

@@ -18,6 +18,11 @@ extern "C" char g_1601760[];
 #include <float.h>
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Stimulus;
+struct StimulusTarget;
+struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 class cSpatialObject;
 float ComputeBodyDistance(cSpatialObject*, cSpatialObject*, unsigned int);  // 0x00d99ac0
@@ -340,7 +345,6 @@ struct IdleAnim { uint32_t pad[3]; int id; };   // +0xc is the animation slot
 struct Stimuli_s00d6_3fd0 {
     IdleAnim* PlayIdleAnimation(int a, int b);           // 0x00bc96a0
     void ClearAll(int a, int b);                           // 0x00bc98f0
-    void SetStimulus(int a, int b, float strength, int c); // 0x00bc97f0
 };
 struct Brain {
     char pad[8];
@@ -1232,7 +1236,7 @@ bool BehaviorTick_00d63fd0(cSPCreatureBase_s00d6_3fd0* c, double d, unsigned a, 
                     uint32_t* bits = (uint32_t*)((char*)FUN_00d2e340() + 0x38);
                     if (idx < 0x58)
                         bits[idx >> 5] |= 1 << (idx & 0x1f);
-                    owner->mpBrain->mStim.SetStimulus(0, 0x10, FLT_MAX, 0);
+                    ((Stimuli*)&owner->mpBrain->mStim)->Add(0, 0x10, FLT_MAX, 0);
                     owner->mpBrain->mStim.PlayIdleAnimation(0, 0x10)->id = -1;
                     return true;
                 }
@@ -1247,7 +1251,7 @@ bool BehaviorTick_00d63fd0(cSPCreatureBase_s00d6_3fd0* c, double d, unsigned a, 
     case 3:
         if (c->AnimationFinished(m->anim)) {
             if (BitSet(FIELD(uint32_t, c, 0xb58), 9)) {
-                owner->mpBrain->mStim.SetStimulus(0, 0x10, FLT_MAX, 0);
+                ((Stimuli*)&owner->mpBrain->mStim)->Add(0, 0x10, FLT_MAX, 0);
                 owner->mpBrain->mStim.PlayIdleAnimation(0, 0x10)->id = m->f04;
             }
             m->f04 = 0;

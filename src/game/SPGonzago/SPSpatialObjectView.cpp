@@ -37,6 +37,13 @@ using SP::cSpatialObject;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPVector3;
+namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
+    rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
+}; } } }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 struct VObj174;
@@ -319,7 +326,6 @@ virtual VObj174* v0b8(uint32_t id, uint32_t arg);
 virtual bool     v0bc();
 virtual void v0c0();
 virtual void v0c4();
-    void GetCameraLocationInfo(void* pos, void* a, void* b, void* c);   // 0x007c3d30
 };
 struct ToolSub {
     virtual void AddRef();      // 0x00
@@ -385,7 +391,6 @@ using Simulator::tEffectInfo;
 using Simulator::SpatialEffectVector;
 struct Matrix33_s00c8_aa60 {
     float m0, m1, m2, m3, m4, m5, m6, m7, m8;
-    void Assign(const float* src);   // 0x0041cb40
     void CopyFrom(const Matrix33_s00c8_aa60& o) {
         m0 = o.m0; m1 = o.m1; m2 = o.m2;
         m3 = o.m3; m4 = o.m4; m5 = o.m5;
@@ -574,7 +579,7 @@ float FUN_00c88d90(VObj174* pObj)
     } else {
         VObj174* pViewer = ((VObj174*)SP::App())->v050()->v01c();
         SPVec3 pos;
-        pViewer->GetCameraLocationInfo(&pos, 0, 0, 0);
+        ((SP::cViewer*)pViewer)->GetCameraLocationInfo(&pos, 0, 0, 0);
         float* loc = pObj->v02c();
         float dx = loc[0] - pos.x;
         float dy = loc[1] - pos.y;
@@ -790,7 +795,7 @@ Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* 
             msg.mPosY  = *(float*)0x16952f8;
             msg.mPosZ  = *(float*)0x16952fc;
             msg.mScale = *(float*)0x1485720;
-            msg.mMatrix.Assign((const float*)0x16952d0);
+            ((rw::math::fpu::Matrix33Template<float, 0>*)&msg.mMatrix)->Assign((const float*)0x16952d0);
 
             float* pos = ((ViewVirtuals*)this)->Transform();
             msg.mPosX = pos[0];

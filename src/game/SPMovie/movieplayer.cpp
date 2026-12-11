@@ -11,6 +11,10 @@ extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
+namespace rw { namespace movie { struct MovieDecoder {  // defined in SPMovie/moviedecoder.cpp
+    void SetStreamTaps(void*, void*);  // 0x00fc91f0
+    void SetOverlayStreamTap(void*);  // 0x00fc9210
+}; } }
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_ReadWriteBarrier)
@@ -400,8 +404,6 @@ class MovieDecoder_s00fc_b210
     void SetAudioFilter(void* fn);                 // 0x00fc91b0
     void SetSubtitleFilter(void* fn);              // 0x00fc91c0
     void SetVideoStream(Stream_s00fc_b210* s);                // 0x00fc91e0
-    void SetAudioStream(Stream_s00fc_b210* s, uint32_t id);   // 0x00fc91f0
-    void VideoDecodeThreadFcn(Stream_s00fc_b210* s);          // 0x00fc9210
     void PrepareDecoder(int a, int b, int c, int d, int e, int f,
                         int g, int h, int i);      // 0x00fc9310
     void Shutdown();                               // 0x00fc96d0
@@ -1461,7 +1463,7 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
     {
         ++mNumberAudioTracks;
         mMovieDecoder->SetAudioFilter((void*)mAudioFilterCtx);
-        mMovieDecoder->SetAudioStream(mAudioStream, mAudioStreamRequestId);
+        ((rw::movie::MovieDecoder*)mMovieDecoder)->SetStreamTaps(mAudioStream, mAudioStreamRequestId);
         mMovieRenderer->SetAudioRenderer((void*)mSubtitleCallbackCtx);
         mMovieRenderer->Configure((void*)rw::movie::FUN_00fc9650, (void*)mAudioFilterCtx);
     }
@@ -1487,7 +1489,7 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
         else
         {
             mMovieDecoder->SetSubtitleFilter((void*)mSubtitleFilterCtx);
-            mMovieDecoder->VideoDecodeThreadFcn(mSubtitleStream);
+            ((rw::movie::MovieDecoder*)mMovieDecoder)->SetOverlayStreamTap(mSubtitleStream);
         }
     }
 

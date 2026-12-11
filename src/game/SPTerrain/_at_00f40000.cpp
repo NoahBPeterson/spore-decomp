@@ -18,6 +18,9 @@ extern const float k9999;                            // 0x0148e61c (9999.0f)
 #include <intrin.h>
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct TerrainFace {  // defined in SPTerrain/SPTerrainEditor.cpp
+    float GetDepth();  // 0x00f678d0
+};
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Vector2;
 using EA::Swarm::cTransform;
@@ -177,7 +180,6 @@ struct cDecalDesc {                        // 0x7c bytes
     cDecalFront front;                     // +0x60
 };
 struct cTerrainEditor {
-    float GetWaterLevel();                                // 0x00f678d0
     float GetHeightAt(Vector3 p);                         // 0x00f67aa0
     void  BuildDecalBox(const Vector3* pos, int rot, float scale, void** outRef, const cDecalDesc* desc,
                         int zero, float offset, float rotVary, int zero2, int one);   // 0x00f6c940
@@ -467,7 +469,6 @@ inline T* CopyBackward(T* first, T* last, T* resultEnd)
 }
 class cTerrainEditor_s00f4_baa0 {
 public:
-    float GetRandom01();                                                              // 0x00f678d0
     void  ApplyBrush(SP::cBrushTextureInfo* texInfo, SP::cBrushHeightInfo* heightInfo, int count,
                      SP::cRibbonBrushPoly* polys, int flags);                             // 0x00f6e120
     void  ApplyGlobalBrush(SP::cBrushTextureInfo* texInfo, SP::cBrushHeightInfo* heightInfo,
@@ -623,7 +624,7 @@ void cTerrainBrushEffect::Imprint(const Vector3& pos, int a2, int a3, int a4, co
 {
     float offset = 0.0f;
     if (mDesc->mWaterLevelIsZero) {
-        float w = TerrainEditor()->GetWaterLevel();
+        float w = ((TerrainFace*)TerrainEditor())->GetDepth();
         offset = (w + w) - 1.0f;
     }
 
@@ -672,7 +673,7 @@ void cTerrainBrushEffect_s00f4_baa0::ApplyBrush(float intensity, int count, SP::
 {
     float vary = 0.0f;
     if (mDesc->mWaterLevelIsZero) {
-        float r = TerrainEditor_s00f4_baa0()->GetRandom01();
+        float r = ((TerrainFace*)TerrainEditor_s00f4_baa0())->GetDepth();
         vary = r + r - gRealOne;
     }
 
@@ -720,7 +721,7 @@ void cTerrainBrushEffect_s00f4_baa0::ApplyGlobalBrush(float vary, const SP::cRib
     float localVary = 0.0f;
     float rx, ry, rz;
     if (mDesc->mWaterLevelIsZero) {
-        float r = TerrainEditor_s00f4_baa0()->GetRandom01();
+        float r = ((TerrainFace*)TerrainEditor_s00f4_baa0())->GetDepth();
         localVary = r + r - gRealOne;
     }
 

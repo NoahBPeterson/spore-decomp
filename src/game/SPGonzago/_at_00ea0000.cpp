@@ -17,6 +17,10 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace Simulator { struct SpatialEffect; }
+namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    Simulator::SpatialEffect* CreateAndStartEffect(void*, int, void*);  // 0x00c8b130
+}; }
 int FUN_00efc8f0();  // 0x00efc8f0
 int FUN_00efc910();  // 0x00efc910
 void f00eedba0(float*, int);  // 0x00eedba0
@@ -122,7 +126,6 @@ struct Vector3 { float x, y, z; };
 namespace SP {
 namespace Audio {
 struct GonzagoController {
-    void Activate(uint32_t subsystem, int a, int b);   // 0x00c8b130
     void SetVolume(int a, float value);                // 0x00c8a020
     char mData[0x64];
 };
@@ -620,7 +623,7 @@ void cNPCCityMusic::SetGonzagoEnabled(bool enabled)
         if (mGonzagoFade == kGonzagoZero)
             return;
         mGonzagoActive = 1;
-        mGonzago.Activate(mGonzagoSubsystem, 0, 1);
+        ((Simulator::cSpatialObject*)&mGonzago)->CreateAndStartEffect(mGonzagoSubsystem, 0, 1);
         ((Simulator::cSpatialObject*)&mGonzago)->F00(1, kGonzagoOne);
         mGonzago.SetVolume(1, mGonzagoScale * mGonzagoVolume);
     } else {

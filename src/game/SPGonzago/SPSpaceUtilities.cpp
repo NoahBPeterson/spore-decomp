@@ -24,6 +24,22 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cGameData; }
+namespace SP { class cTextureInstance; }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+struct EastlVector<RefPtr<SP::cTextureInstance>> {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void reserve(unsigned int);  // 0x004e0880
+};
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+struct MinimapWin {  // defined in SPGonzago/SPUIMinimapWin.cpp
+    bool FindIcon(unsigned int, float const*, bool);  // 0x00e0df70
+};
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
@@ -227,7 +243,6 @@ struct MinimapEntry {
 class cSPUIMinimapWin {
 public:
     MinimapEntry* FindEntry(uint32_t uId);              // 0x00e0df30
-    bool              HasIcon(uint32_t uId, const Vec3* pPos, int iFlags);   // 0x00e0df70
     void              RemoveIcon(uint32_t uId, int iFlags, int iUnused);      // 0x00e0f9c0
     void              AddIcon(uint32_t uId, const void* pIcon, int iFlags, int iUnused);  // 0x00e10580
 };
@@ -238,13 +253,11 @@ public:
 class cGameNounManager_s0104_33e0;
 class cGameNounManager_s0104_33e0 {
 public:
-    void RemoveNoun(void* pNoun);                       // 0x00b225d0
 };
 struct FloatVector {
     float* mpBegin;                                     // +0x00
     float* mpEnd;                                       // +0x04
     float* mpCap;                                       // +0x08
-    void   reserve(uint32_t n);                         // 0x004e0880
     void*  DoPushBack(float* pEnd, const float* pValue); // 0x00455660
     void   clear()
     {
@@ -287,7 +300,6 @@ public:
 };
 class cSpeciesManager {
 public:
-    cSpeciesProfile_s0104_33e0* GetProfile(const ResourceKey& key);       // 0x004df550
 };
 cSpeciesManager* GetSetting9(const ResourceKey& key);          // 0x00401090
 void*       FUN_00b3d480(cSpeciesProfile_s0104_33e0* pProfile, const Vec3* pPos);   // 0x00b3d480
@@ -775,7 +787,7 @@ void FUN_01043c60(cZooMarkerMgr* pMgr, const ResourceKey* pKey)
         if (pIcon) {
             void* pNoun = pIcon->FindNoun(0x01b92b27);
             if (pNoun)
-                ((cGameNounManager_s0104_33e0*)SP::NounManager())->RemoveNoun(pNoun);
+                ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pNoun);
         }
     }
     pWin->RemoveIcon(uId, 1, 0);
@@ -795,7 +807,7 @@ void FUN_01043d10(float* pFrom, float* pTo, float fStep, FloatVector* pOut)
     int iSegments = (int)floorf((float)(fLen / fStep * kHalf));
     pOut->clear();
     int n = iSegments * 2 + 2;
-    pOut->reserve(n * 3);
+    ((EastlVector<RefPtr<SP::cTextureInstance>>*)pOut)->reserve(n * 3);
     for (int i = 0; i < n; ++i) {
         float fPx;
         float fPy;
@@ -825,7 +837,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
     if ((ResourceKey*)FUN_00ac0d80((int*)pMgr->mKeys.mpBegin, (int*)pEnd, (int*)pKey) == pEnd)
         pMgr->mKeys.push_back(*pKey);
 
-    cSpeciesProfile_s0104_33e0* pProfile = GetSetting9(*pKey)->GetProfile(*pKey);
+    cSpeciesProfile_s0104_33e0* pProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9(*pKey))->GetProfile(*pKey);
     cCreature* pCreature;
     cCreature* pQueried = pNoun ? (cCreature*)pNoun->Query(0xd0036e08) : 0;
     if (pQueried) {
@@ -887,7 +899,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
 
     cSPUIMinimapWin* pWin = ((cMinimapHost*)FUN_010666a0())->GetWindow();
     uint32_t uId = pKey->mType;
-    if (!pWin->HasIcon(uId, pPos, 0)) {
+    if (!((MinimapWin*)pWin)->FindIcon(uId, (float const*)pPos, 0)) {
         MinimapIcon icon;
         icon.mPosition = *pPos;
         icon.mu00 = 0;

@@ -11,6 +11,9 @@
 #include "SP/cStarManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
 using SP::cGameData;
 
 // ---- items of slice s00c4a850 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -59,7 +62,6 @@ struct cProperty {
     uint16_t  mType;                                        // +0x12
 
     bool*     GetBool();                                    // 0x0041e920
-    int32_t*  GetInt();                                     // 0x0041e990
 };
 struct cPropertyList {
     virtual void        v00();                              // +0x00
@@ -297,7 +299,7 @@ bool cMissionBalance::Init()
     if (mpPropertyList) {
         cProperty* pProperty;
         if (mpPropertyList->Find(0xf924ebf8, &pProperty) && pProperty->mType == 9)
-            mpData1f4 = (void*)*pProperty->GetInt();
+            mpData1f4 = (void*)*((EA::Variant*)pProperty)->GetInt();
     }
 
     if (GetTargetPlanet() == 0) {

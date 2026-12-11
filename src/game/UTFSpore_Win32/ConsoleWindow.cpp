@@ -30,6 +30,15 @@
 #include <stddef.h>
 #include <string.h>
 #include <intrin.h>
+struct S_967690 {  // defined in UTFSpore_Win32/_at_00960000.cpp
+    void m();  // 0x00967690
+};
+struct S_9676f0 {  // defined in UTFSpore_Win32/_at_00960000.cpp
+    void m(unsigned int, char const*);  // 0x009676f0
+};
+struct S_967770 {  // defined in UTFSpore_Win32/_at_00960000.cpp
+    unsigned int m(unsigned int);  // 0x00967770
+};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -163,10 +172,7 @@ struct ConsoleLineAllocator {
     Init(0);
   }
   void Init(int arg);                                                      // 0x009677d0
-  void Reset();                                                            // 0x00967690
   void* AllocBlock(uint32_t size, int align);                              // 0x009676a0
-  void Resize(int count, int arg);                                         // 0x009676f0
-  uint32_t Avail(int align);                                               // 0x00967770
   void Free(void* p);                                                      // 0x00fd9450
   void Destroy();                                                          // 0x007e6690
 };
@@ -645,7 +651,7 @@ void ConsoleWindow::AppendW(unsigned short* str, uint32_t color)
     if (mMaxLines > static_cast<uint32_t>(cur)) {
       if (cur <= 0)
         break;
-      if (mAllocator.Avail(8) >= need)
+      if (((S_967770*)&mAllocator)->m(8) >= need)
         break;
     }
     // drop the oldest line so the buffer has room again
@@ -660,7 +666,7 @@ void ConsoleWindow::AppendW(unsigned short* str, uint32_t color)
     mAllocator.Free(oldest);
     mLineCount -= 1;
   }
-  if (mAllocator.Avail(8) < need)
+  if (((S_967770*)&mAllocator)->m(8) < need)
     return;
   ConsoleLine* node = static_cast<ConsoleLine*>(mAllocator.AllocBlock(need, 8));
   node->mColor = color;
@@ -701,7 +707,7 @@ void ConsoleWindow::Append(char* str, uint32_t color)
     if (mMaxLines > static_cast<uint32_t>(cur)) {
       if (cur <= 0)
         break;
-      if (mAllocator.Avail(8) >= need)
+      if (((S_967770*)&mAllocator)->m(8) >= need)
         break;
     }
     ConsoleLine* oldest = mLineList.mpNext;
@@ -715,7 +721,7 @@ void ConsoleWindow::Append(char* str, uint32_t color)
     mAllocator.Free(oldest);
     mLineCount -= 1;
   }
-  if (mAllocator.Avail(8) < need)
+  if (((S_967770*)&mAllocator)->m(8) < need)
     return;
   ConsoleLine* node = static_cast<ConsoleLine*>(mAllocator.AllocBlock(need, 8));
   if (node != 0) {
@@ -753,7 +759,7 @@ void ConsoleWindow::Clear()
   }
   sentinel->mpPrev = sentinel;
   sentinel->mpNext = sentinel;
-  mAllocator.Reset();
+  ((S_967690*)&mAllocator)->m();
   mTotalHeight = 0;
   mScrollPos = 0;
   mLineCount = 0;
@@ -802,7 +808,7 @@ void ConsoleWindow::SetRegion(int size)
 {
   Clear();
   mBufferSize = size;
-  mAllocator.Resize(size, 0);
+  ((S_9676f0*)&mAllocator)->m(size, 0);
 }
 
 // @ 0x0096ad00
@@ -844,7 +850,7 @@ ConsoleWindow::ConsoleWindow(bool hasScrollbar)
   *reinterpret_cast<int*>(&mInnerRect.mLeft) = 0;
   *reinterpret_cast<int*>(&mInnerRect.mRight) = 0;
 
-  mAllocator.Resize(0x1000, 0);
+  ((S_9676f0*)&mAllocator)->m(0x1000, 0);
   AsIWindow()->WindowSetFlag(0x10, true);
 
   EA::Text::StyleManager* sm = EA::Text::GetStyleManager(true);

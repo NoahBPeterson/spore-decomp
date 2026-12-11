@@ -14,6 +14,12 @@
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool ClosestBodyPosition(rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0>&);  // 0x00a04d20
+};
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    float GetHealthPointPercent() const;  // 0x00bfc490
+}; }
 class cSPCreatureBase_s00d8_4c50;
 void FUN_00d85540(cSPCreatureBase_s00d8_4c50*);  // 0x00d85540
 namespace SP { class cSPCreatureBase_s00d7_0080; }
@@ -271,7 +277,6 @@ public:
 };
 class cSim5a8 {
 public:
-    float NodeRatio();                     // 0x00bfc490
 };
 class cLocomotiveObject {
 public:
@@ -419,7 +424,6 @@ virtual void vf0();
     float SomeRatio();                                   // 0x00c0b9c0
     float SomeValue();                                   // 0x00c0bb10
     void* SomeObj();                                     // 0x00c0bc00
-    bool  CanSee(Vector3* pos, Vector3* out);            // 0x00a04d20
     void* PickAttackTarget(int, int, int, int, int, int, int);  // 0x00c12410
 
     char pad004[0x34 - 0x004];
@@ -710,7 +714,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
         {
             Vector3 spot;
             Vector3* p = (Vector3*)loco->v2c();
-            if (!target->CanSee(p, &spot))
+            if (!((cAnimatingCreature_s00a0_4d20*)target)->ClosestBodyPosition(p, &spot))
                 spot = *(Vector3*)loco->v2c();
 
             Vector3 surface;
@@ -841,7 +845,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
 
         float v = self->SomeRatio();
         bool ready = v >= g_f01687a00 &&
-                     (ctx->mbField09 == 0 || self->mObj5a8.NodeRatio() >= 1.0f);
+                     (ctx->mbField09 == 0 || ((SP::cCombatant*)&self->mObj5a8)->GetHealthPointPercent() >= 1.0f);
         if (ready)
         {
             if (((self->mFlagsB58 >> 9) & 1) != 0 && !self->SomeBool())

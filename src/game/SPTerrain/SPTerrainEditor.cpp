@@ -31,6 +31,15 @@ extern "C" char g_148f598[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+struct RasterState {  // defined in SPTerrain/_at_00fc0000.cpp
+    void Clear();  // 0x00fc2830
+};
+namespace eastl { struct vector_s004c_d1b0<void*> {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void resize(unsigned int);  // 0x004cd3c0
+}; }
+struct PairSink {  // defined in SPTerrain/_at_00f90000.cpp
+    void Set(unsigned int const*);  // 0x00f92520
+};
 void TerrainDrawDestroy(void*);  // 0x00f672b0
 namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 namespace EA { namespace Messaging { class IHandler; } }
@@ -304,7 +313,6 @@ struct HeightMap {
     char pad0c[0x50 - 0x0c];
     float mMinHeight;          // +0x50
     float mMaxHeight;          // +0x54
-    void SetRange(const MinMax* r);                               // 0x00F92520 (thiscall, ret 4)
 };
 }
 namespace TE {
@@ -348,7 +356,6 @@ struct U32Vector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    void resize(uint32_t n);                                      // 0x004CD3C0 (thiscall, ret 4)
 };
 }
 namespace TE {
@@ -1043,7 +1050,6 @@ struct RasterDesc { u32 v0, v1; };
 struct Binding_s00f6_7e70 {
     u32 w[4];
     void Init(u32 shader, int index, u32 value);              // 0x00fc2c10
-    void Done();                                              // 0x00fc2830
 };
 struct FaceVertex { float f0, y, z, f0c, f10, f14, f18; };   // 0x1c
 struct FaceOrIdx { int count; int* data; };                  // the original keeps a raw union here
@@ -2200,12 +2206,12 @@ bool cTerrainEditor_s00f6_7e70::DrawUnitQuad(int idx, u32 a, u32 b)
     Binding_s00f6_7e70 bind;
     bind.Init(shader, 0, a);
     if (!mBatch->Apply(shader, (void*)b)) {
-        bind.Done();
+        ((RasterState*)&bind)->Clear();
         return false;
     }
     mBatch->Flush();
     mViewer->Finish();
-    bind.Done();
+    ((RasterState*)&bind)->Clear();
     return true;
 }
 }  // namespace SP
@@ -2359,8 +2365,8 @@ void cTerrainEditor_s00f6_7e70::DrawRaster(int idx, u32 a, int* handle, u32 b)
         mBatch2->Flush();
         mViewer->Finish();
     }
-    b1.Done();
-    b0.Done();
+    ((RasterState*)&b1)->Clear();
+    ((RasterState*)&b0)->Clear();
 }
 }  // namespace SP
 
@@ -3185,7 +3191,7 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
                 if (wFull || hFull) {
                     // large dirty area: read the whole face back
                     const uint32_t count = height * width;
-                    mTemp.resize(count);
+                    ((eastl::vector_s004c_d1b0<void*>*)&mTemp)->resize(count);
                     uint32_t* buf = mTemp.mpBegin;
                     ((void(__thiscall*)(rw::graphics::Raster*, uint32_t*, uint32_t, int))0x011F0440)(
                         mHeightRaster[face], buf, bytesPerPixel * height * width, 0);
@@ -3250,7 +3256,7 @@ bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
             MinMax range;
             range.mn = (float)((int)lo - 0x8000) * kHeightUnit;
             range.mx = (float)((int)hi - 0x8000) * kHeightUnit;
-            mpSphere->GetHeightMap()->SetRange(&range);
+            ((PairSink*)mpSphere->GetHeightMap())->Set(&range);
         }
         mpSphere->GetHeightMap()->mpData->mVersion++;
         SP::MessageServer()->Post(0x44448ed, 0, 0);

@@ -32,6 +32,20 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace ArgScript { class cArguments; } }
+namespace EA { namespace ArgScript { class cIParser; } }
+namespace eastl { struct vector_s004c_d1b0<void*> {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void resize(unsigned int);  // 0x004cd3c0
+}; }
+namespace SP { struct cPropertyList {  // defined in SPGonzago/SPCastingManager.cpp
+    unsigned int GetModificationCount() const;  // 0x006237a0
+}; }
+namespace EA { namespace ArgScript { struct cArgumentSpec {  // defined in UTFSpore_Win32/ArgumentSpec.cpp
+    void Parse(EA::ArgScript::cArguments*, EA::ArgScript::cIParser*);  // 0x0083b9d0
+}; } }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
+}; }
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
@@ -98,7 +112,6 @@ struct cPropertyList {
     uint32_t mPad04[11];       // +0x04..0x30
     int mModificationCount;    // +0x30
     int mDescriptionCount;     // +0x34
-    int GetModificationCount(); // 0x006237a0
 };
 struct IPropertyManager {
     virtual void m00();
@@ -134,7 +147,6 @@ namespace ArgScript {
 struct cArgumentSpec_s00fe_a240 {
     uint8_t mData[0xc8];
     cArgumentSpec_s00fe_a240(bool flag);                              // 0x0083a9f0
-    void Parse(void* args, void* parser);                  // 0x0083b9d0
 };
 }
 }
@@ -165,7 +177,6 @@ struct Vec {
     void* mpCapacity;    // +0x08
     uint32_t mAlloc0;    // +0x0c
     uint32_t mAlloc1;    // +0x10
-    void Reserve(uint32_t n);        // 0x004cd3c0
     void* InsertSet_00554020(void* out, const void* value);   // 0x00554020 (ret 8)
 };
 class cGonzagoSimulator {
@@ -311,7 +322,6 @@ struct RelMgr {
 struct TerrainSphere {
 };
 struct NounMgr {
-    int __thiscall GetPlayerEmpireOrMinus1();    // 0xb1f9d0
     TerrainSphere* __thiscall GetCurrentTerrainSphere();   // 0xf67d90
 };
 struct SimUniverse {
@@ -568,7 +578,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     one = 1.0f; f[2] = MinRef(acc[2], one);
     one = 1.0f; f[3] = MinRef(acc[3], one);
     int owner = item->GetAvatar();
-    int player = ((NounMgr*)SP::NounManager())->GetPlayerEmpireOrMinus1();
+    int player = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
     bool isPlayer = (owner == player);
     if (owner == -1 || owner == emp) {
         f[4] = 0.0f;
@@ -717,10 +727,10 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         return;
 
     cPropertyList* pl = mpPropList;
-    int mod = (pl->mModificationCount == 0) ? 0 : pl->GetModificationCount();
+    int mod = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
     int stamp = pl->mDescriptionCount + mod;
     if (stamp != mPropListModCount) {
-        int mod2 = (pl->mModificationCount == 0) ? 0 : pl->GetModificationCount();
+        int mod2 = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
         mPropListModCount = pl->mDescriptionCount + mod2;
         TryGetUIntProperty((IPropertyMap*)pl, 0x429d68c, (unsigned int*)&mMinTimeMin);
         TryGetUIntProperty((IPropertyMap*)mpPropList, 0x429d69c, (unsigned int*)&mMaxTimeMin);
@@ -806,7 +816,7 @@ bool FUN_00fea840(cPropertyList* manager, uint32_t key, uint16_t type, Vec* dst)
                                                    : (uint32_t)(prop->mType != 0);
             void* src = (prop->mFlags & 0x30) ? prop->mpData
                                               : (prop->mType != 0 ? (void*)prop : 0);
-            dst->Reserve(count);
+            ((eastl::vector_s004c_d1b0<void*>*)dst)->resize(count);
             memcpy(dst->mpBegin, src, count * 4);
             return true;
         }
@@ -897,7 +907,7 @@ void BehaviorRule::Execute(void* args)
     mPlayer = 0.0f;
     mRelationship = 0.0f;
     mColorName = &sEmptyString;
-    mArgSpec.Parse(args, parser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse(args, parser);
 }
 
 // @ 0x00feab10
@@ -968,7 +978,7 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     }
     pm->m2c(0x249e8357, 0x2ae0c7e, &mpPropList);
 
-    int mod = (mpPropList->mModificationCount == 0) ? 0 : mpPropList->GetModificationCount();
+    int mod = (mpPropList->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)mpPropList)->GetModificationCount();
     mPropListModCount = mpPropList->mDescriptionCount + mod;
 
     Property* prop = 0;
@@ -979,8 +989,8 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     if (mpPropList->GetProperty(0x56e61e5, &prop) && prop->mType == 9)
         mInitForcedTurnCount = *prop->GetInt();
 
-    mStarColorWeights.Reserve(3);
-    mStarRelationshipModifier.Reserve(9);
+    ((eastl::vector_s004c_d1b0<void*>*)&mStarColorWeights)->resize(3);
+    ((eastl::vector_s004c_d1b0<void*>*)&mStarRelationshipModifier)->resize(9);
     FUN_00fea840(mpPropList, 0x553cc31, 9, &mStarColorWeights);
     FUN_00fea840(mpPropList, 0x553cc32, 9, &mStarRelationshipModifier);
 

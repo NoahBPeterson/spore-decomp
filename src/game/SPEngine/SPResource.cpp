@@ -18,6 +18,10 @@ extern LRUCacheStorage sLRUCaches[11]; // 0x016032a8, 11 cache slots of stride 0
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
+namespace SP { class cJob; }
+struct WaitingList {  // defined in SPEngine/SPJobManager.cpp
+    void DoInsertValue(SP::cJob**, SP::cJob* const const&);  // 0x00690c90
+};
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 struct Pair8;
 void fill_pair8(Pair8*, Pair8*, Pair8 const*);  // 0x00a52da0
@@ -217,7 +221,7 @@ namespace SP {
 struct CallbackMap { RCVector* operator[](const unsigned* key); };
 }
 namespace SP {
-struct RCVectorOps { void Grow(void** p, void** v); };
+struct RCVectorOps { };
 }
 namespace SP {
 void AddRegistrationCallback(unsigned key, void* cb);
@@ -1086,6 +1090,6 @@ void SP::AddRegistrationCallback(unsigned key, void* cb)
         if (p)
             *p = cb;
     } else {
-        ((RCVectorOps*)v)->Grow(p, &cb);
+        ((WaitingList*)v)->DoInsertValue(p, &cb);
     }
 }

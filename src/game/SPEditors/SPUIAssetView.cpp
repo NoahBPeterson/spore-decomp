@@ -13,6 +13,10 @@
 #include "SP/cPropertyList.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPPalettePage_s005c_1d70; }
+namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defined in UTFSpore_Win32/EASharedLibrary.cpp
+    EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>* erase(EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*, EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*);  // 0x005c2170
+}; }
 void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 void SetWindowOffset(UIWindowInterface*, float, float);  // 0x008082f0
 void SetWindowScaleXY(UIWindowInterface*, float, float);  // 0x00808190
@@ -396,7 +400,6 @@ struct SpVec {
     void* begin;
     void* end;
     void* cap;
-    void  erase(void* first, void* last);
 };
 extern SpVec g_sporeVec;  // 0x15fa018
 // ---- items of slice s0065a070 end
@@ -1836,7 +1839,7 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
 // @ 0x0065aeb0
 void SporepediaVecClear()
 {
-    g_sporeVec.erase(g_sporeVec.begin, g_sporeVec.end);
+    ((eastl::sp_ref_vector<SP::cSPPalettePage_s005c_1d70>*)&g_sporeVec)->erase(g_sporeVec.begin, g_sporeVec.end);
 }
 
 // @ 0x0065aed0

@@ -5,6 +5,10 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
+struct Vec2;
+struct SimpleVec<Vec2> {  // defined in UTFSpore_Win32/ArgumentSpec.cpp
+    void DoInsertValue(Vec2*, Vec2 const&);  // 0x008399d0
+};
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 float* FUN_00abda70(float*, int, float*, float*);  // 0x00abda70
 void FUN_00abd9c0(int*, int, char*);  // 0x00abd9c0
@@ -152,7 +156,6 @@ struct PairVec {                                     // 0x30 bytes
   char      mPad0c[0x24];                            // +0x0c
   void InsertN(RandPair* pos, int count, const RandPair* value);   // 0x00abb820
   void erase(RandPair* first, RandPair* last);                     // 0x00d018d0
-  void DoInsertValue(RandPair* pos, const RandPair* value);        // 0x008399d0
 };
 PairVec gNoisePairsA;                                // 0x01679e5c
 PairVec gNoisePairsB;                                // 0x01679e8c
@@ -441,7 +444,7 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
         *gNoisePairsA.mpEnd = *p;
         ++gNoisePairsA.mpEnd;
       } else {
-        gNoisePairsA.DoInsertValue(gNoisePairsA.mpEnd, p);
+        ((SimpleVec<Vec2>*)&gNoisePairsA)->DoInsertValue(gNoisePairsA.mpEnd, p);
       }
     }
     float scale = g_noiseSeed * 0.015625f;
@@ -453,7 +456,7 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
         *gNoisePairsB.mpEnd = p;
         ++gNoisePairsB.mpEnd;
       } else {
-        gNoisePairsB.DoInsertValue(gNoisePairsB.mpEnd, &p);
+        ((SimpleVec<Vec2>*)&gNoisePairsB)->DoInsertValue(gNoisePairsB.mpEnd, &p);
       }
     }
   }

@@ -19,6 +19,16 @@
 #include "eastl/vector_map.h"
 #include <string.h>
 #include <wchar.h>
+namespace eastl { class allocator; }
+struct WString {  // defined in SPGonzago/_at_00420000.cpp
+    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
+};
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    void resize(unsigned int);  // 0x00429520
+}; }
+struct Obj42 {  // defined in SPEditors/SPURL.cpp
+    unsigned int* FUN_00546930(unsigned int*);  // 0x00546930
+};
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -62,8 +72,6 @@ const wchar_t* CharTypeStringRFindFirstNotOf(const wchar_t* p1RBegin, const wcha
 
 struct WideStringOps : public basic_string<wchar_t, allocator> {
     enum { npos = static_cast<size_type>(-1) };
-    void resize(size_type n);                                                    // 0x00429520
-    WideStringOps& erase(size_type position = 0, size_type n = npos);            // 0x004228e0
     size_type find_first_not_of(const wchar_t* p, size_type position, size_type n) const;
     size_type find_last_not_of(const wchar_t* p, size_type position, size_type n) const;
 };
@@ -89,7 +97,7 @@ struct FeedVectorOps : public vector<T, Allocator> {
     void DoInsertValue(T* position, const T& value);
     T* EraseRange(T* first, T* last);
     T& back() { return *(this->mpEnd - 1); }
-    void clear() { this->erase(this->mpBegin, this->mpEnd); }
+    void clear() { ((WString*)this)->Erase(this->mpBegin, this->mpEnd); }
 };
 
 }  // namespace eastl
@@ -213,7 +221,6 @@ struct LinkMap : public eastl::vector_map<const wchar_t*, unsigned int, AtomPars
 extern LinkMap gLinkMap;                                                         // 0x015e2f54
 
 struct LinkStringMap : public eastl::vector_map<unsigned int, eastl::string8> {
-    eastl::string8* FindOrInsert(const int* key);                                // 0x00546930
 };
 
 // Retail AtomEntry is 0x118 bytes (dev PDB AtomEntry.h is 0x80 bytes) with mLinkMap at +0x8c.
@@ -294,7 +301,7 @@ void SP::Feed::AtomParserImageOps::StartImage(const wchar_t** attrs, int mode)
                     eastl::string8 local;
                     eastl::string8* src = String8_CtorSprintf(&local, tag, "%ls", pTerm);
                     AtomEntryRetail* entry = static_cast<AtomEntryRetail*>(static_cast<void*>(mpCurEntry));
-                    eastl::string8* dst = entry->mLinkMap.FindOrInsert(&mode);
+                    eastl::string8* dst = ((Obj42*)&entry->mLinkMap)->FUN_00546930(&mode);
                     if (src != dst)
                         dst->assign(src->mpBegin, src->mpEnd);
                     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin)
@@ -523,7 +530,7 @@ void SP::Feed::HandshakeParserRetail::StartElementHandler(void* userData, const 
 {
     HandshakeParserRetail* parser = static_cast<HandshakeParserRetail*>(userData);
     eastl::WideStringOps* charData = static_cast<eastl::WideStringOps*>(&parser->mCharacterData);
-    charData->resize(0);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)charData)->resize(0);
     unsigned int tagHash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     if (tagHash < 0x8231a2b4) {
         if (tagHash == 0x8231a2b3) { parser->StartFeed(); return; }
@@ -566,12 +573,12 @@ void SP::Feed::HandshakeParserRetail::EndElementHandler(void* userData, const wc
     while (*wsEnd != 0)
         ++wsEnd;
     size_type firstNonWs = charData->find_first_not_of(gFeedWhitespace, 0, wsEnd - gFeedWhitespace);
-    charData->erase(0, firstNonWs);
+    ((WString*)charData)->Erase(0, firstNonWs);
     wsEnd = gFeedWhitespace;
     while (*wsEnd != 0)
         ++wsEnd;
     size_type lastNonWs = charData->find_last_not_of(gFeedWhitespace, eastl::WideStringOps::npos, wsEnd - gFeedWhitespace);
-    charData->erase(lastNonWs + 1, eastl::WideStringOps::npos);
+    ((WString*)charData)->Erase(lastNonWs + 1, eastl::WideStringOps::npos);
 
     unsigned int tagHash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     if (0x714baa66 < tagHash) {

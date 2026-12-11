@@ -9,6 +9,10 @@ extern "C" char g_14996d4[];
 #include <math.h>
 #include "SP/cEmpire.h"
 #include "SP/Accessor.h"
+namespace SP { class cTribe; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct SimCivObject_c7;
 void GetTurretAndBuildingCounts(SimCivObject_c7*, int*, int*);  // 0x00c70380
@@ -50,7 +54,7 @@ bool GetPropertyAsIntArray(cPropertyList* list, uint id, int* count, int** data)
 bool GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** data);   // 0x006a08b0
 struct cEmpire;
 struct Tribe { };                    // 0x00fe42a0
-struct cGameData { Tribe* GetPlayerTribe(); };          // 0x00bfc5f0
+struct cGameData { };          // 0x00bfc5f0
 struct VtableDtor2 {
     virtual void e00();
     virtual void e04();
@@ -226,7 +230,7 @@ float f010307a0(void* props, uint idA, uint idB)
     float value = g_1;
     if (props == 0)
         return value;
-    int tribe = ((SP::cSPBadgeManager*)((cGameData*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe42a0();
+    int tribe = (((SP::cGameNounManager*)(SP::cSPBadgeManager*)((cGameData*)SP::SpaceGameGet()))->GetPlayerTribe())->FUN_00fe42a0();
     int   countA = 0; float* dataA = 0;
     int   countB = 0; float* dataB = 0;
     float a = 0.0f, b = 0.0f;

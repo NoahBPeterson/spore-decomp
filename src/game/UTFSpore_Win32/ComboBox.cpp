@@ -10,6 +10,9 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 struct WString;
@@ -269,7 +272,6 @@ struct DropShadowDesc   {
 
 struct String16Ops : public eastl::string16 {
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
-    void RangeInitialize(const wchar_t* s);                   // 0x00579a90
     void CopyCtor(String16Ops* src);                          // 0x0056e2d0
 };
 
@@ -1289,7 +1291,7 @@ void WinComboBox::AddValue(const wchar_t* s)
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
-    static_cast<String16Ops*>(&tmp)->RangeInitialize(s);
+    static_cast<String16Ops*>((cWString*)(&tmp))->RangeInitialize(s);
 
     WStringVectorLayout* vec = &this->mAltValues;
     eastl::string16* end = vec->mpEnd;
@@ -1315,7 +1317,7 @@ bool WinComboBox::InsertValue(unsigned idx, const wchar_t* s)
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
-    static_cast<String16Ops*>(&tmp)->RangeInitialize(s);
+    static_cast<String16Ops*>((cWString*)(&tmp))->RangeInitialize(s);
 
     WStringVectorLayout* vec = &this->mAltValues;
     vec->insert(&vec->mpBegin[idx], &tmp);

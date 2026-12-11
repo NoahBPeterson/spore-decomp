@@ -28,6 +28,24 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
 #include "SP/Accessor.h"
+struct cIconInfo;
+namespace SP { class cTribe; }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP { struct cCombatant {  // defined in SPGonzago/SPClassGetters.cpp
+    bool GetIsHighlighting() const;  // 0x00bfc5d0
+}; }
+namespace SP { struct cSPCreatureCitizen {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetTribe() const;  // 0x00c22f50
+}; }
+namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    void Shutdown(bool);  // 0x00811ad0
+};
+struct cSPUIMinimapWin_s00e1_00e0 {  // defined in SPGonzago/SPUIMinimapWin.cpp
+    bool AddIcon(unsigned int, cIconInfo const*, int, bool);  // 0x00e10580
+};
 namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
 struct EntityRef_s00cc_7fa0;
 void* FUN_00cc8830(EntityRef_s00cc_7fa0*);  // 0x00cc8830
@@ -108,7 +126,6 @@ struct Tribe8a30 {
     Profile8a30* GetSlot0(); // 0x00c8e820
 };
 struct Setting8a30 {
-    Profile8a30* GetAvatarProfile(); // 0x004df420
 };
 Setting8a30* GetSetting9(); // 0x00401090
 struct BuffWriter {
@@ -269,12 +286,11 @@ struct Gfx70 {                                  // object stored at strategy+0x7
     UiIface  mSub04;                            // +0x04  embedded sub-object
 
     void RemoveIcon(void* entity, int a, int b);                // 0x00e0f9c0
-    void AddIcon(void* entity, IconDef* def, int a, int b);     // 0x00e10580
     int8_t FUN_00e0df70(IWinText* entity, Vector3* pos, int zero);  // 0x00e0df70
 };
 uint32_t FUN_0067ac80(int a, int b, int c, int d);              // 0x0067ac80 EA::Color::PackARGB
 struct GlobalUI {                               // SP::cSPUIGlobalUI
-    void SetVisibility(int visible);            // 0x00e01350
+    void SetVisibility(void*);            // 0x00e01350
     void* GetBuffer();                          // 0x0093b6c0  the UI layout object
 };
 struct Iface2B8 {                               // object stored at strategy+0x2b8
@@ -494,7 +510,6 @@ void* FUN_00b3d280();                           // 0x00b3d280  camera controller
 struct CCitizenOps {
     char  FUN_00c0b770();                             // 0x00c0b770
     u32   FUN_00c22dc0();                             // 0x00c22dc0
-    void* FUN_00c22f50();                             // 0x00c22f50 GetTribe
     char  FUN_00c232d0();                             // 0x00c232d0 IsLeader
 };
 #define CIT(p) ((CCitizenOps*)(p))
@@ -623,7 +638,7 @@ void  __cdecl FUN_0061df40(void* p);
 void  __cdecl FUN_00c99c30(void* tribe);                          // cTribe::ChooseNewHutModel
 struct S00e0ad00 { void __thiscall FUN_00e0ad00(int a); };
 struct S00e25b50 { };                 // cSPUIPosseItemTribeGhostShell ctor
-struct S00bfc5d0 { bool __thiscall FUN_00bfc5d0(); };
+struct S00bfc5d0 { };
 struct S00cc8be0 { void __thiscall FUN_00cc8be0(); };
 struct S00e24c90 { void* __thiscall FindItem(int a); };            // cSPUIPosse::FindItem
 struct S00c8eae0 { uint32_t __thiscall FUN_00c8eae0(); };              // cTribe::GetMaxPopulation
@@ -944,7 +959,7 @@ struct Svc8ba0  { void Call(); };                    // 0x00cc8ba0
 struct SvcE31130{ void Call(); };                    // 0x00e31130
 struct SvcEB6280{ void Call(void* node); };          // 0x00eb6280
 struct SvcB225d0{ void Call(void* noun); };          // 0x00b225d0
-struct Svc81ad0 { void Shutdown(u32 flag); };        // 0x00811ad0
+struct Svc81ad0 { };        // 0x00811ad0
 struct Svc5f0a60{ void RemoveContent(); };           // 0x005f0a60
 struct SvcReleaseIf { void Call(); };                // 0x006f33d0
 struct SvcAssign  { void* Call(const void* src); };  // 0x00537dc0 cSPTransformOps::Assign
@@ -1199,7 +1214,7 @@ void TribeStrategy::FUN_00cc8a30(void* pose, Citizen8a30* citizen)
 {    Tribe8a30* tribe = (Tribe8a30*)citizen->GetTribe(0);
     Profile8a30* profile = tribe->GetSlot0();
     if (!profile)
-        profile = GetSetting9()->GetAvatarProfile();
+        profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)GetSetting9())->GetAvatarProfile();
     mVec = *(Vec3u*)&profile->m504;
     mVec.y = 0x2f7d0004;
     V2<void, Vec3u*, int>(pose, 0x90, &mVec, 0);}
@@ -1489,7 +1504,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9460(TribeObj* obj)
     icon.mOwner = (IWinText*)obj;
 
     m70->RemoveIcon(obj, 1, 0);
-    m70->AddIcon(obj, &icon, 0, 0);
+    ((cSPUIMinimapWin_s00e1_00e0*)m70)->AddIcon(obj, &icon, 0, 0);
     if (icon.mOwner.mPtr != 0) {
         icon.mOwner.mPtr->pv1();
     }
@@ -1527,7 +1542,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9640(IWinText* entity, int8_t show)
     icon.mPos = *entity->mSub34.pv11();
     icon.mOwner = entity;
     icon.mKind = 0x20;
-    m70->AddIcon(entity, &icon, 0, 0);
+    ((cSPUIMinimapWin_s00e1_00e0*)m70)->AddIcon(entity, &icon, 0, 0);
     if (icon.mOwner.mPtr != 0) {
         icon.mOwner.mPtr->pv1();
     }
@@ -1565,7 +1580,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9740(IWinText* entity, Vector3 pos, int32
         icon.mColor = FUN_0067ac80(0xff, 0xff, 0xff, 0);
     }
     icon.mPos = pos;
-    m70->AddIcon(entity, &icon, 0, 0);
+    ((cSPUIMinimapWin_s00e1_00e0*)m70)->AddIcon(entity, &icon, 0, 0);
     if (icon.mOwner.mPtr != 0) {
         icon.mOwner.mPtr->pv1();
     }
@@ -1796,7 +1811,7 @@ void cTribeDisplayStrategy::FUN_00cc9e20(void* citizen)
 {
     u8* p = (u8*)this;
     u8* c = (u8*)citizen;
-    if (ld32(p, 0x70) != 0 && CIT(citizen)->FUN_00c22f50() != 0) {
+    if (ld32(p, 0x70) != 0 && ((SP::cSPCreatureCitizen*)CIT(citizen))->GetTribe() != 0) {
         FUN_00e0f9c0(*(void**)((char*)p + 0x70), citizen, 1, 0);
 
         u8 rec[0x20];
@@ -2496,7 +2511,7 @@ void cTDS::MaintainSelectionState(void* key)
     uint8_t* sub = (uint8_t*)key + 0xc0;
     if ((*(uint8_t (__thiscall*)(void*))VF(sub, 0x50))(sub))
         flags = 1;
-    if (((S00bfc5d0*)((uint8_t*)key + 0x5a8))->FUN_00bfc5d0() ||
+    if (((SP::cCombatant*)((uint8_t*)key + 0x5a8))->GetIsHighlighting() ||
         (*(uint8_t (__thiscall*)(void*))VF(sub, 0x24))(sub))
         flags |= 2;
     if (flags != it.mpNode->mValue.mUiState) {
@@ -3558,7 +3573,7 @@ void cTribeDisplayStrategy_s00cc_d050::Deactivate()
     }
 
     if (m74 != 0) {
-        ((Svc81ad0*)m74)->Shutdown(1);
+        ((cSPUILayout*)m74)->Shutdown(1);
         c74Obj* p = m74;
         if (p != 0) {
             m74 = 0;

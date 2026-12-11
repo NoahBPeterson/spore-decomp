@@ -8,6 +8,13 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+struct cEffectsWorld {  // defined in Swarm/EffectsWorld.cpp
+    void SelectEffects(int);  // 0x00a719c0
+    void ResetVisualEffectDescriptions(int);  // 0x00a72010
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 namespace EA { namespace COM { class IUnknown32; } }
 struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
     EA::COM::IUnknown32** GetOrInsert(unsigned int const*);  // 0x00962100
@@ -313,8 +320,6 @@ struct IValue : IRefCounted {
     uint32_t m04[7];                          // +0x04..+0x20
     int      mState;                          // +0x20
 
-    void SelectEffects(int i);                // 0x00a719c0
-    void ResetActiveVisualEffects(int i);     // 0x00a72010
 };
 
 struct IWorld : IRefCounted {
@@ -353,7 +358,6 @@ struct UIntVec {
     unsigned* mpEnd;        // +0x04
     unsigned* mpCapacity;   // +0x08
     void reserve(unsigned n);                             // 0x004e0880
-    void DoInsertValue(unsigned* pos, const unsigned* v); // 0x004558a0
 };
 
 typedef void (__thiscall *VfnA8)(void* self, FXParams* params);
@@ -848,7 +852,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((IValue*)node->mValue)->SelectEffects(i);
+                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             coll->v0c();
@@ -856,7 +860,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             node = HashFirst(bucket);
             end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((IValue*)node->mValue)->ResetActiveVisualEffects(i);
+                ((cEffectsWorld*)node->mValue)->ResetVisualEffectDescriptions(i);
                 HashNext(bucket, node);
             }
         }
@@ -933,7 +937,7 @@ bool cEffectsManager::RemoveCollection(ICollection* p)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((IValue*)node->mValue)->SelectEffects(i);
+                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             p->Release();
@@ -1392,7 +1396,7 @@ void cEffectsManager::GetWorldIDs(UIntVec* vec)
                 *dst = (unsigned)node->mKey;
         }
         else {
-            vec->DoInsertValue(dst, (const unsigned*)&node->mKey);
+            ((SpUIntVector*)vec)->DoInsertValue(dst, (const unsigned*)&node->mKey);
         }
         HashNext(bucket, node);
     }

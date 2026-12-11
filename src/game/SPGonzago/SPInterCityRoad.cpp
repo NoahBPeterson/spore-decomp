@@ -19,6 +19,10 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
@@ -154,7 +158,6 @@ struct eastlWString {
     wchar_t* mpBegin;                                         // +0x00
     wchar_t* mpEnd;                                           // +0x04
     wchar_t* mpCap;                                           // +0x08
-    void Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 };
 extern "C" unsigned int wcslen(const wchar_t* p);
 struct cGameData {
@@ -481,7 +484,7 @@ cInterCityRoad::cInterCityRoad()
     *(u32*)(vec + 8) = 0;
     mFloat_13c = one;
     const wchar_t* p = L"IntercityRoadMesh";
-    s->Assign(L"IntercityRoadMesh", p + EA::Text::Strlen(p));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)s)->assign(L"IntercityRoadMesh", p + EA::Text::Strlen(p));
 }
 
 // @ 0x00c412f0

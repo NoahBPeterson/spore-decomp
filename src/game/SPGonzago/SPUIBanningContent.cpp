@@ -35,6 +35,16 @@ extern "C" char g_147f5f4[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSortTriple;
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetVisibility(bool);  // 0x00810590
+};
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
+struct cStarPickState {  // defined in SPGonzago/_at_00ba0000.cpp
+    bool HasKey(cSortTriple const*);  // 0x00ba9f80
+};
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
     bool SetLocalCursor(unsigned int);  // 0x00801bb0
@@ -214,7 +224,6 @@ public:
     virtual int  Release();                            // +0x08
     cSPUILayout* CenterWindowInRect();                 // 0x006abf70
     bool         Init(const tUiKey* pKey, int mode, uint32_t id);   // 0x008120d0
-    void         SetVisibility(int visible);           // 0x0080...
     void         Shutdown(int force);                  // 0x00811ad0
     IWinX*       FindWindowByID(uint32_t id, bool recursive);       // 0x008105b0
 };
@@ -337,7 +346,6 @@ namespace SP {
 namespace SP {
 class cDirectPropertyList_s00dd_1280 {
 public:
-    bool GetDescription(uint32_t id);                  // 0x006a25a0
 };
 }
 namespace SP {
@@ -441,7 +449,7 @@ namespace SP {
 struct cEmpire_s00c328c0 { bool FUN_00c328c0(int* pKey); };   // 0x00c328c0
 }
 namespace SP {
-struct cStarPickState_s00ba9f80 { bool FUN_00ba9f80(int* pKey); };   // 0x00ba9f80
+struct cStarPickState_s00ba9f80 { };   // 0x00ba9f80
 }
 namespace SP {
 }
@@ -728,7 +736,7 @@ void cUIBanningContent::Init()
     key.mGroup = 0x510a95b;
     key.mName = 0x40464100;
     gBanLayout.get()->Init(&key, 1, 0x5f1bfc10);
-    gBanLayout.get()->SetVisibility(0);
+    ((cSPUILayout*)gBanLayout.get())->SetVisibility(0);
 
     IWinX* pModeWindow = gBanLayout.get()->FindWindowByID(0x452bd20, true);
     gBanModeWindowRef = pModeWindow;
@@ -816,7 +824,7 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
         if (bBanned)
             result = 3;
     }
-    if (((cStarPickState_s00ba9f80*)SP::StarManager())->FUN_00ba9f80(pKey))
+    if (((cStarPickState*)SP::StarManager())->HasKey(pKey))
         return 3;
     return result;
 }
@@ -997,7 +1005,7 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
     if (!pName || pKey[0] == 0)
         return;
 
-    if (gAppProperties->GetDescription(0x9e076129)) {
+    if (((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x9e076129)) {
         cUIPropertyList list;
         FUN_00644b10(&list);
         list.mPropertyId = 0x578c04fa;
@@ -1087,7 +1095,7 @@ void __cdecl FUN_00e09600()
     }
     EA::ResourceMan::Key key(0x7edb17fd, 0x0510a95b, 0x40464100);
     g_pSpyglassLayout->Init(key, true, 0x5f1bfc10);
-    g_pSpyglassLayout->SetVisibility(0);
+    ((cSPUILayout*)g_pSpyglassLayout)->SetVisibility(0);
 
     EA::UTFWin::IWindow* top = g_pSpyglassLayout->FindWindowByID(0x0452bd20, true);
     AssignRef(g_pSpyglassTopWindow, top);

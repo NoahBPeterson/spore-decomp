@@ -32,6 +32,18 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct DirtyStateKey;
+namespace SP { class cCivilization; }
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+}; }
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
+}; }
 namespace SP { void* CastingManager(); }  // 0x00b3d480
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x004a9b40
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
@@ -755,11 +767,8 @@ struct XformMsg_s00e8_a510 {
     float scale;      // +0x10
     float rot[9];     // +0x14
     XformMsg_s00e8_a510();                           // 0x00434040
-    void SetPosition(const float* v);     // 0x00571d40 (ecx = msg)
 };
 struct cSPTimer_s00e8_a510 {
-    u64  GetElapsedTime();                // 0x00bc3190
-    void Restart();                       // 0x00bc3130
 };
 struct cSpatialObject_s00e8_a510 {
     bool  GetEffect(int id);                          // 0x00c88910
@@ -1559,7 +1568,6 @@ public:
 class cNounMgr {
 public:
     void* FUN_00b21340(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
-    void* FUN_00b25f40(u32 id);                                       // 0x00b25f40
 };
 class cNoun {
 public:
@@ -2243,7 +2251,7 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
     }
     mScale_40 = 1.0f;
     mScale_3c = 1.0f;
-    mTimer.Restart();
+    ((SP::cSPTimer*)&mTimer)->Restart();
     if (prop != 0)
         VC0(void, prop, 4);
 }
@@ -2742,7 +2750,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                         buf[1] = key[2];
                         VC3(void, mEffect, 0x48, int, 6, void*, buf, int, 2);
                         XformMsg_s00e8_a510 msg;
-                        msg.SetPosition((const float*)VC0(void*, mpObject, 0x2c));
+                        ((DirtyState*)&msg)->SetKey((const float*)VC0(void*, mpObject, 0x2c));
                         msg.scale = VC0(float, mpObject, 0x34);
                         msg.count++;
                         float tmp[9];
@@ -3020,7 +3028,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
             int v = FI32(C, 0x294);
             int cap = 0x4b0;
             int* sel = (v > 0x4b0) ? &cap : &v;
-            u64 elapsed = mTimer.GetElapsedTime();
+            u64 elapsed = ((SP::cSPTimer*)&mTimer)->GetElapsedTime();
             long long thresh = (long long)(((0x4b1 - *sel) * 4000) / 0x4b0 + 2000);
             if (elapsed > (u64)thresh) {
                 const float* p = (const float*)VC0(void*, sub34, 0x2c);
@@ -3038,7 +3046,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                 Vec3 out;
                 void* r5c = VC1(void*, sub34, 0x5c, void*, &out);
                 VC3(void, mgr, 0x60, int, 0x6257fd5 + (isSpace ? 1 : 0), void*, &pos, void*, r5c);
-                mTimer.Restart();
+                ((SP::cSPTimer*)&mTimer)->Restart();
             }
         }
     }
@@ -3149,7 +3157,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
             cItemInfo* pItemInfo = (cItemInfo*)FUN_00ca71d0(pItem, 0);
             if (pItemInfo->m10 == 1 && pItemInfo->m00 == (void*)pCtx) {
                 u32 id = vint0(pItem, 0x4c);
-                cNoun* pNoun = (cNoun*)((cNounMgr*)FUN_00b3d300())->FUN_00b25f40(id);
+                cNoun* pNoun = ((SP::cGameNounManager*)(cNoun*)((cNounMgr*)FUN_00b3d300()))->GetCivilizationById(id);
                 if (pNoun != 0)
                     ((Effects*)mpObject)->F30(0x4acb33c, (int*)((int*)(pNoun + 0xc4)));
             }

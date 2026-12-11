@@ -35,6 +35,17 @@ using EA::Messaging::Server;
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+namespace EA { namespace SSL { class FileSystem; } }
+namespace EA { namespace SSL { struct SSLManager {  // defined in UTFSpore_Win32/SSLManager.cpp
+    void RegisterFileSystem(EA::SSL::FileSystem*, bool);  // 0x0094f080
+    bool AddCAFile(char const*);  // 0x0094f0b0
+}; } }
+namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
+namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+    void SetTimeLimit(unsigned int, bool);  // 0x0093a480
+}; }
 namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetFileName(wchar_t*, unsigned int);  // 0x00930cb0
     unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
@@ -240,7 +251,6 @@ struct PropWatcher {
 
 struct WatcherVariant : Variant {
     const int32_t* GetInt32() const; // 0x004e41c0
-    uint32_t* GetUInt();             // 0x0041ea00
     bool* GetBool();                 // 0x0041e920
     void SetInt(const unsigned int* v); // 0x00427fd0
 };
@@ -282,7 +292,6 @@ struct JobStopwatch {
     float mfCoeff;
     uint64_t mnEndTime;
     void ctor(int a, int b);             // 0x0093a560
-    void SetTimeLimit(int limit, int b); // 0x0093a480
 };
 
 void SetAsyncResourceManagerGlobal(int); // 0x008d5d10
@@ -424,8 +433,6 @@ struct SSLManager {
     char pad[0x190];
     SSLManager(void* allocator);                                   // 0x0094fc40
     void Init();                                                   // 0x0094fed0
-    void SetLoading(const void* a, int b);                         // 0x0094f080
-    void SetCAFile(const wchar_t* path);                           // 0x0094f0b0
 };
 struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); };    // 0x007c78a0
 }
@@ -1066,7 +1073,7 @@ void cAppSystem::RunJobs(int timeLimit)
 {
     JobStopwatch sw;
     sw.ctor(4, 0);
-    sw.SetTimeLimit(timeLimit, 1);
+    ((EA::LimitStopwatch*)&sw)->SetTimeLimit(timeLimit, 1);
     JobManagerIface* jm = (JobManagerIface*)mJobManager;
     jm->RunJobs(mBaseThread, &sw, 1);
 }
@@ -1179,9 +1186,9 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     AppInit::SSLManager* ssl = new("App", 0, 0, 0, 0) AppInit::SSLManager(EA::Trace::GetDefaultAllocatorX());
     SetSSLManagerGlobal(ssl);
-    GetSSLManager()->SetLoading(gSSLGlobal, 1);
+    ((EA::SSL::SSLManager*)GetSSLManager())->RegisterFileSystem(gSSLGlobal, 1);
     GetSSLManager()->Init();
-    GetSSLManager()->SetCAFile(gSSLFileSystem.GetCAFileName());
+    ((EA::SSL::SSLManager*)GetSSLManager())->AddCAFile(gSSLFileSystem.GetCAFileName());
 
     SetSaveAreaFlag(mDevDirs == false);
     SP_CreateDefaultSaveAreas();
@@ -1208,7 +1215,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     if (mPreferences) {
         const Variant* prop;
-        if (!mPreferences->GetProperty(0x4754439, &prop) || prop->mTypeId != 10 || *((WatcherVariant*)prop)->GetUInt() != 9) {
+        if (!mPreferences->GetProperty(0x4754439, &prop) || prop->mTypeId != 10 || *((EA::Variant*)prop)->GetUint32() != 9) {
             cPropertyList* old = mPreferences;
             if (old) {
                 mPreferences = 0;

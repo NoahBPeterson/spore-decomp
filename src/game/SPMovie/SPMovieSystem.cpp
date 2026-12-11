@@ -29,6 +29,14 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ArgScript { class cArguments; } }
+namespace EA { namespace ArgScript { class cIParser; } }
+namespace EA { namespace ArgScript { struct cArgumentSpec {  // defined in UTFSpore_Win32/ArgumentSpec.cpp
+    void Parse(EA::ArgScript::cArguments*, EA::ArgScript::cIParser*);  // 0x0083b9d0
+}; } }
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 struct ResKey;
 bool SPKeyFromName(ResKey*, char const*, unsigned int, unsigned int);  // 0x0068d5a0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
@@ -344,7 +352,6 @@ struct MovieEncoderAvi {
 };
 // Pool the recorder hands unused audio buffers back to (BindPool, thiscall Free).
 struct BindPool {
-    void Free(void* p);                                     // 0x009276c0
     void* LockedAlloc(int, int, int, int, int, int);        // 0x009289f0
 };
 extern BindPool* g_spBindPool;                              // 0x016c8b44
@@ -411,7 +418,6 @@ struct cArgumentSpec {
     char mData[0xc8];
     cArgumentSpec(int respectHelp);                             // 0x0083a9f0
     int  ConstructSpec(const char* name, const char* spec, ...); // 0x0083bcd0
-    void ParseThrowing(int argc, const char** argv);            // 0x0083b9d0
 };
 struct cCommandBase {
     void** vtbl;            // +0x00
@@ -1158,7 +1164,7 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
         list->mpPrev->mpNext = node;
         list->mpPrev = node;
     } else {
-        g_spBindPool->Free((void*)param);
+        ((MemPool*)g_spBindPool)->Release((void*)param);
     }
     mx->Unlock();
 }
@@ -1257,7 +1263,7 @@ void cMovieCheat::Execute(int argc)
             *(bool*)(p + 0x10d) = *((PropAcc*)prop)->GetBool();
     }
 
-    ((cArgumentSpec*)(p + 0x14))->ParseThrowing(argc, *(const char***)(p + 4));
+    ((EA::ArgScript::cArgumentSpec*)(p + 0x14))->Parse(argc, *(const char***)(p + 4));
 
     unsigned int flags = *(unsigned int*)(p + 0x84);
     *(float*)(p + 0xec) = *(float*)(p + 0xe8);

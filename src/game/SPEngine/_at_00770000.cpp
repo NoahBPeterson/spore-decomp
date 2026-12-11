@@ -25,6 +25,16 @@ extern "C" char g_140e698[];
 #include "EA/RefCountTemplate.h"
 #include <math.h>
 #include "SP/Accessor.h"
+struct cSPTransform;
+namespace rw { namespace graphics { class Raster; } }
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetTransform(cSPTransform*) const;  // 0x007c40f0
+    bool BeginUpdate() const;  // 0x007c4fd0
+    bool Copy(SP::cViewer const*, bool, bool);  // 0x007c50b0
+}; }
+namespace SP { struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
+    rw::graphics::Raster* GetRasterForRender();  // 0x0046f260
+}; }
 void FUN_00761f90(int, unsigned int, int);  // 0x00761f90
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetBasisPtr(void*);  // 0x007c4d00
@@ -629,9 +639,6 @@ struct cViewer {
     char mData[0x174];
     cViewer();    // 0x7c3f70
     ~cViewer();   // 0x7c4000
-    void Copy(uint32_t v, int a, int b);   // 0x7c50b0
-    void GetXform(Xform* out);             // 0x7c40f0
-    bool Update();                         // 0x7c4fd0
     void Finish();                         // 0x7c3c10
     void Init(int a);                      // 0x7c4dd0
     void Cleanup();                        // 0x7c3ba0
@@ -639,7 +646,6 @@ struct cViewer {
 struct cImageInfo { uint32_t pad[3]; uint16_t width; uint16_t height; };
 struct cImageRes {
     uint32_t pad; uint32_t flags;
-    cImageInfo* GetInfo();   // 0x46f260
 };
 struct ImgPtr {
     cImageRes* p;
@@ -1949,14 +1955,14 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
     (void)unused;
     if (!g.a.has) return;
     cViewer* viewer = g.a.viewer;
-    viewer->Copy(*pViewerArg, 0, 0);
+    ((SP::cViewer*)viewer)->Copy(*pViewerArg, 0, 0);
     if (scale != 1.0f || (scaleFlags & 6)) {
         Xform xf;
         xf.a = 0; xf.b = 0;
         xf.pos[0] = g_xfInit[0]; xf.pos[1] = g_xfInit[1]; xf.pos[2] = g_xfInit[2];
         xf.one = 1.0f;
         xf.m.Assign(&g_identityB);
-        viewer->GetXform(&xf);
+        ((SP::cViewer*)viewer)->GetTransform(&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
         ((cViewerOps*)viewer)->SetBasisPtr(&xf);
     }
@@ -1977,7 +1983,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
     } else if (mode == 4) {
         if (!imgRes.p) return;
         if (!(imgRes.p->flags & 1)) return;
-        cImageInfo* info = imgRes.p->GetInfo();
+        cImageInfo* info = ((SP::cTextureInstance*)imgRes.p)->GetRasterForRender();
         float w = (float)info->width;
         float h = (float)info->height;
         float invW = g_one / w;
@@ -1991,7 +1997,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
             if (m == 2) {
                 f10 = 80.0f;
             } else {
-                viewer->GetXform(&tf);
+                ((SP::cViewer*)viewer)->GetTransform(&tf);
                 float len = VectorLength((Vector3_s0040_a9c0 const*)tf.pos);
                 aux = len;
                 if (m == 0) {
@@ -2008,7 +2014,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         sh.SetIndexed(0, f1b8, f10, aux, 0.0f);
         sh.SetIndexed(2, w, h, invW, invH);
     }
-    if (viewer->Update()) {
+    if (((SP::cViewer*)viewer)->BeginUpdate()) {
         cs->Dispatch();
         if (tex) {
             ActiveState::SetTexture(0, tex);
@@ -2025,7 +2031,7 @@ void cShaderPreviewB::Draw(int unused, int unused2, cViewer** ppViewer, uint32_t
     (void)unused; (void)unused2;
     if (!g.b.flagA) return;
     void* tex = 0;
-    if (!(*ppViewer)->Update()) return;
+    if (!((SP::cViewer*)(*ppViewer))->BeginUpdate()) return;
     uint32_t k0 = g.b.key[0], k1 = g.b.key[1];
     SlotEntry** arr = slots.mpBegin;
     uint32_t mode = g.b.mode;

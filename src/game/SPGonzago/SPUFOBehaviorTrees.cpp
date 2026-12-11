@@ -12,6 +12,10 @@
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
 struct Stimulus;
 struct StimulusTarget;
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
@@ -325,7 +329,6 @@ extern const Vec3  g_originThread;                            // 0x0169f444 (x/y
 extern const float g_floatMax;                                // 0x0147c300 FLT_MAX
 class cGameNounManager_s00dc_2720 {
 public:
-    cSpatialObject_s00dc_2720* GetAvatar();                              // 0x00b1fdb0
     cCommunity_s00dc_2720*     GetPlayerTribe();                         // 0x00bfc5f0
     void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340
 };
@@ -411,7 +414,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     cSpatialObject_s00dc_2720* leader;
     int mode = SP::GetCurrentGameMode();
     if (mode == kGameCreature) {
-        leader = ((cGameNounManager_s00dc_2720*)SP::NounManager())->GetAvatar();
+        leader = ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
     } else if (mode == kGameTribe) {
         cCommunity_s00dc_2720* tribe = ((cGameNounManager_s00dc_2720*)SP::NounManager())->GetPlayerTribe();
         leader = tribe->GetLeader();

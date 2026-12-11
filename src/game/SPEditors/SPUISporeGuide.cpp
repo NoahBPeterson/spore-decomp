@@ -16,6 +16,22 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+struct WindowOps;
+namespace EA { namespace UTFWinExtras { class WinXHTML; } }
+namespace eastl { class allocator; }
+namespace EA { namespace UTFWinExtras { struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
+    void SetCursors(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00996280
+    EA::UTFWinExtras::WinXHTML* GetFrame(wchar_t const*);  // 0x00996d40
+    bool Reset();  // 0x00997140
+    bool Attach(WindowOps*, unsigned int);  // 0x009979f0
+}; } }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    void resize(unsigned int);  // 0x00429520
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(eastl::basic_string<wchar_t, eastl::allocator> const&);  // 0x0057cb60
+}; }
+namespace EA { namespace UTFWinExtras { struct WinXHTML {  // defined in UTFSpore_Win32/winxhtml.cpp
+    void SetXHTMLFlag(unsigned int, bool);  // 0x00992dc0
+}; } }
 namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
@@ -45,15 +61,11 @@ struct EString {
 };
 // cXHTMLFrameSet (embedded in GuidePage at +8); every member reads `this` in ecx.
 struct FrameSet {
-  void Ctor(int a); void Dtor(); void Clear(); void Release();
-  void FUN_00996280(unsigned a, unsigned b, unsigned c, unsigned d);  // 0x00996280
-  bool FindFrames(void* pWindow, int frameSetId);                      // 0x009979f0
-  void* GetFrame(void* key);                                           // 0x00996d40
+  void Ctor(int a); void Dtor(); void Release();
 };
 // UTFWinExtras::WinXHTML (the frame GuidePage keeps at +0x6c); both members are thiscall.
 struct WinXHTML {
   void SetScrollbarDrawable(int which, void* drawable);  // 0x009941e0
-  void FUN_00992dc0(unsigned flags, bool set);       // 0x00992dc0
 };
 extern "C" void* FUN_006723e0(void* pObject);  // 0x006723e0, cdecl: interface_cast<IScrollbarDrawable>(pObject)
 void operator_delete_(void* p);
@@ -117,9 +129,7 @@ struct TWStr {                       // eastl::basic_string<wchar_t, eastl::allo
     wchar_t* mpCap;
     int      mAlloc;
     void append(const wchar_t* p);                    // 0x005c3d90
-    void operator_assign(const TWStr* o);             // 0x0057cb60 (operator=)
     void assign(const wchar_t* b, const wchar_t* e);  // 0x00423650
-    void resize(unsigned n);                          // 0x00429520
     void appendPtr(const wchar_t* p);                 // 0x00599bb0 (operator+=)
     void assign_n(unsigned n, wchar_t c);             // 0x00674230 (fill assign)
     void append_n(unsigned n, wchar_t c);             // 0x0042d2e0
@@ -222,7 +232,6 @@ struct EString16 {
     void* mpEnd;      // +4
     void* mpCapacity; // +8
     void* mAlloc;     // +0xc
-    void  Resize(int n);                               // 0x00429520
     void  Assign(unsigned short* b, unsigned short* e); // 0x00423650
 };
 struct CVarVec {
@@ -379,9 +388,9 @@ bool GuidePage::Init(void* a)
 {
   if (!a) return false;
   FrameSet* frames = (FrameSet*)((char*)this + 8);
-  frames->FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
-  if (!frames->FindFrames(a, 0x58c80f8)) return false;
-  void* fr = frames->GetFrame(g_1528cfc);
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
+  if (!((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->Attach((WindowOps*)a, 0x58c80f8)) return false;
+  void* fr = ((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->GetFrame((wchar_t const*)g_1528cfc);
   void* old = mFrame;
   if (fr != old) {
     if (fr) ((FnV1)((VObj*)fr)->vt[0])(fr);
@@ -401,7 +410,7 @@ bool GuidePage::Init(void* a)
       void* dr = FUN_006723e0(d);
       if (dr) {
         ((WinXHTML*)mFrame)->SetScrollbarDrawable(1, dr);
-        ((WinXHTML*)mFrame)->FUN_00992dc0(1, false);
+        ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetXHTMLFlag(1, false);
       }
     }
   }
@@ -411,7 +420,7 @@ bool GuidePage::Init(void* a)
 // @ 0x006725a0
 bool GuidePage::OnRelease()
 {
-  ((FrameSet*)((char*)this + 8))->Clear();
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 8))->Reset();
   if (mFrame) {
     void* p = mFrame; mFrame = 0; ReleaseObj(p);
   }
@@ -776,7 +785,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
                 }
             }
         }
-        out.resize(0);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&out)->resize(0);
         mpCurAux = 0;
         mpCurVar = 0;
         mState = 1;
@@ -784,7 +793,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
     }
     if (mState == 1 && mpCurVar && mpCurAux) {
         if (wcscmp(token, L"text") == 0) {
-            out.operator_assign(&str84);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&out)->assign(&str84);
             return true;
         }
         if (wcscmp(token, L"value") == 0) {
@@ -807,8 +816,8 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
 void Detok2::Detokenize(const unsigned short* s, void* a2)
 {
     mp94 = 0;
-    str84.Resize(0);
-    str74.Resize(0);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)((eastl::basic_string<wchar_t, eastl::allocator>*)&str84))->resize(0);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)((eastl::basic_string<wchar_t, eastl::allocator>*)&str74))->resize(0);
     vecA0.erase(vecA0.mpBegin, vecA0.mpEnd);
     m60 = 0;
     const unsigned short* p = s;

@@ -20,6 +20,13 @@ extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 #include "nSPCreatureAnim/gait_record.h"
 #include "nSPCreatureAnim/gait_record_static_data.h"
 #include "EA/Text/AnalysisInfo.h"
+struct Track2_s009d_d6a0 {  // defined in SPCreatureAnim/_at_009d0000.cpp
+    int ItemCount();  // 0x009dd6a0
+    void Grids(void*);  // 0x009dd780
+};
+struct Track2 {  // defined in SPCreatureAnim/_at_009d0000.cpp
+    int TotalItems();  // 0x009dc6a0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void* FUN_00a08a20(void*);  // 0x00a08a20
 StepLengthKey* CopyVal3b(StepLengthKey const*, StepLengthKey const*, StepLengthKey*);  // 0x009dc300
@@ -570,10 +577,7 @@ struct GaitStaticTable {
   void ResetDefault();                              // 0x009e4aa0
   void BuildFromSource(const GaitParserHolder* src);  // 0x009e4c00
   void Load(const BinaryGaitHeader* s);             // 0x009e5070
-  int ItemCount();                                  // 0x009dd6a0
-  int TotalItems();                                 // 0x009dc6a0
   void WriteStepLengthBinary(char* dst);            // 0x009dc760 (ret 4)
-  void WriteGaitKeysBinary(void* dst);              // 0x009dd780 (ret 4)
 };
 
 struct ChannelHead {
@@ -1052,8 +1056,8 @@ bool GaitChannel::ValidBlocks()
 // @ 0x009de6e0
 bool __cdecl WriteBinaryGaitRecord(GaitStaticTable* t, BinaryGaitSerializer* serializer)
 {
-    int items = t->ItemCount();
-    int sub = t->TotalItems();
+    int items = ((Track2_s009d_d6a0*)t)->ItemCount();
+    int sub = ((Track2*)t)->TotalItems();
     int rows = t->arr.count;
     int blocks = (rows << 3) + rows * 0x7c;
     uint32 size = 0x18 + items + sub + blocks;
@@ -1065,7 +1069,7 @@ bool __cdecl WriteBinaryGaitRecord(GaitStaticTable* t, BinaryGaitSerializer* ser
     hdr->flags = 1;
 
     t->WriteStepLengthBinary((char*)hdr);
-    t->WriteGaitKeysBinary(hdr);
+    ((Track2_s009d_d6a0*)t)->Grids(hdr);
 
     uint32 expect = hdr->size;
     int got = serializer->Write(hdr, expect);

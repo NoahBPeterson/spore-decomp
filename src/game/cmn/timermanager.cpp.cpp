@@ -7,6 +7,9 @@
 #include "rw/audio/core/TimerHandle.h"
 #include <string.h>
 #include "rw/audio/core/Collection.h"
+struct Collection {  // defined in cmn/collection.cpp.cpp
+    bool FUN_01133bd0(void*);  // 0x01133bd0
+};
 
 // ---- items of slice s0112ce20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -31,7 +34,6 @@ public:
     int   mCapacity;     // +0x18
 
     int AddCapacity(int count);        // 0x01133ad0
-    bool AddItem(void** outOwner);     // 0x01133bd0
     Node* GetUsedHead();               // 0x01133b60
     Node* UnlinkUsed(void** owner);    // 0x01133a60
     void RemoveNode(void** owner);     // 0x01133c30
@@ -91,7 +93,7 @@ bool TimerManager_s0112_ce20::AddTimer(TimerHandle_s0112_ce20* handle, void* cal
     if (pCollection->mCapacity == 0)
         pCollection->AddCapacity(74);
 
-    bool result = pCollection->AddItem(&handle->mpItemHandleNode);
+    bool result = ((Collection*)pCollection)->FUN_01133bd0(&handle->mpItemHandleNode);
     if (!result)
     {
         handle->mpCallback = callback;

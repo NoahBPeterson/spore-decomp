@@ -16,6 +16,10 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct DirtyStateKey;
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef cSPVector3 Vector3;
@@ -56,7 +60,6 @@ struct XformMsg {
     float     mScale;                            // +0x10
     Matrix33  mMat;                              // +0x14
     XformMsg();
-    void SetPos(const Vector3& v);               // 0x00571d40
     void SetRot(const Matrix33& r)               // inline in the original
     {
         mMat = r;
@@ -734,7 +737,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         msg.mPos = g_effectPosition;
         msg.mScale = 1.0f;
         msg.mMat = g_effectRotation;
-        msg.SetPos(*marker->mLocation.GetPosition());
+        ((DirtyState*)&msg)->SetKey(*marker->mLocation.GetPosition());
         effect->SetXform(&msg);
         effect->Enable(0);
         effect->Release();

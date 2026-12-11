@@ -3,6 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace eastl { class allocator; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
+}; }
+namespace SP { struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
+}; }
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 
@@ -18,12 +25,10 @@ struct WString
     wchar_t* mpCapacity;     // +8
 
     WString& assign(const wchar_t* s);                            // 0x005c3d90 (ret 4)
-    WString& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 (ret 8)
 };
 class cSpeciesProfile
 {
 public:
-    void GetUiName(WString* out);            // 0x004da330 (ret 4)
 };
 class cCivTokenTranslator
 {
@@ -57,7 +62,7 @@ static inline void AssignWideLiteral(WString* out, const wchar_t* s)
     const wchar_t* end = s;
     while (*end != 0)
         ++end;
-    out->Assign(s, end);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(s, end);
 }
 // ---- items of slice s00d48010 end
 
@@ -71,7 +76,7 @@ bool cCreatureTokenTranslator::TranslateToken(const wchar_t* token, WString* out
         AssignWideLiteral(out, kTokenError);
         if (mpProfile == 0)
             return true;
-        mpProfile->GetUiName(out);
+        ((SP::cSpeciesProfile*)mpProfile)->GetUiName(out);
         return true;
 
     case 0x4276d4e:                         // signed count

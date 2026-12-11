@@ -142,6 +142,15 @@ using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+namespace SP { namespace Pollen { struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    void UpdateMetadata(wchar_t const*, wchar_t const*, wchar_t const*);  // 0x005519d0
+}; } }
+namespace SP { namespace Thumbnail { struct cImportExport_s005f_a8d0 {  // defined in SPEditors/SPThumbnailImportExport.cpp
+    bool CreateExportThumb(void*, void*, void*, int, bool);  // 0x005fa8d0
+}; } }
+struct cImportExportView {  // defined in SPEditors/SPThumbnailImportExport.cpp
+    unsigned char UpdateExportThumb(void*);  // 0x005fb430
+};
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
@@ -2091,7 +2100,6 @@ virtual void s24();
 TexSvc* __cdecl GetTexSvc();                      // 0x0067dd60
 struct ImgObj { void* GetPixels(); };             // 0x0046f260
 struct cImportExport {
-    bool CreateExportThumb(ModelRes* model, void* pixels, void* saveDb, int zero, bool flag);   // 0x005fa8d0 (ret 0x14)
 };
 cImportExport* __cdecl GetImportExport();         // 0x005f7930
 struct IAuth { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -3707,7 +3715,7 @@ struct cEditorBase {
     Mask16 BuildPartMask(int, int, int);         // 0x0057AC00
 };
 struct IModel { virtual void v0(); virtual uint32_t V1(); virtual void v2(); virtual uint32_t V3(); };
-struct IMeta : RC0 { void Fill(uint32_t, uint32_t, const wchar_t*); };   // 0x005519D0
+struct IMeta : RC0 { };   // 0x005519D0
 struct IRes : RC0 { virtual void v2(); virtual IMeta* QueryMeta(uint32_t type); };
 inline IMeta* QueryAddRef(IRes* r)
 {
@@ -3723,7 +3731,6 @@ struct IResMan { virtual void m0(); virtual void m1(); virtual void m2();
 IResMan* __cdecl GetManager();                                      // 0x0067DCD0
 int __cdecl GetSaveArea(int);                                       // 0x006B1F90
 struct Thumb {
-    void UpdateExportThumb(void* key);                              // 0x005FB430
 };
 Thumb* __cdecl GetThumb();                                          // 0x005F7930
 struct TokTrans {
@@ -9848,7 +9855,7 @@ MetaObj_s0057_7130* meta = (MetaObj_s0057_7130*)mr.mpObject;
     if (w3 && w4) {
         cImportExport* ie = GetImportExport();
         if (ie)
-            ie->CreateExportThumb(model, Field<ImgObj>(this, 0x28c)->GetPixels(), saveArea, 0, 0);
+            ((SP::Thumbnail::cImportExport_s005f_a8d0*)ie)->CreateExportThumb(model, Field<ImgObj>(this, 0x28c)->GetPixels(), saveArea, 0, 0);
         if (!pollen) {
             Ref<char>(this, 0x4b0) = 1;
         } else if (!AuthManager()->Slot24()) {
@@ -11301,12 +11308,12 @@ void cEditorBase::SaveMetadata()
             meta = QueryAddRef(out.p);
         IModel* mdl = At<IModel*>(this, 0x98);
         const wchar_t* nm = At<INameProv>(this, 0xc).GetName5();
-        meta->Fill(mdl->V1(), mdl->V3(), nm);
+        ((SP::Pollen::PollinatorAssetMetadata*)meta)->UpdateMetadata((wchar_t const*)(mdl->V1()), (wchar_t const*)(mdl->V3()), nm);
         int area = GetSaveArea(At<int>(this, 0x2ac));
         GetManager()->SaveResource(meta, 0, area, 0, 0);
         Thumb* t = GetThumb();
         if (t)
-            t->UpdateExportThumb(&At<EditorModel*>(this, 0x98)->mKey);
+            ((cImportExportView*)t)->UpdateExportThumb(&At<EditorModel*>(this, 0x98)->mKey);
         if (meta)
             meta->Release();
     }

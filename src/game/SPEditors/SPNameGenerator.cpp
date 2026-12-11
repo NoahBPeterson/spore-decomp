@@ -22,6 +22,9 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x01
 #include <ctype.h>
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
@@ -539,7 +542,6 @@ struct WStr {
     }
     void RangeInitialize(const wchar_t* p);                     // 00579a90
     void assign(const wchar_t* sb, const wchar_t* se);          // 00423650
-    void Append(const wchar_t* sb, const wchar_t* se);          // 00429580
     void rtrim();                                               // 005541e0
     void make_lower();                                          // 005e8e80
     void CopyCtor(const WStr* o);                               // 0056e2d0
@@ -677,7 +679,6 @@ struct WStr_s005e_c030 {  // eastl::basic_string<wchar_t>: begin, end, capacity,
   void push_back(wchar_t ch);           // @ 0x004f6510
   void make_lower();                    // @ 0x005e8e80
   void assign(const wchar_t*, const wchar_t*);  // @ 0x00423650
-  void append(const wchar_t*, const wchar_t*);  // @ 0x00429580
   void Free() {
     if ((((int)c - (int)b) & ~1) > 2 && b) operator delete[](b);
   }
@@ -1390,7 +1391,7 @@ WStr* cSPNameGenerator::CreateRandomCompoundName(WStr* ret, void* data, NameList
             if (n - 1 < (int)(mDuplicateSuffixes.e - mDuplicateSuffixes.b)) {
                 it.node->value = n + 1;
                 WStr* s = &mDuplicateSuffixes.b[n - 1];
-                name.Append(s->b, s->e);
+                ((WStr_s0042_92a0*)&name)->Append((unsigned short const*)s->b, (unsigned short const*)s->e);
             } else {
                 it.node->value = n + 1;
                 WStr_Format2(&name, L"%c%d", 0x2d, n + 1);
@@ -1458,7 +1459,7 @@ WStr* cSPNameGenerator::CreateRandomName(WStr* ret, WStrVec* names, bool allowDu
     if (n - 1 < (int)(mDuplicateSuffixes.e - mDuplicateSuffixes.b)) {
         it.node->value = n + 1;
         WStr* s = &mDuplicateSuffixes.b[n - 1];
-        tmp.Append(s->b, s->e);
+        ((WStr_s0042_92a0*)&tmp)->Append((unsigned short const*)s->b, (unsigned short const*)s->e);
     } else {
         it.node->value = n + 1;
         WStr_Format2(&tmp, L"%c%d", 0x2d, n + 1);
@@ -1769,7 +1770,7 @@ WStr_s005e_c030* cSPNameGenerator_s005e_c030::FUN_005ec370(WStr_s005e_c030* out,
     if (cnt - 1 < (FLD(int, 0x3fc) - FLD(int, 0x3f8)) / 16) {
       nn->count = cnt + 1;
       WStr_s005e_c030* suf = (WStr_s005e_c030*)((char*)FLD(WStr_s005e_c030*, 0x3f8) + (cnt - 1) * 16);
-      str.append(suf->b, suf->e);
+      ((WStr_s0042_92a0*)&str)->Append(suf->b, suf->e);
     } else {
       nn->count = cnt + 1;
       sprintfW(&str, L"%c%d", '-', cnt + 1);

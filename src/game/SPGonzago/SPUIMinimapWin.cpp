@@ -20,6 +20,9 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetVisibility(bool);  // 0x00810590
+};
 void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface*, int, int);  // 0x00808ad0
 float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
 void FUN_00e0af90(IWin*);  // 0x00e0af90
@@ -698,7 +701,6 @@ struct Layout : IRef1 {
     char pad4[0x14];
     Layout();                                        // 0x810000
     bool Init(const wchar_t* name, int a, int b, int c);   // 0x812160
-    void SetVisibility(int v);                       // 0x810590
 };
 struct IconTree {
     char hdr[4];
@@ -3160,7 +3162,7 @@ bool MinimapWin::Init()
         }
     }
     if (mLayout->Init(g_147fb74, 0x40464100, 1, 0x5b598fa))
-        mLayout->SetVisibility(0);
+        ((cSPUILayout*)mLayout)->SetVisibility(0);
     {
         IRef0* nw = GetImageFromLayout(mLayout, 0x5e51b82);
         IRef0* old = mIconImage;

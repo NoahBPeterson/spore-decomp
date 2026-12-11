@@ -21,6 +21,9 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
+    Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
+};
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -72,7 +75,6 @@ void __fastcall VariantCopyAssign(EA::Variant* dst, int unused,
                                   const EA::Variant* src);                    // 0x00542b80
 
 struct VariantSetter {
-  EA::Variant& SetFloat(const float& v);                                      // 0x00428060
 };
 
 // Variant type-conversion helpers on stack-allocated EA::Variant
@@ -1418,7 +1420,7 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
         ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetU32((unsigned int const*)v);
       } else if (mTempDirectVariant.mTypeId == 0xd) {
         float f = ((float*)mDirectProps)[key];
-        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat(f);
+        ((Variant_s0042_7fd0*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat(f);
       }
     }
     return mTempDirectVariant;

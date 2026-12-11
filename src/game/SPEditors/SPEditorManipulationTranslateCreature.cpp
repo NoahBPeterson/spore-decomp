@@ -15,6 +15,10 @@
 #include <string.h>
 #include <new>
 #include <float.h>
+struct cSPVector3;
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    bool GetWorldRayFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const;  // 0x007c4730
+}; }
 namespace SP { struct cSpine76 {  // defined in SPEditors/SPEditorSpine.cpp
     void Refresh();  // 0x005d2790
 }; }
@@ -136,7 +140,6 @@ namespace EditorUtils {
     void DeleteInvalidBlocks(int count, int flag);                     // 0x004a6f10
 }
 struct cViewer_s005b_ccc0 {
-    void GetWorldRayFromScreenCoords(float x, float y, Vec3* origin, Vec3* dir);   // 0x007c4730
 };
 struct cIAppViewer {                 // cIApp: GetViewer is vtable slot 22 (+0x58)
 virtual void v00();
@@ -570,7 +573,7 @@ namespace SP {
 Vec3* cSPEditorManipulationTranslateCreature::PickPlaneOfSymmetry(Vec3* out, float x, float y, float)
 {
     Vec3 o, d;
-    SP::GetViewer()->GetWorldRayFromScreenCoords(x, y, &o, &d);
+    ((SP::cViewer*)SP::GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&o, (cSPVector3*)&d);
 
     // direction to the origin in the ground plane
     float inv = 1.0f / sqrtf((-o.x) * (-o.x) + (-o.y) * (-o.y));

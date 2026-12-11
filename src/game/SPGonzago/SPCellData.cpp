@@ -36,6 +36,9 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 namespace SP { int sHash(char const*); }  // 0x00e4a9d0
 int FUN_00e823a0(int, int*);  // 0x00e823a0
 int* FUN_00e82420(int, int);  // 0x00e82420
@@ -186,7 +189,6 @@ namespace SP { void CellLog(const char* fmt, ...); }     // 0x00e84e40
 void  FUN_00e4d1d0(float* in, float* out);              // 0x00e4d1d0 (defined later in this file)
 #define NOINLINE __declspec(noinline)
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
-    void Dtor(void* p);                                 // 0x009276c0
     void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
 };
 void* SP_GetDataDir(const wchar_t* s);                  // 0x00688cb0
@@ -353,7 +355,7 @@ void FUN_00e4ce60(void* a)
 void* cLightObj::FUN_00e4ce80(unsigned flags)
 {
     *(void**)this = vtbl_1482de8;
-    if (mp18) ((cLightCtx*)g_lightCtx)->Dtor(mp18);
+    if ((MemPool*)(mp18) ((cLightCtx*)g_lightCtx))->Release(mp18);
     *(void**)this = vtbl_13eb938;
     if (flags & 1) operator delete[](this);
     return this;
@@ -433,7 +435,7 @@ unsigned char cCellFactoryBinary::ReadResourceFromStream(void* self, void* s, vo
     CellStream_e4d000* stream = (CellStream_e4d000*)self;
     unsigned n = stream->GetSize();
     *(CellKey_e4d000*)res->mKey = *(CellKey_e4d000*)k;
-    if (c->mp18) ((cLightCtx*)g_lightCtx)->Dtor(c->mp18);
+    if ((MemPool*)(c->mp18) ((cLightCtx*)g_lightCtx))->Release(c->mp18);
     c->mp18 = ((cLightCtx*)g_lightCtx)->LockedAlloc(n, 0, 0, 0, 0, 0);
     if (c->mp18) {
         unsigned got = stream->Read(c->mp18, n);
@@ -441,7 +443,7 @@ unsigned char cCellFactoryBinary::ReadResourceFromStream(void* self, void* s, vo
             c->mp1c = (void*)got;
             ok = 1;
         } else {
-            ((cLightCtx*)g_lightCtx)->Dtor(c->mp18);
+            ((MemPool*)g_lightCtx)->Release(c->mp18);
             c->mp18 = 0;
         }
     }

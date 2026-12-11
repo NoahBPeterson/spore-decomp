@@ -47,6 +47,15 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+namespace eastl { struct vector_s004c_d1b0<void*> {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void resize(unsigned int);  // 0x004cd3c0
+}; }
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+struct HashTable {  // defined in SPGonzago/SPFormationUtilities.cpp
+    int erase(unsigned int const&);  // 0x00afb130
+};
 class tSlot;
 struct cSearchHost {  // defined in SPGonzago/SPFormationUtilities.cpp
     int* FindAndInsert(void const*);  // 0x00afc030
@@ -76,14 +85,13 @@ extern "C" void Func_afb230();   // 0x00afb230  partition
 extern "C" void Func_afb340();   // 0x00afb340  partition (upper half)
 extern "C" void Func_afc4b0(void* self, void* key);   // 0x00afc4b0
 struct DecalRec { u8 m_hdr; u8 m_pad0[3]; void* m_ptr; void* m_pad1; float m_x, m_y, m_z; };  // 0x18
-struct RandomLCG { u32 __thiscall RandomUint32Uniform(u32 range); };                  // 0x00a68fb0
+struct RandomLCG { };                  // 0x00a68fb0
 extern RandomLCG g_sMathRandom;                                                       // 0x01601760
 struct ArrayVT
 {
 	void  __thiscall reserve(int n);                   // 0x00afbe80
 	void  __thiscall constructAt(void* zero);          // 0x00afc150
 	void  __thiscall eraseOne(void* key);              // 0x00afc4b0
-	void  __thiscall removeByKey(void* key);           // 0x00afb130
 	void* __thiscall find(void* out, const void* key); // 0x00afb0d0
 	void  __thiscall assignMatrix(const void* src);    // 0x0041cb40
 	void  __thiscall eraseRange(void* first, void* last, int n, float x, float y, float z);  // 0x00afc500
@@ -143,7 +151,6 @@ class cIntVector {
 public:
     int32_t* mpBegin;                   // +0x00
     int32_t* mpEnd;                     // +0x04
-    void Resize(int32_t nCount);        // 0x004cd3c0
 };
 class cSurfaceDecalManager;
 void SortDecalsImpl(cSurfaceDecal* pBegin, cSurfaceDecal* pEnd,
@@ -228,7 +235,7 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 	rng.m_i = 0;
 	rng.m_j = 0;
 
-	u32 seed = g_sMathRandom.RandomUint32Uniform(0x2ee0);
+	u32 seed = ((EA::Random::RandomLinearCongruential*)&g_sMathRandom)->RandomUint32Uniform(0x2ee0);
 	(void)seed;
 
 	float start0 = ox - a0 * d0;
@@ -526,7 +533,7 @@ void __fastcall RemoveEntity(void* selfv, void* /*edx*/, void* key)
 	char* self = (char*)selfv;
 
 	Func_afc4b0(self, &key);
-	((ArrayVT*)(self + 0x38))->removeByKey(&key);
+	((HashTable*)(self + 0x38))->erase(&key);
 	*(u32*)((char*)key + 0x1a4) = 0;
 }
 
@@ -583,7 +590,7 @@ void cSurfaceDecalManager::SortDecals(const cVector3* pPosition, cIntVector* pOr
 {
     int32_t nCount = (int32_t)(((uint8_t*)mpDecalEnd - (uint8_t*)mpDecalBegin) /
                                0x18);
-    pOrder->Resize(nCount);
+    ((eastl::vector_s004c_d1b0<void*>*)pOrder)->resize(nCount);
     for (int32_t i = 0; i < nCount; ++i)
         pOrder->mpBegin[i] = i;
     SortDecalsImpl(mpDecalBegin, mpDecalEnd, *pPosition, this);

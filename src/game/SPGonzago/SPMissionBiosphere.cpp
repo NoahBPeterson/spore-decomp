@@ -33,6 +33,36 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace Trace { class ILogReporter; } }
+namespace SP { class cSPPaletteItem; }
+namespace SP { class cTribe; }
+namespace SP { struct cSpeciesProfile; }
+namespace eastl { class allocator; }
+namespace eastl { struct sp_vector_allocator; }
+namespace SP { struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
+namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSpeciesProfile const* GetSpeciesProfile() const;  // 0x00c0bbd0
+}; }
+namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
+    eastl::basic_string<wchar_t, eastl::allocator>& assign(eastl::basic_string<wchar_t, eastl::allocator> const&);  // 0x0057cb60
+}; }
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    bool FUN_00b8e040(unsigned int);  // 0x00b8e040
+};
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+}; }
+namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
+    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
+}; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct MissionWideStringAlloc;
@@ -338,7 +368,6 @@ struct cProperty_s00c4_cb90 {
     u8    pad00[0x12];
     short mType;                                                 // +0x12
     int*  GetUInt();                                             // 0x0041ea00
-    float* GetFloat();                                           // 0x0041ea70
 };
 struct IMission0 : VPad<27, IEmpty> {
     virtual void StartCompletedFeedbackTimer();                  // 0x06c
@@ -372,7 +401,6 @@ struct IMissionParam : VPad<23, IEmpty> {
 };
 struct cSPTimer {                                            // 0x20 bytes
     u8        pad00[0x20];
-    void      Restart();                                     // 0x00bc3130
     long long GetElapsedTime();                              // 0x00bc3190
     void      FUN_00b63890();                                // 0x00b63890 (constructor)
     void      FUN_00b638b0();                                // 0x00b638b0 (destructor)
@@ -382,7 +410,6 @@ struct cHerdPtrVector {
     cHerd** mpBegin;                                         // +0x00
     cHerd** mpEnd;                                           // +0x04
     cHerd** mpCapacity;                                      // +0x08
-    void    Erase(cHerd** first, cHerd** last);              // 0x00e25bd0
     void    FUN_00ae6970();                                  // 0x00ae6970 (destructor)
 };
 struct cLocomotive : VPad<11, IEmpty> {
@@ -400,7 +427,6 @@ class cCreatureBase {
     bool        mbFlag_b62;                                  // +0xb62
 
     int   GetEmpireID();                                     // 0x00c03180
-    void* GetSpeciesProfile();                               // 0x00c0bbd0
     void* FUN_00c17350(int eff, int one);                    // 0x00c17350
     int   GetDamageState();                                  // 0x008e7f80
     void* GetHerd();                                         // 0x00c04590
@@ -442,7 +468,6 @@ struct cTribe {
     void FUN_00fe5430(int a, int b);                         // 0x00fe5430
 };
 struct cSpaceGame {
-    cTribe* GetPlayerTribe();                                // 0x00bfc5f0
     void    FUN_01005d80(int a, int b);                      // 0x01005d80
 };
 struct cPlanetEco {                                          // object stored at planet+0x13c
@@ -452,7 +477,6 @@ struct cPlanetEco {                                          // object stored at
     u8     padC4[0xd0 - 0xc4];
     Vec3*  mpVecB_d0;                                        // +0xd0
     Vec3*  mpVecBEnd_d4;                                     // +0xd4
-    bool   SetBiostabilizer(void* key);                      // 0x00b8e040
 };
 class cSimPlanetLowLOD {
   public:
@@ -462,7 +486,6 @@ class cPlanet_s00c4_cb90 {
   public:
     u8                pad000[0x13c];
     cPlanetEco*       mpEco_13c;                             // +0x13c
-    cSimPlanetLowLOD* GetSim();                              // 0x008414c0
     bool              HasAnimalSpecies(void* species);       // 0x00c70d10
     int               FUN_00c70fb0();                        // 0x00c70fb0
     void*             GetRandomPlantSpecies();               // 0x00c70c90
@@ -639,9 +662,9 @@ extern "C" float __cdecl FUN_00c4bea0(void* pProp, void* pEco)
     float value = g_13f1f04;
     if (pProp && ((cPropertyList_s00c4_cb90*)pProp)->GetProperty(0x44978e6, (cProperty_s00c4_cb90**)&pProp)) {
         if (((cProperty_s00c4_cb90*)pProp)->mType == 0xd)
-            value = *((cProperty_s00c4_cb90*)pProp)->GetFloat();
+            value = *((EA::Variant*)pProp)->GetFloat();
     }
-    if (((cPlanetEco*)pEco)->SetBiostabilizer(gPlaceBiostabilizerKey))
+    if (((cPlanetModel_s00b8_d190*)pEco)->FUN_00b8e040(gPlaceBiostabilizerKey))
         value = ((cBiosphereValueSource*)FUN_0107bcb0())->FUN_00c06330() * value;
     return value;
 }
@@ -652,9 +675,9 @@ extern "C" float __cdecl FUN_00c4bf10(void* pProp, void* pEco)
     float value = g_14853bc;
     if (pProp && ((cPropertyList_s00c4_cb90*)pProp)->GetProperty(0x449793e, (cProperty_s00c4_cb90**)&pProp)) {
         if (((cProperty_s00c4_cb90*)pProp)->mType == 0xd)
-            value = *((cProperty_s00c4_cb90*)pProp)->GetFloat();
+            value = *((EA::Variant*)pProp)->GetFloat();
     }
-    if (((cPlanetEco*)pEco)->SetBiostabilizer(gPlaceBiostabilizerKey))
+    if (((cPlanetModel_s00b8_d190*)pEco)->FUN_00b8e040(gPlaceBiostabilizerKey))
         value = ((cBiosphereValueSource*)FUN_0107bcb0())->FUN_00fd9440() * value;
     return value;
 }
@@ -735,7 +758,6 @@ cSPMissionBiosphere_s00c4_cb90* __fastcall cMissionBiosphere_ctor(cSPMissionBios
 // @ 0x00c4c3f0
 extern "C" void* __cdecl FUN_010212a0();               // the planet the player is looking at
 struct cMissionParam {
-    void FUN_00c57cb60(void* pVector);                   // 0x00c57cb60
 };
 namespace SP
 {
@@ -745,7 +767,7 @@ void __fastcall FUN_00c4c3f0(cSPMissionBiosphere_s00c4_cb90* this_, int unused, 
     if (FUN_010212a0() == (void*)pEco && (unsigned)this_->mState_1f0 <= 1) {
         cHerdPtrVector* pVector = &this_->mVector_238;
         if (pVector->mpBegin != pVector->mpEnd) {
-            ((cMissionParam*)pParam)->FUN_00c57cb60(pVector);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)pParam)->assign(pVector);
             return;
         }
     }
@@ -811,7 +833,7 @@ void __fastcall FUN_00c4c690(cSPMissionBiosphere_s00c4_cb90* this_, int unused, 
         (cCreatureBase*)((IMissionParam*)pParam)->GetComponent(0xd0036e08);
     if (!pCreature)
         return;
-    if (pCreature->GetSpeciesProfile() != this_->mpTargetSpecies_16c)
+    if (((SP::cSPCreatureBase*)pCreature)->GetSpeciesProfile() != this_->mpTargetSpecies_16c)
         return;
     if (pCreature->mbFlag_b62) {
         pCreature->FUN_00c17350(this_->GetDiseaseEffectID(), 0);
@@ -959,14 +981,14 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
         }
         it++;
     }
-    mHerds_248.Erase(mHerds_248.mpBegin, mHerds_248.mpEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mHerds_248)->erase(mHerds_248.mpBegin, mHerds_248.mpEnd);
 
     FUN_00bbcb10(&((cSpeciesProfile*)mpTargetSpecies_16c)->mData_504, GetTargetPlanet());
     FUN_00bbf2b0(GetTargetPlanet());
     FUN_00bbe740(GetTargetPlanet());
 
     mpTargetSpecies_16c = 0;
-    mTimer_218.Restart();
+    ((SP::cSPTimer*)&mTimer_218)->Restart();
 
     if (GetTerraformableLevel(GetTargetPlanet()->mpEco_13c) >= mCount_200) {
         if (!IsPhaseComplete())
@@ -984,7 +1006,7 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
         mState_1f0 = 1;
         TriggerUIUpdate();
     }
-    ((CS*)GetTargetPlanet()->GetSim())->FUN_00c7e2f0(1);
+    ((CS*)((SP::cSPOLDPaletteItemUIDragAndBuy*)GetTargetPlanet())->GetPaletteItem())->FUN_00c7e2f0(1);
     float a = GetTargetPlanet()->FUN_00c709d0();
     if (fabs(a - g_1471064) < g_146da50) {
         float b = GetTargetPlanet()->FUN_00c70a20();
@@ -1029,7 +1051,7 @@ void cSPMissionBiosphere_s00c4_cb90::OnPlanetDeactivate()
         }
         it++;
     }
-    mHerds_248.Erase(mHerds_248.mpBegin, mHerds_248.mpEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mHerds_248)->erase(mHerds_248.mpBegin, mHerds_248.mpEnd);
     TriggerUIUpdate();
 }
 
@@ -1038,7 +1060,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
 {
     int state = cSPMission_s00c4_cb90::Update(delta);
     cPlanetEco* eco = GetTargetPlanet()->mpEco_13c;
-    eco->SetBiostabilizer(gPlaceBiostabilizerKey);
+    ((cPlanetModel_s00b8_d190*)eco)->FUN_00b8e040(gPlaceBiostabilizerKey);
     if (state != 3)
         return state;
 
@@ -1051,7 +1073,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
     case 2:
         UpdateEventLog(3, 0x90b73292);
         {
-            cTribe* tribe = ((cSpaceGame*)SP::SpaceGameGet())->GetPlayerTribe();
+            cTribe* tribe = ((SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe();
             if (tribe)
                 tribe->FUN_00fe5430(9, 1);
         }
@@ -1076,7 +1098,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
                     cVoidPtrVector* v = ((cNounManager*)SP::NounManager())->FUN_00ace2f0();
                     for (void** p = v->mpBegin; p != v->mpEnd; p++) {
                         cCreatureBase* c = (cCreatureBase*)*p;
-                        if (c->GetSpeciesProfile() == mpTargetSpecies_16c && c->mbFlag_b62 &&
+                        if (((SP::cSPCreatureBase*)c)->GetSpeciesProfile() == mpTargetSpecies_16c && c->mbFlag_b62 &&
                             c->mbFlag_135 && !c->mbFlag_b5e)
                             count++;
                     }
@@ -1094,12 +1116,12 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
 
     case 1:
         if (GetTargetPlanet() != FUN_01021260())
-            GetTargetPlanet()->GetSim()->FUN_00c830f0(delta);
+            ((SP::cSPOLDPaletteItemUIDragAndBuy*)GetTargetPlanet())->GetPaletteItem()->FUN_00c830f0(delta);
         {
             long long elapsed = mTimer_218.GetElapsedTime();
             float limit = FUN_00c4bf10(mpPropList_180, eco);
             if (limit < (float)elapsed * g_13f9428) {
-                mTimer_218.Restart();
+                ((SP::cSPTimer*)&mTimer_218)->Restart();
                 IPlantSpecies* plant = (IPlantSpecies*)GetTargetPlanet()->GetRandomPlantSpecies();
                 if (plant) {
                     void* a = plant->FUN_v18();
@@ -1121,7 +1143,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
             if (GetTargetPlanet()->FUN_00c70fb0() < (int)mEventID_1f4)
                 break;
             UpdateEventLog(3, 0x90b73292);
-            cTribe* tribe = ((cSpaceGame*)SP::SpaceGameGet())->GetPlayerTribe();
+            cTribe* tribe = ((SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe();
             if (tribe)
                 tribe->FUN_00fe5430(9, 1);
             ((IMessageServer*)SP::MessageServer())->SendEvent(0xf46092d9, 0, 0);

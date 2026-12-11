@@ -9,6 +9,14 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+struct IItem;
+struct Params;
+struct Panel {  // defined in SPEditors/SPUIAssetVerbs.cpp
+    void Update(bool, Params const*, IItem*);  // 0x006571e0
+};
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    void Shutdown(bool);  // 0x00811ad0
+};
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -86,9 +94,8 @@ struct cSPUILayout_s0066_bf70 {
     virtual void s0();
     virtual void s1();
     virtual int  Release();
-    void Shutdown(bool);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
-struct Sub64 { void FUN_006571e0(int, int, int); };
+struct Sub64 { };
 struct Cb70 {
     Cb70* FUN_0066cb70(unsigned flags);
 };
@@ -908,7 +915,7 @@ void __fastcall FUN_0066c370(void* self)
     void* p;
     p = *(void**)((char*)self + 0xc);
     if (p) {
-        ((cSPUILayout_s0066_bf70*)p)->Shutdown(true);
+        ((cSPUILayout*)p)->Shutdown(true);
         if (p) { *(void**)((char*)self + 0xc) = 0; ((RefObj_s0066_bf70*)p)->Release2(); }
     }
     p = *(void**)((char*)self + 0x54);
@@ -922,7 +929,7 @@ void __fastcall FUN_0066c370(void* self)
         if (p) { *(void**)((char*)self + 0x58) = 0; ((RefObj_s0066_bf70*)p)->Release(); }
     }
     p = *(void**)((char*)self + 0x64);
-    if (p) ((Sub64*)p)->FUN_006571e0(0, 0, 0);
+    if ((Panel*)(p) ((Sub64*)p))->Update(0, 0, 0);
     p = *(void**)((char*)self + 0x68);
     if (p) { *(void**)((char*)self + 0x68) = 0; ((RefObj_s0066_bf70*)((char*)p + 0x10))->Release(); }
     p = *(void**)((char*)self + 0x6c);

@@ -32,6 +32,19 @@ using SP::cSolarSystem;
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { class cSPEditorPhysicsWorld; }
+namespace SP { struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
+}; }
+struct BeamMgr2 {  // defined in SPGonzago/SPPlanet.cpp
+    void Init();  // 0x00b0b150
+};
+struct cPlanetManager {  // defined in SPGonzago/SPPlanet.cpp
+    void Unload(bool);  // 0x00b0c190
+};
+struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp
+    void ActivateGraphics(bool);  // 0x00c86c70
+};
 namespace SP { void* CastingManager(); }  // 0x00b3d480
 namespace eastl { class allocator; }
 namespace EA { eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>*, eastl::basic_string<wchar_t, eastl::allocator> const&); }  // 0x0093c570
@@ -329,7 +342,7 @@ struct cSPCameraControllerSolarSystem {
 struct H00b3d360 { void FUN_00b7dec0(); };                // 0x00b7dec0
 struct H00b3d2a0 { void FUN_00bb5990(); };                // 0x00bb5990
 struct H00b3d3b0 { void FUN_00b2ec80(); };                // 0x00b2ec80
-struct H00b3d440 { void FUN_00b0b150(); };                // 0x00b0b150
+struct H00b3d440 { };                // 0x00b0b150
 struct H00b3d3c0 { };                // 0x00b79aa0
 struct H00b3d480 { };                // 0x00acd790
 struct H00b3d430 { void FUN_00bc2070(); void FUN_00bc0180(); }; // 0x00bc2070 / 0x00bc0180
@@ -462,7 +475,6 @@ struct Ext {
     void* FUN_00e0e1a0();                    // 0x00e0e1a0
     void  FUN_0106ab20(int);                 // 0x0106ab20
     void* FUN_01067e60();                    // 0x01067e60
-    void* FUN_00ff3f00();                    // 0x00ff3f00
     void* FUN_00c32cd0(void*);               // GetColor
     void* FUN_00c30c60();                    // 0x00c30c60
     void* FUN_00c31730();                    // GetHomePlanet
@@ -1047,13 +1059,11 @@ struct Raw {
     void* FB25F40(int32_t id);         // 0x00b25f40
     void  Fb5a390();                   // 0x00b5a390
     void  Fb2ed10();                   // 0x00b2ed10
-    void  Fb0c190(int32_t v);          // 0x00b0c190
     void  Fb781d0();                   // 0x00b781d0
     void  F104f250();                  // 0x0104f250
     void  Ffa2c0();                    // 0x00ffa2c0
     void  Fac4fe0();                   // 0x00ac4fe0
     void  F106e270();                  // 0x0106e270
-    void  Fc86c70(int32_t v);          // 0x00c86c70
     void* Fc8b770();                   // 0x00c8b770
     void* Fffc230();                   // 0x00ffc230
 };
@@ -2314,7 +2324,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     ::TerraformingManager(planet, 1)->FUN_00bc2070();          // 0x00b3d430 / 0x00bc2070
 
     SP::GamePlantManager(0)->FUN_00b2ec80();                         // 0x00b3d3b0 / 0x00b2ec80
-    ((H00b3d440*)SP::FruitManager())->FUN_00b0b150();                          // 0x00b3d440 / 0x00b0b150
+    ((BeamMgr2*)SP::FruitManager())->Init();                          // 0x00b3d440 / 0x00b0b150
     ((cObstacleManager*)FUN_00b3d3c0())->Destroy();                          // 0x00b3d3c0 / 0x00b79aa0
     ((CCreature*)SP::CastingManager())->FUN_00acd790();                          // 0x00b3d480 / 0x00acd790
 
@@ -2771,7 +2781,7 @@ bool SimGame::f53c0(int msg, int* p)
     void* tm = SP::GameTimeManager();
     if (*(u8*)((char*)tm + 0x48) & 1) return true;
     ((void(__thiscall*)(void*, int))VTP(pSource)[0x1c / 4])(pSource, 1);
-    E(*(void**)(raw + 0x40))->FUN_00ff3f00();
+    ((SP::cAppModeEditorBase*)E(*(void**)(raw + 0x40)))->GetPhysicsWorld();
 
     if (msg == 0x5417b45) {
         if (!pHandler) return true;
@@ -4733,13 +4743,13 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
         if (x != 0) {
             void* y = ((Raw*)x)->Fc8b770();
             if (y != 0)
-                ((Raw*)y)->Fc86c70(0);
+                ((cSolarSystem_s00c8_6aa0*)y)->ActivateGraphics(0);
         }
     }
 
     ((SimSelf_s00bb_f630*)SP::TerraformingManager())->FUN_00bbf860();
     ((Raw*)SP::GamePlantManager())->Fb2ed10();
-    ((Raw*)SP::FruitManager())->Fb0c190(1);
+    ((cPlanetManager*)SP::FruitManager())->Unload(1);
     ((Raw*)SP::ObstacleManager())->Fb781d0();
     ((Raw*)FUN_00b3d390())->F104f250();
 

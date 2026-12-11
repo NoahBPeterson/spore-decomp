@@ -49,6 +49,22 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan { class Resource; } }
+namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+    void Resume();  // 0x006909b0
+    void AddDependency(SP::cJob*);  // 0x00691380
+}; }
+struct Hash262b00 {  // defined in SPEngine/_at_00760000.cpp
+    int findInsert(unsigned int*);  // 0x00762b00
+};
+namespace SP { struct cGraphicsResourceFactory {  // defined in SPEngine/SPGraphicsResourceFactory.cpp
+    bool ReadResourceGameModel_Main(EA::IO::IStream*, EA::ResourceMan::Resource*, EA::ResourceMan::Key const&, unsigned int);  // 0x00769310
+}; }
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 void DestroySomeRenderObjects(unsigned int*);  // 0x006c20e0
 void DestroyRenderObjects(unsigned int*);  // 0x006c20b0
 void CreateRenderObjects(unsigned int*, unsigned int*, char const*);  // 0x006c2060
@@ -236,7 +252,6 @@ bool __fastcall TryLockChain(void* self, int, int unused);
 
 namespace SP {
 struct Alloc16c8b44 {
-    void Free(void* p);
     void* allocate(int a, int b, int c, int d, int e, int f, int g, int h);
 };
 }
@@ -283,7 +298,6 @@ struct HashTableView {
     void* buckets;
     unsigned int bucketCount;
     void find(HashIter* out, const void* key);
-    int findInsert(unsigned int* key);                                          // 0x00762b00
 };
 
 class EditorResBase {
@@ -674,9 +688,7 @@ struct JobView {
     void SetCallback(void* f, void* d) { mpCallback = f; mpCallbackData = d; }
     int AddRef();                                                               // 0x0068f950
     int Release();                                                              // 0x00690120
-    void Queue();                                                               // 0x006909b0
     void SetOwner(void* o);                                                     // 0x0068f9b0
-    void AddDependency(JobView* other);                                         // 0x00691380
     void AddWeakDependency(JobView* other);                                     // 0x006913c0
 };
 struct JobRef {
@@ -1324,7 +1336,7 @@ void __cdecl DestroyVertexBufferEntry(void* p)
     unsigned int key = (unsigned int)p;
     g_map1538ff0.erase(&key);
     FUN_011f3580(p);
-    g_alloc->Free(p);
+    ((MemPool*)g_alloc)->Release(p);
 }
 
 // @ 0x00762a30
@@ -1333,7 +1345,7 @@ void __cdecl DestroyIndexBufferEntry(void* p)
     unsigned int key = (unsigned int)p;
     g_map1539010.erase(&key);
     FUN_011f4e90(p);
-    g_alloc->Free(p);
+    ((MemPool*)g_alloc)->Release(p);
 }
 
 // @ 0x00762b70
@@ -1348,7 +1360,7 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
     int zeroKey[3] = { 0, 0, 0 };
     int* src = out ? (int*)out : zeroKey;
     HashTableView* h = (HashTableView*)0x1538ff0;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];
@@ -1367,7 +1379,7 @@ void* __cdecl CreateIndexBuffer(int a, int b, int c, int d, int e, void* out)
     int zeroKey[3] = { 0, 0, 0 };
     int* src = out ? (int*)out : zeroKey;
     HashTableView* h = (HashTableView*)0x1539010;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];
@@ -2231,12 +2243,12 @@ bool AsyncReqRaster::Start(JobRef* out)
     a.p->SetCallback((void*)FUN_764700, this);
     a.p->mFlags = 4;
     a.p->SetOwner(this);
-    a.p->Queue();
+    ((SP::cJob*)a.p)->Resume();
     b.p->SetCallback((void*)FUN_764710, this);
     b.p->mFlags = 1;
     b.p->SetOwner(this);
-    b.p->AddDependency(a.p);
-    b.p->Queue();
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)b.p)->Resume();
     out->p = b.p;
     b.p = 0;
     return true;
@@ -2344,12 +2356,12 @@ bool AsyncReqArena::Start(JobRef* out)
     a.p->SetCallback((void*)Job7651a0, this);
     a.p->mFlags = 4;
     a.p->SetOwner(this);
-    a.p->Queue();
+    ((SP::cJob*)a.p)->Resume();
     b.p->SetCallback((void*)Job7651b0, this);
     b.p->mFlags = 1;
     b.p->SetOwner(this);
-    b.p->AddDependency(a.p);
-    b.p->Queue();
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)b.p)->Resume();
     out->p = b.p;
     b.p = 0;
     return true;
@@ -2379,13 +2391,13 @@ bool AsyncReqRasterArena::Start(JobRef* out)
         void* x = st.a->Query(0x3a212ac);
         if (x) {
             JobView* jp = job.p;
-            jp->AddDependency(((DomNode*)x)->Type());
+            ((SP::cJob*)jp)->AddDependency((SP::cJob*)(((DomNode*)x)->Type()));
         }
     }
     job.p->SetCallback((void*)Job7651c0, this);
     job.p->mFlags = 1;
     job.p->SetOwner(this);
-    job.p->Queue();
+    ((SP::cJob*)job.p)->Resume();
     out->p = job.p;
     job.p = 0;
     return true;
@@ -3523,7 +3535,6 @@ char __fastcall Func69cb0(void* self, int, int unused)
 
 struct FactoryReadHelper {
     bool ReadTriplets(void* stream, void* a2, void* a3, int version);
-    bool ReadResourceGameModel(void* stream, void* a2, void* a3, int version);
 };
 
 // @ 0x00769cf0
@@ -3538,7 +3549,7 @@ char __fastcall Func69cf0(void* self, int, void* stream, void* a2, void* a3)
     ((cCellList*)a2)->Clear();
     if (!f->ReadTriplets(stream, a2, a3, version))
         return 0;
-    return f->ReadResourceGameModel(stream, a2, a3, version);
+    return ((SP::cGraphicsResourceFactory*)f)->ReadResourceGameModel_Main(stream, a2, a3, version);
 }
 
 // @ 0x00769d80
@@ -3615,31 +3626,31 @@ bool __fastcall SetupJobChain(void* self, int, void** out)
     j1.p->SetCallback((void*)0x767330, self);
     j1.p->mFlags = 4;
     j1.p->SetOwner(self);
-    j1.p->Queue();
+    ((SP::cJob*)j1.p)->Resume();
 
     j2.p->SetCallback((void*)0x767340, self);
     j2.p->mFlags = 0x80000000;
     j2.p->SetOwner(self);
-    j2.p->AddDependency(j1.p);
-    j2.p->Queue();
+    ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
+    ((SP::cJob*)j2.p)->Resume();
 
-    l1.p->AddDependency(j2.p);
-    l1.p->Queue();
+    ((SP::cJob*)l1.p)->AddDependency((SP::cJob*)j2.p);
+    ((SP::cJob*)l1.p)->Resume();
 
     j3.p->SetCallback((void*)0x765190, self);
     j3.p->mFlags = 4;
     j3.p->SetOwner(self);
-    j3.p->AddDependency(l1.p);
-    j3.p->Queue();
+    ((SP::cJob*)j3.p)->AddDependency((SP::cJob*)l1.p);
+    ((SP::cJob*)j3.p)->Resume();
 
     j4.p->SetCallback((void*)0x769d70, self);
     j4.p->mFlags = 1;
     j4.p->SetOwner(self);
-    j4.p->AddDependency(j3.p);
-    j4.p->Queue();
+    ((SP::cJob*)j4.p)->AddDependency((SP::cJob*)j3.p);
+    ((SP::cJob*)j4.p)->Resume();
 
-    l2.p->AddDependency(j4.p);
-    l2.p->Queue();
+    ((SP::cJob*)l2.p)->AddDependency((SP::cJob*)j4.p);
+    ((SP::cJob*)l2.p)->Resume();
 
     *out = j4.p;
     j4.p = 0;
@@ -3737,22 +3748,22 @@ bool __fastcall TryLockChain(void* self, int, void** out)
         return false;
     }
 
-    a.p->Queue();
+    ((SP::cJob*)a.p)->Resume();
 
     j1.p->SetCallback((void*)0x765190, self);
     j1.p->mFlags = 4;
     j1.p->SetOwner(self);
-    j1.p->AddDependency(a.p);
-    j1.p->Queue();
+    ((SP::cJob*)j1.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)j1.p)->Resume();
 
     j2.p->SetCallback((void*)0x76a3f0, self);
     j2.p->mFlags = 1;
     j2.p->SetOwner(self);
-    j2.p->AddDependency(j1.p);
-    j2.p->Queue();
+    ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
+    ((SP::cJob*)j2.p)->Resume();
 
-    b.p->AddDependency(j2.p);
-    b.p->Queue();
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)j2.p);
+    ((SP::cJob*)b.p)->Resume();
 
     *out = j2.p;
     j2.p = 0;
@@ -3876,7 +3887,7 @@ bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx*
 
     IRef* req = 0;
     bool ok = ((AsyncResMgr*)mgr)->AllocateRequest(b, &req, &jobcopy);
-    job.p->Queue();
+    ((SP::cJob*)job.p)->Resume();
 
     if (!ok) {
         if (req)

@@ -7,6 +7,11 @@
 #include <math.h>
 #include <string.h>
 #include <stddef.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
+}; } } }
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 // ---- items of slice s00a14a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -45,8 +50,6 @@ namespace rw {
 namespace audio {
 namespace core {
 struct System_s00a1_4a60 {
-    void* Alloc(uint32_t size, const char* name, uint32_t align, uint32_t flags);   // 0x0112c820
-    void Free(void* p, uint32_t flags);                                             // 0x0112c850
 };
 }
 }
@@ -212,11 +215,11 @@ int Chorus::Process(Chorus* fx, MixCtx* ctx)
             double c3 = ceil((double)(t * delay));
             uint32_t size = (uint32_t)(((c3 + (float)c2) + (float)c1) + 1.0);
             if (s->mpBuffer && (uint32_t)s->mSize != size) {
-                gSystem->Free(s->mpBuffer, 0);
+                ((rw::audio::core::System*)gSystem)->Free(s->mpBuffer, 0);
                 s->mpBuffer = 0;
             }
             if (!s->mpBuffer) {
-                s->mpBuffer = (float*)gSystem->Alloc(size * 4, "rw::audio::core::Chorus::DelayBuffer", 4, 0);
+                s->mpBuffer = (float*)((rw::audio::core::System*)gSystem)->Alloc(size * 4, "rw::audio::core::Chorus::DelayBuffer", 4, 0);
                 Memset32((unsigned int*)s->mpBuffer, 0, size);
                 s->mpWrite = s->mpBuffer;
                 double rd = ceil(((float)c1 + depth) + 1.0);

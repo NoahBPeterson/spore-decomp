@@ -19,6 +19,10 @@
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
 #include <string.h>
+struct cSPVector3;
+namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    bool GetWorldRayFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const;  // 0x007c4730
+}; }
 struct cSPEditorBlock_s0049_cfd0;
 void FUN_49cfd0(cSPEditorBlock_s0049_cfd0*);  // 0x0049cfd0
 void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30*, unsigned int, unsigned char);  // 0x004a7f30
@@ -337,7 +341,6 @@ void FUN_0049bcc0(cSPEditorBlock_s005b_ccc0* b, Vec3 origin, Vec3 dir, Vec3 a, V
 void* FUN_0067cac0(uint32_t id, int a);                                                             // 0x0067cac0
 void FUN_0067c8c0(void* p);                                                                         // 0x0067c8c0 (thiscall on result)
 struct cViewer_s005b_ccc0 {
-    void GetWorldRayFromScreenCoords(float x, float y, Vec3* origin, Vec3* dir);   // 0x007c4730
 };
 struct cIAppViewer {                 // cIApp: GetViewer is vtable slot 22 (+0x58)
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -542,7 +545,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     localRot.Assign(block->mOrientation);
 
     Vec3 origin, dir;
-    SP::GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+    ((SP::cViewer*)SP::GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
 
     block = mpBlock;
     origin.x = mMouseOffset.x + origin.x;

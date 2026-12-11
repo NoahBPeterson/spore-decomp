@@ -25,6 +25,10 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include <math.h>
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
+namespace EA { namespace Text { namespace FontSelection { struct Node; } } }
+namespace EA { namespace Text { struct FontSelection {  // defined in UTFSpore_Win32/EATextLayout.cpp
+    void DoNukeSubtree(EA::Text::FontSelection::Node*);  // 0x0088fda0
+}; } }
 namespace EA { namespace SP { struct CellData_s0095_59a0; } }
 void FUN_00956870(EA::SP::CellData_s0095_59a0*);  // 0x00956870
 struct Rec40;
@@ -855,7 +859,6 @@ struct Vec40Vector {
 namespace EA {
 namespace Text {
 struct FontTree {
-  void DoNukeSubtree(void* pNode);  // 0x0088fda0
 };  // namespace Text
 }
 }
@@ -1786,7 +1789,7 @@ void FUN_00952f30()
 {
   if (g_fontCacheActive) {
     g_fontCacheActive = false;
-    g_fontTree.DoNukeSubtree(g_fontRoot);
+    ((EA::Text::FontSelection*)&g_fontTree)->DoNukeSubtree(g_fontRoot);
     g_fontHead = (void*)&g_fontHead;
     g_fontTail = (void*)&g_fontHead;
     g_fontRoot = 0;

@@ -16,6 +16,13 @@
 extern const wchar_t kIntFormat[];                      // 0x013f01bc
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPPaletteItem; }
+namespace SP { struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace SP { struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
     int GetNumTurrets() const;  // 0x00ff0760
@@ -58,7 +65,6 @@ inline bool operator!=(const ResourceKey& a, const ResourceKey& b)
 struct cProperty {
     uint16_t pad00[9];              // +0x00
     uint16_t mwType;                // +0x12 (property type tag; 9 == int)
-    int* GetInt();                  // 0x0041e990
 };
 struct cPropertyList {
     PV8 PV
@@ -252,7 +258,6 @@ struct Mission {
     void* FUN_005c65e0();
     char  FUN_00ae9390();
     void  FUN_00dd8640(int a, int b, int c, int d, int e, int f);
-    void* FUN_008414c0();
     void* FUN_00ba6dc0(int arg);
     void* FUN_00b1fdb0();
 };
@@ -294,7 +299,7 @@ int cSPMissionTerraform::GetTargetPlanetScore()
     if (pList != 0) {
         cProperty* pProperty;
         if (pList->Find(0xd7a6baad, &pProperty) && pProperty->mwType == 9)
-            score = *pProperty->GetInt();
+            score = *((EA::Variant*)pProperty)->GetInt();
     }
     return score;
 }
@@ -307,7 +312,7 @@ int cSPMissionTerraform::GetTargetTerraformScore()
     if (pList != 0) {
         cProperty* pProperty;
         if (pList->Find(0xe51c23d2, &pProperty) && pProperty->mwType == 9)
-            score = *pProperty->GetInt();
+            score = *((EA::Variant*)pProperty)->GetInt();
     }
     return score == -1 ? 3 : score;
 }
@@ -523,7 +528,7 @@ int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
                 if (*(int*)((char*)this + 0x78) == (int)0xd85005e9 &&
                     *(uint8*)((char*)this + 0x1f4) == 0) {
                     if (!HasAnyRequiredTool()) {
-                        void* body = ((Mission*)GetTargetPlanet())->FUN_008414c0();
+                        void* body = ((SP::cSPOLDPaletteItemUIDragAndBuy*)GetTargetPlanet())->GetPaletteItem();
                         if (body != 0 &&
                             *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd4) &&
                             *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd8)) {

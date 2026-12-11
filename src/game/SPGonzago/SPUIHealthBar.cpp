@@ -14,6 +14,29 @@
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool Init(wchar_t const*, int, bool, unsigned int);  // 0x00812160
+    bool SetVisibility(bool);  // 0x00810590
+};
+struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
+    float ReadPhase(unsigned char);  // 0x00bfde50
+    float GetPhaseRatio();  // 0x00bfdea0
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+namespace SP { struct cSPIdentity {  // defined in SPGonzago/_at_00b60000.cpp
+    unsigned int GetIDColorAsPackARGB() const;  // 0x00b6f310
+}; }
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
+    bool funcE30();  // 0x00c88e30
+};
 struct UIWindowInterface;
 bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface*, float, float, float, float, bool, float);  // 0x00808d40
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
@@ -49,7 +72,6 @@ struct ILink {
     virtual void AddRef2();                      // +0xbc
     virtual void Release2();                     // +0xc0
 
-    int32_t GetValue();                          // 0x00b8de30
 };
 struct IWindow {
     virtual void AddRef();                       // +0x00
@@ -84,7 +106,6 @@ struct ISubWindow {
 class cSPUILayout_s00e0_6220 {
 public:
     cSPUILayout_s00e0_6220();                                   // 0x00810000
-    bool Init(const wchar_t* pName, uint32_t nID, bool bDeep, uint32_t nFlags);   // 0x00812160
     IWindow* FindWindowByID(uint32_t nID, bool bDeep);          // 0x008105b0
     void Shutdown(uint32_t nFlags);                             // 0x00811ad0
     bool IsVisible();                                           // 0x00810070
@@ -100,7 +121,6 @@ public:
 };
 class cLinkObject {
 public:
-    bool IsAvailable();                          // 0x00c88e30
     bool IsCityBlocked();                        // 0x00d09660
 };
 struct cCivMessage {
@@ -111,7 +131,6 @@ struct cCivMessage {
 };
 class cRandom {
 public:
-    uint32_t RandomUint32Uniform(uint32_t nRange);   // 0x00a68fb0
 };
 extern cRandom gMathRandom;                      // 0x01601760
 class cSPUIMeterBaseA {
@@ -215,7 +234,6 @@ namespace SP {
 struct cSPUILayout {
     void* mpVtable;                                          // +0x00
     char IsVisible();                                        // 0x00810070
-    void SetVisibility(int visible);                         // 0x00810590
 };
 }
 namespace SP {
@@ -262,7 +280,6 @@ struct WStr {
             operator delete(mpBegin);
     }
 
-    void RangeInitialize(const wchar_t* p);     // 0x00579a90
     void append(const wchar_t* p);              // 0x005c3d90
 };
 }
@@ -344,7 +361,6 @@ namespace SP {
 class cNounColor {
 public:
     uint32_t mValue;                             // +0x00
-    uint32_t GetPacked();                        // 0x00b6f310
 };
 }
 namespace SP {
@@ -361,8 +377,6 @@ public:
 namespace SP {
 class cCommunity_s00e0_7bb0 {
 public:
-    float GetPhaseRatio();                       // 0x00bfdea0
-    float ReadPhase(int phase);                  // 0x00bfde50
     cNoun* GetNoun();                            // 0x00bfdf80
 };
 }
@@ -573,7 +587,7 @@ void cSPUIMeter::SetTrackedObject(ILink* pObject)
 {
     m_pTracked = pObject;
     if (pObject != nullptr) {
-        m_nModelExtra = pObject->GetValue();
+        m_nModelExtra = ((cBioElemSort*)pObject)->SortBanners();
         m_nNext = m_nStart;
         return;
     }
@@ -612,7 +626,7 @@ cSPUIMeter::cSPUIMeter(int32_t nRootID, uint32_t nFlags, const wchar_t* pName, u
         if (pOld != nullptr)
             ((IWindow*)pOld)->Release();
     }
-    mLayout->Init(pName, 0x40464100, true, nLayoutFlags);
+    ((cSPUILayout*)mLayout)->Init(pName, 0x40464100, true, nLayoutFlags);
 
     IWindow* pOwner = mLayout->FindWindowByID(m_nRootID, true);
     if (pOwner != nullptr)
@@ -647,7 +661,7 @@ bool cSPUIMeter::Update(int32_t nDelta, void* pMessage)
                 ++m_nStart;
                 return false;
             }
-            m_nNext += gMathRandom.RandomUint32Uniform(10);
+            m_nNext += ((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomUint32Uniform(10);
         }
         ++m_nStart;
     }
@@ -750,7 +764,7 @@ void cSPUILoyaltyMeter::Update(int32_t nDelta, void* pMessage)
         if (pLink != nullptr) {
             cLinkObject* pObject = (cLinkObject*)pLink->GetObject(kMeterObjectKey);
             if (pObject != nullptr) {
-                bool bShow = pObject->IsAvailable()
+                bool bShow = ((cSO*)pObject)->funcE30()
                     || SP::GetCommManager()->IsActive()
                     || SP::MissionUI()->ShouldShow(0)
                     || SP::WindowManager()->IsModalOpen()
@@ -960,7 +974,7 @@ void cSPUILoyaltyMeter_s00e0_6d90::Show()
 {
     if (mpLayout && mpLayout->IsVisible())
         return;
-    mpLayout->SetVisibility(1);
+    ((cSPUILayout*)mpLayout)->SetVisibility(1);
     ((void (__thiscall*)(cSPUILoyaltyMeter_s00e0_6d90*))((void**)mpVtable)[0x24 / 4])(this);
     ((void (__thiscall*)(cSPUILoyaltyMeter_s00e0_6d90*))((void**)mpVtable)[0x28 / 4])(this);
     mValue24 = mValue20;
@@ -972,7 +986,7 @@ namespace SP {
 void cSPUILoyaltyMeter_s00e0_6d90::Hide()
 {
     if (mpLayout && mpLayout->IsVisible()) {
-        mpLayout->SetVisibility(0);
+        ((cSPUILayout*)mpLayout)->SetVisibility(0);
         mValue24 = mValue20;
     }
 }
@@ -1030,7 +1044,7 @@ void cSPUILoyaltyMeter_s00e0_6d90::ShowExpanded()
     }
     if (mpLayout && mpLayout->IsVisible())
         return;
-    mpLayout->SetVisibility(1);
+    ((cSPUILayout*)mpLayout)->SetVisibility(1);
     ((void (__thiscall*)(cSPUILoyaltyMeter_s00e0_6d90*))((void**)mpVtable)[0x24 / 4])(this);
     ((void (__thiscall*)(cSPUILoyaltyMeter_s00e0_6d90*))((void**)mpVtable)[0x28 / 4])(this);
     mValue24 = mValue20;
@@ -1042,7 +1056,7 @@ namespace SP {
 void cSPUILoyaltyMeter_s00e0_6d90::HideExpanded()
 {
     if (mpLayout && mpLayout->IsVisible()) {
-        mpLayout->SetVisibility(0);
+        ((cSPUILayout*)mpLayout)->SetVisibility(0);
         mValue24 = mValue20;
     }
     if (mpExtra2c) {
@@ -1061,7 +1075,7 @@ void cSPUIMineralBar::UpdateMeter()
     if (mpCommunity == 0)
         return;
 
-    float value = mpCommunity->GetPhaseRatio() * 100.0f;
+    float value = ((cCommunity_s00bf_d9f0*)mpCommunity)->GetPhaseRatio() * 100.0f;
 
     IWindow_s00e0_7bb0* pMeter = mLayout->FindWindowByID(m_nWindowID, 1);
     IWindow_s00e0_7bb0* pSub = pMeter->GetSubWindow(0x10edf11);
@@ -1077,10 +1091,10 @@ void cSPUIMineralBar::UpdateMeter()
     cNoun* pNoun = mpCommunity->GetNoun();
     uint32_t color = 0x8c79898d;
     NameSlot nameSlot;
-    nameSlot.mName.RangeInitialize(DAT_013ec468);
+    ((cWString*)&nameSlot.mName)->RangeInitialize(DAT_013ec468);
 
     if (pNoun != 0) {
-        color = pNoun->mColor.GetPacked();
+        color = ((SP::cSPIdentity*)&pNoun->mColor)->GetIDColorAsPackARGB();
         nameSlot.mName.append(pNoun->mName.GetText());
     }
     else {
@@ -1103,14 +1117,14 @@ void cSPUIMineralBar::UpdateMeter()
                                  : 0);
     }
 
-    nameSlot.mPhase = mpCommunity->ReadPhase(0);
+    nameSlot.mPhase = ((cCommunity_s00bf_d9f0*)mpCommunity)->ReadPhase(0);
     nameSlot.mPhaseInt = (int)nameSlot.mPhase;
     wchar_t buffer[40];
     buffer[0] = 0;
     EA::Locale::SetNumberString((double)nameSlot.mPhaseInt, buffer, 0x28, 0);
 
     WStr phaseText;
-    phaseText.RangeInitialize(buffer);
+    ((cWString*)&phaseText)->RangeInitialize(buffer);
 
     pWindow = mLayout->FindWindowByID(0x55155f9, 1);
     if (pWindow != 0) {

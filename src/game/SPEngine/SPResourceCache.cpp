@@ -15,6 +15,12 @@
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
+namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
+struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void* FindLower(void**, unsigned int*);  // 0x00a05730
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace IO { class IStream; } }
@@ -108,7 +114,6 @@ struct MemStreamNew {
 
 
 struct CachePropList {
-    int GetIntProperty(uint32_t key); // 0x006a2660
 };
 extern CachePropList* g_pDirectPropertyList; // 0x015fd918
 
@@ -153,7 +158,6 @@ struct AreaMap {
     uint32_t m0c;
     uint32_t m10;
     uint32_t size;
-    void find(void** out, const Key8* key); // 0x00a05730
     void Clear(uint32_t node);              // 0x009a9600
 };
 
@@ -1027,7 +1031,7 @@ void ResourceCache::Notify(CacheEvent* ev)
   key.lo = p[0];
   key.hi = (p[2] & 0xc0000000u) == 0x40000000u ? (p[2] & 0xc0ff0000u) : 0;
   AreaMapNode* node;
-  map.find((void**)&node, &key);
+  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
   AreaListNode* it = &list;
   if (node != (AreaMapNode*)&map.head) {
     it = (AreaListNode*)node->mpValue;
@@ -1068,7 +1072,7 @@ void ResourceCache::ReleaseArea(AreaListNode* it)
   key.lo = area->m00;
   m40 -= area->SizeTaken(m0c);
   AreaMapNode* node;
-  map.find((void**)&node, &key);
+  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
   if (node != (AreaMapNode*)&map.head) {
     --map.size;
     RBTreeIncrement(node);
@@ -1148,7 +1152,7 @@ void ResourceCache::Update()
       Notify(&ev);
     } while (sub.Pop(&ev));
   }
-  int limit = g_pDirectPropertyList->GetIntProperty(m10);
+  int limit = ((SP::cDirectPropertyList*)g_pDirectPropertyList)->GetIntProperty(m10);
   mLimit = __allmul(limit, limit >> 31, 0x100000, 0);
   if (mLimit != 0) {
     do {

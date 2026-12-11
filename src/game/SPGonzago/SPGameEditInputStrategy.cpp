@@ -34,6 +34,24 @@ extern "C" char g_1667bae[];
 #include "EA/DateTime/DateTime.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    bool SetVisibility(bool);  // 0x00810590
+};
+struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
+    bool SetLocalCursor(unsigned int);  // 0x00801bb0
+};
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNounsOfType(int);  // 0x00b22650
+};
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    void FUN_00b25fe0();  // 0x00b25fe0
+};
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    bool FUN_00b8d8a0(unsigned int, bool, unsigned int);  // 0x00b8d8a0
+};
+namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+}; }
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 unsigned int GetGameplayMarkerClassId(unsigned int);  // 0x00d15b30
 char* FUN_00b21490(int);  // 0x00b21490
@@ -278,7 +296,6 @@ struct cCameraCtl {
     void  LookAt(float x, float y, float z);                // 0x00b10760
 };
 struct cCurMgr {
-    bool FindLocal(uint32_t nID);                           // 0x00801bb0
 };
 struct cTerraformingManager {
     void SetMode(int32_t nMode);                            // 0x00bc08d0
@@ -373,7 +390,6 @@ struct Obj {
 struct cSPUILayout_s00d1_5440 {
     u8    mPad00[0x24];
     Obj*  FindWindowByID(int id, int flag); // 0x008105b0
-    void  SetVisibility(int v);             // 0x00810590
 };
 struct cGameNounManager_s00d1_5440 {
     void RemoveNoun(Obj* p);                // 0x00b225d0
@@ -1407,7 +1423,6 @@ public:
 class cTimer {
 public:
     uint32_t mPad[8];
-    void Restart();                                // 0x00bc3130
 };
 class cGameNounManager {
 public:
@@ -1896,16 +1911,13 @@ struct SelectedRef {
 };
 class cNounManager_s00d1_97a0 {
 public:
-    void FUN_00b25fe0();                              // 0x00b25fe0
     void RemoveNoun(void* pNoun);                     // 0x00b225d0
-    void RemoveNounsOfType(uint32_t typeID);          // 0x00b22650
 };
 class cPlanetModel_s00d1_97a0 {
 public:
     uint32_t pad00[0x24 / 4];
     class IPlanetTerrain* mpTerrain;                  // +0x24
     void FUN_00b8c0f0();                              // 0x00b8c0f0
-    void FUN_00b8d8a0(const PlanetKey* pKey, int a, int b);   // 0x00b8d8a0 (ret 0xc)
 };
 class cEditMode {
 public:
@@ -2467,7 +2479,7 @@ bool __stdcall FUN_00d15280(int32_t nA, int32_t nFlags, int32_t nC)
     ((cTerrainCursor*)SP_GetGameTerrainCursor_s00d1_4460())->t0b0(1.0f);
 
     cCurMgr* pManager = (cCurMgr*)FUN_0067cab0();
-    pManager->FindLocal(0x1002);
+    ((cSPUICursorManager*)pManager)->SetLocalCursor(0x1002);
 
     if (nFlags & 1)
         ((cTerrainCursor*)SP_GetGameTerrainCursor_s00d1_4460())->t064();
@@ -2539,7 +2551,7 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15550()
         mpNoun = 0;
     }
 
-    mLayout.SetVisibility(0);
+    ((cSPUILayout*)&mLayout)->SetVisibility(0);
 
     if (mpHandler != 0) {
         void* h = mpHandler;
@@ -3356,7 +3368,7 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
             return;
         if (targetRef->v20() != 0x36be27e)
             return;
-        mHoverTimer.Restart();
+        ((SP::cSPTimer*)&mHoverTimer)->Restart();
         if (mpSelectedObjectManipulator != 0) {
             if (mpSelectedObjectManipulator->v58() == sourceRef)
                 return;
@@ -3655,7 +3667,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         return true;
     }
     case 0x13e778c: {
-        NounManager_s00d1_97a0()->FUN_00b25fe0();
+        ((cGameNounManager_s00b2_5c30*)NounManager_s00d1_97a0())->FUN_00b25fe0();
         if (mpSelectedObjectManipulator) {
             NounManager_s00d1_97a0()->RemoveNoun(mpSelectedObjectManipulator);
             mpSelectedObjectManipulator = 0;
@@ -3683,7 +3695,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         }
         wchar_t name[256];
         EA::IO::SplitPath(pPath, 0, 0, name, 0, 4);
-        NounManager_s00d1_97a0()->RemoveNounsOfType(0x36be27e);
+        ((cGameNounManager*)NounManager_s00d1_97a0())->RemoveNounsOfType(0x36be27e);
         InterfaceCast(IDFromName16(name), 1);
         mLevelNameTextEdit->SetText(name, 0);
         return true;
@@ -3701,7 +3713,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         return true;
     case 0x147ccf2: {
         mLoadPlanetDialogWindow->SetFlag(1, 0);
-        NounManager_s00d1_97a0()->FUN_00b25fe0();
+        ((cGameNounManager_s00b2_5c30*)NounManager_s00d1_97a0())->FUN_00b25fe0();
         void* pItem;
         int index;
         if (!mPlanetGridFileList->GetSelected(&pItem, &index))
@@ -3709,7 +3721,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         PlanetKey key = mPlanetKeysBegin[index];
         SetPlanet(&key);
         PlanetModel_s00d1_97a0()->FUN_00b8c0f0();
-        PlanetModel_s00d1_97a0()->FUN_00b8d8a0(&key, 0, 1);
+        ((cPlanetModel_s00b8_d190*)PlanetModel_s00d1_97a0())->FUN_00b8d8a0(&key, 0, 1);
         PlanetModel_s00d1_97a0()->mpTerrain->SetSomething(GetPlanetThing());
         GetEditMode()->MarkDirty();
         return true;
