@@ -1413,7 +1413,10 @@ def class_def(data, cls, retail_fns, report, out_dir, ctx, indent=""):
     nested = sorted(n for n in T.structs if n.startswith(cls + "::") and "<" not in n[len(cls) + 2:]
                     and "::" not in n[len(cls) + 2:] and n != cls)
     ctx["nested_defined"].update(nested)
-    bases = ", ".join("public %s /* +0x%x */" % (b["name"], b["offset"]) for b in L["bases"])
+    # written in declaration order, which is the PDB's: base constructors run in it, whatever the offsets are
+    declared = [b[0].split(":", 1)[1] for b in s["bases"]]
+    in_order = sorted(L["bases"], key=lambda b: declared.index(b["name"]) if b["name"] in declared else len(declared))
+    bases = ", ".join("public %s /* +0x%x */" % (b["name"], b["offset"]) for b in in_order)
     kind = s["kind"] if s["kind"] in ("struct", "class", "union") else "class"
     lines.append(indent + "// dev size 0x%x -> retail size 0x%x (%s)" % (
         s["size"], retail_size, "override" if override else
