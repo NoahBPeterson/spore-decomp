@@ -3938,6 +3938,51 @@ void eastl::DramaEventMultiMap::equal_range(void** out, const unsigned int* key)
     out[0] = lower;
 }
 
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Row0_00ac8750();
+void Row0_00ac8780();
+void Row0_00693090();
+void Row0_00694fa0();
+void Row0_00b1fbf0();
+void Row0_0057ce00();
+void Row1_00572810();
+void Row1_00572840();
+void Row1_00693090();
+void Row1_00694f00();
+void Shared0_00b1fbf0();
+void Shared1_00675ca0();
+void Row2_00572810();
+void Row2_00572840();
+void Row2_00693090();
+void Row2_00694f00();
+void Row3_00572810();
+void Row3_00ac88f0();
+void Row3_006930b0();
+void Row3_00694fc0();
+void Shared2_00b1fbf0();
+void Shared3_00acbb80();
+void Row4_00572810();
+void Row4_00ac88f0();
+void Row4_006930b0();
+void Row4_00694fc0();
+void Row5_00ae3430();
+void Row5_00ae3450();
+void Row5_00693150();
+void Row5_00695080();
+void Row5_00b1fbf0();
+void Row5_00ae5720();
+void Row6_00cdb4c0();
+void Row6_00cd5980();
+void Shared4_00c2e4e0();
+void Shared5_00692fb0();
+void Row6_00b1fbf0();
+void Row6_00cd92f0();
+void Row7_00d4ebe0();
+void Row7_00d4cce0();
+void Row7_00c78ff0();
+
 // @ 0x01364f50
 void init_15836c8()
 {
@@ -3948,12 +3993,12 @@ void init_15836c8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00ac8750;
-    a.mpFn28   = (void*)&FUN_00ac8780;
-    a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FormatBool8;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlBool;
+    a.mpFn24   = (void*)&Row0_00ac8750;
+    a.mpFn28   = (void*)&Row0_00ac8780;
+    a.mpFn2c   = (void*)&Row0_00693090;
+    a.mpFn30   = (void*)&Row0_00694fa0;
+    a.mpFn34   = (void*)&Row0_00b1fbf0;
+    a.mpFn38   = (void*)&Row0_0057ce00;
     a.mLocation = 0xc;
     g_commandUIAttributes[0] = a;
 
@@ -3962,12 +4007,12 @@ void init_15836c8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Simulator::ReadInt32;
-    a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FormatInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlUint32;
+    a.mpFn24   = (void*)&Row1_00572810;
+    a.mpFn28   = (void*)&Row1_00572840;
+    a.mpFn2c   = (void*)&Row1_00693090;
+    a.mpFn30   = (void*)&Row1_00694f00;
+    a.mpFn34   = (void*)&Shared0_00b1fbf0;
+    a.mpFn38   = (void*)&Shared1_00675ca0;
     a.mLocation = 0x14;
     g_commandUIAttributes[1] = a;
 
@@ -3976,12 +4021,12 @@ void init_15836c8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Simulator::ReadInt32;
-    a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FormatInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlUint32;
+    a.mpFn24   = (void*)&Row2_00572810;
+    a.mpFn28   = (void*)&Row2_00572840;
+    a.mpFn2c   = (void*)&Row2_00693090;
+    a.mpFn30   = (void*)&Row2_00694f00;
+    a.mpFn34   = (void*)&Shared0_00b1fbf0;
+    a.mpFn38   = (void*)&Shared1_00675ca0;
     a.mLocation = 0x18;
     g_commandUIAttributes[2] = a;
 
@@ -3990,12 +4035,12 @@ void init_15836c8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Simulator::ReadInt32;
-    a.mpFn28   = (void*)&FUN_00ac88f0;
-    a.mpFn2c   = (void*)&ParseFloat;
-    a.mpFn30   = (void*)&FormatFloat;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlFloat;
+    a.mpFn24   = (void*)&Row3_00572810;
+    a.mpFn28   = (void*)&Row3_00ac88f0;
+    a.mpFn2c   = (void*)&Row3_006930b0;
+    a.mpFn30   = (void*)&Row3_00694fc0;
+    a.mpFn34   = (void*)&Shared2_00b1fbf0;
+    a.mpFn38   = (void*)&Shared3_00acbb80;
     a.mLocation = 0x28;
     g_commandUIAttributes[3] = a;
 
@@ -4004,12 +4049,12 @@ void init_15836c8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Simulator::ReadInt32;
-    a.mpFn28   = (void*)&FUN_00ac88f0;
-    a.mpFn2c   = (void*)&ParseFloat;
-    a.mpFn30   = (void*)&FormatFloat;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlFloat;
+    a.mpFn24   = (void*)&Row4_00572810;
+    a.mpFn28   = (void*)&Row4_00ac88f0;
+    a.mpFn2c   = (void*)&Row4_006930b0;
+    a.mpFn30   = (void*)&Row4_00694fc0;
+    a.mpFn34   = (void*)&Shared2_00b1fbf0;
+    a.mpFn38   = (void*)&Shared3_00acbb80;
     a.mLocation = 0x2c;
     g_commandUIAttributes[4] = a;
 
@@ -4018,12 +4063,12 @@ void init_15836c8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&ReadKey_00ae3430;
-    a.mpFn28   = (void*)&Simulator::WriteKey;
-    a.mpFn2c   = (void*)&ParseColorRGB;
-    a.mpFn30   = (void*)&FormatColorRGB;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlResourceKey;
+    a.mpFn24   = (void*)&Row5_00ae3430;
+    a.mpFn28   = (void*)&Row5_00ae3450;
+    a.mpFn2c   = (void*)&Row5_00693150;
+    a.mpFn30   = (void*)&Row5_00695080;
+    a.mpFn34   = (void*)&Row5_00b1fbf0;
+    a.mpFn38   = (void*)&Row5_00ae5720;
     a.mLocation = 0x34;
     g_commandUIAttributes[5] = a;
 
@@ -4032,12 +4077,12 @@ void init_15836c8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00cdb4c0;
-    a.mpFn28   = (void*)&WritePairsT;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&FUN_00cd92f0;
+    a.mpFn24   = (void*)&Row6_00cdb4c0;
+    a.mpFn28   = (void*)&Row6_00cd5980;
+    a.mpFn2c   = (void*)&Shared4_00c2e4e0;
+    a.mpFn30   = (void*)&Shared5_00692fb0;
+    a.mpFn34   = (void*)&Row6_00b1fbf0;
+    a.mpFn38   = (void*)&Row6_00cd92f0;
     a.mLocation = 0x44;
     g_commandUIAttributes[6] = a;
 
@@ -4046,15 +4091,60 @@ void init_15836c8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&allocator_template_helper;
-    a.mpFn28   = (void*)&FUN_00d4cce0;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn24   = (void*)&Row7_00d4ebe0;
+    a.mpFn28   = (void*)&Row7_00d4cce0;
+    a.mpFn2c   = (void*)&Shared4_00c2e4e0;
+    a.mpFn30   = (void*)&Shared5_00692fb0;
     a.mpFn34   = (void*)(void(*)())FUN_00d4b390;
-    a.mpFn38   = (void*)&FUN_00c78ff0;
+    a.mpFn38   = (void*)&Row7_00c78ff0;
     a.mLocation = 0x5c;
     g_commandUIAttributes[7] = a;
 }
+
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Row0_00ae3470();
+void Row0_00ae3490();
+void Shared6_00c2e4e0();
+void Shared7_00692fb0();
+void Row0_00ae3310();
+void Row0_00ac8050();
+void Row1_00b20510();
+void Row1_00bca960();
+void Row1_00b6f550();
+void Row1_00ac8050();
+void Row2_00b20510();
+void Row2_00bca960();
+void Row2_00b6f550();
+void Row2_00ac8050();
+void Row3_00572810();
+void Row3_00ac88f0();
+void Row3_006930b0();
+void Row3_00694fc0();
+void Row3_00b1fbf0();
+void Row3_00acbb80();
+void Row4_00572810();
+void Row4_00572840();
+void Row4_00693090();
+void Row4_00694f00();
+void Row4_00b1fbf0();
+void Row4_00675ca0();
+void Row5_00572810();
+void Row5_00572840();
+void Row5_00692ff0();
+void Row5_00694ee0();
+void Row5_00b1fbf0();
+void Row5_0057cde0();
+void Row6_00ba94e0();
+void Row6_00ba7450();
+void Row6_00baa2b0();
+void Row7_00572810();
+void Row7_00572840();
+void Row7_00693090();
+void Row7_00694f00();
+void Row7_00b1fbf0();
+void Row7_00675ca0();
 
 // @ 0x01365320
 void init_1583b00()
@@ -4066,12 +4156,12 @@ void init_1583b00()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00ae3470;
-    a.mpFn28   = (void*)&FUN_00ae3490;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&FUN_00ae3310;
-    a.mpFn38   = (void*)&Simulator::ToXmlObjectPtr;
+    a.mpFn24   = (void*)&Row0_00ae3470;
+    a.mpFn28   = (void*)&Row0_00ae3490;
+    a.mpFn2c   = (void*)&Shared6_00c2e4e0;
+    a.mpFn30   = (void*)&Shared7_00692fb0;
+    a.mpFn34   = (void*)&Row0_00ae3310;
+    a.mpFn38   = (void*)&Row0_00ac8050;
     a.mLocation = 0x18;
     g_mateBehaviourAttributes[0] = a;
 
@@ -4080,12 +4170,12 @@ void init_1583b00()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00b20510;
-    a.mpFn28   = (void*)&FUN_00bca960;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&FUN_00b6f550;
-    a.mpFn38   = (void*)&Simulator::ToXmlObjectPtr;
+    a.mpFn24   = (void*)&Row1_00b20510;
+    a.mpFn28   = (void*)&Row1_00bca960;
+    a.mpFn2c   = (void*)&Shared6_00c2e4e0;
+    a.mpFn30   = (void*)&Shared7_00692fb0;
+    a.mpFn34   = (void*)&Row1_00b6f550;
+    a.mpFn38   = (void*)&Row1_00ac8050;
     a.mLocation = 0x38;
     g_mateBehaviourAttributes[1] = a;
 
@@ -4094,12 +4184,12 @@ void init_1583b00()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00b20510;
-    a.mpFn28   = (void*)&FUN_00bca960;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&FUN_00b6f550;
-    a.mpFn38   = (void*)&Simulator::ToXmlObjectPtr;
+    a.mpFn24   = (void*)&Row2_00b20510;
+    a.mpFn28   = (void*)&Row2_00bca960;
+    a.mpFn2c   = (void*)&Shared6_00c2e4e0;
+    a.mpFn30   = (void*)&Shared7_00692fb0;
+    a.mpFn34   = (void*)&Row2_00b6f550;
+    a.mpFn38   = (void*)&Row2_00ac8050;
     a.mLocation = 0x14;
     g_mateBehaviourAttributes[2] = a;
 
@@ -4108,12 +4198,12 @@ void init_1583b00()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Simulator::ReadInt32;
-    a.mpFn28   = (void*)&FUN_00ac88f0;
-    a.mpFn2c   = (void*)&ParseFloat;
-    a.mpFn30   = (void*)&FormatFloat;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlFloat;
+    a.mpFn24   = (void*)&Row3_00572810;
+    a.mpFn28   = (void*)&Row3_00ac88f0;
+    a.mpFn2c   = (void*)&Row3_006930b0;
+    a.mpFn30   = (void*)&Row3_00694fc0;
+    a.mpFn34   = (void*)&Row3_00b1fbf0;
+    a.mpFn38   = (void*)&Row3_00acbb80;
     a.mLocation = 0x3c;
     g_mateBehaviourAttributes[3] = a;
 
@@ -4122,12 +4212,12 @@ void init_1583b00()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Simulator::ReadInt32;
-    a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FormatInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlUint32;
+    a.mpFn24   = (void*)&Row4_00572810;
+    a.mpFn28   = (void*)&Row4_00572840;
+    a.mpFn2c   = (void*)&Row4_00693090;
+    a.mpFn30   = (void*)&Row4_00694f00;
+    a.mpFn34   = (void*)&Row4_00b1fbf0;
+    a.mpFn38   = (void*)&Row4_00675ca0;
     a.mLocation = 0x40;
     g_mateBehaviourAttributes[4] = a;
 
@@ -4136,12 +4226,12 @@ void init_1583b00()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Simulator::ReadInt32;
-    a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&ParseLong;
-    a.mpFn30   = (void*)&FormatUInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlInt32;
+    a.mpFn24   = (void*)&Row5_00572810;
+    a.mpFn28   = (void*)&Row5_00572840;
+    a.mpFn2c   = (void*)&Row5_00692ff0;
+    a.mpFn30   = (void*)&Row5_00694ee0;
+    a.mpFn34   = (void*)&Row5_00b1fbf0;
+    a.mpFn38   = (void*)&Row5_0057cde0;
     a.mLocation = 0x44;
     g_mateBehaviourAttributes[5] = a;
 
@@ -4151,11 +4241,11 @@ void init_1583b00()
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)(void(*)())FUN_00d4d7f0;
-    a.mpFn28   = (void*)&FUN_00ba94e0;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&FUN_00ba7450;
-    a.mpFn38   = (void*)&FeedbackTree_VisitRuns;
+    a.mpFn28   = (void*)&Row6_00ba94e0;
+    a.mpFn2c   = (void*)&Shared6_00c2e4e0;
+    a.mpFn30   = (void*)&Shared7_00692fb0;
+    a.mpFn34   = (void*)&Row6_00ba7450;
+    a.mpFn38   = (void*)&Row6_00baa2b0;
     a.mLocation = 0x50;
     g_mateBehaviourAttributes[6] = a;
 
@@ -4164,12 +4254,12 @@ void init_1583b00()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Simulator::ReadInt32;
-    a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FormatInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
-    a.mpFn38   = (void*)&Simulator::ToXmlUint32;
+    a.mpFn24   = (void*)&Row7_00572810;
+    a.mpFn28   = (void*)&Row7_00572840;
+    a.mpFn2c   = (void*)&Row7_00693090;
+    a.mpFn30   = (void*)&Row7_00694f00;
+    a.mpFn34   = (void*)&Row7_00b1fbf0;
+    a.mpFn38   = (void*)&Row7_00675ca0;
     a.mLocation = 0x6c;
     g_mateBehaviourAttributes[7] = a;
 }
