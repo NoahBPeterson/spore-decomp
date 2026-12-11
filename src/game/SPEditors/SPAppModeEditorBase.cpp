@@ -217,6 +217,15 @@ namespace SP {
 struct cCursor { void SetState(int); };         // 0x43ea40
 }
 namespace SP {
+class cSPUIAssetBrowser_s0057_18f0 { public:
+    char pad0[0x1c];
+    bool mbVisible;    // +0x1c
+};
+}
+namespace SP {
+cSPUIAssetBrowser_s0057_18f0* AssetBrowser_s0057_18f0();
+}
+namespace SP {
 IWindowManager_s0057_18f0* WindowManager_s0057_18f0();
 }
 namespace SP {
@@ -8055,7 +8064,7 @@ void cAppModeEditorBase_s0057_18f0::StopFade()
 namespace SP {
 bool __cdecl IsSporepediaModal()
 {
-    if (WindowManager_s0057_18f0()->IsModal() && !AssetBrowser()->mIsVisible)
+    if (WindowManager_s0057_18f0()->IsModal() && !AssetBrowser_s0057_18f0()->mbVisible)
         return true;
     return false;
 }
