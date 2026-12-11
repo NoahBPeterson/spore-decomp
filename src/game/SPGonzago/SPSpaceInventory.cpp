@@ -191,7 +191,7 @@ struct ResourceKey {
     uint32_t mGroupID;
 };
 ResourceKey kDefaultItemID;               // 0x01694cc4
-extern "C" ResourceKey kCargoPanelID;                // 0x01579eb0
+extern ResourceKey kCargoPanelID;                // 0x01579eb0
 struct VObj174 {
     virtual void        AddRef();   // 0x00
     virtual void        Release();  // 0x04
@@ -1523,8 +1523,3 @@ void FUN_01353800(void)
     d.mType = 0x28;
     gPropIsActive = d;
 }
-
-// globals this file uses, with the values the game starts with
-uint32_t kItemMessageIDs[1] = { 0xf62defu };  // 0x01473528
-extern "C" void* kSpaceInventorySerializerList = 0;  // 0x01579ed8
-extern "C" void* kItemSerializerList = 0;  // 0x01579f50

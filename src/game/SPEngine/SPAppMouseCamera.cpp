@@ -578,7 +578,7 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     t.mTranslation.y = g_subjectOrigin[1];
     t.mTranslation.z = g_subjectOrigin[2];
     t.mScale = 1.0f;
-    t.mRotation.Assign(g_identity3_1637eb8);
+    t.mRotation.Assign(g_identity3);
 
     BuildTransform(&t);
     ((cViewerOps*)ed)->SetBasisPtr(&t);
