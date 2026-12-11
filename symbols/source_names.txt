@@ -894,3 +894,12 @@
 01132660 _SndStream_purge
 01132a10 _SndStream_destroy
 0113ec90 _SNDMEMI_alloc
+00cd7d10 _CreateGameDataVector
+00cd5980 _WritePairsT
+007a41a0 _FreeArrayBlock
+0079b1c0 _UninitCopyRecs2
+0079b2a0 _UninitFillRecs
+008f05f0 _CopyTableColumns
+008f0640 _FillTableColumns
+00a50e00 _text_save
+009ff880 _UpdateGoalWeight
