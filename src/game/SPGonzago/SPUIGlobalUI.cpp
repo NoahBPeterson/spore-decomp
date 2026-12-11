@@ -619,7 +619,8 @@ struct BanEntry {
     wstring mText;     // +0x14
     int     miExtra;   // +0x20
 
-    BanEntry* __thiscall CopyFrom(const BanEntry& src);   // 0x00e03830
+    BanEntry() {}
+    BanEntry(const BanEntry& src);   // 0x00e03830
 };
 struct BanVec {
     BanEntry* mpBegin;   // +0x00
@@ -2462,7 +2463,7 @@ bool cSPUIGlobalUI_s00e0_33d0::Shutdown()
 }
 
 // @ 0x00e03830
-BanEntry* BanEntry::CopyFrom(const BanEntry& src)
+BanEntry::BanEntry(const BanEntry& src)
 {
     this->miId = src.miId;
     this->mName.mpBegin = 0;
@@ -2484,7 +2485,6 @@ BanEntry* BanEntry::CopyFrom(const BanEntry& src)
     memcpy_(dst, src.mText.mpBegin, n * 2);
     this->mText.mpEnd = dst + n;
     *this->mText.mpEnd = 0;
-    return this;
 }
 
 // @ 0x00e03930
@@ -2667,8 +2667,7 @@ BanEntry* BanVec::Insert(BanEntry* pos, const BanEntry& val)
             src = (const BanEntry*)((char*)src + 0x24);
 
         BanEntry* end = this->mpEnd;
-        if (end != 0)
-            end->CopyFrom(*(BanEntry*)((char*)end - 0x24));
+        ::new ((void*)end) BanEntry(*(BanEntry*)((char*)end - 0x24));
         FUN_00e02da0((Elem24*)pos, (Elem24*)((char*)end - 0x24), (Elem24*)end);
 
         pos->miId = src->miId;
@@ -2696,8 +2695,7 @@ BanEntry* BanVec::Insert(BanEntry* pos, const BanEntry& val)
     BanEntry* begin = this->mpBegin;
     BanEntry* mid = (BanEntry*)FUN_00e038e0(begin, pos, buf);
     FUN_00e02cc0((Elem24*)begin, (Elem24*)pos, (Elem24*)buf);
-    if (mid != 0)
-        mid->CopyFrom(val);
+    ::new ((void*)mid) BanEntry(val);
 
     BanEntry* oldEnd = this->mpEnd;
     BanEntry* newEnd = (BanEntry*)FUN_00e038e0(pos, oldEnd, mid + 1);
@@ -2747,8 +2745,7 @@ void BanContent::AddRow(int id, const wchar_t* name, const wchar_t* text)
     BanVec* list = &this->mTokens.mList;
     if (end < list->mpCap) {
         list->mpEnd = end + 1;
-        if (end != 0)
-            end->CopyFrom(tmp);
+        ::new ((void*)end) BanEntry(tmp);
     } else {
         list->Insert(end, tmp);
     }
@@ -2876,3 +2873,8 @@ char g147f0a4 = -107;  // 0x0147f0a4
 char g147f0a8 = -105;  // 0x0147f0a8
 extern "C" char g_15a4854[12] = { -66, 117, 106, -111, 4, -79, -79, 0, -24, -3, -10, -11 };  // 0x015a4854
 extern "C" char g147f0ac = 92;  // 0x0147f0ac
+
+#include "eastl/memory.h"
+
+// @ 0x00e038e0
+template BanEntry* eastl::uninitialized_copy_ptr<BanEntry>(BanEntry*, BanEntry*, BanEntry*);

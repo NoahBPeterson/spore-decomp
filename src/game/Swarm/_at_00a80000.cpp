@@ -315,7 +315,7 @@ struct ElemTail {
     void __thiscall CopyFrom(const ElemTail* o);   // 0x006f50f0
     ElemTail& __thiscall operator=(const ElemTail& o);  // 0x006f5cd0
 };
-struct Elem {
+struct SwarmElem {
     void* p0;        // +0x00
     int   pad4;      // +0x04 (not copied)
     void* p8;        // +0x08
@@ -326,16 +326,17 @@ struct Elem {
     void* p3c;       // +0x3c
     ElemTail tail;   // +0x40
 
-    Elem* __thiscall CopyFrom(const Elem* o);
-    Elem* __thiscall AssignFrom(const Elem* o);
+    SwarmElem() {}
+    SwarmElem(const SwarmElem& o);   // 0x00a87280
+    SwarmElem* __thiscall AssignFrom(const SwarmElem* o);
 };
 struct ElemVec {
-    Elem* begin;
-    Elem* end;
-    Elem* cap;
+    SwarmElem* begin;
+    SwarmElem* end;
+    SwarmElem* cap;
 };
 extern bool __cdecl WriteUint32(void* stream, const uint* v, int count, int endian);  // 0x0093aa70
-extern void __cdecl WriteElem(void* stream, const Elem* e);                            // 0x00a7f1d0
+extern void __cdecl WriteElem(void* stream, const SwarmElem* e);                            // 0x00a7f1d0
 struct SimVectorF {
     void* mpBegin;
     void* mpEnd;
@@ -343,13 +344,13 @@ struct SimVectorF {
     __declspec(nothrow) ~SimVectorF() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 struct SimVector58 {
-    Elem* mpBegin;
-    Elem* mpEnd;
-    Elem* mpCapacity;
-    void __thiscall FreeRange(Elem* first, Elem* last);   // 0x00a87300
-    void __thiscall Insert(Elem* pos, unsigned count, const Elem* value);  // 0x00a87980
+    SwarmElem* mpBegin;
+    SwarmElem* mpEnd;
+    SwarmElem* mpCapacity;
+    void __thiscall FreeRange(SwarmElem* first, SwarmElem* last);   // 0x00a87300
+    void __thiscall Insert(SwarmElem* pos, unsigned count, const SwarmElem* value);  // 0x00a87980
     SimVector58* __thiscall Assign(SimVector58* src);                      // 0x00a87b90
-    void __thiscall EraseRange(Elem* first, Elem* last);                   // 0x00a87cd0
+    void __thiscall EraseRange(SwarmElem* first, SwarmElem* last);                   // 0x00a87cd0
     void __thiscall Resize(unsigned n);
     __declspec(nothrow) ~SimVector58()
     {
@@ -405,21 +406,21 @@ virtual void v4();
 struct SimOps {
     void __thiscall Apply(void* a2, void* a3);
 };
-struct VecInitStub { void __thiscall Init(int count, Elem** cap); };           // 0x00a87860
-extern void* __cdecl VecDoAssign(void** out, Elem* begin, Elem* end, void* a, void* b); // 0x00a87340
+struct VecInitStub { void __thiscall Init(int count, SwarmElem** cap); };           // 0x00a87860
+extern void* __cdecl VecDoAssign(void** out, SwarmElem* begin, SwarmElem* end, void* a, void* b); // 0x00a87340
 struct VecAssigner {
     void* p0;
     void* p4;
     VecAssigner* __thiscall Assign(ElemVec* src);
 };
-extern Elem* __cdecl UninitCopy(Elem* first, Elem* last, Elem* dst);        // 0x00a87380
-extern void  __cdecl DestroyRange3(Elem* first, Elem* last, Elem* mem);     // 0x00a87240
-extern Elem* __cdecl FillElems(Elem* dst, unsigned count, const Elem* v);   // 0x00a87440
-extern Elem* __cdecl CopyCtorElem(Elem* dst, const Elem* src);              // 0x00a87280
-extern "C" Elem* __cdecl FUN_00a87470(Elem* first, Elem* last, Elem* dst) throw(...);        // 0x00a87470
-extern void  __cdecl CopyBack3(Elem* first, Elem* last, Elem* dst);         // 0x00a874b0
-extern void  __cdecl DestroyLocal3(Elem* first, Elem* last, const Elem* v); // 0x00a87810
-extern Elem* __cdecl AllocCopyRange(unsigned count, Elem* first, Elem* last); // 0x00a878c0
+extern SwarmElem* __cdecl UninitCopy(SwarmElem* first, SwarmElem* last, SwarmElem* dst);        // 0x00a87380
+extern void  __cdecl DestroyRange3(SwarmElem* first, SwarmElem* last, SwarmElem* mem);     // 0x00a87240
+extern SwarmElem* __cdecl FillElems(SwarmElem* dst, unsigned count, const SwarmElem* v);   // 0x00a87440
+extern SwarmElem* __cdecl CopyCtorElem(SwarmElem* dst, const SwarmElem* src);              // 0x00a87280
+extern "C" SwarmElem* __cdecl FUN_00a87470(SwarmElem* first, SwarmElem* last, SwarmElem* dst) throw(...);        // 0x00a87470
+extern void  __cdecl CopyBack3(SwarmElem* first, SwarmElem* last, SwarmElem* dst);         // 0x00a874b0
+extern void  __cdecl DestroyLocal3(SwarmElem* first, SwarmElem* last, const SwarmElem* v); // 0x00a87810
+extern SwarmElem* __cdecl AllocCopyRange(unsigned count, SwarmElem* first, SwarmElem* last); // 0x00a878c0
 // ---- items of slice s00a86b30 end
 
 // ---- items of slice s00a85c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1755,29 +1756,28 @@ void* __cdecl SerializeElems(void* stream, ElemVec* v)
 }
 
 // @ 0x00a87280
-Elem* __thiscall Elem::CopyFrom(const Elem* o)
+SwarmElem::SwarmElem(const SwarmElem& o)
 {
-    p0 = o->p0;
-    p8 = o->p8;
-    pc = o->pc;
-    f10 = o->f10;
-    f14 = o->f14;
-    f18 = o->f18;
-    f1c = o->f1c;
-    f20 = o->f20;
-    f24 = o->f24;
-    f28 = o->f28;
-    f2c = o->f2c;
-    f30 = o->f30;
-    f34 = o->f34;
-    p38 = o->p38;
-    p3c = o->p3c;
-    tail.CopyFrom(&o->tail);
-    return this;
+    p0 = o.p0;
+    p8 = o.p8;
+    pc = o.pc;
+    f10 = o.f10;
+    f14 = o.f14;
+    f18 = o.f18;
+    f1c = o.f1c;
+    f20 = o.f20;
+    f24 = o.f24;
+    f28 = o.f28;
+    f2c = o.f2c;
+    f30 = o.f30;
+    f34 = o.f34;
+    p38 = o.p38;
+    p3c = o.p3c;
+    tail.CopyFrom(&o.tail);
 }
 
 // @ 0x00a873c0
-Elem* __thiscall Elem::AssignFrom(const Elem* o)
+SwarmElem* __thiscall SwarmElem::AssignFrom(const SwarmElem* o)
 {
     p0 = o->p0;
     p8 = o->p8;
@@ -1898,11 +1898,11 @@ void __fastcall Sim_Dtor(Sim_s00a8_6b30* self)
 
 // @ 0x00a87920
 struct VecEmptyTag_a87920 {};
-extern void* __cdecl VecDoAssign(void** out, Elem* begin, Elem* end, void* a, VecEmptyTag_a87920 b);
+extern void* __cdecl VecDoAssign(void** out, SwarmElem* begin, SwarmElem* end, void* a, VecEmptyTag_a87920 b);
 VecAssigner* __thiscall VecAssigner::Assign(ElemVec* src)
 {
     int count = (int)((char*)src->end - (char*)src->begin) / 0x58;
-    ((VecInitStub*)this)->Init(count, (Elem**)((char*)src + 0xc));
+    ((VecInitStub*)this)->Init(count, (SwarmElem**)((char*)src + 0xc));
     VecEmptyTag_a87920 tag;
     void* out;
     VecDoAssign(&out, src->begin, src->end, p0, tag);
@@ -1911,30 +1911,29 @@ VecAssigner* __thiscall VecAssigner::Assign(ElemVec* src)
 }
 
 // @ 0x00a87980
-extern "C" Elem* __cdecl FUN_00a87380(Elem* first, Elem* last, Elem* dst);                        // 0x00a87380 uninitialized copy
-extern "C" Elem* __cdecl FUN_00a87240(Elem* first, Elem* last, Elem* dst);                        // 0x00a87240 destroy range
-extern "C" Elem* __cdecl FUN_00a87440(Elem* dst, unsigned count, const Elem* v);                  // 0x00a87440 uninitialized fill
-extern "C" Elem** __cdecl FUN_00a87340(Elem** out, Elem* first, Elem* last, Elem* dst, Elem* unused); // 0x00a87340 uninitialized copy via out
-extern "C" Elem* __cdecl FUN_00a874b0(Elem* first, Elem* last, Elem* dstEnd);                     // 0x00a874b0 copy backward
-extern "C" void __cdecl FUN_00a87810(Elem* first, Elem* last, const Elem* v);                     // 0x00a87810 fill (assign)
-void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value)
+extern "C" SwarmElem* __cdecl FUN_00a87380(SwarmElem* first, SwarmElem* last, SwarmElem* dst);                        // 0x00a87380 uninitialized copy
+extern "C" SwarmElem* __cdecl FUN_00a87240(SwarmElem* first, SwarmElem* last, SwarmElem* dst);                        // 0x00a87240 destroy range
+extern "C" SwarmElem* __cdecl FUN_00a87440(SwarmElem* dst, unsigned count, const SwarmElem* v);                  // 0x00a87440 uninitialized fill
+extern "C" SwarmElem** __cdecl FUN_00a87340(SwarmElem** out, SwarmElem* first, SwarmElem* last, SwarmElem* dst, SwarmElem* unused); // 0x00a87340 uninitialized copy via out
+extern "C" SwarmElem* __cdecl FUN_00a874b0(SwarmElem* first, SwarmElem* last, SwarmElem* dstEnd);                     // 0x00a874b0 copy backward
+extern "C" void __cdecl FUN_00a87810(SwarmElem* first, SwarmElem* last, const SwarmElem* v);                     // 0x00a87810 fill (assign)
+void __thiscall SimVector58::Insert(SwarmElem* pos, unsigned count, const SwarmElem* value)
 {
     if (count <= (unsigned)(mpCapacity - mpEnd)) {
         if (count > 0) {
-        Elem tmp;
-        tmp.CopyFrom(value);
-        Elem* oldEnd = mpEnd;
+        SwarmElem tmp(*value);
+        SwarmElem* oldEnd = mpEnd;
         unsigned after = (unsigned)(oldEnd - pos);
         if (count < after) {
-            Elem* cut = oldEnd - count;
-            FUN_00a87340((Elem**)&pos, cut, oldEnd, oldEnd, pos);
+            SwarmElem* cut = oldEnd - count;
+            FUN_00a87340((SwarmElem**)&pos, cut, oldEnd, oldEnd, pos);
             mpEnd += count;
             FUN_00a874b0(pos, cut, oldEnd);
             FUN_00a87810(pos, pos + count, &tmp);
         } else {
             FUN_00a87440(oldEnd, count - after, &tmp);
             mpEnd += count - after;
-            FUN_00a87340((Elem**)&pos, pos, oldEnd, mpEnd, pos);
+            FUN_00a87340((SwarmElem**)&pos, pos, oldEnd, mpEnd, pos);
             mpEnd += after;
             FUN_00a87810(pos, oldEnd, &tmp);
         }
@@ -1950,16 +1949,16 @@ void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value
         unsigned needed = size + count;
         const unsigned& chosen = (newCap < needed) ? needed : newCap;
         newCap = chosen;
-        Elem* newMem = 0;
+        SwarmElem* newMem = 0;
         if (newCap != 0)
-            newMem = (Elem*)operator new[](newCap * 0x58, "EASTL", 0, 0,
+            newMem = (SwarmElem*)operator new[](newCap * 0x58, "EASTL", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        Elem* newPos = FUN_00a87380(mpBegin, pos, newMem);
+        SwarmElem* newPos = FUN_00a87380(mpBegin, pos, newMem);
         FUN_00a87240(mpBegin, pos, newMem);
         FUN_00a87440(newPos, count, value);
-        Elem* fillEnd = newPos + count;
-        Elem* oldEnd = mpEnd;
-        Elem* newEnd = FUN_00a87380(pos, oldEnd, fillEnd);
+        SwarmElem* fillEnd = newPos + count;
+        SwarmElem* oldEnd = mpEnd;
+        SwarmElem* newEnd = FUN_00a87380(pos, oldEnd, fillEnd);
         FUN_00a87240(pos, oldEnd, fillEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
@@ -1977,7 +1976,7 @@ SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
     unsigned srcCount = (unsigned)(((char*)src->mpEnd - (char*)src->mpBegin) / 0x58);
     unsigned myCap = (unsigned)(((char*)mpCapacity - (char*)mpBegin) / 0x58);
     if (myCap < srcCount) {
-        Elem* nb = AllocCopyRange(srcCount, src->mpBegin, src->mpEnd);
+        SwarmElem* nb = AllocCopyRange(srcCount, src->mpBegin, src->mpEnd);
         FreeRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
@@ -1992,7 +1991,7 @@ SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
         VecDoAssign((void**)&src, src->mpBegin + myCount, src->mpEnd, mpEnd, src->mpEnd);
         mpEnd = mpBegin + srcCount;
     } else {
-        Elem* e = FUN_00a87470(src->mpBegin, src->mpEnd, mpBegin);
+        SwarmElem* e = FUN_00a87470(src->mpBegin, src->mpEnd, mpBegin);
         FreeRange(e, mpEnd);
         mpEnd = mpBegin + srcCount;
     }
@@ -2003,7 +2002,7 @@ SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
 void __thiscall SimVector58::Resize(unsigned n)
 {
     if (n > (unsigned)(mpEnd - mpBegin)) {
-        Elem def;
+        SwarmElem def;
         def.p0 = 0;
         def.tail.a = 0;
         def.tail.b = 0;
@@ -2031,3 +2030,9 @@ void __thiscall SimVector58::Resize(unsigned n)
 // globals this file uses, with the values the game starts with
 float gf_one = 1.0f;  // 0x01485720
 char g_default_matrix[40];  // 0x01678188
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+#include "eastl/memory.h"
+
+// @ 0x00a87380
+template SwarmElem* eastl::uninitialized_copy_ptr<SwarmElem>(SwarmElem*, SwarmElem*, SwarmElem*);
