@@ -1029,7 +1029,7 @@ namespace SP {
 static const float kFNegOne_ = -1.0f;   // 0x013eb1bc
 }
 namespace SP {
-extern float kF2Pi;       // 0x0150dff4
+float kF2Pi = 6.2831855f;       // 0x0150dff4
 }
 namespace SP {
 float kFPi = 3.1415927f;        // 0x013f64d4

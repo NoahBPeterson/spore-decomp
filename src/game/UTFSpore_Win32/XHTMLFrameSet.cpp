@@ -40,7 +40,7 @@ extern "C" char g_vftableWinProcBase[];       // 0x013eb938
 extern "C" char g_vftableSerializableBase[];  // 0x013ec458
 extern "C" char g_vftableFrameSetSer[];       // 0x014467ac
 extern "C" char g_vftableFrameSet[];          // 0x014467bc
-extern "C" int  g_listNodeOffset;             // 0x01440aec
+extern "C" int g_listNodeOffset = -4;             // 0x01440aec
 
 struct FrameMessage {
     EA::UTFWin::IWindow* mSrc;

@@ -9,7 +9,7 @@ extern "C" char g_1570858[];
 extern "C" char g_1571798[];
 extern "C" char g_15816b8[];
 extern "C" char g_1601760[];
-extern "C" unsigned g_15716d0;
+extern "C" unsigned g_15716d0 = 0xbfb0151c;
 
 // s00c19b60's items define the slices' own placement new(size_t, void*); s00c0acd0 adds <algorithm>, which reaches
 // <new> through <memory>/<xmemory> (C2084).  Same hand guard as SPGraphicsModelManager.cpp (rewrite.py placement_new_guard).
@@ -494,7 +494,7 @@ struct Anim08Obj {      // *(Anim2c0Obj+0x08)
 
 // ---- items of slice s00c104d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kPi;     // 0x0157174c
-extern float gTwoPi;        // 0x0168d960 (dynamic-initialized)
+float gTwoPi = 0.0f;        // 0x0168d960 (dynamic-initialized)
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -782,8 +782,8 @@ struct TargetCreature {
 // ---- items of slice s00c1aad0 end
 
 // ---- items of slice s00c1d640 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gChargeScale;                                              // 0x01572058 (10.0)
-extern float gBoundScale;                                               // 0x01572054 (1.5)
+float gChargeScale = 10.0f;                                              // 0x01572058 (10.0)
+float gBoundScale = 1.5f;                                               // 0x01572054 (1.5)
 typedef unsigned int uint;
 struct UIntVector {
     uint* mpBegin;
@@ -1732,14 +1732,14 @@ public:
 // ---- items of slice s00c13340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char    gFlockEnabled;   // 0x0169e381
 extern float   gFlockScale;     // 0x0169e384
-extern float   gFlockX;         // 0x0169e388
+float gFlockX = 0.0f;         // 0x0169e388
 extern float   gFlockY;         // 0x0169e38c
-extern float   gFlockZ;         // 0x0169e390
-extern float   gHalfNeg;        // 0x01471064 (0.5f used as *0.5)
-extern float   gHoverMul;       // 0x01571730
-extern float   gAirMul;         // 0x01582fbc
-extern float   gFallbackRange;  // 0x01582f60
-extern float   gEps146a330;     // 0x0146a330 (1.5e-5)
+float gFlockZ = 0.0f;         // 0x0169e390
+float gHalfNeg = 0.5f;        // 0x01471064 (0.5f used as *0.5)
+float gHoverMul = 0.5f;       // 0x01571730
+float gAirMul = 1.0f;         // 0x01582fbc
+float gFallbackRange = 0.8f;  // 0x01582f60
+float gEps146a330 = 1.5258789e-05f;     // 0x0146a330 (1.5e-5)
 extern float   gZero1485378;    // 0x01485378 (0.0f cmp)
 extern float   gOne1485720;     // 0x01485720 (1.0f)
 extern float   gProp3f14;       // 0x013ec4b8 (1e-8 squared-length bias)
@@ -1948,11 +1948,11 @@ struct CCreature {
 // ---- items of slice s00c13340 end
 
 // ---- items of slice s00c15310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gF_1582e6c;       // 0x1582e6c
-extern float gF_1582e70;       // 0x1582e70
-extern float gF_169e280;       // 0x169e280
-extern float gF_169e284;       // 0x169e284
-extern float gF_168d910[];     // 0x168d910
+float gF_1582e6c = 1.0f;       // 0x1582e6c
+float gF_1582e70 = 2.0f;       // 0x1582e70
+float gF_169e280 = 0.0f;       // 0x169e280
+float gF_169e284 = 0.0f;       // 0x169e284
+float gF_168d910[1];     // 0x168d910
 typedef unsigned int   u32;
 typedef int            s32;
 typedef unsigned char  u8;
@@ -2346,7 +2346,7 @@ struct BodyEntry {
 // ---- items of slice s00c15310 end
 
 // ---- items of slice s00c17350 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t gBodyPartNames[16];  // 0x015716e8  four-character part names
+extern const uint32_t gBodyPartNames[16] = { 0x746f6f72, 0x6e697073, 0x74756f6d, 0x746f6f66, 0x68736162, 0x656b6f70, 0x68736c73, 0x746f6873, 0x6471696c, 0x6b63696b, 0x65746962, 0x70737267, 0x6e726163, 0x62726568, 0x73697664, 0x7369766e };  // 0x015716e8  four-character part names
 extern const float kEps;                   // 0x013ec4b8  (1e-8f)
 extern "C" uint32_t FUN_009b2340(uint32_t* out, uint32_t max, uint32_t model,
                                  void* query, int zero1, int zero2);   // 0x009b2340
@@ -2496,16 +2496,16 @@ extern const float kThree;         // 0x013eb95c
 extern float  gZeroVecX;           // 0x0168d910
 extern float  gZeroVecY;           // 0x0168d914
 extern float  gZeroVecZ;           // 0x0168d918
-extern bool   gB_1572050;          // 0x01572050
-extern bool   gB_1572051;          // 0x01572051
+bool gB_1572050 = true;          // 0x01572050
+bool gB_1572051 = true;          // 0x01572051
 extern bool   gB_169e381;          // 0x0169e381
 extern float  gF_169e384;          // 0x0169e384
 extern float  gF_169e388;          // 0x0169e388
-extern float  gF_169e38c;          // 0x0169e38c
+float gF_169e38c = 0.0f;          // 0x0169e38c
 extern float  gF_169e390;          // 0x0169e390
-extern float  gF_169e3b4;          // 0x0169e3b4
-extern float  gF_169e3b8;          // 0x0169e3b8
-extern float  gF_169e3bc;          // 0x0169e3bc
+float gF_169e3b4 = 0.0f;          // 0x0169e3b4
+float gF_169e3b8 = 0.0f;          // 0x0169e3b8
+float gF_169e3bc = 0.0f;          // 0x0169e3bc
 extern const char* gBodyPartsString; // 0x015716e8
 extern int gAbilityStatesAllocator;  // 0x013ebb38 (eastl allocator)
 extern const float kLeapRadiusScale; // 0x01582fd8
@@ -2806,8 +2806,8 @@ extern f64 DAT_01447a10;   // 0x01447a10
 extern const f32 _HK_REAL_ONE;   // 0x01485720
 extern const f32 _HK_REAL_ZERO;  // 0x01485378
 extern u8  DAT_0168d964;   // 0x0168d964
-extern f32 DAT_0168d988;   // 0x0168d988
-extern f32 DAT_0168d98c;   // 0x0168d98c
+f32 DAT_0168d988;   // 0x0168d988
+f32 DAT_0168d98c;   // 0x0168d98c
 extern f32 DAT_0168d990;   // 0x0168d990
 class cVObj {
 public:
@@ -3111,15 +3111,15 @@ extern "C" void          __cdecl FUN_00c29b00(void* p);           // 0x00c29b00
 extern wchar_t gEmptyString16[];        // 0x01667bac (eastl's empty 16-bit string)
 extern float   gField13f1cac;           // 0x013f1cac
 extern float   gHKRealOne;              // 0x01485720
-extern float   gField13ec5b4;           // 0x013ec5b4
+float gField13ec5b4 = 1000.0f;           // 0x013ec5b4
 extern float   gVecBe0;                 // 0x0168d910
-extern float   gVecBe4;                 // 0x0168d914
-extern float   gVecBe8;                 // 0x0168d918
-extern int     gField15716d4;           // 0x015716d4
-extern int     gField15716d8;           // 0x015716d8
-extern int     gField15716dc;           // 0x015716dc
-extern int     gField15716e0;           // 0x015716e0
-extern int     gField15716e4;           // 0x015716e4
+float gVecBe4 = 0.0f;                 // 0x0168d914
+float gVecBe8 = 0.0f;                 // 0x0168d918
+int gField15716d4 = 750;           // 0x015716d4
+int gField15716d8 = 0;           // 0x015716d8
+int gField15716dc = -1;           // 0x015716dc
+int gField15716e0 = 0;           // 0x015716e0
+int gField15716e4 = 1;           // 0x015716e4
 class cReleaseable {
 public:
     virtual void v00();
@@ -3243,7 +3243,7 @@ public:
         }
     }
 };
-extern cVector3Vector gVec168e81c;      // 0x0168e81c
+cVector3Vector gVec168e81c;      // 0x0168e81c
 class eastl_fixed_pool_base {
 public:
     void*   mpHead;    // +0x00
@@ -3617,7 +3617,7 @@ public:
 
 // ---- items of slice s00c22010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_kBodyParts;  // 0x015716e8
-extern uint8_t g_168D904; // 0x0168d904
+uint8_t g_168D904 = 0; // 0x0168d904
 #define PVN(n) virtual void pv##n();
 extern EA::Random::RandomLinearCongruential sMathRandom;  // 0x01601760
 int     FUN_009b2340_s00c2_2010(void* pOut, int nMax, void* pObj, void* pFlags, int, int);   // 0x009b2340
@@ -4073,10 +4073,10 @@ struct CSetId {
 
 // ---- items of slice s00c07480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(volatile long* target, long value);
-extern float kCharmThreshold;                       // 0x01582fe4
-extern float kCharmThresholdEpic;                   // 0x01582fe8
-extern float kCharmDuration;                        // 0x01582fec
-extern float kAvatarProvokeTime;                    // 0x01582f84
+float kCharmThreshold = 20.0f;                       // 0x01582fe4
+float kCharmThresholdEpic = 50.0f;                   // 0x01582fe8
+float kCharmDuration = 60.0f;                        // 0x01582fec
+float kAvatarProvokeTime = 20.0f;                    // 0x01582f84
 #pragma warning(disable: 4100)
 #pragma intrinsic(_InterlockedExchange)
 enum {
@@ -4556,10 +4556,10 @@ extern "C" float   FUN_00c033d0(void*);
 extern "C" void*   FUN_0059aed0(float*, void*, void*);
 extern "C" void*   FUN_00c035f0(void*);
 extern "C" int     FUN_00c02790(void*);
-extern float g_015d96b8;   // 0x015d96b8
+float g_015d96b8 = 0.0f;   // 0x015d96b8
 float gRandomScaleMin;   // 0x01687a54
 float gRandomScaleMax;   // 0x01687a58
-extern float g_01471064;   // 0x01471064
+float g_01471064 = 0.5f;   // 0x01471064
 float gCreatureHalfPi = 1.5707964f;           // 0x01571278
 float gCreatureAxisX[3] = {1.0f, 0.0f, 0.0f};   // 0x0157127c
 float gCreatureAxisY[3] = {0.0f, 1.0f, 0.0f};   // 0x01571288
@@ -4693,10 +4693,10 @@ struct CCM_s00c0_9410
 
 // ---- items of slice s00c11410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gF_150c8b8;        // 0x150c8b8  default sight cos threshold
-extern float gF_157174c;        // 0x157174c  half-turn angle (radians)
+float gF_157174c = 3.1415927f;        // 0x157174c  half-turn angle (radians)
 extern float gF_146a330;        // 0x146a330  max sight range
-extern float gF_13ec480;        // 0x13ec480  overhead-effect offset
-extern float gF_13ef74c;        // 0x13ef74c  body-effect part scale
+float gF_13ec480 = 0.2f;        // 0x13ec480  overhead-effect offset
+float gF_13ef74c = 0.15f;        // 0x13ef74c  body-effect part scale
 struct Vector3Ops {
     float x, y, z;
     Vector3Ops() {}
@@ -5144,7 +5144,7 @@ struct cCreatureBase_s00c1_2640 {
 
 // ---- items of slice s00c14350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gF_13eb1bc;         // 0x13eb1bc  duration for animation-mode 2
-extern uint32_t gSingleton168d900;  // 0x168d900
+uint32_t gSingleton168d900 = 0;  // 0x168d900
 struct Quaternion_s00c1_4350 {
     float x, y, z, w;
 };
@@ -14285,8 +14285,8 @@ uint Creature::ChooseAbility(AbilityMask* mask, Creature* target, float dist, bo
 #define PV16 PV8 PV8
 #define CHECK_OFFSET(T, m, off) typedef char PVCAT(check_, __COUNTER__)[offsetof(T, m) == (off) ? 1 : -1]
 namespace sl_s00c1_e460 {
-extern float g_1582ef0;      // 0x01582ef0 (attack range slack)
-extern float g_1582ef4;      // 0x01582ef4
+float g_1582ef0 = 0.15f;      // 0x01582ef0 (attack range slack)
+float g_1582ef4 = 10.0f;      // 0x01582ef4
 
 float __cdecl FUN_00d38a30(int nWhich, void* pCreature);            // 0x00d38a30
 float __cdecl FUN_00d99ac0(void* pA, void* pB, bool bFlags);        // 0x00d99ac0 (distance)

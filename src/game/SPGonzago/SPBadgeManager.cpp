@@ -364,7 +364,7 @@ extern "C" void SetNumberString(int v, int pad, wchar_t* buf, int len);       //
 extern "C" void WStr_Format(void* str, const wchar_t* fmt, ...);              // 0x41e050
 extern "C" void AppendFormatted(void* str, const wchar_t* fmt, ...);          // 0x4e0850
 typedef uint32_t uint32;
-extern ResourceKey kNullKey;   // 0x016d9fb4
+ResourceKey kNullKey;   // 0x016d9fb4
 struct Property_s00fe_5a20 {
     char pad0[8];
     int count;          // +8 (indirect arrays)

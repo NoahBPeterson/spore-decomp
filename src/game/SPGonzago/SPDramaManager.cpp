@@ -586,7 +586,7 @@ extern char RenameAllocator_013ebb38[];// 0x013ebb38 ("...EASTL/allocator.h")
 extern char RenameSimulator_013f09b4[];// 0x013f09b4 ("Simulator")
 typedef signed int     i32_s00d4_d5c0;
 extern u32  gDramaEventToBitArray[];   // 0x0147aef4 (indexed by drama-event type)
-extern u32  gspDramaManagerInstance;   // 0x0169e43c
+u32 gspDramaManagerInstance = 0;   // 0x0169e43c
 extern u8   gDefaultVariant_015d1164[];// 0x015d1164 default property variant
 typedef void* (__thiscall *StreamGetFn)(void* self);
 typedef bool  (__thiscall *StreamTickFn)(void* self);

@@ -687,7 +687,7 @@ struct cBattle {
 };
 }
 namespace SP {
-extern uint32_t kPlaceUberTurretID;                       // 0x16922ac
+uint32_t kPlaceUberTurretID = 0;                       // 0x16922ac
 }
 namespace SP {
 }
@@ -745,13 +745,13 @@ namespace SP {
 extern Vec3_s00c5_d640  gDefaultVec3;        // 0x01691fc8
 }
 namespace SP {
-extern float gFloat_01473c70;     // 0x01473c70  (10.0f)
+float gFloat_01473c70 = 10.0f;     // 0x01473c70  (10.0f)
 }
 namespace SP {
-extern float gFloat_013ec5b4;     // 0x013ec5b4  (1000.0f)
+float gFloat_013ec5b4 = 1000.0f;     // 0x013ec5b4  (1000.0f)
 }
 namespace SP {
-extern float gFloat_013f9428;     // 0x013f9428  (0.001f)
+float gFloat_013f9428 = 0.001f;     // 0x013f9428  (0.001f)
 }
 namespace SP {
 extern int   gGameDataTag;        // 0x018ebadc

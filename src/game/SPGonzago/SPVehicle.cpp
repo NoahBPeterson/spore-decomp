@@ -26,8 +26,8 @@ extern "C" void FUN_00cd44e0();
 extern float  g_1485720;                               // 0x01485720 (1.0f)
 extern float  g_13ec4b8;                               // 0x013ec4b8 (1e-08)
 extern float  g_1485548;                               // 0x01485548 (1.5f)
-extern float  g_1474a84;                               // 0x01474a84 (0.0375f)
-extern float  g_157c70c;                               // 0x0157c70c
+float g_1474a84 = 0.0375f;                               // 0x01474a84 (0.0375f)
+float g_157c70c = 15.0f;                               // 0x0157c70c
 float kStimulusMaxDuration = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
 extern void*  g_1699ab8;                               // 0x01699ab8
 extern char   g_1654c10, g_1654c04;                    // 0x01654c10 / 0x01654c04
@@ -515,7 +515,7 @@ extern const float kTwo;                    // 0x01470f1c
 extern const float kHalf;                   // 0x01471064
 extern const float kRealOne;                // 0x01485720
 extern const uint32_t kRadiusTable1[];      // 0x01474a28
-extern const uint32_t kRadiusTable2[];      // 0x014749ec
+extern const uint32_t kRadiusTable2[15] = { 0x7d433fad, 0x8f963dcb, 0x441cd3e6, 0x9ad7d4aa, 0x1f2a25b6, 0x449c040f, 0xf670aa43, 0x2a5147a9, 0x1a4e0708, 0xc0b74287, 0xc0b74287, 0xc0b74287, 0, 0, 0 };      // 0x014749ec
 struct Float3 { float x, y, z; };
 struct Vt05 {
 virtual void v00();
@@ -1205,13 +1205,13 @@ struct cOwner {
 // ---- items of slice s00ca3f20 end
 
 // ---- items of slice s00ca46c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_RateA;       // 0x0169a274 (base rate; x2 or x4)
+float g_RateA = 0.0f;       // 0x0169a274 (base rate; x2 or x4)
 extern float g_RateB;       // 0x0169a278
 extern float g_RateC;       // 0x0169a27c
-extern float g_TwoPiA;      // 0x0169a280
-extern float g_PiA;         // 0x0157c728
-extern float g_TwoPiB;      // 0x0157c710
-extern float g_PiB;         // 0x01474998
+float g_TwoPiA = 0.0f;      // 0x0169a280
+float g_PiA = 3.1415927f;         // 0x0157c728
+float g_TwoPiB = 6.2831855f;      // 0x0157c710
+float g_PiB = 3.1415927f;         // 0x01474998
 struct Vector3_s00ca_46c0 {
     float x, y, z;
     Vector3_s00ca_46c0() {}
@@ -1219,7 +1219,7 @@ struct Vector3_s00ca_46c0 {
 };
 extern Vector3_s00ca_46c0 g_AxisYaw;   // 0x0169a28c
 extern Vector3_s00ca_46c0 g_AxisPitch; // 0x0169a298
-extern Vector3_s00ca_46c0 g_AxisRoll;  // 0x0169a2a4
+Vector3_s00ca_46c0 g_AxisRoll;  // 0x0169a2a4
 float __cdecl SignedAngle(const Vector3_s00ca_46c0* a, const Vector3_s00ca_46c0* b, const Vector3_s00ca_46c0* axis);   // 0x0069b760
 float __cdecl ApproachAngle(float current, float target, float step);                 // 0x0069b840
 Vector3_s00ca_46c0* __cdecl RotateByQuat(Vector3_s00ca_46c0* out, const Vector3_s00ca_46c0* v, const Quaternion* q);   // 0x0059aed0
@@ -1294,9 +1294,9 @@ __forceinline void RotateAbout(Quaternion& cur, const Vector3_s00ca_46c0& axis, 
 extern const float kQuarterPi;   // 0x0157c720
 extern const float kTwoPi;       // 0x0157c710
 extern const float kPiB;         // 0x01474998
-extern float gTurnRateScale;     // 0x0157c708 (1.0f)
-extern float gPitchRate;           // 0x0169a278
-extern float gRollRate;          // 0x0169a27c
+float gTurnRateScale = 1.0f;     // 0x0157c708 (1.0f)
+float gPitchRate = 0.0f;           // 0x0169a278
+float gRollRate = 0.0f;          // 0x0169a27c
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -1514,14 +1514,14 @@ static inline Vector3_s00ca_5b10 RejectFrom_s00ca_5b10(const Vector3_s00ca_5b10&
 // ---- items of slice s00ca6630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl atexit(void (__cdecl*)(void));
 Vector3 gVehicleInvalidPosition;
-extern float g_1400a58;         // 0x01400a58
-extern unsigned int g_list_a_flags;     // 0x01699adc
-extern int g_list_a_data[3];            // 0x01699ac8
+float g_1400a58 = 128.0f;         // 0x01400a58
+unsigned int g_list_a_flags = 0;     // 0x01699adc
+int g_list_a_data[3];            // 0x01699ac8
 extern int g_list_a_alt;                // 0x0169a104
-extern unsigned int g_list_b_flags;     // 0x01699af8
+unsigned int g_list_b_flags = 0;     // 0x01699af8
 extern void* g_list_b_cell;             // 0x01699ae0
-extern void* g_list_b_zero;             // 0x01699af0
-extern void* g_list_b_result;           // 0x01699af4
+void* g_list_b_zero = 0;             // 0x01699af0
+void* g_list_b_result = 0;           // 0x01699af4
 struct ExtObj {
     void __thiscall ClearCreature();                    // 0x00ca0430
     void __thiscall SetModelKey(void* key);             // 0x00c88810
@@ -1654,8 +1654,8 @@ struct MessageBasicRC5 {
     char pad3c[4];
 };
 extern "C" const uint32_t g_1474b10[];   // 0x01474b10 per-mode recorder events
-extern "C" const uint32_t g_1474b04[];   // 0x01474b04
-extern "C" const uint32_t g_1474af8[];   // 0x01474af8
+extern "C" const uint32_t g_1474b04[3] = { 0x62ee3e31, 0xec819b9e, 0x44d0a08d };   // 0x01474b04
+extern "C" const uint32_t g_1474af8[3] = { 0xe55c7abc, 0x59c4c383, 0x915b9388 };   // 0x01474af8
 struct Self6ff0 {
     char pad34[0x34];
     ObjectAt508 mSub34;     // +0x34
@@ -1686,8 +1686,8 @@ extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);        
 extern "C" char  __cdecl FUN_00ac8050(void* archive, int key, void* elem);                             // 0x00ac8050 read list element
 extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
-extern float g_01473c70;   // 0x01473c70
-extern float g_013ef568;   // 0x013ef568
+float g_01473c70 = 10.0f;   // 0x01473c70
+float g_013ef568 = 0.33f;   // 0x013ef568
 extern float g_01485720;   // 0x01485720  _HK_REAL_ONE
 extern float g_01470f1c;   // 0x01470f1c
 extern float g_013eb1bc;   // 0x013eb1bc
@@ -2350,7 +2350,7 @@ struct SimSingleton {
     SimSingleton();                                             // 0x00dc7d70
     SimList* GetObjects();                                      // 0x00ad2800
 };
-extern SimSingleton* gSimSingleton;                             // 0x01699ab8
+SimSingleton* gSimSingleton = 0;                             // 0x01699ab8
 struct CivStrategy;
 CivStrategy* GetCivStrategy();                                  // 0x00cf74c0
 struct MemberVec { void** mBegin; void** mEnd; };
@@ -2620,7 +2620,7 @@ struct Vector3_s00ca_ded0 {
     }
 };
 inline Vector3_s00ca_ded0 operator*(const Vector3_s00ca_ded0& a, float s) { return Vector3_s00ca_ded0(a.x * s, a.y * s, a.z * s); }
-extern Vector3_s00ca_ded0 kZeroVector_s00ca_ded0;         // 0x0169A37C (0, 0, 0)
+Vector3_s00ca_ded0 kZeroVector_s00ca_ded0;         // 0x0169A37C (0, 0, 0)
 struct cCreatureFlyer {
     uint32_t pad00[0x34 / 4];
     cLocomotiveObject mLocomotion;                    // +0x34
@@ -2662,8 +2662,8 @@ public:
 // ---- items of slice s00caded0 end
 
 // ---- items of slice s00cb02f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kFlyAlignThreshold;            // 0x0157D33C (0.97)
-extern float kFlyLiftRate;                  // 0x0157D338 (2.0)
+float kFlyAlignThreshold = 0.97f;            // 0x0157D33C (0.97)
+float kFlyLiftRate = 2.0f;                  // 0x0157D338 (2.0)
 extern float kPI;                           // 0x0157D2E8
 extern float kTwoPI;                        // 0x0169A3F8
 #pragma pack(push, 4)
@@ -2841,9 +2841,9 @@ extern "C" Ht g_157d30c;
 // ---- items of slice s00cb1110 end
 
 // ---- items of slice s00cb2f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_157d340;
+float g_157d340 = 2.0f;
 Vector3 gVehiclePathInvalidPosition;
-extern float g_147510c;
+float g_147510c = 3.402823466e+38f;
 struct VObj { void** vt; };
 typedef void*  (__thiscall *FnVp1i)(void*, int);
 typedef float* (__thiscall *FnVp0p)(void*);

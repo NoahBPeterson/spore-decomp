@@ -337,8 +337,8 @@ struct Matrix3 {
     Matrix3(const Matrix3& o);
 };
 extern u32     g_bucketSentinel; // 0x0154df28  static empty bucket array
-extern Matrix3 g_mtx_16c4b98;    // 0x016c4b98  default orientation
-void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+Matrix3 g_mtx_16c4b98;    // 0x016c4b98  default orientation
+void* operator new(unsigned int, const char*, int, int, int, int);
 void  operator delete(void*);
 void  operator delete[](void*);
 extern void          Start3dSoundByName(u32, u32, float, float, float);  // 0x00571f80

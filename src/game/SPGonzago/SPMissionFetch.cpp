@@ -462,7 +462,7 @@ struct Vec3 {
     Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
 };
 struct Key_s00c5_4110  { uint32_t a, b, c; };
-extern Vec3 gDefaultPos;   // 0x016907c8
+Vec3 gDefaultPos;   // 0x016907c8
 extern Key_s00c5_4110  gNullKey;      // 0x016907d4
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAlloc;

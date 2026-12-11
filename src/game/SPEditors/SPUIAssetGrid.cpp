@@ -500,7 +500,7 @@ struct GridEntry_s0065_0630 {
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* lpPerformanceCount);
 unsigned int g_layoutKeyId = 0x41464100;                                      // 0x01525e7c
 extern const char g_assetViewName[];                                    // 0x013f6b3c
-extern const unsigned int g_msgIds[3];                                  // 0x013ffaec
+extern const unsigned int g_msgIds[3] = { 0xd4937185, 0xd4937186, 0xd43aca3c };                                  // 0x013ffaec
 struct EntryView_s0065_15a0 : EntryPrimary, IRefCount {};   // IRefCount at +0x10
 struct EntryData_s0065_15a0 : IRefCount {};
 template <typename T>

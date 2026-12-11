@@ -309,10 +309,10 @@ static inline const Vec3* GetPos(SpatialSub* s) { return (const Vec3*)((VFP)((*(
 // ---- items of slice s00bf0be0 end
 
 // ---- items of slice s00bf1ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int  g_civStarCountScale; // 0x0169cb64
+extern "C" int g_civStarCountScale = 0; // 0x0169cb64
 extern "C" int  g_cityHousingDiv;    // 0x0169c088
 extern "C" int  DAT_0167a60c;        // 0x0167a60c  Simulator::SimSingleton*
-extern "C" char DAT_0145f924[];      // 0x0145f924  "Simulator/SimSingleton"
+extern "C" char DAT_0145f924[] = "Simulator/SimSingleton";      // 0x0145f924  "Simulator/SimSingleton"
 extern "C" int  g_specialtyTable[];  // 0x01469298  int[?][3]
 typedef unsigned char byte;
 typedef unsigned int  uint;
@@ -556,8 +556,8 @@ struct StarTreeOps
 
 // ---- items of slice s00bf2ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float DAT_0168c514;      // 0x0168c514
-extern "C" float DAT_0168c518;      // 0x0168c518
-extern "C" float DAT_0168c51c;      // 0x0168c51c
+extern "C" float DAT_0168c518 = 0.0f;      // 0x0168c518
+extern "C" float DAT_0168c51c = 0.0f;      // 0x0168c51c
 extern "C" int   DAT_018ea2cc;      // 0x018ea2cc
 extern "C" short DAT_0145ba48[];    // 0x0145ba48  L"EA::ResourceMan::Key"
 extern "C" char  DAT_013f6254;      // 0x013f6254  empty wchar buffer
@@ -1277,7 +1277,7 @@ struct PlanetMdl_s00bf_b020 {
     int GetContinent(Vec3* p);                       // 0x00b88590 (ret 4)
 };
 extern Rand sMathRandom_s00bf_b020;               // 0x01601760
-extern Vec3 g_ZeroVec;                 // 0x0168c514
+Vec3 g_ZeroVec;                 // 0x0168c514
 struct Game;
 struct PairVec_s00bf_b020 { Game** begin; Game** end; };
 struct NounMgr_s00bf_b020 { PairVec_s00bf_b020* GetEmpires(); };         // 0x00b25ca0
@@ -1347,7 +1347,7 @@ struct Civ_s00bf_b020
 
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int  Lookup_c9e6d0(int specialty, int zero);   // cdecl
-extern int gStrategyTable[];                   // 0x01469284
+int gStrategyTable[5] = { -752113232, 1197296100, -717118344, -792220257, -1698150596 };                   // 0x01469284
 struct Color4 { float r, g, b, a; };
 struct Triple {
     uint32_t a, b, c;
@@ -1569,10 +1569,10 @@ typedef float (*GetFloat)(void*);
 // ---- items of slice s00bfd9f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_1601760[16];                                   // 0x1601760 sMathRandom RNG object
 extern float g_168cb6c;                                          // 0x168cb6c
-extern float g_168cb70;                                          // 0x168cb70
-extern float g_168cb74;                                          // 0x168cb74
+float g_168cb70 = 0.0f;                                          // 0x168cb70
+float g_168cb74 = 0.0f;                                          // 0x168cb74
 extern unsigned char g_168d12c[64];                              // 0x168d12c identity matrix source
-extern unsigned char g_168d181;                                  // 0x168d181
+unsigned char g_168d181 = 0;                                  // 0x168d181
 extern float g_13ec4d0;                                          // 0x13ec4d0
 float gPhaseAdvanceRate;
 extern float g_14007f4;                                          // 0x14007f4

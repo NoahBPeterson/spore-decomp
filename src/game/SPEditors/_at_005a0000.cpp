@@ -187,10 +187,10 @@ namespace SP {
 struct cSPMatrix3 { float m[9]; cSPMatrix3() {} cSPMatrix3(const cSPMatrix3&); void Assign(const cSPMatrix3&); };  // 0x0041cb40
 }
 namespace SP {
-extern cSPVector3 gSpineOffset;   // 0x015e7e34
+cSPVector3 gSpineOffset;   // 0x015e7e34
 }
 namespace SP {
-extern cSPMatrix3 gSpineOrient;   // 0x015e7f64
+cSPMatrix3 gSpineOrient;   // 0x015e7f64
 }
 namespace SP {
 struct cSPBBTransform {
@@ -272,7 +272,7 @@ public:
 };
 }
 namespace SP {
-extern cSPVector3 gGeneralAxis;          // 0x015e7abc
+cSPVector3 gGeneralAxis;          // 0x015e7abc
 }
 namespace SP {
 extern float gAxisZero;                  // 0x01485378

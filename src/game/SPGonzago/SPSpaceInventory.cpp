@@ -185,7 +185,7 @@ struct ResourceKey {
     uint32_t mTypeID;
     uint32_t mGroupID;
 };
-extern ResourceKey kDefaultItemID;               // 0x01694cc4
+ResourceKey kDefaultItemID;               // 0x01694cc4
 extern ResourceKey kCargoPanelID;                // 0x01579eb0
 struct VObj174 {
     virtual void        AddRef();   // 0x00

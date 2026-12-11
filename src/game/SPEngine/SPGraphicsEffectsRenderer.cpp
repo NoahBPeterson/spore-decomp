@@ -566,7 +566,7 @@ extern void   f6ddef0(int);
 extern void   f777ae0(int, int, int);
 extern void   f7789d0();
 extern void   f7a3e60(int, int);
-extern float  g1533c74;
+float g1533c74 = 3.402823466e+38f;
 extern float  g1471064;
 extern float  g1470f1c;     // 0x01470f1c
 extern float  g1533c98;
@@ -824,11 +824,11 @@ unsigned g_samplerB = 0;           // 0x016f9534
 extern unsigned g_renderDirty;        // 0x016fa38c
 extern unsigned g_renderDirty2;       // 0x016fa39c
 int g_s0 = 0;  // 0x016f9fe0
-    extern int g_s1; // 0x016f9fdc
-    extern int g_s2; // 0x016f9fe4
-    extern int g_s3; // 0x016fa018
-    extern int g_s4; // 0x016fa014
-    extern int g_s5; // 0x016fa01c
+    int g_s1 = 0; // 0x016f9fdc
+    int g_s2 = 0; // 0x016f9fe4
+    int g_s3 = 0; // 0x016fa018
+    int g_s4 = 0; // 0x016fa014
+    int g_s5 = 0; // 0x016fa01c
 extern int g_s6;  // 0x016f9238
 int g_fogType = 0;                 // 0x016f9f7c
 extern int g_r250, g_r410;            // 0x016f9250, 0x016f9410
@@ -6255,7 +6255,7 @@ void Effects0B90::Pass2(unsigned flags, Region** pr, int arg)
     (*pr)->EndUpdate();
 }
 
-extern int g_16f96a0;                 // 0x016f96a0
+int g_16f96a0 = 0;                 // 0x016f96a0
 extern Ident4x4_006eae40 g_16fa4f0;   // 0x016fa4f0 identity-style transform used by the particle passes
 extern "C" void FUN_006ec7c0(P8* first, P8* last, unsigned char cmp);   // 0x006ec7c0 sort
 

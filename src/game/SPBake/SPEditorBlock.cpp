@@ -1018,7 +1018,7 @@ public:
 // ---- items of slice s0043d690 end
 
 // ---- items of slice s0043e3f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_15d257c;
+float g_15d257c = 0.0f;
 namespace eastl {
 template<class T> struct vector_s0043_e3f0 {
     T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator;
@@ -3207,7 +3207,7 @@ bool FUN_004a7e60(Blk_s0044_bcf0* b);             // 0x004a7e60
 // ---- items of slice s0044bcf0 end
 
 // ---- items of slice s0044d4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_TwoPi;                           // 0x015d2470 (runtime constant)
+float g_TwoPi = 0.0f;                           // 0x015d2470 (runtime constant)
 struct V3_s0044_d4f0 { float x, y, z; V3_s0044_d4f0& operator=(const V3_s0044_d4f0& o) { x = o.x; y = o.y; z = o.z; return *this; } };
 struct Vec3_s0044_d4f0 {
     float x, y, z;
@@ -3237,7 +3237,7 @@ struct V4;
 V4 PlaneFromPointNormal(const Vec3_s0044_d4f0& p, const Vec3_s0044_d4f0& n);   // 0x0044e510
 float PlaneEval(const V4& plane, const Vec3_s0044_d4f0& p);         // 0x0044e5d0
 bool IntersectRayPlane(const Vec3_s0044_d4f0& o, const Vec3_s0044_d4f0& d, const V4& plane, float* t);   // 0x0044e640
-extern Vec3_s0044_d4f0 g_Axis;                             // 0x015d23a8
+Vec3_s0044_d4f0 g_Axis;                             // 0x015d23a8
 Vec3_s0044_d4f0 operator-(const Vec3_s0044_d4f0& a, const Vec3_s0044_d4f0& b);   // 0x0041db10
 Vec3_s0044_d4f0 operator+(const Vec3_s0044_d4f0& a, const Vec3_s0044_d4f0& b);   // 0x0041dc10
 Vec3_s0044_d4f0 operator*(const Vec3_s0044_d4f0& v, const float& s);  // 0x0041dca0
@@ -4444,13 +4444,13 @@ struct SoundParameterMap {  // eastl::map<uint32_t, vector<pair<uint32_t, cSPEdi
 };
 }
 namespace SP {
-extern uint32_t kModelSignModifierHandleID;  // 0x015d25b0
+uint32_t kModelSignModifierHandleID = 0;  // 0x015d25b0
 }
 namespace SP {
-extern uint32_t kLimbTypeHandleID;           // 0x015d2180
+uint32_t kLimbTypeHandleID = 0;           // 0x015d2180
 }
 namespace SP {
-extern uint32_t kMuscleScaleHandleID;        // 0x015d22a4
+uint32_t kMuscleScaleHandleID = 0;        // 0x015d22a4
 }
 namespace SP {
 class cSPEditorBlock_s0044_7150 {

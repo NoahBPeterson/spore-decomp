@@ -585,7 +585,7 @@ struct ListAnchor
     void Ctor();                        // 0x00fecb20
     void Add(tRecentMission* v);        // 0x00fecfc0
 };
-extern Key kZeroKey;                    // 0x016dac78 (zero-initialized Key constant)
+Key kZeroKey;                    // 0x016dac78 (zero-initialized Key constant)
 uint32_t kMinusOne = 0xffffffff;              // 0x014948cc (0xffffffff constant)
 struct RecentNode { void* mpNext; void* mpPrev; tRecentMission mValue; };
 void GameData_cd7d10();  // 0x00cd7d10

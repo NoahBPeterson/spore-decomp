@@ -278,10 +278,10 @@ int          __cdecl GetUniverseContext();               // 0x1021080
 void         __fastcall Helper_fc3f00(RefObj* o);        // 0xfc3f00 (thiscall)
 extern PropList* g_Props;                                // 0x15fd918
 extern RefObj*   g_Lighting;                             // 0x167ea54
-extern Registered* g_Gonzago;                            // 0x167ea58
-extern u32_s00b3_5300 g_a;                                          // 0x167e9f8
-extern u32_s00b3_5300 g_b;                                          // 0x167e9fc
-extern u32_s00b3_5300 g_c;                                          // 0x167ea00
+Registered* g_Gonzago = 0;                            // 0x167ea58
+u32_s00b3_5300 g_a;                                          // 0x167e9f8
+u32_s00b3_5300 g_b;                                          // 0x167e9fc
+u32_s00b3_5300 g_c;                                          // 0x167ea00
 static inline void AssignRef(RefObj*& dst, RefObj* src) {
     RefObj* old = dst;
     if (src != old) {

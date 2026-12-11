@@ -711,7 +711,7 @@ struct KeyTree
 };
 struct ResMgr { uint32_t pad[0x3c / 4]; KeyTree tree; };
 extern ResMgr* g_resMgr;                                               // [0x016a1344]
-extern uint g_nextKey;                                                 // [0x016a0c60]
+uint g_nextKey;                                                 // [0x016a0c60]
 static __declspec(noinline) void SplitKey(const Key* k, Key* a, Key* b)
 {
     if (GetKeyUtil()->IsValid(k))
@@ -747,7 +747,7 @@ virtual void v24();
     virtual void Find(uint hash, int zero, IEff** out);                // +0x2c (ret 0xc)
 };
 struct StrRange { const wchar_t* mpBegin; const wchar_t* mpEnd; };
-extern StrRange g_effectName;                                          // 0x016a109c
+StrRange g_effectName;                                          // 0x016a109c
 struct Stopwatch                                                       // 0x18 bytes
 {
     void SetUnits(int u);                                              // 0x0093a1a0 (ret 4)
@@ -872,7 +872,7 @@ struct Boid_s00dd_be40                                                          
 };
 extern Vec3_s00dd_be40 g_v0b0c;                                                   // 0x016a0b0c
 extern Vec3_s00dd_be40 g_v0ba4;                                                   // 0x016a0ba4
-extern Vec3_s00dd_be40 g_axis;                                                    // 0x016a0c3c
+Vec3_s00dd_be40 g_axis;                                                    // 0x016a0c3c
 static __declspec(noinline) Vec3_s00dd_be40* RandomOffset(Vec3_s00dd_be40* out)
 {
     static float range = k_range50;
@@ -938,7 +938,7 @@ template <class T> struct SPVec4
         }
     }
 };
-extern SPVec4<Boid_s00dd_be40*> g_scanList;                         // 0x016a0c64 (scratch list rebuilt each step)
+SPVec4<Boid_s00dd_be40*> g_scanList;                         // 0x016a0c64 (scratch list rebuilt each step)
 void FUN_013c5f50();                                     // 0x013c5f50 (scratch-list teardown)
 struct ObjA_s00dd_be40
 {
@@ -1146,14 +1146,14 @@ struct IPropertyManager_s00dd_cdc0 {
     virtual bool GetPropertyList(uint32_t id, uint32_t group, IRef** out);   // +0x2c
 };
 bool GetPropertyAsUint32Array(IRef* list, uint32_t id, int* count, uint32_t** data);   // 0x006a0840
-extern NameVec gNames0bb0;           // 0x016a0bb0
-extern NameVec gNames0bc4;           // 0x016a0bc4
-extern NameVec gNames0bd8;           // 0x016a0bd8
-extern NameVec gNames0bec;           // 0x016a0bec
+NameVec gNames0bb0;           // 0x016a0bb0
+NameVec gNames0bc4;           // 0x016a0bc4
+NameVec gNames0bd8;           // 0x016a0bd8
+NameVec gNames0bec;           // 0x016a0bec
 extern NameVec gNames0c00;           // 0x016a0c00
-extern NameVec gNames0c14;           // 0x016a0c14
-extern NameVec gNames0c28;           // 0x016a0c28
-extern ValueVec gValues0b90; // 0x016a0b90
+NameVec gNames0c14;           // 0x016a0c14
+NameVec gNames0c28;           // 0x016a0c28
+ValueVec gValues0b90; // 0x016a0b90
 struct cModelSetup {
     uint32_t pad0[0x14 / 4];
     AutoRef<IModel> mModelC;         // +0x14
@@ -1282,16 +1282,16 @@ extern uint8_t gInterfaceVtable[0x40];
 extern "C" char g_0147dae8[];
 extern "C" char g_0147dad8[];
 extern "C" char g_0147dad4[];
-extern float gViewTargetX;                                        // 0x016a10c0
-extern float gViewTargetY;                                        // 0x016a10bc
-extern float gViewSpeedX;                                         // 0x015a300c
-extern float gViewSpeedY;                                         // 0x015a3010
-extern float gViewAlpha;                                          // 0x015a30a4
-extern float gViewBeta;                                           // 0x015a30ac
-extern float gViewRatioNum;                                       // 0x015a30a8
-extern float gViewRatioDen;                                       // 0x015a3024
-extern float gInterfaceDamping;                                   // 0x015a3064
-extern int gInterfaceCameraTimer;                                 // 0x015a3060
+float gViewTargetX = 0.0f;                                        // 0x016a10c0
+float gViewTargetY = 0.0f;                                        // 0x016a10bc
+float gViewSpeedX = 0.5f;                                         // 0x015a300c
+float gViewSpeedY = 5.0f;                                         // 0x015a3010
+float gViewAlpha = 0.0f;                                          // 0x015a30a4
+float gViewBeta = 0.0f;                                           // 0x015a30ac
+float gViewRatioNum = 0.0f;                                       // 0x015a30a8
+float gViewRatioDen = 2.0f;                                       // 0x015a3024
+float gInterfaceDamping = 0.0f;                                   // 0x015a3064
+int gInterfaceCameraTimer = 0;                                 // 0x015a3060
 void* MessageServer();   // 0x0067dcc0
 void ResetCameraNotifier(uint32_t nMode);
 void InterpolateGlobals(float fAlpha);

@@ -1345,11 +1345,11 @@ void FUN_0107f530(PtrArray* a, int elemSize);
 
 // ---- items of slice s010a8b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kP1;       // 0x01485378   0.0f
-extern float kP2;       // 0x014a2394   1.1920929e-07f  (FLT_EPSILON)
+float kP2 = 1.1920929e-07f;       // 0x014a2394   1.1920929e-07f  (FLT_EPSILON)
 extern float kP3;       // 0x01485720   1.0f
-extern float kP4;       // 0x013f9428   0.001f
-extern float kP5;       // 0x01471064   0.5f
-extern float kNegTiny;  // 0x013ef56c  -0.001f
+float kP4 = 0.001f;       // 0x013f9428   0.001f
+float kP5 = 0.5f;       // 0x01471064   0.5f
+float kNegTiny = -0.001f;  // 0x013ef56c  -0.001f
 struct Vec4
 {
     float x, y, z, w;
@@ -1412,7 +1412,7 @@ extern "C" void f010a8cf0(void*);                            // 0x010a8cf0
 extern "C" void f010a8cb0(void*);                            // 0x010a8cb0
 extern "C" void f010a90b0(void*, void*, void*, void*);       // 0x010a90b0
 extern "C" void f010a9580(void*, void*, int, void*, void*);  // 0x010a9580
-extern float g_14a23a4;                                      // 1.1920929e-07f
+float g_14a23a4 = 1.1920929e-07f;                                      // 1.1920929e-07f
 static inline float M(int p, int off) { return *(float*)(p + off); }
 struct hk1Lin2AngJacobian {
     char pad[0x30];
@@ -1885,7 +1885,7 @@ struct hkWorldCallbackUtil_s0109_f870
 	static void fireIslandActivated(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_f870* i);    // 0x0109F300
 	static void fireIslandDeactivated(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_f870* i);  // 0x0109F450
 };
-extern hkVector4_s0109_f870 g_hkVector4Zero;                                              // 0x016E42D0 (static zero vector, set up elsewhere)
+hkVector4_s0109_f870 g_hkVector4Zero;                                              // 0x016E42D0 (static zero vector, set up elsewhere)
 struct hkWorldOperationUtil
 {
 	static hkConstraintInstance_s0109_f870* addConstraintImmediately(hkWorld_s0109_f870* world, hkConstraintInstance_s0109_f870* constraint, int fireCallbacks);   // 0x0109F930

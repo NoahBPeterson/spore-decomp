@@ -1019,3 +1019,66 @@ void InitVisualizedTribeAttributes()
     ADD_TRIBE(1, "mInUseMembers", 0x0510dd18, 0x04, PTR_ATTR(Read_00ce26c0, Write_00aca730, Validate_00b6f860, ToXml_00c6c390))
 }
 }  // namespace Simulator
+
+// @ 0x004af210
+namespace SP {
+bool GetPropertyAsUint32(const cPropertyList* list, uint32_t id, uint32_t* result)
+{
+    if (list != 0) {
+        int pad;  // unused; keeps the original frame layout
+        const EA::Variant* pProp;
+        if (list->GetProperty(id, &pProp) != 0) {
+            if (pProp->mTypeId == EA::Variant::kTypeUint32) {
+                *result = *pProp->GetUint32();
+                return true;
+            }
+        }
+    }
+    return false;
+}
+}  // namespace SP
+
+// @ 0x006a08b0
+namespace SP {
+bool GetPropertyAsFloatArray(const cPropertyList* list, uint32_t id, int* count, float** values)
+{
+    // The retail code reuses the list pointer as the out-parameter that receives the property.
+    const EA::Variant*& pProp = (const EA::Variant*&)list;
+    if (list && list->GetProperty(id, &pProp) && pProp->mTypeId == EA::Variant::kTypeFloat && (pProp->mFlags & EA::Variant::kfCArray)) {
+        *count = (pProp->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? pProp->mPointer.mElementCount : 1;
+        *values = (pProp->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? (float*)pProp->mPointer.mpData : (pProp->mTypeId ? (float*)pProp : 0);
+        return true;
+    }
+    return false;
+}
+}  // namespace SP
+
+// @ 0x006a0990
+namespace SP {
+bool GetPropertyAsVector3Array(const cPropertyList* list, uint32_t id, int* count, float** values)
+{
+    // The retail code reuses the list pointer as the out-parameter that receives the property.
+    const EA::Variant*& pProp = (const EA::Variant*&)list;
+    if (list && list->GetProperty(id, &pProp) && pProp->mTypeId == 0x31 && (pProp->mFlags & EA::Variant::kfCArray)) {
+        *count = (pProp->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? pProp->mPointer.mElementCount : 1;
+        *values = (pProp->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? (float*)pProp->mPointer.mpData : (pProp->mTypeId ? (float*)pProp : 0);
+        return true;
+    }
+    return false;
+}
+}  // namespace SP
+
+// @ 0x006a07d0
+namespace SP {
+bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count, int** values)
+{
+    // The retail code reuses the list pointer as the out-parameter that receives the property.
+    const EA::Variant*& pProp = (const EA::Variant*&)list;
+    if (list && list->GetProperty(id, &pProp) && pProp->mTypeId == EA::Variant::kTypeInt32 && (pProp->mFlags & EA::Variant::kfCArray)) {
+        *count = (pProp->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? pProp->mPointer.mElementCount : 1;
+        *values = (pProp->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? (int*)pProp->mPointer.mpData : (pProp->mTypeId ? (int*)pProp : 0);
+        return true;
+    }
+    return false;
+}
+}  // namespace SP

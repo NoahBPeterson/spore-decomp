@@ -40,7 +40,7 @@ struct WString {
     void AppendRange(const wchar_t* first, const wchar_t* last);     // 0x00429580
     void PushBackChar(wchar_t c);                                    // 0x004f6510
 };
-extern "C" char g_143e404[];
+extern "C" char g_143e404[] = " \t\n\rGetModuleFileNameW";
 struct WStringVector {
     int pad0;
     WString* mpEnd;

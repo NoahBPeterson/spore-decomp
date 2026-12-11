@@ -1714,8 +1714,8 @@ void __fastcall cSPPlayMode_dtor(void* self)
 
 // ---- HandleMessage (0x0062b5c0): the IHandler sub-object of cSPPlayMode (this + 8) -------------------------
 extern const wchar_t kFmt_013f5c04[];     // 0x013f5c04
-extern const wchar_t kFmt_013fe12c[];     // 0x013fe12c
-extern const wchar_t kStr_013fe144[];     // 0x013fe144
+extern const wchar_t kFmt_013fe12c[] = L" %s";     // 0x013fe12c
+extern const wchar_t kStr_013fe144[] = L"***";     // 0x013fe144
 extern const wchar_t kStr_013ec468[];     // 0x013ec468
 extern wchar_t gEmptyWStr_01667bac[];     // 0x01667bac the shared empty string
 extern "C" void* __cdecl FUN_0041e050(void* out, const wchar_t* fmt, ...);   // 0x0041e050 WStr_Format

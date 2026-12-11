@@ -353,23 +353,23 @@ struct FragRec {
 
 extern unsigned int g_shaderDataDirty[];   // 0x016f89f8
 extern void* g_shaderFns[];                // 0x016fa604
-extern ShaderMgr* g_shaderMgr;             // 0x01619760
-extern ShaderDef** g_shaderDefsBegin;      // 0x01619878
+ShaderMgr* g_shaderMgr = 0;             // 0x01619760
+ShaderDef** g_shaderDefsBegin = 0;      // 0x01619878
 ShaderDef** g_shaderDefsEnd = 0;        // 0x0161987c
 extern int g_psMax;                        // 0x015345b0
 bool g_psFlag = true;                      // 0x015345ac
 uint32_t g_tick = 0;                    // 0x016f8cf8
-extern PSTable g_psTable;                  // 0x016198a0
+PSTable g_psTable;                  // 0x016198a0
 PSEntry* g_curPS = 0;                   // 0x01619760
-extern StackAllocView g_stackAlloc;        // 0x0161fda4
+StackAllocView g_stackAlloc;        // 0x0161fda4
 extern D3DDevice* g_device;                // 0x016f89d0
 IPixelShader* g_activePS = 0;           // 0x016f89cc
 extern IntVec g_vecA;                      // 0x01619878
-extern IntVec g_vecB;                      // 0x0161988c
-extern void* g_shader;                     // 0x016f6568
+IntVec g_vecB;                      // 0x0161988c
+void* g_shader = 0;                     // 0x016f6568
 extern unsigned int g_softStateUpdated;    // 0x016f9110
 unsigned int g_softStateDelta = 0;      // 0x016f8af8
-extern unsigned int g_rasterDelta;         // 0x016f8b00
+unsigned int g_rasterDelta = 0;         // 0x016f8b00
 extern unsigned char g_uvMapping[];        // 0x016f85b4
 TexTable* g_texTable = 0;               // 0x016f6ddc
 extern void* g_shaderData[];               // 0x016f65a8

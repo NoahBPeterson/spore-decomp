@@ -76,7 +76,7 @@ public:
 };
 }
 namespace SP {
-extern cSPVector3 gSymmetryPlaneNormal;  // 0x015e7a68
+cSPVector3 gSymmetryPlaneNormal;  // 0x015e7a68
 }
 namespace SP {
 class cISPEditorBadnessCalculator {

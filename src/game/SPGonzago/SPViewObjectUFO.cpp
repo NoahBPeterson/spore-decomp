@@ -13,8 +13,8 @@
 #include "SP/cSpatialObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern int32_t gkSpaceEffects[16];               // 0x016c6340
-extern int32_t gkPlanetEffects[16];              // 0x016c6380
+int32_t gkSpaceEffects[16];               // 0x016c6340
+int32_t gkPlanetEffects[16];              // 0x016c6380
 #include <math.h>
 #include "SP/cViewer.h"
 #include "EA/ResourceMan/Manager.h"
@@ -813,7 +813,7 @@ struct cSPMissionEradicate
 // ---- items of slice s00e97bf0 end
 
 // ---- items of slice s00e9a7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kRadarTimerHandlers[2];                            // 0x01486fb0
+extern const uint32_t kRadarTimerHandlers[2] = { 0x604c6f4, 0x6834927 };                            // 0x01486fb0
 extern const uint32_t kUfoDefaultKeyGroup;                               // 0x015a8b3c
 extern const char kEastlAllocatorFile[];                                 // 0x013ebb38
 #pragma warning(disable: 4100 4355)

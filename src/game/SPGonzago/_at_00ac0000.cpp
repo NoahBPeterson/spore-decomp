@@ -11,7 +11,7 @@ extern "C" char g_145a164[];
 extern "C" char g_145a184[];
 extern "C" char g_1566000[];
 extern "C" char g_1459be5[];   // "Interaction History:\n"
-extern "C" char g_1459bd0[];   // ""
+extern "C" char g_1459bd0[] = "Interaction History:\n";   // ""
 extern "C" char g_15661a8[];
 
 #include "EA/IO/StreamAdapter.h"

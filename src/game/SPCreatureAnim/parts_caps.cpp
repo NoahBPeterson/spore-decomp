@@ -32,11 +32,11 @@ extern void   operator delete[](void* p);                                       
 extern __declspec(noreturn) void __stdcall CxxThrowException(void* a, void* b);                 // 0x011e0912
 extern void*  g_TI_cError;                                                            // 0x014f9174
 extern char   g_emptyStr[];                                                           // 0x01667bac
-extern float  g_ThresholdLimit;                                                       // 0x01550b84
-extern void*  g_CapabilitiesVec;                                                      // 0x0166c070
-extern void*  g_CapabilityNameMap;                                                    // 0x0166c074
-extern void*  g_DeformBlocksMap;                                                      // 0x0166c078
-extern void*  g_CapabilityExtraMap;                                                   // 0x0166c080
+float g_ThresholdLimit = -0.1f;                                                       // 0x01550b84
+void* g_CapabilitiesVec = 0;                                                      // 0x0166c070
+void* g_CapabilityNameMap = 0;                                                    // 0x0166c074
+void* g_DeformBlocksMap = 0;                                                      // 0x0166c078
+void* g_CapabilityExtraMap = 0;                                                   // 0x0166c080
 extern void   ElemDestroy3(void* a, void* b, void* c);                                // 0x009fc390
 extern void*  CopyBackwardElem(void* first, void* last, void* result);                // 0x009fca70
 bool g_registered = false;                                                           // 0x0166cbd0

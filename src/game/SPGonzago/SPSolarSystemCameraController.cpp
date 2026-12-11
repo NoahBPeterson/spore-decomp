@@ -137,11 +137,11 @@ extern f32 g16dd39c;
 extern f32 g16dd3a0;
 extern f32 g16dd3a4;
 extern f32 g16dd3a8;
-extern f32 g16dd3e8;
-extern f32 g16dd3ec;
-extern f32 g16dd3f8;
-extern f32 g16dd414;
-extern f32 g16dd418;
+f32 g16dd3e8;
+f32 g16dd3ec;
+f32 g16dd3f8;
+f32 g16dd414;
+f32 g16dd418;
 extern f32 g16dd434;
 extern u8  g16dd3fc;
 extern u8  g16dd441;
@@ -413,39 +413,39 @@ extern float g_016dd34c;
 extern float g_016dd350;
 extern float g_016dd354;
 extern float g_016dd358;
-extern float g_016dd35c;
-extern float g_016dd360;
-extern float g_016dd364;
-extern float g_016dd368;
+float g_016dd35c = 0.0f;
+float g_016dd360 = 0.0f;
+float g_016dd364 = 0.0f;
+float g_016dd368 = 0.0f;
 extern float g_016dd378;
 extern float g_016dd37c;
-extern bool g_016dd388;
-extern bool g_016dd389;
-extern bool g_016dd38a;
-extern bool g_016dd38b;
-extern float g_016dd38c;
-extern float g_016dd390;
-extern float g_016dd394;
-extern float g_016dd398;
-extern float g_016dd39c;
-extern float g_016dd3a0;
-extern float g_016dd3a4;
-extern float g_016dd3a8;
+bool g_016dd388 = false;
+bool g_016dd389 = false;
+bool g_016dd38a = false;
+bool g_016dd38b = false;
+float g_016dd38c = 0.0f;
+float g_016dd390 = 0.0f;
+float g_016dd394 = 0.0f;
+float g_016dd398 = 0.0f;
+float g_016dd39c = 0.0f;
+float g_016dd3a0 = 0.0f;
+float g_016dd3a4 = 0.0f;
+float g_016dd3a8 = 0.0f;
 extern float g_016dd3bc;
 extern float g_016dd3c0;
-extern float g_016dd3d4;
-extern float g_016dd3d8;
-extern float g_016dd3dc;
-extern float g_016dd3f0;
-extern float g_016dd3f4;
+float g_016dd3d4 = 0.0f;
+float g_016dd3d8 = 0.0f;
+float g_016dd3dc = 0.0f;
+float g_016dd3f0 = 0.0f;
+float g_016dd3f4 = 0.0f;
 extern float g_016dd3f8;
 extern bool g_016dd3fc;
-extern bool g_016dd3fe;
+bool g_016dd3fe = false;
 extern bool g_016dd3ff;
-extern float g_016dd400;
-extern float g_016dd404;
-extern float g_016dd408;
-extern float g_016dd40c;
+float g_016dd400 = 0.0f;
+float g_016dd404 = 0.0f;
+float g_016dd408 = 0.0f;
+float g_016dd40c = 0.0f;
 extern float g_016dd414;
 extern float g_016dd418;
 extern float g_016dd41c;
@@ -947,7 +947,7 @@ EffectGameTimeManager* EffectGameTimeManagerFn();   // 0x00b3d380
 // ---- items of slice s01019f50 end
 
 // ---- items of slice s0101aea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_015b6da0;
+float DAT_015b6da0 = 0.1f;
 extern float DAT_015b6da8, DAT_01495390, DAT_01495394, DAT_01485720;
 extern float DAT_013f4fd0, DAT_013fdf1c, DAT_013f89b8, DAT_013f9428, DAT_01470f1c;
 extern float DAT_013eb1bc, DAT_013f0e84;
@@ -1157,61 +1157,61 @@ namespace SP {
 void BuildCameraMatrix(const Vector3* target, const Vector3* eye, const Vector3* up, float* out16);      // 0x01043580
 }
 namespace SP {
-extern float gCamK3d0;   // 0x016dd3d0
+float gCamK3d0 = 0.0f;   // 0x016dd3d0
 }
 namespace SP {
-extern float gCamK3b4;   // 0x016dd3b4
+float gCamK3b4 = 0.0f;   // 0x016dd3b4
 }
 namespace SP {
-extern float gCamK384;   // 0x016dd384
+float gCamK384 = 0.0f;   // 0x016dd384
 }
 namespace SP {
-extern float gCamK374;   // 0x016dd374
+float gCamK374 = 0.0f;   // 0x016dd374
 }
 namespace SP {
-extern float gCamK43c;   // 0x016dd43c
+float gCamK43c = 0.0f;   // 0x016dd43c
 }
 namespace SP {
-extern float gCamK438;   // 0x016dd438
+float gCamK438 = 0.0f;   // 0x016dd438
 }
 namespace SP {
-extern float gCamK434;   // 0x016dd434
+float gCamK434 = 0.0f;   // 0x016dd434
 }
 namespace SP {
-extern float gCamK354;   // 0x016dd354
+float gCamK354 = 0.0f;   // 0x016dd354
 }
 namespace SP {
-extern float gCamK358;   // 0x016dd358
+float gCamK358 = 0.0f;   // 0x016dd358
 }
 namespace SP {
-extern float gCamK350;   // 0x016dd350
+float gCamK350 = 0.0f;   // 0x016dd350
 }
 namespace SP {
-extern float gCamK34c;   // 0x016dd34c
+float gCamK34c = 0.0f;   // 0x016dd34c
 }
 namespace SP {
-extern float gCamK3b8;   // 0x016dd3b8
+float gCamK3b8 = 0.0f;   // 0x016dd3b8
 }
 namespace SP {
-extern float gCamK3bc;   // 0x016dd3bc
+float gCamK3bc = 0.0f;   // 0x016dd3bc
 }
 namespace SP {
-extern float gCamK3c0;   // 0x016dd3c0
+float gCamK3c0 = 0.0f;   // 0x016dd3c0
 }
 namespace SP {
-extern float gCamK378;   // 0x016dd378
+float gCamK378 = 0.0f;   // 0x016dd378
 }
 namespace SP {
-extern float gCamK37c;   // 0x016dd37c
+float gCamK37c = 0.0f;   // 0x016dd37c
 }
 namespace SP {
-extern float gCamK3cc;   // 0x016dd3cc
+float gCamK3cc = 0.0f;   // 0x016dd3cc
 }
 namespace SP {
-extern float gCamQuarterPi; // 0x015b6dd0 (pi/4, default vertical camera angle)
+float gCamQuarterPi = 0.7853982f; // 0x015b6dd0 (pi/4, default vertical camera angle)
 }
 namespace SP {
-extern float gCamK380;   // 0x016dd380
+float gCamK380 = 0.0f;   // 0x016dd380
 }
 namespace SP {
 extern float gCamK444;   // 0x016dd444
@@ -1223,37 +1223,37 @@ namespace SP {
 extern float gCamK44c;   // 0x016dd44c
 }
 namespace SP {
-extern float gCamK430;   // 0x016dd430
+float gCamK430 = 0.0f;   // 0x016dd430
 }
 namespace SP {
-extern float gCamK424;   // 0x016dd424
+float gCamK424 = 0.0f;   // 0x016dd424
 }
 namespace SP {
-extern float gCamK42c;   // 0x016dd42c
+float gCamK42c = 0.0f;   // 0x016dd42c
 }
 namespace SP {
-extern float gCamK420;   // 0x016dd420
+float gCamK420 = 0.0f;   // 0x016dd420
 }
 namespace SP {
-extern float gCamK428;   // 0x016dd428
+float gCamK428 = 0.0f;   // 0x016dd428
 }
 namespace SP {
-extern float gCamK41c;   // 0x016dd41c
+float gCamK41c = 0.0f;   // 0x016dd41c
 }
 namespace SP {
-extern float gCamPhase;  // 0x016dda7c
+float gCamPhase = 0.0f;  // 0x016dda7c
 }
 namespace SP {
-extern float gCamC1;     // 0x015b6db8
+float gCamC1 = 1.0f;     // 0x015b6db8
 }
 namespace SP {
-extern float gCamC2;     // 0x015b6db4
+float gCamC2 = 0.01f;     // 0x015b6db4
 }
 namespace SP {
-extern float gCamMinZoom; // 0x015b6db0
+float gCamMinZoom = 400.0f; // 0x015b6db0
 }
 namespace SP {
-extern bool gCamShake;   // 0x015b6dac
+bool gCamShake = true;   // 0x015b6dac
 }
 namespace SP {
 extern const Vector3 kCamUp;  // 0x015b6df4
@@ -1350,13 +1350,13 @@ static inline Vec3_s0101_c780 Cross3(const Vec3_s0101_c780& a, const Vec3_s0101_
 }
 }
 namespace SP {
-extern float g_1477fbc;  // 0x1477fbc (200.0f)
+float g_1477fbc = 200.0f;  // 0x1477fbc (200.0f)
 }
 namespace SP {
 extern float g_13eb1bc;  // 0x13eb1bc (-1.0f, the card's "g_zero" label is wrong)
 }
 namespace SP {
-extern float g_15b6dbc;  // 0x15b6dbc (solar min-zoom rate)
+float g_15b6dbc = 0.3f;  // 0x15b6dbc (solar min-zoom rate)
 }
 namespace SP {
 struct cPlanetModel_s0101_c780 {

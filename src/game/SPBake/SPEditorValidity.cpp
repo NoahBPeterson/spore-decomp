@@ -503,7 +503,7 @@ uint32_t sValidityVersion = 0;          // 0x015da6e0
 }
 namespace SP {
 namespace EditorValidity {
-extern ValidityBits sBits784;              // 0x015da784
+ValidityBits sBits784;              // 0x015da784
 }
 }
 namespace SP {
@@ -528,12 +528,12 @@ extern ValidityBits sBitsb94;              // 0x015dab94
 }
 namespace SP {
 namespace EditorValidity {
-extern ValidityBits sBitsa40;              // 0x015daa40
+ValidityBits sBitsa40;              // 0x015daa40
 }
 }
 namespace SP {
 namespace EditorValidity {
-extern ValidityBits sBits7ec;              // 0x015da7ec
+ValidityBits sBits7ec;              // 0x015da7ec
 }
 }
 namespace SP {
@@ -765,7 +765,7 @@ struct Elem16Vec {
 struct Elem16Map {
     Elem16Vec& operator[](const uint32_t& key);      // @ 0x004f6720
 };
-extern Elem16Map g_AllowedParts;                     // 0x015da884
+Elem16Map g_AllowedParts;                     // 0x015da884
 inline Elem16_s004e_f880* FindElem(Elem16_s004e_f880* first, Elem16_s004e_f880* last, PartPtr value) {
     while (first != last && !(*first == value))
         ++first;
@@ -803,7 +803,7 @@ struct BlockKeyElemVec {
 struct BlockKeyMap {
     BlockKeyElemVec& operator[](const uint32_t& key);   // @ 0x004f6720
 };
-extern BlockKeyMap g_BlockKeys;      // 0x015da960
+BlockKeyMap g_BlockKeys;      // 0x015da960
 inline BlockKeyElem* FindBlockKey(BlockKeyElem* first, BlockKeyElem* last, BlockKey value) {
     while (first != last && !first->Matches(value))
         ++first;
@@ -1138,7 +1138,7 @@ struct cEditorResource {
     void* GetName();                                         // @ 0x414e10 (returns mName)
 };
 extern SP::cPropertyList_s004f_3de0* sAppProperties_s004f_3de0;                    // 0x15fd918
-extern uint32_t kMinBlockCount;                              // 0x15da6e0
+uint32_t kMinBlockCount = 0;                              // 0x15da6e0
 namespace SP {
 struct cSPEditorModelValidity_s004f_3de0 {
     enum eValidityTests {

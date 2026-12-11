@@ -175,7 +175,7 @@ namespace SP {
 static const float kThree2 = 0.3f;        // 0x13eb8c8  (0.3)
 }
 namespace SP {
-extern unsigned gU_15840fc;        // 0x15840fc
+unsigned gU_15840fc = 0x81d12704;        // 0x15840fc
 }
 namespace SP {
 bool SLEEP_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, unsigned a3, int* st, int, float dt);

@@ -372,10 +372,10 @@ struct PopupCalls {                                                             
 };
 struct UIMgrCalls { bool FUN_00e3b390(int kind, int a, int b); };                   // 0x00e3b390 HandleMessage (thiscall, ret 12)
 extern "C" UIMgrCalls* __cdecl UIMgr_00b3d410();                                       // 0x00b3d410 (global getter, ignores pushed arguments)
-extern uint8_t DAT_015a5a85;                                // 0x015a5a85 (used in a goto function)
+uint8_t DAT_015a5a85 = 1;                                // 0x015a5a85 (used in a goto function)
 struct TimelineItemColor { float r, g, b; };
 TimelineItemColor gDefaultTimelineItemColor = { 1.0f, 1.0f, 1.0f };
-extern int     DAT_015a5b30;                                // 0x015a5b30
+int DAT_015a5b30 = 1111900416;                                // 0x015a5b30
 typedef unsigned int uintptr_t;
 struct Object_s00e4_5760 {
     virtual int  AddRef();                 // +0x00 0x00432a50
@@ -534,10 +534,10 @@ extern "C" void* PTR_AddRef_014823a8;   // 0x14823a8
 extern "C" void* PTR_FUN_01482398;      // 0x1482398
 extern "C" void* PTR_AddRef_013ec458;   // 0x13ec458
 extern "C" void* PTR_AddRef_013eb938;   // 0x13eb938
-extern "C" float  DAT_013f4fd0;         // 0x13f4fd0
-extern "C" float  DAT_013f6a30;         // 0x13f6a30
+extern "C" float DAT_013f4fd0 = 4.2949673e+09f;         // 0x13f4fd0
+extern "C" float DAT_013f6a30 = 0.008f;         // 0x13f6a30
 extern "C" float  DAT_01485720;         // 0x1485720
-extern "C" float  DAT_01471064;         // 0x1471064
+extern "C" float DAT_01471064 = 0.5f;         // 0x1471064
 extern "C" unsigned short gEmptyString16;       // 0x1667bac
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char  u8;

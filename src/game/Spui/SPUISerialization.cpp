@@ -17,7 +17,7 @@ using EA::IO::IStream;
 using EA::Allocator::StackAllocator;
 
 // ---- items of slice s00829bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned short g_abWord;   // 0x141a154
+unsigned short g_abWord = 0;   // 0x141a154
 struct Node { Node* pNext; uint32_t e; uint32_t f; };
 struct Cursor {
   char pad0[4];

@@ -869,13 +869,13 @@ public:
 // ---- items of slice s00bf1ba0 end
 
 // ---- items of slice s0100a7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float         g_13ec5b4;     // 0x013ec5b4
+float g_13ec5b4 = 1000.0f;     // 0x013ec5b4
 extern float         g_1495390;     // 0x01495390
-extern float         g_16dc100;     // 0x016dc100
-extern float         g_16dc104;     // 0x016dc104
-extern float         g_16dc108;     // 0x016dc108
+float g_16dc100 = 0.0f;     // 0x016dc100
+float g_16dc104 = 0.0f;     // 0x016dc104
+float g_16dc108 = 0.0f;     // 0x016dc108
 extern float         g_1485720;     // 0x01485720
-extern float         g_16dc6f0[9];  // 0x016dc6f0
+float g_16dc6f0[9];  // 0x016dc6f0
 extern const uint8_t g_16dc714[16]; // 0x016dc714
 extern char          g_1667bac;     // 0x01667bac (shared empty string)
 extern char          g_1667bad;     // 0x01667bad
@@ -1113,12 +1113,12 @@ struct CSporeSim {
 
 // ---- items of slice s0100b430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gSimulatorUniverse;                                        // 0x015b????
-extern float gUFOBlend;                                                 // 0x015b68c4
-extern float gUFORange;                                                 // 0x015b68c0
-extern float gUFOGlide;                                                 // 0x015b68bc
-extern float gUFOPlaneA;                                                // 0x015b64d0
-extern float gUFOPlaneB;                                                // 0x015b64d4
-extern float gUFOPlaneC;                                                // 0x015b64d8
+float gUFOBlend = 0.2f;                                                 // 0x015b68c4
+float gUFORange = 0.03f;                                                 // 0x015b68c0
+float gUFOGlide = 0.01f;                                                 // 0x015b68bc
+float gUFOPlaneA = 0.0f;                                                // 0x015b64d0
+float gUFOPlaneB = 0.0f;                                                // 0x015b64d4
+float gUFOPlaneC = 1.0f;                                                // 0x015b64d8
 struct cVector3 {
     float x;                                                            // 0x00
     float y;                                                            // 0x04
@@ -1588,8 +1588,8 @@ struct ElementVector {
 // ---- items of slice s01009c60 end
 
 // ---- items of slice s01009df0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float gfTimeBias;                     // 0x01495390
-extern "C" float gfSpawnScale;                   // 0x013f9428
+extern "C" float gfTimeBias = 1.5258789e-05f;                     // 0x01495390
+extern "C" float gfSpawnScale = 0.001f;                   // 0x013f9428
 typedef int i32;
 struct cApp {
     u8 mPad00[0x48];

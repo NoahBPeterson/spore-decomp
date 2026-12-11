@@ -2540,3 +2540,15 @@ bool cAuthManager_s0060_87b0::HandleUIMessage(EA::UTFWin::IWindow_s0060_87b0* pW
   return false;
 }
 }}  // namespace SP::Pollen
+
+// @ 0x00607a60
+namespace SP {
+namespace Pollen {
+IAuthManager* AuthManager()
+{
+    if (gServiceRegistry)
+        return gServiceRegistry->Get(0x7201461);
+    return 0;
+}
+}
+}

@@ -1004,7 +1004,7 @@ struct RandomLinearCongruential_s00c5_8920 {
 };
 RandomLinearCongruential_s00c5_8920 gRandom;                   // 0x01601760
 extern Vec3 gDefaultPosition;                       // 0x016919b8 (old spelling, still used by 0x00c59240)
-extern Vec3 gDeliveryItemDefaultPosition;                       // 0x016919b8
+Vec3 gDeliveryItemDefaultPosition;                       // 0x016919b8
 extern f32  gNegTen;                                // 0x013f561c
 struct tStarSearchCriteria {
     u32   mAcceptableStarTypes;         // +0x00  0x1ff1

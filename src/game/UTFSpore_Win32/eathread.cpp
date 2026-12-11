@@ -26,7 +26,7 @@ struct ThreadGroup {
     void AddRemoveThread(HANDLE h, char bAdd);  // 0x00921BC0
 };
 
-extern ThreadGroup g_ThreadGroup;
+ThreadGroup g_ThreadGroup;
 unsigned long g_ThreadTlsIndex = 0xffffffff;   // 0x0154DF38
 
 }  // namespace Thread

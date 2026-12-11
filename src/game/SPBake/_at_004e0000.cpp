@@ -287,9 +287,9 @@ struct EntryOwner_s004e_7990 {
 // ---- items of slice s004e7990 end
 
 // ---- items of slice s004e88a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float    g_015da588; // 0x015da588
-extern float    g_015da58c; // 0x015da58c
-extern float    g_015da590; // 0x015da590
+float g_015da588 = 0.0f; // 0x015da588
+float g_015da58c = 0.0f; // 0x015da58c
+float g_015da590 = 0.0f; // 0x015da590
 struct Key5 {
     int m0, m1, m2, m3, m4;
 };

@@ -69,7 +69,7 @@ extern void* g_vtbl_ContentValidator;
 extern void* g_vtbl_PaintTheme0;
 extern void* g_vtbl_PaintTheme1;
 extern cSPColorRGB gDefaultSkinColor;       // 0x015d6b98
-extern cSPColorRGB gDefaultSkinResetColor;  // 0x015d6e2c
+cSPColorRGB gDefaultSkinResetColor;  // 0x015d6e2c
 uint32_t gPropListType = 0;              // 0x015d6cc8
 static const char kEditorAllocName[] = "Editor";       // 0x013eb430
 uint32_t gRegionMaskGroupId = 0;         // 0x015d6f64
@@ -419,7 +419,7 @@ struct EditorValidityBits { uint32_t words[4]; };
 struct EditorResourceValidity {
     EditorValidityBits* GetValidity(EditorValidityBits* out, bool stopOnFirstFailure); // 0x004babe0
 };
-extern EditorValidityBits gDefaultValidityTests;                                       // 0x015da860
+EditorValidityBits gDefaultValidityTests;                                       // 0x015da860
 EditorValidityBits* __cdecl CalculateEditorValidity(EditorValidityBits* out, EditorResourceValidity* resource,
     EditorValidityBits tests, bool stopOnFirstFailure);                                // 0x004f3de0
 

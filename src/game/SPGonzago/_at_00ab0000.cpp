@@ -16,11 +16,11 @@ namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 // unnamed retail callees and globals (address in the comment)
 extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
 extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
-extern bool g_bStackReady;          // 0x0167a1b5
-extern char g_szStackHeader[];      // 0x01459b54 "Interaction Stack:\n"
+bool g_bStackReady = false;          // 0x0167a1b5
+char g_szStackHeader[] = "Interaction Stack:\n";      // 0x01459b54 "Interaction Stack:\n"
 extern char g_szEmptyText[];        // 0x01459b67 ""
-extern char g_szPtrLine[];          // 0x01459b40 "%s (ptr 0x%08x)\n"
-extern char g_szDots[];             // 0x01459b38 "... \n"
+char g_szPtrLine[] = "%s (ptr 0x%08x)\n";          // 0x01459b40 "%s (ptr 0x%08x)\n"
+char g_szDots[] = "... \n";             // 0x01459b38 "... \n"
 void __cdecl FUN_005f9450(void* pString, const char* pFormat, ...);  // 0x005f9450 append_sprintf
 
 // eastl::basic_string<char>::assign(first, last) as retail's out-of-line copy

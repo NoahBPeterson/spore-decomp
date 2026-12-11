@@ -1,0 +1,1 @@
+slices/s00d2eda0/s00d2eda0.cpp  ?OnMessage@TargetHolder@@QAEXHI@Z  00d2eda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

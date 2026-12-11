@@ -804,3 +804,74 @@ __declspec(noinline) void cViewerOps::CopyFromViewer(cViewerOps* src)
     d->m_recipViewWindow.y = 1.0f / vy;
     UpdateTransformsInternal();
 }
+
+// Render-state globals the viewer teardown resets (names by address; roles from the code below).
+extern cShaderDataRenderType* g_16f6dac;  // 0x016f6dac the bound shader-data render type
+extern int g_16f8a38;                     // 0x016f8a38 soft-state dirty flags
+extern int g_16f9110;                     // 0x016f9110 soft-state dirty flags
+void __cdecl EASTL_deallocate(void*);     // 0x00f47380
+void __cdecl FUN_00f47410(void*);         // 0x00f47410 (frees a Camera)
+
+// @ 0x007c3ba0
+bool SP::cViewer::Shutdown()
+{
+    if (mShaderDataRT != 0) {
+        if (g_16f6dac == mShaderDataRT) {
+            g_16f8a38 = g_16f8a38 | 2;
+            g_16f9110 = g_16f9110 | 8;
+            g_16f6dac = 0;
+        }
+        EASTL_deallocate(mShaderDataRT);
+        mShaderDataRT = 0;
+    }
+    if (mCamera != 0) {
+        FUN_00f47410(mCamera);
+        mCamera = 0;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x007c3c10
+void SP::cViewer::EndUpdate() const
+{
+    mCamera->EndUpdate();
+}
+
+// @ 0x007c3c20
+void SP::cViewer::SetClearColor(cSPColorRGBA const& color)
+{
+    mClearColor = color;
+}
+
+// @ 0x007c3c50
+void SP::cViewer::Clear(unsigned int clearFlags) const
+{
+    int flags = 0;
+    if ((clearFlags & kClearColor) != 0)
+        flags = kClearColor;
+    if ((clearFlags & kClearZ) != 0)
+        flags = flags | kClearZ;
+    if ((clearFlags & kClearStencil) != 0)
+        flags = flags | kClearStencil;
+    mCamera->Clear((RwRGBARealTag const*)&mClearColor, flags);
+}
+
+// @ 0x007c3cb0
+void SP::cViewer::SetRaster(rw::graphics::Raster* raster)
+{
+    mCamera->m_raster[0] = raster;
+}
+
+// @ 0x007c3cc0
+void SP::cViewer::SetDepthRaster(rw::graphics::Raster* raster)
+{
+    mCamera->m_zbuffer = raster;
+}
+
+// @ 0x007c3ce0
+void SP::cViewer::SetRenderType(int renderType, int variation)
+{
+    mRenderType = renderType;
+    mRenderTypeVariation = variation;
+}

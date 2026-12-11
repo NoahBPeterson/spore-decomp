@@ -414,7 +414,7 @@ struct FixedAllocator
 {
     bool AddCore(void* pCore, unsigned size);            // 0x00926650 (ret 8)
 };
-extern FixedAllocator g_tagAllocator;                    // [0x016c69f4]
+FixedAllocator g_tagAllocator;                    // [0x016c69f4]
 struct TagNode
 {
     uint32_t pad00[5];                                   // +0x00 (parent/child/colour)

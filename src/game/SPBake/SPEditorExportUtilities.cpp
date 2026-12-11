@@ -251,7 +251,7 @@ extern const char kPrimCountDiv[];                 // 0x0140cf90
 extern const char kBuildTag[];                     // 0x015d4034
 static const float gMaterialParam = 8.0f;                       // 0x013eeda0
 extern bool gUseAltModelKey;                       // 0x015d3c30
-extern unsigned char gGlobalExportFlag;            // 0x015d3c30
+unsigned char gGlobalExportFlag = 0;            // 0x015d3c30
 extern wchar_t gEmptyWideStr;                      // 0x01667bac
 extern char gEmptyNarrowStr[];                     // 0x01667bac
 static const float kMatDefaultGloss = 1.0f;                     // 0x01485720 (1.0f)
@@ -1010,7 +1010,7 @@ struct CapabilityEntry {
     unsigned flags;
 };
 extern CapabilityEntry gCapabilityNameTable[];     // 0x0150c050
-extern int gCapabilityNameCount;                   // 0x013ec430
+int gCapabilityNameCount = 91;                   // 0x013ec430
 static const char kUnknownCapabilityName[] = "unknown";        // 0x013eecec
 extern "C" CapabilityEntry* LowerBound12(CapabilityEntry* start, CapabilityEntry* end, const void* key, unsigned char flag); // 0x00422430
 extern "C" void FeedbackLookupName(void* p);       // 0x009fc0f0
