@@ -780,9 +780,10 @@ float __fastcall FUN_00ff35f0(ImageModifier* ecx_this, void* edx, const float* p
 // @ 0x00ff3810
 ImageModifier* __fastcall FUN_00ff3810(ImageModifier* ecx_this, void* edx, cCubeImage* pImage, float fA, float fB)
 {
-    ecx_this->mpVtbl1 = (void*)g_13ef094;
-    ecx_this->mField08 = 0;
     float lo = g_1440738;
+    void** vt = &ecx_this->mpVtbl1;
+    *vt = (void*)g_13ef094;
+    ecx_this->mField08 = 0;
     ecx_this->mMinX = lo;
     ecx_this->mMinY = lo;
     ecx_this->mMinZ = lo;

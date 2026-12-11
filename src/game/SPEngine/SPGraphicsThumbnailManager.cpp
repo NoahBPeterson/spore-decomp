@@ -4963,10 +4963,13 @@ void ThumbD::Run6980(int a, int b, int c, int d)
 // @ 0x007b6a90
 void ItemList2::Fn(int a, int b, int c, int d)
 {
+    IItem**& first = begin;
     if (begin != end) {
-        int n = end - begin;
+        IItem** p = first;
+        _ReadWriteBarrier();
+        int n = *(IItem** volatile*)&end - p;
         for (unsigned i = 0; i < (unsigned)n; i++) {
-            IItem* item = begin[i];
+            IItem* item = first[i];
             IOut* out = (IOut*)item->Get();
             out->Run(a, b, c, d);
         }

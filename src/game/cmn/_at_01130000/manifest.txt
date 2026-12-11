@@ -10,3 +10,4 @@
 ../src/game/cmn/_at_01130000.cpp  ?F_0113fec0@@YAXH@Z  0113fec0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?FUN_01133a80@Collection@@QAEXPAUCollNode@@@Z  01133a80  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?F_0113f1d0@@YAHHHHPAHH@Z  0113f1d0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?FUN_01132fe0@@YAHPAE@Z  01132fe0  /O2 /MD /Gy /TP /Isrc/game/include

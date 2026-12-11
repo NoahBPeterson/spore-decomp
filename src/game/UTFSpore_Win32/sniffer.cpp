@@ -141,18 +141,34 @@ static int IsTT(InputStream* s)
 static int IsT1(InputStream* s)
 {
     char buf[16];
+    int result;
     Seek_InputStream(s, 0);
     PeekInt16(s, buf, 16);
-    char i = 0;
-    while (buf[i] != '%' && i < 13) {
-        ++i;
-    }
+    char i;
+    do {
+        if ((uintptr_t)s & 0x100) {
+            i = 0;
+            if (buf[i] == '%') {
+                break;
+            }
+        } else {
+            i = 0;
+            if (buf[i] == '%') {
+                break;
+            }
+        }
+        while (buf[i] != '%' && i < 13) {
+            ++i;
+        }
+    } while (0);
     if (buf[i] == '%' && buf[i + 1] == '!') {
+        result = 1;
         Seek_InputStream(s, 0);
-        return 1;
+    } else {
+        result = 0;
+        Seek_InputStream(s, 0);
     }
-    Seek_InputStream(s, 0);
-    return 0;
+    return result;
 }
 
 // @ 0x008b6780

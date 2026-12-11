@@ -1362,20 +1362,21 @@ void cPropertyList::EraseRule(int key)
     int* a = (int*)this;
     Rule* p = (Rule*)a[0x134 / 4];
     Rule* end = (Rule*)a[0x138 / 4];
-    for (; p != end; p++)
-        if (*(int*)p == key)
-            break;
-    if (p == end)
-        return;
-    Rule* q = p + 1;
-    if (q < end) {
-        do {
-            *p = *q;
-            p++;
-            q++;
-        } while (q != end);
+    for (; p != end; ++p) {
+        if (*(int*)p == key) {
+            Rule** rules = (Rule**)&m134;
+            Rule* last = rules[1];
+            Rule* q = p + 1;
+            if (q < rules[1]) {
+                do {
+                    *(q - 1) = *q;
+                    ++q;
+                } while (q != last);
+            }
+            a[0x138 / 4] -= 0x2c;
+            return;
+        }
     }
-    a[0x138 / 4] -= 0x2c;
 }
 
 // @ 0x00b8e830
