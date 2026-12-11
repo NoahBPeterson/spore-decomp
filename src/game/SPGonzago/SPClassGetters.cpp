@@ -81,3 +81,21 @@ EA::Text::LineLayout& EA::Text::Typesetter::GetLineLayout()
 SP::cStringTokenTranslator::cStringTokenTranslator() : EA::RefCountVTemplate<int>(0)
 {
 }
+
+// @ 0x01030e10
+unsigned int SP::cSPMission::GetMissionID() const
+{
+    return mMissionID;
+}
+
+// @ 0x00c45ce0
+SP::cPlanet* SP::cSPMission::GetSourcePlanet() const
+{
+    return mpSourcePlanet;
+}
+
+// @ 0x00c23e40
+SP::cCity* SP::cSPCreatureCitizen::GetCity() const
+{
+    return mpOwnerCity;
+}

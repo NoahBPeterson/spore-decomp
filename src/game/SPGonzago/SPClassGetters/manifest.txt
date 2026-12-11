@@ -11,3 +11,6 @@
 ../src/game/SPGonzago/SPClassGetters.cpp  ?NumArguments@cArguments@ArgScript@EA@@QBEHXZ  00837f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetLineLayout@Typesetter@Text@EA@@QAEAAVLineLayout@23@XZ  008976a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ??0cStringTokenTranslator@SP@@QAE@XZ  006b5870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetMissionID@cSPMission@SP@@QBEIXZ  01030e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetSourcePlanet@cSPMission@SP@@QBEPAVcPlanet@2@XZ  00c45ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetCity@cSPCreatureCitizen@SP@@QBEPAVcCity@2@XZ  00c23e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
