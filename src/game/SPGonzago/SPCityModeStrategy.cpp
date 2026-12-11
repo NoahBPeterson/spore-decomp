@@ -2870,3 +2870,11 @@ void __cdecl FUN_00cfe160()
 void __cdecl FUN_00cfe5b0()
 {
 }
+
+namespace SP { void* CivModeStrategy(); }
+
+// @ 0x00cf74c0
+void* SP::CivModeStrategy()
+{
+    return gCivModeStrategy;
+}

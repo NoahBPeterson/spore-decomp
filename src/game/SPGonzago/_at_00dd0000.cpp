@@ -532,7 +532,7 @@ extern Vec4* FUN_00dd91b0(const Vec3* pAxis, const Vec3* pDir, Vec4* pOut);   //
 extern void  FUN_00dd9080();                            // 0x00dd9080
 float __cdecl RandomRange(float a, float b);  // 0x00572a10
 class ObjA;
-extern ObjA* DAT_016a0b08;                              // 0x016a0b08  ObjA singleton
+extern ObjA* gpGalaxyStarLinks;                              // 0x016a0b08  ObjA singleton
 struct GlobalTimer {
     double FUN_009360d0();                              // 0x009360d0
     int    FUN_00a68fb0(int);                           // 0x00a68fb0
@@ -2205,7 +2205,7 @@ void __stdcall FUN_00dda6d0(CObj* param_1)
         local[1] = fy;
         local[2] = *(float*)&z;
         if (35.0f <= sqrt(pf[2] * pf[2] + fx * fx + fy * fy) &&
-            30.0f <= DAT_016a0b08->FUN_00dda160(local, 0))
+            30.0f <= gpGalaxyStarLinks->FUN_00dda160(local, 0))
             break;
         n = n + 1;
         if (999 < n)
@@ -2780,4 +2780,12 @@ void cInterfaceState::UpdateFade(float fDelta)
         gInterfaceTargetY = mfValue30;
         gInterfaceTargetZ = mfValue28;
     }
+}
+
+namespace SP { void* GalaxyStarLinks(); }
+
+// @ 0x00dd9190
+void* SP::GalaxyStarLinks()
+{
+    return gpGalaxyStarLinks;
 }

@@ -807,3 +807,22 @@ void BrushVertexVector_s00f4_baa0::push_back()
     }
     DoInsertValue(this->mpEnd, SP::cBrushVertex_s00f4_baa0());
 }
+
+void* gTerrainEditor;  // 0x016c8eb0
+namespace SP { void* TerrainEditor(); }
+
+// @ 0x00f48a70
+void* SP::TerrainEditor()
+{
+    return gTerrainEditor;
+}
+
+namespace SP { class cTerrainSphere; }
+SP::cTerrainSphere* gActiveTerrainSphere;  // 0x016c8ebc
+namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }
+
+// @ 0x00f48aa0
+SP::cTerrainSphere* SP::ActiveTerrainSphere()
+{
+    return gActiveTerrainSphere;
+}

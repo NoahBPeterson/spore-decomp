@@ -7976,3 +7976,11 @@ void init_15833f0()
     a.mLocation = 0xe0;
     g_creatureEditorAttributes[2] = a;
 }
+
+namespace SP { void* CreatureModeStrategy(); }
+
+// @ 0x00d38840
+void* SP::CreatureModeStrategy()
+{
+    return gStrategy;
+}
