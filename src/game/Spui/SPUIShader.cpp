@@ -13,8 +13,6 @@
 #include "cSPVector3.h"
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
-#include "SP/Accessor.h"
-int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 struct SkinOut;
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
@@ -110,16 +108,19 @@ extern "C" float DAT_01485720;                // 0x01485720 (1.0f)
 extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
+extern "C" void __cdecl operator_delete__(void*);                                       // 0xf47380
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
 extern "C" SPRenderer2* __cdecl Canvas_0067cad0() throw(...);                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
+extern "C" MatMgr* __cdecl GetMatMgr();                                                 // 0x67dd70
 extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
 extern "C" void __cdecl SetFontMgr(void*) throw(...);                                  // 0x951d10
 extern "C" bool __cdecl InternalInit2DSystem(int) throw(...);                                        // 0x9568c0
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
 extern "C" void* __cdecl LowerBound16(void*, void*, void*, uint8_t);                    // 0xe23ee0
-extern "C" void __cdecl do_copy_00edba80(void* pos, void* last, void* end);             // 0xedba80
+extern "C" void* __cdecl CopyVec4Range(void* src, void* srcEnd, void* dst);             // 0xc7ea30
+extern "C" void __cdecl do_copy_00edba80(void* pos, void* last, void* end) throw(...);             // 0xedba80
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" void __cdecl _ReadWriteBarrier(void);
 extern "C" MapEntry* __cdecl copy_705250(MapEntry* first, MapEntry* last, MapEntry* result) throw(...); // 0x705250
@@ -544,7 +545,7 @@ void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* 
     if (param->mMaterialID == 0)
         m = 0;
     else
-        m = ((MatMgr*)SP::MaterialManager())->GetMaterial(param->mMaterialID);
+        m = GetMatMgr()->GetMaterial(param->mMaterialID);
     self->mpMaterial = m;
     RenderState* state = (RenderState*)self->mBatchState.mpData[1];
     int h = Handle(1);
@@ -916,11 +917,11 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
     int newcap = (nelem == 0) ? 1 : (nelem * 2);
     Vec4* nbuf = 0;
     if (newcap != 0)
-        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
-    Vec4* p = (Vec4*)FUN_00c7ea30((int*)mpBegin, (int*)pos, (int*)nbuf);
+        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
+    Vec4* p = (Vec4*)CopyVec4Range(mpBegin, pos, nbuf);
     if (p)
         *p = val;
-    Vec4* q = (Vec4*)FUN_00c7ea30((int*)pos, (int*)mpEnd, (int*)(p + 0x10));
+    Vec4* q = (Vec4*)CopyVec4Range(pos, mpEnd, (char*)p + 0x10);
     if (mpBegin && mpBegin != mpPool)
         operator delete[](mpBegin);
     mpEnd   = q;
@@ -1186,7 +1187,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         {
             Str16 t;
             ((RawFixed*)&fs)->AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
-            if (t.c - t.b > 1 && t.b) operator delete[](t.b);
+            if (t.c - t.b > 1 && t.b) operator_delete__(t.b);
             if (count > 1)
             {
                 PropertyListPtr list; list.p = 0;
@@ -1280,8 +1281,8 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         if (StrEqual(*nameStr, g_defaultMaterialName)) self->mMaterialID = 0;
         else self->mMaterialID = EA::Hash::FNV1_String16(nameStr->b, 0x811c9dc5, 1);
     }
-    if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator delete[](fs.b);
-    if (s8.c - s8.b > 1 && s8.b) operator delete[](s8.b);
+    if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator_delete__(fs.b);
+    if (s8.c - s8.b > 1 && s8.b) operator_delete__(s8.b);
     return true;
 }
 

@@ -11,9 +11,6 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
-float SseClamp01(float);  // 0x005a6e00
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetViewOffsetArgs(float, float);  // 0x007c4ad0
     void SetViewWindowArgs(float, float);  // 0x007c4b00
@@ -107,6 +104,7 @@ struct Mat33 {
 extern "C" const Mat33 g_IdentityRot;   // 0x01633d14
 
 namespace SP {
+unsigned int ColorRGBAToU32(const float* c);   // 0x004580c0
 }
 
 struct RasterRef {
@@ -291,6 +289,7 @@ Raster* CreateRaster(int w, int h, int a, int b, int c);
 void    GetImageResource(void* r);
 int*    Property_GetInt(void* prop);
 void*   FUN_0077f040(ShadowWorld* owner, int a, bool b, int c);
+void*   EastlAllocate(unsigned int size, const char* name, int a, int b, int c, int d);
 
 struct IRefCounted {
     virtual void AddRef();
@@ -517,7 +516,7 @@ void ShadowWorld::Init(int)
         }
     }
 
-    void* s = operator new[](0x47c, "Graphics", 0, 0, 0, 0);
+    void* s = EastlAllocate(0x47c, "Graphics", 0, 0, 0, 0);
     if (s)
         s = FUN_0077f040(this, 0, blur, 0);
     if (s != mRenderShadow) {
@@ -538,10 +537,14 @@ void ShadowWorld::Init(int)
 
 struct ShadowViewerWrapper : cViewer {
     void SetTransform(const void* xform);                     // 0x007c4d00
+    void SetNear(float n);                                    // 0x007c4ba0
+    void SetFar(float f);                                     // 0x007c4bc0
     void SetViewAngleY(float a);                              // 0x007c53d0
     void SetViewWindow(float w, float h);                     // 0x007c5440
     void GetViewWindow(float* w, float* h);                   // 0x007c40c0
+    void SetViewScale(float w, float h);                      // 0x007c4b00
     void ProjectPoint(Vec3* out, const Vec3* p);              // 0x007c4180
+    void SetViewShift(float x, float y);                      // 0x007c4ad0
 };
 
 struct IShadowManager {
@@ -569,6 +572,7 @@ struct IShadowManager {
 IShadowManager* GetShadowManager();                           // 0x0067dd50
 
 float SampleCurve(int size, const float* curve, float t);     // 0x0077eef0
+float Clamp01(float v);                                       // 0x005a6e00
 typedef rw::math::fpu::Matrix44Template<float, 0> ShadowM44Plain;
 struct ShadowPropertyList : cPropertyList {
     bool GetDescription(unsigned int) const; // 0x006a25a0
@@ -784,6 +788,8 @@ struct cSWsub {
     void FUN_00782740(void* obj, unsigned flag);
 };
 
+void* EastlAllocate(unsigned int size, const char* name, int a, int b, const char* file, int line);
+void  EastlFree(void* p);
 void  FUN_0077fa70(void* out, void* first, void* last, void* dst, void* extra);
 void* FUN_00760ba0(void* first, void* last, void* dst);
 void __fastcall FUN_0077f6a0(void* self);
@@ -1194,20 +1200,20 @@ void __cdecl FUN_0077fbb0()
             float b = a * g_13eb95c;
 
             float c0[4];
-            c0[0] = (cosf(a) + 1.0f) * g_1471064;
-            c0[1] = (cosf(b) + 1.0f) * g_1471064;
-            c0[2] = (sinf(a) + 1.0f) * g_1471064;
-            c0[3] = (sinf(b) + 1.0f) * g_1471064;
-            row0[i] = ColorRGBAToU32(c0);
+            c0[0] = (cosf(a) + 1.0f) * DAT_01471064;
+            c0[1] = (cosf(b) + 1.0f) * DAT_01471064;
+            c0[2] = (sinf(a) + 1.0f) * DAT_01471064;
+            c0[3] = (sinf(b) + 1.0f) * DAT_01471064;
+            row0[i] = SP::ColorRGBAToU32(c0);
 
             float d = a * g_f1486110;
             float e = a * g_13f8698;
             float c1[4];
-            c1[0] = (cosf(d) + 1.0f) * g_1471064;
-            c1[1] = (cosf(e) + 1.0f) * g_1471064;
-            c1[2] = (sinf(d) + 1.0f) * g_1471064;
-            c1[3] = (sinf(e) + 1.0f) * g_1471064;
-            row1[i] = ColorRGBAToU32(c1);
+            c1[0] = (cosf(d) + 1.0f) * DAT_01471064;
+            c1[1] = (cosf(e) + 1.0f) * DAT_01471064;
+            c1[2] = (sinf(d) + 1.0f) * DAT_01471064;
+            c1[3] = (sinf(e) + 1.0f) * DAT_01471064;
+            row1[i] = SP::ColorRGBAToU32(c1);
         }
 
         if ((ref->mFlags & 1u) == 0) {
@@ -1248,7 +1254,7 @@ void __cdecl FUN_0077fde0()
             c[1] = t * t;
             c[2] = t * t * t;
             c[3] = t * t * t * t;
-            row[i] = ColorRGBAToU32(c);
+            row[i] = SP::ColorRGBAToU32(c);
         }
 
         if ((ref->mFlags & 1u) == 0) {
@@ -1473,7 +1479,7 @@ void cShadowUpdater::UpdateShadows()
     if (!mRenderShadow->mDoBlur || mRenderShadow->mCounter % mRenderShadow->mNumShadowMaps == 0) {
         if (mConvolution) {
             if (mFocusMax > mFocusMin) {
-                float f = SseClamp01((dist - mFocusMin) / (mFocusMax - mFocusMin));
+                float f = Clamp01((dist - mFocusMin) / (mFocusMax - mFocusMin));
                 mFocus = 1.0f / SampleCurve(mFocusCurveSize, mFocusCurve, f);
             } else {
                 mFocus = SampleCurve(mFocusCurveSize, mFocusCurve, t);
@@ -1507,8 +1513,8 @@ void cShadowUpdater::UpdateShadows()
 
         for (int i = 0; i < mRenderShadow->mNumShadowMaps; i++) {
             ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetTransform((cShadowXform*)&xform);
-            ((SP::cViewer*)&mRenderShadow->mViewers[i])->SetNearClip(bias + nearA);
-            ((SP::cViewer*)&mRenderShadow->mViewers[i])->SetFarClip(bias + farA);
+            ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetNear(bias + nearA);
+            ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetFar(bias + farA);
             if (!g_UseViewWindow)
                 ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetViewAngleY(angle);
             else
@@ -1518,7 +1524,7 @@ void cShadowUpdater::UpdateShadows()
                 ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->GetViewWindow(&w, &h);
                 w = w * invFocus;
                 h = h * invFocus;
-                ((cViewerOps*)&mRenderShadow->mViewers[0])->SetViewWindowArgs(w, h);
+                ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewScale(w, h);
                 ShadowViewerWrapper* v0 = (ShadowViewerWrapper*)&mRenderShadow->mViewers[0];
                 if (mCasterRadiusScale > 0.0f) {
                     Vec3 p0, p1, probe;
@@ -1529,9 +1535,9 @@ void cShadowUpdater::UpdateShadows()
                     ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->ProjectPoint(&p1, &probe);
                     shiftY = p0.y - p1.y;
                     shiftX = p0.x - p1.x;
-                    ((cViewerOps*)&mRenderShadow->mViewers[0])->SetViewOffsetArgs(-(w * shiftX), -(h * shiftY));
+                    ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewShift(-(w * shiftX), -(h * shiftY));
                 } else {
-                    ((cViewerOps*)v0)->SetViewOffsetArgs(0.0f, 0.0f);
+                    v0->SetViewShift(0.0f, 0.0f);
                 }
             }
         }
@@ -1595,7 +1601,7 @@ Vec12* Vec12::ConstructRange(const Vec12& src)
     int count = (int)(src.end - src.begin);
     E12* buf = 0;
     if (count != 0)
-        buf = (E12*)operator new[](count * sizeof(E12), "Graphics", 0, 0,
+        buf = (E12*)EastlAllocate(count * sizeof(E12), "Graphics", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     begin = buf;
     end = buf;
@@ -1619,7 +1625,7 @@ Vec12* Vec12::Assign(const Vec12& src)
         E12* fresh = Allocate(newCount, src.begin, src.end);
         DestroyRange(begin, end);
         if (begin && ((int*)begin)[-1] != 0)
-            operator delete[](begin);
+            EastlFree(begin);
         cap = fresh + newCount;
         begin = fresh;
         end = fresh + newCount;
@@ -1681,7 +1687,7 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
     int count = (int)(end - vec->begin);
     int cap = count ? count * 2 : 1;
     int alloc = cap * sizeof(E36);
-    E36* buf = (E36*)operator new[](alloc, "Graphics", 0, 0,
+    E36* buf = (E36*)EastlAllocate(alloc, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     E36* e1 = Func_00781B80(vec->begin, (E36*)pos, buf);
     Func_00781CB0(vec->begin, (E36*)pos, buf);

@@ -13,7 +13,6 @@ extern void *operator_new__(void *, int, unsigned int);
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "_at_00790000/refvec_fwd.h"
-void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
 struct cVecU16 {  // defined in SPEngine/_at_006f0000.cpp
     void push_back(unsigned short const&);  // 0x006f66a0
@@ -65,7 +64,8 @@ extern int V_140f568;
 extern int V_140f570;
 extern int V_140f578;
 extern "C" const char g_013eb8a4[] = "Graphics";
-extern "C" const char g_013ebb38[];
+extern "C" const char kEastlAllocFile[];  // 0x013ebb38
+extern void __cdecl FUN_00c2e4e0();   // 0x00c2e4e0 default transform-notify callback
 #define ABS(x) fabs(x)
 extern int (*DAT_01634378_s0079_8d30)(...);
 struct VObj { virtual void f0(); virtual void f1(int); };
@@ -667,6 +667,7 @@ struct CylinderSlicer {
 // ---- items of slice s0079dce0 end
 
 // ---- items of slice s0079e950 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void operator_delete__(void* p);
 struct UShortVec_s0079_e950 {
     ushort* mpBegin; ushort* mpEnd; ushort* mpCap;
     void DoInsert(ushort* pos, const ushort* val);      // 0x6f5bc0
@@ -745,7 +746,7 @@ struct PtrFixedVec64 {
     PtrFixedVec64() { mpBegin = buf; mpEnd = buf; mpCap = buf + 64; fixed = buf; }
     ~PtrFixedVec64() {
         if (mpBegin && mpBegin != fixed)
-            operator delete[](mpBegin);
+            operator_delete__(mpBegin);
     }
     void DoInsert(void** pos, void* const* val);        // 0x6c1570
 };
@@ -2619,7 +2620,7 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
     gPoseTransform[13] = 0.0f;
     gPoseTransform[14] = 0.0f;
     gPoseTransform[15] = 0.0f;
-    DAT_01634378_s0079_8d30 = (int (*)(...)) & NoOp;
+    DAT_01634378_s0079_8d30 = (int (*)(...)) & FUN_00c2e4e0;
     return;
 }
 

@@ -21,44 +21,6 @@
 #include <new>
 #include "EA/COM/IRefCount.h"
 #include "SPEditors/SPUIAssetGridHelpers.h"
-namespace SP { class cPropertyList; }
-namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
-namespace SP { class cSPUIAssetBrowser; }
-namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
-struct AnimationStorage;
-struct KeyProvider;
-struct OutPair;
-namespace EA { namespace COM { class IRefCount; } }
-struct MapFindSelf {  // defined in SPEditors/SPUIAssetBrowser.cpp
-    void Find(OutPair*, OutPair const*);  // 0x00646d10
-};
-struct AssetViewS68 {  // defined in SPEditors/SPUIAssetView.cpp
-    void SetPos(float, float, char);  // 0x00658e00
-};
-struct FeedFilterB {  // defined in SPEditors/SPUIFeedFilter.cpp
-    void Shutdown();  // 0x0065fa20
-};
-struct FeedOwner {  // defined in SPEditors/SPUIFeedFilter.cpp
-    bool Matches(KeyProvider*, char);  // 0x00660880
-};
-struct FeedList {  // defined in SPEditors/SPUIFeedFilter.cpp
-    void FUN_00662750(int, int, char);  // 0x00662750
-};
-struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
-    bool IsKnownID() const;  // 0x00666420
-};
-struct FeedItem {  // defined in SPEditors/SPUIFeedListItem.cpp
-    bool FUN_00668be0(wchar_t*);  // 0x00668be0
-};
-struct FillBuf {  // defined in SPEditors/SPUIFeedListItem.cpp
-    FillBuf* Set(unsigned char, int);  // 0x0066a5e0
-};
-struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
-    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
-};
-struct SFV {  // defined in Spui/SPUIHelpers.cpp
-    void Update(bool);  // 0x0082a500
-};
 void operator delete[](void*);  // 0x00f47380
 using EA::COM::IRefCount;
 inline void* __cdecl operator new(size_t, void* p) { return p; }   // placement new (restore: the <new> suite is hidden by the guard)
@@ -805,6 +767,7 @@ struct GridSub8 {
 
 // ---- items of slice s006525d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_uiCtx;                                    // 0x015ee298
+extern "C" void* AssetBrowser();                         // 0x00401030
 extern "C" void* __fastcall FUN_00644a70(void* browser);   // 0x00644a70 (thiscall, no stack args)
 struct EntryView_s0065_25d0 : EntryPrimary, IRefCount {};   // IRefCount at +0x10
 struct EntryData_s0065_25d0 : IRefCount {};                  // IRefCount at +0x0
@@ -1326,6 +1289,7 @@ struct FlagKey {
     FlagKey* Set(unsigned char v, int n);             // 0x0066a5e0
 };
 namespace SP {
+void* AssetBrowser();                                 // 0x00401030
 }
 namespace SP {
 struct cSPUIAnimator {
@@ -1592,6 +1556,7 @@ struct cSPUIAssetGrid_s0065_4730 {
 // ---- items of slice s00654730 end
 
 // ---- items of slice s00656310 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  __cdecl operator_delete_0(void* p);                           // 0x00f47380
 extern "C" void* __cdecl copy_705250(const void* first, const void* last, void* dst);  // 0x00705250
 struct cSPUIAssetView_s0065_6310 {
     char  b0[0xc];        // 0x00..0x0b
@@ -2360,7 +2325,8 @@ extern "C" void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsig
 
 // ---- items of slice s0064fa20 (scrolling, pending card, message handling) begin
 struct PropertyHolder;
-extern "C" int GetGlobal_15f9f40();                                            // 0x006573e0
+float GetPropertyFloat(PropertyHolder* props, int key, float def);       // 0x004e1c70 SP::GetPropertyT<float>
+extern "C" int GetGlobal_15f9f40() throw(...);                                            // 0x006573e0
 void  __cdecl RecordEvent2(uint32_t id, uint32_t value);                 // 0x00435ed0
 void  SporepediaVecSetSize(int n);                                       // 0x0065aed0
 extern "C" char g_13ff800[];   // 0x013ff800
@@ -2501,7 +2467,7 @@ void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
     int minArg = 0x96;
     int maxArg = 8;
     if (GetAssetBrowser() && GetAssetBrowser()->mpTool) {
-        step = SP::GetPropertyFloat((SP::cPropertyList const*)((PropertyHolder*)GetAssetBrowser()->mpTool), 0xac40f7e5, g_147b9f0);
+        step = GetPropertyFloat((PropertyHolder*)GetAssetBrowser()->mpTool, 0xac40f7e5, g_147b9f0);
         minArg = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0xdfcb730e, 0x96);
         maxArg = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0xdf8c884d, 8);
     }
@@ -2607,6 +2573,7 @@ struct GridView {
     void FUN_650470();
 };
 }
+extern "C" b09::PropOwner* __cdecl FUN_00401030();                          // 0x00401030 GetSetting3
 extern "C" float __cdecl FUN_004e1c70(void* props, uint32_t id, float def);   // 0x004e1c70 GetPropertyFloat
 extern "C" bool __fastcall FUN_00657dd0(void* card);                           // 0x00657dd0 AssetView::IsReady
 extern "C" bool __fastcall FUN_00659270(void* card);                           // 0x00659270
@@ -2751,12 +2718,12 @@ void b09::GridView::ComputeCardLayoutParameters()
     if (mpWinFeedHeader == 0)
         return;
 
-    if ((b09::PropOwner*)SP::AssetBrowser() && ((b09::PropOwner*)SP::AssetBrowser())->mpProps) {
-        PropOwner* owner = (b09::PropOwner*)SP::AssetBrowser();
-        mOriginX = FUN_004e1c70(owner->mpProps, 0xce9d3dfau, g_1486110);
-        PropOwner* owner2 = (b09::PropOwner*)SP::AssetBrowser();
+    if (FUN_00401030() && FUN_00401030()->mpProps) {
+        PropOwner* owner = FUN_00401030();
+        mOriginX = FUN_004e1c70(owner->mpProps, 0xce9d3dfau, g_f1486110);
+        PropOwner* owner2 = FUN_00401030();
         mStepY = FUN_004e1c70(owner2->mpProps, 0x419d8685u, g_13eb95c);
-        PropOwner* owner3 = (b09::PropOwner*)SP::AssetBrowser();
+        PropOwner* owner3 = FUN_00401030();
         mExtra = FUN_004e1c70(owner3->mpProps, 0xf0de9b7fu, 0.0f);
     }
     mOriginY = mStepY;
@@ -2855,7 +2822,7 @@ bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
             return false;
         float pct = 0.8f;
         if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
-            pct = SP::GetPropertyFloat((SP::cPropertyList const*)((PropertyHolder*)GetAssetBrowser()->mpTool), 0xfd92843d, 0.8f);
+            pct = GetPropertyFloat((PropertyHolder*)GetAssetBrowser()->mpTool, 0xfd92843d, 0.8f);
         mfScrollTarget = SseClamp(mfScrollTarget - (float)(int)m->mIndex * pct, 0.0f, mfScrollMax);
         mbMouseFocusSet = true;
         SPUIHelpers_UpdateMouseFocus(1);
@@ -3340,7 +3307,7 @@ void StatsGrid::UpdateStatsText()
 {
     if (!mIsVisible)
         return;
-    if (!SP::AssetBrowser())
+    if (!AssetBrowser())
         return;
 
     cString msg;
@@ -3362,7 +3329,7 @@ void StatsGrid::UpdateStatsText()
     }
 
     unsigned int selected = 0;
-    void* browser = SP::AssetBrowser();
+    void* browser = AssetBrowser();
     unsigned int browserFlags = *(unsigned int*)((char*)browser + 0x20);
     void* items = FUN_00644a70(browser);
     int num = (*(int*)((char*)items + 4) - *(int*)items) / 0x14;  // element size 0x14
@@ -3594,7 +3561,7 @@ void PartialSortA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, Gri
 int cSPUIAssetGrid_s0065_35b0::GridScanFwd()
 {
     void* self = this;
-    int* info = (int*)FUN_00644a70(SP::AssetBrowser());
+    int* info = (int*)FUN_00644a70(AssetBrowser());
     int* b = (int*)info[0];
     int* e = (int*)info[1];
     if (b == e)
@@ -3621,7 +3588,7 @@ int cSPUIAssetGrid_s0065_35b0::GridScanFwd()
 int cSPUIAssetGrid_s0065_35b0::GridScanRev()
 {
     void* self = this;
-    int* info = (int*)FUN_00644a70(SP::AssetBrowser());
+    int* info = (int*)FUN_00644a70(AssetBrowser());
     int* b = (int*)info[0];
     int* e = (int*)info[1];
     if (b == e)
@@ -4041,7 +4008,7 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
             do {
                 char* sub = *(char**)(node + 0x1c);   // the sub-object
                 if ((*(char(__thiscall**)(char*))((char*)*(void**)sub + 0x2c))(sub)) {
-                    void* browser = SP::AssetBrowser();
+                    void* browser = AssetBrowser();
                     void* entry = ((AssetBrowser_s0065_53b0*)browser)->GetViewFor((AssetData*)sub);
                     (*(void(__thiscall**)(void*))((char*)*(void**)entry))(entry);   // AddRef
                     {
@@ -4123,9 +4090,9 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
     if (render && *(void**)(s + 0xe8) != *(void**)(s + 0xec) &&
         *(char*)(*(char**)(s + 0xe8) + 0x1c) != 0) {
         int pad = 5;
-        void* ab = SP::AssetBrowser();
-        if (ab && ((int*)SP::AssetBrowser())[6] != 0) {
-            void* ab2 = SP::AssetBrowser();
+        void* ab = AssetBrowser();
+        if (ab && ((int*)AssetBrowser())[6] != 0) {
+            void* ab2 = AssetBrowser();
             pad = cTribeTool_GetTutorialToolPrice((void*)((int*)ab2)[6], 0x86cf5fc5, 5);
         }
         void* w = *(void**)(s + 0x5c);
@@ -4262,9 +4229,9 @@ void AssetGrid::OnSelectCommit(void* item, void* filter)
     }
 
     long long price = 2000;
-    void* ab = SP::AssetBrowser();
-    if (ab && ((int*)SP::AssetBrowser())[6] != 0) {
-        void* ab2 = SP::AssetBrowser();
+    void* ab = AssetBrowser();
+    if (ab && ((int*)AssetBrowser())[6] != 0) {
+        void* ab2 = AssetBrowser();
         price = (long long)(int)(uintptr_t)cTribeTool_GetTutorialToolPrice((void*)((int*)ab2)[6], 0x1df98401, 2000);
     }
     unsigned long long elapsed = (unsigned long long)((StopwatchHelper*)(s + 0x168))->GetElapsedTime();
@@ -4675,5 +4642,5 @@ void cSPUIAssetView_s0065_6310::m56310(void* range)
     copy_705250(oldEnd, *(void**)(base + 4), p);
     int n = (int)((oldEnd - p) >> 4);
     *(char**)(base + 4) += -(n << 4);
-    if (keys.mpBegin && keys.mpBegin != keys.mAllocBuf) operator delete[](keys.mpBegin);
+    if (keys.mpBegin && keys.mpBegin != keys.mAllocBuf) operator_delete_0(keys.mpBegin);
 }

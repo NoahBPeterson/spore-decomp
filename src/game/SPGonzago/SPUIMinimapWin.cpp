@@ -20,8 +20,6 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
-namespace SP { class cTerrainSphere; }
-namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }  // 0x00f48aa0
 struct T12;
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void RotateZ(float);  // 0x0095ed60
@@ -719,6 +717,7 @@ void        __cdecl FUN_00b3d460();
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
+DistGrid*   __cdecl DebugDrawGrid();                 // 0xf48aa0
 const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
 extern "C" void        __cdecl Fn00957c20(Image* img, int a) throw(...);
 void        __cdecl UpdatePallete(unsigned* pal, int a, unsigned c1, unsigned c2, int v, int mode);   // 0xe0ad10
@@ -2868,7 +2867,7 @@ void MinimapWin::Update()
         return;
     if (PlanetModel()->f24 == 0)
         return;
-    GridSub* gs = ((DistGrid*)SP::ActiveTerrainSphere())->f3();
+    GridSub* gs = DebugDrawGrid()->f3();
     unsigned flags = m35c;
     enum { kUndecided, kRefresh, kScroll } path = kUndecided;
     if (flags & 4) {
@@ -2929,19 +2928,19 @@ void MinimapWin::Update()
             Planet* pl = GetActivePlanet();
             int idx = FtoI((float)(mGrid->count - 1) * pl->sub->f);
             int pcol = mGrid->table[idx];
-            const float* fp = ((DistGrid*)SP::ActiveTerrainSphere())->f51();
-            int r = FtoI(fp[0] * g_13f2100);
-            int g = FtoI(fp[1] * g_13f2100);
-            int b = FtoI(fp[2] * g_13f2100);
+            const float* fp = DebugDrawGrid()->f51();
+            int r = FtoI(fp[0] * kColourScale);
+            int g = FtoI(fp[1] * kColourScale);
+            int b = FtoI(fp[2] * kColourScale);
             unsigned col1 = (((unsigned)r << 8) | g) << 8 | b;
             unsigned col2;
             if (SP::GetCurrentGameMode() == 0x1654c10) {
                 col2 = 0xffffff;
             } else {
-                const float* fp2 = ((DistGrid*)SP::ActiveTerrainSphere())->f52();
-                int r2 = FtoI(fp2[0] * g_13f2100);
-                int g2 = FtoI(fp2[1] * g_13f2100);
-                int b2 = FtoI(fp2[2] * g_13f2100);
+                const float* fp2 = DebugDrawGrid()->f52();
+                int r2 = FtoI(fp2[0] * kColourScale);
+                int g2 = FtoI(fp2[1] * kColourScale);
+                int b2 = FtoI(fp2[2] * kColourScale);
                 col2 = (((unsigned)r2 << 8) | g2) << 8 | b2;
             }
             UpdatePallete(g_16a38b8, pv, col1, col2, pcol, m358);

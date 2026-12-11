@@ -31,15 +31,6 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
-struct cRenderInstanceSet {  // defined in SPEngine/_at_006f0000.cpp
-    void UpdateEffects(int);  // 0x006f4280
-};
-struct SnapshotWrap {  // defined in SPEngine/_at_00760000.cpp
-    void Update(int);  // 0x0076cd30
-};
-struct VertexCtx {  // defined in SPEngine/_at_006f0000.cpp
-    void SubClip(float);  // 0x006ffa80
-};
 void operator delete[](void*);  // 0x00f47380
 struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
     void SnapshotPending();  // 0x007a4650
@@ -152,12 +143,13 @@ extern void*     g_15fd918;                      // 0x015fd918 property list
 extern const wchar_t g_140af84[] = L"Arial";                // 0x0140af84 L"Arial"
 extern const char g_13eb8a4[] = "Graphics";                // 0x013eb8a4 "Graphics"
 extern const char g_matName7cc0[];
-struct Inner7cB { };   // 0x0076cd30 (the second object's update)
+struct Inner7cB { void FI(int); };   // 0x0076cd30 (the second object's update)
 struct Inner7c {
     char F7(int, int, int, int, int, int, int);       // 0x0076bc50
     void F12(int, int, int, int, int, int, int, int, // 0x0076ba30
              int, int, int, int);
     void FF(float);                                   // 0x00776450
+    void FI(int);                                     // 0x006f4280
     int  Fp(int, int);                                // 0x... vtable +0x10
     void Fq(int, int, float);                         // vtable +0x18/+0x1c
 };
@@ -399,6 +391,7 @@ typedef unsigned char  uchar;
 typedef unsigned long long u64;
 // Ext: address-named call stand-in shared by the handler/resource members of CCreature (no retail class identified yet)
 struct Ext {
+    void* r6f2050(int, int);
     char  r6f4170();
     void* r6f41e0(int);
     void* r6f3fe0();
@@ -548,6 +541,8 @@ struct CCreature {
 };
 int f8f50();
 struct PropListStub {
+    float F_6a2710(int key);      // 0x6a2710 GetFloatProperty
+    int   F_6a2660(int key);      // 0x6a2660 GetIntProperty
     uchar F_6a25a0(int key);      // 0x6a25a0 GetDescription (byte)
 };
 struct Vec3 { float x, y, z; };
@@ -797,6 +792,7 @@ struct cEffectsModelR {
     Dispatch3* mpBegin;   // +0x08
     Dispatch3* mpEnd;     // +0x0c
 
+    void Reset();         // 6edb10
 };
 struct SystemHelpers {
     void* SetDeviceState();
@@ -825,7 +821,7 @@ static inline void Mesh_SetFlags(rw::graphics::Mesh* m, int a) {
 static inline void Mesh_SetVB(rw::graphics::Mesh* m, int slot, VertexBuffer* vb) {
     ((MeshStub*)m)->FUN9670(slot, vb);
 }
-struct cERSDtor { ~cERSDtor(); static void operator delete(void* p) { operator delete[](p); } };
+struct cERSDtor { void Shutdown(); ~cERSDtor(); static void operator delete(void* p) { operator delete[](p); } };
 // ---- items of slice s006ef990 end
 
 // ---- items of slice s006f0890 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -923,6 +919,7 @@ struct Viewer24 {
     void Teardown();  // 0x0076b000
 };
 struct SubObj {  // 0x24c/0x250/0x254 members
+    void Cleanup();  // 0x007c3ba0
     void Dtor();     // 0x007c4000
 };
 extern IFlagSink* __cdecl GetFlagSink();             // 0x0067dd50
@@ -1098,16 +1095,23 @@ virtual void v7();
 };
 extern struct PropList* g_pProps;  // 0x015fd918
 struct PropList : IProps {
+    float GetFloatProperty(unsigned key);  // 0x006a2710
 };
 struct Viewer250 {
     void Copy(int src, int a, int b);  // 0x007c50b0 (static-like: this = viewer)
     float GetA();                      // 0x007c3c90
     float GetB();                      // 0x007c3ca0
+    void SetA(float f);                // 0x007c4ba0
+    void SetB(float f);                // 0x007c4bc0
     void SetRaster(int* pair, int flag);                   // 0x007c4be0
     void SetClearColor(const float* rgba);                 // 0x007c3c20
+    void Clear(unsigned flags);                            // 0x007c3c50
 };
 struct Region {
     int a, b, c, d;
+    bool Update();                                                       // 0x007c4fd0
+    void EndUpdate();                                                    // 0x007c3c10
+    void GetCameraLocationInfo(float* pos, float* a, float* b, float* c);  // 0x007c3d30
 };
 struct IRenderTargetMgr {
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
@@ -1150,6 +1154,8 @@ struct ModelSlot {
     char mReserved4a[0x70 - 0x4a];
 };
 struct CamBlock {
+    unsigned FrustumTestSphere(const float* mn, const float* mx, unsigned flags);  // 0x00700120
+    void SetA(float f);  // 0x006ffa80 (this = renderer+0x260)
 };
 struct Effects0B90 {
     char mReserved0[0x44];
@@ -1317,6 +1323,7 @@ struct cEffectsRendererLayer {
     void RenderMainEffectsLayer(unsigned flags, unsigned type, int a, int b);
 };
 struct EffectsOuter {
+    void RenderTex(unsigned flags, int a, int b);  // 0x006e8810
     void RenderMain(unsigned flags, int a, int b); // 0x006f0b90
 };
 struct Elt {
@@ -1375,6 +1382,7 @@ struct E5 {
     char  mReserved3c[0xc0 - 0x3c];
     int   mBlock[16];                    // +0xc0
     ProjMatrix mProj;                    // +0x100
+    void  r7c4ad0(float, float);
     void  r7c3cb0(void*);
     void  r7c5350(float);
     void  r7c4ba0(float);
@@ -1642,8 +1650,8 @@ struct C9A30 {
 // ---- items of slice s006e8f90 end
 
 // ---- items of slice s006eae40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cViewerOps { void SetBasisPtr(void* basis); void SetViewOffsetArgs(float, float); };   // 0x007c4d00 (this = the viewer in ecx)
-extern int  g_16f921c, g_16f9244, g_16f9240;
+struct cViewerOps { void SetBasisPtr(void* basis); };   // 0x007c4d00 (this = the viewer in ecx)
+extern "C" int  g_16f921c; extern int g_16f9244; extern int g_16f9240;  // 0x016f921c
 static inline Vec3 MakeV3(float c) { Vec3 v; v.x = c; v.y = c; v.z = c; return v; }
 struct E7 {
     void GetImageResource(void*);   // refcount-copy helper (0x576650)
@@ -1912,6 +1920,7 @@ struct ModelBase {                                                  // SP::cEffe
     uint8_t mHeader10[0x40];
     Vec3 mBoxMin;                                                   // +0x50
     Vec3 mBoxMax;                                                   // +0x5c
+    void DispatchWithAdditionalMaterial(int material);              // 0x006e7110
     void DispatchList(void* list, int material);                    // 0x006e73d0
 };
 static inline uint FrustumCull_TestSphere(cFrustumCull* fc, const V3* mn, const V3* mx, int flags) {
@@ -2139,6 +2148,7 @@ struct vbvec {
     unsigned short* mpEnd;        // +0x04
     unsigned short* mpCapacity;   // +0x08
     void resize(unsigned int n);  // 0x6eea80
+    void insert(unsigned short* pos, unsigned int n, const unsigned short* value);  // 0x006ecb40
 };
 struct Elem70 { uint8_t b[0x70]; };
 struct Vector70 {
@@ -2333,6 +2343,7 @@ struct PSetElem {
 };
 struct PSetVec {                       // +0x224
     PSetElem* begin; PSetElem* end; PSetElem* cap;
+    void PushBack();                   // 0x006f16c0 thiscall
 };
 struct IndexVec {                      // +0x238
     int* begin; int* end; int* cap;
@@ -2393,6 +2404,7 @@ struct Model5c {
 struct Model98 {
     virtual void n0();
     Model98* Init();                   // 0x006ebf50
+    void UpdateFromResource(void* res); // 0x006edbc0
     void LoadFrom(void* res);          // 0x006e7410
 };
 struct RefCountedModel;
@@ -2863,11 +2875,11 @@ void Host3::Method7880(int arg)
 {
     Inner7c* a = *(Inner7c**)((char*)this + 0x35c);
     if (a != 0) {
-        ((cRenderInstanceSet*)a)->UpdateEffects(arg);
+        a->FI(arg);
     }
     Inner7cB* b = *(Inner7cB**)((char*)this + 0x24);
     if (b != 0) {
-        ((SnapshotWrap*)b)->Update(arg);
+        b->FI(arg);
     }
 }
 
@@ -3176,7 +3188,7 @@ void CCreature::m80d0(int idx, int a, int b)
         return;
     }
     Ext* ext = mpResources;
-    void* r = ((cEffectsResources*)ext)->FindEntry(a, b);
+    void* r = ext->r6f2050(a, b);
     if (r) {
         mSingleBegin[idx].mMaterial = *(uint*)r;
         mSingleBegin[idx].mMaterialInfo = *(uint*)((char*)r + 4);
@@ -3197,7 +3209,7 @@ void CCreature::m8160(float a, float b)
     mpViewer->r7c4010(rect);
     float x = a / (float)(rect[2] - rect[0]);
     float y = b / (float)(rect[3] - rect[1]);
-    ((cViewerOps*)mpViewer)->SetViewOffsetArgs(x, y);
+    mpViewer->r7c4ad0(x, y);
     if (mpSecondaryHandler)
         mpSecondaryHandler->r776420(-x, -y);
 }
@@ -3454,8 +3466,8 @@ void CCreature::m8810(uint* flags, void** p3, uint* p4)
         void* filterChain = mpFilterChain;
         int passIndex = (int)((int(__thiscall*)(void*))VFN(filterChain, 0x10c))(filterChain);
         PropListStub* props = (PropListStub*)g_15fd918;
-        float focalOffset = ((SP::cDirectPropertyList*)props)->GetFloatProperty(0x637fee8);
-        int rttMode = ((SP::cDirectPropertyList*)props)->GetIntProperty(0x628708c);
+        float focalOffset = props->F_6a2710(0x637fee8);
+        int rttMode = props->F_6a2660(0x628708c);
         uint enablePrePass = props->F_6a25a0(0x6395f06);
         uint enablePostPass = props->F_6a25a0(0x6395efa);
         uint passFlags = (enablePostPass << 0x18) | (enablePrePass << 0x10);
@@ -4588,7 +4600,7 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                             EffectsDispatch((Matrix44f*)&cur, 2);
                             g_softStateDirty |= 0x10;
                             g_color = *(ColorRGBA*)&g_pCtx->mInstances[i].mColor;
-                            ((Host3*)mModel)->Method7110(mMaterial);
+                            mModel->DispatchWithAdditionalMaterial(mMaterial);
                         }
                     }
                 }
@@ -5286,13 +5298,14 @@ struct VecInt {
     int* b;
     int* e;
     int* cap;
+    void DoInsertValue(int* pos, const int& v);   // 0x6ec4a0
     void push_back(const int& v) {
         if (e < cap) {
             int* p = e;
             e = p + 1;
             if (p) *p = v;
         } else {
-            ((S8*)this)->m4a0(e, (int*)v);
+            DoInsertValue(e, v);
         }
     }
 };
@@ -5947,6 +5960,7 @@ void cEffectsRendererMain::AddActive(unsigned int id)
 // retail calls these two out of line; the definitions above are not bound to their addresses, so the call goes through a declaration that is
 struct Host3Retail {
     void DispatchList(unsigned char* list, int arg);   // 0x006e73d0
+    void Method7110(int arg);                          // 0x006e7110
 };
 // ---- 0x006ee6f0 (migrated from slice s006ee1f0); callees with no module declaration yet live in a local namespace
 struct cSPTransformCopy {   // cSPTransform passed by value: retail copies it with the out-of-line copy constructor
@@ -6006,7 +6020,7 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, int ctx,
                 query[4] = sphere[4];
                 query[5] = sphere[5];
 
-                unsigned vis = ((SP::cFrustumCull_s006f_fe00*)mFrustumCull)->FrustumTestSphere((int*)((int*)&query[0]), (int*)((int*)&query[3]), 0x200);
+                unsigned vis = ((SP::cFrustumCull_s006f_fe00*)mFrustumCull)->FrustumTestSphere((int*)&query[0], (int*)&query[3], 0x200);
                 if ((vis & 0x40) == 0) {
                     pushShaderDataNull();
 
@@ -6035,7 +6049,7 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, int ctx,
                     if (*(void**)(rec + 0x54) != 0)
                         ((Host3Retail*)model)->DispatchList((unsigned char*)*(void**)(rec + 0x54), extra);
                     else
-                        ((Host3*)model)->Method7110(extra);
+                        ((Host3Retail*)model)->Method7110(extra);
 
                     FUN_00777c10();
                 }
@@ -6056,7 +6070,7 @@ void vbvec::resize(unsigned int n)
     unsigned int count = (unsigned int)(e - b);
     if (n > count) {
         unsigned short zero = 0;
-        ((S8*)this)->mb40(e, n - count, &zero);
+        insert(e, n - count, &zero);
         return;
     }
     unsigned short* first = b + n;
@@ -6119,7 +6133,7 @@ void Release(cEffectsModelR* self)
     Dispatch3* end = self->mpEnd;
     for (; it != end; ++it)
         FUN_00762a60(it->p0);
-    ((cEffectsModel*)self)->Reset();
+    self->Reset();
     int n = self->mnRefCount - 1;
     self->mnRefCount = self->mnRefCount - 1;
     if (n == 0) {
@@ -6172,7 +6186,7 @@ void CreateEffectsRendererSystem()
 // @ 0x006efc10
 void DestroyEffectsRendererSystem()
 {
-    ((SP::cEffectsRendererSystem*)g_pEffectsRendererSystem)->Shutdown();
+    g_pEffectsRendererSystem->Shutdown();
     delete g_pEffectsRendererSystem;
     g_pEffectsRendererSystem = 0;
 }
@@ -6206,7 +6220,7 @@ void Effects0B90::Pass2(unsigned flags, Region** pr, int arg)
         want = 8;
     if (flags & 0x40000)
         want |= 0x40;
-    if (!((SP::cViewer*)(*pr))->BeginUpdate())
+    if (!(*pr)->Update())
         return;
     int count = (int)(m18c - m188);
     int kept = 0;
@@ -6236,7 +6250,7 @@ void Effects0B90::Pass2(unsigned flags, Region** pr, int arg)
             if (match) {
                 float hi[3] = { maxX, maxY, maxZ };
                 float lo[3] = { minX, minY, minZ };
-                if (!(((SP::cFrustumCull_s006f_fe00*)&m260)->FrustumTestSphere((int*)lo, (int*)hi, 0x200) & 0x40))
+                if (!(m260.FrustumTestSphere(lo, hi, 0x200) & 0x40))
                     ((Host3*)this)->Method7b50(s);
             }
         } else if (match) {
@@ -6245,7 +6259,7 @@ void Effects0B90::Pass2(unsigned flags, Region** pr, int arg)
         m188[kept++] = m188[i];
     }
     ResizeIndexList((short**)&m188, (unsigned)kept);
-    ((SP::cViewer*)(*pr))->EndUpdate();
+    (*pr)->EndUpdate();
 }
 
 int g_16f96a0 = 0;                 // 0x016f96a0
@@ -6276,7 +6290,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
         mLayerVecs[k].Erase(mLayerVecs[k].mpBegin, mLayerVecs[k].mpEnd);
     Region* viewer = (Region*)pr->a;
     float cam[3];
-    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)cam, 0, 0, 0);
+    viewer->GetCameraLocationInfo(cam, 0, 0, 0);
     int count = (int)(m60 - m5c);
     int kept = 0;
     for (int i = 0; i < count; ++i) {
@@ -6324,7 +6338,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
                 float c[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
                 m24c->SetClearColor(c);
             }
-            ((SP::cViewer*)m24c)->Clear(1);
+            m24c->Clear(1);
         }
         if (v->mpBegin != v->mpEnd)
             ((S6*)this)->m470(k, flags, arg, m24c);
@@ -6548,7 +6562,7 @@ bool Effects890::Shutdown()
         }
     }
     if (m24c) {
-        ((SP::cViewer*)m24c)->Shutdown();
+        m24c->Cleanup();
         SubObj* t = m24c;
         if (t) {
             t->Dtor();
@@ -6556,7 +6570,7 @@ bool Effects890::Shutdown()
         }
     }
     if (m250) {
-        ((SP::cViewer*)m250)->Shutdown();
+        m250->Cleanup();
         SubObj* t = m250;
         if (t) {
             t->Dtor();
@@ -6564,7 +6578,7 @@ bool Effects890::Shutdown()
         }
     }
     if (m254) {
-        ((SP::cViewer*)m254)->Shutdown();
+        m254->Cleanup();
         SubObj* t = m254;
         if (t) {
             t->Dtor();
@@ -6630,7 +6644,7 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
             float* f = (float*)p;
             if (p->flags & 0x30)
                 f = *(float**)p;
-            ((VertexCtx*)&m260)->SubClip(*f);
+            m260.SetA(*f);
         }
     }
     if (g_pProps) {
@@ -6639,7 +6653,7 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
             float* f = (float*)p;
             if (p->flags & 0x30)
                 f = *(float**)p;
-            ((VertexCtx*)&m260)->SubClip(*f);
+            m260.SetA(*f);
         }
     }
     if (flags & 4)
@@ -6661,12 +6675,12 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
         Region* use;
         Region tmp;
         if (hi || (flags & 0x2000000)) {
-            float f = ((SP::cDirectPropertyList*)g_pProps)->GetFloatProperty(0x637fee8);
+            float f = g_pProps->GetFloatProperty(0x637fee8);
             m250->Copy(*(int*)pr, 0, 0);
             if (hi)
-                ((SP::cViewer*)m250)->SetNearClip(m250->GetA() + f);
+                m250->SetA(m250->GetA() + f);
             else if (flags & 0x2000000)
-                ((SP::cViewer*)m250)->SetFarClip(m250->GetB() - f);
+                m250->SetB(m250->GetB() - f);
             Region* src = *pr;
             tmp.a = (int)m250;
             tmp.b = src->b;
@@ -6789,7 +6803,7 @@ void cEffectsRendererLayer::RenderMainEffectsLayer(unsigned flags, unsigned type
     switch (t) {
     case 3:
         if (flags & 0x28) {
-            ((CCreature*)((char*)this - 0x18))->m8810((unsigned int*)flags, (void**)a, (unsigned int*)b);
+            ((EffectsOuter*)((char*)this - 0x18))->RenderTex(flags, a, b);
             mAt354 = 0;
             return;
         }
@@ -6881,7 +6895,7 @@ bool PSetOwner::AddParticleSet(wchar_t* name, int b, int c, float d, unsigned* o
     else
     {
         *out = (unsigned)(mVec.end - mVec.begin);
-        ((EltVector*)&mVec)->PushBack();
+        mVec.PushBack();
     }
     PSetElem* e = &mVec.begin[*out];
     StrSlot* s = &e->mStr;
@@ -6978,7 +6992,7 @@ bool cEffectsResources::CreateResource(unsigned a, unsigned b, Model98** out)
     if (refA.get())
     {
         FUN_006ac0a0(4, (CacheHolder*)(refA.get()));
-        ((cEffectsModel*)(*out))->UpdateFromResource((int*)(refB.get()));
+        (*out)->UpdateFromResource(refB.get());
     }
     else
     {

@@ -18,11 +18,6 @@ using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
-#include "SP/GonzagoSystems.h"
-void operator delete[](void*);  // 0x00f47380
-void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-namespace SP { class cIModelWorld; }
-namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 struct Vec3;
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
@@ -168,6 +163,8 @@ void* __cdecl operator_new(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
     return operator_new(n, name, a, b, c, d);
 }
+World*       __cdecl GetGonzagoModelWorld();             // 0xb3d520
+SceneB*      __cdecl GetSceneB();                        // 0xb3d320
 struct NounInfo { char pad[0xc4]; Vec3 v; };
 struct NounMgr { NounInfo* Get(); };                     // 0xb25f40
 NounMgr*     __stdcall GetNounManager(u32 id);           // 0xb3d300
@@ -203,6 +200,8 @@ extern "C" Vec3 g_defVec;                                    // 0x1569494
 extern PropList* g_Props;                                // 0x15fd918
 
 // ---- items of slice s00b362c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d); // 0xf473a0
+extern "C" void  operator_delete(void* p);                                                    // 0xf47380
 extern void* __stdcall SP_PlanetModel();                 // 0xb3d350
 extern void* __stdcall SP_GonzagoModelWorld();           // 0xb3d520
 extern void* __stdcall SP_EffectsManager();              // 0x67ddd0
@@ -219,6 +218,7 @@ extern float __fastcall SortKey(void* self);   // 0xc887c0 (ecx-based)
 struct TerrainMgr_s00b3 {
     void* Fn1(int a, bool b);                              // 0x00b1daf0
 };
+extern TerrainMgr_s00b3* __cdecl Gonzago_Fn1();            // 0xb3d320  returns the terrain manager global
 extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
 struct SlotMessage_s00b3 {
 };
@@ -1258,7 +1258,7 @@ bool __stdcall PickSegment(Thing* obj, Vec3* a, Vec3* b, Vec3* out)
         if (c)
             return ((Simulator_cCreatureBase*)c)->TraceTo(a, b, out);
     }
-    World* w = (World*)SP::GonzagoModelWorld();
+    World* w = GetGonzagoModelWorld();
     if (w)
         w->AddRef();
     Handle* h = obj->GetHandle();
@@ -1299,7 +1299,7 @@ bool Owner::FindNearest(Vec3* pos, float r, u32 p4, RefObj** out)
         *out = 0;
         old->Release();
     }
-    World* w = (World*)SP::GonzagoModelWorld();
+    World* w = GetGonzagoModelWorld();
     if (w)
         w->AddRef();
     if ((w && w->Cast(pos, r, &vbeg, &f)) || w1->Cast(pos, r, &vbeg, &f)) {
@@ -1340,7 +1340,7 @@ bool Owner::Pick(int a, int b, u32 d, RefPtr* r, Vec3* out, u8 e)
     f.type = e;
     f.z = 0;
     f.e = d;
-    Obj* o = ((World*)SP::GonzagoModelWorld())->Pick(a, b, 0, &loc, 0, &f, 0, 0);
+    Obj* o = GetGonzagoModelWorld()->Pick(a, b, 0, &loc, 0, &f, 0, 0);
     if (!o) {
         o = w1->Pick(a, b, 0, &loc, 0, &f, 0, 0);
         if (!o)
@@ -1365,7 +1365,7 @@ float GetEditorFloat()
     Prop* p;
     if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *((EA::Variant*)p)->GetFloat();
-    PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
+    PropList* t = GetSceneB()->Fn2();
     if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *((EA::Variant*)p)->GetFloat();
     return f;
@@ -1484,7 +1484,7 @@ int MapErase::Erase(void* key)
         --count;
         RbtreeIncrement(node);
         RBTreeErase(node, &header);
-        operator delete[](node);
+        operator_delete(node);
         return 1;
     }
     return 0;
@@ -1499,7 +1499,7 @@ void MapInsert::Insert(void** out, void* parent, const int* key, char flag)
     else
         side = 0;
 
-    char* node = (char*)operator new[](0x14, g_str_Simulator, 0, 0, 0, 0);
+    char* node = (char*)EAAllocate(0x14, g_simulatorName_13f09b4, 0, 0, 0, 0);
     if (node + 0x10)
         *(int*)(node + 0x10) = *key;
     RBTreeInsert_009216a0(node, parent, &header, side);
@@ -1582,7 +1582,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (w) {
                 w->v00();
-                void* b = ((TerrainMgr_s00b3*)SP::GameModeManager())->Fn1((int)p, false);
+                void* b = Gonzago_Fn1()->Fn1((int)p, false);
                 w->v18(b, 0);
                 w->v04();
                 return 0;
@@ -1889,7 +1889,7 @@ bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned cha
     }
     bool result = (out->mpBegin != out->mpEnd);
     if (world != 0) world->Unlock();
-    if (hits.mpBegin != 0 && hits.mpBegin != buffer) operator delete[](hits.mpBegin);
+    if (hits.mpBegin != 0 && hits.mpBegin != buffer) operator_delete(hits.mpBegin);
     return result;
 }
 

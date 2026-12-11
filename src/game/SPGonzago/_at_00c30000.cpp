@@ -70,7 +70,6 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
-namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
@@ -156,6 +155,7 @@ extern "C" void* DAT_016dda8c;         // 0x016dda8c  background-sim manager glo
 extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
+uint32_t __cdecl FUN_01021090();                     // 0x01021090 (GetPlayerEmpireID)
 uint32_t __cdecl FUN_00b3d2a0();                     // 0x00b3d2a0 (StarManager)
 uint32_t __cdecl FUN_00ac8730(void* p);              // 0x00ac8730
 uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
@@ -760,8 +760,8 @@ bool cEmpire::Remove(void* planet)
 {
     if (planet == 0)
         return false;
-    if (mEmpireId == SP::GetPlayerEmpireID())
-        ((C01021AB0*)g_p16dda8c)->Notify(planet);
+    if (mEmpireId == FUN_01021090())
+        ((C01021AB0*)DAT_016dda8c)->Notify(planet);
 
     uint32_t star = ((cBioElemSort*)planet)->SortBanners();
     uint32_t found = 0;
@@ -797,7 +797,7 @@ bool cEmpire::Remove(void* planet)
         ms->Emit4(0x43f2586, 0, 0, 0);
     }
 
-    uint32_t pid = SP::GetPlayerEmpireID();
+    uint32_t pid = FUN_01021090();
     int32_t an = (int32_t)(((int32_t)mAlliesEnd - (int32_t)mAlliesBegin) >> 2);
     if (an > 0)
     {
@@ -1127,7 +1127,7 @@ void FF360F0::Push()
     {
         typedef uint32_t (__thiscall* FnId)(void*);
         uint32_t e = ((FnId)(*(void***)obj)[19])(obj);
-        if (e == SP::GetPlayerEmpireID())
+        if (e == FUN_01021090())
             scale = g_f15812f8;
     }
 
