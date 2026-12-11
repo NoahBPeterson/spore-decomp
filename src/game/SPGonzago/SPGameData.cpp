@@ -579,7 +579,6 @@ struct Obj2_00b18600 { virtual void v0(); virtual void v1(); virtual void v2(); 
 struct Strm { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual Obj2_00b18600* v8(); };
 void __cdecl ScopeInit(void* o, void* local, int a, int b);
 extern const char g_01567e48;
-extern "C" wchar_t g_1a80d26[];
 struct R_00b18600 { R_00b18600(void* o, const void* d, const wchar_t* n); bool Read(void* x); unsigned pad[645]; };
 struct C_00b18600 { void Read(Strm* x); };
 void C_00b18600::Read(Strm* x)
@@ -587,7 +586,7 @@ void C_00b18600::Read(Strm* x)
     unsigned l;
     void* o = x->v8()->v6();
     ScopeInit(o, &l, 1, 0);
-    R_00b18600 r(this, &g_01567e48, g_1a80d26);
+    R_00b18600 r(this, &g_01567e48, (const wchar_t*)0x01a80d26);
     r.Read(x);
 }
 
