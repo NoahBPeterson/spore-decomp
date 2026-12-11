@@ -928,3 +928,8 @@ void* PollenResponsePairsVector::insert(void* pos, const void* value)
 XML_Memory_Handling_Suite_s0061_4f20 gXMLMemorySuite;  // 0x015f4e78
 HandlerMap_s0061_4f20 gEndHandlers;  // 0x015f5024
 HandlerMap gElementHandlers;  // 0x015f5088
+
+#include "eastl/memory.h"
+
+// @ 0x00933a50
+template StrPair* eastl::uninitialized_copy_ptr<StrPair>(StrPair*, StrPair*, StrPair*);

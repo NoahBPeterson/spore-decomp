@@ -561,3 +561,6 @@ float cUFOKinestheticsTuning_s007d_bd40::GetNoseTiltRate() { return field; }
 
 // @ 0x01023230
 template T_007d0ac0* eastl::uninitialized_copy_ptr<T_007d0ac0>(T_007d0ac0*, T_007d0ac0*, T_007d0ac0*);
+
+// @ 0x010233e0
+template eastl::generic_iterator<T_007d0ac0> eastl::uninitialized_copy<T_007d0ac0>(eastl::generic_iterator<T_007d0ac0>, eastl::generic_iterator<T_007d0ac0>, eastl::generic_iterator<T_007d0ac0>);

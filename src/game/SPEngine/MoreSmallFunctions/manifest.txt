@@ -84,3 +84,4 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_007dad70@@YAPAXXZ  007dad70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetNoseTiltRate@cUFOKinestheticsTuning_s007d_bd40@@QAEMXZ  007dbd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ??$uninitialized_copy_ptr@UT_007d0ac0@@@eastl@@YAPAUT_007d0ac0@@PAU1@00@Z  01023230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ??$uninitialized_copy@UT_007d0ac0@@@eastl@@YA?AU?$generic_iterator@UT_007d0ac0@@@0@U10@00@Z  010233e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

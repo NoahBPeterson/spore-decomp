@@ -415,3 +415,9 @@ SP::cString::cString(const cString& other)
 // @ 0x006b5770
 SP::cString::cString(unsigned int a1, unsigned int a2, wchar_t const * a3)
 {}
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+#include "eastl/memory.h"
+
+// @ 0x00aed430
+template SP::cString* eastl::uninitialized_copy_ptr<SP::cString>(SP::cString*, SP::cString*, SP::cString*);

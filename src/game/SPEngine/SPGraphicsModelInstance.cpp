@@ -4386,3 +4386,8 @@ bool SP::cModelInstanceRetail::UpdatePickMesh(float* out)
     }
     return false;
 }
+
+#include "eastl/memory.h"
+
+// @ 0x0073f400
+template cSkinBinding* eastl::copy_backward<cSkinBinding>(cSkinBinding*, cSkinBinding*, cSkinBinding*);

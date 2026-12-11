@@ -5398,3 +5398,8 @@ void* SP::SpaceGameGet() throw(...)
 // globals this file uses, with the values the game starts with
 float g_1495390 = 1.5258789e-05f;  // 0x01495390
 PropDesc g_props_d420[6];  // 0x015b6618
+
+#include "eastl/memory.h"
+
+// @ 0x010066a0
+template Drawable_01006630* eastl::uninitialized_copy_ptr<Drawable_01006630>(Drawable_01006630*, Drawable_01006630*, Drawable_01006630*);

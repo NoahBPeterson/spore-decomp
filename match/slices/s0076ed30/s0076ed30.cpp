@@ -550,3 +550,11 @@ void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a
         a6 += 0xb0;
     }
 }
+
+#include "../../../src/game/include/eastl/memory.h"
+
+// @ 0x0076f9f0
+template JobRecordF* eastl::uninitialized_copy_ptr<JobRecordF>(JobRecordF*, JobRecordF*, JobRecordF*);
+
+// @ 0x00770140
+template eastl::generic_iterator<JobRecordF> eastl::uninitialized_copy<JobRecordF>(eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>);

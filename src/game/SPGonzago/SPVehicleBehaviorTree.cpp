@@ -5114,3 +5114,8 @@ bool __cdecl VehicleTree_AttackCityOrder_Activate(cVehicle_s00dd_0230* pVehicle,
     pVehicle->Flush();
     return false;
 }
+
+#include "eastl/memory.h"
+
+// @ 0x00dcec20
+template SP::cMovingFormation* eastl::copy<SP::cMovingFormation>(SP::cMovingFormation*, SP::cMovingFormation*, SP::cMovingFormation*);

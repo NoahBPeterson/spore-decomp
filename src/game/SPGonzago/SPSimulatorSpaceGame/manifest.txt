@@ -37,3 +37,4 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?SpaceTelemetry_Add@cSPSimulatorSpaceGame_s00bf_1ba0@@QAEHI@Z  00bf2100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ??0Drawable_01006630@@QAE@ABU0@@Z  01006630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  _SpaceGameGet  01002bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ??$uninitialized_copy_ptr@UDrawable_01006630@@@eastl@@YAPAUDrawable_01006630@@PAU1@00@Z  010066a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

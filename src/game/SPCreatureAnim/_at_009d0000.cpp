@@ -4632,3 +4632,14 @@ float g_m1 = -1.0f;  // 0x013eb1bc
 float g_2 = 2.0f;  // 0x01470f1c
 int g_15509f0 = 1;  // 0x015509f0
 float g_2pi = 6.2831855f;  // 0x0155145c
+
+#include "eastl/memory.h"
+
+// @ 0x009d7ee0
+template Item* eastl::uninitialized_copy_ptr<Item>(Item*, Item*, Item*);
+
+// @ 0x009d8de0
+template Gait* eastl::uninitialized_copy_ptr<Gait>(Gait*, Gait*, Gait*);
+
+// @ 0x009d9d20
+template S_s009d_9620* eastl::copy_backward<S_s009d_9620>(S_s009d_9620*, S_s009d_9620*, S_s009d_9620*);
