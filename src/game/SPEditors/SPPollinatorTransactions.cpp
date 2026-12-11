@@ -64,17 +64,20 @@ namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 void CreateDownloadJob(IAddRef*, SubOwner_s0061_6360*, ResourceKey_s0061_6360 const*);  // 0x00616d60
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
-namespace SP { namespace Pollen { class PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+namespace SP { namespace Pollen {
+class PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
 public:
     wchar_t const* GetTag(unsigned int);  // 0x005509e0
     unsigned int GetConsequenceTrait(unsigned int);  // 0x00550a60
     void SetParentAssetID(unsigned __int64);  // 0x00551b60
     void SetOriginalParentAssetID(unsigned __int64);  // 0x00551b80
 }; } }
-namespace EA { namespace Allocator { struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+namespace EA { namespace Allocator {
+struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
     bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
 }; } }
-namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

@@ -19,7 +19,8 @@ namespace SP { void* StatusDisplay(); }  // 0x0067de40
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); } }  // 0x00957f30
 namespace EA { namespace Text { struct TextStyle; } }
-namespace EA { namespace Text { struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+namespace EA { namespace Text {
+struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
     unsigned int LayoutLine(wchar_t const*, unsigned int, float, float, EA::Text::TextStyle const*);  // 0x0089db20
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

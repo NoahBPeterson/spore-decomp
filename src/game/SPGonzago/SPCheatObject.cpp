@@ -50,7 +50,8 @@ struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
     int GetFields(FieldVec&);  // 0x00695960
 };
 struct IStreamB;
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void Write(IStreamB*);  // 0x00b18590
 }; }
 namespace SP { class cGameInputManager; }

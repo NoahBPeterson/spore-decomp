@@ -83,7 +83,8 @@ struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
     bool Contains(unsigned int);  // 0x00c772c0
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp

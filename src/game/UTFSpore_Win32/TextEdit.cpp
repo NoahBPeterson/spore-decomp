@@ -35,10 +35,12 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
 };
 struct IData_s0092_abb0;
 namespace EA { namespace Clipboard { class IData; } }
-namespace EA { namespace Text { struct ParagraphBreakIterator {  // defined in UTFSpore_Win32/_at_00880000.cpp
+namespace EA { namespace Text {
+struct ParagraphBreakIterator {  // defined in UTFSpore_Win32/_at_00880000.cpp
     unsigned int GetNextParagraphBreak();  // 0x008883a0
 }; } }
-namespace EA { namespace Clipboard { struct Clipboard {  // defined in UTFSpore_Win32/EAClipboard.cpp
+namespace EA { namespace Clipboard {
+struct Clipboard {  // defined in UTFSpore_Win32/EAClipboard.cpp
     bool GetClipboardData(unsigned int, EA::Clipboard::IData**);  // 0x0092a8d0
 }; } }
 struct Clipboard_s0092_abb0 {  // defined in UTFSpore_Win32/EAClipboard.cpp

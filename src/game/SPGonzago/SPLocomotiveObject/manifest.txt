@@ -5,7 +5,7 @@
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?RemoveInt@cRoad@@QAEXH@Z  00c42140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?GetApproachPoint@@YIPAHPAUcRoad@@@Z  00c421f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_00c42310@@YAHPAUIdLookupSource@@@Z  00c42310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPLocomotiveObject.cpp  ?GetFallbackPoint@@YIPAHPAUcRoadTail@@@Z  00c423c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_00c423c0@@YIPAHPAUcRoadTail@@@Z  00c423c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?ClearGoalAndStop@cLocomotiveObject@SP@@UAEXXZ  00c436a0  /O2 /MD /Gy /TP /EHs- /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?WriteSTLSequenceT@@YAXPAUIStreamWrite@@PAUSpatialObjectVector@@@Z  00c43790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_00c43810@@YAPAPAXPAPAX0P6A_NPAX@Z@Z  00c43810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

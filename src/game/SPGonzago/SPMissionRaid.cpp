@@ -37,7 +37,8 @@ namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 struct Stimulus;
 struct StimulusTarget;
-namespace SP { struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
+namespace SP {
+struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
     int GetNumTurrets() const;  // 0x00ff0760
     void RemoveTurret();  // 0x00ff07e0
     int GetNumBuildings() const;  // 0x00ff0870
@@ -60,7 +61,8 @@ struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
 struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
     void OnFail();  // 0x00c469f0
 };
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
 }; }
 namespace SP { class cPropertyList; }

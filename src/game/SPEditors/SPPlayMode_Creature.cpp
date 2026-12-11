@@ -18,10 +18,12 @@ namespace SP { struct cSPEditorAnimatedCreatureData {  // defined in SPEditors/S
     void SetTargetPosition(cSPVector3 const*, bool, bool);  // 0x0059b0f0
 }; }
 namespace App { struct intrusive_ptr; }
-namespace Simulator { struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+namespace Simulator {
+struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     void SetTargetAngle(float, char);  // 0x0059b2f0
 }; }
-namespace App { struct TranslatorVector {  // defined in SPEngine/SPStringDetokenizer.cpp
+namespace App {
+struct TranslatorVector {  // defined in SPEngine/SPStringDetokenizer.cpp
     App::intrusive_ptr* erase(App::intrusive_ptr*);  // 0x006b5990
 }; }
 struct cSPVector3;

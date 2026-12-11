@@ -52,7 +52,8 @@ struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
 struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
     void EraseRule(int);  // 0x00b8e7d0
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     void RemoveEmbassyFromPlanet(void*);  // 0x00c77450
 }; }
 struct HandleVec {  // defined in SPGonzago/SPPlanetSim.cpp

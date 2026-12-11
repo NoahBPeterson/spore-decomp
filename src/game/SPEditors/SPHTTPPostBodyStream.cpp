@@ -31,7 +31,8 @@ extern char gEmptyString[];  // 0x01667bac
 #include "SP/cPollinator.h"
 #include "SP/cPollinatorCheat.h"
 #include "eastl/list.h"
-namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
 }; } }
 using eastl::ListNodeBase;

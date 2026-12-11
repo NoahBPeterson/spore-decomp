@@ -1161,7 +1161,7 @@ struct WStrArgVec {
 };
 
 // @ 0x006bb4b0
-bool __cdecl RunProcess(unsigned a, unsigned b, const wchar16_s006b_b1c0* path, ...)
+bool __cdecl FUN_006bb4b0(unsigned a, unsigned b, const wchar16_s006b_b1c0* path, ...)
 {
     (void)a; (void)b;
     wchar16_s006b_b1c0 buf[256];

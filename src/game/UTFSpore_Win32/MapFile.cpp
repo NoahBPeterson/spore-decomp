@@ -8,7 +8,8 @@
 #include "eastl/map.h"
 #include "EA/Dasm/DisassemblerX86.h"
 void operator delete[](void*);  // 0x00f47380
-namespace eastl { struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+namespace eastl {
+struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
     eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
 }; }
 struct TrackVec {  // defined in SPAudio/SPAudioObjectPixie.cpp

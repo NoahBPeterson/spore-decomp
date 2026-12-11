@@ -30,7 +30,8 @@ struct MatX {  // defined in SPEngine/_at_006b0000.cpp
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
-namespace EA { namespace Swarm { struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
+namespace EA { namespace Swarm {
+struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
     int MapFindB(char const*, int);  // 0x00a6eb60
 }; } }
 struct S68;

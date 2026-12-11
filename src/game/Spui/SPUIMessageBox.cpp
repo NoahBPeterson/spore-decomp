@@ -23,7 +23,8 @@ namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
 }; }
 struct WindowListener;
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
 struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp

@@ -126,7 +126,8 @@ struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
 struct cSurfaceDecal {  // defined in SPGonzago/SurfaceDecalManager.cpp
     void Emit(unsigned int, float);  // 0x00afef10
 };
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
 }; }
 struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
@@ -147,7 +148,8 @@ struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
 struct Vector24 {  // defined in SPGonzago/SPVehicleBehaviorTree.cpp
     void PushUnique(unsigned int);  // 0x00dcc300
 };
-namespace SP { struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
+namespace SP {
+struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
     void SetKey(SP::cInt3 const*);  // 0x00ff0430
 }; }
 struct cSPVector3;
@@ -2038,7 +2040,7 @@ public:
     void ContinueAngryCrowdAttack(bool force);  // 0x00ca8120 (cVehicle::ContinueAngryCrowdAttack)
     void EndAngryCrowdAttack();  // 0x00ca8180 (cVehicle::EndAngryCrowdAttack)
     void FUN_00ca81d0(cSPVector3_s00ca_75e0* a, float b, float c, int d);
-    bool CanTarget(cCity_s00ca_75e0* city);
+    bool FUN_00ca8340(cCity_s00ca_75e0* city);
 };  // namespace Simulator
 }
 static void buildListName(eWstring* name, int key)
@@ -6059,7 +6061,7 @@ void Simulator::cVehicle_s00ca_75e0::FUN_00ca81d0(cSPVector3_s00ca_75e0* a, floa
 }
 
 // @ 0x00ca8340
-bool Simulator::cVehicle_s00ca_75e0::CanTarget(cCity_s00ca_75e0* city)
+bool Simulator::cVehicle_s00ca_75e0::FUN_00ca8340(cCity_s00ca_75e0* city)
 {
     typedef cSPVector3_s00ca_75e0* (__thiscall *GetPosFn)(void*);
 

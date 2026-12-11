@@ -90,10 +90,12 @@ struct EditorHandler {  // defined in SPGonzago/SPFruitManager.cpp
 struct TripleVec {  // defined in SPGonzago/_at_00410000.cpp
     void PushBackDefault();  // 0x0041ffc0
 };
-namespace SP { struct cSkinObject_s004c_a6e0 {  // defined in SPBake/SPEditorSkinPart.cpp
+namespace SP {
+struct cSkinObject_s004c_a6e0 {  // defined in SPBake/SPEditorSkinPart.cpp
     bool BuildSkeleton();  // 0x004ca6e0
 }; }
-namespace SP { struct cSkinObject_s004c_b340 {  // defined in SPBake/SPEditorSkinPart.cpp
+namespace SP {
+struct cSkinObject_s004c_b340 {  // defined in SPBake/SPEditorSkinPart.cpp
     int BuildBones();  // 0x004cb820
 }; }
 struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
@@ -102,7 +104,8 @@ struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
     void PreRotateY(float);  // 0x006baa70
 };
-namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
 }; } }
 void Obj15_20070(void*);  // 0x00720070

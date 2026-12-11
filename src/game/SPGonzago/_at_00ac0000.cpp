@@ -1324,7 +1324,7 @@ bool __fastcall FUN_00ac0c50(CargoItem* self)
 }
 
 // @ 0x00ac0cb0
-void __fastcall MakeInventoryItemFromSpecies(int self, int speciesKey, int count, void** out)
+void __fastcall FUN_00ac0cb0(int self, int speciesKey, int count, void** out)
 {
     (void)self;
     int n = count;

@@ -5,7 +5,8 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <stddef.h>
-namespace SP { namespace Audio { struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+namespace SP { namespace Audio {
+struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
     void FUN_00eacf70(unsigned char);  // 0x00eacf70
 }; } }
 

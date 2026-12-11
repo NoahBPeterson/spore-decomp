@@ -21,7 +21,8 @@ namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
     float* GetFloat() const;  // 0x0041ea70
 }; }
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     int FUN_00fe42a0() const;  // 0x00fe42a0
 }; }
 float RandomRange(float, float);  // 0x00572a10

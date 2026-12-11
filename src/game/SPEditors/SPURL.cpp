@@ -18,7 +18,8 @@ struct Obj42 {  // defined in SPEditors/SPURL.cpp
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-namespace SP { namespace Pollen { struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
+namespace SP { namespace Pollen {
+struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
     SP::Pollen::String8* erase(unsigned int, unsigned int);  // 0x0061e200
 }; } }
 void SanitizeURL(unsigned int, char*);  // 0x00621540

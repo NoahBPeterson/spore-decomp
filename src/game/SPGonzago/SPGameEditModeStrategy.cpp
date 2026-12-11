@@ -490,7 +490,7 @@ public:
 // ---- items of slice s00d1afe0 end
 
 // @ 0x00b931c0
-extern "C" char LoadScenario(void* selfp, int type, int id)
+extern "C" char FUN_00b931c0(void* selfp, int type, int id)
 {
     int* self = (int*)selfp;
     if (self == 0)
@@ -899,7 +899,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
         SP::FruitManager()->Init();
         SP::ObstacleManager()->Destroy();
         gEditState_169dca4 = 0;
-        SetupPlanetSpots((unsigned)GetCurrentGameModeAlt(), true);
+        SetupPlanetSpots((unsigned)FUN_00b5b820(), true);
     }
     int have = (int)FUN_00bc30b0();
     if (have != 0) {
@@ -959,8 +959,10 @@ struct cPlanetModel_s00d1_d2e0 {
     char FUN_00b8d8a0(const cResKey_s00d1_d2e0* pKey, unsigned a, bool b);   // 0x00b8d8a0 (ret 12)
 };
 struct cSpeciesMgrVec_s00d1_d2e0 {
+    void DoInsertValues(void** pPos, unsigned n, void* const* pValue);        // 0x004cea40 (ret 12)
 };
 struct cSpeciesMgr_s00d1_d2e0 {
+    void* GetAvatarProfile();                                         // 0x004df420
     int   GetMatchingCreatureKeys(void* pVec, unsigned id, int a, int b, bool c);   // 0x004dff50 (ret 20)
     void  SetAvatarSpecies(void* pKey);                               // 0x004df310 (ret 4)
 };
@@ -999,11 +1001,11 @@ uint FUN_00d1d2e0(int id, void* msg)
         gEditState_169dca4 = 1;
     }
     cSpeciesMgr_s00d1_d2e0* mgr = (cSpeciesMgr_s00d1_d2e0*)FUN_00401090();
-    if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetAvatarProfile() == 0) {
+    if (mgr->GetAvatarProfile() == 0) {
         void* vec[4] = { 0, 0, 0, 0 };
         void* inlineStorage[2] = { 0, 0 };
         void* value = 0;
-        ((vp_e770::VectorPtr*)vec)->DoInsertValues(inlineStorage, 1, &value);
+        ((cSpeciesMgrVec_s00d1_d2e0*)vec)->DoInsertValues(inlineStorage, 1, &value);
         if (mgr->GetMatchingCreatureKeys(vec, 0xdada0591, 1, 0, false) != 0)
             mgr->SetAvatarSpecies((char*)vec[0] + 0x504);
     }

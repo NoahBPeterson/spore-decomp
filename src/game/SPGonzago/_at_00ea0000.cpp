@@ -30,19 +30,22 @@ namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 struct cSPVector3_s0049_cfd0;
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
     void F00(int, float);  // 0x00c88a00
     void DestroyEffect(int, int);  // 0x00c8ad30
     void sub_b2e0();  // 0x00c8b2e0
 }; }
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
     float* GetFloat() const;  // 0x0041ea70
 }; }
 struct cSPTransform_s0049_cfd0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void TransformVector(cSPVector3_s0049_cfd0*);  // 0x0049d640
 };
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
 }; }
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp

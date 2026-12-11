@@ -17,7 +17,8 @@ extern uint32_t g_aviFlagB;   // 0x014917f0
 extern uint32_t g_aviFlagC;   // 0x014917f8 (audio present)
 extern uint16_t g_waveFormatTag; // 0x01491838
 #include <intrin.h>
-namespace rw { namespace movie { struct BufferedWriter_s00fc_8450 {  // defined in SPMovie/bufferedwriter.cpp
+namespace rw { namespace movie {
+struct BufferedWriter_s00fc_8450 {  // defined in SPMovie/bufferedwriter.cpp
     void Seek(int, int);  // 0x00fc8450
     void Write(void const*, int);  // 0x00fc84b0
     void Write16(unsigned short);  // 0x00fc8550

@@ -44,7 +44,8 @@
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     void SetVisibility(bool);  // 0x005c2960
 }; }
 namespace EA { namespace ResourceMan { class Key; } }

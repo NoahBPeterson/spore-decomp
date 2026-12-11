@@ -63,10 +63,12 @@ WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4*, UIWindowInterface*);  /
 namespace SP { struct cMWModel_s005f_4310; }
 namespace SP { EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs(EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*); }  // 0x005f4e10
 struct LayeredObject;
-namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+namespace SP {
+struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
 }; }
-namespace SP { class cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
+namespace SP {
+class cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
 public:
     void Clear();  // 0x004ad330
 }; }

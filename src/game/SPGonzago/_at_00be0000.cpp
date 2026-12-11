@@ -68,7 +68,8 @@ struct City {  // defined in SPGonzago/SPCity.cpp
 struct Sim_s00be_a930 {  // defined in SPGonzago/SPCity.cpp
     void sub_beaa30();  // 0x00beaa30
 };
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }

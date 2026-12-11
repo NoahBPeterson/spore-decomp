@@ -48,7 +48,8 @@ void f_00c29940(C_s00c289b0*);  // 0x00c29940
 struct Stimulus;
 struct StimulusTarget;
 struct Vec3f;
-namespace nSPCreatureAnim { struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
+namespace nSPCreatureAnim {
+struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
     void SetClampedRestY(float);  // 0x009ce740
 }; }
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
@@ -72,7 +73,7 @@ namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct cRoadTail;
-int* __fastcall GetFallbackPoint(cRoadTail*);  // 0x00c423c0
+int* __fastcall FUN_00c423c0(cRoadTail*);  // 0x00c423c0
 struct Vec3_s00c289b0;
 struct Vec4_s00c289b0;
 Vec4_s00c289b0* f_00c293f0(Vec4_s00c289b0*, void*, Vec3_s00c289b0 const*);  // 0x00c293f0
@@ -1308,7 +1309,7 @@ u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self)
             v.z = pPos[2];
         }
         else {
-            float* pPos = (float*)GetFallbackPoint((cRoadTail*)self);
+            float* pPos = (float*)FUN_00c423c0((cRoadTail*)self);
             v.x = pPos[0];
             v.y = pPos[1];
             v.z = pPos[2];
@@ -1348,7 +1349,7 @@ u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self)
         else {
             float fDist = ((cDispatchObject*)((u8*)pCitizen + 0xc0))->CallFloat(0x74) +
                           *(float*)((u8*)pField + 0x20);
-            float* pPos = (float*)GetFallbackPoint((cRoadTail*)pCitizen);
+            float* pPos = (float*)FUN_00c423c0((cRoadTail*)pCitizen);
             Vec3 v;
             v.x = pPos[0];
             v.y = pPos[1];

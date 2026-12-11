@@ -53,14 +53,16 @@ struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
     void Free(unsigned int);  // 0x00b72260
     void Init(int, int);  // 0x00b72080
 };
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     bool HasEffect(int);  // 0x00c88910
     void StartEffect(int, int);  // 0x00c88980
 }; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     unsigned int GetDefinition();  // 0x00b18530
 }; }
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -75,13 +77,15 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 struct Effects {  // defined in SPGonzago/_at_00c80000.cpp
     void StopEffect(int, int);  // 0x00c889c0
 };
-namespace Simulator { struct cScenarioPlayMode_s00f1_9e70 {  // defined in SPGonzago/_at_00f10000.cpp
+namespace Simulator {
+struct cScenarioPlayMode_s00f1_9e70 {  // defined in SPGonzago/_at_00f10000.cpp
     void FUN_00f1a7f0(ObjHdr*);  // 0x00f1a7f0
 }; }
 struct cSPEditorVerbTray {  // defined in SPGonzago/_at_00f10000.cpp
     bool Step();  // 0x00f1c4b0
 };
-namespace eastl { struct DramaEventMultiMap {  // defined in SPGonzago/SPDramaManager.cpp
+namespace eastl {
+struct DramaEventMultiMap {  // defined in SPGonzago/SPDramaManager.cpp
     void equal_range(void**, unsigned int const*);  // 0x00f21cd0
 }; }
 void FUN_00f211f0(int*);  // 0x00f211f0

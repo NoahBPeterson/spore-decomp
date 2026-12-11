@@ -35,7 +35,8 @@ struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
     void RegisterIds_c44b80();  // 0x00c44b80
     void UnregisterIds_c44bd0();  // 0x00c44bd0
 };
-namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c471c0();  // 0x00c471c0
     void FUN_00c472e0();  // 0x00c472e0
 }; }
@@ -54,7 +55,8 @@ struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
 struct SPObject {  // defined in SPGonzago/SPMission.cpp
     int GetTagString(unsigned int, MissionWideStringAlloc*);  // 0x00c491c0
 };
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
 }; }
 namespace EA { namespace ResourceMan { class Key; } }

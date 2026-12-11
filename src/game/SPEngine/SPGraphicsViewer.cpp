@@ -509,7 +509,7 @@ void SP::cViewer::GetTransform(cSPTransform*) const
 {}
 
 // @ 0x007c4180
-void ProjectToScreen(void* a, void* b, void* c)
+void FUN_007c4180(void* a, void* b, void* c)
 { (void)a; (void)b; (void)c; }
 
 // @ 0x007c42a0

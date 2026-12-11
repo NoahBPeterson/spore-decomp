@@ -39,7 +39,8 @@ namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEdito
     void AddBox(int);  // 0x005ed320
     void ResetRollover();  // 0x005ed6c0
 }; }
-namespace SP { struct cCollectableItems_s0059_3840 {  // defined in SPEditors/SPCollectableItems.cpp
+namespace SP {
+struct cCollectableItems_s0059_3840 {  // defined in SPEditors/SPCollectableItems.cpp
     bool IsItemUnlocked(unsigned __int64);  // 0x00595110
 }; }
 struct UIWindowInterface;

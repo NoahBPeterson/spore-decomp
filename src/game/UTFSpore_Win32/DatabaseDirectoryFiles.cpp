@@ -14,7 +14,8 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
-namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetDirectory(wchar_t*, unsigned int);  // 0x00930c30
 }; } }
 struct HoleSet_s008d_a140 {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp

@@ -76,7 +76,8 @@ namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 namespace SP { void* CivModeStrategy(); }  // 0x00cf74c0
 struct FeedItem;
-namespace UI { struct cScenarioPlayProgressBar_s00f1_8eb0 {  // defined in SPGonzago/_at_00f10000.cpp
+namespace UI {
+struct cScenarioPlayProgressBar_s00f1_8eb0 {  // defined in SPGonzago/_at_00f10000.cpp
     float GetProgressF();  // 0x00f19160
     int GetField(int);  // 0x00f19c00
     int GetField2(int);  // 0x00f19c20
@@ -90,7 +91,8 @@ struct RefHolder {  // defined in SPEngine/SPGraphicsTextureManager.cpp
     unsigned int GetC();  // 0x008332a0
     unsigned int GetE();  // 0x008332d0
 };
-namespace EA { struct LimitStopwatch_s005f_e1d0 {  // defined in SPEditors/SPUISettings.cpp
+namespace EA {
+struct LimitStopwatch_s005f_e1d0 {  // defined in SPEditors/SPUISettings.cpp
     bool IsTimeUp() const;  // 0x005ff1c0
 }; }
 struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp

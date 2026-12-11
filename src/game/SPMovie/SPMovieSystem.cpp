@@ -45,11 +45,13 @@ namespace rw { namespace movie { struct MoviePlayer_s00fc_b210 {  // defined in 
     void Decode();  // 0x00fcb490
     void Tick();  // 0x00fcb6e0
 }; } }
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
     float* GetFloat() const;  // 0x0041ea70
 }; }
-namespace rw { namespace movie { class MovieEncoder_Avi {  // defined in SPMovie/movieencoder_avi.cpp
+namespace rw { namespace movie {
+class MovieEncoder_Avi {  // defined in SPMovie/movieencoder_avi.cpp
 public:
     rw::movie::MovieEncoder_Avi* Ctor(unsigned int);  // 0x00fca2c0
 }; } }

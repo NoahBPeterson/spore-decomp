@@ -390,7 +390,7 @@ void FUN_00854d10(cTerrainExport* p);
 void FUN_00854d40(cTerrainExport* p);
 __declspec(noinline) void* FUN_00854ed0(cTerrainExport* p);
 __declspec(noinline) void* jpeg_alloc_huff_table(cTerrainExport* p);
-void jpeg_add_quant_table(cTerrainExport* p, int a1, int* a2, int a3, int a4);
+void FUN_00854f30(cTerrainExport* p, int a1, int* a2, int a3, int a4);
 void FUN_00855150(cTerrainExport* p);
 void FUN_008552d0(cTerrainExport* p);
 struct BlobTab { int v[0x40]; };
@@ -1805,7 +1805,7 @@ __declspec(noinline) void* jpeg_alloc_huff_table(cTerrainExport* p)
 }
 
 // @ 0x00854f30
-void jpeg_add_quant_table(cTerrainExport* p, int a1, int* a2, int a3, int a4)
+void FUN_00854f30(cTerrainExport* p, int a1, int* a2, int a3, int a4)
 {
     if (p->m010 != 100) {
         cJob* j = p->mJob;

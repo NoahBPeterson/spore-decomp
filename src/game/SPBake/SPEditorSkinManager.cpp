@@ -30,7 +30,8 @@ namespace SP { void* IDGenerator(); }  // 0x0067de60
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void resize(unsigned int);  // 0x0041ee90
 };
-namespace nSPSkinner { struct cPaintSystem {  // defined in SPBake/SPSkinnerPaintSystem.cpp
+namespace nSPSkinner {
+struct cPaintSystem {  // defined in SPBake/SPSkinnerPaintSystem.cpp
     void ResetEditorAOCache();  // 0x005227a0
 }; }
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860

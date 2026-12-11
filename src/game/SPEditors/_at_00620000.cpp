@@ -52,7 +52,8 @@ namespace EA { namespace UTFWinExtras { struct WinXHTML {  // defined in UTFSpor
 }; } }
 namespace SP { rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp(rw::math::fpu::QuaternionTemplate<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0> const&); }  // 0x0069b600
 struct UIWin;
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     void SetSeed(unsigned int);  // 0x00936090
     double RandomDoubleUniform();  // 0x009360d0
 }; } }

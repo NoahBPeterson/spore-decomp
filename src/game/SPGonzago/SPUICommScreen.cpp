@@ -59,7 +59,8 @@ struct cSPUISpace_s0106_78e0 {  // defined in SPGonzago/SPUISpace.cpp
 struct cSPUISpaceTrading {  // defined in SPGonzago/SPUISpaceTrading.cpp
     void Deactivate();  // 0x01075ef0
 };
-namespace SP { struct cSPUISpaceTrading_s0107_7470 {  // defined in SPGonzago/SPUISpaceTrading.cpp
+namespace SP {
+struct cSPUISpaceTrading_s0107_7470 {  // defined in SPGonzago/SPUISpaceTrading.cpp
     void FUN_01077630();  // 0x01077630
 }; }
 void* FUN_010666a0();  // 0x010666a0

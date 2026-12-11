@@ -26,7 +26,8 @@ struct cPropLayout {  // defined in Spui/_at_00820000.cpp
     Rect* GetRectLocal(Rect*);  // 0x00829690
     void UpdateLayout(bool);  // 0x00829160
 };
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp

@@ -21,7 +21,7 @@ struct hkBoxBoxCollisionDetection_s0110_b3a0 {  // defined in Havok/_at_01100000
 };
 int hkGsk_closestPoints(int*, unsigned char*, float*, float*);  // 0x0110fa20
 struct hkRemovePointSink;
-void hkGskManifold_cleanup(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
+void FUN_0110fdd0(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
 void hkGskManifold_removePoint(unsigned char*, int);  // 0x0110fd70
 void NoOp();  // 0x00c2e4e0
 
@@ -3016,7 +3016,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
             {
                 capsuleMode[i] = 0;
                 entry->m_userData &= ~(CAPSULE_MODE_A << i);
-                hkGskManifold_cleanup(manifold, (hkRemovePointSink*)input.m_contactMgr);
+                FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
                 entry->m_numContactPoints = manifold[2];
                 *(hkUint32_s010f_df80*)manifold = 0;
             }
@@ -3025,7 +3025,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
         {
             capsuleMode[i] = 1;
             entry->m_userData |= (CAPSULE_MODE_A << i);
-            hkGskManifold_cleanup(manifold, (hkRemovePointSink*)input.m_contactMgr);
+            FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
             entry->m_numContactPoints = manifold[2];
             *(hkUint32_s010f_df80*)manifold = 0;
         }
@@ -3125,11 +3125,11 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
                 info.m_shapeA     = input.m_bodyA->m_shape;
                 info.m_shapeB     = input.m_bodyB->m_shape;
                 info.m_tolerance  = input.m_input->m_tolerance;
-                int gsk = hkGsk_closestPoints((int*)&info, (unsigned char*)cache, (float*)separatingNormal, (float*)&sepOut);
+                int gsk = FUN_0110fa20((int*)&info, (unsigned char*)cache, (float*)separatingNormal, (float*)&sepOut);
                 if (gsk == 1)
                 {
                     if (manifold[2])
-                        hkGskManifold_cleanup(manifold, (hkRemovePointSink*)input.m_contactMgr);
+                        FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
                     break;
                 }
             }
@@ -3313,11 +3313,11 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
             info.m_shapeA     = input.m_bodyA->m_shape;
             info.m_shapeB     = input.m_bodyB->m_shape;
             info.m_tolerance  = input.m_input->m_tolerance;
-            int gsk = hkGsk_closestPoints((int*)&info, (unsigned char*)agentData, (float*)separatingNormal, (float*)&sepOut);
+            int gsk = FUN_0110fa20((int*)&info, (unsigned char*)agentData, (float*)separatingNormal, (float*)&sepOut);
             if (gsk == 1)
             {
                 if (manifold[2])
-                    hkGskManifold_cleanup(manifold, (hkRemovePointSink*)input.m_contactMgr);
+                    FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
                 break;
             }
         }

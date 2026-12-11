@@ -18,7 +18,8 @@ namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyLi
 }; }
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0
 struct IFocusTarget;
-namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
     wchar_t* SetPath(wchar_t const*);  // 0x00930f60
 }; } }

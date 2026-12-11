@@ -35,16 +35,19 @@ namespace SP { struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined 
 }; }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace nSPCreatureAnim { struct CreatureEffect; }
-namespace SP { struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+namespace SP {
+struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     void SetCreatureIdle(unsigned int);  // 0x0059cbd0
     bool IsAnimationPlaying(unsigned int, unsigned int);  // 0x0059cc40
     void SetCreatureIsTurning(unsigned int, bool);  // 0x0059d010
 }; }
-namespace SP { struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
+namespace SP {
+struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetEnableTakePictureButton(bool);  // 0x00635600
     void SetEnableRecordMovieButton(bool);  // 0x00635680
 }; }
-namespace nSPCreatureAnim { struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
+namespace nSPCreatureAnim {
+struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
     void DeleteEffect(nSPCreatureAnim::CreatureEffect*);  // 0x009cb460
 }; }
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
@@ -55,10 +58,12 @@ struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureA
 struct cEditorGifRecord_583900 {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void FUN_00583900();  // 0x00583900
 };
-namespace Simulator { struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+namespace Simulator {
+struct cAnimatedData {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     void SetTargetAngle(float, char);  // 0x0059b2f0
 }; }
-namespace SP { struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
+namespace SP {
+struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
     float SetBabyCrouchAnimation(unsigned int);  // 0x00628860
 }; }
 struct cSPPlayMode_s0062_9c50 {  // defined in SPEditors/SPPlayMode.cpp
@@ -67,7 +72,8 @@ struct cSPPlayMode_s0062_9c50 {  // defined in SPEditors/SPPlayMode.cpp
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
 struct QueuedBlender {  // defined in SPCreatureAnim/_at_00a00000.cpp

@@ -22,7 +22,8 @@ struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     void* GetByFieldID();  // 0x00ba93b0
 };
-namespace SP { struct cEmpire_s00c3_3ab0 {  // defined in SPGonzago/SPEmpire.cpp
+namespace SP {
+struct cEmpire_s00c3_3ab0 {  // defined in SPGonzago/SPEmpire.cpp
     bool CollectColonizable_344f0(EVec*, void*);  // 0x00c344f0
 }; }
 struct RBNode;

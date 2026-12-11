@@ -24,7 +24,8 @@ namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl
 struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void Fn8e42e0(void*);  // 0x008e42e0
 };
-namespace EA { namespace Allocator { struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+namespace EA { namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct RCObj;

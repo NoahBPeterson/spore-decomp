@@ -11,12 +11,6 @@ extern "C" void op_del_arr(void* p);   // 0xf47380 operator_delete__
 float g_degToRad = 0.0f;                                 // 0x1676aa4
 #include <xmmintrin.h>
 #include <string.h>
-struct MatX {  // defined in SPEngine/_at_006b0000.cpp
-    void Rotate(float);  // 0x006b9050
-};
-namespace SP { struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
-    void RotateZ(float);  // 0x007d1ac0
-}; }
 int ParseEnum(char const*, int*);  // 0x00840bb0
 namespace eastl { struct string8_s0084_0250; }
 void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
@@ -48,6 +42,8 @@ struct cTransform {
     u16 count;
     Vec3 pos;                                            // +0xc in the record
     float scale;                                         // +0x18
+    void RotateZ(float a);                               // 0x7d1ac0 ret 4
+    void RotateY(float a);                               // 0x6b9050 ret 4 (MatX::Rotate)
     void PreRotateX(float a);                            // 0x5a2d90 ret 4
 };
 struct DescRec {
@@ -453,25 +449,25 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
     }
 
     p = args->OptionArguments("rotateZ", 1);
-    if (p) ((SP::cTransform*)&rec->xf)->RotateZ(ParseFloat(p[0]) * g_degToRad);
+    if (p) rec->xf.RotateZ(ParseFloat(p[0]) * g_degToRad);
     p = args->OptionArguments("rotateY", 1);
-    if (p) ((MatX*)&rec->xf)->Rotate(ParseFloat(p[0]) * g_degToRad);
+    if (p) rec->xf.RotateY(ParseFloat(p[0]) * g_degToRad);
     p = args->OptionArguments("rotateX", 1);
     if (p) rec->xf.PreRotateX(ParseFloat(p[0]) * g_degToRad);
 
     p = args->OptionArguments("rotateXYZ", 3);
     if (p) {
         cTransform* xf = &rec->xf;
-        ((SP::cTransform*)xf)->RotateZ(ParseFloat(p[2]) * g_degToRad);
-        ((MatX*)xf)->Rotate(ParseFloat(p[1]) * g_degToRad);
+        xf->RotateZ(ParseFloat(p[2]) * g_degToRad);
+        xf->RotateY(ParseFloat(p[1]) * g_degToRad);
         xf->PreRotateX(ParseFloat(p[0]) * g_degToRad);
     }
     p = args->OptionArguments("rotateZXY", 3);
     if (p) {
         cTransform* xf = &rec->xf;
-        ((MatX*)xf)->Rotate(ParseFloat(p[2]) * g_degToRad);
+        xf->RotateY(ParseFloat(p[2]) * g_degToRad);
         xf->PreRotateX(ParseFloat(p[1]) * g_degToRad);
-        ((SP::cTransform*)xf)->RotateZ(ParseFloat(p[0]) * g_degToRad);
+        xf->RotateZ(ParseFloat(p[0]) * g_degToRad);
     }
 
     p = args->OptionArguments("scale", 1);

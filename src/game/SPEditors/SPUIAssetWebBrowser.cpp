@@ -23,7 +23,8 @@ namespace EA { namespace UTFWinExtras { struct cXHTMLFrameSet {  // defined in U
 }; } }
 namespace SP { void* StatusDisplay(); }  // 0x0067de40
 namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { namespace Pollen { struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+namespace SP { namespace Pollen {
+struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     bool GetLocalKey(unsigned __int64, EA::ResourceMan::Key*) const;  // 0x0054e460
     bool IsPending(unsigned __int64) const;  // 0x0054e740
 }; } }

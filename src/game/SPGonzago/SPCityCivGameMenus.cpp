@@ -40,7 +40,7 @@ u8    __fastcall FUN_00bd7fc0(void* self, void* edx, s32 a);       // 0x00bd7fc0
 s32   __fastcall FUN_00bf01f0(void* self, void* edx, s32 a, s32 b);// 0x00bf01f0 count_specialty_cities
 u8    __fastcall FUN_00bd7e20(void* self, void* edx);              // 0x00bd7e20
 s32   __fastcall FUN_00bdb280(void* self, void* edx, s32 a);       // 0x00bdb280
-u8    __fastcall CanTarget(void* self, void* edx, void* a);     // 0x00ca8340
+u8    __fastcall FUN_00ca8340(void* self, void* edx, void* a);     // 0x00ca8340
 void* __fastcall FUN_00fa0e00(void* self, void* edx);              // 0x00fa0e00 cCity::GetPositionPtr
 u8    __fastcall CanTargetCity(void* self, void* edx, void* a);     // 0x00c9fe40
 u8    __fastcall FUN_00c74550(void* self, void* edx, void* a);     // 0x00c74550
@@ -218,7 +218,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
     counts[idx]++;
     char* v = *(char**)(p + 0x10c);
     s32 pid = ((s32(__thiscall*)(void*))(*(void***)v)[0x84 / 4])(v);
-    u8 ok = CanTarget(noun, 0, (void*)pid);
+    u8 ok = FUN_00ca8340(noun, 0, (void*)pid);
     if (ok != 0) {
       bool counted = true;
       if (*(s32*)(noun + 0xb1c) == 1) {

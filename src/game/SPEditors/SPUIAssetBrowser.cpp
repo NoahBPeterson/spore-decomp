@@ -59,17 +59,20 @@ struct Rect_s0065_53b0;
 namespace EA { namespace COM { class IRefCount; } }
 namespace SP { struct cSPAssetView; }
 namespace rw { namespace graphics { class Raster; } }
-namespace SP { struct cSPUIAssetGrid_s0064_eb60 {  // defined in SPEditors/SPUIAssetGrid.cpp
+namespace SP {
+struct cSPUIAssetGrid_s0064_eb60 {  // defined in SPEditors/SPUIAssetGrid.cpp
     int IndexOfView(SP::cSPAssetView*);  // 0x0064f280
 }; }
 struct cSPUIAssetGrid_s0065_35b0 {  // defined in SPEditors/SPUIAssetGrid.cpp
     int GridScanFwd();  // 0x00653b80
     int GridScanRev();  // 0x00653c40
 };
-namespace SP { struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
+namespace SP {
+struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
     rw::graphics::Raster* GetRasterForRender();  // 0x0046f260
 }; }
-namespace SP { struct cPollinator_s0061_2270 {  // defined in SPEditors/SPPollinator.cpp
+namespace SP {
+struct cPollinator_s0061_2270 {  // defined in SPEditors/SPPollinator.cpp
     void ProcessTransactionTick();  // 0x00612270
 }; }
 struct Outer168 {  // defined in SPEditors/SPUIAssetGrid.cpp

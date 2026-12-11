@@ -77,7 +77,8 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {  // defined in SPEditors/SPPlayModeP
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetSendEmailDialogVisibility(bool);  // 0x00635400
 };
-namespace SP { struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
+namespace SP {
+struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
     bool W628940();  // 0x00628940
 }; }
 struct IPropertyMap;

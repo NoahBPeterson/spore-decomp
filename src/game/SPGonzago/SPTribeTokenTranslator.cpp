@@ -85,7 +85,8 @@ namespace SP { struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesMan
     void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
 }; }
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
-namespace SP { struct cSpeciesManager { cProfile* GetAvatarProfile(); }; }
+namespace SP {
+struct cSpeciesManager { cProfile* GetAvatarProfile(); }; }
 namespace SP { extern "C" cSpeciesManager* __cdecl GetSpeciesManager(); }
 bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString* out)
 {

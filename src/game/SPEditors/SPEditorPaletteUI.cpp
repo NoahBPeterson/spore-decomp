@@ -34,7 +34,8 @@ namespace SP { struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors
     bool IsVisible();  // 0x005c2940
     void SetVisibility(bool);  // 0x005c2960
 }; }
-namespace SP { struct cSPPaletteCategoryUI_s005c_2d30 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_2d30 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     void SetPackPaneVisible(bool);  // 0x005c2ec0
 }; }
 void SetGlobalProperty(int, float);  // 0x005ca880

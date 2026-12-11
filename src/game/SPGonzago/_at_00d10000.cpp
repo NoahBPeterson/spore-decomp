@@ -33,7 +33,8 @@ namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool GetFlagValue(unsigned int, int*);  // 0x00c77380
 }; }
 struct Spatial;

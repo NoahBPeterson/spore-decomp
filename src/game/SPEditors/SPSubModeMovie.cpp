@@ -93,13 +93,15 @@ struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-namespace SP { struct cSPPlayModeUI_s0063_7f80 {  // defined in SPEditors/SPPlayModeUI.cpp
+namespace SP {
+struct cSPPlayModeUI_s0063_7f80 {  // defined in SPEditors/SPPlayModeUI.cpp
     void ShowMovieSavedDialogCustom();  // 0x00638430
 }; }
 struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
     void OnKeyDown();  // 0x008143a0
 };
-namespace SP { class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+namespace SP {
+class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
 public:
     int IncPauseGate(unsigned int);  // 0x00b32220
 }; }

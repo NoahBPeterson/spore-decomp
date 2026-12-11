@@ -84,7 +84,8 @@ struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
 struct CommodityNode {  // defined in SPGonzago/_at_00bf0000.cpp
     void FUN_00bff750();  // 0x00bff750
 };
-namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+namespace SP {
+struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     int FUN_0104bde0();  // 0x0104bde0
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -662,7 +663,7 @@ public:
     int        mPad18;               // +0x18
     Map6C() : mnSize(0) {}
     Map6C* FUN_00bf3460(void* p);    // 0x00bf3460; tree assignment, returns this
-    Map6C* AttachCity(void* p);    // 0x00bf4350
+    Map6C* FUN_00bf4350(void* p);    // 0x00bf4350
 };
 template <class T>
 class Vec {
@@ -768,7 +769,7 @@ public:
     void RebuildToolPages();                         // 0x00bf6ee0
     void FUN_00bf4eb0();                             // 0x00bf4eb0
     void FUN_00bf45f0(void* p, int a);               // 0x00bf45f0
-    void RefreshCityStatistics(void* p);                      // 0x00bf3b50
+    void FUN_00bf3b50(void* p);                      // 0x00bf3b50
     int  FUN_00bf0f40();                             // 0x00bf0f40
     char city_on_continent(int continent, int b);    // 0x00bf00a0
 
@@ -1599,7 +1600,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
                 } else {
                     index = gNextRecordIndex++;
                 }
-                m6C.AttachCity(DAT_0168caf0 + index * 0x1c);
+                m6C.FUN_00bf4350(DAT_0168caf0 + index * 0x1c);
             }
             if (gNextRecordIndex == 3)
                 gNextRecordIndex = 1;

@@ -65,7 +65,8 @@ void FUN_007dcb00(float*, float const*, float const*);  // 0x007dcb00
 namespace eastl { class allocator; }
 namespace EA { eastl::basic_string<wchar_t, eastl::allocator>* ConvertToString16(eastl::basic_string<wchar_t, eastl::allocator>*, eastl::basic_string<char, eastl::allocator> const&); }  // 0x0093c6d0
 struct cSPVector3;
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool GetWorldRayFromCursor(cSPVector3*, cSPVector3*) const;  // 0x007c4900
 }; }
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp

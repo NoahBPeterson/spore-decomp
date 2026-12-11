@@ -50,7 +50,8 @@ namespace EA { namespace UTFWin { class Image; } }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
 };
-namespace SP { struct cSPPaletteCategory_s005c_0c00 {  // defined in SPEditors/_at_005c0000.cpp
+namespace SP {
+struct cSPPaletteCategory_s005c_0c00 {  // defined in SPEditors/_at_005c0000.cpp
     int CountPagesInCategory(unsigned int);  // 0x005c1d10
 }; }
 struct cPaletteItemVector {  // defined in SPEditors/SPEditorPalettePageUI.cpp

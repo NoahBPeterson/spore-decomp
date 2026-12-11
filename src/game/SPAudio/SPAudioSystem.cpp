@@ -31,12 +31,14 @@ namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace EA { namespace Audio { struct Command_s00a3_1f20; } }
 namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
-namespace EA { namespace Audio { struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+namespace EA { namespace Audio {
+struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool SetT1(int, int*, int*);  // 0x00a0fa50
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
     bool SetUint64(int, unsigned int);  // 0x00a0fcf0
 }; } }
-namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
 }; } }
 struct System_s00a2_4e10 {  // defined in SPAudio/AudioSystem.cpp
@@ -45,16 +47,19 @@ struct System_s00a2_4e10 {  // defined in SPAudio/AudioSystem.cpp
 struct System_s00a3_1f20 {  // defined in SPAudio/AudioSystem.cpp
     bool DoCommandMainThread(EA::Audio::Command_s00a3_1f20*);  // 0x00a31f20
 };
-namespace SP { namespace Audio { struct cEventModifier_s00a3_8e40 {  // defined in SPAudio/SPAudioEventModifier.cpp
+namespace SP { namespace Audio {
+struct cEventModifier_s00a3_8e40 {  // defined in SPAudio/SPAudioEventModifier.cpp
     bool RemovePrimitive(unsigned int);  // 0x00a392d0
 }; } }
 struct cListener_s00a3_af80 {  // defined in SPAudio/_at_00a30000.cpp
     bool Shutdown();  // 0x00a3bb60
 };
-namespace rw { namespace audio { namespace core { struct PlugInRegistry_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct PlugInRegistry_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
     void RegisterBuiltInPlugIns();  // 0x0112dbd0
 }; } } }
-namespace rw { namespace audio { namespace core { struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
     rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
 }; } } }
 int FUN_00921340(unsigned int);  // 0x00921340

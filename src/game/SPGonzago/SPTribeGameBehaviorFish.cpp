@@ -47,10 +47,12 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 struct AgentFilterRange {  // defined in SPGonzago/Interaction.cpp
     void advance();  // 0x00abeb20
 };
-namespace SP { namespace cActionCircle_s00af_9aa0 { struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP { namespace cActionCircle_s00af_9aa0 {
+struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
     void Clear();  // 0x00afa0a0
 }; } }
-namespace Simulator { struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void ClampHunger(float);  // 0x00c0b9d0
 }; }
 struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -68,7 +70,8 @@ struct cCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
 struct cSPCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
     int GetToolEffect(unsigned int);  // 0x00c235e0
 };
-namespace SP { struct cEditorGameObject {  // defined in SPGonzago/SPTribeGameBehaviorParty.cpp
+namespace SP {
+struct cEditorGameObject {  // defined in SPGonzago/SPTribeGameBehaviorParty.cpp
     void Destroy();  // 0x00d79fd0
 }; }
 namespace SP { class cPropertyList; }

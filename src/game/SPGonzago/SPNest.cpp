@@ -46,10 +46,12 @@ namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
 namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
 }; }
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
@@ -443,7 +445,7 @@ void  __cdecl FUN_00babb70(void* end, u32 n, void* value); // 0x00babb70 vector:
 void* __cdecl FUN_00e25bd0(void* a, void* b);     // 0x00e25bd0 eastl::vector::erase
 float __cdecl FUN_00c6a180(float x);              // 0x00c6a180 herd-scale helper
 void  __cdecl FUN_00b18400(void* self, int, void*, void*, void*); // 0x00b18400 cGameData::Init
-void* __cdecl FindSpeciesArchetype(u32 id, void* a, int b, int c, void* out); // 0x00b9a750 create-object helper
+void* __cdecl FUN_00b9a750(u32 id, void* a, int b, int c, void* out); // 0x00b9a750 create-object helper
 void* __cdecl FUN_00401090(u32 a, u32 b);         // 0x00401090 GetSetting9
 void* __cdecl FUN_004e0050(void* self, u32 a);    // 0x004e0050 SpeciesManager::GetSpeciesArchetype
 void* __cdecl FUN_00c6e200(void* self, void*, int); // 0x00c6e200 cHerd::UpdateFromArchetype
@@ -2382,7 +2384,7 @@ void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count)
 }
 
 // @ 0x00c6e8f0
-u8 __fastcall SetDefinitionID(void* self, void* /*edx*/, void* def, void* keys, char* owner)
+u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, char* owner)
 {
   char* p = (char*)self;
   float p0, p1, p2;
@@ -2476,7 +2478,7 @@ u8 __fastcall SetDefinitionID(void* self, void* /*edx*/, void* def, void* keys, 
   u32 defArg = *(u32*)((char*)def + 8);
   u32 idA = *(u32*)(p + 0x8c);
   u8 localFlag = 0;
-  void* obj = FindSpeciesArchetype(idA, (void*)defArg, 0, 0, &localFlag);
+  void* obj = FUN_00b9a750(idA, (void*)defArg, 0, 0, &localFlag);
   *(void**)(p + 0xa4) = obj;
   void* arch = FUN_004e0050(FUN_00401090(defArg, 0), 0);
   FUN_00c6e200(self, arch, 0);
@@ -2517,7 +2519,7 @@ u8 __fastcall SetDefinitionID(void* self, void* /*edx*/, void* def, void* keys, 
       u32 kA = *(u32*)(p + 0x88);
       u32 kB = *(u32*)(p + 0x8c);
       u8 flag2 = 0;
-      void* obj2 = FindSpeciesArchetype(kB, (void*)kA, (int)(idx + 1), *(u32*)(p + 0xa4), &flag2);
+      void* obj2 = FUN_00b9a750(kB, (void*)kA, (int)(idx + 1), *(u32*)(p + 0xa4), &flag2);
       if (obj2 == 0) {
         *(u8*)(p + 0x85) = 0;
         break;

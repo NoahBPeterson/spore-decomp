@@ -44,10 +44,12 @@ struct InfoRec_s00be_6f90;
 struct InfoRecVec {  // defined in SPGonzago/SPCity.cpp
     void Insert(InfoRec_s00be_6f90*, InfoRec_s00be_6f90*);  // 0x00be7aa0
 };
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
-namespace SP { struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP {
+struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
     void SetRingSlots(float, float, int);  // 0x00afd6d0
 }; }
 namespace EA { namespace IO { class IStream; } }

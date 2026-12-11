@@ -58,9 +58,9 @@ struct PFHoleTable {
     PFHoleTable* FUN_006bf5a0();                          // 0x6bf5a0
 };
 void DoInsertValue(void* a, void* b);                 // 0x6bf030
-void DoInsertValueImpl(void* a, void* b);                 // 0x6bf140
+void FUN_006bf140(void* a, void* b);                 // 0x6bf140
 void FUN_006bf1e0(void* a);                          // 0x6bf1e0
-void partial_sort(void* a, void* b);                 // 0x6bf240
+void FUN_006bf240(void* a, void* b);                 // 0x6bf240
 void DoInsertValue(void* a, void* b, void* c);        // 0x6bf2c0
 void FUN_006bf430(void* a);                          // 0x6bf430
 void FUN_006bf5d0(void* a, void* b, void* c, void* d); // 0x6bf5d0
@@ -363,7 +363,7 @@ void DoInsertValue(void*, void*)
 {}
 
 // @ 0x006bf140
-void DoInsertValueImpl(void*, void*)
+void FUN_006bf140(void*, void*)
 {}
 
 // @ 0x006bf1e0
@@ -371,7 +371,7 @@ void FUN_006bf1e0(void*)
 {}
 
 // @ 0x006bf240
-void partial_sort(void*, void*)
+void FUN_006bf240(void*, void*)
 {}
 
 // @ 0x006bf2c0

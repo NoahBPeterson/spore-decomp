@@ -21,7 +21,8 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
     void resize(unsigned int);  // 0x00478930
 };
-namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

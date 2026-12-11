@@ -25,7 +25,8 @@ Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<f
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace Simulator { struct SpatialEffect; }
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
     bool HasEffect(int);  // 0x00c88910
     void DestroyEffect(int, int);  // 0x00c8ad30

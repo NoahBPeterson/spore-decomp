@@ -29,7 +29,8 @@ namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
 struct Matrix33T;
 Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<float, 0> const&);  // 0x0059c190
 namespace Simulator { struct SpatialEffect; }
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
     void F00(int, float);  // 0x00c88a00
     void DestroyEffect(int, int);  // 0x00c8ad30

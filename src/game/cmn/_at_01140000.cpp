@@ -12,7 +12,8 @@ extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp.cpp; re
 #include <xmmintrin.h>
 #include <math.h>
 namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
     void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
 }; } } }
 

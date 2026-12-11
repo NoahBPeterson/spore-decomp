@@ -15,13 +15,6 @@ struct Sym2;
 Sym2* atom_vectorgensym(Sym2*, int, Atom*);  // 0x00a46830
 int atom_getint_at(int, int, Atom*);  // 0x00a46920
 struct RBNode;
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    void SetSeed(unsigned int);  // 0x00936090
-}; } }
-struct RBTree {  // defined in SPGonzago/SPDramaManager.cpp
-    void equal_range(RBNode**, unsigned int*);  // 0x00d4b450
-};
-struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
@@ -155,6 +148,7 @@ void      DoInsertValue(void* vec, void* val, int off);               // 0x011e0
 }
 namespace Eapd {
 struct RandomLC {
+    void SetSeed(uint seed);   // 0x00936090
 };
 }
 namespace Eapd {
@@ -435,7 +429,7 @@ struct RbTreeView { void* find(void* out, const void* key); };     // 0x00e5c780
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct RbMapView  { }; // 0x00d4b450
+struct RbMapView  { void  equal_range(void* out, const void* key); }; // 0x00d4b450
 }
 }
 }
@@ -1179,7 +1173,7 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
     *(int*)((char*)x + 0x34) = val2;
     *(void**)((char*)x + 0x38) = buf;
     if (randW)
-        ((EA::Random::RandomLinearCongruential*)((char*)x + 0x3c))->SetSeed(GetRandomSeed());
+        ((RandomLC*)((char*)x + 0x3c))->SetSeed(GetRandomSeed());
     if (sym7.mHash != gEmptySymbol.mHash)
         pd_bind(x, *(t_symbol*)((char*)x + 0x28));
     void* r = EapdBindRemove(sHashA);
@@ -1560,7 +1554,7 @@ bool EapdMapBase::EraseEvent(uint32_t key, PgSymbol* out)
         }
         RbMapView* fields = (RbMapView*)((char*)this + 0x10);
         void* f2;
-        ((RBTree*)fields)->equal_range((RBNode**)&f2, (unsigned int*)(&entry[-1]));
+        fields->equal_range(&f2, &entry[-1]);
         char* sentinel = (char*)this + 0x14;
         if (sentinel != f2) {
             --*(uint32_t*)((char*)this + 0x24);
@@ -1590,7 +1584,7 @@ bool EapdMapBase::FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev, ui
     uint32_t* end = (uint32_t*)((char*)this + 0x14);
     if (end != hit) {
         uint32_t* node = (uint32_t*)*(uint32_t**)((char*)hit + 0x18);
-        ((RBTree*)((char*)node + 0x10))->equal_range((RBNode**)range, (unsigned int*)&ev.mSym);
+        ((RbMapView*)((char*)node + 0x10))->equal_range(range, &ev.mSym);
         uint32_t* it = (uint32_t*)range[0];
         uint32_t* last = (uint32_t*)range[1];
         _ReadWriteBarrier();

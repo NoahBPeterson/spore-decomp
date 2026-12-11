@@ -54,7 +54,8 @@ struct EditorFrame {  // defined in SPEditors/SPEditorUI.cpp
 struct EditorUI2 {  // defined in SPEditors/SPEditorUI.cpp
     void DoSaveAndExit();  // 0x005dfb40
 };
-namespace SP { namespace Pollen { struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
+namespace SP { namespace Pollen {
+struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
     SP::Pollen::String8* erase(unsigned int, unsigned int);  // 0x0061e200
 }; } }
 struct cSPPlayModeSubModePhoto_s0063_e880 {  // defined in SPEditors/SPSubModePhoto.cpp

@@ -247,14 +247,18 @@ class cSimLocoTick {
 };
 class cGameObject : public IWin {
  public:
+    void           FUN_00c25f80();                           // 0x00c25f80
     char           FUN_00c22850();                           // 0x00c22850
     void           FUN_00c22860(int a);                      // 0x00c22860
     void           FUN_00c227f0(Vector3 v);                  // 0x00c227f0
     void           FUN_00c15150(int a, int b);               // 0x00c15150
+    void           FUN_00c14750(int a);                      // 0x00c14750
+    void           PerformSocialAction(uint32_t a, int b);   // 0x00c23300
     cObject*       GetTribe(int a, void* b);                 // 0x00c22f50
     cObject*       GetTribe();                               // 0x00c22f50
     void           MoveToPointAtSpeed(int kind, void* p, float a, float b);   // 0x00c1c1d0
     double         GetFruitHeight();                         // 0x00aff240
+    cGameObject*   FUN_00b058a0();                           // 0x00b058a0
     char           FUN_00c1ac70(float* pos, int kind, int a, int b,
                                 int c, float d);             // 0x00c1ac70
 
@@ -388,11 +392,13 @@ namespace SP {
  class cSPCreatureCitizen_s00d7_6000; 
 }
 struct Mgr3 {  // returned by 0xAF13B0
+    bool __thiscall FUN_00af0bd0(SP::cSPCreatureCitizen_s00d7_6000* c, int a, int b); // ret 0xC
 };
 struct cPlanetModel_s00d7_6000 {
     Vec3* __thiscall DirectionToSurfacePosition(Vec3* out, const Vec3* dir);  // 0xB815A0
 };
 struct UIntMap {
+    unsigned& __thiscall operator_idx(const unsigned& key);  // 0x00643a40
 };
 struct TribeGatherState {
     int      mState;         // +0x00
@@ -418,6 +424,7 @@ class cSPCreatureCitizen_s00d7_6000 { public:
     bool    __thiscall IsAnimationQueuedOrCurrent();                   // 0xC0D240
     bool    __thiscall WaitForAnimEventOrEnd(unsigned ev, unsigned* t, int a, int b, int c);      // 0xC14EF0
     bool    __thiscall AnimationFinished(int a);                       // 0xC123F0
+    void    __thiscall CreateBodyEffect(unsigned t, unsigned a, unsigned b);                      // 0xC14F70
     void    __thiscall MoveToPointAtSpeed(int kind, const Vec3* p, float a, float b);             // 0xC1C1D0
     void    __thiscall MoveToPointAndFacingAtSpeed(int kind, const Vec3* p, const Vec3* f, float a, float b); // 0xC1C5C0
     int     __thiscall FUN_00c22a70();
@@ -426,7 +433,9 @@ class cSPCreatureCitizen_s00d7_6000 { public:
     void    __thiscall FUN_00c227f0(Vec3 v);
     void    __thiscall FUN_00c234a0(Vec3 v);
     float   __thiscall FUN_00c0b9c0();
+    void    __thiscall FUN_00c0b9d0(float v);
     bool    __thiscall FUN_00c25530(int a);
+    bool    __thiscall FUN_00c25a50(void* a);
     int     __thiscall FUN_00c0dfd0(unsigned a);
     void    __thiscall FUN_00c15150(unsigned a, int b);
 };
@@ -545,7 +554,7 @@ void SP_PickFruitAndMove(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
         q->Release();
     }
 
-    ((cSPCreatureCitizen_s00c2_5a50*)a1)->FUN_00c25f80();
+    a1->FUN_00c25f80();
     char b = a1->FUN_00c22850();
     a1->FUN_00c22860(1);
 
@@ -564,7 +573,7 @@ void SP_PickFruitAndMove(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
         }
         else if (b == 0)
         {
-            ((cSPCreatureBase_s00c2_2fc0*)a1)->PerformSocialAction((uint32_t)v, -1);
+            a1->PerformSocialAction((uint32_t)v, -1);
         }
     }
 
@@ -696,7 +705,7 @@ Vector3* SP_UpdateFruitTarget(Vector3* out, cGameObject* a1, FruitState* a2, flo
     if (o1 != 0)
     {
         if (o1->m16c == 0)
-            a2->m08 = (IWin*)((SimObj*)o1)->curEntry();
+            a2->m08 = (IWin*)o1->FUN_00b058a0();
         else
             a2->m04 = o1;
     }
@@ -744,7 +753,7 @@ char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
         a6->m1d = (a7->mFlag_18 != 0);
 
     a6->m00 = 0;
-    ((CreatureBase_s00c1_4350*)a1)->UpdateLocomotion(0);
+    a1->FUN_00c14750(0);
 
     if (!a1->mLoco_c0.pv22())
         return 1;
@@ -969,7 +978,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             float cap = bundle->GetBundleValue(1);
             bool toIdle = (cap <= have);
             if (!toIdle && st->mFlag1d) {
-                if (!((LayoutTableManager*)CreateLayoutManager())->LookupB((SP::cSPCreatureBase*)c, 4, 0))
+                if (!((Mgr3*)CreateLayoutManager())->FUN_00af0bd0(c, 4, 0))
                     toIdle = true;
             }
             if (toIdle) {
@@ -1091,7 +1100,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         }
         if (!st->mFlag1d)
             return true;
-        if (((LayoutTableManager*)CreateLayoutManager())->LookupB((SP::cSPCreatureBase*)c, 4, 0))
+        if (((Mgr3*)CreateLayoutManager())->FUN_00af0bd0(c, 4, 0))
             return true;
         exitTo = kFail;
         break;
@@ -1119,7 +1128,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             unsigned anim = (leader ? 0x299bd0a : 0) + 0x2df4b12;
             char* obj = (char*)st->mpResource;
             if (!obj) {
-                ((CreatureBase*)c)->PlayAnimation(anim, 1, -1);
+                c->PlayAnimation(anim, 1, -1);
                 st->mState = 0xb;
                 return true;
             }
@@ -1141,7 +1150,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         if (st->mpResource)
             ((cFruitGroupSlots*)st->mpResource)->GetFruitPos(&v, st->mSpotIndex);
         if (!(v != g_v169ef40))
-            ((CreatureBase*)c)->PlayAnimation(0x2df4b0a, 1, -1);
+            c->PlayAnimation(0x2df4b0a, 1, -1);
         else
             c->PlayAnimationWithTarget(0x2df4b0a, &v, -1);
         st->mState = 4;
@@ -1217,7 +1226,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         if (c->FUN_00c22a70() == effect) {
             ((Mgr*)FUN_00b3d440())->PlaceIndexed(st->mpResource, st->mSpotIndex, 0);
             char* res = (char*)st->mpResource;
-            int n = (int)(float)(int)((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)(*(unsigned*)(res + 0x58))) - 1;
+            int n = (int)(float)(int)g_map15812a4.operator_idx(*(unsigned*)(res + 0x58)) - 1;
             unsigned long long mask = *(unsigned long long*)(res + 0x48);
             unsigned lim = (unsigned)(mask >> 32);
             unsigned i = 0;
@@ -1243,7 +1252,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             unsigned t;
             if (c->WaitForAnimEventOrEnd(0xbf775c1f, &t, -1, 0, 1)) {
                 st->mFlag1c = true;
-                float cnt = (float)(int)((MapUU*)&g_map15812a4)->operator_idx((unsigned int const*)(*(unsigned*)((char*)st->mpResource + 0x58)));
+                float cnt = (float)(int)g_map15812a4.operator_idx(*(unsigned*)((char*)st->mpResource + 0x58));
                 float prop = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x98fbef73, 2.0f);
                 Spatial* bundle = BundleOf(c);
                 float cap = bundle->GetBundleValue(1);
@@ -1285,7 +1294,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         }
         return true;
     case 0xe:
-        if (((cSPCreatureCitizen_s00c2_5a50*)c)->FUN_00c25a50(st->mpEffect)) {
+        if (c->FUN_00c25a50(st->mpEffect)) {
             char* eff = st->mpEffect;
             if (eff)
                 ReleaseRef(*(IRefObj**)(eff + 0x120));
@@ -1395,7 +1404,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                 exitTo = kIdle;
                 break;
             }
-            if (((LayoutTableManager*)CreateLayoutManager())->LookupB((SP::cSPCreatureBase*)c, 4, 0)) {
+            if (((Mgr3*)CreateLayoutManager())->FUN_00af0bd0(c, 4, 0)) {
                 st->mState = 0;
                 return true;
             }
@@ -1420,7 +1429,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 0x18:
         if (!c->AnimationFinished(0))
             return true;
-        ((CreatureBase*)c)->PlayAnimation(0x2796b38, 1, -1);
+        c->PlayAnimation(0x2796b38, 1, -1);
         st->mState = 0x19;
         return true;
     case 0x19: {

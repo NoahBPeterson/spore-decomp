@@ -1045,7 +1045,7 @@ struct Creature_s00da_a530 {
     cBehaviorTreeData_s00da_a530*   mpB4C;                  // +0xb4c
 
     Tribe* GetTribe();                           // 0x00c22f50
-    void   ForceOrdersUpdate();                       // 0x00c26450
+    void   FUN_00c26450();                       // 0x00c26450
     int32_t FUN_00c12400(uint32_t id);           // 0x00c12400 AnimationFinished
     int32_t FUN_00c12190(uint32_t id, int32_t a, int32_t b);  // 0x00c12190 PlayAnimation
     int32_t FUN_00c22a70();                      // 0x00c22a70
@@ -1306,7 +1306,7 @@ struct C41Obj
     char pad00[0x5c];
     int  m5c;                    // +0x5c
 
-    Vec3_s00da_bdf0* GetFallbackPoint();        // this = object returned by FUN_00c41ec0
+    Vec3_s00da_bdf0* FUN_00c423c0();        // this = object returned by FUN_00c41ec0
 };
 struct CLoco                     // secondary base of Citizen at +0xc0
 {
@@ -1775,7 +1775,7 @@ namespace SP {
 void*           FUN_00c41ec0(Loco* loco);                    // 0xc41ec0 -> loco+0x1f4
 }
 namespace SP {
-void*           GetFallbackPoint(void* p);                       // 0xc423c0
+void*           FUN_00c423c0(void* p);                       // 0xc423c0
 }
 namespace SP {
 extern float gMinSpeed;                                      // 0x01572070 (0.4f)
@@ -2076,7 +2076,7 @@ class cCreature : public IWin {                // cSPCreatureCitizen
     void   MoveToPointAtSpeed(int a, const Vector3* p, float f1, float f2); // 0x00c1c1d0
     void*  FUN_00c22dd0();                     // 0x00c22dd0
     void*  FUN_00c22dc0();                     // 0x00c22dc0
-    void   SetCurrentToolEffect(int a, int b);         // 0x00c24f40 SetCurrentToolEffect
+    void   FUN_00c24f40(int a, int b);         // 0x00c24f40 SetCurrentToolEffect
     void   FUN_00c0b970(float f);              // 0x00c0b970
     void   FUN_00c26310(int a);                // 0x00c26310
 };
@@ -2191,7 +2191,7 @@ extern "C" void  TCAL SP__CCB_cff0(void *pThis, int d, int a);
 extern "C" void  TCAL SP__FUN_00c14750(void *pThis, int d, int a);
 extern "C" char  TCAL SP__FUN_00c25480(void *pThis, int d, int a, int b);
 extern "C" void *TCAL SP__FUN_00c41ec0(void *pThis, int d);
-extern "C" void *TCAL SP__GetFallbackPoint(void *pThis, int d);
+extern "C" void *TCAL SP__FUN_00c423c0(void *pThis, int d);
 extern "C" float TCAL SP__FUN_00bfc490(void *pThis, int d);
 extern "C" void  TCAL SP__FUN_00c9cf90(void *pThis, int d, int a);
 extern "C" void  TCAL SP__FUN_00c9bef0(void *pThis, int d, int a);
@@ -2213,7 +2213,7 @@ static inline void  CCB_cff0(void *p, int a) { SP__CCB_cff0(p, 0, a); }
 static inline void  FUN_00c14750(void *p, int a) { SP__FUN_00c14750(p, 0, a); }
 static inline char  FUN_00c25480(void *p, int a, int b) { return SP__FUN_00c25480(p, 0, a, b); }
 static inline void *FUN_00c41ec0_s00db_2060(void *p) { return SP__FUN_00c41ec0(p, 0); }
-static inline void *FUN_00c423c0_s00db_2060(void *p) { return SP__GetFallbackPoint(p, 0); }
+static inline void *FUN_00c423c0_s00db_2060(void *p) { return SP__FUN_00c423c0(p, 0); }
 static inline float FUN_00bfc490_s00db_2060(void *p) { return SP__FUN_00bfc490(p, 0); }
 static inline void  FUN_00c9cf90(void *p, int a) { SP__FUN_00c9cf90(p, 0, a); }
 static inline void  FUN_00c9bef0(void *p, int a) { SP__FUN_00c9bef0(p, 0, a); }
@@ -7823,7 +7823,7 @@ uint8_t __cdecl FUN_00daac00(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_
         c->mpB4C->PopFront();
         c->mpB4C->mStimuli.ClearAll(0x1d3fbffa, 0x8124080);
     }
-    c->ForceOrdersUpdate();
+    c->FUN_00c26450();
     return 0;
 }
 
@@ -8127,7 +8127,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
             bool far = true;
             if (obj->m5c != 0)
             {
-                Vec3_s00da_bdf0* pp = obj->GetFallbackPoint();
+                Vec3_s00da_bdf0* pp = obj->FUN_00c423c0();
                 Vec3_s00da_bdf0  d;
                 d.x = pp->x - vec.x;
                 d.y = pp->y - vec.y;
@@ -8458,7 +8458,7 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
             bool far = true;
             if (obj->m5c != 0)
             {
-                Vec3_s00da_bdf0* pp = obj->GetFallbackPoint();
+                Vec3_s00da_bdf0* pp = obj->FUN_00c423c0();
                 Vec3_s00da_bdf0  d;
                 d.x = pp->x - vec.x;
                 d.y = pp->y - vec.y;
@@ -8882,7 +8882,7 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
         bool bGoalFar = false;
         if (*(int*)((char*)goal + 0x5c)) {
             const Vec3_s00da_cd40* mine = c->mLoco.GetPosition();
-            const Vec3_s00da_cd40* theirs = (const Vec3_s00da_cd40*)GetFallbackPoint(goal);
+            const Vec3_s00da_cd40* theirs = (const Vec3_s00da_cd40*)FUN_00c423c0(goal);
             float dx = theirs->x - mine->x;
             float dy = theirs->y - mine->y;
             float dz = theirs->z - mine->z;
@@ -11945,7 +11945,7 @@ void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
 void* __cdecl FUN_00cd40b0_s00db_5e80(void*);                       // 0x00cd40b0  cTribeModeStrategy::Instance
 
 // @ 0x00db5e80
-char __cdecl DomesticateAnimal(void* creature_, void* tribe_)
+char __cdecl FUN_00db5e80(void* creature_, void* tribe_)
 {
     char* creature = (char*)creature_;
     char* tribe    = (char*)tribe_;

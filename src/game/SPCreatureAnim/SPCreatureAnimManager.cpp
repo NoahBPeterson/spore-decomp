@@ -60,22 +60,27 @@ namespace eastl { struct rbtree_node_base; }
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
-namespace EA { namespace Random { struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace Random {
+struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
     double GenerateDouble();  // 0x009362d0
 }; } }
-namespace nSPCreatureAnim { struct RefBlock {  // defined in SPCreatureAnim/animation.cpp
+namespace nSPCreatureAnim {
+struct RefBlock {  // defined in SPCreatureAnim/animation.cpp
     int Release();  // 0x0099f0b0
 }; }
-namespace nSPCreatureAnim { struct SAnim {  // defined in SPCreatureAnim/animation.cpp
+namespace nSPCreatureAnim {
+struct SAnim {  // defined in SPCreatureAnim/animation.cpp
     void Reset(char);  // 0x009a3080
 }; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
-namespace nSPCreatureAnim { struct TargetFrame {  // defined in SPCreatureAnim/creature.cpp
+namespace nSPCreatureAnim {
+struct TargetFrame {  // defined in SPCreatureAnim/creature.cpp
     void Set(float const*, float const*);  // 0x009b3920
 }; }
-namespace nSPCreatureAnim { struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
+namespace nSPCreatureAnim {
+struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
     void FUN_009b8f40(float);  // 0x009b8f40
 }; }
 struct GaitTable {  // defined in SPCreatureAnim/gait_record.cpp

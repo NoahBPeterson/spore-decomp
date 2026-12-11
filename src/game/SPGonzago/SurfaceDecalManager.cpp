@@ -471,7 +471,7 @@ void __fastcall FUN_00afe670(void* selfv, void* sel, float spacing)
 }
 
 // @ 0x00afec00
-void __fastcall EmitCopy(void* selfv, void* /*edx*/, int** sel, float scale)
+void __fastcall FUN_00afec00(void* selfv, void* /*edx*/, int** sel, float scale)
 {
 	char* self = (char*)selfv;
 	ArrayVT* vec = (ArrayVT*)(self + 0x50);
@@ -497,7 +497,7 @@ void __fastcall EmitCopy(void* selfv, void* /*edx*/, int** sel, float scale)
 }
 
 // @ 0x00afed00
-void __fastcall AddEntity(void* selfv, void* /*edx*/, void* geom)
+void __fastcall FUN_00afed00(void* selfv, void* /*edx*/, void* geom)
 {
 	char* self = (char*)selfv;
 	ArrayVT* vec = (ArrayVT*)(self + 0x50);

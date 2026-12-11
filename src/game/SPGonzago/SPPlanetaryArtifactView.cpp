@@ -19,7 +19,8 @@ float g_defB = 0.0f;            // 0x016c5a68
 #include <float.h>
 #include <new>
 struct cSPVector3;
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
 namespace SP { class cGameTimeManager; }

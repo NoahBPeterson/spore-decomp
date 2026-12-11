@@ -849,7 +849,7 @@ struct cCreatureBase_s00c2_3f80
     u32  FUN_00c23f80(u32 a, u32 b, u32 c, u32 d);
     void FUN_00c24040(u32 a);
     void FUN_00c242b0(u32 a);
-    i32  UpdateMotiveState();
+    i32  FUN_00c24480();
     void* Cast(u32 a);
     bool FUN_00c24430();
     bool FUN_00c24560();
@@ -857,10 +857,10 @@ struct cCreatureBase_s00c2_3f80
     u32  FUN_00c24680(u32 a1, u32 a2, f32 a3, u32 a4, void* a5, u32 a6);
     void FUN_00c24700(u32 a1, u32 a2, u32 a3);
     void FUN_00c24760();
-    void Update(i32 a);
+    void FUN_00c248d0(i32 a);
     i32  GetCurrentBrainLevel();
     i32  GetAbilitiesCount();
-    void* GetAbility(u32 a);
+    void* FUN_00c24ce0(u32 a);
     f64  FUN_00c24df0();
 };
 // ---- items of slice s00c23f80 end
@@ -2849,7 +2849,7 @@ bool cCreatureBase_s00c2_3f80::FUN_00c24430()
 }
 
 // @ 0x00c24480
-i32 cCreatureBase_s00c2_3f80::UpdateMotiveState()
+i32 cCreatureBase_s00c2_3f80::FUN_00c24480()
 {
     if (!mpField1014)
         return 0;
@@ -3004,7 +3004,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c24760()
 }
 
 // @ 0x00c248d0
-void cCreatureBase_s00c2_3f80::Update(i32 param_2)
+void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
 {
     if (!mField135)
         return;
@@ -3110,7 +3110,7 @@ i32 cCreatureBase_s00c2_3f80::GetAbilitiesCount()
 }
 
 // @ 0x00c24ce0
-void* cCreatureBase_s00c2_3f80::GetAbility(u32 param_2)
+void* cCreatureBase_s00c2_3f80::FUN_00c24ce0(u32 param_2)
 {
     if (param_2 == 0xffffffff)
         return 0;

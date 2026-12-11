@@ -19,7 +19,8 @@
 #include <intrin.h>
 #include <math.h>
 #include "SP/Accessor.h"
-namespace SP { struct cSPEditorBlock_s0043_a460 {  // defined in SPBake/_at_00430000.cpp
+namespace SP {
+struct cSPEditorBlock_s0043_a460 {  // defined in SPBake/_at_00430000.cpp
     float Length2();  // 0x0043a500
 }; }
 

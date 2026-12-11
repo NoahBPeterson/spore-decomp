@@ -31,7 +31,8 @@ struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
 struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
     void AddResourceNodes();  // 0x00b8bba0
 };
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
 namespace EA { namespace IO { class IStream; } }

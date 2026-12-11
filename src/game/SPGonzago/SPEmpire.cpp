@@ -40,7 +40,8 @@ struct Triple;
 struct wstr;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace eastl { struct rbtree_node_base; }
-namespace SP { struct cPlayer_s00c7_b120 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_b120 {  // defined in SPGonzago/SPPlayer.cpp
     void SetWarFlag2(int);  // 0x00c7bb80
     void SetWarFlag4(int);  // 0x00c7bba0
     void SetWarFlag10(int, char);  // 0x00c7bbf0
@@ -53,7 +54,8 @@ struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatU
     float GetBackgroundTurretDPS(int);  // 0x01029de0
     float GetUFOHealth(int, int);  // 0x0102a630
 };
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
     float* GetFloat() const;  // 0x0041ea70
 }; }

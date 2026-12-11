@@ -34,7 +34,8 @@ struct WKey;
 struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
     void* FindOrAdd2(WKey const*);  // 0x00ba4520
 };
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void* f5180(int);  // 0x01005180
 }; }
 bool FUN_00c7d090(void*, int*);  // 0x00c7d090

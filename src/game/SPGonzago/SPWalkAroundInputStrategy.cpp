@@ -21,10 +21,12 @@ using SP::cInputStrategy;
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 class cSPSpaceToolData_s0104_e060;
 struct Key;
-namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
     void SetDataSize(int);  // 0x007eb820
 }; }
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void* f5180(int);  // 0x01005180
 }; }
 struct cSPToolManager {  // defined in SPGonzago/SPToolManager.cpp

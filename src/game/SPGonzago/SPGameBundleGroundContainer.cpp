@@ -69,7 +69,8 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
 struct IRef;
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void SetOwner(IRef*);  // 0x00b18550
 }; }
 

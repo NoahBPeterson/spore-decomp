@@ -19,7 +19,8 @@ using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
-namespace SP { struct cRoundedQueue {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
+namespace SP {
+struct cRoundedQueue {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
     void Append(float);  // 0x00d2d560
 }; }
 void* SP_GetGameTerrainCursor();  // 0x00b30d70

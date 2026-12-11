@@ -835,11 +835,11 @@ PFRecordReadV2* DatabasePackedFileV2::CreateRecordReadFromInfo(int unused, const
 }
 
 // @ 0x006bc0a0
-void __cdecl CheckMount(void* self)
+void __cdecl FUN_006bc0a0(void* self)
 { (void)self; }
 
 // @ 0x006bc0f0
-void __cdecl EnsureMounted(void* self)
+void __cdecl FUN_006bc0f0(void* self)
 { (void)self; }
 
 // @ 0x006bc130

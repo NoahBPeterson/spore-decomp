@@ -22,7 +22,8 @@
 struct AudioObject {  // defined in cmn/system.cpp.cpp
     void IsCommandComplete(unsigned int, float);  // 0x0112ccf0
 };
-namespace rw { namespace audio { namespace core { struct Voice {  // defined in cmn/voice.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct Voice {  // defined in cmn/voice.cpp.cpp
     void Release();  // 0x0112e950
 }; } } }
 

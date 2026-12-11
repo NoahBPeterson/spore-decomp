@@ -8,7 +8,7 @@
 #include "SP/cGonzagoSubsystem.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int  GetCurrentGameModeAlt();
+extern "C" int  FUN_00b5b820();
 extern char g_vt0dummy, g_vt1dummy;
 extern "C" char g_13ef094[], g_1461580[], g_1461578[];
 extern "C" void _ReadWriteBarrier(void);
@@ -23,7 +23,7 @@ struct GameModeObj
     int GetLocation();          // 0x00a42730
     int FUN_00ff35d0();         // 0x00ff35d0
 };
-extern "C" int  GetCurrentGameModeAlt();
+extern "C" int  FUN_00b5b820();
 extern char g_vt0dummy, g_vt1dummy;
 // ---- items of slice s00b5b540 end
 
@@ -38,7 +38,7 @@ eGameMode GetCurrentGameMode()
 }  // namespace SP
 
 // @ 0x00b5b820
-int GetCurrentGameModeAlt()
+int FUN_00b5b820()
 {
     GameModeObj* p = (GameModeObj*)SP::GameModeManager();
     if (p) return p->FUN_00ff35d0();

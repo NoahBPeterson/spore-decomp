@@ -18,7 +18,8 @@ namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 class cVObj;
 struct cSPCreatureAnimal;
 namespace SP { class cSpatialObject; }
-namespace SP { class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
+namespace SP {
+class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
 public:
     void EnableCreatureCollisions(SP::cSpatialObject*);  // 0x00b453a0
     void DisableCreatureCollisions(SP::cSpatialObject*);  // 0x00b45410

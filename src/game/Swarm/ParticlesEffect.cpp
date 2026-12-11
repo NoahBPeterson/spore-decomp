@@ -33,7 +33,8 @@ namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw:
 struct MatX {  // defined in SPEngine/_at_006b0000.cpp
     void Rotate(float);  // 0x006b9050
 };
-namespace SP { struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
 }; }
 void FUN_00a81b80(float*, float*);  // 0x00a81b80

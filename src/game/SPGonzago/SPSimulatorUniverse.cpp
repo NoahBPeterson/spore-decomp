@@ -60,7 +60,8 @@ struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8e040(unsigned int);  // 0x00b8e040
 };
-namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c47180(unsigned int);  // 0x00c47180
 }; }
 struct cSPRaidPlunderEvent {  // defined in SPGonzago/SPMissionRaid.cpp

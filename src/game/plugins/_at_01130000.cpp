@@ -32,7 +32,8 @@ public:
     rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
     void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
 }; } } }
 void NoOp();  // 0x00c2e4e0

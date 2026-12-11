@@ -50,7 +50,8 @@ namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
 struct cStrList {  // defined in SPGonzago/SPDisplayStrategy.cpp
     void DoClear();  // 0x0091a750
 };
-namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetUnits(int);  // 0x0093a1a0
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

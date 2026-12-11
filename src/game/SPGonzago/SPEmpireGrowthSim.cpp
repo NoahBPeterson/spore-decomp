@@ -318,9 +318,12 @@ struct StarMgr {
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
+    bool  __thiscall Rel1(int a, int b);         // 0xd01f20
     bool  __thiscall Rel2(int a, int b);         // 0xd01fb0
+    float __thiscall Rel3(int a, int b, int c);  // 0xd00a10
 };
 struct TerrainSphere {
+    bool __thiscall Check();                     // 0xc77410
 };
 struct NounMgr {
     TerrainSphere* __thiscall GetCurrentTerrainSphere();   // 0xf67d90
@@ -609,7 +612,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         } else {
             bool go = true;
             if (isPlayer) {
-                if (!((cPlayer*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) go = false;
+                if (!((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere()->Check()) go = false;
                 else {
                     int kind = gSimUniverse->EmpireKind(pl->empire);
                     if (kind < 2 || kind > 3) go = false;

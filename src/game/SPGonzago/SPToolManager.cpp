@@ -84,7 +84,8 @@ struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cSpaceInventoryItem {  // defined in SPGonzago/SPSpaceInventory.cpp
     void SetPropList(cPropertyList*);  // 0x00c877f0
 };
-namespace SP { struct cAppModeSpace_s00fd_cd40 {  // defined in SPGonzago/SPAppModeSpace.cpp
+namespace SP {
+struct cAppModeSpace_s00fd_cd40 {  // defined in SPGonzago/SPAppModeSpace.cpp
     void TransitionFromPlanetToSolar(void*, int);  // 0x00fdd390
 }; }
 struct cAppModeSpace_s00fd_dba0 {  // defined in SPGonzago/SPAppModeSpace.cpp

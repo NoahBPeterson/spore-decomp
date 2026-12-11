@@ -48,10 +48,12 @@ struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
 struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
     int FUN_00bf0f40();  // 0x00bf0f40
 };
-namespace SP { struct cEmpire_s00c3_3ab0 {  // defined in SPGonzago/SPEmpire.cpp
+namespace SP {
+struct cEmpire_s00c3_3ab0 {  // defined in SPGonzago/SPEmpire.cpp
     void AddAlly_34680(void*);  // 0x00c34680
 }; }
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     void NoteWarEndedWithPlayer(void*);  // 0x00c78450
 }; }
 struct RBNode;

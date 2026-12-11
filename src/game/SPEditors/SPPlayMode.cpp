@@ -57,23 +57,28 @@ namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 struct AnimCommand;
 struct PropKey;
 namespace nSPCreatureAnim { struct CreatureEffect; }
-namespace SP { struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+namespace SP {
+struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     bool IsPlayingAnimation(unsigned int);  // 0x0059cd20
 }; }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     void SetSeed(unsigned int);  // 0x00936090
 }; } }
-namespace nSPCreatureAnim { struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
+namespace nSPCreatureAnim {
+struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
     nSPCreatureAnim::CreatureEffect* FindFirstEffect(unsigned long);  // 0x009cab60
     void DeleteEffect(nSPCreatureAnim::CreatureEffect*);  // 0x009cb460
 }; }
-namespace Simulator { struct cAnimatedData {  // defined in SPEditors/SPEditorAnimationEvent.cpp
+namespace Simulator {
+struct cAnimatedData {  // defined in SPEditors/SPEditorAnimationEvent.cpp
     void FUN_0059aea0(char);  // 0x0059aea0
 }; }
 struct cSPPlayModeBGMgr_s0062_f6e0 {  // defined in SPEditors/SPPlayModeBGMgr.cpp
     bool HandleButton(unsigned int);  // 0x0062f7f0
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 struct TexPreload {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp

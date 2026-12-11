@@ -26,10 +26,12 @@ bool FUN_004eb930(DeclareParam const&, DeclareParam const&);  // 0x004eb930
 struct IItem;
 struct Params;
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     float GetFloatProperty(unsigned int) const;  // 0x006a2710
 }; }
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 struct Panel {  // defined in SPEditors/SPUIAssetVerbs.cpp

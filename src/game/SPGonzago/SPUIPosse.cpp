@@ -71,7 +71,8 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void End2D();  // 0x0095bb20
     Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
-namespace SP { namespace Pollen { struct PropChangeNotifier {  // defined in SPGonzago/SPProcLevelGen.cpp
+namespace SP { namespace Pollen {
+struct PropChangeNotifier {  // defined in SPGonzago/SPProcLevelGen.cpp
     bool Notify(SP::cPropertyList*);  // 0x006237d0
 }; } }
 struct VariantLocal {  // defined in SPEngine/SPPropertyManager.cpp
