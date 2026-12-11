@@ -7,6 +7,9 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cSPMission.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cStringTokenTranslator.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/Text/Typesetter.h"
 
 // @ 0x00b1fdb0
 SP::cSPCreatureAnimal* SP::cGameNounManager::GetAvatar()
@@ -54,4 +57,27 @@ SP::cPlanet* SP::cSPMission::GetTargetPlanet() const
 SP::cSpeciesProfile const* SP::cSPCreatureBase::GetSpeciesProfile() const
 {
     return mProfile;
+}
+
+// @ 0x00837f20
+char const* EA::ArgScript::cArguments::operator[](int index) const
+{
+    return mArguments.mpBegin[index];
+}
+
+// @ 0x00837f30
+int EA::ArgScript::cArguments::NumArguments() const
+{
+    return mArguments.mpEnd - mArguments.mpBegin;
+}
+
+// @ 0x008976a0
+EA::Text::LineLayout& EA::Text::Typesetter::GetLineLayout()
+{
+    return mLineLayout;
+}
+
+// @ 0x006b5870
+SP::cStringTokenTranslator::cStringTokenTranslator() : EA::RefCountVTemplate<int>(0)
+{
 }

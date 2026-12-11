@@ -7,3 +7,7 @@
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetTribe@cSPCreatureCitizen@SP@@QBEPAVcTribe@2@XZ  00c22f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetTargetPlanet@cSPMission@SP@@QBEPAVcPlanet@2@XZ  00970b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetSpeciesProfile@cSPCreatureBase@SP@@QBEPBUcSpeciesProfile@2@XZ  00c0bbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ??AcArguments@ArgScript@EA@@QBEPBDH@Z  00837f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?NumArguments@cArguments@ArgScript@EA@@QBEHXZ  00837f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetLineLayout@Typesetter@Text@EA@@QAEAAVLineLayout@23@XZ  008976a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ??0cStringTokenTranslator@SP@@QAE@XZ  006b5870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
