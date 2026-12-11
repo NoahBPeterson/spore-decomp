@@ -20,6 +20,7 @@ extern "C" char g_13f6b3c[];
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 struct cFxRecord;
 struct cCommodityNode_s0096_00f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     cFxRecord* GetFxRecord();  // 0x009600f0
@@ -543,7 +544,6 @@ struct cGameNounManager_s00e8_ffa0 {
     void* GetObjectByKey(const void* key);            // 0x00b262c0 (thiscall, ret 4)
 };
 struct cSPUIMeter_e8ff {};   // vtbl slot 0 = AddRef, slot 1 = Release
-cPlanetModel_s00e8_ffa0*      PlanetModel();                      // 0x00b3d350
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
 char*              GetActivePlanet();                  // 0x01021260
 u32                SPIDFromName(const char* name);     // 0x00571cf0
@@ -1206,7 +1206,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     HandleSimulationUpdateBase(a, b);
     int mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c04 && mode != 0x1654c05) {
-        if (!PlanetModel()->sub_b7e3e0((const Vec3*)VC0(void*, mpObject, 0x2c)) &&
+        if (!((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->sub_b7e3e0((const Vec3*)VC0(void*, mpObject, 0x2c)) &&
             !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4652727)) {
             mpObject->CreateEffect(0x16dd36c1, 0, 0x4652727);
             ((Simulator::cSpatialObject*)mpObject)->F00(0x4652727, 2048.0f);
@@ -1231,10 +1231,10 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652727, 1);
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652728, 1);
             }
-            int cell = PlanetModel()->GetContinent((const Vec3*)VC0(void*, (char*)node + 0x34, 0x2c));
+            int cell = ((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, (char*)node + 0x34, 0x2c));
             if (flag != 0) {
                 const char* name;
-                if (PlanetModel()->mpTable[cell] == 0) {
+                if (((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->mpTable[cell] == 0) {
                     mpObject->CreateEffect(0xa8de65b4, 0, 0x4652727);
                     name = "object_resource_geyser_ocean_capped_icon";
                 } else {
@@ -1246,7 +1246,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 ((Simulator::cSpatialObject*)mpObject)->F00(0x4652728, 2048.0f);
             } else {
                 u32 id;
-                if (PlanetModel()->mpTable[cell] == 0) {
+                if (((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->mpTable[cell] == 0) {
                     id = 0x98e0bd04;
                 } else {
                     int five = 5;
@@ -1269,7 +1269,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
             XformMsg msg;
             float q[4];
             float tmp[9];
-            float* m = Matrix3FromQuaternion(tmp, ((cPlanetModel_s00b7_ea80*)PlanetModel())->BuildSurfaceOrientation((Quat*)q, &pos));
+            float* m = Matrix3FromQuaternion(tmp, ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)q, &pos));
             for (int i = 0; i < 9; ++i) msg.rot[i] = m[i];
             msg.pos[0] = pos.x;
             msg.pos[1] = pos.y;
@@ -1355,8 +1355,8 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
             if (FU8(node, 0x1e8)) {
                 ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x547efc1);
                 if (!mShieldFxOn) {
-                    int cell = PlanetModel()->GetContinent((const Vec3*)VC0(void*, mpObject, 0x2c));
-                    u32 id = (PlanetModel()->mpTable[cell] == 0) ? 0x70df71a8 : 0x40966708;
+                    int cell = ((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, mpObject, 0x2c));
+                    u32 id = (((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->mpTable[cell] == 0) ? 0x70df71a8 : 0x40966708;
                     mpObject->CreateEffectB(id, 0, 0x547efc1);
                     ((Simulator::cSpatialObject*)mpObject)->F00(0x547efc1, FLT_MAX);
                     ((Effects*)mpObject)->F30(0x547efc1, (int*)&mColor);

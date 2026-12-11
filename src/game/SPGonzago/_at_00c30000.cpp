@@ -70,6 +70,10 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+struct Owner;
+struct Src;
+void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
 };
@@ -167,7 +171,6 @@ extern "C" void* DAT_016dda8c;         // 0x016dda8c  background-sim manager glo
 extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
-uint32_t __cdecl FUN_01021090();                     // 0x01021090 (GetPlayerEmpireID)
 uint32_t __cdecl FUN_00b3d2a0();                     // 0x00b3d2a0 (StarManager)
 uint32_t __cdecl FUN_00ac8730(void* p);              // 0x00ac8730
 uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
@@ -506,7 +509,6 @@ u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
 void*  __cdecl FUN_00bc97f0(u32 a, u32 b, u32 c, u32 d);   // 0x00bc97f0
 extern "C" void   __cdecl CreateGameDataVector() throw(...);
 extern "C" void   __cdecl Fn_00d3d420() throw(...);
-void   __cdecl FUN_00ace0f0();
 void   __cdecl FUN_00b1e500();
 struct GDVec {
   u32  pad00;
@@ -770,7 +772,7 @@ bool cEmpire::Remove(void* planet)
 {
     if (planet == 0)
         return false;
-    if (mEmpireId == FUN_01021090())
+    if (mEmpireId == SP::GetPlayerEmpireID())
         ((C01021AB0*)DAT_016dda8c)->Notify(planet);
 
     uint32_t star = ((cBioElemSort*)planet)->SortBanners();
@@ -807,7 +809,7 @@ bool cEmpire::Remove(void* planet)
         ms->Emit4(0x43f2586, 0, 0, 0);
     }
 
-    uint32_t pid = FUN_01021090();
+    uint32_t pid = SP::GetPlayerEmpireID();
     int32_t an = (int32_t)(((int32_t)mAlliesEnd - (int32_t)mAlliesBegin) >> 2);
     if (an > 0)
     {
@@ -1137,7 +1139,7 @@ void FF360F0::Push()
     {
         typedef uint32_t (__thiscall* FnId)(void*);
         uint32_t e = ((FnId)(*(void***)obj)[19])(obj);
-        if (e == FUN_01021090())
+        if (e == SP::GetPlayerEmpireID())
             scale = g_f15812f8;
     }
 

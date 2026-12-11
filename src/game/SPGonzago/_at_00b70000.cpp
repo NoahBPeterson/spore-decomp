@@ -43,6 +43,8 @@ extern "C" char g_13ebb38[];
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+void* FUN_00ae2e40(void*, unsigned int*);  // 0x00ae2e40
+void HelpWFun(void*, void*);  // 0x00804ed0
 struct node_00a1b6c0;
 namespace SP { class cTerrainSphere; }
 struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -638,7 +640,6 @@ struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) : x(o.x), y(o.y), z(o
 void __cdecl FUN_00b737d0(int begin, int i, int n, int idx, Vec3 v, void* cmp);
 void __cdecl FUN_00b73920(int a, void* b, int c, void* d, Vec3 v);
 bool __cdecl WriteUint32_s00b7_3e70(void* stream, const void* p, int n, int flag);     // 0x93aa70
-void __cdecl FUN_00ae2e40(void* a, int b);                                  // 0xae2e40
 void* __stdcall FUN_00b3d420_p(void* a);                                    // 0xb3d420
 void* __stdcall FUN_00b3d440_0();                                            // 0xb3d440 (0 args)
 void __stdcall FUN_00b3d440_2(void* out, void* a);                          // 0xb3d440 (2 args)
@@ -1278,7 +1279,6 @@ static __forceinline void ReleaseModelRef(RefModel* m)
 void copy_5f4e10(RefModel** first, RefModel** last, RefModel** dst);   // 0x005f4e10 cdecl
 struct cGameNounManager_s00b7_6f10 {
 };
-cGameNounManager_s00b7_6f10* GetNounManager();     // 0x00b3d300 cdecl
 // ---- items of slice s00b76f10 end
 
 // ---- items of slice s00b77db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2166,7 +2166,6 @@ void  __cdecl FUN_00817eb0(void* fn, void* arg);
 void  __cdecl FUN_008182c0(void* fn, void* arg);
 void  __cdecl FUN_0081a940(int a, int b, int c, int d);
 void  __cdecl FUN_00819ad0(void* a, void* b, void* c, int d);
-void  __cdecl FUN_00804ed0(void* a, void* b);
 void  __cdecl FUN_007c4180(void* a, void* b);
 void  __cdecl FUN_00805ea0(void* out);
 void __cdecl PieMenuAcceptCallback(int param, int unused, char condition);  // 0x00b7c750
@@ -2458,7 +2457,6 @@ virtual void vd8();
     virtual void ReleaseTransformedHull(cMWTransformedHull*& hull);               // 0xe0
 };
 class cPlanetModel_s00b7_8880 { public: float GetRadiusAt(const Vector3& pos); };    // 0x00b7ef70
-cPlanetModel_s00b7_8880* PlanetModel();                                              // 0x00b3d350
 struct cFootprint {
     uint32_t pad00[14];
     float   mScale;                       // +0x38
@@ -4009,9 +4007,9 @@ void FUN_00b74a60(int* m, int* it)
     }
     ChainNode* end = bucket[iter->mEndIndex];
     while (node != end) {
-        FUN_00ae2e40(m, (int)node->mKey);
+        FUN_00ae2e40(m, (unsigned int*)((int)node->mKey));
         stream->Slot7();
-        FUN_00ae2e40(m, (int)node->mValue);
+        FUN_00ae2e40(m, (unsigned int*)((int)node->mValue));
         stream->Slot7();
         node = node->mpNext;
         if (node == 0) {
@@ -5543,7 +5541,7 @@ void Spawner::ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi)
                 refs.DoInsertPtr(refs.mpEnd, ref);
             }
         } else {
-            ((SP::cGameNounManager*)GetNounManager())->RemoveNoun((SP::cGameData*)((SP::cGameData*)o));
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)((SP::cGameData*)o));
         }
 
         it.node = it.node->next;
@@ -6002,7 +6000,7 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
             world->GetTransformedHull(model, hull);
             if (hull) {
                 if (bClipToPlanet) {
-                    cPlanetModel_s00b7_8880* planet = PlanetModel();
+                    cPlanetModel_s00b7_8880* planet = (cPlanetModel_s00b7_8880*)SP::PlanetModel();
                     cSPTransform_s00b7_8880 transform(savedTransform);
                     sp_fixed_vector<HullVertex, 128> verts;
                     verts.resize(hull->mVertCount);
@@ -6256,7 +6254,7 @@ void cObstacleManager::Destroy()
 
     FUN_00b74130(this);
 
-    void* pm = SP::PlanetModel();
+    void* pm = (cPlanetModel_s00b7_8880*)SP::PlanetModel();
     void* sub = *(void**)((char*)pm + 0x24);
     void** vt = *(void***)sub;
     int* arr;
@@ -7370,7 +7368,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
         f1 = ((out.x + 1.0f) * wa.mWidth) * 0.5f;
         f2 = ((1.0f - out.y) * wa.mHeight) * 0.5f;
     } else {
-        FUN_00804ed0(&f1, &f2);
+        HelpWFun(&f1, &f2);
     }
 
     void* srv = FUN_00b3d240();

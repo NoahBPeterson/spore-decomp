@@ -25,6 +25,9 @@ extern "C" void Fn_00d3d420() throw(...);
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+unsigned int FUN_00d004b0();  // 0x00d004b0
+struct VObj;
+void* FUN_00b18e00(VObj*);  // 0x00b18e00
 class cGameData_s00b2_5c30;
 struct cCityHall;
 struct cTribeList;
@@ -318,7 +321,6 @@ extern "C" void* __cdecl FUN_00c9efc0();                    // 0x00c9efc0
 extern "C" void* __cdecl SP_01021260();                    // 0x01021260
 extern "C" void* __cdecl SP_01021300();                    // 0x01021300
 extern "C" void* __cdecl SP_0067cac0();                    // 0x0067cac0 (0 args)
-extern "C" int   __cdecl FUN_00d004b0();                   // 0x00d004b0
 extern "C" int   __cdecl FUN_00cf6e30();                   // 0x00cf6e30 (no arg)
 extern "C" void* __cdecl FUN_00b18e00(void*);              // 0x00b18e00
 extern "C" int   __cdecl SP_01021230();                    // 0x01021230
@@ -613,7 +615,6 @@ struct cGameNounManager {
 struct cCivModeStrategy_s00cf_ab90 {
     void* GetNumberedCity(int index);    // 0x00cfb610
 };
-void* NounManager();   // 0x00b3d300
 // ---- items of slice s00cfab90 end
 
 // ---- items of slice s00cfd3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -865,7 +866,6 @@ struct cCameraMessage {
     cCameraMessage(const Vector3& pos, void* from);   // 0x00ad79d0
     ~cCameraMessage();                     // 0x00ad7ad0
 };
-void* MakeCameraTarget(void* p);           // 0x00b18e00
 void* FindNearestReachableCommodity(void* target, int a);   // 0x00dcd720
 struct cMessageManager {
     void PostMessage(uint32_t id, void* msg, int a);     // 0x00ae09b0
@@ -2588,7 +2588,7 @@ void FUN_00cfb2c0(void)
 // @ 0x00cfb610
 void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
 {
-    cGameNounManager* nm = (cGameNounManager*)NounManager();
+    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     tVecData* v = nm->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                         (void*)FUN_00acdff0, (void*)FUN_00b1e500,
                                         (void*)0x018c43e8);
@@ -2798,7 +2798,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
         void* commodity = FindNearestReachableCommodity(((cCivModeStrategy_s00cf_d3a0*)gCivModeStrategy)->GetCameraTarget(0), 0);
         if (!commodity)
             break;
-        cCameraMessage target(MakeCameraTarget(commodity));
+        cCameraMessage target(FUN_00b18e00(commodity));
         MessageManager()->PostMessage(0x9b464f84, &target, 0);
         return false;
     }

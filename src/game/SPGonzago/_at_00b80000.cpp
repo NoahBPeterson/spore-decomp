@@ -38,6 +38,7 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 struct RefObj;
 struct cSPMission_s00fe_d430;
 struct cTerrainEditor_s00f6_7a60 {  // defined in SPTerrain/SmallFunctions.cpp
@@ -422,7 +423,6 @@ extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
-extern "C" cTerrainEditor* __cdecl TerrainEditor();                    // 0x00f48a70
 extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f48af0
 // ---- items of slice s00b8bb70 end
 
@@ -431,7 +431,6 @@ extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
-extern "C" cTerrainEditor* __cdecl TerrainEditor();                    // 0x00f48a70
 
 // ---- items of slice s00b8d190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -942,7 +941,7 @@ void cPlanetModel::Shutdown()
     }
 
     EffectsManagerPtr()->SetTime(0, -1);
-    ((cTerrainEditor_s00f6_7a60*)TerrainEditor())->SetActiveObject(0);
+    ((cTerrainEditor_s00f6_7a60*)SP::TerrainEditor())->SetActiveObject(0);
     FUN_00f48af0(0);
 
     if (mpISphere != 0) {

@@ -41,6 +41,9 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 class cCity;
 struct EntityVector;
 struct Node00eb6280;
@@ -790,8 +793,6 @@ public:
     void RemoveAllEventsOfSameType(int type);
 };
 cSPUIEventLog* EventLog(int type, ...);
-cGameNounManager* NounManager_s00bf_4170();
-cGameNounManager* NounManager_s00bf_4170(int type);
 cBehaviorManager* BehaviorManager();
 void* GetCurrentGameMode_s00bf_4170();
 void* __fastcall GetTerrainEditorObject(void* self);
@@ -1103,7 +1104,6 @@ struct Seed { int GetValue(); };              // 0xac15e0
 bool IsValidFireTarget(Pos* mine, Pos* theirs);   // 0xdc4e20 (cdecl, anonymous namespace)
 extern Rand sMathRandom_s00bf_5cb0;                      // 0x1601760
 void FnA();   // 0xb1e500
-void FnB();   // 0xacdff0
 void FnC();   // 0xd3d420
 struct TribeAI {
 virtual void t0();
@@ -3401,7 +3401,7 @@ void cCommunityEditor::ReduceCitiesOnPlanet(cCity_s00bf_4170* pCity)
         ClearCitySelection();
         ShowCityLimitToastLong();
 
-        cGameNounManager* pNouns = NounManager_s00bf_4170();
+        cGameNounManager* pNouns = (cGameNounManager*)SP::NounManager();
         cCommunityEditor* pPlayer = ((cCommunityEditor*)((SP::cGameNounManager*)pNouns)->GetPlayerCivilization());
         if (pPlayer != this && mOneCityBadgeShown == 0 && (mpCitiesEnd - mpCitiesBegin) == 2) {
             mOneCityBadgeShown = 1;
@@ -3410,7 +3410,7 @@ void cCommunityEditor::ReduceCitiesOnPlanet(cCity_s00bf_4170* pCity)
             UpdateCityInfoPanel(this);
             uint32_t nSphere = (uint32_t)GetTerrainEditorObject(pNouns);
             UpdateCityBoundaries(nSphere);
-            pNouns = NounManager_s00bf_4170();
+            pNouns = (cGameNounManager*)SP::NounManager();
             pPlayer = ((cCommunityEditor*)((SP::cGameNounManager*)pNouns)->GetPlayerCivilization());
             if (pPlayer->mpCitiesBegin != pPlayer->mpCitiesEnd) {
                 ClearCitySelection();
@@ -3508,7 +3508,7 @@ void cCommunityEditor::DetachCity(cCity_s00bf_4170* pCity, int bRemoving)
                 }
                 BehaviorManager()->AddRemoveObject(pTarget);
                 RefreshCityStatistics((cCommunityEditor*)pNoun);
-                ((SP::cGameNounManager*)NounManager_s00bf_4170())->RemoveNoun((SP::cGameData*)pTarget);
+                ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pTarget);
                 if (pNoun != nullptr)
                     ((IRefCounted*)pNoun)->Release();
             }
@@ -3533,7 +3533,7 @@ void cCommunityEditor::DetachCity(cCity_s00bf_4170* pCity, int bRemoving)
 
             uint32_t msgId = 0x4b33710;
             MessageServerPost(msgId, this);
-            ((SP::cGameNounManager*)NounManager_s00bf_4170())->RemoveNoun((SP::cGameData*)this);
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)this);
         }
     }
 
@@ -3603,7 +3603,7 @@ void cCommunityEditor::RemoveAllCities(cCity_s00bf_4170* pCity)
 // @ 0x00bf4eb0
 void cCommunityEditor::RebuildCityFromTerrainSphere()
 {
-    cTerrainEditor* pTerrain = (cTerrainEditor*)NounManager_s00bf_4170();
+    cTerrainEditor* pTerrain = (cTerrainEditor*)SP::NounManager();
     cTerrainSphere* pSphere = pTerrain->GetCurrentTerrainSphere();
     if (pSphere->mModelB == 0)
         return;
@@ -3641,12 +3641,12 @@ __forceinline static void StoreVehicleModelKey(Vec3_s00bf_4170* pPosition, int n
 // @ 0x00bf4fc0
 void cCommunityEditor::CreateVehicleFromTerrainSphere()
 {
-    cTerrainEditor* pTerrain = (cTerrainEditor*)NounManager_s00bf_4170();
+    cTerrainEditor* pTerrain = (cTerrainEditor*)SP::NounManager();
     Vec3_s00bf_4170* pPosition = &pTerrain->GetCurrentTerrainSphere()->mModelPosition;
     if (*(int*)&pPosition->mZ == 0)
         return;
 
-    cCity_s00bf_4170* pCity = (cCity_s00bf_4170*)GetTerrainEditorObject(NounManager_s00bf_4170());
+    cCity_s00bf_4170* pCity = (cCity_s00bf_4170*)GetTerrainEditorObject((cGameNounManager*)SP::NounManager());
     int nSpecialty = ((cCity_s00bd_81d0*)pCity)->GetVehicleSpecialty();
 
     int nModel;
@@ -4292,7 +4292,7 @@ void TribeAI::Update()
                     if (!defended && idle > 0) {
                         Entity* best = 0;
                         int bestR = 0;
-                        VecHolder* gd = ((NounMgr_s00bf_5cb0*)SP::NounManager())->GetGameDataVector((void*)&CreateGameDataVector, (void*)FnC, (void*)FnB, (void*)FnA, 0x18c43e8);
+                        VecHolder* gd = ((NounMgr_s00bf_5cb0*)SP::NounManager())->GetGameDataVector((void*)&CreateGameDataVector, (void*)FnC, (void*)&FUN_00acdff0, (void*)FnA, 0x18c43e8);
                         int n = gd->end - gd->begin;
                         if (n > 0) {
                             for (int i = 0; i < n; ++i) {
@@ -5225,7 +5225,7 @@ void Civ_s00bf_bbf0::Update()
     } else {
         PairVec_s00bf_bbf0* civs = ((NounMgr_s00bf_bbf0*)SP::NounManager())->GetCivilizations();
         NounMgr_s00bf_bbf0* nm = (NounMgr_s00bf_bbf0*)SP::NounManager();
-        GdVec& gd = nm->GetGameDataVector((void (__cdecl*)())&CreateGameDataVector, FnC, FnB, FnA, 0x18c43e8)->vec;
+        GdVec& gd = nm->GetGameDataVector((void (__cdecl*)())&CreateGameDataVector, FnC, (void (__cdecl*)())&FUN_00acdff0, FnA, 0x18c43e8)->vec;
         int nGameData = (int)(gd.end - gd.begin);
         int nCivs = (int)(civs->end - civs->begin);
         for (int i = 0; i < nCivs; i++) {

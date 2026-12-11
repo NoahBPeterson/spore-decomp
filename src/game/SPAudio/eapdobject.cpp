@@ -5,6 +5,14 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+struct S_00a47f30;
+bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
+struct S_00a47f70;
+bool FUN_00a47f70(S_00a47f70*, void*);  // 0x00a47f70
+struct S_00a47f10;
+bool FUN_00a47f10(S_00a47f10*, void*);  // 0x00a47f10
+struct S_00a47f90;
+bool FUN_00a47f90(S_00a47f90*, void*);  // 0x00a47f90
 namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_bang(EA::Audio::Eapd::_class**); } } }  // 0x00a49560
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -331,14 +339,12 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addbang(t_class* c, void* fn);                        // 0xa47f10
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_doaddfloat(t_class* c, void* fn);                     // 0xa47f30
 }
 }
 }
@@ -352,14 +358,12 @@ bool class_addsymbol(t_class* c, void* fn);                      // 0xa47f50
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addlist(t_class* c, void* fn);                        // 0xa47f70
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addanything(t_class* c, void* fn);                    // 0xa47f90
 }
 }
 }
@@ -626,14 +630,14 @@ bool obj_init()
 
     spInletClass = class_new(*gensym(&s, "inlet"), 0, 0, 0x28, 1, 0);
     ok = spInletClass != 0;
-    ok &= class_addbang(spInletClass, (void*)inlet_bang);
-    ok &= class_doaddfloat(spInletClass, (void*)inlet_float);
+    ok &= FUN_00a47f10((S_00a47f10*)spInletClass, (void*)inlet_bang);
+    ok &= FUN_00a47f30((S_00a47f30*)spInletClass, (void*)inlet_float);
     ok &= class_addsymbol(spInletClass, (void*)inlet_symbol);
-    ok &= class_addlist(spInletClass, (void*)inlet_list);
-    ok &= class_addanything(spInletClass, (void*)inlet_anything);
+    ok &= FUN_00a47f70((S_00a47f70*)spInletClass, (void*)inlet_list);
+    ok &= FUN_00a47f90((S_00a47f90*)spInletClass, (void*)inlet_anything);
     spFloatinletClass = class_new(*gensym(&s, "inlet"), 0, 0, 0x28, 1, 0);
     ok &= spFloatinletClass != 0;
-    ok &= class_doaddfloat(spFloatinletClass, (void*)floatinlet_float);
+    ok &= FUN_00a47f30((S_00a47f30*)spFloatinletClass, (void*)floatinlet_float);
     spSymbolinletClass = class_new(*gensym(&s, "inlet"), 0, 0, 0x28, 1, 0);
     ok &= spSymbolinletClass != 0;
     ok &= class_addsymbol(spSymbolinletClass, (void*)symbolinlet_symbol);

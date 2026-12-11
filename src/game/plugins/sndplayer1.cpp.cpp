@@ -16,6 +16,8 @@
 #include <emmintrin.h>
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/TimerManager.h"
+void* FUN_011390a0();  // 0x011390a0
+void* FUN_01138cf0();  // 0x01138cf0
 struct Node;
 struct NodeList {  // defined in cmn/system.cpp.cpp
     Node* insert(Node*);  // 0x0112cd60
@@ -650,7 +652,6 @@ void* FUN_01139380();
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_011390a0();
 }
 }
 }
@@ -664,7 +665,6 @@ void* FUN_01138f80();
 namespace rw {
 namespace audio {
 namespace core {
-void* FUN_01138cf0();
 }
 }
 }

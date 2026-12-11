@@ -2,7 +2,6 @@
 extern "C" void ReadKey_00ae3430();
 extern "C" void FUN_00bd1780();
 extern "C" void FUN_00c87090();
-extern "C" void FUN_00c87630();
 
 #include <intrin.h>
 // src/game/SPGonzago/SPSpaceInventory.cpp -- migrated from slice(s) s0104bcc0, s00c87be0, s00c86aa0, s01351ae0 by tools/migrate/rewrite.py
@@ -35,6 +34,9 @@ extern "C" void FUN_00c87630();
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+struct VObj3;
+struct VSink;
+bool FUN_00c87630(VSink*, VObj3**);  // 0x00c87630
 struct cTool_s00a0_2d30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int GetStackCount();  // 0x00a02d30
 };
@@ -1425,7 +1427,7 @@ void FUN_01353800(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)FUN_00c87630;
+    d.mFn24 = (void*)&FUN_00c87630;
     d.mFn28 = (void*)FUN_00bd1780;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)&ClearBuffer;

@@ -75,6 +75,12 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
+struct VObj;
+void* FUN_00ac8960(VObj*);  // 0x00ac8960
+struct IObj;
+IObj* FUN_00ac80d0(IObj*, int);  // 0x00ac80d0
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 struct Stimulus;
 struct StimulusTarget;
@@ -855,7 +861,6 @@ struct CManager {
 CManager* FUN_00b3d240();                                    // 0x00b3d240 (cdecl)
 struct StateObj { uint8_t pad[0x2c]; int mState; };
 bool FUN_00ba6650(uint32_t id);                              // 0x00ba6650 (cdecl)
-int FUN_00ac80d0(CBase* b, uint32_t id);                     // 0x00ac80d0 (cdecl)
 void Vector3_Normalize(Vec3f* out, const Vec3f* in);     // 0x00436ce0 (cdecl)
 RefObj* FUN_00c11690(uint32_t id, CBase* b, void* attacker); // 0x00c11690 (cdecl)
 float FUN_00c0db80(float damage, CBase* b);                  // 0x00c0db80 (cdecl)
@@ -1543,7 +1548,6 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-void ReadText_00694c80(const string8_s0133_5000& text, void* pData);  // 0x00694c80
 }
 namespace Simulator {
 }
@@ -2324,7 +2328,6 @@ void* __cdecl FUN_00c15e50_impl(void* a1, void* a2);        // 0xc15e50
 u8   __cdecl FUN_00c16100_impl(void* a1);                   // 0xc16100
 extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2) throw(...); // 0xc161f0
 u8   __cdecl FUN_00c11f50(cSPCreatureBase_s00c1_5310*, u32, u32, u32, u32); // 0xc11f50
-void* __cdecl EffectsManager();                                  // 0x67ddd0
 struct tEntry {
   u32   mId_00;                                    // 0x00
   u32   mType_04;                                  // 0x04
@@ -4532,7 +4535,6 @@ struct cCivilization : public cCivilizationBase, public cIdentityColorable {
 };
 struct cGameNounManager {
 };
-cGameNounManager* GameNounManager();                // 0x00b3d300
 void __cdecl LogEvent(uint32_t eventID, const ResourceKey_s00c0_7480* a, const ResourceKey_s00c0_7480* b,
                       const ResourceKey_s00c0_7480* c, uint32_t color, int d, int e);   // 0x00e3c7c0
 struct cTerrainSphere { };   // 0x00c756a0
@@ -5460,7 +5462,6 @@ struct CreatureBase_s00c1_4350 {
 };
 int    FUN_009ff6f0_s00c1_4350(void* a, void* b);                                                        // 0x009ff6f0
 void   Matrix3FromQuaternion(Matrix3* out, const Quaternion_s00c1_4350* q);                              // 0x0059c190
-void*  InterfaceCast(void* obj);                                                              // 0x00ac8960
 void   VtFind(void* self, void* out, uint32_t* key);                                          // 0x00645ed0
 void   ExitHandler(void);                                                                     // 0x013c3590
 void   AddSetAnimationTargetModifier3(CreatureBase_s00c1_4350* self, int handle, void* target);          // 0x00c0b570
@@ -5817,7 +5818,6 @@ virtual void m03();
 cMessageServer* MessageServer_s00c1_7de0();                                  // 0x0067dcc0
 void* FUN_00b3d240_s00c1_7de0();                                             // 0x00b3d240
 void* WatchMemoryBlock(void* pBlock);                             // 0x00d999d0
-void* FUN_00ac80d0(cSPCreatureBase_s00c1_7de0* pCreature, uint32_t nID);    // 0x00ac80d0
 class cGameNounManager_s00c1_7de0
 {
 public:
@@ -6606,12 +6606,12 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
             mCharmTime = kCharmDuration;
             mCharmDamage = 0.0f;
             if (SP::GetCurrentGameMode() == SP::kCivMode
-                && attackerPoliticalID == ((SP::cGameNounManager*)GameNounManager())->GetPlayerPoliticalID()
+                && attackerPoliticalID == ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID()
                 && IsEpic())
             {
-                cCivilization* pCiv = ((cCivilization*)((SP::cGameNounManager*)GameNounManager())->GetPlayerCivilization());
+                cCivilization* pCiv = ((cCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
                 ResourceKey_s00c0_7480 key(0, 0, 0);
-                LogEvent(0x13525C87, &((cSpeciesProfile_s00c0_7480*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)GameNounManager())->GetPlayerCivilization())->GetSpeciesProfile())->mCreatureKey,
+                LogEvent(0x13525C87, &((cSpeciesProfile_s00c0_7480*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile())->mCreatureKey,
                          &mpSpeciesProfile->mCreatureKey, &key, pCiv->GetIdentityColor(), 0, 0);
                 Pollinator_0067cb30()->PlayForSpecies(0x280FCA87, GetSpeciesKey());
             }
@@ -6694,7 +6694,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (pAttackerAnimal->IsMoving())
             bProvoked = true;
         else if (((Goal*)RelationshipManager())->Resolve(&pAttackerAnimal->mSpeciesKey,
-                     ((SP::cGameNounManager*)GameNounManager())->GetAvatar(), pAttackerAnimal) == 6
+                     ((SP::cGameNounManager*)SP::NounManager())->GetAvatar(), pAttackerAnimal) == 6
                  && mLastAvatarDamageTimer.IsRunning()
                  && (float)mLastAvatarDamageTimer.GetElapsedTime() * 0.001f < kAvatarProvokeTime)
             bProvoked = true;
@@ -6720,7 +6720,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (bProvoked) {
             float value = ((CreatureBase_s00c0_45a0*)this)->func4140(0);
             NotifyCreatureKilled(value);
-            ((cPlayer*)((SP::cTerrainEditor*)GameNounManager())->GetCurrentTerrainSphere())->AddTraitProgress(value, 0);
+            ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->AddTraitProgress(value, 0);
         }
         if (bRetaliate || bProvoked)
             RelationshipManager()->ApplyEvent(((SP::cSPCreatureBase*)this)->IsAdult() ? 0 : 5, &mSpeciesKey, this);
@@ -6772,12 +6772,12 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         }
 
         if (SP::GetCurrentGameMode() == SP::kCivMode
-            && attackerPoliticalID == ((SP::cGameNounManager*)GameNounManager())->GetPlayerPoliticalID()
+            && attackerPoliticalID == ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID()
             && IsEpic())
         {
-            cCivilization* pCiv = ((cCivilization*)((SP::cGameNounManager*)GameNounManager())->GetPlayerCivilization());
+            cCivilization* pCiv = ((cCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
             ResourceKey_s00c0_7480 key(0, 0, 0);
-            LogEvent(0x1ECB526C, &((cSpeciesProfile_s00c0_7480*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)GameNounManager())->GetPlayerCivilization())->GetSpeciesProfile())->mCreatureKey,
+            LogEvent(0x1ECB526C, &((cSpeciesProfile_s00c0_7480*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile())->mCreatureKey,
                      &mpSpeciesProfile->mCreatureKey, &key, pCiv->GetIdentityColor(), 0, 0);
         }
     }
@@ -8995,7 +8995,6 @@ int __thiscall CCM_s00c0_ddb0::e6a0()
     return u;
 }
 
-void* __cdecl FUN_00ac8960(void*);           // 0x00ac8960
 struct F_c04790 { int __thiscall f(); };      // 0x00c04790
 
 // @ 0x00c0e8d0
@@ -9019,8 +9018,8 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
         if (SP::GetCurrentGameMode() == 0x1654c10
             && ((other->mGeneralFlags >> 9) & 1) == 0
             && ((mGeneralFlags >> 9) & 1) == 0) {
-            char* s = (char*)FUN_00ac8960((void*)otherAddr);
-            char* d = (char*)FUN_00ac8960((void*)this);
+            char* s = (char*)FUN_00ac8960((VObj*)otherAddr);
+            char* d = (char*)FUN_00ac8960((VObj*)this);
             if (s == 0 || d == 0) return 0;
             int x = ((F_c04790*)s)->f();
             int y = ((F_c04790*)d)->f();
@@ -11144,7 +11143,7 @@ void CreatureBase_s00c1_4350::UpdateLocomotion(int useStopMode)
         return;
 
     if (SP::GetCurrentGameMode() == 0x1654c10 && *(uint32_t*)((char*)0x16c7aa4 + 0xcc) == 1) {
-        void* state = ((CreatureBase_s00c0_45a0*)InterfaceCast(this))->Sub4750();
+        void* state = ((CreatureBase_s00c0_45a0*)FUN_00ac8960((VObj*)this))->Sub4750();
         if (state && *(uint8_t*)((char*)state + 2) != 0)
             return;
     }
@@ -11703,7 +11702,7 @@ void cSPCreatureBase_s00c1_5310::FUN_00c15470(s32 a2, RefCnt* a3, u8 a4)
     Vec3f c = { c0, c1, c2 };
     FUN_00c0ca00(&c, &c, 0.0f, &e->mF_14, gF_168d910);
   }
-  EffectsMgr* mgr = (EffectsMgr*)(void*)EffectsManager();
+  EffectsMgr* mgr = (EffectsMgr*)(void*)SP::EffectsManager();
   BodyEffect* pEff = e->mpEffect_2c;
   BodyEffect** ppEff = &e->mpEffect_2c;
   if (pEff != 0) {
@@ -12439,7 +12438,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
         {
             ((CCB_s00c0_ce80*)this)->d240();
 
-            if (FUN_00ac80d0(this, 0x18eb45e))
+            if (FUN_00ac80d0((IObj*)this, 0x18eb45e))
             {
                 cAnimData* pData = mpAnimPlayer->Play(0x4000000, 0);
                 if (pData)
@@ -13154,7 +13153,7 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
             skip = true;
         if (skip || (damageType != 0 && damageType != 1)) {
             if (SP::GetCurrentGameMode() != SP::kCreatureMode && SP::GetCurrentGameMode() != SP::kTribeMode &&
-                FUN_00ac80d0(base, 0x18eb45e) == 0 && SP::GetCurrentGameMode() != SP::kCivMode)
+                FUN_00ac80d0((IObj*)base, 0x18eb45e) == 0 && SP::GetCurrentGameMode() != SP::kCivMode)
                 ((void (__thiscall*)(CBase*, int))(*(void***)base)[0xc8 / 4])(base, 0);
         } else if (damageType == 0) {
             tmp.x = -dir.x; tmp.y = -dir.y; tmp.z = -dir.z;
@@ -15473,7 +15472,7 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mCreatureName", 0x03d97b19, 0xb38,
-                  FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, WriteText_00694c10,
+                  FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_5000&, void*))&FUN_00694c80, WriteText_00694c10,
                   SP::AlwaysTrue, Simulator::ToXmlInt32x4);
         *(Attribute*)&cCreatureBase_sAttributes[18] = a;
     }

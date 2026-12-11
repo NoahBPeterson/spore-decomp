@@ -35,6 +35,8 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
 #include "EA/Messaging/IHandlerRC.h"
+namespace SP { class cSPEditorEffects; }
+namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
 struct cHint;
 struct O_00572620;
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -1326,7 +1328,6 @@ AudioSys* __cdecl GetSystemAT();   // 0xa206f0
 struct Obj67 { };
 Obj67* FUN_0067cac0();
 struct Obj45 { };
-Obj45* FUN_00401050();
 bool __cdecl FUN_004f3d60(Key16 a, Key16 b);
 extern Key12 g1519958, g1519964, g1519970, g151997c, g1519988, g15199a0, g15199b8, g15199c4,
     g15199dc, g15199e8, g15199f4, g1519a0c, g1519a3c, g15199d0, g15199ec, g1519994, g1519a00;
@@ -2489,7 +2490,7 @@ void EUI::FUN_005dec10(uint32_t a)
         Key16 tmp;
         Key16* k = app->FUN_00572160(&tmp);
         app->LoadModelKey(&mkey, *k, 1);
-        ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(0x3f1bf54, 0);
+        ((D_0045ae10*)SP::EditorEffects())->FUN_0045ae10(0x3f1bf54, 0);
         if (res) res->Release();
         return;
     }

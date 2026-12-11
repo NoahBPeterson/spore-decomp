@@ -2,7 +2,6 @@
 #include "types.h"
 #include <intrin.h>
 
-void __cdecl operator_delete__(void*);                    // 0x00f47380
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 
@@ -131,7 +130,7 @@ void SimSingleton::ShutdownEntries()
         void** o = (void**)cur->mpObj;
         if (o != 0)
             ((PFn0v)VSlot(o, 0x04))(o);
-        operator_delete__(cur);
+        operator delete[](cur);
     }
     head->mpNext = head;
     head->mpPrev = head;

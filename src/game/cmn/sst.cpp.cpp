@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
+void FUN_01133460();  // 0x01133460
+void FUN_01133450();  // 0x01133450
 extern "C" int F_0113f750(int) throw(...);  // 0x0113f750
 int F_0113f6c0(int);  // 0x0113f6c0
 void FUN_011406e0(int);  // 0x011406e0
@@ -175,8 +177,6 @@ int    SNDI_removeLineNode(SndLineQueue* queue, int v);                         
 int    SNDI_freeLineNode(int* pool, int v);                                           // 0x011411a0
 extern "C" int    SNDI_patchtohdr(int a0, void* a1, void* a2, void* a3, void* a4, uint8_t* a5) throw(...);  // 0x011412b0
 int    SNDI_popLineNode(SndLineQueue* queue);                                         // 0x01141200
-void   SND_lock();                                                                    // 0x01133450
-void   SND_unlock();                                                                  // 0x01133460
 void   SNDI_removeCallback(void* proc);                                               // 0x011416b0
 extern "C" int    SNDPKTPLAY_submit_0113f5c0(int handle, SndPacket* packet) throw(...);                              // 0x0113f5c0
 
@@ -438,7 +438,7 @@ extern "C" int SndStream_purge(int index) throw(...)
 {
     if (g_streamInitialized == 0)
         return 0xfffffff6;
-    SND_lock();
+    FUN_01133450();
     if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0 &&
         g_streamStates[index] != 0) {
         SndStreamState* s = g_streamStates[index];
@@ -464,10 +464,10 @@ extern "C" int SndStream_purge(int index) throw(...)
         SNDMEMI_alloc(&s->headerFmtWord, 4);
         SNDMEMI_alloc(s->activeHeader, 100);
         SNDMEMI_alloc(s->pendingHeader, 100);
-        SND_unlock();
+        FUN_01133460();
         return 0;
     }
-    SND_unlock();
+    FUN_01133460();
     return 0xfffffff8;
 }
 
@@ -504,7 +504,7 @@ void SndStream_parseData(SndStreamState* s, SndChunk* chunk)
 // @ 0x011328c0
 void SndStream_parseChunk()
 {
-    SND_lock();
+    FUN_01133450();
     if (g_streamCount != 0) {
         for (int idx = 0; idx < static_cast<int>(static_cast<unsigned>(g_streamCount)); ++idx) {
             SndStreamState* s = g_streamStates[idx];
@@ -552,7 +552,7 @@ void SndStream_parseChunk()
             } while (n > 0);
         }
     }
-    SND_unlock();
+    FUN_01133460();
 }
 
 // @ 0x01132a10
@@ -560,7 +560,7 @@ extern "C" int SndStream_destroy(int index) throw(...)
 {
     if (g_streamInitialized == 0)
         return 0xfffffff6;
-    SND_lock();
+    FUN_01133450();
     if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0 &&
         g_streamStates[index] != 0) {
         SndStreamState* s = g_streamStates[index];
@@ -576,12 +576,12 @@ extern "C" int SndStream_destroy(int index) throw(...)
         }
         F_0113f750(s->streamHandle);
         g_streamStates[index] = 0;
-        SND_unlock();
+        FUN_01133460();
         if (s->isExternalStream == 0)
             s->stream->Destroy();
         return 0;
     }
-    SND_unlock();
+    FUN_01133460();
     return 0xfffffff8;
 }
 

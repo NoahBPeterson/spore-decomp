@@ -37,6 +37,9 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct Owner;
+struct Src;
+void FUN_00ad4930(Owner*, Src*);  // 0x00ad4930
 namespace SP { class cTerrainSphere; }
 namespace SP { struct Vec3; }
 struct SpaceGame_s00c3_7170 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -2185,7 +2188,6 @@ namespace SP {
 extern "C" bool Fn_00d3d420(cPropertyObject_s00e9_bb40* pObject) throw(...);
 }
 namespace SP {
-bool NounFilter_00ad4930(cPropertyObject_s00e9_bb40* pObject);
 }
 namespace SP {
 bool NounFilter_00b1e500(cPropertyObject_s00e9_bb40* pObject);
@@ -3523,7 +3525,7 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
 {
     cGameNounManager_s00e9_bb40* manager = NounManager();
     NounVector* nouns = manager->GetGameDataVector(
-        CreateGameDataVector, Fn_00d3d420, NounFilter_00ad4930,
+        CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(cPropertyObject_s00e9_bb40*))&FUN_00ad4930,
         NounFilter_00b1e500, 0x2dd8c42);
     int count = (int)(nouns->mpEnd - nouns->mpBegin);
     Vector3List positions;

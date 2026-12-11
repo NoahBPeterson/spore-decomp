@@ -32,6 +32,10 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void* FUN_01029790();  // 0x01029790
+struct Owner;
+struct Src;
+void FUN_00ae72d0(Owner*, Src*);  // 0x00ae72d0
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
 };
@@ -1081,7 +1085,6 @@ struct cPlayerInventory {
 struct cSPSimulatorSpaceGame {
 };
 cSPSimulatorSpaceGame* __cdecl SpaceGameGet_s00e8_7cf0();                                 // 0x01002bd0
-cSPSpaceColonyTuning* __cdecl GetSpaceColonyTuning();                          // 0x01029790
 cPlanetModel* __cdecl PlanetModel();                                           // 0x00b3d350
 void __cdecl QuaternionFromDirections(Quaternion* out, const Vector3* from, const Vector3* to);   // 0x00698180
 class cCityTerritoryView {
@@ -1518,7 +1521,6 @@ void FUN_00e87600(void* pView);                                        // 0x00e8
 extern "C" void* CivModeStrategy() throw(...);                                                  // 0x00cf74c0 cCivModeStrategy::Get
 extern "C" void CreateGameDataVector() throw(...);                                                   // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);                                                   // 0x00d3d420
-void FUN_00ae72d0();                                                   // 0x00ae72d0
 void FUN_00b1e500();                                                   // 0x00b1e500
 __forceinline void* vcall0(void* p, u32 off)
 { return ((void*(__thiscall*)(void*))(*(void***)p)[off >> 2])(p); }
@@ -1877,8 +1879,8 @@ void cCityTerritoryView::UpdateSelection()
         ring->Start(0);
     }
 
-    const float heightOffset = GetSpaceColonyTuning()->GetRingHeightOffset();
-    int count = GetSpaceColonyTuning()->GetRingSamplePointCount();
+    const float heightOffset = ((cSPSpaceColonyTuning*)FUN_01029790())->GetRingHeightOffset();
+    int count = ((cSPSpaceColonyTuning*)FUN_01029790())->GetRingSamplePointCount();
     if (count < 3 || count > 500)
         count = 500;
 

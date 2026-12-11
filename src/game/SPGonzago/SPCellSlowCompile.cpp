@@ -841,12 +841,11 @@ struct cStarManager {
     uint8_t pad000[0x220];
     void*   mpVerbManager;                              // +0x220
 };
-cStarManager* __cdecl StarManager();                    // 0x00b3d2a0
 struct cVerbManager {
 };
 void __cdecl FUN_00e83430(cEditorWorld* pWorld)
 {
-    cStarManager* pStarManager = StarManager();
+    cStarManager* pStarManager = SP::StarManager();
     void** ppManager = &pStarManager->mpVerbManager;
     cVerbManager* pManager = (cVerbManager*)*ppManager;
     if (pManager)

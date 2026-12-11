@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+void* FUN_0116bda0(char*);  // 0x0116bda0
 using rw::audio::core::System;
 
 // ---- items of slice s01141a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -54,7 +55,6 @@ struct Codec {               // decoder instance (this = Dec19::codec)
     void FUN_01157430();                           // 0x1157430
 };
 void* FUN_011402c0(int);                           // 0x11402c0
-void  FUN_0116bda0(void);                          // 0x116bda0
 // ---- items of slice s01141a90 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)

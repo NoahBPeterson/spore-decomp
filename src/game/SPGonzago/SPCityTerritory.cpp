@@ -29,6 +29,7 @@ extern "C" char g_1567e48[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void* FUN_01029790();  // 0x01029790
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
 };
@@ -93,7 +94,6 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
-void*    __cdecl FUN_01029790();                                   // 0x01029790
 bool     __cdecl EAIO_WriteUint32(void* stream, void* v, int a, int b);  // 0x0093aa70
 struct GameDataBase {                       // cGameData
     void  Ctor();                           // 0x00b18660

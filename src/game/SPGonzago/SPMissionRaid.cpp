@@ -20,6 +20,14 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+struct VObj3;
+struct VSink;
+bool FUN_00c3b970(VSink*, VObj3**);  // 0x00c3b970
+struct VObj;
+void* FUN_00c5b430(VObj*);  // 0x00c5b430
+struct Owner;
+struct Src;
+void FUN_00ad48b0(Owner*, Src*);  // 0x00ad48b0
 struct Component;
 struct RefObj3;
 struct cGameDataStub_s0096_7e70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -863,7 +871,6 @@ namespace SP {
 void* __cdecl FUN_00ae3370(void* p);  // 0x00ae3370
 }
 namespace SP {
-void* __cdecl FUN_00c5b430(void* p);  // 0x00c5b430  interface_cast<cBuilding*,cCombatant>
 }
 namespace SP {
 }
@@ -904,7 +911,6 @@ namespace SP {
 extern "C" void* __cdecl Fn_00d3d420() throw(...);         // 0x00d3d420
 }
 namespace SP {
-void* __cdecl FUN_00ad48b0();         // 0x00ad48b0
 }
 namespace SP {
 void* __cdecl FUN_00b1e500();         // 0x00b1e500
@@ -1402,7 +1408,6 @@ namespace Simulator {
 class cSPGameDataUFO;
 }
 namespace Simulator {
-bool Read_00c3b970(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 }
@@ -2895,7 +2900,7 @@ bool RaidHandler::HandleMessage_020(uint32_t msg, void* m)
     if (inv) inv = (char*)inv + 0x508; else inv = 0;
     if (x == (int)inv) {
         if (((Combatant*)c)->GetDamageState() == 2) {
-            bool b = FUN_00c5b430(c) != 0;
+            bool b = FUN_00c5b430((VObj*)c) != 0;
             void* r = FUN_00ae3370(c);
             if (((r != 0) && (*(int*)((char*)r + 0x714) == 6)) || b) {
                 if (++F<int>(0x1e4) == 3) {
@@ -2925,7 +2930,7 @@ void InitUFOAttributes()
     ADD(5,  "mNumFighters", 0x06450510, 0x1fc, Read4<int>, Write4<int>, (void (__cdecl*)(const string8_s0134_7830&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
     ADD(6,  "mShouldDestroyColonyObject", 0x05c4156b, 0x214, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (void (__cdecl*)(char*, void*))&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool)
     ADD(7,  "mOriginStarRecordID", 0x05e8ff22, 0x1f4, UINT_ATTR(UInt_mOriginStarRecordID))
-    ADD(8,  "mGalaxyBomber", 0x05ed03d6, 0x1f0, PTR_ATTR(cSPGameDataUFO, Read_00c3b970, FUN_00bca960, FUN_00b6f550))
+    ADD(8,  "mGalaxyBomber", 0x05ed03d6, 0x1f0, PTR_ATTR(cSPGameDataUFO, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00c3b970, FUN_00bca960, FUN_00b6f550))
     ADD(9,  "mPendingUFOKey", 0x05ed0f0f, 0x200, ReadKey_00ae3430, Write_00ae3450, (void (__cdecl*)(const string8_s0134_7830&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB, AlwaysValid<ResourceKey>, Simulator::ToXmlResourceKey)
     ADD(10, "mUFOsLeaveOnArrival", 0x05ed0f10, 0x21c, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (void (__cdecl*)(char*, void*))&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool)
     ADD(11, "mUFOSpawnLocation", 0x060de151, 0x224, Simulator::ReadInt32x3, Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0134_7830&, void*))&ParseVector3, (void (__cdecl*)(char*, void*))&FormatVector3, AlwaysValid<Vec3Tag>, Simulator::ToXmlInt32x3)

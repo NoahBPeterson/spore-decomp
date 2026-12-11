@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct VObj3;
+struct VSink;
+bool FUN_00ae97b0(VSink*, VObj3**);  // 0x00ae97b0
 namespace Simulator { class ISerializerReadStream; }
 namespace Simulator { bool ReadObjectPtr_ee9b2232(Simulator::ISerializerReadStream*, void*); }  // 0x00ae9e00
 namespace SP { struct cDataSerializerGeneric; }
@@ -836,7 +839,6 @@ namespace Simulator {
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool Read_00ae97b0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 }
@@ -969,7 +971,7 @@ void InitCommEventAttributes()
     ADD(3,  "mPlanetKey", 0x037add3d, 0x34, UINT_ATTR(UInt_mPlanetKey))
     ADD(4,  "mFileID", 0x037add3e, 0x38, INT_ATTR(Int_mFileID))
     ADD(5,  "mDialogID", 0x037add3f, 0x3c, INT_ATTR(Int_mDialogID))
-    ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, Read_00ae97b0, FUN_00bca960, FUN_00b6f550))
+    ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00ae97b0, FUN_00bca960, FUN_00b6f550))
     ADD(7,  "mPriority", 0x037add41, 0x44, INT_ATTR(Int_mPriority))
     ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Simulator::ReadObjectPtr_ee9b2232, FUN_00bca960, FUN_00b6f550))
     ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Simulator::ReadObjectPtr_ee9b2232, FUN_00bca960, FUN_00b6f550))

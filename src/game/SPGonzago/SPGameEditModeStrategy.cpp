@@ -24,6 +24,9 @@ using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct Owner;
+struct Src;
+void FUN_00ace070(Owner*, Src*);  // 0x00ace070
 struct cGameObject;
 struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
     void Destroy();  // 0x00ad92d0
@@ -224,7 +227,6 @@ float gDefVec_169dd8c = 0.0f;    // 0x0169dd8c
 float gDefVec_169dd90 = 0.0f;    // 0x0169dd90
 extern "C" void CreateGameDataVector() throw(...);      // 0x00cd7d10 CreateGameDataVector
 extern "C" void Fn_00d3d420() throw(...);      // 0x00d3d420
-extern "C" void FUN_00ace070();      // 0x00ace070
 extern "C" void FUN_00b1e500();      // 0x00b1e500
 struct cGameNounManager_s00d1_cdf0 {
     void* GetGameDataVector(void* pCreate, void* pFnB, void* pFnC, void* pFnD, int nId);   // 0x00b21340 (thiscall, ret 20)
@@ -854,7 +856,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
 {
     float q2[3];
     int ms = (int)(dt * 1000.0f);
-    void* list = ((cGameNounManager_s00d1_cdf0*)NounManager())->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e);
+    void* list = ((cGameNounManager_s00d1_cdf0*)NounManager())->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ace070, (void*)FUN_00b1e500, 0x36be27e);
     void** begin = *(void***)((char*)list + 4);
     void** end   = *(void***)((char*)list + 8);
     if ((((char*)mpVecEnd_44 - (char*)mpVec_40) ^ ((char*)end - (char*)begin)) & ~3u) {

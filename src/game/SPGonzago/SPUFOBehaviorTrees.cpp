@@ -12,6 +12,8 @@
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct VObj;
+void* FUN_00ae66f0(VObj*);  // 0x00ae66f0
 struct Stimulus;
 struct StimulusTarget;
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
@@ -365,7 +367,6 @@ public:
 extern "C" cSPDramaManager* DramaManagerInstance() throw(...);                           // 0x00d51660
 Vec3* RandomDirection3(Vec3* out);                            // 0x00b7e560
 bool  Vector3_NotEqual(const Vec3* a, const Vec3* b);         // 0x0041dd30
-cSpatialObject_s00dc_2720* CastCreature(void* noun);                     // 0x00ae66f0
 class cPlanetModel_s00dc_2720 {
 public:
     void Project(Vec3* out, const Vec3* in);                  // 0x00b81630
@@ -515,7 +516,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
             if (((cSpatialQuery*)SP::GameViewManager())->FindObjects(pos, searchRange, &hits, 0, (void*)0x00d9a9c0, leader)) {
                 int count = (int)(hits.mpEnd - hits.mpBegin);
                 for (int i = 0; i < count; ++i) {
-                    cSpatialObject_s00dc_2720* candidate = CastCreature(hits.mpBegin[i].Get());
+                    cSpatialObject_s00dc_2720* candidate = (cSpatialObject_s00dc_2720*)FUN_00ae66f0((VObj*)(hits.mpBegin[i].Get()));
                     if (candidate == 0)
                         continue;
                     if (candidate->mbDeadB5e)

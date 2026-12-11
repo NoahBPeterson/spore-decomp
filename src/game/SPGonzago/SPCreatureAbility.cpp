@@ -24,6 +24,8 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct VObj;
+void* FUN_00ad26d0(VObj*);  // 0x00ad26d0
 struct cCreatureList;
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -181,7 +183,6 @@ struct AvatarProfile {
     uint8_t   pad00[0x6d4];
     uint32_t* mpIds;                                   // +0x6d4
 };
-void* __cdecl SP_NounManager();                     // 0x00b3d300
 extern "C" void* __cdecl DramaManagerInstance();                       // 0x00d51660
 extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
 extern uint32_t     gTable169de64[6];  // 0x0169de64
@@ -270,7 +271,6 @@ struct cCreatureBase {
 void* FUN_00ac80d0(void* obj, void* type);                   // 0x00ac80d0
 extern "C" void* CreatureFlags() throw(...);                                        // 0x00d2e340
 extern "C" float FUN_00d38a30(int a, void* b) throw(...);                          // 0x00d38a30
-cSpatialObject* FUN_00ad26d0(void* p);                               // 0x00ad26d0
 void* FUN_0067cac0();                                        // 0x0067cac0
 char g_1654c10;                                              // 0x01654c10 game-mode tag
 // ---- items of slice s00d1e930 end
@@ -422,10 +422,10 @@ void* __cdecl FUN_00d1e610(void)
     switch ((uintptr_t)SP::GetCurrentGameMode()) {
     case 0x1654c01:
     case 0x1654c10:
-        result = static_cast<NounMgr*>((void*)((SP::cGameNounManager*)(SP_NounManager()))->GetAvatar());
+        result = static_cast<NounMgr*>((void*)((SP::cGameNounManager*)(SP::NounManager()))->GetAvatar());
         break;
     case 0x1654c02: {
-        void* community = static_cast<NounMgr*>((void*)((SP::cGameNounManager*)(SP_NounManager()))->GetPlayerTribe());
+        void* community = static_cast<NounMgr*>((void*)((SP::cGameNounManager*)(SP::NounManager()))->GetPlayerTribe());
         if (community)
             result = static_cast<Community*>(community)->GetLeader();
         break;
@@ -437,7 +437,7 @@ void* __cdecl FUN_00d1e610(void)
 // @ 0x00d1e670
 void __cdecl FUN_00d1e670(void)
 {
-    Sphere* s = (Sphere*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
+    Sphere* s = (Sphere*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
     if (s) {
         s->FUN_00c77320(0x5ff7927);
         s->FUN_00c77320(0x5ff7928);
@@ -584,13 +584,13 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x50: {
         if (self->FUN_00c0c120() != 0) {
             self->SetSprinting(0);
-            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP_NounManager())->GetItemID();
+            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetSprinting(0);
         } else {
             ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 0, 1);
             self->SetSprinting(1);
-            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP_NounManager())->GetItemID();
+            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetSprinting(1);
         }
@@ -602,7 +602,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x52: {
         if (self->FUN_00c0c130() != 0) {
             self->SetStealthed(0, 0);
-            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP_NounManager())->GetItemID();
+            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetStealthed(0, 0);
             return;
@@ -610,7 +610,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         if (((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 0, 1) != (unsigned int)index)
             break;
         self->SetStealthed(1, 0);
-        cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP_NounManager())->GetItemID();
+        cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
         for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
             (*it)->SetStealthed(1, 0);
         return;
@@ -621,7 +621,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x800, 0, g_147a2d8, 0, 0, 0, 0);
         cTerrainEditor* sphere =
-            (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
+            (cTerrainEditor*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
         ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fa);
         return;
     }
@@ -703,13 +703,13 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x3d: case 0x3e: case 0x41: case 0x42:
     case 0x48: case 0x49: case 0x4a: case 0x4b: {
         cTerrainEditor* sphere =
-            (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
+            (cTerrainEditor*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
         ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fe);
         if (((SP::cSPCreatureBase*)self)->GetTargetObject() == 0)
             break;
         cAbilityEntry* entry2 = vt->fnB4(self, index);
         float rangeFactor = FUN_00d38a30(0, self);
-        cSpatialObject* z = FUN_00ad26d0(((SP::cSPCreatureBase*)self)->GetTargetObject());
+        cSpatialObject* z = (cSpatialObject*)FUN_00ad26d0((VObj*)(((SP::cSPCreatureBase*)self)->GetTargetObject()));
         float result = g_147a2d8;
         if (z != 0) {
             float bits = g_147a2d8;

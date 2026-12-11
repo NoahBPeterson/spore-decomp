@@ -8,6 +8,10 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <stdio.h>
 #include <intrin.h>
 #include <stdlib.h>
+struct S_00a47f10;
+bool FUN_00a47f10(S_00a47f10*, void*);  // 0x00a47f10
+struct S_00a47f90;
+bool FUN_00a47f90(S_00a47f90*, void*);  // 0x00a47f90
 extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
@@ -193,7 +197,6 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addbang(t_class* c, void* fn);
 }
 }
 }
@@ -207,7 +210,6 @@ bool class_addsymbol(t_class* c, void* fn);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_addanything(t_class* c, void* fn);
 }
 }
 }
@@ -478,7 +480,7 @@ bool openpanel_setup()
     spOpenpanelClass = class_new(*s, (void*)openpanel_new, (void*)stub_vgui, 0x30, 0, 5, 0);
     bool ok = true;
     ok &= spOpenpanelClass != 0;
-    ok &= class_addbang(spOpenpanelClass, (void*)openpanel_bang);
+    ok &= FUN_00a47f10((S_00a47f10*)spOpenpanelClass, (void*)openpanel_bang);
     ok &= class_addsymbol(spOpenpanelClass, (void*)receive_symbol);
     return ok;
 }
@@ -520,7 +522,7 @@ bool savepanel_setup()
     spSavepanelClass = class_new(*s, (void*)savepanel_new, (void*)stub_vgui, 0x30, 0, 5, 0);
     bool ok = true;
     ok &= spSavepanelClass != 0;
-    ok &= class_addbang(spSavepanelClass, (void*)savepanel_bang);
+    ok &= FUN_00a47f10((S_00a47f10*)spSavepanelClass, (void*)savepanel_bang);
     ok &= class_addsymbol(spSavepanelClass, (void*)receive_symbol);
     return ok;
 }
@@ -572,7 +574,7 @@ bool gfxstub_setup()
     spGfxstubClass = class_new(*s, (void*)gfxstub_new, (void*)stub_gfxstub, 0x18, 1, 0);
     bool ok = true;
     ok &= spGfxstubClass != 0;
-    ok &= class_addanything(spGfxstubClass, (void*)gfxstub_anything);
+    ok &= FUN_00a47f90((S_00a47f90*)spGfxstubClass, (void*)gfxstub_anything);
     s = gensym(&tmp, "signoff");
     ok &= class_addmethod(spGfxstubClass, (void*)gfxstub_signoff, *s, 0);
     s = gensym(&tmp, "cancel");

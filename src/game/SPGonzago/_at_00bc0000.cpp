@@ -60,6 +60,9 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Owner;
+struct Src;
+void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
 struct PlanetRecord_s00c7_1020 {  // defined in SPGonzago/SmallFunctions.cpp
     char* FUN_00c71020();  // 0x00c71020
 };
@@ -2374,7 +2377,6 @@ extern "C" int   __cdecl GetTutorialToolPrice(void* tool, unsigned id, int def) 
 void  __cdecl FUN_00b1e500();                                 // 0x00b1e500 callback
 extern "C" void  __cdecl CreateGameDataVector() throw(...);                                 // 0x00cd7d10 callback
 extern "C" void  __cdecl Fn_00d3d420() throw(...);                                 // 0x00d3d420 callback
-void  __cdecl FUN_00ace0f0();                                 // 0x00ace0f0 callback
 class cGameNounManager_s00bc_c010 {
  public:
     int*  __thiscall GetGameDataVector(void* a, void* b, void* c, void* d, int e); // 0x00b21340 ret 0x14
@@ -7211,7 +7213,7 @@ void __thiscall cTribeTool::bcc010()
     int    count = 0;
     cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)SP::NounManager();
     int*   vec = nm->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                       (void*)FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e);
+                                       (void*)&FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e);
     int*   p   = (int*)vec[1];
     while (p != (int*)vec[2]) {
         if ((unsigned)count >= (unsigned)selA) break;

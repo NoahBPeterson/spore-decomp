@@ -33,6 +33,7 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+unsigned int FUN_0107bcb0();  // 0x0107bcb0
 namespace SP { class cSPPaletteItem; }
 namespace SP {
 struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
@@ -335,7 +336,6 @@ extern "C" float g_13ef580 = 0.02f;        // 0x013ef580
 static const float g_13f9428 = 0.001f;        // 0x013f9428  (0.001f)
 static const float g_13f1f04 = 120.0f;        // 0x013f1f04  default biosphere value
 static const float g_14853bc = 30.0f;        // 0x014853bc  default biosphere value
-extern "C" void* __cdecl FUN_0107bcb0();
 extern "C" double ceil(double);
 static const float g_13ec5b4 = 1000.0f;                                // 0x013ec5b4
 struct cBiosphereValueSource {                           // the object stored at mission+0x180

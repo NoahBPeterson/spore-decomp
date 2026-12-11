@@ -22,6 +22,7 @@ extern "C" char g_1453948[];
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
 #include "rw/math/fpu/VectorTemplates.h"
+bool NotEqual(void const*, void const*);  // 0x0041dd90
 struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     bool GetMaxInput(float*);  // 0x00a1a1a0
     bool GetMinInput(float*);  // 0x00a1a1c0
@@ -35,7 +36,6 @@ struct Matrix3;
 Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-bool NotEqual(void const*, void const*);  // 0x0041dd90
 
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {

@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include <math.h>
+struct S_00a47f90;
+bool FUN_00a47f90(S_00a47f90*, void*);  // 0x00a47f90
 struct InstanceView_s00a6_49a0 {  // defined in SPAudio/SmallFunctions.cpp
     void* Handle();  // 0x00a649a0
 };
@@ -694,7 +696,6 @@ bool  class_addmethod3(PgClass* c, void* fn, PgSymbol name, int a1, int a2, int 
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool  class_addanything(PgClass* c, void* fn);               // 0xa47f90
 }
 }
 }
@@ -1003,7 +1004,7 @@ bool a_play_setup()
     ok &= class_addmethod0(gpPlayClass, (void*)play_stop, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "stop"), 0);
     ok &= class_addmethod1(gpPlayClass, (void*)play_pause, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "pause"), 1, 0);
     ok &= class_addmethod1(gpPlayClass, (void*)artists_play_setname, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "use"), 2, 0);
-    ok &= class_addanything(gpPlayClass, (void*)play_anything);
+    ok &= FUN_00a47f90((S_00a47f90*)gpPlayClass, (void*)play_anything);
     return ok;
 }
 }

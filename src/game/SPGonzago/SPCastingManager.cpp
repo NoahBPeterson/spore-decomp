@@ -47,6 +47,8 @@ using eastl::sp_vector_allocator;
 #include "SP/PropertyHelpers.h"
 #include "SP/MathHelpers.h"
 #include "SP/StrWriter.h"
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
@@ -549,7 +551,6 @@ bool Write_00572840(ISerializerWriteStream* pStream, void* pData); // 0x00572840
 namespace Simulator {
 }
 namespace Simulator {
-void ReadText_00694c80(const string8_s0131_3370__g7& text, void* pData);   // 0x00694c80
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0131_3370__g7& text, void* pData);   // 0x00692ff0
@@ -1000,7 +1001,7 @@ void InitMainAttributes()
 {
     ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0131_3370__g7&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool)
     ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0131_3370__g7&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool)
-    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, SP::AlwaysTrue, Simulator::ToXmlInt32x4)
+    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0131_3370__g7&, void*))&FUN_00694c80, AssignVariantString8, SP::AlwaysTrue, Simulator::ToXmlInt32x4)
     ADD_MAIN(3, "mVisualizedTribes",       0x03acc836, 0x0a8,
              FUN_00ad0710, Write_00ac8820, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ac9000, FUN_00ca85c0)
     ADD_MAIN(4, "mAnimalStageMap",         0x05008fd9, 0x0c0,

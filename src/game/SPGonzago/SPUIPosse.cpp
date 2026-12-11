@@ -41,6 +41,7 @@ extern "C" char g_16ac2c8[];
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void HelpWFun(void*, void*);  // 0x00804ed0
 struct cTribeDisplayStrategy {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
     char FUN_00cca090();  // 0x00cca090
     void FUN_00cca0a0();  // 0x00cca0a0
@@ -571,7 +572,6 @@ struct cPossePart {
     void* mpField10;               // 0x10
 };
 char   __cdecl SetWindowImage(void* window, const void* rect, int mode);   // 0x00807bb0
-void   __cdecl BuildAnimatorRect(void* a, void* b);          // 0x00804ed0
 static inline int VT_1C_0(void* p)
 {
     return ((int (__thiscall*)(void*))(*(void***)p)[0x07])(p);
@@ -2230,7 +2230,7 @@ bool cSPUIPosse_s00e2_2860::SetVisibility(void* window)
     if (mFlag1d4 != 0)
         UpdateLayout(0);
     cAnimatorFrame frame;
-    BuildAnimatorRect(&frame.mFirst, &frame.mSecond);
+    HelpWFun(&frame.mFirst, &frame.mSecond);
     ((cSPUIAnimator*)mpAnimator208)->Update();
     return true;
 }

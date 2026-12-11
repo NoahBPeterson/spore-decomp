@@ -38,6 +38,11 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct tGameDataVectorT;
+tGameDataVectorT* FUN_00b21080();  // 0x00b21080
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 struct Vec;
 struct cCityHall;
 struct cTribeList;
@@ -760,9 +765,7 @@ extern char g_nounListPlanet[];     // 0x018c43e8
 extern char g_nounListTribe[];      // 0x018c816a
 extern "C" void __cdecl CreateGameDataVector() throw(...);       // 0x00cd7d10
 extern "C" void __cdecl Fn_00d3d420() throw(...);        // 0x00d3d420
-void __cdecl FUN_00acdff0();        // 0x00acdff0
 void __cdecl FUN_00b1e500();        // 0x00b1e500
-void __cdecl FUN_00b21080();        // 0x00b21080
 void __cdecl FUN_00b236c0();        // 0x00b236c0
 class cPlanet;
 class cCivData;
@@ -1391,7 +1394,7 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
             {
                 cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
                 tGameDataList* pList = pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                                   (void*)FUN_00acdff0, (void*)FUN_00b1e500,
+                                                                   (void*)&FUN_00acdff0, (void*)FUN_00b1e500,
                                                                    g_nounListPlanet);
                 tPtrVector* pNouns = &pList->mData;
                 int32_t nNouns = (int32_t)(pNouns->mpEnd - pNouns->mpBegin);
@@ -1430,7 +1433,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
     if (pPlanet == GetActivePlanetRecord() && GetUniverseContext() == 0)
     {
         cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
-        tGameDataList* pList = pManager->GetGameDataVector((void*)FUN_00b21080, (void*)Fn_00d3d420,
+        tGameDataList* pList = pManager->GetGameDataVector((void*)&FUN_00b21080, (void*)Fn_00d3d420,
                                                            (void*)FUN_00b236c0, (void*)FUN_00b1e500,
                                                            g_nounListTribe);
         tRefRange range;

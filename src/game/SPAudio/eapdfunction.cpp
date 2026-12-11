@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct S_00a47f30;
+bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -138,7 +140,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool class_doaddfloat(t_class* c, void* fn);                             // 0xa47f30
 }
 }
 }
@@ -423,7 +424,7 @@ bool g_function_setup()
     sym = gensym(&s, "function");
     spFunctionClass = EA::Audio::Eapd::class_new(*sym, (void*)function_new, (void*)function_free, 0x70, 0, 9, 0);
     bool ok = spFunctionClass != 0;
-    ok &= class_doaddfloat(spFunctionClass, (void*)function_float);
+    ok &= FUN_00a47f30((S_00a47f30*)spFunctionClass, (void*)function_float);
     sym = gensym(&s, "inrange");
     ok &= class_addmethod3(spFunctionClass, (void*)function_inrange, *sym, 1, 1, 0);
     sym = gensym(&s, "outrange");

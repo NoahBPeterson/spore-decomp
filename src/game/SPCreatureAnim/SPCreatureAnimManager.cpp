@@ -46,6 +46,8 @@ extern "C" char g_1448d70[];
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct VT3_00a02d80;
+void FUN_00a02d80(VT3_00a02d80*);  // 0x00a02d80
 struct creature_mesh_instance_data;
 struct Property_s0060_d280 {  // defined in SPEditors/SmallFunctions.cpp
     void* GetValueInt32Alt();  // 0x0060d280
@@ -2366,7 +2368,6 @@ AnimGoalInfo* FUN_009ff750_s00a0_4d20(queued_blender* b);                  // 0x
 AnimGoalInfo* FUN_009ff6f0_s00a0_4d20(queued_blender* b, uint handle);     // 0x009ff6f0
 void   FUN_009edb70(Vector4* out, const float* a, const float* b, uint32_t p4, uint32_t p5); // 0x009edb70
 bool   SP_GetPropertyAsUint32Array(void* a, uint32_t k, uint32_t** out, uint32_t* count); // 0x006a0840
-void   FUN_00a02d80(void* p);                                   // 0x00a02d80
 float AnimProgress(void* animObj);
 struct RBTreeHead {
     uint8_t  pad00[0xc];
@@ -5633,7 +5634,7 @@ bool CallbackPair::SetCallbackPair(CallbackPair* self, void* newObj)
         oldFn = *(void(**)(void*))((char*)self + 0x24);
         oldArg = *(void**)((char*)self + 0x20);
         *(void**)((char*)self + 0x20) = newObj;
-        *(void**)((char*)self + 0x24) = (void*)FUN_00a02d80;
+        *(void**)((char*)self + 0x24) = (void*)&FUN_00a02d80;
     } else {
         oldFn = *(void(**)(void*))((char*)self + 0x24);
         oldArg = *(void**)((char*)self + 0x20);

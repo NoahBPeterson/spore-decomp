@@ -7,6 +7,7 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+unsigned int FUN_00922920();  // 0x00922920
 struct Str;
 namespace EA { namespace SSL { class IStreamSSLSocket; } }
 namespace EA {
@@ -656,7 +657,6 @@ struct RetailThread {
     void Begin(unsigned (*fn)(RetailWorkerThreadInfo*), RetailWorkerThreadInfo* arg, int, int prio); // 0x00922f30
 };
 
-int GetThreadPriorityDefault();                     // 0x00922920
 void __cdecl ThreadSleep(const void* t);            // EA::Thread::ThreadSleep
 
 struct RetailWorkerThreadInfo {
@@ -2500,7 +2500,7 @@ void HTTPClientImpl::CreateWorkerThreadIfNeeded()
         WorkerInfo()->mbCreated = true;
         AddRef();
         RetailWorkerThreadInfo* info = WorkerInfo();
-        info->mThread.Begin(StaticWorkerThreadFunction, info, 0, GetThreadPriorityDefault());
+        info->mThread.Begin(StaticWorkerThreadFunction, info, 0, FUN_00922920());
     }
     ((EA::Thread::Mutex*)mutex)->Unlock();
 }

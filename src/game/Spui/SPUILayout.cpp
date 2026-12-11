@@ -30,6 +30,15 @@
 #include "EA/XML/TokenIOContext.h"
 #include <intrin.h>
 #include <new>
+#include "SP/Accessor.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace eastl { int Compare(char const*, char const*, unsigned int); }  // 0x005f7870
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
 };
@@ -84,14 +93,8 @@ extern char vtbl_SkinnerPaintSystem;
 extern char vtbl_UI_cConnectionDialog;
 extern char vtbl_SimContentValidationSummarizer;
 
-extern void __cdecl operator_delete__(void *);                         // 0x00f47380
-extern void *__cdecl operator_new(u32, const void *, int, int, const char *, int); // 0x00f473a0
 extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);      // 0x00926020
-extern EA::ResourceMan::Manager *__cdecl GetResourceManager();         // 0x008de1a0
-extern EA::Messaging::Server *__cdecl EA_Messaging_GetServer();        // 0x00883860
-extern eastl::rbtree_node_base *__cdecl eastl_RBTreeIncrement(eastl::rbtree_node_base *); // 0x00921580
 extern "C" void __cdecl RBTreeInsert_009216a0(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int) throw(...); // 0x009216a0
-extern int  __cdecl eastl_CompareBytes(const void *, const void *, int); // 0x005f7870
 extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);
 extern void __cdecl ResetChildWindowCache();                           // 0x00962be0
 extern void __cdecl CopyBackwardPtrs(void *, void *, void *);          // 0x005c1dc0
@@ -134,7 +137,6 @@ struct WinMgrAccessor {
     virtual void Slot0();
     virtual WinMgrSerializerHost *GetSerializerHost();                 // slot 1 (+0x04)
 };
-extern WinMgrAccessor *__cdecl SP_WindowManager();                     // 0x0067caa0
 
 // Layout-local COM refcounted base (slots 0=dtor, 1=AddRef, 2=Release).
 struct RefCountedObj {
@@ -359,7 +361,7 @@ bool cSPUILayoutObjectCollection::Init(const Key &pkey)
     k.mGroup = pkey.mGroup;
     if (g_bUsePackedLayouts)
         k.mGroup = (k.mGroup & 0xffff42ff) | 0x4200;
-    WinMgrSerializerHost *iface = SP_WindowManager()->GetSerializerHost();
+    WinMgrSerializerHost *iface = ((WinMgrAccessor*)SP::WindowManager())->GetSerializerHost();
     SerializationService *svc = static_cast<WinMgrSerializerImpl *>(iface)->GetSerializationService();
     SerCollection::Init(svc, 1);
     mbShuttingDown = false;
@@ -411,7 +413,7 @@ bool cSPUIResourcesKeyFilter::IsKeyIncluded(const Key &key)
 bool cSPUILayoutResourceFactory::Init()
 {
     u32 types[3] = { 0x250fe9a2, 0x050f4731, 0xefbda3ff };
-    GetResourceManager()->RegisterTypeMapping(0x0510a95b, types, 3);
+    EA::ResourceMan::GetManager()->RegisterTypeMapping(0x0510a95b, types, 3);
     return true;
 }
 
@@ -649,7 +651,7 @@ void __fastcall cEditorResource_dtor(LayoutResourceRaw *res)
     res->mpTokenList = 0;
     if (ctx) {
         ctx->~TokenIOContext();
-        operator_delete__(ctx);
+        operator delete[](ctx);
         res->mpTokenIOContext = 0;
     }
     stream = res->mpBinaryStream;
@@ -689,7 +691,7 @@ bool cSPUILayoutResourceFactory::WriteResource(Resource *pa, Record *pb, void *t
 CollTreeNode *__thiscall EastlNodeBuilder::alloc(CollEntry *entry)
 {
     CollTreeNode *node = static_cast<CollTreeNode *>(
-        operator_new(sizeof(CollTreeNode), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
+        operator new[](sizeof(CollTreeNode), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
     CollEntry *dst = &node->mEntry;
     if (dst) {
         cSPUILayoutObjectCollection *coll = entry->mpCollection;
@@ -733,7 +735,7 @@ void *__thiscall LayoutCollectionHelper::ScalarDestroyCollection(u8 flag)
     ser->DestroySer();
     vp->vtblPrimary = &vtbl_SimSummarizer;
     if (flag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -771,7 +773,7 @@ void cSPUILayoutManager::SetAllWorldsVisibility(bool vis)
         int delta = vis ? -1 : 1;
         do {
             WorldMapNode *cur = static_cast<WorldMapNode *>(node);
-            node = eastl_RBTreeIncrement(node);
+            node = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)node);
             UpdateWorldHideCount(cur->mWorld, delta);
         } while (node != anchor);
     }
@@ -784,7 +786,7 @@ bool cSPUILayoutManager::GetAllWorldsVisibility()
     eastl::rbtree_node_base *node = mWorlds.mAnchor.mpNodeLeft;
     while (node != anchor) {
         WorldMapNode *cur = static_cast<WorldMapNode *>(node);
-        node = eastl_RBTreeIncrement(node);
+        node = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)node);
         if (cur->mWorld.mHiddenCount == 0)
             return true;
     }
@@ -810,7 +812,7 @@ bool cSPUILayoutResourceFactory::CreateResource(Record *rec, Resource **outRes, 
     if (type != 0x0510a95b)
         return false;
     LayoutResourceRaw *obj = static_cast<LayoutResourceRaw *>(
-        operator_new(sizeof(LayoutResourceRaw), "App/SPUILayoutResource", 0, 0, 0, 0));
+        operator new[](sizeof(LayoutResourceRaw), "App/SPUILayoutResource", 0, 0, 0, 0));
     cSPUILayoutResource *res = 0;
     if (obj) {
         obj->vtbl = &vtbl_PropBaseA22;
@@ -898,7 +900,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
     *pTokenList = 0;
     if (oldCtx) {
         reinterpret_cast<TokenIOContextOps *>(oldCtx)->Destroy();
-        operator_delete__(oldCtx);
+        operator delete[](oldCtx);
         res->mpTokenIOContext = 0;
     }
     if (rec->GetKey().mType == 0x250fe9a2) {
@@ -914,7 +916,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
         u32 got = stream->Read(ref->mpData, size);
         if (got == size) {
             LayoutMemoryStreamOps *msMem = static_cast<LayoutMemoryStreamOps *>(
-                operator_new(sizeof(MemoryStream), &g_allocName_13f6b3c, 0, 0, 0, 0));
+                operator new[](sizeof(MemoryStream), &g_allocName_13f6b3c, 0, 0, 0, 0));
             MemoryStream *ms = msMem ? msMem->Construct(ref, size, "UI/UILayoutBinary/MemoryStream") : 0;
             reinterpret_cast<LayoutStreamRefOps *>(&res->mpBinaryStream)->Assign(ms);
             ret = true;
@@ -923,7 +925,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
         stream->Release();
     } else {
     TokenIOContextOps *mem = static_cast<TokenIOContextOps *>(
-        operator_new(sizeof(TokenIOContext), "UI/cSPUILayoutResource/TokenIOContext", 0, 0, 0, 0));
+        operator new[](sizeof(TokenIOContext), "UI/cSPUILayoutResource/TokenIOContext", 0, 0, 0, 0));
     TokenIOContext *tok = mem ? reinterpret_cast<TokenIOContext *>(mem->Construct(0)) : 0;
     res->mpTokenIOContext = tok;
     ret = ReadTokenList(rec->GetStream(), pTokenList, 8, tok);
@@ -948,7 +950,7 @@ void __thiscall PtrVec::dtor()
     }
     void *a = mBegin;
     if (a && a != mInline)
-        operator_delete__(a);
+        operator delete[](a);
 }
 
 // @ 0x00810af0
@@ -960,7 +962,7 @@ void __thiscall RBTree::insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *ke
     else
         created = 0;
     WorldRBNode *n = static_cast<WorldRBNode *>(
-        operator_new(sizeof(WorldRBNode), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
+        operator new[](sizeof(WorldRBNode), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
     if (n->mPayload) {
         n->mPayload[0] = key[0];
         n->mPayload[1] = key[1];
@@ -983,7 +985,7 @@ bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p
     if (t == 0x050f4731 || t == 0x250fe9a2 || t == 0xefbda3ff) {
         SP::FlushCache(6);
         LayoutMsgPayload *m = static_cast<LayoutMsgPayload *>(
-            operator_new(sizeof(LayoutMsgPayload), "UI/tSPMessage", 0, 0, 0, 0));
+            operator new[](sizeof(LayoutMsgPayload), "UI/tSPMessage", 0, 0, 0, 0));
         LayoutMsgPayload *node = 0;
         if (m) {
             m->mData[10] = 0;
@@ -998,7 +1000,7 @@ bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p
             node->mData[i] = p->mData[i];
         node->mSender = p->mSender;
         node->mFlags38 = p->mFlags38;
-        EA::Messaging::Server *sv = EA_Messaging_GetServer();
+        EA::Messaging::Server *sv = EA::Messaging::GetServer();
         sv->MessagePost(0x065ff54a, reinterpret_cast<IMessageRC *>(node), 0, 0);
         reinterpret_cast<RefCountedObj *>(node)->Release();
     }
@@ -1043,7 +1045,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
     u32 n = static_cast<u32>(mEnd - mBegin);
     u32 newCap = (n > 0) ? (n * 2) : 1;
     RefCountedObj **nb = newCap ? static_cast<RefCountedObj **>(
-        operator_new(newCap * sizeof(RefCountedObj *), &g_allocName_13f6b3c, 0, 0,
+        operator new[](newCap * sizeof(RefCountedObj *), &g_allocName_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1)) : 0;
     RefCountedObj **np = CopyPtrRange(mBegin, pos, nb);
@@ -1056,7 +1058,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
     np += 1;
     RefCountedObj **newEnd = CopyPtrRange(pos, mEnd, np);
     if (mBegin && mBegin != mInline)
-        operator_delete__(mBegin);
+        operator delete[](mBegin);
     mEnd = newEnd;
     mBegin = nb;
     mCap = nb + newCap;
@@ -1066,7 +1068,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
 void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
 {
     LayoutCollectionHelper *obj = static_cast<LayoutCollectionHelper *>(
-        operator_new(sizeof(cSPUILayoutObjectCollection), "UI/LayoutObjects", 0, 0, 0, 0));
+        operator new[](sizeof(cSPUILayoutObjectCollection), "UI/LayoutObjects", 0, 0, 0, 0));
     cSPUILayoutObjectCollection *coll = obj
         ? static_cast<cSPUILayoutObjectCollection *>(obj->ConstructCollection())
         : 0;
@@ -1098,7 +1100,7 @@ void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
         msg.mFlags38 = 0;
         msg.mData[0] = 1;
         msg.mData[2] = reinterpret_cast<u32>(coll);
-        EA::Messaging::Server *sv = EA_Messaging_GetServer();
+        EA::Messaging::Server *sv = EA::Messaging::GetServer();
         sv->MessageSend(0x22568e7, &msg, 0);
         ((SlotMessage*)&msg)->Destruct();
         if (coll)
@@ -1136,7 +1138,7 @@ PtrVec *__thiscall PtrVec::operator=(const PtrVec &rhs)
     if (static_cast<u32>(mCap - mBegin) < n) {
         RefCountedObj **nb = static_cast<RefCountedObj **>(AllocAndCopyPtrRange(n, rb, re));
         if (mBegin && reinterpret_cast<int *>(mBegin)[-1] != 0)
-            operator_delete__(mBegin);
+            operator delete[](mBegin);
         mBegin = nb;
         mCap = nb + n;
         mEnd = nb + n;
@@ -1212,9 +1214,9 @@ static inline void SetWorldHiddenInline(cSPUILayoutManager *mgr, u32 key)
 bool __thiscall LayoutManagerOps::InitMessaging()
 {
     g_bUsePackedLayouts = 1;
-    EA::Messaging::Server *sv = EA_Messaging_GetServer();
+    EA::Messaging::Server *sv = EA::Messaging::GetServer();
     sv->AddHandler(static_cast<EA::Messaging::IHandlerRC *>(this), 0x22568e7);
-    sv = EA_Messaging_GetServer();
+    sv = EA::Messaging::GetServer();
     sv->AddHandler(static_cast<EA::Messaging::IHandlerRC *>(this), 0xf62ade);
     FUN_006adc60(6, 0x40);
     FUN_006adc60(8, 0x20);
@@ -1234,9 +1236,9 @@ bool __thiscall LayoutManagerOps::InitMessaging()
 // @ 0x008116e0
 void __thiscall LayoutManagerOps::ShutdownMessaging()
 {
-    EA::Messaging::Server *sv = EA_Messaging_GetServer();
+    EA::Messaging::Server *sv = EA::Messaging::GetServer();
     sv->RemoveHandler(this, 0xf62ade, -10000 + 1);
-    sv = EA_Messaging_GetServer();
+    sv = EA::Messaging::GetServer();
     sv->RemoveHandler(this, 0x22568e7, -10000 + 1);
 }
 
@@ -1278,7 +1280,7 @@ void __thiscall PtrVec::swap(PtrVec &rhs)
     *this = rhs;
     rhs = tmp;
     if (p != 0 && reinterpret_cast<int *>(p)[-1] != 0)
-        operator_delete__(p);
+        operator delete[](p);
 }
 
 // @ 0x00811ad0
@@ -1389,7 +1391,7 @@ LayoutManagerStorage *__thiscall LayoutManagerStorage::ScalarDtor(u8 flag)
     self->vtbl1 = &vtbl_SimCreatureAbility;
     self->vtbl0 = &vtbl_SkinnerPaintSystem;
     if (flag & 1)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 
@@ -1443,7 +1445,7 @@ void *__thiscall LayoutHelper::ScalarDestroyLayout(u8 flag)
         c->Release();
     vp->vtbl = &vtbl_SimContentValidationSummarizer;
     if (flag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1497,7 +1499,7 @@ static __forceinline int CompareStringSlicesInt(const StringSlice *a, const Stri
     const char *ab = a->begin;
     int la = static_cast<int>(a->end - ab);
     int lb = static_cast<int>(b->end - bb);
-    int r = eastl_CompareBytes(ab, bb, MinIntRef(la, lb));
+    int r = eastl::Compare(ab, bb, MinIntRef(la, lb));
     if (r == 0) {
         if (la < lb)
             return -1;
@@ -1520,12 +1522,12 @@ RBTreeIter1 __thiscall RBTree1::eraseSys(RBTreeIter1 position)
 {
     StringMapNode *node = position.mpNode;
     count--;
-    position.mpNode = static_cast<StringMapNode *>(eastl_RBTreeIncrement(node));
+    position.mpNode = static_cast<StringMapNode *>((eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)node));
     eastl::RBTreeErase(node, &mAnchor);
     char *data = node->mKey.begin;
     if (node->mCap - data > 1 && data)
-        operator_delete__(data);
-    operator_delete__(node);
+        operator delete[](data);
+    operator delete[](node);
     return position;
 }
 
@@ -1540,7 +1542,7 @@ void __thiscall RBTree1::Method12370(void **out, StringSlice *key)
         int kl = static_cast<int>(key->end - key->begin);
         int nl = static_cast<int>(node->mKey.end - node->mKey.begin);
         int len = kl <= nl ? kl : nl;
-        int r = eastl_CompareBytes(key->begin, node->mKey.begin, len);
+        int r = eastl::Compare(key->begin, node->mKey.begin, len);
         if (r == 0)
             r = (kl < nl) ? -1 : (nl < kl);
         bLess = r < 0;
@@ -1592,7 +1594,7 @@ void __thiscall WorldMapStorage::DoNukeSubtree(eastl::rbtree_node_base *node)
     while (node) {
         DoNukeSubtree(node->mpNodeRight);
         eastl::rbtree_node_base *next = node->mpNodeLeft;
-        operator_delete__(node);
+        operator delete[](node);
         node = next;
     }
 }

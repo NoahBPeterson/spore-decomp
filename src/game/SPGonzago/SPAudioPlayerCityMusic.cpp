@@ -13,6 +13,8 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/LimitStopwatch.h"
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 void NoOp();  // 0x00c2e4e0
 namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
 namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
@@ -3373,11 +3375,9 @@ bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMe
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Row0_00694c10();
-void Row0_00694c80();
 extern "C" void FUN_00ac87f0() throw(...);
 extern "C" void FUN_00ac87c0() throw(...);
 void Row1_00694c10();
-void Row1_00694c80();
 extern "C" void FUN_00ac87f0() throw(...);
 extern "C" void FUN_00ac87c0() throw(...);
 void Row2_0103c3a0();
@@ -3402,8 +3402,8 @@ void Row7_00eaea80();
 namespace Simulator {
 void InitMusicDataAttributes()
 {
-    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[0] = a; }
-    { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row1_00694c80, (Simulator::WriteTextFunction_t)&Row1_00694c10, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[1] = a; }
+    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&FUN_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[0] = a; }
+    { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&FUN_00694c80, (Simulator::WriteTextFunction_t)&Row1_00694c10, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[1] = a; }
     { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&FUN_00eae8a0, (Simulator::WriteFunction_t)&Row2_00f26ca0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Row2_0103c3a0); *(Attribute*)&cMusicData_sAttributes[2] = a; }
     { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&FUN_00c33820, (Simulator::WriteFunction_t)&FUN_00c332a0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&FUN_00c31ca0, (Simulator::ToXmlFunction_t)&Row3_00eafcf0); *(Attribute*)&cMusicData_sAttributes[3] = a; }
     { Attribute a("mRhythm", 0x4226186, 0x1c4, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&Row4_00693090, (Simulator::WriteTextFunction_t)&Row4_00694f00, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[4] = a; }

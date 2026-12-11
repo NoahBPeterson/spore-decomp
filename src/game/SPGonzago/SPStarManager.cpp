@@ -7,6 +7,11 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
+struct VObj3;
+struct VSink;
+bool FUN_00ba8250(VSink*, VObj3**);  // 0x00ba8250
 void NoOp();  // 0x00c2e4e0
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
@@ -753,7 +758,6 @@ namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool Read_00ba8250(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 extern "C" bool FUN_00bab200(ISerializerReadStream* pStream, void* pData) throw(...);
@@ -1726,7 +1730,7 @@ void InitStarManagerAttributes()
     ADD(4,  "mEmpireHomeStarRecords", 0x04274872, 0x12c, HOMEVEC_ATTR)
     ADD(5,  "mPossibleStartLocations", 0x0563c450, 0x118, STARVEC_ATTR)
     ADD(6,  "mSol", 0x03f5bbc2, 0x148, Read_00ba7420, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, Simulator::ToXmlObjectPtr)
-    ADD(7,  "mpGlobalCLGItems", 0x044ee63e, 0x220, Read_00ba8250, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, Simulator::ToXmlObjectPtr)
+    ADD(7,  "mpGlobalCLGItems", 0x044ee63e, 0x220, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00ba8250, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, Simulator::ToXmlObjectPtr)
     ADD(8,  "mNextPoliticalID", 0x044ee640, 0x1d4, Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
     ADD(9,  "mGrobID", 0x044ee641, 0x1d8, Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
     ADD(10, "mEmpires", 0x052c47aa, 0x150, FUN_00bab200, Write_00ba94e0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba7450, ToXml_00baa2b0)
@@ -1765,7 +1769,6 @@ extern "C" char g_1466798[] = "mArtifactType";
 extern "C" char g_14667a8[] = "mObjectPosition";
 extern "C" char g_14667b8[] = "mObjectType";
 extern "C" void AssignVariantString8();
-extern "C" void FUN_00694c80();
 extern "C" void FUN_00ac87c0();
 extern "C" void FUN_00ac87f0();
 extern "C" void FUN_00ac88f0();
@@ -1788,7 +1791,7 @@ void __cdecl FUN_013277d0(void)
     ROW(&g_156cb70[1], g_145bc18, 0x3d58bf1, 0x3c, FUN_00b6e3a0, (void (__cdecl*)())&Simulator::WriteInt32x3, (void (__cdecl*)())&ParseVector3, (void (__cdecl*)())&FormatVector3, (void (__cdecl*)())&Simulator::ToXmlInt32x3)
     ROW(&g_156cb70[2], g_14665d4, 0x3e95e04, 0x48, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseLong, (void (__cdecl*)())&FormatUInt32, (void (__cdecl*)())&Simulator::ToXmlInt32)
     ROW(&g_156cb70[3], g_14665c8, 0x3d58bf6, 0x4c, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseLong, (void (__cdecl*)())&FormatUInt32, (void (__cdecl*)())&Simulator::ToXmlInt32)
-    ROW(&g_156cb70[4], g_1411e88, 0x3d58bf4, 0x60, FUN_00ac87c0, FUN_00ac87f0, FUN_00694c80, AssignVariantString8, (void (__cdecl*)())&Simulator::ToXmlInt32x4)
+    ROW(&g_156cb70[4], g_1411e88, 0x3d58bf4, 0x60, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)())&FUN_00694c80, AssignVariantString8, (void (__cdecl*)())&Simulator::ToXmlInt32x4)
     ROW(&g_156cb70[5], g_145ca9c, 0x3d58bf3, 0x5c, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&Simulator::ToXmlUint32)
     ROW(&g_156cb70[6], g_14665b4, 0x3d58bf5, 0x74, ReadKey_00ae3430, FUN_00ae3450, (void (__cdecl*)())&ParseColorRGB, (void (__cdecl*)())&FormatColorRGB, (void (__cdecl*)())&Simulator::ToXmlResourceKey)
     ROW(&g_156cb70[7], g_14665a4, 0x3d58bf7, 0x58, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&Simulator::ToXmlUint32)

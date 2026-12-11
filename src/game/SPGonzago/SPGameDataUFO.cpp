@@ -1133,7 +1133,6 @@ namespace SP {
 cSPUIEventLog* EventLog();                                  // 0xb3d3e0
 }
 namespace SP {
-cTerrainEditor_s00c3_cd60* NounManager_s00c3_cd60();                              // 0xb3d300
 }
 namespace SP {
 cMessageRouter* MessageRouter();                            // 0xb3d4d0
@@ -3395,7 +3394,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                 if (empire)
                     PlayEmpireDestroyedSound(empire);
                 if (GetPoliticalID() != SP::GetPlayerEmpireID()) {
-                    if (!((cHashTableD*)((cPlanet_s00c3_cd60*)((SP::cTerrainEditor*)NounManager_s00c3_cd60())->GetCurrentTerrainSphere()))->Contains(0xfce7461)) {
+                    if (!((cHashTableD*)((cPlanet_s00c3_cd60*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere()))->Contains(0xfce7461)) {
                         gpSpaceTokenTranslator->mpDestroyedUFO = this;
                         MessageRouter()->Post(0x39c4d972, cMessageData(this, 0));
                         TriggerTutorialEvent("SPG_PlayerDestroyedPossee", 0xfce7461, 1);
@@ -3457,7 +3456,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
 
     if (mUFOType == 0 && IsOnMission()) {
         if (((SP::cSPTimer*)SP::GetMissionManager())->IsRunning()) {
-            cPlanet_s00c3_cd60* planet = ((cPlanet_s00c3_cd60*)((SP::cTerrainEditor*)NounManager_s00c3_cd60())->GetCurrentTerrainSphere());
+            cPlanet_s00c3_cd60* planet = ((cPlanet_s00c3_cd60*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
             if (planet && !((cHashTableD*)planet)->Contains(0x6627799)) {
                 ((SP::cPlayer_s00c7_7380*)planet)->HasFlagOrInsert(0x6627799);
                 ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0xe8aec881);

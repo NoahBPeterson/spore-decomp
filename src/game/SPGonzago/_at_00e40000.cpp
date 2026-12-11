@@ -1212,7 +1212,6 @@ struct SpeciesMgr { char pad[0x6d4]; SpeciesEntry** begin; SpeciesEntry** end; }
 struct SpeciesRoot { SpeciesMgr* Get(KeyPtr* pKey); };     // 0x004df550 GetProfile (thiscall, ret 4)
 struct DT { void Set(int a); };                // 0x0092e3d0
 struct TLocal : DT { uint32_t dt2[2]; void* arr; void* e; void* c; };
-UIMgr* GetUIMgr();                                                  // 0x00b3d410
 IPropMgr* PropertyManager();                                        // 0x0067de30
 IResMan* GetManager();                                              // 0x0067dcd0
 bool GetArrayKeys(IPropList* p, uint32_t id, int* count, Key3** keys);   // 0x006a0ae0
@@ -3245,7 +3244,7 @@ void cEditorVerbIconPanel::RefreshUI()
 
     uint32_t sel = 0xffffffff;
     if (mId == 0x99f0d1da || mId == 0xaaf6aaac || mId == 0xdca976d0) {
-        uint32_t a = ((cSPUITimeline_s00e3_a990*)GetUIMgr())->GetSelectedPaletteId();
+        uint32_t a = ((cSPUITimeline_s00e3_a990*)SP::Adjectives())->GetSelectedPaletteId();
         if (a != 0xeca9947e) {
             IPropMgr* pm = PropertyManager();
             mProps.Clear();
@@ -3314,7 +3313,7 @@ void cEditorVerbIconPanel::RefreshUI()
             } while ((int)(++id - 0x6527160) < count);
         }
         } else {
-        if (GetUIMgr()->IsReady(this)) {
+        if (((UIMgr*)SP::Adjectives())->IsReady(this)) {
             if (mWinText.p) {
                 cString_s00e4_7930 s;
                 if (GetPropertyAsText(mProps.p, 0x60b3e8e, &s))
@@ -3357,7 +3356,7 @@ void cEditorVerbIconPanel::RefreshUI()
                 case 0xf2451b0b: n = 4; break;
                 }
                 if (n >= 0) {
-                    const uint32_t* c = ((const uint32_t*)((cUITimedTooltip*)GetUIMgr())->GetSlot(n));
+                    const uint32_t* c = ((const uint32_t*)((cUITimedTooltip*)SP::Adjectives())->GetSlot(n));
                     col[0] = c[0]; col[1] = c[1]; col[2] = c[2];
                 }
                 IWindow_s00e4_7930* iw = ((IWindow_s00e4_7930*)((cSPUILayout*)mLayout.p)->FindWindowByID(0x60c6db0, 1));
@@ -3370,7 +3369,7 @@ void cEditorVerbIconPanel::RefreshUI()
         Key3 k = { 0, 0, 0 };
         if (GetPropertyAsKey(mProps.p, 0x60b3e8d, &k)) {
             IWindow_s00e4_7930* w = ((IWindow_s00e4_7930*)((cSPUILayout*)mLayout.p)->FindWindowByID(0x60c6db8, 1));
-            ((cSPUITimeline_s00e3_a990*)GetUIMgr())->LoadImage((cUIWindow*)w, &k);
+            ((cSPUITimeline_s00e3_a990*)SP::Adjectives())->LoadImage((cUIWindow*)w, &k);
         }
     }
 
@@ -3397,7 +3396,7 @@ void cEditorVerbIconPanel::RefreshUI()
     }
 
     // Dialog layouts.
-    if (GetUIMgr()) {
+    if ((UIMgr*)SP::Adjectives()) {
         bool doParent = false;
         if (mE8 == 0x976f6445 || mE8 == 0xb0ef13a6) {
             cSPUILayout_s00e4_7930* l = new ("UI/Layout", 0, 0, 0, 0) cSPUILayout_s00e4_7930;
@@ -3407,7 +3406,7 @@ void cEditorVerbIconPanel::RefreshUI()
             k.b = 0x510a95b;
             k.c = (uint32_t)g_015a5b30;
             mLayoutA.p->Init(&k, 1, 0x5b598fa);
-            ((cSPUILayout*)mLayoutA.p)->SetParentWin((EA::UTFWin::IWindow*)(GetUIMgr()->f48), 1, 0x5b598fa);
+            ((cSPUILayout*)mLayoutA.p)->SetParentWin((EA::UTFWin::IWindow*)(((UIMgr*)SP::Adjectives())->f48), 1, 0x5b598fa);
             IWindow_s00e4_7930* w = ((IWindow_s00e4_7930*)((cSPUILayout*)mLayoutA.p)->FindWindowByID(0x755431d4, 1));
             if (w) w->SetCaption(mCaption);
             doParent = true;
@@ -3415,7 +3414,7 @@ void cEditorVerbIconPanel::RefreshUI()
             doParent = true;
         }
         if (doParent) {
-            void* parent = GetUIMgr()->FindParent(mParentId);
+            void* parent = ((UIMgr*)SP::Adjectives())->FindParent(mParentId);
             if (parent) {
                 cSPUILayout_s00e4_7930* l = new ("UI/Layout", 0, 0, 0, 0) cSPUILayout_s00e4_7930;
                 mLayoutB.Set(l);

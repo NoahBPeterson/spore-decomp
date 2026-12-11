@@ -20,6 +20,9 @@
 #include <math.h>
 #include <string.h>
 #include "SP/GonzagoSystems.h"
+struct VObj3;
+struct VSink;
+bool FUN_00c3b930(VSink*, VObj3**);  // 0x00c3b930
 struct cGameObject;
 struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
     cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
@@ -199,7 +202,6 @@ void FUN_00c86560();
 class cSpaceInventoryItem;
 extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
 void FUN_010213f0();
-void FUN_00c3b930();
 void FUN_01021b70();
 // ---- items of slice s01399700 end
 

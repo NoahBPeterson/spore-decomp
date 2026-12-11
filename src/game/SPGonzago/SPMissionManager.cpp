@@ -37,7 +37,6 @@ typedef signed int         i32;
 typedef unsigned __int64   u64;
 #define MOPS(p) ((COps*)(p))
 static inline void** vtbl(const void* p) { return *(void***)p; }
-void* FUN_01021300();                                  // 0x01021300
 void* __stdcall FUN_00b3d3e0();                        // 0x00b3d3e0
 void  __stdcall FUN_00c47b10(u32 arg);                 // 0x00c47b10
 struct COps
@@ -74,6 +73,19 @@ public:
 #include "sse_helpers.h"
 using SP::cSPTimer;
 #include "EA/COM/IRefCount.h"
+#include "SP/GonzagoSystems.h"
+struct Owner;
+struct Src;
+void FUN_00fed010(Owner*, Src*);  // 0x00fed010
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+void NoOp();  // 0x00c2e4e0
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+namespace SP { class cEmpire; }
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 struct RefObj3;
 struct cEntity;
 struct cVec3;
@@ -145,13 +157,11 @@ extern void* g_vtbl_01465d54;         // 0x01465d54 cGonzagoTimer vtable (+0x00)
 extern void* g_vtbl_01464450;         // 0x01464450 cGonzagoTimer vtable (set later in the copy)
 extern "C" char g_simulatorName_13f09b4[];          // 0x013f09b4 "Simulator"
 extern "C" char kEastlAllocFile[];         // 0x013ebb38 "...EASTL/allocator.h"
-void*  __cdecl NounManager();                                   // 0x00b3d300
 void*  __cdecl PropertyManager();                               // 0x0067de30
 extern "C" bool   __cdecl GetPropertyAsKey_006a1250(void* pProp, uint32_t nKey, void* pOut) throw(...);   // 0x006a1250
 bool   __cdecl GetPropertyAsUint32Array(void* pProp, uint32_t nKey, int32_t* pnCount, uint32_t** ppArray);  // 0x006a0840
 bool   __cdecl GetPropertyAsKeyArray(void* pProp, uint32_t nKey, int32_t* pnCount, void** ppArray);         // 0x006a0ae0
 bool   __cdecl IsWorldLayoutFlagSet(uint32_t nFlag);            // 0x00685520
-void   __cdecl operator_delete_array(void* pBlock);             // 0x00f47380
 uint32_t* __fastcall FUN_00b8d8e0(void* pArg);                  // 0x00b8d8e0
 class cRefObj {
 public:
@@ -660,7 +670,6 @@ struct cGameNounManager_s00fe_d430
                                       uint32_t type);            // 0x00b21340
 };
 cGameNounManager_s00fe_d430* NounManager_s00fe_d430();               // 0x00b3d300
-void*             SimTicker();                 // 0x00b3d330
 struct cSimTicker
 {
 virtual void t00();
@@ -690,7 +699,6 @@ struct cStarManagerStub
     void*    GetEmpirePropList(void* empire);  // 0x00baf700  ret 4
 };
 cStarManagerStub* StarManager();               // 0x00b3d2a0
-void*             GetPlayerEmpire();           // 0x01021300
 struct cVectorMapper { void Assign(uint32_t n); };
 struct TC_PlanetRec { };
 struct cPlanet
@@ -918,7 +926,6 @@ extern "C" void* SpaceGameGet() throw(...);                                     
 extern "C" void* GetSpaceRelationshipTuning() throw(...);                                     // 0x010407c0
 void* FUN_00b3d2a0();                                                   // 0x00b3d2a0
 int   FUN_00fec010(void* weights);                                      // 0x00fec010
-void  operator_delete_array(void* p);                                   // 0x00f47380
 struct cSPMission_s00fe_e3d0;
 struct SpVecPV {
     void** mpBegin;                     // +0x00
@@ -1060,7 +1067,6 @@ struct cSPMissionManager_s00fe_e3d0 {
 // ---- items of slice s00fee3d0 end
 
 // ---- items of slice s00fef140 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d300();                            // SP::NounManager
 extern "C" void* __cdecl FUN_00b3d4a0();                            // SP::CommManager
 extern "C" void* __cdecl FUN_01021260();                            // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0();                            // ...GetActivePlanetRecord
@@ -1068,7 +1074,6 @@ extern "C" void* __cdecl FUN_00b3d330();                            // SP::SimTi
 extern "C" void* __cdecl FUN_01075500();
 extern "C" void* __cdecl FUN_00cd7d10();
 extern "C" void* __cdecl FUN_00d3d420();
-extern "C" void* __cdecl FUN_00fed010();
 extern "C" void* __cdecl FUN_00b1e520();
 extern "C" void* __cdecl FUN_00fee2b0(void*, void*, void*);
 #pragma warning(disable : 4100)
@@ -1204,7 +1209,6 @@ namespace Simulator {
 typedef void* (*OffsetFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 struct Attribute
@@ -1218,7 +1222,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = 0;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -1267,16 +1271,12 @@ namespace Simulator {
 template<typename T> bool IToXml(void*, const char*, int);
 }
 namespace Simulator {
-bool AV_bool();                              // 0x00b1fbf0
 }
 namespace Simulator {
-bool TX_bool(void*, const char*, int);       // 0x0057ce00
 }
 namespace Simulator {
-void NoopRT(const string8_s0139_6a80&, void*);          // 0x00c2e4e0
 }
 namespace Simulator {
-void NoopWT(char*, void*);                   // 0x00692fb0
 }
 namespace Simulator {
 struct M0; struct M1; struct M2; struct M3; struct M4;
@@ -1349,7 +1349,7 @@ u8 SP::cSPMissionManager::IsNPCMissionAvailable(void* empire, i32 index)
 
     if (empire != 0)
     {
-        if (empire != FUN_01021300())
+        if (empire != SP::GetPlayerEmpire())
         {
             i32 lvl = MOPS(empire)->FUN_00c317a0();
             if (lvl < req->mMinWeaponryLevel)
@@ -1638,7 +1638,7 @@ void SP::cSPMissionManager::FUN_00fec4e0()
 // @ 0x00fec590
 cSPMission* cSPMissionManager_s00fe_c590::CreateMissionFromID(uint32_t nMissionID, uint32_t nArg2, uint32_t nArg3, uint32_t nArg4)
 {
-    cGameNounManager* pMgr = (cGameNounManager*)NounManager();
+    cGameNounManager* pMgr = (cGameNounManager*)SP::NounManager();
     if (pMgr == 0)
         return 0;
 
@@ -1816,7 +1816,7 @@ void cTimerList::DestroyAll()
         tTimerNode* pCur = p;
         p = p->mpNext;
         pCur->mValue.mTimer.Destroy();
-        operator_delete_array(pCur);
+        operator delete[](pCur);
     }
 }
 
@@ -1870,9 +1870,9 @@ void tRecVec::FUN_00fecc40(tRec38* pBegin, tRec38* pEnd)
     while (pBegin < pEnd) {
         tRec38* p = pBegin;
         if (p->mpArr1c != 0 && *((int32_t*)p->mpArr1c - 1) != 0)
-            operator_delete_array(p->mpArr1c);
+            operator delete[](p->mpArr1c);
         if (p->mpArr08 != 0 && *((int32_t*)p->mpArr08 - 1) != 0)
-            operator_delete_array(p->mpArr08);
+            operator delete[](p->mpArr08);
         ++pBegin;
     }
 }
@@ -1955,11 +1955,11 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
     gMissionManagerInstance = 0;
 
     if (mVec130.mpBegin != 0 && *((int32_t*)mVec130.mpBegin - 1) != 0)
-        operator_delete_array(mVec130.mpBegin);
+        operator delete[](mVec130.mpBegin);
     if (mVec11c.mpBegin != 0 && *((int32_t*)mVec11c.mpBegin - 1) != 0)
-        operator_delete_array(mVec11c.mpBegin);
+        operator delete[](mVec11c.mpBegin);
     if (mVec108.mpBegin != 0 && *((int32_t*)mVec108.mpBegin - 1) != 0)
-        operator_delete_array(mVec108.mpBegin);
+        operator delete[](mVec108.mpBegin);
     mListD4.DestroyAll();
     mListC8.DestroyAll();
     if (mpC4 != 0)
@@ -1968,9 +1968,9 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
         mpC0->Release();
     ((C_00ae6970*)&mSlotVec)->Run();
     if (mpArr94 != 0 && *((int32_t*)mpArr94 - 1) != 0)
-        operator_delete_array(mpArr94);
+        operator delete[](mpArr94);
     if (mpArr80 != 0 && *((int32_t*)mpArr80 - 1) != 0)
-        operator_delete_array(mpArr80);
+        operator delete[](mpArr80);
     if (mpProp7c != 0)
         mpProp7c->Release();
     if (mpProp78 != 0)
@@ -1979,13 +1979,13 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
     ((WorldMapStorage*)&feedback)->DoNukeSubtree((eastl::rbtree_node_base*)feedback.mpRoot);
     mRecVec48.FUN_00fecc40(mRecVec48.mpBegin, mRecVec48.mpEnd);
     if (mRecVec48.mpBegin != 0 && *((int32_t*)mRecVec48.mpBegin - 1) != 0)
-        operator_delete_array(mRecVec48.mpBegin);
+        operator delete[](mRecVec48.mpBegin);
     mRecVec34.FUN_00fecc40(mRecVec34.mpBegin, mRecVec34.mpEnd);
     if (mRecVec34.mpBegin != 0 && *((int32_t*)mRecVec34.mpBegin - 1) != 0)
-        operator_delete_array(mRecVec34.mpBegin);
+        operator delete[](mRecVec34.mpBegin);
     mRecVec20.FUN_00fecc40(mRecVec20.mpBegin, mRecVec20.mpEnd);
     if (mRecVec20.mpBegin != 0 && *((int32_t*)mRecVec20.mpBegin - 1) != 0)
-        operator_delete_array(mRecVec20.mpBegin);
+        operator delete[](mRecVec20.mpBegin);
 
     mpVtbl10 = (void*)&g_vtbl_013eb394;
     mpVtbl08 = (void*)&g_vtbl_013eb938;
@@ -2329,7 +2329,7 @@ void cSPMissionManager_s00fe_d430::AddRecentMissionA(cSPMission_s00fe_d430* miss
     if (restart)
         ((SP::cSPTimer*)&entry.mTime)->Restart();
 
-    if (((SP::cSPMission*)mission)->GetOwnerEmpire() == GetPlayerEmpire())
+    if (((SP::cSPMission*)mission)->GetOwnerEmpire() == SP::GetPlayerEmpire())
         mRecentNPCMissions.Add(&entry);
     else
         mRecentColonyMissions.Add(&entry);
@@ -2407,7 +2407,7 @@ void RecentListRead(SP::cIObjectDatabaseIStream* stream, ListAnchor* anchor)
 // @ 0x00fedb50
 void cSPMissionManager_s00fe_d430::InitForGame()
 {
-    ((cSimTicker*)SimTicker())->RegisterMissionManager(this);
+    ((cSimTicker*)SP::SimTicker())->RegisterMissionManager(this);
 
     ((cSPMissionManager_s00fe_c590*)this)->CacheProperties();
 
@@ -2743,7 +2743,7 @@ done:
 // @ 0x00fee310
 void cSPMissionManager_s00fe_d430::PostLoad()
 {
-    ((cSimTicker*)SimTicker())->RegisterMissionManager(this);
+    ((cSimTicker*)SP::SimTicker())->RegisterMissionManager(this);
 
     ((cSPMissionManager_s00fe_c590*)this)->CacheProperties();
 
@@ -2769,7 +2769,7 @@ void cSPMissionManager_s00fe_d430::PostLoad()
 // @ 0x00fee3d0
 char cSPMissionManager_s00fe_e3d0::FUN_00fee3d0(void* empire, void* planet)
 {
-    cEmpire* player = (cEmpire*)FUN_01021300();
+    cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
     void* home = player->GetHomePlanet();
     unsigned count = ((cSPMissionManager_s00fe_d430*)this)->GetNumNonEventMissions(0);
     if (empire == player) {
@@ -2782,7 +2782,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee3d0(void* empire, void* planet)
         if (count >= mMaxMissions || !FUN_00fec8a0(planet)) {
             return 0;
         }
-        unsigned playerID = ((cEmpire*)FUN_01021300())->mEmpireID;
+        unsigned playerID = ((cEmpire*)SP::GetPlayerEmpire())->mEmpireID;
         unsigned empireID = ((cEmpire*)empire)->mEmpireID;
         float damage = ((RelBook*)SP::RelationshipManager())->GetRel(empireID, playerID, 0);
         float tuning = ((cSpaceRelationshipTuning_s0104_0860*)GetSpaceRelationshipTuning())->TuningGetThreshold();
@@ -2796,7 +2796,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee3d0(void* empire, void* planet)
 // @ 0x00fee480
 cSPMission_s00fe_e3d0* cSPMissionManager_s00fe_e3d0::GetMissionByID(int id)
 {
-    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)NounManager();
+    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)SP::NounManager();
     MissionList* list = nm->GetGameDataVector(
         (int)&FUN_00cd7d10, (int)&FUN_00d3d420, (int)&FUN_00fed010, (int)&FUN_00b1e520, 0x2aa5ada);
     SpVecPV& v = list->mItems;
@@ -2814,7 +2814,7 @@ cSPMission_s00fe_e3d0* cSPMissionManager_s00fe_e3d0::GetMissionByID(int id)
 // @ 0x00fee4f0
 cSPMission_s00fe_e3d0* cSPMissionManager_s00fe_e3d0::GetActiveMissionForEmpireAndPlanet(void* empire, void* planet)
 {
-    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)NounManager();
+    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)SP::NounManager();
     MissionList* list = nm->GetGameDataVector(
         (int)&FUN_00cd7d10, (int)&FUN_00d3d420, (int)&FUN_00fed010, (int)&FUN_00b1e520, 0x2aa5ada);
     SpVecPV& v = list->mItems;
@@ -2837,7 +2837,7 @@ cSPMission_s00fe_e3d0* cSPMissionManager_s00fe_e3d0::GetActiveMissionForEmpireAn
 // @ 0x00fee590
 char cSPMissionManager_s00fe_e3d0::IsPlanetARaidTarget(void* planet, unsigned* out)
 {
-    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)NounManager();
+    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)SP::NounManager();
     MissionList* list = nm->GetGameDataVector(
         (int)&FUN_00cd7d10, (int)&FUN_00d3d420, (int)&FUN_00fed010, (int)&FUN_00b1e520, 0x2aa5ada);
     SpVecPV& v = list->mItems;
@@ -2869,7 +2869,7 @@ char cSPMissionManager_s00fe_e3d0::IsPlanetARaidTarget(void* planet, unsigned* o
 // @ 0x00fee6b0
 int cSPMissionManager_s00fe_e3d0::HasMissionConversationWithEmpireAndPlanet(void* empire, void* planet)
 {
-    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)NounManager();
+    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)SP::NounManager();
     MissionList* list = nm->GetGameDataVector(
         (int)&FUN_00cd7d10, (int)&FUN_00d3d420, (int)&FUN_00fed010, (int)&FUN_00b1e520, 0x2aa5ada);
     SpVecPV& v = list->mItems;
@@ -2890,7 +2890,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee730(void* empire, void* planet)
     if (GetActiveMissionForEmpireAndPlanet(empire, planet) != 0) {
         return 0;
     }
-    cEmpire* player = (cEmpire*)FUN_01021300();
+    cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
     if (!player->FUN_00c31bc0((cEmpire*)empire)) {
         return 0;
     }
@@ -2930,7 +2930,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee730(void* empire, void* planet)
 // @ 0x00fee820
 char cSPMissionManager_s00fe_e3d0::FUN_00fee820()
 {
-    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)NounManager();
+    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)SP::NounManager();
     MissionList* list = nm->GetGameDataVector(
         (int)&FUN_00cd7d10, (int)&FUN_00d3d420, (int)&FUN_00fed010, (int)&FUN_00b1e520, 0x2aa5ada);
     SpVecPV& v = list->mItems;
@@ -2960,7 +2960,7 @@ void cSPMissionManager_s00fe_e3d0::DebugDraw()
     if (!mDebugDraw) {
         return;
     }
-    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)NounManager();
+    cGameNounManager_s00fe_e3d0* nm = (cGameNounManager_s00fe_e3d0*)SP::NounManager();
     MissionList* list = nm->GetGameDataVector(
         (int)&FUN_00cd7d10, (int)&FUN_00d3d420, (int)&FUN_00fed010, (int)&FUN_00b1e520, 0x2aa5ada);
     SpVecPV& v = list->mItems;
@@ -2992,7 +2992,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee930(int id)
         if (m != 0 && m->IsActive()) {
             return 0;
         }
-        TerrainSphere* ts = (TerrainSphere*)((cGameNounManager_s00fe_e3d0*)NounManager())->GetCurrentTerrainSphere();
+        TerrainSphere* ts = (TerrainSphere*)((cGameNounManager_s00fe_e3d0*)SP::NounManager())->GetCurrentTerrainSphere();
         ok = ts->FUN_00c772c0(0x4ac8010);
         break;
     }
@@ -3030,7 +3030,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee930(int id)
 unsigned cSPMissionManager_s00fe_e3d0::GetNextAvailableTutorialMission()
 {
     unsigned flag = 0;
-    char* ts = ((cGameNounManager_s00fe_e3d0*)NounManager())->GetCurrentTerrainSphere();
+    char* ts = ((cGameNounManager_s00fe_e3d0*)SP::NounManager())->GetCurrentTerrainSphere();
     if (ts != 0 && ((TerrainSphere*)ts)->FUN_00c772c0(0x4ac8010)) {
         flag = 1;
     }
@@ -3125,7 +3125,7 @@ unsigned cSPMissionManager_s00fe_e3d0::FUN_00feed30(void* empire, void* planet)
     if (!FUN_00fee3d0(empire, planet)) {
         return 0;
     }
-    cEmpire* player = (cEmpire*)FUN_01021300();
+    cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
     void* home = player->GetHomePlanet();
     unsigned result = 0;
     SpVectorF weights;
@@ -3188,7 +3188,7 @@ unsigned cSPMissionManager_s00fe_e3d0::FUN_00feed30(void* empire, void* planet)
                     goto cleanup;
                 }
             }
-            char* ts = ((cGameNounManager_s00fe_e3d0*)NounManager())->GetCurrentTerrainSphere();
+            char* ts = ((cGameNounManager_s00fe_e3d0*)SP::NounManager())->GetCurrentTerrainSphere();
             void* out = 0;
             if (((TerrainSphere*)ts)->FUN_00c75d70(empire, &out)) {
                 result = (unsigned)CreateMissionFromID((unsigned)out, planet, empire, 0);
@@ -3251,7 +3251,7 @@ unsigned cSPMissionManager_s00fe_e3d0::FUN_00feed30(void* empire, void* planet)
     }
 cleanup:
     if (weights.mpBegin != 0 && ((unsigned*)weights.mpBegin)[-1] != 0) {
-        operator_delete_array(weights.mpBegin);
+        operator delete[](weights.mpBegin);
     }
     return result;
 }
@@ -3259,7 +3259,7 @@ cleanup:
 // @ 0x00fef140
 void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
 {
-    cEmpire_s00fe_f140* empire = (cEmpire_s00fe_f140*)FUN_01021300();
+    cEmpire_s00fe_f140* empire = (cEmpire_s00fe_f140*)SP::GetPlayerEmpire();
     if (empire == 0)
         return;
     void* homePlanet = empire->GetHomePlanet();
@@ -3267,9 +3267,9 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
         return;
     void* hp = empire->GetHomePlanet();
 
-    cGameNounManager_s00fe_f140* nm = (cGameNounManager_s00fe_f140*)FUN_00b3d300();
+    cGameNounManager_s00fe_f140* nm = (cGameNounManager_s00fe_f140*)SP::NounManager();
     cMissionVec* v = (cMissionVec*)nm->GetGameDataVector(
-        FUN_00cd7d10, FUN_00d3d420, FUN_00fed010, FUN_00b1e520, 0x2aa5ada);
+        FUN_00cd7d10, FUN_00d3d420, (void* (__cdecl*)())&FUN_00fed010, FUN_00b1e520, 0x2aa5ada);
     cSPMission_s00fe_f140** hi = v->mpEnd;
     for (cSPMission_s00fe_f140** it = v->mpBegin; it != hi; ++it) {
         cSPMission_s00fe_f140* m = *it;
@@ -3354,9 +3354,9 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
 // @ 0x00fef3b0
 void cSPMissionManager_s00fe_f140::OnTick(void* param2, void* param3)
 {
-    cGameNounManager_s00fe_f140* nm = (cGameNounManager_s00fe_f140*)FUN_00b3d300();
+    cGameNounManager_s00fe_f140* nm = (cGameNounManager_s00fe_f140*)SP::NounManager();
     cMissionVec* v = (cMissionVec*)nm->GetGameDataVector(
-        FUN_00cd7d10, FUN_00d3d420, FUN_00fed010, FUN_00b1e520, 0x2aa5ada);
+        FUN_00cd7d10, FUN_00d3d420, (void* (__cdecl*)())&FUN_00fed010, FUN_00b1e520, 0x2aa5ada);
     cSPMission_s00fe_f140** hi = v->mpEnd;
     for (cSPMission_s00fe_f140** it = v->mpBegin; it != hi; ++it) {
         cSPMission_s00fe_f140* m = *it;
@@ -3430,7 +3430,7 @@ void cSPMissionManager_s00fe_f140::ShutdownForGame()
     mReq_20.FUN_00fef570(mReq_20.mpBegin, mReq_20.mpEnd);
     mReq_34.FUN_00fef570(mReq_34.mpBegin, mReq_34.mpEnd);
     mReq_48.FUN_00fef570(mReq_48.mpBegin, mReq_48.mpEnd);
-    ((cGameNounManager*)FUN_00b3d300())->RemoveNounsWithInterface(0x2aa5ada);
+    ((cGameNounManager*)SP::NounManager())->RemoveNounsWithInterface(0x2aa5ada);
     if (mpField_c0 != 0) {
         void* p = mpField_c0;
         mpField_c0 = 0;
@@ -3470,15 +3470,15 @@ void FUN_00fef6b0()
 namespace Simulator {
 void InitE229()
 {
-    ADD3(0, "mbFirstCommunication",       0x361c377, 0x16, IRead<M0>, IWrite<M0>, IReadText<M0>, IWriteText<M0>, AV_bool, TX_bool)
-    ADD3(1, "mbFlightSchoolFinished",     0x56cfe7c, 0x17, IRead<M1>, IWrite<M1>, IReadText<M1>, IWriteText<M1>, AV_bool, TX_bool)
-    ADD3(2, "mbMission201Finished",       0x6410400, 0x18, IRead<M2>, IWrite<M2>, IReadText<M2>, IWriteText<M2>, AV_bool, TX_bool)
-    ADD3(3, "mTutorialTargetPlanetKeys",  0x361c389, 0x80, IRead<M3>, IWrite<M3>, NoopRT, NoopWT, IValid<M3>, IToXml<M3>)
-    ADD3(4, "mTutorialSpeciesIDs",        0x361d38d, 0x94, IRead<M4>, IWrite<M4>, NoopRT, NoopWT, IValid<M4>, IToXml<M4>)
-    ADD3(5, "mRecentNPCMissions",         0x1361c38a, 0xc8, IRead<M5>, IWrite<M5>, NoopRT, NoopWT, IValid<M5>, IToXml<M5>)
-    ADD3(6, "mRecentColonyMissions",      0x1361c38b, 0xd4, IRead<M6>, IWrite<M6>, NoopRT, NoopWT, IValid<M6>, IToXml<M6>)
-    ADD3(7, "mTrackedMissions",           0x361c38c, 0xa8, IRead<M7>, IWrite<M7>, NoopRT, NoopWT, IValid<M7>, IToXml<M7>)
-    ADD3(8, "mTutorialMissionStates",     0x361c38d, 0x5c, IRead<M8>, IWrite<M8>, NoopRT, NoopWT, IValid<M8>, IToXml<M8>)
+    ADD3(0, "mbFirstCommunication",       0x361c377, 0x16, IRead<M0>, IWrite<M0>, IReadText<M0>, IWriteText<M0>, SP::AlwaysTrue, Simulator::ToXmlBool)
+    ADD3(1, "mbFlightSchoolFinished",     0x56cfe7c, 0x17, IRead<M1>, IWrite<M1>, IReadText<M1>, IWriteText<M1>, SP::AlwaysTrue, Simulator::ToXmlBool)
+    ADD3(2, "mbMission201Finished",       0x6410400, 0x18, IRead<M2>, IWrite<M2>, IReadText<M2>, IWriteText<M2>, SP::AlwaysTrue, Simulator::ToXmlBool)
+    ADD3(3, "mTutorialTargetPlanetKeys",  0x361c389, 0x80, IRead<M3>, IWrite<M3>, (void (__cdecl*)(const string8_s0139_6a80&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, IValid<M3>, IToXml<M3>)
+    ADD3(4, "mTutorialSpeciesIDs",        0x361d38d, 0x94, IRead<M4>, IWrite<M4>, (void (__cdecl*)(const string8_s0139_6a80&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, IValid<M4>, IToXml<M4>)
+    ADD3(5, "mRecentNPCMissions",         0x1361c38a, 0xc8, IRead<M5>, IWrite<M5>, (void (__cdecl*)(const string8_s0139_6a80&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, IValid<M5>, IToXml<M5>)
+    ADD3(6, "mRecentColonyMissions",      0x1361c38b, 0xd4, IRead<M6>, IWrite<M6>, (void (__cdecl*)(const string8_s0139_6a80&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, IValid<M6>, IToXml<M6>)
+    ADD3(7, "mTrackedMissions",           0x361c38c, 0xa8, IRead<M7>, IWrite<M7>, (void (__cdecl*)(const string8_s0139_6a80&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, IValid<M7>, IToXml<M7>)
+    ADD3(8, "mTutorialMissionStates",     0x361c38d, 0x5c, IRead<M8>, IWrite<M8>, (void (__cdecl*)(const string8_s0139_6a80&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, IValid<M8>, IToXml<M8>)
 }
 }  // namespace Simulator
 

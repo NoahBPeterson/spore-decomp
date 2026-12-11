@@ -22,6 +22,7 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/GameMode.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct behavior_stimuli;
 struct cAgentOrder;
 struct IStream;
@@ -754,7 +755,6 @@ extern f32 g_14774d0;
 extern RandomLCG g_MathRandom;
 void* FUN_00c9cec0(void* p);
 void* FUN_00d99a10(u32 h);
-TriggerMgr* FUN_00b3d4d0();
 // ---- items of slice s00da7780 end
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1063,7 +1063,7 @@ bool FUN_00da7af0(Creature* p)
 {
     if (p->mByte_b5e == 0) {
         Obj0xc0* o = &p->mObjC0;
-        if (FUN_00b3d4d0()->FUN_00adb360(o) == 0) {
+        if (((TriggerMgr*)SP::TribeRelationshipManager())->FUN_00adb360(o) == 0) {
             o->V_ec();
             ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
         }
@@ -1074,7 +1074,7 @@ bool FUN_00da7af0(Creature* p)
 // @ 0x00da7b40
 bool FUN_00da7b40()
 {
-    return FUN_00b3d4d0()->mField2c == 2;
+    return ((TriggerMgr*)SP::TribeRelationshipManager())->mField2c == 2;
 }
 
 // @ 0x00da7b60

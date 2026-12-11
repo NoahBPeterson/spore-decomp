@@ -22,6 +22,7 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct RefObj3;
 struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
     int Get();  // 0x00885c90
@@ -39,7 +40,6 @@ struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.
     void* GetMissionList();  // 0x00fedd50
 };
 namespace SP { class cEmpire; }
-namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct Quat;
 struct Vec3;
 namespace SP {
@@ -572,7 +572,6 @@ struct cStarManager_s0102_97e0_fp {
 struct cRelationshipManager {
     bool RecordEvent(Obj4c* a, Obj4c* b);    // 0x00d01f50
 };
-void* GetPlayerEmpire();                     // 0x01021300
 struct Planet_s0102_97e0_fp {
     Obj4c base;                              // vptr @0
     char pad0[0x220 - 4];
@@ -586,7 +585,7 @@ struct Planet_s0102_97e0_fp {
 bool IsPlanetAttackableByPlayer(Planet_s0102_97e0_fp* p)
 {
     Obj4c* emp = ((cStarManager_s0102_97e0_fp*)SP::StarManager())->GetEmpireByID(p->base.v4c());
-    Obj4c* player = (Obj4c*)GetPlayerEmpire();
+    Obj4c* player = (Obj4c*)SP::GetPlayerEmpire();
     if (emp == player) return false;
     if (p->f748 >= 100.0f) return false;
     if (p->f220 > 0.0f) return true;

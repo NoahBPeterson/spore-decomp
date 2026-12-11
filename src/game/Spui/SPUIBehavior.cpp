@@ -24,6 +24,8 @@
 #include "cSPUIBehaviorValueInterpolator.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
+struct IObj;
+void* FUN_007fa750(IObj*);  // 0x007fa750
 struct Obj00606c30 {  // defined in SPEditors/SmallFunctions.cpp
     Obj00606c30* init();  // 0x00606c30
 };
@@ -983,7 +985,6 @@ void* gBehaviorEventGlobal = 0;
 
 BehaviorGlobalSingleton* GetBehaviorGlobalSingleton();             // 0x007f93e0
 void SetMessagingServer(EA::Messaging::Server* s);                 // 0x00883870
-void* GetBehaviorProcProxy(void* eventBase);                       // 0x007fa750
 void InitBehaviorWorld(IWorldHost* host);                          // 0x007fc330
 void ShutdownBehaviorWorld(IWorldHost* host);                      // 0x007fb7b0
 IRefHost* ResolveRefHost(void* arg);                               // 0x011b7240
@@ -1826,7 +1827,7 @@ bool EventActivateSubobject::Activate(unsigned char active)
   if (reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow != 0 &&
       prev != mbActive) {
     reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow->NotifyProc(
-        GetBehaviorProcProxy(reinterpret_cast<char*>(this) - 0x18));
+        FUN_007fa750((IObj*)(reinterpret_cast<char*>(this) - 0x18)));
     if (reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow->GetManager() != 0) {
       reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow->GetManager()->SendMessage(
           0,

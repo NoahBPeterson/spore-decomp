@@ -39,6 +39,7 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void FUN_00c485d0();  // 0x00c485d0
 struct Q0fd_s0098_92e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void* GetArg();  // 0x009892e0
 };
@@ -769,7 +770,6 @@ public:
     int32_t mnSelected;             // +0x050  (panel+0x90)
     int32_t mnMessage;              // +0x054  (panel+0x94)
 };
-void __cdecl FUN_00c485d0();        // 0x00c485d0
 MissionList* __cdecl FUN_009892e0();                // 0x009892e0
 extern "C" uint32_t __cdecl GetCreatureMissionManager() throw(...);                    // 0x00d37cb0
 extern "C" uint32_t __cdecl TribeMissionManager() throw(...);                    // 0x00cd3440

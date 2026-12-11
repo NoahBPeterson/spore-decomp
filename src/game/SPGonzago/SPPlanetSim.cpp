@@ -27,6 +27,8 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct cCityData_s00b8_d9a0 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsAlerted();  // 0x00b8d9a0
 };
@@ -1349,11 +1351,9 @@ bool F_01397890_10_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_11_1(ISerializerWriteStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_12_2(const char*, void*);
 void F_01397890_12_3(char*, void*);
 extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*);
-void F_01397890_13_2(const char*, void*);
 void F_01397890_13_3(char*, void*);
 bool F_01397890_14_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_15_0(ISerializerReadStream_s0139_7890*, void*);
@@ -2929,8 +2929,8 @@ void __cdecl FUN_01397890()
     { Attribute_s0139_7890 a("mWall", 0x34da69c, 0xa4, F_01397890_9_0, F_01397890_9_1, (void (__cdecl*)(const char*, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, F_01397890_9_4, F_01397890_9_5); *(Attribute_s0139_7890*)&gAttr01397890[9] = a; }
     { Attribute_s0139_7890 a("mWallStyle", 0x34da69e, 0xb8, F_01397890_10_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[10] = a; }
     { Attribute_s0139_7890 a("mVehicleSpecialty", 0x510c373, 0x34, (bool (__cdecl*)(ISerializerReadStream_s0139_7890*, void*))&FUN_00c7e9f0, F_01397890_11_1, (void (__cdecl*)(const char*, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, SP::AlwaysTrue, (bool (__cdecl*)(void*, const char*, int))&SP::AlwaysTrue); *(Attribute_s0139_7890*)&gAttr01397890[11] = a; }
-    { Attribute_s0139_7890 a("mName", 0x54ff019, 0x40, FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, F_01397890_12_3, SP::AlwaysTrue, Simulator::ToXmlInt32x4); *(Attribute_s0139_7890*)&gAttr01397890[12] = a; }
-    { Attribute_s0139_7890 a("mDescription", 0x6cb88ca, 0x50, FUN_00ac87c0, FUN_00ac87f0, F_01397890_13_2, F_01397890_13_3, SP::AlwaysTrue, Simulator::ToXmlInt32x4); *(Attribute_s0139_7890*)&gAttr01397890[13] = a; }
+    { Attribute_s0139_7890 a("mName", 0x54ff019, 0x40, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const char*, void*))&FUN_00694c80, F_01397890_12_3, SP::AlwaysTrue, Simulator::ToXmlInt32x4); *(Attribute_s0139_7890*)&gAttr01397890[12] = a; }
+    { Attribute_s0139_7890 a("mDescription", 0x6cb88ca, 0x50, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const char*, void*))&FUN_00694c80, F_01397890_13_3, SP::AlwaysTrue, Simulator::ToXmlInt32x4); *(Attribute_s0139_7890*)&gAttr01397890[13] = a; }
     { Attribute_s0139_7890 a("mCaptureID", 0x55ba598, 0x38, F_01397890_14_0, (bool (__cdecl*)(ISerializerWriteStream_s0139_7890*, void*))&WriteUint32Value, (void (__cdecl*)(const char*, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[14] = a; }
     { Attribute_s0139_7890 a("mCapturePercent", 0x55ba59e, 0x3c, F_01397890_15_0, FUN_00ac88f0, (void (__cdecl*)(const char*, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat); *(Attribute_s0139_7890*)&gAttr01397890[15] = a; }
     { Attribute_s0139_7890 a("mTurretLocations", 0x55a554d, 0x28, F_01397890_16_0, F_01397890_16_1, (void (__cdecl*)(const char*, void*))&ParseUChar, (void (__cdecl*)(char*, void*))&FormatUInt8, SP::AlwaysTrue, Simulator::ToXmlBoolFlag); *(Attribute_s0139_7890*)&gAttr01397890[16] = a; }

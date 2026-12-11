@@ -63,6 +63,9 @@ extern "C" char g_15ac738[];
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
+unsigned int FUN_00efe5c0();  // 0x00efe5c0
+struct VObj;
+void* FUN_00b18e00(VObj*);  // 0x00b18e00
 struct cScenarioEditModeScriptActsBarUI;
 namespace SP { class cSPEditorPhysicsWorld; }
 struct Obj14_s005c_a900 {  // defined in SPEditors/SmallFunctions.cpp
@@ -640,7 +643,6 @@ extern "C" void* SP_MessageServer();
 extern "C" void  SPUIHelpers_CreateCallbackWinProc(void*, void*, int, int, void*);
 extern "C" void* FUN_00a206f0();                  // EA::Audio::GetSystemAT
 extern "C" void  FUN_00ed8a30(int, int);          // cdecl 2
-extern "C" int   FUN_00efe5c0();
 extern "C" int   FUN_00ece300();                  // thiscall (obj)
 extern "C" int   FUN_00f2bd10();                  // thiscall (obj)
 extern "C" int   FUN_00f0bc80(int*);
@@ -1211,7 +1213,6 @@ bool  __cdecl IsEditing();                                                // 0x0
 void  __cdecl SetPageLabel(IWindow_s00ee_4390* w, int page);                         // 0x00ed1350
 bool  __cdecl BeginModal(IWindow_s00ee_4390* w, void* proc, bool b);                 // 0x008099a0
 int   __cdecl GetRecorderState();                                         // 0x00435e90
-void* __cdecl GetObjectByID(int id);                                      // 0x00b18e00
 void  __cdecl ClearBehaviorSelection();                                   // 0x00ecb730
 void  __cdecl ShowItemPanel(ScenarioItem* item);                          // 0x00f0bc80
 void  __cdecl OnPieMenuChoice(void* context, int choice);                 // 0x00ee3430
@@ -2544,7 +2545,6 @@ struct NounMgr_s00ee_d3f0 {
 extern "C" bool      FUN_005bf120_s00ee_d3f0(const void* key, IPropList* list, int a, void* b);
 extern "C" unsigned  FUN_00eece20_s00ee_d3f0(const void* p);
 extern "C" float     FUN_00eed280(cNoun* key, int extra);
-extern "C" NounMgr_s00ee_d3f0*  FUN_00b3d300();
 extern "C" PropMgr*  FUN_0067de30();
 extern "C" PollinatorHolder* FUN_0067cb30();
 extern "C" void      FUN_00b668c0(RadialRay* r, cPlanetModel_s00ee_d3f0* planet, hkWorld_s00ee_d3f0* world,
@@ -4288,7 +4288,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
                 mpPieMenu->AddItem(kChoiceIcons[id], name.c_str(), color, enabled);
             }
             mpPieMenu->SetCallback(OnPieMenuChoice, this);
-            void* object = GetObjectByID(data->GetItemObjectID(selected));
+            void* object = FUN_00b18e00((VObj*)(data->GetItemObjectID(selected)));
             HideOnMoveRef anchor(
                 new ("Simulator/cHideOnMoveScreenPosition", 0, 0, 0, 0)
                     cHideOnMoveScreenPosition(object, f00ee3400, this));
@@ -7108,7 +7108,7 @@ float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* 
         switch (k.mType) {
         case 0x2a8fb3f:
         case 0x3a2511e: {
-            cPropertyOwner* n = (cPropertyOwner*)((Ht64Owner*)FUN_00b3d300())->FUN_00b21000(k.mType, k.mInstance);
+            cPropertyOwner* n = (cPropertyOwner*)((Ht64Owner*)SP::NounManager())->FUN_00b21000(k.mType, k.mInstance);
             if (n != 0) {
                 GetPropertyT(n->mPropList, 0x7611549, &lo);
                 GetPropertyT(n->mPropList, 0x761154f, &hi);

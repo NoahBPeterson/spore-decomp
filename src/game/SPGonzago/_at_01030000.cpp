@@ -30,6 +30,9 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct Owner;
+struct Src;
+void FUN_00ad48b0(Owner*, Src*);  // 0x00ad48b0
 struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
 namespace SP {
@@ -138,7 +141,6 @@ struct NounVector {
 };
 extern "C" bool CreateGameDataVector(PropertyObject* object) throw(...);
 extern "C" bool Fn_00d3d420(PropertyObject* object) throw(...);
-bool FUN_00ad48b0(PropertyObject* object);
 bool FUN_00b1e500(PropertyObject* object);
 typedef bool (*NounFilter)(PropertyObject*);
 struct TerrainSphere {
@@ -366,7 +368,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     amount = inventory->mSub.GetValue() - amount;
     GameNounManager* manager = (GameNounManager*)SP::NounManager();
     NounVector* nouns = manager->GetGameDataVector(
-        CreateGameDataVector, Fn_00d3d420, FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
+        CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(PropertyObject*))&FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
     for (SpaceObject** object = nouns->mpBegin; object != nouns->mpEnd; ++object) {
         SpaceObject* noun = *object;
         if (noun->mType714 == 3) {

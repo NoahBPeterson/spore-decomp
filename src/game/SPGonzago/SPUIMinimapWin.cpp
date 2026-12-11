@@ -20,6 +20,10 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct VObj;
+void* FUN_00b1fc00(VObj*);  // 0x00b1fc00
+namespace SP { class cTerrainSphere; }
+namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }  // 0x00f48aa0
 struct Batch2D;
 struct IRenderMode;
 struct T12;
@@ -720,7 +724,6 @@ void        __cdecl FUN_00b3d460();
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
-DistGrid*   __cdecl DebugDrawGrid();                 // 0xf48aa0
 const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
 extern "C" void        __cdecl Fn00957c20(Image* img, int a) throw(...);
 void        __cdecl UpdatePallete(unsigned* pal, int a, unsigned c1, unsigned c2, int v, int mode);   // 0xe0ad10
@@ -1811,7 +1814,6 @@ float* __cdecl SP_PlanetModel_DirectionToSurfacePosition(void* model, float* out
 void* __cdecl cSPUIPropertyLayout_GetRootWindow(void* layout);  // 0x00828100
 void* __cdecl FUN_0067cab0(int a);                              // 0x0067cab0
 bool  __cdecl FUN_008017f0(void* p);                            // 0x008017f0
-void* __cdecl FUN_00b1fc00(unsigned id);                        // 0x00b1fc00
 void* __cdecl FUN_00c6aa30(void* p);                            // 0x00c6aa30
 void* __cdecl FUN_010666a0(void* a, void* b);                   // 0x010666a0
 void  __cdecl FUN_01067e70(void* a, void* b);                   // 0x01067e70
@@ -2869,7 +2871,7 @@ void MinimapWin::Update()
         return;
     if (PlanetModel()->f24 == 0)
         return;
-    GridSub* gs = DebugDrawGrid()->f3();
+    GridSub* gs = ((DistGrid*)SP::ActiveTerrainSphere())->f3();
     unsigned flags = m35c;
     enum { kUndecided, kRefresh, kScroll } path = kUndecided;
     if (flags & 4) {
@@ -2930,7 +2932,7 @@ void MinimapWin::Update()
             Planet* pl = GetActivePlanet();
             int idx = FtoI((float)(mGrid->count - 1) * pl->sub->f);
             int pcol = mGrid->table[idx];
-            const float* fp = DebugDrawGrid()->f51();
+            const float* fp = ((DistGrid*)SP::ActiveTerrainSphere())->f51();
             int r = FtoI(fp[0] * kColourScale);
             int g = FtoI(fp[1] * kColourScale);
             int b = FtoI(fp[2] * kColourScale);
@@ -2939,7 +2941,7 @@ void MinimapWin::Update()
             if (SP::GetCurrentGameMode() == 0x1654c10) {
                 col2 = 0xffffff;
             } else {
-                const float* fp2 = DebugDrawGrid()->f52();
+                const float* fp2 = ((DistGrid*)SP::ActiveTerrainSphere())->f52();
                 int r2 = FtoI(fp2[0] * kColourScale);
                 int g2 = FtoI(fp2[1] * kColourScale);
                 int b2 = FtoI(fp2[2] * kColourScale);
@@ -3439,7 +3441,7 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
                 if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                     void* win = (*(void* (__thiscall**)(void*, u32, int))(*(u32*)((char*)self + 4) + 0xf0))((char*)self + 4, key10, 1);
                     if (win) {
-                        void* city2 = FUN_00b1fc00(*(u32*)((char*)it + 0x28));
+                        void* city2 = FUN_00b1fc00((VObj*)(*(u32*)((char*)it + 0x28)));
                         if (city2) {
                             void* q = FUN_00c6aa30(city2);
                             if (q) {

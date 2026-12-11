@@ -32,6 +32,9 @@
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
 #include "SP/GameMode.h"
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+struct VObj;
+void* FUN_00ae66d0(VObj*);  // 0x00ae66d0
 struct ContextInfo;
 struct O_00c70110;
 struct Property_s0057_27b0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -476,7 +479,6 @@ bool __cdecl FUN_00f0a690(ObjHdr* o);
 struct cObjB { char pad[0x38]; int mF38; };
 cObjB* __cdecl FUN_00bd8460(ObjHdr* o);
 cSPCreatureBase* __cdecl FUN_00ae6740(ObjHdr* o);
-ObjHdr* __cdecl FUN_00ae66d0(int h);
 extern "C" int  __cdecl IsHUDHidden() throw(...);
 int  __cdecl FUN_00d2ec30(int h);
 bool __cdecl FUN_00d2ede0(int h);
@@ -1181,7 +1183,6 @@ cApp* App_s00d3_5190();                                  // 0x0067dd10
 namespace SP {
 }
 namespace SP {
-cUIManagerA* UIManagerA();                    // 0x00b3d4d0
 }
 namespace SP {
 cHintManager* HintManager();                  // 0x00b3d410
@@ -2689,7 +2690,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             if (SP::GetCurrentGameMode() == 0x1654c10) return 0x1c;
             int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
             if (idx == -1) return 0;
-            ObjHdr* o = FUN_00ae66d0(avatar->FUN_00c0f8a0(idx));
+            ObjHdr* o = (ObjHdr*)FUN_00ae66d0((VObj*)(avatar->FUN_00c0f8a0(idx)));
             if (!o) return 0;
             uint32_t t = o->GetTypeID();
             if (t == 0x2a8fb3f || t == 0x3a2511e) return 6;
@@ -3503,7 +3504,7 @@ namespace SP {
 bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IMessageData* pMessage)
 {
   if (messageID == 0x477f66c) {
-    ((Sim*)UIManagerA())->goStop();
+    ((Sim*)SP::TribeRelationshipManager())->goStop();
     ((cCreatureDisplayStrategy*)cCreatureModeStrategy_s00d3_5190::Instance()->mpSub)->SetUIVisible(0);
     HintManager()->ShowHint(1, 0x1654c02, 1);
     if (mbHoldingObject) {

@@ -14,6 +14,8 @@
 #include "EA/Messaging/Server.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct IObj;
+IObj* FUN_00ac80d0(IObj*, int);  // 0x00ac80d0
 struct TerrainCursor_s00b2_fba0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetMode(int);  // 0x00b2fba0
 };
@@ -228,7 +230,6 @@ void F_0069b440(float* mat, const Vec3* up, const Vec3* facing);  // 0x0069b440
 int GetRecorderState();  // 0x00435e90  GetRecorderState
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  KillSetiEffects
 void*  FUN_0067cab0();                         // 0x0067cab0
-void*  FUN_00ac80d0(void*, uint32_t);          // 0x00ac80d0
 unsigned char g_ccff40Gate;                    // 0x01686af0
 struct CurMgrT {
     void*  GetCursor();                      // 0x008013c0, thiscall
@@ -554,8 +555,8 @@ void FUN_00ccff40()
     case 9:  FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0525ff0f; break;
     case 10: case 11: case 12: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03570021; break;
     case 13: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0xf59ce677; break;
-    case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((void*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
-    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((void*)di, 0x1e4daae))); break;
+    case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((IObj*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
+    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((IObj*)di, 0x1e4daae))); break;
     case 16: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x8b875bdc; break;
     case 17: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe37; break;
     case 18: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe38; break;

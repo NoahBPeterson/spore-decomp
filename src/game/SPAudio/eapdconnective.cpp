@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <malloc.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { struct CollObject; } } }
+namespace EA { namespace Audio { namespace Eapd { void CollSetKey(EA::Audio::Eapd::CollObject*, unsigned int, unsigned int); } } }  // 0x00a57730
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -294,7 +296,6 @@ void  vinlet_anything();                                             // 0x00a614
 void  route_anything(RouteObj* obj, t_symbol s, int argc, Atom* argv);// 0x00a5a690
 void* unpack_new(t_symbol* s, int argc, Atom* argv);                 // 0x00a5aeb0
 void* until_new();                                                   // 0x00a5bea0
-void  makefilename_set();                                            // 0x00a57730 (ICF CollSetKey)
 
 // ---- Forward declarations for functions defined in this file ----
 t_pdfloat*  pdfloat_new(void* cls, float f, ...);                    // 0x00a59ab0
@@ -1780,7 +1781,7 @@ byte makefilename_setup()
     ok &= class_addsymbol(spMakefilenameClass, (t_method)makefilename_symbol);
 
     sym = gensym(&s, "set");
-    ok &= class_addmethod(spMakefilenameClass, (t_method)makefilename_set, *sym, 2, 0);
+    ok &= class_addmethod(spMakefilenameClass, (t_method)(void (__cdecl*)())&EA::Audio::Eapd::CollSetKey, *sym, 2, 0);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd

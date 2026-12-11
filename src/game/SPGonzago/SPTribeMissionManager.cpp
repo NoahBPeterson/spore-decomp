@@ -8,6 +8,9 @@
 #include "SP/cLocalInputState.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+struct VObj3;
+struct VSink;
+bool FUN_00cd36c0(VSink*, VObj3**);  // 0x00cd36c0
 void NoOp();  // 0x00c2e4e0
 namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
 namespace eastl { class allocator; }
@@ -34,7 +37,6 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void fn_00cd36c0();
 extern "C" void FUN_00bca960() throw(...);
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
@@ -61,7 +63,6 @@ struct T {
     }
 };
 T gTribeToTribeMissionVarInfo, gTribeToTribeMissionMapVarInfo;
-extern "C" void fn_00cd36c0();
 extern "C" void FUN_00bca960() throw(...);
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
@@ -498,6 +499,6 @@ TM::~TM()
 // @ 0x0135d720
 void FUN_0135d720()
 {
-    gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, (void (__cdecl*)())&Info_AddOffset, fn_00cd36c0, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00b6f550, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&FUN_00cd36c0, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00b6f550, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, (void (__cdecl*)())&Info_AddOffset, fn_00cd37b0, fn_00b6fc90, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00cd36f0, fn_00cd3920);
 }

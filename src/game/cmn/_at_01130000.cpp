@@ -15,6 +15,7 @@ extern "C" char g_16e8114[];
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
+void FUN_01133450();  // 0x01133450
 void F_0113fc50(void*);  // 0x0113fc50
 void F_0113fec0(int);  // 0x0113fec0
 int F_0113f1c0(int);  // 0x0113f1c0
@@ -61,7 +62,6 @@ void SndStream_releaseLine(int unused, unsigned b, SndStreamState* self);   // 0
 void SndStream_parseChunk();                                            // 0x011328c0
 } } }
 extern "C" void* __cdecl SNDMEMI_alloc(void*, int) throw(...);        // 0x0113ec90
-extern void  __cdecl FUN_01133450(void);               // 0x01133450
 extern void  __cdecl FUN_01133460(void);               // 0x01133460
 extern void  __cdecl SNDSTRMI_Destroy(int);            // 0x01132a10
 
@@ -108,7 +108,6 @@ void SndStream_releaseLine(int unused, unsigned b, SndStreamState* self);   // 0
 void SndStream_parseChunk();                                            // 0x011328c0
 } } }
 extern "C" void* __cdecl SNDMEMI_alloc(void*, int) throw(...);        // 0x0113ec90
-extern void  __cdecl FUN_01133450(void);               // 0x01133450
 extern void  __cdecl FUN_01133460(void);               // 0x01133460
 extern void  __cdecl SNDSTRMI_Destroy(int);            // 0x01132a10
 class RwStream

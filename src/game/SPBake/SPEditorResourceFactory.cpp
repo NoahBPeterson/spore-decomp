@@ -17,6 +17,8 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
+struct IObj;
+void* FUN_004c0500(IObj*);  // 0x004c0500
 bool FUN_004bf430(int*, int);  // 0x004bf430
 struct StreamReader;
 bool FUN_004bf9f0(StreamReader*, int);  // 0x004bf9f0
@@ -41,7 +43,6 @@ struct StreamObject;
 extern void FUN_004c07e0(void* begin, void* end, char flag);               // 0x4c07e0
 extern void FUN_006adc60(int, int);                                        // 0x6adc60
 bool g_typeTableInit = false;                                               // 0x15d8600
-extern int* FUN_004c0500(uint32_t key);                            // 0x4c0500
 extern bool FUN_004bdc00(int n);                                   // 0x4bdc00
 extern bool FUN_004bdae0();                                        // 0x4bdae0
 extern int FUN_004bd9f0(int);                                      // 0x4bd9f0
@@ -1106,7 +1107,7 @@ bool cSPEditorResourceFactory::ReadResource(StreamObject_s004b_bfb0* stream, uin
         bool ok = ReadResourceFromStream((StreamObject_s004b_bfb0*)data, param_2, p[1]);
         return ok;
     }
-    int handle = (int)FUN_004c0500(param_2);
+    int handle = (int)FUN_004c0500((IObj*)param_2);
     bool ok = false;
     if (handle != 0) {
         int data = stream->v18(handle, 0);
@@ -1123,7 +1124,7 @@ bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, ui
     (void)param_2;
     WriteTarget* target = (WriteTarget*)(uint32_t)param_1;
     if (typeHash == 0xf43029a) {
-        int handle = (int)FUN_004c0500((uint32_t)stream);
+        int handle = (int)FUN_004c0500((IObj*)((uint32_t)stream));
         bool ok = false;
         if (handle != 0) {
             int data = target->v18(handle);

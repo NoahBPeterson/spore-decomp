@@ -45,6 +45,8 @@ extern "C" char g_146ad60[];
 #include "sse_helpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct VObj;
+void* FUN_00ae3390(VObj*);  // 0x00ae3390
 struct IRefCount_s00bc_a040;
 struct cAgentOrder;
 struct RefObj3;
@@ -680,7 +682,6 @@ struct cCitizen_s00c2_3750 {
     uint8_t mPadC4[0x1014 - 0xc4];              // 0xc4
     cToolOwner_s00c2_3750* mpOwner;             // 0x1014
 };
-cCitizen_s00c2_3750* FUN_00ae3390(void* pTarget);   // 0x00ae3390 (cdecl)
 struct cCreatureView_s00c2_3750 {
     uint8_t mPad00[0xb4c];                      // 0x00
     cOrderMgr_s00c2_3750* mpOrders;             // 0xb4c
@@ -2446,7 +2447,7 @@ uint32_t cCreatureView_s00c2_3750::GetCreatureToolInteraction()
 
     switch (pOrder->mType) {
     case 7: {
-        cCitizen_s00c2_3750* pCitizen = FUN_00ae3390(((SP::cSPCreatureBase*)this)->GetTargetObject());
+        cCitizen_s00c2_3750* pCitizen = (cCitizen_s00c2_3750*)FUN_00ae3390((VObj*)(((SP::cSPCreatureBase*)this)->GetTargetObject()));
         if (pCitizen != nullptr) {
             cToolOwner_s00c2_3750* pOwner = pCitizen->mpOwner;
             if (pOwner != nullptr) {

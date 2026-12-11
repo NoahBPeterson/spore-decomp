@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include "EA/Variant.h"
+struct VObj3;
+struct VSink;
+bool FUN_00bca770(VSink*, VObj3**);  // 0x00bca770
 void NoOp();  // 0x00c2e4e0
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
@@ -108,7 +111,6 @@ extern "C" void FUN_00ae3470();
 extern "C" void FUN_00ae3490();
 extern "C" void FUN_00b6e3a0();
 extern "C" void FUN_00bca2e0();
-extern "C" void FUN_00bca770();
 extern "C" void FUN_00bca7e0();
 extern "C" void FUN_00bca960();
 
@@ -118,7 +120,7 @@ void __cdecl FUN_01329420(void)
     SimAttr attr;
     ROWF(&g_156d2a8[0], g_14665d4, 0x4bfec52, 0x00, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32)
     ROWF(&g_156d2a8[1], g_145fcb4, 0x57a4efc, 0x08, FUN_00ae3470, FUN_00ae3490, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00ae3310, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
-    ROWF(&g_156d2a8[2], g_14669f8, 0x4bfec53, 0x28, FUN_00bca770, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00bca7e0, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
+    ROWF(&g_156d2a8[2], g_14669f8, 0x4bfec53, 0x28, (void (__cdecl*)())&FUN_00bca770, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00bca7e0, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
     ROWF(&g_156d2a8[3], g_14669ec, 0x4bfec54, 0x39, FUN_00bca2e0, FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
     ROWF(&g_156d2a8[4], g_14669e0, 0x4bfec55, 0x4d, FUN_00bca2e0, FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)
     ROWF(&g_156d2a8[5], g_14669d4, 0x4bfec56, 0x61, FUN_00bca2e0, FUN_00bca2e0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlObjectPtr)

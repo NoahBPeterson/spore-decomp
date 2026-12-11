@@ -11,6 +11,8 @@ bool gOwnsSharedAllocator;        // set when this module created the shared all
 #include "game/types.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Stopwatch.h"
+struct Obj;
+bool FUN_00f25b60(Obj*, void*);  // 0x00f25b60
 class cOutStream;
 bool WriteUint64Value(cOutStream*, unsigned __int64 const*);  // 0x00aff870
 namespace Simulator { class ISerializerWriteStream; }
@@ -91,7 +93,6 @@ bool  uk_00f26990();
 bool  u2_00f29410(void*, const char*, int);
 bool  rd_00f293f0(void*, void*);
 bool  wr_00f268b0(void*, void*);
-bool  uk_00f25b60();
 extern "C" bool  fn28880(void*, const char*, int) throw(...);
 bool  rd_00f29560(void*, void*);
 bool  wr_00f269d0(void*, void*);
@@ -335,7 +336,6 @@ bool u2_p23_00f2a100(void*, const char*, int);
 bool u2_p25_00f2a250(void*, const char*, int);
 bool u2_p7_00f2a510(void*, const char*, int);
 bool u2_p15_0103c3a0(void*, const char*, int);
-bool uk_p6_00f25b60();
 bool uk_p7_00f25b80();
 bool uk_p3_00f26990();
 bool uk_p5_00f26ba0();
@@ -505,7 +505,7 @@ void InitScenarioClassActAttributes()
   gScenarioClassActAttributes[19] = Attribute("visible", 0x7114ede, 0x0, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, SP::AlwaysTrue, Simulator::ToXmlBool);
   gScenarioClassActAttributes[20] = Attribute("dialogs_chatter", 0x7114ee1, 0x4, rd_00f2c950, wr_00f268f0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_00f26990, u2_00f29410);
   gScenarioClassActAttributes[21] = Attribute("dialogs_inspect", 0x7114ee3, 0x170, rd_00f2c950, wr_00f268f0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_00f26990, u2_00f29410);
-  gScenarioClassActAttributes[22] = Attribute("descriptionDEPRECATED", 0x7114edf, 0x448, rd_00f293f0, wr_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_00f25b60, fn28880);
+  gScenarioClassActAttributes[22] = Attribute("descriptionDEPRECATED", 0x7114edf, 0x448, rd_00f293f0, wr_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, (bool (__cdecl*)())&FUN_00f25b60, fn28880);
   gScenarioClassActAttributes[23] = Attribute("customBehavior", 0x7b787ea, 0x4c8, FUN_00ac8750, FUN_00ac8780, rt_00693090_g3, wt_00694fa0_g3, SP::AlwaysTrue, Simulator::ToXmlBool);
   gScenarioClassActAttributes[24] = Attribute("customBehaviorEntries", 0x7b787fd, 0x4cc, rd_00f29560, wr_00f269d0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_00f26a60, u2_00f29650);
 }
@@ -526,7 +526,7 @@ void InitClassAttributes()
 void InitSimulatorAttributes()
 {
     gSimulatorAttributes[0] = Attribute("acts", 0x7114973, 0x70, rd_p5_00f2e370, fn26b00, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p5_00f26ba0, u2_p5_00f297a0);
-    gSimulatorAttributes[1] = Attribute("castName", 0x7114975, 0x2788, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p6_00f25b60, fn28880);
+    gSimulatorAttributes[1] = Attribute("castName", 0x7114975, 0x2788, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, (bool (__cdecl*)())&FUN_00f25b60, fn28880);
     gSimulatorAttributes[2] = Attribute("mAsset", 0x7114976, 0x0, rd_p7_00f26be0, wr_p7_00f26c20, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
     gSimulatorAttributes[3] = Attribute("isDeepEditEnabled", 0x96a9466b, 0x20, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, SP::AlwaysTrue, Simulator::ToXmlBool);
     gSimulatorAttributes[4] = Attribute("gameplayObjectGfxOverrideAsset", 0x96a94671, 0x28, rd_p7_00f26be0, wr_p7_00f26c20, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p7_00f25b80, u2_p7_00f2a510);
@@ -784,9 +784,9 @@ void InitScenarioResourceAttributes()
     gScenarioResourceAttributes[8] = Attribute("classes", 0x72a9b58, 0x2bf4, rd_p19_00f2f6c0, fn27ee0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, fn26fd0, u2_p19_00f29ce0);
     gScenarioResourceAttributes[9] = Attribute("acts", 0x7102e6a, 0x23c, rd_p20_00f2f4f0, fn27010, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p20_00f270b0, u2_p20_00f29e30);
     gScenarioResourceAttributes[10] = Attribute("markers", 0x7102e6c, 0x2c10, rd_p21_00f2f1b0, fn28ce0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, fn270f0, u2_p21_00f29f80);
-    gScenarioResourceAttributes[11] = Attribute("winText", 0x7102e70, 0xb8, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p6_00f25b60, fn28880);
-    gScenarioResourceAttributes[12] = Attribute("loseText", 0x7102e71, 0xf4, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p6_00f25b60, fn28880);
-    gScenarioResourceAttributes[13] = Attribute("introText", 0x7102e72, 0x7c, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, uk_p6_00f25b60, fn28880);
+    gScenarioResourceAttributes[11] = Attribute("winText", 0x7102e70, 0xb8, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, (bool (__cdecl*)())&FUN_00f25b60, fn28880);
+    gScenarioResourceAttributes[12] = Attribute("loseText", 0x7102e71, 0xf4, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, (bool (__cdecl*)())&FUN_00f25b60, fn28880);
+    gScenarioResourceAttributes[13] = Attribute("introText", 0x7102e72, 0x7c, rd_p6_00f293f0, wr_p6_00f268b0, (void (__cdecl*)(const void*, void*))&NoOp, wt_00692fb0, (bool (__cdecl*)())&FUN_00f25b60, fn28880);
     gScenarioResourceAttributes[14] = Attribute("type", 0x7102e76, 0x78, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);
     gScenarioResourceAttributes[15] = Attribute("bIsMission", 0x7102e77, 0x2c2c, FUN_00ac8750, FUN_00ac8780, rt_p2_00693090, wt_p2_00694fa0, SP::AlwaysTrue, Simulator::ToXmlBool);
     gScenarioResourceAttributes[16] = Attribute("classIDCounter", 0x7906d3c, 0x2c0c, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, (bool (__cdecl*)(void*, void*))&WriteUint32Value, rt_p1_00692ff0, wt_p1_00694ee0, SP::AlwaysTrue, Simulator::ToXmlInt32);

@@ -47,6 +47,9 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 struct Component;
 struct cSpaceShip_s00c3_7120 {  // defined in SPGonzago/SmallFunctions.cpp
     float GetReach();  // 0x00c37120
@@ -645,7 +648,6 @@ extern "C" void Fn_00d3d420() throw(...);                                 // 0x0
 void F_00ad48b0();                                 // 0x00ad48b0
 void F_00b1e500();                                 // 0x00b1e500
 void F_00ad4930();                                 // 0x00ad4930
-void F_00acdff0();                                 // 0x00acdff0
 void F_00dc3250();                                 // 0x00dc3250
 float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
 void*  FUN_00401010();                                             // 0x00401010
@@ -1649,7 +1651,7 @@ double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
+                                        (void*)&FUN_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
     int** end = v.mpEnd;
@@ -1740,7 +1742,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
         return 0.0;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* list = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                         (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
+                                         (void*)&FUN_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
     int n = (int)(list->mData.mpEnd - list->mData.mpBegin);
     void* buf[1];
     FUN_00b93c60(buf, n, (char*)list + 0x10);
@@ -1837,7 +1839,7 @@ char __cdecl FUN_00dc4460(void* self)
         if (D(self, 0x714) == 6) {
             cGameNounManager* nm = NounManager_s00dc_3940();
             IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                           (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
+                                                           (void*)&FUN_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
             NounVec& v = vec->mData;
             if (v.mpBegin != v.mpEnd) {
                 uint32_t idx = ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomUint32Uniform((uint32_t)v.size());

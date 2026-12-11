@@ -11,6 +11,8 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void FUN_00c12400();  // 0x00c12400
+void FUN_00c123f0();  // 0x00c123f0
 namespace SP { struct Vec3; }
 namespace SP {
 struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
@@ -70,7 +72,6 @@ extern "C" void   FUN_00b3d850(void*) throw(...);                           // 0
 char   FUN_00c03520(void*, void*);                    // 0x00c03520 thiscall (second neighbour filter)
 extern "C" void   FUN_00b3d870(void*) throw(...);                           // 0x00b3d870 thiscall (advance with FUN_00c03520)
 char   FUN_00d6e1a0(void*, void*);                    // 0x00d6e1a0 cdecl
-char   FUN_00c12400(void*, int);                      // 0x00c12400 thiscall (AnimationFinished)
 struct PlanetModelStub {
     void    FUN_00b81780(void* out, void* pos, float a, float b);     // 0x00b81780 MakeRandomWorldPosition (this in ecx, pops 16)
     Vector3* FUN_00b815a0(void* out, void* dir);                       // 0x00b815a0 DirectionToSurfacePosition (this in ecx, pops 8)
@@ -81,7 +82,6 @@ struct CreatureMoveStub {
 };
 float g_13ec480 = 0.2f;   // 0x013ec480
 extern char  g_1601760[]; // 0x01601760 cRandomGlobal
-char   FUN_00c123f0(void*, int);                      // 0x00c123f0 thiscall
 void*  FUN_00699800(void*, void*);                    // 0x00699800 cdecl (SegmentPhysics)
 float            g_1471064;    // 0x01471064
 float            g_147bc9c;    // 0x0147bc9c
@@ -422,8 +422,8 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
         return 1;
     }
     if (mode == 2) {
-        if (TCS(char, (void*, int), FUN_00c12400)((void*)self, st->mAnim0)
-            && TCS(char, (void*, int), FUN_00c12400)((void*)partner, st->mAnim1))
+        if (TCS(char, (void*, int), (char (__cdecl*)(void*, int))&FUN_00c12400)((void*)self, st->mAnim0)
+            && TCS(char, (void*, int), (char (__cdecl*)(void*, int))&FUN_00c12400)((void*)partner, st->mAnim1))
             return 0;
     }
     return 1;
@@ -541,7 +541,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
     if (st->mMode == 0) {
         float r = ComputeBodyDistance(pfVar7, pfVar11, 1);
         if (1.0f <= r) {
-            if (st->mAnim == 0 || TCS(char, (void*, int), FUN_00c123f0)((void*)self, st->mAnim)) {
+            if (st->mAnim == 0 || TCS(char, (void*, int), (char (__cdecl*)(void*, int))&FUN_00c123f0)((void*)self, st->mAnim)) {
                 st->mAnim = 0x4212960;
                 ((ThisStub*)((void*)self))->FUN_00c14940(0x4212960, (void*)pfVar7, -1, -1);
             }

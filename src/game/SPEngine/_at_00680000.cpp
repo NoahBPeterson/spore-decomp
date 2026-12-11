@@ -24,6 +24,8 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+struct ResKey;
+void SPNameFromKeyThunk(ResKey const*, void*, int, int, char const*);  // 0x0068d1a0
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
 };
@@ -926,7 +928,6 @@ extern "C" void FUN_008dd8d0(void* a, void* b) throw(...);                  // 0
 extern "C" void* GetResourceManager();                               // 0x067dcd0
 extern "C" char DAT_013ebc58[];         // 0x13ebc58 "App"
 extern "C" char kEastlAllocFile[];        // 0x13ebb38 allocator.h path
-extern "C" void  FUN_0068d1a0();
 extern "C" void  MemcpyT2(void*, const void*, unsigned);
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 typedef unsigned int   u32;
@@ -2791,7 +2792,7 @@ extern "C" bool FUN_0068da70(void* p1, void* p2, void* p3, void* p4, void* p5, i
 // @ 0x0068da90
 extern "C" void FUN_0068da90()
 {
-    FUN_008dd8d0((void*)&FUN_0068da70, (void*)FUN_0068d1a0);
+    FUN_008dd8d0((void*)&FUN_0068da70, (void*)&SPNameFromKeyThunk);
 }
 
 // @ 0x0068dab0

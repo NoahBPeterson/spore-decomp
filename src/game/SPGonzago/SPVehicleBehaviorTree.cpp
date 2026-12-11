@@ -61,6 +61,11 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Owner;
+struct Src;
+void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
+struct VObj;
+void* FUN_00cb45b0(VObj*);  // 0x00cb45b0
 struct ContextInfo;
 struct EntityVector;
 struct Node00eb6280;
@@ -475,7 +480,6 @@ bool FUN_00c0c0e0(void* self);                                     // 0x00c0c0e0
 bool FUN_00bd3550(void* self, void* vehicle);                      // 0x00bd3550
 bool FUN_00bda6a0(void* a, void* b);                               // 0x00bda6a0
 void* FUN_00bd81a0(void* self);                                    // 0x00bd81a0
-void* FUN_00cb45b0(void* target);                                  // 0x00cb45b0
 void  FUN_00dc4d00(void* self, cSpatialObject* t);                 // 0x00dc4d00
 void  FUN_00dc4610(void* self);                                    // 0x00dc4610
 void* FUN_00bdca30(void* self, void* out, float a);                // 0x00bdca30
@@ -817,7 +821,6 @@ extern "C" void  __cdecl FUN_00dc4cc0(void*, void*, void*);
 extern "C" const char g_alloc_13ebb38[];                                        // 0x013ebb38 eastl allocator tag
 extern "C" void  __cdecl CreateGameDataVector() throw(...);
 extern "C" void  __cdecl Fn_00d3d420() throw(...);
-extern "C" void  __cdecl FUN_00ace0f0();
 extern "C" void  __cdecl FUN_00b1e500();
 extern char DAT_018eb45e;
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
@@ -1705,7 +1708,6 @@ class RandomLinearCongruential_s00dc_a100 { public:
 }
 extern EA::Random::RandomLinearCongruential_s00dc_a100 sMathRandom;           // 0x01601760
 cScoreTable g_ScoreTable;                                   // 0x0169c254
-extern cGameNounManager_s00dc_a100*  __cdecl NounManager_s00dc_a100();                   // 0x00b3d300
 extern cRelationshipManager_s00dc_a100* __cdecl RelationshipManager();        // 0x00b3d2c0
 extern cAudioSystem*      __cdecl AudioSystem();                   // 0x00b3d240
 extern cCommManager*      __cdecl CommManager();                   // 0x00b3d4a0
@@ -3006,7 +3008,7 @@ bool DefendCityOrder_Tick(cVehicle* self, int, int, int, int, float* timer, cCit
         return false;
     }
     void* list = FUN_00bd81a0(ord);
-    void* v = FUN_00cb45b0(self->GetTarget());
+    void* v = FUN_00cb45b0((VObj*)(self->GetTarget()));
     void* best = 0;
     if (v && IsValidFireTarget(&self->mGameData, (cGameData*)v) && FUN_00bda6a0(list, &v))
         best = v;
@@ -3671,7 +3673,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
                 bool bC = false;
                 int iState = -1;
                 cGameData_s00dc_a100* gd = &self->mGameData;
-                cCivNoun* civNoun = ((cCivNoun*)((SP::cGameNounManager*)NounManager_s00dc_a100())->GetCivilizationById(gd->GetNounID()));
+                cCivNoun* civNoun = ((cCivNoun*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(gd->GetNounID()));
 
                 if (0.0f < mem->mTime) {
                     if (bA && ((SP::cCivilization_s00be_eb70*)civNoun)->IsBelowTopState()) {
@@ -3703,7 +3705,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
                     if (loco->IsPlayerControlled())
                         Fb26930()->Fae37c0(2, city->mSpatial.GetPosition());
 
-                    cCivNoun* civNoun2 = ((cCivNoun*)((SP::cGameNounManager*)NounManager_s00dc_a100())->GetCivilizationById(gd->GetNounID()));
+                    cCivNoun* civNoun2 = ((cCivNoun*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(gd->GetNounID()));
                     RelationshipManager()->Fd00d60(city->GetCivilization(), civNoun2, 1);
                     float score = g_ScoreTable.Fceee30(city, civNoun2);
 
@@ -3723,7 +3725,7 @@ bool EstablishTradeRouteOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int
                                 return true;
                             }
                             if (city->mSpatial.IsPlayerControlled()) {
-                                cCivNounPos* n = (cCivNounPos*)((cCivNoun*)((SP::cGameNounManager*)NounManager_s00dc_a100())->GetCivilizationById(gd->GetNounID()));
+                                cCivNounPos* n = (cCivNounPos*)((cCivNoun*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(gd->GetNounID()));
                                 Vector4 v;
                                 v.x = n->mPos.x; v.y = n->mPos.y; v.z = n->mPos.z; v.w = 1.0f;
                                 CivModeStrategy()->Fcf9040(city, 0xe1f6430a, 0xaa9a8ed7, loco->GetPosition(), &v, 0, 0);
@@ -3770,7 +3772,7 @@ bool OfferToBuyCityOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int, Tra
         return Fail(self, "(36) BC: path failure");
 
     cGameData_s00dc_a100* gd = &self->mGameData;
-    cCivNoun* civNoun = ((cCivNoun*)((SP::cGameNounManager*)NounManager_s00dc_a100())->GetCivilizationById(gd->GetNounID()));
+    cCivNoun* civNoun = ((cCivNoun*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(gd->GetNounID()));
     (void)gd->GetNounID();
 
     CityRef* ref = self->Fca71d0();
@@ -3807,7 +3809,7 @@ bool OfferToBuyCityOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int, Tra
                         int ctx = star->GetCommContext(0xdbf385bf, 0x4ce5b975, 0);
                         CommManager()->ShowCommEvent(((cCivNoun*)((cCommunity_s00bf_d9f0*)comm)->GetNoun()), 0, ctx);
 
-                        cPathArcBuilder* builder = NounManager_s00dc_a100()->Fbfe7a0();
+                        cPathArcBuilder* builder = ((cGameNounManager_s00dc_a100*)SP::NounManager())->Fbfe7a0();
                         builder->SetCiv(civNoun->Vf4c());
                         builder->mSpatial.SetPosition(self->mLoco.GetPosition());
                         Vector3_s00dc_a100* p = comm->mSpatial.GetPoint(20.0f, 1);
@@ -3820,7 +3822,7 @@ bool OfferToBuyCityOrder_Tick(cVehicle_s00dc_a100* self, int, int, int, int, Tra
                         ((SP::cCivilization_s00be_eb70*)civNoun)->SpendMoney(cost);
                         (void)RelationshipManager()->RecordEvent(comm->Vf4c(), civNoun->Vf4c(), 0x526e4fb, 1.0f);
 
-                        cPathArcBuilder* builder = NounManager_s00dc_a100()->Fbfe7a0();
+                        cPathArcBuilder* builder = ((cGameNounManager_s00dc_a100*)SP::NounManager())->Fbfe7a0();
                         builder->SetCiv(civNoun->Vf4c());
                         builder->mSpatial.SetPosition(self->mLoco.GetPosition());
                         Vector3_s00dc_a100* p = comm->mSpatial.GetPoint(20.0f, 1);
@@ -4650,7 +4652,7 @@ void TObj::FUN_00dceca0()
     ((TObj*)(d + 0x38))->F_b48e40(*(void**)(d + 0x38), *(void**)(d + 0x3c));
     TObj* nm = (TObj*)FUN_00b3d300();
     char* vec = (char*)nm->F_b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                   (void*)FUN_00ace0f0, (void*)FUN_00b1e500, &DAT_018eb45e);
+                                   (void*)&FUN_00ace0f0, (void*)FUN_00b1e500, &DAT_018eb45e);
     void** begin = *(void***)(vec + 4);
     void** end = *(void***)(vec + 8);
     while (begin != end) {

@@ -15,6 +15,9 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct VObj3;
+struct VSink;
+bool FUN_00b6fa00(VSink*, VObj3**);  // 0x00b6fa00
 class IMission;
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
@@ -413,7 +416,6 @@ namespace Simulator {
 bool ToXml_00b70410(void* pData, const char* pName, int depth);        // 0x00b70410
 }
 namespace Simulator {
-bool Read_00b6fa00(ISerializerReadStream* pStream, void* pData);       // 0x00b6fa00
 }
 namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00bca960
@@ -1034,7 +1036,7 @@ void InitMissionAttributes()
         sMissionAttributes[2] = a;
     }
     {
-        Attribute a("mpDisplayedSpeciesMission", 0xb40fd9ab, 0x68, Read_00b6fa00, FUN_00bca960,
+        Attribute a("mpDisplayedSpeciesMission", 0xb40fd9ab, 0x68, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00b6fa00, FUN_00bca960,
                     (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, Valid_00b6f550, Simulator::ToXmlObjectPtr);
         sMissionAttributes[3] = a;
     }

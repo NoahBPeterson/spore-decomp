@@ -153,6 +153,7 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GonzagoSystems.h"
+unsigned int FUN_00922bf0();  // 0x00922bf0
 namespace SP { class cTerrainSphere; }
 struct S_00bf01e0 {  // defined in SPGonzago/SmallFunctions.cpp
     int Count() const;  // 0x00bf01e0
@@ -1082,7 +1083,6 @@ public:
     uint32_t m_nFlags0d8;                        // +0xd8
     cCivIndexMap_s00e0_6220 mCivToIndex;                    // +0xdc
 };
-int32_t __cdecl GetCurrentTurn();                              // 0x00922bf0
 extern "C" int32_t __cdecl SimSingletonAccessor_00befd30() throw(...);                                 // 0x00befd30
 void __stdcall FUN_00e05930(int32_t nMode);                     // 0x00e05930
 struct cCivMessage {
@@ -3097,7 +3097,7 @@ void cSPUIGlobalUICiv_s00e0_6220::Update(int32_t nDelta)
     if (pCiv != nullptr) {
         int32_t nTurn = ((S_00bf01e0*)pCiv)->Count();
         SetCommRelProgress(kProgressCurrentA, kProgressCurrentB, kProgressCurrentC,
-                           pCiv->m_nStage < 3 ? GetCurrentTurn() - nTurn : 0);
+                           pCiv->m_nStage < 3 ? FUN_00922bf0() - nTurn : 0);
         SetCommRelProgress(kProgressLoyaltyA, kProgressLoyaltyB, kProgressLoyaltyC,
                            pCiv->m_nStage < 4 ? SimSingletonAccessor_00befd30() - nTurn : 0);
     }

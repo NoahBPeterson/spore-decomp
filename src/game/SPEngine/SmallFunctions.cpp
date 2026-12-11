@@ -6,7 +6,6 @@ template <class T> struct is_integral : public false_type {};
 
 typedef unsigned int size_t;
 
-void EASTL_allocator_deallocate(void* p);
 
 struct S {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -129,7 +128,7 @@ void pool_0068fb70::FUN_0068fb70(node_0068fb70** p, size_t n) {
             node_0068fb70* pCur = pNode; pNode = pNode->mpNext;
             if (pCur != (node_0068fb70*)mpSkip) {
                 if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) { *(void**)pCur = mpHead; mpHead = pCur; }
-                else EASTL_allocator_deallocate(pCur);
+                else operator delete[](pCur);
             }
         }
         p[i] = 0;
@@ -305,7 +304,7 @@ void list_0075f3f0::clear_0075f3f0() {
     while ((void*)p != (void*)this) {
         node_0075f3f0* q = p; p = p->mpNext;
         obj_0075f3f0* o = q->mpObj; if (o) o->v1();
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 

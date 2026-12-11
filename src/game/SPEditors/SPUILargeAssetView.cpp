@@ -9,6 +9,8 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+namespace SP { class cSPSwatchManager; }
+namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
 namespace SP {
 struct cSpaceInventory {  // defined in SPEditors/_at_00599040.cpp
     void FUN_00599530();  // 0x00599530
@@ -666,7 +668,6 @@ namespace SP {
 IModelManager* __cdecl ModelManager();                                    // 0067DD80
 }
 namespace SP {
-cSPSwatchManager* __cdecl SwatchManager();                                // 00401020
 }
 namespace SP {
 struct cAssetBrowser { uint32_t pad[0x1cc / 4]; uint32_t mFilterModelType; };
@@ -1658,7 +1659,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         }
 
         if (!mSwatch)
-            mSwatch = SwatchManager()->CreateSwatch(0);
+            mSwatch = SP::SwatchManager()->CreateSwatch(0);
         if (mSwatch) {
             ResourceKey key = *mAssetData->GetKey();
             bool isAdventure = false;

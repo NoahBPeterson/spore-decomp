@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct VObj3;
+struct VSink;
+bool FUN_00c362d0(VSink*, VObj3**);  // 0x00c362d0
 struct ISerializer;
 bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
@@ -143,7 +146,6 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-bool Read_00c362d0(ISerializerReadStream* pStream, void* pData);  // 0x00c362d0
 }
 namespace Simulator {
 extern "C" bool FUN_00c364e0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00c364e0
@@ -191,7 +193,7 @@ void InitItemAttributes()
     }
     {
         Attribute a("mpContainer", 0x22553f3, 0x128,
-                  Read_00c362d0, FUN_00c364e0, (void (__cdecl*)(const string8_s0133_6df0&, void*))&NoOp, WriteText_00692fb0,
+                  (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00c362d0, FUN_00c364e0, (void (__cdecl*)(const string8_s0133_6df0&, void*))&NoOp, WriteText_00692fb0,
                   FUN_00c35d90, Simulator::ToXmlObjectPtr);
         *(Attribute*)&cItem_sAttributes[1] = a;
     }

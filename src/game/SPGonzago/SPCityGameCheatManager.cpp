@@ -12,6 +12,9 @@ extern "C" char g_14781ec[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cIParser.h"
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 class cGameData_s00b2_5c30;
 struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
     cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
@@ -34,7 +37,6 @@ extern "C" void *FUN_00b25c30();  // 0x00b25c30  (ecx = noun manager)
 extern "C" void  FUN_00be1340();  // 0x00be1340  (ecx = manager)
 extern "C" void CreateGameDataVector() throw(...);  // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);  // 0x00d3d420
-extern "C" void FUN_00acdff0();  // 0x00acdff0
 extern "C" void FUN_00b1e500();  // 0x00b1e500
 extern "C" void *g_cmdMakeTradeRoutes;      // 0x0158167c
 extern "C" void *g_cmdToggleShowPaths;      // 0x01581680
@@ -184,7 +186,7 @@ void cCommandMakeTradeRoutes::Execute(void *args)
     TradeNounManager *nouns = (TradeNounManager *)SP::NounManager();
     TradeDataVector &v = nouns->FUN_00b21340(
         (void *)CreateGameDataVector, (void *)Fn_00d3d420,
-        (void *)FUN_00acdff0, (void *)FUN_00b1e500,
+        (void *)&FUN_00acdff0, (void *)FUN_00b1e500,
         &g_dat018c43e8)->mData;
 
     TradeRouteMgr *mgr = ((TradeRouteMgr *)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30());

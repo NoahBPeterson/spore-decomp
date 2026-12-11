@@ -30,6 +30,9 @@ using SP::cSolarSystem;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+struct VObj3;
+struct VSink;
+bool FUN_010061f0(VSink*, VObj3**);  // 0x010061f0
 struct cTribeList;
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
@@ -931,7 +934,6 @@ void FUN_00c6c390();
 extern "C" void f9e80() throw(...);
 void FUN_01002e30();
 void FUN_01005360();
-void FUN_010061f0();
 void FUN_01006220();
 void FUN_01006250();
 void FUN_01006600();

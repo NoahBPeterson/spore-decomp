@@ -21,6 +21,8 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+unsigned char FUN_00e09540();  // 0x00e09540
+unsigned char FUN_00dd1230();  // 0x00dd1230
 struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     void f();  // 0x005725a0
 };
@@ -577,8 +579,6 @@ extern "C" void* __cdecl StatusDisplay() throw(...);                        // 0
 extern "C" void* __cdecl FUN_008105b0(int, int, int);           // 0x008105b0
 extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
 extern "C" void* __cdecl FUN_00b5b820() throw(...);                        // 0x00b5b820 FUN_00b5b820
-extern "C" char  __cdecl FUN_00e09540();                        // 0x00e09540
-extern "C" char  __cdecl FUN_00dd1230();                        // 0x00dd1230
 extern "C" void  __cdecl FUN_00e02200();                        // 0x00e02200
 extern "C" void  __cdecl FUN_00dd14b0();                        // 0x00dd14b0
 extern "C" void  __cdecl FUN_00dd12f0();                        // 0x00dd12f0

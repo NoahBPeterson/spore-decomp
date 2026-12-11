@@ -377,7 +377,6 @@ extern "C" void FUN_00b236c0();
 
 struct W3 { int x, y, z; };
 
-extern void __cdecl EASTL_allocator_deallocate(void*);
 
 struct Obj { void Reg(void* p, const void* g, const wchar_t* name); };
 
@@ -1699,7 +1698,7 @@ struct ObjVec_s00ad_92d0 { E_00ad92d0* b; E_00ad92d0* e; void Destroy(); };
 void ObjVec_s00ad_92d0::Destroy() {
  E_00ad92d0* last = e;
  for (E_00ad92d0* i = b; i < last; ++i) if (i->p) i->p->f();
- if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+ if (b && ((int*)b)[-1]) operator delete[](b);
 }
 
 // @ 0x00ae3310
@@ -1794,7 +1793,7 @@ struct Opaque_s00ae_6930 { E_00ae6930* b; E_00ae6930* e; void FUN_00ae6930(); };
 void Opaque_s00ae_6930::FUN_00ae6930() {
  E_00ae6930* last = e;
  for (E_00ae6930* i = b; i < last; ++i) if (i->p) i->p->f();
- if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+ if (b && ((int*)b)[-1]) operator delete[](b);
 }
 
 // @ 0x00ae6970
@@ -1804,7 +1803,7 @@ struct cStarRecordVector_s00ae_6970 { E_00ae6970* b; E_00ae6970* e; void Destroy
 void cStarRecordVector_s00ae_6970::Destroy() {
  E_00ae6970* last = e;
  for (E_00ae6970* i = b; i < last; ++i) if (i->p) i->p->f();
- if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+ if (b && ((int*)b)[-1]) operator delete[](b);
 }
 
 // @ 0x00ae72d0
@@ -3682,7 +3681,7 @@ struct Node00cbae20 { Node00cbae20* l; Node00cbae20* r; char pad[8]; Obj00cbae20
 struct Tree00cbae20 { void Erase(Node00cbae20* n); };
 void Tree00cbae20::Erase(Node00cbae20* n) {
   while (n) { Erase(n->l); Obj00cbae20* o = n->o; Node00cbae20* r = n->r; if (o) o->rel();
-    EASTL_allocator_deallocate(n); n = r; }
+    operator delete[](n); n = r; }
 }
 
 // @ 0x00cc7070
@@ -3795,7 +3794,7 @@ void V_00d01790::f(unsigned n) {
     if (n > (unsigned)(c - b)) {
         unsigned* p = n ? (unsigned*)EASTL_allocator_allocate(n * 4, n_00d01790, 0, 0, s_file, 0xd1) : 0;
         memcpy(p, b, (char*)e - (char*)b);
-        if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+        if (b && ((int*)b)[-1]) operator delete[](b);
         unsigned* ne = p + (e - b);
         b = p; e = ne; c = p + n;
     }
@@ -3847,7 +3846,7 @@ struct Node00d0c930 { Node00d0c930* l; Node00d0c930* r; char pad[12]; Obj00d0c93
 struct Tree00d0c930 { void Erase(Node00d0c930* n); };
 void Tree00d0c930::Erase(Node00d0c930* n) {
   while (n) { Erase(n->l); Obj00d0c930* o = n->o; Node00d0c930* r = n->r; if (o) o->rel();
-    EASTL_allocator_deallocate(n); n = r; }
+    operator delete[](n); n = r; }
 }
 
 // @ 0x00d15330
@@ -4102,7 +4101,7 @@ struct Node00eb6280 { Node00eb6280* l; Node00eb6280* r; char pad[8]; Obj00eb6280
 struct Tree00eb6280 { void Erase(Node00eb6280* n); };
 void Tree00eb6280::Erase(Node00eb6280* n) {
   while (n) { Erase(n->l); Obj00eb6280* o = n->o; Node00eb6280* r = n->r; if (o) o->rel();
-    EASTL_allocator_deallocate(n); n = r; }
+    operator delete[](n); n = r; }
 }
 
 // @ 0x00ec0250

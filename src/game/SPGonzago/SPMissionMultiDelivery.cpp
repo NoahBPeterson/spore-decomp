@@ -33,6 +33,12 @@ extern "C" char g_146f198[];
 #include <math.h>
 using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct MissionWideStringAlloc;
 struct cArtifactParams;
 struct cSPPlanetaryArtifact;
@@ -320,7 +326,6 @@ namespace SP {
 extern wchar_t gEmptyString16[];                       // 0x01667bac `?gEmptyString16@eastl@@3PA_WA`
 }
 namespace SP {
-void __cdecl FreeArray(void* block);                   // 0x00f47380 operator delete[]
 }
 namespace SP {
 struct WString {
@@ -339,7 +344,7 @@ struct WString {
     {
         if (((int32_t)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2) {
             if (mpBegin)
-                FreeArray(mpBegin);
+                operator delete[](mpBegin);
         }
     }
 };
@@ -477,7 +482,6 @@ public:
 };
 }
 namespace SP {
-cEmpire_s00c5_62b0* __cdecl FUN_01021300();                       // 0x01021300 player empire
 }
 namespace SP {
 class cPlayerInventory {
@@ -822,7 +826,6 @@ template <int N, class B> struct VPad_s00c5_8920 : VPad_s00c5_8920<N - 1, B> { v
 template <class B> struct VPad_s00c5_8920<0, B> : B {};
 struct IEmpty_s00c5_8920 {};
 extern u8 gEmptyString16[];                     // 0x01667bac
-void __cdecl WFree(void* block);                // 0x00f47380  operator delete
 struct Vec3 {
     f32 x;
     f32 y;
@@ -842,7 +845,7 @@ struct cWString {
     {
         u32 bytes = (u32)((char*)mpCap - (char*)mpBegin) & 0xfffffffeu;
         if (bytes > 2 && mpBegin != 0)
-            WFree(mpBegin);
+            operator delete[](mpBegin);
     }
 
 };
@@ -1012,7 +1015,6 @@ struct IArchiver_s00c5_8920 : VPad_s00c5_8920<7, IEmpty_s00c5_8920> {
     virtual void* SerializeItem(u32 typeID, void* item, i32 flag); // +0x28
 };
 bool __cdecl ReadInt32(void* pStream, void* pOut, i32 count, i32 flag);  // 0x0093a780
-bool __cdecl ReadBool(void* pStream, bool* pOut);                        // 0x0093ac80
 IArchiver_s00c5_8920& __cdecl operator>>(IArchiver_s00c5_8920& ar, tBuyerInfo_s00c5_8920& info);          // 0x00c56de0
 struct VEffect : VPad_s00c5_8920<16, IEmpty_s00c5_8920> {
     virtual void FUN_0040(i32 id, const Vec3* values, i32 count);    // +0x40
@@ -1039,7 +1041,6 @@ struct cSPSimulatorPlayerUFO {
 cSPSimulatorPlayerUFO* __cdecl GetUFOSimulator_s00c5_8920();   // 0x00ffbe50
 struct cMissionManager {
 };
-cMissionManager* __cdecl GetMissionManager();       // 0x00feb9f0
 struct RandomLinearCongruential_s00c5_8920 {
 };
 RandomLinearCongruential_s00c5_8920 gRandom;                   // 0x01601760
@@ -1189,7 +1190,7 @@ int32_t cSPMissionMultiDelivery_s00c5_62b0::Update(uint32_t delta)
 {
     int32_t result = cSPMission_s00c5_62b0::Update(delta);
     if (mDeliveryState == 0) {
-        tU32Vector* pShips = (tU32Vector*)((cEmpire_s0108_db30*)FUN_01021300())->GetShipList();
+        tU32Vector* pShips = (tU32Vector*)((cEmpire_s0108_db30*)SP::GetPlayerEmpire())->GetShipList();
         uint32_t numShips = pShips->size();
         if (numShips > 0)
             ((cSPMissionMultiDelivery*)this)->ReturnForRewards();
@@ -2124,13 +2125,12 @@ struct cListNode_s00c5_7570 {
 };
 }
 namespace SP {
-void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 }
 namespace SP {
 void __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c58310(void* value)
 {
     cListNode_s00c5_7570* head = *(cListNode_s00c5_7570**)this;
-    cListNode_s00c5_7570* node = (cListNode_s00c5_7570*)EAAllocate(0xc, (const char*)g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
+    cListNode_s00c5_7570* node = (cListNode_s00c5_7570*)operator new[](0xc, (const char*)g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     if (&node->mpValue)
         node->mpValue = *(void**)value;
     node->mpNext = head;
@@ -2145,7 +2145,7 @@ namespace SP {
 void __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c58360(void* value)
 {
     cListNode_s00c5_7570* head = (cListNode_s00c5_7570*)this;
-    cListNode_s00c5_7570* node = (cListNode_s00c5_7570*)EAAllocate(0xc, (const char*)g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
+    cListNode_s00c5_7570* node = (cListNode_s00c5_7570*)operator new[](0xc, (const char*)g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     if (&node->mpValue)
         node->mpValue = *(void**)value;
     node->mpNext = head;
@@ -2170,7 +2170,7 @@ void* __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c58530(int32_t flags)
     int32_t* pArray = *(int32_t**)((char*)this + 0x21c);
     if (pArray != 0) {
         if (pArray[-1] != 0)
-            FreeArray(pArray);
+            operator delete[](pArray);
     }
 
     cVector_dtor_0208((char*)this + 0x208);
@@ -2178,7 +2178,7 @@ void* __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c58530(int32_t flags)
     cMissionBase_dtor(this);
 
     if (flags & 1)
-        FreeArray(this);
+        operator delete[](this);
     return this;
 }
 }  // namespace SP
@@ -2187,7 +2187,6 @@ void* __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c58530(int32_t flags)
 tBuyerInfo_s00c5_8920* __cdecl CopyBuyersForward_s00c5_8920(tBuyerInfo_s00c5_8920* pFirst, tBuyerInfo_s00c5_8920* pLast, tBuyerInfo_s00c5_8920* pDest);   // 0x00c57780
 tBuyerInfo_s00c5_8920* __cdecl CopyBuyersBackward_s00c5_8920(tBuyerInfo_s00c5_8920* pFirst, tBuyerInfo_s00c5_8920* pLast, tBuyerInfo_s00c5_8920* pDest);  // 0x00c57930
 void __cdecl DestroyBuyers_s00c5_8920(tBuyerInfo_s00c5_8920* pFirst, tBuyerInfo_s00c5_8920* pLast, tBuyerInfo_s00c5_8920* pDest);                        // 0x00c577d0
-void* __cdecl EAAllocate_s00c5_8920(unsigned int nSize, const char* pName, int nA, int nB, const char* pFile, int nLine);                              // 0x00f473a0
 void cBuyerVector::DoInsertValue(tBuyerInfo_s00c5_8920* pPos, const tBuyerInfo_s00c5_8920* pValue)
 {
     tBuyerInfo_s00c5_8920* pEnd = mpEnd;
@@ -2211,7 +2210,7 @@ void cBuyerVector::DoInsertValue(tBuyerInfo_s00c5_8920* pPos, const tBuyerInfo_s
     u32 nNew = (nOld != 0) ? nOld * 2 : 1;
     tBuyerInfo_s00c5_8920* pNew = 0;
     if (nNew != 0)
-        pNew = (tBuyerInfo_s00c5_8920*)EAAllocate_s00c5_8920(nNew * sizeof(tBuyerInfo_s00c5_8920), (const char*)g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
+        pNew = (tBuyerInfo_s00c5_8920*)operator new[](nNew * sizeof(tBuyerInfo_s00c5_8920), (const char*)g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     tBuyerInfo_s00c5_8920* pBegin = mpBegin;
     tBuyerInfo_s00c5_8920* pDest = CopyBuyersForward_s00c5_8920(pBegin, pPos, pNew);
     DestroyBuyers_s00c5_8920(pBegin, pPos, pNew);
@@ -2226,7 +2225,7 @@ void cBuyerVector::DoInsertValue(tBuyerInfo_s00c5_8920* pPos, const tBuyerInfo_s
     tBuyerInfo_s00c5_8920* pNewEnd = CopyBuyersForward_s00c5_8920(pPos, pOldEnd, pDest + 1);
     DestroyBuyers_s00c5_8920(pPos, pOldEnd, pDest + 1);
     if (mpBegin != 0 && ((SpAllocHeader*)mpBegin)[-1].mCount != 0)
-        WFree(mpBegin);
+        operator delete[](mpBegin);
     mpEnd = pNewEnd;
     mpBegin = pNew;
     mpCap = pNew + nNew;
@@ -2348,13 +2347,13 @@ i32 cSPMissionMultiDelivery_s00c5_8920::CreateStarMapDestinationIndicator(cStarR
     VEffect* effect = GetStarMap()->FUN_01045120(from->mField70, visual);
     if (effect == 0) {
         if (SpIsOwned(points.mpBegin))
-            WFree(points.mpBegin);
+            operator delete[](points.mpBegin);
         return -1;
     }
 
     effect->FUN_0044(13, points.mpBegin, (i32)(count * 3));
 
-    u32 argb = ((SP::cSPMissionManager*)GetMissionManager())->FUN_00febf80(this);
+    u32 argb = ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febf80(this);
     Vec3 rgb;
     rgb.x = (f32)((argb >> 16) & 0xff) * (1.0f / 255.0f);
     rgb.y = (f32)((argb >> 8) & 0xff) * (1.0f / 255.0f);
@@ -2362,7 +2361,7 @@ i32 cSPMissionMultiDelivery_s00c5_8920::CreateStarMapDestinationIndicator(cStarR
     effect->FUN_0040(5, &rgb, 1);
 
     if (SpIsOwned(points.mpBegin))
-        WFree(points.mpBegin);
+        operator delete[](points.mpBegin);
     return (i32)visual;
 }
 
@@ -2410,7 +2409,7 @@ IArchiver_s00c5_8920& ReadItemSequence(IArchiver_s00c5_8920& ar, cItemVector& ve
         item.mFlag = false;
 
         IArchiveWriter_s00c5_8920* flagWriter = ar.GetWriter();
-        ReadBool(flagWriter->GetStream(), &item.mFlag);
+        EA::IO::ReadBool8((EA::IO::IStream*)(flagWriter->GetStream()), &item.mFlag);
         if (item.mpObject) {
             IRefCounted_s00c5_8920* old = item.mpObject;
             item.mpObject = 0;
@@ -2535,7 +2534,7 @@ advance:
             record->Release();
     }
     if (SpIsOwned(records.mpBegin))
-        WFree(records.mpBegin);
+        operator delete[](records.mpBegin);
 
     return complete;
 }

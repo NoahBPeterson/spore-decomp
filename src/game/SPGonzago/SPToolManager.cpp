@@ -44,6 +44,13 @@ using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct MinimapSource;
+int FUN_01041d30(MinimapSource*);  // 0x01041d30
+struct VObj3;
+struct VSink;
+bool FUN_00bca770(VSink*, VObj3**);  // 0x00bca770
+struct node_00961d60;
+void __stdcall FUN_00961d60(node_00961d60**, unsigned int);  // 0x00961d60
 struct cSPMission_s00fe_e3d0;
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
@@ -891,7 +898,6 @@ __forceinline CPropertyList* GetToolProperty(uint32_t nID)
 }
 void  __cdecl FUN_00921880(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pHeader); // 0x00921880 eastl::RBTreeErase (not declared yet)
 void  __cdecl FUN_0104ef30();                               // 0x0104ef30 EraseEffectTree (thiscall + node)
-void  __cdecl FUN_00961d60();                               // 0x00961d60 eastl::hashtable::DoFreeNodes
 void  __cdecl FUN_00b5b9a0();                               // 0x00b5b9a0 cGonzagoSubsystem::~cGonzagoSubsystem
 void  __cdecl FUN_00b5b960();                               // 0x00b5b960 cGonzagoSubsystem::cGonzagoSubsystem
 void  __cdecl FUN_00645ed0();                               // 0x00645ed0 eastl::hashtable::find
@@ -1391,7 +1397,6 @@ struct cSpeciesManager {
     cPlantProfile* GetProfile(const ResourceKey& key);          // 0x004df550
 };
 cSpeciesManager* SpeciesManager();          // 0x00401090
-uint32_t GetReplacementSpecies(cPlantProfile* profile);     // 0x01041d30 (cdecl)
 struct cSpeciesPool {
     cPlantProfile* Pick(uint32_t id);                       // 0x00ac10a0
 };
@@ -1569,7 +1574,6 @@ extern "C" void FUN_00ac88f0();
 void FUN_00ae3310();
 void FUN_00ae3470();
 extern "C" void FUN_00b6f550();
-void FUN_00bca770();
 extern "C" void FUN_00bca7e0() throw(...);
 extern "C" void FUN_00bca960() throw(...);
 void FUN_00bdc650();
@@ -2576,7 +2580,7 @@ void cSPToolManager::ShutdownGonzagoSubsystem()
         uint32_t mElementCount;
         void Clear()
         {
-            ((void(__thiscall*)(StrategyTable*, void*, uint32_t))FUN_00961d60)(
+            ((void(__thiscall*)(StrategyTable*, void*, uint32_t))(void (__cdecl*)())&FUN_00961d60)(
                 this, mpBuckets, mBucketCount);
             mElementCount = 0;
         }
@@ -2714,7 +2718,7 @@ void __fastcall FUN_0104f740(CToolManager* pThis)
     ((void(__thiscall*)(void*, void*))FUN_0104ef30)(
         (char*)pThis + 0x58, pThis->mEffectAnchor.mpNodeParent);
 
-    ((void(__thiscall*)(void*, void*, uint32_t))FUN_00961d60)(
+    ((void(__thiscall*)(void*, void*, uint32_t))(void (__cdecl*)())&FUN_00961d60)(
         &pThis->mu38, pThis->mpBuckets, pThis->mBucketCount);
     pThis->mu44 = 0;
     if (pThis->mBucketCount > 1)
@@ -3795,7 +3799,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
             for (int i = 0; i < numAnimals; i++) {
                 cPlantProfile* profile = species->GetProfile(record->mAnimalSpecies.mpBegin[i]);
                 swap.mOldAnimals.push_back(profile->mKey);
-                cPlantProfile* replacement = ((cSpeciesPool*)SP::AnimalSpeciesManager())->Pick(GetReplacementSpecies(profile));
+                cPlantProfile* replacement = ((cSpeciesPool*)SP::AnimalSpeciesManager())->Pick(FUN_01041d30((MinimapSource*)profile));
                 swap.mNewAnimals.push_back(replacement->mKey);
                 record->mAnimalSpecies.mpBegin[i] = swap.mNewAnimals.back();
                 planet->ReplaceSpecies(swap.mNewAnimals.back(), 1, 0);
@@ -3987,7 +3991,7 @@ void FUN_013ac650()
     g_015b8a6c = PropDesc("mpBeam", 0x03850927u, 292, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)&FUN_0104e780, (fp)&FUN_00bca960, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00b6f550, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8aa8 = PropDesc("mpAppTarget", 0x03850929u, 300, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00bca770, (fp)&FUN_00bca960, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00bca7e0, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)(void (__cdecl*)())&FUN_00bca770, (fp)&FUN_00bca960, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00bca7e0, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8ae4 = PropDesc("mInterruptedByDamage", 0x03850952u, 316, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)(void (__cdecl*)())&ParseULong, (fp)(void (__cdecl*)())&FormatBool8, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlBool);
     g_015b8b20 = PropDesc("mDamageMultiplier", 0x038509c7u, 324, (fp)(void (__cdecl*)())&Info_AddOffset,

@@ -27,6 +27,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct VObj3;
+struct VSink;
+bool FUN_00c6bce0(VSink*, VObj3**);  // 0x00c6bce0
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
 };
@@ -714,7 +717,6 @@ namespace Simulator {
 bool Read_00c6a080(ISerializerReadStream* pStream, void* pData);  // 0x00c6a080
 }
 namespace Simulator {
-bool Read_00c6bce0(ISerializerReadStream* pStream, void* pData);  // 0x00c6bce0
 }
 namespace Simulator {
 bool Read_00c6cd50(ISerializerReadStream* pStream, void* pData);  // 0x00c6cd50
@@ -2660,7 +2662,7 @@ void InitHerdAttributes()
     }
     {
         Attribute a("mpNest", 0xd2aa6604, 0x160,
-                  Read_00c6bce0, FUN_00bca960, ReadText_00c2e4e0, (void (__cdecl*)(char*, void*))&ClearBuffer,
+                  (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00c6bce0, FUN_00bca960, ReadText_00c2e4e0, (void (__cdecl*)(char*, void*))&ClearBuffer,
                   FUN_00b6f550, Simulator::ToXmlObjectPtr);
         *(Attribute*)&cHerd_sAttributes[18] = a;
     }

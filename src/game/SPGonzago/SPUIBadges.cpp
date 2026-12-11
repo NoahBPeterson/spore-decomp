@@ -6,6 +6,8 @@
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/Allocator/GlobalOperators.h"
+struct VObj;
+void* FUN_005ca960(VObj*);  // 0x005ca960
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }
@@ -36,7 +38,6 @@ void  __cdecl FUN_00e365a0(void* self, void* a);       // 0x00e365a0
 void  __cdecl FUN_00e36620(void* self);                // 0x00e36620
 void  __cdecl FUN_00e18860(void* self, void* a);       // 0x00e18860
 void  __cdecl FUN_00e18890(void* self, void* a);       // 0x00e18890
-void* __cdecl FUN_005ca960(void* self);                // 0x005ca960 interface_cast
 void* __cdecl FUN_00575ea0(void* self);                // 0x00575ea0 GetDefaultIconDrawable
 void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
 void  __cdecl FUN_00e30a60(void* self, void* a);       // 0x00e30a60
@@ -213,7 +214,7 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
         box[1] = 0x00b1b104;
         box[2] = 0xf5f6fde8;
         FUN_00809db0(0, box);
-        void* w = FUN_005ca960(*(void**)m);
+        void* w = FUN_005ca960((VObj*)(*(void**)m));
         if (w != 0) {
           (*(void(__thiscall**)(void*, int, int))(*(void***)w + 0x28 / 4))(w, 4, 0);
         }
@@ -222,7 +223,7 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
       void* icon = ((void* (__thiscall*)(void*))FUN_00575ea0)(tribe);
       if (icon != 0) {
         void* w = ((cSPUILayout*)*(void**)(p + 0x10))->FindWindowByID((unsigned int)icon, true);
-        void* btn = FUN_005ca960(w);
+        void* btn = FUN_005ca960((VObj*)w);
         if (btn != 0) {
           (*(void(__thiscall**)(void*, int, int))(*(void***)btn + 0x28 / 4))(btn, 4, 0);
         }

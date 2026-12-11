@@ -42,6 +42,14 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct VObj3;
+struct VSink;
+bool FUN_00bf26b0(VSink*, VObj3**);  // 0x00bf26b0
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 struct Empire_s00bc_e4c0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00bce4c0();  // 0x00bce4c0
 };
@@ -630,7 +638,6 @@ void*  __stdcall FUN_00b3d2a0(int id);         // 0x00b3d2a0  StarManager (calle
 extern "C" void   UninitCopyRefs_00829110(void* dst, void* first, void* last, void* a, void* b) throw(...);  // 0x00829110
 extern "C" void   CreateGameDataVector() throw(...);                         // table entries handed to GetGameDataVector
 extern "C" void   Fn_00d3d420() throw(...);
-void   FUN_00acdff0();
 void   FUN_00b1e500();
 void   FUN_00ae5ea0();
 void   FUN_00bf6d80();
@@ -1602,7 +1609,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
     cGameNounManager_s00bf_78d0* pNounManager = (cGameNounManager_s00bf_78d0*)SP::NounManager();
     pNounManager->GetCivilizationList();
     pNounManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-        (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
+        (void*)&FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
 
     if (m88)
         return;
@@ -1786,7 +1793,6 @@ typedef bool  (*ToXmlFunction_t)(void*, const char*, int);
 typedef void* (*OffsetFunction_t)(Attribute*);
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 
 struct Attribute
 {
@@ -1801,7 +1807,7 @@ struct Attribute
         offset = nOffset;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -1852,7 +1858,6 @@ bool Read_00ae9e30(ISerializerReadStream* pStream, void* pData);  // 0x00ae9e30
 bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);  // 0x00b6e3a0
 bool Read_00be0810(ISerializerReadStream* pStream, void* pData);  // 0x00be0810
 bool Read_00bf1c70(ISerializerReadStream* pStream, void* pData);  // 0x00bf1c70
-bool Read_00bf26b0(ISerializerReadStream* pStream, void* pData);  // 0x00bf26b0
 bool Read_00bf26e0(ISerializerReadStream* pStream, void* pData);  // 0x00bf26e0
 bool Read_00bf3ea0(ISerializerReadStream* pStream, void* pData);  // 0x00bf3ea0
 bool Read_00bf50f0(ISerializerReadStream* pStream, void* pData);  // 0x00bf50f0
@@ -1869,7 +1874,6 @@ bool Write_00bf1cb0(ISerializerWriteStream* pStream, void* pData);  // 0x00bf1cb
 bool Write_00bf1cf0(ISerializerWriteStream* pStream, void* pData);  // 0x00bf1cf0
 extern "C" bool WriteSTLSequenceT_00c43790(ISerializerWriteStream* pStream, void* pData);  // 0x00c43790
 // ReadText functions
-void ReadText_00694c80(const string8_s0133_0060& text, void* pData);  // 0x00694c80
 // WriteText functions
 extern "C" void AssignVariantString8(char* pBuffer, void* pData);  // 0x00694c10
 // Validate functions
@@ -1950,13 +1954,13 @@ Attribute cCivilization_sAttributes[] = {
               (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00bf3f80, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00bf2ce0, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
               CallSlot1cForEach, FUN_00d02570),
     Attribute("mCityMusic", 0x0424ea0e, 0x274,
-              Read_00bf26b0, FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+              (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00bf26b0, FUN_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
               FUN_00b6f550, Simulator::ToXmlObjectPtr),
     Attribute("mName", 0x042e2195, 0x278,
-              FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8,
+              FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_0060&, void*))&FUN_00694c80, AssignVariantString8,
               SP::AlwaysTrue, Simulator::ToXmlInt32x4),
     Attribute("mDescription", 0x042e219a, 0x288,
-              FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8,
+              FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_0060&, void*))&FUN_00694c80, AssignVariantString8,
               SP::AlwaysTrue, Simulator::ToXmlInt32x4),
     Attribute("mVehicleTechLevel", 0x050a121d, 0x298,
               Simulator::ReadInt32, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteUint32Value, (void (__cdecl*)(const string8_s0133_0060&, void*))&ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,

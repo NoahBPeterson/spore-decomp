@@ -2,6 +2,12 @@
 // Object file: SPAudio/eapdtime.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct S_00a47f30;
+bool FUN_00a47f30(S_00a47f30*, void*);  // 0x00a47f30
+struct S_00a47f70;
+bool FUN_00a47f70(S_00a47f70*, void*);  // 0x00a47f70
+struct S_00a47f10;
+bool FUN_00a47f10(S_00a47f10*, void*);  // 0x00a47f10
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -139,9 +145,6 @@ t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
                      int size, int flags, int a1, int a2);                     // 0x00a48ea0
 t_class*  class_new8(t_symbol name, void* newmethod, void* freemethod,
                      int size, int flags, int a1, int a2, int a3);             // 0x00a48f00
-bool      class_doaddfloat(t_class* c, void* fn);                              // 0x00a47f30
-bool      class_addbang(t_class* c, void* fn);                                 // 0x00a47f10
-bool      class_addlist(t_class* c, void* fn);                                 // 0x00a47f70
 bool      class_addcreator(void* fn, t_symbol name, int a1, int a2);           // 0x00a48e00
 extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
 extern "C" void*     getbytes(int n, const char* tag) throw(...);                                    // 0x00a49610
@@ -249,10 +252,10 @@ bool delay_setup()
     bool ok = spDelayClass != 0;
     ok &= 1;
     ok &= class_addcreator((void*)delay_new, *gensym(&sym, "del"), 5, 0);
-    ok &= class_addbang(spDelayClass, (void*)spin_bang);
+    ok &= FUN_00a47f10((S_00a47f10*)spDelayClass, (void*)spin_bang);
     ok &= EA::Audio::Eapd::class_addmethod(spDelayClass, (void*)spin_stop, *gensym(&sym, "stop"), 0);
     ok &= EA::Audio::Eapd::class_addmethod(spDelayClass, (void*)spin_float, *gensym(&sym, "ft1"), 1, 0);
-    ok &= class_doaddfloat(spDelayClass, (void*)delay_doaddfloat);
+    ok &= FUN_00a47f30((S_00a47f30*)spDelayClass, (void*)delay_doaddfloat);
     ok &= EA::Audio::Eapd::class_addmethod(spDelayClass, (void*)delay_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
@@ -320,10 +323,10 @@ bool metro_setup()
                               sizeof(t_metro), 0, 5, 0);
     bool ok = spMetroClass != 0;
     ok &= 1;
-    ok &= class_addbang(spMetroClass, (void*)metro_bang);
+    ok &= FUN_00a47f10((S_00a47f10*)spMetroClass, (void*)metro_bang);
     ok &= EA::Audio::Eapd::class_addmethod(spMetroClass, (void*)metro_stop, *gensym(&sym, "stop"), 0);
     ok &= EA::Audio::Eapd::class_addmethod(spMetroClass, (void*)metro_ft1, *gensym(&sym, "ft1"), 1, 0);
-    ok &= class_doaddfloat(spMetroClass, (void*)metro_float);
+    ok &= FUN_00a47f30((S_00a47f30*)spMetroClass, (void*)metro_float);
     ok &= EA::Audio::Eapd::class_addmethod(spMetroClass, (void*)delay_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
@@ -486,7 +489,7 @@ bool line_setup()
     ok &= EA::Audio::Eapd::class_addmethod(spLineClass, (void*)line_ft1, *gensym(&sym, "ft1"), 1, 0);
     ok &= EA::Audio::Eapd::class_addmethod(spLineClass, (void*)line_stop, *gensym(&sym, "stop"), 0);
     ok &= EA::Audio::Eapd::class_addmethod(spLineClass, (void*)line_set, *gensym(&sym, "set"), 1, 0);
-    ok &= class_doaddfloat(spLineClass, (void*)line_float);
+    ok &= FUN_00a47f30((S_00a47f30*)spLineClass, (void*)line_float);
     ok &= EA::Audio::Eapd::class_addmethod(spLineClass, (void*)line_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
@@ -551,7 +554,7 @@ bool timer_setup()
                               sizeof(t_timer), 0, 5, 0);
     bool ok = spTimerClass != 0;
     ok &= 1;
-    ok &= class_addbang(spTimerClass, (void*)timer_bang);
+    ok &= FUN_00a47f10((S_00a47f10*)spTimerClass, (void*)timer_bang);
     ok &= EA::Audio::Eapd::class_addmethod(spTimerClass, (void*)timer_start, *gensym(&sym, "bang2"), 0);
     ok &= EA::Audio::Eapd::class_addmethod(spTimerClass, (void*)timer_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
@@ -771,7 +774,7 @@ bool pipe_setup()
     spPipeClass = class_new7(*sym, (void*)pipe_new, (void*)pipe_free, sizeof(t_pipe), 0, 9, 0);
     bool ok = spPipeClass != 0;
     ok &= 1;
-    ok &= class_addlist(spPipeClass, (void*)pipe_list);
+    ok &= FUN_00a47f70((S_00a47f70*)spPipeClass, (void*)pipe_list);
     sym = gensym(&s, "flush");
     ok &= EA::Audio::Eapd::class_addmethod(spPipeClass, (void*)pipe_flush, *sym, 0);
     sym = gensym(&s, "clear");

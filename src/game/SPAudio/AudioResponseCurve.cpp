@@ -10,6 +10,8 @@
 #include "EA/Audio/ResourceInstrumentBank.h"
 #include "EA/Audio/Sound.h"
 #include "EA/Allocator/GlobalOperators.h"
+struct E20;
+void FUN_00f96e70(E20*, E20*, E20 const*);  // 0x00f96e70
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;
@@ -39,7 +41,6 @@ extern void* f_011e0744(void* dst, void* src, unsigned bytes);           // DoIn
 extern void* f_00951bb0(void* a, void* b, void* c);
 extern "C" void  CopyTableColumns(void* a, void* b, void* c, void* d) throw(...);            // cdecl (plain ret)
 extern "C" void  FillTableColumns(void* a, void* b, void* c, void* d) throw(...);            // cdecl (plain ret; 4th arg unused)
-extern void  f_00f96e70(void* a, void* b, void* c);                     // cdecl (plain ret)
 extern "C" void  FUN_00c50ad0(void* a, void* b, void* c) throw(...);                     // cdecl (plain ret)
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -250,7 +251,7 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
         CopyTableColumns((void*)&tmp, src, end, end);
         mpEnd = (ResponseCurveData*)((char*)mpEnd + bytes);
         FUN_00c50ad0(p, src, end);
-        f_00f96e70(p, p + bytes, (void*)&tmp);
+        FUN_00f96e70((E20*)p, (E20*)(p + bytes), (E20 const*)&tmp);
         return;
     }
     unsigned tail = count - existing;
@@ -258,7 +259,7 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
     mpEnd = (ResponseCurveData*)((char*)mpEnd + tail * 0x14);
     CopyTableColumns(p, p, end, mpEnd);
     mpEnd = (ResponseCurveData*)((char*)mpEnd + existing * 0x14);
-    f_00f96e70(p, end, (void*)&tmp);
+    FUN_00f96e70((E20*)p, (E20*)end, (E20 const*)&tmp);
 }
 
 // @ 0x00a1a4d0

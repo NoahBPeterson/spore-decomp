@@ -35,6 +35,7 @@
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+int* FUN_00e52910(void*);  // 0x00e52910
 struct Sim {  // defined in SPGonzago/_at_00ad79d0.cpp
     void goExit();  // 0x00ad7df0
 };
@@ -1490,7 +1491,6 @@ bool FUN_00e5c460(int handle, int v);   // 0x00e5c460
 bool FUN_00e5c410(int handle, int v);   // 0x00e5c410
 void __fastcall FUN_00743b50(void* iter);          // 0x00743b50
 void __fastcall FUN_00e82130(void* iter);          // 0x00e82130
-void* FUN_00e52910_s00e6_cbd0(int x);              // 0x00e52910
 static void FUN_00e51930(char* self);  // 0x00e51930 (static: self arrives in esi)
 struct IContext;
 struct IDelegate {
@@ -1544,7 +1544,7 @@ static inline bool CellListHasValue(int handle, int value)
 }
 static inline unsigned EaterState(int a2)
 {
-    return ((EaterInfo*)FUN_00e52910_s00e6_cbd0(a2))->mState;
+    return ((EaterInfo*)FUN_00e52910(a2))->mState;
 }
 struct CellScratch {
     int mCount00;                              // 0x0000 (written by FUN_00e83e30)
@@ -1908,7 +1908,6 @@ struct cCellCmd {
     char  flag74;            // +0x74
     int   flag78;            // +0x78
 };
-extern "C" void*  __cdecl FUN_00e52910_s00e7_1520(int handle);                        // 0x00e52910
 struct cTriggerMgr_s00e7_1520 { };   // 0x00ad7e40
 struct cTriggerMgr_s00e7_94f0;
 cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
@@ -2706,7 +2705,6 @@ namespace SP {
 namespace SP {
     void sDropLoot(int a, int b, int c, float* p, float f, int lvl, int flag, float dt, int x, int y); // 0x00e771d0
 }
-extern "C" void*  FUN_00e52910_s00e7_a190(int handle);                                // 0x00e52910 resolve handle
 extern "C" void   FUN_00e6f800_s00e7_a190(int cell, int avatar, float dt, float f, int f40, int a, int b, int c); // 0x00e6f800
 extern "C" int    FNV1_String8_s00e7_a190(const char* s, unsigned seed, int one);     // 0x00932e80
 // ---- items of slice s00e7a190 end
@@ -2793,7 +2791,6 @@ struct cCellMessage {
     int     a78;       // +0x78
 };
 struct cTriggerMgr_s00e7_b0a0 { };   // 0x00ad7e40 (thiscall, ret 4)
-cTriggerMgr_s00e7_b0a0* GetTriggerMgr_s00e7_b0a0();                 // 0x00b3d4d0
 int   __fastcall sGetSourceLevel(void* unused, int level);          // 0x00e4ee60 (level in EDX)
 void* FUN_00e4cce0_s00e7_b0a0(int id);                                        // 0x00e4cce0 LayerCatalog_GetEntry
 int   FUN_00e57340(void* p);                                       // 0x00e57340 cell age
@@ -2843,11 +2840,9 @@ extern "C" void  FUN_00e72530(void* p, int a, void* v);             // 0x00e7253
 extern "C" void  FUN_00e79320(void* self, int b, float f);          // 0x00e79320 sOnEatEater
 struct cTriggerMgr_s00e7_ce10 { };                 // 0x00ad7e40 thiscall
 struct cSPUILayout_s00e7_ce10 { };// 0x008105b0 thiscall
-extern "C" int* FUN_00e52910_s00e7_ce10(int handle);                          // 0x00e52910 resolve handle
 extern "C" void  FUN_00e57170_s00e7_ce10(int id, float v);                     // 0x00e57170 set
 extern "C" void  FUN_00e394f0(u32 id, void* a, void* b, void* c, void* d); // 0x00e394f0
 extern "C" void  FUN_00e5c8e0_s00e7_ce10(void* self);                          // 0x00e5c8e0 spawn
-extern "C" cTriggerMgr_s00e7_ce10* FUN_00b3d4d0_s00e7_ce10(void);                         // 0x00b3d4d0 GetTriggerMgr
 void FUN_00e7d070(int handle, int param_1, float param_2);          // 0x00e7d070 (EAX ABI)
 void FUN_00e7d760(void* self, int a, int b, float f);               // 0x00e7d760 (ESI/EDI ABI)
 // ---- items of slice s00e7ce10 end
@@ -7970,14 +7965,14 @@ void FUN_00e71520(char* cell, int param2, int* param3)
     cmd->flag70 = 0; cmd->flag74 = 0; cmd->flag78 = 0;
     cmd->x04 = 0; cmd->x08 = 0;
 
-    void* s = FUN_00e52910_s00e7_1520((int)ent);
+    void* s = FUN_00e52910((int)ent);
     int num;
     if (*(int*)s == 0x1001 || gspCellGame->mAvatarCellIndex == *(int*)cell) {
         int x = FUN_00e679e0(*(int*)(cell + 0xfc), *(int*)(cell + 0x100), *(int*)(cell + 0x104));
         num = *(int*)(x + 0x126c);
         if (n <= num) num = n;
     } else {
-        void* s2 = FUN_00e52910_s00e7_1520((int)ent);
+        void* s2 = FUN_00e52910((int)ent);
         num = *(int*)((char*)s2 + 0x5c);
         if (n <= num) num = n;
     }
@@ -9678,14 +9673,14 @@ void FUN_00e7a190(int* self, int* other, float dt)
 
         int id = *self;
         if (id == *(int*)(gCellGame + 0x51b0)) {
-            char* s1 = (char*)FUN_00e52910_s00e7_a190((int)other);
+            char* s1 = (char*)FUN_00e52910((int)other);
             float f = *(float*)(s1 + 0x1c);
             if (f == 0.0f) f = *(float*)(s1 + 0x18);
             if (*(int*)(gCellGame + 0x51b4) == 3) {
-                char* s2 = (char*)FUN_00e52910_s00e7_a190((int)other);
+                char* s2 = (char*)FUN_00e52910((int)other);
                 unsigned char b = *(unsigned char*)(s2 + 0x44);
                 int r  = FUN_00e67c40((int)self, (int)other);
-                char* s3 = (char*)FUN_00e52910_s00e7_a190((int)other);
+                char* s3 = (char*)FUN_00e52910((int)other);
                 FUN_00e6f800_s00e7_a190((int)self, *(int*)(gCellGame + 0x411c), dt, f,
                              *(int*)(s3 + 0x40), r, 1, (int)b);
                 return;
@@ -9700,7 +9695,7 @@ void FUN_00e7a190(int* self, int* other, float dt)
             return;
         }
 
-        void* ent = FUN_00e52910_s00e7_a190((int)other);
+        void* ent = FUN_00e52910((int)other);
         switch (*(int*)ent) {
         case 0x1001: FUN_00e71300(dt); break;
         case 0x1003: FUN_00e70650((int)self, dt); return;
@@ -10070,7 +10065,7 @@ bool FUN_00e7b280(void* m, float t)
 void FUN_00e7b410(int h, char b)
 {
     if (h == gspCellGame->mAvatarCellIndex) {
-        ((Screen*)GetTriggerMgr_s00e7_b0a0())->setModal(0);
+        ((Screen*)SP::TribeRelationshipManager())->setModal(0);
         B_s00e7_b0a0(gCellUI, 0x936) = 0;
         B_s00e7_b0a0(gCellGame, 0x51d8) = 1;
         B_s00e7_b0a0(gCellGame, 0x51d9) = b;
@@ -10669,7 +10664,7 @@ void FUN_00e7d760(void* self, int a, int b, float f)
     char ref[4];
     FUN_00743b50(ref);
     void* ent = (void*)FUN_00e4cc40(I(self, 0x108), ref);
-    int* e = FUN_00e52910_s00e7_ce10((int)ent);
+    int* e = (int*)FUN_00e52910((int)ent);
     switch (*e) {
     case 0x1006:
         FUN_00e79320(self, b, f);
@@ -10776,7 +10771,7 @@ void FUN_00e7d880(int* a1, int* a2, int a3)
     I(m, 4) = 0;
     B(m, 8) = 0;
     if (I(gCellGame, 0x411c) == *a2) {
-        ((Screen*)FUN_00b3d4d0_s00e7_ce10())->setModal(1);
+        ((Screen*)SP::TribeRelationshipManager())->setModal(1);
         B(gCellUI, 0x936) = 1;
         I(gCellGame, 0x5194) = h;
     }

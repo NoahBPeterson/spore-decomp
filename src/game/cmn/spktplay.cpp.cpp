@@ -6,6 +6,8 @@
 unsigned gStreamTable[32];
 
 #include "game/types.h"
+void FUN_01133460();  // 0x01133460
+void FUN_01133450();  // 0x01133450
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
@@ -15,8 +17,6 @@ extern unsigned char g_16e7c1c;   // 0x16e7c1c
 #define A32(a) (*(unsigned int*)(a))
 #define Ap(a)  (*(void**)(a))
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
-void  __cdecl Sub_1133450(void);                       // 0x1133450
-void  __cdecl Sub_1133460(void);                       // 0x1133460
 void  __cdecl Sub_11432a0(int a);                      // 0x11432a0
 void  __fastcall Sys16_Free(void* self, int pad, void* p, int z);   // 0x112c850
 // ---- items of slice s0113ec90 end
@@ -104,10 +104,10 @@ extern "C" int F_0113f720(int index) throw(...)
 extern "C" int F_0113f750(int index) throw(...)
 {
     if (g_16e7c1c == 0) return -10;
-    Sub_1133450();
+    FUN_01133450();
     unsigned* tbl = gStreamTable;
     tbl[index] = 0;
-    Sub_1133460();
+    FUN_01133460();
     return 0;
 }
 

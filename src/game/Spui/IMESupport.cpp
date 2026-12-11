@@ -8,6 +8,8 @@
 #include "EA/Text/LineLayout.h"
 #include <new>
 #include <intrin.h>
+struct VObj;
+void* FUN_005febd0(VObj*);  // 0x005febd0
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { struct TextStyle; } }
 namespace EA { namespace Text {
@@ -150,7 +152,6 @@ static inline uint32_t WLen(const wchar16* s)
 }
 
 extern "C" void* __cdecl StatusDisplay() throw(...);                          // 0x0067de40 locale manager
-extern "C" void* __cdecl FUN_005febd0(void* window);              // 0x005febd0 interface_cast<IWinTextEdit>
 struct RefHolder {
     void* mp;
     void Init(void* p);                                           // 0x00572660 IRefCountPtr::IRefCountPtr
@@ -579,7 +580,7 @@ bool IMEProxyS::Update()
         void* key = ((FPR0)VTOBJ(mgr)[0x14 / 4])(mgr);
         if (FUN_006ab760(key, g_ja_jp)) {
             RefHolder h;
-            h.Init(FUN_005febd0(focus));
+            h.Init(FUN_005febd0((VObj*)focus));
             if (h.mp) {
                 localFlag = (uint8_t)((FPCI)VTOBJ(h.mp)[0x48 / 4])(h.mp, 0x80);
                 ((FV0)VTOBJ(h.mp)[4 / 4])(h.mp);

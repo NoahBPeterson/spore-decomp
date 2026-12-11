@@ -35,6 +35,10 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+void* FUN_00ae2e40(void*, unsigned int*);  // 0x00ae2e40
+struct Owner;
+struct Src;
+void FUN_00ace070(Owner*, Src*);  // 0x00ace070
 struct RefObj3;
 struct cCityHall;
 namespace SP { class cTerrainSphere; }
@@ -307,7 +311,6 @@ extern "C" void* SP_StarManager();                              // 0x00b3d2a0
 extern "C" void* SP_TerraformingManager();                       // 0x00b3d430
 extern "C" void* FUN_0059aed0(void* out, void* vec, void* quat); // 0x0059aed0
 extern "C" void* FUN_00bd8750(void* out, void* pos);             // 0x00bd8750
-extern "C" int   FUN_00ae2e40(int* self, int* stream);           // 0x00ae2e40
 extern "C" int   EA_IO_WriteUint32(void* s, void* p, int n, int z); // 0x0093aa70
 extern "C" int   EA_IO_StreamWrite(void* s, void* p, int n);     // 0x0093a9a0
 extern "C" void  SP_GetPropertyAsKey(void* obj, int key, void* out3); // 0x006a1250
@@ -1462,7 +1465,6 @@ void FUN_00c99dc0(const Vector3* pos, uint32_t a, uint32_t b, int c);   // Creat
 int  FUN_00b9b090(const Vector3* pos, const uint32_t* ids, int count, uint32_t a, int b);
 void FUN_00b9aa10(const Vector3* pos, const uint32_t* ids, int count, uint32_t groupID);
 void FUN_00b9c830(PropertyList* list, const Vector3* pos, float radiusSq, uint32_t a, uint32_t b);
-void FUN_00ace070();
 struct SpawnRecord {                 // the small value kept per placed definition
     uint8_t mbFlag;                  // +0x0
     uint8_t mPad01[3];
@@ -2573,7 +2575,7 @@ int FUN_00b930c0(StreamAPI* self)
         int s2 = w2->GetStream();
         EA_IO_WriteUint32((void*)s2, &r->mField4, 1, 0);
 
-        FUN_00ae2e40((int*)self, (int*)(r->mNoun + 0x504));
+        FUN_00ae2e40((int*)self, (unsigned int*)((int*)(r->mNoun + 0x504)));
 
         StreamAPI* w3 = (StreamAPI*)self->GetSubStream();
         int s3 = w3->GetStream();
@@ -5150,7 +5152,7 @@ void FUN_00b9caa0(void)
         SpatialPtrVector sites;
         ((V_00d01790*)&sites)->f(placed);
         GameDataPtrVector& data = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                        (void*)FUN_00ace070, (void*)FUN_00b1e500,
+                                                        (void*)&FUN_00ace070, (void*)FUN_00b1e500,
                                                         0x036be27e)->mData;
         for (cGameData** it = data.mpBegin, **itEnd = data.mpEnd; it != itEnd; ++it) {
             cGameData* gd = *it;
@@ -5207,7 +5209,7 @@ void FUN_00b9caa0(void)
     uint32_t continent = planet->GetContinent(pos);
     continents.insert(continent);
     GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                                (void*)FUN_00ace070, (void*)FUN_00b1e500,
+                                                                (void*)&FUN_00ace070, (void*)FUN_00b1e500,
                                                                 0x036be27e)->mData;
     for (cGameData** it = sites.mpBegin, **itEnd = sites.mpEnd; it != itEnd; ++it) {
         cGameData* gd = *it;

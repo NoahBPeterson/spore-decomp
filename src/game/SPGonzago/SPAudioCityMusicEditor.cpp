@@ -18,6 +18,8 @@ using EA::COM::IRefCount;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct VObj;
+void* FUN_005ca960(VObj*);  // 0x005ca960
 namespace SP {
 namespace Audio {
 struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
@@ -467,7 +469,6 @@ extern "C" void* operator_new(u32 n, const char* tag, int a, int b, const char* 
 extern "C" void* memcpy(void* d, const void* s, u32 n);
 extern "C" void* memmove(void* d, const void* s, u32 n);
 extern "C" void  PlayEditorSound(u32 id, u32 a, float vol, int b);             // 0x00?? (EditorUtils)
-extern "C" IWinButton* InterfaceCastButton(void* p);                          // 0x005ca960
 extern const u32 DAT_01487198[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };        // editor sound ids
 // ---- items of slice s00ea0910 end
 
@@ -841,7 +842,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                 bool ok = mpPlayer->SelectInstrument(which) != 0;
                 if (!ok) {
                     PulseAt(1)->SetWindow(0);
-                    IWinButton* button = InterfaceCastButton(msg->mpObject);
+                    IWinButton* button = (IWinButton*)FUN_005ca960((VObj*)msg->mpObject);
                     button->b28(4, 0);
                 } else {
                     ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
@@ -859,7 +860,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                     PulseAt(idx + 2)->SetWindow(msg->mpObject);
                     if (flag != 0) {
                         IWinNode* w = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x41914e9, 1));
-                        IWinButton* button = InterfaceCastButton(w->vf0(flag, 0));
+                        IWinButton* button = (IWinButton*)FUN_005ca960((VObj*)(w->vf0(flag, 0)));
                         button->b28(4, 0);
                         ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                         return 0;
@@ -879,7 +880,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                     return 1;
                 }
                 PulseAt(0)->SetWindow(0);
-                IWinButton* button = InterfaceCastButton(msg->mpObject);
+                IWinButton* button = (IWinButton*)FUN_005ca960((VObj*)msg->mpObject);
                 button->b28(4, 0);
                 ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                 return 0;

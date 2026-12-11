@@ -48,6 +48,13 @@ using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class INameGenerator; }
+namespace SP { SP::INameGenerator* NameGenerator(); }  // 0x004010a0
+struct tGameDataVectorT;
+tGameDataVectorT* FUN_00b21080();  // 0x00b21080
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 struct Node00d0c930;
 struct cCityHall;
 struct cSPPlayerInventory;
@@ -319,7 +326,6 @@ struct CTerraforming {
     char __thiscall IsEnabled();                          // 0x00bbe5c0
 };
 void* __cdecl FUN_01021230();                     // 0x01021230
-int   __cdecl FUN_01021090();                     // 0x01021090
 void* __stdcall FUN_00b3d2a0(void* which);        // 0x00b3d2a0  SP::StarManager
 void* __stdcall FUN_00b3d430(void* which);        // 0x00b3d430  SP::TerraformingManager
 char  __cdecl FUN_00c6fe50(void* p);              // 0x00c6fe50
@@ -1354,10 +1360,8 @@ extern uint32_t g_ufoMessageKey;       // 0x019d6324
 extern float g_kRealZero;           // 0x01485378
 extern "C" void __cdecl CreateGameDataVector() throw(...);           // 0x00cd7d10
 extern "C" void __cdecl Fn_00d3d420() throw(...);           // 0x00d3d420
-void __cdecl FUN_00acdff0();           // 0x00acdff0
 void __cdecl FUN_00ad48b0();           // 0x00ad48b0
 void __cdecl FUN_00b1e500();           // 0x00b1e500
-void __cdecl FUN_00b21080();           // 0x00b21080
 void __cdecl FUN_00b236c0();           // 0x00b236c0
 void __cdecl FUN_00ae7060();           // 0x00ae7060 VecT_clear_cb
 void __cdecl FUN_00ae7080();           // 0x00ae7080 CollectSubsystemA
@@ -1718,7 +1722,6 @@ class tMessageThing {
 public:
     void  FUN_01065d20();           // 0x01065d20
 };
-tMessageThing* __cdecl FUN_010666a0_s00ff_b180();  // 0x010666a0
 class tTickHook {
 public:
     void FUN_00e0df70(cSimGameData* pNoun, void* pValue);   // 0x00e0df70
@@ -2175,7 +2178,6 @@ cPlanetModel_s00ff_6a50* PlanetModel_s00ff_6a50();                              
 IMessageServer* MessageServer();                             // 0x0067dcc0
 IBehaviorManager* BehaviorManager();                         // 0x00b3d260
 cPlanet* GetActivePlanet_s00ff_6a50();                                  // 0x01021260
-cLocaleManager* LocaleManager();                             // 0x004010a0
 const EA::ResourceMan::Key* GetColorKey(int colorID);                 // 0x00b6f0c0
 cCity_s00ff_6a50* CreateCity(const Vector3* pos, const char16* name);   // 0x00bd9d70
 void GetCityLimits(int maxSize, int* a, int* b, int* c, int* d, int* e);  // 0x00ff5330
@@ -2229,7 +2231,7 @@ int __cdecl FUN_00ff5930(void* param_1)
     if (((CC8b560*)FUN_01021230())->IsSomething() == 0) {
         if (((SimCivObject_c7_s00b8_dab0*)param_1)->GetRecordType() == 5) {
             CAvatar* avatarMgr = (CAvatar*)nounMgr;
-            if (((SP::cGameNounManager*)avatarMgr)->GetAvatar() != (void*)FUN_01021090()) {
+            if (((SP::cGameNounManager*)avatarMgr)->GetAvatar() != (void*)SP::GetPlayerEmpireID()) {
                 void* starMgr = FUN_00b3d2a0(((SP::cGameNounManager*)avatarMgr)->GetAvatar());
                 void* empire = ((CStarManager*)starMgr)->GetEmpireByID();
                 void* starMgr2 = FUN_00b3d2a0(empire);
@@ -2805,7 +2807,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
         if (pos != kZeroVector) {
             string16 cityName;
             if (data->GetName().empty())
-                cityName = LocaleManager()->GetText(0x58f4c251).c_str();
+                cityName = ((cLocaleManager*)SP::NameGenerator())->GetText(0x58f4c251).c_str();
             else
                 cityName = data->GetName();
 
@@ -3204,7 +3206,7 @@ void cSPSimPlanetHighLOD_s00ff_8460::SpawnRallyChargeup(void* pTarget, float* pP
 // @ 0x00ff9070
 void FUN_00ff9070(void)
 {    cGameNounManager_s00ff_8460* mgr = (cGameNounManager_s00ff_8460*)SP_NounManager();
-    GameDataList* v = mgr->GetGameDataVector((void*)FUN_00b21080, (void*)Fn_00d3d420,
+    GameDataList* v = mgr->GetGameDataVector((void*)&FUN_00b21080, (void*)Fn_00d3d420,
                                              (void*)FUN_00b236c0, (void*)FUN_00b1e500,
                                              (void*)0x018c816a);
     GameDataRange* r1 = &v->mRange;
@@ -3273,7 +3275,7 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
     cSpeciesProfile_s00ff_9100* pProfile = ((cSpeciesProfile_s00ff_9100*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)pSpecies)->GetAvatarProfile());
     cGameNounManager_s00ff_8460* pNouns = (cGameNounManager_s00ff_8460*)FUN_00b3d300();
     GameDataList* pVector = pNouns->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                      (void*)FUN_00acdff0, (void*)FUN_00b1e500,
+                                                      (void*)&FUN_00acdff0, (void*)FUN_00b1e500,
                                                       (void*)0x018c43e8);
     GameDataRange* pRange = &pVector->mRange;
     bool bEmpty = pRange->mpBegin == pRange->mpEnd;
@@ -3291,7 +3293,7 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
     ((cCommunityEditor*)pPlayer)->ReduceCitiesOnPlanet((cCity_s00bf_4170*)((cCity_s00bf_4170*)pCity));
 
     pCity->FUN_00be8680(pPosition, 0.0f, 0, 0, 1, 0, 0xfd701f6f, 0, pParams, 0);
-    int empireId = FUN_01021090();
+    int empireId = SP::GetPlayerEmpireID();
     pCity->v48((u32)empireId);
     ((ILaneObject*)pCity)->UpdateZone(false);
 
@@ -3822,12 +3824,12 @@ void cSPSimPlanetHighLOD_s00ff_b180::SolarSystemUpdateNPC_UFOs(uint32_t nElapsed
         ++pCur;
     }
 
-    tTickHook* pTickHook = (tTickHook*)((MinimapHost_s0106_7e60*)FUN_010666a0_s00ff_b180())->GetPanel();
+    tTickHook* pTickHook = (tTickHook*)((MinimapHost_s0106_7e60*)FUN_010666a0())->GetPanel();
 
     if (mp2c == 0)
     {
         tGameDataList* pUFOs = NounManager_s00ff_b180()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                               (void*)FUN_00acdff0, (void*)FUN_00b1e500,
+                                                               (void*)&FUN_00acdff0, (void*)FUN_00b1e500,
                                                                g_nounListPlanet);
         void** pBegin = pUFOs->mData.mpBegin;
         void** pLast = pUFOs->mData.mpEnd;
@@ -3993,7 +3995,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::CheckForCityDestruction()
     int32_t nEmpire = -1;
     cGameNounManager_s00ff_b180* pManager = NounManager_s00ff_b180();
     tGameDataList* pList = pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                       (void*)FUN_00acdff0, (void*)FUN_00b1e500,
+                                                       (void*)&FUN_00acdff0, (void*)FUN_00b1e500,
                                                        g_nounListPlanet);
     tPtrVector* pNouns = &pList->mData;
     int32_t nCount = (int32_t)(pNouns->mpEnd - pNouns->mpBegin);
@@ -4047,7 +4049,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::CheckForCityDestruction()
             if (pCity->mf220 > g_kRealZero)
             {
                 tGameDataList* pList2 = pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                                    (void*)FUN_00acdff0, (void*)FUN_00b1e500,
+                                                                    (void*)&FUN_00acdff0, (void*)FUN_00b1e500,
                                                                     g_nounListPlanet);
                 tPtrVector* pNouns2 = &pList2->mData;
                 int32_t nCount2 = (int32_t)(pNouns2->mpEnd - pNouns2->mpBegin);
@@ -4089,7 +4091,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::OnTick(uint32_t nTimeLo, uint32_t nTimeHi)
     void* pEmpire = ((CPlanet*)pPlanet)->FUN_00c71e30();
     if (pEmpire != 0 && pEmpire != SP::GetPlayerEmpire())
     {
-        NounManager_s00ff_b180()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00acdff0,
+        NounManager_s00ff_b180()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00acdff0,
                                          (void*)FUN_00b1e500, g_nounListPlanet);
     }
 

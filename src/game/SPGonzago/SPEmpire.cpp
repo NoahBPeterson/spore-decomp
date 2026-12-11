@@ -19,6 +19,11 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct VObj3;
+struct VSink;
+bool FUN_00bf26b0(VSink*, VObj3**);  // 0x00bf26b0
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
     int Get();  // 0x00885c90
 };
@@ -3389,7 +3394,6 @@ void cEmpire_s0106_4990::Show_01065900(int arg)
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Row0_00694c10();
-void Row0_00694c80();
 extern "C" void FUN_00ac87f0();
 extern "C" void FUN_00ac87c0();
 extern "C" void WriteUint8_00bb9d00();
@@ -3398,7 +3402,6 @@ extern "C" void ReadKey_00ae3430();
 extern "C" void ReadKey_00ae3430();
 extern "C" void FUN_00b6f550();
 extern "C" void FUN_00bca960();
-void Row11_00bf26b0();
 void Row12_00c32a40();
 void Row12_00c31c80();
 void Row13_00befb00();
@@ -3431,7 +3434,7 @@ void InitEmpireAttributes()
 {
     {
         Attribute a("mEmpireName", 0x03477139, 0x3c,
-                  (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10,
+                  (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&FUN_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10,
                   (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4);
         *(Attribute*)&cEmpire_sAttributes[0] = a;
     }
@@ -3497,7 +3500,7 @@ void InitEmpireAttributes()
     }
     {
         Attribute a("mCityMusic", 0x042a0f35, 0x104,
-                  (Simulator::ReadFunction_t)&Row11_00bf26b0, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer,
+                  (Simulator::ReadFunction_t)&FUN_00bf26b0, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer,
                   (Simulator::ValidateFunction_t)&FUN_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cEmpire_sAttributes[11] = a;
     }

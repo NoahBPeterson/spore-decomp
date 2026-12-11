@@ -40,6 +40,8 @@ using SP::cSpeciesProfile;
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct VObj;
+void* FUN_00b676e0(VObj*);  // 0x00b676e0
 struct EStr;
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 class Key;
@@ -1534,7 +1536,6 @@ UniCtx* GetUniverseContext();                                   // 0x01021080
 Planet* GetActivePlanet();                                      // 0x01021260
 Herd* GetDesiredAvatarHerd(bool b);                             // 0x00D40B40
 VObj*   CastB033(VObj* obj);                                    // 0x00B67740
-VObj*   CastEE02(VObj* obj);                                    // 0x00B676E0
 VObj*   CastE9CB(VObj* obj);                                    // 0x00B67720
 Creature* CastB92(VObj* obj);                                   // 0x00B1FC00
 Named*  CastEE9B(VObj* obj);                                    // 0x00AC86D0
@@ -2214,7 +2215,6 @@ struct Mgr_s00b6_94a0 {
 Mgr_s00b6_94a0* g_pMgr_s00b6_94a0;                                // 0x01687348
 void*  __cdecl FUN_00b3d230();              // 0x00b3d230
 struct Checkable { unsigned char Check(); };// 0x00b5ca60
-void*  __cdecl WindowManager();             // 0x0067caa0
 int    __cdecl GetRecorderState();          // 0x00435e90
 void   __cdecl KillSetiEffects(uint32_t id, int state);   // 0x00435ed0
 int    __cdecl FUN_00b67c70(IV_s00b6_94a0* o);         // 0x00b67c70
@@ -4394,7 +4394,7 @@ extern "C" void FUN_00b69990(IV_s00b6_94a0* o) throw(...)
     if (st == 1 || st == 2) return;
     Checkable* c = (Checkable*)FUN_00b3d230();
     if (c->Check()) {
-        IV_s00b6_94a0* wm = (IV_s00b6_94a0*)WindowManager();
+        IV_s00b6_94a0* wm = (IV_s00b6_94a0*)SP::WindowManager();
         IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int))VT(wm, 0x48))(wm, 1);
         if (SP::GetCurrentGameMode() != SP::kTribeMode && SP::GetCurrentGameMode() != SP::kCreatureMode)
             return;
@@ -5121,7 +5121,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
             break;
 
         case 0xee02c7:
-            x = CastEE02(obj)->GetNamed();
+            x = ((VObj*)FUN_00b676e0(obj))->GetNamed();
             break;
 
         case 0x116d858:

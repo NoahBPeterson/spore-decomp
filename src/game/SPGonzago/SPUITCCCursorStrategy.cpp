@@ -19,6 +19,8 @@ using SP::cCombatant;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct VObjQ;
+bool FUN_00b18740(VObjQ*);  // 0x00b18740
 struct cCommunity_s00fe_2ec0;
 struct ISimTicker_s0080_1400 {  // defined in Spui/SmallFunctions.cpp
     bool SmoothTickToggle();  // 0x00801400
@@ -49,7 +51,6 @@ bool cSPPieMenu_ContainsWindow(void*);  // 0x00b7c870
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { class cGameNounManager; }
 namespace SP {
-cGameNounManager* NounManager();  // 0x00b3d300
 }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
@@ -196,7 +197,6 @@ void*         __cdecl GetObjectInfo(cGameObject* obj);            // 0x00AE6740
 void          __cdecl GetActivePlanet();                          // 0x01021260
 bool __cdecl IsPieMenuOpen();                                     // 0x00B7C780
 bool __cdecl IsCreature(cGameObject* obj);                        // 0x00B188B0
-bool __cdecl IsTribe(cGameObject* obj);                           // 0x00B18740
 bool __cdecl IsTribeMember(cGameObject* obj);                     // 0x00B18760
 bool __cdecl IsCity(cGameObject* obj);                            // 0x00B187B0
 bool __cdecl IsVehicle(cGameObject* obj);                         // 0x00B18790
@@ -426,7 +426,6 @@ struct cCivModeStrategy {
 cCivModeStrategy* __cdecl CivModeStrategy();                      // 0x00CF74C0
 struct cGameNounManager {
 };
-cGameNounManager* __cdecl NounManager();                          // 0x00B3D300
 struct cCityInfo { bool IsArrowHidden(int); };                    // 0x00BDC4A0
 struct cPlanetModel { void UpdateTerrainPoint(Vector3* pos); };   // 0x00B88590
 cPlanetModel* __cdecl PlanetModel();                              // 0x00B3D350
@@ -460,7 +459,7 @@ static __declspec(noinline) void ShowObjectRollover(cGameObject* obj)
     if (GetCurrentGameMode() == kGameCiv) {
         if (IsCreature(obj))
             return;
-        if (IsTribe(obj) && !IsTribeMember(obj))
+        if (FUN_00b18740((VObjQ*)obj) && !IsTribeMember(obj))
             return;
         if (IsCity(obj) || IsVehicle(obj) || IsBuilding(obj))
             return;
@@ -650,7 +649,6 @@ void cSPUITCCCursorStrategy_s00cc_dd70::RegisterCursors()
 bool __cdecl FUN_00b673c0(void* pObject);   // 0x00b673c0
 bool __cdecl FUN_00b7c780();                // 0x00b7c780
 bool __cdecl FUN_00b188b0(void* pObject);   // 0x00b188b0 KindIsActive
-bool __cdecl FUN_00b18740(void* pObject);   // 0x00b18740 IsDestroyedCheck
 bool __cdecl FUN_00b18760(void* pObject);   // 0x00b18760 creature tag
 bool __cdecl FUN_00b187b0(void* pObject);   // 0x00b187b0
 bool __cdecl FUN_00b18790(void* pObject);   // 0x00b18790
@@ -671,7 +669,7 @@ void HandleAssetSwatchObject(void* pObject)
     if (GetCurrentGameMode() == kGameCiv) {
         if (FUN_00b188b0(pObject))
             return;
-        if (FUN_00b18740(pObject) && !FUN_00b18760(pObject))
+        if (FUN_00b18740((VObjQ*)pObject) && !FUN_00b18760(pObject))
             return;
         if (FUN_00b187b0(pObject))
             return;
@@ -853,7 +851,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 cCity* city = (cCity*)cityHall->GetOwner();
                 if (city) {
                     if (!mpCityRollover->mbVisible) {
-                        cCityInfo* info = (cCityInfo*)((cGameNounManager_s00b2_5c30*)NounManager())->FUN_00b25c30();
+                        cCityInfo* info = (cCityInfo*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30();
                         if (info)
                             mbCityHallArrowWasHidden = info->IsArrowHidden(0);
                     }
@@ -896,7 +894,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     Vector3 pos = commodity->mSpatial.GetPosition();
                     int nodeOwner = commodity->GetPoliticalID();
                     int playerID = -1;
-                    cCivilization* civ = ((SP::cGameNounManager*)NounManager())->GetPlayerCivilization();
+                    cCivilization* civ = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
                     if (civ)
                         playerID = civ->GetPoliticalID();
                     bool unclaimed = nodeOwner == -1;

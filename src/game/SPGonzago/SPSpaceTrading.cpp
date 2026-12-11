@@ -35,6 +35,8 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+void* FUN_00ae2e40(void*, unsigned int*);  // 0x00ae2e40
 class Key;
 struct cSPPlayerInventory;
 namespace SP {
@@ -101,7 +103,6 @@ namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned in
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace SP { class cEmpire; }
-namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 void operator delete[](void*);  // 0x00f47380
 struct T12;
@@ -1186,9 +1187,7 @@ void* SpaceGameGet_s0103_a480();                                                
 void* StarManager_s0103_a480();                                                           // 0x00b3d2a0
 void* NounManager();                                                           // 0x00b3d300
 void* PlanetModel();                                                           // 0x00b3d350
-void* GetPlayerEmpire();                                                       // 0x01021300
 void* RBTreeIncrement(void* node);                                             // 0x00921580
-void  FUN_00ae2e40(void* a, void* b);                                          // 0x00ae2e40
 void  FUN_00c731a0(int a, int b, int c, int d, int e, int f, int g, int h, int i);  // 0x00c731a0
 void  FUN_00c731a0(int a, int b, int c);                                       // 3-arg form (0x00c731a0)
 void  FUN_00c731a0(int a, int b, int c, int d);                                // 4-arg form (0x00c731a0)
@@ -2605,7 +2604,7 @@ int SPTrading::handleMessage(int msg, void* arg)
     if (msg < 0x4445d43 || msg > 0x4445d44) return 0;
     int a = *(int*)((char*)arg + 0x10);
     int b = *(int*)((char*)arg + 8);
-    int player = (int)GetPlayerEmpire();
+    int player = (int)SP::GetPlayerEmpire();
     int target;
     if (b == player) target = a;
     else if (a == player) target = b;
@@ -2683,8 +2682,8 @@ void Trading34::addRareCommodity(void* p2)
     if (SP::GetCurrentGameMode() != SP::kSpaceMode) return;
     if (*(int*)((char*)p2 + 0x28) <= 1) return;
     if (((cNoun_s00b8_d970*)p2)->FUN_00b8d970()) return;
-    if (GetPlayerEmpire() == 0) return;
-    int e1 = ((Empire*)GetPlayerEmpire())->f_c30c60();
+    if (SP::GetPlayerEmpire() == 0) return;
+    int e1 = ((Empire*)SP::GetPlayerEmpire())->f_c30c60();
     if ((int)((RareNoun*)p2)->f_b8de30() == e1) return;
     if (!FUN_0103a930((int*)((char*)this + 0x34))) return;
     IUnk* local = 0;
@@ -2859,7 +2858,7 @@ void FUN_0103b100(void* stream, void* map)
     int lookahead = *(int*)((char*)map + 8);
     void* const end = (void*)((char*)map + 4);
     while ((void*)node != end) {
-        FUN_00ae2e40(stream, (void*)(node + 0x10));
+        FUN_00ae2e40(stream, (unsigned int*)((node + 0x10)));
         ((V1c*)stream)->v1c();
         int v = *(int*)(node + 0x1c);
         void* s2 = ((V20*)stream)->v20();

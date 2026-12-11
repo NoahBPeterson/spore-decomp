@@ -66,6 +66,7 @@ using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+unsigned int FUN_00922920();  // 0x00922920
 struct RefObj;
 struct node_0068fb70;
 struct node_00a1b6c0;
@@ -1134,7 +1135,6 @@ struct ThreadParams {
     const char* name;
     ThreadParams();                                              // 0x00922900
 };
-unsigned GetDefaultAffinity();                                   // 0x00922920
 struct Cond {
     char pad[0x60];
     int Wait(Mutex_s00a2_4e10* m, const char* name);                        // 0x00921f80
@@ -6608,7 +6608,7 @@ bool System_s00a2_4e10::Init()
     mbExitThread = false;
     mStarted = 0;
     Cond* cond = &mCondInit;
-    unsigned aff = GetDefaultAffinity();
+    unsigned aff = FUN_00922920();
     mTickThread.Begin((void*)&WorkerThread, cond, &tp, aff);
     while (mStarted == 0) {
         if (cond->Wait(&mMutex, g_lockName) != 0) break;

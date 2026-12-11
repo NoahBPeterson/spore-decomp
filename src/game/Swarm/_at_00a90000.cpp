@@ -3,13 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00a89680();
 extern "C" void FUN_00a8bf10();
 extern "C" void FUN_00a8cc00();
 extern "C" void FUN_00a93880();
-extern "C" void FUN_00a94fb0();
-extern "C" void FUN_00a954b0();
-extern "C" void FUN_00a95d30();
 extern "C" void FUN_00a96520();
 extern "C" char g_13ef094[];
 extern "C" char g_13f21d4[];
@@ -38,6 +34,25 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
+struct Effect;
+struct VertexSink;
+void WriteParticleQuads(Effect*, VertexSink*, unsigned char const*);  // 0x00a95d30
+class cITextureParticleRenderer_s00a9_54b0;
+struct cParticlesEffect_s00a9_54b0;
+void Stream_Quad(cParticlesEffect_s00a9_54b0*, cITextureParticleRenderer_s00a9_54b0*, unsigned char*);  // 0x00a954b0
+struct cITextureParticleRenderer;
+struct cParticlesEffect;
+void StreamTrail(cParticlesEffect*, cITextureParticleRenderer*, unsigned char const*);  // 0x00a94fb0
+namespace EA { namespace Swarm { struct cDistributeDescription; } }
+namespace EA { namespace Swarm { struct cResourceCollector; } }
+namespace EA { namespace Swarm { struct cResourceRecord; } }
+namespace EA { namespace Swarm { int CollectSamples(EA::Swarm::cResourceCollector*, EA::Swarm::cDistributeDescription*, EA::Swarm::cResourceRecord*, int); } }  // 0x00a89680
+struct HKeyVec;
+struct HState;
+struct HXform;
+struct V3;
+bool SnapParticleToPath(HState*, float, HKeyVec*, V3*, V3*, HXform*);  // 0x00a79f60
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct O_007d4590;
 namespace EA { namespace Swarm { class cIComponent; } }
 namespace EA { namespace Swarm { struct cEffectParams; } }
@@ -56,7 +71,6 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::Random::RandomLinearCongruential;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
 extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour bases
 
 // ---- items of slice s00a92d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -65,7 +79,6 @@ typedef uint8_t  u8;
 typedef uint16_t u16;
 struct FloatVec  { float*    mpBegin; float*    mpEnd; float*    mpCapacity; u32 mAlloc[2]; };
 struct Vec3Vec   { Vector3*  mpBegin; Vector3*  mpEnd; Vector3*  mpCapacity; u32 mAlloc[2]; };
-extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
 extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour bases
 struct FloatVecGrow : FloatVec {
     void Grow(float* at, const float& value);        // 0x00455660
@@ -96,7 +109,7 @@ static inline void PushBackVec3(Vec3Vec& v, const Vector3& value) {
 struct AllocHeader { int mOwnsBlock; };
 static inline void FreeVecBuffer(void* p) {
     if (p && ((AllocHeader*)p)[-1].mOwnsBlock != 0)
-        operator_delete(p);
+        operator delete[](p);
 }
 struct MeshStreamerTable {
     void* mpRegister;                                 // +0x00
@@ -195,7 +208,6 @@ extern "C" void __cdecl ReadVec3Vec(void* io, void* dst) throw(...);            
 extern "C" void __cdecl FUN_00a85b00(void* io, void* dst) throw(...);                 // 0x00a85b00 ret-c
 void __cdecl FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0 ret-c
 float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 float10 ret-c
-void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 operator delete
 struct MatCtor { void FUN_0041cb40(void* src); };
 struct TransformOps { void* FUN_00537dc0(void* src); };
 #define VS(obj, off) (*(void**)(*(char**)(obj) + (off)))
@@ -806,7 +818,6 @@ struct SwarmDesc                       // the 0x34-byte object built by (0x00a98
 
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char g_str_Swarm[];             // 0x013f1fdc
-extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
 extern void* g_vtbl_LightEffectSub;  // 0x01458848
 extern void Sub_ReadInt32(void* stream, void* out, int a, int b);  // 0x93a780
 extern void Sub_ReadInt8(void* stream, void* out, int n);          // 0x93a6c0
@@ -1017,7 +1028,6 @@ void ClearVec::Clear()
 // ---- items of slice s00a99640 end
 
 // ---- items of slice s00a9a630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl operator_delete__(void* p);                         // 0xf47380
 extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);             // 0x7cdbe0
 float gQuarterPi = 0.785398185f;   // 0x01565424 angle scale constant
 extern "C" float DAT_01678ffc = 0.0f;      // angle divisor constant
@@ -1353,7 +1363,6 @@ void __cdecl FUN_00a798d0(float* pos, float dt, PathView* path, float speed, Xfo
 // ---- items of slice s00a9ce00 end
 
 // ---- items of slice s00a9dc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" bool FUN_00a79f60(void* a1, float dt, void* a3, const float* a4, const float* a5, void* a6); // 0x00a79f60
 typedef unsigned int uint32;
 struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
@@ -1686,7 +1695,7 @@ void RegisterMeshStreamers2(bool)
     gMeshStreamerTable.mpRegister = (void*)FUN_00a8bf10;
     gMeshStreamerTable.mpCreate   = (void*)FUN_00a8cc00;
     gMeshStreamerTable.mpField0c  = (void*)FUN_00a93880;
-    gMeshStreamerTable.mpField14  = (void*)FUN_00a89680;
+    gMeshStreamerTable.mpField14  = (void*)&EA::Swarm::CollectSamples;
     gMeshStreamerTable.mField18   = 3;
     gMeshStreamerTable.mField1c   = 4;
 }
@@ -2164,7 +2173,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a947b0(unsigned char freeIt)
     vp[1] = g_13f21d4;
     vp[2] = g_13ef094;
     if (freeIt & 1) {
-        FUN_00f47380(this);
+        operator delete[](this);
     }
     return this;
 }
@@ -2627,9 +2636,9 @@ void __cdecl RegisterSwarmVtables(char enable)
     if (enable) {
         MemZero(gpSwarmVtbl, 0, 0x80);
         gpSwarmVtbl[0] = (ParticleFormatHook)FUN_00a96520;
-        gpSwarmVtbl[1] = (ParticleFormatHook)FUN_00a94fb0;
-        gpSwarmVtbl[2] = (ParticleFormatHook)FUN_00a954b0;
-        gpSwarmVtbl[3] = (ParticleFormatHook)FUN_00a95d30;
+        gpSwarmVtbl[1] = (ParticleFormatHook)(void (__cdecl*)())&StreamTrail;
+        gpSwarmVtbl[2] = (ParticleFormatHook)(void (__cdecl*)())&Stream_Quad;
+        gpSwarmVtbl[3] = (ParticleFormatHook)(void (__cdecl*)())&WriteParticleQuads;
     }
 }
 
@@ -2875,12 +2884,12 @@ void* EffectObjA::Destroy(char freeSelf)
 {
 	int begin = mnBegin;
 	if (mnEnd - begin > 1 && begin != 0)
-		operator_delete((void*)begin);
+		operator delete[]((void*)begin);
 
 	mpVtbl = (void*)vtable_IEvent;
 
 	if ((freeSelf & 1) != 0)
-		operator_delete(this);
+		operator delete[](this);
 	return this;
 }
 
@@ -2957,7 +2966,7 @@ void LightEffectSub_Read(void* stream, int n, LightEffectSub* self)
 // @ 0x00a990d0
 LightEffectSub* LightEffectSub_CreateAndRead(void* stream, int n)
 {
-    unsigned char* p = (unsigned char*)EAAllocate(0x58, g_str_Swarm, 0, 0, 0, 0);
+    unsigned char* p = (unsigned char*)operator new[](0x58, (char const*)g_str_Swarm, 0, 0, 0, 0);
     unsigned char* sub = 0;
     if (p) {
         *(volatile int*)(p + 0x04)   = 0;
@@ -3076,12 +3085,12 @@ void Elem1CVec::insert(Elem1C* pos, unsigned int n, const Elem1C* v)
         if (oldN == 0) newCap = 1;
         unsigned int want = oldN + n;
         if (newCap <= want) newCap = want;
-        Elem1C* mem = newCap ? (Elem1C*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, (int)kEastlAllocFile, 0xd1) : 0;
+        Elem1C* mem = newCap ? (Elem1C*)operator new[](newCap * 0x1c, (char const*)("EASTL"), 0, 0, (char const*)((int)kEastlAllocFile), 0xd1) : 0;
         Elem1C* q = Elem1C_copy_range(mpBegin, pos, mem);
         Elem1C_fill(q, n, v);
         Elem1C* r = Elem1C_copy_range(pos, mpEnd, q + n);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = mem;
         mpEnd = r;
         mpCapacity = mem + newCap;
@@ -3298,7 +3307,7 @@ void cElemVec::Insert(cElem* pos, const cElem* v)
             goto have;
         }
     }
-    buf = (cElem*)EAAllocate((unsigned)(n * 0x1c), "EASTL", 0xd1, 0, 0,
+    buf = (cElem*)operator new[]((unsigned)(n * 0x1c), (char const*)("EASTL"), 0xd1, 0, 0,
                              (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h");
 have:
     cElem* p = FUN_00a99190(m_begin, pos, buf);
@@ -3306,7 +3315,7 @@ have:
         *p = *v;
     cElem* ne = FUN_00a99190(pos, m_end, (cElem*)((char*)p + 0x1c));
     if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
-        operator_delete__((char*)m_begin - 4);
+        operator delete[]((char*)m_begin - 4);
     m_end = ne;
     m_begin = buf;
     m_cap = (cElem*)((char*)buf + n * 0x1c);
@@ -3892,7 +3901,7 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
         box[1] = (*(float*)(d + 0x5c) + *(float*)(d + 0x50)) * 0.5f;
         box[2] = (*(float*)(d + 0x60) + *(float*)(d + 0x54)) * 0.5f;
 
-        if (!FUN_00a79f60(path, dt, target, box, size, self + 0x30))
+        if (!SnapParticleToPath((HState*)path, dt, (HKeyVec*)target, (V3*)box, (V3*)size, (HXform*)(self + 0x30)))
             return false;
 
         char* d2 = *(char**)(self + 0xc);

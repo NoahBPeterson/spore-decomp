@@ -34,6 +34,9 @@ extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);               // SP
 #include <string.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct VObj3;
+struct VSink;
+bool FUN_00c87630(VSink*, VObj3**);  // 0x00c87630
 struct O_00572620;
 struct cSPPlayerInventory;
 struct P_00572620 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -442,7 +445,6 @@ class cSpaceInventoryItem;
 struct RawPtrVec;
 extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
 bool WriteItemList(void* pStream, RawPtrVec* pItems);                // 0x00c875f0
-void FUN_00c87630();
 void FUN_00c87c00();
 void FUN_00c87f80();
 void FUN_00c95780();

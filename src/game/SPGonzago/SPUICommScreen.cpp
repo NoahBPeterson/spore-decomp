@@ -31,6 +31,11 @@ extern "C" char g_1667bae[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { class INameGenerator; }
+namespace SP { SP::INameGenerator* NameGenerator(); }  // 0x004010a0
+struct Owner;
+struct Src;
+void FUN_00ad48b0(Owner*, Src*);  // 0x00ad48b0
 struct TrayData;
 struct cSPPlayerInventory;
 struct list_0075f3f0 {  // defined in SPEngine/SmallFunctions.cpp
@@ -1041,7 +1046,6 @@ cRelationshipManager* RelationshipManager_s00dd_3ed0();                // 0x00b3
 cGameNounManager* GetNounManager();                         // 0x00b3d300
 void FUN_00cd7d10();                                        // 0x00cd7d10
 void FUN_00d3d420();                                        // 0x00d3d420
-void FUN_00ad48b0();                                        // 0x00ad48b0
 void FUN_00b1e500();                                        // 0x00b1e500
 static float SubFloat(void* pSub)
 {
@@ -1163,7 +1167,6 @@ cTuning* __cdecl SpaceEconomyTuning(void* economyKey, int mode);   // 0x0102f810
 struct cTokenTranslator { uint32_t pad[3]; void* mpStar; };        // +0xc
 extern "C" cTokenTranslator* g_16e0d08;                        // 0x016e0d08
 struct INameLocale { string16 GetText(uint32_t id); };             // 0x005ecf80
-INameLocale* __cdecl LocaleManager();                              // 0x004010a0
 struct IAudioSystem { PV8_s00dd_4b20 virtual int GetPatch(); };               // slot 8 (+0x20)
 IAudioSystem* __cdecl GetSystemAT();                               // 0x00a206f0
 void __cdecl SetImageFromKey(IWindow_s00dd_4b20* w, const ResourceKey& key);  // 0x00e2f5c0
@@ -2849,7 +2852,7 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
         name = emp->GetEmpireName()->mpBegin;
     } else {
         if (mTitle == L"") {
-            string16 tmp = LocaleManager()->GetText(0x51aa76bb);
+            string16 tmp = ((INameLocale*)SP::NameGenerator())->GetText(0x51aa76bb);
             mTitle = tmp;
         }
         name = mTitle.mpBegin;

@@ -41,6 +41,8 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct VObj;
+void* FUN_00b67700(VObj*);  // 0x00b67700
 class cSpatialObject;
 struct TradeInfo;
 namespace SP { class cTerrainSphere; }
@@ -2378,7 +2380,6 @@ public:
     void SetTargetPlanet(cPlanetRecord_s0105_93e0* planet);                    // 0x00c47180
     void SetRallyPoint(Vector3_s0105_93e0 position);                           // 0x00c5b3a0
 };
-cRaidEvent* CastToRaidEvent(void* mission);                         // 0x00b67700
 class cGameDataOwner {
 public:
 };
@@ -4730,7 +4731,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
         ((UFO*)pMember)->func3daa0((float)sqrt(position.x * position.x + (position.y * position.y + position.z * position.z)));
         pMember->MoveTo(position);
     } else if (pTool->GetToolID() == kToolRaiderRally) {
-        cRaidEvent* pRaid = CastToRaidEvent(((cMissionManager*)SP::GetMissionManager())->CreateMissionFromID(0xbe436935, GetActivePlanetRecord(), 0, 0));
+        cRaidEvent* pRaid = (cRaidEvent*)FUN_00b67700((VObj*)(((cMissionManager*)SP::GetMissionManager())->CreateMissionFromID(0xbe436935, GetActivePlanetRecord(), 0, 0)));
         if (pRaid) {
             ReleaseCreaturePosse((cPlanet_s0105_93e0*)GetActivePlanet());
             pRaid->SetTargetEmpire(0);

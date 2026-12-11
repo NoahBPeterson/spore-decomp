@@ -34,6 +34,7 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+void FUN_007c79e0();  // 0x007c79e0
 struct cTelemetry_s007e_af20 {  // defined in SPEngine/SmallFunctions.cpp
     void Configure(bool);  // 0x007eaf20
 };
@@ -284,7 +285,6 @@ extern "C" void SetFlag1630180(int) throw(...);                // 0x00762f00
 void DrainFreeQueue();                   // 0x0068c460
 void RegisterAppObj(int);                // 0x0067df00
 void RegisterAppStateMgr(int);           // 0x0067df30
-void ShutdownCheatManager();             // 0x007c79e0
 void* SP_CheatManager2();
 
 typedef void (__thiscall *VF0)(void*);
@@ -650,7 +650,6 @@ extern "C" IRefObj* CreateApp() throw(...);                                // 0x
 void  RegisterApp(IRefObj* p);                       // 0x0067df00
 IRefObj* CreateCheatManager();                       // 0x0067fb50
 void  RegisterCheatManager(IRefObj* p);              // 0x0067e030
-void  InitCheatManager();                            // 0x007c79e0
 bool  PluginEnumCallback();                          // 0x007e6100
 void  InitPluginLibraries(IPluginLibs* p);           // 0x00936410
 void  InitCodecA();                                  // 0x0084ebc0
@@ -1022,7 +1021,7 @@ int cAppSystem::PreShutdown()
     if (mGarbageMan) { SetFlag1630180(0); DrainFreeQueue(); }
     VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdA);
     VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdB);
-    ShutdownCheatManager();
+    FUN_007c79e0();
     NoOp();
     VC3(mMessageServer, 0x2c, (char*)this + 4, 0xf62add, 0xffffd8f1);
     VC3(mMessageServer, 0x2c, (char*)this + 4, (int)0xae1cfe73, 0xffffd8f1);
@@ -1795,7 +1794,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     IRefObj* cmp = mCheatManager;
     RegisterCheatManager(cmp);
     NoOp();
-    InitCheatManager();
+    FUN_007c79e0();
     FUN_007e7b50();
 
     if (!EA::IO::Directory::Exists(SP::GetDataDir())) {

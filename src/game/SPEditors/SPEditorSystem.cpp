@@ -15,6 +15,8 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+namespace SP { class INameGenerator; }
+namespace SP { SP::INameGenerator* NameGenerator(); }  // 0x004010a0
 struct RefObj;
 struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
     void SetStream(RefObj*);  // 0x00836480
@@ -361,7 +363,6 @@ namespace SP {
 struct cEditorRigblockDB { void Shutdown(); ~cEditorRigblockDB(); };   // 0x005EAEF0 / 0x005EA3D0
 }
 namespace SP {
-cEditorRigblockDB* EditorRigblockDB();   // 0x004010A0
 }
 namespace SP {
 void SetEditorRigblockDB(void*);         // 0x00401150
@@ -1099,7 +1100,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
         SP::SetEditorTuning(0);
         delete pTuning;
     }
-    if (SP::cEditorRigblockDB* pRigblocks = SP::EditorRigblockDB()) {
+    if (SP::cEditorRigblockDB* pRigblocks = (cEditorRigblockDB*)SP::NameGenerator()) {
         SP::SetEditorRigblockDB(0);
         pRigblocks->Shutdown();
         delete pRigblocks;

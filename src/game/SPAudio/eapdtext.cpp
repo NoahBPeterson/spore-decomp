@@ -7,6 +7,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+void FUN_00a4a470();  // 0x00a4a470
+void FUN_00a4a480();  // 0x00a4a480
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
@@ -233,10 +237,7 @@ extern "C" int      gOutletCount;  // 0x0167545c
 
 static t_symbol gGensymScratch;
 
-void*     pd_new(t_class* cls);                                              // 0x00a49390
 t_text*   pd_checkobject(void* x);                                           // 0x00a4a1c0
-void      pd_pushsym();                                                      // 0x00a4a470
-void      pd_popsym();                                                       // 0x00a4a480
 void      pd_bind(t_gobj* x, t_symbol s);                                    // 0x00a67620
 void      pd_unbind(t_gobj* x, t_symbol s);                                  // 0x00a671b0
 void      pd_vmess(void* target, t_symbol s, const char* fmt, ...);          // 0x00a487f0
@@ -355,7 +356,7 @@ void glist_text(t_glist* gl, t_symbol, int argc, t_atom* argv)
     t_symbol scratch;
     int ypos;
     int xpos;
-    t_text* x = static_cast<t_text*>(pd_new(gpTextClass));
+    t_text* x = static_cast<t_text*>(EA::Audio::Eapd::pd_new(gpTextClass));
     if (x == 0)
         return;
     x->te_flags &= 0xfffffffc;
@@ -399,7 +400,7 @@ void canvas_objtext(t_glist* gl, t_binbuf* b, int16_t xpix, int16_t ypix, int cr
 {
     t_text* x = 0;
     pd_newest = 0;
-    pd_pushsym();
+    FUN_00a4a470();
     int argc = 0;
     t_atom* argv = 0;
     EA::Audio::Eapd::canvas_getargs(&argc, (int*)&argv);
@@ -415,7 +416,7 @@ void canvas_objtext(t_glist* gl, t_binbuf* b, int16_t xpix, int16_t ypix, int cr
         }
     }
     if (x == 0)
-        x = static_cast<t_text*>(pd_new(gpTextClass));
+        x = static_cast<t_text*>(EA::Audio::Eapd::pd_new(gpTextClass));
     x->te_xpix = xpix;
     x->te_binbuf = b;
     x->te_ypix = ypix;
@@ -431,7 +432,7 @@ void canvas_objtext(t_glist* gl, t_binbuf* b, int16_t xpix, int16_t ypix, int cr
         canvas_resortinlets(glist_getcanvas(gl));
     if (x->g_pd == gpTextOutletClass)
         canvas_resortoutlets(glist_getcanvas(gl));
-    pd_popsym();
+    FUN_00a4a480();
 }
 
 // @ 0x00a4f4b0
@@ -922,7 +923,7 @@ void gatom_param(t_gatom* x, t_symbol s, int argc, t_atom* argv)
 void canvas_atom(t_glist* glist, int type, t_symbol s, int argc, t_atom* argv)
 {
     (void)s;
-    t_gatom* x = (t_gatom*)pd_new(gpGatomClass);
+    t_gatom* x = (t_gatom*)EA::Audio::Eapd::pd_new(gpGatomClass);
     if (x == 0)
         return;
     x->te_flags |= T_ATOM;

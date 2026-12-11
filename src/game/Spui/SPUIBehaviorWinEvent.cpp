@@ -6,6 +6,8 @@
 #include "EA/UTFWin/SerTypeInfo.h"
 #include <cstddef>
 #include <math.h>
+struct VObj;
+void* FUN_007fe970(VObj*);  // 0x007fe970
 namespace EA { namespace COM { class IRefCount; } }
 struct BehaviorEventOwner {  // defined in Spui/SPUIBehavior.cpp
     void SerUpdate();  // 0x007fa1d0
@@ -153,7 +155,6 @@ extern void* EA_Messaging_GetServer();                            // 0x00883860
 extern void MultiHeapDelete(void* p);                             // 0x00951330
 extern void* GetBehaviorWindowRef(void* p);                       // 0x007fe950
 extern void* FUN_005c2570(void* p);                               // 0x005c2570
-extern void* FUN_007fe970(void* p);                               // 0x007fe970
 extern void CreateBehaviorMsg(void* out, void* arg);              // 0x007fcc40
 
 struct WinEvent {
@@ -448,7 +449,7 @@ bool WinEvent::CreateBehaviorMessage(void** out, unsigned kind, BehaviorEventArg
       void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
       CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
       IBehaviorWindow* win = mpWindow;
-      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe970(FUN_005c2570(&mpWindow))));
+      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe970((VObj*)(FUN_005c2570(&mpWindow)))));
       reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = 1;
       reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
       *out = local;

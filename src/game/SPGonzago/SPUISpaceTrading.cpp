@@ -23,6 +23,7 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void* FUN_00dd1ca0();  // 0x00dd1ca0
 struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
 struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
@@ -248,7 +249,6 @@ PAD(5);
     virtual void Slot18(unsigned a, int b, int c, int d);   // +0x18
 };
 struct Global16E0D08 { char pad[0x38]; int mField38; };
-extern "C" cSPUILayout_s0107_59c0*     FUN_00dd1ca0(void);                // 0x00dd1ca0 (global layout getter)
 extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
 extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
@@ -308,7 +308,6 @@ struct cSPUISpaceTrading {
 // ---- items of slice s010759c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cSPUILayout_s0107_59c0*     FUN_00dd1ca0(void);                // 0x00dd1ca0 (global layout getter)
 extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
 extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
 extern "C" Global16E0D08* g_16e0d08;                               // 0x016e0d08

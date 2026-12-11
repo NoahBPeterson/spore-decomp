@@ -142,6 +142,9 @@ using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+void FUN_00563de0();  // 0x00563de0
+struct VObj;
+void* FUN_00572730(VObj*);  // 0x00572730
 namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
 struct cSPEditorBlock_s0043_eed0 {  // defined in SPBake/SmallFunctions.cpp
     float GetAnim();  // 0x0043eed0
@@ -1908,7 +1911,6 @@ namespace SP {
 extern EA::AutoRefCount_s0057_6140<IRefCounted> sEditorResource;                       // 0x015eebec
 }
 namespace SP {
-void ShutdownEditorSubsystem();                                              // 0x00563de0
 }
 namespace SP {
 void ShutdownEditorUI();                                                     // 0x005a98f0
@@ -7401,7 +7403,6 @@ public:
 };
 }
 namespace SP {
-void* GetVerbTrayCollection(void* object);                  // 0x00572730 (interface cast)
 }
 namespace SP {
 class cEditorLaunchData_s0059_1fa0 {
@@ -9702,8 +9703,8 @@ bool SP::cAppModeEditorBase_s0057_6140::Shutdown()
         server->RemoveListener(&mMessageListener, 0x3fc3f13, -9999);
         server->RemoveListener(&mMessageListener, 0x62628f0, -9999);
     }
-    SP::ShutdownEditorSubsystem();
-    SP::ShutdownEditorSubsystem();
+    FUN_00563de0();
+    FUN_00563de0();
 
     if (mEditorSaveModel.mpObject) {
         ((SP::cSPEditorModel*)SaveModel())->Clear();
@@ -15014,7 +15015,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
     case 0x04aca143: {
         MsgAbility* msg = (MsgAbility*)pMessage;
         cAbility* ability = msg->mpAbility;
-        if (mVerbIconTray == GetVerbTrayCollection(msg->mpSource) && ability && ability->mAnimationID) {
+        if (mVerbIconTray == FUN_00572730((VObj*)msg->mpSource) && ability && ability->mAnimationID) {
             AutoRefCount_s0059_1fa0<cSPEditorAnimatedEventInfo_s0059_1fa0> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s0059_1fa0());
             info->MessageSend(0x248dca26, 0, mEditorModel, mBrainLevel, 0, 0.0f, 0, ability->mAnimationID, 1.0f);
         } else if (ability && !ability->mAnimationID) {

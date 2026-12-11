@@ -14,6 +14,7 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 #include "SP/Accessor.h"
+namespace eastl { int Compare(char const*, char const*, unsigned int); }  // 0x005f7870
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -41,7 +42,6 @@ template <typename T>
 inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
 }
 namespace eastl {
-int Compare(const char* p1, const char* p2, unsigned int n);  // FUN_00606ea0
 }
 namespace eastl {
 template <typename I1, typename I2>
@@ -114,7 +114,7 @@ struct basic_string_s0060_87b0 {
     const int n1 = (int)(pEnd1 - pBegin1);
     const int n2 = (int)(pEnd2 - pBegin2);
     const int nMin = min_alt(n1, n2);
-    const int cmp = Compare(pBegin1, pBegin2, (size_type)nMin);
+    const int cmp = eastl::Compare(pBegin1, pBegin2, (size_type)nMin);
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
   }
   int compare(const T* p) const;

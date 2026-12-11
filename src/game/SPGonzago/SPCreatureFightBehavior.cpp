@@ -17,6 +17,10 @@ extern "C" char g_1601760[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct VObj;
+void* FUN_00ae3390(VObj*);  // 0x00ae3390
+struct IObj;
+IObj* FUN_00ac80d0(IObj*, int);  // 0x00ac80d0
 struct O_00ae6690;
 struct PtrList;
 struct T00a18440 {  // defined in SPAudio/SmallFunctions.cpp
@@ -517,7 +521,6 @@ namespace SP {
 cSPCreatureBase_s00d6_61a0* FUN_00d99500(void* obj);
 }
 namespace SP {
-void*  FUN_00ae3390(void* p);
 }
 namespace SP {
 float  DistanceBetweenBodies(const Vec3* a, float rA, const Vec3* b, float rB, bool clamp);
@@ -1255,7 +1258,6 @@ namespace SP {
 cSPCreatureBase_s00d6_7d30* FUN_00d66400(cSPCreatureBase_s00d6_7d30* c, void* animal, float a, float b);
 }
 namespace SP {
-void*      FUN_00ac80d0(const void* o, uint32_t type);
 }
 namespace SP {
 void*      FUN_00ae6740(TargetQuery* q);
@@ -2069,7 +2071,7 @@ TargetObj* CheckForNewTarget(cSPCreatureCitizen* me, cCombatant_s00d6_61a0* targ
             cSPCreatureBase_s00d6_61a0* c = FUN_00d99500(o);
             if (c && c->mB20 == wanted && c->GetSpatialId() != myId
                 && c->mpBehav->m1d8 == 0x02d852e6) {
-                cSPCreatureCitizen* cit = (cSPCreatureCitizen*)FUN_00ae3390(((SP::cSPCreatureBase*)c)->GetTargetObject());
+                cSPCreatureCitizen* cit = (cSPCreatureCitizen*)FUN_00ae3390((VObj*)(((SP::cSPCreatureBase*)c)->GetTargetObject()));
                 if (cit && ((Citizen_s00c2_32c0*)cit)->IsValidTarget_c232c0() && cit->GetTribe() == myTribe) {
                     float d = DistanceBetweenBodies(myPos, myRadius, c->mLoco.GetPosition(),
                                                     c->mLoco.GetRadius(), true);
@@ -2792,7 +2794,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                         found = FUN_00d655d0(self, targetCitizen, mem->m50, mem->m54);
                     }
                 } else {
-                    found = FUN_00d66400(self, FUN_00ac80d0(targetCreature, kTypeCreatureAnimal), mem->m50, mem->m54);
+                    found = FUN_00d66400(self, FUN_00ac80d0((IObj*)targetCreature, kTypeCreatureAnimal), mem->m50, mem->m54);
                 }
                 if (!found)
                     break;
@@ -2858,10 +2860,10 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
     if (!targetCreature && targetOwner) {
         void* h = target->GetHandle();
         if (h) {
-            if (FUN_00ac80d0(h, kTypeA))
+            if (FUN_00ac80d0((IObj*)h, kTypeA))
                 specialTarget = true;
             else {
-                CastObj* c = (CastObj*)FUN_00ac80d0(h, kTypeB);
+                CastObj* c = (CastObj*)FUN_00ac80d0((IObj*)h, kTypeB);
                 if (c) {
                     if (c->mb1c == 2)
                         specialTarget = true;

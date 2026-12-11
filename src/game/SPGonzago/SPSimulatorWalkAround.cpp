@@ -9,6 +9,7 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void* FUN_010408b0();  // 0x010408b0
 struct S {  // defined in SPGonzago/_at_00b90000.cpp
     void* FUN_00b90410(void*);  // 0x00b90410
 };
@@ -35,7 +36,6 @@ void* __cdecl   FUN_00b3d230(int id);                   // 0x00b3d230 (ret 4)
 void* __cdecl   SP_NounManager();                       // 0x00b3d300 (no args)
 void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 void* __cdecl   FUN_010666a0();                         // 0x010666a0
-void* __cdecl   FUN_010408b0();                         // 0x010408b0
 void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
 extern "C" void* __cdecl   AppModeSpace() throw(...);                         // 0x00fd9c60
 void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (ret 0xc)

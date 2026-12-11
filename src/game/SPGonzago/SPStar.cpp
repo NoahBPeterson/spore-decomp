@@ -23,6 +23,8 @@ extern void* vtStarAux[];        // 0x0147397c
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { class INameGenerator; }
+namespace SP { SP::INameGenerator* NameGenerator(); }  // 0x004010a0
 struct cKey3;
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
@@ -254,7 +256,6 @@ struct cTextRef {                // SP::cTextRef (localized text reference); ret
 };
 struct cNameGenerator {
 };
-cNameGenerator* GetNameGenerator();                        // 0x004010a0 (returns the global generator)
 struct cStar {
   void**     mpVtbl_00;          // 0x00
   void**     mpVtbl2_04;         // 0x04
@@ -863,7 +864,7 @@ void SP_GenerateNewStarName(cStar* star)
   case 11:
   case 12: {
     cTextRef& r = ref2;
-    WString* name = ((WString*)((cSPNameGenerator_s005e_cf80*)GetNameGenerator())->GetName(&r, 0x7cab064c));
+    WString* name = ((WString*)((cSPNameGenerator_s005e_cf80*)SP::NameGenerator())->GetName(&r, 0x7cab064c));
     if (name != &star->mName_60)
       ((eastl::basic_string<wchar_t, eastl::allocator>*)&star->mName_60)->assign((wchar_t const*)name->mpBegin_00, (wchar_t const*)name->mpEnd_04);
     int n = (int)((u32)ref2.mpEnd_08 - (u32)ref2.mpBegin_00);
@@ -873,7 +874,7 @@ void SP_GenerateNewStarName(cStar* star)
   }
   case 2: {
     cTextRef& r = ref;
-    WString* name = ((WString*)((cSPNameGenerator_s005e_cf80*)GetNameGenerator())->GetName(&r, 0xdeb2d943));
+    WString* name = ((WString*)((cSPNameGenerator_s005e_cf80*)SP::NameGenerator())->GetName(&r, 0xdeb2d943));
     if (name != &star->mName_60)
       ((eastl::basic_string<wchar_t, eastl::allocator>*)&star->mName_60)->assign((wchar_t const*)name->mpBegin_00, (wchar_t const*)name->mpEnd_04);
     int n = (int)((u32)ref.mpEnd_08 - (u32)ref.mpBegin_00);

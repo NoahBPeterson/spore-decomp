@@ -1,3 +1,8 @@
+struct Owner;
+struct Src;
+void FUN_00b236c0(Owner*, Src*);  // 0x00b236c0
+struct tGameDataVectorT;
+tGameDataVectorT* FUN_00b21080();  // 0x00b21080
 // Small functions that other files in src/game call but no file defined yet (single-field readers, a few thunks,
 // lazily created singletons, vector helpers). Each is the retail body written out under the name its callers use.
 typedef unsigned int size_t;
@@ -24,13 +29,11 @@ extern "C" bool FUN_00b1e500(VObj* o, int id)
 
 // ---------------------------------------------------------------------------------------------------------
 // Game-data vector getters (type id -> list), retail adds 4 to skip the list header.
-extern "C" void FUN_00b21080();
-extern "C" void FUN_00b236c0();
 extern "C" void FUN_00d3d420();
 int __stdcall FUN_00b21340(void*, void*, void*, void*, void*);
 
 // @ 0x00b25ca0
-extern "C" int FUN_00b25ca0() { return FUN_00b21340((void*)FUN_00b21080, (void*)FUN_00d3d420, (void*)FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816au) + 4; }
+extern "C" int FUN_00b25ca0() { return FUN_00b21340((void*)&FUN_00b21080, (void*)FUN_00d3d420, (void*)&FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816au) + 4; }
 
 // ---------------------------------------------------------------------------------------------------------
 // Lazily created singletons.

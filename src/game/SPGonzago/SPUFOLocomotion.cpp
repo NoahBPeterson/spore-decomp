@@ -30,6 +30,9 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 struct cBiomeSub_s00fb_7ba0 {  // defined in SPTerrain/SmallFunctions.cpp
     float GetA();  // 0x00fb7ba0
 };
@@ -712,7 +715,6 @@ namespace SP {
 extern "C" void  Fn_00d3d420() throw(...);                           // 0x00D3D420
 }
 namespace SP {
-void  GameDataTypeFn2();                           // 0x00ACDFF0
 }
 namespace SP {
 void  GameDataTypeFn3();                           // 0x00B1E500
@@ -1309,7 +1311,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float minDistSq = 3.402823466e+38F;
         SP::cNearbyNoun* pNearest = NULL;
         SP::tGameDataVector_s0106_0df0* pVec = SP::NounManager()->GetGameDataVector(
-            (void*)SP::CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)SP::GameDataTypeFn2,
+            (void*)SP::CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)&FUN_00acdff0,
             (void*)SP::GameDataTypeFn3, &SP::kNearbyNounTypeData);
         for (SP::cNearbyNoun** it = pVec->mpBegin; it != pVec->mpEnd; ++it) {
             SP::cNearbyNoun* pNoun = *it;

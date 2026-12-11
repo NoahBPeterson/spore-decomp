@@ -6,7 +6,6 @@
 #include "EA/ArgScript/cArguments.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int   v005f7870r(const void* a, const void* b, int n);           // 0x5f7870 returns the ordering
 extern "C" void* v00898b80(void* out, void* a, void* b, void* c, void* d);  // 0x898b80 uninitialized_copy
 extern "C" void* v00abced0(void* a, void* b, void* c);                      // 0xabced0 copy_backward
 extern "C" void* v00a177f0(void* a, void* b, const void* v);                // 0xa177f0 fill
@@ -19,6 +18,7 @@ extern const float gFloatA;         // 0x1676a0c
 extern const float gFloatB;         // 0x1676a10
 extern const float gFloatC;         // 0x1676a14
 #include <string.h>
+namespace eastl { int Compare(char const*, char const*, unsigned int); }  // 0x005f7870
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -36,7 +36,6 @@ extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(.
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // ---- items of slice s00a6dfc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int   v005f7870r(const void* a, const void* b, int n);           // 0x5f7870 returns the ordering
 extern "C" void* v00898b80(void* out, void* a, void* b, void* c, void* d);  // 0x898b80 uninitialized_copy
 extern "C" void* v00abced0(void* a, void* b, void* c);                      // 0xabced0 copy_backward
 extern "C" void* v00a177f0(void* a, void* b, const void* v);                // 0xa177f0 fill
@@ -223,7 +222,7 @@ void __thiscall StringMapTree::FUN_00a6e6e0(void* out, int* key, int unused)
             int* pMinLen = &nodeLenSlot;
             if (keyLen <= nodeLen)
                 pMinLen = &keyLenSlot;
-            int order = v005f7870r((void*)keyBegin, *(void**)(pParent + 0x10), *pMinLen);
+            int order = eastl::Compare((char const*)keyBegin, (char const*)(*(void**)(pParent + 0x10)), *pMinLen);
             if (order == 0) {
                 if (keyLen < nodeLen)
                     order = -1;

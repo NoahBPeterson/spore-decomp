@@ -26,6 +26,8 @@
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
+class cSPCreatureBase;
+cSPCreatureBase* BuildingTarget(cSPCreatureBase*);  // 0x00d99500
 namespace SP { class cTerrainSphere; }
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
@@ -409,7 +411,6 @@ public:
 void* __stdcall AllocHashBuckets(uint32_t nBucketCount);  // 0x00c765a0
 void __stdcall RaisePoolOverflow(int32_t nA, int32_t nB); // 0x01044f80
 void __fastcall ResetBarFade(cSPTimer* pTimer);  // 0x00bc3170
-cSPUIEventLog* EventLog();                      // 0x00b3d3e0
 void* __fastcall GetAvatarNoun(void* pManager);   // 0x00b1fdb0
 void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
 void* FindPosseItem(void* pPosse, int32_t nIndex);      // 0x00e24c90
@@ -928,7 +929,6 @@ virtual void v14();
 void  VerbTray_Update(float value);                      // 0x00d4a930
 extern "C" void  TextStyleRemove(unsigned int guid, int arg) throw(...);          // 0x00c17350
 void  EA_Locale_SetNumberString(int value, int hi, void* out, unsigned int radix); // 0x00881ae0
-void* FUN_00d99500(void* p);                             // 0x00d99500
 int   FUN_00c0c1b0(cAvatar_s00d2_dd20* p);                          // 0x00c0c1b0
 extern "C" double GetCurrentDNA() throw(...);                                   // 0x00d2e350
 extern "C" int   IsHUDHidden() throw(...);                                    // 0x00d2e490
@@ -1166,7 +1166,7 @@ void cCreatureDisplayStrategy::SetUIVisible(int32_t nVisible)
             mpEventList->SetActive(0);
     }
 
-    cSPUIEventLog* pEventLog = EventLog();
+    cSPUIEventLog* pEventLog = (cSPUIEventLog*)SP::EventLog();
     if (pEventLog != nullptr)
         pEventLog->SetVisibility(nVisible);
 
@@ -1183,7 +1183,7 @@ void cCreatureDisplayStrategy::ReloadTuning()
     rw::math::fpu::Vector2Template<float,0> values;
     FUN_00ac8f00(&values.x, CreatureTuningProperties(),
         0xff259ba2, cSPVector2(0.0f, -100.0f));
-    ((cSPUIEventLog_s00dd_5a10*)EventLog())->SetPosition(values.x, values.y);
+    ((cSPUIEventLog_s00dd_5a10*)SP::EventLog())->SetPosition(values.x, values.y);
 }
 
 // local helpers for AddPosseItem (0x00d2c2e0)
@@ -1818,7 +1818,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
         }
     }
 
-    cAvatar_s00d2_dd20* newTarget = (cAvatar_s00d2_dd20*)FUN_00d99500(((cAvatar_s00d2_dd20*)((Simulator_cCreatureBase*)avatar)->ApplyCombatTarget()));
+    cAvatar_s00d2_dd20* newTarget = (cAvatar_s00d2_dd20*)BuildingTarget((cSPCreatureBase*)(((cAvatar_s00d2_dd20*)((Simulator_cCreatureBase*)avatar)->ApplyCombatTarget())));
     int hint = FUN_00c0c1b0(avatar);
     unsigned char newFlag = (newTarget != 0) ? newTarget->mField137 : 1;
 

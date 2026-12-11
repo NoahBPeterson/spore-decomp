@@ -27,6 +27,8 @@ extern "C" char g_14771e0[];
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+struct VObj;
+void* FUN_00ac86d0(VObj*);  // 0x00ac86d0
 struct WKey;
 struct cCommunity_s00fe_2ec0;
 struct S_0083c750 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -738,7 +740,6 @@ struct City {
     bool Func_BD7FC0(int empireID);                  // 0x00bd7fc0 (ret 4)
     float Func_BE9250(int empireID);                 // 0x00be9250 (ret 4), float in st0
 };
-City* __cdecl EndObjectPlacement(void* pOwner);      // 0x00ac86d0
 struct Vehicle {                   // SP::cVehicle (fields used here)
     char pad[0xb20];
     int  mState;                   // +0xb20
@@ -2076,7 +2077,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     switch (id) {
     case 0x38b:
         if (mp10c)
-            ((cSPPlanetNoun*)EndObjectPlacement(mp10c->GetOwner()))->OnNoun(0);
+            ((cSPPlanetNoun*)FUN_00ac86d0((VObj*)(mp10c->GetOwner())))->OnNoun(0);
         cSPPieMenu_HideUTFMenu(1);
         return true;
 
@@ -2198,13 +2199,13 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     }
 
     case 0x37eaf2b:
-        ((cAgentAction*)EndObjectPlacement(mp10c->GetOwner()))->DestroyAgent((cNoun*)mp10c);
+        ((cAgentAction*)FUN_00ac86d0((VObj*)(mp10c->GetOwner())))->DestroyAgent((cNoun*)mp10c);
         mp10c = 0;
         cSPPieMenu_HideUTFMenu(1);
         return true;
 
     case 0x37eaf2a: {
-        City* city = EndObjectPlacement(mp10c->GetOwner());
+        City* city = (City*)FUN_00ac86d0((VObj*)(mp10c->GetOwner()));
         Civilization* civ = city->GetCivilization();
         float cost = mp10c->GetCostB();
         if (civ->mMoney >= cost) {

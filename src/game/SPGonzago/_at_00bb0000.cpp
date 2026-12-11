@@ -14,6 +14,9 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Owner;
+struct Src;
+void FUN_00ae5ea0(Owner*, Src*);  // 0x00ae5ea0
 struct Vec3;
 namespace SP { class cSPPaletteItem; }
 namespace SP {
@@ -85,7 +88,6 @@ extern "C" void  __cdecl FUN_01043c60(void*, void*);           // cZooMarkerMgr 
 extern "C" void __cdecl F52cb0(void*, int, int, int, void*) throw(...);   // 0xd52cb0  push_heap-ish
 extern "C" void  __cdecl CreateGameDataVector() throw(...);
 extern "C" void  __cdecl Fn_00d3d420() throw(...);
-extern "C" void  __cdecl FUN_00ae5ea0();
 extern "C" void  __cdecl FUN_00b1e500();
 extern "C" void  __cdecl FUN_00bbd2a0(void*, float, void*);     // 0xbbd2a0
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
@@ -1819,7 +1821,7 @@ void SimSelf_s00bb_f630::FUN_00bbfe80()
 void FUN_00bbfeb0(void* planet)
 {    cGameNounManager* nm = SP_NounManager();
     void*** p = &((GameDataVector*)nm->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
     int n = (int)(p[1] - p[0]);
 
     for (int i = 0; i < n; ++i) {
@@ -1840,7 +1842,7 @@ void FUN_00bbff40(void* planet)
 {
     cGameNounManager* nm = SP_NounManager();
     void*** p = &((GameDataVector*)nm->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c))->mpBegin;
 
     OtherVec* other = ((OtherVec*)((PlanetRecord_s00c7_1020*)planet)->FUN_00c71020());
     int n = (int)(other->mpEnd - other->mpBegin);
