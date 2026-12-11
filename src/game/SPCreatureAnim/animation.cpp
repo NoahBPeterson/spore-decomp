@@ -771,18 +771,22 @@ bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float valu
 bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float value, float value2, float weight)
 {
   uint32_t count = mCount;
-  uint32_t i = 0xffffffff;
-  for (uint32_t k = 0; k < count; ++k) {
-    if (mEntries[k].mKey == key) {
-      i = k;
+  uint32_t i = 0;
+  bool found = false;
+  for (; i < count; ++i) {
+    if (mEntries[i].mKey == key) {
+      found = true;
       break;
     }
   }
+  if (!found)
+    i = 0xffffffff;
   if (i < count) {
     mEntries[i].mValue = value + mEntries[i].mValue;
     mEntries[i].mValue2 = value2 + mEntries[i].mValue2;
-    mEntries[i].mFlags = flags;
     mEntries[i].mWeight = weight + mEntries[i].mWeight;
+    mEntries[i].mFlags = flags;
+    mEntries[i].mWeight = mEntries[i].mWeight;   // re-store after the flags, as retail orders the stores
     return true;
   }
   if (count < 8) {
