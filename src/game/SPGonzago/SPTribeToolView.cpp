@@ -13,6 +13,13 @@
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
+class cTool;
+struct cTribe {  // defined in SPGonzago/SPTribe.cpp
+    cTool* GetToolOfType(int);  // 0x00c8f6e0
+};
+struct cTribeTool {  // defined in SPGonzago/SPTribeTool.cpp
+    void FUN_00c9dd50();  // 0x00c9dd50
+};
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
@@ -161,7 +168,6 @@ public:
     unsigned char pad_38[0x120 - 0x38];
     cToolDef      mDef;                  // 0x120 the tool's definition
 
-    void UpdateTransform(void);          // 0x00c9dd50  thiscall
 };
 }
 namespace SP {
@@ -182,7 +188,6 @@ public:
 namespace SP {
 class cTribe_s00c9_1a40 {
 public:
-    cTool *GetToolOfType(int toolType);  // 0x00c8f6e0
     void   GetClosestWater(void);        // 0x00c8fe20
 };
 }
@@ -410,7 +415,7 @@ cSpatialObjectView::~cSpatialObjectView()
 // @ 0x00c91a40
 void SP::cTribeToolView::UpdateModel(void)
 {
-    cTool *pTool = GetToolOfType(10);
+    cTool *pTool = ((cTool *)((::cTribe*)this)->GetToolOfType(10));
 
     SP_ToolDesc desc;
     desc.id     = 0x1ae006ab;
@@ -441,7 +446,7 @@ void SP::cTribeToolView::UpdateModel(void)
     }
 
     ((cTribeTool_s00c9_c1b0*)pTool)->ReleaseToolIcon();
-    pTool->UpdateTransform();
+    ((::cTribeTool*)pTool)->FUN_00c9dd50();
 }
 
 // @ 0x00d0c170

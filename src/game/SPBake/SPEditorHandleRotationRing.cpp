@@ -15,6 +15,13 @@
 #include "SP/cSPEditorHandleRotationRing.h"
 #include "SP/cSPEditorLimbJoint.h"
 #include "SP/cSPEditorModel.h"
+struct Transform;
+struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
+    void TransformBy(Transform const&);  // 0x00409dd0
+};
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void SetA(int, float);  // 0x006baba0
+};
 struct Model {  // defined in SPGonzago/SPFruitManager.cpp
     void SetFlag(bool);  // 0x00437f70
 };
@@ -74,7 +81,6 @@ struct TransformF {
     void SetScale(float s) { mScale = s; mModificationCount++; }
     void SetTranslation(const Vector3F& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
     float GetScale() const { return mScale; }
-    void PreRotate(const Vector3F& axis, float angle);  // 0x006baba0
 };
 
 // Trivial bounding box (cSPBoundingBox.h declares a non-inline dev-only default ctor).
@@ -82,7 +88,6 @@ struct BoundingBoxF {
     Vector3C mMin;
     Vector3C mMax;
 
-    void Transform(const TransformF& t);  // 0x00409dd0
     bool IsEmpty() const { return mMin[0] > mMax[0]; }
 };
 
@@ -474,7 +479,7 @@ void RetailRotationRing::Update()
     scaleTransform.SetRotation(Matrix3F::IDENTITY);
     scaleTransform.SetTranslation(kZeroVec_15d5a38);
     scaleTransform.SetScale(blockScale);
-    bbox.Transform(scaleTransform);
+    ((::BoundingBox*)&bbox)->TransformBy((*(Transform const*)&(scaleTransform)));
     Vector3Copy position(mBlock->GetPosition());
     Vector3Copy localOffset(kZeroVec_15d5a38);
     Matrix3F ringRotation(orientation);
@@ -517,7 +522,7 @@ void RetailRotationRing::Update()
     ReserveScratchSlots<40>();
     TransformF ringTransform;
     ringTransform.SetRotation(ringRotation);
-    ringTransform.PreRotate(GetRotationAxis(true), mHandleRotation);
+    ((::XForm2*)&ringTransform)->SetA((int)(&(GetRotationAxis(true))), mHandleRotation);
     mModel->GetTransform().SetRotation(ringTransform.mRotation);
     mModel->GetTransform().SetTranslation(position);
 }
@@ -549,7 +554,7 @@ float RetailRotationRing::GetHandleRadiusBasedOnBoundingBox()
     identityTransform.SetRotation(Matrix3F::IDENTITY);
     identityTransform.SetTranslation(kZeroVec_15d5a38);
     identityTransform.SetScale(1.0f);
-    worldBox.Transform(identityTransform);
+    ((::BoundingBox*)&worldBox)->TransformBy((*(Transform const*)&(identityTransform)));
     ReserveScratchSlots<40>();
     Vector3C rayDir = GetHandleDirection(false);
     Vector3C origin = kZeroVec_15d5a38;
@@ -574,7 +579,7 @@ void RetailRotationRing::CalculateBallOffset()
         identityTransform.SetRotation(Matrix3F::IDENTITY);
         identityTransform.SetTranslation(kZeroVec_15d5a38);
         identityTransform.SetScale(1.0f);
-        worldBox.Transform(identityTransform);
+        ((::BoundingBox*)&worldBox)->TransformBy((*(Transform const*)&(identityTransform)));
         ReserveScratchSlots<40>();
         Vector3C rayDir = GetHandleDirection(false);
         float rayLength = 100.0f;
@@ -698,7 +703,7 @@ Vector3C RetailRotationRing::GetHandleDirection(bool useBlock)
         transform.SetRotation(mBlock->GetOrientation());
     else
         transform.SetRotation(Matrix3F::IDENTITY);
-    transform.PreRotate(GetRotationAxis(true), mHandleRotation);
+    ((::XForm2*)&transform)->SetA((int)(&(GetRotationAxis(true))), mHandleRotation);
     switch (mRotationAxisID) {
     case 0x67489dc: return -transform.mRotation.yAxis;
     case 0x3bc16bcd: return transform.GetRotation().xAxis;

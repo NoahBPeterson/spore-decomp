@@ -1,5 +1,10 @@
 // Functions near 0x00ee0d70 whose own source file is not known yet.
 #include "types.h"
+class cSPUIPopupMenuItemWin;
+class cSPUIPopupMenuWin {  // defined in Spui/SPUIPopupMenu.cpp
+public:
+    void OnMenuItemSelected(cSPUIPopupMenuWin*, cSPUIPopupMenuItemWin*);  // 0x0081bef0
+};
 
 typedef void  (__fastcall *VF0)(void*, int);
 typedef void  (__fastcall *VF1)(void*, int, int);
@@ -40,7 +45,6 @@ struct ChildIter {
 extern int gChildLinkOffset;                                   // 0x01440aec
 class cSPUIPopupMenuWin_Selected {
  public:
-    void OnMenuItemSelected(int a, void* item);                // 0x0081bef0
 };
 
 struct IWinQuery_00ee1080 {
@@ -82,7 +86,7 @@ void __cdecl f_ee1080(void* owner, void* value)
         if (node != 0)
             r = ((IWinQuery_00ee1080*)node)->Query(0x4c058cf);
         if (r != 0 && value == *(void**)((char*)r + 0x888)) {
-            ((cSPUIPopupMenuWin_Selected*)menu)->OnMenuItemSelected(0, r);
+            ((::cSPUIPopupMenuWin*)menu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)r);
             return;
         }
     }

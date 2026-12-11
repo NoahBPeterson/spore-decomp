@@ -22,6 +22,10 @@ using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace nSPCreatureAnim {
+struct GaitStyleBlender {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    void BuildStops(int, void*, void*, void*, int*);  // 0x009d24c0
+}; }
 struct HostI {  // defined in SPCreatureAnim/_at_009cfd40.cpp
     bool FUN_009d0c10();  // 0x009d0c10
 };
@@ -464,7 +468,6 @@ struct Limb {                      // 0x104 bytes
     uint32_t padc4[(0xd0 - 0xc4) / 4];
     float mRatio;                  // +0xd0
     uint32_t padd4[(0x104 - 0xd4) / 4];
-    void Compute(void* item, void* a, void* b, void* c, void* d);   // 0x9d24c0
     float GetStepTime2(Vec3Arg vel); // 0x9d25b0
 };
 struct LimbParams {
@@ -2413,8 +2416,8 @@ void Locomotion::ComputeLimbs(LimbParams* p)
     uint32_t count = p->mCount;
     uint8_t* base = (uint8_t*)p;
     for (uint32_t i = 0; i < count; ++i) {
-        mLimbsBegin[i].Compute(p->mItems[i], base + 0x7c + 0x10 * i, base + 0x7c + 0x60 + 0x10 * i,
-                               base + 0x140 + 0x2d0 * i, base + 0x13c);
+        ((nSPCreatureAnim::GaitStyleBlender*)&mLimbsBegin[i])->BuildStops((int)(p->mItems[i]), base + 0x7c + 0x10 * i, base + 0x7c + 0x60 + 0x10 * i,
+                               base + 0x140 + 0x2d0 * i, (int*)(base + 0x13c));
     }
 }
 

@@ -14,6 +14,14 @@
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/Accessor.h"
+struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
+    int Get();  // 0x007f54d0
+};
+namespace EA {
+namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    void AsArgV(int*, char const***) const;  // 0x00837f80
+}; } }
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
     void FUN_004548d0(int);  // 0x004548d0
@@ -274,7 +282,6 @@ struct AllocEntry {
 struct PropValueHolder {
     void** mpVtbl;
     int mValue; // +0x04
-    AllocEntry* GetAllocEntry(); // 0x7f54d0
 };
 
 struct ShaderResource {
@@ -390,7 +397,6 @@ struct cArguments
     cArguments();                                  // 0x837ff0
     ~cArguments();                                 // 0x837fa0
     void SplitIntoArguments(const char* s);        // 0x8383c0
-    void GetArguments(int& count, char**& argv);   // 0x837f80
     bool HasArgument(const char* name);            // 0x837ee0
 };
 
@@ -770,7 +776,7 @@ void SPUIShader2D::Process(void* itemv, uint32_t arg)
                         typedef int (__thiscall* FnStr)(PropValueHolder*, const char*);
                         v = ((FnStr)a->mpVtbl[0xc / 4])(a, "itorButtonBounceDuration");
                         if (v) {
-                            AllocEntry* alloc = ((PropValueHolder*)v)->GetAllocEntry();
+                            AllocEntry* alloc = ((AllocEntry*)((::C_007f54d0*)v)->Get());
                             if ((alloc->mFlags & 1) == 0) {
                                 void* resolver = GetPropResolver();
                                 void** vt = *(void***)resolver;
@@ -1185,7 +1191,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         a.SplitIntoArguments(s8.b);
         int count = 0;
         char** argv = 0;
-        a.GetArguments(count, argv);
+        ((EA::ArgScript::cArguments*)&a)->AsArgV((int*)&(count), (char const***)&(argv));
         if (count > 0)
         {
             Str16 t;

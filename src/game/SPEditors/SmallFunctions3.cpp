@@ -1,5 +1,14 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
+namespace SP { namespace Pollen { struct FileArg; } }
+namespace SP {
+namespace Pollen {
+struct PaintSystem {  // defined in SPEditors/_at_00610000.cpp
+    bool ProcessFile(SP::Pollen::FileArg*);  // 0x0061eac0
+}; } }
+struct cFeedManager {  // defined in SPEditors/_at_00610000.cpp
+    bool Pump(void*);  // 0x0061f530
+};
 void EASTL_allocator_deallocate(void* p);
 
 typedef unsigned int size_t;
@@ -131,16 +140,16 @@ R00619610* FUN_00619610(R00619610* r, I00619610 first, I00619610 last, S00619610
 }
 
 // @ 0x0061eca0
-struct C_0061eca0_0061eac0 { void FUN_0061eac0(int); };
-void FUN_0061eca0(int a, C_0061eca0_0061eac0* p) { p->FUN_0061eac0(a); }
+struct C_0061eca0_0061eac0 { };
+void FUN_0061eca0(int a, C_0061eca0_0061eac0* p) { ((SP::Pollen::PaintSystem*)p)->ProcessFile((SP::Pollen::FileArg*)a); }
 
 // @ 0x0061ecb0
 struct C_0061ecb0_0061e740 { void FUN_0061e740(int); };
 void FUN_0061ecb0(int a, C_0061ecb0_0061e740* p) { p->FUN_0061e740(a); }
 
 // @ 0x0061fae0
-struct C_0061fae0_0061f530 { void FUN_0061f530(int); };
-void FUN_0061fae0(int a, C_0061fae0_0061f530* p) { p->FUN_0061f530(a); }
+struct C_0061fae0_0061f530 { };
+void FUN_0061fae0(int a, C_0061fae0_0061f530* p) { ((::cFeedManager*)p)->Pump((void*)(a)); }
 
 // @ 0x00621d10
 struct I_00621d10 { virtual void v0(); virtual void v1(); };

@@ -34,6 +34,15 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct D_00473500 {  // defined in SPBake/_at_00473500.cpp
+    int FUN_00473500(int);  // 0x00473500
+};
+struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCivilization();  // 0x00bd9bf0
+};
+struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void FUN_00ac8cd0(int, int);  // 0x00ac8cd0
+};
 namespace SP { class cTerrainSphere; }
 struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
     void FUN_004548d0(int);  // 0x004548d0
@@ -141,7 +150,7 @@ struct IntTreeMap {                     // sizeof 0x1c
     void clear() { DoNukeSubtree(mAnchor.mpNodeParent); reset(); }
 };
 template <class T> const T& emin(const T& a, const T& b) { return a < b ? a : b; }
-struct Notifier { char pad0[0xa4]; void* p0xa4; void RemoveListener(void* o, int v); };
+struct Notifier { char pad0[0xa4]; void* p0xa4; };
 Notifier* GetNotifier();                        // 0x00b3d480
 class Veh;
 class Veh {
@@ -344,7 +353,7 @@ struct S {
   void  FillPoints(void* p);                                // 0x00bed3c0 Zone::FillPoints
   void  FUN_00bed460();                                       // 0x00bed460 ScriptSetSeedOverride
 };
-struct Fill145 { void FUN_00473500(void* arg); };  // 0x00473500
+struct Fill145 { };  // 0x00473500
 // ---- items of slice s00bec890 end
 
 // ---- items of slice s00bed920 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -627,7 +636,6 @@ struct Model {
 };
 struct Civilization { uint32_t pad[0x31]; Raw3 mColor; };   // +0xc4
 struct cCity {
-    Civilization* GetCivilization();    // 0x00bd9bf0 (returns [this+0x590])
 };
 struct cPlanetModel {
     void FUN_00b83c40(int arg);   // 0x00b83c40
@@ -929,7 +937,6 @@ struct cVarListSerializer_s00be_eb70 {
     char mData[0xa14];
     cVarListSerializer_s00be_eb70(void* context, const void* list, int id);   // 0x00692f90
     void Read(void* dest);                                          // 0x00693e10
-    void Serialize(void* dest);                                     // 0x00692900
 };
 // ---- items of slice s00beeb70 end
 
@@ -1104,7 +1111,7 @@ void Sim::sub_beb090(int id, int count)
         this->map1[id] += v;
         this->map1[VGETID(this->p590)] -= v;
     }
-    GetNotifier()->RemoveListener(this, 0);
+    ((::cCastingManager*)GetNotifier())->FUN_00ac8cd0((int)(this), 0);
     ((Sim_s00be_a930*)this)->sub_beaa30();
 }
 
@@ -1593,7 +1600,7 @@ void S::FUN_00bed200(void* pos, unsigned n, void* val)
 // @ 0x00bed3c0
 void S::FillPoints(void* p)
 {
-  ((Fill145*)p)->FUN_00473500((char*)this + 0x198);
+  ((::D_00473500*)p)->FUN_00473500((int)((char*)this + 0x198));
 }
 
 // @ 0x00bed460
@@ -1879,7 +1886,7 @@ bool Spatial::LoadModelWalls(int arg)
     bool ok = LoadModel(arg);
     if (ok) {
         mpModel->mFlags |= 4;
-        mpModel->mColor = mpCity->GetCivilization()->mColor;
+        mpModel->mColor = ((Civilization*)((::cCity_s00bd_9bf0*)mpCity)->GetCivilization())->mColor;
         if (v58())
             mpModel->mFlags &= 0xfffff7ff;
         else
@@ -2140,7 +2147,7 @@ void* __cdecl FUN_00befbc0(void* dest, void* context)
 void* __cdecl FUN_00befc00(void* dest, void* context)
 {
     cVarListSerializer_s00be_eb70 s(context, g_smDataSerializerList_cCultureSet, 0x1a80d26);
-    s.Serialize(dest);
+    ((SP::cVarListSerializer*)&s)->Serialize((*(SP::cIObjectDatabaseOStream*)(dest)));
     return dest;
 }
 

@@ -30,6 +30,12 @@ extern "C" char g_16925c8[];
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+struct MissionWideString;
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+    void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+}; }
 struct cSPPlayerInventory;
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
@@ -48,6 +54,7 @@ struct TwoArrayOwner {  // defined in SPGonzago/_at_00ba0000.cpp
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
     void TriggerUIUpdate();  // 0x00c47d80
+    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 namespace SP {
 struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
@@ -431,7 +438,6 @@ public:
     cEmpire_s00c5_62b0* GetOwnerEmpire();                         // 0x00c451e0
     void   SetState(int32_t state);                    // 0x00c47cc0
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
-    void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
     void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
     void   FUN_00c46b80();                             // 0x00c46b80
     void   FUN_00c48e50(uint32_t eventID);             // 0x00c48e50
@@ -700,9 +706,6 @@ struct Mission {
   void  SetSerializer();          // 0x00c2e4e0
   bool  Init();                   // 0x00c4ad50
   int   ReadTargetPlanetType();   // 0x00c45b40
-  void* GetPlanetRecordFromTargetType(int t); // 0x00c474b0
-  void  FUN_00c47180(void* p);    // 0x00c47180
-  void  GetAnimalSpeciesFromType(int t, void* key);  // 0x00c47610 (ret 8)
   void* PickPlanet(void* filter); // 0x00c47e20
   char  FUN_00c5ea60();           // 0x00c5ea60 (see body)
 
@@ -788,7 +791,7 @@ namespace SP {
 void cSPMissionHappinessEvent_s00c5_62b0::OnCompleteMission()
 {
     WString text;
-    GetText(0x25594ea8, &text);
+    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x25594ea8), (int)(&text));
     uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
     ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(eventID, text.mpBegin);
 
@@ -853,11 +856,11 @@ void cSPMissionTradeRoute::GetUIShortDescription(WString* pOut)
     if (mUIShortDescription.mpBegin == mUIShortDescription.mpEnd) {
         if (!IsUIShortDescriptionReady()) {
             if (!mbItemsPickedUp)
-                GetText(0xaad9c0b3, pOut);
+                ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xaad9c0b3), (int)(pOut));
             else
-                GetText(0xf046cb6d, pOut);
+                ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xf046cb6d), (int)(pOut));
         } else {
-            GetText(0x4e1f8fa8, pOut);
+            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x4e1f8fa8), (int)(pOut));
         }
         if (pOut != &mUIShortDescription)
             ((eastl::basic_string<wchar_t, eastl::allocator>*)&mUIShortDescription)->assign(pOut->mpBegin, pOut->mpEnd);
@@ -1102,14 +1105,14 @@ char Mission::FUN_00c5ea60()
     return 0;
 
   int t = ((SP::cSPMission*)this)->ReadTargetPlanetType();
-  void* rec = GetPlanetRecordFromTargetType(t);
+  void* rec = ((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(t);
   if (rec != 0)
-    FUN_00c47180(rec);
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(rec));
 
   uint8_t bit = (uint8_t)(*(volatile uint32_t*)&mField130 >> 3);
   if ((bit & 1) != 0 && (uint32_t)mField078 == 0x89238409u) {
     void* p = (void*)((char*)this + 0x170);
-    GetAnimalSpeciesFromType(((SP::cSPMission*)this)->ReadTargetAnimalSpeciesType(), p);
+    ((SP::cSPMission*)this)->GetAnimalSpeciesFromType(((SP::cSPMission*)this)->ReadTargetAnimalSpeciesType(), (*(EA::ResourceMan::Key*)(p)));
     ((PlanetCls*)GetTargetPlanet())->FUN_00c74690(p, 0, 0);
   }
 
@@ -1122,7 +1125,7 @@ char Mission::FUN_00c5ea60()
       ((TwoArrayOwner*)&filter)->Free();
       return 0;
     }
-    FUN_00c47180(picked);
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(picked));
     ((TwoArrayOwner*)&filter)->Free();
   }
 

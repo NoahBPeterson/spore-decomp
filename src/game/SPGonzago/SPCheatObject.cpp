@@ -45,6 +45,16 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+struct FieldVec;
+struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
+    void* F(unsigned int);  // 0x00ac0320
+};
+struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    int GetFields(FieldVec&);  // 0x00695960
+};
+struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
+    void FUN_00ac0450();  // 0x00ac0450
+};
 struct Strm;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -133,7 +143,6 @@ struct cVarListSerializer_s00bd_5ea0 {
   void ctor(void* owner, const void* table, uint id);    // 0x00692f90
   int  Write(void* s);                                   // 0x00692900
   int  Read(void* s);                                    // 0x00693e10
-  int  GetFields(void* out);                             // 0x00695960
 };
 struct IRef {
   virtual int AddRef();
@@ -263,8 +272,6 @@ class cInteractionTarget_s00bd_5ea0 {
   virtual void Shutdown();
   virtual int Release();
   cInteractionTarget_s00bd_5ea0();                             // 0x00ac03d0
-  void DtorBody();                                  // 0x00ac0450
-  void* QueryInterfaceHere(uint id);                // 0x00ac0320
   char pad04[0x14];                                 // -> retail size 0x18
 };
 }
@@ -337,7 +344,7 @@ class cGonzagoSubsystem_s00bd_5ea0 {
 // @ 0x00bd6750
 void SP::cCheatObject::DtorBases()
 {
-  ((cInteractionTarget_s00bd_5ea0*)((char*)this + 0x108))->DtorBody();
+  ((::cInteractionTarget*)((char*)this + 0x108))->FUN_00ac0450();
   ((Simulator::cSpatialObject*)((char*)this + 0x34))->sub_b2e0();
 }
 
@@ -346,7 +353,7 @@ void* SP::cCheatObject::QueryInterface(uint id)
 {
   if (id == 0x2a37e34)
     return this;
-  void* r = ((cInteractionTarget_s00bd_5ea0*)((char*)this + 0x108))->QueryInterfaceHere(id);
+  void* r = ((::C_00ac0320*)((char*)this + 0x108))->F(id);
   if (r == 0) {
     r = ((cGameData_s00b1_8460*)this)->AsInterface(id);
     if (r == 0)
@@ -397,7 +404,7 @@ int SP::cCheatObject::GetFieldValuesAll(void* vec)
   cVarListSerializer_s00bd_5ea0 s;
   int n = GetFieldValues(vec);
   s.ctor((char*)this + 0x34, gInteractableSpatialSerializerList, 0x1a80d26);
-  return s.GetFields(vec) + n;
+  return ((::VarListSerializer*)&s)->GetFields((*(FieldVec*)(vec))) + n;
 }
 
 // @ 0x00bd6c60

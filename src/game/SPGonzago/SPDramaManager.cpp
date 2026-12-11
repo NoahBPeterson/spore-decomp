@@ -35,6 +35,20 @@ using SP::cVarListSerializer;
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+class cNoun_s00b2_30b0;
+struct ControlDrawable;
+struct Quat;
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
+namespace eastl {
+struct vector_s0062_1830 {  // defined in SPEditors/SPXHTMLControlAppearance.cpp
+    ControlDrawable* erase(ControlDrawable*, ControlDrawable*);  // 0x00621f50
+}; }
+struct cGameNounManager_s00b2_30b0 {  // defined in SPGonzago/SPGameNounManager.cpp
+    cNoun_s00b2_30b0* FUN_00b23650(void*, void*, void*, void*, void*);  // 0x00b23650
+};
 struct Node00d0c930;
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
@@ -502,7 +516,6 @@ struct cPlanetModel_s00d4_bc60 {
     u8     pad28[0x3c];
     void*  mpVisited64;                  // +0x64
     u8     pad68[0x28];
-    void BuildSurfaceOrientation(Vec3* orient, Vec3* pos);              // 0x00b7f190
     void FUN_00b81630(Vec3* out, const Vec3* in);                      // 0x00b81630
     i32  GetContinent(const Vec3* pos);                                // 0x00b88590
     bool RayCast(const Vec3* dir, float radius, Vec3* out, float a,
@@ -729,7 +742,6 @@ struct RefVec {
     u8* mBegin;            // +0x00
     u8* mEnd;              // +0x04
     u8* mCap;              // +0x08
-    void eraseGD_00621f50(u8* first, u8* last);       // 0x621f50 (pair<u32,AutoRef> erase)
     void* insertAt_00d4cda0(void* pos, const void* value); // 0x00d4cda0
     void* insert_00d4d9b0(RefPair* pos, const RefPair* value); // 0x00d4d9b0
 };
@@ -866,7 +878,6 @@ extern const float kF_13eecd8;  // 0x013eecd8
 struct cPlanetModel_s00d5_0380 {
     void* MakeRandomWorldPosition(void* out, const void* center, float a, float b);  // 0x00b81780 (ret 0x10)
     void* SnapB(void* out, const void* in, u8 tag);                                  // 0x00b82970 (ret 0xc)
-    void* BuildSurfaceOrientation(void* out, const void* in);                        // 0x00b7f190 (ret 8)
 };
 struct cPosseSimulator_s00d5_0380 {
     int AddPosseMember(void* creature);                                              // 0x00d54330 (ret 4)
@@ -962,7 +973,6 @@ struct RandomLCG_s00d5_0380 {
 };
 extern RandomLCG_s00d5_0380 gRand_s00d5_0380;         // 0x01601760
 struct cGameNounManager_s00d5_0380 {
-    void* FUN_00b23650(u32 a, u32 b, u32 c, void* d, void* e);   // 0x00b23650 (ret 0x14)
 };
 struct cViewer_s00d5_0380 {
 };
@@ -1590,7 +1600,6 @@ virtual void s9();
     struct NounManager
     {
         GameDataVec* GetGameDataVector(Fn a, Fn b, Fn c, Fn d, unsigned type);   // 0x00b21340 (ret 0x14)
-        Herd*        CreateGameData(unsigned type, int id, int zero0, const Vec3_s00d5_12f0* pos, int zero1);   // 0x00b23650 (ret 0x14)
         void*        GetAvatar();                           // 0x00b1fdb0
     };
 
@@ -1978,7 +1987,7 @@ void* __stdcall FUN_00d4c1b0(Vec3* pos, float scale, char flag)
 
     Vec3 orient;
     cPlanetModel_s00d4_bc60* pm = (cPlanetModel_s00d4_bc60*)SP::PlanetModel();
-    pm->BuildSurfaceOrientation(&orient, pos);
+    ((::cPlanetModel_s00b7_ea80*)pm)->BuildSurfaceOrientation((Quat*)&orient, (Vec3 const*)pos);
 
     float x = pos->x, y = pos->y, z = pos->z;
     float len = (float)sqrt((double)(x * x + (y * y + z * z)));
@@ -2568,7 +2577,7 @@ void cDramaEventInstanceData_s00d4_d5c0::ClearData()
     for (u8* p = map->mBegin, *e = map->mEnd; p != e; p += 8) {
         ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)(*(void**)(p + 4)));
     }
-    map->eraseGD_00621f50(map->mBegin, map->mEnd);
+    ((eastl::vector_s0062_1830*)map)->erase((ControlDrawable*)map->mBegin, (ControlDrawable*)map->mEnd);
 }
 
 extern SP::cDataSerializerGeneric gDramaEventInstanceDataSerializer; // 0x015838e4
@@ -3628,10 +3637,10 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50ef0()
     GetPropertyAsKeyInstance(m_pPropList40, 0x1b806155, &keyInst);
 
     u8 orient[16];
-    ((cPlanetModel_s00d5_0380*)SP::PlanetModel())->BuildSurfaceOrientation(orient, &pos);
+    ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)orient, (Vec3 const*)&pos);
 
     u8 out2[16];
-    void* owner = mgr->FUN_00b23650(0x1be418e, keyInst, 0, &pos, orient);
+    void* owner = ((::cGameNounManager_s00b2_30b0*)mgr)->FUN_00b23650((void*)(0x1be418e), (void*)(keyInst), 0, &pos, orient);
     if (owner == 0) return;
 
     if (((u32(__thiscall*)(void*))(*(u32**)owner)[0x20 / 4])(owner) != 0x1be418e) return;
@@ -3808,7 +3817,7 @@ int RT::Task::Activate()
     }
     else if (!best)
     {
-        Herd* created = GetNounManager()->CreateGameData(0x1be418e, id, 0, pos, 0);
+        Herd* created = ((Herd*)((::cGameNounManager_s00b2_30b0*)GetNounManager())->FUN_00b23650((void*)(0x1be418e), (void*)(id), 0, (void*)(pos), 0));
         if (!created)
             return 0;
         best = (created->GetTypeId() == 0x1be418e) ? created : 0;

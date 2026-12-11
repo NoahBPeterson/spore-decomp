@@ -141,7 +141,6 @@ namespace math {
 namespace fpu {
 class Matrix33Template_s007d_a2d0 { public:
     float m[9];
-    void Assign(const Matrix33Template_s007d_a2d0&);   // 0x0041cb40
 };
 }
 }
@@ -578,7 +577,7 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     t.mTranslation.y = g_subjectOrigin[1];
     t.mTranslation.z = g_subjectOrigin[2];
     t.mScale = 1.0f;
-    t.mRotation.Assign(g_identity3);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_identity3)));
 
     BuildTransform(&t);
     ((cViewerOps*)ed)->SetBasisPtr(&t);

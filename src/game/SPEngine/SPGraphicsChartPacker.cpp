@@ -7,6 +7,10 @@
 #include "SP/cRectAllocator.h"
 #include <xmmintrin.h>
 #include <math.h>
+namespace vp_e770 {
+struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void DoInsertValues(void**, unsigned int, void* const const&);  // 0x004cea40
+}; }
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
@@ -1092,7 +1096,6 @@ struct IntVector_006e04d0 {
     int*     mpBegin;
     int*     mpEnd;
     int*     mpCapacity;
-    void InsertN(int* pos, uint n, const int& value);   // 0x004cea40
     void Erase(int* first, int* last)
     {
         VecBoolDoInsertValue(first, last, (int)((char*)mpEnd - (char*)last));
@@ -1106,7 +1109,7 @@ struct IntVector_006e04d0 {
     {
         uint have = (uint)(mpEnd - mpBegin);
         if (n > have)
-            InsertN(mpEnd, n - have, value);
+            ((vp_e770::VectorPtr*)this)->DoInsertValues((void**)(mpEnd), n - have, (*(void* const const*)&(value)));
         else
             Erase(mpBegin + n, mpEnd);
     }

@@ -153,6 +153,14 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace UTFWin { class Image; } }
+namespace SP {
+struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetWebpageID() const;  // 0x00cf74f0
+}; }
+struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    void* FindWindowByID(void*);  // 0x00e012b0
+};
 unsigned int FUN_00922bf0();  // 0x00922bf0
 namespace SP { class cTerrainSphere; }
 struct S_00bf01e0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -180,10 +188,12 @@ public:
     int FUN_00bf0f40();  // 0x00bf0f40
     bool SuperweaponOnCooldown(int);  // 0x00bf1790
     float GetSuperweaponCooldown(int);  // 0x00bf17f0
+    public: bool CanUseSuperweapon(int);  // 0x00bf8a00
 };
 struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
     float* GetImageIconScale(float*, unsigned int);  // 0x00830d30
     float* GetImageIconOffset(float*, unsigned int);  // 0x00830d60
+    EA::UTFWin::Image* GetImageIcon(unsigned int);  // 0x00830cf0
 };
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void End2D();  // 0x0095bb20
@@ -191,6 +201,7 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
 };
 struct S {  // defined in SPGonzago/_at_00b80000.cpp
     int FUN_00b8f860();  // 0x00b8f860
+    void* FUN_00b90410(void*);  // 0x00b90410
 };
 struct CStub {  // defined in SPGonzago/SPVehicle.cpp
     void SetStance(unsigned int, char);  // 0x00c9fa70
@@ -222,7 +233,7 @@ struct KeyVec_s00ba_c830 {                                         // eastl::vec
     ~KeyVec_s00ba_c830() { if (mBegin && ((int*)mBegin)[-1] != 0) operator delete[](mBegin); }
 };
 struct Species { };            // 0xb8f860 (this = species)
-struct SpeciesManager { Species* FUN_00b90410(const Key& id); };       // 0xb90410
+struct SpeciesManager { };       // 0xb90410
 struct Random { }; // 0xa68fb0
 extern Random g_mathRandom;                             // 0x1601760
 static inline uint32_t Rnd(uint32_t max) { return ((EA::Random::RandomLinearCongruential*)&g_mathRandom)->RandomUint32Uniform(max); }
@@ -584,7 +595,6 @@ struct cSPUIGlobalUI {
     bool __thiscall Shutdown();                                     // 0x00e03740
     void* __thiscall Construct();                                   // 0x00e03ab0
     void __thiscall Destroy();                                      // 0x00e03b20
-    void* __thiscall FindWindowByID(unsigned id);                   // 0x00e012b0
     void __thiscall ShowOptionWindows(int on);                      // 0x00e042d0
     bool __thiscall HandleMessage(unsigned msg, int arg);           // 0x00e03f80
     bool __thiscall AnyCivSlotUsed();                               // 0x00e042b0
@@ -619,7 +629,6 @@ struct cString {
 struct cSPUIGlobalUI_s00e0_43c0 {
     char          mPad00[8];
     cSPUILayout*  mpLayout;                                   // +0x08
-    void*         FindWindowByID(int id);                     // 0x00e012b0
 };
 void __cdecl SPUIHelpers_SetTooltipText(void* window, const char* text);             // 0x00806de0
 void* __cdecl SPUIHelpers_ConstructLayout(void* mem);                                // 0x00810000
@@ -719,7 +728,6 @@ struct sCivilizationList {          // 0x00b25ca0 result
 class cCivilization_s00e0_52d0 {
 public:
     int32_t GetRwTypeKind(uint32_t nType);          // 0x00bef980 ret 4
-    bool CanUseSuperweapon(int32_t nKind);          // 0x00bf8a00 ret 4
     int32_t GetSuperweaponLevel(uint32_t nType);    // 0x00befa50 ret 4
     float InteractionScore(uint32_t nType);         // 0x00bf6cb0 ret 4
     int32_t GetInteractionLevel();                  // 0x00bf01e0 ret 0
@@ -786,7 +794,6 @@ class cCivModeStrategy {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8)
     virtual void ExecuteMessage(uint32_t nMessage, uint32_t nArg);   // +0x24
-    cCivModeState* GetState();                     // 0x00cf74f0 ret 0
 };
 extern "C" cCivModeStrategy* CivModeStrategy() throw(...);            // 0x00cf74c0
 class cRenderCtx;
@@ -831,7 +838,6 @@ public:
     uint8_t mnPad10[0x0c];      // +0x10
     int32_t mnWidth;            // +0x1c
     int32_t mnHeight;           // +0x20
-    int32_t GetField10(int32_t nIndex);                      // 0x00830cf0 ret 4
 };
 class cRenderCtx {
 public:
@@ -854,7 +860,6 @@ public:
     VSLOT(0)
     cSPUIGlobalUI_s00e0_52d0();
     void Construct();                          // 0x00e03ab0
-    cUIWindow* FindWindowByID(uint32_t nID);   // 0x00e012b0 ret 4
     uint8_t mnPad04[0x20];                     // +0x04
     tCommButton mCommButtons[4];               // +0x24
     uint8_t mnPad54[0x14];                     // +0x54
@@ -1056,7 +1061,6 @@ struct cCommRelPanel {
 };
 class cSPUIGlobalUI_s00e0_6220 {
 public:
-    IWindow* FindWindowByID(uint32_t nID);               // 0x00e012b0
     void HandleMessage(uint32_t nMessage, void* pData);  // 0x00e03f80
 
     uint8_t m_pad000[0x88];
@@ -1714,7 +1718,7 @@ void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int param_2, int param_3,
     KeyVec_s00ba_c830 vC = { 0, 0, 0 };        // hash 0x3a8be428
 
     for (Key* it = inList->mBegin; it != inList->mEnd; ++it) {
-        Species* sp = mgr->FUN_00b90410(*it);
+        Species* sp = ((Species*)((::S*)mgr)->FUN_00b90410((void*)&(*it)));
         if (sp) {
             uint32_t h = ((S*)sp)->FUN_00b8f860();
             if (h == 0x29c388a) vB.push_back(*it);
@@ -2286,14 +2290,14 @@ bool cSPUIGlobalUI::AnyCivSlotUsed()
 // @ 0x00e042d0
 void cSPUIGlobalUI::ShowOptionWindows(int on)
 {
-    void* w = this->FindWindowByID(0x6453746);
+    void* w = ((::GlobalUI*)this)->FindWindowByID((void*)(0x6453746));
     ((TFnVII)VT(w, 0x7c))(w, 1, on);
 
-    w = this->FindWindowByID(0x652a628);
+    w = ((::GlobalUI*)this)->FindWindowByID((void*)(0x652a628));
     ((TFnVII)VT(w, 0x7c))(w, 1, on);
 
     uint8_t inv = on != 0 ? 0 : 1;
-    w = this->FindWindowByID(0x44827b8);
+    w = ((::GlobalUI*)this)->FindWindowByID((void*)(0x44827b8));
     ((TFnVII)VT(w, 0x7c))(w, 1, inv);
 }
 
@@ -2320,10 +2324,10 @@ int __cdecl FUN_00e04330(int type)
 // @ 0x00e04560
 void cSPUIGlobalUICiv_s00e0_43c0::SetMinimapStateFromButton(int mode)
 {
-    void* a = FindWindowByID(0x562a141);
-    void* b = FindWindowByID(0x562a0f7);
-    void* c = FindWindowByID(0x55d626f);
-    void* d = FindWindowByID(0x46977ff);
+    void* a = ((::GlobalUI*)this)->FindWindowByID((void*)(0x562a141));
+    void* b = ((::GlobalUI*)this)->FindWindowByID((void*)(0x562a0f7));
+    void* c = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
+    void* d = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
 
     cString text;
 
@@ -2354,13 +2358,13 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetStanceButtonsState(int a0, int a1, int a2, 
         a1 = 1;
     }
 
-    void* w1 = FindWindowByID(0x4c61dd8);
+    void* w1 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x4c61dd8));
     int icon1 = (int)WGetInt(w1, 0x8ed27e7a);
     WSetMaterial(w1, 2, a1);
     WSetProp((void*)icon1, 4, a1);
     WRefresh(w1);
 
-    void* w2 = FindWindowByID(0x4c61b50);
+    void* w2 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x4c61b50));
     int icon2 = (int)WGetInt(w2, 0x8ed27e7a);
     WSetMaterial(w2, 2, a3);
     WSetProp((void*)icon2, 4, a3);
@@ -2376,16 +2380,16 @@ void cSPUIGlobalUICiv_s00e0_43c0::ActivateCommRelPanel(int index)
     int   icon    = entry->mIconIndex;
     void* context = entry->mpCallback;
 
-    void* w1 = FindWindowByID(0x46977ff);
+    void* w1 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
     void* child1 = WSetCallback(w1, icon, 0);
 
-    void* w2 = FindWindowByID(0x55d626f);
+    void* w2 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
     void* child2 = WSetCallback(w2, icon, 0);
 
-    void* w3 = FindWindowByID(0x46977ff);
+    void* w3 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
     void* child3 = WSetCallback(w3, icon + 0x323776, 0);
 
-    void* w4 = FindWindowByID(0x55d626f);
+    void* w4 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
     void* child4 = WSetCallback(w4, icon + 0x323776, 0);
 
     WSetMaterial(child2, 1, 0);
@@ -2431,10 +2435,10 @@ void cSPUIGlobalUICiv_s00e0_43c0::UpdateButtonState(int index)
     CivButtonEntry* entry = (CivButtonEntry*)((char*)this + 0x8c + index * 12);
     int icon = entry->mIconIndex;
 
-    void* w1 = FindWindowByID(0x46977ff);
+    void* w1 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
     void* child1 = WSetCallback(w1, icon, 0);
 
-    void* w2 = FindWindowByID(0x55d626f);
+    void* w2 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
     void* child2 = WSetCallback(w2, icon, 0);
 
     if (entry->mpCallback != 0) {
@@ -2446,10 +2450,10 @@ void cSPUIGlobalUICiv_s00e0_43c0::UpdateButtonState(int index)
     WSetMaterial(child1, 1, 0);
     WSetMaterial(child2, 1, 0);
 
-    void* w3 = FindWindowByID(0x46977ff);
+    void* w3 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
     void* child3 = WSetCallback(w3, icon + 0x323776, 0);
 
-    void* w4 = FindWindowByID(0x55d626f);
+    void* w4 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
     void* child4 = WSetCallback(w4, icon + 0x323776, 0);
 
     WSetMaterial(child3, 1, 1);
@@ -2485,7 +2489,7 @@ void cSPUIGlobalUICiv_s00e0_43c0::OnPlayerCivChanged()
     if (id == *(int*)0x015a4880)
         return;
 
-    void* w = FindWindowByID(0xabcd1001);
+    void* w = ((::GlobalUI*)this)->FindWindowByID((void*)(0xabcd1001));
     *(int*)0x015a4880 = id;
     ((void (__thiscall*)(void*, void*))0x00cfe780)(*(void**)0x0169d3c8, civ);
 
@@ -2498,7 +2502,7 @@ void cSPUIGlobalUICiv_s00e0_43c0::OnPlayerCivChanged()
 // @ 0x00e04b40
 bool cSPUIGlobalUICiv_s00e0_43c0::Initialize()
 {
-    void* title = FindWindowByID(-1);
+    void* title = ((::GlobalUI*)this)->FindWindowByID((void*)(-1));
     if (title != 0) {
         WShow(title);
         WSetText104(title, (const char*)this + 0x70);
@@ -2506,7 +2510,7 @@ bool cSPUIGlobalUICiv_s00e0_43c0::Initialize()
 
     static const int kSlotIds[4] = { 0x5a55b10, 0x5a55b20, 0x5a55b30, 0x5a55b40 };
     for (int i = 0; i < 4; ++i) {
-        void* w = FindWindowByID(kSlotIds[i]);
+        void* w = ((::GlobalUI*)this)->FindWindowByID((void*)(kSlotIds[i]));
         if (w != 0)
             WSetText104(w, (const char*)this + 0x70);
     }
@@ -2542,7 +2546,7 @@ bool cSPUIGlobalUICiv_s00e0_43c0::Initialize()
         UpdateButtonState(i);
     }
 
-    void* nameWin = FindWindowByID(0x562a0f7);
+    void* nameWin = ((::GlobalUI*)this)->FindWindowByID((void*)(0x562a0f7));
     void* nameChild = WSetCallback(nameWin, 0x562a2da, (void*)1);
     void* planet = GetActivePlanet();
     const char* name = (const char*)((void* (__thiscall*)(void*))0x00c707e0)(planet);
@@ -2562,10 +2566,10 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int unused, int index)
     int   icon    = entry->mIconIndex;
     void* context = entry->mpCallback;
 
-    void* w1 = FindWindowByID(0x46977ff);
+    void* w1 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x46977ff));
     void* child1 = WSetCallback(w1, icon, 0);
 
-    void* w2 = FindWindowByID(0x55d626f);
+    void* w2 = ((::GlobalUI*)this)->FindWindowByID((void*)(0x55d626f));
     void* child2 = WSetCallback(w2, entry->mIconIndex, 0);
 
     bool flashing = false;
@@ -2691,7 +2695,7 @@ void cSPUIGlobalUICiv_s00e0_43c0::RemovePanel()
         RemoveHandler(handler, mpField78, mpField7C, (void*)mField80, (void*)mField84);
     }
 
-    void* w0 = FindWindowByID(-1);
+    void* w0 = ((::GlobalUI*)this)->FindWindowByID((void*)(-1));
     if (w0 != 0) {
         WShow(w0);
         WSetText108(w0, (const char*)this + 0x70);
@@ -2699,7 +2703,7 @@ void cSPUIGlobalUICiv_s00e0_43c0::RemovePanel()
 
     static const int kSlotIds[4] = { 0x5a55b10, 0x5a55b20, 0x5a55b30, 0x5a55b40 };
     for (int i = 0; i < 4; ++i) {
-        void* w = FindWindowByID(kSlotIds[i]);
+        void* w = ((::GlobalUI*)this)->FindWindowByID((void*)(kSlotIds[i]));
         if (w != 0)
             WSetText108(w, (const char*)this + 0x70);
     }
@@ -2816,9 +2820,9 @@ void cSPUIGlobalUICiv::SuperweaponClick(uint32_t nButtonId)
     int32_t nKind = GetSuperweaponKind(nButtonId);
     if (nKind == -1)
         return;
-    cCivModeState* pState = CivModeStrategy()->GetState();
+    cCivModeState* pState = ((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID());
     if (pState->mnSelectedWeapon != nKind) {
-        ((cCityInputStrategy*)CivModeStrategy()->GetState())->FUN_00cf1be0(nKind);
+        ((cCityInputStrategy*)((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID()))->FUN_00cf1be0(nKind);
         return;
     }
     CivModeStrategy()->ExecuteMessage(0x1b, 0);
@@ -2843,7 +2847,7 @@ bool __stdcall DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
     cRenderCtx* pCtx = (cRenderCtx*)pMsg->mpWindow;
     DSub* pSubWin = pButton->GetSub(0x53eb526);
     DSub* pSubItem = pSubWin ? pSubWin->GetSub(0x53eb526) : 0;
-    DSub* pSub = (DSub*)(intptr_t)pSubItem->GetField10(0);
+    DSub* pSub = (DSub*)(intptr_t)((::SPUIStdDrawable*)pSubItem)->GetImageIcon(0);
     if (!pSub)
         return false;
     float* pArea = (float*)pButton->GetArea();
@@ -2968,14 +2972,14 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
         cUIWindow* pSource = pMsg->mpWindow;
         if ((uint32_t)(pSource->GetID() - 0x4655fd5) <= 3) {
             cIWinProc* pButton = mButtons[pSource->GetID() - 0x4655fd5].mpObject;
-            cCivModeState* pState = CivModeStrategy()->GetState();
+            cCivModeState* pState = ((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID());
             ((cCommRelay*)pState->mpRelay)->OnMessage(pSource, pButton->GetCommandId(1));
             return bResult;
         }
     } else if (pMsg->mnId == 0x1c) {
         cUIWindow* pSource = pMsg->mpWindow;
         if ((uint32_t)(pSource->GetID() - 0x4655fd5) <= 3) {
-            cCivModeState* pState = CivModeStrategy()->GetState();
+            cCivModeState* pState = ((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID());
             ((cAssetView_s00e3_52b0*)pState->mpRelay)->HideRelationship();
             return bResult;
         }
@@ -3034,8 +3038,8 @@ void cSPUIGlobalUICiv::SyncSuperweaponButton(uint32_t nWindowId, int32_t* pnStat
     cCivilization_s00e0_52d0* pPlayer = ((cCivilization_s00e0_52d0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     if (!pPlayer)
         return;
-    cUIWindow* pWindow = FindWindowByID(nWindowId);
-    int32_t nSelected = CivModeStrategy()->GetState()->mnSelectedWeapon;
+    cUIWindow* pWindow = ((cUIWindow*)((::GlobalUI*)this)->FindWindowByID((void*)(nWindowId)));
+    int32_t nSelected = ((cCivModeState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID())->mnSelectedWeapon;
     int32_t nKind = GetSuperweaponKind(nWindowId);
     if (nKind != *pnState) {
         *pnState = nKind;
@@ -3044,10 +3048,10 @@ void cSPUIGlobalUICiv::SyncSuperweaponButton(uint32_t nWindowId, int32_t* pnStat
     UpdateSuperweaponTooltip(pWindow, (uint32_t)nKind);
     bool bVisible = (nKind != -1);
     pWindow->SetVisible(1, bVisible);
-    pWindow->SetVisible(2, pPlayer->CanUseSuperweapon(nKind));
+    pWindow->SetVisible(2, ((::cCivilization*)pPlayer)->CanUseSuperweapon(nKind));
     cUIWindow* pInner = pWindow->FindWindowByID(0x8ed27e7a);
     pInner->SetFlag(4, nSelected == nKind);
-    cUIWindow* pNext = FindWindowByID(nWindowId + 1);
+    cUIWindow* pNext = ((cUIWindow*)((::GlobalUI*)this)->FindWindowByID((void*)(nWindowId + 1)));
     if (pNext)
         pNext->SetVisible(1, !bVisible);
     if (nKind != -1) {
@@ -3069,7 +3073,7 @@ void cSPUIGlobalUICiv_s00e0_6220::Update(int32_t nDelta)
     bool bCommActive = ((cCommManager*)SP::GetCommManager())->IsActive();
     const uint32_t aWindowIDs[2] = { kCommWindowIDs[0], kCommWindowIDs[1] };
     for (int32_t i = 0; i < 2; ++i) {
-        IWindow* pWindow = FindWindowByID(aWindowIDs[i]);
+        IWindow* pWindow = ((IWindow*)((::GlobalUI*)this)->FindWindowByID((void*)(aWindowIDs[i])));
         if (pWindow == nullptr)
             continue;
         bool bVisible = pWindow->IsVisible();
@@ -3114,8 +3118,8 @@ void cSPUIGlobalUICiv_s00e0_6220::SetCommScreenVisibility(cCivilization_s00e0_62
     uint32_t nIndex = mCivToIndex.GetCounter(pCiv);
     cCommRelPanel* pPanel = &m_commRelPanels[nIndex];
 
-    IWindow* pMain = FindWindowByID(kRelPanelMainWindow)->CreateChild(pPanel->m_pData, 0);
-    IWindow* pSub = FindWindowByID(kRelPanelSubWindow)->CreateChild(pPanel->m_pData, 0);
+    IWindow* pMain = ((IWindow*)((::GlobalUI*)this)->FindWindowByID((void*)(kRelPanelMainWindow)))->CreateChild(pPanel->m_pData, 0);
+    IWindow* pSub = ((IWindow*)((::GlobalUI*)this)->FindWindowByID((void*)(kRelPanelSubWindow)))->CreateChild(pPanel->m_pData, 0);
 
     pMain->Select();
     pMain->SetState(0x10, bOn);

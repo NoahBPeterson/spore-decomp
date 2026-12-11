@@ -40,6 +40,23 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Scenario9 {  // defined in SPGonzago/_at_00f455e0_b.cpp
+    void f45970();  // 0x00f45970
+    void f45a80();  // 0x00f45a80
+};
+struct Obj4e90 {  // defined in SPEditors/_at_00ed4730_b.cpp
+    void f();  // 0x00ed4e90
+};
+struct Obj4f00 {  // defined in SPEditors/_at_00ed4730_b.cpp
+    void f(int);  // 0x00ed4f00
+};
+struct ScenarioObj {  // defined in SPGonzago/_at_00f41cf0_b.cpp
+    void f_42a00(int);  // 0x00f42a00
+};
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    unsigned int GetDefinition();  // 0x00b18530
+}; }
 struct VObj;
 void* FUN_00b18e00(VObj*);  // 0x00b18e00
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -65,10 +82,12 @@ struct UI_s00ef_ee60 {  // defined in SPEditors/_at_00ef0000.cpp
     void f_eff360(void*);  // 0x00eff360
     void f_eff3b0();  // 0x00eff3b0
     void f_efee60(void*);  // 0x00efee60
+    void* f_efeee0(int);  // 0x00efeee0
 };
 struct Scene {  // defined in SPEditors/_at_00ef0000.cpp
     void FUN_00efebb0(void*);  // 0x00efebb0
     void FUN_00efec90(void*);  // 0x00efec90
+    void SetSelectedWindow(void*);  // 0x00efe930
 };
 struct COrnList {  // defined in SPGonzago/_at_00c60000.cpp
     void Collect(Vector3Vec*, char*);  // 0x00c688a0
@@ -204,8 +223,6 @@ struct GObj {
     void  F36450(int, int, void*); // 0x00f36450 ret 0xc
     void* F336A0(void*);       // 0x00f336a0 ret 4
     void  F38330(int);         // 0x00f38330 ret 4
-    void  F45970();            // 0x00f45970
-    void  F45A80();            // 0x00f45a80
     void  F3DA90(void*, int);  // 0x00f3da90 ret 8
     char  F3EC90(void*);       // 0x00f3ec90 ret 4
     char  F326D0(void*);       // 0x00f326d0 ret 4
@@ -248,7 +265,6 @@ struct UI {
     char  F_efc7d0(void*, void*);  // 0x00efc7d0 ret 8
     void  F_efcde0();              // 0x00efcde0
     void  FwdC6E0(void*);          // 0x00efc6e0 ret 4
-    void* Place(void*);            // 0x00efeee0 ret 4
     char  CheckObject(void*);      // 0x00efeae0 ret 4
     void  f00b50();                // 0x00f00b50
     void  f00ba0();                // 0x00f00ba0
@@ -262,7 +278,7 @@ struct UI {
     void  Dispatch();                  // 0x00f00f80
     char  AddObject(void*);            // 0x00f01090 ret 4
 };
-struct GD { void* F_B18530(); char dummy; };   // 0x00b18530 object accessor
+struct GD { char dummy; };   // 0x00b18530 object accessor
 struct CGameData { };         // 0x00f253e0
 struct Rec { int f0; float f1, f2, f3, f4, f5, f6, f7; };
 typedef void  (__thiscall *ThV0)(void*);
@@ -450,7 +466,6 @@ extern char g_16065f8;                            // 0x016065f8
 extern void* g_pActiveTutorial;                            // 0x015ad298
 struct cScenarioTutorials {
   bool CheckObject(uint32_t handle);                       // 0x00efeae0
-  void SetSelectedWindow(uint32_t handle);                 // 0x00efe930
 };
 extern cScenarioTutorials g_ScenarioTutorials;             // 0x015ad328
 struct cTutorialQuery {                                   // result of the 0x11966ed query
@@ -567,10 +582,7 @@ struct GObj_s00f0_2160 {
     void* vtable;                 // +0x00
     char  pad04[0x1c];            // +0x04 .. +0x1f
     uint8_t b20;                  // +0x20
-    void  f45970();               // 0x00f45970
-    void  f45a80();               // 0x00f45a80
     void  f414b0();               // 0x00f414b0
-    void  f42a00(void*);          // 0x00f42a00 ret 4
     GObj_s00f0_2160* f3e8a0(void*);          // 0x00f3e8a0 ret 4
     void  f3da90(void*, int);     // 0x00f3da90 ret 8
     void  f3bbd0(void*, int);     // 0x00f3bbd0 ret 8
@@ -712,16 +724,12 @@ struct GObj_s00f0_31a0 {
     void f40370();                    // 0x00f40370
     void f414b0();                    // 0x00f414b0
     void f427c0();                    // 0x00f427c0
-    void f42a00(void*);               // 0x00f42a00 ret 4
-    void f45a80();                    // 0x00f45a80
     char ScenarioNode_Load(void*);    // 0x00f3ff70 ret 4
     void f32880(void*);               // 0x00f32880 ret 4
     void f347e0();                    // 0x00f347e0
     void f3da90(void*, int);          // 0x00f3da90 ret 8
     void f3bbd0(void*, int);          // 0x00f3bbd0 ret 8
     void* f3e8a0(void*);              // 0x00f3e8a0 ret 4
-    void f_ed4e90();                  // 0x00ed4e90
-    void f_ed4f00(int);               // 0x00ed4f00 ret 4
 };
 struct Tut {
     void f_eeff80();                  // 0x00eeff80
@@ -923,7 +931,7 @@ void UI::SyncPlacement(int handle, float dt)
     if (b5 == 0) {
         g_016c7b34obj.F_eeff40();
         b5 = 1;
-        pGame->F45970();
+        ((::Scenario9*)pGame)->f45970();
     }
     Node* n = (Node*)FUN_00eebf80((void*)handle);
     Key key;
@@ -953,14 +961,14 @@ char UI::ApplyPlacement(void* p)
         ((ThV3)vslot(ms, 0x14))(ms, 0x78c406b, 0, 0);
         return 0;
     }
-    pGame->F45970();
+    ((::Scenario9*)pGame)->f45970();
     b6 = 1;
-    void* r = f_00eec0d0(Place(p));
+    void* r = f_00eec0d0(((::UI_s00ef_ee60*)this)->f_efeee0((int)(p)));
     FUN_00efe260();
     FwdC6E0(r);
     ((ThV1)vslot(this, 0x18))(this, 1);
     FUN_00efd970(r);
-    void* gd = ((GD*)r)->F_B18530();
+    void* gd = ((void*)((SP::cGameData_s00b1_81d0*)r)->GetDefinition());
     if (gd != 0 && ((Obj*)gd)->fn253e0())
         ((UI*)r)->F_efcde0();
     g_016c7b34obj.F_eeff40();
@@ -1008,10 +1016,10 @@ char UI::ApplyPlacementEx(void* p)
             void* h = FUN_00eebf80(p);
             FUN_00eef7d0(h);
         }
-        pGame->F45A80();
+        ((::Scenario9*)pGame)->f45a80();
         b6 = 0;
     }
-    pGame->F45970();
+    ((::Scenario9*)pGame)->f45970();
     void* n3 = SP::GameViewManager();
     void* r = ((ThP0)vslot(n3, 0x34))(n3);
     int t = 0;
@@ -1453,7 +1461,7 @@ extern "C" void FUN_00f01e60(uint32_t handle) throw(...)
   Thing* pThing = GetThing(handle);
   if (pEnt != 0) {
     if (g_pActiveTutorial == (void*)&g_ScenarioTutorials)
-      g_ScenarioTutorials.SetSelectedWindow(handle);
+      ((::Scene*)&g_ScenarioTutorials)->SetSelectedWindow((void*)(handle));
     SetPlacement_00f01e60(pThing);
     pQuery->Finish();
     return;
@@ -1865,7 +1873,7 @@ void PL::f02e00()
         void* w = ((void*(__thiscall*)(void*, unsigned))((void**)wf8->vtable)[0x0c / 4])(wf8, 0x76c67df);
         if (w && w != MGR->f28) {
             if (!((PathObj_s00c6_7560__g7*)VEC30)->Fn68250(w)) return;
-            (*(GObj_s00f0_2160*)pGame).f45970();
+            ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
             if (scene->b20 == 0) {
                 char* e = obj->begin + MGR->curIdx * 0x34;
                 bool ok;
@@ -1880,7 +1888,7 @@ void PL::f02e00()
                     if (ok) *(int*)(e + 0x30) = 2;
                 }
             }
-            (*(GObj_s00f0_2160*)pGame).f45a80();
+            ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45a80();
             if (MGR->f10 == MGR->f8 && MGR->f10) {
                 void* p = MGR->f10;
                 MGR->f10 = 0;
@@ -1895,15 +1903,15 @@ void PL::f02e00()
         }
     }
 
-    (*(GObj_s00f0_2160*)pGame).f45970();
+    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
     VecBox local;
     local.fromVec(&MGR->vec8c);
     ((void(__thiscall*)(PL*, int))((void**)vtable)[0x20 / 4])(this, 0);
-    (*(GObj_s00f0_2160*)pGame).f42a00(obj);
+    ((::ScenarioObj*)&(*(GObj_s00f0_2160*)pGame))->f_42a00((int)(obj));
     if (g_015acb40) FUN_00eec940(&local, 0);
     FUN_00eef4b0(&local);
     (*(GObj_s00f0_2160*)pGame).f414b0();
-    (*(GObj_s00f0_2160*)pGame).f45a80();
+    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45a80();
     if (local.begin && ((int*)local.begin)[-1]) operator delete[](local.begin);
 }
 
@@ -1927,7 +1935,7 @@ void PL::f030a0()
     if (!g_mgr) return;
     Big* obj = (Big*)FUN_00eebf80(MGR->f4);
     if (!obj) return;
-    (*(GObj_s00f0_2160*)pGame).f45970();
+    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45970();
 
     VecBox local;
     int n = (int)(((char*)MGR->vec8c.end - (char*)MGR->vec8c.begin) >> 5);
@@ -1938,11 +1946,11 @@ void PL::f030a0()
     ((Big*)pC)->assign(obj);
 
     ((void(__thiscall*)(PL*, int))((void**)vtable)[0x20 / 4])(this, 0);
-    (*(GObj_s00f0_2160*)pGame).f42a00(obj);
+    ((::ScenarioObj*)&(*(GObj_s00f0_2160*)pGame))->f_42a00((int)(obj));
     if (g_015acb40) FUN_00eec940(&local, 0);
     FUN_00eef4b0(&local);
     (*(GObj_s00f0_2160*)pGame).f414b0();
-    (*(GObj_s00f0_2160*)pGame).f45a80();
+    ((::Scenario9*)&(*(GObj_s00f0_2160*)pGame))->f45a80();
     if (local.begin && ((int*)local.begin)[-1]) operator delete[](local.begin);
 }
 
@@ -2026,7 +2034,7 @@ bool PL_s00f0_31a0::f03320()
         f031d0();
         pGame->f401a0();
     } else {
-        pGame->f45a80();
+        ((::Scenario9*)pGame)->f45a80();
         pGame->f427c0();
         GObj_s00f0_31a0* q = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x18);
         q->f32880((void*)o);
@@ -2088,7 +2096,7 @@ void PL_s00f0_31a0::f03440()
             f031d0();
             pGame->f414b0();
         } else {
-            pGame->f45a80();
+            ((::Scenario9*)pGame)->f45a80();
             pGame->f414b0();
         }
     } else if (g_015acb40 && MGR_s00f0_31a0->f4) {
@@ -2140,11 +2148,11 @@ bool PL_s00f0_31a0::f036f0()
     bool finished = false;   // the paths that skip the main load below
     if (b6e) {
         if (bb) {
-            pGame->f42a00(o);
+            ((::ScenarioObj*)pGame)->f_42a00((int)(o));
             pGame->f414b0();
             pGame->KillThing();
             (*(void (__thiscall**)(PL_s00f0_31a0*, int))((char*)vtable + 0x20))(this, 0);
-            ((GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x14))->f_ed4e90();
+            ((::Obj4e90*)*(void**)((char*)g_Simulator + 0x14))->f();
             result = true;
             finished = true;
         } else if (!MGR_s00f0_31a0->fA4) {
@@ -2167,7 +2175,7 @@ bool PL_s00f0_31a0::f036f0()
             pGame->f414b0();
 
         pGame->f401a0();
-        pGame->f45a80();
+        ((::Scenario9*)pGame)->f45a80();
         pGame->f427c0();
         ((Scene*)this)->FUN_00efebb0(o);
         {
@@ -2419,7 +2427,7 @@ void UI_s00f0_31a0::f04070(char b)
     }
     GObj_s00f0_31a0* s = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x14);
     if (s)
-        s->f_ed4f00(arg);
+        ((::Obj4f00*)s)->f(arg);
 }
 
 // @ 0x00f040e0
@@ -2453,7 +2461,6 @@ void __cdecl UpdateScenarioState(void* context, int* state)
     }
 }
 struct ScenarioObjectView {
-    void* GetData(); // 0x00b18530
 };
 int __cdecl GetScenarioValue(ScenarioObjectView* object); // 0x00f0a5a0
 struct ScenarioLimitView {
@@ -2467,7 +2474,7 @@ struct ScenarioSimulatorLimitView {
 // @ 0x00f0a640
 bool __cdecl IsScenarioValueWithinLimit(ScenarioObjectView* object)
 {
-    if (!object->GetData())
+    if (!((SP::cGameData_s00b1_81d0*)object)->GetDefinition())
         return false;
     int value = GetScenarioValue(object);
     if (value == -1)

@@ -47,6 +47,9 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+struct HashTable {  // defined in SPGonzago/SPFormationUtilities.cpp
+    int erase(unsigned int const&);  // 0x00afb130
+};
 namespace SP {
 struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
     void SetRingSlots(float, float, int);  // 0x00afd6d0
@@ -88,7 +91,6 @@ struct ArrayVT
 	void  __thiscall reserve(int n);                   // 0x00afbe80
 	void  __thiscall constructAt(void* zero);          // 0x00afc150
 	void  __thiscall eraseOne(void* key);              // 0x00afc4b0
-	void  __thiscall removeByKey(void* key);           // 0x00afb130
 	void* __thiscall find(void* out, const void* key); // 0x00afb0d0
 	void  __thiscall assignMatrix(const void* src);    // 0x0041cb40
 	void  __thiscall eraseRange(void* first, void* last, int n, float x, float y, float z);  // 0x00afc500
@@ -529,7 +531,7 @@ void __fastcall RemoveEntity(void* selfv, void* /*edx*/, void* key)
 	char* self = (char*)selfv;
 
 	FUN_00afc4b0(self, &key);
-	((ArrayVT*)(self + 0x38))->removeByKey(&key);
+	((::HashTable*)(self + 0x38))->erase((*(unsigned int const*)(&key)));
 	*(u32*)((char*)key + 0x1a4) = 0;
 }
 

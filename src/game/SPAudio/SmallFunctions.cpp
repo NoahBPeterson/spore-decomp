@@ -1,3 +1,7 @@
+struct RBNode_s00a2_3360;
+struct RBTree {  // defined in SPAudio/AudioSystem.cpp
+    RBNode_s00a2_3360* CloneNode(RBNode_s00a2_3360*, RBNode_s00a2_3360*);  // 0x00a24530
+};
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 struct RefObj {
     virtual int v0() = 0;
@@ -159,13 +163,12 @@ void NodeDtor_s00a2_1bf0::D() { V_00a21bf0* q = p; if (q) q->D(); }
 // @ 0x00a26fa0
 struct T_00a26fa0 {
   int pad; Anc2 a; unsigned size;
-  N* Copy(N* n, Anc2* p);
   T_00a26fa0(const T_00a26fa0& o);
 };
 T_00a26fa0::T_00a26fa0(const T_00a26fa0& o) : a() {
   a.right = (N*)&a; a.left = (N*)&a; a.parent = 0; *(unsigned char*)&a.color = 0; size = 0;
   if (o.a.parent) {
-    a.parent = Copy(o.a.parent, &a);
+    a.parent = ((N*)((::RBTree*)this)->CloneNode((RBNode_s00a2_3360*)o.a.parent, (RBNode_s00a2_3360*)&a));
     a.right = Min(a.parent);
     a.left = Max(a.parent);
     size = o.size; }

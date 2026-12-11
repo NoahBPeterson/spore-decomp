@@ -24,6 +24,23 @@ using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct ProfileVector; }
+struct cVec3i;
+class cNoun_s00b2_30b0;
+struct IP_00bab900;
+struct Ht64Owner {  // defined in SPGonzago/_at_00b20fb0.cpp
+    void* FUN_00b21000(int, int);  // 0x00b21000
+};
+struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
+};
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNounsOfType(int);  // 0x00b22650
+};
+struct cGameNounManager_s00b2_30b0 {  // defined in SPGonzago/SPGameNounManager.cpp
+    cNoun_s00b2_30b0* FUN_00b23650(void*, void*, void*, void*, void*);  // 0x00b23650
+};
 struct Owner;
 struct Src;
 void FUN_00ace070(Owner*, Src*);  // 0x00ace070
@@ -45,6 +62,8 @@ namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+    void SetAvatarSpecies(EA::ResourceMan::Key const&);  // 0x004df310
+    int GetMatchingCreatureKeys(SP::ProfileVector&, unsigned int, int, int, bool);  // 0x004dff50
 }; }
 namespace SP {
 struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
@@ -165,7 +184,6 @@ struct Msg5 {
 };
 struct cGameNounManager_s00d1_c010 {
     void** mpVftable;                  // +0x00
-    void   RemoveNounsOfType(int type);// 0x00b22650
 };
 struct cGameTimeManager {
     void** mpVftable;                  // +0x00
@@ -245,13 +263,11 @@ struct cObstacleSvc_s00d1_cdf0 {
     void FUN_00b76d20(float* pOut, float f, int a, int b, int c);   // 0x00b76d20 (ret 20)
 };
 struct cInputSvc_s00d1_cdf0 {
-    void SetPlanet(const void* pPlanet);          // 0x00d16b90 (ret 4)
 };
 struct cWorldSvc_s00d1_cdf0 {
     void UpdateWorldVisibility(int nMs);          // 0x00b5e9a0 (ret 4)
 };
 struct cSpVecObj_s00d1_cdf0 {
-    void PushBackSlow(void* pEnd, void* pItem);   // 0x00bab900 (thiscall, ret 8)
 };
 extern void* FUN_00b3d230(void);                 // SP::NounManager / App
 extern void* FUN_00b3d240(void);
@@ -305,8 +321,6 @@ extern "C" void* SP_NounManager();                              // 0x00b3d300
 extern "C" char  FUN_00b931c0(void* self, int type, int id);     // 0x00b931c0
 #pragma intrinsic(_ReadWriteBarrier)
 struct NounManagerStub {
-    int  FUN_00b21000(int type, int id);                               // 0x00b21000
-    int  FUN_00b23650(int type, int id, void* o1, void* o2, void* o3);  // 0x00b23650
 };
 struct AutoRefCountStub{ void Assign(int p); };                          // 0x00b5f950
 typedef void (__thiscall *TCV)(void*);                                   // ret 0
@@ -508,6 +522,7 @@ public:
     bool ActivateEditor();                                                              // 0x00d1bf20
 
     static cCommandGameplayMarker* RotateObject(SelectedRef* pSelected);                // 0x00d15330
+    public: void SetPlanet(cVec3i const*);  // 0x00d16b90
 };
 // ---- items of slice s00d1afe0 end
 
@@ -541,14 +556,14 @@ extern "C" char FUN_00b931c0(void* selfp, int type, int id)
 
     char* s = (char*)self;
     if (t == 0x36be27e) {
-        int r = ((NounManagerStub*)(void*)nm)->FUN_00b21000(t, i);
+        int r = ((int)((::Ht64Owner*)(void*)nm)->FUN_00b21000(t, i));
         if (r != 0) {
             ((TCV_ppp)(*(void***)self)[0x24 / 4])((void*)self, (void*)r,
                                                   s + 0x114, s + 0x1a8);
         }
     } else {
-        int r = ((NounManagerStub*)(void*)nm)->FUN_00b23650(
-                    t, i, s + 0x114, s + 0x1a8, s + 0x1b4);
+        int r = ((int)((::cGameNounManager_s00b2_30b0*)(void*)nm)->FUN_00b23650(
+                    (void*)(t), (void*)(i), s + 0x114, s + 0x1a8, s + 0x1b4));
         ((AutoRefCountStub*)(void*)slot)->Assign(r);
         if (r == 0)
             *(u8*)(s + 0x1c4) = 1;
@@ -819,7 +834,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
     if (mode == (void*)0x1654c06) {
         void* eff = SP::EffectsManager();
         ((VFnVii)VFN(eff, 0x98))(eff, 8, 1);
-        ((cGameNounManager_s00d1_c010*)NounManager())->RemoveNounsOfType(0x36be27e);
+        ((::cGameNounManager*)NounManager())->RemoveNounsOfType(0x36be27e);
         if (g15826ac != g15826b0)
             FUN_00d1c610((int)EA::Hash::FNV1_String16((wchar_t const*)g15826ac, 0x811c9dc5, 1), 1);
         void* cur = SP_GetGameTerrainCursor();
@@ -874,7 +889,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
                         if (sp) (*(VFn0)VSLOT(sp, 0xbc))(sp);
                     }
                 } else {
-                    ((cSpVecObj_s00d1_cdf0*)&mpVec_40)->PushBackSlow(e, &sp);
+                    ((::V_00bab900*)&mpVec_40)->f((IP_00bab900*)(e), (*(IP_00bab900 const*)(&sp)));
                 }
                 if (sp) (*(VFn0)VSLOT(sp, 0xc0))(sp);
             }
@@ -911,7 +926,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
         if (input && *(void**)((char*)planet + 0x24) != 0) {
             void* pm = (*(VFnR)VSLOT(*(void**)((char*)planet + 0x24), 8))(*(void**)((char*)planet + 0x24));
             if (*(int*)((char*)pm + 0xc) != 0)
-                ((cInputSvc_s00d1_cdf0*)input)->SetPlanet((char*)pm + 8);
+                ((::cGameEditInputStrategy*)input)->SetPlanet((cVec3i const*)((char*)pm + 8));
         }
         FUN_00b3d3b0()->FUN_00b2ec80(0);
         void* m = FUN_00b5b820();
@@ -984,8 +999,6 @@ struct cPlanetModel_s00d1_d2e0 {
 struct cSpeciesMgrVec_s00d1_d2e0 {
 };
 struct cSpeciesMgr_s00d1_d2e0 {
-    int   GetMatchingCreatureKeys(void* pVec, unsigned id, int a, int b, bool c);   // 0x004dff50 (ret 20)
-    void  SetAvatarSpecies(void* pKey);                               // 0x004df310 (ret 4)
 };
 typedef void (__thiscall *VFnKey3)(void*, void*, u32, u32);
 uint FUN_00d1d2e0(int id, void* msg)
@@ -1027,8 +1040,8 @@ uint FUN_00d1d2e0(int id, void* msg)
         void* inlineStorage[2] = { 0, 0 };
         void* value = 0;
         ((vp_e770::VectorPtr*)vec)->DoInsertValues(inlineStorage, 1, &value);
-        if (mgr->GetMatchingCreatureKeys(vec, 0xdada0591, 1, 0, false) != 0)
-            mgr->SetAvatarSpecies((char*)vec[0] + 0x504);
+        if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetMatchingCreatureKeys((*(SP::ProfileVector*)(vec)), 0xdada0591, 1, 0, false) != 0)
+            ((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->SetAvatarSpecies((*(EA::ResourceMan::Key const*)((char*)vec[0] + 0x504)));
     }
     return 0;
 }

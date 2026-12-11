@@ -1,3 +1,6 @@
+struct cUILayeredObject_s0093_b6c0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetBuffer();  // 0x0093b6c0
+};
 // Functions near 0x00d39000 whose own source file is not known yet.
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -16,7 +19,7 @@ struct cWidget {
     virtual void v44(); virtual void v45();
     virtual int Lookup(int id);
 };
-struct cLayoutBuffer { void* GetBuffer(); };          // 0x0093b6c0
+struct cLayoutBuffer { };          // 0x0093b6c0
 struct cAppSub { char pad[0x58]; cLayoutBuffer* mpBuffer; };
 struct cApp { char pad[0x68]; cAppSub* mpSub; };
 extern cApp* g_169e294;                               // 0x0169e294
@@ -25,7 +28,7 @@ extern cApp* g_169e294;                               // 0x0169e294
 void* FUN_00d39000()
 {
     cAppSub* sub = g_169e294->mpSub;
-    return sub->mpBuffer->GetBuffer();
+    return ((::cUILayeredObject_s0093_b6c0*)sub->mpBuffer)->GetBuffer();
 }
 
 void FUN_00d39010(cWidget* w, int flag);

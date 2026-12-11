@@ -29,6 +29,22 @@ using rw::math::vpu::Vector3;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Vector3Ops;
+struct cSPVector3;
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    int FUN_00c70e00();  // 0x00c70e00
+    int FUN_00c71120();  // 0x00c71120
+    void FUN_00c71370(int);  // 0x00c71370
+};
+struct S_00c70de0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void m(void*);  // 0x00c70de0
+};
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool IsWithinSight(Vector3Ops const&, float, float);  // 0x00c11480
+};
+struct cHitSphere {  // defined in SPGonzago/_at_00c30000.cpp
+    void SetSphere(cSPVector3 const&, float);  // 0x00c3f160
+};
 struct RefObj3;
 struct IObj_s00c3_f2d0 {  // defined in SPGonzago/SmallFunctions.cpp
     void DoF3d2(RefObj3*);  // 0x00c3f2d0
@@ -411,7 +427,6 @@ struct cSpatialObjectBase {
 };
 struct cCombatantBase {
     bool Write(void* pStream);                       // 00bfc4a0
-    bool Read(void* pStream);                        // 00bfc540
 };
 struct ISpatialRef {
 virtual void s00();
@@ -467,7 +482,7 @@ struct S00c3f2d0 { };         // intrusive-pointer assign on the hut noun
 struct S00ac0450 { void __thiscall FUN_00ac0450(); };                   // cInteractionTarget
 struct S00c8b2e0 { };                   // cSpatialObject
 struct S00c987b0 { void __thiscall FUN_00c987b0(int a); };              // on the hut noun
-struct S00c3f160 { void __thiscall FUN_00c3f160(const void* pCenter, float fRadius); };  // cHitSphere::SetSphere
+struct S00c3f160 { };  // cHitSphere::SetSphere
 struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
 static const float kHitGridWeight = 5.0f;                                      // 0x01486110
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
@@ -872,15 +887,11 @@ void*       FUN_00bc8000();                                           // 00bc800
 struct S00bc8400 { void __thiscall FUN_00bc8400(uint32_t nKey, void* pAt, float fRadius,
                                                 float fWeight, void* pProbeRef, void* pHut); };  // cHierGrid::NewEntry
 struct S00bc97f0 { };  // Stimuli::Add
-struct S00c11480 { bool __thiscall FUN_00c11480(void* pPos, float fRange, float fScale); };  // CreatureBase::IsWithinSight
+struct S00c11480 { };  // CreatureBase::IsWithinSight
 struct S00c0d560 { };
 void*       GetActivePlanet();                                        // 01021260
 struct S00c8ea40 { };                  // on the noun
 struct SPlanet00c7 {
-    void  __thiscall FUN_00c71370(void* pObj);                        // 00c71370
-    int   __thiscall FUN_00c70e00();                                  // 00c70e00 GetTechLevel
-    void* __thiscall FUN_00c71120();                                  // 00c71120
-    void  __thiscall FUN_00c70de0(int nMode);                         // 00c70de0
 };
 HutMat33*   Matrix3FromQuaternion(HutMat33* pOut, const HutQuat* pQuat); // 0059c190
 struct S00434040 { void __thiscall FUN_00434040(); };                    // XformMsg constructor
@@ -1046,7 +1057,7 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
     EA::IO::ReadInt32(pIO, &version, 1, 0);
     bool ok = ((cGameDataBase*)this)->Read(pStream)
            && ((cSpatialObjectBase*)mSpatial)->Read(pStream)
-           && ((cCombatantBase*)mCombatant)->Read(pStream);
+           && ((SP::cCombatant*)mCombatant)->Read((*(SP::cIObjectDatabaseIStream*)(pStream)));
     SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     ok = ok && vs.Serialize(*pStream);
     {
@@ -1073,7 +1084,7 @@ void cTribeTool::SetupTribeHut(int arg)
     }
     ((VecThing*)this)->Set3((float*)arg);
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        ((S00c3f160*)mpNoun)->FUN_00c3f160(0, 0.0f);
+        ((::cHitSphere*)mpNoun)->SetSphere((*(cSPVector3 const*)(0)), 0.0f);
     }
     if (mDamageMdP2 != 0) {
         ((S00c987b0*)mpNoun)->FUN_00c987b0(0);
@@ -1215,7 +1226,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
                             if (fDist < 0.0f)
                                 fDist = 0.0f;
 
-                            bStimulate = ((S00c11480*)pCitizen)->FUN_00c11480((void*)pOther,
+                            bStimulate = ((::CreatureBase*)pCitizen)->IsWithinSight((*(Vector3Ops const*)((void*)pOther)),
                                                                                 fDist, 1.0f);
                         }
                         else
@@ -1313,9 +1324,9 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
             void* const pObj = ((S_s00c8_ea40*)mpNoun)->FUN_00c8ea40();
             if (pObj != 0)
             {
-                ((SPlanet00c7*)pPlanet)->FUN_00c71370(pObj);
-                if (((SPlanet00c7*)pPlanet)->FUN_00c70e00() == 2 && ((SPlanet00c7*)pPlanet)->FUN_00c71120() == 0)
-                    ((SPlanet00c7*)pPlanet)->FUN_00c70de0(1);
+                ((::VPlanet*)pPlanet)->FUN_00c71370((int)(pObj));
+                if (((::VPlanet*)pPlanet)->FUN_00c70e00() == 2 && ((::VPlanet*)pPlanet)->FUN_00c71120() == 0)
+                    ((::S_00c70de0*)pPlanet)->m((void*)(1));
             }
         }
 

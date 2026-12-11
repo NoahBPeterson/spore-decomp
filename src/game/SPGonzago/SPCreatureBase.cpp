@@ -75,6 +75,59 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct DirtyStateKey;
+struct FieldVec;
+struct O_00c70110;
+struct V3_;
+namespace SP { class cIObjectDatabaseIStream; }
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+struct M_s00a0_2bc0 {  // defined in SPCreatureAnim/MoreSmallFunctions.cpp
+    void FUN_00a02bc0();  // 0x00a02bc0
+};
+struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
+    void* F(unsigned int);  // 0x00ac0320
+};
+struct PtrField {  // defined in SPGonzago/_at_00ad79d0.cpp
+    void** assign(void**);  // 0x00ad7ec0
+};
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct C_00bfc380 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void* F(unsigned int);  // 0x00bfc380
+};
+struct PropHost_s00c4_1d00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Get34b(unsigned int) const;  // 0x00c41d00
+};
+struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetStimulusTarget(V3_ const&);  // 0x00c41d60
+};
+struct P_00c70110 {  // defined in SPGonzago/SmallFunctions.cpp
+    P_00c70110& assign(O_00c70110*);  // 0x00c70110
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    int GetFields(FieldVec&);  // 0x00695960
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
+};
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+namespace SP {
+struct cLocomotiveObject_s00c4_3c10 {  // defined in SPGonzago/SPLocomotiveObject.cpp
+    bool Read(SP::cIObjectDatabaseIStream&);  // 0x00c43c10
+}; }
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj;
@@ -177,6 +230,7 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     SP::cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(unsigned int, unsigned int);  // 0x004e0050
     SP::cSpeciesArchetype_s004d_f2d0* GetDefaultArchetype();  // 0x004e01b0
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool QueryA(int);  // 0x00a02b40
@@ -192,6 +246,7 @@ struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool FUN_00a04990(int);  // 0x00a04990
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
+    bool FUN_00a04940(int);  // 0x00a04940
 };
 namespace SP {
 class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
@@ -250,6 +305,7 @@ struct PHTable {  // defined in SPAudio/AudioSystem.cpp
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
+    unsigned int GetDefinition();  // 0x00b18530
 }; }
 struct cSim_s00b4_8110 {  // defined in SPGonzago/_at_00b40000.cpp
     void Fn_00b48770(cGameObject*, bool);  // 0x00b48770
@@ -347,7 +403,6 @@ void* __cdecl FUN_00c0c320(void*);                     // 0xc0c320
 struct cVarListSerializer {
   uint32_t mData[0xa14 / 4];
   cVarListSerializer(void* owner, void* list, uint32_t sig);   // 0x00692f90
-  int GetFields(void* fields);                                 // 0x00695960
 };
 struct GameDataFields {
   int GetFieldValues(void* fields);                            // 0x00b18420
@@ -376,7 +431,6 @@ struct Object1734 {
   void FUN_009ce720(int*, int*);                               // 0x009ce720
 };
 struct OrderManagerExec {
-  int FindSlot(int, int, void*, int);                          // 0x00bca0c0
 };
 struct LocomotiveObject {
 };
@@ -411,7 +465,6 @@ struct AnimCreatureExec {
   uint8_t mPad180[0x188 - 0x180];
   void* m188;
   bool IsOrientStopAnim(uint32_t id);                           // 0x00a02740
-  bool FUN_00a04940(void* p);                                   // 0x00a04940
 };
 struct OrderFlagsExec {
   uint8_t  mPad0[0x61c];
@@ -783,6 +836,7 @@ float SignedAngle(const Vector3& a, const Vector3& b, const Vector3& axis);   //
 struct cPlanetModel {
     static cPlanetModel* Get();                       // 0x00b3d350
     Vector3 SurfaceNormal(const Vector3& position);   // 0x00b7e3b0
+    float FUN_00b7e500();  // 0x00b7e500
 };
 static inline float WrapAngleMod(float a)
 {
@@ -838,7 +892,6 @@ struct CLoco {
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void v50(); virtual void v54();
     virtual bool IsLocomotive();                // 0x58
-    void FUN_00c41d60(const Vec3f* v);        // 0x00c41d60 (ret 4)
     void FUN_00c446d0(const Vec3f* v, int a); // 0x00c446d0 (ret 8)
 };
 struct CTypeObj { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -971,7 +1024,6 @@ struct SpeciesData {
 class PlanetModel {
 public:
     float FUN_00b7e490();                                           // 0x00b7e490 (float in st0)
-    float GetRadiusAt(const Vec3f* pos);                          // 0x00b7ef70 (ret 4)
     float FUN_00b82310(Vec3f* p);                                 // 0x00b82310 (ret 4)
 };
 PlanetModel* GetPlanetModel();                                      // 0x00b3d350
@@ -1777,15 +1829,15 @@ struct TuningObj {
 };
 struct F_abf740 { int __thiscall f(unsigned int); };
 struct F_cee250 { int __thiscall f(unsigned int); };
-struct F_c41d00 { int __thiscall f(unsigned int); };
-struct F_ac0320 { int __thiscall f(unsigned int); };
-struct F_b18460 { int __thiscall f(unsigned int); };
-struct F_bfc380 { int __thiscall f(unsigned int); };
+struct F_c41d00 { };
+struct F_ac0320 { };
+struct F_b18460 { };
+struct F_bfc380 { };
 struct F_c7d050 { int __thiscall f(unsigned int); };
-struct F_c884f0 { int __thiscall f(unsigned int); };
+struct F_c884f0 { };
 struct F_c35d20 { };
 struct F_c35d40 { };
-struct F_ba3f90 { int __thiscall f(void*, CB*, unsigned int); };
+struct F_ba3f90 { };
 struct F_b48770 { };
 int  __fastcall FUN_00b3d4c0(CB*);
 void* __fastcall FUN_00b3d310(CB*);
@@ -2572,7 +2624,6 @@ cVector3 gCreatureZeroVector;                      // 0x0168d910
 struct cMatrix3 {
     float m[9];
 
-    void Assign(const cMatrix3* src);  // 0x0041cb40
 };
 struct cSPTransform_s00c1_7350 {
     uint16_t  mFlags;                  // +0x00
@@ -2581,7 +2632,6 @@ struct cSPTransform_s00c1_7350 {
     float     mScale;                  // +0x10
     cMatrix3  mRot;                    // +0x14
 
-    void BackTransformPoint(cVector3* point);   // 0x004ff6d0
     void PreRotateY(float angle);               // 0x004099b0
 };
 struct cBodyPart {
@@ -2726,7 +2776,6 @@ int    EvaluateContextTargetQuery(void* out, int max, void* abilities,
 class cPlanetModel_s00c1_8b40 {
 public:
     float FUN_00b7e490();                                             // 0x00b7e490
-    float GetRadiusAt(const Vec3f* p);                              // 0x00b7ef70
     float FUN_00b82310(const Vec3f* p);                             // 0x00b82310
 };
 class cLoco {
@@ -3072,7 +3121,6 @@ public:
     virtual void  vEc();                 // +0xec
 
     // non-virtual helpers that are called directly on embedded sub objects
-    void FUN_00c41d60(void* pArg);       // 0x00c41d60
     void FUN_00bfcae0();                 // 0x00bfcae0
 };
 class cEffectsMgr {
@@ -3200,7 +3248,6 @@ void* __cdecl FUN_00b76460(u32* pKey);                    // 0x00b76460
 extern "C" void* __cdecl copy_705250(const void* a, const void* b, void* c) throw(...);   // 0x00705250
 class cMatrix3_s00c1_c9f0 {
 public:
-    void Assign(void* pSrc);             // 0x0041cb40
     f32  mf[9];
 };
 class cSPCreatureBase_s00c1_c9f0 : public cVObj {
@@ -3452,7 +3499,6 @@ public:
     int     mCount10;  // +0x10
     void*   mpField14; // +0x14
 
-    void init(void* pBegin, int size, int align, int count, int flag); // 0x00921260
     uint FUN_009213c0(void* value);                                    // 0x009213c0
 };
 struct cRange {
@@ -3847,7 +3893,6 @@ public:
 struct ResourceKey { uint32_t mA; uint32_t mB; uint32_t mC; };
 class cSpeciesManager {
 public:
-    cSpeciesProfile_s00c2_2010* GetProfile(const ResourceKey& key);     // 0x004df550
     void* GetSpeciesArchetype(void* pKey, int nSomething);   // 0x004e0050
     char  GetReplacementKey(const ResourceKey& key, uint32_t nMode, ResourceKey* pOut);  // 0x004df7d0
 };
@@ -4254,7 +4299,7 @@ struct CTick {
   char padb5f[0x1700 - 0xb5f]; void __thiscall Tick(); };
 struct V32B { E32* mpBegin; E32* mpEnd; E32* mpCapacity;
     void __thiscall push_back(E32* p); };
-struct V4Stub { P* a; P* b; P* c; void __thiscall insert(P*, P*); }; // 0x00b96600
+struct V4Stub { P* a; P* b; P* c; }; // 0x00b96600
 struct V4 { P* mpBegin; P* mpEnd; P* mpCapacity;
     void __thiscall push_back(P* p); };
 struct CSetId {
@@ -4542,7 +4587,6 @@ void __cdecl NotifyCreatureKilled(float value);     // 0x00d2e8a0
 struct cAudioManager {
     uint32_t pad[0x58 / 4];
     struct cPollinator* field_58;                   // 0x58
-    void PlayForSpecies(uint32_t id, const ResourceKey_s00c0_7480* key);   // 0x0060d860
 };
 struct cServerID { uint32_t a, b; };
 struct cPollinator {
@@ -4625,7 +4669,6 @@ struct cBehaviorAgent { void* mpVtbl; };
 struct cLocomotionAgent
 {
     void* mpVtbl;                                   // +0x00
-    void  FUN_00c41d60(const float* dir);           // 0x00c41d60
 };
 struct cAttackState
 {
@@ -4752,13 +4795,10 @@ struct M
 	void  FUN_00b45410(void* arg);            // 0xb45410 DisableCreatureCollisions
 	void  FUN_00b453a0(void* arg);            // 0xb453a0 EnableCreatureCollisions
 	bool  FUN_00a04990(int a);                // 0xa04990 cAnimatingCreature::FUN_00a04990
-	void  FUN_00a02bc0();                     // 0xa02bc0 cAnimatingCreature tail call
 	void  FUN_00c0d660(void* out);            // 0xc0d660 CCB::d660
 	const rw::math::fpu::Vector3Template<float, 0>* FUN_00d20610();   // 0xd20610 cLocomotionObject::GetVelocity
-	void* FUN_00ad7ec0(void* src);            // 0xad7ec0 PtrField::assign
 	char  FUN_00c0e000(void* a, void* b);     // 0xc0e000 CCM::e000
 	void  FUN_00b5a260(void* a, void* b);     // 0xb5a260 HavokSystem::FUN_00b5a260
-	void* FUN_009cab60(void* key);            // 0x9cab60 FindFirstEffect / LookupEffect
 	void  FUN_00c0de60(void* elem, void* offsets);   // 0xc0de60 SetGraspedEffectOffsets
 	void* FUN_00b21000(void* noun);           // 0xb21000 cNounManager::Find
 	char  FUN_00c11f50(int idx, void* a, void* b, void* c);   // 0xc11f50 CreateBodyEffect
@@ -4768,8 +4808,6 @@ struct M
 	int   FUN_00cee330();                     // 0xcee330
 	bool  FUN_00b18600(void* stream);         // 0xb18600 cGameData::Read
 	bool  FUN_00cee440(void* stream);         // 0xcee440
-	bool  FUN_00c43c10(void* stream);         // 0xc43c10 cLocomotiveObject::Read
-	bool  FUN_00bfc540(void* stream);         // 0xbfc540 cCombatant::Read
 	void  FUN_00bc9ac0(void* stream);         // 0xbc9ac0 Serialize
 	int   FUN_00a02bd0();                     // 0xa02bd0 cAnimatingCreature::Selector
 	void  FUN_009cb460(void* effect);         // 0x9cb460 DeleteEffect
@@ -4779,7 +4817,6 @@ struct M
 	void  FUN_00c0fae0(void* a);              // 0xc0fae0 CAN::fae0
 	unsigned FUN_00c0f620();                  // 0xc0f620 FindFirstEmpty
 	void* FUN_00c0dfb0(int a);                // 0xc0dfb0 CCM::dfb0
-	int*  FUN_00c70110(void* src);            // 0xc70110 smartptr assign
 	char  FUN_00c13db0(int a, int b);         // 0xc13db0 swap two entries
 	void  FUN_00421cf0();                     // 0x421cf0 SlotMessage::Destruct
 	void* FUN_00b1daf0(SP::eGameMode gameMode, int a);   // 0xb1daf0 GameModeMgr::Fn1
@@ -4798,7 +4835,6 @@ struct M
 	void  FUN_00bcae90();                     // 0xbcae90 cAgentOrderManager::~cAgentOrderManager
 	void  FUN_00c144b0(void* first, void* last);   // 0xc144b0 range release
 	void  FUN_009a9600(void* root);           // 0x9a9600 DoNukeSubtree
-	void  FUN_00a24480(void* buckets, void* count);   // 0xa24480 PHTable::FreeBuckets
 	void  FUN_00b638b0();                     // 0xb638b0 cGonzagoTimer::~cGonzagoTimer
 	void  FUN_00c7d650();                     // 0xc7d650 cTargetList::~cTargetList
 	void  FUN_00bfcd00();                     // 0xbfcd00 cCombatant::~cCombatant
@@ -4809,17 +4845,14 @@ struct M
 	void  FUN_00b184c0();                     // 0xb184c0 cGameData::~cGameData
 	void  FUN_00c06b10(void* src);            // 0xc06b10 vector assign
 	void  FUN_00ac4190(int);                   // 0xac4190 D4060::ctor
-	void* FUN_00b18530();                      // 0xb18530 cGameData::GetDefinition
 	void* FUN_00b1fdb0();                      // 0xb1fdb0 cGameNounManager::GetAvatar
 	void* FUN_00b20c60(int);                   // 0xb20c60 cGameNounManager::CreateNoun
-	void* FUN_00bca0c0(int, int, int, int);    // 0xbca0c0 cAgentOrderManager::FindSlot
 	void* FUN_00ad20e0(void*, void*);          // 0xad20e0 cCityVisualizer::findVignetteEntry
 	void* FUN_004df420();                      // 0x4df420 GetAvatarProfile
 	void* FUN_004e01b0();                      // 0x4e01b0
 	void* FUN_004e0050(int, int);              // 0x4e0050 GetSpeciesArchetype
 	char  FUN_00c037c0(void*, void*, int);     // 0xc037c0 C::attach
 	char  FUN_00c0c0e0();                      // 0xc0c0e0 C::Flag388
-	void  FUN_0060d860(void*, void*);          // 0x60d860 UpdateProperty
 	void* FUN_00c0c1a0();                      // 0xc0c1a0 C::getActiveOrder
 	void* FUN_00c0bbe0();                      // 0xc0bbe0
 	void* FUN_00c042e0();                      // 0xc042e0
@@ -4878,7 +4911,6 @@ inline Vector3Ops Cross(const Vector3Ops& a, const Vector3Ops& b)
 }
 struct Matrix3 {
     float m[9];
-    Matrix3& Assign(const Matrix3* src);   // 0x0041cb40
 };
 struct Transform {
     uint16_t mFlags;
@@ -5170,7 +5202,6 @@ struct Transform_s00c1_2640 {
     Matrix3 mRot;
 
     Transform_s00c1_2640();                                     // 0x00434040
-    void SetOffsetOutOfLine(const Vector3Ops& v);       // 0x00571d40
     void SetOffset(const Vector3Ops& v) { mFlags |= 4; mVersion++; mPos = v; }
     void SetScale(float s) { mScale = s; mVersion++; }
     void SetRotation(const Matrix3& m) { mRot = m; mFlags |= 2; mVersion++; }
@@ -5803,7 +5834,6 @@ virtual void p13();
     virtual cVector3_s00c1_7de0* GetSurfaceOffset(cVector3_s00c1_7de0* out, int nMode, cVector3_s00c1_7de0 vDir);  // +0x38
 
     cVector3_s00c1_7de0* DirectionToSurfacePosition(cVector3_s00c1_7de0* out, const cVector3_s00c1_7de0* dir);  // 0x00b815a0
-    float GetLookAtRange();                                       // 0x00b7e500
 };
 class cMessageServer
 {
@@ -6069,7 +6099,7 @@ static inline void VCall1(void* pObj, u32 slot, int a)
 static inline void FreeHashTable(void* tab)
 {
     u8* t = (u8*)tab;
-    ((M*)t)->FUN_00a24480(*(void**)(t + 4), (void*)*(u32*)(t + 8));
+    ((::PHTable*)t)->FreeBuckets((PHNode**)(*(void**)(t + 4)), (unsigned int)((void*)*(u32*)(t + 8)));
     void* b = *(void**)(t + 4);
     *(u32*)(t + 0xc) = 0;
     if (*(u32*)(t + 8) > 1 && b != *(void**)(t + 0x30))
@@ -6436,7 +6466,7 @@ void __thiscall CTick::Tick()
     void* ebp = 0;
     SP::eGameMode gm = SP::GetCurrentGameMode();
     if (gm == 0x1654c10) {
-        void* d = ((M*)self)->FUN_00b18530();
+        void* d = ((void*)((SP::cGameData_s00b1_81d0*)self)->GetDefinition());
         if (d != 0) {
             void* p = *(void**)0x16c7aa4;
             void* q = *(void**)((char*)p + 0x74);
@@ -6466,7 +6496,7 @@ void __thiscall CTick::Tick()
     } else {
         int n = *(int*)((char*)*(void**)((char*)*(void**)0x16c7aa4 + 0x78) + 0xb8);
         if (n > 0) {
-            void* d = ((M*)self)->FUN_00b18530();
+            void* d = ((void*)((SP::cGameData_s00b1_81d0*)self)->GetDefinition());
             if (d != 0 && *(uint8_t*)((char*)*(int*)((char*)d + 0x70) + n * 0x4e0 - 0x4de) == 1) {
                 (*(void(__thiscall**)(void*,int))((*(void***)edi)[0x2c/4]))(edi, 0);
                 this->mb_b5e = 0;
@@ -6481,7 +6511,7 @@ void __thiscall CTick::Tick()
             bool b = ((M*)self)->FUN_00c0c0e0();
             *(int*)((char*)fl + 0x5fc) |= ((b ? -1 : 0) & 0x80);
         } else {
-            void* d = ((M*)self)->FUN_00b18530();
+            void* d = ((void*)((SP::cGameData_s00b1_81d0*)self)->GetDefinition());
             void* e = (char*)*(int*)((char*)d + 0x70) + n * 0x4e0 - 0x4e0;
             if (((Fnf25080*)ebp)->f(e)) {
                 ((M*)((char*)this->mp_b4c + 8))->FUN_00bc97f0(0x8000000, 0, *(float*)0x1469e30, 0);
@@ -6538,7 +6568,7 @@ void __thiscall V4::push_back(P* p)
 {
     P* e = mpEnd;
     if (e < mpCapacity) { mpEnd = e + 1; if (e) *e = *p; }
-    else { ((V4Stub*)this)->insert(e, p); }
+    else { ((::S96600*)this)->fn((unsigned int*)e, (unsigned int*)p); }
 }
 
 // @ 0x00c073a0
@@ -6613,7 +6643,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
                 ResourceKey_s00c0_7480 key(0, 0, 0);
                 LogEvent(0x13525C87, &((cSpeciesProfile_s00c0_7480*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile())->mCreatureKey,
                          &mpSpeciesProfile->mCreatureKey, &key, pCiv->GetIdentityColor(), 0, 0);
-                Pollinator_0067cb30()->PlayForSpecies(0x280FCA87, GetSpeciesKey());
+                ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0x280FCA87, (*(EA::ResourceMan::Key const*)(GetSpeciesKey())));
             }
         }
         else {
@@ -6729,7 +6759,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
             if (bIsAvatar)
                 RelationshipManager()->ApplyEvent(1, &pAttackerAnimal->mSpeciesKey, pAttackerAnimal);
             if (pAttackerAnimal->IsEpic() && SP::GetCurrentGameMode() == SP::kTribeMode)
-                Pollinator_0067cb30()->PlayForSpecies(0x6E77F36F, &pAttackerAnimal->GetSpeciesProfile()->mCreatureKey);
+                ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0x6E77F36F, (*(EA::ResourceMan::Key const*)(&pAttackerAnimal->GetSpeciesProfile()->mCreatureKey)));
         }
 
         eventType = 0x80000;
@@ -6884,7 +6914,7 @@ void cCreatureBase_s00c0_80b0::func8Ch()
     }
 
     ((CCB_s00c0_ce80*)this)->cff0(0);
-    agentC0.FUN_00c41d60(&gCreatureDefaultOrientation.x);
+    ((::cCreaturePart_s00c4_1d60*)&agentC0)->SetStimulusTarget((*(V3_ const*)(&gCreatureDefaultOrientation.x)));
 
     fE8C = -1;
     fE90 = -1;
@@ -7093,8 +7123,8 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 			orderFlags |= 0x100000u;
 
 		void* agentOrderMgr = *(void**)(self + 0xb48);
-		int slot1 = (int)((M*)agentOrderMgr)->FUN_00bca0c0(1, 1, 0, 0);
-		int slot2 = (int)((M*)agentOrderMgr)->FUN_00bca0c0(2, 1, 0, 0);
+		int slot1 = ((::cAgentOrderManager*)(int)((M*)agentOrderMgr))->FindSlot(1, 1, 0, 0);
+		int slot2 = ((::cAgentOrderManager*)(int)((M*)agentOrderMgr))->FindSlot(2, 1, 0, 0);
 		void* creature = (void*)(*(int*)(self + 0xb4c) + 8);
 		void* stimulusHandle = ((Stimuli*)creature)->UpdateStimuli((float)timeArg);
 		void* gtMgr = SP::GameTimeManager();
@@ -7193,7 +7223,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 		if (key != 0)
 		{
 			void* pm = FUN_0067cb30(key, profile);
-			((M*)pm)->FUN_0060d860((void*)key, profile);
+			((SP::cPollinator*)pm)->UpdateProperty((unsigned int)((void*)key), (*(EA::ResourceMan::Key const*)(profile)));
 		}
 	}
 
@@ -7566,17 +7596,17 @@ int __thiscall CB::Query(unsigned int id)
   if (r != 0) return r;
   r = ((F_cee250*)((char*)self + 0x34))->f(id);
   if (r != 0) return r;
-  r = ((F_c41d00*)((char*)self + 0xc0))->f(id);
+  r = ((int)((::PropHost_s00c4_1d00*)((char*)self + 0xc0))->Get34b(id));
   if (r != 0) return r;
-  r = ((F_ac0320*)((char*)self + 0x590))->f(id);
+  r = ((int)((::C_00ac0320*)((char*)self + 0x590))->F(id));
   if (r != 0) return r;
-  r = ((F_b18460*)self)->f(id);
+  r = ((int)((::cGameData_s00b1_8460*)self)->AsInterface(id));
   if (r != 0) return r;
-  r = ((F_bfc380*)((char*)self + 0x5a8))->f(id);
+  r = ((int)((::C_00bfc380*)((char*)self + 0x5a8))->F(id));
   if (r != 0) return r;
   r = ((F_c7d050*)((char*)self + 0x670))->f(id);
   if (r != 0) return r;
-  return ((F_c884f0*)((char*)self + 0xc0))->f(id);
+  return ((int)((::cSpatialObject_s00c8_84f0*)((char*)self + 0xc0))->Cast_00c884f0(id));
 }
 
 // @ 0x00c0b710
@@ -7617,7 +7647,7 @@ bool __thiscall CB::CheckTargetB(void* argp)
   unsigned int arg = (unsigned int)(size_t)argp;
   int base = FUN_00b3d4c0(self);
   if (base != 0) {
-    int r = ((F_ba3f90*)base)->f((char*)self + 0xb28, self, arg);
+    int r = ((::Goal*)base)->Resolve((void const*)((char*)self + 0xb28), (void*)(self), (void*)(arg));
     return r == 2 || r == 5 || r == 3 || r == 4;
   }
   return false;
@@ -7630,7 +7660,7 @@ bool __thiscall CB::CheckTargetC(void* argp)
   unsigned int arg = (unsigned int)(size_t)argp;
   int base = FUN_00b3d4c0(self);
   if (base != 0) {
-    int r = ((F_ba3f90*)base)->f((char*)self + 0xb28, self, arg);
+    int r = ((::Goal*)base)->Resolve((void const*)((char*)self + 0xb28), (void*)(self), (void*)(arg));
     return r == 2 || r == 5;
   }
   return false;
@@ -7643,7 +7673,7 @@ bool __thiscall CB::CheckTargetD(void* argp)
   unsigned int arg = (unsigned int)(size_t)argp;
   int base = FUN_00b3d4c0(self);
   if (base != 0)
-    return ((F_ba3f90*)base)->f((char*)self + 0xb28, self, arg) == 1;
+    return ((::Goal*)base)->Resolve((void const*)((char*)self + 0xb28), (void*)(self), (void*)(arg)) == 1;
   return false;
 }
 
@@ -7778,15 +7808,15 @@ int __thiscall C_s00c0_bd70::C0bd70(void* fields)
   int sum = ((GameDataFields*)this)->GetFieldValues(fields);
   {
     cVarListSerializer v((char*)this + 0x34, g_15816b8, 0x1a80d26);
-    sum += v.GetFields(fields);
+    sum += ((::VarListSerializer*)&v)->GetFields((*(FieldVec*)(fields)));
   }
   sum += ((LocoFields*)((char*)this + 0xc0))->GetFieldValues(fields);
   {
     cVarListSerializer v((char*)this + 0x5a8, g_1570858, 0x1a80d26);
-    sum += v.GetFields(fields);
+    sum += ((::VarListSerializer*)&v)->GetFields((*(FieldVec*)(fields)));
   }
   cVarListSerializer v3(this, Simulator::cCreatureBase_sAttributes, 0x1a80d26);
-  sum += v3.GetFields(fields);
+  sum += ((::VarListSerializer*)&v3)->GetFields((*(FieldVec*)(fields)));
   return sum;
 }
 
@@ -8063,7 +8093,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   }
   if (!pickRandom && ((SP::cAnimatingCreature*)ac)->IsOrientStopAnim((uint32_t)*p3)) {
     if (bparam == 0) {
-      if (!ac->FUN_00a04940(ac->m188)) {
+      if (!((::cAnimatingCreature_s00a0_3da0*)ac)->FUN_00a04940((int)(ac->m188))) {
         if (f98 == 0) pickRandom = true;
       }
     }
@@ -8078,7 +8108,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   }
   if (!bVar3) {
     if (((C_s00c0_bd70*)this)->C0bb90()) { *p4 = 0x2481deb; return; }
-    if (o->mB48->FindSlot(0, 0, this, 0) != -1) { *p4 = 0x4adc8db; return; }
+    if (((::cAgentOrderManager*)o->mB48)->FindSlot(0, 0, (int)(this), 0) != -1) { *p4 = 0x4adc8db; return; }
   }
   if (cVar4 != 0 && gF_1687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
   {
@@ -9028,26 +9058,26 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
         }
         switch (relationKind) {
         case 3:
-            if (ebx->f(&mSpeciesKey, creature, (unsigned int)otherAddr) == 3) return 1;
+            if (((::Goal*)ebx)->Resolve((void const*)(&mSpeciesKey), (void*)(creature), (void*)((unsigned int)otherAddr)) == 3) return 1;
             /* fallthrough */
         case 4:
-            if (ebx->f(&mSpeciesKey, creature, (unsigned int)otherAddr) == 4) return 1;
+            if (((::Goal*)ebx)->Resolve((void const*)(&mSpeciesKey), (void*)(creature), (void*)((unsigned int)otherAddr)) == 4) return 1;
             /* fallthrough */
         case 6:
-            return ebx->f(&mSpeciesKey, creature, (unsigned int)otherAddr) == 6;
+            return ((::Goal*)ebx)->Resolve((void const*)(&mSpeciesKey), (void*)(creature), (void*)((unsigned int)otherAddr)) == 6;
         default:
             return 0;
         }
     }
     switch (relationKind) {
     case 3:
-        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)otherAddr) == 3) return 1;
+        if (((::Goal*)ebx)->Resolve((void const*)(&other->mSpeciesKey), (void*)(creature), (void*)((unsigned int)otherAddr)) == 3) return 1;
         /* fallthrough */
     case 4:
-        if (ebx->f(&other->mSpeciesKey, creature, (unsigned int)otherAddr) == 4) return 1;
+        if (((::Goal*)ebx)->Resolve((void const*)(&other->mSpeciesKey), (void*)(creature), (void*)((unsigned int)otherAddr)) == 4) return 1;
         /* fallthrough */
     case 6:
-        return ebx->f(&other->mSpeciesKey, creature, (unsigned int)otherAddr) == 6;
+        return ((::Goal*)ebx)->Resolve((void const*)(&other->mSpeciesKey), (void*)(creature), (void*)((unsigned int)otherAddr)) == 6;
     default:
         return 0;
     }
@@ -10094,7 +10124,7 @@ void* FUN_00c11690(CreatureBase* self, void* unusedArg, void* obj, uint32_t id)
     t.mVersion = 0;
     t.mOffset = gV_168d988;
     t.mScale = 1.0f;
-    t.mRot.Assign(&gM_168d964);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gM_168d964)));
     t.mOffset = self->GetSpatial().GetPosition();
     t.mFlags |= 4;
     t.mVersion++;
@@ -10153,7 +10183,7 @@ void CreatureBase::OneShotOverheadEffect(uint32_t effectID)
     t.mVersion = 0;
     t.mOffset = endPos;
     t.mScale = 1.0f;
-    t.mRot.Assign(&gM_168d964);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gM_168d964)));
     t.mFlags |= 4;
     t.mVersion++;
     Matrix3 rot;
@@ -10192,7 +10222,7 @@ bool CreatureBase::GetBodyPartPositionAndOrientation(Vector3Ops* pos, Quaternion
     t.mVersion = 0;
     t.mOffset = gV_168d910;
     t.mScale = 1.0f;
-    t.mRot.Assign(&gM_168db30);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gM_168db30)));
     t.PreRotateY(-gF_157174c);
     if (t.mFlags & 2) {
         Vector3Ops v = *pos;
@@ -10301,7 +10331,7 @@ int CreatureBase::PlayAnimation(uint32_t id, bool stopCurrent, int slotArg)
         anim = mpAnimatedCreature;
         bool wasPlaying = ((cAnimatingCreature_s00a0_3da0*)anim)->FUN_00a04990(0);
         if (stopCurrent)
-            ((M*)mpAnimatedCreature)->FUN_00a02bc0();
+            ((::M_s00a0_2bc0*)mpAnimatedCreature)->FUN_00a02bc0();
         anim = mpAnimatedCreature;
         handle = (int)anim->V08(layerID, 0);
         anim->V0C((void*)handle, wasPlaying);
@@ -10543,7 +10573,7 @@ void cCreatureBase_s00c1_2640::UpdateRangedAttacks(float deltaTime)
                         if (((cEffectsManager*)SP::EffectsManager())->CreateVisualEffect(ability->mImpactEffectID, 0,
                                                                  attack->mpHitEffect.AsPPTypeParam())) {
                             Transform_s00c1_2640 t;
-                            t.SetOffsetOutOfLine(attack->mPosition);
+                            ((::DirtyState*)&t)->SetKey((*(DirtyStateKey const*)&(attack->mPosition)));
                             Vector3Ops up = Vector3_Normalize(targetSpatial->GetPosition());
                             Vector3Ops side = Cross(dir, up);
                             t.SetRotation(FUN_00afa0c0(dir, up, side));
@@ -10872,8 +10902,8 @@ uint8_t __fastcall FUN_00c13db0(CCreature* self, void* edx, int a, int b)
     if (held)
         held->AddRef();
 
-    ((M*)&recA->mpPtr)->FUN_00ad7ec0(&recB->mpPtr);
-    ((M*)&recB->mpPtr)->FUN_00ad7ec0(&held);
+    ((::PtrField*)&recA->mpPtr)->assign((void**)&recB->mpPtr);
+    ((::PtrField*)&recB->mpPtr)->assign((void**)&held);
 
     if (recA->mpPtr)
         ((M*)self)->FUN_00c0e000(recA->mpPtr, (void*)recA->mId);
@@ -10921,7 +10951,7 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
         void* offsets = 0;
         CAnim* anim = (CAnim*)self->mpAnimating;
         if (anim) {
-            offsets = ((M*)anim->mpModelWorld)->FUN_009cab60(prop);
+            offsets = ((nSPCreatureAnim::RetailCreatureInstanceData*)anim->mpModelWorld)->FindFirstEffect((unsigned long)(prop));
         }
         CAnim* anim2 = (CAnim*)self->mpAnimating;
         void* mw2 = anim2->mpModelWorld;
@@ -11280,9 +11310,9 @@ bool ReadGameData(cGameData_s00c1_4350* self, void* stream)
         ok = false;
     else if (!((M*)((char*)self + 0x34))->FUN_00cee440(stream))
         ok = false;
-    else if (!((M*)((char*)self + 0xc0))->FUN_00c43c10(stream))
+    else if (!((SP::cLocomotiveObject_s00c4_3c10*)((char*)self + 0xc0))->Read((*(SP::cIObjectDatabaseIStream*)(stream))))
         ok = false;
-    else if (!((M*)((char*)self + 0x5a8))->FUN_00bfc540(stream))
+    else if (!((SP::cCombatant*)((char*)self + 0x5a8))->Read((*(SP::cIObjectDatabaseIStream*)(stream))))
         ok = false;
     else
         ok = true;
@@ -11493,7 +11523,7 @@ bool CreatureBase_s00c1_4350::DetachBodyEffectById(void* handle, void* effectId)
 {
     if (mpAnimatedCreature == 0)
         return false;
-    void* rec = ((M*)mpAnimatedCreature->mpInstanceData)->FUN_009cab60(handle);
+    void* rec = ((nSPCreatureAnim::RetailCreatureInstanceData*)mpAnimatedCreature->mpInstanceData)->FindFirstEffect((unsigned long)(handle));
     if (rec == 0)
         return false;
     DetachBodyEffect(rec, effectId != 0);
@@ -11531,7 +11561,7 @@ void CreatureBase_s00c1_4350::DetachAllBodyEffects()
             c2 = *p;
         }
         if (mpAnimatedCreature != 0) {
-            void* rec = ((M*)mpAnimatedCreature->mpInstanceData)->FUN_009cab60(*(void**)c2);
+            void* rec = ((nSPCreatureAnim::RetailCreatureInstanceData*)mpAnimatedCreature->mpInstanceData)->FindFirstEffect((unsigned long)(*(void**)c2));
             if (rec != 0) {
                 DetachBodyEffect(rec, true);
                 ((nSPCreatureAnim::RetailCreatureInstanceData*)mpAnimatedCreature->mpInstanceData)->DeleteEffect((nSPCreatureAnim::CreatureEffect*)rec);
@@ -11769,7 +11799,7 @@ u8 cSPCreatureBase_s00c1_5310::FUN_00c159c0(u32 a2, u32 a3, u8 a4)
   {
     u8 doAssign = (pObj == 0) ? 1 : (a4 == 0);
     if (doAssign) {
-      ((M*)&pEntry->mpObj_20)->FUN_00c70110((void*)a2);
+      ((::P_00c70110*)&pEntry->mpObj_20)->assign((O_00c70110*)a2);
       changed = 1;
     }
   }
@@ -11976,7 +12006,7 @@ u8 __cdecl FUN_00c16100_impl(void* a1)
     void* pAnimWorld = *((void**)((u8*)p + 0xb54));
     if (pAnimWorld == 0)
       continue;
-    void* pPart = ((M*)*(void**)((u8*)pAnimWorld + 0x17c))->FUN_009cab60((void*)i);
+    void* pPart = ((nSPCreatureAnim::RetailCreatureInstanceData*)*(void**)((u8*)pAnimWorld + 0x17c))->FindFirstEffect((unsigned long)((void*)i));
     if (pPart == 0)
       continue;
     u8 b = 0;
@@ -12148,7 +12178,7 @@ bool cSPCreatureBase_s00c1_7350::CanReachPointWithBodyPart(cSPTransform_s00c1_73
     local.x = point[0];
     local.y = point[1];
     local.z = point[2];
-    transform->BackTransformPoint(&local);
+    ((::cSPTransform*)transform)->BackTransformPoint((*(cSPVector3*)(&local)));
 
     int32_t start = 0;
     int32_t end = count;
@@ -12271,7 +12301,7 @@ bool cSPCreatureBase_s00c1_7350::GetBodyPartPosition(float* outPos, uint32_t kin
     xf.mVersion = 0;
     xf.mOffset = gCreatureZeroVector;
     xf.mScale = kOne;
-    xf.mRot.Assign(&gIdentityMatrix);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gIdentityMatrix)));
     ((Transform*)&xf)->RotateY(-kPi);
 
     if (xf.mFlags & 2) {
@@ -12598,7 +12628,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::UpdateWaveMotion(float fBl
 {
     cVector3_s00c1_7de0* pPos = mLocomotion.GetPosition();
     float fDist = sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z);
-    float fRange = ((cPlanetModel_s00c1_7de0*)SP::PlanetModel())->GetLookAtRange();
+    float fRange = ((::cPlanetModel*)SP::PlanetModel())->FUN_00b7e500();
 
     if (fDist > fRange)
     {
@@ -12869,7 +12899,7 @@ bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(const Vec3f* a1, const Vec3f* a
 
     const Vec3f* vel = ((const Vec3f*)((Loco_s00d2_0610*)&mBody)->GetVelocity());
     float dist = sqrtf(p2->x*p2->x + (p2->y*p2->y + p2->z*p2->z));
-    pm->GetRadiusAt(p2);
+    ((::cPlanetModel_s00b7_ea80*)pm)->GetRadiusAt((unsigned int)(p2));
 
     float dot = vel->x*fx + fy*vel->y + fz*vel->z;
     float px = vel->x - fx*dot;
@@ -13171,7 +13201,7 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
         const float k2 = 2.0f;
         const float tx = tmp.x * k2, ty = tmp.y * k2, tz = tmp.z * k2;
         tmp.x = (tx + dir.x) * 4.0f; tmp.y = (ty + dir.y) * 4.0f; tmp.z = (tz + dir.z) * 4.0f;
-        loco->FUN_00c41d60(&tmp);
+        ((::cCreaturePart_s00c4_1d60*)loco)->SetStimulusTarget((*(V3_ const*)(&tmp)));
         tmp.x = tx + dir.x; tmp.y = ty + dir.y; tmp.z = tz + dir.z;
         ((cMarkerOwner*)loco)->AddMarker((float const*)((float const*)((float const*)&tmp)), 0);
         *(int*)((char*)this - 0x2f8) = 3;
@@ -13245,7 +13275,7 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
                                 up.z = pinv * pos->z;
                                 const Vector3_s00c1_aad0* vel = ((const Vec3f*)((Loco_s00d2_0610*)ob)->GetVelocity());
                                 float posLen = sqrtf((pos->z * pos->z + pos->y * pos->y) + pos->x * pos->x);
-                                pm->GetRadiusAt(pos);
+                                ((::cPlanetModel_s00b7_ea80*)pm)->GetRadiusAt((unsigned int)(pos));
                                 float vup = (vel->x * up.x + vel->y * up.y) + vel->z * up.z;
                                 Vector3_s00c1_aad0 t;
                                 t.x = vel->x - up.x * vup;
@@ -13843,7 +13873,7 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1c9f0(char a)
     mVec_e98.clear();
 
     mb_328 = 1;
-    mSub_0c0.FUN_00c41d60(&gCreatureZeroVector);
+    ((::cCreaturePart_s00c4_1d60*)&mSub_0c0)->SetStimulusTarget((*(V3_ const*)(&gCreatureZeroVector)));
 
     if (mp_b54 != 0)
         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x02481de5, -1, 0);
@@ -14047,7 +14077,7 @@ cVObj* cSPCreatureBase_s00c1_c9f0::FUN_00c1d120(u32 a, u32 b)
     mTable_cc8.FUN_00b76460(&b);
     (void)uArg;
 
-    mat.Assign(&DAT_0168d964);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&DAT_0168d964)));
 
     void* pObj = (void*)((char*)this + 0xc0);
     u32* pFree = (u32*)(*(void**)(pObj));
@@ -14084,7 +14114,7 @@ cVObj* cSPCreatureBase_s00c1_c9f0::FUN_00c1d290(u32 a)
     mTable_cc8.FUN_00b76460(&a);
 
     cMatrix3_s00c1_c9f0 mat;
-    mat.Assign(&DAT_0168d964);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&DAT_0168d964)));
 
     {
         cVObj* sub = &mSub_0c0;
@@ -14132,7 +14162,7 @@ cVObj* cSPCreatureBase_s00c1_c9f0::FUN_00c1d460(u32 a, u32 b)
     mTable_d68.FUN_00b76460(&b);
 
     cMatrix3_s00c1_c9f0 mat;
-    mat.Assign(&DAT_0168d964);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&DAT_0168d964)));
 
     {
         u32 params[6];
@@ -14704,7 +14734,7 @@ cCreatureDataBlock* cCreatureDataBlock::FUN_00c1f580(void* resourceArg, void* re
     eastl_fixed_pool_base pool;
 
     pool.mpHead = 0;
-    pool.init(mBuffer4c, 0x30, 0xc, 4, 0);
+    ((::FixedPool*)&pool)->init((unsigned char*)mBuffer4c, 0x30, 0xc, 4, 0);
 
     pool.mpField08 = mBuffer4c;
     pool.mpField0c = mPad7c;
@@ -15289,7 +15319,7 @@ bool cSPCreatureBase_s00c2_2010::FUN_00c22470(void* pArg)
     if (mb0xB67 != 0 && mb0x75 == 0)
         return true;
 
-    cSpeciesProfile_s00c2_2010* p1 = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(mKey0xB28);
+    cSpeciesProfile_s00c2_2010* p1 = ((cSpeciesProfile_s00c2_2010*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)&(mKey0xB28))));
     if (FUN_00b183f0(pArg) == 0)
         return false;
 
@@ -15297,7 +15327,7 @@ bool cSPCreatureBase_s00c2_2010::FUN_00c22470(void* pArg)
     if (mKey0xB28.mA == 0) {
         b = (mb0x75 == 0);
     } else {
-        cSpeciesProfile_s00c2_2010* p2 = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(mKey0xB28);
+        cSpeciesProfile_s00c2_2010* p2 = ((cSpeciesProfile_s00c2_2010*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)&(mKey0xB28))));
         if (p1 != p2) {
             FUN_00c222f0(p2);
             b = (mpSpeciesProfile != 0);

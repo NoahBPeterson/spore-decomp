@@ -18,6 +18,12 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+struct Vec24 {  // defined in SPBake/_at_004b0000.cpp
+    void Wrapper(void*, void*);  // 0x004b0560
+};
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
 };
@@ -1147,7 +1153,6 @@ struct VSet {
     int* mpEnd;                                      // +0x04
     uint32_t mPad[3];                                // +0x08
     VSet(const Alloc& a);                            // 0x00540470
-    void FUN_004b0560(int n, int flags);             // 0x004b0560
     void FUN_00425990();                             // 0x00425990
 };
 struct BoneEntry { uint32_t f0; uint32_t f4; };      // 8-byte mBones element
@@ -1323,7 +1328,6 @@ namespace eastl {
 struct fixed_pool_base {
     Link* mpHead;
     Link* mpNext;
-    void init(void* pMemory, uint32_t memorySize, uint32_t nodeSize, uint32_t alignment, uint32_t alignmentOffset); // 0x00921260
 };
 }
 namespace eastl {
@@ -1333,7 +1337,7 @@ class fixed_pool_with_overflow : public fixed_pool_base { public:
     uint32_t mnNodeSize;
     __forceinline fixed_pool_with_overflow(void* pMemory) {
         mpHead = 0;
-        init(pMemory, 0x100, 0x10, 4, 0);
+        ((::FixedPool*)this)->init((unsigned char*)pMemory, 0x100, 0x10, 4, 0);
         mpPoolBegin = pMemory;
         mpCapacity = (char*)pMemory + 0x100;
         mnNodeSize = 0x10;
@@ -2170,7 +2174,7 @@ bool cSkinObject_s004c_b340::BuildMesh()
     Alloc alloc;
     VSet vs(alloc);
     ((B_004c5e30*)&vs)->FUN_004c5e30();
-    vs.FUN_004b0560(boneCount, 0);
+    ((::Vec24*)&vs)->Wrapper((void*)(boneCount), 0);
     int* out = vs.mpBegin;
     for (int i = 0; i < count; ++i) {
         int j = i;

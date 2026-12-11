@@ -1,5 +1,14 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
+    Variant* SetChar(char const*);  // 0x00422e20
+};
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+struct cSPUISearchBox {  // defined in SPEditors/SPUISearchBox.cpp
+    void EmptySearch();  // 0x006720e0
+};
 struct IObj { virtual void v0(); virtual void v1(); virtual void v2(); virtual void* Cast(unsigned int t); };
 
 struct IObjV {
@@ -465,10 +474,10 @@ void* FUN_005994b0(VObj* p) {
 }
 
 // @ 0x00599bb0
-struct UrlString_s0059_9bb0 { void AppendString(const wchar_t* s); void G(const wchar_t*, const wchar_t*); };
+struct UrlString_s0059_9bb0 { void AppendString(const wchar_t* s); };
 void UrlString_s0059_9bb0::AppendString(const wchar_t* s) {
   const wchar_t* e = s; while (*e) ++e;
-  G(s, s + (e - s)); }
+  ((::WStr_s0042_92a0*)this)->Append((unsigned short const*)s, (unsigned short const*)(s + (e - s))); }
 
 // @ 0x0059ac50
 #pragma pack(push, 1)
@@ -665,8 +674,8 @@ void* FUN_005dc6a0(VObj* p) {
 }
 
 // @ 0x005dd750
-struct T005dd750 { short pad[8]; unsigned short a, b; void Init(int); T005dd750* FUN_005dd750(int x); };
-T005dd750* T005dd750::FUN_005dd750(int x) { a = 0; b = 0; Init(x); return this; }
+struct T005dd750 { short pad[8]; unsigned short a, b; T005dd750* FUN_005dd750(int x); };
+T005dd750* T005dd750::FUN_005dd750(int x) { a = 0; b = 0; ((::Variant*)this)->SetChar((char const*)x); return this; }
 
 // @ 0x005e1f90
 #pragma pack(push, 1)
@@ -796,9 +805,9 @@ struct cSPPaletteItem_s0064_1770 { char pad[0x28]; int field; int GetPriority();
 int cSPPaletteItem_s0064_1770::GetPriority() { return field; }
 
 // @ 0x0064f310
-struct M_0064f310_006720e0 { void FUN_006720e0(); };
+struct M_0064f310_006720e0 { };
 struct cSPUIAssetGrid_s0064_f310 { char pad[228]; M_0064f310_006720e0* p; void Repopulate(); };
-void cSPUIAssetGrid_s0064_f310::Repopulate() { if (p) p->FUN_006720e0(); }
+void cSPUIAssetGrid_s0064_f310::Repopulate() { if (p) ((::cSPUISearchBox*)p)->EmptySearch(); }
 
 // @ 0x0065cd30
 struct I_0065cd30 { virtual void v0();  virtual void Release(); };

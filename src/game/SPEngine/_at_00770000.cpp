@@ -25,6 +25,13 @@ extern "C" char g_140e698[];
 #include "EA/RefCountTemplate.h"
 #include <math.h>
 #include "SP/Accessor.h"
+struct TextureRefPtr;
+struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
+    void DoInsertValue(TextureRefPtr*, TextureRefPtr const&);  // 0x00425a80
+};
+struct Vec8 {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void DoInsertValues(char*, unsigned int, void const*);  // 0x00707d10
+};
 struct RCObj;
 struct V_00758ee0 {  // defined in SPEngine/SmallFunctions.cpp
     void FUN_00758ee0(unsigned int);  // 0x00758ee0
@@ -309,7 +316,6 @@ struct VecIdx2 {
     Idx2* mpBegin;              // +0
     Idx2* mpEnd;                // +4
     Idx2* mpCapacity;           // +8
-    void InsertN(Idx2* position, unsigned n, const Idx2& value);   // 0x00707D10
     void Erase(Idx2* first, Idx2* last);                           // 0x00D018D0
     void resize(unsigned n);
 };
@@ -490,7 +496,6 @@ struct EABlockCookie { int users; };                          // EAAllocate keep
 inline bool EABlockInUse(void* block) { return ((EABlockCookie*)block)[-1].users != 0; }
 struct Matrix3 {
     float rows[9];
-    void Assign(const float* src);                            // 0x0041cb40
 };
 struct TransformPose {
     short flags;                                              // +0x00
@@ -615,7 +620,6 @@ struct TexPtr {
 };
 struct TexPtrVec {
     TexPtr* mpBegin; TexPtr* mpEnd; TexPtr* mpCap;
-    void DoInsertValue(TexPtr* pos, const TexPtr* v);   // 0x425a80
 };
 struct TexHash {                       // 0x20 bytes, at +0x140
     uint32_t pad0;
@@ -1758,7 +1762,7 @@ void VecIdx2::resize(unsigned n)
 {
     if (n > (unsigned)(mpEnd - mpBegin)) {
         Idx2 value(-1);
-        InsertN(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
+        ((::Vec8*)this)->DoInsertValues((char*)(mpEnd), n - (unsigned)(mpEnd - mpBegin), (void const*)&(value));
     } else {
         Erase(mpBegin + n, mpEnd);
     }
@@ -1844,7 +1848,7 @@ extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw
         pose.qy = g_poseQuatY;
         pose.qz = g_poseQuatZ;
         pose.qw = g_realOne;
-        pose.matrix.Assign(g_bindMatrix);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&pose.matrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_bindMatrix)));
 
         Elem7c elem;
         Elem7c* built = ((Elem7c*)((Val7e20*)&elem)->Ctor((Val7e20*)&pose, (RCObj*)((IRefObj*)out3), (RCObj*)((BuilderOut*)out4)));
@@ -2137,7 +2141,7 @@ bool cShaderBase::LoadTexture(ResKey key)
         texVec.mpEnd = e + 1;
         if (e) new (e) TexPtr(tmp);
     } else {
-        texVec.DoInsertValue(texVec.mpEnd, &tmp);
+        ((::RefPtrVec*)&texVec)->DoInsertValue((TextureRefPtr*)(texVec.mpEnd), (*(TextureRefPtr const*)(&tmp)));
     }
     int n = (int)(texVec.mpEnd - texVec.mpBegin);
     *hash.Find(&key) = n - 1;

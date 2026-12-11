@@ -21,6 +21,9 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct Sim {  // defined in SPGonzago/_at_00ae2e20.cpp
+    bool HasId(int);  // 0x00ae3d40
+};
 struct cTribe_s00c9_bf10 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_00c9bf10();  // 0x00c9bf10
 };
@@ -249,7 +252,6 @@ namespace SP {
 class cSimSingleton {
  public:
     cSimSingleton();                                         // 0x00ae5c30
-    bool FUN_00ae3d40(cTribe_s00e9_3c60* tribe);                        // 0x00ae3d40
 };
 }
 namespace SP {
@@ -651,7 +653,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
             void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
             gSimSingleton = mem ? new(mem) cSimSingleton() : 0;
         }
-        if (gSimSingleton->FUN_00ae3d40(param_3))
+        if (((::Sim*)gSimSingleton)->HasId((int)(param_3)))
         {
             mState_60 = state;
             return;

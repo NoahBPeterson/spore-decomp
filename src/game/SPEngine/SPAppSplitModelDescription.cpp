@@ -13,6 +13,14 @@
 #include "EA/ArgScript/cIBlockCommand.h"
 #include <string.h>
 #include <intrin.h>
+namespace EA {
+namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedB(int, int, void*);  // 0x00a6f0d0
+}; } }
+struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
+    void InstallA(char const*, int, int);  // 0x00a6f9c0
+};
 void operator delete[](void*);  // 0x00f47380
 
 using EA::ArgScript::cError;
@@ -55,8 +63,6 @@ extern void* kDescriptionVtable[];                                              
 
 class cEffectsParser {
 public:
-    void* GetInheritedDescription(const char* const* argv, int count, int type);             // 0x00a6f0d0
-    void InstallDescription(const char* name, int type, void* desc);                         // 0x00a6f9c0
 };
 }  // namespace Swarm
 }  // namespace EA
@@ -330,7 +336,7 @@ void cSplitControllerEffectCommand::OnEndBlock(bool atEnd)
 {
     if (!atEnd) {
         cMapDescription* desc = new (operator new[](sizeof(cMapDescription), "Swarm", 0, 0, 0, 0)) cMapDescription();
-        mpEffectsParser->InstallDescription(mName.mpBegin, 0x29, desc);
+        ((::DescInstaller*)mpEffectsParser)->InstallA(mName.mpBegin, 0x29, (int)(desc));
     }
 }
 
@@ -510,7 +516,7 @@ void cSplitControllerEffectCommand::Execute(EA::ArgScript::cArguments& args)
     while (*end) ++end;
     mName.assign(start, end);
     if (count > 1)
-        mpEffectsParser->GetInheritedDescription(argv, count, 0x29);
+        ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)(argv), count, (void*)(0x29)));
     RetailParser(mParser)->StartBlock(this);
 }
 
@@ -662,7 +668,7 @@ void cSplitModelKernelEffectCommand::Execute(EA::ArgScript::cArguments& args)
     mData = emptyStorage;
     if (count > 1) {
         cSplitModelKernelDescription* inherited = static_cast<cSplitModelKernelDescription*>(
-            mpEffectsParser->GetInheritedDescription(argv, count, 0x10));
+            ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)(argv), count, (void*)(0x10))));
         if (inherited)
             mData = inherited->mData;
     }

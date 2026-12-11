@@ -18,6 +18,15 @@ extern "C" char g_16c45b4[];
 #include <stdlib.h>
 #include "SP/cGonzagoTimer.h"
 #include "SP/GameMode.h"
+struct TerrainMgr {  // defined in SPGonzago/_at_00b1d870.cpp
+    int Fn2();  // 0x00b1de80
+};
+struct cPlanetModel {  // defined in SPGonzago/_at_00b7daf0_b.cpp
+    unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
+};
+struct MatOwner {  // defined in SPEngine/_at_006b0000.cpp
+    void SetB(int, int);  // 0x006ba840
+};
 struct S_00a02c30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x00a02c30
 };
@@ -188,12 +197,10 @@ struct Transform {
     float scale;
     Mat3  rot;
     Transform();                                  // 0x00409930
-    void SetB(const Vec3& up, const Vec3& dir);   // 0x006ba840 (MatOwner::SetB)
     void SetPosition(const Vec3& v) { flags |= 4; ++count; pos = v; }
     void SetScale(float s) { scale = s; ++count; }
 };
 struct cPlanetModel_s00e8_c120 {
-    void FUN_00b7e3b0(Vec3* out, const Vec3* in);          // 0x00b7e3b0
     const Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* in);   // 0x00b815a0
 };
 cPlanetModel_s00e8_c120* PlanetModel();                      // 0x00b3d350
@@ -212,7 +219,6 @@ struct cTerrainRecord {
     int  mVersion;            // +0x34
 };
 struct cTerrainMgr {
-    cTerrainRecord* Fn2();            // 0x00b1de80
 };
 cTerrainMgr* GetTerrainMgr();                               // 0x00b3d320
 struct cGameState { char pad[0xcc]; int mMode; };
@@ -671,7 +677,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         return;
 
     // Refresh the squared LOD radii when the terrain property list changed.
-    cTerrainRecord* terrain = GetTerrainMgr()->Fn2();
+    cTerrainRecord* terrain = ((cTerrainRecord*)((::TerrainMgr*)GetTerrainMgr())->Fn2());
     if (terrain) {
         int mods = terrain->mpProps ? ((SP::cPropertyList*)terrain->mpProps)->GetModificationCount() : 0;
         int version = terrain->mVersion + mods;
@@ -749,8 +755,8 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
             if (Vector3Equal(&p, &gZeroVec))
                 p = *mpCreature->GetPosition();
             Vec3 dir;
-            PlanetModel()->FUN_00b7e3b0(&dir, &p);
-            tr.SetB(Vec3(0.0f, 0.0f, 1.0f), dir);
+            ((::cPlanetModel*)PlanetModel())->FUN_00b7e3b0((unsigned int)(&dir), (unsigned int)(&p));
+            ((::MatOwner*)&tr)->SetB((int)(&(Vec3(0.0f, 0.0f, 1.0f))), (int)(&(dir)));
             const Vec3* w = &p;
             Vec3 surf;
             if (!mpCreature->mOnPlanet)

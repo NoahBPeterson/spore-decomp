@@ -70,6 +70,40 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+struct IStreamB;
+class cGameData_s00b2_5c30;
+struct FieldVec;
+struct Strm;
+namespace SP { class cTribe; }
+struct Obj_s0088_5c90 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int m_885c90();  // 0x00885c90
+};
+struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
+    void* F(unsigned int);  // 0x00ac0320
+};
+struct cGroundEditorRes_00ac79d0 {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void* getContainer();  // 0x00ac79d0
+};
+struct cGameData_s00b1_8600 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Read(Strm*);  // 0x00b18600
+};
+namespace SP {
+class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+public:
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
+struct cSpatialObject_s00c8_8b00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Read(Strm*);  // 0x00c88b00
+};
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    int GetFields(FieldVec&);  // 0x00695960
+};
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
+};
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct Owner;
 struct Src;
@@ -89,6 +123,7 @@ struct cFoodMatState_s00c9_0460 {  // defined in SPGonzago/SmallFunctions.cpp
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
+    void Write(IStreamB*);  // 0x00b18590
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct Big2;
@@ -253,8 +288,6 @@ extern "C" bool     __cdecl FUN_00c364e0(void* a, void* b) throw(...);          
 void*    __stdcall FUN_00c365e0(void* param1, void* param2); // 0xc365e0
 struct BaseGameData {                                   // SP::cGameData at +0
     void  Ctor();                                       // 0xb18660
-    void  Write(uint32_t s);                            // 0xb18590
-    void  Read(uint32_t s);                             // 0xb18600
     uint32_t WriteAsText(uint32_t s);                   // 0xb18420
     void  GetFieldValues(uint32_t s);                   // 0xb18550
 };
@@ -262,7 +295,6 @@ struct BaseSpatial {                                    // SP::cSpatialObject at
     void  Ctor();                                       // 0xc89630
     void  Dtor();                                       // 0xc8a420
     void  Write(uint32_t s);                            // 0xc88a90
-    void  Read(uint32_t s);                             // 0xc88b00
 };
 struct BaseInteract {                                   // SP::cInteractionTarget at +0x108
     void  Ctor();                                       // 0xac03d0
@@ -289,7 +321,7 @@ struct CastTarget {                                     // vtable slot 8 (0x20)
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
     virtual StreamWrite* GetStream();
 };
-struct CallTarget0320 { void* Func(uint32_t key); };  // 0x00ac0320
+struct CallTarget0320 { };  // 0x00ac0320
 struct CallTargetB18460 { }; // 0x00b18460
 struct CallTargetC884f0 { }; // 0x00c884f0
 struct VObj {
@@ -304,15 +336,13 @@ struct VObj {
 };
 struct SerObj {
     void     Ctor(void* self, void* nameTbl, uint32_t hash);   // 0x692f90
-    void     Serialize(uint32_t stream);                       // 0x692900
     void     Read(uint32_t stream);                            // 0x693e10
-    uint32_t GetFields(uint32_t vec);                          // 0x695960
 };
 struct PlanetModelT { void DirToSurface(); };
 struct C0B7C0 { uint8_t Pick(void* b); };   // 0x00c0b7c0 thiscall helper
-struct C0AC79D0 { uint32_t Get(); };         // 0x00ac79d0 thiscall on FUN_00b3d2b0()
-struct C0B25C30 { uint32_t Get(); };         // 0x00b25c30 thiscall on NounManager()
-struct C0BFC5F0 { uint32_t Get(); };         // 0x00bfc5f0 thiscall on NounManager()
+struct C0AC79D0 { };         // 0x00ac79d0 thiscall on FUN_00b3d2b0()
+struct C0B25C30 { };         // 0x00b25c30 thiscall on NounManager()
+struct C0BFC5F0 { };         // 0x00bfc5f0 thiscall on NounManager()
 struct C0C88870 { };            // 0x00c88870 thiscall base func
 struct C0C90460 { };        // 0x00c90460 thiscall test
 struct Obj274 { uint8_t pad[0x274]; void* p274; };  // object exposing +0x274
@@ -338,11 +368,10 @@ struct NounMgr {
     GDVec*   GetGameDataVector(void* a, void* b, void* c, void* d, void* e);
 };
 struct StarMgr {
-    void* GetPlayerStar();                // 0x00885c90
 };
 struct C0B8DE30v { };        // 0x00b8de30 thiscall on planet
 struct C0BBA790v { uint32_t* Get(); };       // 0x00bba790 thiscall on star
-struct C0CE6950v { uint32_t GetComm(); };    // 0x00ce6950 thiscall GetCommContext
+struct C0CE6950v { };    // 0x00ce6950 thiscall GetCommContext
 struct C01021AB0 { void Notify(void* obj); };// 0x01021ab0 thiscall on global
 struct MsgSrv {
 virtual void v0();
@@ -549,7 +578,6 @@ struct FnAc0520 { };                      // 0x00ac0520
 struct CVarListSer {                                           // cVarListSerializer stack object
     uint32_t mPad00[0x14 / 4];
     void ctor(void* pOwner, void* pFields, int nFlags);         // 0x00692f90
-    int  GetFields(void* pOut);                                 // 0x00695960
 };
 struct FnC432e0 { void __thiscall f(); };                      // 0x00c432e0
 struct FnA02c30 { void __thiscall f(); };                      // 0x00a02c30 cAnimatingCreature::AddRef
@@ -794,7 +822,7 @@ bool cEmpire::Remove(void* planet)
         }
     }
 
-    uint32_t ctx = ((C0CE6950v*)planet)->GetComm();
+    uint32_t ctx = ((uint32_t)((::cStarRecordRef_s00ce_6950*)planet)->GetCommContext());
     if (ctx == mCommContext)
     {
         if (found == 0 &&
@@ -865,7 +893,7 @@ void FF359A0::Setup(void* star, uint8_t flag)
     }
     else
     {
-        void* pl = ((StarMgr*)FUN_00b3d2a0())->GetPlayerStar();
+        void* pl = ((void*)((::Obj_s0088_5c90*)FUN_00b3d2a0())->m_885c90());
         if (pl == *(void**)((char*)this + 0x84))
         {
             void* p = operator new[](0x28, "Simulator", 0, 0, 0, 0);
@@ -904,7 +932,7 @@ void* cGameBundle::CastTo(uint32_t key)
 {
     if (key == 0x4ffcdeda)
         return this;
-    void* r = ((CallTarget0320*)mInteract)->Func(key);
+    void* r = ((::C_00ac0320*)mInteract)->F(key);
     if (r)
         return r;
     r = ((cGameData_s00b1_8460*)this)->AsInterface(key);
@@ -969,17 +997,17 @@ void cGameBundle::Write(uint32_t s)
 {
     char buf[0xa14];
     ((BaseSpatial*)mSpatial)->Write(s);
-    ((BaseGameData*)this)->Write(s);
+    ((SP::cGameData_s00b1_81d0*)this)->Write((IStreamB*)s);
     ((SerObj*)buf)->Ctor(this, &g_p1573038, 0x1a80d26);
-    ((SerObj*)buf)->Serialize(s);
+    ((SP::cVarListSerializer*)buf)->Serialize((*(SP::cIObjectDatabaseOStream*)&(s)));
 }
 
 // @ 0x00c35cb0
 void cGameBundle::Read(uint32_t s)
 {
     char buf[0xa14];
-    ((BaseSpatial*)mSpatial)->Read(s);
-    ((BaseGameData*)this)->Read(s);
+    ((::cSpatialObject_s00c8_8b00*)mSpatial)->Read((Strm*)s);
+    ((::cGameData_s00b1_8600*)this)->Read((Strm*)s);
     ((SerObj*)buf)->Ctor(this, &g_p1573038, 0x1a80d26);
     ((SerObj*)buf)->Read(s);
 }
@@ -1041,9 +1069,9 @@ uint32_t cGameBundle::GetFieldValues(uint32_t s)
     Ser serHi;
     Ser serLo;
     ((SerObj*)&serHi)->Ctor(mSpatial, &gInteractableSpatialSerializerList, 0x1a80d26);
-    a += ((SerObj*)&serHi)->GetFields(s);
+    a += ((::VarListSerializer*)&serHi)->GetFields((*(FieldVec*)&(s)));
     ((SerObj*)&serLo)->Ctor(this, &g_p1573038, 0x1a80d26);
-    uint32_t c = ((SerObj*)&serLo)->GetFields(s);
+    uint32_t c = ((::VarListSerializer*)&serLo)->GetFields((*(FieldVec*)&(s)));
     return c + a;
 }
 
@@ -1098,19 +1126,19 @@ bool FF36030::Test()
         return false;
 
     void* p2 = *(void**)((char*)this + 0xf4);
-    if (p2 == (void*)(uint32_t)((C0AC79D0*)SP::BundleManager())->Get())
+    if (p2 == ((::cGroundEditorRes_00ac79d0*)(void*)(uint32_t)((C0AC79D0*)SP::BundleManager()))->getContainer())
         return true;
 
     void* owned = *(void**)((char*)p + 0x18);
     typedef void* (__thiscall* FnC)(void*, uint32_t);
     void* t = owned ? ((FnC)(*(void***)owned)[3])(owned, 0xee9b2232) : 0;
-    void* u = (void*)(uint32_t)((C0B25C30*)SP::NounManager())->Get();
+    void* u = ((::cGameNounManager_s00b2_5c30*)(void*)(uint32_t)((C0B25C30*)SP::NounManager()))->FUN_00b25c30();
     if (t != 0 && u != 0)
         return t == u;
 
     void* owned2 = *(void**)((char*)p + 0x18);
     void* g = (void*)(uint32_t)FUN_00ac8730(owned2);
-    void* h = (void*)(uint32_t)((C0BFC5F0*)SP::NounManager())->Get();
+    void* h = ((SP::cGameNounManager*)(void*)(uint32_t)((C0BFC5F0*)SP::NounManager()))->GetPlayerTribe();
     if (g != 0 && h != 0)
         return g == h;
     return false;
@@ -1545,9 +1573,9 @@ int cGameData::WriteAsText(void* pData)
     uint8_t serB[0xa14];
     int n = ((FnB18420*)this)->f(pData);
     ((CVarListSer*)serA)->ctor((char*)this + 0x34, (void*)g_157a1f8, 0x1a80d26);
-    n += ((CVarListSer*)serA)->GetFields(pData);
+    n += ((::VarListSerializer*)serA)->GetFields((*(FieldVec*)(pData)));
     ((CVarListSer*)serB)->ctor(this, (void*)g_1573a60, 0x1a80d26);
-    n += ((CVarListSer*)serB)->GetFields(pData);
+    n += ((::VarListSerializer*)serB)->GetFields((*(FieldVec*)(pData)));
     return n;
 }
 

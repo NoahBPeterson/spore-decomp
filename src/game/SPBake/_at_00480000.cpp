@@ -16,6 +16,10 @@
 #include "SP/cSPEditorLimbStructure.h"
 #include "SP/cSPEditorModel.h"
 #include <float.h>
+struct Transform;
+struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
+    void TransformBy(Transform const&);  // 0x00409dd0
+};
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
     void A49ce0();  // 0x00449ce0
 };
@@ -197,7 +201,6 @@ template<class T> struct AutoRefCount_s0048_34d0 {
 };
 struct cSPBoundingBox_s0048_34d0 {                 // 0x18 bytes
     cSPVector3_s0048_34d0 mMin, mMax;
-    void Transform(const cSPTransform_s0048_34d0& t);  // 0x00409DD0
 };
 struct cSPEditorBlock_s0048_34d0 {
     uint32_t pad00[0x18 / 4];           // +0x00
@@ -1149,7 +1152,7 @@ cSPVector3_s0048_34d0 RotationBall_s0048_34d0::Resume()
     t.SetRotation(g_ballRotation);
     t.SetTranslation(g_zeroVector);
     t.SetScale(1.0f);
-    box.Transform(t);
+    ((::BoundingBox*)&box)->TransformBy((*(Transform const*)&(t)));
     ScratchSlots<40>();
     float len = VectorLength(this->mOffset);
     cSPVector3_s0048_34d0 dir = this->mOffset / len;

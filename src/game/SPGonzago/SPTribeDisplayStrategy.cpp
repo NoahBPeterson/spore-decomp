@@ -28,6 +28,15 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
 #include "SP/Accessor.h"
+struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
+    void* FindItem(int);  // 0x00e24c90
+};
+struct cSPUIPosseItemTribe_s00e2_5710 {  // defined in SPGonzago/SPUIPosse.cpp
+    void* ctor(int);  // 0x00e25840
+};
+struct cSPUIPosseItemTribeBaby_s00e2_5710 {  // defined in SPGonzago/SPUIPosse.cpp
+    void* ctor(int);  // 0x00e258d0
+};
 class cSPUILayout;
 void* GetImageFromLayout(cSPUILayout*, int);  // 0x008061c0
 struct Node00eb6280;
@@ -149,7 +158,6 @@ struct ModeStrategy_s00cc_7fa0 {
     static ModeStrategy_s00cc_7fa0* Instance(); // 0x00cd40b0
 };
 struct GlobalUI8aa0 {
-    void* FindWindowByID(u32 id); // 0x00e012b0
 };
 struct Vec3u {
     u32 x;
@@ -215,7 +223,6 @@ struct Posse {                                  // SP::cSPUIPosse (UI item conta
     uint8_t  mPad04[0xa4 - 0x04];
     IntVec   mVec;                              // +0xa4  item range
 
-    void* FindItem(void* key);                  // 0x00e24c90
     void FUN_00e21960();                        // 0x00e21960
     void FUN_00e21980();                        // 0x00e21980
 };
@@ -302,6 +309,7 @@ struct Gfx70 {                                  // object stored at strategy+0x7
 uint32_t FUN_0067ac80(int a, int b, int c, int d);              // 0x0067ac80 EA::Color::PackARGB
 struct GlobalUI {                               // SP::cSPUIGlobalUI
     void SetVisibility(int visible);            // 0x00e01350
+    void* FindWindowByID(void*);  // 0x00e012b0
 };
 struct Iface2B8 {                               // object stored at strategy+0x2b8
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
@@ -454,10 +462,8 @@ namespace Simulator {
 }
 EA::Allocator::ICoreAllocator* FUN_009512c0();         // 0x009512c0
 struct cSPUIPosseItemTribe {                        // SP::cSPUIPosseItemTribe
-    PosseItem* ctor(void* owner);                   // 0x00e25840  declared only; returns the live item
 };
 struct cSPUIPosseItemTribeBaby {                    // SP::cSPUIPosseItemTribeBaby
-    PosseItem* ctor(void* owner);                   // 0x00e258d0
 };
 void* FUN_00cc8830(EntityRef* ref);                    // 0x00cc8830
 struct CameraCtl_s00cc_8ed0 {                              // camera controller returned by 0x00b3d280
@@ -525,7 +531,6 @@ struct CPosseSetOps {
     char  FUN_00cc9360();                             // 0x00cc9360
     void  FUN_00e21960();                             // 0x00e21960
     void  FUN_00cc8be0();                             // 0x00cc8be0
-    void* FindItem(void* citizen);                // 0x00e24c90
     void* FUN_00cc88e0(u32 key);                      // 0x00cc88e0
     void  FUN_00cc90f0(void* a, void* b);             // 0x00cc90f0
 };
@@ -645,7 +650,7 @@ struct S00e0ad00 { void __thiscall FUN_00e0ad00(int a); };
 struct S00e25b50 { };                 // cSPUIPosseItemTribeGhostShell ctor
 struct S00bfc5d0 { };
 struct S00cc8be0 { void __thiscall FUN_00cc8be0(); };
-struct S00e24c90 { void* __thiscall FindItem(int a); };            // cSPUIPosse::FindItem
+struct S00e24c90 { };            // cSPUIPosse::FindItem
 struct S00c8eae0 { uint32_t __thiscall FUN_00c8eae0(); };              // cTribe::GetMaxPopulation
 struct S00bfc5f0 { };                 // cGameNounManager::GetPlayerTribe
 struct S00cc9040 { };        // on this->[0x78]
@@ -1231,11 +1236,11 @@ void TribeStrategy::FUN_00cc8aa0(bool show)
 {
     if (!m4C)
         return;
-    void* w = m4C->FindWindowByID(0x6454b47);
+    void* w = ((::GlobalUI*)m4C)->FindWindowByID((void*)(0x6454b47));
     if (w) V2<void, int, bool>(w, 0x7c, 1, show);
-    w = m4C->FindWindowByID(0x652a628);
+    w = ((::GlobalUI*)m4C)->FindWindowByID((void*)(0x652a628));
     if (w) V2<void, int, bool>(w, 0x7c, 1, show);
-    w = m4C->FindWindowByID(0x44827b8);
+    w = ((::GlobalUI*)m4C)->FindWindowByID((void*)(0x44827b8));
     if (w) V2<void, int, bool>(w, 0x7c, 1, !show);
 }
 
@@ -1263,14 +1268,14 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc8ed0(EntityRef* ref)
     if (ref->FUN_00c0b770() != 0) {
         created = (PosseItem*)AllocAligned(0x150, 4, "UI/PosseItem", FUN_009512c0());
         if (created != 0) {
-            created = ((cSPUIPosseItemTribe*)created)->ctor(
-                ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0);
+            created = ((PosseItem*)((::cSPUIPosseItemTribe_s00e2_5710*)created)->ctor(
+                (int)(ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0)));
         }
     } else {
         created = (PosseItem*)AllocAligned(0x150, 4, "UI/PosseItem", FUN_009512c0());
         if (created != 0) {
-            created = ((cSPUIPosseItemTribeBaby*)created)->ctor(
-                ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0);
+            created = ((PosseItem*)((::cSPUIPosseItemTribeBaby_s00e2_5710*)created)->ctor(
+                (int)(ref != 0 ? ref->pv3(G_TAG_ITEM_OWNER) : 0)));
         }
     }
     if (created != 0) {
@@ -1314,7 +1319,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9040(EntityRef* ref)
     } else {
         slot = 5;
     }
-    void* item = mChild[slot]->FindItem(ref);
+    void* item = ((::cSPUIPosse_s00e2_4700*)mChild[slot])->FindItem((int)(ref));
     mChild[slot]->pv42(item, 1);
     FUN_00cc8be0();
 }
@@ -1328,7 +1333,7 @@ void* TribeStrategy_s00cc_8ed0::FUN_00cc90a0(EntityRef* ref)
     } else {
         slot = 5;
     }
-    return mChild[slot]->FindItem(ref);
+    return ((::cSPUIPosse_s00e2_4700*)mChild[slot])->FindItem((int)(ref));
 }
 
 // @ 0x00cc90f0
@@ -1352,12 +1357,12 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc90f0(EntityRef* ref, int index)
         return;
     }
 
-    PosseItem* item = (PosseItem*)mChild[currentSlot]->FindItem(ref);
+    PosseItem* item = (PosseItem*)((::cSPUIPosse_s00e2_4700*)mChild[currentSlot])->FindItem((int)(ref));
     bool wasTwo = (item->pv47() == 2);
     mChild[currentSlot]->pv42(item, 1);
     FUN_00cc8ed0(ref);
     if (wasTwo) {
-        PosseItem* moved = (PosseItem*)mChild[wantedSlot]->FindItem(ref);
+        PosseItem* moved = (PosseItem*)((::cSPUIPosse_s00e2_4700*)mChild[wantedSlot])->FindItem((int)(ref));
         moved->pv46(2);
     }
 }
@@ -1803,7 +1808,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9d50(EntityRef* ref)
         slot = 5;
     }
 
-    PosseItem* item = (PosseItem*)obj->mChild[slot]->FindItem(ref);
+    PosseItem* item = (PosseItem*)((::cSPUIPosse_s00e2_4700*)obj->mChild[slot])->FindItem((int)(ref));
     if (ref != 0 && item != 0) {
         item->pv32(0x3dea7f0, 0.0f, 1, 1);
         item->pv32(0x3d99184, 0.0f, 1, 0);
@@ -1853,7 +1858,7 @@ void cTribeDisplayStrategy::FUN_00cc9e20(void* citizen)
         kind = 5;
     }
     void* pose = *(void**)((char*)ps + 8 + kind * 4);
-    void* item = POSSE(pose)->FindItem(citizen);
+    void* item = ((::cSPUIPosse_s00e2_4700*)POSSE(pose))->FindItem((int)(citizen));
     if (citizen != 0 && item != 0) {
         (*(void(__thiscall**)(void*, u32, float, int, int))((char*)vtbl(item) + 0x80))(item, 0x3dea7f0, 0.0f, 1, 1);
     }
@@ -1875,7 +1880,7 @@ void TribeUIController_cca000::FUN_00cca000(void* a, float f)
         kind = 5;
     }
     void* pose = *(void**)((char*)ps + 8 + kind * 4);
-    void* item = POSSE(pose)->FindItem(a);
+    void* item = ((::cSPUIPosse_s00e2_4700*)POSSE(pose))->FindItem((int)(a));
     if (a != 0 && item != 0) {
         (*(void(__thiscall**)(void*, u32, float, int, int))((char*)vtbl(item) + 0x80))(item, 0x3dea7f0, f, 1, 1);
     }
@@ -2335,7 +2340,7 @@ void cTribeDisplayStrategy::FUN_00ccaa80(void* arg)
             idx = 5;
         }
         void* pose = *(void**)((char*)ps + idx * 4 + 8);
-        void* item = POSSE(pose)->FindItem(cit);
+        void* item = ((::cSPUIPosse_s00e2_4700*)POSSE(pose))->FindItem((int)(cit));
         if (key != 0 && item != 0) {
             u32 a = (u32)CIT(key)->FUN_00c22dc0();
             u32 bb = (u32)CIT(arg)->FUN_00c22dc0();
@@ -2388,7 +2393,7 @@ void cTribeDisplayStrategy::FUN_00ccab80()
             idx = 5;
         }
         void* pose = *(void**)((char*)ps + idx * 4 + 8);
-        void* item = POSSE(pose)->FindItem(cit);
+        void* item = ((::cSPUIPosse_s00e2_4700*)POSSE(pose))->FindItem((int)(cit));
         if (key != 0 && item != 0) {
             (*(void(__thiscall**)(void*, int))((char*)vtbl(item) + 0xb8))(item, 2);
         }
@@ -2559,7 +2564,7 @@ void cTDS::FUN_00ccb2c0(float dt)
     }
     if (have > maxPop) {
         for (uint32_t i = maxPop; i < have; ++i) {
-            void* item = ((S00e24c90*)mpPosse)->FindItem(0);
+            void* item = ((::cSPUIPosse_s00e2_4700*)mpPosse)->FindItem(0);
             if (item) {
                 void* p2 = mpPosse;
                 (*(void (__thiscall*)(void*, void*, int))VF(p2, 0xa8))(p2, item, 1);

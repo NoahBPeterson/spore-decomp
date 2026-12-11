@@ -26,6 +26,9 @@ extern "C" char g_1499a30[];
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
+};
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
@@ -112,8 +115,6 @@ struct cSerializerList {
 };
 class cSerializerContext {
 public:
-    void Serialize(cTradeRouteData* pData, const cSerializerList* pList,
-                   const wchar_t* pName);                       // 0x00695b40
 };
 void* cRouteNode_Alloc(size_t nSize, const char* pName, int nA, int nB,
                        const char* pFile, int nLine);           // 0x00f473a0
@@ -415,8 +416,8 @@ bool SP_SerializeTradeRouteList(void* pSerializer, cTradeRouteTree* pRoutes)
     while (pNode != pEnd) {
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (&pRoute->mData != 0)
-            ((cSerializerContext*)pSerializer)->Serialize(&pRoute->mData,
-                                                           &gTradeRouteSerializerList,
+            ((::ProfileParent*)pSerializer)->AddChild((unsigned int)(&pRoute->mData),
+                                                           (void const*)(&gTradeRouteSerializerList),
                                                            L"cTradeRouteData");
         pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }

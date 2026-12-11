@@ -10,6 +10,13 @@
 #include "SPGonzago/VectorOperators.h"
 #include "SP/EditorSlotMap.h"
 #include <stdarg.h>
+struct TextureRefPtr;
+struct ByteVector {  // defined in SPGonzago/_at_00426430.cpp
+    char* DoAllocateAndCopy(unsigned int, char const*, char const*);  // 0x00426950
+};
+struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
+    void DoInsertValue(TextureRefPtr*, TextureRefPtr const&);  // 0x00425a80
+};
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
 };
@@ -89,7 +96,6 @@ struct AtomicRefVector {
     intrusive_ptr<AtomicRefCounted>* mpEnd;
     intrusive_ptr<AtomicRefCounted>* mpCapacity;
     void Destroy();   // 0x00425990
-    void DoPushBack(intrusive_ptr<AtomicRefCounted>* pos, const intrusive_ptr<AtomicRefCounted>* v);  // 0x00425a80
     ~AtomicRefVector();
     void push_back(const intrusive_ptr<AtomicRefCounted>& v);
 };
@@ -217,7 +223,6 @@ struct ByteVec {
     uint8_t* mEnd;
     uint8_t* mCap;
     void DoPushBackRealloc(uint8_t* pos, const uint8_t& v);   // 0x00426730
-    uint8_t* DoAllocateAndCopy(uint32_t n, const uint8_t* first, const uint8_t* last);  // 0x00426950
     void push_back(const uint8_t& v);
     ByteVec& assign(const ByteVec& x);
     static void DoFree(uint8_t* p, uint32_t n)
@@ -772,7 +777,6 @@ struct Vector3_s0042_3110 : rw::math::fpu::Vector3Template<float, 0> {
 struct Matrix3 {
     union { float m[3][3]; Vector3_s0042_3110 rows[3]; };
     Vector3_s0042_3110& operator[](int i) { return rows[i]; }
-    Matrix3& Assign(const Matrix3& m);   // @ 0x0041CB40 (other slice)
 };
 // ---- items of slice s00423110 end
 
@@ -966,7 +970,7 @@ void AtomicRefVector::push_back(const intrusive_ptr<AtomicRefCounted>& v)
     if (mpEnd < mpCapacity)
         ::new (mpEnd++) intrusive_ptr<AtomicRefCounted>(v);
     else
-        DoPushBack(mpEnd, &v);
+        ((::RefPtrVec*)this)->DoInsertValue((TextureRefPtr*)(mpEnd), (*(TextureRefPtr const*)(&v)));
 }
 
 // @ 0x004206f0
@@ -1126,7 +1130,7 @@ ByteVec& ByteVec::assign(const ByteVec& x)
     if (&x != this) {
         uint32_t n = x.mEnd - x.mBegin;
         if (n > (uint32_t)(mCap - mBegin)) {
-            uint8_t* pNew = DoAllocateAndCopy(n, x.mBegin, x.mEnd);
+            uint8_t* pNew = ((uint8_t*)((::ByteVector*)this)->DoAllocateAndCopy(n, (char const*)x.mBegin, (char const*)x.mEnd));
             ScratchSlots<13>();
             DestroyFrom(mBegin);
             DoFree(mBegin, mCap - mBegin);
@@ -1706,6 +1710,6 @@ Matrix3* Matrix3Multiply(Matrix3* out, const Matrix3* a, const Matrix3* b)
         Vector3_s0042_3110& e1 = vx[i];
         e1[2] = fZ;
     }
-    out->Assign(vx);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(vx)));
     return out;
 }

@@ -89,7 +89,6 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct Matrix33 {
     float m[9];
-    void Assign(const Matrix33* src) throw();         // 0x41cb40 (Matrix3::Assign)
     Matrix33(const Matrix33& o);                      // same routine, used for by-value copies
     Matrix33() {}
 };
@@ -577,7 +576,6 @@ struct TransformHelper {
     void __thiscall Sub_537f40(void* xform);              // 0x00537f40  cTransform::PreTransformBy
 };
 struct Matrix3Helper {
-    void __thiscall Matrix3_Assign(const void* src);      // 0x0041cb40  cSPMatrix3::Assign
 };
 extern "C" void* EffectsRenderer() throw(...);                        // 0x0067de00
 struct AbilityDesc {
@@ -1190,7 +1188,7 @@ cGameModelEffect::cGameModelEffect(void* desc, int packageID)
     mComponentXform.mTranslation[1] = g_vecInit[1];
     mComponentXform.mTranslation[2] = g_vecInit[2];
     mComponentXform.mScale = 1.0f;
-    mComponentXform.mRotation.Assign(&g_matIdentityA);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mComponentXform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_matIdentityA)));
     mLastLocation[0] = g_vecInit[0];
     mLastLocation[1] = g_vecInit[1];
     mLastLocation[2] = g_vecInit[2];
@@ -1217,7 +1215,7 @@ cSplitManager::cSplitManager()
     mComponentTransform.mTranslation[1] = g_vecInitB[1];
     mComponentTransform.mTranslation[2] = g_vecInitB[2];
     mComponentTransform.mScale = DAT_01485720;
-    mComponentTransform.mRotation.Assign(&g_matIdentityB);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mComponentTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_matIdentityB)));
     mSplitClientList.mpBegin = 0;
     mSplitClientList.mpEnd = 0;
     mSplitClientList.mpCapacity = 0;
@@ -1658,7 +1656,7 @@ void cAbilityCmd::SetTransform(void* xformA, const TransformTemp* desc)
     t.mModificationCount = desc->mModificationCount;
     t.mTranslation = desc->mTranslation;
     t.mScale = desc->mScale;
-    ((Matrix3Helper*)&t.mRotation)->Matrix3_Assign(&desc->mRotation);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&desc->mRotation)));
     ((TransformHelper*)&t)->Sub_537f40(xformA);
     float tx = t.mTranslation.x;
     float ty = t.mTranslation.y;

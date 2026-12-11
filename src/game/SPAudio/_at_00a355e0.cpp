@@ -1,6 +1,9 @@
 // Functions near 0x00a355e0 whose own source file is not known yet.
 #include <string.h>
-struct C_00454cb0 { int FUN_00454cb0(unsigned int, unsigned int); };
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct C_00454cb0 { };
 
 // @ 0x00a355e0
 extern "C" void __fastcall FUN_00a355e0(char* self, int edx_unused, int a4)
@@ -15,6 +18,6 @@ extern "C" void __fastcall FUN_00a355e0(char* self, int edx_unused, int a4)
     t1008 = (int)strlen((const char*)(t1002));
     t1009 = (int)(t1008 + t1001);
     t1010 = (int)((int)(self) + (int)16);
-    ((C_00454cb0*)(t1010))->FUN_00454cb0((unsigned int)(t1001), (unsigned int)(t1009));
+    ((::BasicString*)(t1010))->assign((char const*)((unsigned int)(t1001)), (char const*)((unsigned int)(t1009)));
     return;
 }

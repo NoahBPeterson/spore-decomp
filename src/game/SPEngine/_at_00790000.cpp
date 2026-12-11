@@ -13,6 +13,9 @@ extern void *operator_new__(void *, int, unsigned int);
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "_at_00790000/refvec_fwd.h"
+struct FixedVec4 {  // defined in SPEngine/SPGraphicsAnimationBaker.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x006c1570
+};
 void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
 struct cVecU16 {  // defined in SPEngine/_at_006f0000.cpp
@@ -605,7 +608,6 @@ struct SplitPlane2 {
 struct UShortVec_s0079_dce0 {
     ushort* mpBegin; ushort* mpEnd; ushort* mpCap;
     void DoInsert(ushort* pos, const ushort* val);      // 0x6f5bc0
-    void PushBackOOL(const ushort* val);                // 0x6f66a0 (cVecU16::push_back)
     void push_back(ushort v) {
         ushort tmp = v;
         if (mpEnd < mpCap) {
@@ -668,7 +670,6 @@ extern "C" void operator_delete__(void* p);
 struct UShortVec_s0079_e950 {
     ushort* mpBegin; ushort* mpEnd; ushort* mpCap;
     void DoInsert(ushort* pos, const ushort* val);      // 0x6f5bc0
-    void PushBackOOL(const ushort* val);                // 0x6f66a0 (cVecU16::push_back)
     void push_back(ushort v) {
         ushort tmp = v;
         if (mpEnd < mpCap) {
@@ -745,7 +746,6 @@ struct PtrFixedVec64 {
         if (mpBegin && mpBegin != fixed)
             operator_delete__(mpBegin);
     }
-    void DoInsert(void** pos, void* const* val);        // 0x6c1570
 };
 // ---- items of slice s0079e950 end
 
@@ -3421,16 +3421,16 @@ void CylinderSlicer::Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* 
                 ushort va = ib->ReadU16(a);
                 UShortVec_s0079_dce0* v;
                 if (sum > 1) {
-                    vecAllOut->PushBackOOL(&va);
+                    ((::cVecU16*)vecAllOut)->push_back((*(unsigned short const*)(&va)));
                     v = vecAllOut;
                 } else {
-                    vecAllIn->PushBackOOL(&va);
+                    ((::cVecU16*)vecAllIn)->push_back((*(unsigned short const*)(&va)));
                     v = vecAllIn;
                 }
                 ushort vb = ib->ReadU16(b);
-                v->PushBackOOL(&vb);
+                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vb)));
                 ushort vc = ib->ReadU16(c);
-                v->PushBackOOL(&vc);
+                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vc)));
                 break;
             }
             case 3: {
@@ -3572,16 +3572,16 @@ void Slicer::Run(Mesh* mesh, Job_s0079_e950* job, UShortVec_s0079_e950* vecAllOu
                 ushort va = ib->ReadU16(a);
                 UShortVec_s0079_e950* v;
                 if (sum > 1) {
-                    vecAllOut->PushBackOOL(&va);
+                    ((::cVecU16*)vecAllOut)->push_back((*(unsigned short const*)(&va)));
                     v = vecAllOut;
                 } else {
-                    vecAllIn->PushBackOOL(&va);
+                    ((::cVecU16*)vecAllIn)->push_back((*(unsigned short const*)(&va)));
                     v = vecAllIn;
                 }
                 ushort vb = ib->ReadU16(b);
-                v->PushBackOOL(&vb);
+                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vb)));
                 ushort vc = ib->ReadU16(c);
-                v->PushBackOOL(&vc);
+                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vc)));
                 break;
             }
             case 3: {
@@ -3687,7 +3687,7 @@ void ReleaseAndClear(RefVec* v)
                 if (s)
                     *s = (void*)v->mpBegin[i].p;
             } else {
-                held.DoInsert(held.mpEnd, (void* const*)&v->mpBegin[i].p);
+                ((::FixedVec4*)&held)->DoInsertValue((unsigned int*)(held.mpEnd), (*(unsigned int const*)((void* const*)&v->mpBegin[i].p)));
             }
             v->mpBegin[i].p = 0;
         }

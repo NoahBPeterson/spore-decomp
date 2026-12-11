@@ -49,6 +49,14 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/list.h"
 #include "SPGonzago/LayoutTables.h"
+namespace SP { struct Vec3; }
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void* GetActiveTool();  // 0x00c23290
+};
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -152,8 +160,6 @@ struct TimerOwner
 struct XComp
 {
     u32 __thiscall Get();           // 0xc04590
-    u32 __thiscall GetPosition();   // 0xc6acc0
-    u32 __thiscall GetAlt();        // 0xc23290
 };
 struct XTimeOfDay
 {
@@ -267,7 +273,7 @@ bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out)
 bool __thiscall LayoutTableManager::LookupA(SP::cSPCreatureBase* entity, int key, float* out)
 {
     float secs = ((XTimeOfDay*)Instance())->GetSeconds(
-        ((XComp*)((XComp*)entity)->Get())->GetPosition());
+        ((u32)((SP::cNearNoun*)((XComp*)entity)->Get())->GetPosition()));
     float day = *(float*)((char*)Instance() + 0x24);
     float f;
     if (day > g_zero)
@@ -296,7 +302,7 @@ bool __thiscall LayoutTableManager::LookupA(SP::cSPCreatureBase* entity, int key
 bool __thiscall LayoutTableManager::LookupB(SP::cSPCreatureBase* entity, int key, float* out)
 {
     u32 local[3];
-    void* comp = (void*)((XComp*)entity)->GetAlt();
+    void* comp = ((::cCreatureBase*)(void*)((XComp*)entity))->GetActiveTool();
     u32 id = ((VCall1)(*(void***)comp)[0x58 / 4])(comp, local);
     float secs = ((XTimeOfDay*)Instance())->GetSeconds(id);
     float day = *(float*)((char*)Instance() + 0x24);

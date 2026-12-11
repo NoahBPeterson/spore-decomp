@@ -6,6 +6,15 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+struct cInputManager_s006c_10e0 {  // defined in SPEngine/SmallFunctions.cpp
+    void* GetCaptured();  // 0x006c10e0
+};
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdMapBase {  // defined in SPAudio/_at_00a60000.cpp
+    bool HasKeyField(unsigned int, int);  // 0x00a636b0
+}; } } }
 struct InstanceManager_s005a_acf0 {  // defined in SPEditors/SmallFunctions.cpp
     int GetActiveCount();  // 0x005aacf0
 };
@@ -377,7 +386,6 @@ public:
     bool Init(int a, AllocA& alloc, AllocB& overflow); // 0x00a64390
     bool Shutdown();                              // 0x00a64560
     void Update();                                // 0x00a645c0
-    int  GetPeakCount();                          // 0x006c10e0
 };
 
 typedef char CallbackCurrentListSize[(sizeof(IntrusiveListBase) == 8) ? 1 : -1];
@@ -506,7 +514,6 @@ public:
     virtual bool Shutdown();                      // slot 2 (+0x08)
     bool FindA(uint32_t a, uint32_t* out);        // 0x00a63860
     bool FindB(uint32_t a, uint32_t b, uint32_t* out); // 0x00a63dd0
-    bool OpC(uint32_t a, const char* b);          // 0x00a636b0
 
     NamedAllocator mAllocator;                    // +0x04
     void*          mpCallback;                    // +0x10
@@ -1118,7 +1125,7 @@ bool EapdSystemImpl::AssetOpC(uint32_t a)
     bool r = false;
     EA::Audio::Eapd::Symbol sym;
     if (mSymbolManager.FindSym(a, &sym))
-        r = mAssetManager.OpC(sym.mHash, sym.mpName);
+        r = ((EA::Audio::Eapd::EapdMapBase*)&mAssetManager)->HasKeyField(sym.mHash, (int)(sym.mpName));
     return r;
 }
 
@@ -1263,7 +1270,7 @@ void EapdSystemImpl::GetInfoA(int* out)
 void EapdSystemImpl::GetInfoB(int* out)
 {
     out[0] = mInstanceManager.GetPeakCount();
-    out[1] = mCallbackManager.GetPeakCount();
+    out[1] = ((int)((::cInputManager_s006c_10e0*)&mCallbackManager)->GetCaptured());
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnPeakSize;
     mSymbolManager.FillPeakCounts(&out[3], &out[4], &out[5]);
 }

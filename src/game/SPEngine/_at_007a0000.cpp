@@ -35,6 +35,7 @@ namespace SP {
 struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     void DispatchMesh(cMeshDrawObj*, unsigned int, int, cMeshCtx*);  // 0x0073ede0
     bool GetMeshes(void*);  // 0x0073eb90
+    void SetDrawTransform(void const*, void*);  // 0x0073eca0
 }; }
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
@@ -130,7 +131,6 @@ struct VecV20 {
 struct VecPod20 {
     V20Pod* mpBegin; V20Pod* mpEnd; V20Pod* mpCapacity;
     void Resize(unsigned n);
-    void UninitInsertN(V20Pod* pos, unsigned n, const V20Pod& val);   // 0x7a0110
     V20Pod* DestroyRangeP(V20Pod* first, V20Pod* last);              // 0x7a00c0
 };
 struct RefBase {
@@ -288,7 +288,6 @@ struct SplitInstEntry { int key; char pad[0x3c]; char xform[0x38]; };           
 struct SplitInstList { int nextFree; SplitInstEntry* b; SplitInstEntry* e; int pad[4]; };  // 0x1c bytes
 struct SplitMgrData { char pad[0x40]; SplitInstList* mb; SplitInstList* me; };
 struct ModelInstance {
-    void SetTransform(const void* xf, int a);                        // 0x73eca0
 };
 struct SplitDrawImpl {
     int pad0[3];
@@ -632,7 +631,7 @@ SplitDrawBase::~SplitDrawBase()
 void VecPod20::Resize(unsigned n)
 {
     if (n > (unsigned)(mpEnd - mpBegin))
-        UninitInsertN(mpEnd, n - (unsigned)(mpEnd - mpBegin), V20Pod());
+        ((::Tc*)this)->m_007a0110((void*)(mpEnd), n - (unsigned)(mpEnd - mpBegin), (void*)&(V20Pod()));
     else
         DestroyRangeP(mpBegin + n, mpEnd);
 }
@@ -773,7 +772,7 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
                 for (; it != last && it->key != -2; ++it) {}
                 if (it != last) {
                     do {
-                        model->SetTransform(it->xform, a);
+                        ((SP::cModelInstanceRetail*)model)->SetDrawTransform(it->xform, (void*)(a));
                         unsigned cnt = (unsigned)(el->e - el->b);
                         for (unsigned j = 0; j < cnt; ++j)
                             ((SP::cModelInstanceRetail*)model)->DispatchMesh((cMeshDrawObj*)(el->b[j].mesh), el->b[j].material, b, (cMeshCtx*)a);

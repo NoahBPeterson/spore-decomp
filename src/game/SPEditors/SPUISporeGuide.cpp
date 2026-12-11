@@ -16,6 +16,9 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+};
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
     void AppendString(wchar_t const*);  // 0x00599bb0
 };
@@ -74,7 +77,6 @@ struct Detokenizer {
 };
 struct DetokSink {
   bool ProcessString(const unsigned short* a, void* b);   // 0x006b5bd0
-  void Assign(void* begin, void* end);                    // 0x00423650
 };
 // ---- items of slice s00671840 end
 
@@ -87,7 +89,6 @@ struct EStr {
     unsigned short* mpInline;    // +0x10
     unsigned short  mBuf[0x20];  // +0x14 .. +0x54
 
-    void  assign(unsigned short* first, unsigned short* last);  // 0x00672750
     EStr* Construct(const unsigned short* src);
 };
 struct EStrVec {
@@ -117,7 +118,6 @@ struct TWStr {                       // eastl::basic_string<wchar_t, eastl::allo
     wchar_t* mpCap;
     int      mAlloc;
     void append(const wchar_t* p);                    // 0x005c3d90
-    void operator_assign(const TWStr* o);             // 0x0057cb60 (operator=)
     void assign_n(unsigned n, wchar_t c);             // 0x00674230 (fill assign)
     void append_n(unsigned n, wchar_t c);             // 0x0042d2e0
 };
@@ -218,7 +218,6 @@ struct EString16 {
     void* mpEnd;      // +4
     void* mpCapacity; // +8
     void* mAlloc;     // +0xc
-    void  Assign(unsigned short* b, unsigned short* e); // 0x00423650
 };
 struct CVarVec {
     void* mpBegin; void* mpEnd; void* mpCapacity;
@@ -323,7 +322,6 @@ struct FixedWString_s0067_2cf0 {
         *mpBegin = 0;
     }
 
-    void assign(const wchar_t* first, const wchar_t* last);  // 0x00672750
 };
 struct Record_s0067_2cf0 {
     FixedWString_s0067_2cf0 mName;  // +0x00
@@ -450,7 +448,7 @@ bool Detokenizer::detokenize()
                                     *(void**)(self + 0x94));
   void* p94 = *(void**)(self + 0x94);
   if (p94 != self + 0x84)
-    ((DetokSink*)(self + 0x84))->Assign(*(void**)p94, *(void**)((char*)p94 + 4));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)(self + 0x84))->assign((wchar_t const*)(*(void**)p94), (wchar_t const*)(*(void**)((char*)p94 + 4)));
   if (*(int*)(self + 0x60) != 1)
     return true;
   int off = 0;
@@ -466,7 +464,7 @@ bool Detokenizer::detokenize()
           self, *(void**)(self + 0x98), inner);
       void* q = *(void**)(self + 0x94);
       if (q != self + 0x84)
-        ((DetokSink*)(self + 0x84))->Assign(*(void**)q, *(void**)((char*)q + 4));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)(self + 0x84))->assign((wchar_t const*)(*(void**)q), (wchar_t const*)(*(void**)((char*)q + 4)));
     }
     off += 0x63c;
   }
@@ -487,7 +485,7 @@ void Detokenizer::token_action_copy(void* a, unsigned short* b)
     DetokSink* sink = (DetokSink*)*(void**)((char*)this + 0x94);
     unsigned short* e = local[0];
     while (*e) ++e;
-    sink->Assign(local[0], local[0] + (e - local[0]));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)sink)->assign((wchar_t const*)local[0], (wchar_t const*)(local[0] + (e - local[0])));
     if ((((int)((char*)local[2] - (char*)local[0]) & ~1) > 2) && local[0])
         operator delete[](local[0]);
 }
@@ -505,7 +503,7 @@ DetokenizerStringIterator CopyUninitializedDetokenizerStrings( DetokenizerString
 // @ 0x00672cf0
 Record_s0067_2cf0::Record_s0067_2cf0(const Record_s0067_2cf0& other)
 {
-    mName.assign(other.mName.mpBegin, other.mName.mpEnd);
+    ((::S_00672750*)&mName)->f(other.mName.mpBegin, other.mName.mpEnd);
     mValue = other.mValue;
 }
 
@@ -602,7 +600,7 @@ EStr* MoveAssignBackward(EStr* first, EStr* last, EStr* dst)
         if (dst != last) {
             unsigned short* b = dst->mpBegin;
             if (b != dst->mpEnd) { *b = 0; dst->mpEnd = dst->mpBegin; }
-            dst->assign(last->mpBegin, last->mpEnd);
+            ((::S_00672750*)dst)->f((wchar_t const*)last->mpBegin, (wchar_t const*)last->mpEnd);
         }
     }
     return dst;
@@ -619,7 +617,7 @@ EStr* UninitCopy(EStr* first, EStr* last, EStr* dst)
             dst->mpBegin = inl;
             dst->mpCapacity = inl + 0x20;
             *inl = 0;
-            dst->assign(first->mpBegin, first->mpEnd);
+            ((::S_00672750*)dst)->f((wchar_t const*)first->mpBegin, (wchar_t const*)first->mpEnd);
         }
         ++first; ++dst;
     }
@@ -651,7 +649,7 @@ EStr* EStr::Construct(const unsigned short* src)
     *inl = 0;
     const unsigned short* p = src;
     while (*p) ++p;
-    assign((unsigned short*)src, (unsigned short*)src + (p - src));
+    ((::S_00672750*)this)->f((wchar_t const*)((unsigned short*)src), (wchar_t const*)((unsigned short*)src + (p - src)));
     return this;
 }
 
@@ -675,7 +673,7 @@ void EStrVec::push_back(const EStr& v)
             e->mpEnd = inl;
             e->mpBegin = inl;
             *inl = 0;
-            e->assign(v.mpBegin, v.mpEnd);
+            ((::S_00672750*)e)->f((wchar_t const*)v.mpBegin, (wchar_t const*)v.mpEnd);
         }
         return;
     }
@@ -778,7 +776,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
     }
     if (mState == 1 && mpCurVar && mpCurAux) {
         if (wcscmp(token, L"text") == 0) {
-            out.operator_assign(&str84);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&out)->assign((*(eastl::basic_string<wchar_t, eastl::allocator> const*)(&str84)));
             return true;
         }
         if (wcscmp(token, L"value") == 0) {
@@ -807,7 +805,7 @@ void Detok2::Detokenize(const unsigned short* s, void* a2)
     m60 = 0;
     const unsigned short* p = s;
     while (*p) ++p;
-    str84.Assign((unsigned short*)s, (unsigned short*)(s + (p - s)));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&str84)->assign((wchar_t const*)((unsigned short*)s), (wchar_t const*)((unsigned short*)(s + (p - s))));
     mp94 = a2;
     ((Detokenizer*)this)->detokenize();
 }

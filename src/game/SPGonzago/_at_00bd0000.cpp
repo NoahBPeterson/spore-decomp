@@ -181,7 +181,6 @@ struct cStr8 {
 };
 struct cSPMatrix3_s00bd_1820 {
     float m[9];
-    void Assign(const float* pSrc);     // 0x0041cb40
 };
 struct cCoordArray {
     u32  mInline[6];     // +0x00 .. +0x17
@@ -1108,7 +1107,7 @@ cBuildingScenario::cBuildingScenario()
     mF390 = gVec3Zero[1];
     mF394 = gVec3Zero[2];
     mF398 = gRealOne;
-    mMatrix.Assign(gScenarioRotation);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(gScenarioRotation)));
     mbFlagA4 = 1;
 }
 

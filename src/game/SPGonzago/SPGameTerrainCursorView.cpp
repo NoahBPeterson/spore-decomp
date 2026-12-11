@@ -135,7 +135,6 @@ struct PlanetModelView_s00e8_d880 {
 void* GetCursorTable();                                         // 0x0067cab0
 struct Matrix3_s00e8_d880 {
     float m[9];
-    Matrix3_s00e8_d880& Assign(const Matrix3_s00e8_d880& o);    // 0x0041cb40
 };
 Matrix3_s00e8_d880 g_16c52f0;                            // 0x016c52f0
 struct TransformOps_s00e8_d880 {
@@ -232,7 +231,7 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
         pRecord->mScale58 = pActor->CallFloat(0xb4);
         xform.mFlags = 0;
         xform.mModificationCount = 0;
-        xform.mRotation.Assign(g_16c52f0);                            // 0x0041cb40
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&xform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_16c52f0)));                            // 0x0041cb40
         const float* pCur = (const float*)((cDispatchObject*)((uint8_t*)mpAnimated + 0x34))->Call(0x2c);
         xform.mFlags |= 4;
         xform.mModificationCount++;

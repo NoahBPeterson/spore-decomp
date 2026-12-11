@@ -15,6 +15,43 @@ extern "C" char g_15820f8[];
 #include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCity.h"
+class cTool;
+namespace SP { class cIObjectDatabaseOStream; }
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
+struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    int CountEmptyTurrets();  // 0x00bd9b70
+    int CountEmptyBuildings();  // 0x00bd9bb0
+};
+struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetVehicleSpecialty();  // 0x00bd81d0
+};
+struct S_00bf0c50 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00bf0c50
+};
+struct cEmpire_s00c3_0cb0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int FUN_00c30cb0();  // 0x00c30cb0
+};
+namespace SP {
+struct cSPEditorEconomy {  // defined in SPEditors/SPEditorEconomy.cpp
+    void SendChangedMessage();  // 0x005a7840
+}; }
+namespace SP {
+struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
+}; }
+struct CStub {  // defined in SPGonzago/SPCity.cpp
+    unsigned char FUN_00bdb930(int, int);  // 0x00bdb930
+};
+struct cCivilization_s00bf_1ba0 {  // defined in SPGonzago/_at_00bf0000.cpp
+    int FUN_00bf1fd0(int);  // 0x00bf1fd0
+};
+struct cTribe {  // defined in SPGonzago/SPTribe.cpp
+    cTool* GetToolOfType(int);  // 0x00c8f6e0
+};
 void operator delete[](void*);  // 0x00f47380
 #pragma warning(disable : 4100)
 
@@ -87,33 +124,22 @@ struct Ext {
     void* FindLocalV(unsigned);                    // vtable +0xc lookup
 
     void* Civ();                                   // 0x00bd9bf0
-    int   V_bd9bb0();                              // 0x00bd9bb0
-    int   V_bd9b70();                              // 0x00bd9b70
     int   V_bd8a00();                              // 0x00bd8a00
     int   V_bd8b10();                              // 0x00bd8b10
     int   V_bd8110();                              // 0x00bd8110
     int   V_bd89c0();                              // 0x00bd89c0
     int   V_bd8aa0();                              // 0x00bd8aa0
-    int   VehicleSpecialty();                      // 0x00bd81d0
-    int   V_bf1fd0(int);                           // 0x00bf1fd0
-    int   V_bf0c50();                              // 0x00bf0c50
     int   V_113ab90();                             // 0x0113ab90
     int   AddCivicRadius(float, int);              // 0x00befd80
     int   SpendMoney(float);                       // 0x00bef710
-    void  SendChanged();                           // 0x005a7840
     int   V_c8e6f0();                              // 0x00c8e6f0
     void  V_c8f660(int);                           // 0x00c8f660
     u8    V_c31a00(int);                           // 0x00c31a00
-    int   V_c30cb0();                              // 0x00c30cb0
-    u8    V_bdb930(int, int);                      // 0x00bdb930, thiscall ret 8
     u8    V_cd6e40(int);                           // 0x00cd6e40
     u8    V_cd6ef0(int);                           // 0x00cd6ef0
-    void* ToolOfType(int);                         // 0x00c8f6e0
     int   GetFileCount();                          // 0x008e7f80
 
     u8    StrLoad(int, int, int);                  // 0x006b54b0
-    int*  PropGetInt();                            // 0x0041e990
-    u32*  PropGetUInt();                           // 0x0041ea00
 };
 void* __cdecl FUN_00cd40b0(int);                   // 0x00cd40b0  cTribeModeStrategy::Instance
 void* __cdecl FUN_00b6f0c0(int);                   // 0x00b6f0c0
@@ -155,7 +181,6 @@ struct PropObj {
     u16 mn12;                            // +0x12
 };
 struct GetIntF {
-    u32* GetInt();                       // 0x0041e990
 };
 struct Request84D0 {
     u32 mn00;
@@ -177,7 +202,7 @@ struct Obj84D0 {
 // @ 0x00d06d80
 namespace SP {
 struct Fn692f90 { void* __thiscall call(void* a, void* b, void* c); };  // 0x00692f90
-struct Fn692900 { bool __thiscall call(void* a); };                    // 0x00692900
+struct Fn692900 { };                    // 0x00692900
 bool __fastcall FUN_00d06d80(void* this_, int unused, cIObjectDatabaseOStream* p)
 {
     EA::ResourceMan::Record* __restrict a = p->GetRecord();
@@ -186,7 +211,7 @@ bool __fastcall FUN_00d06d80(void* this_, int unused, cIObjectDatabaseOStream* p
     uint8_t prop[0xa14];
     EA::IO::WriteUint32(b, &tag, 1, 0);
     ((Fn692f90*)prop)->call(this_, (void*)g_15820f8, (void*)0x1a80d26);
-    return ((Fn692900*)prop)->call(p);
+    return ((SP::cVarListSerializer*)prop)->Serialize((*(SP::cIObjectDatabaseOStream*)(p)));
 }
 }  // namespace SP
 
@@ -390,27 +415,27 @@ int C103::GetValue(int which)
         return (int)*(float*)((char*)civ + 0x98);
     }
     case 1: {
-        int a = ((Ext*)*(void**)(p + 8))->V_bd9bb0();
+        int a = ((::cCity_s00bd_91e0*)*(void**)(p + 8))->CountEmptyBuildings();
         int b = ((Ext*)*(void**)(p + 8))->V_bd8a00();
         return b - a;
     }
     case 2: {
-        int a = ((Ext*)*(void**)(p + 8))->V_bd9b70();
+        int a = ((::cCity_s00bd_91e0*)*(void**)(p + 8))->CountEmptyTurrets();
         int b = ((Ext*)*(void**)(p + 8))->V_bd8b10();
         return b - a;
     }
     case 4: {
         ((Ext*)*(void**)(p + 8))->Civ();
-        int spec = ((Ext*)*(void**)(p + 8))->VehicleSpecialty();
+        int spec = ((::cCity_s00bd_81d0*)*(void**)(p + 8))->GetVehicleSpecialty();
         Ext* civ = (Ext*)((Ext*)*(void**)(p + 8))->Civ();
-        int a = civ->V_bf1fd0(spec);
+        int a = ((::cCivilization_s00bf_1ba0*)civ)->FUN_00bf1fd0(spec);
         int b = (int)civ->DictGet(spec, -1, -1, 0);
         return a - b;
     }
     case 5: {
         void* civ = ((Ext*)*(void**)(p + 8))->Civ();
         int a = ((Ext*)civ)->V_113ab90();
-        int b = ((Ext*)civ)->V_bf0c50();
+        int b = ((::S_00bf0c50*)civ)->Count();
         return a - b;
     }
     default:
@@ -424,10 +449,10 @@ void C103::SetValue(int which, int amount)
     if (which == 0) {
         if (amount > 0) {
             ((Ext*)((Ext*)*(void**)((char*)this + 8))->Civ())->AddCivicRadius((float)amount, 0);
-            ((Ext*)this)->SendChanged();
+            ((SP::cSPEditorEconomy*)this)->SendChangedMessage();
         } else {
             ((Ext*)((Ext*)*(void**)((char*)this + 8))->Civ())->SpendMoney((float)-amount);
-            ((Ext*)this)->SendChanged();
+            ((SP::cSPEditorEconomy*)this)->SendChangedMessage();
         }
     }
 }
@@ -447,7 +472,7 @@ void C103::SetFlag(int which, int v)
     char* p = (char*)this;
     if (which != 0) return;
     ((Ext*)*(void**)(p + 8))->V_c8f660(v);
-    ((Ext*)this)->SendChanged();
+    ((SP::cSPEditorEconomy*)this)->SendChangedMessage();
 }
 
 // @ 0x00d07d50
@@ -463,19 +488,19 @@ int C103::GetTribeValue(int which)
     char* p = (char*)this;
     switch (which) {
     case 0:
-        return ((Ext*)*(void**)(p + 8))->V_c30cb0();
+        return ((::cEmpire_s00c3_0cb0*)*(void**)(p + 8))->FUN_00c30cb0();
     case 7: {
-        int t = ((Ext*)*(void**)(p + 0xc))->V_bd9bb0();
-        t += ((Ext*)*(void**)(p + 0xc))->V_bd9b70();
+        int t = ((::cCity_s00bd_91e0*)*(void**)(p + 0xc))->CountEmptyBuildings();
+        t += ((::cCity_s00bd_91e0*)*(void**)(p + 0xc))->CountEmptyTurrets();
         return ((Ext*)*(void**)(p + 0xc))->V_bd8110() - t;
     }
     case 1: {
-        int a = ((Ext*)*(void**)(p + 0xc))->V_bd9bb0();
+        int a = ((::cCity_s00bd_91e0*)*(void**)(p + 0xc))->CountEmptyBuildings();
         int b = ((Ext*)*(void**)(p + 0xc))->V_bd89c0();
         return b - a;
     }
     case 2: {
-        int a = ((Ext*)*(void**)(p + 0xc))->V_bd9b70();
+        int a = ((::cCity_s00bd_91e0*)*(void**)(p + 0xc))->CountEmptyTurrets();
         int b = ((Ext*)*(void**)(p + 0xc))->V_bd8aa0();
         return b - a;
     }
@@ -490,7 +515,7 @@ void C103::SetTribeValue(int which, int v)
     char* p = (char*)this;
     if (which != 0) return;
     ((Ext*)*(void**)(p + 8))->V_c31a00(v);
-    ((Ext*)this)->SendChanged();
+    ((SP::cSPEditorEconomy*)this)->SendChangedMessage();
 }
 
 // @ 0x00d07e40
@@ -550,7 +575,7 @@ int C103::CanAffordEmpire(int* desc)
             int v;
             u8 g = SP_TryGetUIntProperty((void*)s, 0x64bd903, (u32*)&v);
             if (g != 0) {
-                u8 ok = ((Ext*)*(void**)(p + 8))->V_bdb930(((Ext*)*(void**)(p + 8))->VehicleSpecialty(), v);
+                u8 ok = ((::CStub*)*(void**)(p + 8))->FUN_00bdb930(((::cCity_s00bd_81d0*)*(void**)(p + 8))->GetVehicleSpecialty(), v);
                 if (ok == 0) {
                     if (desc != 0) {
                         ((Ext*)desc)->StrLoad(0x496bfb26, 0x10b, 0);
@@ -593,7 +618,7 @@ int C103::CanAffordEmpire(int* desc)
             int prop;
             u8 has = (u8)(*(u8(__thiscall**)(int*, int, int*))((char*)*(int*)s + 0x24))((int*)s, 0x2166464, &prop);
             if (has != 0 && *(u16*)(prop + 0x12) == 9) {
-                int* v = ((Ext*)(prop))->PropGetInt();
+                int* v = ((EA::Variant*)(prop))->GetInt();
                 u = *v;
             }
         }
@@ -627,7 +652,7 @@ u8 C103::TribeHasTool(int* desc)
         u8 has = (u8)(*(u8(__thiscall**)(int*, int, int*))((char*)*(int*)s + 0x24))((int*)s, 0x4294750, &prop);
         if (has == 0) { (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); return 0; }
         if (*(u16*)(prop + 0x12) != 0xa) { (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); return 0; }
-        u32* pv = ((Ext*)prop)->PropGetUInt();
+        u32* pv = ((EA::Variant*)prop)->GetUint32();
         int tid = *pv;
         if (tid == 0) { (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); return 0; }
         u8 r = ((Ext*)FUN_00cd40b0(tid))->V_cd6e40(tid);
@@ -650,7 +675,7 @@ int C103::CanAffordTribe(int* desc)
         int prop;
         u8 has = (u8)(*(u8(__thiscall**)(int*, int, int*))((char*)*(int*)s + 0x24))((int*)s, 0x2166464, &prop);
         if (has != 0 && *(u16*)(prop + 0x12) == 9) {
-            int* v = ((Ext*)prop)->PropGetInt();
+            int* v = ((EA::Variant*)prop)->GetInt();
             u = *v;
         }
     }
@@ -658,7 +683,7 @@ int C103::CanAffordTribe(int* desc)
         int prop;
         u8 has = (u8)(*(u8(__thiscall**)(int*, int, int*))((char*)*(int*)s + 0x24))((int*)s, 0x4294750, &prop);
         if (has != 0 && *(u16*)(prop + 0x12) == 0xa) {
-            u32* pv = ((Ext*)prop)->PropGetUInt();
+            u32* pv = ((EA::Variant*)prop)->GetUint32();
             int tid = *pv;
             if (tid != 0) {
                 if (((Ext*)FUN_00cd40b0(tid))->V_cd6ef0(tid) == 0) {
@@ -670,11 +695,11 @@ int C103::CanAffordTribe(int* desc)
                     (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
                     return 7;
                 }
-                void* tool = ((Ext*)*(void**)(p + 8))->ToolOfType(tid);
+                void* tool = ((::cTribe*)*(void**)(p + 8))->GetToolOfType(tid);
                 if (tool != 0) {
-                    tool = ((Ext*)*(void**)(p + 8))->ToolOfType(tid);
+                    tool = ((::cTribe*)*(void**)(p + 8))->GetToolOfType(tid);
                     if (tool != 0) {
-                        tool = ((Ext*)*(void**)(p + 8))->ToolOfType(tid);
+                        tool = ((::cTribe*)*(void**)(p + 8))->GetToolOfType(tid);
                         if (((Ext*)((char*)tool + 0x120))->GetFileCount() != 2) {
                             if (desc != 0) {
                                 ((Ext*)desc)->StrLoad(0x496bfb26, 0x105, 0);
@@ -809,7 +834,7 @@ fallback:
         if (prop != 0 &&
             ((FnGet2)(*(void***)prop)[0x24 / 4])(prop, 0x2166464, &sub) &&
             ((PropObj*)sub)->mn12 == 9) {
-            v = *((GetIntF*)sub)->GetInt();
+            v = *((EA::Variant*)sub)->GetInt();
         }
         if (((FnC2)(*(void***)self)[0xc / 4])(self, 0, v))
             goto done1;

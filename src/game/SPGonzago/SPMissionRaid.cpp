@@ -20,6 +20,29 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+struct MissionWideString;
+struct P;
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    int FUN_00c70fd0(int);  // 0x00c70fd0
+};
+struct W00e1c7f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00e1c7f0(P const&);  // 0x00e1c7f0
+};
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
+    void EraseRule(int);  // 0x00b8e7d0
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
+struct cSPUIEventLog {  // defined in SPGonzago/SPUIEventLog.cpp
+    bool EventDoNotAddToHistory(unsigned int, unsigned int);  // 0x00dd67d0
+};
+struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
+    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
+};
 struct VObj3;
 struct VSink;
 bool FUN_00c3b970(VSink*, VObj3**);  // 0x00c3b970
@@ -119,12 +142,14 @@ struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
 }; }
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void OnAccept();  // 0x00c47a10
+    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8e040(unsigned int);  // 0x00b8e040
+    int FUN_00b8dec0(int);  // 0x00b8dec0
 };
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
@@ -211,7 +236,6 @@ void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cVarListSerializer {
 public:
     cVarListSerializer(void* pOwner, const void* pFields, int nFlags);
-    bool Serialize(void* pData);
     int GetFields(int nFlags);
     uint8_t mPad00[0x414];
 };
@@ -241,7 +265,6 @@ public:
     bool IsActive();                        // 0x00
     bool Init();
     void Accept();
-    uint32_t GetTargetPlanet();
     cEmpire* GetOwnerEmpire();
 
     uint8_t mPad134[0x4c];                  // 0x134 .. 0x180
@@ -365,7 +388,6 @@ struct cRaidSpawner {
     void SpawnRaid(int a, int b);       // thiscall on the spawner object
 };
 struct cPlaceListRaid {
-    cRaidSpawner* GetSpawner();         // thiscall on the place list
 };
 struct cPlanetRaid {
     uint8_t mPad000[0x13c];
@@ -438,7 +460,6 @@ struct cPlaceList {
   u32 pl134End;                    // 0x138
   u32 pl134Cap;                    // 0x13c
   Vec3_s00c5_b9c0*       GetCitiesPos();      // 0x005c65e0 (no arg form)
-  void*       FUN_00b8de30();      // 0x00b8de30
   u8          FUN_00b8e040(u32);   // 0x00b8e040
 };
 struct cPlanet {
@@ -468,13 +489,10 @@ struct cRelMgr {
 };
 struct cStarMgr {
   SP::cStarRecord* GetStarRecordFromKey(u32 key);    // 0x00ba6d80, thiscall ret4
-  cCivObject* GetEmpireByID(u32 id);                 // 0x00ba9370
   void*       FUN_00bb0e90(void* cities, void* q);   // 0x00bb0e90 (ret 8)
 };
 struct cEventLog {
   void* PostFeedbackEvent(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f); // 0x00dd8640
-  void  ModifyEventText(void* ev, void* text);                       // 0x00dd6df0
-  void  EventDoNotAddToHistory(void* ev, u32 flag);                  // 0x00dd67d0
 };
 struct cCommMgr {
   void* FUN_00aeb3e0(u32 a, void* b, void* c, void* d, u32 key, s32 mode, void* self, s32 flag);   // 0x00aeb3e0 (ret 0x20)
@@ -553,7 +571,6 @@ extern cRandomGlobal_c5 g_cRandomGlobal;            // 0x01601760
 
 struct SPVecU32 {
   u32* begin; u32* end; u32* cap;
-  void DoInsertValue(u32* pos, const u32* val);      // 0x004558a0
 };
 struct cSPMission_s00c5_b9c0 {
   u32   vtbl000;                   // 0x000
@@ -681,7 +698,6 @@ class cEmpire_s00c5_c860 { public:
 }
 namespace SP {
 class cStarManager_s00c5_c860 { public:
-    cEmpire_s00c5_c860* GetEmpireByID(int id);                       // 0xba9370
 };
 }
 namespace SP {
@@ -694,7 +710,6 @@ class cCivData_s00c5_c860 { public:
 }
 namespace SP {
 struct cOwnerNoun {
-    int GetAvatar();                                      // 0xb1fdb0 (field at +0x54)
 };
 }
 namespace SP {
@@ -759,9 +774,6 @@ class cPlanetRecord_s00c5_c860 { public:
     uint8_t  pad154[0x15c - 0x154];
     cCityGroup** mpGroupsBegin;     // +0x15c
     cCityGroup** mpGroupsEnd;       // +0x160
-    cOwnerNoun* GetOwner();                               // 0xb8de30
-    cCityGroup* GetGroup(int i);                          // 0xb8dec0
-    void        RemoveBuildingRec(uint32_t id);           // 0xb8e7d0
     int RecCount() const { return (int)(mpRecEnd - mpRecBegin); }
     int GroupCount() const { return (int)(mpGroupsEnd - mpGroupsBegin); }
 };
@@ -889,7 +901,7 @@ namespace SP {
 void  __cdecl FUN_0040cf10(void* prop, uint32_t id, float* out); // 0x0040cf10  GetPropertyT<int>
 }
 namespace SP {
-struct Planet   { void FUN_00c70fd0(int v); };                       // 0x00c70fd0  ret 4
+struct Planet   { };                       // 0x00c70fd0  ret 4
 }
 namespace SP {
 void* __cdecl FUN_0102c0c0(void* self);                          // 0x0102c0c0
@@ -954,12 +966,10 @@ struct ObjVec {              // {begin,end,cap} of ref-counted object pointers
     void** begin;
     void** end;
     void** cap;
-    void  PushBack(void* const* src);   // 0x00e1c7f0 ret 4
 };
 }
 namespace SP {
 struct Mission {
-    void  GetText(uint32_t key, WStr_s00c5_d640* out);  // 0x00c487d0
     int   Update(int dt);                    // 0x00c478b0 ret 4
     void  FUN_00c485e0();                    // 0x00c485e0
 };
@@ -967,8 +977,6 @@ struct Mission {
 namespace SP {
 struct EventLog_s00c5_d640 {
     void* PostFeedbackEvent(uint32_t a, uint32_t b, int c, int d, int e, int f); // 0x00dd8640 ret 0x18
-    void  ModifyEventText(void* ev, wchar_t* text);                             // 0x00dd6df0 ret 8
-    void  EventDoNotAddToHistory(void* ev, int flag);                           // 0x00dd67d0 ret 8
 };
 }
 namespace SP {
@@ -981,7 +989,7 @@ namespace SP {
 struct StarRec  { };                         // 0x00ce6950  [ecx+0x184], 0 args
 }
 namespace SP {
-struct ThrB8    { void* FUN_00b8de30(); };                           // 0x00b8de30  0 args
+struct ThrB8    { };                           // 0x00b8de30  0 args
 }
 namespace SP {
 struct Tuning   { float FUN_0102a590(); };                           // 0x0102a590
@@ -1438,7 +1446,7 @@ bool cPlanetMission::Read(void* pData)
 {
     bool bBase = ReadMissionBase(pData);
     cVarListSerializer serializer(this, (const void*)0x01576bc8, 0x1a80d26);
-    bool bFields = serializer.Serialize(pData) != 0;
+    bool bFields = ((SP::cVarListSerializer*)&serializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pData))) != 0;
     bool bOk = bBase && bFields;
 
     if (((ISerializer*)pData)->GetType() < 0x210014u)
@@ -1609,12 +1617,12 @@ int cSPRaidEvent::GenerateBomberCount()
 // @ 0x00c5b550
 void cSPRaidPlunderEvent::BackgroundUpdate(int a)
 {
-    uint32_t nPlanet = GetTargetPlanet();
+    uint32_t nPlanet = ((uint32_t)((SP::cSPMission*)this)->GetTargetPlanet());
     if (FUN_00fe3b10((cGalaxyPlanet*)nPlanet))
         return;
 
-    ((SP::cSPOLDPaletteItemUIDragAndBuy*)GetTargetPlanet())->GetPaletteItem();
-    uint32_t nPlanetId = GetTargetPlanet();
+    ((SP::cSPOLDPaletteItemUIDragAndBuy*)((uint32_t)((SP::cSPMission*)this)->GetTargetPlanet()))->GetPaletteItem();
+    uint32_t nPlanetId = ((uint32_t)((SP::cSPMission*)this)->GetTargetPlanet());
     int pList = *(int*)((uint8_t*)(void*)nPlanetId + 0x13c);
     int nCount = (*(int*)((uint8_t*)pList + 0x138) - *(int*)((uint8_t*)pList + 0x134)) / 0x2c;
     for (int i = nCount - 1; i >= 0; --i) {
@@ -1667,11 +1675,11 @@ void cSPRaidEvent::Shutdown()
         uint8_t mPad38[0x1e8];
         uint32_t mEventId;
     };
-    cRaidSpawner* pSpawner = ((cPlanetRaid*)(intptr_t)GetTargetPlanet())->p13c->GetSpawner();
+    cRaidSpawner* pSpawner = ((cRaidSpawner*)((::cBioElemSort*)((cPlanetRaid*)(intptr_t)((uint32_t)((SP::cSPMission*)this)->GetTargetPlanet()))->p13c)->SortBanners());
     _ReadWriteBarrier();
     pSpawner->SpawnRaid(0x200, 0);
 
-    uint32_t nPlanet = GetTargetPlanet();
+    uint32_t nPlanet = ((uint32_t)((SP::cSPMission*)this)->GetTargetPlanet());
     SetPlanetHighlight(nPlanet);
     ShutdownMissionStepState();
     RaidLayout* pSelf = (RaidLayout*)this;
@@ -1701,7 +1709,7 @@ uint32_t cSPRaidEvent::CheckDistanceCondition()
     if (nEmpire != 0)
         pTarget = GetPlanetEmpire(nEmpire);
 
-    GetTargetPlanet();
+    ((SP::cSPMission*)this)->GetTargetPlanet();
     cCivData* pPlanet = GetPlanetEmpire(0);
     Vec3* pCitiesA = pPlanet->GetCities();
     Vec3* pCitiesB = pTarget->GetCities();
@@ -1745,7 +1753,7 @@ void cSPRaidEvent::Update()
     if (nEmpire != 0)
         pTarget = GetPlanetEmpire(nEmpire);
 
-    GetTargetPlanet();
+    ((SP::cSPMission*)this)->GetTargetPlanet();
     cCivData* pPlanet = GetPlanetEmpire(0);
     Vec3* pCitiesA = pPlanet->GetCities();
     Vec3* pCitiesB = pTarget->GetCities();
@@ -1810,7 +1818,7 @@ void __fastcall FUN_00c5bab0(cRaidEvent* self, void* dummy)
   if (self->mMissionPropList != 0) {
     u32 other = self->targetEmpireID;
     if (other != SP::GetPlayerEmpireID()) {
-      cCivObject* emp = StarManager()->GetEmpireByID(other);
+      cCivObject* emp = ((cCivObject*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(other));
       if (emp != 0) {
         if (RelationshipManager()->FUN_00d01ff0(emp, 0) != 0) {
           float f = 0.0f;
@@ -1932,7 +1940,7 @@ void __cdecl FUN_00c5c0f0(ElemVec* vec, cPlanet* planet, s32* count, u32 unused,
 
   {
     cPlaceList* pl = planet->p13c;
-    cPlaceList* city = (cPlaceList*)pl->FUN_00b8de30();
+    cPlaceList* city = (cPlaceList*)((void*)((::cBioElemSort*)pl)->SortBanners());
     if (pl == 0)
       return;
     if (pl->FUN_00b8e040(*(u32*)0x016922ac) == 0)
@@ -2063,7 +2071,7 @@ u8 __fastcall FUN_00c5c410(cRaidEvent* self, void* dummy, u32 tag, void* out)
   (void)dummy;
   if (tag == 0x21eb4188) {
     if (self->f230 != 0xffffffff) {
-      cCivObject* emp = StarManager()->GetEmpireByID(self->f230);
+      cCivObject* emp = ((cCivObject*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(self->f230));
       if (emp != 0) {
         emp->FUN_00c30c80();
         WStr_Format(out, (const u16*)g_13f5c04, *(u32*)emp->GetCitiesPos());
@@ -2092,15 +2100,15 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
 
       {
         u32 ev = (u32)EventLog()->PostFeedbackEvent(0x6c0fa994, 0x131a9f54, 0, 0, 1, 0);
-        EventLog()->ModifyEventText((void*)ev, text.begin);
-        EventLog()->EventDoNotAddToHistory((void*)ev, 1);
+        ((::cSPUIEventLog_s00dd_6a70*)EventLog())->ModifyEventText((unsigned int)((void*)ev), (wchar_t const*)(text.begin));
+        ((::cSPUIEventLog*)EventLog())->EventDoNotAddToHistory((unsigned int)((void*)ev), 1);
         if (self->ev134.end < self->ev134.cap) {
           u32* p = self->ev134.end;
           self->ev134.end = p + 1;
           if (p != 0)
             *p = ev;
         } else {
-          self->ev134.DoInsertValue(self->ev134.end, &ev);
+          ((::SpUIntVector*)&self->ev134)->DoInsertValue(self->ev134.end, (*(unsigned int const*)(&ev)));
         }
       }
 
@@ -2122,7 +2130,7 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
 
           {
             void* ctx = ((cMissionVt*)self)->GetCommContext();
-            void* comm = pl2->FUN_00b8de30();
+            void* comm = ((void*)((::cBioElemSort*)pl2)->SortBanners());
             void* res = ((cCommMgr*)SP::GetCommManager())->FUN_00aeb3e0(empID, comm, ((cStarRecordRef_s00ce_6950*)pl1)->GetCommContext(), ctx,
                                                     0x8b756f4b, 2, self, (s32)flag);
             void* old = self->p1e4;
@@ -2165,12 +2173,12 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
 
   {
     cPlaceList* pl = ((cPlanet*)self->GetTargetPlanet())->p13c;
-    void* mgr = pl->FUN_00b8de30();
+    void* mgr = ((void*)((::cBioElemSort*)pl)->SortBanners());
     cCivObject* emp;
 
     ((cNounMgr*)mgr)->FUN_00bb9b00(0x200, 1);
     self->targetEmpireID = (u32)((cNounMgr*)mgr)->GetAvatar();
-    emp = StarManager()->GetEmpireByID(self->f230);
+    emp = ((cCivObject*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(self->f230));
 
     if (emp != 0) {
       Vec3_s00c5_b9c0* c = emp->GetUFOKey();
@@ -2233,8 +2241,8 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
         return;
 
     cPlanetRecord_s00c5_c860* planet = pBattle->mpPlanet;
-    int avatarID = planet->GetOwner()->GetAvatar();
-    cCivData_s00c5_c860* civ = (cCivData_s00c5_c860*)planet->GetOwner();
+    int avatarID = ((int)((SP::cGameNounManager*)((::cBioElemSort*)planet)->SortBanners())->GetAvatar());
+    cCivData_s00c5_c860* civ = (cCivData_s00c5_c860*)((::cBioElemSort*)planet)->SortBanners();
     if (avatarID == attackerID)
         return;
 
@@ -2245,8 +2253,8 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
     }
 
     cSPSpaceCombatTuning* tuning = GetSpaceCombatTuning_s00c5_c860();
-    cEmpire_s00c5_c860* attacker = StarManager_s00c5_c860()->GetEmpireByID(attackerID);
-    cEmpire_s00c5_c860* avatar = StarManager_s00c5_c860()->GetEmpireByID(avatarID);
+    cEmpire_s00c5_c860* attacker = ((cEmpire_s00c5_c860*)((::cStarManager_s00ba_8830*)StarManager_s00c5_c860())->GetEmpireByID(attackerID));
+    cEmpire_s00c5_c860* avatar = ((cEmpire_s00c5_c860*)((::cStarManager_s00ba_8830*)StarManager_s00c5_c860())->GetEmpireByID(avatarID));
     int level = tuning->GetWeaponLevel(civ->GetCities());
 
     float turretDPS = avatar ? avatar->GetBackgroundTurretDPS() : ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetBackgroundTurretDPS(level);
@@ -2302,7 +2310,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
                     float h = rec->health - damage;
                     rec->health = h;
                     if (!(0.0f < h)) {
-                        planet->RemoveBuildingRec(rec->id);
+                        ((::cPropertyList*)planet)->EraseRule(rec->id);
                         *pbHaveRec = false;
                     }
                     --n;
@@ -2317,7 +2325,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
         do {
             if (n <= 0)
                 break;
-            cCityGroup* group = planet->GetGroup(iGroup);
+            cCityGroup* group = ((cCityGroup*)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8dec0(iGroup));
             bool emptied = false;
             int groupOwner = group->GetOwnerID();
             int iCity = 0;
@@ -2623,7 +2631,7 @@ void FUN_00c5d640(void* mission, RecVec* vec, int* outA, int* outB, int* outC)
                 if (dst) {
                     void* tmp = o;
                     vcall0(o, 0);                       // AddRef
-                    dst->PushBack(&tmp);
+                    ((::W00e1c7f0*)dst)->FUN_00e1c7f0((*(P const*)(&tmp)));
                     if (tmp) ((ThunkV0)(*(void***)tmp)[1])(tmp);   // Release
                 }
             }
@@ -2785,7 +2793,7 @@ int RaidPlunderEvent::Update(int dt)
                 ((AutoRef*)((char*)this + 0x1e4))->operator=(
                     ((CommMgr*)SP::GetCommManager())->FUN_00aeb3e0(
                         (void*)owner84,
-                        ((ThrB8*)recB)->FUN_00b8de30(),
+                        ((void*)((::cBioElemSort*)recB)->SortBanners()),
                         ((cStarRecordRef_s00ce_6950*)recA)->GetCommContext(),
                         ((void*(__thiscall*)(void*))(*(void***)this)[0xa4 / 4])(this),
                         (void*)0x8b756f4b, (void*)2, this, (void*)eq));
@@ -2796,10 +2804,10 @@ int RaidPlunderEvent::Update(int dt)
 
     if (!FUN_00c5da10(mi, (int*)((char*)this + 0x214))) {
         WStr_s00c5_d640 text;
-        mi->GetText(0x25594ea8, &text);
+        ((::cSPMission_s00c4_7a10*)mi)->GetText((MissionWideString*)(0x25594ea8), (int)(&text));
         void* ev = GetEventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-        GetEventLog()->ModifyEventText(ev, text.mpBegin);
-        GetEventLog()->EventDoNotAddToHistory(ev, 1);
+        ((::cSPUIEventLog_s00dd_6a70*)GetEventLog())->ModifyEventText((unsigned int)(ev), (wchar_t const*)(text.mpBegin));
+        ((::cSPUIEventLog*)GetEventLog())->EventDoNotAddToHistory((unsigned int)(ev), 1);
         return 5;
     }
 
@@ -2813,10 +2821,10 @@ int RaidPlunderEvent::Update(int dt)
             FUN_0102c0c0(((SP::cSPMission*)mi)->GetTargetPlanet());
             ((cSPRaidPlunderEvent*)this)->BackgroundUpdate(0);
             WStr_s00c5_d640 text;
-            mi->GetText(0xb681fba2, &text);
+            ((::cSPMission_s00c4_7a10*)mi)->GetText((MissionWideString*)(0xb681fba2), (int)(&text));
             void* ev = GetEventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-            GetEventLog()->ModifyEventText(ev, text.mpBegin);
-            GetEventLog()->EventDoNotAddToHistory(ev, 1);
+            ((::cSPUIEventLog_s00dd_6a70*)GetEventLog())->ModifyEventText((unsigned int)(ev), (wchar_t const*)(text.mpBegin));
+            ((::cSPUIEventLog*)GetEventLog())->EventDoNotAddToHistory((unsigned int)(ev), 1);
             return 6;
         }
     }
@@ -2833,7 +2841,7 @@ int RaidPlunderEvent::Update(int dt)
             uint32_t rounded = (uint32_t)acc;
             if (rounded != 0) {
                 *(float*)((char*)this + 0x210) = acc - (float)rounded;
-                ((Planet*)((SP::cSPMission*)mi)->GetTargetPlanet())->FUN_00c70fd0((int)rounded);
+                ((::VPlanet*)((SP::cSPMission*)mi)->GetTargetPlanet())->FUN_00c70fd0((int)rounded);
             }
         }
     }
@@ -2905,10 +2913,10 @@ bool RaidHandler::HandleMessage_020(uint32_t msg, void* m)
             if (((r != 0) && (*(int*)((char*)r + 0x714) == 6)) || b) {
                 if (++F<int>(0x1e4) == 3) {
                     WStr_s00c5_d640 text;
-                    Mis()->GetText(0xdb458701, &text);
+                    ((::cSPMission_s00c4_7a10*)Mis())->GetText((MissionWideString*)(0xdb458701), (int)(&text));
                     void* ev = GetEventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-                    GetEventLog()->ModifyEventText(ev, text.mpBegin);
-                    GetEventLog()->EventDoNotAddToHistory(ev, 1);
+                    ((::cSPUIEventLog_s00dd_6a70*)GetEventLog())->ModifyEventText((unsigned int)(ev), (wchar_t const*)(text.mpBegin));
+                    ((::cSPUIEventLog*)GetEventLog())->EventDoNotAddToHistory((unsigned int)(ev), 1);
                     ((WideStr*)&text)->DeallocateSelf();
                 }
             }

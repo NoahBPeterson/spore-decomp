@@ -15,6 +15,10 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <stddef.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct P;
+struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
+    void FUN_007a6ac0(P const&);  // 0x007a6ac0
+};
 struct Bone;
 struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
     Bone* erase(Bone*, Bone*);  // 0x009c69f0
@@ -97,7 +101,6 @@ struct AdapterVec {
     void* mpBegin;                      // +0x00
     void* mpEnd;                        // +0x04
     void* mpCap;                        // +0x08
-    void push_back(const void* item);   // 0x7A6AC0
 };
 struct AdapterList {
     void* mVt0; void* mVt1;             // +0x00
@@ -982,7 +985,7 @@ void AdapterList::Remove(void* item)
         } while (i < n);
     }
     SmartPtr local(item);
-    mVec.push_back(&local);
+    ((::W007a6ac0*)&mVec)->FUN_007a6ac0((*(P const*)(&local)));
 }
 
 // @ 0x007140e0

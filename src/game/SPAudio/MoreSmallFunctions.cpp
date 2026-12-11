@@ -1,3 +1,6 @@
+struct VMHash {  // defined in SPAudio/SPAudioVoiceManagerEAPD.cpp
+    unsigned int erase(unsigned int const&);  // 0x00a460d0
+};
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 inline void* operator new(unsigned, void* p) { return p; }
 
@@ -95,9 +98,9 @@ void *C_00a37ae0::Get() {
 
 // @ 0x00a46150
 struct S_00a46150 { int b[1]; };
-struct M_00a46150_00a460d0 { void FUN_00a460d0(const S_00a46150&); };
+struct M_00a46150_00a460d0 { };
 struct cEAPDVoiceMgr_s00a4_6150 { char pad[12]; M_00a46150_00a460d0 m; void UnregisterInstanceGroup(S_00a46150); };
-void cEAPDVoiceMgr_s00a4_6150::UnregisterInstanceGroup(S_00a46150 s) { m.FUN_00a460d0(s); }
+void cEAPDVoiceMgr_s00a4_6150::UnregisterInstanceGroup(S_00a46150 s) { ((::VMHash*)&m)->erase((*(unsigned int const*)&(s))); }
 
 // @ 0x00a466b0
 struct M_00a466b0 { int& at(const int&); };

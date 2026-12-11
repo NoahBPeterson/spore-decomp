@@ -24,6 +24,16 @@ extern "C" char g_14803ac[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct Node00e19160;
+struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetCategory(int);  // 0x005c5de0
+};
+struct Tree00e19160 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void Erase(Node00e19160*);  // 0x00e19160
+};
+struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
+    void FUN_00663350(int);  // 0x00663350
+};
 namespace SP { class cEmpire; }
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace SP { class cSPEditorSpeciesManager; }
@@ -223,7 +233,6 @@ struct cFeedbackTree {
     char  pad11[3];
     int   mSize2;       // +0x14  (panel 0x50)
 
-    void  FUN_00e19160(void* node);                                  // 0x00e19160
     void* FUN_00e191a0(void* out, void* key, void* flag);            // 0x00e191a0
     struct iterator { void* mpNode; iterator(void* n) : mpNode(n) {} };
     iterator FUN_00e18d40(void* pos, int* value, char flag); // 0x00e18d40
@@ -527,11 +536,9 @@ struct Layout {
 struct FeedList {
     void Shutdown();                                      // 0x006628d0
     void FUN_00662920(bool);                              // 0x00662920
-    void SetThing(void* p);                               // 0x00663350
 };
 struct PaletteCat;
 struct Palette {
-    PaletteCat* GetCategory(int i);                       // 0x005c5de0
     bool Init(const void* key, uint32_t type, int a, int b, int c, int d, int e); // 0x005c6340
 };
 struct PaletteCat {
@@ -796,12 +803,11 @@ void cUIMissionCardPanel::DestroyMembers()
 
 // @ 0x00e18a30
 struct MissionMsgHub_e18a30 {
-    void FUN_00e30a60(void *handler);   // 0x00e30a60
 };
 void cUIMissionCardPanel::ShutdownA()
 {
     void *mgr = SP::MissionUI();
-    (*(MissionMsgHub_e18a30 **)((u8 *)mgr + 0x5c))->FUN_00e30a60(m_field14);
+    ((::VecHolder*)(*(MissionMsgHub_e18a30 **)((u8 *)mgr + 0x5c)))->remove_head((unsigned int)(m_field14));
     void *mgr2 = SP::MissionUI();
     ((VecHolder*)(*(MissionMsgHub_e18a30 **)((u8 *)mgr2 + 0x5c)))->remove_off8(0xf45f7d78);
     void *node = m_treeBegin34;
@@ -1206,7 +1212,7 @@ cPanel::~cPanel()
     }
     if (mWinMgr)  (*(void(__thiscall**)(void*))((char*)Vt(mWinMgr) + 8))(mWinMgr);
     if (mBlurEffect) (*(void(__thiscall**)(void*))((char*)Vt(mBlurEffect) + 4))(mBlurEffect);
-    mTree.FUN_00e19160(*(void**)((char*)this + 0x48));
+    ((::Tree00e19160*)&mTree)->Erase((Node00e19160*)(*(void**)((char*)this + 0x48)));
     if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 8))(mScrollRoot);
     if (mLayout)     (*(void(__thiscall**)(void*))((char*)Vt(mLayout) + 8))(mLayout);
     *(void**)((char*)this + 0x24) = vtbl_13ec458;
@@ -1247,7 +1253,7 @@ void cPanel::FUN_00e19630()
         (*(void(__thiscall**)(void*))((char*)Vt(ev) + 0x14))(ev);
         it = RBTreeIncrement((RBNode*)it);
     }
-    mTree.FUN_00e19160(*(void**)(self + 0x48));
+    ((::Tree00e19160*)&mTree)->Erase((Node00e19160*)(*(void**)(self + 0x48)));
     void* a = self + 0x40;
     *(void**)(self + 0x44) = a;
     *(void**)a = a;
@@ -1699,7 +1705,7 @@ void SearchDlg::setThing(void* p)
     if (mpFeed) {
         Layout* l = (Layout*)mpAvatar;
         if (((cSPUILayout*)l)->IsVisible())
-            mpFeed->SetThing(p);
+            ((::cSPUIFeedList*)mpFeed)->FUN_00663350((int)(p));
     }
 }
 
@@ -1824,7 +1830,7 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
         return;
     }
 
-    PaletteCat* cat = mpPalette->GetCategory(0);
+    PaletteCat* cat = ((PaletteCat*)((::cSPPalette_s005c_5de0*)mpPalette)->GetCategory(0));
     if (cat) {
         cat->AddRef();
         mE0 = cat->mE0;

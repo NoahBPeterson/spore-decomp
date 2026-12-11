@@ -36,6 +36,7 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+struct cSPVector3_s0059_c4c0;
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 void operator delete[](void*);  // 0x00f47380
@@ -47,6 +48,7 @@ struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SP
     bool IsPlayingAnimation(unsigned int);  // 0x0059cd20
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* GetCreatureStructure(unsigned int);  // 0x0059cac0
     SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
+    bool GetCreaturePosition(unsigned int, cSPVector3_s0059_c4c0&);  // 0x0059d110
 }; }
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -212,7 +214,6 @@ public:
 }
 namespace SP {
 struct cSubObj3618 {
-    bool FUN_0062f6c0();
 };
 }
 namespace SP {
@@ -349,7 +350,6 @@ struct BabyVec {
 };
 struct Flagged { uint32_t pad; uint32_t flags; };
 struct CreatureMgr {
-  void GetCreaturePosition(uint32_t id, V3* out);   // 0x0059d110 (equiv t2)
 };
 struct Editor {
   uint32_t pad0[0x21];
@@ -930,7 +930,7 @@ void __cdecl W628910()
 namespace SP {
 bool cSPPlayMode_s0062_7d50::W628940()
 {
-    return ((cSubObj3618*)((char*)this + 0x3618))->FUN_0062f6c0() == 0;
+    return ((::cSPPlayModeBGMgr*)((char*)this + 0x3618))->FUN_0062f6c0() == 0;
 }
 }  // namespace SP
 
@@ -1024,8 +1024,8 @@ void cSPPlayMode::SetMomToFaceBaby(uint32_t baby)
   uint32_t mom = mEditor->momId;
   char* c = (char*)((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreature(mom));
   V3 momPos, babyPos;
-  mgr->GetCreaturePosition(mom, &momPos);
-  mgr->GetCreaturePosition(baby, &babyPos);
+  ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreaturePosition(mom, (*(cSPVector3_s0059_c4c0*)(&momPos)));
+  ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreaturePosition(baby, (*(cSPVector3_s0059_c4c0*)(&babyPos)));
   V3 up = -gUpAxis;
   V3 a = up;
   a = Fn_0059aed0(a, c + 0x10);
@@ -1182,8 +1182,8 @@ bool cSPPlayMode::SwitchToCrouchAnim()
       }
       V3 momPos, babyPos;
       CreatureMgr* mgr = mEditor->mgr;
-      mgr->GetCreaturePosition(mEditor->momId, &momPos);
-      mgr->GetCreaturePosition(baby, &babyPos);
+      ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreaturePosition(mEditor->momId, (*(cSPVector3_s0059_c4c0*)(&momPos)));
+      ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreaturePosition(baby, (*(cSPVector3_s0059_c4c0*)(&babyPos)));
       float dx = momPos.x - babyPos.x;
       float dy = momPos.y - babyPos.y;
       float dz = momPos.z - babyPos.z;

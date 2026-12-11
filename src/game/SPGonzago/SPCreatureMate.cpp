@@ -10,6 +10,16 @@
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Vec3f;
+namespace SP { struct Vec3; }
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
+};
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
 struct ContextInfo;
 struct CamInfo {  // defined in SPGonzago/_at_00ad79d0.cpp
     CamInfo* initDefault(void*);  // 0x00ad7a30
@@ -98,7 +108,6 @@ struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
     void*  FUN_00b1f9c0();              // 0xb1f9c0 cSpaceInventoryItem::GetItemID
     void*  FUN_00c6cf10(void* pos, void* v, int z);  // 0xc6cf10 cHerd::AddEggInNest
-    float* FUN_00c6acc0();              // 0xc6acc0 cNearNoun::GetPosition
     void   FUN_00ae09b0(int key, void* target, int c);  // 0xae09b0 cTriggerMgr::PostAction
     void   FUN_00bd0bcbc8(void* a, int b, int c);  // message-server slot 0x14
     void   FUN_00b5f950(void* p, int ref);         // 0xb5f950
@@ -185,8 +194,6 @@ struct Creature {
     void  FUN_00c1ad10(int a);                       // 0xc1ad10 SetSprinting
     char  FUN_00c0e0c0(int a);                       // 0xc0e0c0
     void  FUN_00c02c20(int a);                       // 0xc02c20
-    void  FUN_00c1c1d0(int a, float* pos, float s1, float s2);               // 0xc1c1d0
-    void  FUN_00c1c5c0(int a, float* pos, float* facing, float s, float a5); // 0xc1c5c0
 };
 struct Herd {
     uint8_t mPad0000[0x160];
@@ -377,7 +384,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 target[2] = cur[2] + dir[2] * speed;
                 float facing[3];
                 ((VFn_pf)VSLOT(loco, 0x5c))(loco, facing);
-                cr->FUN_00c1c5c0(2, target, facing, 0.5f, 1.0f);
+                ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(target), (Vec3f*)(facing), 0.5f, 1.0f);
                 void* eggSub = (char*)st->mEgg.mpObj + 0x34;
                 ((CCB_s00c0_ce80*)cr)->d1e0((int)((VFn_p)VSLOT(eggSub, 0x2c))(eggSub));
                 st->mAnim = ((CreatureBase*)cr)->PlayAnimation(0x5e3e75f, 0, -1);
@@ -473,7 +480,7 @@ char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, 
 
     if ((p4 & 0x4000) != 0) {
         void* nearNoun = ((COps_s00c0_4590*)cr)->FUN_00c04590();
-        float* q = ((Engine*)nearNoun)->FUN_00c6acc0();
+        float* q = ((float*)((SP::cNearNoun*)nearNoun)->GetPosition());
         float* p2f = (float*)((VFn_p)VSLOT(avLoco, 0x2c))(avLoco);
         float dx = p2f[0] - q[0];
         float dy = p2f[1] - q[1];
@@ -501,7 +508,7 @@ char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, 
         float s = ((VFn_f)VSLOT(loco, 0x70))(loco);
         float s6 = s * 6.0f;
         float s3 = ((VFn_fi)VSLOT(loco, 0x70))(loco, s6) * 3.0f;
-        cr->FUN_00c1c1d0(2, pos, s3, s6);
+        ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(pos), s3, s6);
     }
 
     if (loco->FUN_00c42e20()) {
@@ -558,7 +565,7 @@ char __cdecl FUN_00d6d460(void* c, int p2, int p3, int p4, int p5, void* state, 
             if (member != 0) {
                 st->mMode = 0;
                 MatingSpatialView* sub = (MatingSpatialView*)((char*)member + 0x34);
-                cr->FUN_00c1c1d0(2, sub->GetPosition(), 0.1f, 1.0f);
+                ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(sub->GetPosition()), 0.1f, 1.0f);
                 void* prev = st->mpPrev;
                 if (member != prev) {
                     ((VFn_v)VSLOT(member, 0))(member);
@@ -572,7 +579,7 @@ char __cdecl FUN_00d6d460(void* c, int p2, int p3, int p4, int p5, void* state, 
         return 1;
     } else {
         st->mMode = 0;
-        cr->FUN_00c1c1d0(2, ((Engine*)((COps_s00c0_4590*)cr)->FUN_00c04590())->FUN_00c6acc0(), 0.5f, 2.0f);
+        ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(((float*)((SP::cNearNoun*)((COps_s00c0_4590*)cr)->FUN_00c04590())->GetPosition())), 0.5f, 2.0f);
     }
     return 1;
 }

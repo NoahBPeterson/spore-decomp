@@ -27,6 +27,16 @@
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+struct Triple_004e19a0;
+struct D_00455cf0 {  // defined in SPBake/_at_00455cf0.cpp
+    int FUN_00455cf0(int);  // 0x00455cf0
+};
+struct D_004b5570 {  // defined in SPBake/_at_004b5570.cpp
+    int FUN_004b5570(int, int);  // 0x004b5570
+};
+struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+};
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
 };
@@ -122,10 +132,9 @@ struct PaintRegionMap {
     PaintRegionMap() { Construct(); }
     void Construct();                                 // 0x0041d050
     void CopyEntriesFrom(const PaintRegionMap* src);  // 0x004b62a0
-    PaintMapEntry* Erase(PaintMapEntry* first, PaintMapEntry* last); // 0x004b5570
     SP::tSPEditorPaint* Insert(const int* regionKey); // 0x00454420
     PaintMapEntry** Find(PaintMapEntry** out, const int* regionKey);  // 0x004553b0
-    void Clear() { Erase(mEntries.mpBegin, mEntries.mpEnd); }
+    void Clear() { ((::D_004b5570*)this)->FUN_004b5570((int)(mEntries.mpBegin), (int)(mEntries.mpEnd)); }
     SP::tSPEditorPaint& operator[](const int& key) { return *Insert(&key); }
 };
 typedef char sizeof_check_PaintRegionMap[(sizeof(PaintRegionMap) == 0x11c) ? 1 : -1];
@@ -284,7 +293,6 @@ struct NodeVecScratch {
     uint32_t mAllocExtra;
     void* mpOverflow;
     NodeVecScratch* Construct();                                            // 0x004727a0
-    NodeVecScratch* ConstructFrom(const NodeVecScratch& src);               // 0x00455cf0
     void Destroy();                                                         // 0x0045daf0
 };
 
@@ -1721,7 +1729,6 @@ struct SkinEffectKeyVec {
     uint32_t mAllocator[2];
     SkinEffectKeyVec();                                                     // 0x00540470
     ~SkinEffectKeyVec();                                                    // 0x00540520
-    void push_back(const EA::ResourceMan::Key& value);                      // 0x004e19a0
 };
 extern "C" void GetPropertyAsKeyArrayChecked(SP::cPropertyList* list, uint32_t id, int* outCount, EA::ResourceMan::Key** outData); // 0x006a0ae0
 
@@ -1754,11 +1761,11 @@ bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* mod
                 GetPropertyAsKeyArrayChecked(list.mpObject, 0xb0e066a7u, &count, &keys);
                 if (count == 3) {
                     if (keys[0].mInstance != 0 && keys[1].mInstance == 0 && keys[2].mInstance == 0)
-                        sets[0].push_back(keys[0]);
+                        ((::TripleVector_004e19a0*)&sets[0])->push_back((*(Triple_004e19a0 const*)&(keys[0])));
                     else if (keys[0].mInstance == 0 && keys[1].mInstance != 0 && keys[2].mInstance == 0)
-                        sets[1].push_back(keys[1]);
+                        ((::TripleVector_004e19a0*)&sets[1])->push_back((*(Triple_004e19a0 const*)&(keys[1])));
                     else if (keys[0].mInstance == 0 && keys[1].mInstance == 0 && keys[2].mInstance != 0)
-                        sets[2].push_back(keys[2]);
+                        ((::TripleVector_004e19a0*)&sets[2])->push_back((*(Triple_004e19a0 const*)&(keys[2])));
                 }
             }
         }
@@ -1975,7 +1982,7 @@ uint32_t* PaintRbTreeOps::FindOrInsert4(const uint32_t* key)
         value.mKey = *key;
         value.mVal = 0;
         NodeVecScratch scratchB;
-        scratchB.ConstructFrom(scratchA);
+        ((::D_00455cf0*)&scratchB)->FUN_00455cf0((int)(&(scratchA)));
         PaintRbIter out;
         InsertVal4(&out, found, &value);
         found = out;

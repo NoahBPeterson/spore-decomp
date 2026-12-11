@@ -10,6 +10,12 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
 struct Component;
 struct cSPPlayerInventory;
 struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -156,14 +162,12 @@ struct TriggerMgr {
     int     mField2c;                         // +0x2c
 };
 struct PlanetModelObj {
-    float GetRadiusAt(const float* pos);      // 0x00b7ef70 (ret 4)
 };
 struct PlanetRecord {
 };
 struct MissionRecord {
 };
 struct StarMgrObj {
-    Empire* GetEmpireByID(int id);            // 0x00ba9370 (ret 4)
 };
 TriggerMgr* __cdecl GetTriggerMgr();          // 0x00b3d4d0
 UfoSim* __cdecl GetUFOSimulator();            // 0x00ffbe50
@@ -324,7 +328,7 @@ void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmp
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
 struct UfoSimCalls { };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
-struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
+struct StarManagerCalls { };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
 extern "C" void*  __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
 void*  __cdecl f_00435ed0(uint32 setId, void* system); // 0x00435ed0 cSPUISpace::KillSetiEffects
 namespace SP {
@@ -443,9 +447,9 @@ float __cdecl FUN_00dbee30()
 float __cdecl FUN_00dbee70(EmpireRef* obj)
 {
     void* avatar = ((SP::cGameNounManager*)FUN_01021240())->GetAvatar();
-    Empire* a = ((StarMgrObj*)SP::StarManager())->GetEmpireByID((int)avatar);
+    Empire* a = ((Empire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((int)avatar));
     int const id = obj->GetEmpireID();
-    Empire* b = ((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
+    Empire* b = ((Empire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id));
     if (a && a != b) return 1.0f;
     float r;
     if (b && !b->IsAtWarWithPlayer()) r = kOne;
@@ -478,7 +482,7 @@ bool __cdecl FUN_00dbef60(UfoBehaviour* self)
 {
     self->SetOrigin(&self->mPos[0]);
     self->mField624 = 1;
-    float const r = ((PlanetModelObj*)SP::PlanetModel())->GetRadiusAt(&self->mPos[0]) + kUfoAltitudeA;
+    float const r = ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)(&self->mPos[0])) + kUfoAltitudeA;
     ((UFO*)self)->func3daa0(r);
     self->mField6b4 = kUfoScaleA;
     self->mField6b8 = kUfoScaleB;
@@ -1018,7 +1022,7 @@ bool f_00dbfe80(Behaviour* self)
     Component* svc = ((Behaviour_s00c3_8b80*)self)->GetService();
     uint32 empireId = (uint32)((Component*)self)->Slot4c();
 
-    void* empire = ((StarManagerCalls*)SP::StarManager())->f_00ba9370(empireId);
+    void* empire = ((void*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId));
     if (empire != 0) {
         int t = *(int*)((char*)empire + 0x58);
         uint32 setId;

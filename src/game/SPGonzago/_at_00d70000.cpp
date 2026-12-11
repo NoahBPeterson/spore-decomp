@@ -15,6 +15,13 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cAgentOrder;
+struct Tribe_s00c8_e6b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void Func_c8e6b0();  // 0x00c8e6b0
+};
+struct TribeTail_s00c8_e6c0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void Func_c8e6c0();  // 0x00c8e6c0
+};
 void operator delete[](void*);  // 0x00f47380
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
@@ -277,7 +284,7 @@ class cSubQuery {                                            // creature->mSub5c
 class cOrderRecord;
 class cAgentOrderManager {                                   // creature->mB4c
  public:
-    cOrderRecord* FirstPending();                            // 0x00bca2c0
+    cAgentOrder* FirstPending();                            // 0x00bca2c0
 };
 struct cOrderRecord {
     uint32_t mType00;                                        // +0x00
@@ -398,10 +405,8 @@ struct Tribe {
     VtblObj mPos120;         // +0x120
 
     bool IsAvailableInCurrentPlanet(); // 0x00b1e4d0
-    void Func_c8e6b0();                // 0x00c8e6b0
 };
 struct OrderMgr {
-    void* FirstPending();                        // 0x00bca2c0
     void* FindNode(int, void*, void*);           // 0x00bca620
     void* Func_bcb0b0(int, int, int, const char*); // 0x00bcb0b0
     void  Func_bcb480(void*, void*, void*, void*); // 0x00bcb480
@@ -410,7 +415,6 @@ struct PendingOrder {
     u32 m0;                  // +0x00
 };
 struct TribeTail {
-    void Func_c8e6c0();      // 0x00c8e6c0
 };
 struct Ctx {
     u8  mPad00[4];           // +0x00
@@ -650,10 +654,10 @@ void FUN_00d77360(Creature* self)
     self->mFlags &= ~0x10u;
     void* tribe = ((SP::cSPCreatureCitizen*)self)->GetTribe();
     self->Func_c17350(0x9005e011, 0);
-    void* pending = ((OrderMgr*)self->mOrderMgr)->FirstPending();
+    void* pending = ((::cAgentOrderManager*)self->mOrderMgr)->FirstPending();
     if (pending != 0 && ((PendingOrder*)pending)->m0 == 0xb)
         return;
-    ((TribeTail*)tribe)->Func_c8e6c0();
+    ((::TribeTail_s00c8_e6c0*)tribe)->Func_c8e6c0();
 }
 
 // @ 0x00d773c0
@@ -682,7 +686,7 @@ float FUN_00d77400(Creature* self)
                 float radius = ((float (__thiscall*)(Tribe*))tribe->mVtbl[0x60 / 4])(tribe);
                 if ((dz * dz + dx * dx) + dy * dy < radius * radius) {
                     self->mFlags |= 0x10u;
-                    tribe->Func_c8e6b0();
+                    ((::Tribe_s00c8_e6b0*)tribe)->Func_c8e6b0();
                     return 1.0f;
                 }
             }

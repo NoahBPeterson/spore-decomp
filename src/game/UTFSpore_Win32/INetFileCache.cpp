@@ -15,6 +15,9 @@ static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
 #include <stdlib.h>
 #include <intrin.h>
 #include "EA/Internet/URL.h"
+struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int GetData();  // 0x0093ba70
+};
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
@@ -209,7 +212,6 @@ struct MemoryStream {
     virtual bool Open(int, int);     // 10 (+0x28)
     uint32_t pad[8];
     MemoryStream(const char* name);  // 0x93bd50
-    void* GetData();                      // 0x93ba70
 };
 namespace EA {
 namespace Internet {
@@ -933,7 +935,7 @@ bool INetFileCache_s0094_7d50::MoveEntryToLocation(Info_s0094_7d50* info, unsign
             if (ok) {
                 unsigned size = info->mnDataSize;
                 const wchar_t* nm = info->msCachedFileName.mpBegin;
-                void* buf = info->mpMemoryStream->GetData();
+                void* buf = ((void*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData());
                 if (((EA::Internet::INetFileCache*)this)->ReadDataFromFile(nm, (unsigned char*)buf, size))
                     ok = true;
                 else
@@ -954,7 +956,7 @@ bool INetFileCache_s0094_7d50::MoveEntryToLocation(Info_s0094_7d50* info, unsign
             if (cn->mpBegin == cn->mpEnd)
                 GetNewCacheFileName(0, 0, cn);
             unsigned size = info->mnDataSize;
-            void* buf = info->mpMemoryStream->GetData();
+            void* buf = ((void*)((::MemoryStream_s0093_ba70*)info->mpMemoryStream)->GetData());
             ok = ((EA::Internet::INetFileCache*)this)->WriteDataToFile(cn->mpBegin, (unsigned char*)buf, size);
         }
         if (ok) {

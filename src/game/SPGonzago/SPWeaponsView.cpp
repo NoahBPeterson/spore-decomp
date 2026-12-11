@@ -32,6 +32,10 @@ using SP::cSPSpaceToolData;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetWebpageID() const;  // 0x00cf74f0
+}; }
 struct FnC8E7C0_s00c8_e7c0 {  // defined in SPGonzago/SmallFunctions.cpp
     bool f();  // 0x00c8e7c0
 };
@@ -258,8 +262,6 @@ struct cSpatialObject {
     void* mpVtbl;                                    // 0x000
     char  pad004[0x134 - 0x004];
     void* mpSpaceToolData;                           // 0x134  space-tool bound to this object
-    void  StartEffect(u32 kind, int a, int b);       // 0x00c8b130
-    void  CreateEffect3(u32 kind, int a, int b);     // 0x00c8b060
     u8    GetEffect(int key);                        // 0x00c88910
     void* GetEffectObject(int key);                  // 0x00c888e0
     u64   FUN_00cb41b0();                            // 0x00cb41b0
@@ -528,7 +530,6 @@ struct cCivModeTribe { bool f1540(); };                    // 0x00cf1540
 namespace SP {
 class cCivModeStrategy { public:
     static cCivModeStrategy* Get();                        // 0x00cf74c0
-    cCivModeTribe* f74f0();                                // 0x00cf74f0
 };
 }
 namespace SP {
@@ -684,13 +685,13 @@ cSpatialObjectView* __stdcall MakeDefaultToolProjectileView(void* pObject)
     pView->mFlag34 = 0;
     if (((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0() != 0) {
         u32 nKind = ((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0();
-        ((cSpatialObject*)pView->mpObject)->StartEffect(nKind, 0, 0x500f162);
+        ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(nKind), 0, (void*)(0x500f162));
         float fScale = (nKind == 0x203c5a15u || nKind == 0x992387aeu) ? g_14767c8 : g_14767c4;
         ((Simulator::cSpatialObject*)pView->mpObject)->F00(0x500f162, fScale);
     }
     if (((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50() != 0) {
         pView->mModeVariant = 0;
-        ((cSpatialObject*)pView->mpObject)->StartEffect(((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50(), 0, 0x6565ae1);
+        ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50()), 0, (void*)(0x6565ae1));
         ((Simulator::cSpatialObject*)pView->mpObject)->F00(0x6565ae1, g_14767c4);
         u32 nCharge = ((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0();
         if (nCharge == 0x79c7d671u || nCharge == 0x992387aeu || nCharge == 0xe8d95fb4u)
@@ -735,10 +736,10 @@ cSpatialObjectView* __stdcall MakeDeepSpaceProjectileView(void* pObject)
 
     VT_24_1(pView, pObject);
     cSpatialObject* pObj = (cSpatialObject*)pView->mpObject;
-    pObj->StartEffect(((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0(), 0, 0);
-    pObj->StartEffect(((cProjectileQuery_s0104_bf00*)pData->mpTool)->FUN_0104bf00(), 0, 1);
-    pObj->StartEffect(((cSpaceToolData_s0105_54c0__tools_s0104_bf40*)pData->mpTool)->GetEffectId(), 0, 2);
-    pObj->StartEffect(((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50(), 0, 3);
+    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0()), 0, 0);
+    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cProjectileQuery_s0104_bf00*)pData->mpTool)->FUN_0104bf00()), 0, (void*)(1));
+    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cSpaceToolData_s0105_54c0__tools_s0104_bf40*)pData->mpTool)->GetEffectId()), 0, (void*)(2));
+    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50()), 0, (void*)(3));
     ((Simulator::cSpatialObject*)pObj)->F00(0, g_14767c8);
     ((Simulator::cSpatialObject*)pObj)->F00(1, g_14767c8);
     ((Simulator::cSpatialObject*)pObj)->F00(2, g_14767c8);
@@ -814,18 +815,18 @@ cSpatialObjectView* __stdcall MakeDefaultBeamProjectileView(void* pObject)
     pView->mFlag39 = 0;
     cSpatialObject* pObj = (cSpatialObject*)pView->mpObject;
     cProjectileQuery* pTool = pData->mpTool134;
-    pObj->StartEffect(((cProjectileQuery_s0104_bf00*)pTool)->FUN_0104bf00(), 0, 0x246350a);
-    pObj->StartEffect(((cSpaceToolData_s0105_54c0__tools_s0104_bf40*)pTool)->GetEffectId(), 0, 0x9138b729);
-    pObj->CreateEffect3(((SP::cSPSpaceToolData*)pTool)->GetMuzzleEffectID(), 0, 0x246350b);
-    pObj->CreateEffect3(((cProjectileQuery_s0104_bf20*)pTool)->FUN_0104bf20(), 0, 0x246350c);
-    pObj->CreateEffect3(((cProjectileQuery_s0104_bf30*)pTool)->FUN_0104bf30(), 0, 0x246350d);
+    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cProjectileQuery_s0104_bf00*)pTool)->FUN_0104bf00()), 0, (void*)(0x246350a));
+    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cSpaceToolData_s0105_54c0__tools_s0104_bf40*)pTool)->GetEffectId()), 0, (void*)(0x9138b729));
+    ((Simulator::cSpatialObject*)pObj)->CreateEffect3((void*)(((SP::cSPSpaceToolData*)pTool)->GetMuzzleEffectID()), 0, (void*)(0x246350b));
+    ((Simulator::cSpatialObject*)pObj)->CreateEffect3((void*)(((cProjectileQuery_s0104_bf20*)pTool)->FUN_0104bf20()), 0, (void*)(0x246350c));
+    ((Simulator::cSpatialObject*)pObj)->CreateEffect3((void*)(((cProjectileQuery_s0104_bf30*)pTool)->FUN_0104bf30()), 0, (void*)(0x246350d));
     ((Simulator::cSpatialObject*)pObj)->F00(0x246350a, g_14767c8);
     ((Simulator::cSpatialObject*)pObj)->F00(0x9138b729, g_14767c8);
     ((Simulator::cSpatialObject*)pObj)->F00(0x246350b, g_14767c8);
     ((Simulator::cSpatialObject*)pObj)->F00(0x246350c, g_14767c8);
     ((Simulator::cSpatialObject*)pObj)->F00(0x246350d, g_14767c8);
     if (((cProjectileQuery_s0104_bef0*)pTool)->FUN_0104bef0() != 0) {
-        pObj->CreateEffect3(((cProjectileQuery_s0104_bef0*)pTool)->FUN_0104bef0(), 0, 0x47f791a);
+        ((Simulator::cSpatialObject*)pObj)->CreateEffect3((void*)(((cProjectileQuery_s0104_bef0*)pTool)->FUN_0104bef0()), 0, (void*)(0x47f791a));
         ((Simulator::cSpatialObject*)pObj)->F00(0x47f791a, g_14767c4);
     }
 
@@ -870,8 +871,8 @@ cSpatialObjectView* __stdcall MakeDefaultAoEAreaView(void* pObject)
 
     VT_24_1(pView, pObject);
     if (pArea->FUN_00cb5fe0())
-        ((cSpatialObject*)pView->mpObject)->StartEffect(pArea->FUN_00cb6020(), 0, 0x4178e6e);
-    ((cSpatialObject*)pView->mpObject)->StartEffect(pArea->FUN_00cb6060(), 0, 0x4178e6f);
+        ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(pArea->FUN_00cb6020()), 0, (void*)(0x4178e6e));
+    ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(pArea->FUN_00cb6060()), 0, (void*)(0x4178e6f));
 
     if (VT_4C_0(pArea) != -1) {
         u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(VT_4C_0(pArea));
@@ -906,7 +907,7 @@ cSpatialObjectView* __stdcall cCulturalProjectileView::MakeView(void* pObject)
     pView->mFlag34 = 0;
 
     cSpatialObject* pObj = (cSpatialObject*)pView->mpObject;
-    pObj->StartEffect(0x4cc9a429u, 0, 0);
+    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(0x4cc9a429u), 0, 0);
     ((Simulator::cSpatialObject*)pObj)->F00(0, g_14767c4);
     cEffectHandle* e = (cEffectHandle*)pObj->GetEffectObject(0);
     if (e) {
@@ -977,7 +978,7 @@ void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
             kind = 0xf95108a3;
     }
     cSpatialObject* obj = (cSpatialObject*)v->mpObject;
-    obj->StartEffect(kind, 0, 0);
+    ((Simulator::cSpatialObject*)obj)->CreateAndStartEffect((void*)(kind), 0, 0);
     ((Simulator::cSpatialObject*)obj)->F00(0, 1024.0f);
     cEffectHandle* e = (cEffectHandle*)obj->GetEffectObject(0);
     if (e) {
@@ -1043,7 +1044,7 @@ void* __stdcall cSpaceDefenseMissileView_s00cc_3220::MakeView(cSpatialObject* p)
         sub = (cSubObject*)VT_0C_1(p, 0x244d3c0);
     u32 kind = ((cProjectileQuery_s00c9_c2b0*)sub->mpField5e0)->FUN_00c9c2b0();
     cSpatialObject* obj = (cSpatialObject*)v->mpObject;
-    obj->StartEffect(kind, 0, 0x56bb11a);
+    ((Simulator::cSpatialObject*)obj)->CreateAndStartEffect((void*)(kind), 0, (void*)(0x56bb11a));
     ((Simulator::cSpatialObject*)obj)->F00(0x56bb11a, 1024.0f);
 
     void* owner = &sub->mOwnerObj;
@@ -1111,7 +1112,7 @@ void* __stdcall cArtilleryProjectileView::MakeView(cSpatialObject* p)
     cSpatialObject* obj = (cSpatialObject*)v->mpObject;
     int mode = ((cSubObject_s00cb_37c0*)sub)->FUN_00cb37c0();
     if (mode == 2) {
-        obj->StartEffect(0x5cd27dc5, 0, 0x46e9287);
+        ((Simulator::cSpatialObject*)obj)->CreateAndStartEffect((void*)(0x5cd27dc5), 0, (void*)(0x46e9287));
         cEffectHandle* e = (cEffectHandle*)obj->GetEffectObject(0x46e9287);
         if (!e)
             return v;
@@ -1130,11 +1131,11 @@ void* __stdcall cArtilleryProjectileView::MakeView(cSpatialObject* p)
         return v;
     }
     if ((u32)(mode - 3) > 1) {
-        obj->StartEffect(0x364ea7b9, 0, 0);
+        ((Simulator::cSpatialObject*)obj)->CreateAndStartEffect((void*)(0x364ea7b9), 0, 0);
         return v;
     }
     u32 kind = (((cSubObject_s00cb_37c0*)sub)->FUN_00cb37c0() == 3) ? 0x91a80211 : 0x6211b885;
-    obj->StartEffect(kind, 0, 0);
+    ((Simulator::cSpatialObject*)obj)->CreateAndStartEffect((void*)(kind), 0, 0);
     if (VT_4C_0(sub) != -1) {
         u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(VT_4C_0(sub));
         if (noun) {
@@ -1376,7 +1377,7 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
 
     {
         bool hidden;
-        if (SP::GetCurrentGameMode() == SP::kCivMode && cCivModeStrategy::Get()->f74f0()->f1540())
+        if (SP::GetCurrentGameMode() == SP::kCivMode && ((cCivModeTribe*)((SP::cSPUIFeedListItem*)cCivModeStrategy::Get())->GetWebpageID())->f1540())
             hidden = true;
         else
             hidden = false;

@@ -19,6 +19,13 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+namespace EA { namespace Audio { namespace Eapd { struct InitAllocator; } } }
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct FixedPool {  // defined in SPAudio/eapdsystem.cpp
+    bool Init(unsigned int, int, EA::Audio::Eapd::InitAllocator*, EA::Audio::Eapd::InitAllocator*);  // 0x00a53210
+}; } } }
 namespace EA { namespace Random {
 struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
     double GenerateDouble();  // 0x009362d0
@@ -260,7 +267,6 @@ public:
     void*          mpHead;               // +0x24
     uint32_t       mnCurrentSize;        // +0x28
     uint32_t       mnPeakSize;           // +0x2c
-    bool Init(uint32_t nodeSize, uint32_t count, void* a1, void* a2); // 0xa53210
     ~FixedPool();                                                     // 0xa531b0
 };
 
@@ -1108,8 +1114,8 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
         mnBucketCount = FUN_00921340(nb) + 1;
     }
     if ((mnBucketCount << 2) == 0xc)
-        return Init(0xc, a + 1, reinterpret_cast<void*>(b), reinterpret_cast<void*>(c));
-    if (!Init(0xc, a, reinterpret_cast<void*>(b), reinterpret_cast<void*>(c)))
+        return ((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a + 1, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c)));
+    if (!((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c))))
         return false;
     void* p = mInitAllocator.Alloc(mnBucketCount * 4);
     mpBucketBuffer = p;

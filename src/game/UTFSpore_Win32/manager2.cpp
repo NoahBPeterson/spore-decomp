@@ -32,11 +32,14 @@
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "eastl/list.h"
+struct IWin;
+struct V2;
 struct WindowLayout;
 struct IWin;
 struct Msg;
 struct WM {  // defined in SPGonzago/SPGonzagoAccessor.cpp
     bool SendMsgFull(IWin*, IWin*, Msg*, bool, bool);  // 0x00959640
+    IWin* UpdateCursorWindow(V2*, bool);  // 0x00959050
 };
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void SetIdentity();  // 0x0095e7a0
@@ -635,7 +638,6 @@ public:
 
     // External methods on WindowMgr (outside this file).
     EA::UTFWin::IShader* __thiscall GetDefaultShader();                         // 0x00951d50
-    IWindowIface* __thiscall UpdateCursorWindow(Point2F* out, bool flag);       // 0x00959050
     bool __thiscall DispatchMsgToWindowExt(RetailWindow* w, WindowMsg* m, int f); // 0x009589f0
     char __thiscall CallTargetWithMessage(RetailWindow* win, WindowMsg* msg,
                                           SendEventNode* event, char outbound, uint32_t mask); // 0x00958920
@@ -1554,7 +1556,7 @@ bool RetailWindowMgr::ProcessSystemMsg(WindowMsg* ev, char allowCoalesce)
             mLastCursorX = cursor.x;
             mLastCursorY = cursor.y;
             Point2F localPos(-1000.0f, -1000.0f);
-            IWindowIface* target = UpdateCursorWindow(&localPos, ev->mType == 6);
+            IWindowIface* target = ((IWindowIface*)((::WM*)this)->UpdateCursorWindow((V2*)&localPos, ev->mType == 6));
             if (target != 0) {
                 bool send = true;
                 if (allowCoalesce != 0) {

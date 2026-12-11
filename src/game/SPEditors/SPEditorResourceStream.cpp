@@ -3,6 +3,7 @@
 #include "game/types.h"
 struct cEditorModelParser {  // defined in SPBake/SPEditorResourceFactory.cpp
     void FUN_004bdae0();  // 0x004bdae0
+    int GetSize();  // 0x004bdbd0
 };
 struct XmlParseContext {  // defined in SPBake/SPEditorResourceFactory.cpp
     bool Validate();  // 0x004be5d0
@@ -51,7 +52,6 @@ class cStreamBuffer {
  public:
   cStreamBuffer();
   bool Open(void* target);                       // 0x004bd9f0
-  int GetSize();                                 // 0x004bdbd0
   bool Write(const void* data, int size, bool flush);  // 0x004bdc60
   void destroy_shared();                         // 0x004bca10
   ~cStreamBuffer() {
@@ -103,7 +103,7 @@ int cBufferedStream::GetSize()
 {
   if (mbOpen) {
     if (!mbOK)
-      return mBuffer.GetSize();
+      return ((::cEditorModelParser*)&mBuffer)->GetSize();
     return 0;
   }
   return -2;

@@ -18,6 +18,9 @@
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
 #include "rw/math/vpu/Vector3.h"
+struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
+    void* F(unsigned int);  // 0x00ac0320
+};
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
 };
@@ -267,7 +270,6 @@ struct cInteractionTarget_s00c9_afb0 {
     virtual void i00();
     cInteractionTarget_s00c9_afb0();                               // 0x00ac03d0
     ~cInteractionTarget_s00c9_afb0();                              // 0x00ac0520
-    void* Cast(int type);                               // 0x00ac0320
     char  mData[0x14];
 };
 struct cCombatant_s00c9_afb0 {
@@ -359,7 +361,6 @@ virtual void d1c();
 };
 struct cVarListSerializer_s00c9_afb0 {
     cVarListSerializer_s00c9_afb0(void* owner, void* props, int id);        // 0x00692f90
-    bool Serialize(void* io);                                    // 0x00692900
     char mData[0xa14];
 };
 void  __cdecl WriteUint32(void* stream, uint32_t* value, int count, int flag);  // 0x0093aa70
@@ -428,7 +429,7 @@ bool cTribeFoodMat::Write(void* io)
     else
         ok = false;
     cVarListSerializer_s00c9_afb0 ser(this, &g_TribeFoodProps, 0x1a80d26);
-    bool result = ok && ser.Serialize(io);
+    bool result = ok && ((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(io)));
     return result;
 }
 
@@ -463,7 +464,7 @@ void* cTribeHut_s00c9_afb0::Cast(int type)
         r = ((C_00bfc380*)&hut->mCombatant)->F(type);
         if (r)
             return r;
-        r = hut->mInteractionTarget.Cast(type);
+        r = ((::C_00ac0320*)&hut->mInteractionTarget)->F(type);
         if (r)
             return r;
         return ((cSpatialObject_s00c8_84f0*)&hut->mSpatialObject)->Cast_00c884f0(type);

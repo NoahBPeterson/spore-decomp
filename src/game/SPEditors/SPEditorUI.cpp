@@ -35,6 +35,12 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
 #include "EA/Messaging/IHandlerRC.h"
+struct S00de6e80 {  // defined in SPGonzago/_at_00de0000.cpp
+    void HandleMessage(int);  // 0x00de6e80
+};
+struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    void* FindWindowByID(void*);  // 0x00e012b0
+};
 namespace SP { class cSPEditorEffects; }
 namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
 struct cHint;
@@ -72,6 +78,8 @@ struct cGalaxyGameEntryImpl {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
     void UpdateLoginButton(char);  // 0x00de5040
     void FUN_00de52d0();  // 0x00de52d0
     void FUN_00de4c20(char);  // 0x00de4c20
+    void OnBrowserClosed();  // 0x00de4630
+    void ShowSaveDialog();  // 0x00de5260
 };
 struct cEditor {  // defined in SPEditors/SPAppModeEditorBase.cpp
     bool IsLimitAllowed();  // 0x00573050
@@ -323,7 +331,6 @@ namespace SP {
 class cSPUILayout {
 public:
     ~cSPUILayout();                                       // 0x00811FE0
-    IWindow_s005d_bd20* FindWindowByID(uint32_t id, bool bRecursive);   // 0x008105B0
     uint32_t mData[6];
 };
 }
@@ -490,10 +497,10 @@ class cSPEditorUI_s005d_bd20 : public cSPUIAssetBrowserCallback_s005d_bd20, publ
 public:
     ~cSPEditorUI_s005d_bd20();
     IWindow_s005d_bd20* FindWindowByID(uint32_t id) {
-        IWindow_s005d_bd20* pWindow = mLayout.FindWindowByID(id, true);
+        IWindow_s005d_bd20* pWindow = ((IWindow_s005d_bd20*)((::cSPUILayout*)&mLayout)->FindWindowByID(id, true));
         if (pWindow)
             return pWindow;
-        return mSharedLayout.FindWindowByID(id, true);
+        return ((IWindow_s005d_bd20*)((::cSPUILayout*)&mSharedLayout)->FindWindowByID(id, true));
     }
     void SetWindowVisibility(uint32_t id, bool bVisible);  // 0x005dc340 (SP::cSPEditorUI::SetWindowVisibility)
     void StartListeningToMessages();  // 0x005dc380 (SP::cSPEditorUI::StartListeningToMessages)
@@ -699,7 +706,6 @@ class cSPUILayout_s005d_cd80 {
   void SetVisibility(bool visible);  // 0x00810590 (cSPUILayout::SetVisibility)
   IWindow_s005d_cd80* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
   void Shutdown(bool unused);  // 0x00811ad0 (cSPUILayout::Shutdown)
-  bool SetParentWin(IWindow_s005d_cd80* parent, bool b, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
   uint32_t mData[5];
 };
 namespace SP {
@@ -1402,7 +1408,6 @@ public:
 };
 using EA::UTFWin::IWindow;
 class cSPUIGlobalUI { public:
-    IWindow* FindWindowByID(uint32_t id);                                 // 0x00e012b0
     void SetVisibility(bool visible);                                     // 0x00e01350
 };
 struct cSPUIBrowser { };                                  // 0x0064ab20
@@ -1475,7 +1480,7 @@ struct cLaunchDataPtr {
 struct cInsertResult { void* mpNode; bool mbInserted; cInsertResult() {} };
 struct cMessage;
 struct cMessageSet { cInsertResult insert(cMessage* const& value); };        // 0x00a18440
-struct cSubPanel { void HandleMessage(void* pMessage); };                // 0x00de6e80
+struct cSubPanel { };                // 0x00de6e80
 struct cMessage { uint32_t pad[2]; int mValue; };                        // +08
 // DoMessage lives in the message-handler subobject at +8: retail's function receives that pointer in ecx
 // (it reads this-8 for the whole editor), so the virtual is introduced by this base, not by cSPEditorUI.
@@ -1530,8 +1535,6 @@ public:
 
     virtual bool DoMessage(uint32_t messageID, void* pMessage);          // overrides cEditorMessageHandler's
 
-    void OnBrowserClosed();                  // 0x00de4630
-    void ShowSaveDialog();                   // 0x00de5260
     void ShowDialog(int id, int a);          // 0x00de86d0
     void LockUI(bool b);                     // 0x00de4bc0
     bool IsPaused();                         // 0x00de4c00
@@ -1598,9 +1601,9 @@ void SP::cSPEditorUI_s005d_bd20::SetLoadDialogOptions(bool bUseDialog, int sourc
 // @ 0x005dc340
 void SP::cSPEditorUI_s005d_bd20::SetWindowVisibility(uint32_t id, bool bVisible)
 {
-    IWindow_s005d_bd20* pWindow = mLayout.FindWindowByID(id, true);
+    IWindow_s005d_bd20* pWindow = ((IWindow_s005d_bd20*)((::cSPUILayout*)&mLayout)->FindWindowByID(id, true));
     if (!pWindow)
-        pWindow = mSharedLayout.FindWindowByID(id, true);
+        pWindow = ((IWindow_s005d_bd20*)((::cSPUILayout*)&mSharedLayout)->FindWindowByID(id, true));
     if (pWindow)
         pWindow->SetFlag(1, bVisible);
 }
@@ -2191,7 +2194,7 @@ void cSPEditorUI_s005d_cd80::SetMode(int mode)
       break;
   }
   if (parent) {
-    mCameraControlsLayout.SetParentWin(parent, true, 0x5b598fa);
+    ((::cSPUILayout*)&mCameraControlsLayout)->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
     mCameraControlsLayout.SetVisibility(true);
   } else {
     mCameraControlsLayout.SetVisibility(false);
@@ -2904,7 +2907,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x238de9c:
         mbSaveRequested = true;
-        ShowSaveDialog();
+        ((::cGalaxyGameEntryImpl*)this)->ShowSaveDialog();
         break;
 
     case 0x44db12e:
@@ -2912,7 +2915,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         if (pMessage && mbLoginPending && !((cAssetBrowserState*)SP::AssetBrowser())->mbBusy) {
             ((cGalaxyGameEntryImpl*)this)->UpdateLoginButton(true);
             mbLoginPending = false;
-            OnBrowserClosed();
+            ((::cGalaxyGameEntryImpl*)this)->OnBrowserClosed();
             return false;
         }
         ((cGalaxyGameEntryImpl*)this)->UpdateLoginButton(pMessage != 0);
@@ -2924,9 +2927,9 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         mbHidden = false;
         if (mbBrowserPending) {
             mbBrowserPending = false;
-            OnBrowserClosed();
+            ((::cGalaxyGameEntryImpl*)this)->OnBrowserClosed();
         }
-        IWindow* window = mpGlobalUI->FindWindowByID(0x10ed874);
+        IWindow* window = ((IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)(0x10ed874)));
         if (window)
             window->SetFlag(1, true);
         mpGlobalUI->SetVisibility(true);
@@ -3093,7 +3096,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         mbActivated = false;
         if (mbRefreshPending) {
             mbRefreshPending = false;
-            OnBrowserClosed();
+            ((::cGalaxyGameEntryImpl*)this)->OnBrowserClosed();
         }
         ((cGalaxyGameEntryImpl*)this)->FUN_00de52d0();
         break;
@@ -3139,7 +3142,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         if (!mbAchievementSent && !((cAchievementsController_s005c_0dd0*)AchievementsController())->IsDisabled()) {
             mPendingMessages.insert((cMessage*)pMessage);
             if (!gbSkipSave)
-                ShowSaveDialog();
+                ((::cGalaxyGameEntryImpl*)this)->ShowSaveDialog();
             ((cGalaxyGameEntryImpl*)this)->FUN_00de4850();
         }
         break;
@@ -3181,7 +3184,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
             if (item)
                 ((WinA*)item)->FUN_00df6740();
         }
-        mSubPanel.HandleMessage(pMessage);
+        ((::S00de6e80*)&mSubPanel)->HandleMessage((int)(pMessage));
         return false;
     }
 

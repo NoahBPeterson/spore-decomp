@@ -21,6 +21,10 @@ extern "C" char g_147f604[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
+struct IP_005c8480;
+struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
+    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+};
 struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
     void DtorSharedLibVec();  // 0x005c7f10
 };
@@ -57,7 +61,6 @@ struct cNameProvider {                                        // queried with 0x
 };
 struct WString;                                               // eastl::basic_string<wchar_t>
 struct cSpeciesName {
-    void GetUiName(WString* out);                             // 0x004da330
 };
 struct WString {                                              // eastl::basic_string<wchar_t>
     wchar_t* mBegin;                                          // +0x00
@@ -214,7 +217,6 @@ struct cRefVector {
     u32*  mEnd;
     u32*  mCap;
     void* erase(u32* first, u32* last);                    // 0x005c2170
-    void  DoInsert(u32* pos, void** val);                  // 0x005c8480
 };
 struct cU32Vector {
     u32* mBegin;
@@ -289,7 +291,7 @@ const wchar_t* __cdecl FUN_00e09b10(cGameObject* obj)
             void* profile = ((void*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile());
             if (profile != 0) {
                 static WString s_Name;
-                ((cSpeciesName*)profile)->GetUiName(&s_Name);
+                ((SP::cSpeciesProfile*)profile)->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&s_Name)));
                 return s_Name.mBegin;
             }
         }
@@ -528,7 +530,7 @@ bool cPaletteGrid::AddPages(u32 count)
                         ((ISlot*)layout)->v04();
                 }
             } else {
-                pages.DoInsert(pages.mEnd, (void**)&local);
+                ((::V_005c8480*)&pages)->f((IP_005c8480*)(pages.mEnd), (*(IP_005c8480 const*)((void**)&local)));
             }
         }
         if (!layout->Init(mKey0C, false, 0x5b598fa))

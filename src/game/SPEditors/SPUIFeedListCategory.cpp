@@ -13,6 +13,7 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+struct ObjT1;
 struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
     bool IsActive();  // 0x00a98020
 };
@@ -22,6 +23,7 @@ struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
 struct Rect;
 struct Handler {  // defined in Spui/_at_00820000.cpp
     void Reset();  // 0x00829d30
+    void Func2(ObjT1*, ObjT1*, ObjT1*, unsigned int);  // 0x00829c50
 };
 struct cPropLayout {  // defined in Spui/_at_00820000.cpp
     void SetRect2(Rect const*, bool);  // 0x008294c0
@@ -170,7 +172,6 @@ struct WindowManager {
     virtual void* w18(int v);                         // 0x48
 };
 struct D4Obj {
-    void FUN_00829c50(void* a, void* b, void* c, void* d);   // 0x00829c50
 };
 struct FeedD4 { char pad0[9]; bool f9; bool fa; }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
@@ -384,7 +385,6 @@ struct Dlg {
   virtual void Release();
   int a, b, c, d, e;
   Dlg();                                                      // 0x00810000
-  bool Init(const void* key, bool a, uint32_t id);            // 0x008120d0 cSPUILayout::Init
   void SetReloadCallback(void* cb, void* self);               // 0x00810090 cSPUILayout::SetReloadCallback
 };
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -1137,7 +1137,7 @@ void ReloadCallback(CFull* self, void* layout, char reload)
   Dlg* d = new("Sporepedia", 0, 0, 0, 0) Dlg();
   SetRefSlot(&self->md4, d);
   ((FnV1p)((VObj*)self->md4)->vt[66])(self->md4, self->m74);
-  ((D4Obj*)self->md4)->FUN_00829c50(self->m74, self->m78, self->m6c, (char*)self + 8);
+  ((::Handler*)self->md4)->Func2((ObjT1*)(self->m74), (ObjT1*)(self->m78), (ObjT1*)(self->m6c), (unsigned int)((char*)self + 8));
   Populate(self);
 }
 
@@ -1169,7 +1169,7 @@ bool CCat::Init(void* a, void* b, int c, void* d)
   SetLayoutSlot(&m64, dlg);
   int arr[3];
   arr[0] = 0x5a71fb79; arr[1] = 0x510a95b; arr[2] = g_1527554;
-  ((Dlg*)m64)->Init(arr, true, 0x5b598fa);
+  ((::cSPUILayout*)m64)->Init((*(EA::ResourceMan::Key const*)(arr)), true, 0x5b598fa);
   ((cSPUILayout*)m64)->SetParentWin((EA::UTFWin::IWindow*)m68, true, 0x5b598fa);
   ((Dlg*)m64)->SetReloadCallback((void*)&ReloadCallback, this);
   ReloadCallback((CFull*)this, m64, 1);

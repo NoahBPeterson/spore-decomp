@@ -22,7 +22,6 @@ extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
 extern "C" const char g_scopeHeaps[];    // 0x1440548
 struct Mutex {
-    void Lock(const char*);   // 0x9221b0
 };
 struct RLChunk { RLChunk* p0; void* p4; };
 struct DLNode { DLNode* mpNext; DLNode* mpPrev; };
@@ -50,7 +49,7 @@ void __cdecl FreeRenderableListChunks(RLChunk* p, RLChunk* q)
             q = q->p0;
     }
     Mutex* m = (Mutex*)g_mutexHeaps;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     q->p0 = (RLChunk*)g_pFreeRLChunk;
     g_pFreeRLChunk = p;
     ((EA::Thread::Mutex*)m)->Unlock();
@@ -60,7 +59,7 @@ void __cdecl FreeRenderableListChunks(RLChunk* p, RLChunk* q)
 void __cdecl FreeDisplayListEntry(int* e)
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     e[0] = (int)g_pFreeDLHead;
     e[1] = (int)&g_pFreeDLHead;
     g_pFreeDLHead = e;
@@ -72,7 +71,7 @@ void __cdecl FreeDisplayListEntry(int* e)
 RLChunk* __cdecl AllocRenderableListChunk()
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     RLChunk* p = (RLChunk*)g_pFreeRLChunk;
     if (p != 0)
         g_pFreeRLChunk = p->p0;
@@ -121,7 +120,7 @@ EA::UTFWin::HeapsInternal::UTFWinHeapCleanup::~UTFWinHeapCleanup()
 void __cdecl FreeDisplayListEntries(DLNode* pList)
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     DLNode* pFirst = pList->mpNext;
     if (pFirst != pList) {
         DLNode* pPos = g_freeDL.mpNext;
@@ -142,7 +141,7 @@ DisplayList* __cdecl AllocDisplayListEntry()
 {
     Mutex* m = (Mutex*)g_mutexHeaps;
     DisplayList* p = 0;
-    m->Lock(g_scopeHeaps);
+    ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(g_scopeHeaps)));
     DLNode* pAnchor = &g_freeDL;
     if (g_freeDL.mpPrev != pAnchor) {
         p = (DisplayList*)g_freeDL.mpNext;

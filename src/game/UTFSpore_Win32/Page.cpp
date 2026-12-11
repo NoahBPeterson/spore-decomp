@@ -21,6 +21,14 @@
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
+struct RectF;
+struct node_008ebbe0;
+struct pool_008ebbe0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void FUN_008ebbe0(node_008ebbe0**, unsigned int);  // 0x008ebbe0
+};
+struct StackingContext {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+    void SetContextRect(RectF const&);  // 0x008efc80
+};
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct DocX {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     int LookupStyle();  // 0x008e24a0
@@ -390,7 +398,6 @@ public:
     struct UniqueTag { UniqueTag() {} };   // eastl true_type: unique-key insert, passed by value (4 bytes)
     void DoInsertValue(TextStyleHashInsertResult* pOut,
                        const EA::Text::TextStyle* pStyle, UniqueTag tag);        // 0x008ec280
-    void DoFreeNodes(void* pBuckets, uint32_t count);                            // 0x008ebbe0
     TextStyleHashNode** DoAllocateBuckets(uint32_t n);                           // external
     void CommitInit(void* pBuckets, const HashTag& a2, const EmptyFunctor& a3,
                     const EmptyFunctor& a4, const EqTag& a5,
@@ -414,7 +421,6 @@ public:
 class StackingContext {
 public:
     StackingContext(Item* pOwner);                   // 0x008efad0
-    void SetContextRect(const EA::RectT<float>& r);  // 0x008efc80
 
     Item* mpOwner;                   // +0x000
     EA::Text::Typesetter mTypesetter; // +0x004
@@ -1035,7 +1041,7 @@ void EA::XHTML::Layout::Page::Layout()
     rect.mTop = 0.0f;
     rect.mRight = static_cast<float>(vp1.mX);
     rect.mBottom = static_cast<float>(vp1.mY);
-    ctx.SetContextRect(rect);
+    ((::StackingContext*)&ctx)->SetContextRect((*(RectF const*)&(rect)));
 
     Style::StyleState state(this);
     mpRootItem->LayoutFlow(&ctx, &state);
@@ -1206,7 +1212,7 @@ EA::XHTML::Layout::Page::~Page()
     table->Erase(table->mpBegin, table->mpEnd);
     mAllocator.Reset();
 
-    cache->DoFreeNodes(cache->mpBuckets, cache->mnBucketCount);
+    ((::pool_008ebbe0*)cache)->FUN_008ebbe0((node_008ebbe0**)cache->mpBuckets, cache->mnBucketCount);
 
     void* pBuckets = cache->mpBuckets;
     cache->mnSize = 0;

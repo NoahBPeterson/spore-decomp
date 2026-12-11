@@ -42,6 +42,15 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
+    void FUN_00aeb760(int, int, int, int, int, int);  // 0x00aeb760
+};
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
+struct cCity_s00bd_a190 {  // defined in SPGonzago/SPCity.cpp
+    bool HasTradePartnerCiv(int);  // 0x00bdb200
+};
 struct VObj3;
 struct VSink;
 bool FUN_00bf26b0(VSink*, VObj3**);  // 0x00bf26b0
@@ -136,6 +145,7 @@ struct CStub {  // defined in SPGonzago/_at_00bf0000.cpp
     void* FUN_00befee0(float*, int);  // 0x00befee0
     unsigned char FUN_00bf00a0(int, int);  // 0x00bf00a0
     int FUN_00bf01f0(int, unsigned char);  // 0x00bf01f0
+    void* GetChaseTarget();  // 0x00c9fee0
 };
 struct AI {  // defined in SPGonzago/_at_00bf0000.cpp
     int FUN_00bf7150();  // 0x00bf7150
@@ -156,6 +166,7 @@ struct cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
 };
 struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
     void Deactivate();  // 0x00bfe4d0
+    void* GetNoun();  // 0x00bfdf80
 };
 struct CommodityNode {  // defined in SPGonzago/_at_00bf0000.cpp
     void FUN_00bff750();  // 0x00bff750
@@ -351,9 +362,7 @@ public:
     // Functions at fixed addresses, declared as members of the placeholder class so cl emits
     // `call rel32` with `this` already in ecx (docs/codegen.md 11 / matching.md).
     cNounEntity*   FUN_00bd84e0();           // 0x00bd84e0
-    bool  FUN_00bdb200(void* ctx);           // 0x00bdb200 (ret 4)
     int   FUN_00bd7fc0(int pid);             // 0x00bd7fc0 (ret 4)
-    int   GetChaseTarget();                    // 0x00c9fee0 (ret)
 };
 class cCivilization : public RCObject
 {
@@ -376,7 +385,6 @@ public:
     float FUN_00bf1880(float which);                      // 0x00bf1880
     bool  FUN_00bf19c0(cCivilization* civ);               // 0x00bf19c0
     int   FUN_00bf0130(int flag);                         // 0x00bf0130 (ret 4)
-    int   FUN_00bfdf80();                                 // 0x00bfdf80 (ret)
 
     // data (retail offsets). The 4 bytes before pad50 are the inherited vptr.
     uint32_t  pad50[(0x9c - 0x04) / 4];       // +0x04..0x9b
@@ -457,7 +465,6 @@ struct PlanetMdl
 struct CommMgr
 {
     int  FUN_00ae9390();                                  // 0x00ae9390
-    void ShowCommEvent(int a, void* ctx, int id1, int id2, int e, int f); // 0x00aeb760 (ret 0x18)
 };
 struct cVarListSerializer
 {
@@ -926,7 +933,6 @@ public:
     void* mpEnd;                             // +0x04
     void* mpCap;                             // +0x08
     void* mpAlloc;                           // +0x0c
-    void FUN_00b93c60(int count, void* alloc);   // 0x00b93c60
 };
 // ---- items of slice s00bf78d0 end
 
@@ -1131,7 +1137,7 @@ int cCivilization::FUN_00bf0d10(cNounEntity* v)
     while (it != end) {
         cNounEntity* veh = *it;
         volatile int x = Slot08(&v->mSpatial120);
-        if (veh->GetChaseTarget() == x) ++count;
+        if (((int)((::CStub*)veh)->GetChaseTarget()) == x) ++count;
         ++it;
     }
     return count;
@@ -1142,7 +1148,7 @@ bool cCivilization::FUN_00bf0db0(void* c)
 {
     int n = (int)(mCitiesEnd - mCitiesBegin);
     for (int i = 0; i < n; ++i)
-        if (mCitiesBegin[i]->FUN_00bdb200(c)) return true;
+        if (((::cCity_s00bd_a190*)mCitiesBegin[i])->HasTradePartnerCiv((int)(c))) return true;
     return false;
 }
 
@@ -1312,7 +1318,7 @@ void cCivilization::FUN_00bf1270()
         CommMgr* cm = (CommMgr*)SP::GetCommManager();
         LivingUniverse* lu = FUN_01021260();
         int cc = (int)lu->mpCtx->mField184;
-        cm->ShowCommEvent((int)first, target, 0xdbf385bf, 0x1aa5bff0, cc, 0);
+        ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)(target), 0xdbf385bf, 0x1aa5bff0, cc, 0);
     }
     ((SP::cSPTimer*)&mTimer208)->Restart();
 }
@@ -1363,7 +1369,7 @@ void cCivilization::FUN_00bf14b0()
         CommMgr* cm = (CommMgr*)SP::GetCommManager();
         LivingUniverse* lu = FUN_01021260();
         int cc = (int)lu->mpCtx->mField184;
-        cm->ShowCommEvent((int)first, target, 0xdbf385bf, 0x18371572, cc, 0);
+        ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)(target), 0xdbf385bf, 0x18371572, cc, 0);
     }
     ((SP::cSPTimer*)&mTimer228)->Restart();
 }
@@ -1424,7 +1430,7 @@ bool cCivilization::FUN_00bf19c0(cCivilization* civ)
             if (ni->mpObject == 0) continue;
             void* c = ((RCObject*)ni->mpObject)->Cast(0x0403df5f);
             if (c == 0) continue;
-            if (((cCivilization*)c)->FUN_00bfdf80() == (int)civ) return 0;
+            if (((int)((::cCommunity_s00bf_d9f0*)c)->GetNoun()) == (int)civ) return 0;
             continue;
         }
 
@@ -1548,7 +1554,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
         (void*)FUN_00b1e500, (void*)0x3d5c325);
 
     TempVec tmp1;
-    tmp1.FUN_00b93c60((int)(v1->mpEnd - v1->mpBegin), (char*)v1 + 0x10);
+    ((::V_00b93c60*)&tmp1)->init((int)(v1->mpEnd - v1->mpBegin), (int)((char*)v1 + 0x10));
     UninitCopyRefs_00829110(&tmp1, v1->mpBegin, v1->mpEnd, tmp1.mpEnd, tmp1.mpBegin);
     for (cGameData_s00bf_78d0** it = (cGameData_s00bf_78d0**)tmp1.mpBegin; it != (cGameData_s00bf_78d0**)tmp1.mpEnd; ++it) {
         if ((*it)->FUN_00bd7c60(owner))

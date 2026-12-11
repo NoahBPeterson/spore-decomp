@@ -71,7 +71,6 @@ struct cSPMatrix3_s005b_1e30 {
 namespace SP {
 class cViewer_s005b_1e30 {
  public:
-  bool GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_1e30& origin, cSPVector3_s005b_1e30& direction);  // 0x007c4730
 };
 }
 namespace SP {
@@ -525,7 +524,6 @@ cCursorManager* CursorManager();                                   // 0x0067cab0
 namespace SP {
 class cViewer_s005b_2d90 {
  public:
-  void GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_2d90& origin, cSPVector3_s005b_2d90& direction);  // 0x007c4730
 };
 }
 namespace SP {
@@ -901,7 +899,7 @@ namespace SP {
 void cSPEditorManipulationPinning::Update(float dt)
 {
   cSPVector3_s005b_1e30 origin, dir;
-  App()->GetViewer()->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, origin, dir);
+  ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
 
   cSPEditorBlock_s005b_1e30* b = mBlock.mpObject;
   cSPVector3_s005b_1e30 pos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
@@ -969,7 +967,7 @@ bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, i
   }
 
   cSPVector3_s005b_1e30 origin, dir;
-  App()->GetViewer()->GetWorldRayFromScreenCoords((float)mX, (float)mY, origin, dir);
+  ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords((float)mX, (float)mY, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
   GetMissPlane(mBlock.mpObject, dir, &mMissPlanePosition, &mMissPlaneNormal);
   mTargetPosition = mBlock->mPosition;
   mTargetOrientation = rw::math::fpu::QuaternionFromMatrix33(mBlock->mTransform, 0.0f);
@@ -1022,7 +1020,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
 
   cSPVector3_s005b_2d90 origin;
   cSPVector3_s005b_2d90 dir;
-  App_s005b_2d90()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+  ((SP::cViewer*)App_s005b_2d90()->GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
 
   cSPVector3_s005b_2d90 originalPosition = mBlock->mPosition;
   cSPEditorBlock_s005b_2d90* originalParent = mBlock->mpParent;

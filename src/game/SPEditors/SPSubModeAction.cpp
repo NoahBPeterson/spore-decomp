@@ -29,6 +29,10 @@
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "SP/Accessor.h"
+struct cSPVector3_s0059_c4c0;
+struct cSPPlayModeAnimation {  // defined in SPEditors/SPPlayModeAnimation.cpp
+    bool GetExpansionAnimInfo(int, unsigned int*, unsigned int*, float*, float*);  // 0x0062e4f0
+};
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
@@ -41,6 +45,7 @@ struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SP
     void SetCreatureSpeeds(unsigned int, float, float);  // 0x0059d0b0
     SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* GetCreatureStructure(unsigned int);  // 0x0059cac0
+    bool GetCreaturePosition(unsigned int, cSPVector3_s0059_c4c0&);  // 0x0059d110
 }; }
 namespace SP {
 struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
@@ -119,7 +124,6 @@ class cSPPlayModeAnimation_s0063_7f80 {
 public:
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual float PlayAnimation(uint32_t creatureID, uint32_t animID, int a, int b, void* c);  // +0xc
-    bool GetExpansionAnimInfo(uint32_t id, int* animID, int* a, float* b, float* c);    // 0x0062E4F0
     char pad[4]; uint32_t mCurrAnimID;
 };
 struct cCreatureStructure {
@@ -256,7 +260,6 @@ struct cCreatureStructure_s0063_9bd0;
 struct Vector3;
 struct cAnimatingCreature;
 struct cCreatureAnimMgr {
-    void GetCreaturePosition(uint32_t id, Vector3* out);                      // 0x0059D110
     void SetCreatureTargetPosition(uint32_t id, Vector3 pos, int a, int b);   // 0x0059CF00
     void SetCreatureSpeeds(uint32_t id, float a, float b);                   // 0x0059D0B0
 };
@@ -339,7 +342,6 @@ struct IEffectsManager {
     virtual IEffectWorld* CreateEffectWorld(uint32_t id, const char* name);      // +0x4C
 };
 struct cViewer {
-    void GetWorldRayFromScreenCoords(float x, float y, Vector3& start, Vector3& dir);   // 0x007C4730
 };
 struct IApp {
     virtual void a00(); virtual void a01(); virtual void a02(); virtual void a03(); virtual void a04();
@@ -566,7 +568,6 @@ struct cSPPlayModeSubModeAction_s0063_9bd0 {
 // ---- items of slice s0063aa90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Stopwatch {
     Stopwatch(int units, int b);                                        // 0x0093A560
-    float GetElapsedTimeFloat();                                        // 0x005FF1A0
     void StartIfUnset();                                                // 0x00435480
     uint32_t mField[4];
     uint32_t pad[2];
@@ -753,7 +754,7 @@ void SP::cSPPlayModeSubModeAction_s0063_7f80::HandleExpansionAnim(uint32_t id)
     int animID = 0;
     int a = 0;
     float b = 1.0f, c = 0.0f;
-    if (mAnim->GetExpansionAnimInfo(id, &animID, &a, &b, &c) && animID != -1) {
+    if (((::cSPPlayModeAnimation*)mAnim)->GetExpansionAnimInfo(id, (unsigned int*)&animID, (unsigned int*)&a, &b, &c) && animID != -1) {
         if (mCurrIdleAnimState != 0) mMouthBidx = 1;
         mAnim->PlayAnimation(mCreatureID, animID, 0, 1, 0);
         mAnim->PlayAnimation(mCreatureID, 0x4330667, 1, 0, 0);
@@ -1212,7 +1213,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         !((cAssetBrowser*)SP::AssetBrowser())->mActive && !SporeGuide()->mActive) {
         FilterSettings filter;
         Vector3 rayStart, rayDir;
-        App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, rayStart, rayDir);
+        ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords(mX, mY, (cSPVector3*)&(rayStart), (cSPVector3*)&(rayDir));
         rayStart += rayDir * -500.0f;
         filter.collisionMode = 4;
         filter.SetRequiredGroup(((IModelManager*)SP::ModelManager())->GetGroupIndex(0x3e97417, 0));
@@ -1269,7 +1270,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         ((SP::cSPPlayModeSubModeAction*)this)->SetIdleAnimation((SP::cAnimatingCreature*)mAnimCreature, mCreatureID, 0, 0);
         if (mMouthBidx || ((cAssetBrowser*)SP::AssetBrowser())->mActive || SporeGuide()->mActive) {
             Vector3 pos;
-            mAnimCreatureMgr->GetCreaturePosition(mCreatureID, &pos);
+            ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->GetCreaturePosition(mCreatureID, (*(cSPVector3_s0059_c4c0*)(&pos)));
             mCurrTargetPosition = pos;
             mCurrTargetPosition.z = 0.0f;
             mAnimCreatureMgr->SetCreatureTargetPosition(mCreatureID, pos, 0, 1);
@@ -1400,7 +1401,7 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
             }
             if (id == 0x44eec00) {
                 KILL_SETI_REC();
-                if (mFaceUserTimer.GetElapsedTimeFloat() > 0.0f)
+                if (((EA::Stopwatch*)&mFaceUserTimer)->GetElapsedTimeFloat() > 0.0f)
                     return true;
                 mFaceUserTimer.mField[0] = 0;
                 mFaceUserTimer.mField[1] = 0;

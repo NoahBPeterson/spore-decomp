@@ -11,6 +11,9 @@
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void d1e0(int);  // 0x00c0d1e0
+};
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimationWithTarget(unsigned int, void*, int);  // 0x00c14910
 };
@@ -209,7 +212,6 @@ public:
     int   CountValid();                               // 0x00c0f570
     void  FUN_00c14750(int a);                        // 0x00c14750
     void  FUN_00c19940(int a);                        // 0x00c19940
-    void  FUN_00c0d1e0(const Vec3* p);                // 0x00c0d1e0
     int   PlayAnimation(unsigned id, int a, int b);                       // 0x00c12190
     int   InterruptAnimation(unsigned id, int a, int b);                  // 0x00c12310
     bool  AnimationFinished(int x) const;                                 // 0x00c123f0
@@ -355,7 +357,7 @@ bool SP::WARN_AVATAR_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, i
         break;
     case 1: {
         SP::Vec3* p = ((SP::WARN_AVATAR_memory_block*)st)->FindAnimTargetPosition(&va, self);
-        self->FUN_00c0d1e0(p);
+        ((::CCB_s00c0_ce80*)self)->d1e0((int)(p));
         if (self->AnimationFinishedHandle(st[2]))
             return false;
         break;

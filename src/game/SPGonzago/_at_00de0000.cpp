@@ -5,8 +5,18 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
+struct cPropertyList;
+struct V3_;
+namespace SP {
+struct cCollectableItems {  // defined in SPEditors/_at_005962e0.cpp
+    void LockItem(unsigned __int64);  // 0x00596d70
+}; }
+struct CPropertyList_s00b8_da30 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetId(V3_ const&);  // 0x00b8da30
+};
 struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
     void Ctor();  // 0x00b8e180
+    cPropertyList& AssignCopy(cPropertyList const&);  // 0x00b8f030
 };
 struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
     void Activate(char, void const*, char);  // 0x00e3e350
@@ -370,8 +380,6 @@ struct CGGEPlanet;
 struct CBannerGroup;
 struct CStarManager;
 struct CPropertyList {
-    void AssignCopy(CPropertyList* src);        // 0xb8f030
-    void SetId(unsigned int* pId);              // 0xb8da30
 };
 struct CGGEPlanet {
     void Construct();                           // 0xc725a0
@@ -555,7 +563,6 @@ struct Items {
     virtual int  Release();
     char pad[0x6da4 + 4];
     Items();
-    void SetPair(u64 v);                         // 0x00596d70 ret 8
 };
 u64  FUN_00593980(uint a, uint b);               // cdecl, returns edx:eax
 void FUN_00de4f50(Items* it, int n);             // cdecl
@@ -1480,9 +1487,9 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
         ((cPropertyList*)mem)->Ctor();
         list = (CPropertyList*)mem;
     }
-    list->AssignCopy(source);
+    ((::cPropertyList*)list)->AssignCopy((*(cPropertyList const*)(source)));
     ((cPlanetModel_s00b8_d190*)list)->FUN_00b8dde0((cKey3*)pKey, 0);
-    list->SetId(pId);
+    ((::CPropertyList_s00b8_da30*)list)->SetId((*(V3_ const*)(pId)));
     flag.mByte = 0;
     mTree1c.insert(it, pKey, flag.mDword);
 
@@ -1765,18 +1772,18 @@ void Ctl::Ctor()
 
     Assign(mGrid[3], new ("Simulator", 0, 0, 0, 0) Items());
     ((SP::cSpaceInventory*)mGrid[3])->FUN_00599440(0, 0, 0x40616000);
-    { Items* t = mGrid[3]; t->SetPair(FUN_00593980(0x40626000, 0x32ac9620)); }
-    { Items* t = mGrid[3]; t->SetPair(FUN_00593980(0x40626000, 0x3a3c49a5)); }
+    { Items* t = mGrid[3]; ((SP::cCollectableItems*)t)->LockItem(FUN_00593980(0x40626000, 0x32ac9620)); }
+    { Items* t = mGrid[3]; ((SP::cCollectableItems*)t)->LockItem(FUN_00593980(0x40626000, 0x3a3c49a5)); }
 
     Assign(mGrid[4], new ("Simulator", 0, 0, 0, 0) Items());
     ((SP::cSpaceInventory*)mGrid[4])->FUN_00599440(0, 0, 0x40616000);
-    { Items* t = mGrid[4]; t->SetPair(FUN_00593980(0x40626000, 0x32ac9620)); }
-    { Items* t = mGrid[4]; t->SetPair(FUN_00593980(0x40626000, 0xfe534766)); }
+    { Items* t = mGrid[4]; ((SP::cCollectableItems*)t)->LockItem(FUN_00593980(0x40626000, 0x32ac9620)); }
+    { Items* t = mGrid[4]; ((SP::cCollectableItems*)t)->LockItem(FUN_00593980(0x40626000, 0xfe534766)); }
 
     Assign(mGrid[5], new ("Simulator", 0, 0, 0, 0) Items());
     ((SP::cSpaceInventory*)mGrid[5])->FUN_00599440(0, 0, 0x40616000);
-    { Items* t = mGrid[5]; t->SetPair(FUN_00593980(0x40626000, 0xfe534766)); }
-    { Items* t = mGrid[5]; t->SetPair(FUN_00593980(0x40626000, 0x3a3c49a5)); }
+    { Items* t = mGrid[5]; ((SP::cCollectableItems*)t)->LockItem(FUN_00593980(0x40626000, 0xfe534766)); }
+    { Items* t = mGrid[5]; ((SP::cCollectableItems*)t)->LockItem(FUN_00593980(0x40626000, 0x3a3c49a5)); }
 
     if (sAppProperties) {
         Prop* p;

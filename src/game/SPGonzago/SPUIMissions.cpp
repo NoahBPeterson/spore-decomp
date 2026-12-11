@@ -39,6 +39,17 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct AnimationStorage;
+namespace EA { namespace COM { class IRefCount; } }
+struct cUIMissionCardPanel_s00e1_8890 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetTitle(int);  // 0x00e18890
+};
+struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
+    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
+};
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
 void FUN_00c485d0();  // 0x00c485d0
 struct Q0fd_s0098_92e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void* GetArg();  // 0x009892e0
@@ -86,6 +97,7 @@ struct LimitStopwatch_s005f_e1d0 {  // defined in SPEditors/SPUISettings.cpp
 }; }
 struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00663350(int);  // 0x00663350
+    void ReloadCallback(void*, int, int, void*);  // 0x00663860
 };
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     FeedItem* FUN_006646c0(int);  // 0x006646c0
@@ -145,7 +157,6 @@ public:
     virtual void AddRef();
     virtual void Release();
 
-    bool SetVisibility(bool visible);  // 0x00810590 (cSPUILayout::SetVisibility)
     bool Init(const wchar_t* pName, uint32_t instanceId, bool bFlag, uint32_t resourceId);  // 0x00812160 (cSPUILayout::Init)
     bool Init(const void* pKey, bool bFlag, uint32_t resourceId);  // 0x008120d0 (cSPUILayout::Init)
     void* Construct();                                             // 0x00810000 the constructor, run on raw memory; returns this
@@ -342,6 +353,7 @@ public:
     UI::TextZoomName* mpTextZoom;               // 0xf4
     cUIMissionCardPanel(uint32_t unused) throw();                       // 0x00e15a10
     ~cUIMissionCardPanel();
+    public: void SetVisibleSlot(int);  // 0x00e18860
 };
 }  // namespace SP
 using SP::cUIMissionCardPanel;
@@ -743,8 +755,6 @@ class cUIMissionCardPanel_s00e1_d020 {
 public:
     void Refresh();                             // 0x00e1d020
     void SetSlot(void* pMission);               // 0x00e1d610
-    void SetVisibleSlot(void* pMission);        // 0x00e18860
-    void SetTitle(const wchar_t* pszText);      // 0x00e18890
     void SetTracked();                          // 0x00e1bbc0
 
     uint8_t mPad00[0x10];           // +0x000
@@ -1154,7 +1164,6 @@ virtual void v24();
 };
 class cSPUIAnimator_s00e1_2f80 { public:
   void CancelAll();                                   // 0x7f8f00
-  void AddAnimation(const struct AnimTmp& anim, IWindow_s00e1_2f80* w, int flags);   // 0x7f8d10
 };
 struct AnimTmp { uint32_t d[0x1f]; ~AnimTmp(); };     // dtor body 0x59a1e0
 struct Vec2 { float x, y; Vec2(float a, float b) : x(a), y(b) {} };
@@ -2267,7 +2276,6 @@ public:
     virtual void Release();                                         // 0x08
     uint32_t d[2];
     cSPUIRelationshipStrip_s00e1_5c00();                                       // 0x00e2ec40
-    void Init(IWindow_s00e1_5c00* win);                                        // 0x00e2ec60
     void FUN_00e2ed70(int v);                                       // 0x00e2ed70
     void FUN_00e2ef80(float v);                                     // 0x00e2ef80
 };
@@ -2674,7 +2682,6 @@ public:
     virtual void AddRef();                                           // +0x00
     virtual void Release();                                          // +0x04
     void* Ctor();                                                    // 0x00663040
-    void AddWindow(void* pWindow, uint32_t id, void* a, void* b);    // 0x00663860
     void* FindEntry(uint32_t id);                                    // 0x00662a40
     void Shutdown();                                                 // 0x006628d0
     void SetEnabled(bool b);                                         // 0x00662920
@@ -2847,7 +2854,6 @@ struct cCelestialBody {
     Vec3* GetPosition();                             // 0x005c65e0
 };
 struct cPlanetRecord {
-    cCelestialBody* GetCelestialBody();              // 0x00b8de30
 };
 struct cGameState {
     char pad00[0x48];
@@ -3153,19 +3159,19 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   IWindow_s00e1_2f80* w35 = DoVcallF0(0x35b08191);
   float wA = ra.bottom - ra.top;
   if (animate) {
-    p28->AddAnimation(SPUICreateWindowAnimationTargetSize(p38, Vec2(ra.right - ra.left, wA), t,
-        (float)fabs(wA - Height(compArea)) * 0.002f, 1), p38, 0);
+    ((::SPUIAnimatorImpl*)p28)->AddAnimation((AnimationStorage const*)&(SPUICreateWindowAnimationTargetSize(p38, Vec2(ra.right - ra.left, wA), t,
+        (float)fabs(wA - Height(compArea)) * 0.002f, 1)), (EA::COM::IRefCount*)(p38), 0);
     if (notMode) {
       float wB = rb.bottom - rb.top;
-      p28->AddAnimation(SPUICreateWindowAnimationTargetSize(p3c, Vec2(rb.right - rb.left, wB), t,
-          (float)fabs(wB - Height(area3c)) * 0.002f, 1), p3c, 0);
+      ((::SPUIAnimatorImpl*)p28)->AddAnimation((AnimationStorage const*)&(SPUICreateWindowAnimationTargetSize(p3c, Vec2(rb.right - rb.left, wB), t,
+          (float)fabs(wB - Height(area3c)) * 0.002f, 1)), (EA::COM::IRefCount*)(p3c), 0);
     }
     float wC = rc.bottom - rc.top;
-    p28->AddAnimation(SPUICreateWindowAnimationTargetSize(p44, Vec2(rc.right - rc.left, wC), t,
-        (float)fabs(wC - Height(area44)) * 0.002f, 1), p44, 0);
+    ((::SPUIAnimatorImpl*)p28)->AddAnimation((AnimationStorage const*)&(SPUICreateWindowAnimationTargetSize(p44, Vec2(rc.right - rc.left, wC), t,
+        (float)fabs(wC - Height(area44)) * 0.002f, 1)), (EA::COM::IRefCount*)(p44), 0);
     if (w35) {
-      p28->AddAnimation(SPUICreateWindowAnimationTargetSize(w35, Vec2(rc.right - rc.left, wC), t,
-          (float)fabs(wC - Height(area44)) * 0.002f, 1), w35, 0);
+      ((::SPUIAnimatorImpl*)p28)->AddAnimation((AnimationStorage const*)&(SPUICreateWindowAnimationTargetSize(w35, Vec2(rc.right - rc.left, wC), t,
+          (float)fabs(wC - Height(area44)) * 0.002f, 1)), (EA::COM::IRefCount*)(w35), 0);
     }
   } else {
     p38->SetSize(ra.right - ra.left, wA);
@@ -3597,7 +3603,7 @@ void cUIMissionCardPanel::SetCardsVisibility(bool bVisible)
         if (pCard != nullptr) {
             cSPUILayout_s00e1_4a30* pLayout = pCard->mpLayout;
             if (pLayout != nullptr) {
-                pLayout->SetVisibility(bVisible);
+                ((::cSPUILayout*)pLayout)->SetVisibility(bVisible);
                 IWindowObj* pMain = pCard->mpMainWin;
                 if (pMain != nullptr)
                     pMain->mpVtbl->Show(pMain, 1, bVisible);
@@ -3710,7 +3716,7 @@ bool cUICard::Init(bool bVisible)
     if (mpMainWin.mpObject == nullptr)
         return false;
 
-    mLayout.mpObject->SetVisibility(bVisible);
+    ((::cSPUILayout*)mLayout.mpObject)->SetVisibility(bVisible);
     mpMainWin.mpObject->Show(1, bVisible ? 1 : 0);
 
     if (mpAnimator == nullptr)
@@ -4139,7 +4145,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         if (wStrip) {
             if (!mpStrip.p) {
                 mpStrip.Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
-                mpStrip.p->Init(wStrip);
+                ((::cSPUIRelationshipStrip*)mpStrip.p)->Init((tIWindow*)wStrip);
             }
             ((cSPUIRelationshipStrip*)mpStrip.p)->FUN_00e2ed70(stripVal);
             wStrip->SetFlag(1, true);
@@ -4153,7 +4159,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         if (wStrip) {
             if (!mpStrip.p) {
                 mpStrip.Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
-                mpStrip.p->Init(wStrip);
+                ((::cSPUIRelationshipStrip*)mpStrip.p)->Init((tIWindow*)wStrip);
             }
             ((cSPUIRelationshipStrip*)mpStrip.p)->FUN_00e2ef80(v);
             wStrip->SetOwner(this);
@@ -5040,8 +5046,8 @@ bool __stdcall CompareMissionsByDistanceToReference(cIObject* a, cIObject* b)
     if (!planetB)
         return true;
 
-    cCelestialBody* bodyA = planetA->mpRecord->GetCelestialBody();
-    cCelestialBody* bodyB = planetB->mpRecord->GetCelestialBody();
+    cCelestialBody* bodyA = ((cCelestialBody*)((::cBioElemSort*)planetA->mpRecord)->SortBanners());
+    cCelestialBody* bodyB = ((cCelestialBody*)((::cBioElemSort*)planetB->mpRecord)->SortBanners());
     cGameState* game = GetGameState();
 
     return LengthSqA(DeltaToReference(bodyA, game)) < LengthSqB(DeltaToReference(bodyB, game));
@@ -5646,7 +5652,7 @@ void cUIMissionButton::CreateMissionButton(void* p1, void* p2, void* p3, void* p
     }
 
     cSPUIFeedList_s00e1_bbc0* pFeed = mpFeedList;
-    pFeed->AddWindow(mpLayout->FindWindowByID(0x519ab80, 1), 0x215ee951, 0, 0);
+    ((::cSPUIFeedList*)pFeed)->ReloadCallback(mpLayout->FindWindowByID(0x519ab80, 1), 0x215ee951, 0, 0);
 
     {
         void* pNewCatA = ((FeedList*)mpFeedList)->FUN_00662a40(0x9e5ecccf);
@@ -5866,7 +5872,7 @@ void cUIMissionCardPanel_s00e1_d020::Refresh()
 
 // @ 0x00e1d610
 void cUIMissionCardPanel_s00e1_d020::SetSlot(void* pMission)
-{    SetVisibleSlot(pMission);
+{    ((SP::cUIMissionCardPanel*)this)->SetVisibleSlot((int)(pMission));
 
     if (GetUIHints() != nullptr)
         GetUIHints()->SetEnabled(0, 1);
@@ -5877,7 +5883,7 @@ void cUIMissionCardPanel_s00e1_d020::SetSlot(void* pMission)
         mpFeedList->FUN_00662920(true);
 
     SP::cString_s00e1_d020 str(0x8b96f855, 0x60c9908, nullptr);
-    SetTitle(str.GetText());
+    ((::cUIMissionCardPanel_s00e1_8890*)this)->SetTitle((int)(str.GetText()));
 
     if (pMission != nullptr) {
         IWindow_s00e1_d020* pMissionWindow = (IWindow_s00e1_d020*)pMission;

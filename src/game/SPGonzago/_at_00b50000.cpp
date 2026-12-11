@@ -46,6 +46,28 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+class hkPhantom_s0108_2350;
+struct Quat;
+struct V3_;
+struct Vec3;
+struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetStimulusTarget(V3_ const&);  // 0x00c41d60
+};
+struct HT_00c763d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void** DoAllocateBuckets(unsigned int);  // 0x00c763d0
+};
+struct hkGroupFilterBase {  // defined in Havok/_at_010c3860_b.cpp
+    void disableCollisionsBetween(unsigned int, unsigned int);  // 0x010c3c60
+};
+struct ObstacleMgr {  // defined in SPGonzago/_at_00b70000.cpp
+    int Lookup(unsigned int*);  // 0x00b74f40
+};
+struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
+    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350*);  // 0x01083320
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
 void FUN_00b4e1d0(char*, char*);  // 0x00b4e1d0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -65,6 +87,7 @@ struct hkPhantom_s0108_3400;
 struct cDebugBehavior {  // defined in SPGonzago/_at_00ae0000.cpp
     void ReleaseOwner();  // 0x00aef2f0
     void AddVelocity(Vec4 const*);  // 0x00aef570
+    void* GetOwner();  // 0x00aef2e0
 };
 namespace SP {
 struct cHavokLocomotiveController {  // defined in SPGonzago/_at_00ae0000.cpp
@@ -138,7 +161,6 @@ struct TerrainMapU16 {
     float GetFloat(FaceUV* uv);                        // 0x00f8d620
 };
 struct PlanetModel {
-    Vec3* GetNormalAt(Vec3* out, const Vec3* at);                        // 0x00b7e3b0
     Vec3* __thiscall FUN_00b82060(const Vec3* b, const Vec3* a, const Vec3* dir);     // 0x00b82060
     Vec3* __thiscall FUN_00b82110(const FaceUV* uv, const Vec3* a, const Vec3* dir);  // 0x00b82110
 };
@@ -591,7 +613,6 @@ struct Ext {
     u32_s00b5_1b00   FUN_00b576d0(void*);
     void  FUN_00b4fbd0(u32_s00b5_1b00);
     void  FUN_007611f0(void*, u32_s00b5_1b00);
-    void  FUN_00c41d60(void*);
 };
 struct Body {
     void FUN_01087820(void*);
@@ -618,6 +639,7 @@ struct FixedPool {
     unsigned mnNodeSize;        // +0x2c
     void FUN_00921260(void* mem, unsigned size, int a, int b, int c);   // 0x00921260 eastl::fixed_pool_base::init
     unsigned FUN_009213c0(void* p);                                     // 0x009213c0
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
 };
 template<class Node>
 struct FixedHashTable {
@@ -639,7 +661,6 @@ struct PairTimerTable : FixedHashTable<PairTimerNode> {
     int   M_b51c20(int* key);
     PairTimerIter* M_b51cc0(PairTimerIter* out, PairTimerNode* node, PairTimerNode** slot);
     PairTimerInsert* M_b52120(PairTimerInsert* out, int* key, int* extra);   // returns `out` in eax (both paths)
-    u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);   // 0x00c763d0
     PairTimerNode*   FUN_00b576d0(void*);   // 0x00b576d0
     void             FUN_00b4fbd0(u32_s00b5_1b00);   // 0x00b4fbd0
 };
@@ -758,7 +779,6 @@ virtual void* m44();
     void   d3d0(const void*);
     void   d530(const void*, int);
     void   d7e0(const void*);
-    int    d2e0();
     void   d570(const void*);
     void   d8ae0();
 };
@@ -837,7 +857,6 @@ struct HkAabbPhantom {
     HkArray        mOverlaps;      // +0x90
 };
 struct HkWorld_s00b5_37f0 {
-    void* addPhantom(void* phantom);        // 0x1083320
 };
 struct HkCdBody {
 virtual void*  v00();
@@ -901,7 +920,6 @@ struct EastlFixedPool {     // eastl::fixed_hashtable_allocator
     void*    mpPoolEnd;     // +0x0c
     uint32_t mnNodeSize;    // +0x10
     void*    mpBucketBuffer; // +0x14
-    void init(void* begin, uint32_t size, uint32_t block, uint32_t align, uint32_t flags); // 0x00921260 (thiscall)
 };
 struct PoolScratch {         // eastl::prime_rehash_policy
     union { uint32_t mfMaxLoadFactor; float mfMaxLoadFactorF; };
@@ -1215,7 +1233,6 @@ struct HkBody {
     char m_pad10[0x88 - 0x10];
     uint32_t m_field88;   // +0x88
 
-    PropPair* getProp(PropPair* out, int key);  // 0x00496140
 };
 struct HkSelectOwner {
     char m_pad00[0x4];
@@ -1255,7 +1272,6 @@ struct hkWorld_s00b5_a260 {
 };
 struct hkGroupFilter {
     hkGroupFilter* __thiscall ctor();                    // 0x010c3cb0
-    void __thiscall FUN_010c3c60(int, int);              // 0x010c3c60
     void __thiscall enableCollisionsBetween(int, int);   // 0x010c3c20
 };
 typedef void* (__thiscall *VFnR1)(void*);
@@ -1320,7 +1336,6 @@ extern float sTreePhantomExtraHeight;    // 0x01569ae4
 #define PV32 PV16 PV16
 struct Matrix3 {
     float m[3][3];
-    Matrix3& Assign(const Matrix3& other);                                   // 0x0041cb40
 };
 __forceinline Vector3 operator*(const Vector3& v, const Matrix3& m)
 {
@@ -1430,7 +1445,6 @@ class hkWorld_s00b5_a750 {
 public:
     hkRigidBody_s00b5_a750* addEntity(hkRigidBody_s00b5_a750* entity, int activation);             // 0x01082ee0
     hkBool_s00b5_a750 removeEntity(hkRigidBody_s00b5_a750* entity);                                // 0x01083110
-    hkPhantom_s00b5_a750* addPhantom(hkPhantom_s00b5_a750* phantom);                               // 0x01083320
 };
 class hkRigidBodyCinfo_s00b5_a750 { public:
     u32 m_collisionFilterInfo;                                               // 0x00
@@ -1549,7 +1563,6 @@ struct CityMap {
 class cCityObjects {
 public:
     CityMap* GetObjectMap();                                                 // 0x00ad2800
-    Vector3* SnapToSurface(const Vector3& position);                         // 0x00b74f40
 };
 cCityObjects* CityObjects();                                                 // 0x00b3d3c0
 struct cTerrainInfo { u8 pad[0x20]; int mWaterMode; };
@@ -1562,7 +1575,6 @@ class cPlanetModel_s00b5_a750 {
 public:
     u8 pad[0x24];
     cITerrainSphere_s00b5_a750* mpISphere;                                              // 0x24
-    void BuildSurfaceOrientation(Quaternion& orientation, const cSPTransform_s00b5_a750& transform);   // 0x00b7f190
 };
 struct BodyNode { u32 mKey; hkRigidBody_s00b5_a750* mpBody; BodyNode* mpNext; };
 struct BodyIterator { BodyNode* mpNode; BodyNode** mpBucket; };
@@ -1808,7 +1820,6 @@ public:
 };
 class hkWorld_s00b5_2690 {
 public:
-    hkPhantom_s00b5_2690* addPhantom(hkPhantom_s00b5_2690* phantom);                               // 0x01083320
     void removePhantom(hkPhantom_s00b5_2690* phantom);                                  // 0x01083400
 };
 extern hkWorld_s00b5_2690* g_hkWorld_s00b5_2690;                                                   // 0x0167ecd0
@@ -1836,6 +1847,7 @@ public:
                                               const Quaternion* orient, float pitch);              // 0x00b7f320
     // options are bool-like dwords tested as bytes by the callee
     Vector3* ProjectToSurface(Vector3* out, const Vector3* pos, int a, int b, int c, int d);       // 0x00b82df0
+    public: unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
 };
 cPlanetModel* PlanetModel_s00b5_2690();                                                 // 0x00b3d350
 struct HNode {
@@ -2060,7 +2072,7 @@ void __thiscall Obj501D0::F(const Vec4* seg, unsigned id, char checkHeight, floa
     }
     if (t < sink->mMaxT) {
         Vec3 normal;
-        mPlanet->GetNormalAt(&normal, &hit);
+        ((::cPlanetModel*)mPlanet)->FUN_00b7e3b0((unsigned int)(&normal), (unsigned int)(&hit));
         Vec4 n;
         n.x = normal.x;
         n.y = normal.y;
@@ -2520,7 +2532,7 @@ int PairTimerTable::M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5
 
     unsigned u = mRehashPolicy.FUN_00921360(a0);
     mnBucketCount = u;
-    u = FUN_00c763d0(u);
+    u = ((u32_s00b5_1b00)((::HT_00c763d0*)this)->DoAllocateBuckets(u));
     mpBucketArray = (PairTimerNode**)u;
     return (int)(size_t)this;
 }
@@ -2933,7 +2945,7 @@ unsigned __cdecl FUN_00b52230(void* a1, void* a2)
             v[1] = *(float*)(p58 + 0xd4);
             v[2] = *(float*)(p58 + 0xd8);
             void* src = FUN_0059ab70(v) ? (void*)v : (void*)0x167ecf4;
-            ((Ext*)(size_t)ebx)->FUN_00c41d60(src);
+            ((::cCreaturePart_s00c4_1d60*)(size_t)ebx)->SetStimulusTarget((*(V3_ const*)(src)));
         }
     }
 
@@ -3104,7 +3116,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
 
     hkSimpleShapePhantom_s00b5_2690* phantom =
         new hkSimpleShapePhantom_s00b5_2690(body->m_shape, *(const hkTransform_s00b5_2690*)((char*)body->m_motion + 0x10), 0xc);
-    g_hkWorld_s00b5_2690->addPhantom(phantom);
+    ((::hkWorld_s0108_2350*)g_hkWorld_s00b5_2690)->addPhantom((hkPhantom_s0108_2350*)phantom);
     phantom->removeReference();
 
     hkLinearCastInput_s00b5_2690 input;
@@ -3149,7 +3161,7 @@ void SweepShapeOnSurface(const Vector3* extents, const hkQuaternion_s00b5_2690* 
     phantom->m_memSizeAndFlags = 0x130;
     phantom->construct((hkShape_s00b5_2690*)shape, transform, 6);
     shape->removeReference();
-    g_hkWorld_s00b5_2690->addPhantom(phantom);
+    ((::hkWorld_s0108_2350*)g_hkWorld_s00b5_2690)->addPhantom((hkPhantom_s0108_2350*)phantom);
     phantom->removeReference();
 
     ((void (__thiscall*)(void*))VFN(physObj, 0xac))(physObj);
@@ -3361,7 +3373,7 @@ extern "C" int FUN_00b53940(void* p)
         if (it.node != HT_167ed58.buckets[HT_167ed58.bucketCount]) {
             int v = *(int*)((char*)it.node + 4);
             if (v != 0)
-                return ((CObj*)v)->d2e0();
+                return ((int)((::cDebugBehavior*)v)->GetOwner());
         }
     } else {
         EIt it = HT_16801a8.find((uint)p);
@@ -3567,7 +3579,7 @@ extern "C" void FUN_00b54000(CObj* p, int a2)
     HkPhantom* mem = (HkPhantom*)((HkMemory*)HKMEM_S_INSTANCE)->alloc(0xa0, 0x2e);
     mem->mMemSize = 0xa0;
     HkAabbPhantom* ph = (HkAabbPhantom*)mem->construct((void*)(a2 + 0x70), 8);
-    ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->addPhantom(ph);
+    ((::hkWorld_s0108_2350*)HKWORLD_S_INSTANCE)->addPhantom((hkPhantom_s0108_2350*)ph);
     mem->removeReference();
 
     int buf[6];
@@ -3646,7 +3658,7 @@ extern "C" void FUN_00b54340(void* p, float* v, char a3)
     if (node != (int*)HT_167ed58.buckets[HT_167ed58.bucketCount]) {
         int val = node[1];
         if (val != 0) {
-            int e = ((CObj*)val)->d2e0();
+            int e = ((int)((::cDebugBehavior*)val)->GetOwner());
             if (e != 0) {
                 Vec4_s00b5_37f0 vv;
                 vv.x = v[0]; vv.y = v[1]; vv.z = v[2]; vv.w = 0.0f;
@@ -3777,7 +3789,7 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
         EastlFixedPool pool;
         pool.mpHead = 0;
         uint8_t* nodes = mPoolBuf;
-        pool.init(nodes, 0xc00, 0xc, 4, 0);
+        ((::FixedPool*)&pool)->init(nodes, 0xc00, 0xc, 4, 0);
         pool.mpPoolBegin = nodes;
         nodes += 0xc00;
         pool.mpPoolEnd = nodes;
@@ -3808,7 +3820,7 @@ cPoolHolderB* cPoolHolderB::Init(int a2, int a3)
         EastlFixedPool pool;
         pool.mpHead = 0;
         uint8_t* nodes = mPoolBuf;
-        pool.init(nodes, 0x1000, 0x10, 4, 0);
+        ((::FixedPool*)&pool)->init(nodes, 0x1000, 0x10, 4, 0);
         pool.mpPoolBegin = nodes;
         nodes += 0x1000;
         pool.mpPoolEnd = nodes;
@@ -3839,7 +3851,7 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
         EastlFixedPool pool;
         pool.mpHead = 0;
         uint8_t* nodes = mPoolBuf;
-        pool.init(nodes, 0x80, 0x10, 4, 0);
+        ((::FixedPool*)&pool)->init(nodes, 0x80, 0x10, 4, 0);
         pool.mpPoolBegin = nodes;
         nodes += 0x80;
         pool.mpPoolEnd = nodes;
@@ -4116,8 +4128,8 @@ void HkSelectOwner::Select(HkPtrPair* pair)
 
     PropPair pa;
     PropPair pb;
-    int typeA = a->getProp(&pa, 0)->v;
-    int typeB = b->getProp(&pb, 0)->v;
+    int typeA = ((PropPair*)((::D961*)a)->Find((int*)&pa, 0))->v;
+    int typeB = ((PropPair*)((::D961*)b)->Find((int*)&pb, 0))->v;
 
     HkBody* a3 = 0;
     HkBody* a2 = 0;
@@ -4254,7 +4266,7 @@ void __thiscall HavokSystem::FUN_00b5a410()
     void* raw = ((VFnAlloc)(*(void***)DAT_016e4178)[0x10 / 4])(DAT_016e4178, 0x9c, 0x24);
     *(uint16_t*)((uint8_t*)raw + 4) = 0x9c;
     hkGroupFilter* filter = ((hkGroupFilter*)raw)->ctor();
-    filter->FUN_010c3c60(-2, -2);
+    ((::hkGroupFilterBase*)filter)->disableCollisionsBetween(-2, -2);
     filter->enableCollisionsBetween(4, 4);
     filter->enableCollisionsBetween(4, 1);
     filter->enableCollisionsBetween(4, 2);
@@ -4459,7 +4471,7 @@ void RebuildStaticCollision()
 
             Vector3 position = ((cPlanetObjectData*)planetObject->mpPropList)->mPosition;
             cModelPtr found;
-            Vector3* snapped = cityObjects->SnapToSurface(position);
+            Vector3* snapped = ((Vector3*)((::ObstacleMgr*)cityObjects)->Lookup((unsigned int*)&(position)));
             if (snapped)
             {
                 position = *snapped;
@@ -4517,7 +4529,7 @@ void RebuildStaticCollision()
                 hkRigidBody_s00b5_a750* body = SP::Havok::CreateRigidBody_s00b5_a750(&info);
                 shape->removeReference();
                 Matrix3 rotation;
-                rotation.Assign(transform.mRotation);
+                ((rw::math::fpu::Matrix33Template<float, 0>*)&rotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(transform.mRotation)));
                 Quaternion q = QuaternionFromMatrix(rotation);
                 hkQuaternion_s00b5_a750 hq;
                 hq.m_vec.set(q.x, q.y, q.z, q.w);
@@ -4538,7 +4550,7 @@ void RebuildStaticCollision()
 
             // capsule phantom standing on the planet surface
             Quaternion orientation;
-            planet->BuildSurfaceOrientation(orientation, transform);
+            ((::cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation((Quat*)&(orientation), (Vec3 const*)&(transform));
             hkVector4_s00b5_a750 base;
             base.set(0.0f, 0.0f, 0.0f, 0.0f);
             hkVector4_s00b5_a750 top;
@@ -4552,7 +4564,7 @@ void RebuildStaticCollision()
             hkSimpleShapePhantom* phantom = new hkSimpleShapePhantom(capsule, phantomTransform, 10);
             phantom->m_userData = planetObject;
             phantom->addProperty(0, 4);
-            sWorld->addPhantom(phantom);
+            ((::hkWorld_s0108_2350*)sWorld)->addPhantom((hkPhantom_s0108_2350*)phantom);
             phantom->removeReference();
             capsule->removeReference();
             ((V4*)&sPlanetPhantoms)->push_back((void**)phantom);

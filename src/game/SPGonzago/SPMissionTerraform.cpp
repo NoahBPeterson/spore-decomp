@@ -16,6 +16,11 @@
 extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c47180(unsigned int);  // 0x00c47180
+    void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+}; }
 struct cSPPlayerInventory;
 struct cTool_s00a0_2d30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int GetStackCount();  // 0x00a02d30
@@ -176,8 +181,6 @@ public:
 
     bool Init();                                        // 0x00c4ad50
     bool IsActive();                                    // 0x00c44c80
-    void* GetPlanetRecordFromTargetType(uint32_t type); // 0x00c474b0
-    void FUN_00c47180(void* pRecord);                   // 0x00c47180
     cPlanet* PickPlanet(const cPlanetPickParams* pParams);   // 0x00c47e20
     void GetText(uint32_t id, wstring* pOut);           // 0x00c487d0
     void GetUITitle(wstring* pOut);                     // 0x00c48d40
@@ -411,9 +414,9 @@ bool cSPMissionTerraform::Init()
         return false;
     uint32_t type = ((SP::cSPMission*)this)->ReadTargetPlanetType();
     if (type != 0x2ca33bdb) {
-        void* pRecord = GetPlanetRecordFromTargetType(type);
+        void* pRecord = ((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(type);
         if (pRecord != 0)
-            FUN_00c47180(pRecord);
+            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pRecord));
         if (((SP::cSPMission*)this)->GetTargetPlanet() == 0) {
             int score = GetTargetPlanetScore();
             cPlanetPickParams params;
@@ -435,7 +438,7 @@ bool cSPMissionTerraform::Init()
             cPlanet* pPlanet = PickPlanet(&params);
             if (pPlanet == 0)
                 return false;
-            FUN_00c47180(pPlanet);
+            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pPlanet));
         }
     }
     if (!Vtbl()->IsReady())

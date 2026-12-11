@@ -8,6 +8,10 @@
 #include <string.h>
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
+struct P8;
+struct V8 {  // defined in SPGonzago/InteractionAgent.cpp
+    void Insert8(P8*, unsigned int, P8 const&);  // 0x00479830
+};
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -308,7 +312,6 @@ struct Vector2Vector : SimpleVector<Vector2>
     void push_back(const Vector2& value);                                       // 0x00473f30
     void reserve(unsigned n);                                                   // 0x00473e40
     void DoInsertValue(Vector2* position, const Vector2& value);               // 0x00476000
-    void DoInsertValues(Vector2* position, unsigned n, const Vector2& value);  // 0x00479830
 
     void PushBack(const Vector2& value)
     {
@@ -329,7 +332,7 @@ struct Vector2Vector : SimpleVector<Vector2>
     void resize(unsigned n)
     {
         if (n > size())
-            DoInsertValues(mpEnd, n - size(), Vector2());
+            ((::V8*)this)->Insert8((P8*)(mpEnd), n - size(), (*(P8 const*)&(Vector2())));
         else
             erase(mpBegin + n, mpEnd);
     }

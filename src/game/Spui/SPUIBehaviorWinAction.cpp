@@ -23,10 +23,17 @@ extern "C" char g_vtblWinStateC[];     // 0x1415fc4
 #include <math.h>
 #include "EA/Stopwatch.h"
 #include <intrin.h>
+struct BehaviorActionBase_s007f_9b80 {  // defined in Spui/SmallFunctions.cpp
+    bool HandleMessageBase(int, int);  // 0x007f9b80
+};
+struct SListObj_s0098_5db0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetAllocator(int);  // 0x00985db0
+};
 struct ActionBaseObj {  // defined in Spui/SPUIBehavior.cpp
     void Dtor();  // 0x007fb320
     void* Ctor();  // 0x007fbbc0
     bool Activate(unsigned char);  // 0x007fb3b0
+    bool SetEvent(void*);  // 0x007f9ae0
 };
 
 using EA::Stopwatch;
@@ -75,12 +82,10 @@ struct IObj {
 };
 
 struct BehaviorActionBase {
-    bool HandleMessageBase(int, void*);       // 0x7f9b80
 };
 
 struct EvBase {
     void Ctor();                              // 0x7fc200
-    void SetValue(int);                       // 0x7f9ae0
 };
 
 struct AutoRefSlot {
@@ -92,7 +97,7 @@ void MultiHeapObject_operator_delete(void* p); // 0x00951330
 void SList_SetAllocator(void* p, void* a);
 void* __cdecl FUN_005ca960(void* o);           // 0x005ca960 interface_cast
 
-struct SListObj { void SetAllocator(void* a); }; // 0x00985db0
+struct SListObj { }; // 0x00985db0
 struct CastObj {
     virtual void v0();
     virtual void v1();
@@ -208,7 +213,7 @@ bool Interp::HandleMessage(int msg, void* arg)
     // ECX is the sub-object at primary+0x0c; primary sits 0x0c bytes below.
     void* primary = (char*)this - 0x0c;
     InterpSub* sub = (InterpSub*)this;
-    ((BehaviorActionBase*)this)->HandleMessageBase(msg, arg);
+    ((::BehaviorActionBase_s007f_9b80*)this)->HandleMessageBase(msg, (int)(arg));
     if (msg == 0xc) {
         if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
             long long el = sub->mStopwatch.GetElapsedTimeCycles();
@@ -288,7 +293,7 @@ void State::SetAllocatorObj()
     if (CastObj* w = (CastObj*)mpValueInterp) {
         if (SListObj* s = w->Cast(0x254a4bb)) {
             if (mpOwnerWin)
-                s->SetAllocator(((AllocSrc*)mpOwnerWin)->GetAllocator());
+                ((::SListObj_s0098_5db0*)s)->SetAllocator((int)(((AllocSrc*)mpOwnerWin)->GetAllocator()));
         }
     }
 }
@@ -296,7 +301,7 @@ void State::SetAllocatorObj()
 // @ 0x007fdfe0
 bool State::InitWith(int v)
 {
-    ((EvBase*)this)->SetValue(v);
+    ((::ActionBaseObj*)this)->SetEvent((void*)(v));
     void* w = mpValueInterp;
     if (w) {
         void* s = VCallR(w, 0xc);
@@ -335,7 +340,7 @@ void State::SetWindow(IObj* np)
             old->Release();
         }
     }
-    ((EvBase*)this)->SetValue((int)np);
+    ((::ActionBaseObj*)this)->SetEvent((void*)((int)np));
 }
 
 // @ 0x007fe130

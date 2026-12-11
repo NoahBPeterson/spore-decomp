@@ -250,7 +250,6 @@ struct RectF_s0095_c260 {
   RectF_s0095_c260() {}
   RectF_s0095_c260(float l, float t, float r, float b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
   float mLeft, mTop, mRight, mBottom;
-  bool Intersect(RectF_s0095_c260 const& a, RectF_s0095_c260 const& b);  // 0x00634b60 (RectF::Intersect)
 };
 }
 namespace EA {
@@ -349,7 +348,7 @@ void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
   float h = pDst->mBottom - pDst->mTop;
   if (1.0f > w || 1.0f > h) return;
   RectF_s0095_c260 inter(*pDst);
-  inter.Intersect(*pDst, *pClip);
+  ((::RectF*)&inter)->Intersect((*(RectF const*)&(*pDst)), (*(RectF const*)&(*pClip)));
   if (inter.mLeft != inter.mRight && inter.mTop != inter.mBottom) {
     float invW = 1.0f / w;
     float invH = 1.0f / h;

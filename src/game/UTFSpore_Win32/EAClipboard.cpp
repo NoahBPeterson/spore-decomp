@@ -43,7 +43,6 @@ struct Mutex_s0092_9a70 {
     Mutex_s0092_9a70(const MutexParameters* p, bool bDefault);        // 0x9222a0
     ~Mutex_s0092_9a70();                                              // 0x922130
     bool Init(const MutexParameters* p);                   // 0x922150
-    int  Lock(unsigned* pTimeout);                         // 0x9221b0
 };
 }
 }
@@ -276,7 +275,7 @@ Clipboard::Clipboard()
 namespace EA { namespace Clipboard {
 bool Clipboard::GetClipboardData(unsigned type, IData** out)
 {
-    mMutex.Lock(&g_timeClip);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeClip)));
     for (int i = 0; mDataInfoArray[i].mnType != 0; ++i) {
         if (mDataInfoArray[i].mnType == type) {
             if (out) {
@@ -300,7 +299,7 @@ bool Clipboard::GetClipboardData(unsigned type, IData** out)
 namespace EA { namespace Clipboard {
 int Clipboard::Clear(unsigned type)
 {
-    mMutex.Lock(&g_timeClip);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeClip)));
     int n = 0;
     if (type == (unsigned)-1) {
         if (mDataInfoArray[0].mnType != 0) {

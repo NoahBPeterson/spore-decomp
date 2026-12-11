@@ -11,6 +11,9 @@ extern "C" char g_143d824[];
 extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 #include <string.h>
 #include <intrin.h>
+struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+};
 void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 #pragma intrinsic(__readfsdword)
@@ -125,7 +128,6 @@ struct RangeMapper {   // receiver arrives in ECX
 struct Range {
     wchar_t* begin;
     wchar_t* end;
-    void append(const wchar_t* first, const wchar_t* last);   // 0x672750
     void appendChar(wchar_t c);                               // 0x8e3f10
 };
 Range* FUN_00920f30(Range* r, char flag);
@@ -863,14 +865,14 @@ Range* FUN_00921150(Range* out, wchar_t* first, wchar_t* last)
         if (out->begin != out->end) {
             *out->begin = 0;
             out->end = out->begin;
-            out->append(first, last);
+            ((::S_00672750*)out)->f(first, last);
             return out;
         }
     } else if (out->begin == out->end ||
                (out->end[-1] != L'\\' && out->end[-1] != L'/')) {
         out->appendChar(L'\\');
     }
-    out->append(first, last);
+    ((::S_00672750*)out)->f(first, last);
     return out;
 }
 

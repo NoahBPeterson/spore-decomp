@@ -5,9 +5,14 @@
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GameMode.h"
+namespace EA { namespace ResourceMan { class Key; } }
+struct Strategy {  // defined in SPEditors/_at_00ef0000.cpp
+    unsigned int FUN_00ef0dc0();  // 0x00ef0dc0
+};
 namespace EA { namespace UTFWin { class IWindow; } }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
+    bool Init(EA::ResourceMan::Key const&, bool, unsigned int);  // 0x008120d0
 };
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* ApplyCombatTarget();  // 0x00c0ee90
@@ -166,8 +171,6 @@ class cSPUILayout_s00d49b60 {
   char mData[0x14];
 
   cSPUILayout_s00d49b60* FUN_00810000();  // 0x00810000 (constructor, returns this)
-  void Init(const cLayoutInitData_s00d49b60& key, bool visible,
-            unsigned int parentID);  // 0x008120d0
 };
 
 struct cUIWindowFamily_s00d49b60 {
@@ -178,7 +181,6 @@ struct cUIWindowFamily_s00d49b60 {
 };
 
 struct cGlobalUI_s00d49b60 {
-  cSPUILayout_s00d49b60* FUN_00ef0dc0();  // 0x00ef0dc0 (thiscall)
 };
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -686,7 +688,7 @@ void FUN_00d49b60(unsigned int nWinProc) {
       root = FUN_00cc8990();
       break;
     case 0x01654c10u:
-      root = g_pGlobalUI->FUN_00ef0dc0();
+      root = ((cSPUILayout_s00d49b60*)((::Strategy*)g_pGlobalUI)->FUN_00ef0dc0());
       break;
     default:
       root = 0;
@@ -712,21 +714,21 @@ void FUN_00d49b60(unsigned int nWinProc) {
   cSPUILayout_s00d49b60* layout0 =
       pMem0 ? ((cSPUILayout_s00d49b60*)pMem0)->FUN_00810000() : 0;
   if (layout0) layout0->AddRef();
-  layout0->Init(cLayoutInitData_s00d49b60(0xa5c3f949u, 0x0510a95bu, 0x40464100u), true,
+  ((::cSPUILayout*)layout0)->Init((*(EA::ResourceMan::Key const*)&(cLayoutInitData_s00d49b60(0xa5c3f949u, 0x0510a95bu, 0x40464100u))), true,
                 0x05b598fau);
 
   void* pMem1 = operator new(0x18, "Simulator/Verb Button Layout", 0, 0, 0, 0);
   cSPUILayout_s00d49b60* layout1 =
       pMem1 ? ((cSPUILayout_s00d49b60*)pMem1)->FUN_00810000() : 0;
   if (layout1) layout1->AddRef();
-  layout1->Init(cLayoutInitData_s00d49b60(0xae2cbb58u, 0x0510a95bu, 0x40464100u), true,
+  ((::cSPUILayout*)layout1)->Init((*(EA::ResourceMan::Key const*)&(cLayoutInitData_s00d49b60(0xae2cbb58u, 0x0510a95bu, 0x40464100u))), true,
                 0x05b598fau);
 
   void* pMem2 = operator new(0x18, "Simulator/Verb Button Layout", 0, 0, 0, 0);
   cSPUILayout_s00d49b60* layout2 =
       pMem2 ? ((cSPUILayout_s00d49b60*)pMem2)->FUN_00810000() : 0;
   if (layout2) layout2->AddRef();
-  layout2->Init(cLayoutInitData_s00d49b60(0xe7405caau, 0x0510a95bu, 0x40464100u), true,
+  ((::cSPUILayout*)layout2)->Init((*(EA::ResourceMan::Key const*)&(cLayoutInitData_s00d49b60(0xe7405caau, 0x0510a95bu, 0x40464100u))), true,
                 0x05b598fau);
 
   for (int i = 0; i < g_pUIWindowFamily->mnCount; ++i) {

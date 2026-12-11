@@ -18,6 +18,10 @@ extern "C" char g_147bdb0[];
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cSPSpaceToolData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetMilitaryRewardCount() const;  // 0x00c9d9e0
+}; }
 struct ContextInfo;
 struct Citizen_s00c2_32c0 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsValidTarget_c232c0();  // 0x00c232c0
@@ -145,7 +149,7 @@ struct FnC22F50  { void*  __thiscall f(); };
 struct FnC14750  { };
 struct FnC232C0  { char   __thiscall f(); };
 struct FnC8E7C0  { char   __thiscall f(); };
-struct FnC9D9E0  { void*  __thiscall f(); };
+struct FnC9D9E0  { };
 struct FnC8E7D0  { void   __thiscall f(int); };
 struct FnC8F6E0  { };
 struct FnD79FD0  { };
@@ -459,7 +463,6 @@ public:
     virtual void v00();
     uint32_t pad04[0xc];
     cSpatialObject_s00d7_9470 mSpatial;               // +0x34
-    cTribe_s00d7_9470* GetTribe();                    // 0x00c9d9e0
 };
 }
 namespace SP {
@@ -764,7 +767,7 @@ char cTribeGameBehaviorParty::CanJoin(void* pAgent, U32 unused)
                 if (reinterpret_cast<U32>(((VT*)pObj)->q22()) == 10 && citizen != 0) {
                     if (((FnC22F50*)citizen)->f() != 0) {
                         if (((FnC8E7C0*)((FnC22F50*)citizen)->f())->f() == 0) {
-                            void* pA = ((FnC9D9E0*)pObj)->f();
+                            void* pA = ((void*)((SP::cSPSpaceToolData*)pObj)->GetMilitaryRewardCount());
                             void* pB = ((FnC22F50*)citizen)->f();
                             return (pB == pA) ? 1 : 0;
                         }
@@ -826,7 +829,7 @@ void cTribeGameBehaviorParty::PostAction()
         if (pBuf != 0) {
             void* pObj = ((VT*)pBuf)->q01(0x116d858);
             if (pObj != 0) {
-                void* pRef = ((FnC9D9E0*)pObj)->f();
+                void* pRef = ((void*)((SP::cSPSpaceToolData*)pObj)->GetMilitaryRewardCount());
                 if (pRef != 0) {
                     ((FnC8E7D0*)pRef)->f(0);
                 }
@@ -993,7 +996,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
 
     if (mUpdateConfiguration) {
         // place every participant on the action circle around the party target
-        cTribe_s00d7_9470* pTribe = pTarget->GetTribe();
+        cTribe_s00d7_9470* pTribe = ((cTribe_s00d7_9470*)((SP::cSPSpaceToolData*)pTarget)->GetMilitaryRewardCount());
         mUpdateConfiguration = false;
         ((cTribe_s00c8_e7d0*)pTribe)->SetParty(true);
         int count = ((SlotVector*)&mAgentList)->size();

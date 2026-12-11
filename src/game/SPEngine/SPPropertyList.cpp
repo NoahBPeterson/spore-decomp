@@ -21,6 +21,13 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
+    Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
+};
+namespace vp_e770 {
+struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void DoInsertValues(void**, unsigned int, void* const const&);  // 0x004cea40
+}; }
 namespace EA { struct Variant; }
 struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
     Variant* SetChar(char const*);  // 0x00422e20
@@ -29,6 +36,7 @@ struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
 struct CSink {  // defined in SPEngine/_at_006b0000.cpp
     void FUN_006b4fd0(EA::Variant*);  // 0x006b4fd0
     void FUN_006b4fa0(EA::Variant*);  // 0x006b4fa0
+    void Accumulate(bool);  // 0x006b4f90
 };
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -77,7 +85,6 @@ void __fastcall VariantCopyAssign(EA::Variant* dst, int unused,
                                   const EA::Variant* src);                    // 0x00542b80
 
 struct VariantSetter {
-  EA::Variant& SetFloat(const float& v);                                      // 0x00428060
 };
 
 // Variant type-conversion helpers on stack-allocated EA::Variant
@@ -349,7 +356,6 @@ struct UIntVector {
   unsigned int* mpCapacity;
   void resize(unsigned int n);                                                // 0x004cd3c0
   void DoInsertValue(unsigned int* position, const unsigned int& value);      // 0x004558a0
-  void DoInsertValues(unsigned int* position, unsigned int n, const unsigned int& value); // 0x004cea40
 };
 
 // PropertyBag / Stream / AssetCache support types
@@ -398,14 +404,13 @@ struct cStreamWriter {
   int mEndian;
   bool mbOk;
   cStreamWriter(EA::IO::IStream* pStream, bool bBigEndian);                   // 0x006b4f60
-  void Accumulate(bool bResult);                                              // 0x006b4f90
   void WriteVariant(const EA::Variant* v);                                    // 0x006b4fa0
   ~cStreamWriter();                                                           // 0x006b5000
   void WriteU32(uint32_t v) {
-    if (mbOk) Accumulate(EA::IO::WriteUint32(mpStream, &v, 1, mEndian));
+    if (mbOk) ((::CSink*)this)->Accumulate(EA::IO::WriteUint32(mpStream, &v, 1, mEndian));
   }
   void WriteU64(uint64_t v) {
-    if (mbOk) Accumulate(EA::IO::WriteUint64(mpStream, &v, 1, mEndian));
+    if (mbOk) ((::CSink*)this)->Accumulate(EA::IO::WriteUint64(mpStream, &v, 1, mEndian));
   }
 };
 
@@ -415,7 +420,6 @@ struct cStreamReader {
   bool mbOk;
   uint8_t mReserved[7];
   cStreamReader(EA::IO::IStream* pStream, bool bBigEndian);                   // 0x006b4f60
-  void Accumulate(bool bResult);                                              // 0x006b4f90
   void ReadVariant(EA::Variant* v);                                           // 0x006b4fd0
   ~cStreamReader();                                                           // 0x006b5000
 };
@@ -951,11 +955,11 @@ bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
 {
   cStreamReader reader(pStream, true);
   int32_t version = 0;
-  if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
+  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &version, 1, reader.mEndian));
   if (!reader.mbOk || (uint32_t)version < 3) return false;
-  if (reader.mbOk) reader.Accumulate(EA::IO::ReadUint64(reader.mpStream, &pBag->mId, 1, reader.mEndian));
+  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadUint64(reader.mpStream, &pBag->mId, 1, reader.mEndian));
   int32_t count = 0;
-  if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &count, 1, reader.mEndian));
+  if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &count, 1, reader.mEndian));
   if (!reader.mbOk) return false;
   pBag->mMap.mVec.reserve((size_t)count);
   for (uint32_t i = 0; i < (uint32_t)count; ++i) {
@@ -964,7 +968,7 @@ bool cPropertyReader::Read(EA::IO::IStream* pStream, cPropertyBag* pBag)
     v.mInt32 = 0;
     v.mTypeId = 9;
     v.mFlags = 0;
-    if (reader.mbOk) reader.Accumulate(EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
+    if (reader.mbOk) ((::CSink*)&reader)->Accumulate(EA::IO::ReadInt32(reader.mpStream, &key, 1, reader.mEndian));
     ((CSink*)&reader)->FUN_006b4fd0(&v);
     if (!reader.mbOk) break;
     pBag->mMap[key] = v;
@@ -1424,7 +1428,7 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
         ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetU32((unsigned int const*)v);
       } else if (mTempDirectVariant.mTypeId == 0xd) {
         float f = ((float*)mDirectProps)[key];
-        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat(f);
+        ((::Variant_s0042_7fd0*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat((float const*)&(f));
       }
     }
     return mTempDirectVariant;
@@ -1602,7 +1606,7 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
   unsigned int total = oldN + mapN;
   if (total > oldN) {
     unsigned int zero = 0;
-    v->DoInsertValues(v->mpEnd, total - oldN, zero);
+    ((vp_e770::VectorPtr*)v)->DoInsertValues((void**)(v->mpEnd), total - oldN, (*(void* const const*)&(zero)));
   } else {
     unsigned int* dst = v->mpBegin + total;
     PairsCopyBytes(dst, v->mpEnd, 0);

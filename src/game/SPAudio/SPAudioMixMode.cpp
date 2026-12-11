@@ -12,6 +12,21 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPVector3;
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    float FUN_00c709d0();  // 0x00c709d0
+    float FUN_00c70a20();  // 0x00c70a20
+};
+struct AtmosphereObj_s00e2_8a00 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetAtmosphereDensity();  // 0x00e28a00
+};
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+};
+namespace SP {
+struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
+    float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
+}; }
 namespace EA { namespace Audio { class Command_s00a0_f350; } }
 struct PlanetModel_s00b7_ec40 {  // defined in SPGonzago/SmallFunctions.cpp
     bool GetIsPlanetLoaded();  // 0x00b7ec40
@@ -114,11 +129,9 @@ struct MessageArg {
 };
 
 struct AtmosphereObj {
-    float GetAtmosphereDensity();                                                     // 0x00e28a00
 };
 
 struct RelMgr2 {
-    float GetRelationship(void* a, void* b, int c);                                   // 0x00d00a10
 };
 
 struct RelMgr {
@@ -134,7 +147,6 @@ struct NounManager {
 };
 
 struct TerrainMapSet {
-    float GetHeightAt(const void* pPos);                                                           // 0x00f927c0
 };
 
 struct Viewer {
@@ -302,9 +314,7 @@ struct TimeOfDay {
 };
 
 struct Terraforming {
-    float GetTemperatureScore();                        // 0x00c70a20
     void* GetTerraformScore();                          // 0x00c70fb0
-    float GetAtmosphereScore();                         // 0x00c709d0
 };
 
 __forceinline void SetValueDispatch(Prim* p, float v) {
@@ -496,9 +506,9 @@ u32 __stdcall GetSurfaceTypeAt(float height)
         }
         Terraforming* tf = (Terraforming*)GetActivePlanet();
         if (tf != 0) {
-            tf->GetTemperatureScore();
-            bool low = (0.2f <= tf->GetTemperatureScore()) || (tf->GetTerraformScore() != 0) ? false : true;
-            bool high = (tf->GetTemperatureScore() <= 0.8f) || (tf->GetTerraformScore() != 0) ? false : true;
+            ((::VPlanet*)tf)->FUN_00c70a20();
+            bool low = (0.2f <= ((::VPlanet*)tf)->FUN_00c70a20()) || (tf->GetTerraformScore() != 0) ? false : true;
+            bool high = (((::VPlanet*)tf)->FUN_00c70a20() <= 0.8f) || (tf->GetTerraformScore() != 0) ? false : true;
             if (low) {
                 if (effect != 0)
                     vt::call0<void>(effect, 0x4);
@@ -527,7 +537,7 @@ u32 __stdcall GetSurfaceTypeAt(float height)
         MapInfo* info = vt::call0<MapInfo*>(obj, 0xc);
         float h = (info->f44 + info->f3c) * info->f38 + info->f34;
         TerrainMapSet* set = vt::call0<TerrainMapSet*>(obj, 0xc);
-        float gh = set->GetHeightAt((const void*)(size_t)*(u32*)&height);
+        float gh = ((SP::cTerrainMapSet*)set)->GetHeightAt((*(cSPVector3 const*)((const void*)(size_t)*(u32*)&height)));
         if (h > gh) {
             if (effect != 0)
                 vt::call0<void>(effect, 0x4);
@@ -685,7 +695,7 @@ void Prim::Update0(float dt, u32 id)
         return;
     if (SP::RelationshipManager() == 0)
         return;
-    *(float*)&this->m28 = ((RelMgr2*)SP::RelationshipManager())->GetRelationship(avatar, owner, 0);
+    *(float*)&this->m28 = ((::RelBook*)SP::RelationshipManager())->GetRel((unsigned int)(avatar), (unsigned int)(owner), 0);
 }
 
 // 0x00ea55b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ea55b0/s00ea55b0.cpp
@@ -922,7 +932,7 @@ void Prim::Update6(float dt, u32 id)
     if (o != 0) {
         void** vtbl = *(void***)this;
         AtmosphereObj* p = ((AtmosphereObj* (__thiscall*)(void*))((*(void***)o)[0x10 / 4]))(o);
-        ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, p->GetAtmosphereDensity());
+        ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, ((::AtmosphereObj_s00e2_8a00*)p)->GetAtmosphereDensity());
     }
 }
 
@@ -932,7 +942,7 @@ void Prim::Update7(float dt, u32 id)
     Terraforming* tf = (Terraforming*)GetActivePlanet();
     if (tf != 0) {
         void** vtbl = *(void***)this;
-        float r = tf->GetAtmosphereScore();
+        float r = ((::VPlanet*)tf)->FUN_00c709d0();
         ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, r);
     }
 }
@@ -943,7 +953,7 @@ void Prim::Update8(float dt, u32 id)
     Terraforming* tf = (Terraforming*)GetActivePlanet();
     if (tf != 0) {
         void** vtbl = *(void***)this;
-        float r = tf->GetTemperatureScore();
+        float r = ((::VPlanet*)tf)->FUN_00c70a20();
         ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, r);
     }
 }

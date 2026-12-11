@@ -11,6 +11,19 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+class hkBoxBoxManifold_s0110_b3a0;
+class hkQuaternion_s0108_2350;
+struct hkAgentNnEntry;
+struct hkProcessCollisionInput;
+struct hkContinuousSimulation {  // defined in Havok/_at_010f0580_b.cpp
+    void addToiEvent(hkProcessCollisionInput*, hkAgentNnEntry*);  // 0x010f0b00
+};
+struct hkRotation_s0108_2350 {  // defined in Havok/hkRotation.cpp
+    void set(hkQuaternion_s0108_2350 const&);  // 0x010824a0
+};
+struct hkBoxBoxCollisionDetection_s0110_b3a0 {  // defined in Havok/_at_01100000.cpp
+    void calcManifold(hkBoxBoxManifold_s0110_b3a0&) const;  // 0x0110b3a0
+};
 class hkBoxBoxManifold;
 struct hkCylinderShape_s00a0_ab60 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     float getCylinderRadius();  // 0x00a0ab60
@@ -281,7 +294,6 @@ struct ContinuousSim {
     void processAgentCollide(AgentEntry* agent, ProcessCollisionInput* input, AgentOutput* output);
     void* scalarDelete(unsigned int flags);
     void* FUN_010f19b0(int owner);   // 0x010f19b0 (hkContinuousSimulation ctor)
-    void addToiEvent(AgentOutput* output, AgentEntry* agent);   // 0x010f0b00
     void destroy();             // 0x010f1a10
     void f0bb0(int a, int b);   // 0x010f0bb0
     ContinuousSim* init(int owner);   // 0x010f19b0 (constructor)
@@ -410,7 +422,6 @@ struct FlagList
 struct hkRotation_s010f_1350
 {
     float m_el[12];               // +0x00  three columns of four floats
-    void set(const void* quat);   // 0x010824a0 hkRotation::set
 };
 struct MotionState
 {
@@ -489,7 +500,6 @@ class hkThreadMemory_s010f_25f0 { public:
     char* m_stackPrev;        // +0x24
     char* m_stackBase;        // +0x28
     char* m_stackEnd;         // +0x2c
-    void deallocateChunk(void* p, int numBytes, int memoryClass);          // 0x0107DB10
 
     static __forceinline hkThreadMemory_s010f_25f0& getInstance() { return *(hkThreadMemory_s010f_25f0*)TlsGetValue(g_hkThreadMemoryTls_s010f_25f0); }
 };
@@ -527,7 +537,7 @@ template <typename T> class hkArray_s010f_25f0 { public:
     __forceinline void releaseMemory()
     {
         if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-            hkThreadMemory_s010f_25f0::getInstance().deallocateChunk(m_data, getCapacity() * sizeof(T), HK_MEMORY_CLASS_ARRAY);
+            ((::hkThreadMemory*)&hkThreadMemory_s010f_25f0::getInstance())->deallocateChunk(m_data, getCapacity() * sizeof(T), HK_MEMORY_CLASS_ARRAY);
     }
     int getSize() const { return m_size; }
     int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -1165,7 +1175,6 @@ public:
     hkVector4_s010f_d4c0                 m_dinA;     // +0xc0
     hkVector4_s010f_d4c0                 m_dinB;     // +0xd0
 
-    void calcManifold(hkBoxBoxManifold& manifold) const;   // 0x0110b3a0
 };
 class hkBoxBoxManifold;
 class hkCollisionDispatcher_s010f_d4c0 {
@@ -1917,7 +1926,7 @@ void hkLs_restoreTransformOnBodiesWithUpdatedTransform(Island* island, FlagList*
         do {
             if (flagList->mData[i] == 1 || flagList->mData[i] == 2) {
                 MotionState* m = island->mBodies[i]->mMotion;
-                m->mRotation.set(&m->mQuatSource[0]);
+                ((::hkRotation_s0108_2350*)&m->mRotation)->set((*(hkQuaternion_s0108_2350 const*)(&m->mQuatSource[0])));
                 float x = m->mAxis[0];
                 float y = m->mAxis[1];
                 float z = m->mAxis[2];
@@ -2010,7 +2019,7 @@ void ContinuousSim::collideIsland(SimIsland* island, ProcessCollisionInput* inpu
                         agent->mpOwner, agent->mOwnerArg0, agent->mOwnerArg1, input, &out);
                 }
                 if (out.m3994 < 3.40282e+38f)
-                    addToiEvent(&out, agent);
+                    ((::hkContinuousSimulation*)this)->addToiEvent((hkProcessCollisionInput*)&out, (hkAgentNnEntry*)agent);
                 agent = (AgentEntry*)((char*)agent + agent->mSize);
             }
         }
@@ -2039,7 +2048,7 @@ void ContinuousSim::processAgentCollide(AgentEntry* agent, ProcessCollisionInput
                 agent->mpOwner, agent->mOwnerArg0, agent->mOwnerArg1, input, output);
         }
         if (output->m3994 < 3.40282e+38f)
-            addToiEvent(output, agent);
+            ((::hkContinuousSimulation*)this)->addToiEvent((hkProcessCollisionInput*)output, (hkAgentNnEntry*)agent);
     }
 }
 
@@ -2906,7 +2915,7 @@ void* __cdecl hkBoxBoxAgent3_process(const hkAgent3ProcessInput& input, hkAgentE
     *(float*)&cd.m_padb4[0] = 0.01f;
 
     hkBoxBoxManifold* manifold = (hkBoxBoxManifold*)agentData;
-    cd.calcManifold(*manifold);
+    ((::hkBoxBoxCollisionDetection_s0110_b3a0*)&cd)->calcManifold((*(hkBoxBoxManifold_s0110_b3a0*)&(*manifold)));
 
     entry->m_numContactPoints = manifold->m_numPoints;
 

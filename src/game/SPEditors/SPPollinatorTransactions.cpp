@@ -52,6 +52,22 @@ extern void* kVtbl13fc52c[];
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Accessor.h"
+namespace EA { namespace COM { class IUnknown32_s005c_b060; } }
+namespace EA { namespace ResourceMan { class Key; } }
+struct PollinatorAssetMetadata_s0055_08c0 {  // defined in SPBake/SmallFunctions.cpp
+    unsigned int GetSummary();  // 0x005508c0
+};
+struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
+    int GetField78();  // 0x00414e10
+};
+namespace SP {
+namespace Pollen {
+struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    bool GetServerId(EA::ResourceMan::Key const&, unsigned __int64*, bool) const;  // 0x0054e530
+}; } }
+struct cBufferedStream {  // defined in SPEditors/SPEditorResourceStream.cpp
+    bool Open(EA::COM::IUnknown32_s005c_b060*);  // 0x005cbd30
+};
 struct O_00572620;
 struct S_005507a0 {  // defined in SPBake/SmallFunctions.cpp
     void* f();  // 0x005507a0
@@ -639,6 +655,7 @@ struct string8 {
         if ((n + 1) > (size_type)(mpCapacity - mpBegin))
             SetCapacity(n + 1);
     }
+    void Resize0(unsigned int);  // 0x006174e0
 };
 struct cPoolTxA {
     void** vtbl;
@@ -678,7 +695,6 @@ struct cAssetMetadata {
 };
 struct cAssetDirectory {
     void AddMapping(uint32_t lo, uint32_t hi, ResourceKey_s0061_6360* key);   // 0x0054e250
-    bool GetServerId(const ResourceKey_s0061_6360* key, uint32_t* out, bool b);   // 0x0054e530
     void Fn54ed50(uint32_t lo, uint32_t hi, int a);                // 0x0054ed50
     void Fn54e7b0(uint32_t lo, uint32_t hi, int a);                // 0x0054e7b0
 };
@@ -1741,7 +1757,6 @@ namespace Pollen {
 struct DownloadSession {  // 0x42d0 bytes, ctor 0x005cbec0
   uint32_t pad[0x42d0 / 4];
   DownloadSession();
-  void Bind(void* target);  // 0x005cbd30
 };
 }
 }
@@ -2216,8 +2231,6 @@ namespace SP {
 namespace Pollen {
 class cAssetMetadata_s0061_96c0 {
  public:
-  const wchar_t* GetName();                   // 0x00414e10
-  const wchar_t* GetSummary();                // 0x005508c0
   unsigned GetTagCount();                     // 0x005509b0
 };
 }
@@ -2601,7 +2614,6 @@ struct FixedString8 {
   FixedVectorAllocator mAllocator;  // +0x0c
   FixedString8(const FixedString8& x);   // 0x00618af0
   void assign(const char* b, const char* e);  // 0x0060a2c0
-  void shrink_capacity(unsigned int n);       // 0x006174e0
   void swap(FixedString8& x);                 // 0x0061bc50
   void set_capacity(unsigned int n);          // 0x0061c280
 };
@@ -4063,7 +4075,7 @@ bool cTxDownload::HandleResult(int err, void* a, void* b)
     }
     cAssetDirectory* dir = GetPollinatorDir()->mpAssetDirectory;
     uint32_t* id = (uint32_t*)&scratch;
-    if (dir->GetServerId(&mKey, id, false)) {
+    if (((SP::Pollen::PollinatorAssetDirectory*)dir)->GetServerId((*(EA::ResourceMan::Key const*)(&mKey)), (unsigned __int64*)(id), false)) {
         if (err != 0xb)
             dir->Fn54ed50(id[0], id[1], 0);
         dir->Fn54e7b0(id[0], id[1], 0);
@@ -4604,7 +4616,7 @@ bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
       if (SP_GetSaveArea(0x11ac19d)) {
         mTarget.Set(new ("Pollinator", 0, 0, 0, 0) DownloadTarget());
         ((P_00572620*)&mSession)->assign((O_00572620*)(new ("Pollinator", 0, 0, 0, 0) DownloadSession()));
-        mSession.mp->Bind(mTarget.mp);
+        ((::cBufferedStream*)mSession.mp)->Open((EA::COM::IUnknown32_s005c_b060*)mTarget.mp);
         uint32_t* dst = (uint32_t*)((char*)mTarget.mp + 8);
         dst[0] = mKey[0];
         dst[1] = mKey[1];
@@ -4736,8 +4748,8 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
       string8_s0061_96c0 typeStr;
       string8_s0061_96c0 summaryStr;
       string8_s0061_96c0 nameStr;
-      string8_s0061_96c0::sprintf(&nameStr, "%ls", mpAssetMetadata->GetName());
-      string8_s0061_96c0::sprintf(&summaryStr, "%ls", mpAssetMetadata->GetSummary());
+      string8_s0061_96c0::sprintf(&nameStr, "%ls", ((::EditorObject*)mpAssetMetadata)->GetField78());
+      string8_s0061_96c0::sprintf(&summaryStr, "%ls", ((::PollinatorAssetMetadata_s0055_08c0*)mpAssetMetadata)->GetSummary());
       string8_s0061_96c0::sprintf(&typeStr, "0x%08x", mKey.mType);
 
       if (!stream->AddField("TypeId", typeStr.mpBegin)) {
@@ -5210,7 +5222,7 @@ void FixedString8::set_capacity(unsigned int n)
     mpCapacity = dst + n;
     return;
   }
-  if (n < (unsigned int)(mpEnd - mpBegin)) shrink_capacity(n);
+  if (n < (unsigned int)(mpEnd - mpBegin)) ((::string8*)this)->Resize0(n);
   FixedString8 tmp(*this);
   swap(tmp);
 }

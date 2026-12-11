@@ -55,6 +55,52 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <math.h>
 #include <float.h>
 #include <intrin.h>
+namespace eastl { class allocator; }
+struct O006a3680 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    O006a3680* f(void*);  // 0x006a3680
+};
+struct Property_s006a_36e0 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void* GetValueChar();  // 0x006a36e0
+};
+struct Property_s006a_3710 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void* GetValueWChar();  // 0x006a3710
+};
+struct Property_s006a_3740 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void* GetValueInt8();  // 0x006a3740
+};
+struct Property_s006a_3770 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void* GetValueUInt8();  // 0x006a3770
+};
+struct Property_s006a_37a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void* GetValueInt16();  // 0x006a37a0
+};
+struct Property_s006a_37d0 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void* GetValueUInt16();  // 0x006a37d0
+};
+struct Property_s006a_3800 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void* GetValueInt64();  // 0x006a3800
+};
+struct Property_s006a_3830 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void* GetValueUInt64();  // 0x006a3830
+};
+struct Property_s006a_3860 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void* GetValueDouble();  // 0x006a3860
+};
+struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    V_006a40a0* init(unsigned int, int);  // 0x006a40a0
+};
+struct cIMetaCommand_s0083_c7f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void OnRegister(int, int);  // 0x0083c7f0
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+namespace EA {
+namespace ArgScript {
+class cExpression {  // defined in UTFSpore_Win32/Expression.cpp
+public:
+    void EvalString(char const*&, eastl::basic_string<char, eastl::allocator>*);  // 0x0083dc00
+}; } }
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
@@ -208,7 +254,6 @@ public:
     void* mParser;      // +4
     int   mRefCount;    // +8
     int   mState;       // +0xc
-    void OnRegister(void* parser, int b);   // 0x0083c7f0
 };
 extern "C" void MakeCaseInsensitiveChars(const char* src, void* dst) throw(...);   // 0x00840cc0
 extern "C" void SprintfAppend(eastl::string8* out, const char* fmt, ...) throw(...);  // 0x00840c70
@@ -260,7 +305,6 @@ struct VecC {
 struct Vec8 {
     void* begin; void* end; void* cap;
     Vec8* Init(unsigned n, const float* value);
-    void* Alloc(unsigned n, const void* x);   // 0x006a40a0 (external)
 };
 struct E208 { int32_t a; int32_t b; int16_t c; char rest[0x1fe]; };
 struct E12 { uint32_t x, y, z; };
@@ -295,7 +339,6 @@ struct VecU32 {
     VecU32* Init(unsigned n, const void* alloc);
     void Alloc(unsigned n, const void* alloc);   // 0x004aa350
     void Resize(uint32_t n);                     // 0x004cd3c0
-    void DoInsertValue(uint32_t* pos, const uint32_t* value);  // 0x004558a0
 };
 
 struct Flags96 {
@@ -459,7 +502,6 @@ struct VariantLocal {
     VariantLocal& operator=(const rw::math::fpu::Vector3Template<float, 0>& v); // 0x006a3570
     VariantLocal& operator=(const rw::math::fpu::Vector4Template<float, 0>& v); // 0x006a35e0
     VariantLocal& AssignRGB(const rw::math::fpu::Vector3Template<float, 0>& v); // 0x006a3610
-    VariantLocal& AssignRGBA(const rw::math::fpu::Vector4Template<float, 0>& v); // 0x006a3680
     VariantLocal& operator=(const cSPTransform& v);             // 0x006a3fa0
     VariantLocal& AssignBBox(const cSPBoundingBox& v);          // 0x00478300
     VariantLocal& operator=(const cSPBoundingBox& v)
@@ -590,15 +632,6 @@ public:
     uint16_t mnType;       // +12
 
     bool* GetValueBool();                 // 0x004e42a0
-    char* GetValueChar();                 // 0x006a36e0
-    wchar_t* GetValueWChar();             // 0x006a3710
-    int8_t* GetValueInt8();               // 0x006a3740
-    uint8_t* GetValueUInt8();             // 0x006a3770
-    int16_t* GetValueInt16();             // 0x006a37a0
-    uint16_t* GetValueUInt16();           // 0x006a37d0
-    int64_t* GetValueInt64();             // 0x006a3800
-    uint64_t* GetValueUInt64();           // 0x006a3830
-    double* GetValueDouble();             // 0x006a3860
     String8Local* GetValueString8();      // 0x0060ebf0
     String16Local* GetValueString16();    // 0x0068a4f0
     Key* GetValueKey();                   // 0x006a1030
@@ -1112,7 +1145,7 @@ VariantLocal& VariantLocal::SetVec32(const void* p)
 void cCommandStateA::OnRegister(void* parser, int b)
 {
     mCmd = b ? b - 0x10 : 0;
-    ((EA::ArgScript::cIMetaCommand*)this)->OnRegister(parser, b);
+    ((::cIMetaCommand_s0083_c7f0*)this)->OnRegister((int)(parser), b);
 }
 
 // @ 0x006a38f0
@@ -1317,14 +1350,13 @@ struct EmptyStr16 {
 };
 struct ArgParserView {
     void Tag(void* a, int tag);              // 0x0083d240
-    void EvalString(void* a, void* out);     // 0x0083dc00
 };
 // @ 0x006a4190
 unsigned int __stdcall FUN_006a4190(void* a, ArgParserView* p)
 {
     EmptyStr16 s;
     p->Tag(a, 0x28);
-    p->EvalString(a, &s);
+    ((EA::ArgScript::cExpression*)p)->EvalString((*(char const**)(a)), (eastl::basic_string<char, eastl::allocator>*)(&s));
     p->Tag(a, 0x29);
     return EA::Hash::FNV1_String8(s.mpBegin, 0x811c9dc5u, 1);
 }
@@ -1520,7 +1552,7 @@ VecC* VecC::Init(unsigned n, const void* alloc)
 // @ 0x006a4600
 Vec8* Vec8::Init(unsigned n, const float* value)
 {
-    Alloc(n, value);
+    ((::V_006a40a0*)this)->init(n, (int)(value));
     char* p = (char*)begin;
     float v[2];
     unsigned cnt = n;
@@ -1835,7 +1867,6 @@ Vec10s* Vec10s::Init(unsigned n, const void* value)
 // @ 0x006a5ea0
 struct Fill38Matrix {
     float m[9];
-    void Assign(const float* src);  // 0x0041cb40
 };
 struct Fill38 {
     uint16_t     mZero0;
@@ -1854,7 +1885,7 @@ Vec38b* Vec38b::Init(unsigned n, const void* volatile value)
     tmp.mPosition.y = kDefaultVector3.y;
     tmp.mPosition.z = kDefaultVector3.z;
     tmp.mOne = g_one;
-    tmp.mMatrix.Assign(g_zeroMatrix3);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&tmp.mMatrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_zeroMatrix3)));
     void* b = begin;
     UninitFillN56(b, n, &tmp, value);
     end = (char*)begin + n * 0x38;
@@ -2053,7 +2084,7 @@ bool ParseVariantValue(uint32_t type, cFormatParser* parser, int count, const ch
         return true;
     case 0x34:
         CheckArgCount(count, 1, 1);
-        out->AssignRGBA(parser->ParseColorRGBA(args[0]));
+        ((::O006a3680*)out)->f((void*)&(parser->ParseColorRGBA(args[0])));
         return true;
     case 0x38: {
         CheckArgCount(count, 1, 3);
@@ -2491,18 +2522,18 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
         if (*prop->GetValueBool()) out->assign("true");
         else out->assign("false");
         return;
-    case 0x02: out->sprintf("%c", (int)*prop->GetValueChar()); return;
-    case 0x03: out->sprintf("%lc", (unsigned int)(uint16_t)*prop->GetValueWChar()); return;
-    case 0x05: out->sprintf("%d", (int)*prop->GetValueInt8()); return;
-    case 0x06: out->sprintf("%d", (unsigned int)*prop->GetValueUInt8()); return;
-    case 0x07: out->sprintf("%d", (int)*prop->GetValueInt16()); return;
-    case 0x08: out->sprintf("%d", (unsigned int)*prop->GetValueUInt16()); return;
+    case 0x02: out->sprintf("%c", (int)*((char*)((::Property_s006a_36e0*)prop)->GetValueChar())); return;
+    case 0x03: out->sprintf("%lc", (unsigned int)(uint16_t)*((wchar_t*)((::Property_s006a_3710*)prop)->GetValueWChar())); return;
+    case 0x05: out->sprintf("%d", (int)*((int8_t*)((::Property_s006a_3740*)prop)->GetValueInt8())); return;
+    case 0x06: out->sprintf("%d", (unsigned int)*((uint8_t*)((::Property_s006a_3770*)prop)->GetValueUInt8())); return;
+    case 0x07: out->sprintf("%d", (int)*((int16_t*)((::Property_s006a_37a0*)prop)->GetValueInt16())); return;
+    case 0x08: out->sprintf("%d", (unsigned int)*((uint16_t*)((::Property_s006a_37d0*)prop)->GetValueUInt16())); return;
     case 0x09: out->sprintf("%d", *((EA::Variant*)prop)->GetInt()); return;
     case 0x0a: out->sprintf("%d", *((EA::Variant*)prop)->GetUint32()); return;
-    case 0x0b: out->sprintf("%d", *prop->GetValueInt64()); return;
-    case 0x0c: out->sprintf("%d", *prop->GetValueUInt64()); return;
+    case 0x0b: out->sprintf("%d", *((int64_t*)((::Property_s006a_3800*)prop)->GetValueInt64())); return;
+    case 0x0c: out->sprintf("%d", *((uint64_t*)((::Property_s006a_3830*)prop)->GetValueUInt64())); return;
     case 0x0d: out->sprintf("%f", (double)*((EA::Variant*)prop)->GetFloat()); return;
-    case 0x0e: out->sprintf("%f", *prop->GetValueDouble()); return;
+    case 0x0e: out->sprintf("%f", *((double*)((::Property_s006a_3860*)prop)->GetValueDouble())); return;
     case 0x0f:
     case 0x10:
     case 0x11: out->assign("void"); return;
@@ -3121,7 +3152,7 @@ void cPropertyManagerRetail::RegisterPropertyGroupName(const char* name, unsigne
         if (end)
             *end = id;
     } else {
-        v->DoInsertValue(end, &id);
+        ((::SpUIntVector*)v)->DoInsertValue(end, (*(unsigned int const*)(&id)));
     }
 }
 

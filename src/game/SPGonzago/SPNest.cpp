@@ -27,6 +27,19 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
 struct VObj3;
 struct VSink;
 bool FUN_00c6bce0(VSink*, VObj3**);  // 0x00c6bce0
@@ -66,6 +79,7 @@ namespace eastl { class allocator; }
 void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
 struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
     void FUN_00ac0450();  // 0x00ac0450
+    void FUN_00ac0520();  // 0x00ac0520
 };
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Random {
@@ -168,7 +182,6 @@ bool WriteUint32(void* sink, const void* src, int count, int flags);       // 0x
 }
 }
 struct cSpeciesMgr {
-void* GetProfile(const void* key);              // 0x4df550
 void* GetAvatarProfile();                       // 0x4df420
 };
 u32 gViewerData[3];     // 0x01693e40..0x01693e48
@@ -195,9 +208,7 @@ class ThisStubs
     void A();   // 0x00b18660 cGameData ctor
     void B();   // 0x00c89630 cSpatialObject ctor
     void C();   // 0x00ac03d0 cInteractionTarget ctor
-    void D();   // 0x00ac0520 cInteractionTarget dtor-ish
     void E();   // 0x00c8a420 cSpatialObject dtor-ish
-    void G();   // 0x00ac0450 cInteractionTarget clear
     void I();   // 0x00bbc3f0 TerraformingManager footstep
     bool WriteGameData(void* stream);   // 0x00b18590
     bool WriteSpatial(void* stream);    // 0x00c88a90
@@ -879,7 +890,6 @@ struct Target_s00c6_99a0 {
     int mOwnerId;  // +0xa4
 };
 struct Manager_s00c6_99a0 {
-    Object_s00c6_99a0* GetCurrent();  // 0x00a1ad10
 };
 int IsRegistered_s00c6_99a0(Object_s00c6_99a0* obj);  // 0x00d99500
 extern "C" Manager_s00c6_99a0* DramaManagerInstance() throw(...);          // 0x00d51660
@@ -1212,7 +1222,7 @@ namespace Simulator {
 int CanTarget_s00c6_99a0(Object_s00c6_99a0* obj, Target_s00c6_99a0* target)
 {
     if (IsRegistered_s00c6_99a0(obj) && ((SP::cSPCreatureBase*)obj)->IsAdult() && !obj->mComponent.IsBlocked() &&
-        obj->mOwnerId == target->mOwnerId && DramaManagerInstance()->GetCurrent() != obj)
+        obj->mOwnerId == target->mOwnerId && ((Object_s00c6_99a0*)((SP::cCityData*)DramaManagerInstance())->GetSize()) != obj)
         return 1;
     return 0;
 }
@@ -1438,7 +1448,7 @@ SP::cNest_s00c6_a550::~cNest_s00c6_a550()
     _ReadWriteBarrier();
     if (mpOwner128)
         mpOwner128->Release();
-    ((ThisStubs*)((char*)this + 0x108))->D();         // cInteractionTarget dtor-ish
+    ((::cInteractionTarget*)((char*)this + 0x108))->FUN_00ac0520();         // cInteractionTarget dtor-ish
     ((ThisStubs*)((char*)this + 0x34))->E();          // cSpatialObject dtor-ish
     ((SP::cGameData_s00b1_81d0*)this)->DtorBody();                          // cGameData dtor
 }
@@ -1453,7 +1463,7 @@ void SP::cNest_s00c6_a550::RemoveOwner()
         mpOwner128 = 0;
         o->Release();
     }
-    ((ThisStubs*)((char*)this + 0x108))->G();         // cInteractionTarget clear
+    ((::cInteractionTarget*)((char*)this + 0x108))->FUN_00ac0450();         // cInteractionTarget clear
     if (mpOwner2c) {
         RefObj* o = mpOwner2c;
         mpOwner2c = 0;
@@ -1545,7 +1555,7 @@ void* SP::cHerd_s00c6_a550::GetProfileForGeneration(unsigned gen)
     if (gen < count) {
         _ReadWriteBarrier();
         const void* key = (const void*)(mEvolvedKeysBegin + gen * 0xc);
-        profile = ((cSpeciesMgr*)FUN_00401090())->GetProfile(key);
+        profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetProfile((*(EA::ResourceMan::Key const*)(key)));
     }
     return profile;
 }
@@ -2184,7 +2194,6 @@ struct IntVec_s00c6_ce30 {
     int* begin;
     int* end;
     int* cap;
-    void InsertSlow(int* pos, const int* value);    // 0x00b96600
     int* erase(int* first, int* last) {
         memmove(first, last, (size_t)((char*)end - (char*)last));
         end -= (last - first);
@@ -2196,7 +2205,7 @@ struct IntVec_s00c6_ce30 {
             int* p = end++;
             if (p) *p = v;
         } else {
-            InsertSlow(end, &v);
+            ((::S96600*)this)->fn((unsigned int*)end, (unsigned int*)&v);
         }
     }
 };

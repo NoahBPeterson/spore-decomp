@@ -29,6 +29,13 @@ extern bool gBiosphere;           // 0x016e06ee
 static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    void FUN_00c70a00(float);  // 0x00c70a00
+    void FUN_00c70a50(float);  // 0x00c70a50
+};
+struct CPlanet {  // defined in SPGonzago/_at_00c71bf0_b.cpp
+    void FUN_00c71da0(float);  // 0x00c71da0
+};
 class cGameData_s00b2_5c30;
 struct cSPPlayerInventory;
 namespace SP { class cSPPaletteItem; }
@@ -217,9 +224,6 @@ struct cPlanet
 {
 	uint32_t pad0[0x13c / 4];
 	cPlanetData* mData;               // +0x13c
-	void SetAtmosphere(float f);      // 0x00c70a00
-	void SetTemperature(float f);     // 0x00c70a50
-	void SetWater(float f);           // 0x00c71da0
 };
 struct cBiomeSub
 {
@@ -383,7 +387,7 @@ void cCommandTerraform::Execute(cArguments* args)
 			cPlanet* planet = GetActivePlanet();
 			if (planet)
 			{
-				planet->SetAtmosphere(f);
+				((::VPlanet*)planet)->FUN_00c70a00(f);
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
@@ -407,7 +411,7 @@ void cCommandTerraform::Execute(cArguments* args)
 			cPlanet* planet = GetActivePlanet();
 			if (planet)
 			{
-				planet->SetTemperature(f);
+				((::VPlanet*)planet)->FUN_00c70a50(f);
 				if (count > 1)
 				{
 					float extra = mParser->GetFloat(opt[1]);
@@ -425,7 +429,7 @@ void cCommandTerraform::Execute(cArguments* args)
 		float f = mParser->GetFloat(opt[0]);
 		cPlanet* planet = GetActivePlanet();
 		if (planet)
-			planet->SetWater(f);
+			((::CPlanet*)planet)->FUN_00c71da0(f);
 	}
 
 	if (args->HasFlag("stopcheats"))

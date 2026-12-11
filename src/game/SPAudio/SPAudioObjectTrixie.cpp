@@ -7,6 +7,9 @@
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Record.h"
 #include <intrin.h>
+struct XmlReader_s0090_0690 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int Name();  // 0x00900690
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -295,7 +298,6 @@ struct XmlReader {
     void Ctor(int a);                  // 0x00900b30
     void Dtor();                       // 0x00900b70
     int NodeType();                    // 0x00900660
-    const wchar_t* Name();             // 0x00900690
     int AttrCount();                   // 0x009006a0
     const wchar_t* AttrName(int i);    // 0x009006c0
     const wchar_t* AttrValue(int i);   // 0x009006f0
@@ -765,10 +767,10 @@ bool Trixie::ReadTrack(XmlReader* r)
     for (;;) {
         while (r->NodeType() == 1) {
             TrackEntry* entry;
-            if (wcscmp(r->Name(), L"shuffler") == 0) {
+            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"shuffler") == 0) {
                 tr->mShufflers.PushBackDefault();
                 entry = tr->mShufflers.back();
-            } else if (wcscmp(r->Name(), L"rhythm") == 0) {
+            } else if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"rhythm") == 0) {
                 tr->mRythms.PushBackDefault();
                 entry = tr->mRythms.back();
             } else {
@@ -847,7 +849,7 @@ bool Trixie::ReadTrack(XmlReader* r)
             if (!r->Next()) return false;
         }
         if (r->NodeType() == 2) {
-            if (wcscmp(r->Name(), L"track") == 0) { r->Next(); return true; }
+            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"track") == 0) { r->Next(); return true; }
             r->Next();
             continue;
         }
@@ -886,12 +888,12 @@ bool Trixie::Read()
     rd->SetStream(rec->GetStream(), 0);
     ((XmlTextReader*)rd)->NextToken();
     bool result = false;
-    if (rd->NodeType() == 1 && wcscmp(rd->Name(), L"tracks") == 0) {
+    if (rd->NodeType() == 1 && wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)rd)->Name()), L"tracks") == 0) {
         ((XmlTextReader*)rd)->NextToken();
         result = true;
         for (;;) {
             if (rd->NodeType() == 1) {
-                if (wcscmp(rd->Name(), L"track") != 0) { result = false; break; }
+                if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)rd)->Name()), L"track") != 0) { result = false; break; }
                 if (!ReadTrack(rd)) { result = false; break; }
             } else {
                 if (rd->NodeType() == 2) break;

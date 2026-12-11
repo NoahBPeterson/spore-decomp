@@ -17,6 +17,15 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    V_006a40a0* init(unsigned int, int);  // 0x006a40a0
+};
+struct Vec8 {  // defined in SPEngine/_at_007cf310_b.cpp
+    void resize(unsigned int);  // 0x007cf630
+};
+struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
+    void InstallA(char const*, int, int);  // 0x00a6f9c0
+};
 namespace EA { namespace ArgScript { class cArguments; } }
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
     void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
@@ -80,7 +89,6 @@ static void* s_vt_1411f04[1];
 
 struct Matrix3 {
     float m[9];
-    void Assign(const Matrix3& o);   // 0x0041cb40
 };
 
 struct SVec {
@@ -140,7 +148,7 @@ S0D60& S0D60::operator=(const S0D60& o)
     f10 = o.f10;
     f14 = o.f14;
     f18 = o.f18;
-    m1c.Assign(o.m1c);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&m1c)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(o.m1c)));
     f40 = o.f40;
     f44 = o.f44;
     f48 = o.f48;
@@ -215,7 +223,6 @@ struct cGameModelDescription {
 struct RdElem { int32_t a; uint8_t b; uint8_t c; uint8_t m06[2]; };
 struct RdVec {
     RdElem* mpBegin;
-    void Resize(unsigned n);   // 0x007cf630
 };
 
 struct S1140 {
@@ -442,7 +449,6 @@ bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);                // 0
 struct VecOps {
     void InitSplit(unsigned n, void* alloc);        // 0x007d1c60
     void InitCurve(unsigned n, void* alloc);        // 0x007d1c00
-    void InitSplitter(unsigned n, void* alloc);     // 0x006a40a0
     void InitGroup(unsigned n, void* alloc);        // 0x004aa350
 };
 void* VecAssignSplit(void* out, void* a, void* b, void* c, void* d);  // 0x007d0dd0
@@ -768,7 +774,7 @@ void* ReadVec(void* stream, RdVec* vec)
 {
     unsigned count;
     ReadI32_93a780(stream, &count, 1, 0);
-    vec->Resize(count);
+    ((::Vec8*)vec)->resize(count);
     for (unsigned i = 0; i < count; ++i) {
         RdElem* e = &vec->mpBegin[i];
         ReadI32_93a780(stream, &e->a, 1, 0);
@@ -1254,9 +1260,9 @@ cGameModelDescription::cGameModelDescription(const cGameModelDescription* src)
     mGroupID = src->mGroupID;
     mWorldID = src->mWorldID;
     ((Vec20*)&mAnimationCurves)->CopyAnimationCurveVector((const Vec20*)&src->mAnimationCurves);
-    ((VecOps*)&mModelSplitters)->InitSplitter(
+    ((::V_006a40a0*)&mModelSplitters)->init(
         (unsigned)((SplitModelRef*)src->mModelSplitters.mpEnd - (SplitModelRef*)src->mModelSplitters.mpBegin),
-        (void*)&src->mModelSplitters.mAlloc1);
+        (int)((void*)&src->mModelSplitters.mAlloc1));
     {
         void* tmp = 0;
         VecAssignSplitter(&tmp, src->mModelSplitters.mpBegin, src->mModelSplitters.mpEnd,
@@ -1368,14 +1374,14 @@ template <> void ModelVec<SplitCtrl>::DoInsertValues(SplitCtrl* pos, unsigned n,
     mpCapacity = newData + newCap;
 }
 
-struct GMDescInstaller { void InstallA(const char* name, int index, cGameModelDescription* d); };  // 0x00a6f9c0
+struct GMDescInstaller { };  // 0x00a6f9c0
 
 // @ 0x007d2ee0
 void cGameModelEffectCommand::OnEndBlock(char b)
 {
     if (b == 0) {
         cGameModelDescription* s = new ("Swarm", 0, 0, 0, 0) cGameModelDescription(&mGameModelState.mDesc);
-        ((GMDescInstaller*)mField30)->InstallA(mDescName.mpBegin, 0x25, s);
+        ((::DescInstaller*)mField30)->InstallA(mDescName.mpBegin, 0x25, (int)(s));
     }
     if (mDescName.mpBegin != mDescName.mpEnd) {
         *mDescName.mpBegin = 0;

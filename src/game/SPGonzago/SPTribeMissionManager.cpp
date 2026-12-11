@@ -114,7 +114,6 @@ struct MissionMgrBase {
 struct cVarListSerializer {
     char mData[0xa14];
     void Ctor(void* obj, void* list, unsigned int sig);     // 0x692f90 (ret 0xc)
-    bool Serialize(void* stream);                           // 0x692900
     bool Read(void* stream);                                // 0x693e10
 };
 void          WriteUint32(void* s, void* p, int a, int b);   // 0x0093aa70
@@ -230,7 +229,7 @@ unsigned char TM::WriteTribe(void* stream)
     cVarListSerializer ser;
     ser.Ctor((char*)this - 8, &gTribeToTribeMissionVarInfo, 0x1a80d26);
     if (b) {
-        if (ser.Serialize(stream))
+        if (((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(stream))))
             return 1;
     }
     return 0;

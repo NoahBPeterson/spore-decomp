@@ -56,6 +56,13 @@ using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPPlayModeUI_s0063_4af0 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    void FUN_00634af0();  // 0x00634af0
+};
+namespace SP {
+struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
+    void AutoTest(unsigned int, int);  // 0x00676e90
+}; }
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
@@ -88,6 +95,7 @@ struct UI_s00f0_31a0 {  // defined in SPEditors/_at_00f00000.cpp
     void f03e20();  // 0x00f03e20
     void f03e40();  // 0x00f03e40
     void f03fa0();  // 0x00f03fa0
+    void f040e0(int);  // 0x00f040e0
 };
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void ShowEditor();  // 0x00635380
@@ -220,7 +228,6 @@ public:
 class cSPUILayout_s0063_aa90 {
 public:
     ~cSPUILayout_s0063_aa90();                                                     // 0x00811FE0
-    bool Init(const uint32_t* key, bool a, uint32_t b);                 // 0x008120D0
     void Shutdown(bool b);                                              // 0x00811AD0
     uint32_t pad[6];
 };
@@ -230,7 +237,6 @@ class cSPPlayModeUI {
 public:
     void SetUIGroupVisible(uint32_t id, bool visible);                  // 0x00635760
     bool SendVideoURLInfoToServer();                                    // 0x00637C90
-    void FUN_00634af0();                                                // 0x00634AF0
     void FUN_00636320(bool v);                                          // 0x00636320
     public: void EnablePhotoViewerButton(bool);  // 0x00636320
     public: void HideMovieSavedDialogCustom();  // 0x006364a0
@@ -1026,7 +1032,7 @@ struct cStrObj { char pad[0xc]; const char* mStr; };
 struct cMsg { uint32_t f00, f04, f08, f0c, f10, f14, f18, f1c, f20; };
 extern char gKey15247e0_s0063_caf0[12], gKey15247ec_s0063_caf0[12];
 void __cdecl CalloutMessageBox(void* where, const void* key);        // 0x00809DB0
-struct CAch { void AutoTest_00676e90(uint32_t id, int n); };         // 0x00676E90
+struct CAch { };         // 0x00676E90
 extern "C" CAch* GetController_00675250() throw(...);                              // 0x00675250 (returns the global; no arguments)
 struct cAppPropsX { char pad[0x3c]; struct { char pad[0x118]; int f118; }* p3c; };
 struct WStr16 {
@@ -2010,7 +2016,6 @@ struct cSPUILayout_s00f0_4140 {
     void Release() { mpVtbl->Release(this); }
     IWindow_s00f0_4140* FindWindowByID(uint32_t id, bool recurse);                        // 0x008105B0
     void     Shutdown(uint32_t a);                                            // 0x00811AD0
-    bool     Init(const EA::ResourceMan::Key_s00f0_4140& key, bool b, uint32_t c);       // 0x008120D0
     bool     SetParentWin(IWindow_s00f0_4140* w, bool b, uint32_t c);                    // 0x008121B0
 };
 struct Property;
@@ -2158,7 +2163,6 @@ struct cScenarioYouTube {
     char mPadFa[6];
     char mStopwatch[0x28];     // +0x100 EA::LimitStopwatch
 
-    void  FUN_00f040e0(const eastl::string_s00f0_4140* s);   // 0x00f040e0
     void  FUN_00f04140(const eastl::string_s00f0_4140* s);
     void  FUN_00f041a0();
     void  FUN_00f043d0();
@@ -2449,7 +2453,6 @@ struct WStr {                   // SP::WString, 16 bytes (eastl string + allocat
     unsigned int   mAllocator;  // +0x0c
     void append(const wchar_t* s);              // 0x005c3d90
     void DeallocateSelf();                      // 0x00933960
-    void F_0057cb60(const WStr& src);           // 0x0057cb60  operator=
 };
 struct CharStr {                // eastl::basic_string<char>, 12 bytes
     char* mBegin;
@@ -2579,7 +2582,7 @@ bool cDialog2::Init()
     key[0] = 0x834b03af;
     key[1] = 0x510a95b;
     key[2] = 0x40464100;
-    if (mLayout.Init(key, true, 0x5b598fa)) {
+    if (((::cSPUILayout*)&mLayout)->Init((*(EA::ResourceMan::Key const*)(key)), true, 0x5b598fa)) {
         IWindow* w = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x431e538, true));
         if (w) {
             w->AddWinProc(this);
@@ -2678,7 +2681,7 @@ void cSPPlayModeSubModeMovie::CheckServer()
 {
     cString s;
     if (!mUI->SendVideoURLInfoToServer()) {
-        mUI->FUN_00634af0();
+        ((::cSPPlayModeUI_s0063_4af0*)mUI)->FUN_00634af0();
         ((cUIHints*)GetYTMgr())->SetEnabled(false, true);
         FUN_00809db0(g152481c, (void const*)g15247f8);
         mState = 0xa;
@@ -3338,7 +3341,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             mStatusMsg.sprintf("%s", ((cStrObj*)msg->f18)->mStr);
         }
         if (((cAppPropsX*)gAppProperties_s0063_caf0)->p3c->f118 == 0)
-            GetController_00675250()->AutoTest_00676e90(0xb4c2a66b, 1);
+            ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xb4c2a66b, 1);
         mb2310 = true;
         return true;
     }
@@ -3974,7 +3977,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     key.mType = 0x784e37b4;
     key.mName = 0x510a95b;
     key.mInstance = 0x40464100;
-    mLayout->Init(key, false, 0x5b598fa);
+    ((::cSPUILayout*)mLayout)->Init((*(EA::ResourceMan::Key const*)&(key)), false, 0x5b598fa);
 
     cSPUILayout_s00f0_4140* lay = layout;
     ((cSPUILayout*)lay)->SetParentWin((EA::UTFWin::IWindow*)(lay->FindWindowByID(0xffffffff, true)), true, 0x5b598fa);
@@ -4025,7 +4028,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     }
 
     FUN_00f043d0();
-    FUN_00f040e0(&mStr8c);
+    ((::UI_s00f0_31a0*)this)->f040e0((int)(&mStr8c));
     FUN_00f04140(&mStr9c);
 
     bool bPrompt = GetYTPrompt();
@@ -4934,7 +4937,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         F_0041e050(&url, (const wchar_t*)0x13f5c04,
                    (const wchar_t*)((SubMsg*)msg->m10.p)->m0c);
         if (!F_0063d170(&url, &m_a4))
-            m_a4.F_0057cb60(url);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&m_a4)->assign((*(eastl::basic_string<wchar_t, eastl::allocator> const*)&(url)));
         g_015f7cf4->m30 = m_a4.mBegin;
         ((WideStr*)&url)->DeallocateSelf();
         m_bc = true;

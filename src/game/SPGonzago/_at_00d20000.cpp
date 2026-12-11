@@ -19,6 +19,7 @@ using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+class cTool;
 namespace SP { class cTerrainSphere; }
 namespace SP {
 struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
@@ -97,7 +98,7 @@ struct AbilityCreature {
     int            FUN_00c22dc0();             // 0x00c22dc0
 };
 struct cTribe {
-    int   GetToolOfType(int type);             // 0x00c8f6e0
+    cTool* GetToolOfType(int);             // 0x00c8f6e0
 };
 typedef void         (__thiscall *TerrainCursorGetObjectsVfn)(void*, SpatialVec*);  // 0x00b30d70 result vftable slot 0x5c
 typedef void*        (__thiscall *SpatialCastVfn)(void*, unsigned);                 // cSpatialObject vftable slot 0xb8

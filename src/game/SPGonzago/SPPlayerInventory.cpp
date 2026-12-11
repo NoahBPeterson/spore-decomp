@@ -34,6 +34,18 @@ extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);               // SP
 #include <string.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct FieldVec;
+struct O_00c70110;
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+};
+struct P_00c70110 {  // defined in SPGonzago/SmallFunctions.cpp
+    P_00c70110& assign(O_00c70110*);  // 0x00c70110
+};
+struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    int GetFields(FieldVec&);  // 0x00695960
+};
 struct VObj3;
 struct VSink;
 bool FUN_00c87630(VSink*, VObj3**);  // 0x00c87630
@@ -88,7 +100,6 @@ struct cVarListSerializer
     u32  mData[0xa14 / 4];                          // +0x000
     void Ctor(void* inst, void* dat, int tag);      // 0x692f90
     char Serialize(void* stream);                   // 0x692900
-    int  GetFields(void* fieldVec);                 // 0x695960
 };
 struct VecPtr { void* mBegin; void* mEnd; void* mCap; };   // 0x5c7f10
 struct ToolObj                                     // ref-counted tool instance
@@ -256,7 +267,6 @@ struct cFillEntry {                     // 12-byte FillEntry
 };
 struct cFillVec {                       // SpVector<FillEntry> at +0x74
     void* mBegin; void* mEnd; void* mCap;
-    void push_back(const cFillEntry& v);    // 0x004e19a0
 };
 struct cSSO {                           // sp_vector-like SSO container returned by v28(id)
     void* mpHeapBegin;                  // +0x00  (also the SSO storage base)
@@ -273,7 +283,7 @@ struct cEventLog {
 struct cVecElem { u8 pad00[0x1c]; u32 m1c; u32 m20; };
 struct cVec { u8 pad00[0x0c]; cVecElem* mpElems; void resize(u32 n); };  // IntVector
 struct cSimGame { void* FUN_01005180(u32 n); };                     // 0x01005180
-struct cToolSetObj { void Assign(void* src); };                     // 0x00c70110
+struct cToolSetObj { };                     // 0x00c70110
 struct cObj508 {
 virtual void a00();
 virtual void a04();
@@ -657,12 +667,12 @@ int __fastcall WriteAsText(GameData* ecx_this, void* edx, void* host)
 
     cVarListSerializer s1;
     s1.Ctor(ecx_this, (void*)kSpaceInventorySerializerList, 0x1a80d26);
-    int b = s1.GetFields(host);
+    int b = ((::VarListSerializer*)&s1)->GetFields((*(FieldVec*)(host)));
     int ab = a + b;
 
     cVarListSerializer s2;
     s2.Ctor(ecx_this, (void*)g_15b5ed8_s00ff_3190, 0x1a80d26);
-    int c = s2.GetFields(host);
+    int c = ((::VarListSerializer*)&s2)->GetFields((*(FieldVec*)(host)));
 
     return c + ab;
 }
@@ -962,13 +972,13 @@ u8 cSPPlayerInventory::AddToInventory(void* item_, u32 a, bool flag)
             cPlayerInventory* inv = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)ufo)->GetPlayerInventory());
             if (inv != 0) {
                 void* src = inv->m508.a08();
-                ((cToolSetObj*)((u8*)tool + 0x114))->Assign(src);
+                ((::P_00c70110*)((u8*)tool + 0x114))->assign((O_00c70110*)src);
             }
         }
         if (flag && found != 0) {
             if (mTool8c.mp == found) FUN_00ff4470(tool);
             item->m24 = found->m24;
-            mFillStack.push_back(*(cFillEntry*)found->v18());
+            ((::TripleVector_004e19a0*)&mFillStack)->push_back((*(Triple_004e19a0 const*)&(*(cFillEntry*)found->v18())));
             ((cSpaceInvBase*)this)->w78(found);
         }
     }

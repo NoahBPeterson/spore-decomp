@@ -32,6 +32,9 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
 namespace SP { class cTerrainSphere; }
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
@@ -312,11 +315,9 @@ extern "C" void* __stdcall StarManagerTake(void* cities);        // 0x00b3d2a0
 typedef unsigned int   u32;
 struct RefObj { virtual void AddRef(); virtual void Release(); };
 struct StarRecord : RefObj {
-    int __thiscall GetAvatar();                  // 0xb1fdb0
 };
 struct Noun {
     void* __thiscall GetCities();                // 0x5c65e0
-    int  __thiscall GetAvatar();                 // 0xb1fdb0
     int  __thiscall GetType();                   // 0xbb9ae0
 };
 struct Filter {                                  // argument of GetStarRecords
@@ -336,7 +337,6 @@ struct StarSearchCriteria {                      // tStarSearchCriteria
 struct StarMgr {
     void __thiscall GetStarRecords(void* cities, Filter* f, PtrVec* out);   // 0xbb1080
     void __thiscall GetStarRecords_00bb1080(void* pos, StarSearchCriteria* c, PtrVec* out);   // 0x00bb1080
-    void* __thiscall GetEmpireByID_00ba9370(u32 id);                         // 0x00ba9370
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
@@ -344,7 +344,6 @@ struct RelMgr {
 };
 RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
-    bool __thiscall Check();                     // 0xc77410
 };
 struct NounMgr {
 };
@@ -637,11 +636,11 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     int n = (int)(recs.e - recs.b);
     for (int i = 0; i < n; i++) {
         StarRecord* r = recs.b[i];
-        if (r->GetAvatar() == emp) {
+        if (((int)((SP::cGameNounManager*)r)->GetAvatar()) == emp) {
             acc[0] += 0.5f;
-        } else if (((RelBook*)RelationshipManager())->A1f20(emp, r->GetAvatar())) {
+        } else if (((RelBook*)RelationshipManager())->A1f20(emp, ((int)((SP::cGameNounManager*)r)->GetAvatar()))) {
             acc[1] += 0.5f;
-        } else if (RelationshipManager()->Rel2(emp, r->GetAvatar())) {
+        } else if (RelationshipManager()->Rel2(emp, ((int)((SP::cGameNounManager*)r)->GetAvatar()))) {
             acc[3] += 0.5f;
         } else {
             acc[2] += 0.5f;
@@ -653,7 +652,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     one = 1.0f; f[1] = MinRef(acc[1], one);
     one = 1.0f; f[2] = MinRef(acc[2], one);
     one = 1.0f; f[3] = MinRef(acc[3], one);
-    int owner = item->GetAvatar();
+    int owner = ((int)((SP::cGameNounManager*)item)->GetAvatar());
     int player = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
     bool isPlayer = (owner == player);
     if (owner == -1 || owner == emp) {
@@ -684,7 +683,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         } else {
             bool go = true;
             if (isPlayer) {
-                if (!((TerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Check()) go = false;
+                if (!((::cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) go = false;
                 else {
                     int kind = gSimUniverse->EmpireKind(pl->empire);
                     if (kind < 2 || kind > 3) go = false;
@@ -862,8 +861,8 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         int count = (int)(recs.e - recs.b);
         for (int i = 0; i < count; ++i) {
             StarRecord* record = recs.b[i];
-            int avatar = record->GetAvatar();
-            void* empire = StarManager()->GetEmpireByID_00ba9370(avatar);
+            int avatar = ((int)((SP::cGameNounManager*)record)->GetAvatar());
+            void* empire = ((void*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(avatar));
             void* playerEmpire = GetPlayerEmpire();
             if (avatar != *(int*)((char*)playerEmpire + 0x84) &&
                 (((Noun_s00c8_7040*)record)->GetItemInstanceID() & 0x100) == 0 &&

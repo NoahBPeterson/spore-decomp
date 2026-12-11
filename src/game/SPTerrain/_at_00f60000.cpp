@@ -16,6 +16,10 @@ extern "C" const uint8_t g_swizzle[16];                    // 0x01491464
 #include <new>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct BoundsVec3;
+struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
+    void Extend(BoundsVec3 const&);  // 0x0041bd50
+};
 void TerraSmooth(float*, int*, float*);  // 0x00fc2c70
 double RandomRange(float, float);  // 0x007d45d0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -291,7 +295,6 @@ struct BoundingBox {
                     hi(-FLT_MAX, -FLT_MAX, -FLT_MAX) {}
     explicit BoundingBox(const Vector3& p) : lo(p), hi(p) {}
     bool IsEmpty() const { return lo.x > hi.x; }
-    void Extend(const Vector3& p);              // 0x0041bd50 (out of line)
     __forceinline void ExtendInline(const Vector3& p)       // same body, inlined in the clip loop
     {
         if (IsEmpty()) {
@@ -730,9 +733,9 @@ void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, fl
         for (int i = 0; i < 4; ++i)
             pts[i] = Vector3(u[i] * w, v[i] * h, 0.0f);
         BoundingBox box(Vector3(u[1], v[1], 0.0f));
-        box.Extend(Vector3(u[0], v[0], 0.0f));
-        box.Extend(Vector3(u[3], v[3], 0.0f));
-        box.Extend(Vector3(u[2], v[2], 0.0f));
+        ((::BoundsBox*)&box)->Extend((*(BoundsVec3 const*)&(Vector3(u[0], v[0], 0.0f))));
+        ((::BoundsBox*)&box)->Extend((*(BoundsVec3 const*)&(Vector3(u[3], v[3], 0.0f))));
+        ((::BoundsBox*)&box)->Extend((*(BoundsVec3 const*)&(Vector3(u[2], v[2], 0.0f))));
         FaceRect* r = &rects[face1];
         r->minU = box.lo.x;
         r->minV = box.lo.y;

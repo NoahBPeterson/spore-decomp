@@ -30,6 +30,12 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    float FUN_00c70a20();  // 0x00c70a20
+};
+struct S_00c8b770 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Get();  // 0x00c8b770
+};
 struct Owner;
 struct Src;
 void FUN_00ad48b0(Owner*, Src*);  // 0x00ad48b0
@@ -255,7 +261,6 @@ struct View {                                   // helper subject of FUN_0103468
     bool FUN_c71540();                          // 0x00c71540
 };
 struct TerraformSource {                        // object returned by FUN_01021260()
-    float FUN_c70a20();                         // 0x00c70a20
 };
 struct IfaceBank {                              // interface bank used by FUN_01034950's subject
     uint8_t  mPad00[0x60];
@@ -291,7 +296,6 @@ struct cSolarSystem {                           // SP::cSolarSystem (partial vie
     void FUN_c86390(float value);               // 0x00c86390
 };
 struct cStarS {
-    cSolarSystem* GetSolarSystem();             // 0x00c8b770 SP::cStar::GetSolarSystem
     char FUN_00c8b800();                        // 0x00c8b800
 };
 #define G_PARTICLE_RADIUS ((*(float*)0x015b7730))
@@ -481,7 +485,7 @@ void Behavior::FUN_01034880()
     if (GetUniverseContext() != 0) {
         return;
     }
-    if (SP::GetTerraformPlanetType(((TerraformSource*)FUN_01021260())->FUN_c70a20()) == 4) {
+    if (SP::GetTerraformPlanetType(((::VPlanet*)FUN_01021260())->FUN_00c70a20()) == 4) {
         mIface60->pv3(1);
         if (SP::GetCurrentGameMode() == 0x1654c10) {
             if (mIface68->pv4()) {
@@ -511,7 +515,7 @@ void Behavior::FUN_01034880()
 void Behavior::FUN_01034b90(void* star)
 {
     IfaceBank* self = (IfaceBank*)this;
-    cSolarSystem* sys = ((cStarS*)star)->GetSolarSystem();
+    cSolarSystem* sys = ((cSolarSystem*)((::S_00c8b770*)star)->Get());
     if (sys == 0) {
         return;
     }

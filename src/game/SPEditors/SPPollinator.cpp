@@ -33,6 +33,17 @@
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { namespace Pollen { struct PollEvent; } }
+namespace SP {
+namespace Pollen {
+struct cPollinatorJobHost {  // defined in SPEditors/_at_00610000.cpp
+    bool QueueEvent(void*, SP::Pollen::PollEvent*);  // 0x0061fdb0
+    bool QueueEvent4(void*, void*, void*, SP::Pollen::PollEvent*);  // 0x0061fee0
+}; } }
+struct cFeedManager {  // defined in SPEditors/_at_00610000.cpp
+    void Init();  // 0x0061faf0
+};
 namespace SP { struct KeyModePair; }
 struct S_005507a0 {  // defined in SPBake/SmallFunctions.cpp
     void* f();  // 0x005507a0
@@ -51,6 +62,7 @@ struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirecto
     unsigned __int64 GetAuthorB(unsigned int);  // 0x0054e9a0
     void PurgePendingAssets();  // 0x005502b0
     bool PurgeAssetById(unsigned __int64, bool);  // 0x0054ed50
+    bool GetServerId(EA::ResourceMan::Key const&, unsigned __int64*, bool) const;  // 0x0054e530
 }; } }
 struct VecBits {  // defined in SPGonzago/_at_00470000.cpp
     void reserve(unsigned int);  // 0x004756f0
@@ -917,7 +929,6 @@ class cAssetDirectory_s0061_2270 { public:
     void Flush();  // 0x0054efb0
     bool GetLocalKey(u64 serverId, EA::ResourceMan::Key* pKey) const;  // 0x0054e460
     bool IsPending(u64 serverId) const;  // 0x0054e740
-    bool GetServerId(const EA::ResourceMan::Key* pKey, u64* pId, bool b);  // 0x0054e530 (ret 0xc)
 };  // namespace Pollen
 }
 }
@@ -1307,8 +1318,6 @@ class cAssetDirectory_s0060_d860 { public:
 }
 namespace SP {
 class cPropertyManager_s0060_d860 { public:
-    void SetProperty(uint32_t id, EA::Variant* v);                              // 0x0061fdb0
-    void SetProperty2(uint32_t id, uint32_t lo, uint32_t hi, EA::Variant* v);   // 0x0061fee0
 };
 }
 namespace SP {
@@ -1650,7 +1659,6 @@ struct cHTTPClient { };          // 0x00943a30
 }
 namespace SP {
 struct cFeedManager {
-    void Init();                                                 // 0x0061faf0
 };
 }
 namespace SP {
@@ -2134,7 +2142,7 @@ void cPollinator::UpdateProperty(uint32_t id, const EA::ResourceMan::Key& key)
         if (serverId != (uint64_t)-1) {
             if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
                 EA::Variant v(serverId);
-                pMgr->SetProperty(id, &v);
+                ((SP::Pollen::cPollinatorJobHost*)pMgr)->QueueEvent((void*)(id), (SP::Pollen::PollEvent*)(&v));
             }
         }
         if (pMetadata) pMetadata->Release();
@@ -2150,7 +2158,7 @@ void cPollinator::UpdateProperty2(uint32_t id, const EA::ResourceMan::Key* key, 
     if (Pollen::GetAssetMetadata(*key, &pMetadata)) {
         EA::U64Pair serverId = *((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
         if ((serverId.hi & serverId.lo) != 0xffffffff) {
-            if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) pMgr->SetProperty2(id, serverId.lo, serverId.hi, v);
+            if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) ((SP::Pollen::cPollinatorJobHost*)pMgr)->QueueEvent4((void*)(id), (void*)(serverId.lo), (void*)(serverId.hi), (SP::Pollen::PollEvent*)(v));
         }
     }
     if (pMetadata) pMetadata->Release();
@@ -2346,7 +2354,7 @@ void cPollinator::UpdateAssetVariant(uint32_t propID, const EA::ResourceMan::Key
                         &tmp, 0xc, 0x18, pIds, 8, 2);   // Variant::Construct(kTypeUint64, kfConstruct | kfCArray, ...)
                     v = tmp;
                 }
-                pMgr->SetProperty(propID, &v);
+                ((SP::Pollen::cPollinatorJobHost*)pMgr)->QueueEvent((void*)(propID), (SP::Pollen::PollEvent*)(&v));
                 if (pIds && ((int*)pIds)[-1] != 0) operator delete[](pIds);
             }
         }
@@ -2938,7 +2946,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         cFeedManager* pFeedManager = EditorModelCache();
         if (pFeedManager) {
             uint32_t i = 0;
-            pFeedManager->Init();
+            ((::cFeedManager*)pFeedManager)->Init();
             while (((SP::Pollen::GuardedFlag*)pFeedManager)->Get() && i++ < 40) {
                 ProcessTransactionQueue();
                 MessageServer_s0061_1860()->Update();
@@ -3174,7 +3182,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
             ((VecBits*)&ids)->reserve(results.size());
             for (uint32_t i = 0; i < results.size(); ++i) {
                 u64 id;
-                if (mpAsssetDirectory->GetServerId(&results.mpBegin[i], &id, false)) ids.push_back(id);
+                if (((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetServerId((*(EA::ResourceMan::Key const*)(&results.mpBegin[i])), &id, false)) ids.push_back(id);
             }
             U64FixedVec20 batch;
             const uint32_t n = (uint32_t)ids.size();

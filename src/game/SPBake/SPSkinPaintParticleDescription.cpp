@@ -22,6 +22,17 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+struct D_00455ae0 {  // defined in SPBake/_at_00455ae0.cpp
+    int FUN_00455ae0(int, int);  // 0x00455ae0
+};
+struct D_00548690 {  // defined in SPBake/_at_00548690.cpp
+    int FUN_00548690(int, int);  // 0x00548690
+};
+namespace EA {
+namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedA(int, int, void*);  // 0x00a6f090
+}; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint16(::EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
@@ -122,7 +133,6 @@ float ParseRangedFloat(ArgScriptParserRetail* parser, const char* text, float lo
 // No generated header exists for cEffectsParser yet.
 class cEffectsParser : public EA::ArgScript::cCommandBase {
 public:
-    cSPSkinPaintParticleDescription* GetInheritedDescription(const char* const* argv, int count, int type); // 0x00a6f090
     void AddDescription(EA::ArgScript::cArguments& args, const char* name, int type, int flags);            // 0x00a6fc30
     void AddComponentDescription(int type, cSPSkinPaintParticleDescription* desc);                          // 0x00a6f9c0
 };
@@ -325,7 +335,6 @@ struct ModifierVector {
     void Resize20(unsigned n);                                              // 0x0053b8a0
     unsigned Size16() const { return static_cast<unsigned>(mpEnd - mpBegin); }
     void InsertFill16(ModifierSlot* position, unsigned count, const ModifierSlot& value); // 0x005375d0
-    void EraseRange16(ModifierSlot* first, ModifierSlot* last);             // 0x00548690
     void Insert16(ModifierSlot* position, unsigned count, const ModifierSlot& value) {
         InsertFill16(position, count, value);
     }
@@ -382,7 +391,6 @@ struct PaintEntryVector {
     uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
     PaintEvalEntry& operator[](uint32_t i) { return mpBegin[i]; }
     void insert(PaintEvalEntry* position, uint32_t n, const PaintEvalEntry& value); // 0x0053cd80
-    void erase(PaintEvalEntry* first, PaintEvalEntry* last);                        // 0x00455ae0
     void Insert20(PaintEvalEntry* position, uint32_t count, const PaintEvalEntry& value) {
         insert(position, count, value);
     }
@@ -720,7 +728,7 @@ void cSPSkinPaintParticleEffectBlockCommand::Parse(EA::ArgScript::cArguments& ar
     mpEvalList = &mpDesc->mEvalList;
 
     if (count > 1) {
-        cSPSkinPaintParticleDescription* inh = mState->GetInheritedDescription(argv, count, 0x26);
+        cSPSkinPaintParticleDescription* inh = ((cSPSkinPaintParticleDescription*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mState)->GetInheritedA((int)(argv), count, (void*)(0x26)));
         if (inh)
             CopyInherited(mpDesc, inh);
     }
@@ -985,7 +993,7 @@ void ModifierVector::Resize16(unsigned n)
         Insert16(mpEnd, n - Size16(), ModifierSlot());
         ResizeStackSlots();
     } else {
-        EraseRange16(mpBegin + n, mpEnd);
+        ((::D_00548690*)this)->FUN_00548690((int)(mpBegin + n), (int)(mpEnd));
     }
 }
 
@@ -1007,7 +1015,7 @@ void ModifierVector::Resize20(unsigned n)
         ((PaintEntryVector*)this)->Insert20(((PaintEntryVector*)this)->mpEnd, n - ((PaintEntryVector*)this)->size(), PaintEvalEntry());
         ResizeStackSlots();
     } else {
-        ((PaintEntryVector*)this)->erase(((PaintEntryVector*)this)->mpBegin + n, ((PaintEntryVector*)this)->mpEnd);
+        ((::D_00455ae0*)this)->FUN_00455ae0((int)(((PaintEntryVector*)this)->mpBegin + n), (int)(((PaintEntryVector*)this)->mpEnd));
     }
 }
 

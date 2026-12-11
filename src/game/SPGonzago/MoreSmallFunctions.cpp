@@ -1,5 +1,32 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+namespace SP { class cSPCreatureAnimal; }
+struct HT68 {  // defined in SPGonzago/_at_00b70000.cpp
+    int eraseKey(unsigned int const*);  // 0x00b76620
+};
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+    void Start();  // 0x00bc30f0
+    unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
+    void Stop();  // 0x00bc3110
+    bool IsRunning() const;  // 0x00feba90
+}; }
+struct cHashTableB {  // defined in SPGonzago/SPPlayer.cpp
+    int Erase(unsigned int const*);  // 0x00c76be0
+};
+namespace SP {
+struct cLocalInputState {  // defined in SPEngine/SPLocalInputState.cpp
+    void Reset();  // 0x00697980
+}; }
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+    void Update(int);  // 0x005c28b0
+}; }
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
 struct K521 { int a, b, c; };
 
 struct U521 { char a, b, c, d; };
@@ -978,9 +1005,9 @@ struct T00b05c30 { void* FUN_00b05c30(void* o, int a); void m2(void* o, int a, B
 void* T00b05c30::FUN_00b05c30(void* o, int a) { m2(o, a, B()); return o; }
 
 // @ 0x00b0f6f0
-struct M_00b0f6f0_00697980 { void FUN_00697980(); };
+struct M_00b0f6f0_00697980 { };
 struct C_00b0f6f0 { char pad[796]; M_00b0f6f0_00697980 m; void FUN_00b0f6f0(); };
-void C_00b0f6f0::FUN_00b0f6f0() { m.FUN_00697980(); }
+void C_00b0f6f0::FUN_00b0f6f0() { ((SP::cLocalInputState*)&m)->Reset(); }
 
 // @ 0x00b19970
 struct T00b19970 { short pad[8]; unsigned short a, b; void Init(int); T00b19970* FUN_00b19970(int x); };
@@ -1451,9 +1478,9 @@ bool FUN_00b74a40(int p0, int p1) { FUN_00b73170(p0, p1); return true; }
 
 // @ 0x00b76ef0
 struct S_00b76ef0 { int b[1]; };
-struct M_00b76ef0_00b76620 { void FUN_00b76620(const S_00b76ef0&); };
+struct M_00b76ef0_00b76620 { };
 struct Mgr_s00b7_6ef0 { char pad[21736]; M_00b76ef0_00b76620 m; void Fn(S_00b76ef0); };
-void Mgr_s00b7_6ef0::Fn(S_00b76ef0 s) { m.FUN_00b76620(s); }
+void Mgr_s00b7_6ef0::Fn(S_00b76ef0 s) { ((::HT68*)&m)->eraseKey((unsigned int const*)&(s)); }
 
 // @ 0x00b7c770
 extern unsigned int g_01688150;
@@ -1604,9 +1631,9 @@ struct cCity_s00be_c830 { char pad[0x268]; float x, y, z; W3 GetPosition(); };
 W3 cCity_s00be_c830::GetPosition() { W3 r = {x, y, z}; return r; }
 
 // @ 0x00bef8c0
-struct M_00bef8c0_00bc3130 { void FUN_00bc3130(); };
+struct M_00bef8c0_00bc3130 { };
 struct cCivNoun_s00be_f8c0 { char pad[264]; M_00bef8c0_00bc3130 m; void Fbef8c0(); };
-void cCivNoun_s00be_f8c0::Fbef8c0() { m.FUN_00bc3130(); }
+void cCivNoun_s00be_f8c0::Fbef8c0() { ((SP::cSPTimer*)&m)->Restart(); }
 
 // @ 0x00befb20
 extern int g_0168cb48;
@@ -1684,14 +1711,14 @@ unsigned int H_00c2f430::f() {
 }
 
 // @ 0x00c30b30
-struct M_00c30b30_00feba90 { void FUN_00feba90(); };
+struct M_00c30b30_00feba90 { };
 struct cEmpire_s00c3_0b30 { char pad[296]; M_00c30b30_00feba90 m; void FUN_00c30b30(); };
-void cEmpire_s00c3_0b30::FUN_00c30b30() { m.FUN_00feba90(); }
+void cEmpire_s00c3_0b30::FUN_00c30b30() { ((SP::cSPTimer*)&m)->IsRunning(); }
 
 // @ 0x00c37260
-struct M_00c37260_00bc3190 { void FUN_00bc3190(); };
+struct M_00c37260_00bc3190 { };
 struct UfoBehaviour_s00c3_7260 { char pad[1976]; M_00c37260_00bc3190 m; void FUN_00c37260(); };
-void UfoBehaviour_s00c3_7260::FUN_00c37260() { m.FUN_00bc3190(); }
+void UfoBehaviour_s00c3_7260::FUN_00c37260() { ((SP::cSPTimer*)&m)->GetElapsedTime(); }
 
 // @ 0x00c373d0
 #pragma pack(push, 1)
@@ -1830,9 +1857,9 @@ struct C_00c41f20 { char pad[0x1e4]; float field; float Get(); };
 float C_00c41f20::Get() { return field; }
 
 // @ 0x00c449c0
-struct M_00c449c0_00bc3130 { void FUN_00bc3130(); };
+struct M_00c449c0_00bc3130 { };
 struct C_00c449c0 { char pad[56]; M_00c449c0_00bc3130 m; void FUN_00c449c0(); };
-void C_00c449c0::FUN_00c449c0() { m.FUN_00bc3130(); }
+void C_00c449c0::FUN_00c449c0() { ((SP::cSPTimer*)&m)->Restart(); }
 
 // @ 0x00c4c2b0
 struct H_00c4c2b0 { unsigned int pad[96]; QObj* p;
@@ -1916,14 +1943,14 @@ struct cSpawner_s00c7_1140 { char pad[316]; M_00c71140_00b8dfe0* p; void RemoveS
 void cSpawner_s00c7_1140::RemoveSpawn() { p->FUN_00b8dfe0(); }
 
 // @ 0x00c75630
-struct M_00c75630_00bc3130 { void FUN_00bc3130(); };
+struct M_00c75630_00bc3130 { };
 struct C_00c75630 { char pad[4696]; M_00c75630_00bc3130 m; void FUN_00c75630(); };
-void C_00c75630::FUN_00c75630() { m.FUN_00bc3130(); }
+void C_00c75630::FUN_00c75630() { ((SP::cSPTimer*)&m)->Restart(); }
 
 // @ 0x00c75640
-struct M_00c75640_00bc3110 { void FUN_00bc3110(); };
+struct M_00c75640_00bc3110 { };
 struct tHost_s00c7_5640 { char pad[4696]; M_00c75640_00bc3110 m; void FUN_00c75640(); };
-void tHost_s00c7_5640::FUN_00c75640() { m.FUN_00bc3110(); }
+void tHost_s00c7_5640::FUN_00c75640() { ((SP::cSPTimer*)&m)->Stop(); }
 
 // @ 0x00c75a80
 extern int g_01694560;
@@ -1931,9 +1958,9 @@ void FUN_00c75a80(S* p) { *p->fn(p) = g_01694560; }
 
 // @ 0x00c77320
 struct S_00c77320 { int b[1]; };
-struct M_00c77320_00c76be0 { void FUN_00c76be0(const S_00c77320&); };
+struct M_00c77320_00c76be0 { };
 struct Sphere_s00c7_7320 { char pad[1688]; M_00c77320_00c76be0 m; void FUN_00c77320(S_00c77320); };
-void Sphere_s00c7_7320::FUN_00c77320(S_00c77320 s) { m.FUN_00c76be0(s); }
+void Sphere_s00c7_7320::FUN_00c77320(S_00c77320 s) { ((::cHashTableB*)&m)->Erase((unsigned int const*)&(s)); }
 
 // @ 0x00c88b60
 void __cdecl FUN_00c88610(int, int);
@@ -1959,19 +1986,19 @@ struct C_00c8b5a0 { char pad[72]; M_00c8b5a0_00bb9ae0* p; void FUN_00c8b5a0(); }
 void C_00c8b5a0::FUN_00c8b5a0() { p->FUN_00bb9ae0(); }
 
 // @ 0x00c8b5b0
-struct M_00c8b5b0_00b1fdb0 { void FUN_00b1fdb0(); };
+struct M_00c8b5b0_00b1fdb0 { };
 struct C_00c8b5b0 { char pad[72]; M_00c8b5b0_00b1fdb0* p; void FUN_00c8b5b0(); };
-void C_00c8b5b0::FUN_00c8b5b0() { p->FUN_00b1fdb0(); }
+void C_00c8b5b0::FUN_00c8b5b0() { ((SP::cGameNounManager*)p)->GetAvatar(); }
 
 // @ 0x00c8e6b0
-struct M_00c8e6b0_00bc3110 { void FUN_00bc3110(); };
+struct M_00c8e6b0_00bc3110 { };
 struct Tribe_s00c8_e6b0 { char pad[1296]; M_00c8e6b0_00bc3110 m; void Func_c8e6b0(); };
-void Tribe_s00c8_e6b0::Func_c8e6b0() { m.FUN_00bc3110(); }
+void Tribe_s00c8_e6b0::Func_c8e6b0() { ((SP::cSPTimer*)&m)->Stop(); }
 
 // @ 0x00c8e6c0
-struct M_00c8e6c0_00bc30f0 { void FUN_00bc30f0(); };
+struct M_00c8e6c0_00bc30f0 { };
 struct TribeTail_s00c8_e6c0 { char pad[1296]; M_00c8e6c0_00bc30f0 m; void Func_c8e6c0(); };
-void TribeTail_s00c8_e6c0::Func_c8e6c0() { m.FUN_00bc30f0(); }
+void TribeTail_s00c8_e6c0::Func_c8e6c0() { ((SP::cSPTimer*)&m)->Start(); }
 
 // @ 0x00c8ead0
 #pragma pack(push, 1)
@@ -1980,14 +2007,14 @@ struct C_00c8ead0 { char pad[0x2c4]; float field; float Get(); };
 float C_00c8ead0::Get() { return field; }
 
 // @ 0x00c9d140
-struct M_00c9d140_00bc3130 { void FUN_00bc3130(); };
+struct M_00c9d140_00bc3130 { };
 struct cTribeTool_s00c9_d140 { char pad[512]; M_00c9d140_00bc3130 m; void Prepare(); };
-void cTribeTool_s00c9_d140::Prepare() { m.FUN_00bc3130(); }
+void cTribeTool_s00c9_d140::Prepare() { ((SP::cSPTimer*)&m)->Restart(); }
 
 // @ 0x00c9d150
-struct M_00c9d150_00bc3110 { void FUN_00bc3110(); };
+struct M_00c9d150_00bc3110 { };
 struct Citizen_s00c9_d150 { char pad[512]; M_00c9d150_00bc3110 m; void FUN_00c9d150(); };
-void Citizen_s00c9_d150::FUN_00c9d150() { m.FUN_00bc3110(); }
+void Citizen_s00c9_d150::FUN_00c9d150() { ((SP::cSPTimer*)&m)->Stop(); }
 
 // @ 0x00c9e940
 void __cdecl CALLEE_00c9e940(void*, void*);
@@ -2027,14 +2054,14 @@ void Opaque_s00ca_75a0::FUN_00ca75a0() {
 }
 
 // @ 0x00cb41b0
-struct M_00cb41b0_00bc3190 { void FUN_00bc3190(); };
+struct M_00cb41b0_00bc3190 { };
 struct cSpatialObject_s00cb_41b0 { char pad[1344]; M_00cb41b0_00bc3190 m; void FUN_00cb41b0(); };
-void cSpatialObject_s00cb_41b0::FUN_00cb41b0() { m.FUN_00bc3190(); }
+void cSpatialObject_s00cb_41b0::FUN_00cb41b0() { ((SP::cSPTimer*)&m)->GetElapsedTime(); }
 
 // @ 0x00cb4340
-struct M_00cb4340_00bc3190 { void FUN_00bc3190(); };
+struct M_00cb4340_00bc3190 { };
 struct cSpatialObject_s00cb_4340 { char pad[1328]; M_00cb4340_00bc3190 m; void FUN_00cb4340(); };
-void cSpatialObject_s00cb_4340::FUN_00cb4340() { m.FUN_00bc3190(); }
+void cSpatialObject_s00cb_4340::FUN_00cb4340() { ((SP::cSPTimer*)&m)->GetElapsedTime(); }
 
 // @ 0x00cb6ea0
 void* FUN_00cb6ea0() {
@@ -2277,9 +2304,9 @@ struct T_00eb7010 { T_00eb7010(void*); char d[780]; };
 void* FUN_00eb7010(void* a) { return new("n", 0, 0u, (const char*)0, 0) T_00eb7010(a); }
 
 // @ 0x00f12680
-struct M_00f12680_005c28b0 { void FUN_005c28b0(int a0); };
+struct M_00f12680_005c28b0 { };
 struct Fns_s00f1_2680 { char pad[24]; M_00f12680_005c28b0* p; void f12680(int a0); };
-void Fns_s00f1_2680::f12680(int a0) { if (p) p->FUN_005c28b0(a0); }
+void Fns_s00f1_2680::f12680(int a0) { if (p) ((SP::cSPPaletteCategoryUI_s005c_1d70*)p)->Update(a0); }
 
 // @ 0x00f12ac0
 struct E_00f12ac0 { virtual ~E_00f12ac0(); int pad[27]; };

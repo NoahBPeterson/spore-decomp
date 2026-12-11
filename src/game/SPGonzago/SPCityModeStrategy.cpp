@@ -25,6 +25,21 @@ extern "C" void Fn_00d3d420() throw(...);
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct V3_;
+namespace EA { namespace ResourceMan { class Key; } }
+struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    int PostTrigger(int, int, int, unsigned int*, int, int);  // 0x00ae0930
+};
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    void FUN_00c71560(unsigned int);  // 0x00c71560
+};
+struct cTerrainSphereHelper_s00cf_6dc0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetSpecies(V3_ const&);  // 0x00cf6dc0
+};
+namespace SP {
+struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
+    void UpdateProperty(unsigned int, EA::ResourceMan::Key const&);  // 0x0060d860
+}; }
 unsigned int FUN_00d004b0();  // 0x00d004b0
 struct VObj;
 void* FUN_00b18e00(VObj*);  // 0x00b18e00
@@ -36,6 +51,7 @@ struct CamInfo {  // defined in SPGonzago/_at_00ad79d0.cpp
 };
 struct SimSingleton {  // defined in SPGonzago/_at_00ae4fd0.cpp
     void ShutdownEntries();  // 0x00ae5930
+    void RemoveEnabledEntries();  // 0x00ae59a0
 };
 struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetVehicleSpecialty();  // 0x00bd81d0
@@ -85,6 +101,7 @@ namespace SP {
 struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     int CountFlags();  // 0x00befab0
     void* GetSpeciesProfile();  // 0x00bef950
+    unsigned char GetFlag484(int);  // 0x00bef970
 }; }
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c73310();  // 0x00c73310
@@ -394,7 +411,6 @@ struct Strat {
 };
 struct Civ {
     void* __thiscall KeyLookup(int);            // 0x00bef980
-    char  __thiscall HasFlag(void*);            // 0x00bef970
     bool  __thiscall DoThing(char flag);        // 0x00bdc4a0
 
     char  padC[0x40];                           // +0x00
@@ -485,7 +501,6 @@ virtual void s05();
 };
 struct Universe {
     void* __thiscall GetPlanet();                      // 0x00c713e0
-    void  __thiscall Erase9(int);                      // 0x00c71560
 };
 struct PropMgr {
 virtual void p00();
@@ -520,7 +535,6 @@ virtual void b11();
     virtual void Clear();                              // slot 0x30
 };
 struct SpeciesProfile {
-    void __thiscall GetUiName(void*);                  // 0x004da330
 };
 struct ModeSub {
 virtual void m00();
@@ -596,7 +610,7 @@ virtual void v23();
 };
 static int CivFlag(void* civ, int key) {
     Civ* c = (Civ*)civ;
-    return c->HasFlag(c->KeyLookup(key));
+    return ((SP::cCivilization_s00be_eb70*)c)->GetFlag484((int)(c->KeyLookup(key)));
 }
 extern "C" TriggerMgr* __cdecl GetTriggerMgr_s00cf_9ba0();               // 0x00b3d4d0
 extern "C" DayStats* __cdecl FUN_00b26930();                  // 0x00b26930
@@ -741,7 +755,7 @@ virtual void v48();
 struct cGameNounManager_s00cf_d3a0 {
     cCity_s00cf_d3a0* GetPlayerCity();                // 0x00b25c30
 };
-struct cTerrainSphereHelper { void SetSpecies(const ResourceKey* key); };   // 0x00cf6dc0
+struct cTerrainSphereHelper { };   // 0x00cf6dc0
 struct cGonzagoModelWorld {
 virtual void v00();
 virtual void v04();
@@ -869,7 +883,6 @@ struct cCameraMessage {
 void* FindNearestReachableCommodity(void* target, int a);   // 0x00dcd720
 struct cMessageManager {
     void PostMessage(uint32_t id, void* msg, int a);     // 0x00ae09b0
-    void PostString(const char* name, int a, int b, int c, int d, int e);   // 0x00ae0930
     uint32_t GetTransitionID(const char* name);          // 0x00ad7db0
 };
 cMessageManager* MessageManager();         // 0x00b3d4d0
@@ -911,7 +924,6 @@ struct cCivUI {
     cCivUIResult* ShowPanel(int id, Vector3 pos);   // 0x00ae37c0
     void FUN_ae3b30(int a, int b);         // 0x00ae3b30
     void UpdateMinimapCityIcon(uint32_t a);   // 0x00ae4ec0
-    void FUN_ae59a0();                     // 0x00ae59a0
 };
 cCivUI* CivUI();                           // 0x00b26930
 struct cHintData;
@@ -919,7 +931,7 @@ struct cHintManager {
     void ShowHint(Vector3 pos, cHintData* data, int a, float ox, float oy, float oz, int b, int c);   // 0x0067aaf0
 };
 cHintManager* GetHintManager();            // 0x0067caf0
-struct cHintsB { void Set(uint32_t id, uint32_t* anchor); };   // 0x0060d860
+struct cHintsB { };   // 0x0060d860
 extern "C" cHintsB* Pollinator_0067cb30() throw(...);                      // 0x0067cb30
 struct cAchievementsController {
     void Trigger(uint32_t id, int a, int b);   // 0x00676ed0
@@ -2331,7 +2343,7 @@ void __cdecl FUN_00cfa410()
         if (SP_GetPropertyAsUint32(holder, 0xe01c9c03, &marker) && marker != 0) {
             FUN_00d1c610((int)marker, 0);
         } else {
-            uni->Erase9(-9);
+            ((::VPlanet*)uni)->FUN_00c71560(-9);
             ((PlanetCls*)uni)->FUN_00c73310();
             ((PlanetCls*)uni)->FUN_00c73330();
             ((StarMgr*)SP::StarManager())->Find(uni, 0);
@@ -2411,7 +2423,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         WStr name;
         name.mpBegin = name.mpEnd = (unsigned short*)&DAT_01667bac;
         name.mpCapacity = (unsigned short*)&DAT_01667bae;
-        ((SpeciesProfile*)cEmpireFUN_00c30c80(empire, 0))->GetUiName(&name);
+        ((SP::cSpeciesProfile*)cEmpireFUN_00c30c80(empire, 0))->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&name)));
         ((cColorSet*)((char*)empire + 0xc))->LoadNames((wstr*)&name);
         unsigned int key = 2;
         void* out = 0;
@@ -2645,9 +2657,9 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
                 locator.mDistance = distance;
                 MessageManager()->PostMessage(0x115fa309, &target, 0);
                 MessageManager()->PostMessage(0x1ad5e415, &locator, 0);
-                MessageManager()->PostString("CVG_Lose", 1, 0, 0, 0, 0);
+                ((::cTriggerMgr*)MessageManager())->PostTrigger((int)("CVG_Lose"), 1, 0, 0, 0, 0);
                 CivUI()->ShowPanel(9, city->mSpatial.GetPosition());
-                Pollinator_0067cb30()->Set(0x5ab74e7a, &((cSpeciesProfile_s00cf_d3a0*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile())->mEffectAnchor);
+                ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0x5ab74e7a, (*(EA::ResourceMan::Key const*)(&((cSpeciesProfile_s00cf_d3a0*)((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile())->mEffectAnchor)));
             }
             GetController_00675250()->Trigger(0xd456d958, 8, 1);
             return false;
@@ -2674,7 +2686,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             if (result->mExitReason == 0x98e03c0d) {
                 mEditorResult = result->mbCancelled ? 0 : result;
                 if (!result->mbCancelled) {
-                    ((cTerrainSphereHelper*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->SetSpecies(&result->mSpeciesKey);
+                    ((::cTerrainSphereHelper_s00cf_6dc0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->SetSpecies((*(V3_ const*)(&result->mSpeciesKey)));
                     ((cBigEditorObject_s00e3_dca0*)SP::Adjectives())->Activate(1, (void const*)kGameCivNoTutorial, 1);
                     if (mbTutorialPending)
                         mbTutorialRequested = true;
@@ -2812,7 +2824,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
         return false;
 
     case 0x5bff9c8:
-        CivUI()->FUN_ae59a0();
+        ((::SimSingleton*)CivUI())->RemoveEnabledEntries();
         return false;
 
     case 0x5dbc31e: {

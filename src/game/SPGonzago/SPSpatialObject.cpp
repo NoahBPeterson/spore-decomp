@@ -20,6 +20,13 @@ extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+struct Transform;
+struct EffectVecDtor_s00c8_95f0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void Destroy();  // 0x00c895f0
+};
+struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
+    void TransformBy(Transform const&);  // 0x00409dd0
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -125,8 +132,8 @@ Vec3 g_vec1695304;   // 0x01695304
 void*         FUN_00b3d3c0(void);                               // 0x00b3d3c0
 struct Mgr { void Fn(void* p); };                               // 0x00b76ef0 (thiscall ret 4)
 void          Matrix3FromQuaternion(Matrix3* m, Quat* q);       // 0x0059c190
-struct Matrix3Shim { float m[9]; void Assign(const Matrix3* src) const; };  // 0x0041cb40
-struct BBoxShim { Vec3 mn; Vec3 mx; void TransformBy(const Transform* t) const; };  // 0x00409dd0
+struct Matrix3Shim { float m[9]; };  // 0x0041cb40
+struct BBoxShim { Vec3 mn; Vec3 mx; };  // 0x00409dd0
 struct cPropertyF {
 };
 void          SPUIHelpers_GetMainWindowArea(float* out);        // 0x00805ea0
@@ -269,7 +276,6 @@ void  __fastcall FUN_00b5f950(void* self, int, void* model);           // 0xb5f9
 struct SpatialBaseDtor {
 };
 struct EffectVecDtor {
-    void Destroy();  // 0x00c895f0
 };
 void __fastcall FUN_00c897e0(void* self, int, void* xf);   // 0xc897e0 local->world
 void __fastcall FUN_00409dd0(void* self, int, void* xf);   // 0x409dd0 box transform
@@ -755,13 +761,13 @@ bool cSO::func7Ch(char a4, float* out)
         ctr.z = (p->mx.z + p->mn.z) * 0.5f;
     } else {
         Transform t;
-        ((Matrix3Shim*)&t.rot)->Assign(&g_mat16952ac);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&t.rot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_mat16952ac)));
         t.pos = g_vec1695248;
         t.flags = 0;
         t.version = 0;
         t.scale = 1.0f;
         LocalToWorldTransform(&t);
-        ((BBoxShim*)&box)->TransformBy(&t);
+        ((::BoundingBox*)&box)->TransformBy((*(Transform const*)(&t)));
         ctr.x = (box.mx.x + box.mn.x) * 0.5f;
         ctr.y = (box.mx.y + box.mn.y) * 0.5f;
         ctr.z = (box.mx.z + box.mn.z) * 0.5f;
@@ -914,7 +920,7 @@ void __fastcall F8a420(Spatial* s)
 {
     s->vt = (void**)g_1473758;
     ((cSO*)s)->funcA4h();
-    ((EffectVecDtor*)((char*)s + 0xc0))->Destroy();
+    ((::EffectVecDtor_s00c8_95f0*)((char*)s + 0xc0))->Destroy();
     if (s->pa0 != 0) {
         void** vt = *(void***)s->pa0;
         ((void(__thiscall*)(int*))vt[4 / 4])(s->pa0);

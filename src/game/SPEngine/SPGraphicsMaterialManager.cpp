@@ -19,6 +19,14 @@
 #include "SP/cMaterialScriptState.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+struct TextureRefPtr;
+namespace EA { namespace IO { class IStream; } }
+struct RefPtrVec {  // defined in SPBake/SPSkinnerPaintRender.cpp
+    void DoInsertValue(TextureRefPtr*, TextureRefPtr const&);  // 0x00425a80
+};
+struct StreamCtx {  // defined in SPEngine/_at_006f0000.cpp
+    bool ReadDecls(EA::IO::IStream*, unsigned int, void*);  // 0x006fd5d0
+};
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
 };
@@ -192,7 +200,6 @@ struct ShaderStateRaw {
 };
 struct FragShaderRaw {
     int Release();                                              // 0x006fd300
-    bool ReadDecls(void* io, uint32_t a, uint32_t version);     // 0x006fd5d0
 };
 struct PtrVecRaw {
     void Shrink(void* first, void* last);                       // 0x0070fa60
@@ -409,18 +416,17 @@ struct HashNodeA { uint8_t mHead[4]; RC3c* mpRef; HashNodeA* mpNext; };
 struct HashNodeB { uint8_t mHead[4]; RC3b* mpRef; HashNodeB* mpNext; };
 
 struct MutexView {
-    int Lock(const void* params);                               // 0x009221b0
     void Construct(int a, int b);                               // 0x009222a0 (EA::Thread::Mutex::Mutex)
     void Destroy();                                             // 0x00922130 (EA::Thread::Mutex::~Mutex)
 };
 struct MutexGuard {
     MutexView* m;
-    MutexGuard(MutexView* mu) : m(mu) { m->Lock(kMutexParams); }
+    MutexGuard(MutexView* mu) : m(mu) { ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(kMutexParams))); }
     ~MutexGuard() { ((EA::Thread::Mutex*)m)->Unlock(); }
 };
 struct MutexLock {
     MutexView* mpMutex;
-    MutexLock(MutexView& m, const void* pTimeout) { mpMutex = &m; mpMutex->Lock(pTimeout); }
+    MutexLock(MutexView& m, const void* pTimeout) { mpMutex = &m; ((EA::Thread::Mutex*)mpMutex)->Lock((*(unsigned int const*)(pTimeout))); }
     ~MutexLock() { ((EA::Thread::Mutex*)mpMutex)->Unlock(); }
 };
 
@@ -479,7 +485,7 @@ struct AutoRef8 {
     AutoRef8(const AutoRef8& x) : mpObject(x.mpObject) {}
     ~AutoRef8() { if (mpObject) mpObject->Release(); }
 };
-struct RefPtrVecGrow { void DoInsertValue(AutoRef8* position, const AutoRef8& value); };
+struct RefPtrVecGrow { };
 struct VecSp {
     AutoRef8* mpBegin;
     AutoRef8* mpEnd;
@@ -1837,7 +1843,7 @@ bool __fastcall cMaterialManager_HasMaterial(void* self, int, int key, unsigned 
     if (flags == 0)
     {
         MutexView* m = (MutexView*)((char*)self + 600);
-        m->Lock((void*)0x0140c860);
+        ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)((void*)0x0140c860)));
         ((HtFind70f690*)((char*)self + 0x174))->find(found, &key);
         int* vec = (int*)((char*)self + 0x174);
         if (found[0] != *(int*)(vec[1] + vec[2] * 4))
@@ -2251,7 +2257,7 @@ void VecSp::push_back()
         ::new (mpEnd++) AutoRef8();
     } else {
         AutoRef8 temp;
-        ((RefPtrVecGrow*)this)->DoInsertValue(mpEnd, temp);
+        ((::RefPtrVec*)this)->DoInsertValue((TextureRefPtr*)(mpEnd), (*(TextureRefPtr const*)&(temp)));
     }
 }
 
@@ -2586,7 +2592,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
         } else {
             obj = *(char**)((char*)it[0] + 4);
         }
-        if (!((FragShaderRaw*)obj)->ReadDecls(io, key[1], version))
+        if (!((::StreamCtx*)obj)->ReadDecls((EA::IO::IStream*)(io), key[1], (void*)(version)))
             ok = 0;
         char** arr = *(char***)instVec;
         char* old = arr[i];
@@ -2913,7 +2919,7 @@ uint8_t* MaterialManagerLookup::GetMaterialInstance(uint32_t key, void* param3)
 // @ 0x00712e10
 uint32_t MaterialManagerImpl::GetIDFromCompiledState(uint32_t state, uint32_t id)
 {
-    mMutex.Lock(gMutexParams);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(gMutexParams)));
     HashIter it;
     mCompiledStateToIDMap.find(&it, &state);
     uint32_t* found = it.mpNode;
@@ -2956,7 +2962,7 @@ uint32_t MaterialManagerImpl::GetIDFromCompiledState(uint32_t state, uint32_t id
 
 void MaterialManagerImpl::RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex, void** texRes)
 {
-    mMutex.Lock(gMutexParams);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(gMutexParams)));
     MaterialEntry* e = mMaterialsMap.operator_index(&key);
     e->Unregister();
     e->mnFlags = (uint8_t)nFlags;
@@ -2976,7 +2982,7 @@ void MaterialManagerImpl::RegisterMaterial(uint32_t key, int nFlags, const uint3
 // @ 0x00713070
 bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
 {
-    mMutex.Lock(gMutexParams);
+    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(gMutexParams)));
 
     ResourceObject* old = mpResource;
     if (old) {

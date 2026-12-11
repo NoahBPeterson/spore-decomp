@@ -1,5 +1,12 @@
 // Functions near 0x010414c0 whose own source file is not known yet.
 #include "types.h"
+struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
+    bool Contains(unsigned int);  // 0x00c772c0
+};
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+}; }
 
 struct RefCounted {
     virtual int AddRef();
@@ -141,8 +148,6 @@ struct TriggerMgr {
     int  PostTrigger(int a, int b, int c, int d, int e, int f);   // callee pops 0x18
 };
 struct TerrainSphere {
-    bool IsInTerrainSphere(void* arg);   // 0x00c772c0 (callee pops the argument)
-    bool HasFlagOrInsert(void* arg);     // 0x00c77bf0
 };
 struct TerrainEditor {
     void* GetCurrentTerrainSphere();
@@ -217,8 +222,8 @@ uint32_t __cdecl FUN_01041c50(int a, void* obj, int flag)
     TriggerMgr* tm;
     if (flag == 1 || ((tm = (TriggerMgr*)GetTriggerMgr())->mField2c != 1 && tm->mField2c != 2)) {
         TerrainSphere* sphere = (TerrainSphere*)((TerrainEditor*)NounManager())->GetCurrentTerrainSphere();
-        if (sphere != 0 && !sphere->IsInTerrainSphere(obj)) {
-            sphere->HasFlagOrInsert(obj);
+        if (sphere != 0 && !((::cHashTableD*)sphere)->Contains((unsigned int)(obj))) {
+            ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert((unsigned int)(obj));
             result = ((TriggerMgr*)GetTriggerMgr())->PostTrigger(a, 1, 1, 0, 0, 0);
         }
     }
@@ -246,7 +251,7 @@ inline bool InTerrainSphere(uint32_t id)
 {
     TerrainSphere* sphere =
         (TerrainSphere*)((TerrainEditor*)NounManagerArg(id))->GetCurrentTerrainSphere();
-    return sphere->IsInTerrainSphere((void*)id);
+    return ((::cHashTableD*)sphere)->Contains((unsigned int)((void*)id));
 }
 
 bool __cdecl TransitionFromSolarToGalaxy();

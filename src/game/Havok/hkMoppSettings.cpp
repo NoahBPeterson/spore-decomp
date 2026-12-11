@@ -53,6 +53,9 @@ virtual void v3();
 };
 
 #include "MoppSettings.h"
+struct MoppBuilder {  // defined in Havok/_at_01110000.cpp
+    void* FUN_0111df20(float*, int, int);  // 0x0111df20
+};
 static void __cdecl MoppCallInitA(hkMoppSettings* self, int preset)
 {
     self->m_a.init(preset);
@@ -87,7 +90,6 @@ virtual void o3();
 virtual void o4();
     virtual void attach(void* code, void* record);       // slot 5 (+0x14)
     uint8_t m_data[0x7c];
-    void init(const void* settingsC, hkMoppArena* arena, hkMoppSource* src);   // FUN_0111df20
     void destroy();                                      // FUN_005725f0
 };
 // ---- items of slice s01102fc0 end
@@ -149,7 +151,7 @@ void* hkMoppSettings::build(hkMoppSource* src, void* buffer, int bufferSize)
     hkMoppObj2 obj2;
     obj2.init(&m_b);
     hkMoppObj3 obj3;
-    obj3.init(&m_c0, &arena, src);
+    ((::MoppBuilder*)&obj3)->FUN_0111df20((float*)(&m_c0), (int)(&arena), (int)(src));
     int bytes = (src->getNumPrimitives() + 0x1b400 + m_a.m_i1) * 16;
     uint8_t* mem = (uint8_t*)buffer;
     if (buffer == 0 || bufferSize < bytes) {

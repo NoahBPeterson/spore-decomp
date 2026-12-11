@@ -37,6 +37,13 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Vec3f;
+struct cSPCreatureBase_s00c0_b750 {  // defined in SPGonzago/SmallFunctions.cpp
+    int FUN_00c0b750();  // 0x00c0b750
+};
+struct S96360 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(int, int, int, int);  // 0x00b96360
+};
 struct ContextInfo;
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
@@ -75,6 +82,7 @@ struct Vector003c {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeedPathPlan(void*, Vec3f*, float, float, char);  // 0x00c1c310
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
 struct cLocomotiveObject_s00c4_4610 {  // defined in SPGonzago/SPLocomotiveObject.cpp
     void UpdateSteeringForMovementStyle();  // 0x00c44610
@@ -200,7 +208,6 @@ public:
     void FUN_00c1fe80();                        // 0x00c1fe80
     void FUN_00c1c8e0();                        // 0x00c1c8e0
     i32  FUN_00c0c2f0();                        // 0x00c0c2f0
-    void* FUN_00c0b750();                       // 0x00c0b750
     void* FUN_00c41ec0();                       // 0x00c41ec0
     void funcC4h();                             // 0x00c27b70
     void MoveToPointAndFacingAtSpeed(i32 nMode, float* pPos, float* pDir, f32 s0, f32 s1); // 0x00c1c5c0
@@ -227,7 +234,6 @@ class cCreatureCitizen {
 public:
     void SetSpecializedTool(i32 nTool);         // 0x00c279a0
     void* FUN_00c27dd0(void* pObj);             // 0x00c27dd0
-    void MoveToPointAndFacingAtSpeed(i32 nMode, float* pPos, float* pDir, f32 s0, f32 s1); // 0x00c1c5c0
 
     u8   mPad000[0xe8c];                        // +0x000
     i32  mnE8c;                                 // +0x0e8c
@@ -995,7 +1001,6 @@ struct WaypointPath {                // creature path (eastl::vector<Waypoint> +
     char      pad50[0x20];
     unsigned  mode;                  // +0x70 (bit 1 = hold)
     Waypoint* erase(Waypoint* first, Waypoint* last);                    // 0x00ac4570
-    void      InsertRange(Waypoint* where, Waypoint* first, Waypoint* last, uint32_t continent);   // 0x00b96360
     void      EraseOne(Waypoint* where);                                  // 0x00b47520
 };
 struct LocalWaypoints {              // fixed_vector<Waypoint, 8>
@@ -1153,7 +1158,7 @@ void* cCreatureCitizen::FUN_00c27dd0(void* pObj)
     f32 fy = -(fInv * dy);
     f32 fz = -(fInv * dz);
 
-    MoveToPointAndFacingAtSpeed(2, &px, &fx, 0.4f, 0.6f);
+    ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&px), (Vec3f*)(&fx), 0.4f, 0.6f);
     return (void*)nIndex;
 }
 
@@ -1430,7 +1435,7 @@ extern "C" u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos,
             pOut->y = 0.0f;
             pOut->z = 0.0f;
 
-            void* pPlan = self->FUN_00c0b750();
+            void* pPlan = ((void*)((::cSPCreatureBase_s00c0_b750*)self)->FUN_00c0b750());
             ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeedPathPlan(pPlan, (Vec3f*)(pVec + 5), fA, fB, 0);
             void* pField = ((Spatial*)((u8*)self + 0xc0))->GetContext();
             *(i32*)((u8*)pField + 0x5c) = nField;
@@ -2845,7 +2850,7 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
     if (!skipAll) {
         if (!(path->mpBegin != path->mpEnd && vec.mpBegin != vec.mpEnd))
             vec.push_back(cur);
-        path->InsertRange(path->mpBegin, vec.mpBegin, vec.mpEnd, continent);
+        ((::S96360*)path)->fn((int)(path->mpBegin), (int)(vec.mpBegin), (int)(vec.mpEnd), continent);
         Waypoint* dst = path->mpBegin;
         Waypoint* end = path->mpEnd;
         Waypoint* src = dst + 1;

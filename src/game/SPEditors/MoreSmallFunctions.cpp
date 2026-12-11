@@ -1,5 +1,8 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+struct UIThing {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    void FUN_00e02e80();  // 0x00e02e80
+};
 typedef unsigned int size_t;
 
 void EASTL_allocator_deallocate(void* p);
@@ -347,9 +350,9 @@ void URLString_s0067_8ff0::assignCStr(const wchar_t* s) {
   G(s, s + (e - s)); }
 
 // @ 0x00ed4b60
-struct M_00ed4b60_00e02e80 { void FUN_00e02e80(); };
+struct M_00ed4b60_00e02e80 { };
 struct Panel_s00ed_4b60 { char pad[68]; M_00ed4b60_00e02e80* p; void FUN_00ed4b60(); };
-void Panel_s00ed_4b60::FUN_00ed4b60() { p->FUN_00e02e80(); }
+void Panel_s00ed_4b60::FUN_00ed4b60() { ((::UIThing*)p)->FUN_00e02e80(); }
 
 // @ 0x00ef4470
 struct M_00ef4470_006b55c0 { void FUN_006b55c0(); };

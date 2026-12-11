@@ -1,3 +1,6 @@
+struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool Detach(int);  // 0x00a02b00
+};
 // Functions near 0x00ae8ea0 whose own source file is not known yet.
 struct il2c_vc0 {
     virtual void s0();
@@ -398,7 +401,7 @@ struct il2c_vc7 {
     virtual void s92(int, unsigned char);
 };
 
-struct C_00a02b00 { void FUN_00a02b00(unsigned int); };
+struct C_00a02b00 { };
 
 extern "C" void __fastcall FUN_00ae8ea0(char* self, int edx_unused)
 {
@@ -502,13 +505,13 @@ extern "C" void __fastcall FUN_00ae8ea0(char* self, int edx_unused)
     }
     t1074 = (int)(*(int*)((char*)(t1003) + 44));
     if (t1074 != t1005) {
-        ((C_00a02b00*)(t1074))->FUN_00a02b00((unsigned int)((int)1));
+        ((::cAnimatingCreature_s00a0_27a0*)(t1074))->Detach((unsigned int)((int)1));
         *(int*)((char*)(t1003) + 68) = (int)(t1005);
         *(int*)((char*)(t1003) + 60) = (int)(t1005);
     }
     t1079 = (int)(*(int*)((char*)(t1003) + 48));
     if (t1079 != t1005) {
-        ((C_00a02b00*)(t1079))->FUN_00a02b00((unsigned int)((int)1));
+        ((::cAnimatingCreature_s00a0_27a0*)(t1079))->Detach((unsigned int)((int)1));
         *(int*)((char*)(t1003) + 72) = (int)(t1005);
         *(int*)((char*)(t1003) + 64) = (int)(t1005);
     }

@@ -10,6 +10,24 @@ extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
+struct S_00fc91b0 {  // defined in SPMovie/SmallFunctions.cpp
+    void set(int);  // 0x00fc91b0
+};
+struct S_00fc91c0 {  // defined in SPMovie/SmallFunctions.cpp
+    void set(int);  // 0x00fc91c0
+};
+struct S_00fc91d0 {  // defined in SPMovie/SmallFunctions.cpp
+    void set(int);  // 0x00fc91d0
+};
+struct S_00fc91e0 {  // defined in SPMovie/SmallFunctions.cpp
+    void set(int);  // 0x00fc91e0
+};
+struct MovieTimer_s00fc_c140 {  // defined in SPMovie/SmallFunctions.cpp
+    void SetCallback(int);  // 0x00fcc140
+};
+struct MovieTimer_s00fc_c180 {  // defined in SPMovie/MoreSmallFunctions.cpp
+    void Sync();  // 0x00fcc180
+};
 namespace rw {
 namespace movie {
 struct RenderableStore {  // defined in SPMovie/_at_00fc8450.cpp
@@ -80,7 +98,8 @@ namespace movie {
 class MovieTimer
 { public:
     MovieTimer* Ctor(ICoreAllocator* a);   // 0x00fcc0b0
-    void SetCallback(void* fn);            // 0x00fcc140
+    public: void Destroy();  // 0x00fcc100
+    public: void Update();  // 0x00fcc150
 };
 }
 }
@@ -89,8 +108,8 @@ namespace movie {
 class MovieDecoder
 { public:
     MovieDecoder* Ctor(ICoreAllocator* a);   // 0x00fc90e0
-    void SetCallback(void* fn);              // 0x00fc91d0
     public: void SetOverlayStreamTap(void*);  // 0x00fc9210
+    public: void SetStreamTaps(void*, void*);  // 0x00fc91f0
 };
 }
 }
@@ -401,10 +420,6 @@ class MovieDecoder_s00fc_b210
     int32_t field20;
 
     void SetVideoFilter(void* fn);                 // 0x00fc91a0
-    void SetAudioFilter(void* fn);                 // 0x00fc91b0
-    void SetSubtitleFilter(void* fn);              // 0x00fc91c0
-    void SetVideoStream(Stream_s00fc_b210* s);                // 0x00fc91e0
-    void SetAudioStream(Stream_s00fc_b210* s, uint32_t id);   // 0x00fc91f0
     void VideoDecodeThreadFcn(Stream_s00fc_b210* s);          // 0x00fc9210
     void PrepareDecoder(int a, int b, int c, int d, int e, int f,
                         int g, int h, int i);      // 0x00fc9310
@@ -488,9 +503,6 @@ class MovieTimer_s00fc_b210
     IMovieTimerCallback* mCallback; // +0x08
 
     MovieTimer_s00fc_b210* Ctor(ICoreAllocator_s00fc_b210* allocator);   // 0x00fcc0b0
-    void  Destroy();                               // 0x00fcc100
-    void  Update();                                // 0x00fcc150
-    void  Sync();                                  // 0x00fcc180
     float Elapsed();                               // 0x00fcc190
 };
 }
@@ -867,7 +879,7 @@ void rw::movie::MoviePlayer::SetStreamerSubtitleFilter(void* fn)
 {
     if (mState <= 1) {
         mStreamerDataPreloadCallbackFunc = fn;
-        ((rw::movie::MovieTimer*)mMovieTimer)->SetCallback(fn);
+        ((::MovieTimer_s00fc_c140*)mMovieTimer)->SetCallback((int)(fn));
     }
 }
 
@@ -876,7 +888,7 @@ void rw::movie::MoviePlayer::SetAudioStreamFilter(void* fn)
 {
     if (mState <= 1) {
         mStreamerAudioPreloadCallbackFunc = fn;
-        mMovieDecoder->SetCallback(fn);
+        ((::S_00fc91d0*)mMovieDecoder)->set((int)(fn));
     }
 }
 
@@ -1266,7 +1278,7 @@ void rw::movie::MoviePlayer_s00fc_b210::Render()
 {
     if (mState == 2)
     {
-        mMovieTimer->Update();
+        ((rw::movie::MovieTimer*)mMovieTimer)->Update();
         mState = 3;
         mMovieRenderer->PlayVideo();
     }
@@ -1293,7 +1305,7 @@ void rw::movie::MoviePlayer_s00fc_b210::Tick()
     case 3:
     case 4:
         mMovieRenderer->PauseVideo();
-        mMovieTimer->Sync();
+        ((::MovieTimer_s00fc_c180*)mMovieTimer)->Sync();
         break;
     }
 }
@@ -1307,7 +1319,7 @@ void rw::movie::MoviePlayer_s00fc_b210::TickReverse()
     case 3:
     case 4:
         mMovieRenderer->ResumeVideo();
-        mMovieTimer->Update();
+        ((rw::movie::MovieTimer*)mMovieTimer)->Update();
         break;
     }
 }
@@ -1379,7 +1391,7 @@ void rw::movie::MoviePlayer_s00fc_b210::Destroy()
     }
     if (mMovieTimer != 0)
     {
-        mMovieTimer->Destroy();
+        ((rw::movie::MovieTimer*)mMovieTimer)->Destroy();
         mAllocator->Free(mMovieTimer, 0);
         mMovieTimer = 0;
     }
@@ -1457,15 +1469,15 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
         {
             mMovieDecoder->SetVideoFilter((void*)mVideoFilterCtx);
             rw::movie::FUN_00fcbce0(mMovieRenderer, (void*)mRenderCallbackCtx);
-            mMovieDecoder->SetVideoStream(mVideoStream);
+            ((::S_00fc91e0*)mMovieDecoder)->set((int)(mVideoStream));
         }
     }
 
     if (mAudioStream != 0)
     {
         ++mNumberAudioTracks;
-        mMovieDecoder->SetAudioFilter((void*)mAudioFilterCtx);
-        mMovieDecoder->SetAudioStream(mAudioStream, mAudioStreamRequestId);
+        ((::S_00fc91b0*)mMovieDecoder)->set((int)((void*)mAudioFilterCtx));
+        ((rw::movie::MovieDecoder*)mMovieDecoder)->SetStreamTaps((void*)(mAudioStream), (void*)(mAudioStreamRequestId));
         mMovieRenderer->SetAudioRenderer((void*)mSubtitleCallbackCtx);
         mMovieRenderer->Configure((void*)rw::movie::FUN_00fc9650, (void*)mAudioFilterCtx);
     }
@@ -1490,7 +1502,7 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
         }
         else
         {
-            mMovieDecoder->SetSubtitleFilter((void*)mSubtitleFilterCtx);
+            ((::S_00fc91c0*)mMovieDecoder)->set((int)((void*)mSubtitleFilterCtx));
             ((rw::movie::MovieDecoder*)mMovieDecoder)->SetOverlayStreamTap(mSubtitleStream);
         }
     }

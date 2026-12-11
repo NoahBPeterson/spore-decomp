@@ -9,6 +9,15 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct NewPlant_s00c3_e270 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void FUN_00c3e270(float);  // 0x00c3e270
+};
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetPlantProfile(EA::ResourceMan::Key const&);  // 0x004df440
+}; }
 void* FUN_010408b0();  // 0x010408b0
 struct S {  // defined in SPGonzago/_at_00b90000.cpp
     void* FUN_00b90410(void*);  // 0x00b90410
@@ -47,7 +56,6 @@ void   __cdecl   FUN_00b22930(void* noun);              // 0x00b22930 (ret 4)
 void*  __cdecl   FUN_00c04590();                        // 0x00c04590
 struct Vec3 { float x, y, z; };
 struct Mat3 {
-    void Assign(const void* src);  // 0x41cb40 ret 4
 };
 struct TriggerMgr {
     u8  pad_00[0x2c];
@@ -169,7 +177,6 @@ struct NewPlant {
     u8  pad_04[0x30];                                  // 0x04..0x33
     ObstacleData_s0101_6540 mData_34;                             // +0x34 (embedded)
     float mFloat_44;                                   // +0x44
-    void FUN_00c3e270(float f);                        // 0x00c3e270 ret 4
 };
 struct SpeciesMgr {
     void* FUN_00b2b430(Vec3 v, int a, void* profile, void* key, void* desc); // ret 0x1c
@@ -181,7 +188,6 @@ struct SpeciesProfile {
 struct PlantSpeciesManager {
 };
 struct EditorSpeciesManager {
-    SpeciesProfile* GetPlantProfile(void* key);        // 0x004df440 ret 4
 };
 // ---- items of slice s01016540 end
 
@@ -275,7 +281,7 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
     desc.y = d->y;
     desc.z = d->z;
     desc.w = d->w;
-    desc.m.Assign(&d->m);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&desc.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&d->m)));
 
     if ((pa->mFlags_34 >> 2 & 1) != 0) {
         SpeciesProfile* sp =
@@ -286,14 +292,14 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
     ((cObstacle*)pa)->SetFlag(1);
 
     SpeciesProfile* profile =
-        ((EditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetPlantProfile(&pa->mpKey_7c);
+        ((SpeciesProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetPlantProfile((*(EA::ResourceMan::Key const*)(&pa->mpKey_7c))));
     if (profile == 0)
         return;
 
     Vec3 v = { desc.x, desc.y, desc.z };
     SpeciesMgr* mgr = (SpeciesMgr*)SP::GamePlantManager();
     NewPlant* np = (NewPlant*)mgr->FUN_00b2b430(v, 0, profile, &pa->mpKey_7c, &desc);
-    np->FUN_00c3e270(pa->mFloat_44);
+    ((::NewPlant_s00c3_e270*)np)->FUN_00c3e270(pa->mFloat_44);
 
     ObstacleData_s0101_6540* data = &np->mData_34;
     void* r1 = (**(void*(__thiscall**)(ObstacleData_s0101_6540*))(*(void***)data + 0x2c))(data);

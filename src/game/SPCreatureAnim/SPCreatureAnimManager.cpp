@@ -46,6 +46,33 @@ extern "C" char g_1448d70[];
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct BoundsVec3;
+namespace EA { namespace Swarm { class cIVisualEffect; } }
+struct AnimGoalInfo_s009f_ef50 {  // defined in SPCreatureAnim/MoreSmallFunctions.cpp
+    void SetFloat(float);  // 0x009fef50
+};
+struct PoliticalIDObj_s00c3_73d0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float FUN_00c373d0();  // 0x00c373d0
+};
+struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
+    void Extend(BoundsVec3 const&);  // 0x0041bd50
+};
+struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
+    int InsertResource(unsigned int, unsigned int);  // 0x0077cb10
+};
+struct S99ecb0 {  // defined in SPCreatureAnim/animation.cpp
+    S99ecb0* f(int);  // 0x0099ecb0
+};
+namespace EA {
+namespace IO {
+class SharedPointer_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
+public:
+    EA::IO::SharedPointer_s0093_b9e0* Init(void*, unsigned int);  // 0x0093bca0
+}; } }
+namespace nSPCreatureAnim {
+struct CreatureEffect {  // defined in SPCreatureAnim/creature_spore.cpp
+    void Init(EA::Swarm::cIVisualEffect*, unsigned long, unsigned long);  // 0x009caa40
+}; }
 struct VT3_00a02d80;
 void FUN_00a02d80(VT3_00a02d80*);  // 0x00a02d80
 struct creature_mesh_instance_data;
@@ -537,7 +564,6 @@ class cViewer {
 public:
     bool Begin();                                // 0x007c4fd0
     void End();                                  // 0x007c3c10
-    void GetCameraLocationInfo(Vector3* pos, int, int, int);  // 0x007c3d30
 };
 struct ViewerRef { cViewer* p; };
 struct ModelResource {
@@ -737,7 +763,6 @@ struct effect {
     uint8_t  active;                    // +0x29
     uint8_t  pad_02a[2];
     float    f2c;                       // +0x2c
-    void Init(IResource* res, uint32_t a, uint32_t b);      // 0x009caa40 (ret 0xc)
 };
 struct effect_record {                  // 0x28 bytes, creature_static_data effect table
     uint32_t key0;                      // +0x00
@@ -1277,7 +1302,6 @@ struct cPropertyList {
 struct cViewer_s00a0_c690 {
     uint32_t pad[0xc0 / 4];
     uint32_t mViewProjection[0x10];                                     // +0xc0
-    void GetCameraLocationInfo(Vector3_s00a0_c690* pos, int, int, Vector3_s00a0_c690* dir);   // 007c3d30 0x007c3d30
     void ProjectToScreen(Vector3_s00a0_c690* out, const Vector3_s00a0_c690* in);              // 007c4180
 };
 struct cRenderManager {
@@ -1812,7 +1836,6 @@ struct RefA {
 };
 struct RefB {
     RefB();                                            // 0x40d010
-    void InsertResource(int, void*);                   // 0x77cb10
     u8 pad[0x70];
 };
 struct RefC {
@@ -2289,10 +2312,9 @@ struct AnimGoalInfo {
     uint32_t zeroC0;        // +0xc0
     uint8_t  padC4[0xd8 - 0xc4];
     uint32_t fD8;           // +0xd8
-    void SetFloat(float v);                 // 0x009fef50 (ret 4)
     void CopyFiltersFrom(AnimGoalInfo* o);  // 0x009fef20 (ret 4)
 };
-struct PoliticalIDObj { float FUN_00c373d0(); };     // 0x00c373d0
+struct PoliticalIDObj { };     // 0x00c373d0
 struct GameDataRef { PoliticalIDObj** FUN_0097e850(); };   // 0x0097e850
 struct AnimViewer {
     void**   vtbl;          // +0x00
@@ -2421,7 +2443,6 @@ struct BoundingBox {
     Vector3_s00a0_5c20 mn;                         // +0x00
     Vector3_s00a0_5c20 mx;                         // +0x0c
     void Reset();                       // 0x00409c00 (thiscall, ret 0)
-    void Extend(const Vector3_s00a0_5c20& v);      // 0x0041bd50 (thiscall, ret 4)
 };
 struct anim_creature_s00a0_5c20;
 struct queued_blender_s00a0_5c20;
@@ -2585,7 +2606,6 @@ virtual void c10();
 virtual void c11();
     virtual void* c12(uint32_t a);                      // slot 12 (vtbl+0x30)
 
-    void GetCameraLocationInfo(Vector3_s00a0_5c20* out, int a, int b, int c);   // 0x007c3d30 (ret 0x10)
 };
 struct AnimWorld_s00a0_5c20 {
 virtual void w0();
@@ -2993,14 +3013,12 @@ struct Blob {
     volatile long refs;                                  // +0x08
     uint32_t padc;                                       // +0x0c
     int32_t  f10;                                        // +0x10
-    void* Init(void* a, const char* s);                  // 0x0093bca0 (thiscall)
 };
 struct GFAR {                                            // GraphicsFactoryAsyncRequest
     void* Cons(void* a, void* b, const char* s);         // 0x0093c270 (thiscall)
 };
 struct Slot {                                            // object at cmd+0x14
     void* v;                                             // +0x00
-    void set(void* v);                                   // 0x0099ecb0 (thiscall)
 };
 struct SharedObj {                                       // blob payload
     virtual void sd0(int);
@@ -5455,21 +5473,21 @@ void cAnimatingCreature_s00a0_4d20::UpdateGoalFade()
     AnimGoalInfo* cur = 0;
     if (mPrevGoal != 0) {
         prev = FUN_009ff6f0_s00a0_4d20(mBlender, mPrevGoal);
-        if (prev != 0) prev->SetFloat(0.0f);
+        if (prev != 0) ((::AnimGoalInfo_s009f_ef50*)prev)->SetFloat(0.0f);
     }
     if (mCurGoal != 0) {
         cur = FUN_009ff6f0_s00a0_4d20(mBlender, mCurGoal);
-        if (cur != 0) cur->SetFloat(1.0f);
+        if (cur != 0) ((::AnimGoalInfo_s009f_ef50*)cur)->SetFloat(1.0f);
     }
     if (mCurGoal != mPrevGoal && cur != 0 && prev != 0 && cur->zeroC0 != 0) {
         float t = AnimProgress(mRegionObj);
-        cur->SetFloat(1.0f - t);
-        prev->SetFloat(t);
+        ((::AnimGoalInfo_s009f_ef50*)cur)->SetFloat(1.0f - t);
+        ((::AnimGoalInfo_s009f_ef50*)prev)->SetFloat(t);
         AnimGoalInfo* g = prev->p0;
         if (g != 0) {
             GameDataRef* gd = (GameDataRef*)((char*)mRegionObj + 0x15b8);
             PoliticalIDObj** pol = gd->FUN_0097e850();
-            g->dB0 = (*pol)->FUN_00c373d0() * g->vB8;
+            g->dB0 = ((::PoliticalIDObj_s00c3_73d0*)(*pol))->FUN_00c373d0() * g->vB8;
         }
         ((AnimGoal*)prev)->CopyFiltersFrom((AnimGoal*)cur);
     }
@@ -5805,8 +5823,8 @@ void __cdecl RegisterCreature(anim_creature_s00a0_5c20* ac)
     mx.y = data->sizeY + data->miny;
     mx.z = data->sizeZ + data->minz;
 
-    ac->f180->box.Extend(mn);
-    ac->f180->box.Extend(mx);
+    ((::BoundsBox*)&ac->f180->box)->Extend((*(BoundsVec3 const*)&(mn)));
+    ((::BoundsBox*)&ac->f180->box)->Extend((*(BoundsVec3 const*)&(mx)));
     ac->f180->f6c = data->f370 * DAT_01471064;
 }
 
@@ -6060,7 +6078,7 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
         v = (cViewer_s00a0_5c20*)GetViewer()->c12(0);
     }
     if (v != 0)
-        v->GetCameraLocationInfo(&camPos, 0, 0, 0);
+        ((SP::cViewer*)v)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
 
     uint n = (uint)(world->mpEnd - world->mpBegin);
     for (uint i = 0; i < n; ++i) {
@@ -6261,7 +6279,7 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                         if (cb) {
                             radius = cb(mpRadiusCallbackData, obj, 0, 0, 0, 1);
                             Vector3 camPos;
-                            viewer.p->GetCameraLocationInfo(&camPos, 0, 0, 0);
+                            ((SP::cViewer*)viewer.p)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
                             float dist = sqrtf(camPos.x * camPos.x + camPos.y * camPos.y + camPos.z * camPos.z);
                             float inv = 1.0f / (dist + 1e-8f);
                             camDir.x = -camPos.x * inv;
@@ -6559,7 +6577,7 @@ bool __cdecl FUN_00a07e40(void* a1, RespObj* req)
 
     Blob* b = (Blob*)ZoneObject_new(0x18, "Anim/BackgroundLoading", 0, 0, 0, 0);
     if (b)
-        b = (Blob*)b->Init((void*)n, "Anim/BackgroundLoading/SharedPointer");
+        b = (Blob*)((EA::IO::SharedPointer_s0093_b9e0*)b)->Init((void*)n, (unsigned int)("Anim/BackgroundLoading/SharedPointer"));
     BlobAddRef(b);
 
     char* dst = (char*)b->f10;
@@ -6652,7 +6670,7 @@ bool Mgr::SelectFeedbackRecord(uint key)
             if (first != rec[1]) {
                 Slot* slot = (Slot*)((char*)this + 0x14);
                 void* r = FUN_009a4430(0, *(void**)(first + 8), 0);
-                slot->set(r);
+                ((::S99ecb0*)slot)->f((int)(r));
                 bool ok = slot->v != 0;
                 return ok;
             }
@@ -8222,7 +8240,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
                 IResource* tmp = 0;
                 if (ResolveEffectResource(p4c, rec->key0, 0, 0, (void**)&tmp)) {
                     effect* e = cid->AddEffect(0x782efd3, 1, 0);
-                    e->Init(tmp, rec->a, i);
+                    ((nSPCreatureAnim::CreatureEffect*)e)->Init((EA::Swarm::cIVisualEffect*)tmp, rec->a, i);
                     e->f0c = rec->f0c; e->f10 = rec->f10; e->f14 = rec->f14; e->f18 = rec->f18;
                     e->f1c = rec->f1c; e->f20 = rec->f20; e->f24 = rec->f24;
                     e->active = 1;
@@ -8668,7 +8686,7 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
     if (!viewer)
         viewer = RenderManager()->GetViewer(0);
     if (viewer) {
-        viewer->GetCameraLocationInfo(&cameraPos, 0, 0, &cameraDir);
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&cameraPos, 0, 0, (cSPVector3*)&cameraDir);
         ((SP::FrustumBuilder*)&frustum)->Build(viewer->mViewProjection);
     }
 
@@ -9584,7 +9602,7 @@ bool AnimMgr::Init(bool flag)
         RefA* a = new("Anim", 0, 0, 0, 0) RefA();
         ((ThreadedRef*)&mHolder)->Assign((BlobShadowThreadedObject*)a);
         RefB* b = new("Anim", 0, 0, 0, 0) RefB();
-        b->InsertResource(0, GetResMgr()->GetResource(0xbd77bb98, 0, 0));
+        ((::GfxConst*)b)->InsertResource(0, (unsigned int)(GetResMgr()->GetResource(0xbd77bb98, 0, 0)));
         RefC* c = new("Anim", 0, 0, 0, 0) RefC();
         c->mA = 20.0f;
         c->mKind = 6;

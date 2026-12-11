@@ -266,8 +266,6 @@ extern "C" void*  SpaceGameGet() throw(...);                                    
 struct ThisCall {
     void*  GetPlayerInventory();                                    // 0x00A1AD60
     void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
-    void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
-    void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
 };
 extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c) throw(...);   // 0x00D61CE0
 void   FUN_00bfca80(void* o);                                   // 0x00BFCA80
@@ -774,7 +772,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         void* gd = ((GetAccessor2)(*(void***)self)[0x17])(self, (void*)0x17f243b);   // +0x5c
         if (gd != 0) {
-            void* d = ((ThisCall*)gd)->FUN_00b18530();
+            void* d = ((void*)((SP::cGameData_s00b1_81d0*)gd)->GetDefinition());
             if (d != 0 && !((Obj*)d)->fn25370())
                 return;
         }
@@ -877,7 +875,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
     p.pos.y = *(float*)0x168d178;
     p.pos.z = *(float*)0x168d17c;
     p.scale = 1.0f;
-    ((ThisCall*)&p.basis)->FUN_0041cb40((const void*)0x168d150);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&p.basis)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x168d150)));
 
     void* a = ((GetAccessor)(*(void***)self)[2])(self);
     p.pos = *((Vector3*)((GetVector)(*(void***)a)[0xb])(a));

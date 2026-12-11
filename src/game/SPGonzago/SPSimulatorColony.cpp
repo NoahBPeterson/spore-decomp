@@ -1,5 +1,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+struct H_01029b50 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    unsigned int f();  // 0x01029b50
+};
 struct Vec;
 struct City_s00bd_8120 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetCreatureCount();  // 0x00bd8120
@@ -109,7 +112,6 @@ struct CNounManagerB {
 };
 extern "C" void* __cdecl GetSpaceCombatTuning() throw(...);      // 0x01029940  SP::GetSpaceCombatTuning
 struct CCombatTuning {
-    int __thiscall GetSecondsBetweenColonySimulatorTicks();   // 0x01029b50
 };
 struct CColonyEntry {
 };
@@ -245,7 +247,7 @@ void __thiscall cColonySimulator::OnTick(int a, int b, int c)
     int* vec = vecBase + 1;
 
     CCombatTuning* tuning = (CCombatTuning*)GetSpaceCombatTuning();
-    long long interval = tuning->GetSecondsBetweenColonySimulatorTicks() * 1000;
+    long long interval = ((::H_01029b50*)tuning)->f() * 1000;
 
     long long elapsed = mTimer.GetElapsedTime();
     if ((unsigned long long)elapsed > (unsigned long long)interval) {

@@ -38,6 +38,15 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
+struct Sim {  // defined in SPGonzago/_at_00bd70b0_b.cpp
+    void FUN_00bd7d10(int, float);  // 0x00bd7d10
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
 struct tGameDataVectorT;
 tGameDataVectorT* FUN_00b21080();  // 0x00b21080
 struct Owner;
@@ -99,6 +108,7 @@ struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8d920(bool);  // 0x00b8d920
     void FUN_00b8df80(int);  // 0x00b8df80
+    int FUN_00b8dec0(int);  // 0x00b8dec0
 };
 struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
     unsigned int SortBanners();  // 0x00b8de30
@@ -661,7 +671,6 @@ struct cNoun {
   u8            mPad_17c[0x18];
   u32           mFlag_194;       // 0x194
   s32           GetMode();                 // 0x00b8dab0
-  cDistrict*    GetDistrict(u32 index);    // 0x00b8dec0
   void          FUN_00b8de60();            // 0x00b8de60
   void          FUN_00b8df20();            // 0x00b8df20
   u32*          FUN_00b8e090();            // 0x00b8e090
@@ -722,7 +731,6 @@ struct MemberVec {               // temporary refcounted pointer vector
   cMember** mpBegin_00;
   cMember** mpEnd_04;
   cMember** mpCap_08;
-  void Init(s32 count, void* alloc);             // 0x00b93c60
 };
 struct cTribe {
   void     FUN_00be2070(s32 a, s32 b);           // 0x00be2070
@@ -793,7 +801,6 @@ public:
     int32_t mn74c;                  // +0x74c
     float   mf748;                  // +0x748
 
-    void FUN_00bd7d10(int32_t nValue, float fValue);        // 0x00bd7d10
 };
 class cCity {
 public:
@@ -832,7 +839,6 @@ public:
     int32_t   mn194;                // +0x194 noun type
 
     tPtrVector* GetRelatedPlanets();        // 0x00bba790
-    cCivData*   GetCiv(int32_t nIndex);     // 0x00b8dec0
 };
 class cGameNounManager {
 public:
@@ -843,7 +849,6 @@ public:
 };
 class cStarManager {
 public:
-    void* GetEmpireByID(void* pAvatar);             // 0x00ba9370
 };
 cStarManager*     __cdecl StarManager();            // 0x00b3d2a0
 extern "C" cGameNounManager* __cdecl SpaceGameGet() throw(...);           // 0x01002bd0
@@ -1165,7 +1170,7 @@ void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
 
   MemberPool* members = ((MemberPool*)((City_s00c8_e810*)tribe)->GetMembers());
   MemberVec pool;
-  pool.Init(members->mpEnd_04 - members->mpBegin_00, members->mpAlloc_0c);
+  ((::V_00b93c60*)&pool)->init(members->mpEnd_04 - members->mpBegin_00, (int)(members->mpAlloc_0c));
 
   MemberVec kept;
   FUN_00829110(&kept, members->mpBegin_00, members->mpEnd_04,
@@ -1307,7 +1312,7 @@ extern "C" float FUN_00c8c5d0(cSim* sim, s32* outKey) throw(...)
       continue;
     s32 districtCount = noun->mpDistricts_160 - noun->mpDistricts_15c;
     for (s32 d = 0; d < districtCount; ++d) {
-      cDistrict* district = noun->GetDistrict(d);
+      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->FUN_00b8dec0(d));
       s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
       total += buildingCount;
       for (s32 b = 0; b < buildingCount; ++b) {
@@ -1350,7 +1355,7 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
   if (noun->mKind_28 != 1 && noun->mKind_28 != 0 && !((cNoun_s00b8_d970*)noun)->FUN_00b8d970()) {
     float fDistrictCount = (float)(s32)(noun->mpDistricts_160 - noun->mpDistricts_15c);
     for (s32 d = 0; d < (s32)fDistrictCount; ++d) {
-      cDistrict* district = noun->GetDistrict(d);
+      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->FUN_00b8dec0(d));
       s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
       total += buildingCount;
       for (s32 b = 0; b < buildingCount; ++b) {
@@ -1399,7 +1404,7 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
                 tPtrVector* pNouns = &pList->mData;
                 int32_t nNouns = (int32_t)(pNouns->mpEnd - pNouns->mpBegin);
                 for (int32_t j = 0; j < nNouns; ++j)
-                    ((cGameDataNoun*)pNouns->mpBegin[j])->FUN_00bd7d10(-1, 0.0f);
+                    ((::Sim*)pNouns->mpBegin[j])->FUN_00bd7d10(-1, 0.0f);
             }
             else if (pCur->mn28 != 1 && pCur->mn28 != 0 && !((cNoun_s00b8_d970*)pCur)->FUN_00b8d970())
             {
@@ -1407,7 +1412,7 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
                 int32_t nCivs = (int32_t)(pCur->mpCivEnd - pCur->mpCivBegin);
                 for (; c < nCivs; ++c)
                 {
-                    cCivData* pCiv = pCur->GetCiv(c);
+                    cCivData* pCiv = ((cCivData*)((::cPlanetModel_s00b8_d190*)pCur)->FUN_00b8dec0(c));
                     int32_t nCities = (int32_t)(pCiv->mpCityEnd - pCiv->mpCityBegin);
                     for (int32_t k = 0; k < nCities; ++k)
                     {
@@ -1490,7 +1495,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
         int32_t nCivs = (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin);
         for (int32_t c = 0; c < nCivs; ++c)
         {
-            cCivData* pCiv = pPlanet->GetCiv(c);
+            cCivData* pCiv = ((cCivData*)((::cPlanetModel_s00b8_d190*)pPlanet)->FUN_00b8dec0(c));
             int32_t nCities = (int32_t)(pCiv->mpCityEnd - pCiv->mpCityBegin);
             for (int32_t k = 0; k < nCities; ++k)
             {
@@ -1560,7 +1565,7 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
         nRemaining = nCount - nMin;
 
     void* pAvatar = ((SP::cGameNounManager*)pPlanet)->GetAvatar();
-    EmpireRemoveT* pEmpire = (EmpireRemoveT*)StarManager()->GetEmpireByID(pAvatar);
+    EmpireRemoveT* pEmpire = (EmpireRemoveT*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID((unsigned int)(pAvatar));
 
     for (int32_t i = 0; i < nCount; ++i)
     {

@@ -12,6 +12,11 @@
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
+struct cSPUIPopupMenuDialog {  // defined in SPGonzago/_at_005fe1d0_b.cpp
+    void SelectItem(int);  // 0x005fed90
+    void SetText(wchar_t const*);  // 0x005ff180
+    int GetSelectedIndex();  // 0x005fed70
+};
 struct FeedList_s005f_ebb0 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_005febb0(int, int);  // 0x005febb0
 };
@@ -241,14 +246,11 @@ virtual void v8();
 struct FeedList {
   void FUN_005febf0();
   void FUN_005fec90();
-  void FUN_005fed90(void* p);
   int  FUN_005fedb0(void* p);
   void FUN_005ff0d0();
-  void FUN_005ff180(void* p);   // 0x005ff180
   void* FUN_00ef4470();
 };
 struct Content36 {
-  int FUN_005fed70();
   int GetFileCount(int a);   // 0x008e7f80
 };
 struct FeedEntry {                 // one 0x70-byte feed entry of the table Pollinator_0067cb30 fills
@@ -512,7 +514,7 @@ void cSPUIAssetWebBrowser::FUN_0065b440(int a, int b)
         mpFeedList->FUN_005fedb0(e->mpKey);
     }
   }
-  mpFeedList->FUN_005fed90((void*)a);
+  ((::cSPUIPopupMenuDialog*)mpFeedList)->SelectItem((int)((void*)a));
   mState = 3;
   mpFeedList->FUN_005fec90();
 }
@@ -591,7 +593,7 @@ void cSPUIAssetWebBrowser::FUN_0065b6b0(int unused, int msg)
       void* tbl = Pollinator_0067cb30();
       int sel = 0;
       Content36* cv = (Content36*)mpContentWin;
-      if (!cv->FUN_005fed70()) {
+      if (!((::cSPUIPopupMenuDialog*)cv)->GetSelectedIndex()) {
         IMessageServer* ms = (IMessageServer*)SP::MessageServer();                   // 0x67dcc0
         void* p = FUN_00932e80("Link_CreateSporecast", 0x13ffe6c, 1);  // 0x932e80
         FeedKeyObj k;
@@ -604,7 +606,7 @@ void cSPUIAssetWebBrowser::FUN_0065b6b0(int unused, int msg)
           k.mpPayload->a1();                                     // vtbl[4]
         { mState = 0; return; }
       }
-      sel = cv->FUN_005fed70();
+      sel = ((::cSPUIPopupMenuDialog*)cv)->GetSelectedIndex();
       {
         unsigned count =
             (unsigned)((*(int*)((char*)tbl + 0xb8) - *(int*)((char*)tbl + 0xb4)) / 0x70);
@@ -907,7 +909,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           if (a) {
             if (FeedEditWcslen(a) > g_15fa2a0) {
               unsigned long long v = FUN_0092d710(a + g_15fa2a0, 0, 10);
-              ((FeedList*)*(void**)(p + 0xa0))->FUN_005ff180((void*)(a + g_15fa2a0));
+              ((::cSPUIPopupMenuDialog*)*(void**)(p + 0xa0))->SetText((wchar_t const*)((a + g_15fa2a0)));
               ((cSPUIAssetWebBrowser*)this)->FUN_0065b440((int)v, (int)(v >> 32));
             }
             return false;

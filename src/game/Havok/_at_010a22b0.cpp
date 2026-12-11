@@ -2,6 +2,10 @@
 #include <stddef.h>
 #include <intrin.h>
 #include "types.h"
+struct hkWorldDeletionListener_s0108_2350;
+struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
+    void removeWorldDeletionListener(hkWorldDeletionListener_s0108_2350*);  // 0x01082a40
+};
 
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
@@ -386,7 +390,6 @@ public:
     int                  m_broadPhaseNumMarkers;        // +0x2e0
 
     void addWorldDeletionListener(hkWorldDeletionListener* listener);   // 0x01083530
-    void removeWorldDeletionListener(hkWorldDeletionListener* listener);   // 0x01082A40
     hkPhantom* addPhantom(hkPhantom* phantom);          // 0x01083320
     void removePhantomBatch(hkPhantom** phantoms, int numPhantoms);     // 0x01086500
     void removeEntity(void* tmp, hkEntity* entity);     // 0x01083110
@@ -445,7 +448,7 @@ public:
 // @ 0x010a2cf0
 void hkBroadPhaseBorder::worldDeletedCallback(hkWorld* world)
 {
-    m_world->removeWorldDeletionListener(this);
+    ((::hkWorld_s0108_2350*)m_world)->removeWorldDeletionListener((hkWorldDeletionListener_s0108_2350*)this);
     removeReference();
 }
 

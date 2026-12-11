@@ -9,6 +9,9 @@
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
+struct V_00890490 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void FUN_00890490(unsigned int);  // 0x00890490
+};
 void operator delete[](void*);  // 0x00f47380
 int BehaviorLookup(unsigned int*);  // 0x009fc310
 void FUN_009cd930(char*, float*);  // 0x009cd930
@@ -500,7 +503,6 @@ struct BindRecordVector
     value_type& operator[](uint n) { return mpBegin[n]; }
     value_type& back() { return *(mpEnd - 1); }
 
-    void resize(uint n);                                              // 0x00890490 (out of line)
     void DoInsertValues(value_type* pos, uint n, const value_type& v); // 0x0088fe00
     void DoInsertValue(value_type* pos, const value_type& v);          // 0x0092a100
 
@@ -1956,7 +1958,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
     typedef animation_body_bind_record_s009a_1ee0 record;
 
     bind->Flags = 0;
-    bind->Records.resize(0);
+    ((::V_00890490*)&bind->Records)->FUN_00890490(0);
     bind->NumVariants = 0;
     bind->NumVariantGroups = 0;
     bind->ChannelMask = 0;
@@ -2101,7 +2103,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
 
     if (passFailed[0] && passFailed[1])
     {
-        bind->Records.resize(0);
+        ((::V_00890490*)&bind->Records)->FUN_00890490(0);
         bind->NumVariants = 0;
         bind->ChannelMask = 0;
         bind->KeyedChannelMask = 0;

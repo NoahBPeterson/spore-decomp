@@ -16,6 +16,13 @@ extern "C" char g_1499810[];
 extern "C" char g_16df2f8[];
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct V3_;
+struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetStimulusTarget(V3_ const&);  // 0x00c41d60
+};
+struct cMoverTarget_s00c4_1d90 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetAngularDir(V3_ const&);  // 0x00c41d90
+};
 struct cInteractionAgent_s00ab_f0b0;
 struct cInteraction_s00ab_f0b0 {  // defined in SPGonzago/Interaction.cpp
     bool AddAgent(cInteractionAgent_s00ab_f0b0*);  // 0x00abf640
@@ -72,8 +79,6 @@ struct Loco {                                   // locomotion sub-object
     virtual Vec3* pv11();                       // +0x2c  GetPosition
     PV(12) PV(13)
     virtual void pv14(const Vec3* pos);         // +0x38
-    void FUN_c41d60(void* str);                 // 0x00c41d60
-    void FUN_c41d90(void* str);                 // 0x00c41d90
 };
 struct Queryable {                              // object returned by the behaviour's vt+0x58 slot
     PV(0) PV(1)
@@ -252,8 +257,8 @@ bool Behavior::FUN_01033ea0(int value)
             Vec3 point;
             loco->pv14(((PlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&point, loco->pv11()));
             agent->mFlag130 = 0;
-            loco->FUN_c41d60(G_STR_16DF2F8);
-            loco->FUN_c41d90(G_STR_16DF2F8);
+            ((::cCreaturePart_s00c4_1d60*)loco)->SetStimulusTarget((*(V3_ const*)(G_STR_16DF2F8)));
+            ((::cMoverTarget_s00c4_1d90*)loco)->SetAngularDir((*(V3_ const*)(G_STR_16DF2F8)));
         }
     }
     return result;

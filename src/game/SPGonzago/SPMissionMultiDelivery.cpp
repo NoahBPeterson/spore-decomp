@@ -34,8 +34,73 @@ extern "C" char g_146f198[];
 using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 struct MissionWideStringAlloc;
+struct cSPPlayerInventory;
+struct MissionWideString;
+struct cArtifactParams;
+struct cSPPlanetaryArtifact;
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void SetState(unsigned int);  // 0x00c47cc0
+    void TriggerUIUpdate();  // 0x00c47d80
+    void GetText(MissionWideString*, int);  // 0x00c487d0
+};
+struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool FUN_00b8d970();  // 0x00b8d970
+};
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+struct BannerList {  // defined in SPGonzago/_at_00ba6750_b.cpp
+    int FUN_00ba6dc0(unsigned int);  // 0x00ba6dc0
+};
+struct cStarRecord_s00bb_9af0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool TestFlag(unsigned int);  // 0x00bb9af0
+};
+struct cSPMissionMultiDelivery_s00c4_5b80 {  // defined in SPGonzago/SmallFunctions.cpp
+    float ReadMinRange();  // 0x00c45b80
+};
+struct cSPMissionMultiDelivery_s00c4_5bd0 {  // defined in SPGonzago/SmallFunctions.cpp
+    float ReadMaxRange();  // 0x00c45bd0
+};
+struct H_00c45c20 {  // defined in SPGonzago/SmallFunctions.cpp
+    unsigned int f();  // 0x00c45c20
+};
+struct H_00c57ff0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    unsigned int f();  // 0x00c57ff0
+};
+struct H_00c58030 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    unsigned int f();  // 0x00c58030
+};
+struct CPlanet {  // defined in SPGonzago/_at_00c71bf0.cpp
+    void* FUN_00c71e30();  // 0x00c71e30
+};
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
+    void* GetShipList();  // 0x0108db30
+};
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    int FUN_00b8d9b0();  // 0x00b8d9b0
+};
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
+    void PostLoad();  // 0x00c466d0
+};
+struct cSPMission_s00c4_98e0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c49f90();  // 0x00c49f90
+};
+struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
+    cSPPlanetaryArtifact* SpawnArtifact(cArtifactParams*);  // 0x00ff5d20
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct MissionWideStringAlloc;
 struct SPObject {  // defined in SPGonzago/SPMission.cpp
     void GetUITitle(MissionWideStringAlloc*);  // 0x00c48d40
+    int GetTagString(unsigned int, MissionWideStringAlloc*);  // 0x00c491c0
 };
 struct cSPMission_s00c4_a850 {  // defined in SPGonzago/SPMission.cpp
     char Init();  // 0x00c4ad50
@@ -207,7 +272,6 @@ virtual void v180();
     cPlanet*       GetTargetPlanet();                       // 0x00970b30
     void           SetTargetPlanet(void* pPlanet);          // 0x00c47180
     void           SetInitialized();                        // 0x00c4a0c0
-    void           TriggerUIUpdate();                       // 0x00c47d80
     int32_t        Update(void* pArg);                      // 0x00c478b0
     void*          PickPlanet(cPlanetSearch* pSearch);      // 0x00c47e20
     uint32_t       ReadTargetPlanetType();                  // 0x00c45b40
@@ -296,7 +360,6 @@ struct WString {
                 FreeArray(mpBegin);
         }
     }
-    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 };
 }
 namespace SP {
@@ -377,11 +440,7 @@ public:
     uint8_t       pad000[0x15c];
     tCivDataList  mCivDataList;                        // +0x15c
     bool    FUN_00b8e040(uint32_t key);                // 0x00b8e040 loyalty booster present
-    int32_t FUN_00b8de30();                            // 0x00b8de30 star record handle
-    bool    FUN_00b8d970();                            // 0x00b8d970
-    int32_t FUN_00b8dab0();                            // 0x00b8dab0
     void*   GetCommContext(void* pData);               // 0x00ce6950
-    uint32_t GetCommContextID();                       // 0x00ce6950
     int32_t GetNumItemGroups();                        // 0x00c710c0
     void*   GetItemGroup(int32_t index);               // 0x00c71030
 };
@@ -401,7 +460,6 @@ public:
     cStarRecordRef* mpStarRecord;                      // +0x13c
     uint8_t         pad140[0x78];
     uint8_t         mPendingEventCount;                // +0x1b8
-    cEmpire_s00c5_62b0* GetEmpire();                   // 0x00c71e30
     void FUN_00c71430(int32_t a, int32_t b);           // 0x00c71430
     int32_t FUN_00c710c0();                            // 0x00c710c0 item group count
     void* FUN_00c71030(int32_t index);                 // 0x00c71030 item group by index
@@ -433,7 +491,6 @@ public:
     uint8_t  pad000[0x84];
     uint32_t mKey;                                     // +0x84
     bool FUN_00c31bc0(void* pOther);                   // 0x00c31bc0
-    void* GetShipList();                               // 0x0108db30
 };
 }
 namespace SP {
@@ -449,7 +506,7 @@ public:
 namespace SP {
 class cSPSimulatorSpaceGame {
 public:
-    cPlayerInventory* GetPlayerInventory();                        // 0x00a1ad60
+    cSPPlayerInventory* GetPlayerInventory();                        // 0x00a1ad60
     int32_t FUN_00ffc4e0(void* pOrigin, void* pDest);              // 0x00ffc4e0 travel cost
     float   FUN_00ffc490(void* pOrigin, void* pDest);              // 0x00ffc490 travel distance
 };
@@ -460,7 +517,6 @@ cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();      // 0x00ffbe50
 namespace SP {
 class RandomLinearCongruential {
 public:
-    uint32_t RandomUint32Uniform(uint32_t range);      // 0x00a68fb0
 };
 }
 namespace SP {
@@ -563,14 +619,12 @@ public:
     int32_t Update(uint32_t delta);                    // 0x00c478b0
     cPlanet_s00c5_62b0* GetTargetPlanet();                        // 0x00970b30
     cEmpire_s00c5_62b0* GetOwnerEmpire();                         // 0x00c451e0
-    void   SetState(int32_t state);                    // 0x00c47cc0
     void   TriggerUIUpdate();                          // 0x00c47d80
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
     void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
     bool   FUN_00c455b0(int a, int b);                 // 0x00c455b0
     void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
     bool   FUN_00c45d80(void* pStarRecord);            // 0x00c45d80
-    void   FUN_00c466d0();                             // 0x00c466d0
     void   FUN_00c46b80();                             // 0x00c46b80
     void   FUN_00c48e50(uint32_t eventID);             // 0x00c48e50
     void   FUN_00c4a0c0();                             // 0x00c4a0c0
@@ -619,7 +673,6 @@ public:
 namespace eastl {
 class wstring {
 public:
-    void assign(const wchar_t* pFirst, const wchar_t* pLast); // 0x00423650
 };  // namespace eastl
 }
 namespace SP {
@@ -810,7 +863,6 @@ struct cWString {
             WFree(mpBegin);
     }
 
-    void assign(const void* first, const void* last);  // 0x00423650
 };
 struct IRefCounted_s00c5_8920 : VPad_s00c5_8920<47, IEmpty_s00c5_8920> {
     virtual int AddRef();               // +0xbc
@@ -842,14 +894,12 @@ struct cStarRecord {
 
     const Vec3& GetPosition();           // 0x005c65e0
     cWString*   GetName();               // 0x00bb9de0
-    bool        TestFlag(u32 mask);      // 0x00bb9af0
     cPlanetVector* GetPlanets();         // 0x00bba790
 };
 struct cPlanetModel {
     u8          mPad000[0x18];
     u8          mPad018[0x16c];
     u32         mStarRecordID;           // +0x184
-    cStarRecord* SortBanners();          // 0x00b8de30
 };
 struct cPlanet_s00c5_8920 {
     u8           mPad000[0x28];
@@ -858,7 +908,6 @@ struct cPlanet_s00c5_8920 {
     cPlanetModel* mpModel;               // +0x13c
 
     cWString* GetName();                 // 0x00c707e0
-    i32       FUN_00b8d9b0();            // 0x00b8d9b0
 };
 struct tBuyerInfo_s00c5_8920 {
     IRefCounted_s00c5_8920* mpObject;              // +0x00
@@ -936,7 +985,6 @@ struct cPointerVector {
     void** mpEnd;                       // 0x04
     void** mpCap;                       // 0x08
 
-    void DoInsertValue(void** end, void* const* value);          // 0x004558a0
 
     void push_back(void* const& value)
     {
@@ -946,7 +994,7 @@ struct cPointerVector {
             if (slot)
                 *slot = value;
         } else {
-            DoInsertValue(mpEnd, &value);
+            ((::SpUIntVector*)this)->DoInsertValue((unsigned int*)(mpEnd), (*(unsigned int const*)(&value)));
         }
     }
 };
@@ -1009,7 +1057,6 @@ struct cMissionManager {
 };
 cMissionManager* __cdecl GetMissionManager();       // 0x00feb9f0
 struct RandomLinearCongruential_s00c5_8920 {
-    u32 RandomUint32Uniform(u32 range);             // 0x00a68fb0
 };
 RandomLinearCongruential_s00c5_8920 gRandom;                   // 0x01601760
 extern Vec3 gDefaultPosition;                       // 0x016919b8 (old spelling, still used by 0x00c59240)
@@ -1049,18 +1096,12 @@ struct cSPMissionMultiDelivery_s00c5_8920 {
     i32 GetItemPlanetNameList(cWString* out);               // 0x00c58920
     i32 GetNumItemsNotDeliveredToBuyer(cPlanet_s00c5_8920* p);         // 0x00c572c0
     u8  GetTagString(u32 tag, cWString* out);               // 0x00c58ad0
-    void GetText(u32 textId, cWString* out);                // 0x00c487d0
     void Cleanup();                                         // 0x00c59190
-    void Reset();                                           // 0x00c49f90
     bool IsInBuyerPlanetList(void* target);                 // 0x00c570e0
     bool PickItemPlanets(u32 minCount, u32 maxCount);       // 0x00c59240
     i32  CreateStarMapDestinationIndicator(cStarRecord* from, cStarRecord* to, u32 param); // 0x00c58b70
-    f32  ReadMinRange();                                    // 0x00c45b80
-    f32  ReadMaxRange();                                    // 0x00c45bd0
-    u32  ReadNumJumps();                                    // 0x00c45c20
 };
 struct cSPMissionBase {
-    i32 GetTagString(u32 tag, cWString* out);       // 0x00c491c0
 };
 void __cdecl WStr_Format(cWString* dst, const wchar_t_* fmt, ...); // 0x0041e050
 void __cdecl WStr_AppendFormat(cWString* dst, const wchar_t_* fmt, ...); // 0x004e0850
@@ -1076,12 +1117,7 @@ typedef signed int     i32_s00c5_9540;
 static inline void** vtbl(const void* p) { return *(void***)p; }
 void __cdecl FUN_011e0744(void* d, void* s, u32 n);                    // 0x11e0744 memcpy
 struct CMissionOps {
-    void* FUN_00c451e0();                      // 0xc451e0 GetOwnerEmpire
     u32   FUN_00c31b50(int a);                 // 0xc31b50 GetRandomAlly
-    void* FUN_00b8de30();                      // 0xb8de30 BioProtectorSort::operator()
-    f32   FUN_00c45b80();                      // 0xc45b80 ReadMinRange
-    f32   FUN_00c45bd0();                      // 0xc45bd0 ReadMaxRange
-    u32   FUN_00c45c20();                      // 0xc45c20 ReadNumJumps
     void  FUN_00c58590(void* a, void* b);      // 0xc58590 vector::erase
     f32   FUN_00ffbfc0();                      // 0xffbfc0 GetMaxTravelDistance
     void* FUN_005c65e0(void* a, void* b);      // 0x5c65e0 GetCities
@@ -1096,12 +1132,8 @@ struct CMissionOps {
     void* FUN_00c58600(void* a);               // 0xc58600
     void* FUN_00c45f80();                      // 0xc45f80
     void* FUN_01046fc0(int a);                 // 0x1046fc0
-    void* FUN_0041e990();                      // 0x41e990 Property::GetInt
-    u32   FUN_00c58030();                      // 0xc58030 GetMaxNumItems
-    u32   FUN_00c57ff0();                      // 0xc57ff0 GetMinNumItems
     u8    FUN_00c59240(u32 a, u32 b);          // 0xc59240
     u8    FUN_00c56fe0();                      // 0xc56fe0
-    void  FUN_00c4a0c0();                      // 0xc4a0c0
     void  FUN_00c485e0();                      // 0xc485e0
     void  FUN_00c46b80();                      // 0xc46b80
     void  FUN_00c485d0();                      // 0xc485d0
@@ -1159,7 +1191,7 @@ void cSPMissionMultiDelivery::ReturnForRewards()
     Abort();
     if (mStatus != 1) {
         mStatus = 1;
-        TriggerUIUpdate();
+        ((::cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
     FUN_00c472e0(this);
     FUN_00c471c0(this);
@@ -1171,7 +1203,7 @@ int32_t cSPMissionMultiDelivery_s00c5_62b0::Update(uint32_t delta)
 {
     int32_t result = cSPMission_s00c5_62b0::Update(delta);
     if (mDeliveryState == 0) {
-        tU32Vector* pShips = (tU32Vector*)FUN_01021300()->GetShipList();
+        tU32Vector* pShips = (tU32Vector*)((::cEmpire_s0108_db30*)FUN_01021300())->GetShipList();
         uint32_t numShips = pShips->size();
         if (numShips > 0)
             ReturnForRewards();
@@ -1211,8 +1243,8 @@ bool cSPMissionMultiDelivery_s00c5_62b0::Validate()
     if (cSPMission_s00c5_62b0::Validate()) {
         int32_t numBuyers = (int32_t)((char*)mpBuyerItemsEnd - (char*)mpBuyerItems) / 20;
         for (int32_t i = 0; i < numBuyers; ++i) {
-            if (mpBuyerItems[i].mpPlanet->mpStarRecord->FUN_00b8d970()) {
-                SetState(1);
+            if (((::cNoun_s00b8_d970*)mpBuyerItems[i].mpPlanet->mpStarRecord)->FUN_00b8d970()) {
+                ((::cSPMission_s00c4_7a10*)this)->SetState(1);
                 return false;
             }
         }
@@ -1220,8 +1252,8 @@ bool cSPMissionMultiDelivery_s00c5_62b0::Validate()
         int32_t numItems = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
         for (int32_t i = 0; i < numItems; ++i) {
             cStarRecordRef* pStarRecord = mpRunnerItems[i].mpPlanet->mpStarRecord;
-            if (pStarRecord->FUN_00b8d970() || pStarRecord->FUN_00b8dab0() != 5) {
-                SetState(1);
+            if (((::cNoun_s00b8_d970*)pStarRecord)->FUN_00b8d970() || ((::SimCivObject_c7_s00b8_dab0*)pStarRecord)->GetRecordType() != 5) {
+                ((::cSPMission_s00c4_7a10*)this)->SetState(1);
                 return false;
             }
         }
@@ -1259,7 +1291,7 @@ bool cSPMissionMultiDelivery_s00c5_62b0::PickFetchItem()
     tItemInfo* pItems = kind ? (tItemInfo*)pProperty->mpData
                              : (pProperty->mType ? (tItemInfo*)pProperty : 0);
 
-    uint32_t index = g_spRandom.RandomUint32Uniform((uint32_t)count);
+    uint32_t index = ((EA::Random::RandomLinearCongruential*)&g_spRandom)->RandomUint32Uniform((uint32_t)count);
     mpItemDefinition = pItems[index].mpPlanet.mpObject;
     mItemCount = 0;
     mItemsDelivered = 0;
@@ -1402,12 +1434,12 @@ int32_t cSPMissionMultiDelivery_s00c5_62b0::GetTotalTravelCost()
 {
     int32_t total = 0;
     if (mpActivePlanet) {
-        void* pOrigin = (void*)mpActivePlanet->mpStarRecord->FUN_00b8de30();
+        void* pOrigin = (void*)((::cBioElemSort*)mpActivePlanet->mpStarRecord)->SortBanners();
         int32_t numItems = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
         for (int32_t i = 0; i < numItems; ++i) {
             cPlanet_s00c5_62b0* pPlanet = mpRunnerItems[i].mpPlanet.mpObject;
             if (pPlanet) {
-                void* pDest = (void*)pPlanet->mpStarRecord->FUN_00b8de30();
+                void* pDest = (void*)((::cBioElemSort*)pPlanet->mpStarRecord)->SortBanners();
                 if (pDest)
                     total += GetUFOSimulator()->FUN_00ffc4e0(pOrigin, pDest) * 2;
             }
@@ -1417,7 +1449,7 @@ int32_t cSPMissionMultiDelivery_s00c5_62b0::GetTotalTravelCost()
         for (int32_t i = 0; i < numBuyers; ++i) {
             cPlanet_s00c5_62b0* pPlanet = mpBuyerItems[i].mpPlanet.mpObject;
             if (pPlanet) {
-                void* pDest = (void*)pPlanet->mpStarRecord->FUN_00b8de30();
+                void* pDest = (void*)((::cBioElemSort*)pPlanet->mpStarRecord)->SortBanners();
                 if (pDest)
                     total += GetUFOSimulator()->FUN_00ffc4e0(pOrigin, pDest) * 2;
             }
@@ -1433,12 +1465,12 @@ float cSPMissionMultiDelivery_s00c5_62b0::GetTotalTravelDistance()
 {
     float total = 0.0f;
     if (mpActivePlanet) {
-        void* pOrigin = (void*)mpActivePlanet->mpStarRecord->FUN_00b8de30();
+        void* pOrigin = (void*)((::cBioElemSort*)mpActivePlanet->mpStarRecord)->SortBanners();
         int32_t numItems = (int32_t)((char*)mpRunnerItemsEnd - (char*)mpRunnerItems) / 12;
         for (int32_t i = 0; i < numItems; ++i) {
             cPlanet_s00c5_62b0* pPlanet = mpRunnerItems[i].mpPlanet.mpObject;
             if (pPlanet) {
-                void* pDest = (void*)pPlanet->mpStarRecord->FUN_00b8de30();
+                void* pDest = (void*)((::cBioElemSort*)pPlanet->mpStarRecord)->SortBanners();
                 if (pDest)
                     total += GetUFOSimulator()->FUN_00ffc490(pOrigin, pDest) * 2.0f;
             }
@@ -1448,7 +1480,7 @@ float cSPMissionMultiDelivery_s00c5_62b0::GetTotalTravelDistance()
         for (int32_t i = 0; i < numBuyers; ++i) {
             cPlanet_s00c5_62b0* pPlanet = mpBuyerItems[i].mpPlanet.mpObject;
             if (pPlanet) {
-                void* pDest = (void*)pPlanet->mpStarRecord->FUN_00b8de30();
+                void* pDest = (void*)((::cBioElemSort*)pPlanet->mpStarRecord)->SortBanners();
                 if (pDest)
                     total += GetUFOSimulator()->FUN_00ffc490(pOrigin, pDest) * 2.0f;
             }
@@ -1462,7 +1494,7 @@ float cSPMissionMultiDelivery_s00c5_62b0::GetTotalTravelDistance()
 namespace SP {
 void cSPMissionMultiDelivery_s00c5_62b0::SetItemPropertyList()
 {
-    FUN_00c466d0();
+    ((::cSPMission_s00c4_5860*)this)->PostLoad();
     cProperty_s00c5_62b0* pProperty = 0;
     PropertyManager()->GetProperty(mpItemDefinition, 0x37d494e, &pProperty);
     GetPropertyAsText(pProperty, 0x3068d95d, &mItemName);
@@ -1756,10 +1788,8 @@ struct cArtifact_s00c5_7ad0 {
     cSpatial_s00c5_7ad0 mSpatial;                        // +0x34
 };
 struct cSpawner_s00c5_7ad0 {
-    cArtifact_s00c5_7ad0* SpawnArtifact(const ArtifactParams_s00c5_7ad0* pParams);   // 0x00ff5d20
 };
 struct cSpaceGame_s00c5_7ad0 {
-    cSpawner_s00c5_7ad0* GetAvatar();                    // 0x00b1fdb0
 };
 struct cCommManager_s00c5_7ad0 {
     void* FindEntry(uint32_t nEmpire, uint32_t nContext, void* pMission, int nA, int nB);   // 0x00ae93f0
@@ -1801,7 +1831,7 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
     if (nMessage == 0x248975f) {
         tPickupInfo* pInfo = pMission->GetItemInfoForPlanet(((MsgPlanet_s00c5_7ad0*)pData)->mpPlanet);
         if (pInfo != 0 && !pInfo->mbPickedUp) {
-            cSpawner_s00c5_7ad0* pSpawner = SpaceGameGet_s00c5_7ad0()->GetAvatar();
+            cSpawner_s00c5_7ad0* pSpawner = ((cSpawner_s00c5_7ad0*)((SP::cGameNounManager*)SpaceGameGet_s00c5_7ad0())->GetAvatar());
             if (pSpawner != 0) {
                 ArtifactParams_s00c5_7ad0 params;
                 params.mKey = pHandler->mItemDefinition.mA;
@@ -1816,7 +1846,7 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
                 params.mPad12 = 5;
                 params.mScale = 0.0f;
                 params.mField28 = 0x28;
-                cArtifact_s00c5_7ad0* pArtifact = pSpawner->SpawnArtifact(&params);
+                cArtifact_s00c5_7ad0* pArtifact = ((cArtifact_s00c5_7ad0*)((::cSPSimPlanetHighLOD_s00ff_5d20*)pSpawner)->SpawnArtifact((cArtifactParams*)&params));
                 const float* pPosition;
                 if (pArtifact != 0) {
                     pPosition = pArtifact->mSpatial.GetPosition();
@@ -1842,13 +1872,13 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
                     pInfo->mPosition[1] = g_16919b8.y;
                     pInfo->mPosition[2] = g_16919b8.z;
                     cPlanet_s00c5_62b0* pPlanet = pHandler->mpRunnerItems->mpPlanet.mpObject;
-                    cEmpire_s00c5_62b0* pEmpire = pPlanet->GetEmpire();
+                    cEmpire_s00c5_62b0* pEmpire = ((cEmpire_s00c5_62b0*)((::CPlanet*)pPlanet)->FUN_00c71e30());
                     uint32_t nEmpireKey = pEmpire->mKey;
                     cStarRecordRef* pStar = pPlanet->mpStarRecord;
-                    void* pEntry = CommManager_s00c5_7ad0()->FindEntry(nEmpireKey, pStar->GetCommContextID(), pMission, -1, -1);
+                    void* pEntry = CommManager_s00c5_7ad0()->FindEntry(nEmpireKey, ((uint32_t)((::cStarRecordRef_s00ce_6950*)pStar)->GetCommContext()), pMission, -1, -1);
                     if (pEntry == 0) {
                         void* pComm = pMission->GetCommData(0x29cc3817, 0, pMission, false);
-                        CommManager_s00c5_7ad0()->AddEntry(nEmpireKey, pStar->GetCommContextID(), pComm);
+                        CommManager_s00c5_7ad0()->AddEntry(nEmpireKey, ((uint32_t)((::cStarRecordRef_s00ce_6950*)pStar)->GetCommContext()), pComm);
                     }
                     pMission->TriggerUIUpdate();
                 }
@@ -1869,7 +1899,6 @@ struct IRefFound : VPad<46, IRefBase> {
     virtual void ReleaseFound();                        // slot 0xc0
 };
 struct IHandleManager {
-    void* Get(int id);                                  // 0x00ba6dc0
     void  Find(void* key, void** out);                  // 0x00bb59b0
 };
 IHandleManager* __cdecl FUN_00b3d2a0();                  // 0x00b3d2a0
@@ -1886,7 +1915,6 @@ struct IGameHelper1 : VPad<5, IGameHelper> {
     virtual void FUN_7c(int id, void** pOut, int delivered);   // slot 0x7c
 };
 struct IGameManager {
-    IGameHelper* GetHelper();                           // 0x00a1ad60
 };
 IGameManager* __cdecl FUN_01002bd0();                   // 0x01002bd0
 }
@@ -1896,7 +1924,7 @@ int32_t __thiscall cSPMissionMultiDelivery_s00c5_7570::GetDynamicResponseID(int 
     cSPMissionMultiDelivery_s00c5_62b0* self = (cSPMissionMultiDelivery_s00c5_62b0*)this;
     if (((IStateVtbl*)self)->FUN_60() == 3 && self->mDeliveryState == 0) {
         IRefBase* pAcquired = 0;
-        IRefBase* q = (IRefBase*)FUN_00b3d2a0()->Get(arg2);
+        IRefBase* q = (IRefBase*)((::BannerList*)FUN_00b3d2a0())->FUN_00ba6dc0(arg2);
         if (q) {
             q->AddRef();
             pAcquired = q;
@@ -1915,7 +1943,7 @@ int32_t __thiscall cSPMissionMultiDelivery_s00c5_7570::GetDynamicResponseID(int 
         }
 
         if (self->IsInBuyerPlanetList(pFound)) {
-            int32_t id = FUN_01002bd0()->GetHelper()->FUN_64(5, &self->mpItemDefinition);
+            int32_t id = ((IGameHelper*)((SP::cSPSimulatorSpaceGame*)FUN_01002bd0())->GetPlayerInventory())->FUN_64(5, &self->mpItemDefinition);
             if (id != -1) {
                 if (pFound)
                     pFound->ReleaseFound();
@@ -1948,7 +1976,7 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57e50(int arg1, int a
         return true;
 
     IRefBase* pAcquired = 0;
-    IRefBase* q = (IRefBase*)FUN_00b3d2a0()->Get(arg2);
+    IRefBase* q = (IRefBase*)((::BannerList*)FUN_00b3d2a0())->FUN_00ba6dc0(arg2);
     if (q) {
         q->AddRef();
         pAcquired = q;
@@ -1979,15 +2007,15 @@ int32_t __thiscall cSPMissionMultiDelivery_s00c5_7570::OnDelivery(int arg1, void
         return -1;
 
     int32_t result = (int32_t)0x147a1bb6;
-    int32_t id = FUN_01002bd0()->GetHelper()->FUN_64(5, &self->mpItemDefinition);
+    int32_t id = ((IGameHelper*)((SP::cSPSimulatorSpaceGame*)FUN_01002bd0())->GetPlayerInventory())->FUN_64(5, &self->mpItemDefinition);
     if (id != -1) {
-        void* pObj = FUN_01002bd0()->GetHelper()->FUN_60(id);
+        void* pObj = ((IGameHelper*)((SP::cSPSimulatorSpaceGame*)FUN_01002bd0())->GetPlayerInventory())->FUN_60(id);
         if (pObj) {
             int32_t delivered = 0;
             bool ok = self->DeliverItemsToBuyer(pPlanet, *(int32_t*)((char*)pObj + 0x10), &delivered);
             self->TriggerUIUpdate();
             void* pItem = 0;
-            ((IGameHelper1*)FUN_01002bd0()->GetHelper())->FUN_7c(id, &pItem, delivered);
+            ((IGameHelper1*)((IGameHelper*)((SP::cSPSimulatorSpaceGame*)FUN_01002bd0())->GetPlayerInventory()))->FUN_7c(id, &pItem, delivered);
             if (ok) {
                 result = (int32_t)0x95ed4de1;
                 if (self->DeliveredToAllBuyers() && self->mDeliveryState != 1)
@@ -2077,7 +2105,7 @@ void __thiscall cSPMissionMultiDelivery_s00c5_7570::GetFetchItemName(eastl::wstr
     while (*pEnd)
         ++pEnd;
     int32_t length = (int32_t)(pEnd - pText);
-    pOut->assign(pText, pText + length);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(pText, pText + length);
 }
 }  // namespace SP
 
@@ -2092,7 +2120,7 @@ void __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c582a0(WString* out)
         self->IsItemPickedUpInPlanet()) {
         self->GetText(0x40a0575, out);
         if (out != &description)
-            description.assign(out->mpBegin, out->mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&description)->assign(out->mpBegin, out->mpEnd);
     } else {
         ((SPObject*)self)->GetUITitle((MissionWideStringAlloc*)out);
     }
@@ -2220,7 +2248,7 @@ void cBuyerVector::DoInsertValue(tBuyerInfo_s00c5_8920* pPos, const tBuyerInfo_s
 i32 cSPMissionMultiDelivery_s00c5_8920::GetItemPlanetNameList(cWString* out)
 {
     cWString text;
-    GetText(0x4bb21f92, &text);
+    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x4bb21f92), (int)(&text));
 
     i32 count = (i32)((u8*)mItemVec.mpEnd - (u8*)mItemVec.mpBegin) / 0x14;
     for (i32 i = 0, offset = 0; i < count; ++i, offset += 0x14) {
@@ -2232,15 +2260,15 @@ i32 cSPMissionMultiDelivery_s00c5_8920::GetItemPlanetNameList(cWString* out)
         if (planet != 0) {
             cWString* pName = planet->GetName();
             if (pName != &name)
-                name.assign(pName->mpBegin, pName->mpEnd);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)&name)->assign((wchar_t const*)pName->mpBegin, (wchar_t const*)pName->mpEnd);
         }
         if (*(cPlanet_s00c5_8920**)((u8*)mItemVec.mpBegin + offset) != 0) {
             cPlanet_s00c5_8920* p = *(cPlanet_s00c5_8920**)((u8*)mItemVec.mpBegin + offset);
-            cStarRecord* source = p->mpModel->SortBanners();
+            cStarRecord* source = ((cStarRecord*)((::cBioElemSort*)p->mpModel)->SortBanners());
             if (source != 0) {
                 cWString* pSortName = source->GetName();
                 if (pSortName != &sortName)
-                    sortName.assign(pSortName->mpBegin, pSortName->mpEnd);
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)&sortName)->assign((wchar_t const*)pSortName->mpBegin, (wchar_t const*)pSortName->mpEnd);
             }
         }
 
@@ -2264,7 +2292,7 @@ u8 cSPMissionMultiDelivery_s00c5_8920::GetTagString(u32 tag, cWString* out)
         if (planet != 0) {
             cWString* name = (cWString*)planet->GetName();
             if (name != out)
-                out->assign(name->mpBegin, name->mpEnd);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)name->mpBegin, (wchar_t const*)name->mpEnd);
         }
         return 1;
     }
@@ -2281,7 +2309,7 @@ u8 cSPMissionMultiDelivery_s00c5_8920::GetTagString(u32 tag, cWString* out)
         WStr_Format(out, (const wchar_t_*)g_13f01bc, n);
         return 1;
     }
-    return ((struct cSPMissionBase*)this)->GetTagString(tag, out);
+    return ((::SPObject*)this)->GetTagString(tag, (MissionWideStringAlloc*)out);
 }
 
 // @ 0x00c58b70
@@ -2430,14 +2458,14 @@ void cSPMissionMultiDelivery_s00c5_8920::Cleanup()
     MemCopy(first, last, (i32)((char*)last - (char*)mpHandleVecEnd));
     mpHandleVecEnd -= last - first;
 
-    Reset();
+    ((::cSPMission_s00c4_98e0*)this)->FUN_00c49f90();
 }
 
 // @ 0x00c59240
 bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCount)
 {
-    u32 target = minCount + gRandom.RandomUint32Uniform(maxCount - minCount);
-    cStarRecord* targetStar = mpActivePlanet->mpModel->SortBanners();
+    u32 target = minCount + ((EA::Random::RandomLinearCongruential*)&gRandom)->RandomUint32Uniform(maxCount - minCount);
+    cStarRecord* targetStar = ((cStarRecord*)((::cBioElemSort*)mpActivePlanet->mpModel)->SortBanners());
     cPlanet_s00c5_8920* home = GetPlayerHomePlanet();
 
     cRefVector records;
@@ -2445,9 +2473,9 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
     records.mpEnd = 0;
     records.mpCap = 0;
 
-    f32 minRange = ReadMinRange();
-    f32 maxRange = ReadMaxRange();
-    u32 numJumps = ReadNumJumps();
+    f32 minRange = ((::cSPMissionMultiDelivery_s00c4_5b80*)this)->ReadMinRange();
+    f32 maxRange = ((::cSPMissionMultiDelivery_s00c4_5bd0*)this)->ReadMaxRange();
+    u32 numJumps = ((::H_00c45c20*)this)->f();
 
     mItemVec.erase(mItemVec.mpBegin, mItemVec.mpEnd);
 
@@ -2469,11 +2497,11 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
     StarManager()->GetStarRecords(targetStar->GetPosition(), criteria, records);
 
     i32 count = (i32)((u8*)records.mpEnd - (u8*)records.mpBegin) / 4;
-    i32 index = (i32)gRandom.RandomUint32Uniform(count);
+    i32 index = (i32)((EA::Random::RandomLinearCongruential*)&gRandom)->RandomUint32Uniform(count);
 
     for (i32 tries = 0; tries < count; ++tries) {
         cStarRecord* record = records.mpBegin[index];
-        if (record->TestFlag(1))
+        if (((::cStarRecord_s00bb_9af0*)record)->TestFlag(1))
             goto advance;
         if (record == targetStar)
             goto advance;
@@ -2488,7 +2516,7 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
                 goto advance;
             if (((1 << (planet->mField28 & 0x1f)) & 0x3c) == 0)
                 goto advance;
-            if (planet->FUN_00b8d9b0() != 0)
+            if (((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d9b0() != 0)
                 goto advance;
 
             void* activated = 0;
@@ -2530,17 +2558,17 @@ u8 cMissionMultiStep::FUN_00c59540(void* a, void* b)
     i32_s00c5_9540 want = (i32_s00c5_9540)b - (i32_s00c5_9540)a;
     i32_s00c5_9540 rnd  = (i32_s00c5_9540)sMathRandom.RandomUint32Uniform((u32)want);
     (void)rnd;
-    void* empire = MOPS(this)->FUN_00c451e0();
+    void* empire = ((SP::cSPMission*)MOPS(this))->GetOwnerEmpire();
     i32_s00c5_9540 ally = 0;
     if (empire != 0) {
         ally = (i32_s00c5_9540)MOPS(empire)->FUN_00c31b50(1);
     }
-    void* civ = MOPS(this)->FUN_00b8de30();
+    void* civ = ((void*)((::cBioElemSort*)MOPS(this))->SortBanners());
     f32 home = (f32)MOPS(this)->FUN_00ffbfc0();
     (void)home;
-    f32 minR = MOPS(this)->FUN_00c45b80();
-    f32 maxR = MOPS(this)->FUN_00c45bd0();
-    u32 jumps = MOPS(this)->FUN_00c45c20();
+    f32 minR = ((::cSPMissionMultiDelivery_s00c4_5b80*)MOPS(this))->ReadMinRange();
+    f32 maxR = ((::cSPMissionMultiDelivery_s00c4_5bd0*)MOPS(this))->ReadMaxRange();
+    u32 jumps = ((::H_00c45c20*)MOPS(this))->f();
     // erase the existing buyer list
     MOPS(this)->FUN_00c58590(*(void**)((u8*)this + 0x1f4), *(void**)((u8*)this + 0x1f8));
     (void)civ; (void)minR; (void)maxR; (void)jumps; (void)ally;
@@ -2554,7 +2582,7 @@ u8 cMissionMultiStep::FUN_00c59980(void* param)
         return 0;
     }
     void* base = *(void**)((u8*)this + 0x9c);
-    i32_s00c5_9540 seed = (i32_s00c5_9540)MOPS((void*)((u8*)base + 0x13c))->FUN_00b8de30();
+    i32_s00c5_9540 seed = (i32_s00c5_9540)((void*)((::cBioElemSort*)MOPS((void*)((u8*)base + 0x13c)))->SortBanners());
     if (seed == 0) {
         return 0;
     }
@@ -2588,7 +2616,7 @@ u8 cMissionMultiStep::FUN_00c59b50()
         u32 tmp;
         u8 ok = (*(u8(__thiscall**)(void*, u32, u32*))((char*)vtbl(prop) + 0x24))(prop, 0x6c319752, &tmp);
         if (ok && *(u16*)(tmp + 0x12) == 9) {
-            a = *(u32*)MOPS((void*)tmp)->FUN_0041e990();
+            a = *(u32*)((EA::Variant*)MOPS((void*)tmp))->GetInt();
         }
     }
     u32 b = 0;
@@ -2597,19 +2625,19 @@ u8 cMissionMultiStep::FUN_00c59b50()
         u32 tmp;
         u8 ok = (*(u8(__thiscall**)(void*, u32, u32*))((char*)vtbl(prop) + 0x24))(prop, 0xd2fc2218, &tmp);
         if (ok && *(u16*)(tmp + 0x12) == 9) {
-            b = *(u32*)MOPS((void*)tmp)->FUN_0041e990();
+            b = *(u32*)((EA::Variant*)MOPS((void*)tmp))->GetInt();
         }
     }
     if (!FUN_00c59540((void*)b, (void*)a)) {
         return 0;
     }
-    if (!MOPS(this)->FUN_00c59240(MOPS(this)->FUN_00c57ff0(), MOPS(this)->FUN_00c58030())) {
+    if (!MOPS(this)->FUN_00c59240(((::H_00c57ff0*)MOPS(this))->f(), ((::H_00c58030*)MOPS(this))->f())) {
         return 0;
     }
     if (!MOPS(this)->FUN_00c56fe0()) {
         return 0;
     }
-    MOPS(this)->FUN_00c4a0c0();
+    ((SP::cSPMission*)MOPS(this))->PickRewards();
     i32_s00c5_9540 nA = (i32_s00c5_9540)(*(u8**)((u8*)this + 0x20c) - *(u8**)((u8*)this + 0x208)) / 0x14;
     i32_s00c5_9540 nB = (i32_s00c5_9540)(*(u8**)((u8*)this + 0x1f8) - *(u8**)((u8*)this + 0x1f4)) / 0xc;
     if (nA > 0 && nB > 0) {

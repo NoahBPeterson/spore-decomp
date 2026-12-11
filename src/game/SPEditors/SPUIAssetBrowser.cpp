@@ -37,6 +37,27 @@ extern "C" char g_13ff800[];
 #include "EA/UTFWin/IModalWindowCallback.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+struct IItem;
+struct Params;
+struct PollinatorAssetMetadata_s0055_08c0 {  // defined in SPBake/SmallFunctions.cpp
+    unsigned int GetSummary();  // 0x005508c0
+};
+struct D_00550cf0 {  // defined in SPBake/_at_00550cf0.cpp
+    void FUN_00550cf0(int);  // 0x00550cf0
+};
+namespace SP {
+struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
+    void AutoTest(unsigned int, int);  // 0x00676e90
+}; }
+struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
+    int GetField78();  // 0x00414e10
+};
+struct Panel {  // defined in SPEditors/SPUIAssetVerbs.cpp
+    void Update(bool, Params const*, IItem*);  // 0x006571e0
+};
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 namespace SP { struct cSPAssetGridEntry_s0064_eb60; }
 struct Vec;
 struct GridEntry;
@@ -587,9 +608,6 @@ extern "C" cIDGenerator* __cdecl IDGenerator_0067de60() throw(...);             
 struct cAssetMetadata : ResObj {                       // Pollinator::cAssetMetadata, 0xd8 bytes
     uint32_t pad[(0xd8 - 0x14) / 4];
     cAssetMetadata();                                  // 0x00550450
-    void GetTagsString(void* pDstString16);            // 0x00550cf0
-    const wchar_t* GetDescription();                   // 0x005508c0 (mDescription.c_str(), no args)
-    const wchar_t* GetName();                          // 0x00414e10 (mName.c_str(), no args)
     bool Set(const Key& assetKey, const wchar_t* name, const wchar_t* description,
              const wchar_t* tags, const Key& parentKey, bool isPollinated);  // 0x00551240 (ret 0x18)
 };
@@ -615,7 +633,6 @@ struct cImportExport {                                 // SP::Thumbnail::cImport
 extern "C" cImportExport* __cdecl GetImportExport() throw(...);              // 0x005f7930
 struct cSPMemPool {
     void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e);   // 0x009289f0 (ret 0x18)
-    void  Free(void* p);                                                  // 0x009276c0 (ret 4)
 };
 extern cSPMemPool* g_pSPMemPool;                       // 0x016c8b44
 struct ChangeNotifier {                                // object returned by 0x00401010
@@ -925,6 +942,8 @@ struct FeedList {
     void FUN_00662920(bool);  // 0x00662920
     void FUN_006629e0();  // 0x006629e0
     void FUN_00662750(int, int, char);  // 0x00662750
+    int FUN_00662960(void*);  // 0x00662960
+    int FUN_006629a0(void*);  // 0x006629a0
 };
 void __cdecl GetPropertyKeyArray(IPropList* props, uint32_t id, int* count, Key_s0064_acd0** arr); // 0x6a0ae0
 struct GridInner {
@@ -1234,7 +1253,6 @@ struct BrowserGlobals {
 };
 struct MsgMgr { void* Find(uint32_t id, int one); };                    // 0x0045ae10
 struct AchievementsSystem {
-    void AutoTest(uint32_t id, int one);                               // 0x00676e90
 };
 struct cSPUIAssetVerbs {
     bool IsVerb(int verb);                     // 0x00656740
@@ -1259,7 +1277,7 @@ typedef bool (__fastcall *VCall_Bool_KeyInt)(void*, int, AssetKey*, int);
 typedef void (__fastcall *VCall_Msg)(void*, int, uint32_t, void*, int);
 __forceinline void AutoTestMessage(uint32_t id) {
     if (g_AppProperties->mpState->mField118 == 0)
-        GetController_00675250()->AutoTest(id, 1);
+        ((SP::cAchievementsController*)GetController_00675250())->AutoTest(id, 1);
 }
 __declspec(noinline) void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self);
 // ---- items of slice s0064bc50 end
@@ -1609,7 +1627,6 @@ struct AssetVerbParams_s0064_8d90 {   // the Params the asset verbs panel is upd
   uint8_t  bc;
 };
 struct AssetVerbPanel_s0064_8d90 {
-  void UpdateItem_006571e0(bool show, const AssetVerbParams_s0064_8d90* p, void* item);              // 0x006571e0 (ret 12)
   void UpdateItems_00656c70(bool show, const AssetVerbParams_s0064_8d90* p, KeyVec_s0064_8d90* keys); // 0x00656c70 (ret 12)
 };
 struct FilterMsg {
@@ -1751,8 +1768,6 @@ struct cSPUIFeedListItem {
 
 };
 struct cSPUIFeedList {
-    cSPUIFeedListItem* FindItem(uint32_t id);                    // 0x00662960
-    cSPUIFeedListItem* FindItemByIndex(uint32_t id);             // 0x006629a0
     void FUN_006634d0();  // 0x006634d0
 };
 struct cSPUIFeedEdit {
@@ -1764,7 +1779,6 @@ struct cSPUIAssetWebBrowser {
     void FUN_0065b510();                                            // 0x0065b510
 };
 struct cSPUISporeGuidePage {
-    void LoadSporeGuidePage(const wchar_t* name);                // 0x00675080
 };
 void operator delete[](void* p);                                 // 0x00f47380
 struct InsertResult_s0064_c8e0 { uint32_t* it; bool inserted; InsertResult_s0064_c8e0() {} };
@@ -2609,10 +2623,10 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
         Ref<cAssetMetadata> spNew(new ("Pollinator", 0, 0, 0, 0) cAssetMetadata());
         String16 tags;
         tags.mpBegin = gEmptyString16; tags.mpEnd = gEmptyString16; tags.mpCapacity = gEmptyString16 + 1;
-        pOld->GetTagsString(&tags);
+        ((::D_00550cf0*)pOld)->FUN_00550cf0((int)(&tags));
         Key parentKey;
         if (bKeepParent) { parentKey = key; } else { parentKey.instance = 0; parentKey.type = 0; parentKey.group = 0; }
-        spNew.p->Set(newKey, pOld->GetName(), pOld->GetDescription(), tags.mpBegin, parentKey, false);
+        spNew.p->Set(newKey, ((const wchar_t*)((::EditorObject*)pOld)->GetField78()), ((const wchar_t*)((::PollinatorAssetMetadata_s0055_08c0*)pOld)->GetSummary()), tags.mpBegin, parentKey, false);
         FUN_006ad010((char*)spNew.p);
         bMetaOK = GetManager()->WriteResource(spNew.p, 0, pSave, 0, 0);
         ((WideStr*)&tags)->DeallocateSelf();
@@ -2653,7 +2667,7 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
             if (n == info.compressedSize)
                 bThumb = FUN_008ddb90(pSave, &pngNew, buf, n, 1);
             if (buf)
-                g_pSPMemPool->Free(buf);
+                ((::MemPool*)g_pSPMemPool)->Release((int)(buf));
         }
     }
     }
@@ -3241,7 +3255,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
       AssetVerbParams_s0064_8d90 params;
       params.b4 = self->b236;
       if (keys.mpBegin == keys.mpEnd) {
-        self->mpCallerData->UpdateItem_006571e0(false, &params, 0);
+        ((::Panel*)self->mpCallerData)->Update(false, (Params const*)&params, 0);
       } else {
         params.b5 = self->b24;
         params.f8 = self->f20;
@@ -4570,7 +4584,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
     case 0x06255f5e: {
         uint32_t id = *(uint32_t*)pMessage;
         if (id) {
-            cSPUIFeedListItem* item = mpFeedList->FindItemByIndex(id);
+            cSPUIFeedListItem* item = ((cSPUIFeedListItem*)((::FeedList*)mpFeedList)->FUN_006629a0((void*)(id)));
             if (item && item->mItemType == 0x11f44f6b) {
                 BrowserMessage msg(item);
                 MessageServer_s0064_c8e0()->MessageSend(0xb3d53f95, &msg, 0);
@@ -4606,7 +4620,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
 
     case 0x066fcce4: {
         cSPUIFeedList* feedList = mpFeedList;
-        cSPUIFeedListItem* item = feedList->FindItem(SPIDFromName("Feed_RecentDownloads"));
+        cSPUIFeedListItem* item = ((cSPUIFeedListItem*)((::FeedList*)feedList)->FUN_00662960((void*)(SPIDFromName("Feed_RecentDownloads"))));
         if (item)
             ((CFeed*)item)->SetDefault(true);
         break;
@@ -4783,9 +4797,9 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
         cSPUIFeedListItem* item = msg->mpItem;
         if (!item) {
             if (msg->mbByIndex)
-                item = mpFeedList->FindItemByIndex(msg->mFeedItemID);
+                item = ((cSPUIFeedListItem*)((::FeedList*)mpFeedList)->FUN_006629a0((void*)(msg->mFeedItemID)));
             else
-                item = mpFeedList->FindItem(msg->mFeedItemID);
+                item = ((cSPUIFeedListItem*)((::FeedList*)mpFeedList)->FUN_00662960((void*)(msg->mFeedItemID)));
         }
         AssetList_s0064_c8e0 assets;
         bool shownWebURL = false;
@@ -4812,7 +4826,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
             } else if (item->mSporeGuidePage) {
                 if (mpSporeGuideView) {
                     mpSporeGuideView->SetVisible(true, true);
-                    mpSporeGuide->LoadSporeGuidePage(item->mSporeGuidePage);
+                    ((SP::cSPUISporeGuidePage*)mpSporeGuide)->LoadSporeGuidePage((unsigned int)(item->mSporeGuidePage));
                 }
             } else {
                 if (mpAssetGrid) {

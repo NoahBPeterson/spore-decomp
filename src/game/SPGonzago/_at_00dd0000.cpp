@@ -36,6 +36,15 @@ static const float gMinusOneFloat = -1.0f;                                      
 #include "eastl/allocator.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct BannerList {  // defined in SPGonzago/_at_00ba6750_b.cpp
+    int FUN_00ba6dc0(unsigned int);  // 0x00ba6dc0
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    int GetConsequenceTrait(int) const;  // 0x00c756e0
+};
 struct RefObj4;
 struct cVehicle_s00dc_4d00 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTarget(RefObj4*);  // 0x00dc4d00
@@ -267,8 +276,6 @@ public:
 struct StarManagerObj;
 struct EmpiresObj;
 struct StarManagerObj {
-    uint32_t GetBannerId(uint32_t id);                   // 0x00ba6dc0 (thiscall)
-    EmpiresObj* GetEmpireByID(uint32_t id);              // 0x00ba9370 (thiscall, ret 4)
 };
 struct EmpiresObj {
     void* GetCities();                                   // 0x005c65e0 (thiscall)
@@ -380,7 +387,6 @@ struct AvatarNameObj;
 struct AvatarNameObj {
 };
 struct TerrainSphereObj {
-    void* Find(uint32_t id);                            // 0x00c756e0 (thiscall, ret 4)
 };
 struct NounObj {
 };
@@ -576,7 +582,7 @@ extern "C" char g_1601760[];
 struct IvObj {
     void FUN_00dde590(void* q);                         // 0x00dde590
 };
-class Matrix3 { public: void Assign(const void* src); };
+class Matrix3 { };
 struct Dest {
     void  FUN_004e39a0(int a, int b);                   // 0x004e39a0  destroy a temp
     void  FUN_006bac90(void* src);                      // 0x006bac90
@@ -597,7 +603,6 @@ static __forceinline void* vc0_ret(void* o, int n)
 { return ((void*(__thiscall*)(void*))VSLOT(o, n))(o); }
 struct Mat3 {
     float m[9];                       // +0x00 (0x24 bytes)
-    void copy(const void* src);       // 0x0041cb40  thiscall (dst=ecx, src=stack)
 };
 class Rel { public: virtual void vf0(); virtual void vf1(); };
 class ObjA {
@@ -1232,7 +1237,6 @@ struct cViewer_s00dd_fbe0 {
 };
 struct Matrix3_s0041_cb40 {
     float m[9];
-    Matrix3_s0041_cb40& Assign(const Matrix3_s0041_cb40& rOther); // 0x0041cb40
 };
 // RenderWare transform: flags, modification count, translation, scale, rotation
 struct Transform_s00dd_fbe0 {
@@ -1382,7 +1386,7 @@ uint32_t cMilitaryAttackCityOrder::GetCityBannerId()
 {
     StarManagerObj* pStar = (StarManagerObj*)SP::StarManager();
     if (pStar != 0 && mBanner_80 != 0)
-        return pStar->GetBannerId(mBanner_80);
+        return ((::BannerList*)pStar)->FUN_00ba6dc0(mBanner_80);
     return 0;
 }
 
@@ -1645,7 +1649,7 @@ void* AssetDiscovery_Data::ConstructBase()
 // @ 0x00dd0c00
 void AssetDiscovery_DataCStr::AssignCityName(eastl_wstring* pOut)
 {
-    EmpiresObj* pEmpire = ((StarManagerObj*)SP::StarManager())->GetEmpireByID((uint32_t)(uintptr_t)mpField_94);
+    EmpiresObj* pEmpire = ((EmpiresObj*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((uint32_t)(uintptr_t)mpField_94));
     if (pEmpire == 0)
         return;
     CivNameSource* pSrc = (CivNameSource*)pEmpire->GetCities();
@@ -1805,27 +1809,27 @@ bool AssetDiscovery_Data::CollectTerrainKeys(eastl_u32vec* pOut)
             void* pSphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
             uint32_t v;
             if ((int)mField_84 >= 1)
-                v = (uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere)->Find(0xa426730bu);
+                v = ((::cPlayer*)(uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere))->GetConsequenceTrait(0xa426730bu);
             else
                 v = 0;
             pOut->push_back(v);
             if ((int)mField_84 >= 2)
-                v = (uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere)->Find(0xad56080cu);
+                v = ((::cPlayer*)(uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere))->GetConsequenceTrait(0xad56080cu);
             else
                 v = 0;
             pOut->push_back(v);
             if ((int)mField_84 >= 4)
-                v = (uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere)->Find(0xf71fa311u);
+                v = ((::cPlayer*)(uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere))->GetConsequenceTrait(0xf71fa311u);
             else
                 v = 0;
             pOut->push_back(v);
             if ((int)mField_84 >= 5)
-                v = (uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere)->Find(0xbeb528cbu);
+                v = ((::cPlayer*)(uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere))->GetConsequenceTrait(0xbeb528cbu);
             else
                 v = 0;
             pOut->push_back(v);
             if ((int)mField_84 >= 5)
-                v = (uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere)->Find(0x2db6dad3u);
+                v = ((::cPlayer*)(uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere))->GetConsequenceTrait(0x2db6dad3u);
             else
                 v = 0;
             pOut->push_back(v);
@@ -2188,7 +2192,7 @@ void FUN_00dda500(void* edi)
     q.y = DAT_016a0b10;
     q.z = DAT_016a0b14;
     q.w = 1.0f;
-    ((Matrix3*)q.m)->Assign(DAT_016a0b28);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)q.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(DAT_016a0b28)));
 
     if (iv != 0) {
         ((IvObj*)iv)->FUN_00dde590(&q);
@@ -2271,7 +2275,7 @@ ObjA* ObjA::FUN_00dda920()
     f40 = DAT_016a0b10;
     f44 = DAT_016a0b14;
     f48 = 1.0f;
-    m4c.copy(DAT_016a0b28);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&m4c)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(DAT_016a0b28)));
     p70 = 0;
     return this;
 }
@@ -2319,7 +2323,7 @@ void FUN_00ddaa20(void* self, void* arg)
     q.y = DAT_016a0b10;
     q.z = DAT_016a0b14;
     q.w = 1.0f;
-    ((Matrix3*)q.m)->Assign(DAT_016a0b28);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)q.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(DAT_016a0b28)));
 
     Q q2;
     q2.a = 0;
@@ -2742,7 +2746,7 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
     xform.mTranslation[1] = gZeroTranslation.mY;
     xform.mTranslation[2] = gZeroTranslation.mZ;
     xform.mScale = 1.0f;
-    xform.mRotation.Assign(gIdentityRotation);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&xform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(gIdentityRotation)));
     if (gInterfaceNotifier != nullptr)
         gInterfaceNotifier->OnTransform(&xform);
     ((cViewerOps*)pViewer)->SetBasisPtr(&xform);

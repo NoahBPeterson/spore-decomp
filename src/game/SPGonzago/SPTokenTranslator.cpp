@@ -10,6 +10,20 @@ extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 #include <wchar.h>
 #include <math.h>
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace eastl { class allocator; }
+namespace SP {
+struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
+}; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
 struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetRecordType();  // 0x00b8dab0
 };
@@ -232,7 +246,6 @@ struct cPlanetRecord_s0104_9040
 };
 struct cStarManager
 {
-	void* GetEmpireByID(int id);                                // 0x00ba9370
 };
 cStarManager* StarManager();                                    // 0x00b3d2a0
 struct cCivData_s0104_9040
@@ -241,11 +254,9 @@ struct cCivData_s0104_9040
 };
 struct cSpeciesProfile_s0104_9040
 {
-	void GetUiName(WString* out);                               // 0x004da330
 };
 struct cSPEditorSpeciesManager
 {
-	cSpeciesProfile_s0104_9040* GetProfile(cKey3* key);                    // 0x004df550
 };
 namespace Simulator {
 class cCivTokenTranslator
@@ -307,7 +318,7 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 		{
 			if (((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() == 5)
 			{
-				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)StarManager()->GetEmpireByID(
+				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(
 				                    (int)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager()->GetAvatar());
 				if (civ)
 					*out = *civ->GetCities();
@@ -315,9 +326,9 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 			else
 			{
 				cSpeciesProfile_s0104_9040* profile =
-				    ((cSPEditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090());
+				    ((cSpeciesProfile_s0104_9040*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090()))));
 				if (profile)
-					profile->GetUiName(out);
+					((SP::cSpeciesProfile*)profile)->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(out)));
 			}
 		}
 	}

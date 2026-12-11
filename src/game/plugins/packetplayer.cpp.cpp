@@ -10,6 +10,13 @@ extern "C" void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decod
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
+namespace rw {
+namespace audio {
+namespace core {
+struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+    rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
+}; } } }
 namespace rw { namespace audio { namespace core {
 class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
 public:
@@ -35,7 +42,6 @@ struct Ctx {
     void     RemoveTimer(void*);             // 0x112dad0
     void     SysLock();                      // 0x112c600
     void     SysUnlock();                    // 0x112c620
-    uint32_t SysGetDec();                    // 0x112dc80
     void*    RegGet(void*);                  // 0x1133ed0
     void*    DecoderFactory(void*, uint8_t, int, void*); // 0x1133fc0
     uint32_t SubFeed(void*, int, int, int, int, int); // 0x114c8c0
@@ -142,7 +148,7 @@ bool Ctx::FUN_0113bc60()
     uint8_t* feed = (uint8_t*)P(this, 0x48);
     bool ok = false;
     ((Ctx*)sys)->SysLock();
-    uint32_t reg = ((Ctx*)P(this, 4))->SysGetDec();
+    uint32_t reg = ((uint32_t)((rw::audio::core::System_s0112_ce20*)P(this, 4))->GetDecoderRegistry());
     void* name = g_tbl_014bb508[B(feed, 4)];
     void* d = ((Ctx*)reg)->RegGet(name);
     void* dec = ((Ctx*)reg)->DecoderFactory(d, B(this, 0x153), 0x14, P(this, 4));

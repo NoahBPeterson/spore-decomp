@@ -35,6 +35,11 @@
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct Modifier;
+namespace SP { struct cRenderTargetRectID; }
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 int* FUN_00e52910(void*);  // 0x00e52910
 struct Sim {  // defined in SPGonzago/_at_00ad79d0.cpp
     void goExit();  // 0x00ad7df0
@@ -64,6 +69,7 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool Shutdown();  // 0x007c3ba0
     void Clear(unsigned int) const;  // 0x007c3c50
     bool Init(bool);  // 0x007c4dd0
+    void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0
 }; }
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
@@ -127,7 +133,7 @@ extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
 extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 7 dwords)
 extern int   g_1483c14[];           // 0x01483c14 level value table
 extern int   g_1483e60;             // 0x01483e60 special (level 1000)
-struct cTriggerMgr { void FUN_00ad7e40(void* v); };
+struct cTriggerMgr { int PostTrigger(int, int, int, unsigned int*, int, int); };
 extern float g_1550adc, g_1550af0, g_1550aec, g_1550ae0, g_1550ae4;
 extern int   g_166c004, g_1550a84, g_1550ad8;
 extern float g_16b3bf0, g_16b3bec, g_16b3be8, g_16b3be4, g_16b3be0;
@@ -1381,7 +1387,6 @@ struct IntVec {
     void* begin;
     void* end;
     void* cap;
-    void DoInsertValue(void* where, void** value);   // 0x004558a0
 };
 // ---- items of slice s00e6b370 end
 
@@ -1577,6 +1582,7 @@ struct TransformMsg {
 };
 struct Modifier {
     void AccumulateScaled(const TransformMsg* pMsg);   // 0x0040cd80
+    void Accumulate(Modifier const&);  // 0x0040ccb0
 };
 struct IShape {
 virtual void v00();
@@ -2425,7 +2431,6 @@ struct cSPTransform_s00e7_6880 {                 // 0x38 bytes, embedded at cell
     float  mTranslation[3];
     float  mScale;
     float  mRotation[9];
-    void Accumulate(const cSPTransform_s00e7_6880& other);  // 0x0040ccb0 (thiscall, ret 4)
     cSPTransform_s00e7_6880* AssignTransform(const cSPTransform_s00e7_6880& src);   // 0x00537dc0 (thiscall, ret 4)
     void BackTransformPoint(float* pt) const;               // 0x004ff6d0 (thiscall, ret 4)
 };
@@ -2571,7 +2576,6 @@ inline int GetStageLevel(int stage)
 // this slice's getter returns its own trigger-manager stub (the TU's `cTriggerMgr` from slice s00e4e8d0 differs).  The stub is
 // defined here with the slice's exact text so the prototype dedupe takes this declaration and ret_clash cannot rename the calls.
 struct cTriggerMgr_s00e7_94f0 {
-    void PostTrigger(const char* name, int a, int b, int c, int d, int e); // 0x00ae0930
 };
 cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
 // the TU's other spellings of 0x00e5eb20 take/return void* (line 1191) or Vector3* (line 2426), so an overload set hides the
@@ -3054,7 +3058,7 @@ void FUN_00e4f550()
 // @ 0x00e4f660
 void FUN_00e4f660(int v)
 {
-    ((cTriggerMgr*)SP::TribeRelationshipManager())->FUN_00ad7e40((void*)v);
+    ((::Screen*)SP::TribeRelationshipManager())->setModal((int)((void*)v));
     *(char*)((char*)gCellUI + 0x936) = (char)v;
 }
 
@@ -3318,7 +3322,6 @@ static void FUN_00e52060(cCellStats* self, int count, const cPart* parts, bool s
 // @ 0x00e54b80
 struct Raster_e54b80 { int x, y; };
 struct Viewer_e54b80 {
-    void FUN_007c4be0(Raster_e54b80* r, bool b);   // cViewer::SetRaster
 };
 struct Tri_e54b80 { int a, b, c; };
 struct Src_e54b80 { int f0; Tri_e54b80 t; };
@@ -3346,7 +3349,7 @@ void __stdcall FUN_00e54b80(int id, int unused, Src_e54b80* src, void* ctx)
     r.x = -1;
     r.y = -1;
     ((IRender_e54b80*)FUN_0067dd40())->SetRaster(0, &r, 0);
-    ((Viewer_e54b80*)gEditorViewer)->FUN_007c4be0(&r, true);
+    ((SP::cViewer*)gEditorViewer)->SetRenderTarget((*(SP::cRenderTargetRectID const*)(&r)), true);
     Msg_e54b80 m;
     m.viewer = (Viewer_e54b80*)gEditorViewer;
     m.t = src->t;
@@ -7296,7 +7299,7 @@ void sUpdateChargingEffect(void* world, IntVec* vec, uint32* key, void* a4, void
                                 added = true;
                             }
                         } else {
-                            vec->DoInsertValue(vec->end, (void**)&fx);
+                            ((::SpUIntVector*)vec)->DoInsertValue((unsigned int*)(vec->end), (*(unsigned int const*)((void**)&fx)));
                         }
                         if (!added)
                             fx->AddRef();
@@ -8954,7 +8957,7 @@ int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5)
     Matrix33_ctor(parent.mRotation, (char*)obj + 0x5c);
 
     ((PartTransform*)&parent)->Invert();
-    parent.Accumulate(xf);
+    ((::Modifier*)&parent)->Accumulate((*(Modifier const*)&(xf)));
 
     float quat[4];
     QuaternionFromFacingAndUp(quat, facing, gUp_015a7c40);
@@ -9041,7 +9044,7 @@ int sCreateCellAttachment(void* obj, char flag, float* pos, int a4, int a5, int 
     Matrix33_ctor(parent.mRotation, (char*)obj + 0x5c);
 
     ((PartTransform*)&parent)->Invert();
-    parent.Accumulate(xf);
+    ((::Modifier*)&parent)->Accumulate((*(Modifier const*)&(xf)));
 
     sAttach(I(obj, 0), -1, created, &parent, 1);
     return created;
@@ -9450,7 +9453,7 @@ void sCinematicGoldy_Start()
 
     *(int*)(gCellGame + 0x5194) = slot;
     *(int*)(gCellGame + 0x5198) = slot;
-    GetTriggerMgr()->PostTrigger("goldies_demise", 0, 0, 0, 0, 0);
+    ((::cTriggerMgr*)GetTriggerMgr())->PostTrigger((int)("goldies_demise"), 0, 0, 0, 0, 0);
 }
 }  // namespace SP
 

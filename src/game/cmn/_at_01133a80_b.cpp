@@ -1,11 +1,17 @@
 // Functions near 0x01133a80 whose own source file is not known yet.
 #include "types.h"
 #include <xmmintrin.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw {
+namespace audio {
+namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
+    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+}; } } }
 
 class System
 {
 public:
-	void* Alloc(int size, const char* name, int align, int flags);   // 0x0112c820
 	void  Free(void* p, int flags);                                  // 0x0112c850
 };
 
@@ -34,7 +40,7 @@ public:
 // @ 0x01133f80  allocate a 0x10-byte object owned by sys
 void* __cdecl FUN_01133f80(System* sys)
 {
-	void* p = sys->Alloc(0x10, 0, 0x10, 0);
+	void* p = ((rw::audio::core::System*)sys)->Alloc(0x10, 0, 0x10, 0);
 	void*& obj = p;
 	if (obj != 0)
 	{

@@ -33,6 +33,26 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct PlanetRecord;
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    float FUN_00c709d0();  // 0x00c709d0
+    void FUN_00c70a00(float);  // 0x00c70a00
+    float FUN_00c70a20();  // 0x00c70a20
+    void FUN_00c70a50(float);  // 0x00c70a50
+    bool FUN_00c70d10(unsigned int*);  // 0x00c70d10
+};
+struct cBiosphereValueSource_s00c0_6330 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float FUN_00c06330();  // 0x00c06330
+};
+struct cBiosphereValueSource_s00fd_9440 {  // defined in SPMovie/MoreSmallFunctions.cpp
+    float FUN_00fd9440();  // 0x00fd9440
+};
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    bool FUN_00b8e040(unsigned int);  // 0x00b8e040
+};
+struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
+    int FUN_00bbe740(PlanetRecord*);  // 0x00bbe740
+};
 unsigned int FUN_0107bcb0();  // 0x0107bcb0
 namespace SP { class cSPPaletteItem; }
 namespace SP {
@@ -339,8 +359,6 @@ static const float g_14853bc = 30.0f;        // 0x014853bc  default biosphere va
 extern "C" double ceil(double);
 static const float g_13ec5b4 = 1000.0f;                                // 0x013ec5b4
 struct cBiosphereValueSource {                           // the object stored at mission+0x180
-    float FUN_00c06330();                                // 0x00c06330
-    float FUN_00fd9440();                                // 0x00fd9440
     float FUN_00c48ea0();                                // 0x00c48ea0
 };
 typedef unsigned int u32;
@@ -441,7 +459,6 @@ struct cSpeciesProfile {                                     // the descriptor s
 struct cTerraformingManager {
     cTerraformingManager* FUN_00bbcb10(void* a, void* planet);   // 0x00bbcb10
     cTerraformingManager* FUN_00bbf2b0(void* planet);            // 0x00bbf2b0
-    cTerraformingManager* FUN_00bbe740(void* planet);            // 0x00bbe740
     cTerraformingManager* FUN_00bbc540(void* a, void* b);        // 0x00bbc540
 };
 struct cCargoManager {
@@ -467,7 +484,6 @@ struct cPlanetEco {                                          // object stored at
     u8     padC4[0xd0 - 0xc4];
     Vec3*  mpVecB_d0;                                        // +0xd0
     Vec3*  mpVecBEnd_d4;                                     // +0xd4
-    bool   SetBiostabilizer(void* key);                      // 0x00b8e040
 };
 class cSimPlanetLowLOD {
   public:
@@ -477,13 +493,8 @@ class cPlanet_s00c4_cb90 {
   public:
     u8                pad000[0x13c];
     cPlanetEco*       mpEco_13c;                             // +0x13c
-    bool              HasAnimalSpecies(void* species);       // 0x00c70d10
     int               FUN_00c70fb0();                        // 0x00c70fb0
     void*             GetRandomPlantSpecies();               // 0x00c70c90
-    float             FUN_00c709d0();                        // 0x00c709d0
-    float             FUN_00c70a20();                        // 0x00c70a20
-    void              FUN_00c70a00(float f);                 // 0x00c70a00
-    void              FUN_00c70a50(float f);                 // 0x00c70a50
 };
 class cSPMission_s00c4_cb90 : public IMission6 {
   public:
@@ -654,8 +665,8 @@ extern "C" float __cdecl FUN_00c4bea0(void* pProp, void* pEco)
         if (((cProperty_s00c4_cb90*)pProp)->mType == 0xd)
             value = *((EA::Variant*)pProp)->GetFloat();
     }
-    if (((cPlanetEco*)pEco)->SetBiostabilizer(gPlaceBiostabilizerKey))
-        value = ((cBiosphereValueSource*)FUN_0107bcb0())->FUN_00c06330() * value;
+    if (((::cPlanetModel_s00b8_d190*)pEco)->FUN_00b8e040((unsigned int)(gPlaceBiostabilizerKey)))
+        value = ((::cBiosphereValueSource_s00c0_6330*)FUN_0107bcb0())->FUN_00c06330() * value;
     return value;
 }
 
@@ -667,8 +678,8 @@ extern "C" float __cdecl FUN_00c4bf10(void* pProp, void* pEco)
         if (((cProperty_s00c4_cb90*)pProp)->mType == 0xd)
             value = *((EA::Variant*)pProp)->GetFloat();
     }
-    if (((cPlanetEco*)pEco)->SetBiostabilizer(gPlaceBiostabilizerKey))
-        value = ((cBiosphereValueSource*)FUN_0107bcb0())->FUN_00fd9440() * value;
+    if (((::cPlanetModel_s00b8_d190*)pEco)->FUN_00b8e040((unsigned int)(gPlaceBiostabilizerKey)))
+        value = ((::cBiosphereValueSource_s00fd_9440*)FUN_0107bcb0())->FUN_00fd9440() * value;
     return value;
 }
 
@@ -998,12 +1009,12 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
         TriggerUIUpdate();
     }
     ((CS*)((cSimPlanetLowLOD*)((SP::cSPOLDPaletteItemUIDragAndBuy*)GetTargetPlanet())->GetPaletteItem()))->FUN_00c7e2f0(1);
-    float a = GetTargetPlanet()->FUN_00c709d0();
+    float a = ((::VPlanet*)GetTargetPlanet())->FUN_00c709d0();
     if (fabs(a - g_1471064) < g_146da50) {
-        float b = GetTargetPlanet()->FUN_00c70a20();
+        float b = ((::VPlanet*)GetTargetPlanet())->FUN_00c70a20();
         if (fabs(b - g_1471064) < g_146da50) {
-            GetTargetPlanet()->FUN_00c70a00(RandomSigned(g_13ef580) + a);
-            GetTargetPlanet()->FUN_00c70a50(RandomSigned(g_13ef580) + b);
+            ((::VPlanet*)GetTargetPlanet())->FUN_00c70a00(RandomSigned(g_13ef580) + a);
+            ((::VPlanet*)GetTargetPlanet())->FUN_00c70a50(RandomSigned(g_13ef580) + b);
         }
     }
     UpdateEventLog(2, (-(GetTargetPlanet() != FUN_01021260()) & 0xd7de1a37) + 0x4fd65556);
@@ -1051,7 +1062,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
 {
     int state = cSPMission_s00c4_cb90::Update(delta);
     cPlanetEco* eco = GetTargetPlanet()->mpEco_13c;
-    eco->SetBiostabilizer(gPlaceBiostabilizerKey);
+    ((::cPlanetModel_s00b8_d190*)eco)->FUN_00b8e040((unsigned int)(gPlaceBiostabilizerKey));
     if (state != 3)
         return state;
 
@@ -1072,7 +1083,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
         return 5;
 
     case 0:
-        if (GetTargetPlanet()->HasAnimalSpecies(&mUnk170_170)) {
+        if (((::VPlanet*)GetTargetPlanet())->FUN_00c70d10(&mUnk170_170)) {
             if (mCount_20c - mCount_210 > 0) {
                 long long elapsed = mTimer_218.GetElapsedTime();
                 float limit = FUN_00c4bea0(mpPropList_180, eco);
@@ -1119,7 +1130,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
                     cTerraformingManager* tm = (cTerraformingManager*)FUN_00b3d430();
                     tm->FUN_00bbc540(a, GetTargetPlanet());
                     tm->FUN_00bbf2b0(GetTargetPlanet());
-                    tm->FUN_00bbe740(GetTargetPlanet());
+                    ((::SimSelf*)tm)->FUN_00bbe740((PlanetRecord*)(GetTargetPlanet()));
                     UpdateEventLog(0,
                         (-(GetTargetPlanet() != FUN_01021260()) & 0xc1226e27) + 0x60c074f0);
                 }

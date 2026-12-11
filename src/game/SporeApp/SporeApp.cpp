@@ -13,6 +13,10 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+struct WString;
+struct WStringHolder {  // defined in UTFSpore_Win32/_at_0092b6c0.cpp
+    WString* Get();  // 0x0092b6c0
+};
 struct IMainWin_s0077_f010 {  // defined in SPEngine/SmallFunctions.cpp
     void SetMode(int);  // 0x0077f010
 };
@@ -72,7 +76,7 @@ void* FUN_009200a0(int);
 void ShutdownAlloc();  // 0x00808780
 void* g_sAppProperties;
 void* g_15fd928;
-struct WString { int assign(unsigned int b, unsigned int e); };
+struct WString { };
 #define VC0(p, off)        (*(void (__thiscall**)(void*))((*(char**)(p)) + (off)))(p)
 #define VC1(p, off, a)     (*(void (__thiscall**)(void*, int))((*(char**)(p)) + (off)))(p, (a))
 #define VC2i(p, off, a, b) (*(void (__thiscall**)(void*, int, int))((*(char**)(p)) + (off)))(p, (a), (b))
@@ -148,7 +152,6 @@ struct CommandLine {
     CommandLine(const char* cmdLine) throw();
     ~CommandLine() throw();
     int FindSwitch(const wchar_t* name, int a = 0, WString_s00f4_7ed0* value = 0, int c = 0);   // 0x0092b300
-    uint32_t* GetArgs();                                                              // 0x0092b6c0
     WString_s00f4_7ed0* GetArg(int index);                                            // 0x0092b1b0
     uint32_t pad[0x38 / 4];
 };
@@ -994,9 +997,9 @@ char cSporeApp::UpdateCheck(void* s, void* out)
         result = 0;
     } else if (*(char*)((char*)this + 8)) {
         const unsigned short* p = (const unsigned short*)L" Demo";
-        ((WString*)out)->assign((unsigned int)p, (unsigned int)(p + WStrLen(p)));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)((unsigned int)p), (wchar_t const*)((unsigned int)(p + WStrLen(p))));
     } else {
-        ((WString*)out)->assign((unsigned int)g_13ec468, (unsigned int)g_13ec468);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)((unsigned int)g_13ec468), (wchar_t const*)((unsigned int)g_13ec468));
     }
     return result;
 }
@@ -1184,7 +1187,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         return false;
     server->AddListener(this, 0x153c326);
     mGonzagoSystem.mpObject->Fn14();
-    mGonzagoSystem.mpObject->Fn5d870(*cmdLine->GetArgs());
+    mGonzagoSystem.mpObject->Fn5d870(*((uint32_t*)((::WStringHolder*)cmdLine)->Get()));
     SetProfilerGlobal(new("App", 0, 0, 0, 0) cProfilerStub());
     mAppSystem.mpObject->GetProfiler()->Begin("AppInit", 0, 0, 0, 0);
     app->Fn18();

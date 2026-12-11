@@ -33,6 +33,9 @@ struct NaturalSizeHolder {
     bool GetNaturalSize(int* outW, int* outH, int unused);
 };
 #include "SP/NoOp.h"
+struct ShadowDesc {  // defined in Spui/_at_0082f9a0_b.cpp
+    void SetMode2(int);  // 0x00830150
+};
 struct Batch2D;
 struct IRenderMode;
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
@@ -71,9 +74,8 @@ struct cDropShadowDescriptor {          // 0x28 bytes
         mSize = 0; mStrength = 2; mQuality = 3;
         mSizeX = 0.0f; mSizeY = 0.0f; mOffsetX = 0.0f; mOffsetY = 0.0f;
         mColor = 0;
-        SetMode(2);
+        ((::ShadowDesc*)this)->SetMode2(2);
     }
-    void SetMode(int mode);             // 0x830150, thiscall ret 4 (sets +4, +0x1c, +0x20)
     static void CopyWithQualityAdjustment(cDropShadowDescriptor* dst, const cDropShadowDescriptor* src, int q); // 0x96e3a0 cdecl
 };
 

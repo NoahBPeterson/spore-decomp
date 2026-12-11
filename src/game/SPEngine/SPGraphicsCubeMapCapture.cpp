@@ -140,7 +140,6 @@ extern "C" IGfxService* Renderer_0067dd50() throw(...);                         
 extern "C" IGfxDevice*  GraphicsSystem_0067dda0() throw(...);                                             // 0x0067dda0
 struct cFaceCamera {                                                      // a capture view (thiscall members)
     void SetViewportRect(int x, int y, int w, int h);                     // 0x007c5310
-    void SetClearColor(const float* rgba);                                // 0x007c3c20
 };
 static inline bool SkipAttrType(uint32_t t)
 {
@@ -236,7 +235,6 @@ struct IEffectsManager {                              // SP::EffectsManager()
 };
 struct IRenderTarget {                                // pOut[i]
     void SetViewportRect(int x, int y, int w, int h); // 0x007c5310 (cViewer_SetViewportRect)
-    void Clear(const float* rgba);                    // 0x007c3c20
 };
 struct cViewer_s006e_4210 {                                      // stack object; only the transform is used
     float m[16];
@@ -466,7 +464,7 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
         cam->SetViewportRect(0, 0, surface->w, surface->h);
         ((cViewerOps*)cam)->SetViewWindowArgs(half, half);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        cam->SetClearColor(clear);
+        ((SP::cViewer*)cam)->SetClearColor((*(cSPColorRGBA const*)(clear)));
         ((SP::cViewer*)cam)->SetRenderType(p10, 0);
         ((SP::cViewer*)cam)->Clear(7);
 
@@ -668,7 +666,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
         ((cViewerOps*)pTarget)->SetCameraToWorldFromBasis(M);
         pTarget->SetViewportRect(0, 0, pInfo->width, pInfo->height);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        pTarget->Clear(clear);
+        ((SP::cViewer*)pTarget)->SetClearColor((*(cSPColorRGBA const*)(clear)));
 
         Ref_s006e_4210<CaptureMsgA> msgA(new("Graphics", 0, 0, 0, 0) CaptureMsgA);
         msgA->mTarget = (unsigned)pOut[face];

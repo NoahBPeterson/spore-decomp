@@ -2,13 +2,15 @@
 extern "C" char g_145bdcc[];
 
 #include "types.h"
+struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool Attach(int);  // 0x00a02ab0
+};
 
 typedef unsigned int uint32_t;
 
 static uint32_t* const g_nullArgKinds = (uint32_t*)g_145bdcc;   // 3 game-mode tags cycled by index
 
 struct Comp {                               // cAnimatingCreature-like
-    void Attach(int flag);                  // 0xa02ab0 (__thiscall, 1 arg)
     bool FUN_00a02b20(void* secondary);     // 0xa02b20 (__thiscall, ret 4)
 };
 
@@ -48,7 +50,7 @@ void SlotHolder::FUN_00ae7e10(void* a, void* b, int slot, char flag)
         if (p && !creature->FUN_00a02b20(p))
             return;
     }
-    ((Comp*)mpCreature[slot])->Attach(0);
+    ((::cAnimatingCreature_s00a0_27a0*)mpCreature[slot])->Attach(0);
     if (a) {
         void* v = ((RenderObj*)mpCreature[slot])->SetModel(a, 0);
         RenderObj* ro = (RenderObj*)mpCreature[slot];

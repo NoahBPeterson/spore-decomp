@@ -25,6 +25,9 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
+struct WindowAreaLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SetArea(float*);  // 0x0095fe40
+};
 struct LayoutManagerStorage {  // defined in Spui/SPUILayout.cpp
     LayoutManagerStorage* Construct();  // 0x00811f20
 };
@@ -328,7 +331,6 @@ struct MainWinSerializableBase {
 
 struct MainWinWindowSub {
     const MainWinWindowVtbl* vtbl;                                          // +0x00 (at +0x04 of SPUIMainWin)
-    void SetAreaBase(const RectT<float>& area);                             // 0x0095fe40
     void SetAreaNotify(const RectT<float>& area);                           // 0x00813740
 };
 
@@ -876,7 +878,7 @@ bool SPUIMainWin::FocusKey4(float x, float y, int flags, int delta)
 void MainWinWindowSub::SetAreaNotify(const RectT<float>& area)
 {
     __assume(this != 0);
-    SetAreaBase(area);
+    ((::WindowAreaLayout*)this)->SetArea((float*)&(area));
     static_cast<SPUIMainWin*>(this)->UpdateMouseScale();
 }
 

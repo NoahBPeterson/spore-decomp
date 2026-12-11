@@ -23,6 +23,16 @@ extern char dv_a[], dv_b[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "cSPUIMessageBox.h"
+struct ResourceKeyW;
+struct cSPUIMessageBoxW {  // defined in Spui/SPUIMessageBox.cpp
+    bool Init(ResourceKeyW const*, bool);  // 0x00817040
+};
+struct u32vector {  // defined in Spui/SPUIShader.cpp
+    void insert(unsigned int*, unsigned int const&);  // 0x0082f170
+};
+struct CalloutMessageBox {  // defined in Spui/SPUIMessageBox.cpp
+    CalloutMessageBox* ctor816cb0(int);  // 0x00816cb0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
@@ -125,8 +135,6 @@ struct AutoRefIWin {
     AutoRefIWin& operator=(IWin* q);   // 0x00b5f950
 };
 struct MsgBox {
-    MsgBox* ctor(void* where);                                  // 0x00816cb0
-    bool Init(const void* key, bool b);                         // 0x00817040
     void Show(const char* a, const char* b, float f0, float f1);// 0x00816a20
 };
 struct IObj0 {
@@ -421,7 +429,6 @@ struct PtrVec {
     void*  pad14;       // +0x14
     void*  buf[11];     // +0x18 .. 0x44
     void Init() { inlineBuf = (void**)buf; cap = (void**)buf + 11; end = (void**)buf; begin = (void**)buf; }
-    void __thiscall InsertAt(void** pos, void* const* value);              // 0x82f170
     int Count() const { return (int)(end - begin); }
 };
 struct Big3 {
@@ -786,11 +793,11 @@ char __cdecl FUN_00809db0(void* where, const void* key)
     MsgBox* mem = (MsgBox*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
     MsgBox* box;
     if (mem)
-        box = mem->ctor(where);
+        box = ((MsgBox*)((::CalloutMessageBox*)mem)->ctor816cb0((int)(where)));
     else
         box = 0;
     if (box) vcall0(box, 0);
-    char ok = box->Init(key, true);
+    char ok = ((::cSPUIMessageBoxW*)box)->Init((ResourceKeyW const*)key, true);
     if (ok) box->Show((const char*)0x15112d6, (const char*)0x15112d2, g_zero_13eb1bc, g_zero_13eb1bc);
     if (box) vcall0(box, 4);
     return ok;
@@ -1234,7 +1241,7 @@ void Big3::FUN_0080bd50(float offset)
             if (slot != 0)
                 *slot = rec;
         } else {
-            list.InsertAt(list.end, (void* const*)&rec);
+            ((::u32vector*)&list)->insert((unsigned int*)(list.end), (*(unsigned int const*)((void* const*)&rec)));
         }
     }
     Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 1);
@@ -1291,7 +1298,7 @@ bool Big3::FUN_0080bfb0(float width)
             if (slot != 0)
                 *slot = rec;
         } else {
-            vis.InsertAt(vis.end, (void* const*)&rec);
+            ((::u32vector*)&vis)->insert((unsigned int*)(vis.end), (*(unsigned int const*)((void* const*)&rec)));
         }
     }
 
@@ -1313,7 +1320,7 @@ bool Big3::FUN_0080bfb0(float width)
                 if (slot != 0)
                     *slot = rec;
             } else {
-                group.InsertAt(group.end, (void* const*)&rec);
+                ((::u32vector*)&group)->insert((unsigned int*)(group.end), (*(unsigned int const*)((void* const*)&rec)));
             }
         }
     }

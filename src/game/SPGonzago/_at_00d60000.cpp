@@ -15,6 +15,10 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/GonzagoSystems.h"
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+};
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
 };
@@ -45,7 +49,7 @@ struct CreatureB {
 };
 struct StimSetB {
 };
-struct AvatarN { int Get(); };            // 0x00c04590
+struct AvatarN { };            // 0x00c04590
 struct NounMgr { }; // 0x00b1fdb0
 // ---- items of slice s00d60ce0 end
 
@@ -125,7 +129,6 @@ public:
     void*   FUN_00c0b370(s32 id);             // 0x00c0b370 (ret 4)
     HomeInfo* FUN_00c04590();                 // 0x00c04590
     bool    AnimationFinished(u32 id);        // 0x00c12400 (ret 4)
-    void    MoveToPointAtSpeed(int a, const Vec3* p, f32 s0, f32 s1);  // 0x00c1c1d0 (ret 0x10)
 };
 struct cPlanetModel {
     void DirectionToSurfacePosition(Vec3* out, const Vec3* pos);              // 0x00b815a0 (ret 8)
@@ -312,8 +315,8 @@ float FUN_00d61be0(void* a1)
     AvatarN* avatar = ((AvatarN*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
     Node* n = DramaManagerInstance();
     if (((u8)(n->mFlags >> 4) & 1) != 0) {
-        int x = avatar->Get();
-        int y = ((AvatarN*)a1)->Get();
+        int x = ((int)((::COps_s00c0_4590*)avatar)->FUN_00c04590());
+        int y = ((int)((::COps_s00c0_4590*)a1)->FUN_00c04590());
         if (y == x)
             return 1.0f;
     }
@@ -419,7 +422,7 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
 
     cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature());
     c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
-    c->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
+    ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
 
     st[0] = 0;
     st[1] = 0;

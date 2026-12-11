@@ -7,6 +7,21 @@
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct DirtyStateKey;
+struct P;
+struct cSPVector3;
+struct W00a7f430 {  // defined in Swarm/SmallFunctions.cpp
+    void FUN_00a7f430(P const&);  // 0x00a7f430
+};
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void SetB(int, int);  // 0x006bac90
+};
+struct cHitSphere {  // defined in SPGonzago/_at_00c30000.cpp
+    void SetSphere(cSPVector3 const&, float);  // 0x00c3f160
+};
 struct cModelInstance;
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
@@ -265,7 +280,6 @@ struct XformMsg
     Vector3  mTranslation;
     char     mPad[0x34 - 0x10];
     XformMsg();                                      // 0x00434040
-    void SetPosition(const Vector3* p);              // 0x00571d40 (name guessed)
 };
 struct cIVisualEffect_s00e9_7bf0
 {
@@ -365,7 +379,6 @@ struct cLookTransform
 {
     __declspec(align(16)) char mData[0x38];
     cLookTransform();                                // 0x00409930
-    void Orient(const Vector3* dir, const Vector3* up);   // 0x006bac90 (name guessed)
 };
 struct cModelInstance                                // model with a transform at +8 (name guessed)
 {
@@ -385,9 +398,8 @@ struct EffectList_s00e9_7bf0                                    // eastl::vector
     cIVisualEffect_s00e9_7bf0** mpEnd;
     cIVisualEffect_s00e9_7bf0** mpCapacity;
     uint32_t         mAllocator;
-    void push_back(RefPtr_s00e9_7bf0* ref);                     // 0x00a7f430 (name guessed)
 };
-struct cCreatureExtra { void Scale(const Vector3* pos, float s); };   // 0x00c3f160 (name guessed)
+struct cCreatureExtra { };   // 0x00c3f160 (name guessed)
 struct cCreature_s00e9_7bf0
 {
 virtual void v0();
@@ -502,7 +514,7 @@ static __forceinline void FaceModelOutward(cCreature_s00e9_7bf0* creature, cMode
         up.x = 0.0f;
         up.y = 0.0f;
         up.z = 1.0f;
-        xf.Orient(&dir, &up);
+        ((::XForm2*)&xf)->SetB((int)(&dir), (int)(&up));
         ((BasisM*)&xf)->Build((float*)basis);
     }
 }
@@ -826,7 +838,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     if (mode == 2)
         scale = 15.0f * scale;
     if (mpCreature->mpExtra)
-        mpCreature->mpExtra->Scale(pos, scale * (mode == 2 ? 1.5f : 5.0f));
+        ((::cHitSphere*)mpCreature->mpExtra)->SetSphere((*(cSPVector3 const*)(pos)), scale * (mode == 2 ? 1.5f : 5.0f));
 
     if (((cNoun_s00b8_d970*)mpCreature->mpOwner)->FUN_00b8d970())
     {
@@ -899,7 +911,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
         if (have)
         {
             XformMsg msg;
-            msg.SetPosition(mpCreature->GetPosition());
+            ((::DirtyState*)&msg)->SetKey((*(DirtyStateKey const*)(mpCreature->GetPosition())));
             mSelectedEffect.mp->SetTransform(&msg);
         }
     }
@@ -927,7 +939,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
                 cEffectsWorld* world = ((cEffectsHolder_s00e9_7bf0*)SP::SpaceGfx())->mpWorld94;
                 if (world->CreateEffect(0xc22c8057, 0, ((cIVisualEffect_s00e9_7bf0**)((AutoRefCount*)&ref)->AsPPTypeParam())))
                 {
-                    mEffectsB.push_back(&ref);
+                    ((::W00a7f430*)&mEffectsB)->FUN_00a7f430((*(P const*)(&ref)));
                     ref.mp->Start(0);
                 }
             }

@@ -13,6 +13,9 @@
 #include <math.h>
 #include <new.h>
 #include "SP/GonzagoSystems.h"
+struct TerrainMgr {  // defined in SPGonzago/_at_00b1d870.cpp
+    int Fn2();  // 0x00b1de80
+};
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -255,7 +258,6 @@ struct SceneA {                                                       // FUN_00b
     void InitForSpaceMode();                                          // 0x010364b0
 };
 struct SceneB {                                          // FUN_00b3d320 result
-    PropList* Fn2();                                     // 0xb1de80
 };
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
     return operator new[](n, name, a, b, (char const*)c, d);
@@ -413,7 +415,7 @@ void Owner::Setup()
         Renderer_0067dd50()->Add(this, 0x1a, 7);
         w->SetFlag(1);
         GetModelManager()->SetWorld(w);
-        PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
+        PropList* t = ((PropList*)((::TerrainMgr*)SP::GameModeManager())->Fn2());
         PropList* gp = g_Props;
         int a = gp->parent ? ((SP::cPropertyList*)gp->parent)->GetModificationCount() : 0;
         int total = gp->count + a;

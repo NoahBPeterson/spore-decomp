@@ -26,6 +26,12 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    V_006a40a0* init(unsigned int, int);  // 0x006a40a0
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -833,7 +839,6 @@ struct VecCopy2 {
 };
 struct RawVec {
     char* mpBegin; char* mpEnd; char* mpCap; void* mpAlloc;
-    void DoAllocate(int n, const void* alloc); // 0x006a40a0
 };
 struct RawStr {
     char* mpBegin; char* mpEnd; char* mpCap;
@@ -845,7 +850,7 @@ cAppStateManagerOps* cAppStateManagerOps::CopyCtor(char* src)
     ((VecCopy2*)((char*)this + 0x14))->copyCtorFrom(src + 0x14);
     RawVec* dstVec = (RawVec*)((char*)this + 0x28);
     int n = (*(int*)(src + 0x2c) - *(int*)(src + 0x28)) >> 3;
-    dstVec->DoAllocate(n, src + 0x34);
+    ((::V_006a40a0*)dstVec)->init(n, (int)(src + 0x34));
     void* pEnd = 0;
     eastl_copy(&pEnd, src + 0x28, src + 0x2c, dstVec->mpBegin, src);
     dstVec->mpEnd = (char*)pEnd;
@@ -1149,11 +1154,10 @@ struct UintVecView {
     uint32_t* mpCapacity;
     void* mpExtra0;
     void* mpExtra1;
-    void DoInsertValue(uint32_t* pos, const uint32_t* value); // 0x004558a0
     void push_back(uint32_t value) {
         uint32_t* e = mpEnd;
         if (e >= mpCapacity) {
-            DoInsertValue(e, &value);
+            ((::SpUIntVector*)this)->DoInsertValue(e, (*(unsigned int const*)(&value)));
             return;
         }
         mpEnd = e + 1;

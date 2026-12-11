@@ -24,6 +24,13 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    int e6a0();  // 0x00c0e6a0
+    char e8d0(int, int);  // 0x00c0e8d0
+};
+struct T00671ba0 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    T00671ba0* FUN_00671ba0(int);  // 0x00671ba0
+};
 struct VObj;
 void* FUN_00ad26d0(VObj*);  // 0x00ad26d0
 struct cCreatureList;
@@ -121,8 +128,6 @@ struct cCreature {
     uint8_t  padB5c[0xb5e - (0xb58 + 4)];
     uint8_t  mFlagB5e;                                 // +0xb5e
     void*    FUN_00c0bc00();                           // 0x00c0bc00 (no stack args)
-    char     FUN_00c0e8d0(void* a, int b);             // 0x00c0e8d0 (ret 8)
-    void*    GetSocialGoal();                          // 0x00c0e6a0
 };
 struct Elem {
     uint8_t pad00[4];
@@ -224,7 +229,6 @@ struct Variant {
     int            mD00, mD04, mD08, mD0c;                   // +0x00
     unsigned short mFlags;                                   // +0x10
     unsigned short mTypeId;                                  // +0x12
-    Variant& SetInt(const int& value);                       // 0x00671ba0
 };
 struct cCitizen {
 };
@@ -397,7 +401,7 @@ int __cdecl FUN_00d1e530(TuningObj* param_1, IVtbl* param_2, cCreature* param_3,
     if (param_3 != 0) {
         if (param_3->mFlagB5e != 0)
             return 7;
-        if (param_3->FUN_00c0e8d0(param_2, 6) != 0)
+        if (((::CCM_s00c0_ddb0*)param_3)->e8d0((int)(param_2), 6) != 0)
             return 0xc;
     }
     return FUN_00d1e4b0(param_1, param_3, param_4);
@@ -478,7 +482,7 @@ extern "C" int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2) thro
         return 1;
     if (param_2->mFlagB5e != 0)
         return 1;
-    if (param_2->GetSocialGoal() == 0 && ((IVtbl*)param_2)->SlotD4() != 0)
+    if (((::CCM_s00c0_ddb0*)param_2)->e6a0() == 0 && ((IVtbl*)param_2)->SlotD4() != 0)
         return 6;
     if (((DataLink*)param_1)->mpData->mTag == 0x941bd4bf) {
         SocialData* p = ((DataLink*)param_2)->mpData;
@@ -760,7 +764,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         if (citizen == 0)
             break;
         Variant v;
-        v.SetInt(index);
+        ((::T00671ba0*)&v)->FUN_00671ba0(index);
         ((cCreatureCitizen*)citizen)->GiveOrder((void*)0x16, 0, &v);
         if ((v.mFlags & 4) != 0)
             ((EA::Variant*)&v)->Destruct(0);

@@ -8,6 +8,9 @@
 #include <emmintrin.h>
 #include <stddef.h>
 #include <float.h>
+class hkConvexShape_s0110_e510;
+class hkTransform_s0110_e510;
+class hkVector4;
 struct hkTriangleUtil {  // defined in Havok/_at_0110c160.cpp
     void sortFeatureIndices(void*);  // 0x0110cd00
 };
@@ -1127,7 +1130,6 @@ struct GskFeatureQuery {
     int pad8;
     int padC;
     int valid;          // +0x10 -> [esp+0x30]? used as the 0x110cd00 guard
-    void getClosestFeature(void* shapeA, void* shapeB, void* transform, float* closest);   // 0x0110e510 hkGsk::getClosestFeature
 };
 static inline void* VSlot(void* obj, int byte_offset)
 {
@@ -1409,8 +1411,7 @@ public:
     };
     enum { TRIANGLE_INSIDE = 14 };
 
-    int getClosestFeature(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB,
-                          const hkTransform_s0110_e510& aTb, hkVector4_s0110_e510& separatingNormalOut);
+    int getClosestFeature(hkConvexShape_s0110_e510 const*, hkConvexShape_s0110_e510 const*, hkTransform_s0110_e510 const&, hkVector4&);
 
 protected:
     int checkTriangleBoundaries(const hkVector4_s0110_e510& point, hkVector4_s0110_e510* triangle, SupportTypes type);  // 0x0110c330
@@ -3754,7 +3755,7 @@ int FUN_0110fa20(int* q, unsigned char* shape, float* outA, float* outB)
     closest[1] = 0.0f;
     closest[2] = 0.0f;
     closest[3] = 0.0f;
-    query.getClosestFeature(objA, objB, (void*)q[0], closest);
+    ((::hkGsk_s0110_e510*)&query)->getClosestFeature((hkConvexShape_s0110_e510 const*)(objA), (hkConvexShape_s0110_e510 const*)(objB), (*(hkTransform_s0110_e510 const*)((void*)q[0])), (*(hkVector4*)(closest)));
 
     if (query.pad8 != 0)
         ((hkTriangleUtil*)&query)->sortFeatureIndices(shape);

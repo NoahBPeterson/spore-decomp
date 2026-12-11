@@ -16,6 +16,10 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct DirtyStateKey;
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
 struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
     void* GetShipList();  // 0x0108db30
 };
@@ -60,7 +64,6 @@ struct XformMsg {
     float     mScale;                            // +0x10
     Matrix33  mMat;                              // +0x14
     XformMsg();
-    void SetPos(const Vector3& v);               // 0x00571d40
     void SetRot(const Matrix33& r)               // inline in the original
     {
         mMat = r;
@@ -737,7 +740,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         msg.mPos = g_effectPosition;
         msg.mScale = 1.0f;
         msg.mMat = g_effectRotation;
-        msg.SetPos(*marker->mLocation.GetPosition());
+        ((::DirtyState*)&msg)->SetKey((*(DirtyStateKey const*)&(*marker->mLocation.GetPosition())));
         effect->SetXform(&msg);
         effect->Enable(0);
         effect->Release();

@@ -15,6 +15,15 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+struct cEditorPlayModeMgr_s0060_ceb0 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    void Update();  // 0x0060ceb0
+};
+struct cEditorBakeQueue_s0062_2f00 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    void Shutdown();  // 0x00622f00
+};
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 namespace SP { class INameGenerator; }
 namespace SP { SP::INameGenerator* NameGenerator(); }  // 0x004010a0
 struct RefObj;
@@ -385,7 +394,7 @@ namespace SP {
 void SetEditorModelCache(void*);         // 0x0061DF30
 }
 namespace SP {
-struct cEditorPlayModeMgr { virtual ~cEditorPlayModeMgr(); void Shutdown(); void Update(); };   // 0x00610F30 / 0x0060CEB0
+struct cEditorPlayModeMgr { virtual ~cEditorPlayModeMgr(); void Shutdown(); };   // 0x00610F30 / 0x0060CEB0
 }
 namespace SP {
 extern "C" cEditorPlayModeMgr* Pollinator_0067cb30() throw(...); // 0x0067CB30
@@ -427,7 +436,7 @@ namespace SP {
 void SetEditorGameData(void*);          // 0x004010B0
 }
 namespace SP {
-struct cEditorBakeQueue { void Shutdown(); };   // 0x00622F00
+struct cEditorBakeQueue { };   // 0x00622F00
 }
 namespace SP {
 cEditorBakeQueue* EditorBakeQueue();    // 0x00621C70
@@ -523,7 +532,6 @@ IResourceProvider* GetResourceProvider();   // 0x008FE480
 }
 struct cHavokMemoryPool {
     void* Alloc(uint32_t size, uint32_t align, int a, int b, int c, int d, int e, int f);   // 0x00928A30
-    void Free(void* p);                                                                      // 0x009276C0
 };
 extern cHavokMemoryPool* gHavokMemoryPool;   // 0x016C8B44
 void hkBaseSystem_quit();                    // 0x0107ED00
@@ -1138,7 +1146,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
     if (SP::IsEditorGameDataInitialized())
         SP::SetEditorGameData(0);
     if (SP::cEditorBakeQueue* pQueue = SP::EditorBakeQueue()) {
-        pQueue->Shutdown();
+        ((::cEditorBakeQueue_s0062_2f00*)pQueue)->Shutdown();
         SetGlobalAppearance(0);
     }
     if (EA::XHTML::Resource::IResourceProvider* pProvider = EA::XHTML::Resource::GetResourceProvider()) {
@@ -1147,7 +1155,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
     }
     FUN_0092ac90(0);
     hkBaseSystem_quit();
-    gHavokMemoryPool->Free(gHavokStackArea);
+    ((::MemPool*)gHavokMemoryPool)->Release((int)(gHavokStackArea));
     gHavokStackArea = 0;
     SP::App()->GetCommandServer()->RemoveCommandHandler((void*)SP::EditorCommandHandler);
     mAutoMsgHandler.Unregister();
@@ -1197,7 +1205,7 @@ void SP::cEditorSystem_s005d_61b0::Update(int deltaTime)
     if (mSkinPaintSystem)
         mSkinPaintSystem->Update(deltaTime);
     if (SP::Pollinator_0067cb30())
-        SP::Pollinator_0067cb30()->Update();
+        ((::cEditorPlayModeMgr_s0060_ceb0*)SP::Pollinator_0067cb30())->Update();
 }
 
 // @ 0x005d67f0

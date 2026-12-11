@@ -22,6 +22,10 @@ extern "C" char g_1453948[];
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Serializer {  // defined in SPAudio/_at_00a10000.cpp
+    void BeginTree(unsigned int);  // 0x00a102e0
+    void WriteFloat(int, float);  // 0x00a10390
+};
 bool NotEqual(void const*, void const*);  // 0x0041dd90
 struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     bool GetMaxInput(float*);  // 0x00a1a1a0
@@ -167,7 +171,6 @@ struct U32Vec {
 namespace EA {
 namespace Audio {
 class Command_s00a3_3ee0 { public:
-    uint32_t* EnumParameter(uint32_t* pOffset, uint32_t* pType, void* pUnused, int flags);   // 0x00a0f880
 };
 }
 }
@@ -826,8 +829,6 @@ struct Sys2 {
     virtual void* Slot1ac();                                      // +0x1ac
 };
 struct DbgCtx {
-    void M_102e0(void* a);           // 0x00a102e0
-    void M_10390(void* a, float f);  // 0x00a10390
     void M_103b0(void* a, int v);    // 0x00a103b0
 };
 // ---- items of slice s00a3ec00 end
@@ -853,7 +854,7 @@ bool cEapdMessage::Init(EA::Audio::Command_s00a3_3ee0* cmd)
     uint32_t type;
     void* unused;
     bool ok = false;
-    uint32_t* p = cmd->EnumParameter(&mOffset, &type, &unused, 0);
+    uint32_t* p = ((uint32_t*)((EA::Audio::Command*)cmd)->EnumParameter((*(unsigned int*)(&mOffset)), &type, (unsigned int*)(&unused), 0));
     if (p && type == 0x40fdfd9) {
         mpCommand = cmd;
         mValue = *p;
@@ -1352,7 +1353,7 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv)
     Sys2* sys = (Sys2*)EA::Audio::GetSystemAT();
     if (!sys) return;
     DbgCtx* d = (DbgCtx*)sys->Slot1ac();
-    d->M_102e0(((char*)0x040fdf2f));
+    ((::Serializer*)d)->BeginTree((unsigned int)(((char*)0x040fdf2f)));
     if (gEmptySymbol == *(int*)(self + 0x28)) {
         d->M_103b0(((char*)0x040fdfd9), sym);
     } else {
@@ -1366,7 +1367,7 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv)
         int n = argc;
         do {
             if (it[-1] == 1)
-                d->M_10390(((char*)0x040fdffb), *(float*)it);
+                ((::Serializer*)d)->WriteFloat((int)(((char*)0x040fdffb)), *(float*)it);
             else
                 d->M_103b0(((char*)0x040fe010), *it);
             it += 3;

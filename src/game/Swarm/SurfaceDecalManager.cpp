@@ -74,7 +74,6 @@ extern void* gVtblIEventModifier;       // 0x013ef094
 
 struct Matrix33 {
   float m[9];
-  void Assign(const Matrix33* src);  // 0x0041cb40
 };
 extern Matrix33 gIdentity33;         // 0x01677818
 
@@ -437,7 +436,7 @@ Particle* Particle::Ctor()
   m10 = kDefaultOriginY;
   m14 = kDefaultOriginZ;
   m18 = 1.0f;
-  mMatrix.Assign(&gIdentity33);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gIdentity33)));
   m40 = 1.0f;
   m44 = 1.0f;
   m48 = 1.0f;

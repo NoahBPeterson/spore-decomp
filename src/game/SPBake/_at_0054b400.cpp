@@ -1,5 +1,8 @@
+struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(wchar_t const*, wchar_t const*);  // 0x00423820
+};
 // Functions near 0x0054b400 whose own source file is not known yet.
-struct C_00423820 { void FUN_00423820(unsigned int, unsigned int); };
+struct C_00423820 { };
 #pragma pack(push, 1)
 struct Fr0_0054b400 {
     int v_l12;
@@ -17,7 +20,7 @@ extern "C" int __cdecl FUN_0054b400(int a4, int a8, int a12)
             *(int*)(char*)fb.v_l8 = 0;
             *(int*)((char*)fb.v_l8 + 4) = 0;
             *(int*)((char*)fb.v_l8 + 8) = 0;
-            ((C_00423820*)fb.v_l8)->FUN_00423820((unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+            ((::WString*)fb.v_l8)->AllocateSelf((wchar_t const*)((unsigned int)(int)*(int*)(char*)a4), (wchar_t const*)((unsigned int)(int)*(int*)((char*)a4 + 4)));
             fb.v_l12 = fb.v_l8;
         } else {
             fb.v_l12 = 0;

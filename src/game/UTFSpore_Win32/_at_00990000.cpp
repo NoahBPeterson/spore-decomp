@@ -120,7 +120,6 @@ struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+
 };
 struct Mutex {
     char s[0x20];
-    void __thiscall Lock(const char* name);        // 0x9221b0
     void __thiscall ctor(int a, int b);            // 0x9222a0
     void __thiscall dtor();                        // 0x922130
 };
@@ -383,7 +382,7 @@ void __cdecl ReloadChangedLayouts(void* iface)
 // @ 0x00998d70
 void __cdecl OnResourceChanged(int a, Key3* key, SerAutoUpdate* self)
 {    (void)a;
-    self->mMutex.Lock(g_mutexName_1446a78);
+    ((EA::Thread::Mutex*)&self->mMutex)->Lock((*(unsigned int const*)(g_mutexName_1446a78)));
     {
         struct HInsRes { HIter it; bool ok; };
         KeyHT* files = &self->mFiles;

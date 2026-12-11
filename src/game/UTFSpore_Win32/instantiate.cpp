@@ -16,6 +16,23 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
+struct Elem8;
+struct ParticleSelectEntry;
+struct D_00455cf0 {  // defined in SPBake/_at_00455cf0.cpp
+    int FUN_00455cf0(int);  // 0x00455cf0
+};
+struct CallbackRegistry_00475580 {  // defined in SPGonzago/_at_00475580.cpp
+    void RegisterX(unsigned int);  // 0x00475580
+};
+struct PairVector_s0056_a0e0 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    void* AllocCopy(int, unsigned int, unsigned int);  // 0x0056a0e0
+};
+struct VecE8 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void DoInsertValuesE8(Elem8*, unsigned int, Elem8 const&);  // 0x004cef00
+};
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
 };
@@ -210,7 +227,6 @@ struct NodeVec {
     void* mpOverflow;
     char  mFixed[0x40];
     NodeVec* Construct();                                                     // 0x004727a0
-    NodeVec* ConstructFrom(const NodeVec& src);                               // 0x00455cf0
     void     Destroy();                                                       // 0x0045daf0
 };
 struct RbTree {
@@ -500,7 +516,6 @@ struct HandleState {
     uint32_t mStateHeader[6];     // +0x00 .. +0x17
     int      mbDone;              // +0x18
     int      mnNext;              // +0x1c
-    void Continue(EditorHandles* h);                                          // 0x00475580
     void Finish(EditorHandles* h);                                            // 0x00478260
 };
 int  CountTarget(void* res, int key);                                         // 0x0071dd80
@@ -576,7 +591,6 @@ struct PairSet {
     unsigned int size() const;                                                // 0x00474050
     Pair2& operator[](unsigned int i) { return mpBegin[i]; }
     void push_back(const Pair2& v);                                           // 0x005402c0
-    void erase(Pair2* first, Pair2* last);                                    // 0x00530c80
 };
 
 template <class T>
@@ -686,8 +700,6 @@ struct SkinScratchVec {
     ScratchInfo* end() { return mpEnd; }
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     const ScratchInfo& operator[](unsigned int i) const { const ScratchInfo* p = mpBegin + i; return *p; }
-    ScratchInfo* erase(ScratchInfo* first, ScratchInfo* last);                // 0x00530c80
-    void insert(ScratchInfo* pos, unsigned int n, const ScratchInfo& value);  // 0x004cef00
     void resizeTC(unsigned int n);                                            // 0x004cd440
     void resize(unsigned int n)                                               // 0x0050da10
     {
@@ -697,9 +709,9 @@ struct SkinScratchVec {
             value.chart_tc_idx = 0;
             unsigned int diff = n - size();
             ScratchInfo* pos = mpEnd;
-            insert(pos, diff, value);
+            ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(pos), diff, (*(Elem8 const*)&(value)));
         } else {
-            erase(mpBegin + n, mpEnd);
+            ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)(mpBegin + n), (ParticleSelectEntry*)mpEnd);
         }
     }
     void Destroy();                                                           // 0x0045daf0
@@ -1007,10 +1019,7 @@ struct PairVector {
     P2*      mpCapacity;    // 0x08
     uint32_t mAlloc;        // 0x0c
 
-    P2*  AllocCopy(uint32_t n, const P2* first, const P2* last);              // 0x0056a0e0
-    void DoInsertValues(P2* position, uint32_t n, const P2& value);           // 0x004cef00
-    void insert(P2* position, uint32_t n, const P2& value) { DoInsertValues(position, n, value); }
-    void EraseRange(P2* first, P2* last);                                     // 0x00530c80
+    void insert(P2* position, uint32_t n, const P2& value) { ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(position), n, (*(Elem8 const*)&(value))); }
 
     PairVector& operator=(const PairVector& x);
     void resize(uint32_t n);
@@ -1176,7 +1185,7 @@ unsigned* RbUIntMap2::find_or_insert(const unsigned* key)
         value.mKey = *key;
         value.mValue = 0;
         NodeVec scratchB;
-        scratchB.ConstructFrom(scratchA);
+        ((::D_00455cf0*)&scratchB)->FUN_00455cf0((int)(&(scratchA)));
         RbIter out;
         insert(&out, found, &value);
         found = out;
@@ -1385,7 +1394,7 @@ void EditorHandles::Update(HandleState* st)
         st->mnNext = idx;
     }
     if (st->mnNext < nCount * 2) {
-        st->Continue(this);
+        ((::CallbackRegistry_00475580*)st)->RegisterX((unsigned int)(this));
     } else {
         st->mbDone = 1;
         st->Finish(this);
@@ -1583,7 +1592,7 @@ void SkinnerMesh::DiscoverCharts()
         region->t_min = kFloatMax;
         region->t_max = -kFloatMax;
         region->packing_flags = 0;
-        pending.erase(pending.mpBegin, pending.mpEnd);
+        ((::ParticleSelectVector*)&pending)->erase((ParticleSelectEntry*)pending.mpBegin, (ParticleSelectEntry*)pending.mpEnd);
         qPos = 0;
         err = AllocateTextureCoordinate(f * 3, region, -1);
         err = AllocateTextureCoordinate(f * 3 + 1, region, -1);
@@ -1965,7 +1974,7 @@ PairVector& PairVector::operator=(const PairVector& x)
     if (&x != this) {
         uint32_t n = static_cast<uint32_t>(x.mpEnd - x.mpBegin);
         if (n > static_cast<uint32_t>(mpCapacity - mpBegin)) {
-            P2* const pNewData = AllocCopy(n, x.mpBegin, x.mpEnd);
+            P2* const pNewData = ((P2*)((::PairVector_s0056_a0e0*)this)->AllocCopy(n, (unsigned int)(x.mpBegin), (unsigned int)(x.mpEnd)));
             ScratchPad<9>();
             eastl::destruct(mpBegin, mpEnd);
             DoFree8(mpBegin, static_cast<uint32_t>(mpCapacity - mpBegin));
@@ -1991,7 +2000,7 @@ void PairVector::resize(uint32_t n)
         insert(mpEnd, n - static_cast<uint32_t>(mpEnd - mpBegin), P2());
         ScratchPad<6>();
     } else {
-        EraseRange(mpBegin + n, mpEnd);
+        ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)(mpBegin + n), (ParticleSelectEntry*)mpEnd);
     }
 }
 

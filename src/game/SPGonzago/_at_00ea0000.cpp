@@ -17,6 +17,10 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP {
+struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
+    unsigned int GetColorID() const;  // 0x006c0200
+}; }
 struct cSPVector3_s0049_cfd0;
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
@@ -537,7 +541,6 @@ struct cPlayerCityMusic {
     char         pad1cc[0x1e0 - 0x1cc];
     float*       mp1e0;                          // +0x1e0  note-duration array
 
-    cCreatureBase* GetCreature();                // 0x006c0200
 
     void        FUN_00eac530();                  // 0x00eac530
     void        SetPosition(float*);             // 0x00eacd50
@@ -1042,7 +1045,7 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         return;
 
     SP::Audio::cPlayerCityMusic* owner = (SP::Audio::cPlayerCityMusic*)((char*)this - 0x34);
-    cCreatureBase* creature = owner->GetCreature();  // 0x006c0200
+    cCreatureBase* creature = ((cCreatureBase*)((SP::cCivData*)owner)->GetColorID());  // 0x006c0200
     if (creature == 0)
         return;
 

@@ -22,6 +22,12 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
+struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
+};
 namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct RefObj3;
 struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
@@ -191,7 +197,6 @@ public:
     void  F_b500();                                  // 0x0106b500
     void  F_b500(void*);                             // 0x0106b500
     void  F_dstruct();                               // 0x00421cf0 ~MessageBasicRC
-    void* F_a9370(int);                              // 0x00ba9370 GetEmpireByID
     int   F_17a0();                                  // 0x00c317a0 GetWeaponryLevel
     void* F_26b0();                                  // 0x00c326b0 GetUFOKey
     float* F_65e0();                                 // 0x005c65e0 GetCities
@@ -447,7 +452,6 @@ struct Inventory {
     bool HasItem(const void* key);           // 0x00ff3bb0
 };
 struct CreatureBase {
-    int PlayIdleAnimation(int a, int b);   // 0x00bc96a0
 };
 struct Creature { char pad[8]; CreatureBase base; };
 struct UFOInv { char pad[0x508]; Obj10 f508; };
@@ -567,7 +571,6 @@ void RemoveNounFromManager(void* pManager, void* pNoun);
 // ---- items of slice s010297e0fp begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Obj4c;
 struct cStarManager_s0102_97e0_fp {
-    Obj4c* GetEmpireByID(int id);            // 0x00ba9370
 };
 struct cRelationshipManager {
     bool RecordEvent(Obj4c* a, Obj4c* b);    // 0x00d01f50
@@ -584,7 +587,7 @@ struct Planet_s0102_97e0_fp {
 // @ 0x01029950
 bool IsPlanetAttackableByPlayer(Planet_s0102_97e0_fp* p)
 {
-    Obj4c* emp = ((cStarManager_s0102_97e0_fp*)SP::StarManager())->GetEmpireByID(p->base.v4c());
+    Obj4c* emp = ((Obj4c*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(p->base.v4c()));
     Obj4c* player = (Obj4c*)SP::GetPlayerEmpire();
     if (emp == player) return false;
     if (p->f748 >= 100.0f) return false;
@@ -632,7 +635,7 @@ extern "C" bool FUN_01029a60(Planet* p, bool b) throw(...)
         r = 1;
     }
     Creature* c = p->f6c8;
-    if (c && c->base.PlayIdleAnimation(0x10, 0)) return false;
+    if (c && ((::Stimuli*)&c->base)->Find(0x10, 0)) return false;
     return r;
 }
 
@@ -877,10 +880,10 @@ bool FUN_0102aa50(Planet* a, Planet* b, bool c)
     case 1:
         if (aType != 2 && aType != 4 && aType != 5 && aType != 8) return false;
         if (a->f6c8 == 0) return true;
-        if (a->f6c8->base.PlayIdleAnimation(8, 0) != 0) return false;
+        if (((::Stimuli*)&a->f6c8->base)->Find(8, 0) != 0) return false;
         return true;
     case 2: case 4: case 5:
-        if (b->f6c8->base.PlayIdleAnimation(0x10, 0) == 0 &&
+        if (((::Stimuli*)&b->f6c8->base)->Find(0x10, 0) == 0 &&
             (aType == 0 || aType == 3) && FUN_01029a60(b, c))
             return true;
         if (aType != 6) return false;
@@ -888,7 +891,7 @@ bool FUN_0102aa50(Planet* a, Planet* b, bool c)
     case 6:
         if ((aType == 2 || aType == 4 || aType == 5) && bId != aId) {
             if (a->f6c8 == 0) return true;
-            if (a->f6c8->base.PlayIdleAnimation(8, 0) == 0) return true;
+            if (((::Stimuli*)&a->f6c8->base)->Find(8, 0) == 0) return true;
         }
         if (aType != 0 && aType != 3) return false;
         return FUN_01029a60(b, c);
@@ -1339,7 +1342,7 @@ extern "C" void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_
     bool have = false;
     if (iVar4 != -1) {
         Obj* sm = (Obj*)FUN_00b3d2a0(iVar4);
-        Obj* emp = (Obj*)sm->F_a9370(iVar4);
+        Obj* emp = (Obj*)((::cStarManager_s00ba_8830*)sm)->GetEmpireByID(iVar4);
         if (emp != 0) {
             uVar6 = (uint32_t)emp->F_17a0();
             have = true;

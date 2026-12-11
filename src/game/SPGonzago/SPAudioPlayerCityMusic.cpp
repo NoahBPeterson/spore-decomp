@@ -13,6 +13,9 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/LimitStopwatch.h"
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 void NoOp();  // 0x00c2e4e0
@@ -357,7 +360,6 @@ struct Vec4f {
     void *mpAlloc;   // +0x0c (fixed allocator payload: SP_STL_Sound)
     void *mpAlloc2;  // +0x10
     void Assign(const Vec4f &src);             // 0x00eae540 (declared, defined elsewhere)
-    void FUN_00b93c60(int count, void *pAlloc);                  // 0x00b93c60 (thiscall, ret 8)
 };
 #define Vec4fAssign(pT, pS) ((pT)->Assign(*(pS)))
 struct ResMusic {
@@ -395,7 +397,7 @@ static inline void CopyVecRaw(Vec4f *pDst, const Vec4f *pSrc)
 static void CopyVec(Vec4f *pDst, const Vec4f *pSrc)
 {
     int n = (int)((char *)pSrc->mpEnd - (char *)pSrc->mpBegin) >> 2;
-    pDst->FUN_00b93c60(n, (char *)pSrc + 0xc);
+    ((::V_00b93c60*)pDst)->init(n, (int)((char *)pSrc + 0xc));
     u32 bytes = (u32)((char *)pSrc->mpEnd - (char *)pSrc->mpBegin);
     char *p = (char *)memcpy(pDst->mpBegin, pSrc->mpBegin, bytes);
     pDst->mpEnd = p + bytes;

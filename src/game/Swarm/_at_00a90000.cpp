@@ -38,6 +38,18 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
+struct O_007d4590;
+namespace EA { namespace Swarm { class cIComponent; } }
+namespace EA { namespace Swarm { struct cEffectParams; } }
+struct P_007d4590 {  // defined in SPEngine/SmallFunctions.cpp
+    P_007d4590& assign(O_007d4590*);  // 0x007d4590
+};
+struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
+    void TransformVectorByMatrix(float*);  // 0x007cdee0
+};
+struct cEffectsWorld {  // defined in Swarm/EffectsWorld.cpp
+    EA::Swarm::cIComponent* ResolveEffect(int, int, int, EA::Swarm::cEffectParams*);  // 0x00a714f0
+};
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -52,14 +64,13 @@ typedef uint32_t u32;
 typedef uint8_t  u8;
 typedef uint16_t u16;
 struct FloatVec  { float*    mpBegin; float*    mpEnd; float*    mpCapacity; u32 mAlloc[2]; };
-struct Vec3Vec   { Vector3*  mpBegin; Vector3*  mpEnd; Vector3*  mpCapacity; u32 mAlloc[2]; };
+struct Vec3Vec   { Vector3*  mpBegin; Vector3*  mpEnd; Vector3*  mpCapacity; u32 mAlloc[2]; void ScaleCurve(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*); };
 extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
 extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour bases
 struct FloatVecGrow : FloatVec {
     void Grow(float* at, const float& value);        // 0x00455660
 };
 struct Vec3VecGrow  : Vec3Vec  {
-    void Grow(Vector3* at, const Vector3& value);    // 0x007ed1b0
 };
 static inline void PushBackFloat(FloatVec& v, float value) {
     float* at = v.mpEnd;
@@ -78,7 +89,7 @@ static inline void PushBackVec3(Vec3Vec& v, const Vector3& value) {
         if (at)
             *at = value;
     } else {
-        ((Vec3VecGrow*)&v)->Grow(at, value);
+        ((::Vec3Vec*)&v)->ScaleCurve(at, (rw::math::fpu::Vector3Template<float, 0>*)&(value));
     }
 }
 struct AllocHeader { int mOwnsBlock; };
@@ -250,7 +261,6 @@ struct cVectorRange {
     Vector3 mMax;   // +0x0c
 };
 struct cRandomGlobal {
-    double RandomDouble();                   // 0x009360d0
 };
 extern cRandomGlobal gRandomGlobal;          // 0x016778dc
 Vector3 RandomVector3(const cVectorRange* range);   // 0x007cdbe0 (struct return by value)
@@ -1041,14 +1051,12 @@ extern "C" void __cdecl FUN_00a87f50(EA::IO::IStream* s, void* out);            
 extern "C" void __cdecl FUN_00a9a870(EA::IO::IStream* s, void* out);                 // 0xa9a870
 extern "C" void __cdecl FUN_00a9a8d0(EA::IO::IStream* s, void* out);                 // 0xa9a8d0
 struct cRWState {
-    void Update(void* p);       // 0xa790a0
 };
 extern "C" void __cdecl FUN_00a79430(void* state, const void* key,
                                      const Vec3_s00a9_a630* v, bool flag);              // 0xa79430
 namespace EA {
 namespace Random {
 struct RandomLinearCongruential_s00a9_a630 {
-    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
 };
 }
 }
@@ -1103,7 +1111,7 @@ struct Vec3_s00a9_bf20 {
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 namespace EA {
 namespace Random {
-struct RandomLinearCongruential_s00a9_bf20 { double RandomDoubleUniform(); };   // 0x009360d0
+struct RandomLinearCongruential_s00a9_bf20 { };   // 0x009360d0
 }
 }
 extern EA::Random::RandomLinearCongruential_s00a9_bf20 g_Random_s00a9_bf20;                // 0x016778dc (sRandom_Swarm)
@@ -1384,7 +1392,6 @@ struct Xform_s00a9_ddd0 {
     Vec3_s00a9_ddd0 t;              // +0x04
     float scale;         // +0x10
     float m[9];          // +0x14 (this+0x44)
-    void Transform(Vec3_s00a9_ddd0* v);   // FUN_007cdee0 (thiscall)
 };
 struct FxObj {
     virtual void v0();
@@ -1404,7 +1411,6 @@ struct FxObj {
     virtual void Release();                                  // +0x38
 };
 struct FxFactory {
-    FxObj* Create(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // FUN_00a714f0
 };
 struct FxSub_s00a9_ddd0 { uint32_t w[13]; };                // 0x34 bytes (desc+0x200 array)
 struct FxState_s00a9_ddd0 { uint32_t w[6]; };               // 0x18 bytes (particle+0x4c array)
@@ -1627,12 +1633,10 @@ struct FxBase {
     virtual void b8(void* msg);                           // +0x20
 };
 struct FxFactory_s00a9_ef80 {
-    FxObj_s00a9_ef80* Create(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // FUN_00a714f0
 };
 struct Particle_s00a9_ef80;
 struct FxPtr {
     FxObj_s00a9_ef80* p;                                             // +0x00
-    void Assign(FxObj_s00a9_ef80* o);                                // FUN_007d4590 (out of line)
     void Reset() { FxObj_s00a9_ef80* old = p; if (old) { p = 0; old->Release(); } }
 };
 struct Particle_s00a9_ef80 {
@@ -2279,7 +2283,7 @@ void cEffectSpawner::ResetParticle(cParticle* particle)
     cSpawnerDesc* desc = mpDesc;
     double lo = desc->mLifeMin;
     double hi = desc->mLifeMax;
-    double r = gRandomGlobal.RandomDouble();
+    double r = ((EA::Random::RandomLinearCongruential*)&gRandomGlobal)->RandomDoubleUniform();
     double v = r * (hi - lo) + lo;
     if (v < hi) {
         if (v < lo)
@@ -2294,7 +2298,7 @@ void cEffectSpawner::ResetParticle(cParticle* particle)
 
     double slo = desc->mSpeedMin;
     double shi = desc->mSpeedMax;
-    r = gRandomGlobal.RandomDouble();
+    r = ((EA::Random::RandomLinearCongruential*)&gRandomGlobal)->RandomDoubleUniform();
     double speed = r * (shi - slo) + slo;
     if (speed < shi) {
         if (speed < slo)
@@ -3408,7 +3412,7 @@ void cTimedState::Advance(float dt)
     do {
         *p = *p - dt;
         while (*p < 0.0f)
-            ((cRWState*)p)->Update((char*)(*(int*)(s + 0xc) + 0x200 + i));
+            ((EA::Swarm::cRWState*)p)->Update((*(EA::Swarm::cRandomWalk*)((char*)(*(int*)(s + 0xc) + 0x200 + i))));
         i += 0x34;
         p += 6;
     } while (i < 0x68);
@@ -3588,7 +3592,7 @@ reset:
         else {
             double lo = (double)*(float*)(info + 0x1c);
             double hi = (double)*(float*)(info + 0x20);
-            double r = g_Random.RandomDoubleUniform();
+            double r = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform();
             double v = r * (hi - lo) + lo;
             if (hi <= v)
                 m_12c = (float)hi;
@@ -3640,7 +3644,7 @@ bool SwarmEmitter::ConstrainLocal(Particle_s00a9_bf20* p)
         if (m_minHeight > h) return false;
         if (h > m_maxHeight) return false;
     } else if (Bit(flags, 7)) {
-        if (!(h > g_Random_s00a9_bf20.RandomDoubleUniform()))
+        if (!(h > ((EA::Random::RandomLinearCongruential*)&g_Random_s00a9_bf20)->RandomDoubleUniform()))
             return false;
     }
 
@@ -3995,8 +3999,8 @@ after_pos:
     if (sampler) {
         tmp = p->pos;
         if (b1a2) {
-            xf30.Transform(&tmp);
-            xf68.Transform(&tmp);
+            ((::GroundCoverTransform*)&xf30)->TransformVectorByMatrix((float*)&tmp);
+            ((::GroundCoverTransform*)&xf68)->TransformVectorByMatrix((float*)&tmp);
         }
         if (sampler->Contains(&tmp)) {
             sampler->Sample(&col, &p->pos);
@@ -4039,7 +4043,7 @@ after_pos:
     }
 
     {
-        FxObj* n = factory->Create(desc->key12c, desc->key128, u10, u1c);
+        FxObj* n = ((FxObj*)((::cEffectsWorld*)factory)->ResolveEffect(desc->key12c, desc->key128, u10, (EA::Swarm::cEffectParams*)u1c));
         FxObj* old = p->fx;
         if (n != old) {
             if (n) n->AddRef();
@@ -4195,7 +4199,7 @@ void Emitter::FUN_00a9ef80(Particle_s00a9_ef80* p)
             fx->b3((uint32_t)i128);
             p->fx.Reset();
         }
-        p->fx.Assign(factory->Create(d->key12c, d->key128, u10, (uint32_t)u1c));
+        ((::P_007d4590*)&p->fx)->assign((O_007d4590*)(((::cEffectsWorld*)factory)->ResolveEffect(d->key12c, d->key128, u10, (EA::Swarm::cEffectParams*)((uint32_t)u1c))));
         if (p->fx.p) {
             p->fx.p->v6(&b, &a);
             if (b22c) p->fx.p->v9(0, u230);

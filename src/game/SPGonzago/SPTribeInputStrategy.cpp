@@ -12,6 +12,12 @@
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+struct T00b19970 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    T00b19970* FUN_00b19970(int);  // 0x00b19970
+};
+struct cStateMachineHost {  // defined in SPGonzago/SPCreatureInputStrategy.cpp
+    void LoadStateMachine(char const*);  // 0x00b1b410
+};
 struct IObj;
 IObj* FUN_00ac80d0(IObj*, int);  // 0x00ac80d0
 struct VObj;
@@ -72,7 +78,6 @@ static const float gDefaultGatherRadius = 10.0f;               // 0x01473c70
 namespace EA {
 class Variant_s00cd_0aa0 {
 public:
-    void* BuildVectorVariant(const Vector3* pValue);  // 0x00b19970
 
     uint8_t m_pad000[0x0c];                      // +0x00
     uint32_t m_nFlags;                           // +0x0c
@@ -358,7 +363,6 @@ public:
     // attach the noun whose data the mode reads
 
     // switch the space cursor
-    void SetSpaceCursor(int32_t nCursor);        // 0x00ccfc20
 
     // place the cursor ring on a terrain position
 
@@ -490,7 +494,6 @@ struct cStateMachineHost {
 
     cStateMachineHost(void* owner);                          // 0x00b198d0
     void DeclareState(int state, const char* name);          // 0x00b1c080
-    void LoadStateMachine(const char* name);                 // 0x00b1b410
     void Finish();                                           // 0x00b19b60
     ~cStateMachineHost();                                    // 0x0083c750
 };
@@ -807,7 +810,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         SP_PlanetModel()->Build(&vPosition, pCursorData->GetAnchorV2c());
 
         EA::Variant_s00cd_0aa0 variant;
-        void* pSelection = variant.BuildVectorVariant(&vPosition);
+        void* pSelection = ((::T00b19970*)&variant)->FUN_00b19970((int)(&vPosition));
         SetTribeMode(1, 0, pSelection);
         if (variant.m_nFlags & 4)
             ((EA::Variant*)&variant)->Destruct(false);
@@ -869,7 +872,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
         if (selected.m_pBegin != selected.m_pEnd) {
             if (FUN_00cce9b0(&selected, 5, pOwner, 0) == 0) {
-                SetSpaceCursor(5);
+                ((::CInput*)this)->F_ccfc20((void*)(5));
                 SP_KillSetiEffects((const char*)0x0cc04a90, GetRecorderState());
             }
 
@@ -921,7 +924,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         FUN_0067cac0(0x3b052a35)->Post(0x3b052a35);
         // falls through
     case 7:
-        SetSpaceCursor(0x29a);
+        ((::CInput*)this)->F_ccfc20((void*)(0x29a));
         return;
 
     case 0x2b:
@@ -958,16 +961,16 @@ void Simulator::cScenarioEditModeInputStrategy::InitUIStateMachines(int mode)
     switch (mode)
     {
     case 0:
-        host.LoadStateMachine("UIMachineLeftRightTranslate");
+        ((::cStateMachineHost*)&host)->LoadStateMachine("UIMachineLeftRightTranslate");
         break;
     case 1:
-        host.LoadStateMachine("UIMachineTribeRotate");
+        ((::cStateMachineHost*)&host)->LoadStateMachine("UIMachineTribeRotate");
         break;
     default:
-        host.LoadStateMachine("UIMachineLeftRightTranslate");
+        ((::cStateMachineHost*)&host)->LoadStateMachine("UIMachineLeftRightTranslate");
         break;
     }
-    host.LoadStateMachine("UIMachineTribe");
+    ((::cStateMachineHost*)&host)->LoadStateMachine("UIMachineTribe");
     host.Finish();
 }
 

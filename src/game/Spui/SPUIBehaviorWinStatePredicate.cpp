@@ -10,6 +10,9 @@
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
+struct PredState {  // defined in Spui/_at_007f0000.cpp
+    int Refresh();  // 0x007ffa50
+};
 namespace SP {
 struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
     int Contains(float const*);  // 0x005f2350
@@ -44,7 +47,6 @@ class cSPUIBehaviorPredicateWinState { public:
   char pad1c[0x8];
   uint32_t mQueryHexParam;    // +0x24
   char pad28[4];
-  void* Refresh();                                    // 0x007ffa50
   uint8_t Evaluate();
 };
 // ---- items of slice s007ffc70 end
@@ -52,7 +54,7 @@ class cSPUIBehaviorPredicateWinState { public:
 // @ 0x007ffc70
 uint8_t cSPUIBehaviorPredicateWinState::Evaluate()
 {
-  void* p = Refresh();
+  void* p = ((void*)((::PredState*)this)->Refresh());
   if (!p)
     return 0;
   void* p3 = (void*)((void* (__thiscall*)(void*))VFN(p, 0x14))(p);

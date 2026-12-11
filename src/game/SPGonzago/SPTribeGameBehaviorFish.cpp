@@ -30,6 +30,18 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cPropertyManager.h"
 #include "SP/cReservationGrid.h"
 #include "rw/math/fpu/VectorTemplates.h"
+class cActionCircle;
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
+};
+struct cActionCircleMap {  // defined in SPGonzago/_at_00c20000.cpp
+    cActionCircle* FindOrAdd(int*);  // 0x00c27d20
+};
 struct Citizen_s00c2_2860 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetOrdersLocked(bool);  // 0x00c22860
 };
@@ -105,7 +117,6 @@ struct cSPVector3 {
 }
 namespace SP {
 struct cPlanetModel_s00d7_1f80 {
-    float       GetRadiusAt(const cSPVector3* pos);                           // 0x00b7ef70
     cSPVector3* DirectionToSurfacePosition(cSPVector3* out, cSPVector3* dir);  // 0x00b815a0
     cSPVector3* MakeRandomWorldPosition(cSPVector3* out, const cSPVector3* dir); // 0x00b81780
 };
@@ -416,8 +427,6 @@ struct Eng {
     int   __thiscall PlayAnimationWithTarget(int id, int target, int blend, int handle);     // 0x00c14940
     int   __thiscall InterruptAnimationWithTarget(int id, int target, int blend, int handle); // 0x00c149c0
     char  __thiscall WaitForAnimEventOrEnd(int ev, int* out, int minId, int handle, int b);  // 0x00c14ef0
-    void  __thiscall MoveToPointAtSpeed(int mode, float* pos, float dist, float speed);       // 0x00c1c1d0
-    void  __thiscall MoveToPointAndFacingAtSpeed(int mode, void* pos, void* facing, float dist, float speed); // 0x00c1c5c0
     void  __thiscall SetCurrentToolEffect(int effect, int blend);           // 0x00c24f40
     void  __thiscall SetToolFacing(float x, float y, float z);              // 0x00c227f0
     int   __thiscall ToolIndex();                                           // 0x00c22a70
@@ -711,7 +720,6 @@ struct cActionCircle_s00c9_82a0 {
 }
 namespace SP {
 struct cActionCircleMap {
-    cActionCircle_s00c9_82a0* FindOrAdd(int* key);                // 0x00c27d20
 };
 }
 namespace SP {
@@ -777,7 +785,7 @@ class cTribe_s00c9_82a0
 void SP::cTribe_s00c9_82a0::FindSpot(int spot, int index)
 {
     int key = spot;
-    cActionCircle_s00c9_82a0* circle = mActionCircleMap.FindOrAdd(&key);
+    cActionCircle_s00c9_82a0* circle = ((cActionCircle_s00c9_82a0*)((::cActionCircleMap*)&mActionCircleMap)->FindOrAdd(&key));
     if (index >= 0 && index < (int)(circle->mpSlotsEnd - circle->mpSlotsBegin)) {
         _ReadWriteBarrier();
         cActionSlot* slot = circle->mpSlotsBegin + index;
@@ -797,7 +805,7 @@ float SP_CastRay(SP::cSPVector3* pos, SP::cSPVector3* dir, float step, float max
         if (maxDist <= t)
             return kFloatMax;
         SP::cSPVector3 p(pos->x + dir->x * t, pos->y + dir->y * t, pos->z + dir->z * t);
-        float r = pm->GetRadiusAt(&p);
+        float r = ((::cPlanetModel_s00b7_ea80*)pm)->GetRadiusAt((unsigned int)(&p));
         if (r >= waterH) {
             float inv = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z + kSqEps);
             cx = inv * p.x * r;
@@ -1112,7 +1120,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     if (FUN_004232c0((float*)(self + 0xb0), &DAT_0169eee0) == 0) {
                         float d  = VC0(float, SPATIAL, 0x74) + 10.0f;
                         float d2 = VC0(float, SPATIAL, 0x74);
-                        CITIZEN->MoveToPointAtSpeed(2, (float*)(self + 0xb0), d, d2 + d);
+                        ((::cSPCreatureBase_s00c1_bad0*)CITIZEN)->MoveToPointAtSpeed((void*)(2), (Vec3f*)((float*)(self + 0xb0)), d, d2 + d);
                         pRec[0] = 2;
                     } else {
                         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
@@ -1156,7 +1164,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         fPnt[2] = F32(p, 0x18) + nz * t;
                         ((S00b81630*)FUN_00b3d350())->FUN_00b81630(fDir, fPnt);
                         fNeg[0] = -nx; fNeg[1] = -ny; fNeg[2] = -nz;
-                        CITIZEN->MoveToPointAndFacingAtSpeed(2, fDir, fNeg,
+                        ((::cSPCreatureBase_s00c1_bad0*)CITIZEN)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(fDir), (Vec3f*)(fNeg),
                                                             DAT_01572070, DAT_0157206c);
                     }
                     pRec[0] = 4;
@@ -1332,7 +1340,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         fDir[2] = p2[2] - p1[2];
                         SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)fPnt, (rw::math::fpu::Vector3Template<float, 0> const*)fDir);
                         void* u = VC3(void*, SPATIAL, 0x2c, fPnt, DAT_01572070, DAT_0157206c);
-                        CITIZEN->MoveToPointAndFacingAtSpeed(2, u, fPnt, DAT_01572070, DAT_0157206c);
+                        ((::cSPCreatureBase_s00c1_bad0*)CITIZEN)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(u), (Vec3f*)(fPnt), DAT_01572070, DAT_0157206c);
                     }
                     pRec[0] = 0xf;
                     break; }

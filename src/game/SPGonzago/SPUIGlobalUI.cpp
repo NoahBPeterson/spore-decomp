@@ -21,6 +21,10 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP {
+struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetWebpageID() const;  // 0x00cf74f0
+}; }
 unsigned char FUN_00e09540();  // 0x00e09540
 unsigned char FUN_00dd1230();  // 0x00dd1230
 struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
@@ -232,7 +236,6 @@ public:
 };
 class cCivStrategy {
 public:
-    void* GetState();                                   // va 00cf74f0
 };
 class cTribeStrategy : public cVtblObj {
 public:
@@ -1717,7 +1720,7 @@ extern "C" void ShowContextSensitiveSporeGuide(void* /*arg*/) throw(...)
                 break;
             }
             case (uint32_t)kModeC04: {
-                void* st = ((cCivStrategy*)CivModeStrategy())->GetState();
+                void* st = ((void*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID());
                 if (((cEffectRef*)((EffectSlots*)st)->mField80)->IsActive()) {
                     cVtblObj* pm = (cVtblObj*)SP::PropertyManager();
                     void* param = FUN_00a16f40(&keyed);

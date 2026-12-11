@@ -40,6 +40,22 @@ using SP::cSpeciesProfile;
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct Ref;
+struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+};
+struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    void push_back(Ref const&);  // 0x0041ef20
+};
+struct RefPtr {  // defined in SPEngine/_at_006d0000.cpp
+    RefPtr& AssignRefPtr(RefPtr const*);  // 0x006df280
+};
+struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
+    int Resolve(void const*, void*, void*);  // 0x00ba3f90
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
 struct VObj;
 void* FUN_00b676e0(VObj*);  // 0x00b676e0
 struct EStr;
@@ -335,7 +351,6 @@ struct MGRef {
     MeshGroup* p;
     MGRef() : p(0) {}
     MGRef& operator=(const MGRefExt& o);           // 0x006df280 (AddRef new, Release old)
-    void AssignRefPtr(const MGRef& src);           // 0x006df280 (AddRef src, Release old)
     __forceinline void Reset()
     {
         MeshGroup* g = p;
@@ -363,7 +378,6 @@ struct RefVec3 {
     MGRef* mpBegin;
     MGRef* mpEnd;
     MGRef* mpCap;
-    void push_back(const MGRef& r);                // 0x0041ef20
     void DestroyRange(MGRef* first, MGRef* last);  // 0x004243e0
     ~RefVec3()
     {
@@ -870,7 +884,6 @@ struct ObjBce5c0
 };
 struct ObjC9d9e0
 {
-	void* Func_c9d9e0();                              // 0x00c9d9e0
 };
 struct ObjC04750
 {
@@ -885,7 +898,6 @@ struct CitizenObj
 };
 struct PlacementObj
 {
-	void* Func_ba3f90(void* a, void* b, int c);       // 0x00ba3f90
 };
 struct SpeciesMgr
 {
@@ -1231,7 +1243,6 @@ struct EStr {
                         // +0x14: 0x40-byte inline buffer
 
     EStr* Construct(unsigned short const*);              // 0x006743f0
-    EStr* Init(const wchar_t* a, const wchar_t* b);    // 0x00672750
 };
 struct cTextObj;
 struct cTextRoot {
@@ -1474,7 +1485,6 @@ virtual void c2();
     const wchar_t** GetNamePtr();        // 0x005C65E0 (returns &mpName)
 };
 struct StarMgr_s00b6_baf0 {
-    Civ* GetEmpireByID(int id);                 // 0x00BA9370
 };
 struct StrNode {
     char pad[0x14]; const wchar_t* value;       // key at +0x10, value at +0x14
@@ -2365,7 +2375,7 @@ extern "C" bool BuildMeshGroup(cModelInstance* model, int index, const cSPTransf
         out->Reset();
         return false;
     }
-    out->AssignRefPtr(meshes.mpBegin[index]);
+    ((::RefPtr*)out)->AssignRefPtr((RefPtr const*)&(meshes.mpBegin[index]));
     FUN_00734d00(xf, out->p);
     FUN_00b64390(out->p, numVerts, numTris);
     return true;
@@ -2441,7 +2451,7 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
                 group.mpBegin = 0;
                 group.mpEnd = 0;
                 group.mpCap = 0;
-                group.push_back(refptr);
+                ((::RefVector*)&group)->push_back((*(Ref const*)&(refptr)));
                 int n = (int)(group.mpEnd - group.mpBegin);
                 hkLocalArray<int> offsets(n);
                 offsets.setSize(n);
@@ -3354,7 +3364,7 @@ Vec3 FUN_00b677e0(Obj* o)
 
 	case 0x116d858:
 		{
-			void* v = ((ObjC9d9e0*)FUN_00b18700(o))->Func_c9d9e0();
+			void* v = ((void*)((SP::cSPSpaceToolData*)FUN_00b18700(o))->GetMilitaryRewardCount());
 			if (v != 0)
 				return *(Vec3*)((char*)FUN_00b6f0c0(*(int*)((char*)v + 0x234)));
 		}
@@ -3711,7 +3721,7 @@ int FUN_00b682a0(Obj* o)
 		}
 	case 0x116d858:
 		{
-			void* v = ((ObjC9d9e0*)o->vt->query(o, 0x116d858))->Func_c9d9e0();
+			void* v = ((void*)((SP::cSPSpaceToolData*)o->vt->query(o, 0x116d858))->GetMilitaryRewardCount());
 			if (v == 0)
 				return 0;
 			return FUN_00b68090((Obj*)v);
@@ -3736,7 +3746,7 @@ int FUN_00b682a0(Obj* o)
 				return 6;
 			if ((unsigned char)(*(unsigned int*)((char*)c + 0xb58) >> 4) & 1 && c->vt->md0(c))
 				return 7;
-			return (int)((PlacementObj*)SP::SpeciesRelationshipManager())->Func_ba3f90((char*)c + 0xb28, c, 0);
+			return ((::Goal*)(int)((PlacementObj*)SP::SpeciesRelationshipManager()))->Resolve((char*)c + 0xb28, c, 0);
 		}
 
 	case 0xee02c7:
@@ -3769,7 +3779,7 @@ int FUN_00b682a0(Obj* o)
 			if ((*(unsigned char*)(x + 0x124) & 1) == 0)
 				return 0;
 			int base = *(int*)(*(int*)(x + 0x128) + 0xa4) + 0x504;
-			int v = (int)((PlacementObj*)SP::SpeciesRelationshipManager())->Func_ba3f90((void*)base, 0, 0);
+			int v = ((::Goal*)(int)((PlacementObj*)SP::SpeciesRelationshipManager()))->Resolve((void*)base, 0, 0);
 			if (v == 0)
 			{
 				char* s = (char*)*(int*)(x + 0x128);
@@ -5079,7 +5089,7 @@ extern "C" EStr* FUN_00b6ba50(EStr* result, void* obj) throw(...)
     result->mEnd   = base;
     result->mBegin = base;
     base[0]        = 0;
-    result->Init(&gStr013ec468, &gStr013ec468);
+    ((::S_00672750*)result)->f(&gStr013ec468, &gStr013ec468);
     return result;
 }
 
@@ -5106,7 +5116,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
         {
             VObj* p = CastB033(obj);
             int id = p->GetID();
-            Civ* e = ((StarMgr_s00b6_baf0*)SP::StarManager())->GetEmpireByID(id);
+            Civ* e = ((Civ*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id));
             if (e)
                 return cVar(*e->GetNamePtr());
             cString_s00b6_baf0 s;
@@ -5255,7 +5265,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
                     id = bld->GetID();
                 else if (oth)
                     id = oth->GetID();
-                civ = ((StarMgr_s00b6_baf0*)SP::StarManager())->GetEmpireByID(id);
+                civ = ((Civ*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id));
                 break;
             }
             default:

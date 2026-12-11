@@ -7,6 +7,9 @@
 #include "SP/cGonzagoTimer.h"
 #include "eastl/string.h"
 #include "EA/EAString.h"
+struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
+};
 
 // Type-name strings the retail XML writers receive (relocated addresses).
 extern "C" wchar_t g_13f5890[];
@@ -210,12 +213,12 @@ int cTriggerMgr::PostTrigger(int a1, int a2, int a3, unsigned* a4, int a5, int a
 }
 
 // @ 0x00ae3310
-struct Obj_00ae3310 { void Reg(void* p, const void* g, const wchar_t* name); };
+struct Obj_00ae3310 { };
 extern char g_0156ad88;
 extern "C" bool FUN_00ae3310(Obj_00ae3310* self, void* p)
 {
     if (p)
-        self->Reg(p, &g_0156ad88, L"n00ae3310");
+        ((::ProfileParent*)self)->AddChild((unsigned int)(p), &g_0156ad88, L"n00ae3310");
     return true;
 }
 

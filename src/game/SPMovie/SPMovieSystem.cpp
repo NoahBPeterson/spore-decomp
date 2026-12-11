@@ -29,15 +29,24 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Key; } }
+struct Obj00fd95e0 {  // defined in SPMovie/MoreSmallFunctions.cpp
+    Obj00fd95e0* init();  // 0x00fd95e0
+};
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 struct ResKey;
 bool SPKeyFromName(ResKey*, char const*, unsigned int, unsigned int);  // 0x0068d5a0
 namespace EA {
 namespace Thread {
 struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     int Unlock();  // 0x00922270
+    int Lock(unsigned int const&);  // 0x009221b0
 }; } }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     void Shutdown(bool);  // 0x00811ad0
+    bool Init(EA::ResourceMan::Key const&, bool, unsigned int);  // 0x008120d0
 };
 void operator delete[](void*);  // 0x00f47380
 namespace rw { namespace movie {
@@ -149,7 +158,6 @@ struct IUILayoutObj {
     // cSPUILayout's retail vtable has only 4 slots (dtor/AddRef/Release/GetRefCount): Init and the constructor are
     // plain non-virtual members, so retail calls them directly (0x008120d0 / 0x00810000), not through the vtable.
     IUILayoutObj* Ctor();                              // 0x00810000
-    void Init(const void* key, bool, int);             // 0x008120d0
 };
 // Resource objects released by Shutdown: [0]=Release(int), [4]=Close(), [8]=Stop().
 struct IMovieResource {
@@ -186,7 +194,6 @@ struct IWindowCtl {
 };
 struct EAMutex {
     uint32_t mData[0xc];
-    void Lock(void* tag);                              // 0x009221b0 (thiscall)
     void Construct(void* params, bool b);              // 0x009222a0 (thiscall)
     void Destruct();                                   // 0x00922130 (thiscall)
 };
@@ -346,7 +353,6 @@ typedef int   (__thiscall *Fi4)(void*, int, int, int, int);
 typedef void  (__thiscall *WAppendFn)(void*, const wchar_t*);
 static inline void** Vt(void* o) { return *(void***)o; }
 struct EAMutex_s00fd_8190 {  // 0x009221b0 / 0x00922270
-    int Lock(void* tag);
 };
 void* GetSaveArea(const char* name);                        // 0x006b1f90
 int   FUN_009309b0(void* buf, int a, int b, int c);         // 0x009309b0
@@ -359,7 +365,6 @@ struct MovieEncoderAvi {
 };
 // Pool the recorder hands unused audio buffers back to (BindPool, thiscall Free).
 struct BindPool {
-    void Free(void* p);                                     // 0x009276c0
     void* LockedAlloc(int, int, int, int, int, int);        // 0x009289f0
 };
 extern BindPool* g_spBindPool;                              // 0x016c8b44
@@ -508,7 +513,6 @@ void* __cdecl  FUN_00d06400();                       // 0x00d06400
 struct Ext {
     void* FUN_00fc7dd0(void*);                // 0x00fc7dd0 ctor
     void* FUN_00fc8080();                     // 0x00fc8080 ctor
-    void* FUN_00fd95e0();                     // 0x00fd95e0 ctor
     void* FUN_00fcde80();                     // 0x00fcde80 ctor
     void* FUN_00fc7f30();                     // 0x00fc7f30 ctor
     void* FUN_011e64a0(int, void*);           // 0x011e64a0
@@ -725,7 +729,7 @@ char cMovieSystem::PauseMovie2()
 int cMovieSystem::RecordFrames(int nFrames)
 {
     EAMutex* mx = &mRecordMutex;
-    mx->Lock(&g_pMutexTag);
+    ((EA::Thread::Mutex*)mx)->Lock((*(unsigned int const*)(&g_pMutexTag)));
     if (mField2fc != 0) {
         BlitArgs args;
         args.a = 3;
@@ -778,7 +782,7 @@ void cMovieLetterbox::Init()
     key[0] = 0x2edff72d;
     key[1] = 0x510a95b;
     key[2] = 0x40464100;
-    ((IUILayoutObj*)*(void**)(p + 0xc))->Init(key, true, 0x5b598fa);
+    ((::cSPUILayout*)*(void**)(p + 0xc))->Init((*(EA::ResourceMan::Key const*)(key)), true, 0x5b598fa);
 }
 
 // @ 0x00fd7800
@@ -962,7 +966,7 @@ cMovieSystem::~cMovieSystem()
 bool cMovieSystem::EndRecording()
 {
     EAMutex* mx = &mRecordMutex;
-    mx->Lock(&g_pMutexTag);
+    ((EA::Thread::Mutex*)mx)->Lock((*(unsigned int const*)(&g_pMutexTag)));
     if (mRecording) {
         if (!mExcludeUI)
             FUN_0067dd50()->ShowHudMessage(0x25);
@@ -1002,7 +1006,7 @@ bool cMovieSystem::EndRecording()
         mRecording = false;
         ((EA::Thread::Mutex*)mx)->Unlock();
         SP_MessageServer()->PostMsg(0x62ff414, 0, 0);
-        mx->Lock(&g_pMutexTag);
+        ((EA::Thread::Mutex*)mx)->Lock((*(unsigned int const*)(&g_pMutexTag)));
         ((EA::Thread::Mutex*)mx)->Unlock();
         return true;
     }
@@ -1018,7 +1022,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     if (!*(bool*)(p + 0xa1)) return false;
 
     void* mx = p + 0x70;
-    ((EAMutex_s00fd_8190*)mx)->Lock((void*)0x01493900);
+    ((EA::Thread::Mutex*)mx)->Lock((*(unsigned int const*)((void*)0x01493900)));
 
     void* sa = GetSaveArea((const char*)0x011ac197);
     int id = ((Fi0)Vt(sa)[0x28 / 4])(sa);
@@ -1142,7 +1146,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
 
     ((EA::Thread::Mutex*)mx)->Unlock();
     ((F3)Vt(SP::MessageServer())[0x14 / 4])(SP::MessageServer(), 0x062ff413, 0, 0);
-    ((EAMutex_s00fd_8190*)mx)->Lock((void*)0x01493900);
+    ((EA::Thread::Mutex*)mx)->Lock((*(unsigned int const*)((void*)0x01493900)));
     ((EA::Thread::Mutex*)mx)->Unlock();
     return true;
 }
@@ -1151,7 +1155,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
 void cMovieSystem_s00fd_8190::SubmitFrame(int param)
 {
     EAMutex_s00fd_8190* mx = (EAMutex_s00fd_8190*)mRecordMutex;
-    mx->Lock(&g_pMutexTag);
+    ((EA::Thread::Mutex*)mx)->Lock((*(unsigned int const*)(&g_pMutexTag)));
     if (mRecording) {
         AudioPacketDesc desc;
         desc.mType = 1;
@@ -1172,7 +1176,7 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
         list->mpPrev->mpNext = node;
         list->mpPrev = node;
     } else {
-        g_spBindPool->Free((void*)param);
+        ((::MemPool*)g_spBindPool)->Release((int)((void*)param));
     }
     ((EA::Thread::Mutex*)mx)->Unlock();
 }
@@ -1335,7 +1339,7 @@ bool MovieSys::Init()
     *(void**)(raw + 0x1c) = p;
 
     p = operator new[](0x0c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fd95e0() : 0;
+    p = p ? ((::Obj00fd95e0*)E(p))->init() : 0;
     *(void**)(raw + 0x14) = p;
 
     if (DAT_016f4b10 == 0) {

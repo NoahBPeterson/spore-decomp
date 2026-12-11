@@ -20,6 +20,9 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void* GiveOrder(void*, void*, void*);  // 0x00c275b0
+};
 struct PtrList;
 namespace SP { class cTribe; }
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -515,7 +518,6 @@ struct cCreature {
     char mPosC0[0x60];                              // +0xc0 embedded position object
     char mPos120[0x60];                             // +0x120 embedded position object
 
-    cAgentOrder* GiveOrder(int orderType, void* pTarget, Variant_s00ce_1390* pParam);   // 0x00c275b0
     bool AnimationFinished(uint32_t id);                                     // 0x00c123f0
     bool IsFlagB34() { return mFlagB34 == 1; }                               // 0x00c0b770
     bool HasSubFlag388() {                                                   // 0x00c0c0e0
@@ -869,7 +871,6 @@ public:
 };
 class cSPCreatureCitizen : public cSPCreatureBase {
 public:
-    void GiveOrder(int nOrder, int nTool, Variant_s00ce_3eb0* pParam);
     Vec3_s00ce_3eb0* GetPosition();
     bool IsAvailable();
     uint32_t GetPopulation();
@@ -1124,7 +1125,6 @@ public:
 };
 class cSPCreatureCitizen_s00ce_4e10 {
 public:
-    void GiveOrder(int32_t nOrder, void* pTool, void* pParam);  // 0x00c275b0 (cSPCreatureCitizen::GiveOrder)
     uint32_t mPad00[0x16c];                         // +0x00 .. +0x5a7
     cGameObject* mpTarget;                          // +0x5a8
     uint8_t  mByteB5e;                              // +0xb5e
@@ -1694,7 +1694,7 @@ bool PLANNER_STEAL_CONGREGATE_Activate(cTribePlannerContext* ctx, int, int, int,
                         cCreature* c = *it.mCur;
                         Variant_s00ce_1390 v;
                         ((Variant_s0042_7fd0*)&v)->SetFloat(&radius);
-                        c->GiveOrder(4, target, &v);
+                        ((::cCreatureCitizen*)c)->GiveOrder((void*)(4), target, (void*)(&v));
                         it.Advance();
                     }
                     return true;
@@ -1779,7 +1779,7 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                         WorkerIter it;
                         it.Init(&plan->mWorkers, &filter);
                         while (it.mCur != it.mEnd) {
-                            (*it.mCur)->GiveOrder(8, target, 0);
+                            ((::cCreatureCitizen*)(*it.mCur))->GiveOrder((void*)(8), target, 0);
                             it.Advance();
                         }
                         EventLog()->PostFeedbackEvent(0xb87901de, 0x182cd6ce, 0, 0, 1, 0);
@@ -1855,7 +1855,7 @@ bool PLANNER_GIFTING_Activate(cTribePlannerContext* ctx, int, int, int, int, Gif
                         pCur = it.mCur;
                     }
                     while (pCur != pEnd) {
-                        (*pCur)->GiveOrder(9, target, 0);
+                        ((::cCreatureCitizen*)(*pCur))->GiveOrder((void*)(9), target, 0);
                         FUN_00cdff70((int***)&it);
                         pEnd = it.mEnd;
                         pCur = it.mCur;
@@ -1943,7 +1943,7 @@ bool PLANNER_HUNTING_Tick(cTribePlannerContext* ctx, int, int, int, int, HuntSta
         cCreature* c = *it2.mCur;
         cAgentOrder* o = c->mpOrderManager->FirstPending();
         if (o && o->mType == 0xa) continue;
-        c->GiveOrder(0xa, target, 0);
+        ((::cCreatureCitizen*)c)->GiveOrder((void*)(0xa), target, 0);
     }
     return true;
 }
@@ -2574,7 +2574,7 @@ bool OrderNearbyCitizensToAttack(OrderContext* pContext, float fRange, float fSt
                         --nCount;
                         Variant_s00ce_3eb0 param;
                         GiveCityOrder(4, fSetting);
-                        pCitizen->GiveOrder(4, 10, &param);
+                        ((::cCreatureCitizen*)pCitizen)->GiveOrder((void*)(4), (void*)(10), (void*)(&param));
                         ReleaseVariant(&param);
                     }
                 }
@@ -2591,7 +2591,7 @@ bool OrderNearbyCitizensToAttack(OrderContext* pContext, float fRange, float fSt
                 if (fDx * fDx + fDy * fDy + fDz * fDz > fLimit) {
                     Variant_s00ce_3eb0 param;
                     GiveCityOrder(4, fSetting);
-                    pChieftain->GiveOrder(4, 10, &param);
+                    ((::cCreatureCitizen*)pChieftain)->GiveOrder((void*)(4), (void*)(10), (void*)(&param));
                     ReleaseVariant(&param);
                 } else {
                     return false;
@@ -3071,7 +3071,7 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
                 cSPCreatureCitizen_s00ce_4e10* pCitizen = (cSPCreatureCitizen_s00ce_4e10*)*ppIt;
                 if (!FUN_00bca2c0_s00ce_4e10()) {
                     void* pTool = pPlan->GetOwner(nullptr);
-                    pCitizen->GiveOrder(0xf, pTool, nullptr);
+                    ((::cCreatureCitizen*)pCitizen)->GiveOrder((void*)(0xf), pTool, nullptr);
                 }
                 FUN_00cdff70(pCitizen);
             }
@@ -3084,7 +3084,7 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
         cSPCreatureCitizen_s00ce_4e10* pCitizen = (cSPCreatureCitizen_s00ce_4e10*)*ppIt;
         if (!FUN_00bca2c0_s00ce_4e10()) {
             void* pTool = ((cPlanOrder*)pFound)->GetOwner(nullptr);
-            pCitizen->GiveOrder(0xf, pTool, nullptr);
+            ((::cCreatureCitizen*)pCitizen)->GiveOrder((void*)(0xf), pTool, nullptr);
         }
         FUN_00cdff70(pCitizen);
     }

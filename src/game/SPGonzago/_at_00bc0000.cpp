@@ -60,6 +60,25 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    int FUN_00c70e00();  // 0x00c70e00
+    int FUN_00c710c0();  // 0x00c710c0
+};
+struct ByteVec {  // defined in SPGonzago/_at_00420000.cpp
+    ByteVec& assign(ByteVec const&);  // 0x00420e30
+};
+struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
+};
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct CommodityNode {  // defined in SPGonzago/_at_00bf0000.cpp
+    void FUN_00bff6e0(int);  // 0x00bff6e0
+};
+struct CCM {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* e370();  // 0x00c0e370
+};
 struct Owner;
 struct Src;
 void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
@@ -253,7 +272,6 @@ virtual void  v44();
 
     void* FillPair(void* p);                 // 0x00bfe260
     void  FUN_00bfe220(void* p);             // 0x00bfe220
-    void  FUN_00bff6e0(void* p);             // 0x00bff6e0
     void  SetState(int s);                   // 0x00bfdfb0
     void  FUN_00bfeaf0(void* p);             // 0x00bfeaf0
 };
@@ -301,11 +319,8 @@ struct PlanetRecord {
     uint8_t    padb8[0x13c - 0xb8];
     void*      p_13c;       // +0x13c
 
-    int    FUN_00c70e00();       // 0x00c70e00
-    int    FUN_00c710c0();       // 0x00c710c0
     WNode* FUN_00c71030(int i);  // 0x00c71030
     void   FUN_00c72dd0(void* node);  // 0x00c72dd0
-    void*  FUN_00b8de30();       // 0x00b8de30
 };
 struct PropMgr {
 virtual void d00();
@@ -1268,7 +1283,6 @@ virtual void v6();
     Loco_s00bc_6360 loco;                                     // +0xc0
     bool __thiscall f00c25480(int a, int b);                    // 0x00c25480
     void __thiscall SetCurrentToolEffect(int a, int b);         // 0x00c24f40
-    int __thiscall f00c0e370();                                 // 0x00c0e370
     bool __thiscall AnimationFinished(int a);                   // 0x00c123f0
 };
 struct Elem98_s00bc_6360 {                                    // fixed_vector<Elem16, 8>
@@ -1336,7 +1350,6 @@ struct VecB {
 };
 struct ByteV {
     void* b; void* e; void* c;
-    void assign(const ByteV&);                     // 0x00420e30
 };
 struct KeyV {
     uint32_t w[12];
@@ -1505,8 +1518,6 @@ struct cHierGrid {
     char b[0x84];
 
     void Remove(unsigned index);                                             // 0x00702da0
-    int  QuerySphereResult(float radius, float* pos, int maxN, void** out);  // 0x00702760
-    bool Init(const Vec3f& box, float v, int a, int b);                     // 0x00704260
 };
 void __fastcall cHierGrid_ctor(void* p);                                     // 0x00703ce0
 void __fastcall cHierGrid_Shutdown(void* p);                                 // 0x00704060
@@ -2115,7 +2126,6 @@ struct cAgentOrderManager {
     void  ReleaseQueueObject(char* obj, u32 idx);
 };
 struct cSerializer {
-    void SaveObject(void* obj, void* desc, void* name);   // @ 0x00695b40
 };
 void  FUN_00bc8fa0(void*);                             // 0x00bc8fa0
 void  FUN_00542b80(void*, void*);                      // 0x00542b80 Variant::operator=
@@ -2307,7 +2317,6 @@ struct cVarListSerializer;                                                      
 struct cVarListSerializer {
     uint32_t mData[0xa14 / 4];
     cVarListSerializer* Construct(void* obj, void* generic, unsigned sig); // 0x00692f90
-    bool Serialize(void* stream);                                          // 0x00692900
 };
 struct cAnimalTrap {
     void** vptr;                // +0x000
@@ -2432,7 +2441,7 @@ void FUN_00bc0000(void* planet)
     void** end = (void**)dest;
 
     PlanetRecord* planetRec = (PlanetRecord*)planet;
-    int n = planetRec->FUN_00c710c0();
+    int n = ((::VPlanet*)planetRec)->FUN_00c710c0();
     for (int i = 0; i < n; ++i) {
         WNode* node = planetRec->FUN_00c71030(i);
         void** vbase = node->mpBegin;
@@ -2442,7 +2451,7 @@ void FUN_00bc0000(void* planet)
             void** found = (void**)RecordMinSelect(buf, end, p[0], p[1], p[2]);
             if (found != end) {
                 void* access = node->FUN_00ff0420();
-                ((Entry*)*found)->FUN_00bff6e0(access);
+                ((::CommodityNode*)*found)->FUN_00bff6e0((int)(access));
                 if (found + 1 < end)
                     FUN_006782c0(found + 1, end, found);
                 end -= 1;
@@ -2522,7 +2531,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
     uint32_t budget = accepted;
     PlanetRecord* rec = (PlanetRecord*)FUN_010212a0();
     if (rec != FUN_01021370()) {
-        void* p1 = rec->FUN_00b8de30();
+        void* p1 = ((void*)((::cBioElemSort*)rec)->SortBanners());
         int   p2 = ((cSPGameDataUFO*)p1)->AddRef();
         void* p3 = FUN_00c6fe00((void*)(uint32_t)p2);
         void* p4 = GetSpaceEconomyTuning(p3);
@@ -2611,7 +2620,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
             OtherVec* v = ((OtherVec*)((PlanetRecord_s00c7_1020*)active)->FUN_00c71020());
             if (v->mpBegin == v->mpEnd) {
                 FUN_00bbfeb0(active);
-                if (active->FUN_00c70e00() == 4) {
+                if (((::VPlanet*)active)->FUN_00c70e00() == 4) {
                     FUN_00bc0000(active);
                     return;
                 }
@@ -4037,7 +4046,7 @@ Sub& Sub::Assign(const Sub& src)
     v08 = src.v08;
     v40 = src.v40;
     v158 = src.v158;
-    v1f0.assign(src.v1f0);
+    ((::ByteVec*)&v1f0)->assign((*(ByteVec const*)&(src.v1f0)));
     v228 = src.v228;
     v258 = src.v258;
     v280.CopyFrom(src.v280);
@@ -4205,7 +4214,7 @@ void __thiscall Reg_s00bc_6360::Update(int, int)
                     int dur = l->mpBegin[cur].b;
                     allDone = false;
                     bool fin;
-                    if (dur > 0) fin = c->f00c0e370() >= dur;
+                    if (dur > 0) fin = ((int)((::CCM*)c)->e370()) >= dur;
                     else fin = c->AnimationFinished(0);
                     if (fin) {
                         e->animIdx[i] = ++cur;
@@ -4878,7 +4887,7 @@ void __thiscall WEHolder::FUN_00bc8080(const float* pos, float radius, IntVector
     tmp.cap = buf + 0x100;
     tmp.insert(buf, 0x100, &zero);
 
-    int n = mEvents->grid.QuerySphereResult(radius, (float*)pos, 0x100, (void**)tmp.begin);
+    int n = ((SP::cHierGrid*)&mEvents->grid)->SphereRangeQuery(radius, (*(cSPVector3 const*)((float*)pos)), 0x100, (void**)tmp.begin);
     tmp.resize(n);
 
     char* blank_end = (char*)out->end;
@@ -4958,7 +4967,7 @@ void __fastcall FUN_00bc8200(WE** ppEvents)
     if (bits1 - 1 < 7) maxLevel = bits1 - 1;
     if (maxLevel < level) maxLevel = level;
 
-    (*ppEvents)->grid.Init(mn, *pmax, level, maxLevel);
+    ((SP::cHierGrid*)&(*ppEvents)->grid)->Init((*(cSPVector3 const*)&(mn)), *pmax, level, maxLevel);
 }
 
 // @ 0x00bc8400
@@ -6295,7 +6304,7 @@ bool FUN_00bca7a0(void* ser, char* list)
     while (node != list) {
         char* order = node + 8;
         if (order != 0) {
-            ((cSerializer*)ser)->SaveObject(order, &g_156d2a8, gNameAgentOrder);
+            ((::ProfileParent*)ser)->AddChild((unsigned int)(order), (void const*)(&g_156d2a8), (wchar_t const*)(gNameAgentOrder));
         }
         node = *(char**)node;
     }
@@ -6959,7 +6968,7 @@ void __cdecl ReadListProperty(SP::cIObjectDatabaseIStream* stream, RawList* list
         rec.mVec.z = g_readVecSeed.z;
         cVarListSerializer ser;
         ser.Construct(&rec, &s_serializerGenericList, 0x1a80d26);
-        ser.Serialize(stream);
+        ((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(stream)));
 
         ListNode* node = 0;
         FixedAllocatorBase* const alloc = &list->mAlloc;
@@ -7038,7 +7047,7 @@ bool cAnimalTrap::Write(SP::cIObjectDatabaseOStream* stream)
            && ((CSpatialOps*)&mSpatial)->Write(stream);
     cVarListSerializer ser;
     ser.Construct(this, &s_serializerGeneric, 0x1a80d26);
-    if (ok && ser.Serialize(stream))
+    if (ok && ((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(stream))))
         return true;
     return false;
 }

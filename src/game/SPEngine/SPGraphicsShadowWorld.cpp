@@ -11,6 +11,9 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void SetB(int, int);  // 0x006bac90
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 float SseClamp01(float);  // 0x005a6e00
@@ -163,9 +166,7 @@ struct Element174 {
     void F_7c4000();                 // 0x007c4000
     void F_7c3ba0();                 // 0x007c3ba0
     void F_7c4dd0(int a);            // 0x007c4dd0
-    void F_7c4a60(void* v);          // 0x007c4a60
     void F_7c3ce0(int a, int b);     // 0x007c3ce0
-    void F_7c3c20(void* p);          // 0x007c3c20
     void F_7c4b00(float a, float b); // 0x007c4b00
     void F_7c4be0(void* p, int a);   // 0x007c4be0
     void F_7c3cc0(void* p);          // 0x007c3cc0
@@ -626,7 +627,6 @@ struct cShadowXform {
     Mat33 mRotation;                                          // +0x14
     uint32_t m38[2];
     __forceinline cShadowXform(const Vec3& t, const Mat33& r) : mFlags(0), mModCount(0), mTranslation(t), mScale(1.0f), mRotation(r) {}
-    void LookAlong(const Vec3& up, const Vec3& dir);          // 0x006bac90
 };
 
 struct cShadowXformLocal {
@@ -845,9 +845,9 @@ ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld*
         Element174* e = &self->mElems[0];
         for (int i = 0; i < count; ++i) {
             ((SP::cViewer*)e)->Init(0);
-            e->F_7c4a60(vec);
+            ((SP::cViewer*)e)->SetViewport((*(EA::RectT<int> const*)(vec)));
             ((SP::cViewer*)e)->SetRenderType(0xa, 0);
-            e->F_7c3c20((void*)0x153a208);
+            ((SP::cViewer*)e)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
             ((cViewerOps*)e)->SetViewWindowArgs(1.0f, 1.0f);
             RectID* slot = &self->mWorld->mShadowMapRectIDs[0];
             if (slot->a != -1) {
@@ -858,8 +858,8 @@ ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld*
         }
     }
     ((SP::cViewer*)&self->mOwner)->Init(0);
-    self->mOwner.F_7c4a60(vec);
-    self->mOwner.F_7c3c20((void*)0x153a208);
+    ((SP::cViewer*)&self->mOwner)->SetViewport((*(EA::RectT<int> const*)(vec)));
+    ((SP::cViewer*)&self->mOwner)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
     ((SP::cViewer*)&self->mOwner)->SetDepthRaster(0);
 
     void* s = g_15fd918;
@@ -1484,7 +1484,7 @@ void cShadowUpdater::UpdateShadows()
         float invFocus = 1.0f / mFocus;
 
         cShadowXformLocal xform(g_CameraBase, g_IdentityRot);
-        ((cShadowXform*)&xform)->LookAlong(g_AxisUp, ShadowNegated(mShadowDirection, (int)mRenderShadow));
+        ((::XForm2*)&xform)->SetB((int)(&(g_AxisUp)), (int)(&(ShadowNegated(mShadowDirection, (int)mRenderShadow))));
         xform.mFlags |= 4;
         xform.mModCount++;
         xform.mTranslation.x = xform.mTranslation.x;

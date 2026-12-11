@@ -1,10 +1,13 @@
+struct Map2380 {  // defined in SPEngine/_at_00760000.cpp
+    int find();  // 0x00762380
+};
 // Functions near 0x0073b980 whose own source file is not known yet.
 struct il2c_vc0 {
     virtual int s0();
 };
 
-struct C_00762380 { int FUN_00762380(); };
-struct C_007f54d0 { int FUN_007f54d0(); };
+struct C_00762380 { };
+struct C_007f54d0 { int Get(); };
 
 // @ 0x0073b980
 extern "C" bool __fastcall FUN_0073b980(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20, int a24, int a28)
@@ -40,7 +43,7 @@ extern "C" bool __fastcall FUN_0073b980(char* self, int edx_unused, int a4, int 
     t1002 = (int)((int)(self));
     t1003 = (int)(*(int*)((char*)(t1002) + 204));
     if (t1003 != (int)0) {
-        t1007 = (int)((C_007f54d0*)(t1003))->FUN_007f54d0();
+        t1007 = (int)((C_007f54d0*)(t1003))->Get();
         t1008 = (int)((int)(a8));
         t1009 = (int)(t1007);
         t1010 = (int)((int)(a4));
@@ -53,7 +56,7 @@ extern "C" bool __fastcall FUN_0073b980(char* self, int edx_unused, int a4, int 
         t1014 = (int)((int)(a24));
         *(int*)((char*)(t1014)) = (int)(t1013);
         t1015 = (int)(*(int*)((char*)(t1002) + 204));
-        t1018 = (int)((C_00762380*)(t1015))->FUN_00762380();
+        t1018 = ((::Map2380*)(int)((C_00762380*)(t1015)))->find();
         t1019 = (int)((int)(a12));
         *(int*)((char*)(t1019)) = (int)(t1018);
         t1020 = (int)(*(int*)((char*)(t1009) + 60));

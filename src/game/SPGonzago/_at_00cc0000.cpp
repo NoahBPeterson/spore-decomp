@@ -14,6 +14,12 @@
 #include "EA/Messaging/Server.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cCursorMgr_s0080_13c0 {  // defined in Spui/SmallFunctions.cpp
+    int GetCursor();  // 0x008013c0
+};
+struct cPlanetModel {  // defined in SPGonzago/_at_00b7daf0_b.cpp
+    unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
+};
 struct IObj;
 IObj* FUN_00ac80d0(IObj*, int);  // 0x00ac80d0
 struct TerrainCursor_s00b2_fba0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -219,7 +225,6 @@ VSLOT(10);
 };
 struct IPlanetModel {
     void  F_00b81630(Vec3* out, void* a);                         // 0x00b81630
-    Vec3* F_00b7e3b0(Vec3* out, const Vec3* in);                  // 0x00b7e3b0
 };
 IPlanetModel* PlanetModel();                                      // 0x00b3d350
 void F_006985b0(Vec3* up, const Vec3* facing);                    // 0x006985b0
@@ -232,7 +237,6 @@ void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  KillSetiEffects
 void*  FUN_0067cab0();                         // 0x0067cab0
 unsigned char g_ccff40Gate;                    // 0x01686af0
 struct CurMgrT {
-    void*  GetCursor();                      // 0x008013c0, thiscall
     unsigned char FindLocal(uint32_t id);    // 0x00801bb0, thiscall ret 4
 };
 struct NounOwnerT {
@@ -452,7 +456,7 @@ extern "C" void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
         else
         {
             Vec3 tmp;
-            Vec3* r = PlanetModel()->F_00b7e3b0(&tmp, &vec);
+            Vec3* r = ((Vec3*)((::cPlanetModel*)PlanetModel())->FUN_00b7e3b0((unsigned int)(&tmp), (unsigned int)(&vec)));
             facing.x = r->x;
             facing.y = r->y;
             facing.z = r->z;
@@ -546,7 +550,7 @@ void FUN_00ccff40()
     uint32_t esi = 0x1002;
     switch (GetTribeCursorID((cGameData*)ob, 0)) {
     case 0: case 1: break;
-    case 2: esi = (uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor(); break;
+    case 2: esi = ((::cCursorMgr_s0080_13c0*)(uint32_t)((CurMgrT*)FUN_0067cab0()))->GetCursor(); break;
     case 3: case 5: esi = 0x5ecbdffd; break;
     case 4: esi = 0xf212a38b; break;
     case 6: esi = 0xf6879190; break;
@@ -587,7 +591,7 @@ void FUN_00ccff40()
     case 47: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0648fbf1; break;
     }
 
-    if ((uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor() != esi)
+    if (((::cCursorMgr_s0080_13c0*)(uint32_t)((CurMgrT*)FUN_0067cab0()))->GetCursor() != esi)
         ((CurMgrT*)FUN_0067cab0())->FindLocal(esi);
 }
 

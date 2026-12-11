@@ -11,6 +11,7 @@ struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
+    void FUN_00c47180(unsigned int);  // 0x00c47180
 }; }
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
     HashTableCtl* Reset();  // 0x00ba7bd0
@@ -74,7 +75,6 @@ struct SearchFilter_c4e440 {
     u32 mPad14[13];                            // +0x14
 };
 struct MissionOps_c4e440 {
-    void  FUN_00c47180(void* record);          // 0x00c47180
 };
 // @ 0x00c4e440
 char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
@@ -89,7 +89,7 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
     if (type != 0x2ca33bdbu) {
         void* rec = ((SP::cSPMission_s00c4_6ab0*)ops)->GetPlanetRecordFromTargetType(type);
         if (rec)
-            ops->FUN_00c47180(rec);
+            ((SP::cSPMission_s00c4_6ab0*)ops)->FUN_00c47180((unsigned int)(rec));
         if (((SP::cSPMission*)ops)->GetTargetPlanet() == 0) {
             SearchFilter_c4e440 filter;
             ((HashTableCtl*)&filter)->Reset();
@@ -113,7 +113,7 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
                 ((TwoArrayOwner*)&filter)->Free();
                 return 0;
             }
-            ops->FUN_00c47180(r);
+            ((SP::cSPMission_s00c4_6ab0*)ops)->FUN_00c47180((unsigned int)(r));
             ((TwoArrayOwner*)&filter)->Free();
         }
     }

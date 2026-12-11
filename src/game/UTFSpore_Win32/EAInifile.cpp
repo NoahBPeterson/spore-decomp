@@ -12,6 +12,10 @@ extern "C" char g_13f2150[];
 #include "eastl/map.h"
 
 #include <string.h>
+struct StrNode_s0061_4f20;
+struct StrMap_s0061_4f20 {  // defined in SPEditors/SPPollinatorServerResponse.cpp
+    void DoNukeSubtree(StrNode_s0061_4f20*);  // 0x00615110
+};
 int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
@@ -216,7 +220,6 @@ struct NameMap {
     uint32_t  mAlloc;         // +0x18
 
     NameIter find(const WideStr& k);                            // 0x005e96f0
-    void DoNukeSubtree(NameNode* node);                         // 0x00615110
     char* end() { return reinterpret_cast<char*>(&mpAnchorSelf); }
 };
 
@@ -886,7 +889,7 @@ IniFileImpl::~IniFileImpl()
     VTableHeader* pHeader = reinterpret_cast<VTableHeader*>(this);
     NameMap* pNameMap = &mSectionNameMap;
     pHeader->mpVTable = g_143e7d8;
-    pNameMap->DoNukeSubtree(pNameMap->mpRoot);
+    ((::StrMap_s0061_4f20*)pNameMap)->DoNukeSubtree((StrNode_s0061_4f20*)pNameMap->mpRoot);
     PosMap* pMap = &mSectionPositionMap;
     pMap->DoNukeSubtree(pMap->mpRoot);
     mFileStream.dtor();
@@ -961,7 +964,7 @@ IniFileImpl* IniFileImpl::scalar_deleting_destructor(uint8_t flag)
 {
     reinterpret_cast<VTableHeader*>(this)->mpVTable = &IniFile_vtable;
     NameMap* pNameMap = &mSectionNameMap;
-    pNameMap->DoNukeSubtree(pNameMap->mpRoot);
+    ((::StrMap_s0061_4f20*)pNameMap)->DoNukeSubtree((StrNode_s0061_4f20*)pNameMap->mpRoot);
     PosMap* pPosMap = &mSectionPositionMap;
     pPosMap->DoNukeSubtree(pPosMap->mpRoot);
     mFileStream.dtor();

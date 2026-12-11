@@ -21,6 +21,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct Tc {  // defined in SPEngine/SPGraphicsSplitModel.cpp
+    int m_0079ff40(void*);  // 0x0079ff40
+};
 struct EffectParamsRetail {  // defined in Swarm/VisualEffect.cpp
     bool GetIntParam(int, int**, unsigned int*);  // 0x00a826c0
 };
@@ -139,7 +142,6 @@ struct VecOut {
 
 struct Matrix33 {
     float m[9];
-    void Assign(const Matrix33* src) throw();  // 0x0041cb40
     Matrix33(const Matrix33& o);   // 0x0041cb40
     Matrix33() {}
 };
@@ -297,7 +299,6 @@ struct cSplitInstanceList {
         mDataArray.mpBegin = 0; mDataArray.mpEnd = 0; mDataArray.mpCapacity = 0;
     }
     __forceinline cSplitInstanceList(const cSplitInstanceList& x);
-    int insert(const cSplitInstance& value);  // 0x0079ff40
     ~cSplitInstanceList();
 };
 __forceinline cSplitInstanceList::cSplitInstanceList(const cSplitInstanceList& x) {
@@ -651,14 +652,14 @@ cSplitInstance::cSplitInstance(int a, const cSwarmTransform& x, int b)
     mInstanceTransform.mTranslation[1] = src->mTranslation[1];
     mInstanceTransform.mTranslation[2] = src->mTranslation[2];
     mInstanceTransform.mScale = src->mScale;
-    mInstanceTransform.mRotation.Assign(&src->mRotation);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mInstanceTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&src->mRotation)));
     mFinalTransform.mFlags = 0;
     mFinalTransform.mModificationCount = 0;
     mFinalTransform.mTranslation[0] = g_vecInitB[0];
     mFinalTransform.mTranslation[1] = g_vecInitB[1];
     mFinalTransform.mTranslation[2] = g_vecInitB[2];
     mFinalTransform.mScale = 1.0f;
-    mFinalTransform.mRotation.Assign(&g_matIdentityB);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mFinalTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_matIdentityB)));
     ((cLabelOps*)this)->Propagate(&x);
 }
 
@@ -911,7 +912,7 @@ struct XfInit {
         x.mTranslation[1] = f2;
         x.mTranslation[2] = f3;
         x.mScale = f4;
-        x.mRotation.Assign(&m);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&x.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&m)));
     }
 };
 // a cSwarmTransform passed by value: retail copies it into the argument slot with the out-of-line copy constructor
@@ -935,7 +936,7 @@ Elem40::Elem40(const Elem40& o)
 {
     a = o.a; b = o.b;
     f4 = o.f4; f8 = o.f8; fc = o.fc; f10 = o.f10;
-    mat.Assign(&o.mat);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&o.mat)));
     f38 = o.f38;
     Obj* p = o.ref.mpObject;
     ref.mpObject = p;
@@ -986,7 +987,7 @@ extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...)
     *(float*)(s + 8) = *(const float*)(o + 8);
     *(float*)(s + 0xc) = *(const float*)(o + 0xc);
     *(float*)(s + 0x10) = *(const float*)(o + 0x10);
-    ((Matrix33*)(s + 0x14))->Assign((const Matrix33*)(o + 0x14));
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(s + 0x14))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const Matrix33*)(o + 0x14))));
     ((ElemPart*)s)->Init(a);
     return self;
 }
@@ -1003,7 +1004,7 @@ void cGameModelEffect::SetTransforms(const cSwarmTransform& source, const cSwarm
     if (mSplitManager.mpObject) {
         const Matrix33* srot = &source.mRotation;
         CopyXformHead(xf, source);
-        xf.mRotation.Assign(srot);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(srot)));
         xf.mScale = mGameModelScale * xf.mScale;
         xf.mFlags |= 1;
         xf.mModificationCount += 1;
@@ -1133,7 +1134,7 @@ cSplitInstanceRef* cSplitManager::AddSplitInstance(cSplitInstanceRef* out, int i
     if ((int)(list.mpEnd - list.mpBegin) <= index)
         list.resize((size_type)index + 1);
     cSplitInstanceList* pList = list.mpBegin + index;
-    int key = pList->insert(cSplitInstance(a, mComponentTransform, b));
+    int key = ((::Tc*)pList)->m_0079ff40((void*)&(cSplitInstance(a, mComponentTransform, b)));
     out->mSplitID = index;
     out->mKey = key;
     return out;

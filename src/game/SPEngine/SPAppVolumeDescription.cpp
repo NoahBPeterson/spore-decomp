@@ -7,6 +7,11 @@
 #include "EA/ArgScript/cArguments.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+namespace EA {
+namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedA(int, int, void*);  // 0x00a6f090
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -188,7 +193,6 @@ namespace ArgScript {
 namespace EA {
 namespace Swarm {
   class cEffectsParser { public:
-    void* GetInheritedDescription(void* args, int n, int size);  // 0x00a6f090
   };
 }
 }
@@ -443,7 +447,7 @@ void cVolumeEffectCommand::Execute(void* args)
   void* t = &tmp;
   mVolumeState.InitDesc(t);
   if (count > 1) {
-    void* inh = ((EA::Swarm::cEffectsParser*)(*(void**)((char*)this + 0x30)))->GetInheritedDescription(a, count, 0x28);
+    void* inh = ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)(*(void**)((char*)this + 0x30)))->GetInheritedA((int)(a), count, (void*)(0x28)));
     if (inh) mVolumeState.InitDesc(inh);
   }
   void* mgr = *(void**)((char*)this + 4);

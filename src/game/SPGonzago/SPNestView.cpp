@@ -13,6 +13,9 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct cSimulatorObject_s00c6_aa30 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetSpeciesProfile();  // 0x00c6aa30
+};
 namespace SP {
 struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetPropThemeID();  // 0x0113ae10
@@ -295,7 +298,6 @@ virtual void v2c();
     float mHighlightNear;                  // +0x244
     float mHighlightFar;                   // +0x248
 
-    void* GetSpeciesProfile();             // 0xc6aa30
     void ShowTooltip(bool canMine, void* a);   // 0xc3f8b0
 };
 struct cSpatialObject_s00e8_e0d0 {                    // the game side a view is attached to
@@ -405,7 +407,6 @@ virtual void v48();
 };
 struct Matrix3_s00e8_e420 {
     float m[9];
-    Matrix3_s00e8_e420& Assign(const Matrix3_s00e8_e420& other);   // 0x0041cb40
 };
 struct cSPTransform_s00e8_e0d0 {                      // render transform handed to an effect
     uint16_t mMask;                        // +0x00
@@ -489,7 +490,7 @@ void cNestView::SetupNestModelKey(cSimulatorObject* pNest)
 
     if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
         void* pAvatarProfile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetAvatarProfile();
-        if (pNest->GetSpeciesProfile() == pAvatarProfile) {
+        if (((void*)((::cSimulatorObject_s00c6_aa30*)pNest)->GetSpeciesProfile()) == pAvatarProfile) {
             cNestHerd_s00e8_df50* pHerd = pNest->mpHerd;
             int nState = 0;
             if (pHerd != nullptr && pHerd->mbFlag84)
@@ -628,7 +629,7 @@ void __thiscall cEggView_s00e8_e0d0::CreateAndStartScaledEffect(uint32_t effectI
     transform.mMask = 0;
     transform.mOrientationMask = 0;
     transform.mScale = 1.0f;
-    transform.mBasis.Assign(g_16c534c);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&transform.mBasis)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_16c534c)));
 
     transform.mPosition = mpObject->GetPosition();
     transform.mMask |= 4;

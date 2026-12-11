@@ -39,6 +39,38 @@ extern "C" void FUN_00c76300();
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
+struct cGameObject;
+struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
+    void FUN_00aeb720(int, int, int, int, int, int);  // 0x00aeb720
+};
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
+struct cEmpire_s00c3_0f90 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetCityKey();  // 0x00c30f90
+};
+struct HT_00c763d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void** DoAllocateBuckets(unsigned int);  // 0x00c763d0
+};
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+struct H_01029c80 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    unsigned int f();  // 0x01029c80
+};
+namespace SP {
+struct cSpaceInventory {  // defined in SPEditors/SPCollectableItems.cpp
+    bool FUN_00599440(int, int, int);  // 0x00599440
+}; }
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
+struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Destroy();  // 0x00ad92d0
+};
 struct IRef;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -109,7 +141,6 @@ public:
 };
 class cStarManager_s00c7_84c0 {
 public:
-    cEmpire_s00c7_84c0* GetEmpireByID(int32_t nEmpireId);      // 0x00ba9370
     void*    FUN_00baf700(cEmpire_s00c7_84c0* pEmpire);        // 0x00baf700
 };
 cStarManager_s00c7_84c0* __cdecl StarManager();                // 0x00b3d2a0
@@ -405,7 +436,6 @@ public:
 class cCollectableItems : public cRefObj {
 public:
     cCollectableItems* ctor();                                          // 0x00597e00
-    void Configure(uint32_t a, uint32_t b, void* c);                    // 0x00599440
 };
 class cIOObj {
 public:
@@ -504,7 +534,6 @@ struct cGonzagoTimer_s00c7_c0c0 {
 };
 struct cInnerVec {
     void* mpBegin; void* mpEnd; void* mpCap;
-    void  dtor();                                                        // 0x00ad92d0
 };
 struct cBanModeEntry_s00c7_c0c0 {
     void*    mpBegin;                        // +0x00  inner vector begin
@@ -1090,7 +1119,6 @@ struct cRBNodeBase {
 };
 cRBNodeBase* __cdecl RBTreeIncrement(const cRBNodeBase* pNode);            // 0x00921580
 struct IRegisterHost {
-    void __thiscall Register(void* pValue, PropDesc* pData, const wchar_t* pName);  // 0x00695b40
 };
 void* __cdecl operator_new(U32 size, const char* pName, int a, int b, const char* pAlloc, U32 line); // 0x00f473a0
 void  __cdecl operator_delete(void* p);                                                  // 0x00f47380
@@ -1108,7 +1136,6 @@ struct cSPTimer {
     U8  mbRunning;      // +0x18
     U8  pad19[3];       // +0x19
     U32 mpFn;           // +0x1c
-    void __thiscall Write(ISerializer* pWriter);     // 0x00b638d0
 };
 struct cTimerPair {
     U32        mId;         // +0x00
@@ -1203,7 +1230,6 @@ struct cHashTableA {
     U32          pad02c;      // +0x2c
     U32          mpSentinel;  // +0x30
 
-    cHashNodeA** __thiscall AllocBucketArray(U32 nBuckets);  // 0x00c763d0
     void __thiscall Rehash(U32 nBuckets);   // 0x00c76440
 };
 struct cWarNode {
@@ -1593,18 +1619,15 @@ uint8_t* eastlCopyImpl(void* dst, void* src, void* last);                       
 struct cGonzagoTimer_s00c7_a1f0 { void Dtor(); };                                                     // 0x00b638b0
 struct cNatTarget {
     void AssignElement(void* elem);        // 0x00db5b30
-    void ErasePair(void* begin, void* end); // 0x00b48e40
 };
 struct cStarRecordRefView {                                                              // SP::cStarRecordRef
-    int32_t  GetCommContext();                                                             // 0x00ce6950
-    void*    SortBanners();                                                                // 0x00b8de30
     uint8_t  mPad08[0x68];                                                                 // +0x08
     uint32_t mId;                                                                          // +0x70
 };
 struct cAvatarHost { void* GetAvatar(); };                                                 // 0x00b1fdb0
 struct cSPTimerView { };                                       // 0x00bc3190
 void*    GetSpaceCombatTuning_s00c7_a1f0();                                                          // 0x01029940
-struct cTuningView { int32_t GetCaptureDecayTimeS(); };                                   // 0x01029c80
+struct cTuningView { };                                   // 0x01029c80
 void*    StarManager(uint32_t handle);                                                    // 0x00b3d2a0
 int32_t  BannerListFun(void* bannerList, uint32_t handle);                                // 0x00ba6d80
 void     FUN_00c8c9d0(int32_t value);                                                     // 0x00c8c9d0
@@ -1680,7 +1703,7 @@ void SP::cPlayer_s00c7_a1f0::UpdatePlayerCaptureProgressDecay()
         cSPTimerView* timer = (cSPTimerView*)((char*)begin + 8);
         uint64_t elapsed = ((SP::cSPTimer*)timer)->GetElapsedTime();
         cTuningView* tuning = (cTuningView*)GetSpaceCombatTuning_s00c7_a1f0();
-        int32_t  decayTime = tuning->GetCaptureDecayTimeS();
+        int32_t  decayTime = ((::H_01029c80*)tuning)->f();
         float    seconds = (float)(int64_t)elapsed * 0.001f;
         if (seconds <= (float)decayTime) {
             return;
@@ -1796,8 +1819,6 @@ void   FUN_00c7aa40(void* end, const void* key);                                
 // tools/migrate/rewrite.py, which emits the blocks in VA order, keeps them visible everywhere).
 class cCommManager {
 public:
-    void FUN_00aeb720(uint32_t empireID, uint32_t context, uint32_t groupID,
-                      uint32_t eventID, void* mission, int flags); // 0x00aeb720
 };
 cCommManager* __cdecl CommManager(); // 0x00b3d4a0
 
@@ -1875,7 +1896,6 @@ struct cKeyOwner {
     char  mPad_0000[0xc4];
     cKey  mKey;                         // +0x00c4
 
-    cKey* GetKey();                     // 0x00c30f90
 };
 struct cPropertyObject {
     char mPad_0000[0x10fc];
@@ -2214,9 +2234,9 @@ void __stdcall FUN_00c754e0(cGameNounManager* self)
 // @ 0x00c75520
 void SP::cPlayer::DoPlayerWarVictory(unsigned int empireID)
 {
-    SP::cEmpire* empire = reinterpret_cast<SP::cEmpire*>(::StarManager()->GetEmpireByID(empireID));
+    SP::cEmpire* empire = reinterpret_cast<SP::cEmpire*>(((cEmpire_s00c7_84c0*)((::cStarManager_s00ba_8830*)::StarManager())->GetEmpireByID(empireID)));
     uint32_t politicalID = empire->mPoliticalID;
-    CommManager()->FUN_00aeb720(politicalID,
+    ((::SpaceTool*)CommManager())->FUN_00aeb720(politicalID,
         reinterpret_cast<cStarRecordRef*>(empire->GetHomePlanet())->GetCommContext(),
         0xc8fbf7d7, 0xabd09746, 0, 0);
 }
@@ -2368,7 +2388,7 @@ bool __cdecl GetArchetypeAdventure(SP::cEmpire* empire, int completedCount,
 void cPropertyObject::Refresh()
 {
     cKeyOwner* owner = (cKeyOwner*)FUN_01021300();
-    cKey* key = owner->GetKey();
+    cKey* key = ((cKey*)((::cEmpire_s00c3_0f90*)owner)->GetCityKey());
 
     if (key->mType != 0) {
         if (mProperty10fc)
@@ -2504,7 +2524,7 @@ void __cdecl WriteTimerSequence(ISerializer* pWriter, cVector<cTimerPair>& items
         value = pItem->mId;
         pStream = holder->GetStream();
         IO_WriteUint32(pStream, &value, 1, 0);
-        pItem->mTimer.Write(pWriter);
+        ((SP::cGonzagoTimer*)&pItem->mTimer)->Write((*(SP::cIObjectDatabaseOStream*)(pWriter)));
     }
     pWriter->EndItem();
 }
@@ -2554,7 +2574,7 @@ bool __cdecl FixupPlayerPlanetData(void* pCtx, cVector<cKeyBoolPair>& items)
     cKeyBoolPair* pEnd = items.mpEnd;
     for (cKeyBoolPair* pItem = items.mpBegin; pItem != pEnd; ++pItem) {
         if (&pItem->mValue != 0)
-            ((IRegisterHost*)pCtx)->Register(&pItem->mValue, &gPropExplored, L"PlayerPlanetData");
+            ((::ProfileParent*)pCtx)->AddChild((unsigned int)(&pItem->mValue), (void const*)(&gPropExplored), L"PlayerPlanetData");
     }
     return true;
 }
@@ -2634,7 +2654,7 @@ void __cdecl WriteElem8Vector(ISerializer* pWriter, cVector<CElem8>& items)
 // @ 0x00c76440
 void __thiscall cHashTableA::Rehash(U32 nBuckets)
 {
-    cHashNodeA** pNewBuckets = AllocBucketArray(nBuckets);
+    cHashNodeA** pNewBuckets = ((cHashNodeA**)((::HT_00c763d0*)this)->DoAllocateBuckets(nBuckets));
     for (U32 i = 0; i < mnBuckets; ++i) {
         cHashNodeA* pNode = mpBuckets[i];
         while (pNode != 0) {
@@ -2831,7 +2851,7 @@ bool __cdecl FixupWarData(void* pCtx, cWarMap& map)
     for (cWarDataNode* pNode = (cWarDataNode*)map.mAnchor.mpNodeLeft; pNode != pEnd;
          pNode = (cWarDataNode*)RBTreeIncrement(&pNode->mBase)) {
         if (&pNode->mpValue != 0)
-            ((IRegisterHost*)pCtx)->Register(&pNode->mpValue, &gPropEnemyEmpireID, L"cSpacePlayerWarData");
+            ((::ProfileParent*)pCtx)->AddChild((unsigned int)(&pNode->mpValue), (void const*)(&gPropEnemyEmpireID), L"cSpacePlayerWarData");
     }
     return true;
 }
@@ -3554,7 +3574,7 @@ bool SP::cPlayer_s00c7_84c0::TestPlayerWarVictory(int32_t nEmpireId)
     if (pRecord == mWarEvents.End())
         return false;
 
-    cEmpire_s00c7_84c0* pEmpire = ::StarManager()->GetEmpireByID(nEmpireId);
+    cEmpire_s00c7_84c0* pEmpire =((cEmpire_s00c7_84c0*)((::cStarManager_s00ba_8830*)::StarManager())->GetEmpireByID(nEmpireId));
     StarVector* pStars = pEmpire->GetStars();
     int32_t nStarCount = (int32_t)(pStars->mpEnd - pStars->mpBegin);
     if (nStarCount == 0) {
@@ -4289,7 +4309,7 @@ void cPlayer_s00c7_a1f0::NatOp(uint32_t index, void* arg)
         target->AssignElement(&mNatTable[index]);
         return;
     }
-    target->ErasePair(*(void**)arg, *(void**)((char*)arg + 4));
+    ((::cSpatialVec*)target)->erase((cGameObject**)(*(void**)arg), (cGameObject**)(*(void**)((char*)arg + 4)));
 }
 }  // namespace SP
 
@@ -4299,14 +4319,14 @@ void cPlayer_s00c7_a1f0::FUN_00c7ae80(cStarRecordRefView* star)
 {
     cStarRecordRefView* p = star;
     uint32_t& ctx = (uint32_t&)star;
-    ctx = (uint32_t)p->GetCommContext();
+    ctx = (uint32_t)((::cStarRecordRef_s00ce_6950*)p)->GetCommContext();
     cMapNode* probe;
     cMapNode** iter = mCMap.Find(&probe, &ctx);
     if ((char*)*iter == (char*)&mCMap.mEnd) {
-        ctx = (uint32_t)p->GetCommContext();
+        ctx = (uint32_t)((::cStarRecordRef_s00ce_6950*)p)->GetCommContext();
         uint32_t* entry = mCMap.MapEntry(ctx);
         entry[1] = 0;
-        *entry = (uint32_t)((cAvatarHost*)p->SortBanners())->GetAvatar();
+        *entry = (uint32_t)((cAvatarHost*)((::cBioElemSort*)p)->SortBanners())->GetAvatar();
     }
 }
 }  // namespace SP
@@ -4657,7 +4677,7 @@ void cBanModeVec::resize(uint32_t n)
         cInnerVec value;
         value.mpBegin = 0; value.mpEnd = 0; value.mpCap = 0;
         FUN_00c7bea0(mpEnd, n - size, &value);
-        value.dtor();
+        ((::ObjVec_s00ad_92d0*)&value)->Destroy();
         return;
     }
     FUN_00c7be50((char*)mpBegin + n * 0x14, mpEnd);
@@ -4721,7 +4741,7 @@ void cPlayer_s00c7_c0c0::SetGameDataOwner(int owner)
     mBanModeTable.resize(10);
     AssignAutoRef(&mpRef10E8, (cRefObj*)AllocCollectableItems());
     if (mpRef10E8 != 0)
-        ((cCollectableItems*)mpRef10E8)->Configure(0xad56080c, 0x4a5c4493, g_0150d6dc);
+        ((SP::cSpaceInventory*)mpRef10E8)->FUN_00599440(0xad56080c, 0x4a5c4493, (int)(g_0150d6dc));
     mField10EC = 0;
     FUN_00c751e0();
     cPropertyManager* pm = (cPropertyManager*)SP::PropertyManager();

@@ -1,5 +1,8 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+struct IntVec {  // defined in SPEngine/SPGraphicsMorphModel.cpp
+    void Insert(int*, unsigned int, int*);  // 0x00758680
+};
 struct false_type {};
 
 template <class T> struct is_integral : public false_type {};
@@ -289,10 +292,10 @@ void Rec18Dtor_s0074_55d0::FUN_007455d0() { V_007455d0* q = p; if (q) q->FUN_007
 
 // @ 0x00758ee0
 struct V_00758ee0 { unsigned* b; unsigned* e; unsigned* c;
- void fill(unsigned* pos, unsigned n, const unsigned& v); void FUN_00758ee0(unsigned n); };
+ void FUN_00758ee0(unsigned n); };
 void V_00758ee0::FUN_00758ee0(unsigned n) {
   unsigned sz = (unsigned)(e - b);
-  if (n > sz) { unsigned v = 0; fill(e, n - sz, v); }
+  if (n > sz) { unsigned v = 0; ((::IntVec*)this)->Insert((int*)e, n - sz, (int*)v); }
   else { unsigned* f = b + n; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
 }
 

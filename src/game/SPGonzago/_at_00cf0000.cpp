@@ -4,6 +4,10 @@
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP {
+struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetWebpageID() const;  // 0x00cf74f0
+}; }
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 unsigned char FUN_00b7c780();  // 0x00b7c780
 #pragma warning(disable: 4100)
@@ -29,7 +33,6 @@ extern "C" void* __cdecl CivModeStrategy() throw(...);                          
 struct COps
 {
     void  FUN_00e352c0();                              // 0x00e352c0
-    void* FUN_00cf74f0();                              // 0x00cf74f0
     void* FUN_00cf7500();                              // 0x00cf7500
     void  FUN_00ce8ee0(u32 a);                         // 0x00ce8ee0
     void  FUN_00e34ea0(void* a);                       // 0x00e34ea0
@@ -199,7 +202,7 @@ void __stdcall FUN_00cf0f10(u32 param_1)
     void* s = CivModeStrategy();
     if (s)
     {
-        void* st = MOPS(s)->FUN_00cf74f0();
+        void* st = ((void*)((SP::cSPUIFeedListItem*)MOPS(s))->GetWebpageID());
         if (st)
         {
             ((cCityInputStrategy*)st)->mField136 = kCityModeFlagOn;
@@ -214,7 +217,7 @@ void __stdcall FUN_00cf0f40(void* param_1, u32 param_2)
     void* s = CivModeStrategy();
     if (s)
     {
-        void* st = MOPS(s)->FUN_00cf74f0();
+        void* st = ((void*)((SP::cSPUIFeedListItem*)MOPS(s))->GetWebpageID());
         if (st)
             ((cCityInputStrategy*)st)->FUN_00cf0e20((u32)param_1, param_2);
     }

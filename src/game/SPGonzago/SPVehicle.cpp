@@ -65,6 +65,30 @@ extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include "EA/Swarm/SwarmMath.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Quat;
+struct Vec3;
+struct cSPVector3;
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
+    void* F(unsigned int);  // 0x00ac0320
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
+struct Opaque_s00ca_43e0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void FUN_00ca43e0();  // 0x00ca43e0
+};
+struct Opaque_s00ca_75a0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void FUN_00ca75a0();  // 0x00ca75a0
+};
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+struct cHitSphere {  // defined in SPGonzago/_at_00c30000.cpp
+    void SetSphere(cSPVector3 const&, float);  // 0x00c3f160
+};
 struct Owner;
 struct Src;
 void FUN_00ae72d0(Owner*, Src*);  // 0x00ae72d0
@@ -264,7 +288,6 @@ struct XStub {
 };
 struct SimSingletonStub {
     void* FUN_00dc7d70();                                   // 0x00dc7d70 ctor
-    void  FUN_00dcc300(void* a);                            // 0x00dcc300 ret 4
 };
 struct RefStub {
     u8   FUN_0104bd50();                                    // 0x0104bd50 thiscall, ret 0 (bool in al)
@@ -318,7 +341,6 @@ struct Vec3 {
     void SetFrom(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
 };
 struct VStub {
-    void FUN_00c3f160(void* a, float f);                    // 0x00c3f160 ret 8
 };
 struct TimerStub {
     u8   IsRunning();                                       // 0x00feba90
@@ -614,7 +636,6 @@ struct CStub : VehicleFields {
     // ---- external callees declared as members
     void  FUN_00c88670(void* p);                            // 0x00c88670 ret 4
     void  FUN_00c886d0(void* p);                            // 0x00c886d0 ret 4
-    float* FUN_00d20610();                                  // 0x00d20610
     float FUN_00c9eb80();                                   // 0x00c9eb80
 
 };
@@ -713,7 +734,7 @@ struct cCombatant : Vt21 {
     float GetValue();                       // 0x00bfc490
 };
 struct cChild5d0 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00abf740
-struct cChild638 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00ac0320
+struct cChild638 { uint32_t mWord; };   // 0x00ac0320
 struct cChild650 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00c7d050
 struct cGameDataInner {
     uint32_t pad00[(0x1c8) / 4];            // +0x000
@@ -978,7 +999,6 @@ static inline void WrapInline(float& x)
 }
 struct cPlanetModel_s00ca_1310 {
     void  FUN_00c9ff40(const void* pos, float* height, float* offset);
-    void* FUN_00b7f190(void* out, const Vec3_s00ca_1310* pos);
 };
 struct SurfaceFrame {
     float m[4];
@@ -1638,7 +1658,6 @@ struct ExtObj {
     void __thiscall ClearCreature();                    // 0x00ca0430
     void __thiscall ResetModel();                       // 0x00ca42c0
     void __thiscall ResetCreature();                    // 0x00ca3f20
-    void* __thiscall GetProfile(void* key);             // 0x004df550
     void __thiscall SetFlags(int, int, float, int);     // 0x00bc97f0
     void* __thiscall Get74(void* self);                 // 0x00f3f950
     void* __thiscall GetData();                         // 0x00b18530
@@ -1862,8 +1881,6 @@ struct Opaque {
     void FUN_00ac03d0();   // 0x00ac03d0 SP::cInteractionTarget::cInteractionTarget
     void FUN_00c7d700();   // 0x00c7d700 ctor at +0x650
     void FUN_00c7d650();   // 0x00c7d650 dtor at +0x650
-    void FUN_00ca75a0();   // 0x00ca75a0 dtor at +0xb68
-    void FUN_00ca43e0();   // 0x00ca43e0 dtor at +0xc64
     void FUN_00ca09f0(int); // 0x00ca09f0 deque init at +0xb2c
 };
 struct OpaqueInit { void FUN_00ca09f0(int n); };
@@ -3206,7 +3223,7 @@ cVehicle* cVehicle::Find(uint32_t id)
             return pFound;
         if ((pFound = (cVehicle*)mChild650.Find(id)) != 0)
             return pFound;
-        if ((pFound = (cVehicle*)mChild638.Find(id)) != 0)
+        if ((pFound = (cVehicle*)((::C_00ac0320*)&mChild638)->F(id)) != 0)
             return pFound;
         return (cVehicle*)mChild5d0.Find(id);
     }
@@ -3778,13 +3795,13 @@ void CStub_s00c9_ef20::FUN_00c9f6c0()
         gVehicleTicker = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i1 = mMode;
-    ((SimSingletonStub*)gVehicleTicker)->FUN_00dcc300(g_1474a50[i1]);
+    ((::Vector24*)gVehicleTicker)->PushUnique((unsigned int)(g_1474a50[i1]));
     if (gVehicleTicker == 0) {
         void* p = operator new[](0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         gVehicleTicker = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i2 = mModeB;
-    ((SimSingletonStub*)gVehicleTicker)->FUN_00dcc300(g_1474a44[i2]);
+    ((::Vector24*)gVehicleTicker)->PushUnique((unsigned int)(g_1474a44[i2]));
 }
 
 // @ 0x00c9f750
@@ -3926,14 +3943,14 @@ void CStub::FUN_00c9fc60(void* p)
     if (timer != 0)
         ((SP::cCityData_s00fe_ff80*)timer)->SetKey((SP::cInt3 const*)p);
     if (mpVCC8 != 0) {
-        float* vel = FUN_00d20610();
+        float* vel = ((float*)((::Loco_s00d2_0610*)this)->GetVelocity());
         float lo = g_1485720;
         float hi = g_1485548;
         float spd = sqrtf(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]) * g_1474a84;
         spd = SseClamp(spd, lo, hi);
         volatile float factor = spd;
         float m = ((float(__thiscall*)(void*))((void**)*(void***)this)[0x70 / 4])(this);
-        mpVCC8->FUN_00c3f160(p, m * factor);
+        ((::cHitSphere*)mpVCC8)->SetSphere((*(cSPVector3 const*)(p)), m * factor);
     }
     int* q = mpICCC;
     if (q != 0) {
@@ -4770,7 +4787,7 @@ void PathSolver::Evaluate(PathSegment* seg, float t, Vec3_s00ca_1310* pos, Vec3_
     if (seg->mEndTime == 0.0f) {
         *pos = seg->mStartPos;
         SurfaceFrame frame;
-        void* orient = ((cPlanetModel_s00ca_1310*)SP::PlanetModel())->FUN_00b7f190(&frame, pos);
+        void* orient = ((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&frame, (Vec3 const*)pos);
         Vec3_s00ca_1310 tmp;
         Vec3_s00ca_1310* v = FUN_0059aed0(&tmp, &kDefaultDir, orient);
         *out = *v;
@@ -5673,7 +5690,7 @@ void SpatialObject::FUN_00ca7520(ModelKey* key)
         return;
 
     case 0x2b978c46: {
-        void* profile = ((ExtObj*)SP::GetSpeciesManagerInstance())->GetProfile(key);
+        void* profile = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(key)));
         mpProfile = profile;
         if (profile == 0)
             return;
@@ -5969,7 +5986,7 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
 
     mTimerCA8.FUN_00b638b0();
     mTimerC88.FUN_00b638b0();
-    ((Opaque*)&mContainerC64)->FUN_00ca43e0();
+    ((::Opaque_s00ca_43e0*)&mContainerC64)->FUN_00ca43e0();
     mTimerC18.FUN_00b638b0();
     mTimerBF8.FUN_00b638b0();
     mTimerBD8.FUN_00b638b0();
@@ -5985,7 +6002,7 @@ Simulator::cVehicle_s00ca_75e0::~cVehicle_s00ca_75e0()
     if (pB7c)
         pB7c->Release();
 
-    ((Opaque*)&mContainerB68)->FUN_00ca75a0();
+    ((::Opaque_s00ca_75a0*)&mContainerB68)->FUN_00ca75a0();
 
     if (mPb64)
         mPb64->Release();

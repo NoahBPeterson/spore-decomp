@@ -8,6 +8,12 @@
 #include "EA/Text/LineLayout.h"
 #include <new>
 #include <intrin.h>
+struct IMEServerWin32Ctor_s0084_a340 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetCanvas(int);  // 0x0084a340
+};
+struct IMEServerWin32Ctor_s0084_a350 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetSomething(int);  // 0x0084a350
+};
 struct VObj;
 void* FUN_005febd0(VObj*);  // 0x005febd0
 void operator delete[](void*);  // 0x00f47380
@@ -74,8 +80,6 @@ struct WinTextEditCtor { void Ctor(); };
 struct WinTextEditDtorStub { void Dtor(); };
 struct IMEServerWin32Ctor {
     void* Ctor();                // 0x0084b2e0
-    void SetCanvas(void*);       // 0x0084a340
-    void SetSomething(void*);    // 0x0084a350
 };
 extern "C" void* __cdecl FUN_00883860();                                              // 0x00883860 EA::Messaging::GetServer
 extern "C" void* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
@@ -690,8 +694,8 @@ bool IMEServiceS::Init()
         srv = 0;
     }
     mpIMEServer = srv;
-    ((IMEServerWin32Ctor*)srv)->SetCanvas(FUN_0067dcf0());
-    ((IMEServerWin32Ctor*)srv)->SetSomething(FUN_0067dce0());
+    ((::IMEServerWin32Ctor_s0084_a340*)srv)->SetCanvas((int)(FUN_0067dcf0()));
+    ((::IMEServerWin32Ctor_s0084_a350*)srv)->SetSomething((int)(FUN_0067dce0()));
     ((void(__thiscall*)(void*, void*))VTOBJ(srv)[0x18 / 4])(srv, server);
     ((FV0)VTOBJ(srv)[4 / 4])(srv);
 
