@@ -2675,7 +2675,6 @@ void EA::UTFWin::RenderableListChunk::Swap(EA::UTFWin::RenderableListChunk& othe
     }
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 namespace EA { namespace UTFWin { class IWindowMgr; }}
 EA::UTFWin::IWindowMgr* gUTFWinManager;  // 0x0166b18c
 namespace EA { namespace UTFWin { EA::UTFWin::IWindowMgr* GetManager(); }}

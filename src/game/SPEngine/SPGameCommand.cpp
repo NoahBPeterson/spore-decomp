@@ -1690,7 +1690,6 @@ CommandServerCtor_0068c040::CommandServerCtor_0068c040()
 {
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 namespace SP { void* GetCommandServer(); }
 
 // @ 0x006895b0

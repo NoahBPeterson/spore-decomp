@@ -1473,7 +1473,6 @@ ManagerImpl::ManagerImpl(EA::Allocator::ICoreAllocator* alloc) throw()
 
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 namespace EA { namespace ResourceMan { class Manager; }}
 EA::ResourceMan::Manager* gResourceManager;  // 0x01667aa0
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); }}

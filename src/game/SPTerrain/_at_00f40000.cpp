@@ -808,7 +808,6 @@ void BrushVertexVector_s00f4_baa0::push_back()
     DoInsertValue(this->mpEnd, SP::cBrushVertex_s00f4_baa0());
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 void* gTerrainEditor;  // 0x016c8eb0
 namespace SP { void* TerrainEditor(); }
 

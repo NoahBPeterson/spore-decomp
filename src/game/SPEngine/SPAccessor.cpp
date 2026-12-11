@@ -303,7 +303,6 @@ SP::cIPropertyManager* SP::PropertyManager()
     return gpPropertyManager;
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 void* gCanvas;  // 0x015fcc58
 namespace SP { void* Canvas(); }
 

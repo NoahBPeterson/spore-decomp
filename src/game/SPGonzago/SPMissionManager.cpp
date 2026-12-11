@@ -3471,7 +3471,6 @@ void InitE229()
 }
 }  // namespace Simulator
 
-// ---- accessors added by the link pass (global singleton getters)
 namespace SP { void* GetMissionManager(); }
 
 // @ 0x00feb9f0

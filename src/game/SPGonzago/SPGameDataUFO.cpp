@@ -3998,7 +3998,6 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
     }
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 void* gUFOKinestheticsTuning;  // 0x0168df68
 namespace SP { void* GetUFOKinestheticsTuning(); }
 

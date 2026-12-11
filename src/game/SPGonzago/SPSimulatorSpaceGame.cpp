@@ -5223,7 +5223,6 @@ void PropTableInit_d420()
     g_props_d420[5] = d;
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 namespace SP { void* SpaceGameGet(); }
 
 // @ 0x01002bd0

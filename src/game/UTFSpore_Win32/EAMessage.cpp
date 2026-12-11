@@ -1260,7 +1260,6 @@ int* HashTableEraser::eraseNode(int* out, HashNodeBase* self, HashNodeBase* root
     return out;
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 namespace EA { namespace Messaging { class Server; }}
 EA::Messaging::Server* gMessageServer;  // 0x016514cc
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); }}

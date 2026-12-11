@@ -7977,7 +7977,6 @@ void init_15833f0()
     g_creatureEditorAttributes[2] = a;
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 namespace SP { void* CreatureModeStrategy(); }
 
 // @ 0x00d38840

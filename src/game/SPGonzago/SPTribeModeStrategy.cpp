@@ -8578,7 +8578,6 @@ void FUN_0135db90()
     g_0157f4ac = T("mbMatingAllowed", 0x68c86b2u, 0x3a3, fn_00692ca0, fn_00ac8750, fn_00ac8780, fn_00693090, fn_00694fa0, fn_00b1fbf0, fn_0057ce00);
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 namespace SP { void* TribeModeStrategy(); }
 
 // @ 0x00cd40b0

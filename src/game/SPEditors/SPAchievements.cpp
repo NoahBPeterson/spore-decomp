@@ -1305,7 +1305,6 @@ void __cdecl cb_67a850(void* p)
         ((void (__thiscall*)(void*))VT(o)[2])(o);
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 void* gAchievementsController;  // 0x015fc250
 namespace SP { namespace Achievements { void* GetController(); }}
 

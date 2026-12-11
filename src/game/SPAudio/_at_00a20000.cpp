@@ -23,7 +23,6 @@ void __fastcall SetFp(const unsigned int* p)
         _controlfp(v, 0x30000);
 }
 
-// ---- accessors added by the link pass (global singleton getters)
 void* gAudioSystemAT;  // 0x0166d9f4
 namespace EA { namespace Audio { void* GetSystemAT(); }}
 
