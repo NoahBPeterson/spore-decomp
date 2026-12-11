@@ -404,6 +404,33 @@ struct PropertyDesc {
 };
 // ---- items of slice s0138d560 end
 
+// @ 0x00ac9310
+struct Pos_00ac9310 { float x, y, z; };
+struct Sub_00ac9310 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10();
+    virtual const Pos_00ac9310* GetPos();
+};
+struct Obj_00ac9310 { char pad[0x120]; Sub_00ac9310 sub; };
+struct Vec_00ac9310 { Obj_00ac9310** b; Obj_00ac9310** e; };
+extern "C" Obj_00ac9310* FUN_00ac9310(Vec_00ac9310* v, const Pos_00ac9310* p)
+{
+    Obj_00ac9310* best = 0;
+    float bd = 3.402823466e+38f;
+    Obj_00ac9310** e = v->e;
+    for (Obj_00ac9310** it = v->b; it != e; ++it) {
+        Obj_00ac9310* o = *it;
+        const Pos_00ac9310* q = o->sub.GetPos();
+        float d = (q->z - p->z) * (q->z - p->z) + ((q->y - p->y) * (q->y - p->y) + (q->x - p->x) * (q->x - p->x));
+        if (d < bd) {
+            best = o;
+            bd = d;
+        }
+    }
+    return best;
+}
+
 // @ 0x00ad6f10
 void* CArgCmd2::FUN_00ad6f10(byte flags)
 {

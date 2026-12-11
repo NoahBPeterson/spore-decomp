@@ -754,6 +754,12 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible);
 
 // ---- functions --------------------------------------------------------------
 
+// @ 0x00804ed0
+void HelpWFun(void* p1, void* p2)
+{
+    WMObj()->H70(p1, p2);
+}
+
 // @ 0x00804f50
 void UpdateMouseFocus(int v)
 {

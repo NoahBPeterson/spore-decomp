@@ -14,3 +14,4 @@
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?init_15b47b8@@YAXXZ  01396440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?Run@C_00ad92d0@@QAEXXZ  00ad92d0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FUN_00ad7ad0@C_00ad7ad0@@QAEXXZ  00ad7ad0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPGonzago/SPEmpireGrowthSim.cpp  _FUN_00ac9310  00ac9310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

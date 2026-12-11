@@ -164,6 +164,16 @@ bool ReadInt32(ISerializerReadStream* stream, void* data)
 
 } // namespace Simulator
 void operator delete[](void*);  // 0x00f47380
+// @ 0x00ae3310
+struct Obj_00ae3310 { void Reg(void* p, const void* g, const wchar_t* name); };
+extern char g_0156ad88;
+extern "C" bool FUN_00ae3310(Obj_00ae3310* self, void* p)
+{
+    if (p)
+        self->Reg(p, &g_0156ad88, L"n00ae3310");
+    return true;
+}
+
 // @ 0x00ae6970
 struct V_00ae6970 { virtual void v0(); virtual void f(); };
 struct E_00ae6970 { V_00ae6970* p; };
