@@ -5190,7 +5190,7 @@ void cResourceProjectile::Explode()
     if (pm != 0) {
         if (mbNotifyOwner != 0) {
             tag = 0xba78f977;
-        } else if (t == 0 || *(float*)(t + 0x224) < 1e+02f) {
+        } else if (t == 0 || *(float*)(t + 0x224) < 100.0f) {
             tag = 0x95938523;
         } else {
             tag = 0x971fa14;
@@ -5198,7 +5198,7 @@ void cResourceProjectile::Explode()
     } else {
         if (mbNotifyOwner != 0) {
             tag = 0xba78f977;
-        } else if (t == 0 || *(float*)(t + 0x224) < 1e+02f) {
+        } else if (t == 0 || *(float*)(t + 0x224) < 100.0f) {
             tag = 0x96a1703;
         } else {
             tag = 0x63fbd7f4;

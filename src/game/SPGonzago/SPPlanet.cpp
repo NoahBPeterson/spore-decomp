@@ -9928,7 +9928,7 @@ struct SimCivObject_c7 {
     int   Func705c0(int amount);                             // 0x00c705c0
     void  SetPlanetTechLevel(int level);                     // 0x00c706d0
 };
-static const float DAT_013f4fd0_c7 = 4.2949673e+09f;                            // 4294967296.0f (uint->float bias)
+static const float DAT_013f4fd0_c7 = 4294967300.0f;                            // 4294967296.0f (uint->float bias)
 extern void*  DAT_0167a60c_c7;                            // SimSingleton singleton
 void* __cdecl FUN_0067dcc0_c7();                         // 0x67dcc0  MessageServer
 struct SimSingletonOps {

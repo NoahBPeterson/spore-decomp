@@ -2708,7 +2708,7 @@ void Timeline::FUN_00e46880(int param_2)
     }
     float fVar1 = (float)param_2;
     if (param_2 < 0)
-        fVar1 = fVar1 + 4.2949673e+09f;
+        fVar1 = fVar1 + 4294967300.0f;
     float local_10 = 0.0f;
     if (0.0f <= fVar1 * 0.008f)
         local_10 = fVar1 * 0.008f;

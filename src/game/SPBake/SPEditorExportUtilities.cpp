@@ -4664,7 +4664,7 @@ struct cBlockUvParams {
     cUvQuad mQuad;                                 // +0x0c
     cBlockUvParams();                              // 0x00472a00
 };
-static const float kDefaultMaterialGloss = 6e+01f;          // 0x013ebc4c
+static const float kDefaultMaterialGloss = 60.0f;          // 0x013ebc4c
 inline void AssignJobRef(cThreadedJobObj*& slot, cThreadedJobObj* job)
 {
     if (job != slot) {

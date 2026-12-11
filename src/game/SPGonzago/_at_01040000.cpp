@@ -682,7 +682,7 @@ struct cSPSpaceToolData_s0104_bcc0 {
 cSpaceTuningInit* __thiscall cSpaceTuningInit::FUN_01040730()
 {
     float one = _HK_REAL_ONE;
-    float initial = 3e+01f;
+    float initial = 30.0f;
     _ReadWriteBarrier();
     m24 = initial;
     m2c = DAT_01473c70;

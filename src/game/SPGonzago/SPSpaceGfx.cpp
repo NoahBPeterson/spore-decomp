@@ -43,11 +43,11 @@ extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
 static const float kThresh144 = 144.0f;     // 0x014998fc  144.0f
-static const float kThresh500 = 5e+02f;     // 0x01465544  500.0f
+static const float kThresh500 = 500.0f;     // 0x01465544  500.0f
 extern const float kPickA;  // 0x016df344
 extern const float kPickB;  // 0x016df348
 extern const float kPickC;  // 0x016df34c
-static const float kViewAngle = 5e+01f;                         // 0x014998d4
+static const float kViewAngle = 50.0f;                         // 0x014998d4
 
 // ---- items of slice s01036830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b

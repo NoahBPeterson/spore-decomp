@@ -23,7 +23,7 @@ using SP::cGameNounManager;
 
 // ---- items of slice s00e9fca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float gConst13ec478 = 0.05f;    // 0x013ec478
-static const double gConst140ebb0 = 1e+01;    // 0x0140ebb0
+static const double gConst140ebb0 = 10.0;    // 0x0140ebb0
 typedef unsigned int uintptr_t;
 typedef unsigned int uint;
 #define PVCAT2(a, b) a##b

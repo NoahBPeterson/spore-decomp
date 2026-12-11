@@ -677,7 +677,7 @@ cShadowWorld_s0078_19d0* __fastcall cShadowWorld_ctor(cShadowWorld_s0078_19d0* p
     p->i1bc = 0;
     p->i1c0 = 0;
     p->b1c4 = false;
-    p->f1c8 = 5.0f;  p->f1cc = 1e+02f;
+    p->f1c8 = 5.0f;  p->f1cc = 100.0f;
     p->f1d0 = 0.0f;       p->f1d4 = 0.0f;
     p->f1d8 = 0.0f;
     p->i1dc = 2;

@@ -2570,7 +2570,7 @@ char IsValidFireTarget(Obj* ctx, Obj* target)
     unsigned int hv = ((VfnR)h->mSub108.mpVtbl->mSlots[kVt10])(&h->mSub108);
     if (hv == (unsigned int)-1)
         return 0;
-    if (h->mF224 >= 1e+02f)
+    if (h->mF224 >= 100.0f)
         return 0;
     return 1;
 }

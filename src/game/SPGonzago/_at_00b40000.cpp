@@ -2394,8 +2394,8 @@ extern float    g_1569aec;   // 0x01569aec
 extern float    g_1569af0;   // 0x01569af0
 extern float    g_1569af4;   // 0x01569af4
 extern void* g_vtblFB0;         // 0x01461390
-static const float kNeg200 = -2e+02f;     // 0x0146138c = -200.0f
-static const float kPos200 = 2e+02f;     // 0x01477fbc = 200.0f
+static const float kNeg200 = -200.0f;     // 0x0146138c = -200.0f
+static const float kPos200 = 200.0f;     // 0x01477fbc = 200.0f
 struct Variant {
     int            mData;    // +0x00 (pointer when flags & 0x30)
     char           pad04[0xc];
@@ -2963,13 +2963,13 @@ void CapsuleShape::LoadSphereTuning(IPropertyList* list)
 	g_pTuning->fB0 = (list && list->GetProperty(0xfb8c381cu, &p)) ? *p->GetFloat() : 0.0f;
 	g_pTuning->iB8 = (list && list->GetProperty(0x96b2b086u, &p)) ? *p->GetInt() : 10;
 	g_pTuning->fB4 = (list && list->GetProperty(0x182b28dau, &p)) ? *p->GetFloat() : 2.0f;
-	g_f15695fc = (list && list->GetProperty(0x45b2dc22u, &p)) ? *p->GetFloat() : 1e+02f;
+	g_f15695fc = (list && list->GetProperty(0x45b2dc22u, &p)) ? *p->GetFloat() : 100.0f;
 	g_f167eb78 = (list && list->GetProperty(0x85a22616u, &p)) ? *p->GetFloat() : 0.0f;
 	g_f15695f8 = (list && list->GetProperty(0xb06ebb0eu, &p)) ? *p->GetFloat() : 0.0f;
 	g_f167eb7c = (list && list->GetProperty(0x1cd0a1fu, &p)) ? *p->GetFloat() : g_hkRealOne;
 	g_f167eb80 = (list && list->GetProperty(0xd087a9d6u, &p)) ? *p->GetFloat() : g_hkRealOne;
 	g_f167eb84 = (list && list->GetProperty(0xaf48a431u, &p)) ? *p->GetFloat() : g_hkRealOne;
-	g_f1569648 = (list && list->GetProperty(0x617d0eeau, &p)) ? *p->GetFloat() : 5e+01f;
+	g_f1569648 = (list && list->GetProperty(0x617d0eeau, &p)) ? *p->GetFloat() : 50.0f;
 }
 
 // @ 0x00b41900

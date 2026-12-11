@@ -1946,7 +1946,7 @@ struct SystemProps {
 
 // ---- items of slice s00a32f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_vec3[3];         // 0x0166da00, copied twice into the listener positions
-static const double g_cacheAge = 2e+01; // 0x01452f48
+static const double g_cacheAge = 20.0; // 0x01452f48
 extern "C" int atexit(void (*fn)());
 struct TagA { TagA() {} }; struct TagB { TagB() {} };   // empty hash / equal_to / allocator tag temporaries
 struct Th743
@@ -2407,7 +2407,7 @@ extern int g_FsAllocatorManager;                            // 0x016f4b10
 extern char g_1552da0[];                // 0x01552da0
 extern const char g_systemName[];       // 0x01452d1c "system"
 extern uint32_t g_teardownFlag;             // 0x0166d9fc
-static const float kPromptReleaseTime = 1e+06f;            // 0x013ef548
+static const float kPromptReleaseTime = 1000000.0f;            // 0x013ef548
 #define V1(n) virtual void n();
 #define V4(n) V1(n##a) V1(n##b) V1(n##c) V1(n##d)
 #define V16(n) V4(n##a) V4(n##b) V4(n##c) V4(n##d)
@@ -10693,7 +10693,7 @@ int FixedMap30e10::ctor(void* a2, void* a3)
     ((HashBaseCD*)this)->ctor(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,
                               (void*)&a3, &fb);
     PrimePolicy policy;
-    policy.mfMaxLoad = 1e+04f;
+    policy.mfMaxLoad = 10000.0f;
     policy.mfGrowth = g_fQuadVal;
     policy.mnNext = 0;
     *(float*)((char*)this + 0x10) = policy.mfMaxLoad;

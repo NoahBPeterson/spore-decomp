@@ -1676,7 +1676,7 @@ virtual void v3c();
 
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-static const float g_radius10 = 1e+01f;                         // 0x01473c70 = 10.0f
+static const float g_radius10 = 10.0f;                         // 0x01473c70 = 10.0f
 static const float g_scale12 = 12.0f;                          // 0x013f6b68 = 12.0f
 static const float g_scale6 = 6.0f;                           // 0x0147b9f0 = 6.0f
 static const float g_scale15 = 15.0f;                          // 0x014007f4 = 15.0f
@@ -3545,7 +3545,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
     float v[4];
     v[0] = 0.0f;
     v[1] = 0.0f;
-    v[2] = 7e+02f;
+    v[2] = 700.0f;
     v[3] = 0.0f;
     ((Fn3dae0*)self)->f(v);
 
@@ -3559,7 +3559,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         *(uint8_t*)(self + 0x690) = 1;
         return;
     case 1:  // 0x00c3ddca
-        *(float*)(self + 0x768) = (float)(RandomRange(2e+01f) + (double)radius) + 35.0f;
+        *(float*)(self + 0x768) = (float)(RandomRange(20.0f) + (double)radius) + 35.0f;
         ((Fn3be70*)self)->f(self + 0x750);
         FUN_00c3a220(0x578e8f0, param_3, self + 0x798);
         FUN_00c3a220(0x616df37, param_3, self + 0x79c);
@@ -3567,7 +3567,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         FUN_00c3a220(0x578ec56, param_3, self + 0x794);
         return;
     case 2:  // 0x00c3de4f
-        *(float*)(self + 0x768) = (float)(RandomRange(1e+01f) + (double)radius) + 35.0f;
+        *(float*)(self + 0x768) = (float)(RandomRange(10.0f) + (double)radius) + 35.0f;
         ((Fn3be70*)self)->f(self + 0x750);
         {
             void* tool = FUN_00c463d0(self + 0x7a4);

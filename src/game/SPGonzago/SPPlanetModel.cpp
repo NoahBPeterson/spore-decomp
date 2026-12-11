@@ -3543,7 +3543,7 @@ void *PaintSystemPool::InitPool(void *a, void *b)
     }
 
     PoolRehashPolicy pol;
-    pol.mMaxLoad = 1e+04f;
+    pol.mMaxLoad = 10000.0f;
     pol.mGrowth = 2.0f;
     mBoundHigh = pol.mMaxLoad;
     mBoundLow  = pol.mGrowth;

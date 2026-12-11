@@ -43,7 +43,7 @@ using EA::IO::IStream;
 extern "C" void _ReadWriteBarrier();
 
 // unnamed retail callees and globals (address in the comment)
-static const float g_flt10000 = 1e+04f;                        // 0x013f0620
+static const float g_flt10000 = 10000.0f;                        // 0x013f0620
 static const float g_flt2 = 2.0f;                            // 0x01470f1c
 extern float g_identityMatrix;   // 0x01688924  identity basis copied into the placement
 
@@ -4170,7 +4170,7 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
 
     if (p6 == 0) {
         float mass = FUN_00c841a0(FUN_00801920(system, 0));
-        float density = GetPropertyFloat(mpProperties, 0x1960021, 1e+02f);
+        float density = GetPropertyFloat(mpProperties, 0x1960021, 100.0f);
         float dm = density / mass;
         *(float*)(o + 0x20) = (float)sqrt((double)(((p4 * p4) * p4) * (dm * dm) * g_13f11c8));
     } else {

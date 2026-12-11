@@ -285,10 +285,10 @@ extern float gfa;           // 0x016780dc
 extern float gfb;           // 0x016780e0
 extern float gfc;           // 0x016780e4
 static const float gf_tenth = 0.1f;      // 0x01488874
-static const float gf_neg_10000 = -1e+04f;  // 0x01418f90
-static const float gf_pos_10000 = 1e+04f;  // 0x013f0620
+static const float gf_neg_10000 = -10000.0f;  // 0x01418f90
+static const float gf_pos_10000 = 10000.0f;  // 0x013f0620
 extern char  g_default_matrix[];   // 0x01678188
-static const float gf_def3c = -1e+09f;   // 0x01457d54
+static const float gf_def3c = -1000000000.0f;   // 0x01457d54
 typedef unsigned int uint;
 struct ElemTail {
     int a, b, c, d, e, f;

@@ -8382,8 +8382,8 @@ float __cdecl FUN_00efcb40(void* self)
     void* eax = FUN_00f3e8a0(g_16c7aa4->mpField74, 0, *(int*)self);
     if (eax != 0) {
         int k = *(int*)((char*)eax + 4);
-        if (k == 0x2399be55)      base = 3e+02f;
-        else if (k == 0x24682294) base = 1e+02f;
+        if (k == 0x2399be55)      base = 300.0f;
+        else if (k == 0x24682294) base = 100.0f;
     }
     float soft;
     void* v = FUN_00eeca30(self);
@@ -8844,7 +8844,7 @@ void __cdecl FUN_00efdee0()
         target = (void*)((FN1_ir)((*(void***)b)[3]))(b, 0x11966ed);
         if (target != 0 && *(int*)((char*)target + 0x308) != (int)g_15ad348) {
             ((PluginObj*)target)->FUN_00b11870(g_15ad348);
-            ((PluginObj*)target)->FUN_00b10760(0.0f, g_15ad2ac * 0.9f, 1.4e+03f);
+            ((PluginObj*)target)->FUN_00b10760(0.0f, g_15ad2ac * 0.9f, 1400.0f);
         }
     }
 

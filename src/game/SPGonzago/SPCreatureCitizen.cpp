@@ -1892,7 +1892,7 @@ void cSPCreatureBase::FUN_00c22ae0()
     if (g_1687A14 > fBbc) {
         /* fall through to body */
     } else {
-        float fRatio = this->GetHealthRatio() * 1e+02f;
+        float fRatio = this->GetHealthRatio() * 100.0f;
         if (g_1687A14 <= fRatio)
             return;
     }

@@ -376,7 +376,7 @@ float FUN_00e58b60(float a, float b);  // 0x00e58b60 (stays in the slice: not th
 
 // ---- items of slice s00e59640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kf13eb8c8;  // 0.3f
-static const float kf1477fc0 = 3e+02f;  // 300.0f
+static const float kf1477fc0 = 300.0f;  // 300.0f
 extern const float kf15a7c40;
 extern float g16b4434, g16b4438, g16b443c;
 extern int   g16b4440;
@@ -1270,7 +1270,7 @@ static const float gMinPos = 1.5258789e-05f;                 // 0x014851ec = 1.5
 static const float gTwo = 2.0f;                    // 0x01470f1c = 2.0f
 extern float gEpsilon;                // 0x013ec4b8 = 1e-08f
 static const float gFrac05 = 0.05f;                 // 0x013ec478 = 0.05f
-static const float gFar = 1e+04f;                    // 0x013f0620 = 10000.0f
+static const float gFar = 10000.0f;                    // 0x013f0620 = 10000.0f
 #pragma intrinsic(sqrt)
 typedef uint8_t  uint8;
 typedef uint16_t uint16;
@@ -2548,14 +2548,14 @@ extern "C" float* FUN_00e5eb20_f(float* out, int cell); // 0x00e5eb20
 // ---- items of slice s00e794f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float gK_1414a84 = 3.5f;         // 0x01414a84  3.5f
 static const float gK_1483f34 = 4.5f;         // 0x01483f34  4.5f
-static const float gK_13eecd8 = 2e+01f;         // 0x013eecd8  20.0f
+static const float gK_13eecd8 = 20.0f;         // 0x013eecd8  20.0f
 extern "C" void  FUN_00e5f010(int a, int b, float d, int c);               // 0x00e5f010
 extern "C" void  __fastcall FUN_00e79460(float* center, int pool, float radius, int exclude); // 0x00e79460
 extern "C" int   FUN_00e5cde0(void* cell);                                 // 0x00e5cde0 cell-visibility
 static const float gK_1471064 = 0.5f;         // 0x01471064  0.5f
 static const float gK_13ec4b8 = 1e-08f;         // 0x013ec4b8  1e-08f
 static const float gK_13ec480 = 0.2f;         // 0x013ec480  0.2f
-static const float gK_1473c70 = 1e+01f;         // 0x01473c70  10.0f
+static const float gK_1473c70 = 10.0f;         // 0x01473c70  10.0f
 static const float gK_14853e0 = 4.0f;         // 0x014853e0  4.0f
 extern "C" void  FUN_00e70e30(int a, int b, float c);                      // 0x00e70e30
 extern "C" void  FUN_00e6f660(int cell, float* pos, float dt, float f, int x); // 0x00e6f660
@@ -2599,7 +2599,7 @@ struct cCellCmd_s00e7_94f0 {
 extern "C" void* FUN_00e52910_s00e7_94f0(int handle);                                 // 0x00e52910 resolve handle
 static const float gK_1486110 = 5.0f;         // 0x01486110  5.0f
 static const float gK_14007f4 = 15.0f;         // 0x014007f4  15.0f
-static const float gK_13ec5b4 = 1e+03f;         // 0x013ec5b4  1000.0f
+static const float gK_13ec5b4 = 1000.0f;         // 0x013ec5b4  1000.0f
 extern "C" void  __fastcall FUN_00e78b20(float* center, int pool, float radius, int exclude); // 0x00e78b20
 extern "C" void  FUN_00e577a0(int cell, float* dir);                       // 0x00e577a0
 extern "C" void* FUN_00e74a20(int pool, void* pos, int z, int entry);      // 0x00e74a20 CreateCell

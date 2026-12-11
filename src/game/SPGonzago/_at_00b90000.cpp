@@ -2826,7 +2826,7 @@ int* FUN_00b93ba0(int* begin, int* end)
         int obj = *p;
         float out[3];
         void** vt = *(void***)(obj + 0x34);
-        int handle = ((TCI_fp)vt[0x2c / 4])((void*)(obj + 0x34), 7e+01f, out);
+        int handle = ((TCI_fp)vt[0x2c / 4])((void*)(obj + 0x34), 70.0f, out);
         char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(handle);
         if (c == 0)
             break;
@@ -2843,7 +2843,7 @@ int* FUN_00b93bf0(int* begin, int* end, int* out)
             float tmp[3];
             int elem = *begin;
             Sub34* sub = (Sub34*)(elem + 0x34);
-            int handle = sub->v2c(7e+01f, &tmp[0]);
+            int handle = sub->v2c(70.0f, &tmp[0]);
             char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(handle);
             if (c != 0) {
                 *out = *begin;

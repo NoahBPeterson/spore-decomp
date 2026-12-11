@@ -144,7 +144,7 @@ extern "C" void   FUN_00b5cde0();            // 0x00b5cde0 (thiscall)
 extern "C" void  *SP_GetCameraCtl();         // 0x00b3d280
 extern "C" void   FUN_00cf28f0();            // 0x00cf28f0 cCityInputStrategy::SetDefaultPickPriorities
 extern "C" void   FUN_00b316d0();            // 0x00b316d0 (thiscall)
-static const float k42c80000 = 1e+02f;                // 0x13ec4d0 == 100.0f
+static const float k42c80000 = 100.0f;                // 0x13ec4d0 == 100.0f
 extern const float kCamPitch789;             // 0x169cb78
 extern const float kCamPitch77c;             // 0x169cb7c
 extern const float kCamPitch780;             // 0x169cb80

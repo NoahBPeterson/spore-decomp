@@ -1958,7 +1958,7 @@ namespace SP {
 extern int   g_16c9f50;      // 0x016c9f50
 }
 namespace SP {
-static const float K_1div3 = 1e+02f;  // 0x013ec4d0   (1/255 scaled)
+static const float K_1div3 = 100.0f;  // 0x013ec4d0   (1/255 scaled)
 }
 namespace SP {
 static const float K_140 = 64.0f;    // 0x0140f334
@@ -2170,7 +2170,7 @@ struct cTerrainSphere_s00f9_77c0 {
 // ---- items of slice s00f9a610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kOne = 1.0f;        // 0x01485720 == 1.0f
 extern const float kTwo;        // 0x01470f1c == 2.0f
-static const float kBig = 5e+02f;        // 0x01465544 == 500.0f
+static const float kBig = 500.0f;        // 0x01465544 == 500.0f
 extern void* vtbl_01490908;     // 0x01490908
 extern void* vtbl_01490904;     // 0x01490904
 extern void* vtbl_01490940;     // 0x01490940
@@ -6835,7 +6835,7 @@ void cScatterSphere::InitScatterTexture2()
     clearColor.b = 0.0f;
     clearColor.a = 0.0f;
     g_scatterViewer2.SetClearColor(clearColor);
-    g_scatterViewer2.SetViewAngleY(9e+01f);
+    g_scatterViewer2.SetViewAngleY(90.0f);
 
     cViewQuad quad;
     quad.x = 0;

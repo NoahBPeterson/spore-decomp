@@ -724,7 +724,7 @@ bool AddSelectedToolToInventory(void* pItem);
 // ---- items of slice s0104e060 end
 
 // ---- items of slice s0104f2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kToolTimerScale = 1e+03f;                 // 0x013ec5b4
+static const float kToolTimerScale = 1000.0f;                 // 0x013ec5b4
 float gDefaultToolVector[3];   // 0x016e12cc
 extern const float g_f1485720;   // 0x01485720 == 1.0f
 extern const float g_f1470f1c;   // 0x01470f1c == 2.0f

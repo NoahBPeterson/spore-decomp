@@ -4298,7 +4298,7 @@ cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
     self->mField24 = 0;
     self->mField28 = g_13ec4d0;
     self->mField2c = g_13ec4d0;
-    self->mField30 = 5e+01f;
+    self->mField30 = 50.0f;
     self->mNumSHBands = 4;
     self->mNumSHCoeffs = 0x10;
     self->mBudget = 0xc8;

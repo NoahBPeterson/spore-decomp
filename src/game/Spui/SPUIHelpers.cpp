@@ -84,7 +84,7 @@ extern "C" char  SetWindowIconImageC(UIWindowInterface* w, void* img, int idx); 
 extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int state); // 0x00807bb0
 extern "C" double RetailFloor(double);                              // 0x011e0906 (floor)
 
-static const float kDefaultWindowSize = 1e+02f;                                    // 0x013ec4d0
+static const float kDefaultWindowSize = 100.0f;                                    // 0x013ec4d0
 extern unsigned char kEmptyAllocTag;                                // 0x013f6b3c
 extern char kImageCtxVtbl;                                          // 0x014178f4
 static const float kHalf = 0.5f;                                                 // 0x01471064

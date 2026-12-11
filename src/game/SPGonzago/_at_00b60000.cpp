@@ -1098,8 +1098,8 @@ static int ModeFromValue(int v)
 // ---- items of slice s00b6b1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t       gEmptyString16;    // 0x01667bac eastl::gEmptyString16 (L"")
 extern const wchar_t gStr013ec468;      // 0x013ec468 default text key/name
-static const float kFloat100 = 1e+02f;         // 0x013ec4d0 100.0f
-static const float kFloat50 = 5e+01f;          // 0x013f1cac  50.0f
+static const float kFloat100 = 100.0f;         // 0x013ec4d0 100.0f
+static const float kFloat50 = 50.0f;          // 0x013f1cac  50.0f
 #pragma warning(disable : 4100)
 struct cToolGate;
 extern cToolGate* gToolGate;            // 0x0169d3c8
@@ -2080,7 +2080,7 @@ extern int   g_idsB[4];                     // 0x0156aea4
 extern int   g_widgetIds[4];                // 0x0156aeb4
 extern int   g_layout[16];                  // 0x0156aec8
 extern float g_1687940, g_1687944, g_1687948;
-static const float g_20000 = 2e+04f;                       // 0x01464c14 = 20000.0f
+static const float g_20000 = 20000.0f;                       // 0x01464c14 = 20000.0f
 static const float g_half = 0.5f;                        // 0x01471064 = 0.5f
 extern float g_0f;                          // 0x01485378 = 0.0f
 extern float g_1f;                          // 0x01485720 = 1.0f

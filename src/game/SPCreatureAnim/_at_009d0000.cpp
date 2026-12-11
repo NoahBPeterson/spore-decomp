@@ -107,8 +107,8 @@ struct HostH {
 
 // ---- items of slice s009d0c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_animEpsilon_014479b0 = 1e-06f;   // 0x014479b0  1.0e-6f
-static const float g_animSentinel_014479b4 = 1e+06f;  // 0x014479b4  1.0e6f
-static const float g_negSentinel_013ef654 = -1e+06f;   // 0x013ef654  -1.0e6f
+static const float g_animSentinel_014479b4 = 1000000.0f;  // 0x014479b4  1.0e6f
+static const float g_negSentinel_013ef654 = -1000000.0f;   // 0x013ef654  -1.0e6f
 static const float g_centi_013eb960 = 0.01f;         // 0x013eb960  0.01f
 static const float g_one_01485720 = 1.0f;           // 0x01485720  1.0f
 extern "C" const float g_twoPi_0155145c;         // 0x0155145c  2*pi
@@ -256,7 +256,7 @@ uint8_t  gShearCorrectionEnabled = 1;   // 0x01551256  enable per-entry shear co
 float    sMaxShearAngle;   // 0x0166c680  lazily initialised: pi/2
 float    sMinAngleScale;   // 0x0166c684  lazily initialised: 75deg / 30deg
 uint32_t sAngleScaleInitFlags;   // 0x0166c688  lazy-init bit flags
-static const float g_big = 1e+06f;       // 0x014479b4  largest useful 1e6
+static const float g_big = 1000000.0f;       // 0x014479b4  largest useful 1e6
 extern float    g_tiny;      // 0x01551258  1e-12
 struct Group                                        // 0x38 bytes
 {

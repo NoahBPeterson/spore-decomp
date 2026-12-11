@@ -3712,9 +3712,9 @@ int C54640::FUN_00b54640(int a2)
     void* v = FUN_00921340(0x101);
     FUN_00b516d0(v, &a2, &a2, &a2, &a2, &a2, pool);
 
-    *(float*)(pool + 0) = 1e+04f;
+    *(float*)(pool + 0) = 10000.0f;
     *(float*)(pool + 4) = 2.0f;
-    m10 = 1e+04f;
+    m10 = 10000.0f;
     m14 = 2.0f;
     *(void**)(hdr + 0x00) = 0;
     m18 = 0.0f;
@@ -3751,7 +3751,7 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = 1e+04f;
+    scratch.mfMaxLoadFactorF = 10000.0f;
     scratch.mfGrowthFactorF = 2.0f;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
@@ -3782,7 +3782,7 @@ cPoolHolderB* cPoolHolderB::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = 1e+04f;
+    scratch.mfMaxLoadFactorF = 10000.0f;
     scratch.mfGrowthFactorF = 2.0f;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
@@ -3813,7 +3813,7 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = 1e+04f;
+    scratch.mfMaxLoadFactorF = 10000.0f;
     scratch.mfGrowthFactorF = 2.0f;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;

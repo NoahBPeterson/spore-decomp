@@ -473,7 +473,7 @@ extern u32   g_169c088;         // 0x0169c088
 
 // ---- items of slice s00bd91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float   kCityFloatMax = 3.402823466e38f;
-static const float kTenFold = 1e+01f;                              // 0x01473c70
+static const float kTenFold = 10.0f;                              // 0x01473c70
 float kEmitScale = 4.0f;   // not const: cl would fold the value into the code, and retail loads it
 static const float kSqrtEpsilon = 1e-08f;                          // 0x013ec4b8
 static const float kGrowStep = 8.0f;                             // 0x013eeda0
@@ -2750,7 +2750,7 @@ struct RandomGlobal {
 // ---- items of slice s00bdde70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyW[2];                                             // 0x01667bac
 extern char       gAppNameTag;            // 0x01654c05
-static const float kTickLimit = 1e+03f;             // 0x013ec5b4
+static const float kTickLimit = 1000.0f;             // 0x013ec5b4
 extern float      kEmpty3[3];             // 0x0168bd70
 extern float      kC1, kC2;               // 0x0156e15c / 0x013ec4d0
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00F473A0
@@ -5698,7 +5698,7 @@ void __fastcall FUN_00bd8bd0(cCity* ecx_this, void* edx)
         if ((hi != 0 || lo > 10000) &&
             FUN_00c004c0(ecx_this, 0, 0) == 0 && FUN_00c004c0(ecx_this, 0, 1) == 0) {
             int thresh = (int)(ecx_this->f304 - g_13f1cac);
-            if (ecx_this->f304 == 1e+02f) {
+            if (ecx_this->f304 == 100.0f) {
                 thresh += 10;
             }
             u32 r = RandomUint32Uniform(&g_1601760, 0, 200);
@@ -9854,7 +9854,7 @@ cCity_s00be_6310::cCity_s00be_6310()
     mVec2a4.mpBegin = 0; mVec2a4.mpEnd = 0; mVec2a4.mpCapacity = 0;   // +0x2a4
     mVec2b8.mpBegin = 0; mVec2b8.mpEnd = 0; mVec2b8.mpCapacity = 0;   // +0x2b8
     mF300 = 0.0f;                                             // +0x300
-    mF304 = 5e+01f;                                     // +0x304  50.0f
+    mF304 = 50.0f;                                     // +0x304  50.0f
     mI2cc = 0;                                                // +0x2cc
     mI2d0 = 0;                                                // +0x2d0
     mB2e0[0] = 0; mB2e0[1] = 0; mB2e0[2] = 0; mB2e0[3] = 0;   // +0x2e0
@@ -9872,7 +9872,7 @@ cCity_s00be_6310::cCity_s00be_6310()
     mF32c = gOriginPosition.x;                                     // +0x32c
     mF330 = gOriginPosition.y;                                     // +0x330
     mF334 = gOriginPosition.z;                                     // +0x334
-    mF338 = 1e+01f;                                     // +0x338  10.0f
+    mF338 = 10.0f;                                     // +0x338  10.0f
     mVec340.mpBegin = 0; mVec340.mpEnd = 0; mVec340.mpCapacity = 0;   // +0x340
 
     // 32-slot inline turret vector; the buffer sits at +0x36c and its end is the
@@ -9907,7 +9907,7 @@ cCity_s00be_6310::cCity_s00be_6310()
     mB58c = 0;                                                // +0x58c
     mPtr590 = 0;                                              // +0x590
     mI594 = 0x2d;                                             // +0x594
-    mF598 = 2e+01f;                                     // +0x598  20.0f
+    mF598 = 20.0f;                                     // +0x598  20.0f
     mI59c = 0;                                                // +0x59c
 
     // Red-black tree at +0x5a0.
@@ -10173,7 +10173,7 @@ float cCity_s00be_6310::FUN_00be6d90()
             raidScore = raidScore + r->GetWeight() * 1.2f;
     }
 
-    float result = raidScore + buildingScore + scale + 5e+02f;
+    float result = raidScore + buildingScore + scale + 500.0f;
     if (mPtr590->mFlag8a == 0)
         result = result * 2.0f;
 

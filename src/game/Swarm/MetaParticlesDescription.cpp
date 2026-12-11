@@ -64,7 +64,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     *(float*)((char*)o + 0x60) = k1471064;
     *(float*)((char*)o + 0x1c) = zero;
     *(float*)((char*)o + 0x20) = zero;
-    *(float*)((char*)o + 0x64) = 5e+03f;
+    *(float*)((char*)o + 0x64) = 5000.0f;
     *(float*)((char*)o + 0x24) = zero;
     *(float*)((char*)o + 0x28) = zero;
     o[0x10] = 3;

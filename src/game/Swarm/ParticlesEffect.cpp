@@ -198,10 +198,10 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
       v.y = v.y * inv;
       v.z = v.z * inv;
     } else {
-      v.x = v.x * 1e+04f;
-      v.y = v.y * 1e+04f;
-      v.z = v.z * 1e+04f;
-      (&v.x)[mode - 2] = (1.0f - len * 1e+04f) + (&v.x)[mode - 2];
+      v.x = v.x * 10000.0f;
+      v.y = v.y * 10000.0f;
+      v.z = v.z * 10000.0f;
+      (&v.x)[mode - 2] = (1.0f - len * 10000.0f) + (&v.x)[mode - 2];
     }
     d = mDesc;
     if ((d->mFlags >> 2) & 1) {

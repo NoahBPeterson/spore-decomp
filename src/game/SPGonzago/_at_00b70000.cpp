@@ -929,7 +929,7 @@ struct ResSink {
 // ---- items of slice s00b75f70 end
 
 // ---- items of slice s00b76f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_TableMaxLoadFactor = 1e+04f;    // 0x013f0620
+static const float g_TableMaxLoadFactor = 10000.0f;    // 0x013f0620
 static const float g_TableGrowthFactor = 2.0f;     // 0x01470f1c
 #pragma intrinsic(sqrt)
 typedef uint32_t u32;

@@ -15,7 +15,7 @@
 static const float kFloatMax = 3.4028235e+38f;      // 0x0147bd98  FLT_MAX
 static const float kOneF = 2.0f;          // 0x01470f1c  1.0f
 static const float kSqEps = 1e-08f;         // 0x013ec4b8  1e-8f
-static const float kHundredF = 1e+02f;      // 0x013ec4d0  100.0f
+static const float kHundredF = 100.0f;      // 0x013ec4d0  100.0f
 static const float kEatBoostF = 0.07f;     // 0x013ec4bc  0.07f
 extern const float kFishA;         // 0x0169eee0
 extern const float kFishB;         // 0x0169eee4

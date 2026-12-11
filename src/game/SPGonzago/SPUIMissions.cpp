@@ -785,7 +785,7 @@ extern char   g_szStatusBusy[];         // 0x015a5710
 static const float g_kOne = 1.0f;                   // 0x01485720 1.0f
 float g_kHalf = 0.5f;                  // 0x01471064 0.5f
 float g_kTenPercent = 0.1f;            // 0x01488874 0.1f
-static const float g_kTwenty = 2e+01f;                // 0x013eecd8 20.0f
+static const float g_kTwenty = 20.0f;                // 0x013eecd8 20.0f
 void*    __stdcall TerraformingManager(void* pNoun);                   // 0x00b3d430
 class tIWindow;
 class tIWindowEx;

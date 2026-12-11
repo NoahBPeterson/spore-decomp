@@ -32,8 +32,8 @@ extern "C" const float  g_axis_y[3];      // 0x1678f48
 static const float g_one = 1.0f;            // 0x1485720
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
-static const float g_minf = 1e+04f;           // 0x13f0620
-static const float g_maxf = -1e+04f;           // 0x1418f90
+static const float g_minf = 10000.0f;           // 0x13f0620
+static const float g_maxf = -10000.0f;           // 0x1418f90
 extern "C" const float  g_half;           // 0x1565420
 static const double g_neg_one = -1.0;        // 0x1454410
 

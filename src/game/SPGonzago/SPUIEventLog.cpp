@@ -701,7 +701,7 @@ cFeedbackEvent::cFeedbackEvent()
     mEventString.mpCapacity = g_01667bac + 1;
     mpItemLayout = create_event_layout();
     mBackGroundId = 0;
-    m90 = 2e+02f;
+    m90 = 200.0f;
     mFlags |= 9;
     if (mpItemLayout->FindWindowByID(0x35ee914, 1) == 0)
         mFlags |= 0x100;

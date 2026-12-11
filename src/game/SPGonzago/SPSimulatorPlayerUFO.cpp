@@ -329,8 +329,8 @@ extern const float kRealZero;        // 0x01485378 0.0f
 static const float kDirEps = 1.5258789e-05f;          // 0x014950e4
 static const float kNormEps = 1e-08f;         // 0x013ec4b8
 static const float kFive = 5.0f;            // 0x01486110
-static const float kThousand = 1e+03f;        // 0x013ec5b4
-static const float kHundred = 1e+02f;         // 0x013ec4d0
+static const float kThousand = 1000.0f;        // 0x013ec5b4
+static const float kHundred = 100.0f;         // 0x013ec4d0
 extern const float kFwdX;            // 0x016dc0c8
 extern const float kFwdY;            // 0x016dc0cc
 extern const float kFwdZ;            // 0x016dc0d0
@@ -2709,7 +2709,7 @@ void FUN_01000dc0(void)
         float buf[3];
         void* t = SP_NormalizedSafe(buf, noun->mPosition_718, 0);
         ((void(__thiscall*)(void*, float, int, int, void*, int))VT(toolp)[0x18 / 4])
-            (toolp, 1e+06f, -1, 0, t, 0);
+            (toolp, 1000000.0f, -1, 0, t, 0);
         return;
     }
 }
@@ -2900,7 +2900,7 @@ void* PlayerUFO::AddPosseMember(int param_2, char param_3)
             PlanetModelT* model = FUN_00b3d350();
             void* r = ufo->inner34.Slot2c();
             Vector3_s0100_21a0 p0;
-            model->MakeRandomWorldPosition(&p0, r, 3e+02f, 1.5e+03f);
+            model->MakeRandomWorldPosition(&p0, r, 300.0f, 1500.0f);
             Vector3_s0100_21a0 scr;
             scr.x = p0.x * 1.1f;
             scr.y = p0.y * 1.1f;

@@ -780,11 +780,11 @@ ImageModifier* __fastcall FUN_00ff3810(ImageModifier* ecx_this, void* edx, cCube
 {
     ecx_this->mpVtbl1 = (void*)g_13ef094;
     ecx_this->mField08 = 0;
-    float lo = (-1e+03f);
+    float lo = (-1000.0f);
     ecx_this->mMinX = lo;
     ecx_this->mMinY = lo;
     ecx_this->mMinZ = lo;
-    float hi = 1e+03f;
+    float hi = 1000.0f;
     ecx_this->mMaxX = hi;
     ecx_this->mMaxY = hi;
     ecx_this->mMaxZ = hi;

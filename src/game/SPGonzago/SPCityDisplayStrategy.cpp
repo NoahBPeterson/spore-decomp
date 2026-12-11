@@ -2650,7 +2650,7 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
         } while (off < 0xc);
     }
 
-    float c = (-2e+02f);
+    float c = (-200.0f);
     void* el = FUN_00b3d3e0();
     gActiveCityDisplayStrategy = this;
     ((EventLogObj*)el)->Apply(0.0f, c);

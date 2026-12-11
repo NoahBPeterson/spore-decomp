@@ -684,12 +684,12 @@ static const float kFloatOne = 1.0f;           // 0x01485720 (_HK_REAL_ONE)
 extern const float kFacingDefaultX;     // 0x016dd444
 extern const float kFacingDefaultY;     // 0x016dd448
 extern const float kFacingDefaultZ;     // 0x016dd44c
-static const float kCamDistance = 5e+02f;        // 0x01465544 (1000.0f)
-static const float kCamFOV = 5e+01f;             // 0x013f1cac (50.0f)
+static const float kCamDistance = 500.0f;        // 0x01465544 (1000.0f)
+static const float kCamFOV = 50.0f;             // 0x013f1cac (50.0f)
 static const float kCamMaxZoom = 0.1f;         // 0x01488874 (0.1f)
 extern char vtbl_BehaviorMessage[];     // 0x013eb90c (UI::BehaviorMessage base vtable)
 extern char vtbl_SlotMessage[];         // 0x013eb844 (SlotMessage derived vtable)
-static const float kEffectMaxDistance = 1.5e+03f;  // 0x013fec70 (1500.0f)
+static const float kEffectMaxDistance = 1500.0f;  // 0x013fec70 (1500.0f)
 struct Vec4 { float x, y, z, w; };
 struct Matrix34 {
     Vec4 xAxis;    // +0x00
@@ -1519,7 +1519,7 @@ float cSPCameraControllerSolarSystem::FUN_01017410(int a)
             out->mType_12 == 0xd)
             f0 = *out->GetFloat();
     }
-    float f1 = 1e+02f;      // property 0x195e021
+    float f1 = 100.0f;      // property 0x195e021
     prop = mpProperty_84;
     if (prop != 0) {
         Property* out;
@@ -3117,7 +3117,7 @@ void cSPSpacePlanetCameraController_s0101_c780::FUN_0101c780(float a1, float* a2
     (void)a5; (void)a6;
 
     Vec3_s0101_c780 P(a2[0], a2[1], a2[2]);
-    if (Len3(P) >= PlanetModel_s0101_c780()->GetRadius() + 2e+02f)
+    if (Len3(P) >= PlanetModel_s0101_c780()->GetRadius() + 200.0f)
         return;
 
     // Bring up a camera frame for the current viewer.

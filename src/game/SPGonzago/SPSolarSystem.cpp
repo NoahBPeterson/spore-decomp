@@ -128,7 +128,7 @@ struct Record56Vector
 // ---- items of slice s00423960 end
 
 // ---- items of slice s00c84120 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gDefault = 3e+01f;                 // 0x014853bc
+static const float gDefault = 30.0f;                 // 0x014853bc
 float gCase1 = 300.0f;                   // 0x01477fc0
 float gCase23 = 100.0f;                  // 0x013ec4d0
 namespace Simulator {

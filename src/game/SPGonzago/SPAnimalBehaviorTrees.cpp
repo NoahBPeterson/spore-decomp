@@ -300,7 +300,7 @@ static const float g_kOneHalf = 1.5f;        // 0x01485548 1.5f
 static const float g_kTwo = 2.0f;            // 0x01470f1c 2.0f
 static const float g_kThree = 3.0f;          // 0x013eb95c 3.0f
 static const float g_kFive = 5.0f;           // 0x01486110 5.0f
-static const float g_kSixty = 6e+01f;          // 0x013ebc4c 60.0f
+static const float g_kSixty = 60.0f;          // 0x013ebc4c 60.0f
 static const float g_kTiny = 1.5258789e-05f;           // 0x0147c034 1.52587890625e-05f
 extern float    g_fRepairRate;  // 0x01687a24 resting repair multiplier
 extern float    g_fIdleHold;    // 0x01582e9c idle hold time handed to the behaviour context
@@ -1939,7 +1939,7 @@ inline const float& Max(const float& a, const float& b) { return a < b ? b : a; 
 // ---- items of slice s00d7ff20 end
 
 // ---- items of slice s00d81940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_HiDefault = 1e+01f;                             // 0x01473c70
+static const float g_HiDefault = 10.0f;                             // 0x01473c70
 static const float g_LoDefault = 5.0f;                             // 0x01486110
 typedef unsigned int   u32;
 typedef int            s32;
@@ -2342,8 +2342,8 @@ extern float g_kZero;       // 0x01485378 _HK_REAL_ZERO 0.0f
 static const float g_kMax = 3.4028235e+38f;        // 0x0147c030 FLT_MAX
 static const float g_kQuarter = 0.25f;    // 0x013eb8a0 0.25f
 static const float g_kEps = 1e-08f;        // 0x013ec4b8 1e-08f
-static const float g_kTwenty = 2e+01f;     // 0x013eecd8 20.0f
-static const float g_kThirty = 3e+01f;     // 0x014853bc 30.0f
+static const float g_kTwenty = 20.0f;     // 0x013eecd8 20.0f
+static const float g_kThirty = 30.0f;     // 0x014853bc 30.0f
 extern float g_kZeroV;      // 0x0169f03c
 extern float g_kZeroV2;     // 0x0169f040
 extern float g_kZeroV3;     // 0x0169f044
@@ -2640,15 +2640,15 @@ static const float kOne = 1.0f;          // 0x01485720  1.0
 extern const float kTwo;          // 0x01470f1c  2.0
 static const float kThree = 3.0f;        // 0x013eb95c  3.0
 static const float kFive = 5.0f;         // 0x01486110  5.0
-static const float kTen = 1e+01f;          // 0x01473c70  10.0
+static const float kTen = 10.0f;          // 0x01473c70  10.0
 static const float kFifteen = 15.0f;      // 0x014007f4  15.0
-static const float kSixty = 6e+01f;        // 0x013ebc4c  60.0
-static const float kFifty = 5e+01f;        // 0x013f1cac  50.0
+static const float kSixty = 60.0f;        // 0x013ebc4c  60.0
+static const float kFifty = 50.0f;        // 0x013f1cac  50.0
 static const float kPointNine = 0.9f;    // 0x013ec4b4  0.9
 static const float kHalf = 0.5f;         // 0x01471064  0.5
 static const float kFloatMax = 3.4028235e+38f;     // 0x0147c030  FLT_MAX
 extern const float kZero;         // 0x01485378  0.0
-static const float kPropDefault = 3e+01f;  // 0x014853bc  default death time
+static const float kPropDefault = 30.0f;  // 0x014853bc  default death time
 extern const float kEffect14;     // 0x0169f03c
 extern const float kEffect18;     // 0x0169f040
 extern const float kEffect1c;     // 0x0169f044
@@ -3453,7 +3453,7 @@ extern f32 gF_1476b54;       // 0x01476b54 (350.0)
 static const double kTwoDouble = 2.0;     // 0x013f1298  2.0 (double)
 static const float kPointThree = 0.3f;    // 0x013eb8c8  0.3
 extern const float  kPointZeroOne;  // 0x013eb960  0.01
-static const float kFourHundred = 4e+02f;   // 0x013f0e84  400.0
+static const float kFourHundred = 400.0f;   // 0x013f0e84  400.0
 extern const float  kEatFoodRate;   // 0x01687a44
 class cRefObject {
 public:
@@ -3714,9 +3714,9 @@ struct TickOut {
 extern const float gStimulusValue;      // 0x01582fdc
 extern const float gStimulusRange;      // 0x01582fe0
 static const float gRunSpeed = 2.0f;           // 0x01470f1c
-static const float gEggSightRangeSq = 1e+02f;    // 0x013ec4d0
+static const float gEggSightRangeSq = 100.0f;    // 0x013ec4d0
 static const float gFleeDistanceSq = 5.0f;     // 0x01486110
-static const float gStartleTrigger = 3e+01f;     // 0x014853bc
+static const float gStartleTrigger = 30.0f;     // 0x014853bc
 static const float gDirectionEpsilon = 1e-08f;   // 0x013ec4b8
 static const float gStartleStep = 4.0f;        // 0x014853e0
 static const float gInitialBestSq = 3.4028235e+38f;      // 0x0147c030
@@ -3965,8 +3965,8 @@ public:
 // ---- items of slice s00d8d820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float gOneF_13f08e4 = 1.25f;         // 0x013f08e4 (1.25f)
 static const double gOneD_13f1688 = 1.0;         // 0x013f1688 (1.0)
-static const double gSixtyD_140eb98 = 6e+01;       // 0x0140eb98 (60.0)
-static const double gOneTwentyD_147c088 = 1.2e+02;   // 0x0147c088 (120.0)
+static const double gSixtyD_140eb98 = 60.0;       // 0x0140eb98 (60.0)
+static const double gOneTwentyD_147c088 = 120.0;   // 0x0147c088 (120.0)
 static const float gHalfF_1471064 = 0.5f;        // 0x01471064 (0.5f)
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -5248,7 +5248,7 @@ struct LocoRef_s00d8_3230 {
 static const float gkFoodSearchMinRadius = 1.5258789e-05f;                    // 0x0147c034
 extern const float gkFoodSearchDefaultRadius;                // 0x01582e8c
 static const float gkOne = 1.0f;                                    // 0x01485720
-static const float gkSearchTimeout = 3e+01f;                          // 0x014853bc
+static const float gkSearchTimeout = 30.0f;                          // 0x014853bc
 
 struct PlanetModelResult {
     const void* GetPoint(Vector3* pOut, const Vector3* pDest);  // 0x00b81630
@@ -5315,7 +5315,7 @@ namespace SP {
 template <class B> struct VPad_s00d8_9430<0, B> : B {};
 }
 namespace SP {
-static const float g_1473c70_s00d8_9430 = 1e+01f;          // 0x01473c70  10.0
+static const float g_1473c70_s00d8_9430 = 10.0f;          // 0x01473c70  10.0
 }
 namespace SP {
 static const float g_1486110_s00d8_9430 = 5.0f;          // 0x01486110  20.0
@@ -9606,7 +9606,7 @@ float FUN_00d7e580(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
         float fv = ((cVtV74I*)((cVtV08*)found)->v08())->v74(1);
         float fa = (&a1->mC0)->v74(goal, fv);
         int32_t h = ((cVtV2c1*)&a1->mC0)->v2c(fa);
-        if (FUN_00d99a60(h) > DAT_01572070 * 2.0f + 4e+01f)
+        if (FUN_00d99a60(h) > DAT_01572070 * 2.0f + 40.0f)
         {
             if (a5 != 0)
                 ((behavior_stimuli*)a5)->GetAny();
@@ -13397,7 +13397,7 @@ bool FUN_00d89fb0(cSPCreatureBase_s00d8_9430* c, int, int, int, int, ReceiveItem
 
     cCreatureRefTarget* other = (cCreatureRefTarget*)FUN_00bd8440(&st->mpGiver);
     if (other != 0)
-        other->mpBehavior->mStimuli.SetStimulus(0x8000, 0, 2e+01f, 0);
+        other->mpBehavior->mStimuli.SetStimulus(0x8000, 0, 20.0f, 0);
     return true;
 }
 }  // namespace SP
@@ -13778,7 +13778,7 @@ void ReloadModifierTuning()
         pModifiers = DAT_0169e294->mpModifiers;
 
     float valueA = GetPropFloat(pModifiers, 0x4247bf2b, 5.0f);
-    float valueB = GetPropFloat(pModifiers, 0x703b9a9d, 4e+02f);
+    float valueB = GetPropFloat(pModifiers, 0x703b9a9d, 400.0f);
     float valueC = GetPropFloat(pModifiers, 0x7d10c1b8, 5.0f);
 
     DAT_0169f0f0 = valueC;

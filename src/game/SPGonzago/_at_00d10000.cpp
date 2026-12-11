@@ -117,7 +117,7 @@ extern float gDefVec_169dd90;    // 0x0169dd90
 extern float gDefUp_169dd94;     // 0x0169dd94
 static const float g_c5_1486110 = 5.0f;       // 0x01486110  5.0f
 static const float g_c1_1485720 = 1.0f;       // 0x01485720  1.0f
-static const float g_c10_1473c70 = 1e+01f;      // 0x01473c70  10.0f
+static const float g_c10_1473c70 = 10.0f;      // 0x01473c70  10.0f
 typedef unsigned int   uint;
 typedef unsigned char  u8;
 void __fastcall cGameData_ctor(void* self);         // 0x00b18660

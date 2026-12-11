@@ -30,7 +30,7 @@ extern void*   g_parseFn;                 // 0x016e7c74  install-once parse call
 extern int*    g_voiceList;               // 0x016e6268  head of active-voice list
 extern int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
-static const float kChanDefault = -1e+06f;          // 0x014a7db0
+static const float kChanDefault = -1000000.0f;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
 extern int   __cdecl FUN_0113f1c0(int);                // 0x0113f1c0
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190

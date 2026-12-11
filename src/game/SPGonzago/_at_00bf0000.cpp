@@ -1946,7 +1946,7 @@ float CStub::FUN_00bf0640(CivObject* object)
     int theirs = (**(int(__thiscall**)(CivObject*, int))(*(void***)object + 0x4c / 4))(object, mine);
     void* rel = SP_RelationshipManager();
     float v = ((RelMgrStub*)rel)->FUN_00d00a10(theirs, mine, 1);
-    float w = v * 100.0f + 1.2e+03f;
+    float w = v * 100.0f + 1200.0f;
     float base;
     if (w > 0.0f) {
         base = w;
@@ -5648,8 +5648,8 @@ float cCommunity_s00bf_d9f0::GetProgress()
   double frac = (double)t / (float)(unsigned)this->m210;
   _ReadWriteBarrier();
   float lo = 0.0f;
-  float hi = 1e+02f;
-  float f = (float)(frac * 1e+02f);
+  float hi = 100.0f;
+  float f = (float)(frac * 100.0f);
   return SseClamp(f, lo, hi);
 }
 

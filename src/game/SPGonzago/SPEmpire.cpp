@@ -2194,7 +2194,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             int f4c = 0x20;
             float f50 = 0.0f;
             float f54 = (-1.0f);
-            float f58 = 5e+01f;
+            float f58 = 50.0f;
             float f5c = (-1.0f);
             int f60 = 0;
             (void)pad34; (void)pad38; (void)pad3c;

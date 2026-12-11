@@ -548,7 +548,7 @@ extern const float   kDist1000;        // 0x015b688c  1000.0f
 extern const float   kDist500;         // 0x015b6890  500.0f
 extern const float   kDist5;           // 0x015b6894  5.0f
 extern const float   kNearTargetDist;  // 0x015b6898  state-6 approach threshold
-static const float kNearPosDist = 3e+02f;     // 0x01477fc0  300.0f
+static const float kNearPosDist = 300.0f;     // 0x01477fc0  300.0f
 extern const float   kOrbitSpeed;      // 0x016dc720  per-UFO orbit angle seed scale
 extern const Vector3 kYAxis;           // 0x015b64c4  (0,1,0)
 extern const Vector3 kZAxis;           // 0x015b64d0  (0,0,1)
@@ -4579,7 +4579,7 @@ bool CSporeSim::AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6)
         value = *((Prop*)prop)->GetFloat();
     else
         value = elem.f14;
-    elem.f14 = value * 1e+03f;
+    elem.f14 = value * 1000.0f;
 
     MissionVec* v = (MissionVec*)((char*)this + 0xc8);
     if (v->mpEnd < v->mpCapacity) {

@@ -784,8 +784,8 @@ public:
 // ---- items of slice s00d50380 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kEps = 1e-08f;        // 0x013ec4b8 (1.0e-8)
 static const float kTiny = 1e-06f;       // 0x0147af24 (1.5258789e-05 = 2^-16)
-static const float kSeventy = 7e+01f;    // 0x01443c8c (70.0f)
-static const float kTen = 1e+01f;        // 0x01473c70 (10.0f)
+static const float kSeventy = 70.0f;    // 0x01443c8c (70.0f)
+static const float kTen = 10.0f;        // 0x01473c70 (10.0f)
 extern const float kF_15d9c6c;  // 0x015d9c6c (default property scalar)
 extern "C" void* __cdecl GetSystemAT();                 // 0x00a206f0
 extern "C" void* __cdecl SP_App();                      // 0x0067dd10
@@ -2019,7 +2019,7 @@ bool SP::cSeaMonsterEvent::ShouldActivate()
 
     Vec3 dir;
     pm->FUN_00b81630(&dir, &avatarPos);
-    float radius = 1e+02f;
+    float radius = 100.0f;
     if (mpPropList40 != 0) {
         Property* p = 0;
         if (mpPropList40->FindProperty(0x9388b444, &p) && p->m_type12 == 13)
@@ -3442,7 +3442,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50a40()
         void* bt = *(void**)((u8*)creature + 0xb4c);
         if (bt != 0) {
             FUN_00bc98f0((u8*)bt + 8, 0, 0x4000);
-            void* stim = FUN_00bc97f0(0x20000, 0, 3e+01f, 0);
+            void* stim = FUN_00bc97f0(0x20000, 0, 30.0f, 0);
             if (stim != 0) {
                 *(u32*)((u8*)stim + 0xc) = 1;
             }
@@ -3463,7 +3463,7 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50b80()
     float v;
     Property_s00d5_0380* p = 0;
     if (m_pPropList40 == 0 || !m_pPropList40->FindProperty(0x81a3ccd6, &p)) {
-        v = 6e+01f;
+        v = 60.0f;
     } else {
         u16 t = p->m_type12;
         if (t == 13 || t == 16) {
@@ -3635,7 +3635,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50ef0()
     for (u32 i = 0; i < count; i++) {
         Vector3 rnd;
         Vector3 dirv;
-        ((cPlanetModel_s00d5_0380*)SP_PlanetModel())->MakeRandomWorldPosition(&rnd, &dirv, 3.0f, 2e+01f);
+        ((cPlanetModel_s00d5_0380*)SP_PlanetModel())->MakeRandomWorldPosition(&rnd, &dirv, 3.0f, 20.0f);
 
         float inv = 1.0f / (float)(sqrt((double)(rnd.x * rnd.x + (rnd.y * rnd.y + rnd.z * rnd.z)) + kEps));
         rnd.x = (rnd.x * inv) * kTen + rnd.x;

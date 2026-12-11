@@ -1666,8 +1666,8 @@ Iter RelationshipInsertionTree::Insert(RBNode* parent, const RelationshipNodePay
     return Iter(node);
 }
 
-static const float kRelationshipMinimum = -1e+01f; // 0x01478d5c
-static const float kRelationshipMaximum = 1e+01f; // 0x01478d60
+static const float kRelationshipMinimum = -10.0f; // 0x01478d5c
+static const float kRelationshipMaximum = 10.0f; // 0x01478d60
 
 // @ 0x00d00a10
 float RelBook::GetRel(uint32_t a, uint32_t b, int flag)

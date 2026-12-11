@@ -292,7 +292,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
                     v = atom_getfloat_at(1, argc, argv);
                 float lo = x->mMin;
                 float hi = x->mMax;
-                x->mValue = (hi - lo) * x->mValue / ((v - 1.0f) * 1e+02f) + lo;
+                x->mValue = (hi - lo) * x->mValue / ((v - 1.0f) * 100.0f) + lo;
             }
             float a = x->mMin;
             float b = x->mMax;

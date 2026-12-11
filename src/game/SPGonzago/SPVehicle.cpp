@@ -483,11 +483,11 @@ extern const uint8_t gNullObjectKey;        // 0x0137e8e0
 extern const char kSerializerName[];        // 0x01a80d26
 extern const uint32_t kSerializerKey;       // 0x0157cac8
 static const float kModeScaleA = 0.6f;             // 0x01474900
-static const float kModeScaleB = 7e+01f;             // 0x01474904
-static const float kModeScaleC = 4e+01f;             // 0x01474908
-static const float kModeScaleD = 5e+01f;             // 0x0147490c
+static const float kModeScaleB = 70.0f;             // 0x01474904
+static const float kModeScaleC = 40.0f;             // 0x01474908
+static const float kModeScaleD = 50.0f;             // 0x0147490c
 static const float kExtraRadius = 3.0f;            // 0x013eb95c
-static const float kAreaScale = 1e+03f;              // 0x013ec5b4
+static const float kAreaScale = 1000.0f;              // 0x013ec5b4
 extern const float kTwo;                    // 0x01470f1c
 extern const float kHalf;                   // 0x01471064
 extern const float kRealOne;                // 0x01485720
@@ -724,7 +724,7 @@ static const float g_1471064 = 0.5f;   // 0.5f
 static const float g_1470f1c = 2.0f;   // 2.0f
 extern const float g_157d284;   // 8.0f
 static const float g_140e87c = 0.6666667f;   // 0.6666667f
-static const float g_1477fbc = 2e+02f;   // 200.0f
+static const float g_1477fbc = 200.0f;   // 200.0f
 extern float g_01677840[];      // 16-entry (float,float) quarter-sine table
 typedef void  (__thiscall* TFnV)(void*);
 typedef void  (__thiscall* TFnVV)(void*, void*);
@@ -1673,7 +1673,7 @@ extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);        
 extern "C" char  __cdecl FUN_00ac8050(void* archive, int key, void* elem);                             // 0x00ac8050 read list element
 extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
-static const float g_01473c70 = 1e+01f;   // 0x01473c70
+static const float g_01473c70 = 10.0f;   // 0x01473c70
 static const float g_013ef568 = 0.33f;   // 0x013ef568
 static const float g_01485720 = 1.0f;   // 0x01485720  _HK_REAL_ONE
 static const float g_01470f1c = 2.0f;   // 0x01470f1c
@@ -2264,7 +2264,7 @@ extern "C" void* __cdecl memset(void*, int, size_t);
 static const float kNormalizeEps = 1e-08f;                                   // 0x013ec4b8
 static const float kPathOne = 0.25f;                                        // 0x013eb8a0
 static const float kPathTwo = 8.0f;                                        // 0x013eeda0
-static const float kSpawnRadiusBias = 1e+02f;                                // 0x013ec4d0
+static const float kSpawnRadiusBias = 100.0f;                                // 0x013ec4d0
 struct Vec3_s00ca_cf40 { float x, y, z; };
 #define VSLOT(o, off) ((*(void***)(o))[(off) / 4])
 static __forceinline Vec3_s00ca_cf40* PosOf(void* o) { return ((Vec3_s00ca_cf40*(__thiscall*)(void*))VSLOT(o, 0x2c))(o); }

@@ -675,8 +675,8 @@ extern const float gHoverDelay;  // 0x013fda5c
 }
 namespace SP {
 namespace Pollen {
-static const float gHoverOffsetX = 8e+02f;
-static const float gHoverOffsetY = 6e+02f;  // 0x013fdcf4, 0x013fdcf8
+static const float gHoverOffsetX = 800.0f;
+static const float gHoverOffsetY = 600.0f;  // 0x013fdcf4, 0x013fdcf8
 }
 }
 namespace SP {

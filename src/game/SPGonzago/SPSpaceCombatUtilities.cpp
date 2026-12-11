@@ -613,7 +613,7 @@ int cSPSpaceCombatTuning_s0102_97e0::GetAirRaidSirenTimeMS()
         if (pl->GetProperty(0x289453d, (void**)&p) && p->type == 0xd)
             v = *p->GetFloat();
     }
-    return (int)(v * 1e+03f);
+    return (int)(v * 1000.0f);
 }
 
 // @ 0x01029cc0
@@ -1090,7 +1090,7 @@ int* __cdecl FUN_0102b1d0(void* param_1, int param_2, int param_3)
         float pos[3];
         float scaled[3];
         char buf[16];
-        planet->F_81780(pos, u, 3e+02f, 5e+02f);
+        planet->F_81780(pos, u, 300.0f, 500.0f);
         scaled[0] = pos[0] * 1.1f;
         scaled[1] = pos[1] * 1.1f;
         scaled[2] = pos[2] * 1.1f;
@@ -1164,7 +1164,7 @@ void __cdecl FUN_0102b4f0(int param_1, void* param_2)
                 float pos[3];
                 float scaled[3];
                 char buf[16];
-                planet->F_81780(pos, (char*)inv + 0x718, 3e+02f, 5e+02f);
+                planet->F_81780(pos, (char*)inv + 0x718, 300.0f, 500.0f);
                 scaled[0] = pos[0] * 1.1f;
                 scaled[1] = pos[1] * 1.1f;
                 scaled[2] = pos[2] * 1.1f;
@@ -1395,7 +1395,7 @@ int __cdecl FUN_0102bc90(void* param_1, void* param_2, char param_3)
         }
     }
     if (*(int*)((char*)param_1 + 0x714) == 1 || param_3 != 0) {
-        local_10 = 2e+03f;
+        local_10 = 2000.0f;
     }
     int local_14 = 0;
     float local_c = 0.0f;

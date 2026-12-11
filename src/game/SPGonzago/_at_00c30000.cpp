@@ -36,9 +36,9 @@ static const float g_kThreeTenths = 0.3f;     // 0x013eb8c8   0.3
 static const float g_kTwoHundredths = 0.02f;   // 0x013ef580   0.02
 static const float g_kSixTenths = 0.6f;       // 0x013ec4b0   0.6
 static const float g_kFive = 5.0f;            // 0x01486110   5.0
-static const float g_kTen = 1e+01f;             // 0x01473c70   10.0
+static const float g_kTen = 10.0f;             // 0x01473c70   10.0
 static const float g_kTwentyFive = 25.0f;      // 0x013ebc5c   25.0
-static const float g_kFifty = 5e+01f;           // 0x013f1cac   50.0
+static const float g_kFifty = 50.0f;           // 0x013f1cac   50.0
 static const float g_kOne = 1.0f;             // 0x01485720   1.0
 extern float g_f168df38;         // 0x0168df38
 extern float g_f168df3c;         // 0x0168df3c
