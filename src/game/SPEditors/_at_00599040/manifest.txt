@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00599040.cpp  ?FUN_00599530@cSpaceInventory@SP@@QAEXXZ  00599530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00599040.cpp  ?FUN_00599560@cSpaceInventory@SP@@QAEXXZ  00599560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

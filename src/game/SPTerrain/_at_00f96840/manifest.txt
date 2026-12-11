@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPTerrain/_at_00f96840.cpp  ?FUN_00f96e70@@YAXPAUE20@@0PBU1@@Z  00f96e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

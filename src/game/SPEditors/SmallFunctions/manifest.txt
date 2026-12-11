@@ -1,0 +1,86 @@
+# source  symbol  va  flags
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00554140@@YAPAXPAUIObj@@@Z  00554140  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00563de0@@YAXXZ  00563de0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00564ed0@@YAPAXPAPAUIObjV@@@Z  00564ed0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetBrowserLayout@cAppModeEditorBase_s0057_23e0@@QAEHXZ  005723e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetPlayModeBrowserLayout@cAppModeEditorBase_s0057_23f0@@QAEHXZ  005723f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00575ea0@BadgeMgrS_s0057_5ea0@@QAEPAXXZ  00575ea0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005767b0@@YAPAXABQAUVObj@@@Z  005767b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetUnlockedItems@Target_s0059_39a0@@QAEPAXXZ  005939a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetNumSlots@cItemTracker_s0059_3a10@@QAEHH@Z  00593a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005994b0@@YAPAXPAUVObj@@@Z  005994b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?AppendString@UrlString_s0059_9bb0@@QAEXPB_W@Z  00599bb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetPreserveHeight@cSPEditorAnimatedCreatureData_s0059_ac50@@QAEX_N@Z  0059ac50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetPlayState@CreatureData_s0059_aca0@@QAEX_N@Z  0059aca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_0059ed00@@YAPAXPAUVObj@@@Z  0059ed00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005a2000@ThisCallExterns_s005a_2000@@QAEX_N@Z  005a2000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetActiveCount@InstanceManager_s005a_acf0@@QAEHXZ  005aacf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?IsDisabled@cAchievementsController_s005c_0dd0@@QAE_NXZ  005c0dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005c2570@@YAPAXABQAUVObj@@@Z  005c2570  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetPageUI@cSPPaletteCategoryUI_s005c_2e50@@QAEHH@Z  005c2e50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetCategory@cSPPalette_s005c_5de0@@QAEHH@Z  005c5de0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?IsHidden@cSPPaletteItem_s005c_6620@@QAE_NXZ  005c6620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?f@S_005c6710@@QAEXXZ  005c6710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetItem@cSPPalettePage_s005c_7f00@@QAEHH@Z  005c7f00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?DtorSharedLibVec@VecStub_s005c_7f10@@QAEXXZ  005c7f10  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?f@V_005c8480@@QAEXPAUIP_005c8480@@ABU2@@Z  005c8480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?get@S_005c8fc0@@QAEHXZ  005c8fc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Run@C_005c9c30@@QAEXXZ  005c9c30  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetFlag@Obj14_s005c_a900@@QAEX_N@Z  005ca900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005ca910@@YIXPAD@Z  005ca910  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005ca960@@YAPAXPAUVObj@@@Z  005ca960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetCategory@cSPPaletteUI_s005c_ae30@@QAEHH@Z  005cae30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?get@S_005ce260@@QAEHXZ  005ce260  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetOldModelName@TokenTranslator_s005d_6090@@QAEXPB_W@Z  005d6090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Invalidate@cBakeManager_s005d_60c0@@QAEXPB_W@Z  005d60c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?F5dc2b0@EditorUI_s005d_c2b0@@QAEPAXXZ  005dc2b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?F5dc2c0@EditorUI_s005d_c2c0@@QAEPAXXZ  005dc2c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?IsPartsPaletteActive@cSPEditorUI_s005d_c2e0@@QAE_NXZ  005dc2e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?IsPaintPaletteActive@cSPEditorUI_s005d_c2f0@@QAE_NXZ  005dc2f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?IsActive@cPaletteUI_s005d_c450@@QAE_NXZ  005dc450  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005dc6a0@@YAPAXPAUVObj@@@Z  005dc6a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005dd750@T005dd750@@QAEPAU1@H@Z  005dd750  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetIgnoreKeyPress@cSPEditorVerbIcon_s005e_1f90@@QAEX_N@Z  005e1f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetState@cSPEditorVerbIcon_s005e_1fc0@@QAEHXZ  005e1fc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005e1fd0@@YAPAXABQAUVObj@@@Z  005e1fd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?RefreshLevel@cSPEditorVerbIcon_s005e_2ca0@@QAEXXZ  005e2ca0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Fn2cb0@VerbIcon_s005e_2cb0@@QAEPAURollover@@XZ  005e2cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetIgnoreKeyPress@cSPEditorVerbIconTray_s005e_5ee0@@QAEX_N@Z  005e5ee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetPlannerMode@cSPSwatch_s005f_21c0@@QAEX_N@Z  005f21c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetShowName@cSPSwatch_s005f_2260@@QAEX_N@Z  005f2260  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetColorId@cSPSwatch_s005f_2270@@QAEXI@Z  005f2270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_005f2290@cSPPaletteSwatch_s005f_2290@@QAEX_N@Z  005f2290  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Set@ColorStore_s005f_22f0@@QAEXM@Z  005f22f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?init@Obj00606c30@@QAEPAU1@XZ  00606c30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?clear_0060c4a0@list_0060c4a0@@QAEXXZ  0060c4a0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_0060c630@@YAIXZ  0060c630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetValueInt32Alt@Property_s0060_d280@@QAEPAXXZ  0060d280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00623090@@YAPAXABQAUVObj@@@Z  00623090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00628890@@YIXPAD@Z  00628890  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Count@S_0062cb10@@QBEHXZ  0062cb10  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_0062ff80@cSPPlayModePhotoBrowser_s0062_ff80@@QAEXH@Z  0062ff80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_0063ece0@cSPPlayModeSubModePhoto_s0063_ece0@@QAEX_N@Z  0063ece0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetPriority@cSPPaletteItem_s0064_1770@@QAEHXZ  00641770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Repopulate@cSPUIAssetGrid_s0064_f310@@QAEXXZ  0064f310  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Run@C_0065cd30@@QAEXXZ  0065cd30  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetFeedFilter@cAssetFilterPreview_s0066_1380@@QAEXXZ  00661380  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Count@S_00662a10@@QBEHXZ  00662a10  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Count@S_00664600@@QBEHXZ  00664600  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?m@C_00666a40@@QAEXH@Z  00666a40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?init@V_0066aec0@@QAEPAU1@IH@Z  0066aec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_006723e0@@YAPAXPAUVObj@@@Z  006723e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?GetName@AvatarNameObj_s00ec_dba0@@QAEPAIXZ  00ecdba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00ed1d20@@YAPAXPAUVObj@@@Z  00ed1d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00ed21d0@@YAPAXABQAUVObj@@@Z  00ed21d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00ed21f0@@YAPAXABQAUVObj@@@Z  00ed21f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00ed4890@cAmbienceLayer_s00ed_4890@@QAEXH@Z  00ed4890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?get@S_00ed4b50@@QBEIH@Z  00ed4b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00ed4f50@@YAPAXABQAUVObj@@@Z  00ed4f50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00eec0b0@@YAPAXPAUVObj@@@Z  00eec0b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00eec570@@YAIXZ  00eec570  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Check_ef6410@Sound_s00ef_6410@@QAE_NXZ  00ef6410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00efc830@@YAPAXPAUVObj@@@Z  00efc830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00efe5b0@@YAIXZ  00efe5b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?FUN_00efe5c0@@YAIXZ  00efe5c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?Count@S_00f04060@@QBEHXZ  00f04060  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?NounId@PaletteCtx_s00f0_d3e0@@QAEPAXXZ  00f0d3e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
