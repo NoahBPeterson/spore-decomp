@@ -11,6 +11,7 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cExprFunction.h"
+#include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
@@ -1571,66 +1572,75 @@ SP::cAppStateCheat::cAppStateCheat(SP::cAppStateManager* owner)
 void FUN_007e4f40(void* a, void* b)
 { (void)a; (void)b; }
 
-// @ 0x007e5220
-static __forceinline void InitEmptyString(eastl::string8& s)
+// Member initialisers for SP::cAppStateManager::cAppStateManager(): eastl::basic_string, eastl::vector and
+// eastl::hashtable have no constructors in our headers, so the constructor writes their empty states itself.
+// Each _ReadWriteBarrier() stands where retail's object finishes constructing (an EH state change for a member
+// with a destructor), which is what keeps retail's store order.
+static inline void InitEmptyString(eastl::string8& s)
 {
     s.mpBegin = g_1667bac;
     s.mpEnd = g_1667bac;
     s.mpCapacity = g_1667bac + 1;
+    _ReadWriteBarrier();
 }
-static __forceinline void InitEmptyVec(void* v)
+template <typename V> static inline void InitEmptyVector(V& v)
 {
-    uint32_t* p = (uint32_t*)v;
-    p[0] = 0; p[1] = 0; p[2] = 0;
+    v.mpBegin = 0;
+    v.mpEnd = 0;
+    v.mpCapacity = 0;
 }
-static __forceinline void InitHashMapHeader(void* h)
+// eastl::hashtable(nBucketCount): the bucket-allocating branch is dead for nBucketCount 0, but operator new can throw,
+// which is what gives retail's constructor its EH frame (with no state stores left).
+template <typename H> static inline void InitHashMap(H& h, uint32_t nBucketCount)
 {
-    *(void**)h = &gVtbl_154df28;
-    uint32_t* p = (uint32_t*)h;
-    p[1] = 1;
-    p[2] = 0;
-    ((float*)h)[3] = 1.0f;
-    ((float*)h)[4] = 2.0f;
-    p[5] = 0;
+    _ReadWriteBarrier();
+    h.mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    h.mRehashPolicy.mfGrowthFactor = 2.0f;
+    _ReadWriteBarrier();
+    if (nBucketCount < 2) {
+        h.mnBucketCount = 1;
+        h.mpBucketArray = (typename H::node_type**)&gVtbl_154df28;
+        h.mnElementCount = 0;
+        h.mRehashPolicy.mnNextResize = 0;
+    } else {
+        // DoAllocateBuckets(nBucketCount), as rehash (0x007e1950) allocates its buckets
+        char* p = (char*)operator new((nBucketCount + 1) * sizeof(void*), "App", 0, 0, kEaStlAllocH, 0xd1);
+        EAllocAndZero(p, 0, nBucketCount * sizeof(void*));
+        ((uint32_t*)p)[nBucketCount] = 0xffffffff;
+        h.mpBucketArray = (typename H::node_type**)p;
+        h.mnBucketCount = nBucketCount;
+        h.mnElementCount = 0;
+        h.mRehashPolicy.mnNextResize = nBucketCount;
+    }
 }
-void* cAppStateManagerC_ctor(cAppStateManager* self)
+inline SP::cIAppStateManager::cIAppStateManager() {}
+inline EA::Messaging::IHandler::IHandler() {}
+inline EA::Messaging::IHandlerRC::IHandlerRC() {}
+inline EA::Messaging::AutoHandler::AutoHandler()
+    : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+inline SP::cAppStateManager::cActions::cActions()
+    : mNextState((InitEmptyVector(mEntryMessages), InitEmptyVector(mExitMessages), InitEmptyVector(mEffectAppFlags),
+                  InitEmptyString(mDescription), 0xffffffff)) {}
+
+// @ 0x007e5220
+SP::cAppStateManager::cAppStateManager()
+    : EA::ArgScript::cState(kStateID),
+      mDispatchMethod(kPost),
+      mCurrentStateID((InitEmptyString(mCurrentName), 0xffffffff)),
+      mChainState(0xffffffff),
+      mOnExit(false),
+      mSendTransitionMessages(false),
+      mCheatName(0),
+      mCurrentState(0xffffffff),
+      // the containers between mNextState and mAutoMessages have no constructors here: set them up after mNextState,
+      // which then keeps the value it was given first
+      mNextState((mNextState = 0xffffffff, InitEmptyVector(mPreviousStates), InitEmptyVector(mActionsList),
+                  InitHashMap(mStateActionsMap, 0), InitHashMap(mTransitionActionsMap, 0), InitHashMap(mStateNameMap, 0),
+                  InitEmptyVector(mStateEffects), InitEmptyVector(mSectionEffects), mNextState))
 {
-    *(void**)((char*)self + 4) = &gVtbl_13eb384;
-    *(uint32_t*)((char*)self + 0x10) = 0xceee7649;
-    *(void**)((char*)self + 8) = &gVtbl_13ef094;
-    *(uint32_t*)((char*)self + 0xc) = 0;
-    *(void**)self = &gVtbl_1413628;
-    *(void**)((char*)self + 4) = &gVtbl_1413614;
-    *(void**)((char*)self + 8) = &gVtbl_1413610;
-    self->mDispatchMethod = cAppStateManager::kPost;
-    InitEmptyString(self->mCurrentName);
-    self->mCurrentStateID = 0xffffffff;
-    InitEmptyVec(&self->mCurrentActions.mEntryMessages);
-    InitEmptyVec(&self->mCurrentActions.mExitMessages);
-    InitEmptyVec(&self->mCurrentActions.mEffectAppFlags);
-    InitEmptyString(self->mCurrentActions.mDescription);
-    self->mCurrentActions.mNextState = 0xffffffff;
-    self->mChainState = 0xffffffff;
-    self->mOnExit = false;
-    self->mSendTransitionMessages = false;
-    self->mCheatName = 0;
-    self->mCurrentState = 0xffffffff;
-    self->mNextState = 0xffffffff;
-    InitEmptyVec(&self->mPreviousStates);
-    InitEmptyVec(&self->mActionsList);
-    InitHashMapHeader(&self->mStateActionsMap);
-    InitHashMapHeader(&self->mTransitionActionsMap);
-    InitHashMapHeader(&self->mStateNameMap);
-    InitEmptyVec(&self->mStateEffects);
-    InitEmptyVec(&self->mSectionEffects);
-    for (int i = 0; i < 5; ++i)
-        ((uint32_t*)&self->mAutoMessages)[i] = 0;
-    *(void**)&self->mFileParser = 0;
-    *(void**)&self->mParser = 0;
-    *(void**)&self->mStateCommand = 0;
-    *(void**)&self->mTransitionCommand = 0;
-    InitEmptyString(self->mLCName);
-    return self;
+    mLCName.mpBegin = g_1667bac;
+    mLCName.mpEnd = g_1667bac;
+    mLCName.mpCapacity = g_1667bac + 1;
 }
 
 // @ 0x007e5430

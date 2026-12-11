@@ -8,6 +8,7 @@ namespace EA {
 template <typename Counter>
 class RefCountTemplate {
  public:
+  RefCountTemplate() : mRefCount(0) {}
   virtual ~RefCountTemplate() {}
   int AddRef();
   int Release();
