@@ -2065,7 +2065,7 @@ extern const float kTimelineF_8 = 8.0f;             // 0x013eeda0 = 8.0
 extern const float kTimelineF_0_25 = 0.25f;          // 0x013eb8a0 = 0.25
 extern const float kTimelineF_5 = 5.0f;             // 0x01481c9c = 5.0
 extern const float kTimelineF_0_3 = 0.3f;           // 0x01481cd0 = 0.3
-extern const float kTimelineF_1;             // 0x01485720 = 1.0
+static const float kTimelineF_1 = 1.0f;             // 0x01485720 = 1.0
 extern const float kTimelineF_2 = 2.0f;             // 0x01470f1c = 2.0
 namespace EA {
 class Stopwatch_s00e4_3270 { public:

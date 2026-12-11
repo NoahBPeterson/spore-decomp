@@ -45,8 +45,8 @@ extern float g_CameraPosX;    // 0x016194f8
 extern float g_CameraPosY;    // 0x016194fc
 extern float g_CameraPosZ;    // 0x01619500
 float g_CameraMat3[9]; // 0x01619638
-extern float g_RealOne;       // 0x01485720 (1.0f)
-extern float kVectorEpsilon;  // 0x013ec4b8 (1e-08f)
+static const float g_RealOne = 1.0f;       // 0x01485720 (1.0f)
+static const float kVectorEpsilon = 1e-08f;  // 0x013ec4b8 (1e-08f)
 static const float kHalf = 0.5f;           // 0x01471064 (0.5f)
 float g_MotionScale = 0.8f;   // 0x01486374 (0.8f)
 float g_MotionMax = 20.0f;     // 0x013eecd8 (20.0f)

@@ -305,8 +305,8 @@ struct cListener_s00a3_af80 {
 // ---- items of slice s00a3af80 end
 
 // ---- items of slice s00a3bc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kTinyX;                         // 0x013eb960 (0.01f)
-extern const float kOne;                           // 0x01485720 (1.0f)
+static const float kTinyX = 0.01f;                         // 0x013eb960 (0.01f)
+static const float kOne = 1.0f;                           // 0x01485720 (1.0f)
 extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
 struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V3(float a, float b, float c) : x(a), y(b), z(c) {}
     V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
@@ -482,7 +482,7 @@ struct cMapDescription {
 // ---- items of slice s00a3bc70 end
 
 // ---- items of slice s00a3cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kMapGain;                      // 0x01485720 (default gain written by the MapDescription ctor)
+static const float kMapGain = 1.0f;                      // 0x01485720 (default gain written by the MapDescription ctor)
 extern int DAT_01676458, DAT_0167645c, DAT_01676468, DAT_0167646c;
 extern char  PTR_FUN_01453998[];            // cCreatureAbility-derived vtable
 extern char  PTR_FUN_014599e8[];            // override vtable

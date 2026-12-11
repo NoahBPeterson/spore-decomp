@@ -14,6 +14,7 @@
 #include <string.h>
 #include <math.h>
 #include "EA/Random/RandomLinearCongruential.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsChar8Ptr(SP::cPropertyList const*, unsigned int, char const**); }  // 0x006a1450
 namespace SP { class cIPropertyManager; }

@@ -46,7 +46,7 @@ struct cNearNoun {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern EA::Random::RandomLinearCongruential sMathRandom;            // 0x01601760
-extern const float kTen;                                            // 0x01473c70
+static const float kTen = 10.0f;                                            // 0x01473c70
 
 // @ 0x00fefbb0
 void AddInfectedAnimalsToHerd(void* param1, void* param2, int count, u32 param4, u32 param5)

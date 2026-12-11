@@ -10,6 +10,7 @@
 #include "SPGonzago/VectorOperators.h"
 #include "SP/EditorSlotMap.h"
 #include <stdarg.h>
+void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0

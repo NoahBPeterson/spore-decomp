@@ -230,6 +230,7 @@ struct cSpatialObject {
     bool  Write(void* io);                              // 0x00c88a90
     void  func80h();                                    // 0x00c88510
     void  func54h(void* a);                             // 0x00c88670
+    void  func58h(void* a);                             // 0x00c886d0
     void  OnExtentsChanged(void* a, float b);           // 0x00c9be50
 
     char      mPad004[0x50];                            // +0x004
@@ -470,11 +471,11 @@ struct S00bfc490 { };                  // combatant: fraction of health left
 struct S00bfc720 { };                   // cCombatant::ReleaseSlots
 struct S00c3f2d0 { void __thiscall FUN_00c3f2d0(void* pRef); };         // intrusive-pointer assign on the hut noun
 struct S00ac0450 { void __thiscall FUN_00ac0450(); };                   // cInteractionTarget
-struct S00c8b2e0 { };                   // cSpatialObject
+struct S00c8b2e0 { void __thiscall FUN_00c8b2e0(); };                   // cSpatialObject
 struct S00c987b0 { void __thiscall FUN_00c987b0(int a); };              // on the hut noun
 struct S00c3f160 { };  // cHitSphere::SetSphere
 struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
-extern const float kHitGridWeight;                                      // 0x01486110
+static const float kHitGridWeight = 5.0f;                                      // 0x01486110
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
 bool  FUN_0059ab70(const void* p);                   // 0059ab70
 void* NounManager();                                 // 00b3d300
@@ -874,9 +875,10 @@ void*       FUN_00ac80d0(void* pObj, const void* pKey);               // 00ac80d
 void*       FUN_00bc8000();                                           // 00bc8000 the hit grid
 struct S00bc8400 { void __thiscall FUN_00bc8400(uint32_t nKey, void* pAt, float fRadius,
                                                 float fWeight, void* pProbeRef, void* pHut); };  // cHierGrid::NewEntry
-struct S00bc97f0 { };  // Stimuli::Add
+struct S00bc97f0 { void __thiscall FUN_00bc97f0(unsigned nA, unsigned nFlags,
+                                                float fValue, void* pTarget); };  // Stimuli::Add
 struct S00c11480 { bool __thiscall FUN_00c11480(void* pPos, float fRange, float fScale); };  // CreatureBase::IsWithinSight
-struct S00c0d560 { };
+struct S00c0d560 { bool __thiscall FUN_00c0d560(void* pArg, float fA, float fB); };
 void*       GetActivePlanet();                                        // 01021260
 struct S00c8ea40 { void* __thiscall FUN_00c8ea40(); };                  // on the noun
 struct SPlanet00c7 {
@@ -952,7 +954,7 @@ cTribeHut::cTribeHut()
       mFlag218(false), mp218(0), mFlag220(false), mFlag221(false),
       mp228(0), mp22c(0), mRef238(0)
 {
-    ((VecThing*)this)->Set4((float*)&g_TribeCullExtents);
+    ((cSpatialObject*)this)->func58h(&g_TribeCullExtents);
 }
 
 // @ 0x00c9c120
@@ -983,7 +985,7 @@ void cTribeTool::RemoveOwner()
         p->Release();
     }
     ((S00ac0450*)(mSpatial + (0x108 - 0x34)))->FUN_00ac0450();
-    ((Simulator::cSpatialObject*)mSpatial)->sub_b2e0();
+    ((S00c8b2e0*)mSpatial)->FUN_00c8b2e0();
 }
 
 // @ 0x00c9c250
@@ -1223,14 +1225,14 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
                         }
                         else
                         {
-                            bStimulate = ((CCB_s00c0_ce80*)pCitizen)->d560((SP::cSPCreatureBase*)pAux,
+                            bStimulate = ((S00c0d560*)pCitizen)->FUN_00c0d560((void*)pAux,
                                                                                 fProbeRadius, 1.0f);
                         }
                     }
 
                     if (bStimulate)
-                        ((Stimuli*)((uint8_t*)pCitizen->mpBehaviorTree + 8))->Add(
-                            0, 0x20000u, 10.0f, (StimulusTarget*)pStimulus);
+                        ((S00bc97f0*)((uint8_t*)pCitizen->mpBehaviorTree + 8))->FUN_00bc97f0(
+                            0, 0x20000u, 10.0f, pStimulus);
                 }
             }
 

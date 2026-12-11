@@ -18,6 +18,7 @@ extern void  FUN_00c2e4e0();                                                    
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cString.h"
+void operator delete[](void*);  // 0x00f47380
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };

@@ -782,7 +782,10 @@ public:
 // ---- items of slice s00637f80 end
 
 // ---- items of slice s00634490 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gBtnFx0, gBtnFx1, gBtnFx2, gBtnFx3;     // 0x013f9328, 0x013f9324, 0x013ef53c, 0x013fe744
+static const float gBtnFx0 = -0.015f;
+static const float gBtnFx1 = 0.015f;
+static const float gBtnFx2 = 0.04f;
+static const float gBtnFx3 = -0.04f;     // 0x013f9328, 0x013f9324, 0x013ef53c, 0x013fe744
 struct IRefCountU {
     virtual int AddRef();
     virtual int Release();
@@ -970,7 +973,8 @@ struct cSPUITooltipWinProc_s0063_4490 : IRefCountU {
 // ---- items of slice s00634490 end
 
 // ---- items of slice s00634490b begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gTipDefault0, gTipDefault1;             // 0x01486110, 0x013f6ad8
+static const float gTipDefault0 = 5.0f;
+static const float gTipDefault1 = -15.0f;             // 0x01486110, 0x013f6ad8
 void* operator new(size_t, const char*, int, int, int, int);
 inline void* operator new(size_t, void* p) { return p; }
 struct cSPUILayout_s0063_4490_b {

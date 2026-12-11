@@ -11,6 +11,7 @@
 #include "cSPVector3.h"
 #include <new>
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)

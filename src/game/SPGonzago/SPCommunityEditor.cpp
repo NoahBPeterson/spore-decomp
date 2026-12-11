@@ -163,7 +163,7 @@ struct Unknown { virtual void v0(); virtual void v1(); virtual void v2(); virtua
 // ---- items of slice s004215f0 end
 
 // ---- items of slice s00afab70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_fFLTMax;        // 0x145c45c = FLT_MAX
+static const float g_fFLTMax = 3.402823466e+38f;        // 0x145c45c = FLT_MAX
 namespace EA {
 class IRefCounted {
  public:

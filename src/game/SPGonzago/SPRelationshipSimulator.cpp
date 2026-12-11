@@ -34,6 +34,7 @@ extern "C" char g_1567e48[];
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0

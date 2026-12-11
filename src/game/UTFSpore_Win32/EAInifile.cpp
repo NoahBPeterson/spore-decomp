@@ -50,6 +50,7 @@ namespace Thread {
 }
 
 extern "C" void* __cdecl operator_new_ea(unsigned, const char*, int, int, const char*, int);
+extern "C" unsigned Vsnprintf16(wchar_t*, unsigned, const wchar_t*, void*);
 extern "C" int EA_Text_ConvertBinaryDataToASCIIArray(void*, unsigned, void*);
 extern "C" int EA_Text_GetCharacterSize(int);
 extern "C" void EA_Text_ConvertEncoding(void*, int, int, void*, int*, int);
@@ -67,6 +68,7 @@ extern char gEmptyString16B;
 
 typedef unsigned short char16_t;
 
+void* operator new[](unsigned, const char*, int, int, int, int);
 void  operator delete[](void*);
 
 template <typename T, int N>
@@ -114,7 +116,9 @@ struct WideStr {
     ~WideStr() { DeallocateSelf(); }
     __declspec(noinline) void DeallocateSelf();                 // 0x00933960
     void AllocateSelf(int n);                                   // 0x00429760
+    void InitFromCStr(const wchar_t* p);                        // 0x00579a90
     void MakeLower();                                           // 0x005e8e80
+    WideStr* Append(const wchar_t* first, const wchar_t* last); // 0x00429580
 
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
     {
@@ -234,8 +238,10 @@ struct SectionListNode {
 struct SectionListAnchor {
     SectionListNode* mpNext;  // +0x00
     SectionListNode* mpPrev;  // +0x04
+    void Clear();                                               // 0x0091a750
 };
 
+MapNode* __cdecl RBTreeIncrement(MapNode* node);                // 0x00921580
 
 struct FileStreamRaw {
     char mData[0x22c];
@@ -451,10 +457,10 @@ bool IniFileImpl::WriteEntryFormatted(void* a, unsigned n, void* args)
     buf.mpData = buf.mData;
     buf.mpDataEnd = 0;
     buf.mCapacity = 0x100;
-    unsigned len = Vsnprintf16((short*)buf.mpData, 0x100, (wchar_t const*)(static_cast<const wchar_t*>(a)), (char*)args);
+    unsigned len = Vsnprintf16(buf.mpData, 0x100, static_cast<const wchar_t*>(a), args);
     if (len > buf.mCapacity) {
         buf.Resize(len);
-        Vsnprintf16((short*)buf.mpData, buf.mCapacity, (wchar_t const*)(static_cast<const wchar_t*>(a)), (char*)args);
+        Vsnprintf16(buf.mpData, buf.mCapacity, static_cast<const wchar_t*>(a), args);
     }
     bool r = reinterpret_cast<bool(__fastcall*)(void*, void*)>(V(0x2c))(this, buf.mpData) != 0;
     if (buf.mpData != buf.mData && buf.mpDataEnd != buf.mpData) operator delete[](buf.mpData);
@@ -691,7 +697,7 @@ bool IniFileImpl::GetFileLine16To16(WideStr* out)
                 break;
             }
         }
-        ((WStr_s0042_92a0*)out)->Append((unsigned short const*)buf, (unsigned short const*)(buf + i));
+        out->Append(buf, buf + i);
         pos = GetStreamPos(0);
         if (done) break;
         if (mEncoding == 0x4b0) continue;
@@ -738,7 +744,7 @@ RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairP
         side = kRight;
 
     node_type* const node = static_cast<node_type*>(
-        operator new[](sizeof(node_type), g_13f2150, 0, 0, (char const*)g_13ebb38, 0xd1));
+        operator new[](sizeof(node_type), g_13f2150, 0, 0, g_13ebb38, 0xd1));
     ::new (&node->mValue) PairPos(value);
     LinkRBTreeNode_009216a0(node, parent, &mAnchor, side);
     ++mnSize;
@@ -770,7 +776,7 @@ bool IniFileImpl::SectionExists(wchar_t* name)
     }
     WideStr& local = *reinterpret_cast<WideStr*>(&localBuf);
     local.mpBegin = 0; local.mpEnd = 0; local.mpCapacity = 0;
-    ((cWString*)&local)->RangeInitialize(name);
+    local.InitFromCStr(name);
     local.MakeLower();
     if (!mbLeaveFileOpen) Close();
     bool r = mSectionPositionMap.find(local).p != reinterpret_cast<MapNode*>(&mSectionPositionMap.mpAnchorSelf);
@@ -810,7 +816,7 @@ int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
             NameIter it = mSectionNameMap.find(node->mKey);
             NameNode* nameNode = it.p;
             SectionListNode* pList = static_cast<SectionListNode*>(operator new[](0x18, "EASTL", 0, 0,
-                (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
+                reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1));
             pList->mValue.mpBegin = 0;
             pList->mValue.mpEnd = 0;
             pList->mValue.mpCapacity = 0;
@@ -825,7 +831,7 @@ int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
             pList->mpPrev = anchor.mpPrev;
             anchor.mpPrev->mpNext = pList;
             anchor.mpPrev = pList;
-            node = (MapNode*)RBTreeIncrement((RBNode*)node);
+            node = RBTreeIncrement(node);
         }
 
         uint32_t local = 0;
@@ -833,7 +839,7 @@ int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
             if (!callback(p->mValue.mpBegin, &local, param))
                 break;
         }
-        ((cStrList*)&anchor)->DoClear();
+        anchor.Clear();
     }
 
     if (!mbLeaveFileOpen)
@@ -869,7 +875,7 @@ void PairVec::insert(PairStr* position, const PairStr& value)
     }
     if (newCap != 0) {
         newBuf = static_cast<PairStr*>(operator new[](newCap << 5, "EASTL", 0, 0,
-            (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
+            reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1));
     }
     PairStr* newPos = uninitialized_move(mpBegin, position, newBuf);
     eastl_do_move_commit(mpBegin, position, newBuf);

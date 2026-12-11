@@ -27,6 +27,7 @@ extern "C" char g_14468e0[];
 #include "eastl/vector.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);

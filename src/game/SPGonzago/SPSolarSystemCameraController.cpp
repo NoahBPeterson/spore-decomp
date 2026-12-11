@@ -3503,6 +3503,14 @@ void Cam::f21020()
     }
 }
 
+// Per-type callback instances that the linker folds to one body each (ICF): AlwaysValid<T> = 0x00b1fbf0,
+// ParseFloatT<T> = 0x006930b0 (ParseFloat), WriteTextFloat<T> = 0x00694fc0, ToXmlFloat<T> = 0x00acbb80.
+// Retail keeps these identities distinct per row (cl only hoists a callback shared by several rows into a
+// register), so each scalar row names its own instance; the type tags are placeholders for the row types.
+template<typename T> bool AlwaysValid();
+template<typename T> void ToXmlFloat();
+template<typename T> void WriteTextFloat();
+template<typename T> void ParseFloatT();
 // @ 0x013a0c40
 void PropTableInit_0c40()
 {
@@ -3511,7 +3519,7 @@ void PropTableInit_0c40()
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
     d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
-    d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
+    d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)(bool (*)())&AlwaysValid<float>;
     d.f38 = (void*)&FUN_00acbb80;
     d.offset = 0xbcu;
     g_props_0c40[0] = d;
@@ -3564,27 +3572,27 @@ void PropTableInit_0c40()
     d.name = "mZoomTarget"; d.hash = 0x3a21345u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
-    d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
-    d.f38 = (void*)&FUN_00acbb80;
+    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)(void (*)())&ParseFloatT<int>;
+    d.f30 = (void*)(void (*)())&WriteTextFloat<int>; d.f34 = (void*)(bool (*)())&AlwaysValid<int>;
+    d.f38 = (void*)(void (*)())&ToXmlFloat<int>;
     d.offset = 0xb4u;
     g_props_0c40[6] = d;
 
     d.name = "mZoomVelocity"; d.hash = 0x3a2135bu;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
-    d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
-    d.f38 = (void*)&FUN_00acbb80;
+    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)(void (*)())&ParseFloatT<uint32_t>;
+    d.f30 = (void*)(void (*)())&WriteTextFloat<uint32_t>; d.f34 = (void*)(bool (*)())&AlwaysValid<uint32_t>;
+    d.f38 = (void*)(void (*)())&ToXmlFloat<uint32_t>;
     d.offset = 0xb8u;
     g_props_0c40[7] = d;
 
     d.name = "mLastDeltaPhi"; d.hash = 0x22556efu;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
-    d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
-    d.f38 = (void*)&FUN_00acbb80;
+    d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)(void (*)())&ParseFloatT<bool>;
+    d.f30 = (void*)(void (*)())&WriteTextFloat<bool>; d.f34 = (void*)(bool (*)())&AlwaysValid<bool>;
+    d.f38 = (void*)(void (*)())&ToXmlFloat<bool>;
     d.offset = 0x80u;
     g_props_0c40[8] = d;
 }

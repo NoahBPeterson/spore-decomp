@@ -1,4 +1,5 @@
 #include "game/types.h"
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // Allocating operator used by the string helpers below (EASTL debug allocation, 0xf473a0).

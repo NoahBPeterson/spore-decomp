@@ -685,7 +685,8 @@ extern const float gHoverDelay;  // 0x013fda5c
 }
 namespace SP {
 namespace Pollen {
-extern const float gHoverOffsetX, gHoverOffsetY;  // 0x013fdcf4, 0x013fdcf8
+static const float gHoverOffsetX = 800.0f;
+static const float gHoverOffsetY = 600.0f;  // 0x013fdcf4, 0x013fdcf8
 }
 }
 namespace SP {
@@ -758,7 +759,7 @@ extern const wchar_t* gValButton;      // 0x15212b4  L"button"
 extern const wchar_t* gValSubmit;      // 0x15212b8  L"submit"
 extern const wchar_t* gValReset;       // 0x15212bc  L"reset"
 extern const wchar_t* gValText;        // 0x15212c4  L"text"
-extern const float gTextMarginUnit;    // 0x14853e0
+static const float gTextMarginUnit = 4.0f;    // 0x14853e0
 extern const float kDelayShort; // 0x15f6154
 extern const float kDelayLong;  // 0x15f627c
 extern const wchar_t gEmptyCaption[];   // L"" (0x13ec468)

@@ -17,6 +17,7 @@
 #include "cSPTransform.h"
 #include "cSPVector3.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }   // stands in for unused inline temps

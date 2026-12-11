@@ -1381,7 +1381,7 @@ static const char kEditorAllocName[] = "Editor";                 // 0x013eb430 ?
 void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473a0
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 extern const wchar_t g_013fe62c[] = L"BackUp\\";         // 0x013fe62c  L"BackUp\\"
-extern const float gTooltipX_01486110;     // 0x01486110
+static const float gTooltipX_01486110 = 5.0f;     // 0x01486110
 extern const float gTooltipY_013f6ad8 = -15.0f;     // 0x013f6ad8
 static __forceinline void CloneWStr(WStrI* dst, const WStrI* src)   // a by-value copy of an eastl wstring, as retail expands it inline
 {

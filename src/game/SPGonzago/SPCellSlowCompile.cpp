@@ -153,6 +153,7 @@ struct cVec3 {
 namespace SP {
 // 0x009cb300: creature_instance_data_full::AllocateEffect(key, bFlag, pOut), __thiscall ret 0xc
 struct cCreatureEffect {
+    void Init(uint32_t resource, uint32_t a, uint32_t b);              // 0x009caa40, __thiscall ret 0xc
 };
 struct cLayoutData {
     uint8_t  pad00[0x18];
@@ -705,7 +706,6 @@ void __cdecl FUN_00e82d30()
 
 // @ 0x00e82d50
 namespace SP {
-extern float f_013eb1bc;                                // 0x013eb1bc (-1.0f)
 void* __cdecl FUN_0067caf0();                           // 0x0067caf0
 struct cPlacementManager {
     void Build(cVec3 key, int a, int b, float ox, float oy, float oz, int c, int d);   // 0x0067aaf0 (ret 0x28)
@@ -713,7 +713,7 @@ struct cPlacementManager {
 void __cdecl FUN_00e82d50(cVec3* pKey, int worldId)
 {
     ((cPlacementManager*)FUN_0067caf0())->Build(*pKey, worldId, 0,
-        (float)(double)f_013eb1bc, (float)(double)f_013eb1bc, 0.0f, 0, 0);
+        (float)(double)(-1.0f), (float)(double)(-1.0f), 0.0f, 0, 0);
 }
 }  // namespace SP
 
@@ -836,7 +836,7 @@ void __cdecl FUN_00e833f0(uint32_t a, uint32_t b, uint32_t c)
     uint32_t id = gLayoutEffectId++;
     cLayoutData* pLayout = ((cLayoutOwner*)b)->mpLayout;
     pEffect = pLayout->AllocateEffect(id, 0, 0);
-    ((nSPCreatureAnim::CreatureEffect*)pEffect)->Init((EA::Swarm::cIVisualEffect*)a, c, 0);
+    pEffect->Init(a, c, 0);
 }
 }  // namespace SP
 
@@ -1485,6 +1485,7 @@ struct tLayoutSlideList {
     int32_t          mSize;                              // +0x08
     int32_t          mField0C;                           // +0x0c
     void** __thiscall Lookup(uint32_t* pKey, void* pOut);    // 0x00a23ef0
+    void   __thiscall Push(uint32_t* pKey, void* pOut, uint32_t value); // 0x006758a0
 };
 struct cSlideListOwner {
     void* __thiscall GetList();                          // 0x00675370
@@ -1507,7 +1508,7 @@ void __cdecl FUN_00e848c0(uint32_t arg)
     if (*pEntry != (void*)pSlide)
         return;
     key.mbFirst = 0;
-    ((UIntHashTable*)pList)->DoInsertValue((HashInsertResult*)((uint32_t*)&key), (unsigned int const*)&arg, *(uint32_t*)&key);
+    pList->Push((uint32_t*)&key, &arg, *(uint32_t*)&key);
     uint32_t limit = pList->mField0C;
     uint32_t found = (uint32_t)FUN_00e84490(0x345fbd9f, 0x5bef305);
     if (limit <= found)

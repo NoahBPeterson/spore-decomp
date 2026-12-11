@@ -11,6 +11,7 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 void ConvertDXT3ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ab0
 void ConvertDXT5ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ee0
 #pragma pack(push,1)

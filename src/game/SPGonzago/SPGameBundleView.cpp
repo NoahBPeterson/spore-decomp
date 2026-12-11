@@ -13,13 +13,6 @@ extern float kEffectNearDist;      // 0x01581338
 static const float kOneF = 1.0f;                // 0x01485720  1.0f
 #include <math.h>
 #include "EA/UTFWin/Transform.h"
-struct SpatialA {  // defined in SPGonzago/_at_00c80000.cpp
-    void SetValue(float);  // 0x00c88530
-};
-struct Tribe;
-bool __fastcall F8e870(Tribe*);  // 0x00c8e870
-namespace Simulator { struct cCreatureBase; }
-bool __fastcall FUN_00c0b780(Simulator::cCreatureBase*);  // 0x00c0b780
 namespace SP { class cBundleManager; }
 namespace SP { ::SP::cBundleManager* BundleManager(); }  // 0x00b3d2b0
 namespace SP { class cGameNounManager; }
@@ -53,6 +46,8 @@ u32   FUN_00b3d520(); // native no-argument getter
 u32   FUN_00b3d520(void* p);       // 0x00b3d520
 void* __fastcall FUN_00ac79d0(void* p);       // 0x00ac79d0
 void* __fastcall FUN_00bfc5f0(void* p);       // 0x00bfc5f0
+bool  __fastcall FUN_00c0b780(int p);         // 0x00c0b780
+bool  __fastcall FUN_00c8e870(int p);         // 0x00c8e870
 void  FUN_00e92af0();              // 0x00e92af0
 void  FUN_00e92ca0(void* self, int a, int b);    // 0x00e92ca0
 extern u32   kEffectViewVtbl;      // 0x01486518
@@ -73,6 +68,7 @@ struct cIVisualEffect {
     int  GetLevel();                  // 0x00a02bd0
     bool  IsInView();                 // 0x00c35d10
     u32   FUN_00c35b60();             // 0x00c35b60
+    void  FUN_00c88530(float d);      // 0x00c88530
 };
 struct cEffectState { int pad; u32 mFlags; };   // +4: bit0 "interactable", bit14, bit18
 struct cEffectParam {
@@ -304,7 +300,7 @@ Vec3* SP::cEffectView::ComputeFade(Vec3* out, void* c)
             if (fx->mp128 == FUN_00ac79d0(SP::BundleManager()))
                 v2 = (int)FUN_00bfc5f0(SP::NounManager());
 
-            if (((v1 && !FUN_00c0b780((Simulator::cCreatureBase*)v1)) || (v2 && !F8e870((Tribe*)v2))) && a == 3)
+            if (((v1 && !FUN_00c0b780(v1)) || (v2 && !FUN_00c8e870(v2))) && a == 3)
                 a = 0;
 
             u32 sel = 0;
@@ -381,7 +377,7 @@ void SP::cEffectView::HandleMessage(int a, int b)
                 p->FUN_00c22870();
         }
         if (kEffectNearDist > (float)fx->m130)
-            ((SpatialA*)fx)->SetValue(kEffectNearDist);
+            fx->FUN_00c88530(kEffectNearDist);
         else
             c->mp34->SetDist(kEffectNearDist);
 

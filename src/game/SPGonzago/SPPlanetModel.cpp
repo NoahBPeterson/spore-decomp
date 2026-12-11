@@ -31,6 +31,7 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
 #include "eastl/allocator.h"
+void operator delete[](void*);  // 0x00f47380
 void FUN_00761cf0(int);  // 0x00761cf0
 int FUN_00921340(unsigned int);  // 0x00921340
 using eastl::sp_vector_allocator;

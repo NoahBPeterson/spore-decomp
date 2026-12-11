@@ -35,6 +35,7 @@ extern "C" void SmartSlotAttach(void*);                            // 0x005766e0
 #include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "cSPVector4.h"
+void operator delete[](void*);  // 0x00f47380
 unsigned int CRC32(unsigned char const*, int, unsigned int, bool);  // 0x00932da0
 bool WriteVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00693390
 namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0

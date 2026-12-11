@@ -8,6 +8,7 @@
 #include "SP/cInteraction.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cInteractionAgent.h"
+void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };

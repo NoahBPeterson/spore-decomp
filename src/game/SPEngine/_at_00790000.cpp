@@ -13,6 +13,7 @@ extern void *operator_new__(void *, int, unsigned int);
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "_at_00790000/refvec_fwd.h"
+void operator delete[](void*);  // 0x00f47380
 struct cVecU16 {  // defined in SPEngine/_at_006f0000.cpp
     void push_back(unsigned short const&);  // 0x006f66a0
 };

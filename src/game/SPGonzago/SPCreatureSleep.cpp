@@ -183,13 +183,13 @@ namespace SP {
 extern const float kA_1687a28;     // 0x1687a28
 }
 namespace SP {
-extern const float kA_13f08e4;     // 0x13f08e4  (1.25)
+static const float kA_13f08e4 = 1.25f;     // 0x13f08e4  (1.25)
 }
 namespace SP {
-extern const float kTwo;           // 0x1470f1c
+static const float kTwo = 2.0f;           // 0x1470f1c
 }
 namespace SP {
-extern const float kThree2;        // 0x13eb8c8  (0.3)
+static const float kThree2 = 0.3f;        // 0x13eb8c8  (0.3)
 }
 namespace SP {
 extern unsigned gU_15840fc;        // 0x15840fc

@@ -9,6 +9,7 @@
 #include "SP/Traits/cFeatureVector.h"
 #include <new>
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 struct WeightVector;
 struct cFeatureVector_s0057_09b0__g7;
 bool IntersectWeights(cFeatureVector_s0057_09b0__g7 const*, WeightVector const*);  // 0x00571530

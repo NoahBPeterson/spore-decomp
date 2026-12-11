@@ -112,6 +112,7 @@ struct FixedPathString {
     }
     void assign(const wchar_t* b, const wchar_t* e);           // 0x0088c3d0
     void make_lower();                                         // 0x005e8e80
+    void erase(unsigned pos, unsigned n);                      // 0x008e3a70
     void DeallocateSelf() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b && b != mpFixed)
@@ -119,6 +120,7 @@ struct FixedPathString {
     }
 };
 bool operator==(const FixedPathString& s, const wchar_t* p);   // 0x006ab760
+wchar_t* PathSearch(wchar_t* first, wchar_t* last, const wchar_t* first2, const wchar_t* last2);  // 0x00930ba0
 static inline unsigned CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
     while (*p)
@@ -1019,7 +1021,7 @@ bool __cdecl CheckPathName(const wchar_t* name, int mode)
                     if (p != s2.mpEnd) {
                         unsigned idx = (unsigned)(p - s2.mpBegin);
                         if (idx != (unsigned)-1)
-                            ((WStrErase*)&s2)->Fn8e3a70(idx, (unsigned)-1);
+                            s2.erase(idx, (unsigned)-1);
                     }
                     break;
                 }
@@ -1036,7 +1038,7 @@ bool __cdecl CheckPathName(const wchar_t* name, int mode)
     }
     wchar_t* b = s1.mpBegin;
     wchar_t* e = s1.mpEnd;
-    wchar_t* hit = (wchar_t*)EA::IO::FUN_00930ba0(b, e, kReservedSubstring, kReservedSubstring + CharStrlen(kReservedSubstring));
+    wchar_t* hit = PathSearch(b, e, kReservedSubstring, kReservedSubstring + CharStrlen(kReservedSubstring));
     if (hit != e && (hit - b) != -1) {
         s1.DeallocateSelf();
         return true;

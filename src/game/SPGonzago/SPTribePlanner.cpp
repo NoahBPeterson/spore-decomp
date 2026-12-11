@@ -70,6 +70,8 @@ using SP::cCombatant;
 // unnamed retail callees and globals (address in the comment)
 extern int* FUN_00bca2c0(void);                                                  // 0x00bca2c0
 extern void FUN_00bcb3d0(void);                                                  // 0x00bcb3d0
+extern void FUN_00bc86e0(double dTime, void* pTree, void* pArg, void* pBlocks,
+                         void* pFree, int iAlign);                               // 0x00bc86e0
 extern unsigned long long FUN_00b316c0(void);                                    // 0x00b316c0
 extern void* FUN_00bcaf70(void* pTable, int iPlanIndex, int iFlag);              // 0x00bcaf70
 extern void FUN_00bcaf40(void* pNoun);                                           // 0x00bcaf40
@@ -103,6 +105,7 @@ struct cTribePlanConfiguration {
 };
 extern void __fastcall GetAny(void* pStimuli);                                   // 0x00d997e0
 extern void* FUN_00d99420(void* pObject, int iFilter);                           // 0x00d99420
+extern void FUN_00d996e0(void* pList, void* pStimuli);                           // 0x00d996e0
 struct Variant {
     union {
         int32_t  i;
@@ -370,6 +373,7 @@ struct Variant_s00ce_1390 {
         return &g_defaultUInt;
     }
     Variant_s00ce_1390& SetInt(const int* v);          // 0x00427fd0
+    Variant_s00ce_1390& SetFloat(const float* v);      // 0x00428060
     Variant_s00ce_1390& SetVec3(const void* v);        // 0x006a3570
     void Destruct(bool reset);              // 0x0093db80
     ~Variant_s00ce_1390() { if (mFlags & 4) { Destruct(false); } }
@@ -490,6 +494,7 @@ struct cCreature {
 
     cAgentOrder* GiveOrder(int orderType, void* pTarget, Variant_s00ce_1390* pParam);   // 0x00c275b0
     bool AnimationFinished(uint32_t id);                                     // 0x00c123f0
+    void InterruptAnimation(uint32_t id, int a, bool b);                     // 0x00c12310
     bool IsFlagB34() { return mFlagB34 == 1; }                               // 0x00c0b770
     bool HasSubFlag388() {                                                   // 0x00c0c0e0
         char* p = *(char**)((char*)this + 0xe84);
@@ -506,12 +511,15 @@ struct cTribe {
     Vec3List* GetPoints();                          // 0x00c97020
 };
 struct cRelationshipManager {
+    float d00a10(int a, int b, int c);              // 0x00d00a10 (ret 0xc)
     int   d00780(float f);                          // 0x00d00780 (ret 4)
 };
+cRelationshipManager* RelationshipManager();        // 0x00b3d2c0
 struct cEventLog {
     int PostFeedbackEvent(unsigned a, unsigned b, int c, int d, int e, int f);   // 0x00dd8640
 };
 extern RandomLinearCongruential g_random;           // 0x01601760
+bool HasPendingOrder(cTribePlanData_s00ce_1390* plan, int orderType);   // 0x00ce0b60
 void* FUN_00ac80d0(void* p, uint32_t type);                  // 0x00ac80d0
 void* FUN_00d99500(void* p);                                 // 0x00d99500
 struct CongState { int mOrderType; int mOrderId; int mPhase; float mTimer; };
@@ -529,6 +537,7 @@ namespace SP {
 extern uint32_t g_defaultUInt;              // 0x015d1164
 float g_closestWaterZero[3];      // 0x0169b3d8
 extern "C" void __cdecl memmove(void* pDst, const void* pSrc, unsigned nCount);
+extern "C" void __cdecl operator_delete_array(void* pMemory);
 struct IInterface_s00ce_2330 {                                     // EA::COM::IUnknown32-lookalike
     VSLOT(0) VSLOT(1) VSLOT(2)
     virtual void* AsInterface(uint32_t uType);          // +0x0c
@@ -705,8 +714,10 @@ struct PlanConfigNode {
 void __cdecl g_statStringDtor(void);        // 0x013c4880
 void __cdecl g_planCfgTableDtor(void);      // 0x013c48b0
 int  __cdecl WStr_Format(void* pDest, const wchar_t* pFormat, ...);          // 0x0041e050
+void __cdecl ReadInt32(void* pStream, void* pData, int nCount, int nArg);           // 0x0093a9e0
 PlannerGroup* __cdecl LowerBound(const PlannerGroup* pFirst, const PlannerGroup* pLast,
                                  const uint32_t* pKey, uint8_t uCompare);            // 0x00612db0
+bool  __fastcall FUN_00c8e850(void* pObject);                                        // 0x00c8e850
 bool  __fastcall FUN_00c8e870(void* pObject);                                        // 0x00c8e870
 bool  __fastcall FUN_00b1fbf0(SP::cTribe* pTribe);                                      // 0x00b1fbf0
 float* __fastcall GetClosestWater(SP::cTribe* pTribe);                                  // 0x00c8fe20
@@ -895,9 +906,11 @@ public:
     PlannerGroup_s00ce_3eb0* mpGroupBegin;     // 0x24
     PlannerGroup_s00ce_3eb0* mpGroupEnd;       // 0x28
 };
+void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
 void* GetSimulatorContext();
 void* GetActiveContext();
 cTribePlanConfiguration_s00ce_3eb0* GetTribePlanConfiguration(uint32_t tribeId);
+cGameNounManager* NounManager();
 void* FindToolByType(uint32_t nType);
 uint32_t GameTimeFlags();
 uint64_t GameTimeDelta(uint nFlags);
@@ -918,6 +931,7 @@ int GetToolOrderSlot(void* pTool);
 
 // ---- items of slice s00ce4e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kEastlAllocatorFile[];                       // allocator.h source path
+void* operator_new(size_t nSize, const char* pName, int a, int b, const void* pFile, int nLine);
 void* FUN_00ce29c0(void** ppResult, void* pFirst, void* pLast, void* pDest, void* pOwner);
 void* FUN_00ce2b30(void* pFirst, void* pLast, void* pDest);
 void  FUN_00ce0e00(void* pFirst, void* pLast);                 // vector<PlannerGroup>::DoDestroyValues
@@ -932,6 +946,7 @@ struct PlannerStepVector;
 void* FUN_00ce4e10(void* pFirst, void* pLast, void* pDest);    // copy-construct a group range
 void  FUN_00ce2c10(void* pFirst, void* pLast, void* pDest);
 void* FUN_00ce4c40(void* pVector);                             // CopyPlannerVector
+void  FUN_00ce4ca0(void* pFirst, void* pLast, void* pDest, void* pOwner);
 void  FUN_00ce4d60(void* pDest, uint32_t nCount, void* pValue, void* pOwner);
 void  FUN_00ce5a40(void* pFirst, void* pLast, void* pDest);
 void  FUN_00ce5650(PlannerStepData* pEnd, PlannerStepData* pNewEnd);
@@ -1224,7 +1239,7 @@ long double FUN_00cdfef0(int iNode, int iUnused1, int iUnused2, int iUnused3, vo
     *pbOut = true;
 
     void* pList = FUN_00d99420((void*)(*(int*)(*(int*)(iNode + 4) + 0x10) + 0x1d0), *(int*)((char*)pParams + 0x2d));
-    CopyStimulusFlat((sStimulusFlat const*)pList, (sStimulusRotated*)pStimuli);
+    FUN_00d996e0(pList, pStimuli);
     return 1.0;
 }
 
@@ -1343,8 +1358,8 @@ void Shutdown(cTribePlanner* pThis)
                 unsigned long long uTime = FUN_00b316c0();
                 double dTime = (double)(uTime & 0x7fffffffffffffffull) * 0.001;
                 cBehaviorTreeData* pData = pThis->mpBehaviorTreeData;
-                Grid_ResetEntry(dTime, (char*)pData->mpBehaviorTree, (char*)&ctx, (char*)pData->mMemoryBlocks,
-                             (unsigned int*)pData->mpFreeFunction, (char*)pData->mAllocatorFlags);
+                FUN_00bc86e0(dTime, pData->mpBehaviorTree, &ctx, (void*)pData->mMemoryBlocks,
+                             (void*)pData->mpFreeFunction, pData->mAllocatorFlags);
                 if (ctx.mpRef)
                     (*(void (__thiscall**)(void*))(*(int*)ctx.mpRef + 4)) (ctx.mpRef);
             }
@@ -1420,7 +1435,7 @@ int FUN_00ce0d90(char* pBegin, char* pEnd, char* pOut)
         }
         void* pBlock = pData->mWorkers.mpBegin;
         if (pBlock && *(int*)((char*)pBlock - 4) != 0)
-            operator delete[](pBlock);
+            operator_delete_array(pBlock);
     }
     return (int)pOut;
 }
@@ -1437,7 +1452,7 @@ void __stdcall FUN_00ce0e00(char* pBegin, char* pEnd)
         }
         void* pBlock = pData->mWorkers.mpBegin;
         if (pBlock && *(int*)((char*)pBlock - 4) != 0)
-            operator delete[](pBlock);
+            operator_delete_array(pBlock);
     }
 }
 
@@ -1678,7 +1693,7 @@ bool PLANNER_STEAL_CONGREGATE_Activate(cTribePlannerContext* ctx, int, int, int,
                     while (it.mCur != it.mEnd) {
                         cCreature* c = *it.mCur;
                         Variant_s00ce_1390 v;
-                        ((Variant_s0042_7fd0*)&v)->SetFloat(&radius);
+                        v.SetFloat(&radius);
                         c->GiveOrder(4, target, &v);
                         it.Advance();
                     }
@@ -1724,7 +1739,7 @@ bool PLANNER_STEAL_CONGREGATE_Tick(cTribePlannerContext* ctx, int, int, int, int
             if (it2.mFilter.Pass(*it2.mCur)) break;
         }
         while (it2.mCur != it2.mEnd) {
-            ((cSPCreatureBase_s00c1_2310*)(*it2.mCur))->InterruptAnimation(0x5dcc520, -1, false);
+            (*it2.mCur)->InterruptAnimation(0x5dcc520, -1, false);
             it2.Advance();
         }
         return true;
@@ -1751,9 +1766,9 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                 cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
                 if (target) {
                     if (g_bool_01581374) {
-                        float score = ((RelBook*)SP::RelationshipManager())->GetRel(
+                        float score = RelationshipManager()->d00a10(
                             pTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
-                        if (((cRelationshipManager*)SP::RelationshipManager())->d00780(score) >= 2) return false;
+                        if (RelationshipManager()->d00780(score) >= 2) return false;
                     }
                     {
                         WorkerFilter filter;
@@ -1790,9 +1805,9 @@ bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, S
                 cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
                 if (target) {
                     if (g_bool_01581374) {
-                        float score = ((RelBook*)SP::RelationshipManager())->GetRel(
+                        float score = RelationshipManager()->d00a10(
                             ourTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
-                        if (((cRelationshipManager*)SP::RelationshipManager())->d00780(score) >= 2) return false;
+                        if (RelationshipManager()->d00780(score) >= 2) return false;
                     }
                 }
             }
@@ -1806,7 +1821,7 @@ bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, S
     st->mTimer = t;
     st->mTimer = g_two;
     if (!order) return false;
-    return FUN_00ce0b60((WorkerList*)((cTribePlanData_s00ce_1390*)0), 8);
+    return HasPendingOrder((cTribePlanData_s00ce_1390*)0, 8);
 }
 
 // @ 0x00ce18f0
@@ -1865,7 +1880,7 @@ bool PLANNER_GIFTING_Tick(cTribePlannerContext* ctx, int, int, int, int, GiftSta
     st->mTimer = g_two;
     if (ctx->mpTribePlanner->mpOrderManager->FirstPending()) {
         cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
-        return FUN_00ce0b60((WorkerList*)plan, 9);
+        return HasPendingOrder(plan, 9);
     }
     return false;
 }
@@ -1945,7 +1960,7 @@ bool PLANNER_GATHERING_Tick(cTribePlannerContext* ctx, int, int, int, int, Gathe
     st->mTimer = g_two;
     if (ctx->mpTribePlanner->mpOrderManager->FirstPending()) {
         cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
-        return FUN_00ce0b60((WorkerList*)plan, 2);
+        return HasPendingOrder(plan, 2);
     }
     return false;
 }
@@ -1962,7 +1977,7 @@ bool PLANNER_WATERING_Tick(cTribePlannerContext* ctx, int, int, int, int, WaterS
     st->mTimer = g_two;
     if (ctx->mpTribePlanner->mpOrderManager->FirstPending()) {
         cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
-        return FUN_00ce0b60((WorkerList*)plan, 1);
+        return HasPendingOrder(plan, 1);
     }
     return false;
 }
@@ -1990,13 +2005,13 @@ void FUN_00ce27a0(int* pSerializer, PtrVector* pVector)
     pVector->mpEnd = pVector->mpBegin;
 
     uint32_t uCount = 0;
-    EA::IO::ReadInt32((EA::IO::IStream*)(pSer->GetIO()->GetStream()), (int*)&uCount, 1, 0);
+    ReadInt32(pSer->GetIO()->GetStream(), &uCount, 1, 0);
     pVector->reserve(uCount);
 
     uint32_t uIndex = 0;
     uint32_t uValue;
     while (uIndex < uCount) {
-        EA::IO::ReadInt32((EA::IO::IStream*)(pSer->GetIO()->GetStream()), (int*)&uValue, 1, 0);
+        ReadInt32(pSer->GetIO()->GetStream(), &uValue, 1, 0);
         uint32_t* pEnd = pVector->mpEnd;
         if (pEnd < pVector->mpCapacity) {
             pVector->mpEnd = pEnd + 1;
@@ -2176,7 +2191,7 @@ PlannerGroup* FUN_00ce2c10(PlannerGroup* pFirst, PlannerGroup* pLast, PlannerGro
         pFirst->mSteps.DoDestroyValues(pFirst->mSteps.mpBegin, pFirst->mSteps.mpEnd);
         cTribePlanData_s00ce_2330* pBegin = pFirst->mSteps.mpBegin;
         if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
+            operator_delete_array(pBegin);
         ++pFirst;
         ++pDest;
     }
@@ -2190,7 +2205,7 @@ void __stdcall FUN_00ce2c70(PlannerGroup* pFirst, PlannerGroup* pLast)
         pFirst->mSteps.DoDestroyValues(pFirst->mSteps.mpBegin, pFirst->mSteps.mpEnd);
         cTribePlanData_s00ce_2330* pBegin = pFirst->mSteps.mpBegin;
         if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
+            operator_delete_array(pBegin);
         ++pFirst;
     }
 }
@@ -2243,7 +2258,7 @@ cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int uTri
         if (pValue != 0)
             (*(void (__thiscall**)(void*))(*(int*)pValue + 4))(pValue);
         if (pArrayBegin != 0 && ((int32_t*)pArrayBegin)[-1] != 0)
-            operator delete[](pArrayBegin);
+            operator_delete_array(pArrayBegin);
     }
 
     PlanConfigNode* pNode = (PlanConfigNode*)g_planCfgBuckets[uTribeId % g_planCfgBucketCount];
@@ -2387,7 +2402,7 @@ float FUN_00ce3170(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
 float FUN_00ce31e0(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, uint32_t uArg3, uint32_t uArg4, behavior_stimuli* pStimuli, uint8_t* pOut)
 {
     SP::cTribe* pTribe = pContext->mpTribe;
-    if (F8e850((Tribe*)pTribe)) {
+    if (FUN_00c8e850(pTribe)) {
         if (CreateLayoutManager()->LookupC(pTribe, 4, 0)) {
             uint32_t uStep = FUN_00ce2f00(pContext, 4, 0);
             if (uStep != 0xffffffffu) {
@@ -2435,7 +2450,7 @@ float FUN_00ce3300(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
         void* pTarget = pContext->mpTarget->AsInterface(0x4f396a66);
         if (pTarget != 0) {
             if (FUN_00cee380(&((cPlannerTargetView*)pTarget)->mValue) > 0.0f) {
-                if ((F8e850((Tribe*)pTarget) && F8e850((Tribe*)pTribe))
+                if ((FUN_00c8e850(pTarget) && FUN_00c8e850(pTribe))
                     || (FUN_00c8e870(pTarget) && FUN_00c8e870(pTribe))) {
                     uint32_t uStep = FUN_00ce2f00(pContext, 10, 0);
                     if (uStep != 0xffffffffu) {
@@ -2772,7 +2787,7 @@ void cGonzagoSimulator::Update(float fDeltaTime, uint nFlags)
             nDirty |= 1u << (nDamageState & 0x1f);
     }
 
-    cGameNounManager* pNouns = (cGameNounManager*)SP::NounManager();
+    cGameNounManager* pNouns = NounManager();
     cTribe_s00ce_3eb0* pPlayerTribe = pNouns->GetPlayerTribe();
     if (pPlayerTribe != nullptr) {
         uint32_t nPlayer = pPlayerTribe->GetAdultPopulation();
@@ -2848,7 +2863,7 @@ PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* pOut, Planne
             int nSteps = (int)(pFirst->mpStepsEnd - pFirst->mpStepsBegin);
             PlannerStep* pCopy = nullptr;
             if (nSteps != 0)
-                pCopy = (PlannerStep*)operator new[](nSteps * 0x58, "Simulator", 0, 0,
+                pCopy = (PlannerStep*)operator_new(nSteps * 0x58, "Simulator", 0, 0,
                                                    "EASTL/allocator.h", 0xd1);
             pCurrent->mpStepsBegin = pCopy;
             pCurrent->mpStepsEnd = pCopy;
@@ -2870,7 +2885,7 @@ void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, PlannerGroup_
         int nSteps = (int)(pSrc->mpStepsEnd - pSrc->mpStepsBegin);
         PlannerStep* pCopy = nullptr;
         if (nSteps != 0)
-            pCopy = (PlannerStep*)operator new[](nSteps * 0x58, "Simulator", 0, 0,
+            pCopy = (PlannerStep*)operator_new(nSteps * 0x58, "Simulator", 0, 0,
                                                "EASTL/allocator.h", 0xd1);
         pDest->mpStepsCap = pCopy + nSteps;
         pDest->mpStepsBegin = pCopy;
@@ -2898,7 +2913,7 @@ void* FUN_00ce4e10(void* pFirst, void* pLast, void* pDest)
             int32_t nCount = (int32_t)((char*)pSrc->mpStepsEnd - (char*)pSrc->mpStepsBegin) / 0x58;
             PlannerStepData* pNew = nullptr;
             if (nCount != 0)
-                pNew = (PlannerStepData*)operator new[](nCount * 0x58, "Simulator", 0, 0,
+                pNew = (PlannerStepData*)operator_new(nCount * 0x58, "Simulator", 0, 0,
                                                       kEastlAllocatorFile, 0xd1);
             pOut->mpStepsCapacity = (PlannerStepData*)((char*)pNew + nCount * 0x58);
             pOut->mpStepsBegin = pNew;
@@ -2922,7 +2937,7 @@ cTribePlanner_s00ce_4e10::~cTribePlanner_s00ce_4e10()
     typedef void (__thiscall* DoDestroyThunk)(void* pVector, PlannerGroup* pFirst, PlannerGroup* pLast);
     if (mpBehaviorTreeData) {
         ((BtReleaseThunk)FUN_00bcae90)(mpBehaviorTreeData);
-        operator delete[](mpBehaviorTreeData);
+        operator_delete_array(mpBehaviorTreeData);
     }
     if (mpTribe) {
         ITracerBase* pTribe = (ITracerBase*)mpTribe;
@@ -2931,12 +2946,12 @@ cTribePlanner_s00ce_4e10::~cTribePlanner_s00ce_4e10()
     PlannerGroup_s00ce_4e10* pTimesBegin = (PlannerGroup_s00ce_4e10*)mTimeBetweenPlanExecutionByType.mpBegin;
     if (pTimesBegin) {
         if (((int32_t*)pTimesBegin)[-1] != 0)
-            operator delete[](pTimesBegin);
+            operator_delete_array(pTimesBegin);
     }
     ((DoDestroyThunk)FUN_00ce2c70)(&mpPlansBegin, (PlannerGroup*)mpPlansBegin, (PlannerGroup*)mpPlansEnd);
     PlannerGroup_s00ce_4e10* pPlansBegin = mpPlansBegin;
     if (pPlansBegin)
-        operator delete[](pPlansBegin);
+        operator_delete_array(pPlansBegin);
 }
 
 // @ 0x00ce5050
@@ -2956,7 +2971,7 @@ PlannerGroupVector* PlannerGroupVector::FUN_00ce5050(const PlannerGroupVector* p
         FUN_00ce0e00(pVec->mpBegin, pVec->mpEnd);
         if (pVec->mpBegin) {
             if (((int32_t*)pVec->mpBegin)[-1] != 0)
-                operator delete[](pVec->mpBegin);
+                operator_delete_array(pVec->mpBegin);
         }
         pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pNew + nSource * 0x18);
         pVec->mpBegin = pNew;
@@ -3113,7 +3128,7 @@ void PlannerStepVector::FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount, con
         nRequired = nNewCapacity;
     PlannerStepData* pNew = nullptr;
     if (nRequired != 0)
-        pNew = (PlannerStepData*)operator new[](nRequired * 0x58, "Simulator", 0, 0,
+        pNew = (PlannerStepData*)operator_new(nRequired * 0x58, "Simulator", 0, 0,
                                               kEastlAllocatorFile, 0xd1);
     PlannerStepData* pOldBegin = pVec->mpBegin;
     PlannerStepData* pOldEnd = pVec->mpEnd;
@@ -3126,7 +3141,7 @@ void PlannerStepVector::FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount, con
     FUN_00ce0d90(pPos, pOldEnd, pAfterNew);
     if (pOldBegin) {
         if (((int32_t*)pOldBegin)[-1] != 0)
-            operator delete[](pOldBegin);
+            operator_delete_array(pOldBegin);
     }
     (void)pTest;
     pVec->mpEnd = (PlannerStepData*)pTail;
@@ -3176,7 +3191,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
         PlannerGroup_s00ce_4e10* pEnd = pVec->mpEnd;
         uint32_t nTail = (uint32_t)((char*)pVec->mpEnd - (char*)pPos) / 0x18;
         if (nCount < nTail) {
-            CopyPlannerGroups((PlannerGroup_s00ce_3eb0*)(pEnd + nCount * -0x18), (PlannerGroup_s00ce_3eb0*)pEnd, (PlannerGroup_s00ce_3eb0*)pEnd, (PlannerGroup_s00ce_3eb0*)pEnd);
+            FUN_00ce4ca0((char*)pEnd + nCount * -0x18, pEnd, pEnd, pEnd);
             pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pVec->mpEnd + nCount * 0x18);
             FUN_00ce5a40(pPos, (char*)pEnd + nCount * -0x18, pEnd);
             PlannerGroup_s00ce_4e10* pIt = (PlannerGroup_s00ce_4e10*)((char*)pPos + nCount * 0x18);
@@ -3188,7 +3203,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
         } else {
             FUN_00ce4d60(pEnd, nCount - nTail, &value, pPos);
             pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pVec->mpEnd + (nCount - nTail) * 0x18);
-            CopyPlannerGroups((PlannerGroup_s00ce_3eb0*)pPos, (PlannerGroup_s00ce_3eb0*)pPos, (PlannerGroup_s00ce_3eb0*)pEnd, (PlannerGroup_s00ce_3eb0*)pVec->mpEnd);
+            FUN_00ce4ca0(pPos, pPos, pEnd, pVec->mpEnd);
             pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pVec->mpEnd + nTail * 0x18);
             PlannerGroup_s00ce_4e10* pIt = (PlannerGroup_s00ce_4e10*)((char*)pPos + nTail * 0x18);
             for (; pPos != pIt; ++pPos) {
@@ -3200,7 +3215,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
         FUN_00ce0e00((PlannerGroup_s00ce_4e10*)value.mpStepsBegin, (void*)value.mpStepsCapacity);
         if (value.mpStepsBegin) {
             if (((int32_t*)value.mpStepsBegin)[-1] != 0)
-                operator delete[](value.mpStepsBegin);
+                operator_delete_array(value.mpStepsBegin);
         }
         return;
     }
@@ -3214,7 +3229,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
         nRequired = nNewCapacity;
     PlannerGroup_s00ce_4e10* pNew = nullptr;
     if (nRequired != 0)
-        pNew = (PlannerGroup_s00ce_4e10*)operator new[](nRequired * 0x18, "Simulator", 0, 0,
+        pNew = (PlannerGroup_s00ce_4e10*)operator_new(nRequired * 0x18, "Simulator", 0, 0,
                                            kEastlAllocatorFile, 0xd1);
     PlannerGroup_s00ce_4e10* pOldBegin = pVec->mpBegin;
     PlannerGroup_s00ce_4e10* pOldEnd = pVec->mpEnd;
@@ -3226,7 +3241,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
     void* pTail = FUN_00ce4e10(pPos, pOldEnd, pAfterNew);
     FUN_00ce2c10(pPos, pOldEnd, pAfterNew);
     if (pOldBegin)
-        operator delete[](pOldBegin);
+        operator_delete_array(pOldBegin);
     (void)pResult;
     pVec->mpEnd = (PlannerGroup_s00ce_4e10*)pTail;
     pVec->mpBegin = pNew;
@@ -3262,7 +3277,7 @@ void PlannerGroupVector::FUN_00ce5e90(PlannerGroup_s00ce_4e10* pPos, PlannerGrou
         nNewCapacity *= 2;
     }
     if (nNewCapacity != 0)
-        pNew = (PlannerGroup_s00ce_4e10*)operator new[](nNewCapacity * 0x18, "Simulator", 0, 0,
+        pNew = (PlannerGroup_s00ce_4e10*)operator_new(nNewCapacity * 0x18, "Simulator", 0, 0,
                                            kEastlAllocatorFile, 0xd1);
     PlannerGroup_s00ce_4e10* pOldBegin = pVec->mpBegin;
     PlannerGroup_s00ce_4e10* pMid = (PlannerGroup_s00ce_4e10*)FUN_00ce4e10(pOldBegin, pPos, pNew);
@@ -3276,7 +3291,7 @@ void PlannerGroupVector::FUN_00ce5e90(PlannerGroup_s00ce_4e10* pPos, PlannerGrou
     void* pTail = FUN_00ce4e10(pPos, pOldEnd, pMid + 1);
     FUN_00ce2c10(pPos, pOldEnd, pMid + 1);
     if (pVec->mpBegin)
-        operator delete[](pVec->mpBegin);
+        operator_delete_array(pVec->mpBegin);
     pVec->mpEnd = (PlannerGroup_s00ce_4e10*)pTail;
     pVec->mpBegin = pNew;
     pVec->mpCapacity = (PlannerGroup_s00ce_4e10*)((char*)pNew + nNewCapacity * 0x18);

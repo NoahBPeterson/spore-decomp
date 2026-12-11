@@ -115,15 +115,23 @@ extern float g_1485720;                // 0x01485720 (1.0f)
 extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
+extern "C" void __cdecl operator_delete__(void*);                                       // 0xf47380
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
 extern "C" SPRenderer2* __cdecl FUN_0067cad0();                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
+extern "C" MatMgr* __cdecl GetMatMgr();                                                 // 0x67dd70
 extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
+extern "C" void __cdecl FUN_00951d10(void*);                                  // 0x951d10
+extern "C" bool __cdecl Check2DSystemReady(int);                                        // 0x9568c0
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
 extern "C" void* __cdecl LowerBound16(void*, void*, void*, uint8_t);                    // 0xe23ee0
+extern "C" void* __cdecl CopyVec4Range(void* src, void* srcEnd, void* dst);             // 0xc7ea30
+extern "C" void __cdecl CopyBackwardVec4(void* pos, void* last, void* end);             // 0xedba80
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" void __cdecl _ReadWriteBarrier(void);
+extern "C" MapEntry* __cdecl RunInfoCopy(MapEntry* first, MapEntry* last, MapEntry* result); // 0x705250
+PropertyManager* __cdecl GetPropertyManager();                                          // 0x67de30
 extern bool __cdecl GetPropertyAsUint32Array(PropertyList* list, uint32_t id, uint32_t& count, uint32_t*& arr); // 0x6a0840
 void LayerProcDraw(void* a1, void* a2, int a3);                                         // 0x0082e300
 
@@ -158,10 +166,11 @@ struct SPRenderer2 {
     void Draw(void*, void*, unsigned);
     void DrawC(void*, void*, unsigned);
 };
-struct UpdObj { };               // 0x7c4fd0
+struct UpdObj { void Update(); };               // 0x7c4fd0
 struct BlobObj {
     void* mpData[9];
     unsigned Init();                            // 0x962da0
+    void Shutdown();                            // 0x962d10
     bool InitWithTag(void*, int);               // 0x9630e0
     void Reset();                               // 0xc2e4e0
 };
@@ -357,6 +366,7 @@ struct IterCopy {
     void* end;                           // +0x08
     void* f0c, *f10, *f14, *f18, *f1c;   // +0x0c..
     IterCopy* Set(int* src);             // 0x00951dc0
+    bool Next(IterData* out, uint8_t hasPrev); // 0x009528d0
 };
 
 static inline int ToInt(float f) { return (int)f; }
@@ -372,6 +382,7 @@ struct FixedStr16   // eastl::fixed string of 32 wchar_t (0x54 bytes)
 {
     wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc; wchar_t* pool; wchar_t buf[32];
     void assign(const wchar_t* first, const wchar_t* last);   // 0x672750
+    FixedStr16* AssignCStr(const wchar_t* s);                  // 0x8369e0
 };
 struct MemberStr16  // the string at this+0x120 (other fixed allocator instance)
 {
@@ -532,7 +543,7 @@ Chunk* Pool5::Pop5(int, int, int, int, int)
 void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* param)
 {
     (void)dummy;
-    ((SP::cViewer*)g_pField164e8fc)->BeginUpdate();
+    ((UpdObj*)g_pField164e8fc)->Update();
     self->flag0 = (uint8_t)self->mBatchState.Init();
     self->countB = 0;
     self->count = 0;
@@ -544,7 +555,7 @@ void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* 
     if (param->mMaterialID == 0)
         m = 0;
     else
-        m = ((MatMgr*)SP::MaterialManager())->GetMaterial(param->mMaterialID);
+        m = GetMatMgr()->GetMaterial(param->mMaterialID);
     self->mpMaterial = m;
     RenderState* state = (RenderState*)self->mBatchState.mpData[1];
     int h = Handle(1);
@@ -742,7 +753,7 @@ void SPUIShader2D::Process(void* itemv, uint32_t arg)
     bool changed = false;
     if (range.begin != range.end) {
         do {
-            if (!((SkinBuilder*)&range)->FUN_009528d0((SkinOut*)&it, (uint8_t)(count > 0))) {
+            if (!range.Next(&it, (uint8_t)(count > 0))) {
                 Flush();
                 changed = false;
                 continue;
@@ -906,7 +917,7 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
             v = (Vec4*)((char*)v + 0x10);
         if (end)
             end[0] = end[-1];
-        do_copy((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(end - 1), (EA::Text::Typesetter::RunInfo*)end);
+        CopyBackwardVec4(pos, end - 1, end);
         *pos = *v;
         mpEnd = end + 1;
         return;
@@ -917,10 +928,10 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
     Vec4* nbuf = 0;
     if (newcap != 0)
         nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
-    Vec4* p = (Vec4*)FUN_00c7ea30((int*)mpBegin, (int*)pos, (int*)nbuf);
+    Vec4* p = (Vec4*)CopyVec4Range(mpBegin, pos, nbuf);
     if (p)
         *p = val;
-    Vec4* q = (Vec4*)FUN_00c7ea30((int*)pos, (int*)mpEnd, (int*)(p + 0x10));
+    Vec4* q = (Vec4*)CopyVec4Range(pos, mpEnd, (char*)p + 0x10);
     if (mpBegin && mpBegin != mpPool)
         operator delete[](mpBegin);
     mpEnd   = q;
@@ -1109,10 +1120,10 @@ bool Init2DSystem()
         if (p->Init())
             ok = true;
     }
-    SetFontMgr((IFontMgr*)(GetShaderProxy()));
+    FUN_00951d10(GetShaderProxy());
     if (ok) {
         int x = FUN_0067de10();
-        if (InternalInit2DSystem((I2DSystem*)x))
+        if (Check2DSystemReady(x))
             return true;
     }
     return false;
@@ -1126,8 +1137,8 @@ void Shutdown2DSystem()
     FUN_00956a30();
     SPUIShader2D* o = g_pShader2D;
     if (--*(int*)((char*)o + 0xc60) == 0)
-        ((S962d10*)((char*)o + 0xc28))->f();
-    ((S962d10*)GetShaderProxy())->f();
+        ((BlobObj*)((char*)o + 0xc28))->Shutdown();
+    GetShaderProxy()->Shutdown();
     cSPUIShaderProxy* q = g_pShaderProxy;
     if (q) {
         g_pShaderProxy = 0;
@@ -1136,7 +1147,7 @@ void Shutdown2DSystem()
     operator delete[](g_pShader2D);
     g_pShader2D = 0;
     g_bShaderInited = 0;
-    ((S962d10*)g_fixedAlloc)->f();
+    g_fixedAlloc->Shutdown();
 }
 
 // @ 0x0082f930
@@ -1163,7 +1174,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
         MapEntry* f = (MapEntry*)pm->mpBegin;
         MapEntry* l = (MapEntry*)pm->mpEnd;
-        copy_705250((Quad16 const*)l, (Quad16 const*)l, (Quad16*)f);
+        RunInfoCopy(l, l, f);
         pm->mpEnd = (uint32_t*)(l - (l - f));
     }
     Str8 s8;
@@ -1185,18 +1196,18 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         if (count > 0)
         {
             Str16 t;
-            ((RawFixed*)&fs)->AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
-            if (t.c - t.b > 1 && t.b) operator delete[](t.b);
+            fs.AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
+            if (t.c - t.b > 1 && t.b) operator_delete__(t.b);
             if (count > 1)
             {
                 PropertyListPtr list; list.p = 0;
-                PropertyManager* mgr = (PropertyManager*)SP::PropertyManager();
+                PropertyManager* mgr = GetPropertyManager();
                 list.reset();
                 uint32_t h = EA::Hash::FNV1_String8(argv[0], 0x811c9dc5, 1);
                 mgr->GetPropertyList(h, &list.p);
                 if (!list.p)
                 {
-                    mgr = (PropertyManager*)SP::PropertyManager();
+                    mgr = GetPropertyManager();
                     list.reset();
                     h = EA::Hash::FNV1_String16(g_defaultMaterialName, 0x811c9dc5, 1);
                     mgr->GetPropertyList(h, &list.p);
@@ -1280,7 +1291,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         if (StrEqual(*nameStr, g_defaultMaterialName)) self->mMaterialID = 0;
         else self->mMaterialID = EA::Hash::FNV1_String16(nameStr->b, 0x811c9dc5, 1);
     }
-    if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator delete[](fs.b);
-    if (s8.c - s8.b > 1 && s8.b) operator delete[](s8.b);
+    if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator_delete__(fs.b);
+    if (s8.c - s8.b > 1 && s8.b) operator_delete__(s8.b);
     return true;
 }

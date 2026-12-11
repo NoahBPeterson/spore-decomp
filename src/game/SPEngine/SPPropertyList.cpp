@@ -1414,10 +1414,10 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
     if (!(mTempDirectVariant.mFlags & 0x10)) {
       if (mTempDirectVariant.mTypeId == 1) {
         bool b = mDirectProps[key] != 0;
-        ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetChar((char const*)b);
+        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetBool(b);
       } else if (mTempDirectVariant.mTypeId == 9) {
         int v = mDirectProps[key];
-        ((Variant*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetU32((unsigned int const*)v);
+        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetInt(v);
       } else if (mTempDirectVariant.mTypeId == 0xd) {
         float f = ((float*)mDirectProps)[key];
         ((Variant_s0042_7fd0*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat(f);

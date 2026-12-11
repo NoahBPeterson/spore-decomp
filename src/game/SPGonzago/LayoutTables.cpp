@@ -49,6 +49,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/list.h"
 #include "SPGonzago/LayoutTables.h"
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600

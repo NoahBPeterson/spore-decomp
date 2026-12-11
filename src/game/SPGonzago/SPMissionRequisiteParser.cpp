@@ -7,6 +7,7 @@
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);

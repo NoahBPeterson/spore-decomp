@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600

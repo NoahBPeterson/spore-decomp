@@ -19,6 +19,7 @@
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005b7460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();

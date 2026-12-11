@@ -8,6 +8,7 @@
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cMDBoneTransform; }
 struct ComplexityBlock {  // defined in SPEditors/SPAppModeEditorBase.cpp
     int GetEntryCount();  // 0x00572b10

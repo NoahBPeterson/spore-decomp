@@ -208,6 +208,7 @@ struct ShaderCallbackCtx {
 struct Helper {
     void   H70(void*, void*);
     void   Hf0(float, float);
+    void   Hc0(int);
     void   ScreenToWindow(float, float, float*, float*);            // 0x00813040
     void   Hb0();
     float  H70b();
@@ -368,6 +369,8 @@ struct ITextureRef {
     virtual void Release();                                         // +0x04
     virtual void s2();
     virtual void* Cast(uint32_t iid);                               // +0x0c
+    int GetWidth();                                                 // 0x008332a0
+    int GetHeight();                                                // 0x008332d0
 };
 
 struct TextureInfo {
@@ -404,14 +407,21 @@ struct CtxHelper {
     uint32_t mExtra[4];
 
     void InitCtx();                                                 // 0x00833790
+    void DestroyCtx();                                              // 0x00833a80
     char LoadImageResource(void*, int, Key*, int, int);             // 0x00833ba0
 };
 
 struct StdDraw {
+    void  SetImageIcon(int, void*);                                 // 0x00831760
+    void  SetImageIconColor(int, void*);                            // 0x00831380
+    void  GetIconColor(void*, int);                                 // 0x00830d60
     int   GetIconStyle(int);                                        // 0x00830d10
+    void  SetIconStyle(int, int);                                   // 0x008311f0
+    void* GetImageIcon(int);                                        // 0x00830cf0
 };
 
 struct Tooltip {
+    void SetText(void*, UIWindowInterface*, void*);                              // 0x00835ed0
 };
 
 struct IUILayoutHolder {
@@ -775,7 +785,7 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible);
 // @ 0x00804f50
 void UpdateMouseFocus(int v)
 {
-    ((SPUIMainWin*)WMObj())->OnMouse(v);
+    WMObj()->Hc0(v);
 }
 
 // @ 0x00804f80
@@ -1245,9 +1255,9 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
     if (img == 0) return 0;
     img->AddRef();
     int b = arg3;
-    if (b < 0) b = ((RefHolder*)img)->GetC();
+    if (b < 0) b = img->GetWidth();
     int c = arg4;
-    if (c < 0) c = ((RefHolder*)img)->GetE();
+    if (c < 0) c = img->GetHeight();
     ImgHelper* img2Mem = static_cast<ImgHelper*>(operator new[](0x2c, reinterpret_cast<const char*>(&kEmptyAllocTag), 0, 0, 0, 0));
     if (img2Mem == 0) {
         img->Release();
@@ -1301,7 +1311,7 @@ char CreateImageFromResource2(const Key* key, void** out, char flag, int a, int 
             m->RegisterTexture(alloc);
         }
     }
-    ((TexMgr*)&ctx)->Dtor();
+    ctx.DestroyCtx();
     return loaded;
 }
 
@@ -1446,7 +1456,7 @@ void* GetWindowIconImage(UIWindowInterface* w, int index)
     StdDraw* r = static_cast<StdDraw*>(d->Cast(0x53eb526));
     if (r == 0) return 0;
     if (index < 0 || index >= 8) index = 0;
-    return ((SPUIStdDrawable*)r)->GetImageIcon(index);
+    return r->GetImageIcon(index);
 }
 
 // @ 0x008068d0
@@ -1518,9 +1528,9 @@ char SetWindowIconImage(UIWindowInterface* w, int idx, void* img)
     StdDraw* sd = static_cast<StdDraw*>(d->Cast(0x53eb526));
     if (sd == 0) return 0;
     if (idx < 0 || idx >= 8) idx = 0;
-    void* cur = ((SPUIStdDrawable*)sd)->GetImageIcon(idx);
+    void* cur = sd->GetImageIcon(idx);
     if (cur != w) {
-        ((SPUIStdDrawable*)sd)->SetImageIcon(idx, (EA::UTFWin::Image*)img);
+        sd->SetImageIcon(idx, img);
         w->Invalidate();
     }
     return 1;
@@ -1545,7 +1555,7 @@ char SetWindowIconStyles(UIWindowInterface* w, int param2, int param3)
         int cur = sd->GetIconStyle(i);
         if (cur != v) {
             changed = 1;
-            ((SPUIStdDrawable*)((SPUIStdDrawable*)sd))->SetImageIconOffset(i, (float const*)v);
+            sd->SetIconStyle(i, v);
         }
     }
     if (changed) w->Invalidate();
@@ -1613,7 +1623,7 @@ void SetTooltipText(UIWindowInterface* w, void* text)
     if (it == 0) return;
     for (;;) {
         Tooltip* t = static_cast<Tooltip*>(it->Cast(0x3796ce5));
-        if (t != 0) { ((cSPUITooltipWinProc_s0083_56e0*)t)->SetText((wchar_t const*)text, w, 0); return; }
+        if (t != 0) { t->SetText(text, w, 0); return; }
         it = w->GetNextWinProc(it);
         if (it == 0) return;
     }
@@ -1644,9 +1654,9 @@ void OffsetWindowIconColor(UIWindowInterface* w, float delta)
     if (sd == 0) return;
     float color[2];
     for (int i = 0; i < 8; i++) {
-        ((SPUIStdDrawable*)sd)->GetImageIconOffset(color, i);
+        sd->GetIconColor(color, i);
         color[0] = color[0] + delta;
-        ((SPUIStdDrawable*)sd)->SetImageIconOffset(i, (float const*)color);
+        sd->SetImageIconColor(i, color);
     }
 }
 

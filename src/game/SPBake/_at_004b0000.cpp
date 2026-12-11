@@ -7,6 +7,7 @@
 #include <string.h>
 #include <new>
 #include "eastl/allocator.h"
+void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 using eastl::sp_vector_allocator;

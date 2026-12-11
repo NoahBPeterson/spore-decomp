@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cError.h"
+void operator delete[](void*);  // 0x00f47380
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 using EA::ArgScript::cError;

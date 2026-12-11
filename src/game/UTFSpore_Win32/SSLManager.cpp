@@ -18,6 +18,7 @@
 
 #include <intrin.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 
 #pragma intrinsic(strlen, strcmp)
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd, _InterlockedExchange)

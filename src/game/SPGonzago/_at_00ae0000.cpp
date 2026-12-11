@@ -113,7 +113,10 @@ public:
     hkRigidMotion* m_motion;                        // +0x58
     void setPosition(const hkVector4_s00ae_f610& pos);                       // 0x01087820
     void setRotation(const void* rot);                                       // 0x01087840
+    void activate();                                                         // 0x01088AE0
     void setMotionType(int motionType, int activation, int collisionUpdate); // 0x01087520
+    void addCollisionListener(void* listener);                    // 0x01088C90
+    void removeCollisionListener(void* listener);                 // 0x01088A70
     void addReference();                                          // 0x01082590
     void removeReference();                                       // 0x0109AE60
 };
@@ -193,6 +196,7 @@ public:
 
     void Construct();                                             // 0x00AF9B50
     void Destroy();                                               // 0x00AF9CA0
+    void FUN_00af8a10(int a, float f);                            // 0x00AF8A10
     void AddId(unsigned int id);                                  // 0x00AF9AC0
     void RemoveId(unsigned int id);                               // 0x00AF9B00
 };
@@ -324,7 +328,7 @@ void* cDebugBehavior::GetOwner()
 // @ 0x00aef2f0
 void cDebugBehavior::ReleaseOwner()
 {    if (((hkRigidBody_s00ae_f610*)mpOwnerRef)->m_field08 != 0) {
-        ((hkEntity_s0108_8960*)mpOwnerRef)->removeCollisionListener((hkCollisionListener*)((uint8_t*)this + 0x58));
+        ((hkRigidBody_s00ae_f610*)mpOwnerRef)->removeCollisionListener((uint8_t*)this + 0x58);
         bool bFlag;
         ((hkWorld_s00ae_f610*)mpOwner)->removeEntity(&bFlag, (hkRigidBody_s00ae_f610*)mpOwnerRef);
     }
@@ -339,7 +343,7 @@ void cDebugBehavior::UpdateTransform()
         ((hkRigidBody_s00ae_f610*)mpOwnerRef)->setPosition(*(hkVector4_s00ae_f610*)&mTarget);
         ((hkRigidBody_s00ae_f610*)mpOwnerRef)->setRotation(&mTransform);
         hkRigidBody_s00ae_f610* pBody = (hkRigidBody_s00ae_f610*)mpOwnerRef;
-        ((hkEntity_s0108_8960*)pBody)->activate();
+        pBody->activate();
         ((void(__thiscall*)(void*, void*))((void**)*(void***)pBody->m_motion)[0x58 / 4])(pBody->m_motion, &mVelocity);
         ((hkRigidBody_s00ae_f610*)mpOwnerRef)->setMotionType(1, 1, 0);
     }
@@ -463,7 +467,7 @@ void SP::cHavokLocomotiveController::FUN_00aef690(char b)
 // @ 0x00aef6b0
 void SP::cHavokLocomotiveController::FUN_00aef6b0(int a, float f)
 {
-    ((cContactProxy*)&m_entityListener)->Update(a, f);
+    m_entityListener.FUN_00af8a10(a, f);
     ((cDebugBehavior*)this)->Update();
     ((cDebugBehavior*)this)->UpdateTransform();
 }
@@ -472,7 +476,7 @@ void SP::cHavokLocomotiveController::FUN_00aef6b0(int a, float f)
 void SP::cHavokLocomotiveController::AddToWorld()
 {
     m_world->addEntity(m_body, 1);
-    ((hkEntity_s0108_8960*)m_body)->addCollisionListener((hkCollisionListener*)&m_listener);
+    m_body->addCollisionListener(&m_listener);
     FUN_00aef330();
 
     int local[2];
@@ -494,7 +498,7 @@ void SP::cHavokLocomotiveController::SetEnabled(bool enabled)
 {
     if (m_world) {
         if (m_entityListener.m0 && !enabled) {
-            ((hkEntity_s0108_8960*)m_body)->removeCollisionListener((hkCollisionListener*)&m_listener);
+            m_body->removeCollisionListener(&m_listener);
             m_world->removeEntity(m_body);
         } else if (!m_entityListener.m0 && enabled) {
             AddToWorld();

@@ -9,6 +9,7 @@ namespace EA { namespace Gimex { class Importer; } }
 #include <string.h>
 #include <wchar.h>
 #include <stdlib.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s0087bdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 __declspec(noinline) bool __stdcall gfree(void* p);

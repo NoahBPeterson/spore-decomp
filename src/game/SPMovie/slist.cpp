@@ -12,6 +12,7 @@ extern "C" char g_1491fb8[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(__rdtsc)
 
 // ---- items of slice s00fcb210 begin (TODO(rewrite): local stubs, replace by canonical classes)

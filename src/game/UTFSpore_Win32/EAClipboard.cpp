@@ -13,6 +13,7 @@
 extern unsigned g_timeClip;                                // 0x143e3a0
 #include <intrin.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void reserve(unsigned int);  // 0x0042e610
 };

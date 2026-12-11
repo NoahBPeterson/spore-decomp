@@ -20,6 +20,7 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cViewer.h"
 #include <math.h>
 #include <stdlib.h>
+void operator delete[](void*);  // 0x00f47380
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };

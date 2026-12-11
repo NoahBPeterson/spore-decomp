@@ -10,6 +10,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl strcmp(const char*, const char*);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned);
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct ResourceRequest;
 struct ResourceProvider {  // defined in UTFSpore_Win32/ResourceProvider.cpp
     void FinishRequest(ResourceRequest*, int);  // 0x008ffb40

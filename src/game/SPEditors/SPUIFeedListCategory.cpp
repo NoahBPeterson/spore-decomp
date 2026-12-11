@@ -184,7 +184,7 @@ struct WindowManager {
 };
 struct D4Obj {
 };
-struct FeedD4 { char pad0[9]; bool f9; bool fa; }; // 0x008294c0 thiscall
+struct FeedD4 { char pad0[9]; bool f9; bool fa; void FUN_008294c0(void* p, int v); }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
 struct PredObj { bool FUN_00a98020(); };
 void* __cdecl FUN_005c2570(void* p);                          // 0x005c2570 interface_cast
@@ -526,7 +526,7 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
 void cSPUIFeedListCategory::Shutdown()
 {
     if (md4) {
-        ((Handler*)md4)->Reset();
+        ((D4Obj*)md4)->FUN_00829d30();
         void* p = md4;
         if (p) { md4 = 0; ((cSPUILayout*)p)->Release(); }
     }
@@ -577,7 +577,7 @@ void cSPUIFeedListCategory::FUN_00664390(float a, float b, float c, float d)
 {
     FeedD4* d4 = (FeedD4*)md4;
     if (d4 && (d4->f9 || d4->fa)) {
-        ((cPropLayout*)d4)->SetRect2((Rect const*)(this + 0x48), 1);
+        d4->FUN_008294c0((char*)this + 0x48, 1);
     } else if (m74) {
         float r[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         m74->SetArea(r);
@@ -1092,7 +1092,7 @@ void ReloadCallback(CFull* self, void* layout, char reload)
     if (self->m80) ((FnV1p)((VObj*)self->m80)->vt[66])(self->m80, (char*)self + 4);
     if (self->m84) ((FnV1p)((VObj*)self->m80)->vt[66])(self->m80, (char*)self + 4);
     if (self->md4) {
-      ((Handler*)self->md4)->Reset();
+      ((D4Obj*)self->md4)->FUN_00829d30();
       void** p = &self->md4;
       if (*p) { *p = 0; ((FnV1)((VObj*)*p)->vt[2])(*p); }
     }

@@ -549,7 +549,7 @@ IRef*** __cdecl UninitCopyRefs5(IRef*** res, IRef** first, IRef** last, IRef** d
 // ---- items of slice s00829bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_sfvBase0Vtbl;    // 0x13eb938
 extern char g_sfvBase1Vtbl;    // 0x13ec458
-extern const float kRotEps;    // 0x1419f4c
+static const float kRotEps = 1.5258789e-05f;    // 0x1419f4c
 extern const float kDeg2Rad;   // 0x1419f1c
 struct Rect_s0082_9bc0 { float left, top, right, bottom; };
 struct ObjT1 {

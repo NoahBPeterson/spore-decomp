@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class StackAllocator; } }
 void* AllocBlock(unsigned int, EA::Allocator::StackAllocator*);  // 0x008e2540
 

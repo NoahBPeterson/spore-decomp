@@ -787,10 +787,10 @@ namespace SP {
 extern float g_StopRadiusCap;            // 0x01582bd0
 }
 namespace SP {
-extern float g_MaxRayLength;             // 0x013ec5b4 (1000.0)
+static const float g_MaxRayLength = 1000.0f;             // 0x013ec5b4 (1000.0)
 }
 namespace SP {
-extern float g_StepLength;               // 0x01486114 (2.5)
+static const float g_StepLength = 2.5f;               // 0x01486114 (2.5)
 }
 namespace SP {
 extern float g_HalfFactor;               // 0x01471064 (0.5)

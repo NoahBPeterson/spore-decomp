@@ -11,6 +11,7 @@
 #include "EA/XHTML/DOM/Document.h"
 #include <intrin.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 struct WinXHTMLRetail {  // defined in UTFSpore_Win32/winxhtml.cpp
     void SetDefaultCursor(int);  // 0x00992e60
     void SetLinkCursor(int);  // 0x00992ea0

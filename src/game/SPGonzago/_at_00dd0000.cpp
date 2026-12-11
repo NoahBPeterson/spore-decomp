@@ -26,7 +26,7 @@ extern "C" char g_147cc88[];
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyString16[];                            // 0x01667bac
-extern float gMinusOneFloat;                                        // 0x013eb1bc = -1.0f
+static const float gMinusOneFloat = -1.0f;                                        // 0x013eb1bc = -1.0f
 #include <math.h>
 #include <new>
 #include "EA/Stopwatch.h"
@@ -441,7 +441,7 @@ public:
 };
 void __fastcall TimelineSporepediaCardData_Ctor(void* pThis);        // 0x00642100 (ecx=this)
 void __fastcall TimelineSporepediaCardData_Dtor(void* pThis);        // 0x00642190 (ecx=this)
-extern float gMinusOneFloat;                                        // 0x013eb1bc = -1.0f
+// 0x013eb1bc = -1.0f
 struct cVGO_PredView {
     PV2 PV
     virtual void* PredSlot3();

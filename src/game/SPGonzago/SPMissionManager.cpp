@@ -50,7 +50,9 @@ struct COps
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
     i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
+    void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     void FUN_00695b40(void* a, void* b, void* c); // 0x00695b40
+    void FUN_00c47d80();                   // 0x00c47d80
     void FUN_007c3c10();                   // 0x007c3c10
     void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
     void FUN_00bb1080();                   // 0x00bb1080
@@ -156,6 +158,8 @@ public:
     virtual bool  v24(uint32_t nKey, void** ppOut);     // +0x24
     uint8_t  mPad04[0xe];                   // +0x04
     uint16_t mnType12;                      // +0x12
+    uint32_t* GetUInt();                    // 0x0041ea00
+    float*    GetFloat();                   // 0x0041ea70
 };
 class cIPropertyManager {
 public:
@@ -207,9 +211,13 @@ public:
     virtual bool  v78();                    // +0x78
     uint8_t  mData04[0x178];                // +0x004
     uint32_t mn17c;                         // +0x17c
+    void SetMissionID(uint32_t nID);        // 0x00c470f0
+    void FUN_00c47140(uint32_t nArg);       // 0x00c47140
+    void FUN_00c45d30(uint32_t nArg);       // 0x00c45d30
     void FUN_00febb50(uint32_t nArg);       // 0x00febb50
     void FUN_00c47b10(uint32_t nArg);       // 0x00c47b10
     bool IsVisibleInUI();                   // 0x00c45340
+    void TriggerUIUpdate();                 // 0x00c47d80
 };
 class cGonzagoSimulator {
 public:
@@ -303,6 +311,7 @@ public:
     uint32_t  mn14;             // +0x14
     cMapIter Find(const uint32_t& rKey);                // 0x00e5c780
     void     Erase(const uint32_t& rKey);               // 0x00b2b5b0
+    void     NukeSubtree(void* pRoot);                  // 0x009a9600
 };
 struct tMissionSlotVec {
     cSPMission** mpBegin;       // +0x00
@@ -917,7 +926,7 @@ struct cGameNounManager_s00fe_e3d0 {
     MissionList* GetGameDataVector(unsigned a, unsigned b, unsigned c, unsigned d, int e); // 0x00b21340
     char* GetCurrentTerrainSphere();                                            // 0x00f67d90
 };
-struct RelMgr     { };   // 0x00d00a10
+struct RelMgr     { float calc(unsigned a, unsigned b, int c); };   // 0x00d00a10
 struct RelTuning  { float get(); };                                 // 0x01040860
 struct StarMgr    { void  PickRandomAsset(void** out, int flag); }; // 0x00bb7940
 struct InsertVec  { char  FUN_00fe4180(unsigned key); };            // 0x00fe4180
@@ -1069,7 +1078,7 @@ template <class B> struct VPad<0, B> : B {};
 struct IHTTPRequest {
     virtual void FUN_00(int);                            // +0x00 (slot 0)
 };
-void* __cdecl MakeRequisiteParser();
+void* __cdecl FUN_00fef670();
 void  __cdecl FUN_00fef6b0();
 IHTTPRequest* sHttpRequest;                               // HTTPRequest singleton
 void*         gMissionManagerInstance;                   // SP::cSPMissionManager::sInstance
@@ -1103,6 +1112,7 @@ struct cSPMission_s00fe_f140 : IVM10 {
     u32 mField_17c;                                      // +0x17c
 
     cSourcePlanet* GetSourcePlanet();                    // 0x00c45ce0 (ret 0)
+    void           SetState(int);                        // 0x00c47cc0 (ret 4)
     u32            GetMissionID();                       // 0x01030e10 (ret 0)
 };
 struct cSourcePlanet {
@@ -1298,7 +1308,7 @@ void SP::cSPMissionManager::RemoveNewMissionAvailableEventLog()
     i32 id = MOPS(FUN_00b3d3e0())->FUN_00dd5d80(0xe737105a, 0);
     if (id != 0)
     {
-        ((cSPUIEventLog_s00dd_6a70*)MOPS(FUN_00b3d3e0()))->RemoveEvent(id, 0);
+        MOPS(FUN_00b3d3e0())->FUN_00dd6d10(id, 0);
     }
 }
 
@@ -1469,9 +1479,9 @@ void SP::cSPMissionManager::FUN_00febeb0(void* mission)
     {
         AssignTrackedRef_febeb0(mTrackedMission, mission);
         if (old != 0)
-            ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(old)))->TriggerUIUpdate();
+            MOPS(old)->FUN_00c47d80();
         if (mTrackedMission != 0)
-            ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(mTrackedMission)))->TriggerUIUpdate();
+            MOPS(mTrackedMission)->FUN_00c47d80();
         mMissionTimer = 0;
     }
 }
@@ -1484,9 +1494,9 @@ void SP::cSPMissionManager::FUN_00febf20(void* mission)
     {
         AssignTrackedRef_febeb0(mMostRecentMission, mission);
         if (old != 0)
-            ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(old)))->TriggerUIUpdate();
+            MOPS(old)->FUN_00c47d80();
         if (mMostRecentMission != 0)
-            ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(mMostRecentMission)))->TriggerUIUpdate();
+            MOPS(mMostRecentMission)->FUN_00c47d80();
     }
 }
 
@@ -1575,10 +1585,10 @@ void SP::cSPMissionManager::FUN_00fec430(i32 delta)
             {
                 mTrackedMission = 0;
                 (*(void (__thiscall**)(void*))((char*)vtbl(p) + 4))(p);
-                ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(p)))->TriggerUIUpdate();
+                MOPS(p)->FUN_00c47d80();
             }
             if (mTrackedMission != 0)
-                ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(mTrackedMission)))->TriggerUIUpdate();
+                MOPS(mTrackedMission)->FUN_00c47d80();
             mMissionTimer = 0;
         }
     }
@@ -1593,10 +1603,10 @@ void SP::cSPMissionManager::FUN_00fec430(i32 delta)
             {
                 mTrackedMission = 0;
                 (*(void (__thiscall**)(void*))((char*)vtbl(q) + 4))(q);
-                ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(q)))->TriggerUIUpdate();
+                MOPS(q)->FUN_00c47d80();
             }
             if (mTrackedMission != 0)
-                ((cSPMission_s00c4_7a10*)((cSPMission_s00c4_7a10*)MOPS(mTrackedMission)))->TriggerUIUpdate();
+                MOPS(mTrackedMission)->FUN_00c47d80();
             mMissionTimer = 0;
         }
     }
@@ -1693,9 +1703,9 @@ cSPMission* cSPMissionManager_s00fe_c590::CreateMissionFromID(uint32_t nMissionI
     }
 
     if (pMission != 0) {
-        ((SP::cSPMission_s00c4_6ab0*)pMission)->SetMissionID(nMissionID);
-        ((SP::cSPMission_s00c4_6ab0*)pMission)->FUN_00c47140(nArg2);
-        ((cSPMission_s00c4_5860*)pMission)->SetOwnerEmpire((cEntity*)nArg3);
+        pMission->SetMissionID(nMissionID);
+        pMission->FUN_00c47140(nArg2);
+        pMission->FUN_00c45d30(nArg3);
         pMission->FUN_00febb50(nArg4);
         if (pMission->v78() == 0) {
             pMgr->RemoveNoun(pMission);
@@ -1763,9 +1773,9 @@ bool cSPMissionManager_s00fe_c590::FUN_00fec960(cSPMission* pMission)
                 cSPMission* pOld2 = mpC0;
                 AssignTrackedRef_fec960(mpC0, 0);
                 if (pOld2 != 0)
-                    ((cSPMission_s00c4_7a10*)pOld2)->TriggerUIUpdate();
+                    pOld2->TriggerUIUpdate();
                 if (mpC0 != 0)
-                    ((cSPMission_s00c4_7a10*)mpC0)->TriggerUIUpdate();
+                    mpC0->TriggerUIUpdate();
                 mnBC = 0;
             }
         }
@@ -1976,7 +1986,7 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
     if (mpProp78 != 0)
         mpProp78->Release();
     cRbtreeUint& feedback = mFeedbackMap;
-    ((WorldMapStorage*)&feedback)->DoNukeSubtree((eastl::rbtree_node_base*)feedback.mpRoot);
+    feedback.NukeSubtree(feedback.mpRoot);
     mRecVec48.FUN_00fecc40(mRecVec48.mpBegin, mRecVec48.mpEnd);
     if (mRecVec48.mpBegin != 0 && *((int32_t*)mRecVec48.mpBegin - 1) != 0)
         operator delete[](mRecVec48.mpBegin);
@@ -2029,28 +2039,28 @@ void cSPMissionManager_s00fe_c590::CacheProperties()
     if (mpProp7c != 0) {
         cProperty* pOut;
         if (mpProp7c->v24(0x14d805b0, (void**)&pOut) && pOut->mnType12 == 0xa)
-            mnE0 = *((EA::Variant*)pOut)->GetUint32();
+            mnE0 = *pOut->GetUInt();
     }
 
     float fValue = 0.0f;
     if (mpProp7c != 0) {
         cProperty* pOut;
         if (mpProp7c->v24(0x14d805b1, (void**)&pOut) && pOut->mnType12 == 0xd)
-            fValue = *((EA::Variant*)pOut)->GetFloat();
+            fValue = *pOut->GetFloat();
     }
     mnE4 = (uint32_t)X87RoundToInt64(fValue * g_k1000);
 
     if (mpProp7c != 0) {
         cProperty* pOut;
         if (mpProp7c->v24(0x14d805b2, (void**)&pOut) && pOut->mnType12 == 0xd)
-            fValue = *((EA::Variant*)pOut)->GetFloat();
+            fValue = *pOut->GetFloat();
     }
     mnE8 = (uint32_t)X87RoundToInt64(fValue * g_k1000);
 
     if (mpProp7c != 0) {
         cProperty* pOut;
         if (mpProp7c->v24(0x14d805b5, (void**)&pOut) && pOut->mnType12 == 0xa)
-            mnEC = *((EA::Variant*)pOut)->GetUint32();
+            mnEC = *pOut->GetUInt();
     }
 
     SP::GetPropertyAsKey((SP::cPropertyList const*)mpProp7c, 0x14d805b6, (EA::ResourceMan::Key*)&mKeyF0);
@@ -3374,33 +3384,33 @@ void cSPMissionManager_s00fe_f140::OnTick(void* param2, void* param3)
                 break;
             case 2:
                 m->FUN_88();
-                ((cSPMission_s00c4_7a10*)m)->SetState(3);
+                m->SetState(3);
                 break;
             case 3: {
                 int r = m->FUN_7c(param2);
                 if (r != 3)
-                    ((cSPMission_s00c4_7a10*)m)->SetState(r);
+                    m->SetState(r);
             } break;
             case 4:
                 break;
             case 5:
                 m->FUN_94();
                 if (m->mField_17c != 0)
-                    ((cSPMission_s00c4_7a10*)m)->SetState(9);
+                    m->SetState(9);
                 else
-                    ((cSPMission_s00c4_7a10*)m)->SetState(1);
+                    m->SetState(1);
                 break;
             case 6:
                 m->FUN_98();
-                ((cSPMission_s00c4_7a10*)m)->SetState(1);
+                m->SetState(1);
                 break;
             case 7:
                 m->FUN_90();
-                ((cSPMission_s00c4_7a10*)m)->SetState(1);
+                m->SetState(1);
                 break;
             case 8:
                 m->FUN_8c();
-                ((cSPMission_s00c4_7a10*)m)->SetState(1);
+                m->SetState(1);
                 break;
             }
         } while (prev != m->FUN_60());
@@ -3425,7 +3435,7 @@ void cSPMissionManager_s00fe_f140::ShutdownForGame()
 {
     cSimTicker_s00fe_f140* t = (cSimTicker_s00fe_f140*)SP::SimTicker();
     t->FUN_54(this);
-    ((cSerializerUser*)MakeRequisiteParser())->SetSerializer();
+    ((cSerializerUser*)FUN_00fef670())->SetSerializer();
     FUN_00fef6b0();
     mReq_20.FUN_00fef570(mReq_20.mpBegin, mReq_20.mpEnd);
     mReq_34.FUN_00fef570(mReq_34.mpBegin, mReq_34.mpEnd);
@@ -3444,7 +3454,7 @@ void cSPMissionManager_s00fe_f140::ShutdownForGame()
 }
 
 // @ 0x00fef670
-void* MakeRequisiteParser()
+void* FUN_00fef670()
 {
     if (sHttpRequest == 0) {
         void* p = operator new[](4, "Simulator", 0, 0, 0, 0);

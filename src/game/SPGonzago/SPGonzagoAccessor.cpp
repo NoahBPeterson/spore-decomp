@@ -326,6 +326,7 @@ inline bool IsNormalOrZero(float f)
     return (bits & 0x7fffffffu) == 0 || ((bits - 0x00800000u) & 0x7f800000u) < 0x7f000000u;
 }
 struct C7C;
+C7C* __cdecl FUN_00b3d3c0();                  // 0x00b3d3c0
 SP::cRelationshipManager* __cdecl FUN_010212f0();   // 0x010212f0
 // The object behind SP::cCollidable::pObject, as the methods below read it.
 struct SP::cCollidable::Object {
@@ -468,7 +469,7 @@ void* SP::cCollidable::M_d6a0()
         return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 2:
-        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c480(pObject);
+        return FUN_00b3d3c0()->f480(pObject);
     }
     return 0;
 }

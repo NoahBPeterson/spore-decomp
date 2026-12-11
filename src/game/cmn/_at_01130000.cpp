@@ -41,7 +41,7 @@ extern void*   g_parseFn;                 // 0x016e7c74  install-once parse call
 extern int*    g_voiceList;               // 0x016e6268  head of active-voice list
 extern int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
-extern const float kChanDefault;          // 0x014a7db0
+static const float kChanDefault = -1000000.0f;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
 extern int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0
@@ -81,7 +81,7 @@ extern SndTrack* g_tracks;                // 0x016e7c78  pointer to the track ar
 extern int*    g_voiceList;               // 0x016e6268  head of active-voice list
 extern int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
-extern const float kChanDefault;          // 0x014a7db0
+// 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
 extern int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0

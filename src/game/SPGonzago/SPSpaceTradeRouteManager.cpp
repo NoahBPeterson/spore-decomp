@@ -26,6 +26,7 @@ extern "C" char g_1499a30[];
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
@@ -750,6 +751,46 @@ void FUN_00694fc0();
 void FUN_00ac88f0();
 void FUN_00acbb80();
 void FUN_00b1fbf0();
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Shared0_00675ca0();
+void Shared1_00b1fbf0();
+void Row0_00694f00();
+void Row0_00693090();
+void Row0_00572840();
+void Row0_00572810();
+void Row1_00694f00();
+void Row1_00693090();
+void Row1_00572840();
+void Row1_00572810();
+void Row2_00694f00();
+void Row2_00693090();
+void Row2_00572840();
+void Row2_00572810();
+void Row3_00694f00();
+void Row3_00693090();
+void Row3_00572840();
+void Row3_00572810();
+void Row4_00694f00();
+void Row4_00693090();
+void Row4_00572840();
+void Row4_00572810();
+void Row5_00694f00();
+void Row5_00693090();
+void Row5_00572840();
+void Row5_00572810();
+void Shared2_00acbb80();
+void Shared3_00b1fbf0();
+void Row6_00694fc0();
+void Row6_006930b0();
+void Row6_00ac88f0();
+void Row6_00572810();
+void Row7_00694fc0();
+void Row7_006930b0();
+void Row7_00ac88f0();
+void Row7_00572810();
+
 // @ 0x013a5c20
 void FUN_013a5c20(void)
 {
@@ -760,12 +801,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row0_00572810;
+    rec.mpFn28     = (void*)&Row0_00572840;
+    rec.mpFn2c     = (void*)&Row0_00693090;
+    rec.mpFn30     = (void*)&Row0_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 4;
     g_t15b7dc0[0] = rec;
 
@@ -774,12 +815,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row1_00572810;
+    rec.mpFn28     = (void*)&Row1_00572840;
+    rec.mpFn2c     = (void*)&Row1_00693090;
+    rec.mpFn30     = (void*)&Row1_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 8;
     g_t15b7dc0[1] = rec;
 
@@ -788,12 +829,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row2_00572810;
+    rec.mpFn28     = (void*)&Row2_00572840;
+    rec.mpFn2c     = (void*)&Row2_00693090;
+    rec.mpFn30     = (void*)&Row2_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 0xc;
     g_t15b7dc0[2] = rec;
 
@@ -802,12 +843,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row3_00572810;
+    rec.mpFn28     = (void*)&Row3_00572840;
+    rec.mpFn2c     = (void*)&Row3_00693090;
+    rec.mpFn30     = (void*)&Row3_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 0x10;
     g_t15b7dc0[3] = rec;
 
@@ -816,12 +857,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row4_00572810;
+    rec.mpFn28     = (void*)&Row4_00572840;
+    rec.mpFn2c     = (void*)&Row4_00693090;
+    rec.mpFn30     = (void*)&Row4_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 0x1c;
     g_t15b7dc0[4] = rec;
 
@@ -830,12 +871,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row5_00572810;
+    rec.mpFn28     = (void*)&Row5_00572840;
+    rec.mpFn2c     = (void*)&Row5_00693090;
+    rec.mpFn30     = (void*)&Row5_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 0x20;
     g_t15b7dc0[5] = rec;
 
@@ -844,12 +885,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00ac88f0;
-    rec.mpFn2c     = (void*)&FUN_006930b0;
-    rec.mpFn30     = (void*)&FUN_00694fc0;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00acbb80;
+    rec.mpFn24     = (void*)&Row6_00572810;
+    rec.mpFn28     = (void*)&Row6_00ac88f0;
+    rec.mpFn2c     = (void*)&Row6_006930b0;
+    rec.mpFn30     = (void*)&Row6_00694fc0;
+    rec.mpFn34     = (void*)&Shared3_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared2_00acbb80;
     rec.mFieldOfs  = 0x14;
     g_t15b7dc0[6] = rec;
 
@@ -858,12 +899,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00ac88f0;
-    rec.mpFn2c     = (void*)&FUN_006930b0;
-    rec.mpFn30     = (void*)&FUN_00694fc0;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00acbb80;
+    rec.mpFn24     = (void*)&Row7_00572810;
+    rec.mpFn28     = (void*)&Row7_00ac88f0;
+    rec.mpFn2c     = (void*)&Row7_006930b0;
+    rec.mpFn30     = (void*)&Row7_00694fc0;
+    rec.mpFn34     = (void*)&Shared3_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared2_00acbb80;
     rec.mFieldOfs  = 0x24;
     g_t15b7dc0[7] = rec;
 }

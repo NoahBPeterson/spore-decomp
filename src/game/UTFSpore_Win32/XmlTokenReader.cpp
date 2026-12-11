@@ -10,6 +10,7 @@
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
+void operator delete[](void*);  // 0x00f47380
 struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
 };

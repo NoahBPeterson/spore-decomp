@@ -16,6 +16,7 @@
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/COM/AutoRefCount.h"
+void operator delete[](void*);  // 0x00f47380
 struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp
     bool FindHeaderByField(int, void*, int);  // 0x009420e0
 };

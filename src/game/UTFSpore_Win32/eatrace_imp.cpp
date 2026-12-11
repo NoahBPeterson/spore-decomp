@@ -31,6 +31,7 @@ extern unsigned g_timeout_143dffc;
 #include <time.h>
 #include <new>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -352,7 +353,6 @@ struct HelperTablePtr {
 }
 namespace EA {
 namespace Trace {
-extern const float g_01485720;
 }
 }
 namespace EA {
@@ -758,7 +758,7 @@ namespace EA { namespace Trace {
 TempTraceHelperMap_s0092_5770* TempTraceHelperMap_s0092_5770::Init()
 {
     mMutex.Init(0, true);
-    ht.mMaxLoad = g_01485720;
+    ht.mMaxLoad = 1.0f;
     ht.mGrowth = g_01470f1c;
     ht.mNextResize = 0;
     ht.mBucketCount = 1;

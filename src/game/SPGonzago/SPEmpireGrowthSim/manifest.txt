@@ -11,3 +11,4 @@
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ??0BehaviorRule@@QAE@XZ  00fea960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?Execute@BehaviorRule@@UAEXPAX@Z  00feaa70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?erase@RuleVector@@QAEPAURule@@PAU2@0@Z  00fea240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?init_15b47b8@@YAXXZ  01396440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
