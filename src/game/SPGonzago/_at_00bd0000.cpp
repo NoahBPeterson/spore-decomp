@@ -526,7 +526,7 @@ struct cVarListSerializer_s00bd_5ea0 {
   int  GetFields(void* out);                             // 0x00695960
 };
 void  __fastcall FUN_00ac0520(void* p);                      // 0x00ac0520
-extern "C" void  __fastcall F8a420(void* p) throw(...);                      // 0x00c8a420
+extern "C" void  __fastcall FUN_00c8a420(void* p) throw(...);                      // 0x00c8a420
 void  __fastcall FUN_00b184c0(void* p);                      // 0x00b184c0
 void  __cdecl FUN_00f924e0_hack(float v);                    // 0x00f924e0
 void  __cdecl FUN_00c0b9d0_hack(float v);                    // 0x00c0b9d0
@@ -1217,7 +1217,7 @@ void __fastcall cCheatObject_Dtor(cCheatObject* self)
     ((void(__thiscall*)(IRef*))VT(p, 4))(p);
   }
   FUN_00ac0520(it);
-  F8a420(sp);
+  FUN_00c8a420(sp);
   FUN_00b184c0(self);
 }
 

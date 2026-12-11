@@ -40,7 +40,7 @@ namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
-void __stdcall F8e720(int);  // 0x00c8e720
+void __stdcall FUN_00c8e720(int);  // 0x00c8e720
 namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695080
@@ -1159,7 +1159,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
             // The hut is still standing: log the hit and let the citizens react.
             if (nSource != -1)
             {
-                F8e720(nSource);
+                FUN_00c8e720(nSource);
                 const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf04u, 1.0f);
                 ((cRelationshipManager*)SP::RelationshipManager())
                     ->RecordEvent(nEvent, nSource, 0x530cf04u, 1.0f);

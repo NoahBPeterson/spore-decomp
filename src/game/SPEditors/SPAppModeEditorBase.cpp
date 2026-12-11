@@ -317,7 +317,7 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
-    void A49ce0();  // 0x00449ce0
+    void FUN_00449ce0();  // 0x00449ce0
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -12367,7 +12367,7 @@ bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0058_2250* bloc
                     v = 0.0f;
                 if (state->mValue != v) {
                     ((SP::cSPEditorBlock_s0043_bbc0*)block)->F_43c450((SP::cSPEditorHandleDeform_s0043_bbc0*)state, v, 0, 1);
-                    ((cSPEditorBlock_s0044_8fa0*)block)->A49ce0();
+                    ((cSPEditorBlock_s0044_8fa0*)block)->FUN_00449ce0();
                 }
                 soundValue = state->mValue;
             }

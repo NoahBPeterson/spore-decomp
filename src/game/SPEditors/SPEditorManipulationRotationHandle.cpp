@@ -22,7 +22,7 @@ struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
     V_0066aec0* init(unsigned int, int);  // 0x0066aec0
 };
 struct Blk_s0044_9ed0 {  // defined in SPBake/SPEditorBlock.cpp
-    int A4aa10(int);  // 0x0044aa10
+    int FUN_0044aa10(int);  // 0x0044aa10
 };
 struct Blk_s0044_bcf0 {  // defined in SPBake/SPEditorBlock.cpp
     void C0e0(int&, int&, int&);  // 0x0044c0e0
@@ -1213,7 +1213,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             else if (ringAxis == 0x3bc16bcd)
                 ringIndex = 1;
         }
-        mRotationHandle = ((cSPEditorHandle_s005b_5a30*)((::Blk_s0044_9ed0*)mBlock)->A4aa10(ringIndex));
+        mRotationHandle = ((cSPEditorHandle_s005b_5a30*)((::Blk_s0044_9ed0*)mBlock)->FUN_0044aa10(ringIndex));
         mRotationHandle->SetState(2, 0);
     }
     ((RotationHandle_s005b_5110*)this)->Update(mX, mY);

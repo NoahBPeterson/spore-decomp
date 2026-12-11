@@ -463,7 +463,7 @@ struct cNestView_s00e8_e0d0 : cSpatialObjectView_s00e8_e0d0 {
 };
 void* __stdcall GonzagoModelWorld(void* pModel);                                    // 0xb3d520
 cEffect* __cdecl CreateEffectById(uint32_t effectID, uint32_t b);                 // 0xc8ad30
-extern "C" void __cdecl F89d60(uint32_t effectID, int a) throw(...);                         // 0xc89d60
+extern "C" void __cdecl FUN_00c89d60(uint32_t effectID, int a) throw(...);                         // 0xc89d60
 void __cdecl FinishEffect(uint32_t effectID);                                     // 0xc8aa60
 bool __cdecl IsInteractionMode();                                                 // 0xc6a020
 void __cdecl SetOtherState(int value, int a);                                     // 0xb3d310
@@ -687,9 +687,9 @@ void __thiscall cEggView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
         transform.mOrientationMask += 2;
 
         if (SP::GetCurrentGameMode() == SP::kCreatureMode && pOwner->IsHighlighted()) {
-            F89d60(mEffectA, 0);
+            FUN_00c89d60(mEffectA, 0);
         }
-        F89d60(mEffectA, 1);
+        FUN_00c89d60(mEffectA, 1);
 
         transform.mScale = pOwner->GetScale();
         transform.mOrientationMask += 1;
@@ -700,10 +700,10 @@ void __thiscall cEggView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
     }
 
     if (pObject->mpToolData == 0 || !IsInteractionMode()) {
-        F89d60(mEffectA, 1);
+        FUN_00c89d60(mEffectA, 1);
         mEffectA = 0;
     } else if (!pObject->mbEffectPending) {
-        F89d60(mEffectA, 1);
+        FUN_00c89d60(mEffectA, 1);
     } else {
         pObject->mbEffectPending = false;
         switch (pObject->mEffectKind) {

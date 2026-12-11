@@ -44,7 +44,7 @@ struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocato
     void Reset(void*);  // 0x00928c40
 }; } }
 struct Misc34 {  // defined in UTFSpore_Win32/SerCollection.cpp
-    void f98fc0(void*);  // 0x00998fc0
+    void FUN_00998fc0(void*);  // 0x00998fc0
 };
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal { unsigned int FUN_0099a380(wchar_t const*); } } }  // 0x0099a380
@@ -1345,7 +1345,7 @@ bool XmlReaderState_s0099_afe0::ReadGraph()
         IUnknown32_s0099_afe0* obj = ReadObject(&id);
         if (!obj)
           return false;
-        ((Misc34*)mCollection)->f98fc0(obj);
+        ((Misc34*)mCollection)->FUN_00998fc0(obj);
       } else {
         if (wcscmp(mReader->GetName(), L"prologue") != 0) {
           Report(0x2fc50001);
@@ -1386,7 +1386,7 @@ uint32_t XmlReaderState_s0099_afe0::Read()
       uint32_t id = 0;
       IUnknown32_s0099_afe0* obj = ReadObject(&id);
       if (obj) {
-        ((Misc34*)mCollection)->f98fc0(obj);
+        ((Misc34*)mCollection)->FUN_00998fc0(obj);
         parsed = true;
       }
     }

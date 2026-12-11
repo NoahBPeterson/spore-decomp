@@ -17,7 +17,7 @@ struct cIVisualEffect_s00c3_5d10 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsInView();  // 0x00c35d10
 };
 struct Tribe;
-bool __fastcall F8e870(Tribe*);  // 0x00c8e870
+bool __fastcall FUN_00c8e870(Tribe*);  // 0x00c8e870
 struct SpatialA {  // defined in SPGonzago/_at_00c80000.cpp
     void SetValue(float);  // 0x00c88530
 };
@@ -305,7 +305,7 @@ Vec3* SP::cEffectView::ComputeFade(Vec3* out, void* c)
             if (fx->mp128 == FUN_00ac79d0(SP::BundleManager()))
                 v2 = (int)FUN_00bfc5f0(SP::NounManager());
 
-            if (((v1 && !FUN_00c0b780(v1)) || (v2 && !F8e870((Tribe*)v2))) && a == 3)
+            if (((v1 && !FUN_00c0b780(v1)) || (v2 && !FUN_00c8e870((Tribe*)v2))) && a == 3)
                 a = 0;
 
             u32 sel = 0;

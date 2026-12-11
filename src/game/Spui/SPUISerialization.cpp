@@ -22,7 +22,7 @@ struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
     void BuildAssign(int const*, UShortVec*);  // 0x009574c0
 };
 struct Misc34 {  // defined in UTFSpore_Win32/SerCollection.cpp
-    void f98fc0(void*);  // 0x00998fc0
+    void FUN_00998fc0(void*);  // 0x00998fc0
 };
 void operator delete[](void*);  // 0x00f47380
 using EA::IO::IStream;
@@ -888,7 +888,7 @@ bool DeserializeHelper::ProcessStream()
                 return false;
             }
             if (flags & 0x8000)
-                ((Misc34*)mpOutput)->f98fc0(objects->mpBegin[index].mp);
+                ((Misc34*)mpOutput)->FUN_00998fc0(objects->mpBegin[index].mp);
             int propCount = flags & 0x7FFF;
             if (propCount > 200) {
                 scope.Release();

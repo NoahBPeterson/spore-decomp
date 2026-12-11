@@ -175,12 +175,12 @@ struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
     void f98140();                 // 0x998140
     void f98f80(int* p);           // 0x998f80
-    void f98fc0(void* o);          // 0x998fc0
+    void FUN_00998fc0(void* o);          // 0x998fc0
 };
 // ---- items of slice s00997f50 end
 
 // @ 0x00998fc0
-void Misc34::f98fc0(void* o)
+void Misc34::FUN_00998fc0(void* o)
 {    struct Vec {
         void** b; void** e; void** c;
         void push(void* obj, void** orig) {

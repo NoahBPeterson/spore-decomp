@@ -49,7 +49,7 @@ struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
     void f98140();                 // 0x998140
     void f98f80(int* p);           // 0x998f80
-    void f98fc0(void* o);          // 0x998fc0
+    void FUN_00998fc0(void* o);          // 0x998fc0
 };
 struct RWTexFactory {
     int GetSupportedTypes(unsigned* out, unsigned n);   // 0x998170

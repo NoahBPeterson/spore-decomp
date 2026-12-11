@@ -64,7 +64,7 @@ namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct Tribe;
-bool __fastcall F8e850(Tribe*);  // 0x00c8e850
+bool __fastcall FUN_00c8e850(Tribe*);  // 0x00c8e850
 class cTool;
 struct Variant;
 struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
@@ -2402,7 +2402,7 @@ float FUN_00ce3170(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
 float FUN_00ce31e0(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, uint32_t uArg3, uint32_t uArg4, behavior_stimuli* pStimuli, uint8_t* pOut)
 {
     SP::cTribe* pTribe = pContext->mpTribe;
-    if (F8e850((Tribe*)pTribe)) {
+    if (FUN_00c8e850((Tribe*)pTribe)) {
         if (CreateLayoutManager()->LookupC(pTribe, 4, 0)) {
             uint32_t uStep = FUN_00ce2f00(pContext, 4, 0);
             if (uStep != 0xffffffffu) {
@@ -2450,7 +2450,7 @@ float FUN_00ce3300(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
         void* pTarget = pContext->mpTarget->AsInterface(0x4f396a66);
         if (pTarget != 0) {
             if (FUN_00cee380(&((cPlannerTargetView*)pTarget)->mValue) > 0.0f) {
-                if ((F8e850((Tribe*)pTarget) && F8e850((Tribe*)pTribe))
+                if ((FUN_00c8e850((Tribe*)pTarget) && FUN_00c8e850((Tribe*)pTribe))
                     || (FUN_00c8e870(pTarget) && FUN_00c8e870(pTribe))) {
                     uint32_t uStep = FUN_00ce2f00(pContext, 10, 0);
                     if (uStep != 0xffffffffu) {
