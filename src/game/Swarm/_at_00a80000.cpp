@@ -326,7 +326,8 @@ struct Elem {
     void* p3c;       // +0x3c
     ElemTail tail;   // +0x40
 
-    Elem* __thiscall CopyFrom(const Elem* o);
+    Elem() {}
+    Elem(const Elem& o);   // 0x00a87280
     Elem* __thiscall AssignFrom(const Elem* o);
 };
 struct ElemVec {
@@ -1755,25 +1756,24 @@ void* __cdecl SerializeElems(void* stream, ElemVec* v)
 }
 
 // @ 0x00a87280
-Elem* __thiscall Elem::CopyFrom(const Elem* o)
+Elem::Elem(const Elem& o)
 {
-    p0 = o->p0;
-    p8 = o->p8;
-    pc = o->pc;
-    f10 = o->f10;
-    f14 = o->f14;
-    f18 = o->f18;
-    f1c = o->f1c;
-    f20 = o->f20;
-    f24 = o->f24;
-    f28 = o->f28;
-    f2c = o->f2c;
-    f30 = o->f30;
-    f34 = o->f34;
-    p38 = o->p38;
-    p3c = o->p3c;
-    tail.CopyFrom(&o->tail);
-    return this;
+    p0 = o.p0;
+    p8 = o.p8;
+    pc = o.pc;
+    f10 = o.f10;
+    f14 = o.f14;
+    f18 = o.f18;
+    f1c = o.f1c;
+    f20 = o.f20;
+    f24 = o.f24;
+    f28 = o.f28;
+    f2c = o.f2c;
+    f30 = o.f30;
+    f34 = o.f34;
+    p38 = o.p38;
+    p3c = o.p3c;
+    tail.CopyFrom(&o.tail);
 }
 
 // @ 0x00a873c0
@@ -1921,8 +1921,7 @@ void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value
 {
     if (count <= (unsigned)(mpCapacity - mpEnd)) {
         if (count > 0) {
-        Elem tmp;
-        tmp.CopyFrom(value);
+        Elem tmp(*value);
         Elem* oldEnd = mpEnd;
         unsigned after = (unsigned)(oldEnd - pos);
         if (count < after) {
@@ -2031,3 +2030,9 @@ void __thiscall SimVector58::Resize(unsigned n)
 // globals this file uses, with the values the game starts with
 float gf_one = 1.0f;  // 0x01485720
 char g_default_matrix[40];  // 0x01678188
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+#include "eastl/memory.h"
+
+// @ 0x00a87380
+template Elem* eastl::uninitialized_copy_ptr<Elem>(Elem*, Elem*, Elem*);
