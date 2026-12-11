@@ -299,7 +299,9 @@ struct CJob {
     int mSlot;                                                  // +0x1c
     void* mpReturn;                                             // +0x20
     void* mpCleanup;                                            // +0x24
+    int Release();                                              // @ 0x00690120
     void Attach(void* d);                                       // @ 0x0068f9b0
+    void GetStatus() const;                                     // @ 0x006909b0
     void Wait();                                                // @ 0x006926b0
     bool Continuation(void* cb, void* data);                    // @ 0x0068f9f0
 };
@@ -469,6 +471,7 @@ struct UVec {
 };
 struct PVec {
     void** b; void** e;
+    void DestroyRange(void** first, void** last);
 };
 struct C20 {
     T20* begin; T20* end; T20* cap;                             // +0x00
@@ -533,6 +536,7 @@ struct TexData : TexVec, IRc, RcTpl {
     int mSize[3];                                               // +0x24
     int mFmt; int mBlockBytes; int mBytesPerPixel;              // +0x30
     TexData() { mOwner = 0; mSize[0] = 0; mSize[1] = 0; mSize[2] = 0; }
+    bool Upload(int flag);                                      // @ 0x007af720
     virtual int AddRef();
     virtual int Release();
 };
@@ -585,6 +589,7 @@ struct PackNode {
 };
 struct PackTree {
     PackNode* nodes;
+    int Alloc();                                                // @ 0x007b10a0
     int Place(int idx, int w, int h);                           // @ 0x007b1bb0
 };
 
@@ -2287,8 +2292,8 @@ int PackTree::Place(int idx, int w, int h)
                 nodes[idx].used = 1;
                 return idx;
             }
-            int a = ((C20*)this)->Alloc();
-            int b = ((C20*)this)->Alloc();
+            int a = Alloc();
+            int b = Alloc();
             nodes[idx].c1 = a;
             nodes[idx].c2 = b;
             PackNode* base = nodes;

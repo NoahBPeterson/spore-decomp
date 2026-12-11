@@ -107,6 +107,7 @@ namespace UTFWinTools {
 namespace UTFWinToolsInternal {
 struct StackAllocator_s0099_a050 {
     void* MallocAligned(void* a, void* b, int zero, int one);  // 0x928d40
+    bool  AllocateNewBlock(int size);                          // 0x928ba0
 };
 }
 }
@@ -225,7 +226,9 @@ class XmlReaderState { public:
     bool ReadPropertyValueArray(void* param_2);                         // 0x99ac80
 
     // 0x99b730  ReadPropertyList(SerItem*, IList*)
+    bool ReadPropertyList(SerItem_s0099_a050* param_2, IList* param_3);
     // 0x99b8a0  ReadObject(unsigned*)
+    void* ReadObject(unsigned* param_2);
 
     // Fields known so far; the object is only ever reached through pointers.
     char                  pad00[0x58];
@@ -375,11 +378,14 @@ struct PropInfo {                                        // SerPropertyInfo
   uint16_t flags;                                        // +0xc: low 12 bits = type bits, bit 15 = variable count
   uint16_t pad2;
   uint32_t count;                                        // +0x14 fixed element count
+  bool Commit(SerItem* base, SerItem* value, XmlReaderState_s0099_afe0* st);                                  // 0x0095dda0
+  bool Build(SerItem* out, SerItem* base, uint32_t count, XmlReaderState_s0099_afe0* st, int flag);           // 0x0095dbd0
   bool Commit(SerItem*, unsigned int*, int*);                                  // 0x0095dda0
   bool Build(SerItem*, SerItem*, unsigned int, int*, int);           // 0x0095dbd0
 };
 struct SerItem {
   uint32_t w[3];
+  PropInfo* FindProp(SerItem* out, uint32_t id, XmlReaderState_s0099_afe0* st);                               // 0x0095dd00
   PropInfo* FindProp(SerItem*, unsigned int, int*);                               // 0x0095dd00
 };
 struct ResKey { uint32_t a, b, c; };
@@ -388,6 +394,7 @@ struct INode { INode* next; INode* prev; };              // eastl::intrusive_lis
 struct IList_s0099_afe0 {
   INode anchor;
   IList_s0099_afe0() { anchor.next = &anchor; anchor.prev = &anchor; }
+  void MoveChildren(INode* to);                          // 0x0099a9d0 (thiscall on the list)
   ~IList_s0099_afe0() {
     INode* n = anchor.next;
     while (n != &anchor) { INode* nx = n->next; n->prev = 0; n->next = 0; n = nx; }
@@ -417,6 +424,8 @@ struct StackAlloc {          // EA::Allocator::StackAllocator (tail of the objec
   char* blkEnd;              // +8
   char* objBegin;            // +0xc
   char* objEnd;              // +0x10
+  bool AllocateNewBlock(unsigned n);   // 0x00928ba0
+  void Free(void* p);                  // 0x00928c40
   void Reset();                        // 0x00928dc0
 };
 struct IUnknown32_s0099_afe0 {
@@ -466,6 +475,7 @@ struct SerCollection_s0099_afe0 {
   char pad2[0x3c - 0x1c - sizeof(HMap)];
   void RemoveAll();                                      // 0x00999000
   bool Check(int n);                                     // 0x00998fb0
+  void Add(IUnknown32_s0099_afe0* obj);                             // 0x00998fc0
 };
 struct FactoryMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -1368,7 +1378,7 @@ uint32_t XmlReaderState_s0099_afe0::Read()
       uint32_t id = 0;
       IUnknown32_s0099_afe0* obj = ReadObject(&id);
       if (obj) {
-        ((Misc34*)mCollection)->f98fc0(obj);
+        mCollection->Add(obj);
         parsed = true;
       }
     }

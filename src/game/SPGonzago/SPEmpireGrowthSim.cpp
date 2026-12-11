@@ -84,6 +84,7 @@ struct Property {
     uint32_t mPad0c;
     uint16_t mFlags;     // +0x10
     uint16_t mType;      // +0x12
+    int* GetInt();       // 0x0041e990
 };
 struct cPropertyList {
     virtual void v00();
@@ -99,6 +100,7 @@ struct cPropertyList {
     uint32_t mPad04[11];       // +0x04..0x30
     int mModificationCount;    // +0x30
     int mDescriptionCount;     // +0x34
+    int GetModificationCount(); // 0x006237a0
 };
 struct IPropertyManager {
     virtual void m00();
@@ -134,6 +136,7 @@ namespace ArgScript {
 struct cArgumentSpec_s00fe_a240 {
     uint8_t mData[0xc8];
     cArgumentSpec_s00fe_a240(bool flag);                              // 0x0083a9f0
+    void Parse(void* args, void* parser);                  // 0x0083b9d0
 };
 }
 }
@@ -186,6 +189,7 @@ public:
     cEmpireGrowthSim();
     void OnTick(uint32_t dtLo, uint32_t dtHi);
     void TakeTurn(uint32_t empireID);                 // 0x00fe9580
+    bool IsPlayerProtected();                         // 0x00fe8990
     uint8_t FillOutBehaviorRules(uint32_t mode, StringVector* list);
 
     Vec mStarColorWeights;            // +0x10
@@ -305,12 +309,16 @@ struct StarMgr {
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
+    bool  __thiscall Rel1(int a, int b);         // 0xd01f20
     bool  __thiscall Rel2(int a, int b);         // 0xd01fb0
+    float __thiscall Rel3(int a, int b, int c);  // 0xd00a10
 };
 RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
+    bool __thiscall Check();                     // 0xc77410
 };
 struct NounMgr {
+    int __thiscall GetPlayerEmpireOrMinus1();    // 0xb1f9d0
     TerrainSphere* __thiscall GetCurrentTerrainSphere();   // 0xf67d90
 };
 struct SimUniverse {
@@ -552,7 +560,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         StarRecord* r = recs.b[i];
         if (r->GetAvatar() == emp) {
             acc[0] += 0.5f;
-        } else if (((RelBook*)RelationshipManager())->A1f20(emp, r->GetAvatar())) {
+        } else if (RelationshipManager()->Rel1(emp, r->GetAvatar())) {
             acc[1] += 0.5f;
         } else if (RelationshipManager()->Rel2(emp, r->GetAvatar())) {
             acc[3] += 0.5f;
@@ -567,7 +575,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     one = 1.0f; f[2] = MinRef(acc[2], one);
     one = 1.0f; f[3] = MinRef(acc[3], one);
     int owner = item->GetAvatar();
-    int player = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
+    int player = ((NounMgr*)SP::NounManager())->GetPlayerEmpireOrMinus1();
     bool isPlayer = (owner == player);
     if (owner == -1 || owner == emp) {
         f[4] = 0.0f;
@@ -575,8 +583,8 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         f[7] = 0.0f;
     } else {
         f[4] = RelationshipManager()->Rel2(emp, owner) ? 1.0f : 0.0f;
-        f[5] = ((RelBook*)RelationshipManager())->A1f20(emp, owner) ? 1.0f : 0.0f;
-        f[7] = ((RelBook*)RelationshipManager())->GetRel(emp, owner, 0);
+        f[5] = RelationshipManager()->Rel1(emp, owner) ? 1.0f : 0.0f;
+        f[7] = RelationshipManager()->Rel3(emp, owner, 0);
     }
     f[6] = isPlayer ? 1.0f : 0.0f;
     f[8] = p4;
@@ -597,7 +605,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         } else {
             bool go = true;
             if (isPlayer) {
-                if (!((cPlayer*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) go = false;
+                if (!((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere()->Check()) go = false;
                 else {
                     int kind = gSimUniverse->EmpireKind(pl->empire);
                     if (kind < 2 || kind > 3) go = false;

@@ -208,6 +208,7 @@ class hkEntity_s0108_2350 : public hkWorldObject_s0108_2350 { public:
     uint32_t m_uid;                                    // +0xcc
 };
 class hkPhantom_s0108_2350 : public hkWorldObject_s0108_2350 { public:
+    void firePhantomAdded();                           // 0x0108e370
     // hkPhantom virtual slots after the four hkWorldObject ones (used by hkWorld_updatePhantomOverlap, 0x01082910)
     virtual void slot5() = 0;
     virtual void addOverlappingCollidable(hkLinkedCollidable_s0108_2350* c) = 0;                          // slot 6 (+0x18)
@@ -431,6 +432,7 @@ struct hkThreadMemory_s0108_3400 {
     void* mpFreeList;                                         // +0x4c
     char  mPad50[0x90 - 0x50];                                // +0x50
     int   mNumChunks;                                         // +0x90
+    void deallocateChunk(void* p, int bytes, int align);      // 0x0107db10
 };
 extern uint  g_hkThreadMemoryTls;                             // 0x016e4174
 struct hkBroadPhaseEntry {
@@ -500,6 +502,7 @@ struct hkWorld_s0108_3400 : hkReferencedObject_s0108_3400 {
     virtual void calcStatistics(hkStatisticsCollector_s0108_3400* pCollector) const;   // 0x01083570
     virtual ~hkWorld_s0108_3400();                                       // 0x010839e0
     void activateRegion(const hkAabb_s0108_3400& aabb);                  // 0x01083ff0
+    void executePendingOperations();                          // 0x01082bf0
     hkBool_s0108_3400 removeEntity(hkEntity_s0108_3400* pEntity);        // 0x01083110 (hkBool result: hidden pointer, ret 8)
 };
 void hkWorldCallbackUtil_firePhantomRemoved(hkWorld_s0108_3400* pWorld, hkPhantom_s0108_3400* pPhantom);   // 0x0109ee00
@@ -570,6 +573,7 @@ public:
     virtual void* allocateChunk(u32 size);  // +0x0c 0x0107daa0
     virtual void  freeStackAlloc(void* p);  // +0x10
 
+    void deallocateChunk(void* p, u32 size, int align);   // 0x0107db10
 
     u8*   m_stackCurrent;   // 0x20
     u8*   m_stackMark;      // 0x24
@@ -754,6 +758,7 @@ class hkWorld_s0108_4cf0 {
 public:
     void updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* phantom, hkUpdateCollectionFilterMode mode);
     void addEntityBatch(hkEntity_s0108_4cf0 const* const* entities, int count, hkEntityActivation_s0108_4cf0 activation);
+    void executePendingOperations();                 // 0x01082bf0
     void updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* entity, hkEntityActivation_s0108_4cf0 activation, u8 collectionMode);   // 0x01084fa0
     hkSimulationIsland_s0108_4cf0* getSimulationIsland();       // 0x010a2810
 
@@ -1186,7 +1191,7 @@ void hkWorld_s0108_3400::activateRegion(const hkAabb_s0108_3400& aabb)
     }
     if (result.mCapacityAndFlags >= 0) {
         hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue(g_hkThreadMemoryTls);
-        ((hkThreadMemory*)pThreadMemory)->deallocateChunk(result.mpData, (result.mCapacityAndFlags & 0x3fffffff) * 8, 0x14);
+        pThreadMemory->deallocateChunk(result.mpData, (result.mCapacityAndFlags & 0x3fffffff) * 8, 0x14);
     }
 }
 
@@ -1230,7 +1235,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnPhantom(hkPhantom_s0108_4cf0* ph
 
     if (--m_lockCount == 0 && m_pendingOperationsCount != 0 &&
         m_blockExecutingPendingOperations == 0)
-        ((hkWorld_s0108_2350*)this)->executePendingOperations();
+        executePendingOperations();
 
     hkTimerEnd(g_hkTimerEndTag);                       // frame boundary
     hkStackRelease(stackBase);
@@ -1325,7 +1330,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
 
     if (--m_lockCount == 0 && m_pendingOperationsCount != 0 &&
         m_blockExecutingPendingOperations == 0)
-        ((hkWorld_s0108_2350*)this)->executePendingOperations();
+        executePendingOperations();
     hkArrayFree(overlaps.m_data, overlaps.m_capacityAndFlags, 8);
     hkTimerEnd(g_hkTimerEndTag);                       // frame boundary
 }
@@ -1458,7 +1463,7 @@ void hkWorld_s0108_4cf0::addEntityBatch(hkEntity_s0108_4cf0 const* const* entiti
 
     if (--m_lockCount == 0 && m_pendingOperationsCount != 0 &&
         m_blockExecutingPendingOperations == 0)
-        ((hkWorld_s0108_2350*)this)->executePendingOperations();
+        executePendingOperations();
 
     hkTimerEnd(g_hkTimerEndTag);                       // frame boundary
     hkStackRelease(outHandles.m_data);

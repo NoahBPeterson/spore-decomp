@@ -230,18 +230,18 @@ namespace EA { namespace Thread { HANDLE GetThreadId(); }}  // 0x00921cc0 (stays
 namespace EA { namespace Thread {
 bool Condition_s0092_15c0::Signal(bool bBroadcast)
 {
-    if (((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Lock(g_mutexTimeout) < 0) return false;
+    if (mConditionData.mUnblockLock.Lock(g_mutexTimeout) < 0) return false;
     int n;
     if (mConditionData.mnWaitersToUnblock != 0) {
         if (_InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, 0) == 0) {
-            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
+            mConditionData.mUnblockLock.Unlock();
             return true;
         }
         if (bBroadcast) {
             n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
             mConditionData.mnWaitersToUnblock += n;
-            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
-            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
+            mConditionData.mUnblockLock.Unlock();
+            mConditionData.mSemaphoreBlockQueue.Post(n);
             return true;
         }
         ++mConditionData.mnWaitersToUnblock;
@@ -249,11 +249,11 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
     } else {
         if (_InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, 0)
                 <= mConditionData.mnWaitersDone) {
-            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
+            mConditionData.mUnblockLock.Unlock();
             return true;
         }
-        if (((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockLock)->Wait(g_mutexTimeout) == -1) {
-            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
+        if (mConditionData.mSemaphoreBlockLock.Wait(g_mutexTimeout) == -1) {
+            mConditionData.mUnblockLock.Unlock();
             return false;
         }
         if (mConditionData.mnWaitersDone != 0) {
@@ -264,16 +264,16 @@ bool Condition_s0092_15c0::Signal(bool bBroadcast)
         if (bBroadcast) {
             n = _InterlockedExchange((volatile long*)&mConditionData.mnWaitersBlocked, 0);
             mConditionData.mnWaitersToUnblock = n;
-            ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
-            ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
+            mConditionData.mUnblockLock.Unlock();
+            mConditionData.mSemaphoreBlockQueue.Post(n);
             return true;
         }
         mConditionData.mnWaitersToUnblock = 1;
         n = 1;
     }
     _InterlockedExchangeAdd((volatile long*)&mConditionData.mnWaitersBlocked, -1);
-    ((EA::Thread::Mutex*)&mConditionData.mUnblockLock)->Unlock();
-    ((EA::Thread::Semaphore*)&mConditionData.mSemaphoreBlockQueue)->Post(n);
+    mConditionData.mUnblockLock.Unlock();
+    mConditionData.mSemaphoreBlockQueue.Post(n);
     return true;
 }
 }}  // namespace EA::Thread

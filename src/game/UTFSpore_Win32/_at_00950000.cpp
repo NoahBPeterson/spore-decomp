@@ -240,6 +240,8 @@ struct RectF {
 };
 struct Xform {
     float m[17];                                                    // 0x44 bytes (Matrix43)
+    void __thiscall Init(const float* trans, const float* scale);   // 0x95e810
+    void __thiscall Multiply(const Xform* o);                       // 0x95f860
 };
 struct RenderCtx;
 struct IRenderable {
@@ -918,7 +920,7 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
     s[1] = -sy;
     s[2] = 0.0f;
     Xform xf0;
-    ((Mat4*)&xf0)->SetScaleTranslate(trans, scale);
+    xf0.Init(trans, scale);
     mat = &xf0;
     if (lst->prev == lst)
         return;
@@ -949,7 +951,7 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
         Xform tmpx;
         if (mat) {
             tmpx = d->xf;
-            ((CM*)&tmpx)->Multiply((float const*)mat);
+            tmpx.Multiply(mat);
             xf = &tmpx;
         }
         float cx0, cy0, cx1, cy1;

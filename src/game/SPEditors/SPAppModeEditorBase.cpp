@@ -9909,7 +9909,7 @@ void SP::cAppModeEditorBase_s0057_7130::SaveSomething()
         model->Release();
         return;
     }
-    if (((SP::cAppModeEditorBase_s0057_44b0*)this)->FlushFactory((SP::cSPEditorResourceFactory_s0057_44b0*)(Ref<void*>(this, 0x154)))) {
+    if (FlushFactory(Ref<void*>(this, 0x154))) {
         ThumbRes* t = new ("Editor", 0, 0, 0, 0) ThumbRes();
         ResRef tr(t);
         ThumbRes* th = (ThumbRes*)tr.mpObject;
@@ -9943,11 +9943,11 @@ MetaObj_s0057_7130* meta = (MetaObj_s0057_7130*)mr.mpObject;
     if (w3 && w4) {
         cImportExport* ie = GetImportExport();
         if (ie)
-            ((SP::Thumbnail::cImportExport_s005f_a8d0*)ie)->CreateExportThumb(model, Field<ImgObj>(this, 0x28c)->GetPixels(), saveArea, 0, 0);
+            ie->CreateExportThumb(model, Field<ImgObj>(this, 0x28c)->GetPixels(), saveArea, 0, 0);
         if (!pollen) {
             Ref<char>(this, 0x4b0) = 1;
         } else if (!AuthManager()->Slot24()) {
-            ((SP::cAppModeEditorBase_s0057_18f0*)this)->PostDone(&Field<cMWModel_s0057_7130>(this, 0x9c)->mKey);
+            Sub572430(&Field<cMWModel_s0057_7130>(this, 0x9c)->mKey);
         }
         if (model->mKey.b == 0x2b978c46) {
             int* vb = Ref<int*>(this, 0x588);
@@ -11999,12 +11999,12 @@ void cEditorInfoIO::ReadEditorInfo()
 
     WStrAlloc_580 full;
     full.mpBegin = 0; full.mpEnd = 0; full.mpCapacity = 0;
-    ((cWString*)&full)->RangeInitialize((wchar_t const*)(GetSaveArea_580(0x4729a47)->GetPath()));
+    full.RangeInitialize(GetSaveArea_580(0x4729a47)->GetPath());
 
     int n = (int)(full.mpEnd - full.mpBegin);
     WStrAlloc_580 base;
     base.mpBegin = 0; base.mpEnd = 0; base.mpCapacity = 0;
-    ((WStr_s0042_92a0*)&base)->AllocateSelf(n + 1);
+    base.AllocateSelf(n + 1);
     MemCopy_580(base.mpBegin, full.mpBegin, n * 2);
     base.mpEnd = (wchar_t*)((char*)base.mpBegin + n * 2);
     *base.mpEnd = 0;
@@ -12012,7 +12012,7 @@ void cEditorInfoIO::ReadEditorInfo()
     WStrAlloc_580 joined;
     wchar_t** r = (wchar_t**)PathJoin_580(&joined, &base, dbname);
     if (r != &base.mpBegin)
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&base)->assign(r[0], r[1]);
+        base.Assign(r[0], r[1]);
 
     if ((((int)joined.mpCapacity - (int)joined.mpBegin) & ~1) > 2 && joined.mpBegin != 0)
         operator delete[](joined.mpBegin);
@@ -12271,18 +12271,18 @@ bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0058_2250* bloc
                 for (int i = 0; i < nLimbs; ++i) {
                     limb.Build(limbs[i], 0, 0);
                     limb.FixAllJoints();
-                    ((SP::cSPEditorLimbStructure_s0048_8600*)&limb)->Clear();
+                    limb.Apply();
                 }
                 block->mpLink->Set4adc20(linked);
                 if (mpSkeleton)
-                    ((SP::cSpine76*)mpSkeleton)->Refresh();
+                    mpSkeleton->Update5d2790();
                 soundValue = (block->mScale - block->mMinScale) / (block->mMaxScale - block->mMinScale);
             }
         } else if (block->HasState()) {
             if (block->HasTwist()) {
                 if (!IsManipulatorEnabled(0x8665f54d) && !IsManipulatorEnabled(0xe931544d))
                     return false;
-                ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43eae0(amount * 0.25f + block->mTwist);
+                block->SetTwist(amount * 0.25f + block->mTwist);
                 soundValue = block->mTwist;
             } else if (block->GetState()) {
                 cBlockState* state = block->GetState();
@@ -12292,8 +12292,8 @@ bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0058_2250* bloc
                 else if (0.0f > v)
                     v = 0.0f;
                 if (state->mValue != v) {
-                    ((SP::cSPEditorBlock_s0043_bbc0*)block)->F_43c450((SP::cSPEditorHandleDeform_s0043_bbc0*)state, v, 0, 1);
-                    ((cSPEditorBlock_s0044_8fa0*)block)->A49ce0();
+                    block->SetState(state, v, 0, 1);
+                    block->StateChanged();
                 }
                 soundValue = state->mValue;
             }

@@ -196,6 +196,7 @@ class cSPUILayout_s0060_68c0 {
   virtual int Release();
   bool Init(const ResourceKey& key, bool b, uint32_t groupID);  // 0x008120d0 (cSPUILayout::Init)
   IWindow_s0060_68c0* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
+  void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
   uint32_t pad[2];
 };
 namespace SPUIHelpers {
@@ -295,6 +296,7 @@ extern cDirectPropertyList_s0060_68c0* sAppProperties;  // 0x15fd918
 namespace SP {
 class cPollinator_s0060_68c0 {
  public:
+  void SetEnabledState(uint32_t state);  // 0x0060cec0 (SP::cPollinator::SetEnabledState)
 };
 }
 namespace SP {
@@ -769,6 +771,9 @@ class cStringTokenTranslator_s0060_7800 : public EA::RefCountVTemplate_s0060_780
 namespace SP {
 class cPollinator_s0060_7800 {
  public:
+  void SetEnabledState(uint32_t state);  // 0x0060cec0
+  void FUN_00612270();
+  void FUN_00611540();
   void Login(const char* user, const char* password, const wchar_t* path);  // FUN_00611480
 };
 }
@@ -875,6 +880,7 @@ class cAuthManager_s0060_7800 : public EA::UTFWin::IWinProc_s0060_7800,
                      public IAuthManager {
  public:
   cAuthManager_s0060_7800();
+  void EndLoginDialog();  // 0x00606d80
   void LoadSavedPrefs();  // 0x00608120 (SP::Pollen::cAuthManager::LoadSavedPrefs)
   virtual int AddRef();
   virtual int Release();
@@ -1015,6 +1021,7 @@ namespace EA {
 namespace XHTML {
 namespace Resource {
 struct URLInfo {
+  int GetScheme();  // 0x0094baa0
 };
 }
 }
@@ -1580,6 +1587,8 @@ class cAuthManager_s0060_87b0 : public EA::UTFWin::IWinProc_s0060_87b0,
  public:
   cAuthManager_s0060_87b0();
   void EndLoginDialog();  // 0x00606d80
+  void LoadSavedPrefs();  // 0x00608120
+  void Logout();          // 0x006073a0
   void ReadLoginLayout();
   virtual bool Init();  // 0x006087b0 (SP::Pollen::cAuthManager::Init)
   virtual bool GetRememberPassword();
@@ -1633,6 +1642,8 @@ struct Property {
     if (mnFlags & 4) ((EA::Variant*)this)->Destruct(false);
   }
   void Set(uint16_t type, uint32_t flags, const void* pData, unsigned int elementSize, unsigned int count);  // 0x0093dd80
+  void SetValueBool(const bool& value);  // 0x00422e20
+  void Destruct(bool b);                 // 0x0093db80
   const void* GetDataPtr() const {
     if (mnFlags & 0x30) return *(void* const*)this;
     return mnType ? this : 0;
@@ -2431,17 +2442,17 @@ void cAuthManager_s0060_87b0::SavePrefs()
   }
   if (mbSavedPrefsFlag) {
     Property prop;
-    ((Variant*)&prop)->SetChar((char const*)mbSavedPrefsFlag);
+    prop.SetValueBool(mbSavedPrefsFlag);
     pList->SetProperty(0x6390ede, &prop);
   }
   {
     Property prop;
-    ((Variant*)&prop)->SetChar((char const*)mbPlayOffline);
+    prop.SetValueBool(mbPlayOffline);
     pList->SetProperty(0x40e3d98, &prop);
   }
   {
     Property prop;
-    ((Variant*)&prop)->SetChar((char const*)mbPrompt);
+    prop.SetValueBool(mbPrompt);
     pList->SetProperty(0x440a514, &prop);
   }
   void* pSaveArea = SP_GetSaveArea(0x11ac192);

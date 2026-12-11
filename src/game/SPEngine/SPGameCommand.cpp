@@ -157,6 +157,7 @@ struct WStr {
         void* mpAlloc;
     };
 
+    void AllocateSelf(unsigned n);
     void Assign(const wch* b, const wch* e);
     void AppendCStr(const wch* s);              // 0x005c3d90
     void Insert(wch* pos, const wch* b, const wch* e);
@@ -227,6 +228,7 @@ struct VariantView {
     u16 mTypeId;
 
     void Assign(const void* src);
+    void Destruct(int b);                       // 0x0093db80
     void Init(int a, int b, int c, int d, int e);
     VariantView& operator=(unsigned v);
     void CtorFromValue(unsigned v);             // 0x00689e80
@@ -597,6 +599,7 @@ struct UintVec {
     unsigned* mpCapacity;
     void* mAllocator;
 
+    void DoInsertValue(unsigned* pos, const unsigned& v);
     __forceinline void push_back(const unsigned& v) {
         unsigned* e = mpEnd;
         if (e < mpCapacity) {
@@ -662,6 +665,7 @@ struct CmdInfoMapView {
     uint8 mAnchor[0xc];
     void* mpRoot;
     uint8 mTail[8];
+    void DestroyNodes(void* node);
     ~CmdInfoMapView() { ((CommandServerImpl::CmdMap*)this)->DestroyNodes((RbNode*)mpRoot); }
 };
 struct CmdGenSetView {
@@ -1222,7 +1226,7 @@ bool CommandParamSet::ExecuteCommand(int cmd, void* a, void* b)
         r = MakeLocaleAvailable(chosen, a);
     }
     if (var.mFlags & 4)
-        ((EA::Variant*)&var)->Destruct(0);
+        var.Destruct(0);
     return r != 0;
 }
 

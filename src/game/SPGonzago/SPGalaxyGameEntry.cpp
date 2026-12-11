@@ -9598,14 +9598,14 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
     LI LStack_8;
 
     *(int*)(param_1 + 0x38) = 0;
-    ((cInterfaceState*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x198))->BeginSequence(1, 0);
-    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5330(0);
+    ((SG*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x198))->FUN_00de0670(1, 0);
+    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5330(0);
     ((SG*)kGUI_PanelIDs_s00de_1710)->ShowSaveDialog();
     piVar4 = SP_MovieSystem();
     if (piVar4 != 0) {
         ((void(__thiscall*)(void*, int))((void**)(*(int**)piVar4))[0x40 / 4])(piVar4, 1);
     }
-    ((cGalaxyGameEntryImpl*)kGUI_PanelIDs_s00de_1710)->FUN_00de5300();
+    ((SG*)kGUI_PanelIDs_s00de_1710)->FUN_00de5300();
     *(int*)(param_1 + 0xa8) = 0;
     *(char*)(param_1 + 0x21) = 0;
     *(char*)(param_1 + 0xd0) = 0;
@@ -9613,7 +9613,7 @@ extern "C" void __fastcall FUN_00de1710(int param_1)
     if (piVar4 != 0) {
         ((void(__thiscall*)(void*, int, int))((void**)(*(int**)piVar4))[0x7c / 4])(piVar4, 1, 0);
     }
-    ((GlobalUI*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->SetVisibility(1);
+    ((GlobalUI_s00de_1710*)*(void**)((char*)kGUI_PanelIDs_s00de_1710 + 0x184))->SetVisibility(1);
     *(int*)(param_1 + 0x38) = 0;
     EA_Stopwatch_SetUnits((void*)(param_1 + 8), 4);
     unsigned uLow;
@@ -10452,7 +10452,7 @@ void cUIHintTrigger::Close()
     GetRolloverManager()->SetupRolloverStarEffects();
     for (uint32_t i = 0; i < (uint32_t)(gUI->mppStarsEnd - gUI->mppStars); ++i)
         gUI->mppStars[i]->SetFlag(1);
-    ((WinA*)mpOwner->mpEffectSet)->FUN_00df6700(0);
+    mpOwner->mpEffectSet->Highlight(0);
     cGameDataIface* pData = ((cGameDataIface*)GetGameData())->GetSub();
     pData->SetStar(mpOwner->mnID, false);
     CalloutMessageBox(this, &gGalaxyMessageSpec);
@@ -11191,7 +11191,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de4a70()
     cDownloadDialog_s00de_41b0* pObj = (cDownloadDialog_s00de_41b0*)FUN_009512d0(0x28, 4, "UI/cDownloadDialog", FUN_009512c0());
     cDownloadDialog_s00de_41b0* pDlg = pObj ? pObj->ctor5c80() : 0;
     if (pDlg == g_pDownloadDialogA)
-        ((cDownloadDialog*)g_pDownloadDialogA)->FUN_00df58f0();
+        g_pDownloadDialogA->FUN_00df58f0();
     AssignRef_s00de_41b0((void**)&g_pDownloadDialogA, pDlg, 0, 4);
     bool bHit = g_pDownloadDialogA->FUN_00df5830(&mf0->mObj44);
     g_pDownloadDialogA->FUN_00df5540();
@@ -11997,7 +11997,7 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
         return false;
 
     case 0x595e0a8:
-        ((cGalaxyGameEntryImpl*)((uint8_t*)this - 4))->FUN_00de52d0();
+        ((cAssetBrowserHost*)((uint8_t*)this - 4))->FUN_00de52d0();
         return false;
 
     case 0x61dd69b:
@@ -12015,7 +12015,7 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
     case 0x2f1cd64:
     case 0x615b616:
         if (this->mp34 != 0)
-            ((KeyObj*)this->mp34)->Dispatch(0x42, 0);
+            this->mp34->FUN_00e00670(0x42, 0);
         return false;
 
     case 0x6709a13:
@@ -12048,7 +12048,7 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
                 variant.FUN_005dd750(&nResource);
                 pPrefs->v14(0x80d7de1, &variant);
                 if ((variant.mnFlags10 & 4) != 0)
-                    ((EA::Variant*)&variant)->Destruct(0);
+                    variant.Destruct(0);
                 SP_SaveResource(pPrefs, SP_GetSaveArea(0x11ac192, 0));
             }
             KillSetiEffects(GetRecorderState(), 0x6cd343dc);
@@ -15035,13 +15035,13 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::OnAssetBrowserSelection(Key*
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::DoStartNewGame(int32_t nElapsedMs)
 {
     if (mbField70 != 0) {
-        if (!((cGalaxyGameEntryUIStateMachine*)this)->CanPlay())
+        if (!FUN_00dec4a0())
             return;
 
         mLayout.FindWindowByID(0x5384881, 1)->Show(1, 0);
         mLayout.FindWindowByID(0x5812792, 1)->Show(1, 0);
-        ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(0);
-        ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)this)->TearDownUI();
+        SetCurrentState(0);
+        FUN_00dee2a0();
         gpGameUI->SetModeObject(mpModel);
         mStateList.Reset();
         FUN_00b3d360_s00df_1e70()->DoUpdate();
@@ -15061,16 +15061,16 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::DoStartNewGame(int32_t nElap
         return;
 
     if (mTimer.mnTimeLow == 0 && mTimer.mnTimeHigh == 0)
-        ((EA::Stopwatch*)&mTimer)->Restart();
+        mTimer.Restart();
 
     long long nElapsed = mTimer.GetElapsedTime();
     if ((float)(uint64_t)nElapsed * g_fElapsedTimeScale > 1.0f) {
-        ((EA::Stopwatch*)&mTimer)->Stop();
+        mTimer.SetBoolProperty();
         if (maModePanels[6].mnField10 == 0) {
-            ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(1);
+            SetCurrentState(1);
             return;
         }
-        ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(mpStateListBegin[0]);
+        SetCurrentState(mpStateListBegin[0]);
     }
 }
 
@@ -15104,7 +15104,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectNextState()
         ++nIndex;
     }
 
-    ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(mpStateListBegin[nIndex]);
+    SetCurrentState(mpStateListBegin[nIndex]);
     mLayout.FindWindowByID(0x5384881, 1)->OnClick();
 
     cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(0x5944089, 1);
@@ -15146,7 +15146,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectPreviousState()
                     return;
             }
 
-            ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(mpStateListBegin[nPrevious]);
+            SetCurrentState(mpStateListBegin[nPrevious]);
             mLayout.FindWindowByID(0x5384881, 1)->OnClick();
 
             if (mLayout.FindWindowByID(0x5944089, 1) == nullptr)
@@ -15158,7 +15158,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectPreviousState()
         return;
     }
 
-    ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(1);
+    SetCurrentState(1);
     mLayout.FindWindowByID(0x5384881, 1)->OnClick();
 }
 
@@ -15834,7 +15834,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
         IWindow_s00df_47b0* window = mLayout.FindWindowByID(0x5944089, true);
         if (window)
             window->SetFlag(1, true);
-        ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->MakeRandomName();
+        MakeRandomName();
 
         PropListPtr_s00df_47b0 propList;
         cPropManager_s00df_47b0* propManager = PropertyManager_s00df_47b0();
@@ -15869,7 +15869,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
         }
 
         SetupPanelA(0x6149007);
-        ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->OnModeSelection(0x614c680);
+        SetupPanelB(0x614c680);
         StarManager_s00df_47b0()->SetActiveStar(mpGameInfo->GetStarRecord());
         mpGameInfo->GetStarRecord()->Reset(0);
         mpGameInfo->mKey70 = ResourceKey_s00df_47b0(0, 0, 0);
@@ -15892,10 +15892,10 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
         mpGameInfo->mKey94 = GetKeyForID(0x53dbcf5);
     }
 
-    ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(0);
-    ((SP::cGalaxyGameEntryUIStateMachine_s00df_0280*)this)->SetCurrentState(0xc);
+    SetCurrentState(0);
+    SetCurrentState(0xc);
     mpGameInfo = gameInfo;
-    ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)this)->ShowPlanetModel();
+    RefreshUI();
     mZoomTimer.Restart();
     mpGameInfo->mB0 = 0;
 
@@ -15918,7 +15918,7 @@ void cGalaxyGameEntryUIStateMachine_s00df_47b0::SetupForGame(cGameInfo_s00df_47b
         if (combo) {
             FillStarterWorldCombo(combo);
             if (mpGameInfo && mpGameInfo->GetStarRecord())
-                SelectStarterWorld(combo, ((SP::cStarRecord*)mpGameInfo->GetStarRecord())->GetStarterWorldID());
+                SelectStarterWorld(combo, mpGameInfo->GetStarRecord()->Get58());
         }
     }
 

@@ -456,6 +456,7 @@ struct PairVec {
 struct TexData { int format; int pad4; int pad8; uint16_t w; uint16_t h; };
 struct Tex {
     TexData* mpData; uint8_t mFlags; uint8_t mPad[3]; long mnRefCount;
+    void Release();                             // AtomicRefCounted::Release @ 0x402420
 };
 inline void AddRefA(Tex* p) { _InterlockedIncrement(&p->mnRefCount); }
 struct ARef {
@@ -541,6 +542,7 @@ struct SkinObj {
     int m5c; int m60; uint8_t pad64; bool f65, f66, f67, f68, f69, f6a, f6b, f6c; uint8_t pad6d[3]; uint32_t pad70[5];
     SkinObj();                                  // @ 0x51df40
     int AddRef() { return mnRefCount++ + 1; }
+    void Release();                             // EA::RefCountTemplate<int>::Release @ 0x453540
 };
 inline SkinRef& SkinRef::operator=(SkinObj* p) {
     if (p != mp) { SkinObj* old = mp; if (p) p->AddRef(); mp = p; if (old) ((EA::RefCountTemplate<int>*)old)->Release(); }
@@ -591,6 +593,8 @@ virtual void v24();
 SkinMgrA* __cdecl GetSkinMgrA();                // @ 0x401080
 SkinMgrB* __cdecl GetSkinMgrB();                // @ 0x401010
 struct AppProps {
+    int GetIntProperty(uint32_t id);            // @ 0x6a2660
+    bool GetDescription(uint32_t id);           // @ 0x6a25a0
 };
 extern AppProps* sAppProperties;                // @ 0x15fd918
 inline AppProps* AppProp() { return sAppProperties; }
@@ -600,6 +604,8 @@ struct SkinDesc {                               // the descriptor passed to the 
     char pad[0x10]; uint32_t mId; char pad2[0x44]; uint32_t mModelType;
     char pad3[0x30]; uint32_t mAbilA[3]; uint32_t mAbilB[3]; Vec3 mPos[3];
     Vec3 GetPos(int i);                         // @ 0x4adca0 (sret)
+    uint32_t GetAbilA(int i);                   // @ 0x4adc60
+    uint32_t GetAbilB(int i);                   // @ 0x4adc80
     uint32_t ModelType() { return mModelType; }
 };
 template<class T> inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -609,6 +615,7 @@ struct Ed {
     ThrObj* Thr() { return m1c; }
     Tex* Diffuse() { return m70; }
     Tex* Normal() { return m74; }
+    bool Check58b0();
     bool Update5200(SkinDesc* desc);
     void Get5910(Tex** a, Tex** b);
     void Diag5980(const wchar_t* dir, const wchar_t* name);
@@ -728,10 +735,12 @@ struct NodeVec {
     VecAlloc alloc;
     NodeVec(const AllocTag& tag = AllocTag());    // 0x00540470
     ~NodeVec();                                    // 0x0041E5D0
+    void resize(unsigned n);                       // 0x004C0410
     uint8_t& operator[](int i) { return mpBegin[i]; }
 };
 class cTribePlanner {
 public:
+    void Destroy();                                // 0x00453540
 };
 struct PlannerPtr {
     cTribePlanner* mp;
@@ -950,6 +959,7 @@ virtual void v20();
     virtual bool GetProperty(uint32_t key, void** ppOut);            // +0x24
 };
 struct Property {   // the word at +0x12 is the property type
+    float* GetFloat();                                  // 0x0041ea70
 };
 uint32_t InitVerbCollection(uint32_t key);
 class EditorObject {
@@ -1164,6 +1174,8 @@ struct BoneWeightBuilder {                           // cSkinObject +0x7c
 };
 namespace SP {
 struct cDirectPropertyList_s004c_b340 {
+    float GetFloatProperty(uint32_t key);            // 0x006a2710
+    int   GetIntProperty(uint32_t key);              // 0x006a2660
 };
 }
 namespace SP {
@@ -2051,7 +2063,7 @@ SkinObj_s004c_6df0::SkinObj_s004c_6df0(Res* pResource)
     int nodeCount = 0;
     for (int j = 0; j < nBlocks; j++)
         nodeCount += 1 + ((blocks[j].flags & 2) != 0);
-    ((RefVector*)&mNodeBlockMap)->resize(nodeCount);
+    mNodeBlockMap.resize(nodeCount);
 
     int node = 0;
     for (int k = 0; k < nBlocks; k++) {
