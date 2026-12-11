@@ -44,9 +44,6 @@ extern "C" char g_146ad60[];
 #include <string.h>
 #include "sse_helpers.h"
 #include "SP/GameMode.h"
-#include "SP/GonzagoSystems.h"
-float RandomRange(float, float);  // 0x00572a10
-float FUN_00c0b440(unsigned int);  // 0x00c0b440
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cSPUIEventLog; }
@@ -104,6 +101,7 @@ namespace IO {
 bool ReadInt32(void* pStream, int* pValue, uint32_t nCount, int nSomething);               // 0x0093a780
 }
 }
+void*   FUN_00b3d2b0();                                   // 0x00b3d2b0  global getter
 void*   FUN_00401090();                                   // 0x00401090  species manager getter
 float GetSkinLevelValue(int level);  // 0x004d12a0
 int*    FUN_00c9cec0(int nId);                            // 0x00c9cec0
@@ -384,6 +382,7 @@ public:
     float GetCreatorScaleModifier(cSpeciesProfile_s00c2_2fc0* pProfile);
 };
 extern cScaleContext gSpeciesScaleContext;       // 0x01581208
+float FUN_00c0b440(int nLevel);                  // 0x00c0b440
 extern float gMaxFloat;
 typedef int intptr_t;
 #define nullptr 0
@@ -573,6 +572,7 @@ public:
 };
 void* PlanetModelGet();
 void* GetCreatureRoot();
+float GetRandomFloat(float fMin, float fMax);
 void PreserveAnimation(uint32_t nAnimationGuid, uint32_t nFlags);
 void PlayCreatureSocialAnimation(int a, int b, void* pCreature, float fSpeed, void* pParams, int c);
 void* GetCreatureBehaviour(int nMode);
@@ -1910,7 +1910,7 @@ void cSPCreatureBase::FUN_00c22ae0()
     float fBbc2 = FUN_00c0b9c0();
     FUN_00c0b9d0(fBbc2 + g_158129C * m1);
     this->PartialRepair(g_15812A0 * m1);
-    ((cObjB3D2B0*)SP::BundleManager())->FUN_00ac7d10(m2, pAgent, 0);
+    ((cObjB3D2B0*)FUN_00b3d2b0())->FUN_00ac7d10(m2, pAgent, 0);
 }
 
 // @ 0x00c22c40
@@ -2474,7 +2474,7 @@ float cCreatureBase::CalculateScale(int nUnused)
         if (((cSPCreatureCitizen*)this)->IsLeader())
             fScale = gLeaderScaleBonus * fScale;
         else
-            fScale = RandomRange(gFollowerScaleBonus, gLeaderScaleBonus) * fScale;
+            fScale = GetRandomFloat(gFollowerScaleBonus, gLeaderScaleBonus) * fScale;
     }
     int nBrainLevel = (*(int (__thiscall**)(void*))(*(uint8_t**)this + 0xd8))(this);
     fScale = FUN_00c0b440(nBrainLevel) * fScale;
@@ -2542,7 +2542,7 @@ bool cSPCreatureCitizen::IsBefriended() const
 // @ 0x00c23e90
 char cCreatureBase::ApplyAttack(void* pTarget, void* pAttack, void* pContext)
 {
-    float fDamage = RandomRange(0.0f, 1.0f);
+    float fDamage = GetRandomFloat(0.0f, 1.0f);
     char bApplied = ApplyAttackEffect(pTarget, pAttack, pContext);
     if (bApplied == 0 || fDamage <= 0.0f)
         return bApplied;
@@ -2647,8 +2647,8 @@ void cCreatureBase_s00c2_3f80::FUN_00c24040(u32 param_2)
     MOPS(this)->FUN_00c15bd0(slot, 0, 0);
     if (r)
     {
-        void* v = MOPS(SP::BundleManager())->FUN_00ac79d0();
-        MOPS(SP::BundleManager())->FUN_00ac7de0(r, v);
+        void* v = MOPS(FUN_00b3d2b0())->FUN_00ac79d0();
+        MOPS(FUN_00b3d2b0())->FUN_00ac7de0(r, v);
         r->Release();
     }
 }
@@ -4158,13 +4158,13 @@ void cGameData_s00c2_78e0::RemoveOwner()
     void* p58;
     void* pObj = mEditor.First();
     if (pObj != nullptr) {
-        void* pContainer = ((cGroundEditorRes*)SP::BundleManager())->getContainer();
+        void* pContainer = ((cGroundEditorRes*)FUN_00b3d2b0())->getContainer();
         if (pContainer != nullptr) {
-            void* pContainer2 = ((cGroundEditorRes*)SP::BundleManager())->getContainer();
-            ((cGroundEditorRes*)SP::BundleManager())->FUN_00ac7de0(pObj, pContainer2);
+            void* pContainer2 = ((cGroundEditorRes*)FUN_00b3d2b0())->getContainer();
+            ((cGroundEditorRes*)FUN_00b3d2b0())->FUN_00ac7de0(pObj, pContainer2);
         }
         else {
-            ((cGroundEditorRes*)SP::BundleManager())->FUN_00ac79e0(pObj, &mEditor);
+            ((cGroundEditorRes*)FUN_00b3d2b0())->FUN_00ac79e0(pObj, &mEditor);
         }
         p58 = mField58;
     }
