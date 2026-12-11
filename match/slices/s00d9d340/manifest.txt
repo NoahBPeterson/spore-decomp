@@ -1,0 +1,1 @@
+slices/s00d9d340/s00d9d340.cpp  ?FUN_00d9d340@@YAMPAUCreature@@HHHPAUResult@@PAD@Z  00d9d340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
