@@ -61,3 +61,4 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?WriteTimerSequence@@YAXPAUISerializer@@AAU?$cVector@UcTimerPair@@@@@Z  00c75e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?WriteKeyBoolMap@@YAXPAUISerializer@@AAU?$cVector@UcKeyBoolPair@@@@@Z  00c76010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Read_00c78130@@YA_NPAVISerializerStream_s00c7_7380@@PAVcHashtableHeader@@@Z  00c78130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?InitPlayerAttributes@Simulator@@YAXXZ  01350ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
