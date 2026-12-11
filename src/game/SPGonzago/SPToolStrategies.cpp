@@ -2315,7 +2315,6 @@ public:
 };
 class cSpaceGame_s0105_93e0 {
 public:
-    cGameDataOwner* GetDataOwner();                                 // 0x00bfc5f0
     class cPlayer_s0105_93e0* GetPlayer();                                     // 0x00b1fdb0
 };
 class cPlayer_s0105_93e0 {
@@ -4532,7 +4531,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
     }
 
     if (pTool->GetStrategyKey().mInstanceID == 0xdcf656ba || pTool->GetStrategyKey().mInstanceID == 0xd9e70264) {
-        ((SP::cSPBadgeManager*)SpaceGameGet_s0105_93e0()->GetDataOwner())->FUN_00fe5430(0x17, 1);
+        ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet_s0105_93e0())->GetPlayerTribe())->FUN_00fe5430(0x17, 1);
         MessageServer_s0105_93e0()->MessageSend(0xf46092db, 0, 0);
     }
 

@@ -1647,7 +1647,6 @@ public:
     PalVec     vecB;                  // +0x70
 
     void Finish();                    // 0x00ed3a00
-    void SelectCategory(Category* cat, int one);   // 0x00ed3120 (ret 8)
     bool Setup();                     // 0x00ed3c00
 };
 struct ScnRecBody {                 // helper view (ecx == ProcessMessage this - 8)
@@ -3876,7 +3875,7 @@ bool Scn::Setup()
         }
     }
 
-    SelectCategory(ui2->GetCategory(((cSPPaletteUI*)ui2)->FindCategoryIndex()), 1);
+    ((SimPalette*)this)->UpdateCategory((CategoryUI*)(ui2->GetCategory(((cSPPaletteUI*)ui2)->FindCategoryIndex())), 1);
 
     callback = new ("Simulator/Scenario/CastPanel", 0, 0, 0, 0) ScnCallback(this);
 
@@ -4451,8 +4450,6 @@ struct PosseItem_ed5640 {
     void* vt0c;
     char pad[0x13c];
     void* vt14c;
-    void Construct(tPosseIndex_ed5640* idx, void* arg);   // 0x00e25460
-    void FUN_00e22700(int flag);
 };
 struct IPosseItem_ed5640 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -4537,7 +4534,7 @@ void Obj5640::f()
         void* u = GetDefaultAllocator_009512c0();
         PosseItem_ed5640* item = (PosseItem_ed5640*)AllocAligned(0x150, 4, "UI/cScenarioEditPosseItem", (EA::Allocator::ICoreAllocator*)u);
         if (item != 0) {
-            item->Construct(pi, g_15ac2a4);
+            ((cSPUIPosse_s00e25460*)item)->ctor(pi, (unsigned int const*)g_15ac2a4);
             *(void* volatile*)&item->vt14c = g_140b5a0;
             item->vt00 = g_1489d70;
             item->vt04 = g_1489d58;
@@ -4552,7 +4549,7 @@ void Obj5640::f()
             Key_ed5640 ref = *k;
             ref.type = 0x2f7d0004;
             ((IPosseItem_ed5640*)item)->SetKey(&ref, 0);
-            item->FUN_00e22700((unsigned char)((S_f3bde0*)mgr)->f(pos));
+            ((cSPUIPosse*)item)->SetItemFlag((unsigned char)((S_f3bde0*)mgr)->f(pos));
         }
     }
 }

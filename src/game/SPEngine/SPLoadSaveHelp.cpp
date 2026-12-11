@@ -163,7 +163,6 @@ struct Obj60 { Hdr15 h; u32 x; Str16 s1; Str16 s2; };
 struct StrBuf {
   char* begin; char* end; char* cap; void* mAlloc;
   ~StrBuf() { if ((cap - begin) > 1 && begin) operator delete[](begin); }
-  void assign(const char* b, const char* e);
 };
 extern "C" StrBuf EA_ConvertToString8(void* v);
 
@@ -1155,7 +1154,7 @@ extern "C" void CopyNarrowStringBuf(NarrowStringBuf* dst, NarrowStringBuf* src)
 extern "C" void AssignVariantString8(StrBuf* dst, void* v)
 {
   StrBuf tmp = EA_ConvertToString8(v);
-  if (&tmp != dst) dst->assign(tmp.begin, tmp.end);
+  if (&tmp != dst) ((BasicString*)dst)->assign(tmp.begin, tmp.end);
 }
 
 // @ 0x00694d00

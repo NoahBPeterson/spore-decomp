@@ -41,6 +41,11 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 void* FUN_010666a0();  // 0x010666a0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -760,7 +765,6 @@ public:
 };
 class cSPUISpace : public IRefCounted {
 public:
-    void ToggleStarmapFilters(bool bShow);
     public: void HideBakeTimeSplash_01065af0();  // 0x01065af0
     public: void ShowBakeTimeSplash_01065ab0();  // 0x01065ab0
 };
@@ -2161,7 +2165,6 @@ public:
 class cNounManager_s00fd_dba0
 {
 public:
-    cTerrainSphere* GetCurrentTerrainSphere();             // 0x00f67d90
 };
 cNounManager_s00fd_dba0* NounManager_s00fd_dba0();                               // 0x00b3d300
 class cEffectsMgr
@@ -2855,7 +2858,7 @@ cSPUILayoutCollection* LayoutCollection();      // 0x0067cab0
 struct cGameInputManager { uint32_t pad[0x110 / 4]; int mInputLock; };   // +0x110
 cGameInputManager* GameInputManager_s00fd_eac0();          // 0x00b3d250
 struct cTribeTool_s00fd_eac0 { };   // 0x00fe5430
-struct cSpaceGameData { cTribeTool_s00fd_eac0* GetTool(); };   // 0x00bfc5f0
+struct cSpaceGameData { };   // 0x00bfc5f0
 cSpaceGameData* SpaceGameGet_s00fd_eac0();                 // 0x01002bd0
 struct cGonzagoTransition { void Begin(); };    // 0x00b7dec0
 cGonzagoTransition* GonzagoTransition();        // 0x00b3d360
@@ -5032,7 +5035,7 @@ void cAppModeSpace_s00fd_bd60::TransitionFromEditorToPlanet()
             return;
         }
         if (mnPlanetContext == 2) {
-            mpGameMode->mpUISpace->ToggleStarmapFilters(true);
+            ((SPUISpace*)mpGameMode->mpUISpace)->ToggleStarmapFilters(true);
             StarMapManager();
             return;
         }
@@ -5704,7 +5707,7 @@ void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
 
     ((SP::cSPSimulatorSpaceGame*)mpSpaceGame)->PlanetContextDeactivate();
     ((cPlanetModel*)PlanetModel_s00fd_dba0())->Shutdown();
-    ((SP::cPlayer_s00c7_7380*)NounManager_s00fd_dba0()->GetCurrentTerrainSphere())->HasFlagOrInsert(0x574ac66);
+    ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)NounManager_s00fd_dba0())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x574ac66);
     GetEffectsMgr()->Play(0x1103192);
 
     if (viewFlagA)
@@ -5968,7 +5971,7 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     }
     if (visitKey != kDefaultKey) {
         if (!((PlanetCls*)planet)->FUN_00c73250())
-            ((SP::cSPBadgeManager*)SpaceGameGet_s00fd_eac0()->GetTool())->FUN_00fe5430(0x18, 1);
+            ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet_s00fd_eac0())->GetPlayerTribe())->FUN_00fe5430(0x18, 1);
         if (visits->GetVisitCount(&visitKey) != 1) {
             ((SP::cSPSpaceTrading_s0103_eff0*)visits)->FUN_0103fba0(&visitKey, 1);
             EventLog_s00fd_eac0()->PostFeedbackEvent(0xd7775835, 0x131a9f54, 0, 0, 1, 0);

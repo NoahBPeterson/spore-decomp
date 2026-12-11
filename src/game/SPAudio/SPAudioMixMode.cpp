@@ -222,7 +222,6 @@ struct Prim {
 
     bool Init();                                        // 0x00a16f60
     void BaseUpdate(float dt, u32 id);                  // 0x00a16ed0
-    bool BaseShutdown();                                // 0x00a16e70
     void SetValue(float v);                             // 0x00ea53d0
 
     void* ScalarDeletingDtor(unsigned char flags);      // 0x00ea5350
@@ -698,7 +697,7 @@ bool Prim::MsgShutdown()
         ((void (__thiscall*)(void*, void*, u32, u32))vtbl[0x2c / 4])(
             srv, self, (u32)0x1959007, (u32)0xffffd8f1);
     }
-    return this->BaseShutdown();
+    return ((PrimBase*)this)->Shutdown();
 }
 
 // @ 0x00ea56a0

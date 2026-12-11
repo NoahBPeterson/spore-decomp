@@ -32,6 +32,11 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
 namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct ILink;
 namespace SP { class cSPEditorPhysicsWorld; }
@@ -1035,7 +1040,6 @@ struct cSPSpaceColonyTuning {
 struct cPlayerInventory {
 };
 struct cSPSimulatorSpaceGame {
-    cPlayerInventory* GetPlayerInventory();                     // 0x00a1ad60
 };
 cSPSimulatorSpaceGame* __cdecl SpaceGameGet_s00e8_7cf0();                                 // 0x01002bd0
 cSPSpaceColonyTuning* __cdecl GetSpaceColonyTuning();                          // 0x01029790
@@ -1817,7 +1821,7 @@ void cCityTerritoryView::UpdateSelection()
                 created->AddRef();
                 ring = created;
             }
-            ((SP::cAppModeEditorBase*)SpaceGameGet_s00e8_7cf0()->GetPlayerInventory())->GetPhysicsWorld();
+            ((SP::cAppModeEditorBase*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet_s00e8_7cf0())->GetPlayerInventory())->GetPhysicsWorld();
             if (obj->mbHasInventoryEffect) {
                 second = mpObject->CreateEffect(effectKey, 0, 0x243a1dd);
                 second.mp->Start(0);

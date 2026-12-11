@@ -825,7 +825,6 @@ struct HkAabbPhantom {
 };
 struct HkWorld_s00b5_37f0 {
     void* addPhantom(void* phantom);        // 0x1083320
-    void  removePhantom(void* phantom);     // 0x1083400
 };
 struct HkCdBody {
 virtual void*  v00();
@@ -3584,7 +3583,7 @@ extern "C" void FUN_00b54000(CObj* p, int a2)
         FUN_00b55680(res, (void*)child, 1);
     }
     if (ph != 0)
-        ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->removePhantom((hkPhantom_s0108_3400*)ph);
+        ((hkWorld_s0108_3400*)HKWORLD_S_INSTANCE)->removePhantom((hkPhantom_s0108_3400*)ph);
 }
 
 // @ 0x00b54200

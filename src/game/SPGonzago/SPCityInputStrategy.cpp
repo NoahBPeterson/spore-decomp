@@ -168,7 +168,6 @@ struct COps
     void  FUN_00e352c0();                              // 0x00e352c0
     void* FUN_00cf74f0();                              // 0x00cf74f0
     Simulator::cCityDisplayStrategy* FUN_00cf7500();   // 0x00cf7500
-    void  FUN_00e34ea0(void* a);                       // 0x00e34ea0
     void  FUN_00571e80();                              // 0x00571e80
     u32   FUN_00b2fa60();                              // 0x00b2fa60
     void  FUN_00cf8d70(u32 a);                         // 0x00cf8d70
@@ -1360,7 +1359,7 @@ void cCityInputStrategy::FUN_00cf1500(u32 param_1)
 {
     if (SP::GetCurrentGameMode() == 0x01654c04u)
     {
-        MOPS(mFielde4)->FUN_00e34ea0((void*)param_1);
+        ((cToolButton*)MOPS(mFielde4))->SetEnabled((void*)param_1);
         MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetVisibility(param_1);
     }
 }

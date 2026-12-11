@@ -75,6 +75,11 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned int* FUN_00bc4030(unsigned int const*, unsigned int const*, unsigned int*);  // 0x00bc4030
 namespace SP { void* CastingManager(); }  // 0x00b3d480
@@ -144,6 +149,7 @@ struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureA
     bool QueryA(int);  // 0x00a02b40
     int Selector();  // 0x00a02bd0
     bool Detach(int);  // 0x00a02b00
+    void SetMode(int const*, unsigned char);  // 0x00a02bf0
 };
 namespace nSPCreatureAnim {
 struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
@@ -4460,8 +4466,6 @@ struct cCivilization : public cCivilizationBase, public cIdentityColorable {
 };
 struct cGameNounManager {
     cCivilization* GetPlayerCivilization();         // 0x00b25fb0
-    cCreatureBase_s00c0_7480* GetAvatar();                     // 0x00b1fdb0
-    struct cTerrainSphere* GetPlanet();             // 0x00f67d90
 };
 cGameNounManager* GameNounManager();                // 0x00b3d300
 void __cdecl LogEvent(uint32_t eventID, const ResourceKey_s00c0_7480* a, const ResourceKey_s00c0_7480* b,
@@ -4674,7 +4678,6 @@ struct M
 	void* FUN_009cb300(int id, int a, int b);  // 0x9cb300 AllocateEffect
 	void  FUN_00a02bc0();                     // 0xa02bc0 cAnimatingCreature tail call
 	const rw::math::fpu::Vector3Template<float, 0>* FUN_00d20610();   // 0xd20610 cLocomotionObject::GetVelocity
-	void  FUN_00a02bf0(const void* src, char b);   // 0xa02bf0 cAnimatingCreature::SetMode
 	void* FUN_00ad7ec0(void* src);            // 0xad7ec0 PtrField::assign
 	char  FUN_00c0e000(void* a, void* b);     // 0xc0e000 CCM::e000
 	void* FUN_009cab60(void* key);            // 0x9cab60 FindFirstEffect / LookupEffect
@@ -6582,7 +6585,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (pAttackerAnimal->IsMoving())
             bProvoked = true;
         else if (((Goal*)RelationshipManager())->Resolve(&pAttackerAnimal->mSpeciesKey,
-                     GameNounManager()->GetAvatar(), pAttackerAnimal) == 6
+                     ((SP::cGameNounManager*)GameNounManager())->GetAvatar(), pAttackerAnimal) == 6
                  && mLastAvatarDamageTimer.IsRunning()
                  && (float)mLastAvatarDamageTimer.GetElapsedTime() * 0.001f < kAvatarProvokeTime)
             bProvoked = true;
@@ -6608,7 +6611,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (bProvoked) {
             float value = ((CreatureBase_s00c0_45a0*)this)->func4140(0);
             NotifyCreatureKilled(value);
-            ((cPlayer*)GameNounManager()->GetPlanet())->AddTraitProgress(value, 0);
+            ((cPlayer*)((SP::cTerrainEditor*)GameNounManager())->GetCurrentTerrainSphere())->AddTraitProgress(value, 0);
         }
         if (bRetaliate || bProvoked)
             RelationshipManager()->ApplyEvent(((SP::cSPCreatureBase*)this)->IsAdult() ? 0 : 5, &mSpeciesKey, this);
@@ -10549,7 +10552,7 @@ void __fastcall FUN_00c133d0(CCreature* self, void* edx, float dt, Vector3_s00c1
         offset = tmp;
     }
 
-    ((M*)self->mpAnimating)->FUN_00a02bf0(&offset, (char)direct);
+    ((cAnimatingCreature_s00a0_27a0*)self->mpAnimating)->SetMode((int const*)&offset, (char)direct);
 }
 
 // @ 0x00c135f0

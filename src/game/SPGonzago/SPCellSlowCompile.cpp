@@ -1477,7 +1477,6 @@ struct tLayoutSlideList {
     int32_t          mSize;                              // +0x08
     int32_t          mField0C;                           // +0x0c
     void** __thiscall Lookup(uint32_t* pKey, void* pOut);    // 0x00a23ef0
-    void   __thiscall Push(uint32_t* pKey, void* pOut, uint32_t value); // 0x006758a0
 };
 struct cSlideListOwner {
     void* __thiscall GetList();                          // 0x00675370
@@ -1500,7 +1499,7 @@ void __cdecl FUN_00e848c0(uint32_t arg)
     if (*pEntry != (void*)pSlide)
         return;
     key.mbFirst = 0;
-    pList->Push((uint32_t*)&key, &arg, *(uint32_t*)&key);
+    ((UIntHashTable*)pList)->DoInsertValue((HashInsertResult*)((uint32_t*)&key), (unsigned int const*)&arg, *(uint32_t*)&key);
     uint32_t limit = pList->mField0C;
     uint32_t found = (uint32_t)FUN_00e84490(0x345fbd9f, 0x5bef305);
     if (limit <= found)

@@ -205,8 +205,6 @@ struct HoleSet {
     char d[0x20];
     HoleSet();                       // 0x8db8c0
     ~HoleSet();                      // 0x8db390
-    void Reset(int n);               // 0x8db3a0
-    bool Insert(int pos, int size);  // 0x8dc1a0
     int Alloc(int size);             // 0x8dbf20
 };
 extern "C" IAlloc* GetDefaultAllocatorX();                                  // 0x925cb0
@@ -310,7 +308,6 @@ struct DatabasePackedFile : DBase1 {
     bool Sync();                                          // 0x8d8b30
     bool FreeSpace(int pos, int size, int flag);          // 0x8d84d0
     bool AllocSpace(int* pOut, int size);                 // 0x8d84a0
-    bool WriteRecordRaw(const void* buf, int pos, int size);   // 0x8d90e0
     bool ReadAt(void* dst, int pos, int size);            // 0x8d9050
     bool Decompress(int a, void* b, int c, int d, int e); // 0x8d8820
 
@@ -1645,21 +1642,21 @@ void DatabasePackedFile::InitializeHoleTable()
 {
     int end = mnMemorySize ? mnMemoryOffset : mpMemoryLocation.p->GetSize();
     int n = end - mpStream;
-    HoleA().Reset(n);
-    HoleB().Reset(n);
+    ((HoleSet_s008d_aff0*)&HoleA())->Reset(n);
+    ((HoleSet_s008d_aff0*)&HoleB())->Reset(n);
     if (mActive.mExtent & 2) {
-        HoleA().Reset(0);
-        HoleA().Insert(0, 0x60);
+        ((HoleSet_s008d_aff0*)&HoleA())->Reset(0);
+        ((HoleSet_s008d_c1a0*)&HoleA())->Insert(0, 0x60);
         if (mActive.mExtent & 8) {
-            WriteRecordRaw(kBusy, 0, 4);
+            ((EA::ResourceMan::DatabasePackedFile*)this)->WriteFileSpan(kBusy, 0, 4);
             mbFlag330 = true;
             mbIndexHasChanged = true;
             return;
         }
-        if (HoleA().Insert(IdxPos(), mHeaderBlock.f[9]) && mpIndex->InsertHoles(&HoleA(), 0x60, n))
+        if (((HoleSet_s008d_c1a0*)&HoleA())->Insert(IdxPos(), mHeaderBlock.f[9]) && mpIndex->InsertHoles(&HoleA(), 0x60, n))
             return;
-        HoleA().Reset(n);
-        HoleB().Reset(n);
+        ((HoleSet_s008d_aff0*)&HoleA())->Reset(n);
+        ((HoleSet_s008d_aff0*)&HoleB())->Reset(n);
         mActive.mExtent &= ~2;
     }
 }

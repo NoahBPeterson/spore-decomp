@@ -127,8 +127,6 @@ public:
     __declspec(noinline) Mutex_s0092_15c0(const MutexParameters* p = 0, bool bDefault = true) throw();   // 0x009222a0
     __declspec(noinline) ~Mutex_s0092_15c0();                              // 0x00922130
     bool Init(const MutexParameters* p);                        // 0x00922150
-    int  Lock(unsigned const& timeout);                         // 0x009221b0
-    int  Unlock();                                              // 0x00922270
 };
 }
 }
@@ -372,14 +370,14 @@ namespace EA { namespace Thread {
 int RWMutex::Lock(LockType lockType, unsigned const& timeout)
 {
     int nResult = 0;
-    mRWMutexData.mMutex.Lock(g_rwTimeout);
+    ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Lock(g_rwTimeout);
     if (lockType == kLockTypeRead) {
         while (mRWMutexData.mThreadIdWriter != 0) {
             mRWMutexData.mnReadWaiters++;
             nResult = mRWMutexData.mReadCondition.Wait(&mRWMutexData.mMutex, timeout);
             mRWMutexData.mnReadWaiters--;
             if (nResult == -2) {
-                mRWMutexData.mMutex.Unlock();
+                ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Unlock();
                 return -2;
             }
         }
@@ -390,14 +388,14 @@ int RWMutex::Lock(LockType lockType, unsigned const& timeout)
             nResult = mRWMutexData.mWriteCondition.Wait(&mRWMutexData.mMutex, timeout);
             mRWMutexData.mnWriteWaiters--;
             if (nResult == -2) {
-                mRWMutexData.mMutex.Unlock();
+                ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Unlock();
                 return -2;
             }
         }
         nResult = 1;
         mRWMutexData.mThreadIdWriter = GetThreadId();
     }
-    mRWMutexData.mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mRWMutexData.mMutex)->Unlock();
     return nResult;
 }
 }}  // namespace EA::Thread

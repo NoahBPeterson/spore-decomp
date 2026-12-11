@@ -4702,7 +4702,6 @@ public:
     void InitFoodwebInfo();                            // 0x01071a00
     void SetupFoodwebWindows(int arg);                 // 0x01071c20 (ret 4)
     void SetSlot(uint32_t id, bool locked, const Key_s0107_1a00* key, bool scanned, bool flagA, bool same);   // 0x01068d30 (ret 0x18)
-    void SetSlotValue(int index, uint32_t value);         // 0x0106dd10 (ret 8)
     char pad[0x224];
     GlobalUI_s0107_1a00* mGlobalLayout;                           // +0x224
     char pad228[0x258 - 0x228];
@@ -5177,7 +5176,6 @@ struct Empire {
 Empire* __cdecl GetPlayerEmpire();                                   // 0x01021300
 void* __cdecl GetActivePlanet_s0107_4bb0();                                     // 0x01021260
 struct GameOwner {
-    int GetMode();    // 0x00fe42a0
 };
 struct SpaceGame_s0107_4bb0 {
     GameOwner* GetOwner2();    // 0x00bfc5f0
@@ -5191,14 +5189,12 @@ struct NameTable {
     uint Lookup(const char* name);    // 0x00ad7db0
 };
 struct Notifier {
-    void Notify(int code, uint value);    // 0x00e19350 (ret 8)
 };
 Notifier* __cdecl GetNotifier();                                     // 0x00b3d3f0
 struct StarMgr {
     void* Lookup(void* planet);    // 0x00ba6dc0 (ret 4)
 };
 struct StarMap {
-    void RemoveVisualGroup(uint group, int flag);                    // 0x01045b90 (ret 8)
     void CreatePlanetRecordVisual(void* star, uint group, uint fx, int a, int b); // 0x01045910 (ret 0x14)
 };
 StarMap* __cdecl GetStarMap();                                       // 0x01046fc0
@@ -5207,29 +5203,22 @@ extern uint g15b9294;                                                // 0x015b92
 struct UIGlobals { char pad[0x14]; uint f14; char pad2[0xc]; void* f24; };
 extern UIGlobals* g16e0d08;                                          // 0x016e0d08
 struct Obj22c {
-    void* GetField();    // 0x00ff3f00 (reads +0x8c)
 };
 struct DispStrat {
     uint GetDisplayStrategy();    // 0x0104bfe0 (reads +0x240)
 };
 struct Win59c {
-    void Refresh();    // 0x00e36620
 };
 struct UISpace_s0107_4bb0 {
     void F106b220(uint a);                                           // 0x0106b220
-    void F1068f70();                                                 // 0x01068f70
     void F1067f60(int a);                                            // 0x01067f60
-    void UpdateActivePlanetInfo();                                   // 0x0106a4e0
     void F106f120(void* m);                                          // 0x0106f120
-    void F106a280();                                                 // 0x0106a280
-    void F106aab0(bool b);                                           // 0x0106aab0
     void F106e5e0();                                                 // 0x0106e5e0
     void F106e630();                                                 // 0x0106e630
     void F106f160(void* m);                                          // 0x0106f160
     void F1071570();                                                 // 0x01071570
     void Init();                                                     // 0x01073700
     bool F1065e20();                                                 // 0x01065e20 (body below)
-    void F1065e40();                                                 // 0x01065e40
     char pad[0x618]; uint mState618;
     void SetToolTip(void* subject, const wchar_t* title, const wchar_t* text, const Key3* key); // 0x01067c50
 };
@@ -10842,7 +10831,7 @@ void SP::cSPUISpace_s0107_1a00::SetupFoodwebWindows(int arg)
                 mFlags.mpBegin[i] = (uint32_t)it->mValue;
                 it = it->mpNext;
             }
-            SetSlotValue(i, mFlags.mpBegin[i]);
+            ((cSPUISpace_s0106_da70*)this)->FUN_0106dd10(i, mFlags.mpBegin[i]);
         } else {
             void* p = mWindowSet.GetSlotLayout(i);
             if (p == 0)
@@ -11710,7 +11699,7 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
         return true;
     case 0xf62def:
         if (*(uint*)(m + 0x18) == 0xddb63e53) {
-            Outer()->F1068f70();
+            ((Space*)Outer())->FUN_01068f70();
             return false;
         }
         break;
@@ -11737,7 +11726,7 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
         }
         return false;
     case 0x490d429:
-        Outer()->UpdateActivePlanetInfo();
+        ((cSPUISpace_s0106_a0a0*)Outer())->UpdateActivePlanetInfo();
         return true;
     case 0x5da932e:
         SetUFOImage(GetPlayerEmpire()->GetUFOKey());
@@ -11785,31 +11774,31 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
             name.DeallocateSelf();
             return false;
         }
-        if (m59c) m59c->Refresh();
+        if (m59c) ((cUITimedTooltip*)m59c)->Hide();
         return false;
     }
     case 0x5e793a6:
         Outer()->F106f120(msg);
         if (*(int*)(m + 0x14) == 2) {
             uint* r = ((MsgSub*)msg)->GetValuePtr();
-            GetNotifier()->Notify(-0xb, *r);
+            ((cPanel*)GetNotifier())->FUN_00e19350(-0xb, *r);
         }
         return false;
     case 0x6174b67:
-        Outer()->F106a280();
+        ((cSPUISpace_s0106_a0a0*)Outer())->FUN_0106a280();
         return true;
     case 0x5e793b4:
         if (m288) m288->On(*(uint*)m);
         return false;
     case 0x61dae5c:
-        if (msg == m22c->GetField()) {
+        if (msg == ((SP::cAppModeEditorBase*)m22c)->GetPhysicsWorld()) {
             bool b = ((DispStrat*)msg)->GetDisplayStrategy() == 0xe7c9ede0;
-            Outer()->F106aab0(b);
+            ((cSPUISpace_s0106_a0a0*)Outer())->FUN_0106aab0(b);
         }
         return false;
     case 0x61dae65:
-        if (msg == m22c->GetField())
-            Outer()->F106aab0(false);
+        if (msg == ((SP::cAppModeEditorBase*)m22c)->GetPhysicsWorld())
+            ((cSPUISpace_s0106_a0a0*)Outer())->FUN_0106aab0(false);
         return false;
     case 0x62b45c3:
         RecordEvent2(0xefaaa0c7, GetRecorderState());
@@ -11849,7 +11838,7 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
     }
     case 0x665e1ab: {
         uint id;
-        switch (SpaceGameGet_s0107_4bb0()->GetOwner2()->GetMode()) {
+        switch (((SP::cSPBadgeManager*)SpaceGameGet_s0107_4bb0()->GetOwner2())->FUN_00fe42a0()) {
         case 0: id = 0xe14ab551; break;
         case 1: id = 0xe14ab550; break;
         case 2: id = 0xe14ab553; break;
@@ -11875,7 +11864,7 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
     case 0x670eccd:
         if (((Cfg*)SP::ConfigManager())->Query(0x4ea96cb) == 0) {
             if (Outer()->F1065e20()) {
-                Outer()->F1065e40();
+                ((T5d20*)Outer())->reset();
                 return false;
             }
         }
@@ -11885,7 +11874,7 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
         if (planet) {
             void* star = ((StarMgr*)SP::StarManager())->Lookup((void*)planet);
             if (star) {
-                GetStarMap()->RemoveVisualGroup(0x626fd8e, 1);
+                ((cStarMap*)GetStarMap())->RemoveVisualGroup(0x626fd8e, 1);
                 if (*(int*)(m + 0x10) == 1)
                     GetStarMap()->CreatePlanetRecordVisual(star, 0x626fd8e, 0x587f7ac7, 1, 1);
             }
@@ -11894,7 +11883,7 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
     }
     case 0x6779f04: {
         uint v = *(uint*)m;
-        GetNotifier()->Notify(-0xd, v);
+        ((cPanel*)GetNotifier())->FUN_00e19350(-0xd, v);
         return false;
     }
     }

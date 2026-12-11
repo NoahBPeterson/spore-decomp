@@ -1025,7 +1025,6 @@ public:
     int   GetToolEffect(u32 nTool);                     // 0x00c235e0
     bool  HasSpecializedTool(i32_s00c2_5a50 nTool);                // 0x00c236e0
     bool  IsLeader();                                   // 0x00c232d0
-    cConstObj* FUN_00c0ee60();                          // 0x00c0ee60
     void  PerformSocialAction(i32_s00c2_5a50 nMode, u32 nAnim);    // 0x00c23300
     void  InterruptAnimation(u32 id, i32_s00c2_5a50 a, i32_s00c2_5a50 b);     // 0x00c12310
     bool  AnimationFinished(u32 id);                    // 0x00c123f0
@@ -1471,7 +1470,6 @@ struct Creature {
     void* FUN_00c26120();
     u8    FUN_00c25480(void* a, u32 b);
     void  SetCurrentToolEffect(u32 a, i32_s00da_7780 b);
-    void  RebuildCitizenOrderListDefault();
     void  d0c0(u32 a, i32_s00da_7780 b);
     void  ForceOrdersUpdate();
     u8    FUN_00c04710();
@@ -3620,7 +3618,7 @@ i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26170()
         return 0x11;
     case 0x18:
         {
-            f32 a = ((SP::cCombatant*)FUN_00c0ee60())->GetHealthPointPercent();
+            f32 a = ((SP::cCombatant*)((SP::cSPCreatureBase*)this)->GetTargetObject())->GetHealthPointPercent();
             f32 b = g_1581208.FUN_0104bdb0();
             return (a < b) ? 0 : 0x13;
         }
@@ -4383,7 +4381,7 @@ void FUN_00da8120(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
 {
     if (s->mField10 != -1) {
         p->SetCurrentToolEffect(0, s->mField10);
-        p->RebuildCitizenOrderListDefault();
+        ((SP::cSPCreatureCitizen*)p)->RebuildCitizenOrderListDefault();
     }
 }
 

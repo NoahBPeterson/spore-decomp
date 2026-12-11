@@ -142,6 +142,10 @@ using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+namespace Simulator {
+struct cAnimatedData {  // defined in SPEditors/SPEditorAnimationEvent.cpp
+    void FUN_0059aea0(char);  // 0x0059aea0
+}; }
 namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -870,8 +874,6 @@ namespace SP {
 namespace SP {
 struct cPaletteUI_s0057_3520 {
     bool IsActive();                 // 0x5dc450
-    void SetVisible(bool b);         // 0x5dd090
-    void Refresh(bool b, int c);     // 0x5de690
 };
 }
 namespace SP {
@@ -4956,7 +4958,6 @@ struct CreatureMgr {   // cSPEditorAnimatedCreatureManager
 };
 struct FVec { FVec& operator=(const FVec& o); };   // 0x0050D4E0
 struct Flagged_s0058_6b00 {
-    void SetFlag(int flag);   // 0x0059AEA0
 };
 struct Sink { };   // 0x00A04550
 struct SPModel {   // cSPEditorModel
@@ -5925,7 +5926,6 @@ public:
     int mnUnits;
     float mfStopwatchCyclesToUnitsCoefficient;
     bool IsRunning() const { return mnStartTime != 0; }
-    uint64_t GetElapsedTime() const;                                  // @ 0x93a5e0
 };
 }
 namespace SP {
@@ -6004,8 +6004,6 @@ class cDirectPropertyList_s0058_be50 {
 public:
     char pad0[0x3c];
     int* mpDirectValues;                    // +0x3c
-    int GetIntProperty(uint32_t id) const;                            // @ 0x6a2660
-    bool GetBoolProperty(uint32_t id) const;                          // @ 0x6a25a0
     bool GetDirectBool(int index) const { return mpDirectValues[index] != 0; }
 };
 }
@@ -6068,8 +6066,6 @@ public:
     char pad0[0xdc8];
     uint32_t mBooleanAttributes[2];         // +0xdc8 (eastl::bitset<64>)
     bool HasAttribute(int i) const { bool b = ((mBooleanAttributes[i >> 5] >> (i & 31)) & 1) != 0; return b; }
-    int GetIndexForHandle(cSPEditorHandle_s0058_be50* handle);                   // @ 0x43c3d0
-    void UpdateHandlePreviewDeform(float delta, int index);           // @ 0x43e3f0
     void UpdateEffectsMask();                                         // @ 0x4488c0
     cSPBoundingBox_s0058_be50 GetBBox(int type, bool a, bool b);                 // @ 0x44ae00
 };
@@ -6576,22 +6572,15 @@ public:
     cSPEditorModel_s0058_be50* GetEditorModel() const { return mpEditorModel; }
     cSPEditorSkinManager_s0058_be50::cSkin* GetSkin() { return mpSkinManager ? mpSkinManager->GetSkin(1) : 0; }
 
-    void OnIdleTimeout();                                             // @ 0x575120
     void StopFade();                                                  // @ 0x5724a0
     cSPEditorBlock_s0058_be50* GetCloningBlock();                                // @ 0x573a10
-    float UpdateCurrentComplexityPercent();                           // @ 0x5745c0
     void UpdateSpineVertebra(int deltaMS);                            // @ 0x575520
     void HandleAnimatedEvent(cSPEditorAnimatedEventInfo_s0058_be50* info);       // @ 0x585330
     void UpdateBabyCreatures(int deltaMS);                            // @ 0x577e10
     void UpdateAnimatedCreature();                                    // @ 0x57ae10
-    void UpdateIdleAnimations(float x, float y, int deltaMS);         // @ 0x57e480
-    bool OnMouseMoveUpdate(float x, float y, uint32_t state, int deltaMS);  // @ 0x58ba60
     void ShowTutorial();                                              // @ 0x572260
     void ContinueSaveInProgress();                                    // @ 0x585d40
-    void HandleRequestedPostSaveAction();                             // @ 0x57ebf0
-    void SendAppSwitchMessage();                                      // @ 0x57c0e0
     void UpdateModelSounds(int deltaMS);                              // @ 0x574f30
-    void SetCursorBasedOnModeModifiers();                             // @ 0x5733d0
 };
 }
 // ---- items of slice s0058be50 end
@@ -8846,7 +8835,7 @@ void cAppModeEditorBase_s0057_3520::SetRolloverHandle(cSPEditorHandle_s0057_3520
                 cSPEditorHandle_s0057_3520* deform = mpRolloverHandle->Cast(0x50a993c);
                 if (deform && deform->GetBlock()) {
                     cEditorBlock* b = deform->GetBlock();
-                    ((SP::cSPEditorBlock_s0043_e3f0*)b)->F_43e7e0(((SP::cSPEditorBlock_s0043_bbc0*)b)->F_43c3d0((SP::cSPEditorHandleDeform_s0043_bbc0*)((SP::cSPEditorHandleDeform_s0043_bbc0*)deform)), 1);
+                    ((SP::cSPEditorBlock_s0043_e3f0*)b)->F_43e7e0(((SP::cSPEditorBlock_s0043_bbc0*)b)->F_43c3d0((SP::cSPEditorHandleDeform_s0043_bbc0*)((SP::cSPEditorHandleDeform_s0043_bbc0*)((SP::cSPEditorHandleDeform_s0043_bbc0*)deform))), 1);
                 }
             }
             mbDeformActive = false;
@@ -8868,7 +8857,7 @@ void cAppModeEditorBase_s0057_3520::SetRolloverHandle(cSPEditorHandle_s0057_3520
             cSPEditorHandleDeform_s0057_3520* deform = interface_cast_deform((AutoRefCount<cSPEditorHandle_s0057_3520>*)&mpRolloverHandle);
             cEditorBlock* deformBlock = deform->GetBlock();
             cSPEditorHandle_s0057_3520* rollover = mpRolloverHandle;
-            ((SP::cSPEditorBlock_s0043_e3f0*)rollover->GetBlock())->F_43e760(((SP::cSPEditorBlock_s0043_bbc0*)deformBlock)->F_43c3d0((SP::cSPEditorHandleDeform_s0043_bbc0*)((SP::cSPEditorHandleDeform_s0043_bbc0*)deform)));
+            ((SP::cSPEditorBlock_s0043_e3f0*)rollover->GetBlock())->F_43e760(((SP::cSPEditorBlock_s0043_bbc0*)deformBlock)->F_43c3d0((SP::cSPEditorHandleDeform_s0043_bbc0*)((SP::cSPEditorHandleDeform_s0043_bbc0*)((SP::cSPEditorHandleDeform_s0043_bbc0*)deform))));
             mbDeformActive = true;
         }
     } else {
@@ -8899,8 +8888,8 @@ namespace SP {
 void cAppModeEditorBase_s0057_3520::SetPaletteVisible(bool visible)
 {
     if (mpPalette->IsActive() != visible) {
-        mpPalette->SetVisible(visible);
-        mpPalette->Refresh(visible, 1);
+        ((SP::cSPEditorUI_s005d_cd80*)mpPalette)->SetInputBlocked(visible);
+        ((EditorUI*)mpPalette)->EnableBasicEditorButtons(visible, 1);
     }
     UIManager_s0057_3520()->SetMode(visible, 1);
 }
@@ -13370,7 +13359,7 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
         cm = M(CreatureMgr*, 0x360);
         cm->SetCreatureTargetPosition(M(uint, 0x364), -bb[2], -bb[3], -bb[4], 1, 0);
         if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->GetCreatureStructure(M(uint, 0x364))) {
-            ((Flagged_s0058_6b00*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->GetCreatureStructure(M(uint, 0x364)))->SetFlag(1);
+            ((Simulator::cAnimatedData*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)M(CreatureMgr*, 0x360))->GetCreatureStructure(M(uint, 0x364)))->FUN_0059aea0(1);
         }
     }
 
@@ -14260,8 +14249,8 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
         PropertyListPtr propList;
         if (PropertyManager()->GetPropertyList(0xb55619c2, 0x851d4139, propList))
             GetPropertyAsInt(propList, 0x091756c5, &idleTimeout);
-        if (mIdleStopwatch.GetElapsedTime() > idleTimeout) {
-            OnIdleTimeout();
+        if (((EA::Stopwatch*)&mIdleStopwatch)->GetElapsedTime() > idleTimeout) {
+            ((SP::cAppModeEditorBase_s0057_44b0*)this)->ExitEditorUI();
             mpEditorUI->UpdateIdleTimeout();
         }
     }
@@ -14349,7 +14338,7 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
         cSPEditorHandleDeform_s0058_be50* deform = object_cast<cSPEditorHandleDeform_s0058_be50>(mpActiveHandle);
         if (deform && deform->GetEditorBlock()) {
             cSPEditorBlock_s0058_be50* block = deform->GetEditorBlock();
-            block->UpdateHandlePreviewDeform(delta2, block->GetIndexForHandle(deform));
+            ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43e3f0(delta2, ((SP::cSPEditorBlock_s0043_bbc0*)block)->F_43c3d0((SP::cSPEditorHandleDeform_s0043_bbc0*)deform));
         }
     }
 
@@ -14397,7 +14386,7 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
     if (mpVerbIconTray)
         mpVerbIconTray->Update(deltaTime);
     if (mpComplexityMeter) {
-        mpComplexityMeter->SetComplexityMeterPercentage(UpdateCurrentComplexityPercent());
+        mpComplexityMeter->SetComplexityMeterPercentage(((SP::cAppModeEditorBase_s0057_44b0*)this)->GetBudgetFraction());
         mpComplexityMeter->Update(deltaTime);
     }
     if (mpPaintPaletteUI) {
@@ -14544,8 +14533,8 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
     if (mpAnimCreatureManager) {
         UpdateAnimatedCreature();
         if (mIsRecordingGIF) {
-            uint32_t frameRate = sAppProperties_s0058_be50->GetIntProperty(0x05893ee8);
-            uint32_t frameTime = sAppProperties_s0058_be50->GetIntProperty(0x05893ef5);
+            uint32_t frameRate = ((SP::cDirectPropertyList*)sAppProperties_s0058_be50)->GetIntProperty(0x05893ee8);
+            uint32_t frameTime = ((SP::cDirectPropertyList*)sAppProperties_s0058_be50)->GetIntProperty(0x05893ef5);
             mpAnimCreatureManager->Update(frameTime * 1000 / (frameRate * frameRate));
             if (mbCountGIFFrames)
                 mGIFFrameCount++;
@@ -14554,13 +14543,13 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
         }
     }
 
-    UpdateIdleAnimations(mMouseX, mMouseY, deltaTime);
-    OnMouseMoveUpdate(mMouseX, mMouseY, mMouseState, deltaTime);
+    ((cEditorBase*)this)->UpdateIdleAnimations(mMouseX, mMouseY, deltaTime);
+    ((SP::cAppModeEditorBase*)this)->OnMouseMoveUpdate(mMouseX, mMouseY, mMouseState, deltaTime);
     UIHints()->Update();
     if (AchievementNotifier())
         AchievementNotifier()->Update();
 
-    if (mpEditorRequest && sAppProperties_s0058_be50->GetBoolProperty(0x05949bf1)) {
+    if (mpEditorRequest && ((SP::cDirectPropertyList*)sAppProperties_s0058_be50)->BoolProp(0x05949bf1)) {
         if (mTutorialShown.IsEnd(mTutorialShown.find(mTutorialKey))) {
             mTutorialShown[mTutorialKey] = true;
             ShowTutorial();
@@ -14570,7 +14559,7 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
     if (mSaveInProgress != kSaveStateNone && mSaveInProgress != kSaveStateDone) {
         ContinueSaveInProgress();
         if (mSaveInProgress == kSaveStateDone) {
-            HandleRequestedPostSaveAction();
+            ((cEditorBase*)this)->BakerInit();
             mPostSaveAction = 0;
         }
     }
@@ -14579,7 +14568,7 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
         if (mTransitionState == kTransitionWaiting &&
             !mpAnimCreatureManager->IsAnimationPlaying(mAnimatingCreatureID, mTransitionAnimationID))
             mTransitionState = kTransitionDone;
-        SendAppSwitchMessage();
+        ((SP::cAppModeEditorBase_s0057_bfb0*)this)->ProcessPendingLaunch();
     }
 
     UpdateModelSounds(deltaTime);
@@ -14601,7 +14590,7 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
         mpShadowWorld->Update();
     }
 
-    SetCursorBasedOnModeModifiers();
+    ((cEditor*)this)->UpdateCursor();
 }
 }  // namespace SP
 

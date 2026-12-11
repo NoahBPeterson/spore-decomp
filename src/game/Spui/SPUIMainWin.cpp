@@ -25,6 +25,20 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
+struct IWin;
+struct V2;
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct FixedPtrVec {  // defined in UTFSpore_Win32/Document.cpp
+    void Free();  // 0x008e2b20
+};
+struct WM {  // defined in UTFSpore_Win32/InputMan.cpp
+    IWin* UpdateCursorWindow(V2*, bool);  // 0x00959050
+};
+struct UIStringMan_s0099_9110 {  // defined in UTFSpore_Win32/StringTable.cpp
+    void ClearList();  // 0x00999790
+};
 void cSPUIImageAtlasMap_Init();  // 0x0080a700
 void RegisterLayoutCheat();  // 0x008129c0
 void FUN_00956d90();  // 0x00956d90
@@ -124,7 +138,6 @@ struct IMovieSystem {
 extern "C" IMovieSystem* SP_MovieSystem();                                  // 0x0067de10
 
 struct IWindowMgrSub {
-    void ClearMouseFocus(int x, int y);                                     // 0x00959050
 };
 
 struct MainWinWindowVtbl {
@@ -244,7 +257,6 @@ struct IRefSlot3 {
 struct StringManRef {
     virtual ~StringManRef();                                                // slot 0  (+0x00)
     int mRefCount;                                                          // +0x04
-    void Close();                                                           // 0x00999790
 };
 
 static __forceinline void StoreVolatilePtr(void*& dst, void* val) {
@@ -286,7 +298,6 @@ struct WindowListenerVec {
     WindowListener** mpCap;                                                 // +0x08
     void erase(WindowListener** first, WindowListener** last);              // 0x00e25bd0
     void Grow(WindowListener** pos, WindowListener** val);                  // 0x00814a30
-    void Destroy();                                                         // 0x008e2b20
     void push_back(WindowListener*& tmp, WindowListener* elem) {
         WindowListener** end = mpEnd;
         if (end < mpCap) {
@@ -721,7 +732,7 @@ void SPUIMainWin::OnMouse(bool active)
     }
     if (vtbl->GetManager(static_cast<MainWinWindowSub*>(this))) {
         IWindowMgrSub* mgr = vtbl->GetManager(static_cast<MainWinWindowSub*>(this));
-        mgr->ClearMouseFocus(0, 0);
+        ((WM*)mgr)->UpdateCursorWindow(0, 0);
     }
 }
 
@@ -914,7 +925,7 @@ bool SPUIMainWin::ShutdownStringFactories()
     EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
     if (mpStringMan) {
         SetStringManager(0);
-        mpStringMan->Close();
+        ((UIStringMan_s0099_9110*)mpStringMan)->ClearList();
         StringManRef* ref = mpStringMan;
         if (ref) {
             mpStringMan = 0;
@@ -1015,7 +1026,7 @@ void SPUIMainWin::Dtor()
     mStopwatch.Stop();
     if (mpDebugConsole) mpDebugConsole->Release();
     if (mpPropEditor) mpPropEditor->Release();
-    mWindowListeners.Destroy();
+    ((FixedPtrVec*)&mWindowListeners)->Free();
     if (mpCursor) mpCursor->Release();
     if (mpObject2a0) mpObject2a0->Release();
     StringManRef* ref = mpStringMan;
@@ -1114,14 +1125,13 @@ struct ReadmeWString {
     uint32_t mAllocator;
 
     ReadmeWString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) {
-        RangeInitialize(s);
+        ((cWString*)this)->RangeInitialize(s);
     }
     void FreeBuf(wchar_t* p) {
         if ((((int)((char*)mpCapacity - (char*)p) & -2) > 2) && p) {
             operator delete[](p);
         }
     }
-    void RangeInitialize(const wchar_t* s);                                 // 0x00579a90
     void assign(const wchar_t* first, const wchar_t* last);                 // 0x00423650
     void append(const wchar_t* first, const wchar_t* last);                 // 0x00429580
 

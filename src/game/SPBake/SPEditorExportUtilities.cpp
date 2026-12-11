@@ -523,7 +523,6 @@ struct UploadVec {
 };
 
 struct EmptyVectorCheck {
-    bool empty() const;                            // 0x00526430
 };
 
 inline bool IsVectorEmpty(const void* vec)
@@ -1126,7 +1125,6 @@ struct ObjectRef {
     ObjectRef() : p(0) {}
     ObjectRef(IObject* o);                         // 0x0041cc20
     ~ObjectRef();                                  // 0x004a9b10
-    ObjectRef& Reset();                            // 0x0041d870
     IObject* get() const { return p; }
     operator IObject**() { return &p; }
 };
@@ -1251,7 +1249,6 @@ struct cStreamElemCall : cStreamElem {
 struct cStreamVec : UploadVec<cStreamElem> {
     void reserve(int n);                           // 0x00475320
     void resize(unsigned n);                       // 0x00475260
-    int count() const;                             // 0x00475240
     cStreamElem& operator[](int i) { return mpBegin[i]; }
 };
 struct cStreamIndex {
@@ -1554,10 +1551,6 @@ struct cShaderResObj {
     uint32_t mWords[0x70 / 4];
     cShaderResObj();                               // 0x0040d010
     void InsertResource(int slot, int res);        // 0x0077cb10
-    void SetSlotU0(int slot, int v);               // 0x00777a60
-    void SetSlotU1(int slot, int v);               // 0x00777a80
-    void SetSlotV0(int slot, int v);               // 0x00777aa0
-    void SetSlotV1(int slot, int v);               // 0x00777ac0
 };
 struct cTexResMgrRetail {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -1732,23 +1725,23 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
         int tex2 = GetTexResMgr()->GetResource(0x552a5077, 0, 0);
         shaderRes->InsertResource(0, tex0);
-        shaderRes->SetSlotU0(0, 3); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
+        ((ShaderState*)shaderRes)->setSlotU0(0, 3); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
         shaderRes->InsertResource(1, tex1);
-        shaderRes->SetSlotU0(1, 3); shaderRes->SetSlotU1(1, 2); shaderRes->SetSlotV0(1, 2); shaderRes->SetSlotV1(1, flag);
+        ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
         shaderRes->InsertResource(2, tex2);
-        shaderRes->SetSlotU0(2, 3); shaderRes->SetSlotU1(2, 2); shaderRes->SetSlotV0(2, 2); shaderRes->SetSlotV1(2, flag);
+        ((ShaderState*)shaderRes)->setSlotU0(2, 3); ((ShaderState*)shaderRes)->setSlotU1(2, 2); ((ShaderState*)shaderRes)->setSlotV0(2, 2); ((ShaderState*)shaderRes)->setSlotV1(2, flag);
         out->PushBack(shaderRes);
     } else if (mi->kind == 7 || mi->kind == 5) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
         shaderRes->InsertResource(0, tex0);
-        shaderRes->SetSlotU0(0, 1); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
+        ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
         shaderRes->InsertResource(1, tex1);
-        shaderRes->SetSlotU0(1, 3); shaderRes->SetSlotU1(1, 2); shaderRes->SetSlotV0(1, 2); shaderRes->SetSlotV1(1, flag);
+        ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
         out->PushBack(shaderRes);
     } else if (mi->kind == 6) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
         shaderRes->InsertResource(0, tex0);
-        shaderRes->SetSlotU0(0, 1); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
+        ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
         out->PushBack(shaderRes);
     }
     if (id == 0x2b978c46) {
@@ -3347,7 +3340,7 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
         Vec3_AddAssignCall(&mStride[i], &mBoneWeights);
 
     ScratchSlots<2>();
-    if (((EmptyVectorCheck*)&mNormals->mIndices)->empty()) {
+    if (((VectorU32*)&mNormals->mIndices)->empty()) {
         mNormals->mIndices.resize(3, 0);
         mNormals->mPositions.push_back(Vec3CopyCall(0.0f, 0.0f, 0.0f));
         mNormals->mNormals.push_back(Vec3CopyCall(0.0f, 0.0f, 1.0f));
@@ -3376,17 +3369,17 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
     ADD_UPLOAD_STREAM_ORIG(mNormals->mTexCoords, 8, 8, 0, 2, 2)
     ADD_UPLOAD_STREAM_ORIG(mNormals->mTangents, 0xc, 3, 0, 3, 2)
 
-    if (!((EmptyVectorCheck*)&mNormals->mBoneWeights)->empty()) {
+    if (!((VectorU32*)&mNormals->mBoneWeights)->empty()) {
         ADD_UPLOAD_STREAM_ORIG(mNormals->mBoneWeights, 8, 9, 0, 9, 0)
         mAllocator->push_back(cStreamIndex(mPositions->size(), -1));
         mPositions->push_back_no_inline(cStreamElem(10, 0, 4, 0, cEltDesc(mNormals->mBoneIndices, mNormals, 0x10)));
-        if (!((EmptyVectorCheck*)&mNormals->mExtra)->empty()) {
+        if (!((VectorU32*)&mNormals->mExtra)->empty()) {
             mAllocator->push_back_no_inline(cStreamIndex(mPositions->size(), -1));
             mPositions->push_back_no_inline(cStreamElemCall(0x18, 0, 6, 5, cEltDesc(&mNormals->mExtra, mNormals, 0)));
         }
         cBonePaletteRef palette(new ("Editor", 0, 0, 0, 0) cBonePaletteObj());
         palette->mBones.assign(mVertexCounts.begin(), mVertexCounts.end());
-        mAllocator->push_back_no_inline(cStreamIndex(mPositions->count(), -1));
+        mAllocator->push_back_no_inline(cStreamIndex(((Vec32*)mPositions)->size(), -1));
         mPositions->push_back_no_inline(cStreamElemCall(0x19, 0, 6, 0xb, palette->GetDesc()));
     }
 
@@ -3409,7 +3402,7 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
     uint32_t hi = WithVariant(mTypeID, 0xe3);
     JobRef mnRefCount;
     ObjectRef mBatches;
-    if (GetPropertyManagerRetail()->GetPropertyList(0x4529f96f, hi, (SP::cPropertyList**)(IObject**)mBatches.Reset()))
+    if (GetPropertyManagerRetail()->GetPropertyList(0x4529f96f, hi, (SP::cPropertyList**)(IObject**)((OwnPtrV1*)&mBatches)->Reset()))
         LoadPropertyListJob(mnRefCount.Reset(), mBatches.get(), &mDesc, mInstanceID, hi, GetModelFlag(), mJob.get());
 
     AltResourceKey mType;

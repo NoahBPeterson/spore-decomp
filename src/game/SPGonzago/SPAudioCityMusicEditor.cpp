@@ -123,7 +123,6 @@ struct cWindowPulse {
 };
 struct cSPUILayout_s00e9_fca0 {
     char  IsVisible();                            // 0x00810070
-    void  SetVisibility(uint v);                  // 0x00810590
     void* FindWindowByID(uint id, int a);         // 0x008105b0 (2-arg form)
 };
 struct cPlayerCityMusic {
@@ -175,7 +174,6 @@ struct Thiscall {
     void  FUN_00ea3b50();                        // 0x00ea3b50 (cCityMusicNoteEditor::Update)
     void  FUN_00ea3420(int b);                   // 0x00ea3420 (RedrawMelody)
     void  FUN_00ea3120();                        // 0x00ea3120 (LoopMelody)
-    void  SetSoundProperty(int v);               // 0x00ea3040
     void  InitFromConfiguration(void* cfg, uint id);   // 0x00a1a9d0
     void  FUN_0095ea30(void* vec);               // 0x0095ea30
 };
@@ -563,7 +561,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
     (void)edx;
     if (self->mpLayout->IsVisible() == (char)param_2)
         return;
-    ((Thiscall*)(void*)self->mpNoteEditor)->SetSoundProperty(param_2);
+    ((cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->SetSoundProperty(param_2);
     SetGlobalProperty(0x1d3d023a, (float)(uint)(unsigned char)param_2);
     if ((char)param_2 != 0) {
         unsigned off = 0;
@@ -610,7 +608,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
             off += 4;
         } while (off < 0x18);
     }
-    self->mpLayout->SetVisibility(param_2);
+    ((cSPUILayout*)self->mpLayout)->SetVisibility(param_2);
 }
 
 // @ 0x00ea0200

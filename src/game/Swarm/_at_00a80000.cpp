@@ -155,7 +155,7 @@ virtual void v11();
 extern void  __cdecl FUN_00a84d40(void* s, void* d);                        // 0x00a84d40
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { void __thiscall Assign(const void* src); };                  // 0x0041cb40
-struct Xf    { void __thiscall RotateZ(float); void __thiscall PreRotateX(float);
+struct Xf    { void __thiscall PreRotateX(float);
  };                           // 0x7d1ac0/0x5a2d90/0x6b9050
 struct Trn   { void __thiscall PreTransformBy(const void* src); };          // 0x537f40
 struct SpTr  { void* __thiscall Assign(const void* src); };                 // 0x537dc0
@@ -1215,7 +1215,7 @@ void __thiscall Sim::Build()
 
     Cfg* c = this->cfg;
     if (c->arr14 != c->e14)
-        local.RotateZ(Curve(c->arr14, c->e14, this->f1c) * *(float*)0x1677e14);
+        ((SP::cTransform*)&local)->RotateZ(Curve(c->arr14, c->e14, this->f1c) * *(float*)0x1677e14);
 
     c = this->cfg;
     if (c->arr28 != c->e28)

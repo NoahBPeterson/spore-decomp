@@ -201,7 +201,6 @@ struct ShaderCallbackCtx {
 struct Helper {
     void   H70(void*, void*);
     void   Hf0(float, float);
-    void   Hc0(int);
     void   ScreenToWindow(float, float, float*, float*);            // 0x00813040
     void   Hb0();
     float  H70b();
@@ -781,7 +780,7 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible);
 // @ 0x00804f50
 void UpdateMouseFocus(int v)
 {
-    WMObj()->Hc0(v);
+    ((SPUIMainWin*)WMObj())->OnMouse(v);
 }
 
 // @ 0x00804f80

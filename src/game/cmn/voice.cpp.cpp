@@ -29,7 +29,6 @@ public:
 class Voice
 {
 public:
-	void Release(void);              // 0x0112e950
 };
 // ---- items of slice s01132ad0 end
 
@@ -78,7 +77,7 @@ int __cdecl FUN_011330f0(void)
 {
 	SndSysObj* sys = (SndSysObj*)g_sysObj;
 	sys->Lock();
-	((Voice*)g_voice)->Release();
+	((rw::audio::core::Voice*)g_voice)->Release();
 	sys->Unlock();
 	return 0;
 }

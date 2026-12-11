@@ -2104,7 +2104,6 @@ struct CSPUILayout {
     void* FindWindowByID(int, int);
 };
 struct CPlayerInventory {
-    int  FindCategoryIndex();
     void f5cb180(int);
     void f5ca910();
     CPlayerInventory* f5cae30(int);   // 0x005cae30 GetSubCategory
@@ -2156,7 +2155,6 @@ struct CAssetView {
     void sub_ef7600(int category, int a, int b);
     void sub_ef7640(int category, char flag);
     void sub_ef76a0(int category, char flag);
-    void sub_efa0b0(int, int);
     void sub_ef4bd0();
     void clear();
 };
@@ -6631,9 +6629,9 @@ void CAssetView::sub_ef75b0(int category, int a, int b)
     CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         CPlayerInventory* pinv = inv->GetPlayerInventory();
-        if (pinv->FindCategoryIndex() == category) {
-            sub_efa0b0(a, 0);
-            sub_efa0b0(b, 0);
+        if (((cSPPaletteUI*)pinv)->FindCategoryIndex() == category) {
+            ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(a, 0);
+            ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(b, 0);
         }
     }
 }
@@ -6644,8 +6642,8 @@ void CAssetView::sub_ef7600(int category, int a, int b)
     cScenarioNode* sg = g_16c7aa4->mpField14;
     char* o = (char*)sg->f_00641770();
     if (o != 0 && *(int*)(o + 0x28) == category) {
-        sub_efa0b0(a, 0);
-        sub_efa0b0(b, 0);
+        ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(a, 0);
+        ((cScenarioTutorials_s00ef_9e40*)this)->SetCategoryState(b, 0);
     }
 }
 

@@ -463,9 +463,6 @@ struct cUIMissionCard {
     void UpdateDetails(char flag); // 0x00e17c10
     void Update();          // 0x00e17d70
     void Setup(void *mission, char a, char b); // 0x00e17f40
-    void UpdateFromMission(void *m); // 0x00e16090
-    void SetMissionSub(void *m);     // 0x00e17570
-    void InitForCreature(int a, int state); // 0x00e133b0
     void ResizeToContent(int a, int state); // 0x00e13b50
 };
 struct cPanelHead0c {               // +0x00
@@ -1153,7 +1150,6 @@ struct AnimTmp { uint32_t d[0x1f]; ~AnimTmp(); };     // dtor body 0x59a1e0
 struct Vec2 { float x, y; Vec2(float a, float b) : x(a), y(b) {} };
 class cSPUILayout_s00e1_2f80 { public:
   void Shutdown(int);          // 0x811ad0
-  void SetVisibility(int);     // 0x810590
 };
 struct cUICard_s00e1_2f80 {
   void*    vtbl;    // +0x00
@@ -3055,7 +3051,7 @@ void cUICard_s00e1_2f80::Teardown()
 void cUICard_s00e1_2f80::SetVisible(int v)
 {
   if (p1c) {
-    ((cSPUILayout_s00e1_2f80*)p1c)->SetVisibility(v);
+    ((cSPUILayout*)p1c)->SetVisibility(v);
     void* q = p24;
     if (q) ((void(__thiscall*)(void*, int, int))Vt(q)[0x7c / 4])(q, 1, v);
   }
@@ -4474,7 +4470,7 @@ void cUIMissionCard::UpdateDetails(char flag)
         } else {
             sub = 0;
         }
-        SetMissionSub(sub);
+        ((cMissionPanel*)this)->FUN_00e17570(sub);
         break;
     }
     case 0x1654c00:
@@ -4488,26 +4484,26 @@ void cUIMissionCard::UpdateDetails(char flag)
         } else {
             sub = 0;
         }
-        UpdateFromMission(sub);
+        ((cMissionTracker*)this)->FUN_00e16090((IMission*)sub);
         break;
     }
     }
     if (flag == 0) {
         if (((bool (__thiscall *)(void *))(*(void ***)m_mission)[0x64 / 4])(m_mission)) {
             if (m_collapsed != 0) {
-                InitForCreature(1, 1);
+                ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(1, 1);
             } else {
                 ResizeToContent(1, 1);
             }
         } else if (((bool (__thiscall *)(void *))(*(void ***)m_mission)[0x68 / 4])(m_mission)) {
             if (m_collapsed != 0) {
-                InitForCreature(1, 2);
+                ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(1, 2);
             } else {
                 ResizeToContent(1, 2);
             }
         } else {
             if (m_collapsed != 0) {
-                InitForCreature(1, 0);
+                ((cUIMissionCard_s00e1_2f80*)this)->InitForCreature(1, 0);
             } else {
                 ResizeToContent(1, 0);
             }

@@ -37,6 +37,9 @@
 #include "eastl/vector.h"
 #include "eastl/fixed_vector.h"
 #include "SP/Accessor.h"
+struct AdapterList {  // defined in SPEngine/_at_00710000.cpp
+    void Remove(void*);  // 0x00714050
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void CollectMaterials(unsigned int*, int, void**);  // 0x00714260
 void pushShaderDataNull();  // 0x00777bf0
@@ -806,7 +809,6 @@ struct cKDBuildNode {
     cKDBuildNode(const cAABBox& bbox, uint32_t count)
     : mBBox(bbox), mFirst(0), mCount(count), mAxis(0), mpLeft(0), mpRight(0) { mSplit[0] = 0; mSplit[1] = 0; }
     ~cKDBuildNode() { delete mpLeft; delete mpRight; }
-    uint32_t Build(cAABBoxVector* pBoxes, uint32_t* pOrder, int maxLeafSize, int maxDepth); // @ 0x0072a8c0
 };
 void WriteKDTree(cKDBuildNode* pRoot, rw::collision::KDTree* pTree); // @ 0x00729990
 struct __declspec(align(16)) cAABBox4 {
@@ -965,7 +967,6 @@ struct GmeMatList : IRefObject {
     uint32_t mPad04[2];
     uint32_t* mpBegin;                                          // +0x0c
     uint32_t* mpEnd;                                            // +0x10
-    void Remove(IRefObject* old);                               // @ 0x00714050
 };
 struct GmeVertexHdr {
     uint8_t mPad0[0xc];
@@ -1588,9 +1589,9 @@ int BspNode::Build(Box* const* items, unsigned* idx, unsigned n, int depth)
 
             --depth;
             mpLeft->mLevel = mLevel + 1;
-            int c1 = mpLeft->Build(items, idx, n, depth);
+            int c1 = mpLeft->Build((Box* const const*)items, idx, n, depth);
             mpRight->mLevel = mpLeft->mLevel + c1 + 1;
-            int c2 = mpRight->Build(items, idx, n, depth);
+            int c2 = mpRight->Build((Box* const const*)items, idx, n, depth);
             return c2 + c1 + 2;
         }
     }
@@ -2175,7 +2176,7 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
         *pBBoxOut = bbox;
 
     cKDBuildNode root(bbox, numTris);
-    uint32_t numNodes = root.Build(&boxes, order.mpBegin, maxLeafSize, 0x20) + 1;
+    uint32_t numNodes = ((BspNode*)&root)->Build((Box* const const*)&boxes, order.mpBegin, maxLeafSize, 0x20) + 1;
     for (int i = 0; i < (int)numTris; i++) {
         if (order[i] < numTris)
             remap[order[i]] = i;
@@ -2404,7 +2405,7 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
             RefPtr<GmeMatList> mat;
             CollectMaterials((unsigned int*)res->mIds.mpBegin, (int)(res->mIds.mpEnd - res->mIds.mpBegin), (void**)&mat);
             if (mat.mpObject) {
-                mat.mpObject->Remove(last->mView.mVB.mpObject);
+                ((AdapterList*)mat.mpObject)->Remove(last->mView.mVB.mpObject);
                 last->mView.mVB = mat.mpObject;
             }
             out->push_back(pModel);

@@ -812,7 +812,6 @@ public:
     void SetLookAtTarget(const cSPVector3_s0059_c4c0& target, bool immediate);          // 0x0059AC60
     void SetTargetPosition(const cSPVector3_s0059_c4c0& pos, bool immediate, bool raw); // 0x0059B0F0
     void SetTargetAngle(float angle, bool immediate);                        // 0x0059B2F0
-    void SetLookAtEnabled(int enabled);                                      // 0x0059B420
     void SetLastAnimationPlayed(uint32_t animID);                            // 0x007CD950 (folded)
 
     EA::AutoRefCount_s0059_c4c0<cAnimatingCreature_s0059_c4c0> mAnimatingCreature;   // +0x8
@@ -1528,7 +1527,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreatureLookAtEnabled(u
 {
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* data = GetCreatureStructure(id);
     if (data)
-        data->SetLookAtEnabled(enabled);
+        ((Simulator::cAnimatedData*)data)->SetLastAnimationPlayed(enabled);
 }
 
 // @ 0x0059d0b0

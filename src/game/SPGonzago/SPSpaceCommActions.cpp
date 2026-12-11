@@ -249,7 +249,6 @@ struct Obj {
     int m_1030390();                      // GetTradeRouteMaxNumber
     int m_10407d0(Obj* emp);
     // trade
-    Obj* m_bfc5f0();
     // sim
     Obj* m_a1ad60();                      // GetPlayerInventory
     void m_106ac90(int x);
@@ -389,7 +388,6 @@ struct Obj_s0102_cd90 {
     int m_c70e00();
     Obj_s0102_cd90* m_c8b770();                  // cStar::GetSolarSystem
     Obj_s0102_cd90* m_a1ad60();                  // GetPlayerInventory
-    Obj_s0102_cd90* m_bfc5f0();                  // GetPlayerTribe
     void m_b1dee0(Obj_s0102_cd90* a);                // 0x00b1dee0
     void m_c31a00(int amount);
     void m_ae9140(int id);
@@ -1032,7 +1030,7 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
         }
         }
         GetController_00675250()->m_676e90(0xd3f14a26, 1);
-        ((SP::cSPBadgeManager*)SpaceGameGet_s0102_cd90()->m_bfc5f0())->FUN_00fe5430(0x1a, 1);
+        ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet_s0102_cd90())->GetPlayerTribe())->FUN_00fe5430(0x1a, 1);
         GetPlayerEmpire_s0102_cd90()->m_c31a00(-price);
         UIMessage m(0xf46092d2, (int)nounField_s0102_cd90(sort, 0x70));
         ((MsgServer*)SP::MessageServer())->Post(0xf46092d2, &m, 0);
@@ -1478,7 +1476,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
             status = 0x4584b3cd;
         } else if (status == (int)0x917bee91) {
             ((cSpaceTradeRouteManager_s0103_93a0*)StarManager()->m_ba6490())->AddTradeRoute((cStarRecord_s0103_93a0*)sort, arg, (cStarRecord_s0103_93a0*)key, SP::GetPlayerEmpireID());
-            ((SP::cSPBadgeManager*)SpaceGameGet_s0102_df20()->m_bfc5f0())->FUN_00fe5430(0x19, 1);
+            ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet_s0102_df20())->GetPlayerTribe())->FUN_00fe5430(0x19, 1);
         }
         LogTail(arg, planet, status);
         return;

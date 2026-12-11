@@ -666,7 +666,6 @@ struct cSPUIPosse_s00e2_2860 {
 
     void  UpdateLayout(bool bSnap);        // 0x00e22b50
     void  SetToolWindowState(int a, int b);// 0x00e21bd0
-    void  RefreshToolWindow(int a);        // 0x00e21ca0
 
     cVec4 GetWindowBounds();               // 0x00e22860
     void  SnapToPosition();                // 0x00e22a60
@@ -833,8 +832,6 @@ struct EaVec {
 
     void  resize(size_t n);                                   // 0x00e26ba0
     void* eraseAt(void* pos);                                 // 0x00e26bf0
-    void  insertAt(void* pos, size_t n, const void* val);     // 0x00e25c30
-    void  eraseRange(void* first, void* last);                // 0x00e25bd0
 };
 struct EaPair {                  // 8-byte element (two ref-counted pointers)
     void* mFirst;                // +0x00
@@ -2298,7 +2295,7 @@ void cSPUIPosse_s00e2_2860::ClearToolWindow(int a, int b)
 void cSPUIPosse_s00e2_2860::ClearToolWindowOne(int a)
 {
     if (mpField50 != 0)
-        RefreshToolWindow(a);
+        ((cSPUIPosseItem_s00e2_1880*)this)->SetBlinkerMotiveVisible(a);
 }
 
 // @ 0x00e236c0
@@ -3825,9 +3822,9 @@ void EaVec::resize(size_t n)
 {
     if (n > (size_t)((void**)mpEnd - (void**)mpBegin)) {
         void* zero = 0;
-        insertAt(mpEnd, n - (size_t)((void**)mpEnd - (void**)mpBegin), &zero);
+        ((cVec15b*)this)->f(mpEnd, n - (size_t)((void**)mpEnd - (void**)mpBegin), &zero);
     } else {
-        eraseRange((void**)mpBegin + n, mpEnd);
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((void**)mpBegin + n), (EA::AutoRefCount<EA::Trace::ILogReporter>*)mpEnd);
     }
 }
 
@@ -4201,7 +4198,7 @@ u8 cSPUIPosseItem_s00e2_7310::init(cSPUIPosse_s00e2_7310* posse)
     }
     else
     {
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mColorWindows)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)(cwBegin + 3)), (EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)cwEnd));
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mColorWindows)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)(cwBegin + 3))), (EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)cwEnd)));
     }
 
     u32* slots = (u32*)mColorWindows.mpBegin;
@@ -4502,7 +4499,7 @@ void cSPUIPosseItem_s00e2_7310::FUN_00e281a0(u8 flag)
     mBars.FUN_00e23870(mid, (void*)mBars.mpEnd);
     mBars.mpEnd += begin - end;
 
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mRefs)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)mRefs.mpBegin)), (EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)mRefs.mpEnd)));
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)&mRefs)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)mRefs.mpBegin))), (EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)((EA::AutoRefCount<EA::Trace::ILogReporter>*)mRefs.mpEnd))));
     mFlag1d4 = 1;
 }
 

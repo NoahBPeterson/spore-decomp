@@ -448,7 +448,7 @@ struct RefIt {
 
 struct VecReserve { void Reserve(int n); };
 struct VecGrow { void* Grow(int n, void* first, void* last); };
-struct VecCore { void DestroyRange(void* first, void* last); };
+struct VecCore { };
 void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dst, void* extra); // 0x004e8ee0
 
 struct T20 {
@@ -491,7 +491,6 @@ void** __cdecl CopyRefRange4(void*** out, void** first, void** last, void** dst,
 struct C4 {
     void** begin; void** end; void** cap;
     void** DoRealloc(unsigned n, void** first, void** last);
-    void DestroyRange(void** first, void** last);
     void assign(void** first, void** last, void* tag);          // @ 0x007b0da0
 };
 
@@ -1894,7 +1893,7 @@ void** VecDst::Assign(MipVec* other)
     unsigned int n = (unsigned int)(otherEnd - otherBegin);
     if ((unsigned int)(mpCapacity - mpBegin) < n) {
         void** p = (void**)((VecGrow*)this)->Grow(n, otherBegin, otherEnd);
-        ((VecCore*)this)->DestroyRange(mpBegin, mpEnd);
+        ((VecBase*)this)->DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
         mpCapacity = p + n;
@@ -1909,7 +1908,7 @@ void** VecDst::Assign(MipVec* other)
             mpEnd = mpBegin + n;
         } else {
             void** copyEnd = (void**)CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)otherEnd, (IRefCounted**)mpBegin);
-            ((VecCore*)this)->DestroyRange(copyEnd, mpEnd);
+            ((VecBase*)this)->DestroyRange(copyEnd, mpEnd);
             mpEnd = mpBegin + n;
         }
     }
@@ -1998,7 +1997,7 @@ void C4::assign(void** first, void** last, void* tag)
     int n = (int)(last - first);
     if ((unsigned)n > (unsigned)(cap - begin)) {
         void** p = DoRealloc(n, first, last);
-        DestroyRange(begin, end);
+        ((VecBase*)this)->DestroyRange(begin, end);
         if (begin && ((int*)begin)[-1])
             operator delete[](begin);
         begin = p;
@@ -2006,7 +2005,7 @@ void C4::assign(void** first, void** last, void* tag)
         cap = end;
     } else if ((unsigned)n <= (unsigned)(end - begin)) {
         void** ne = DoCopy4(first, last, begin);
-        DestroyRange(ne, end);
+        ((VecBase*)this)->DestroyRange(ne, end);
         end = ne;
     } else {
         int cur = (int)(end - begin);

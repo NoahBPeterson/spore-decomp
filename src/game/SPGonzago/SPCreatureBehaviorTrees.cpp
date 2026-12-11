@@ -1416,7 +1416,6 @@ struct cSocialBandPool_s00da_5900 {
     void DoInsertEntry();                          // 0x00da58a0
     u32  create(const cSocialBand_s00da_5900& item);          // 0x00da5900
     u32  CreateObject();                           // 0x00da5a00
-    cSocialBand_s00da_5900* GetObject(u32 index);             // 0x00d9eb70
 };
 extern cSocialBandPool_s00da_5900 gSocialBandPool;            // 0x015935a8
 struct AgentNode {
@@ -4985,12 +4984,12 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
         node->mFn228 = (void*)&FUN_00d9f130;
         u32 bandIndex = gSocialBandPool.CreateObject();
         node->mBand = bandIndex;
-        ((CommunityApproach*)gSocialBandPool.GetObject(bandIndex))->Start((Community*)playerTribe, (Object2*)otherTribe, (Entity*)pcVar6, (Entity*)pcVar3);
+        ((CommunityApproach*)((cSocialBandPool*)&gSocialBandPool)->GetObject(bandIndex))->Start((Community*)playerTribe, (Object2*)otherTribe, (Entity*)pcVar6, (Entity*)pcVar3);
         ((Stimuli*)&pcVar6->mpBTree->mStimuli)->Add(0, 0x200000, 5.0f, (StimulusTarget*)c);
     }
 
     c->mpBTree->OrderOp(node, c, 0, (void*)&FindSocialBandGroup);
-    ((SocialBand*)gSocialBandPool.GetObject(node->mBand))->AddCreature((Creature_s00da_1330*)c);
+    ((SocialBand*)((cSocialBandPool*)&gSocialBandPool)->GetObject(node->mBand))->AddCreature((Creature_s00da_1330*)c);
     c->SetInteractionTarget(0.0f);
 
     if (pcVar3 != 0 && ((SP::cSPCreatureCitizen*)pcVar3)->IsLeader()) {

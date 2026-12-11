@@ -48,6 +48,7 @@ using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+class cGameData_s00b2_5c30;
 char IsHostileToAll(void*);  // 0x0102c600
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cEmpire; }
@@ -63,6 +64,7 @@ namespace SP { class cTerrainSphere; }
 struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
     void ValidateClassSets();  // 0x00b222a0
     void FUN_00b25fe0();  // 0x00b25fe0
+    cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
 };
 namespace SP {
 struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
@@ -2089,7 +2091,6 @@ struct cCivilization_s00ff_6a50 {
 struct cGameNounManager_s00ff_6a50 {
     cCivilization_s00ff_6a50* GetCivilization(int politicalID);         // 0x00b25f40
     cGameData* CreateNoun(uint32_t classID);                 // 0x00b20c60
-    cGameData* Func_00b25c30();                              // 0x00b25c30 (the requested class's noun)
 };
 struct cSpeciesProfile { void GetUiName(string16& name); };  // 0x004da330
 struct cTribeInfo { uint32_t pad[4]; int mID; };
@@ -2901,7 +2902,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
 // @ 0x00ff74f0
 void cSPSimPlanetHighLOD_s00ff_6a50::Func_00ff74f0()
 {
-    ((cSPSimPlanetHighLOD_s00ff_5d20*)this)->StartUFOCelebration((cCity*)(NounManager_s00ff_6a50()->Func_00b25c30()));
+    ((cSPSimPlanetHighLOD_s00ff_5d20*)this)->StartUFOCelebration((cCity*)(((cGameNounManager_s00b2_5c30*)NounManager_s00ff_6a50())->FUN_00b25c30()));
     GetTriggerMgr()->setModal(true);
     ((SP::cSPUISpace_s0106_6a40*)FUN_010666a0())->FUN_01066d60();
 }

@@ -692,7 +692,6 @@ struct SlotRef {                        // AutoRefCount<creature_static_data> sl
 };
 struct CacheNode { uint32_t pad[6]; creature_static_data* value; uint32_t pad2[2]; };   // value at +0x18
 struct StaticDataCache {                // rbtree at world->cache + 0x18
-    SlotRef* at(const uint64_t* key);                          // 0x00a0ab90 (operator[])
 };
 struct CacheHolder {
     uint32_t        pad_000[6];
@@ -1512,7 +1511,7 @@ struct string16 {
     }
     uint size() const { return (uint)(mpEnd - mpBegin); }
     void append(uint n, wchar_t c);                       // 0x0042d2e0
-    string16& operator=(const string16& x) { if (&x != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(x.mpBegin, x.mpEnd); return *this; }
+    string16& operator=(const string16& x) { if (&x != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)x.mpBegin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)x.mpEnd))); return *this; }
     void erase(wchar_t* first, wchar_t* last) {
         if (first != last) {
             memmove(first, last, (uint)((mpEnd - last) + 1) * sizeof(wchar_t));
@@ -2309,7 +2308,6 @@ struct var_t {
     uint16_t flags;     // +0x10
     uint16_t type;      // +0x12
     uint16_t f14;       // +0x14
-    var_t& SetInt(const int& v);     // 0x00422eb0 (Variant::operator=(const int&), ret 4)
 };
 void   FUN_009bd340(RigidBody* o);                              // 0x009bd340
 AnimGoalInfo* FUN_009ff750_s00a0_4d20(queued_blender* b);                  // 0x009ff750
@@ -3017,7 +3015,6 @@ struct WideStr {                                                     // 3-pointe
     uint16_t* begin;                                                 // +0x00
     uint16_t* end;                                                   // +0x04
     uint16_t* cap;                                                   // +0x08
-    void Assign(const uint16_t* b, const uint16_t* e);               // 0x00423650
 };
 struct Rec {                                                         // 0x1c anim record
     float    f0;                                                     // +0x00
@@ -3178,7 +3175,6 @@ struct WideStr_s00a0_bcf0 {                        // 3-pointer wide string (0x0
     uint16* end;                        // +0x04
     uint16* cap;                        // +0x08
     void AllocateSelf(int n);                        // 0x00429760
-    void Assign(const uint16* b, const uint16* e);   // 0x00423650
 };
 extern uint16 gEmptyStr16_1667bac;      // 0x01667bac (shared empty wide string)
 void* __cdecl memcpy_thunk(void* dst, const void* src, uint n);  // 0x011e0744
@@ -3304,7 +3300,6 @@ struct WideStr_s00a0_d2d0 {                                                     
     uint16_t* cap;                                                   // +0x08
     void*     a0c;                                                   // +0x0c
     void AllocateSelf(int n);                                        // 0x00429760
-    void Assign(const uint16_t* b, const uint16_t* e);               // 0x00423650
 };
 typedef WideStr_s00a0_d2d0 WStr;
 void  __cdecl RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
@@ -5695,14 +5690,14 @@ void cAnimatingCreature_s00a0_4d20::ApplyAnimState(uint32_t mode)
         v1.type = 0;
         v1.f14 = 0;
         int v1_val = 0;
-        v1.SetInt(v1_val);
+        ((Variant*)&v1)->SetU32((unsigned int const*)v1_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
         if ((v1.flags & 4) != 0) ((EA::Variant*)&v1)->Destruct(false);
         var_t v2;
         v2.type = 0;
         v2.f14 = 0;
         int v2_val = 0;
-        v2.SetInt(v2_val);
+        ((Variant*)&v2)->SetU32((unsigned int const*)v2_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
         if ((v2.flags & 4) != 0) ((EA::Variant*)&v2)->Destruct(false);
     } else {
@@ -5710,14 +5705,14 @@ void cAnimatingCreature_s00a0_4d20::ApplyAnimState(uint32_t mode)
         v1.type = 0;
         v1.f14 = 0;
         int v1_val = 1;
-        v1.SetInt(v1_val);
+        ((Variant*)&v1)->SetU32((unsigned int const*)v1_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
         if ((v1.flags & 4) != 0) ((EA::Variant*)&v1)->Destruct(false);
         var_t v2;
         v2.type = 0;
         v2.f14 = 0;
         int v2_val = -1;
-        v2.SetInt(v2_val);
+        ((Variant*)&v2)->SetU32((unsigned int const*)v2_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
         if ((v2.flags & 4) != 0) ((EA::Variant*)&v2)->Destruct(false);
     }
@@ -5974,7 +5969,7 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
         tmp.mFlags = 0;
         tmp.mType  = 0;
         uint32_t zero = 0;
-        ((Variant*)&tmp)->SetU32(&zero);
+        ((Variant*)&tmp)->SetU32((unsigned int const*)&zero);
         madeVariant = true;
         fv = &tmp;
     }
@@ -7165,7 +7160,7 @@ void __cdecl FUN_00a095a0(Rec* dst, Rec* last, const Rec* value)
         dst->f8 = value->f8;
         const WideStr* src = &value->s;
         if (src != &dst->s)
-            dst->s.Assign(src->begin, src->end);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst->s)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)src->begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)src->end)));
         ++dst;
     }
 }
@@ -7197,7 +7192,7 @@ Rec* __cdecl FUN_00a09680(Rec* first, Rec* last, Rec* dst)
             d->f4 = first->f4;
             d->f8 = first->f8;
             if (&first->s != &d->s)
-                d->s.Assign(first->s.begin, first->s.end);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)&d->s)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)first->s.begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)first->s.end)));
             ++first;
             ++d;
         } while (first != last);
@@ -7217,7 +7212,7 @@ Rec* __cdecl FUN_00a096e0(Rec* first, Rec* last, Rec* dst)
             dst->f4 = last->f4;
             dst->f8 = last->f8;
             if (&last->s != &dst->s)
-                dst->s.Assign(last->s.begin, last->s.end);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst->s)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)last->s.begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)last->s.end)));
         } while (last != first);
         return dst;
     }
@@ -8125,7 +8120,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
         }
         if (useCache) {
             csd->cache_key = cacheKey;
-            ((StaticDataSlot*)cacheHolder->cache.at(&cacheKey))->SwapStaticData((CreatureStaticData**)&csdRef.mp);
+            ((StaticDataSlot*)((SL71*)&cacheHolder->cache)->v0ab90(&cacheKey))->SwapStaticData((CreatureStaticData**)&csdRef.mp);
         } else {
             csd->cache_key = 0;
         }
@@ -8357,7 +8352,7 @@ Rec_s00a0_bcf0* ItemVec_s00a0_bcf0::DoInsertValue(Rec_s00a0_bcf0* position, cons
         position->f4 = ((Rec_s00a0_bcf0*)&value)->f4;
         position->f8 = ((Rec_s00a0_bcf0*)&value)->f8;
         if (&position->s != &((Rec_s00a0_bcf0*)&value)->s)
-            position->s.Assign(((Rec_s00a0_bcf0*)&value)->s.begin, ((Rec_s00a0_bcf0*)&value)->s.end);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&position->s)->assign((wchar_t const*)(((Rec_s00a0_bcf0*)&value)->s.begin), (wchar_t const*)(((Rec_s00a0_bcf0*)&value)->s.end));
         mpEnd = mpEnd + 1;
         return 0;
     }
@@ -8884,7 +8879,7 @@ void Cmd_s00a0_d2d0::Execute_470(void* parser)
     WStr tmp;
     WStr* p = ConvertToString16(&tmp, a[0], -1);
     if (p != &last->s)
-        last->s.Assign(p->begin, p->end);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&last->s)->assign((wchar_t const*)((wchar_t const*)p->begin), (wchar_t const*)((wchar_t const*)p->end));
 
     if ((((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe) > 2 && tmp.begin != 0)
         operator delete[](tmp.begin);
@@ -9048,7 +9043,7 @@ S& S::operator=(const S& o)
     id = o.id;
     WideStr_s00a0_d2d0* src = (WideStr_s00a0_d2d0*)&o.s;
     if (src != &s)
-        s.Assign(src->begin, src->end);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&s)->assign((wchar_t const*)((wchar_t const*)src->begin), (wchar_t const*)((wchar_t const*)src->end));
     f14 = o.f14;
     f18 = o.f18;
     b1c = o.b1c;
@@ -9196,7 +9191,7 @@ void Cmd_s00a0_d2d0::SetName(void* parser)
     WStr tmp;
     WStr* p = ConvertToString16(&tmp, a[1], -1);
     if (p != &f30->s.s)
-        f30->s.s.Assign(p->begin, p->end);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&f30->s.s)->assign((wchar_t const*)((wchar_t const*)p->begin), (wchar_t const*)((wchar_t const*)p->end));
     int gap = (int)(((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe);
     if (gap > 2 && tmp.begin != 0)
         operator delete[](tmp.begin);
@@ -9252,7 +9247,7 @@ void AnimCommandA::OnEndBlock(char flag)
         if (i == 0) {
             wchar_t* end = base;
             while (*end) ++end;
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&mpContext->mEntry.name)->assign(base, end);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&mpContext->mEntry.name)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)base)), (wchar_t const*)((wchar_t const*)((wchar_t const*)end)));
         }
         it->w8 = EA::Hash::FNV1_String16(base, 0x811c9dc5, 1);
         it->w0 = mpContext->mW0;
@@ -9377,7 +9372,7 @@ bool __stdcall ReadAnimTable(IFile* f)
             if (s0->items.mpBegin != s0->items.mpEnd) {
                 string16* nm0 = &s0->items.mpBegin->name;
                 if (nm0 != &e.name)
-                    ((eastl::basic_string<wchar_t, eastl::allocator>*)&e.name)->assign(nm0->mpBegin, nm0->mpEnd);
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)&e.name)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)nm0->mpBegin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)nm0->mpEnd)));
             }
 
             float a, b;

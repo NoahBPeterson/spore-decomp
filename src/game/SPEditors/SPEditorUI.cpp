@@ -458,7 +458,6 @@ public:
     uint32_t GetPlayModeBrowserLayout();          // 0x005723F0
     uint32_t GetBrowserLayout();                  // 0x005723E0
     bool CanEditAssets();                         // 0x00573950
-    void ShowDialog(int a, int b, bool bFlag);    // 0x0058A350
     void ExecuteCommand(bool bFlag, int arg);     // 0x005802F0
     char pad04[0x358 - 4];
     cEditorPlayModeController* mpPlayModeController;   // +0x358
@@ -1218,7 +1217,6 @@ void KillSeti(int arg);  // 0x004a88d0
 struct EditorFrame {
     char pad[0xcc];
     int mcc;              // +0xcc
-    void FUN_005df470(int a, int b);
     void FUN_005df8d0();
 };
 struct DialogTarget { };
@@ -1795,7 +1793,7 @@ void SP::cSPEditorUI_s005d_bd20::OpenDialog(uint32_t dialogID, bool bFlag)
             mbLoadDialogFlag = bFlag;
         } else {
             mCurrentDialogID = 0;
-            mApp->ShowDialog(0, 2, bFlag);
+            ((SP::cAppModeEditorBase_s0058_9ce0*)mApp)->LoadModel(0, 2, bFlag);
         }
     } else {
         mApp->ExecuteCommand(bFlag, 0);
@@ -2837,7 +2835,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
 void EditorFrame::FUN_005df8d0()
 {
     mcc = 0x103;
-    FUN_005df470(0x103, 1);
+    ((EUI*)this)->FUN_005df470(0x103, 1);
 }
 
 // @ 0x005df8f0

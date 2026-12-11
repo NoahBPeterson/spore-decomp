@@ -908,7 +908,6 @@ public:
     virtual void AddRef0();                      // +0x00
     virtual void Release1();                     // +0x04
     virtual void Release2();                     // +0x08
-    bool SetParentWin(void* pWin, bool bFlag, uint32_t nId);   // 0x008121b0
     bool Init(const void* pKey, bool bFlag, uint32_t nId);     // 0x008120d0
     void SetReloadCallback(void (__cdecl* pCallback)(void*, cSPUILayout_s00e3_6150*,
                                                      bool),
@@ -2105,7 +2104,7 @@ cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayou
     if (m_pWindow0c != nullptr)
         m_pWindow0c = (UIWindowInterface*)FUN_00962a10(m_pWindow0c);
 
-    m_pLayout10->SetParentWin((EA::UTFWin::IWindow*)m_pWindow0c, true, 0x5b598fa);
+    ((cSPUILayout*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)m_pWindow0c, true, 0x5b598fa);
 }
 
 // @ 0x00e36260
@@ -2117,7 +2116,7 @@ cSPUITooltipPanel::~cSPUITooltipPanel()
             m_pWindow0c->SetAreaRect(&m_rect20.l);
         }
     } else {
-        m_pLayout10->SetParentWin((EA::UTFWin::IWindow*)m_pTargetWin1c, false, 0x5b598fa);
+        ((cSPUILayout*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)m_pTargetWin1c, false, 0x5b598fa);
     }
 
     if (m_pTargetWin1c != nullptr)
@@ -2375,7 +2374,7 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bD
 
     ((cSPUILayout*)pTooltip->m_pLayout)->SetVisibility(false);
     pTooltip->m_pWindow->SetFlag(true, false);
-    pTooltip->m_pLayout->SetParentWin((EA::UTFWin::IWindow*)nullptr, true, 0x5b598f6);
+    ((cSPUILayout*)pTooltip->m_pLayout)->SetParentWin((EA::UTFWin::IWindow*)nullptr, true, 0x5b598f6);
 
     Vector4 bounds;
     AccumulateBounds(&bounds, (IWinNode*)pTooltip->m_pWindow, true, true);

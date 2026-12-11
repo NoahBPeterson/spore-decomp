@@ -811,7 +811,6 @@ struct NetObj {
 };
 struct SPUILayout {
     void* FindWindowByID(void* id, int a);
-    void  SetVisibility(void* v);
     char  IsVisible();
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
@@ -1227,13 +1226,13 @@ void GlobalUI::SetVisibility(void* v)
 {
     SPUILayout* p = (SPUILayout*)f08;
     if (p != 0) {
-        p->SetVisibility(v);
+        ((cSPUILayout*)p)->SetVisibility(v);
     }
     void* p2 = f04;
     if (p2 != 0) {
         SPUILayout* p3 = *(SPUILayout**)((char*)p2 + 0x10);
         if (p3 != 0) {
-            p3->SetVisibility(v);
+            ((cSPUILayout*)p3)->SetVisibility(v);
         }
     }
 }
