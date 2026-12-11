@@ -520,9 +520,9 @@ bool UVJob::Run(int unused)
 }
 
 // @ 0x007292f0  the __cdecl adjustor thunk stored in the job record's first slot
-int FUN_007292f0(void* mesh, UVJob* self)
+bool FUN_007292f0(void* mesh, UVJob* self)
 {
-    return self->Run((int)mesh) ? 1 : 0;
+    return self->Run((int)mesh);
 }
 
 // --- the singleton lock the factory brackets the job creation with ----------
