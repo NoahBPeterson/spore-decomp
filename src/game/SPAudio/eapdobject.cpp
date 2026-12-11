@@ -412,6 +412,7 @@ static void symbolinlet_symbol(t_inlet* x, t_symbol s);
 }
 }
 }
+// @ 0x00a49860
 namespace EA {
 namespace Audio {
 namespace Eapd {
