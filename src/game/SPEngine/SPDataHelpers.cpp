@@ -8,6 +8,16 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/Accessor.h"
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+bool FUN_006b4f40(char const*);  // 0x006b4f40
+namespace eastl { class allocator; }
+namespace SP { bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
@@ -17,11 +27,9 @@ using SP::cDirectPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemsetT(void*, int, uint32_t);                   // 0x011e073e
-extern "C" void* EASTL_alloc6(uint32_t, void*, uint32_t, uint32_t, const char*, uint32_t); // 0x0f473a0
 extern "C" char  g_allocTag[];                    // 0x013ebc58 "App"
 extern "C" char  g_fileEASTL[];                   // 0x013ebb38
 extern "C" void __cdecl ReadInt32(void*, void*, int, int);        // 0x093a780
-extern "C" int*  __cdecl GetManager();                            // 0x067dcd0
 
 // ---- SP/EA intrusive hashtable (shared by the global map at 0x0152b5f8) ----
 struct HashIter {
@@ -61,10 +69,8 @@ struct Hashtable {
 
 // ---- items of slice s006860e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  EASTL_dealloc(void*);                            // 0x0f47380
-extern "C" bool __cdecl ReadByte2(void*, void*, int, int);        // 0x093a700
 extern const wchar_t kSlash[];   // 0x013fa030 L"/"
 static inline void** VT(void* p) { return *(void***)p; }
-extern "C" bool __cdecl ReadInt32_s0068_60e0(void*, void*, int, int);        // 0x093a780
 struct WStr {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -125,16 +131,12 @@ struct RSAKey { uint32_t pad[4]; void* n; void* e; };                           
 void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
 bool __cdecl GetPropertyAsUint32(cPropertyList*, uint32_t id, uint32_t* out);      // 0x004af210
 struct ResKey { uint32_t instance, type, group; };
-bool __cdecl GetPropertyAsKey(cPropertyList*, uint32_t id, ResKey* out);          // 0x006a1250
 bool __cdecl GetBoolProperty(cPropertyList*, uint32_t id, bool* out);             // 0x00407190
 bool __cdecl GetPropertyAsUint32Array(cPropertyList*, uint32_t id, int* count, uint32_t** out); // 0x006a0840
 uint32_t* __cdecl FindU32(uint32_t* first, uint32_t* last, const uint32_t& v);     // 0x005c1cc0
 uint32_t __cdecl SPIDFromName(const char*);                                        // 0x00571cf0
 void __cdecl FullPath(wchar_t* out, const wchar_t* in, int a, int b);              // 0x00930670
 bool __cdecl RegGetU32(uint32_t root, const wchar_t* path, const wchar_t* name, uint32_t* out); // 0x006ab6c0
-bool __cdecl ISteamApps(uint32_t appId);                                           // 0x006b4f40
-int* __cdecl MessageServer();                                                      // 0x0067dcc0
-bool __cdecl GetPropertyAsString16(cPropertyList*, uint32_t id, WStr* out);      // 0x006a1400
 struct PLPtr {
     cPropertyList* p;
     PLPtr() : p(0) {}
@@ -193,7 +195,7 @@ bool ReadPropRecords(void* src, int dflt) {
                 ResKey K = {0, 0, 0};
                 GetPropertyAsUint32(pl.p, 0x6ef59e7, &key);
                 if (!GetPropertyAsUint32(pl.p, 0x6ef59e7, &key)) {
-                    if (GetPropertyAsKey(pl.p, 0x6ef59e7, &K))
+                    if (SP::GetPropertyAsKey((SP::cPropertyList const*)pl.p, 0x6ef59e7, (EA::ResourceMan::Key*)&K))
                         key = K.instance;
                 }
                 if (ok) {
@@ -232,8 +234,8 @@ bool ReadPropRecords(void* src, int dflt) {
                                     WStrL S1;
                                     WStrL S2;
                                     if (GetPropertyAsUint32(&plB, 0x6ef59e8, &u32) &&
-                                        GetPropertyAsString16(&plB, 0x6ef59ea, &S1) &&
-                                        GetPropertyAsString16(&plB, 0x6ef59e9, &S2)) {
+                                        SP::GetPropertyAsString16((SP::cPropertyList const*)&plB, 0x6ef59ea, (eastl::basic_string<wchar_t, eastl::allocator>*)&S1) &&
+                                        SP::GetPropertyAsString16((SP::cPropertyList const*)&plB, 0x6ef59e9, (eastl::basic_string<wchar_t, eastl::allocator>*)&S2)) {
                                         wchar_t buf[260];
                                         FullPath(buf, ((const wchar_t* (__thiscall*)(void*))VT(src)[0x28 / 4])(src), 0, 4);
                                         uint32_t seed = 0x811c9dc5;
@@ -249,7 +251,7 @@ bool ReadPropRecords(void* src, int dflt) {
                             } else {
                                 if (((bool (__thiscall*)(void*, uint32_t))VT(pl.p)[0x1c / 4])(pl.p, 0x7634d70)) {
                                     void* prop = ((void* (__thiscall*)(void*, uint32_t))VT(pl.p)[0x28 / 4])(pl.p, 0x7634d70);
-                                    ok = ISteamApps(*((EA::Variant*)prop)->GetUint32());
+                                    ok = FUN_006b4f40((char const*)(*((EA::Variant*)prop)->GetUint32()));
                                 }
                             }
                         }
@@ -267,10 +269,10 @@ bool ReadPropRecords(void* src, int dflt) {
             if (((bool (__thiscall*)(void*, uint32_t, EA::Variant**))VT(pl.p)[0x24 / 4])(pl.p, 0x6ef59e5, &pr) && pr->mTypeId == EA::Variant::kTypeInt32)
                 v = *pr->GetInt();
         }
-        int* mgr = GetManager();
+        int* mgr = (int*)SP::ResourceManager();
         ((void (__thiscall*)(void*, int, void*, int))VT(mgr)[0x50 / 4])(mgr, 1, src, v);
         if (pl.p) {
-            int* ms = MessageServer();
+            int* ms = (int*)SP::MessageServer();
             ((void (__thiscall*)(void*, uint32_t, int, int, int))VT(ms)[0x18 / 4])(ms, 0x6f20a6d, 0, 0, 0);
         }
         return true;
@@ -534,7 +536,7 @@ WFixed* WFixed::Append(const wchar_t* s)
 int* VecBuf::Init(uint32_t n, void* tag)
 {
     (void)tag;
-    void* p = n ? EASTL_alloc6(n, g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
+    void* p = n ? operator new[](n, g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
     b = (int*)p;
     e = (int*)p;
     c = (int*)((char*)p + n);
@@ -550,7 +552,7 @@ extern "C" HashMap g_152b5f8;   // record-stream table: counter -> {stream, 1}
 // @ 0x00686490
 extern "C" int OpenRecordAsStream(int arg, int* pOut)
 {
-    int* mgr = GetManager();
+    int* mgr = (int*)SP::ResourceManager();
     if (mgr == 0) return -1;
     int* rec = (int*)((void* (__thiscall*)(void*, int))VT(mgr)[0x58 / 4])(mgr, arg);
     if (rec == 0) return -1;
@@ -573,12 +575,12 @@ extern "C" int OpenRecordAsStream(int arg, int* pOut)
 __declspec(noinline) unsigned char DecodeRecord(void* rd, uint32_t key, uint32_t size, uint8_t flag)
 {
     uint32_t b0, b1, ver, zero, n0, n1;
-    if (ReadInt32_s0068_60e0(rd, &ver, 1, 0) && ReadInt32_s0068_60e0(rd, &zero, 1, 0) && zero == 0) {
+    if (EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&ver, 1, 0) && EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&zero, 1, 0) && zero == 0) {
         flag = 0;
-        ReadByte2(rd, &b0, 1, 0);
-        ReadByte2(rd, &b1, 1, 0);
-        ReadInt32_s0068_60e0(rd, &n0, 1, 0);
-        ReadInt32_s0068_60e0(rd, &n1, 1, 0);
+        EA::IO::ReadUint16((EA::IO::IStream*)rd, (unsigned short*)&b0, 1, 0);
+        EA::IO::ReadUint16((EA::IO::IStream*)rd, (unsigned short*)&b1, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&n0, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)rd, (int*)&n1, 1, 0);
         uint32_t sz = n0 * n1;
         if (sz == size) {
             VecBuf data;
@@ -664,7 +666,7 @@ void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
             const uint32_t nPrevSize = (uint32_t)(e - b);
             const uint32_t nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
             const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-            Elem28* pNewData = nNewSize ? (Elem28*)EASTL_alloc6(nNewSize * sizeof(Elem28), g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
+            Elem28* pNewData = nNewSize ? (Elem28*)operator new[](nNewSize * sizeof(Elem28), g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
             Elem28* pNewEnd = UninitReloc28(b, position, pNewData);
             DestroyRange28(b, position, pNewData);
             UninitFillN28(pNewEnd, n, value);

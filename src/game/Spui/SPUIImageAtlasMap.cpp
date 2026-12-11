@@ -4,13 +4,12 @@
 
 #include "game/types.h"
 #include "cSPUIMessageBox.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* dbgnew(unsigned size, const void* data, int a, int b, const char* file, int line); // 0x00f473a0
 extern char g_data_13f6b3c;
 
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* dbgnew(unsigned size, const void* data, int a, int b, const char* file, int line); // 0x00f473a0
 extern char g_data_13f6b3c;
 struct Blob {
     int i0, i1, i2, i3, i4, i5;
@@ -22,7 +21,7 @@ struct Blob {
 // @ 0x0080a470
 void __stdcall FUN_0080a470(Blob* src)
 {
-    Blob* p = (Blob*)dbgnew(0x34, &g_data_13f6b3c, 0, 0,
+    Blob* p = (Blob*)operator new[](0x34, &g_data_13f6b3c, 0, 0,
                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                             0xd1);
     if (p) {

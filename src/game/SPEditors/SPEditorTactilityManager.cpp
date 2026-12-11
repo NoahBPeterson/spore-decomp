@@ -13,6 +13,8 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
@@ -235,7 +237,6 @@ template <class V> struct rbtree_node_s005d_87a0 : public rbtree_node_base_s005d
 };
 }
 namespace eastl {
-rbtree_node_base_s005d_87a0* RBTreeIncrement(const rbtree_node_base_s005d_87a0* pNode);   // 0x00921580
 }
 namespace eastl {
 void RBTreeInsert(rbtree_node_base_s005d_87a0* pNode, rbtree_node_base_s005d_87a0* pNodeParent, rbtree_node_base_s005d_87a0* pNodeAnchor, RBTreeSide insertionSide);   // 0x009216A0
@@ -248,7 +249,7 @@ template <class V> struct rbtree_iterator_s005d_87a0 {
     rbtree_iterator_s005d_87a0(const rbtree_iterator_s005d_87a0& x) : mpNode(x.mpNode) {}
     V* operator->() const { return &mpNode->mValue; }
     rbtree_iterator_s005d_87a0& operator++() {
-        mpNode = (rbtree_node_s005d_87a0<V>*)RBTreeIncrement(mpNode);
+        mpNode = (rbtree_node_s005d_87a0<V>*)RBTreeIncrement((RBNode*)mpNode);
         return *this;
     }
     bool operator==(const rbtree_iterator_s005d_87a0& x) const { return mpNode == x.mpNode; }
@@ -694,7 +695,6 @@ template <class V> struct rbtree_node_s005d_ae60 : public rbtree_node_base_s005d
 };
 }
 namespace eastl {
-rbtree_node_base_s005d_ae60* RBTreeIncrement(const rbtree_node_base_s005d_ae60* pNode);   // 0x00921580
 }
 namespace eastl {
 void RBTreeInsert(rbtree_node_base_s005d_ae60* pNode, rbtree_node_base_s005d_ae60* pNodeParent, rbtree_node_base_s005d_ae60* pNodeAnchor, RBTreeSide insertionSide);   // 0x009216A0
@@ -710,7 +710,7 @@ template <class V> struct rbtree_iterator_s005d_ae60 {
     rbtree_iterator_s005d_ae60(const rbtree_iterator_s005d_ae60& x) : mpNode(x.mpNode) {}
     V* operator->() const { return &mpNode->mValue; }
     rbtree_iterator_s005d_ae60& operator++() {
-        mpNode = (rbtree_node_s005d_ae60<V>*)RBTreeIncrement(mpNode);
+        mpNode = (rbtree_node_s005d_ae60<V>*)RBTreeIncrement((RBNode*)mpNode);
         return *this;
     }
     bool operator==(const rbtree_iterator_s005d_ae60& x) const { return mpNode == x.mpNode; }

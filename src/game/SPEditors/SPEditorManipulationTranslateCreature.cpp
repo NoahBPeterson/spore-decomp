@@ -15,6 +15,7 @@
 #include <string.h>
 #include <new>
 #include <float.h>
+void operator delete[](void*);  // 0x00f47380
 using SP::cSPEditorBlock;
 
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)

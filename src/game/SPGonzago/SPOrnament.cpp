@@ -48,6 +48,10 @@ extern "C" char g_146c56c[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct Vec3;
+Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
 void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
 using EA::UTFWin::ISerializer;
 using SP::cVarListSerializer;
@@ -456,7 +460,6 @@ struct IQuery {
 // ---- items of slice s00c68280 end
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
 extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
 extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern char g_varListBase[];        // 0x0157a9e0
@@ -617,7 +620,6 @@ public:
 void* __cdecl FUN_00951740(void** ppOut, tAnalysisInfo* pBegin, tAnalysisInfo* pEnd, tAnalysisInfo* pDst, tAnalysisInfo* pPos); // 0x00951740
 void* __cdecl FUN_00abced0(tAnalysisInfo* pDstEnd, tAnalysisInfo* pBegin, tAnalysisInfo* pEnd);   // 0x00abced0
 void  __cdecl FUN_00a177f0(tAnalysisInfo* pBegin, tAnalysisInfo* pEnd, const tAnalysisInfo* pValue); // 0x00a177f0
-void* __cdecl FUN_007ec550(void* pDst, const void* pSrc, uint32_t nBytes);                        // 0x007ec550
 template <typename T>
 inline const T& tMax(const T& a, const T& b)
 {
@@ -1110,11 +1112,11 @@ void tAnalysisVector::Insert(tAnalysisInfo* pPosition, uint32_t nCount, const tA
             nCapacity = nNeeded;
         tAnalysisInfo* pNew = 0;
         if (nCapacity != 0)
-            pNew = (tAnalysisInfo*)operator_new(nCapacity * sizeof(tAnalysisInfo), g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
-        void* pMid = FUN_007ec550(mpBegin, pPosition, (uint32_t)pNew);
+            pNew = (tAnalysisInfo*)operator new[](nCapacity * sizeof(tAnalysisInfo), g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+        void* pMid = CopyVec3Range((Vec3*)mpBegin, (Vec3*)pPosition, (Vec3*)((uint32_t)pNew));
         CopyVec12((tAnalysisInfo*)pMid, (int32_t)nCount, &value);
         uint32_t nBytes = nCount * sizeof(tAnalysisInfo);
-        void* pEnd = FUN_007ec550(pPosition, mpEnd, (uint32_t)((uint8_t*)pMid + nBytes));
+        void* pEnd = CopyVec3Range((Vec3*)pPosition, (Vec3*)mpEnd, (Vec3*)((uint32_t)((uint8_t*)pMid + nBytes)));
         if (mpBegin != 0 && ((int32_t*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
         mpBegin = pNew;

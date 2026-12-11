@@ -19,6 +19,14 @@
 #include <new>
 #include <intrin.h>
 #include <wchar.h>
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 
 extern "C" __declspec(dllimport) long __cdecl atol(const char*);
 extern "C" __declspec(dllimport) unsigned long __cdecl strtoul(const char*, char**, int);
@@ -39,13 +47,10 @@ __declspec(noinline) long long ParseInt64Str(const char*, int, int);          //
 __declspec(noinline) void* GetRegManager();                                   // 0x00920090
 
 __declspec(noalias) bool EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
-bool EA_IO_WriteBytes(void*, const void*, int);
-bool EA_IO_WriteUint16(void*, const void*, int, int);
 void EA_IO_ReadUint64(void*, void*, void*, void*);                            // 0x0093a800
 void EA_IO_WriteUint64(void*, const void*, void*, void*);                     // 0x0093ab10
 
 extern "C" bool EA_IO_ReadInt32(void* io, void* p, int n, int f);             // 0x0093a780
-extern "C" bool EA_IO_ReadUint8(void* io, void* p, int n);                    // 0x0093a6c0
 extern "C" void Str_DoInsertValue(char* dest, const char* src, int n);        // 0x011e0744
 extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
 void* operator new(unsigned int size, const char* name, int flags,
@@ -65,7 +70,7 @@ extern "C" bool WriteBlob16IO(void* io, void* v);                             //
 #define READ_I32(dst) do { EA::IO::IStream* rs_ = stream.GetRecord()->GetStream(); EA_IO_ReadInt32(rs_, &(dst), 1, 0); } while (0)
 
 static inline bool WriteU16(EA::IO::IStream* io, unsigned int v, int param) {
-  return EA_IO_WriteUint16(io, &v, 1, param);
+  return EA::IO::WriteUint16((EA::IO::IStream*)io, (unsigned short const*)&v, 1, param);
 }
 static inline bool WriteU32Val(EA::IO::IStream* io, unsigned int v, int param) {
   return EA_IO_WriteUint32(io, &v, 1, param);
@@ -168,9 +173,6 @@ typedef bool (__thiscall* VFnB)(void*);
 #define VTABLE(o) (*(void***)(o))
 
 // Variant I/O helpers
-extern "C" bool ReadUInt16IO(EA::IO::IStream* io, void* p, int n, int endian);        // 0x0093a700
-extern "C" bool ReadInt32IO(EA::IO::IStream* io, void* p, int n, int endian);         // 0x0093a780
-extern "C" bool ReadBoolIO(EA::IO::IStream* io, void* v);                             // 0x0093ac80
 extern "C" bool ReadUint8IO(EA::IO::IStream* io, void* v);                            // 0x00593840
 extern "C" bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692720
 extern "C" bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692740
@@ -374,7 +376,7 @@ extern ProfileNodeTable gNodeTable;                                           //
 
 // @ 0x00692720
 void IO_Fwd_A(void* a, void* b, void* c)
-{ ReadUInt16IO((EA::IO::IStream*)a, b, 1, (int)c); }
+{ EA::IO::ReadUint16((EA::IO::IStream*)((EA::IO::IStream*)a), (unsigned short*)b, 1, (int)c); }
 
 // @ 0x00692740
 void IO_ReadInt32(void* a, void* b, void* c)
@@ -386,11 +388,11 @@ void IO_Fwd_B(void* a, void* b, void* c)
 
 // @ 0x00692780
 void IO_WriteValue(void* a, int value)
-{ EA_IO_WriteBytes(a, &value, 1); }
+{ EA::IO::StreamWrite((EA::IO::IStream*)a, &value, 1); }
 
 // @ 0x006927a0
 void IO_WriteUint16(void* a, unsigned short b, void* c)
-{ EA_IO_WriteUint16(a, &b, 1, (int)c); }
+{ EA::IO::WriteUint16((EA::IO::IStream*)a, (unsigned short const*)&b, 1, (int)c); }
 
 // @ 0x006927c0
 void IO_WriteUint32(void* a, unsigned int b, void* c)
@@ -552,7 +554,7 @@ bool WriteBlob32(EA::IO::IStream* pStream, const eastl::string8& value)
   if (!EA_IO_WriteUint32(pStream, &tmp, 1, 0)) return false;
   if (size != 0) {
     const char* begin = value.mpBegin;
-    return EA_IO_WriteBytes(pStream, begin, size);
+    return EA::IO::StreamWrite((EA::IO::IStream*)pStream, begin, size);
   }
   return true;
 }
@@ -565,7 +567,7 @@ bool WriteBlob16(EA::IO::IStream* pStream, const eastl::string16& value)
   if (!EA_IO_WriteUint32(pStream, &tmp, 1, 0)) return false;
   if (size != 0) {
     const wchar_t* begin = value.mpBegin;
-    return EA_IO_WriteUint16(pStream, begin, size, 1);
+    return EA::IO::WriteUint16((EA::IO::IStream*)pStream, (unsigned short const*)begin, size, 1);
   }
   return true;
 }
@@ -877,7 +879,7 @@ extern "C" bool ReadCStringIO(void* io, CString* str)
   if (n != 0) {
     str->resize(n, 0);
     char* begin = str->begin;
-    return EA_IO_ReadUint8(io, begin, n);
+    return EA::IO::ReadBytes((EA::IO::IStream*)io, begin, n);
   }
   return true;
 }
@@ -1041,12 +1043,12 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
     EA::Variant tmp;
     *v = tmp;
   }
-  bool ok = ReadUInt16IO(io, &v->mTypeId, 1, endian) && ReadUInt16IO(io, &v->mFlags, 1, endian);
+  bool ok = EA::IO::ReadUint16((EA::IO::IStream*)io, (unsigned short*)&v->mTypeId, 1, endian) && EA::IO::ReadUint16((EA::IO::IStream*)io, (unsigned short*)&v->mFlags, 1, endian);
   bool bResult;
 
   if ((v->mFlags & 0x30) == 0) {
     switch (v->mTypeId) {
-    case 1: bResult = ok && ReadBoolIO(io, v); break;
+    case 1: bResult = ok && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)v); break;
     case 2: case 6: bResult = ok && ReadUint8IO(io, v); break;
     case 3: case 8: bResult = ok && ReadUint16Val(io, v, endian); break;
     case 5: bResult = ok && ReadUint8IO(io, v); break;
@@ -1083,8 +1085,8 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
   }
 
   if ((v->mFlags & 0x40) == 0) {
-    bResult = ok && ReadInt32IO(io, &v->mPointer.mElementCount, 1, endian) &&
-              ReadInt32IO(io, &v->mPointer.mElementSize, 1, endian);
+    bResult = ok && EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&v->mPointer.mElementCount, 1, endian) &&
+              EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&v->mPointer.mElementSize, 1, endian);
     char* p = (char*)operator new(v->mPointer.mElementSize * v->mPointer.mElementCount,
                                   "App/PropertyList/Variant/PointerPtr", 0, 0, 0, 0);
     char* end = p + v->mPointer.mElementCount * v->mPointer.mElementSize;
@@ -1092,7 +1094,7 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
     if (p < end) {
       do {
         switch (v->mTypeId) {
-        case 1: bResult = bResult && ReadBoolIO(io, p); break;
+        case 1: bResult = bResult && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)p); break;
         case 2: case 6: bResult = bResult && ReadUint8IO(io, p); break;
         case 3: bResult = bResult && ReadUint16Val(io, p, endian); break;
         case 5: bResult = bResult && ReadUint8IO(io, p); break;

@@ -31,6 +31,11 @@
 #include "cSPUIResourcesKeyFilter.h"
 #include "Spui/cSPUICustomRenderer.h"
 #include "Spui/cSPUILayerManager.h"
+void operator delete[](void*);  // 0x00f47380
+void CopyRectGlobal(int*);  // 0x0082e4c0
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 using EA::RectT;
 using SP::cDirectPropertyList;
@@ -57,7 +62,6 @@ extern float sDefaultModelRot[9];
 extern float sDefaultModelTx, sDefaultModelTy, sDefaultModelTz;
 
 // Retail helpers and allocators
-void* __cdecl GameAlloc(size_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 void __fastcall ViewerCtor(cViewer* viewer);                                // 0x007c3f70
 void __fastcall ViewerShutdown(cViewer* viewer);                            // 0x007c3ba0
 void __fastcall ViewerDtor(cViewer* viewer);                                // 0x007c4000
@@ -75,10 +79,8 @@ void __fastcall BoundingBox_TransformBy(cSPBoundingBox* box, void* unused, const
 void __fastcall DestroyFixedLayerVec(void* vec);                            // 0x008e2b20
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10
 void __cdecl SetLayerDrawStateA(SP::cRenderStats* stats);                    // 0x0082e4b0
-void __cdecl SetLayerDrawStateB(const cViewer* const* viewers);              // 0x0082e4c0
 SP::cRenderStats* __cdecl GetDefaultDrawContext();                          // 0x0082e4a0
 uint8_t __cdecl IsWindowVisibleInTree(void* win);                           // 0x008050b0
-void __cdecl GetMainWindowArea(RectT<float>* outRect);                      // 0x00805ea0
 bool __cdecl IsLayerUsed(unsigned layer);                                   // 0x0082e700
 
 typedef uint8_t (__cdecl *WindowTreeVisitor)(void* win, uint8_t* ctx);
@@ -441,7 +443,6 @@ struct CustomRenderer : RendererBase0, RendererRefBase, cSPUICustomRenderer, Lay
 };
 
 // Allocator overload preserving the exact immediate tag value for proved-equivalent 0x0080ed50
-CustomRenderer* __cdecl AllocCustomRenderer(size_t size, uint32_t tagAddr, int a, int b, int c, int d); // 0x00f473a0
 
 struct LayeredObject;
 
@@ -887,7 +888,7 @@ bool LayeredObject::RenderBegin(int id)
     if (mLastRect.mTop >= mLastRect.mBottom) return false;
 
     RectT<float> vp;
-    GetMainWindowArea(&vp);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&vp);
     if (0.0f > mLastRect.mRight) return false;
     if (0.0f > mLastRect.mBottom) return false;
     if (mLastRect.mLeft > vp.mRight - vp.mLeft) return false;
@@ -930,7 +931,7 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
 {
     mCurrentDrawLayerId = layer;
     SetLayerDrawStateA(d);
-    SetLayerDrawStateB(c);
+    CopyRectGlobal((int*)c);
     if (mgr) {
         ILayerWindow* win = reinterpret_cast<ILayerWindow*>(mgr->GetMainWindow());
         const RectT<float>* r = win->GetArea();
@@ -1001,10 +1002,10 @@ LayeredObject* LayeredObject::ctor()
     mbOnlyUpdateViewport = 0;
     mbRenderModel = 0;
     mbApplyWindowColor = 1;
-    mpViewer = static_cast<cViewer*>(GameAlloc(sizeof(cViewer), "UI/cSPUILayeredObject/cViewer", 0, 0, 0, 0));
+    mpViewer = static_cast<cViewer*>(operator new[](sizeof(cViewer), "UI/cSPUILayeredObject/cViewer", 0, 0, 0, 0));
     if (mpViewer) ViewerCtor(mpViewer);
     ViewerInit(mpViewer, 0, 0);
-    ObjectWinProc* wp = static_cast<ObjectWinProc*>(GameAlloc(sizeof(ObjectWinProc), "UI/cObjectWindowWinProc", 0, 0, 0, 0));
+    ObjectWinProc* wp = static_cast<ObjectWinProc*>(operator new[](sizeof(ObjectWinProc), "UI/cObjectWindowWinProc", 0, 0, 0, 0));
     if (wp) {
         wp->mpOwner = this;
     }
@@ -1145,7 +1146,7 @@ void CustomRenderer::ScalarDtor()
 // 0x0080ed50 (byte-exact lifted version: match/slices/s0080ed50/s0080ed50.cpp)
 cSPUIModelsAndEffectsRenderer* __cdecl CreateModelsAndEffectsRenderer()
 {
-    CustomRenderer* p = AllocCustomRenderer(0x264, 0x13f6b3c, 0, 0, 0, 0);
+    CustomRenderer* p = (CustomRenderer*)operator new[](0x264, (char const*)0x13f6b3c, 0, 0, 0, 0);
     if (!p) return 0;
     p->ctor();
     p->mVtbl0Raw = 0x1417e18;
@@ -1223,7 +1224,7 @@ void RefPtrVec::Insert1(IRefObject** pos, IRefObject** val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    IRefObject** mem = nc ? static_cast<IRefObject**>(GameAlloc(nc * 4, sUiAllocTag, 0, 0, 0, 0)) : 0;
+    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, sUiAllocTag, 0, 0, 0, 0)) : 0;
     mpBegin = mem;
     mpEnd = mpBegin;
     mpCap = mem + nc;
@@ -1249,7 +1250,7 @@ void LayerEntryVecBase::Insert12(LayerEntry* pos, LayerEntry* val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    void* mem = nc ? GameAlloc(nc * sizeof(LayerEntry), sUiAllocTag, 0, 0, 0, 0) : 0;
+    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), sUiAllocTag, 0, 0, 0, 0) : 0;
     (void)mem;
 }
 

@@ -12,6 +12,8 @@ extern "C" char g_14440d0[];
 #include "game/types.h"
 #include "EA/UTFWinControls/IWinButton.h"
 #include "EA/UTFWin/IWindow.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned __cdecl wcslen(const wchar_t*);
@@ -19,7 +21,6 @@ extern "C" unsigned __cdecl wcslen(const wchar_t*);
 
 // ---- items of slice s0097f390 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* GetDefaultAllocator();                                     // 0x009512c0
-void* AllocObject(int size, int align, const char* name, void* allocator);  // 0x009512d0
 namespace EA {
 namespace UTFWinControls {
 struct PerspectiveEffect {
@@ -46,8 +47,8 @@ void* BasicFactory_PerspectiveEffect::CreateInstance(void* ctx, void* allocator)
 {
     if (!allocator)
         allocator = GetDefaultAllocator();
-    PerspectiveEffect* p = (PerspectiveEffect*)AllocObject(
-        0x14, 4, "UTFWin/EA::UTFWinControls::PerspectiveEffect", allocator);
+    PerspectiveEffect* p = (PerspectiveEffect*)AllocAligned(
+        0x14, 4, "UTFWin/EA::UTFWinControls::PerspectiveEffect", (EA::Allocator::ICoreAllocator*)allocator);
     if (p) {
         p->m04 = (void*)g_13fa72c;
         p->m08 = 0;

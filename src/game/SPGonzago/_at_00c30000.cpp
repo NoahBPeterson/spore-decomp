@@ -70,6 +70,8 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+void operator delete[](void*);  // 0x00f47380
+int FUN_00ac8fa0(int*, int, int);  // 0x00ac8fa0
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace SP { class cBundleManager; }
@@ -463,7 +465,6 @@ typedef void*  (__thiscall *TFmix)(void*, float, void*, void*, void*, void*);
 extern u8          g_b168df34;     // 0x0168df34
 extern void*       g_p158128c;     // 0x0158128c
 float  __cdecl GetPropFloat(void* src, u32 key, float def);
-u32    __cdecl FUN_00ac8fa0(void* src, u32 key, u32 def);
 u32    __cdecl FUN_00cee370();                 // 0x00cee370
 u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
 u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
@@ -719,7 +720,6 @@ public:
     void* AsInterface(uint32_t type);
 };
 }
-void operator_delete__(void* pMemory);
 // the base sub-object a marker destructor runs over: its own vtable (0x146c56c) and four references
 struct CMarkerBase {
     void* mpVtbl00;                 // 0x00
@@ -1369,9 +1369,9 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
   u32 count = FUN_00cee370();
   if (count == 0) return;
 
-  u32 a = FUN_00ac8fa0(g_p158128c, 0xfccc22aeu, 5);
+  u32 a = FUN_00ac8fa0((int*)g_p158128c, 0xfccc22aeu, 5);
   float radius = GetPropFloat(g_p158128c, 0x1d3a528u, 50.0f);
-  u32 b = FUN_00ac8fa0(g_p158128c, 0xfd23371du, 5);
+  u32 b = FUN_00ac8fa0((int*)g_p158128c, 0xfd23371du, 5);
   u32 limit = (b < 0x11) ? b : 16u;
 
   if (count <= self->idx5c) self->idx5c = 0;
@@ -1725,7 +1725,7 @@ void* cGameplayMarker::Destroy(int bDelete)
     if (pBase->mpRef18 != nullptr)
         pBase->mpRef18->Release();
     if ((bDelete & 1) != 0)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 

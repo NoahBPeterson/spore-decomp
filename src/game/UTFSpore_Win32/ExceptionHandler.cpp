@@ -8,6 +8,8 @@
 #include "EA/Dasm/DisassemblerX86.h"
 #include <stdarg.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+bool EnsureTrailingPathSeparator(unsigned short*, int);  // 0x0092fe00
 int __stdcall GetComputerNameHelper(char*, unsigned int);  // 0x0091ed40
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
 
@@ -45,7 +47,6 @@ extern "C" __declspec(dllimport) BOOL  __stdcall FreeLibrary(HMODULE);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, size_t);
 extern "C" __declspec(dllimport) char* __cdecl strncpy(char*, const char*, size_t);
 extern "C" __declspec(dllimport) int __cdecl _snprintf(char*, size_t, const char*, ...);
-void EA_IO_EnsureTrailingPathSeparator(wchar_t* s, int len);                      // 0x92fe00
 struct ReportWriter {
     virtual void r00();
     virtual void r01(void* dst, int n);        // +0x04
@@ -153,7 +154,6 @@ extern "C" __declspec(dllimport) void* __cdecl memset(void*, int, size_t);
 inline void* operator new(unsigned int, void* p) { return p; }
 extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);
 extern "C" __declspec(dllimport) BOOL __stdcall TerminateProcess(HANDLE, UINT);
-void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744
 struct CString {
     char* mpBegin; char* mpEnd; char* mpCapacity;
@@ -300,7 +300,7 @@ void ExceptionHandler::SetReportDirectory(wchar_t* dir)
 {
     wcsncpy(mDir, dir, 0xff);
     mDir[254] = 0;
-    EA_IO_EnsureTrailingPathSeparator(mDir, -1);
+    EnsureTrailingPathSeparator((unsigned short*)mDir, -1);
 }
 
 // @ 0x0091e080
@@ -575,21 +575,21 @@ ExceptionHandler_s0091_e650::~ExceptionHandler_s0091_e650()
                 SetUnhandledExceptionFilter(w->mPreviousFilter);
                 w->mPreviousFilter = 0;
             }
-            EASTL_allocator_deallocate(w);
+            operator delete[](w);
         }
         mpPlatformHandler = 0;
     }
     char* b = msBuildDescription.mpBegin;
     if ((int)(msBuildDescription.mpCapacity - b) > 1 && b != 0)
-        EASTL_allocator_deallocate(b);
+        operator delete[](b);
     HandlerNode* sentinel = &mNode;
     for (HandlerNode* n = sentinel->mpNext; n != sentinel; ) {
         HandlerNode* nx = n->mpNext;
-        EASTL_allocator_deallocate(n);
+        operator delete[](n);
         n = nx;
     }
     if (mpBegin != 0 && mpBegin != mPoolBegin)
-        EASTL_allocator_deallocate(mpBegin);
+        operator delete[](mpBegin);
 }
 
 // @ 0x0091e970

@@ -18,12 +18,12 @@
 static inline float FastSqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
 
 extern "C" void operator_delete__(void* p);             // 0x00f47380, global operator delete
-extern "C" void __cdecl operator_delete_arr(void* p);   // 0x00f47380, global operator delete[]
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);         // 0x00f473a0
 
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 static inline uint8_t ClampUnitFloatToByte(float v) { return SseSaturate255ToByte(v); }
 
 struct cElem {
@@ -815,7 +815,7 @@ static inline void FreeCounted(void* p)
 {
     if (p) {
         if (reinterpret_cast<int*>(p)[-1] != 0)
-            operator_delete_arr(p);
+            operator delete[](p);
     }
 }
 

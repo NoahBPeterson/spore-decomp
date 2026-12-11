@@ -37,6 +37,9 @@ extern "C" char g_14747c0[];
 #include "SP/cString.h"
 #include "SP/cVehicle.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
 // ---- items of slice s004e12c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyHolder {
@@ -97,7 +100,6 @@ struct Stream {
     virtual bool vf2c(void* p);                         // +0x2c
 };
 void EA_WriteUint32(void* stream, const uint32_t* p, int a, int b);   // 0x0093aa70
-void EA_ReadInt32(void* stream, uint32_t* p, int a, int b);           // 0x0093a780
 struct cVarListSerializer {
     cVarListSerializer(void* owner, void* vtbl, uint32_t hash);       // 0x00692f90
     bool Serialize(Stream* s);                                        // 0x00692900 (writer variant)
@@ -118,7 +120,6 @@ struct cPlanetModel {
 struct PmBuf {                                     // the 16-byte scratch handed to PlanetModel
     cPlanetModel* Init(void* v);                   // 0x00b3d350
 };
-cPlanetModel* PlanetModel();                       // 0x00b3d350 (singleton accessor)
 struct LocExt {                                    // box returned by the spatial +0xac slot
     uint8_t pad00[0x90];
     void*   mp90;                                  // +0x90
@@ -233,7 +234,6 @@ struct Found {                                     // object returned by FUN_00b
     PV(20) PV(21) PV(22) PV(23)
     virtual void* vf60(uint32_t a, void* b, void* c);   // +0x60
 };
-Found* FUN_00b3d240();                             // 0x00b3d240
 struct cTribeTool {
     cGameData          gameData;                   // +0x000
     cSpatialObject     spatial;                    // +0x034
@@ -258,7 +258,6 @@ struct cTribeTool {
     void SetLocalExtentsRaw(uint32_t a, float b);  // same body as cSpatialObject::SetLocalExtents
 };
 struct GameNounManager { uint32_t GetPlayerTribe(); };   // 0x00bfc5f0
-GameNounManager* NounManager();                          // 0x00b3d300
 // ---- items of slice s00c9d230 end
 
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -975,7 +974,7 @@ void cTribeTool::Init(DefObj* p)
     struct { uint32_t pad; uint8_t buf[12]; } frame;   // retail's out buffer sits 4 bytes above the frame bottom
     SpatialVt*   svt = *(SpatialVt**)&spatial;
     void*        v  = svt->f2c(&spatial, (void*)g_01699a84);
-    void*        r  = PlanetModel()->BuildSurfaceOrientation2((void*)frame.buf, v);
+    void*        r  = ((cPlanetModel*)SP::PlanetModel())->BuildSurfaceOrientation2((void*)frame.buf, v);
     svt->f3c(&spatial, r);
 
     if (combatant.mpOwner) {
@@ -996,8 +995,8 @@ void cTribeTool::FUN_00c9d4d0()
 
     if (combatant.m128) {
         Worm* w = 0;
-        if (PlanetModel())
-            w = PlanetModel()->mp24;
+        if ((cPlanetModel*)SP::PlanetModel())
+            w = ((cPlanetModel*)SP::PlanetModel())->mp24;
         if (w && combatant.m128) {
             w->vf58((void*)combatant.m128, 1);
             combatant.m128 = 0;
@@ -1038,7 +1037,7 @@ void cTribeTool::FUN_00c9d5b0(uint32_t p)
         tag = 0x498ef2a;
 
     uint8_t here[12];
-    Found*  ebx = FUN_00b3d240();
+    Found*  ebx = (Found*)SP::GameViewManager();
     void*   r   = ((cTribeToolV*)this)->vf5c(here);
     void*   pos = ((cTribeToolV*)this)->vf2c();
     ebx->vf60(tag, pos, r);
@@ -1094,7 +1093,7 @@ void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
 bool cTribeTool::GetIsPlayerOwned()
 {
     uint32_t owner = (uint32_t)combatant.mDefObj;
-    return NounManager()->GetPlayerTribe() == owner;
+    return ((GameNounManager*)SP::NounManager())->GetPlayerTribe() == owner;
 }
 
 // @ 0x00c9d9f0
@@ -1154,16 +1153,16 @@ bool cTribeTool::Read(Stream* s)
 {
     uint32_t tmp;
     void* io = s->vf20()->vf18();
-    EA_ReadInt32(io, &tmp, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&tmp, 1, 0);
 
     bool ok = gameData.Read(s) && spatial.Read(s) && combatant.Read(s) && ReadOwnerRef(&combatant.mpOwner, s);
 
     io = s->vf20()->vf18();
-    EA_ReadInt32(io, &spatial.m98, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m98, 1, 0);
     io = s->vf20()->vf18();
-    EA_ReadInt32(io, &spatial.m90, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m90, 1, 0);
     io = s->vf20()->vf18();
-    EA_ReadInt32(io, &spatial.m94, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m94, 1, 0);
 
     cVarListSerializer ser(this, g_tribeToolVars_157c5d0, 0x1a80d26);
     if (ok) {
@@ -1176,7 +1175,7 @@ bool cTribeTool::Read(Stream* s)
 // @ 0x00c9dd50
 void cTribeTool::FUN_00c9dd50()
 {
-    Worm* w = PlanetModel()->mp24;
+    Worm* w = ((cPlanetModel*)SP::PlanetModel())->mp24;
     if (!w)
         return;
     if (combatant.m128)

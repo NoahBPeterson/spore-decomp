@@ -7,6 +7,7 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 __int64 GetTime64();  // 0x00941bb0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 bool Sockets_IPIsValid(char const*);  // 0x0094c190
@@ -44,7 +45,6 @@ const char* __cdecl HeaderFieldToFieldString(int field);
 __int64 __cdecl ParseInt64(const char* s, int, int);
 
 void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);  // 0x00f473a0
-void  __cdecl operator_delete__(void*) throw();                                     // 0x00f47380
 
 unsigned kTimeoutForever = 0xffffffff;                                    // 0x0143f214 (-1)
 extern const int kSleepTime;                                        // 0x0143f218
@@ -137,7 +137,7 @@ struct TempServerString {
     }
     __forceinline ~TempServerString() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -180,7 +180,7 @@ struct FixedString {
     void Destroy() {
         char* b = mpBegin;
         if (static_cast<int>(mpCapacity - b) > 1 && b != 0 && b != mpSelf)
-            operator_delete__(b);
+            operator delete[](b);
     }
     void assign(const char* first, const char* last);               // 0x0060a2c0
     void append(const char* first, const char* last);               // 0x0060a150
@@ -208,7 +208,7 @@ struct EmptyString8 : RawString8 {
     }
     void Destroy() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -344,7 +344,7 @@ static __forceinline void EraseJobBefore(JobNode* pos) {
         n->mData.mpResponse.mpObject->ReleaseAndDestroy();
     if (n->mData.mpRequest.mpObject)
         n->mData.mpRequest.mpObject->ReleaseAndDestroy();
-    operator_delete__(n);
+    operator delete[](n);
 }
 
 struct Job {
@@ -378,7 +378,7 @@ struct HeaderVector {
         destroy(this, mpBegin, mpEnd);
         Job* b = mpBegin;
         if (b != 0 && b != mpSelf)
-            operator_delete__(b);
+            operator delete[](b);
     }
     bool FindHeader(const char* name, void* out, int index);        // 0x00942050
     bool FindHeaderByField(int field, void* out, int index);        // 0x009420e0
@@ -1413,10 +1413,10 @@ void __stdcall HeaderDestroyRange(Job* first, Job* last)
     for (; first < last; ++first) {
         char* b = first->second.mpBegin;
         if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mpSelf)
-            operator_delete__(b);
+            operator delete[](b);
         char* a = first->first.mpBegin;
         if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mpSelf)
-            operator_delete__(a);
+            operator delete[](a);
     }
 }
 
@@ -1428,7 +1428,7 @@ void __fastcall ListDestroy(JobNode* head)
         JobNode* next = n->mpNext;
         ReleaseRefCountedObj(n->mData.mpResponse.mpObject);
         ReleaseRefCountedObj(n->mData.mpRequest.mpObject);
-        operator_delete__(n);
+        operator delete[](n);
         n = next;
     }
 }
@@ -1440,10 +1440,10 @@ Job* HeaderDestroyRangeDst(Job* first, Job* last, Job* dst)
         do {
             char* b = first->second.mpBegin;
             if (static_cast<int>(first->second.mpCapacity - b) > 1 && b != 0 && b != first->second.mpSelf)
-                operator_delete__(b);
+                operator delete[](b);
             char* a = first->first.mpBegin;
             if (static_cast<int>(first->first.mpCapacity - a) > 1 && a != 0 && a != first->first.mpSelf)
-                operator_delete__(a);
+                operator delete[](a);
             ++first;
             ++dst;
         } while (first != last);
@@ -1753,9 +1753,9 @@ bool HTTPClientImpl::Shutdown()
             Pump(WorkerInfo()->mpSocket);
             WorkerInfo()->mpSocket->Release();
         }
-        operator_delete__(mpReadBuffer);
+        operator delete[](mpReadBuffer);
         if (mpWriteBuffer)
-            operator_delete__(mpWriteBuffer);
+            operator delete[](mpWriteBuffer);
         mbInitialized = false;
         mutex->Unlock();
     }
@@ -1897,16 +1897,16 @@ bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
         }
         int n = ReadResponseLine(wti, mpReadBuffer + consumed, static_cast<int>(mnReadBufferSize) - consumed - 2, 0);
         if (n < 0) {
-            if (name.mpBegin) operator_delete__(name.mpBegin);
-            if (value.mpBegin) operator_delete__(value.mpBegin);
+            if (name.mpBegin) operator delete[](name.mpBegin);
+            if (value.mpBegin) operator delete[](value.mpBegin);
             return false;
         }
         n += consumed;
         if (n == static_cast<int>(mnReadBufferSize) - 2 && mpReadBuffer[n - 1] != '\n') {
             consumed = ReadResponseLine(wti, mpReadBuffer + n, 2, 0);
             if (consumed < 0) {
-                if (name.mpBegin) operator_delete__(name.mpBegin);
-                if (value.mpBegin) operator_delete__(value.mpBegin);
+                if (name.mpBegin) operator delete[](name.mpBegin);
+                if (value.mpBegin) operator delete[](value.mpBegin);
                 return false;
             }
             n += consumed;
@@ -1953,8 +1953,8 @@ bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
         }
         firstField = false;
         if (lineLen == 0 || wti->mbCancelCurrent || wti->mbShouldQuit) {
-            if (name.mpBegin) operator_delete__(name.mpBegin);
-            if (value.mpBegin) operator_delete__(value.mpBegin);
+            if (name.mpBegin) operator delete[](name.mpBegin);
+            if (value.mpBegin) operator delete[](value.mpBegin);
             return true;
         }
     }
@@ -1983,7 +1983,7 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
                 char* b = s.mpBegin;
                 job->Request()->mSource.ResolveRedirectURL(loc, b);
                 if ((s.mpCapacity - b) > 1 && b)
-                    operator_delete__(b);
+                    operator delete[](b);
             } else {
                 job->Request()->mSource.SetURL(loc, 1);
             }
@@ -2200,7 +2200,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
                 node->mData.mpResponse.mpObject->ReleaseAndDestroy();
             if (node->mData.mpRequest.mpObject)
                 node->mData.mpRequest.mpObject->ReleaseAndDestroy();
-            operator_delete__(node);
+            operator delete[](node);
         }
         info->mpCurrentJob = &job;
 
@@ -2431,7 +2431,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
     info->msCurrentServer.Destroy();
     if (info->mpOwner)
         info->mpOwner->Release();
-    operator_delete__(info);
+    operator delete[](info);
     pMutex->Unlock();
     return 0;
 }

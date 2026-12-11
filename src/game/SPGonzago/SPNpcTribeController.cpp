@@ -9,6 +9,7 @@ extern "C" char g_156ad88[];
 #include "game/types.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribeTool.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cGameTimeManager; }

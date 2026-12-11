@@ -34,6 +34,10 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
+struct F4;
+struct UIWindowInterface;
+F4* AttrP1c(UIWindowInterface*);  // 0x00805260
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 wchar_t const* FindLastOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x005728f0
 int GetRecorderState();  // 0x00435e90
@@ -1152,7 +1156,6 @@ class ISaveArea {
 };
 }
 namespace SP {
-ISaveArea* GetSaveArea(uint32_t id);              // 0x006b1f90
 }
 namespace SP {
 class IPathTarget {
@@ -1620,7 +1623,6 @@ void __cdecl SetRotation(IWin* w, const float* q);              // 0x00808230 UI
 }
 IWin* __cdecl GetLayoutManager();                       // 0x00805070 (SPUIHelpers::GetLayoutManager; takes no arguments)
 struct cSPUILayoutManager_s0060_2940 { IWin* GetWorldMainWindow(unsigned id); };  // 0x00810620
-F4* AttrP1c(IWin* p);                                   // 0x00805260 (Spui/SPUIHelpers.h, whose IWin conflicts with this file's view)
 struct IMsgListener;
 struct IMsgServer {
   PV5 PV1 PV1 PV1 PV1
@@ -2697,7 +2699,7 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
     text.Load(0xad7b2086, 0x6318d68, 0);
   } else {
     WString path;
-    path.RangeInitialize(SP::GetSaveArea(0x11ac197)->GetPath());
+    path.RangeInitialize(((ISaveArea*)SP_GetSaveArea(0x11ac197))->GetPath());
     for (int i = 0; i < 2; ++i) {
       uint32_t length = (uint32_t)(path.mpEnd - path.mpBegin);
       uint32_t pos = RFind(path, L"\\");
@@ -2965,7 +2967,7 @@ bool cSPUISettings_s0060_2940::Init(int a)
   IWin* main = ((cSPUILayoutManager_s0060_2940*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7);
   float rot[4];
   rot[0] = 0.0f; rot[1] = gF1485720; rot[2] = 0.0f; rot[3] = gF151d728;
-  const F4* cur = AttrP1c(main);
+  const F4* cur = AttrP1c((UIWindowInterface*)main);
   if (cur->x != 0.0f || cur->y != 0.0f || cur->z != gF1485720 || cur->w != 0.0f) {
     SPUIHelpers::SetRotation(win, rot);
     rotated = true;

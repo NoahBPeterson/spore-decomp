@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
+void operator delete[](void*);  // 0x00f47380
+void __fastcall FUN_00b7cc60(int*, int, int*, int);  // 0x00b7cc60
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cGonzagoSystem; }
@@ -19,7 +21,6 @@ void* __cdecl SP_GetGameTerrainCursor();             // 0x00b30d70
 s32   __cdecl FUN_00458a40(void* rgb);               // 0x00458a40 SP::ColorRGBToU32
 void  __fastcall FUN_00b7d390(void* self, void* edx);  // 0x00b7d390
 void  __fastcall FUN_00b7c890(void* self, void* edx, u32 id, u32 color); // 0x00b7c890 ButtonVec::SetItemTextColor
-void  __fastcall FUN_00b7cc60(void* self, void* edx, void* a, int b);// 0x00b7cc60
 u8    __fastcall FUN_00b5c980(void* self, void* edx);              // 0x00b5c980
 void* __fastcall FUN_00bd9bf0(void* self, void* edx);              // 0x00bd9bf0 SP::cCity::GetCivilization
 float __fastcall FUN_00bf06d0(void* self, void* edx, void* a);              // 0x00bf06d0 city_music_index

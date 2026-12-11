@@ -21,6 +21,7 @@
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
+void operator delete[](void*);  // 0x00f47380
 
 // Retail vtables relocated here for layout item constructors and destructors.
 extern "C" char vtbl_ContainerItem[];  // 0x01437c00

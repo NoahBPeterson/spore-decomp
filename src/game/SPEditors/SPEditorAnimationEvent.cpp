@@ -6,6 +6,7 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <intrin.h>
 #include "EA/Messaging/IMessageRC.h"
+#include "SP/Accessor.h"
 using EA::Messaging::IMessageRC;
 
 namespace Simulator {
@@ -85,7 +86,6 @@ struct IMessageServer {
     virtual void Post(uint32_t msg, void* payload, int a, int b);           // +0x18
 };
 }
-SP::IMessageServer* MessageServer();   // 0x0067dcc0
 
 // Message id the editor's animated-event info posts/sends (kAnimEventMessage).
 static const uint32_t kAnimEventMessage = 0xd1511790;
@@ -113,7 +113,7 @@ void Simulator::cAnimatedData::FUN_0059aea0(char b)
 // @ 0x0059d840
 void SP::cSPEditorAnimatedEventInfo::MessagePost(SP::cSPEditorAnimatedEventInfo::eAnimatedEvent event, SP::cSPEditorBlock * block, SP::cSPEditorModel * model, unsigned int creatureID, bool isBaby, float delayTime, bool doLoop, unsigned int animID, float animSpeed)
 {
-    IMessageServer* server = MessageServer();
+    IMessageServer* server = (SP::IMessageServer*)SP::MessageServer();
     if (server) {
         mAnimatedCreatureID = creatureID;
         mEvent = event;
@@ -131,7 +131,7 @@ void SP::cSPEditorAnimatedEventInfo::MessagePost(SP::cSPEditorAnimatedEventInfo:
 // @ 0x0059d8b0
 void SP::cSPEditorAnimatedEventInfo_s0059_d300::MessageSend(SP::eAnimatedEvent event, SP::cSPEditorBlock_s0059_d300* block, SP::cSPEditorModel_s0059_d300* model, uint32_t creatureID, bool isBaby, float delayTime, bool doLoop, uint32_t animID, float animSpeed)
 {
-    SP::IMessageServer* server = MessageServer();
+    SP::IMessageServer* server = (SP::IMessageServer*)SP::MessageServer();
     if (server) {
         mAnimatedCreatureID = creatureID;
         mEvent = event;

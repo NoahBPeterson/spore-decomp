@@ -7,12 +7,13 @@
 #include "EA/UTFWinControls/IWinScrollbar.h"
 #include <math.h>
 #include <xmmintrin.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 void* __fastcall FadeEffect_Ctor(void*);  // 0x00963db0
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
 void* GetDefaultAllocator();                                                       // 009512C0
-void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);  // 009512D0 (cdecl)
 struct XCM {
     void SetX(float v);                                                // 0095eb00
     void SetY(float v);                                                // 0095ec30
@@ -121,7 +122,7 @@ EA::UTFWinControls::RotateEffect::RotateEffect()
 EA::UTFWinControls::RotateEffect* EA::UTFWinControls::BasicFactory_RotateEffect::CreateInstance(int unused, void* alloc)
 {
     if (alloc == 0) alloc = GetDefaultAllocator();
-    void* mem = AllocAligned(0x78, 8, "UTFWin/EA::UTFWinControls::RotateEffect", alloc);
+    void* mem = AllocAligned(0x78, 8, "UTFWin/EA::UTFWinControls::RotateEffect", (EA::Allocator::ICoreAllocator*)alloc);
     if (mem != 0) {
         EA::UTFWinControls::RotateEffect* p = static_cast<EA::UTFWinControls::RotateEffect*>(mem);
         p->Init();

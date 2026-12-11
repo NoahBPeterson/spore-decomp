@@ -15,6 +15,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
 #include "SP/cSPEditorSkinManager.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005a9d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class cBigThing {

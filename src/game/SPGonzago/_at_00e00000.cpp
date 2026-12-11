@@ -21,6 +21,7 @@ extern "C" char g_147f604[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_FloatOne;                               // 0x01485720  1.0f

@@ -14,6 +14,14 @@
 #include "SP/cDirectPropertyList.h"
 #include "SP/cJob.h"
 #include <wchar.h>
+#include "SP/Accessor.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan { class Resource; } }
+bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*);  // 0x006acfe0
+struct IRef6;
+bool SP_CreateCachedDirectorySave(unsigned int, wchar_t const*, wchar_t const*, IRef6**, IRef6**, unsigned int);  // 0x006b2dc0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void SP_RegisterSaveArea(unsigned int, void*, void*);  // 0x006b3760
 struct IResProv;
@@ -23,8 +31,6 @@ namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* RBTreeIncrement(void*);        // 0x00921580
-extern void  FUN_006acfe0(void*, void*);        // 0x006acfe0
 
 // ---- items of slice s006b18c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* ZoneObject_new(int size, const char* area, int a, int b, int c, int d);  // 0x00926020
@@ -51,7 +57,6 @@ virtual void v11();
   virtual void v12();
   virtual void Call34(void*, void*, void*);     // slot 13 (0x34)
 };
-extern PropertyMgr4* SP_PropertyManager();      // 0x0067de30
 struct ResourceMgr4 {
 virtual void v0();
 virtual void v1();
@@ -75,7 +80,6 @@ virtual void v18();
 virtual void v19();
   virtual bool Call50(int a, void* p, int b);   // slot 20 (0x50)
 };
-extern ResourceMgr4* ResourceMan_GetManager();  // 0x0067dcd0
 struct SaveObj {
 virtual void v0();
 virtual void v1();
@@ -388,7 +392,6 @@ struct IResManager6 {
 };
 extern IRef6* LRUCacheCreate(void* db, uint32_t arg);            // 0x006b0ed0
 extern DbService* F_6b00a0(void* db, IRef6* cache);              // 0x006b00a0
-extern IResManager6* GetManager6();                              // 0x0067dcd0
 void* __cdecl operator new(size_t, const char*, int, int, int, int);   // EA::Allocator::ZoneObject::operator_new (0x926020)
 void __cdecl operator delete(void* p);                                 // 0x00f47380
     void operator delete(void*); // 0x00f47380
@@ -422,7 +425,6 @@ bool CreatePackageSave(uint32_t root, const void* dir, const wchar_t* name, Save
 bool CreateServerCacheSave(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out);   // 0x006b3050
 bool CreateGraphicsDir(uint32_t root, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a, uint32_t b);   // 0x006b27f0
 bool CreateGraphicsPackage(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a);   // 0x006b2b30
-bool CreateCachedDirectorySave(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a);   // 0x006b2dc0
 struct PropDesc6 { char pad[0x118]; int flag118; };
 struct PropListFn6 {
   bool GetDescription(uint32_t hash);   // 0x006a25a0
@@ -473,7 +475,6 @@ struct Fmt6 {
   V6(0) V6(1) V6(2) V6(3) V6(4) V6(5) V6(6) V6(7) V6(8) V6(9)
   virtual bool Write(void* key, IStream6* strm, int z, uint32_t type);   // 0x28
 };
-ResMgr6* GetResMgr6();   // 0x0067dcd0
 void FormatHex6(WStr6* s, const wchar_t* fmt, uint32_t v);   // 0x004e0850
 void SPKeyFromName(void* k, const wchar_t* name, uint32_t type, uint32_t group);   // 0x0068d840
 #define REL6(s) do { if (s) { out.p = 0; (s)->ref.Release(); } } while (0)
@@ -485,16 +486,16 @@ void SPKeyFromName(void* k, const wchar_t* name, uint32_t type, uint32_t group);
 void SP_SaveResource(void* p, uint32_t val, char flag)
 {
   if (*(uint32_t*)((uint32_t)p + 0xc) == 0xb1b104) {
-    PropertyMgr4* pm = SP_PropertyManager();
+    PropertyMgr4* pm = (PropertyMgr4*)SP::PropertyManager();
     pm->Call34(p, *(void**)((uint32_t)p + 8), *(void**)((uint32_t)p + 0x10));
   } else {
-    FUN_006acfe0((void*)((uint32_t)p + 8), p);
+    FUN_006acfe0((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
   }
   if (flag != 0) {
     FUN_006b4b60(p, (void*)val, 0, 0);
     return;
   }
-  ResourceMgr4* rm = ResourceMan_GetManager();
+  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
   rm->Call20(p, 0, (void*)val, 0, 0);
 }
 
@@ -548,7 +549,7 @@ bool IsSaveArea(EA::ResourceMan::Database const * p)
     if (it[5] == (uint32_t)p) {
       return true;
     }
-    it = (uint32_t*)RBTreeIncrement(it);
+    it = (uint32_t*)RBTreeIncrement((RBNode*)it);
   }
   return false;
 }
@@ -570,7 +571,7 @@ namespace SP {
 void FlushAllSaveAreas()
 {
   for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[6];
     if (o != 0) {
       o->Call24();
@@ -592,11 +593,11 @@ bool FUN_006b2000(void* p, char flag)
   if (o == 0) {
     return false;
   }
-  FUN_006acfe0((void*)((uint32_t)p + 8), p);
+  FUN_006acfe0((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
   if (flag != 0) {
     return FUN_006b4b60(p, o, 0, 0) != 0;
   }
-  ResourceMgr4* rm = ResourceMan_GetManager();
+  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
   return rm->Call20(p, 0, o, 0, 0) != 0;
 }
 
@@ -616,7 +617,7 @@ bool FUN_006b2090(void* p, char flag)
   if (flag != 0) {
     return FUN_006b4b60(p, o, 0, 0) != 0;
   }
-  ResourceMgr4* rm = ResourceMan_GetManager();
+  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
   return rm->Call20(p, 0, o, 0, 0) != 0;
 }
 
@@ -624,7 +625,7 @@ bool FUN_006b2090(void* p, char flag)
 void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
 {
   IConfigFile* file = 0;
-  IPropMgrOpen* pm = (IPropMgrOpen*)SP_PropertyManager();
+  IPropMgrOpen* pm = (IPropMgrOpen*)SP::PropertyManager();
   if (pm != 0) {
     IConfigFile* old = file;
     if (old != 0) {
@@ -680,7 +681,7 @@ void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
 void* SP_UpdateSaveAreas(void* p)
 {
   for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[5];
     if (o->Call34(p, 0, (void*)1, (void*)6, (void*)1, 0)) {
       return o;
@@ -692,9 +693,9 @@ void* SP_UpdateSaveAreas(void* p)
 // @ 0x006b22f0
 void* FUN_006b22f0(void* p)
 {
-  ResourceMgr4* rm = ResourceMan_GetManager();
+  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
   for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[5];
     if (rm->Call30(p, 0, o) != 0) {
       return o;
@@ -707,7 +708,7 @@ void* FUN_006b22f0(void* p)
 void SP_SomethingAllSaveAreas()
 {
   for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[5];
     o->Call24();
   }
@@ -763,7 +764,7 @@ bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** 
       ReadExtensionMappingsFromPropFile((uint32_t)sink, (IExtMapSink*)pFiles);
     }
     if (pFiles->Configure(3, 4, 0)) {
-      ResourceMgr4* rm = ResourceMan_GetManager();
+      ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
       if (rm->Call50(1, pFiles, 1000)) {
         *out = pFiles;
         pFiles->ref.AddRef();
@@ -822,7 +823,7 @@ bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRe
         ReadExtensionMappingsFromPropFile(extraGroup, files);
     }
     if (srv->Start(3, 4, 0)) {
-        if (GetManager6()->RegisterDatabase(1, srv, 1000)) {
+        if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
             *outServer = (IRef6*)srv;
             *outCache = cache;
             files->ref.Release();
@@ -884,7 +885,7 @@ bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* 
     if (srv) {
         srv->Release();
         if (srv->Start(3, 6, 0)) {
-            if (GetManager6()->RegisterDatabase(1, srv, 1000)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
                 *outServer = (IRef6*)srv;
                 *outCache = cache;
                 if (files) {
@@ -934,7 +935,7 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
     if (srv) {
         srv->Release();
         if (srv->Start(3, 6, 0)) {
-            if (GetManager6()->RegisterDatabase(1, srv, 1000)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
                 *outServer = (IRef6*)srv;
                 *outCache = cache;
                 if (files) {
@@ -970,7 +971,7 @@ bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const w
         files->Open(0);
         ((IRef6*)files)->Release();
         if (((DbService*)files)->Start(3, 6, 0)) {
-            if (GetManager6()->RegisterDatabase(1, files, 1000)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, files, 1000)) {
                 *outFile = (IRef6*)files;
                 files->ref.AddRef();
                 files->ref.Release();
@@ -1002,7 +1003,7 @@ bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_
         files->Open(0);
         ((IRef6*)files)->Release();
         if (((DbService*)files)->Start(3, 6, 0)) {
-            if (GetManager6()->RegisterDatabase(1, files, 1000)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, files, 1000)) {
                 *outFile = (IRef6*)files;
                 files->ref.AddRef();
                 files->ref.Release();
@@ -1033,7 +1034,7 @@ bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out
 void FUN_006b3610()
 {
   for (uint32_t* it = (uint32_t*)g_m5.root; it != &g_m5.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     ((SaveObj5*)it[5])->Call1c();
     ((SaveObj5*)it[5])->Call08();
   }
@@ -1183,7 +1184,7 @@ void SP_CreateDefaultSaveAreas()
       ok = CreateGraphicsDir(0xa02151, L"GraphicsCache", &out.p, &out2.p, 0xb1e36ca3, 0x11ac1ac);
     } else if (g_appProps6->GetDescription(EA::Hash::FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
       REL6(s);
-      ok = CreateCachedDirectorySave(0xa02151, g_dir13ec468, L"GraphicsCache.package", &out.p, &out2.p, 0xb1e36ca3);
+      ok = SP_CreateCachedDirectorySave(0xa02151, (wchar_t const*)g_dir13ec468, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
     } else {
       REL6(s);
       ok = CreateGraphicsPackage(0xa02151, g_dir13ec468, L"GraphicsCache.package", &out.p, &out2.p, 0xb1e36ca3);
@@ -1202,7 +1203,7 @@ bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res)
   k.group = key->group;
   WStr6 str;
   str.Init(name);
-  ResMgr6* mgr = GetResMgr6();
+  ResMgr6* mgr = (ResMgr6*)SP::ResourceManager();
   int dot = str.rfind(L'.', -1);
   Res6* r2 = 0;
   if (res->GetKind() == 0x34728492) {

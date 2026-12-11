@@ -42,6 +42,7 @@ extern "C" char g_13ebb38[];
 #include <emmintrin.h>
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::UTFWin::ISerializer;
 using SP::cIGonzagoSubsystem;

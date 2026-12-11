@@ -8,6 +8,10 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <string.h>
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
+struct CRAPIRemapCtx;
+struct WuInvPal;
+void __stdcall CRAPI_remap(unsigned char*, CRAPIRemapCtx const*, int, unsigned char*, int, int, WuInvPal const*, int, unsigned int, unsigned int);  // 0x006e25f0
 
 // ---- items of slice s007c1c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned char __stdcall gfree(void* p);                           // 0x0087d4c0
@@ -20,8 +24,6 @@ struct WuContext;
 WuContext* WU_open();                                                        // 0x006e1d10
 int  __stdcall WU_read(int ctx, int desc, int pixels, int stride);                     // 0x006e1d50
 void* __stdcall WU_close(int ctx, int nColors, int* outPal, int* outCount);            // 0x006e1db0
-void __stdcall CRAPI_remap(unsigned char* dst, int ctx, int dstStride, unsigned char* src, int srcStride,
-                 int wide, unsigned mode, int diffuse, unsigned count, unsigned rows); // 0x006e25f0
 struct cDirectPropertyListCR { int GetIntProperty(unsigned id) const; };     // 0x006a2660
 extern cDirectPropertyListCR* g_sAppProperties_CR;                           // 0x015fd918
 struct ColorReduceDst { char pad[0x24]; int mCount; unsigned char mPalette[1]; };
@@ -97,7 +99,6 @@ struct SaveArea { virtual void v0(); virtual void v1(); virtual void v2();
     virtual int GetType();                // +0x0c
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual const wchar_t* GetPath(); };  // +0x28
-SaveArea* __cdecl GetSaveArea(unsigned id);          // 0x006b1f90 (id is a key value, not a pointer)
 static const unsigned kSaveAreaId = 0x011ac198;      // save-area key (an id value; points into .text, not data)
 struct StrBuf {                           // eastl::basic_string<char> in place
     char* mpBegin; char* mpEnd; char* mpCapacity;
@@ -214,8 +215,8 @@ void ColorReduce(unsigned char* src, unsigned char* dst, ColorReduceDst* out, in
     memcpy(out->mPalette, colors, out->mCount * 4);
     gfree(colors);
     unsigned mode = g_sAppProperties_CR->GetIntProperty(0x5d2c085);
-    CRAPI_remap(dst, (int)out, (unsigned)(width * bytesPerPixel) >> 3, src, stride, desc.bpp,
-                (unsigned)pal, mode, width, height);
+    CRAPI_remap(dst, (CRAPIRemapCtx const*)((int)out), (unsigned)(width * bytesPerPixel) >> 3, src, stride, desc.bpp,
+                (WuInvPal const*)((unsigned)pal), mode, width, height);
     gfree(pal);
     
 }
@@ -401,7 +402,7 @@ void ConvertDXT5ToARGB8888(uint8_t* dst, int dstStride, const uint8_t* src, int 
 bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const unsigned* order, unsigned nFrames, float delay, bool padEnd, bool sendMsg)
 {
     const wchar_t* dir = kDefaultSavePath;
-    SaveArea* sa = GetSaveArea(kSaveAreaId);
+    SaveArea* sa = (SaveArea*)SP_GetSaveArea(kSaveAreaId);
     if (sa && sa->GetType() == 0x34728492)
         dir = sa->GetPath();
 

@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+int F_0113ee40(unsigned int*);  // 0x0113ee40
+int F_0113eda0(unsigned int*);  // 0x0113eda0
 
 // unnamed retail callees and globals (address in the comment)
 extern void*   g_sysObj;                  // 0x016e61a8  Snd9 system object
@@ -10,8 +12,6 @@ extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
 extern int   __cdecl FUN_011390a0(void);               // 0x011390a0
 extern int   __cdecl FUN_01138cf0(void);               // 0x01138cf0
-extern int   __cdecl FUN_0113eda0(void*);              // 0x0113eda0
-extern void  __cdecl FUN_0113ee40(void*);              // 0x0113ee40
 extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -20,8 +20,6 @@ extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
 extern int   __cdecl FUN_011390a0(void);               // 0x011390a0
 extern int   __cdecl FUN_01138cf0(void);               // 0x01138cf0
-extern int   __cdecl FUN_0113eda0(void*);              // 0x0113eda0
-extern void  __cdecl FUN_0113ee40(void*);              // 0x0113ee40
 extern void  __cdecl SNDSYSI_init(void);               // 0x0113f060
 class NodeList
 {
@@ -74,14 +72,14 @@ int __cdecl Snd9_System_Init(int param_1)
 	} while (b == 0);
 
 	uint8_t dev[0x1c];
-	int code = FUN_0113eda0(dev);
+	int code = F_0113eda0((unsigned int*)dev);
 	int r = Voice_CreateInstance(code);
 	if (r < 0) {
 		param_1 = r;
 		return Voice_CreateInstance(param_1);
 	}
 
-	FUN_0113ee40(dev);
+	F_0113ee40((unsigned int*)dev);
 	SNDSYSI_init();
 	sys->Lock();
 	NodeList* list = sys->FUN_0112ce00();

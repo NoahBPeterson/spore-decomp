@@ -27,6 +27,12 @@ extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+struct UIWindowInterface;
+void* GetWindowDrawableImage(UIWindowInterface*, int);  // 0x008067f0
 void UpdateMouseFocus(int);  // 0x00804f50
 
 using EA::ResourceMan::Key;
@@ -42,12 +48,9 @@ struct cPieMenuItemInfo;
 // unnamed retail callees and globals (address in the comment)
 extern "C" void SPKeyFromName(Key* out, const wchar_t* name, u32 typeId, void* group);
 extern "C" void AnchorWindowToWindow(PieWindow* target, PieWindow* anchor, int flags, int zero); // 0x00807340
-extern "C" EA::RectT<float>* SPUIHelpers_GetMainWindowArea(EA::RectT<float>* out);      // 0x00805ea0
 
-EA::COM::IUnknown32* GetWindowImage(void* win, int index);                              // 0x008067f0
 char SetWindowImage(PieWindow* win, EA::COM::IUnknown32* image, int index);             // 0x00806aa0
 void* GetUTFWinAllocator();                                                             // 0x009512c0
-void* UTFWinAllocate(unsigned size, unsigned align, const char* name, void* alloc);     // 0x009512d0
 void EASTLFree(void* p);                                                                // 0x00f47380
 void OnPieMenuLayoutReload(void*, cSPUILayout*, bool);                                  // 0x00c2e4e0
 void UpdateMouseFocus(int);                                                             // 0x00804f50
@@ -571,7 +574,7 @@ void cSPUIPieMenuItem::SetIcon(PieWindow* icon)
     if (mpIconWindow == icon) return;
     PieWindow* iconSlot = mpCurrentWindow->GetChild(0x122a5c7, true);
     if (mbUseImageIcon) {
-        SetWindowImage(iconSlot, GetWindowImage(icon, -1), 0);
+        SetWindowImage(iconSlot, (EA::COM::IUnknown32*)GetWindowDrawableImage((UIWindowInterface*)icon, -1), 0);
         PieWindow* old = mpIconWindow;
         if (icon != old) {
             if (icon) icon->AddRef();
@@ -789,7 +792,7 @@ cSPUIPieMenuItem::cSPUIPieMenuItem()
     mFlags = 3;
     mRayWidth = 10.0f;
     mpRayImage = 0; mpLHSWindow = 0; mpRHSWindow = 0; mpIconWindow = 0; mpParentWindow = 0;
-    void* mem = UTFWinAllocate(0x20, 4, "UI/ItemWinProc", GetUTFWinAllocator());
+    void* mem = AllocAligned(0x20, 4, "UI/ItemWinProc", (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
     PieMenuItemWinProc* wp = mem ? new (mem) PieMenuItemWinProc() : 0;
     mpWinProc = wp;
     if (wp) wp->AddRef();
@@ -972,7 +975,7 @@ bool cSPUIPieMenu::DoMessage(PieWindow* /*win*/, PieMessage* msg)
             o2.x = t.x;
             o2.y = t.y;
             PieRect area;
-            SPUIHelpers_GetMainWindowArea(&area);
+            SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
             float wd = (area.mRight - area.mLeft) * 0.2f;
             float ht = (area.mBottom - area.mTop) * 0.2f;
             area.mLeft -= wd;
@@ -1193,7 +1196,7 @@ bool cSPUIPieMenuItem::Init(PieWindow* parentWin, const Key* key, bool useImageI
         if (w) {
             const EA::RectT<float>& r = w->GetPhysicalArea();
             mRayWidth = r.mRight - r.mLeft;
-            AssignRef(mpRayImage, GetWindowImage(w, -1));
+            AssignRef(mpRayImage, (EA::COM::IUnknown32*)GetWindowDrawableImage((UIWindowInterface*)w, -1));
         }
         lay.Shutdown(true);
         if (mpRHSWindow && mpLHSWindow) {
@@ -1370,7 +1373,7 @@ cSPUIPieMenu::~cSPUIPieMenu()
 // @ 0x0081a350
 bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWindow* parent, bool startAtTop)
 {
-    void* mem = UTFWinAllocate(0x20c, 4, "UI/PieMenu", GetUTFWinAllocator());
+    void* mem = AllocAligned(0x20c, 4, "UI/PieMenu", (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
     PieWindow* w;
     if (mem) {
         RawWindowStorage* raw = static_cast<RawWindowStorage*>(mem);

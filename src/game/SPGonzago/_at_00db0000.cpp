@@ -8,6 +8,15 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct Planet;
+bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
@@ -123,11 +132,8 @@ struct StarMgrObj {
     Empire* GetEmpireByID(int id);            // 0x00ba9370 (ret 4)
 };
 int    __cdecl GetPlayerEmpireID();           // 0x01021090
-RelMgr* __cdecl RelationshipMgr();            // 0x00b3d2c0
 TriggerMgr* __cdecl GetTriggerMgr();          // 0x00b3d4d0
 UfoSim* __cdecl GetUFOSimulator();            // 0x00ffbe50
-PlanetModelObj* __cdecl PlanetModel();        // 0x00b3d350
-StarMgrObj* __cdecl StarManager();            // 0x00b3d2a0
 PlanetRecord* __cdecl GetActivePlanetRecord();// 0x010212a0
 MissionRecord* __cdecl GetMissionRecord();    // 0x01021240
 extern const float kUfoAltitudeA;             // 0x0159d5a0
@@ -282,7 +288,6 @@ void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
 void*  __cdecl f_00cc26a0(float x, float y, float z); // 0x00cc26a0
 struct StimuliCalls { void* f_00d997e0(); };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
 void*  __cdecl f_0102c340(Behaviour* o, int a);       // 0x0102c340
-bool   __cdecl f_0102aa50(void* t, Behaviour* o, bool f); // 0x0102aa50 cSPSpaceCommCanTarget
 void*  __cdecl f_0102bc90(Behaviour* o, int a, int b);   // 0x0102bc90 SP::GetBestUFOTarget
 struct SpaceCombatTuningCalls { float f_0102a8f0(int kind); };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
 SpaceCombatTuningCalls* __cdecl f_01029940();         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
@@ -293,15 +298,12 @@ void*  __cdecl f_01021300();                          // 0x01021300 GetPlayerEmp
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
 struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
 struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
-StarManagerCalls* __cdecl f_00b3d2a0();              // 0x00b3d2a0 SP::StarManager (global getter)
 void*  __cdecl f_00a206f0();                          // 0x00a206f0 EA::Audio::GetSystemAT
 void*  __cdecl f_00435ed0(uint32 setId, void* system); // 0x00435ed0 cSPUISpace::KillSetiEffects
 namespace SP {
  struct cPlanetModel_s00db_f0c0 { float GetRadiusAt(); };   // 0x00b7ef70
 }
-void   __cdecl f_00436ce0(const float* src, float* dst);      // 0x00436ce0 Vector3_Normalize
 void*  __cdecl f_006985b0(const float* src, float* dst);      // 0x006985b0 SP::OrthogonalVector
-void*  __cdecl f_00449c20(const float* src, float* dst);      // 0x00449c20 SP::normalized_safe
 void*  __cdecl f_00cc15b0(char* entity, void* calc);  // 0x00cc15b0
 void*  __cdecl f_00ffbe50();                          // 0x00ffbe50 SP::GetUFOSimulator
 struct Rng { double Uniform(); };
@@ -381,7 +383,7 @@ float __cdecl FUN_00dbed70(EmpireRef* obj)
 {
     int const id = obj->GetEmpireID();
     if (id != GetPlayerEmpireID()) {
-        if (!RelationshipMgr()->IsAllied(obj->GetEmpireID(), GetPlayerEmpireID())) return 1.0f;
+        if (!((RelMgr*)SP::RelationshipManager())->IsAllied(obj->GetEmpireID(), GetPlayerEmpireID())) return 1.0f;
     }
     return 0.0f;
 }
@@ -415,9 +417,9 @@ float __cdecl FUN_00dbee30()
 float __cdecl FUN_00dbee70(EmpireRef* obj)
 {
     void* avatar = GetMissionRecord()->GetAvatar();
-    Empire* a = StarManager()->GetEmpireByID((int)avatar);
+    Empire* a = ((StarMgrObj*)SP::StarManager())->GetEmpireByID((int)avatar);
     int const id = obj->GetEmpireID();
-    Empire* b = StarManager()->GetEmpireByID(id);
+    Empire* b = ((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
     if (a && a != b) return 1.0f;
     float r;
     if (b && !b->IsAtWarWithPlayer()) r = kOne;
@@ -450,7 +452,7 @@ bool __cdecl FUN_00dbef60(UfoBehaviour* self)
 {
     self->SetOrigin(&self->mPos[0]);
     self->mField624 = 1;
-    float const r = PlanetModel()->GetRadiusAt(&self->mPos[0]) + kUfoAltitudeA;
+    float const r = ((PlanetModelObj*)SP::PlanetModel())->GetRadiusAt(&self->mPos[0]) + kUfoAltitudeA;
     self->SetAltitude(r);
     self->mField6b4 = kUfoScaleA;
     self->mField6b8 = kUfoScaleB;
@@ -491,7 +493,7 @@ bool __cdecl FUN_00dbf060(UfoBehaviour* self)
 {
     self->SetOrigin(&self->mPos[0]);
     self->mField624 = 1;
-    float const r = PlanetModel()->GetWaterHeight2() + kUfoAltitudeA;
+    float const r = ((PlanetModelObj*)SP::PlanetModel())->GetWaterHeight2() + kUfoAltitudeA;
     self->SetAltitude(r);
     self->mField6b4 = kUfoScaleC;
     self->mField6b8 = kUfoScaleD;
@@ -666,7 +668,7 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     }
 
     if (self->mpCommTarget != 0) {
-        if (f_0102aa50(self->mpCommTarget, self, bit)) {
+        if (FUN_0102aa50((Planet*)self->mpCommTarget, (Planet*)self, bit)) {
             if (stimuli != 0)
                 ((StimuliCalls*)stimuli)->f_00d997e0();
             void* t = self->mpCommTarget;
@@ -706,7 +708,7 @@ float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
 
     void* comm = ((Behaviour*)self->mpTarget)->mpCommTarget;
     if (comm != 0) {
-        if (f_0102aa50(comm, self, bit)) {
+        if (FUN_0102aa50((Planet*)comm, (Planet*)self, bit)) {
             if (stimuli != 0)
                 ((StimuliCalls*)stimuli)->f_00d997e0();
             void* t = ((Behaviour*)self->mpTarget)->mpCommTarget;
@@ -797,7 +799,7 @@ float f_00dbf8f0(Behaviour* self, int a2, int a3, uint32 flags)
     (void)a2; (void)a3;
     void* t = self->mpTarget;
     if (t != 0) {
-        if (f_0102aa50(t, self, (flags & FLAG_BIT12) != 0))
+        if (FUN_0102aa50((Planet*)t, (Planet*)self, (flags & FLAG_BIT12) != 0))
             return 1.0f;
     }
     return 0.0f;
@@ -929,13 +931,13 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     const float* planetPos = ((Spatial*)planet)->Slot2c();
 
     float dir[3];
-    f_00436ce0(planetPos, dir);
+    Vector3_Normalize((cSPVector3*)planetPos, (cSPVector3 const*)dir);
 
     float phase = -((s->f00 * 1.0f) / (s->f04 * 2.2f));
 
     float orth[3];
     f_006985b0(dir, orth);
-    f_00436ce0(orth, orth);
+    Vector3_Normalize((cSPVector3*)orth, (cSPVector3 const*)orth);
 
     /* cross = orth x dir, then normalized */
     float cr[3];
@@ -944,7 +946,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     cr[2] = orth[0] * dir[1] - orth[1] * dir[0];
 
     float side[3];
-    f_00449c20(cr, side);
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)cr, (rw::math::fpu::Vector3Template<float, 0> const*)side);
 
     float sn = MathSin(phase * 2.2f) * s->f08;
     float cs = MathCos(phase);
@@ -990,7 +992,7 @@ bool f_00dbfe80(Behaviour* self)
     Component* svc = self->GetService();
     uint32 empireId = (uint32)((Component*)self)->Slot4c();
 
-    void* empire = f_00b3d2a0()->f_00ba9370(empireId);
+    void* empire = ((StarManagerCalls*)SP::StarManager())->f_00ba9370(empireId);
     if (empire != 0) {
         int t = *(int*)((char*)empire + 0x58);
         uint32 setId;

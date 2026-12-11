@@ -11,6 +11,9 @@
 #include "cRefObject.h"
 #include "EA/AutoRefCount.h"
 #include "SPGonzago/SPBlobShadow.h"
+void operator delete[](void*);  // 0x00f47380
+struct Vector3_s0042_3110;
+Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110*, Vector3_s0042_3110 const*, float const*);  // 0x00423160
 bool NotEqual(void const*, void const*);  // 0x0041dd90
 
 // unnamed retail callees and globals (address in the comment)
@@ -75,7 +78,6 @@ void __fastcall ExtDestroy(void* obj);
 struct ExtRef { void* p; ExtRef* Reset(); };
 struct RcHolder { int vt; BlobShadowRefCounted rc; };  // refcounted base at +4
 struct RcHolderRef { RcHolder* p; RcHolderRef* Assign(RcHolder* n); RcHolderRef* Reset(); };
-void __cdecl ExtCopy(int a, int b, int c);
 // ---- items of slice s0041d490 end
 
 // ---- items of slice s0041dd90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -612,7 +614,7 @@ void FixedVec896::Init()
 // @ 0x0041daf0
 int __cdecl Unchecked_idl0(int a, int b, int c)
 {
-    ExtCopy(a, b, c);
+    TransformVector3((Vector3_s0042_3110*)a, (Vector3_s0042_3110 const*)b, (float const*)c);
     return a;
 }
 

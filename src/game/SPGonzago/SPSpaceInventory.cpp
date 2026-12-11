@@ -42,6 +42,12 @@ extern "C" void FUN_00c87630();
 #include "SP/cString.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
+#include "SP/Accessor.h"
+namespace SP { class cString; }
+namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -343,8 +349,6 @@ struct cProperty {
 };
 VObj174*     SP_PropertyManager();                       // 0x0067de30
 VObj174*     SP_ObjectTemplateDB();                      // 0x0067cb40
-bool         SP_GetPropertyAsKey(void* pList, uint32_t key, void* pDst);        // 0x006a1250
-bool         SP_GetPropertyAsText(void* pList, uint32_t key, void* pDst);       // 0x006a1360
 bool         SP_GetPropertyAsUint32Array(void* pList, uint32_t key, uint32_t& dstCount, void** pDst); // 0x006a0840
 VObj174*     GetUniverseContext();                      // 0x01021080
 typedef SP::cString cLocalizedString;
@@ -529,7 +533,6 @@ struct IResourceManager {
     virtual void v2();      // 0x08
     virtual bool IsLoaded(const ResourceKey& key, void* a, void* b, void* c, void* d, void* e); // 0x0c
 };
-IResourceManager* GetManager();                 // 0x0067dcd0
 struct ToolMethods {
     bool ToolCheck();               // 0x0104cbc0
     int  ToolCount();               // 0x00a02d30
@@ -846,7 +849,7 @@ ResourceKey cSpaceInventoryItem::GetImageID()
     key.mTypeID = 0;
     key.mGroupID = 0;
     cPropertyList* pList = mpPropList.mPtr;
-    if (SP_GetPropertyAsKey(pList, 0x3068d95c, &key))
+    if (SP::GetPropertyAsKey((SP::cPropertyList const*)pList, 0x3068d95c, (EA::ResourceMan::Key*)&key))
         key.mTypeID = 0x2f7d0004;
     return key;
 }
@@ -870,7 +873,7 @@ ResourceKey cSpaceInventoryItem::GetPanelID()
         return key;
     }
     cPropertyList* pList = mpPropList.mPtr;
-    if (SP_GetPropertyAsKey(pList, 0xa6a37fc4, &key)) {
+    if (SP::GetPropertyAsKey((SP::cPropertyList const*)pList, 0xa6a37fc4, (EA::ResourceMan::Key*)&key)) {
         key.mTypeID = 0xb1b104;
         key.mGroupID = 0x5f4d5e7;
     }
@@ -1073,8 +1076,8 @@ void cSpaceInventoryItem::SetPropList(cPropertyList* pPropList)
         if (pOld) pOld->Release();
     }
     if (pPropList != 0) {
-        SP_GetPropertyAsText(pPropList, 0x3068d95d, &mDescription);
-        SP_GetPropertyAsText(pPropList, 0x4cad19b, &mDetailDescription);
+        SP::GetPropertyAsText((SP::cPropertyList const*)pPropList, 0x3068d95d, (SP::cString*)&mDescription);
+        SP::GetPropertyAsText((SP::cPropertyList const*)pPropList, 0x4cad19b, (SP::cString*)&mDetailDescription);
         cProperty* pProp;
         if (pPropList->v024(0x1bfc1dee, &pProp) && pProp->mType == 0xa)
             mItemPosition = *pProp->GetUInt();
@@ -1170,7 +1173,7 @@ bool cSpaceInventory_s00c8_7be0::func40h()
         cSpaceInventoryItem_s00c8_7be0* pItem = *p;
         const ResourceKey& key = pItem->GetItemID();
         if (key.mTypeID != 0 && key.mGroupID != 0 && key.mInstanceID != 0) {
-            IResourceManager* pManager = GetManager();
+            IResourceManager* pManager = (IResourceManager*)SP::ResourceManager();
             if (!pManager->IsLoaded(pItem->GetItemID(), 0, 0, 0, 0, 0)) {
                 if (p + 1 < mInventoryItems.mpEnd)
                     VecDoCopy(p + 1, mInventoryItems.mpEnd, p);

@@ -32,6 +32,14 @@ extern "C" char g_1567e48[];
 #include "SP/cCity.h"
 #include "SP/cCivilization.h"
 #include "SP/cSPEditorSpeciesManager.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+char FUN_00acabe0(void*, char const*, void*, void const*);  // 0x00acabe0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl EaFree(void* p);                                     // 0x00f47380
@@ -150,7 +158,6 @@ struct cGameNounManager {
     void* GetNoun(uint32_t id);                    // 0x00b20790
     String UpdateDebugUI(void* noun);              // 0x00b20ee0
 };
-cGameNounManager* NounManager();                   // 0x00b3d300
 Noun* GetPlayerEmpire();                           // 0x01021300
 struct IMessageServer {
 virtual void v0();
@@ -248,7 +255,6 @@ struct cTerrainSphere {
 struct cNounManager {
   cTerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
 };
-cNounManager* __cdecl NounManager_s00d0_1f50();             // 0x00b3d300
 struct cRel {
   virtual void v00();                            // 0x00
   virtual void v04();                            // 0x04
@@ -290,23 +296,18 @@ struct cWString {
   void CopyConstruct(const cWString& src);       // 0x0056e2d0
 };
 void __cdecl ConvertToString16(cWString* out, const char* src, int len);  // 0x0093c5a0
-void __cdecl FreeStringBuffer(void* p);                                   // 0x00f47380
 static void FreeWString(cWString* s)
 {
   if (s->mpBegin != 0 &&
       ((u32)((const char*)s->mpEnd - (const char*)s->mpBegin) & 0xfffffffeu) > 2)
-    FreeStringBuffer((void*)s->mpBegin);
+    operator delete[]((void*)s->mpBegin);
 }
 struct cCmdCtx {
   virtual void v00(const wchar_t* s);            // 0x00
   virtual void v04(const wchar_t* s);            // 0x04
 };
 struct cTree;
-void* __cdecl RBTreeIncrement(void* node);       // 0x00921580
 u8    __cdecl FUN_00ac8050(void* ctx, u32 a, void* node);   // 0x00ac8050
-u8    __cdecl FUN_00acabe0(void* ctx, u32 a, void* node,
-                            const wchar_t* type);           // 0x00acabe0
-void  __cdecl EA_IO_ReadInt32(void* stream, void* dst, u32 count, u32 flag); // 0x0093a780
 struct cTree {
   u32 pad000;                                    // 0x00
   void* head;                                    // 0x04
@@ -658,7 +659,7 @@ void __cdecl WriteVarMap(ISerializer* ser, RelTree* tree)
 
         RBNode* it = tree->anchor.left;
         RBNode* end = &tree->anchor;
-        for (; it != end; it = (RBNode*)RBTreeIncrement(it)) {
+        for (; it != end; it = (RBNode*)RBTreeIncrement((RBNode*)it)) {
             IStream* __restrict firstHolder = ser->GetStream();
             value = ((RelValue*)(it + 1))->k0;
             raw = firstHolder->GetRaw();
@@ -708,7 +709,7 @@ void RelWriter::A14e0(ISerializer* ser)
 String RelBook::A1bb0(uint32_t a, uint32_t b)
 {
     String result;
-    cGameNounManager* nm = NounManager();
+    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
     bool same = (a == b);
     if (same) {
         String name = nm->UpdateDebugUI(nm->GetNoun(a));
@@ -889,7 +890,7 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
     break;
   }
   if (p2->f89 != 0) {
-    u32 t = NounManager_s00d0_1f50()->GetCurrentTerrainSphere()->FUN_00c75420();
+    u32 t = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->FUN_00c75420();
     if (t == 0) {
       r += g_rel2;
     } else if (t == 2) {
@@ -925,7 +926,7 @@ u8 __cdecl FUN_00d022e0(cCmdCtx* ctx, u32 key, cTree* tree)
 
   u8 flag = 1;
   char* end = (char*)tree + 4;
-  for (char* n = (char*)tree->root; n != end; n = (char*)RBTreeIncrement(n)) {
+  for (char* n = (char*)tree->root; n != end; n = (char*)RBTreeIncrement((RBNode*)n)) {
     if (flag != 0) {
       flag = 1;
       if (FUN_00ac8050(ctx, 0, n + 0x18) == 0)
@@ -952,16 +953,16 @@ void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
   tree->f14 = 0;
 
   s32 count = 0;
-  EA_IO_ReadInt32(stream->v20()->v18(), &count, 1, 0);
+  EA::IO::ReadInt32((EA::IO::IStream*)(stream->v20()->v18()), (int*)&count, 1, 0);
 
   u32 i = 0;
   while (i < (u32)count) {
     s32 id;
-    EA_IO_ReadInt32(stream->v20()->v18(), &id, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(stream->v20()->v18()), (int*)&id, 1, 0);
     stream->v1c();
 
     s32 value;
-    EA_IO_ReadInt32(stream->v20()->v18(), &value, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(stream->v20()->v18()), (int*)&value, 1, 0);
     stream->v1c();
 
     cWorldIn in;
@@ -1002,7 +1003,7 @@ u8 __cdecl FUN_00d02570(cCmdCtx* ctx, u32 key, cTree* tree)
 
   u8 flag = 1;
   char* end = (char*)tree + 4;
-  for (char* n = (char*)tree->root; n != end; n = (char*)RBTreeIncrement(n)) {
+  for (char* n = (char*)tree->root; n != end; n = (char*)RBTreeIncrement((RBNode*)n)) {
     if (flag != 0) {
       FUN_00acabe0(ctx, 0, n + 0x14, L"float");
       flag = 1;
@@ -1175,7 +1176,6 @@ struct PlPropMgr {
     virtual void v28();
     virtual bool GetList(uint32_t key, uint32_t group, PlPropList** out);   // +0x2c
 };
-extern "C" PlPropMgr* __cdecl FUN_0067de30();
 struct PlPersonaNode { PlPersonaNode* r; PlPersonaNode* l; PlPersonaNode* p; uint32_t color; uint32_t key; PlPropList* list; };
 struct PlPersonaMap {                           // map<unsigned, intrusive_ptr<PropertyList>> at 0x01581f30
     uint32_t pad00;
@@ -1191,7 +1191,7 @@ void* __cdecl GetPropertyListForPersonality(uint32_t personalityId)
     if (found != &g_1581f30.mAnchor)
         return found->list;
     PlPropList* list = 0;
-    PlPropMgr* mgr = FUN_0067de30();
+    PlPropMgr* mgr = (PlPropMgr*)SP::PropertyManager();
     if (list) { PlPropList* t = list; list = 0; t->Release(); }
     mgr->GetList(personalityId, 0x568de14, &list);
     PlPropList** slot = g_1581f30.Subscript(&personalityId);
@@ -1361,7 +1361,7 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d06400()
                 pFound = pEnd;
             if (pFound != pEnd)
                 self->FUN_00d06030(self->mTree, key, pNode->mValue);
-            self->mpIter = (PlQNode*)RBTreeIncrement(self->mpIter);
+            self->mpIter = (PlQNode*)RBTreeIncrement((RBNode*)self->mpIter);
         } while (self->mpIter != (PlQNode*)&self->mpAnchorRight);
     }
     uint32_t* pEnd = self->mpVecEnd;
@@ -1390,13 +1390,12 @@ struct cTerrainSphere2 {
     bool GetFlag5(uint32_t id);                         // 0x00c7a890
 };
 struct cTerrainEditor2 { cTerrainSphere2* GetCurrentTerrainSphere(); };
-extern cTerrainEditor2* NounManager_d064b0();          // 0x00b3d300
 extern uint32_t GetPlayerEmpireID_d064b0();            // 0x01021090
 extern bool  FUN_00ba6650(uint32_t id);                // 0x00ba6650
 
 void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d064b0(void* p, uint32_t a1, uint32_t a2, float a3)
 {
-    cTerrainEditor2* nounManager = NounManager_d064b0();
+    cTerrainEditor2* nounManager = (cTerrainEditor2*)SP::NounManager();
     cTerrainSphere2* terrainSphere = nounManager->GetCurrentTerrainSphere();
     uint32_t player = GetPlayerEmpireID_d064b0();
     TreeRoot* root = (TreeRoot*)p;
@@ -1416,7 +1415,7 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d064b0(void* p, uint32_t 
                             node->mKey.mFirst, a1, a2, a3);
             }
         }
-        node = (Node0*)RBTreeIncrement(node);
+        node = (Node0*)RBTreeIncrement((RBNode*)node);
     } while (node != p);
 }
 }  // namespace SP
@@ -1455,7 +1454,6 @@ struct PlAllyNoun {
 struct PlStarMgr {
     int GetHomeStarEmpireId();   // 0x00885c90
 };
-extern "C" PlStarMgr* __cdecl FUN_00b3d2a0();                 // SP::StarManager
 void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire * allianceId)
 {
     SP::cEmpire* player = (SP::cEmpire*)GetPlayerEmpire();
@@ -1492,7 +1490,7 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire *
     ((Noun*)civB)->Finish();
     ((Noun*)pOther)->Finish();
     uint32_t idHome = civB->mPoliticalID;
-    if ((int)idHome == FUN_00b3d2a0()->GetHomeStarEmpireId()) {
+    if ((int)idHome == ((PlStarMgr*)SP::StarManager())->GetHomeStarEmpireId()) {
         ((cRelationshipManager_s00d0_58a0*)this)->FUN_00d068c0(player->mPoliticalID, 0x68b2938, 1.0f);
     }
 }

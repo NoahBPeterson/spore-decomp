@@ -6,6 +6,9 @@
 #include "eastl/string.h"
 #include "bio_st.h"
 #include "evp_cipher_ctx_st.h"
+struct bio_method_st;
+struct bio_st;
+bio_st* BIO_new(bio_method_st*);  // 0x01177470
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 #pragma intrinsic(strlen)
@@ -35,7 +38,6 @@ extern "C" int EVP_DecryptFinal_ex(evp_cipher_ctx_st* ctx, unsigned char* out, i
 // OpenSSL BIO (base64 filter over memory buffers) entry points.
 extern "C" const bio_method_st* BIO_f_base64();                                         // 0x01177970
 extern "C" const bio_method_st* BIO_s_mem();                                            // 0x011774f0
-extern "C" bio_st* BIO_new(const bio_method_st* type);                                  // 0x01177470
 extern "C" bio_st* BIO_new_mem_buf(void* buf, int len);                                 // 0x01177500
 extern "C" void BIO_set_flags(bio_st* b, int flags);                                    // 0x01176fb0
 extern "C" bio_st* BIO_push(bio_st* b, bio_st* append);                                 // 0x01177380
@@ -173,8 +175,8 @@ void Encrypt(const string8& plain, string8& out)
       const int nFirst = nOut;
       nOut = 0x70 - nOut;
       if (EVP_EncryptFinal_ex(&ctx, packet.data + nFirst, &nOut) > 0) {
-        bio_st* const pBase64 = BIO_new(BIO_f_base64());
-        bio_st* const pMem = BIO_new(BIO_s_mem());
+        bio_st* const pBase64 = BIO_new((bio_method_st*)(BIO_f_base64()));
+        bio_st* const pMem = BIO_new((bio_method_st*)(BIO_s_mem()));
         BIO_set_flags(pBase64, 0x100);
         bio_st* const pChain = BIO_push(pBase64, pMem);
         if (pChain) {
@@ -199,7 +201,7 @@ void Decrypt(const string8& encrypted, string8& out)
     out.assign("", "");
     return;
   }
-  bio_st* const pBase64 = BIO_new(BIO_f_base64());
+  bio_st* const pBase64 = BIO_new((bio_method_st*)(BIO_f_base64()));
   bio_st* const pSource = BIO_new_mem_buf((void*)encrypted.c_str(), -1);
   BIO_set_flags(pBase64, 0x100);
   bio_st* const pChain = BIO_push(pBase64, pSource);

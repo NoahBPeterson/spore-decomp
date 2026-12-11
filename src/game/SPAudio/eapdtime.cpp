@@ -2,6 +2,10 @@
 // Object file: SPAudio/eapdtime.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -140,7 +144,6 @@ bool      class_addbang(t_class* c, void* fn);                                 /
 bool      class_addlist(t_class* c, void* fn);                                 // 0x00a47f70
 bool      class_addcreator(void* fn, t_symbol name, int a1, int a2);           // 0x00a48e00
 void*     pd_new(t_class* c);                                                  // 0x00a49390
-void      pd_free(void* p);                                                    // 0x00a493d0
 void*     getbytes(int n, const char* tag);                                    // 0x00a49610
 t_clock*  clock_new(void* pd, void* fn);                                       // 0x00a49080
 void      clock_unset(t_clock* c);                                             // 0x00a490b0
@@ -153,7 +156,6 @@ double    clock_gettimesince(double t);                                        /
 double    clock_getlogicaltimeafter(float t);                                  // 0x00a49240
 void      clock_free(t_clock* c);                                              // 0x00a49260
 t_outlet* outlet_new(t_object* owner, t_symbol name);                          // 0x00a49d30
-void      outlet_float(t_outlet* o, float f);                                  // 0x00a49570
 void      outlet_bang(t_outlet* o);                                            // 0x00a49da0
 void      outlet_symbol(t_outlet* o, t_symbol s);                              // 0x00a49df0
 t_inlet*  inlet_new(t_object* owner, void* dest, t_symbol a, t_symbol b);      // 0x00a49740
@@ -338,7 +340,7 @@ void line_tick(t_line* x)
         if (gOutletCount < 1000) {
             t_outconnect* oc = lst->o_connections;
             while (oc) {
-                outlet_float(oc->oc_to, val);
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, val);
                 oc = oc->oc_next;
             }
         }
@@ -351,7 +353,7 @@ void line_tick(t_line* x)
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
         while (oc) {
-            outlet_float(oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);
             oc = oc->oc_next;
         }
     }
@@ -391,7 +393,7 @@ void line_float(t_line* x, float f)
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
         while (oc) {
-            outlet_float(oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);
             oc = oc->oc_next;
         }
     }
@@ -500,7 +502,7 @@ void timer_bang(t_timer* x)
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
         while (oc) {
-            outlet_float(oc->oc_to, elapsed);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, elapsed);
             oc = oc->oc_next;
         }
     }
@@ -608,7 +610,7 @@ void pipe_tick(t_pipe* x)
                 t_outlet* o = x->x_vec[n].p_outlet;
                 t_outconnect* oc = o->o_connections;
                 while (oc) {
-                    outlet_float(oc->oc_to, v);
+                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, v);
                     oc = oc->oc_next;
                 }
             }
@@ -710,7 +712,7 @@ void* pipe_new(void* a, void* b, int argc, t_atom* argv)
 
     if (pipe) {
         if (out == 0 || hang == 0 || clock == 0) {
-            pd_free(pipe);
+            EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)pipe);
         } else {
             pipe->x_n        = argc;
             pipe->x_maxhang  = m;

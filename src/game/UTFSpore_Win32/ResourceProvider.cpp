@@ -11,6 +11,8 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
+void** CopyRefs(void**, void**, void**);  // 0x00d3b3c0
 unsigned short const* FindFirstOf(unsigned short const*, unsigned short const*, unsigned short const*, unsigned short const*);  // 0x008fe3f0
 
 #pragma function(memcpy)
@@ -471,7 +473,6 @@ struct UMap {
     UPair* insert(UPair* pos, UPair* val);        // 0x009970e0
 };
 
-void __cdecl MoveElems(RCObjN** first, RCObjN** last, RCObjN** dst);       // 0x00d3b3c0
 void __cdecl MoveBackward(RCObjN** first, RCObjN** last, RCObjN** dstEnd); // 0x00a690d0
 
 struct RCVec {
@@ -1231,7 +1232,7 @@ void* ResourceProvider::FindRequest(unsigned key)
 RCObjN** RCVec::erase(RCObjN** pos)
 {
     if (pos + 1 < mpEnd)
-        MoveElems(pos + 1, mpEnd, pos);
+        CopyRefs((void**)(pos + 1), (void**)mpEnd, (void**)pos);
     mpEnd -= 1;
     RCObjN* o = *mpEnd;
     if (o)

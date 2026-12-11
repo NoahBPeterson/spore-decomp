@@ -8,6 +8,8 @@ extern "C" char g_1494378[];
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cStarManager; }
 namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 namespace EA { namespace Messaging { class Server; } }
@@ -25,7 +27,6 @@ extern uint32_t g_3f10658;      // 0x03f10658
 typedef unsigned int uintptr_t;
 void*  __cdecl FUN_01021300(void);                               // 0x01021300
 void*  __cdecl FUN_01021230(void);                               // 0x01021230
-void*  __cdecl FUN_00921580(void* node);                         // 0x00921580
 void   __cdecl FUN_00fe3b90(void* a);                            // 0x00fe3b90
 struct MC {
     void* f_00c30f90();                  // 0x00c30f90
@@ -150,7 +151,7 @@ void cCachedEventData::InsertRange(RbIter first, RbIter last)
         MC::InsertTag tag;
         *(volatile char*)&tag.c = 0;
         ((MC*)this)->f_00a17a70(result, (char*)first.mpNode + 0x10, tag);
-        first.mpNode = FUN_00921580(first.mpNode);
+        first.mpNode = RBTreeIncrement((RBNode*)first.mpNode);
     }
 }
 
@@ -184,7 +185,7 @@ void cCachedEventData::RebuildInactivePlayersCache()
                 ((MC*)s)->f_00a17a70(result, &id, tag);
             }
         }
-        it = (char*)FUN_00921580(it);
+        it = (char*)RBTreeIncrement((RBNode*)it);
     }
 }
 

@@ -16,6 +16,11 @@
 #include <math.h>
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+struct cSPVector3;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 float CeilToFloat(float);  // 0x0083ce70
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -424,7 +429,6 @@ struct IPropertyMgr {
 };
 void* GetEapdObjectError();                      // 0x008de1a0 (cdecl)
 void  PropertyPairRead(void* a, void* b, void* c);       // 0x00eed0b0 (cdecl)
-bool  SP_GetPropertyAsVector3(void* list, uint32_t id, void* out);  // 0x006a1110
 bool  SP_GetPropertyAsFloat(void* list, uint32_t id, void* out);    // 0x0040cf10
 inline bool ReadFloat(cPropertyList_s00ea_c530* list, uint32_t id, float& value)
 {
@@ -543,7 +547,6 @@ struct cSPTransform_s00ea_c530 {
     void TransformVector(const cSPVector3_s00ea_c530* v);       // 0x0049d640
 };
 float*     FUN_0059aed0(float* out, const void* key, uint32_t value);  // 0x0059aed0
-cSPVector3_s00ea_c530* normalized_safe(cSPVector3_s00ea_c530* out, const cSPVector3_s00ea_c530* in);    // 0x00449c20
 struct g16c7aa4_t { int32_t pad[0xcc / 4]; int32_t mCC; };
 extern g16c7aa4_t* g_16c7aa4;                                          // 0x016c7aa4
 struct CityMusicVoice {
@@ -964,8 +967,8 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
     if (mp11c != 0) {
         ReadUInt (mp11c, 0x6dba9e07, m1a4);
         ReadFloat(mp11c, 0xcce9e754, m160.m28);
-        SP_GetPropertyAsVector3(mp11c, 0xb14ca983, &m160.m2c);
-        SP_GetPropertyAsVector3(mp11c, 0x4888547a, &mp198);
+        SP::GetPropertyAsVector3((SP::cPropertyList const*)mp11c, 0xb14ca983, (cSPVector3*)&m160.m2c);
+        SP::GetPropertyAsVector3((SP::cPropertyList const*)mp11c, 0x4888547a, (cSPVector3*)&mp198);
         ReadFloat(mp11c, 0x8d3ef5d0, m160.m18);
         ReadFloat(mp11c, 0x4102db36, m160.m1c);
         ReadFloat(mp11c, 0x0eb4af2d, m160.m20);
@@ -1061,8 +1064,8 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
             lo = m11c;
             hi = m120;
         }
-        cSPVector3_s00ea_c530* n = normalized_safe(&v,
-            V2c((creature->m1e0 - lo) * g_15a9108 / (hi - lo)));   // 0x00449c20
+        cSPVector3_s00ea_c530* n = (cSPVector3_s00ea_c530*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&v,
+            (rw::math::fpu::Vector3Template<float, 0> const*)(V2c((creature->m1e0 - lo) * g_15a9108 / (hi - lo))));   // 0x00449c20
         xf.SetA(n);                                  // 0x006ba800
         xf.TransformVector(&mV124);                  // 0x0049d640
         mF4 = 1;

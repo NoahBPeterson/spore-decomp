@@ -14,6 +14,9 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 void* ReadIntVector(void*, void*);  // 0x007d27d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -21,7 +24,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e074
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl op_new(int a, int b, int size);   // 0x11e073e
-extern "C" void __cdecl operator_delete(void* p);          // ??3@YAXPAX@Z
 extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2);  // FUN_00a78fd0
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
@@ -57,7 +59,6 @@ struct PoolAlloc{ int add(void* a, uint b); };                       // 0x926650
 struct MatDst   { void assign(const void* src); };                   // 0x41cb40
 struct EffVec   { void push(void* p); };                             // 0xa7f430
 extern "C" void* __cdecl op_new(int a, int b, int size);   // 0x11e073e
-extern "C" void __cdecl operator_delete(void* p);          // ??3@YAXPAX@Z
 extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2);  // FUN_00a78fd0
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
@@ -211,7 +212,6 @@ virtual void s11();
 };
 bool __cdecl ReadInt32(IOStream* is, void* dst, int count, int flag);   // 0x0093a780
 bool __cdecl ReadInt64(IOStream* is, void* dst, int count, int flag);   // 0x0093a800
-bool __cdecl ReadByte(IOStream* is, void* dst, int count);              // 0x0093a6c0
 struct cModelDescription {
     void* mpVtbl;                     // 0x00
     uint32_t mPad04;                  // 0x04
@@ -369,16 +369,16 @@ void GObj::dtor()
         ((VFn)((void**)*(void**)p)[4 / 4])(p);
     p = at<void*>(this, 0x218);
     if (p != 0 && at<int>(p, -4) != 0)
-        operator_delete(p);
+        operator delete[](p);
     p = at<void*>(this, 0x200);
     if (p != 0 && at<int>(p, -4) != 0)
-        operator_delete(p);
+        operator delete[](p);
     p = at<void*>(this, 0x1e8);
     if (p != 0 && at<int>(p, -4) != 0)
-        operator_delete(p);
+        operator delete[](p);
     p = at<void*>(this, 0x1d4);
     if (p != 0 && at<int>(p, -4) != 0)
-        operator_delete(p);
+        operator delete[](p);
     ((SpVec*)op(this, 0x1bc))->destroy();
     p = at<void*>(this, 0x19c);
     if (p != 0)
@@ -740,7 +740,7 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
         uninit_fill_n_curves(pNewEnd, n, &value);
         pNewEnd = uninitialized_move_curves(position, mpEnd, pNewEnd + n);
         if (mpBegin != 0 && *(int*)((char*)mpBegin - 4) != 0)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -754,7 +754,7 @@ void cAnimationCurveVector::resize(uint32_t n)
         cAnimationCurve temp;
         DoInsertValues(mpEnd, n - (uint32_t)(mpEnd - mpBegin), temp);
         if (temp.mCurve.mpBegin != 0 && *(int*)((char*)temp.mCurve.mpBegin - 4) != 0)
-            operator_delete(temp.mCurve.mpBegin);
+            operator delete[](temp.mCurve.mpBegin);
     } else {
         Erase(mpBegin + n, mpEnd);
     }
@@ -772,8 +772,8 @@ IOStream* __cdecl ReadAnimationCurves(IOStream* is, cAnimationCurveVector* curve
         ReadIntVector(is, &c->mCurve);
         ReadInt32(is, &c->mCurveVary, 1, 0);
         ReadInt32(is, &c->mSpeedScale, 1, 0);
-        ReadByte(is, &c->mChannel, 1);
-        ReadByte(is, &c->mMode, 1);
+        EA::IO::ReadBytes((EA::IO::IStream*)is, &c->mChannel, 1);
+        EA::IO::ReadBytes((EA::IO::IStream*)is, &c->mMode, 1);
     }
     return is;
 }
@@ -790,7 +790,7 @@ void __cdecl ReadModelDescription(IOStream* is, int unused, cModelDescription* d
     ReadInt32(is, &desc->mAlpha, 1, 0);
     ReadAnimationCurves(is, &desc->mAnimationCurves);
     ReadInt64(is, &desc->mMaterialIDLo, 1, 0);
-    ReadByte(is, &desc->mOverrideSet, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)is, &desc->mOverrideSet, 1);
 }
 
 // @ 0x00aa2340

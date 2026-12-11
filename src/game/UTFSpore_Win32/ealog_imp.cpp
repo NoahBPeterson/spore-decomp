@@ -32,6 +32,9 @@
 #include <string.h>
 #include <time.h>
 #include <windows.h>
+void operator delete[](void*);  // 0x00f47380
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 namespace EA { namespace Trace { int DisplayTraceDialog(char const*, char const*); } }  // 0x00925100
 void* AppendSprintf(void*, char const*, ...);  // 0x00923dc0
 
@@ -146,7 +149,6 @@ inline const char* StrEnd(const char* p) {
 void* eastl_RBTreeIncrement(void* node);                             // 0x921580
 void  eastl_RBTreeErase(void* z, void* anchor);                      // 0x921880
 void  eastl_RBTreeInsert(void* node, void* parent, void* anchor, int color); // 0x9216a0
-void* eastl_RBTreeDecrement(void* node);                             // 0x9215c0
 void  eastl_copy_impl(void* first, void* last, void* dest);          // 0x6782c0
 
 struct RBNode {
@@ -964,7 +966,7 @@ EA::Trace::InsertResult EA::Trace::RBTreeMap::DoInsertValue(const void* value, E
         if (spot == (EA::Trace::RBNode*)mAnchor.mpNodeLeft)
             atBegin = true;
         else
-            spot = (EA::Trace::RBNode*)eastl_RBTreeDecrement(spot);
+            spot = (EA::Trace::RBNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)spot);
     }
     bool doInsert = true;
     EA::Trace::RBNode* out;

@@ -47,6 +47,16 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
+struct Planet;
+bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
+struct cGridQueue;
+bool Grid_HasValidIndex(cGridQueue*);  // 0x00bc8fa0
+struct Vec3;
+Vec3* FUN_00dc00a0(Vec3*, unsigned int, void*);  // 0x00dc00a0
+struct sStimulusFlat;
+struct sStimulusRotated;
+void CopyStimulusFlat(sStimulusFlat const*, sStimulusRotated*);  // 0x00d996e0
 float RandomSigned(float);  // 0x00572a60
 
 // ---- items of slice s00dc0040 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -55,7 +65,6 @@ extern float g_xF448;    // 0x0169f448
 extern float g_xF44c;    // 0x0169f44c
 extern float g_9d578;    // 0x0159d578
 extern float g_9d5e8;    // 0x0159d5e8
-extern "C" bool  CommCanTarget(void*, void*, unsigned);      // 0x0102aa50
 typedef unsigned char byte;
 struct Vec3 { float x, y, z; };
 extern struct RRngObj g_rng;   // 0x01601760 (the RNG object itself)
@@ -116,7 +125,6 @@ namespace SP {
 float* Fun_5b2500(const void* a, const void* b, const void* c, float t);          // 0x005b2500 Slerp: cdecl
 }
 namespace SP {
-void   Fun_dc00a0(float* out, int arg, void* self);            // 0x00dc00a0: cdecl, 3 args
 }
 namespace SP {
 float  Fun_c37120();                                           // 0x00c37120: cdecl, no args
@@ -502,7 +510,6 @@ public:
     void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340
 };
 cGameNounManager_s00dc_2720* NounManager();                              // 0x00b3d300
-void operator_delete_array(void* p);                          // 0x00f47380
 enum {
     kCreatureAnimalNoun = 0x18eb45e,   // cCreatureAnimal::NOUN_ID
     kUFOFollowTree      = 0x3704748,   // behaviour-tree id already driving the candidate
@@ -640,9 +647,7 @@ uint8_t gDefaultModeInitDone;
 static const float DAT_01470f1c = 2.0f;   // 0x01470f1c
 extern void* SP_GetCivModeStrategy();            // 0xcf74c0
 extern void* GetTriggerMgr();                    // 0xb3d4d0
-extern void  SP_GridHasValidIndex(void* p);      // 0xbc8fa0
 extern void* FUN_00d99420(void* a, int b);       // 0xd99420
-extern void  FUN_00d996e0(void* a, void* b);     // 0xd996e0
 #pragma pack(push,1)
 #pragma pack(pop)
 struct Obj;
@@ -767,7 +772,7 @@ Vec3* FUN_00dc00a0(Vec3* out, unsigned flags, void* arg)
         if (sqrtf(dx*dx + dy*dy + dz*dz) < g_9d578) return out;
     }
     void* q = *(void**)(inv + 0x710);
-    if (q != 0 && CommCanTarget(q, arg, b)) return out;
+    if (q != 0 && FUN_0102aa50((Planet*)q, (Planet*)arg, b)) return out;
     if (!b) {
         int zz = 0;
         out->x = *(float*)&zz;
@@ -1051,7 +1056,7 @@ bool __cdecl cSpace::UpdateTarget(int p2, unsigned int p3, int p4, int p5, float
     return false;
 
   float local[3];
-  Fun_dc00a0(local, p4, this);
+  FUN_00dc00a0((Vec3*)local, p4, this);
 
   HeldBody* body = static_cast<HeldBody*>(held);
   void* heldSub = &body->sub34;
@@ -1464,7 +1469,7 @@ bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4,
     }
     if (entries.mpBegin != 0) {
         if (*((int*)entries.mpBegin - 1) != 0)
-            operator_delete_array(entries.mpBegin);
+            operator delete[](entries.mpBegin);
     }
     return true;
 }
@@ -2010,7 +2015,7 @@ float FUN_00dc4a60(Obj* self, void* a1, void* a2, void* a3, BehaviorTreeStim* a4
         a4->GetAny();
     *a5 = 1;
     void* r = FUN_00d99420(&((BehaviorTree*)self->mpBehaviorTree)->mStimB, ((OrderInfo2Packed*)a7)->mValue);
-    FUN_00d996e0(r, a4);
+    CopyStimulusFlat((sStimulusFlat const*)r, (sStimulusRotated*)a4);
     return 1.0f;
 }
 
@@ -2060,13 +2065,13 @@ void FUN_00dc4b70(Obj* self)
     SP::eGameMode mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c10) {
         if (gDefaultModeInitDone == 0) {
-            SP_GridHasValidIndex(&DAT_015a2560);
+            Grid_HasValidIndex((cGridQueue*)&DAT_015a2560);
             gDefaultModeInitDone = 1;
         }
         ((BehaviorTree*)self->mpBehaviorTree)->Cb660(&DAT_015a2560);
     } else {
         if (gSpecialModeInitDone == 0) {
-            SP_GridHasValidIndex(&DAT_015a25e8);
+            Grid_HasValidIndex((cGridQueue*)&DAT_015a25e8);
             gSpecialModeInitDone = 1;
         }
         ((BehaviorTree*)self->mpBehaviorTree)->Cb660(&DAT_015a25e8);

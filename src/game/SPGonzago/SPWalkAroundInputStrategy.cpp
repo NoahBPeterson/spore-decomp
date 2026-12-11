@@ -17,6 +17,10 @@ using EA::UTFWinControls::IWinText;
 using SP::cSPPlanetaryArtifact;
 using SP::cInputStrategy;
 #include "EA/UTFWin/IWinProc.h"
+#include "SP/GonzagoSystems.h"
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 using EA::UTFWin::IWinProc;
 
 // ---- items of slice s0107c1e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -159,7 +163,6 @@ CNounManager*  GetNounManager();                        // 0x00b3d300
 CPlanet*       GetActivePlanet();                       // 0x01021260
 CToolManager* FUN_00b3d3d0();                           // 0x00b3d3d0
 void FUN_00c878d0(Vec3 key, CToolRef* pOut);            // 0x00c878d0 (cdecl)
-CToolManager* FUN_00b3d390();                           // 0x00b3d390
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
 CUIEventLog* EventLog();                                // 0x00b3d3e0
 // ---- items of slice s0107c1e0 end
@@ -372,7 +375,6 @@ cUniverseContext* GetUniverseContext(); // 0x01015df0
 extern "C" void __cdecl __debugbreak(void);
 #pragma intrinsic(__debugbreak)
 #define VFN(p, slot) (((void**)*(void**)p)[(slot)/4])
-void EA_Messaging_RemoveHandler(int, int, int, int, int);
 void FUN_00b1b830(void*);
 void FUN_00e4b990(void*);
 struct cInputList {
@@ -474,7 +476,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     {
                         Vec3 pos;
                         CToolRef* pToolOut = tool.FUN_00c463d0();
-                        if (FUN_00b3d390()->CreateToolFromToolID(pNoun->FUN_00ad2620(&pos), pToolOut))
+                        if (((CToolManager*)SP::ToolManager())->CreateToolFromToolID(pNoun->FUN_00ad2620(&pos), pToolOut))
                         {
                             CTool* pTool = tool.mpTool;
                             pTool->mField_7c = mField_11c->mField_638;
@@ -587,7 +589,7 @@ void cWalkAroundInputStrategy_s0107_d6a0::Shutdown()
     if (mHandlerId != 0) {
         int id = mHandlerId;
         mHandlerId = 0;
-        EA_Messaging_RemoveHandler(id, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)id, (EA::Messaging::IHandler*)mHandlerArg0, (unsigned int const*)mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
     cInputList* l = &mHooks;
     ((void(__thiscall*)(cInputList*, int))FUN_00b1b830)(l, l->mSize);

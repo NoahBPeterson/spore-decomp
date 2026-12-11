@@ -18,6 +18,10 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct BoxElem;
+BoxElem* CopyBoxElems(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad0a0
+void* FUN_00761840(int);  // 0x00761840
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void DestroyIndexBufferEntry(void*);  // 0x00762a30
 void DestroyVertexBufferEntry(void*);  // 0x00762a00
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -71,7 +75,6 @@ extern const float    kF_15b150c;                    // 0x15b150c
 extern char           kVtbl_1491090;                 // 0x1491090
 extern "C" void* FUN_00fad040(void* first, void* last, void* dst);
 extern "C" void  FUN_00fad0f0(void* dst, void* first, void* last);
-extern "C" void  FUN_00fad0a0(void* a, void* b, void* c);
 typedef unsigned short u16;
 typedef unsigned int   u32;
 struct Matrix33 {
@@ -268,10 +271,9 @@ struct cFaceRectVector
     cFaceRect* erase(cFaceRect* first, cFaceRect* last);
     void clear() { erase(mpBegin, mpEnd); }
 };
-cFaceRect* copy(cFaceRect* first, cFaceRect* last, cFaceRect* dest);  // 0x00fad0a0 (eastl::copy)
 inline cFaceRect* cFaceRectVector::erase(cFaceRect* first, cFaceRect* last)
 {
-    cFaceRect* const pNewEnd = copy(last, mpEnd, first);
+    cFaceRect* const pNewEnd = (cFaceRect*)CopyBoxElems((BoxElem const*)last, (BoxElem const*)mpEnd, (BoxElem*)first);
     (void)pNewEnd;
     mpEnd -= (last - first);
     return first;
@@ -506,7 +508,6 @@ namespace SP {
 extern Mesh_s00fa_e800*         gTerrainAtmosphereMesh;      // 0x016d6648
 }
 namespace SP {
-Mesh_s00fa_e800* CreateMesh(int flags);                              // 0x00761840
 }
 namespace SP {
 VertexBuffer_s00fa_e800* CreateVertexBuffer(void* device, unsigned int numVertices,
@@ -626,7 +627,6 @@ public:
     void FUN_00faf890();                                        // 0x00faf890
     void FUN_00faf4e0(int key, RasterState* states, int flag);  // 0x00faf4e0
 };
-void* operator new[](unsigned int size, const char* name, int a, int b, int c, int d);
 unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);
 int* FUN_00f48a60();                                                    // 0x00f48a60
 cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly,
@@ -839,7 +839,7 @@ void cTerrainSphereDecal::Uninit()
             } while (i < (u32)(((char*)m_84 - (char*)m_80) / 0x14));
         }
     }
-    FUN_00fad0a0(m_84, m_84, m_80);
+    CopyBoxElems((BoxElem const*)m_84, (BoxElem const*)m_84, (BoxElem*)m_80);
     m_84 -= (int)((char*)m_84 - (char*)m_80) / 0x14;
     m_78 = 0;
     m_7c = 0;
@@ -1026,7 +1026,7 @@ void SP::InitTerrainAtmosphereMesh()
 {    if (SP::gTerrainAtmosphereMesh != 0)
         return;
 
-    SP::gTerrainAtmosphereMesh = CreateMesh(2);
+    SP::gTerrainAtmosphereMesh = (Mesh_s00fa_e800*)FUN_00761840(2);
 
     VertexBuffer_s00fa_e800* secondVB = (VertexBuffer_s00fa_e800*)SP::gTerrainDeviceB;
     SP::gTerrainAtmosphereVB = CreateVertexBuffer(SP::gTerrainDeviceA, 3, 0, 0);

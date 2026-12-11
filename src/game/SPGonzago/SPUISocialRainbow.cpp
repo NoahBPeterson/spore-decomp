@@ -25,6 +25,18 @@ extern "C" char g_13f6b3c[];
 using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/Allocator/GlobalOperators.h"
+struct Rec20;
+Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bb0
+class IProv;
+class RenderContext;
+class cRender2D;
+class cWrap;
+cRender2D* BeginRender(RenderContext*, IProv*, cWrap**);  // 0x00828e30
+struct F4;
+struct UIWindowInterface;
+void SetWindowRotation(UIWindowInterface*, F4 const*);  // 0x00808230
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 void* sGetWindowImage(void*);  // 0x00e232b0
 using EA::UTFWin::IWindow;
 using EA::UTFWin::IRenderable;
@@ -216,8 +228,6 @@ extern f32 g1477fc0;
 extern f32 g13ec4d0;
 extern f32 g15a5790;
 extern f32 g13eb1bc;
-void  __cdecl FUN_00808230(void*, f32*);           // 0x00808230
-void* __cdecl FUN_00805ea0(void*);                 // 0x00805ea0 GetMainWindowArea
 // ---- items of slice s00e32580 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -385,12 +395,10 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
-extern "C" IRenderable* __cdecl FUN_00828e30(RenderCtx* pCtx, IWindow* pWindow, void** ppOut);  // 0x00828e30
 extern "C" void       __cdecl FUN_00828ef0(RenderCtx* pCtx, void* pRenderable);                 // 0x00828ef0
 extern "C" void       __cdecl FUN_00e31d60(void* pBatch, float x, float y, float radius, int a, int b,
 float angleFrom, float angleTo, Image* pImage, float step);
 extern "C" void       __cdecl FUN_00c50ad0(cRound* first, cRound* last, cRound* result);   // 0x00c50ad0
-extern "C" cRound*    __cdecl FUN_00951bb0(cRound* first, cRound* last, cRound* dest);     // 0x00951bb0
 extern "C" cRound*    __cdecl copy_Rec20(const cRound* first, const cRound* last, cRound* dest);  // 0x00951bf0
 struct Message {
     void* mpVftable;          // +0x00
@@ -719,12 +727,12 @@ void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
         mat[1] = 0.0f;
         mat[2] = 1.0f;
         mat[3] = -ang - g15a5794;
-        FUN_00808230(winA, mat);
+        SetWindowRotation((UIWindowInterface*)winA, (F4 const*)mat);
         mat[0] = 0.0f;
         mat[1] = 0.0f;
         mat[2] = 1.0f;
         mat[3] = g15a5794 + ang;
-        FUN_00808230(winB, mat);
+        SetWindowRotation((UIWindowInterface*)winB, (F4 const*)mat);
 
         f32 out1[2];
         ((void (__thiscall*)(void*, f32*, f32, f32))VT(winA)[0xc0 / 4])(winA, out1, s0 - s1, 0.0f);
@@ -866,7 +874,7 @@ u8 cSPUISocialRainbow_s00e3_2580::FUN_00e32de0()
     void* win = mLayout.FindWindowByID(0x53daa60, 1);
     if (win) {
         void** vt = VT(win);
-        void* p = FUN_00805ea0(&buf);
+        void* p = SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&buf);
         ((void (__thiscall*)(void*, void*))vt[0x6c / 4])(win, p);
         ((void (__thiscall*)(void*))VT(win)[0x94 / 4])(win);
     }
@@ -1053,7 +1061,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
         RenderCtx* pCtx = pMessage->mpRenderContext;
 
         if (!mpArcRenderable) {
-            mpArcRenderable = FUN_00828e30(pCtx, pWindow, (void**)&mpArcRenderable);
+            mpArcRenderable = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
             FUN_00e31d60(mpArcRenderable, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                          mArcAngleFrom, mArcAngleTo, mpImageBarHighlight, 0.1f);
             FUN_00828ef0(pCtx, mpArcRenderable);
@@ -1063,7 +1071,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
         if (mbFull) {
             if (!mpFullBarRenderable) {
                 IRenderable* pBatch =
-                    FUN_00828e30(pCtx, pWindow, (void**)&mpFullBarRenderable);
+                    (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpFullBarRenderable));
                 FUN_00e31d60(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                              mArcAngleFrom, mArcAngleTo, mpImageBarFull, 0.1f);
                 FUN_00e31d60(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
@@ -1097,7 +1105,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                     }
                     void* pBatch;
                     if (bArcChanged) {
-                        pBatch = FUN_00828e30(pCtx, pWindow, (void**)&side.mpDraw);
+                        pBatch = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&side.mpDraw));
                     } else {
                         pBatch = pCtx->Begin2D(0);
                     }
@@ -1119,7 +1127,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                 mpSegmentsRenderable = 0;
                 pOld->Release();
             }
-            void* pBatch = FUN_00828e30(pCtx, pWindow, (void**)&mpSegmentsRenderable);
+            void* pBatch = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpSegmentsRenderable));
 
             float fLow = mArcAngleFrom < mArcAngleTo ? mArcAngleFrom : mArcAngleTo;
             float fCount = (float)(mSegmentCount * 2);
@@ -1181,7 +1189,7 @@ void cRoundVector::DoInsertValue(cRound* position, const cRound& value)
             pNewData = (cRound*)operator new(nNewCapacity * sizeof(cRound), gSimulatorName, 0, 0,
                                              gEastlAllocatorName, 0xd1);
         {
-            cRound* pSlot = FUN_00951bb0(mpBegin, position, pNewData);
+            cRound* pSlot = (cRound*)uninitialized_copy_Rec20((Rec20 const*)mpBegin, (Rec20 const*)position, (Rec20*)pNewData);
             if (pSlot) {
                 pSlot->mArcTo = value.mArcTo;
                 pSlot->mNumSegments = value.mNumSegments;
@@ -1189,7 +1197,7 @@ void cRoundVector::DoInsertValue(cRound* position, const cRound& value)
                 pSlot->mRate = value.mRate;
                 pSlot->mMinRate = value.mMinRate;
             }
-            cRound* pNewEnd = FUN_00951bb0(position, mpEnd, pSlot + 1);
+            cRound* pNewEnd = (cRound*)uninitialized_copy_Rec20((Rec20 const*)position, (Rec20 const*)mpEnd, (Rec20*)(pSlot + 1));
             if (mpBegin && mpBegin != mpInlineStorage)
                 operator delete[](mpBegin);
             mpBegin = pNewData;

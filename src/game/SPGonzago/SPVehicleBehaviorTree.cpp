@@ -60,6 +60,9 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
+struct BehaviorObj;
+void FUN_00dcc610(BehaviorObj*);  // 0x00dcc610
 float fn264b0(void*);  // 0x00f264b0
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cCombatant;
@@ -862,7 +865,6 @@ public:
     void Flush();                                       // 0x00caa900 (thiscall)
     void SetTarget(void* pTarget);                      // 0x00dc4d00 (thiscall, ret 4)
 };
-void __cdecl Vehicle_ClearOrder(cVehicle_s00dd_0230* pVehicle);             // 0x00dcc610
 bool __cdecl IsValidFireTarget(cCombatant* pCombatant, cSpatialObject_s00dd_0230* pTarget);   // 0x00dc4e20
 class cVehicleGroupOrder : public IRefCounted {
 public:
@@ -5032,7 +5034,7 @@ bool __cdecl VehicleTree_AttackCityOrder_Activate(cVehicle_s00dd_0230* pVehicle,
         cSpatialObject_s00dd_0230* pTarget = pCityOrder->GetCurrentTarget(pVehicle);
         if (pTarget != 0 && IsValidFireTarget(pVehicle ? &pVehicle->mCombatant : 0, pTarget)) {
             pVehicle->SetTarget(pTarget->v08());
-            Vehicle_ClearOrder(pVehicle);
+            FUN_00dcc610((BehaviorObj*)pVehicle);
             return true;
         }
 

@@ -1,5 +1,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 

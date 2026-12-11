@@ -13,6 +13,7 @@ extern void *operator_new__(void *, int, unsigned int);
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "_at_00790000/refvec_fwd.h"
+void operator delete[](void*);  // 0x00f47380
 void TeardownLightArrays(int, void**);  // 0x00762d70
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 

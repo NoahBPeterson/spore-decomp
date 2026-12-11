@@ -13,6 +13,10 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
 void* PosseSim_Instance();  // 0x00d539d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTribe;
@@ -166,7 +170,6 @@ namespace SP {
 struct TargetHolder { uint32_t m0; TargetOwner* m4; };
 }
 namespace SP {
-cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(Stimulus* stim);           // 0x00d99980
 }
 namespace SP {
 void EatFood(cSPCreatureBase_s00d7_0080* c, float f, unsigned id, int8_t b); // 0x00d85ad0
@@ -181,7 +184,6 @@ namespace SP {
 cSPCreatureBase_s00d7_0080* interface_cast_creature(void* p);                // 0x00d57750
 }
 namespace SP {
-Vec3* normalized_safe(Vec3* out, const Vec3* in);                 // 0x00449c20
 }
 namespace SP {
 extern const float kA_1687a40 = 0.0f;     // 0x1687a40
@@ -245,7 +247,6 @@ typedef unsigned short u16;
 extern Vector3 g_v0169ee40;          // 0x0169ee40, unit Z
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
 bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30
-void  normalized_safe(Vector3* out, const Vector3* in);        // 0x00449c20
 class cPlanetModel {
 public:
     void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
@@ -550,7 +551,7 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
     if (!(t && t->mB5e)) {
         SP::Stimulus* stim = self->mpBehaviorTree->mStimuli.Play(0x40000, 0);
         if (stim) {
-            t = SP::GetAnimalFromStimulus(stim);
+            t = (cSPCreatureBase_s00d7_0080*)GetAnimalFromStimulus((cStimulusContext*)stim);
             if (!t)
                 return false;
             if (t->mB5e)
@@ -569,7 +570,7 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
         d.y = tp->y - sp->y;
         d.z = tp->z - sp->z;
         SP::Vec3 nd;
-        SP::normalized_safe(&nd, &d);
+        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&nd, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
         self->MoveToPointAndFacingAtSpeed(2, t->mLoco.GetPosition(), &nd, SP::kThree, SP::kFive);
         if (self->mLoco.IsNearGoal()) {
             self->PlayAnimation(0x120c5dd9, 1, -1);
@@ -716,7 +717,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             dir.z = surface.z - here->z;
 
             Vector3 dirN;
-            normalized_safe(&dirN, &dir);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dirN, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
 
             Vector3 facing;
             if (Vector3Equal(&dirN, &g_v0169ee40))
@@ -727,7 +728,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             else
             {
                 Vector3 surfN;
-                normalized_safe(&surfN, &surface);
+                SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&surfN, (rw::math::fpu::Vector3Template<float, 0> const*)&surface);
                 float d = dirN.x * surfN.x + dirN.y * surfN.y + dirN.z * surfN.z;
                 Vector3 perp;
                 perp.x = dirN.x - surfN.x * d;

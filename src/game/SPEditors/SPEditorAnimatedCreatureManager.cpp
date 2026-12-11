@@ -39,6 +39,13 @@ float gAnim2_5 = 2.5f;      // 0x013f6488
 #include "SP/cSPEditorModel.h"
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct cModelListObj;
+void ReplaceModelsWithCopies(cModelListObj*);  // 0x0046b460
+struct cRetailSkinPart;
+struct cThreadedRefObj;
+void BuildRuntimeCreature(cRetailSkinPart*, void*, bool, cThreadedRefObj**);  // 0x0046aac0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s0059acb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -528,7 +535,6 @@ struct rbtree_node_base_s0059_c4c0 {
 };
 }
 namespace eastl {
-rbtree_node_base_s0059_c4c0* RBTreeIncrement_s0059_c4c0(const rbtree_node_base_s0059_c4c0* pNode);   // 0x00921580
 }
 namespace eastl {
 template <typename T>
@@ -545,7 +551,7 @@ struct rbtree_iterator_s0059_c4c0 {
     explicit rbtree_iterator_s0059_c4c0(const node_type* pNode) : mpNode((node_type*)pNode) {}
     rbtree_iterator_s0059_c4c0(const rbtree_iterator_s0059_c4c0& x) : mpNode(x.mpNode) {}
     T* operator->() const { return &mpNode->mValue; }
-    rbtree_iterator_s0059_c4c0& operator++() { mpNode = (node_type*)RBTreeIncrement_s0059_c4c0(mpNode); return *this; }
+    rbtree_iterator_s0059_c4c0& operator++() { mpNode = (node_type*)RBTreeIncrement((RBNode*)mpNode); return *this; }
     bool operator==(const rbtree_iterator_s0059_c4c0& x) const { return mpNode == x.mpNode; }
     bool operator!=(const rbtree_iterator_s0059_c4c0& x) const { return mpNode != x.mpNode; }
 };
@@ -837,13 +843,11 @@ struct cEditorSkin {
 };
 }
 namespace SP {
-void BuildCreatureBlock(cEditorModel* model, cCreatureBlock* block, bool skinned, int flags);   // 0x0046AAC0
 }
 namespace SP {
 void BuildCreatureRig(cEditorModel* model, int skin, int a, int b);                            // 0x0046DAD0
 }
 namespace SP {
-void FinalizeCreatureBlock(cCreatureBlock* block);                                             // 0x0046B460
 }
 namespace SP {
 class cSPEditorAnimatedCreatureManager_s0059_c4c0 : public EA::RefCountTemplate_s0059_c4c0<int> {
@@ -1329,14 +1333,14 @@ uint32_t SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::AddCreature(cEditorSki
         id = mCurrentID;
         SP::cCreatureBlock block;
         if (fromModel) {
-            SP::BuildCreatureBlock(model, &block, skinned, 0);
+            BuildRuntimeCreature((cRetailSkinPart*)model, &block, skinned, 0);
             SP::BuildCreatureRig(model, skin->m10, model->mFC, model->m100);
             block.mRig.Assign(model->mRig);
             block.mRefs = model->mRefs;
         } else
-            SP::BuildCreatureBlock(model, &block, skinned, 0);
+            BuildRuntimeCreature((cRetailSkinPart*)model, &block, skinned, 0);
         if (skinned)
-            SP::FinalizeCreatureBlock(&block);
+            ReplaceModelsWithCopies((cModelListObj*)&block);
         if (block.mpData) {
             for (int i = 0; i < 3; i++)
                 block.mpData->mBounds[i] = *skin->GetBound(&cSPVector3_s0059_c4c0(), i);

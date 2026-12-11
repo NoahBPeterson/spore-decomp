@@ -11,6 +11,14 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void** CopyRefs(void**, void**, void**);  // 0x00d3b3c0
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 
 using EA::ResourceMan::Key;
@@ -18,7 +26,6 @@ using SP::cString;
 
 extern "C" {
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
-int* __cdecl EASTL_alloc16(unsigned int, const char*, int, int, const char*, int); // 0x00f473a0
 void* __cdecl DoInsertValueVec(int*, void*, unsigned int); // 0x011e0744
 void __cdecl CopyHintRefs(void*, void*, void*); // 0x00a690d0
 }
@@ -292,9 +299,7 @@ extern "C" class cUIHints* GetUIHints();              // 0x0067cac0
 
 extern bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out);          // 0x006a1360
 extern void __cdecl GetPropertyAsKeyInstance(IPropertyListOps* pl, unsigned int id, unsigned int* out); // 0x006a12a0
-extern bool __cdecl GetPropertyAsKey(IPropertyListOps* pl, unsigned int id, void* out);           // 0x006a1250
 extern void __cdecl GetPropertyArray(IPropertyListOps* pl, unsigned int id, unsigned* count, Key** data); // 0x006a0ae0
-extern void __cdecl GetMainWindowArea(Rect4* out);                                               // 0x00805ea0
 extern void __cdecl CreateImageFromResource(Key* key, void** ppOut, int a, int b, int c);        // 0x00806230
 
 template <class T>
@@ -358,11 +363,9 @@ struct HintRef {
 };
 
 
-cHint** __cdecl MoveHintRefs(
-    cHint** last, cHint** end, cHint** first); // 0x00d3b3c0
 
 cHint** HintVec::erase(cHint** first, cHint** last) {
-  cHint** r = MoveHintRefs(last, mpEnd, first);
+  cHint** r = (cHint**)CopyRefs((void**)last, (void**)mpEnd, (void**)first);
   DestroyRange(r, mpEnd);
   *reinterpret_cast<int*>(&mpEnd) += (last - first) * -4;
   return first;
@@ -501,7 +504,7 @@ char* Vec16::insert(char* pos, unsigned short v) {
   unsigned used = static_cast<unsigned>((end - begin) >> 1) + 1;
   unsigned want = cnt > 8 ? cnt * 2 : 8;
   unsigned capNew = (want > used ? want : used) + 1;
-  char* mem = reinterpret_cast<char*>(EASTL_alloc16(
+  char* mem = reinterpret_cast<char*>((int*)operator new[](
       capNew * 2, "Editor", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1));
@@ -618,7 +621,7 @@ void VecRef::insert(int* pos, int** value) {
   }
   unsigned n = static_cast<unsigned>(end - begin);
   unsigned capNew = n ? n * 2 : 1;
-  int* mem = capNew ? EASTL_alloc16(
+  int* mem = capNew ? (int*)operator new[](
       capNew * 4, "Editor", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1) : 0;
@@ -643,7 +646,7 @@ char cUIHints::ParseHints() {
   HintVec* vec = &mHintList;
   cHint** first = vec->mpBegin;
   cHint** last = vec->mpEnd;
-  cHint** pos = MoveHintRefs(last, last, first);
+  cHint** pos = (cHint**)CopyRefs((void**)last, (void**)last, (void**)first);
   vec->DestroyRange(pos, vec->mpEnd);
   vec->mpEnd -= (last - first);
 
@@ -697,7 +700,7 @@ char cUIHints::ParseHints() {
     h->mbHasText = GetPropertyAsText(pl.p, 0x522de0e, &h->mText);
     GetPropertyAsKeyInstance(pl.p, 0x522de11, &h->mFlashInstance);
     GetPropertyAsKeyInstance(pl.p, 0x5234ce1, &h->mTypeInstance);
-    if (GetPropertyAsKey(pl.p, 0x522de10, &h->mIcon)) h->mIcon.mType = 0x2f7d0004;
+    if (SP::GetPropertyAsKey((SP::cPropertyList const*)pl.p, 0x522de10, (EA::ResourceMan::Key*)&h->mIcon)) h->mIcon.mType = 0x2f7d0004;
     ReadProp(pl, 0x522de12, 0xa, &h->mTextColor);
     h->mState = (h->mTypeInstance != 0x1f9e21e8);
 
@@ -827,7 +830,7 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
   }
   w1->SetShadeColor(h->mTextColor);
   Rect4 area;
-  GetMainWindowArea(&area);
+  SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
   w1->Find(0xf15f4bd)->SetVisibleFlag(0);
   float f2c = 0.0f;
   float* r = w1->GetArea();

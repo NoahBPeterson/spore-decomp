@@ -31,6 +31,15 @@ extern "C" char g_1667bae[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+void* FUN_010666a0();  // 0x010666a0
+struct UIWindowInterface;
+float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
+class tIWindow;
+void FUN_00e2e6e0(unsigned int, tIWindow*);  // 0x00e2e6e0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void* FUN_01021370();  // 0x01021370
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -410,7 +419,6 @@ void*  CommManager();                                        // 0x00b3d4a0
 namespace SP {
 }
 namespace SP {
-void*  EffectsManagerPtr();                                  // 0x0067ddd0
 }
 namespace SP {
 void*  FUN_0067ddc0();                                       // 0x0067ddc0
@@ -445,7 +453,6 @@ namespace SP {
 float  FUN_00bd80d0(void* p);                                // 0x00bd80d0
 }
 namespace SP {
-void   FUN_00e2e6e0(uint32_t p, void* q);                       // 0x00e2e6e0
 }
 namespace SP {
 void   FUN_006572f0(void* a, void* b);                       // 0x006572f0
@@ -463,7 +470,6 @@ namespace SP {
 void*  FUN_00bef920_s00dd_2240(void* a);                                // 0x00bef920
 }
 namespace SP {
-float* SPUIHelpers_GetBoundingScreenRect(float* out, void* win, char a); // 0x00808d20
 }
 namespace SP {
 class cSPUICommScreen {
@@ -737,13 +743,11 @@ cGlobalUI*   FUN_010666a0_s00dd_30d0();                                // 0x0106
 cUIWindow*   FUN_00b3d400_s00dd_30d0();                                // 0x00b3d400
 cUIWindow*   __stdcall FUN_00b3d4f0(int flag);              // 0x00b3d4f0
 cUIWindow*   FUN_0067ddc0_s00dd_30d0();                                // 0x0067ddc0
-cUIWindow*   EffectsManager();                              // 0x0067ddd0
 int          FUN_00bef920(int v);                           // 0x00bef920
 void         FUN_00807690(void* obj, int flag);             // 0x00807690
 void         FUN_008076f0(void* obj);                       // 0x008076f0
 void         SetImageFromKey(cUIWindow* w, int key);        // 0x00e2f5c0
 unsigned int ColorRGBToU32(const void* color);              // 0x00458a40
-void         EA_Messaging_RemoveHandler(int id, int a, int b, int c, int d);  // 0x00571db0
 void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* target)
 {
     cCity* src = 0;
@@ -832,7 +836,6 @@ struct MessageServer_s00dd_3ed0 {
     PV8 PV_s00dd_3ed0                                                  // slots 0..8
     virtual void AddHandler(void* handler, uint32_t id);    // slot 9 (+0x24)
 };
-MessageServer_s00dd_3ed0* __cdecl GetMessageServer();                  // 0x0067dcc0
 struct AutoHandler {                                        // EA::Messaging::AutoHandler (0x14 bytes)
     MessageServer_s00dd_3ed0* mpServer;
     void* mpHandler;
@@ -1086,7 +1089,6 @@ class cSPUIGlobalUI_s00dd_4b20 { public:
     IWindow_s00dd_4b20* FindWindowByID(uint32_t id);                          // 0x00e012b0
 };
 struct cTutorialMgr { uint32_t pad[0x89]; cSPUIGlobalUI_s00dd_4b20* mpGlobalUI; };   // +0x224
-cTutorialMgr* __cdecl TutorialManager();                           // 0x010666a0
 struct cEmpire {
     const ColorRGB* GetColor(ColorRGB* out);                       // 0x00c32cd0
     string16* GetEmpireName();                                     // 0x005c65e0
@@ -1119,7 +1121,6 @@ struct INameLocale { string16 GetText(uint32_t id); };             // 0x005ecf80
 INameLocale* __cdecl LocaleManager();                              // 0x004010a0
 struct IAudioSystem { PV8_s00dd_4b20 virtual int GetPatch(); };               // slot 8 (+0x20)
 IAudioSystem* __cdecl GetSystemAT();                               // 0x00a206f0
-void __cdecl SetEmpireIcon(uint32_t empireId, IWindow_s00dd_4b20* w);         // 0x00e2e6e0
 void __cdecl SetImageFromKey(IWindow_s00dd_4b20* w, const ResourceKey& key);  // 0x00e2f5c0
 uint32_t __cdecl ColorRGBToU32(const ColorRGB* c);                 // 0x00458a40
 void __cdecl SetTooltipText(IWindow_s00dd_4b20* w, const wchar_t* text, int a, int b);   // 0x00806de0
@@ -1653,7 +1654,7 @@ void cSPUICommScreen::FUN_00dd27c0()
         cLocation_s00dd_2240* loc = (cLocation_s00dd_2240*)((cDatabasePackedFile*)CommManager())->GetLocation();
         if (loc != 0)
         {
-            FUN_00e2e6e0(loc->FUN_006c0200(), w);
+            FUN_00e2e6e0(loc->FUN_006c0200(), (tIWindow*)w);
         }
     }
 }
@@ -1882,7 +1883,7 @@ void cSPUICommScreen::FUN_00dd2d30()
     if (o == 0 || o->pv04() == 0) return;
 
     float rect[4];
-    SPUIHelpers_GetBoundingScreenRect(rect, mpObj18->pv04(), 0);
+    SPUIHelpers_GetBoundingScreenRect(rect, (UIWindowInterface*)(mpObj18->pv04()), 0);
 
     SList* begin;
     SList* local;
@@ -1894,7 +1895,7 @@ void cSPUICommScreen::FUN_00dd2d30()
     {
         float r2[4];
         IWin* node = (IWin*)(gAnimBase + (uint32_t)cur);
-        SPUIHelpers_GetBoundingScreenRect(r2, node, 0);
+        SPUIHelpers_GetBoundingScreenRect(r2, (UIWindowInterface*)node, 0);
 
         bool vis;
         if (rect[0] >= r2[2] || r2[0] >= rect[2] || rect[1] >= r2[3] || r2[1] >= rect[3])
@@ -1927,7 +1928,7 @@ void cSPUICommScreen::Show()
     if (ebx == 0) return;
 
     mbShown_40 = 1;
-    cEffectsManager* em = (cEffectsManager*)EffectsManagerPtr();
+    cEffectsManager* em = (cEffectsManager*)SP::EffectsManager();
     if (mpButtons_2c != 0)
     {
         IWin* t = mpButtons_2c;
@@ -1972,7 +1973,7 @@ void cSPUICommScreen::Show()
     if (w != 0) w->pv31(1, 0);
 
     void* out2 = 0;
-    cEffectsManager* em2 = (cEffectsManager*)EffectsManagerPtr();
+    cEffectsManager* em2 = (cEffectsManager*)SP::EffectsManager();
     if (out2 != 0)
     {
         IWin* t = (IWin*)out2;
@@ -1982,7 +1983,7 @@ void cSPUICommScreen::Show()
     if (em2->AddEffect(0x3d6f608, 0, &out2))
         ((IEffectWin*)out2)->SetVisible(0);
 
-    cEffectsManager* em3 = (cEffectsManager*)EffectsManagerPtr();
+    cEffectsManager* em3 = (cEffectsManager*)SP::EffectsManager();
     if (mScrollRoot_10 != 0)
     {
         IWin* t = mScrollRoot_10;
@@ -2057,7 +2058,7 @@ void cSPUICommScreen_s00dd_30d0::Hide()
             FUN_00dd2a10();
 
             cUIWindowPtr effect;
-            cUIWindow* mgr = EffectsManager();
+            cUIWindow* mgr = (cUIWindow*)SP::EffectsManager();
             if (mgr->FUN_002c(0x3d6f60f, 0, effect.GetPtrRef())) {
                 effect.mPtr->FUN_0008(0);
             }
@@ -2229,12 +2230,12 @@ cSPUICommScreen_s00dd_30d0::~cSPUICommScreen_s00dd_30d0()
     if (mHandlerD8 != 0) {
         int id = mHandlerD8;
         mHandlerD8 = 0;
-        EA_Messaging_RemoveHandler(id, mHandlerDc, mHandlerE0, mHandlerE4, mHandlerE8);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)id, (EA::Messaging::IHandler*)mHandlerDc, (unsigned int const*)mHandlerE0, mHandlerE4, mHandlerE8);
     }
     if (mHandlerC4 != 0) {
         int id = mHandlerC4;
         mHandlerC4 = 0;
-        EA_Messaging_RemoveHandler(id, mHandlerC8, mHandlerCc, mHandlerD0, mHandlerD4);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)id, (EA::Messaging::IHandler*)mHandlerC8, (unsigned int const*)mHandlerCc, mHandlerD0, mHandlerD4);
     }
 
     if (mpC0 != 0) mpC0->Release();
@@ -2271,12 +2272,12 @@ void cSPUICommScreen_s00dd_30d0::Shutdown()
     if (mHandlerC4 != 0) {
         int id = mHandlerC4;
         mHandlerC4 = 0;
-        EA_Messaging_RemoveHandler(id, mHandlerC8, mHandlerCc, mHandlerD0, mHandlerD4);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)id, (EA::Messaging::IHandler*)mHandlerC8, (unsigned int const*)mHandlerCc, mHandlerD0, mHandlerD4);
     }
     if (mHandlerD8 != 0) {
         int id = mHandlerD8;
         mHandlerD8 = 0;
-        EA_Messaging_RemoveHandler(id, mHandlerDc, mHandlerE0, mHandlerE4, mHandlerE8);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)id, (EA::Messaging::IHandler*)mHandlerDc, (unsigned int const*)mHandlerE0, mHandlerE4, mHandlerE8);
     }
 
     cListNode* head = (cListNode*)&mList;
@@ -2579,7 +2580,7 @@ void cSPUICommScreen_s00dd_3ed0::Init(const void* key)
     mStr[5].Load(0x2db6dad3, 0x66f7a1d, 0);
 
     void* handler = mHandlerSub;
-    MessageServer_s00dd_3ed0* server = GetMessageServer();
+    MessageServer_s00dd_3ed0* server = (MessageServer_s00dd_3ed0*)SP::MessageServer();
     mHandler.mpServer = server;
     mHandler.mpHandler = handler;
     mHandler.mpIdArray = &gMsgID;
@@ -2690,7 +2691,7 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
 
     bool flag;
     if (planet && !planet->IsNotOwnable()) {
-        SetEmpireIcon(a1, wIcon);
+        FUN_00e2e6e0(a1, (tIWindow*)wIcon);
         flag = true;
     } else {
         flag = false;
@@ -2730,7 +2731,7 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
         wTint->SetColor(color);
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        IWindow_s00dd_4b20* gw = TutorialManager()->mpGlobalUI->FindWindowByID(0x64e7368);
+        IWindow_s00dd_4b20* gw = ((cTutorialMgr*)FUN_010666a0())->mpGlobalUI->FindWindowByID(0x64e7368);
         if (gw) {
             IWindow_s00dd_4b20* host = gw->GetChildHost();
             host->SetFlag(1, true);

@@ -11,6 +11,10 @@
 #include "EA/ResourceMan/Key.h"
 #include <new>
 #include "EA/UTFWin/MultiHeapObject.h"
+void operator delete[](void*);  // 0x00f47380
+struct UIWindowInterface;
+struct WindowAreaVec4;
+WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4*, UIWindowInterface*);  // 0x00805fe0
 void UpdateMouseFocus(int);  // 0x00804f50
 using EA::UTFWin::MultiHeapObject;
 
@@ -78,7 +82,6 @@ template <class F> static F VFn(void* o, int byteOff) {
     return (F)(*(void**)((char*)Vtbl(o) + byteOff));
 }
 void  __cdecl FUN_00808b20(void*, void*, int);            // 0x808b20
-void  __cdecl FUN_00805fe0(void*, void*);                 // 0x805fe0
 float __cdecl SPUI_GetElapsedSeconds();                   // 0x805080
 uint32_t __cdecl SPKeyFromName(void*, const wchar_t*, int, int); // 0x68d840
 struct WString {
@@ -434,7 +437,7 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
                 FUN_00808b20(mpParentWindow, tw, 0);
             } else if (data == 1) {
                 float bounds[4];
-                FUN_00805fe0(bounds, mpParentWindow);
+                ComputeWindowScreenRect((WindowAreaVec4*)bounds, (UIWindowInterface*)mpParentWindow);
                 float* pa = VFn<float*(__thiscall*)(void*)>(mpParentWindow, 0x38)(mpParentWindow);
                 float h = pa[3] - pa[1];
                 float* pb = VFn<float*(__thiscall*)(void*)>(tw, 0x38)(tw);

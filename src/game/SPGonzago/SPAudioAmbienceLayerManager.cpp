@@ -15,6 +15,15 @@
 #include <new>
 #include "EA/Audio/ResponseCurve.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+struct Vec3;
+Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
+rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
@@ -144,8 +153,6 @@ public:
     bool FUN_00e9ed00(cAmbienceTag* p);
     void Destroy();                         // 0x00e9e3a0
 };
-CheatManager* __cdecl SP_CheatManager();                     // 0x0067de20
-void          __cdecl EA_Messaging_RemoveHandler(void*, uint, uint, uint, uint); // 0x00571db0
 extern uint32_t gAmbCheatArg;    // 0x01487138  (arg to CheatManager::s1c)
 extern cAmbienceTag* gTagFreeListHead;   // 0x016c6a04
 extern void* g_vtbl_01487150;
@@ -366,7 +373,6 @@ struct Vector3Vec {
         }
     }
 };
-Vector3* FUN_007ec550(Vector3* first, Vector3* last, Vector3* dest);  // 0x007ec550 copy-construct [first, last) at dest
 extern const Vector3 kZeroVector;                                // 0x016c6964
 template <class T> struct SPVec4
 {
@@ -561,7 +567,6 @@ struct PlanetModelT
     uint8_t  pad00[0x24];                                // +0x00
     cPlanetSurface* mpSurface;                           // +0x24
 };
-PlanetModelT* PlanetModelObj();                           // 0x00b3d350
 struct SampleVec
 {
     cTerrainSample** mpBegin;                            // +0x00
@@ -643,7 +648,6 @@ struct Vector12 {
 
     void insert(Element12* pos, const Element12& value);
 };
-Element12* __cdecl CopyInto(Element12* first, Element12* last, Element12* dest);
 __forceinline Element12* DoAllocate(int n)
 {
     return n ? (Element12*)operator new[](n * sizeof(Element12), "vector.cpp", 0,
@@ -826,14 +830,14 @@ void Ctx40::FUN_005439d0(int* attrs)
 bool cAmbLayer::Shutdown()
 {
     mFlags |= 1;
-    CheatManager* cm = SP_CheatManager();
+    CheatManager* cm = (CheatManager*)SP::CheatManager();
     if (cm != 0) {
         cm->s1c(&gAmbCheatArg);
     }
     void* h = mpAutoMsgHandler;
     if (h != 0) {
         mpAutoMsgHandler = 0;
-        EA_Messaging_RemoveHandler(h, mAutoMsg18, mAutoMsg1c, mAutoMsg20, mAutoMsg24);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mAutoMsg18, (unsigned int const*)mAutoMsg1c, mAutoMsg20, mAutoMsg24);
     }
     FUN_00e9e220();
     return false;
@@ -898,7 +902,7 @@ void cAmbLayer::Destroy()
     if (mpAutoMsgHandler != 0) {
         void* h = mpAutoMsgHandler;
         mpAutoMsgHandler = 0;
-        EA_Messaging_RemoveHandler(h, mAutoMsg18, mAutoMsg1c, mAutoMsg20, mAutoMsg24);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mAutoMsg18, (unsigned int const*)mAutoMsg1c, mAutoMsg20, mAutoMsg24);
     }
     if (mpConfiguration != 0)
         mpConfiguration->Release();
@@ -935,12 +939,12 @@ void Vector12::insert(Element12* pos, const Element12& value)
     Element12* const newvec = DoAllocate(newcap);
 
     Element12* const oldbegin = mBegin;
-    Element12* newend = CopyInto(oldbegin, pos, newvec);
+    Element12* newend = (Element12*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)oldbegin, (rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig*)newvec);
     if (newend)
         ::new (newend) Element12(value);
 
     Element12* const oldfinish = mFinish;
-    newend = CopyInto(pos, oldfinish, ++newend);
+    newend = (Element12*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig const*)oldfinish, (rw::audio::core::PlugInConfig*)(++newend));
 
     if (mBegin != 0)
         operator delete[](mBegin);
@@ -988,10 +992,10 @@ void Vector3Vec::DoInsertValue(Vector3* position, const Vector3& value)
         : 0;
 
     Vector3* const pBegin = mpBegin;
-    Vector3* pNewEnd = FUN_007ec550(pBegin, position, pNewData);
+    Vector3* pNewEnd = (Vector3*)CopyVec3Range((Vec3*)pBegin, (Vec3*)position, (Vec3*)pNewData);
     ::new ((void*)pNewEnd) Vector3(value);
     Vector3* const pEnd = mpEnd;
-    pNewEnd = FUN_007ec550(position, pEnd, ++pNewEnd);
+    pNewEnd = (Vector3*)CopyVec3Range((Vec3*)position, (Vec3*)pEnd, (Vec3*)(++pNewEnd));
 
     if (mpBegin != 0)
         operator delete[]((void*)mpBegin);
@@ -1096,10 +1100,10 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
     stopwatch.ctor(3, 0);
     stopwatch.SetTimeLimit(500, 1);
 
-    PlanetModelT* pModel = PlanetModelObj();
+    PlanetModelT* pModel = (PlanetModelT*)SP::PlanetModel();
     if (!pModel)
         return;
-    cPlanetSurface* pSurface = PlanetModelObj()->mpSurface;
+    cPlanetSurface* pSurface = ((PlanetModelT*)SP::PlanetModel())->mpSurface;
     if (!pSurface)
     {
         if (mItSamplePts == mItSamplePtsEnd)
@@ -1169,7 +1173,7 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
         return;
     if (mCentre.x != kZeroVector.x || mCentre.y != kZeroVector.y || mCentre.z != kZeroVector.z)
     {
-        if (PlanetModelObj() == 0 || PlanetModelObj()->mpSurface == 0)
+        if ((PlanetModelT*)SP::PlanetModel() == 0 || ((PlanetModelT*)SP::PlanetModel())->mpSurface == 0)
             mStateFlags |= 2;
         else
             mStateFlags &= ~2u;

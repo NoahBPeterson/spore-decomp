@@ -25,7 +25,6 @@ extern "C" void _ReadWriteBarrier();
 
 // unnamed retail callees and globals (address in the comment)
 extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b69930, cdecl, 3 args
-extern float FUN_00b685e0(void* obj);                                // 0x00b685e0, cdecl
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
@@ -36,7 +35,6 @@ extern bool  F_b187d0(void* obj);                                    // 0x00b187
 extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
 extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
 extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern void* F_d999d0(void* obj);                                    // 0x00d999d0, cdecl
 extern int   GetPlayerEmpireID();                                    // 0x01021090
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
@@ -44,13 +42,18 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* WatchMemoryBlock(cStimulusContext*);  // 0x00d999d0
+struct Obj;
+float FUN_00b685e0(Obj*);  // 0x00b685e0
 bool FUN_00b673c0(void*);  // 0x00b673c0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
 extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b69930, cdecl, 3 args
-extern float FUN_00b685e0(void* obj);                                // 0x00b685e0, cdecl
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 struct Opaque {                                // __thiscall callees (bodies elsewhere)
@@ -67,7 +70,6 @@ extern bool  F_b187d0(void* obj);                                    // 0x00b187
 extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
 extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
 extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern void* F_d999d0(void* obj);                                    // 0x00d999d0, cdecl
 extern int   GetPlayerEmpireID();                                    // 0x01021090
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
@@ -363,7 +365,7 @@ float SP::cCombatant::GetWeaponRange()
 // @ 0x00bfc430
 void SP::cCombatant::NodeApply(int value)
 {
-    FUN_00b69930(AsGameData(), FUN_00b685e0(AsGameData()), value);
+    FUN_00b69930(AsGameData(), FUN_00b685e0((Obj*)(AsGameData())), value);
 }
 
 // @ 0x00bfc490
@@ -513,7 +515,7 @@ static bool TrikeCheck(VtObj* self, int arg)
         void* anim = ((ThisCall*)((char*)o->p_b4c + 8))->FUN_00bc96a0(0x400, 0);
         if (anim == 0)
             return false;
-        AnimObj* w = (AnimObj*)F_d999d0(anim);
+        AnimObj* w = (AnimObj*)WatchMemoryBlock((cStimulusContext*)anim);
         if (w == 0)
             return false;
         if (w->flags & 0x100)
@@ -561,7 +563,7 @@ static bool TrikeCheck(VtObj* self, int arg)
 void TrikeNotify(void* obj, void* owner, int extra)
 {
     if (TrikeCheck((VtObj*)obj, (int)owner) && FUN_00b673c0(obj))
-        FUN_00b69930(obj, FUN_00b685e0(obj), extra);
+        FUN_00b69930(obj, FUN_00b685e0((Obj*)obj), extra);
 }
 
 // @ 0x00bfcac0
@@ -823,7 +825,7 @@ void SP::cCombatant::PartialRepair(float amount)
         void* b = ((GetAccessor)(*(void***)a)[0x13])(a);            // +0x4c
         void* c = AsGameData();
         if (FUN_00bfc900(b) && FUN_00b673c0(c)) {
-            float f = FUN_00b685e0(c);
+            float f = FUN_00b685e0((Obj*)c);
             FUN_00b69930(c, f);
         }
     }

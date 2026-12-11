@@ -13,6 +13,9 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+struct WStrRange;
+void EntrySet(int, unsigned char, int, WStrRange const*, WStrRange const*);  // 0x006884f0
 void RegisterE300();  // 0x0082e470
 unsigned __int64 GetStopwatchCycle();  // 0x00571e60
 void RegList_Resolve();  // 0x00692ee0
@@ -37,7 +40,6 @@ void* FUN_0067e0c0(int);
 void RegList_Release();  // 0x00692f20
 void* FUN_009200a0(int);
 void ShutdownAlloc();  // 0x00808780
-unsigned int FNV1_String16(void*, unsigned int, int);
 void* g_sAppProperties;
 void* g_15fd928;
 struct WString { int assign(unsigned int b, unsigned int e); };
@@ -525,9 +527,7 @@ IGonzago* CreateGonzago();                                          // 0x00b5e02
 IGonzago** GetGonzagoGlobal();                                      // 0x00b3d220
 IAppObj* App();                                                     // 0x0067dd10
 ICanvas* Canvas();                                                  // 0x0067dcf0
-IConfigManager* ConfigManager();                                    // 0x0067dd30
 IMessageServer* MessageServer_s00f4_7ed0();                                    // 0x0067dcc0
-IMaterialManager* MaterialManager();                                // 0x0067dd70
 void __cdecl SetAudioGlobal(IAudioSystem* a);                       // 0x0067cc00
 IMovie* GetMovieSystem();                                             // 0x00fd8140
 void __cdecl SetMovieGlobal(IMovie* a);                               // 0x0067cc10
@@ -536,7 +536,6 @@ void __cdecl SetProfilerGlobal(cProfilerStub* p);                   // 0x0067cc6
 IObj67dde0* Fn67dde0();                                             // 0x0067dde0
 IObj67dd20* Fn67dd20();                                             // 0x0067dd20
 unsigned __int64 GetStopwatchFrequency();                           // 0x0093a470
-ICheatManager* CheatManager();                                      // 0x0067de20
 void __cdecl GetFolderPath(unsigned id, WString_s00f4_7ed0* out, int a);       // 0x00688830
 struct DemoFlag { bool v; };
 void __cdecl BuildStringTokenTranslator(DemoFlag demo, WString_s00f4_7ed0* out);    // 0x00f47ca0
@@ -974,7 +973,7 @@ static inline unsigned int WStrLen(const unsigned short* s)
 char cSporeApp::UpdateCheck(void* s, void* out)
 {
     char result = 1;
-    if (FNV1_String16(s, 0x811c9dc5, 1) != 0x81041658) {
+    if (EA::Hash::FNV1_String16((wchar_t const*)s, 0x811c9dc5, 1) != 0x81041658) {
         result = 0;
     } else if (*(char*)((char*)this + 8)) {
         const unsigned short* p = (const unsigned short*)L" Demo";
@@ -1024,8 +1023,6 @@ namespace EA { namespace IO {
 wchar_t* FUN_009309b0(wchar_t* out, const wchar_t* path, const wchar_t* base, int flags);   // 0x009309b0
 } }
 namespace SP { const wchar_t* GetDataDir(); }                                                   // 0x00688cb0
-void __cdecl EntrySet(int index, unsigned char enable, int id, const WString_s00f4_7ed0* dir,
-                      const WString_s00f4_7ed0* alt);                                          // 0x006884f0
 
 // @ 0x00f47d80
 void cSporeApp_s00f4_7ed0::SetupShipDirsFromCommandLine()
@@ -1039,7 +1036,7 @@ void cSporeApp_s00f4_7ed0::SetupShipDirsFromCommandLine()
         EA::IO::FUN_009309b0(path, rel, SP::GetDataDir(), 4);
         WString_s00f4_7ed0 dir(path);
         WString_s00f4_7ed0 none;
-        EntrySet(1, 1, 0x6f4b5d1, &dir, &none);
+        EntrySet(1, 1, 0x6f4b5d1, (WStrRange const*)&dir, (WStrRange const*)&none);
     }
 }
 
@@ -1118,7 +1115,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     BuildStringTokenTranslator(demo, &tokens);
     canvas->Fn30(tokens.mpBegin);
     if (cmdLine->FindSwitch(L"automation", 0, 0, 0) == -1)
-        ConfigManager()->Fn20(1);
+        ((IConfigManager*)SP::ConfigManager())->Fn20(1);
     if (!mAppSystem.mpObject->Init1c(cmdLine)) {
         Shutdown();
         return false;
@@ -1132,7 +1129,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         return false;
     }
     RegisterE300();
-    if (!MaterialManager()->Fn1c())
+    if (!((IMaterialManager*)SP::MaterialManager())->Fn1c())
         return false;
 
     IAppObj* app = App();
@@ -1205,7 +1202,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     if (cmdLine->FindSwitch(L"isHost", 0, 0, 0) != -1)
         props->SetBoolProperty(0x3d, true);
 
-    ICheatManager* cheats = CheatManager();
+    ICheatManager* cheats = (ICheatManager*)SP::CheatManager();
     if (cheats) {
         WString_s00f4_7ed0 cheatFile;
         GetFolderPath(0xa0214f, &cheatFile, 0);

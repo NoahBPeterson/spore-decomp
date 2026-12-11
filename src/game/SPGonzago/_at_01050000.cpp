@@ -15,6 +15,7 @@
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef cSPVector3 Vector3;
 using SP::cGameNounManager;
@@ -73,7 +74,6 @@ class cEffectInstance;
 class cEffectFactory;
 class cAudioSystem;
 struct tShipListNode;
-cEffectsManager* EffectsManagerPtr();                                 // 0x0067ddd0
 class cUFOViewer* GetUFOSimulator();                                  // 0x00ffbe50
 cGameObject* GetPlayerEmpire();                                       // 0x01021300
 cAudioSystem* GetAudioSystem();                                       // 0x00a206f0
@@ -457,7 +457,6 @@ virtual void _v4c();
 };
 }
 namespace SP {
-cApp* App();                                                                   // 0x0067dd10
 }
 namespace SP {
 struct cPropertyValue {
@@ -720,7 +719,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
             continue;
 
         cEffectInstance* effect = 0;
-        cEffectsManager* manager = EffectsManagerPtr();
+        cEffectsManager* manager = (cEffectsManager*)SP::EffectsManager();
         if (effect) {
             effect = 0;
             effect->Release();
@@ -753,7 +752,7 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
     char* pBody = pRef->mpBody;
     cSteered* p = pBody ? (cSteered*)(pBody - 0x34) : 0;
 
-    cAppFeature* pFeature = App()->GetFeature();
+    cAppFeature* pFeature = ((cApp*)SP::App())->GetFeature();
     cSubsystem* pSub = pFeature->GetSubsystem();
     if (!pSub)
         return;

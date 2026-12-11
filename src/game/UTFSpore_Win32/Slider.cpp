@@ -6,6 +6,8 @@
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWinControls/IWinSpinner.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // ---- items of slice s00984a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -93,7 +95,6 @@ class SliderDrawable { public:
 // ---- items of slice s00985ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
 void* GetDefaultAllocator();                                                       // 009512C0
-void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);  // 009512D0 (cdecl)
 namespace EA {
 namespace UTFWinControls {
 extern void* vtbl_Resource_Async[];
@@ -245,7 +246,7 @@ EA::UTFWinControls::SliderDrawable_s0098_5ad0* EA::UTFWinControls::BasicFactory_
 {
     (void)unused;
     if (alloc == 0) alloc = GetDefaultAllocator();
-    void* mem = AllocAligned(0x1c, 4, "UTFWin/EA::UTFWinControls::SliderDrawable", alloc);
+    void* mem = AllocAligned(0x1c, 4, "UTFWin/EA::UTFWinControls::SliderDrawable", (EA::Allocator::ICoreAllocator*)alloc);
     if (mem) return new (mem) EA::UTFWinControls::SliderDrawable_s0098_5ad0();
     return 0;
 }

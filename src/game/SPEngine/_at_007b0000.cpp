@@ -11,6 +11,7 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 void ConvertDXT3ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ab0
 void ConvertDXT5ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ee0
 #pragma pack(push,1)
@@ -18,7 +19,6 @@ void ConvertDXT5ToARGB8888(unsigned char*, int, unsigned char const*, int, int, 
 
 // ---- items of slice s007b19c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline void* shallow_new_layout(unsigned size) { return operator new[](size, "Graphics", 0, 0, 0, 0); }
-void  __cdecl operator_delete__(void* p);                                                // 0x00F47380
 void* __cdecl operator_new__(void* dst, int val, int count);                             // 0x011E073E
 void __cdecl ConvertDXT1ToARGB8888(unsigned int*, int, unsigned short*, int, int, int);  // 0x007C2880
 struct Raster      // rw::graphics::Raster (0x0c=width u16, 0x0e=height u16)
@@ -294,7 +294,7 @@ bool FUN_007b2380(void* mgr, RasterFace* r)
                              g_faceOffsets[i].x * width, g_faceOffsets[i].y * height,
                              (int)pitch, (int)rows, (const unsigned char*)src,
                              (int)width, (int)height);
-                operator_delete__(src);
+                operator delete[](src);
             }
         } else if (depth == 8) {
             dst = operator new[](rows * pitch, "Graphics", 0, 0, 0, 0);
@@ -314,7 +314,7 @@ bool FUN_007b2380(void* mgr, RasterFace* r)
                              g_faceOffsets[i].x * width, g_faceOffsets[i].y * height,
                              (int)pitch, (int)rows, (const unsigned char*)src,
                              (int)width, (int)height);
-                operator_delete__(src);
+                operator delete[](src);
             }
         }
 
@@ -322,7 +322,7 @@ bool FUN_007b2380(void* mgr, RasterFace* r)
         InitViewportDesc(desc, dst, (int)pitch, (int)rows, (int)depth, 0);
         desc[2] = (unsigned char)((depth == 8) + 2);
         int rc = WriteImageFile((const char*)mgr, desc);
-        operator_delete__(dst);
+        operator delete[](dst);
         return rc == 0;
     }
 
@@ -331,6 +331,6 @@ bool FUN_007b2380(void* mgr, RasterFace* r)
     InitViewportDesc(desc, src, (int)width, (int)height, (int)depth, 0);
     desc[2] = (unsigned char)((depth == 8) + 2);
     int rc = WriteImageFile((const char*)mgr, desc);
-    operator_delete__(src);
+    operator delete[](src);
     return rc == 0;
 }

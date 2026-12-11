@@ -19,6 +19,14 @@ extern "C" char g_1400ea4[];
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+struct UIWindowInterface;
+void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct PropertyHolder;
+int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP { class cSPUIAssetBrowser; }
@@ -43,8 +51,6 @@ struct BigInt { int lo; int hi; };
 void QueryPerformanceCounter(BigInt* out);
 
 struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); void Restart(); };
-int GetTutorialToolPrice(void* a, unsigned key, int def); // 0x004e1c30
-void RemoveHandler(void* server, void* handler, void* ids, int count, int prio);
 struct WStrAssignStub { void Assign(unsigned short* a, unsigned short* b); };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
@@ -106,7 +112,7 @@ void SP::cSPUISearchBox::Shutdown()
   if (mAutoMsgHandler.mpServer) {
     void* server = mAutoMsgHandler.mpServer;
     mAutoMsgHandler.mpServer = 0;
-    RemoveHandler(server, mAutoMsgHandler.mpHandler, mAutoMsgHandler.mpIdArray, mAutoMsgHandler.mnIdArrayCount, mAutoMsgHandler.mnPriority);
+    EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mAutoMsgHandler.mpHandler, (unsigned int const*)mAutoMsgHandler.mpIdArray, mAutoMsgHandler.mnIdArrayCount, mAutoMsgHandler.mnPriority);
   }
 }
 
@@ -124,7 +130,6 @@ void cSPUISearchBox::OnSearchChanged()
 // void (*)(void* self, cSPUILayout* layout, bool reload) and invokes it that way (0x00671E6F:
 // push 1; push layout; push self).  The mangled prototype carries only two of the three slots, so the
 // callback body takes the block as the caller lays it out.
-void SetWindowAreaToParent(void* w);   // 0x00806bf0 (SPUIHelpers)
 void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload);   // 0x00671ca0
 
 // The body: (search box, layout, reload) as cSPUILayout passes them.
@@ -163,7 +168,7 @@ void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload)
   if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, 0);
   if (self->mWinRoot) {
     ((FnV1p)((VObj*)self->mWinRoot)->vt[0x104 / 4])(self->mWinRoot, self);   // IWindow::AddWinProc(self)
-    SetWindowAreaToParent(self->mWinRoot);
+    SetWindowAreaToParent((UIWindowInterface*)self->mWinRoot);
   }
 }
 
@@ -249,7 +254,7 @@ cSPUISearchBox::~cSPUISearchBox()
   }
   if (mpServer) {
     void* server = mpServer; mpServer = 0;
-    RemoveHandler(server, mpHandler, mpIdArray, mnIdCount, mnPriority);
+    EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mpHandler, (unsigned int const*)mpIdArray, mnIdCount, mnPriority);
   }
   ReleaseObj(mWinSearchBox);
   ReleaseObj(mWinRoot);
@@ -267,7 +272,7 @@ void cSPUISearchBox::Update_(int unused)
   int threshold = 0x12c;
   if (SP::AssetBrowser() && *(void**)((char*)SP::AssetBrowser() + 0x18)) {
     void* holder = *(void**)((char*)SP::AssetBrowser() + 0x18);
-    threshold = GetTutorialToolPrice(holder, 0x6062a61a, 0x12c);
+    threshold = GetTutorialToolPrice((PropertyHolder*)holder, 0x6062a61a, 0x12c);
   }
   unsigned long long elapsed = ((Stopwatch*)((char*)this + 0x18))->GetElapsedTime();
   if (elapsed > (unsigned long long)threshold && !mSearchMessageSent) {

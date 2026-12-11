@@ -13,6 +13,9 @@
 #include "EA/Messaging/IMessageRC.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/LimitStopwatch.h"
+void operator delete[](void*);  // 0x00f47380
+struct Rec20;
+Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
 
 typedef EA::Messaging::MessageQueue::Message Message;
 typedef EA::Messaging::Server::HandlerInfo HandlerInfo;
@@ -25,7 +28,6 @@ typedef eastl::DequeIterator<Message, Message*, Message&, 8> MessageDequeIterBas
 
 // unnamed retail callees and globals (address in the comment)
 extern void* CopyHandlerInfoRange(void* first, void* last, void* dst);                        // 0x00951bb0
-extern void  MoveHandlerInfoBackward(void* dst, void* first, void* last);                     // 0x00c50ad0
 extern void* CopyPtrArray(void* dst, const void* src, unsigned int bytes);                             // 0x011e0744
 extern "C" __declspec(dllimport) void* memmove(void* dst, const void* src, unsigned int n);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
@@ -916,7 +918,7 @@ void HandlerStackVector::insertAt(HandlerInfo* pos, HandlerInfo* val)
             ++val;
         if (e != 0)
             CopyHandlerInfo(*e, *(e - 1));
-        MoveHandlerInfoBackward(pos, this->mpEnd - 1, this->mpEnd);
+        FUN_00c50ad0((Rec20*)pos, (Rec20*)(this->mpEnd - 1), (Rec20*)this->mpEnd);
         CopyHandlerInfo(*pos, *val);
         ++this->mpEnd;
         return;

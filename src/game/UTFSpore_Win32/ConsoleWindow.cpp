@@ -30,6 +30,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 inline void* operator new(unsigned int, void* p) { return p; }

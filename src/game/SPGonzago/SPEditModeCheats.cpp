@@ -17,6 +17,8 @@ extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
+#include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13fc890[];
@@ -218,13 +220,10 @@ struct cTypeEntry {
     const char* mpName;                                     // +0x00
     void*       mpValue;                                    // +0x04
 };
-void  __cdecl operator_delete_array(void* pBlock);          // 0x00f47380
 void* __cdecl FNVHash(const char* pText, uint32_t nHash, int32_t nSome);   // 0x00932e80
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
-SP::cPlanetModel_s00d1_4a60* __cdecl SP_PlanetModel();                     // 0x00b3d350
 cGameNounManager* __cdecl SP_GetNounManager();              // 0x00b3d300 (global form)
-cCameraCtl* __cdecl GetCameraCtl();                         // 0x00b3d280
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
 extern cVec3      gDefaultPosition;                         // 0x0169d620
 extern cVec4      gDefaultOrientation;                      // 0x0169d62c
@@ -280,7 +279,7 @@ const char* cCommandGameplayMarker::Description(int32_t nFlags)
 void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
 {
     void** pArgs = (void**)pArguments->MainArguments(3);
-    cCameraCtl* pCamera = GetCameraCtl();
+    cCameraCtl* pCamera = (cCameraCtl*)SP::ActiveGameCamera();
     if (!pCamera)
         return;
 
@@ -449,7 +448,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
         mBeta > 0.0f && mBeta < 1.52587890625e-05f) {
         pMarker->mSpatial.SetPosition(&mAlphaVector);
         cVec3 vSurface;
-        pMarker->mSpatial.SetOrientation(SP_PlanetModel()->BuildSurfaceOrientation(&vSurface, &mAlphaVector));
+        pMarker->mSpatial.SetOrientation(((SP::cPlanetModel_s00d1_4a60*)SP::PlanetModel())->BuildSurfaceOrientation(&vSurface, &mAlphaVector));
         return;
     }
 
@@ -482,11 +481,11 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
                   mBeta * vBeta.z;
 
     cVec3 vSurface;
-    pMarker->mSpatial.SetPosition(SP_PlanetModel()->DirectionToSurfacePosition(&vSurface, &vPosition));
+    pMarker->mSpatial.SetPosition(((SP::cPlanetModel_s00d1_4a60*)SP::PlanetModel())->DirectionToSurfacePosition(&vSurface, &vPosition));
 
     cVec3 vOrientation;
     pMarker->mSpatial.SetOrientation(
-        SP_PlanetModel()->BuildSurfaceOrientation(&vOrientation, pMarker->mSpatial.GetPosition()));
+        ((SP::cPlanetModel_s00d1_4a60*)SP::PlanetModel())->BuildSurfaceOrientation(&vOrientation, pMarker->mSpatial.GetPosition()));
 }
 
 // @ 0x00d14e50
@@ -518,7 +517,7 @@ void* cCommandGameplayMarker::Destroy(uint8_t nFlags)
     mArgSpec.Done();
     ((cMetaCommandBase*)this)->Done();
     if (nFlags & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 

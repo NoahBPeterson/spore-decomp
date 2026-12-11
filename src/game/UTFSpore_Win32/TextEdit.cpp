@@ -24,6 +24,10 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+void operator delete[](void*);  // 0x00f47380
+unsigned int* UpperBound(unsigned int*, unsigned int*, unsigned int const*);  // 0x009212c0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 double iat_floor(double);  // 0x011e0906
 
@@ -40,7 +44,6 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(uint64_t*
 extern "C" unsigned __stdcall GetDoubleClickTime(void);
 
 void* GetDefaultAllocator();                                                                                   // 0x009512c0
-void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);                              // 0x009512d0
 void VectorClear(void* begin, void* end, void* zero);                                                          // 0x011e0744
 
 typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
@@ -426,7 +429,6 @@ struct TextIndexComparator {
 const Paragraph* UpperBoundByY(const Paragraph* first, const Paragraph* last, const float& v);                 // 0x0098b650
 const Paragraph* UpperBoundY(const Paragraph* first, const Paragraph* last, const float& v, YPosComparator c); // 0x0098b650
 const Paragraph* UpperBoundIndex(const Paragraph* first, const Paragraph* last, const uint32_t& v, TextIndexComparator c); // 0x0098b6b0
-const uint32_t* UpperBoundLine(const uint32_t* first, const uint32_t* last, const uint32_t& v);                // 0x009212c0
 
 Paragraph* __cdecl ParagraphMoveUninitialized(const Paragraph* first, const Paragraph* last, Paragraph* dest); // 0x00989740
 Paragraph* __cdecl ParagraphCopy(const Paragraph* first, const Paragraph* last, Paragraph* dest);              // 0x00989790
@@ -1252,7 +1254,7 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
     }
 
     if (sb == 0) {
-        void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinTextEdit/Scrollbar", GetDefaultAllocator());
+        void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinTextEdit/Scrollbar", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
         EA::UTFWinControls::IWinScrollbar* ni;
         if (mem) {
             void* ws = static_cast<RetailWinScrollbar*>(mem)->Construct();
@@ -1286,7 +1288,7 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
     if (sb != 0) {
         EA::UTFWin::IDrawable* d = static_cast<EA::UTFWin::IDrawable*>(static_cast<void*>(s->drawable));
         if (d == 0) {
-            void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", GetDefaultAllocator());
+            void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
             d = mem
                 ? static_cast<EA::UTFWin::IDrawable*>(static_cast<RetailScrollbarDrawable*>(mem)->Construct())
                 : 0;
@@ -3019,7 +3021,7 @@ void EA::UTFWinControls::WinTextEdit::RecalculateCursorPosition()
     SetParagraphCache(para);
     uint32_t rel = mCursorIndex - para->mTextIndex;
     const uint32_t* lb = mLineBreaks.mpBegin;
-    uint32_t line = static_cast<uint32_t>((UpperBoundLine(lb, mLineBreaks.mpEnd, rel) - 1) - lb);
+    uint32_t line = static_cast<uint32_t>((UpperBound((unsigned int*)lb, (unsigned int*)mLineBreaks.mpEnd, (unsigned int const*)rel) - 1) - lb);
     mCursorParaLine = line;
     uint32_t lineOffset, found;
     EA::Text::LineLayout* layout = LayoutLine(para, line, &lineOffset, &found);

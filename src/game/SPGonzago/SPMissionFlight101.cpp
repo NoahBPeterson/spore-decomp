@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 
 namespace SP { class cPlanetRecord; }
 
@@ -270,8 +272,6 @@ void PlayMissionEvent(uint32_t nEvent);
 void* GetMissionText(uint8_t* pBuffer, uint32_t nValue);
 void* GetStringKey(void* pString);
 void ShowDialogue(void* pKey);
-void AddInfectedAnimalsToHerd(void* pOwner, void* pHerd, int nCount, int nMissionId,
-                              uint32_t nEffect);
 class cRandom {
 public:
     uint32_t RandomUint32Uniform(uint32_t nRange);   // 0x00a68fb0
@@ -530,7 +530,7 @@ void cSPMissionFlight101::ValidateHerds()
     cSubMission* pMission = mpEradicateMission;
     cHerd* pHerd = pBeginNow[nIndex];
     uint32_t nEffect = pMission->GetDiseaseEffectID();
-    AddInfectedAnimalsToHerd(mpInfectionTarget, pHerd, 1, mMissionId, nEffect);
+    FUN_00fefbb0(mpInfectionTarget, pHerd, 1, mMissionId, nEffect);
 }
 
 // @ 0x00c55d90

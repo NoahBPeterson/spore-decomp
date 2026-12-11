@@ -11,6 +11,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 #include <math.h>
+#include "SP/Accessor.h"
 using EA::Audio::ResponseCurve;
 using SP::cViewer;
 using EA::Audio::IConfiguration;
@@ -31,7 +32,6 @@ struct MessageServer {
     virtual void pad6() {} virtual void pad7() {} virtual void pad8() {}
     virtual void AddHandler(IHandler* pHandler, uint32_t id);    // slot 9 (+0x24)
 };
-MessageServer* GetMessageServer();                 // 0x0067dcc0
 class cRefCountBase {
 public:
     virtual void Release();
@@ -95,7 +95,7 @@ extern const V3 kZeroVec;                          // 0x0166eae0..e8
 // @ 0x00a3c710
 bool cListener::Init()
 {
-    MessageServer* pServer = GetMessageServer();
+    MessageServer* pServer = (MessageServer*)SP::MessageServer();
     if (pServer) {
         pServer->AddHandler(this, 0x02b0c259);
         pServer->AddHandler(this, 0x022d1adc);

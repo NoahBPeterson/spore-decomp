@@ -15,6 +15,9 @@
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
 #include "EA/Text/VAlignment.h"
+void operator delete[](void*);  // 0x00f47380
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 double iat_floor(double);  // 0x011e0906
 namespace EA { namespace Text { bool IsSpace(wchar_t, int, bool); } }  // 0x0089e0e0
 namespace EA { namespace Text { class FontServer; } }
@@ -170,7 +173,6 @@ public:
     ~FontSelection() { DoNukeSubtree(mpNodeParent); }
 };
 
-FontSelection::Node* RBTreeIncrement(FontSelection::Node* pNode); // 0x00921580
 
 struct ScriptProperties {
     uint32_t mData[2];
@@ -1081,7 +1083,7 @@ float Layout::GetMaxBaseline(const TextStyle* pStyle)
         CallFontServerGetFont(pServer, pStyle, sel, kScriptDefault, 1, 0xffffffff, 1);
     }
 
-    for (FontSelection::Node* p = GetFontSelection(*pCur).begin(); p != GetFontSelection(*pCur).end(); p = RBTreeIncrement(p))
+    for (FontSelection::Node* p = GetFontSelection(*pCur).begin(); p != GetFontSelection(*pCur).end(); p = (FontSelection::Node*)RBTreeIncrement((RBNode*)p))
     {
         Font* pFont = p->mpFont;
         if (pFont)
@@ -1111,7 +1113,7 @@ float Layout::GetMinDescent(const TextStyle* pStyle)
         CallFontServerGetFont(pServer, pStyle, sel, kScriptDefault, 1, 0xffffffff, 1);
     }
 
-    for (FontSelection::Node* p = GetFontSelection(*pCur).begin(); p != GetFontSelection(*pCur).end(); p = RBTreeIncrement(p))
+    for (FontSelection::Node* p = GetFontSelection(*pCur).begin(); p != GetFontSelection(*pCur).end(); p = (FontSelection::Node*)RBTreeIncrement((RBNode*)p))
     {
         Font* pFont = p->mpFont;
         if (pFont)

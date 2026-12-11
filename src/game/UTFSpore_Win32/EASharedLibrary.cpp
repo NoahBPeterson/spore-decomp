@@ -38,6 +38,7 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "EA/Random/RandomMersenneTwister.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -150,7 +151,6 @@ extern "C" long _InterlockedDecrement(volatile long*);
 
 // ---- items of slice s00936090 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __int64 __rdtsc(void);
-extern "C" void FreeMem(void*);   // 0x00f47380 (equiv t2)
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryW(const wchar_t*);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 extern "C" __declspec(dllimport) int   __stdcall FreeLibrary(void*);
@@ -187,7 +187,6 @@ struct ILibraryCommand {
 };
 }
 namespace EA {
-extern "C" void FreeMem(void*);
 }
 namespace EA {
 struct WPathString {
@@ -202,7 +201,7 @@ struct WPathString {
     __forceinline void DeallocateSelfInline() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b)
-            FreeMem(b);
+            operator delete[](b);
     }
 };
 }
@@ -694,11 +693,11 @@ EA::SharedLibrary_s0093_6090::~SharedLibrary_s0093_6090()
         Unload(1);
     mMutex.Destroy();
     if (mHandlerBegin != 0 && ((int*)mHandlerBegin)[-1] != 0)
-        FreeMem(mHandlerBegin);
+        operator delete[](mHandlerBegin);
     wchar_t* p = mpPathBegin;
     int d = (int)((int)((int)mpPathCap - (int)p) & 0xfffffffeU);
     if (d > 2 && p != 0)
-        FreeMem(p);
+        operator delete[](p);
     *(void**)this = (void*)g_13f65b4;   // ILibraryCommand vftable
 }
 

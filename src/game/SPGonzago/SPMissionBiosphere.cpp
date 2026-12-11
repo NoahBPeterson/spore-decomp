@@ -33,6 +33,7 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 int GetTerraformableLevel(void*);  // 0x00c4b8f0
 void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 typedef cSPUIPropertyLayout::cProperty cProperty;

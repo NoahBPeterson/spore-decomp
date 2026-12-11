@@ -26,6 +26,13 @@
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+namespace Simulator { struct cCreatureBase; }
+bool __fastcall FUN_00c0b780(Simulator::cCreatureBase*);  // 0x00c0b780
+struct IV_s00b6_94a0;
+void FUN_00b69990(IV_s00b6_94a0*);  // 0x00b69990
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 int FUN_00921340(unsigned int);  // 0x00921340
 void RefreshUITooltips();  // 0x00b6c280
 using SP::cString;
@@ -375,7 +382,6 @@ void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
 void* FindPosseItem(void* pPosse, int32_t nIndex);      // 0x00e24c90
 void SetWindowImage(void* pWindow, int32_t nImage);     // 0x00807bb0
 int32_t CreateImageFromResource2(void* pRes, void** ppImage, int32_t nA, int32_t nB, int32_t nC); // 0x00806230
-bool __fastcall FUN_00c0b780(void* pAvatar);   // 0x00c0b780
 bool __fastcall FUN_00c0b7a0(void* pAvatar);   // 0x00c0b7a0
 void __fastcall FUN_00c0b950(void* pAvatar);   // 0x00c0b950
 void FUN_00d49450(void* pA);
@@ -608,7 +614,6 @@ namespace SP {
 void  __cdecl FUN_00af14b0();                                // 0x00af14b0
 }
 namespace SP {
-void  __cdecl MemDeleteArray(void* p);                       // 0x00f47380
 }
 namespace SP {
 extern const float gDefaultMax;                              // 0x013f0620
@@ -652,7 +657,6 @@ public:
     cAvatar_s00d2_dd20*        GetAvatar();                     // 0x00b1fdb0
     cTerrainSphere* GetCurrentTerrainSphere();       // 0x00f67d90
 };
-cGameNounManager* NounManager_s00d2_dd20();                     // 0x00b3d300
 class cAvatarMood {
 public:
     double FUN_00bfc490();                           // 0x00bfc490  st0 result
@@ -868,7 +872,6 @@ virtual void v2c();
     virtual void v30();
     virtual cHintObject* FUN_0034();             // +0x34
 };
-cHintProvider* GetHintProvider();                // 0x00b3d240
 class cSub128 {
 public:
     void FUN_00d2d560(float value);              // 0x00d2d560
@@ -906,7 +909,6 @@ virtual void v14();
 void  VerbTray_Update(float value);                      // 0x00d4a930
 void  FUN_00c17350(unsigned int guid, int arg);          // 0x00c17350
 void  EA_Locale_SetNumberString(int value, int hi, void* out, unsigned int radix); // 0x00881ae0
-void  FUN_00b69990(void* p);                             // 0x00b69990
 void* FUN_00d99500(void* p);                             // 0x00d99500
 int   FUN_00c0c1b0(cAvatar_s00d2_dd20* p);                          // 0x00c0c1b0
 double FUN_00d2e350();                                   // 0x00d2e350
@@ -1119,7 +1121,7 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
     if (CreateImageFromResource2(pItemId, &pImage, 0, 0, 0) != 0)
         SetWindowImage(pWindow, (int32_t)pImage);
 
-    bool bFirst = FUN_00c0b780(pAvatar);
+    bool bFirst = FUN_00c0b780((Simulator::cCreatureBase*)pAvatar);
     bool bSecond = FUN_00c0b7a0(pAvatar);
     int32_t nState = bFirst ? (bSecond ? 0 : 1) : (bSecond ? 2 : -1);
     (void)nState;
@@ -1216,7 +1218,6 @@ struct cPosseList_00d2c2e0 {
     void* FindPosseItem(void* pItem);                 // 0x00e24c90
 };
 void* __cdecl FUN_009512c0_00d2c2e0();                                                    // 0x009512c0
-void* __cdecl FUN_009512d0_00d2c2e0(uint32_t nSize, uint32_t nAlign, const char* pName, void* pAlloc); // 0x009512d0
 extern const char gPosseItemTag_00d2c2e0[];                                               // 0x01476a7c
 extern uint8_t gPosseItemParam_00d2c2e0[];                                                // 0x015a552c
 
@@ -1232,7 +1233,7 @@ void cCreatureDisplayStrategy::AddPosseItem(void* pItem)
 
     ((cStrategyHelper_00d2c2e0*)this)->FUN_00d2b8f0_this(0);
 
-    void* pMem = FUN_009512d0_00d2c2e0(sizeof(cPosseItem_00d2c2e0), 4, gPosseItemTag_00d2c2e0, FUN_009512c0_00d2c2e0());
+    void* pMem = AllocAligned(sizeof(cPosseItem_00d2c2e0), 4, gPosseItemTag_00d2c2e0, (EA::Allocator::ICoreAllocator*)(FUN_009512c0_00d2c2e0()));
     cPosseItem_00d2c2e0* pItemUI = pMem ? ((cPosseItem_00d2c2e0*)pMem)->Construct(pItem, gPosseItemParam_00d2c2e0) : nullptr;
 
     ((cPosseList_00d2c2e0*)mpEventList)->AddItem(pItemUI);
@@ -1558,7 +1559,7 @@ void cCreatureDisplayStrategy_s00d2_cea0::Destroy()
     if (mTable.mBucketCount > 1 && mTable.mpBuckets != mTable.mpSentinel) {
         if ((uint8_t*)mTable.mpBuckets < (uint8_t*)mTable.mpPoolBegin
             || (uint8_t*)mTable.mpBuckets >= (uint8_t*)mTable.mpPoolEnd) {
-            MemDeleteArray(mTable.mpBuckets);
+            operator delete[](mTable.mpBuckets);
         } else {
             *(void**)mTable.mpBuckets = mTable.mpFreeList;
             mTable.mpFreeList = mTable.mpBuckets;
@@ -1712,7 +1713,7 @@ void cCreatureDisplayStrategy_s00d2_cea0::UpdateDrama()
 // @ 0x00d2dd20
 void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int tick)
 {
-    cAvatar_s00d2_dd20* avatar = NounManager_s00d2_dd20()->GetAvatar();
+    cAvatar_s00d2_dd20* avatar = ((cGameNounManager*)SP::NounManager())->GetAvatar();
     FUN_00d2b720(avatar);
 
     float elapsed = (float)tick;
@@ -1728,7 +1729,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
     VerbTray_Update(elapsed);
 
     if (mpProgressBar != 0) {
-        cTerrainSphere* sphere = NounManager_s00d2_dd20()->GetCurrentTerrainSphere();
+        cTerrainSphere* sphere = ((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere();
         float height = sphere->mHeight;
         float maxHeight = sphere->mHeightMax;
         float ratio = (height < maxHeight ? height : maxHeight) / maxHeight;
@@ -1781,21 +1782,21 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
         mTimerBar.Update(tick, avatar);
         mSub128.FUN_00d2d0b0(tick);
 
-        cHintObject* probe = GetHintProvider()->FUN_0034();
+        cHintObject* probe = ((cHintProvider*)SP::GameViewManager())->FUN_0034();
         if (probe != 0)
             probe = (cHintObject*)probe->FUN_000C(0xd0036e08);
 
         if (target == 0) {
             if (probe != 0 && probe != (cHintObject*)avatar
                 && ((cAvatar_s00d2_dd20*)probe)->mFieldB5e == 0)
-                FUN_00b69990(probe);
+                FUN_00b69990((IV_s00b6_94a0*)probe);
         } else if (target != (cAvatar_s00d2_dd20*)probe) {
             if (target->mLocomotive.FUN_0048() && FUN_00d2e490() == 1)
                 FUN_00d2b6b0(target);
         } else {
             if (probe != 0 && probe != (cHintObject*)avatar
                 && ((cAvatar_s00d2_dd20*)probe)->mFieldB5e == 0)
-                FUN_00b69990(probe);
+                FUN_00b69990((IV_s00b6_94a0*)probe);
         }
     }
 

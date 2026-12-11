@@ -8,11 +8,12 @@
 #include "SP/cInteraction.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cInteractionAgent.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
 extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
 extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern bool g_bStackReady;          // 0x0167a1b5
@@ -223,11 +224,11 @@ void deque<basic_string<char, allocator>, allocator, 16>::DoInit(unsigned int n)
     if (nPtrArraySize <= 8)
         nPtrArraySize = 8;
     mnPtrArraySize = nPtrArraySize;
-    mpPtrArray = (value_type**)operator_new(nPtrArraySize * 4, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+    mpPtrArray = (value_type**)operator new[](nPtrArraySize * 4, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
     value_type** ppFirst = mpPtrArray + ((mnPtrArraySize - nBlocks) >> 1);
     value_type** ppLast = ppFirst + nBlocks;
     for (value_type** ppSlot = ppFirst; ppSlot < ppLast; ++ppSlot)
-        *ppSlot = (value_type*)operator_new(0x100, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+        *ppSlot = (value_type*)operator new[](0x100, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
     mItBegin.mpCurrentArrayPtr = ppFirst;
     mItBegin.mpBegin = *ppFirst;
     mItBegin.mpEnd = mItBegin.mpBegin + 16;

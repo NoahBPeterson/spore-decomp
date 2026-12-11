@@ -6,6 +6,9 @@
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern const bool     kDefaultBoolValue;
@@ -162,11 +165,9 @@ struct cSPVector2_s00ce_6af0 { float x, y; };
 bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, cSPVector2_s00ce_6af0& value);           // 0x006a10c0
 bool GetPropertyAsIntArray(cPropertyList_s00ce_6af0* pl, uint32_t id, int& count, int*& values);  // 0x006a07d0
 class cTerrainEditor { public: void* GetCurrentTerrainSphere(); };   // 0x00f67d90
-cTerrainEditor* NounManager();                                         // 0x00b3d300 (SP::NounManager)
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0
 TerrainMgr* GetTerrainMgr();                                           // 0x00b3d320
 extern const char kTribeTuningKey[];                                   // 0x01654c02
-cPropertyManager_s00ce_6af0* PropertyManager();                                   // 0x0067de30
 namespace eastl {
     template <typename T> inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
 }
@@ -322,8 +323,8 @@ class cTribeTuningData
 namespace SP {
 void cTribeTuningData::Init()
 {
-    cPropertyManager_s00ce_6af0* pPropManager = PropertyManager();
-    bool bSphere = NounManager()->GetCurrentTerrainSphere() != 0;
+    cPropertyManager_s00ce_6af0* pPropManager = (cPropertyManager_s00ce_6af0*)SP::PropertyManager();
+    bool bSphere = ((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere() != 0;
     mpTribeTuningPropList = GetTerrainMgr()->Fn1(kTribeTuningKey, bSphere);
     mpTribePropList = mpTribeTuningPropList;
     pPropManager->GetPropertyList(0x6b3f727b /*CommunityEditor*/, 0, mpCommunityEditorPropList);
@@ -447,7 +448,7 @@ void cTribeTuningData::Init()
     GetFloat(mpTribePropList, 0xf463852c, kTribeCreatureScaleMultiplier);
 
     PropertyListPtr pUIPropList;
-    if (PropertyManager()->GetPropertyList(0x5c770db7 /*ui*/, pUIPropList))
+    if (((cPropertyManager_s00ce_6af0*)SP::PropertyManager())->GetPropertyList(0x5c770db7 /*ui*/, pUIPropList))
     {
         GetFloat(pUIPropList, 0x01d379fa, mRolloverRltnshpVBadCap);
         GetFloat(pUIPropList, 0x01d37be0, mRolloverRltnshpBadCap);

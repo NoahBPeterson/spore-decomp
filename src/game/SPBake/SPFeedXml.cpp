@@ -19,6 +19,7 @@
 #include "eastl/vector_map.h"
 #include <string.h>
 #include <wchar.h>
+void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -47,7 +48,6 @@ unsigned __int64 StrtoU64(const wchar_t* s, wchar_t** end, int base);           
 
 bool IsFeedFeatureEnabled(int index);                                            // 0x00685520
 eastl::string8* __cdecl String8_CtorSprintf(eastl::string8* self, int tag, const char* fmt, ...); // 0x00472f50
-void __cdecl EA_Free(void* p);                                                   // 0x00f47380
 
 namespace eastl {
 
@@ -299,7 +299,7 @@ void SP::Feed::AtomParserImageOps::StartImage(const wchar_t** attrs, int mode)
                     if (src != dst)
                         dst->assign(src->mpBegin, src->mpEnd);
                     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin)
-                        EA_Free(local.mpBegin);
+                        operator delete[](local.mpBegin);
                 }
             }
         }

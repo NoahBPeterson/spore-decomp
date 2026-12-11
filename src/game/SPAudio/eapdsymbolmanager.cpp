@@ -18,6 +18,15 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+#include "SP/Accessor.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_symbol(EA::Audio::Eapd::t_gobj*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49590
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
+namespace EA { namespace Audio { namespace Eapd { class _class; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_bang(EA::Audio::Eapd::_class**); } } }  // 0x00a49560
+int FUN_00921340(unsigned int);  // 0x00921340
+void FUN_00e82690(int, float);  // 0x00e82690
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -418,13 +427,7 @@ static inline checkerlib::vector_3 operator*(float s, const checkerlib::vector_3
 {
     return checkerlib::vector_3(s * v.x, s * v.y, s * v.z);
 }
-void DispatchRawFloatEvent(int effectId, float value);                              // 0x00e82690
-IMessageServer* GetMessageServer();                                                 // 0x0067dcc0
 
-uint32_t EapdPrimeBelow(uint32_t n);                                                // 0x00921340
-void  OutletBang(void* atom);                                                       // 0x00a49560
-void  OutletFloat(void* atom, float f);                                             // 0x00a49570
-void  OutletSymbol(void* atom, EA::Audio::Eapd::t_symbol name);                     // 0x00a49590
 SymbolManager* GetSymbolManager();                                                  // 0x00a67cc0
 
 // Retail layout view for nSPCreatureAnim::creature_instance_data fields shifted
@@ -551,7 +554,7 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
     }
 
     case 6: {
-        DispatchRawFloatEvent(effectId, nSPCreatureAnim::GetEventDataAsFloat(
+        FUN_00e82690(effectId, nSPCreatureAnim::GetEventDataAsFloat(
             eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, 0.0f, evalCtx));
         return;
     }
@@ -760,8 +763,8 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
         msg.mBoneIdx = posBodyIdx;
         msg.mEventValue = eventData->mEventValue;
         msg.mField14 = eventData->mField4c;
-        if (GetMessageServer() != 0)
-            GetMessageServer()->PostMessage(eventData->mEffectId, &msg, 0);
+        if ((IMessageServer*)SP::MessageServer() != 0)
+            ((IMessageServer*)SP::MessageServer())->PostMessage(eventData->mEffectId, &msg, 0);
         return;
     }
 
@@ -1101,7 +1104,7 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
     if (nb < 3) {
         mnBucketCount = 3;
     } else {
-        mnBucketCount = EapdPrimeBelow(nb) + 1;
+        mnBucketCount = FUN_00921340(nb) + 1;
     }
     if ((mnBucketCount << 2) == 0xc)
         return Init(0xc, a + 1, reinterpret_cast<void*>(b), reinterpret_cast<void*>(c));
@@ -1115,7 +1118,7 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
 // @ 0x00a66b40
 void Hashtable::Rehash(uint32_t n)
 {
-    HashNode** arr = reinterpret_cast<HashNode**>(EapdPrimeBelow(n));
+    HashNode** arr = reinterpret_cast<HashNode**>(FUN_00921340(n));
     const uint32_t& ic = n;
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
         HashNode* node = mpBucketArray[i];
@@ -1326,7 +1329,7 @@ void SymbolManager::SendBang(EA::Audio::Eapd::t_symbol s)
     HashNode*  end    = *(HashNode* volatile*)&t.second.mpNode;
     HashNode** bucket = t.first.mpBucket;
     while (node != end) {
-        OutletBang(node->mValue);
+        EA::Audio::Eapd::pd_bang((EA::Audio::Eapd::_class**)node->mValue);
         node = node->mpNext;
         while (!node)
             node = *++bucket;
@@ -1342,7 +1345,7 @@ void SymbolManager::SendFloat(EA::Audio::Eapd::t_symbol s, float f)
     HashNode*  end    = *(HashNode* volatile*)&t.second.mpNode;
     HashNode** bucket = t.first.mpBucket;
     while (node != end) {
-        OutletFloat(node->mValue, f);
+        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)node->mValue, f);
         node = node->mpNext;
         while (!node)
             node = *++bucket;
@@ -1362,7 +1365,7 @@ void SymbolManager::SendSymbol(uint32_t key, uint32_t, uint32_t c, uint32_t d)
     s.mHash = c;
     s.mpName = reinterpret_cast<const char*>(d);
     while (node != end) {
-        OutletSymbol(node->mValue, s);
+        EA::Audio::Eapd::pd_symbol((EA::Audio::Eapd::t_gobj*)node->mValue, s);
         node = node->mpNext;
         while (!node)
             node = *++bucket;

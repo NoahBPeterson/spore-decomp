@@ -35,6 +35,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 float __stdcall FUN_01005c60(unsigned int);  // 0x01005c60
 using EA::Random::RandomLinearCongruential;
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760

@@ -17,6 +17,16 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+struct S68;
+S68* CopyRange1320(S68*, S68*, S68*);  // 0x007d1320
+struct S2C;
+S2C* CopyRange12C0(S2C*, S2C*, S2C*);  // 0x007d12c0
+struct RdVec;
+void* ReadVec(void*, RdVec*);  // 0x007d10d0
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 #pragma intrinsic(sin, cos)
@@ -46,7 +56,6 @@ void* operator new(size_t size, const char* pName, int a, int b, const char* fil
 void  operator delete(void* p, const char* pName, int a, int b, const char* file, int line);
 void  operator delete(void* p);                                                       // 0x00f47380
 void  operator delete[](void* p);
-void  EADelete(void* p) throw();                                                              // 0x00f47380
 
 static float g_1485720 = 1.0f;
 static void* s_vt_1411f04[1];
@@ -84,9 +93,6 @@ struct RBTreeW {
     void* Insert(void* out, void* parent, int* value, char flag);
 };
 
-bool RI32(void* stream, void* dst, int count, int flag);   // 0x0093a780
-bool RU16(void* stream, void* dst, int count, int flag);   // 0x0093a700
-bool RBytes(void* stream, void* dst, int count);           // 0x0093a6c0
 void* __cdecl ReadI32_93a780(void* stream, void* p, int n, int endian);   // 0x0093a780
 void* __cdecl ReadU8_93a6c0(void* stream, void* p, int n);                // 0x0093a6c0
 
@@ -228,7 +234,7 @@ struct EAString16 {
     void* mBegin; void* mEnd; void* mCapacity;
     ~EAString16() {
         if ((((int)mCapacity - (int)mBegin) & ~1) > 2 && mBegin != 0)
-            EADelete(mBegin);
+            operator delete[](mBegin);
     }
 };
 struct EAString16A {
@@ -240,7 +246,7 @@ struct EAString16A {
     const wchar_t* c_str() const { return mBegin; }
     void DoFree(wchar_t* p) {
         if (p)
-            EADelete(p);
+            operator delete[](p);
     }
 };
 EAString16A EAConvertToString16A(const char* in, int len);   // 0x0093c5a0
@@ -511,7 +517,6 @@ void  AddDescription(void* a, void* b, int c, void* d);
 
 bool ReadBytes(void* s, void* p, unsigned n);                  // 0x0093a6c0
 void* ReadIntVector(void* stream, void* vec);                  // 0x007d27d0
-void* sub_7d10d0(void* stream, void* vec);
 void* sub_7d4190(void* stream, void* vec);
 void* sub_53bc90(void* stream, void* vec);
 void  sub_7d3670(void* vec, const void* elem);
@@ -659,14 +664,12 @@ void __cdecl FUN_007d13d0(AnimCurve* first, unsigned n, const AnimCurve* value, 
 AnimCurve** __cdecl FUN_007d11b0(AnimCurve** out, AnimCurve* first, AnimCurve* last, AnimCurve* dest, void* unused); // uninitialized copy, cursor in *out
 void __cdecl FUN_007d1380(AnimCurve* first, AnimCurve* last, const AnimCurve* src);           // assigns *src to every element
 AnimCurve* __cdecl FUN_007d1450(AnimCurve* first, AnimCurve* last, AnimCurve* dstEnd);        // copy_backward
-AnimCurve* __cdecl FUN_007d12c0(AnimCurve* first, AnimCurve* last, AnimCurve* dst);           // copy
 SplitCtrl* __cdecl FUN_007d0e50(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest);
 void __cdecl FUN_007d0a00(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest);
 void __cdecl FUN_007d0ee0(SplitCtrl* first, unsigned n, const SplitCtrl* value, SplitCtrl* unused);
 SplitCtrl** __cdecl FUN_007d0dd0(SplitCtrl** out, SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest, void* unused);
 void __cdecl FUN_007d14b0(SplitCtrl* first, SplitCtrl* last, const SplitCtrl* src);
 SplitCtrl* __cdecl FUN_007d1510(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dstEnd);
-SplitCtrl* __cdecl FUN_007d1320(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dst);
 }
 
 template <> void ModelVec<AnimCurve>::DoInsertValues(AnimCurve* pos, unsigned n, const AnimCurve& v);   // 0x007d2a30
@@ -710,12 +713,12 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
 // @ 0x007d0c80
 void ReadC80(void* stream, S68* dst)
 {
-    RBytes(stream, dst, 1);
-    RI32(stream, &dst->f4, 1, 0);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, dst, 1);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&dst->f4, 1, 0);
     IStream* s = (IStream*)stream;
     ModelTransform* t = &dst->t8;
-    RU16(stream, t, 1, 0);
-    RI32(stream, &t->mData[4], 1, 0);
+    EA::IO::ReadUint16((EA::IO::IStream*)stream, (unsigned short*)t, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&t->mData[4], 1, 0);
     s->Read(&t->mData[5], 0x24);
     s->Read(&t->mData[1], 0xc);
     Read_007d0c10(stream, (RBTreeFind*)&dst->t4c);
@@ -1130,10 +1133,9 @@ void cGameModelSplitterCommand::Execute(cArguments& args)
     }
 }
 
-void ModelEffectFree(void* p) throw();   // 0x00f47380
 struct ModelEffectName {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAlloc;
-    ~ModelEffectName() { if ((char*)mpCapacity - (char*)mpBegin > 1 && mpBegin) ModelEffectFree(mpBegin); }
+    ~ModelEffectName() { if ((char*)mpCapacity - (char*)mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct ModelEffectDesc { char d[0xc8 - 0x38]; ~ModelEffectDesc(); };
 struct ModelEffectBase { virtual void v0(); char d[0x2c]; ~ModelEffectBase(); };
@@ -1382,12 +1384,12 @@ template <> ModelVec<AnimCurve>& ModelVec<AnimCurve>::AssignCopy(const ModelVec<
         mpEnd = newData + n;
         mpCapacity = newData + n;
     } else if (n <= (unsigned)size()) {
-        AnimCurve* p = FUN_007d12c0(src.mpBegin, src.mpEnd, mpBegin);
+        AnimCurve* p = (AnimCurve*)CopyRange12C0((S2C*)src.mpBegin, (S2C*)src.mpEnd, (S2C*)mpBegin);
         FUN_007d08e0(this, 0, p, mpEnd);
         mpEnd = mpBegin + n;
     } else {
         unsigned have = (unsigned)size();
-        FUN_007d12c0(src.mpBegin, src.mpBegin + have, mpBegin);
+        CopyRange12C0((S2C*)src.mpBegin, (S2C*)(src.mpBegin + have), (S2C*)mpBegin);
         AnimCurve* cursor;
         FUN_007d11b0(&cursor, src.mpBegin + have, src.mpEnd, mpEnd, src.mpEnd);
         mpEnd = mpBegin + n;
@@ -1409,12 +1411,12 @@ template <> ModelVec<SplitCtrl>& ModelVec<SplitCtrl>::AssignCopy(const ModelVec<
         mpEnd = newData + n;
         mpCapacity = newData + n;
     } else if (n <= (unsigned)size()) {
-        SplitCtrl* p = FUN_007d1320(src.mpBegin, src.mpEnd, mpBegin);
+        SplitCtrl* p = (SplitCtrl*)CopyRange1320((S68*)src.mpBegin, (S68*)src.mpEnd, (S68*)mpBegin);
         FUN_007d0b30(this, 0, p, mpEnd);
         mpEnd = mpBegin + n;
     } else {
         unsigned have = (unsigned)size();
-        FUN_007d1320(src.mpBegin, src.mpBegin + have, mpBegin);
+        CopyRange1320((S68*)src.mpBegin, (S68*)(src.mpBegin + have), (S68*)mpBegin);
         SplitCtrl* cursor;
         FUN_007d0dd0(&cursor, src.mpBegin + have, src.mpEnd, mpEnd, src.mpEnd);
         mpEnd = mpBegin + n;
@@ -1706,7 +1708,7 @@ void __cdecl ReadDescription(void* stream, int version, cGameModelDescription* d
     EA::IO::ReadInt32(stream, (int32_t*)&desc->mWorldID, 1, 0);
 
     ReadAnimationCurves((IStream*)stream, (AnimVec*)&desc->mAnimationCurves);
-    sub_7d10d0(stream, &desc->mModelSplitters);
+    ReadVec(stream, (RdVec*)&desc->mModelSplitters);
     sub_7d4190(stream, &desc->mSplitControllers);
     sub_53bc90(stream, &desc->mGroups);
 

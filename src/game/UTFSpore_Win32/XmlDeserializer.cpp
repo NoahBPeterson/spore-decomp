@@ -22,6 +22,7 @@ using EA::UTFWin::SerTypeInfo;
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/UTFWin/ISerializable.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal { unsigned int FUN_0099a380(wchar_t const*); } } }  // 0x0099a380
 typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 using EA::UTFWin::ISerializable;

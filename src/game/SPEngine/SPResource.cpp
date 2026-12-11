@@ -18,10 +18,16 @@ extern LRUCacheStorage sLRUCaches[11]; // 0x016032a8, 11 cache slots of stride 0
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
+void operator delete[](void*);  // 0x00f47380
+char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+struct Pair8;
+void fill_pair8(Pair8*, Pair8*, Pair8 const*);  // 0x00a52da0
+struct cIntPair;
+cIntPair* copy_backward8(cIntPair*, cIntPair*, cIntPair*);  // 0x0073fe50
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 
 // ---- items of slice s006ab3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  EASTL_allocator_deallocate(void* p);                          // 0x00f47380
 extern char sNullCache;            // 0x0152f7bc
 extern char sManualExplicitCache;  // 0x0152f7c0
 extern LRUCacheStorage sLRUCaches[11]; // 0x016032a8, 11 cache slots of stride 0x150
@@ -179,12 +185,8 @@ struct Vec8 {
     Elem8* mpBegin; Elem8* mpEnd; Elem8* mpCapEnd; int pad; Elem8* mpFixed;
     void InsertN(Elem8* pos, uint32_t n, const Elem8* val);
 };
-Elem8* UninitCopy(Elem8* first, Elem8* last, Elem8* dst);                // 0x0099efa0
-void* AllocBytes(uint32_t bytes, const char* name, int, int, const char* file, int line);   // 0x00f473a0
 struct CopyTag {};   // by-value tag argument: an unused, uninitialised dword
 void CopyFwd(Elem8** out, Elem8* first, Elem8* last, Elem8* dst, CopyTag);   // 0x0076ffd0 (eastl::copy)
-void CopyBack(Elem8* first, Elem8* last, Elem8* dstEnd);                 // 0x0073fe50
-void FillRange(Elem8* first, Elem8* last, const Elem8* v);               // 0x00a52da0
 void UninitFill(Elem8* dst, uint32_t n, const Elem8* v);                 // 0x006ac440
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s006ac630 end
@@ -193,13 +195,11 @@ void UninitFill(Elem8* dst, uint32_t n, const Elem8* v);                 // 0x00
 extern void* g_pRegistry;   // 0x1603118
 extern char  g_caches[];    // 0x16032a8, array of cLRUCache, stride 0x150
 extern char  g_cachesEnd[]; // 0x1604118
-extern "C" void ea_dealloc(void*);          // 0x00f47380
 extern char g_callbackMap[];                // 0x152f79c  hash_map<unsigned, vector>
 extern void* vtbl_154df28;
 static const char DAT_013ebc58[] = "App";   // 0x013ebc58  EASTL zone name "App"
 extern void* vtbl_14093cc;
 extern void* vtbl_13effb8;
-extern "C" void* ea_eastl_alloc(unsigned size, void* zone, int, int, const char* file, int line); // 0xf473a0
 extern "C" void ea_zone_delete(void*);      // 0x926060
 struct cLRUCache {
     void Clear();          // FUN_006ad350
@@ -333,7 +333,7 @@ struct ResNodeList_6ac3c0 { ResNode_6ac3c0* DoCreateNode(const ResNodeRef_6ac3c0
 // @ 0x006ac3c0
 ResNode_6ac3c0* ResNodeList_6ac3c0::DoCreateNode(const ResNodeRef_6ac3c0& value)
 {
-    ResNode_6ac3c0* n = (ResNode_6ac3c0*)AllocBytes(sizeof(ResNode_6ac3c0), "EASTL", 0, 0,
+    ResNode_6ac3c0* n = (ResNode_6ac3c0*)operator new[](sizeof(ResNode_6ac3c0), "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     new (&n->mValue) ResNodeRef_6ac3c0(value);
     return n;
@@ -359,7 +359,7 @@ void __fastcall FUN_006ac470(int self)
 {
     int p = *(int*)(self + 4);
     if (p != 0 && p != *(int*)(self + 0x14))
-        EASTL_allocator_deallocate((void*)p);
+        operator delete[]((void*)p);
 }
 
 // @ 0x006ac5d0
@@ -529,8 +529,8 @@ void Vec8::InsertN(Elem8* pos, uint32_t n, const Elem8* val)
                 CopyTag t;
                 CopyFwd(&o, end - n, end, end, t);
                 mpEnd += n;
-                CopyBack(pos, end - n, end);
-                FillRange(pos, pos + n, &tmp);
+                copy_backward8((cIntPair*)pos, (cIntPair*)(end - n), (cIntPair*)end);
+                fill_pair8((Pair8*)pos, (Pair8*)(pos + n), (Pair8 const*)&tmp);
             } else {
                 UninitFill(end, n - after, &tmp);
                 mpEnd += n - after;
@@ -538,7 +538,7 @@ void Vec8::InsertN(Elem8* pos, uint32_t n, const Elem8* val)
                 CopyTag t;
                 CopyFwd(&o, pos, end, mpEnd, t);
                 mpEnd += after;
-                FillRange(pos, end, &tmp);
+                fill_pair8((Pair8*)pos, (Pair8*)end, (Pair8 const*)&tmp);
             }
         }
     } else {
@@ -546,14 +546,14 @@ void Vec8::InsertN(Elem8* pos, uint32_t n, const Elem8* val)
         const uint32_t grow = oldSize > 0 ? oldSize * 2 : 1;
         const uint32_t need = oldSize + n;
         const uint32_t newCap = grow > need ? grow : need;
-        Elem8* const mem = newCap ? (Elem8*)AllocBytes(newCap * 8, "App", 0, 0,
+        Elem8* const mem = newCap ? (Elem8*)operator new[](newCap * 8, "App", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        Elem8* const mid = UninitCopy(mpBegin, pos, mem);
+        Elem8* const mid = (Elem8*)FUN_0099efa0((char*)mpBegin, (char*)pos, (char*)mem);
         Elem8* d = mid;
         for (uint32_t i = n; i > 0; --i, ++d) {
             if (d) *d = *val;
         }
-        Elem8* const end2 = UninitCopy(pos, mpEnd, mid + n);
+        Elem8* const end2 = (Elem8*)FUN_0099efa0((char*)pos, (char*)mpEnd, (char*)(mid + n));
         if (mpBegin && mpBegin != mpFixed)
             operator delete(mpBegin);
         mpBegin = mem;
@@ -971,8 +971,8 @@ void cLRUCache::Destroy(void** base, unsigned count)
             n = *(char**)(n + 0x3c);
             void* p = *(void**)(cur + 4);
             if (p && p != *(void**)(cur + 0x14))
-                ea_dealloc(p);
-            ea_dealloc(cur);
+                operator delete[](p);
+            operator delete[](cur);
         }
         base[i] = 0;
     }
@@ -1064,9 +1064,9 @@ struct NodeAlloc_6adda0 { Node_6adda0* DoAllocateNode(const NodeVal_6adda0& v); 
 // @ 0x006adda0
 Node_6adda0* NodeAlloc_6adda0::DoAllocateNode(const NodeVal_6adda0& v)
 {
-    Node_6adda0* n = (Node_6adda0*)ea_eastl_alloc(
-        0x40, (void*)DAT_013ebc58, 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+    Node_6adda0* n = (Node_6adda0*)operator new[](
+        0x40, (char const*)DAT_013ebc58, 0, 0,
+        (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"),
         0xd1);
     new (&n->v) NodeVal_6adda0(v);
     n->next = 0;

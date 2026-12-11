@@ -17,6 +17,15 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 #include "SP/cSPAssetData.h"
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
+#include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct Pair;
+void FUN_00e1fa90(Pair*, Pair*, int);  // 0x00e1fa90
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+struct UIWindowInterface;
+void SetWindowProgress(UIWindowInterface*, float);  // 0x00807430
 using SP::cString;
 using SP::cSPUIAssetView;
 
@@ -240,12 +249,10 @@ struct TestWin {
     void Refresh();
 };
 TribeStrategy* TribeInstance();                    // 0x00cd40b0
-NounMgr* GetNounManager();                         // 0x00b3d300
 Target* GetDefaultTarget();                        // 0x00e5c4f0
 struct Key64 { uint32 lo, hi; };
 Key64 __cdecl MakeKey(uint32 hi, uint32 lo);   // 0x00593980
 const uint32* __cdecl LookupKeyTriple(uint32 i);   // 0x00c9cec0
-void __cdecl SortEntries(Entry* b, Entry* e, uint32 n);   // 0x00e1fa90
 void __cdecl SetWindowImage(Window* w, void* img, int idx);  // 0x00807bb0
 struct Dispatcher {
     void Post(uint32 a, uint32 b, uint32 c, uint32 d, uint32 e);  // 0x00e30e20 (ret 0x14)
@@ -312,7 +319,7 @@ void TestWin::Refresh()
         target = GetDefaultTarget();
         break;
     case 0x1654c01: {
-        Sphere* s = GetNounManager()->GetCurrentTerrainSphere();
+        Sphere* s = ((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
         if (s && s->p) target = s->p;
         break;
     }
@@ -393,7 +400,7 @@ void TestWin::Refresh()
         }
     }
 
-    SortEntries(entries.b, entries.e, nSubs);
+    FUN_00e1fa90((Pair*)entries.b, (Pair*)entries.e, nSubs);
     SpecHeader spec;
     spec.key = specKey;
     spec.a = 0x510a95b;
@@ -442,7 +449,6 @@ void TestWin::Refresh()
     group->Release();
 }
 TribeStrategy* TribeInstance();                    // 0x00cd40b0 (decl above)
-NounMgr* GetNounManager();                         // 0x00b3d300
 Target* __cdecl GetPlayerTribe(NounMgr* mgr);      // 0x00bfc5f0 (cGameNounManager::GetPlayerTribe)
 bool __cdecl IsHerbivoreTribe();                   // 0x00c8e850
 uint32 __cdecl SPIDFromName(const char* name, uint32 a, uint32 b); // 0x00571cf0
@@ -579,7 +585,6 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
 typedef          short s16;
-void* __cdecl operator_new(u32 size, const char* file, int, int, int, int); // 0xf473a0
 void* __cdecl FUN_0067cad0();        // 0x0067cad0 cSPBoundingBox::AddBoundingBox()
 void* __cdecl FUN_006c10e0();        // 0x006c10e0 Sound/Audio::GetSystemAT
 void  __cdecl FUN_00478db0(void*);   // 0x00478db0
@@ -715,7 +720,7 @@ struct BehaviorMessage {
   u32    mF38;      // +0x38
 };
 static BehaviorMessage* MakeBehaviorMessage() {
-  BehaviorMessage* m = (BehaviorMessage*)operator_new(0x40, "App", 0, 0, 0, 0);
+  BehaviorMessage* m = (BehaviorMessage*)operator new[](0x40, "App", 0, 0, 0, 0);
   if (!m)
     return 0;
   m->mKind = 0;
@@ -882,8 +887,6 @@ public:
     int32_t FUN_00d00780(float fValue);                         // 0x00d00780
 };
 float __cdecl FUN_00d00d00(uint32_t nEmpireA, uint32_t nEmpireB); // 0x00d00d00
-cRelationshipManager* __cdecl RelationshipManager();    // 0x00b3d2c0
-void   __cdecl FUN_00807430(void* pWindow, float fAmount);                      // 0x00807430
 // ---- items of slice s00e2e6e0 end
 
 // ---- items of slice s00e2f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1008,8 +1011,6 @@ public:
     int64_t mTimeRotateMS;              // 0xd4
     int64_t mTimeMS;                    // 0xdc
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void* GetPropertyAsFloat();
 void* GetPropertyAsKeyArray();
 void* GetPropertyAsVariant(void* pValue, int a);
@@ -1024,9 +1025,9 @@ bool Panel12::OnMessage(uint32 msg, void* p)
     if (msg == 0x1e8c9e0) {
         if (f34 == 0 && id == 0x6722bd6) {
             uint32 tribe = *(uint32*)((char*)p + 8);
-            GetPlayerTribe(GetNounManager());
-            if (tribe == (uint32)(uintptr_t)GetPlayerTribe(GetNounManager())) {
-                GetPlayerTribe(GetNounManager());
+            GetPlayerTribe((NounMgr*)SP::NounManager());
+            if (tribe == (uint32)(uintptr_t)GetPlayerTribe((NounMgr*)SP::NounManager())) {
+                GetPlayerTribe((NounMgr*)SP::NounManager());
                 const char* name = IsHerbivoreTribe() ? "PaletteIDTribeHerbivore"
                                                       : "PaletteIDTribeCarnivore";
                 uint32 a = SPIDFromName(name, 0x41, 0);
@@ -1461,7 +1462,7 @@ void __cdecl FUN_00e210b0(void* effect)
     return;
   *(u32*)((char*)effect + 4) |= 0x12;
 
-  MapDescription* md = (MapDescription*)operator_new(0x10c, "Simulator", 0, 0, 0, 0);
+  MapDescription* md = (MapDescription*)operator new[](0x10c, "Simulator", 0, 0, 0, 0);
   if (md) {
     md->w4 = 0x206;
     md->w6 = 0x100;
@@ -1474,7 +1475,7 @@ void __cdecl FUN_00e210b0(void* effect)
   f[8] = 0.0f; f[9] = 0.0f; f[10] = 1.0f; f[11] = 0.0f;
   f[12] = 0.0f; f[13] = 0.0f; f[14] = 0.0f; f[15] = 1.0f;
 
-  SimAbility* ca = (SimAbility*)operator_new(0x1c, "Simulator", 0, 0, 0, 0);
+  SimAbility* ca = (SimAbility*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
   if (ca)
     ca = (SimAbility*)((void*(__fastcall*)(void*))FUN_0077d1d0)(ca);
 
@@ -1549,7 +1550,7 @@ void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow)
     uint32_t nPlayer = GetPlayerEmpireID();
     bool bFriend = nEmpire == nPlayer;
     if (nEmpire != 0xffffffffu && nPlayer != 0xffffffffu && nPlayer != nEmpire)
-        bFriend = RelationshipManager()->FUN_00d01b50(nEmpire, nPlayer) != 0;
+        bFriend = ((cRelationshipManager*)SP::RelationshipManager())->FUN_00d01b50(nEmpire, nPlayer) != 0;
     if (pWindow != 0)
     {
         pWindow->v7c(1, bFriend);
@@ -1558,7 +1559,7 @@ void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow)
             float fAmount = 100.0f;
             if (nEmpire != nPlayer)
                 fAmount = FUN_00d00d00(nEmpire, nPlayer);
-            FUN_00807430(pWindow, fAmount * 0.01f);
+            SetWindowProgress((UIWindowInterface*)pWindow, fAmount * 0.01f);
         }
     }
 }
@@ -1648,7 +1649,7 @@ static const char g_simulatorName_13f09b4[] = "Simulator";   // 0x013f09b4 "Simu
 static const char g_allocFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";       // 0x013ebb38 EASTL allocator.h path
 AssetCardEntry_e2fda0* AssetCardMap_e2fda0::DoAllocateNode(const AssetCardValue_e2fda0& v)
 {
-    AssetCardEntry_e2fda0* node = (AssetCardEntry_e2fda0*)(intptr_t)operator_new(
+    AssetCardEntry_e2fda0* node = (AssetCardEntry_e2fda0*)(intptr_t)operator new[](
         0x18, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
     AssetCardValue_e2fda0* value = &node->mValue;
     if (value != nullptr) {          // copy-construct the value: both references are taken
@@ -1679,7 +1680,7 @@ void cSPUIAssetDiscoveryManager::Init()
     ReloadTuning();
 
     if (mpAnimator == nullptr) {
-        void* pMemory = (void*)(intptr_t)operator_new(0x20, "UI/AssetDiscoveryAnimator", 0, 0, 0, 0);
+        void* pMemory = (void*)(intptr_t)operator new[](0x20, "UI/AssetDiscoveryAnimator", 0, 0, 0, 0);
         if (pMemory != nullptr)
             mpAnimator = (cSPUIAnimator_s00e2_f6e0*)CreateTimer();
         else

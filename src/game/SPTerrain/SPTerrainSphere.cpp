@@ -43,6 +43,7 @@ extern "C" char g_16ca404[];
 using SP::cViewer;
 using SP::cDirectPropertyList;
 #include "EA/Audio/Allocator.h"
+void operator delete[](void*);  // 0x00f47380
 using EA::Audio::Allocator;
 using EA::Variant;
 using rw::graphics::CompiledState;

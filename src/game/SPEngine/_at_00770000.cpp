@@ -24,6 +24,16 @@ extern "C" char g_140e698[];
 #include "SP/cILayer.h"
 #include "EA/RefCountTemplate.h"
 #include <math.h>
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
+struct Vector3_s0040_a9c0;
+float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
+EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct Rec20;
+Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 using rw::graphics::CompiledState;
 
 // ---- items of slice s0076fdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -356,8 +366,6 @@ struct VecM34 {
 struct Elt14 {
     int m[5];
 };
-Elt14* Copy14(const Elt14* first, const Elt14* last, Elt14* dst);         // 0x00951BF0
-void Free14(Elt14* p);                                                    // 0x00F47380
 struct IterTag_774f10 {};
 struct Vec14FixedBase {
     Elt14* mpBegin;             // +0x00
@@ -547,13 +555,11 @@ struct ShaderPreviewB : ShaderPreview { void Destroy(); };
 int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey3 key, int arg8);  // 0x00775760 (stays in the slice: not this object's)
 
 // ---- items of slice s00776730 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float __cdecl VectorLength(const float* v);         // 0x40ae50
 extern "C" void* __cdecl eastl_move_thunk(void* dst, const void* src, uint32_t n);      // 0x11e0744
 extern uint32_t g_rasterDelta;          // 0x16f8b00
 extern "C" void*             __cdecl operator_new(uint32_t sz, const char* name, int, int, int, int);   // 0xf473a0
 void* operator new(size_t sz, const char* name, int, int, int, int);       // 0xf473a0
 void operator delete(void* p, const char* name, int, int, int, int);       // 0xf47380
-extern "C" void              __cdecl operator_delete__(void* p);   // 0xf47380
 extern char g_matDesc[];                 // 0x1631058
 extern float g_xfInit[3];                // 0x1630df8
 extern float g_vec4[4];                   // 0x1539bc8
@@ -597,7 +603,6 @@ struct TexPtrVec {
     void DoInsertValue(TexPtr* pos, const TexPtr* v);   // 0x425a80
     void DestroyRange(TexPtr* first, TexPtr* last);     // 0x70f520
 };
-extern "C" TexPtr* __cdecl copy_intrusive(TexPtr* first, TexPtr* last, TexPtr* dest);   // 0x6f43e0
 struct TexHash {                       // 0x20 bytes, at +0x140
     uint32_t pad0;
     void*    mpBuckets;
@@ -722,7 +727,6 @@ virtual void m9();
 virtual void m10();
     virtual void Register(int id, const void* desc, void* data);                    // +0x2c
 };
-extern "C" IMessageServer*   __cdecl GetMessageServer();      // 0x67dcc0
 extern "C" IMaterialManager* __cdecl GetMaterialManager();    // 0x67dd70
 extern "C" IResSource*       __cdecl GetResSourceA();         // 0x67dda0
 extern "C" IResSource*       __cdecl GetResSourceB();         // 0x67dd40
@@ -759,7 +763,7 @@ struct cShaderBase : cRefObjBase, cListenerBase {
     void BaseInit();                      // 0x67dd50
     void ClearTexVec() {
         TexPtr* b = texVec.mpBegin; TexPtr* e = texVec.mpEnd;
-        TexPtr* r = copy_intrusive(e, e, b);
+        TexPtr* r = (TexPtr*)CopyRefPtrRange((void**)e, (void**)e, (void**)b);
         texVec.DestroyRange(r, texVec.mpEnd);
         texVec.mpEnd += -(e - b);
     }
@@ -907,8 +911,6 @@ int ReadInt32(void* stream, void* data, int count, int flags);
 }
 }
 int gfxRead(void* stream, void* data, int count);                        // 0x0093a6c0
-void* gfxAlloc(unsigned int size, const char* name, int a, int b, void* alloc, int line);  // 0x00f473a0
-void gfxFree(void* p);                                                   // 0x00f47380
 struct cShaderBase_s0077_76f0;
 extern void* ShaderConstruct(cShaderBase_s0077_76f0* self, void* key, unsigned int flags,
                              unsigned int geom, unsigned int elem,
@@ -1161,7 +1163,6 @@ extern "C" void* __cdecl FUN_0047c1c0(const void* first, const void* last, void*
 extern "C" void  __cdecl FUN_0047cae0(void* dst, unsigned n, const void* value, void* pos);  // 0x0047cae0
 extern "C" void  __cdecl FUN_0047a500(void** out, const void* first, const void* last,
                                       void* dest, const void* pos);                          // 0x0047a500
-extern "C" void  __cdecl FUN_00edba80(void* first, void* last, void* destEnd);              // 0x00edba80
 extern "C" void  __cdecl FUN_00898580(void* dst, const void* last, const void* value);       // 0x00898580
 extern "C" void  __cdecl FUN_0045eac0(void* out, const void* in, void* parent);             // 0x0045eac0
 extern "C" void  __fastcall FUN_007779e0(void* self, void* unused, void* dst);               // 0x007779e0
@@ -1727,7 +1728,7 @@ Vec14Fixed* Vec14Fixed::assign(const Elt14* first, const Elt14* last, const Elt1
     if (n > (unsigned)(mpCapacity - mpBegin)) {
         Elt14* p = Alloc14Range(n, first, last);
         if (mpBegin && mpBegin != mpFixed)
-            Free14(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = p;
         mpEnd = p + n;
         mpCapacity = p + n;
@@ -1737,12 +1738,12 @@ Vec14Fixed* Vec14Fixed::assign(const Elt14* first, const Elt14* last, const Elt1
             // Copy the existing tail, then construct the remaining elements
             // in the spare capacity.
             Elt14* mid = const_cast<Elt14*>(first) + size;
-            Copy14(first, mid, mpBegin);
+            copy_Rec20((Rec20 const*)first, (Rec20 const*)mid, (Rec20*)mpBegin);
             for (unsigned i = size; i < n; ++i)
                 mpBegin[i] = first[i];
             mpEnd = mpBegin + n;
         } else {
-            mpEnd = Copy14(first, last, mpBegin);
+            mpEnd = (Elt14*)copy_Rec20((Rec20 const*)first, (Rec20 const*)last, (Rec20*)mpBegin);
         }
     }
     return this;
@@ -1993,7 +1994,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
                 f10 = 80.0f;
             } else {
                 viewer->GetXform(&tf);
-                float len = VectorLength(tf.pos);
+                float len = VectorLength((Vector3_s0040_a9c0 const*)tf.pos);
                 aux = len;
                 if (m == 0) {
                     float t = Clamp01((2338.0f - (len - 300.0f)) * 0.000427716f);
@@ -2068,7 +2069,7 @@ bool cShaderPreviewA::Init()
     v->Init(0);
     slots.Init(10);
     GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
-    IMessageServer* ms = GetMessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
     return true;
 }
@@ -2076,7 +2077,7 @@ bool cShaderPreviewA::Init()
 // @ 0x00777060
 bool cShaderPreviewA::Shutdown()
 {
-    IMessageServer* ms = GetMessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->RemoveListener(static_cast<cListenerBase*>(this), 0x692ea61, 0xffffd8f1);
     ClearTexVec();
     if (g.a.viewer) {
@@ -2084,7 +2085,7 @@ bool cShaderPreviewA::Shutdown()
         cViewer* v = g.a.viewer;
         if (v) {
             v->~cViewer();
-            operator_delete__(v);
+            operator delete[](v);
         }
     }
     ClearSlotVec();
@@ -2104,7 +2105,7 @@ bool cShaderPreviewB::Init()
     res17c = GetResSourceB();
     slots.Init(10);
     GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
-    IMessageServer* ms = GetMessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->AddListener(static_cast<cListenerBase*>(this), 0x692ea61);
     return true;
 }
@@ -2112,7 +2113,7 @@ bool cShaderPreviewB::Init()
 // @ 0x007771f0
 bool cShaderPreviewB::Shutdown()
 {
-    IMessageServer* ms = GetMessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) ms->RemoveListener(static_cast<cListenerBase*>(this), 0x692ea61, 0xffffd8f1);
     ClearTexVec();
     ClearSlotVec();
@@ -2266,12 +2267,12 @@ bool cShaderBase_s0077_76f0::Read(EAIOStream* io, void* key, unsigned int reserv
         if (cap <= 1)
             buf = g_emptyString16;
         else
-            buf = (char*)gfxAlloc(cap, "Graphics", 0, 0, g_graphicsAllocator, 0xd1);
+            buf = (char*)operator new[](cap, "Graphics", 0, 0, (char const*)g_graphicsAllocator, 0xd1);
         memset(buf, 0x20, (unsigned int)len);
         buf[len] = 0;
         gfxRead(io, buf, len);
         if (cap > 1 && buf)
-            gfxFree(buf);
+            operator delete[](buf);
     }
     return ok;
 }
@@ -3232,7 +3233,7 @@ void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value)
         void* scratch;
         FUN_0047a500(&scratch, split, end, end, pos);
         this->end = end + n;
-        FUN_00edba80(pos, split, end);
+        do_copy((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)split, (EA::Text::Typesetter::RunInfo*)end);
         FUN_00898580(pos, pos + n, &tmp);
     }
 }

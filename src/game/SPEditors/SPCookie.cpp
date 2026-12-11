@@ -16,6 +16,7 @@
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/COM/AutoRefCount.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned int __cdecl strlen(const char*);

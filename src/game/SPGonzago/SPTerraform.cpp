@@ -28,6 +28,8 @@ extern bool gWaterLava;           // 0x016e06ed
 extern bool gBiosphere;           // 0x016e06ee
 static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
+#include "SP/GonzagoSystems.h"
+int ParseEnum(char const*, int*);  // 0x00840bb0
 
 // ---- items of slice s01049040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cIParser
@@ -73,7 +75,6 @@ virtual void pv37();
 	virtual float GetFloat(const char* text);      // +0x98
 };
 using EA::ArgScript::cArguments;
-int ParseEnum(const char* text, const void* table);                                     // 0x00840bb0 (cdecl)
 bool ParseEnumValue(const char* text, const void* table, int* out);                     // 0x008407c0 (cdecl)
 int ParseRangedInt(cIParser* parser, const char* text, int lo, int hi);                 // 0x00840dc0 (cdecl)
 extern const char kEnumNames[];       // 0x015b8618: { "...", -10 }, ... word table for atmosphere/temperature
@@ -232,11 +233,8 @@ struct cPlantFloodMgr { void Flood(bool b); };                             // 0x
 struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x00f48a60 object, +5
 cPlantSpeciesManager* PlantSpeciesManager();       // 0x00b3d420
 cAnimalSpeciesManager* AnimalSpeciesManager();     // 0x00b3d450
-cPlanetModel* PlanetModel();                       // 0x00b3d350
-cPlantFloodMgr* PlantFloodManager();               // 0x00b3d3b0
 cTerraformMgr* TerraformingManager();              // 0x00b3d430
 cCubemapState* CubemapState();                     // 0x00f48a60
-cNounManager* NounManager();                       // 0x00b3d300
 cUfoSim* GetUFOSimulator();                        // 0x00ffbe50
 cSpaceGame* SpaceGameGet();                        // 0x01002bd0
 int GetUniverseContext();                          // 0x01021080
@@ -318,7 +316,7 @@ void cCommandTerraform::Execute(cArguments* args)
 
 	if (args->HasFlag("biomecolors"))
 	{
-		cPlanetModel* model = PlanetModel();
+		cPlanetModel* model = (cPlanetModel*)SP::PlanetModel();
 		cBiomeHolder* holder = model->mHolder;
 		cBiomeSub* sub = holder->GetSub();
 		if (gBiomeColorsOn)
@@ -400,7 +398,7 @@ void cCommandTerraform::Execute(cArguments* args)
 	}
 
 	if (args->HasFlag("plantsFlood"))
-		PlantFloodManager()->Flood(false);
+		((cPlantFloodMgr*)SP::GamePlantManager())->Flood(false);
 
 	if (args->HasFlag("plantsKill"))
 	{
@@ -427,7 +425,7 @@ void cCommandTerraform::Execute(cArguments* args)
 	opt = args->OptionArguments("cubemap", &count, 1, 3);
 	if (opt)
 	{
-		switch (ParseEnum(opt[0], kCubemapNames))
+		switch (ParseEnum(opt[0], (int*)kCubemapNames))
 		{
 		case 1:
 			{
@@ -478,7 +476,7 @@ void cCommandTerraform::Execute(cArguments* args)
 
 	if (args->HasFlag("ufo") && GetUniverseContext() == 0)
 	{
-		cCity* city = NounManager()->GetCity();
+		cCity* city = ((cNounManager*)SP::NounManager())->GetCity();
 		if (city)
 		{
 			cCityHall* hall = city->GetCityHall();

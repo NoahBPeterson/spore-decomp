@@ -30,6 +30,15 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cPropertyManager.h"
 #include "SP/cReservationGrid.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
+struct cSPCreatureCitizen_s00da_5900;
+bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
+namespace SP { struct cSPVector3; }
+void SP_ClearCellAtPos(SP::cSPVector3 const*, unsigned int);  // 0x00d72720
+struct Vector3_s00c9_a080;
+void GetHotSpotValues(Vector3_s00c9_a080 const*, float*, float*, unsigned char*);  // 0x00c9af30
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00d71f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -408,18 +417,13 @@ struct EngVec {                                            // ecx = temp from 0x
 };
 void* FUN_00b0d350();                                                          // 0x00b0d350
 int   FUN_00d724f0(void* a);                                                   // 0x00d724f0
-void  FUN_00da6270(void* a, int b);                                            // 0x00da6270
 char  FUN_004232c0(float* a, void* b);                                         // 0x004232c0
-float GetPropertyT_float(int owner, int key, float def);                       // 0x004e1c70
-void  FUN_00c9af30(int spot, float* o1, void* o2, char* o3);                   // 0x00c9af30
 void  FUN_00c9ae30(int spot, float delta);                                     // 0x00c9ae30
 void* FUN_00b3d2b0(float v, void* vec, int n);                                 // 0x00b3d2b0
 void* FUN_00b3d2b0b(int v, int* vec);                                          // 0x00b3d2b0
 void  FUN_00e398e0(float a, void* key, void* b, void* c, void* d, int e, int f); // 0x00e398e0
-void  FUN_00449c20(float* dst, float* src);                                    // 0x00449c20
 char  FUN_00d727b0(void* a, void* b);                                          // 0x00d727b0
 int   FUN_00d72770(void* a);                                                   // 0x00d72770
-void  FUN_00d72720(void* a, int b);                                            // 0x00d72720
 int   FUN_00dba630(void* a, int b);                                            // 0x00dba630
 void* FUN_00af13b0(void* a, int b, int c);                                     // 0x00af13b0
 void* FUN_00b3d350();                                                          // 0x00b3d350 PlanetModel
@@ -1054,16 +1058,16 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
 
                 uVar6 = CITIZEN->HasSpecializedTool(8) ? 1u : 0u;
                 if (CITIZEN->HasSpecializedTool(8))
-                    fStack_114 = GetPropertyT_float(DAT_0158128c, (int)0xfceeb952u, 2.0f);
+                    fStack_114 = SP::GetPropertyFloat((SP::cPropertyList const*)DAT_0158128c, (int)0xfceeb952u, 2.0f);
                 else
-                    fStack_114 = GetPropertyT_float(DAT_0158128c, (int)0xe4dd8a7cu, 1.0f);
+                    fStack_114 = SP::GetPropertyFloat((SP::cPropertyList const*)DAT_0158128c, (int)0xe4dd8a7cu, 1.0f);
                 bias = CITIZEN->IsLeader() ? 0x20 : 0;
 
                 switch (pRec[0]) {
                 case 0: {
                     void* u = FUN_00b0d350();
                     if (FUN_00d724f0(u) == 0) {
-                        FUN_00da6270(pcVar4, 1);
+                        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                     } else if (CITIZEN->PutAwayToolExceptFor(8) == 0) {
                         if (CITIZEN->AnimationFinished(0)) {
@@ -1083,7 +1087,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         CITIZEN->MoveToPointAtSpeed(2, (float*)(self + 0xb0), d, d2 + d);
                         pRec[0] = 2;
                     } else {
-                        FUN_00da6270(pcVar4, 1);
+                        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                     }
                     break; }
@@ -1095,14 +1099,14 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
 
                 case 3: {
                     if (FUN_004232c0((float*)(self + 0xb0), &DAT_0169eee0) != 0) {
-                        FUN_00da6270(pcVar4, 1);
+                        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                         break;
                     }
                     iv = FUN_00c94430_out((int)(size_t)(*(void**)(self + 0xc0)), &vOut);
                     iv = VCI(void*, SPATIAL, 0x2c, iv);
                     if (FUN_00d727b0((float*)(self + 0xb0), iv) == 0) {
-                        FUN_00da6270(pcVar4, 1);
+                        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                         break;
                     }
@@ -1161,7 +1165,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     if (spot != -1) {
                         int gpkey = CITIZEN->HasSpecializedTool(8)
                                         ? (int)0x5f956f3cu : (int)0x1c079d85u;
-                        pRec[7] = (int)GetPropertyT_float(DAT_0158128c, gpkey, 0.07f);
+                        pRec[7] = (int)SP::GetPropertyFloat((SP::cPropertyList const*)DAT_0158128c, gpkey, 0.07f);
                     }
                     pRec[0] = (B8(pRec, 0x29) == 0) * 2 + 6;
                     break; }
@@ -1191,8 +1195,8 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                 case 9: {
                     if (!CITIZEN->AnimationFinished(pRec[9]))
                         break;
-                    float a = GetPropertyT_float(DAT_0158128c, (int)0x69943cd, 1.2f);
-                    float b = GetPropertyT_float(DAT_0158128c, (int)0xbca45f07u, 3.9f);
+                    float a = SP::GetPropertyFloat((SP::cPropertyList const*)DAT_0158128c, (int)0x69943cd, 1.2f);
+                    float b = SP::GetPropertyFloat((SP::cPropertyList const*)DAT_0158128c, (int)0xbca45f07u, 3.9f);
                     F32(self, 0xa0) = FUN_00c420f0(&DAT_0167ec50, a, b);
                     int h = CITIZEN->AnimHandle();
                     pRec[9] = CITIZEN->PlayAnimation((int)uVar6 + 0x2c39215 + bias, 1, h);
@@ -1205,7 +1209,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     int h = CITIZEN->AnimHandle();
                     pRec[9] = CITIZEN->PlayAnimation((int)uVar6 + 0x2c3921a + bias, 1, h);
                     pfS = 0.0f;
-                    FUN_00c9af30(pRec[2], &pfS, fDir, &cOut);
+                    GetHotSpotValues((Vector3_s00c9_a080 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
                     if (F32(pRec, 0x18) <= 1.0f || pfS <= fStack_114 || cOut != 0) {
                         int h2 = CITIZEN->AnimHandle();
                         pRec[9] = CITIZEN->PlayAnimation(bias + 0x2c39223, 0, h2);
@@ -1273,7 +1277,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     }
                     cOut = 0;
                     pfS = 0.0f;
-                    FUN_00c9af30(pRec[2], &pfS, fDir, &cOut);
+                    GetHotSpotValues((Vector3_s00c9_a080 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
                     if (cOut != 1) {
                         float a = SUB34->Radius();
                         float b = VCI(float, (char*)pcVar4 + 0x34, 0x38, 3);
@@ -1288,7 +1292,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                 case 0xe: {
                     iv = SUB34->Handle();
                     if (iv == 0 || F32(iv, 0x134) == 0.0f) {
-                        FUN_00da6270(pcVar4, 1);
+                        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                         break;
                     }
@@ -1298,7 +1302,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         fDir[0] = p2[0] - p1[0];
                         fDir[1] = p2[1] - p1[1];
                         fDir[2] = p2[2] - p1[2];
-                        FUN_00449c20(fPnt, fDir);
+                        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)fPnt, (rw::math::fpu::Vector3Template<float, 0> const*)fDir);
                         void* u = VC3(void*, SPATIAL, 0x2c, fPnt, DAT_01572070, DAT_0157206c);
                         CITIZEN->MoveToPointAndFacingAtSpeed(2, u, fPnt, DAT_01572070, DAT_0157206c);
                     }
@@ -1335,11 +1339,11 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                 case 0x11: {
                     if (!CITIZEN->AnimationFinished2(pRec[9]))
                         break;
-                    FUN_00d72720(*(void**)(self + 0xc0), pRec[1]);
+                    SP_ClearCellAtPos((SP::cSPVector3 const*)(*(void**)(self + 0xc0)), pRec[1]);
                     pRec[1] = -1;
                     iv = SUB34->Handle();
                     if (iv == 0) {
-                        FUN_00da6270(pcVar4, 1);
+                        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                     } else {
                         pRec[0] = 0x12;
@@ -1358,7 +1362,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         break;
                     iv = SUB34->Handle();
                     if (iv == 0) {
-                        FUN_00da6270(pcVar4, 1);
+                        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                         break;
                     }
@@ -1404,21 +1408,21 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         ((Tribe*)pfStack_118)->FindSpot(0xd, pRec[8]);
                     cOut = 0;
                     pfS = 0.0f;
-                    FUN_00c9af30(pRec[2], &pfS, fDir, &cOut);
+                    GetHotSpotValues((Vector3_s00c9_a080 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
                     if (cOut != 0) {
-                        FUN_00da6270(pcVar4, 1);
+                        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                         break;
                     }
                     if (!VC0(char, SPATIAL, 0x58)) {
-                        FUN_00da6270(pcVar4, 1);
+                        FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                         break;
                     }
                     if (B8(pRec, 0x28) != 0) {
                         void* lm = FUN_00af13b0(pcVar4, 5, 0);
                         if (((EngLayout*)lm)->LookupB(pcVar4, 5, 0) == 0) {
-                            FUN_00da6270(pcVar4, 1);
+                            FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                             ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                             break;
                         }
@@ -1440,7 +1444,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     }
                     cOut = 0;
                     pfS = 0.0f;
-                    FUN_00c9af30(pRec[2], &pfS, fDir, &cOut);
+                    GetHotSpotValues((Vector3_s00c9_a080 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
                     if (CITIZEN->GetSkill() < DAT_01687a10 || cOut != 0) {
                         pRec[0] = 0xe;
                     } else {

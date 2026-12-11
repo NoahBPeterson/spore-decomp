@@ -13,6 +13,11 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 #pragma warning(disable : 4100)
@@ -29,7 +34,6 @@ namespace SP {
 class IProperty;
 }
 namespace SP {
-bool __cdecl GetPropertyAsKey(IProperty* pProperty, uint32_t keyId, void* pOut); // 0x006a1250
 }
 namespace SP {
 struct tUShortVector {
@@ -273,8 +277,6 @@ void* __cdecl  FUN_01021240();                          // 0x01021240
 void* __fastcall FUN_00bb9b80(void* s);                 // 0x00bb9b80
 void* __cdecl  SP_GetUniverseContext();                 // 0x01021080
 void* __cdecl  FUN_01021260();                          // 0x01021260
-void  __cdecl  AddInfectedAnimalsToHerd(void*, void*, int, uint, uint);  // 0x00fefbb0
-bool  __cdecl  SP_GetPropertyAsKey(void* prop, uint hash, Key* out);     // 0x006a1250
 void  __cdecl  FUN_00feff80(void*, int, int, int, uint, uint, void*);    // 0x00feff80
 void  __fastcall FUN_00c55ca0(void* self);              // 0x00c55ca0
 void* __stdcall SP_EventLog(int, int, int, int, int, int);               // 0x00b3d3e0
@@ -403,7 +405,7 @@ uint32_t __thiscall cSPMissionEradicate::GetDiseaseEffectID()
     uint32_t effectId;
     if (mpMissionKey) {
         tGridPos key = {0, 0, 0};
-        GetPropertyAsKey(mpMissionKey, 0x7a2db2dd, &key);
+        SP::GetPropertyAsKey((SP::cPropertyList const*)mpMissionKey, 0x7a2db2dd, (EA::ResourceMan::Key*)&key);
         effectId = key.mA;
     } else {
         effectId = 0xffffffff;
@@ -645,7 +647,7 @@ void cSPMissionEradicate_s00c4_ef00::ValidateHerds()
   uint political = mPoliticalID;
   void* elem = mVec220.mpBegin[g_1601760.RandomUint32Uniform(mVec220.size())];
   uint disease = GetDiseaseEffectID();
-  AddInfectedAnimalsToHerd(mp16c, elem, total, political, disease);
+  FUN_00fefbb0(mp16c, elem, total, political, disease);
 }
 
 // @ 0x00c4f320
@@ -660,7 +662,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f320()
     k.mA = 0;
     k.mB = 0;
     k.mC = 0;
-    SP_GetPropertyAsKey(mp180, 0x7a2db2dd, &k);
+    SP::GetPropertyAsKey((SP::cPropertyList const*)mp180, 0x7a2db2dd, (EA::ResourceMan::Key*)&k);
     key = k.mA;
   } else {
     key = 0xffffffff;
@@ -686,7 +688,7 @@ char cSPMissionEradicate_s00c4_ef00::FUN_00c4f4e0()
   k.mA = 0;
   k.mB = 0;
   k.mC = 0;
-  if (SP_GetPropertyAsKey(mp180, 0x3eb161a1, &k))
+  if (SP::GetPropertyAsKey((SP::cPropertyList const*)mp180, 0x3eb161a1, (EA::ResourceMan::Key*)&k))
     mMissionType = k.mA;
   if (mp180 != 0) {
     void* prop = 0;
@@ -1199,7 +1201,7 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
     int eff;
     if (mp180) {
         Key key = {0, 0, 0};
-        SP_GetPropertyAsKey(mp180, 0x7a2db2dd, &key);
+        SP::GetPropertyAsKey((SP::cPropertyList const*)mp180, 0x7a2db2dd, (EA::ResourceMan::Key*)&key);
         eff = key.mA;
     } else {
         eff = -1;

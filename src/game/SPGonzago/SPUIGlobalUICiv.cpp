@@ -34,8 +34,6 @@ struct ISortKey {
 // ---- items of slice s00ba9810 end
 
 // ---- items of slice s00baa930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl operator_delete_array(void* p);            // 0x00f47380
-extern "C" void* __cdecl RBTreeIncrement(void* node);               // 0x00921580
 extern "C" void  __cdecl DoNukeSubtree(void* node);                 // 0x009a9600
 #pragma warning(disable: 4100)
 typedef unsigned char  u8;
@@ -155,6 +153,14 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
+#include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct Vector3_s0040_a9c0;
+float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+struct UIWindowInterface;
+void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface*, int, int);  // 0x00808ad0
+struct RBNode;
 char FUN_00acaf80(void*, char const*, void*, void const*);  // 0x00acaf80
 int FUN_00bef920(int);  // 0x00bef920
 void __cdecl FreeBlock(void* p);                        // 0xf47380  operator_delete_array
@@ -366,7 +372,6 @@ public:
     uint8_t mPad00[0x40];       // +0x000
     IGameObject* mpOwner;       // +0x040
 };
-void __cdecl operator_delete(void* pBlock);                             // 0x00f47380
 cGameNounManager* __cdecl NounManager();                                // 0x00b3d300
 IGameObject* __cdecl SaveLoadManager();                                 // 0x00fd9c60
 void* __cdecl cStar_GetSolarSystem(void* pStar);                        // 0x00c8b770
@@ -375,7 +380,6 @@ float __cdecl cStar_GetOrbitRadius(void* pSolarSystem, int32_t nIndex,
 float __cdecl cPlanet_GetOrbitRadius(void* pPlanet, int32_t nIndex,
                                      int32_t nOne);                     // 0x00c84c60
 void __cdecl SetVisible(void* pObject, int32_t nOne);                   // 0x00c70f90
-float __cdecl VectorLength(const Vector3* pVector);                     // 0x0040ae50
 uint32_t __cdecl RandomUint32Uniform(uint32_t nRange);                  // 0x00a68fb0
 void* __cdecl AddRefObject(void* pObject);                              // 0x00801920
 void* __cdecl FUN_006b42e0(void* pObject);                              // 0x006b42e0
@@ -574,14 +578,12 @@ struct cSPUIGlobalUI_s00e0_43c0 {
     cSPUILayout*  mpLayout;                                   // +0x08
     void*         FindWindowByID(int id);                     // 0x00e012b0
 };
-void __cdecl SPUIHelpers_SetWindowSPMaterial(void* window, int material, int flags); // 0x00808ad0
 void __cdecl SPUIHelpers_SetTooltipText(void* window, const char* text);             // 0x00806de0
 void* __cdecl SPUIHelpers_ConstructLayout(void* mem);                                // 0x00810000
 void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, void* e);             // 0x00571db0
 void* __cdecl AppAllocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                               // 0x00f473a0
 void* __cdecl MessageServer();                                                       // 0x0067dcc0
-void* __cdecl NounManagerInstance();                                                 // 0x00b3d300
 int   __cdecl GameTime();                                                            // 0x011e0810
 void* __cdecl GetActivePlanet();                                                     // 0x01021260
 int   __cdecl ProgressLookup(int value);                                             // 0x00b6f0c0
@@ -652,7 +654,6 @@ struct cSPUIGlobalUICiv_s00e0_43c0 : cSPUIGlobalUI_s00e0_43c0 {
 
 // ---- items of slice s00e052d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
-void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct SimpleVectorU32 {
     uint32_t* mpBegin;      // +0x00
     uint32_t* mpEnd;        // +0x04
@@ -662,7 +663,7 @@ struct SimpleVectorU32 {
 void FUN_00555e80(uint32_t nModel, SimpleVectorU32* pOut);   // 0x00555e80
 void FreeSimpleVector(SimpleVectorU32* pVector) {
     if (pVector->mpBegin && ((int32_t*)pVector->mpBegin)[-1] != 0)
-        EASTL_allocator_deallocate(pVector->mpBegin);
+        operator delete[](pVector->mpBegin);
 }
 class cCivilization_s00e0_52d0;
 class cVehicle;
@@ -724,12 +725,10 @@ public:
     sCivilizationList* GetCivilizationList();     // 0x00b25ca0 ret 0
     cTerrainEditor* GetCurrentTerrainSphere();    // 0x00f67d90 ret 0
 };
-cGameNounManager_s00e0_52d0* NounManager_s00e0_52d0();   // 0x00b3d300
 struct sGameTime {
     uint8_t mnPad00[0x48];      // +0x00
     uint8_t mbPaused;           // +0x48
 };
-sGameTime* GameTimeManager();   // 0x00b3d380
 class cCommScreen {
 public:
     bool IsActive();            // 0x00ae9390 ret 0
@@ -863,7 +862,6 @@ struct cCivIndexMap {
     uint32_t mnSize;                // +0x14
     void find(const uint32_t& key, sCivIndexNode** ppResult);   // 0x00e5c780 ret 8
 };
-sCivIndexNode* RBTreeIncrement_s00e0_52d0(sCivIndexNode* pNode);                 // 0x00921580
 void RBTreeErase(sCivIndexNode* pAnchor, sCivIndexNode* pNode);       // 0x00921880
 class cMessage {
 public:
@@ -997,7 +995,6 @@ public:
     cCivilization_s00e0_6220* GetPlayerCivilization();      // 0x00b25fb0
     cCivilizationList* GetCivilizationList();    // 0x00b25ca0
 };
-cGameNounManager_s00e0_6220* __cdecl NounManager_s00e0_6220();         // 0x00b3d300
 class cCommManager {
 public:
     bool IsActive();                             // 0x00ae9390
@@ -1519,11 +1516,11 @@ u8 FUN_00bab380(char* self, int arg1, int* list)
     }
     wstr_Ctor(&tmpB, &tmpA);
     if ((flag & 2) && (((int)((tmpA.mpEnd - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
         flag &= ~2;
     }
     if ((flag & 1) && (((int)((tmpA.mpCap - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
     }
 
     const wchar_t* name = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
@@ -1541,7 +1538,7 @@ u8 FUN_00bab380(char* self, int arg1, int* list)
     const wchar_t* name2 = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
     w->End(name2);
     if (((int)((tmpB.mpCap - tmpB.mpBegin) & 0xfffffffeu)) > 2 && tmpB.mpBegin != 0) {
-        operator_delete_array((void*)tmpB.mpBegin);
+        operator delete[]((void*)tmpB.mpBegin);
     }
     return ok;
 }
@@ -1569,11 +1566,11 @@ u8 FUN_00bab4d0(char* self, int arg1, int* list)
     }
     wstr_Ctor(&tmpB, &tmpA);
     if ((flag & 2) && (((int)((tmpA.mpEnd - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
         flag &= ~2;
     }
     if ((flag & 1) && (((int)((tmpA.mpCap - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
     }
 
     const wchar_t* name = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
@@ -1591,7 +1588,7 @@ u8 FUN_00bab4d0(char* self, int arg1, int* list)
     const wchar_t* name2 = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
     w->End(name2);
     if (((int)((tmpB.mpCap - tmpB.mpBegin) & 0xfffffffeu)) > 2 && tmpB.mpBegin != 0) {
-        operator_delete_array((void*)tmpB.mpBegin);
+        operator delete[]((void*)tmpB.mpBegin);
     }
     return ok;
 }
@@ -1656,11 +1653,11 @@ u8 FUN_00bab740(char* self, int* tree)
     }
     wstr_Ctor(&tmpB, &tmpA);
     if ((flag & 2) && (((int)((tmpA.mpEnd - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
         flag &= ~2;
     }
     if ((flag & 1) && (((int)((tmpA.mpCap - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
     }
 
     const wchar_t* name = (tmpB.mpBegin == tmpB.mpEnd) ? L"map" : (const wchar_t*)tmpB.mpBegin;
@@ -1675,14 +1672,14 @@ u8 FUN_00bab740(char* self, int* tree)
                 u8 r = FUN_00ba99f0((void*)self, 0, (char*)node + 0x14, (void*)L"uint32_t");
                 ok = r ? 1 : 0;
             }
-            node = RBTreeIncrement(node);
+            node = RBTreeIncrement((RBNode*)node);
         } while (node != anchor);
     }
 
     const wchar_t* name2 = (tmpB.mpBegin == tmpB.mpEnd) ? L"map" : (const wchar_t*)tmpB.mpBegin;
     w->End(name2);
     if (((int)((tmpB.mpCap - tmpB.mpBegin) & 0xfffffffeu)) > 2 && tmpB.mpBegin != 0) {
-        operator_delete_array((void*)tmpB.mpBegin);
+        operator delete[]((void*)tmpB.mpBegin);
     }
     return ok;
 }
@@ -1833,7 +1830,7 @@ void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
 
     RBTree* tree = FUN_006b42e0();
     void* head = (char*)tree + 4;
-    for (void* n = *(void**)((char*)tree + 8); n != head; n = RBTreeIncrement(n)) {
+    for (void* n = *(void**)((char*)tree + 8); n != head; n = RBTreeIncrement((RBNode*)n)) {
         uint32_t id = *(uint32_t*)((char*)n + 0x1c);
         uint32_t h = ((Species*)id)->FUN_00b8f860();
         if (h == 0x29c388a) vX.push_back((int)id);
@@ -1972,11 +1969,11 @@ void cStarManager::EraseFeedback(void* pEvent)
     MapIterator it = mFeedback.Find(nKey);
     if (it.mpNode != mFeedback.mTree.mpAnchor) {
         --mFeedback.mTree.mnSize;
-        RBTreeIncrement(it.mpNode);
+        RBTreeIncrement((RBNode*)it.mpNode);
         RBTreeErase(it.mpNode, mFeedback.mTree.mpAnchor);
         if (it.mpNode->mpValue != nullptr)
             it.mpNode->mpValue->Release();
-        operator_delete(it.mpNode);
+        operator delete[](it.mpNode);
     }
 }
 
@@ -2121,7 +2118,7 @@ void cStarManager::UpdateVisibility(void* pStar, void* pPlanet, float fNear, flo
         IGameObject* pObject = (IGameObject*)AddRefObject(pStar);
         fOuter = cPlanet_GetOrbitRadius(pObject, 1, 1);
         fInner = cPlanet_GetOrbitRadius(pObject, 2, 1);
-        float fLength = VectorLength(pOffset != nullptr ? pOffset : &mOffset);
+        float fLength = VectorLength((Vector3_s0040_a9c0 const*)(pOffset != nullptr ? pOffset : &mOffset));
         if (fLength < fOuter) {
             mbVisible = true;
             if (mOffset.x > 0.0f)
@@ -2451,16 +2448,16 @@ void __stdcall FlashCivCommButton(int unused1, void* window, int unused3)
         WGetInt(window, 0x8ed27e7a);
     void* child = ((void* (__thiscall*)(void*))(*(void***)window)[0x13])(window);
     if (child == 0) {
-        SPUIHelpers_SetWindowSPMaterial(window, (int)L"ui_material_blink -color (2,2,2)", 0);
+        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)window, (int)L"ui_material_blink -color (2,2,2)", 0);
     } else if (WGetInt(child, 0x5234b49) == 0) {
-        SPUIHelpers_SetWindowSPMaterial(window, (int)L"ui_material_blink -color (2,2,2)", 0);
+        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)window, (int)L"ui_material_blink -color (2,2,2)", 0);
     }
 }
 
 // @ 0x00e04aa0
 void cSPUIGlobalUICiv_s00e0_43c0::OnPlayerCivChanged()
 {
-    void* civ = ((void* (__thiscall*)(void*))0x00b25fb0)(NounManagerInstance());
+    void* civ = ((void* (__thiscall*)(void*))0x00b25fb0)(SP::NounManager());
     if (civ == 0)
         return;
 
@@ -2568,9 +2565,9 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int unused, int index)
         int c1 = (int)WGetInt(child1, 0x8ed27e7a);
         int c2 = (int)WGetInt(child2, 0x8ed27e7a);
         WSetProp((void*)c1, 8, 0);
-        SPUIHelpers_SetWindowSPMaterial(WGetWindow((void*)c1), 0x13f9c70, 0);
+        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)(WGetWindow((void*)c1)), 0x13f9c70, 0);
         WSetProp((void*)c2, 8, 0);
-        SPUIHelpers_SetWindowSPMaterial(WGetWindow((void*)c2), 0x13f9c70, 0);
+        SPUIHelpers_SetWindowSPMaterial((UIWindowInterface*)(WGetWindow((void*)c2)), 0x13f9c70, 0);
         entry->mbVisible = 0;
     }
 
@@ -2734,14 +2731,14 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
             pObject->Release();
         }
         --mCivToIndex.mnSize;
-        RBTreeIncrement_s00e0_52d0(pNode);
+        RBTreeIncrement((RBNode*)pNode);
         RBTreeErase(pAnchor, pNode);
-        EASTL_allocator_deallocate(pNode);
+        operator delete[](pNode);
     }
 
     bool bHasOther = false;
-    cCivilization_s00e0_52d0* pPlayer = NounManager_s00e0_52d0()->GetPlayerCivilization();
-    sCivilizationList* pCivs = NounManager_s00e0_52d0()->GetCivilizationList();
+    cCivilization_s00e0_52d0* pPlayer = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetPlayerCivilization();
+    sCivilizationList* pCivs = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetCivilizationList();
     cCivilization_s00e0_52d0** it = pCivs->mpBegin;
     while (it != pCivs->mpEnd && !bHasOther) {
         cCivilization_s00e0_52d0* pIter = *it;
@@ -2757,7 +2754,7 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
 int32_t GetSuperweaponKind(uint32_t nButtonId)
 {
     int32_t nKind = -1;
-    cCivilization_s00e0_52d0* pPlayer = NounManager_s00e0_52d0()->GetPlayerCivilization();
+    cCivilization_s00e0_52d0* pPlayer = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetPlayerCivilization();
     if (!pPlayer)
         return nKind;
     if (nButtonId == 0x5a55b40) {
@@ -2768,7 +2765,7 @@ int32_t GetSuperweaponKind(uint32_t nButtonId)
         }
     } else {
         SimpleVectorU32 models = {0, 0, 0};
-        cTerrainEditor* pTerrain = NounManager_s00e0_52d0()->GetCurrentTerrainSphere();
+        cTerrainEditor* pTerrain = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetCurrentTerrainSphere();
         if (pTerrain) {
             FUN_00555e80(pTerrain->mnModel0, &models);
             FUN_00555e80(pTerrain->mnModel1, &models);
@@ -2813,7 +2810,7 @@ void cSPUIGlobalUICiv::SuperweaponClick(uint32_t nButtonId)
 bool __stdcall DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
 {
     uint32_t nButtonId = pButton->GetID();
-    cCivilization_s00e0_52d0* pPlayer = NounManager_s00e0_52d0()->GetPlayerCivilization();
+    cCivilization_s00e0_52d0* pPlayer = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetPlayerCivilization();
     if (!pPlayer)
         return false;
     int32_t nKind = GetSuperweaponKind(nButtonId);
@@ -2982,7 +2979,7 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
         case 0x4655fd6:
         case 0x4655fd7:
         case 0x4655fd8:
-            if (!(GameTimeManager()->mbPaused & 1)) {
+            if (!(((sGameTime*)SP::GameTimeManager())->mbPaused & 1)) {
                 mButtons[nCommand - 0x4655fd5].mpObject->FireSelectedCommEvent();
                 bResult = true;
             }
@@ -3016,7 +3013,7 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
 // @ 0x00e060c0
 void cSPUIGlobalUICiv::SyncSuperweaponButton(uint32_t nWindowId, int32_t* pnState, int32_t nIndex)
 {
-    cCivilization_s00e0_52d0* pPlayer = NounManager_s00e0_52d0()->GetPlayerCivilization();
+    cCivilization_s00e0_52d0* pPlayer = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetPlayerCivilization();
     if (!pPlayer)
         return;
     cUIWindow* pWindow = FindWindowByID(nWindowId);
@@ -3078,7 +3075,7 @@ void cSPUIGlobalUICiv_s00e0_6220::Update(int32_t nDelta)
 
     RefreshCommRelPanels();
 
-    cCivilization_s00e0_6220* pCiv = NounManager_s00e0_6220()->GetPlayerCivilization();
+    cCivilization_s00e0_6220* pCiv = ((cGameNounManager_s00e0_6220*)SP::NounManager())->GetPlayerCivilization();
     if (pCiv != nullptr) {
         int32_t nTurn = pCiv->GetTurn();
         SetCommRelProgress(kProgressCurrentA, kProgressCurrentB, kProgressCurrentC,
@@ -3091,7 +3088,7 @@ void cSPUIGlobalUICiv_s00e0_6220::Update(int32_t nDelta)
 // @ 0x00e063d0
 void cSPUIGlobalUICiv_s00e0_6220::SetCommScreenVisibility(cCivilization_s00e0_6220* pCiv, bool bOn)
 {
-    if (pCiv == NounManager_s00e0_6220()->GetPlayerCivilization())
+    if (pCiv == ((cGameNounManager_s00e0_6220*)SP::NounManager())->GetPlayerCivilization())
         return;
     if (mCivToIndex.Find(pCiv).mpNode == &mCivToIndex.m_stHeader)
         return;
@@ -3156,7 +3153,7 @@ void cSPUIGlobalUICiv_s00e0_6220::HandleMessage(uint32_t nMessage, void* pData)
 void cSPUIGlobalUICiv_s00e0_6220::InitCommRelPanels()
 {
     bool bAny = false;
-    cCivilizationList* pList = NounManager_s00e0_6220()->GetCivilizationList();
+    cCivilizationList* pList = ((cGameNounManager_s00e0_6220*)SP::NounManager())->GetCivilizationList();
     cCivilization_s00e0_6220** pCiv = pList->m_pBegin;
     cCivilization_s00e0_6220** pCivEnd = pList->m_pEnd;
     if (pCiv != pCivEnd) {

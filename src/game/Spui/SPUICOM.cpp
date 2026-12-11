@@ -13,10 +13,11 @@ extern char g_154344c[], g_1543450[], g_1543454[], g_1543458[], g_154345c[];
 extern char g_1543460[], g_1543464[], g_1543468[], g_154346c[], g_1543470[];
 #include <new>
 #include <intrin.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __stdcall f_9512c0();
-void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
 void* __cdecl f_883860();                     // EA::Messaging::GetServer
 void* __cdecl f_920090();                     // messaging registration
 struct IFactoryObj {
@@ -81,7 +82,7 @@ void* __stdcall f_8008b0(int unused, void* alloc)
 {
   if (!alloc)
     alloc = f_9512c0();
-  cSPUIFrameSequencer* p = (cSPUIFrameSequencer*)f_9512d0(0x60, 4, "UTFWin/cSPUIFrameSequencer", alloc);
+  cSPUIFrameSequencer* p = (cSPUIFrameSequencer*)AllocAligned(0x60, 4, "UTFWin/cSPUIFrameSequencer", (EA::Allocator::ICoreAllocator*)alloc);
   if (p) {
     p = new (p) cSPUIFrameSequencer();
     if (p)

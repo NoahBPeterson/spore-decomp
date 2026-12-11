@@ -8,6 +8,7 @@
 #include "EA/Audio/Sound.h"
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
+#include "SP/Accessor.h"
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 
 // ---- items of slice s00a40cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -41,7 +42,6 @@ namespace EditorUtils {
 }
 }
 void  SetGlobalProperty(int key, float value);
-int*  AudioSystem();                                              // 0x0067cb00
 namespace EA {
 namespace Audio {
 int* GetSystemAT();                                              // 0x00a206f0
@@ -214,7 +214,7 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetSpeakerMode(unsigned mode)
         v.SetUInt(&mode);
         p->SetProperty(0x49D4C74D, &v);
         if (v.mFlags & 4) v.Destruct(0);
-        int* sys = AudioSystem();
+        int* sys = (int*)SP::AudioSystem();
         if (sys) ((void(**)(int*))(*((int**)sys)))[3]((int*)sys);
     }
 }

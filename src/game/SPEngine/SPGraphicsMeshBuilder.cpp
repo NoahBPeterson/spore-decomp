@@ -20,6 +20,8 @@ using SP::cMDBoneTransform;
 #include "SP/cMDFormatEntry.h"
 using SP::cMDFormatEntry;
 #include "SP/cMDPrimitive.h"
+struct Elem50;
+Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
 using SP::cMDPrimitive;
 
 // ---- items of slice s00714f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -851,13 +853,12 @@ struct V5View_mb {
     }
 };
 struct T80_mb { uint32_t w[20]; };
-void* __cdecl CopyRange_00717ad0(void* first, void* last, void* dest);
 struct V6View_mb {
     T80_mb* mpBegin; T80_mb* mpEnd; T80_mb* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
     void DestroyRange(void* first, void* last);   // 0x00714b40
     void erase(T80_mb* first, T80_mb* last)
     {
-        T80_mb* d = (T80_mb*)CopyRange_00717ad0(last, mpEnd, first);
+        T80_mb* d = (T80_mb*)copyFwd50((Elem50*)last, (Elem50*)mpEnd, (Elem50*)first);
         DestroyRange(d, mpEnd);
         mpEnd -= (last - first);
     }

@@ -12,15 +12,16 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_eastlTag[];
 
 // ---- items of slice s00836910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 const wchar_t* gDataUriPrefix = L"data:";   // 0x01548788
-void* __cdecl operator_new6(uint32_t, const void*, int, int, const char*, int);
 void  __cdecl operator_delete__(void*);                                    // 0x00f47380
 void  __cdecl VectorBool_DoInsertValue(void*, const void*, uint32_t);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 void  __cdecl memmove_1(void*, const void*, uint32_t);                     // 0x013cc480 msvcr90!memmove
 void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 void  __cdecl EncodeBase64String(const void* src, void* dst);              // 0x00941a10
@@ -33,7 +34,7 @@ struct RawFixed {
     uint8_t* mBuffer;     // +0x10
 
     void Init(const RawFixed& other);                 // 0x00836850
-    void Assign(const void* first, const void* last); // 0x00836910
+    RawFixed& Assign(const void* first, const void* last); // 0x00836910
     void AppendRange(const void* first, const void* last); // 0x0045f430
     void AppendWide(const void* first, const void* last);  // 0x0042f9d0 (WideFixedBuf::append)
     void AssignStr(const wchar_t* first, const wchar_t* last); // 0x00672750
@@ -370,7 +371,7 @@ int UShortVec::ReverseFind(uint16_t c, uint32_t position)
 void BoolVec::ReserveBuffer(uint32_t n)
 {
     if (n > 1) {
-        uint8_t* m = (uint8_t*)operator_new6(n, g_eastlTag, 0, 0,
+        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_eastlTag, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         mpBegin = m;
@@ -435,22 +436,24 @@ BoolVec* BoolVec::Init(const BoolVec& other)
 }
 
 // @ 0x00836910
-void RawFixed::Assign(const void* first, const void* last)
+RawFixed& RawFixed::Assign(const void* first, const void* last)
 {
-    uint8_t* begin = mBegin;
-    uint8_t* end = mEnd;
-    uint32_t size = (uint32_t)((const uint8_t*)last - (const uint8_t*)first);
-    if ((uint32_t)(end - begin) < size) {
-        VectorBool_DoInsertValue(begin, first, (uint32_t)(end - begin));
-        AppendRange((const uint8_t*)first + (mEnd - mBegin), last);
-    } else {
-        VectorBool_DoInsertValue(begin, first, size);
+    const uint8_t* const lastByte = (const uint8_t*)last;
+    uint32_t size = (uint32_t)(lastByte - (const uint8_t*)first);
+    if (size <= (uint32_t)(mEnd - mBegin)) {
+        VectorBool_DoInsertValue(mBegin, first, size);
+        uint8_t* begin = mBegin;
+        uint8_t* end = mEnd;
         uint8_t* newEnd = begin + size;
         if (newEnd != end) {
-            memmove_1(newEnd, end, 1);
+            memmove(newEnd, end, (mEnd - end) + 1);
             mEnd += (int)(newEnd - end);
         }
+    } else {
+        VectorBool_DoInsertValue(mBegin, first, (uint32_t)(mEnd - mBegin));
+        AppendRange((const uint8_t*)first + (mEnd - mBegin), last);
     }
+    return *this;
 }
 
 // @ 0x00836990
@@ -583,7 +586,7 @@ void cDataURI::init(const wchar_t* p)
 void RawFixed::Reserve(uint32_t n)
 {
     if (n != 0xffffffffu && n > (uint32_t)(mEnd - mBegin)) {
-        uint8_t* m = (uint8_t*)operator_new6(n, g_eastlTag, 0, 0,
+        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_eastlTag, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         uint32_t size = (uint32_t)(mEnd - mBegin);
@@ -797,7 +800,7 @@ bool cDataURI_s0083_7820::GetStream(void** out)
     }
 
     MemoryStream* stream = 0;
-    void* mem = operator_new6(0x24, (const void*)0x141b14c, 0, 0, 0, 0);
+    void* mem = operator new[](0x24, (char const*)0x141b14c, 0, 0, 0, 0);
     if (mem) {
         stream = ((MemoryStream*)mem)->Construct(0, 0, (const char*)0x13ebacc);
         if (stream) stream->AddRef();

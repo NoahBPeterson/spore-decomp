@@ -18,6 +18,9 @@
 #include "SP/cEditorResource.h"
 #include <intrin.h>
 #include <xmmintrin.h>
+#include "SP/Accessor.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s005a5ec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -191,7 +194,6 @@ virtual void p9();
 virtual void p10();
     virtual bool GetPropertyList(uint32_t id, uint32_t group, cPropertyList** out);  // slot 11 (+0x2C)
 };
-PropertyManager* __cdecl GetPropertyManager();             // 0x0067DE30
 class cSPColorSwatch;
 typedef eastl::sp_vector<cSPColorRGB_s005a_5ec0> ColorVector;
 struct SwatchRefVector {                       // vector<EA::AutoRefCount<cSPColorSwatch>, sp_vector_allocator>
@@ -656,7 +658,6 @@ IWindow_s005a_51c0* CreateImageWindow(const Key3& image, Pt2 pos, IWindow_s005a_
 struct cPropertyList_s005a_51c0;
 bool GetPropertyAsKeyInstance(const cPropertyList_s005a_51c0* list, uint32_t id, uint32_t* out);   // 0x006a12a0 (cdecl)
 void* __cdecl FUN_009512c0();
-void* __cdecl FUN_009512d0(unsigned size, unsigned align, const char* name, void* alloc);
 struct WindowRaw { WindowRaw* Ctor(); };            // 0x00962a10 EA::UTFWin::Window::Window
 struct LayoutMgr { IWindow_s005a_51c0* GetWorldMainWindow(unsigned id); };   // 0x00810620
 LayoutMgr* GetLayoutManager();   // 0x00805070
@@ -1210,7 +1211,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
     }
 
     WindowRaw* wr = 0;
-    void* mem = FUN_009512d0(0x20c, 4, "UI/Window", FUN_009512c0());
+    void* mem = AllocAligned(0x20c, 4, "UI/Window", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
     IWindow_s005a_51c0* root = 0;
     if (mem) {
         wr = ((WindowRaw*)mem)->Ctor();
@@ -1261,7 +1262,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
                 SetExpansionArea(false);
                 InflateEffect* inflate = 0;
                 {
-                    void* m = FUN_009512d0(0xb8, 8, "UI/InflateEffect", FUN_009512c0());
+                    void* m = AllocAligned(0xb8, 8, "UI/InflateEffect", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
                     if (m) inflate = ((InflateEffect*)m)->Ctor();
                 }
                 if (inflate) {
@@ -1275,7 +1276,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
                 }
                 FadeEffect* fade = 0;
                 {
-                    void* m = FUN_009512d0(0x60, 8, "UI/FadeEffect", FUN_009512c0());
+                    void* m = AllocAligned(0x60, 8, "UI/FadeEffect", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
                     if (m) fade = ((FadeEffect*)m)->Ctor();
                 }
                 if (fade) {
@@ -1380,7 +1381,7 @@ bool cSPEditorColorPicker::Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, 
     mUserData = userData;
     mWinRoot = winRoot;
     mSelectedSwatch = 0;
-    PropertyManager* pm = GetPropertyManager();
+    PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
     mColorPickerConfig = 0;
     pm->GetPropertyList(configId, 0x97097e36, &mColorPickerConfig.mpObject);
 

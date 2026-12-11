@@ -16,6 +16,7 @@
 #include "SP/cString.h"
 #include <string.h>
 #include <intrin.h>
+#include "SP/Accessor.h"
 
 // ---- items of slice s005fe1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
@@ -127,7 +128,6 @@ class cPropertyManager_s005f_e1d0 {
 };
 }
 namespace SP {
-cPropertyManager_s005f_e1d0* PropertyManager();  // 0x0067de30
 }
 namespace SP {
 bool GetPropertyAsKey(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut);                  // 0x006a1250
@@ -179,7 +179,7 @@ void cSPUICredits_s005f_e1d0::LoadNamesFromProp()
 {
   mCreditNamesProperties.Reset();
   mCreditNames = 0;
-  cPropertyManager_s005f_e1d0* pm = PropertyManager();
+  cPropertyManager_s005f_e1d0* pm = (cPropertyManager_s005f_e1d0*)SP::PropertyManager();
   mCreditNamesProperties.Reset();
   pm->GetPropertyList(mPropertyID, 0x9a76ea1a, mCreditNamesProperties);
   GetPropertyUInt32(mCreditNamesProperties, 0x77384c4, mScrollSpeed);

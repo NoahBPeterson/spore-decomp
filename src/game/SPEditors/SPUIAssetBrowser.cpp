@@ -37,6 +37,35 @@ extern "C" char g_13ff800[];
 #include "EA/UTFWin/IModalWindowCallback.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+struct Ent20;
+Ent20* UninitCopy(Ent20*, Ent20*, Ent20*);  // 0x00645450
+struct cSPUIAssetBrowserLaunch;
+void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+void* SP_UpdateSaveAreas(void*);  // 0x006b22a0
+namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+bool FUN_006ad010(char*);  // 0x006ad010
+struct Elem;
+void __stdcall FUN_00645ff0(Elem*, Elem*);  // 0x00645ff0
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
+namespace SP { class cString; }
+namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+struct Vec34;
+void FUN_00661900(unsigned int, Vec34*);  // 0x00661900
+struct RCObj;
+void MakeLaunchData(char, RCObj**);  // 0x006447c0
+struct ResourceKey;
+bool GetCreatorType(ResourceKey const*);  // 0x00641900
+namespace SP { namespace Editor { struct cEditorLaunchData_s005a_8d20; } }
+namespace SP { namespace Editor { bool Launch(SP::Editor::cEditorLaunchData_s005a_8d20*); } }  // 0x005a9200
+struct UIWindowInterface;
+struct WindowAreaVec4;
+WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4*, UIWindowInterface*);  // 0x00805fe0
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 void UpdateMouseFocus(int);  // 0x00804f50
 namespace SP { class cSPEditorEffects; }
 namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
@@ -97,7 +126,6 @@ virtual void v7();
 virtual void v8();
     virtual void Register(void* listener, uint32_t id);
 };
-MsgServer* MessageServer_s0064_4b90();
 #define VSLOT(o, byteoff) ((*(void***)(o))[(byteoff) / 4])
 typedef int   (__thiscall *Fn_i0)(void*);
 typedef void* (__thiscall *Fn_p2)(void*, uint32_t, uint32_t);
@@ -276,7 +304,6 @@ virtual void s30();
 virtual void s31();
     virtual void SetText(const short* t);
 };
-void GetPropertyAsText(void* list, uint32_t id, cString* out);   // SP::GetPropertyAsText (0x6a1360)
 namespace __equiv_ann1 {
 struct SubA {
     void Fn_e720();   // 0x0065e720 (equiv t1)
@@ -306,7 +333,6 @@ struct Elem {
     cRefB*      q;      // +0x10
 };
 struct cAssetBrowser2 { int FUN_00645cc0(); };   // 0x00645CC0
-cAssetBrowser2* GetAssetBrowser2();              // 0x00401030
 struct IAuthMgr {
     virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4();
     virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8();
@@ -344,7 +370,6 @@ struct cSPUIAssetBrowser {
 // ---- items of slice s00645620 end
 
 // ---- items of slice s00646370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl uninit_copy14(void* first, void* last, void* dest);    // 0x00645450
 extern "C" void* __cdecl uninit_destroy14(void* first, void* last, void* dest); // 0x006454c0
 extern wchar_t gEmptyString16[];                       // 0x01667bac
 inline void FreeChecked(void* p) {
@@ -526,9 +551,6 @@ struct MessageServer {                                 // object returned by SP:
     virtual void PostMessage(uint32_t id, const Key* data, int arg);    // +0x14
 };
 MessageServer* __cdecl GetMessageServer();             // 0x0067dcc0
-Database* __cdecl GetSaveArea(uint32_t id);            // 0x006b1f90 (SP::GetSaveArea)
-void __cdecl MarkResourceDirty(ResObj* r);             // 0x006ad010
-bool __cdecl SetAssetData(uint32_t typeID, bool flag); // 0x004bbe20 (SP::cSPAssetDataList::SetAssetData)
 int  __cdecl GetModelCategory(const Key* key);         // 0x00552300
 int  __cdecl FindModelPart(const Key* key, uint32_t hash);   // 0x00556140
 void __cdecl SummarizeVehiclePart(Key* newKey, int part);    // 0x00555f70 (SP::cVehicleModelSummarizer)
@@ -761,7 +783,6 @@ struct IApp {
     S(0) S(1) S(2) S(3) S(4) S(5) S(6) S(7) S(8) S(9) S(10) S(11) S(12) S(13)
     virtual int GetMode();                                                // slot 14 (+0x38)
 };
-IApp* __cdecl GetApp();                                                   // 0x67dd10
 int __cdecl FUN_00552300(void* key);
 struct IBanObj {
     S(0) S(1) S(2) S(3) S(4) S(5) S(6) S(7) S(8) S(9) S(10) S(11) S(12) S(13) S(14) S(15)
@@ -832,7 +853,6 @@ struct FeedList {
     FeedCategory* FindCategory(uint32_t id);                              // 0x662a40
     void FUN_00662ad0();
 };
-bool __cdecl GetPropertyAsKeyInstance(IPropList* props, uint32_t id, uint32_t* out);   // 0x6a12a0
 void __cdecl GetPropertyKeyArray(IPropList* props, uint32_t id, int* count, Key_s0064_acd0** arr); // 0x6a0ae0
 struct GridInner {
     void FUN_00661380(void* outVec);                                      // 0x661380
@@ -849,7 +869,6 @@ struct AssetGrid {
     void FilterEntries();                                                 // 0x64e5b0
     bool Layout(Key_s0064_acd0* key, uint8_t b30, int one, uint32_t f38);            // 0x655840
 };
-bool __cdecl SetAssetData(uint32_t id, int one);                          // 0x4bbe20
 struct AssetList { Key_s0064_acd0* begin; Key_s0064_acd0* end; Key_s0064_acd0* cap; };
 struct FeedItem {
     uint8_t pad[0x178];
@@ -889,7 +908,6 @@ struct LaunchData : IRef2 {
     LaunchDataRef f98;
     LaunchData();                                                         // 0x5a9080
 };
-void __cdecl EditorLaunch(LaunchData* d);                                 // 0x5a9200
 void __cdecl EditorLaunchEx(uint32_t id, Key_s0064_acd0* k, uint32_t a, uint32_t b, Key4 v, bool flag); // 0x5a94d0
 struct IHandlerObj {
     S(0) S(1)
@@ -991,13 +1009,11 @@ struct ABSingleton {
     uint32_t FUN_00645cc0();
     uint32_t FUN_00645bf0();
 };
-ABSingleton* __cdecl GetAssetBrowser();                                   // 0x401030
 struct BanVector {
     void ClearAssetViews();                                               // 0x648aa0
     VecIter* Insert_00648ce0(const Key_s0064_acd0* key);                             // 0x648ce0 (ret 4; the holder argument stays pushed for Finish)
 };
 void __cdecl LaunchSporeGuide(uint32_t id);                               // 0x0064aba0
-void __cdecl GetEditorSettings(bool flag, LaunchData** out);              // 0x6447c0
 struct GameRoot { uint8_t pad[0x3c]; struct { uint8_t pad[0x118]; uint32_t f118; }* sub; };
 extern GameRoot* g15fd918;
 static inline void FreeStr(WString& s) {
@@ -1023,7 +1039,6 @@ struct LaunchParams {
     uint32_t f38;
     uint32_t f3c, f40, f44;
 };
-extern "C" void __cdecl AdvancedLaunch(LaunchParams* p);   // 0x0064a990
 struct AssetEntry {
     char pad[0x10];
     void* mpObject;
@@ -1353,14 +1368,12 @@ struct cSPUIAssetBrowser_s0064_70b0 {
     void __thiscall SetLargeCardVisibililty(bool visible, const float* rect, bool immediate);  // 0x006478c0 (cSPUIAssetBrowser::SetLargeCardVisibililty)
     IAssetViewS* __thiscall GetSelectedAsset();    // 0x645300
 };
-cSPUIAssetBrowser_s0064_70b0* __cdecl AssetBrowser_s0064_70b0();         // SP::AssetBrowser (0x401030)
 IMessageServer_s0064_70b0* __cdecl MessageServer();           // SP::MessageServer (0x67dcc0)
 IAudioSystem* __cdecl GetSystemAT();               // EA::Audio::GetSystemAT (0xa206f0)
 float __stdcall GetElapsedSeconds(float duration, int zero);                     // SPUIHelpers::GetElapsedSeconds (0x805080)
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindowS* win, float x, float y, float dur);   // 0x7f80d0
 AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindowS* win, int alpha, float dur);        // 0x7f8290
 AnimTarget* __cdecl CreateScaleTarget(AnimTarget* out, IWindowS* win, float scale, float dur);           // 0x7f81d0
-void __cdecl SetWindowAlpha(IWindowS* win, float a);                                                     // 0x804fc0
 void __cdecl SetScale(IWindowS* win, float sx, float sy);                                                // UI::cWindowTransform::SetScale (0x808190)
 #define ASSIGN(k) { \
         key = (k); \
@@ -1536,7 +1549,6 @@ struct KeyVec_s0064_8d90 {
 };
 Elem_s0064_8d90* __cdecl ListInsertPos(Elem_s0064_8d90* first, Elem_s0064_8d90* last, Key3_s0064_8d90* key, uint8_t flag); // 0x00646030
 Elem_s0064_8d90* __cdecl ListCopy(Elem_s0064_8d90* first, Elem_s0064_8d90* last, Elem_s0064_8d90* dst);           // 0x00646140
-void  __stdcall ListDestroy(Elem_s0064_8d90* first, Elem_s0064_8d90* last);                   // 0x00645ff0
 struct AssetVerbParams_s0064_8d90 {   // the Params the asset verbs panel is updated with
   AssetVerbParams_s0064_8d90();                      // 0x006563c0 (ret 0)
   uint32_t f0;
@@ -1548,7 +1560,6 @@ struct AssetVerbPanel_s0064_8d90 {
   void UpdateItem_006571e0(bool show, const AssetVerbParams_s0064_8d90* p, void* item);              // 0x006571e0 (ret 12)
   void UpdateItems_00656c70(bool show, const AssetVerbParams_s0064_8d90* p, KeyVec_s0064_8d90* keys); // 0x00656c70 (ret 12)
 };
-float* __cdecl ComputeWindowScreenRect_00805fe0(float* out, void* window);   // 0x00805fe0
 struct FilterMsg {
   uint32_t  pad0[3];
   IViewRef* mpView;  // +0x0c
@@ -1902,16 +1913,10 @@ IMessageServer_s0064_c8e0* MessageServer_s0064_c8e0();                          
 IRenderView* RenderView();                                       // 0x0067dd40
 cCaptureJob* CaptureJob();                                       // 0x0067dda0
 ICameraManager* CameraManager();                                 // 0x0067dd50
-IGameModeManager* GameModeManager();                             // 0x0067dd10
 cSPUILayoutCollection* LayoutCollection();                       // 0x0067cab0
-SporeGuideState* SporeGuide_s0064_c8e0();                                   // 0x00401040
 cSPUIAssetBrowser_s0064_c8e0* AssetBrowser_s0064_c8e0();                               // 0x00401030
 uint32_t SPIDFromName(const char* name);                         // 0x00571cf0
-void CalloutMessageBox(IModalWindowCallback* cb, const ResourceKey_s0064_c8e0* key);   // 0x00809db0
 bool KeysEqual(const ResourceKey_s0064_c8e0* a, const ResourceKey_s0064_c8e0* b);      // 0x004eb930
-bool GetCreatorType(const ResourceKey_s0064_c8e0* key);                     // 0x00641900
-IUpdatable* UpdateSaveAreas(const ResourceKey_s0064_c8e0* key);             // 0x006b22a0
-void GetFeedEntries(uint32_t feedID, FeedEntryVector* out);      // 0x00661900
 extern AppProperties* sAppProperties;                            // 0x015fd918
 extern const ResourceKey_s0064_c8e0 kPollinateFailedDialog;                 // 0x01525840
 extern const ResourceKey_s0064_c8e0 kConfirmDialogA;                        // 0x015258b8
@@ -2040,7 +2045,7 @@ void SP::cSPUIAssetBrowser::SetWebBrowserVisibility(bool vis, unsigned int x)
     WebBrowser* wb = AT(WebBrowser*, 0x21c);
     if (wb) {
         wb->SetActive(!bl && vis);
-        if (!bl && vis) MessageServer_s0064_4b90()->Send(0xd4231540, &x, 0);
+        if (!bl && vis) ((MsgServer*)SP::MessageServer())->Send(0xd4231540, &x, 0);
     }
 }
 
@@ -2371,7 +2376,7 @@ void Browser::SetCallToActionMessage(const short* msg)
     if (AT(MsgHandlerObj*, 0xb0)) {
         cString s;
         if (!msg || *msg == 0) {
-            GetPropertyAsText(AT(void*, 0x194), 0x344ec74e, &s);
+            SP::GetPropertyAsText((SP::cPropertyList const*)(AT(void*, 0x194)), 0x344ec74e, (SP::cString*)&s);
             msg = s.ValueOrDefault();
         }
         AT(MsgHandlerObj*, 0xb0)->SetText(msg);
@@ -2397,7 +2402,7 @@ int cSPUIAssetBrowser::FUN_00645d90()
 {
     int r = mField1c0;
     if (r == 0) {
-        r = GetAssetBrowser2()->FUN_00645cc0();
+        r = ((cAssetBrowser2*)SP::AssetBrowser())->FUN_00645cc0();
         if (r == 0)
             r = -1;
     }
@@ -2540,7 +2545,7 @@ bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent
     case 0x476a98c7: dbId = 0x90368ea2; break;
     default: return false;
     }
-    Database* pSave = GetSaveArea(dbId);
+    Database* pSave = (Database*)SP_GetSaveArea(dbId);
     uint32_t group = key.group;
     Key newKey; newKey.instance = 0; newKey.type = 0; newKey.group = 0;
     if ((group & 0xc0000000) != 0x40000000 || dbId == 0)
@@ -2564,7 +2569,7 @@ bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent
             pBase->mField18 = size;
         nameKey.type = 0x1a99b06b;
     }
-    MarkResourceDirty(spModel.p);
+    FUN_006ad010((char*)spModel.p);
     GetManager()->WriteResource(spModel.p, 0, pSave, 0, &nameKey);
 
     // Clone the .pollen_metadata record next to the model.
@@ -2583,7 +2588,7 @@ bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent
         Key parentKey;
         if (bKeepParent) { parentKey = key; } else { parentKey.instance = 0; parentKey.type = 0; parentKey.group = 0; }
         spNew.p->Set(newKey, pOld->GetName(), pOld->GetDescription(), tags.mpBegin, parentKey, false);
-        MarkResourceDirty(spNew.p);
+        FUN_006ad010((char*)spNew.p);
         bMetaOK = GetManager()->WriteResource(spNew.p, 0, pSave, 0, 0);
         tags.DeallocateSelf();
     }
@@ -2600,7 +2605,7 @@ bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent
     ImgPtr img(GetThumbService()->LoadImage(pngKey, 2));
     void* pixels = img.p->GetPixels();
     if (img.p && pixels) {
-        bool bFlag = !SetAssetData(key.type, false);
+        bool bFlag = !IsBakeableType(key.type, false);
         bThumb = GetImportExport()->CreateExportThumb(spModel.p, pixels, pSave, 0, bFlag);
     }
     img = 0;
@@ -2637,7 +2642,7 @@ bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent
         SummarizePart(&key, &newKey, 0xbeb528cb);
         SummarizePart(&key, &newKey, 0x2db6dad3);
     }
-    if (SetAssetData(newKey.type, false))
+    if (IsBakeableType(newKey.type, false))
         GetChangeNotifier()->OnAssetCloned(&key, &newKey);
     GetMessageServer()->PostMessage(0xca665fa7, &newKey, 0);
     *pOutKey = newKey;
@@ -2758,7 +2763,7 @@ void Vec14::reserve(uint32_t n)
             pNewData = 0;
         uint8_t* const pOldEnd = mpEnd;
         uint8_t* const pOldBegin = mpBegin;
-        uninit_copy14(pOldBegin, pOldEnd, pNewData);
+        UninitCopy((Ent20*)pOldBegin, (Ent20*)pOldEnd, (Ent20*)pNewData);
         uninit_destroy14(pOldBegin, pOldEnd, pNewData);
         if (mpBegin)
             operator delete[](mpBegin);
@@ -2851,7 +2856,7 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::CreateLargeAssetViews()
 // @ 0x006478c0
 void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visible, const float* rect, bool immediate)
 {
-    cSPUIAnimator_s0064_70b0* anim = AssetBrowser_s0064_70b0() ? AssetBrowser_s0064_70b0()->mAnimator : 0;
+    cSPUIAnimator_s0064_70b0* anim = (cSPUIAssetBrowser_s0064_70b0*)SP::AssetBrowser() ? ((cSPUIAssetBrowser_s0064_70b0*)SP::AssetBrowser())->mAnimator : 0;
     if (mWinLargeCard == 0) return;
     if (anim) {
         anim->RemoveAnimation(mWinLargeCard, -1);
@@ -2891,7 +2896,7 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visib
               anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0xff, GetElapsedSeconds(g_13eb8c8, 0)), mWinLargeCard, 2); }
             { AnimTarget t;
               anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, 1.0f, GetElapsedSeconds(g_13eb8c8, 0)), mWinLargeCard, 0); }
-            SetWindowAlpha(mWinLargeCardInputBlocker, 0.0f);
+            SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)mWinLargeCardInputBlocker, 0.0f);
             { AnimTarget t;
               anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0xff, GetElapsedSeconds(g_13ef74c, 0) + g_13eb8c8), mWinLargeCardInputBlocker, 2); }
         }
@@ -3097,7 +3102,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
     Elem_s0064_8d90* b = self->mBan.mpBegin;
     Elem_s0064_8d90* e = self->mBan.mpEnd;
     Elem_s0064_8d90* d = ListCopy(e, e, b);
-    ListDestroy(d, self->mBan.mpEnd);
+    FUN_00645ff0((Elem*)d, (Elem*)self->mBan.mpEnd);
     self->mBan.mpEnd = self->mBan.mpEnd - (e - b);
   }
 
@@ -3191,7 +3196,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
     self->mBan.mpBegin = tmp.mpBegin;
     self->mBan.mpEnd = tmp.mpEnd;
     self->mBan.mpCapacity = tmp.mpCapacity;
-    ListDestroy(oldB, oldE);
+    FUN_00645ff0((Elem*)oldB, (Elem*)oldE);
     if (oldB != 0)
       operator delete[](oldB);
 
@@ -3235,7 +3240,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
       if (*slot != 0) {
         if (rect == 0) {
           if (self->b2a != 0 && v->mp28 != 0)
-            rect = ComputeWindowScreenRect_00805fe0(rectBuf, v->mp28);
+            rect = (float*)ComputeWindowScreenRect((WindowAreaVec4*)rectBuf, (UIWindowInterface*)v->mp28);
         }
         self->SetLargeCardVisibility(true, rect, false);
         vis = true;
@@ -3866,7 +3871,7 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
             tmpStr.assign(src->str50.mpBegin, src->str50.mpEnd);
     } else {
         LaunchData* out = 0;
-        GetEditorSettings(b1c4, &out);
+        MakeLaunchData(b1c4, (RCObj**)&out);
         key4 = out->k24;
         t18 = out->b34; t10 = out->b36; t12 = out->b38; t11 = out->b37;
         t14 = out->b3a; t13 = out->b3d; t16 = out->b6f;
@@ -3880,7 +3885,7 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
     bool casualLaunch = false;
     uint32_t ebx;
     if (b235) {
-        ebx = GetAssetBrowser()->FUN_00645cc0();
+        ebx = ((ABSingleton*)SP::AssetBrowser())->FUN_00645cc0();
         b17 = true;
         if (f1b0.p) {
             cell.CopyFrom(&f1b0);
@@ -3895,7 +3900,7 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
     } else {
         ebx = f1c0;
         if (ebx == 0) {
-            ebx = GetAssetBrowser()->FUN_00645cc0();
+            ebx = ((ABSingleton*)SP::AssetBrowser())->FUN_00645cc0();
             if (ebx == 0)
                 ebx = (uint32_t)-1;
         }
@@ -3926,7 +3931,7 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
         kv.a = c0; kv.b = c1; kv.c = c2; kv.d = c3;
         EditorLaunchEx(0x5bf8f774, &k, 0x517560a, f1bc, kv, t18 != 0);
         GetMessageServer_s0064_acd0()->Post4(0xb03bc30c, e, 0, 0);
-        if (GetApp()->GetMode() == 0xdbdba1)
+        if (((IApp*)SP::App())->GetMode() == 0xdbdba1)
             GetMessageServer_s0064_acd0()->Post4(0x51cc0b8, 0, 0, 0);
         SetVisibility(0, 0, 0);
         b234 = 0;
@@ -3952,13 +3957,13 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
         esi->b64 = 1;
         if (&tmpStr != &esi->str50)
             esi->str50.assign(tmpStr.mpBegin, tmpStr.mpEnd);
-        if (b17 && GetAssetBrowser()->FUN_00645bf0()) {
+        if (b17 && ((ABSingleton*)SP::AssetBrowser())->FUN_00645bf0()) {
             LaunchData* e2 = new("Editor", 0, 0, 0, 0) LaunchData();
             LaunchDataRef cell2;
             cell2.p = e2;
             if (e2)
                 e2->AddRef();
-            e2->f0c = GetAssetBrowser()->FUN_00645bf0();
+            e2->f0c = ((ABSingleton*)SP::AssetBrowser())->FUN_00645bf0();
             e2->f90 = 0x13c5a95e;
             e2->f94.CopyFrom(&f1bc);
             e2->k24 = key4;
@@ -3984,7 +3989,7 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
     }
     if (esi->f1c == 0x1654c10)
         esi->b39 = 0;
-    EditorLaunch(esi);
+    SP::Editor::Launch((SP::Editor::cEditorLaunchData_s005a_8d20*)esi);
     SetVisibility(0, 0, 0);
     b234 = 0;
     if (p80 && p5c) {
@@ -4170,7 +4175,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
             fm.Init(v);
             fm.flagA = 1;
             fm.flagB = 1;
-        } else if (GetPropertyAsKeyInstance(props, 0x3449565e, &v)) {
+        } else if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)props, 0x3449565e, &v)) {
             fm.Init(v);
             fm.flagB = 1;
         } else {
@@ -4188,7 +4193,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
     }
     if (hasKey && grid) {
         if (!grid->Layout(key, m->b30, 1, m->f38)) {
-            if (SetAssetData(m->key.b, 1)) {
+            if (IsBakeableType(m->key.b, 1)) {
                 FeedMsg fm2;
                 fm2.Init(0xe2415c7d);
                 GetMessageServer_s0064_acd0()->Post(0xb3d53f95, &fm2, 0);
@@ -4242,7 +4247,7 @@ void __cdecl Launch(uint32_t a, uint32_t b, uint32_t c)
     p.f34 = one;
     p.f38 = b;
     p.f30 = c;
-    AdvancedLaunch(&p);
+    FUN_0064a990((cSPUIAssetBrowserLaunch*)&p);
 }
 
 // @ 0x0064bcd0
@@ -4604,7 +4609,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
                 mCardWindows[3] = 0;
             }
             if (msg->mbSuccess) {
-                if (GetCreatorType(&key)) {
+                if (GetCreatorType((ResourceKey const*)&key)) {
                     if (mbIsForEditor) {
                         if (mpFeedList) {
                             BrowserMessage m(mpCurrentItem.get());
@@ -4616,10 +4621,10 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
                     }
                 }
             } else {
-                CalloutMessageBox(this, &kPollinateFailedDialog);
+                FUN_00809db0(this, &kPollinateFailedDialog);
             }
             if (key.instance && key.group) {
-                IUpdatable* p = UpdateSaveAreas(&key);
+                IUpdatable* p = (IUpdatable*)SP_UpdateSaveAreas(&key);
                 if (p)
                     p->Update();
             }
@@ -4688,12 +4693,12 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
             if (accepted)
                 sendRefresh = true;
             else
-                CalloutMessageBox(this, &kConfirmDialogA);
+                FUN_00809db0(this, &kConfirmDialogA);
         } else if (msg->mpDialog->GetType() == 0x3cf01e6) {
             if (accepted)
                 sendRefresh = true;
             else
-                CalloutMessageBox(this, &kConfirmDialogB);
+                FUN_00809db0(this, &kConfirmDialogB);
         }
         if (sendRefresh) {
             BrowserMessage m(0xe2415c7d);
@@ -4741,7 +4746,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
         BrowserMessage* msg = (BrowserMessage*)pMessage;
         if (!msg)
             break;
-        if (!mBrowserIndex && SporeGuide_s0064_c8e0()->mbVisible)
+        if (!mBrowserIndex && ((SporeGuideState*)SP::SporeGuide())->mbVisible)
             break;
         bool webPageShown = IsWebPageShown();
         HideLargeViewA();
@@ -4797,7 +4802,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
                     IDSet ids;
                     if (feedID != item->mFeedID) {
                         FeedEntryVector entries;
-                        GetFeedEntries(item->mFeedID, &entries);
+                        FUN_00661900(item->mFeedID, (Vec34*)&entries);
                         ids.reserve(entries.size());
                         for (uint32_t i = 0; i < entries.size(); ++i) {
                             if (entries.mpBegin[i].mID)
@@ -4851,7 +4856,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
     case 0xbf7280e2:
         if (AssetBrowser_s0064_c8e0() && AssetBrowser_s0064_c8e0()->CanLaunchEditor()) {
             mbEnteringEditor = true;
-            if (sAppProperties->mpInner->mValue && GameModeManager()->GetActiveModeID() == 0xdbdba1) {
+            if (sAppProperties->mpInner->mValue && ((IGameModeManager*)SP::App())->GetActiveModeID() == 0xdbdba1) {
                 MessageServer_s0064_c8e0()->MessageSend(0x56d39e9, 0, 0);
                 mbEnteringEditor = false;
                 AssetBrowser_s0064_c8e0()->SetVisibility(0, 0, 0);
@@ -4863,7 +4868,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
 
     case 0xcadf3aca: {
         ResourceKey_s0064_c8e0 key = *(ResourceKey_s0064_c8e0*)pMessage;
-        if (!mpAssetGrid->SelectAsset(&key, true, true, false) && SetAssetData(key.type, true)) {
+        if (!mpAssetGrid->SelectAsset(&key, true, true, false) && IsBakeableType(key.type, true)) {
             BrowserMessage m(0xe2415c7d);
             MessageServer_s0064_c8e0()->MessageSend(0xb3d53f95, &m, 0);
             mpAssetGrid->SelectAsset(&key, true, true, false);

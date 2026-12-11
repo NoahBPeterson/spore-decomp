@@ -58,6 +58,7 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
+void operator delete[](void*);  // 0x00f47380
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int FUN_00b6e270(int);  // 0x00b6e270
 void SetGlobalProperty(int, float);  // 0x005ca880

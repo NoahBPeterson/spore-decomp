@@ -13,6 +13,7 @@ extern "C" void* __cdecl FUN_011e073e(void* p, int nVal, unsigned int nSize);
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "EA/IO/FileStream.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 double iat_floor(double);  // 0x011e0906
 namespace Style { unsigned int BlendColor(unsigned int, unsigned int); }  // 0x008fb7e0
 using EA::XHTML::DOM::Document;

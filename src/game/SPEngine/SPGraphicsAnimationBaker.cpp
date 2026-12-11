@@ -6,11 +6,12 @@
 #include "SP/NoOp.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void  sub_f47380(void*);                            // allocator deallocate
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
 extern void* EAGetManager();
 extern void* IDGenerator();
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -21,8 +22,6 @@ struct Arena {   // thiscall members (this = the arena in ecx)
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
 extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
-extern void  sub_f47380(void*);                            // allocator deallocate
-extern void* sub_f473a0(u32, const char*, int, int, const char*, int); // allocator allocate
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
 extern void  sub_acfe0(u32, u32);                          // FUN_006acfe0
 extern void  sub_b4b60(u32, u32);                          // FUN_006b4b60
@@ -41,7 +40,6 @@ struct cAnimationBaker {
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
 extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
-extern void* sub_f473a0(u32, const char*, int, int, const char*, int); // allocator allocate
 extern void  sub_acfe0(u32, u32);                          // FUN_006acfe0
 extern void  sub_b4b60(u32, u32);                          // FUN_006b4b60
 extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
@@ -101,7 +99,7 @@ void FixedVec38::DoInsertValue(Elem38* pos, const Elem38& value)
     }
     unsigned count = (unsigned)(mpEnd - mpBegin);
     unsigned cap = count ? count * 2 : 1;
-    Elem38* buf = (Elem38*)sub_f473a0(cap * sizeof(Elem38), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
+    Elem38* buf = (Elem38*)operator new[](cap * sizeof(Elem38), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
     Elem38* head = (Elem38*)sub_f25ea0(mpBegin, pos, buf);
     VecDtorRange((u32)mpBegin, (u32)pos, (u32)buf);
     if (head)
@@ -109,7 +107,7 @@ void FixedVec38::DoInsertValue(Elem38* pos, const Elem38& value)
     Elem38* tail = (Elem38*)sub_f25ea0(pos, mpEnd, head + 1);
     VecDtorRange((u32)pos, (u32)mpEnd, (u32)(head + 1));
     if (mpBegin && mpBegin != mpFixedBuffer)
-        sub_f47380(mpBegin);
+        operator delete[](mpBegin);
     mpEnd = tail;
     mpBegin = buf;
     mpCapacity = buf + cap;
@@ -131,7 +129,7 @@ void FixedVec4::DoInsertValue(u32* pos, const u32& value)
     }
     unsigned count = (unsigned)(mpEnd - mpBegin);
     unsigned cap = count ? count * 2 : 1;
-    u32* buf = (u32*)sub_f473a0(cap * sizeof(u32), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
+    u32* buf = (u32*)operator new[](cap * sizeof(u32), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
     unsigned before = (unsigned)(pos - mpBegin);
     u32* slot = (u32*)sub_11e0744(buf, mpBegin, before * 4) + before;
     if (slot)
@@ -139,7 +137,7 @@ void FixedVec4::DoInsertValue(u32* pos, const u32& value)
     unsigned after = (unsigned)(mpEnd - pos);
     u32* newEnd = (u32*)sub_11e0744(slot + 1, pos, after * 4) + after;
     if (mpBegin && mpBegin != mpFixedBuffer)
-        sub_f47380(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = buf;
     mpEnd = newEnd;
     mpCapacity = buf + cap;

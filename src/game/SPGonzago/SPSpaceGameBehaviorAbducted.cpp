@@ -17,6 +17,7 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
@@ -359,7 +360,6 @@ struct GameNounManager {
                                   NounFilter f4, unsigned id);     // 0x00b21340
     TerrainSphere* GetCurrentTerrainSphere();               // 0x00f67d90
 };
-GameNounManager* NounManager();                              // 0x00b3d300
 namespace Simulator {
 struct IRefCounted {
     virtual void AddRef();                                  // +0x00
@@ -623,7 +623,7 @@ void Abducted::AdjustRelationship()
     Citizen* citizen = (Citizen*)agent->GetInterface(0x4f176642);
     if (!citizen)
         return;
-    if (NounManager()->GetCurrentTerrainSphere()->Check())
+    if (((GameNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->Check())
         return;
     City* city = citizen->GetCity();
     if (!city)

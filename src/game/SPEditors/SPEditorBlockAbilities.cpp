@@ -22,6 +22,12 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUILayout.h"
 #include "SP/cLocalInputState.h"
 #include <math.h>
+namespace SP { class cString; }
+namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 
 // ---- items of slice s0059e360 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -719,13 +725,10 @@ struct cString_s005a_0510 {
 };
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005a_0510* p, uint32_t id, EA::ResourceMan::Key_s005a_0510* out);   // 0x006a1250
 }
 namespace SP {
-bool GetPropertyAsKeyInstance(cPropertyList_s005a_0510* p, uint32_t id, uint32_t* out);       // 0x006a12a0
 }
 namespace SP {
-bool GetPropertyAsText(cPropertyList_s005a_0510* p, uint32_t id, cString_s005a_0510* out);               // 0x006a1360
 }
 namespace SP {
 }
@@ -1020,7 +1023,6 @@ virtual void v14();
 };
 }
 namespace SP {
-bool GetPropertyAsKeyInstance(cPropertyList_s005a_1920* p, uint32_t id, uint32_t* out);       // 0x006a12a0
 }
 namespace SP {
 class cSPEditorVerbIconData_s005a_1920 { public:
@@ -1391,12 +1393,12 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                 key.instanceID = 0;
                 key.typeID = 0;
                 key.groupID = 0;
-                GetPropertyAsKey(a.mpPropList, 0x6669c51, &key);
+                SP::GetPropertyAsKey((SP::cPropertyList const*)a.mpPropList, 0x6669c51, (EA::ResourceMan::Key*)&key);
                 img = SPUIHelpers::GetImageFromTexture(key.instanceID, key.groupID, -1, -1);
                 bTexture = true;
             } else if (a.mpPropList->HasProperty(0x668b0a0)) {
                 uint32_t imageID = 0;
-                GetPropertyAsKeyInstance(a.mpPropList, 0x668b0a0, &imageID);
+                SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)a.mpPropList, 0x668b0a0, &imageID);
                 if (imageID == 0)
                     imageID = a.mVerbIconImageID;
                 img = SPUIHelpers::GetImageByID(imageID);
@@ -1487,11 +1489,11 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
             float baseTextWidth = ta0.x2 - ta0.x1;
             if (bUseAltProperties && a.mpPropList->HasProperty(0x6669c7c)) {
                 cString_s005a_0510 text;
-                GetPropertyAsText(a.mpPropList, 0x6669c7c, &text);
+                SP::GetPropertyAsText((SP::cPropertyList const*)a.mpPropList, 0x6669c7c, (SP::cString*)&text);
                 textWin->SetCaption(text.GetText());
             } else if (mbUseLevelTextProperty && a.mpPropList->HasProperty(0x6492b61)) {
                 cString_s005a_0510 text;
-                GetPropertyAsText(a.mpPropList, 0x6492b61, &text);
+                SP::GetPropertyAsText((SP::cPropertyList const*)a.mpPropList, 0x6492b61, (SP::cString*)&text);
                 textWin->SetCaption(text.GetText());
             } else if (a.mVerbIconUseDescription) {
                 textWin->SetCaption(a.GetDescription().c_str());
@@ -1590,7 +1592,7 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                         cString_s005a_0510 text;
                         g_pLocalizationParams->mNumber = (uint32_t)a.mVerbIconLevel;
                         intrusive_ptr<cPropertyList_s005a_0510> propList(a.mpPropList);
-                        GetPropertyAsText(a.mpPropList, 0x62d00e7, &text);
+                        SP::GetPropertyAsText((SP::cPropertyList const*)a.mpPropList, 0x62d00e7, (SP::cString*)&text);
                         levelWin->SetCaption(text.GetText());
                     }
                     Math::Rectangle extent;
@@ -1701,7 +1703,7 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
         Image* img = 0;
         if (abilities[i].mpPropList->HasProperty(0x668b0a0)) {
             uint32_t imageID = 0;
-            GetPropertyAsKeyInstance(abilities[i].mpPropList, 0x668b0a0, &imageID);
+            SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)(abilities[i].mpPropList), 0x668b0a0, &imageID);
             img = SPUIHelpers::GetImageByID(imageID != 0 ? imageID : abilities[i].mVerbIconImageID);
         } else if (abilities[i].mVerbIconImageID != 0) {
             img = SPUIHelpers::GetImageByID(abilities[i].mVerbIconImageID);

@@ -16,6 +16,7 @@ extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 #include <string.h>
 #include <new>
 #include <windows.h>
+int ConcatenatePathComponents(unsigned short*, unsigned short const*, unsigned short const*);  // 0x0092fe60
 namespace EA { namespace Text { bool WildcardMatch(wchar_t const*, wchar_t const*, bool); } }  // 0x0093d470
 
 // ---- items of slice s0092e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -156,7 +157,6 @@ EntryFindData* EntryFindFirst(const wchar_t* dir, const wchar_t* pattern, EntryF
 EntryFindData* EntryFindNext(EntryFindData* data, bool wantTimes);  // 0x0092e8e0 (stays in the slice: not this object's)
 
 // ---- items of slice s0092f220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int  ConcatenatePathComponents(wchar_t* dst, const wchar_t* c1, const wchar_t* c2); // 0x0092fe60
 namespace EA {
 namespace IO {
 class DirectoryIterator { public:
@@ -456,7 +456,7 @@ uint32_t DirectoryIterator::ReadRecursive(const unsigned short* pDirU, void* pLi
         wchar_t buf[0x100];
         while (it.mpCurrent != dirs.mItEnd.mpCurrent) {
             if (mnListSize >= maxDepth) break;
-            ConcatenatePathComponents(buf, pDir, it.mpCurrent->mName.mpBegin);
+            ConcatenatePathComponents((unsigned short*)buf, (unsigned short const*)pDir, (unsigned short const*)it.mpCurrent->mName.mpBegin);
             if ((flags & 1) != 0 &&
                 (pFilter == 0 || EA::Text::WildcardMatch(it.mpCurrent->mName.mpBegin, pFilter, true))) {
                 mnListSize++;

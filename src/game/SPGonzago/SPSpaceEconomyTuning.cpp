@@ -8,6 +8,8 @@ extern "C" char g_14996d4[];
 #include "SP/cSPCreatureCitizen.h"
 #include <math.h>
 #include "SP/cEmpire.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 float RandomRange(float, float);  // 0x00572a10
 using SP::cEmpire;
 
@@ -100,7 +102,6 @@ virtual void p09();
 virtual void p10();
     virtual void GetProperty(unsigned id, unsigned name, PropertyBlock** out);   // 0x2c
 };
-PropertyMgr* PropertyManager();                              // 0x0067de30
 template <class T> struct SPVector {
     T* mpBegin;                                             // +0x00
     T* mpEnd;                                               // +0x04
@@ -334,7 +335,7 @@ int cSPSpaceEconomyTuning::GetPeaceGoodOfferDelta(cEmpire* e)
 // @ 0x01030b10
 void EconomyTuning::Init()
 {
-    PropertyMgr* manager = PropertyManager();
+    PropertyMgr* manager = (PropertyMgr*)SP::PropertyManager();
     manager->GetProperty(0xd0cd1d4b, 0x2ae0c7e, mProperties.AsPropertyParam());
     mValues.reserve(3);
     FUN_00bb15d0(mProperties.mpObject, 0x566a42f, 0xd, &mValues);

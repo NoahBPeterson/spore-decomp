@@ -20,6 +20,20 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+void operator delete[](void*);  // 0x00f47380
+namespace SP { class cPropertyList; }
+namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
+class cGalaxyPlanet;
+bool FUN_00fe3b10(cGalaxyPlanet*);  // 0x00fe3b10
+class Sim;
+struct Obj;
+void FUN_00be9b20(Obj*, Sim*, Obj*, int, float, int, int);  // 0x00be9b20
+struct IPropertyMap;
+bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+struct MissionElement;
+MissionElement* CopyMissionElementsForward(MissionElement*, MissionElement*, MissionElement*);  // 0x00c5b450
+struct Vec3;
+void* SP_CreateUFO(int, int*, Vec3*);  // 0x0102acb0
 void* FUN_01021370();  // 0x01021370
 int FUN_0102b010(void*, unsigned int, unsigned int);  // 0x0102b010
 using SP::cSpatialObject;
@@ -217,7 +231,6 @@ void* GetActivePlanet();
 void RemoveArtifact(int pOwner, void* pArtifact, uint16_t nCount);
 void GetPropertyAsKeyArray(void* pDefinition, int key, void* pOut);
 void* GetPropertyAsFloat();
-bool IsPlanetValid(uint32_t planetId);
 void SetPlanetHighlight(uint32_t planetId);
 void SpawnRaidUFOs(void* pDefinition, int a, int b);
 void ShutdownMissionStepState();
@@ -420,7 +433,6 @@ cCommMgr* __cdecl CommManager();                     // 0x00b3d4a0
 cNounMgr* __cdecl NounManager_s00c5_b9c0();                     // 0x00b3d300
 cSpaceCombatTuning* __cdecl GetSpaceCombatTuning();  // 0x01029940
 void* __cdecl FUN_00401010();                        // 0x00401010
-void* __cdecl FUN_00fe3b10(cPlanet* p);              // 0x00fe3b10
 Vec3_s00c5_b9c0* __cdecl FUN_00c75770();                        // 0x00c75770
 s32   __cdecl FUN_00c70420(void* p);                 // 0x00c70420
 void  __cdecl WStr_Format(void* out, const u16* fmt, u32 v); // 0x0041e050
@@ -506,7 +518,6 @@ struct PropertyList {
 };
 }
 namespace SP {
-bool GetFloatProperty(PropertyList* list, uint32_t propertyID, float& result);   // 0x40cf10
 }
 namespace SP {
 struct PropertyManager {
@@ -679,7 +690,6 @@ namespace SP {
 extern uint32_t kPlaceUberTurretID;                       // 0x16922ac
 }
 namespace SP {
-bool    FUN_00fe3b10(cBattle* b);                         // cdecl
 }
 namespace SP {
 void*   FUN_0107bcb0();                                   // 0x107bcb0 (global getter)
@@ -696,10 +706,8 @@ namespace SP {
 float   FUN_00bd7fb0();                                 // cdecl, no arguments
 }
 namespace SP {
-void    FUN_00be9b20(cPlanetRecord_s00c5_c860* p, int zero, cCity_s00c5_c860* city, int groupOwner, float amount, int attackerID, int zero2);   // cdecl, seven arguments
 }
 namespace SP {
-ForceElem* EraseCopy(ForceElem* srcBegin, ForceElem* srcEnd, ForceElem* dst);   // 0xc5b450 cdecl
 }
 namespace SP {
 struct cGameDataStub {
@@ -776,7 +784,6 @@ namespace SP {
 void* __cdecl FUN_00c5b430(void* p);  // 0x00c5b430  interface_cast<cBuilding*,cCombatant>
 }
 namespace SP {
-void  __cdecl FUN_00c5b450(void* a, void* b, void* c);   // 0x00c5b450  copy records (32B elems)
 }
 namespace SP {
 void  __cdecl FUN_00c5d140(void* m, void* vec, int a, void* b, Vec3_s00c5_d640 v, int c, int d);  // 0x00c5d140
@@ -788,7 +795,6 @@ namespace SP {
 void  __cdecl FUN_00c5c0f0(void* a0, void* a1, void* a2, void* a3, void* a4, int a5); // 0x00c5c0f0
 }
 namespace SP {
-void  __cdecl FUN_00410370(void* prop, uint32_t id, int* out);   // 0x00410370  (GetPropertyAsInt)
 }
 namespace SP {
 void  __cdecl FUN_0040cf10(void* prop, uint32_t id, float* out); // 0x0040cf10  GetPropertyT<int>
@@ -800,7 +806,6 @@ namespace SP {
 void* __cdecl FUN_0102c0c0(void* self);                          // 0x0102c0c0
 }
 namespace SP {
-char  __cdecl FUN_00fe3b10(void* self);                          // 0x00fe3b10  returns char
 }
 namespace SP {
 void* __cdecl FUN_00b3d4a0();                      // 0x00b3d4a0  CommManager global (0 args)
@@ -1046,7 +1051,6 @@ public:
 };
 }
 namespace SP {
-cUFO* __cdecl CreateUFO(int defId, Vec3_s00c5_c860__g7* pPos, void* pDef);        // 0x0102acb0
 }
 namespace SP {
 struct ModelHolder {
@@ -1064,7 +1068,6 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-void  __cdecl operator_delete(void* p);                            // 0x00f47380
 }
 namespace SP {
 extern const float gAngleScale;        // 0x01692594
@@ -1547,7 +1550,7 @@ int cSPRaidEvent::GenerateBomberCount()
 void cSPRaidPlunderEvent::BackgroundUpdate(int a)
 {
     uint32_t nPlanet = GetTargetPlanet();
-    if (IsPlanetValid(nPlanet))
+    if (FUN_00fe3b10((cGalaxyPlanet*)nPlanet))
         return;
 
     ((cPlanetHandle*)GetTargetPlanet())->GetActivePlanet();
@@ -1864,7 +1867,7 @@ void __fastcall FUN_00c5bf80(ElemVec* vec, void* dummy, MissionElem* pos, Missio
 void __cdecl FUN_00c5c0f0(ElemVec* vec, cPlanet* planet, s32* count, u32 unused, float* out, s32 n)
 {
   (void)unused;
-  if (FUN_00fe3b10(planet) != 0)
+  if (FUN_00fe3b10((cGalaxyPlanet*)planet) != 0)
     return;
 
   {
@@ -2166,7 +2169,7 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
 namespace SP {
 void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int* pnType4, int* pnType2, int unused, float* pTurretLeft, float* pForceLeft, bool* pbHaveRec, uint32_t dtMs)
 {
-    if (FUN_00fe3b10(pBattle))
+    if (FUN_00fe3b10((cGalaxyPlanet*)pBattle))
         return;
 
     cPlanetRecord_s00c5_c860* planet = pBattle->mpPlanet;
@@ -2212,8 +2215,8 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
     GetPropertyManager()->GetPropertyList(0xa4c2f6bd, 0, props.AsPPTypeParam());
     float buildingHealth = 10.0f;
     float cityHealth = 10.0f;
-    GetFloatProperty(props.mpObject, 0x7d566743, cityHealth);
-    GetFloatProperty(props.mpObject, 0x17efa840, buildingHealth);
+    SP::GetFloatProperty((SP::cPropertyList const*)props.mpObject, 0x7d566743, cityHealth);
+    SP::GetFloatProperty((SP::cPropertyList const*)props.mpObject, 0x17efa840, buildingHealth);
 
     int quot = *pnType2;
     int n = 1;
@@ -2281,12 +2284,12 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
                             else if (nBuildings > 1 && rem >= buildingHealth) {
                                 city->SetCount(cityCount - 1);
                                 if (bPlayerSide)
-                                    FUN_00be9b20(planet, 0, city, groupOwner, FUN_00bd7fb0(), attackerID, 0);
+                                    FUN_00be9b20((Obj*)planet, 0, (Obj*)city, groupOwner, FUN_00bd7fb0(), attackerID, 0);
                                 rem = rem - buildingHealth;
                             }
                             else if (nBuildings == 1) {
                                 if (bPlayerSide) {
-                                    FUN_00be9b20(planet, 0, city, groupOwner,
+                                    FUN_00be9b20((Obj*)planet, 0, (Obj*)city, groupOwner,
                                                  tuning->GetCityCaptureFactor() * rem, attackerID, 0);
                                     break;
                                 }
@@ -2341,7 +2344,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
         while (*pnType2 > 0 && total >= ufoHealth2 && it != pForces->mpEnd) {
             if (it->type == 2) {
                 if (it + 1 < pForces->mpEnd)
-                    EraseCopy(it + 1, pForces->mpEnd, it);
+                    CopyMissionElementsForward((MissionElement*)(it + 1), (MissionElement*)pForces->mpEnd, (MissionElement*)it);
                 --pForces->mpEnd;
                 --*pnType2;
                 total -= ufoHealth2;
@@ -2357,7 +2360,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
         while (*pnType4 > 0 && total >= ufoHealth4 && it != pForces->mpEnd) {
             if (it->type == 4) {
                 if (it + 1 < pForces->mpEnd)
-                    EraseCopy(it + 1, pForces->mpEnd, it);
+                    CopyMissionElementsForward((MissionElement*)(it + 1), (MissionElement*)pForces->mpEnd, (MissionElement*)it);
                 --pForces->mpEnd;
                 --*pnType4;
                 total -= ufoHealth4;
@@ -2425,7 +2428,7 @@ void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttac
 
     for (int i = 0; i < nCount; ++i) {
         MissionElem_s00c5_c860__g7* e = (MissionElem_s00c5_c860__g7*)((char*)pList->begin + (i << 5));
-        cUFO* ufo = CreateUFO(e->mId, &pos, pDef);
+        cUFO* ufo = (cUFO*)SP_CreateUFO(e->mId, (int*)&pos, (Vec3*)pDef);
         ufo->FUN_00c376d0(pDef);
 
         if (e->mId == 2) {                     // strafe-attack element
@@ -2527,7 +2530,7 @@ void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttac
             it->Release();
     }
     if (spawnVec.begin && spawnVec.begin[-1].mpObject == 0)
-        operator_delete(spawnVec.begin);
+        operator delete[](spawnVec.begin);
 }
 }  // namespace SP
 
@@ -2536,7 +2539,7 @@ namespace SP {
 void FUN_00c5d640(void* mission, RecVec* vec, int* outA, int* outB, int* outC)
 {
     // clear the output vector: destroy the range then reset end to begin
-    FUN_00c5b450(vec->end, vec->end, vec->begin);
+    CopyMissionElementsForward((MissionElement*)vec->end, (MissionElement*)vec->end, (MissionElement*)vec->begin);
     vec->end = (Rec*)((char*)vec->end - ((((char*)vec->end - (char*)vec->begin) >> 5) << 5));
 
     ObjVec va = {0, 0, 0};   // kind 4
@@ -2698,8 +2701,8 @@ int RaidPlunderEvent::Update(int dt)
             void* prop = *(void**)((char*)this + 0x180);
             F<uint8_t>(0x1fc) = 1;
             if (prop != 0) {
-                FUN_00410370(prop, 0x339bbc1, &v14);
-                FUN_00410370(*(void**)((char*)this + 0x180), 0x339bbc5, &v10);
+                TryGetUIntProperty((IPropertyMap*)prop, 0x339bbc1, (unsigned int*)&v14);
+                TryGetUIntProperty((IPropertyMap*)(*(void**)((char*)this + 0x180)), 0x339bbc5, (unsigned int*)&v10);
             }
             FUN_00c5c310((char*)this + 0x214, (char*)this + 0x204, (char*)this + 0x208,
                          (char*)this + 0x200, v14, v10);
@@ -2760,7 +2763,7 @@ int RaidPlunderEvent::Update(int dt)
 
     {
         void* tp = mi->GetTargetPlanet();
-        if (FUN_00fe3b10(tp) == 0) {
+        if (FUN_00fe3b10((cGalaxyPlanet*)tp) == 0) {
             float tuning = ((Tuning*)GetSpaceCombatTuning_s00c5_d640())->FUN_0102a590();
             float acc = (float)(uint32_t)dt * gFloat_013f9428;
             acc = acc * *(int*)((char*)this + 0x200);

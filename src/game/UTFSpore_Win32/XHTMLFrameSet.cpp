@@ -11,6 +11,10 @@
 #include "EA/XHTML/DOM/Document.h"
 #include <intrin.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
+char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 using EA::UTFWinExtras::cXHTMLFrameSet;
@@ -175,11 +179,9 @@ struct FormOps {
 };
 
 extern "C" void*              GetDefaultAllocator(void);                                                     // 0x009512c0
-extern "C" void*              AllocAligned(int size, int align, const char* name, void* alloc);              // 0x009512d0
 extern "C" IResourceProvider* GetResourceProvider(void);                                                     // 0x008fe480
 extern "C" void               LoadRequestCallbackThunk(void);                                                // 0x00997720
 extern "C" FrameMapEntry* __cdecl LowerBoundFrameMap(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare); // 0x00d01260
-extern "C" FrameMapEntry* __cdecl CopyFrameMapEntries(const FrameMapEntry* first, const FrameMapEntry* last, FrameMapEntry* out); // 0x0099efa0
 extern "C" void __stdcall     DequeGrowPtrArray(int count, int atBack);                                      // 0x00883de0
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -396,10 +398,10 @@ void __thiscall FrameMapVector::DoInsertValue(FrameMapEntry* pos, FrameMapEntry*
         nb = (FrameMapEntry*)EASTL_NEW(newCap * sizeof(FrameMapEntry));
     else
         nb = 0;
-    FrameMapEntry* p1 = CopyFrameMapEntries(mpBegin, pos, nb);
+    FrameMapEntry* p1 = (FrameMapEntry*)FUN_0099efa0((char*)mpBegin, (char*)pos, (char*)nb);
     if (p1 != 0)
         *p1 = *value;
-    FrameMapEntry* p2 = CopyFrameMapEntries(pos, mpEnd, p1 + 1);
+    FrameMapEntry* p2 = (FrameMapEntry*)FUN_0099efa0((char*)pos, (char*)mpEnd, (char*)(p1 + 1));
     if (mpBegin != 0)
         operator delete[](mpBegin);
     mpBegin = nb;
@@ -610,7 +612,7 @@ WindowOps* cXHTMLFrameSet::ReplaceWithXHTML(WindowOps* src)
     EA::UTFWinExtras::WinXHTML* win;
     FrameFactoryFn factory = mpFrameFactory;
     if (factory == 0) {
-        void* mem = AllocAligned(0xa8e8, 8, "XHTML/FrameSet/WinXHTML", GetDefaultAllocator());
+        void* mem = AllocAligned(0xa8e8, 8, (char const*)("XHTML/FrameSet/WinXHTML"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
         if (mem)
             win = ::new (mem) EA::UTFWinExtras::WinXHTML();
         else

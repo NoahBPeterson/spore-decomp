@@ -13,6 +13,8 @@
 #include "SP/cSPUIAssetView.h"
 #include <intrin.h>
 #include "SP/GameMode.h"
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
 // unnamed retail callees and globals (address in the comment)
 char g_szStripLayout[] = "UI/cSPUIRelationshipStripLayout";        // 0x01481838 "UI/cSPUIRelationshipStripLayout"
@@ -131,7 +133,6 @@ public:
     float FUN_00d00d00(uint32_t nEmpireA, uint32_t nEmpireB);   // 0x00d00d00
     int32_t FUN_00d00780(float fValue);                         // 0x00d00780
 };
-cRelationshipManager* __cdecl RelationshipManager();    // 0x00b3d2c0
 class cMessageServer {
 public:
     virtual void* v00();                        // +0x00
@@ -487,7 +488,7 @@ void cSPUIRelationshipStrip::FUN_00e2ef80(float fAmount)
 
     ((tIWindowEx*)mp08->FindWindowByID(0x4b47d05, 1))->v7c(1, 0);
 
-    switch (RelationshipManager()->FUN_00d00780(fAmount))
+    switch (((cRelationshipManager*)SP::RelationshipManager())->FUN_00d00780(fAmount))
     {
     case 0:
     {

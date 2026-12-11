@@ -12,6 +12,9 @@ extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSP
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+unsigned int* Median3(unsigned int*, unsigned int*, unsigned int*);  // 0x006c2970
+void InsertionSortOne(unsigned int*, unsigned int*);  // 0x006c28a0
+unsigned int* InsertionSort6(unsigned int*, unsigned int*);  // 0x006c27b0
 
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -222,9 +225,6 @@ struct Rec24_s006c_4a70 {
 };
 Rec24_s006c_4a70* GetPartition(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last, Rec24_s006c_4a70 pivot);           // 0x006c4870
 void PartialSort(Rec24_s006c_4a70* first, Rec24_s006c_4a70* middle, Rec24_s006c_4a70* last);            // 0x006c4960
-Rec24_s006c_4a70* Median(Rec24_s006c_4a70* a, Rec24_s006c_4a70* b, Rec24_s006c_4a70* c);                           // 0x006c2970
-void InsertionSortA(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last);                        // 0x006c27b0
-void InsertionSortB(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last);                        // 0x006c28a0
 static inline int Log2(int n) {
   int i;
   for (i = 0; n; ++i)
@@ -948,7 +948,7 @@ void QuickSortImpl(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last, int depth)
 {
   int n = (int)(last - first);
   while (n > 0x1c && depth > 0) {
-    Rec24_s006c_4a70 pivot = *Median(first, first + (last - first) / 2, last - 1);
+    Rec24_s006c_4a70 pivot = *(Rec24_s006c_4a70*)Median3((unsigned int*)first, (unsigned int*)(first + (last - first) / 2), (unsigned int*)(last - 1));
     Rec24_s006c_4a70* mid = GetPartition(first, last, pivot);
     --depth;
     QuickSortImpl(mid, last, depth);
@@ -965,10 +965,10 @@ void QuickSort(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last)
   if (first != last) {
     QuickSortImpl(first, last, 2 * Log2(last - first));
     if ((last - first) > 0x1c) {
-      InsertionSortA(first, first + 0x1c);
-      InsertionSortB(first + 0x1c, last);
+      InsertionSort6((unsigned int*)first, (unsigned int*)(first + 0x1c));
+      InsertionSortOne((unsigned int*)(first + 0x1c), (unsigned int*)last);
     } else {
-      InsertionSortA(first, last);
+      InsertionSort6((unsigned int*)first, (unsigned int*)last);
     }
   }
 }

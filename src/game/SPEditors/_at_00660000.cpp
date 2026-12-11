@@ -8,17 +8,16 @@
 #include "SP/cSPUIFeedList.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** arrayOut); // 0x006a0ae0
 #include <intrin.h>
 #include "SP/cString.h"
 #include "SP/cSPUIFeedListItem.h"
 #include <string.h>
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void(__thiscall* FnThV)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
-extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
     void* Ctor();                                    // 0x00664c90
     char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
@@ -289,7 +288,7 @@ void cSPUIFeedList::FUN_006634d0()
         return;
 
     for (int i = 0; i < count; ++i) {
-        void* mem = EASTL_allocator_allocate(0xd8, (const char*)0x013f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0xd8, (const char*)0x013f6b3c, 0, 0, 0, 0);
         void* fresh = mem ? ((ThCategory*)mem)->Ctor() : 0;
         if (fresh != cat) {
             if (fresh) (*(FnThV)Vslot(fresh, 8))(fresh);

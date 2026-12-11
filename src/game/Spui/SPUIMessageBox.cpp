@@ -18,10 +18,19 @@ extern "C" char g_1418dd4[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cString.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+struct IPropertyMap;
+bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+namespace SP { class cString; }
+namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+struct UIWindowInterface;
+void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 void UpdateMouseFocus(int);  // 0x00804f50
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void Dealloc(void*);
 
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
@@ -32,7 +41,6 @@ struct MsgBoxA {
     cSPUILayout layout;   // +0x0c
     void* scalarDtor(u8 flags);
 };
-extern "C" void Dealloc(void*);
 // copies member by member (a plain struct copy compiles to a different instruction order)
 struct Rect4 : EA::RectT<float> {
   Rect4(const EA::RectT<float>& o) { mLeft = o.mLeft; mTop = o.mTop; mRight = o.mRight; mBottom = o.mBottom; }
@@ -133,14 +141,7 @@ virtual void c11();
 struct IWinMgrObj { virtual void x0(); virtual void* GetMainWindowBase(); };   // slot 1 (+0x04)
 struct MainWinW { void AddElem(void* elem); };  // 0x00815370 (thiscall, ret 4)
 struct LimitStopwatchW { void SetTimeLimit(u32 ms, bool b); };   // 0x0093a480 (thiscall, ret 8)
-IWinMgrObj* WindowManagerW();                   // 0x0067caa0
-PropMgr*    PropertyManagerW();                 // 0x0067de30
-ConfigMgr*  ConfigManagerW();                   // 0x0067dd30
-bool __cdecl GetPropertyAsTextW(PropList* pl, u32 id, cStr* out);        // 0x006a1360
-bool __cdecl GetPropertyAsKeyW(PropList* pl, u32 id, ResourceKeyW* out); // 0x006a1250
-bool __cdecl TryGetUIntPropertyW(PropList* pl, u32 id, u32* out);        // 0x00410370
 IBtn* __cdecl InterfaceCastButton(IWindow* w);                              // 0x005ca960
-void __cdecl AnchorWindowToWindowW(IWindow* a, IWindow* b, int flags, int zero); // 0x00807340
 static inline void ReadBoolProp(PropList* pl, u32 id, bool& out) {
   Prop* p;
   if (pl && pl->GetProperty(id, p) && p->mType == 1) out = *p->GetBool();
@@ -176,7 +177,6 @@ struct cSPUIMessageBoxW {
 // ---- items of slice s00815dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  cSPUILayout_ctor(void*);                    // 0x00810000
 extern "C" void  SPUIHelpers_EndModal(void*, void*, int);
-extern "C" bool  SP_GetPropertyAsText(int id, int owner, void* out); // 0x006a1360
 extern "C" const wchar_t* cString_GetText(void*);            // 0x006b55c0
 extern "C" void  cString_ctor(void*);                        // 0x006b5060
 extern "C" void  cString_dtor(void*);                        // 0x006b5240
@@ -247,7 +247,7 @@ void CalloutMessageBox::sub816b20(int id, int owner)
 {
     CStr14_816b20 str;
     ((void(__thiscall*)(void*))cString_ctor)(&str);
-    if (SP_GetPropertyAsText(owner, id, &str)) {
+    if (SP::GetPropertyAsText((SP::cPropertyList const*)owner, id, (SP::cString*)&str)) {
         void* win = layout.FindWindowByID(id, 1);
         if (win) {
             Vv2(win, 0x7c, 1, 1);
@@ -352,7 +352,7 @@ void* MsgBoxA::scalarDtor(u8 flags)
     layout.cSPUILayout::~cSPUILayout();
     *(void**)((char*)this + 4) = (void*)g_13ec458;
     *(void**)((char*)this + 0) = (void*)g_13eb938;
-    if (flags & 1) Dealloc(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 
@@ -361,24 +361,24 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
 {
   Reset();
   b5c = flag;
-  void* wm = WindowManagerW()->GetMainWindowBase();
+  void* wm = ((IWinMgrObj*)SP::WindowManager())->GetMainWindowBase();
   ((MainWinW*)(wm ? (char*)wm - 4 : 0))->AddElem(this);
   PropListRef props;
-  PropMgr* pm = PropertyManagerW();
+  PropMgr* pm = (PropMgr*)SP::PropertyManager();
   bool ok = pm->GetPropertyList(key->instanceID, key->groupID, &props);
   if (ok) {
     ReadBoolProp(props.mp, 0x615a51a, b70);
-    if (b70) ok = ConfigManagerW()->GetOption(0x4ea96cb) != 0;
+    if (b70) ok = ((ConfigMgr*)SP::ConfigManager())->GetOption(0x4ea96cb) != 0;
     if (ok) {
       ReadBoolProp(props.mp, 0x5108509, b2c);
       ReadUIntProp(props.mp, 0xdb8b6bf2, m34);
       mStopwatch.SetTimeLimit(m34, false);
       cStr s1;
       cStr s2;
-      bool hasText = GetPropertyAsTextW(props.mp, 0x6b8241c9, &s1);
-      GetPropertyAsTextW(props.mp, 0x4629edb4, &s2);
+      bool hasText = SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x6b8241c9, (SP::cString*)&s1);
+      SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x4629edb4, (SP::cString*)&s2);
       ReadUIntProp(props.mp, 0x615a45e, m6c);
-      bool haveKey = GetPropertyAsKeyW(props.mp, 0x61594ab, &m60);
+      bool haveKey = SP::GetPropertyAsKey((SP::cPropertyList const*)props.mp, 0x61594ab, (EA::ResourceMan::Key*)&m60);
       if (haveKey)
         ok = mLayout.Init(EA::ResourceMan::Key(m60.instanceID, 0x510a95b, 0x40464100), b5c, 0x5b598f7);
       else
@@ -396,7 +396,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
             for (int id = 0x5107b17; id <= 0x5107b1a; ++id) SetButtonTextFromProperty(id, props.mp);
             extra = AutoSizeButtons();
             u32 idx = 0;
-            if (TryGetUIntPropertyW(props.mp, 0x510a385, &idx)) {
+            if (TryGetUIntProperty((IPropertyMap*)props.mp, 0x510a385, &idx)) {
               IWindow* w = FindButtonWin(layout, idx);
               if (w) {
                 IBtn* btn = InterfaceCastButton(w);
@@ -405,14 +405,14 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
             }
             IWindow* w;
             bool good = false;
-            if (TryGetUIntPropertyW(props.mp, 0x55a7c85, &m24)) {
+            if (TryGetUIntProperty((IPropertyMap*)props.mp, 0x55a7c85, &m24)) {
               u32 id = m24 + 0x5107b17;
               w = layout->FindWindowByID(id, true);
               if (w && (w->GetFlags() & 1)) good = true;
             }
             if (!good) m24 = 0xffffffff;
             good = false;
-            if (TryGetUIntPropertyW(props.mp, 0x55a7c84, &m28)) {
+            if (TryGetUIntProperty((IPropertyMap*)props.mp, 0x55a7c84, &m28)) {
               u32 id = m28 + 0x5107b17;
               w = layout->FindWindowByID(id, true);
               if (w && (w->GetFlags() & 1)) good = true;
@@ -434,7 +434,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
             dlg->SetPhysicalSize(rc.mRight - rc.mLeft, rc.mBottom - rc.mTop);
             dlg->InvalidateLayout();
             dlg->Invalidate();
-            AnchorWindowToWindowW(dlg, label, 0x300, 0);
+            AnchorWindowToWindow((UIWindowInterface*)dlg, (UIWindowInterface*)label, 0x300, 0);
           }
           if (hasText) {
             IWindow* title = dlg->GetChild(0x1510d07, true);

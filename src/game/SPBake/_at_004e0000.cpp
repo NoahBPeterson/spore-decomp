@@ -7,6 +7,14 @@
 #include <math.h>
 #include "SP/cSpeciesProfile.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+struct IconVec;
+struct VerbOwner;
+void Collect6720(VerbOwner*, IconVec*);  // 0x004e6720
+struct RefVec_s004e_7990;
+void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
+struct VerbObject2;
+void AccumulateVerbIconData(VerbObject2*, int*, unsigned int*);  // 0x004e5960
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -98,7 +106,6 @@ template <class It, class T> inline It find(It first, It last, const T& v) {
     while (first != last && *first != v) ++first;
     return first;
 }
-void __cdecl AddVerbIcons(PropertyList* pl, IconVec* out, VerbFlags* flags);  // 0x004e5960
 struct VerbEntry {                  // 0x1d8-byte records at owner+0x98
     uint32_t mGroupID;              // +0
     uint32_t mPropID;               // +4
@@ -132,7 +139,6 @@ struct VerbSink {
     virtual void v04();
     virtual void Deliver(RefVec* v); // vtable +0x14
 };
-void FillRefVec_004e6720(void* owner, RefVec* out); // 0x004e6720
 void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 // ---- items of slice s004e5d00 end
 
@@ -198,7 +204,6 @@ virtual void v09();
 virtual void v10();
     virtual void GetProperty(uint32_t propId, uint32_t typeId, IRefObj** out);   // vtable +0x2c
 };
-IPropertyManager* __cdecl PropertyManager();   // 0x0067de30
 struct CapabilityManager_s004e_6c60 {
     static uint32_t GetPropIDForAbility(uint32_t abilityId, int flag);   // 0x00459370
 };
@@ -212,7 +217,6 @@ struct EntryVec_s004e_6c60 {
     Entry8* mCap;        // +8
     uint32_t mAlloc[2];
 };
-void FillRefVec18(RefVec_s004e_6c60* out, uint32_t key);   // 0x004e7990
 // ---- items of slice s004e6c60 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -267,7 +271,6 @@ struct RefVec_s004e_7990 {
     void resize(int n);                                   // 0x00421bf0 (IPtrVec::resize)
     AutoRefCount_s004e_7990<cSPEditorVerbIconData_s004e_7990>& operator[](int i) { return mBegin[i]; }
 };
-void FillRefVec18(RefVec_s004e_7990* out, uint32_t key); // 0x004e7990
 struct VerbSink_s004e_7990 {
     virtual void v00();
     virtual void v01();
@@ -415,7 +418,7 @@ void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
                 VerbEntry* e = &owner->mEntries[i];
                 AutoRefCount<PropertyList> pl;
                 GetPropertyManager()->GetPropertyList(e->mPropID, e->mGroupID, pl.AsPPVoidParam());
-                AddVerbIcons(pl.mp, out, &flags);
+                AccumulateVerbIconData((VerbObject2*)pl.mp, (int*)out, (unsigned int*)&flags);
                 seen.push_back(i);
                 if (e->mAltIndex != -1) {
                     int alt = e->mAltIndex;
@@ -431,7 +434,7 @@ void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
 void BuildDispatch6bc0(void* owner, VerbSink* sink)
 {
     RefVec vec;
-    FillRefVec_004e6720(owner, &vec);
+    Collect6720((VerbOwner*)owner, (IconVec*)&vec);
     sink->Deliver(&vec);
     // Preserve the unused inline-helper frame storage.
     ScratchSlots<6>();
@@ -473,7 +476,7 @@ void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int ke
         AutoRefCount_s004e_6c60<IRefObj> prop(0);
         const Entry8& entry = entries->mBegin[i];
         uint32_t propID = CapabilityManager_s004e_6c60::GetPropIDForAbility(entry.mID, 0);
-        IPropertyManager* pManager = PropertyManager();
+        IPropertyManager* pManager = (IPropertyManager*)SP::PropertyManager();
         pManager->GetProperty(propID, 0x1b68db4, prop.GetAddress());
         cSPEditorVerbIconData_s004e_6c60* pIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_6c60();
         pIcon->SetIcon(prop.mpObject);
@@ -519,7 +522,7 @@ void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int ke
     a->mValue = fR;
     b->mValue = fG;
     c->mValue = fB;
-    FillRefVec18(out, key);
+    FillRefVec18((RefVec_s004e_7990*)out, key);
 }
 
 // @ 0x004e7e50
@@ -527,7 +530,7 @@ void BuildAndDispatch18(void* owner, VerbSink_s004e_7990* sink)
 {
     uint32_t scratch[1];
     RefVec_s004e_7990 vec;
-    FillRefVec18(&vec, ((EntryOwner_s004e_7990*)owner)->GetKey());
+    FillRefVec18((RefVec_s004e_7990*)&vec, ((EntryOwner_s004e_7990*)owner)->GetKey());
     ScratchSlots<5>();
     sink->Deliver(&vec);
 }

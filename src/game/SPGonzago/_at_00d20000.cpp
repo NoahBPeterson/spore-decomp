@@ -113,7 +113,6 @@ public:
     cAvatar*        GetAvatar();                     // 0x00b1fdb0
     cTerrainSphere* GetCurrentTerrainSphere();       // 0x00f67d90
 };
-cGameNounManager_s00d2_dd20* NounManager_s00d2_dd20();                     // 0x00b3d300
 class cAvatarMood {
 public:
     double FUN_00bfc490();                           // 0x00bfc490  st0 result
@@ -328,7 +327,7 @@ void cCreatureModeEventSink::Update(float value)
 // @ 0x00d2e410
 double GetTierBaseHeight(int tier)
 {
-    float base = NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mHeight;
+    float base = ((cGameNounManager_s00d2_dd20*)SP::NounManager())->GetCurrentTerrainSphere()->mHeight;
     switch (tier) {
     case 1:
         base = base - kTier0Height;

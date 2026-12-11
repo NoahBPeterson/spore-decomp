@@ -25,6 +25,7 @@
 #include "SP/cJobManager.h"
 #include "SP/cJobThread.h"
 #include "eastl/list.h"
+void operator delete[](void*);  // 0x00f47380
 
 using EA::AutoRefCount;
 using EA::COM::IUnknown32;
@@ -62,7 +63,6 @@ void* GetThreadId();                                                // 0x00921cc
 unsigned int GetCurrentThreadTime();                                // 0x00921d70
 
 void* operator new(size_t, const char* name, int, unsigned, const char* file, int line); // 0x00f473a0
-void  EASTL_allocator_deallocate(void* p);                           // 0x00f47380
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define K_TIMEOUT ((unsigned int)&g_MutexFlags)
@@ -277,7 +277,7 @@ struct WaitingList {
     }
     void DoFree(cJob** p) {
         if (p && p != mpPoolBegin)
-            EASTL_allocator_deallocate(p);
+            operator delete[](p);
     }
     void DoInsertValue(cJob** position, cJob* const& value);
 };
@@ -342,12 +342,11 @@ struct cJobDataCtorView : JdNodeView, JdJobView {
     cJobDataCtorView();
 };
 
-void JmFree(void* p) throw(); // 0x00f47380
 struct JmList { void* mpNext; void* mpPrev; ~JmList() throw(); };       // 0x00620230
 struct JmArrList { void* mpNext; void* mpPrev; ~JmArrList(); };         // 0x00a65a90
 struct JmVec {
     void** mpBegin; void** mpEnd; void** mpCapacity;
-    ~JmVec() { if (mpBegin && ((int*)mpBegin)[-1]) JmFree(mpBegin); }
+    ~JmVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct JmMutex { char d[0x30]; ~JmMutex(); };                           // 0x00922130
 struct JmBase { virtual void v0(); ~JmBase() { (void)this; } };

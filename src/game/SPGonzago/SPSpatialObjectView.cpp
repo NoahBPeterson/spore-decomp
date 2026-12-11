@@ -35,6 +35,9 @@ using EA::ResourceMan::Key;
 using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+struct VObj174;
+float FUN_00c88d90(VObj174*);  // 0x00c88d90
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cIModelWorld; }
@@ -316,7 +319,6 @@ virtual void v0c0();
 virtual void v0c4();
     void GetCameraLocationInfo(void* pos, void* a, void* b, void* c);   // 0x007c3d30
 };
-VObj174* SP_App();                              // 0x0067dd10
 struct ToolSub {
     virtual void AddRef();      // 0x00
     virtual void Release();     // 0x04
@@ -373,7 +375,6 @@ extern "C" char g_1695244[];
 extern "C" void __cdecl sub_c88d10(void* first, void* last, void* dst);
 extern "C" void __cdecl sub_c8a890(void* self);
 extern "C" void __cdecl FUN_00c8a890(void* self);          // eastl vector<tEffectInfo>::erase(first, last)
-extern "C" float __cdecl EffectTime(void* self);            // 0x00c88d90
 extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -570,7 +571,7 @@ float FUN_00c88d90(VObj174* pObj)
     if (p != 0 && (unsigned char)((p->mFlags >> 15) & 1) != 0) {
         res = p->mDist;
     } else {
-        VObj174* pViewer = SP_App()->v050()->v01c();
+        VObj174* pViewer = ((VObj174*)SP::App())->v050()->v01c();
         SPVec3 pos;
         pViewer->GetCameraLocationInfo(&pos, 0, 0, 0);
         float* loc = pObj->v02c();
@@ -588,7 +589,7 @@ void Simulator::cSpatialObject::UpdateEffects()
     if (mEffects.pBegin == mEffects.pEnd)
         return;
 
-    float t = EffectTime(this);
+    float t = FUN_00c88d90((VObj174*)this);
 
     if (*(u8*)0x1695244 == 0) {
         for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ) {

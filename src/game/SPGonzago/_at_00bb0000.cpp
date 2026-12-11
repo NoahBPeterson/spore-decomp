@@ -14,6 +14,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 unsigned int TerraDistClass(float, float);  // 0x00fc2080
 using SP::cPropertyList;
 #pragma warning(disable: 4100)
@@ -140,7 +142,6 @@ struct StarMgr {
     void* fn_00ba93b0();           // 0xba93b0
     float field_1bc;
 };
-extern "C" StarMgr* FUN_00b3d2a0();       // SP_StarManager
 extern "C" CombatTuning* FUN_01029940();  // SP::GetSpaceCombatTuning
 class TerraformingManager;
 class TerraformingManager {
@@ -154,7 +155,6 @@ public:
 // ---- items of slice s00bbd730 end
 
 // ---- items of slice s00bbe5f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  operator_delete__(void* p);                                             // 0x00f47380
 extern "C" void* g_EAAllocSite;                                                          // 0x013ebb38
 extern "C" void* GetUniverseContext();                 // 0x01021080
 extern "C" void* GetPlayerEmpire();                    // 0x01021300
@@ -178,7 +178,6 @@ extern "C" char g_154df28[];  // 0x0154df28
 #pragma pack(push, 1)
 #pragma pack(pop)
 typedef unsigned int uint;
-extern "C" void* EAAllocate(uint size, const char* pName, int a, int b, void* site, int d);  // 0x00f473a0
 struct PlanetRecord;
 extern "C" PlanetRecord* GetActivePlanetRecord();      // 0x010212a0
 extern "C" PlanetRecord* GetActivePlanet();            // 0x01021260
@@ -1008,19 +1007,19 @@ int TerraformingManager::unlocked_count(int param)
         param = *(int*)((char*)FUN_01021260() + 0x13c);
 
     sortval = ((CityHolder*)param)->fn_b8de30();
-    StarMgr* star = FUN_00b3d2a0();
+    StarMgr* star = (StarMgr*)SP::StarManager();
     other = star->fn_885c90();
     av = ((AvatarObj*)sortval)->fn_b1fdb0();
 
     if (av == other) {
-        StarMgr* star2 = FUN_00b3d2a0();
+        StarMgr* star2 = (StarMgr*)SP::StarManager();
         if (sortval == ((AvatarObj*)star2->fn_00ba93b0())->fn_c30c60())
             return 3;
 
         float* cities = ((CityHolder*)((CityHolder*)param)->fn_b8de30())->GetCities();
         len = (float)sqrt(cities[0] * cities[0] + cities[1] * cities[1] +
                           cities[2] * cities[2]);
-        StarMgr* star3 = FUN_00b3d2a0();
+        StarMgr* star3 = (StarMgr*)SP::StarManager();
         scale = star3->field_1bc;
         m = FUN_01029940()->GetModelOffset();
         count = (len < m[0] * scale) ? 1u : 0u;
@@ -1114,7 +1113,7 @@ int SimSelf::FUN_00bbe740(PlanetRecord* record)
                 }
             }
             if (begin != 0 && ((int*)begin)[-1] != 0)
-                operator_delete__(begin);
+                operator delete[](begin);
         }
         return total;
     }
@@ -1138,7 +1137,7 @@ bool SimSelf::FUN_00bbe850(int param_1, int param_2, PlanetRecord* record)
 // @ 0x00bbe8c0
 void* SimAllocHelper::FUN_00bbe8c0(const Node18* src)
 {
-    Node18* p = (Node18*)EAAllocate(0x18, "Simulator", 0, 0, &g_EAAllocSite, 0xd1);
+    Node18* p = (Node18*)operator new[](0x18, (char const*)("Simulator"), 0, 0, (char const*)&g_EAAllocSite, 0xd1);
     if (p != 0) {
         p->a = src->a;
         p->b = src->b;
@@ -1153,7 +1152,7 @@ void* SimAllocHelper::FUN_00bbe8c0(const Node18* src)
 // @ 0x00bbe910
 void SimListHelper::FUN_00bbe910(int head, int* payload)
 {
-    int* node = (int*)EAAllocate(0x14, "Simulator", 0, 0, &g_EAAllocSite, 0xd1);
+    int* node = (int*)operator new[](0x14, (char const*)("Simulator"), 0, 0, (char const*)&g_EAAllocSite, 0xd1);
     int* dst = node + 2;
     if (dst != 0) {
         dst[0] = payload[0];
@@ -1265,7 +1264,7 @@ void SimSubDtor::FUN_00bbebb0()
     uint cnt = h->cnt8;
     h->n_c = 0;
     if (cnt > 1)
-        operator_delete__(h->m4);
+        operator delete[](h->m4);
     ((ViewGonzago*)p)->dtor();
 }
 
@@ -1668,7 +1667,7 @@ void insertion_sort(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cl
     while (cleanup) {
         intern.nuke(cleanup->mpRoot);
         AllocNode* next = cleanup->mpNext;
-        operator_delete__(cleanup);
+        operator delete[](cleanup);
         cleanup = next;
     }
 }
@@ -1697,7 +1696,7 @@ void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocN
     while (cleanup) {
         intern.nuke(cleanup->mpRoot);
         AllocNode* next = cleanup->mpNext;
-        operator_delete__(cleanup);
+        operator delete[](cleanup);
         cleanup = next;
     }
 }
@@ -1750,7 +1749,7 @@ Elem12* get_partition(Elem12* first, Elem12* last, Elem12 pivot, KeyIntern inter
     while (cleanup) {
         intern.nuke(cleanup->mpRoot);
         AllocNode* next = cleanup->mpNext;
-        operator_delete__(cleanup);
+        operator delete[](cleanup);
         cleanup = next;
     }
     return first;
@@ -1774,7 +1773,7 @@ void sift_down(Elem12* heap, int lo, int hi, Elem12 value, KeyIntern intern, All
     while (cleanup) {
         intern.nuke(cleanup->mpRoot);
         AllocNode* next = cleanup->mpNext;
-        operator_delete__(cleanup);
+        operator delete[](cleanup);
         cleanup = next;
     }
 }
@@ -1795,7 +1794,7 @@ void FUN_00bbfeb0(void* planet)
     int n = (int)(p[1] - p[0]);
 
     for (int i = 0; i < n; ++i) {
-        Entry* raw = (Entry*)EAAllocate(8, "Simulator/cCommodityNodeData", 0, 0, 0, 0);
+        Entry* raw = (Entry*)operator new[](8, (char const*)("Simulator/cCommodityNodeData"), 0, 0, 0, 0);
         Entry* node;
         if (raw != 0) {
             void** arr = *p;

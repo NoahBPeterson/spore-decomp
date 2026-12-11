@@ -14,6 +14,7 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90
 void __fastcall Fn8e2ed0(void*);  // 0x008e2ed0
 
 extern "C" {
@@ -182,7 +183,6 @@ struct IErrorListener {
                          unsigned int col, const wchar_t* lineText);
 };
 
-extern uint32_t AppendWide(void* dst, const wchar_t* src, uint32_t maxChars);
 extern const uint8_t gEdgeMap[];
 
 bool WStrLess_KeyElem(const wchar_t* key, const SymbolEntry* elem);           // 0x008f2e10
@@ -764,7 +764,7 @@ void StyleState::SetFontFamilies(const wchar_t** names, int count)
     for (unsigned int i = 0; i < 8; ++i) {
         wchar_t* dst = mTextStyle.mFamilyNameArray[i];
         if (i < static_cast<unsigned int>(count))
-            AppendWide(dst, names[i], 0x20);
+            AppendWide(dst, (unsigned short const*)names[i], 0x20);
         else
             dst[0] = 0;
     }

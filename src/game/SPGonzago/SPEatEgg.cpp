@@ -4,6 +4,10 @@
 
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -19,7 +23,6 @@ extern float   g_f01687a48;          // 0x01687a48
 extern float   g_f0169e278;          // 0x0169e278
 extern int     g_i0156c194;          // 0x0156c194
 extern float   g_f01582e68;          // 0x01582e68
-void  normalized_safe(Vector3* out, const Vector3* in);        // 0x00449c20
 class cPlanetModel {
 public:
     void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
@@ -165,7 +168,6 @@ public:
     char pad10[0x1c];
     cStimulusPayload* mpPayload;                         // +0x2c
 };
-cSPCreatureBase* GetAnimalFromStimulus(void* stim);      // 0x00d99980
 int    FUN_00c0b8e0(cSPCreatureBase* animal);            // 0x00c0b8e0
 int    RandomUint32Uniform(int range);                   // 0x00a68fb0
 void   FUN_00f924e0(float f);                            // 0x00f924e0
@@ -194,7 +196,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         void* stim = s->Play(0x400, 0);
         if (stim && ((cStimulus*)stim)->mpPayload)
         {
-            cSPCreatureBase* animal = GetAnimalFromStimulus(stim);
+            cSPCreatureBase* animal = GetAnimalFromStimulus((cStimulusContext*)stim);
             if (animal && animal->mb135 && FUN_00c0b8e0(animal) >= g_i0156c194)
             {
                 s->ClearAll(0x400, 0);
@@ -208,7 +210,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 dir.y = selfPos->y - foodPos->y;
                 dir.z = selfPos->z - foodPos->z;
                 Vector3 dirN;
-                normalized_safe(&dirN, &dir);
+                SP::normalized_safe(&dirN, &dir);
                 dirN.x = -dirN.x;
                 dirN.y = -dirN.y;
                 dirN.z = -dirN.z;
@@ -241,7 +243,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             dir.y = foodPos->y - selfPos->y;
             dir.z = foodPos->z - selfPos->z;
             Vector3 dirN;
-            normalized_safe(&dirN, &dir);
+            SP::normalized_safe(&dirN, &dir);
             float myAngle = loco->v74();
             float foodAngle = foodLoco->v74();
             Vector3 dest;

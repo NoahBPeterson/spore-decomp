@@ -7,11 +7,12 @@
 #include "EA/UTFWinControls/IWinScrollbar.h"
 #include <math.h>
 #include <xmmintrin.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(T, obj, off) ((T)(*(void***)(obj))[(off) / 4])
 void* GetDefaultAllocator();                                                       // 009512C0
-void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);  // 009512D0 (cdecl)
 void __fastcall Navigator_baseCtor(void* p);                           // 00980430
 namespace EA {
 namespace UTFWinControls {
@@ -230,7 +231,7 @@ bool EA::UTFWinControls::Navigator::Navigate(void* mgr, int cmd)
 EA::UTFWinControls::Navigator* EA::UTFWinControls::BasicFactory_RelativeNavigator::CreateInstance(int unused, void* alloc)
 {
     if (alloc == 0) alloc = GetDefaultAllocator();
-    void* mem = AllocAligned(0x20, 4, "UTFWin/EA::UTFWinControls::RelativeNavigator", alloc);
+    void* mem = AllocAligned(0x20, 4, "UTFWin/EA::UTFWinControls::RelativeNavigator", (EA::Allocator::ICoreAllocator*)alloc);
     if (mem != 0) {
         Navigator_baseCtor(mem);
         ((void**)mem)[6] = EA::UTFWinControls::vt_async_13fa72c;

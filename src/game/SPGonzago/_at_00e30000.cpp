@@ -30,6 +30,14 @@ using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct UIWindowInterface;
+void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 class cSPUIShaderProxy;
 cSPUIShaderProxy* AcquireShaderProxy();  // 0x0082f630
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -162,9 +170,6 @@ public:
     int64_t mTimeRotateMS;              // 0xd4
     int64_t mTimeMS;                    // 0xdc
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void operator_delete__(void* pMemory);
 void* MessageServer();
 float GetElapsedSeconds(int nStart, int a, void* pTarget, int b);
 void* CreateScaleAnimation(void* pBuffer, void* pTarget, int nStart, float fDuration);
@@ -200,9 +205,7 @@ extern void* g_vt_gon0;      // 0x14818d8
 extern void* g_vt_gon1;      // 0x14818d0
 extern void* g_vt_gon2;      // 0x14818c0
 #pragma intrinsic(sinf)
-void* __cdecl operator_new(unsigned, const char*, int, int, int, int);        // 0xf473a0
 void* __cdecl FUN_00847ff0(void*, void*, void*);                               // 0x847ff0
-void  __cdecl EA_RemoveHandler(int, int, int, int, int);                       // 0x571db0
 int   __cdecl SP_PropertyManager(void);                                        // 0x67de30
 void* __cdecl FUN_00e2e8a0(void*, void*, void*, int);                          // 0xe2e8a0
 struct TC {
@@ -585,7 +588,6 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
-extern "C" void       __cdecl SetWindowAreaToParent(IWindow_s00e3_3270* pWindow);                     // 0x00806bf0
 struct PA_Agg : public IUnknown32_s00e3_3270 {
 };
 struct cContentValidationSummarizer : public IUnknown32_s00e3_3270 {
@@ -989,12 +991,7 @@ public:
 void* __cdecl SP_WindowManager();                // 0x0067caa0
 void* __cdecl cSPBoundingBox_AddBoundingBox();   // 0x0067cad0
 void* __cdecl FUN_009512c0();                    // 0x009512c0
-void* __cdecl FUN_009512d0(uint32_t nSize, uint32_t nAlign,
-                             const char* pType, void* pAlloc);         // 0x009512d0
 void* __fastcall FUN_00962a10(void* pWindow);   // 0x00962a10 (thiscall constructor, ecx = the window)
-void* __cdecl operator_new(uint32_t nSize, const void* pFile,
-                             uint32_t a, uint32_t b, uint32_t c,
-                             uint32_t d);        // 0x00f473a0
 void __stdcall operator_delete_array(void* pObject);           // 0x00f47380
 Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep,
                                   bool bFilter);  // 0x00e36670
@@ -1115,8 +1112,8 @@ void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int 
     if (mpCardsEnd - mpCardsCur <= 1)
         FUN_01044f80(1, 1);
 
-    uint32_t pBlock = (uint32_t)(intptr_t)operator_new(0x100, "Simulator", 0, 0,
-                                                       "EASTL/allocator.h", 0xd1);
+    uint32_t pBlock = (uint32_t)(intptr_t)operator new[](0x100, (char const*)("Simulator"), 0, 0,
+                                                       (char const*)("EASTL/allocator.h"), 0xd1);
     *(uint32_t*)(mpCardsCap + 1) = pBlock;
     if (mpCardsCur != nullptr) {
         *mpCardsCur = pCard;
@@ -1162,7 +1159,7 @@ void cSPUIAssetDiscoveryManager::Shutdown()
             if (*ppCurrent != nullptr)
                 (*ppCurrent)->Release();
             if (mpCardsCur != nullptr)
-                operator_delete__(mpCardsCur);
+                operator delete[](mpCardsCur);
             mpCardsCap = mpCardsEnd + 1;
             mpCardsEnd = (cSPUIAssetDiscoveryCard**)(intptr_t)*mpCardsCap;
             mpCardsCur = mpCardsEnd;
@@ -1335,7 +1332,7 @@ void cSPUIAssetDiscoveryManager::Reset()
             if (*ppCurrent != nullptr)
                 (*ppCurrent)->Release();
             if (mpCardsCur != nullptr)
-                operator_delete__(mpCardsCur);
+                operator delete[](mpCardsCur);
             mpCardsCap = mpCardsEnd + 1;
             mpCardsEnd = (cSPUIAssetDiscoveryCard**)(intptr_t)*mpCardsCap;
             mpCardsCur = mpCardsEnd;
@@ -1369,7 +1366,7 @@ void Vec1c::insert_(Elem1c* pos, const Elem1c* val)
     unsigned ncap = count ? count * 2 : 1;
     Elem1c* nb = 0;
     if (ncap)
-        nb = (Elem1c*)operator_new(ncap * sizeof(Elem1c), "Simulator", 0, 0, 0x13ebb38, 0xd1);
+        nb = (Elem1c*)operator new[](ncap * sizeof(Elem1c), (char const*)("Simulator"), 0, 0, (char const*)0x13ebb38, 0xd1);
     Elem1c* at = (Elem1c*)FUN_00847ff0(oldBegin, pos, nb);
     if (at != 0)
         *at = *val;                                  // slot for the new element
@@ -1552,7 +1549,7 @@ MgrA* __fastcall MgrA_ctor(MgrA* self)
 // @ 0x00e30d20
 void MgrCard::Add(void** out, int p)
 {
-    Card* c = (Card*)operator_new(0x1c, "UI/AssetDiscoveryCard", 0, 0, 0, 0);
+    Card* c = (Card*)operator new[](0x1c, (char const*)("UI/AssetDiscoveryCard"), 0, 0, 0, 0);
     if (c) {
         c->rc = 0;
         ((void***)c)[1] = &g_vt_card0;
@@ -1586,7 +1583,7 @@ void MgrCard::Destroy()
     int h = *(int*)((char*)this + 0x44);
     if (h) {
         *(uint32_t*)((char*)this + 0x44) = 0;
-        EA_RemoveHandler(h, *(int*)((char*)this + 0x48), *(int*)((char*)this + 0x4c),
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)(*(int*)((char*)this + 0x48)), (unsigned int const*)(*(int*)((char*)this + 0x4c)),
                         *(int*)((char*)this + 0x50), *(int*)((char*)this + 0x54));
     }}
 
@@ -1852,7 +1849,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
     mpIconWindow = mpLayout->FindWindowByID(0xf3c6dc19, true);
     if (mpIconWindow.Get()) {
         mpIconWindow->SetLayoutArea((void*)(PA_Agg*)this);
-        SetWindowAreaToParent(mpIconWindow.Get());
+        SetWindowAreaToParent((UIWindowInterface*)(mpIconWindow.Get()));
     }
 
     mpTitleWindow = mpLayout->FindWindowByID(0x53d6fe29, true);
@@ -2103,8 +2100,8 @@ cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayou
     m_rect20.b = fSize;
 
     m_pTargetWin1c = (UIWindowInterface*)m_pLayout10->GetWindow();
-    m_pWindow0c = (UIWindowInterface*)FUN_009512d0(0x20c, 4, "UI/UTFWin/Window",
-                                      FUN_009512c0());
+    m_pWindow0c = (UIWindowInterface*)AllocAligned(0x20c, 4, "UI/UTFWin/Window",
+                                      (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
     if (m_pWindow0c != nullptr)
         m_pWindow0c = (UIWindowInterface*)FUN_00962a10(m_pWindow0c);
 
@@ -2431,8 +2428,8 @@ bool cUITimedTooltip::Init(const uint32_t& nKey, uint32_t nId, uint32_t nWidth, 
     m_nTimeoutA = nWidth;
     m_nTimeoutB = nHeight;
 
-    cSPUILayout_s00e3_6150* pLayout = (cSPUILayout_s00e3_6150*)operator_new(
-        0x18, (const void*)0x13f6b3c, 0, 0, 0, 0);
+    cSPUILayout_s00e3_6150* pLayout = (cSPUILayout_s00e3_6150*)operator new[](
+        0x18, (char const*)0x13f6b3c, 0, 0, 0, 0);
     if (pLayout != nullptr)
         pLayout = pLayout->InitDocument();
 

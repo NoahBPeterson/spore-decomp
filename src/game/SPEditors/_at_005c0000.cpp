@@ -43,6 +43,11 @@
 #include "SP/cSPPaletteItemRollover.h"
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace ResourceMan { class Key; } }
+unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
 struct UIWindowInterface;
 float GetAlpha(UIWindowInterface*);  // 0x00805040
 
@@ -713,8 +718,6 @@ struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header'
   void Update(unsigned int dt);         // 0x005c28b0
   void SetVisibility(bool visible);     // 0x005c2960
 };
-void __cdecl SetWindowAlpha(void* window, float alpha);                // 0x00804fc0
-void __cdecl SetWindowImage(void* window, void* image, int flags);     // 0x00807bb0
 // ---- items of slice s005c9230 end
 
 // @ 0x005c1cc0  eastl::find<T**, T*>
@@ -874,7 +877,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       float weight = mVec80.mpBegin[i];
       if (weight != kRealOne)
         weight = (weight - alpha) * delta * kHalf + alpha;
-      SetWindowAlpha(window, weight);
+      SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)window, weight);
       ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->SetVisibility(ratio > kScrollRate);
     }
   }
@@ -906,7 +909,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       else
         image = g_1516838;
     }
-    SetWindowImage(mVec44.mpBegin[i], image, -1);
+    SetWindowImage((UIWindowInterface*)mVec44.mpBegin[i], (EA::ResourceMan::Key const*)image, -1);
   }
 }
 

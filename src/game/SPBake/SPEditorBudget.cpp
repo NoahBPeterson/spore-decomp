@@ -18,6 +18,10 @@ extern int   FUN_00458b80(int id);                  // 0x00458b80
 static const float kOne = 1.0f;                                  // 0x01485720
 #include <xmmintrin.h>
 #include <math.h>
+struct UIWindowInterface;
+UIWindowInterface* CreateDefaultTextWindow(UIWindowInterface*);  // 0x008064c0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 using SP::cSPEditorEconomy;
 
 // ---- items of slice s004575d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -132,9 +136,7 @@ struct WinList {
 struct SimpleVectorU {
     void push_back(const unsigned int& v);   // 0x00454860 (thiscall, ret 4)
 };
-IWinX* CreateTextWindow(IWinX* parent);                               // 0x008064c0 (cdecl)
 void* GetAllocContext();                                              // 0x009512c0
-void* AllocNamed(unsigned int size, int align, const char* name, void* ctx);   // 0x009512d0 (cdecl)
 void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 struct cSPEditorBudget {
@@ -239,7 +241,7 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
     mDisplayWindows.Add(&mWinBudget);
     mWealthHistory.push_back((unsigned int&)mActualWealth);
     for (int i = 1; i < 5; i++) {
-        IWinX* w = CreateTextWindow(mWinBudget.get());
+        IWinX* w = (IWinX*)CreateDefaultTextWindow((UIWindowInterface*)(mWinBudget.get()));
         if (w) {
             unsigned int fontID = 0x323b4096;
             w->SetTextFontID(fontID);
@@ -265,7 +267,7 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
     if (tooltipText) {
         IWinX* win = (IWinX*)mLayout.get()->FindWindowByID(0x6526734, true);
         if (win) {
-            cSPUITooltipWinProc_s0045_75d0* raw2 = (cSPUITooltipWinProc_s0045_75d0*)AllocNamed(0x68, 4, "UI/Tooltip", GetAllocContext());
+            cSPUITooltipWinProc_s0045_75d0* raw2 = (cSPUITooltipWinProc_s0045_75d0*)AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetAllocContext()));
             mTooltip = raw2 ? raw2->Construct() : 0;
             mTooltip.get()->SetText(tooltipText, (void*)-1, 1);
             win->AddWinProc(mTooltip.get());

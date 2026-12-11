@@ -34,12 +34,13 @@ extern "C" void* __cdecl FUN_0102f810();               // SP::GetSpaceEconomyTun
 #include <string.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+int* FUN_00ac0d80(int*, int*, int*);  // 0x00ac0d80
 using SP::cDataSerializationInfo;
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00ff3190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_16daddc;                      // 0x016daddc
-extern "C" void* __cdecl FUN_00ac0d80(void* begin, void* end, const void* key); // eastl::find<Key_*,Key>
 extern "C" char g_15b5ed8_s00ff_3190[];
 typedef unsigned int  u32;
 u32 gInventoryItemKeys[11][3];   // resource-key triples ToolSet-style holders test for, in order
@@ -498,7 +499,7 @@ void __cdecl FUN_00ff3cf0(CbObj* pObj)
 bool __fastcall FUN_00ff3d10(Inv* ecx_this, void* edx, const void* pKey)
 {
     void* end   = ecx_this->m78;
-    void* found = FUN_00ac0d80(ecx_this->m74, end, pKey);
+    void* found = FUN_00ac0d80((int*)ecx_this->m74, (int*)end, (int*)pKey);
     return found != end;
 }
 

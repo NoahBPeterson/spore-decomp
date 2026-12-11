@@ -5,6 +5,13 @@
 #include "game/types.h"
 #include <malloc.h>
 #include <windows.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_anything(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49eb0
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* floatinlet_new(EA::Audio::Eapd::t_object*, float*); } } }  // 0x00a49a00
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a5c460 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -170,7 +177,6 @@ void outlet_list(void* outlet, t_symbol sel, int argc, t_atom* argv); // 0x00a49
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void outlet_anything(void* outlet, t_symbol sel, int argc, t_atom* argv); // 0x00a49eb0
 }
 }
 }
@@ -184,7 +190,6 @@ void* inlet_new(void* obj, void* target, t_symbol a, t_symbol b);      // 0x00a4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* floatinlet_new(void* obj, float* p);                            // 0x00a49a00
 }
 }
 }
@@ -545,7 +550,7 @@ t_list_split* list_split_new(float split)
         x->outlet1 = outlet_new(x, gListSymbol);
         x->outlet2 = outlet_new(x, gListSymbol);
         x->outlet3 = outlet_new(x, gListSymbol);
-        floatinlet_new(x, &x->split);
+        EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, &x->split);
         x->split = split;
     }
     return x;
@@ -651,9 +656,9 @@ namespace EA { namespace Audio { namespace Eapd {
 void list_message_list(t_list_message* self, t_symbol sel, int argc, t_atom* argv)
 {
     if (gEmptySymbol.a != self->sel.a) {
-        outlet_anything(self->outlet, self->sel, argc, argv);
+        EA::Audio::Eapd::outlet_anything((EA::Audio::Eapd::t_outlet*)self->outlet, self->sel, argc, argv);
     } else if (argc > 0 && argv[0].a_type == 2) {
-        outlet_anything(self->outlet, argv[0].s, argc - 1, argv + 1);
+        EA::Audio::Eapd::outlet_anything((EA::Audio::Eapd::t_outlet*)self->outlet, argv[0].s, argc - 1, argv + 1);
     }
 }
 }}}  // namespace EA::Audio::Eapd

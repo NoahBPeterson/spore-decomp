@@ -3,6 +3,8 @@
 #include "game/types.h"
 #include "hkMonitorStreamAnalyzer.h"
 #include "EA/UTFWin/IRenderable.h"
+struct RLChunk;
+RLChunk* AllocRenderableListChunk();  // 0x00956ed0
 using EA::UTFWin::IRenderable;
 typedef hkMonitorStreamAnalyzer::Node Node;
 
@@ -64,7 +66,6 @@ struct RenderCtx {
     // @ 0x95bc10
     Batch2D* __thiscall Begin2D(IRenderMode* m);
 };
-extern Chunk* __cdecl AllocRenderableListChunk();                    // 0x956ed0
 
 // @ 0x0095bb20
 void __thiscall RenderCtx::End2D()
@@ -75,7 +76,7 @@ void __thiscall RenderCtx::End2D()
         while (c->next)
             c = c->next;
         if (c->count == kChunkCapacity) {
-            Chunk* n = AllocRenderableListChunk();
+            Chunk* n = (Chunk*)AllocRenderableListChunk();
             c->next = n;
             c = n;
         }
@@ -95,7 +96,7 @@ void __thiscall RenderCtx::AddRenderable(IRenderable* r)
     while (c->next)
         c = c->next;
     if (c->count == kChunkCapacity) {
-        Chunk* n = AllocRenderableListChunk();
+        Chunk* n = (Chunk*)AllocRenderableListChunk();
         c->next = n;
         c = n;
     }

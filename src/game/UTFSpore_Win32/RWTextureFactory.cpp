@@ -9,6 +9,7 @@
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ebcdc[];

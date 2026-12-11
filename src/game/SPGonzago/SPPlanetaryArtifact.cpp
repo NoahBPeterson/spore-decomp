@@ -42,6 +42,11 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cEmpire.h"
 #include "SP/cStarManager.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -54,7 +59,6 @@ extern "C" void __cdecl FUN_013c4150();
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb1bc;   // 0x013eb1bc
 void* FUN_01021260();                                                      // 0x01021260
-void  GetPropertyAsKey(void* obj, int key, void* out);                     // 0x006a1250
 void  RemoveArtifact(void* a, void* b, void* c);                           // 0x00c71160
 void* GetSpaceCombatTuning();                                              // 0x01029940
 struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x0102a7f0
@@ -215,8 +219,6 @@ virtual void s35();
     virtual void SetModelKey(ArtifactKey const&);                  // slot 37, retail 0x94
 };
 extern u32 gItemPropertyListIDByType[];                        // 0x01578c1c
-ArtifactPropertyManager* __cdecl PropertyManager();            // 0x0067de30
-bool __cdecl GetPropertyAsKey(ArtifactPropertyList*, u32, ArtifactKey*); // 0x006a1250
 struct cArtifact {
     u8  mPad0000[0x34];
     ArtifactModel mModel;                  // 0x034 (embedded, virtual)
@@ -373,7 +375,7 @@ bool cPlanetaryArtifact::FUN_00c74ca0()
     local[0] = 0;
     local[1] = 0;
     local[2] = 0;
-    GetPropertyAsKey(m63c, 0x34f1a4f, local);
+    SP::GetPropertyAsKey((SP::cPropertyList const*)m63c, 0x34f1a4f, (EA::ResourceMan::Key*)local);
     return local[0] == 0x7ecbe6f5u;
 }
 
@@ -388,7 +390,7 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
     mItemType = itemType;
 
     u32 listID = gItemPropertyListIDByType[itemType];
-    ArtifactPropertyManager *pm = PropertyManager();
+    ArtifactPropertyManager *pm = (ArtifactPropertyManager*)SP::PropertyManager();
 
     ArtifactPropertyList *oldList = mPropertyList;
     if (oldList != 0) {
@@ -409,6 +411,6 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
     modelKey.mType = 0;
     modelKey.mGroup = 0;
     modelKey.mInstance = 0;
-    GetPropertyAsKey(mPropertyList, 0xfadf5aadu, &modelKey);
+    SP::GetPropertyAsKey((SP::cPropertyList const*)mPropertyList, 0xfadf5aadu, (EA::ResourceMan::Key*)&modelKey);
     mModel.SetModelKey(modelKey);
 }

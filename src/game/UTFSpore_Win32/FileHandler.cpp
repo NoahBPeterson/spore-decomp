@@ -10,16 +10,16 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl strcmp(const char*, const char*);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned);
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 wchar_t* ComponentAt(wchar_t*, wchar_t*, int);  // 0x00920da0
 #pragma function(memcpy)
 #pragma intrinsic(strcmp)
 
 // ---- items of slice s008fc670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl operator_delete__(void*);
-void* __cdecl operator_new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 inline void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
 {
-    return operator_new(size, name, a, b, c, d);
+    return operator new[](size, name, a, b, (char const*)c, d);
 }
 typedef unsigned int size_type;
 typedef int ptrdiff_t_;
@@ -83,7 +83,7 @@ struct FStr96 {
     void DeallocateSelf()
     {
         if ((int)((mpCapacity - mpBegin) * 2) > 2 && mpBegin && mpBegin != mpPoolBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     ~FStr96() { DeallocateSelf(); }
 };

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void  __cdecl _wsearchenv(const wchar_t* file, const wchar_t* var, wchar_t* buf);
@@ -69,7 +70,6 @@ extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void*, const cha
 extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);
 extern "C" void* g_1669940 = 0;                       // 0x01669940 shell32 module handle
 extern "C" unsigned int (__stdcall* g_166993c)(void*, const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*, int); // 0x0166993c ShellExecuteW
-extern "C" void __cdecl FUN_00f47380(void* p);    // 0x00f47380 operator delete
 
 namespace EA {
 namespace Process {
@@ -96,7 +96,7 @@ bool OpenFile(wchar_t const * url)
         FreeLibrary(g_1669940);
     bool opened = result > 0x20;
     if ((((char*)text.mpCapacity - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
-        FUN_00f47380(text.mpBegin);
+        operator delete[](text.mpBegin);
     return opened;
 }
 }

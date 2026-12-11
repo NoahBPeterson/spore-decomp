@@ -14,6 +14,8 @@
 using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using eastl::rbtree_node_base;
@@ -110,7 +112,6 @@ virtual void v4();
 virtual void v5();
 virtual void v6();
                        virtual void Send(unsigned a, int b, int c, int d); }; // slot 6 (+0x18)
-MessageServer* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer()
 struct NounMgr {
     void* __thiscall CreateNoun(unsigned type);   // 0x00b20c60
     void  __thiscall RemoveNoun(void* noun);      // 0x00b225d0
@@ -488,7 +489,7 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
         if (!panel) return;
         if (mCard6c && !panel->HasMissionCard(mCard6c)) {
             panel->AddMissionCard(mCard6c, 0, 1, 0);
-            MessageServer* ms = FUN_0067dcc0();
+            MessageServer* ms = (MessageServer*)SP::MessageServer();
             ms->Send(0x06417958, 0, 0, 0);
         }
     }

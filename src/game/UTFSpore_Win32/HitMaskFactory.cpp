@@ -27,6 +27,7 @@ extern "C" char g_14468e0[];
 #include "eastl/vector.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
@@ -92,7 +93,6 @@ const unsigned short* __cdecl FUN_00957080(const unsigned short* first, const un
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
-void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 int* __cdecl _DoInsertValue_(void*, void*, int);          // 0x11e0744 memcpy thunk (vector DoInsertValue)
 void* __cdecl operator new(unsigned int, void* p) { return p; }
 struct UShortVec : eastl::VectorBase<unsigned short> {
@@ -149,7 +149,7 @@ UShortVec& UShortVec::Assign(const UShortVec& x)
         if (n > (unsigned int)(mpCapacity - mpBegin)) {
             unsigned short* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                operator_delete__(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNew;
             mpCapacity = pNew + n;
             mpEnd = pNew + n;
@@ -223,7 +223,7 @@ void UShortVec::swap(UShortVec& x)
         Assign(x);
         x.Assign(temp);
         if (pNew && ((int*)pNew)[-1] != 0)
-            operator_delete__(pNew);
+            operator delete[](pNew);
     } else {
         unsigned short* t;
         t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;

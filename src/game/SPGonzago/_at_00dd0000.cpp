@@ -237,7 +237,6 @@ struct SceneKey {
     uint32_t mId;                                        // +0x04
     uint32_t mFlags;                                     // +0x08
 };
-StarManagerObj* __cdecl StarManager();                   // 0x00b3d2a0
 int __cdecl GetUniverseContext();                                    // 0x1021080
 uint32_t __cdecl GetPaletteItemPriority();                          // 0x00641770
 bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
@@ -747,7 +746,6 @@ virtual void v24();
     virtual void v28();
     virtual void Find(uint hash, int zero, IEff** out);                // +0x2c (ret 0xc)
 };
-EffectsMgr* EffectsManager();                                          // 0x0067ddd0
 struct StrRange { const wchar_t* mpBegin; const wchar_t* mpEnd; };
 extern StrRange g_effectName;                                          // 0x016a109c
 struct Stopwatch                                                       // 0x18 bytes
@@ -1029,8 +1027,6 @@ struct ILayerMgr {
     V4(a0) V4(a1)                                                 // slots 0..7
     virtual ILayer* GetLayer(const wchar_t* name);                // +0x20
 };
-ILightMgr* LightingManager();                    // 0x0067dd90
-IModelMgr* ModelManager();                       // 0x0067dd80
 IModelWorld* ModelWorld();                       // 0x0067dd50
 ILayerMgr* LayerManager();                       // 0x0067cb20
 inline void FreeArray(void* p)
@@ -1149,7 +1145,6 @@ struct IPropertyManager_s00dd_cdc0 {
     V4(p0) V4(p1) V1(p2) V1(p3) V1(p4)                            // slots 0..10
     virtual bool GetPropertyList(uint32_t id, uint32_t group, IRef** out);   // +0x2c
 };
-IPropertyManager_s00dd_cdc0* PropertyManager_s00dd_cdc0();                              // 0x0067de30
 bool GetPropertyAsUint32Array(IRef* list, uint32_t id, int* count, uint32_t** data);   // 0x006a0840
 extern NameVec gNames0bb0;           // 0x016a0bb0
 extern NameVec gNames0bc4;           // 0x016a0bc4
@@ -1362,7 +1357,7 @@ bool cMilitaryAttackCityOrder::OnTick(float)
 // @ 0x00dd0550
 uint32_t cMilitaryAttackCityOrder::GetCityBannerId()
 {
-    StarManagerObj* pStar = StarManager();
+    StarManagerObj* pStar = (StarManagerObj*)SP::StarManager();
     if (pStar != 0 && mBanner_80 != 0)
         return pStar->GetBannerId(mBanner_80);
     return 0;
@@ -1627,7 +1622,7 @@ void* AssetDiscovery_Data::ConstructBase()
 // @ 0x00dd0c00
 void AssetDiscovery_DataCStr::AssignCityName(eastl_wstring* pOut)
 {
-    EmpiresObj* pEmpire = StarManager()->GetEmpireByID((uint32_t)(uintptr_t)mpField_94);
+    EmpiresObj* pEmpire = ((StarManagerObj*)SP::StarManager())->GetEmpireByID((uint32_t)(uintptr_t)mpField_94);
     if (pEmpire == 0)
         return;
     CivNameSource* pSrc = (CivNameSource*)pEmpire->GetCities();
@@ -1769,7 +1764,7 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
             if ((uint32_t)(uintptr_t)FUN_00bb9ae0(q) != 5)
                 return 0;
             void* pAvatar = GameNounManager_GetAvatar(q);
-            void* pStar = StarManager();
+            void* pStar = (StarManagerObj*)SP::StarManager();
             void* pCiv = StarManager_GetEmpireByID(pStar, (uint32_t)(uintptr_t)pAvatar);
             if (pCiv == 0)
                 return 0;
@@ -2458,7 +2453,7 @@ void Swarm_s00dd_be40::SpawnOne()
             IEff* eff = 0;
             if (g_effectName.mpBegin != g_effectName.mpEnd)
             {
-                EffectsMgr* em = EffectsManager();
+                EffectsMgr* em = (EffectsMgr*)SP::EffectsManager();
                 em->Find(EA::Hash::FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1), 0, &eff);
                 if (eff)
                 {
@@ -2579,8 +2574,8 @@ void FUN_00ddc8d0()
 // @ 0x00ddd1a0
 void cModelSetup::Setup()
 {
-    IModelMgr* modelMgr = ModelManager();
-    ILightMgr* lightMgr = LightingManager();
+    IModelMgr* modelMgr = (IModelMgr*)SP::ModelManager();
+    ILightMgr* lightMgr = (ILightMgr*)SP::LightingManager();
     mLight = lightMgr->GetLight(0x07b6877f, 0, 0);
     mLight->SetName(0x74d2735b);
 
@@ -2628,7 +2623,7 @@ void cModelSetup::Setup()
     ObjectTemplateDB()->FindAssets(results, query);
 
     AutoRef<IRef> propList;
-    if (PropertyManager_s00dd_cdc0()->GetPropertyList(gPropKey, 0, propList.AsOutParam())) {
+    if (((IPropertyManager_s00dd_cdc0*)SP::PropertyManager())->GetPropertyList(gPropKey, 0, propList.AsOutParam())) {
         int count;
         uint32_t* data;
         if (GetPropertyAsUint32Array(propList.mp, 0x7a35112f, &count, &data)) {

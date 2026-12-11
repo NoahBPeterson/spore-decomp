@@ -11,14 +11,18 @@ extern void EAWriteUint32(void* w, void* s, int n, int f);
 #include "EA/Text/TextStyle.h"
 #include <string.h>
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
+EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
+struct Quad16;
+Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 double iat_floor(double);  // 0x011e0906
 
 // ---- items of slice s007f2340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*    __cdecl sub_f473a0(int size, const char* app, int a, int b, const char* file, int line);
-extern "C" void     __cdecl sub_f47380(void* p);
 extern "C" void     __cdecl sub_93a780(void* reader, int* out, int a, int b);   // EA::IO::ReadInt32
-extern "C" void     __cdecl sub_705250(void* a, void* b, void* c);
 extern "C" void     __cdecl sub_d018d0(void* a, void* b);
 extern "C" void     __cdecl sub_6a4950(void* a, void* b);
 extern "C" void     __cdecl sub_67c8b0(void* a, void* b, int c);
@@ -38,19 +42,17 @@ extern "C" bool     __cdecl sub_555020(const void* str, const char* key);   // e
 extern "C" void*    __cdecl sub_ac4440(const void* first, const void* last, void* dest);   // 0x00ac4440 eastl::do_copy (8-byte elements)
 extern "C" void*    __cdecl sub_76ffd0(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x0076ffd0 eastl::copy
 extern "C" void*    __cdecl sub_7f1890(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x007f1890 uninitialized copy of 16-byte elements
-extern "C" void*    __cdecl sub_edba80(const void* first, const void* last, void* destEnd);   // 0x00edba80 copy_backward (16-byte elements)
 extern "C" void*    __cdecl sub_898580(void* first, void* last, const void* value);          // 0x00898580 fill (16-byte elements)
 extern "C" void*    __cdecl sub_88f820(void* first, unsigned n, const void* value, void* tag);   // 0x0088f820 uninitialized_fill_n (16-byte elements)
-extern "C" void*    __cdecl sub_c7ea30(const void* first, const void* last, void* dest);   // 0x00c7ea30 uninitialized_copy (16-byte elements)
 // EASTL's allocation of `bytes` bytes, and its free of a buffer from it
 static inline void* EastlAlloc(unsigned bytes)
 {
-  return sub_f473a0((int)bytes, g_13ebc58, 0, 0, g_13ebb38, 0xd1);
+  return operator new[]((int)bytes, g_13ebc58, 0, 0, g_13ebb38, 0xd1);
 }
 static inline void EastlFree(void* p)
 {
   if (p && ((int*)p)[-1] != 0)
-    sub_f47380(p);
+    operator delete[](p);
 }
 struct Vec4 {
   float* b;  // +0
@@ -304,9 +306,9 @@ void ArithCodeVec::insert(ArithCode* pos, unsigned n, const ArithCode* value)
     if (cap <= size + n)
       cap = size + n;
     ArithCode* nb = cap ? (ArithCode*)EastlAlloc(cap * sizeof(ArithCode)) : 0;
-    ArithCode* d = (ArithCode*)sub_c7ea30(b, pos, nb);
+    ArithCode* d = (ArithCode*)FUN_00c7ea30((int*)b, (int*)pos, (int*)nb);
     sub_88f820(d, n, value, (void*)value);
-    ArithCode* ne = (ArithCode*)sub_c7ea30(pos, e, d + n);
+    ArithCode* ne = (ArithCode*)FUN_00c7ea30((int*)pos, (int*)e, (int*)(d + n));
     EastlFree(b);
     b = nb;
     e = ne;
@@ -319,7 +321,7 @@ void ArithCodeVec::insert(ArithCode* pos, unsigned n, const ArithCode* value)
     if (n < after) {
       sub_7f1890(slot, oldEnd - n, oldEnd, oldEnd, pos);
       e += n;
-      sub_edba80(pos, oldEnd - n, oldEnd);
+      do_copy((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(oldEnd - n), (EA::Text::Typesetter::RunInfo*)oldEnd);
       sub_898580(pos, pos + n, &fill);
     } else {
       sub_88f820(oldEnd, n - after, &fill, pos);
@@ -369,7 +371,7 @@ void ArithCodeVec::resize(unsigned n)
     insert(e, n - size, &fill);
   } else {
     ArithCode* newEnd = b + n;
-    sub_705250(e, e, newEnd);
+    copy_705250((Quad16 const*)e, (Quad16 const*)e, (Quad16*)newEnd);
     e = newEnd;
   }
 }
@@ -448,7 +450,7 @@ unsigned VarMap::GetTokenIndex(const char* name)
   unsigned len = (unsigned)strlen(name);
   char* buf;
   if (len + 1 > 1)
-    buf = (char*)sub_f473a0((int)(len + 1), (const char*)0x13ebc58, 0, 0, (const char*)0x13ebb38, 0xd1);
+    buf = (char*)operator new[]((int)(len + 1), (const char*)0x13ebc58, 0, 0, (const char*)0x13ebb38, 0xd1);
   else
     buf = (char*)0x1667bac;                        // eastl::gEmptyString16
   memcpy(buf, name, len);                          // the original copies even a zero-length name
@@ -460,7 +462,7 @@ unsigned VarMap::GetTokenIndex(const char* name)
   tmp.alloc = 0;
   mNames.sub_553cc0(tmp);
   if ((unsigned)(tmp.cap - tmp.begin) > 1 && tmp.begin)
-    sub_f47380(tmp.begin);
+    operator delete[](tmp.begin);
 
   unsigned nc = (unsigned)(((char*)mNames.e - (char*)mNames.b) >> 4);
   unsigned vn = (unsigned)(mVariables.e - mVariables.b);
@@ -512,7 +514,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
     return false;
 
   // --- reset the program / callback / token / variable vectors ---------------
-  sub_705250(mCode.e, mCode.e, mCode.b);
+  copy_705250((Quad16 const*)mCode.e, (Quad16 const*)mCode.e, (Quad16*)mCode.b);
   mCode.e = mCode.b;
   mPair.sub_d018d0(mPair.b, mPair.e);
   mPair.e = mPair.b;
@@ -601,10 +603,10 @@ bool __cdecl ArithReadThing(void* self, void* reader)
 {
   int count = 0;                   // written by ReadInt32
   sub_93a780(reader, &count, 1, 0);
-  uint32_t* buf = (uint32_t*)sub_f473a0(count * 4, (const char*)0x13ebc58, 0, 0, 0, 0);
+  uint32_t* buf = (uint32_t*)operator new[](count * 4, (const char*)0x13ebc58, 0, 0, 0, 0);
   ((void(__thiscall*)(void*, void*, int))VSLOT(reader, 0x30))(reader, buf, count * 4);
   ((VarMap*)self)->LoadProgram((const uint32_t* const*)&buf);
-  sub_f47380(buf);
+  operator delete[](buf);
   return true;
 }
 

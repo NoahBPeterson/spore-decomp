@@ -29,6 +29,10 @@ extern "C" char g_1567e48[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -81,9 +85,6 @@ virtual void v8c();
 };
 void*    __cdecl FUN_01029790();                                   // 0x01029790
 bool     __cdecl EAIO_WriteUint32(void* stream, void* v, int a, int b);  // 0x0093aa70
-bool     __cdecl EAIO_ReadInt32(void* stream, void* v, int a, int b);    // 0x0093a780
-bool     __cdecl StreamWrite(void* stream, void* v, int a);              // 0x0093a9a0
-bool     __cdecl ReadBool(void* stream, void* dst);                      // 0x0093ac80
 struct GameDataBase {                       // cGameData
     void  Ctor();                           // 0x00b18660
     bool  Write(void* s);                   // 0x00b18590
@@ -318,7 +319,7 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
             void* out2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s2 + 0x18))(s2);
             uint8_t v = loop[i] != 0;
             uint8_t tmp = v;
-            StreamWrite(out2, &tmp, 1);
+            EA::IO::StreamWrite((EA::IO::IStream*)out2, (void const*)&tmp, 1);
             i++;
         } while (i < 0xe);
         loop += 0xe;
@@ -342,7 +343,7 @@ bool cCityTerritory::PostDataLoad(void* stream)
     int tmp;
     void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
     void* in = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s + 0x18))(s);
-    EAIO_ReadInt32(in, &tmp, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)in, (int*)&tmp, 1, 0);
     if (((GameDataBase*)self)->Read(stream)) {
         *ok = 1;
         if (!((SpatialBase*)(self + 0x34))->Read(stream)) *ok = 0;
@@ -355,7 +356,7 @@ bool cCityTerritory::PostDataLoad(void* stream)
         do {
             void* s2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
             void* in2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s2 + 0x18))(s2);
-            ReadBool(in2, loop + i);
+            EA::IO::ReadBool8((EA::IO::IStream*)in2, (bool*)(loop + i));
             i++;
         } while (i < 0xe);
         loop += 0xe;

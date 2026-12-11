@@ -6,13 +6,12 @@ extern const unsigned int kEATextEncoding[4] = { 8, 16, 0x6faf, 4 };
 #include "EA/XML/XmlTextWriter.h"
 #include "EA/IO/IStream.h"
 #include <stdarg.h>
+int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
 
 // Retail helpers this translation unit calls but does not define (address in the comment).
 extern "C" size_t wcslen(const wchar_t*);
 extern "C" bool  __cdecl IO_WriteEncoded(EA::IO::IStream* pStream, const void* p, unsigned int n,
                                          unsigned int enc);                    // 0x93b820
-extern "C" int   __cdecl Vsnprintf16(wchar_t* buf, unsigned int count,
-                                     const wchar_t* fmt, va_list ap);          // 0x939950
 
 // @ 0x009014c0
 bool EA::XML::XmlTextWriter::WriteEscapedString(wchar_t const * str)
@@ -125,7 +124,7 @@ bool __cdecl EA::XML::XmlTextWriter::AppendAttributeF(wchar_t const * name, wcha
     wchar_t buf[256];
     va_list ap;
     va_start(ap, fmt);
-    int n = Vsnprintf16(buf, 256, fmt, ap);
+    int n = Vsnprintf16((short*)buf, 256, (wchar_t const*)fmt, (char*)ap);
     va_end(ap);
     if (n >= 256)
         return false;

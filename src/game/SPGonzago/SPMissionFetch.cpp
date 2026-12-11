@@ -15,6 +15,18 @@
 #include "SP/cVarListSerializer.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+namespace SP { bool IsItemARare(unsigned int*); }  // 0x0103a3c0
+namespace SP { class cString; }
+namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+struct MissionThing;
+float __stdcall GetFactor_c44d00(MissionThing*, bool const*);  // 0x00c44d00
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 void** __fastcall ReleaseRefMember(void**);  // 0x00c463d0
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
@@ -108,7 +120,6 @@ struct cWorldObj_c7 {
 struct cTerraformMgr_c7 {
     int GetTerraformLevel();                    // 0x00bbc670
 };
-float __stdcall GetFactor_c44d00(SimCivObject_c7* pObject, bool const* pFlag); // 0x00c44d00
 cTerraformMgr_c7* __stdcall GetTerraformingMgr_c7(SimCivObject_c7* pObject);   // 0x00b3d430
 bool SimCivObject_AnyCityHasBuildings(SimCivObject_c7* pObject);               // 0x00c70260
 struct SimCivObject_c7 {
@@ -382,10 +393,8 @@ public:
     bool IsArchived();     // 0x00bba900
     bool IsPlanet();       // 0x00bb9d40
 };
-void EA_IO_ReadInt32(void* pStream, uint32_t* pValue, int32_t nCount, int32_t nFlags); // 0x0093a780
 const Key* EmptyKey();                                     // 0x016907d4 (three dwords)
 cPropertyManager* PropertyManager();                       // 0x0067de30
-void GetPropertyAsText(cPropertyValue* pValue, uint32_t nId, cString* pOut); // 0x006a1360
 cSpeciesManager* PlantSpeciesManager(const Key* pKey);     // 0x00b3d420
 cSpeciesManager* AnimalSpeciesManager(const Key* pKey);    // 0x00b3d450
 cSpeciesProfile* GetSpeciesProfile(const Key* pKey);       // 0x004df550
@@ -524,8 +533,6 @@ struct Vec3Vec {
 };
 void*  __cdecl GetActivePlanet();                  // 0x01021260
 GameNounMgr* __cdecl SpaceGameGet_s00c5_4110();               // 0x01002bd0
-NounMgr* __cdecl GetNounManager();                 // 0x00b3d300
-SpecimenMgr* __cdecl GetSpecimenMgr();             // 0x00b3d3b0
 EventLog* __cdecl GetEventLog();                   // 0x00b3d3e0
 CommMgr* __cdecl GetCommManager();                 // 0x00b3d4a0
 bool   __cdecl KeyEq(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x004eb930
@@ -535,7 +542,6 @@ ArtItem*   __cdecl CastArt(void* p);               // 0x00c52220
 PlantItem* __cdecl CastPlant(void* p);             // 0x00c52240
 AnimItem*  __cdecl CastAnimal(void* p);            // 0x00c52260
 AnimItem*  __cdecl CastAnimal2(void* p);           // 0x00c4bbe0
-bool   __cdecl IsItemARare(Key_s00c5_4110* k);                // 0x0103a3c0
 struct SpawnParams {
     uint32_t a; Key_s00c5_4110 pos; uint16_t w; uint8_t b12; uint8_t pad; float f; uint32_t g[4]; uint8_t t28;
 };
@@ -627,7 +633,6 @@ void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y); // 0x
 void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
 void  FUN_0103aa00(void* p);                           // 0x0103aa00 (thiscall)
 void* __cdecl FUN_00c71e30(void* planet);              // 0x00c71e30
-bool __cdecl GetPropertyAsKey(void* table, uint32_t id, int* out); // 0x006a1250
 typedef void (__thiscall *VFn0)(void* pThis);
 typedef bool (__thiscall *VFnB)(void* pThis);
 // ---- items of slice s00c54110 end
@@ -820,7 +825,7 @@ void cSPMissionFetch::GetUILongDescription(void* out)
 // @ 0x00c52280
 float cSPMissionFetch::GetRewardFactor(SimCivObject_c7* pObject, bool const* pFlag)
 {
-    float factor = GetFactor_c44d00(pObject, pFlag);
+    float factor = GetFactor_c44d00((MissionThing*)pObject, pFlag);
     if (factor <= 0.0f)
         return factor;
 
@@ -1205,7 +1210,7 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
         cString text;
         cPropertyValue* pValue = 0;
         PropertyManager()->GetProperty(mFetchCommodityKey.mInstance, 0x34d97fa, &pValue);
-        GetPropertyAsText(pValue, 0x3068d95d, &text);
+        SP::GetPropertyAsText((SP::cPropertyList const*)pValue, 0x3068d95d, &text);
         WString temp(text.c_str());
         *pOut = temp;
         temp.~WString();
@@ -1216,7 +1221,7 @@ void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
         cString text;
         cPropertyValue* pValue = 0;
         PropertyManager()->GetProperty(mFetchArtifactCargoItemID.mInstance, 0x37d494e, &pValue);
-        GetPropertyAsText(pValue, 0x3068d95d, &text);
+        SP::GetPropertyAsText((SP::cPropertyList const*)pValue, 0x3068d95d, &text);
         WString temp(text.c_str());
         if (pOut != &temp)
             pOut->assign(temp.mpBegin, temp.mpEnd);
@@ -1290,7 +1295,7 @@ void ReadFetchSamples(cSerializer* pSerializer, cFetchSampleVector& samples)
     uint32_t nCount = 0;
     cSerializedObject* pObject = pSerializer->GetObject();
     void* pStream = pObject->GetStream();
-    EA_IO_ReadInt32(pStream, &nCount, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)pStream, (int*)&nCount, 1, 0);
     samples.Reserve(nCount);
 
     for (uint32_t i = 0; i < nCount; ++i) {
@@ -1522,7 +1527,7 @@ bool FetchMission::Init()
     ((VFn0)(*(void***)this)[0x16c / 4])(this);
 
     int prop[3] = { 0, 0, 0 };
-    if (GetPropertyAsKey(mpPropTable, 0xac10e58a, prop))
+    if (SP::GetPropertyAsKey((SP::cPropertyList const*)mpPropTable, 0xac10e58a, (EA::ResourceMan::Key*)prop))
         mType = prop[0];
 
     ReadDropOffFields();
@@ -1654,7 +1659,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         if (F<uint32_t>(0x1c0) == 0x6d5c48c) {
             uint8_t* src = m->src;
             if (src && m->f18 && m->f18 != 0x2ebcd6a6) {
-                void* sp = GetSpecimenMgr()->Lookup(m);
+                void* sp = ((SpecimenMgr*)SP::GamePlantManager())->Lookup(m);
                 if (sp && KeyEq((Key_s00c5_4110*)sp, &F<Key_s00c5_4110>(0x1dc))) {
                     Vec3 pos = *(Vec3*)(src + 4);
                     Vec3* b = F<Vec3*>(0x21c);
@@ -1722,7 +1727,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         {
             float r = F<float>(0x218);
             float r2 = r * r;
-            VecP* list = GetNounManager()->GetAll();
+            VecP* list = ((NounMgr*)SP::NounManager())->GetAll();
             for (uint8_t** it = list->b; it != list->e; ++it) {
                 PosProv* o = (PosProv*)(*it + 0x120);
                 Vec3* p = o->GetPos();
@@ -1750,7 +1755,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         if (tp == 0) {
             if (F<uint32_t>(0x1c0) == 0x7ecbe6f5) {
                 ArtItem* a = CastArt(m->src);
-                if (a) proceed = IsItemARare(a->GetKey(&f11rare));
+                if (a) proceed = SP::IsItemARare((unsigned int*)(a->GetKey(&f11rare)));
             }
         } else {
             void* tp2 = mi->GetTargetPlanet();

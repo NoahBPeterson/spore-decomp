@@ -3,6 +3,11 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
+namespace EA { namespace Audio { namespace Eapd { void* canvas_getcurrentinstance(); } } }  // 0x00a4a450
 
 // ---- items of slice s00a62ec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -104,7 +109,6 @@ extern PgSymbol gSymbolSym2;         // 0x01675898
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol* gensym(PgSymbol* out, const char* s);                       // 0x00a675f0
 }
 }
 }
@@ -140,7 +144,6 @@ void*     pd_new(t_class* c);                                        // 0x00a493
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      pd_free(void* x);                                          // 0x00a493d0
 }
 }
 }
@@ -164,7 +167,6 @@ namespace Eapd {
 struct EapdInstance {
     void* GetInputIface();                                           // 0x00ff5b80
 };
-EapdInstance* canvas_getcurrentinstance();                           // 0x00a4a450
 }
 }
 }
@@ -311,7 +313,7 @@ static void* x_input_new_reg(void* iface, int kind, PgSymbol sym, void* a, void*
         x->mbPaused = 0;
         x->mpIface = iface;
         if (!((XInputIface*)iface)->attach(x)) {
-            pd_free(x);
+            EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
             return 0;
         }
     }
@@ -331,7 +333,7 @@ void input_bang(XInput* x)
 namespace EA { namespace Audio { namespace Eapd {
 void* input_new_symbol(void* a, void* b)
 {
-    EapdInstance* inst = canvas_getcurrentinstance();
+    EapdInstance* inst = (EapdInstance*)EA::Audio::Eapd::canvas_getcurrentinstance();
     return x_input_new_reg(inst->GetInputIface(), 1, gSymbolSymbol, a, b);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -340,7 +342,7 @@ void* input_new_symbol(void* a, void* b)
 namespace EA { namespace Audio { namespace Eapd {
 void* input_new_bang_local(void* a, void* b)
 {
-    EapdInstance* inst = canvas_getcurrentinstance();
+    EapdInstance* inst = (EapdInstance*)EA::Audio::Eapd::canvas_getcurrentinstance();
     return x_input_new_reg(inst->GetInputIface(), 2, gBangSymbol, a, b);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -387,20 +389,20 @@ bool x_input_setup()
     PgSymbol s;
     bool ok;
 
-    gpInputClass = class_new7(*gensym(&s, "input"), 0x44, 0, (void*)input_bang, 8, 9, 0);
+    gpInputClass = class_new7(*(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "input"), 0x44, 0, (void*)input_bang, 8, 9, 0);
     ok = gpInputClass != 0;
-    ok &= class_addcreator((void*)input_new_bang_local,     *gensym(&s, "event"), 2, 0);
-    ok &= class_addcreator((void*)input_new_float_local,    *gensym(&s, "floatparam"), 2, 0);
-    ok &= class_addcreator((void*)input_new_float_local,    *gensym(&s, "fparam"), 2, 0);
-    ok &= class_addcreator((void*)input_new_symbol,         *gensym(&s, "symbolparam"), 2, 0);
-    ok &= class_addcreator((void*)input_new_symbol,         *gensym(&s, "sparam"), 2, 0);
-    ok &= class_addcreator((void*)input_new_globalevent,    *gensym(&s, "globalevent"), 2, 0);
-    ok &= class_addcreator((void*)input_new_globalevent,    *gensym(&s, "gevent"), 2, 0);
-    ok &= class_addcreator((void*)input_new_globalfloat,    *gensym(&s, "globalfloatparam"), 2, 0);
-    ok &= class_addcreator((void*)input_new_globalfloat,    *gensym(&s, "gfparam"), 2, 0);
-    ok &= class_addcreator((void*)input_new_globalsymbol,   *gensym(&s, "globalsymbolparam"), 2, 0);
-    ok &= class_addcreator((void*)input_new_globalsymbol,   *gensym(&s, "gsparam"), 2, 0);
-    ok &= class_addmethod1(gpInputClass, (void*)pause_float, *gensym(&s, "pause"), 1, 0);
+    ok &= class_addcreator((void*)input_new_bang_local,     *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "event"), 2, 0);
+    ok &= class_addcreator((void*)input_new_float_local,    *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "floatparam"), 2, 0);
+    ok &= class_addcreator((void*)input_new_float_local,    *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "fparam"), 2, 0);
+    ok &= class_addcreator((void*)input_new_symbol,         *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "symbolparam"), 2, 0);
+    ok &= class_addcreator((void*)input_new_symbol,         *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "sparam"), 2, 0);
+    ok &= class_addcreator((void*)input_new_globalevent,    *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "globalevent"), 2, 0);
+    ok &= class_addcreator((void*)input_new_globalevent,    *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "gevent"), 2, 0);
+    ok &= class_addcreator((void*)input_new_globalfloat,    *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "globalfloatparam"), 2, 0);
+    ok &= class_addcreator((void*)input_new_globalfloat,    *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "gfparam"), 2, 0);
+    ok &= class_addcreator((void*)input_new_globalsymbol,   *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "globalsymbolparam"), 2, 0);
+    ok &= class_addcreator((void*)input_new_globalsymbol,   *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "gsparam"), 2, 0);
+    ok &= class_addmethod1(gpInputClass, (void*)pause_float, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "pause"), 1, 0);
     return ok;
 }
 }

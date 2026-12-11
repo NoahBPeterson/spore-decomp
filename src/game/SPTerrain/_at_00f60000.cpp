@@ -16,6 +16,7 @@ extern const uint8_t g_swizzle[16];                    // 0x01491464
 #include <new>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void TerraSmooth(float*, int*, float*);  // 0x00fc2c70
 double RandomRange(float, float);  // 0x007d45d0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -335,7 +336,6 @@ extern "C" const Vector3    DAT_015b0e10;       // random-spin axis
 extern "C" const Vector3    DAT_016d6fa8[6][4]; // side-plane normals per cube face
 extern "C" const u8         DAT_0148f608[6 / 2][4]; // per-axis component permutation
 Vector3 FUN_0059aed0(const Vector3& v, const Quaternion& q);    // 0x0059aed0 rotate v by q
-void    FUN_00fc2c70(ClipVertex* poly, int* count, const Vector3* planeNormal); // 0x00fc2c70 clip
 static __forceinline int CubeFaceUV(const Vector3& d, float& u, float& v)
 {
     float ax = fabsf(d.x);
@@ -751,7 +751,7 @@ void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, fl
         for (int k = 0; k < 4; ++k) {
             if (count == 0)
                 break;
-            FUN_00fc2c70(poly, &count, &DAT_016d6fa8[face][k]);
+            TerraSmooth((float*)poly, &count, (float*)(&DAT_016d6fa8[face][k]));
         }
         if (count == 0)
             continue;

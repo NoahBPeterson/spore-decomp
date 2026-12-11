@@ -18,6 +18,9 @@ using eastl::vector;
 typedef cSPVector3 Vector3;
 using EA::Random::RandomLinearCongruential;
 #include "EA/Swarm/cIEffectsManager.h"
+void* CopyStrings(void*, void*, void*);  // 0x007c8b70
+namespace EA { namespace Swarm { struct CopyRec; } }
+namespace EA { namespace Swarm { EA::Swarm::CopyRec* CopyEffectInfos(EA::Swarm::CopyRec*, EA::Swarm::CopyRec*, EA::Swarm::CopyRec*); } }  // 0x00a6d8c0
 typedef EA::Swarm::cIEffectsManager::cEffectInfo cEffectInfo;
 
 // unnamed retail callees and globals (address in the comment)
@@ -65,7 +68,6 @@ struct IntVector {                 // eastl::vector<int, sp_vector_allocator>, o
     int* data() { return mpBegin; }
     int& operator[](int i) { return mpBegin[i]; }
 };
-string* __cdecl copy_strings(string* first, string* last, string* dest);   // 0x007c8b70 eastl::copy<string*>
 struct StringVector {
     string* mpBegin;
     string* mpEnd;
@@ -77,7 +79,7 @@ struct StringVector {
     string& operator[](int i) { return mpBegin[i]; }
     string* erase(string* first, string* last)
     {
-        string* position = copy_strings(last, mpEnd, first);
+        string* position = (string*)CopyStrings(last, mpEnd, first);
         destruct(position, mpEnd);
         mpEnd -= (last - first);
         return first;
@@ -461,7 +463,6 @@ struct cVisualEffect_s00a7_4260 {
     uint32_t mFlags;                                                              // +0x2c
     bool HasFlag(int bit) const { return (mFlags >> bit) & 1; }
 };
-cEffectInfo* __cdecl CopyEffectInfos(cEffectInfo* first, cEffectInfo* last, cEffectInfo* dest);   // 0x00a6d8c0
 struct EffectAllocator {
     void deallocate(void* p) { if (((int*)p)[-1] != 0) operator delete[](p); }
 };
@@ -479,7 +480,7 @@ struct EffectList {
     void DoFree(cEffectInfo* p) { if (p) mAllocator.deallocate(p); }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     cEffectInfo* erase(cEffectInfo* first, cEffectInfo* last) {
-        cEffectInfo* const pPosition = CopyEffectInfos(last, mpEnd, first);
+        cEffectInfo* const pPosition = (cEffectInfo*)EA::Swarm::CopyEffectInfos((EA::Swarm::CopyRec*)last, (EA::Swarm::CopyRec*)mpEnd, (EA::Swarm::CopyRec*)first);
         DoDestroyValues(pPosition, mpEnd);
         mpEnd -= (last - first);
         return first;

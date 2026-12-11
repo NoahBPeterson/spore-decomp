@@ -21,6 +21,11 @@ extern "C" char g_1453948[];
 #include "EA/Audio/System.h"
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+struct Mat3Target;
+struct Matrix3;
+Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 bool NotEqual(void const*, void const*);  // 0x0041dd90
@@ -298,8 +303,6 @@ static inline bool IsFiniteInline(float f)
     return (u.i & 0x7fffffff) == 0 || ((u.i - 0x800000) & 0x7f800000) < 0x7f000000;
 }
 bool Vector3_NotEqual(const V3* a, const V3* b);   // 0x0041dd30 (cdecl)
-V3* normalized_safe(V3* out, const V3* v);         // 0x00449c20 (cdecl)
-void Matrix33_Convert(M33* out, const M33* in);    // 0x0041ded0 (cdecl)
 class IConfiguration_s00a3_bc70;
 struct ResponseCurve_s00a3_bc70 {
     ResponseCurve_s00a3_bc70();                               // 0x00a1aa50 thiscall
@@ -993,7 +996,7 @@ void cListener::Update(cViewer* viewer)
             }
             if (Vector3_NotEqual(&camPos, &mAnchorPos)) {
                 V3 nrm;
-                V3 dir(boom ? *normalized_safe(&nrm, &mAnchorPos) : vB);
+                V3 dir(boom ? *(V3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&nrm, (rw::math::fpu::Vector3Template<float, 0> const*)&mAnchorPos) : vB);
                 float dx = camPos.x - mAnchorPos.x;
                 float dy = camPos.y - mAnchorPos.y;
                 float dz = camPos.z - mAnchorPos.z;
@@ -1039,7 +1042,7 @@ void cListener::Update(cViewer* viewer)
             || NotEqual(&m, &mListenerMatrix)) {
             mListenerMatrix = m;
             mListenerPosition = p;
-            Matrix33_Convert(&conv, &m);
+            Matrix3_Transposed((Mat3Target*)&conv, (Matrix3 const*)&m);
             changed = true;
         }
     }

@@ -7,6 +7,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { int obj_ninlets(EA::Audio::Eapd::t_object*); } } }  // 0x00a4a0d0
+namespace EA { namespace Audio { namespace Eapd { struct t_clock; } } }
+namespace EA { namespace Audio { namespace Eapd { void clock_delay(EA::Audio::Eapd::t_clock*, float); } } }  // 0x00a491e0
+namespace EA { namespace Audio { namespace Eapd { void canvas_getargs(int*, int*); } } }  // 0x00a4a500
+struct Atom;
+float atom_getfloat(Atom*);  // 0x00a46760
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
 namespace EA { namespace Audio { namespace Eapd { void binbuf_addtext(::EA::Audio::Eapd::t_binbuf*, int, ::EA::Audio::Eapd::t_atom const*); } } }  // 0x00a47570
@@ -248,20 +257,17 @@ void      binbuf_eval(t_binbuf* b, void* target, int argc, t_atom* argv);    // 
 int       binbuf_getnatom(t_binbuf* b);                                      // 0x011838a0
 t_atom*   binbuf_getvec(t_binbuf* b);                                        // 0x011922c0
 
-float     atom_getfloat(t_atom* a);                                          // 0x00a46760
 t_symbol* atom_getsymbol(t_symbol* out, t_atom* a);                          // 0x00a46790
 float     atom_getfloatarg(int which, int argc, t_atom* argv);               // 0x00a468f0
 int       atom_getintarg(int which, int argc, t_atom* argv);                 // 0x00a46920
 t_symbol* atom_getsymbolarg(t_symbol* out, int which, int argc, t_atom* argv); // 0x00a46950
 
-void      outlet_float(void* to, float f);                                   // 0x00a49570
 void      outlet_symbol(t_outlet* o, t_symbol s);                            // 0x00a49df0
 t_outlet* outlet_new(t_text* owner, t_symbol s);                             // 0x00a49d30
 void      outlet_free(t_outlet* o);                                          // 0x00a49f20
 t_inlet*  inlet_new(t_text* owner, t_gobj* dest, t_symbol s1, t_symbol s2);  // 0x00a49740
 void      inlet_free(t_inlet* i);                                            // 0x00a49f20
 int       obj_noutlets(t_text* x);                                           // 0x00a4a0b0
-int       obj_ninlets(t_text* x);                                            // 0x00a4a0d0
 
 void      glist_add(t_glist* gl, t_gobj* obj);                               // 0x00a4d340
 void      glist_delete(t_glist* gl, t_gobj* obj);                            // 0x00a4d450
@@ -276,7 +282,6 @@ void      glist_grab(t_glist* gl, t_gobj* obj, void* motionfn, void* keyfn, int 
 void      gobj_vis(t_gobj* obj, t_glist* gl, int vis);                       // 0x00a4d3e0
 void      gobj_activate(t_gobj* obj, t_glist* gl, int flag);                 // 0x00a4c690
 
-void      canvas_getargs(int* argc, t_atom** argv);                          // 0x00a4a500
 void      canvas_startmotion(t_glist* gl);                                   // 0x00a4d230
 void      canvas_resortinlets(t_glist* gl);                                  // 0x00a4d4d0
 void      canvas_resortoutlets(t_glist* gl);                                 // 0x00a4d6a0
@@ -310,7 +315,6 @@ void      gfxstub_new(void* key, void* arg, const char* s);                  // 
 void      gfxstub_deleteforkey(void* key);                                   // 0x00a4c170
 
 void      clock_free(void* c);                                               // 0x00a49260
-void      clock_delay(void* c, float f);                                     // 0x00a491e0
 
 bool      g_canvas_setup();
 bool      g_guiconnect_setup();
@@ -398,7 +402,7 @@ void canvas_objtext(t_glist* gl, t_binbuf* b, int16_t xpix, int16_t ypix, int cr
     pd_pushsym();
     int argc = 0;
     t_atom* argv = 0;
-    canvas_getargs(&argc, &argv);
+    EA::Audio::Eapd::canvas_getargs(&argc, (int*)&argv);
     binbuf_eval(b, gpObjTextPd, argc, argv);
     if (binbuf_getnatom(b) != 0)
     {
@@ -566,7 +570,7 @@ void message_click(t_message* x)
     sys_gui(".x%lx.c itemconfigure %sR -width 5\n",
             glist_getcanvas(x->m_glist),
             rtext_gettag(glist_findrtext(x->m_glist, x)));
-    clock_delay(x->m_clock, 120.0f);
+    EA::Audio::Eapd::clock_delay((EA::Audio::Eapd::t_clock*)x->m_clock, 120.0f);
 }
 
 // @ 0x00a4f9e0
@@ -662,7 +666,7 @@ void gatom_set(t_gatom* x, t_symbol s, int argc, t_atom* argv)
         return;
     if (x->a_atom.a_type == A_FLOAT)
     {
-        x->a_atom.a_w.a_float = atom_getfloat(argv);
+        x->a_atom.a_w.a_float = atom_getfloat((Atom*)argv);
         x->a_buf[0] = 0;
         return;
     }
@@ -683,7 +687,7 @@ void gatom_bang(t_gatom* x)
             float f = x->a_atom.a_w.a_float;
             if (++gBangDepth < 1000) {
                 for (t_connection* c = o->o_connections; c; c = c->oc_next)
-                    outlet_float(c->oc_to, f);
+                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)c->oc_to, f);
             }
             --gBangDepth;
         }
@@ -705,7 +709,7 @@ void gatom_float(t_gatom* x, float f)
     a.a_w.a_float = f;
     if (x->a_atom.a_type == A_FLOAT)
     {
-        x->a_atom.a_w.a_float = atom_getfloat(&a);
+        x->a_atom.a_w.a_float = atom_getfloat((Atom*)&a);
     }
     else if (x->a_atom.a_type == A_SYMBOL)
     {
@@ -738,7 +742,7 @@ void gatom_symbol(t_gatom* x, t_symbol s)
     a.a_w.a_symbol = s;
     if (x->a_atom.a_type == A_FLOAT)
     {
-        x->a_atom.a_w.a_float = atom_getfloat(&a);
+        x->a_atom.a_w.a_float = atom_getfloat((Atom*)&a);
     }
     else if (x->a_atom.a_type == A_SYMBOL)
     {
@@ -1043,7 +1047,7 @@ void text_getrect(t_text* x, t_glist* glist, int* x1, int* y1, int* x2, int* y2)
         t_rtext* r = glist_findrtext(glist, x);
         width = rtext_width(r);
         height = rtext_height(r) - isComment * 2;
-        int nin = obj_ninlets(x);
+        int nin = EA::Audio::Eapd::obj_ninlets((EA::Audio::Eapd::t_object*)x);
         int minInWidth = nin * 14 - 7;
         int nout = obj_noutlets(x);
         int minOutWidth = nout * 14 - 7;
@@ -1185,7 +1189,7 @@ void glist_drawiofor(t_glist* glist, t_text* ob, int firsttime, const char* tag,
             sys_gui(".x%lx.c coords %so%d %d %d %d %d\n", glist_getcanvas(glist), tag, i,
                     onset, y2 - 1, onset + 7, y2);
     }
-    n = obj_ninlets(ob);
+    n = EA::Audio::Eapd::obj_ninlets((EA::Audio::Eapd::t_object*)ob);
     nplus = (n == 1 ? 1 : n - 1);
     for (i = 0; i < n; i++) {
         int onset = x1 + (width - 7) * i / nplus;
@@ -1247,7 +1251,7 @@ void glist_eraseiofor(t_glist* glist, t_text* ob, const char* tag)
     int i, n = obj_noutlets(ob);
     for (i = 0; i < n; i++)
         sys_gui(".x%lx.c delete %so%d\n", glist_getcanvas(glist), tag, i);
-    n = obj_ninlets(ob);
+    n = EA::Audio::Eapd::obj_ninlets((EA::Audio::Eapd::t_object*)ob);
     for (i = 0; i < n; i++)
         sys_gui(".x%lx.c delete %si%d\n", glist_getcanvas(glist), tag, i);
 }

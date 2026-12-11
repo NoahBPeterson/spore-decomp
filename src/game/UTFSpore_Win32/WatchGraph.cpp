@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <math.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00992480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;

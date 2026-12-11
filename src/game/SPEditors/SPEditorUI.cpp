@@ -35,6 +35,18 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
 #include "EA/Messaging/IHandlerRC.h"
+struct Unknown;
+void* QueryA(Unknown**);  // 0x00421eb0
+namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct UIWindowInterface;
+UIWindowInterface* CreateDefaultWindow(UIWindowInterface*);  // 0x00806370
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 void KillSeti(int);  // 0x004a88d0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 void FUN_00e02c40();  // 0x00e02c40
@@ -117,7 +129,6 @@ using EA::UTFWin::IWindow_s005d_bd20;
 using EA::UTFWin::Message_s005d_bd20;
 namespace EA {
 namespace Messaging {
-void RemoveHandler(void* pServer, void* pHandler, const uint32_t* pIdArray, uint32_t nIdCount, int nPriority);   // 0x00571DB0
 }
 }
 namespace EA {
@@ -171,7 +182,7 @@ struct AutoHandler_s005d_bd20 {
         if (mpServer) {
             IMessageServer* const pServer = mpServer;
             mpServer = 0;
-            RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
         }
     }
 };
@@ -990,8 +1001,6 @@ struct TooltipProc {
 };
 void* AllocTooltip(int size, const char* name, int a, void* pool);   // 0x009512d0 (cdecl)
 void* GetTooltipPool();                                // 0x009512c0
-Widget* CreateWindowFor(Widget* parent);               // 0x00806370 (cdecl)
-void SetWindowAlpha(Widget* w, float a);               // 0x00804fc0 (cdecl)
 struct WMgr { virtual void v0(); virtual Widget* GetRoot(); };
 WMgr* WindowManager_s005d_dd60();                                 // 0x0067caa0
 struct LayoutMgr { Widget* GetWorldMainWindow(unsigned id); };    // 0x00810620
@@ -1260,7 +1269,6 @@ ResMgr* __cdecl GetManager();   // 0x67dcd0
 MsgServer* __cdecl GetMessageServer();   // 0x67dcc0
 ConfigMgr* __cdecl GetConfigManager();   // 0x67dd30
 AudioSys* __cdecl GetSystemAT();   // 0xa206f0
-EditorRes* __cdecl interface_cast_EditorRes(Res** r);   // 0x421eb0
 struct Obj67 { void FUN_0067c830(uint32_t id); };
 Obj67* FUN_0067cac0();
 struct Obj45 { void FUN_0045ae10(uint32_t id, int flags); };
@@ -1351,8 +1359,6 @@ class cSPUIGlobalUI { public:
 };
 struct cSPUIBrowser { void Update(); };                                  // 0x0064ab20
 struct cAssetBrowserState { uint32_t pad[0x1c / 4]; bool mbBusy; };       // +1c
-cSPUIBrowser* AssetBrowser();                                            // 0x00401030
-cSPUIBrowser* SporeGuide();                                              // 0x00401040
 struct cMessageServer {
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
     virtual void _v10();
@@ -2190,10 +2196,10 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
 
         WindowManager_s005d_dd60();
         Widget* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
-        mClick.Set(CreateWindowFor(world));
+        mClick.Set((Widget*)CreateDefaultWindow((UIWindowInterface*)world));
         mClick.p->SetFlag(0x40, 1);
         mClick.p->SetFlag(2, 1);
-        SetWindowAlpha(mClick.p, 0.0f);
+        SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)mClick.p, 0.0f);
         mClick.p->SetFlag(1, 0);
         mClick.p->SetFlag(0x10, 0);
         float* area = a->GetArea();
@@ -2210,7 +2216,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
 
         ReleaseRef((Widget**)&mBlock);
         ReleaseRef((Widget**)&mBlockProc);
-        mBlock.Set(CreateWindowFor(world));
+        mBlock.Set((Widget*)CreateDefaultWindow((UIWindowInterface*)world));
         mBlock.p->SetFlag(2, 1);
         mBlock.p->SetFlag(1, 0);
         mBlockProc.Set(new ("Editor", 0, 0, 0, 0) BlockerB);
@@ -2427,7 +2433,7 @@ void EUI::FUN_005dec10(uint32_t a)
         ResMgr* mgr = GetManager();
         Res* res = 0;
         if (mgr && mgr->GetResource(&mkey, &res, 0, 0, 0, 0)) {
-            EditorRes* er = interface_cast_EditorRes(&res);
+            EditorRes* er = (EditorRes*)QueryA((Unknown**)&res);
             if (er) {
                 uint32_t cfg = SP::Editor::GetConfigFromModelType(er->mType);
                 if (md0 && app->FUN_00573070(er)) {
@@ -2864,7 +2870,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
     case 0x44db12e:
         mbAssetBrowserOpen = false;
-        if (pMessage && mbLoginPending && !((cAssetBrowserState*)AssetBrowser())->mbBusy) {
+        if (pMessage && mbLoginPending && !((cAssetBrowserState*)SP::AssetBrowser())->mbBusy) {
             UpdateLoginButton(true);
             mbLoginPending = false;
             OnBrowserClosed();
@@ -2914,11 +2920,11 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         break;
 
     case 0x574f0a6:
-        AssetBrowser()->Update();
+        ((cSPUIBrowser*)SP::AssetBrowser())->Update();
         break;
 
     case 0x5b9ba6c:
-        SporeGuide()->Update();
+        ((cSPUIBrowser*)SP::SporeGuide())->Update();
         break;
 
     case 0x5bd6378:

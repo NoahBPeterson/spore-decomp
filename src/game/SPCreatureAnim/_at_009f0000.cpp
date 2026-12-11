@@ -35,6 +35,10 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "EA/ArgScript/cCommandBase.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
+struct Cr_s009fa9a0;
+void f_009fb830(Cr_s009fa9a0*, float);  // 0x009fb830
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s009f9b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -162,7 +166,6 @@ struct B_s009fa9a0 {
 };
 void F_009b4ba0(void* out, const void* q, int n);          // 0x009b4ba0
 void F_0099c1a0(void* out, const void* q, const void* v);  // 0x0099c1a0  checkerlib::QuaternionVectorTransform
-void F_0099c310(void* out, const void* q, const void* v);  // 0x0099c310
 void F_009fa170(B_s009fa9a0* body);                        // 0x009fa170
 void F_009f9dc0(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9dc0
 void F_009f9e20(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9e20
@@ -179,7 +182,6 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt);
 
 // ---- items of slice s009fb8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  EA_Audio_GetSystemAT();                 // 0x00a206f0
-extern void   FUN_009fb830(void* self, float v);      // 0x009fb830
 float g_166c978 = 0.0f;   // 0x0166c978  timer max
 extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
 float g_166ca38 = 0.0f;   // 0x0166ca38
@@ -225,7 +227,6 @@ struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (t
 // ---- items of slice s009fb8e0 end
 
 // ---- items of slice s009fdb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void   ElemFree(void* p);                                       // 0x00f47380
 extern void* DoInsertValue(void* this_, void* pos, int flag);          // 0x0011e0744
 struct SimpleVec32 {
     uint32* begin;
@@ -766,7 +767,7 @@ void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
 		c.z = sc * (ry * ax - rx * ay);
 
 		Vec3_s009fa9a0 res;
-		F_0099c310(&res, &body->jnt[1].rot, &c);
+		FUN_0099c310((float*)&res, (float const*)(&body->jnt[1].rot), (float const*)&c);
 		out[0] = res.x;
 		out[1] = res.y;
 		out[2] = res.z;
@@ -1010,7 +1011,7 @@ void AdvanceTimer(void* self, float dt)
         *pf = f;
     }
     for (int i = 0; i < n; ++i) {
-        FUN_009fb830(self, step);
+        f_009fb830((Cr_s009fa9a0*)self, step);
         ResetBodyRenderState((int)self);
     }
 }
@@ -1327,7 +1328,7 @@ uint32* MapIdxC::insert(const uint32& key)
     void* out = 0;
     insertImpl(&out, result, 0, &tmp, 0);
     if (tmp.begin != 0 && *(int*)((char*)tmp.begin - 4) != 0)
-        ElemFree(tmp.begin);
+        operator delete[](tmp.begin);
     return (uint32*)((char*)out + 0x14);
 }
 

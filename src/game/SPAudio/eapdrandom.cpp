@@ -5,6 +5,11 @@
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "sse_helpers.h"
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* floatinlet_new(EA::Audio::Eapd::t_object*, float*); } } }  // 0x00a49a00
 
 // ---- items of slice s00a5e0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -99,14 +104,12 @@ void* pd_new(t_class* c);                                                // 0xa4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  outlet_float(void* to, float f);                                   // 0xa49570
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* floatinlet_new(void* owner, void* dest);                           // 0xa49a00
 }
 }
 }
@@ -165,7 +168,7 @@ __forceinline void outlet_cnt(t_outlet* lst, float v)
     if (++gOutletCount < 1000) {
         t_outconnect* oc;
         for (oc = lst->o_connections; oc; oc = oc->oc_next)
-            outlet_float(oc->oc_to, v);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, v);
     }
     gOutletCount--;
 }
@@ -187,7 +190,7 @@ void* frandom_new(float f)
     if (x) {
         *(float*)(x + 0x28) = f;
         (*(RandomLinearCongruential_s00a5_e0f0*)(x + 0x2c)).SetSeed(sSystemRandom.RandomUint32Uniform());
-        floatinlet_new(x, x + 0x28);
+        EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, (float*)(x + 0x28));
         outlet_new(x, gFloatSymbol);
     }
     return x;

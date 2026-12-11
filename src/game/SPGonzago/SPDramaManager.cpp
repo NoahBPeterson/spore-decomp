@@ -34,6 +34,20 @@ using SP::cVarListSerializer;
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
+struct PropertyHolder;
+int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+struct cSPVector2;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector2Array(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
+struct IRefCounted;
+IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+struct cCreatureData;
+void DestroyCreature(cCreatureData*, unsigned int);  // 0x0102c340
+struct AmbAutoRefPair;
+AmbAutoRefPair* CopyAmbRefPairs(AmbAutoRefPair*, AmbAutoRefPair*, AmbAutoRefPair*);  // 0x00a35070
+struct Vec3;
+void* SP_CreateUFO(int, int*, Vec3*);  // 0x0102acb0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -41,7 +55,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
 extern "C" void  *SP_NounManager();                 // 0x00b3d300
 extern "C" void  *FUN_00b1fdb0(void *o);            // 0x00b1fdb0 cGameNounManager::GetAvatar
 extern "C" void  *FUN_00bfc5f0(void *o);            // 0x00bfc5f0 cGameData::SetGameDataOwner2
@@ -57,7 +70,6 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef int            i32;
 #define FORCEINLINE __forceinline
-extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
 extern "C" void  *SP_NounManager();                 // 0x00b3d300
 extern "C" u8     FUN_00c0b770(void *o);            // 0x00c0b770
 extern "C" i32    FUN_00bca0c0(int a, int b, int c, int d); // 0x00bca0c0
@@ -395,7 +407,6 @@ void* __cdecl SP_TriggerManager();            // 0x00b3d4d0
 void* __cdecl SP_EventLog();                  // 0x00b3d3e0
 void* __cdecl FUN_00b3d240();                 // 0x00b3d240
 void* __cdecl FUN_00b3d480();                 // 0x00b3d480
-void* __cdecl CreateUFO(u32 type, void* a, void* b);        // 0x0102acb0
 void  __cdecl ApplyFilterConstraints(void* a, char b);      // 0x0102c7f0
 void  __cdecl WriteUint32(void* stream, const u32* v, int n, int endian); // 0x0093aa70
 void  __fastcall FUN_00fc6f00(void* self, Vec3 pos, float a);// 0x00fc6f00
@@ -564,7 +575,6 @@ struct StrategyCtx { void* mObject; u32 mField04; u32 mField08; u32 mPad0c; u32 
 
 // ---- items of slice s00d4d5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_009216a0(void* node, void* hint, void* anchor, int side); // 0x9216a0 eastl::RBTreeInsert
-extern "C" void* __cdecl FUN_00a35070(void* dst, void* end, void* src);           // 0xa35070 vector erase shift
 extern "C" void* __cdecl FUN_0067de30();                                          // 0x67de30 SP::PropertyManager
 extern "C" void* __cdecl FUN_00920090();                                          // 0x920090 property-event factory owner
 extern "C" void* __cdecl FUN_00b3d300();                                          // 0xb3d300 SP::NounManager
@@ -918,7 +928,6 @@ struct MegaManager {              // result of FUN_00b3d480()
 };
 extern "C" bool GetPropertyAsFloatArray(cPropertyList_s00d5_0380* list, u32 id, int* pCount, float** ppOut);   // 0x006a08b0
 extern "C" bool GetPropertyAsIntArray  (cPropertyList_s00d5_0380* list, u32 id, int* pCount, int**   ppOut);   // 0x006a07d0
-extern "C" bool GetPropertyAsVector2Array(cPropertyList_s00d5_0380* list, u32 id, int* pCount, void** ppOut);  // 0x006a0920
 extern "C" bool GetPropertyAsUint32Array (cPropertyList_s00d5_0380* list, u32 id, int* pCount, u32**  ppOut);   // 0x006a0840
 extern "C" void* GetPropertyAsKeyInstance(cPropertyList_s00d5_0380* list, u32 id, void* pOut);                 // 0x006a12a0
 extern "C" void* __cdecl FUN_00c099e0(float* pos, void* a, u32 b, void* c, u32 d, u32 e); // 0x00c099e0
@@ -934,7 +943,6 @@ struct cBehaviorStimuli_s00d5_0380 {
     void* Add(u32 a, u32 b, float c, u32 d);               // 0x00bc97f0 (ret 0x10)
     void  ClearAll(u32 a, u32 b);                          // 0x00bc98f0 (ret 8)
 };
-extern "C" int   __cdecl GetTutorialToolPrice(void* plist, u32 id, int nDefault);  // 0x004e1c30
 extern "C" void* __cdecl MapLowerBound(void* first, void* last, const u32* key, u32 flag); // 0x00d01260
 extern "C" void* __stdcall FUN_00d50040(u32 effectKey, float* pos, float a, float b); // 0x00d50040
 typedef void (__thiscall *VoidThunk)(void*);
@@ -1150,7 +1158,6 @@ struct cGameNounManager_s00d4_f2e0 {
 struct GameTimeMgr {
     u64 FUN_00b316c0();          // 0x00b316c0
 };
-extern "C" void  __cdecl DestroyCreature(void* c, u32 flags);    // 0x0102c340
 struct cBehaviorStimuli_s00d4_f2e0 {
     void* Find(u32 a, u32 b);                                // 0x00bc96a0 (ret 8)
 };
@@ -1851,7 +1858,7 @@ void cDramaEventInstanceData::DestroyMembers()
         }
     }
     if (m_pBegin != 0) {
-        operator_delete_array(m_pBegin);
+        operator delete[](m_pBegin);
     }
 }
 
@@ -1949,12 +1956,12 @@ void* __stdcall FUN_00d4c1b0(Vec3* pos, float scale, char flag)
     if (flag == 0) {
         Vec3 c; c.x = 0.0f; c.y = 0.0f; c.z = 0.0f;
         ApplyFilterConstraints(&c, 0);
-        ufo = (cUFO*)CreateUFO(7, &gVec147aed8, &c);
+        ufo = (cUFO*)SP_CreateUFO(7, (int*)&gVec147aed8, (Vec3*)&c);
     } else {
         void* empire = ((cStarManager_s00d4_bc60*)SP_StarManager())->FUN_00ba93b0();
         u32 key = ((cEmpire_s00d4_bc60*)empire)->GetUFOKey();
         float dist = ((cStarManager_s00d4_bc60*)SP_StarManager())->FUN_00885c90();
-        ufo = (cUFO*)CreateUFO(7, &dist, (void*)key);
+        ufo = (cUFO*)SP_CreateUFO(7, (int*)&dist, (Vec3*)key);
     }
 
     Vec3 orient;
@@ -2043,14 +2050,14 @@ SP::cDramaEventInstanceData_s00d4_bc60* SP::cDramaEventInstanceData_s00d4_bc60::
     m_vtbl00 = (void**)g_147b090;
     m_vtbl04 = (void**)g_147b278;
     mGameDataMap5c.DestroyMembers();
-    if (mData44.mpBegin != 0) operator_delete_array(mData44.mpBegin);
+    if (mData44.mpBegin != 0) operator delete[](mData44.mpBegin);
     if (mpPropList40 != 0) {
         void* old = mpPropList40;
         ((IInterface*)old)->v04();
     }
     m_vtbl04 = (void**)g_13ec458;
     m_vtbl00 = (void**)g_13eb938;
-    if ((flags & 1) != 0) operator_delete_array(this);
+    if ((flags & 1) != 0) operator delete[](this);
     return this;
 }
 
@@ -2148,7 +2155,7 @@ void DElemVec::insert(DElem* pos, const DElem* value)
         for (int i = 0; i < idx; ++i) buf[i] = mpBegin[i];
         buf[idx] = *value;
         for (int i = idx; i < n; ++i) buf[i + 1] = mpBegin[i];
-        if (mpBegin != 0) operator_delete_array(mpBegin);
+        if (mpBegin != 0) operator delete[](mpBegin);
         mpBegin = buf;
         mpEnd = buf + n + 1;
         mpCap = buf + cap;
@@ -2518,7 +2525,7 @@ bool cDramaEventInstanceData_s00d4_d5c0::WriteData(void* stream)
             void* obj = *(void**)(begin + 4);
             if (obj == 0 || ((GameDataObj*)obj)->_gpred()) {
                 if (next < mGameDataMap.mEnd) {
-                    FUN_00a35070(next, mGameDataMap.mEnd, begin);
+                    CopyAmbRefPairs((AmbAutoRefPair*)next, (AmbAutoRefPair*)mGameDataMap.mEnd, (AmbAutoRefPair*)begin);
                 }
                 mGameDataMap.mEnd -= 8;
                 void* tail = *(void**)(mGameDataMap.mEnd + 4);
@@ -2877,7 +2884,6 @@ struct SlotView {
     unsigned char mSorted;
 };
 SlotNode* __cdecl SlotLower(SlotNode* begin, SlotNode* end, unsigned* key, int sorted); // 0x00d01260
-void __cdecl SlotMove(SlotNode* src, SlotNode* end, SlotNode* dest); // 0x00a35070
 
 // @ 0x00d4e8e0
 // Closest attempt, 111 bytes, the retail size. Reloading mpEnd keeps the second compare
@@ -2893,7 +2899,7 @@ int __thiscall SP::cDramaSlotHolder::FUN_00d4e8e0(SP::cDramaRefObj*** ppOutSlot)
     if (it == self->mpEnd)
         return 0;
     if (it + 1 < self->mpEnd)
-        SlotMove(it + 1, self->mpEnd, it);
+        CopyAmbRefPairs((AmbAutoRefPair*)(it + 1), (AmbAutoRefPair*)self->mpEnd, (AmbAutoRefPair*)it);
     self->mpEnd -= 1;
     SP::cDramaRefObj* p = self->mpEnd->obj;
     if (p)
@@ -2902,7 +2908,6 @@ int __thiscall SP::cDramaSlotHolder::FUN_00d4e8e0(SP::cDramaRefObj*** ppOutSlot)
 }
 
 // @ 0x00d4e950
-extern "C" float* __cdecl FUN_0042f530(float* out, float* end, float* begin);  // 0x0042f530
 namespace SP {
 typedef void (__thiscall *MeteorSlot0Fn)(void* self);
 typedef bool (__thiscall *MeteorSlot4Fn)(void* self);
@@ -2934,7 +2939,7 @@ void __thiscall SP::cMeteorStrikeEvent_s00d4_e4a0::Clear()
         }
         void** first = v->mpBegin;
         void** last = v->mpEnd;
-        void** newEnd = (void**)FUN_0042f530((float*)last, (float*)last, (float*)first);
+        void** newEnd = (void**)CopyPtrs((IRefCounted**)((float*)last), (IRefCounted**)((float*)last), (IRefCounted**)((float*)first));
         void** oldEnd = v->mpEnd;
         for (void** it = newEnd; it < oldEnd; ++it) {
             void* elem = *it;
@@ -3065,7 +3070,7 @@ void cUFOAbductionEvent_s00d4_f2e0::ShutdownEvent()
     void* obj = *(void**)(it + 4);
     void* creature = ((PtrThunk2)(*(void***)obj)[3])(obj, 0xb033b403);
     if (creature != 0) {
-        DestroyCreature(creature, 0);
+        DestroyCreature((cCreatureData*)creature, 0);
         m_gd5c.EraseByKey(&key);
     }
 }
@@ -3093,7 +3098,7 @@ void cUFOAbductionEvent_s00d4_f2e0::TickEvent(float dt)
     void* base = *(void**)((u8*)creature + 0x6c8);
     if ((*(u8*)((u8*)base + 0x5fc) & 2) != 0) {
         if (((cBehaviorStimuli_s00d4_f2e0*)((u8*)base + 8))->Find(2, 0) == 0) {
-            DestroyCreature(creature, 0);
+            DestroyCreature((cCreatureData*)creature, 0);
             m_gd5c.EraseByKey(&key);
         }
     }
@@ -3284,7 +3289,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::LoadAndInitMeteorStrikeData(cPropertyLis
         m_timerB0.u[0] = ((u32*)pFloat)[0];
         m_timerB0.u[1] = ((u32*)pFloat)[1];
     }
-    if (GetPropertyAsVector2Array(pList, 0x9920c7ca, &nCount, &pVec2)) {
+    if (SP::GetPropertyAsVector2Array((SP::cPropertyList const*)pList, 0x9920c7ca, (int*)&nCount, (cSPVector2**)&pVec2)) {
         u32* src = (u32*)pVec2;
         m_rangeA0.u[0] = src[0];
         m_rangeA0.u[1] = src[1];
@@ -3509,7 +3514,7 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50c30()
     if (ctx == 0) return 1;
     if (*(void**)((u8*)ctx + 0x40) == *(void**)((u8*)ctx + 0x44)) return 1;
 
-    int price = GetTutorialToolPrice(m_pPropList40, 0xf51fc002, 3);
+    int price = GetTutorialToolPrice((PropertyHolder*)m_pPropList40, 0xf51fc002, 3);
 
     u32 key2 = 0x5f0f28d;
     int target = (int)*m_data44.Index(key2);

@@ -24,6 +24,9 @@ extern "C" void FUN_00d3d420();
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 void* FUN_00befc00(void*, void*);  // 0x00befc00
 void* FUN_00befbc0(void*, void*);  // 0x00befbc0
@@ -214,7 +217,6 @@ void* __fastcall FUN_00c30c80(void* empire, void* edx);       // 0x00c30c80
 extern "C" int   __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
 extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, int)
 void HotSpotsShutdown();                                   // 0x00c9a080
-extern "C" void  __cdecl operator_delete__(void*);         // 0x00f47380
 extern "C" void* __cdecl SP_0067caf0(float,float,float,void*,int,float,float,float,int,int); // 0x0067caf0
 extern "C" unsigned char DAT_0169d2bc;                       // 0x0169d2bc
 extern "C" unsigned char DAT_0169d2cc;                       // 0x0169d2cc
@@ -715,7 +717,6 @@ virtual void vc0();
 virtual void vc4();
     virtual void SetModelEffect(void* model, uint32_t id, float* value, int a, int b);   // +0xc8
 };
-cGonzagoModelWorld* GonzagoModelWorld();   // 0x00b3d520
 struct cCameraManager_s00cf_d3a0 {
     uint8_t pad0[0x364];
     bool mbLocked;                         // +0x364
@@ -2362,7 +2363,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         void* node = ((RTree*)((char*)empire + 0x14))->Find(&key, &out);
         ((WStr*)((char*)empire + 0x3c))->Append(*(const unsigned short**)((char*)*(void**)node + 0x14));
         if ((((char*)name.mpCapacity - (char*)name.mpBegin) & ~1) > 2 && name.mpBegin)
-            operator_delete__(name.mpBegin);
+            operator delete[](name.mpBegin);
     } else if ((void*)newMode == (void*)0x01654c08 || newMode == -1 ||
                (void*)newMode == (void*)0x02ccd1d2) {
         ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6de8);
@@ -2647,7 +2648,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
         if (id == MessageManager()->GetTransitionID("TRG2CVG_CivStart")) {
             if (!NounManager_s00cf_d3a0()->GetPlayerCity())
                 CivUI()->FUN_ae5930();
-            cGonzagoModelWorld* world = GonzagoModelWorld();
+            cGonzagoModelWorld* world = (cGonzagoModelWorld*)SP::GonzagoModelWorld();
             ISpatialObject* hall = &NounManager_s00cf_d3a0()->GetPlayerCity()->GetCityHall()->mSpatial;
             world->SetModelVisible(hall->GetModel(), -1);
             world->SetModelLOD(hall->GetModel(), -1.0f);

@@ -26,6 +26,10 @@
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+void operator delete[](void*);  // 0x00f47380
+unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90
+void AudioSetListener3v(int, float*);  // 0x009fbe50
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void AudioSetFlag(void*, char);  // 0x009fbd10
 char AudioQueryA(int);  // 0x009fbdd0
 void AudioQueryB(int);  // 0x009fbe00
@@ -85,13 +89,11 @@ extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 extern "C" __declspec(dllimport) int __cdecl fprintf(void*, const char*, ...);
 extern "C" __declspec(dllimport) void* __cdecl __iob_func(void);
 
-void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 inline void* operator new(unsigned int size, const char* name, int a, int b, int c, int d) {
-  return EAAllocate(size, name, a, b, c, d);
+  return operator new[](size, name, a, b, (char const*)c, d);
 }
 inline void* operator new(unsigned int, void* p) { return p; }
 void __cdecl operator delete(void*);  // 0x00f47380
-void __cdecl operator_delete__(void* p);  // 0x00f47380
 
 
 #pragma intrinsic(fabs)
@@ -150,7 +152,6 @@ struct PollenKey {
 
 const wchar_t* __cdecl GetAssetName(PollenKey* key);                         // 0x00552580
 int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...);                // 0x009399c0
-int __cdecl appendW(wchar_t* dst, const wchar_t* src, int cap);              // 0x0092cb90
 void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 0x006b8db0
 int __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);        // 0x009384e0
 float* __cdecl matrix_to_quaternion(float* outQuat, float* inMat3x3);        // 0x009a4f10
@@ -534,7 +535,6 @@ inline void EffectFreeList::push_back(CreatureEffect* const& value) {
     DoInsertValue(mpEnd, value);
 }
 
-void SetSoundPosition(uint32_t handle, const Vec3f* pos);       // 0x009fbe50
 void SetEffectColor(IVisualEffectXform* effect, const Vec3f* color);  // 0x009fbcd0
 
 bool ComputeEventLocationState(char randomize, uint32_t evFlags, uint32_t locFlags, uint32_t value,
@@ -1292,7 +1292,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
             if (eff->sound_id) {
                 if ((eff->event_flags & 0x800) &&
                     Vec3Length2(Vec3Sub(pos, eff->last_sound_pos)) >= 0.25f) {
-                    SetSoundPosition(eff->sound_id, &pos);
+                    AudioSetListener3v(eff->sound_id, (float*)&pos);
                     eff->last_sound_pos = pos;
                 }
                 uint32_t evFlags = eff->event_flags;
@@ -1339,7 +1339,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
         if (eff->sound_id && AudioQueryA(eff->sound_id)) {
             result = true;
             if (Vec3Length2(Vec3Sub(pos, eff->last_sound_pos)) >= 0.25f) {
-                SetSoundPosition(eff->sound_id, &pos);
+                AudioSetListener3v(eff->sound_id, (float*)&pos);
                 eff->last_sound_pos = pos;
             }
         }
@@ -1502,7 +1502,7 @@ EffectHashIterator* EffectHashTable::insert(EffectHashIterator* out, const Effec
         node = mpFreeList;
         mpFreeList = *(EffectNode**)mpFreeList;
     } else {
-        node = (EffectNode*)EAAllocate(mnNodeSize, "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1);
+        node = (EffectNode*)operator new[](mnNodeSize, "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1);
     }
     if (node) {
         node->key = v->first;
@@ -1546,7 +1546,7 @@ void BodyStaticVec::insert(RetailBodyStaticData* position, unsigned long n, cons
         unsigned long want = size + n;
         if (want > newCap) newCap = want;
         RetailBodyStaticData* newBegin = newCap
-            ? (RetailBodyStaticData*)EAAllocate(newCap * sizeof(RetailBodyStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
+            ? (RetailBodyStaticData*)operator new[](newCap * sizeof(RetailBodyStaticData), "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1) : 0;
         RetailBodyStaticData* mid = BodyCopyRange(mpBegin, position, newBegin);
         BodyFillN(mid, n, &value);
         RetailBodyStaticData* newEnd = BodyCopyRange(position, mpEnd, mid + n);
@@ -1590,7 +1590,7 @@ void WiggleStaticVec::insert(WiggleStaticData* position, unsigned long n, const 
         unsigned long want = size + n;
         if (want > newCap) newCap = want;
         WiggleStaticData* newBegin = newCap
-            ? (WiggleStaticData*)EAAllocate(newCap * sizeof(WiggleStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
+            ? (WiggleStaticData*)operator new[](newCap * sizeof(WiggleStaticData), "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1) : 0;
         Elem28* mid = Elem28CopyFwd((Elem28*)mpBegin, (Elem28*)position, (Elem28*)newBegin);
         Elem28FillN(mid, n, (const Elem28*)&value);
         Elem28* newEnd = Elem28CopyFwd((Elem28*)position, (Elem28*)mpEnd, mid + n);
@@ -1638,7 +1638,7 @@ CreatureEffect* RetailCreatureInstanceData::AllocateEffect(unsigned long key, bo
     EffectFreeList* fl = g_EffectFreeList;
     CreatureEffect* p;
     if (fl->mpBegin == fl->mpEnd) {
-        p = (CreatureEffect*)EAAllocate(sizeof(CreatureEffect), "Anim/cid/new_ce", 0, 0, 0, 0);
+        p = (CreatureEffect*)operator new[](sizeof(CreatureEffect), "Anim/cid/new_ce", 0, 0, 0, 0);
         if (p)
             p = new (p) CreatureEffect();
         else
@@ -2045,7 +2045,7 @@ char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAs
         const wchar_t* suffix = (baseGroup != r->groupId) ? L" (baby)" : L"";
         Sprintf16(sd->name, L"%s%s", assetName, suffix);
     } else {
-        appendW(sd->name, L"No Pollen Metadata", 0x104);
+        AppendWide(sd->name, (unsigned short const*)(L"No Pollen Metadata"), 0x104);
     }
     WideToNarrow(sd->name, sd->filename, 0x100);
 
@@ -2290,23 +2290,23 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
             parser->SetMinMaxVersion(4, 5);
 
             void** cmd;
-            cmd = (void**)EAAllocate(0x10, "Anim/crncmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/crncmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_crncmd; }
             parser->RegisterCommand(kCmdKeywordName, cmd);
 
-            cmd = (void**)EAAllocate(0x10, "Anim/isplantcmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/isplantcmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_isplant; }
             parser->RegisterCommand(kCmdKeywordIsPlant, cmd);
 
-            cmd = (void**)EAAllocate(0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_calrtblki; }
             parser->RegisterCommand(kCmdKeywordCalRootIdx, cmd);
 
-            cmd = (void**)EAAllocate(0x10, "Anim/numblkcmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/numblkcmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_numblk; }
             parser->RegisterCommand(kCmdKeywordNumBlocks, cmd);
 
-            cmd = (void**)EAAllocate(0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
             if (cmd) { InitBlockCommandBase(cmd); *cmd = (void*)g_vtbl_blkblk; }
             parser->RegisterCommand(kCmdKeywordBlock, cmd);
 
@@ -2350,7 +2350,7 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
     while (mapRoot != 0) {
         FUN_009a9600(&parseState.blockIndexMap, 0, mapRoot->left);
         nSPCreatureAnim::BlockIndexMapNode* next = mapRoot->right;
-        operator_delete__(mapRoot);
+        operator delete[](mapRoot);
         mapRoot = next;
     }
     return parsedOk;

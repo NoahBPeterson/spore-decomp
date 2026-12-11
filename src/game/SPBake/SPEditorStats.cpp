@@ -8,6 +8,20 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct RefVec_s004e_7990;
+void FillRefVec18(RefVec_s004e_7990*, unsigned int);  // 0x004e7990
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+struct EntryOwner;
+struct IconVec;
+void UpdateEntry6a10(EntryOwner*, IconVec*);  // 0x004e6a10
+struct EntryVec_s004e_6c60;
+struct RefVec_s004e_6c60;
+void BuildVerbIcons(EntryVec_s004e_6c60*, RefVec_s004e_6c60*, int);  // 0x004e7610
+struct VerbObject2;
+void AccumulateVerbIconData(VerbObject2*, int*, unsigned int*);  // 0x004e5960
 unsigned int GetEditorConfigValue(unsigned int);  // 0x004d1370
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 unsigned int GetPropIDForAbilityHash(unsigned int);  // 0x004e6920
@@ -33,7 +47,6 @@ struct VerbObject {
     virtual void v06();
     virtual bool HasCategory(int key); // +0x1c
 };
-bool GetPropertyAsKeyInstance_s004e_5050(VerbObject* p, int key, int* out); // 0x006a12a0, cdecl
 bool GetPropertyAsKeyInstance(VerbObject* p, int key, int* out); // 0x006a12a0, cdecl
 struct RefCounted {                     // EA::RefCounted base: vtbl[1] = Release
     virtual void v0();
@@ -53,7 +66,6 @@ struct AutoRef {
     void** Reset();                                    // 0x0041d870 (out of line)
 };
 extern "C" char  __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);        // 0x6a1250
-extern "C" char  __cdecl GetPropertyAsKeyInstance_s004e_5050(void* list, uint32_t id, void* out); // 0x6a12a0
 uint32_t gConfigPropListGroup;
 struct Key3 { uint32_t w[3]; };
 struct PropList {
@@ -83,7 +95,6 @@ struct PtrVector {
     int* mpEnd;                         // +0x4
     int  mCapacity;                     // +0x8
 };
-extern "C" void  __cdecl Emit7990(RefList3* out, int id);                        // 0x4e7990
 struct ResMan {
     virtual void v0();
     virtual void v1();
@@ -147,12 +158,11 @@ struct VerbIconWeightEntry {            // {id, ...}
     float mCap;                         // +0x1c
     char  mClamped;                     // +0x4d
 };
-extern "C" void* __cdecl OperatorNewEditor(uint32_t size, const char* tag, int a, int b, int c, int d); // 0xf473a0
 void* __cdecl CtorVerbIconData(void* self);         // 0x5e5a70
 void* __cdecl NewVerbIconData();
 void* __cdecl NewVerbIconData()
 {
-    void* mem = OperatorNewEditor(0xc4, "Editor", 0, 0, 0, 0);
+    void* mem = operator new[](0xc4, "Editor", 0, 0, 0, 0);
     if (mem == 0)
         return 0;
     return CtorVerbIconData(mem);
@@ -246,7 +256,6 @@ struct VerbOwner {
     int Get(int i);                 // 0x004accb0 (VerbData* as an integer handle)
 };
 bool __cdecl IsVerbUsable(VerbData* v);                                       // 0x004e57f0
-void __cdecl AddVerbIcons(PropertyList* pl, IconVec* out, VerbFlags* flags);  // 0x004e5960
 struct SpineRefVec {
     void* mBegin;
     void* mEnd;
@@ -263,7 +272,6 @@ struct VerbSink {
     virtual void v04();
     virtual void Deliver(SpineRefVec* v); // vtable +0x14
 };
-void FillRefVec_004e6a10(void* owner, SpineRefVec* out); // 0x004e6a10
 void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 // ---- items of slice s004e5d00 end
 
@@ -392,7 +400,6 @@ struct EntryOwner {
     uint32_t GetKey() { return mKey; }
 };
 void __cdecl ApplyOwnerEntries(EntryOwner* owner, EntryVec* out);                  // 0x00433210
-void __cdecl BuildVerbIcons(EntryVec* entries, RefVec_s004e_7990* out, uint32_t key);         // 0x004e7610
 struct EditorRig;
 struct AbilityVec {                                       // eastl::vector<ability*>
     VerbAbility** mBegin;
@@ -549,7 +556,7 @@ bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType
             mgr2->GetPropertyList(models->mpBegin[i * 3], 0xaf028f41, (void**)&inner.mp);
 
             Key3 iconKey;
-            GetPropertyAsKeyInstance_s004e_5050(inner.mp, 0x6286814, &iconKey);
+            SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)inner.mp, 0x6286814, (unsigned int*)&iconKey);
 
             Key3 outKey;
             outKey.w[0] = 0;
@@ -684,7 +691,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
         rec.w[0] = 0;
         rec.w[1] = 0;
         rec.w[2] = 0;
-        Emit7990(&rec, (int)verbId);
+        FillRefVec18((RefVec_s004e_7990*)&rec, (int)verbId);
         ((IconSink*)host)->AcceptIconRecord(&rec);
         rec.Free();
         return 0;
@@ -706,7 +713,7 @@ int GetVerbCategory(VerbObject* p)
 {
     if (p->HasCategory(0x4abbb0d)) {
         int local = 0;
-        if (GetPropertyAsKeyInstance_s004e_5050(p, 0x4abbb0d, &local))
+        if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)p, 0x4abbb0d, (unsigned int*)&local))
             return local;
     }
     return 0;
@@ -807,7 +814,7 @@ void Collect6720(VerbOwner* owner, IconVec* out)
                 }
                 AutoRefCount<PropertyList> pl;
                 GetPropertyManager_s004e_5d00()->GetPropertyList(((VerbData*)verb)->GetPropID(), ((VerbData*)verb)->GetGroupID(), pl.AsPPVoidParam());
-                AddVerbIcons(pl.mp, out, &flags);
+                AccumulateVerbIconData((VerbObject2*)pl.mp, (int*)out, (unsigned int*)&flags);
             }
         }
     }
@@ -819,7 +826,7 @@ void BuildDispatch6c10(void* owner, VerbSink* sink)
 {
     if (owner != 0) {
         SpineRefVec vec;
-        FillRefVec_004e6a10(owner, &vec);
+        UpdateEntry6a10((EntryOwner*)owner, (IconVec*)&vec);
         sink->Deliver(&vec);
         // Preserve the unused inline-helper frame storage.
         ScratchSlots<6>();
@@ -872,7 +879,7 @@ void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink)
         ApplyOwnerEntries(owner, &entries);
         ScratchSlots<1>();
         RefVec_s004e_7990 z;
-        BuildVerbIcons(&entries, &z, owner->GetKey());
+        BuildVerbIcons((EntryVec_s004e_6c60*)&entries, (RefVec_s004e_6c60*)&z, owner->GetKey());
         sink->Deliver(&z);
         ScratchSlots<5>();
     }}

@@ -14,6 +14,9 @@
 #include <string.h>
 #include <math.h>
 #include "EA/Random/RandomLinearCongruential.h"
+void operator delete[](void*);  // 0x00f47380
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsChar8Ptr(SP::cPropertyList const*, unsigned int, char const**); }  // 0x006a1450
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace EA { namespace ResourceMan { class Manager; } }
@@ -81,7 +84,6 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-extern void  FreeAllocImpl(void* p);                              // 0x00f47380
 }
 namespace SP {
 extern unsigned int kResFilterField4;   // 0x00b1b104
@@ -102,7 +104,6 @@ namespace SP {
 bool GetPropertyAsKeyArray(cPropertyList_s0059_d300* list, uint32_t id, int* count, Key** keys);   // 0x006a0ae0
 }
 namespace SP {
-bool GetPropertyAsChar8Ptr(cPropertyList_s0059_d300* list, uint32_t id, const char** value);       // 0x006a1450
 }
 namespace SP {
 void __cdecl EASTL_allocator_deallocate(void* p);                                        // 0x00f47380
@@ -341,7 +342,7 @@ void SP::cSPEditorAnimationManager_s0059_d300::Init()
 
     // ~SpVector: free the allocation if it owns one.
     if (outBegin != 0 && *((void**)outBegin - 1) != 0) {
-        SP::FreeAllocImpl(outBegin);
+        operator delete[](outBegin);
     }
 }
 
@@ -451,7 +452,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                     const uint32_t* idp = (t == 10 || t == 0x10) ? (const uint32_t*)p->GetValuePtr() : &SP::kDefaultUIntValue;
                     out->mID = *idp;
                     const char* name;
-                    if (SP::GetPropertyAsChar8Ptr(chosen.mpObject, 0xf711981f, &name)) {
+                    if (SP::GetPropertyAsChar8Ptr((SP::cPropertyList const*)chosen.mpObject, 0xf711981f, &name)) {
                         char buf[4] = { 0, 0, 0, 0 };
                         strncpy(buf, name, 4);
                         out->mFourCC = ((((uint32_t)(uint8_t)buf[3] << 8 | (uint8_t)buf[2]) << 8 | (uint8_t)buf[1]) << 8) | (uint8_t)buf[0];

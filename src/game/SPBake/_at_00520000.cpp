@@ -6,18 +6,21 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+void operator delete[](void*);  // 0x00f47380
+struct Vector3_s0040_a9c0;
+float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+struct cSPVector3;
+cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 void* UninitCopy1c(void*, void*, void*);  // 0x00527a70
 void* UninitCopy18(void*, void*, void*);  // 0x00527b70
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x00f47380
 
 // ---- items of slice s00525360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
 template <> inline void ScratchSlots<0>() {}
-extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x00f47380
 struct sp_vector_allocator {
     uint32_t mFlags[2];
     void* allocate(uint32_t n, uint32_t align, uint32_t ofs);
@@ -100,7 +103,7 @@ struct VectorElem40 : VectorBase<Elem40> {
     {
         if (p && ((uint32_t*)p)[-1]) {
             void* q = p;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
     }
 };
@@ -117,7 +120,6 @@ struct sp_vector_allocator_s0052_66f0 {
     const char* mpName;
     uint32_t mFlags;
 };
-void  EA_Free(void* p);                                                            // 0x00f47380
 struct PooledObj_s0052_66f0 {
     uint32_t pad00[0x13];
     int mRefCount;              // +0x4c
@@ -166,7 +168,7 @@ template <typename T> struct VectorBase_s0052_66f0 {
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     uint32_t capacity() const { return (uint32_t)(mpCapacity - mpBegin); }
     T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 0, 0) : 0; }
-    void DoFree(T* p, uint32_t) { if (p && ((uint32_t*)p)[-1]) { void* q = p; EA_Free(q); } }
+    void DoFree(T* p, uint32_t) { if (p && ((uint32_t*)p)[-1]) { void* q = p; operator delete[](q); } }
 };
 template <typename T> inline void destruct(T* first, T* last)
 {
@@ -293,7 +295,7 @@ template <typename T> struct VectorBase_s0052_7a70 {
     sp_vector_allocator_s0052_7a70 mAllocator;
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     uint32_t capacity() const { return (uint32_t)(mpCapacity - mpBegin); }
-    void DoFree(T* p, uint32_t) { if (p && ((uint32_t*)p)[-1]) { void* q = p; EA_Free(q); } }
+    void DoFree(T* p, uint32_t) { if (p && ((uint32_t*)p)[-1]) { void* q = p; operator delete[](q); } }
 };
 Elem40_s0052_7a70* UninitCopy40_s0052_7a70(Elem40_s0052_7a70* first, Elem40_s0052_7a70* last, Elem40_s0052_7a70* dest);   // 0x00528330
 Elem40_s0052_7a70* AllocAndCopy40(uint32_t n, Elem40_s0052_7a70* first, Elem40_s0052_7a70* last);   // 0x005286c0
@@ -344,7 +346,6 @@ struct Pair8Vec { void FUN_00473dc0(uint32_t n); };   // 0x00473dc0
 struct SkinVec50d3c0 { void FUN_0050d3c0(uint32_t n); };   // 0x0050d3c0
 struct PtrVec { void FUN_004cd3c0(uint32_t n); };     // 0x004cd3c0
 struct ArrF { uint32_t FUN_00467980(int i); };           // 0x00467980
-void* FUN_0044e460(void* out, void* a, void* b);
 void* V3NormalizeSafe(void* out, void* in);                        // SP::normalized_safe
 void  FUN_00533680(void*, void*, char);
 struct BoneWeightEntry {
@@ -406,7 +407,6 @@ struct PairVec {
 float g_150cb04 = 0.7f;                                                             // 0150cb04
 struct Vec3 { float x, y, z; };
 Vec3 __cdecl Vec3Sub(const Vec3& a, const Vec3& b);                 // 0041db10
-float __cdecl VectorLength(const Vec3* v);                          // 0040ae50
 void __cdecl MakeBoneTip(Vec3* out, const Vec3* p, const Vec3* q, float r);   // 004a5c70
 float __cdecl GetExactSkinRadiusFromVertebra(float v);              // 004a5b70 (SP::EditorUtils)
 struct Row {                       // one output row: four bone bytes and four weights (0x14 bytes)
@@ -801,7 +801,7 @@ void FixedVec8::Free()
         (void)nBytes;
         if (p != mpInlineBuffer) {
             q = p;
-            EA_Free(q);
+            operator delete[](q);
         }
     }
 }
@@ -1073,7 +1073,7 @@ void FixedVec8_s0052_7a70::assign(void* first, void* last, void* unused)
         void* old = mpBegin;
         if (old && old != mpInlineBuffer) {
             void* q = old;
-            EA_Free(q);
+            operator delete[](q);
         }
         mpBegin = pNew;
         mpEnd = (char*)mpBegin + n * 8;
@@ -1319,8 +1319,8 @@ int LoadSkinnerMesh(int mesh, int md)
         dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
         int row = (local_14 + k) * 0x18 + *(int*)(md + 0x44);
         char tmp[12];
-        uint32_t* t = (uint32_t*)FUN_0044e460(tmp, (void*)(*(uint16_t*)((char*)local_54 + 10) * k + local_54[1]),
-                                              (void*)(*(uint16_t*)(local_8 + 10) * k + *(int*)(local_8 + 4)));
+        uint32_t* t = (uint32_t*)Cross((cSPVector3*)tmp, (cSPVector3 const*)((*(uint16_t*)((char*)local_54 + 10) * k + local_54[1])),
+                                              (cSPVector3 const*)((*(uint16_t*)(local_8 + 10) * k + *(int*)(local_8 + 4))));
         *(uint32_t*)(row + 0xc) = t[0];
         *(uint32_t*)(row + 0x10) = t[1];
         *(uint32_t*)(row + 0x14) = t[2];
@@ -1579,7 +1579,7 @@ void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, Re
                     float skinRadius = GetExactSkinRadiusFromVertebra(bone->radius);
                     Vec3 rel = Vec3Sub(*pt, tip);
                     Vec3 relCopy = rel;
-                    float dist = VectorLength(&relCopy) - skinRadius;
+                    float dist = VectorLength((Vector3_s0040_a9c0 const*)&relCopy) - skinRadius;
                     if (0.0f <= dist)
                         segWeight.mpBegin[b] = biasDist / (biasDist + dist);
                     else
