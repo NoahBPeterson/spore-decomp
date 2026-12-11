@@ -313,7 +313,7 @@ namespace eastl {
 rbtree_node_base_s005b_7460* RBTreeIncrement(const rbtree_node_base_s005b_7460* pNode);
 }
 namespace eastl {
-void RBTreeInsert(rbtree_node_base_s005b_7460* pNode, rbtree_node_base_s005b_7460* pNodeParent, rbtree_node_base_s005b_7460* pNodeAnchor, int insertionSide);
+extern "C" void RBTreeInsert_009216a0(rbtree_node_base_s005b_7460* pNode, rbtree_node_base_s005b_7460* pNodeParent, rbtree_node_base_s005b_7460* pNodeAnchor, int insertionSide) throw(...);
 }
 namespace eastl {
 template <typename K, typename V>
@@ -963,7 +963,7 @@ rbtree_iterator_s005b_7460 BlockLimbMap::DoInsertValueImpl(rbtree_node_base_s005
   else
     side = 1;
   rbtree_node_s005b_7460* const pNodeNew = DoCreateNode(value);
-  RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+  RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
   mnSize++;
   return rbtree_iterator_s005b_7460(pNodeNew);
 }

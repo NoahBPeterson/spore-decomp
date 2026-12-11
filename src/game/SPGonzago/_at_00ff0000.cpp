@@ -340,7 +340,7 @@ struct CitySummary
 
     void ResizeEntries(u32 n);                    // 0x4548d0 (ret 4)
 };
-cCityData_s00ff_3190* __fastcall FUN_00ff23b0(cCityData_s00ff_3190* pThis, void* edx, cCity* src);
+extern "C" cCityData_s00ff_3190* __fastcall FUN_00ff23b0(cCityData_s00ff_3190* pThis, void* edx, cCity* src) throw(...);
 struct cCubeImage
 {
     void* mpVtbl;                        // +0x00
@@ -527,7 +527,7 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
 }
 
 // @ 0x00ff3090
-void __cdecl FUN_00ff3090(SerHost* host, VecU32* vec)
+extern "C" void __cdecl FUN_00ff3090(SerHost* host, VecU32* vec) throw(...)
 {
     u32* it = (u32*)vec->mBegin;
     u32* end = (u32*)vec->mEnd;
@@ -563,7 +563,7 @@ void __cdecl FUN_00ff3090(SerHost* host, VecU32* vec)
 }
 
 // @ 0x00ff3190
-void __fastcall FUN_00ff3190(CitySummary* ecx_this, void* edx, KeyMap* pMap)
+extern "C" void __fastcall FUN_00ff3190(CitySummary* ecx_this, void* edx, KeyMap* pMap) throw(...)
 {    ecx_this->ResizeEntries(0x10);
 
     for (int i = 0; i < 16; ++i) {
@@ -666,7 +666,7 @@ CitySummary* __fastcall FUN_00ff3360(CitySummary* ecx_this, void* edx, cCity* pC
 }
 
 // @ 0x00ff3440
-CitySummary* __fastcall FUN_00ff3440(CitySummary* ecx_this)
+extern "C" CitySummary* __fastcall FUN_00ff3440(CitySummary* ecx_this) throw(...)
 {
     *(volatile int*)&ecx_this->mId = -1;
     *(volatile u32*)&ecx_this->mOwner = 0x53dbcf2;
@@ -697,7 +697,7 @@ CitySummary* __fastcall FUN_00ff3440(CitySummary* ecx_this)
 }
 
 // @ 0x00ff34c0
-CitySummary* __fastcall FUN_00ff34c0(CitySummary* ecx_this, void* edx, float radius)
+extern "C" CitySummary* __fastcall FUN_00ff34c0(CitySummary* ecx_this, void* edx, float radius) throw(...)
 {
     ecx_this->mId = -1;
     ecx_this->mOwner = 0x53dbcf2;

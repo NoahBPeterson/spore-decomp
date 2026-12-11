@@ -14,7 +14,7 @@ struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
     EA::COM::IUnknown32** GetOrInsert(unsigned int const*);  // 0x00962100
 };
 namespace eastl { struct string8_s0084_0250; }
-void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(...);  // 0x008409b0
 
 using EA::Stopwatch;
 using EA::Swarm::cGlobalParams;
@@ -1026,7 +1026,7 @@ namespace EA { namespace Swarm {
 bool cEffectsManager::GetEffectInfo(int a, const char* name)
 {
     mName.assign(name, name + strlen(name));
-    MakeCaseInsensitive((eastl::string8_s0084_0250*)&mName);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
 
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
     for (int i = 0; i < n; ++i) {

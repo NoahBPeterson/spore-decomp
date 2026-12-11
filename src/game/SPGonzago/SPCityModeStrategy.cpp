@@ -5,8 +5,8 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00acdff0();
 extern "C" void FUN_00b1e500();
-extern "C" void FUN_00cd7d10();
-extern "C" void FUN_00d3d420();
+extern "C" void CreateGameDataVector() throw(...);
+extern "C" void Fn_00d3d420() throw(...);
 
 #include "game/types.h"
 #include "SP/cCity.h"
@@ -123,7 +123,7 @@ void* FUN_00befc00(void*, void*);  // 0x00befc00
 void* FUN_00befbc0(void*, void*);  // 0x00befbc0
 void FUN_01002ee0();  // 0x01002ee0
 void FUN_00cfeac0();  // 0x00cfeac0
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
@@ -291,7 +291,7 @@ extern "C" void* __cdecl SP_StarManager();                 // 0x00b3d2a0
 extern "C" void* __cdecl SP_GameInputManager();            // 0x00b3d250
 extern "C" void* __cdecl SP_00b3d3b0();                    // 0x00b3d3b0
 extern "C" void* __cdecl FUN_00b3d2b0();                    // 0x00b3d2b0
-extern "C" void* __cdecl FUN_0067ddc0();                    // 0x0067ddc0
+extern "C" void* __cdecl TextureManager_0067ddc0() throw(...);                    // 0x0067ddc0
 extern "C" void* __cdecl FUN_00c9efc0();                    // 0x00c9efc0
 extern "C" void* __cdecl SP_01021260();                    // 0x01021260
 extern "C" void* __cdecl SP_01021300();                    // 0x01021300
@@ -304,11 +304,11 @@ extern "C" void* __cdecl FUN_00b3d4f0_1();                 // 0x00b3d4f0 (no arg
 extern "C" int   __cdecl SP_01021230();                    // 0x01021230
 extern "C" void  __cdecl FUN_00ba1c60(void*);              // 0x00ba1c60
 void RefreshUITooltips();                                  // 0x00b6c280
-void* __fastcall FUN_00c30c80(void* empire, void* edx);       // 0x00c30c80
+extern "C" void* __fastcall cEmpireFUN_00c30c80(void* empire, void* edx) throw(...);       // 0x00c30c80
 extern "C" int   __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
 extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, int)
 void HotSpotsShutdown();                                   // 0x00c9a080
-extern "C" void* __cdecl SP_0067caf0(float,float,float,void*,int,float,float,float,int,int); // 0x0067caf0
+extern "C" void* __cdecl CursorManager_0067caf0(float,float,float,void*,int,float,float,float,int,int) throw(...); // 0x0067caf0
 extern "C" unsigned char DAT_0169d2bc = 0;                       // 0x0169d2bc
 extern "C" unsigned char DAT_0169d2cc;                       // 0x0169d2cc
 extern "C" unsigned char DAT_015819b4;                       // 0x015819b4
@@ -910,11 +910,11 @@ struct cHintManager {
 };
 cHintManager* GetHintManager();            // 0x0067caf0
 struct cHintsB { void Set(uint32_t id, uint32_t* anchor); };   // 0x0060d860
-cHintsB* GetHintsB();                      // 0x0067cb30
+extern "C" cHintsB* Pollinator_0067cb30() throw(...);                      // 0x0067cb30
 struct cAchievementsController {
     void Trigger(uint32_t id, int a, int b);   // 0x00676ed0
 };
-cAchievementsController* AchievementsController_s00cf_d3a0();   // 0x00675250
+extern "C" cAchievementsController* GetController_00675250() throw(...);   // 0x00675250
 struct cMissionLog { };   // 0x00e2f270
 cMissionLog* MissionLog();                 // 0x00b3d4f0
 struct cSimulator {
@@ -1540,7 +1540,7 @@ bool IsCityVehicleSpecialtyMismatch()
 
 
 // @ 0x00cf7920
-void FUN_00cf7920()
+extern "C" void FUN_00cf7920() throw(...)
 {    CivEventReq req;
     req.m_id = 0x6307841;
     req.m_pad04 = 0;
@@ -2133,7 +2133,7 @@ void Strat::CheckEvents()
             GTM* gtm = (GTM*)SP_GameTimeManager();
             ((SP::cGameTimeManager*)gtm)->IncPauseGate(0x4bf38a7);
             V3 v = { *(float*)&DAT_01581b78, *(float*)&DAT_01581b7c, *(float*)&DAT_01581b80 };
-            ((UIHints*)SP_0067caf0(v.x, v.y, v.z, &PTR_01581bd4, 0,
+            ((UIHints*)CursorManager_0067caf0(v.x, v.y, v.z, &PTR_01581bd4, 0,
                                    -1.0f, -1.0f, 0.0f, 0, 0))->Apply();
         }
         return;
@@ -2149,7 +2149,7 @@ void Strat::CheckEvents()
             GTM* gtm = (GTM*)SP_GameTimeManager();
             ((SP::cGameTimeManager*)gtm)->IncPauseGate(0x4bf38a7);
             V3 v = { *(float*)&DAT_01581b54, *(float*)&DAT_01581b58, *(float*)&DAT_01581b5c };
-            ((UIHints*)SP_0067caf0(v.x, v.y, v.z, &PTR_01581bd0, 0,
+            ((UIHints*)CursorManager_0067caf0(v.x, v.y, v.z, &PTR_01581bd0, 0,
                                    -1.0f, -1.0f, 0.0f, 0, 0))->Apply();
         }
         return;
@@ -2407,7 +2407,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         WStr name;
         name.mpBegin = name.mpEnd = (unsigned short*)&DAT_01667bac;
         name.mpCapacity = (unsigned short*)&DAT_01667bae;
-        ((SpeciesProfile*)FUN_00c30c80(empire, 0))->GetUiName(&name);
+        ((SpeciesProfile*)cEmpireFUN_00c30c80(empire, 0))->GetUiName(&name);
         ((cColorSet*)((char*)empire + 0xc))->LoadNames((wstr*)&name);
         unsigned int key = 2;
         void* out = 0;
@@ -2462,7 +2462,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         }
     }
 
-    void* mgr = FUN_0067ddc0();
+    void* mgr = TextureManager_0067ddc0();
     if (mgr) {
         ((TFnVI)VTFN(mgr, 0x28 / 4))(mgr, 0);
         ((TFnV)VTFN(mgr, 0x24 / 4))(mgr);
@@ -2585,7 +2585,7 @@ void FUN_00cfb2c0(void)
 void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
 {
     cGameNounManager* nm = (cGameNounManager*)NounManager();
-    tVecData* v = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    tVecData* v = nm->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                         (void*)FUN_00acdff0, (void*)FUN_00b1e500,
                                         (void*)0x018c43e8);
     void** items = (void**)&v->mItems[0];
@@ -2643,9 +2643,9 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
                 MessageManager()->PostMessage(0x1ad5e415, &locator, 0);
                 MessageManager()->PostString("CVG_Lose", 1, 0, 0, 0, 0);
                 CivUI()->ShowPanel(9, city->mSpatial.GetPosition());
-                GetHintsB()->Set(0x5ab74e7a, &NounManager_s00cf_d3a0()->GetPlayerCivilization()->GetProfile()->mEffectAnchor);
+                Pollinator_0067cb30()->Set(0x5ab74e7a, &NounManager_s00cf_d3a0()->GetPlayerCivilization()->GetProfile()->mEffectAnchor);
             }
-            AchievementsController_s00cf_d3a0()->Trigger(0xd456d958, 8, 1);
+            GetController_00675250()->Trigger(0xd456d958, 8, 1);
             return false;
         }
         Simulator::cCityDisplayStrategy* display = mpDisplayStrategy;
@@ -2923,7 +2923,7 @@ void __cdecl FUN_00cfe5b0()
 {
 }
 
-namespace SP { void* CivModeStrategy(); }
+namespace SP { extern "C" void* CivModeStrategy() throw(...); }
 
 // @ 0x00cf74c0
 void* SP::CivModeStrategy()

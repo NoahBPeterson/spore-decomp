@@ -58,7 +58,7 @@ void* operator new[](size_t size, const char* pName, int flags, unsigned debugFl
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
-SP::cPollinator* GetPollinator();                                             // 0x0067cb30
+extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...);                                             // 0x0067cb30
 
 namespace EA {
 namespace IO {
@@ -636,7 +636,7 @@ struct AssetRange {
   AssetEntry* second;
 };
 
-AssetEntry* lower_bound_asset(AssetEntry* b, AssetEntry* e, const u64* key, bool flag); // 0x007c8160
+extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag) throw(...); // 0x007c8160
 
 struct AssetMap {
   AssetEntry* mpBegin;
@@ -649,7 +649,7 @@ struct AssetMap {
   AssetEntry* find(const u64& key) {
     AssetRange r;
     AssetEntry* const itEnd = mpEnd;
-    AssetEntry* it = lower_bound_asset(mpBegin, itEnd, &key, mbFlag);
+    AssetEntry* it = LowerBoundPair_007c8160(mpBegin, itEnd, &key, mbFlag);
     if (it != itEnd && !(key < it->key)) {
       r.first = it;
       r.second = it + 1;
@@ -710,8 +710,8 @@ void cAssetCache::AddAsset(u64 id, const void* data)
     asset->AddRef();
   } else {
     EA::ResourceMan::Key localKey;
-    if (!GetPollinator()->mpAsssetDirectory->GetLocalKey(id, &localKey)) return;
-    if (!AssetDirectoryHasAsset(GetPollinator()->mpAsssetDirectory, 0, id)) {
+    if (!Pollinator_0067cb30()->mpAsssetDirectory->GetLocalKey(id, &localKey)) return;
+    if (!AssetDirectoryHasAsset(Pollinator_0067cb30()->mpAsssetDirectory, 0, id)) {
       if (!GetManager()->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
     }
     EA::ResourceMan::Key key;

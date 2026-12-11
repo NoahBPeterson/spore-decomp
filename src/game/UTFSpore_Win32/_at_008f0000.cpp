@@ -557,7 +557,7 @@ struct UPair {
     unsigned first;
     ResourceRequest* second;
 };
-UPair* __cdecl LowerBound(UPair* b, UPair* e, unsigned* key, uint8_t flag);  // 0x00d01260
+extern "C" UPair* __cdecl LowerBoundId(UPair* b, UPair* e, unsigned* key, uint8_t flag) throw(...);  // 0x00d01260
 struct UMap {
     UPair* mpBegin;     // +0
     UPair* mpEnd;       // +4
@@ -838,16 +838,16 @@ ResourceRequest** UMap::GetOrInsert(unsigned* key)
 {
     UPair* b = mpBegin;
     UPair* e = mpEnd;
-    UPair* it = LowerBound(b, e, key, mFlag);
+    UPair* it = LowerBoundId(b, e, key, mFlag);
     if (it == e || *key < it->first) {
         unsigned k = *key;
         UPair val;
         val.first = k;
         val.second = 0;
         if (it == e || k >= it->first)
-            it = LowerBound(it, e, &val.first, mFlag);
+            it = LowerBoundId(it, e, &val.first, mFlag);
         else
-            it = LowerBound(b, it, &val.first, mFlag);
+            it = LowerBoundId(b, it, &val.first, mFlag);
         if (it == e || k < it->first)
             it = insert(it, &val);
     }

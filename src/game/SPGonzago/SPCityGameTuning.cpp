@@ -55,7 +55,7 @@ virtual void v11();
 };
 }
 namespace SP {
-bool GetPropertyAsVector3(App::PropertyList* pList, uint32_t id, void* pValue);       // 0x006A1110
+extern "C" bool GetPropertyAsVector3(App::PropertyList* pList, uint32_t id, void* pValue) throw(...);       // 0x006A1110
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(App::PropertyList* pList, uint32_t id, uint32_t* pValue); // 0x006A12A0

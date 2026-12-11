@@ -33,7 +33,7 @@ struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
     void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
 };
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 using EA::ResourceMan::KeyFilter;
 
 // unnamed retail callees and globals (address in the comment)

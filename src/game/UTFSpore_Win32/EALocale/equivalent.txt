@@ -3,5 +3,5 @@
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?GetCountryId@Locale@EA@@YAPAXPAU?$FixedWString@$0BA@@@PAH@Z  0087edd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?FormatCurrencyDefault@@YAXNPA_WHPB_W@Z  00881ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?FormatCurrencyAlt@@YAXNPA_WHPB_W@Z  00881f00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EALocale.cpp  ?SetMoneyString@@YAXNHHHH@Z  008822e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  _SetMoneyString_008822e0  008822e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?FUN_0087fe90@@YAPAU?$Loc@$0BA@@@PAU1@00@Z  0087fe90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

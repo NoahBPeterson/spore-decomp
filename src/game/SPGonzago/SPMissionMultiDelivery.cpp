@@ -337,7 +337,7 @@ namespace SP {
 cPropertyManager_s00c5_62b0* __cdecl PropertyManager();           // 0x0067de30
 }
 namespace SP {
-void __cdecl GetPropertyAsText(cProperty_s00c5_62b0* pProperty, uint32_t key, WString* out);   // 0x006a1360
+extern "C" void __cdecl GetPropertyAsText(cProperty_s00c5_62b0* pProperty, uint32_t key, WString* out) throw(...);   // 0x006a1360
 }
 namespace SP {
 struct IRefCounted {
@@ -1582,7 +1582,7 @@ tItemInfo_s00c5_7570* __thiscall tItemInfo_s00c5_7570::FUN_00c57720(const tItemI
 
 // @ 0x00c57780
 namespace SP {
-tBuyerInfo* __cdecl copy_forward_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuyerInfo* pDest)
+extern "C" tBuyerInfo* __cdecl copy_forward_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuyerInfo* pDest) throw(...)
 {
     for (; pFirst != pLast; ++pFirst, ++pDest) {
         if (pDest) {
@@ -1641,7 +1641,7 @@ tBuyerInfo* __cdecl copy_impl_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuye
 
 // @ 0x00c57930
 namespace SP {
-tBuyerInfo* __cdecl copy_backward_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuyerInfo* pDest)
+extern "C" tBuyerInfo* __cdecl copy_backward_buyer(tBuyerInfo* pFirst, tBuyerInfo* pLast, tBuyerInfo* pDest) throw(...)
 {
     while (pLast != pFirst) {
         --pLast;
@@ -1790,7 +1790,7 @@ struct cDeliveryHandler_s00c5_7ad0 {                     // the handler sub-obje
 void* __cdecl FUN_01021260_s00c5_7ad0();                 // 0x01021260
 cCommManager_s00c5_7ad0* __cdecl CommManager_s00c5_7ad0();   // 0x00b3d4a0
 cSpaceGame_s00c5_7ad0* __cdecl SpaceGameGet_s00c5_7ad0();    // 0x01002bd0
-bool __cdecl FUN_004eb930_s00c5_7ad0(const DeclareParam_s00c5_7ad0& rA, const DeclareParam_s00c5_7ad0& rB);   // 0x004eb930
+extern "C" bool __cdecl FUN_004eb930(const DeclareParam_s00c5_7ad0& rA, const DeclareParam_s00c5_7ad0& rB) throw(...);   // 0x004eb930
 }  // namespace SP
 extern "C" struct Vec3_s00c5_7ad0 { float x, y, z; } g_16919b8;   // 0x016919b8
 namespace SP {
@@ -1836,7 +1836,7 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
             cPlanetFinder_s00c5_7ad0* pFinder = (cPlanetFinder_s00c5_7ad0*)((MsgEnter_s00c5_7ad0*)pData)->mpSource->Query(0x2dd8c33);
             if (pFinder != 0) {
                 DeclareParam_s00c5_7ad0 declare = pFinder->mDeclare;
-                if (FUN_004eb930_s00c5_7ad0(declare, pHandler->mItemDefinition)) {
+                if (FUN_004eb930(declare, pHandler->mItemDefinition)) {
                     pInfo->mbPickedUp = true;
                     pInfo->mPosition[0] = g_16919b8.x;
                     pInfo->mPosition[1] = g_16919b8.y;

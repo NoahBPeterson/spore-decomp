@@ -20,9 +20,9 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include "rw/math/fpu/VectorTemplates.h"
 struct BoxElem;
 BoxElem* CopyBoxElems(BoxElem const*, BoxElem const*, BoxElem*);  // 0x00fad0a0
-void* CreateMesh(int);  // 0x00761840
+extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void DestroyIndexBufferEntry(void*);  // 0x00762a30
+extern "C" void DestroyIndexBufferEntry(void*) throw(...);  // 0x00762a30
 void DestroyVertexBufferEntry(void*);  // 0x00762a00
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -49,9 +49,9 @@ struct BoxElem {
     uint32_t mKey;                              // +0x0
     float mVal[4];                              // +0x4
 };
-BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst);
+extern "C" BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst) throw(...);
 BoxElem* CopyBoxElems(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst);
-BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd);
+extern "C" BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd) throw(...);
 // ---- items of slice s00fac5c0 end
 
 // ---- items of slice s00fad550 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -627,7 +627,7 @@ public:
     void FUN_00faf4e0(int key, RasterState* states, int flag);  // 0x00faf4e0
 };
 unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);
-int* FUN_00f48a60();                                                    // 0x00f48a60
+extern "C" int* CubemapState() throw(...);                                                    // 0x00f48a60
 cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly,
                                         const cSPVector2_s00fa_f4e0& facePos);      // 0x00fafb50
 char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2,
@@ -645,7 +645,7 @@ void DecalHost::DetachDecal()
 }
 
 // @ 0x00fad040
-BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst)
+extern "C" BoxElem* CopyBoxElemsChecked(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst) throw(...)
 {
     if (pFirst != pLast) {
         float* dstF = &pDst->mVal[2];
@@ -687,7 +687,7 @@ BoxElem* CopyBoxElems(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDst
     return pDst;}
 
 // @ 0x00fad0f0
-BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd)
+extern "C" BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxElem* pDstEnd) throw(...)
 {
     if (pLast != pFirst) {
         const float* srcF;
@@ -1200,7 +1200,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
     g_lastFace = key;
     g_lastKey = mFace;
 
-    int* table = FUN_00f48a60();
+    int* table = CubemapState();
     int entry = *(int*)((char*)table + 0x5c + key * 4);
     if (entry == 0)
         return;
@@ -1270,7 +1270,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
             arr[2] = mSphere->GetQuadKeyB(mFace);
             arr[3] = mSphere->GetQuadKeyC(mFace);
             arr[4] = mSphere->GetKeyD(mFace);
-            int* t = FUN_00f48a60();
+            int* t = CubemapState();
             states[0].Assign(pState, 0, arr[*(int*)((char*)t + 8)]);
         }
         break;

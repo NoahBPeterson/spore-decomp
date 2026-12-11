@@ -24,7 +24,7 @@ struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 struct IPropertyMap;
-bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 using SP::cSPPalettePage;
 
 // ---- items of slice s005c7500 begin (TODO(rewrite): local stubs, replace by canonical classes)

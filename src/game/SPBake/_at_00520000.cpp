@@ -12,7 +12,7 @@ struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescrip
 };
 void operator delete[](void*);  // 0x00f47380
 struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 struct cSPVector3;
 cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 void* UninitCopy1c(void*, void*, void*);  // 0x00527a70
@@ -336,11 +336,11 @@ float _DAT_0150cb00 = 0.866f;
 extern "C" const float g_zero0;     // 0x01485378
 extern uint8_t DAT_013f1f10[64];
 void  ClustersAndEdges(void* mesh, int flags);                     // 0x00735470 / CreateClustersAndEdges
-int   MeshOp1(void* mesh);                                         // 0x00733ed0
+extern "C" int   FUN_00733ed0(void* mesh) throw(...);                                         // 0x00733ed0
 int   MeshOp2(void* mesh, int, int, int, int);                     // 0x0071ddc0
-int   MeshOp3(void* mesh, int, int*, int*, int, int*, int);           // 0x0071ded0
+extern "C" int   SelectStreams(void* mesh, int, int*, int*, int, int*, int) throw(...);           // 0x0071ded0
 void  MeshOp4(void* mesh);                                         // 0x00736b00
-int   MeshOp5(void* mesh);                                         // 0x0071e230
+extern "C" int   MatchingIndices(void* mesh) throw(...);                                         // 0x0071e230
 int   RasterFill(void* r, int);                                    // rw::graphics::Raster::Fill
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
 void* TextureManager();                                            // 0x0067dd60
@@ -1110,7 +1110,7 @@ Elem40_s0052_7a70::Elem40_s0052_7a70(const Elem40_s0052_7a70& x)
 }
 
 // @ 0x00529d30
-float* RGBtoHSV(float* out, float r, float g, float b)
+extern "C" float* RGBtoHSV(float* out, float r, float g, float b) throw(...)
 {
     int which;
     float mx;
@@ -1154,7 +1154,7 @@ float* RGBtoHSV(float* out, float r, float g, float b)
 }
 
 // @ 0x0052a030
-float* HSVtoRGB(float* out, float param_2, float param_3)
+extern "C" float* HSVtoRGB(float* out, float param_2, float param_3) throw(...)
 {
     float local_10 = param_2 * 0.016666668f;
     int local_c = (int)local_10;
@@ -1269,7 +1269,7 @@ int CreatePlaceholderTextures(int a, int b, int c, int* out1, int* out2, float* 
 // @ 0x0052a700
 int LoadSkinnerMesh(int mesh, int md)
 {
-    MeshOp1((void*)mesh);
+    FUN_00733ed0((void*)mesh);
     ClustersAndEdges((void*)mesh, 1);
     uint32_t i = 0;
     uint32_t nBlocks = (uint32_t)((*(int*)(mesh + 0x20) - *(int*)(mesh + 0x1c)) / 0x8c);
@@ -1287,7 +1287,7 @@ int LoadSkinnerMesh(int mesh, int md)
     int local_48[4] = { 1, 2, 3, 8 };
     int local_38[4] = { 3, 3, 3, 2 };
     int local_24[4] = { -1, -1, -1, -1 };
-    uint32_t uVar4 = (uint32_t)MeshOp3((void*)mesh, 4, local_24, local_48, 0, local_38, 0);
+    uint32_t uVar4 = (uint32_t)SelectStreams((void*)mesh, 4, local_24, local_48, 0, local_38, 0);
     if ((uVar4 & 0xff) == 0)
         return uVar4 & 0xffffff00u;
 
@@ -1334,7 +1334,7 @@ int LoadSkinnerMesh(int mesh, int md)
     ((PairVec*)(md + 0x124))->resize((uint32_t)(*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3, *(const PairIF*)pairv);
     for (uint32_t b = 0; b < (uint32_t)((*(int*)(mesh + 0x20) - *(int*)(mesh + 0x1c)) / 0x8c); b++) {
         uint32_t* blk = (uint32_t*)(b * 0x8c + *(int*)(mesh + 0x1c));
-        char ok = (char)MeshOp5(blk + 5);
+        char ok = (char)MatchingIndices(blk + 5);
         if (ok) {
             uint32_t cnt = *blk;
             int local_8c = (*(int*)(md + 0x5c) - *(int*)(md + 0x58)) >> 2;
@@ -1454,7 +1454,7 @@ void BoneWeightList::CopyTop(int param_2)
 }
 
 // @ 0x0052b340
-void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, RemapTable* remap, WeightSource* src, PointSet* pts, SkeletonObj* skel, int passes, float biasDist)
+extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, RemapTable* remap, WeightSource* src, PointSet* pts, SkeletonObj* skel, int passes, float biasDist) throw(...)
 {
     (void)unused4;
     // leading run of bones with kind == 5

@@ -81,13 +81,13 @@ extern "C" char kDefaultPosZ;                                                   
 
 struct Server;
 Server* GetServer();                                                                  // 0x00883860
-float VectorLength(float v);                                                          // 0x0040ae50
+extern "C" float VectorLength(float v) throw(...);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
 void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
 void* GetPlayerEmpire();                                                              // 0x01021300
 void* SP_TimeOfDayInstance();                                                         // 0x00bc30b0
-void* __cdecl GetSystemAT();                                                          // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
 struct PackedFileRef {
     u32 GetAccessFlags();   // 0x00ff0420

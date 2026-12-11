@@ -12,7 +12,7 @@ void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-float f010307a0(void*, unsigned int, unsigned int);  // 0x010307a0
+extern "C" float f010307a0(void*, unsigned int, unsigned int) throw(...);  // 0x010307a0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
@@ -487,7 +487,7 @@ bool ShaderMsgHandler::OnMessage(int msg, void* obj)
 }
 
 extern char gSpaceRelationshipTuning[];
-namespace SP { void* GetSpaceRelationshipTuning(); }
+namespace SP { extern "C" void* GetSpaceRelationshipTuning() throw(...); }
 
 // @ 0x010407c0
 void* SP::GetSpaceRelationshipTuning()

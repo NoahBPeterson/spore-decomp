@@ -176,7 +176,7 @@ struct MutexScopedLock {
 };
 void* __cdecl FUN_0068f4d0();      // 0x0068f4d0 cJobManager getter
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
-int   __cdecl FUN_00695cf0(void* p);   // 0x00695cf0
+extern "C" int   __cdecl FUN_00695cf0(void* p) throw(...);   // 0x00695cf0
 int   __cdecl FUN_006b4390(void** p);  // 0x006b4390
 void  __cdecl FUN_006b4710();      // 0x006b4710
 void  __cdecl FUN_006b4720();      // 0x006b4720
@@ -458,7 +458,7 @@ bool Job6B::Finish(JobCtx6* c)
 }
 
 // @ 0x006b4730
-void FUN_006b4730()
+extern "C" void FUN_006b4730() throw(...)
 {
   gSaveJobReady = 1;
   JobHolder6* p = &g_jobHolder6;
@@ -474,7 +474,7 @@ void FUN_006b4780()
 }
 
 // @ 0x006b47a0
-void __cdecl FUN_006b47a0(cJob* p)
+extern "C" void __cdecl FUN_006b47a0(cJob* p) throw(...)
 {
     if (gSaveJobReady == 1) {
         MutexScopedLock lock(&g_saveMutex);
@@ -557,7 +557,7 @@ bool AsyncSave::Finish(cJob* c)
 }
 
 // @ 0x006b4b60
-char __cdecl FUN_006b4b60(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3)
+extern "C" char __cdecl FUN_006b4b60(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3) throw(...)
 {
     char result = 0;
     ResMgr* mgr = (ResMgr*)SP::ResourceManager();

@@ -2401,7 +2401,7 @@ void hkWorldAgentUtil::removeAgent(hkAgentNnEntry* entry)
 }
 
 // @ 0x010a3a90
-void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4_s010a_32c0& axisA, const hkVector4_s010a_32c0& axisB, const hkVector4_s010a_32c0& ref0, const hkVector4_s010a_32c0& ref1, hkVector4_s010a_32c0& axisOut, hkReal& angleOut)
+extern "C" void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4_s010a_32c0& axisA, const hkVector4_s010a_32c0& axisB, const hkVector4_s010a_32c0& ref0, const hkVector4_s010a_32c0& ref1, hkVector4_s010a_32c0& axisOut, hkReal& angleOut) throw(...)
 {
     hkVector4_s010a_32c0 axis;
     axis.x = axisA.x + axisB.x;
@@ -3111,7 +3111,7 @@ int FUN_010a8b90(Ctx* pCtx)
 }
 
 // @ 0x010a8cb0
-bool* FUN_010a8cb0(const Feature* pPoint, const Feature* pPlane, bool* pOut)
+extern "C" bool* FUN_010a8cb0(const Feature* pPoint, const Feature* pPlane, bool* pOut) throw(...)
 {
     float dx = pPoint->m_v0[0] - pPlane->m_v1[0];
     float dy = pPoint->m_v0[1] - pPlane->m_v1[1];
@@ -3122,7 +3122,7 @@ bool* FUN_010a8cb0(const Feature* pPoint, const Feature* pPlane, bool* pOut)
 }
 
 // @ 0x010a8cf0
-void FUN_010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec4* pOut)
+extern "C" void FUN_010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec4* pOut) throw(...)
 {
     float rad;      // collider radius
     float scale;    // collider normalised direction scale
@@ -3246,7 +3246,7 @@ void FUN_010a8cf0(Feature* pCollider, Ctx* pCtx, Feature* pPoint, Vec4* pOut)
 }
 
 // @ 0x010a90b0
-void FUN_010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Feature* pA)
+extern "C" void FUN_010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Feature* pA) throw(...)
 {
     float f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13;
     int   bX, bY, bZ;
@@ -3342,7 +3342,7 @@ void FUN_010a90b0(Ctx* pCtx, Feature* pB, Feature* pC, Vec4* pOut, Feature* pA)
 }
 
 // @ 0x010a9580
-void FUN_010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4, Feature* p5, Vec4* pOut, Feature* pA)
+extern "C" void FUN_010a9580(Feature* pCollider, Ctx* pCtx, Feature* pB, int p4, Feature* p5, Vec4* pOut, Feature* pA) throw(...)
 {
     float f2, f3, f4, f5, f6, f7, f8, f9;
     int   bX, bY, bZ;
@@ -3662,14 +3662,14 @@ void f010a9d30(float* a, float* b)
 }
 
 // @ 0x010aa050
-void f010aa050(float s, int body, int* stack, int index)
+extern "C" void f010aa050(float s, int body, int* stack, int index) throw(...)
 {
     float v = *(float*)(body + 4);
     *(float*)(index * -0x30 + *stack + 0xc) = s * v;
 }
 
 // @ 0x010aa080
-void f010aa080(int ctx, int* stack, int a3, int a4)
+extern "C" void f010aa080(int ctx, int* stack, int a3, int a4) throw(...)
 {
     int b20 = *(int*)(ctx + 0x20);
     int b24 = *(int*)(ctx + 0x24);
@@ -3686,7 +3686,7 @@ void f010aa080(int ctx, int* stack, int a3, int a4)
 }
 
 // @ 0x010aa0d0
-void f010aa0d0(float* a, float* b, int* stack)
+extern "C" void f010aa0d0(float* a, float* b, int* stack) throw(...)
 {
     int* o = (int*)stack[1];
     int base = stack[0];
@@ -3738,7 +3738,7 @@ void f010aa180(float* a, float* b, int* stack)
 }
 
 // @ 0x010aa1e0
-void f010aa1e0(float* a, int b, int* stack)
+extern "C" void f010aa1e0(float* a, int b, int* stack) throw(...)
 {
     int bodyA = *(int*)(b + 0x28);
     float lever = *(float*)(b + 0x18);
@@ -4688,7 +4688,7 @@ void _hkPoweredChain_AccumulateConstraintVelocities(hkPoweredChainSolverInfo* in
 }
 
 // @ 0x010af330
-void _hkPoweredChain_ScanAndDisableMotors(const unsigned char* chain, int* outConstraint, int* outMotor, hkReal* outValue)
+extern "C" void _hkPoweredChain_ScanAndDisableMotors(const unsigned char* chain, int* outConstraint, int* outMotor, hkReal* outValue) throw(...)
 {
     const int            n      = *(const int*)(chain + 4);
     const unsigned char* flags  = *(const unsigned char* const*)(chain + 0x24);

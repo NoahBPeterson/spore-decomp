@@ -41,7 +41,7 @@ struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp
     void f();  // 0x01065d20
 };
 bool FUN_010423d0();  // 0x010423d0
-void FUN_00799320(float*, float*);  // 0x00799320
+extern "C" void FUN_00799320(float*, float*) throw(...);  // 0x00799320
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -547,7 +547,7 @@ namespace SP {
 void __cdecl GetPropertyAsFloatArray(IPropertyList*, uint32_t, int*, float**);     // 0x6a08b0
 }
 namespace SP {
-void __cdecl GetPropertyAsPairArray(IPropertyList*, uint32_t, int*, PairIF**);     // 0x6a0920
+extern "C" void __cdecl GetPropertyAsVector2Array_006a0920(IPropertyList*, uint32_t, int*, PairIF**) throw(...);     // 0x6a0920
 }
 extern VecPairIF g_016dda14, g_016dda28;
 #define READ_BOOL(g, def, id) \
@@ -631,7 +631,7 @@ void FUN_00572810();
 void FUN_00694fc0();
 void FUN_00695010();
 void FUN_00ac88c0();
-void FUN_00ac88f0();
+extern "C" void FUN_00ac88f0() throw(...);
 void FUN_00acbb80();
 void FUN_00acbba0();
 void FUN_00b1fbf0();
@@ -982,8 +982,8 @@ unsigned char __cdecl FUN_01044920();                // 0x01044920
 bool __cdecl TransitionFromSolarToGalaxy();  // TransitionFromSolarToGalaxy
 unsigned char __cdecl FUN_01042450();                // 0x01042450
 void  __cdecl FUN_01042480(float*, float*);          // 0x01042480
-float __cdecl FUN_00c375d0(float*);                  // 0x00c375d0
-float* __cdecl FUN_0105c3d0(void*, void*, float);    // 0x0105c3d0
+extern "C" float __cdecl FUN_00c375d0(float*) throw(...);                  // 0x00c375d0
+extern "C" float* __cdecl FUN_0105c3d0(void*, void*, float) throw(...);    // 0x0105c3d0
 float* __cdecl FUN_0059aed0(void*, void*, void*);    // 0x0059aed0
 float __cdecl FUN_00b0f060(float, float, float);     // KeyboardRamp
 struct Ext_s0101_aea0 {
@@ -3373,7 +3373,7 @@ void SP::cDefaultCameraController::ReadProperties()
     {
         PairIF fill; pData1 = 0;
         count1 = 0;
-        SP::GetPropertyAsPairArray(mConfig, 0x632a03b, &count1, &pData1);
+        SP::GetPropertyAsVector2Array_006a0920(mConfig, 0x632a03b, &count1, &pData1);
         unsigned n = (unsigned)(g_016dda14.end - g_016dda14.begin);
         if ((unsigned)count1 > n) g_016dda14.insertN(g_016dda14.end, count1 - n, fill);
         else ((ParticleSelectVector*)&g_016dda14)->erase((ParticleSelectEntry*)(g_016dda14.begin + count1), (ParticleSelectEntry*)g_016dda14.end);
@@ -3396,7 +3396,7 @@ void SP::cDefaultCameraController::ReadProperties()
     {
         PairIF fill; pData2 = 0;
         count2 = 0;
-        SP::GetPropertyAsPairArray(mConfig, 0x3a8dee8, &count2, &pData2);
+        SP::GetPropertyAsVector2Array_006a0920(mConfig, 0x3a8dee8, &count2, &pData2);
         unsigned n = (unsigned)(g_016dda28.end - g_016dda28.begin);
         if ((unsigned)count2 > n) g_016dda28.insertN(g_016dda28.end, count2 - n, fill);
         else {

@@ -42,7 +42,7 @@ void*  __cdecl memcpy(void* dst, const void* src, unsigned int size);
 void __cdecl uninitialized_copy_RefElem(RefElem* first, RefElem* last, RefElem* dst);  // 0x01022c60
 void __cdecl copy_backward_ool(RefElem* first, RefElem* last, RefElem* dst);           // 0x005c1dc0
 void __cdecl fill_ool(RefElem* first, RefElem* last, const RefElem& value);            // 0x00657f20
-void __cdecl uninitialized_fill_n_ref(RefElem* first, u32 n, const RefElem& value);    // 0x005769d0
+extern "C" void __cdecl uninitialized_fill_n_ref(RefElem* first, u32 n, const RefElem& value) throw(...);    // 0x005769d0
 struct cWindowManager;
 cWindowManager* __cdecl WindowManager();                          // 0x0067caa0
 struct cWindowManager {                    // only the vtable slots this file calls
@@ -61,7 +61,7 @@ u32 gNoteLayoutKeys[3] = { 0xb4d7a4c9, 0x9e5eaf7d, 0xf1839789 };    // 0x014872a
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char* g_listNodeOffset;                                  // 0x01440aec
 static inline void** VTP(void* p) { return *(void***)p; }
-void __cdecl RecursiveButtonSelect(void* window, s32 select);   // 0x00ea03e0
+extern "C" void __cdecl RecursiveButtonSelect(void* window, s32 select) throw(...);   // 0x00ea03e0
 struct NoteLayoutRow {
     s32  mNext_00;
     u8   mPad_04[0x0c];

@@ -29,7 +29,7 @@ void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 namespace eastl { wchar_t const* CharTypeStringRFindFirstNotOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*); }  // 0x00549840
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(wcscmp)
@@ -155,7 +155,7 @@ struct HandlerRange {
     HandlerPair* first;
     HandlerPair* second;
 };
-HandlerPair* lower_bound(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less c);
+extern "C" HandlerPair* lower_bound_00614a30(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less c) throw(...);
 struct HandlerMap {
     HandlerPair* mpBegin;
     HandlerPair* mpEnd;
@@ -169,7 +169,7 @@ struct HandlerMap {
 extern HandlerMap gElementHandlers;   // 0x015f5088
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; char color; char side; };
 struct StrNode : RBNode { StrPair mValue; };
-void RBTreeInsert(RBNode* n, RBNode* parent, RBNode* anchor, int side);   // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(RBNode* n, RBNode* parent, RBNode* anchor, int side) throw(...);   // 0x009216a0
 struct StrMapIter { StrNode* mpNode; StrMapIter() {} StrMapIter(StrNode* n) : mpNode(n) {} };  // user ctors: returned through a hidden pointer, as retail does
 struct StrMap {
     char pad0[4];
@@ -621,7 +621,7 @@ __declspec(noinline) StrPair::StrPair(const StrPair& x) : first(x.first), second
 }
 
 // @ 0x00614a30
-HandlerPair* lower_bound(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less compare)
+extern "C" HandlerPair* lower_bound_00614a30(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less compare) throw(...)
 {
     int nLength = (int)(last - first);
     while (nLength > 0) {
@@ -677,7 +677,7 @@ StrPair MakeStrPair(string16 a, string16 b)
 HandlerRange HandlerMap::equal_range(const wchar_t* const& k)
 {
     HandlerRange r;
-    HandlerPair* it = lower_bound(mpBegin, mpEnd, k, mCompare);
+    HandlerPair* it = lower_bound_00614a30(mpBegin, mpEnd, k, mCompare);
     if (it != mpEnd && !mCompare(k, it->first)) {
         r.first = it;
         r.second = it + 1;
@@ -706,7 +706,7 @@ StrMapIter StrMap::DoInsertValueImpl(RBNode* pNodeParent, const StrPair& value, 
         side = 1;
     StrNode* n = (StrNode*)operator new[](0x30, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (&n->mValue) new (&n->mValue) StrPair(value);
-    RBTreeInsert(n, pNodeParent, &mAnchor, side);
+    RBTreeInsert_009216a0(n, pNodeParent, &mAnchor, side);
     ++mnSize;
     StrMapIter it(n);
     return it;
@@ -879,8 +879,8 @@ void SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse()
 }
 
 // the game's allocator entry points that XML_ParserCreate_MM is given
-extern void* __cdecl XMLAlloc(size_t size);                  // 0x006abeb0
-extern void* __cdecl XMLRealloc(void* p, size_t size);       // 0x00900b10
+extern "C" void* __cdecl FUN_006abeb0(size_t size) throw(...);                  // 0x006abeb0
+extern "C" void* __cdecl FUN_00900b10(void* p, size_t size) throw(...);       // 0x00900b10
 extern void __cdecl XMLFree(void* p);                        // 0x00f47410
 
 // @ 0x006155f0
@@ -903,8 +903,8 @@ void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
     gEndHandlers.insert(p);
     SetHandler(p, L"Status", &SP::Pollen::cServerResponse_s0061_4f20::GetStatus);        // L"Status"
     gEndHandlers.insert(p);
-    gXMLMemorySuite.malloc_fcn = XMLAlloc;
-    gXMLMemorySuite.realloc_fcn = XMLRealloc;
+    gXMLMemorySuite.malloc_fcn = FUN_006abeb0;
+    gXMLMemorySuite.realloc_fcn = FUN_00900b10;
     gXMLMemorySuite.free_fcn = XMLFree;
     gbDictInit = true;
 }

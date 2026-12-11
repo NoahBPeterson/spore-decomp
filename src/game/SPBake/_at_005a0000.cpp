@@ -247,7 +247,7 @@ template class eastl::map_s005a_8d20<uint32_t, PropertyListVector>;
 extern EditorPropListMap sEditorPropLists;   // 0x0151102C
 
 // @ 0x005a9050
-PropertyListVector* FindEditorPropertyLists(uint32_t id)
+extern "C" PropertyListVector* FindEditorPropertyLists(uint32_t id) throw(...)
 {
     EditorPropListMap::iterator it = sEditorPropLists.find(id);
     if (it != sEditorPropLists.end())

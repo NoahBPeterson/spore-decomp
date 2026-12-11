@@ -35,5 +35,5 @@
 ../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e1fa90@@YAXPAUPair@@0H@Z  00e1fa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?SetSlotAndMission@cUIMissionCardPanel@@QAEXI@Z  00e18cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e10000.cpp  ?DestroyMembers@cUIMissionCardPanel@@QAEXXZ  00e18980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e10000.cpp  ?FUN_00e1de60@@YG_NPAVWString@@@Z  00e1de60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e10000.cpp  ?pairInsertionSort@@YAXPAUPair@@0@Z  00e1e6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e10000.cpp  _FUN_00e1de60@4  00e1de60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e10000.cpp  _pairInsertionSort  00e1e6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

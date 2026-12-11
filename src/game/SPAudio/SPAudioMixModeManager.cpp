@@ -14,7 +14,7 @@ namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
-namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 #pragma warning(disable: 4100)
 
 using EA::Messaging::AutoHandler;
@@ -274,7 +274,7 @@ struct IResourceManager {
 };
 
 IResourceManager* GetManager();     // 0x0067dcd0
-SystemAT*         GetSystemAT();    // 0x00a206f0
+extern "C" SystemAT*         GetSystemAT() throw(...);    // 0x00a206f0
 Server*           GetServer();      // 0x00883860
 
 extern "C" char g_014880a8[];   // the mix-mode record-key filter's vtable

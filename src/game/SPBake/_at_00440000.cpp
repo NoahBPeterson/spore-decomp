@@ -140,7 +140,7 @@ struct HandleList {
 };
 }
 namespace SP {
-void sub_458f60(void* a, void* b, Key3 key, int c);   // 0x00458f60
+extern "C" void InitNonDeformAnimations(void* a, void* b, Key3 key, int c) throw(...);   // 0x00458f60
 }
 namespace SP {
 struct cIModelWorld_s0044_8380 {
@@ -322,7 +322,7 @@ void cSPEditorBlock_s0044_8380::InitDeformAnimationsA()
     Key3 key = { 0, 0, 0 };
     key.a = (int)mInstance;
     key.c = (int)mGroup;
-    sub_458f60(model, mModelWorld, key, 1);
+    InitNonDeformAnimations(model, mModelWorld, key, 1);
 }
 }  // namespace SP
 

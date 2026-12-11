@@ -34,7 +34,7 @@ struct cSPUIPropertyLayout {  // defined in Spui/SPUIPropertyLayout.cpp
 };
 struct UIWindowInterface;
 bool WalkAll(UIWindowInterface*);  // 0x008050b0
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
@@ -146,7 +146,7 @@ struct Singleton67de40
 	virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
 	virtual WinMgrObj* GetTarget();                       // +0x20
 };
-Singleton67de40* __cdecl GetSingleton67de40();            // 0x0067DE40
+extern "C" Singleton67de40* __cdecl StatusDisplay() throw(...);            // 0x0067DE40
 struct PtrVec
 {
 	void** mBegin; void** mEnd; void** mCap;
@@ -650,7 +650,7 @@ namespace SP {
 IAuthManager* __cdecl AuthManager();                                      // 00607A60
 }
 namespace SP {
-cDownloadManager* __cdecl DownloadManager();                              // 0x0067cb30
+extern "C" cDownloadManager* __cdecl Pollinator_0067cb30() throw(...);                              // 0x0067cb30
 }
 namespace SP {
 IResourceManager* __cdecl GetManager();  // EA::ResourceMan::GetManager 0067DCD0 (not the SP::ResourceManager wrapper 004DA3A0)
@@ -954,7 +954,7 @@ extern void* vtLargeViewHandler[];        // 0x01400794
 extern void* vtLargeViewLargeView[];      // 0x01400788
 extern void* vtLargeViewAux[];            // 0x01400770
 extern void* vtLargeViewRefCount[];       // 0x01400760
-bool __cdecl FUN_004eb930(const ResKey& a, const ResKey& b);   // 0x004eb930 (resource key equality)
+extern "C" bool __cdecl FUN_004eb930(const ResKey& a, const ResKey& b) throw(...);   // 0x004eb930 (resource key equality)
 namespace SP {
 struct cSwatchSource {
     uint32_t pad00[10];
@@ -1339,7 +1339,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			void* src74 = mp74;
 			if (src74)
 			{
-				WinMgrObj* target = GetSingleton67de40()->GetTarget();
+				WinMgrObj* target = StatusDisplay()->GetTarget();
 				void* v = ((FnSlot4c)VT(src74)[4])(src74, 0);
 				target->Apply34(v);
 			}
@@ -1433,7 +1433,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         if (mWinShare && !AuthManager()->IsOffline()) {
             bool downloaded = false;
             if (mpMetadata) {
-                cDownloadList* list = &DownloadManager()->mList;
+                cDownloadList* list = &Pollinator_0067cb30()->mList;
                 unsigned count = list->size();
                 for (unsigned i = 0; i < count; ++i) {
                     cDownloadEntry* entry = &list->mpBegin[i];
@@ -1704,12 +1704,12 @@ void SP::cSPUILargeAssetViewAux::FUN_0066f090(uint32_t unused, uint32_t messageI
 {
     cSPUILargeAssetView_s0066_daf0* view = (cSPUILargeAssetView_s0066_daf0*)((char*)this - 8);
     if (messageID != 0x5107b1a) return;
-    if (!DownloadManager()) return;
+    if (!Pollinator_0067cb30()) return;
     if (view->mWinShareIcon) view->mWinShareIcon->SetFlag(1, true);
     if (view->mWinShare) view->mWinShare->SetFlag(1, false);
     if (view->mpMetadata) {
         Str8 feed(0, kUserTagFormat, view->mpMetadata->GetAssetKey());
-        DownloadManager()->SubscribeToFeed(feed.mpBegin);
+        Pollinator_0067cb30()->SubscribeToFeed(feed.mpBegin);
     }
 }
 

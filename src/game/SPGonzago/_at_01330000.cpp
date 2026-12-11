@@ -9,7 +9,7 @@
 #include <float.h>
 
 // ---- items of slice s01335f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl FUN_00c22e30(void);                       // 0x00c22e30
+extern "C" void  __cdecl FUN_00c22e30(void) throw(...);                       // 0x00c22e30
 void  __cdecl FUN_013c35b0(void);                       // 0x013c35b0  atexit callback
 struct MCFill {
     void f_00bc9e30(float maxValue, int a, int b, void* fn, const char* name);  // 0x00bc9e30
@@ -63,11 +63,11 @@ extern "C" void FUN_00694f00_3();   // 0x00694f00
 extern "C" void FUN_00b1fbf0_3();   // 0x00b1fbf0
 extern "C" void FUN_00675ca0_3();   // 0x00675ca0
 extern "C" void FUN_00b04e00_4();   // 0x00b04e00
-extern "C" void FUN_00c761c0_4();   // 0x00c761c0
+extern "C" void WriteU32Vector() throw(...);   // 0x00c761c0
 extern "C" void FUN_00c2e4e0_4();   // 0x00c2e4e0
 extern "C" void FUN_00692fb0_4();   // 0x00692fb0
 extern "C" void FUN_00b1fbf0_4();   // 0x00b1fbf0
-extern "C" void FUN_00eafe40_4();   // 0x00eafe40
+extern "C" void PlayerMusic_FromString() throw(...);   // 0x00eafe40
 struct Attribute {
     Attribute(const char* name, u32 key, u32 offset, AttrFn read, AttrFn write, AttrFn readText, AttrFn writeText,
               AttrFn validate, AttrFn toXml)
@@ -150,7 +150,7 @@ void FUN_0133ed00()
     }
     {
         Attribute a("mKeyHistory", 0x338538a1, 0x200,
-                    FUN_00b04e00_4, FUN_00c761c0_4, FUN_00c2e4e0_4, FUN_00692fb0_4, FUN_00b1fbf0_4, FUN_00eafe40_4);
+                    FUN_00b04e00_4, WriteU32Vector, FUN_00c2e4e0_4, FUN_00692fb0_4, FUN_00b1fbf0_4, PlayerMusic_FromString);
         g_01575468[4] = a;
     }
 }

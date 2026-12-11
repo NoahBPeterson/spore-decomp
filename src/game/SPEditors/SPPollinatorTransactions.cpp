@@ -84,12 +84,12 @@ struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct String8;
-bool MapLookup(unsigned int, String8*);  // 0x00621460
+extern "C" bool MapLookup(unsigned int, String8*) throw(...);  // 0x00621460
 namespace SP { namespace Pollen { class PollinatorAssetMetadata; } }
 namespace SP { namespace Pollen { bool GetParentServerID(SP::Pollen::PollinatorAssetMetadata*, unsigned __int64*, unsigned __int64*); } }  // 0x00552080
-bool FUN_006ad010(char*);  // 0x006ad010
+extern "C" bool FUN_006ad010(char*) throw(...);  // 0x006ad010
 struct CacheHolder;
-bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*) throw(...);  // 0x006ac0a0
 struct IAddRef;
 struct ResourceKey_s0061_6360;
 struct SubOwner_s0061_6360;
@@ -481,7 +481,7 @@ void* gFreeListA = 0;   // 0x015f52e4
 void* gFreeListB = 0;   // 0x015f5194
 void* gFreeListC = 0;   // 0x015f51d8 (cAssetUploadTransaction pool)
 void* gFreeListD = 0;   // 0x015f5590 (cModelUploadTransaction pool)
-extern void JobFn68f5a0();                // 0x0068f5a0
+extern "C" void InvokeJobCallback() throw(...);                // 0x0068f5a0
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct ResourceKey_s0061_6360 { uint32_t instanceID, typeID, groupID; };
 struct IAddRef {                      // refcounted: AddRef at +0, Release at +4
@@ -960,7 +960,7 @@ struct KeyVec { ResourceKey_s0061_7130* mpBegin; ResourceKey_s0061_7130* mpEnd; 
 struct sTemplateDB {
     void** vtbl;
 };
-sTemplateDB* ObjectTemplateDB();                  // 0x0067cb40
+extern "C" sTemplateDB* ObjectTemplateDB_0067cb40() throw(...);                  // 0x0067cb40
 typedef void (__cdecl *QueryFn)(sTemplateDB*, KeyVec*, FunctionalMatch::Constraint, FunctionalMatch::Constraint);
 struct cGetAssetFeedTransaction {
     void** vtbl; int mnRef;
@@ -3012,7 +3012,7 @@ struct cPollenMgr {
 }
 namespace SP {
 namespace Pollen {
-cPollenMgr* GetPollenMgr();                                   // 0x67cb30
+extern "C" cPollenMgr* Pollinator_0067cb30() throw(...);                                   // 0x67cb30
 }
 }
 namespace SP {
@@ -3036,7 +3036,7 @@ namespace Pollen {
 }
 namespace SP {
 namespace Pollen {
-void* IDGenerator();                                          // 0x67de60
+extern "C" void* IDGenerator_0067de60() throw(...);                                          // 0x67de60
 }
 }
 namespace SP {
@@ -3226,7 +3226,7 @@ struct IndexVec { unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity; void
 }
 namespace SP {
 namespace Pollen {
-bool SetAssetData(void* list, int a);                                  // 0x4bbe20 (cSPAssetDataList::SetAssetData)
+extern "C" bool IsBakeableType(void* list, int a) throw(...);                                  // 0x4bbe20 (cSPAssetDataList::IsBakeableType)
 }
 }
 namespace SP {
@@ -4000,7 +4000,7 @@ void CreateDownloadJob(IAddRef* pDb, SubOwner_s0061_6360* pOwner, const Resource
     cTripleObj_s0061_6360* o = new ("Pollinator", 0, 0, 0, 0) cTripleObj_s0061_6360();
     if (o) ((IAddRef*)o)->AddRef();
     job->SetResult(o);
-    job->mpCallback = &JobFn68f5a0;
+    job->mpCallback = &InvokeJobCallback;
     job->mpCallbackData = (char*)o + 4;
     job->mStatus = SP::kJobStatusRunning;
     IAddRef* oldDb = o->m10;
@@ -4183,7 +4183,7 @@ void RemoveFeedByName(const string8_s0061_7130* name)
     results.mpBegin = 0;
     results.mpEnd = 0;
     results.mpCapacity = 0;
-    sTemplateDB* db = ObjectTemplateDB();
+    sTemplateDB* db = ObjectTemplateDB_0067cb40();
     QueryFn* pQuery = (QueryFn*)((char*)db->vtbl + 0x34);
     const char* nm = name->mpBegin;
     (*pQuery)(db, &results, FunctionalMatch::Constraint(0x3cc89b1, 0, EA::Hash::FNV1_String8(nm, 0x811c9dc5, 0)),
@@ -4681,7 +4681,7 @@ void partial_sort(unsigned int* first, unsigned int* middle, unsigned int* last,
 struct FeedRevIter_s0061_9150 { FeedDescription* mIt; };
 
 // @ 0x006195d0
-FeedDescription** uninitialized_copy_rev(FeedDescription** ppResult, FeedRevIter_s0061_9150 last, FeedRevIter_s0061_9150 first, FeedDescription* dest)
+extern "C" FeedDescription** uninitialized_copy_rev(FeedDescription** ppResult, FeedRevIter_s0061_9150 last, FeedRevIter_s0061_9150 first, FeedDescription* dest) throw(...)
 {  *ppResult = dest;
   while (last.mIt != first.mIt) {
     if (*ppResult) new (*ppResult) FeedDescription(*(last.mIt - 1));
@@ -4691,7 +4691,7 @@ FeedDescription** uninitialized_copy_rev(FeedDescription** ppResult, FeedRevIter
   return ppResult;}
 
 // @ 0x00619650
-FeedDescription* copy_rev(FeedRevIter_s0061_9150 first, FeedRevIter_s0061_9150 last, FeedDescription* dest)
+extern "C" FeedDescription* copy_rev(FeedRevIter_s0061_9150 first, FeedRevIter_s0061_9150 last, FeedDescription* dest) throw(...)
 {  while (first.mIt != last.mIt) {
     *dest = *(first.mIt - 1);
     --first.mIt;
@@ -5244,7 +5244,7 @@ bool cAssetFeedTransaction::HandleResult(int code, void* result, Deque* queue)
     if (o) VFN(o, 0x18, void, (void*))(o);
   }
   if (code != 0) return false;
-  cAssetDirectory_s0061_c350* dir = GetPollenMgr()->mpDirectory;
+  cAssetDirectory_s0061_c350* dir = Pollinator_0067cb30()->mpDirectory;
   char* feed = (char*)PI(this, 8);
   char* e = (char*)PI(feed, 0x60);
   char* end = (char*)PI(feed, 0x64);
@@ -5369,7 +5369,7 @@ namespace SP { namespace Pollen {
 unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char flag)
 {
   unsigned count = 0;
-  cPollenMgr* mgr = GetPollenMgr();
+  cPollenMgr* mgr = Pollinator_0067cb30();
   cAssetDirectory_s0061_c350* dir = mgr->mpDirectory;
   if (PI(feed, 0x60) == PI(feed, 0x64)) return 0;
   char notifyDone = *(char*)((char*)feed + 0x74);
@@ -5395,8 +5395,8 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
           if (!flag) {
             cAssetMetadata_s0061_c350* md = new("Pollinator", 0, 0, 0, 0) cAssetMetadata_s0061_c350();
             if (md) md->AddRef();
-            bool ok = SetAssetData(PI(entry, 0xc8), 0);
-            IDGen* gen = *(IDGen**)IDGenerator();
+            bool ok = IsBakeableType(PI(entry, 0xc8), 0);
+            IDGen* gen = *(IDGen**)IDGenerator_0067de60();
             unsigned x = FUN_004bbc70(PI(entry, 0xc8), 1, 0, ok ? 0x62 : 0, 0);
             ((IDGen*)gen)->Register(&local, PI(entry, 0xc8), (void*)x);
             local.b = (unsigned)I(entry, 0xc8);
@@ -5458,8 +5458,8 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
           if (obj) VFN(obj, 4, void, (void*))(obj);
         }
         if (local.a != 0) {
-          GetPollenMgr();
-          if (GetPollenMgr()->mpCache->FUN_00613860(local.b)) {
+          Pollinator_0067cb30();
+          if (Pollinator_0067cb30()->mpCache->FUN_00613860(local.b)) {
             VariantMapVec vv;
             vv.mpBegin = vv.mpEnd = vv.buf;
             vv.mpFixed = vv.buf; vv.mpFixedEnd = vv.buf + sizeof(vv.buf); vv.mpCapacity = vv.buf + sizeof(vv.buf);
@@ -5470,7 +5470,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
               *v = *(Variant*)(ap + 0x20);
               ap += 0x34;
             }
-            GetPollenMgr()->mpCache->AddAsset(ka, kb, &vv);
+            Pollinator_0067cb30()->mpCache->AddAsset(ka, kb, &vv);
             for (char* vp = vv.mpBegin + 4; vp < vv.mpEnd; vp += 0x18) {
               if (*(unsigned char*)(vp + 0x10) & 4) ((Variant*)vp)->Destruct_0093db80(false);
             }
@@ -5503,7 +5503,7 @@ bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int code, void* result, D
     void* o = PI(result, 0xf3c);
     if (o) VFN(o, 0x18, void, (void*))(o);
   }
-  GetPollenMgr();
+  Pollinator_0067cb30();
   bool ret = false;
   if (code != 0) {
     if (mFeedType == 1) GetMessageServer_s0061_c350()->Post(0x3d1cd0b, 0, 0);
@@ -5513,14 +5513,14 @@ bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int code, void* result, D
     FeedDescription_s0061_c350 desc;
     FillFeedInfo((void*)mpFeed, &desc);
     if (mFeedType == 1) {
-      GetPollenMgr()->Notify(0x3d1cd0b, &desc);
+      Pollinator_0067cb30()->Notify(0x3d1cd0b, &desc);
       GetMessageServer_s0061_c350()->Post(0x3d1cd0b, &desc, 0);
     }
     unsigned want = 0xffffffff;
     if (mFeedType == 0) want = mnCount;
     unsigned got = RequestAssetsFromFeed((void*)mpFeed, want, queue, mFlag);
     ((DateTimeLike*)&desc)->Set(1);
-    GetPollenMgr()->mpDirectory->FUN_0054e970(desc.tail, desc.lo, desc.hi);
+    Pollinator_0067cb30()->mpDirectory->FUN_0054e970(desc.tail, desc.lo, desc.hi);
     if (mFeedType == 0 && got < mnCount && PI((void*)mpFeed, 0x60) != PI((void*)mpFeed, 0x64)) {
       TxC* t = (TxC*)AllocTxF0(0xf0);
       void* r = t ? t->Init(0, mnIntParam, mnCount - got, (void*)(mUnk18 + 1)) : 0;
@@ -5540,13 +5540,13 @@ bool cEditFeedTransaction_s0061_c350::HandleResult(int code, void* result, Deque
     void* o = PI(result, 0xf3c);
     if (o) VFN(o, 0x18, void, (void*))(o);
   }
-  GetPollenMgr();
+  Pollinator_0067cb30();
   bool ret = false;
   if (code == 0) {
     FeedDescription_s0061_c350 desc;
     FillFeedInfo((void*)mpFeed, &desc);
     if (mFeedType == 0) {
-      GetPollenMgr()->Notify(0x3cdd5f9, &desc);
+      Pollinator_0067cb30()->Notify(0x3cdd5f9, &desc);
       GetMessageServer_s0061_c350()->Post(0x3cdd5f9, &desc, 0);
     }
     if (mFeedType == 1) {
@@ -5609,7 +5609,7 @@ bool cHandshakeTransaction_s0061_d240::HandleResult(int code, void* result, void
     void* o = PI(result, 0xf3c);
     if (o) VFN(o, 0x18, void, (void*))(o);
   }
-  GetPollenMgr();
+  Pollinator_0067cb30();
   const bool ok = (code == 0);
   if (ok) {
     mpFeedsA->AssignBackward(mpA18, mpA14, (int)result);
@@ -5623,7 +5623,7 @@ bool cHandshakeTransaction_s0061_d240::HandleResult(int code, void* result, void
 
 // @ 0x0061dea0
 namespace SP { namespace Pollen {
-int PollenWrapper(int a, int b)
+extern "C" int PollenWrapper(int a, int b) throw(...)
 {
   SubHelper(a, b, -1, 0);
   return a;

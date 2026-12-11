@@ -281,14 +281,14 @@ struct cSkinPaintClear {
     void FUN_00e19230(int);                                         // 0x00e19230
 };
 void* FUN_00b3d4d0();                                   // 0x00b3d4d0 trigger mgr getter
-void* EA_Audio_GetSystemAT();                           // 0x00a206f0
-void* GET_CivModeStrategy();                            // 0x00cf74c0
-void* SP_TribeModeStrategy_Instance();                  // 0x00cd40b0
+extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
+extern "C" void* CivModeStrategy() throw(...);                            // 0x00cf74c0
+extern "C" void* TribeModeStrategy() throw(...);                  // 0x00cd40b0
 void* FUN_010666a0();                                   // 0x010666a0
 void  SPUIHelpers_BeginModal(void* win, int a, int b);  // 0x008099a0 (cdecl)
 void  SP_cSPUISpace_KillSetiEffects(int hash, void* a);  // 0x00435ed0 (cdecl)
 void  EA_Messaging_RemoveHandler(void* s, void* a, void* b, void* c, void* d); // 0x00571db0
-void  eastl_RBTreeInsert(void* node, void* pos, void* header, int flag); // 0x009216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* pos, void* header, int flag) throw(...); // 0x009216a0
 void  FUN_00c58360(void* key);                          // 0x00c58360
 void* FUN_00e1f390();   // ctor of badges layout (0xe1f390)
 void* FUN_00e1b2d0();   // ctor (0xe1b2d0)
@@ -406,7 +406,7 @@ public:
 
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
-bool __cdecl FUN_004f56f0(wchar_t wc);                          // 0x004f56f0
+extern "C" bool __cdecl FUN_004f56f0(wchar_t wc) throw(...);                          // 0x004f56f0
 void* __cdecl FUN_00e39ab0(uint32_t nType, int32_t nA, void* pB, void* pC,
                            int32_t nD, int32_t nE, void* pF, void* pG);    // 0x00e39ab0
 struct cTradeUIBase_s00e1dae0 { void* mpVtbl0; };
@@ -627,7 +627,7 @@ struct SearchDlg {
 // ---- items of slice s00e1df10 end
 
 // ---- items of slice s00e1eab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00a206f0();                       // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);                       // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" bool  __fastcall FUN_00c8e850(void* tribe);          // 0x00c8e850 tribe herbivore test (ecx)
 extern "C" void* __fastcall FUN_00bfc5f0(void* nouns);          // 0x00bfc5f0 cGameNounManager::GetPlayerTribe (ecx)
 extern "C" void* __cdecl FUN_0041ea00(void* prop);              // 0x0041ea00 Property::GetUInt
@@ -664,7 +664,7 @@ extern "C" u32   __cdecl FUN_00bda3b0(int a, int b, int c, int d); // 0x00bda3b0
 extern "C" void  __fastcall FUN_00e1e500(void* self, int, u32 k, u32 a, u32 b, u32 c, u32 d); // 0x00e1e500
 extern "C" void  __fastcall FUN_00663860(void* p, int, void* w, u32 a, u32 b, u32 c); // 0x00663860 configure feed list
 extern "C" void  __fastcall FUN_00e30a60_s00e1_eab0(void* self, int, int a);   // 0x00e30a60
-extern "C" void  __cdecl FUN_006a1250(void* obj, u32 key, void* out); // 0x006a1250 GetPropertyAsKey
+extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* obj, u32 key, void* out) throw(...); // 0x006a1250 GetPropertyAsKey
 extern "C" void  __cdecl FUN_006a12a0(void* obj, u32 key, void* out); // 0x006a12a0 GetPropertyAsKeyInstance
 extern "C" void* __fastcall FUN_0059f030(void* self, int, u32 rk0, u32 rk1, u32 rk2, u32 key, u32 a, u32 b, u32 c); // 0x0059f030 ctor
 extern "C" void  __fastcall FUN_005ee480(void* self, int, void* rec, void* holder, void* veh, u32 flag); // 0x005ee480 SetItem
@@ -980,7 +980,7 @@ cFeedbackTree::iterator cFeedbackTree::FUN_00e18d40(void* pos, int* value, char 
         if (rc)
             ((FeedbackValueRef*)rc)->AddRef();
     }
-    eastl_RBTreeInsert(node, pos, &mAnchor, b);
+    RBTreeInsert_009216a0(node, pos, &mAnchor, b);
     ++mSize2;
     return iterator(node);
 }
@@ -1013,7 +1013,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
             ((cUIMissionCardPanel*)this)->ShutdownB();
     }
     ((cSPUILayout*)mLayout)->SetVisibility(1);
-    void* at = EA_Audio_GetSystemAT();
+    void* at = GetSystemAT();
     void* a = at ? (void*)(*(int(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at) : 0;
     SP_cSPUISpace_KillSetiEffects(0xea8555f2, a);
     if (p) FUN_00e190c0(p);
@@ -1077,7 +1077,7 @@ void cPanel::FUN_00e19010()
             (*(void(__thiscall**)(void*))((char*)Vt(old) + 4))(old);
         }
     }
-    void* at = EA_Audio_GetSystemAT();
+    void* at = GetSystemAT();
     void* a = at ? (void*)(*(int(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at) : 0;
     SP_cSPUISpace_KillSetiEffects(0x5dc7f7a6, a);
     ((cSPUILayout*)mLayout)->SetVisibility(0);
@@ -1094,10 +1094,10 @@ void cPanel::FUN_00e190c0(void* p)
         return;
     }
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        if (*(char*)((char*)GET_CivModeStrategy() + 0x148)) return;
+        if (*(char*)((char*)CivModeStrategy() + 0x148)) return;
     }
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        cTribeStrategy* t = (cTribeStrategy*)SP_TribeModeStrategy_Instance();
+        cTribeStrategy* t = (cTribeStrategy*)TribeModeStrategy();
         if (((TM*)t)->F_cd44a0()) return;
     }
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
@@ -1145,7 +1145,7 @@ bool cPanel::FUN_00e192a0(int, void* msg)
         }
         if (FUN_00e18b10((void*)v) == 0)
             return false;
-        void* at = EA_Audio_GetSystemAT();
+        void* at = GetSystemAT();
         if (at)
             (*(void(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at);
         SP_cSPUISpace_KillSetiEffects(0xc1f95c5a, at);
@@ -1575,7 +1575,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
 }
 
 // @ 0x00e1de60
-bool __stdcall FUN_00e1de60(WString* pString)
+extern "C" bool __stdcall FUN_00e1de60(WString* pString) throw(...)
 {
     bool bChanged = false;
     WString temp;
@@ -1884,7 +1884,7 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
 }
 
 // @ 0x00e1e6d0
-void __cdecl pairInsertionSort(Pair* first, Pair* last) // 0x00e1e6d0
+extern "C" void __cdecl pairInsertionSort(Pair* first, Pair* last) throw(...) // 0x00e1e6d0
 {
     struct PairVal {
         uint32_t mKey;
@@ -1919,7 +1919,7 @@ void __cdecl pairInsertionSort(Pair* first, Pair* last) // 0x00e1e6d0
 }
 
 // @ 0x00e1e7d0
-void __cdecl pairMakeHeap(Pair* first, Pair* last) // 0x00e1e7d0
+extern "C" void __cdecl pairMakeHeap(Pair* first, Pair* last) throw(...) // 0x00e1e7d0
 {
     if (first == last)
         return;
@@ -2062,7 +2062,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
             (*(void (__thiscall**)(void*))(*(char**)t + 4))(t);
         }
         (*(void (__thiscall**)(void*, u32, u32, void**))(*(char**)pm2 + 0x2c))(pm2, s0, 0x015a5200, &prop2);
-        FUN_006a1250(prop2, 0xf5cbe065, &qk);
+        GetPropertyAsKey_006a1250(prop2, 0xf5cbe065, &qk);
         if (prop2)
             (*(void (__thiscall**)(void*))(*(char**)prop2 + 4))(prop2);
     }
@@ -2151,7 +2151,7 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
         return;
     }
 
-    void* audio = FUN_00a206f0();
+    void* audio = GetSystemAT();
     uint32_t audioObj = audio ? (*(uint32_t (__thiscall**)(void*))(*(char**)audio + 0x20))(audio) : 0;
     RecordEvent2(0x8821b509, audioObj);
 
@@ -2174,7 +2174,7 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
             void* pm = SP::PropertyManager();
             (*(void (__thiscall**)(void*, int, u32, void*))(*(char**)pm + 0x2c))(pm, mt, 0x015a5200, pp);
             if (propObj != 0) {
-                FUN_006a1250(propObj, 0x4aa3989, loc);
+                GetPropertyAsKey_006a1250(propObj, 0x4aa3989, loc);
                 if (loc[0] != 0) {
                     void* propObj2 = 0;
                     void* pp2 = FUN_00a16f40((void*)&propObj2);

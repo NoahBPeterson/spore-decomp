@@ -379,7 +379,7 @@ Vector3 Normalize(const Vector3& v);                                     // 0x00
 Matrix3 RotationBetween(const Vector3& from, const Vector3& to);         // 0x0069b1c0
 float   SignedAngle(const Vector3* a, const Vector3* b, const Vector3* axis);   // 0x0069b760
 Matrix3 OrientationFromDirection(const Vector3& dir, const Vector3& up); // 0x004a89e0
-Matrix3 Transpose(const Matrix3& m);                                     // 0x0041ded0
+extern "C" Matrix3 Matrix3_Transposed(const Matrix3& m) throw(...);                                     // 0x0041ded0
 Matrix3 MatMul(const Matrix3& a, const Matrix3& b);                      // 0x0041de20
 float   WrapAngleToPi(float a);                                          // 0x0059c030
 float   ApproachAngle(float current, float target, float step);          // 0x0069b840
@@ -1142,7 +1142,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         Vector3 up = Normalize(forward);
         Matrix3 look = OrientationFromDirection(delta, up);
         Transform xf;
-        rotation = MatMul(MatMul(Transpose(ballOrientation), look), Transpose(mBlock->mHistoryBaseOrientation));
+        rotation = MatMul(MatMul(Matrix3_Transposed(ballOrientation), look), Matrix3_Transposed(mBlock->mHistoryBaseOrientation));
         xf.PreRotate(rotation);
         newOrientation = xf.mRotation;
 

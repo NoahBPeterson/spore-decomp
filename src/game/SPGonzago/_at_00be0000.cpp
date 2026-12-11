@@ -71,14 +71,14 @@ struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 struct Float3;
-void FillFloat3N(Float3*, unsigned int, Float3 const*);  // 0x006e5760
+extern "C" void FillFloat3N(Float3*, unsigned int, Float3 const*) throw(...);  // 0x006e5760
 struct cSPVector3;
-namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct Spatial;
-void __fastcall F8a420(Spatial*);  // 0x00c8a420
+extern "C" void __fastcall F8a420(Spatial*) throw(...);  // 0x00c8a420
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace SP { class cGameNounManager; }
@@ -235,7 +235,7 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
-int      __cdecl FUN_00c9e8e0(int kind, const Vector3* p);         // 0x00c9e8e0
+extern "C" int      __cdecl TerrainFlagForType(int kind, const Vector3* p) throw(...);         // 0x00c9e8e0
 void     __cdecl FUN_00c6f770(uint32_t id, int idx, uint32_t val); // 0x00c6f770
 struct SpatialBase {                        // cSpatialObject
     void  Ctor();                           // 0x00c89630
@@ -301,7 +301,7 @@ extern "C" void* __cdecl FUN_00473500(void* v);                                 
 extern "C" void* __cdecl FUN_00ae5c30(void* self);                                // 0x00ae5c30 Simulator::SimSingleton ctor
 extern "C" void* __cdecl FUN_01021260(void);       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_00c71e30(void);
-extern "C" char  __cdecl FUN_00c308b0(void);
+extern "C" char  __cdecl cEmpireIsPlayerCurrentStar(void) throw(...);
 extern "C" void  __cdecl FUN_00b3d430(int);        // SP::TerraformingManager
 extern "C" char  __cdecl FUN_00bbe5c0(unsigned v);
 extern "C" void* __cdecl FUN_00bebd00(void* v);
@@ -573,7 +573,7 @@ virtual void v1c();
     virtual void v20();
     virtual bool GetProperty(uint32_t id, Prop** out);   // 0x24
 };
-bool GetPropertyAsVector3Array(PropList* l, uint32_t id, int* n, Vector3_s00be_e450** v);  // 0x006a0990 cdecl
+extern "C" bool GetPropertyAsVector3Array_006a0990(PropList* l, uint32_t id, int* n, Vector3_s00be_e450** v) throw(...);  // 0x006a0990 cdecl
 bool GetPropertyAsBytes(PropList* l, uint32_t id, uint32_t* n, uint8_t** p);    // 0x006a0760 cdecl
 struct SpVector_s00be_e450 {
     Vector3_s00be_e450* mpBegin;
@@ -757,7 +757,7 @@ struct cPlanetModel_s00be_eb70 {
     Vector3_s00be_eb70 DirectionToSurfacePosition(const Vector3_s00be_eb70& dir);   // 0x00b815a0
     Vector3_s00be_eb70 FUN_00b81630(const Vector3_s00be_eb70& pos);                  // 0x00b81630
 };
-uint32_t GetClassId(int a, int b);  // 0x00bebc90 (cdecl)
+extern "C" uint32_t GetClassId(int a, int b) throw(...);  // 0x00bebc90 (cdecl)
 struct Rec4 {
     Vector3_s00be_eb70 p[8];
 };
@@ -1170,7 +1170,7 @@ Vector3* cCityWalls::RequestGatePosition(Vector3* out, int idx, int kind)
     if (gateAllowed) {
         int i = 0;
         for (;;) {
-            if (FUN_00c9e8e0(kind, &p)) {
+            if (TerrainFlagForType(kind, &p)) {
                 ((PlanetModelT*)SP::PlanetModel())->Project(out, &p);
                 return out;
             }
@@ -1431,7 +1431,7 @@ void S::FUN_00becd70(char param_2)
   (void)lu;
   int iVar5 = (int)FUN_00c71e30();
   char cVar3;
-  if (iVar5 == 0 || (cVar3 = FUN_00c308b0(), cVar3 == 0)) cVar3 = 0;
+  if (iVar5 == 0 || (cVar3 = cEmpireIsPlayerCurrentStar(), cVar3 == 0)) cVar3 = 0;
   else cVar3 = 1;
   bool bVar2 = (iVar5 != 0 && cVar3);
   cVar3 = 0;
@@ -1620,12 +1620,12 @@ void __cdecl FUN_00bed920(uint32_t prop, uint32_t value)
         keys.mpStorage = keys.mInlineKeys;
         keys.resize(6);
 
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449ba, (EA::ResourceMan::Key*)&keys.mpBegin[0]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449bb, (EA::ResourceMan::Key*)&keys.mpBegin[1]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449bc, (EA::ResourceMan::Key*)&keys.mpBegin[2]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449bd, (EA::ResourceMan::Key*)&keys.mpBegin[3]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&keys.mpBegin[4]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&keys.mpBegin[5]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449ba, (EA::ResourceMan::Key*)&keys.mpBegin[0]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bb, (EA::ResourceMan::Key*)&keys.mpBegin[1]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bc, (EA::ResourceMan::Key*)&keys.mpBegin[2]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bd, (EA::ResourceMan::Key*)&keys.mpBegin[3]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&keys.mpBegin[4]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&keys.mpBegin[5]);
         for (int i = 0; i < 6; ++i) {
             keys.mpBegin[i].k2 = 0x40828100;
         }
@@ -1719,17 +1719,17 @@ void CityWalls::FUN_00bede60(int style)
     }
     if (mgr->Resolve(style, 0x2e4b4cc, &propObj)) {
         mStyle = style;
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449ba, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[0]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449bb, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[1]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449bc, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[2]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449bd, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[3]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[0]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[1]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[2]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[3]);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449be, (EA::ResourceMan::Key*)&field_138);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x4d83d74, (EA::ResourceMan::Key*)&field_144);
-        SP::GetPropertyAsKey((SP::cPropertyList const*)((int)propObj), 0x44449bf, (EA::ResourceMan::Key*)&field_150);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449ba, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[0]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bb, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[1]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bc, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[2]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bd, (EA::ResourceMan::Key*)&mDockSlots.mpBegin[3]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[0]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[1]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e65e, (EA::ResourceMan::Key*)&field_124.mpBegin[2]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x653e66a, (EA::ResourceMan::Key*)&field_124.mpBegin[3]);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449be, (EA::ResourceMan::Key*)&field_138);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x4d83d74, (EA::ResourceMan::Key*)&field_144);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)((int)propObj), 0x44449bf, (EA::ResourceMan::Key*)&field_150);
 
         for (int o = 0; o < 0x30; o += 0xc) {
             *(uint32_t*)((char*)mDockSlots.mpBegin + o + 8) = 0x40828100;
@@ -1884,7 +1884,7 @@ bool Spatial::LoadModelWalls(int arg)
         cCityWalls_s00be_e450* walls = Walls();
         ((S*)walls)->FUN_00beccf0();
 
-        if (GetPropertyAsVector3Array(mpModel->mpProps, 0x43c4e1f, &n, &arr)) {
+        if (GetPropertyAsVector3Array_006a0990(mpModel->mpProps, 0x43c4e1f, &n, &arr)) {
             mTurrets.resize(n);
             mTurretsT.resize(n);
             for (int i = 0; i < n; ++i)
@@ -1895,7 +1895,7 @@ bool Spatial::LoadModelWalls(int arg)
         if (SP::GetPropertyAsVector3((SP::cPropertyList const*)mpModel->mpProps, 0x43c4e76, (cSPVector3*)&v))
             *(Raw3*)&mGates.mpBegin[0] = v;
 
-        if (GetPropertyAsVector3Array(mpModel->mpProps, 0x43c4e68, &n, &arr)) {
+        if (GetPropertyAsVector3Array_006a0990(mpModel->mpProps, 0x43c4e68, &n, &arr)) {
             if (n > 0)
                 *(Raw3*)&mGates.mpBegin[1] = *(Raw3*)&arr[0];
             if (n > 1)
@@ -1916,19 +1916,19 @@ bool Spatial::LoadModelWalls(int arg)
         ((Vec12*)&mBuildings)->erase((T12*)mBuildings.mpBegin, (T12*)mBuildings.mpEnd);
         if (SP::GetPropertyAsVector3((SP::cPropertyList const*)mpModel->mpProps, 0x43c4e97, (cSPVector3*)&v))
             mBuildings.push_back(*(Vector3_s00be_e450*)&v);
-        if (GetPropertyAsVector3Array(mpModel->mpProps, 0x43c4e98, &n, &arr)) {
+        if (GetPropertyAsVector3Array_006a0990(mpModel->mpProps, 0x43c4e98, &n, &arr)) {
             for (int i = 0; i < n; ++i)
                 mBuildings.push_back(arr[i]);
         }
 
         ((Vec12*)&mPlazas)->erase((T12*)mPlazas.mpBegin, (T12*)mPlazas.mpEnd);
-        if (GetPropertyAsVector3Array(mpModel->mpProps, 0x44041e3, &n, &arr)) {
+        if (GetPropertyAsVector3Array_006a0990(mpModel->mpProps, 0x44041e3, &n, &arr)) {
             for (int i = 0; i < n; ++i)
                 mPlazas.push_back(arr[i]);
         }
 
         mDecorations.erase_inline(mDecorations.mpEnd, mDecorations.mpEnd);
-        if (GetPropertyAsVector3Array(mpModel->mpProps, 0x446ff4e, &n, &arr)) {
+        if (GetPropertyAsVector3Array_006a0990(mpModel->mpProps, 0x446ff4e, &n, &arr)) {
             for (int i = 0; i < n; ++i)
                 mDecorations.push_back(arr[i]);
         }
@@ -2077,7 +2077,7 @@ int __cdecl FUN_00bef920(int type)
 }
 
 // @ 0x00bef980
-int __stdcall FUN_00bef980(int type)
+extern "C" int __stdcall FUN_00bef980(int type) throw(...)
 {
     switch (type) {
     case (int)0x8226d0:   return 1;
@@ -2163,7 +2163,7 @@ void CStub::FUN_00befc40(CivObject* src)
 }
 
 // @ 0x00befd30
-void* SimSingletonAccessor_00befd30()
+extern "C" void* SimSingletonAccessor_00befd30() throw(...)
 {
     if (gSimSingleton_167a60c == 0) {
         CtorStub* p = (CtorStub*)operator new[](0xc8, g_145f924, 0, 0, 0, 0);

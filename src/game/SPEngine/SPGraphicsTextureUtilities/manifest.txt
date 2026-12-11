@@ -8,7 +8,7 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??0DxtJobData@@QAE@XZ  007ae9f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??1DxtSurfaceEx@@UAE@XZ  007aea30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CopyEndpointRange@@YAXPAUEndpoint@@0PBU1@@Z  007af620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?FillEndpointRange@@YAXPAUEndpoint@@IPBU1@@Z  007af670  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _FillEndpointRange  007af670  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?StepDown@cRowJobData@@QAE_NPAUCJob@@@Z  007afae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?RunJob@DxtJobData@@QAE_NPAUCJob@@@Z  007afe10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?RefUninitCopy@@YA?AURefIt@@U1@00@Z  007b0040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -17,7 +17,7 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??1C0130@@UAE@XZ  007b0130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??1C0160@@UAE@XZ  007b0160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?ScalarDelete@ImageVector@@QAEPAU1@I@Z  007b03e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CompressImageToDXT@@YA_NPAUcImageDataRaw@SP@@PAPAU12@HHIPAUICom@@@Z  007b06c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _CompressImageToDXT  007b06c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?push_back@C20@@QAEXABUT20@@@Z  007b0f40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?AddNode@C20@@QAEXHH@Z  007b0fa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?SP_DXTCompress@@YA_NPAUImg@@PAUVecDst@@PAXPAUICom@@@Z  007b1710  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -32,5 +32,5 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ??0cTexturePreload@SP@@QAE@H@Z  007b07e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MoveEndpointRange@@YAPAUEndpoint@@PAU1@00@Z  007af5d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?CopyBackwardEndpointRange@@YAPAUEndpoint@@PAU1@00@Z  007af6d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?WriteImageDataAsTexture@@YA_NPAUImgVec@@HHPAPAUImgObj@@@Z  007aff00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _WriteImageDataAsTexture  007aff00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MapBlock@@YAXPBIPAEIIH@Z  007ada40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

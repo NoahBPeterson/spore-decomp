@@ -89,7 +89,7 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
 namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 void* FUN_01021370();  // 0x01021370
@@ -740,7 +740,7 @@ public:
     cSpatialObject* mpToolTarget;               // 0x04
 };
 void* PropertyManager();
-void* SpaceGameGet();
+extern "C" void* SpaceGameGet() throw(...);
 cSPUISpace* GetSpaceUI();
 void* CreateEffectInfo();
 void ReadCameraBasis(float* pForward, float* pUp);
@@ -1028,7 +1028,7 @@ extern EA::Random::RandomLinearCongruential g_RandomLCG;                        
 struct Vec3_s0105_0bb0 { float x, y, z; };
 struct Key3 { uint32_t a, b, c; };
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
-extern "C" void* __cdecl FUN_01002bd0_s0105_0bb0(void);                 // 0x01002bd0  SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet(void) throw(...);                 // 0x01002bd0  SpaceGameGet
 class tHost {
 public:
     void*    __thiscall FUN_00a1ad60();                            // 0x00a1ad60  cSPSimulatorSpaceGame::GetPlayerInventory
@@ -1483,7 +1483,7 @@ struct cSpaceGame_s0105_1850 {
 cSpaceGame_s0105_1850* SpaceGame();                    // 0x01002bd0
 struct cAppModeSpace {
 };
-cAppModeSpace* AppModeSpace();              // 0x00fd9c60
+extern "C" cAppModeSpace* AppModeSpace() throw(...);              // 0x00fd9c60
 struct cMission {
     cPlanet* GetTargetPlanet();                             // 0x00970b30
 };
@@ -1494,7 +1494,7 @@ cMissionManager* MissionManager();          // 0x00feb9f0
 struct cAchievements {
     void AutoTest(uint32_t id, int flag);                   // 0x00676e90
 };
-cAchievements* AchievementsController();    // 0x00675250
+extern "C" cAchievements* GetController_00675250() throw(...);    // 0x00675250
 struct ToolMessage {
     uint32_t mID;                                           // +0x00
     uint32_t mField4;
@@ -1552,20 +1552,20 @@ void FUN_00694ee0();
 void FUN_00694fa0();
 void FUN_00694fc0();
 void FUN_00ac8050();
-void FUN_00ac8750();
-void FUN_00ac8780();
-void FUN_00ac88f0();
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
+extern "C" void FUN_00ac88f0() throw(...);
 void FUN_00acbb80();
 void FUN_00ae3310();
 void FUN_00ae3470();
 void FUN_00ae3490();
 void FUN_00b1fbf0();
-void FUN_00b6f550();
+extern "C" void FUN_00b6f550() throw(...);
 void FUN_00bca770();
-void FUN_00bca7e0();
-void FUN_00bca960();
+extern "C" void FUN_00bca7e0() throw(...);
+extern "C" void FUN_00bca960() throw(...);
 void FUN_00bdc650();
-void FUN_00bdd350();
+extern "C" void FUN_00bdd350() throw(...);
 void FUN_00c2e4e0();
 void FUN_0104e750();
 void FUN_0104e780();
@@ -3037,7 +3037,7 @@ bool __fastcall FUN_0104ff10(CToolObject* pThis)
 }
 
 // @ 0x0104fff0
-int32_t __fastcall FUN_0104fff0(CToolObject* pThis)
+extern "C" int32_t __fastcall FUN_0104fff0(CToolObject* pThis) throw(...)
 {
     if (!IsFlagSet(pThis->mFlags_174, 5) || pThis->mField_07c > 0)
     {
@@ -3635,7 +3635,7 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
                 uint8_t q2[0x20];
                 ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pm2, 0x2c))(pm2, pIt->a, 0x30608f0bu, q2);
 
-                void* sg = FUN_01002bd0_s0105_0bb0();
+                void* sg = SpaceGameGet();
                 void* inv = ((tHost*)sg)->FUN_00a1ad60();
                 uint32_t l2[2];
                 l2[0] = 0; l2[1] = 0;
@@ -3885,7 +3885,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         cPlanetRecord* record = planet->mpPlanetRecord;
         ((CSporeSim*)SpaceGame())->SyncEmbassy(planet);
         if (planet->GetTechLevel() == 2)
-            AchievementsController()->AutoTest(0x313be103, 1);
+            GetController_00675250()->AutoTest(0x313be103, 1);
         if (planet->GetTechLevel() == 1) {
             cCreatureAnimal* closest = 0;
             float closestDist = 3.402823466e+38F;

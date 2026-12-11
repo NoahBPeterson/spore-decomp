@@ -10,7 +10,7 @@ extern "C" char g_14422f8[];
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* FUN_009512c0(void);                        // 0x9512c0
+extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
 #include <math.h>
 #include "sse_helpers.h"
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -18,7 +18,7 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s0096e3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_009512c0(void);                        // 0x9512c0
+extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
 struct ExtBase {
     void ctor963db0();      // 0x963db0
     void dtor980420();      // 0x980420 Navigator::~Navigator
@@ -47,7 +47,7 @@ void* __stdcall BasicFactory_FadeEffect_CreateInstance(int unused, int alloc)
 {
     (void)unused;
     if (alloc == 0)
-        alloc = (int)FUN_009512c0();
+        alloc = (int)GetDefaultAllocator_009512c0();
     void* p = AllocAligned(0x60, 8, (char const*)("UTFWin/EA::UTFWinControls::FadeEffect"), (EA::Allocator::ICoreAllocator*)alloc);
     if (p) {
         ((ExtBase*)p)->ctor963db0();

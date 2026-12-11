@@ -5,12 +5,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
-struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
-    void Ctor();  // 0x00b8e180
-};
-struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
-    void Activate(char, void const*, char);  // 0x00e3e350
-};
 void operator delete[](void*);  // 0x00f47380
 struct cKey3;
 namespace eastl { struct rbtree_node_base; }
@@ -218,6 +212,7 @@ struct CSimState {
 struct CPlanetModel {
 };
 struct CBigEditorObject {
+    void Activate(char, const char* tag, char); // 0xe3e350
 };
 CSimState*       __cdecl FUN_00b3d360();        // 0xb3d360
 CPlanetModel*    __cdecl SP_PlanetModel();      // 0xb3d350
@@ -370,6 +365,7 @@ struct CGGEPlanet;
 struct CBannerGroup;
 struct CStarManager;
 struct CPropertyList {
+    void Construct();                           // 0xb8e180
     void AssignCopy(CPropertyList* src);        // 0xb8f030
     void SetId(unsigned int* pId);              // 0xb8da30
 };
@@ -679,6 +675,7 @@ struct FeedbackMap {
     void  FindKey(FeedbackNode** ppNode, const Key* pKey);           // 0x00c7f560
     void* FindOrInsertKey(const Key* pKey);                          // 0x00de7590
     void  EraseUintKey(const uint32_t* pKey);                        // 0x00de74c0
+    void  RemoveKeyEntry(void* pValue, const uint32_t* pKey);        // 0x00de6f20
     void  InsertKey(FeedbackNode** ppNode, RbNode* pWhere, const Key* pKey, RbNode* pWhere2);  // 0x00de6900
 };
 struct FeedbackWriter {
@@ -1168,13 +1165,13 @@ void CGGEUserData::FUN_00de6650(float x, float y)
             mTree58.mCount = 0;
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                ((cBigEditorObject_s00e3_dca0*)FUN_00b3d410())->Activate(0, (const char*)0x1654c05, 0);
+                FUN_00b3d410()->Activate(0, (const char*)0x1654c05, 0);
         }
     } else if (DAT_016a0e08 == 0) {
         if (DAT_016a140c != 0) {
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                ((cBigEditorObject_s00e3_dca0*)FUN_00b3d410())->Activate(0, (const char*)0x2ccd1d2, 0);
+                FUN_00b3d410()->Activate(0, (const char*)0x2ccd1d2, 0);
         }
     } else {
         DAT_016a140c = 1;
@@ -1477,7 +1474,7 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     CPropertyList* list = 0;
     void* mem = operator new[](0x1b0, "Simulator/GGE", 0, 0, 0, 0);
     if (mem != 0) {
-        ((cPropertyList*)mem)->Ctor();
+        ((CPropertyList*)mem)->Construct();
         list = (CPropertyList*)mem;
     }
     list->AssignCopy(source);
@@ -1613,7 +1610,7 @@ void FeedbackMap::EraseUintKey(const uint32_t* pKey)
     ((RbTree_00a21dc0*)&mKeyTree)->Find((void**)&pNode, (void*)pKey);
     if ((void*)pNode == (void*)&mKeyTree.mAnchor)
         return;
-    ((CFeedbackStore*)this)->FUN_00de6f20((unsigned int*)&pNode->mpValue, (unsigned int*)pKey);
+    RemoveKeyEntry(&pNode->mpValue, pKey);
 }
 
 // @ 0x00de7530

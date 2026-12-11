@@ -273,7 +273,7 @@ struct cPaletteGrid {
     bool LayoutCells();     // 0x00e0a270 (declared bool: callers return its eax)
     bool AddPages(u32 count); // 0x00e0a680
 };
-void*  __cdecl FUN_00807600(const wchar_t* name, EA::UTFWin::IWindow** out, int flag);
+extern "C" void*  __cdecl FUN_00807600(const wchar_t* name, EA::UTFWin::IWindow** out, int flag) throw(...);
 void   __cdecl FUN_008076f0(void* p);
 // ---- items of slice s00e0a4c0 end
 
@@ -472,7 +472,7 @@ bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const
 }
 
 // @ 0x00e0a5c0
-void __fastcall FUN_00e0a5c0(cPaletteGrid* ecx_this, void* edx)
+extern "C" void __fastcall FUN_00e0a5c0(cPaletteGrid* ecx_this, void* edx) throw(...)
 {
     if (ecx_this->mHandler != 0) {
         EA::Messaging::Server* h = ecx_this->mHandler;
@@ -498,7 +498,7 @@ void __fastcall FUN_00e0a5c0(cPaletteGrid* ecx_this, void* edx)
 }
 
 // @ 0x00e0a640
-void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx)
+extern "C" void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx) throw(...)
 {
     ecx_this->mPages.erase(ecx_this->mPages.mBegin, ecx_this->mPages.mEnd);
     ecx_this->mSel.erase(ecx_this->mSel.mBegin, ecx_this->mSel.mEnd);

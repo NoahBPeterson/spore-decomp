@@ -181,17 +181,17 @@ void* operator new(unsigned size, const char* pName, int flags, unsigned debugFl
 void* ZoneObject_operator_new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00926020
 void  FUN_00e4b910(const wchar_t* s);                   // 0x00e4b910
 void  FUN_00e82280();                                   // 0x00e82280
-namespace SP { void ResourceGetFromHandle(void* a, void* b); } // 0x00e823a0
-void* FUN_00e82420(void* a, void* b);                   // 0x00e82420
+namespace SP { extern "C" void FUN_00e823a0_00e823a0(void* a, void* b) throw(...); } // 0x00e823a0
+extern "C" void* FUN_00e82420(void* a, void* b) throw(...);                   // 0x00e82420
 void* FUN_00e4cad0(const wchar_t* s, int n);            // 0x00e4cad0
-namespace SP { void CellLog(const char* fmt, ...); }     // 0x00e84e40
+namespace SP { extern "C" void FUN_00e84e40(const char* fmt, ...) throw(...); }     // 0x00e84e40
 void  FUN_00e4d1d0(float* in, float* out);              // 0x00e4d1d0 (defined later in this file)
 #define NOINLINE __declspec(noinline)
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
     void Dtor(void* p);                                 // 0x009276c0
     void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
 };
-void* SP_GetDataDir(const wchar_t* s);                  // 0x00688cb0
+extern "C" void* GetDataDir(const wchar_t* s) throw(...);                  // 0x00688cb0
 unsigned WStr_Format(wchar_t* out, const wchar_t* fmt, ...); // 0x0041e050
 void  EA_ResourceMan_DatabaseDirectoryFiles_ctor(void* self, void* s, int z); // 0x008d7400
 struct cCellDataObj {                // object at *g_pCellCellData
@@ -266,7 +266,7 @@ void SP_LoadAdvectMap(void* key, void* p2)
     k.mType = 0x4805684;
     k.mInstance = (unsigned)key;
     if (!((ResMgr_e4cc50*)SP::ResourceManager())->GetResource(&k, p2, 0, 0, 0, 0)) {
-        SP::CellLog("invalid advection map (key:%X) using empty.advect instead", key);
+        SP::FUN_00e84e40("invalid advection map (key:%X) using empty.advect instead", key);
         ResKey_e4cc50 empty;
         empty.mInstance = 0xc7ee8594;
         empty.mType = 0x4805684;
@@ -276,7 +276,7 @@ void SP_LoadAdvectMap(void* key, void* p2)
 }
 
 // @ 0x00e4cce0
-void* FUN_00e4cce0(int idx)
+extern "C" void* FUN_00e4cce0(int idx) throw(...)
 {
     return *(void**)(g_15a758c + (idx << 4));
 }
@@ -342,13 +342,13 @@ void FUN_00e4ce20()
 // @ 0x00e4ce40
 void FUN_00e4ce40(void* a)
 {
-    SP::ResourceGetFromHandle(*(void**)g_15a758c, a);
+    SP::FUN_00e823a0_00e823a0(*(void**)g_15a758c, a);
 }
 
 // @ 0x00e4ce60
 void FUN_00e4ce60(void* a)
 {
-    SP::ResourceGetFromHandle(*(void**)g_15a774c, a);
+    SP::FUN_00e823a0_00e823a0(*(void**)g_15a774c, a);
 }
 
 // @ 0x00e4ce80
@@ -689,7 +689,7 @@ namespace SP {
 void LayerLoaderInit()
 {
     WStr_e4d840 buf;
-    WStr_Format_e4d840(&buf, L"%s%s", SP_GetDataDir(L"CellGame/Layers/"));
+    WStr_Format_e4d840(&buf, L"%s%s", GetDataDir(L"CellGame/Layers/"));
     void* obj = ZoneObject_operator_new(0x168, "Simulator/Cell/Data", 0, 0, 0, 0);
     if (obj) {
         ((DDFiles_e4d840*)obj)->Construct(buf.mpBegin, 0);

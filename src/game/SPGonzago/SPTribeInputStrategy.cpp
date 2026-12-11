@@ -41,9 +41,9 @@ struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
 struct TM {  // defined in SPGonzago/SPTribeModeStrategy.cpp
     void SetMission(void*);  // 0x00cd3bf0
 };
-void ShowSelection(void*, unsigned int, int, float, char);  // 0x00ccece0
+extern "C" void ShowSelection(void*, unsigned int, int, float, char) throw(...);  // 0x00ccece0
 struct PropertyHolder;
-int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int) throw(...);  // 0x004e1c30
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 char FUN_00db5e80(void*, void*);  // 0x00db5e80
@@ -358,7 +358,7 @@ public:
 };
 }
 cGameNounManager_s00cd_0aa0* __cdecl NounManager();         // 0x00b3d300
-cGameTerrainCursor* __cdecl SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" cGameTerrainCursor* __cdecl SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 cPlanet_s00cd_0aa0* __cdecl SP_GetActivePlanet();           // 0x01021260
 cTerrainCursorBuilder* __cdecl FUN_00b3d240();   // 0x00b3d240
 cPlanetSurface* __cdecl SP_PlanetModel();  // 0x00b3d350
@@ -370,8 +370,8 @@ void* __cdecl FUN_00c22df0(void* pOwner);        // 0x00c22df0
 int32_t __cdecl FUN_00c22dc0(void* pObject);     // 0x00c22dc0
 cSpatialObject_s00cd_0aa0* __cdecl FUN_00c9f000(void* pEntry);        // 0x00c9f000
 struct S00cee330 { cSpatialSubObject* __thiscall FUN_00cee330(); };    // 0x00cee330
-cTribeModeStrategy* __cdecl FUN_00cd3440();  // 0x00cd3440
-void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags);  // 0x00cce9b0
+extern "C" cTribeModeStrategy* __cdecl TribeMissionManager() throw(...);  // 0x00cd3440
+extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags) throw(...);  // 0x00cce9b0
 cSPUIEventObject* __cdecl FUN_0067cac0(uint32_t nKey);     // 0x0067cac0
 struct S00c04590 { void* __thiscall FUN_00c04590(); };   // 0x00c04590
 void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c0
@@ -629,7 +629,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             pMission = FUN_00c9d9e0();
         else
             pMission = pNounLookup->GetMissionV58();
-        ((TM*)FUN_00cd3440())->SetMission(pMission);
+        ((TM*)TribeMissionManager())->SetMission(pMission);
         SetTribeMode(0xf, pOwner, 0);
         return;
     }
@@ -696,7 +696,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             pTribe = (cTribe_s00cd_0aa0*)*(uint32_t*)((uint8_t*)pObj + 0x10c);
         }
 
-        ((TM*)FUN_00cd3440())->SetMission(pTribe);
+        ((TM*)TribeMissionManager())->SetMission(pTribe);
         SetTribeMode(9, pTribe, 0);
         float fRadius = pCursorData->GetRadiusV34();
         ShowSelection(&vAnchor, 0x4ae30884, 0, fRadius, 1);
@@ -727,7 +727,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             return;
 
         cTribe_s00cd_0aa0* pTribe = ((cSPCreatureCitizen_s00cd_0aa0*)pCreature)->GetTribe();
-        ((TM*)FUN_00cd3440())->SetMission(pTribe);
+        ((TM*)TribeMissionManager())->SetMission(pTribe);
         SetTribeMode(9, pTribe, 0);
         float fRadius = pCursorData->GetRadiusV34();
         ShowSelection(&vAnchor, 0x4ae30884, 0, fRadius, 1);
@@ -894,7 +894,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             return;
         }
 
-        ((MissionMgr*)FUN_00cd3440())->AddTutorialMission(0x84f037b0);
+        ((MissionMgr*)TribeMissionManager())->AddTutorialMission(0x84f037b0);
 
         int32_t nPrice = 5;
         void* pTool = FUN_00c0c1a0(pAnimal);

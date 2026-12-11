@@ -536,7 +536,7 @@ class cString_s006b_b1c0 { public:
 // ---- items of slice s006bb1c0 end
 
 // @ 0x006b1d40
-void SetSaveAreaFlag(uint8_t b)
+extern "C" void SetSaveAreaFlag(uint8_t b) throw(...)
 {
   g_16046d8 = b;
 }
@@ -1058,7 +1058,7 @@ LogManager::LogManager(void* p)
 }
 
 // @ 0x006bae50
-void __cdecl FUN_006bae50(void)
+extern "C" void __cdecl FUN_006bae50(void) throw(...)
 {
     PropList* p = g_appProperties;
     p->Set(2, 1);
@@ -1084,7 +1084,7 @@ void __cdecl FUN_006bb0b0(const wchar_t* msg, int line, int type)
 }
 
 // @ 0x006bb1c0
-void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2, const char* name)
+extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2, const char* name) throw(...)
 {
     char buf[128];
     const char* pName = name;

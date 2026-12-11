@@ -372,8 +372,8 @@ float g_168de28 = 0.0f;   //                      0x0168de28
 typedef unsigned int  uint;
 typedef unsigned char uchar;
 float* FUN_0059aed0(void* out, void* dat, void* in);                // 0x0059aed0
-float* FUN_005b2500(void* out, void* a, void* b, float t);          // 0x005b2500  Slerp
-void*  FUN_005b26f0(void* out, void* a, void* b, float t);          // 0x005b26f0  SlerpWrap
+extern "C" float* Slerp_005b2500(void* out, void* a, void* b, float t) throw(...);          // 0x005b2500  Slerp
+extern "C" void*  SlerpWrap(void* out, void* a, void* b, float t) throw(...);          // 0x005b26f0  SlerpWrap
 void*  operator_delete__(void*);                                    // 0x00f47380
 struct cOrientSub {
     void* vtbl;   // +0x00
@@ -1155,7 +1155,7 @@ void* cCreatureCitizen::FUN_00c27dd0(void* pObj)
 }
 
 // @ 0x00c27ff0
-u8 __cdecl FUN_00c27ff0(cActionCircle* pCircle)
+extern "C" u8 __cdecl FUN_00c27ff0(cActionCircle* pCircle) throw(...)
 {
     return *(u8*)((u8*)pCircle + 0x38) & 1;
 }
@@ -1260,7 +1260,7 @@ void __cdecl FUN_00c28290(cCreatureBase* self, void* p2, void* p3)
 }
 
 // @ 0x00c283d0
-u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self)
+extern "C" u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self) throw(...)
 {
     u8 bResult = 0;
     SP::eGameMode pMode = SP::GetCurrentGameMode();
@@ -1357,7 +1357,7 @@ u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self)
 }
 
 // @ 0x00c28700
-void __cdecl FUN_00c28700(cCreatureBase* self, u32 nArg2, i32* pVec, u32 nArg4, f32 fA, f32 fB, f32* pOut)
+extern "C" void __cdecl FUN_00c28700(cCreatureBase* self, u32 nArg2, i32* pVec, u32 nArg4, f32 fA, f32 fB, f32* pOut) throw(...)
 {
     if (*pVec != pVec[1])
         return;
@@ -1396,7 +1396,7 @@ void __cdecl FUN_00c28700(cCreatureBase* self, u32 nArg2, i32* pVec, u32 nArg4, 
 }
 
 // @ 0x00c28870
-u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos, i32* pVec)
+extern "C" u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos, i32* pVec) throw(...)
 {
     if (*pVec != pVec[1])
         return 1;
@@ -1485,7 +1485,7 @@ void __cdecl f_00c289b0(Timing_s00c289b0* timing, C_s00c289b0* self, Body_s00c28
 }
 
 // @ 0x00c28b40
-bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3_s00c289b0* dir3, char param4)
+extern "C" bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3_s00c289b0* dir3, char param4) throw(...)
 {
 	bool bVar3 = false;
 	Pm_s00c289b0* pm = (Pm_s00c289b0*)SP::PlanetModel();
@@ -1841,7 +1841,7 @@ float __cdecl f_00c297d0(const Vec3_s00c289b0* a, const Vec3_s00c289b0* b, const
 }
 
 // @ 0x00c29880
-float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289b0* p2, const Vec3_s00c289b0* p3, const Vec3_s00c289b0* p4, float s)
+extern "C" float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289b0* p2, const Vec3_s00c289b0* p3, const Vec3_s00c289b0* p4, float s) throw(...)
 {
 	Vec3_s00c289b0 q1 = Vec3Add(*p1, Vec3Scale(*p2, s));
 	Vec3_s00c289b0 q2 = Vec3Add(*p3, Vec3Scale(*p4, s));
@@ -1850,7 +1850,7 @@ float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289b0* p2, con
 }
 
 // @ 0x00c29940
-void __cdecl f_00c29940(C_s00c289b0* self)
+extern "C" void __cdecl f_00c29940(C_s00c289b0* self) throw(...)
 {
 	bool b = (self->m110 & 0x1000) == 0x1000;
 	self->SetFlagPair(b, 0x2775920e, 0x48021ef);
@@ -1925,7 +1925,7 @@ int __cdecl FUN_00c29b00(uint key)
 }
 
 // @ 0x00c29b10
-float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float param4, float param5, float param6, char param7)
+extern "C" float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float param4, float param5, float param6, char param7) throw(...)
 {
     uchar* sub = obj ? (uchar*)obj + 0xc0 : 0;
 
@@ -1972,7 +1972,7 @@ float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float para
             speed = DAT_01485720;
 
         void* q = ((void* (__thiscall*)(void*))(*(void**)((uchar*)vt + 0x30)))(s);
-        float* r = FUN_005b2500(&ref, q, local, speed);
+        float* r = Slerp_005b2500(&ref, q, local, speed);
         float quat[4];
         quat[0] = r[0];
         quat[1] = r[1];
@@ -1986,7 +1986,7 @@ float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float para
 }
 
 // @ 0x00c29d80
-void __cdecl FUN_00c29d80(cOrientation* self, float* dir, float param2, float param3, float param4)
+extern "C" void __cdecl FUN_00c29d80(cOrientation* self, float* dir, float param2, float param3, float param4) throw(...)
 {
     cOrientation* obj = self;
     uchar* sub = obj ? (uchar*)obj + 0xc0 : 0;
@@ -2072,7 +2072,7 @@ void __cdecl FUN_00c29d80(cOrientation* self, float* dir, float param2, float pa
             cur[3] = q[3];
 
             float out[8];
-            FUN_005b26f0(out, cur, local, (a - ((w + d) * e + extra)) / d);
+            SlerpWrap(out, cur, local, (a - ((w + d) * e + extra)) / d);
 
             if (FUN_00b3d550(out))
                 ((void (__thiscall*)(void*, void*))(*(void**)((uchar*)vt + 0x3c)))(s, out);
@@ -2122,7 +2122,7 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 // @ 0x00c2b110
-TraceCache* __cdecl FUN_00c2b110(unsigned key)
+extern "C" TraceCache* __cdecl FUN_00c2b110(unsigned key) throw(...)
 {
 	Ht* ht = (Ht*)&g_1572460;
 	Iter it;
@@ -2639,7 +2639,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
 }
 
 // @ 0x00c2c7b0
-bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* path, const Vec3_s00c2_c7b0* fallbackDir, float* pLimit, int* pKind)
+extern "C" bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* path, const Vec3_s00c2_c7b0* fallbackDir, float* pLimit, int* pKind) throw(...)
 {
     TraceCache_s00c2_c7b0* traceCache = GetTraceCache(self);
 
@@ -2714,7 +2714,7 @@ bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* path, const V
 }
 
 // @ 0x00c2cac0
-unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec3_s00c2_c7b0* fallbackDir, WaypointPath* path, char* pBlocked, float* pDist, float* pScale, int* pKind)
+extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec3_s00c2_c7b0* fallbackDir, WaypointPath* path, char* pBlocked, float* pDist, float* pScale, int* pKind) throw(...)
 {
     unsigned state = 0;
     float outLen = 0.0f;

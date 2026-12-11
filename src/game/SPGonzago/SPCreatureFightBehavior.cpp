@@ -84,7 +84,7 @@ cSPCreatureBase* GetStimulusCreature(cStimulusContext*);  // 0x00d99a10
 namespace SP { struct SlotBody; }
 namespace SP { SP::SlotBody* GetFightSlotBody(unsigned int); }  // 0x00d66320
 struct cEmpire;
-int __fastcall cEmpireFUN_00c30c60(cEmpire*);  // 0x00c30c60
+extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire*) throw(...);  // 0x00c30c60
 struct CCreature;
 unsigned char __fastcall FUN_00c13c60(CCreature*, void*, int*, unsigned char, unsigned char);  // 0x00c13c60
 namespace SP { class cPropertyList; }
@@ -139,7 +139,7 @@ struct OrderQueueEx {
 };
 static const float g_1486110 = 5.0f;                                                    // 0x01486110
 char   __fastcall FUN_00c0c0e0(void* pCreature);       // 0x00c0c0e0
-CreatureStrategy* __stdcall CreatureStrategy_Instance(uint32_t id, StrategyCtx* ctx); // 0xd38840
+extern "C" CreatureStrategy* __stdcall CreatureModeStrategy(uint32_t id, StrategyCtx* ctx) throw(...); // 0xd38840
 // ---- items of slice s00d65250 end
 
 // ---- items of slice s00d661a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -519,7 +519,7 @@ static void CopySlotBody(SlotBody* dst, const SlotBody* src)
 // ---- items of slice s00d67140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00d661a0(void* first, void* last, void* dest);
 extern "C" void* FUN_00d66210(void* first, void* last, void* destEnd);
-extern "C" void* FUN_00bc9b00();
+extern "C" void* GetOrderManager() throw(...);
 struct cOrderMgr_s00d6_7700 {
     void* FindNode(int key, void* fn, void* pair);                // 0x00bca620
     void* Insert(int key, uint32_t a, uint32_t b, const char* name);   // 0x00bcb0b0
@@ -1523,7 +1523,7 @@ namespace SP {
 void     FindGroup(cSPCreatureBase_s00d6_97a0* c);
 }
 namespace SP {
-void     FUN_00da8370(cSPCreatureBase_s00d6_97a0* c, int id, int handle);
+extern "C" void     FUN_00da8370(cSPCreatureBase_s00d6_97a0* c, int id, int handle) throw(...);
 }
 namespace SP {
 TribeStrategy* Instance();                             // cTribeModeStrategy::Instance
@@ -1584,7 +1584,7 @@ void FUN_00d65500(int param)
   ctx.mField1 = 0;
   ctx.mField2 = param;
 
-  CreatureStrategy* s = CreatureStrategy_Instance(0xd3353637, &ctx);
+  CreatureStrategy* s = CreatureModeStrategy(0xd3353637, &ctx);
   s->Invoke();
 }
 
@@ -1803,7 +1803,7 @@ void Variant::AssignFrom(const int* src)
 
 // @ 0x00d661a0
 namespace SP {
-cTribeFightSlots* CopyFightSlots(cTribeFightSlots* first, cTribeFightSlots* last, cTribeFightSlots* dst)
+extern "C" cTribeFightSlots* CopyFightSlots(cTribeFightSlots* first, cTribeFightSlots* last, cTribeFightSlots* dst) throw(...)
 {
     for (; first != last; ++first, ++dst) {
         if (dst) {
@@ -2438,7 +2438,7 @@ SlotPayload* FUN_00d67660()
 // @ 0x00d67700
 void FindGroup(Creature* creature)
 {
-    void* manager = FUN_00bc9b00();
+    void* manager = GetOrderManager();
     void* objA = ((FnC0EE60*)creature)->f();
 
     FindKey key;
@@ -2518,7 +2518,7 @@ int FightAction::FUN_00d678d0(U8 param)
             ctx.mField0 = 0;
             ctx.mField1 = 0;
             ctx.mField2 = 1;
-            CreatureStrategy_Instance(0xd3353637, &ctx)->Invoke();
+            CreatureModeStrategy(0xd3353637, &ctx)->Invoke();
         }
     }
     return 1;

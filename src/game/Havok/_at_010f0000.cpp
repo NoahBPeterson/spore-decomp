@@ -397,7 +397,7 @@ struct ResultArray
     int mSize;             // +4
     int mCapacityAndFlags; // +8
 };
-int FUN_010b1d70(int a, int b, int c, int d, int e, void* out);
+extern "C" int hkPoweredChain_JacobiBuild(int a, int b, int c, int d, int e, void* out) throw(...);
 int FUN_010f0e90(int a, SimObjectRef* ref, const void* buf, int d, int e);
 struct FlagList
 {
@@ -1844,7 +1844,7 @@ void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintA
             EntityKind* obj = (EntityKind*)ref->mObject;
             if (obj->mKind == 4) {
                 char buf[0x400];
-                int u = FUN_010b1d70(ctx->mId, ref->mIndex, ctx->mFlags, ctx->mParam, 0x100, buf);
+                int u = hkPoweredChain_JacobiBuild(ctx->mId, ref->mIndex, ctx->mFlags, ctx->mParam, 0x100, buf);
                 int found = FUN_010f0e90(ctx->mSolver->mField8, ref, buf, u, param4);
                 if (found >= 0) {
                     if (results == 0) {

@@ -38,7 +38,7 @@ extern "C" bool __fastcall FUN_006418e0(void* p);
 extern "C" void* __fastcall FUN_00656240(void* a, void* b);
 extern "C" void FUN_00654e20();
 extern "C" char g_13f6b3c[];
-extern "C" void  __cdecl FUN_004e5410(int, int, int, void*, void*, float);
+extern "C" void  __cdecl ComputeVerbIconData(int, int, int, void*, void*, float) throw(...);
 inline void  vc0(void* p, int off) { ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
 inline void  vc1(void* p, int off, int a) { ((void(__thiscall*)(void*, int))(*(void**)((char*)*(void**)p + off)))(p, a); }
 inline void  vc2(void* p, int off, int a, int b) { ((void(__thiscall*)(void*, int, int))(*(void**)((char*)*(void**)p + off)))(p, a, b); }
@@ -185,7 +185,7 @@ struct AssetViewS68 {
 // ---- items of slice s006589d0 end
 
 // ---- items of slice s0065a070 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl EA_Audio_GetSystemAT();
+extern "C" void* __cdecl GetSystemAT() throw(...);
 void __cdecl SetGlobalProperty(int key, float v);   // 0x005ca880
 extern "C" void  __cdecl FUN_00808230(void* w, void* v);
 extern "C" void* __cdecl FUN_00807880(const void* key, float a, float b, void* parent);
@@ -242,11 +242,11 @@ struct cSPUIAnimator_av {
     void AddAnimation(void* animation);                          // 0x007f8d10
 };
 extern "C" float __cdecl GetElapsedSeconds(float duration, int mode, void* win, int channel);   // 0x00805080
-extern "C" void* __cdecl CreateTimerInterpolation(void* out, float t);                         // 0x007f7eb0
+extern "C" void* __cdecl SPUICreateAnimationTimerInterpolation(void* out, float t) throw(...);                         // 0x007f7eb0
 extern "C" void* __cdecl CreatePositionTarget(void* out, void* win, float x, float y, void* timer);   // 0x007f7050
 extern "C" void* __cdecl CreateSizeTarget(void* out, void* win, float* size, void* timer);      // 0x007f73e0
 extern "C" void  __cdecl PostSoundMessage(void* handle, int flag);                             // 0x00572020
-extern "C" void* __cdecl EA_Audio_GetSystemAT_av();                                            // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT() throw(...);                                            // 0x00a206f0
 extern char g_vtAnimTarget[];                                    // 0x013f6400
 extern char g_vtAnimTimer[];                                     // 0x013f63fc
 extern char g_vtMsgBase[];                                       // 0x013ef094
@@ -448,7 +448,7 @@ void SporepediaVecSetSize(int n);  // 0x0065aed0
 struct cSPUILayoutS69 {                                      // this+0x20
 };
 void  FUN_00659270(void* self);                              // 0x00659270
-void  SPUIHelpers_SetWindowImage(void* pWin, const void* pRect, int b);  // 0x00807BB0
+extern "C" void  SetWindowImage_00807bb0(void* pWin, const void* pRect, int b) throw(...);  // 0x00807BB0
 void  SPUIHelpers_GetBoundingScreenRect(void* pRect, void* pWin, int b);
 int   PropertyManager();                                     // 0x0067DE30
 int   GetPropertyAsKey(void* pKey, uint32_t id, void* pOut); // 0x006A1250
@@ -542,7 +542,7 @@ namespace Image {
 // ---- items of slice s006596b0 end
 
 // @ 0x004bb860
-uint32_t FUN_004bb860(uint32_t type)
+extern "C" uint32_t FUN_004bb860(uint32_t type) throw(...)
 {
     switch (type) {
     case 0xdfad9f51: return 0x3d97a8e4;
@@ -578,7 +578,7 @@ uint32_t FUN_004bb860(uint32_t type)
 }
 
 // @ 0x00657240
-void LogEvent_3475331(uint32_t a, uint32_t b, uint32_t c)
+extern "C" void LogEvent_3475331(uint32_t a, uint32_t b, uint32_t c) throw(...)
 {
   ITelemetry* t = GetTelemetry();
   if (t) {
@@ -591,7 +591,7 @@ void LogEvent_3475331(uint32_t a, uint32_t b, uint32_t c)
 }
 
 // @ 0x006572b0
-void LogEvent_3475365(uint32_t a)
+extern "C" void LogEvent_3475365(uint32_t a) throw(...)
 {
   ITelemetry* t = GetTelemetry();
   if (t) {
@@ -602,7 +602,7 @@ void LogEvent_3475365(uint32_t a)
 }
 
 // @ 0x006572f0
-void LogEvent_673a567(uint32_t a, uint32_t b)
+extern "C" void LogEvent_673a567(uint32_t a, uint32_t b) throw(...)
 {
   ITelemetry* t = GetTelemetry();
   if (t) {
@@ -638,7 +638,7 @@ bool LogEvent_4e79d7d1()
 }
 
 // @ 0x006573e0
-int GetGlobal_15f9f40()
+extern "C" int GetGlobal_15f9f40() throw(...)
 { return g_15f9f40; }
 
 // @ 0x006573f0
@@ -751,7 +751,7 @@ void cSPUIAssetView::m57640(void* a1, void* a2, void* a3, void* a4, void* a5, vo
     void* m = self->mP90;
     int* pos = (int*)vcp0(m, 0x40);
     float fv = ((float(__thiscall*)(void*))(*(void**)((char*)*(void**)m + 0x3c)))(m);
-    FUN_004e5410(pos[0], pos[1], pos[2], a9, made, fv);
+    ComputeVerbIconData(pos[0], pos[1], pos[2], a9, made, fv);
     *out = made;
     if (v) vc0(v, 4);
 }
@@ -926,7 +926,7 @@ struct UIEvent_s0065_7bc0 {
         void* mpTarget;             // +0x18 (window the message concerns)
     };
 };
-extern "C" char  __cdecl IsModifierKeyDown(int key);            // 0x008d2fb0
+extern "C" char  __cdecl IsMouseButtonDown(int key) throw(...);            // 0x008d2fb0
 extern "C" char  __cdecl Contains(void* a, void* b);            // 0x00805150
 
 // @ 0x00657bc0
@@ -940,9 +940,9 @@ char cSPUIAssetView_s0065_a070::KeyHandler(void* win, UIEvent_s0065_7bc0* ev)
         if (ev->mSub != 1)
             return 0;
         if (!fF6) {
-            char shift = IsModifierKeyDown(0x3e8);
-            char alt = IsModifierKeyDown(0x3ea);
-            char ctrl = IsModifierKeyDown(0x3e9);
+            char shift = IsMouseButtonDown(0x3e8);
+            char alt = IsMouseButtonDown(0x3ea);
+            char ctrl = IsMouseButtonDown(0x3e9);
             if (!shift && !alt && !ctrl) {
                 fF6 = 1;
                 vc0(this, 0x48);
@@ -1062,7 +1062,7 @@ void AssetView::UpdateVerbIcon()
 }
 
 // @ 0x00657f70
-void* FUN_00657f70(void* self, void* parent)
+extern "C" void* FUN_00657f70(void* self, void* parent) throw(...)
 {
     (void)parent;
     return self;
@@ -1138,7 +1138,7 @@ void cSPUIAssetView_s0065_a070::FUN_006589d0(char force)
                 AnimTimer_av tm;
                 void* win = mWinSelection;
                 float e = GetElapsedSeconds(0.1f, 2, win, 1);
-                void* timer = CreateTimerInterpolation(&tm, e);
+                void* timer = SPUICreateAnimationTimerInterpolation(&tm, e);
                 anim->AddAnimation(CreatePositionTarget(&t, win, 0.0f, 0.0f, timer));
                 t.End();
                 tm.End();
@@ -1151,7 +1151,7 @@ void cSPUIAssetView_s0065_a070::FUN_006589d0(char force)
                 wh[0] = w;
                 wh[1] = h;
                 float e = GetElapsedSeconds(0.1f, 2, win, 0);
-                void* timer = CreateTimerInterpolation(&tm, e);
+                void* timer = SPUICreateAnimationTimerInterpolation(&tm, e);
                 anim->AddAnimation(CreateSizeTarget(&t, win, wh, timer));
                 t.End();
                 tm.End();
@@ -1232,7 +1232,7 @@ void cSPUIAssetView_s0065_a070::FUN_00658c70(UIEvent_s0065_7bc0* ev)
         ((EA::LimitStopwatch*)&mLimit)->SetTimeLimit(500, true);
     }
     ((cSPUIAssetView*)this)->SelectAsset(0, 1, 0, local_e, local_d);
-    void* audio = EA_Audio_GetSystemAT_av();
+    void* audio = GetSystemAT();
     int state = audio ? vcr0(audio, 0x20) : 0;
     RecordEvent2(0x49cfcdd2, state);
 }
@@ -1291,7 +1291,7 @@ void FUN_006596b0(void* pSelf)
             if (*(int*)(self + 0x98) == 0) {
                 // No asset image: just give the window the thumbnail bitmap.
                 void* pBitmap = ((void* (*)(void*, int))(*(void***)pThumb)[0x18 / 4])(pThumb, -1);
-                SPUIHelpers_SetWindowImage(*(void**)(self + 0x3c), pBitmap, -1);
+                SetWindowImage_00807bb0(*(void**)(self + 0x3c), pBitmap, -1);
             } else {
                 // Build a UIImage over the asset's image and hand it to the window.
                 UIImageS69* pImage = 0;
@@ -1336,7 +1336,7 @@ void FUN_006596b0(void* pSelf)
     fSrc[2] = ((float*)pSrcRect)[2];
 
     if (nAsset == 0) {
-        SPUIHelpers_SetWindowImage(*(void**)(self + 0x40), fSrc, -1);
+        SetWindowImage_00807bb0(*(void**)(self + 0x40), fSrc, -1);
         return;
     }
 
@@ -1385,10 +1385,10 @@ void FUN_006596b0(void* pSelf)
         pImage->Release();
 }
 
-bool __cdecl IsBakeableType(uint32_t type, uint8_t useSpecial);               // 0x004bbe20
+extern "C" bool __cdecl IsBakeableType(uint32_t type, uint8_t useSpecial) throw(...);               // 0x004bbe20
 extern "C" void* __cdecl CastSub(void** p);                                   // 0x00657440
 extern "C" void __cdecl GetPropertyAsKey(void* props, unsigned id, int* out);   // 0x006a1250
-extern "C" float* __cdecl GetBoundingScreenRect(float* out, void* win, char flag);   // 0x00808d20
+extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, void* win, char flag) throw(...);   // 0x00808d20
 int g_15263ec = 1080033536;                                                         // 0x015263ec
 struct PPTypeParam_av {
     void** AsPPTypeParam();                                                   // 0x00a16f40 (this = the slot)
@@ -1475,8 +1475,8 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
     void* inner = vcp0(page, 0x30);
     float rcOuter[4];
     float rcInner[4];
-    GetBoundingScreenRect(rcOuter, mWinRoot, 0);
-    GetBoundingScreenRect(rcInner, inner, 0);
+    SPUIHelpers_GetBoundingScreenRect_00808d20(rcOuter, mWinRoot, 0);
+    SPUIHelpers_GetBoundingScreenRect_00808d20(rcInner, inner, 0);
     if (rcInner[2] > rcOuter[2]) {
         float* w = vcfp(inner, 0x38);
         ((void(__thiscall*)(void*, float, float))(*(void**)((char*)*(void**)mP84 + 0x70)))(mP84, -(w[2] - w[0]), 0.0f);
@@ -1520,7 +1520,7 @@ void FUN_00659ec0(void* pSelf)
                         bool bGs = ((bool (*)(int, uint32_t, uint32_t, void*))(*(void***)pPM)[0x2c / 4])(
                             pPM, *(uint32_t*)((char*)pBegin + nIdx), 0xf865c777, &pKey);
                         if (bGs && GetPropertyAsKey(pKey, 0x54d95162, &pKey)) {
-                            SPUIHelpers_SetWindowImage(pWinA, &pKey, -1);
+                            SetWindowImage_00807bb0(pWinA, &pKey, -1);
                         }
                         if (pKey)
                             ((void (*)(void*))(*(void***)pKey)[1])(pKey);
@@ -1712,7 +1712,7 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
 void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
 {
     if (mP100) {
-        void* a = EA_Audio_GetSystemAT();
+        void* a = GetSystemAT();
         bool keep = false;
         if (a) {
             if (vci1(a, 0x28, (int)mP100) != 0) keep = true;

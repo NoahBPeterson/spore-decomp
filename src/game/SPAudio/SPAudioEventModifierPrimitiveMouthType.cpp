@@ -140,7 +140,7 @@ struct AudioSystem {
 }
 namespace EA {
 namespace Audio {
-AudioSystem* GetSystemAT();                                    // 0x00a206f0
+extern "C" AudioSystem* GetSystemAT() throw(...);                                    // 0x00a206f0
 }
 }
 namespace SP {

@@ -54,17 +54,17 @@ struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlan
 };
 namespace SP { bool IsItemARare(unsigned int*); }  // 0x0103a3c0
 namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct MissionThing;
 float __stdcall GetFactor_c44d00(MissionThing*, bool const*);  // 0x00c44d00
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 void** __fastcall ReleaseRefMember(void**);  // 0x00c463d0
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 using SP::cString;
 using SP::cDataSerializationInfo;
 
@@ -421,16 +421,16 @@ cSpeciesManager* PlantSpeciesManager(const Key* pKey);     // 0x00b3d420
 cSpeciesManager* AnimalSpeciesManager(const Key* pKey);    // 0x00b3d450
 cSpeciesProfile* GetSpeciesProfile(const Key* pKey);       // 0x004df550
 cInventoryItem* MakeInventoryItemFromKey(const Key* pKey); // 0x00ac0cb0
-cInventoryItem* MakeArtifactFromKey(Key* pKey);            // 0x00c878d0
+extern "C" cInventoryItem* CreateMultiDeliveryObject(Key* pKey) throw(...);            // 0x00c878d0
 void AddCommodityToInventory(const Key* pKey, int32_t nCount); // 0x00b3d3d0
-cSpaceGame* SpaceGameGet();                                // 0x01002bd0
+extern "C" cSpaceGame* SpaceGameGet() throw(...);                                // 0x01002bd0
 cCommManager_s00c5_3180* CommManager();                               // 0x00b3d4a0
 void* GetPlayerProperty(void* pInventory);                 // 0x00ff3f00
 bool CompareDeclareParam(void* a, void* b);                // 0x004eb930
 bool PlayerHasDropCargo(void* pObject);                    // 0x0104bd50
 void* GetSetting9(const Key* pKey);                        // 0x00401090
 int32_t GetUniverseContext();                              // 0x01021080
-cUniverseContext* GetArchivedContext();                    // 0x01021240
+extern "C" cUniverseContext* FUN_01021240() throw(...);                    // 0x01021240
 cUniverseContext* GetActivePlanetRecord();                 // 0x010212a0
 uint32_t RandomUint32Uniform(uint32_t nRange);             // 0x00a68fb0
 void* GetPlanetCapability(cPlanet_s00c5_3180* pPlanet);               // 0x008414c0
@@ -550,7 +550,7 @@ void*  __cdecl GetActivePlanet();                  // 0x01021260
 GameNounMgr* __cdecl SpaceGameGet_s00c5_4110();               // 0x01002bd0
 EventLog* __cdecl GetEventLog();                   // 0x00b3d3e0
 CommMgr* __cdecl GetCommManager();                 // 0x00b3d4a0
-bool   __cdecl KeyEq(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x004eb930
+extern "C" bool   __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);  // 0x004eb930
 bool   __cdecl KeyNe(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x005f78f0
 Vec3*  __cdecl FindVec3(Vec3* first, Vec3* last, const Vec3* v);  // 0x00c52d30
 ArtItem*   __cdecl CastArt(void* p);               // 0x00c52220
@@ -630,11 +630,11 @@ struct FetchMission {
     void* PickPlanet(PickParams* p);         // 0x00c47e20
     bool HasPickedFetchItem();               // 0x00c52930
 };
-bool  __cdecl KeyEq3(const Key_s00c5_4110* a, const Key_s00c5_4110* b);      // 0x004eb930
+extern "C" bool  __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);      // 0x004eb930
 void* __cdecl FUN_00401090();                          // 0x00401090 species mgr
 void* __cdecl FUN_00b3d420();                          // 0x00b3d420 plant species mgr
 struct SpeciesMgr { void* GetByKey(const Key_s00c5_4110* k); };   // 0x004df550 (editor) / 0x00b90410 (plant)
-void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y); // 0x00bc1b10
+extern "C" void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y) throw(...); // 0x00bc1b10
 void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
 void  FUN_0103aa00(void* p);                           // 0x0103aa00 (thiscall)
 void* __cdecl FUN_00c71e30(void* planet);              // 0x00c71e30
@@ -1122,7 +1122,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
     }
     case 0x19ec2c8b: {
         Key key = mFetchArtifactCargoItemID;
-        cInventoryItem* pItem = MakeArtifactFromKey(&key);
+        cInventoryItem* pItem = CreateMultiDeliveryObject(&key);
         if (pItem != 0) {
             SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
             pItem->Release();
@@ -1174,7 +1174,7 @@ void cSPMissionFetch_s00c5_3180::GetUIShortDescription(WString* pOut)
         case 0:
             if (*(const uint32_t*)&mRewardMoney == 0x809ab04a) {
                 if (GetUniverseContext() == 1
-                    && (pContext = GetArchivedContext()) != 0
+                    && (pContext = FUN_01021240()) != 0
                     && pContext->IsArchived()) {
                     nTextId = 0x639f0b00;
                 } else if (GetUniverseContext() == 0
@@ -1463,7 +1463,7 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
                 *(uint32_t*)((char*)&mKeyA + 4) != *(uint32_t*)0x016907d8 ||
                 *(uint32_t*)((char*)&mKeyA + 8) != *(uint32_t*)0x016907dc) {
                 if (((SpeciesMgr*)FUN_00b3d420())->GetByKey(&mKeyA) &&
-                    (pKey == 0 || !KeyEq3(pKey, &mKeyA))) {
+                    (pKey == 0 || !FUN_004eb930(pKey, &mKeyA))) {
                     if (((cSPMissionFetch_s00c5_3180*)this)->PickFetchItem())
                         mValidateState = 0;
                     else {
@@ -1477,7 +1477,7 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
                 *(uint32_t*)((char*)&mKeyB + 4) != *(uint32_t*)0x016907d8 ||
                 *(uint32_t*)((char*)&mKeyB + 8) != *(uint32_t*)0x016907dc) {
                 if (((SpeciesMgr*)FUN_00401090())->GetByKey(&mKeyB) &&
-                    (pKey == 0 || !KeyEq3(pKey, &mKeyB)) &&
+                    (pKey == 0 || !FUN_004eb930(pKey, &mKeyB)) &&
                     ((cSPMissionFetch_s00c5_3180*)this)->PickFetchItem()) {
                     mValidateState = 0;
                 } else {
@@ -1499,7 +1499,7 @@ void FetchMission::ValidateSpecies(Key_s00c5_4110* pKey)
                 } else {
                     profile = ((SpeciesMgr*)FUN_00b3d420())->GetByKey(k);
                 }
-                if (!profile || (pKey != 0 && KeyEq3(pKey, k))) {
+                if (!profile || (pKey != 0 && FUN_004eb930(pKey, k))) {
                     found = true;
                     break;
                 }
@@ -1532,7 +1532,7 @@ bool FetchMission::Init()
     ((VFn0)(*(void***)this)[0x16c / 4])(this);
 
     int prop[3] = { 0, 0, 0 };
-    if (SP::GetPropertyAsKey((SP::cPropertyList const*)mpPropTable, 0xac10e58a, (EA::ResourceMan::Key*)prop))
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mpPropTable, 0xac10e58a, (EA::ResourceMan::Key*)prop))
         mType = prop[0];
 
     ((cSPMissionFetch*)this)->ReadDropOffFields();
@@ -1665,7 +1665,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             uint8_t* src = m->src;
             if (src && m->f18 && m->f18 != 0x2ebcd6a6) {
                 void* sp = ((SpecimenMgr*)SP::GamePlantManager())->Lookup(m);
-                if (sp && KeyEq((Key_s00c5_4110*)sp, &F<Key_s00c5_4110>(0x1dc))) {
+                if (sp && FUN_004eb930((Key_s00c5_4110*)sp, &F<Key_s00c5_4110>(0x1dc))) {
                     Vec3 pos = *(Vec3*)(src + 4);
                     Vec3* b = F<Vec3*>(0x21c);
                     Vec3* e = F<Vec3*>(0x220);
@@ -1687,20 +1687,20 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
         switch ((int)F<uint32_t>(0x1c0)) {
         case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
             AnimItem* a = CastAnimal2(src);
-            if (a && KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8)))
+            if (a && FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8)))
                 pp = (PosProv*)((char*)a + 0xc0);
             break;
         }
         case (int)0xbfb44ccc: {
             ArtItem* a = CastArt(src);
             if (a && *(int*)((char*)a + 0x658) == 4 &&
-                KeyEq(a->GetKey(&f12art1), &F<Key_s00c5_4110>(0x1f4)))
+                FUN_004eb930(a->GetKey(&f12art1), &F<Key_s00c5_4110>(0x1f4)))
                 pp = (PosProv*)((char*)a + 0x34);
             break;
         }
         case 0x19ec2c8b: {
             ArtItem* a = CastArt(src);
-            if (a && KeyEq(a->GetKey(&f12art2), &F<Key_s00c5_4110>(0x1c4))) {
+            if (a && FUN_004eb930(a->GetKey(&f12art2), &F<Key_s00c5_4110>(0x1c4))) {
                 pp = (PosProv*)((char*)a + 0x34);
                 F<Vec3>(0x1d0) = *pp->GetPos();
             }
@@ -1710,13 +1710,13 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             Key_s00c5_4110* kp = &F<Key_s00c5_4110>(0x1dc);
             if (KeyNe(kp, &gNullKey)) {
                 PlantItem* a = CastPlant(src);
-                if (a && KeyEq(a->GetKey(&f12plant), kp))
+                if (a && FUN_004eb930(a->GetKey(&f12plant), kp))
                     pp = (PosProv*)((char*)a + 0x34);
             } else {
                 kp = &F<Key_s00c5_4110>(0x1e8);
                 if (KeyNe(kp, &gNullKey)) {
                     AnimItem* a = CastAnimal(src);
-                    if (a && KeyEq(a->GetKey(), kp))
+                    if (a && FUN_004eb930(a->GetKey(), kp))
                         pp = (PosProv*)((char*)a + 0xc0);
                 }
             }
@@ -1769,18 +1769,18 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                 switch ((int)F<uint32_t>(0x1c0)) {
                 case 0x3e994b2b: case 0x69412983: case (int)0xfb3b1635: {
                     AnimItem* a = CastAnimal2(src);
-                    if (a) proceed = KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
+                    if (a) proceed = FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
                     break;
                 }
                 case (int)0xbfb44ccc: {
                     ArtItem* a = CastArt(src);
                     if (a && *(int*)((char*)a + 0x658) == 4)
-                        proceed = KeyEq(a->GetKey(&f11art1), &F<Key_s00c5_4110>(0x1f4));
+                        proceed = FUN_004eb930(a->GetKey(&f11art1), &F<Key_s00c5_4110>(0x1f4));
                     break;
                 }
                 case 0x19ec2c8b: {
                     ArtItem* a = CastArt(src);
-                    if (a && KeyEq(a->GetKey(&f11art2), &F<Key_s00c5_4110>(0x1c4))) {
+                    if (a && FUN_004eb930(a->GetKey(&f11art2), &F<Key_s00c5_4110>(0x1c4))) {
                         F<Vec3>(0x1d0) = gDefaultPos;
                         proceed = true;
                     }
@@ -1789,10 +1789,10 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
                 case 0x2dc69129: case 0x6d5c48c: case 0x736c417f: {
                     if (KeyNe(&F<Key_s00c5_4110>(0x1dc), &gNullKey)) {
                         PlantItem* a = CastPlant(src);
-                        if (a) proceed = KeyEq(a->GetKey(&f11plant), &F<Key_s00c5_4110>(0x1dc));
+                        if (a) proceed = FUN_004eb930(a->GetKey(&f11plant), &F<Key_s00c5_4110>(0x1dc));
                     } else if (KeyNe(&F<Key_s00c5_4110>(0x1e8), &gNullKey)) {
                         AnimItem* a = CastAnimal(src);
-                        if (a) proceed = KeyEq(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
+                        if (a) proceed = FUN_004eb930(a->GetKey(), &F<Key_s00c5_4110>(0x1e8));
                     }
                     break;
                 }

@@ -405,7 +405,7 @@ struct TuningObj {
     void* FUN_004d3d20();
 };
 Node* FUN_00d51660();
-uint32_t* FUN_00d2e340();
+extern "C" uint32_t* CreatureFlags() throw(...);
 namespace nSPBehaviorTree {
  struct behavior_memory_block_s00d6_3fd0 { int state; }; 
 }
@@ -523,7 +523,7 @@ struct Iter_s00d61ce0 { void* node; Iter_s00d61ce0(const Iter_s00d61ce0& x) : no
 #pragma warning(disable: 4700)   // "uninitialized local": the verbatim bodies model retail's fixed offsets
 
 // @ 0x00d61ce0
-Iter_s00d61ce0 __cdecl FUN_00d61ce0(Iter_s00d61ce0 begin, Iter_s00d61ce0 end, const u32& key)
+extern "C" Iter_s00d61ce0 __cdecl FUN_00d61ce0(Iter_s00d61ce0 begin, Iter_s00d61ce0 end, const u32& key) throw(...)
 {
     while (begin.node != end.node && ((u32*)begin.node)[2] != key)
         ++begin;
@@ -1228,7 +1228,7 @@ bool BehaviorTick_00d63fd0(cSPCreatureBase_s00d6_3fd0* c, double d, unsigned a, 
                 m->state = 3;
                 if (BitSet(FIELD(uint32_t, c, 0xb58), 9)) {
                     uint32_t idx = FIELD(uint32_t, t, 8);
-                    uint32_t* bits = (uint32_t*)((char*)FUN_00d2e340() + 0x38);
+                    uint32_t* bits = (uint32_t*)((char*)CreatureFlags() + 0x38);
                     if (idx < 0x58)
                         bits[idx >> 5] |= 1 << (idx & 0x1f);
                     ((Stimuli*)&owner->mpBrain->mStim)->Add(0, 0x10, FLT_MAX, 0);

@@ -195,7 +195,7 @@ extern "C" __declspec(dllimport) LONG __stdcall SetWindowLongA(HWND, int, LONG);
 extern "C" __declspec(dllimport) HWND __stdcall CreateWindowExA(DWORD, LPCSTR, LPCSTR, DWORD, int, int, int, int, HWND, void*, HMODULE, LPVOID);
 extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleA(LPCSTR);
 extern "C" __declspec(dllimport) DWORD __stdcall GetVersion();
-void* FUN_006abeb0(unsigned n);              // 0x6abeb0
+extern "C" void* FUN_006abeb0(unsigned n) throw(...);              // 0x6abeb0
 struct PoolStub {
     void* LockedAlloc(int size, int a, int b, int c, int d, int e);   // 0x9289f0
 };
@@ -394,7 +394,7 @@ DataText16::DataText16(const wchar_t* s, int len)
 
 // @ 0x0092ab60
 namespace EA { namespace Clipboard {
-DataText16* CreateTextData(const wchar_t* s, int len)
+extern "C" DataText16* CreateTextData(const wchar_t* s, int len) throw(...)
 {
     void* m = g_pMemPool->LockedAlloc(len * 2 + 0x1a, 0, 0, 0, 0, 0);
     DataText16* d = m ? new (m) DataText16(s, len) : 0;
@@ -480,7 +480,7 @@ bool Clipboard_s0092_abb0::DestroyPlatform()
 }
 
 // @ 0x0092ad50
-void* FUN_0092ad50(bool create)
+extern "C" void* FUN_0092ad50(bool create) throw(...)
 {
     char* g = (char*)g_ClipboardAutoPtr;
     if (*(void**)(g + 0x10) == 0 && create) {

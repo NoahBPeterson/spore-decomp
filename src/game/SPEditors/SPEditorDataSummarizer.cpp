@@ -22,7 +22,7 @@ struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirector
 }; } }
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 
 // Summarizer classes. The canonical headers do not declare these, so they stay local for now.
 namespace SP {
@@ -372,10 +372,10 @@ struct cCreationResource : public cResourceBase_s0055_80e0 {
 };
 }
 namespace SP {
-bool FUN_004f3d60(Hash128 a, Hash128 b);
+extern "C" bool FUN_004f3d60(Hash128 a, Hash128 b) throw(...);
 }
 namespace SP {
-bool GetPartIDs(cCreationResource* pResource, eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0>& ids);
+extern "C" bool FUN_004f5720(cCreationResource* pResource, eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0>& ids) throw(...);
 }
 namespace SP {
 bool AddCellUpgradeParts(cCreationResource* pResource, uint32_t instanceID, bool checkLevel);
@@ -455,7 +455,7 @@ c557c90::c557c90()
     p33 = 0;
     PropertyManager_Get()->GetPropertyList(0xcdf8d12f, 0x2ae0c7e, p33.Out());
     const uint32_t elem = 0x195e035;
-    SP::GetPropertyAsKey((SP::cPropertyList const*)(p33.get()), elem, (EA::ResourceMan::Key*)&mKeyA);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(p33.get()), elem, (EA::ResourceMan::Key*)&mKeyA);
 }
 }}  // namespace SP::W1G2_57
 
@@ -561,7 +561,7 @@ bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::Resour
         params.push_back(DeclareParam_s0055_80e0(0x52def3f, 0x2f01d6d3));
 
     eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0> idList;
-    if (GetPartIDs(pCreation, idList)) {
+    if (FUN_004f5720(pCreation, idList)) {
         for (uint32_t i = 0; i < idList.size(); i++)
             params.push_back(DeclareParam_s0055_80e0(0x17a1c72d, (int)idList[i]));
     }

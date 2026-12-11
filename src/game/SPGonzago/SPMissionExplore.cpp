@@ -19,7 +19,7 @@ struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
 void* FUN_010666a0();  // 0x010666a0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl FUN_006a1250(void* a, int key, void* out);           // 0x006a1250 SP::GetPropertyAsKey
+extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* a, int key, void* out) throw(...);           // 0x006a1250 SP::GetPropertyAsKey
 extern "C" int   __cdecl FUN_00e31100d();                       // 0x00e31100 UTFWin::IWinProc::GetPriority
 #pragma warning(disable : 4100)
 
@@ -201,7 +201,7 @@ bool __fastcall FUN_00c50ac0(void* ecx_this, void* edx)
 }
 
 // @ 0x00c50ad0
-Rec20* __cdecl FUN_00c50ad0(Rec20* first, Rec20* last, Rec20* dstEnd)
+extern "C" Rec20* __cdecl FUN_00c50ad0(Rec20* first, Rec20* last, Rec20* dstEnd) throw(...)
 {
     while (last != first) {
         --last;
@@ -310,7 +310,7 @@ void __fastcall FUN_00c50dd0(void* ecx_this, void* edx, void* out)
 {
     (void)edx;
     if (ldb(ecx_this, 0x1f4) != 0) {
-        FUN_006a1250((void*)ld32(ecx_this, 0x180), (int)0xff60c676, out);
+        GetPropertyAsKey_006a1250((void*)ld32(ecx_this, 0x180), (int)0xff60c676, out);
         return;
     }
     ((Mob*)ecx_this)->BaseGetProp(out);

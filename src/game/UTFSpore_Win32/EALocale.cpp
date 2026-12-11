@@ -216,7 +216,7 @@ template <> eastl::fixed_string<wchar_t, 16, true>::~fixed_string()
 
 // @ 0x0087d620
 namespace EA { namespace Locale {
-int GetFieldAsString(int limit, const wchar_t* str, wchar_t* dst, int cap, wchar_t sep)
+extern "C" int GetFieldAsString(int limit, const wchar_t* str, wchar_t* dst, int cap, wchar_t sep) throw(...)
 {
     int i = 0;
     const wchar_t* p = str - 1;
@@ -249,7 +249,7 @@ int GetFieldAsInt(int limit, const wchar_t* str, wchar_t sep)
 }
 
 // @ 0x0087d6d0
-bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount, wchar_t** pOut)
+extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount, wchar_t** pOut) throw(...)
 {
     int          count = 0;
     bool         ret = true;
@@ -331,7 +331,7 @@ bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount, wchar_t** 
 }
 
 // @ 0x0087d9a0
-int Locale_MakeLocaleAvailable(const LocView* a, const LocView* b)
+extern "C" int Locale_MakeLocaleAvailable(const LocView* a, const LocView* b) throw(...)
 {
     const int* pa = (const int*)a->mpBegin;
     const int* pb = (const int*)b->mpBegin;
@@ -376,7 +376,7 @@ int Locale_FindInCht(const wchar_t* name, wchar_t* out, int cap)
 }
 
 // @ 0x0087dc40
-const wchar_t* Locale_FindByShortName(const wchar_t** table, const LocView* name)
+extern "C" const wchar_t* Locale_FindByShortName(const wchar_t** table, const LocView* name) throw(...)
 {
     const wchar_t* s = *table;
     for (;;) {
@@ -1156,7 +1156,7 @@ __declspec(noinline) void SetMoneyStringLocalHelper(uint16_t* a, uint16_t* b, in
 }
 
 // @ 0x008822e0
-void __cdecl SetMoneyString(double a, int p2, int p3, int p4, int p5)
+extern "C" void __cdecl SetMoneyString_008822e0(double a, int p2, int p3, int p4, int p5) throw(...)
 {
     uint16_t buf[128];
     uint16_t* p = buf;

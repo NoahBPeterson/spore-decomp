@@ -31,7 +31,7 @@ void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, co
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
 bool __cdecl PredCheck(void* self, char* p);                                      // 0x007ff8f0
-bool __cdecl FUN_00809700(void* root, bool (__cdecl* pred)(void*, char*), void* ctx);  // 0x00809700
+extern "C" bool __cdecl VisitWindowTreeBreadthFirst(void* root, bool (__cdecl* pred)(void*, char*), void* ctx) throw(...);  // 0x00809700
 struct Vec2 { float x, y; };
 struct Rect4 {
   float l, t, r, b;
@@ -163,7 +163,7 @@ uint8_t cSPUIBehaviorPredicateWinState::Evaluate()
       PredVisitCtx ctx;
       ctx.flag = 0;
       ctx.arg = 1;
-      FUN_00809700(p, PredCheck, &ctx);
+      VisitWindowTreeBreadthFirst(p, PredCheck, &ctx);
       r = (uint8_t)ctx.flag;
       break;
     }

@@ -99,7 +99,7 @@ namespace SP {
 namespace Feed {
 
 eFeedType GetFeedTypeFromURI(const char* uri);                                   // 0x005419c0
-void ParseDateTime(const eastl::string16& s, __int64* pTime);                    // 0x00541680
+extern "C" void SP_ConfigManager_Init(const eastl::string16& s, __int64* pTime) throw(...);                    // 0x00541680
 extern const wchar_t* kRelAttr;                                                  // L"rel"
 extern const wchar_t* kTypeAttr;                                                 // L"type"
 extern const wchar_t* kHrefAttr;                                                 // L"href"
@@ -479,7 +479,7 @@ namespace SP { namespace Feed {
 void HandshakeParserRetail::EndUpdated()
 {
     if (mpCurFeed)
-        ParseDateTime(mCharacterData, &mpCurFeed->mUpdated);
+        SP_ConfigManager_Init(mCharacterData, &mpCurFeed->mUpdated);
 }
 }}  // namespace SP::Feed
 

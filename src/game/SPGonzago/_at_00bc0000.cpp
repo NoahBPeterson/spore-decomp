@@ -28,11 +28,11 @@ extern "C" char g_15aa9e8[];
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  operator_delete__(void* p);                                                   // 0x00f47380
 extern "C" void* FUN_006782c0(void* first, void* last, void* result);                          // 0x006782c0
-extern "C" void  FUN_00829110(void* dest, void* first, void* last, void* a, void* b);          // 0x00829110
+extern "C" void  UninitCopyRefs_00829110(void* dest, void* first, void* last, void* a, void* b) throw(...);          // 0x00829110
 extern "C" void* FUN_00b93c60(void* self, int n, void* alloc);                                 // 0x00b93c60
-extern "C" void* FUN_00bbc700(void* a, void* b, float x, float y, float z);                    // 0x00bbc700
+extern "C" void* RecordMinSelect(void* a, void* b, float x, float y, float z) throw(...);                    // 0x00bbc700
 extern "C" void* FUN_00c6fe00(void* p);                                                        // 0x00c6fe00
-extern "C" void* FUN_0102f810(void* p);                                                        // 0x0102f810
+extern "C" void* GetSpaceEconomyTuning(void* p) throw(...);                                                        // 0x0102f810
 extern "C" float FUN_0102f8c0(void* p);                                                        // 0x0102f8c0
 extern "C" void* FUN_00472b80(void* out, void* m, float a);                                    // 0x00472b80
 extern "C" void* FUN_01021260();                                                               // 0x01021260 GetActivePlanet
@@ -112,7 +112,7 @@ struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
     RawFixed& Assign(void const*, void const*);  // 0x00836910
 };
-void FUN_006abeb0(void*);  // 0x006abeb0
+extern "C" void FUN_006abeb0(void*) throw(...);  // 0x006abeb0
 namespace SP { class cGameCameraController; }
 namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
 namespace SP { class cGameViewManager; }
@@ -412,9 +412,9 @@ struct HeapCompare {
     ~HeapCompare() { DoNukeSubtree(mpRoot); }
 };
 void  FUN_00bc1940(void* a, void* b, int depth, HeapCompare compare);  // 0x00BC1940
-void  FUN_00bbfa30(void* a, void* b);                           // 0x00BBFA30
+extern "C" void  insertion_sort_00bbfa30(void* a, void* b) throw(...);                           // 0x00BBFA30
 void  FUN_00bbfb10(void* a, void* b);                           // 0x00BBFB10
-void* FUN_00bbfbf0(void* a, void* b, void* c, HeapCompare compare);   // 0x00BBFBF0
+extern "C" void* median_00bbfbf0(void* a, void* b, void* c, HeapCompare compare) throw(...);   // 0x00BBFBF0
 void* FUN_00bbfce0(void* first, void* last, Record12 pivot,
                    HeapCompare compare);                              // 0x00BBFCE0
 struct RcMapNode { void FUN_00af0d40(void* out); };             // 0x00AF0D40
@@ -427,7 +427,7 @@ void* GetSetting9();                                            // 0x00401090
 void* FUN_008414c0(void* a);                                    // 0x008414C0
 void* FUN_00b3d450(int hash);                                   // 0x00B3D450
 void  FUN_00bbf2b0(void* a);                                    // 0x00BBF2B0
-void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2);  // 0x00bc1b10 (defined below; used by a stub's inline body)
+extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2) throw(...);  // 0x00bc1b10 (defined below; used by a stub's inline body)
 struct RcDisplay     { void  FUN_00bc08d0(int a);                             // 0x00BC08D0
                        void  FUN_00bc1b10(void* a);                           // 0x00BC1B10
                        void  FUN_00bbcf00(void* pmv, float f1);               // 0x00BBCF00
@@ -440,10 +440,10 @@ struct RcCargo       { void  CargoSlotsUpdate(void* a, void* b); };           //
 struct RcAc10a0      { void* FUN_00ac10a0(); };                               // 0x00AC10A0
 struct RcCamera      { void* GetTargetOrientation(void* out); };              // 0x00B137D0
 struct RcKeyVec      { void  DoInsertKey(void* end, void* key); };            // 0x004E3E10
-void* EA_Audio_GetSystemAT();                                   // 0x00A206F0
+extern "C" void* GetSystemAT() throw(...);                                   // 0x00A206F0
 void  FUN_00572020(void* a, int b);                             // 0x00572020
-void  Start3dSoundByName(void* name, void* handle, float f1, float f2, float f3); // 0x00571F80
-void  AudioSetListener3(void* handle, float f1, float f2, float f3); // 0x009FBC50
+extern "C" void  Start3dSoundByName_00571f80(void* name, void* handle, float f1, float f2, float f3) throw(...); // 0x00571F80
+extern "C" void  AudioSetListener3(void* handle, float f1, float f2, float f3) throw(...); // 0x009FBC50
 struct RcSimPlanet  { unsigned char IsRotationNull();           // 0x00C708F0
                       void*         GetRotationAxis(); };       // 0x00C70930
 struct SoundSlots {
@@ -646,7 +646,7 @@ struct VecA12 {
     A12* mpBegin; A12* mpEnd; A12* mpCap;
     void __thiscall insert(A12* pos, const A12* first, const A12* last, int tag);
 };
-uint32_t* __cdecl FUN_00c16090(const uint32_t* first, const uint32_t* last, uint32_t* destEnd);
+extern "C" uint32_t* __cdecl FUN_00c16090(const uint32_t* first, const uint32_t* last, uint32_t* destEnd) throw(...);
 struct VecU32 {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
     void __thiscall insert(uint32_t* pos, const uint32_t* first, const uint32_t* last, int tag);
@@ -668,9 +668,9 @@ struct Big {
 // ---- items of slice s00bc34c0 end
 
 // ---- items of slice s00bc4730 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void** __cdecl VectorErasePtr(void** first, void** last, void** end);          // 0x0042f530
+extern "C" void** __cdecl CopyPtrs_0042f530(void** first, void** last, void** end) throw(...);          // 0x0042f530
 void** __cdecl VectorCopyPtr(void** first, void** last, void** dst);           // 0x006782c0
-void* __cdecl GetAudioSystem();                                            // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT() throw(...);                                            // 0x00a206f0
 struct Quad16 { uint32_t a, b, c, d; };
 template <typename T, int N>
 struct fixed_vector {
@@ -1076,10 +1076,10 @@ static inline bool PropBool(cPropertyList_s00bc_5730* list, uint32_t id, bool de
 }
 struct Vector2_s00bc_5730 { float x, y; Vector2_s00bc_5730() {} Vector2_s00bc_5730(float a, float b) : x(a), y(b) {} };
 struct Vector3_s00bc_5730 { float x, y, z; Vector3_s00bc_5730() {} };
-bool GetPropertyAsString16(cPropertyList_s00bc_5730* list, uint32_t id, string16& out);                 // 0x006a1400
+extern "C" bool GetPropertyAsString16(cPropertyList_s00bc_5730* list, uint32_t id, string16& out) throw(...);                 // 0x006a1400
 bool GetPropertyAsUint32Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, uint32_t** out); // 0x006a0840
 bool GetPropertyAsFloatArray(cPropertyList_s00bc_5730* list, uint32_t id, int* count, float** out);     // 0x006a08b0
-bool GetPropertyAsVector2Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector2_s00bc_5730** out); // 0x006a0920
+extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector2_s00bc_5730** out) throw(...); // 0x006a0920
 bool GetPropertyAsVector3Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector3_s00bc_5730** out); // 0x006a0ae0
 bool GetPropertyAsBoolArray(cPropertyList_s00bc_5730* list, uint32_t id, int* count, bool** out);       // 0x006a0760
 struct random_access_iterator_tag {};
@@ -1275,7 +1275,7 @@ struct Planet {
 Planet* __cdecl GetPlanetModel();                  // 0x00b3d350 SP::PlanetModel
 void __cdecl Matrix3FromQuaternion(Mat3* out, void* q);                         // 0x0059c190
 struct Reg_s00bc_6360;
-void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f);   // slice s00bc34c0
+extern "C" void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f) throw(...);   // slice s00bc34c0
 struct Entry_s00bc_6360 {                                     // list node payload (node + 8)
     int key;                                       // +0x00
     V3_s00bc_6360 a;                                          // +0x04
@@ -2122,8 +2122,8 @@ void FUN_00bca670(void* p);                            // 0x00bca670
 void FUN_00bca6a0(void* p);                            // 0x00bca6a0
 void FUN_00bca6f0(void);                               // 0x00bca6f0
 bool FUN_00bca7a0(void* ser, char* list);              // 0x00bca7a0
-bool FUN_00bca7e0(void* a1, void** slot);              // 0x00bca7e0
-bool FUN_00bca960(void* a1, void** slot);              // 0x00bca960
+extern "C" bool FUN_00bca7e0(void* a1, void** slot) throw(...);              // 0x00bca7e0
+extern "C" bool FUN_00bca960(void* a1, void** slot) throw(...);              // 0x00bca960
 void FUN_00bca990(void* a1, char* list);               // 0x00bca990
 bool FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj);         // 0x00bcacb0
 // ---- items of slice s00bca040 end
@@ -2223,7 +2223,7 @@ struct Quad16_s00bc_b0b0 {
     uint32_t mPad;              // +0x04
     double mValue;              // +0x08
 };
-void* __cdecl copy_705250(void* dst, const void* first, const void* last);      // 0x00705250
+extern "C" void* __cdecl copy_705250(void* dst, const void* first, const void* last) throw(...);      // 0x00705250
 struct QuadVec {                // lives at editor +0x5e8
     Quad16_s00bc_b0b0* mpBegin;            // +0x00
     Quad16_s00bc_b0b0* mpEnd;              // +0x04
@@ -2366,17 +2366,17 @@ void Matrix3Assign(Matrix3* self, const void* src);                             
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3f* up, const Vector3f* facing); // 0x0069b440
 int GetPlayerEmpireOrMinus1();                                                  // 0x00b1f9d0
 float GetPropertyFloat(void* list, uint32_t key, float def);                    // 0x004e1c70
-void* FUN_00d1e660();                                                           // 0x00d1e660
+extern "C" void* SpeciesArchetypes() throw(...);                                                           // 0x00d1e660
 void* GetPlayerTribe(void* mgr);                                                // 0x00bfc5f0
 void* GetChieftain(void* tribe);                                                // 0x00c8fd30
 // ---- items of slice s00bcb0b0 end
 
 // ---- items of slice s00bcc010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
-int   __cdecl FUN_004e1c30(void* tool, unsigned id, int def);  // 0x004e1c30 cdecl
+extern "C" int   __cdecl GetTutorialToolPrice(void* tool, unsigned id, int def) throw(...);  // 0x004e1c30 cdecl
 void  __cdecl FUN_00b1e500();                                 // 0x00b1e500 callback
-void  __cdecl FUN_00cd7d10();                                 // 0x00cd7d10 callback
-void  __cdecl FUN_00d3d420();                                 // 0x00d3d420 callback
+extern "C" void  __cdecl CreateGameDataVector() throw(...);                                 // 0x00cd7d10 callback
+extern "C" void  __cdecl Fn_00d3d420() throw(...);                                 // 0x00d3d420 callback
 void  __cdecl FUN_00ace0f0();                                 // 0x00ace0f0 callback
 class cGameNounManager_s00bc_c010 {
  public:
@@ -2429,7 +2429,7 @@ void FUN_00bc0000(void* planet)
     FUN_00b93c60(&buf, count, (char*)dv + 0x10);
 
     void* dest;
-    FUN_00829110(&dest, dv->mpBegin, dv->mpEnd, buf, 0);
+    UninitCopyRefs_00829110(&dest, dv->mpBegin, dv->mpEnd, buf, 0);
     void** end = (void**)dest;
 
     PlanetRecord* planetRec = (PlanetRecord*)planet;
@@ -2440,7 +2440,7 @@ void FUN_00bc0000(void* planet)
         int k = (int)(node->mpEnd - vbase);
         for (int j = 0; j < k; ++j) {
             float* p = ((UintArray*)vbase[j])->FUN_00572590();
-            void** found = (void**)FUN_00bbc700(buf, end, p[0], p[1], p[2]);
+            void** found = (void**)RecordMinSelect(buf, end, p[0], p[1], p[2]);
             if (found != end) {
                 void* access = node->FUN_00ff0420();
                 ((Entry*)*found)->FUN_00bff6e0(access);
@@ -2483,7 +2483,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
             buf = (Entry**)EAAllocate(cnt * 4, "Simulator", 0, 0, (void*)0x13ebb38, 0xd1);
 
         void* out;
-        FUN_00829110(&out, begin, dend, buf, 0);
+        UninitCopyRefs_00829110(&out, begin, dend, buf, 0);
         Entry** dstEnd = (Entry**)out;
 
         for (Entry** p = buf; p != dstEnd; ++p) {
@@ -2526,9 +2526,9 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
         void* p1 = rec->FUN_00b8de30();
         int   p2 = ((cSPGameDataUFO*)p1)->AddRef();
         void* p3 = FUN_00c6fe00((void*)(uint32_t)p2);
-        void* p4 = FUN_0102f810(p3);
+        void* p4 = GetSpaceEconomyTuning(p3);
         float f1 = FUN_0102f8c0(p4);
-        void* p5 = FUN_0102f810((void*)2);
+        void* p5 = GetSpaceEconomyTuning((void*)2);
         float f2 = FUN_0102f8c0(p5);
         budget = (uint32_t)(int32_t)((f1 / f2) * (float)(int)accepted);
     } else {
@@ -2715,7 +2715,7 @@ void FUN_00bc1830(void* first, void* mid, void* last, HeapCompare)
 void FUN_00bc1940(void* first, void* last, int depth, HeapCompare compare)
 {
     while ((int)((char*)last - (char*)first) / 0xc > 0x1c && depth > 0) {
-        ResourceKey* pivot = (ResourceKey*)FUN_00bbfbf0(first,
+        ResourceKey* pivot = (ResourceKey*)median_00bbfbf0(first,
             (char*)first + ((int)((char*)last - (char*)first) / 0xc / 2) * 0xc,
             (char*)last - 0xc, compare);
         void* part = FUN_00bbfce0(first, last, *(Record12*)pivot, compare);
@@ -2741,7 +2741,7 @@ void FUN_00bc1a50(void* first, void* last)
         FUN_00bc1940(first, last, n * 2 - 2, compare);
         FUN_00af0d40(scratch);
         if (cnt > 0x1c) {
-            FUN_00bbfa30(first, (char*)first + 0x150);
+            insertion_sort_00bbfa30(first, (char*)first + 0x150);
             FUN_00af0d40(scratch);
             FUN_00bbfb10((char*)first + 0x150, last);
             void* node = 0;                                     // in_stack_00000018
@@ -2753,7 +2753,7 @@ void FUN_00bc1a50(void* first, void* last)
             }
             return;
         }
-        FUN_00bbfa30(first, last);
+        insertion_sort_00bbfa30(first, last);
     }
     void* node = 0;                                             // in_stack_00000018
     while (node != 0) {
@@ -2765,7 +2765,7 @@ void FUN_00bc1a50(void* first, void* last)
 }
 
 // @ 0x00bc1b10
-void __fastcall FUN_00bc1b10(void* thisptr, int, void* community)
+extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community) throw(...)
 {
     void* ctx = FUN_008414c0(community);
     void* mgr = FUN_00b3d420();
@@ -2923,7 +2923,7 @@ void __fastcall FUN_00bc21c0(SoundSlots* self, int)
         if (i != 0) {
             void* h = p->mpHandle;
             if (h != 0) {
-                void* at = EA_Audio_GetSystemAT();
+                void* at = GetSystemAT();
                 if (at != 0) {
                     ((void (__thiscall*)(void*, int))(*(void***)at)[0x38/4])(at, 0x347536b);
                     ((void (__thiscall*)(void*, int, void*))(*(void***)at)[0x40/4])(at, 0x3475385, h);
@@ -2946,14 +2946,14 @@ int __fastcall FUN_00bc2240(SoundSlots* self, int, void* name, float f1, float f
     SoundSlots::Slot* p = &self->mSlots[i];
     do {
         if (p->mpHandle == 0) {
-            void* at = EA_Audio_GetSystemAT();
+            void* at = GetSystemAT();
             void* h;
             if (at != 0)
                 h = ((void* (__thiscall*)(void*))(*(void***)at)[0x20/4])(at);
             else
                 h = 0;
             self->mSlots[i].mpHandle = h;
-            Start3dSoundByName(name, h, f1, f2, f3);
+            Start3dSoundByName_00571f80(name, h, f1, f2, f3);
             return i;
         }
         ++i;
@@ -3200,7 +3200,7 @@ void __thiscall C::update(float dt)
 }
 
 // @ 0x00bc3c20
-void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f)
+extern "C" void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f) throw(...)
 {
     float ax = *(float*)(obj + 4), ay = *(float*)(obj + 8), az = *(float*)(obj + 0xc);
     float bx = *(float*)(obj + 0x10), by = *(float*)(obj + 0x14), bz = *(float*)(obj + 0x18);
@@ -3263,7 +3263,7 @@ void __thiscall Reg::setFlag(int key, uint32_t v)
 }
 
 // @ 0x00bc3ec0
-Elem98* __cdecl FUN_00bc3ec0(Elem98* first, Elem98* last, Elem98* dst)
+extern "C" Elem98* __cdecl FUN_00bc3ec0(Elem98* first, Elem98* last, Elem98* dst) throw(...)
 {
     while (first != last) {
         freeBuf(first->mpBegin);
@@ -3326,7 +3326,7 @@ void __thiscall VecA12::insert(A12* pos, const A12* first, const A12* last, int 
 }
 
 // @ 0x00bc4280
-void __cdecl FUN_00bc4280(Elem98* arr, unsigned n, const Elem98* src)
+extern "C" void __cdecl FUN_00bc4280(Elem98* arr, unsigned n, const Elem98* src) throw(...)
 {    if (n > 0) {
         unsigned i = 0;
         do {
@@ -3345,7 +3345,7 @@ void __cdecl FUN_00bc4280(Elem98* arr, unsigned n, const Elem98* src)
 }
 
 // @ 0x00bc4310
-Elem98* __cdecl FUN_00bc4310(const Elem98* first, const Elem98* last, Elem98* dst)
+extern "C" Elem98* __cdecl FUN_00bc4310(const Elem98* first, const Elem98* last, Elem98* dst) throw(...)
 {
     while (first != last) {
         if (dst) {
@@ -3368,7 +3368,7 @@ struct Elem98CIter {
 };
 
 // @ 0x00bc4370
-Elem98** __cdecl FUN_00bc4370(Elem98** out, Elem98CIter first, Elem98CIter last, Elem98* dst)
+extern "C" Elem98** __cdecl FUN_00bc4370(Elem98** out, Elem98CIter first, Elem98CIter last, Elem98* dst) throw(...)
 {
     *out = dst;
     for (; first != last; ++first) {
@@ -3549,7 +3549,7 @@ void Reg_s00bc_4730::resetEntry(Entry_s00bc_4730* e)
         int soundCount = soundBytes >> 2;
         for (int i = 0; i < soundCount; ++i) {
             void* snd = ((void**)soundBase)[i];
-            void* sys = GetAudioSystem();
+            void* sys = GetSystemAT();
             if (sys) {
                 (*(void (__thiscall**)(void*, int))((*(void***)sys)[0x0e]))(sys, 0x347536b);
                 (*(void (__thiscall**)(void*, int, void*))((*(void***)sys)[0x10]))(sys, 0x3475385, snd);
@@ -3570,7 +3570,7 @@ void Reg_s00bc_4730::resetEntry(Entry_s00bc_4730* e)
                 (*(void (__thiscall**)(void*, int))((*(void***)fx)[3]))(fx, 1);
         }
     }
-    void** r = VectorErasePtr(fxEnd, fxEnd, fxBegin);
+    void** r = CopyPtrs_0042f530(fxEnd, fxEnd, fxBegin);
     for (; r < e->mFx.mpEnd; ++r) {
         if (*r)
             (*(void (__thiscall**)(void*))((*(void***)*r)[1]))(*r);
@@ -3946,7 +3946,7 @@ bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* ou
     int n;
     out->mVec2A.resize_inline(total);
     Vector2_s00bc_5730* vec2;
-    if (GetPropertyAsVector2Array(list.mpObject, 0x04879d5a, &n, &vec2)) {
+    if (GetPropertyAsVector2Array_006a0920(list.mpObject, 0x04879d5a, &n, &vec2)) {
         if (n > total)
             n = total;
         int i;
@@ -4016,7 +4016,7 @@ bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* ou
         out->mVec2B.resize_inline(nPos);
         int nUV;
         Vector2_s00bc_5730* uv;
-        if (GetPropertyAsVector2Array(list.mpObject, 0x0508d626, &nUV, &uv)) {
+        if (GetPropertyAsVector2Array_006a0920(list.mpObject, 0x0508d626, &nUV, &uv)) {
             if (nUV > nPos)
                 nUV = nPos;
             int j;
@@ -5036,7 +5036,7 @@ void __cdecl Grid_Notify(char flag, char* obj, char* rec, unsigned p4, double d5
 }
 
 // @ 0x00bc85b0
-void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* obj)
+extern "C" void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* obj) throw(...)
 {
     bool done = false;
     GridNode* hostNode = (GridNode*)host;
@@ -5101,7 +5101,7 @@ void __fastcall Grid_Shuffle(unsigned n, unsigned char* buf)
 }
 
 // @ 0x00bc86e0
-void __cdecl Grid_ResetEntry(double when, char* p1, char* p2, char* p3, unsigned* out, char* p4)
+extern "C" void __cdecl Grid_ResetEntry(double when, char* p1, char* p2, char* p3, unsigned* out, char* p4) throw(...)
 {
     if (*(int*)p3 != -1) {
         Grid_WalkInsert(p2, when, p4, p1, p3 + 0x10);
@@ -5143,7 +5143,7 @@ bool __thiscall GridMask::FitsMask(unsigned m1, unsigned m2)
 template <class T> inline void SwapRef_s00bc87b0(T& a, T& b) { T t = a; a = b; b = t; }
 
 // @ 0x00bc87b0
-void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, unsigned a4, double a5)
+extern "C" void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, unsigned a4, double a5) throw(...)
 {
     char* h = *(char**)(obj + 0x55);
     if (h != 0) {
@@ -5230,7 +5230,7 @@ bool __cdecl Grid_TryNode(char* self, unsigned a2, double a3, cHierGrid_s00bc_84
 }
 
 // @ 0x00bc8970
-double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid_s00bc_8400* ctx, double a5)
+extern "C" double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid_s00bc_8400* ctx, double a5) throw(...)
 {
     float r = 0.0f;
     if (Grid_TryNode(node, a2, a5, ctx)) {
@@ -5250,7 +5250,7 @@ double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid
 }
 
 // @ 0x00bc8a00
-unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a4)
+extern "C" unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a4) throw(...)
 {
     if (host == 0 || node == 0)
         return 0;
@@ -5431,7 +5431,7 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
 }
 
 // @ 0x00bc8fa0
-bool __cdecl Grid_HasValidIndex(cGridQueue* q)
+extern "C" bool __cdecl Grid_HasValidIndex(cGridQueue* q) throw(...)
 {
     int count = 0;
     unsigned limit = 0;
@@ -6305,7 +6305,7 @@ bool FUN_00bca7a0(void* ser, char* list)
 }
 
 // @ 0x00bca7e0
-bool FUN_00bca7e0(void* a1, void** slot)
+extern "C" bool FUN_00bca7e0(void* a1, void** slot) throw(...)
 {
     void* obj = *slot;
     if (obj != 0) {
@@ -6390,7 +6390,7 @@ u32 cAgentOrderManager::Activate(int tmplIdx, int type, IRefCount_s00bc_a040* p1
 }
 
 // @ 0x00bca960
-bool FUN_00bca960(void* a1, void** slot)
+extern "C" bool FUN_00bca960(void* a1, void** slot) throw(...)
 {
     void* o = 0;
     if (*slot != 0) {
@@ -7129,7 +7129,7 @@ void cAnimalTrap::Update()
         }
     }
 
-    void* propOwner = FUN_00d1e660();
+    void* propOwner = SpeciesArchetypes();
     float radius = GetPropertyFloat(*(void**)(*(uint32_t*)((char*)propOwner + 0x1c) + 0x130),
                                     0xb1112498, g_defaultRadius);
 
@@ -7178,7 +7178,7 @@ void cAnimalTrap::Update()
 // @ 0x00bcc010
 void __thiscall cTribeTool::bcc010()
 {
-    TribeMgr* mgr = (TribeMgr*)FUN_00d1e660();
+    TribeMgr* mgr = (TribeMgr*)SpeciesArchetypes();
     void* svc = mgr->mpNoun->mpProps;
     int selA;
     if (svc == 0 || !((char(__thiscall*)(void*, int, int*))VF(svc, 9))(svc, 0x1070c664, &selA)) {
@@ -7214,7 +7214,7 @@ void __thiscall cTribeTool::bcc010()
 
     int    count = 0;
     cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)SP::NounManager();
-    int*   vec = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    int*   vec = nm->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                        (void*)FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e);
     int*   p   = (int*)vec[1];
     while (p != (int*)vec[2]) {
@@ -7246,7 +7246,7 @@ void __thiscall cTribeTool::bcc010()
 // @ 0x00bcc230
 void __thiscall cTribeTool::bcc230(int elapsed)
 {
-    TribeMgr* mgr = (TribeMgr*)FUN_00d1e660();
+    TribeMgr* mgr = (TribeMgr*)SpeciesArchetypes();
     TribeMgrNoun* noun = mgr->mpNoun;
     int state = mState;
     if (state >= 2) {
@@ -7254,8 +7254,8 @@ void __thiscall cTribeTool::bcc230(int elapsed)
         m110 += elapsed;
         m10c += elapsed;
         void* tool = noun->mpProps;
-        uint32_t p1 = FUN_004e1c30(tool, 0xbbcb85bc, 0x78) * 1000;
-        uint32_t p2 = FUN_004e1c30(noun->mpProps, 0xbe3ce72d, 0x1e) * 1000;
+        uint32_t p1 = GetTutorialToolPrice(tool, 0xbbcb85bc, 0x78) * 1000;
+        uint32_t p2 = GetTutorialToolPrice(noun->mpProps, 0xbe3ce72d, 0x1e) * 1000;
         if (m110 > p1) {
             mState = 4;
             ((cAnimalTrap*)this)->Update();
@@ -7267,7 +7267,7 @@ void __thiscall cTribeTool::bcc230(int elapsed)
     if (mState == 5) {
         m110 += elapsed;
         void* tool = noun->mpProps;
-        if (m110 > (uint32_t)(FUN_004e1c30(tool, 0x42729a8, 5) * 1000))
+        if (m110 > (uint32_t)(GetTutorialToolPrice(tool, 0x42729a8, 5) * 1000))
             ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)this);
     }
 }

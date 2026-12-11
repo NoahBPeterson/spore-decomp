@@ -368,11 +368,11 @@ typedef void* (__thiscall* FnC)(void*, u32);
 typedef char  (__thiscall* FnQC)(void*, u32, u32, void**);
 extern "C" void  __cdecl KillSetiEffects(u32 id, u32 v);        // 0x00435ed0
 void  __cdecl KillSetiEffects(u32 id, void* v);               // 0x00435ed0 (pointer-argument spelling)
-extern "C" void* __cdecl SPUIHelpers_GetImageFromLayout(void* layout, u32 which); // 0x008061c0
+extern "C" void* __cdecl GetImageFromLayout_008061c0(void* layout, u32 which) throw(...); // 0x008061c0
 extern "C" void  __cdecl FUN_008068d0(void* win, void* img, u32 a); // 0x008068d0
 extern "C" char  __cdecl SPUIHelpers_CreateImageFromResource2(void* res, void** out,
                                                               s32 a, s32 b, s32 c); // 0x00806230
-extern "C" char  __cdecl SP_GetPropertyAsString16(void* obj, u32 key, void* out); // 0x006a1400
+extern "C" char  __cdecl GetPropertyAsString16(void* obj, u32 key, void* out) throw(...); // 0x006a1400
 struct Stopwatch {
     void Ctor(int a, int b);      // 0x0093a560
     void SetUnits(int u);         // 0x0093a1a0
@@ -640,7 +640,7 @@ struct cAchievements {
     void AwardAchievement(void); // 0x00676710
 };
 cAchievements* __stdcall FUN_00675250(unsigned int a);   // 0x00675250
-cAchievements* __stdcall FUN_00675250_0(void);           // 0x00675250 (no-arg form)
+extern "C" cAchievements* __stdcall GetController_00675250(void) throw(...);           // 0x00675250 (no-arg form)
 struct RBNode { char pad[0x10]; unsigned int id; };
 void* __cdecl RBTreeIncrement(void* n);   // 0x00921580
 struct MapItr { void* node; };
@@ -680,7 +680,7 @@ struct RbTree57 {
     int     count;      // +0x10 (this+0x14)
 };
 void* __cdecl EAllocNew(int size, const char* file, int flags, int align, void* alloc, int line); // 0x00f473a0
-void  __cdecl RBTreeInsert57(void* node, void* parent, void* root, int side);                    // 0x009216a0
+extern "C" void  __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* root, int side) throw(...);                    // 0x009216a0
 struct Wnd;
 struct cSPUILayout_s00de_5040 {
     void**   mpVtbl;            // +0x00
@@ -1647,7 +1647,7 @@ void  __fastcall FUN_00deb6d0(void* self);             // 0x00deb6d0
 void  __fastcall FUN_00deb770(void* self, void* param); // 0x00deb770  ret 4
 void* __fastcall FUN_00f67d90(void* self);             // 0x00f67d90
 void* __cdecl FUN_00810000_s00de_a870(void* mem);                 // 0x00810000 cConnectionDialog ctor
-void  __cdecl FUN_00807bb0(void* wnd, const void* pRect, int a); // 0x00807bb0 SetWindowImage
+extern "C" void  __cdecl SetWindowImage_00807bb0(void* wnd, const void* pRect, int a) throw(...); // 0x00807bb0 SetWindowImage
 void  __cdecl FUN_004df310(void* self, const void* key); // 0x004df310
 void* __cdecl FUN_0041ea70(void* pProp);               // 0x0041ea70 GetPropertyAsFloat
 struct CbObj;
@@ -2515,7 +2515,7 @@ struct EditorMenuItem {
     int32_t mKind;                       // +0x68
     uint8_t mPad6C[4];
 };
-struct EditorMenuSource {                // FUN_0067cb30 result
+struct EditorMenuSource {                // Pollinator_0067cb30 result
     uint8_t mPad00[0xb4];
     EditorMenuItem* mpItemsB4;           // +0xb4
     EditorMenuItem* mpItemsB8;           // +0xb8
@@ -2533,8 +2533,8 @@ struct cRefObject {                      // refcounted object (+0x40 count, +0x0
     uint8_t mPad08[0x38];
     int32_t mRefCount;                   // +0x40
 };
-void* __cdecl FUN_0067cb30();                                        // 0x0067cb30
-void* __cdecl SetHighlight(void* pBox);                              // 0x0080d710
+extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                                        // 0x0067cb30
+extern "C" void* __cdecl SetHighlight(void* pBox) throw(...);                              // 0x0080d710
 void* __fastcall FUN_0080f730(void* pBox);                           // 0x0080f730
 void* __fastcall FUN_00bbaa60(void* pObject);                        // 0x00bbaa60
 void* __fastcall FUN_00b8d8e0(void* pObject);                        // 0x00b8d8e0
@@ -3605,7 +3605,7 @@ extern "C" void*   __stdcall  FUN_00dd9190_2(void* a, void* b);
 extern "C" void    __fastcall FUN_00ddab00(void* self);
 extern "C" void    __fastcall FUN_00dda090(void* self);
 extern "C" void*   __cdecl    FUN_006b1f90(unsigned id);  // SP_GetSaveArea
-extern "C" void    __cdecl    FUN_006b1d50(void* p, void* r, int c);  // SP_SaveResource
+extern "C" void    __cdecl    SP_SaveResource(void* p, void* r, int c) throw(...);  // SP_SaveResource
 #define PVN(n) virtual void pv##n();
 struct MsgArg {                       // message payload passed to FUN_00df68c0
     uint32_t m00;                     // +0x00
@@ -5866,7 +5866,7 @@ struct cGameInfo_s00df_3be0 {
     uint32_t padac;
     uint32_t mB0;            // +0xb0
     cPanelThing* Unk_de4610();                  // 0x00de4610
-    cGameInfo_s00df_3be0& operator=(const WStr& s);        // 0x0057cb60 (name copy)
+    cGameInfo_s00df_3be0& operator=(const WStr& s);        // 0x0057cb60 (name CopyPtrs_0042f530)
 };
 struct IAT {
     PV8
@@ -6120,7 +6120,7 @@ public:
   bool  Init(const wchar_t* pName, int a, bool b, u32 c);   // 0x812160
 };
 extern "C" void*   __cdecl GetRecorderState_s00df_6db0();                  // 0x435e90
-extern "C" void    __cdecl Pollinator(cWin* w, cRect4* r);      // 0x806d10
+extern "C" void    __cdecl Pollinator_00806d10(cWin* w, cRect4* r) throw(...);      // 0x806d10
 extern "C" cWin*   __cdecl FUN_00de3e00(cWin* w);               // sGetWindowImage
 extern "C" cAudioMgr* __cdecl FUN_00b3d360_s00df_6db0();
 extern "C" u32     __cdecl ColorRGBAToU32(const cColorRGBA* c); // 0x4580c0
@@ -6339,7 +6339,7 @@ struct TypeD {                      // 0x44 bytes
   TypeC    c;        // +0x04
   uint32_t pad3c;    // +0x3c
   uint32_t f40;      // +0x40
-  TypeD* CopyCtor(const TypeD* src);   // element copy (inline TypeC + fields)
+  TypeD* CopyCtor(const TypeD* src);   // element CopyPtrs_0042f530 (inline TypeC + fields)
   void   Dtor();                        // element dtor
 };
 struct TypeA {                      // 0x24 bytes
@@ -6537,8 +6537,8 @@ struct Vec44 {
     void* mOwner;            // +0x14  (0 => self-allocating)
     Vec44& assignFrom(const Vec44& o);           // 0x00dfcb00 (retail: operator=)
 private:
-    // declared, never defined: suppresses the implicit memberwise copy-assign so that
-    // `vec = other` cannot silently copy the three pointers instead of the elements
+    // declared, never defined: suppresses the implicit memberwise CopyPtrs_0042f530-assign so that
+    // `vec = other` cannot silently CopyPtrs_0042f530 the three pointers instead of the elements
     Vec44& operator=(const Vec44& o);
 };
 struct Vec34M {
@@ -6727,7 +6727,7 @@ struct GgeEntry {                      // 0x24-byte element of the +0x0c vector
     void*    mpStrBegin;               // +0x10  wstring buffer (owned)
     void*    mpStrEnd;                 // +0x14
     void*    mpStrCap;                 // +0x18
-    u32      gap1c;                    // +0x1c  (not copied by the 0x24 copy ctor)
+    u32      gap1c;                    // +0x1c  (not copied by the 0x24 CopyPtrs_0042f530 ctor)
     u32      f20;                      // +0x20
     void Dtor();
 };
@@ -6766,7 +6766,7 @@ struct Huge_s00df_c5b0 {
     char  pad188[0x2dc - 0x188];
     Vec44 mVec2dc;           // +0x2dc
     char  pad2f4[0x448 - 0x2f4];
-    void* mSub448;           // +0x448  0x38-byte sub-object (0x00dfb280 copy ctor)
+    void* mSub448;           // +0x448  0x38-byte sub-object (0x00dfb280 CopyPtrs_0042f530 ctor)
     char  pad44c[0x484 - 0x44c];
     float f484, f488, f48c, f490, f494, f498, f49c, f4a0;
     u32   m4a4, m4a8, m4ac, m4b0, m4b4, m4b8, m4bc, m4c0, m4c4;
@@ -8372,7 +8372,7 @@ struct cIEffectsWorld_s00df_8730 {
     virtual void v04();
     virtual bool CreateVisualEffect(uint32_t instanceId, int flags, EffectRef& out);   // 0x08
 };
-EffectRef* copy(EffectRef* first, EffectRef* last, EffectRef* result);   // 0x0042f530
+extern "C" EffectRef* CopyPtrs_0042f530(EffectRef* first, EffectRef* last, EffectRef* result) throw(...);   // 0x0042f530
 template<class T> struct sp_vector_s00df_8730 {
     T* mpBegin;
     T* mpEnd;
@@ -8401,7 +8401,7 @@ template<class T> struct sp_vector_s00df_8730 {
     T* erase(T* position)
     {
         if ((position + 1) < mpEnd)
-            copy(position + 1, mpEnd, position);
+            CopyPtrs_0042f530(position + 1, mpEnd, position);
         --mpEnd;
         mpEnd->~T();
         return position;
@@ -8907,7 +8907,7 @@ extern "C" char g_147d360[];
 extern "C" char g_147da94[];
 extern "C" char g_15a30b4[];
 extern "C" void* __cdecl SP_CheatManager();                      // 0x67de20
-extern "C" char  __cdecl FUN_006bb5e0();
+extern "C" char  __cdecl DefaultVector3() throw(...);
 extern "C" void  __cdecl FUN_0083c800();
 extern "C" void  __cdecl FUN_00f2dde0_();
 extern "C" char  __cdecl FUN_006237d0();
@@ -9150,7 +9150,7 @@ char VecUpdate(void* self, void* prop)
             return 0;
         }
     } else {
-        FUN_006bb5e0();
+        DefaultVector3();
     }
     if (*(float*)((char*)self + 0xc) != v.x ||
         *(float*)((char*)self + 0x10) != v.y ||
@@ -10746,7 +10746,7 @@ void __cdecl FUN_00de3c70(void* pContext, f32* pOutX, f32* pOutY)
 // @ 0x00de3d00
 bool __cdecl FUN_00de3d00(Layout* layout, u32 id, u32 which)
 {
-    void* img = SPUIHelpers_GetImageFromLayout(layout, which);
+    void* img = GetImageFromLayout_008061c0(layout, which);
     if (img != 0) {
         void* win = ((cSPUILayout*)layout)->FindWindowByID(id, 1);
         if (win != 0)
@@ -10822,7 +10822,7 @@ void __cdecl FUN_00de3e40(u32 arg)
         ws.mpBegin = (int)&gEmptyA_1667bac;
         ws.mpEnd = (int)&gEmptyA_1667bac;
         ws.mpCap = (int)&gEmptyB_1667bae;
-        if (SP_GetPropertyAsString16(prop, arg, &ws)) {
+        if (GetPropertyAsString16(prop, arg, &ws)) {
             void* app = SP_AppSystem();
             ((Fn1)(*(void***)app)[0x5c / 4])(app, ws.mpBegin);
         }
@@ -11342,7 +11342,7 @@ int ReadIntPropertyPair(uint32 a1, uint32 a2)
 }
 
 // @ 0x00de4f50
-void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask)
+extern "C" void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask) throw(...)
 {
     tSimVec v = { 0, 0, 0 };
     pObj->Init(&v, 0, 0);
@@ -11411,7 +11411,7 @@ void cGalaxyGameEntryImpl::UpdateLoginButton(char bShowName)
 void cGalaxyGameEntryImpl::ShowSaveDialog(void)
 {
     if (mFlag1f5 == 0) {
-        if (!FUN_00675250_0()->FUN_005c0dd0()) {
+        if (!GetController_00675250()->FUN_005c0dd0()) {
             for (RBNode* n = (RBNode*)mRbTree.root;
                  n != (RBNode*)((char*)this + 0x258);
                  n = (RBNode*)RBTreeIncrement(n)) {
@@ -11569,7 +11569,7 @@ RbIter57 cGalaxyGameEntryImpl::FUN_00de57b0(RbNode57* parent, Key2* key, char fl
     RbNode57* node = (RbNode57*)EAllocNew(0x18, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
     if (&node->key != 0)
         node->key = *key;
-    RBTreeInsert57(node, parent, &mTree4.root, left);
+    RBTreeInsert_009216a0(node, parent, &mTree4.root, left);
     mTree4.count++;
     return RbIter57(node);
 }
@@ -12729,10 +12729,10 @@ void __fastcall FUN_00deb0b0(cGalaxyGameEntryImpl_s00de_a870* self)
         img.c = 0x8a7be0c0;
         EA::UTFWin::IWindow* w1 = ((cSPUILayout*)self->mp14)->FindWindowByID(0x79035d0, 1);
         if (w1 != 0)
-            FUN_00807bb0(w1, &img, -1);
+            SetWindowImage_00807bb0(w1, &img, -1);
         EA::UTFWin::IWindow* w2 = ((cSPUILayout*)self->mp14)->FindWindowByID(0x79035c8, 1);
         if (w2 != 0)
-            FUN_00807bb0(w2, &img, -1);
+            SetWindowImage_00807bb0(w2, &img, -1);
 
         if (self->mb24 == 5)
             FUN_00deac20(self);
@@ -13724,7 +13724,7 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
     MenuTextKey key1 = { 0xa10d844a, 0x510a95b, 0x40464100 };
     void* pFirst = pMenu->AddMenuItem3((uint32_t)&key1, 0, (uint32_t)title.GetText(), false);
 
-    EditorMenuSource* pSource = (EditorMenuSource*)FUN_0067cb30();
+    EditorMenuSource* pSource = (EditorMenuSource*)Pollinator_0067cb30();
     int32_t nItems = (int32_t)(pSource->mpItemsCC - pSource->mpItemsC8);
     if (nItems > 0) {
         for (int32_t i = 0; i < nItems; ++i) {
@@ -13738,7 +13738,7 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
         }
     }
 
-    pSource = (EditorMenuSource*)FUN_0067cb30();
+    pSource = (EditorMenuSource*)Pollinator_0067cb30();
     nItems = (int32_t)(pSource->mpItemsB8 - pSource->mpItemsB4);
     if (nItems > 0) {
         for (int32_t i = 0; i < nItems; ++i) {
@@ -14422,7 +14422,7 @@ void SP::GalaxyUI::FUN_00deede0()
     GridObj* g = this->mpGrid;
     if (g == 0) return;
     // rebuild the grid's display name from the localized id, then (when the generator
-    // handed back a different string object) copy that range over the grid's name
+    // handed back a different string object) CopyPtrs_0042f530 that range over the grid's name
     void* tmp[3];                                      // eastl::wstring temp (begin/end/cap)
     void* gen  = FUN_004010a0(tmp, 0x51aa76bb);
     void* name = ((NameGen*)gen)->GetName();
@@ -16090,7 +16090,7 @@ void FUN_00df5f10()
 }
 
 // @ 0x00df5f50
-float* FUN_00df5f50(float* out, const float* r)
+extern "C" float* FUN_00df5f50(float* out, const float* r) throw(...)
 {
     {
         double lo = r[0];
@@ -16454,7 +16454,7 @@ void WinB::FUN_00df6c40()
     pl->y14(0x80d97fe, &v);
     if ((v.mFlagsW & 4) != 0) ((EA::Variant*)&v)->Destruct(false);
 
-    FUN_006b1d50(pl, FUN_006b1f90(0x11ac192), 0);
+    SP_SaveResource(pl, FUN_006b1f90(0x11ac192), 0);
 
     Stopwatch_s00df_6700* sw = &sw38;
     ((EA::Stopwatch*)sw)->SetUnits(4);
@@ -16524,7 +16524,7 @@ bool cGameUIData::SetUIState(int newState)
     for (u32 i = 0; i < 3; ++i) {
       cWin* c = FindWindowByID(ids[i], 1);
       c->SetVisible(1, 0);
-      Pollinator(c, &R);
+      Pollinator_00806d10(c, &R);
     }
     if (mpInfo->m3c != 0) {
       cWin* c1 = FindWindowByID(0x2e71340, 1);
@@ -18945,7 +18945,7 @@ Sub028& Sub028::operator=(const Sub028& o)
 }
 
 // @ 0x00dfd4e0
-char** placeCopy188(char** cur, char* first, char* last, char* dst)
+extern "C" char** placeCopy188(char** cur, char* first, char* last, char* dst) throw(...)
 {
     *cur = dst;
     for (; first != last; first += 0x188) {
@@ -19503,7 +19503,7 @@ Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
 }
 
 // @ 0x00dfeaa0
-void** UninitCopy238(void** dstp, int* first, int* last, int val)
+extern "C" void** UninitCopy238(void** dstp, int* first, int* last, int val) throw(...)
 {
     char* cur = (char*)*dstp;
     *dstp = (void*)val;
@@ -19761,7 +19761,7 @@ V238* V238::Assign(V238* other)
 }
 
 // @ 0x00dff4e0
-void** UninitCopy27e8(void** dstp, int* first, int* last, int val)
+extern "C" void** UninitCopy27e8(void** dstp, int* first, int* last, int val) throw(...)
 {
     *dstp = (void*)val;
     while (first != last) {

@@ -43,14 +43,14 @@ struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 using EA::ResourceMan::PFRecordInfo;
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memset_pf(void* dst, int val, unsigned n);   // 0x11e073e
 extern "C" void* __cdecl memcpy_pf(void* dst, const void* src, unsigned n); // 0x11e0744
-extern "C" int   __cdecl FindEmbeddedPackageHeader(const wchar_t* path);    // 0x8dd510
+extern "C" int   __cdecl FUN_008dd510(const wchar_t* path) throw(...);    // 0x8dd510
 namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  // 0x1436788
 char g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
@@ -207,7 +207,7 @@ struct HoleSet {
     bool Insert(int pos, int size);  // 0x8dc1a0
     int Alloc(int size);             // 0x8dbf20
 };
-IAlloc* GetDefaultAllocator();                                  // 0x925cb0
+extern "C" IAlloc* GetDefaultAllocatorX() throw(...);                                  // 0x925cb0
 struct DBase {
     void* volatile vt0;                 // +0
     void* volatile vt4;                 // +4
@@ -1314,7 +1314,7 @@ bool EA::ResourceMan::DatabasePackedFile::ReadHeaderRecord()
     mHeader.mnIndexRecordSize = b[11];
     if (VerifyHeaderRecordIntegrity((EA::ResourceMan::PFHeaderRecord *)buf))
         return true;
-    mnFileStartingOffset = FindEmbeddedPackageHeader(mPath.mpBegin);
+    mnFileStartingOffset = FUN_008dd510(mPath.mpBegin);
     if (mnFileStartingOffset == -1) {
         mnFileStartingOffset = 0;
         return false;
@@ -1878,7 +1878,7 @@ RbNode** RecMap::insert(RbNode** out, const PFPair* v, int unused)
 // @ 0x008d9f80
 DatabasePackedFile::DatabasePackedFile(const wchar_t* path, IAlloc* alloc)
 : mbInitialized(false),
-      mpAllocator(alloc ? alloc : GetDefaultAllocator()),
+      mpAllocator(alloc ? alloc : GetDefaultAllocatorX()),
       mnAccessFlags(0),
       mnAutoOpenAccessFlags(0),
       mbEnableReadOnCorruptFiles(false),

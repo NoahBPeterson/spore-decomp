@@ -8,9 +8,9 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <stdio.h>
 #include <intrin.h>
 #include <stdlib.h>
-void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 
 // ---- items of slice s00a4c300 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -228,7 +228,7 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, int a1);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* pd_new(t_class* c);
+extern "C" void* pd_new(t_class* c) throw(...);
 }
 }
 }
@@ -276,7 +276,7 @@ void openpanel_bang(void* x);     // 0xa4c2c0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void panel_symbol(void* x, void* s);   // 0xa5a140 (shared symbol method)
+extern "C" void receive_symbol(void* x, void* s) throw(...);   // 0xa5a140 (shared symbol method)
 }
 }
 }
@@ -446,7 +446,7 @@ void stub_gfxstub(void* x)
 {
     void* ce = *(void**)((char*)x + 0x10);
     void* arg = *(void**)((char*)x + 0x0c);
-    sys_vgui((unsigned int)(uint32_t)(size_t)x, (unsigned int)(uint32_t)(size_t)arg, (unsigned int)(uint32_t)(size_t)ce);
+    sys_vgui_00a671b0((unsigned int)(uint32_t)(size_t)x, (unsigned int)(uint32_t)(size_t)arg, (unsigned int)(uint32_t)(size_t)ce);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -465,7 +465,7 @@ void stub_vgui(void* x)
 {
     unsigned int a = *(unsigned int*)((char*)x + 0x2c);
     unsigned int b = *(unsigned int*)((char*)x + 0x28);
-    sys_vgui((unsigned int)(uint32_t)(size_t)x, b, a);
+    sys_vgui_00a671b0((unsigned int)(uint32_t)(size_t)x, b, a);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -479,7 +479,7 @@ bool openpanel_setup()
     bool ok = true;
     ok &= spOpenpanelClass != 0;
     ok &= class_addbang(spOpenpanelClass, (void*)openpanel_bang);
-    ok &= class_addsymbol(spOpenpanelClass, (void*)panel_symbol);
+    ok &= class_addsymbol(spOpenpanelClass, (void*)receive_symbol);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -521,7 +521,7 @@ bool savepanel_setup()
     bool ok = true;
     ok &= spSavepanelClass != 0;
     ok &= class_addbang(spSavepanelClass, (void*)savepanel_bang);
-    ok &= class_addsymbol(spSavepanelClass, (void*)panel_symbol);
+    ok &= class_addsymbol(spSavepanelClass, (void*)receive_symbol);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd

@@ -61,9 +61,9 @@ struct cCommunityEditor_s00d0_91c0 {  // defined in SPGonzago/SPCommunityEditor.
 };
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
-void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float) throw(...);  // 0x00571f80
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
-void AudioSetListener3(int, float, float, float);  // 0x009fbc50
+extern "C" void AudioSetListener3(int, float, float, float) throw(...);  // 0x009fbc50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -476,10 +476,10 @@ namespace EditorUtils {
 }
 }
 namespace SP {
-void AttachSelectionEffect(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag);  // 0x01043860
+extern "C" void FUN_01043860(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag) throw(...);  // 0x01043860
 }
 namespace SP {
-void AttachRolloverEffect(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag);   // 0x01043A50
+extern "C" void FUN_01043a50(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag) throw(...);   // 0x01043A50
 }
 namespace SP {
 class cSPTimer_s00e9_56f0 { public:
@@ -786,7 +786,7 @@ public:
 };
 }
 namespace SP {
-cCivModeStrategy* CivModeStrategy();                   // 0x00CF74C0
+extern "C" cCivModeStrategy* CivModeStrategy() throw(...);                   // 0x00CF74C0
 }
 namespace SP {
 class cGameTimeManager { public: char _pad[0x48]; uint8_t mPauseFlags; };
@@ -895,7 +895,7 @@ virtual void _v50();
 }
 namespace EA {
 namespace Audio {
- SP::IAudioSystem* GetSystemAT();   // 0x00A206F0
+ extern "C" SP::IAudioSystem* GetSystemAT() throw(...);   // 0x00A206F0
 }
 }
 namespace EA {
@@ -1426,8 +1426,8 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     }
 
     if (isSpace) {
-        AttachSelectionEffect(mpObject, mSelectionEffect, 0);
-        AttachRolloverEffect(mpObject, mRolloverEffect, 0);
+        FUN_01043860(mpObject, mSelectionEffect, 0);
+        FUN_01043a50(mpObject, mRolloverEffect, 0);
     }
 
     if (gShowDebugVehicleEffect && !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x2b255e5)) {
@@ -1774,7 +1774,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         uint32_t handle = audio ? audio->NewSoundHandle() : 0;
         mSoundHandle = handle;
         mSoundName = soundName;
-        Start3dSoundByName(soundName, handle, position.x, position.y, position.z);
+        Start3dSoundByName_00571f80(soundName, handle, position.x, position.y, position.z);
         RecordEvent4(mSoundHandle, 0x71bc3009, 1.0f / vehicle->GetSoundPitch(), 1);
     }
     if (mSoundHandle) {

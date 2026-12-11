@@ -19,7 +19,7 @@ namespace SP { struct cMeshData; }
 void FUN_00728020(SP::cMeshData*, float, int, void*);  // 0x00728020
 struct IResProv;
 struct Key3;
-char FUN_006b4b60(void*, void*, IResProv*, Key3*);  // 0x006b4b60
+extern "C" char FUN_006b4b60(void*, void*, IResProv*, Key3*) throw(...);  // 0x006b4b60
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 
@@ -29,7 +29,7 @@ extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 // ---- items of slice s007553c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 char FUN_007559a0(int, int, char);
-int FUN_006df700(int, int, int);
+extern "C" int CopyRefPtr(int, int, int) throw(...);
 void __stdcall FUN_0059c410(int, int);
 void FUN_00700670(void*, void*, void*);
 void FUN_00d018d0(void*, void*, void*);
@@ -65,7 +65,7 @@ static inline void RefReleaseCore(void* o) {
   }
 }
 static inline void ClearRefVec(void** pBegin, void** pEnd) {
-  void* r = (void*)FUN_006df700((int)*pEnd, (int)*pEnd, (int)*pBegin);
+  void* r = (void*)CopyRefPtr((int)*pEnd, (int)*pEnd, (int)*pBegin);
   FUN_0059c410((int)r, (int)*pEnd);
   *pEnd = *pBegin;
 }
@@ -126,7 +126,7 @@ void  FUN_007389c0(void* p, int a);
 void  FUN_00738900(void* p);
 char  FUN_00732360(void* p);
 void  FUN_00733f20(void* p);
-void  FUN_007345c0(void* p);
+extern "C" void  FUN_007345c0(void* p) throw(...);
 void  FUN_00755d20();
 void  FUN_00755d30();
 bool  FUN_00753fb0(cJob& job, void* data);
@@ -439,7 +439,7 @@ bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
 }
 
 // @ 0x00756790
-bool FUN_00756790(cJobRef* out, void* b, int c, void* d)
+extern "C" bool FUN_00756790(cJobRef* out, void* b, int c, void* d) throw(...)
 {
   CB24* obj = new ("Graphics", 0, 0, 0, 0) CB24();
   CB24Ref ref(obj);
@@ -448,7 +448,7 @@ bool FUN_00756790(cJobRef* out, void* b, int c, void* d)
 }
 
 // @ 0x00756860
-bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src)
+extern "C" bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src) throw(...)
 {
   int idx = SP::FindEltArrayIndex(src, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
   if (idx < 0) return false;

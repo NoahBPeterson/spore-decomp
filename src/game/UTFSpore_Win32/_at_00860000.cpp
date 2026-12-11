@@ -126,7 +126,7 @@ extern "C" int  FUN_00865950(struct jpeg_decompress_struct_s0086_5150*, int*, in
 void FUN_00865150(struct jpeg_decompress_struct_s0086_5150*, u8**, u8**, int);
 static __declspec(noinline) void FUN_00865300(struct jpeg_decompress_struct_s0086_5150*);
 void FUN_00865340(struct jpeg_decompress_struct_s0086_5150*);
-void FUN_00865450(struct jpeg_decompress_struct_s0086_5150*);
+extern "C" void FUN_00865450(struct jpeg_decompress_struct_s0086_5150*) throw(...);
 void FUN_008654f0(struct jpeg_decompress_struct_s0086_5150*, u8**, u8**, int);
 void FUN_00865570(struct jpeg_decompress_struct_s0086_5150*, int*);
 void FUN_00865ad0(int*, struct jpeg_decompress_struct_s0086_5150*, int);
@@ -186,7 +186,7 @@ void FUN_008664e0(Obj* self);
 void FUN_00866580(Obj* self);
 void FUN_008665b0(Obj* self, int param_2);
 void FUN_008666e0(Obj* self);
-void FUN_00866700(Obj* self);
+extern "C" void FUN_00866700(Obj* self) throw(...);
 // ---- items of slice s00866220 end
 
 // ---- items of slice s0086d090 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -324,7 +324,7 @@ struct png_struct_def {
     png_byte unknown_chunk[0x14];    // +0x26c..+0x27f (png_unknown_chunk)
 };
 typedef void (*png_free_ptr)(png_structp, png_voidp);
-void png_destroy_struct_2(png_voidp struct_ptr, png_free_ptr free_fn, png_voidp mem_ptr);
+extern "C" void png_destroy_struct_2(png_voidp struct_ptr, png_free_ptr free_fn, png_voidp mem_ptr) throw(...);
 // ---- items of slice s0086d090 end
 
 // @ 0x00864930
@@ -664,7 +664,7 @@ static __declspec(noinline) void FUN_00865300(struct jpeg_decompress_struct_s008
 }
 
 // @ 0x00865450
-void FUN_00865450(struct jpeg_decompress_struct_s0086_5150* cinfo)
+extern "C" void FUN_00865450(struct jpeg_decompress_struct_s0086_5150* cinfo) throw(...)
 {
     struct cquantize_s_s0086_5150* cq =
         (struct cquantize_s_s0086_5150*)(*cinfo->mem->alloc_small)(cinfo, 1, 0x58);
@@ -1287,7 +1287,7 @@ void FUN_008666e0(Obj* self)
 }
 
 // @ 0x00866700
-void FUN_00866700(Obj* self)
+extern "C" void FUN_00866700(Obj* self) throw(...)
 {
     Ctx* c;
     int iVar3;
@@ -1399,7 +1399,7 @@ uint32_t crc32_little(uint32_t crc, const uint8_t* buf, uint32_t len)
 }
 
 // @ 0x0086d710
-void png_destroy_struct_2(png_voidp struct_ptr, png_free_ptr free_fn, png_voidp mem_ptr)
+extern "C" void png_destroy_struct_2(png_voidp struct_ptr, png_free_ptr free_fn, png_voidp mem_ptr) throw(...)
 {
    if (struct_ptr != 0)
    {

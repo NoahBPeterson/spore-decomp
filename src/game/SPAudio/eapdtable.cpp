@@ -11,7 +11,7 @@ namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* floa
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 bool __cdecl fx_register_sequence();  // 0x00a62410 (stays in the slice: not this object's)
@@ -43,7 +43,7 @@ bool  __cdecl FUN_00a48a30(void* cls, void* method, uint32 a, uint32 b,
                              uint32 c);                            // 0x00a48a30
 extern "C" void FUN_00a57730();   // 0x00a57730 CollSetKey
 void  __cdecl FUN_00a49d30(void* obj, uint32 b, uint32 c);           // 0x00a49d30
-void  __cdecl FUN_00a49e40(uint32 a, uint32 b, uint32 c, int n, void* arr); // 0x00a49e40
+extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr) throw(...); // 0x00a49e40
 void  __cdecl FUN_00a48100(void* tbl, uint32 a, uint32 b, uint32 c, uint32 d); // 0x00a48100
 void  __cdecl FUN_00a487f0(const char* fmt, ...);                                 // 0x00a487f0
 void* __cdecl FUN_00a671f0(uint32 a, uint32 b, uint32 c);                   // 0x00a671f0
@@ -101,7 +101,7 @@ void __cdecl fx_dump(FXTableBase* self)
     void* tbl = FUN_00a671f0(self->nameA, self->nameB, (uint32)g_fxCmptMeta_167583c);
     if (tbl == 0)
         return;
-    FUN_00a49e40(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
+    outlet_list(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
                   *(int*)((char*)tbl + 0x30), *(void**)((char*)tbl + 0x38));
 }
 

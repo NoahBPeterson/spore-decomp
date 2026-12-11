@@ -28,7 +28,7 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 struct Spatial;
-void __fastcall F8a420(Spatial*);  // 0x00c8a420
+extern "C" void __fastcall F8a420(Spatial*) throw(...);  // 0x00c8a420
 
 // ---- items of slice s00d1cdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gEmptyStr16[];      // 0x01667bac  shared eastl empty string

@@ -66,7 +66,7 @@ using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Text { bool GetToken(char*, char*, char, char**, char**, char**); } }  // 0x0093d110
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
@@ -3150,7 +3150,7 @@ struct RcPtr {                                              // AutoRefCount<T>
         return *this;
     }
 };
-RcPtr* CopyBackwardRc(RcPtr* first, RcPtr* last, RcPtr* destEnd);     // 0x00ac97a0 (cdecl)
+extern "C" RcPtr* FUN_00ac97a0(RcPtr* first, RcPtr* last, RcPtr* destEnd) throw(...);     // 0x00ac97a0 (cdecl)
 void* memcpy_11e0744(void* dst, const void* src, size_t n);           // 0x011e0744 (memcpy)
 struct RcVector {
     RcPtr* mpBegin;
@@ -3170,7 +3170,7 @@ struct Rec12Vector {
 };
 struct Rec24 { uint32_t d[6]; };
 Rec24* CopyBackwardRec24(Rec24* first, Rec24* last, Rec24* destEnd);   // 0x00cc8b50 (cdecl)
-Rec24* RelocateRec24(Rec24* first, Rec24* last, Rec24* dest);          // 0x00720200 (cdecl)
+extern "C" Rec24* Obj15_20200(Rec24* first, Rec24* last, Rec24* dest) throw(...);          // 0x00720200 (cdecl)
 struct Rec24Vector {
     Rec24* mpBegin;
     Rec24* mpEnd;
@@ -4978,7 +4978,7 @@ bool __stdcall MakeSound(Sound2** out)
 }
 
 // @ 0x00a20df0
-bool Less1(SoundOrd* s, bool flag, OrdInfo* info)
+extern "C" bool Less1(SoundOrd* s, bool flag, OrdInfo* info) throw(...)
 {
     if (s->Flag(-1, 0) && !flag)
         return true;
@@ -6305,7 +6305,7 @@ struct E20_a24750_It {
 };
 
 // @ 0x00a24750
-E20_a24750_It E20_a24750_UninitCopy(E20_a24750_It first, E20_a24750_It last, E20_a24750_It dest)
+extern "C" E20_a24750_It E20_a24750_UninitCopy(E20_a24750_It first, E20_a24750_It last, E20_a24750_It dest) throw(...)
 {
     E20_a24750_It result(dest);
     for (; first != last; ++first, ++result)
@@ -7445,7 +7445,7 @@ void RcVector::DoInsertValue(RcPtr* pos, const RcPtr* value)
         const RcPtr* pv = value;
         if (pv >= pos && pv < mpEnd) ++pv;
         ::new (mpEnd) RcPtr(*(mpEnd - 1));
-        CopyBackwardRc(pos, mpEnd - 1, mpEnd);
+        FUN_00ac97a0(pos, mpEnd - 1, mpEnd);
         *pos = *pv;
         ++mpEnd;
     } else {
@@ -7509,11 +7509,11 @@ void Rec24Vector::DoInsertValue(Rec24* pos, const Rec24* value)
         size_t nNew = nPrev ? nPrev * 2 : 1;
         Rec24* pNew = nNew ? (Rec24*)operator new[](nNew * sizeof(Rec24), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
         Rec24* oldBegin = mpBegin;
-        Rec24* pNewEnd = RelocateRec24(oldBegin, pos, pNew);
+        Rec24* pNewEnd = Obj15_20200(oldBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
         Rec24* oldEnd = mpEnd;
         Rec24* pNext = pNewEnd + 1;
-        pNewEnd = RelocateRec24(pos, oldEnd, pNext);
+        pNewEnd = Obj15_20200(pos, oldEnd, pNext);
         if (mpBegin && mpBegin != mpFixed) operator delete(mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;

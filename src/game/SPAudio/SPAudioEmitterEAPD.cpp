@@ -29,9 +29,9 @@ typedef unsigned int   u32;
 struct AudioSystem;    // EA::Audio::System (vtable)
 struct EapdSystem;     // EA::Audio::Eapd::ISystem
 struct SASystem;       // SP::Audio::cSystem
-AudioSystem* GetSystemAT();                 // 0x00a206f0
-EapdSystem*  EapdGetSingletonPtr();         // 0x00a67c60
-SASystem*    SPGetSystem();                 // 0x00a421f0
+extern "C" AudioSystem* GetSystemAT() throw(...);                 // 0x00a206f0
+extern "C" EapdSystem*  EapdGetSingletonPtr() throw(...);         // 0x00a67c60
+extern "C" SASystem*    SPGetSystem() throw(...);                 // 0x00a421f0
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
 struct SoundEffect {
     void* vtbl0;      // +0x00

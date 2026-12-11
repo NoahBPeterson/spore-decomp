@@ -373,19 +373,19 @@ struct ProfileNodeTable {
 extern ProfileNodeTable gNodeTable;                                           // 0x0152d69c
 
 // @ 0x00692720
-void IO_Fwd_A(void* a, void* b, void* c)
+extern "C" void IO_Fwd_A(void* a, void* b, void* c) throw(...)
 { EA::IO::ReadUint16((EA::IO::IStream*)((EA::IO::IStream*)a), (unsigned short*)b, 1, (int)c); }
 
 // @ 0x00692740
-void IO_ReadInt32(void* a, void* b, void* c)
+extern "C" void IO_ReadInt32(void* a, void* b, void* c) throw(...)
 { EA_IO_ReadInt32(a, b, 1, (int)c); }
 
 // @ 0x00692760
-void IO_Fwd_B(void* a, void* b, void* c)
+extern "C" void IO_Fwd_B(void* a, void* b, void* c) throw(...)
 { EA_IO_ReadUint64(a, b, (void*)1, c); }
 
 // @ 0x00692780
-void IO_WriteValue(void* a, int value)
+extern "C" void IO_WriteValue(void* a, int value) throw(...)
 { EA::IO::StreamWrite((EA::IO::IStream*)a, &value, 1); }
 
 // @ 0x006927a0
@@ -393,11 +393,11 @@ void IO_WriteUint16(void* a, unsigned short b, void* c)
 { EA::IO::WriteUint16((EA::IO::IStream*)a, (unsigned short const*)&b, 1, (int)c); }
 
 // @ 0x006927c0
-void IO_WriteUint32(void* a, unsigned int b, void* c)
+extern "C" void IO_WriteUint32_006927c0(void* a, unsigned int b, void* c) throw(...)
 { EA_IO_WriteUint32(a, &b, 1, (int)c); }
 
 // @ 0x006927e0
-void IO_Fwd_C(void* a, void* b, void* c, void* d)
+extern "C" void IO_Fwd_C(void* a, void* b, void* c, void* d) throw(...)
 { EA_IO_WriteUint64(a, &b, (void*)1, d); }
 
 // @ 0x00692880
@@ -494,7 +494,7 @@ void* Info_AddOffset(SP::cDataSerializerGeneric* pSerializer)
 }
 
 // @ 0x00692cb0
-void SortRecords_A(void* first, void* last)
+extern "C" void SortRecords_A(void* first, void* last) throw(...)
 {
   SortRec* f = (SortRec*)first;
   SortRec* l = (SortRec*)last;
@@ -514,7 +514,7 @@ void SortRecords_A(void* first, void* last)
 }
 
 // @ 0x00692d20
-void SortRecords_B(SortRec* first, SortRec* last)
+extern "C" void SortRecords_B(SortRec* first, SortRec* last) throw(...)
 {
   struct Cmp {
     static inline bool Less(const SortRec& a, const SortRec& b) {
@@ -533,7 +533,7 @@ void SortRecords_B(SortRec* first, SortRec* last)
 }
 
 // @ 0x00692d90
-void SortRecords_C(SortRec* base, int top, int hole, SortRec value)
+extern "C" void SortRecords_C(SortRec* base, int top, int hole, SortRec value) throw(...)
 {
   int parent = (hole - 1) >> 1;
   while (hole > top && base[parent].f[1] < value.f[1]) {
@@ -628,7 +628,7 @@ void ClearBuffer(eastl::string8& dest, void*)
 }
 
 // @ 0x00692fd0
-void ParseInt64(eastl::string8& source, void* pData)
+extern "C" void ParseInt64_00692fd0(eastl::string8& source, void* pData) throw(...)
 {
   const char* s = source.c_str();
   *static_cast<long long*>(pData) = ParseInt64Str(s, 0, 10);
@@ -668,7 +668,7 @@ void ParseFloat(eastl::string8& source, void* pData)
 }
 
 // @ 0x006930d0
-void ParseVector2(eastl::string8& source, void* pData)
+extern "C" void ParseVector2_006930d0(eastl::string8& source, void* pData) throw(...)
 { float* out = static_cast<float*>(pData); sscanf(source.c_str(), "%f,%f", out, out + 1); }
 
 // @ 0x006930f0
@@ -1167,7 +1167,7 @@ extern "C" void CopyNarrowStringBuf(NarrowStringBuf* dst, NarrowStringBuf* src)
 }
 
 // @ 0x00694c10
-void AssignVariantString8(StrBuf* dst, void* v)
+extern "C" void AssignVariantString8(StrBuf* dst, void* v) throw(...)
 {
   StrBuf tmp = EA_ConvertToString8(v);
   if (&tmp != dst) dst->assign(tmp.begin, tmp.end);

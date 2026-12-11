@@ -365,7 +365,7 @@ class cSPDramaManager {
 public:
     int   GetState();                                         // 0x00d516a0
 };
-cSPDramaManager* GetDramaManager();                           // 0x00d51660
+extern "C" cSPDramaManager* DramaManagerInstance() throw(...);                           // 0x00d51660
 Vec3* RandomDirection3(Vec3* out);                            // 0x00b7e560
 bool  Vector3_NotEqual(const Vec3* a, const Vec3* b);         // 0x0041dd30
 cSpatialObject_s00dc_2720* CastCreature(void* noun);                     // 0x00ae66f0
@@ -458,7 +458,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
         return true;
 
     // ---- read the tuning block ------------------------------------------
-    cSPDramaManager* drama = GetDramaManager();
+    cSPDramaManager* drama = DramaManagerInstance();
     bool bLowState = drama->GetState() <= 0;
     void* tuning = ((SP::cSPDramaManager_s00d4_bc60*)drama)->GetActiveEventTuning(2);
 

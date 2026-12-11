@@ -21,12 +21,12 @@ extern "C" char g_1400ea4[];
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
-void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 struct PropertyHolder;
-int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int) throw(...);  // 0x004e1c30
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP { class cSPUIAssetBrowser; }
@@ -168,7 +168,7 @@ void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload)
   if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, 0);
   if (self->mWinRoot) {
     ((FnV1p)((VObj*)self->mWinRoot)->vt[0x104 / 4])(self->mWinRoot, self);   // IWindow::AddWinProc(self)
-    SetWindowAreaToParent((UIWindowInterface*)self->mWinRoot);
+    SetWindowAreaToParent_00806bf0((UIWindowInterface*)self->mWinRoot);
   }
 }
 

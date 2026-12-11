@@ -11,7 +11,7 @@ extern "C" char g_1442170[];
 extern "C" char g_1442188[];
 extern "C" char g_14421ac[];
 extern "C" char g_14421c8[];
-extern "C" void* FUN_009512c0(void);                        // 0x9512c0
+extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
 extern "C" void FUN_00951330(void* p);   // 0x951330 operator delete (cdecl)
 #include <math.h>
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -25,7 +25,7 @@ extern "C" char g_1442170[];
 extern "C" char g_1442188[];
 extern "C" char g_14421ac[];
 extern "C" char g_14421c8[];
-extern "C" void* FUN_009512c0(void);                        // 0x9512c0
+extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
 struct ExtBase {
     void ctor963db0();      // 0x963db0
     void dtor980420();      // 0x980420 Navigator::~Navigator
@@ -70,7 +70,7 @@ void* __stdcall BasicFactory_ExplicitNavigator_CreateInstance(int unused, int al
 {
     (void)unused;
     if (alloc == 0)
-        alloc = (int)FUN_009512c0();
+        alloc = (int)GetDefaultAllocator_009512c0();
     void* p = AllocAligned(0x20, 4, (char const*)("UTFWin/EA::UTFWinControls::ExplicitNavigator"), (EA::Allocator::ICoreAllocator*)alloc);
     if (p) {
         ((ExtBase*)p)->ctor980430();

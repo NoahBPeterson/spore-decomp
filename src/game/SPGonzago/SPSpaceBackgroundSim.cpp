@@ -46,7 +46,7 @@ void  FUN_00ad92d0();
     void  FUN_0140efa0();
 };
 struct Obj;
-Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self);  // 0x00c31730 cEmpire::GetHomePlanet
+extern "C" Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self) throw(...);  // 0x00c31730 cEmpire::GetHomePlanet
 static inline Ext* E(void* p) { return (Ext*)p; }
 static inline void** VTP(void* o) { return *(void***)o; }
 // ---- items of slice s01020e80 end
@@ -179,19 +179,19 @@ void FUN_00572810();
 void FUN_0057cde0();
 void FUN_00675ca0();
 void FUN_00ac8050();
-void FUN_00ac88f0();
+extern "C" void FUN_00ac88f0() throw(...);
 void FUN_00acbb80();
-void FUN_00b6f550();
-void FUN_00b6f860();
-void FUN_00bca960();
+extern "C" void FUN_00b6f550() throw(...);
+extern "C" void FUN_00b6f860() throw(...);
+extern "C" void FUN_00bca960() throw(...);
 void FUN_00bd1780();
-void FUN_00bdd350();
+extern "C" void FUN_00bdd350() throw(...);
 struct IStreamWrite; struct SpatialObjectVector;
-void __cdecl WriteSTLSequenceT(IStreamWrite* stream, SpatialObjectVector* objects);  // 0x00c43790
-void FUN_00c6c390();
+extern "C" void __cdecl WriteSTLSequenceT_00c43790(IStreamWrite* stream, SpatialObjectVector* objects) throw(...);  // 0x00c43790
+extern "C" void FUN_00c6c390() throw(...);
 void FUN_00c86560();
 class cSpaceInventoryItem;
-bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem);  // 0x00c87090
+extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
 void FUN_010213f0();
 void FUN_00c3b930();
 void FUN_01021b70();
@@ -257,7 +257,7 @@ struct PlanetRef {
 };
 
 // @ 0x01021180
-int* FUN_01021180(int* a, int* b, int* c, int (*cmp)(int, int))
+extern "C" int* FUN_01021180(int* a, int* b, int* c, int (*cmp)(int, int)) throw(...)
 {    if (cmp(*a, *b) != 0) {
         int vc1 = *c;
         int vb1 = *b;
@@ -298,7 +298,7 @@ void SP::cSPLivingUniverse::PostUpdateTick(unsigned int nTick, unsigned int nDel
 }
 
 // @ 0x01021240
-int FUN_01021240()
+extern "C" int FUN_01021240() throw(...)
 {
     int* p = *(int**)((char*)DAT_016dda8c + 8);
     if (p) return *(int*)((char*)p + 0x48);
@@ -567,7 +567,7 @@ void ShutdownBackgroundSimulator()
 }
 
 // @ 0x01022510
-void SortPlanetsByDistance(cPlanetRange* pRange)
+extern "C" void SortPlanetsByDistance(cPlanetRange* pRange) throw(...)
 {
     SwapPlanetsByDistance(pRange->mpBegin, pRange->mpEnd, ComparePlanetsByDistance);
 }
@@ -676,7 +676,7 @@ void PropTableInit_1150()
     d.name = "mPlayerColonies"; d.hash = 0x4f3cd9bu;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c86560;
-    d.f28 = (void*)&WriteSTLSequenceT; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&WriteSTLSequenceT_00c43790; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f860;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x20u;

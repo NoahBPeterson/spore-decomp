@@ -53,7 +53,7 @@ struct PlanetModelOps {
 };
 struct GameTimeOps {
 };
-void* __cdecl FUN_00fd9c60();                                       // 0x00fd9c60
+extern "C" void* __cdecl AppModeSpace() throw(...);                                       // 0x00fd9c60
 void* __cdecl FUN_01021300();                                       // 0x01021300
 struct EmpireOps {
     V3 GetColor();  // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)
@@ -246,8 +246,8 @@ void cSpatialObjectView::Update_90e00(int a, int b)
 
     float xmm1 = f3c;
     if (m->mbField65d != 0) {
-        float ax = ((float*)FUN_00fd9c60())[0x138 / 4];
-        float ay = ((float*)FUN_00fd9c60())[0x13c / 4];
+        float ax = ((float*)AppModeSpace())[0x138 / 4];
+        float ay = ((float*)AppModeSpace())[0x13c / 4];
         if (m->mField644 > g_thr)
             ay = m->mField644;
 

@@ -66,8 +66,8 @@ struct cGraphicsResourceFactory_s0076_89a0 {  // defined in SPEngine/_at_0076000
     bool WriteResourceGameModel(Model*, Stream*);  // 0x007689a0
 }; }
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
-void* FUN_00761650(int);  // 0x00761650
-void* CreateMesh(int);  // 0x00761840
+extern "C" void* FUN_00761650(int) throw(...);  // 0x00761650
+extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 bool SetCachingType(int, void*);  // 0x006ac040
 int tableLookup(unsigned short);  // 0x00778050
@@ -99,7 +99,7 @@ using rw::graphics::Raster;
 // External retail globals & functions
 // ============================================================================
 
-extern "C" void FUN_00762f10();
+extern "C" void ReleaseViaSlot8() throw(...);
 extern "C" void FUN_007632f0();
 extern "C" void FUN_00763cb0();
 extern "C" void FUN_00763df0();
@@ -130,7 +130,7 @@ void __cdecl operator_delete_(void* p);                                         
 void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, const char* g, int line); // 0x00f473a0
 void* __cdecl EA_New_s0076_2d70(uint32_t size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
-bool __cdecl ReadTripletG(IStream* stream, void* dst, int n);                        // 0x00692740
+extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n) throw(...);                        // 0x00692740
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
 void* __cdecl GetGlobal67de80();                                                  // 0x0067de80
 void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
@@ -138,7 +138,7 @@ void __cdecl RemoveRegistrationCallback(int id, void* cb);                      
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
 void* __fastcall F_68c140(const void* key8);                                      // 0x0068c140
 void __fastcall F_68c1b0(const void* key8, unsigned __int64 val);                 // 0x0068c1b0
-void __cdecl F_87cde0(void* stream);
+extern "C" void __cdecl Stream_CtorA(void* stream) throw(...);
 bool __cdecl F_87ce00(void* stream, const char* name);
 bool __cdecl F_87d0b0(void* stream, void* a, void* b);
 void* __cdecl F_87ced0(void* stream, int flags);
@@ -155,10 +155,10 @@ void __cdecl F_11e2690(void* scope);
 void* __cdecl F_11e0744(void* dst, void* src, int n);
 int __cdecl FUN_011f06c0(void* a, void* b);
 void* __cdecl memcpy_t(void* dst, const void* src, uint32_t n);
-void __cdecl sub_6c20b0(void* p);
-void __cdecl sub_6c2060(void* p, int a, int b);
-void __cdecl sub_6c20e0(void* p);
-void __cdecl sub_6ac0a0(int a, void* b);
+extern "C" void __cdecl DestroyRenderObjects(void* p) throw(...);
+extern "C" void __cdecl CreateRenderObjects(void* p, int a, int b) throw(...);
+extern "C" void __cdecl DestroySomeRenderObjects(void* p) throw(...);
+extern "C" void __cdecl FUN_006ac0a0(int a, void* b) throw(...);
 void __cdecl sub_11eff60(void* p);
 void __cdecl cLocalLightInfo_dtor(void* alloc, void* obj);
 char* __cdecl BigMoveBack(char* dst, char* first, char* last, char* src);
@@ -1341,7 +1341,7 @@ void __cdecl DestroyVertexBufferEntry(void* p)
 }
 
 // @ 0x00762a30
-void __cdecl DestroyIndexBufferEntry(void* p)
+extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...)
 {
     unsigned int key = (unsigned int)p;
     g_map1539010.erase(&key);
@@ -1350,7 +1350,7 @@ void __cdecl DestroyIndexBufferEntry(void* p)
 }
 
 // @ 0x00762b70
-void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
+extern "C" void* __cdecl FUN_00762b70(int a, int b, int c, void* out) throw(...)
 {
     int desc[8];
     FUN_011f51d0(desc, a, b, c);
@@ -1369,7 +1369,7 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
 }
 
 // @ 0x00762c60
-void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
+extern "C" void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out) throw(...)
 {
     int desc[8];
     FUN_011f51d0(desc, a, b, c, d, e);
@@ -1463,7 +1463,7 @@ int __fastcall ReleaseResourceDeferred(void* self)
             HandleMap* map = (HandleMap*)GetGlobal67de80();
             int key[2];
             key[0] = (int)p;
-            key[1] = (int)FUN_00762f10;
+            key[1] = (int)ReleaseViaSlot8;
             map->Append(key);
         } else if (p != 0) {
             ((IObj*)p)->s2(1);
@@ -1600,7 +1600,7 @@ EhHolder::~EhHolder()
 bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadState* s, const char* name, void* unused)
 {
     StreamObj stream;
-    F_87cde0(&stream);
+    Stream_CtorA(&stream);
     if (!F_87ce00(&stream, name)) {
         F_87d070(&stream);
         return false;
@@ -2205,7 +2205,7 @@ void AsyncLoader::WrapDf0(int)
 }
 
 // @ 0x00765230
-void __cdecl UninitializedFillRec7c(Rec7c* p, unsigned count, const Rec7c& value)
+extern "C" void __cdecl UninitializedFillRec7c(Rec7c* p, unsigned count, const Rec7c& value) throw(...)
 {
     for (unsigned i = count; i > 0; --i) {
         if (p)
@@ -2468,14 +2468,14 @@ void ArenaResourceImpl::ResetAllocator(int a, int b)
         arena->Release();
     *(void**)((char*)this - 4) = 0;
     void* p = (char*)this + 4;
-    sub_6c20b0(p);
-    sub_6c2060(p, a, b);
+    DestroyRenderObjects(p);
+    CreateRenderObjects(p, a, b);
 }
 
 // @ 0x007660b0
 void ArenaResourceImpl::FreeDisposable()
 {
-    sub_6c20e0((char*)this + 4);
+    DestroySomeRenderObjects((char*)this + 4);
 }
 
 // @ 0x00766100
@@ -2739,7 +2739,7 @@ bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
             RefObj* old = handle;
             if (old) { handle = 0; old->Release(); }
             vec.push_back(local);
-            if (local.p) sub_6ac0a0(2, local.p);
+            if (local.p) FUN_006ac0a0(2, local.p);
         } else {
             LocalAutoRefCount hA;
             LocalAutoRefCount hB;
@@ -2762,7 +2762,7 @@ bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
                 return ((JobC*)job)->Continuation((void*)0x767340, this);
             }
             vec.push_back(hB);
-            if (hB.p) sub_6ac0a0(2, hB.p);
+            if (hB.p) FUN_006ac0a0(2, hB.p);
         }
         have = (uint32_t)(((char*)vec.mpEnd - (char*)vec.mpBegin) >> 2);
     }
@@ -2823,9 +2823,9 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, IStream* stream, void* p3)
         return false;
     if (!EA::IO::ReadInt32(stream, &obj->mA, 1, 1)
         || !EA::IO::ReadInt32(stream, &obj->mB, 1, 1)
-        || !ReadTripletG(stream, &obj->mC, 1)
-        || !ReadTripletG(stream, &obj->mFlags, 1)
-        || !ReadTripletG(stream, &obj->mD, 1))
+        || !IO_ReadInt32(stream, &obj->mC, 1)
+        || !IO_ReadInt32(stream, &obj->mFlags, 1)
+        || !IO_ReadInt32(stream, &obj->mD, 1))
         return false;
     if (obj->mVersion >= 1) {
         obj->mByte18 = (unsigned char)((obj->mFlags >> 0xc) & 1);
@@ -3844,7 +3844,7 @@ bool __fastcall CreateAsyncJobs(void* self, int, void** out)
 }
 
 // @ 0x0076a940
-bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx* c, void* d)
+extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx* c, void* d) throw(...)
 {
     void* mgr = GetAsyncMgrRaw();
     if (!mgr)

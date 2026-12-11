@@ -346,7 +346,7 @@ int DecodeBit(BitState* s, int prob)
 }
 
 // @ 0x00fcef80
-int DecodeBitProb(BitState* s)
+extern "C" int DecodeBitProb(BitState* s) throw(...)
 {
     u32 range = s->range;
     u32 value = s->value;

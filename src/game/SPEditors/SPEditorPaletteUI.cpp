@@ -427,7 +427,7 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-IAudioSystem* GetSystemAT();  // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 }
 }
 using EA::AutoRefCount_s005c_b060;
@@ -496,16 +496,16 @@ class cSPUIAnimatedIconWin : public cCustomWindowBase, public IWindow_s005c_b060
   using cCustomWindowBase::StartAnimation;
 };
 namespace SPUIHelpers {
-void AnchorWindowToWindow(IWindow_s005c_b060* anchor, IWindow_s005c_b060* window, uint32_t flags, int offset);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(IWindow_s005c_b060* anchor, IWindow_s005c_b060* window, uint32_t flags, int offset) throw(...);  // 0x00807340
 }
 namespace SPUIHelpers {
-void SetWindowAreaToParent(IWindow_s005c_b060* window);                                             // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005c_b060* window) throw(...);                                             // 0x00806bf0
 }
 namespace SPUIHelpers {
-IWinButton_s005c_b060* CreateButtonFromKeys(Key_s005c_b060* keys, int state, int index, Vector2 offset, IWindow_s005c_b060* parent);  // 0x00808930
+extern "C" IWinButton_s005c_b060* SPUIHelpers_SetButtonImages(Key_s005c_b060* keys, int state, int index, Vector2 offset, IWindow_s005c_b060* parent) throw(...);  // 0x00808930
 }
 namespace SPUIHelpers {
-IWinButton_s005c_b060* CreateButtonFromKey(Key_s005c_b060* key, int state, int index, Vector2 offset, IWindow_s005c_b060* parent);    // 0x00807a50
+extern "C" IWinButton_s005c_b060* CreateImageButton(Key_s005c_b060* key, int state, int index, Vector2 offset, IWindow_s005c_b060* parent) throw(...);    // 0x00807a50
 }
 namespace UI {
 class Tooltip {
@@ -537,7 +537,7 @@ class FadeEffect {
   uint32_t mData[(0x60 - 0x10) / 4];
 };
 }
-void* GetUIAllocator();                                                     // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                     // 0x009512c0
 void* operator new(unsigned int size, int align, const char* name, void* allocator);  // 0x009512d0
 namespace SP {
 EA::Messaging::IMessageServer* MessageServer();  // 0x0067dcc0
@@ -878,12 +878,12 @@ void cSPPaletteUI_s005c_b060::SetExpanded(bool expanded)
   if (expandButton) {
     expandButton->SetButtonStateFlag(4, !expanded);
     IWindow_s005c_b060* buttonWin = expandButton->ToWindow();
-    SPUIHelpers::AnchorWindowToWindow(buttonWin->GetParent(), expandButton->ToWindow(), 0x900, 0);
+    SPUIHelpers::AnchorWindowToWindow_00807340(buttonWin->GetParent(), expandButton->ToWindow(), 0x900, 0);
   }
   if (panel) {
     panel->SetFlag(1, !expanded);
     if (expandButton)
-      SPUIHelpers::AnchorWindowToWindow(expandButton->ToWindow()->GetParent(), panel, 0x900, 0);
+      SPUIHelpers::AnchorWindowToWindow_00807340(expandButton->ToWindow()->GetParent(), panel, 0x900, 0);
   }
 }
 }  // namespace SP
@@ -1007,7 +1007,7 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
     mLayout->SetParentWin(parent, true, 0x5b598fa);
     mWinRoot = mLayout->FindWindowByID(0xffffffff, true);
     if (mWinRoot)
-      SPUIHelpers::SetWindowAreaToParent(mWinRoot);
+      SPUIHelpers::SetWindowAreaToParent_00806bf0(mWinRoot);
     IWindow_s005c_b060* selected = mLayout->FindWindowByID(0x49afe6a1, true);
     mWinSelectedCategoryBackground = selected ? static_cast<cSPUIAnimatedIconWin*>(selected) : 0;
     if (mWinSelectedCategoryBackground)
@@ -1039,17 +1039,17 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
     if (mWinCategoryIcons && numCategories > 1) {
       IWinButton_s005c_b060* button =
           category->mpButtonImageKeys
-              ? SPUIHelpers::CreateButtonFromKeys(category->mpButtonImageKeys, 3, buttonIndex, Vector2(0.0f, 0.0f),
+              ? SPUIHelpers::SPUIHelpers_SetButtonImages(category->mpButtonImageKeys, 3, buttonIndex, Vector2(0.0f, 0.0f),
                                                   mWinCategoryIcons)
-              : SPUIHelpers::CreateButtonFromKey(&category->mButtonImageKey, 3, buttonIndex, Vector2(0.0f, 0.0f),
+              : SPUIHelpers::CreateImageButton(&category->mButtonImageKey, 3, buttonIndex, Vector2(0.0f, 0.0f),
                                                  mWinCategoryIcons);
       if (button) {
         button->SetCommandData(&mData);
         button->ToWindow()->AddWinProc(this);
-        AutoRefCount_s005c_b060<UI::Tooltip> tooltip = new (4, "UI/Tooltip", GetUIAllocator())
+        AutoRefCount_s005c_b060<UI::Tooltip> tooltip = new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
             UI::Tooltip(L"Tooltips", 0x3754e6c, category->mCategoryName.GetText(), Vector2(), 1, L"", 0);
         button->ToWindow()->AddWinProc((IWinProc_s005c_b060*)(UI::Tooltip*)tooltip);
-        AutoRefCount_s005c_b060<UI::FadeEffect> fade = new (8, "UI/Category Fade", GetUIAllocator()) UI::FadeEffect();
+        AutoRefCount_s005c_b060<UI::FadeEffect> fade = new (8, "UI/Category Fade", GetDefaultAllocator_009512c0()) UI::FadeEffect();
         fade->mEffect.SetFadeIn(true);
         fade->mEffect.SetDuration(0.3f);
         button->ToWindow()->AddWinProc((IWinProc_s005c_b060*)(UI::FadeEffect*)fade);

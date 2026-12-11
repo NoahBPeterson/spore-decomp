@@ -97,7 +97,7 @@ t_class* spFloatRandomClass = 0;         // 0x16756c4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* pd_new(t_class* c);                                                // 0xa49390
+extern "C" void* pd_new(t_class* c) throw(...);                                                // 0xa49390
 }
 }
 }

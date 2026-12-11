@@ -125,8 +125,8 @@ struct ExtMap {
 struct ExtNode { void* next; const wchar_t* second; };
 bool __cdecl ConvertURLToFilePath(const char* url, FStr96* out);
 void __cdecl PathSimplify(FStr96* s);       // 0x921140
-FStr96* __cdecl PathJoin(FStr96* a, const FStr96* b);   // 0x921210
-const wchar_t* __cdecl PathGetFileName(const FStr96* s);// 0x920ee0
+extern "C" FStr96* __cdecl FUN_00921210(FStr96* a, const FStr96* b) throw(...);   // 0x921210
+extern "C" const wchar_t* __cdecl NormalizeSeparators2(const FStr96* s) throw(...);// 0x920ee0
 struct FileHandler {
     void* vt;
     int rc;
@@ -162,8 +162,8 @@ bool FileHandler::ProcessRequest(FileReq* req, int unused)
         StripLeadingDotComponents((WStr*)&path);
         if (path.mpBegin != path.mpEnd) {
             FStr96 full(mBase);
-            PathJoin(&full, &path);
-            const wchar_t* ext = PathGetFileName(&full);
+            FUN_00921210(&full, &path);
+            const wchar_t* ext = NormalizeSeparators2(&full);
             if (*ext == L'.')
                 ++ext;
             HIt it = mExt.find(ext);

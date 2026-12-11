@@ -50,11 +50,11 @@ void FUN_00777c10();  // 0x00777c10
 struct EffectReleaseRecord;
 EffectReleaseRecord* f94a0(EffectReleaseRecord*, EffectReleaseRecord*, EffectReleaseRecord*);  // 0x006e94a0
 struct CacheHolder;
-bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*) throw(...);  // 0x006ac0a0
 struct Matrix44f;
-void EffectsDispatch(Matrix44f*, unsigned int);  // 0x005291f0
+extern "C" void EffectsDispatch(Matrix44f*, unsigned int) throw(...);  // 0x005291f0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-void* CreateMesh(int);  // 0x00761840
+extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 void pushShaderDataNull();  // 0x00777bf0
 
@@ -71,7 +71,7 @@ using SP::cTextRenderer;
 inline rw::graphics::VertexBuffer::BatchIterator::BatchIterator() {}
 using SP::cViewer;
 
-extern "C" void* SP_CursorManager();  // 0x0067dd50
+extern "C" void* Renderer_0067dd50() throw(...);  // 0x0067dd50
 
 // ---- items of slice s006e6100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inner {
@@ -106,7 +106,7 @@ typedef void(__thiscall* VirtualFn3)(void*, int, int, int);
 // ---- items of slice s006e7110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* SP_GraphicsSystem();                 // 0x0067dd40
 extern "C" void* FUN_0067ddf0();                 // 0x0067ddf0
-extern "C" void* FUN_0067dda0();                 // 0x0067dda0
+extern "C" void* GraphicsSystem_0067dda0() throw(...);                 // 0x0067dda0
 extern "C" int   rw_VertexDescriptor_AreEqual(int, int);
 extern "C" void  SP_SetShaderData(void*);            // 0x00777b50 SP::SetShaderData
 extern "C" void  SP_SetShaderDataParam(int, int, int);    // 0x00777ae0 shader
@@ -378,7 +378,7 @@ typedef void  (__thiscall* VFnP)(void*, void*, unsigned);  // message register
 // ---- items of slice s006e7110 end
 
 // ---- items of slice s006e80d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*  F_67dd50();
+extern "C" void*  Renderer_0067dd50() throw(...);
 extern void*  F_67dd40();
 extern void*  F_67ddb0();
 extern void   F_777ae0(int, void*, int);
@@ -1074,7 +1074,7 @@ virtual void v18();
 virtual void v19();
     virtual void SetTarget(void* t);  // +0x50
 };
-extern IStateSink* __cdecl GetStateSink();  // 0x0067ddc0
+extern "C" IStateSink* __cdecl TextureManager_0067ddc0() throw(...);  // 0x0067ddc0
 struct Prop {
     char mReserved[0x10];
     unsigned char flags;
@@ -1659,7 +1659,7 @@ struct E7 {
 };
 void __stdcall f990(char* p1, char* p2);             // 0x6eb990
 void f9d0(uint* p1, uint* p2, int extra);            // 0x6eb9d0
-uint* fbe50(uint* p1, uint* p2, uint v);             // 0x6ebe50
+extern "C" uint* fbe50(uint* p1, uint* p2, uint v) throw(...);             // 0x6ebe50
 void fbea0(uint* p1, uint* p2, uint* p3, int p4);    // 0x6ebea0
 extern void f_ac2060(uint*, int, int, int, uint, uint, int);
 extern void f_ac3fa0(uint*, uint*, int);
@@ -2027,7 +2027,7 @@ struct S8 {
     void md1a0(int idx, char v);                            // 0x6ed1a0
     void md210(int idx);                                    // 0x6ed210
 };
-int  __cdecl f6d0(int p1, int p2, int p3);     // 0x6ec6d0
+extern "C" int  __cdecl f6d0_006ec6d0(int p1, int p2, int p3) throw(...);     // 0x6ec6d0
 void __stdcall fca50(char* p1, char* p2);      // 0x6eca50
 void f5b0(uint* p1, int p2, int p3, int p4);   // 0x6ec5b0
 // ---- items of slice s006ec0c0 end
@@ -2551,7 +2551,7 @@ struct ICursorCaps {
 // @ 0x006e69e0
 void ShaderHost::SetMode(int mode, int value)
 {
-    IManager* m = (IManager*)SP_CursorManager();
+    IManager* m = (IManager*)Renderer_0067dd50();
     int idx = mode - 1;
     if (idx != 5 && idx != 4) {
         if (((ICursorCaps*)m)->HasCap(0x16) != 0) {
@@ -2764,7 +2764,7 @@ char Host3::Method7450(unsigned char flags)
     }
 
     if (flags & 0x10) {
-        void* vf = SP_CursorManager();
+        void* vf = Renderer_0067dd50();
         VFnS setup = (VFnS)((void**)*(void**)vf)[19];
         setup(vf, &m18, 0x12, 0);
         setup(vf, &m18, 3, 0);
@@ -2774,7 +2774,7 @@ char Host3::Method7450(unsigned char flags)
     }
 
     TextRenderer_Init(m204);
-    m258 = FUN_0067dda0();
+    m258 = GraphicsSystem_0067dda0();
     m25c = SP_GraphicsSystem();
 
     void* mm = (IMatMgr*)SP::MaterialManager();
@@ -2922,7 +2922,7 @@ void Host3::Method79b0(int index, float f2, float f3, int a4, float f5, int a6, 
     rect[2] = f3;
     rect[4] = f5;
     cViewer_ProjectPoint(m20, 0, &rect[4], &rect[0]);
-    SizeProvider* p = (SizeProvider*)SP_CursorManager();
+    SizeProvider* p = (SizeProvider*)Renderer_0067dd50();
     void* sz = p->v7();
     float w = (float)*(int*)sz;
     float h = (float)*(int*)((uint8_t*)sz + 4);
@@ -3218,7 +3218,7 @@ void CCreature::m8160(float a, float b)
 char CCreature::m8200(char* p, int a)
 {
     if (mbCaptureActive) {
-        void* m = F_67dd50();
+        void* m = Renderer_0067dd50();
         ((void(__thiscall*)(void*, int, int))VFN(m, 0x60))(m, 0x16, 2);
         mbCaptureActive = 0;
     }
@@ -3285,7 +3285,7 @@ void CCreature::m8360(int a)
         }
     }
     {
-        void* m = F_67dd50();
+        void* m = Renderer_0067dd50();
         ((void(__thiscall*)(void*, int, int))VFN(m, 0x60))(m, 0x16, 2);
         mbCaptureActive = 0;
     }
@@ -3415,7 +3415,7 @@ void CCreature::m8480(void* b)
 void CCreature::m8810(uint* flags, void** p3, uint* p4)
 {
     uint  fv = (uint)(intptr_t)flags;   // the flag word is the argument value itself
-    void* m = F_67dd50();
+    void* m = Renderer_0067dd50();
     int   ddb0 = (int)(intptr_t)F_67ddb0();
     (void)ddb0;
 #define MGR_0040(...)  ((void(__thiscall*)(void*, void*, int, int, void*, int, uint))VFN(m, 0x40))(m, __VA_ARGS__)
@@ -4824,7 +4824,7 @@ S7* S7::m6ebb80(void* src)
 }
 
 // @ 0x006ebe50
-uint* fbe50(uint* p1, uint* p2, uint v)
+extern "C" uint* fbe50(uint* p1, uint* p2, uint v) throw(...)
 {    struct Elem { uint k, v; };
     for (;; p1 += 2) {
         while (*p1 > v)
@@ -5060,7 +5060,7 @@ WStrFixed::WStrFixed(const WStrRange* src) : WStrBase(mBuf)
 }
 
 // @ 0x006ec6d0
-int __cdecl f6d0(int p1, int p2, int p3)
+extern "C" int __cdecl f6d0_006ec6d0(int p1, int p2, int p3) throw(...)
 {
     if (p1 != p2) {
         do {
@@ -6598,7 +6598,7 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
 {
     if (m1e0)
         m1e0->SetView(*(int*)pr);
-    GetStateSink()->SetTarget(m1e0);
+    TextureManager_0067ddc0()->SetTarget(m1e0);
     unsigned skip = flags & 0x10000;
     if (skip == 0) {
         g_samplerA |= 0x20;

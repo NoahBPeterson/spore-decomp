@@ -179,7 +179,7 @@ public:
     cCityMusicViewer* mpViewer;             // 0x3c
 };
 void* CenterWindowInRect(void* pLayout, void* pArea);
-void SetWindowAreaToParent(IWindow* pWindow);
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow* pWindow) throw(...);
 void ReloadCallback(cCityMusicLargeAssetView_s00ea_1900* pView, cSPUILayout_s00ea_1900* pLayout, bool bBind);
 class IResourceManager_s00ea_1f90 {
 public:
@@ -377,7 +377,7 @@ void cCityMusicLargeAssetView_s00ea_1900::BindWindows()
     }
     if (mpWindow18 != nullptr) {
         mpWindow18->GetParent();
-        SetWindowAreaToParent(mpWindow18);
+        SetWindowAreaToParent_00806bf0(mpWindow18);
     }
 
     pWindow = mpLayout->FindWindowByID(0x34ac3265u, 1);

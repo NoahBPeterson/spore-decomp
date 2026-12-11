@@ -478,10 +478,10 @@ struct MorphObj70 {
 extern "C" {
   bool __cdecl SearchDescriptorVector(void* a, void* b, void* c);        // 0x00732220
   void __cdecl UninitCopyPtrs(void** out, void* first, void* last, void* dest, void* tag); // 0x0047c800
-  void __cdecl AccumulateMeshBounds(void* self, void* out, void* flag); // 0x00729c60
+  extern "C" void __cdecl ComputeMeshBounds(void* self, void* out, void* flag) throw(...); // 0x00729c60
   void __cdecl TeardownLightArrays(int n, void* p);                     // 0x00762d70
   void __cdecl UpdateMorphWeights(int n, void* p, int a, int b);        // 0x00738e90
-  void __cdecl CollectMeshParts(void* in, void* out);                   // 0x0072fff0
+  extern "C" void __cdecl FUN_0072fff0(void* in, void* out) throw(...);                   // 0x0072fff0
   int __cdecl FindEltArrayIndex(void* self, int a, int b, int c, int d);// 0x0071ddc0
   void __fastcall ShaderDataStatePush(void* p);                           // 0x007789d0
   void __fastcall SetActiveVertexDescriptor(void* p);                     // 0x011f2bc0
@@ -637,7 +637,7 @@ bool BoundsUpdater::Update(float* bounds, float* w)
     *w = 0.0f;
   int n = (int)(mEnd - mBegin);
   for (int i = 0; i < n; ++i)
-    AccumulateMeshBounds((void*)mBegin[i], bounds, w);
+    ComputeMeshBounds((void*)mBegin[i], bounds, w);
   return true;
 }
 
@@ -881,7 +881,7 @@ MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
   rv.mb = 0;
   rv.me = 0;
   rv.mc = 0;
-  CollectMeshParts(param, &rv);
+  FUN_0072fff0(param, &rv);
   int* obj = (int*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
   if (obj)
     obj = ((Obj140b*)obj)->Ctor();
@@ -1031,7 +1031,7 @@ struct MorphMeshInfo {
   int* mpValue;              // +0x24
 };
 
-void __cdecl BuildMeshStreams(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e);  // 0x0072b630
+extern "C" void __cdecl BuildMeshRenderware(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e) throw(...);  // 0x0072b630
 void __cdecl StreamMeshToRw(void* mesh, int stream, void* shaderData, MaterialMap* materials, int a, int b);                  // 0x0072ace0
 
 // @ 0x0075a140
@@ -1044,7 +1044,7 @@ void Elem50::Rebuild(void* source)
     b.Clear(0);
     d.Resize(0);
   }
-  BuildMeshStreams(source, 0, &a, &b, 0, 0, 0, 0, -1);
+  BuildMeshRenderware(source, 0, &a, &b, 0, 0, 0, 0, -1);
   int n = (int)(a.end - a.begin);
   for (int i = 0; i < n; ++i) {
     MorphShaderHolder* holder = (MorphShaderHolder*)b.begin[i];
@@ -1134,7 +1134,7 @@ bool MorphWeightList::Bounds(unsigned* bounds, unsigned* flag)
   Iterate();
   int n = (int)(mEnd - mBegin);
   for (int i = 0; i < n; ++i)
-    AccumulateMeshBounds((void*)mBegin[i], bounds, flag);
+    ComputeMeshBounds((void*)mBegin[i], bounds, flag);
   return true;
 }
 

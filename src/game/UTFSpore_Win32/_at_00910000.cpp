@@ -597,7 +597,7 @@ unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned add
 }
 
 // @ 0x0091ff50
-void GetUptime(unsigned* out)
+extern "C" void GetUptime(unsigned* out) throw(...)
 {
     tm_s0091_f520 t = {};
     t.tm_mon = 0;

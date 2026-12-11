@@ -375,7 +375,7 @@ namespace Simulator {
 bool Read_00b701b0(ISerializerReadStream* pStream, void* pData);       // 0x00b701b0
 }
 namespace Simulator {
-bool Write_00aca730(ISerializerWriteStream* pStream, void* pData);     // 0x00aca730
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00aca730
 }
 namespace Simulator {
 bool Valid_00b6f860();                                                 // 0x00b6f860
@@ -411,7 +411,7 @@ namespace Simulator {
 bool Read_00b6fa00(ISerializerReadStream* pStream, void* pData);       // 0x00b6fa00
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);     // 0x00bca960
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00bca960
 }
 namespace Simulator {
 bool Valid_00b6f550();                                                 // 0x00b6f550
@@ -431,7 +431,7 @@ void __thiscall MissionMgr::NotifyTicker()
 }
 
 // @ 0x00b6f4f0
-ARCObj* __cdecl FUN_00b6f4f0(ARCObj* first, ARCObj* last, ARCObj* dest, IRefLite** skip)
+extern "C" ARCObj* __cdecl FUN_00b6f4f0(ARCObj* first, ARCObj* last, ARCObj* dest, IRefLite** skip) throw(...)
 {
     for (; first != last; ++first) {
         IRefLite* p = first->p;
@@ -449,7 +449,7 @@ ARCObj* __cdecl FUN_00b6f4f0(ARCObj* first, ARCObj* last, ARCObj* dest, IRefLite
 }
 
 // @ 0x00b6f550
-bool __cdecl FUN_00b6f550(unsigned a, IRefLite** p)
+extern "C" bool __cdecl FUN_00b6f550(unsigned a, IRefLite** p) throw(...)
 {
     if (*p) (*p)->Notify(a);
     return true;
@@ -577,7 +577,7 @@ void __thiscall MMgr::ClearCard(void* p)
 }
 
 // @ 0x00b6f860
-bool __cdecl FUN_00b6f860(unsigned a, ARCObj** vec)
+extern "C" bool __cdecl FUN_00b6f860(unsigned a, ARCObj** vec) throw(...)
 {
     ARCObj* last = vec[1];
     for (ARCObj* p = vec[0]; p != last; p++)
@@ -652,7 +652,7 @@ int __thiscall StratMapErase::Erase(unsigned* key)
 }
 
 // @ 0x00b6fb20
-void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map)
+extern "C" void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map) throw(...)
 {
     ((HashOps*)map)->DoFreeNodes((void**)map->mpBucket, map->mnBucketCount);
     map->mnElementCount = 0;
@@ -689,7 +689,7 @@ void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map)
 }
 
 // @ 0x00b6fc90
-void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map)
+extern "C" void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map) throw(...)
 {
     unsigned count = map->mnElementCount;
     WriteUint32(s->GetStreamHolder()->GetStream(), &count, 1, 0);
@@ -810,7 +810,7 @@ IRefLite** __thiscall HashUIntARC::Lookup(unsigned* key)
 }
 
 // @ 0x00b6ffa0
-void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map)
+extern "C" void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map) throw(...)
 {
     unsigned count = map->mnElementCount;
     IStreamHandle* stream = s->GetStreamHolder()->GetStream();
@@ -876,7 +876,7 @@ void __thiscall MissionMgr::OnStrategyGone(unsigned id)
 }
 
 // @ 0x00b70290
-void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map)
+extern "C" void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map) throw(...)
 {
     ((TriOps*)map)->FreeNodes((void**)map->mpBucket, map->mnBucketCount);
     map->mnElementCount = 0;
@@ -904,7 +904,7 @@ void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map)
 }
 
 // @ 0x00b70410
-bool __cdecl FUN_00b70410(void* nameObj, unsigned name, HashTripleARC* map)
+extern "C" bool __cdecl FUN_00b70410(void* nameObj, unsigned name, HashTripleARC* map) throw(...)
 {
     bool result = true;
     if (map->mnElementCount != 0) {
@@ -1014,7 +1014,7 @@ namespace Simulator {
 void InitMissionAttributes()
 {
     {
-        Attribute a("mCreatureMissionList", 0x940fd9b5, 0x14, Read_00b701b0, Write_00aca730,
+        Attribute a("mCreatureMissionList", 0x940fd9b5, 0x14, Read_00b701b0, FUN_00aca730,
                     ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6f860, ToXml_00c6c390);
         sMissionAttributes[0] = a;
     }
@@ -1029,12 +1029,12 @@ void InitMissionAttributes()
         sMissionAttributes[2] = a;
     }
     {
-        Attribute a("mpDisplayedSpeciesMission", 0xb40fd9ab, 0x68, Read_00b6fa00, Write_00bca960,
+        Attribute a("mpDisplayedSpeciesMission", 0xb40fd9ab, 0x68, Read_00b6fa00, FUN_00bca960,
                     ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6f550, ToXml_00ac8050);
         sMissionAttributes[3] = a;
     }
     {
-        Attribute a("mpDisplayedTutorialMission", 0xb40fd9ac, 0x6c, Read_00b6fa30, Write_00bca960,
+        Attribute a("mpDisplayedTutorialMission", 0xb40fd9ac, 0x6c, Read_00b6fa30, FUN_00bca960,
                     ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b6f550, ToXml_00ac8050);
         sMissionAttributes[4] = a;
     }

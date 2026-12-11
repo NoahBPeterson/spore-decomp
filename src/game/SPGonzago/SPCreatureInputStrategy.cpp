@@ -128,12 +128,12 @@ namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 void* PosseSim_Instance();  // 0x00d539d0
 struct CNoun;
-bool FUN_00d30f60(CNoun*);  // 0x00d30f60
+extern "C" bool FUN_00d30f60(CNoun*) throw(...);  // 0x00d30f60
 namespace SP { class cPropertyList; }
 bool ParseHelper(SP::cPropertyList*, unsigned int, bool);  // 0x0064f350
 int GetRecorderState();  // 0x00435e90
-void SetCreatureDisplayMode(int, char);  // 0x00d2e4a0
-bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+extern "C" void SetCreatureDisplayMode(int, char) throw(...);  // 0x00d2e4a0
+extern "C" bool IsMouseButtonDown(unsigned int) throw(...);  // 0x008d2fb0
 void FUN_00b676a0();  // 0x00b676a0
 using EA::COM::IRefCount;
 
@@ -191,8 +191,8 @@ IArgScriptParser* CreateParser();                               // 0x008408d0 (E
 IResourceManager* GetManager();                                 // 0x0067dcd0
 ICheatManager* CheatManager();                                  // 0x0067de20
 string16* __cdecl ConvertToString16(string16* out, const char* in, int n);  // 0x0093c5a0
-void* __cdecl OpenRecordAsStream(ResourceKey* key, void** outStream);       // 0x00686490
-void __cdecl EraseEntry(void* rec);                                         // 0x006861d0
+extern "C" void* __cdecl OpenRecordAsStream(ResourceKey* key, void** outStream) throw(...);       // 0x00686490
+extern "C" void __cdecl EraseEntry(void* rec) throw(...);                                         // 0x006861d0
 struct ParserPtrVector {
   IArgScriptParser** mpBegin;
   IArgScriptParser** mpEnd;
@@ -286,7 +286,7 @@ public:
 };
 void  ToggleBanningContent(void* arg);                   // 0x00dd17f0
 void  EndBanMode(int arg);                               // 0x00dd1840
-void  FUN_00e099d0(void* arg);                           // 0x00e099d0
+extern "C" void  FUN_00e099d0(void* arg) throw(...);                           // 0x00e099d0
 void  FUN_00e09a50(void* arg);                           // 0x00e09a50
 // ---- items of slice s00d2dd20 end
 
@@ -448,7 +448,7 @@ struct cObjB { char pad[0x38]; int mF38; };
 cObjB* __cdecl FUN_00bd8460(ObjHdr* o);
 cSPCreatureBase* __cdecl FUN_00ae6740(ObjHdr* o);
 ObjHdr* __cdecl FUN_00ae66d0(int h);
-int  __cdecl FUN_00d2e490();
+extern "C" int  __cdecl IsHUDHidden() throw(...);
 int  __cdecl FUN_00d2ec30(int h);
 bool __cdecl FUN_00d2ede0(int h);
 struct cObjC { char pad[0x110]; int mF110; };
@@ -1180,10 +1180,10 @@ namespace SP {
 cCanvas* MainCanvas();                        // 0x0067cab0
 }
 namespace SP {
-cEditorLauncher* EditorLauncher();            // 0x00d37cb0
+extern "C" cEditorLauncher* GetCreatureMissionManager() throw(...);            // 0x00d37cb0
 }
 namespace SP {
-cSettingsFlags* CreatureSettings();           // 0x00d51660
+extern "C" cSettingsFlags* DramaManagerInstance() throw(...);           // 0x00d51660
 }
 namespace SP {
 }
@@ -1213,17 +1213,17 @@ namespace SP {
 cCreatureAnimal_s00d3_5190* AnimalFromCombatant(cCombatant_s00d3_5190* c);         // 0x00ae33b0
 }
 namespace SP {
-float GetCurrentDNA();                                       // 0x00d2e350
+extern "C" float GetCurrentDNA() throw(...);                                       // 0x00d2e350
 }
 namespace SP {
-int IsHUDHidden();                                           // 0x00d2e490
+extern "C" int IsHUDHidden() throw(...);                                           // 0x00d2e490
 }
 namespace SP {
 }
 namespace SP {
 }
 namespace SP {
-void TribeToolEndMode(int v);                                // 0x00e09a50
+extern "C" void FUN_00e09a50(int v) throw(...);                                // 0x00e09a50
 }
 namespace SP {
 }
@@ -1697,7 +1697,7 @@ namespace SP {
 cConfigManager_s00d3_2330* ConfigManager();              // 0x0067dd30
 }
 namespace SP {
-cRenderWindow* RenderWindow();                // 0x0067dd50
+extern "C" cRenderWindow* Renderer_0067dd50() throw(...);                // 0x0067dd50
 }
 namespace SP {
 enum { kGameSpace = 0x01654c05, kScenarioMode = 0x01654c10 };   // game mode ids (relocated in the original)
@@ -2651,9 +2651,9 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             cSPCreatureBase* cr = FUN_00ae6740(obj);
             if (cr->FUN_00bfc480()) return NotHandled(pHandled);
             if (avatar->FUN_00c0ee60() != (int)cr) return 7;
-            return (FUN_00d2e490() != 0 ? 3 : 0) + 0xe;
+            return (IsHUDHidden() != 0 ? 3 : 0) + 0xe;
         }
-        if (FUN_00d2e490() == 0 || flagS) {
+        if (IsHUDHidden() == 0 || flagS) {
             if (avatar->mpB4C->mState == 0x39f6486) return NotHandled(pHandled);
             if (inGameS && !((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a440(idxS, obj)) return NotHandled(pHandled);
             return 0xc;
@@ -2694,7 +2694,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         char flag = 0;
         int idx = inGame ? ((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a320((Avatar_s00f1_9e70*)avatar, obj, &flag) : ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx != -1) {
-            if (FUN_00d2e490() == 0 || flag) {
+            if (IsHUDHidden() == 0 || flag) {
                 if (((SP::cSPCreatureBase*)c)->IsAdult() && avatar->mpB4C->mState != 0x39f6486) {
                     int h = avatar->FUN_00c0f8a0(idx);
                     if (c->FUN_00c13c60(h, 1, !inGame)) {
@@ -2711,7 +2711,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (v >> 4 & 1) return 9;
         if (!isTarget) return 7;
         if (v >> 8 & 1) return 0xa;
-        if (FUN_00d2e490() == 0) {
+        if (IsHUDHidden() == 0) {
             if (avatar->mpB4C->mState == 0x39f6486) return 0xb;
             if (((Goal*)FUN_00b3d4c0())->Resolve((void const*)(c->FUN_00c0bc00()), c, avatar) == 5 &&
                 ((cAgentOrderManager*)c->mpB48)->FindSlot(2, 1, 0, 0) == -1)
@@ -2729,7 +2729,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         return 0x1b;
     case 0x2a034cd: {
         cObjClick2a034cd* o = (cObjClick2a034cd*)ObjCast(obj, 0x2a034cd);
-        if (o->mpF4 && o->mpF4->mA4 && o->mpF4->mA4 != avatar->mB20 && FUN_00d2e490() == 1 &&
+        if (o->mpF4 && o->mpF4->mA4 && o->mpF4->mA4 != avatar->mB20 && IsHUDHidden() == 1 &&
             o->mState != 4 && o->mState != 5 && o->mState != 3) {
             if (((Goal*)FUN_00b3d4c0())->Resolve((void const*)(o->mpF4->mA4 + 0x504), 0, 0) != 6) return 0x15;
         }
@@ -2842,7 +2842,7 @@ bool cCreatureModeInputStrategy_s00d3_0830::DidDoubleClick(uint32_t nKey)
 }
 
 // @ 0x00d30f60
-bool FUN_00d30f60(CNoun* pNoun)
+extern "C" bool FUN_00d30f60(CNoun* pNoun) throw(...)
 {
     if (pNoun != 0)
     {
@@ -3121,7 +3121,7 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
     return;
 
   // Turning when the mouse touches the left or right screen edge.
-  const cWindowInfo* window = RenderWindow()->GetInfo();
+  const cWindowInfo* window = Renderer_0067dd50()->GetInfo();
   int mouseX = window->mMouseX;
   int halfWidth = window->mWidth / 2;
   float edge = (float)(mouseX > halfWidth ? window->mWidth - mouseX : mouseX) * 0.5f;
@@ -3437,7 +3437,7 @@ void cCreatureModeInputStrategy_s00d3_4f90::FUN_00d34f90(int arg)
 }
 
 // @ 0x00d34fc0
-void FUN_00d34fc0(void* first, void* last, Compare7 compare)
+extern "C" void FUN_00d34fc0(void* first, void* last, Compare7 compare) throw(...)
 {
     FUN_00d340d0(first, last, compare);
 }
@@ -3529,7 +3529,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
   }
   if (GameInputManager_s00d3_5190()->GetMode() == 3) {
     if (messageID == 0x620271c) {
-      TribeToolEndMode(0);
+      FUN_00e09a50(0);
       GameInputManager_s00d3_5190()->SetMode(0);
     } else if (messageID == 0x62663dc) {
       cGameDataRef* ref = (cGameDataRef*)pMessage->GetArgs()->GetArg(0);
@@ -3561,7 +3561,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
   }
   uint32_t value = *(pValue ? pValue : &Variant(0))->GetUInt32();
 
-  if ((CreatureSettings()->mFlags >> 4) & 1) {
+  if ((DramaManagerInstance()->mFlags >> 4) & 1) {
     if (messageID == 0x1c41da1) {
       avatar->SetFlagE8(1);
       cPosseSimulator* posse = (cPosseSimulator*)PosseSim_Instance();
@@ -3774,7 +3774,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
         }
       }
     }
-    EditorLauncher()->Launch(0);
+    GetCreatureMissionManager()->Launch(0);
     return true;
   }
 

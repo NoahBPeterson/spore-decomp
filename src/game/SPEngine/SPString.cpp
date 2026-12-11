@@ -38,7 +38,7 @@ struct WStr {
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 namespace SPUIHelpers {
-void AutoSizeWindowForText(IWindow* w, bool a, bool b);                 // 0x00806E40
+extern "C" void AutoSizeWindowForText_00806e40(IWindow* w, bool a, bool b) throw(...);                 // 0x00806E40
 }
 struct cPaletteStub { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void SetEnabled(int a); };
 namespace SP {
@@ -67,7 +67,7 @@ public:
 bool g_ColorLocalized = false;
 void __cdecl EA_Free(void* p);
 void* __cdecl FUN_0067de50();   // returns cStringManager* (global 0x15fd8fc)
-void* __cdecl FUN_0067de40();   // returns resource manager (global 0x15fd8f8)
+extern "C" void* __cdecl StatusDisplay() throw(...);   // returns resource manager (global 0x15fd8f8)
 namespace SP {
 class cStringDetokenizer;
 }
@@ -184,7 +184,7 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     }
     if (wb) {
         wb->SetText(after.mpBegin);
-        SPUIHelpers::AutoSizeWindowForText(wb, false, false);
+        SPUIHelpers::AutoSizeWindowForText_00806e40(wb, false, false);
     }
     const EA::RectT<float>& ra = wa->GetPhysicalArea();
     float baseX = ra.mLeft;
@@ -235,7 +235,7 @@ void __cdecl SP_cString_SetColorLocalized(bool b)
 }
 
 // @ 0x006b5040
-void __cdecl FUN_006b5040(uint32_t a, uint32_t b, uint32_t c, uint32_t* out)
+extern "C" void __cdecl FUN_006b5040(uint32_t a, uint32_t b, uint32_t c, uint32_t* out) throw(...)
 {
     out[0] = a;
     out[1] = b;
@@ -349,7 +349,7 @@ bool cString::Load(unsigned int tableID, unsigned int instanceID, wchar_t const 
     else
         skipLoad = (t->mKey.mInstance == tableID);
     if (!skipLoad) {
-        IResourceMgr* mgr = (IResourceMgr*)FUN_0067de40();
+        IResourceMgr* mgr = (IResourceMgr*)StatusDisplay();
         mpTableResource.Reset();
         ResourceKey key;
         key.instanceID = tableID;
@@ -397,7 +397,7 @@ const wchar_t* cString::c_str() const
 }  // namespace SP
 
 // @ 0x006b56d0
-void __cdecl FUN_006b56d0(SP::ResourceKey* key, SP::cString* out)
+extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey* key, SP::cString* out) throw(...)
 {
     out->Load(key->instanceID, key->typeID, 0);
 }

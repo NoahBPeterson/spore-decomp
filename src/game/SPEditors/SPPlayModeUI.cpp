@@ -457,7 +457,7 @@ struct IAudioSystem {
 };
 namespace EA {
 namespace Audio {
- IAudioSystem* GetSystemAT();   // 0x00A206F0
+ extern "C" IAudioSystem* GetSystemAT() throw(...);   // 0x00A206F0
 }
 }
 int GetRecorderState();                                       // 0x00435E90 (out-of-line copy of the inline below)
@@ -1053,7 +1053,7 @@ struct cSPUITooltipWinProc_s0063_4490_b : IRefCountU {
     cSPUITooltipWinProc_s0063_4490_b(const wchar_t* cls, uint32_t id, const wchar_t* text);   // 0x00835e30
     void SetText(const wchar_t* t);                              // 0x00835ed0
 };
-void* FUN_009512c0();
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);
 struct RectF {
     float x0, y0, x1, y1;
     bool Intersect(const RectF& a, const RectF& b);
@@ -1279,7 +1279,7 @@ void cSPPlayModeUI_s0063_4490_b::ShowToolTip(uint32_t id, uint32_t a2, uint32_t 
         cSPUITooltipWinProc_s0063_4490_b* tip = existing;
         cSPUITooltipWinProc_s0063_4490_b* result = 0;
         if (!tip) {
-            void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+            void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
             if (mem) {
                 tip = new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, str.Format(pos, 0, L"", 0));
                 if (tip) {
@@ -1315,7 +1315,7 @@ void cSPPlayModeUI_s0063_4490_b::ShowEditorUIToolTip(uint32_t id, uint32_t a2, u
         cSPUITooltipWinProc_s0063_4490_b* tip = existing;
         cSPUITooltipWinProc_s0063_4490_b* result = 0;
         if (!tip) {
-            void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+            void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
             if (mem) {
                 tip = new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, str.Format(pos, 0, L"", 0));
                 if (tip) {
@@ -2070,7 +2070,7 @@ struct EmailStr_s0063_75e0 {
 };
 
 // @ 0x006375e0
-char FindParentDir2(EmailStr_s0063_75e0 name)
+extern "C" char FindParentDir2(EmailStr_s0063_75e0 name) throw(...)
 {
     char ok = 1;
     const u32 pos = ((EStr*)&name)->find_last_of(".", (u32)-1);
@@ -2263,7 +2263,7 @@ struct IVideoSource_s0063_7c90 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
     virtual const wchar_t** GetURL();                        // +0x14
 };
-IVideoSource_s0063_7c90* GetVideoSource();                   // 0x0067DE40
+extern "C" IVideoSource_s0063_7c90* StatusDisplay() throw(...);                   // 0x0067DE40
 namespace EA {
 eastl::string_s0063_73e0 ConvertToString8Impl(const wchar_t* p, int length);   // 0x0093C440
 }
@@ -2311,7 +2311,7 @@ char cSPPlayModeUI_s0063_73e0::SendVideoURLInfoToServer()
     field.sprintf("%ls", w->GetText());
     strings.c.sprintf("%s", field.mpBegin);
 
-    const wchar_t* const pUrl = *GetVideoSource()->GetURL();
+    const wchar_t* const pUrl = *StatusDisplay()->GetURL();
     strings.d.sprintf("%s", EA::ConvertToString8Impl(pUrl, -1));
 
     if (!bFailed) SP::MessageServer()->PostMSG(0x56cd8c4, (uint32_t)&strings, 0);

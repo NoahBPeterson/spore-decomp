@@ -196,7 +196,7 @@ namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s0059_e360* list, uint32_t propID, uint32_t* pValue);   // 0x006A12A0
 }
 namespace SP {
-bool TryGetUIntProperty(cPropertyList_s0059_e360* list, uint32_t propID, uint32_t* pValue);         // 0x00410370
+extern "C" bool TryGetUIntProperty(cPropertyList_s0059_e360* list, uint32_t propID, uint32_t* pValue) throw(...);         // 0x00410370
 }
 namespace SP {
 inline bool GetPropertyInt(cPropertyList_s0059_e360* list, uint32_t propID, int& value)

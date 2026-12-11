@@ -31,14 +31,14 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*);  // 0x006acfe0
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
 struct IRef6;
 bool SP_CreateCachedDirectorySave(unsigned int, wchar_t const*, wchar_t const*, IRef6**, IRef6**, unsigned int);  // 0x006b2dc0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void SP_RegisterSaveArea(unsigned int, void*, void*);  // 0x006b3760
 struct IResProv;
 struct Key3;
-char FUN_006b4b60(void*, void*, IResProv*, Key3*);  // 0x006b4b60
+extern "C" char FUN_006b4b60(void*, void*, IResProv*, Key3*) throw(...);  // 0x006b4b60
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -487,7 +487,7 @@ void SPKeyFromName(void* k, const wchar_t* name, uint32_t type, uint32_t group);
 // ---- items of slice s006b37d0 end
 
 // @ 0x006b1d50
-void SP_SaveResource(void* p, uint32_t val, char flag)
+extern "C" void SP_SaveResource(void* p, uint32_t val, char flag) throw(...)
 {
   if (*(uint32_t*)((uint32_t)p + 0xc) == 0xb1b104) {
     PropertyMgr4* pm = (PropertyMgr4*)SP::PropertyManager();
@@ -546,7 +546,7 @@ RefPair* RefPair::Assign(const RefPair* o)
 
 // @ 0x006b1f60
 namespace SP {
-bool IsSaveArea(EA::ResourceMan::Database const * p)
+extern "C" bool IsSaveArea(EA::ResourceMan::Database const * p) throw(...)
 {
   uint32_t* it = g_saveAreas.root;
   while (it != &g_saveAreas.head) {
@@ -719,7 +719,7 @@ void SP_SomethingAllSaveAreas()
 }
 
 // @ 0x006b2400
-void FUN_006b2400(uint32_t key)
+extern "C" void FUN_006b2400(uint32_t key) throw(...)
 {
   uint32_t* out;
   g_saveAreas.find((void**)&out, &key);
@@ -792,7 +792,7 @@ bool CreateDirectorySave(uint32_t dirId, const wchar_t* name, DatabaseDirectoryF
 }
 
 // @ 0x006b27f0
-bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRef6** outServer, IRef6** outCache, uint32_t cacheArg, uint32_t extraGroup)
+extern "C" bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRef6** outServer, IRef6** outCache, uint32_t cacheArg, uint32_t extraGroup) throw(...)
 {
     WStrA dir(SP::GetDirFromID(id));
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub), (unsigned short const*)((unsigned short const*)(WStrEnd(sub))));
@@ -860,7 +860,7 @@ void SaveMap5::Nuke(RBNode5* n)
 }
 
 // @ 0x006b2b30
-bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg)
+extern "C" bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg) throw(...)
 {
     WStrA dir(SP::GetDirFromID(id));
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
@@ -960,7 +960,7 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
 }
 
 // @ 0x006b3050
-bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile)
+extern "C" bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)
 {
     WStrA dir(SP::GetDirFromID(id));
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
@@ -992,7 +992,7 @@ bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const w
 }
 
 // @ 0x006b3240
-bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile)
+extern "C" bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)
 {
     WStrA dir(SP::GetDirFromID(id));
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
@@ -1024,7 +1024,7 @@ bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_
 }
 
 // @ 0x006b3430
-bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out, void* extra, bool package)
+extern "C" bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out, void* extra, bool package) throw(...)
 {
     if (package) {
         WStrA path(name);
@@ -1198,7 +1198,7 @@ void SP_CreateDefaultSaveAreas()
 }
 
 // @ 0x006b4010
-bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res)
+extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res) throw(...)
 {
   if (res == 0) return false;
   Key3 k;

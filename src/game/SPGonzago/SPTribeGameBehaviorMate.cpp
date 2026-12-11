@@ -27,7 +27,7 @@ struct cSPCreatureCitizen_s00da_5900;
 bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00bc9b00();          // 0x00bc9b00
+extern "C" void* __cdecl GetOrderManager() throw(...);          // 0x00bc9b00
 
 // ---- items of slice s00d77360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -79,7 +79,7 @@ struct Holder {
     u32 m0;                  // +0x00
     void* m4;                // +0x04
 };
-extern "C" void* __cdecl FUN_00bc9b00();          // 0x00bc9b00
+extern "C" void* __cdecl GetOrderManager() throw(...);          // 0x00bc9b00
 // ---- items of slice s00d77360 end
 
 // ---- items of slice s00d77680 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -103,10 +103,10 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
 
     void* watched = WatchMemoryBlock((cStimulusContext*)(((Stimuli*)&((OrderMgrPlay*)self->mOrderMgr)->mApi)->Find(0x20000, 0)));
 
-    void* node = ((OrderMgr*)FUN_00bc9b00())->FindNode(0x4e3feef, (void*)FUN_00d773c0, holder);
+    void* node = ((OrderMgr*)GetOrderManager())->FindNode(0x4e3feef, (void*)FUN_00d773c0, holder);
     void* ebp;
     if (node == 0) {
-        void* n2 = ((OrderMgr*)FUN_00bc9b00())->Func_bcb0b0(0x4e3feef, 2, 0x18eb4b7, "Mate");
+        void* n2 = ((OrderMgr*)GetOrderManager())->Func_bcb0b0(0x4e3feef, 2, 0x18eb4b7, "Mate");
         node = n2;
         ((Node*)node)->m1A4 = 0.0f;
         ebp = self;

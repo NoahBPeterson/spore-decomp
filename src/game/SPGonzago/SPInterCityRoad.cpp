@@ -438,7 +438,7 @@ bool cInterCityRoad::ReadRoad(SP::cIObjectDatabaseIStream* stream)
 }
 
 // @ 0x00c40e80
-void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec)
+extern "C" void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec) throw(...)
 {    i32 n = (i32)(vec->mEnd - vec->mBegin);
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     i32 count = n;

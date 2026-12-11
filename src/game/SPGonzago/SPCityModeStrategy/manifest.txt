@@ -27,9 +27,9 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?SignalCivEvent@Strat@@QAEXHMMH@Z  00cfaab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?GetNumberedCity@cCivModeStrategy_s00cf_ab90@@QAEPAXH@Z  00cfb610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cfa3b0@@YAXXZ  00cfa3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf7920@@YAXXZ  00cf7920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  _FUN_00cf7920  00cf7920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cfa120@@YI_NPAX@Z  00cfa120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf7710@@YG_NPAX@Z  00cf7710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?ForEachNode@SP@@YA?AUcRangeOut@1@PAPAVcCivNode@1@0U21@@Z  00cf94e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?IsCityVehicleSpecialtyMismatch@@YA_NXZ  00cf78d0  /O1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCityModeStrategy.cpp  ?CivModeStrategy@SP@@YAPAXXZ  00cf74c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  _CivModeStrategy  00cf74c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

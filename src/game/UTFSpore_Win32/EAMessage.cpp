@@ -18,7 +18,7 @@ struct StarDeque {  // defined in SPGonzago/SPStarmap.cpp
     void clear();  // 0x00996460
 };
 struct Rec20;
-Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
+extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad0
 
 typedef EA::Messaging::MessageQueue::Message Message;
 typedef EA::Messaging::Server::HandlerInfo HandlerInfo;
@@ -30,7 +30,7 @@ typedef eastl::deque<Message, eastl::allocator, 8> MessageDequeBase;
 typedef eastl::DequeIterator<Message, Message*, Message&, 8> MessageDequeIterBase;
 
 // unnamed retail callees and globals (address in the comment)
-extern void* CopyHandlerInfoRange(void* first, void* last, void* dst);                        // 0x00951bb0
+extern "C" void* uninitialized_copy_Rec20(void* first, void* last, void* dst) throw(...);                        // 0x00951bb0
 extern void* CopyPtrArray(void* dst, const void* src, unsigned int bytes);                             // 0x011e0744
 extern "C" __declspec(dllimport) void* memmove(void* dst, const void* src, unsigned int n);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
@@ -931,10 +931,10 @@ void HandlerStackVector::insertAt(HandlerInfo* pos, HandlerInfo* val)
     if (count != 0)
         fresh = static_cast<HandlerInfo*>(operator new[](count * sizeof(HandlerInfo), "EASTL", 0, 0, kAllocFile, 0xd1));
 
-    HandlerInfo* mid = static_cast<HandlerInfo*>(CopyHandlerInfoRange(this->mpBegin, pos, fresh));
+    HandlerInfo* mid = static_cast<HandlerInfo*>(uninitialized_copy_Rec20(this->mpBegin, pos, fresh));
     if (mid != 0)
         CopyHandlerInfo(*mid, *val);
-    HandlerInfo* nend = static_cast<HandlerInfo*>(CopyHandlerInfoRange(pos, this->mpEnd, mid + 1));
+    HandlerInfo* nend = static_cast<HandlerInfo*>(uninitialized_copy_Rec20(pos, this->mpEnd, mid + 1));
     if (this->mpBegin != 0 && this->mpBegin != this->mpStackBase)
         operator delete[](this->mpBegin);
     this->mpBegin = fresh;

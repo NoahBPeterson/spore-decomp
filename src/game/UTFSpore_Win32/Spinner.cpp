@@ -73,7 +73,7 @@ class SpinnerDrawable { public:
 // ---- items of slice s00986680 end
 
 // ---- items of slice s009873a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_009512c0(void);                        // 0x9512c0
+extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
 extern "C" void  FUN_00951330(void* p);                      // 0x951330 operator delete
 extern "C" void* FUN_011e073e(void* dst, int zero, unsigned size); // 0x11e073e operator_new[]
 extern "C" wchar_t g_emptyW[2];                                  // 0x1667bac (eastl empty string rep)
@@ -575,7 +575,7 @@ void* __stdcall BasicFactory_SpinnerDrawable_CreateInstance(int unused, int allo
 {
     (void)unused;
     if (alloc == 0)
-        alloc = (int)FUN_009512c0();
+        alloc = (int)GetDefaultAllocator_009512c0();
     void* p = AllocAligned(0x1c, 4, (char const*)("UTFWin/EA::UTFWinControls::SpinnerDrawable"), (EA::Allocator::ICoreAllocator*)alloc);
     if (p) {
         *(void* volatile*)((char*)p + 4) = (void*)0x13fa72c;

@@ -79,7 +79,7 @@ struct AnimGoal;
 struct QueuedBlender;
 AnimGoal* FindGoalByHandle(QueuedBlender*, unsigned int);  // 0x009ff6f0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 using EA::RefCountVTemplate;
 using EA::UTFWin::IWindow;
 using SP::cSPPlayModeUI;
@@ -276,7 +276,7 @@ struct ISystem_s0062_8d50 { virtual void v0(); virtual void v1(); virtual void v
 }
 namespace EA {
 namespace Audio {
-ISystem_s0062_8d50* GetSystemAT();
+extern "C" ISystem_s0062_8d50* GetSystemAT() throw(...);
 }
 }
 void KillSetiEffects(uint32_t id, void* sys);   // SP::cSPUISpace::KillSetiEffects (cdecl)
@@ -1382,7 +1382,7 @@ void cSPPlayMode::FUN_00629c50()
 }
 
 // @ 0x00629d90
-void __stdcall FUN_00629d90(int arg1, int arg2)
+extern "C" void __stdcall FUN_00629d90(int arg1, int arg2) throw(...)
 {
   if (arg2 == -1) return;
   void* v = ((nSPCreatureAnim::RetailCreatureInstanceData*)(*(Mgr029**)(arg1 + 0x17c)))->FindFirstEffect(arg2);

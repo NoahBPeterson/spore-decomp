@@ -12,7 +12,7 @@
 #include <new>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-void** CopyRefs(void**, void**, void**);  // 0x00d3b3c0
+extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**) throw(...);  // 0x00d3b3c0
 unsigned short const* FindFirstOf(unsigned short const*, unsigned short const*, unsigned short const*, unsigned short const*);  // 0x008fe3f0
 
 #pragma function(memcpy)
@@ -453,7 +453,7 @@ struct UPair {
     ResourceRequest* second;
 };
 
-UPair* __cdecl LowerBound(const UPair* b, const UPair* e, unsigned* key, uint8_t flag); // 0x00d01260
+extern "C" UPair* __cdecl LowerBoundId(const UPair* b, const UPair* e, unsigned* key, uint8_t flag) throw(...); // 0x00d01260
 
 struct UMap {
     UPair* mpBegin;    // +0
@@ -1217,7 +1217,7 @@ void ResourceProvider::RegisterHandlers(IHandlerList* l, bool add)
 void* ResourceProvider::FindRequest(unsigned key)
 {
     UPair* e = mRequests.mpEnd;
-    UPair* it = LowerBound(mRequests.mpBegin, e, &key, mRequests.mFlag);
+    UPair* it = LowerBoundId(mRequests.mpBegin, e, &key, mRequests.mFlag);
     if (it == e || key < it->first || it == it + 1)
         it = e;
     _ReadWriteBarrier();
@@ -1230,7 +1230,7 @@ void* ResourceProvider::FindRequest(unsigned key)
 RCObjN** RCVec::erase(RCObjN** pos)
 {
     if (pos + 1 < mpEnd)
-        CopyRefs((void**)(pos + 1), (void**)mpEnd, (void**)pos);
+        CopyRefs_00d3b3c0((void**)(pos + 1), (void**)mpEnd, (void**)pos);
     mpEnd -= 1;
     RCObjN* o = *mpEnd;
     if (o)
@@ -1345,7 +1345,7 @@ void RCVec::InsertValue(RCObjN** pos, RCObjN** val)
 bool ResourceProvider::CancelRequest(unsigned id)
 {
     UPair* e = mRequests.mpEnd;
-    UPair* it = (UPair*)LowerBound(mRequests.mpBegin, e, &id, mRequests.mFlag);
+    UPair* it = (UPair*)LowerBoundId(mRequests.mpBegin, e, &id, mRequests.mFlag);
     if (it == e || id < it->first)
         it = e;
     else if (it == it + 1)
@@ -1446,7 +1446,7 @@ bool ResourceProvider::CancelAll()
 unsigned UMap::erase(unsigned* key)
 {
     UPair* e = mpEnd;
-    UPair* it = (UPair*)LowerBound(mpBegin, e, key, mFlag);
+    UPair* it = (UPair*)LowerBoundId(mpBegin, e, key, mFlag);
     if (it == e || *key < it->first)
         it = e;
     else if (it == it + 1)

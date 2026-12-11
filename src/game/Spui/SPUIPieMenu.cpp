@@ -54,10 +54,10 @@ struct cPieMenuItemInfo;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void SPKeyFromName(Key* out, const wchar_t* name, u32 typeId, void* group);
-extern "C" void AnchorWindowToWindow(PieWindow* target, PieWindow* anchor, int flags, int zero); // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(PieWindow* target, PieWindow* anchor, int flags, int zero) throw(...); // 0x00807340
 
 char SetWindowImage(PieWindow* win, EA::COM::IUnknown32* image, int index);             // 0x00806aa0
-void* GetUTFWinAllocator();                                                             // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                             // 0x009512c0
 void EASTLFree(void* p);                                                                // 0x00f47380
 void OnPieMenuLayoutReload(void*, cSPUILayout*, bool);                                  // 0x00c2e4e0
 void UpdateMouseFocus(int);                                                             // 0x00804f50
@@ -795,7 +795,7 @@ cSPUIPieMenuItem::cSPUIPieMenuItem()
     mFlags = 3;
     mRayWidth = 10.0f;
     mpRayImage = 0; mpLHSWindow = 0; mpRHSWindow = 0; mpIconWindow = 0; mpParentWindow = 0;
-    void* mem = AllocAligned(0x20, 4, "UI/ItemWinProc", (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
+    void* mem = AllocAligned(0x20, 4, "UI/ItemWinProc", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     PieMenuItemWinProc* wp = mem ? new (mem) PieMenuItemWinProc() : 0;
     mpWinProc = wp;
     if (wp) wp->AddRef();
@@ -865,7 +865,7 @@ void cSPUIPieMenuItem::Update()
                     { const EA::RectT<float>& a = cmp->GetWindow()->GetPhysicalArea(); ra.mLeft = a.mLeft; ra.mRight = a.mRight; }
                     cmp->FitToText(0);
                     int fl = (mpCurrentWindow != mpLHSWindow ? 0x40 : 0x20) | 0x200;
-                    AnchorWindowToWindow(target, cmp->GetWindow(), fl, 0);
+                    AnchorWindowToWindow_00807340(target, cmp->GetWindow(), fl, 0);
                     { const EA::RectT<float>& q = mpCurrentWindow->GetPhysicalArea(); rc.mLeft = q.mLeft; rc.mTop = q.mTop; rc.mRight = q.mRight; rc.mBottom = q.mBottom; }
                     const EA::RectT<float>& b = cmp->GetWindow()->GetPhysicalArea();
                     rc.mRight = (b.mRight - b.mLeft) - (ra.mRight - ra.mLeft) + rc.mRight;
@@ -1376,7 +1376,7 @@ cSPUIPieMenu::~cSPUIPieMenu()
 // @ 0x0081a350
 bool cSPUIPieMenu::Init(const Key* k1, const Key* k2, bool useImageIcons, PieWindow* parent, bool startAtTop)
 {
-    void* mem = AllocAligned(0x20c, 4, "UI/PieMenu", (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
+    void* mem = AllocAligned(0x20c, 4, "UI/PieMenu", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     PieWindow* w;
     if (mem) {
         RawWindowStorage* raw = static_cast<RawWindowStorage*>(mem);

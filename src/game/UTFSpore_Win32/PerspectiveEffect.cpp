@@ -20,7 +20,7 @@ extern "C" unsigned __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(wcslen)
 
 // ---- items of slice s0097f390 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* GetDefaultAllocator();                                     // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                     // 0x009512c0
 namespace EA {
 namespace UTFWinControls {
 struct PerspectiveEffect {
@@ -46,7 +46,7 @@ namespace EA { namespace UTFWinControls {
 void* BasicFactory_PerspectiveEffect::CreateInstance(void* ctx, void* allocator)
 {
     if (!allocator)
-        allocator = GetDefaultAllocator();
+        allocator = GetDefaultAllocator_009512c0();
     PerspectiveEffect* p = (PerspectiveEffect*)AllocAligned(
         0x14, 4, "UTFWin/EA::UTFWinControls::PerspectiveEffect", (EA::Allocator::ICoreAllocator*)allocator);
     if (p) {

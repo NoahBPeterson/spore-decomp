@@ -46,17 +46,17 @@ struct Handler {  // defined in Spui/_at_00820000.cpp
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct UIWindowInterface;
-unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int) throw(...);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float) throw(...); }  // 0x00804fc0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 class PropertyList_s0040_6ac0;
 bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
 namespace SP { class cPropertyList; }
@@ -211,7 +211,7 @@ typedef void* (__thiscall *FnPtrV)(void*);
 typedef void  (__thiscall *FnVoidIIP)(void*, int, void*, int);
 #define VT(p) (*(void***)(p))
 cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
-void* __cdecl EA_Audio_GetSystemAT();                         // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT() throw(...);                         // 0x00a206f0
 struct WString {
     void assignPair(void** p);                   // 0x00667c40
 };
@@ -414,7 +414,7 @@ struct VecOps {
     void Reserve(int n);                       // 0x00642c70
     void PushItem(void* pos, void* item);      // 0x006431b0
 };
-void* __cdecl ObjectTemplateDBPtr(void);                              // 0x0067cb40
+extern "C" void* __cdecl ObjectTemplateDB_0067cb40(void) throw(...);                              // 0x0067cb40
 struct QueryObj {             // SP resource-query object handed to the manager
     void* vt;                 // +0x00
     void* vb;                 // +0x04
@@ -424,7 +424,7 @@ struct QueryObj {             // SP resource-query object handed to the manager
     void* m18;                // +0x18
     char  pad1c[0x14];        // +0x1c spare
 };
-void* __cdecl FUN_0067de90();                                      // 0x0067de90 SP::cTelemetry singleton
+extern "C" void* __cdecl OnlineSystem() throw(...);                                      // 0x0067de90 SP::cTelemetry singleton
 struct Item { int a; int b; int c; void* d; };
 struct Vec4 { void* begin; void* end; void* cap; void FUN_004aa350(int count, void* p); };
 struct Obj9360 {
@@ -826,7 +826,7 @@ WidB::WidB(int p)
 : mC(p), m10(0), b14(false), b15(false) {}
 
 // @ 0x00666b20
-float* GetVec4(float* out, Prop* p, int key, float a, float b, float c, float d)
+extern "C" float* GetVec4(float* out, Prop* p, int key, float a, float b, float c, float d) throw(...)
 {
   if (p) {
     Prop* q;
@@ -1168,10 +1168,10 @@ void FeedItem::FUN_00667ae0()
 // @ 0x00667b00
 void FeedItem::FUN_00667b00()
 {
-    IAudioSysFI* at = (IAudioSysFI*)EA_Audio_GetSystemAT();
+    IAudioSysFI* at = (IAudioSysFI*)GetSystemAT();
     void* r = at ? at->GetState() : 0;
 
-    IAudioSysFI* at2 = (IAudioSysFI*)EA_Audio_GetSystemAT();
+    IAudioSysFI* at2 = (IAudioSysFI*)GetSystemAT();
     if (at2) {
         at2->SetEvent(0x03475365);
         at2->SetParam(0x03475381, 0x0f05a8af);
@@ -1245,7 +1245,7 @@ bool FeedItem::FUN_00668be0(wchar_t* dst)
 void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
 {
     const eastl::list<SP::cTelemetryItem>* items =
-        static_cast<SP::cTelemetry*>(FUN_0067de90())->GetItems(telemetryType);
+        static_cast<SP::cTelemetry*>(OnlineSystem())->GetItems(telemetryType);
     if (!items) return;
     int count = 0;
     for (eastl::ListNodeBase* n = items->mNode.mpNext; n != &items->mNode; n = n->mpNext) ++count;
@@ -1327,7 +1327,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
 
         switch (mOTDBQueryType) {
         case 0xc0640133: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)ObjectTemplateDB_0067cb40();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitRange(0x2dc9d1e, 0, (int)0x80000000, 0x7fffffff);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1342,7 +1342,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             uint64_t t = (uint64_t)dt.mValue + 0xfffffff140f326f0ULL;
             int n = (int)(uint32_t)FUN_011e0970(t, 3600);
 
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)ObjectTemplateDB_0067cb40();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x5fb4759, 0, 0);
             Constraint c3; c3.InitRange(0x61ef9b1, 0, n - 0x30, n + 1);
@@ -1354,7 +1354,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0xb0449ead: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)ObjectTemplateDB_0067cb40();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x3cc89b1, 0, mOTDBFeedID);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1364,7 +1364,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0xc84ea7b6: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)ObjectTemplateDB_0067cb40();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x5fb4759, 0, 1);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1374,7 +1374,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0xe04bb957: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)ObjectTemplateDB_0067cb40();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x3cc89b1, 0, (int)0x913b23be);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1384,7 +1384,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
             break;
         }
         case 0x7f6198d6: {
-            void** db = (void**)ObjectTemplateDBPtr();
+            void** db = (void**)ObjectTemplateDB_0067cb40();
             Constraint c1; c1.InitSet(0);
             Constraint c2; c2.InitEqual(0x3cc89b1, 0, (int)0xa86067e7);
             ((void(__cdecl*)(void*, Vec*, Constraint, Constraint))VT(db)[0x34 / 4])
@@ -1575,7 +1575,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 
     AssignWin(&self->mWinB4, self->mLayout->FindWindowByID(0x548f3bf6, 1));
     if (self->mWinB4 && self->mIconKey[0]) {
-        SetWindowImage((UIWindowInterface*)self->mWinB4, (EA::ResourceMan::Key const*)self->mIconKey, 0);
+        SetWindowImage_00807bb0((UIWindowInterface*)self->mWinB4, (EA::ResourceMan::Key const*)self->mIconKey, 0);
         self->mWinB4->SetFlag(1, 1);
     }
 
@@ -1680,7 +1680,7 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
             Key3 key = { pData[0], pData[1], pData[2] };
             Constraint isFeed;
             isFeed.InitEqual(0x5fb4759, 0, 1);
-            void* db = ObjectTemplateDBPtr();
+            void* db = ObjectTemplateDB_0067cb40();
             bool hit = ((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &isFeed);
             if (queryType == 0xc84ea7b6) {
                 if (hit) ++mNumFeedItems;
@@ -1691,7 +1691,7 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
                 int hours = (int)(uint32_t)FUN_011e0970(t, 3600);
                 Constraint recent;
                 recent.InitRange(0x61ef9b1, 0, hours - 0x30, hours + 1);
-                db = ObjectTemplateDBPtr();
+                db = ObjectTemplateDB_0067cb40();
                 if (((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &recent))
                     ++mNumFeedItems;
                 recent.Destroy();
@@ -1792,7 +1792,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
         s40.Append(text2.c_str());
       GetBoolProperty(propList, 0x74b839b7, &b16);
       GetBoolProperty(propList, 0x744717c8, &bc0);
-      SP::GetPropertyAsKey((SP::cPropertyList const*)propList, 0xf4906970, (EA::ResourceMan::Key*)&key78);
+      SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propList, 0xf4906970, (EA::ResourceMan::Key*)&key78);
       GetBoolProperty(propList, 0xb5135387, &b141);
       SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x5e90865, (unsigned int*)&u150);
       SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x5e9086c, (unsigned int*)&u154);

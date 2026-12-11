@@ -61,7 +61,7 @@ int SNDPLATFORM_restore()
 }  // namespace 
 
 // @ 0x01140890
-int F_01140890(int a)
+extern "C" int F_01140890(int a) throw(...)
 {
     float sr = Af((char*)SYSPTR + 0xc0);
     int o = a * 0x84 + D;

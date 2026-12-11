@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 
 // ---- items of slice s0043a460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {

@@ -66,7 +66,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(uint64_t* p);
 extern "C" unsigned __stdcall GetDoubleClickTime(void);
 
-void* GetDefaultAllocator();                                                                                   // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                                                   // 0x009512c0
 void VectorClear(void* begin, void* end, void* zero);                                                          // 0x011e0744
 
 typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
@@ -190,13 +190,13 @@ public:
     virtual unsigned GetSize();                                                                                // 0x14
 };
 
-IData* CreateTextData(const wchar_t* text, int len);                                                           // 0x0092ab60
+extern "C" IData* CreateTextData(const wchar_t* text, int len) throw(...);                                                           // 0x0092ab60
 
 class ClipboardService {
 public:
 };
 
-ClipboardService* GetClipboard(int which);                                                                     // 0x0092ad50
+extern "C" ClipboardService* FUN_0092ad50(int which) throw(...);                                                                     // 0x0092ad50
 
 }  // namespace Clipboard
 }  // namespace EA
@@ -1271,7 +1271,7 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
     }
 
     if (sb == 0) {
-        void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinTextEdit/Scrollbar", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
+        void* mem = AllocAligned(0x2d0, 8, "UTFWin/WinTextEdit/Scrollbar", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
         EA::UTFWinControls::IWinScrollbar* ni;
         if (mem) {
             void* ws = static_cast<RetailWinScrollbar*>(mem)->Construct();
@@ -1305,7 +1305,7 @@ void EA::UTFWinControls::WinTextEdit::CreateScrollbar(int idx)
     if (sb != 0) {
         EA::UTFWin::IDrawable* d = static_cast<EA::UTFWin::IDrawable*>(static_cast<void*>(s->drawable));
         if (d == 0) {
-            void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
+            void* mem = AllocAligned(0x2c, 4, "UTFWin/WinTextEdit/ScrollbarDrawable", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
             d = mem
                 ? static_cast<EA::UTFWin::IDrawable*>(static_cast<RetailScrollbarDrawable*>(mem)->Construct())
                 : 0;
@@ -1854,7 +1854,7 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
     case 0x43:
     case 0x58: {
         if (ctrl && !shift && !alt && bit6 && !FlagBit(mTextEditFlags, 7) && !AsWindowIface()->HasCapture(1)) {
-            EA::Clipboard::ClipboardService* clip = EA::Clipboard::GetClipboard(0);
+            EA::Clipboard::ClipboardService* clip = EA::Clipboard::FUN_0092ad50(0);
             if (clip) {
                 unsigned selStart, selEnd;
                 if (GetSelectionBounds(&selStart, &selEnd)) {
@@ -1878,7 +1878,7 @@ bool EA::UTFWinControls::WinTextEdit::OnKeyDown(int, int key, unsigned mods)
     }
     case 0x56: {
         if (ctrl && !shift && !alt && !AsWindowIface()->HasCapture(1)) {
-            EA::Clipboard::ClipboardService* clip = EA::Clipboard::GetClipboard(0);
+            EA::Clipboard::ClipboardService* clip = EA::Clipboard::FUN_0092ad50(0);
             if (bit6 && !readOnly && clip) {
                 EA::Clipboard::IData* d;
                 if (((EA::Clipboard::Clipboard*)clip)->GetClipboardData(3, &d)) {

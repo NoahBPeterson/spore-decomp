@@ -20,10 +20,10 @@ typedef signed int     i32;
 // Sibling-module helpers called by name (definitions live in other translation units).
 u8    __cdecl FUN_00b7c780();                                     // 0x00b7c780
 u32   __cdecl FUN_00b7c770();                                     // 0x00b7c770
-void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
-void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
+extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound) throw(...);  // 0x00b7c810
+extern "C" void* __cdecl CivModeStrategy() throw(...);                                     // 0x00cf74c0
 
-// COps: opaque manager reached through FUN_00cf74c0(); the member list mirrors the
+// COps: opaque manager reached through CivModeStrategy(); the member list mirrors the
 // vtable slots callers in this module ask for (FUN_00cf74f0 / FUN_00cf7500 first).
 struct COps
 {
@@ -196,7 +196,7 @@ void cCityInputStrategy::FUN_00cf0ed0()
 void __stdcall FUN_00cf0f10(u32 param_1)
 {
     (void)param_1;
-    void* s = FUN_00cf74c0();
+    void* s = CivModeStrategy();
     if (s)
     {
         void* st = MOPS(s)->FUN_00cf74f0();
@@ -211,7 +211,7 @@ void __stdcall FUN_00cf0f10(u32 param_1)
 // @ 0x00cf0f40
 void __stdcall FUN_00cf0f40(void* param_1, u32 param_2)
 {
-    void* s = FUN_00cf74c0();
+    void* s = CivModeStrategy();
     if (s)
     {
         void* st = MOPS(s)->FUN_00cf74f0();

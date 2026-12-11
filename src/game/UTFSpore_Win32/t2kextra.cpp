@@ -71,7 +71,7 @@ void FUN_008c3120(int self);
 typedef unsigned char  byte;
 typedef unsigned int   uint;
 typedef byte* (__cdecl *AllocFn)(int, int);
-void* __cdecl tsi_AllocMem(int heap, int size);   // 0x008d1260
+extern "C" void* __cdecl tsi_AllocMem(int heap, int size) throw(...);   // 0x008d1260
 void  __cdecl FF_GetColorTable(void);                               // 0x008c20c0
 
 

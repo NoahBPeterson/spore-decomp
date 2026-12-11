@@ -22,7 +22,7 @@
 ../src/game/SPBake/_at_004a0000.cpp  ?SetSkinEffect@cSPEditorModel@SP@@QAEXII@Z  004adcf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?SetSkinEffectSeed@cSPEditorModel@SP@@QAEXII@Z  004add10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?SetSkinColor@cSPEditorModel@SP@@QAEXIUcSPColorRGB@@@Z  004add30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004a0000.cpp  ?FillU32@@YAPAPAIPAPAIPAII1@Z  004ab450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  _FillU32  004ab450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?CopyM36Range@@YAPAUM36@@PAU1@00@Z  004ab280  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?CopyItems@@YAPAUItem@@PAU1@00@Z  004ab5b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?CopyBig34Range@@YAPAUBig34@@PAU1@00@Z  004ab530  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

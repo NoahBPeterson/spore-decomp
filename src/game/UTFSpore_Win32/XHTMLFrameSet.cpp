@@ -20,7 +20,7 @@ struct WinXHTMLRetail {  // defined in UTFSpore_Win32/winxhtml.cpp
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
-char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
@@ -185,7 +185,7 @@ struct FormOps {
 extern "C" void*              GetDefaultAllocator(void);                                                     // 0x009512c0
 extern "C" IResourceProvider* GetResourceProvider(void);                                                     // 0x008fe480
 extern "C" void               LoadRequestCallbackThunk(void);                                                // 0x00997720
-extern "C" FrameMapEntry* __cdecl LowerBoundFrameMap(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare); // 0x00d01260
+extern "C" FrameMapEntry* __cdecl LowerBoundId(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare) throw(...); // 0x00d01260
 extern "C" void __stdcall     DequeGrowPtrArray(int count, int atBack);                                      // 0x00883de0
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -214,7 +214,7 @@ struct WindowPtrStack {
 inline cXHTMLFrameSet::FrameMapEntry* cXHTMLFrameSet::FindFrame(uint32_t hash, FrameMapEntry* end)
 {
     uint32_t key = hash;
-    FrameMapEntry* it = LowerBoundFrameMap(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
+    FrameMapEntry* it = LowerBoundId(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
     if (it == end || hash < it->key || it == it + 1)
         it = end;
     return it;
@@ -438,7 +438,7 @@ EA::UTFWinExtras::WinXHTML* __thiscall cXHTMLFrameSet::GetFrame(const wchar_t* n
     uint32_t hash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     FrameMapEntry* end = mFrameMap.mpEnd;
     uint32_t key = hash;
-    FrameMapEntry* it = LowerBoundFrameMap(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
+    FrameMapEntry* it = LowerBoundId(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
     if (it == end || hash < it->key || it == it + 1)
         it = end;
     _ReadWriteBarrier();
@@ -602,7 +602,7 @@ bool cXHTMLFrameSet::AddFrame(EA::UTFWinExtras::WinXHTML* win, const wchar_t* na
     entry.key = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     entry.window = win;
     FrameMapEntry* end = mFrameMap.mpEnd;
-    FrameMapEntry* low = LowerBoundFrameMap(mFrameMap.mpBegin, end, &entry.key, mFrameMap.mCompare);
+    FrameMapEntry* low = LowerBoundId(mFrameMap.mpBegin, end, &entry.key, mFrameMap.mCompare);
     if (low != end && low->key <= entry.key)
         return false;
     mFrameMap.Insert(low, &entry);

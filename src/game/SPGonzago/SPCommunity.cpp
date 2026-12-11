@@ -44,9 +44,9 @@ struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct InfoRec;
-InfoRec* CopyInfoRecsFwd(InfoRec*, InfoRec*, InfoRec*);  // 0x00be0e80
+extern "C" InfoRec* CopyInfoRecsFwd(InfoRec*, InfoRec*, InfoRec*) throw(...);  // 0x00be0e80
 struct Rec20;
-Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
+extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cIPropertyManager; }
@@ -378,8 +378,8 @@ typedef unsigned int u32;
 typedef unsigned __int64 u64;
 void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
-void* SP_GetSpaceCombatTuning();                     // 0x01029940
-void* SP_GetAudioSystem();                           // 0x00a206f0
+extern "C" void* GetSpaceCombatTuning() throw(...);                     // 0x01029940
+extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
 void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
 void* FUN_00ac86d0(void*);                           // 0x00ac86d0
 void* FUN_00b3d4d0();                                // 0x00b3d4d0 (message manager)
@@ -387,7 +387,7 @@ struct Vec4 {
     float x, y, z, w;
     Vec4(float fx, float fy, float fz, float fw) { x = fx; y = fy; z = fz; w = fw; }
 };
-void* FUN_00cf74c0();                                // 0x00cf74c0 cCivModeStrategy::Get()
+extern "C" void* CivModeStrategy() throw(...);                                // 0x00cf74c0 cCivModeStrategy::Get()
 void  FUN_00cf9040();                                // 0x00cf9040, thiscall warning on the strategy
 void  FUN_00ae09b0();                                // 0x00ae09b0, thiscall send
 void  FUN_00ae0930();                                // 0x00ae0930, thiscall send
@@ -654,7 +654,7 @@ namespace Simulator {
 DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0133_29c0& text, void* pData);
@@ -666,7 +666,7 @@ namespace Simulator {
 void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool Validate_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
@@ -699,10 +699,10 @@ namespace Simulator {
 bool ToXml_00f29650(void* pData, const char* pName, int depth);       // 0x00f29650
 }
 namespace Simulator {
-bool Read_00ac87c0(ISerializerReadStream* pStream, void* pData);      // 0x00ac87c0
+extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData) throw(...);      // 0x00ac87c0
 }
 namespace Simulator {
-bool Write_00ac87f0(ISerializerWriteStream* pStream, void* pData);    // 0x00ac87f0
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw(...);    // 0x00ac87f0
 }
 namespace Simulator {
 void ReadText_00694c80(const string8_s0133_29c0& text, void* pData);             // 0x00694c80
@@ -853,7 +853,7 @@ int FUN_00c00aa0(int value)
 }
 
 // @ 0x00c00ad0
-uint32_t FUN_00c00ad0(int index)
+extern "C" uint32_t FUN_00c00ad0(int index) throw(...)
 {
     if (index < 8) {
         FUN_00c008c0(gTierThresholds);
@@ -920,7 +920,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
 
                 ((void (__thiscall*)(void*, void*, u32, u32, const float*,
                                      const Vec4&, int, u32))FUN_00cf9040)
-                    (FUN_00cf74c0(), iface, 0x38320b95u, 0xaa9a8ed7u, communityPos,
+                    (CivModeStrategy(), iface, 0x38320b95u, 0xaa9a8ed7u, communityPos,
                      Vec4(*(float*)((unsigned char*)attacker + 0xc4),
                           *(float*)((unsigned char*)attacker + 0xc8),
                           *(float*)((unsigned char*)attacker + 0xcc),
@@ -968,13 +968,13 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
 
             if (*field == 0.0f) {
                 *field = now;
-                void* audio = SP_GetAudioSystem();
+                void* audio = GetSystemAT();
                 u32 value = audio
                     ? ((u32 (__thiscall*)(void*))VSLOT(audio, 0x20))(audio) : 0;
                 RecordEvent2(0xe00c599au, value);
             } else if (*field < 0.0f) {
                 float limit = g_Sixty;
-                void* tuning = SP_GetSpaceCombatTuning();
+                void* tuning = GetSpaceCombatTuning();
                 void** sub = (void**)((unsigned char*)tuning + 8);
                 FUN_0040cf10(*sub, 0x5c2cbea, &limit);
                 if (*field + now > limit) {
@@ -1124,7 +1124,7 @@ void Vec20::FUN_00c01310()
 }
 
 // @ 0x00c01ce0
-void FUN_00c01ce0(ISerializableObject* object, EmptyBubbleVec* vec)
+extern "C" void FUN_00c01ce0(ISerializableObject* object, EmptyBubbleVec* vec) throw(...)
 {
     cEmptyBubble* begin = vec->mpBegin;
     cEmptyBubble* end = vec->mpEnd;
@@ -1352,7 +1352,7 @@ void cCommunity::UpdateLanes()
 }
 
 // @ 0x00c024f0
-void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec)
+extern "C" void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec) throw(...)
 {
     LaneRec* begin = vec->mpBegin;
     LaneRec* end = vec->mpEnd;
@@ -1406,13 +1406,13 @@ void InitCommunityAttributes()
            Read_00c024f0, Write_00c00780, ReadText_00c2e4e0, WriteText_00692fb0,
            Validate_00c00810, ToXml_00f29650)
     ADD_TO(cCommunity_sAttributes, 3, "mName", 0x042c8cee, 0xf8,
-           Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10,
+           FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, WriteText_00694c10,
            Validate_00b1fbf0_s, ToXml_00acbbc0)
     ADD_TO(cCommunity_sAttributes, 4, "mDescription", 0x042e213c, 0x108,
-           Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10,
+           FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, WriteText_00694c10,
            Validate_00b1fbf0_s, ToXml_00acbbc0)
     ADD_TO(cCommunity_sAttributes, 5, "mpLeader", 0x04bd34fb, 0x11c,
-           Read_00b02540, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
-           Validate_00b6f550, ToXml_00ac8050)
+           Read_00b02540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
+           FUN_00b6f550, ToXml_00ac8050)
 }
 }  // namespace Simulator

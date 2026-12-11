@@ -197,9 +197,9 @@ struct CreatureStats {
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005e_5470* list, uint32_t id, uint32_t* out);      // 0x006a12a0
-bool GetPropertyAsKey(cPropertyList_s005e_5470* list, uint32_t id, PropKey_s005e_5470* out);    // 0x006a1250
-bool GetPropertyAsColorRGBA(cPropertyList_s005e_5470* list, uint32_t id, float* out);           // 0x006a1200
-bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, cString_s005e_4db0* out);   // 0x006a1360
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005e_5470* list, uint32_t id, PropKey_s005e_5470* out) throw(...);    // 0x006a1250
+extern "C" bool GetPropertyAsColorRGBA(cPropertyList_s005e_5470* list, uint32_t id, float* out) throw(...);           // 0x006a1200
+extern "C" bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, cString_s005e_4db0* out) throw(...);   // 0x006a1360
 inline void ReadBoolProp(cPropertyList_s005e_5470* list, uint32_t id, bool* out)
 {
   if (list) {
@@ -322,18 +322,18 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
   GetPropertyAsKeyInstance(mConfig, 0xc4548d94, &mPad98);
   mPad2c[4] = 0;
   GetPropertyAsKeyInstance(mConfig, 0x631d7b6, &mPad2c[4]);
-  GetPropertyAsKey(mConfig, 0x64a5775, (PropKey_s005e_5470*)&mField40);
+  GetPropertyAsKey_006a1250(mConfig, 0x64a5775, (PropKey_s005e_5470*)&mField40);
   mField44 = 0x510a95b;
   mField48 = 0x40464100;
   ((bool*)&mField4c)[0] = true;
   ReadBoolProp(mConfig, 0x64a5c75, (bool*)&mField4c);
-  GetPropertyAsKey(mConfig, 0x4a20fe7, (PropKey_s005e_5470*)&mPad9c);
+  GetPropertyAsKey_006a1250(mConfig, 0x4a20fe7, (PropKey_s005e_5470*)&mPad9c);
   mPadA0 = 0x510a95b;
   mPadA4 = 0x40464100;
-  GetPropertyAsKey(mConfig, 0x62f16d8, (PropKey_s005e_5470*)&mPadA8);
+  GetPropertyAsKey_006a1250(mConfig, 0x62f16d8, (PropKey_s005e_5470*)&mPadA8);
   mPadAc = 0x510a95b;
   mPadB0 = 0x40464100;
-  GetPropertyAsKey(mConfig, 0x62f16cf, (PropKey_s005e_5470*)&mPadB4);
+  GetPropertyAsKey_006a1250(mConfig, 0x62f16cf, (PropKey_s005e_5470*)&mPadB4);
   float* color = (float*)mPad2c;
   struct Rgba { float r, g, b, a; };
   Rgba white;

@@ -416,7 +416,7 @@ struct P16 { uint a, b, c, d; };
 struct AllocBlock { uint mPad0; uint mHeapFlag; };
 struct V8 { P8* mpBegin; P8* mpEnd; P8* mpCapacity; uint mAlloc; void Insert8(P8* position, uint n, const P8& value); };
 void  Construct8 (void* dst, uint n, const void* v);          // @ 0x0047ca70
-void* UninitCopy8Destruct(void* first, void* last, void* dest);  // @ 0x004763a0
+extern "C" void* UninitCopy8Destruct(void* first, void* last, void* dest) throw(...);  // @ 0x004763a0
 void* Copy8Range (const void* first, const void* last, void* dest);  // @ 0x00476290
 void  operator_delete__(void* p);                              // @ 0x00f47380
 void  Construct16(void* dst, uint n, const void* v);          // @ 0x0052c8f0
@@ -1573,7 +1573,7 @@ const SortKey& Median(const SortKey& a, const SortKey& b, const SortKey& c, KeyL
 }
 
 // @ 0x0047c400
-FloatKeyPair* get_partition(FloatKeyPair* first, FloatKeyPair* last, FloatKeyPair pivotValue, FloatKeyLess compare)
+extern "C" FloatKeyPair* get_partition_0047c400(FloatKeyPair* first, FloatKeyPair* last, FloatKeyPair pivotValue, FloatKeyLess compare) throw(...)
 {
     for (; ; ++first) {
         while (compare(*first, pivotValue))
@@ -1590,7 +1590,7 @@ FloatKeyPair* get_partition(FloatKeyPair* first, FloatKeyPair* last, FloatKeyPai
 }
 
 // @ 0x0047c4e0
-void partial_sort(FloatKeyPair* first, FloatKeyPair* middle, FloatKeyPair* last, FloatKeyLess compare)
+extern "C" void partial_sort_0047c4e0(FloatKeyPair* first, FloatKeyPair* middle, FloatKeyPair* last, FloatKeyLess compare) throw(...)
 {
     make_heap(first, middle, compare);
     for (FloatKeyPair* i = middle; i < last; ++i) {

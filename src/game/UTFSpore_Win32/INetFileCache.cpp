@@ -45,7 +45,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 #define kEastlFile "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EASTL form
-int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);   // 0x009399c0
+extern "C" int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...) throw(...);   // 0x009399c0
 struct str8 {
     char* mpBegin;
     char* mpEnd;
@@ -135,7 +135,7 @@ bool __cdecl StrEqual(const str8* a, const str8* b);   // eastl::operator==<char
 bool __cdecl StrEqualC(const str8* a, const char* b);  // 0x555020 eastl::operator==<char>(const basic_string&, const char*)
 namespace EA {
 namespace IO {
-bool __cdecl ConcatenatePathComponents(wchar_t* out, const wchar_t* dir, const wchar_t* name);  // 0x92fe60
+extern "C" bool __cdecl ConcatenatePathComponents(wchar_t* out, const wchar_t* dir, const wchar_t* name) throw(...);  // 0x92fe60
 }
 }
 namespace EA {
@@ -355,7 +355,7 @@ bool __cdecl MIMEStringToMIMETypes(const char* b, int* a, int* c, unsigned len);
 }
 namespace EA {
 namespace Internet {
-bool __cdecl MIMETypesToFileExtension(int a, int b, wchar_t* out, unsigned cap);   // 0x94a1b0
+extern "C" bool __cdecl MIMETypesToFileExtension(int a, int b, wchar_t* out, unsigned cap) throw(...);   // 0x94a1b0
 }
 }
 namespace EA {
@@ -889,7 +889,7 @@ bool INetFileCache_s0094_7d50::GetNewCacheFileName(int a, int b, wstr16* out)
 
 // @ 0x00948780
 namespace EA { namespace Internet {
-Pair __cdecl PairConstructByValue(str8 key, Info_s0094_7d50 info)
+extern "C" Pair __cdecl PairConstructByValue(str8 key, Info_s0094_7d50 info) throw(...)
 {
     return Pair(key, info);
 }

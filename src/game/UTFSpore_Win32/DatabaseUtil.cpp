@@ -15,7 +15,7 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct WStr;
-void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
+extern "C" void* FUN_006309e0(void*, short const*, WStr const*) throw(...);  // 0x006309e0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
@@ -83,7 +83,7 @@ extern "C" void FUN_008dd8d0(void* a, void* b)
 }
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
-extern "C" void* __cdecl FUN_00422950(int* holder);                 // 0x00422950 QueryByHolder
+extern "C" void* __cdecl QueryByHolder(int* holder) throw(...);                 // 0x00422950 QueryByHolder
 extern "C" int __cdecl FUN_008de1a0(void);                          // 0x008de1a0 ObjectError
 
 // @ 0x008dd8f0
@@ -146,7 +146,7 @@ extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, uns
                 return true;
             }
             if (holder != 0) {
-                void* byHolder = FUN_00422950(holder);
+                void* byHolder = QueryByHolder(holder);
                 if (byHolder != 0) {
                     unsigned int v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
                                       (((void**)*(void**)byHolder)[0x5c / 4]))(byHolder, typeName);

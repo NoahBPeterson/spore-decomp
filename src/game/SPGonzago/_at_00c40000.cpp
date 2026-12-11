@@ -65,12 +65,12 @@ struct cPropertyObject_s00c7_5cc0 {  // defined in SPGonzago/SPPlayer.cpp
 };
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
-int FUN_01021240();  // 0x01021240
+extern "C" int FUN_01021240() throw(...);  // 0x01021240
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
 using SP::cSPTimer;
@@ -271,7 +271,7 @@ cStarManager*          __stdcall StarManager(void* pA, void* pB);       // 0x00b
 void*  __stdcall FUN_01021300(void* pAsset);                            // 0x01021300
 void   __fastcall FUN_00baf790(cStarManager* pThis);                    // 0x00baf790
 void*  __stdcall FUN_00b3d360(void* pPlanet);                           // 0x00b3d360
-void   __fastcall FUN_00b7d580(void* pThis);                            // 0x00b7d580
+extern "C" void   __fastcall FUN_00b7d580(void* pThis) throw(...);                            // 0x00b7d580
 // ---- items of slice s00c4a850 end
 
 // ---- items of slice s00c4bc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -310,8 +310,8 @@ public:
 // ---- items of slice s00c4bc00 end
 
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_01002bd0();                   // SpaceGameGet
-extern "C" void* __cdecl FUN_00675250();
+extern "C" void* __cdecl SpaceGameGet() throw(...);                   // SpaceGameGet
+extern "C" void* __cdecl GetController_00675250() throw(...);
 extern "C" void  __cdecl FUN_006a12a0(void* prop, int key, void* out);   // SP::GetPropertyAsKeyInstance
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)
 extern "C" void  __cdecl FUN_00676e90(void* a, int key, int n);
@@ -395,7 +395,7 @@ struct cSpaceGame {
 };
 struct cNounObj {                                            // object returned by NounManager::FUN_00f67d90
 };
-struct c6_75250Obj {                                       // object returned by FUN_00675250
+struct c6_75250Obj {                                       // object returned by GetController_00675250
     void FUN_00676e90(int a, int b);                       // 0x00676e90 (ret 8)
 };
 struct cB3d3d0Obj {                                          // object returned by FUN_00b3d3d0
@@ -650,7 +650,7 @@ bool cSPMissionAdventureBase::RerollAdventureAsset()
 namespace SP {
 void __fastcall FUN_00c4bda0(cSPMissionEradicate* this_, int unused, void* pOut)
 {
-    SP::GetPropertyAsKey((SP::cPropertyList const*)this_->mpMissionKey, 0xff60c676, (EA::ResourceMan::Key*)pOut);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)this_->mpMissionKey, 0xff60c676, (EA::ResourceMan::Key*)pOut);
 }
 }  // namespace SP
 
@@ -733,9 +733,9 @@ void cSPMissionBiosphere::TriggerHerbivoreBonus()
     case 0xf9f35d90u: ev = 0x2b35f523; break;
     }
     ((cPropertyObject_s00c7_5cc0*)((cNounManager*)SP::NounManager())->FUN_00f67d90())->FUN_00c75cc0(0x2db6dad3, ev);
-    ((SP::cSPBadgeManager*)((cSpaceGame*)FUN_01002bd0())->GetPlayerTribe())->FUN_00fe5430(0x1e, 1);
-    ((c6_75250Obj*)FUN_00675250())->FUN_00676e90(0x4a559e78, 1);
-    ((cSpaceGame*)FUN_01002bd0())->FUN_01005d80(0, 1);
+    ((SP::cSPBadgeManager*)((cSpaceGame*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x1e, 1);
+    ((c6_75250Obj*)GetController_00675250())->FUN_00676e90(0x4a559e78, 1);
+    ((cSpaceGame*)SpaceGameGet())->FUN_01005d80(0, 1);
     ((cB3d3d0Obj*)SP::SpaceTrading())->FUN_0103dcc0();
 }
 

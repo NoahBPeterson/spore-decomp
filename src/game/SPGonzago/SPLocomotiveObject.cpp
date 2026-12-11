@@ -34,7 +34,7 @@ struct RuleVector {  // defined in SPGonzago/SPEmpireGrowthSim.cpp
     Rule* erase(Rule*, Rule*);  // 0x00fea240
 };
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
-EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*) throw(...);  // 0x00edba80
 struct Elem16;
 Elem16* UninitMove16(Elem16*, Elem16*, Elem16*);  // 0x00ba7920
 namespace SP { class cAStar; }
@@ -821,7 +821,7 @@ int __fastcall FUN_00c41ed0(cRoad* this_, float a, float b)
 }
 
 // @ 0x00c420f0
-float __cdecl FUN_00c420f0(cRandomGlobal* r, float a, float b)
+extern "C" float __cdecl FUN_00c420f0(cRandomGlobal* r, float a, float b) throw(...)
 {
     float r1 = r->RandomDouble();
     float r2 = r->RandomDouble();
@@ -969,7 +969,7 @@ void cLocomotiveObject::ClearGoalAndStop()
 }  // namespace SP
 
 // @ 0x00c43790
-void __cdecl WriteSTLSequenceT( IStreamWrite* stream, SpatialObjectVector* objects )
+extern "C" void __cdecl WriteSTLSequenceT_00c43790( IStreamWrite* stream, SpatialObjectVector* objects ) throw(...)
 {
     unsigned int count =
         (unsigned int)(objects->mpEnd - objects->mpBegin);
@@ -1054,7 +1054,7 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
             end->c = last->c;
             end->d = last->d;
         }
-        do_copy((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
+        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
         *(uint32_t*)&pos->a = *(const uint32_t*)&value->a;
         uint32_t b = *(const uint32_t*)&value->b;
         *(uint32_t*)&pos->b = b;

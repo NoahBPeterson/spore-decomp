@@ -41,7 +41,7 @@ struct SocketUintVector;
 void ReleaseRefs(RefObj_s004a_7c30*, SocketUintVector*);  // 0x004a8860
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 float LengthSqVec3(float*);  // 0x009a49b0
-void FUN_0099cc70(float*, float*, float*, float);  // 0x0099cc70
+extern "C" void FUN_0099cc70(float*, float*, float*, float) throw(...);  // 0x0099cc70
 void KillSeti(int);  // 0x004a88d0
 bool AdjacentDir(int, int, unsigned char);  // 0x004a7ea0
 
@@ -600,7 +600,7 @@ extern const float kSpinMin_01447a34 = 0.34906587f; // 0x01447a34
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax); // 0x009cdbe0
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10
 float* __cdecl Matrix33ToEuler(float* out, const float* m);                                    // 0x009cda70
-void  __cdecl BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t);   // 0x009ce430
+extern "C" void  __cdecl BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t) throw(...);   // 0x009ce430
 void  __cdecl BlendStyleWeightsShort(float* out, int32_t n);                                   // 0x009ce430
 void  __cdecl RenormStyleWeights(float* e, int n);                                             // 0x009ce560
 
@@ -1706,7 +1706,7 @@ float* RetailDynamicsFoot::CalcDeltaRootRotation(float* out, RootAxisHolder** pt
 }
 
 // @ 0x009ce430
-void __cdecl BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t)
+extern "C" void __cdecl BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t) throw(...)
 {
     for (int i = 1; i < n; ++i)
         dst[i] = a[i] * (1.0f - t) + b[i] * t;

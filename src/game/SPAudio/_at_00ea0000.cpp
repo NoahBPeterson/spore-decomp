@@ -10,7 +10,7 @@
 
 // ---- items of slice s00ea8f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
-void* __cdecl  GetSystemAT();                          // 0x00a206f0  EA::Audio::GetSystemAT
+extern "C" void* __cdecl  GetSystemAT() throw(...);                          // 0x00a206f0  EA::Audio::GetSystemAT
 void* __cdecl  KillSetiEffects(void*, void*);          // 0x00435ed0  (2-arg call site)
 bool  __cdecl  PauseSound(u32, int);                   // 0x00a37290
 static inline void* VT(void* obj, int off) { return ((void**) (*(void**) obj))[off / 4]; }

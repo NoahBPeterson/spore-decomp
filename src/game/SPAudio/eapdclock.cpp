@@ -23,7 +23,7 @@ double s_time = 0.0;                 // 0x1675420  logical time
 extern const double s_ctime = -1.0;                // 0x1454410  initial c_settime for a new clock
 extern const double s_timescale = 999.999952502551;            // 0x1454428  guess: scale used by clock_gettimesince; value not confirmed
 
-void* getbytes(int n, const char* tag);     // 0xa49610
+extern "C" void* getbytes(int n, const char* tag) throw(...);     // 0xa49610
 
 // @ 0x00a49080
 t_clock* clock_new(void* owner, void* fn)
@@ -132,7 +132,7 @@ double clock_getlogicaltimeafter(float delay)
 }
 
 // @ 0x00a49260
-void clock_free(t_clock* c)
+extern "C" void clock_free(t_clock* c) throw(...)
 {
     clock_unset(c);
     EA::Audio::Eapd::freebytes(c, kClockBytes);

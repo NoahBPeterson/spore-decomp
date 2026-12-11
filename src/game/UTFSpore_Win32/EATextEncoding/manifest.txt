@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/EATextEncoding.cpp  ?ConvertEncoding@Text@EA@@YAIPB_WIIPAUWStr@12@@Z  0093cfb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextEncoding.cpp  ?Strlen32@Text@EA@@YAHPBH@Z  0093c710  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EATextEncoding.cpp  ?GetCharacterAsUTF16@Text@EA@@YAIPA_WIPBDH@Z  0093cf60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextEncoding.cpp  _GetCharacterAsUTF16  0093cf60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextEncoding.cpp  ?StrncpyUTF8ToUTF16@Text@EA@@YAHPADIPB_WH@Z  0093cf10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextEncoding.cpp  ?GetCharacterSize@Text@EA@@YAIH@Z  0093c920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

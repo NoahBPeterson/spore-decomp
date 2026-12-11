@@ -48,7 +48,7 @@ static inline Vec3 operator*(const Vec3& a, float s) {
 
 namespace EA {
 namespace Swarm {
-extern "C" Vec3* normalized(Vec3* out, const Vec3* in);  // 0x00539440
+extern "C" Vec3* normalized_00539440(Vec3* out, const Vec3* in) throw(...);  // 0x00539440
 }  // namespace Swarm
 }  // namespace EA
 
@@ -347,14 +347,14 @@ void cSurfaceDecalManager::UpdateDecal(EA::Swarm::cDecal* decal)
       float absDotX = dotX < 0.0f ? -dotX : dotX;
       if (absDotY <= absDotX) {
         tangent.x = cell->mAxisY.y * normalY - cell->mAxisY.z * normalZ;
-        Vec3* normAxis = EA::Swarm::normalized(&normal, &tangent);
+        Vec3* normAxis = EA::Swarm::normalized_00539440(&normal, &tangent);
         cell->mAxisX = *normAxis;
         cell->mAxisY.x = cell->mAxisX.z * normalZ - cell->mAxisX.y * normalY;
         cell->mAxisY.y = cell->mAxisX.x * normalY - cell->mAxisX.z * normalX;
         cell->mAxisY.z = cell->mAxisX.y * normalX - cell->mAxisX.x * normalZ;
       } else {
         tangent.x = cell->mAxisX.z * normalZ - cell->mAxisX.y * normalY;
-        Vec3* normAxis = EA::Swarm::normalized(&normal, &tangent);
+        Vec3* normAxis = EA::Swarm::normalized_00539440(&normal, &tangent);
         cell->mAxisY = *normAxis;
         cell->mAxisX.x = cell->mAxisY.y * normalY - cell->mAxisY.z * normalZ;
         cell->mAxisX.y = cell->mAxisY.z * normalX - cell->mAxisY.x * normalY;

@@ -53,12 +53,12 @@ class cSPCreatureBase;
 struct cStimulusContext;
 cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
 int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
-void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float) throw(...);  // 0x00571f80
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
-extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
+extern "C" void*        __cdecl   DramaManagerInstance() throw(...);                         // 0xd51660
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 
 
@@ -77,7 +77,7 @@ typedef void* (__thiscall *VFn_pii)(void*, int, int);
 #define VSLOT(o, n) (((Vtbl*)*(void**)(o))->mSlots[(n) / 4])
 extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
-extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
+extern "C" void*        __cdecl   DramaManagerInstance() throw(...);                         // 0xd51660
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
@@ -249,7 +249,7 @@ void __cdecl FUN_00d6cc30(void* c, int p2, int p3, int p4, int p5, void* state, 
     Creature* cr = (Creature*)c;
     int mate = (int)((Simulator_cCreatureBase*)cr)->ApplyCombatTarget();
     if (mate != 0 && ((MateLeadState*)state)->mFlag08 != 0) {
-        ((cSPDramaManager*)FUN_00d51660())->MatedWith((cSPCreatureAnimal*)mate);
+        ((cSPDramaManager*)DramaManagerInstance())->MatedWith((cSPCreatureAnimal*)mate);
     }
     ((VFn_viii)VSLOT(c, 0x84))(c, 0, 0, 0);
     cr->mFlags.mBit4 = 0;
@@ -420,7 +420,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 if ((p4 & 0x100000) != 0) {
                     float* sp = (float*)((VFn_p)VSLOT(loco, 0x2c))(loco);
                     int rec = GetRecorderState();
-                    Start3dSoundByName(0xbd0bcbc8, rec, sp[0], sp[1], sp[2]);
+                    Start3dSoundByName_00571f80(0xbd0bcbc8, rec, sp[0], sp[1], sp[2]);
                 }
 
                 if (res != 0)

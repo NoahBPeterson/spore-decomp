@@ -32,8 +32,8 @@ extern "C" void fn_00ac8050();
 extern "C" void fn_00c2e4e0();
 extern "C" void fn_00692fb0();
 extern "C" void fn_00cd36c0();
-extern "C" void fn_00bca960();
-extern "C" void fn_00b6f550();
+extern "C" void FUN_00bca960() throw(...);
+extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
 extern "C" void fn_00b6fc90();
 extern "C" void fn_00cd36f0();
@@ -63,8 +63,8 @@ extern "C" void fn_00ac8050();
 extern "C" void fn_00c2e4e0();
 extern "C" void fn_00692fb0();
 extern "C" void fn_00cd36c0();
-extern "C" void fn_00bca960();
-extern "C" void fn_00b6f550();
+extern "C" void FUN_00bca960() throw(...);
+extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
 extern "C" void fn_00b6fc90();
 extern "C" void fn_00cd36f0();
@@ -354,7 +354,7 @@ void TM::F_cd3760(int a)
 }
 
 // @ 0x00cd37b0
-void ReadSTLMapT(void* stream, HashTable* map)
+extern "C" void ReadSTLMapT(void* stream, HashTable* map) throw(...)
 {
     map->F_00961d60(map->mppBuckets, map->mnBucketCount);
     int count = 0;
@@ -410,7 +410,7 @@ void ReadSTLMapT(void* stream, HashTable* map)
 }
 
 // @ 0x00cd3920
-bool WriteSTLMapT(void* stream, const char* name, HashTable* map)
+extern "C" bool WriteSTLMapT_00cd3920(void* stream, const char* name, HashTable* map) throw(...)
 {
     uint32_t flags = 0;
     bool ok = true;
@@ -500,6 +500,6 @@ TM::~TM()
 // @ 0x0135d720
 void FUN_0135d720()
 {
-    gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, fn_00692ca0, fn_00cd36c0, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, fn_00ac8050);
+    gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, fn_00692ca0, fn_00cd36c0, FUN_00bca960, fn_00c2e4e0, fn_00692fb0, FUN_00b6f550, fn_00ac8050);
     gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, fn_00692ca0, fn_00cd37b0, fn_00b6fc90, fn_00c2e4e0, fn_00692fb0, fn_00cd36f0, fn_00cd3920);
 }

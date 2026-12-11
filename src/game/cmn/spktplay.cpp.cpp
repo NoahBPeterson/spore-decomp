@@ -22,7 +22,7 @@ void  __fastcall Sys16_Free(void* self, int pad, void* p, int z);   // 0x112c850
 // ---- items of slice s0113ec90 end
 
 // @ 0x0113f5c0
-int SNDPKTPLAY_submit(int index, int src)
+extern "C" int SNDPKTPLAY_submit_0113f5c0(int index, int src) throw(...)
 {
     if (g_16e7c1c == 0) return -10;
     unsigned* tbl = (unsigned*)0x16e7fcc;
@@ -101,7 +101,7 @@ int F_0113f720(int index)
 }
 
 // @ 0x0113f750
-int F_0113f750(int index)
+extern "C" int F_0113f750(int index) throw(...)
 {
     if (g_16e7c1c == 0) return -10;
     Sub_1133450();

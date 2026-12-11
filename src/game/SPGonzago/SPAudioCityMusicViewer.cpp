@@ -9,7 +9,7 @@ namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void SetGlobalProperty(int, float);  // 0x005ca880
-void RecursiveButtonSelect(void*, void*);  // 0x00ea03e0
+extern "C" void RecursiveButtonSelect(void*, void*) throw(...);  // 0x00ea03e0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 
 // ---- items of slice s00ea4330 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -57,7 +57,7 @@ virtual void v54();
 }
 namespace SP {
 namespace Audio {
-IAudioSystem* GetSystemAT();                            // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);                            // 0x00a206f0
 }
 }
 namespace SP {

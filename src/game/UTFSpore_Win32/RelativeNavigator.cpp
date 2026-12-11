@@ -12,7 +12,7 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(T, obj, off) ((T)(*(void***)(obj))[(off) / 4])
-void* GetDefaultAllocator();                                                       // 009512C0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 009512C0
 void __fastcall Navigator_baseCtor(void* p);                           // 00980430
 namespace EA {
 namespace UTFWinControls {
@@ -230,7 +230,7 @@ bool EA::UTFWinControls::Navigator::Navigate(void* mgr, int cmd)
 // @ 0x00980b70
 EA::UTFWinControls::Navigator* EA::UTFWinControls::BasicFactory_RelativeNavigator::CreateInstance(int unused, void* alloc)
 {
-    if (alloc == 0) alloc = GetDefaultAllocator();
+    if (alloc == 0) alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x20, 4, "UTFWin/EA::UTFWinControls::RelativeNavigator", (EA::Allocator::ICoreAllocator*)alloc);
     if (mem != 0) {
         Navigator_baseCtor(mem);

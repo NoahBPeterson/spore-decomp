@@ -26,11 +26,11 @@ AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct Iter_008de840;
 Iter_008de840 Fn8de840(Iter_008de840, Iter_008de840, Iter_008de840, void*);  // 0x008de840
 struct Iter_008de840;
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 
-extern "C" void RBTreeInsert_impl(void*, void*, void*, int);             // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int) throw(...);             // 0x009216a0
 extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00921580
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
 extern "C" void FUN_008de1c0();                                          // 0x008de1c0
@@ -490,7 +490,7 @@ AutoRefObj* Fn8de890(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
 void __stdcall Fn8dede0(AutoRefObj* first, AutoRefObj* last);
 AutoRefObj* Fn8def80(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
 AutoRefObj* Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
-AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
+extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest) throw(...);
 
 // @ 0x008de1e0
 bool EA::ResourceMan::Manager::ChangeNotificationInfoCompare::operator()(
@@ -1075,7 +1075,7 @@ void* RbTree::DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag)
         static_cast<uint32*>(payload)[2] = static_cast<uint32*>(pValue)[2];
         static_cast<uint32*>(payload)[3] = static_cast<uint32*>(pValue)[3];
     }
-    RBTreeInsert_impl(node, pPos, &mAnchor, doInsert);
+    RBTreeInsert_009216a0(node, pPos, &mAnchor, doInsert);
     ++mnSize;
     *static_cast<void**>(p2) = node;
     return p2;
@@ -1139,7 +1139,7 @@ AutoRefObj* Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
 }
 
 // @ 0x008df050
-AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
+extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest) throw(...)
 {
     while (last != first) {
         --last;

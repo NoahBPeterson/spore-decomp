@@ -94,7 +94,7 @@ class SliderDrawable { public:
 
 // ---- items of slice s00985ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
-void* GetDefaultAllocator();                                                       // 009512C0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 009512C0
 namespace EA {
 namespace UTFWinControls {
 extern void* vtbl_Resource_Async[];
@@ -245,7 +245,7 @@ void __thiscall SliderDrawable::Paint(UTFWin::RenderContext_s0098_4a70* ctx, con
 EA::UTFWinControls::SliderDrawable_s0098_5ad0* EA::UTFWinControls::BasicFactory_SliderDrawable::CreateInstance(int unused, void* alloc)
 {
     (void)unused;
-    if (alloc == 0) alloc = GetDefaultAllocator();
+    if (alloc == 0) alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x1c, 4, "UTFWin/EA::UTFWinControls::SliderDrawable", (EA::Allocator::ICoreAllocator*)alloc);
     if (mem) return new (mem) EA::UTFWinControls::SliderDrawable_s0098_5ad0();
     return 0;

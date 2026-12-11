@@ -65,7 +65,7 @@ struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.
 };
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 class cSPUFOGfx;
@@ -75,9 +75,9 @@ namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cPropertyList; }
 namespace eastl { class allocator; }
-namespace SP { bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
+namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*) throw(...); }  // 0x006a1400
 struct Ufo;
-void __fastcall FUN_00c37230(Ufo*, void*, unsigned int*, unsigned char*);  // 0x00c37230
+extern "C" void __fastcall FUN_00c37230(Ufo*, void*, unsigned int*, unsigned char*) throw(...);  // 0x00c37230
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
@@ -520,14 +520,14 @@ cTerraformingInfo* __stdcall SP_TerraformingManager(Key* pOut);  // 0x00b3d430
 cTerraformingInfo* __cdecl SP_TerraformingManager();             // 0x00b3d430
 int32_t __cdecl SP_GetUniverseContext();         // 0x01021080
 cGonzagoWorld* __cdecl SP_GonzagoModelWorld();   // 0x00b3d520
-cAudioSystem* __cdecl EA_Audio_GetSystemAT();    // 0x00a206f0
+extern "C" cAudioSystem* __cdecl GetSystemAT() throw(...);    // 0x00a206f0
 void __cdecl SP_GetPropertyAsKey(cIUnknown* pValue, uint32_t nKey, Key* pOut);
 void __cdecl SP_Start3dSoundByName(uint32_t nName, cIVisualEffect* pEffect,
                                    float fX, float fY, float fZ);   // 0x00571f80
 void __cdecl FUN_00572020(cIVisualEffect* pEffect, int32_t nMode);  // 0x00572020
 void __cdecl FUN_00b3d460();                     // 0x00b3d460
 int32_t __cdecl FUN_00e98a40(cSpatialObject* pModel);  // 0x00e98a40
-int32_t __cdecl FUN_00c37360();                  // 0x00c37360
+extern "C" int32_t __cdecl GetUFOKinestheticsTuning() throw(...);                  // 0x00c37360
 char __cdecl FUN_00c37500();                     // 0x00c37500
 float __cdecl FUN_00c37510();                    // 0x00c37510
 float __cdecl FUN_00c37520();                    // 0x00c37520
@@ -667,7 +667,7 @@ Matrix3 SP_Matrix3FromQuaternion(const void* quat);                    // @0x59c
 void*   SP_GetUFOSimulator();                                      // @0xffbe50
 float   SP_GetMaxTravelDistance(void* self);                       // @0xffbfc0
 float   SP_GetMaxZ(void* self);                                    // @0xffbfd0
-void*   SP_IsArchived();                                           // @0x1021240
+extern "C" void*   FUN_01021240() throw(...);                                           // @0x1021240
 Vector3_s00e9_98d0* SP_GetCities(void* self);                                 // @0x5c65e0
 int     SP_FUN_1046fc0(int id);                                    // @0x1046fc0
 char    SP_FUN_10449e0(int value);                                 // @0x10449e0
@@ -2166,10 +2166,10 @@ namespace SP {
 typedef bool (*NounFilterFn)(cPropertyObject_s00e9_bb40*);
 }
 namespace SP {
-bool NounFilter_00cd7d10(cPropertyObject_s00e9_bb40* pObject);
+extern "C" bool CreateGameDataVector(cPropertyObject_s00e9_bb40* pObject) throw(...);
 }
 namespace SP {
-bool NounFilter_00d3d420(cPropertyObject_s00e9_bb40* pObject);
+extern "C" bool Fn_00d3d420(cPropertyObject_s00e9_bb40* pObject) throw(...);
 }
 namespace SP {
 bool NounFilter_00ad4930(cPropertyObject_s00e9_bb40* pObject);
@@ -2202,7 +2202,7 @@ Vector3_s00e9_bb40 FUN_00c4bdc0(void* pVector, int param);          // 0x00c4bdc
 // ---- items of slice s00e9bb40 end
 
 // @ 0x00e98a40
-int __cdecl GetCreatureDetailLevel(SimPlanetOrbitView* planet)
+extern "C" int __cdecl GetCreatureDetailLevel(SimPlanetOrbitView* planet) throw(...)
 {
     float orbitRadius = planet->mOrbitRadius540;
     float reference = planet->mOrbit508.GetRadius();
@@ -2366,7 +2366,7 @@ void cSPUFOGfx::SetVisible(bool bVisible)
         && (SP_GetUniverseContext() == 0 || nKind != 3)) {
         Vector3* pPos = ((cLocomotiveObject*)((uint8_t*)pObj + 0x34))
                             ->GetPositionV2c();
-        cAudioSystem* pAudio = EA_Audio_GetSystemAT();
+        cAudioSystem* pAudio = GetSystemAT();
         cIVisualEffect* pEffect;
         if (pAudio == nullptr)
             pEffect = nullptr;
@@ -2463,7 +2463,7 @@ cEffectInfo* FUN_00e990f0(cEffectInfo* pSrc, cEffectInfo* pEnd, cEffectInfo* pDs
 }
 
 // @ 0x00e99140
-cEffectRecord* FUN_00e99140(cEffectRecord* pSrc, cEffectRecord* pEnd, cEffectRecord* pDst)
+extern "C" cEffectRecord* FUN_00e99140(cEffectRecord* pSrc, cEffectRecord* pEnd, cEffectRecord* pDst) throw(...)
 {
     for (; pSrc != pEnd; pSrc++, pDst++) {
         *pDst = *pSrc;
@@ -2706,7 +2706,7 @@ void cSPUFOGfx::UpdateTrail()
     if (m_pFilterRangeEffect == nullptr)
         return;
 
-    FUN_00c37360();
+    GetUFOKinestheticsTuning();
     if (!FUN_00c37500() && pObj->m_bFlag74c != 0) {
         m_pFilterRangeEffect->V0c(false);
         return;
@@ -2723,15 +2723,15 @@ void cSPUFOGfx::UpdateTrail()
     switch (nContext) {
     case 0:
     case -1:
-        FUN_00c37360();
+        GetUFOKinestheticsTuning();
         fScale = FUN_00c37510();
         break;
     case 1:
-        FUN_00c37360();
+        GetUFOKinestheticsTuning();
         fScale = FUN_00c37520();
         break;
     case 2:
-        FUN_00c37360();
+        GetUFOKinestheticsTuning();
         fScale = FUN_00c37530();
         break;
     default:
@@ -2745,7 +2745,7 @@ void cSPUFOGfx::UpdateTrail()
     Vector3* pVel = pLoco->GetVelocity();
     float fSpeed = sqrtf((pVel->x * pVel->x + pVel->y * pVel->y)
                          + pVel->z * pVel->z) / fScale;
-    FUN_00c37360();
+    GetUFOKinestheticsTuning();
     float fMin = FUN_00c37540();
     if (fSpeed <= fMin)
         fSpeed = fMin;
@@ -2884,7 +2884,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateSpacePhase(void* /*unused*/)
                 msg.pos.y = uni->m_v71c;
                 msg.pos.z = uni->m_v720;
             } else {
-                Vector3_s00e9_98d0* city = SP_GetCities(SP_IsArchived());
+                Vector3_s00e9_98d0* city = SP_GetCities(FUN_01021240());
                 msg.pos = *city;
             }
             msg.flags |= 4; msg.count += 1;
@@ -3511,7 +3511,7 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
 {
     cGameNounManager_s00e9_bb40* manager = NounManager();
     NounVector* nouns = manager->GetGameDataVector(
-        NounFilter_00cd7d10, NounFilter_00d3d420, NounFilter_00ad4930,
+        CreateGameDataVector, Fn_00d3d420, NounFilter_00ad4930,
         NounFilter_00b1e500, 0x2dd8c42);
     int count = (int)(nouns->mpEnd - nouns->mpBegin);
     Vector3List positions;

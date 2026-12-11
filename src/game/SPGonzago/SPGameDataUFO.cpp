@@ -82,7 +82,7 @@ void DestroyCreature(cCreatureData*, unsigned int);  // 0x0102c340
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-bool FUN_0102af80(void*, void*);  // 0x0102af80
+extern "C" bool FUN_0102af80(void*, void*) throw(...);  // 0x0102af80
 double RandomRange(float);  // 0x0059da80
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int GetRecorderState();  // 0x00435e90
@@ -1102,10 +1102,10 @@ namespace SP {
 cMessageRouter* MessageRouter();                            // 0xb3d4d0
 }
 namespace SP {
-cSPSimulatorSpaceGame* SpaceGameGet_s00c3_cd60();                      // 0x1002bd0
+extern "C" cSPSimulatorSpaceGame* SpaceGameGet() throw(...);                      // 0x1002bd0
 }
 namespace SP {
-cAchievementsController* AchievementsController();         // 0x675250
+extern "C" cAchievementsController* GetController_00675250() throw(...);         // 0x675250
 }
 namespace SP {
 cGameViewManager* GameViewManager();                        // 0x1015df0
@@ -1124,7 +1124,7 @@ cMission* GetMissionByID(int id);                           // 0xb67700
 namespace SP {
 }
 namespace SP {
-void  DropLoot(Vector3_s00c3_cd60 position, cSPGameDataUFO_s00c3_cd60* ufo);      // 0x102ba30
+extern "C" void  FUN_0102ba30(Vector3_s00c3_cd60 position, cSPGameDataUFO_s00c3_cd60* ufo) throw(...);      // 0x102ba30
 }
 namespace SP {
 }
@@ -1209,7 +1209,7 @@ void* __cdecl GetUniverseContext();                            // 0x01021080 SP:
 void  __stdcall FUN_00c3c810(void*, void*);                    // 0x00c3c810
 void* __cdecl FUN_00b20c60(void*, int);                        // 0x00b20c60 cGameNounManager::CreateNoun
 void* __cdecl GetSpaceCombatTuning();                          // 0x01029940
-int   __cdecl FUN_01021240();                                  // 0x01021240 cSPMission::IsArchived
+extern "C" int   __cdecl FUN_01021240() throw(...);                                  // 0x01021240 cSPMission::IsArchived
 float* __cdecl FUN_005c65e0(void*);                            // 0x005c65e0 cCivData::GetCities
 int   __cdecl FUN_0102a360(void*, void*, void*, void*);        // 0x0102a360 cSPSpaceCombatTuning::GetWeaponLevel
 int   __cdecl FUN_00c317a0(void*);                             // 0x00c317a0 cEmpire::GetWeaponryLevel
@@ -2266,7 +2266,7 @@ bool __fastcall FUN_00c37040(Ufo* self, void* dummy)
 }
 
 // @ 0x00c370e0
-bool __fastcall FUN_00c370e0(Ufo* self, void* dummy)
+extern "C" bool __fastcall FUN_00c370e0(Ufo* self, void* dummy) throw(...)
 {
   (void)dummy;
   if (self->b77e != 0) {
@@ -2279,7 +2279,7 @@ bool __fastcall FUN_00c370e0(Ufo* self, void* dummy)
 }
 
 // @ 0x00c37130
-void __fastcall FUN_00c37130(Ufo* self, void* dummy, u8 v)
+extern "C" void __fastcall FUN_00c37130(Ufo* self, void* dummy, u8 v) throw(...)
 {
   (void)dummy;
   if (self->b77c != v) {
@@ -2289,7 +2289,7 @@ void __fastcall FUN_00c37130(Ufo* self, void* dummy, u8 v)
 }
 
 // @ 0x00c37180
-void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 flag)
+extern "C" void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 flag) throw(...)
 {
   (void)dummy;
   if (self->k780 == key[0]) {
@@ -2312,7 +2312,7 @@ void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 flag)
 }
 
 // @ 0x00c37230
-void __fastcall FUN_00c37230(Ufo* self, void* dummy, u32* out, u8* outFlag)
+extern "C" void __fastcall FUN_00c37230(Ufo* self, void* dummy, u32* out, u8* outFlag) throw(...)
 {
   (void)dummy;
   out[0] = self->k780;
@@ -2332,7 +2332,7 @@ void __fastcall FUN_00c37270(Ufo* self, void* dummy)
 }
 
 // @ 0x00c372c0
-s32 __fastcall FUN_00c372c0(Ufo* self, void* dummy)
+extern "C" s32 __fastcall FUN_00c372c0(Ufo* self, void* dummy) throw(...)
 {
   (void)dummy;
   float v = self->f540;
@@ -2342,7 +2342,7 @@ s32 __fastcall FUN_00c372c0(Ufo* self, void* dummy)
 }
 
 // @ 0x00c37300
-s32 __fastcall FUN_00c37300(Ufo* self, void* dummy)
+extern "C" s32 __fastcall FUN_00c37300(Ufo* self, void* dummy) throw(...)
 {
   (void)dummy;
   if (self->f7f8 * 0.2f >= self->f7f4) return 1;
@@ -2376,7 +2376,7 @@ float __fastcall FUN_00c37570(LocoF* self, void* dummy, s32 which)
 }
 
 // @ 0x00c375d0
-float __cdecl FUN_00c375d0(float* pos)
+extern "C" float __cdecl FUN_00c375d0(float* pos) throw(...)
 {
   float radius = PlanetModel()->GetRadiusAt(pos);
   float water = ((SP::cPlanetModel*)PlanetModel())->GetWaterHeight();
@@ -2757,7 +2757,7 @@ float cUFOKinestheticsTuning_s00c3_a180::GetGalaxyWarpTime(int warpMode, float u
 }
 
 // @ 0x00c3a220
-void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3_a180** ppSlot)
+extern "C" void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3_a180** ppSlot) throw(...)
 {
     int base  = 0;
     int count = 0;
@@ -3325,12 +3325,12 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     cCombatant_s00c3_cd60::TakeHit(damage, attackerPoliticalID, damageType, direction, pAttacker);
 
     if (mUFOType == 0) {
-        EA::AutoRefCount_s00c3_cd60<cSpaceToolData> tool(SpaceGameGet_s00c3_cd60()->GetPlayerInventory()->GetActiveTool());
+        EA::AutoRefCount_s00c3_cd60<cSpaceToolData> tool(SpaceGameGet()->GetPlayerInventory()->GetActiveTool());
         if (tool)
             tool->mbInUse = true;
         mCombatState = 1;
         if (pAttacker) {
-            cSpaceToolData* activeTool = SpaceGameGet_s00c3_cd60()->GetPlayerInventory()->GetActiveTool();
+            cSpaceToolData* activeTool = SpaceGameGet()->GetPlayerInventory()->GetActiveTool();
             cUFOSimulator* sim = GetUFOSimulator_s00c3_cd60();
             if (!sim->ffc320() && !sim->ffc2d0() && FUN_0102af80(activeTool, pAttacker->ToGameData()))
                 sim->ffd710(activeTool, pAttacker);
@@ -3349,8 +3349,8 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     bool destroyed = false;
     if (mHealthPoints <= 0.0f) {
         if (mUFOType == 0) {
-            SpaceGameGet_s00c3_cd60()->f1005180(10);
-            AchievementsController()->Trigger(0xd456d958, 0x10, 1);
+            SpaceGameGet()->f1005180(10);
+            GetController_00675250()->Trigger(0xd456d958, 0x10, 1);
             if (!GameViewManager()->a98020() && !GameViewManager()->GetAccessFlags())
                 StartPlayerDeathSequence();
             ResourceKey key1(0, 0, 0);
@@ -3365,7 +3365,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
             {
                 float chance = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetLootUFOMoneyChance(mUFOType);
                 if (((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomDoubleUniform() <= chance)
-                    DropLoot(mNextPosition, this);
+                    FUN_0102ba30(mNextPosition, this);
             }
 
             if (mUFOType == 3) {
@@ -3431,7 +3431,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     }
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode && attackerPoliticalID == GetPlayerEmpireID() && destroyed)
-        AchievementsController()->AutoTest(0x2a7c313d, 1);
+        GetController_00675250()->AutoTest(0x2a7c313d, 1);
 
     if (mUFOType == 0 && IsOnMission()) {
         if (((SP::cSPTimer*)GetMissionManager_s00c3_cd60())->IsRunning()) {
@@ -3694,7 +3694,7 @@ void SP::cSPGameDataUFO::Init(SP::eUFOType a, SP::cEmpire * empire)
 }
 
 // @ 0x0105c3d0
-void FUN_0105c3d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, float t)
+extern "C" void FUN_0105c3d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, float t) throw(...)
 {
     float radius;
     int mode = *(int*)((char*)GetTriggerMgr() + 0x2c);
@@ -3733,7 +3733,7 @@ void FUN_0105c3d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
 }
 
 // @ 0x0105c5d0
-void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, float t)
+extern "C" void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, float t) throw(...)
 {
     float radius;
     int mode = *(int*)((char*)GetTriggerMgr() + 0x2c);
@@ -4018,7 +4018,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
 }
 
 void* gUFOKinestheticsTuning;  // 0x0168df68
-namespace SP { void* GetUFOKinestheticsTuning(); }
+namespace SP { extern "C" void* GetUFOKinestheticsTuning() throw(...); }
 
 // @ 0x00c37360
 void* SP::GetUFOKinestheticsTuning()

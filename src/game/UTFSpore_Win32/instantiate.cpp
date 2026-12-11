@@ -84,7 +84,7 @@ struct E8 {
     float a, b;
     E8(const E8& o) : a(o.a), b(o.b) {}
 };
-E8* __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dest);               // 0x004763a0
+extern "C" E8* __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...);               // 0x004763a0
 
 template<class In, class Out>
 inline Out PairCopyBackwardImpl(In first, In last, Out result)
@@ -1113,8 +1113,8 @@ struct FloatVec {
     uint32_t* DoAllocateAndCopy(uint32_t n, uint32_t* first, uint32_t* last); // 0x0042e5b0
 };
 
-void QuickSort0E(int* first, int* last, int n, uint8_t cmp);                  // 0x0050f950
-void InsertionSortB(int* first, int* last, uint8_t cmp);                      // 0x0050fb30
+extern "C" void QuickSortCmp(int* first, int* last, int n, uint8_t cmp) throw(...);                  // 0x0050f950
+extern "C" void InsertionSortSimpleCmp(int* first, int* last, uint8_t cmp) throw(...);                      // 0x0050fb30
 
 // ---------------------------------------------------------------------------
 // cSPUIStringConfig (0x00b26d00)
@@ -1263,7 +1263,7 @@ inline void Destruct8Wrap_004763a0(E8* first, E8* last, E8* dest)
 }
 
 // @ 0x004763a0
-E8* UninitCopy8Destruct(E8* first, E8* last, E8* dest)
+extern "C" E8* UninitCopy8Destruct(E8* first, E8* last, E8* dest) throw(...)
 {
     E8* const pResult = UninitCopy8Wrap_004763a0(first, last, dest);
     Destruct8Wrap_004763a0(first, last, dest);
@@ -2040,7 +2040,7 @@ void ChartRowVector::push_back(const ChartRow& value)
 }
 
 // @ 0x0050e4b0
-int* Unique(int* first, int* last)
+extern "C" int* Unique(int* first, int* last) throw(...)
 {
     first = AdjacentFind(first, last);
     if (first != last) {
@@ -2072,12 +2072,12 @@ void SortCmp(int* first, int* last, uint8_t cmp)
         int i = 0;
         for (int n = static_cast<int>((last - first) >> 2); n != 0; n >>= 1)
             ++i;
-        QuickSort0E(first, last, i * 2 - 2, cmp);
+        QuickSortCmp(first, last, i * 2 - 2, cmp);
         if (static_cast<int>((last - first) >> 2) < 0x1d) {
             InsertionSortCmp((Keyed**)first, (Keyed**)last, cmp);
         } else {
             InsertionSortCmp((Keyed**)first, (Keyed**)(first + 0x1c), cmp);
-            InsertionSortB(first + 0x1c, last, cmp);
+            InsertionSortSimpleCmp(first + 0x1c, last, cmp);
         }
     }
 }

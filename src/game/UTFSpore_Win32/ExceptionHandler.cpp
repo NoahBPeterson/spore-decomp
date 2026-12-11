@@ -12,7 +12,7 @@ void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-bool EnsureTrailingPathSeparator(unsigned short*, int);  // 0x0092fe00
+extern "C" bool EnsureTrailingPathSeparator(unsigned short*, int) throw(...);  // 0x0092fe00
 int __stdcall GetComputerNameHelper(char*, unsigned int);  // 0x0091ed40
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
 

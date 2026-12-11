@@ -250,7 +250,7 @@ int __stdcall FUN_00e82340(int* param_1)
 }
 
 // @ 0x00e82420
-int* FUN_00e82420(int param_1, int param_2)
+extern "C" int* FUN_00e82420(int param_1, int param_2) throw(...)
 {
     int* puVar1 = gListSentinel;
     int* puVar2 = (int*)*gListSentinel;
@@ -502,7 +502,7 @@ Node* FUN_00e86880(SphereTree* tree, const Vector3_s00e8_5dc0* pos, float f, int
 }
 
 // @ 0x00e868f0
-void FUN_00e868f0(SphereTree* tree, const Vector3_s00e8_5dc0* pos, float f, int data)
+extern "C" void FUN_00e868f0(SphereTree* tree, const Vector3_s00e8_5dc0* pos, float f, int data) throw(...)
 {
   Node* node = FUN_00e86880(tree, pos, f, data);
   node->parent = 0;
@@ -524,7 +524,7 @@ void FUN_00e86930(SphereTree* tree, Node* node)
 }
 
 // @ 0x00e86980
-void FUN_00e86980(SphereTree* tree, Node* node)
+extern "C" void FUN_00e86980(SphereTree* tree, Node* node) throw(...)
 {  if (tree->root == node) {
     tree->root = 0;
   } else {
@@ -579,7 +579,7 @@ void FUN_00e86ae0()
 }
 
 // @ 0x00e86b60
-void FUN_00e86b60()
+extern "C" void FUN_00e86b60() throw(...)
 {
   int priority = ((SimulatorGlobal*)&g_16c45b4)->FUN_00e31100();
   SimEntry* e = (SimEntry*)g_16c45b4.Next(&priority);
@@ -834,7 +834,7 @@ int collectSphere(EffTree* t, const float* a, const float* b, void** out, int ma
 }
 
 // @ 0x00e87260
-int collectSphereBFS(EffTree* t, float* pos, float radius, void** out, int max, EffRec** out2)
+extern "C" int collectSphereBFS(EffTree* t, float* pos, float radius, void** out, int max, EffRec** out2) throw(...)
 {
     if (t->mpToRemove != 0)
         treeInsert(t);

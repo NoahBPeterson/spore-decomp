@@ -38,12 +38,12 @@ struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
 };
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
-EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*) throw(...);  // 0x00edba80
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Rec20;
-Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
+extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
 using rw::graphics::CompiledState;
 
 // ---- items of slice s0076fdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -474,7 +474,7 @@ struct Inst {
     ArenaRes* sub_73d160();                                   // GetArenaResource
     void sub_73ba50(void (*fn)());                            // ret 4
 };
-void FUN_0072c100(RefVec* meshes, void* obj, int a, int b);
+extern "C" void BuildMeshListWithBounds(RefVec* meshes, void* obj, int a, int b) throw(...);
 void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 struct EABlockCookie { int users; };                          // EAAllocate keeps its owner count just before a block
 inline bool EABlockInUse(void* block) { return ((EABlockCookie*)block)[-1].users != 0; }
@@ -726,7 +726,7 @@ virtual void m10();
     virtual void Register(int id, const void* desc, void* data);                    // +0x2c
 };
 extern "C" IMaterialManager* __cdecl GetMaterialManager();    // 0x67dd70
-extern "C" IResSource*       __cdecl GetResSourceA();         // 0x67dda0
+extern "C" IResSource*       __cdecl GraphicsSystem_0067dda0() throw(...);         // 0x67dda0
 extern "C" IResSource*       __cdecl GetResSourceB();         // 0x67dd40
 extern Matrix3_s0077_6730 g_identityB;              // 0x1630f38
 struct cRefObjBase {
@@ -952,7 +952,7 @@ float*         gpCameraLightParams; // 0x16f6e38  LightParams of the camera ligh
 float          gFallbackShaderVec4[4];  // 0x1632c08  vec4 used when no source is set
 extern void*   FUN_011fca60(void* out, const void* in);
 extern void*   FUN_011f1120();
-extern void*   FUN_0067dd50();
+extern "C" void*   Renderer_0067dd50() throw(...);
 struct D3D9Vtbl { void* slots[112]; };
 typedef void (__stdcall *PFN_SetConstF)(void* self, unsigned reg, const float* data, unsigned count);
 #define SETVS(dev, reg, data, n) (((PFN_SetConstF)(((D3D9Vtbl*)(*(void**)(dev)))->slots[94]))((dev), (reg), (data), (n)))
@@ -1633,7 +1633,7 @@ void partial_sort(SortElem* first, SortElem* middle, SortElem* last, SortCompare
 }
 
 // @ 0x007740f0
-void FUN_007740f0(unsigned int param_1, int* param_2)
+extern "C" void FUN_007740f0(unsigned int param_1, int* param_2) throw(...)
 {
     ((Unk770320*)&g_1630b68)->Method(param_1, (BakeJob*)param_2);
 }
@@ -1705,7 +1705,7 @@ inline Size SortLog2(Size n)
 }
 
 // @ 0x007749e0
-void sort_range(SortElem* first, SortElem* last, SortCompare compare)
+extern "C" void sort_range(SortElem* first, SortElem* last, SortCompare compare) throw(...)
 {
     if (first != last) {
         introsort_loop(first, last, 2 * SortLog2(last - first), compare);
@@ -1808,7 +1808,7 @@ Vec14Fixed::Vec14Fixed(const Elt14* first, const Elt14* last)
 }
 
 // @ 0x007760a0
-int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8)
+extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw(...)
 {
     RefVec meshes;
     void* out3 = 0;
@@ -1829,7 +1829,7 @@ int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8)
         if (obj) obj = obj->Init();
         if (obj) obj->AddRef();
         obj->field134 = 0.0f;
-        FUN_0072c100(&meshes, obj, -1, 0);
+        BuildMeshListWithBounds(&meshes, obj, -1, 0);
 
         TransformPose pose;
         pose.flags = 0;
@@ -2060,7 +2060,7 @@ bool cShaderPreviewA::Init()
     g.a.has = 0;
     g.a.mode = 0;
     g.a.key[0] = 0xffffffff; g.a.key[1] = 0xffffffff;
-    res1b0 = GetResSourceA();
+    res1b0 = GraphicsSystem_0067dda0();
     res1b4 = GetResSourceB();
     cViewer* v = new ("Graphics", 0, 0, 0, 0) cViewer();
     g.a.viewer = v;
@@ -2099,7 +2099,7 @@ bool cShaderPreviewB::Init()
     g.b.flagA = 0;
     g.b.mode = 0xffff;
     g.b.key[0] = 0xffffffff; g.b.key[1] = 0xffffffff;
-    res178 = GetResSourceA();
+    res178 = GraphicsSystem_0067dda0();
     res17c = GetResSourceB();
     slots.Init(10);
     GetMaterialManager()->Register(10, g_matDesc, slots.mpBegin);
@@ -2692,7 +2692,7 @@ void FUN_00779670(unsigned reg, unsigned p2, int isVS)
 // @ 0x00779710
 void FUN_00779710(unsigned reg, unsigned p2, int isVS)
 {
-    void* p = FUN_0067dd50();
+    void* p = Renderer_0067dd50();
     int* q = (int*)((int*(__thiscall*)(void*))((*(void***)p)[0x1c / 4]))(p);
     float v[4];
     v[0] = (float)q[2];
@@ -3110,7 +3110,7 @@ float* __fastcall FUN_0077d170(float* m)
 }
 
 // @ 0x0077d1d0
-CtorObj* __fastcall FUN_0077d1d0(CtorObj* p)
+extern "C" CtorObj* __fastcall FUN_0077d1d0(CtorObj* p) throw(...)
 {
     p->vtbl = &g_vtbl_13ef094;
     _InterlockedExchange(&p->refcount, 0);
@@ -3231,7 +3231,7 @@ void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value)
         void* scratch;
         FUN_0047a500(&scratch, split, end, end, pos);
         this->end = end + n;
-        do_copy((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)split, (EA::Text::Typesetter::RunInfo*)end);
+        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)split, (EA::Text::Typesetter::RunInfo*)end);
         FUN_00898580(pos, pos + n, &tmp);
     }
 }
@@ -3245,7 +3245,7 @@ void* __stdcall FUN_0077d6c0(unsigned n, const void* first, const void* last)
 }
 
 // @ 0x0077d710
-void* __cdecl FUN_0077d710(DescObj* desc)
+extern "C" void* __cdecl FUN_0077d710(DescObj* desc) throw(...)
 {
     unsigned short kind = desc->kind;
     if (kind == 0x200)

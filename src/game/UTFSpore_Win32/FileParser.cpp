@@ -86,7 +86,7 @@ extern "C" __declspec(dllimport) HANDLE __stdcall FindFirstChangeNotificationW(c
 extern "C" __declspec(dllimport) BOOL   __stdcall FindNextChangeNotification(HANDLE);
 extern "C" __declspec(dllimport) BOOL   __stdcall FindCloseChangeNotification(HANDLE);
 extern "C" __declspec(dllimport) DWORD  __stdcall GetLongPathNameW(const unsigned short*, unsigned short*, DWORD);
-int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2);
+extern "C" int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2) throw(...);
 
 struct ThreadRef {
     void* mpData;                                  // +0x00

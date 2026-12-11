@@ -90,7 +90,7 @@ extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);   
 extern EA::ResourceMan::Manager *__cdecl GetResourceManager();         // 0x008de1a0
 extern EA::Messaging::Server *__cdecl EA_Messaging_GetServer();        // 0x00883860
 extern eastl::rbtree_node_base *__cdecl eastl_RBTreeIncrement(eastl::rbtree_node_base *); // 0x00921580
-extern void __cdecl eastl_RBTreeInsert(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int); // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int) throw(...); // 0x009216a0
 extern int  __cdecl eastl_CompareBytes(const void *, const void *, int); // 0x005f7870
 extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);
 extern void __cdecl ResetChildWindowCache();                           // 0x00962be0
@@ -99,9 +99,9 @@ extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x0057
 extern void __cdecl InsertObjectCollectionNode(void *, void *, const void *); // 0x00810c20
 extern void __cdecl InsertWorldNode(void *, void *, void *);           // 0x00810b90
 extern void *__stdcall AllocAndCopyPtrRange(u32, void *, void *);      // 0x00810f80
-extern bool __cdecl BuildLayoutBinaryStream(cSPUILayoutResource *);    // 0x0082e1d0
+extern "C" bool __cdecl LayerProc1(cSPUILayoutResource *) throw(...);    // 0x0082e1d0
 extern u8   __cdecl ReadTokenList(IStream *);                          // 0x00902d40
-extern bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *); // 0x00902fc0
+extern "C" bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *) throw(...); // 0x00902fc0
 extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
 extern "C" void *SP_CheatManager();
@@ -668,7 +668,7 @@ bool cSPUILayoutResourceFactory::WriteResource(Resource *pa, Record *pb, void *t
             if (cSPUILayoutResource *x = static_cast<cSPUILayoutResource *>(
                     pa->AsInterface(static_cast<InterfaceId>(0x05adf5fb)))) {
                 if (x->mpTokenList)
-                    ok = BuildLayoutBinaryStream(x);
+                    ok = LayerProc1(x);
                 if (IStream *st = x->mpBinaryStream.mpObject) {
                     st->SetPosition(0, EA::IO::kPositionTypeBegin);
                     IStream *dst = x->mpBinaryStream.mpObject;
@@ -884,7 +884,7 @@ struct LayoutStreamRefOps {
     void __thiscall Assign(MemoryStream *p); // 0x00572620
 };
 
-extern bool __cdecl ReadTokenList4(IStream *, Token **, u32, TokenIOContext *); // 0x00902d40
+extern "C" bool __cdecl ReadTokenList(IStream *, Token **, u32, TokenIOContext *) throw(...); // 0x00902d40
 
 // @ 0x008108a0
 bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *ctx, unsigned int type)
@@ -926,10 +926,10 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
         operator_new(sizeof(TokenIOContext), "UI/cSPUILayoutResource/TokenIOContext", 0, 0, 0, 0));
     TokenIOContext *tok = mem ? reinterpret_cast<TokenIOContext *>(mem->Construct(0)) : 0;
     res->mpTokenIOContext = tok;
-    ret = ReadTokenList4(rec->GetStream(), pTokenList, 8, tok);
+    ret = ReadTokenList(rec->GetStream(), pTokenList, 8, tok);
     res->mpTokenIOContext->ClearStrings();
     if (ret)
-        ret = BuildLayoutBinaryStream(res);
+        ret = LayerProc1(res);
     }
     }
     return ret;
@@ -968,7 +968,7 @@ void __thiscall RBTree::insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *ke
         n->mPayload[3] = key[3];
         n->mPayload[4] = key[4];
     }
-    eastl_RBTreeInsert(n, hint, &mAnchor, created);
+    RBTreeInsert_009216a0(n, hint, &mAnchor, created);
     count++;
     if (out)
         *out = n;

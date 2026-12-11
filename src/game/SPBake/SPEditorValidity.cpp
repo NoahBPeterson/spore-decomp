@@ -36,24 +36,24 @@ struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
 };
 struct Vector3_s0040_a9c0;
-float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 struct Mat3Target;
 struct Matrix3;
-Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
+extern "C" Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*) throw(...);  // 0x0041ded0
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 struct Flags128;
 bool FUN_004eda30(char*, int, Flags128*);  // 0x004eda30
 struct cSPVector3;
-namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 struct IPropertyMap;
-bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 namespace eastl { class allocator; }
-namespace SP { bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
+namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*) throw(...); }  // 0x006a1400
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct cSPVector3_s0049_ecf0;
 struct cSomeTracker;
 void FUN_49ef80(cSomeTracker*, cSPVector3_s0049_ecf0*);  // 0x0049ef80
@@ -362,7 +362,7 @@ static inline uint32_t MakeFlags(unsigned a, unsigned b, unsigned c)
 // ---- items of slice s004eb270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void FUN_004ea920(int, int, int);
 struct Elem16 { DeclareParam k; int extra; };
-bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b);  // 0x004eb930 (defined below; used by a stub's inline body)
+extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...);  // 0x004eb930 (defined below; used by a stub's inline body)
 static inline bool operator==(const Elem16& a, const Elem16& b)
 {
     return FUN_004eb930(a.k, b.k) && a.extra == b.extra;
@@ -1455,7 +1455,7 @@ struct PriorityInfo {
 struct PriorityManager {
     PriorityInfo* Find(int id);                        // 0x007DB5E0
 };
-PriorityManager* GetPriorityManager();                 // 0x0067DEA0
+extern "C" PriorityManager* PackageManager() throw(...);                 // 0x0067DEA0
 struct GroupTypeKey {
     uint32_t mGroup;
     uint32_t mType;
@@ -1512,7 +1512,7 @@ struct RenderObj {
 };
 extern Matrix33 g_015da458; // 0x015da458
 float*    FUN_0041db10(float* out, float* a, float* b);                         // 0x0041db10  (out = a - b)
-float*    MulVectorMatrix(float* out, const float* v, const float* m);          // 0x0041daf0
+extern "C" float*    Unchecked_idl0(float* out, const float* v, const float* m) throw(...);          // 0x0041daf0
 Matrix33* MulMatrixMatrix(Matrix33* out, const Matrix33* a, const Matrix33* b); // 0x0041de20
 float*    FUN_00453880(float* out, float* a, float* b);                         // 0x00453880
 void      __fastcall Vector3_CopyCtor(void* self, int, const void* src);        // 0x004098a0
@@ -1601,7 +1601,7 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
         local_124 = mp00->mf1d8;
         Matrix3_Transposed((Mat3Target*)&local_148, (Matrix3 const*)&local_54);
         FUN_0041db10(&local_154.m[0], (float*)a5, (float*)&vf);
-        MulVectorMatrix(&local_160.m[0], &local_154.m[0], &local_148.m[0]);
+        Unchecked_idl0(&local_160.m[0], &local_154.m[0], &local_148.m[0]);
         FUN_00453880(&local_16c.m[0], &local_160.m[0], &local_124);
         mVec08.x = local_16c.m[0];
         mVec08.y = local_16c.m[1];
@@ -1672,7 +1672,7 @@ void RWXform::GetPlacement(Vector3_s004e_88a0* outPos, Matrix33* outMat)
 
     float scaled[3], result[3];
     float rotated[3];
-    MulVectorScalar(scaled, MulVectorMatrix(rotated, &mVec08.x, &orient.m[0]), &scale);
+    MulVectorScalar(scaled, Unchecked_idl0(rotated, &mVec08.x, &orient.m[0]), &scale);
     float* r = AddVectors(result, q, scaled);
     outPos->x = r[0];
     outPos->y = r[1];
@@ -1686,13 +1686,13 @@ void Collect9950(DeclareParam param, Vec* out)
     void* holder = ((Manager*)mgr)->Find(param.key, param.b);
     if (holder == 0)
         return;
-    if (SP::GetPropertyAsKey((SP::cPropertyList const*)holder, 0x3a3b9d21, (EA::ResourceMan::Key*)&param))
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x3a3b9d21, (EA::ResourceMan::Key*)&param))
         out->push_back(param);
-    if (SP::GetPropertyAsKey((SP::cPropertyList const*)holder, 0x18c1dbe0, (EA::ResourceMan::Key*)&param))
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x18c1dbe0, (EA::ResourceMan::Key*)&param))
         out->push_back(param);
-    if (SP::GetPropertyAsKey((SP::cPropertyList const*)holder, 0xf48eb09, (EA::ResourceMan::Key*)&param))
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0xf48eb09, (EA::ResourceMan::Key*)&param))
         out->push_back(param);
-    if (!SP::GetPropertyAsKey((SP::cPropertyList const*)holder, 0x22e8410, (EA::ResourceMan::Key*)&param)) {
+    if (!SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x22e8410, (EA::ResourceMan::Key*)&param)) {
         out->push_back(param);
     } else {
         ResourceMgr* rm = (ResourceMgr*)GetManager67dcd0();
@@ -1766,7 +1766,7 @@ void UpgradeParts(DeclareParam param, Vec* out)
     hi = (int)GetMgr401010();
     p30 = (int)((Manager*)hi)->Find(param.key, param.b);
     if (p30 != 0) {
-        if (SP::GetPropertyAsKey((SP::cPropertyList const*)p30, 0xf45f59d7, (EA::ResourceMan::Key*)&param))
+        if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)p30, 0xf45f59d7, (EA::ResourceMan::Key*)&param))
             out->push_back(param);
     }
 }
@@ -1810,7 +1810,7 @@ void FUN_004e9ca0(Vec* out)
         key.key = 0;
         key.a = 0;
         key.b = 0;
-        if (SP::GetPropertyAsKey((SP::cPropertyList const*)holder.mp, 0xf5cbe065, (EA::ResourceMan::Key*)&key)) {
+        if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder.mp, 0xf5cbe065, (EA::ResourceMan::Key*)&key)) {
             void* palMem = operator new[](0x40, kEditorAllocName, 0, 0, 0, 0);
             PaletteG4e* pal = palMem ? new (palMem) PaletteG4e() : 0;
             if (pal)
@@ -1829,11 +1829,11 @@ void FUN_004e9ca0(Vec* out)
                             void* props = ((Manager*)GetMgr401010())->Find(d.key, d.b);
                             if (props) {
                                 UpgradeParts(d, out);
-                                if (SP::GetPropertyAsKey((SP::cPropertyList const*)props, 0x3a3b9d21, (EA::ResourceMan::Key*)&d))
+                                if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)props, 0x3a3b9d21, (EA::ResourceMan::Key*)&d))
                                     UpgradeParts(d, out);
-                                if (SP::GetPropertyAsKey((SP::cPropertyList const*)props, 0x18c1dbe0, (EA::ResourceMan::Key*)&d))
+                                if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)props, 0x18c1dbe0, (EA::ResourceMan::Key*)&d))
                                     UpgradeParts(d, out);
-                                if (SP::GetPropertyAsKey((SP::cPropertyList const*)props, 0x0f48eb09, (EA::ResourceMan::Key*)&d))
+                                if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)props, 0x0f48eb09, (EA::ResourceMan::Key*)&d))
                                     UpgradeParts(d, out);
                             }
                             node = cursor->Next(0, 0, 0, 0);
@@ -2009,7 +2009,7 @@ void FUN_004ea780(int id, int tag, VSet* out, int param4)
         v1 = 0;
         v3 = 0;
         t33 = v14;
-        if (SP::GetPropertyAsKey((SP::cPropertyList const*)t33, tag, (EA::ResourceMan::Key*)&p20))
+        if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)t33, tag, (EA::ResourceMan::Key*)&p20))
             out->push_back(*(DeclareParam*)&p20);
     }
     if (v14)
@@ -2058,10 +2058,10 @@ void FUN_004ea920(int modelType, int instance, int param3)
     ((PaletteMgr*)PropertyManager_s004e_a310())->GetConfig(other, gEditorConfigGroup, (int*)&src);
     ResourceKey t15;
     if (src.mpObject)
-        SP::GetPropertyAsKey((SP::cPropertyList const*)src.mpObject, 0xf5cbe065, (EA::ResourceMan::Key*)&t15);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)src.mpObject, 0xf5cbe065, (EA::ResourceMan::Key*)&t15);
     ResourceKey buf;
     if (src.mpObject)
-        SP::GetPropertyAsKey((SP::cPropertyList const*)src.mpObject, 0x7a926123, (EA::ResourceMan::Key*)&buf);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)src.mpObject, 0x7a926123, (EA::ResourceMan::Key*)&buf);
     const uint32_t alloc = 0x53878d0;
 
     ListRef v39(new ("Editor", 0, 0, 0, 0) cPropertyList());
@@ -2081,7 +2081,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
 }
 
 // @ 0x004eb930
-bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b)
+extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...)
 {
     int r;
     if (a.key == b.key && a.a == b.a && a.b == b.b)
@@ -2254,11 +2254,11 @@ void InitializeValidityData()
             PropertyListPtr pEditorConfig;
             if (PropertyManager()->GetPropertyList(configID, gEditorConfigGroup, pEditorConfig.ResetInline())) {
                 EA::ResourceMan::Key legalPartsKey;
-                if (SP::GetPropertyAsKey((SP::cPropertyList const*)(pEditorConfig.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&legalPartsKey))
+                if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(pEditorConfig.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&legalPartsKey))
                     ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
                 ScratchSlots_s004e_be20<17>();
                 EA::ResourceMan::Key legalPaintsKey;
-                if (SP::GetPropertyAsKey((SP::cPropertyList const*)(pEditorConfig.get()), 0x7a926123, (EA::ResourceMan::Key*)&legalPaintsKey))
+                if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(pEditorConfig.get()), 0x7a926123, (EA::ResourceMan::Key*)&legalPaintsKey))
                     ReadKeysFromFile(legalPaintsKey.mInstance, sLegalPaints[legalPaintsKey.mInstance]);
                 ScratchSlots_s004e_be20<17>();
                 CheckAppProperties();
@@ -2269,22 +2269,22 @@ void InitializeValidityData()
         PropertyListPtr pList;
         if (PropertyManager()->GetPropertyList(cfgID, gEditorConfigGroup, pList.ResetInline())) {
             EA::ResourceMan::Key legalPartsKey;
-            if (SP::GetPropertyAsKey((SP::cPropertyList const*)(pList.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&legalPartsKey))
+            if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(pList.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&legalPartsKey))
                 ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
             ScratchSlots_s004e_be20<17>();
             EA::ResourceMan::Key legalPaintsKey;
-            if (SP::GetPropertyAsKey((SP::cPropertyList const*)(pList.get()), 0x7a926123, (EA::ResourceMan::Key*)&legalPaintsKey))
+            if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(pList.get()), 0x7a926123, (EA::ResourceMan::Key*)&legalPaintsKey))
                 ReadKeysFromFile(legalPaintsKey.mInstance, sLegalPaints[legalPaintsKey.mInstance]);
             ScratchSlots_s004e_be20<17>();
         }
         cfgID = 0xef18a560;
         if (PropertyManager()->GetPropertyList(cfgID, gEditorConfigGroup, pList.ResetInline())) {
             EA::ResourceMan::Key legalPartsKey;
-            if (SP::GetPropertyAsKey((SP::cPropertyList const*)(pList.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&legalPartsKey))
+            if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(pList.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&legalPartsKey))
                 ReadKeysFromFile(legalPartsKey.mInstance, sLegalParts[legalPartsKey.mInstance]);
             ScratchSlots_s004e_be20<18>();
             EA::ResourceMan::Key legalPaintsKey;
-            if (SP::GetPropertyAsKey((SP::cPropertyList const*)(pList.get()), 0x7a926123, (EA::ResourceMan::Key*)&legalPaintsKey))
+            if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(pList.get()), 0x7a926123, (EA::ResourceMan::Key*)&legalPaintsKey))
                 ReadKeysFromFile(legalPaintsKey.mInstance, sLegalPaints[legalPaintsKey.mInstance]);
             ScratchSlots_s004e_be20<17>();
         }
@@ -2296,7 +2296,7 @@ void InitializeValidityData()
 }  // namespace SP::EditorValidity
 
 // @ 0x004ecec0
-void FUN_004ecec0(void* a)
+extern "C" void FUN_004ecec0(void* a) throw(...)
 {
     (void)a;
 }
@@ -2354,7 +2354,7 @@ bool FUN_004ed320(int a, Flags128* flags)
 }
 
 // @ 0x004ed7f0
-void FUN_004ed7f0(void* a, void* b)
+extern "C" void FUN_004ed7f0(void* a, void* b) throw(...)
 {
     (void)a; (void)b;
 }
@@ -2403,7 +2403,7 @@ bool FUN_004eda30(char* res, int need, Flags128* flags)
 }
 
 // @ 0x004edeb0
-bool FUN_004edeb0(int unused, Flags128* flags)
+extern "C" bool FUN_004edeb0(int unused, Flags128* flags) throw(...)
 {
     (void)unused;
     if (flags)
@@ -2412,7 +2412,7 @@ bool FUN_004edeb0(int unused, Flags128* flags)
 }
 
 // @ 0x004edf40
-bool FUN_004edf40(const wchar_t* name, Flags128* flags)
+extern "C" bool FUN_004edf40(const wchar_t* name, Flags128* flags) throw(...)
 {
     wchar_t ch = *name;
     if (wcscmp(name, kReservedName) == 0) {
@@ -2441,7 +2441,7 @@ bool FUN_004edf40(const wchar_t* name, Flags128* flags)
 }
 
 // @ 0x004ee3b0
-bool FUN_004ee3b0(char* res, Flags128* flags)
+extern "C" bool FUN_004ee3b0(char* res, Flags128* flags) throw(...)
 {
     EntryVec* p15 = (EntryVec*)(res + 0x98);
     int iEntry = 0;
@@ -2460,7 +2460,7 @@ bool FUN_004ee3b0(char* res, Flags128* flags)
 }
 
 // @ 0x004ee560
-bool FUN_004ee560(char* res, Flags128* flags)
+extern "C" bool FUN_004ee560(char* res, Flags128* flags) throw(...)
 {
     EntryVec* p15 = (EntryVec*)(res + 0x98);
     int iEntry = 0;
@@ -2663,7 +2663,7 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
 }
 
 // @ 0x004ef880
-bool CheckBlockParts(cEditorModel* model, const uint32_t& key, ValidityBits_s004e_f880* validity)
+extern "C" bool CheckBlockParts(cEditorModel* model, const uint32_t& key, ValidityBits_s004e_f880* validity) throw(...)
 {
     bool isValid = true;
     uint32_t modelType = model->mModelType;     // read and dropped, as in the original
@@ -2699,7 +2699,7 @@ struct PMgr_s004ef880 {
     virtual void v10();
     virtual bool GetPropertyList(uint32_t id, uint32_t group, cPropertyList_s004e_f880** ppOut);   // +0x2c
 };
-bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity)
+extern "C" bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity) throw(...)
 {
     bool p13 = true;
     bool prev = false;
@@ -3030,7 +3030,7 @@ bool FUN_004f21e0(int a, int b)
 // @ 0x004f2210
 // Budget test for the model types that have one: bit 1 of *flags is set while the model's metric
 // (FUN_004f21e0) exceeds the type's budget property (0xb1b76a19) and cleared otherwise.
-bool FUN_004f2210(int a, Flags128* flags)
+extern "C" bool FUN_004f2210(int a, Flags128* flags) throw(...)
 {
     int typeId = ((ModelG4f*)a)->mTypeId;
     bool gated = false;
@@ -3077,7 +3077,7 @@ bool GetFloatPropG4f(IRef* list, uint32_t id, float* out);        // 0x0040cf10
 // @ 0x004f2610
 // "Vehicle weight" test. The shipped function returns true straight away; the original test (the weighted sums of
 // the entries' three integer properties against the type's limits, bit 12 of *flags) follows as dead code.
-bool FUN_004f2610(int a, Flags128* flags)
+extern "C" bool FUN_004f2610(int a, Flags128* flags) throw(...)
 {
     return true;
 
@@ -3241,7 +3241,7 @@ void FUN_004f2d40(EntryG4f* block, IRef* props, BBoxG4f* bbox, EntryG4f* child)
 // @ 0x004f31c0
 // "Intersecting end effectors" test. The shipped function returns true straight away (bit 19 cleared); the original
 // test follows it as dead code, which the compiler still emitted.
-bool FUN_004f31c0(ModelG4f* model, Flags128* flags)
+extern "C" bool FUN_004f31c0(ModelG4f* model, Flags128* flags) throw(...)
 {
     if (flags)
         flags->set(19, false);
@@ -3292,7 +3292,7 @@ bool FUN_004f31c0(ModelG4f* model, Flags128* flags)
 // @ 0x004f3650
 // "Floating parts" test. The shipped function returns true straight away (bit 13 cleared); the original test
 // follows it as dead code, which the compiler still emitted.
-bool FUN_004f3650(ModelG4f* model, Flags128* flags)
+extern "C" bool FUN_004f3650(ModelG4f* model, Flags128* flags) throw(...)
 {
     if (flags)
         flags->set(13, false);
@@ -3377,7 +3377,7 @@ int FUN_004f3b40(Bits128 a, Bits128 b)
 }
 
 // @ 0x004f3c40
-int FUN_004f3c40(int i)
+extern "C" int FUN_004f3c40(int i) throw(...)
 {
     return g_150c920[i].a;
 }
@@ -3397,7 +3397,7 @@ struct Handle3c50 {
     void Reset() { if (mp) { RefObj_3c50* t = mp; mp = 0; t->Release(); } }
 };
 ResMgr3c50* GetManager3c50();   // 0x0067dcd0
-bool FUN_004f3d60(Bits128 a, Bits128 b);
+extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...);
 // @ 0x004f3c50
 // Resolves the resource named by `a` and reports whether the 128-bit mask (b..e, one by-value Bits128 in retail;
 // the symbols/ row is stale: ?FUN_004f3c50@@YA_NHUBits128@@@Z) has no bit in common with the model's own mask.
@@ -3412,7 +3412,7 @@ bool FUN_004f3c50(int a, int b, int c, int d, int e)
 }
 
 // @ 0x004f3d60
-bool FUN_004f3d60(Bits128 a, Bits128 b)
+extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...)
 {
     unsigned int i;
     for (i = 0; i < 4; i++)
@@ -3430,7 +3430,7 @@ struct ResMgr3de0 {
     virtual bool GetResource(const EA::ResourceMan::Key&, EA::ResourceMan::ResourceObject**, int, int, int, int);
 };
 ResMgr3de0* GetResMgr3de0();              // @ 0x67dcd0
-cEditorResource* objCast3de0(ResObjPtr3de0&);   // @ 0x421f60
+extern "C" cEditorResource* QueryB(ResObjPtr3de0&) throw(...);   // @ 0x421f60
 ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity(cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0 tests, bool bStopOnFirstFailure)
 {
     ValidityBits_s004f_3de0 validity;
@@ -3478,7 +3478,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
         AutoRefCount_s004f_3de0<cPropertyList_s004f_3de0> propList;
         if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, gEditorConfigGroup, propList.AsPPointer())) {
             EA::ResourceMan::Key partsKey;
-            if (SP::GetPropertyAsKey((SP::cPropertyList const*)(propList.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&partsKey))
+            if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(propList.get()), 0xf5cbe065, (EA::ResourceMan::Key*)&partsKey))
                 TestParts(model, partsKey.mInstance, validity);
             else
                 validity.set(kValidityInvalidParts, true);
@@ -3493,7 +3493,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
         AutoRefCount_s004f_3de0<cPropertyList_s004f_3de0> propList;
         if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, gEditorConfigGroup, propList.AsPPointer())) {
             EA::ResourceMan::Key paintKey;
-            if (SP::GetPropertyAsKey((SP::cPropertyList const*)(propList.get()), 0x7a926123, (EA::ResourceMan::Key*)&paintKey))
+            if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(propList.get()), 0x7a926123, (EA::ResourceMan::Key*)&paintKey))
                 TestPaint(model, paintKey.mInstance, validity);
             else
                 validity.set(kValidityInvalidPaint, true);
@@ -3523,7 +3523,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
         nameKey.mType = 0x030bdee3;
         ResObjPtr3de0 resource(0);
         if (GetResMgr3de0()->GetResource(nameKey, resource.AsPPointer(), 0, 0, 0, 0)) {
-            ::cEditorResource* pResource = objCast3de0(resource);
+            ::cEditorResource* pResource = QueryB(resource);
             TestName(pResource->GetName(), validity);
         } else {
             validity.set(kValidityInvalidName, true);
@@ -3565,7 +3565,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
 }
 
 // @ 0x004f56f0
-bool FUN_004f56f0(wchar_t c)
+extern "C" bool FUN_004f56f0(wchar_t c) throw(...)
 {
     if (sInvalidNameChars.find(c, 0) != (unsigned int)-1)
         return false;
@@ -3573,7 +3573,7 @@ bool FUN_004f56f0(wchar_t c)
 }
 
 // @ 0x004f5720
-bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out)
+extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
 {
     out->erase(out->mpBegin, out->mpEnd);
     if (model) {
@@ -3785,7 +3785,7 @@ inline PriorityEntry* find(PriorityEntry* first, PriorityEntry* last, const T& v
     return first;
 }
 // @ 0x004f68f0
-int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t group, uint32_t type)
+extern "C" int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t group, uint32_t type) throw(...)
 {    PriorityEntry* id;
     int it = 0x7FFFFFFF;
     int minPriority = -1;
@@ -3802,7 +3802,7 @@ int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t group
         id = priority;
         if (id != last) {
             cur = id->mId;
-            pInfo = GetPriorityManager() ? GetPriorityManager()->Find(cur) : 0;
+            pInfo = PackageManager() ? PackageManager()->Find(cur) : 0;
             if (pInfo) {
                 bestId = pInfo->mPriority;
                 if (bestId < it) {

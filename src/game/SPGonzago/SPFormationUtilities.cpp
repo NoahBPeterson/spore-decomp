@@ -164,15 +164,15 @@ static float SlotDist2(const cSPVector3_s00af_ab70& p, const cSPVector3_s00af_ab
   float dz = p.mZ - s.mZ;
   return (dz * dz + dy * dy) + dx * dx;
 }
-void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z,
-                          cActionCircle_s00af_ab70* circle);                 // 0xafb230
-void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z,
-                          cActionCircle_s00af_ab70* circle);                 // 0xafb340
-int* MedianOfThree(int* a, int* b, int* c, DistCtx ctx);          // 0xafb430
-void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx); // 0xafb540
+extern "C" void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z,
+                          cActionCircle_s00af_ab70* circle) throw(...);                 // 0xafb230
+extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z,
+                          cActionCircle_s00af_ab70* circle) throw(...);                 // 0xafb340
+extern "C" int* MedianOfThree_00afb430(int* a, int* b, int* c, DistCtx ctx) throw(...);          // 0xafb430
+extern "C" void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx) throw(...); // 0xafb540
 void HeapSiftUp(int* heap, int start, int pos, int value, DistCtx ctx); // 0xafb6a0
 void ShuffleSlots(int* begin, int* end, void* rng);               // 0xafb8a0
-void HeapSiftDown(int* heap, int start, int size, int hole, int value, DistCtx ctx); // 0xafb8f0
+extern "C" void HeapSiftDown_00afb8f0(int* heap, int start, int size, int hole, int value, DistCtx ctx) throw(...); // 0xafb8f0
 struct RandomLinearCongruential_s00af_ab70 {
 };
 // ---- items of slice s00afab70 end
@@ -213,7 +213,7 @@ void*   __cdecl FUN_00afa4a0(void* pFirst, void* pLast, void* pOut);            
 void*   __cdecl FUN_00afb430(void* pA, void* pB, void* pC, tFloat4 v1, tFloat4 v2); // 0x00afb430
 void*   __cdecl FUN_00afb540(void* pFirst, void* pLast, int32_t nPivot);        // 0x00afb540
 void    __cdecl FUN_00afc2a0(void** pFirst, void** pLast, void** pLast2, tFloat4 v); // 0x00afc2a0
-void    __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v); // 0x00afc500
+extern "C" void    __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v) throw(...); // 0x00afc500
 void    __cdecl FUN_00afb8f0(int32_t* pBase, int32_t nFirst, int32_t nCount, int32_t nRoot,
                              int32_t nKey, tFloat4 v);                          // 0x00afb8f0
 void    __cdecl FUN_00afbf40(int32_t* pBase, int32_t* pLast, tFloat4 v);        // 0x00afbf40
@@ -716,7 +716,7 @@ long double FUN_00af9dd0(float param_1, int param_2)
 }
 
 // @ 0x00af9e20
-long double FUN_00af9e20(float param_1, int param_2)
+extern "C" long double FUN_00af9e20(float param_1, int param_2) throw(...)
 {
   float step = param_1 * 2.0f;
   float f = step;
@@ -788,7 +788,7 @@ void SP::cActionCircle_s00af_9aa0::tSlot::Clear()
 }
 
 // @ 0x00afa0c0
-void FUN_00afa0c0(cSPVector3_s00af_9aa0* dst, const cSPVector3_s00af_9aa0* a, const cSPVector3_s00af_9aa0* b, const cSPVector3_s00af_9aa0* c)
+extern "C" void FUN_00afa0c0(cSPVector3_s00af_9aa0* dst, const cSPVector3_s00af_9aa0* a, const cSPVector3_s00af_9aa0* b, const cSPVector3_s00af_9aa0* c) throw(...)
 {  cSPVector3_s00af_9aa0* __restrict d = dst;
   const cSPVector3_s00af_9aa0* __restrict pa = a;
   const cSPVector3_s00af_9aa0* __restrict pb = b;
@@ -1107,7 +1107,7 @@ void __stdcall CopyAllocNode(const AllocNode* src)
 }
 
 // @ 0x00afb230
-void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle)
+extern "C" void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle) throw(...)
 {
   if (begin == end) return;
   for (int* it = begin + 1; it != end; ++it) {
@@ -1134,7 +1134,7 @@ void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z, cActi
 }
 
 // @ 0x00afb340
-void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle)
+extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle) throw(...)
 {
   for (; begin != end; ++begin) {
     int value = *begin;
@@ -1162,7 +1162,7 @@ void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z, cActi
 }
 
 // @ 0x00afb430
-int* MedianOfThree(int* a, int* b, int* c, DistCtx ctx)
+extern "C" int* MedianOfThree_00afb430(int* a, int* b, int* c, DistCtx ctx) throw(...)
 {
   const cActionCircle_s00af_ab70::tSlot* sa = &ctx.mCircle->mSlots.mpBegin[*a];
   float dza = ctx.mP.mZ - sa->mPos.mZ;
@@ -1185,7 +1185,7 @@ int* MedianOfThree(int* a, int* b, int* c, DistCtx ctx)
 }
 
 // @ 0x00afb540
-void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx)
+extern "C" void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx) throw(...)
 {
   const cActionCircle_s00af_ab70::tSlot* pivot = &ctx.mCircle->mSlots.mpBegin[pivotIndex];
   while (true) {
@@ -1271,7 +1271,7 @@ void ShuffleSlots(int* begin, int* end, void* rng)
 }
 
 // @ 0x00afb8f0
-void HeapSiftDown(int* heap, int start, int size, int hole, int value, DistCtx ctx)
+extern "C" void HeapSiftDown_00afb8f0(int* heap, int start, int size, int hole, int value, DistCtx ctx) throw(...)
 {
   float x = ctx.mP.mX, y = ctx.mP.mY, z = ctx.mP.mZ;
   int right;
@@ -1604,7 +1604,7 @@ void cPtrVec::PushBack(void** ppValue)
 }
 
 // @ 0x00afc4b0
-bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey)
+extern "C" bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey) throw(...)
 {
     void** p = (void**)pVec[0];
     void** pEnd = (void**)pVec[1];
@@ -1635,7 +1635,7 @@ bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey)
 }
 
 // @ 0x00afc500
-void __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v)
+extern "C" void __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v) throw(...)
 {
     uint32_t nBytes = (uint32_t)((char*)pLast - (char*)pFirst) & 0xFFFFFFFC;
     while ((int32_t)nBytes > 0x70 && nLimit > 0) {

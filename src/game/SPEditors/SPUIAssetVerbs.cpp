@@ -17,8 +17,8 @@ extern const int kVerbWindowIDs[5] = { 0x54acb9f6, 0x54acb9e0, 0x54acb9f1, 0x54a
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
-void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
-bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using EA::UTFWin::IWindow;
 
@@ -387,7 +387,7 @@ void __cdecl ReloadCallback(cSPUIAssetVerbs* self, void* layout, bool reload)
         void* w5 = ((IWinParent*)self->mWinParent)->FindWindow(0x67a36c0, 1);
         AssignWin(&self->mWin5, w5);
     }
-    if (self->mWin7) SetWindowAreaToParent((UIWindowInterface*)self->mWin7);
+    if (self->mWin7) SetWindowAreaToParent_00806bf0((UIWindowInterface*)self->mWin7);
 }
 
 // @ 0x00656b00
@@ -448,7 +448,7 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
   m10 = show;
   if (m1c) {
     m1c->SetFlag(1, show);
-    SetWindowAreaToParent((UIWindowInterface*)m30);
+    SetWindowAreaToParent_00806bf0((UIWindowInterface*)m30);
   }
   ((cSPUIAssetVerbs*)this)->UpdatePos(&s);
   FUN_00656770(&s);

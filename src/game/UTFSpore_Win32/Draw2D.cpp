@@ -33,7 +33,7 @@ void operator delete[](void*);  // 0x00f47380
 struct Rec40;
 Rec40* uninitialized_copy_Rec40(Rec40 const*, Rec40 const*, Rec40*);  // 0x00951c30
 struct Rec20;
-Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
+extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad0
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -533,13 +533,13 @@ void* g_fontRoot = 0;            // 0x0166ab18
 uint8_t g_fontFlag = 0;          // 0x0166ab1c
 uint32_t g_fontCount = 0;        // 0x0166ab20
 #pragma intrinsic(_InterlockedExchange)
-void* copy_vec20(const void* first, const void* last, void* dest);       // 0x00951bf0  (0x14)
-void* uninit_copy20(const void* first, const void* last, void* dest);    // 0x00951bb0  (0x14)
+extern "C" void* copy_Rec20(const void* first, const void* last, void* dest) throw(...);       // 0x00951bf0  (0x14)
+extern "C" void* uninitialized_copy_Rec20(const void* first, const void* last, void* dest) throw(...);    // 0x00951bb0  (0x14)
 void* copy_rec40(const void* first, const void* last, void* dest);       // 0x00952790  (0x28)
 void* copy_vec40b(void** out, const void* first, const void* last, void* dest, const void* p5); // 0x009527c0
 void* fill_rec40(void* dst, uint32_t n, const void* value);              // 0x009529a0  (0x28)
 void  memmove_0fb3210(void* dst, const void* src, uint32_t n);           // 0x00fb3210
-void* vec_copy5(void** out, const void* first, const void* last, void* dest, const void* p5);   // 0x008f05f0
+extern "C" void* CopyTableColumns(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...);   // 0x008f05f0
 struct BindElem;
 struct BindPool {
   void Free(BindElem* p);  // 0x009276c0 (thiscall, ret 4)
@@ -650,7 +650,7 @@ struct Vertex2DVector_s0095_2390 : FixedVector<Vertex2D, 600> {
                             int tag);  // 0x00952b30
   void clear() {
     const ptrdiff_t n = mpEnd - mpBegin;
-    copy_vec20(mpEnd, mpEnd, mpBegin);
+    copy_Rec20(mpEnd, mpEnd, mpBegin);
     mpEnd = (Vertex2D*)((char*)mpEnd + n * (ptrdiff_t)sizeof(Vertex2D));
   }
 };
@@ -1361,7 +1361,7 @@ Rec40* uninitialized_copy_Rec40(const Rec40* first, const Rec40* last, Rec40* de
 }
 
 // @ 0x00951d10
-void SetFontMgr(IFontMgr* pFontMgr)
+extern "C" void SetFontMgr(IFontMgr* pFontMgr) throw(...)
 {
     IFontMgr* pOld = g_pFontMgr;
     if (pFontMgr != pOld) {
@@ -1688,9 +1688,9 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
                                "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                0xd1)
                          : 0;
-    Vertex2D* p1 = (Vertex2D*)uninit_copy20(mpBegin, position, pNew);
-    vec_copy5((void**)&p1, first, last, p1, position);
-    Vertex2D* p2 = (Vertex2D*)uninit_copy20(position, mpEnd, p1);
+    Vertex2D* p1 = (Vertex2D*)uninitialized_copy_Rec20(mpBegin, position, pNew);
+    CopyTableColumns((void**)&p1, first, last, p1, position);
+    Vertex2D* p2 = (Vertex2D*)uninitialized_copy_Rec20(position, mpEnd, p1);
     if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = p2;
@@ -1707,7 +1707,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
     mpEnd += n;
     memmove_0fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x14);
     FUN_00c50ad0((Rec20*)pEnd, (Rec20*)pEnd, (Rec20*)pShifted);
-    vec_copy5((void**)&out, first, last, position, position);
+    CopyTableColumns((void**)&out, first, last, position, position);
     return;
   }
 
@@ -1715,7 +1715,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
   void* out = 0;
   copy_vec40b(&out, pEnd, pEnd, pEnd, position);
   mpEnd += (uint32_t)(pEnd - position);
-  vec_copy5((void**)&out, first, last, pEnd, position);
+  CopyTableColumns((void**)&out, first, last, pEnd, position);
   mpEnd += n;
   FUN_00c50ad0((Rec20*)first, (Rec20*)last, (Rec20*)position);
 }
@@ -1849,10 +1849,10 @@ Renderable2D* Renderable2DBuilder_s0095_2390::Build()
   p->mpPartsEnd = (Renderable2DPart_s0095_2390*)FUN_00952750((const Elem0C*)mParts.mpBegin,
                                                   (const Elem0C*)mParts.mpEnd, (Elem0C*)pBuf);
   p->mpVertsBegin = (Vertex2D*)(pBuf + offVerts);
-  p->mpVertsEnd = (Vertex2D*)uninit_copy20(mVerts.mpBegin, mVerts.mpEnd, p->mpVertsBegin);
+  p->mpVertsEnd = (Vertex2D*)uninitialized_copy_Rec20(mVerts.mpBegin, mVerts.mpEnd, p->mpVertsBegin);
   p->mpSpansBegin = (Renderable2DTextSpan_s0095_2390*)(pBuf + offSpans);
   p->mpSpansEnd =
-      (Renderable2DTextSpan_s0095_2390*)uninit_copy20(mTextSpans.mpBegin, mTextSpans.mpEnd, p->mpSpansBegin);
+      (Renderable2DTextSpan_s0095_2390*)uninitialized_copy_Rec20(mTextSpans.mpBegin, mTextSpans.mpEnd, p->mpSpansBegin);
   p->mpGlyphsBegin = (Renderable2DTextGlyphInfo_s0095_2390*)(pBuf + offGlyphs);
   p->mpGlyphsEnd = (Renderable2DTextGlyphInfo_s0095_2390*)FUN_00952750((const Elem0C*)mGlyphInfos.mpBegin,
                                                             (const Elem0C*)mGlyphInfos.mpEnd,
@@ -1864,7 +1864,7 @@ Renderable2D* Renderable2DBuilder_s0095_2390::Build()
   mVerts.clear();
   {
     const ptrdiff_t n = mTextSpans.mpEnd - mTextSpans.mpBegin;
-    copy_vec20(mTextSpans.mpEnd, mTextSpans.mpEnd, mTextSpans.mpBegin);
+    copy_Rec20(mTextSpans.mpEnd, mTextSpans.mpEnd, mTextSpans.mpBegin);
     mTextSpans.mpEnd = (Renderable2DTextSpan_s0095_2390*)((char*)mTextSpans.mpEnd + n * (ptrdiff_t)0x14);
   }
   ((Vec0C*)&mGlyphInfos)->erase((Elem0C*)mGlyphInfos.mpBegin, (Elem0C*)mGlyphInfos.mpEnd);
@@ -2238,7 +2238,7 @@ void FUN_00956870(EA::SP::CellData_s0095_59a0* p)
 }
 
 // @ 0x009568c0
-bool __cdecl InternalInit2DSystem(I2DSystem* pSystem)
+extern "C" bool __cdecl InternalInit2DSystem(I2DSystem* pSystem) throw(...)
 {
     if (g_pI2DSystem == 0)
         g_pI2DSystem = pSystem;

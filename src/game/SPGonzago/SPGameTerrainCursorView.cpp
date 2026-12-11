@@ -125,8 +125,8 @@ struct ModelRef {
 void* operator new(unsigned int nSize, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 cSPUILayoutManager* GetLayoutManager();                         // 0x00805070
 void* __cdecl Matrix3FromQuaternion(void* pOut, const cSPQuaternion* pQuat);   // 0x0059c190
-float* GetDefaultColor();                                       // 0x006bb610
-void* GetAllocator();                                           // 0x009512c0
+extern "C" float* DefaultColor() throw(...);                                       // 0x006bb610
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                           // 0x009512c0
 extern SP::cDirectPropertyList* g_pAppProperties;               // 0x015fd918
 struct PlanetModelView_s00e8_d880 {
     uint8_t mPad00[0x24];
@@ -177,7 +177,7 @@ static const float* VariantColor(const EA::Variant& v)          // inline of EA:
     if (type == 0x34 || type == 0x10)
         return (v.mFlags & 0x30) ? (const float*)v.mPointer.mpData
                                  : (const float*)((type != 0 ? -1 : 0) & (int32_t)&v);
-    return GetDefaultColor();
+    return DefaultColor();
 }
 // ---- items of slice s00e8d0e0 end
 
@@ -266,7 +266,7 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
         float aColor2[4] = { pColor2[0], pColor2[1], pColor2[2], pColor2[3] };
         float fSize = g_pAppProperties->GetFloatProperty(0x42c38ab);  // 0x006a2710
 
-        FrameDrawable_s00e8_d880* pFrame = (FrameDrawable_s00e8_d880*)AllocAligned(0x60, 4, "UI/GameTerrainCursorView", (EA::Allocator::ICoreAllocator*)GetAllocator());
+        FrameDrawable_s00e8_d880* pFrame = (FrameDrawable_s00e8_d880*)AllocAligned(0x60, 4, "UI/GameTerrainCursorView", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
         if (pFrame != nullptr)
             pFrame = pFrame->ctor();                                  // 0x0096fe30
         pFrame->mSize58 = fSize;
@@ -276,7 +276,7 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
         pFrame->mMode0c = 2;
         pFrame->mColor10 = PackColor(aColor[3], aColor[0], aColor[1], aColor[2]);
 
-        WindowBase_s00e8_d880* pWindowMem = (WindowBase_s00e8_d880*)AllocAligned(0x20c, 4, "UI/SPGameTerrainCursorView", (EA::Allocator::ICoreAllocator*)GetAllocator());
+        WindowBase_s00e8_d880* pWindowMem = (WindowBase_s00e8_d880*)AllocAligned(0x20c, 4, "UI/SPGameTerrainCursorView", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
         void* pWindow = nullptr;
         if (pWindowMem != nullptr) {
             WindowBase_s00e8_d880* pBuilt = pWindowMem->ctor();       // 0x00962a10

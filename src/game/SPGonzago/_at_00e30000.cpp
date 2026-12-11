@@ -50,7 +50,7 @@ struct RefPtr_s00ac_8d00 {  // defined in SPGonzago/_at_00ac0000.cpp
     RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00*);  // 0x00ac9480
 };
 struct UIWindowInterface;
-void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -58,7 +58,7 @@ namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 class cSPUIShaderProxy;
-cSPUIShaderProxy* AcquireShaderProxy();  // 0x0082f630
+extern "C" cSPUIShaderProxy* AcquireShaderProxy() throw(...);  // 0x0082f630
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
@@ -195,7 +195,7 @@ void* CreateRotationAnimation(void* pBuffer, void* pTarget, int a, int b, int c,
                              float fDuration);
 void* CreateTimerInterpolation(void* pBuffer, float fDuration);
 void* CreateScaleAnimationFloat(void* pBuffer, void* pTarget, uint32_t fScale, void* pTimer);
-void SetWindowScale(void* pWindow, int a);
+extern "C" void SetWindowScale_00808210(void* pWindow, int a) throw(...);
 void SetWindowPosition(void* pWindow, float fX, float fY);
 void UpdateWindowState(void* pWindow);
 void* GetTutorialArea(WindowAreaVec4* pOut);
@@ -225,7 +225,7 @@ extern void* g_vt_gon2;      // 0x14818c0
 #pragma intrinsic(sinf)
 void* __cdecl FUN_00847ff0(void*, void*, void*);                               // 0x847ff0
 int   __cdecl SP_PropertyManager(void);                                        // 0x67de30
-void* __cdecl FUN_00e2e8a0(void*, void*, void*, int);                          // 0xe2e8a0
+extern "C" void* __cdecl FUN_00e2e8a0(void*, void*, void*, int) throw(...);                          // 0xe2e8a0
 struct TC {
     void  f_d73090(void*, void*);      // 0x00d73090
     void  f_d018d0(void*, void*);      // 0x00d018d0
@@ -1004,8 +1004,8 @@ public:
                            uint32_t a3);         // +0x0c
 };
 void* __cdecl SP_WindowManager();                // 0x0067caa0
-void* __cdecl cSPBoundingBox_AddBoundingBox();   // 0x0067cad0
-void* __cdecl FUN_009512c0();                    // 0x009512c0
+extern "C" void* __cdecl Canvas_0067cad0() throw(...);   // 0x0067cad0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                    // 0x009512c0
 void* __fastcall FUN_00962a10(void* pWindow);   // 0x00962a10 (thiscall constructor, ecx = the window)
 void __stdcall operator_delete_array(void* pObject);           // 0x00f47380
 Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep,
@@ -1107,7 +1107,7 @@ public:
     virtual void v8();
     virtual bool GetProperty(uint32_t id, Variant_s00e3_9ab0** ppValue);   // +0x24
 };
-float* GetDefaultColor();              // 0x006bb610
+extern "C" float* DefaultColor() throw(...);              // 0x006bb610
 struct ColorPropertyBinding {
     void*    mpVtbl;           // +0x00
     uint32_t mPropertyId;      // +0x04
@@ -1207,7 +1207,7 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
                 ResetDiscoveryAnimation();
                 SetGlobalProperty(0xb6225e24u, 0x3f800000u);
                 void* pTarget = GetCardTarget(mpSelectedCard);
-                SetWindowScale(pTarget, 0);
+                SetWindowScale_00808210(pTarget, 0);
 
                 cSPUIAssetDiscoveryCard* pView = *(cSPUIAssetDiscoveryCard**)(mpSelectedCard + 1);
                 if (pView != nullptr) {
@@ -1864,7 +1864,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
     mpIconWindow = mpLayout->FindWindowByID(0xf3c6dc19, true);
     if (mpIconWindow.Get()) {
         mpIconWindow->SetLayoutArea((void*)(PA_Agg*)this);
-        SetWindowAreaToParent((UIWindowInterface*)(mpIconWindow.Get()));
+        SetWindowAreaToParent_00806bf0((UIWindowInterface*)(mpIconWindow.Get()));
     }
 
     mpTitleWindow = mpLayout->FindWindowByID(0x53d6fe29, true);
@@ -2116,7 +2116,7 @@ cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayou
 
     m_pTargetWin1c = (UIWindowInterface*)m_pLayout10->GetWindow();
     m_pWindow0c = (UIWindowInterface*)AllocAligned(0x20c, 4, "UI/UTFWin/Window",
-                                      (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+                                      (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     if (m_pWindow0c != nullptr)
         m_pWindow0c = (UIWindowInterface*)FUN_00962a10(m_pWindow0c);
 
@@ -2167,7 +2167,7 @@ void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a
     points.y = 0.0f;
     points.z = 0.0f;
     points.w = 0.0f;
-    cBoundingBox* pBox = (cBoundingBox*)cSPBoundingBox_AddBoundingBox();
+    cBoundingBox* pBox = (cBoundingBox*)Canvas_0067cad0();
     pBox->AddPoints(a4, a4, &points, a4);
 
     pManager->SetViewport(m_rect20.r - m_rect20.l + (bounds.x - a3),
@@ -2522,7 +2522,7 @@ bool ColorPropertyBinding::SetValue(IPropertyList_s00e3_9ab0* pList)
         pData = (pValue->mFlags & 0x30) ? (float*)pValue->mpData
               : (float*)((type != 0 ? -1 : 0) & (int32_t)pValue);
     else
-        pData = GetDefaultColor();
+        pData = DefaultColor();
     float value[4] = { pData[0], pData[1], pData[2], pData[3] };
     if (mValue[0] == value[0] && mValue[1] == value[1]
         && mValue[2] == value[2] && mValue[3] == value[3])

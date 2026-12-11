@@ -34,7 +34,7 @@ struct Element {  // defined in UTFSpore_Win32/Document.cpp
 void set896(unsigned char);  // 0x00809930
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
@@ -405,17 +405,17 @@ namespace SPUIHelpers {
 bool BeginModal(EA::UTFWin::IWindow_s0061_fbd0* pWindow, EA::UTFWin::IModalWindowCallback_s0061_fbd0* pCallback, bool b);
 }
 namespace SPUIHelpers {
-void AutoSizeWindowForText(EA::UTFWin::IWindow_s0061_fbd0* pWindow, bool a, bool b);  // 0x00806e40
+extern "C" void AutoSizeWindowForText_00806e40(EA::UTFWin::IWindow_s0061_fbd0* pWindow, bool a, bool b) throw(...);  // 0x00806e40
 }
 namespace SPUIHelpers {
-void AnchorWindowToWindow(EA::UTFWin::IWindow_s0061_fbd0* pWindow, EA::UTFWin::IWindow_s0061_fbd0* pAnchor, uint32_t flags, int a);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(EA::UTFWin::IWindow_s0061_fbd0* pWindow, EA::UTFWin::IWindow_s0061_fbd0* pAnchor, uint32_t flags, int a) throw(...);  // 0x00807340
 }
 namespace SP {
 EA::IMessageServer* MessageServer();          // 0x0067dcc0
 }
 namespace SP {
 namespace Pollen {
-bool GetURL(uint32_t id, string16& out);  // 0x006214c0
+extern "C" bool GetURL(uint32_t id, string16& out) throw(...);  // 0x006214c0
 }
 }
 namespace SP {
@@ -639,7 +639,7 @@ struct Str8Fmt {                                      // eastl::basic_string<cha
   Str8Fmt(int unused, const char* fmt, ...);          // 0x00472f50
   ~Str8Fmt() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
-void* __cdecl FUN_009512c0();                                                       // 0x9512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                       // 0x9512c0
 struct cPropertySubList {
   uint32_t mPad00[0x46];        // +0x00..0x117
   uint32_t mModalActive;        // +0x118
@@ -827,9 +827,9 @@ void cRegistrationDialog_s0061_fbd0::AutoSizeButtons()
 {
   IWindow_s0061_fbd0* w = mLayout.FindWindowByID(0x519e168, true);
   if (w) {
-    SPUIHelpers::AutoSizeWindowForText(w, true, false);
+    SPUIHelpers::AutoSizeWindowForText_00806e40(w, true, false);
     IWindow_s0061_fbd0* anchor = mLayout.FindWindowByID(0x519e308, true);
-    if (anchor) SPUIHelpers::AnchorWindowToWindow(w, anchor, 0x820, 0);
+    if (anchor) SPUIHelpers::AnchorWindowToWindow_00807340(w, anchor, 0x820, 0);
   }
 }
 }}  // namespace SP::Pollen
@@ -890,10 +890,10 @@ bool cCancelConfirmationDialog::Init()
   if (!mLayout.Init(key, 1, 0x5b598f7)) return false;
   IWindow_s0061_fbd0* wOk = mLayout.FindWindowByID(0xfffffff1, true);
   if (wOk) {
-    SPUIHelpers::AutoSizeWindowForText(wOk, true, false);
+    SPUIHelpers::AutoSizeWindowForText_00806e40(wOk, true, false);
     IWindow_s0061_fbd0* wCancel = mLayout.FindWindowByID(0xfffffff2, true);
     if (wCancel) {
-      SPUIHelpers::AutoSizeWindowForText(wCancel, false, false);
+      SPUIHelpers::AutoSizeWindowForText_00806e40(wCancel, false, false);
       const float* rc = wCancel->GetArea();
       float width = rc[2] - rc[0];
       float x = wOk->GetArea()[0] - width;
@@ -1134,7 +1134,7 @@ void cRegDialog::SubmitRegistrationForm()
     RegElement* pControl = pHandler ? ((RegElement*)pHandler)->ConstructHandler(pDoc, 0x17, gRegistrationCodeName) : 0;
     ((Element*)pControl)->SetAttrValue((unsigned short const*)gTypeAttr, (unsigned short const*)(L"hidden"), 1);
     ((Element*)pControl)->SetAttrValue((unsigned short const*)gNameAttr, (unsigned short const*)gRegistrationCodeName, 1);
-    void* pWindow = AllocAligned(0x20c, 4, "UI/Registration/Window", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
+    void* pWindow = AllocAligned(0x20c, 4, "UI/Registration/Window", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     void* pIface = 0;
     if (pWindow) {
       WindowObject* pObj = ((WindowObject*)pWindow)->Construct();

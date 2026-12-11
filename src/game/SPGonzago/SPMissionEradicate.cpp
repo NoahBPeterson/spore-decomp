@@ -55,7 +55,7 @@ struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
 }; }
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 void AddInfectedAnimalsToHerd(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
@@ -294,10 +294,10 @@ struct cSPMissionEradicate_s00c4_ef00 : cSPMission {
   void  FUN_00c48e50(void* a);                        // 0x00c48e50
   void  DestroyHerds();                               // 0x00c504a0
 };
-void* __cdecl  SP_SpaceGameGet();                       // 0x01002bd0
+extern "C" void* __cdecl  SpaceGameGet() throw(...);                       // 0x01002bd0
 void* __fastcall GetPlayerTribe(void* gm);              // 0x00bfc5f0
-void* __cdecl FUN_0067cb30();                           // 0x0067cb30
-void* __cdecl  FUN_01021240();                          // 0x01021240
+extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                           // 0x0067cb30
+extern "C" void* __cdecl  FUN_01021240() throw(...);                          // 0x01021240
 void* __fastcall FUN_00bb9b80(void* s);                 // 0x00bb9b80
 void* __cdecl  SP_GetUniverseContext();                 // 0x01021080
 void* __cdecl  FUN_01021260();                          // 0x01021260
@@ -324,11 +324,11 @@ extern "C" void* __cdecl FUN_00b21340(void* self, void* a, void* b, void* c, voi
 extern "C" void  __cdecl AddInfectedAnimalsToHerd(void* ctx, void* animal, int n, void* herd, int eff);
 extern "C" void  __cdecl FUN_00933960(void* ws);                              // 0x00933960
 extern "C" void  __cdecl FUN_004b5ad0(void* pos, void* val);    // 0x004b5ad0 SpVector<Vector3>::DoInsertValue
-extern "C" void  __cdecl FUN_00829110(void* out, void* a, void* b, void* c, void* d);  // 0x00829110
+extern "C" void  __cdecl UninitCopyRefs_00829110(void* out, void* a, void* b, void* c, void* d) throw(...);  // 0x00829110
 extern "C" void* __cdecl FUN_00c23e40d(void* p);                // 0x00c23e40 cSPCreatureCitizen::GetCity
 extern "C" void* __cdecl FUN_00c0bbd0d(void* p);                // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
 extern "C" int   __cdecl FUN_00bd8160d(void* p);                // 0x00bd8160
-extern "C" void  __cdecl FUN_00bd8140d(void* p, int a);         // 0x00bd8140
+extern "C" void  __cdecl FUN_00bd8140(void* p, int a) throw(...);         // 0x00bd8140
 extern "C" void* __cdecl FUN_00b3d480d(void* p);                // 0x00b3d480
 extern "C" void* __cdecl FUN_00ae33b0d(void* p);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
 extern "C" void* __cdecl FUN_00c04590d(void* p);                // 0x00c04590 Get()
@@ -415,7 +415,7 @@ uint32_t __thiscall cSPMissionEradicate::GetDiseaseEffectID()
     uint32_t effectId;
     if (mpMissionKey) {
         tGridPos key = {0, 0, 0};
-        SP::GetPropertyAsKey((SP::cPropertyList const*)mpMissionKey, 0x7a2db2dd, (EA::ResourceMan::Key*)&key);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mpMissionKey, 0x7a2db2dd, (EA::ResourceMan::Key*)&key);
         effectId = key.mA;
     } else {
         effectId = 0xffffffff;
@@ -614,16 +614,16 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f160()
   }
   ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
   ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
-  void* t = GetPlayerTribe(SP_SpaceGameGet());
+  void* t = GetPlayerTribe(SpaceGameGet());
   if (t)
     ((SP::cSPBadgeManager*)t)->FUN_00fe5430(8, 1);
   if (mMissionType == 0x389683f8) {
-    ((cPollinator*)FUN_0067cb30())->FUN_0060d860(0xbe96cd0, (char*)mp16c + 0x504);
+    ((cPollinator*)Pollinator_0067cb30())->FUN_0060d860(0xbe96cd0, (char*)mp16c + 0x504);
     return;
   }
   if (mMissionType == 0x1e8763) {
     void* v = FUN_00bb9b80(FUN_01021240());
-    ((cPollinator*)FUN_0067cb30())->FUN_0060d860(0xbe96cd0, v);
+    ((cPollinator*)Pollinator_0067cb30())->FUN_0060d860(0xbe96cd0, v);
   }
 }
 
@@ -670,7 +670,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f320()
     k.mA = 0;
     k.mB = 0;
     k.mC = 0;
-    SP::GetPropertyAsKey((SP::cPropertyList const*)mp180, 0x7a2db2dd, (EA::ResourceMan::Key*)&k);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mp180, 0x7a2db2dd, (EA::ResourceMan::Key*)&k);
     key = k.mA;
   } else {
     key = 0xffffffff;
@@ -696,7 +696,7 @@ char cSPMissionEradicate_s00c4_ef00::FUN_00c4f4e0()
   k.mA = 0;
   k.mB = 0;
   k.mC = 0;
-  if (SP::GetPropertyAsKey((SP::cPropertyList const*)mp180, 0x3eb161a1, (EA::ResourceMan::Key*)&k))
+  if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mp180, 0x3eb161a1, (EA::ResourceMan::Key*)&k))
     mMissionType = k.mA;
   if (mp180 != 0) {
     void* prop = 0;
@@ -975,7 +975,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
         if (ldb(pA, 0xb62) != 0) {
             stb(pA, 0xb62, 0);
             int n = FUN_00bd8160d(city) - 1;
-            FUN_00bd8140d(city, (n > 0) ? n : 0);
+            FUN_00bd8140(city, (n > 0) ? n : 0);
             int c = ld32(ecx_this, 0x208) + 1;
             st32(ecx_this, 0x208, c);
             if (c < ld32(ecx_this, 0x204)) {
@@ -1208,7 +1208,7 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
     int eff;
     if (mp180) {
         Key key = {0, 0, 0};
-        SP::GetPropertyAsKey((SP::cPropertyList const*)mp180, 0x7a2db2dd, (EA::ResourceMan::Key*)&key);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mp180, 0x7a2db2dd, (EA::ResourceMan::Key*)&key);
         eff = key.mA;
     } else {
         eff = -1;
@@ -1267,7 +1267,7 @@ void __fastcall OnPlanetActivate(void* ecx_this, void* edx)
         int cnt = (int)((*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) >> 2);
         FUN_00b93c60(cnt, (char*)vec + 0x10);
         int local[3] = {0, 0, 0};
-        FUN_00829110(local, *(void**)((char*)vec + 4), *(void**)((char*)vec + 8), 0, 0);
+        UninitCopyRefs_00829110(local, *(void**)((char*)vec + 4), *(void**)((char*)vec + 8), 0, 0);
         int n = (int)(((char*)local[1] - (char*)local[0]) >> 2);
         int avail = ld32(ecx_this, 0x1f8) - ld32(ecx_this, 0x208);
         if (n > 0 && avail > 0) {
@@ -1278,7 +1278,7 @@ void __fastcall OnPlanetActivate(void* ecx_this, void* edx)
                     cnt2 += n;
                     do {
                         void* a = ((void**)local[0])[j];
-                        FUN_00bd8140d(a, FUN_00bd8160d(a) + 1);
+                        FUN_00bd8140(a, FUN_00bd8160d(a) + 1);
                         j++;
                     } while (j < n);
                 }

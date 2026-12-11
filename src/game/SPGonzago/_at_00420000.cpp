@@ -1314,7 +1314,7 @@ void Thunk::Init(uint32_t arg)
 }
 
 // @ 0x00421f60
-void* __cdecl QueryB(Unknown** ref)
+extern "C" void* __cdecl QueryB(Unknown** ref) throw(...)
 {
     void* result;
     Unknown* p = *ref;
@@ -1357,7 +1357,7 @@ void Item12Vec::push_back(const Item12& v)
 }
 
 // @ 0x00422140
-RecIter FindIf(RecIter first, RecIter last, RecMatcher pred)
+extern "C" RecIter FindIf(RecIter first, RecIter last, RecMatcher pred) throw(...)
 {
     while (IterNotEqual(first, last) && !pred(*first))
         Advance(first);
@@ -1433,7 +1433,7 @@ KeyRec* LowerBound(KeyRec* first, KeyRec* last, const KeyRec& value)
 }
 
 // @ 0x004224b0
-Vector3 CatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t)
+extern "C" Vector3 CatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t) throw(...)
 {
     return Vector3(0.5f * (2.0f * p1
                    + (-p0 + p2) * t
@@ -1483,7 +1483,7 @@ WString& WString::Erase(uint32_t pos, uint32_t n)
 }
 
 // @ 0x00422950
-int QueryByHolder(QueryHolder* holder)
+extern "C" int QueryByHolder(QueryHolder* holder) throw(...)
 {
     int result;
     if (holder)
@@ -1670,7 +1670,7 @@ Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110* out, const Vector3_s004
 }
 
 // @ 0x00423250
-uint8_t Matrix3Equal(const Matrix3* a, const Matrix3* b)
+extern "C" uint8_t Matrix3Equal(const Matrix3* a, const Matrix3* b) throw(...)
 {
     int eq;
     if (a->rows[0] == b->rows[0] && a->rows[1] == b->rows[1] && a->rows[2] == b->rows[2])

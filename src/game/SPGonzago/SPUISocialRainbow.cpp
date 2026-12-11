@@ -28,7 +28,7 @@ using EA::UTFWin::Image;
 struct Batch2D;
 struct IRenderMode;
 struct Rec20;
-Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bb0
+extern "C" Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bb0
 class IProv;
 class RenderContext;
 class cRender2D;
@@ -386,7 +386,7 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
-extern "C" void       __cdecl FUN_00828ef0(RenderCtx* pCtx, void* pRenderable);                 // 0x00828ef0
+extern "C" void       __cdecl EndRender(RenderCtx* pCtx, void* pRenderable) throw(...);                 // 0x00828ef0
 extern "C" void       __cdecl FUN_00e31d60(void* pBatch, float x, float y, float radius, int a, int b,
 float angleFrom, float angleTo, Image* pImage, float step);
 extern "C" void       __cdecl FUN_00c50ad0(cRound* first, cRound* last, cRound* result);   // 0x00c50ad0
@@ -1055,7 +1055,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
             mpArcRenderable = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
             FUN_00e31d60(mpArcRenderable, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                          mArcAngleFrom, mArcAngleTo, mpImageBarHighlight, 0.1f);
-            FUN_00828ef0(pCtx, mpArcRenderable);
+            EndRender(pCtx, mpArcRenderable);
         }
         pCtx->AddRenderable(mpArcRenderable);
 
@@ -1067,7 +1067,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                              mArcAngleFrom, mArcAngleTo, mpImageBarFull, 0.1f);
                 FUN_00e31d60(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                              mArcAngleFrom, mArcAngleTo, mpImageBarBackground, 0.1f);
-                FUN_00828ef0(pCtx, mpFullBarRenderable);
+                EndRender(pCtx, mpFullBarRenderable);
             }
             pCtx->AddRenderable(mpFullBarRenderable);
             return true;
@@ -1105,7 +1105,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                                  0.1f);
                     FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                                  segment.mAngleStart, segment.mpImage);
-                    FUN_00828ef0(pCtx, side.mpDraw);
+                    EndRender(pCtx, side.mpDraw);
                 }
                 if (side.mpDraw)
                     pCtx->AddRenderable((IRenderable*)side.mpDraw);
@@ -1134,7 +1134,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
             }
             FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000, 0x8f000000,
                          (fNext * fStep + fLow) - 0.01f, mpImageBar);
-            FUN_00828ef0(pCtx, mpSegmentsRenderable);
+            EndRender(pCtx, mpSegmentsRenderable);
         }
         pCtx->AddRenderable(mpSegmentsRenderable);
         return true;

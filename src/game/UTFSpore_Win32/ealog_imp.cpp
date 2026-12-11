@@ -161,7 +161,7 @@ inline const char* StrEnd(const char* p) {
 
 void* eastl_RBTreeIncrement(void* node);                             // 0x921580
 void  eastl_RBTreeErase(void* z, void* anchor);                      // 0x921880
-void  eastl_RBTreeInsert(void* node, void* parent, void* anchor, int color); // 0x9216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int color) throw(...); // 0x9216a0
 void  eastl_copy_impl(void* first, void* last, void* dest);          // 0x6782c0
 
 struct RBNode {
@@ -888,7 +888,7 @@ EA::Trace::RBNode** EA::Trace::RBTreeMap::DoInsertValueImpl(EA::Trace::RBNode** 
         pKey[0] = *(const char**)value;
         *(int*)(pKey + 1) = *(int*)((char*)value + 4);
     }
-    eastl_RBTreeInsert(node, parent, &mAnchor, color);
+    RBTreeInsert_009216a0(node, parent, &mAnchor, color);
     EA::Trace::RBNode** pOut = out;
     mnSize++;
     *pOut = node;

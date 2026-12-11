@@ -93,7 +93,7 @@ rbtree_node_base* RBTreeRotateRight(rbtree_node_base* pNode, rbtree_node_base* p
 
 // @ 0x009216a0
 namespace eastl {
-EASTL_API void RBTreeInsert(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, RBTreeSide insertionSide)
+extern "C" EASTL_API void RBTreeInsert_009216a0(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, RBTreeSide insertionSide) throw(...)
 {
     rbtree_node_base*& pNodeRootRef = pNodeAnchor->mpNodeParent;
 

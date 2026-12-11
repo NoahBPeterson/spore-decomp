@@ -407,7 +407,7 @@ public:
     void Shutdown();                                                   // 0x00b8c0f0
     void AddResourceNodes();                                           // 0x00b8bba0
 };
-extern cInputManager* InputManager();          // 0x0067dd50
+extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
@@ -416,7 +416,7 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 // ---- items of slice s00b8bb70 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern cInputManager* InputManager();          // 0x0067dd50
+extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
@@ -430,9 +430,9 @@ namespace SP {
     void* __cdecl GetMissionManager();                   // 0x00feb9f0
 }
 namespace SP {
-    void  GetPropertyAsKey(uint32_t property, uint32_t key, void* out); // 0x006a1250
+    extern "C" void  GetPropertyAsKey_006a1250(uint32_t property, uint32_t key, void* out) throw(...); // 0x006a1250
 }
-void* __cdecl FUN_00f48a80();                             // 0x00f48a80
+extern "C" void* __cdecl PlanetGenerator() throw(...);                             // 0x00f48a80
 uint32_t __cdecl FUN_0067dd50();                          // 0x0067dd50
 struct cKeyService {                                      // returned by 0x00f48a80
     PV(0)
@@ -917,8 +917,8 @@ void cPlanetModel::Shutdown()
 
     cMinimapGfx* gfx2 = mpMinimapGfx;
     if (gfx2->mbActive) {
-        InputManager()->SetMode(9);
-        InputManager()->SetMode(0x19);
+        Renderer_0067dd50()->SetMode(9);
+        Renderer_0067dd50()->SetMode(0x19);
     }
     gfx2->mbActive = false;
 
@@ -944,7 +944,7 @@ void cPlanetModel::Shutdown()
     if (mpISphere != 0) {
         cPlanet* pPlanet = mpWorldEditor->v10();
         ((TerrainStateMgrLayout*)pPlanet)->SetRampEnabled(false);
-        mpISphere->SetInputManager(InputManager());
+        mpISphere->SetInputManager(Renderer_0067dd50());
         mpISphere->vAC();
         g_Renderer->SetFlag(0);
         mpISphere->vA4();
@@ -1053,18 +1053,18 @@ cKey3* cPlanetModel_s00b8_d190::FUN_00b8dd60(cKey3* out)
     out->m4 = 0;
     out->m8 = 0;
     if (mField1A4 != 0) {
-        int32_t found = ((cKeyService*)FUN_00f48a80())->v1(&mField1A4);
+        int32_t found = ((cKeyService*)PlanetGenerator())->v1(&mField1A4);
         if (found == 0) {
             mField1A4 = 0;
             mField1A8 = 0;
             mField1AC = 0;
             ((cStarObject*)SP::StarManager())->FUN_00ba6660(this);
-            found = ((cKeyService*)FUN_00f48a80())->v1(&mField1A4);
+            found = ((cKeyService*)PlanetGenerator())->v1(&mField1A4);
             if (found == 0) {
                 return out;
             }
         }
-        SP::GetPropertyAsKey((uint32_t)found, 0x3d03f84, out);
+        SP::GetPropertyAsKey_006a1250((uint32_t)found, 0x3d03f84, out);
     }
     return out;
 }

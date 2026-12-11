@@ -214,7 +214,7 @@ public:
 };
 }
 namespace SP {
-void* AgentMapLookup(int a, void* fn, void** key);          // 0x00bc9b00
+extern "C" void* GetOrderManager(int a, void* fn, void** key) throw(...);          // 0x00bc9b00
 }
 namespace SP {
 void* AgentOrderFindNode(void* a, int b, int c);            // 0x00bca620
@@ -478,8 +478,8 @@ void   FUN_00d85540(cSPCreatureBase* self);              // 0x00d85540
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
-void*  Achievements();                                   // 0x00675250
-void*  AchievementsAccessor(void* c);                    // 0x00675370
+extern "C" void*  GetController_00675250() throw(...);                                   // 0x00675250
+extern "C" void*  FUN_00675370(void* c) throw(...);                    // 0x00675370
 bool   AchievementsHas(void* c, int id);                 // 0x00675e80
 void   AchievementsClear(void* c);                       // 0x00675770
 void   AchievementsAutoTest(void* c, int id, int v);      // 0x00676e90
@@ -537,7 +537,7 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
     void* p = 0;
     if (citizen != 0)
         p = (char*)citizen + 0x5a8;
-    void* mgr = SP::AgentMapLookup(0x060995fc, (void*)0x00d995c0, &p);
+    void* mgr = SP::GetOrderManager(0x060995fc, (void*)0x00d995c0, &p);
     void* order = SP::AgentOrderFindNode(mgr, 0, 0);
     if (order != 0) {
         SP::SteerParams s;
@@ -736,8 +736,8 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             ac.mField08 = 0;
             FUN_00d39360(0xd335362d, &ac);
 
-            void* ctrl = Achievements();
-            void* acc = AchievementsAccessor(ctrl);
+            void* ctrl = GetController_00675250();
+            void* acc = FUN_00675370(ctrl);
             if (AchievementsHas(acc, 0xe25acf0e))
             {
                 AchievementsClear(acc);

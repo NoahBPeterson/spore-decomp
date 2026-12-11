@@ -162,7 +162,7 @@ struct cParticle_s00a9_ce00 {
 };
 Vector3_s00a9_ce00* __cdecl RotateByQuat(Vector3_s00a9_ce00* out, const Vector3_s00a9_ce00* v, const Quat* q);   // @ 0x0059aed0
 void __cdecl QuatToMatrix(Matrix33_s00a9_ce00* out, const Quat* q);                        // @ 0x004a9b40
-float __cdecl MatrixAngle(const Matrix33_s00a9_ce00* m);                                   // @ 0x00a9af40
+extern "C" float __cdecl FUN_00a9af40(const Matrix33_s00a9_ce00* m) throw(...);                                   // @ 0x00a9af40
 void __cdecl WigglePoint(float time, const CurveVector<Wiggle>* wiggles, const Vector3_s00a9_ce00* center,
                          Vector3_s00a9_ce00* pos);                                         // @ 0x00a9aff0
 __forceinline float EvalCurve(const CurveVector<float>& v, float t) {
@@ -234,7 +234,7 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
     ++tr.mModCount;
     float lag = mDesc->mAlignLag;
     if (lag > g_1485378) {
-      float cur = MatrixAngle(&m);
+      float cur = FUN_00a9af40(&m);
       float old = p->mRotation;
       float target;
       if (old == g_1458c30) {

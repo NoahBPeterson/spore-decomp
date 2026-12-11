@@ -43,7 +43,7 @@ struct cSPRaidPlunderEvent {  // defined in SPGonzago/SPMissionRaid.cpp
     int GeneratePirateCount();  // 0x00c5b510
 };
 struct tGrobShockData;
-tGrobShockData* FUN_01010bb0(tGrobShockData*, tGrobShockData*, tGrobShockData*);  // 0x01010bb0
+extern "C" tGrobShockData* FUN_01010bb0(tGrobShockData*, tGrobShockData*, tGrobShockData*) throw(...);  // 0x01010bb0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 struct RBNode;
@@ -257,7 +257,7 @@ struct PropListPtr {
     cPropertyList* mpObject;
 };
 extern RandomLinearCongruential g_random;                     // 0x01601760
-void* SpaceGameGet();                                         // 0x01002bd0
+extern "C" void* SpaceGameGet() throw(...);                                         // 0x01002bd0
 int __stdcall GetPlayerHomePlanet(int arg);                   // 0x01021370
 struct cGameNounManager {
     void* GetAvatar();                                        // 0x00b1fdb0
@@ -640,7 +640,7 @@ void  __cdecl FUN_0100d960();                          // the shock comparator
 void* __cdecl FUN_0107bcb0();                          // 0x0107bcb0
 u32   __cdecl FUN_00c702f0(u32 planet);                // 0x00c702f0
 void  __cdecl FUN_01024df0(u32* first, u32* last, void* cmp);   // 0x01024df0
-void  __cdecl FUN_00829110(U32Vec* out, u32* a, u32* b, u32* c, void* d);
+extern "C" void  __cdecl UninitCopyRefs_00829110(U32Vec* out, u32* a, u32* b, u32* c, void* d) throw(...);
 void  __cdecl FUN_010144c0(void* self, cStarRefVec* refs);       // 0x010144c0
 void  __cdecl FUN_01012d70(void* a, void* b, Vec3 pos);          // 0x01012d70
 static MapNode* LowerBoundKey(MapNode* node, MapNode* end, u32 key)
@@ -894,7 +894,7 @@ bool sCompareGrobShockData(void* a, void* b)
 }
 
 // @ 0x0100daa0
-void* DestroyTimerRange(void* first, void* last, void* dest)
+extern "C" void* DestroyTimerRange(void* first, void* last, void* dest) throw(...)
 {
     while (first != last) {
         ((cGonzagoTimer*)((char*)first + 8))->~cGonzagoTimer();
@@ -1421,11 +1421,11 @@ tGrobShockData* tGrobShockData::FUN_01010870(const tGrobShockData& o)
 }
 
 // @ 0x010108c0
-void FUN_010108c0(void)
+extern "C" void FUN_010108c0(void) throw(...)
 {}
 
 // @ 0x010109f0
-void FUN_010109f0(void)
+extern "C" void FUN_010109f0(void) throw(...)
 {}
 
 // @ 0x01010b30
@@ -1441,7 +1441,7 @@ tGrobShockData* FUN_01010b30(tGrobShockData* first, tGrobShockData* last, tGrobS
 }
 
 // @ 0x01010bb0
-tGrobShockData* __cdecl FUN_01010bb0(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
+extern "C" tGrobShockData* __cdecl FUN_01010bb0(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result) throw(...)
 {
     while (first != last) {
         *result = *first;
@@ -1835,7 +1835,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01014220(cMissionIface* iface, u32 param)
   merged.mpBegin = 0;
   merged.mpEnd = 0;
   merged.mpCap = 0;
-  FUN_00829110(&merged, stars->mStars2_2c.mpBegin, stars->mStars2_2c.mpEnd,
+  UninitCopyRefs_00829110(&merged, stars->mStars2_2c.mpBegin, stars->mStars2_2c.mpEnd,
                tmp.mpBegin, iface);
   FUN_01024df0(tmp.mpBegin, merged.mpBegin, (void*)FUN_0100d960);
 
@@ -1895,7 +1895,7 @@ u32 GrobTeaseRaidEvent_s0101_37b0::TryCreateMission(cMissionIface* iface, u32 pa
   out.mpBegin = 0;
   out.mpEnd = 0;
   out.mpCap = 0;
-  FUN_00829110(&out, stars->mStars_18.mpBegin, stars->mStars_18.mpEnd,
+  UninitCopyRefs_00829110(&out, stars->mStars_18.mpBegin, stars->mStars_18.mpEnd,
                src.mpBegin, iface);
   FUN_01024df0(src.mpBegin, out.mpBegin, (void*)FUN_0100d960);
 

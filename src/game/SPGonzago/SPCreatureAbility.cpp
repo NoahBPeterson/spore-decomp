@@ -50,7 +50,7 @@ namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 using SP::cCommunity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -170,7 +170,7 @@ struct AvatarProfile {
     uint32_t* mpIds;                                   // +0x6d4
 };
 void* __cdecl SP_NounManager();                     // 0x00b3d300
-void* __cdecl FUN_00d51660();                       // 0x00d51660
+extern "C" void* __cdecl DramaManagerInstance() throw(...);                       // 0x00d51660
 SocialProbe* __cdecl FUN_00b3d4c0();                // 0x00b3d4c0
 void* __cdecl GetSetting9();                        // 0x00401090
 extern "C" const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
@@ -259,8 +259,8 @@ struct cCreatureBase {
     int   FUN_00c0e0c0(int a);                               // 0x00c0e0c0
 };
 void* FUN_00ac80d0(void* obj, void* type);                   // 0x00ac80d0
-void* FUN_00d2e340();                                        // 0x00d2e340
-float FUN_00d38a30(int a, void* b);                          // 0x00d38a30
+extern "C" void* CreatureFlags() throw(...);                                        // 0x00d2e340
+extern "C" float FUN_00d38a30(int a, void* b) throw(...);                          // 0x00d38a30
 cSpatialObject* FUN_00ad26d0(void* p);                               // 0x00ad26d0
 void* FUN_0067cac0();                                        // 0x0067cac0
 char g_1654c10;                                              // 0x01654c10 game-mode tag
@@ -348,7 +348,7 @@ typedef int          (__thiscall *GetFieldVfn)(void*);                          
 extern AbilityInfo* g_abilityTable[];        // 0x0169de64
 ModeState*   FUN_00d51660_s00d1_f650();                 // 0x00d51660
 ScriptState* FUN_00d2e340_s00d1_f650();                 // 0x00d2e340
-void*  FUN_00d9f530(void* a);                // 0x00d9f530 cdecl
+extern "C" void*  Fd9f530(void* a) throw(...);                // 0x00d9f530 cdecl
 float  FUN_00d1e7f0(void* a, void* b);       // 0x00d1e7f0 cdecl
 void*  FUN_00d1e830(int a);                  // 0x00d1e830 cdecl
 void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
@@ -444,10 +444,10 @@ bool AbilityIsBeingTaughtToBaby(int param_1)
 {
     if (param_1 == -1)
         return false;
-    TrainObj* o = (TrainObj*)FUN_00d51660();
+    TrainObj* o = (TrainObj*)DramaManagerInstance();
     if (((o->mFlags6c >> 4) & 1u) == 0)
         return false;
-    o = (TrainObj*)FUN_00d51660();
+    o = (TrainObj*)DramaManagerInstance();
     AgentLink* a = (AgentLink*)o->mpAgent;
     if (a == 0)
         return false;
@@ -460,7 +460,7 @@ bool AbilityIsBeingTaughtToBaby(int param_1)
 }  // namespace SP
 
 // @ 0x00d1e720
-int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2)
+extern "C" int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2) throw(...)
 {
     if (param_2 == 0)
         return 4;
@@ -553,7 +553,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
 
     if (((cSubC0Vtbl*)*(void**)((char*)self + 0xc0))->fn58((char*)self + 0xc0) != 0
         && entry->mB115 != 0) {
-        void* x = FUN_00d51660();
+        void* x = DramaManagerInstance();
         if (((*(unsigned int*)((char*)x + 0x6c) >> 4) & 1) != 0) {
             ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
                 ->FUN_00c03190(0, 0x10, g_147a2d8, index, 0, 0, 0);
@@ -646,7 +646,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     // ---- 0x12, 0x51 ------------------------------------------------------
     case 0x12:
     case 0x51: {
-        void* x = FUN_00d2e340();
+        void* x = CreatureFlags();
         if (*(int*)((char*)x + 8) <= 0)
             break;
         if (self->FUN_00c0e0c0(0x5485a4c) != 0)
@@ -654,7 +654,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         if (self->FUN_00c0e0c0(0x77300ff) != 0)
             break;
         if (type != 0x51)
-            --*(int*)((char*)FUN_00d2e340() + 8);
+            --*(int*)((char*)CreatureFlags() + 8);
         self->FUN_00c1b020((int)entry->mF104);
         return;
     }
@@ -770,7 +770,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
 }
 
 // @ 0x00d1f650
-unsigned int F_d1f650(AbilityCreature* self, int abilityId)
+extern "C" unsigned int F_d1f650(AbilityCreature* self, int abilityId) throw(...)
 {
     if (self->mpModelBC->mAnim.PlayIdleAnimation(0, 0x20000) != 0)
         return 1;
@@ -959,7 +959,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                 CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
                 if (model->mTypeId1d8 != 0xb46e8803u)
                     continue;
-                cAbilityItem* item = (cAbilityItem*)FUN_00d9f530(
+                cAbilityItem* item = (cAbilityItem*)Fd9f530(
                     ((CreatureInner*)model->mpInner600)->mpField1a8);
                 if (item->mByte51 == 0) {
                     vec.FUN_00ad92d0();

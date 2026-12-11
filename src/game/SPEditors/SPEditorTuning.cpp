@@ -18,12 +18,12 @@ struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct cSPColorRGBA;
-namespace SP { bool GetPropertyAsColorRGBA(SP::cPropertyList const*, unsigned int, cSPColorRGBA*); }  // 0x006a1200
+namespace SP { extern "C" bool GetPropertyAsColorRGBA(SP::cPropertyList const*, unsigned int, cSPColorRGBA*) throw(...); }  // 0x006a1200
 struct cSPColorRGB;
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*); }  // 0x006a11b0
+namespace SP { extern "C" bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*) throw(...); }  // 0x006a11b0
 
 // ---- items of slice s005dbd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPColorRGB_s005d_bd20 { float r, g, b; };
@@ -107,11 +107,11 @@ void SP::cSPEditorTuning_s005d_bd20::LoadTuningValues(App::PropertyList* pList)
     SP::GetPropertyAsColorRGBA((SP::cPropertyList const*)pList, 0x04FE1605, (cSPColorRGBA*)&mVertebraHighlightColor);
     SP::GetPropertyAsColorRGBA((SP::cPropertyList const*)pList, 0x04FE1606, (cSPColorRGBA*)&mVertebraUnselectedColor);
     SP::GetPropertyAsFloat(pList, 0x04FE1607, mVertebraFadeTime);
-    SP::GetPropertyAsKey((SP::cPropertyList const*)pList, 0x050FC283, &mRotationBallHandleTuningKey);
-    SP::GetPropertyAsKey((SP::cPropertyList const*)pList, 0x050FC284, &mRotationRingHandleTuningKey);
-    SP::GetPropertyAsKey((SP::cPropertyList const*)pList, 0x050FC286, &mUnknownKeyA8);
-    SP::GetPropertyAsKey((SP::cPropertyList const*)pList, 0x050FC285, &mUnknownKey9C);
-    SP::GetPropertyAsKey((SP::cPropertyList const*)pList, 0x050FC287, &mDeformHandleTuningKey);
-    SP::GetPropertyAsKey((SP::cPropertyList const*)pList, 0xB8E88BEC, &mBallConnectorHandleTuningKey);
-    SP::GetPropertyAsKey((SP::cPropertyList const*)pList, 0x3042E156, &mUnknownKey84);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pList, 0x050FC283, &mRotationBallHandleTuningKey);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pList, 0x050FC284, &mRotationRingHandleTuningKey);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pList, 0x050FC286, &mUnknownKeyA8);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pList, 0x050FC285, &mUnknownKey9C);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pList, 0x050FC287, &mDeformHandleTuningKey);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pList, 0xB8E88BEC, &mBallConnectorHandleTuningKey);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pList, 0x3042E156, &mUnknownKey84);
 }

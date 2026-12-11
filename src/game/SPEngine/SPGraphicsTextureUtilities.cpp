@@ -59,9 +59,9 @@ PageRecord* CopyPageRecords(PageRecord*, PageRecord*, PageRecord*);  // 0x0076de
 struct Endpoint;
 void CopyEndpointRange(Endpoint*, Endpoint*, Endpoint const*);  // 0x007af620
 struct cJob;
-void FUN_006b47a0(cJob*);  // 0x006b47a0
+extern "C" void FUN_006b47a0(cJob*) throw(...);  // 0x006b47a0
 struct IRefCounted;
-IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 
@@ -667,9 +667,9 @@ void MapDXTBlock(const uint32_t* src, DxtColorBlock* dst, uint32_t cB, uint32_t 
 uint32_t MapRedBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ade70
 uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ae0b0
 void CopyEndpointRange(Endpoint* first, Endpoint* last, const Endpoint* val); // @ 0x007af620
-void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src); // @ 0x007af670
+extern "C" void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src) throw(...); // @ 0x007af670
 bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** out); // @ 0x007b0430
-bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler); // @ 0x007b06c0
+extern "C" bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler) throw(...); // @ 0x007b06c0
 bool CreateMipmapChainJob(Img* img, CJob** out, char flag);     // @ 0x007b13b0
 bool BuildMipmapChain(Img* image, VecDst* outImages, void* message, ICom* handler); // @ 0x007b1830
 
@@ -1495,7 +1495,7 @@ void CopyEndpointRange(Endpoint* first, Endpoint* last, const Endpoint* src)
 }
 
 // @ 0x007af670
-void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src)
+extern "C" void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src) throw(...)
 {
     Endpoint* d = dest;
     while (n > 0) {
@@ -1565,7 +1565,7 @@ bool DxtImage::WriteStream(int unused)
 }
 
 // @ 0x007af8b0
-bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b)
+extern "C" bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b) throw(...)
 {
     if (!a.p || !b.p)
         return false;
@@ -1711,7 +1711,7 @@ bool DxtJobData::RunJob(CJob* job)
 // @ 0x007aff00
 // Creates a texture for a mip chain of raw images (format 2, or DXT1, DXT3 or DXT5) and gives each level's data to
 // its raster.
-bool WriteImageDataAsTexture(ImgVec* images, int a, int b, ImgObj** out)
+extern "C" bool WriteImageDataAsTexture(ImgVec* images, int a, int b, ImgObj** out) throw(...)
 {
     Img* first = images->b[0];
     uint32_t format;
@@ -1862,7 +1862,7 @@ bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** 
 }
 
 // @ 0x007b06c0
-bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler)
+extern "C" bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler) throw(...)
 {
     AutoJob job;
     if (!CreateDXTCompressJob(src, mode, quality, &job.p))
@@ -1909,12 +1909,12 @@ void** VecDst::Assign(MipVec* other)
     } else {
         unsigned int cur = (unsigned int)(mpEnd - mpBegin);
         if (n > cur) {
-            CopyPtrs((IRefCounted**)otherBegin, (IRefCounted**)(otherBegin + cur), (IRefCounted**)mpBegin);
+            CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)(otherBegin + cur), (IRefCounted**)mpBegin);
             void* scratch[4];
             ApplyCopyLoop8ee0((void**)scratch, otherBegin + cur, otherEnd, mpEnd, other);
             mpEnd = mpBegin + n;
         } else {
-            void** copyEnd = (void**)CopyPtrs((IRefCounted**)otherBegin, (IRefCounted**)otherEnd, (IRefCounted**)mpBegin);
+            void** copyEnd = (void**)CopyPtrs_0042f530((IRefCounted**)otherBegin, (IRefCounted**)otherEnd, (IRefCounted**)mpBegin);
             ((VecCore*)this)->DestroyRange(copyEnd, mpEnd);
             mpEnd = mpBegin + n;
         }
@@ -2106,7 +2106,7 @@ int C20::Alloc()
 }
 
 // @ 0x007b10d0
-bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async)
+extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async) throw(...)
 {
     Img** it = images->b;
     int n = (int)(images->e - it);

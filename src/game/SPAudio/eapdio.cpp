@@ -3,14 +3,14 @@
 
 #include "game/types.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
-namespace EA { namespace Audio { namespace Eapd { void outlet_bang(EA::Audio::Eapd::t_outlet*); } } }  // 0x00a49da0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void outlet_bang(EA::Audio::Eapd::t_outlet*) throw(...); } } }  // 0x00a49da0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 struct Atom;
 struct Sym2;
-Sym2* atom_vectorgensym(Sym2*, int, Atom*);  // 0x00a46830
+extern "C" Sym2* atom_vectorgensym(Sym2*, int, Atom*) throw(...);  // 0x00a46830
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
@@ -55,22 +55,22 @@ byte      class_addsymbol(t_class* c, void* fn);                      // 0x00a47
 byte      class_addlist(t_class* c, void* fn);                        // 0x00a47f70
 byte      class_addanything(t_class* c, void* fn);                    // 0x00a47f90
 bool      class_sethelpsymbol(t_class* c, t_symbol name);             // 0x00a47fc0
-void*     inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2);  // 0x00a49740
-t_outlet* canvas_addoutlet(t_glist* g, void* owner, t_symbol s);      // 0x00a4e0b0
-void      canvas_rminlet(t_glist* g, t_inlet* i);                     // 0x00a4d440
-void      canvas_rmoutlet(t_glist* g, t_outlet* o);                   // 0x00a4d610
-void      outlet_symbol(t_outlet* o, t_symbol s);                     // 0x00a49df0
-void      inlet_setempty(t_inlet* i, t_symbol s);                     // 0x00a49720
-void      outlet_setempty(t_outlet* o, t_symbol s);                   // 0x00a49d10
-void*     vinlet_new(int argc, t_atom* argv);                         // 0x00a613c0
+extern "C" void*     inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2) throw(...);  // 0x00a49740
+extern "C" t_outlet* canvas_addoutlet(t_glist* g, void* owner, t_symbol s) throw(...);      // 0x00a4e0b0
+extern "C" void      canvas_rminlet(t_glist* g, t_inlet* i) throw(...);                     // 0x00a4d440
+extern "C" void      canvas_rmoutlet(t_glist* g, t_outlet* o) throw(...);                   // 0x00a4d610
+extern "C" void      outlet_symbol(t_outlet* o, t_symbol s) throw(...);                     // 0x00a49df0
+extern "C" void      inlet_setempty(t_inlet* i, t_symbol s) throw(...);                     // 0x00a49720
+extern "C" void      outlet_setempty(t_outlet* o, t_symbol s) throw(...);                   // 0x00a49d10
+extern "C" void*     vinlet_new(int argc, t_atom* argv) throw(...);                         // 0x00a613c0
 void*     voutlet_new(t_symbol s, int argc, t_atom* argv);            // 0x00a61610
 void      vinlet_list(void* x, t_symbol s, int argc, t_atom* argv);   // 0x00a614b0
 void      vinlet_anything(void* x, t_symbol s, int argc, t_atom* argv); // 0x00a614e0
 void      voutlet_list(void* x, t_symbol s, int argc, t_atom* argv);  // 0x00a61730
 void      voutlet_anything(void* x, t_symbol s, int argc, t_atom* argv); // 0x00a61760
-void      inlet_bang_all(void* x);                                    // 0x00a59db0
-void      inlet_symbol(void* x, t_symbol s);                          // 0x00a5a140
-void      inlet_float_all(TX* x, float f);                            // 0x00a61460 (defined in another object)
+extern "C" void      bang_bang(void* x) throw(...);                                    // 0x00a59db0
+extern "C" void      receive_symbol(void* x, t_symbol s) throw(...);                          // 0x00a5a140
+extern "C" void      inlet_float_all(TX* x, float f) throw(...);                            // 0x00a61460 (defined in another object)
 
 }  // namespace Eapd
 
@@ -98,9 +98,9 @@ byte vinlet_setup(void)
     gpInletClass = class_new(*p, (void*)vinlet_new, (void*)vinlet_free, 0x30, 8, 9, 0);
     byte ok = gpInletClass != 0;
     ok &= 1;
-    ok &= (class_addbang(gpInletClass, (void*)inlet_bang_all) != 0);
+    ok &= (class_addbang(gpInletClass, (void*)bang_bang) != 0);
     ok &= (class_doaddfloat(gpInletClass, (void*)inlet_float_all) != 0);
-    ok &= (class_addsymbol(gpInletClass, (void*)inlet_symbol) != 0);
+    ok &= (class_addsymbol(gpInletClass, (void*)receive_symbol) != 0);
     ok &= (class_addlist(gpInletClass, (void*)vinlet_list) != 0);
     ok &= (class_addanything(gpInletClass, (void*)vinlet_anything) != 0);
     p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "pd");
@@ -186,7 +186,7 @@ byte voutlet_setup(void)
 
 // @ 0x00a618a0
 namespace Eapd {
-byte g_io_setup(void)
+extern "C" byte g_io_setup(void) throw(...)
 {
     byte a = vinlet_setup();
     a &= 1;

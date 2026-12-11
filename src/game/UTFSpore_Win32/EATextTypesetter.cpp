@@ -207,7 +207,7 @@ struct SpanList {
 };
 
 // @ 0x00705250
-Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result)
+extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result) throw(...)
 {
     for (; first != last; ++first, ++result)
         *result = *first;

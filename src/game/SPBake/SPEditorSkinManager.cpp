@@ -40,7 +40,7 @@ namespace nSPSkinner {
 struct cPaintSystem {  // defined in SPBake/SPSkinnerPaintSystem.cpp
     void ResetEditorAOCache();  // 0x005227a0
 }; }
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement)
 
@@ -58,7 +58,7 @@ inline void ReserveScratchSlots()
 namespace SP {
 
 bool Vector3_NotEqual(const cSPVector3& a, const cSPVector3& b);  // 0x0041dd30
-bool Matrix3_NotEqual(const cSPMatrix3& a, const cSPMatrix3& b);  // 0x0041dd90
+extern "C" bool NotEqual(const cSPMatrix3& a, const cSPMatrix3& b) throw(...);  // 0x0041dd90
 bool CollectPartsRec(cSPEditorBlock* block, void* parts);         // 0x0048ccf0
 
 // Retail cSPEditorBlock has mPosition (+0x48), mOrientation (+0x60), mUniformScale (+0x1d8),
@@ -585,7 +585,7 @@ struct RasterIdGenerator {
     virtual void i0();
     virtual void Generate(EA::ResourceMan::Key* key, uint32_t type, int a, int b, int c, int d);   // +0x04
 };
-RasterIdGenerator* GetRasterIdGenerator();          // 0x0067de60
+extern "C" RasterIdGenerator* IDGenerator_0067de60() throw(...);          // 0x0067de60
 void RegisterCreatureModels(int instance, unsigned int group, int diffuse, int normal, int e);   // 0x004615e0
 extern "C" char g_15d8e28[];                        // 0x015d8e28
 struct RasterSkinPart : public SP::cSPEditorSkinPart {
@@ -597,7 +597,7 @@ void __fastcall create_ui_raster(SP::cSPEditorSkinManager* self, int, SP::cAppMo
     self->mApp = app;
     self->mModel = model;
     self->mSceneObjectModelWorld = world;
-    GetRasterIdGenerator()->Generate(&self->mTextureKey, 0x2f4e681c, 0x60, 0, 0x29, 0);
+    IDGenerator_0067de60()->Generate(&self->mTextureKey, 0x2f4e681c, 0x60, 0, 0x29, 0);
     RasterTexRef& normal = reinterpret_cast<RasterTexRef&>(self->mNormalTex);
     RasterTexRef& diffuse = reinterpret_cast<RasterTexRef&>(self->mDiffuseTex);
     normal.Reset();
@@ -636,7 +636,7 @@ void cSPEditorSkinManager::UpdateTorso(cEditorUIState uiState)
                 SkinTransform* transform = PrevTransforms(this).mpBegin + index;
                 if (transform->GetScale() != torsoList[index]->GetScale() ||
                     Vector3_NotEqual(transform->mTranslation, torsoList[index]->GetPosition()) ||
-                    Matrix3_NotEqual(transform->mRotation, torsoList[index]->GetOrientation())) {
+                    NotEqual(transform->mRotation, torsoList[index]->GetOrientation())) {
                     dirty = true;
                     break;
                 }

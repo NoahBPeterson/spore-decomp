@@ -473,9 +473,9 @@ struct hkCapsCapsClosestPointResult
     float     m_distanceSquared;    // +0x20
     float     m_pad0;               // +0x24
 };
-extern "C" int __cdecl hkCollideCapsuleUtilClostestPointCapsVsCaps(
+extern "C" int __cdecl hkCollideCapsuleManifoldCapsVsCapsTol(
     const hkVector4_s010d_4730* capA, float radiusA, const hkVector4_s010d_4730* capB, float radiusB,
-    float tolerance, hkCapsCapsClosestPointResult* out);         // 0x01106f80
+    float tolerance, hkCapsCapsClosestPointResult* out) throw(...);         // 0x01106f80
 class hkMemory_s010d_4730
 {
 public:
@@ -1117,7 +1117,7 @@ struct hkSymmetricAgent_hkConvexListAgent : hkConvexListAgent {
     HK_DECLARE_AGENT_ALLOCATOR
     virtual void processCollision(const hkCdBody_s010d_cd40&, const hkCdBody_s010d_cd40&, const hkProcessCollisionInput_s010d_cd40&, hkProcessCollisionOutput_s010d_cd40&);
 };
-extern void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input);                 // FUN_01103850
+extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(void* track, hkCollisionInput_s010d_cd40& input) throw(...);                 // FUN_01103850
 extern void __cdecl hkAgent1nMachine_WarpTime(void* track, hkTime oldTime, hkTime newTime, hkCollisionInput_s010d_cd40& input);   // FUN_01103930
 extern void __cdecl hkAgent1nMachine_Destroy(void* track, hkCollisionDispatcher_s010d_cd40* dispatcher, hkContactMgr* mgr);       // FUN_01104760
 extern void __cdecl hkGskManifold_cleanup(hkGskManifold* manifold, hkContactMgr* mgr);                    // _hkGskManifold_cleanup
@@ -3339,7 +3339,7 @@ void hkCapsuleCapsuleAgent_s010d_4730::getClosestPoints(const hkCdBody& bodyA, c
     HK_XFORM_ONE_s010d_4730(segB[1], capB->m_vertexB, xfB)
 
     hkCapsCapsClosestPointResult result;
-    if (hkCollideCapsuleUtilClostestPointCapsVsCaps(segA, capA->m_radius, segB, capB->m_radius,
+    if (hkCollideCapsuleManifoldCapsVsCapsTol(segA, capA->m_radius, segB, capB->m_radius,
                                                     input.m_tolerance, &result) == 0)
     {
         collector.addCdPoint(&result);
@@ -3367,7 +3367,7 @@ void hkCapsuleCapsuleAgent_s010d_4730::staticGetClosestPoints(const hkCdBody& bo
     HK_XFORM_ONE_s010d_4730(segB[1], capB->m_vertexB, xfB)
 
     hkCapsCapsClosestPointResult result;
-    if (hkCollideCapsuleUtilClostestPointCapsVsCaps(segA, capA->m_radius, segB, capB->m_radius,
+    if (hkCollideCapsuleManifoldCapsVsCapsTol(segA, capA->m_radius, segB, capB->m_radius,
                                                     input.m_tolerance, &result) == 0)
     {
         collector.addCdPoint(&result);

@@ -63,9 +63,9 @@ extern "C" char g_15ac738[];
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
 void operator delete[](void*);  // 0x00f47380
-int FUN_00efc910();  // 0x00efc910
-int FUN_00efc8f0();  // 0x00efc8f0
-void FUN_00e12f80(void*, int);  // 0x00e12f80
+extern "C" int FUN_00efc910() throw(...);  // 0x00efc910
+extern "C" int FUN_00efc8f0() throw(...);  // 0x00efc8f0
+extern "C" void FUN_00e12f80(void*, int) throw(...);  // 0x00e12f80
 void f_ee1510(int, float);  // 0x00ee1510
 void SetGlobalProperty(int, float);  // 0x005ca880
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -509,7 +509,7 @@ void  __cdecl Tutorial_Prepare(Tutorial* t);                                    
 bool  __cdecl Tutorial_IsComplete(Tutorial* t);                                      // 0x00ecb6b0
 void  __cdecl SetPageLabel(IWindow* w, int page);                                    // 0x00ed1350
 void  __cdecl SetButtonEnabled(IWindow* w, bool enabled);                            // 0x00e12fa0
-void  __cdecl SetWindowText(IWindow* w, const wchar_t* text);                        // 0x00e12fc0
+extern "C" void  __cdecl FUN_00e12fc0(IWindow* w, const wchar_t* text) throw(...);                        // 0x00e12fc0
 int   __cdecl IndexOfCounted(const uint32_t& v, const uint32_t* table, const uint32_t& count); // 0x00edcec0
 void  __cdecl SetNumberString(int64_t value, wchar_t* buf, int size);                // 0x00881ae0
 void  __cdecl SetNumberStringF(double value, wchar_t* buf, int size, int decimals);  // 0x00881f00
@@ -1526,7 +1526,7 @@ struct SpuEd
 };
 int  __cdecl FindPlanetSlot(u32 id, int* outA, int* outB);       // 0x00ee7cb0
 void __cdecl Fn1350(void* win, u8 flag);                         // 0x00ed1350
-void __cdecl Fn2fa0(void* win, u32 arg);                         // 0x00e12fa0
+extern "C" void __cdecl FUN_00e12fa0(void* win, u32 arg) throw(...);                         // 0x00e12fa0
 void __cdecl LaunchCtx(XLaunchCtx* ctx);                         // 0x64a990
 extern "C" XMsgSrv* __cdecl MessageServer();                                 // 0x67dcc0
 extern "C" XWin* __cdecl WindowManager_s00ee_7990();                                    // 0x67caa0
@@ -3304,7 +3304,7 @@ void TutorialPanel::Refresh()
                 SetButtonEnabled(prevButton, mode > 0);
                 SetButtonEnabled(nextButton, mode < count - 1);
                 SP::cString title(0xefdb68ec, 0x96a94d76, 0);
-                SetWindowText(titleText, title.c_str());
+                FUN_00e12fc0(titleText, title.c_str());
             }
         }
 
@@ -3757,7 +3757,7 @@ void __cdecl f00ee3400(void* self)
 }
 
 // @ 0x00ee3430
-void __cdecl f00ee3430(int key, void* self, char flag)
+extern "C" void __cdecl f00ee3430(int key, void* self, char flag) throw(...)
 {
     Beh* beh = (Beh*)self;
     if (((ChecklistUI*)GD4())->HasIndex())
@@ -5415,7 +5415,7 @@ void __thiscall SpuEd::UpdateCategory(u32 sel)
     if (!w) return;
     u8 inTable = ((XCat*)this)->IsInTable(chosen);
     Fn1350(w, flag && inTable);
-    ((void(__cdecl*)(void*, u8))Fn2fa0)(w, inTable);}
+    ((void(__cdecl*)(void*, u8))FUN_00e12fa0)(w, inTable);}
 
 // @ 0x00ee83a0
 void __thiscall SpuEd::SetObject(void* obj)
@@ -6895,7 +6895,7 @@ void __cdecl f_00eebf90(int p1, int p2)
 }
 
 // @ 0x00eebfc0
-bool __cdecl f_00eebfc0(int propList, int* key)
+extern "C" bool __cdecl f_00eebfc0(int propList, int* key) throw(...)
 {
     bool found = false;
     int cnt;

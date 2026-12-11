@@ -44,7 +44,7 @@ public:
 }; } }
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
-void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 namespace SP { class cIMovieSystem; }
 namespace SP { ::SP::cIMovieSystem* MovieSystem(); }  // 0x0067cb10
 namespace EA { namespace Messaging { class Server; } }
@@ -417,7 +417,7 @@ struct CalloutMessageBox {
 
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  SP_MovieSystemAnchor();
-extern "C" void* FUN_0067de40();
+extern "C" void* StatusDisplay() throw(...);
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
 static inline void Vv0(void* p, int off) {
@@ -778,7 +778,7 @@ void __cdecl PostMouseEdgeMsg(void* data)
 }
 
 // @ 0x00812d00
-bool __cdecl DispatchMouseMsg(void*, void* p, Q12* q)
+extern "C" bool __cdecl DispatchMouseMsg(void*, void* p, Q12* q) throw(...)
 {
     if (*(int*)((char*)p + 8) == 6)
         q->q12(0, 0xc0, 0);
@@ -921,7 +921,7 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
             Vv1(world, 0xd8, (int)win);
         Vv2(win, 0x7c, 1, 1);
         if (b5c) {
-            AnchorWindowToWindow((UIWindowInterface*)(Vi0(wm, 0x04)), (UIWindowInterface*)win, 0x300, 0);
+            AnchorWindowToWindow_00807340((UIWindowInterface*)(Vi0(wm, 0x04)), (UIWindowInterface*)win, 0x300, 0);
         }
         if (!Vb1(wm, 0x80, (int)win))
             SPUIHelpers_BeginModal(win, mpCallback, 0);
@@ -939,7 +939,7 @@ void __stdcall FUN_008175a0(EString* self)
 void MsgBoxB::teardown()
 {
     void* p = this ? (void*)((char*)this + 8) : 0;
-    void* o = FUN_0067de40();
+    void* o = StatusDisplay();
     o = Vcp0(o, 0x20);
     Vv1(o, 0x20, (int)p);
     if (mLayout) {
@@ -1069,7 +1069,7 @@ void cSPUIMovieRecordUIFull::reload(int arg)
     }
     struct Sub8 { void* p0; void* p4; void* p8; };
     void* base8 = this ? (void*)&((Sub8*)this)->p8 : 0;
-    void* o = FUN_0067de40();
+    void* o = StatusDisplay();
     o = Vcp0(o, 0x20);
     Vv1(o, 0x1c, (int)base8);
 }

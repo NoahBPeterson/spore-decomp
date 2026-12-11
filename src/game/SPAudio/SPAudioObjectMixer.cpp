@@ -53,7 +53,7 @@ int FUN_00a3d2a0(int a, int b, int c, int d);  // 0x00a3d2a0 (stays in the slice
 void FUN_00a3d360(int self);  // 0x00a3d360 (stays in the slice: not this object's)
 
 // @ 0x00a3d380
-bool SP_Audio_Mixer_Register(void)
+extern "C" bool SP_Audio_Mixer_Register(void) throw(...)
 {
     t_symbol_00a3d380 buf;
     s_mixer = *EA::Audio::Eapd::gensym(&buf, "mixer");

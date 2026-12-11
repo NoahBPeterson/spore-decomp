@@ -24,7 +24,7 @@ extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
-extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);              // 0x00a206f0 EA::Audio::GetSystemAT
 struct cViewer { };   // 0x007c4900 (this = the viewer in ecx)
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
@@ -94,7 +94,7 @@ struct SpinOut;
 struct SpinOwner;
 struct cNoun;
 void f00eed720(cNoun*, SpinOwner*, SpinOut*);  // 0x00eed720
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 void FUN_00efe260();  // 0x00efe260
 void* f_00eec0d0(void*);  // 0x00eec0d0
 void UpdateMouseFocus(int);  // 0x00804f50
@@ -280,7 +280,7 @@ static __forceinline float s_exp(float x)
     sc.u = ((unsigned long long)((long long)dn + 1023)) << 52;
     return (float)(p * sc.d);
 }
-extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);              // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
@@ -671,7 +671,7 @@ extern "C" void* __cdecl FUN_00eeca30(void*);                  // 0x00eeca30
 extern "C" void  __cdecl FUN_00efcec0(void*, void*);           // 0x00efcec0
 extern "C" void* __cdecl FUN_0067dd60();                       // 0x0067dd60
 extern "C" void* __cdecl EA_ConvertToString16(void*, int);     // 0x0093c6d0
-extern "C" void  __cdecl SPUI_AutoSizeWindowForText(void*, int, int); // 0x00806e40
+extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void*, int, int) throw(...); // 0x00806e40
 extern "C" void  __cdecl EA_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
 extern "C" bool  __cdecl GetYTPrompt();                        // 0x0063b890
 struct Big_s00f0_31a0 {
@@ -1125,7 +1125,7 @@ void UI::Teardown()
     if (m->mpSelected != 0) { void* o = m->mpSelected; m->mpSelected = 0; do_release(o); }
     if (m->mp10 != 0) { void* o = m->mp10; m->mp10 = 0; do_release(o); }
     g_16c7d74 = (g_16c7d74 == 0.0f) ? 1.0f : 0.0f;
-    void* at = FUN_00a206f0();
+    void* at = GetSystemAT();
     if (at != 0) {
         ((ThV1)vslot(at, 0x38))(at, 0x3cdd1a9);
         ((ThV2)vslot(at, 0x40))(at, 0x34753a7, (int)0xa984aa45u);
@@ -1235,7 +1235,7 @@ char UI::AddObject(void* unused)
 }
 
 // @ 0x00f01140
-void** __cdecl f01140(void** out, const Rec* begin, const Rec* end, Rec* dst)
+extern "C" void** __cdecl f01140(void** out, const Rec* begin, const Rec* end, Rec* dst) throw(...)
 {
     *out = dst;
     if (begin == end) return out;
@@ -1427,7 +1427,7 @@ static __declspec(noinline) void SetPlacement_00f01e60(void* thing) // 0x00efccd
 }
 
 // @ 0x00f01e60
-void FUN_00f01e60(uint32_t handle)
+extern "C" void FUN_00f01e60(uint32_t handle) throw(...)
 {
   if (g_16065f8 == 0)
     return;
@@ -2353,11 +2353,11 @@ void UI_s00f0_31a0::f03e40()
 void UI_s00f0_31a0::f03e90()
 {
     IW* w1 = mpLayout->FindWindowByID(0x5baefc8, true);
-    SPUI_AutoSizeWindowForText(w1, 0, 0);
+    AutoSizeWindowForText_00806e40(w1, 0, 0);
     IW* w2 = mpLayout->FindWindowByID(0x5652348, true);
-    SPUI_AutoSizeWindowForText(w2, 1, 0);
+    AutoSizeWindowForText_00806e40(w2, 1, 0);
     IW* w3 = mpLayout->FindWindowByID(0x5b5bd80, true);
-    SPUI_AutoSizeWindowForText(w3, 1, 0);
+    AutoSizeWindowForText_00806e40(w3, 1, 0);
     if (w2 && w3) {
         float* a = w2->v38();
         float* b = w3->v38();

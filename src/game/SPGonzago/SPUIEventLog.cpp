@@ -31,7 +31,7 @@ cSPUILayout_s00dd_4b20* GetEventLogItemLayout();  // 0x00dd5990
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct UIWindowInterface;
-void Pollinator(UIWindowInterface*, float*);  // 0x00806d10
+extern "C" void Pollinator_00806d10(UIWindowInterface*, float*) throw(...);  // 0x00806d10
 void* SPUICreateAnimationSequence(void**, void**);  // 0x007f9340
 void ShutdownLayoutStack();  // 0x00dd5950
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -166,16 +166,16 @@ namespace SPUIHelpers {
 float GetElapsedSeconds();                                       // 0x00805080
 }
 namespace SPUIHelpers {
-void AnchorWindowToWindow(IWindow* a, IWindow* b, int c, int d); // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(IWindow* a, IWindow* b, int c, int d) throw(...); // 0x00807340
 }
 namespace SPUIHelpers {
-void* GetImageFromLayout(uint32_t id, int a);                    // 0x008061c0
+extern "C" void* GetImageFromLayout_008061c0(uint32_t id, int a) throw(...);                    // 0x008061c0
 }
 struct Drawable : Object {
     virtual void d08();
     virtual void* QueryInterface(uint32_t id);                   // slot 3, +0x0c
 };
-bool CompareEventStrings(const void* a, const void* b);           // 0x0087d9a0
+extern "C" bool Locale_MakeLocaleAvailable(const void* a, const void* b) throw(...);           // 0x0087d9a0
 struct WString {
     wchar_t* mpBegin;    // +0x00
     wchar_t* mpEnd;      // +0x04
@@ -648,7 +648,7 @@ cFeedbackEvent* cSPUIEventLog::find_in_history(cFeedbackEvent* p)
          it = (rbtree_node_base*)RBTreeIncrement((RBNode*)it)) {
         cFeedbackEvent* ev = ((EventNode*)it)->mValue;
         if (ev->test(kfHistory) &&
-            CompareEventStrings(&p->mEventString, &ev->mEventString))
+            Locale_MakeLocaleAvailable(&p->mEventString, &ev->mEventString))
             return ev;
     }
     return 0;
@@ -724,7 +724,7 @@ cFeedbackEvent::cFeedbackEvent()
     w->ChildrenBegin(&it);
     void* cur = w->ChildrenNext(&it);
     while (cur) {
-        Pollinator((UIWindowInterface*)cur, rect);
+        Pollinator_00806d10((UIWindowInterface*)cur, rect);
         ((IWindow*)cur)->SetShadeColor(0);
         cur = w->ChildrenNext(&it);
     }
@@ -787,7 +787,7 @@ void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
     iconWnd->SetShadeColor(0xffffff);
     IWindow* anchor = ev->mpItemLayout->FindWindowByID(0x40005d8, 1);
     anchor->SetShadeColor(0xffffff);
-    SPUIHelpers::AnchorWindowToWindow(iconWnd, anchor, 0x300, 0);
+    SPUIHelpers::AnchorWindowToWindow_00807340(iconWnd, anchor, 0x300, 0);
     IWindow* root = ev->mpItemLayout->FindWindowByID(0x35f06c8, 1);
     root->SetShadeColor(0xffffff);
     void* it;
@@ -804,7 +804,7 @@ void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
         }
         ch->SetFlag(1, want);
         if (ev->mCategory == 6 && ch->IsFlagSet() && g_016a095c) {
-            void* img = SPUIHelpers::GetImageFromLayout(g_016a095c, ev->mScaleIndex);
+            void* img = SPUIHelpers::GetImageFromLayout_008061c0(g_016a095c, ev->mScaleIndex);
             if (img)
                 ((Drawable*)img)->AddRef();
             void* d = ch->GetDrawable();

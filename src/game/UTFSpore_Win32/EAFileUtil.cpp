@@ -9,7 +9,7 @@
 #include <direct.h>
 #include <sys/stat.h>
 #include <wchar.h>
-bool EnsureTrailingPathSeparator(unsigned short*, int);  // 0x0092fe00
+extern "C" bool EnsureTrailingPathSeparator(unsigned short*, int) throw(...);  // 0x0092fe00
 
 // Cached temp path, empty until GetTempDirectoryPath first fills it.
 extern "C" wchar_t gTempPath[];   // 0x01668f28

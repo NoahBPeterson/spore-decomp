@@ -99,7 +99,7 @@ namespace SP {
 struct IdOffset { uint32_t id; uint32_t offset; };
 }
 namespace SP {
-IdOffset* __cdecl LowerBoundId(IdOffset* first, IdOffset* last, const uint32_t* key, uint8_t sorted);   // 0x00d01260
+extern "C" IdOffset* __cdecl LowerBoundId(IdOffset* first, IdOffset* last, const uint32_t* key, uint8_t sorted) throw(...);   // 0x00d01260
 }
 namespace SP {
 struct IdMap : SPVector<IdOffset> {
@@ -282,7 +282,7 @@ class cStringManager { public:
 }
 namespace EA {
 namespace Text {
-int __cdecl GetCharacterAsUTF16(wchar16* dst, uint32_t dstCap, const char* src, int srcLen);   // 0x0093cf60
+extern "C" int __cdecl GetCharacterAsUTF16(wchar16* dst, uint32_t dstCap, const char* src, int srcLen) throw(...);   // 0x0093cf60
 }
 }
     void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0

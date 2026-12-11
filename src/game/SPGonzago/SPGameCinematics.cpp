@@ -30,8 +30,8 @@ extern "C" float __fastcall FUN_006a2710(void* self, int dummy, int key);       
 extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int  FUN_0067dd50();                          // 0x0067dd50
-int  FUN_0067de00();                          // 0x0067de00
+extern "C" int  Renderer_0067dd50() throw(...);                          // 0x0067dd50
+extern "C" int  EffectsRenderer() throw(...);                          // 0x0067de00
 int  FUN_0067dd80();                          // 0x0067dd80 ModelManager
 int  FUN_0067ddd0();                          // 0x0067ddd0 EffectsManagerPtr
 int  FUN_0067dcc0();                          // 0x0067dcc0 MessageServer
@@ -253,7 +253,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         FUN_006a1910(g_015fd918, 0, 0x13d7382, *(float*)((char*)this + 0x38));
         int* pm = (int*)PLANETMODEL();
         int* obj = *(int**)((char*)pm + 0x24);
-        int u = FUN_0067dd50();
+        int u = Renderer_0067dd50();
         void* fp = *(void**)((char*)(*obj) + 0x90);
         ((FV1)fp)(obj, u);
         ((BStop*)FUN_00b3d4d0())->FUN_00ad7dc0();
@@ -406,7 +406,7 @@ bool cGameCinematicsAppMode::Activate()
     pm = (int*)PLANETMODEL();
     int* ebx = *(int**)((char*)pm + 0x24);
     void* fp = *(void**)((char*)(*ebx) + 0x8c);
-    int u = FUN_0067dd50();
+    int u = Renderer_0067dd50();
     ((FV1)fp)(ebx, u);
 
     int mmgr = FUN_0067dd80();
@@ -416,14 +416,14 @@ bool cGameCinematicsAppMode::Activate()
     void* lw = *(void**)(s + 0x20);
     ((FV1)VT(lw)[0x30 / 4])(lw, 0x75ab8f0e);
 
-    int d = FUN_0067de00();
+    int d = EffectsRenderer();
     ((FV1)VT(d)[0x88 / 4])((void*)d, *(int*)(s + 0x20));
 
     void* mw = *(void**)(s + 0x1c);
     ((FV3)VT(mw)[0x140 / 4])(mw, *(int*)(s + 0x20), 0, 1);
 
     void* mw2 = *(void**)(s + 0x1c);
-    int p50 = FUN_0067dd50();
+    int p50 = Renderer_0067dd50();
     void* fp2 = *(void**)((char*)(*(int*)p50) + 0x4c);
     int r2 = (int)((FP2)VT(mw2)[0x13c / 4])(mw2, 0xd, 0);
     ((FV1)fp2)((void*)p50, r2);
@@ -483,7 +483,7 @@ void cGameCinematicsAppMode::Deactivate()
         ((FV3)VT(ms)[0x2c / 4])((void*)ms, (int)rc, (int)kMsg[i], 0xffffd8f1);
     }
 
-    int d = FUN_0067de00();
+    int d = EffectsRenderer();
     ((FV1)VT(d)[0x88 / 4])((void*)d, 0);
 
     ((cPlanetModel*)PLANETMODEL())->Shutdown();
@@ -492,7 +492,7 @@ void cGameCinematicsAppMode::Deactivate()
     int e1 = (int)((FP0)VT(em)[0x5c / 4])((void*)em);
     ((FV0)VT(e1)[0x34 / 4])((void*)e1);
 
-    int p50 = FUN_0067dd50();
+    int p50 = Renderer_0067dd50();
     ((FV1)VT(p50)[0x50 / 4])((void*)p50, 0xd);
 
     int em2 = FUN_0067ddd0();

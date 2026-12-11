@@ -105,12 +105,12 @@ ICheat* __cdecl CheatManager();                                                 
 IResAreaMgr* __cdecl ResourceManager();                                         // @ 0x0067dcd0
 void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
 void* __cdecl GetSaveAreaById(uint32_t id);                                     // @ 0x006b1f90
-bool __cdecl SaveResource(void* res, void* area, int flags);                    // @ 0x006b1d50
-void* __cdecl FormatString(int idx, const char* fmt, const char* arg);          // @ 0x00840810
+extern "C" bool __cdecl SP_SaveResource(void* res, void* area, int flags) throw(...);                    // @ 0x006b1d50
+extern "C" void* __cdecl LookupInt8(int idx, const char* fmt, const char* arg) throw(...);          // @ 0x00840810
 void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   // @ 0x0092d730
 void* __cdecl DesktopDisplayMode(void* out);                                    // @ 0x011f8270
-int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out);        // @ 0x00410370
-int __cdecl Output(void* stream, const char* fmt, ...);                         // @ 0x00841000
+extern "C" int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out) throw(...);        // @ 0x00410370
+extern "C" int __cdecl Output_00841000(void* stream, const char* fmt, ...) throw(...);                         // @ 0x00841000
 void __cdecl DoAlert(void* a, void* b, void* c, void* d);                       // @ 0x006bb1c0
 void __cdecl RegisterConfigScriptCommands(void* parser);                        // @ 0x007c8530
 void __cdecl cBlockCommandBase_OnRegister();                                    // @ 0x0083c780 EA::ArgScript::cBlockCommandBase::OnRegister
@@ -1155,7 +1155,7 @@ void cInitCommand::Execute(cArguments*)
 }
 
 // @ 0x00541680
-char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
+extern "C" char SP_ConfigManager_Init(void* dateStrPtr, int* outPair) throw(...)
 {
     char parsed = 0;
     DateTime_s0092_e3d0 dt;
@@ -1215,7 +1215,7 @@ bool cConfigManager::SavePreferences()
 {
     void* prefs = g_sAppPreferences;
     if (prefs != 0)
-        return SaveResource(prefs, GetSaveArea(g_saveAreaName), 0);
+        return SP_SaveResource(prefs, GetSaveArea(g_saveAreaName), 0);
     return false;
 }
 
@@ -1247,12 +1247,12 @@ void ConfigStateView::DumpAll(void* args)
     __declspec(align(64)) char buf[92];
     for (int i = 0; i < 0x21; i++) {
         FormatDouble((double)mConfigNumbers[i], buf, 0x1f, 6, 0);
-        void* s = FormatString(i, "cpuSpeed", buf);
+        void* s = LookupInt8(i, "cpuSpeed", buf);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
     Str16* p = mConfigStrings;
     for (int off = 0, j = 0; off < 0xe0; off += 0x10, p++, j++) {
-        void* s = FormatString(j, "userName", p->mpBegin);
+        void* s = LookupInt8(j, "userName", p->mpBegin);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
 }
@@ -1365,7 +1365,7 @@ struct RefPairIt {
 };
 
 // @ 0x007c7d70
-RefPairIt UninitCopyRefPair(RefPairIt first, RefPairIt last, RefPairIt dest)
+extern "C" RefPairIt UninitCopyRefPair(RefPairIt first, RefPairIt last, RefPairIt dest) throw(...)
 {
     RefPairIt result(dest);
     for (; first != last; ++first, ++result)
@@ -1374,7 +1374,7 @@ RefPairIt UninitCopyRefPair(RefPairIt first, RefPairIt last, RefPairIt dest)
 }
 
 // @ 0x007c7e10
-AutoRef* CopyAutoRef(AutoRef* first, AutoRef* last, AutoRef* dest)
+extern "C" AutoRef* CopyAutoRef(AutoRef* first, AutoRef* last, AutoRef* dest) throw(...)
 {
     while (first != last) {
         dest->m0 = first->m0;
@@ -1468,7 +1468,7 @@ AutoRefVec::~AutoRefVec()
 }
 
 // @ 0x007c8160
-uint32_t* LowerBoundPair(uint32_t* first, uint32_t* last, uint32_t* key)
+extern "C" uint32_t* LowerBoundPair_007c8160(uint32_t* first, uint32_t* last, uint32_t* key) throw(...)
 {
     int n = (int)((char*)last - (char*)first) >> 4;
     while (n > 0) {
@@ -1737,7 +1737,7 @@ void cOptionCheatCmd::Execute(cArguments* args)
         if (count == 1) {
             int def = ((VFnI1)VSLOT(mManager, 0x30))(mManager, (void*)id);
             int cur = ((VFnI2)VSLOT(mManager, 0x34))(mManager, (void*)id, (void*)def);
-            Output(mpParser, "%s: default: %d, current: %d\n", mainArgs[0], def, cur);
+            Output_00841000(mpParser, "%s: default: %d, current: %d\n", mainArgs[0], def, cur);
         } else {
             int v = mpParser->GetInt((void*)mainArgs[1]);
             ((void (__thiscall*)(void*, int, int))VSLOT(mManager, 0x2c))(mManager, id, v);

@@ -121,7 +121,7 @@ void FFT_Init(void* handle);
 namespace rw {
 namespace audio {
 namespace core {
-void* FFT_Free(void** handle); // 0x0115e3c0
+extern "C" void* FFT_Free(void** handle) throw(...); // 0x0115e3c0
 }
 }
 }

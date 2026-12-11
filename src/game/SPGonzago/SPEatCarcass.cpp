@@ -484,8 +484,8 @@ void   FUN_00d70b10(float dt, cSPCreatureBase* self, void* ctx);  // 0x00d70b10
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
-void*  Achievements();                                   // 0x00675250
-void*  AchievementsAccessor(void* c);                    // 0x00675370
+extern "C" void*  GetController_00675250() throw(...);                                   // 0x00675250
+extern "C" void*  FUN_00675370(void* c) throw(...);                    // 0x00675370
 bool   AchievementsHas(void* c, int id);                 // 0x00675e80
 void   AchievementsClear(void* c);                       // 0x00675770
 void   AchievementsAutoTest(void* c, int id, int v);      // 0x00676e90
@@ -785,8 +785,8 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             ac.mField08 = 0;
             FUN_00d39360(0xd335362d, &ac);
 
-            void* ctrl = Achievements();
-            void* acc = AchievementsAccessor(ctrl);
+            void* ctrl = GetController_00675250();
+            void* acc = FUN_00675370(ctrl);
             if (AchievementsHas(acc, 0xe25acf0e))
             {
                 AchievementsClear(acc);

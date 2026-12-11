@@ -31,7 +31,7 @@ struct AdapterList {  // defined in SPEngine/_at_00710000.cpp
 };
 void ReadVSFragments(void*);  // 0x006ff3f0
 namespace SP { void ClearPSFragment(int); }  // 0x006fc6a0
-void FUN_006bb1c0(char const*, unsigned int, unsigned int, char const*);  // 0x006bb1c0
+extern "C" void FUN_006bb1c0(char const*, unsigned int, unsigned int, char const*) throw(...);  // 0x006bb1c0
 void ShutdownShaders();  // 0x006fd7b0
 
 using EA::ResourceMan::Resource;
@@ -101,7 +101,7 @@ void __cdecl ResCopy(void* dst, int n, void* out);
 void __cdecl ActiveStateFlushX(void);
 int __cdecl CreateVertexBuffer(unsigned flags, int b);
 void* __cdecl CreateCompiledState(void* vb);
-void __cdecl RegisterInvalidShader();
+extern "C" void __cdecl RegisterInvalidShader() throw(...);
 void* __cdecl PropGetBoolStub();
 void* __cdecl PropGetIntStub();
 void __cdecl FreeStreamStub(void* s);
@@ -965,7 +965,7 @@ ShaderState::~ShaderState()
 }
 
 // @ 0x006e5760
-void FillFloat3N(Float3* dst, unsigned int count, const Float3* value)
+extern "C" void FillFloat3N(Float3* dst, unsigned int count, const Float3* value) throw(...)
 {
     Float3* p = dst;
     while (count > 0) {
@@ -978,7 +978,7 @@ void FillFloat3N(Float3* dst, unsigned int count, const Float3* value)
 }
 
 // @ 0x006e5790
-void __fastcall ZeroTriple(uint32_t* p)
+extern "C" void __fastcall ZeroTriple(uint32_t* p) throw(...)
 {
     p[0] = 0;
     p[1] = 0;
@@ -1552,7 +1552,7 @@ void** AssignWeak14(void** first, void** last, void** dst)
     return dst;}
 
 // @ 0x0070ec30
-void** CopyBackwardWeak14(void** first, void** last, void** dstEnd)
+extern "C" void** CopyBackwardWeak14(void** first, void** last, void** dstEnd) throw(...)
 {    while (last != first)
     {
         void* s = *--last;
@@ -1653,7 +1653,7 @@ extern "C" int __cdecl FUN_0093a9a0(void* io, const void* data, int size);      
 extern "C" char __fastcall FUN_006e6100(void* shader, int, void* io);                     // 0x006e6100 SP::cDirectShader::Write
 extern "C" char __fastcall FUN_006fcf90(void* shader, int, void* io);                     // 0x006fcf90 cFragmentShader::Write
 extern "C" void __stdcall FUN_006ff170(void* io);                                         // 0x006ff170 SP::cVertexFragmentTable::Write
-extern "C" void __stdcall FUN_006fbf70(void* io);                                         // 0x006fbf70 WriteShaderCache
+extern "C" void __stdcall WriteShaderCache(void* io) throw(...);                                         // 0x006fbf70 WriteShaderCache
 
 // @ 0x0070f0d0
 char __fastcall cMaterialManager_WriteShaders(void* self, int, void* stream)
@@ -1700,7 +1700,7 @@ char __fastcall cMaterialManager_WriteShaders(void* self, int, void* stream)
             result = 0;
     }
     FUN_006ff170(s);
-    FUN_006fbf70(s);
+    WriteShaderCache(s);
     int sz = *(int*)(base + 0x124) - *(int*)(base + 0x120);
     FUN_0093aa70(s, &sz, 1, 0);
     FUN_0093a9a0(s, *(void**)(base + 0x120), sz);

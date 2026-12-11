@@ -237,7 +237,7 @@ class cSPUILayout_s005f_f230 {
   void GetObjects();  // 0x008100c0 (cSPUILayout::GetObjects)
   char pad[0x18 - 4];
 };
-cSPUILayoutManager* SPUILayoutManager();  // 0x80fee0
+extern "C" cSPUILayoutManager* SPUILayoutManager() throw(...);  // 0x80fee0
 namespace SPUIHelpers {
 void EndModal(IWindow_s005f_f230* window, int a, int b);
 }
@@ -1171,7 +1171,7 @@ class IPathProvider {
 };
 }
 namespace SP {
-IPathProvider* FUN_0067de40();                    // 0x0067de40
+extern "C" IPathProvider* StatusDisplay() throw(...);                    // 0x0067de40
 }
 namespace SP {
 struct cPropertyListData { char pad[0x118]; int mField118; };
@@ -1607,13 +1607,13 @@ class cSPUILayout_s0060_2940 {
   uint32_t pad[4];
 };
 namespace SPUIHelpers {
-void __cdecl SetWindowAreaToParent(IWin* w);                    // 0x00806bf0
+extern "C" void __cdecl SetWindowAreaToParent_00806bf0(IWin* w) throw(...);                    // 0x00806bf0
 }
 namespace SPUIHelpers {
-void __cdecl AutoSizeWindowForText(IWin* w, int a, int b);      // 0x00806e40
+extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWin* w, int a, int b) throw(...);      // 0x00806e40
 }
 namespace SPUIHelpers {
-void __cdecl ResetScrollFrameColor(IWin* w);                    // 0x00807040
+extern "C" void __cdecl ResetWindowRotation(IWin* w) throw(...);                    // 0x00807040
 }
 namespace SPUIHelpers {
 void __cdecl SetRotation(IWin* w, const float* q);              // 0x00808230 UI::cWindowTransform::SetRotation
@@ -2704,7 +2704,7 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
         path.erase(pos, count);
       }
     }
-    SP::FUN_0067de40()->GetTarget()->SetPath(path.mpBegin, 0);
+    SP::StatusDisplay()->GetTarget()->SetPath(path.mpBegin, 0);
     text.Load(0xad7b2086, 0x631825f, 0);
     if (((((uint32_t)path.mpCapacity) - ((uint32_t)path.mpBegin)) & ~1u) > 2 && path.mpBegin)
       operator delete[](path.mpBegin);
@@ -2830,7 +2830,7 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
   w = lay->FindWindowByID(0x43b6178, 1);
   if (w) {
     w->SetCaption(sInfo.c_str());
-    SPUIHelpers::AutoSizeWindowForText(w, 1, 0);
+    SPUIHelpers::AutoSizeWindowForText_00806e40(w, 1, 0);
   }
   w = lay->FindWindowByID(0x43b6428, 1);
   if (w) {
@@ -2930,7 +2930,7 @@ void cSPUISettings_s0060_2940::AddTab(cSettingsTab_s0060_2940* tab, const wchar_
   IWin* host = mpLayout->FindWindowByID(0x46967c0, 1);
   cSPUILayout_s0060_2940* tl = tab->L();
   host->AddChildWin(tl->FindWindowByID(tab->mWinID, 1));
-  SPUIHelpers::SetWindowAreaToParent(tl->FindWindowByID(tab->mWinID, 1));
+  SPUIHelpers::SetWindowAreaToParent_00806bf0(tl->FindWindowByID(tab->mWinID, 1));
   mTabs.push_back(tab);
 }
 
@@ -2982,7 +2982,7 @@ bool cSPUISettings_s0060_2940::Init(int a)
   }
   tab0->FUN_00600c00();
   tab0->FUN_00600e80(tab0->f9c);
-  if (rotated) SPUIHelpers::ResetScrollFrameColor(win);
+  if (rotated) SPUIHelpers::ResetWindowRotation(win);
 
   IWin* w = mpLayout->FindWindowByID(0x473ff78, 1);
   if (w) {
@@ -3377,7 +3377,7 @@ struct InitWin14 {
   PV(61) PV(62) PV(63) PV(64)
   virtual void vt104(void* pWinProc);                    // +0x104 AddProc
 };
-void __cdecl CenterWindowInArea14(InitWin14* w, float* rect);   // 0x00806d10
+extern "C" void __cdecl Pollinator_00806d10(InitWin14* w, float* rect) throw(...);   // 0x00806d10
 
 struct IdWin14;
 struct UIMsg14 {
@@ -3587,7 +3587,7 @@ void GraphicsTabF10::Init(const EA::ResourceMan::Key& key, void* pWinProc, uint3
       if (parent) {
         const float* r = parent->vt38();
         float area[4] = { 0.0f, 0.0f, r[2] - r[0], r[3] - r[1] };
-        CenterWindowInArea14(header, area);
+        Pollinator_00806d10(header, area);
       }
     }
   }

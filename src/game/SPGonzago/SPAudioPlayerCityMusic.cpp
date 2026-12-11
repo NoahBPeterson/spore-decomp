@@ -50,7 +50,7 @@ virtual void f1c();
     virtual void f20();
     virtual bool Query(uint32_t id, void* out);  // +0x24
 };
-SysAT* GetSystemAT();                            // 0x00a206f0 (cdecl)
+extern "C" SysAT* GetSystemAT() throw(...);                            // 0x00a206f0 (cdecl)
 void   SetGlobalProperty(int, float);            // 0x005ca880 (cdecl)
 void   PauseSound(void*, int);                   // 0x00a37290 (cdecl)
 extern int32_t g_1488414[];                      // 0x01488414  global property id table
@@ -2252,7 +2252,7 @@ ResMusic *ResMusic::ScalarDeletingDtor(u8 flags)
 }
 
 // @ 0x00eaf350
-void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc)
+extern "C" void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc) throw(...)
 {
     if (pDst == pEnd)
         return;
@@ -2271,7 +2271,7 @@ void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc)
 }
 
 // @ 0x00eaf410
-ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
     if (pBegin != pEnd) {
         do {
@@ -2292,7 +2292,7 @@ ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
 }
 
 // @ 0x00eaf490
-ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
     if (pEnd == pBegin)
         return pDst;
@@ -2534,7 +2534,7 @@ void PlayerMusic::MoveNote(u32 noteIndex, u32 numMoved)
 }
 
 // @ 0x00eafcf0
-char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName)
+extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName) throw(...)
 {
     (void)pThis;
     // Serializer: opens a "list", writes each circular-list node's payload as a
@@ -2570,7 +2570,7 @@ char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName)
 }
 
 // @ 0x00eafe40
-char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter)
+extern "C" char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter) throw(...)
 {
     // Serializer over a (begin,end) range of u32: BeginList(name), Write each
     // element as "uint32_t", EndList(name).
@@ -3369,12 +3369,12 @@ void Shared0_00acbbc0();
 void Shared1_00b1fbf0();
 void Row0_00694c10();
 void Row0_00694c80();
-void Row0_00ac87f0();
-void Row0_00ac87c0();
+extern "C" void FUN_00ac87f0() throw(...);
+extern "C" void FUN_00ac87c0() throw(...);
 void Row1_00694c10();
 void Row1_00694c80();
-void Row1_00ac87f0();
-void Row1_00ac87c0();
+extern "C" void FUN_00ac87f0() throw(...);
+extern "C" void FUN_00ac87c0() throw(...);
 void Row2_0103c3a0();
 void Row2_00b1fbf0();
 void Shared2_00692fb0();
@@ -3382,9 +3382,9 @@ void Shared3_00c2e4e0();
 void Row2_00f26ca0();
 void Row2_00eae8a0();
 void Row3_00eafcf0();
-void Row3_00c31ca0();
-void Row3_00c332a0();
-void Row3_00c33820();
+extern "C" void FUN_00c31ca0() throw(...);
+extern "C" void FUN_00c332a0() throw(...);
+extern "C" void FUN_00c33820() throw(...);
 void Row4_00675ca0();
 void Row4_00b1fbf0();
 void Row4_00694f00();
@@ -3399,7 +3399,7 @@ void Row5_00572840();
 void Row5_00572810();
 void Row6_00eafe40();
 void Row6_00b1fbf0();
-void Row6_00c761c0();
+extern "C" void WriteU32Vector() throw(...);
 void Row6_00eae9b0();
 void Row7_0103c3a0();
 void Row7_00b1fbf0();
@@ -3410,13 +3410,13 @@ void Row7_00eaea80();
 namespace Simulator {
 void InitMusicDataAttributes()
 {
-    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&Row0_00ac87c0, (Simulator::WriteFunction_t)&Row0_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_00acbbc0); *(Attribute*)&cMusicData_sAttributes[0] = a; }
-    { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&Row1_00ac87c0, (Simulator::WriteFunction_t)&Row1_00ac87f0, (Simulator::ReadTextFunction_t)&Row1_00694c80, (Simulator::WriteTextFunction_t)&Row1_00694c10, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_00acbbc0); *(Attribute*)&cMusicData_sAttributes[1] = a; }
+    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_00acbbc0); *(Attribute*)&cMusicData_sAttributes[0] = a; }
+    { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row1_00694c80, (Simulator::WriteTextFunction_t)&Row1_00694c10, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_00acbbc0); *(Attribute*)&cMusicData_sAttributes[1] = a; }
     { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&Row2_00eae8a0, (Simulator::WriteFunction_t)&Row2_00f26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Row2_0103c3a0); *(Attribute*)&cMusicData_sAttributes[2] = a; }
-    { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&Row3_00c33820, (Simulator::WriteFunction_t)&Row3_00c332a0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row3_00c31ca0, (Simulator::ToXmlFunction_t)&Row3_00eafcf0); *(Attribute*)&cMusicData_sAttributes[3] = a; }
+    { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&FUN_00c33820, (Simulator::WriteFunction_t)&FUN_00c332a0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&FUN_00c31ca0, (Simulator::ToXmlFunction_t)&Row3_00eafcf0); *(Attribute*)&cMusicData_sAttributes[3] = a; }
     { Attribute a("mRhythm", 0x4226186, 0x1c4, (Simulator::ReadFunction_t)&Row4_00572810, (Simulator::WriteFunction_t)&Row4_00572840, (Simulator::ReadTextFunction_t)&Row4_00693090, (Simulator::WriteTextFunction_t)&Row4_00694f00, (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Row4_00675ca0); *(Attribute*)&cMusicData_sAttributes[4] = a; }
     { Attribute a("mInstrument", 0x4226189, 0x1c8, (Simulator::ReadFunction_t)&Row5_00572810, (Simulator::WriteFunction_t)&Row5_00572840, (Simulator::ReadTextFunction_t)&Row5_00693090, (Simulator::WriteTextFunction_t)&Row5_00694f00, (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Row5_00675ca0); *(Attribute*)&cMusicData_sAttributes[5] = a; }
-    { Attribute a("mNotePitches", 0x4e551ee, 0x1cc, (Simulator::ReadFunction_t)&Row6_00eae9b0, (Simulator::WriteFunction_t)&Row6_00c761c0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00eafe40); *(Attribute*)&cMusicData_sAttributes[6] = a; }
+    { Attribute a("mNotePitches", 0x4e551ee, 0x1cc, (Simulator::ReadFunction_t)&Row6_00eae9b0, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00eafe40); *(Attribute*)&cMusicData_sAttributes[6] = a; }
     { Attribute a("mNoteDurations", 0x4f7c02d, 0x1e0, (Simulator::ReadFunction_t)&Row7_00eaea80, (Simulator::WriteFunction_t)&Row7_00f26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_0103c3a0); *(Attribute*)&cMusicData_sAttributes[7] = a; }
 }
 }  // namespace Simulator

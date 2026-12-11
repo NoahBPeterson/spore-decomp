@@ -117,13 +117,13 @@ cSPVector3 operator/(const cSPVector3& v, const float& f);                  // 0
 cSPVector3 operator*(const cSPVector3& v, const cSPMatrix3& m);             // 0x0041daf0 (row vector * M)
 cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b);                 // 0x0041ddb0
 cSPVector3& operator*=(cSPVector3& a, const float& f);                      // 0x0041dba0
-float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v);     // 0x00532f80
+extern "C" float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v) throw(...);     // 0x00532f80
 cSPVector3 Normalize(const cSPVector3& v);                                  // 0x00436ce0
 cSPVector3 normalized_safe(const cSPVector3& v);                            // 0x00449c20
 cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b);                 // 0x0044e460
 float Dot(const cSPVector3& a, const cSPVector3& b);                        // 0x00455cc0
 void OrthonormalBasis(const cSPVector3& n, cSPVector3& right, cSPVector3& up); // 0x00520220
-cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point); // 0x00532fe0
+extern "C" cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point) throw(...); // 0x00532fe0
 
 __forceinline float DotInline(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
@@ -510,7 +510,7 @@ __forceinline cSPVec3_AE& operator*=(cSPVec3_AE& a, const Mat33_AE& m) { a = (co
 float LengthSquared_AE(const Vec3T_AE& v);                                  // 0x00532f80
 cSPVec3_AE Normalize_AE(const cSPVec3_AE& v);                               // 0x00436ce0
 cSPVec3_AE normalized_safe_AE(const cSPVec3_AE& v);                         // 0x00449c20
-void OrthonormalBasis_AE(const cSPVec3_AE& n, cSPVec3_AE& right, cSPVec3_AE& up); // 0x00520220
+extern "C" void BuildOrthonormalBasis(const cSPVec3_AE& n, cSPVec3_AE& right, cSPVec3_AE& up) throw(...); // 0x00520220
 cSPVector2 BarycentricCoords_AE(cSPVec3_AE a, cSPVec3_AE b, cSPVec3_AE c, cSPVec3_AE normal, cSPVec3_AE point); // 0x00532fe0
 inline float DotInline_AE(const cSPVec3_AE& a, const cSPVec3_AE& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 extern const cSPVec3_AE kZeroVector3_AE;                                    // 0x015e12d8
@@ -796,7 +796,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
             ScratchSlots<22>();
             // Builds the effect transform; the result is not used in this build.
             cSPVec3_AE t15, pNode;
-            OrthonormalBasis_AE(n34, t15, pNode);
+            BuildOrthonormalBasis(n34, t15, pNode);
             RawMat33 rot;
             rot[0] = *(const Vec3fL*)&t15;
             rot[1] = *(const Vec3fL*)&pNode;
@@ -839,7 +839,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
 }
 
 // @ 0x00532f80
-float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v)
+extern "C" float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v) throw(...)
 {
     return VecComponent(v, 0) * VecComponent(v, 0)
          + VecComponent(v, 1) * VecComponent(v, 1)
@@ -858,7 +858,7 @@ cSPVector3 CrossConv(const V3Conv& a, const V3Copy& b);                 // 0x004
 
 #pragma inline_depth(0)
 // @ 0x00532fe0
-cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point)
+extern "C" cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point) throw(...)
 {
     float tS, j, tA, t;
     j = DotInline(normal, Cross(V3Copy(b - point), V3Copy(c - point)));

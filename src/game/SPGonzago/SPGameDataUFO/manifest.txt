@@ -1,12 +1,12 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c36ee0@@YIEPAUUfo@@PAX1@Z  00c36ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37040@@YI_NPAUUfo@@PAX@Z  00c37040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c370e0@@YI_NPAUUfo@@PAX@Z  00c370e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37130@@YIXPAUUfo@@PAXE@Z  00c37130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37230@@YIXPAUUfo@@PAXPAIPAE@Z  00c37230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c370e0@8  00c370e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c37130@12  00c37130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c37230@16  00c37230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37270@@YIXPAUUfo@@PAX@Z  00c37270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c372c0@@YIHPAUUfo@@PAX@Z  00c372c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37300@@YIHPAUUfo@@PAX@Z  00c37300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c372c0@8  00c372c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c37300@8  00c37300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37330@@YI_NPAULoco@@PAX@Z  00c37330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37550@@YIMPAULocoF@@PAXH@Z  00c37550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37570@@YIMPAULocoF@@PAXH@Z  00c37570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -22,7 +22,7 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?ReadProps@cUFOKinestheticsTuning@@QAEXXZ  00c38d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?HandleMessage@cUFOKinestheticsTuning_s00c3_a180@@QAEDHH@Z  00c3a180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetGalaxyWarpTime@cUFOKinestheticsTuning_s00c3_a180@@QAEMHMM@Z  00c3a1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?enableWeapon@@YAXHHPAPAUIRefObject_s00c3_a180@@@Z  00c3a220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  _enableWeapon  00c3a220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?Initialize@cSPGameDataUFO_s00c3_a180@@QAEDXZ  00c3a9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?vtableSlot40Wrapper@cSPGameDataUFO_s00c3_a180@@QAEDH@Z  00c3aa10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?OnMessage@cSPGameDataUFO_s00c3_ae70@@QAE_NIH@Z  00c3b560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -40,4 +40,4 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c37740@@YIPAXPAUUfo@@PAXPAUParamObj@@@Z  00c37740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?Init@cUFOKinestheticsTuning_s00c3_ae70@@QAEXXZ  00c3b7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?FUN_00c389f0@UFOThing@@QAEMM@Z  00c389f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetUFOKinestheticsTuning@SP@@YAPAXXZ  00c37360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  _GetUFOKinestheticsTuning  00c37360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

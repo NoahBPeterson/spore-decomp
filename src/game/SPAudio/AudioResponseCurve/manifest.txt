@@ -1,6 +1,6 @@
 # source  symbol  va  flags
-../src/game/SPAudio/AudioResponseCurve.cpp  ?uninitialized_copy_Rec20@@YAPAURec20@@PBU1@0PAU1@@Z  00951bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioResponseCurve.cpp  ?copy_Rec20@@YAPAURec20@@PBU1@0PAU1@@Z  00951bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioResponseCurve.cpp  _uninitialized_copy_Rec20  00951bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioResponseCurve.cpp  _copy_Rec20  00951bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResponseCurve.cpp  ?GetMaxInput@ResponseCurve@@QAE_NPAM@Z  00a1a1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResponseCurve.cpp  ?GetMinInput@ResponseCurve@@QAE_NPAM@Z  00a1a1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResponseCurve.cpp  ?pushBack@FloatVec@@QAEXABM@Z  00a1a4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -697,7 +697,7 @@ void DequeBase::DequeAlloc(unsigned int n)
 }
 
 // @ 0x004ab450
-uint32_t** FillU32(uint32_t** out, uint32_t* param_dst, uint32_t param_count, uint32_t* param_src)
+extern "C" uint32_t** FillU32(uint32_t** out, uint32_t* param_dst, uint32_t param_count, uint32_t* param_src) throw(...)
 {
     uint32_t z = param_count;
     uint32_t* n = param_dst;

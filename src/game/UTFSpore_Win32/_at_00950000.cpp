@@ -347,7 +347,7 @@ struct RenderCtx {
     // @ 0x95bd60
     void __thiscall RenderList(Node* lst, const RectF* r);
 };
-extern IRenderMode* __cdecl GetDefaultMode();                        // 0x951d50
+extern "C" IRenderMode* __cdecl GetDefaultMode() throw(...);                        // 0x951d50
 extern u32 __cdecl ModulateARGB32(u32 a, u32 b);                     // 0x95f8c0
 // ---- items of slice s0095b310 end
 

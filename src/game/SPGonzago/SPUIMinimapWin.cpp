@@ -48,7 +48,7 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct UIWindowInterface;
-void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 namespace SP { class cIApp; class cPlanetModel; }
 namespace SP {
 cIApp* App();  // 0x0067dd10
@@ -224,8 +224,8 @@ struct cPaletteGrid2 {
     IWin* mTarget;          // +0x20c
 };
 __int64 __fastcall FUN_0093a3a0(void* ecx_this);
-void*  __cdecl FUN_0067dd50();
-float* __cdecl SPUIHelpers_GetBoundingScreenRect(float* out, IWin* win, char flag);
+extern "C" void*  __cdecl Renderer_0067dd50() throw(...);
+extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, IWin* win, char flag) throw(...);
 static float FUN_00e0af90_clamp(float v)
 {
     if (v < -1.0f)
@@ -719,14 +719,14 @@ Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
 DistGrid*   __cdecl DebugDrawGrid();                 // 0xf48aa0
 const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
-void        __cdecl FUN_00957c20(Image* img, int a);
+extern "C" void        __cdecl Fn00957c20(Image* img, int a) throw(...);
 void        __cdecl UpdatePallete(unsigned* pal, int a, unsigned c1, unsigned c2, int v, int mode);   // 0xe0ad10
 void        __cdecl FUN_00e0cba0(const float* a, const void* b, int c, int d, const float* e);
 void        __cdecl FUN_00e0c820(const float* a, const void* b, int c, int d, const float* e, float f, bool g);
 const float* __cdecl FUN_00e0b580(void* out, int a, const Vector3* v, const float* b, const float* c, float f, int g);
 IRef0*      __cdecl GetImageFromLayout(Layout* l, unsigned id);   // 0x8061c0
-void        __cdecl SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a);   // 0x808ad0
-void*       __cdecl FUN_009512c0();
+extern "C" void        __cdecl SPUIHelpers_SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a) throw(...);   // 0x808ad0
+extern "C" void*       __cdecl GetDefaultAllocator_009512c0() throw(...);
 void*       __cdecl memset(void* p, int v, unsigned n);
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct PerfCount { unsigned lo, hi; };
@@ -1363,7 +1363,7 @@ virtual void v34();
 cApp* __cdecl App();                                        // 0x0067dd10
 Image_s00e1_00e0* __cdecl GetImageFromLayout(void* layout, uint32_t id);   // 0x008061c0
 void* __cdecl GetAllocator();                               // 0x009512c0
-void __cdecl FitWindowToArea(IWin_s00e1_00e0* w, const Math::Rectangle* r);    // 0x00806d10
+extern "C" void __cdecl Pollinator_00806d10(IWin_s00e1_00e0* w, const Math::Rectangle* r) throw(...);    // 0x00806d10
 struct IconTree_s00e1_00e0 {
     cIconInfo& At(const uint32_t& key);                     // 0x00e0ff80 (map::operator[])
 };
@@ -1604,8 +1604,8 @@ struct cGameDataVector {
     cRouteObjectVector mData;           // +0x04
 };
 typedef void (*GameDataFn)();
-void GameDataFn_cd7d10();
-void GameDataFn_d3d420();
+extern "C" void CreateGameDataVector() throw(...);
+extern "C" void Fn_00d3d420() throw(...);
 void GameDataFn_e10060();
 void GameDataFn_b1e500();
 namespace SP {
@@ -1813,7 +1813,7 @@ void* __cdecl FUN_00b1fc00(unsigned id);                        // 0x00b1fc00
 void* __cdecl FUN_00c6aa30(void* p);                            // 0x00c6aa30
 void* __cdecl FUN_010666a0(void* a, void* b);                   // 0x010666a0
 void  __cdecl FUN_01067e70(void* a, void* b);                   // 0x01067e70
-void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d);     // 0x00e2e8d0
+extern "C" void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d) throw(...);     // 0x00e2e8d0
 bool  __cdecl FUN_00950bb0(void* event);                        // 0x00950bb0
 void  __cdecl FUN_00e0b990(void* self, void* pos, u32 flags, int a, int b);   // 0x00e0b990
 void* __cdecl FUN_00e0ff80(void* tree, const unsigned* key, void* out);       // 0x00e0ff80
@@ -2050,9 +2050,9 @@ void UpdatePallete(unsigned int * buf, int count, unsigned int colA, unsigned in
 }  // namespace 
 
 // @ 0x00e0af90
-void __cdecl FUN_00e0af90(IWin* win)
+extern "C" void __cdecl FUN_00e0af90(IWin* win) throw(...)
 {
-    float* src = (float*)((IWin*)FUN_0067dd50())->v1C();
+    float* src = (float*)((IWin*)Renderer_0067dd50())->v1C();
     float m[8];
     float* d = m;
     int n = 8;
@@ -2061,7 +2061,7 @@ void __cdecl FUN_00e0af90(IWin* win)
     } while (--n);
 
     float rect[4];
-    SPUIHelpers_GetBoundingScreenRect(rect, win, 0);
+    SPUIHelpers_GetBoundingScreenRect_00808d20(rect, win, 0);
 
     float x0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[3]) * rect[3] - 0.5f) * 2.0f);
     float y0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[1]) * rect[1] - 0.5f) * 2.0f);
@@ -2792,7 +2792,7 @@ bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
         IWin_s00e0_df70* parent = win->GetParent();
         IWin_s00e0_df70* next = parent->GetChild(id + 1, 0);
         if (next)
-            AnchorWindowToWindow((UIWindowInterface*)win, (UIWindowInterface*)next, 0x300, 0);
+            AnchorWindowToWindow_00807340((UIWindowInterface*)win, (UIWindowInterface*)next, 0x300, 0);
         return true;
     }
     return false;
@@ -2829,7 +2829,7 @@ void MinimapWin::Update()
         TexObj* tex = GetTexFactory()->Create(n, 0x80, 1, 0x18, 0x15, 0);
         Image* img = new("UI/MiniMapCivTexture", 0, 0, 0, 0) Image(tex);
         mImage = img;
-        FUN_00957c20(img, 1);
+        Fn00957c20(img, 1);
         if (!(tex->flags & 1))
             GetTexFactory()->Register(tex);
         IWin_s00e0_df70* sub = (IWin_s00e0_df70*)((char*)this + 4);   // IWindow subobject (no null test)
@@ -3037,7 +3037,7 @@ void MinimapWin::build_edge_offsets()
 }
 
 // @ 0x00e0e9a0
-void __stdcall e0e9a0(u32 begin, u32 end)
+extern "C" void __stdcall e0e9a0(u32 begin, u32 end) throw(...)
 {
     if (begin < end) {
         char* e = (char*)begin + 0xc;
@@ -3198,9 +3198,9 @@ bool MinimapWin::Init()
                 srv->Register(handler, *(const unsigned*)((const char*)g_147f678 + i));
         }
     }
-    SetWindowSPMaterial(sub, g_147fb4c, 0);
+    SPUIHelpers_SetWindowSPMaterial(sub, g_147fb4c, 0);
     sub->f31(0x400, 1);
-    MinimapCamera* cam = new(4, g_147fb38, FUN_009512c0()) MinimapCamera();
+    MinimapCamera* cam = new(4, g_147fb38, GetDefaultAllocator_009512c0()) MinimapCamera();
     cam->SetOwner(this);
     IWin_s00e0_df70* csub = (IWin_s00e0_df70*)((char*)cam + 4);
     {
@@ -3545,7 +3545,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
         const float* a = parent->GetArea();
         float x1 = a[0], y1 = a[1];
         Math::Rectangle r(-x1 + x1, -y1 + y1, a[2] + -x1, a[3] + -y1);
-        FitWindowToArea(win, &r);
+        Pollinator_00806d10(win, &r);
         win->SetFlag(1, 1);
         win->SetFlag(0x10, 1);
         mIconInfos.At(id) = local;
@@ -3625,7 +3625,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
             { 1.0f, 1.0f, 0xffffffbf, 6.0f },
         };
         cRouteObjectVector& routes = SP::NounManager()->GetGameDataVector(
-            (GameDataFn)GameDataFn_cd7d10, (GameDataFn)GameDataFn_d3d420,
+            (GameDataFn)CreateGameDataVector, (GameDataFn)Fn_00d3d420,
             (GameDataFn)GameDataFn_e10060, (GameDataFn)GameDataFn_b1e500, 0x2b8a4e7)->mData;
         for (uint32_t i = 0; i < routes.size(); ++i) {
             cRouteObject* route = routes[i];

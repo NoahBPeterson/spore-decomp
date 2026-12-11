@@ -135,7 +135,7 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 // ---- items of slice s008e1d50 end
 
 // ---- items of slice s008e2dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int  __fastcall Fn8e42c0(void* p);                                  // 0x008e42c0 (defined below)
+extern "C" int  __fastcall Fn8e42c0(void* p) throw(...);                                  // 0x008e42c0 (defined below)
 struct StylesheetQueue;                                             // defined below
 struct DocumentVec {
     void Fn962210(void* end, void** out);
@@ -160,7 +160,7 @@ void  Fn429580(void* wstr, const u16* b, const u16* e);  // 0x00429580  WStr::Ap
 struct Node;
 struct Element;
 struct Attr;
-void* Fn8e3fa0(void** a, u16* b, u16* c);                // 0x008e3fa0
+extern "C" void* Fn8e3fa0(void** a, u16* b, u16* c) throw(...);                // 0x008e3fa0
 struct Node {                 // sizeof 0x18
     void* vftable;            // 0x00
     void* link0;              // 0x04
@@ -1653,13 +1653,13 @@ __declspec(noinline) int __fastcall Fn8e3850(void* pThis)
 }
 
 // @ 0x008e42c0
-int __fastcall Fn8e42c0(void* p)
+extern "C" int __fastcall Fn8e42c0(void* p) throw(...)
 {
     return *(int*)((char*)p + 0x2c) != -1;
 }
 
 // @ 0x008e42d0
-void __fastcall Fn8e42d0(void* p)
+extern "C" void __fastcall Fn8e42d0(void* p) throw(...)
 {
     void* sub = *(void**)((char*)p + 0x10);
     int   id  = *(int*)((char*)p + 0x2c);
@@ -1752,7 +1752,7 @@ void* GuiThing2::Fn8e55d0(int a, int b, int c)
 }
 
 // @ 0x008e5980
-void Fn8e5980(void* self, short* p, int n)
+extern "C" void Fn8e5980(void* self, short* p, int n) throw(...)
 {
     ((EA::XHTML::DOM::XmlParser*)self)->RecordContextChars(p, n);
 }

@@ -213,7 +213,7 @@ bool FUN_0087cc80(void* file, char* out, int n)
 }
 
 // @ 0x0087cde0
-Stream* __fastcall Stream_CtorA(Stream* self)
+extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...)
 {
     self->vtbl = g_01424e20;
     self->file = 0;

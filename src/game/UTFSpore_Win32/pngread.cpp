@@ -154,7 +154,7 @@ extern "C" int         __cdecl png_get_text(png_structp, png_infop, png_text**, 
 extern "C" int         __cdecl png_get_tRNS(png_structp, png_infop, png_bytep*, int*,
                                             png_color_16*);                            // 0x0086b480
 extern "C" png_uint_32 __cdecl png_get_x_pixels_per_meter(png_structp, png_infop);     // 0x0086b400
-extern "C" void __cdecl PNGREAD_read_data(png_structp, png_bytep, png_size_t);         // 0x0084dc90
+extern "C" void __cdecl PNG_read_data(png_structp, png_bytep, png_size_t) throw(...);         // 0x0084dc90
 void* __cdecl PNGREAD_malloc(png_structp, png_uint_32);                                // 0x0084e790
 void  __cdecl PNGREAD_free(png_structp, void*);                                        // 0x0084de50
 // ---- items of slice s0084dcd0 end
@@ -176,7 +176,7 @@ extern "C" int         __cdecl png_get_text(png_structp, png_infop, png_text**, 
 extern "C" int         __cdecl png_get_tRNS(png_structp, png_infop, png_bytep*, int*,
                                             png_color_16*);                            // 0x0086b480
 extern "C" png_uint_32 __cdecl png_get_x_pixels_per_meter(png_structp, png_infop);     // 0x0086b400
-extern "C" void __cdecl PNGREAD_read_data(png_structp, png_bytep, png_size_t);         // 0x0084dc90
+extern "C" void __cdecl PNG_read_data(png_structp, png_bytep, png_size_t) throw(...);         // 0x0084dc90
 
 // @ 0x0084dcd0
 int __cdecl PNG_read_gimex(GimexInfo* gimex, png_info_def* info, png_structp png, unsigned char* pixels, int stride)
@@ -319,7 +319,7 @@ int __stdcall PNG_ropen(int** out, int io, int a3, int a4)
         png_destroy_read_struct(&pair->png, 0, 0);
         return result;
     }
-    png_set_read_fn(pair->png, (png_voidp)io, PNGREAD_read_data);
+    png_set_read_fn(pair->png, (png_voidp)io, PNG_read_data);
     if (setjmp(pair->png->jmpbuf) != 0) {
         png_destroy_read_struct(&pair->png, &pair->info, 0);
         return result;
@@ -502,7 +502,7 @@ int __stdcall PNG_read_rgba(PngHandle* ph, GimexInfo* gimex, unsigned char* pixe
     if (png != 0) {
         info = (png_info_def*)png_create_info_struct(png);
         if (info != 0) {
-            png_set_read_fn(png, ph->io, PNGREAD_read_data);
+            png_set_read_fn(png, ph->io, PNG_read_data);
             if (setjmp(png->jmpbuf) == 0) {
                 gseek(ph->io, 0, 0);
                 png_read_info(png, info);

@@ -29,11 +29,11 @@ struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
     void SetImageColor(unsigned int, unsigned int);  // 0x00831170
 };
 namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 
 // ---- items of slice s0059e360 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -115,7 +115,7 @@ struct uint_map {
 };
 }
 namespace SP {
-bool ReadAbilityList(eastl::uint_map* abilities, uint32_t propID);   // 0x004E5180
+extern "C" bool ComputeCategoryRankImageMap(eastl::uint_map* abilities, uint32_t propID) throw(...);   // 0x004E5180
 }
 namespace SP {
 class cISPEditorAbilityProvider_s0059_e360 {
@@ -1162,7 +1162,7 @@ SP::cSPEditorVehicleAbilities::cSPEditorVehicleAbilities(ResourceKey vehicleKey,
     mTypeKey.groupID    = 0x40464100;
     mbHasAbilities      = false;
     if (abilityListPropID != (uint32_t)-1 && mAbilities.mnSize == 0)
-        mbHasAbilities = SP::ReadAbilityList(&mAbilities, abilityListPropID);
+        mbHasAbilities = SP::ComputeCategoryRankImageMap(&mAbilities, abilityListPropID);
     mbShowStats = showStats;
     mModelType  = modelType;
 }
@@ -1392,7 +1392,7 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                 key.instanceID = 0;
                 key.typeID = 0;
                 key.groupID = 0;
-                SP::GetPropertyAsKey((SP::cPropertyList const*)a.mpPropList, 0x6669c51, (EA::ResourceMan::Key*)&key);
+                SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)a.mpPropList, 0x6669c51, (EA::ResourceMan::Key*)&key);
                 img = SPUIHelpers::GetImageFromTexture(key.instanceID, key.groupID, -1, -1);
                 bTexture = true;
             } else if (a.mpPropList->HasProperty(0x668b0a0)) {

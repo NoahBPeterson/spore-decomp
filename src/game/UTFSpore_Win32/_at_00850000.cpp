@@ -541,7 +541,7 @@ void FUN_0085a9f0();                    // 0x0085a9f0
 // ---- items of slice s0085ad60 end
 
 // ---- items of slice s0085cb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void f_00865450(void *);
+extern "C" void FUN_00865450(void *) throw(...);
 extern "C" void f_00866700(void *);
 extern "C" void f_008594d0(void);
 extern "C" void f_0085ee50(void *);
@@ -883,7 +883,7 @@ void finish_pass_huff(int* cinfo)
 }
 
 // @ 0x00850510
-void write_raw_dispatch(int* cinfo, int a2, int a3, int a4)
+extern "C" void write_raw_dispatch(int* cinfo, int a2, int a3, int a4) throw(...)
 {
     uint32_t a = (uint32_t)cinfo[0x36];
     uint32_t st;
@@ -896,7 +896,7 @@ void write_raw_dispatch(int* cinfo, int a2, int a3, int a4)
 }
 
 // @ 0x008505f0
-void output_pass_setup(int* cinfo, int a2, uint32_t a3 = 0)
+extern "C" void output_pass_setup(int* cinfo, int a2, uint32_t a3 = 0) throw(...)
 {
     if (cinfo[4] != 0x65) {
         *(int*)(cinfo[0] + 0x14) = 0x12;
@@ -1875,7 +1875,7 @@ void FUN_008552d0(cTerrainExport* p)
 }
 
 // @ 0x00857820
-void __cdecl FUN_00857820(int* param_1, unsigned param_2, int param_3)
+extern "C" void __cdecl FUN_00857820(int* param_1, unsigned param_2, int param_3) throw(...)
 {
     if (param_2 == 0xfe) {
         *(int*)(param_1[0x16e] + 0xc) = param_3;
@@ -2060,7 +2060,7 @@ void FUN_0085af50(Reader* o, int32_t mode)
 }
 
 // @ 0x0085afd0
-void FUN_0085afd0(Reader* o, int32_t a2)
+extern "C" void FUN_0085afd0(Reader* o, int32_t a2) throw(...)
 {
     State* s = (State*)o->alloc->make(o, 1, 0x50);
     o->state = s;
@@ -2099,7 +2099,7 @@ void FUN_0085afd0(Reader* o, int32_t a2)
 }
 
 // @ 0x0085b9e0
-int32_t FUN_0085b9e0(Reader* o)
+extern "C" int32_t FUN_0085b9e0(Reader* o) throw(...)
 {
     Stream* st = o->stream;
     uint8_t* p = st->p;
@@ -2369,7 +2369,7 @@ static __declspec(noinline) void FUN_0085cf30(void *param_1)
             c->f64 = one;
         }
         if (c->f64 != 0) {
-            f_00865450(param_1);
+            FUN_00865450(param_1);
             s->f14 = (i32)c->f5cc;
         }
         if (c->f6c != 0 || c->f68 != 0) {
@@ -3256,7 +3256,7 @@ void __cdecl FUN_0085e2d0(int param_1)
 }
 
 // @ 0x0085e5c0
-void __cdecl FUN_0085e5c0(int param_1)
+extern "C" void __cdecl FUN_0085e5c0(int param_1) throw(...)
 {
     int* puVar1 = (int*)ALLOCATOR(param_1)(param_1, 1, 0x40);
     *(int*)(param_1 + 0x5bc) = (int)puVar1;

@@ -56,8 +56,8 @@ namespace SP { ::SP::cGamePlantManager* GamePlantManager(); }  // 0x00b3d3b0
 static const float g_13f08c0 = 40.0f;   // 0x013f08c0
 
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* eastl_lower_bound(void* b, void* e, void* k, unsigned char c);       // 0x00ba2e50
-void* FUN_00d01260(void* b, void* e, void* k, unsigned char c);            // 0x00d01260
+extern "C" void* eastl_lower_bound_00ba2e50(void* b, void* e, void* k, unsigned char c) throw(...);       // 0x00ba2e50
+extern "C" void* LowerBoundId(void* b, void* e, void* k, unsigned char c) throw(...);            // 0x00d01260
 void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
 void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
 void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340
@@ -353,7 +353,7 @@ bool __cdecl  PredC0C130(void* c);                                            //
 bool __cdecl  PredBFC480(void* c);                                            // 0x00bfc480
 void* __cdecl PivotSelect(void** a, void** b, void** c, Vec3_s00c7_d120 v);              // 0x00af9e60
 void** __cdecl Partition(void** a, void** b, void* pivot, Vec3_s00c7_d120 v);            // 0x00c7d8a0
-void __cdecl  FinalSort(void** a, void** b, void** c, Vec3_s00c7_d120 v);                // 0x00b95fe0
+extern "C" void __cdecl  HeapOps(void** a, void** b, void** c, Vec3_s00c7_d120 v) throw(...);                // 0x00b95fe0
 void __cdecl  SortVecImpl(void** a, void** b, Vec3_s00c7_d120 v);                        // 0x00c7dac0
 void __cdecl  SortRec(void** a, void** b, int depth, Vec3_s00c7_d120 v);                 // 0x00c7d940
 void __cdecl  SortRefs(void** a, void** b, Vec3_s00c7_d120 v);                           // 0x00c7d120
@@ -431,7 +431,7 @@ static inline void EraseU32Vec(u32** v)
 
 // ---- items of slice s00c7e1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CS;
-void*   SpaceGameGet_01002bd0();
+extern "C" void*   SpaceGameGet() throw(...);
 void     __fastcall FUN_00bc3170_00(void*);
 void     __fastcall cSPTimer_Start_00bc30f0(void*);
 void     __fastcall cSPTimer_Restart_00bc3130(void*);
@@ -518,7 +518,7 @@ void PlanetCls::FUN_00c73ff0()
             for (int p = 0; p < nBuild; ++p) {
                 void* key = ((CivData*)civ)->GetResourceKey(
                                 (void*)(*(int*)(city + 0x7c) + p * 0x38));
-                void* r = eastl_lower_bound(m->begin, m->end, key, m->mCmp14);
+                void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
                 if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
                     r = m->end;
                 if (r == m->end)
@@ -558,7 +558,7 @@ void PlanetCls::FUN_00c74280()
         unsigned char* d = (unsigned char*)(*(int*)((char*)vec + 4) + i * 4);
         ArtifactResObj* obj = (ArtifactResObj*)(d + 0x34);
         void* key = obj->GetKey(0);
-        void* r = eastl_lower_bound(m->begin, m->end, key, m->mCmp14);
+        void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
         if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
             r = m->end;
         if (r == m->end)
@@ -594,7 +594,7 @@ char PlanetCls::FUN_00c744e0(unsigned* key)
     };
     struct Helper {
         static Pair equal_range(EaMap* __restrict map, unsigned* keyPtr) {
-            char* it = (char*)FUN_00d01260(map->begin, map->end, keyPtr, map->mCmp14);
+            char* it = (char*)LowerBoundId(map->begin, map->end, keyPtr, map->mCmp14);
             if (it == (char*)map->end || *keyPtr < *(unsigned*)it)
                 return Pair(it, it);
             return Pair(it, it + 8);
@@ -960,7 +960,7 @@ void __cdecl SortRec(void** a, void** b, int depth, Vec3_s00c7_d120 v)
         b = mid;
     }
     if (depth == 0)
-        FinalSort(a, b, b, v);
+        HeapOps(a, b, b, v);
 }
 
 // @ 0x00c7da70
@@ -997,7 +997,7 @@ void cTargetList::ClearOne()
 }
 
 // @ 0x00c7dc70
-void __cdecl SortVec(void** a, void** b, Vec3_s00c7_d120 v)
+extern "C" void __cdecl SortVec(void** a, void** b, Vec3_s00c7_d120 v) throw(...)
 {
     SortVecImpl(a, b, v);
 }
@@ -1143,7 +1143,7 @@ void CS::FUN_00c7e2f0(char b)
         if (!FUN_00c70a70_00(h.mp4C))
             ((CubeMapObj*)h.mp4C)->FUN_00c70aa0(FUN_00c71d30_00(h.mp4C));
     }
-    ((SP::cSPSimulatorSpaceGame*)SpaceGameGet_01002bd0())->f5180((int)(b == 0));
+    ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180((int)(b == 0));
 }
 
 // @ 0x00c7e490

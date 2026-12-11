@@ -482,7 +482,7 @@ public:
     float GetCreatorScaleModifier(cSpeciesProfile_s00c2_2fc0* pProfile);
 };
 extern cScaleContext gSpeciesScaleContext;       // 0x01581208
-float FUN_00c0b440(int nLevel);                  // 0x00c0b440
+extern "C" float FUN_00c0b440(int nLevel) throw(...);                  // 0x00c0b440
 extern float gMaxFloat;
 typedef int intptr_t;
 #define nullptr 0
@@ -732,15 +732,15 @@ f32 gF_0158121c;                        // 0x0158121c
 u32 gU_0168dbb0 = 0;                        // 0x0168dbb0
 u32 gU_0168dbb4 = 0;                        // 0x0168dbb4
 u32 gU_0168dbb8 = 0;                        // 0x0168dbb8
-void  __cdecl FUN_009ff7c0(u32 a1, u32 a2, void* a3);  // 0x009ff7c0 (ret 0, caller-clean; a3 ignored)
+extern "C" void  __cdecl FindGoalByID(u32 a1, u32 a2, void* a3) throw(...);  // 0x009ff7c0 (ret 0, caller-clean; a3 ignored)
 void  __cdecl FUN_00bca810(u32 a1, u32 a2, void* a3, f32 a4, void* a5, u32 a6); // 0x00bca810
 void  __cdecl FUN_00bca040(u32 a1);                  // 0x00bca040
 void* __cdecl FUN_004d9050(void* a1);                // 0x004d9050
 void* __cdecl FUN_004d9030(void* a1);                // 0x004d9030
 void* __cdecl FUN_00c9cec0(u32 a1);                  // 0x00c9cec0
-void* __cdecl FUN_00d1e660();                        // 0x00d1e660
+extern "C" void* __cdecl SpeciesArchetypes() throw(...);                        // 0x00d1e660
 void* __cdecl FUN_00b6f0c0(u32 a1);                  // 0x00b6f0c0
-void* __cdecl FUN_00cd40b0();                        // 0x00cd40b0  cTribeModeStrategy::Instance
+extern "C" void* __cdecl TribeModeStrategy() throw(...);                        // 0x00cd40b0  cTribeModeStrategy::Instance
 u32   __cdecl FUN_009b2340(void* a1, u32 a2, u32 a3, void* a4, u32 a5, u32 a6); // 0x009b2340
 struct cCreatureBase_s00c2_3f80;
 void __cdecl FUN_00c24110(cCreatureBase_s00c2_3f80* param_1);   // 0x00c24110
@@ -1271,14 +1271,14 @@ public:
 cSimulatorService* GetSimulatorService();       // 0x00b3d310
 void PlanetLocomotionStrategy();
 void SpaceLocomotionStrategy();
-void __fastcall RestartCitizenTimers(cCreatureCitizen* pCitizen);   // 0x00c0ba10
+extern "C" void __fastcall FUN_00c0ba10(cCreatureCitizen* pCitizen) throw(...);   // 0x00c0ba10
 int32_t UpdateCitizenEffects();                 // 0x00c0b770
 void ForceOrdersUpdate(cCreatureCitizen* pCitizen);   // 0x00c26450
 void __stdcall RebuildCitizenOrderList(int32_t nIndex);   // 0x00c26310
 void PlayCitizenEffect(int32_t nEffect, int32_t nFlags, float fScale, void* pTarget);
 void OnCitizenFlagChanged(int32_t nId, int32_t nValue);
 int32_t GetSettingId(void* pKey);               // 0x00401090
-void FUN_00bc8fa0(void* pData);
+extern "C" void Grid_HasValidIndex(void* pData) throw(...);
 void* FUN_00b6f0c0(void* pData);
 void FUN_00c21090();
 void FUN_00c24110(cCreatureCitizen* pCitizen);
@@ -1599,7 +1599,7 @@ struct Effect150 { bool FUN_009b3050(u32, u32); };    // 0x009b3050 (ecx = effec
 struct BundleList48 { u32 FUN_00cee330(); };          // 0x00cee330 (ecx = self+0x34)
 struct Pair48 { void* a; void* b; };                  // 8-byte {bt, interactor} pair
 struct ObjTiny48 { u32 FUN_00ac7ab0(); };             // 0x00ac7ab0 (ecx = object)
-void  __cdecl FUN_00c10330_c(void*, u32, void*, int, void*, int);  // 0x00c10330
+extern "C" void  __cdecl FUN_00c10330(void*, u32, void*, int, void*, int) throw(...);  // 0x00c10330
 void* __stdcall FUN_00b3d2b0_c(float, void*, u32);                 // 0x00b3d2b0
 typedef void* (__thiscall* FnPtrThis)(void*);
 typedef void  (__thiscall* FnMsgThis)(void*, void*);
@@ -1788,7 +1788,7 @@ class cTribeStrategyObject {
 public:
     void FUN_00cca880(void* pCitizen, i32_s00c2_78e0 nTool);   // 0x00cca880
 };
-void* __cdecl cTribeModeStrategy_Instance();    // 0x00cd40b0
+extern "C" void* __cdecl TribeModeStrategy() throw(...);    // 0x00cd40b0
 void  __cdecl FUN_00c0d3a0(void* pSelf);        // 0x00c0d3a0
 // ---- items of slice s00c278e0 end
 
@@ -2071,7 +2071,7 @@ int cSPCreatureBase::FUN_00c22dd0()
 }
 
 // @ 0x00c22e30
-char __cdecl FUN_00c22e30(cArg22E30* pArg, float fDelta)
+extern "C" char __cdecl FUN_00c22e30(cArg22E30* pArg, float fDelta) throw(...)
 {
     if (pArg->mp03C == 0)
         return 0;
@@ -2686,7 +2686,7 @@ u32 cCreatureBase_s00c2_3f80::FUN_00c23f80(u32 param_2, u32 param_3, u32 param_4
             *(u32*)((u8*)s + 0x08) = param_5;
             void* animWorld = mpAnimWorld_b54;
             u32 guid = 0;
-            FUN_009ff7c0(*(u32*)((u8*)animWorld + 0x184), MOPS(this)->FUN_00c0e040(), &guid);
+            FindGoalByID(*(u32*)((u8*)animWorld + 0x184), MOPS(this)->FUN_00c0e040(), &guid);
             struct { u32 a, b, c; u32 pad[5]; } msg;
             msg.a = slot;
             msg.b = guid;
@@ -3021,11 +3021,11 @@ void cCreatureBase_s00c2_3f80::FUN_00c24760()
             u32 v = (u32)FUN_00b6f0c0(*(u32*)((u8*)tribe + 0x234));
             ((void (__thiscall*)(void*, u32))VT(this)[0xe4 / 4])(this, v);
         }
-        void* strat = FUN_00cd40b0();
+        void* strat = TribeModeStrategy();
         void* r = (void*)((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
         if (r)
         {
-            strat = FUN_00cd40b0();
+            strat = TribeModeStrategy();
             r = (void*)((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
             ((cTribeDisplayStrategy_s00cc_c190*)MOPS(r))->NoteTribeMemberAdded(this);
         }
@@ -3182,7 +3182,7 @@ void* cCreatureBase_s00c2_3f80::FUN_00c24ce0(u32 param_2)
     {
         if (i - 1 < 6)
         {
-            void* r = FUN_00d1e660();
+            void* r = SpeciesArchetypes();
             return *(void**)((u8*)r + 0x1c + (i - 1) * 4);
         }
         return 0;
@@ -3191,12 +3191,12 @@ void* cCreatureBase_s00c2_3f80::FUN_00c24ce0(u32 param_2)
         return 0;
     switch (mField102c - 1)
     {
-    case 0: { void* r = FUN_00d1e660(); return *(void**)((u8*)r + 0x34); }
-    case 1: { void* r = FUN_00d1e660(); return *(void**)((u8*)r + 0x38); }
-    case 2: { void* r = FUN_00d1e660(); return *(void**)((u8*)r + 0x3c); }
-    case 3: { void* r = FUN_00d1e660(); return *(void**)((u8*)r + 0x40); }
-    case 4: { void* r = FUN_00d1e660(); return *(void**)((u8*)r + 0x44); }
-    case 5: { void* r = FUN_00d1e660(); return *(void**)((u8*)r + 0x48); }
+    case 0: { void* r = SpeciesArchetypes(); return *(void**)((u8*)r + 0x34); }
+    case 1: { void* r = SpeciesArchetypes(); return *(void**)((u8*)r + 0x38); }
+    case 2: { void* r = SpeciesArchetypes(); return *(void**)((u8*)r + 0x3c); }
+    case 3: { void* r = SpeciesArchetypes(); return *(void**)((u8*)r + 0x40); }
+    case 4: { void* r = SpeciesArchetypes(); return *(void**)((u8*)r + 0x44); }
+    case 5: { void* r = SpeciesArchetypes(); return *(void**)((u8*)r + 0x48); }
     default: return 0;
     }
 }
@@ -3479,7 +3479,7 @@ bool __fastcall FUN_00c25530(void* self_, int, u32 param_2)
                 u32 pa = (u32)self->PlayAnimation(0x66e50fc, 1, (void*)0xffffffff);
                 pair.a = self->mpBehaviorTreeData;
                 pair.b = self->mpInteractor;
-                FUN_00c10330_c(self_, pa, &pair, 2, &pair, 2);
+                FUN_00c10330(self_, pa, &pair, 2, &pair, 2);
                 return 0;
             }
         }
@@ -3761,7 +3761,7 @@ void cSPCreatureCitizen_s00c2_5a50::ForceOrdersUpdate()
 }
 
 // @ 0x00c266c0
-cElem18** __cdecl FUN_00c266c0(cElem18** ppOut, cElem18* pBegin, cElem18* pEnd, cElem18* pValue)
+extern "C" cElem18** __cdecl FUN_00c266c0(cElem18** ppOut, cElem18* pBegin, cElem18* pEnd, cElem18* pValue) throw(...)
 {
     *ppOut = pValue;
     for (; pBegin != pEnd; ++pBegin) {
@@ -3900,7 +3900,7 @@ void cCreatureCitizen::UpdateSelectionFlags()
         return;
 
     if (!g_bCitizenQueueInitialized) {
-        FUN_00bc8fa0(&g_citizenQueue);
+        Grid_HasValidIndex(&g_citizenQueue);
         g_bCitizenQueueInitialized = 1;
     }
     ((cVarListEditor*)mpFieldB4C)->SetListObject((VarSource*)&g_citizenQueue);
@@ -3966,7 +3966,7 @@ cCreatureCitizen* cCreatureCitizen::Construct()
     mnSpecializedTool = 0;
     mpHitSphere = nullptr;
 
-    RestartCitizenTimers((cCreatureCitizen*)this);
+    FUN_00c0ba10((cCreatureCitizen*)this);
     CreateLocomotionStrategy();
     ((SP::cSPTimer*)&mTimer)->Restart();
 
@@ -4214,9 +4214,9 @@ void cCreatureCitizen_s00c2_78e0::SetSpecializedTool(i32_s00c2_78e0 nTool)
 
     ((cDispatchObject_s00c2_78e0*)this)->CallVoidArg(0xac, 1);
 
-    void* pStrategy = cTribeModeStrategy_Instance();
+    void* pStrategy = TribeModeStrategy();
     if (((cDispatchObject_s00c2_78e0*)pStrategy)->CallInt(0x6c) != 0) {
-        void* pStrategy2 = cTribeModeStrategy_Instance();
+        void* pStrategy2 = TribeModeStrategy();
         void* pObj = ((cDispatchObject_s00c2_78e0*)pStrategy2)->Call(0x6c);
         ((cTribeDisplayStrategy*)pObj)->FUN_00cca880(this, nOld);
     }
@@ -4369,7 +4369,7 @@ void FUN_00da8050(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
 }
 
 // @ 0x00da80f0
-bool FUN_00da80f0(Creature* p, Creature* q)
+extern "C" bool FUN_00da80f0(Creature* p, Creature* q) throw(...)
 {
     Creature* a = p->FUN_00bc9b10();
     if (a->GetTribe() == q->GetTribe())
@@ -4411,7 +4411,7 @@ bool FUN_00da81c0(Creature* p)
 }
 
 // @ 0x00da81f0
-u32 FUN_00da81f0(Creature* p)
+extern "C" u32 FUN_00da81f0(Creature* p) throw(...)
 {
     u32 h = p->mpAgentOrders->mStimuli.Play(0, 0x80);
     i32_s00da_7780 v = p->mpAgentOrders->mRecs[0].mField78;

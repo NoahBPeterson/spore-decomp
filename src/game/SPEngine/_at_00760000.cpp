@@ -43,7 +43,7 @@ struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct E28;
 E28* CopyRange28(E28*, E28*, E28*);  // 0x0076b9a0
-bool FUN_006ddcc0(int, int, int, int);  // 0x006ddcc0
+extern "C" bool FUN_006ddcc0(int, int, int, int) throw(...);  // 0x006ddcc0
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 using SP::cRenderTargetRectID;
 using EA::Messaging::IHandlerRC;
@@ -491,15 +491,15 @@ typedef SP::cGraphicsResourceFactory_s0076_89a0 Factory;
 
 // ---- items of slice s0076acd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl MessageServer();                                             // 0x67dcc0
-extern "C" void* __cdecl App6750();                                                   // 0x67dd50
+extern "C" void* __cdecl Renderer_0067dd50() throw(...);                                                   // 0x67dd50
 extern "C" void* __cdecl App6740();                                                   // 0x67dd40
-extern "C" void* __cdecl App67dda0();                                                 // 0x67dda0
+extern "C" void* __cdecl GraphicsSystem_0067dda0() throw(...);                                                 // 0x67dda0
 extern "C" void  __fastcall InitPhysics(void* self, int unused, int v);               // 0x7c4dd0
 extern "C" void* __fastcall NewPhys(void* self, int unused);                          // 0x7c3f70
 extern "C" void  __fastcall PhysFini(void* self, int unused);                         // 0x7c3ba0
 extern "C" void  __fastcall PhysDel(void* self, int unused);                          // 0x7c4000
 extern "C" void  __cdecl FUN_00761110(void* p);                                       // 0x761110
-extern "C" void  __cdecl SetCubeMap(void* a, void* b, int c, int d, int e);          // 0x6e51b0
+extern "C" void  __cdecl SP_SHFromCubeMap(void* a, void* b, int c, int d, int e) throw(...);          // 0x6e51b0
 extern "C" void  __cdecl FUN_7c4be0(void* p, void* a, int b);                         // 0x7c4be0
 extern "C" void  __cdecl QuatFromMatrix(void* out, void* m, float f);          // 0x472b80
 extern "C" void  __cdecl CaptureCubeMap(void* worlds, float* w, void* center, int size, float nearDist,
@@ -1218,7 +1218,7 @@ int Map2380::find()
 }
 
 // @ 0x007623f0
-int __cdecl FUN_007623f0(float a, float b, float c, int d, int e, int f)
+extern "C" int __cdecl FUN_007623f0(float a, float b, float c, int d, int e, int f) throw(...)
 {
     D3 d3 = FUN_00761300(0);
     int local[4];
@@ -1236,7 +1236,7 @@ int __cdecl FUN_007623f0(float a, float b, float c, int d, int e, int f)
 }
 
 // @ 0x007624c0
-int __cdecl FUN_007624c0(float a, float b, float c, int d, int e, int f, float p7)
+extern "C" int __cdecl FUN_007624c0(float a, float b, float c, int d, int e, int f, float p7) throw(...)
 {
     D3 d3 = FUN_00761300(1);
     int local[4];
@@ -1354,11 +1354,11 @@ void __cdecl TeardownLightArrays(int count, void** arrays)
 }
 
 // @ 0x00762f00
-void __cdecl SetFlag1630180(unsigned char v)
+extern "C" void __cdecl SetFlag1630180(unsigned char v) throw(...)
 { g_flags1630180 = v; }
 
 // @ 0x00762f10
-void __cdecl ReleaseViaSlot8(IObj* p)
+extern "C" void __cdecl ReleaseViaSlot8(IObj* p) throw(...)
 {
     if (p) p->s2(1);
 }
@@ -1562,9 +1562,9 @@ bool __fastcall RegisterListener(RTTCapture* self, int unused)
         ((PhysViewer76*)o)->SetViewAngleY(90.0f);
         ((SP::cViewer*)o)->SetNearClip(2.0f);
     }
-    void* app = App6750();
+    void* app = Renderer_0067dd50();
     ((void(__thiscall**)(void*))*(void***)app)[7](app);
-    self->mRenderTarget = App67dda0();
+    self->mRenderTarget = GraphicsSystem_0067dda0();
     self->mRenderCtx = App6740();
     return true;
 }
@@ -1624,7 +1624,7 @@ bool __fastcall RefreshCubeMap(void* self, int, int unused)
     void* m3 = *(void**)(s + 0x6c);
     ((void(__thiscall**)(void*, char*, char*))*(void***)m3)[5](m3, s + 0xc, s + 0x10);
     if (*(char*)(s + 0x5d))
-        SetCubeMap(raster, *(void**)(s + 0x50), *(unsigned char*)(s + 0x5c), *(int*)(s + 0x58), 0);
+        SP_SHFromCubeMap(raster, *(void**)(s + 0x50), *(unsigned char*)(s + 0x5c), *(int*)(s + 0x58), 0);
     if (*(void**)(s + 0x60) && MessageServer()) {
         void* ms = MessageServer();
         ((void(__thiscall**)(void*, void*, int, int, int))*(void***)ms)[6](ms, *(void**)(s + 0x60), 0, 0, 0);
@@ -1872,7 +1872,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
     rect.mAllocID = -1;
     int res80 = (res == 0x80);
 
-    void* p = App6750();
+    void* p = Renderer_0067dd50();
     int* dims = (int*)((FnP0)(*(void***)p)[0x1c / 4])(p);
     int w = dims[0];
     int h = dims[1];
@@ -1894,7 +1894,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
             tiles = (w - 1 + res) / w;
             res = w * tiles;
         }
-        void* rtt = App67dda0();
+        void* rtt = GraphicsSystem_0067dda0();
         cRenderTargetRectID out;
         cRenderTargetRectID* rid = (cRenderTargetRectID*)
             ((FnRT)(*(void***)rtt)[0x10 / 4])(rtt, &out, res / tiles,
@@ -1912,7 +1912,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
         rect.mAllocID = mTempSnapRectID.mAllocID;
     }
 
-    void* mgr = App6750();
+    void* mgr = Renderer_0067dd50();
 
     // Three helper objects dispatched by scene-view item type.
     void* o1;
@@ -2037,7 +2037,7 @@ bool cRTTCapture::HandleCaptureMessage(void* payload)
     ((FnP0)(*(void***)gfx)[0x88 / 4])(gfx);
     ((FnPp)(*(void***)gfx)[0xcc / 4])(gfx, &rect);
 
-    void* mgr = App6750();
+    void* mgr = Renderer_0067dd50();
 
     // Completion job object (vtable + refcount set up inline).
     DriveObj* job = (DriveObj*)operator new[](0x20, "Graphics", 0, 0, 0, 0);

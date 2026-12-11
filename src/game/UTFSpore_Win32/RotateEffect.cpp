@@ -21,7 +21,7 @@ void* __fastcall FadeEffect_Ctor(void*);  // 0x00963db0
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
-void* GetDefaultAllocator();                                                       // 009512C0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 009512C0
 struct XCM {
 };
 namespace EA {
@@ -125,7 +125,7 @@ EA::UTFWinControls::RotateEffect::RotateEffect()
 // @ 0x00980ea0
 EA::UTFWinControls::RotateEffect* EA::UTFWinControls::BasicFactory_RotateEffect::CreateInstance(int unused, void* alloc)
 {
-    if (alloc == 0) alloc = GetDefaultAllocator();
+    if (alloc == 0) alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x78, 8, "UTFWin/EA::UTFWinControls::RotateEffect", (EA::Allocator::ICoreAllocator*)alloc);
     if (mem != 0) {
         EA::UTFWinControls::RotateEffect* p = static_cast<EA::UTFWinControls::RotateEffect*>(mem);

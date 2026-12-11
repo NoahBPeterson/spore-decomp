@@ -220,12 +220,12 @@ void  __cdecl FUN_009f9b40(void*);
 void  __cdecl FUN_009bcab0(void*, float, float);
 void  __cdecl FUN_009bd2b0(void*);
 void  __cdecl FUN_009bcc70(void*, float);
-void  __cdecl FUN_009a6cc0(uint, void*);
+extern "C" void  __cdecl UpdateFootsteps(uint, void*) throw(...);
 void  __cdecl FUN_009bd6f0(void*);
 void  __cdecl FUN_009cb760(void*);
-void  __cdecl FUN_009a7f10(uint, void*, void*, uint, float);
-void  __cdecl FUN_009ff880(void*, void*);
-char  __cdecl FUN_009ffa00(void*, void*);
+extern "C" void  __cdecl EvaluateAnimEvents(uint, void*, void*, uint, float) throw(...);
+extern "C" void  __cdecl UpdateGoalWeight(void*, void*) throw(...);
+extern "C" char  __cdecl LoadGoalChildren(void*, void*) throw(...);
 // Recycled "Anim/aid" objects: [0] = begin, [1] = end of the pointer stack (empty: allocate a new one).
 uint* gAnimObjectFreeList;
 extern "C" uint DAT_0166cbe8;
@@ -598,7 +598,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
             }
             if ((mFlagFac || *(char*)((char*)cr + 0x2d5)) &&
                 *(char*)((char*)cr + 0x260) && (a7 & DAT_0166cbe8))
-                FUN_009a6cc0(a2, cr);
+                UpdateFootsteps(a2, cr);
             if (DAT_015509dc)
                 nSPCreatureAnim::BlendBodyPoses(a3, a4, cr, true);
             if (DAT_015509f4 && *(char*)((char*)cr + 0x168c))
@@ -622,7 +622,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
             if (idx < 0x10) {
                 AnimCommand* c = &mCommands[idx];
                 if (c->mAnim != 0 && c->mStatus != 0)
-                    FUN_009a7f10(a2, mCreature, c->mAnim, a7, a8);
+                    EvaluateAnimEvents(a2, mCreature, c->mAnim, a7, a8);
             }
             p++;
             n--;
@@ -673,7 +673,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                     AnimCommand* nc = &mCommands[ni];
                     ((XC*)nc)->FUN_009ffb50(c);
                     c->mCb2a = 0;
-                    FUN_009ff880(c, nc);
+                    UpdateGoalWeight(c, nc);
                     uint k = 0;
                     uint* pp = mActive;
                     do {
@@ -696,7 +696,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                     uint local = 0;
                     ((void (__cdecl*)(uint, QueuedBlender_s00a0_0980*, void*, int, uint*))c->mCb2)
                         (c->mCb2a, this, &c->mDeferred[0][0], 8, &local);
-                    if (FUN_009ffa00(this, c)) {
+                    if (LoadGoalChildren(this, c)) {
                         if (c->mAnim != 0)
                             FUN_009a1ad0(c->mAnim);
                         c->mTransition = 0.0f;

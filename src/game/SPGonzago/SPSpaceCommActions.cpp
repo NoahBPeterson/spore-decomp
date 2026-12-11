@@ -287,11 +287,11 @@ struct EvtData {
 };
 struct Z3 { int a, b, c; Z3() : a(0), b(0), c(0) {} };
 Planet* GetActivePlanet_s0102_df20();                 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
-Obj* GetSystemAT();                        // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" Obj* GetSystemAT() throw(...);                        // 0x00a206f0 EA::Audio::GetSystemAT
 uint GetPlayerEmpireID();                  // SP::cSPLivingUniverse::GetPlayerEmpireID
 Obj* GetPlayerEmpire_s0102_df20();                    // SP::cSPLivingUniverse::GetPlayerEmpire
 int GetUniverseContext();                  // 0x01021080
-Obj* Fn_01021240();
+extern "C" Obj* FUN_01021240() throw(...);
 Obj* Fn_01021230();
 Obj* StarManager();
 Obj* RelationshipManager();
@@ -309,9 +309,9 @@ void Fn_0102cc30(int arg, Planet* p);
 void Fn_0102daa0(Obj* x);
 void Fn_0102d0b0(int arg, Obj* x);
 int Fn_0102b690(Obj* avatar, uint pid, int count);
-void Fn_00c8c9d0(Obj* x);
-void Fn_00c8d000(Obj* x, uint pid);
-char Fn_00c8b920(int empId, uint pid);
+extern "C" void FUN_00c8c9d0(Obj* x) throw(...);
+extern "C" void FUN_00c8d000(Obj* x, uint pid) throw(...);
+extern "C" char c8b920(int empId, uint pid) throw(...);
 Obj* Fn_00aed3f0(Obj* mission);
 Obj* icast_Delivery(Obj* m);               // EA::COM::interface_cast<cSPMissionMultiDelivery*>
 Obj* icast_Fetch(Obj* m);                  // interface_cast<cSPMissionFetch*>
@@ -496,7 +496,7 @@ Obj_s0102_cd90* GetUFOSimulator_s0102_cd90();                    // 0x00ffbe50
 Tuning* Fn_0102f810_s0102_cd90();                     // SP::GetSpaceEconomyTuning
 Obj_s0102_cd90* Fn_00b3d4a0_s0102_cd90();                        // CommManager
 Obj_s0102_cd90* Fn_00b3d4d0_s0102_cd90();                        // GetTriggerMgr
-Obj_s0102_cd90* Fn_00675250_s0102_cd90();                        // Achievements::Controller::Get
+extern "C" Obj_s0102_cd90* GetController_00675250() throw(...);                        // Achievements::Controller::Get
 void Fn_00c705c0(Obj_s0102_cd90* p, int v);
 void Fn_00c8ce40(Obj_s0102_cd90* sort, float r3, int one1, float r2, int one2, float r1, int zero);
 void Fn_00e39ab0(int key, Obj_s0102_cd90* emp, Z3_s0102_cd90* d, Z3_s0102_cd90* c, int v, int zero, Z3_s0102_cd90* b, Z3_s0102_cd90* a);
@@ -504,7 +504,7 @@ void  __cdecl StrCopy(void* dst, const void* src, uint n);                     /
 NounMgr*      NounManager_s0102_cd90();                   // 0x00b3d300
 MissionMgr*   GetMissionManager_s0102_cd90();             // 0x00feb9f0
 RelTuning*    Fn_010407c0();                   // 0x010407c0 GetSpaceRelationshipTuning
-Obj_s0102_cd90*          Fn_0067cb30();                   // 0x0067cb30 manager getter
+extern "C" Obj_s0102_cd90*          Pollinator_0067cb30() throw(...);                   // 0x0067cb30 manager getter
 char          IsWorldLayoutFlagSet(int flag);  // 0x00685520
 Obj_s0102_cd90*          Fn_00401090();                   // 0x00401090
 Obj_s0102_cd90*          Fn_00b3d320();                              // 0x00b3d320
@@ -656,7 +656,7 @@ void ClearTradeRoute(void* pRoute)
 }
 
 // @ 0x0102c9e0
-void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3)
+extern "C" void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3) throw(...)
 {
     void* pCount = ((cSpaceGamePart*)SP::StarManager())->ResolvePlanetPart(pPlanet);
 
@@ -686,7 +686,7 @@ void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3)
 }
 
 // @ 0x0102caa0
-void CollectSpice(void* pPlanet, cMissionData* pData)
+extern "C" void CollectSpice(void* pPlanet, cMissionData* pData) throw(...)
 {
     cSpiceManager* pManager = (cSpiceManager*)GetSpiceManager();
     pManager->AutoAddSpiceToCargo(pData);
@@ -749,7 +749,7 @@ void GiveGift(void* pPlanet, uint32_t nGiftType)
 }
 
 // @ 0x0102cc30
-void CreateNewRaid(void* pPlanet, cMissionData* pMission)
+extern "C" void CreateNewRaid(void* pPlanet, cMissionData* pMission) throw(...)
 {
     ResolveNoun(pPlanet);
     void* pLanguage = (void*)GetLanguageOwner(0);
@@ -867,7 +867,7 @@ void TryCreateAlliance(int empireId)
         RelationshipManager_s0102_cd90()->m_d06920(empire, player);
         int v = empire->m_c30c80() + 0x504;
         uint id = 0x5ba499af;
-        Fn_0067cb30()->m_60d860(id, v);
+        Pollinator_0067cb30()->m_60d860(id, v);
         Obj_s0102_cd90* emp = GetActivePlanet_s0102_cd90()->emp;
         Fn_00b3d4a0_s0102_cd90()->m_aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
                                 (int)0x12510968, 0, 0);
@@ -896,7 +896,7 @@ void TryPeaceOffer(int empireId, int price)
         commKey = ((delta <= v) - 1 & 0xa612289f) + 0x1273c3f6;
     }
     Obj_s0102_cd90* player = GetPlayerEmpire_s0102_cd90();
-    Fn_00675250_s0102_cd90()->m_676e90(0x77893b39, 1);
+    GetController_00675250()->m_676e90(0x77893b39, 1);
     player->m_c31a00(-price);
     if (good) {
         ((RelBook*)RelationshipManager_s0102_cd90())->ClearEvents(empireId, ((PlayerObj*)player)->empire_id);
@@ -913,7 +913,7 @@ void TryPeaceOffer(int empireId, int price)
 }
 
 // @ 0x0102d0b0
-void AttackPlanet(int param1, int param2)
+extern "C" void AttackPlanet(int param1, int param2) throw(...)
 {
     if (!param2)
         return;
@@ -1031,7 +1031,7 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
             break;
         }
         }
-        Fn_00675250_s0102_cd90()->m_676e90(0xd3f14a26, 1);
+        GetController_00675250()->m_676e90(0xd3f14a26, 1);
         ((SP::cSPBadgeManager*)SpaceGameGet_s0102_cd90()->m_bfc5f0())->FUN_00fe5430(0x1a, 1);
         GetPlayerEmpire_s0102_cd90()->m_c31a00(-price);
         UIMessage m(0xf46092d2, (int)nounField_s0102_cd90(sort, 0x70));
@@ -1121,7 +1121,7 @@ void Shutdown(void)
 }
 
 // @ 0x0102daa0
-void FUN_0102daa0(cGameNounManager* param_1)
+extern "C" void FUN_0102daa0(cGameNounManager* param_1) throw(...)
 {
     // ---- Phase 0: erase(begin, end) of the global requested-planets vector.
     FUN_011e0744(g_requestedPlanets.begin, g_requestedPlanets.end, 0);
@@ -1306,7 +1306,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         if (mission) mission->m_c46e20(0);
         return;
     case (int)0xab909e37: {
-        Fn_00c8c9d0(Fn_01021240());
+        FUN_00c8c9d0(FUN_01021240());
         ((Flag44*)Fn_01021230())->flag = 0;
         Fn_00b3d4a0()->m_aea210();
         return;
@@ -1362,7 +1362,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
     case (int)0xeab9e2c9: {
         Obj* emp = StarManager()->m_ba9370(arg);
         Z3 a, b, c, d;
-        Fn_00e39ab0(0x16f8fdb4, emp, &d, &c, (int)nounField(Fn_01021240(), 0x70), 0, &b, &a);
+        Fn_00e39ab0(0x16f8fdb4, emp, &d, &c, (int)nounField(FUN_01021240(), 0x70), 0, &b, &a);
         int ctx = GetUniverseContext();
         if (ctx == 0) {
             SP::FUN_01044640();
@@ -1378,7 +1378,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
             int n = list->e - list->b;
             for (int i = 0; i < n; i++) {
                 Obj* it = list->b[i];
-                if (Fn_00c8b920((int)nounField(it, 0x13c), GetPlayerEmpireID())) {
+                if (c8b920((int)nounField(it, 0x13c), GetPlayerEmpireID())) {
                     Vec3* q = vc0<Vec3*>(it, 0x2c);
                     float dx = P.x - q->x, dy = P.y - q->y, dz = P.z - q->z;
                     if (dz * dz + dy * dy + dx * dx < 3.40282346e+38f) best = it;
@@ -1398,10 +1398,10 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
                 ev.m_ad7ad0();
             }
         }
-        Obj* avatar = Fn_01021240()->m_b1fdb0();
-        Fn_00c8d000(Fn_01021240(), GetPlayerEmpireID());
+        Obj* avatar = FUN_01021240()->m_b1fdb0();
+        FUN_00c8d000(FUN_01021240(), GetPlayerEmpireID());
         int count = 0;
-        PtrVec* lst = (PtrVec*)Fn_01021240()->m_bba790();
+        PtrVec* lst = (PtrVec*)FUN_01021240()->m_bba790();
         int n = lst->e - lst->b;
         for (int i = 0; i < n; i++)
             if (lst->b[i]->m_b8dab0() == 5) count++;
@@ -1421,7 +1421,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         return;
     }
     case (int)0xdaff3ce0: {
-        Fn_0102daa0(Fn_01021240());
+        Fn_0102daa0(FUN_01021240());
         VecCopy local(g_AttackRequestPlanets);
         LogTail(arg, planet, local.b == local.e ? 0x174890ac : (int)0xac4e8b42);
         return;
